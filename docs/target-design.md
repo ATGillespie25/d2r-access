@@ -78,7 +78,15 @@ Planned 2026-12-25 from code and docs. Nothing here has been tried in the game.
 - A skill key selects its slot's skill with the game's own `Select` (0x118D50), waits until the hand holds it, then
   casts through the fight code. If the hand doesn't change within 500 ms it says "Refused" and casts nothing. The
   game's `QuickCast` is not used: it aims at the parked pointer.
-- A tap casts once, walking up first if needed. A hold repeats. The hand keeps the skill afterwards, as with F1 to F8.
+- A tap casts once, walking up first if needed. A hold repeats.
+- Afterwards the hand gets back what it held, so a Paladin's aura returns by itself, as it does with the game's own
+  quick cast. A key whose skill is an aura switches to it and stays. A skill the player has bound to the left hand
+  never disturbs an aura in the right. Decided by the owner.
+- Teleport, and other skills that move the player to a spot, go where the player is already pointing: with an arrow
+  held, that way; with S held, away from the group, and with Shift+S away from the target alone; otherwise toward the
+  current target, whatever kind it is. With none of these it says "No target". Every hop lands on ground the skill
+  can reach, by the rules in [Teleport](teleport.md), and says when it didn't move the player.
+- Skills aimed at the ground, such as Blizzard, go to the target's position, also while backing away.
 - Assigning: in the skill list, Shift with a skill key assigns the skill under the cursor. The mod says each change.
 - F acts, and strikes an enemy once with the left-hand skill. Shift+F strikes in place.
 - W and S act while held and stop on release. S weighs the enemies on screen within 20 subtiles that can reach or
