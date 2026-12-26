@@ -214,7 +214,7 @@ unavailable only by `DisabledWhenRules`. Now, in `focus_tracker.cpp` `Announce`:
   enabled one drawn with a lock.
 
 **Every cataloged value control, widget first (2026-11-01).** The user: depending on a JSON file
-for what a control shows is odd. `NativeState` in `focus_tracker.cpp` now reads the widget for
+for what a control shows is odd. `NativeState` in `widget_values.cpp` now reads the widget for
 checkboxes (`NativeUi::Toggled`), option carousels (`NativeValueControls::Shown`, the text the
 game draws) and dropdowns (`NativeUi::DropdownText`), on arrival and one update after a change
 message (`[value] <id> -> "<state>" (widget, ...)`). Each reader checks the widget's class and its

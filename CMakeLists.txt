@@ -65,6 +65,13 @@ add_library(d2r-access SHARED
 	src/dialogue_voice.cpp
 	src/display_modes.cpp
 	src/focus_tracker.cpp
+	src/focus_indicator.cpp
+	src/widget_words.cpp
+	src/widget_values.cpp
+	src/dropdown_popup.cpp
+	src/popup_scroll.cpp
+	src/character_rows.cpp
+	src/front_end_hints.cpp
 	src/frontend_native_fallback.cpp
 	src/multiplayer_reader.cpp
 	src/multiplayer_status.cpp
@@ -458,6 +465,8 @@ if(BUILD_TESTING)
 	add_test(NAME phrase COMMAND phrase-tests)
 	d2r_test(tab-title-tests tests/tab_title_tests.cpp src/tab_title.cpp)
 	add_test(NAME tab-title COMMAND tab-title-tests)
+	d2r_test(popup-scroll-tests tests/popup_scroll_tests.cpp src/popup_scroll.cpp)
+	add_test(NAME popup-scroll COMMAND popup-scroll-tests)
 	d2r_test(passages-tests tests/passages_tests.cpp src/passages.cpp)
 	add_test(NAME passages COMMAND passages-tests)
 	d2r_test(places-tests tests/places_tests.cpp src/places.cpp)

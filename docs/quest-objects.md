@@ -97,7 +97,7 @@ opens for the orifice and for Larzuk's sockets and retitles as it opens
 say `Upgrade`, "Imbue"). The announcer now reads its live `Title` as it does
 the gold window's (`RuntimeTitlePanels`, docs/trade.md) and keeps it
 (`PanelState::Titled`): the close says it, and a widget the layout labels
-`Upgrade` says it instead (`FocusTracker` `Retitled`), except the Orifice's
+`Upgrade` says it instead (`Retitled` in `widget_words.cpp`), except the Orifice's
 confirm button, which says "Insert the staff" (`orificeInsert`). Log:
 `[modal] ImbueItemsPanel title: "..."`.
 

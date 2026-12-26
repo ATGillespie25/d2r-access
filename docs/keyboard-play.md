@@ -1223,12 +1223,12 @@ hashes verified unchanged after restoring).
   Entering the menu therefore landed on `UpArrow, botón` instead of `CreateCharacter`; stepping down
   went `ScrollBar` -> `DownArrow` -> `ConvertCharacter` -> `D2RLoaderSettingsButton`, skipping
   `CreateCharacter`; stepping right or up from `D2RLoaderNotificationButton` went to `UpArrow`. At
-  +5 s, `FocusTracker::TickScreenHints` also announced the controller-only hint
+  +5 s, `FrontEndHints::Tick` also announced the controller-only hint
   (`"No hay personajes. Pulsa Menú para crear uno"`).
 - **Fix:** `MenuCursor::Target::scrollBar` marks scroll controllers and their child arrows during
   `Collect()`. `MenuCursor::IdleScrollBars` drops them in `FrameLists()` when the same panel has any
   other drawn non-aside control; `AdvancedStatsPanel` keeps its bar because its only other control is
-  the aside `CloseButton`. `FocusTracker::TickScreenHints` skips its controller-button hints when
+  the aside `CloseButton`. `FrontEndHints::Tick` skips its controller-button hints when
   `ClickWords::Keyboard()` is true.
 - **Verified:** 150/150 tests pass (`menu-cursor-tests` extended with the 14-target empty main menu
   and `AdvancedStatsPanel`). Live with 0 characters: `11 things` (`ScrollBar`, `UpArrow`, `DownArrow`

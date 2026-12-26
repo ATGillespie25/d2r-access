@@ -291,7 +291,7 @@ std::string RowWords(uintptr_t group) {
 }
 
 // True for a place in a list that keeps only the rows in view, whose next row exists only once
-// the wheel has brought it in. The dropdown's list is one (13 slots, focus_tracker.cpp).
+// the wheel has brought it in. The dropdown's list is one (13 slots, dropdown_popup.cpp).
 bool Recycles(const Target& row) {
 	const auto* entry = EntryOf(row.widget);
 	return entry && entry->view && row.frame.width > 0

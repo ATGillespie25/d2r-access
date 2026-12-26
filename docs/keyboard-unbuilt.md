@@ -318,7 +318,7 @@ opened in a test.
 | the quest log | the mod clicks a quest on landing to fill the shared pane; the reader may say "Empty" first if the pane fills after 150 ms (INFERRED) | `src/ui_text.cpp:130-147` |
 | the second skill bar | reads controller-mode state; in keyboard mode the skills bound to F1 to F8 stand in its place | `src/skill_bar_service.cpp` |
 | the tab highlight | has never run: it builds an empty focus | `src/tab_highlight.cpp:20` |
-| the character row's "A: Play, X: Delete" | written for the pad's buttons | `src/focus_tracker.cpp:140-143` |
+| the character row's "A: Play, X: Delete" | written for the pad's buttons | `CharacterRowActions` in `src/character_rows.cpp` |
 | the scroll bar and its arrows | no reader: the cursor says "ScrollBar", "UpArrow" (MEASURED) | item 3 |
 | `PluginIconTooltip` on the character's row | no reader: the cursor says its layout name (MEASURED) | the loader's own icon |
 

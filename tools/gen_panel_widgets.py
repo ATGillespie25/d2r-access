@@ -181,7 +181,7 @@ for _panel in ("ChronicleBaseListPanel", "ChronicleUniquesListPanel", "Chronicle
     WIDGET_LABEL_OVERRIDES[(_panel, "FilterRules")] = "GameListFilters"
     WIDGET_LABEL_OVERRIDES[(_panel, "RewardsButton")] = "ViewRewardsButton"
     # The list of entries the open category shows ("Items"); the categories beside it have
-    # no game string and are named by the mod (focus_tracker.cpp ModLabels).
+    # no game string and are named by the mod (widget_words.cpp ModLabels).
     WIDGET_LABEL_OVERRIDES[(_panel, "ItemScrollViewContainer")] = "AdvancedItems"
 
 MINI_MENU_LABEL_KEYS: dict[str, str] = {
