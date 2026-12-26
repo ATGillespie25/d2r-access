@@ -78,29 +78,30 @@ void Requests::Begin(Command hold, bool inPlace, Radar::Position arrow) {
 	std::lock_guard lock(mutex_);
 	Hold* const state = Of(hold);
 	if (!state) return;
-	state->begun = true;
-	state->press = {hold, inPlace, Of(Command::Away)->held, arrow};
-	state->order = ++begins_;
-	if (state->held) stack_.Press(state->press);
+	const HeldPress press{hold, inPlace, Of(Command::Away)->held, arrow};
+	if (beguns_ == Capacity) std::move(begun_.begin() + 1, begun_.end(), begun_.begin());
+	else ++beguns_;
+	begun_[beguns_ - 1] = press;
+	if (state->held) stack_.Press(press);
 }
 
 bool Requests::TakeBegun(Command hold) {
 	std::lock_guard lock(mutex_);
-	Hold* const state = Of(hold);
-	return state && std::exchange(state->begun, false);
+	const auto end = begun_.begin() + static_cast<std::ptrdiff_t>(beguns_);
+	const auto kept = std::remove_if(begun_.begin(), end, [hold](const HeldPress& press) { return press.command == hold; });
+	beguns_ = static_cast<size_t>(kept - begun_.begin());
+	return kept != end;
 }
 
 std::optional<HeldPress> Requests::TakeBegun(std::span<const Command> of) {
 	std::lock_guard lock(mutex_);
-	std::optional<HeldPress> last;
-	uint64_t order = 0;
-	for (const Command command : of) {
-		Hold* const state = Of(command);
-		if (!state || !std::exchange(state->begun, false) || state->order < order) continue;
-		order = state->order;
-		last = state->press;
-	}
-	return last;
+	const auto end = begun_.begin() + static_cast<std::ptrdiff_t>(beguns_);
+	const auto first = std::find_if(begun_.begin(), end, [of](const HeldPress& press) { return std::ranges::find(of, press.command) != of.end(); });
+	if (first == end) return std::nullopt;
+	const HeldPress press = *first;
+	std::move(first + 1, end, first);
+	--beguns_;
+	return press;
 }
 
 std::optional<HeldPress> Requests::Latest() const {
@@ -121,6 +122,7 @@ void Requests::ReleaseLost(bool (*down)(uint32_t key)) {
 void Requests::ReleaseHolds() {
 	std::lock_guard lock(mutex_);
 	holds_ = {};
+	beguns_ = 0;
 	stack_.Clear();
 }
 
@@ -129,6 +131,7 @@ void Requests::Clear() {
 	count_ = 0;
 	deferred_ = Command::None;
 	holds_ = {};
+	beguns_ = 0;
 	stack_.Clear();
 }
 }

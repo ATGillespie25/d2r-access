@@ -41,10 +41,35 @@ void Presses::Refuse(Game& game, int skill, const char* why) {
 	Finish();
 }
 
-void Presses::Start(Game& game, const Play::HeldPress& key, bool resumed) {
+// Two keys tapped quickly are two casts, in their order. A press with a direction is an escape, and waits only behind
+// itself: mashed, it must not begin anew each time.
+void Presses::Pressed(Game& game, const Play::HeldPress& key) {
+	const bool again = press_.key.command == key.command && press_.key.Pointed();
+	if (Uncast() && (!key.Pointed() || again)) {
+		if (waiting_) game.Note(std::format("slot={} gives way to slot {} in the line", Play::SkillSlot(waiting_->key.command), Play::SkillSlot(key.command)));
+		waiting_ = Waiting{key, now_.ms};
+		return;
+	}
+	if (Uncast()) game.Note(std::format("slot={} gives way to an escape by slot {}", press_.slot, Play::SkillSlot(key.command)));
+	Start(game, key, now_.ms, false);
+}
+
+void Presses::NextInLine(Game& game, const Play::Requests& requests) {
+	if (!waiting_) return;
+	if (Uncast()) {
+		if (now_.ms - waiting_->since < QueueMs) return;
+		// One still held has its turn later; of a fight still walking up the player knows, having pressed another key.
+		if (!requests.Held(press_.key.command) && phase_ != Phase::Fighting) Refuse(game, game.SkillIn(press_.slot), "it had not cast when the next was due");
+	}
+	const Waiting next = *waiting_;
+	Start(game, next.key, next.since, false);
+}
+
+void Presses::Start(Game& game, const Play::HeldPress& key, uint64_t since, bool resumed) {
+	waiting_.reset();
 	// Whatever a key before it had going must not go on with a hand that is about to change.
 	if (game.Has() == Mover::Fight || game.Has() == Mover::ActBlow) game.EndFight("another skill key", true);
-	press_ = {.key = key, .slot = Play::SkillSlot(key.command), .resumed = resumed, .since = now_.ms, .refusals = game.Refusals()};
+	press_ = {.key = key, .slot = Play::SkillSlot(key.command), .resumed = resumed, .since = since, .refusals = game.Refusals()};
 	if (!resumed) turns_.Pressed(press_.slot);
 	cut_ = false;
 	phase_ = Phase::Selecting;
@@ -211,30 +236,31 @@ void Presses::Drop() {
 	plan_.Cancel();
 	phase_ = Phase::Idle;
 	turns_.Drop();
+	waiting_.reset();
 	cut_ = false;
 }
 
 void Presses::Tick(Game& game, const Now& now, Play::Requests& requests, int tried) {
-	auto begun = requests.TakeBegun(Play::SkillHolds);
 	listed_.reset();
 	Look(now, requests);
-	if (tried >= 0 && !begun) begun = Play::HeldPress{Play::SkillOf(tried), false};
 	const uint64_t strikes = game.Strikes();
 	if (std::exchange(seen_, strikes).value_or(strikes) != strikes) Given(game);
 	gate_.Tick(now.acting, now.ms);
 	if (now.dead) {
 		// A key held through a death must not begin a fight after it.
 		if (game.Has() == Mover::Fight || game.Has() == Mover::ActBlow) game.EndFight("the player died", false);
+		while (requests.TakeBegun(Play::SkillHolds)) {}
 		Drop();
 		GiveBack(game, false);
 		return;
 	}
 	if (game.GaveBack()) cut_ = false;
-	if (begun) {
-		Start(game, *begun, false);
-	} else if (phase_ == Phase::Idle && !gate_.Shut() && !cut_) {
+	while (const auto begun = requests.TakeBegun(Play::SkillHolds)) Pressed(game, *begun);
+	if (tried >= 0) Pressed(game, {.command = Play::SkillOf(tried)});
+	NextInLine(game, requests);
+	if (phase_ == Phase::Idle && !gate_.Shut() && !cut_) {
 		// The key pressed before the one that came up has the character again.
-		if (const auto next = turns_.Next(requests.Latest())) Start(game, *next, true);
+		if (const auto next = turns_.Next(requests.Latest())) Start(game, *next, now.ms, true);
 	}
 	Step(game, requests);
 	GiveBack(game, phase_ == Phase::Idle);

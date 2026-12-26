@@ -146,7 +146,7 @@ void Tick(const Lifecycle& state, Play::Requests& requests, Position heading, ui
 }
 
 void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
-	(void)requests.TakeBegun(Play::SkillHolds);
+	while (requests.TakeBegun(Play::SkillHolds)) {}
 	Drop();
 	if (!state.ready) return;
 	const auto hand = KeyboardService::SkillListOpen() ? NativeSkillHand::Chosen() : NativeSkillHand::Hand::None;

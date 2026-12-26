@@ -43,7 +43,7 @@ public:
 	// `arrow`: the way the arrows held with it point. Whether the key for away is held is known here.
 	void Begin(Command hold, bool inPlace = false, Radar::Position arrow = {});
 	bool TakeBegun(Command hold);
-	// Of several begun since the last look, the one pressed last; the others are dropped. One let go
+	// The one of them begun first, so asked until there is none every press is taken, in order. One let go
 	// again before the look counts too.
 	std::optional<HeldPress> TakeBegun(std::span<const Command> of);
 	// The hold that has the character: the last one begun of those still down.
@@ -56,7 +56,7 @@ public:
 	void Clear();
 
 private:
-	struct Hold { bool held = false, begun = false; uint32_t key = 0; uint64_t order = 0; HeldPress press; };
+	struct Hold { bool held = false; uint32_t key = 0; };
 	Hold* Of(Command command);
 
 	mutable std::mutex mutex_;
@@ -65,6 +65,7 @@ private:
 	Command deferred_ = Command::None;
 	std::array<Hold, std::size(Holds) + std::size(Onces)> holds_{};
 	HoldStack stack_;
-	uint64_t begins_ = 0;
+	std::array<HeldPress, Capacity> begun_{}; // the oldest first
+	size_t beguns_ = 0;
 };
 }

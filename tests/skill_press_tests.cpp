@@ -219,6 +219,71 @@ void Directions() {
 	}
 }
 
+void TwoTaps() {
+	for (const uint64_t delay : {40, 100, 400}) for (const uint64_t apart : {0, 50, 200}) for (const Command second : {Command::Skill1, Command::Skill2, Command::Skill4}) {
+		Played game;
+		game.delay = delay;
+		if (apart) game.Tap(Command::Skill1, apart);
+		else { game.Press(Command::Skill1); game.requests.Up(Command::Skill1); }
+		game.Tap(second);
+		Check(game.Settled() && game.said.size() == (second == Command::Skill4), "two quick taps");
+		const size_t casts = second == Command::Skill4 ? 1 : 2;
+		Check(game.casts.size() == casts && game.casts[0].skill == FireBolt, "each casts once, the first first");
+		if (casts == 2) Check(game.casts[1].skill == game.SkillIn(Play::SkillSlot(second)), "and then the second");
+	}
+	{
+		Played game;
+		game.delay = 100;
+		game.refuses = {true};
+		game.Tap(Command::Skill1);
+		game.Tap(Command::Skill2);
+		Check(game.Settled() && game.said == std::vector<std::string>{"Refused 36"} && game.casts.size() == 1 && game.casts[0].skill == FrozenArmor,
+			"a first the server refused is said, and the second goes out");
+	}
+	{
+		// Busy, being hit say, for longer than a tap waits.
+		Played game;
+		game.actingTill = game.ms + 1000;
+		game.Tap(Command::Skill2);
+		const uint64_t pressed = game.ms;
+		game.Tap(Command::Skill5);
+		game.Run(QueueMs - 50);
+		Check(game.said == std::vector<std::string>{"Refused 40"}, "one that cannot go out makes room, and that is said");
+		while (game.casts.empty() && game.ms - pressed < 5000) game.Update();
+		Check(game.Casts(Teleport) == 1 && game.ms - pressed < FreeMs, "for the later one, in time");
+	}
+	{
+		Played game;
+		game.actingTill = game.ms + 60000;
+		game.Tap(Command::Skill2);
+		game.Tap(Command::Skill5);
+		game.Run(FreeMs);
+		Check(game.casts.empty() && game.said.size() == 2 && game.presses.Idle(), "neither goes off long after it was pressed");
+	}
+	for (const bool same : {false, true}) {
+		// An escape does not wait behind an attack; mashed, it does not begin anew.
+		Played game;
+		game.delay = 400;
+		game.Tap(same ? Command::Skill5 : Command::Skill1);
+		game.Press(Command::Away);
+		game.Tap(Command::Skill5);
+		game.Tap(Command::Skill5);
+		Check(game.Settled() && game.Casts(FireBolt) == 0, "an escape takes the place of an attack");
+		Check(!game.casts.empty() && game.casts.size() <= 2 && std::ranges::all_of(game.casts, &Cast::away), "and of a hop toward the target");
+	}
+	{
+		// A held key goes on once the tap after it has cast.
+		Played game;
+		game.Press(Command::Skill1);
+		game.Run(30);
+		game.Tap(Command::Skill2);
+		game.Run(3000);
+		Check(game.casts[0].skill == FireBolt && game.casts[1].skill == FrozenArmor && game.Casts(FrozenArmor) == 1 && game.casts.back().skill == FireBolt, "a tap goes between");
+		game.requests.Up(Command::Skill1);
+		Check(game.Settled() && game.server.right == Prayer, "and all is given back");
+	}
+}
+
 void OutOfMana() {
 	for (const uint64_t delay : {100, 400, 700}) for (const Command key : {Command::Skill1, Command::Skill6}) {
 		Played game;
@@ -277,6 +342,7 @@ void HeldThroughADeath() {
 int main() {
 	OnePress();
 	Directions();
+	TwoTaps();
 	OutOfMana();
 	HeldThroughADeath();
 	Passed();

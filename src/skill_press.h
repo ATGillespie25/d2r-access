@@ -22,6 +22,9 @@ using Radar::Position;
 // Policy, not game constants.
 inline constexpr uint64_t RepeatMs = 250; // how often a held key gives a cast that is no fight again
 inline constexpr uint64_t FreeMs = 2000;  // a cast waits this long for the character to be free for it
+// A press waits this long behind one that has not cast yet, then it takes its place: the last thing asked for is the
+// thing wanted. As long as a hand is waited for, so by then the game has answered the first press or refused it.
+inline constexpr uint64_t QueueMs = SkillCastPlan::HandMs;
 inline constexpr uint64_t DryMs = 1000;   // a held key repeats this long with nothing to show for it, as ActOutcome::RefusedMs
 inline constexpr uint64_t SentMs = 500;   // and only while it repeats: twice what lies between two casts or blows
 
@@ -123,7 +126,13 @@ private:
 	void Given(Game& game);
 	void Finish();
 	void Refuse(Game& game, int skill, const char* why);
-	void Start(Game& game, const Play::HeldPress& key, bool resumed);
+	// A press waiting for the one before it to cast.
+	struct Waiting { Play::HeldPress key; uint64_t since = 0; };
+
+	void Pressed(Game& game, const Play::HeldPress& key);
+	bool Uncast() const { return phase_ != Phase::Idle && press_.given == 0; }
+	void NextInLine(Game& game, const Play::Requests& requests);
+	void Start(Game& game, const Play::HeldPress& key, uint64_t since, bool resumed);
 	void Select(Game& game);
 	bool Holds(Game& game);
 	void Point(const Play::Requests& requests);
@@ -139,6 +148,7 @@ private:
 	SkillTurns::Turns turns_;
 	Phase phase_ = Phase::Idle;
 	Press press_;
+	std::optional<Waiting> waiting_;
 	Now now_;
 	uint64_t last_ = 0;            // the update before this one
 	bool cut_ = false;             // a key that walks took the character from a held one, and has yet to give it back
