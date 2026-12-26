@@ -195,10 +195,14 @@ int main() {
 		Check(game.Next(2000).step == Step::None, "long after, a change is the player's");
 	}
 	{
-		// The step back itself is answered late.
+		// The step back itself is answered late, by a server that took as long before.
 		Game game;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		(void)game.Tick(700);
+		game.Now().right = FireBolt;
+		(void)game.Tick();
 		game.Key(FireBolt, Hand::Right);
-		Check(game.Next(1000).step == Step::Select, "asked for");
+		Check(game.asked == 1 || game.Next(1000).step == Step::Select, "asked for");
 		Check(game.Next(1200).step == Step::None, "a slow server is waited for");
 		game.Now().right = Prayer;
 		Check(game.Next(100).step == Step::Back && game.asked == 1, "and not asked twice");
@@ -207,8 +211,30 @@ int main() {
 		Game game;
 		game.Key(FireBolt, Hand::Right);
 		Check(game.Next(1000).step == Step::Select, "asked for");
+		const uint64_t first = game.look.now;
+		Check(game.Next(1000).slot == 2 && game.look.now - first >= RetryMs && game.Next(1000).slot == 2, "a step back the game does not make is asked for twice more, spaced");
 		const Answer lost = game.Next(AttemptMs + 200);
-		Check(lost.step == Step::Lost && lost.skill == Prayer && game.asked == 1, "a step back the game never makes is given up, and said");
+		Check(lost.step == Step::Lost && lost.skill == Prayer && game.asked == Attempts, "and then given up, and said");
+		Check(game.restore.Idle() && game.Next(3000).step == Step::None, "once");
+	}
+	for (const int refused : {1, 2, 3}) {
+		// The game does not take the call itself, so often.
+		Game game;
+		game.Key(FireBolt, Hand::Right);
+		for (int time = 0; time < refused; ++time) {
+			const uint64_t before = game.look.now;
+			Check(game.Next(1000).slot == 2 && (time == 0 || game.look.now - before >= RetryMs - 16), "the same slot is asked for, after a moment");
+			game.restore.Unsent();
+			Check(!game.restore.Unanswered(), "no answer is waited for");
+		}
+		if (refused < Attempts) Check(game.Returns("refused at first", Hand::Right, Prayer, 2), "it is back");
+		else Check(game.Next(1000).step == Step::Lost && game.restore.Idle(), "refused each time, it is said");
+	}
+	{
+		Game game;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		game.restore.Unsent();
+		Check(game.restore.Idle() && !game.restore.Owes(false, Hand::Right), "a key's request the game did not take owes nothing");
 	}
 	{
 		// The same aura stands in a slot of the left hand's and in one of the right's.

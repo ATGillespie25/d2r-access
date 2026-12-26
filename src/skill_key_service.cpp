@@ -148,7 +148,10 @@ void Select() {
 			return;
 		}
 		g_restore.Asked(g_now.ms, g_secondSet, g_now.hands, answer.skill);
-		if (!NativeSkillHotkeys::SelectSlot(g_press.slot)) Refuse(answer.skill, "the game did not take the slot");
+		if (!NativeSkillHotkeys::SelectSlot(g_press.slot)) {
+			g_restore.Unsent();
+			Refuse(answer.skill, "the game did not take the slot");
+		}
 		return;
 	case Step::Refused: Refuse(answer.skill, "no hand holds it"); return;
 	case Step::Ready: break;
@@ -215,13 +218,14 @@ void GiveBack(bool may) {
 	case HandRestore::Step::None: break;
 	case HandRestore::Step::Select: {
 		const bool taken = NativeSkillHotkeys::CanSelect() && NativeSkillHotkeys::SelectSlot(answer.slot);
+		if (!taken) g_restore.Unsent();
 		AsyncLog::InfoF(g_context, "[skill-key] giving the %s hand back skill %d by slot %d: taken=%u", hand, answer.skill, answer.slot, taken ? 1u : 0u);
 		break;
 	}
 	case HandRestore::Step::Back: AsyncLog::InfoF(g_context, "[skill-key] the %s hand holds %d again", hand, answer.skill); break;
 	case HandRestore::Step::Kept: AsyncLog::InfoF(g_context, "[skill-key] the %s hand was given %d by the player", hand, answer.skill); break;
 	case HandRestore::Step::Lost:
-		AsyncLog::InfoF(g_context, "[skill-key] skill %d stands in no slot that goes to the %s hand: not given back", answer.skill, hand);
+		AsyncLog::InfoF(g_context, "[skill-key] skill %d could not be given back to the %s hand", answer.skill, hand);
 		// An aura lost in a fight is one the party stands without.
 		if (SkillFacts::IsAura(answer.skill))
 			ScreenReader::Tell(Format(Strings::Current().auraOff, NativeSkillBar::SkillName(answer.skill).c_str()), {"fight", {0}});

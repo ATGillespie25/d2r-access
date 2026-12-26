@@ -23,13 +23,20 @@ bool Restore::Owes(bool secondSet, Hand hand) const {
 // A hand that changed to a skill of ours owes what it held `before`.
 void Restore::Took(const Ask& ask, Hand hand, int before) {
 	if (ask.back) goes_[ask.secondSet][static_cast<size_t>(ask.slot)] = {ask.skill, hand};
+	if (ask.back && hand != ask.hand) {
+		// The slot was the wrong one, not the moment: that is no attempt spent, and the next one need not wait.
+		Debt& meant = debts_[ask.secondSet][At(ask.hand)];
+		meant.next = 0;
+		meant.tries = std::max(0, meant.tries - 1);
+	}
 	Debt& debt = debts_[ask.secondSet][At(hand)];
 	if (ask.back && Same(debt.want, ask.skill)) return; // given back
 	// The first of several keys knows what the player had there; the later ones found the key's skill.
 	if (debt.want == NoSkill || !Same(before, debt.ours)) debt.want = before;
 	debt.ours = ask.skill;
 	debt.strange = 0;
-	debt.tried.reset();
+	debt.next = 0;
+	debt.tries = debt.from = 0;
 	if (Same(debt.want, debt.ours)) debt = {};
 }
 
@@ -68,6 +75,16 @@ void Restore::Asked(uint64_t now, bool secondSet, const Hands& hands, int skill)
 	asks_.push_back({.skill = skill, .secondSet = secondSet, .since = now});
 }
 
+void Restore::Unsent() {
+	if (asks_.empty()) return;
+	const Ask ask = asks_.back();
+	asks_.pop_back();
+	if (!ask.back) return;
+	Debt& debt = debts_[ask.secondSet][At(ask.hand)];
+	debt.from = ask.slot;
+	debt.next = ask.since + RetryMs;
+}
+
 void Restore::Cast(uint64_t now) {
 	castAt_ = now;
 	begun_ = false;
@@ -89,10 +106,11 @@ bool Restore::Idle() const {
 
 int Restore::SlotFor(const Look& look, const Debt& debt, Hand hand) const {
 	int found = -1;
-	for (size_t slot = 0; slot < Slots; ++slot) {
+	for (size_t step = 0; step < Slots; ++step) {
+		const size_t slot = (static_cast<size_t>(debt.from) + step) % Slots;
 		const Goes& goes = goes_[look.secondSet][slot];
 		const bool known = Same(goes.skill, debt.want);
-		if (!Same(look.slots[slot], debt.want) || debt.tried[slot] || (known && goes.hand != hand)) continue;
+		if (!Same(look.slots[slot], debt.want) || (known && goes.hand != hand)) continue;
 		if (known) return static_cast<int>(slot);
 		if (found < 0) found = static_cast<int>(slot);
 	}
@@ -123,18 +141,18 @@ Answer Restore::Tick(const Look& look) {
 		if (!debt.strange) debt.strange = look.now;
 		else if (look.now - debt.strange >= StrangeMs) { Keep(look.secondSet, hand); return {Step::Kept, hand, holds}; }
 	}
-	const bool asking = std::ranges::any_of(asks_, &Ask::back);
-	if (!look.may || look.acting || castAt_ || unanswered || asking) return {};
+	if (!look.may || look.acting || castAt_ || unanswered) return {};
 	for (const Hand hand : {Hand::Right, Hand::Left}) {
 		Debt& debt = debts[At(hand)];
-		if (debt.want == NoSkill || debt.strange) continue;
-		const int slot = SlotFor(look, debt, hand);
+		if (debt.want == NoSkill || debt.strange || look.now < debt.next) continue;
+		const int slot = debt.tries < Attempts ? SlotFor(look, debt, hand) : -1;
 		if (slot < 0) {
 			const int want = debt.want;
 			debt = {};
 			return {Step::Lost, hand, want};
 		}
-		debt.tried.set(static_cast<size_t>(slot));
+		debt.from = (slot + 1) % static_cast<int>(Slots);
+		debt.next = look.now + (++debt.tries < Attempts ? std::max(Patience(), RetryMs) : AttemptMs);
 		asks_.push_back({.skill = debt.want, .secondSet = look.secondSet, .back = true, .hand = hand, .slot = slot, .since = look.now});
 		return {Step::Select, hand, debt.want, slot};
 	}

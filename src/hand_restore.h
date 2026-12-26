@@ -3,7 +3,6 @@
 #include "skill_cast_plan.h"
 
 #include <array>
-#include <bitset>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -22,6 +21,8 @@ inline constexpr size_t Slots = 16; // the slot getter's own bound (docs/skill-b
 // Policy, not game constants.
 inline constexpr uint64_t BeginMs = 600;    // a cast whose blow has not begun by then was not taken
 inline constexpr uint64_t AttemptMs = 1500; // nobody waits for this one, so a slow server gets longer
+inline constexpr uint64_t RetryMs = 500;    // between two askings at least: what stood in the way needs a moment to pass
+inline constexpr int Attempts = 3;          // to give one skill back, before it is given up
 inline constexpr uint64_t LateMs = 3000;    // after "Refused" a hand may still change
 inline constexpr uint64_t FastestMs = 200;  // an answer is waited for at least this long, however fast the last ones were
 inline constexpr uint64_t StrangeMs = 500;  // a hand must hold a third skill this long to be the player's own choice
@@ -51,6 +52,8 @@ public:
 	// The game was asked for `skill` with the hands as they are. A hand that changes to it from now on is owed
 	// what it held.
 	void Asked(uint64_t now, bool secondSet, const Hands& hands, int skill);
+	// The game would not even take what was asked for last, by Asked or by Step::Select. It is asked again later.
+	void Unsent();
 	// The game was given a cast of ours: nothing is put back before its blow is over.
 	void Cast(uint64_t now);
 	// What `hand` holds now is what the player wants there: an aura's key, the list of skills. What was asked for
@@ -66,7 +69,11 @@ public:
 	bool Idle() const;
 	void Clear() { *this = {}; }
 private:
-	struct Debt { int want = NoSkill, ours = NoSkill; uint64_t strange = 0; std::bitset<Slots> tried; };
+	struct Debt {
+		int want = NoSkill, ours = NoSkill;
+		uint64_t strange = 0, next = 0; // when it is time to ask, or, all attempts spent, to give up
+		int tries = 0, from = 0;        // how often it was asked for, and the slot to look from
+	};
 	// One Select of ours, by a key or, `back`, to give `hand` back its skill. They are answered in their order.
 	struct Ask { int skill = NoSkill; bool secondSet = false, back = false; Hand hand = Hand::Left; int slot = -1; uint64_t since = 0; };
 	static constexpr size_t At(Hand hand) { return hand == Hand::Left ? 0 : 1; }
