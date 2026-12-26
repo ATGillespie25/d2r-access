@@ -12,6 +12,9 @@ namespace D2RAccess::TutorialKeys {
 using D2RL::Input::Key;
 using D2RL::Input::Modifier;
 
+// The SDK's Key has no name for it; its codes are Windows' virtual keys (VK_ESCAPE).
+inline constexpr Key EscapeKey = static_cast<Key>(0x1B);
+
 enum class Use : uint8_t {
 	Play,    // does `command` in play
 	Menu,    // does `menu`, or without one `command`, in an open menu
@@ -32,10 +35,12 @@ struct Named {
 inline constexpr Named Built[]{
 	// Choosing and acting
 	{"{enemy}", Key::Tab, Modifier::None, Use::Play, Play::Command::TargetNext},
+	{"{enemynear}", Key::Tab, Modifier::Control, Use::Play, Play::Command::EnemyNearest},
 	{"{explore}", Key::H, Modifier::None, Use::Play, Play::Command::UnexploredNext},
 	{"{loot}", Key::J, Modifier::None, Use::Play, Play::Command::LootNext},
 	{"{object}", Key::K, Modifier::None, Use::Play, Play::Command::ObjectNext},
 	{"{objectback}", Key::K, Modifier::Shift, Use::Play, Play::Command::ObjectPrevious},
+	{"{objectnear}", Key::K, Modifier::Control, Use::Play, Play::Command::ObjectNearest},
 	{"{exit}", Key::L, Modifier::None, Use::Play, Play::Command::ExitNext},
 	{"{player}", Key::Semicolon, Modifier::None, Use::Play, Play::Command::PlayerNext},
 	{"{town}", Key::Quote, Modifier::None, Use::Play, Play::Command::TownNext},
@@ -69,7 +74,7 @@ inline constexpr Named Built[]{
 	{"{potion4}", Key::Number4, Modifier::None, Use::Game},
 	{"{skilltree}", Key::T, Modifier::None, Use::Game},
 	{"{inventory}", Key::I, Modifier::None, Use::Game},
-	{"{escape}", Key::Escape, Modifier::None, Use::Game},
+	{"{escape}", EscapeKey, Modifier::None, Use::Game},
 	{"{enter}", Key::Enter, Modifier::None, Use::Game},
 	{"{backspace}", Key::Backspace, Modifier::None, Use::Game},
 };
@@ -91,15 +96,12 @@ inline constexpr ComingKey Coming[]{
 	{{"{skill2}", Key::E}, ""},
 	{{"{skill3}", Key::R}, ""},
 	{{"{skill4}", Key::A}, "keyboard-attack", Play::Command::Attack},
-	{{"{skill5}", Key::D}, "menu-right-click"},
+	{{"{skill5}", Key::D}, "menu-right-click"}, // in play it is the game's already
 	{{"{skill6}", Key::G}, ""},
 	{{"{skill7}", Key::C}, ""},
 	{{"{skill8}", Key::V}, ""},
 	{{"{still1}", Key::Q, Modifier::Shift}, ""},  // in play: casts the first skill without walking
 	{{"{assign1}", Key::Q, Modifier::Shift}, ""}, // in the list of skills: puts the skill on the first key
-	// The nearest of a kind, whatever was heard before
-	{{"{enemynear}", Key::Tab, Modifier::Control}, ""},
-	{{"{objectnear}", Key::K, Modifier::Control}, "chest-sounds"},
 };
 
 // "Q, E, R, A, D, G, C, V": all eight in one token.

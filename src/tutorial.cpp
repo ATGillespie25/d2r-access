@@ -81,9 +81,9 @@ bool Offered(Step step, Audience audience) {
 Signals Practised(Play::Command command) {
 	using Play::Command;
 	switch (command) {
-	case Command::ObjectNext: case Command::ObjectPrevious: return Bit(Signal::ChoseObject);
-	case Command::LootNext: case Command::LootPrevious: return Bit(Signal::ChoseLoot);
-	case Command::UnexploredNext: case Command::UnexploredPrevious: return Bit(Signal::ChoseUnexplored);
+	case Command::ObjectNext: case Command::ObjectPrevious: case Command::ObjectNearest: return Bit(Signal::ChoseObject);
+	case Command::LootNext: case Command::LootPrevious: case Command::LootNearest: return Bit(Signal::ChoseLoot);
+	case Command::UnexploredNext: case Command::UnexploredPrevious: case Command::UnexploredNearest: return Bit(Signal::ChoseUnexplored);
 	case Command::Act: case Command::ActInPlace: return Bit(Signal::Acted);
 	default: return 0;
 	}

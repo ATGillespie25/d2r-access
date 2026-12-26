@@ -31,7 +31,8 @@ std::string KeyName(const TutorialKeys::Named& named, const KeyNames& names) {
 	using D2RL::Input::Key;
 	using D2RL::Input::Modifier;
 	std::string key;
-	switch (named.key) {
+	if (named.key == TutorialKeys::EscapeKey) key = names.escape;
+	else switch (named.key) {
 	case Key::Tab: key = names.tab; break;
 	case Key::Semicolon: key = names.semicolon; break;
 	case Key::Quote: key = names.apostrophe; break;
@@ -39,7 +40,6 @@ std::string KeyName(const TutorialKeys::Named& named, const KeyNames& names) {
 	case Key::End: key = names.end; break;
 	case Key::PageUp: key = names.pageUp; break;
 	case Key::PageDown: key = names.pageDown; break;
-	case Key::Escape: key = names.escape; break;
 	case Key::Enter: key = names.enter; break;
 	case Key::Backspace: key = names.backspace; break;
 	default: key = static_cast<char>(named.key); break; // letters and digits have their own codes

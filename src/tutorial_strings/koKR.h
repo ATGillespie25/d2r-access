@@ -3,129 +3,198 @@
 
 // Korean (koKR): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
-
 inline constexpr Texts koKR{
+	.keyNames = {.shift = "Shift plus {}", .control = "Control plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "semicolon", .apostrophe = "apostrophe", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Escape", .enter = "Enter", .backspace = "Backspace"},
 	.welcome = {
-		"D2R Access 튜토리얼입니다. 첫 번째 퀘스트를 끝낼 때까지 이 모드로 길을 찾는 방법을 알려 드릴게요. "
-		"각 단계에서 무언가를 해 달라고 안내해요. 그대로 하면 단계 완료 소리가 나고 다음 단계로 넘어가요. "
-		"{view}와 {rs} 왼쪽 또는 오른쪽으로 이 메시지들을 차례로 듣고, {view}와 {up}으로 처음으로 돌아가요. "
-		"튜토리얼은 설정 목록에서 {view}와 {rb}로 끌 수 있어요.",
-		"D2R Access 튜토리얼입니다. 첫 번째 퀘스트를 끝낼 때까지 이 모드로 길을 찾는 방법을 알려 드릴게요. "
-		"각 단계에서 무언가를 해 달라고 안내해요. 그대로 하면 단계 완료 소리가 나고 다음 단계로 넘어가요. "
-		"K와 L로 이 메시지들을 차례로 듣고, Shift + K로 처음으로 돌아가요. "
-		"튜토리얼은 설정 목록에서 Ctrl + S로 끌 수 있어요."},
+		"D2R Access 튜토리얼입니다. 첫 번째 퀘스트를 끝낼 때까지 이 모드로 길을 찾는 방법을 알려 드릴게요. 각 단계에서 무"
+		"언가를 해 달라고 안내해요. 그대로 하면 단계 완료 소리가 나고 다음 단계로 넘어가요. {view}와 {rs} 왼쪽 또는 오른"
+		"쪽으로 이 메시지들을 차례로 듣고, {view}와 {up}으로 처음으로 돌아가요. 튜토리얼은 설정 목록에서 {view}와 {rb}로 "
+		"끌 수 있어요.",
+		"D2R Access tutorial. Each lesson teaches a few keys and waits until you use them; then a sound plays and the "
+		"next one comes. {msgprev} and {msgnext} go back and forth through these messages, and {msgfirst} goes to the "
+		"first. On the newest message, {msgnext} leaves the lesson and starts the next one. {settings} opens the "
+		"settings list, where you can turn the tutorial off."},
 	.steps = {
-		{"첫 번째 단계는 내 상태예요. {view}와 {x}를 눌러 생명력과 마나를 들어 보세요.",
-			"첫 번째 단계는 내 상태예요. Z를 누르면 생명력, X를 누르면 마나를 들려줘요."},
-		{"레이더는 주변이 바뀌면 네 방향으로 소리를 내요. 화면 아래쪽 소리는 더 낮아요. 지금부터 레이더의 소리를 이름과 뜻"
-			"을 먼저 말한 뒤 하나씩 들려 드릴게요.",
+		// Vitals
+		{
+			"첫 번째 단계는 내 상태예요. {view}와 {x}를 눌러 생명력과 마나를 들어 보세요.",
+			"Your state. {life} says your life, and {mana} your mana. Press either one."},
+		// Radar
+		{
 			"레이더는 주변이 바뀌면 네 방향으로 소리를 내요. 화면 아래쪽 소리는 더 낮아요. 지금부터 레이더의 소리를 이름과 뜻"
-			"을 먼저 말한 뒤 하나씩 들려 드릴게요."},
-		{"[레이더 말고도, |]근처에 있는 것들은 있는 위치에서 소리가 나고, 가까울수록 더 크게 들려요. 사람, 장소, 바닥에 "
-			"놓인 것 중에서 설정 목록에서 고른 소리의 것들이에요. [지금까지는 레이더만 들을 수 있게 작게 해 두었어요. |]이제"
-			" 하나씩 이름을 말한 뒤 들려 드릴게요.",
-			"[레이더 말고도, |]근처에 있는 것들은 있는 위치에서 소리가 나고, 가까울수록 더 크게 들려요. 사람, 장소, 바닥에 "
-			"놓인 것 중에서 설정 목록에서 고른 소리의 것들이에요. [지금까지는 레이더만 들을 수 있게 작게 해 두었어요. |]이제"
-			" 하나씩 이름을 말한 뒤 들려 드릴게요."},
-		{"스캐너예요. 지도에 있는 것을 출구, NPC, 경유지 등 범주별로 가까운 순서대로, 거리와 방향과 함께 "
-			"나열해요. {rs}를 위나 아래로 하면 범주가 바뀌고, 왼쪽이나 오른쪽으로 하면 목록을 차례로 넘겨요. "
-			"NPC 범주에서 와리브를 찾아보세요. 가장 가까이 있는 사람이 와리브예요.",
-			"스캐너예요. 지도에 있는 것을 출구, NPC, 경유지 등 범주별로 가까운 순서대로, 거리와 방향과 함께 "
-			"나열해요. Ctrl + Page Up과 Ctrl + Page Down으로 범주를 바꾸고, Page Up과 Page Down으로 목록을 "
-			"차례로 넘겨요. NPC 범주에서 와리브를 찾아보세요. 가장 가까이 있는 사람이 와리브예요."},
-		{"와리브와 이야기해 보세요. 스캐너의 방향은 키보드 방향키 기준이에요. {ls}로는 시계 방향으로 45도 돌려서 밀어요. 스캐너의 위쪽은 오른쪽 위예요. "
-			"몇 걸음 앞에 있어요. 스캐너가 알려 준 쪽으로 {ls}로 걸어가 곁에서 {a}를 누르고 "
-			"그가 하는 말을 들어 보세요. 이야기가 끝나면 {b}로 대화를 닫아요.",
-			"와리브와 이야기해 보세요. 몇 걸음 앞에 있어요. 스캐너가 알려 준 쪽으로 방향키로 걸어가 곁에서 D를 누르고 "
-			"그가 하는 말을 들어 보세요. 이야기가 끝나면 Esc로 대화를 닫아요."},
-		{"이제 캠프의 치유사 아카라예요. 첫 번째 퀘스트는 아카라가 가지고 있어요. 조금 더 멀리 있어요. "
-			"스캐너의 NPC 범주에서 찾아보세요.",
-			"이제 캠프의 치유사 아카라예요. 첫 번째 퀘스트는 아카라가 가지고 있어요. 조금 더 멀리 있어요. "
-			"스캐너의 NPC 범주에서 찾아보세요."},
-		{"경로예요. 스캐너가 말한 곳까지 가는 길을, 미니맵에서 계획하듯이 방향과 거리로 알려 줘요. "
-			"대신 걸어 주지는 않아요. 아카라가 선택된 상태에서 {route}를 눌러 보세요.",
-			"경로예요. 스캐너가 말한 곳까지 가는 길을, 미니맵에서 계획하듯이 방향과 거리로 알려 줘요. "
-			"대신 걸어 주지는 않아요. 아카라가 선택된 상태에서 Ctrl + E를 눌러 보세요."},
-		{"안내예요. 스캐너가 말한 곳 쪽으로 신호음을 내며 길을 이끌어 주지만, 걷는 것은 직접 해야 해요. "
-			"{view}와 {lb}를 누르면 아카라에게 안내하니, 신호음 쪽으로 걸어서 아카라에게 가 보세요. "
-			"한 번 더 누르면 해제돼요.",
-			"안내예요. 스캐너가 말한 곳 쪽으로 신호음을 내며 길을 이끌어 주지만, 걷는 것은 직접 해야 해요. "
-			"Ctrl + B를 누르면 아카라에게 안내하니, 방향키로 신호음 쪽으로 걸어서 아카라에게 가 보세요. "
-			"한 번 더 누르면 해제돼요."},
-		{"아카라와 이야기해 보세요. 곁에서 {a}를 누르세요. 아카라에게 퀘스트가 있어요. "
-			"이야기가 끝나면 {b}로 대화를 닫아요.",
-			"아카라와 이야기해 보세요. 곁에서 D를 누르세요. 아카라에게 퀘스트가 있어요. "
-			"이야기가 끝나면 Esc로 대화를 닫아요."},
-		{"캠프 밖에는 몬스터가 있고, 종류마다 있는 위치에서 저마다 다른 소리가 나요. 나가기 전에, 이름을 먼저 말한 뒤 "
-			"하나씩 들려 드릴게요.",
-			"캠프 밖에는 몬스터가 있고, 종류마다 있는 위치에서 저마다 다른 소리가 나요. 나가기 전에, 이름을 먼저 말한 뒤 "
-			"하나씩 들려 드릴게요."},
-		{"{moor}에 도착했어요. 야외에서는 두 가지 질문으로 위치를 알 수 있어요. {view}와 {b}는 지형 개요를, {view}와 "
-			"{rs} 위로는 지역 설명을 알려 줘요. 개요를 해 보세요.",
-			"{moor}에 도착했어요. Ctrl + O는 주변 지형 개요를 알려 줘요. 해 보세요."},
-		{"여기에는 몬스터가 있어요. 캠프에서 들은 것처럼 소리가 나고, 스캐너는 몬스터를 별도 범주로 나열해요. {a}로 공"
-			"격해요. 다른 기술은 지정해 둔 버튼에 있어요. 조준 신호의 이중 신호음은 공격이 몬스터를 향하고 있다는 뜻이에요. 소리가 나면 "
-			"공격하고, 조용하면 신호음이 날 때까지 으르렁거리는 쪽으로 몸을 돌려요. 그러면 벽이나 통에 공격을 낭비하지 "
-			"않아요. 생명력이 떨어지면 {dpad}로 물약을 마셔요. 몬스터가 떨어뜨린 것"
-			"은 있는 위치에서 소리가 나요. 가까이 가서 {a}를 누르면 주워요. 골드는 위를 걸으면 주워져요. 몬스터를 처치해 "
-			"보세요.",
-			"여기에는 몬스터가 있어요. 캠프에서 들은 것처럼 소리가 나고, 스캐너는 몬스터를 별도 범주로 나열해요. Tab은 다"
-			"음 몬스터를 선택해요. A를 누르고 있으면 왼쪽 기술로, W는 오른쪽 기술로 공격해요. 조준 신호의 이중 신호음은 공격이 몬스터를 향하고 있다는 뜻이에요. 소리가 날 때 "
-			"공격하면 벽이나 통에 공격을 낭비하지 않아요. 생명력이 떨어지면 물약은 1"
-			"번부터 4번 키에 있어요. 몬스터가 떨어뜨린 것은 있는 위치에서 소리가 나요. 마침표 키는 바닥의 다음 아이템을, "
-			"쉼표 키는 이전 아이템을 선택하고, D로 주워요. 골드는 위를 걸으면 주워져요. 몬스터를 처치해 보세요."},
-		{"{den}을(를) 찾아요. 지도는 게임마다 새로 만들어져서 입구가 가까울 수도, 멀 수도 있어요. [레이더 소리를 따라가"
-			"거나, 켜 두었다면 벽 소리를 따라가세요. 미탐험 통로와 바닥은 새 땅으로 이어져요. 레이더가 새 출구를 기록하면"
-			" 알려 주고, 스캐너는 그것을 출구 목록에 넣어요. 그 목록에서 {den}을(를) 찾아보세요|스캐너의 출구 목록에서 {den}을(를) 찾아보세요]. 목록에 뜨면 경로와 안내"
-			"가 입구까지 데려다 줘요. 길을 잃으면 스캐너의 미탐험 지역 범주가 갈 곳을 알려 줘요.",
-			"{den}을(를) 찾아요. 지도는 게임마다 새로 만들어져서 입구가 가까울 수도, 멀 수도 있어요. [레이더 소리를 따라가"
-			"거나, 켜 두었다면 벽 소리를 따라가세요. 미탐험 통로와 바닥은 새 땅으로 이어져요. 레이더가 새 출구를 기록하면"
-			" 알려 주고, 스캐너는 그것을 출구 목록에 넣어요. 그 목록에서 {den}을(를) 찾아보세요|스캐너의 출구 목록에서 {den}을(를) 찾아보세요]. 목록에 뜨면 경로와 안내"
-			"가 입구까지 데려다 줘요. 길을 잃으면 스캐너의 미탐험 지역 범주가 갈 곳을 알려 줘요."},
-		{"{den}에 있어요. 동굴과 던전에서는 모드가 방을 알고 있어요. {view}와 {y}는 지금 있는 방의 출구를 알려 줘요. "
-			"지금 해 보세요.",
-			"{den}에 있어요. 동굴과 던전에서는 모드가 방을 알고 있어요. Ctrl + Y는 지금 있는 방의 출구를 알려 줘요. 지금 "
-			"해 보세요."},
-		{"각 방에 들어가면 아직 탐험하지 않은 부분이 있는지 들려요. {den}의 몬스터를 모두 처치하세요. 남은 수는 게임이"
-			" 알려 줘요. 스캐너의 미탐험 지역 범주를 쓰면 빠뜨리지 않을 수 있어요.",
-			"각 방에 들어가면 아직 탐험하지 않은 부분이 있는지 들려요. {den}의 몬스터를 모두 처치하세요. 남은 수는 게임이"
-			" 알려 줘요. 스캐너의 미탐험 지역 범주를 쓰면 빠뜨리지 않을 수 있어요."},
-		{"{den}에 몬스터가 더 없어요. 캠프로 돌아가요. 소지품을 열고, 마을 차원문의 두루마리를 사용한 뒤, {a}로 차원문"
-			"에 들어가세요. 경로와 안내를 따라 걸어서 돌아갈 수도 있어요.",
-			"{den}에 몬스터가 더 없어요. 캠프로 돌아가요. I로 소지품을 열고, 마을 차원문의 두루마리로 가서 D를 눌러 읽으"
-			"세요. 소지품을 닫고 차원문 곁에서 D를 누르세요. 경로와 안내를 따라 걸어서 돌아갈 수도 있어요."},
+			"을 먼저 말한 뒤 하나씩 들려 드릴게요.",
+			""},
+		// Sounds
+		{
+			"[레이더 말고도, |]근처에 있는 것들은 있는 위치에서 소리가 나고, 가까울수록 더 크게 들려요. 사람, 장소, 바닥에 놓"
+			"인 것 중에서 설정 목록에서 고른 소리의 것들이에요. [지금까지는 레이더만 들을 수 있게 작게 해 두었어요. |]이제 하"
+			"나씩 이름을 말한 뒤 들려 드릴게요.",
+			""},
+		// Scanner
+		{
+			"스캐너예요. 지도에 있는 것을 출구, NPC, 경유지 등 범주별로 가까운 순서대로, 거리와 방향과 함께 나열해요. {rs}를 "
+			"위나 아래로 하면 범주가 바뀌고, 왼쪽이나 오른쪽으로 하면 목록을 차례로 넘겨요. NPC 범주에서 와리브를 찾아보세요"
+			". 가장 가까이 있는 사람이 와리브예요.",
+			""},
+		// Choose
+		{
+			"",
+			"Choosing. {town} names the nearest person in the camp, then the direction and the distance in yards. The "
+			"direction is the arrow key that walks there, or two arrow keys held together. Press {town} again for the next "
+			"person, and {townback} to go back one. Choosing never moves you. Press {town} until you hear Warriv."},
+		// MeetWarriv
+		{
+			"와리브와 이야기해 보세요. 스캐너의 방향은 키보드 방향키 기준이에요. {ls}로는 시계 방향으로 45도 돌려서 밀어요. "
+			"스캐너의 위쪽은 오른쪽 위예요. 몇 걸음 앞에 있어요. 스캐너가 알려 준 쪽으로 {ls}로 걸어가 곁에서 {a}를 누르고 그"
+			"가 하는 말을 들어 보세요. 이야기가 끝나면 {b}로 대화를 닫아요.",
+			"Acting. {act} walks to what you chose and uses it: it talks, opens, picks up or strikes. With Warriv chosen, "
+			"press {act}. When he has finished, {escape} closes the dialogue."},
+		// Objects
+		{
+			"",
+			"Objects. {object} names chests, shrines, doors and your stash, the chest that keeps your items. {objectback} "
+			"goes back one, and {objectnear} always takes the nearest. The other choosing keys work the same way. {act} uses "
+			"the object, and you hear what came of it: used, for example, or refused when the game did not do it. Press "
+			"{object} now."},
+		// FindAkara
+		{
+			"이제 캠프의 치유사 아카라예요. 첫 번째 퀘스트는 아카라가 가지고 있어요. 조금 더 멀리 있어요. 스캐너의 NPC 범주에"
+			"서 찾아보세요.",
+			""},
+		// Route
+		{
+			"경로예요. 스캐너가 말한 곳까지 가는 길을, 미니맵에서 계획하듯이 방향과 거리로 알려 줘요. 대신 걸어 주지는 않아요"
+			". 아카라가 선택된 상태에서 {route}를 눌러 보세요.",
+			""},
+		// Beacon
+		{
+			"안내예요. 스캐너가 말한 곳 쪽으로 신호음을 내며 길을 이끌어 주지만, 걷는 것은 직접 해야 해요. {view}와 {lb}를 누"
+			"르면 아카라에게 안내하니, 신호음 쪽으로 걸어서 아카라에게 가 보세요. 한 번 더 누르면 해제돼요.",
+			""},
+		// Talk
+		{
+			"아카라와 이야기해 보세요. 곁에서 {a}를 누르세요. 아카라에게 퀘스트가 있어요. 이야기가 끝나면 {b}로 대화를 닫아요"
+			".",
+			"Now Akara, the camp's healer: she has the first quest. Press {town} until you hear her, then {act}. You walk "
+			"the whole way, however far, and if you cannot get there, you hear why. {stop} or any arrow key stops you. When "
+			"she has finished, {escape} closes the dialogue."},
+		// LeaveTown
+		{
+			"캠프 밖에는 몬스터가 있고, 종류마다 있는 위치에서 저마다 다른 소리가 나요. 나가기 전에, 이름을 먼저 말한 뒤 하나"
+			"씩 들려 드릴게요.",
+			"Outside the camp there are monsters, and each kind has its own sound. Before you go, I will play them, each "
+			"after its name."},
+		// Surroundings
+		{
+			"{moor}에 도착했어요. 야외에서는 두 가지 질문으로 위치를 알 수 있어요. {view}와 {b}는 지형 개요를, {view}와 {rs} "
+			"위로는 지역 설명을 알려 줘요. 개요를 해 보세요.",
+			""},
+		// Explore
+		{
+			"",
+			"You are in {moor}. {explore} chooses the nearest ground you have not explored, and {act} walks there. Repeat "
+			"the two to find your way in a new place. Press {explore}, then {act}."},
+		// Fight
+		{
+			"여기에는 몬스터가 있어요. 캠프에서 들은 것처럼 소리가 나고, 스캐너는 몬스터를 별도 범주로 나열해요. {a}로 공격해"
+			"요. 다른 기술은 지정해 둔 버튼에 있어요. 조준 신호의 이중 신호음은 공격이 몬스터를 향하고 있다는 뜻이에요. 소리"
+			"가 나면 공격하고, 조용하면 신호음이 날 때까지 으르렁거리는 쪽으로 몸을 돌려요. 그러면 벽이나 통에 공격을 낭비하"
+			"지 않아요. 생명력이 떨어지면 {dpad}로 물약을 마셔요. 몬스터가 떨어뜨린 것은 있는 위치에서 소리가 나요. 가까이 가"
+			"서 {a}를 누르면 주워요. 골드는 위를 걸으면 주워져요. 몬스터를 처치해 보세요.",
+			"Fighting. {enemy} names the next enemy on screen, and {enemynear} always takes the nearest. {act} walks up to "
+			"it and strikes once; press it again for each blow. When your life is low, {potion1} to {potion4} drink the "
+			"potions in your belt. With no enemies here, explore further with {explore} and {act}. Kill a monster."},
+		// Loot
+		{
+			"",
+			"Loot. {loot} names what lies on the ground, nearest first, and {act} picks it up. Gold is picked up as you walk "
+			"over it. Press {loot} now; with nothing on the ground, it tells you."},
+		// AssignSkill
+		{
+			"",
+			"Skills. Eight keys cast them: {skills}. First, put a skill on one, with no monster near. {rightskills} opens "
+			"the list for your right hand, and {leftskills} the one for your left. The arrow keys go through it. {assign1} "
+			"puts the skill you are on under {skill1}, and the other skill keys work the same way. {escape} closes the list."},
+		// CastSkill
+		{
+			"",
+			"Casting. Choose an enemy with {enemy}, then press the key of your skill. It casts at the enemy, and walks "
+			"closer first if it must. With Shift it casts from where you stand: {still1} for the skill on {skill1}. Cast a "
+			"skill now."},
+		// Steer
+		{
+			"",
+			"Distance. Hold {toward} to walk toward your target, or {away} to back away. Let go to stop. {where} says where "
+			"your target is now. Hold {toward} or {away} for a moment."},
+		// FindDen
+		{
+			"{den}을(를) 찾아요. 지도는 게임마다 새로 만들어져서 입구가 가까울 수도, 멀 수도 있어요. [레이더 소리를 따라가거"
+			"나, 켜 두었다면 벽 소리를 따라가세요. 미탐험 통로와 바닥은 새 땅으로 이어져요. 레이더가 새 출구를 기록하면 알려 "
+			"주고, 스캐너는 그것을 출구 목록에 넣어요. 그 목록에서 {den}을(를) 찾아보세요|스캐너의 출구 목록에서 {den}을(를) "
+			"찾아보세요]. 목록에 뜨면 경로와 안내가 입구까지 데려다 줘요. 길을 잃으면 스캐너의 미탐험 지역 범주가 갈 곳을 알"
+			"려 줘요.",
+			"Find {den}. Explore with {explore} and {act}, and press {exit} now and then to hear the ways out you have "
+			"found. When it names {den}, {act} takes you in. The map is new in every game, so it may be near or far. "
+			"{questlog} opens the quest log."},
+		// DenRooms
+		{
+			"{den}에 있어요. 동굴과 던전에서는 모드가 방을 알고 있어요. {view}와 {y}는 지금 있는 방의 출구를 알려 줘요. 지금 "
+			"해 보세요.",
+			""},
+		// ClearDen
+		{
+			"각 방에 들어가면 아직 탐험하지 않은 부분이 있는지 들려요. {den}의 몬스터를 모두 처치하세요. 남은 수는 게임이 알"
+			"려 줘요. 스캐너의 미탐험 지역 범주를 쓰면 빠뜨리지 않을 수 있어요.",
+			"You are in {den}. Kill every monster in it. {enemy} finds those on screen, and {explore} with {act} takes you "
+			"to the rest. The game says how many are left."},
+		// ReturnToTown
+		{
+			"{den}에 몬스터가 더 없어요. 캠프로 돌아가요. 소지품을 열고, 마을 차원문의 두루마리를 사용한 뒤, {a}로 차원문에 "
+			"들어가세요. 경로와 안내를 따라 걸어서 돌아갈 수도 있어요.",
+			"{den} is clear. Go back to the camp. {inventory} opens your inventory; on the town portal scroll, press "
+			"{rightclick}, then close the inventory with {escape}. Press {exit} until you hear the portal, then {act}. "
+			"Without a scroll, walk back the same way, exit by exit."},
+		// Reward
 		{
 			"아카라와 이야기해서 보상으로 기술 포인트를 받으세요. 그녀 옆에서 {a}를 눌러요.",
-			"아카라와 이야기해서 보상으로 기술 포인트를 받으세요. 그녀 옆에서 D를 눌러요."},
+			"Akara has your reward, a skill point. Press {town} until you hear her, then {act}."},
+		// Shop
 		{
-			"아카라는 책도 팔아요. 책은 소지품 공간을 아껴 줘요. 아카라의 메뉴에서 {dpad}로 '{trade}' 항목을 고른 뒤 {a}를 눌러요. 메뉴를 닫았다면 아카라와 다시 "
-			"이야기하세요. 안에서 사는 방법을 알려 줄게요.",
-			"아카라는 책도 팔아요. 책은 소지품 공간을 아껴 줘요. 아카라의 메뉴에서 방향키로 '{trade}' 항목을 고른 뒤 A를 눌러요. 메뉴를 닫았다면 D로 아카라와 다시 이야기하세요. "
-			"안에서 사는 방법을 알려 줄게요."},
+			"아카라는 책도 팔아요. 책은 소지품 공간을 아껴 줘요. 아카라의 메뉴에서 {dpad}로 '{trade}' 항목을 고른 뒤 {a}를 눌"
+			"러요. 메뉴를 닫았다면 아카라와 다시 이야기하세요. 안에서 사는 방법을 알려 줄게요.",
+			"Akara also sells tomes, which save room in your inventory. In her menu, go to {trade} with the arrow keys and "
+			"press {click}. If you closed the menu, talk to her again with {act}. Inside, I will tell you how to buy."},
+		// SpendSkill
 		{
-			"이제 기술 포인트를 써 봐요. {menu}를 눌러 기술 트리를 열어요. LT와 RT로 갈래를 바꾸고, {dpad}로 기술을 차례로 이동하고, {a}를 길게 누르면 지금 있는 기술에 "
-			"포인트를 써요. 끝나면 {b}로 닫아요.",
-			"이제 기술 포인트를 써 봐요. T를 눌러 기술 트리를 열어요. Page Up과 Page Down으로 갈래를 바꾸고, 방향키로 기술을 차례로 이동하고, A로 커서가 있는 기술에 "
-			"포인트를 써요. 끝나면 Esc로 닫아요."},
+			"이제 기술 포인트를 써 봐요. {menu}를 눌러 기술 트리를 열어요. LT와 RT로 갈래를 바꾸고, {dpad}로 기술을 차례로 이"
+			"동하고, {a}를 길게 누르면 지금 있는 기술에 포인트를 써요. 끝나면 {b}로 닫아요.",
+			"Spend your skill point. {skilltree} opens the skill tree. {tabprev} and {tabnext} change the branch, the arrow "
+			"keys go through its skills, and {click} spends the point on the one you are on. {escape} closes the tree."},
+		// Waypoint
 		{
-			"게임이 알려 주지 않는 것이 하나 더 있어요. 경유지는 당신의 길을 간직해요. 돌아올 때마다 캠프에서 시작하고, 먼 지역은 그곳의 경유지로 가요. 경유지는 직접 닿아야 당신의 것이 "
-			"돼요. 캠프에도 자기 경유지가 있어요. 스캐너의 경유지 범주에서 찾고, 경로를 요청하고, 안내를 따라 가서 그 옆에서 {a}를 눌러 메뉴를 열어요.",
-			"게임이 알려 주지 않는 것이 하나 더 있어요. 경유지는 당신의 길을 간직해요. 돌아올 때마다 캠프에서 시작하고, 먼 지역은 그곳의 경유지로 가요. 경유지는 직접 닿아야 당신의 것이 "
-			"돼요. 캠프에도 자기 경유지가 있어요. 스캐너의 경유지 범주에서 찾고, 경로를 요청하고, 안내를 따라 가서 그 옆에서 D를 눌러 메뉴를 열어요."},
-		{"튜토리얼이 끝났어요. [스캐너, 경로, 안내, 레이더로 길을 찾는 방법을 알게 되었어요. |]대부분의 메뉴에서 {rs} 아"
-			"래로 하면 거기서 버튼이 무슨 일을 하는지 알려 줘요. 보관함처럼 처음 보는 메뉴마다 해 보세요. 설정 목록은 "
-			"{view}와 {rb}로 열고, 모드가 말하고 들려주는 것을 고를 수 있어요. 이제부터는 당신의 게임이에요.",
-			"튜토리얼이 끝났어요. [스캐너, 경로, 안내, 레이더로 길을 찾는 방법을 알게 되었어요. |]설정 목록은 Ctrl + S로 열"
-			"고, 모드가 말하고 들려주는 것을 고를 수 있어요. 키보드에는 대신 걸어 주는 단축키도 있어요. H는 가장 가까운 "
-			"미탐험 지역으로, Shift + Home은 스캐너가 말한 곳으로 가요. 이제부터는 당신의 게임이에요."}},
+			"게임이 알려 주지 않는 것이 하나 더 있어요. 경유지는 당신의 길을 간직해요. 돌아올 때마다 캠프에서 시작하고, 먼 지"
+			"역은 그곳의 경유지로 가요. 경유지는 직접 닿아야 당신의 것이 돼요. 캠프에도 자기 경유지가 있어요. 스캐너의 경유지"
+			" 범주에서 찾고, 경로를 요청하고, 안내를 따라 가서 그 옆에서 {a}를 눌러 메뉴를 열어요.",
+			"Waypoints. Every game starts in the camp, and a waypoint you have touched takes you back to its area. {exit} "
+			"names them too. Press {exit} until you hear the camp's waypoint, then {act} to open its menu."},
+		// Finished
+		{
+			"튜토리얼이 끝났어요. [스캐너, 경로, 안내, 레이더로 길을 찾는 방법을 알게 되었어요. |]대부분의 메뉴에서 {rs} 아래"
+			"로 하면 거기서 버튼이 무슨 일을 하는지 알려 줘요. 보관함처럼 처음 보는 메뉴마다 해 보세요. 설정 목록은 {view}와 "
+			"{rb}로 열고, 모드가 말하고 들려주는 것을 고를 수 있어요. 이제부터는 당신의 게임이에요.",
+			"Tutorial complete. {settings} opens the settings list, where you choose what the mod says and plays; its sound "
+			"glossary plays each sound after its name. {run} switches between running and walking, for {act} and the arrow "
+			"keys. With friends in the game, {player} names them, and {act} walks to the one you chose."}},
 	.radarTask = {
 		"이제 벽 소리가 들릴 때까지 {ls}로 걸어 보세요.",
-		"이제 벽 소리가 들릴 때까지 방향키로 걸어 보세요."},
+		""},
 	.cues = {"통로: 다른 방이나 출구로 이어지는 입구",
 		"미탐험 지역으로 가는 통로: 끝에 짧은 소리가 두 번 나는 통로로, 아직 보지 못한 땅으로 이어져요",
 		"열린 바닥: 그쪽으로 걸을 수 있어요. 더 가면 통로를 비롯해 무엇이든 있을 수 있어요",
-		"미탐험 바닥: 짧은 소리가 두 번 나는 바닥으로, 그쪽에 아직 보지 못한 땅이 있어요", "벽: 길을 막아요",
-		"문: 열어서 지나갈 수 있어요", "작은 장애물: 길을 막는 작은 물건으로, 돌아서 갈 수 있어요"},
+		"미탐험 바닥: 짧은 소리가 두 번 나는 바닥으로, 그쪽에 아직 보지 못한 땅이 있어요",
+		"벽: 길을 막아요",
+		"문: 열어서 지나갈 수 있어요",
+		"작은 장애물: 길을 막는 작은 물건으로, 돌아서 갈 수 있어요"},
 	.worldCues = {"NPC, 말을 걸 수 있는 사람",
 		"느낌표가 있는 NPC: 당신에게 줄 것이 있어요",
 		"보관함, 아이템을 보관하는 상자",
@@ -136,118 +205,119 @@ inline constexpr Texts koKR{
 		"바닥의 물약",
 		"바닥에 있는 무기 같은, 착용할 수 있는 아이템"},
 	.worldTask = {
-		"이제 주변에 있는 것들의 소리가 나요. 소리가 무엇인지 모르겠으면 스캐너가 무엇이 있는지 알려 주고, "
-		"각 소리는 설정 목록에서 끌 수 있어요.",
-		"이제 주변에 있는 것들의 소리가 나요. 소리가 무엇인지 모르겠으면 스캐너가 무엇이 있는지 알려 주고, "
-		"각 소리는 설정 목록에서 끌 수 있어요."},
-	.enemyCues = {"몬스터: 가까운 몬스터는 있는 위치에서 으르렁거려요",
+		"이제 주변에 있는 것들의 소리가 나요. 소리가 무엇인지 모르겠으면 스캐너가 무엇이 있는지 알려 주고, 각 소리는 설정"
+		" 목록에서 끌 수 있어요.",
+		""},
+	.enemyCues = {"Monster: the nearest ones growl, louder the closer they are",
 		"멀리서 공격하는 몬스터, 예를 들어 궁수",
 		"죽은 몬스터를 되살리는 주술사: 가장 먼저 처치하세요",
 		"정예: 챔피언, 고유 몬스터 또는 보스",
 		"사정거리 안: 몬스터가 공격이 닿는 범위에 들어왔어요",
 		"조준 신호: 보이는 몬스터를 향해 공격이 조준되어 있어요"},
 	.leaveTask = {
-		"이제 배운 것을 써서 혼자 캠프를 나가 보세요. 스캐너의 출구 중에서 {moor}을(를) 찾고, 경로를 물어보고, 안내를"
-		" 따라 출구를 건너세요.",
-		"이제 배운 것을 써서 혼자 캠프를 나가 보세요. 스캐너의 출구 중에서 {moor}을(를) 찾고, 경로를 물어보고, 안내를"
-		" 따라 출구를 건너세요."},
+		"이제 배운 것을 써서 혼자 캠프를 나가 보세요. 스캐너의 출구 중에서 {moor}을(를) 찾고, 경로를 물어보고, 안내를 따"
+		"라 출구를 건너세요.",
+		"Now the way out. {exit} names each exit by where it leads. Press {exit} until you hear {moor}, then {act}."},
 	.auditionAgain = {
-		"소리는 차례로 이어서 나와요. 아무것도 누르지 않아도 돼요. 소리를 다시 들으려면 {view}와 {rs} 왼쪽을 누르세요"
-		". 그러면 다음 소리는 {view}와 {rs} 오른쪽을 누를 때까지 기다려요. 나중에 이 메시지들을 거슬러 가면 각 소리가"
-		" 다시 재생돼요.",
-		"소리는 차례로 이어서 나와요. 아무것도 누르지 않아도 돼요. 소리를 다시 들으려면 K를 누르세요. 그러면 다음 소"
-		"리는 L을 누를 때까지 기다려요. 나중에 이 메시지들을 거슬러 가면 각 소리가 다시 재생돼요."},
+		"소리는 차례로 이어서 나와요. 아무것도 누르지 않아도 돼요. 소리를 다시 들으려면 {view}와 {rs} 왼쪽을 누르세요. 그"
+		"러면 다음 소리는 {view}와 {rs} 오른쪽을 누를 때까지 기다려요. 나중에 이 메시지들을 거슬러 가면 각 소리가 다시 재"
+		"생돼요.",
+		"They play one after another. {msgprev} plays the last one again and waits, and {msgnext} goes on."},
 	.auditionWait = {
-		"각 소리 뒤에 {view}와 {rs} 왼쪽은 그 소리를 다시 들려주고, {view}와 {rs} 오른쪽은 다음으로 넘어가요. 나중에 "
-		"이 메시지들을 거슬러 가면 각 소리가 다시 재생돼요.",
-		"각 소리 뒤에 K는 그 소리를 다시 들려주고, L은 다음으로 넘어가요. 나중에 이 메시지들을 거슬러 가면 각 소리가 "
-		"다시 재생돼요."},
+		"각 소리 뒤에 {view}와 {rs} 왼쪽은 그 소리를 다시 들려주고, {view}와 {rs} 오른쪽은 다음으로 넘어가요. 나중에 이 "
+		"메시지들을 거슬러 가면 각 소리가 다시 재생돼요.",
+		"After each sound, {msgprev} plays it again, and {msgnext} goes on to the next."},
 	.portalButton = {
-		"더 빠르게: 마을 차원문의 두루마리나 고서를 가지고 있으면, {portal}로 소지품을 거치지 않고 바로 마을 차원문을"
-		" 열어요.",
-		"더 빠르게: 마을 차원문의 두루마리나 고서를 가지고 있으면, {portal}로 소지품을 거치지 않고 바로 마을 차원문을"
-		" 열어요."},
+		"더 빠르게: 마을 차원문의 두루마리나 고서를 가지고 있으면, {portal}로 소지품을 거치지 않고 바로 마을 차원문을 열"
+		"어요.",
+		""},
 	.gold = {
-		"골드를 주웠어요. 골드는 위를 걸으면 주워져요. 죽으면 가지고 있는 골드의 일부를 잃지만, 보관함에 있는 골드는 "
-		"안전해요. 캠프로 돌아오면 보관함을 열어 필요 없는 골드를 맡기세요.",
-		"골드를 주웠어요. 골드는 위를 걸으면 주워져요. 죽으면 가지고 있는 골드의 일부를 잃지만, 보관함에 있는 골드는 "
-		"안전해요. 캠프로 돌아오면 보관함을 열어 필요 없는 골드를 맡기세요."},
+		"골드를 주웠어요. 골드는 위를 걸으면 주워져요. 죽으면 가지고 있는 골드의 일부를 잃지만, 보관함에 있는 골드는 안전"
+		"해요. 캠프로 돌아오면 보관함을 열어 필요 없는 골드를 맡기세요.",
+		"You picked up gold. When you die, you lose part of the gold you carry, but gold in the stash is safe. Back in "
+		"the camp, open the stash with {object} and {act}, and deposit what you do not need."},
 	.shop = {
-		"상점이에요. 파는 물건은 한쪽에 있고 LT와 RT로 바꾸는 탭으로 나뉘어 있어요. 소지품은 반대쪽에 있어요. {dpad}로 칸에서 칸으로 이동하고, {rs} 위로 아이템 설명을 "
-		"읽어요. 다음을 찾아보세요. {portaltome}, 그리고 {idtome}. 모두 아카라가 팔아요. 둘 중 하나에서 {a}를 누르고 확인하면, 골드가 있을 때 살 수 있어요. "
-		"각각 가로 1칸, 세로 2칸 공간에 두루마리를 20장까지 담고, 나중에 산 같은 종류의 두루마리는 그 안에 들어가요. 낱장 두루마리는 한 장에 한 칸씩 차지해서 소지품이 금방 "
-		"차요. 감별의 두루마리는 미감별 아이템이 무엇인지 보여 줘요. 사용한 뒤 아이템을 고르세요. 상점은 {b}로 닫아요."
-		" 아무것도 사지 않아도 튜토리얼은 계속됩니다. 책은 나중에 사도 됩니다.",
-		"상점이에요. 파는 물건은 한쪽에 있고 Page Up과 Page Down으로 바꾸는 탭으로 나뉘어 있어요. 소지품은 반대쪽에 있어요. 방향키로 커서를 칸에서 칸으로 이동하고, J로 "
-		"아이템 설명을 읽어요. 다음을 찾아보세요. {portaltome}, 그리고 {idtome}. 모두 아카라가 팔아요. 둘 중 하나에서 D를 누르면, 골드가 있을 때 살 수 있어요. "
-		"각각 가로 1칸, 세로 2칸 공간에 두루마리를 20장까지 담고, 나중에 산 같은 종류의 두루마리는 그 안에 들어가요. 낱장 두루마리는 한 장에 한 칸씩 차지해서 소지품이 금방 "
-		"차요. 감별의 두루마리는 미감별 아이템이 무엇인지 보여 줘요. 사용한 뒤 아이템을 고르세요. 상점은 Esc로 닫아요."
-		" 아무것도 사지 않아도 튜토리얼은 계속됩니다. 책은 나중에 사도 됩니다."},
+		"상점이에요. 파는 물건은 한쪽에 있고 LT와 RT로 바꾸는 탭으로 나뉘어 있어요. 소지품은 반대쪽에 있어요. {dpad}로 칸"
+		"에서 칸으로 이동하고, {rs} 위로 아이템 설명을 읽어요. 다음을 찾아보세요. {portaltome}, 그리고 {idtome}. 모두 아"
+		"카라가 팔아요. 둘 중 하나에서 {a}를 누르고 확인하면, 골드가 있을 때 살 수 있어요. 각각 가로 1칸, 세로 2칸 공간에"
+		" 두루마리를 20장까지 담고, 나중에 산 같은 종류의 두루마리는 그 안에 들어가요. 낱장 두루마리는 한 장에 한 칸씩 차"
+		"지해서 소지품이 금방 차요. 감별의 두루마리는 미감별 아이템이 무엇인지 보여 줘요. 사용한 뒤 아이템을 고르세요. 상"
+		"점은 {b}로 닫아요. 아무것도 사지 않아도 튜토리얼은 계속됩니다. 책은 나중에 사도 됩니다.",
+		"A shop. Its goods are on one side, in tabs that {tabprev} and {tabnext} change, and your inventory is on the "
+		"other. The arrow keys go from cell to cell, and {describe} reads an item's description. Look for a {portaltome} "
+		"and a {idtome}, which Akara sells; {rightclick} buys the one you are on, if you have the gold. A tome holds 20 "
+		"scrolls in two cells, while loose scrolls take a cell each. {escape} closes the shop. You need not buy "
+		"anything: the tutorial goes on."},
 	.levelUp = {
-		"레벨이 올랐어요. 쓸 수 있는 능력치 포인트와 기술 포인트가 있어요. {menu}를 눌러 캐릭터 창이나 기술 트리를 여세요. 안에서 안내해 드릴게요.",
-		"레벨이 올랐어요. 쓸 수 있는 능력치 포인트와 기술 포인트가 있어요. C를 눌러 캐릭터 창을, T를 눌러 기술 트리를 여세요. 안에서 안내해 드릴게요."},
+		"레벨이 올랐어요. 쓸 수 있는 능력치 포인트와 기술 포인트가 있어요. {menu}를 눌러 캐릭터 창이나 기술 트리를 여세요"
+		". 안에서 안내해 드릴게요.",
+		"You have gone up a level: you have attribute points and a skill point to spend. {character} opens your "
+		"character screen, and {skilltree} the skill tree. I will guide you inside."},
 	.levelUpSheet = {
-		"캐릭터 창이에요. 힘의 더하기 버튼에 있어요. {dpad} 위아래로 네 가지 능력치를 차례로 이동하고, "
-		"{a}를 길게 누르면 지금 있는 능력치에 포인트를 써요. {x}를 길게 누르면 한 번에 5포인트를 써요. {rs} 위아래로 능력치를 한 줄씩 읽고, "
-		"오른쪽으로 하면 남은 포인트를 알려 줘요.",
-		"캐릭터 창이에요. 방향키로 커서를 각 능력치의 더하기 버튼으로 옮기고, A로 포인트를 써요. "
-		"J는 지금 있는 줄의 설명을 읽고, Shift와 위 또는 아래 방향키로 한 줄씩 이동해요."},
+		"캐릭터 창이에요. 힘의 더하기 버튼에 있어요. {dpad} 위아래로 네 가지 능력치를 차례로 이동하고, {a}를 길게 누르면 "
+		"지금 있는 능력치에 포인트를 써요. {x}를 길게 누르면 한 번에 5포인트를 써요. {rs} 위아래로 능력치를 한 줄씩 읽고"
+		", 오른쪽으로 하면 남은 포인트를 알려 줘요.",
+		"Your character screen. The arrow keys go to each attribute's plus, and {click} spends a point on it. {describe} "
+		"reads the description of the line you are on."},
 	.levelUpSwitch = {
-		"능력치 포인트를 모두 썼어요. 이제 기술 포인트예요. 기술 트리에 도착할 때까지 {rb}를 누르세요. "
-		"각 메뉴가 이름을 말해 줘요.",
-		"능력치 포인트를 모두 썼어요. 이제 기술 포인트예요. T를 누르면 캐릭터 창 옆에 기술 트리가 열려요."},
+		"능력치 포인트를 모두 썼어요. 이제 기술 포인트예요. 기술 트리에 도착할 때까지 {rb}를 누르세요. 각 메뉴가 이름을 "
+		"말해 줘요.",
+		"Your attribute points are spent. Now your skill point: {skilltree} opens the skill tree."},
 	.levelUpTree = {
-		"기술 트리예요. LT와 RT로 갈래를 바꾸고, {dpad}로 기술을 차례로 이동하고, {rs} 위로 지금 있는 기술을 읽어요. {a}를 길게 누르면 그 기술에 포인트를 쓰고, "
-		"{rs} 오른쪽으로 남은 포인트를 알려 줘요. 끝나면 {b}로 닫아요.",
-		"기술 트리예요. Page Up과 Page Down으로 갈래를 바꾸고, 방향키로 기술을 차례로 이동하고, J로 커서가 있는 "
-		"기술을 읽어요. A로 그 기술에 포인트를 쓰고, Ctrl + Page Down으로 남은 포인트를 알려 줘요. "
-		"끝나면 Esc로 닫아요."},
+		"기술 트리예요. LT와 RT로 갈래를 바꾸고, {dpad}로 기술을 차례로 이동하고, {rs} 위로 지금 있는 기술을 읽어요. {a}"
+		"를 길게 누르면 그 기술에 포인트를 쓰고, {rs} 오른쪽으로 남은 포인트를 알려 줘요. 끝나면 {b}로 닫아요.",
+		"The skill tree. {tabprev} and {tabnext} change the branch, and the arrow keys go through its skills. {describe} "
+		"reads the one you are on, and {click} spends the point on it. {pointsleft} says the points you have left. "
+		"{escape} closes the tree."},
 	.levelUpTreeLater = {
 		"기술 포인트가 아직 남아 있어요. {menu}를 누르세요. 능력치를 모두 썼다면 기술 트리가 열려요.",
-		"기술 포인트가 아직 남아 있어요. T를 누르면 기술 트리가 열려요."},
+		"You still have your skill point. {skilltree} opens the skill tree."},
 	.levelUpToSheet = {
-		"기술 포인트를 썼어요. 능력치 포인트가 남아 있어요. 캐릭터 창에 도착할 때까지 {lb}를 누르세요. 각 메뉴가 이름을 말해 줘요.",
-		"기술 포인트를 썼어요. 능력치 포인트가 남아 있어요. C를 눌러 캐릭터 창을 여세요."},
+		"기술 포인트를 썼어요. 능력치 포인트가 남아 있어요. 캐릭터 창에 도착할 때까지 {lb}를 누르세요. 각 메뉴가 이름을 "
+		"말해 줘요.",
+		"Your skill point is spent. Attribute points are left: {character} opens your character screen."},
 	.levelUpSheetLater = {
-		"능력치 포인트가 아직 남아 있어요. {menu}를 누른 뒤 {lb}나 {rb}로 캐릭터 창으로 가세요. 각 메뉴가 이름을 말해 줘요.",
-		"능력치 포인트가 아직 남아 있어요. C를 눌러 캐릭터 창을 여세요."},
+		"능력치 포인트가 아직 남아 있어요. {menu}를 누른 뒤 {lb}나 {rb}로 캐릭터 창으로 가세요. 각 메뉴가 이름을 말해 줘"
+		"요.",
+		"You still have attribute points. {character} opens your character screen."},
 	.levelUpBind = {
-		"기술을 쓰려면 버튼에 지정해야 해요. 기술 트리에서 그 기술 위에서 {x}를 누르고, 지정할 버튼을 누르세요. 각 기"
-		"술을 읽어 주면 어느 버튼에 있는지도 알려 줘요. 마스터리 같은 패시브 기술은 저절로 작동해요. 버튼이 필요 없고"
-		" 지정할 수도 없어요. LT와 RT로 직업의 갈래 너머로 가면 {general} 페이지가 있고, 마을 차원문과 감별처럼 모든 "
-		"캐릭터가 가진 기술이 들어 있어요. 같은 방법으로 버튼에 지정해요.",
-		"기술을 쓰려면 손에 지정해야 해요. S는 오른손 기술 목록을, Shift + S는 왼손 기술 목록을 열어요. 방향키로 고르"
-		"고 A로 그 손에 지정해요. 목록이 열려 있을 때 F1부터 F8까지는 커서가 있는 기술을 그 키에 지정해요. 마스터리 "
-		"같은 패시브 기술은 저절로 작동해요. 이 목록에는 없고 다른 조작도 필요 없어요."},
+		"기술을 쓰려면 버튼에 지정해야 해요. 기술 트리에서 그 기술 위에서 {x}를 누르고, 지정할 버튼을 누르세요. 각 기술을"
+		" 읽어 주면 어느 버튼에 있는지도 알려 줘요. 마스터리 같은 패시브 기술은 저절로 작동해요. 버튼이 필요 없고 지정할 "
+		"수도 없어요. LT와 RT로 직업의 갈래 너머로 가면 {general} 페이지가 있고, 마을 차원문과 감별처럼 모든 캐릭터가 가"
+		"진 기술이 들어 있어요. 같은 방법으로 버튼에 지정해요.",
+		"To use a skill, close the tree and put it on a key: {skills}. {rightskills} opens the skills of your right "
+		"hand, and {leftskills} those of your left. {assign1} puts the skill you are on under {skill1}, and the other "
+		"skill keys work the same way. Passive skills, such as the masteries, work on their own and are not in the lists."},
 	.kit = {
 		"입을 수 있는 것을 주웠어요. {menu}를 눌러 메뉴를 여세요. 메뉴는 소지품에서 열리고, 안에서 안내해 드릴게요.",
-		"입을 수 있는 것을 주웠어요. I를 눌러 소지품을 여세요. 안에서 안내해 드릴게요."},
+		"You have picked up something to wear. {inventory} opens your inventory. I will guide you inside."},
 	.kitOpen = {
-		"소지품이에요. {dpad}로 칸에서 칸으로, 배낭과 착용 중인 것 사이를 이동하고, 모드가 각 칸에 든 것을 말해 줘요. "
-		"아이템 위에서 {rs} 위로 하면 설명을 읽고, {rs} 아래로 하면 그 아이템에 쓸 수 있는 버튼을 읽어요. "
-		"그중에 착용하는 버튼도 있어요. 미감별이라고 읽히는 아이템은 감별하기 전에는 착용할 수 없어요. "
-		"감별은 아카라가 파는 감별의 두루마리로 해요.",
-		"소지품이에요. 방향키로 커서를 칸에서 칸으로, 배낭과 착용 중인 것 사이를 이동하고, 모드가 각 칸에 든 것을 "
-		"말해 줘요. J는 아이템 설명을 읽고, Shift + A는 착용해요. 미감별이라고 읽히는 아이템은 감별하기 전에는 "
-		"착용할 수 없어요. 감별은 아카라가 파는 감별의 두루마리로 해요."},
+		"소지품이에요. {dpad}로 칸에서 칸으로, 배낭과 착용 중인 것 사이를 이동하고, 모드가 각 칸에 든 것을 말해 줘요. 아"
+		"이템 위에서 {rs} 위로 하면 설명을 읽고, {rs} 아래로 하면 그 아이템에 쓸 수 있는 버튼을 읽어요. 그중에 착용하는 "
+		"버튼도 있어요. 미감별이라고 읽히는 아이템은 감별하기 전에는 착용할 수 없어요. 감별은 아카라가 파는 감별의 두루마"
+		"리로 해요.",
+		"Your inventory. The arrow keys go from cell to cell, through your backpack and what you have on. {describe} "
+		"reads an item's description, and {equip} puts it on. An unidentified item cannot be worn until it is "
+		"identified, with a scroll of identify, which Akara sells."},
 	.kitWorn = {
 		"착용했어요. 끝나면 {b}로 소지품을 닫으세요.",
-		"착용했어요. 끝나면 Esc로 소지품을 닫으세요."},
+		"You have it on. {escape} closes the inventory."},
 	.kitDone = {
 		"완료했어요. 무엇을 주워도 착용하는 곳은 소지품이에요. 하던 일로 돌아가요.",
-		"완료했어요. 무엇을 주워도 착용하는 곳은 소지품이에요. 하던 일로 돌아가요."},
+		"Whatever you pick up, you put it on in the inventory. Back to what you were doing:"},
 	.levelUpDone = {
-		"완료했어요. 이제 새 기술을 한 번 써 보세요. 지정한 버튼을 누르고 어떤 소리가 나는지 들어 보세요. 레벨이 오를"
-		" 때마다 {menu}로 캐릭터 창을 열 수 있어요. 하던 일로 돌아가요.",
-		"완료했어요. 이제 새 기술을 한 번 써 보세요. A는 왼손 기술을, W는 오른손 기술을 써요. 어떤 소리가 나는지 들어"
-		" 보세요. 레벨이 오를 때마다 C로 캐릭터 창을, T로 기술 트리를 열 수 있어요. 하던 일로 돌아가요."},
+		"완료했어요. 이제 새 기술을 한 번 써 보세요. 지정한 버튼을 누르고 어떤 소리가 나는지 들어 보세요. 레벨이 오를 때"
+		"마다 {menu}로 캐릭터 창을 열 수 있어요. 하던 일로 돌아가요.",
+		"To use your new skill, choose an enemy with {enemy} and press the key you put it on. Back to what you were "
+		"doing:"},
 	.waypointMenu = {
-		"경유지 메뉴예요. {dpad} 위아래로 이 막에서 경유지가 있는 지역을 차례로 이동해요. '미발견'이라고 읽히는 지역은 아직 닿지 않은 곳이고, '현재 위치'라고 읽히는 지역이 "
-		"지금 있는 곳이에요. 발견한 지역에서 {a}를 누르면 곧바로 그곳으로 가요. LT와 RT로 막을 바꿔요. 지금은 여기 하나뿐이고, 다음 경유지는 {moor} 너머의 "
-		"{plains}에 있어요. 닿으면 그때부터 둘 사이를 순식간에 오갈 수 있어요. 메뉴는 {b}로 닫아요.",
-		"경유지 메뉴예요. 방향키 위아래로 이 막에서 경유지가 있는 지역을 차례로 이동해요. '미발견'이라고 읽히는 지역은 아직 닿지 않은 곳이고, '현재 위치'라고 읽히는 지역이 지금 "
-		"있는 곳이에요. 발견한 지역에서 A를 누르면 곧바로 그곳으로 가요. Page Up과 Page Down으로 막을 바꿔요. 지금은 여기 하나뿐이고, 다음 경유지는 {moor} 너머의 "
-		"{plains}에 있어요. 닿으면 그때부터 둘 사이를 순식간에 오갈 수 있어요. 메뉴는 Esc로 닫아요."},
+		"경유지 메뉴예요. {dpad} 위아래로 이 막에서 경유지가 있는 지역을 차례로 이동해요. '미발견'이라고 읽히는 지역은 아"
+		"직 닿지 않은 곳이고, '현재 위치'라고 읽히는 지역이 지금 있는 곳이에요. 발견한 지역에서 {a}를 누르면 곧바로 그곳"
+		"으로 가요. LT와 RT로 막을 바꿔요. 지금은 여기 하나뿐이고, 다음 경유지는 {moor} 너머의 {plains}에 있어요. 닿으면 "
+		"그때부터 둘 사이를 순식간에 오갈 수 있어요. 메뉴는 {b}로 닫아요.",
+		"The waypoint menu. The up and down arrow keys go through the act's areas that have one. Undiscovered means you "
+		"have not touched it yet, and you are here marks this one. {click} takes you to a discovered area, and {tabprev} "
+		"and {tabnext} change the act. The next waypoint is in {plains}, past {moor}. {escape} closes the menu."},
 	.routeStick = "{view}와 {rs} 아래",
 	.routeButton = "{view}와 {a}",
 	.firstMessage = "첫 번째 메시지",
@@ -260,11 +330,17 @@ inline constexpr Texts koKR{
 	.generalSkills = "일반 기술",
 	.trade = "거래",
 	.offer = {
-		"이 모드의 사용법을 알려 주는 D2R Access 튜토리얼을 할까요? 시작하려면 {a}(PlayStation에서는 X 버튼)를 두 번, 지금은 안 하려면 {b}(○ 버튼)를 두 번, 다시 묻지 않게 하려면 {y}(△ 버튼)를 두 번 누르세요. 대답할 때까지 게임은 입력을 받지 않아요.",
-		"이 모드의 사용법을 알려 주는 D2R Access 튜토리얼을 할까요? 시작하려면 Enter를 두 번, 지금은 안 하려면 Esc를 두 번, 다시 묻지 않게 하려면 Backspace를 두 번 누르세요. 대답할 때까지 게임은 입력을 받지 않아요."},
-	.offerLater = {"지금은 튜토리얼 없이 진행할게요. 다른 게임에서 다시 물어볼게요.", "지금은 튜토리얼 없이 진행할게요. 다른 게임에서 다시 물어볼게요."},
+		"이 모드의 사용법을 알려 주는 D2R Access 튜토리얼을 할까요? 시작하려면 {a}(PlayStation에서는 X 버튼)를 두 번, 지"
+		"금은 안 하려면 {b}(○ 버튼)를 두 번, 다시 묻지 않게 하려면 {y}(△ 버튼)를 두 번 누르세요. 대답할 때까지 게임은 입"
+		"력을 받지 않아요.",
+		"Do you want the D2R Access tutorial, which teaches you how to use the mod? Press {enter} twice to start it, "
+		"{escape} twice for not now, or {backspace} twice to never be asked again. Until you answer, the game takes no "
+		"input."},
+	.offerLater = {
+		"지금은 튜토리얼 없이 진행할게요. 다른 게임에서 다시 물어볼게요.",
+		"지금은 튜토리얼 없이 진행할게요. 다른 게임에서 다시 물어볼게요."},
 	.offerNever = {
 		"다시 묻지 않을게요. 튜토리얼을 다시 하려면 {view}와 {rb}로 설정 목록을 열어 켜 주세요.",
-		"다시 묻지 않을게요. 튜토리얼을 다시 하려면 Ctrl + S로 설정 목록을 열어 켜 주세요."},
+		"I will not ask again. To have the tutorial back, turn it on in the settings list, with {settings}."},
 };
 }
