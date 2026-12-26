@@ -69,12 +69,12 @@ void Phrases() {
 	auto state = Active();
 	state.partnerGold = 1000;
 	state.partnerItems = 3;
-	Check(Trade::Phrase(Event::PartnerGold, state, "canaria") == "canaria ofrece 1000 de oro", "gold is named with the partner");
-	Check(Trade::Phrase(Event::PartnerItems, state, "canaria") == "canaria ha cambiado su oferta", "a changed offer is told without a count");
-	Check(Trade::Phrase(Event::PartnerAccepted, state, "") == "el otro jugador ha aceptado el trato", "an unknown partner is still named");
+	Check(Trade::Phrase(Event::PartnerGold, state, "canaria") == "1000 de oro ofrecido, canaria", "the amount comes first, then whose it is");
+	Check(Trade::Phrase(Event::PartnerItems, state, "canaria") == "Oferta cambiada, canaria", "a changed offer is told without a count");
+	Check(Trade::Phrase(Event::PartnerAccepted, state, "") == "Trato aceptado, el otro jugador", "an unknown partner is still named");
 	Check(Trade::Phrase(Event::Completed, state, "canaria") == "Comercio completado", "the ending is told");
 	Check(Trade::NamedPrompt("Aceptar comerciar", "Aceptar comerciar", "Pidiendo a otro jugador que comercie", "canaria")
-		== "canaria quiere comerciar contigo", "the request prompt names who asked");
+		== "Solicitud de comercio, canaria", "the request prompt names who asked");
 	Check(Trade::NamedPrompt("Pidiendo a otro jugador que comercie", "Aceptar comerciar", "Pidiendo a otro jugador que comercie", "canaria")
 		== "Pidiendo a canaria que comercie", "the waiting prompt names who was asked");
 	Check(Trade::NamedPrompt("Hablar", "Aceptar comerciar", "Pidiendo a otro jugador que comercie", "canaria").empty(),

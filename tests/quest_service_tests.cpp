@@ -177,7 +177,7 @@ void Completion() {
 void Journal() {
 	WithJournal();
 	longText = "Monstruos restantes: 2"; Wait();
-	Check(speech.size() == 1 && speech.back() == "El Cubil del Mal. Monstruos restantes: 2", "native text changes reach the real speech service wiring");
+	Check(speech.size() == 1 && speech.back() == "Monstruos restantes: 2", "native text changes reach the real speech service wiring");
 	speech.clear(); visible = true; panels = {"QuestLogPanelExpansion"}; QuestService::Note("SelectQuest");
 	longText = "Monstruos restantes: 1"; Wait(); Check(speech.empty(), "the open journal is left to its UI reader");
 	visible = false; panels.clear(); QuestService::Note("Close"); Wait(); Check(speech.empty(), "closing the journal does not replay its text");

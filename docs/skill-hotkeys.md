@@ -1,7 +1,8 @@
 # Skill hotkey announcements
 
-A keyboard skill hotkey (F1 to F8, the game's own binding) or a quick cast says the skill's name
-when it selects a different skill than the last one named. Repeats stay silent; switching back
+A keyboard skill hotkey (F1 to F8, the game's own binding) says the skill's name when it selects a
+different skill than the last one named. A quick cast says it too only with `quick-cast-names` on in
+the settings list; it is off by default, since the cast is its own answer. Repeats stay silent; switching back
 announces again. Mouse picks, the game restoring a skill after a quick cast, releases and
 controller buttons are silent. Settings list (Ctrl+S): `skill-hotkeys`, on by default;
 `[skill_hotkey] enabled` in `radar.toml` and `access-skill-hotkeys on|off`. Needs `[native]` on.

@@ -364,6 +364,8 @@ int main() {
 			"spending and an unreadable sample say nothing, and the next pickup counts from what is left");
 	}
 	Check(GroundItemText::Describe("Poción", 2, 0) == "Poción", "ordinary consumables stay concise");
+	Check(GroundItemText::WithQuality("", 7, Strings::Current()).empty() && GroundItemText::WithQuality("Hacha", 99, Strings::Current()) == "Hacha",
+		"a missing name or an unknown quality leaves no stray word");
 	Check(GroundItemText::Describe("", 4, 0).empty(), "missing names never become a quality-only announcement");
 	Strings::Select(Strings::Language::enUS);
 	Check(GroundItemText::Describe("Axe", 4, 0) == "magic, Axe", "English quality is available");

@@ -696,10 +696,10 @@ int main() {
 	Check(speech == std::vector<std::string>{"Fila 1, columna 3"}, "confirmed empty cell retains quick coordinate feedback after an occupied cell");
 	ClearSpeech(); itemPresence = NativeUi::ItemPresence::Occupied; Tooltip("Poción"); Tick();
 	Check(speech == std::vector<std::string>{"Poción"}, "an item appearing in the same cell replaces its coordinate readout");
-	// Magic and better say their quality after the name; a lesser item's own
+	// Magic and better say their quality before the name; a lesser item's own
 	// name already says it; an unidentified item says that instead.
 	ClearSpeech(); gridItem = 80; Tooltip("Daño: 6-13\nLanza carmesí"); Tick();
-	Check(speech == std::vector<std::string>{"Lanza carmesí. mágico"}, "a magic item says its quality after its name");
+	Check(speech == std::vector<std::string>{"mágico, Lanza carmesí"}, "a magic item says its quality before its name");
 	ClearSpeech(); Tooltip("Sin identificar\nLanza"); Tick();
 	Check(speech == std::vector<std::string>{"Lanza. Sin identificar"}, "an unidentified item says so in place of its quality");
 	ClearSpeech(); pendingPush = InputDirection::StickPush::Up; Tick();

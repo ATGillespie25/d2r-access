@@ -2,8 +2,12 @@
 
 #include "async_log.h"
 #include "inventory_cursor.h"
+#include "item_hand_reader.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
+
+#include <cstdio>
+#include <string>
 
 namespace D2RAccess::HandNotice {
 namespace {
@@ -13,14 +17,25 @@ constexpr uint64_t HandFirstCheckMs = 4000;
 uint64_t g_handCheckAt = 0;
 bool g_handSaid = false;
 uint64_t g_handSession = 0;
+
+std::string Phrase(const D2RL::PluginContext* context) {
+	const auto& strings = Strings::Current();
+	const auto held = InventoryCursor::Held(context);
+	const auto name = held && held->id ? ItemHandReader::ItemName(held->id, held->classId, held->quality) : std::string{};
+	if (name.empty()) return strings.itemInHand;
+	char text[300]{};
+	std::snprintf(text, sizeof(text), strings.itemInHandWorld, name.c_str());
+	return text;
+}
 }
 
 bool Holding(const D2RL::PluginContext* context) { return InventoryCursor::HoldingItem(context).value_or(false); }
 
 void Say(const D2RL::PluginContext* context, bool interrupt, const char* why) {
 	AsyncLog::InfoF(context, "[keyboard] item in hand %s", why);
-	if (interrupt) ScreenReader::Speak(Strings::Current().itemInHandWorld, true);
-	else ScreenReader::Tell(Strings::Current().itemInHandWorld, {"item in hand", {0}});
+	const std::string text = Phrase(context);
+	if (interrupt) ScreenReader::Speak(text, true);
+	else ScreenReader::Tell(text, {"item in hand", {0}});
 }
 
 void Watch(const D2RL::PluginContext* context, uint64_t session, bool inPlay, uint64_t now) {

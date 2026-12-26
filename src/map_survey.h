@@ -4,6 +4,7 @@
 #include "native_rooms.h"
 #include "navigation_grid.h"
 #include "radar.h"
+#include "speech_strings.h"
 
 #include <cstdint>
 #include <map>
@@ -29,6 +30,9 @@
 // Pure logic over a World and a Grid: no native calls, no SDK, unit-tested
 // without the game.
 namespace D2RAccess::MapSurvey {
+
+// What is said when a category has nothing left in it, the jumps' own phrase where they have one.
+const char* NoneOf(EntityRadar::Category category, const Strings::Table& strings);
 
 // One catalogued object, placed relative to the player.
 struct Landmark {

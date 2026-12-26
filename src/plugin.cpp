@@ -204,7 +204,7 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	// to allocate this message leaves it pending and is contained by the pump.
 	if (g_notice != D2RAccess::CallbackFault::None) {
 		const auto& strings = D2RAccess::Strings::Current();
-		D2RAccess::ScreenReader::Speak(g_notice == D2RAccess::CallbackFault::Allocation ? strings.faultMemory : strings.faultAction, true);
+		D2RAccess::ScreenReader::Tell(g_notice == D2RAccess::CallbackFault::Allocation ? strings.faultMemory : strings.faultAction, {"mod fault"});
 		g_notice = D2RAccess::CallbackFault::None;
 	}
 	D2RAccess::InputDirection::Poll(); lap("InputDirection");

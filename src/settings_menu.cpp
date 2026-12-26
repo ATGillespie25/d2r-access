@@ -575,6 +575,7 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{[] { return TradeService::Enabled(); }, [](bool on) { TradeService::SetEnabled(on); }, phrase(&T::tradeAlertsOn, &T::tradeAlertsOff), false, "trade-alerts"},
 		{[] { return WeaponSwapService::Enabled(); }, [](bool on) { WeaponSwapService::SetEnabled(on); }, phrase(&T::weaponSwapAlertsOn, &T::weaponSwapAlertsOff), false, "weapon-swap-alerts"},
 		{SkillHotkeyService::Enabled, SkillHotkeyService::SetEnabled, phrase(&T::skillHotkeysOn, &T::skillHotkeysOff), false, "skill-hotkeys"},
+		{SkillHotkeyService::QuickCastNames, SkillHotkeyService::SetQuickCastNames, phrase(&T::quickCastNamesOn, &T::quickCastNamesOff), false, "quick-cast-names"},
 		{AudioDescription::Enabled, AudioDescription::SetEnabled, phrase(&T::audioDescriptionOn, &T::audioDescriptionOff), false, "audio-description"},
 		{TutorialService::Enabled, TutorialService::SetEnabled, phrase(&T::tutorialOn, &T::tutorialOff), false, "tutorial"},
 		{TutorialService::WaitForSounds, TutorialService::SetWaitForSounds, phrase(&T::tutorialSoundWaitOn, &T::tutorialSoundWaitOff), false, "tutorial-sound-wait"},

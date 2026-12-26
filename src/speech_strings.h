@@ -177,7 +177,6 @@ struct Table {
 	const char* unexplored;             // what such a room is called where its place follows
 	const char* corpseOwn;              // the local player's corpse
 	const char* corpseOf;               // %s = another player's name
-	const char* surveyEmpty;    // %s = category
 	const char* surveyNothing;  // nothing catalogued on this level yet
 	const char* exitUnnamed; // a level exit whose destination name is unavailable
 	const char* containerUnnamed; // a loot container whose localized name is unavailable
@@ -244,7 +243,7 @@ struct Table {
 	const char* tradeWith;            // the trade window's title
 	const char* tradeYourOffer;       // the lower grid
 	const char* tradeTheirOffer;      // the upper grid
-	const char* tradePartnerGold;     // %s = partner, %s = gold offered
+	const char* tradePartnerGold;     // %s = gold offered, %s = partner
 	const char* tradePartnerItems;    // %s = partner: their offered items changed (no count)
 	const char* tradePartnerAccepted;
 	const char* tradePartnerWithdrew;
@@ -322,6 +321,8 @@ struct Table {
 	const char* weaponSwapAlertsOff;
 	const char* skillHotkeysOn;
 	const char* skillHotkeysOff;
+	const char* quickCastNamesOn; // the skill's name with a quick cast too, not only with a key that selects
+	const char* quickCastNamesOff;
 	const char* handSpeechOn;  // the pick-up and placement speech switch
 	const char* handSpeechOff;
 	const char* skillGridOn;
@@ -423,7 +424,7 @@ struct Table {
 	const char* terrainCorner; // %s = the direction of the level's corner the player stands near
 	const char* itemInHand;
 	// Said in play, not in the inventory: the item stays in hand through a save (a tester, 2026-12-05).
-	const char* itemInHandWorld;
+	const char* itemInHandWorld; // %s = the item held in play, where it keeps the player from talking and using things
 	const char* itemReleased;
 	const char* entityCueOrdinaryEnabled;
 	const char* entityCueOrdinaryDisabled;
@@ -463,7 +464,7 @@ struct Table {
 	const char* socketsFree;          // %d = how many of them are empty
 	const char* socketsFull;          // ... every one filled
 	const char* socketRefused;        // the game kept the gem out of the item
-	const char* itemArrived;          // %s = item, %s = where it landed (bought, handed over)
+	const char* itemArrived;          // %s = item (bought, picked up, handed over); its cell is found in the bag
 	const char* itemUnequippedTo;     // %s = item, %s = where the taken-off item landed
 	const char* spaceKey;             // what a typed space is called when echoed
 	const char* statPointsFocusOn;
@@ -763,7 +764,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.walkTo, t.walkStopped, t.walkBlocked, t.walkNoRoute, t.walkNothing, t.exploreTo, t.exploreArrived,
 		t.retreatTo, t.retreatEntrance, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
 		t.interactNothing, t.actionsUnavailable,
-		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.handSpeechOn, t.handSpeechOff,
+		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.quickCastNamesOn, t.quickCastNamesOff, t.handSpeechOn, t.handSpeechOff,
 		t.skillGridOn, t.skillGridOff, t.explorationSoundsOn, t.explorationSoundsOff, t.discoveriesOn, t.discoveriesOff,
 		t.beaconSoundsOn, t.beaconSoundsOff, t.beaconFollowScanOn, t.beaconFollowScanOff, t.routePromptsOn, t.routePromptsOff, t.tutorialOn, t.tutorialOff, t.tutorialSoundWaitOn, t.tutorialSoundWaitOff, t.routeToLegs, t.routeTotalOn, t.routeTotalOff, t.routeToLength, t.routeToName, t.routeLegsOn, t.routeLegsOff, t.questEclipse, t.doorwaySoundsOn, t.doorwaySoundsOff, t.openDoorSoundsOn, t.openDoorSoundsOff, t.stepClicksOn, t.stepClicksOff, t.stepClickInterval, t.stepBeepOn, t.stepBeepOff, t.menuNewsOn, t.menuNewsOff, t.updateCheckOn, t.updateCheckOff, t.stepVolume, t.doorVolume, t.doorwayVolume, t.hintWaypointActs, t.modSoundsOn, t.modSoundsOff, t.reachFilterOn, t.reachFilterOff, t.teleported, t.padLeadsBeen, t.padLeadsNew, t.padLeadsOn, t.padLeadsOff, t.padStepsOn, t.padStepsOff, t.padSoundsOn, t.padSoundsOff, t.weaponSet, t.weaponSetNumberOn, t.weaponSetNumberOff, t.gaitWalking, t.gaitRunning, t.staminaPercent, t.staminaOut, t.movementAlertsOn, t.movementAlertsOff, t.ammoLeft, t.ammoAlertsOn, t.ammoAlertsOff, t.durabilityAlertsOn, t.durabilityAlertsOff, t.townNpcsEverywhereOn, t.townNpcsEverywhereOff, t.questBossesOn, t.questBossesOff, t.questBossesEverywhereOn, t.questBossesEverywhereOff, t.unexploredSpreadOn, t.unexploredSpreadOff, t.unexploredEverywhereOn, t.unexploredEverywhereOff, t.pickupClickOn, t.pickupClickOff, t.gridEdgeOn, t.gridEdgeOff, t.silverItem, t.silverItemsOn, t.silverItemsOff, t.glossarySound, t.faultMemory, t.faultAction,
 		t.doorway, t.secretDraft, t.secretDraftsOn, t.secretDraftsOff, t.doorwaysListedOn, t.doorwaysListedOff, t.rememberItemsOn, t.rememberItemsOff, t.countedMonstersOn, t.countedMonstersOff, t.menuArrowRepeatOn, t.menuArrowRepeatOff, t.menuArrowGuardOn, t.menuArrowGuardOff, t.menuArrowReturnOn, t.menuArrowReturnOff, t.menuTabListOn, t.menuTabListOff, t.lifeExperienceOn, t.lifeExperienceOff, t.itemCellsOn, t.itemCellsOff, t.notSelected, t.bindingsApplyHint, t.bindingsNotSaved};
