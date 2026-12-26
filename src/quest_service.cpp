@@ -278,7 +278,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		if (const auto left = QuestSeals::TakeOpening(g_session)) {
 			const std::string text = QuestSeals::LeftText(*left, Strings::Current());
 			AsyncLog::InfoF(context, "[quest] seal opened: %s", text.c_str());
-			ScreenReader::Speak(text, false);
+			ScreenReader::Tell(text, {"quest seal", {0}});
 		}
 	if (!g_ready || !g_enabled) return;
 	if (g_language != Strings::Selected()) Reset(); // Never announce a locale change as progress.

@@ -644,7 +644,7 @@ void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	if (!TargetService::Held().Get()) TargetService::Choose(*onward, CurrentTarget::Source::Route, state.level);
 	const std::string text = Describe(landmarks.front());
 	AsyncLog::InfoF(context, "[survey] detour onward: %s", text.c_str());
-	ScreenReader::Speak(text, false);
+	ScreenReader::Tell(text, {"way on", {0}});
 }
 
 // Home and backslash with a target chosen: what it is and where, or that it is lost. False when

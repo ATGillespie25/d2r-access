@@ -17,17 +17,18 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - Menus, dialogue, inventory, quests, vitals: inherited.
 - One [shared target](docs/current-target.md) for scanning, attacking, quick cast and D: built, unit tested, never
   run in the game.
-- Speech: [designed](docs/speech-design.md), not applied yet.
+- Speech: danger now always cuts in and waiting news survives an interrupt ([how](docs/speech-priority.md)), unit
+  tested, never heard. The [speech design](docs/speech-design.md) is not applied yet.
 - Controller: inherited. It can scan, but cannot act on what it scanned.
 - One-ear audio: not started. Left and right are still carried by pan alone.
 - Multiplayer over TCP/IP: inherited for menus and trade. Walking and attacking have no recorded test there.
 
 ## Next
 
-1. Speech queue fixes, on branch `fix-speech-queue`.
-2. The agreed key layout and direct skill keys, with the jumps.
-3. Split walking and combat out of `keyboard_service.cpp`.
-4. The act key with spoken outcomes, then known-ground walking with friends' trails.
+1. The agreed key layout and direct skill keys, with the jumps.
+2. Split walking and combat out of `keyboard_service.cpp`.
+3. The act key with spoken outcomes, then known-ground walking with friends' trails.
+4. The speech design's phrases and defaults.
 5. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
 
 ## Known issues

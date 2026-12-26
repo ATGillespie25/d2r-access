@@ -695,7 +695,7 @@ features). Built and unit-tested only.
   target read absent from the player's room or one touching it for 2 s (`VanishedOnArrivalMs`)
   is lost at once; exits are left to arrival. A remembered quest object whose spot the map can see
   without it (`CorpseMemory::Covered`) is forgotten for the run (the archive only adds places).
-- **Status effects**: a beginning cuts in and holds 1.5 s (`ScreenReader::Urge`). **Shrine
+- **Status effects**: a beginning cuts in and holds 1.5 s (`SpeechPriority::HoldMs`). **Shrine
   blessings** say when they wear off, not when they begin (the shrine says that).
 - **Low life heartbeat**: the Diablo IV start and loop the user chose (from the Last Epoch mod),
   threshold 5-70 percent, release five points over. Rejected: a spoken warning (it is what lagged).

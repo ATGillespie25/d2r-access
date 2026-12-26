@@ -23,6 +23,12 @@ An install that already existed keeps its old radar setting; turn it off with Ct
 9. With a friend as the target, change level and press Home. You hear their name and direction, or that they are out
    of reach.
 
+## Speech queue
+
+- In a busy fight, press Tab quickly several times. Waiting news, such as a quest update, is still spoken after.
+- Let life fall to 10 percent. The warning cuts in at once, whatever is being said.
+- Listen for the gap between two pieces of news in a row. It should be about half a second.
+
 ## Multiplayer
 
 - Repeat 1, 4 and 8 as a guest in a friend's game.

@@ -79,7 +79,7 @@ void WarnIfUnsaved(const D2RL::PluginContext* context) {
 	const auto unsaved = BindingStore::Unsaved(Current(context), BindingStore::Parse(toml, context->pluginId));
 	if (unsaved == 0) return;
 	AsyncLog::InfoF(context, "[keys] Options closed with %zu key change(s) not applied; the loader keeps them until the game closes", unsaved);
-	ScreenReader::Speak(Strings::Current().bindingsNotSaved, false);
+	ScreenReader::Tell(Strings::Current().bindingsNotSaved, {"keys"});
 }
 }
 
@@ -126,7 +126,7 @@ void Tick(const D2RL::PluginContext* context, uint64_t now) {
 	if (g_hinted) return;
 	g_hinted = true;
 	AsyncLog::InfoF(context, "[keys] a key changed in Options; only Apply saves it");
-	ScreenReader::Speak(Strings::Current().bindingsApplyHint, false);
+	ScreenReader::Tell(Strings::Current().bindingsApplyHint, {"keys"});
 }
 
 }

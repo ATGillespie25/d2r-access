@@ -1,6 +1,7 @@
 #include "screen_reader.h"
 #include "process_lifetime.h"
 #include "async_log.h"
+#include "speech_queue.h"
 
 #include <prism.h>
 #include <windows.h>
@@ -8,12 +9,11 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
-
 #include <condition_variable>
 #include <cstdio>
-#include <deque>
 #include <future>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -66,33 +66,25 @@ struct State {
 	std::string   backendName; // copied once so callers never touch PRISM
 };
 
-struct Request {
-	std::string text;
-	bool        interrupt = false;
-	bool        stop      = false; // Stop(): silence without speaking
-};
-
 State                   g_state {};
 ProcessLifetime<std::thread> g_threadOwner;
 std::thread&            g_thread = g_threadOwner.Get();
 std::mutex              g_mutex;
 std::condition_variable g_wake;
-std::deque<Request>     g_queue;
+// What is said next and what an interruption drops: all of that is SpeechQueue's, under g_mutex.
+SpeechQueue             g_queue;
 bool                    g_quit      = false;
 std::atomic<unsigned long long> g_lastSpoken{0};
 // Whether the backend tells when it has stopped talking (PRISM's is_speaking; NVDA's controller
-// answers it from its third interface on): -1 not asked yet, 0 no, 1 yes. While it does, g_saying is
-// true from a Speak until the backend has been heard silent twice in a row, SpeakingPollMs apart and
-// at least SpeakingGraceMs after the text was handed over, as NVDA may not have begun by then.
+// answers it from its third interface on): -1 not asked yet, 0 no, 1 yes. While it does, it counts as
+// talking until it has been heard silent twice in a row, SpeakingPollMs apart and at least
+// SpeechQueue::BegunMs after the text was handed over, as NVDA may not have begun by then.
 std::atomic<int>                g_tells{-1};
-std::atomic<bool>               g_saying{false};
-std::atomic<unsigned long long> g_handed{0}; // when the speech thread last gave the backend text
-int                             g_silentPolls = 0; // speech thread only
-// Until when a phrase led or urged holds (see Lead). The reader's silence ends it at once: a hold
-// that outlived its phrase put everything after it in line (the user, 2026-11-02: inventory and
-// scanner readings queued, a long summary not cut).
-std::atomic<unsigned long long> g_leadUntil{0};
-constexpr unsigned long long    SpeakingPollMs = 100, SpeakingGraceMs = 250;
+constexpr unsigned long long    SpeakingPollMs = 100;
+// Speech thread only.
+unsigned long long              g_handed = 0; // when the backend was last given text
+unsigned long long              g_polled = 0; // when it was last asked
+int                             g_silentPolls = 0;
 bool                    g_available = false; // backend acquired (set by Initialize, cleared by Shutdown)
 std::atomic<const D2RL::PluginContext*> g_log{nullptr};
 
@@ -305,65 +297,86 @@ bool AcquirePrism(const std::wstring& path) {
 	return true;
 }
 
+// Each phrase dropped, replaced or put back, once: "[speech] silent, stale, quest: ...". One said
+// again is not silent: "[speech] cut off, to be said again, life: ...".
+void LogEvents(const std::vector<SpeechQueue::Event>& events) {
+	const auto* log = g_log.load();
+	if (!log) return;
+	for (const auto& event : events) {
+		const auto reason = Text(event.reason);
+		const bool again = event.reason == SpeechQueue::Reason::CutOff;
+		AsyncLog::InfoF(log, "[speech] %s%.*s%s, %.*s: %s", again ? "" : "silent, ", static_cast<int>(reason.size()), reason.data(),
+			again ? ", to be said again" : "", static_cast<int>(event.kind.size()), event.kind.data(), event.text.c_str());
+	}
+}
 
 // Speech thread only: whether the backend tells when it stops talking, found out once and logged.
 void Tells(bool yes) {
+	{
+		std::lock_guard<std::mutex> lock(g_mutex);
+		g_queue.Tells(yes);
+	}
 	if (g_tells.exchange(yes ? 1 : 0) == (yes ? 1 : 0)) return;
 	if (const auto* log = g_log.load())
 		AsyncLog::InfoF(log, "[speech] the screen reader %s when it stops talking", yes ? "tells" : "does not tell");
 }
 
-// Speech thread only: asks the backend whether it still talks, once everything queued is handed over.
+// Speech thread only: whether it is time to ask the backend if it still talks.
+bool PollDue(unsigned long long now) {
+	return g_tells != 0 && now - g_handed >= SpeechQueue::BegunMs && now - g_polled >= SpeakingPollMs;
+}
+
+// Speech thread only: asks it, once everything due is handed over.
 void PollSpeaking() {
-	if (!g_saying || g_tells == 0 || g_state.backend == nullptr) return;
 	if (g_state.api.backendIsSpeaking == nullptr) { Tells(false); return; }
-	if (GetTickCount64() - g_handed.load() < SpeakingGraceMs) return;
+	g_polled = GetTickCount64();
 	bool speaking = true;
 	if (g_state.api.backendIsSpeaking(g_state.backend, &speaking) != PRISM_OK) {
 		Tells(false); // NVDA before its third controller interface, or a backend without the call
 		return;
 	}
-	Tells(true);
+	if (g_tells != 1) Tells(true);
 	g_silentPolls = speaking ? 0 : g_silentPolls + 1;
 	if (g_silentPolls < 2) return;
 	std::lock_guard<std::mutex> lock(g_mutex);
-	if (!g_queue.empty()) return; // a Speak since then keeps it true
-	g_saying = false;
-	g_leadUntil = 0; // the held phrase is over
+	(void)g_queue.Silent();
 }
 
+// Hands over one phrase at a time. A call to the backend cannot be broken off, so an interruption
+// waits for the one under way, 800 ms at the worst measured; it is always the next one made.
 void SpeechThread(std::wstring path, std::promise<bool> ready) {
 	ready.set_value(AcquirePrism(path));
 	for (;;) {
-		Request request;
-		bool handed = false;
+		std::optional<SpeechQueue::Phrase> phrase;
+		std::vector<SpeechQueue::Event> events;
+		bool poll = false;
 		{
 			std::unique_lock<std::mutex> lock(g_mutex);
-			const auto due = [] { return g_quit || !g_queue.empty(); };
-			if (g_saying && g_tells != 0) g_wake.wait_for(lock, std::chrono::milliseconds(SpeakingPollMs), due);
-			else g_wake.wait(lock, due);
-			if (g_quit && g_queue.empty()) {
-				break;
+			if (g_quit) break;
+			const auto now = GetTickCount64();
+			phrase = g_queue.Take(now);
+			events = g_queue.TakeEvents();
+			poll = !phrase && g_queue.Busy() && PollDue(now);
+			if (!phrase && events.empty() && !poll) {
+				if (g_queue.NewsWaiting() || (g_queue.Busy() && g_tells != 0)) g_wake.wait_for(lock, std::chrono::milliseconds(SpeakingPollMs));
+				else g_wake.wait(lock);
+				continue; // whatever woke it, what is due comes first
 			}
-			if (!g_queue.empty()) {
-				request = std::move(g_queue.front());
-				g_queue.pop_front();
-				handed = true;
-			}
+			if (phrase && phrase->news && !phrase->lead && !phrase->interrupt && now - phrase->since >= SpeakingPollMs)
+				if (const auto* log = g_log.load())
+					AsyncLog::InfoF(log, "[speech] after %llu ms, %.*s: %s", static_cast<unsigned long long>(now - phrase->since),
+						static_cast<int>(phrase->kind.size()), phrase->kind.data(), phrase->text.c_str());
 		}
-		if (g_state.backend == nullptr) {
-			continue;
-		}
-		if (handed) {
-			if (request.stop) {
-				(void)g_state.api.backendStop(g_state.backend);
-			} else {
-				(void)g_state.api.backendSpeak(g_state.backend, request.text.c_str(), request.interrupt);
-			}
+		LogEvents(events);
+		if (g_state.backend == nullptr) continue;
+		if (phrase) {
+			if (phrase->stop) (void)g_state.api.backendStop(g_state.backend);
+			else (void)g_state.api.backendSpeak(g_state.backend, phrase->text.c_str(), phrase->interrupt);
 			g_handed = GetTickCount64();
 			g_silentPolls = 0;
-		}
-		PollSpeaking();
+			std::lock_guard<std::mutex> lock(g_mutex);
+			g_queue.Delivered(g_handed);
+		} else if (poll) PollSpeaking();
 	}
 	ReleasePrism();
 }
@@ -402,7 +415,7 @@ void Shutdown() {
 	{
 		std::lock_guard<std::mutex> lock(g_mutex);
 		g_quit = true;
-		g_queue.clear();
+		g_queue = {};
 	}
 	g_wake.notify_all();
 	if (g_thread.joinable()) {
@@ -427,7 +440,8 @@ unsigned long long LastSpoken() { return g_lastSpoken.load(); }
 
 std::optional<bool> Speaking() {
 	if (!g_available || g_tells.load() != 1) return std::nullopt;
-	return g_saying.load();
+	std::lock_guard<std::mutex> lock(g_mutex);
+	return g_queue.Speaking();
 }
 
 int TellsSpeaking() { return g_tells.load(); }
@@ -444,65 +458,83 @@ void Swallow(std::string_view text, unsigned long long untilMs) {
 }
 
 namespace {
-// A phrase led or urged still holds: until its time, unless the reader says it is over.
-bool Held() { return GetTickCount64() < g_leadUntil.load() && !(g_tells.load() == 1 && !g_saying.load()); }
-
-void Deliver(std::string_view text, bool interrupt);
-}
-
-void Speak(std::string_view text, bool interrupt) { Deliver(text, interrupt && !Held()); }
-
-namespace {
-void Deliver(std::string_view text, bool interrupt) {
-	if (!text.empty()) {
+void Deliver(SpeechQueue::Phrase phrase) {
+	const std::string& text = phrase.text;
+	if (text.empty()) return;
+	const unsigned long long now = GetTickCount64();
+	{
 		std::lock_guard<std::mutex> lock(g_swallowMutex);
-		const unsigned long long now = GetTickCount64();
 		std::erase_if(g_swallow, [&](const auto& entry) { return now > entry.second; });
 		const auto found = std::find_if(g_swallow.begin(), g_swallow.end(), [&](const auto& entry) { return entry.first == text; });
 		if (found != g_swallow.end()) {
 			g_swallow.erase(found);
-			if (const auto* log = g_log.load()) AsyncLog::InfoF(log, "[speech] held back: %.*s", static_cast<int>(text.size()), text.data());
+			if (const auto* log = g_log.load()) AsyncLog::InfoF(log, "[speech] held back: %s", text.c_str());
 			return;
 		}
 	}
-	if (const auto* log = g_log.load(); log && !text.empty())
-		AsyncLog::InfoF(log, "[speech] %s: %.*s", interrupt ? "interrupts" : "queued", static_cast<int>(text.size()), text.data());
-	if (!text.empty()) g_lastSpoken = GetTickCount64();
-	if (!g_available || text.empty()) {
+	g_lastSpoken = now;
+	const auto log = [context = g_log.load(), news = phrase.news, kind = phrase.kind, text](bool interrupt) {
+		if (context) AsyncLog::InfoF(context, "[speech] %s%s%.*s: %s", interrupt ? "interrupts" : "queued", news ? ", " : "",
+			news ? static_cast<int>(kind.size()) : 0, kind.data(), text.c_str());
+	};
+	if (!g_available) {
+		log(phrase.interrupt);
 		return;
 	}
+	std::vector<SpeechQueue::Event> events;
 	{
+		// Logged under the lock, so the speech thread's own lines about this phrase come after it.
 		std::lock_guard<std::mutex> lock(g_mutex);
-		if (interrupt) {
-			g_queue.clear(); // what was waiting is now stale
-		}
-		g_queue.push_back({ std::string(text), interrupt, false });
-		g_saying = true;
+		log(g_queue.Push(std::move(phrase), now));
+		events = g_queue.TakeEvents();
 	}
 	g_wake.notify_one();
+	LogEvents(events);
 }
+
+uint64_t HoldFor(unsigned long long untilMs) {
+	const auto now = GetTickCount64();
+	return untilMs > now ? untilMs - now : 0;
+}
+}
+
+void Speak(std::string_view text, bool interrupt) {
+	Deliver({.text = std::string(text), .kind = interrupt ? "answer" : "readout", .interrupt = interrupt});
+}
+
+void Tell(std::string_view text, const News& news) {
+	Deliver({.text = std::string(text), .kind = news.kind, .interrupt = news.interrupt, .news = true, .danger = news.danger,
+		.first = news.first, .holdMs = news.holdMs, .about = news.about});
 }
 
 void Lead(std::string_view text, unsigned long long untilMs) {
-	Speak(text, false);
-	g_leadUntil = untilMs;
+	Deliver({.text = std::string(text), .kind = "notice", .news = true, .lead = true, .holdMs = HoldFor(untilMs)});
 }
 
-void Urge(std::string_view text, unsigned long long untilMs, bool first) {
-	Deliver(text, first || !Held());
-	g_leadUntil = std::max(g_leadUntil.load(), untilMs);
+void Urge(std::string_view text, unsigned long long untilMs) {
+	Deliver({.text = std::string(text), .kind = "answer", .interrupt = true, .holdMs = HoldFor(untilMs)});
 }
 
 void Stop() {
-	if (!g_available || Held()) {
-		return;
-	}
+	if (!g_available) return;
+	std::vector<SpeechQueue::Event> events;
 	{
 		std::lock_guard<std::mutex> lock(g_mutex);
-		g_queue.clear();
-		g_queue.push_back({ {}, false, true });
+		if (!g_queue.Stop(GetTickCount64())) return;
+		events = g_queue.TakeEvents();
 	}
 	g_wake.notify_one();
+	LogEvents(events);
+}
+
+void ForgetNews() {
+	std::vector<SpeechQueue::Event> events;
+	{
+		std::lock_guard<std::mutex> lock(g_mutex);
+		g_queue.ForgetNews();
+		events = g_queue.TakeEvents();
+	}
+	LogEvents(events);
 }
 
 }

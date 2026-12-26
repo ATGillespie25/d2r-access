@@ -78,12 +78,8 @@ This table gives the new default for each `SpeechPriority::Kind`: almost everyth
 | `Places` | cuts in for a new area's name |
 | All others | waits its turn |
 
-Two faults to fix with it:
-
-- `SpeechPriority::Level::Holds` is today's default for effects beginning, tutorial, arrivals and durability. It
-  makes a warning at 10 percent life queue for up to 1.5 seconds. Nothing may hold back danger.
-- Any interrupt empties the queue, so pressing Tab can delete a friend's death without a trace. News not yet
-  started must stay queued until said or stale.
+Two faults were fixed ahead of it, in [the speech queue](speech-priority.md): nothing holds back danger, and
+news not yet started survives an interrupt until said or stale.
 
 ### 2.6 No pause
 
@@ -178,11 +174,11 @@ Every change either speaks or logs why it didn't.
 - **Last error**, on request, with its internal name. Missing today.
 - **A key press is never silent.** If the answer takes over 300 ms, say the target's name at once and the outcome
   when known.
-- **Transcript:** `[speech]` lines in the plugin log hold each phrase and whether it interrupted. Still to add:
-  its kind, its trigger, and a line when a waiting phrase is discarded.
+- **Transcript:** `[speech]` lines in the plugin log hold each phrase and whether it interrupted. News also has its
+  kind, and a line when it is discarded. Still to add: the trigger.
 - **Silence** is logged as `[speech] silent`, a reason, the kind and the text, once per event. The reasons, a
   closed set: no change, already named, below threshold, merged, stale, settling in, game voice, switched off,
-  player took over.
+  player took over, interrupted, stopped, replaced, game left.
 - **Settling in:** for 2 seconds after joining or changing area, what is already there isn't news.
 
 ## 8. When the game's sound comes first

@@ -199,6 +199,7 @@ add_library(d2r-access SHARED
 	src/charge_chord.cpp
 	src/status_effects.cpp
 	src/speech_priority.cpp
+	src/speech_queue.cpp
 	src/minion_report.cpp
 	src/summon_target.cpp
 	src/party_reader.cpp
@@ -685,8 +686,23 @@ if(BUILD_TESTING)
 	add_test(NAME charge-tracker COMMAND charge-tracker-tests)
 	d2r_test(charge-chord-tests tests/charge_chord_tests.cpp)
 	add_test(NAME charge-chord COMMAND charge-chord-tests)
-	d2r_test(speech-priority-tests tests/speech_priority_tests.cpp)
+	d2r_test(speech-priority-tests tests/speech_priority_tests.cpp src/speech_priority.cpp)
+	target_link_libraries(speech-priority-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME speech-priority COMMAND speech-priority-tests)
+	d2r_test(speech-queue-tests tests/speech_queue_tests.cpp src/speech_queue.cpp)
+	add_test(NAME speech-queue COMMAND speech-queue-tests)
+	# The whole sink, its thread included, on a stand-in for PRISM whose calls take as long as NVDA's.
+	add_library(fake-prism SHARED tests/fake_prism.cpp)
+	target_include_directories(fake-prism PRIVATE "${PRISM_DIR}/include")
+	target_compile_features(fake-prism PRIVATE cxx_std_20)
+	set_target_properties(fake-prism PROPERTIES OUTPUT_NAME prism
+		RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/fake-prism/d2r-access/prism" ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/fake-prism")
+	d2r_test(screen-reader-tests tests/screen_reader_tests.cpp src/speech_queue.cpp src/speech_priority.cpp src/async_log.cpp)
+	target_sources(screen-reader-tests PRIVATE src/screen_reader.cpp)
+	target_include_directories(screen-reader-tests PRIVATE "${PRISM_DIR}/include")
+	target_link_libraries(screen-reader-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_dependencies(screen-reader-tests fake-prism)
+	add_test(NAME screen-reader COMMAND screen-reader-tests "${CMAKE_CURRENT_BINARY_DIR}/fake-prism")
 	d2r_test(minion-report-tests tests/minion_report_tests.cpp src/minion_report.cpp)
 	add_test(NAME minion-report COMMAND minion-report-tests)
 	d2r_test(summon-target-tests tests/summon_target_tests.cpp src/summon_target.cpp src/minion_report.cpp src/speech_strings.cpp)
