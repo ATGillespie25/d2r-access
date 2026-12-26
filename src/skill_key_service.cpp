@@ -18,6 +18,7 @@
 #include "skill_aim.h"
 #include "skill_cast_plan.h"
 #include "skill_facts.h"
+#include "skill_turns.h"
 #include "speech_strings.h"
 #include "steer_service.h"
 #include "target_service.h"
@@ -25,7 +26,6 @@
 #include "tutorial.h"
 
 #include <atomic>
-#include <bitset>
 #include <optional>
 #include <utility>
 
@@ -70,7 +70,7 @@ struct Press {
 	unsigned refusals = 0;
 };
 Press g_press;
-std::bitset<Play::SkillSlots> g_done; // keys still down that do nothing more until pressed again
+SkillTurns::Turns g_turns;
 
 struct Now { // what an update reads once
 	uint64_t ms = 0;
@@ -91,7 +91,7 @@ void Look(const Lifecycle& state, const Play::Requests& requests, uint64_t now) 
 		g_now.dead = body.mode == GroundItemLayout::Death || body.mode == GroundItemLayout::Dead;
 	}
 	g_secondSet = NativeWeaponSet::SecondSet().value_or(g_secondSet);
-	for (int slot = 0; slot < Play::SkillSlots; ++slot) if (!requests.Held(Play::SkillOf(slot))) g_done.reset(static_cast<size_t>(slot));
+	for (int slot = 0; slot < Play::SkillSlots; ++slot) g_turns.Look(slot, requests.Held(Play::SkillOf(slot)));
 }
 
 void Given() {
@@ -104,7 +104,7 @@ void Given() {
 // The key has done its work; held on, it does nothing more.
 void Finish() {
 	g_plan.Cancel();
-	if (g_phase != Phase::Idle) g_done.set(static_cast<size_t>(g_press.slot));
+	if (g_phase != Phase::Idle) g_turns.Done(g_press.slot);
 	g_phase = Phase::Idle;
 }
 
@@ -118,7 +118,7 @@ void Start(const Play::HeldPress& key, bool resumed) {
 	// Whatever a key before it had going must not go on with a hand that is about to change.
 	if (MovementService::CurrentMode() == Mode::Fight) MovementService::End("another skill key", true);
 	g_press = {.key = key, .slot = Play::SkillSlot(key.command), .resumed = resumed, .since = g_now.ms, .refusals = ActWatch::Refusals()};
-	if (!resumed) g_done.reset(static_cast<size_t>(g_press.slot));
+	if (!resumed) g_turns.Pressed(g_press.slot);
 	g_phase = Phase::Selecting;
 	g_plan.Begin(g_now.ms);
 	(void)TeleportProbe::TakeStill();
@@ -263,6 +263,7 @@ void Step(const Lifecycle& state, const Play::Requests& requests, Position headi
 		if (MovementService::CurrentMode() != Mode::Fight) Finish();
 		return;
 	case Phase::Repeating:
+		if (const Mode mode = MovementService::CurrentMode(); mode != Mode::Idle && mode != Mode::Steer) { Finish(); return; }
 		if (!held || ActWatch::Refusals() != g_press.refusals || TeleportProbe::TakeStill()) { Finish(); return; }
 		if (g_now.ms < g_press.next || g_gate.Shut() || g_now.busy || !Holds()) return;
 		Cast(state, requests, heading, false);
@@ -279,14 +280,14 @@ void Clear() noexcept {
 	g_restore.Clear();
 	g_gate.Clear();
 	g_phase = Phase::Idle;
-	g_done.set();
+	g_turns.Drop();
 	g_seenStrike = CombatService::LastStrike();
 }
 
 void Drop() {
 	g_plan.Cancel();
 	g_phase = Phase::Idle;
-	g_done.set();
+	g_turns.Drop();
 }
 
 void Tick(const Lifecycle& state, Play::Requests& requests, Position heading, uint64_t now) {
@@ -309,9 +310,7 @@ void Tick(const Lifecycle& state, Play::Requests& requests, Position heading, ui
 		Start(*begun, false);
 	} else if (g_phase == Phase::Idle && !g_gate.Shut()) {
 		// The key pressed before the one that came up has the character again.
-		const auto last = requests.Latest();
-		const int slot = last ? Play::SkillSlot(last->command) : -1;
-		if (slot >= 0 && !g_done[static_cast<size_t>(slot)]) Start(*last, true);
+		if (const auto next = g_turns.Next(requests.Latest())) Start(*next, true);
 	}
 	Step(state, requests, heading);
 	GiveBack(g_phase == Phase::Idle);
