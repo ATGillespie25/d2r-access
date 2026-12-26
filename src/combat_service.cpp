@@ -21,6 +21,7 @@
 #include "skill_aim.h"
 #include "skill_facts.h"
 #include "speech_strings.h"
+#include "steer_hold.h"
 #include "target_service.h"
 #include "vitals.h"
 #include "walk_orders.h"
@@ -61,6 +62,7 @@ constexpr uint64_t UnseenMs = 1000;   // a tap waits this long for a look at the
 const D2RL::PluginContext* g_context = nullptr;
 Hand g_hand = Hand::Left;
 AutoWalk::Walker g_walker; // walks up to the enemy fought
+SteerHold::Body g_body = SteerHold::Body::Unknown; // the character's, at the last update
 CurrentTarget::Attack g_attack;
 bool g_attackBegins = false; // the fighting key went down, and its enemy is still to be settled
 uint32_t g_fighting = 0;     // the enemy last fought: another one is walked up to afresh
@@ -183,13 +185,14 @@ void QuickCastOnCorpse(int skill) {
 namespace {
 // One step of the walk up to an enemy; false when there is no way to come nearer.
 bool Close(const Lifecycle& state, const Scene& scene, const Entity& enemy, double range, uint64_t now) {
+	if (g_body == SteerHold::Body::Busy) return true; // an order would be dropped, and count as one not carried out
 	Beacon::Settings settings;
 	settings.arrivalDistance = range;
 	const auto route = Beacon::FindRoute(scene.world, enemy.position, settings);
 	AutoWalk::Settings closing;
 	closing.headwayMs = 0; // a monster backing off keeps its distance: no stall of the walk
 	const auto step = route.path.empty() ? AutoWalk::Step{AutoWalk::Event::Blocked, {}}
-		: g_walker.Tick(scene.world, route.path, now, closing);
+		: g_walker.Tick(scene.world, route.path, now, closing, -1, g_body == SteerHold::Body::Standing);
 	if (step.event == AutoWalk::Event::Order) {
 		g_closing = true;
 		(void)WalkOrders::Order(state, scene.world, step.order, now);
@@ -291,6 +294,10 @@ void Strike(const Entity& enemy, bool inPlace, bool named, uint64_t now) {
 	Start(Hand::Left, now);
 	g_blow = Blow{.inPlace = inPlace, .own = true, .named = named, .since = now};
 	g_blow->at.entity = enemy;
+}
+void Attend(SteerHold::Body body, uint64_t now) {
+	g_body = body;
+	if (body == SteerHold::Body::Busy) g_walker.Lose(now);
 }
 bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool WalkingUp() { return Striking() && !g_blow->inPlace; }

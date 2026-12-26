@@ -143,9 +143,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	const auto reachOf = [](const Entity& entity) { return Play::UseReach + Play::HalfFootprint(entity); };
 	double reach = room ? 0 : reachOf(goal);
 	if (WalkLeg::NoWay(state, scene, goal, reach, border)) {
-		LevelRoute::Pad pad;
-		std::optional<Entity> first;
-		if (!g_pad && LevelMemory::PadWay(state, scene.world, goal, pad)) first = LevelMemory::PadThing(state, scene.entities, pad);
+		const auto first = g_pad ? std::nullopt : WalkLeg::FirstPad(state, scene, goal);
 		if (!first) { NoWay(state, scene, goal, border); return; }
 		g_pad = goal = *first;
 		g_walk.Stop();
@@ -171,7 +169,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	// One that walks off itself keeps its distance: that is no stall of the walk.
 	if (!g_walk.Active()) g_walk.Start(goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
 	g_hold.Ordered();
-	const auto progress = g_walk.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now, g_hold.Standing());
+	const auto progress = g_walk.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now);
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
 	case Progress::Blocked:
@@ -345,9 +343,11 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	const auto body = BodyNow();
 	const auto turn = g_hold.Take({.owner = owner, .body = body, .owes = ActWatch::Owes(), .casting = casting,
 		.ms = now, .session = state.session, .level = state.level});
+	// Whoever walks: whatever was ordered is lost to a blow, however short.
+	g_walk.Attend(body, now);
+	MovementService::Attend(body, now);
+	CombatService::Attend(body, now);
 	if (g_hold.Busy()) {
-		// Whatever was ordered is lost, however short the blow: a look alone could miss it.
-		g_walk.Lose(now);
 		g_walker.Lose(now);
 		WalkOrders::Dropped();
 	}

@@ -6,6 +6,7 @@
 #include "play_lifecycle.h"
 #include "play_scene.h"
 #include "radar.h"
+#include "steer_hold.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -29,6 +30,9 @@ enum class Progress { Going, Arrived, Blocked, NoRoute, Unreadable, NotTaken };
 bool NoWay(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border = std::nullopt);
 
+// Where only teleport pads get to `target`: the first of the way, as a thing to walk to.
+std::optional<EntityRadar::Entity> FirstPad(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target);
+
 class Walk {
 public:
 	// `chase`: the thing walks off by itself, so coming no nearer to it for a while is no stall.
@@ -36,11 +40,13 @@ public:
 	bool Active() const { return walker_.Active(); }
 	void Stop() noexcept;
 	// One leg toward `target`, along the route the beacon would ping. `border`: the edge to reach, for a
-	// border with no crossing known yet. `layer`: whether what stands on the floor is walked round. `standing`:
-	// as for AutoWalk::Walker::Tick.
+	// border with no crossing known yet. `layer`: whether what stands on the floor is walked round.
+	// While the character is busy it goes on and does nothing, an arrival's use included.
 	Progress Advance(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, double reach,
-		const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now, bool standing = false);
-	void Lose(uint64_t now) { walker_.Lose(now); } // the character cannot act (AutoWalk::Walker::Lose)
+		const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now);
+	// What the character is about, told at every update: a look alone could miss a short blow. The game drops
+	// an order given in the middle of one, and the ground is not to be blamed for that.
+	void Attend(SteerHold::Body body, uint64_t now);
 	// After Blocked: plans again round the cells the game's refusal is blamed on (WalkObstacles::Refusals),
 	// a few times; false when the walk is to be said blocked.
 	bool Reroute(const Scene& scene, uint64_t now);
@@ -50,6 +56,7 @@ private:
 	AutoWalk::Walker walker_;
 	int reroutes_ = 0;
 	bool chase_ = false;
+	SteerHold::Body body_ = SteerHold::Body::Unknown; // kept past Stop: it is the character's, not the walk's
 	bool ordered_ = false;
 	Radar::Position orderFrom_, lastOrder_; // where the character stood at the last order, for the log of a stall
 	uint64_t ledLog_ = 0, ledPlaceAt_ = 0;

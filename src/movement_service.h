@@ -9,6 +9,8 @@
 #include <optional>
 #include <vector>
 
+namespace D2RAccess::SteerHold { enum class Body : uint8_t; }
+
 // The one owner of what the character is doing: walks to the target, uses and retreats.
 // Its orders go to the game by walk_orders.h. UI thread only, unless said.
 namespace D2RAccess::MovementService {
@@ -29,6 +31,8 @@ void End(const char* reason, bool halt);
 // A fight has the character from here on: its steps are CombatService's, in the mode's turn (Due).
 void StartFight();
 void StartSteer(); // the same for a key that walks while held: SteerService's
+// What the character is about, told at every update: an order the game drops mid-blow is none the ground refused.
+void Attend(SteerHold::Body body, uint64_t now);
 // Whether what is under way looks again in this update. Ends it when the player has died.
 bool Due(uint64_t now);
 // False, and said, when the game's own commands are not available.
