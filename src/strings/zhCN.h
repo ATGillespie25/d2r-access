@@ -449,6 +449,8 @@ inline constexpr Table zhCN {
 	.mercenarySays = "佣兵说：%s",
 	.mercenaryBarkOn = "佣兵台词标注名字已开启",
 	.mercenaryBarkOff = "佣兵台词标注名字已关闭",
+	.voicedDialogueOn = "有语音的对话朗读已开启",
+	.voicedDialogueOff = "有语音的对话朗读已关闭",
 	.npcAlertOn = "NPC感叹号提示音已开启",
 	.npcAlertOff = "NPC感叹号提示音已关闭",
 	.dropSoundSpeed = "掉落音效速度 百分之%d",

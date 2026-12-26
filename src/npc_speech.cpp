@@ -8,22 +8,21 @@
 
 namespace D2RAccess::NpcSpeech {
 namespace {
-// SoundOptionsPanelHD.json: the NPCSpeech carousel's command and its audio-only state.
+// SoundOptionsPanelHD.json: the NPCSpeech carousel's command.
 constexpr const char* Command = "SetNPCSpeech";
-constexpr const char* AudioOnlyState = "OptionsMenuNPCSpeechAudioOnly";
 }
 
-bool AudioOnly() {
+DialogueVoice::Option Current() {
 	for (const auto& panel : Generated::PanelCatalog) {
 		for (uint32_t i = 0; i < panel.count; ++i) {
 			const auto& widget = panel.widgets[i];
 			if (!widget.updateCommand || std::strcmp(widget.updateCommand, Command) != 0 || !widget.states) continue;
 			const auto index = ControlState::Index(widget, std::string(panel.panel) + "/" + widget.name);
-			return index && *index >= 0 && static_cast<uint32_t>(*index) < widget.stateCount
-				&& std::strcmp(widget.states[*index], AudioOnlyState) == 0;
+			if (!index || *index < 0 || static_cast<uint32_t>(*index) >= widget.stateCount) return DialogueVoice::Option::Unknown;
+			return DialogueVoice::FromState(widget.states[*index]);
 		}
 	}
-	return false;
+	return DialogueVoice::Option::Unknown;
 }
 
 }

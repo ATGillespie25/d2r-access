@@ -66,6 +66,7 @@ kind (`[speech] queued, quest: ...`). These lines follow when something becomes 
 | `[speech] silent, replaced, <kind>: ...` | news replaced by newer news about the same |
 | `[speech] silent, stale, <kind>: ...` | news that expired |
 | `[speech] silent, game left, <kind>: ...` | news of a game that is over |
+| `[speech] silent, game voice, dialogue: ...` | townsfolk's words left to the game's own voice ([native UI](native-ui.md)); never queued |
 | `[speech] cut off, to be said again, <kind>: ...` | news that went back to wait |
 
 A follow-on the screen reader already has is out of the plugin's hands: the next `interrupts` line cuts it

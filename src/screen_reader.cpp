@@ -515,6 +515,12 @@ void Urge(std::string_view text, unsigned long long untilMs) {
 	Deliver({.text = std::string(text), .kind = "answer", .interrupt = true, .holdMs = HoldFor(untilMs)});
 }
 
+void Withhold(std::string_view text, std::string_view kind, std::string_view reason) {
+	if (const auto* log = g_log.load())
+		AsyncLog::InfoF(log, "[speech] silent, %.*s, %.*s: %.*s", static_cast<int>(reason.size()), reason.data(),
+			static_cast<int>(kind.size()), kind.data(), static_cast<int>(text.size()), text.data());
+}
+
 void Stop() {
 	if (!g_available) return;
 	std::vector<SpeechQueue::Event> events;

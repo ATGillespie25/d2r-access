@@ -4,6 +4,7 @@
 #include "control_hints.h"
 #include "controller_text.h"
 #include "descriptions.h"
+#include "dialogue_voice.h"
 #include "focus_tracker.h"
 #include "interaction_reader.h"
 #include "localization.h"
@@ -37,7 +38,7 @@ constexpr uint64_t PollMs = 33; // match the existing 30 Hz controller focus rea
 const D2RL::PluginContext* g_context = nullptr;
 const D2RL::LifecycleService* g_lifecycle = nullptr;
 std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
-std::atomic<bool> g_enabled{true}, g_repeat{false}, g_dump{false}, g_mercenaryBark{true};
+std::atomic<bool> g_enabled{true}, g_repeat{false}, g_dump{false}, g_mercenaryBark{true}, g_voicedDialogue{false};
 // The mercenary's level-up line (ui.json "merclevelup"), drawn over its head.
 constexpr const char* MercenaryLevelUpKey = "merclevelup";
 bool g_inGame = false, g_ownedFocus = false, g_wasEnabled = true;
@@ -56,12 +57,14 @@ std::string g_spokenHelp;
 uint64_t g_lastPoll = 0;
 UiText::Reader g_reader, g_areaReader;
 UiNotifications::Reader g_notices;
+DialogueVoice::HeldLines g_heldLines;
 
 void Reset() {
 	if (g_ownedFocus || g_interactionFocus) ScreenReader::Stop();
 	g_reader.Reset();
 	g_areaReader.Reset();
 	g_notices.Reset();
+	g_heldLines.Closed();
 	InteractionReader::Reset();
 	TabReader::Reset();
 	g_interactionFocus = false;
@@ -124,6 +127,24 @@ void Speak(const D2RL::PluginContext* context, const UiText::Readout& readout, c
 	if (announcement.text.empty()) return;
 	D2RAccess::AsyncLog::InfoF(context, "[text] %s -> \"%s\"", readout.context.c_str(), announcement.text.c_str());
 	ScreenReader::Speak(announcement.text, interrupt);
+}
+
+// A dialogue's words, unless the game's own voice says them. Held back they stay the reader's last
+// words, so the repeat key says them for as long as the dialogue is open.
+void SpeakDialogue(const D2RL::PluginContext* context, const UiText::Readout& readout, UiText::Announcement announcement, bool interrupt) {
+	if (announcement.text.empty()) return;
+	const auto option = NpcSpeech::Current();
+	auto part = DialogueVoice::Part(readout, announcement, option, g_voicedDialogue.load());
+	if (!part.held.empty()) {
+		if (g_heldLines.Fresh(part.held)) ScreenReader::Withhold(part.held, "dialogue", "game voice");
+		// The choice that opened the dialogue must not talk over it either.
+		if (part.say.empty() && interrupt) ScreenReader::Stop();
+	} else if (announcement.text != announcement.focus) {
+		const auto name = DialogueVoice::Name(option);
+		D2RAccess::AsyncLog::InfoF(context, "[text] dialogue read: NPC Speech is %.*s", static_cast<int>(name.size()), name.data());
+	}
+	announcement.text = std::move(part.say);
+	Speak(context, readout, announcement, interrupt);
 }
 
 // The first time an area with hand-written words is entered, how to hear them
@@ -203,12 +224,14 @@ bool Tick(const D2RL::PluginContext* context) {
 	std::vector<std::string> notices;
 	std::vector<UiNotifications::Delivery> deliveries;
 	int best = -1;
+	bool dialogueOpen = false;
 	auto panels = NativeUi::Panels();
 	if (focus.panel && std::find(panels.begin(), panels.end(), focus.panel) == panels.end()) panels.push_back(focus.panel);
 	for (uintptr_t panel : panels) {
 		const auto type = NativeUi::Classify(panel);
 		if (type.surface == Surface::Target) continue; // shared interaction reader, passive HUD target
 		if (!NativeUi::Visible(panel) || (type.surface == Surface::Other && panel != focus.panel)) continue;
+		dialogueOpen = dialogueOpen || type.surface == Surface::Narrative;
 		// The interaction reader owns this archetype. Avoid a full panel walk that
 		// this loop would immediately discard; keep explicit diagnostic dumps.
 		if (!dump && nativeControlFocus && type.surface == Surface::Other) continue;
@@ -227,8 +250,7 @@ bool Tick(const D2RL::PluginContext* context) {
 			continue;
 		}
 		if (snapshot.surface == Surface::Other) continue;
-		// The player chose to hear NPC dialogue, not read it.
-		if (snapshot.surface == Surface::Narrative && NpcSpeech::AudioOnly()) continue;
+		dialogueOpen = dialogueOpen || snapshot.surface == Surface::Narrative;
 		auto readout = UiText::Describe(snapshot);
 		if (readout.Empty()) continue;
 		if (!readout.body.empty() && panel == focus.panel && focus.widget) {
@@ -261,6 +283,7 @@ bool Tick(const D2RL::PluginContext* context) {
 			if (!active.Empty()) active.focusKey = std::to_string(focus.widget);
 		}
 	}
+	if (!dialogueOpen) g_heldLines.Closed();
 	TradeService::NamePrompt(active);
 	const bool owns = !active.Empty();
 	// The tab is detected BEFORE the window behind it is read. A tab change is
@@ -278,7 +301,9 @@ bool Tick(const D2RL::PluginContext* context) {
 		// below, and the window follows it on the next tick, queued behind it.
 		if (tabChange.empty() && (active.surface != Surface::Menu || !active.option.empty())) {
 			const auto announcement = g_reader.Update(active, now);
-			Speak(context, active, announcement, announcement.interrupt && !g_tabQueuesNext);
+			const bool interrupt = announcement.interrupt && !g_tabQueuesNext;
+			if (active.surface == Surface::Narrative) SpeakDialogue(context, active, announcement, interrupt);
+			else Speak(context, active, announcement, interrupt);
 			if (!announcement.text.empty()) g_tabQueuesNext = false;
 			// The selected quest's footer ("Y: Play Quest Dialogue") is a control
 			// hint: spoken unasked only last, with autodetail and control tooltips on.
@@ -327,4 +352,6 @@ void RequestDump() { g_dump.store(true); }
 bool Enabled() { return g_enabled.load(); }
 bool MercenaryBark() { return g_mercenaryBark.load(); }
 void SetMercenaryBark(bool on) { g_mercenaryBark = on; }
+bool VoicedDialogue() { return g_voicedDialogue.load(); }
+void SetVoicedDialogue(bool on) { g_voicedDialogue = on; }
 }

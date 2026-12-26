@@ -449,6 +449,8 @@ inline constexpr Table deDE {
 	.mercenarySays = "Söldner sagt: %s",
 	.mercenaryBarkOn = "Söldnersätze benannt an",
 	.mercenaryBarkOff = "Söldnersätze benannt aus",
+	.voicedDialogueOn = "Vorlesen vertonter Dialoge aktiviert",
+	.voicedDialogueOff = "Vorlesen vertonter Dialoge deaktiviert",
 	.npcAlertOn = "Ausrufezeichen-Klang bei NPCs an",
 	.npcAlertOff = "Ausrufezeichen-Klang bei NPCs aus",
 	.dropSoundSpeed = "Tempo der Fallgeräusche %d Prozent",

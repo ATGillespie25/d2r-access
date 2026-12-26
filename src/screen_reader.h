@@ -69,6 +69,10 @@ void Lead(std::string_view text, unsigned long long untilMs);
 // As Lead, but cutting in on what is being said, and not repeated if danger cuts it off:
 // for a window's name. News that must be heard whole is Tell with `interrupt` and `holdMs`.
 void Urge(std::string_view text, unsigned long long untilMs);
+// A phrase deliberately not spoken: logged as "[speech] silent, <reason>, <kind>: <text>", the
+// reason one of the closed set in docs/speech-design.md, section 7. The caller says it once.
+// The review buffer planned there (section 6) takes what is held back from here.
+void Withhold(std::string_view text, std::string_view kind, std::string_view reason);
 // Silences the reader and drops what follows on; news still waits its turn after it.
 void Stop();
 // Every phrase given to Speak is logged through this context from now on, and

@@ -19,6 +19,10 @@ bool Enabled();
 // "Mercenary says:" before the mercenary's level-up line.
 bool MercenaryBark();
 void SetMercenaryBark(bool on);
+// Whether dialogue the game speaks aloud is read as well; off by default (dialogue_voice.h).
+// Held back, it is still what RequestRepeat says while the dialogue is open.
+bool VoicedDialogue();
+void SetVoicedDialogue(bool on);
 // `text` with "Mercenary says:" before it when it holds that line and the switch is on.
 // The line reaches the notices and, live, the world target tooltip (2026-10-13 log).
 std::string NameSpeaker(std::string text);

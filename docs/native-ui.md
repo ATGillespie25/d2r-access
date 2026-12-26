@@ -47,6 +47,7 @@ searching another version. A changed layout disables the new reader and logs why
   and focused option together; moving focus reads only the option. Narrative and
   tutorial bodies are read in full. Recycled controls are diffed by text, not just
   by pointer; a stable 80 ms snapshot avoids partially populated reads.
+- `dialogue_voice.*`: whether a narrative's body is spoken or left to the game's voice (below).
 - `game_text_reader.*`: UI-thread polling at 20 Hz after LocalPlayerReady. Sessions,
   panel visibility and focus decide which text owns speech. Covering menus suppress
   underlying NPC text; area banners do not interrupt a conversation. The existing
@@ -71,6 +72,33 @@ a native focus fallback.
 The NPC layout has a `Templates` container; runtime clones may still be named
 `ItemTemplate`, so filtering every name ending in "Template" would hide real
 options. Only the container and genuinely invisible branches are omitted.
+
+## Dialogue the game speaks aloud (2026-12-25)
+
+The owner hears with one ear, so the mod does not read a dialogue over the voice that is saying it.
+
+- **How it is known.** `NpcSpeech::Current` reads the game's NPC Speech option (`SoundOptionsPanelHD.json`:
+  audio only, text only, audio and text) through `ControlState`: `Settings.json`, then changes made in the
+  options menu. On audio only and audio and text a dialogue counts as voiced. An option that can't be read is
+  unknown, and the text is read.
+- **What is not known.** Nothing found so far tells whether one particular line has a recording, or whether the
+  voice is playing. So a line with no recording is held back too while the option includes audio. The Voices and
+  master volumes are not looked at: a player who turns them down needs text only, or the setting below.
+- **What is held back.** Only the body of a `Narrative` surface: `ScrollSpeechPanel`, and `QuestLogSpeechPanel`,
+  the journal's Play Quest Dialogue, which replays the recording. A control in focus beside it is said alone.
+  Choices, the journal's own objectives and the game's hints are always read. The decision is
+  `DialogueVoice::Part`, tested in `dialogue_voice_tests.cpp`.
+- **The voice starts clean.** Holding a line back stops the readout of the choice that opened it.
+- **On request.** The dialogue still owns the text reader, which keeps the line as its last words. Backslash, say
+  it again, reads it for as long as the dialogue is open; so does `access-text repeat`. A pad has no such command in
+  a menu.
+- **The setting.** "Voiced dialogue reading" (Ctrl+S, Items and menus, `voiced-dialogue`, off) reads it at once,
+  over the voice, whatever the option.
+- **Log.** `[speech] silent, game voice, dialogue: <text>`, once per line while its dialogue is open. A line that
+  is read logs `[text] dialogue read: NPC Speech is <option>` first.
+- **The review buffer**, when it is built, takes held lines in `ScreenReader::Withhold`, their only way out.
+
+**Unverified live:** that on audio only the game still fills the panel's text, which the repeat needs.
 
 ## Text sources and remaining verification
 

@@ -2462,6 +2462,7 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{[] { return SkillBarService::Enabled(); }, [](bool on) { SkillBarService::SetEnabled(on); }, phrase(&T::skillBarReaderOn, &T::skillBarReaderOff), false, "skill-bar"},
 		{FocusTracker::ScreenHints, FocusTracker::SetScreenHints, phrase(&T::screenHintsOn, &T::screenHintsOff), false, "screen-hints"},
 		{GameTextReader::Enabled, GameTextReader::SetEnabled, phrase(&T::gameTextEnabled, &T::gameTextDisabled), true, "game-text"},
+		{GameTextReader::VoicedDialogue, GameTextReader::SetVoicedDialogue, phrase(&T::voicedDialogueOn, &T::voicedDialogueOff), false, "voiced-dialogue"},
 		{KeyboardMenu::ArrowRepeat, KeyboardMenu::SetArrowRepeat, phrase(&T::menuArrowRepeatOn, &T::menuArrowRepeatOff), false, "menu-arrow-repeat"},
 		{KeyboardMenu::ArrowGuard, KeyboardMenu::SetArrowGuard, phrase(&T::menuArrowGuardOn, &T::menuArrowGuardOff), false, "menu-arrow-guard"},
 		{KeyboardMenu::ArrowReturn, KeyboardMenu::SetArrowReturn, phrase(&T::menuArrowReturnOn, &T::menuArrowReturnOff), false, "menu-arrow-return"},

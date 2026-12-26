@@ -449,6 +449,8 @@ inline constexpr Table koKR {
 	.mercenarySays = "용병: %s",
 	.mercenaryBarkOn = "용병 대사에 이름 표시 켜짐",
 	.mercenaryBarkOff = "용병 대사에 이름 표시 꺼짐",
+	.voicedDialogueOn = "음성 대화 읽기 켜짐",
+	.voicedDialogueOff = "음성 대화 읽기 꺼짐",
 	.npcAlertOn = "NPC 느낌표 차임 켜짐",
 	.npcAlertOff = "NPC 느낌표 차임 꺼짐",
 	.dropSoundSpeed = "떨어지는 소리 속도 %d퍼센트",

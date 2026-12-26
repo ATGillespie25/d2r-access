@@ -449,6 +449,8 @@ inline constexpr Table jaJP {
 	.mercenarySays = "傭兵：%s",
 	.mercenaryBarkOn = "傭兵のセリフに名前 オン",
 	.mercenaryBarkOff = "傭兵のセリフに名前 オフ",
+	.voicedDialogueOn = "音声付き会話の読み上げ オン",
+	.voicedDialogueOff = "音声付き会話の読み上げ オフ",
 	.npcAlertOn = "NPCの！マークのチャイム オン",
 	.npcAlertOff = "NPCの！マークのチャイム オフ",
 	.dropSoundSpeed = "落下音の速さ %d パーセント",

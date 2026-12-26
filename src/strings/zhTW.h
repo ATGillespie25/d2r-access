@@ -449,6 +449,8 @@ inline constexpr Table zhTW {
 	.mercenarySays = "傭兵說：%s",
 	.mercenaryBarkOn = "傭兵台詞標示名字已開啟",
 	.mercenaryBarkOff = "傭兵台詞標示名字已關閉",
+	.voicedDialogueOn = "有語音的對話朗讀已啟用",
+	.voicedDialogueOff = "有語音的對話朗讀已停用",
 	.npcAlertOn = "NPC驚嘆號提示音已開啟",
 	.npcAlertOff = "NPC驚嘆號提示音已關閉",
 	.dropSoundSpeed = "掉落音效速度 %d 百分比",

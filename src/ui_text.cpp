@@ -250,15 +250,16 @@ Announcement Reader::Update(const Readout& readout, uint64_t now, uint64_t settl
 	}
 	if (now - candidateSince_ < settleMs || readout == spoken_) return {};
 	const bool contextChanged = readout.context != spoken_.context || readout.body != spoken_.body;
-	std::string phrase;
+	std::string phrase, focus;
 	if (contextChanged) Append(phrase, readout.body);
-	if (contextChanged || readout.option != spoken_.option || readout.focusKey != spoken_.focusKey) Append(phrase, readout.option);
+	if (contextChanged || readout.option != spoken_.option || readout.focusKey != spoken_.focusKey) Append(focus, readout.option);
 	if (contextChanged || readout.coordinates != spoken_.coordinates || readout.focusKey != spoken_.focusKey)
-		Append(phrase, readout.coordinates);
+		Append(focus, readout.coordinates);
+	Append(phrase, focus);
 	const bool sameFocus = !contextChanged && readout.focusKey == spoken_.focusKey;
 	const bool interrupt = !readout.contentSettleMs || !sameFocus;
 	spoken_ = readout;
-	return { std::move(phrase), interrupt, sameFocus };
+	return { std::move(phrase), interrupt, sameFocus, std::move(focus) };
 }
 
 void Reader::Reset() {

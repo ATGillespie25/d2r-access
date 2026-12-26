@@ -29,6 +29,23 @@ An install that already existed keeps its old radar setting; turn it off with Ct
 - Let life fall to 10 percent. The warning cuts in at once, whatever is being said.
 - Listen for the gap between two pieces of news in a row. It should be about half a second.
 
+## Voiced dialogue
+
+Set the game's NPC Speech option (Options, Sound) before each part.
+
+1. On audio and text, talk to a townsperson. You hear the choices read. Choose one that makes them speak: only their
+   voice is heard. The log has one `[speech] silent, game voice, dialogue:` line with the text.
+2. While they speak, press backslash. The screen reader reads the whole text. Close the dialogue: the choices are
+   read again.
+3. In Ctrl+S, Items and menus, turn voiced dialogue reading on and talk again. The text is read over the voice.
+   Turn it off after.
+4. On text only, the text is read at once and there is no voice.
+5. On audio only, repeat 1 and 2. If backslash reads nothing, the game leaves the text out on this option: keep
+   the log.
+6. In the journal, move to a quest: its objective is read. Play its dialogue: only the voice is heard.
+7. If someone's text comes up with neither a voice nor a reading, note who and which topic. The mod can't tell yet
+   that a single line has no recording.
+
 ## Multiplayer
 
 - Repeat 1, 4 and 8 as a guest in a friend's game.

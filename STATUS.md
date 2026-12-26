@@ -47,6 +47,7 @@ Reported in upstream's notes or found by reading, not reproduced here:
 - The fallback character list accepts only save version 105 (`src/character_saves.cpp`), so it may be empty on 3.4.
 - A quick cast that finds nobody to aim at still casts at the parked pointer, and a kill by quick cast is only
   spoken at the next press. Both matter once skills have direct keys.
+- With voiced dialogue left unread, a single line that has no recording is silent too; backslash reads it.
 - `NativeQuestFlags` may lag the real quest flags for some readers.
 - "Placed in ..." can be cut off when an item is put down.
 - An occupied inventory cell whose tooltip never draws is silent.

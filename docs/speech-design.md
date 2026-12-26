@@ -189,9 +189,10 @@ Every change either speaks or logs why it didn't.
 
 ## 8. When the game's sound comes first
 
-- **Voiced townsfolk:** don't read the text over the voice; it goes to the review buffer. Read it when the game's
-  NPC Speech option is text only. Choices are read as the player reaches them. Decided, 2026-12-25, with a setting
-  that reads the text over the voice.
+- **Voiced townsfolk:** don't read the text over the voice. Read it when the game's NPC Speech option is text only
+  or can't be read. Choices are read as the player reaches them. Decided, 2026-12-25, with a setting that reads the
+  text over the voice. Built ([native UI](native-ui.md)); say it again reads the held text while the dialogue is
+  open. Still to add: keeping it in the review buffer, once there is one.
 - **Cinematics:** only the audio description, if on.
 - **Blows, spells, potions:** the game's sounds are the feedback.
 

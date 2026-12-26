@@ -449,6 +449,8 @@ inline constexpr Table itIT {
 	.mercenarySays = "Il mercenario dice: %s",
 	.mercenaryBarkOn = "Nome del mercenario nelle sue battute: attivo",
 	.mercenaryBarkOff = "Nome del mercenario nelle sue battute: disattivo",
+	.voicedDialogueOn = "Lettura dei dialoghi con voce attivata",
+	.voicedDialogueOff = "Lettura dei dialoghi con voce disattivata",
 	.npcAlertOn = "Campanello del punto esclamativo dei PNG: attivo",
 	.npcAlertOff = "Campanello del punto esclamativo dei PNG: disattivo",
 	.dropSoundSpeed = "Velocità dei suoni di caduta: %d per cento",

@@ -3,6 +3,7 @@
 #include "tab_reader.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "npc_speech.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "test_support.h"
@@ -23,7 +24,8 @@ int stops = 0, removed = 0, forgotten = 0;
 bool inventoryOwns = false;
 int interactionTicks = 0;
 int inventorySnapshots = 0;
-bool npcAudioOnly = false;
+DialogueVoice::Option npcSpeech = DialogueVoice::Option::Unknown;
+std::vector<std::string> withheld;
 std::string questHelp;
 int questHelpReads = 0;
 bool automaticHints = false;
@@ -129,7 +131,7 @@ void SpeakAfter(const D2RL::PluginContext*, std::string_view text) {
 }
 }
 namespace D2RAccess::PanelState { const std::vector<std::string>& OpenPanels() { return openPanels; } }
-namespace D2RAccess::NpcSpeech { bool AudioOnly() { return npcAudioOnly; } }
+namespace D2RAccess::NpcSpeech { DialogueVoice::Option Current() { return npcSpeech; } }
 namespace D2RAccess::Localization {
 std::string Text(std::string_view key) { return key == "merclevelup" ? "I feel much stronger now" : std::string{}; }
 }
@@ -143,6 +145,9 @@ void Speak(std::string_view text, bool interrupt) { speech.push_back({std::strin
 void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
 void ForgetNews() { ++forgotten; }
 void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
+void Withhold(std::string_view text, std::string_view kind, std::string_view reason) {
+	withheld.push_back(std::string(reason) + ", " + std::string(kind) + ": " + std::string(text));
+}
 }
 
 int main() {
@@ -168,10 +173,39 @@ int main() {
 	GameTextReader::RequestRepeat(); Settle();
 	Check(speech.size() == 1 && speech.back().text.size() == 5000, "manual repeat retains full speech");
 	speech.clear(); panels.back().nodes.back().text = "Otra cosa que decir";
-	npcAudioOnly = true; Settle();
-	Check(std::none_of(speech.begin(), speech.end(), [](const auto& said) { return said.text == "Otra cosa que decir"; }),
-		"NPC Speech set to audio only leaves the dialogue text unread");
-	npcAudioOnly = false; panels.back().nodes.back().text = std::string(5000, 'a'); Settle();
+	Settle();
+	Check(speech.size() == 1 && speech.back().text == "Otra cosa que decir" && withheld.empty(),
+		"with the NPC Speech option unknown the dialogue is read");
+	for (const auto option : {DialogueVoice::Option::AudioOnly, DialogueVoice::Option::AudioAndText}) {
+		const std::string line = option == DialogueVoice::Option::AudioOnly ? "Una frase con voz" : "Otra frase con voz";
+		npcSpeech = option; speech.clear(); withheld.clear(); panels.back().nodes.back().text = line;
+		const int beforeVoice = stops;
+		Check(Settle() && speech.empty(), "voiced dialogue is not read, and nothing behind it is read instead");
+		Check(stops == beforeVoice + 1, "what was being read stops for the voice");
+		Check(withheld.size() == 1 && withheld.back() == "game voice, dialogue: " + line, "the line held back is logged with its reason");
+		Settle();
+		GameTextReader::RequestRepeat(); Settle();
+		Check(speech.size() == 1 && speech.back().text == line, "asked for, the text held back is read");
+		Check(withheld.size() == 1, "and the line is logged once");
+	}
+	// A prompt over the dialogue closes: the same line, still open, is not news.
+	panels.push_back({20, 21, "ConfirmationModal", UiText::Surface::Other, {{21, -1, UiText::Kind::Button, "Confirm", "ButtonWidget", "Aplicar"}}});
+	focus = {20, 21}; Settle(); panels.pop_back(); focus = {10, 11}; speech.clear();
+	Check(Settle() && speech.empty() && withheld.size() == 1, "a prompt closing over it neither reads nor logs the line again");
+	const auto dialogue = panels.back();
+	panels.pop_back(); focus = {1, 2}; speech.clear();
+	Check(Settle() && speech.size() == 1 && speech.back().text == "Akara. Hablar", "the choices are read though dialogue is voiced");
+	panels.push_back(dialogue); focus = {10, 11}; speech.clear();
+	Check(Settle() && speech.empty() && withheld.size() == 2, "the same line in a new dialogue is held and logged again");
+	Check(!GameTextReader::VoicedDialogue(), "voiced dialogue is not read unless the player asks for it");
+	GameTextReader::SetVoicedDialogue(true); withheld.clear();
+	panels.back().nodes.back().text = "Leída sobre la voz"; Settle();
+	Check(speech.size() == 1 && speech.back().text == "Leída sobre la voz" && withheld.empty(), "with the setting on it is read over the voice");
+	GameTextReader::SetVoicedDialogue(false);
+	npcSpeech = DialogueVoice::Option::TextOnly; speech.clear(); panels.back().nodes.back().text = "Solo texto"; Settle();
+	Check(speech.size() == 1 && speech.back().text == "Solo texto" && withheld.empty(), "on text only it is read");
+	panels.back().nodes.back().text = std::string(5000, 'a'); Settle();
+	npcSpeech = DialogueVoice::Option::AudioAndText;
 	speech.clear(); panels.pop_back(); focus = {1, 2};
 	Check(Settle() && speech.size() == 1 && speech.back().text == "Akara. Hablar", "closing dialogue restores the NPC menu");
 	speech.clear();

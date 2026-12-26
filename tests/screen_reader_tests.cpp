@@ -94,6 +94,12 @@ int wmain(int argc, wchar_t** argv) {
 	Check(Quiet(), "speech ends");
 	Check(Calls().ends_with("+Life 10 percent\n " + lesson + "\n"), "the tutorial's words are said again after it");
 
+	// What the game's own voice says is logged, not spoken.
+	const std::string before = Calls();
+	Quickly([] { ScreenReader::Withhold("Stay awhile and listen", "dialogue", "game voice"); });
+	Check(Within(1000, [] { return Logged("[speech] silent, game voice, dialogue: Stay awhile and listen") == 1; }), "a phrase held back is logged with its reason");
+	Check(Quiet() && Calls() == before, "and never reaches the screen reader");
+
 	Check(g_slowest < 250, "no caller waited for the screen reader");
 	ScreenReader::Shutdown();
 	AsyncLog::Shutdown();

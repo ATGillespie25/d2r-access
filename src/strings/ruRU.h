@@ -449,6 +449,8 @@ inline constexpr Table ruRU {
 	.mercenarySays = "Наёмник говорит: %s",
 	.mercenaryBarkOn = "Имя наёмника перед репликами: включено",
 	.mercenaryBarkOff = "Имя наёмника перед репликами: выключено",
+	.voicedDialogueOn = "Чтение озвученных диалогов включено",
+	.voicedDialogueOff = "Чтение озвученных диалогов выключено",
 	.npcAlertOn = "Звон восклицательного знака NPC: включено",
 	.npcAlertOff = "Звон восклицательного знака NPC: выключено",
 	.dropSoundSpeed = "Скорость звуков падения: %d процентов",

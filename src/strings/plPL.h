@@ -449,6 +449,8 @@ inline constexpr Table plPL {
 	.mercenarySays = "Najemnik mówi: %s",
 	.mercenaryBarkOn = "Imię najemnika przy jego kwestiach: włączone",
 	.mercenaryBarkOff = "Imię najemnika przy jego kwestiach: wyłączone",
+	.voicedDialogueOn = "Odczytywanie dialogów z głosem włączone",
+	.voicedDialogueOff = "Odczytywanie dialogów z głosem wyłączone",
 	.npcAlertOn = "Dzwonek wykrzyknika postaci: włączony",
 	.npcAlertOff = "Dzwonek wykrzyknika postaci: wyłączony",
 	.dropSoundSpeed = "Tempo dźwięków upadku: %d procent",

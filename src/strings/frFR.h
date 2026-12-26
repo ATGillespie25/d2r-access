@@ -449,6 +449,8 @@ inline constexpr Table frFR {
 	.mercenarySays = "Le mercenaire dit : %s",
 	.mercenaryBarkOn = "Nom du mercenaire avant ses répliques : activé",
 	.mercenaryBarkOff = "Nom du mercenaire avant ses répliques : désactivé",
+	.voicedDialogueOn = "Lecture des dialogues avec voix activée",
+	.voicedDialogueOff = "Lecture des dialogues avec voix désactivée",
 	.npcAlertOn = "Carillon du point d'exclamation des PNJ : activé",
 	.npcAlertOff = "Carillon du point d'exclamation des PNJ : désactivé",
 	.dropSoundSpeed = "Vitesse des sons de chute : %d pour cent",

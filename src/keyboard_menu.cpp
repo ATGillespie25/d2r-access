@@ -1081,7 +1081,14 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	const Place back = Uncovered();
 	if (changed) SayDeletion(context);
 	if (g_targets.empty()) {
-		if (g_place.widget) { g_place = {}; NativeUi::ClearCursor(); }
+		if (g_place.widget) {
+			g_place = {};
+			NativeUi::ClearCursor();
+			// Nor is the place left named late, over the voice of the dialogue that covered it.
+			g_landedAt = 0;
+			g_toSay.clear();
+			g_said.clear();
+		}
 		return;
 	}
 	// The belt counts from the bottom row. When rows come or go above it the
@@ -1540,6 +1547,17 @@ void SayAgain(const D2RL::PluginContext* context, uint64_t now) {
 	if (const auto* entry = g_engaged ? EntryOf(g_place.widget) : nullptr) Expect(now, Name(*entry, g_place));
 }
 
+// The key for it. While a dialogue is open that is the dialogue, whatever is drawn under it: its
+// words may have been left to the game's voice and not said at all (dialogue_voice.h).
+void SayAgainKey(const D2RL::PluginContext* context, uint64_t now) {
+	if (std::ranges::none_of(SpeechPanels, [](std::string_view name) { return g_menu.find(name) != std::string::npos; })) {
+		SayAgain(context, now);
+		return;
+	}
+	AsyncLog::Info(context, "[cursor] say again: the dialogue that is open");
+	GameTextReader::RequestRepeat();
+}
+
 // Delete on a character of the list. The arrows would reach the game's button only by choosing
 // every row on the way, and the button acts on the row chosen last (a player could not delete
 // a character, 2026-11-03).
@@ -1589,7 +1607,7 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 	case Act::PageForward:  StepPage(1, NativeStashPages::TenPages); break;
 	case Act::MenuPrevious: StepMenu(context, now, -1); break;
 	case Act::MenuNext:     StepMenu(context, now, 1); break;
-	case Act::SayAgain:     SayAgain(context, now); break;
+	case Act::SayAgain:     SayAgainKey(context, now); break;
 	case Act::DeleteRow:    DeleteRow(context, now); break;
 	case Act::ListPrevious: StepList(context, now, -1); break;
 	case Act::ListNext:     StepList(context, now, 1); break;

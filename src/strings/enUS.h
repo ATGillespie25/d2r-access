@@ -449,6 +449,8 @@ inline constexpr Table enUS {
 	.mercenarySays = "Mercenary says: %s",
 	.mercenaryBarkOn = "Mercenary's lines named on",
 	.mercenaryBarkOff = "Mercenary's lines named off",
+	.voicedDialogueOn = "Voiced dialogue reading on",
+	.voicedDialogueOff = "Voiced dialogue reading off",
 	.npcAlertOn = "NPC exclamation mark chime on",
 	.npcAlertOff = "NPC exclamation mark chime off",
 	.dropSoundSpeed = "Drop sound speed %d percent",

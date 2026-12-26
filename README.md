@@ -128,8 +128,9 @@ skill's text) and right stick down the buttons the screen offers.
 - Character rows say the title the game shows above the name ("Slayer Tank, Level 39 Paladin");
   class names are read while creating a character.
 - The death screen and the end screen after the last boss read themselves whole.
-- NPC menus, topic lists and full scrolling dialogue are read. With the game's *NPC Speech* option
-  on *Audio Only*, the voice carries the dialogue instead.
+- NPC menus and topic lists are read. Dialogue the game speaks aloud is left to its voice; backslash
+  reads the text while the dialogue is open. It is read at once with the game's *NPC Speech* option on
+  *Text Only*, or with "Voiced dialogue reading" on in the settings list (Items and menus).
 - Notices, the HUD notification feed, area-name banners and the game's own hints are read, queued
   without cutting into a conversation.
 - **View your active notifications** reads the selected message or the empty state.

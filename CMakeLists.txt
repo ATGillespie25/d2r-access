@@ -62,6 +62,7 @@ add_library(d2r-access SHARED
 	src/control_state.cpp
 	src/equip_attempt.cpp
 	src/npc_speech.cpp
+	src/dialogue_voice.cpp
 	src/display_modes.cpp
 	src/focus_tracker.cpp
 	src/frontend_native_fallback.cpp
@@ -625,9 +626,11 @@ if(BUILD_TESTING)
 	d2r_test(native-ui-tests tests/native_ui_tests.cpp src/native_ui.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/localization.cpp src/quest_log.cpp)
 	target_link_libraries(native-ui-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-ui COMMAND native-ui-tests)
-	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/async_log.cpp src/game_text_reader.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
+	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/async_log.cpp src/game_text_reader.cpp src/dialogue_voice.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
 	target_link_libraries(game-text-reader-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME game-text-reader COMMAND game-text-reader-tests)
+	d2r_test(dialogue-voice-tests tests/dialogue_voice_tests.cpp src/dialogue_voice.cpp src/npc_speech.cpp src/ui_text.cpp src/speech_strings.cpp)
+	add_test(NAME dialogue-voice COMMAND dialogue-voice-tests)
 	d2r_test(ui-notifications-tests tests/ui_notifications_tests.cpp src/ui_notifications.cpp src/ui_text.cpp src/speech_strings.cpp src/controller_text.cpp)
 	add_test(NAME ui-notifications COMMAND ui-notifications-tests)
 	d2r_test(native-tooltips-tests tests/native_tooltips_tests.cpp src/native_tooltips.cpp src/native_memory.cpp)
