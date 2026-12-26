@@ -129,3 +129,12 @@ should be changed only in this repository, by the tester or another contributor.
   nothing outside the source changes the words. Old copies in the plugin folder are ignored.
 - **Checks:** `descriptions-tests` reads every file: each line a note or `name = words`, every level 1
   to 137 in English, no language with a key English lacks (a mistyped Id).
+
+## Compass words in the new frame (2026-12-25)
+
+Three descriptions place things by the compass: the Forgotten Tower, Tal Rasha's Chamber and the
+Worldstone Chamber. They were written when the mod's north was the top of the screen, so all
+thirteen languages were turned with [the frame](radar-readings.md#spoken-directions-2026-10-13):
+northwest became west, northeast north, southeast east. INFERRED from when they were written, not
+checked against the maps. They keep compass words whatever `direction-style` says, being prose.
+The Ruined Temple's "this far east" is story geography and stays.

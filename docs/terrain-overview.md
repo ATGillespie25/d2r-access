@@ -12,29 +12,28 @@ This is not restricted to the revealed automap. Generated room geometry and
 neighbour data can describe places not yet discovered; the streamed-room history
 is not verified native visibility. See [automap discovery research](history/automap-discovery-research.md).
 
-> Blood Moor, centre, 22 percent explored. northeast: edge at 35 units, unexplored
-> from 15 units. southeast: edge at 30 units, unexplored from 10 units. southwest:
-> Rogue Encampment at 30 units, unexplored from 10 units. northwest: edge at 35
-> units, explored. Waypoint, 40 units, northeast. Exit to the Forgotten Tower,
-> 120 units, south
+> Blood Moor, centre, 22 percent explored. up: edge at 35 units, unexplored
+> from 15 units. right: edge at 30 units, unexplored from 10 units. down:
+> Rogue Encampment at 30 units, unexplored from 10 units. left: edge at 35
+> units, explored. Waypoint, 40 units, up. Exit to the Forgotten Tower,
+> 120 units, down right
 
 Since 2026-10-15 (a tester: "the scan does not respect Diablo II's actual
 directions") the sides are the level's own. A level's tile rectangle lies along
-the world axes, which the game draws as a diamond: world -y faces up-right on
-screen, +x down-right (`Radar::ScreenOffset`), so its sides face northeast,
-southeast, southwest and northwest and its corners north, east, south and west.
-The place is the player's third along each world axis, named by the side or
-corner it is near (`north corner`, `northwest edge`, `centre`...). Each side's
+the world axes, as the arrow keys do, so its sides are up, right, down and left and
+its corners up right, down right, down left and up left (`DirectionFrame`).
+The place is the player's third along each world axis, named by the edge or
+corner it is near ("corner, up left", "edge, left", "centre"). Each side's
 leg walks tiles along one world axis. The landmarks are `KnownPlaces` for the
 level (exits, waypoints, the stash, quest objects the scanner has logged, what
 the automap shows), nearest first, with distance and direction as the scanner
-says them; compass or clock per `direction-style`.
+says them, in the words `direction-style` picks.
 
 It never gives a route. Its shape and neighbour descriptions use available native
 layout data, which is not proof that the player has discovered that terrain.
 
 - The place word is the player's position in the level's bounding box, in
-  thirds per world axis: centre, northeast edge, south corner, and so on.
+  thirds per world axis: "centre", "edge, up", "corner, down right", and so on.
 - Each side reports the distance to the level's outer edge, and the
   distance at which unexplored terrain starts. A stretch that is unexplored
   within two map tiles of the player is simply "unexplored"; one walked all the
@@ -72,7 +71,7 @@ revealed or written.
 | Level's own tile rect | `Level+0x24..0x30`, the union the DRLG writes (`0x3267C0`, `0x327650` / `0x3EC820`) |
 | Rooms of bordering levels | the near list `RoomEx+0x10/+0x18`, the same test `ReadBorders` uses |
 | Level names | the game's own Levels table (`NativeEntities::LevelName`) |
-| Sides | `TerrainOverview::SideSteps` — one world axis each; screen placement by `Radar::ScreenOffset` (projection `0x334DB0`) |
+| Sides | `TerrainOverview::SideSteps` — one world axis each, from `DirectionFrame` |
 | Landmarks | `TerrainService::KnownPlaces` for the level, the scanner's own store (`docs/history/map-landmarks.md`) |
 
 Explored terrain is tracked by `ExploredRooms::Memory`: every 250 ms
@@ -120,7 +119,7 @@ the Sewers it no longer says 100 while the automap shows blank ground.
 
 ## Borders said once, corners are no crossing (2026-10-15)
 
-A crossing found by the scanner and said as a side's border ("southwest to Cold Plains") is not
+A crossing found by the scanner and said as a side's border ("down: Cold Plains") is not
 said again among the landmarks. The scanner's crossings (`LevelAreas::Neighbours`) now need the two
 areas to share some edge: areas meeting corner to corner, like the Monastery Gate against the
 Black Marsh when the Tamoe Highland joins both, have nothing to walk across. Unverified live that

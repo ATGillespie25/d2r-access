@@ -58,7 +58,7 @@ mentioned. Behind the `movement-alerts` switch (Ctrl+S, on by default):
   zero; a step re-arms once stamina recovers 10 points above it (`Vitals::StaminaMeter`). BACK+X
   adds stamina when it is not full. `[vitals] movement` logs the raw values on each alert.
 - **Ammunition** (`ammo-alerts`, on): a stack in hand (seen holding more than one) falling to
-  50, 20, 10, 5 or 0 is spoken as "Arrows: 20 left" (`Vitals::AmmoMeter`, quantity from the
+  50, 20, 10, 5 or 0 is spoken as "Arrows: 20 remaining" (`Vitals::AmmoMeter`, quantity from the
   loader's `ItemInfo.quantity`). BACK+X adds every stack in hand.
 
 Live checks pending: the gait mapping in town and with stamina exhausted, and the stamina values.

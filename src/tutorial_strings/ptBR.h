@@ -17,9 +17,9 @@ inline constexpr Texts ptBR{
 	.steps = {
 		{"Primeiro passo: o seu estado. Pressione {view} e {x} para ouvir a sua vida e a sua mana.",
 			"Primeiro passo: o seu estado. Pressione Z para ouvir a sua vida, e X para a sua mana."},
-		{"O radar soa em quatro direções conforme o que está ao redor muda; para baixo, soa mais grave. Agora vou "
+		{"O radar soa em quatro direções conforme o que está ao redor muda; para a parte de baixo da tela, soa mais grave. Agora vou "
 			"tocar os sons dele, cada um depois do seu nome e do que significa.",
-			"O radar soa em quatro direções conforme o que está ao redor muda; para baixo, soa mais grave. Agora vou "
+			"O radar soa em quatro direções conforme o que está ao redor muda; para a parte de baixo da tela, soa mais grave. Agora vou "
 			"tocar os sons dele, cada um depois do seu nome e do que significa."},
 		{"[Além do radar, as coisas|As coisas] por perto soam de onde estão, mais alto quanto mais perto: pessoas, lugares e o "
 			"que está no chão, os itens com os sons que você escolheu na lista de ajustes. [Até agora eu os mantive "
@@ -33,7 +33,8 @@ inline constexpr Texts ptBR{
 			"O scanner. Ele lista o que há no mapa por categoria: saídas, NPCs, pontos de passagem e mais, do mais próximo, com "
 			"a distância e a direção. Ctrl mais Page Up e Ctrl mais Page Down mudam a categoria; Page Up e "
 			"Page Down a percorrem. Encontre Warriv na categoria de NPCs: ele é o mais próximo de você."},
-		{"Fale com Warriv. Ele está a poucos passos: ande até ele com {ls} como o scanner disse, pressione {a} ao lado "
+		{"Fale com Warriv. As direções do scanner são as setas do teclado: com {ls}, empurre um oitavo de volta adiante no sentido horário, então o cima dele é cima e direita. "
+			"Ele está a poucos passos: ande até ele com {ls} como o scanner disse, pressione {a} ao lado "
 			"dele e ouça o que ele tem a dizer. Quando ele terminar, feche o diálogo com {b}.",
 			"Fale com Warriv. Ele está a poucos passos: ande até ele com as setas como o scanner disse, pressione "
 			"D ao lado dele e ouça o que ele tem a dizer. Quando ele terminar, feche o diálogo com Esc."},

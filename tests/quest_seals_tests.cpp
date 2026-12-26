@@ -34,8 +34,8 @@ void CountsFromModes() {
 
 void SpokenCount() {
 	const auto& english = Strings::For(Strings::Language::enUS);
-	Check(QuestSeals::LeftText(3, english) == "Seals left: 3", "the seals left are counted aloud");
-	Check(QuestSeals::LeftText(1, english) == "Seals left: 1", "one left reads the same way");
+	Check(QuestSeals::LeftText(3, english) == "Seals remaining: 3", "the seals left are counted aloud");
+	Check(QuestSeals::LeftText(1, english) == "Seals remaining: 1", "one left reads the same way");
 	Check(QuestSeals::LeftText(0, english) == english.sealsAllOpen, "none left says that all are open");
 }
 }

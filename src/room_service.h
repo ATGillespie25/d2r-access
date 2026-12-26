@@ -18,8 +18,8 @@ bool Outdoor(int level);
 // and the same change the console command makes.
 bool Enabled();
 void SetEnabled(bool enabled);
-// Ways out told by the map's sides (the room's walls, NE/SE/SW/NW) instead of
-// the screen's (room_sides.h). On by default. docs/rooms.md
+// Ways out told by the map's sides (the room's walls: up, right, down, left) instead
+// of by their bearing from the player (room_sides.h). On by default. docs/rooms.md
 bool MapSides();
 void SetMapSides(bool enabled);
 }

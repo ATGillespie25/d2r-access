@@ -17,9 +17,9 @@ inline constexpr Texts itIT{
 	.steps = {
 		{"Primo passo: il tuo stato. Premi {view} e {x} per sentire la tua vita e il tuo mana.",
 			"Primo passo: il tuo stato. Premi Z per sentire la tua vita, e X per il tuo mana."},
-		{"Il radar suona in quattro direzioni mentre cambia ciò che ti circonda; verso il basso suona più grave. Ora "
+		{"Il radar suona in quattro direzioni mentre cambia ciò che ti circonda; verso il basso dello schermo suona più grave. Ora "
 			"riprodurrò i suoi suoni, ciascuno dopo il suo nome e il suo significato.",
-			"Il radar suona in quattro direzioni mentre cambia ciò che ti circonda; verso il basso suona più grave. Ora "
+			"Il radar suona in quattro direzioni mentre cambia ciò che ti circonda; verso il basso dello schermo suona più grave. Ora "
 			"riprodurrò i suoi suoni, ciascuno dopo il suo nome e il suo significato."},
 		{"[Oltre al radar, le cose|Le cose] vicine suonano dal punto in cui si trovano, più forte quanto più sono vicine: "
 			"persone, luoghi e ciò che c'è a terra, gli oggetti con i suoni che hai scelto nell'elenco delle "
@@ -35,7 +35,8 @@ inline constexpr Texts itIT{
 			"Lo scanner. Elenca ciò che c'è sulla mappa per categoria: uscite, PNG, waypoint e altro, dal più vicino, con "
 			"distanza e direzione. Ctrl più Pagina su e Ctrl più Pagina giù cambiano la categoria; Pagina su e "
 			"Pagina giù la scorrono. Trova Warriv nella categoria dei PNG: è il più vicino a te."},
-		{"Parla con Warriv. È a pochi passi: avvicinati con {ls} nel modo indicato dallo scanner, premi {a} accanto a "
+		{"Parla con Warriv. Le direzioni dello scanner sono le frecce della tastiera: con {ls}, spingi un ottavo di giro più avanti in senso orario, quindi il suo su è in alto a destra. "
+			"È a pochi passi: avvicinati con {ls} nel modo indicato dallo scanner, premi {a} accanto a "
 			"lui e ascolta ciò che ha da dirti. Quando ha finito, chiudi il dialogo con {b}.",
 			"Parla con Warriv. È a pochi passi: avvicinati con i tasti freccia nel modo indicato dallo scanner, premi "
 			"D accanto a lui e ascolta ciò che ha da dirti. Quando ha finito, chiudi il dialogo con Esc."},

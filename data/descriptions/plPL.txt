@@ -43,7 +43,7 @@ Czeluść – Poziom 2 [16] = Doskonale wiesz, że niezliczone tony skały wisz�
 #
 Czarne Moczary [6] = Przenikliwe podmuchy wiatru głaszczą twoją twarz jak eteryczny dotyk ducha. W oddali majaczy rozpadający się kikut zawalonej wieży, wabiący cię tak, jak wabił wszystkie niewinne dziewice, które Hrabina zwabiła na zgubę.
 #
-Zapomniana Wieża [20] = Wściekły tłum, który wył o śmierć Hrabiny, ogołocił tę piwnicę do czysta. W południowo-wschodnim kącie zostało tylko kilka wywalonych beczek. Rozglądając się, dostrzegasz w północno-zachodniej ścianie ziejącą dziurę. Wygląda na całkiem świeżą. A po tym, jak powypadały surowe kamienne bryły, rozumiesz, że ktoś albo coś wyrwało się z ukrytych poniżej lochów.
+Zapomniana Wieża [20] = Wściekły tłum, który wył o śmierć Hrabiny, ogołocił tę piwnicę do czysta. Przy wschodniej ścianie zostało tylko kilka wywalonych beczek. Rozglądając się, dostrzegasz w zachodniej ścianie ziejącą dziurę. Wygląda na całkiem świeżą. A po tym, jak powypadały surowe kamienne bryły, rozumiesz, że ktoś albo coś wyrwało się z ukrytych poniżej lochów.
 #
 Piwnice pod Wieżą – Poziom 1 [21] = Gdy schodzisz do głębszych poziomów piwnic, metaliczny smród krwi uderza w twoje nozdrza. Patrzysz w dół i widzisz, że stoisz w kałuży czegoś, co wygląda na świeżo przelaną krew. Jak to w ogóle możliwe? Jeśli ruina na górze jest jakąkolwiek wskazówką, Hrabina musiała umrzeć wieki temu.
 #
@@ -145,7 +145,7 @@ Grobowiec Tal Rashy [70] = To prawdziwy grobowiec Tal Rashy. To nie tylko pomnik
 Grobowiec Tal Rashy [71] = To prawdziwy grobowiec Tal Rashy. To nie tylko pomnik dawnego maga, ale podziemne więzienie dla Władcy Zła, którego zamknął we własnym ciele. Powietrze jest gęste od zapachu starożytnego kurzu, płynu balsamującego i słabej, gorzkiej nuty złośliwości uwięzionego demona.
 Grobowiec Tal Rashy [72] = To prawdziwy grobowiec Tal Rashy. To nie tylko pomnik dawnego maga, ale podziemne więzienie dla Władcy Zła, którego zamknął we własnym ciele. Powietrze jest gęste od zapachu starożytnego kurzu, płynu balsamującego i słabej, gorzkiej nuty złośliwości uwięzionego demona.
 #
-Komnata Tal Rashy [73] = Po pokonaniu Duriela wreszcie masz chwilę, by rozejrzeć się wokół. Ta część grobowca jest znacznie starsza niż już starożytny kamień z przodu. Na północnym zachodzie dostrzegasz niemal niewidoczny łuk prowadzący do miejsca ostatniego spoczynku Tal Rashy. Co może czekać cię w środku?
+Komnata Tal Rashy [73] = Po pokonaniu Duriela wreszcie masz chwilę, by rozejrzeć się wokół. Ta część grobowca jest znacznie starsza niż już starożytny kamień z przodu. Na zachodzie dostrzegasz niemal niewidoczny łuk prowadzący do miejsca ostatniego spoczynku Tal Rashy. Co może czekać cię w środku?
 #
 # Act III
 #
@@ -269,7 +269,7 @@ Twierdza Kamienia Świata – Poziom 3 [130] = Postrzępione formacje kryształ�
 #
 Tron Zniszczenia [131] = Dziwna, ognista poświata, którą było widać wcześniej w formacjach kryształów, przenika teraz każdą powierzchnię, a ty czujesz pulsowanie Kamienia Świata przez podeszwy butów. Obecność Baala wisi w powietrzu jak mdlący smród.
 #
-Komnata Kamienia Świata [132] = Nieskrępowana magia Kamienia Świata pełznie po twojej skórze, gdy wchodzisz do tego rozległego sklepienia. Na północnym wschodzie, wielkości małej twierdzy, znajduje się sam Kamień Świata, wspaniały czerwony kryształ. Zauważasz ciemne, oleiste macki wijące się przez jego naturalne fasety, wyraźny znak zepsucia Baala.
+Komnata Kamienia Świata [132] = Nieskrępowana magia Kamienia Świata pełznie po twojej skórze, gdy wchodzisz do tego rozległego sklepienia. Na północy, wielkości małej twierdzy, znajduje się sam Kamień Świata, wspaniały czerwony kryształ. Zauważasz ciemne, oleiste macki wijące się przez jego naturalne fasety, wyraźny znak zepsucia Baala.
 #
 Sekretny krowi poziom [39] = Ta szeroka, otwarta pastwisko to królestwo nieuchwytnego i budzącego grozę Krowiego Króla i jego bydlęcego dworu. Powietrze jest wonne i rześkie, a ciepłe słońce głaszcze twoją skórę. A jednak coś jest tu bardzo nie tak.
 #

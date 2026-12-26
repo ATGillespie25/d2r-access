@@ -17,9 +17,9 @@ inline constexpr Texts plPL{
 	.steps = {
 		{"Pierwszy krok: twój stan. Naciśnij {view} i {x}, aby usłyszeć swoje zdrowie i manę.",
 			"Pierwszy krok: twój stan. Naciśnij Z, aby usłyszeć swoje zdrowie, a X, aby usłyszeć manę."},
-		{"Radar brzmi w czterech kierunkach, gdy zmienia się otoczenie; w dół brzmi niżej. Teraz odtworzę jego "
+		{"Radar brzmi w czterech kierunkach, gdy zmienia się otoczenie; w stronę dołu ekranu brzmi niżej. Teraz odtworzę jego "
 			"dźwięki, każdy po jego nazwie i znaczeniu.",
-			"Radar brzmi w czterech kierunkach, gdy zmienia się otoczenie; w dół brzmi niżej. Teraz odtworzę jego "
+			"Radar brzmi w czterech kierunkach, gdy zmienia się otoczenie; w stronę dołu ekranu brzmi niżej. Teraz odtworzę jego "
 			"dźwięki, każdy po jego nazwie i znaczeniu."},
 		{"[Oprócz radaru rzeczy|Rzeczy] w pobliżu brzmią z miejsca, w którym są, tym głośniej, im są bliżej: ludzie, miejsca i "
 			"to, co leży na ziemi, przedmioty z dźwiękami, które wybrałeś na liście ustawień. [Dotąd trzymałem je cicho, "
@@ -33,7 +33,8 @@ inline constexpr Texts plPL{
 			"Skaner. Wymienia to, co jest na mapie, według kategorii: wyjścia, NPC, punkty podróży i inne, od najbliższego, z "
 			"odległością i kierunkiem. Ctrl plus Page Up i Ctrl plus Page Down zmieniają kategorię; Page Up i "
 			"Page Down przechodzą przez nią. Znajdź Warriva w kategorii NPC: to ten, który jest najbliżej ciebie."},
-		{"Porozmawiaj z Warrivem. Jest kilka kroków stąd: podejdź do niego za pomocą {ls}, tak jak powiedział skaner, naciśnij {a} obok "
+		{"Porozmawiaj z Warrivem. Kierunki skanera to strzałki klawiatury: za pomocą {ls} idź o jedną ósmą obrotu dalej zgodnie z ruchem wskazówek zegara, więc jego góra to góra i prawo. "
+			"Jest kilka kroków stąd: podejdź do niego za pomocą {ls}, tak jak powiedział skaner, naciśnij {a} obok "
 			"niego i posłuchaj, co ma ci do powiedzenia. Gdy skończy, zamknij dialog przez {b}.",
 			"Porozmawiaj z Warrivem. Jest kilka kroków stąd: podejdź do niego strzałkami, tak jak powiedział skaner, naciśnij "
 			"D obok niego i posłuchaj, co ma ci do powiedzenia. Gdy skończy, zamknij dialog przez Esc."},

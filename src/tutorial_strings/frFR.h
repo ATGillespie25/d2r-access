@@ -17,9 +17,9 @@ inline constexpr Texts frFR{
 	.steps = {
 		{"Première étape : votre état. Appuyez sur {view} et {x} pour entendre votre vie et votre mana.",
 			"Première étape : votre état. Appuyez sur Z pour entendre votre vie, et sur X pour votre mana."},
-		{"Le radar sonne dans quatre directions quand votre environnement change ; vers le bas, il sonne plus grave. "
+		{"Le radar sonne dans quatre directions quand votre environnement change ; vers le bas de l'écran, il sonne plus grave. "
 			"Je vais maintenant jouer ses sons, chacun après son nom et sa signification.",
-			"Le radar sonne dans quatre directions quand votre environnement change ; vers le bas, il sonne plus grave. "
+			"Le radar sonne dans quatre directions quand votre environnement change ; vers le bas de l'écran, il sonne plus grave. "
 			"Je vais maintenant jouer ses sons, chacun après son nom et sa signification."},
 		{"[En plus du radar, les éléments|Les éléments] proches sonnent depuis l'endroit où ils se trouvent, plus fort quand ils "
 			"sont plus près : les personnes, les lieux et ce qui se trouve au sol, les objets avec les sons que vous "
@@ -35,7 +35,8 @@ inline constexpr Texts frFR{
 			"Le scanner. Il liste ce qui se trouve sur la carte par catégorie : sorties, PNJ, points de passage et plus, le plus proche en "
 			"premier, avec la distance et la direction. Ctrl plus Page précédente et Ctrl plus Page suivante changent la catégorie ; Page précédente et "
 			"Page suivante la parcourent. Trouvez Warriv dans la catégorie des PNJ : c'est le plus proche de vous."},
-		{"Parlez à Warriv. Il est à quelques pas : avancez vers lui avec {ls} comme l'a dit le scanner, appuyez sur {a} à côté de "
+		{"Parlez à Warriv. Les directions du scanner sont les touches fléchées du clavier : avec {ls}, poussez un huitième de tour plus loin dans le sens horaire ; son haut est donc en haut à droite. "
+			"Il est à quelques pas : avancez vers lui avec {ls} comme l'a dit le scanner, appuyez sur {a} à côté de "
 			"lui et écoutez ce qu'il a à vous dire. Quand il a fini, fermez le dialogue avec {b}.",
 			"Parlez à Warriv. Il est à quelques pas : avancez vers lui avec les touches fléchées comme l'a dit le scanner, appuyez sur "
 			"D à côté de lui et écoutez ce qu'il a à vous dire. Quand il a fini, fermez le dialogue avec Échap."},

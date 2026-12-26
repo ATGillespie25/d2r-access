@@ -14,7 +14,7 @@ decides how the game is played; this decides how it sounds. The code does not fo
 
 - Real-time action role-playing: dozens of enemies, fights in bursts, loot after each. State changes constantly
   between key presses.
-- Fixed camera. Up the screen never changes, whichever way the character faces.
+- Fixed camera: it never turns, whichever way the character faces.
 - Live multiplayer over TCP/IP with sighted friends. Pause exists only in single player.
 - Output: PRISM to NVDA, speech and braille alike.
 - One ear is shared by speech, enemies and loot. Every spoken word hides some of the game.
@@ -88,26 +88,30 @@ open in a live game, danger still cuts in, and enemy cues and the low-life heart
 
 ### 2.7 Reference frame
 
-- **Compass, lined up with the game's grid** (`compassPoints`). North is the top right corner of the screen, which
-  is world Y decreasing; east is the bottom right, world X increasing. The world is drawn turned 45 degrees, so
-  this makes rooms square and lets corridors and doorways run north, south, east and west. Decided, 2026-12-25.
-- The arrow keys match: up walks north. The camera never turns, so north never moves.
-- For sighted friends the conversion is fixed: their "top right" is our north, their "straight up" our northwest.
+- **The arrow keys, lined up with the game's grid** (`arrowWords`): up, right, down and left, and up right, down
+  right, down left and up left. The word always names the arrow or pair of arrows that walks that way. Up is the
+  top right corner of the screen, world Y decreasing; right is the bottom right, world X increasing. The world is
+  drawn turned 45 degrees, so this makes rooms square and lets corridors and doorways run up, right, down and
+  left. Decided, 2026-12-25.
+- The camera never turns, so up never moves.
+- For sighted friends the conversion is fixed: their "top right" is our up, their "straight up" our up left.
+- The compass (`compassPoints`, north is up) and the clock (`clockHours`, twelve is up) stay as settings on the same
+  frame. The clock's number collides with the distance.
 - The game's own compass words describe story geography. Never alter them, and tell the player in the guide not to
   steer by them. One clue in Act 1 suggests its east is the top right, so they needn't agree with ours.
 - A route is trusted over a bare bearing.
-- The clock (`clockHours`) stays as a setting. Its number collides with the distance.
-- One frame everywhere, routes included. Never left or right.
-- **Distance is in yards, a bare number after the direction**: "northeast, 12". Skill descriptions use yards, so
+- One frame everywhere, routes included. Never the screen's sides, and never the character's: a bare "left" is
+  always the left arrow. Section 3 says how everything else called left or right stays apart from it.
+- **Distance is in yards, a bare number after the direction**: "up right, 12". Skill descriptions use yards, so
   12 compares with a skill's range. The screen's edge is about 16. A bare number also avoids plural forms.
   Languages whose skill text uses metres keep metres, as in `distanceYards`.
 - Units and steps stay as settings. At 5 units a step the whole screen is 5 steps, too coarse for a fight.
 - Walking distance when a way is known, else a straight line. Underfoot: `scanAdjacent` and no direction.
-- Beacon: none by default. Compass, yards and the bare number are decided, 2026-12-25.
+- Beacon: none by default. Yards and the bare number are decided, 2026-12-25.
 
 ### 2.8 Telling same-named things apart
 
-- In the field: position. Two Fallen are "northeast, 4" and "south, 9". Never a number or id.
+- In the field: position. Two Fallen are "up right, 4" and "down, 9". Never a number or id.
 - Players, portals, corpses: owner.
 - Quest objects with a visible mark: the mark, as in `cairnStoneSymbol`.
 - Menu slots: row and column.
@@ -116,12 +120,23 @@ open in a live game, danger still cuts in, and enemy cues and the low-life heart
 
 One word per meaning, everywhere.
 
-- Directions: the eight `compassPoints`.
+- Directions: the eight `arrowWords`.
 - Rank, only when above ordinary: champion (the game's word) and `monsterUnique`.
 - Quality, only magic, rare, set and unique (`itemQualities`): the colour others see.
 - Outcomes: Arrived, Blocked, No known way, Out of reach, Refused, Gone, Dead, Stopped, Used, Picked up.
 - An ordinary enemy's life, on request: unhurt, over half, under half, nearly dead. The game draws a bar without
   a number. Bosses keep a percentage.
+
+**Left, right, up and down mean the arrows.** Anything else that uses those words is told apart like this:
+
+- A hand or a side of the body always carries its noun: "left skill", "Right ring", "Right weapon slot". Never a
+  bare "left" or "right", and never after a name and comma, which is where a direction goes.
+- A stick or D-pad is named first: "right stick up". These are said in menus, hints and the tutorial.
+- "Left" as in what remains is "remaining": `ammoLeft`, `sealsLeft`. "Arrows, 20 left" would be a place.
+- Underfoot is "here", not "right here" (`scanAdjacent`, `teleportClose`).
+- Never the screen: "the top of the screen" in full where a guide needs it, and no ear or speaker.
+- Still close, and accepted: the places "stairs up" and "stairs down" (`placeFeatures`), as in "Stairs up, right,
+  12"; the comma parts them. `compareHint`, "Left stick: right, the equipped item", is heard only while comparing.
 
 Rules that keep thirteen languages and every synthesizer working:
 
@@ -162,7 +177,7 @@ target. It cannot repeat an alert or an outcome. Missing, in order of value:
 - **Repeat last:** the last phrase spoken, word for word.
 - **Review buffer:** the last 100 phrases, stepped back and forward, in play and in menus. It holds what was
   spoken, cut off, stale or digest, and mod errors.
-- **Re-orient:** target, enemies, area. "Fallen Shaman, north, 8. Enemies: 7, mostly north. Blood Moor." The
+- **Re-orient:** target, enemies, area. "Fallen Shaman, up, 8. Enemies: 7, mostly up. Blood Moor." The
   target leads because it goes stale fastest. An empty clause is left out.
 - **Input help:** while on, a key says what it does and does nothing, the game's own keys included.
 - **Help here:** what can be done in this place.
@@ -205,7 +220,7 @@ All 2026-12-25, chosen while writing this contract. The owner has since agreed t
 3. Drops from rare up are spoken; items walked over, townsfolk, rooms and places are not. Today: the reverse.
 4. A party member's low life is spoken, not left to a request, which would come too late to help.
 5. Voiced dialogue isn't read over the voice. Reading it at once is faster, but is two voices in one ear.
-6. The next target is named with its direction, not "Dead, Fallen. Fallen Shaman, west."
+6. The next target is named with its direction, not "Dead, Fallen. Fallen Shaman, left."
 7. Only life may cut in unasked, 4 times a minute at most, and nothing holds it back. Today effects do both.
 8. Unasked speech in a fight is spaced and goes stale, rather than all being said late.
 9. Lists wrap with "Start" and "End". Stopping at the end costs a key press; a click competes with cues.
@@ -221,23 +236,23 @@ One form for all: **exception, name, direction, number.** Then a full stop and d
 cuts off. The exception is what sets this one apart, and is usually absent. Direction precedes distance because
 loudness hints at distance, while one ear has no hint of direction.
 
-- **Enemy:** "Fallen, northeast, 4." "Unique, Bishibosh, north, 12. Magic Resistant, Fire Enchanted." Details:
+- **Enemy:** "Fallen, up right, 4." "Unique, Bishibosh, up, 12. Magic Resistant, Fire Enchanted." Details:
   enchantments, immunities, minion. Undead or demon, and life, only on read target.
-- **Loot:** "Rare, Ring, west, 3." "Ist Rune, south, 6." "Crystal Sword, east, 5. Sockets: 4."
-- **Object:** "Chest, west, 7." `corpseOwn` comes first in the list. Used chests and shrines aren't listed.
-- **Exit:** the destination. "Den of Evil, northwest, 40." Detail: "unexplored" if nobody has been there. A
+- **Loot:** "Rare, Ring, left, 3." "Ist Rune, down, 6." "Crystal Sword, right, 5. Sockets: 4."
+- **Object:** "Chest, left, 7." `corpseOwn` comes first in the list. Used chests and shrines aren't listed.
+- **Exit:** the destination. "Den of Evil, up left, 40." Detail: "unexplored" if nobody has been there. A
   portal is `portalOwned`.
-- **Player:** "Raine, south, 20." Below half life: "Raine, south, 20. Life 40." "Dead, Raine, south, 20." In
+- **Player:** "Raine, down, 20." Below half life: "Raine, down, 20. Life 40." "Dead, Raine, down, 20." In
   another area: the name, then `inArea`, no direction.
-- **Townsfolk:** "Akara, north, 12." With an exclamation mark overhead: "Quest, Akara, north, 12."
-- **Unexplored:** "Unexplored, northeast, 30", measured to its near edge.
-- **No known way there** is the first detail: "Chest, west, 7. No known way." Only when the route search said no,
+- **Townsfolk:** "Akara, up, 12." With an exclamation mark overhead: "Quest, Akara, up, 12."
+- **Unexplored:** "Unexplored, up right, 30", measured to its near edge.
+- **No known way there** is the first detail: "Chest, left, 7. No known way." Only when the route search said no,
   not when it couldn't look.
 
 Pressing again:
 
 - The next nearest not yet heard in this pass, so moving enemies can't trade places forever.
-- Past the last: "Start. Fallen, northeast, 4." Back past the first: "End", then the farthest. A list of one says
+- Past the last: "Start. Fallen, up right, 4." Back past the first: "End", then the farthest. A list of one says
   "Start" every time, which is how you know it is alone.
 - After 10 seconds, or a jump to another kind, the next press begins at the nearest, without "Start".
 - None: "No enemies", "No loot", "No objects", "No exits", "No players", "No townsfolk", "No unexplored ground".
@@ -262,7 +277,7 @@ Outcomes cut in, except during a held attack, where they wait.
 - **Stopped** by its key: `walkStopped`. By the arrows or another action: silent.
 - **Walking to a friend:** "Raine", then "Arrived, Raine" or, when stuck, "Blocked, Raine". If they change area,
   say where they are now, and the walk ends.
-- **Toward an enemy:** as a walk. **Away:** the direction taken, "Southwest", again only if it changes. Nowhere to
+- **Toward an enemy:** as a walk. **Away:** the direction taken, "Down left", again only if it changes. Nowhere to
   go: "Blocked."
 - **Skills and potions:** silent when they work, skill names included. Otherwise "No enemies" or "No potion".
 
@@ -271,11 +286,11 @@ Outcomes cut in, except during a held attack, where they wait.
 Said, in order of claim on the ear:
 
 1. Danger.
-2. **Target dead, taking the next** (setting): its name and direction, "Fallen Shaman, west". The new name reports
-   the death. If the name is the same: "Next, west." Several kills within a second: only the final target.
+2. **Target dead, taking the next** (setting): its name and direction, "Fallen Shaman, left". The new name reports
+   the death. If the name is the same: "Next, left." Several kills within a second: only the final target.
 3. **Target dead, stopping** (setting): "Dead, Fallen."
 4. None left: "No enemies", once, in place of "Dead".
-5. A champion, unique or boss coming on screen: "Unique, Rakanishu, north." Once each.
+5. A champion, unique or boss coming on screen: "Unique, Rakanishu, up." Once each.
 6. Boss life falling through 75, 50, 25 and 10: "Andariel, 48 percent" (`bossLife`), then "Dead, Andariel."
 
 Merged: life with mana, drops within a second, effects beginning together, and gold until the fight ends.
@@ -297,9 +312,9 @@ for anything but the target, buffs renewing.
 
 ### 10.5 Drops
 
-- Spoken as they land on screen: quest items, runes, sets, uniques, rares. "Unique, Ring, east." Setting: also
+- Spoken as they land on screen: quest items, runes, sets, uniques, rares. "Unique, Ring, right." Setting: also
   magic, or without rares. Friends can take loot, so this can't wait for a jump.
-- Several at once: the best, then a count. "Unique, Ring, east. 3 more."
+- Several at once: the best, then a count. "Unique, Ring, right. 3 more."
 - Everything else is a sound. What the player drops, or what was already there, isn't a drop.
 
 ### 10.6 Friends
@@ -329,7 +344,7 @@ This table lists the inherited phrases most worth changing, with the reason for 
 
 | Now | Becomes | Why |
 |---|---|---|
-| `surveySteps`: "Fallen, 12 units, northeast" | "Fallen, northeast, 8" | Direction is what one ear lacks |
+| `surveySteps`: "Fallen, 12 units, up right" | "Fallen, up right, 8" | Direction is what one ear lacks |
 | `surveyRoomUnexplored`: "unexplored area 47" | "Unexplored" | 47 is an internal index |
 | `surveyEmpty`, `targetNone`, `interactNothing` | one "No ..." string per kind | An inserted noun breaks grammar |
 | `walkTo`: "Walking to Akara" | "Akara" | The key said the verb |

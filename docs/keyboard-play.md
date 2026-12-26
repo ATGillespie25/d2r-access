@@ -1071,7 +1071,7 @@ though Ctrl+R walks out there fine.
   said only when the whole shared edge is cut off, and the remembered-map lead plans to that edge
   (`g_border`). Log: `walk: not begun, no way ... , no crossing known on its edge`.
 - **The retreat's way out:** arriving, a retreat says the way out by distance and direction
-  ("Arrived at Blood Moor, 4 units, north"); for an area border, the point just past its crossing
+  ("Arrived at Blood Moor, 4 units, up"); for an area border, the point just past its crossing
   (`Beyond`). Ctrl+S `retreat-direction` (Navigation, on). Log: `[keyboard] retreat arrived at`.
 
 Verified live 2026-11-21 (fresh game, no crossing seen): Shift+Home from beside Warriv walked to

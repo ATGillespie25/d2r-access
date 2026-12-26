@@ -32,7 +32,7 @@ inline constexpr std::array<Position, DirectionCount> Axes{{{-Diagonal, -Diagona
 // Screen components of each direction (x right, y down), for stereo position.
 struct ScreenVector { int x = 0, y = 0; };
 inline constexpr std::array<ScreenVector, DirectionCount> ScreenAxes{{{0, -1}, {-1, 0}, {1, 0}, {0, 1}}};
-// Eight screen sectors clockwise from up (compassPoints order) for a
+// Eight screen sectors clockwise from the top of the screen for a
 // world offset, through the same projection at its 2:1 ratio; 0 when zero.
 inline constexpr int ScreenSectors = 8;
 // A world offset on the screen (x right, y down), at the projection's 2:1 ratio.
@@ -51,7 +51,7 @@ inline constexpr size_t FrameCount = 2;
 struct Ray {
 	Position world;      // unit world direction
 	ScreenVector screen; // its screen side, for stereo position and pitch
-	int sector = 0;      // its name among the eight screen sectors
+	int sector = 0;      // its screen sector, for the log; speech names `world` (spoken_direction.h)
 };
 inline constexpr std::array<std::array<Ray, DirectionCount>, FrameCount> Rays{{
 	{{{Axes[0], ScreenAxes[0], 0}, {Axes[1], ScreenAxes[1], 6}, {Axes[2], ScreenAxes[2], 2}, {Axes[3], ScreenAxes[3], 4}}},

@@ -23,6 +23,21 @@ An install that already existed keeps its old radar setting; turn it off with Ct
 9. With a friend as the target, change level and press Home. You hear their name and direction, or that they are out
    of reach.
 
+## Directions are the arrow keys
+
+1. In the Rogue Encampment, scan to someone 10 units or more away and hold the arrows it says. The distance falls and the
+   direction stays the same until you are close. Try one that says a single word and one that says two.
+2. In a maze level such as the Den of Evil, press Ctrl+Y. Every passage is up, right, down or left, never two words.
+   Hold the arrow for one: the character walks toward that wall, not sliding along another.
+3. Press Ctrl+E for a route and walk it by holding the arrows of each leg. Doorways are crossed on a single arrow.
+4. Hold up. A sighted friend sees the character walk toward the top right corner of the screen. Hold up and left: straight
+   up the screen.
+5. Walk around something that sounds, such as an item. It still sounds lower when it is toward the bottom of the screen,
+   as before: called right, down or down right, not only down.
+6. In Ctrl+S, Navigation, step "Directions" through compass points and clock hours. The same thing goes from "up" to "north"
+   to "12 o'clock". Restart the game: the choice is kept.
+7. On the controller, push the stick up and to the right to walk toward something called "up".
+
 ## Speech queue
 
 - In a busy fight, press Tab quickly several times. Waiting news, such as a quest update, is still spoken after.

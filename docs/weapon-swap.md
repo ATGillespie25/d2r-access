@@ -1,7 +1,7 @@
 # Weapon swap
 
 A weapon swap (R3 on the controller, Y on the keyboard, the inventory's I/II tabs) says the
-weapons now in hand: "Long Bow, Quiver: 250 left", or "no weapons" for an empty set. A stack in
+weapons now in hand: "Long Bow, Quiver: 250 remaining", or "no weapons" for an empty set. A stack in
 hand (arrows, bolts, throwing weapons) says how many it holds. The set number ("Weapon set 2, …")
 leads with the `weapon-set-number` switch in Ctrl+S, on by default since 2026-10-12 (a tester
 asked for it; the user had left it out on 2026-09-27). It interrupts, because it answers the button
