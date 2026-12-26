@@ -220,8 +220,8 @@ struct Table {
 	const char* sealOpened; // %s = a seal's name with its number, once it is open; first the word that tells it apart
 	const char* sealsLeft; // %d = Chaos Sanctuary seals not yet open
 	const char* sealsAllOpen; // every Chaos Sanctuary seal is open
-	const char* vitalsLife;          // %d = whole percent of life left
-	const char* vitalsMana;          // %d = whole percent of mana left
+	const char* vitalsLife;          // %d = whole percent of life left, a bare number (docs/speech-design.md, 10.4)
+	const char* vitalsMana;          // %d = whole percent of mana left, the same way
 	const char* vitalsEnabled;
 	const char* vitalsDisabled;
 	const char* vitalsOrbTextMissing; // %s, %s = the game's own orb text option labels
@@ -572,8 +572,7 @@ struct Table {
 	const char* itemNewInCube; // %s = a transmute's result
 	std::array<const char*, StatusConditionCount> conditionsStarted; // StatusEffects::Condition order
 	std::array<const char*, StatusConditionCount> conditionsEnded;
-	const char* curseStarted; // %s = the curse, the game's name of its skill
-	const char* curseEnded;
+	const char* curseEnded; // %s = the curse, the game's name of its skill
 	const char* buffUnnamed;
 	const char* buffEnded; // %s = names of the buffs that ended together
 	std::array<const char*, BuffEndAlertWords> buffEndAlerts;
@@ -582,6 +581,8 @@ struct Table {
 	const char* curseUnnamed; // a curse whose skill name could not be read
 	const char* statusAlertsOn;
 	const char* statusAlertsOff;
+	const char* statusEndsOn; // effects and curses said as they end
+	const char* statusEndsOff;
 	const char* lowLifeOn;
 	const char* lowLifeOff;
 	const char* lowLifeBelow; // %d = percent of life at or under which the heartbeat sounds
@@ -592,7 +593,7 @@ struct Table {
 	const char* minionReportOn; // the summons in the life report (BACK+X)
 	const char* minionReportOff;
 	const char* minionCount; // %s = a summon's name, %d how many (MinionReport::Words)
-	const char* minionLife; // %s = a summon's name, %d its life percent
+	const char* minionLife; // %s = a summon's or a friend's name, %d its life percent, a bare number
 	const char* minionNumbered; // %s = a summon's name, %d its number among those of that name
 	const char* usableCorpses; // %d = usable corpses near a Necromancer
 	const char* chatOpened; // the chat box opened (Enter)
@@ -608,6 +609,8 @@ struct Table {
 	const char* mercenaryReportOff;
 	const char* partyFirstOn; // BACK+RT says the party members before the mercenary and the summons
 	const char* partyFirstOff;
+	const char* partyLifeOn; // a party member whose life falls low is said
+	const char* partyLifeOff;
 	const char* corpseRepeatOnce; // the usable-corpse rattle: once as corpses come near
 	const char* corpseRepeatEvery; // %d = milliseconds between rattles while corpses stay near
 	const char* lootFilterOn; // the audible loot filter (LB in play)
@@ -639,7 +642,7 @@ struct Table {
 	const char* skillReportOn; // the running skills in the life report (BACK+X)
 	const char* skillReportOff;
 	const char* chargesGained; // %s = a charge-up skill's name, %d = its charges now (1-3), said as they build
-	const char* chargesLost; // %s = the skill whose charges ran out unused
+	const char* chargesLost; // %s = the skill whose charges ran out unused; the token first
 	const char* chargesHeld; // %s = the skill, %d = its charges: the life report (BACK+X)
 	const char* chargeAlertsOn; // the Assassin's charges said as they build and run out
 	const char* chargeAlertsOff;
@@ -771,7 +774,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.enemyClassSoundsOn, t.enemyClassSoundsOff, t.footstepVolume, t.experiencePercent, t.experienceToLevel, t.experienceReportOn, t.experienceReportOff,
 		t.mercenarySays, t.mercenaryBarkOn, t.mercenaryBarkOff, t.voicedDialogueOn, t.voicedDialogueOff, t.npcAlertOn, t.npcAlertOff,
 		t.dropSoundSpeed, t.loopSpeed, t.radarVolume, t.enemyVolume, t.ordinaryEnemyVolume, t.eliteEnemyVolume, t.rangedEnemyVolume, t.shamanEnemyVolume, t.bossEnemyVolume, t.itemVolume, t.guidanceVolume, t.lowLifeVolume, t.chargeChordVolume,
-		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.settingsEndsStop, t.settingsEndsWrap, t.routeOnAOn, t.routeOnAOff, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseStarted, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,
+		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.settingsEndsStop, t.settingsEndsWrap, t.routeOnAOn, t.routeOnAOff, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.statusEndsOn, t.statusEndsOff, t.partyLifeOn, t.partyLifeOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,
 		t.settingsSubmenu, t.settingsRestartOn, t.settingsRestartOff, t.mercenaryReportOn, t.mercenaryReportOff, t.partyFirstOn, t.partyFirstOff, t.corpseRepeatOnce, t.corpseRepeatEvery,
 		t.lootFilterOn, t.lootFilterOff, t.lootPotionsOn, t.lootPotionsOff, t.lootGemsOn, t.lootGemsOff, t.tabPage, t.undiscovered, t.waypointHere, t.terrorZone,
 		t.hintDeleteCharacter, t.hintNoCharacters, t.hintPlayCharacter, t.mainMenu, t.padTypingOn, t.padTypingOff,

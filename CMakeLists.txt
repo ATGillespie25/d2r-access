@@ -215,6 +215,7 @@ add_library(d2r-access SHARED
 	src/ui_notifications.cpp
 	src/vitals.cpp
 	src/vitals_service.cpp
+	src/vitals_text.cpp
 	src/low_life_audio.cpp
 	src/charge_chord.cpp
 	src/status_effects.cpp
@@ -730,6 +731,8 @@ if(BUILD_TESTING)
 	add_test(NAME quest-progress COMMAND quest-progress-tests)
 	d2r_test(vitals-tests tests/vitals_tests.cpp src/vitals.cpp)
 	add_test(NAME vitals COMMAND vitals-tests)
+	d2r_test(vitals-text-tests tests/vitals_text_tests.cpp src/vitals_text.cpp src/vitals.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
+	add_test(NAME vitals-text COMMAND vitals-text-tests)
 	d2r_test(status-effects-tests tests/status_effects_tests.cpp src/status_effects.cpp)
 	add_test(NAME status-effects COMMAND status-effects-tests)
 	d2r_test(charge-tracker-tests tests/charge_tracker_tests.cpp)

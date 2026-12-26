@@ -30,10 +30,9 @@
 #include "tutorial.h"
 #include "typing_guard.h"
 #include "vitals.h"
+#include "vitals_text.h"
 #include "corpse_memory.h"
 #include "low_life_audio.h"
-#include "entity_radar.h"
-#include "spoken_direction.h"
 #include "wall_slide_service.h"
 #include "weapon_swap.h"
 
@@ -70,6 +69,7 @@ constexpr const char* ManaOrbTextOption = "OptionsMenuShowManaOrbText";
 
 constexpr uint64_t OrbSampleMs = 100;         // life can fall within a single blow
 constexpr uint64_t DurabilitySampleMs = 1000; // durability only creeps down
+constexpr uint64_t PartySampleMs = 500;       // the server sends a friend's life in steps, not every blow
 
 const D2RL::PluginContext* g_context = nullptr;
 const D2RL::InputService*  g_input = nullptr;
@@ -79,6 +79,9 @@ std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::atomic<Command> g_command{Command::None};
 bool g_enabled = true;
 bool g_movementAlerts = true, g_ammoAlerts = true, g_durabilityAlerts = true, g_experienceReport = true, g_lifeExperience = false, g_statusAlerts = true, g_minionReport = false;
+// Effects ending, off: what is on the player now is part of the answer to the life key.
+bool g_statusEnds = false;
+bool g_partyAlerts = true;
 // The mercenary in BACK+X, off since BACK+RT says it (a tester, 2026-10-14).
 bool g_mercenaryReport = false;
 // BACK+RT's party members before the mercenary and the summons (a tester, 2026-10-30).
@@ -88,12 +91,13 @@ bool g_skillReport = true;
 bool g_chargeAlerts = true;
 ChargeTracker::Tracker g_charges;
 bool g_chargeCountLogged = false; // the first charge state of a game is logged with its count
-Vitals::ManaAlerts g_manaAlerts = Vitals::ManaAlerts::All;
+Vitals::ManaAlerts g_manaAlerts = Vitals::ManaAlerts::Low;
 bool g_statusSupported = false;
 unsigned g_hintedMask = 0;
 std::string_view g_lastMercSource;
 uint32_t g_lastMercId = 0;
-uint64_t g_nextOrb = 0, g_nextDurability = 0;
+uint64_t g_nextOrb = 0, g_nextDurability = 0, g_nextParty = 0;
+Vitals::PartyMeter g_party;
 Vitals::Alerts g_alerts;
 Vitals::OrbAvailability g_orbAvailability;
 StatusEffects::Tracker g_effects;
@@ -111,7 +115,7 @@ MinionReport::Stepper g_companions;
 Vitals::MercenaryMeter g_mercenary;
 Vitals::Breakage g_breakage;
 Vitals::GaitTracker g_gait;
-Vitals::StaminaMeter g_stamina;
+Vitals::FallMeter g_stamina{Vitals::StaminaSteps, Vitals::StaminaRearm};
 Vitals::AmmoMeter g_ammo;
 bool g_runToggled = false; // L3 pressed in play since the last orb sample
 bool g_orbSourcesLogged = false;
@@ -119,26 +123,31 @@ uint64_t g_refusedSeen = 0; // the wall-slide hook's refused pushes, at the last
 // The last census of what the character is wearing. See LogWorn.
 std::string g_worn;
 
-int ReadPercent(std::span<const std::string> path) {
-	const auto orb = Vitals::ParseOrb(NativeWidgets::TextAt(HudPanel, path));
-	return orb ? Vitals::Percent(orb->current, orb->maximum) : -1;
+std::optional<Vitals::Orb> ReadOrb(std::span<const std::string> path) {
+	auto orb = Vitals::ParseOrb(NativeWidgets::TextAt(HudPanel, path));
+	if (orb && orb->maximum <= 0) orb.reset();
+	return orb;
 }
+int PercentOf(const std::optional<Vitals::Orb>& orb) { return orb ? Vitals::Percent(orb->current, orb->maximum) : -1; }
+int ReadPercent(std::span<const std::string> path) { return PercentOf(ReadOrb(path)); }
 
 // The player's stats, for an orb whose text the game is not showing (a player, 2026-11-03).
 std::optional<NativeStatus::Orbs> OrbStats() {
 	return g_statusSupported ? NativeStatus::PlayerOrbs() : std::nullopt;
 }
 
-int LifePercent() {
-	if (const int shown = ReadPercent(LifePath); shown >= 0) return shown;
+constexpr int StatPoint = 256; // the game keeps life and mana in 1/256ths of a point
+
+std::optional<Vitals::Orb> Life() {
+	if (const auto shown = ReadOrb(LifePath)) return shown;
 	const auto orbs = OrbStats();
-	return orbs ? Vitals::Percent(orbs->life, orbs->maxLife) : -1;
+	return orbs && orbs->maxLife >= StatPoint ? std::optional(Vitals::Orb{orbs->life / StatPoint, orbs->maxLife / StatPoint}) : std::nullopt;
 }
 
-int ManaPercent() {
-	if (const int shown = ReadPercent(ManaPath); shown >= 0) return shown;
+std::optional<Vitals::Orb> Mana() {
+	if (const auto shown = ReadOrb(ManaPath)) return shown;
 	const auto orbs = OrbStats();
-	return orbs ? Vitals::Percent(orbs->mana, orbs->maxMana) : -1;
+	return orbs && orbs->maxMana >= StatPoint ? std::optional(Vitals::Orb{orbs->mana / StatPoint, orbs->maxMana / StatPoint}) : std::nullopt;
 }
 
 // Once a game: what each source says, so a log shows a game hiding the text or the two disagreeing.
@@ -150,17 +159,7 @@ void LogOrbSources(const D2RL::PluginContext* context) {
 		Vitals::Percent(orbs->life, orbs->maxLife), Vitals::Percent(orbs->mana, orbs->maxMana));
 }
 
-std::string FormattedPercent(const char* format, int percent) {
-	char phrase[100]{};
-	std::snprintf(phrase, sizeof(phrase), format, percent);
-	return phrase;
-}
-
-void Append(std::string& text, std::string_view phrase) {
-	if (phrase.empty()) return;
-	if (!text.empty()) text += ". ";
-	text += phrase;
-}
+using VitalsText::Append;
 
 // What the game's state checker is asked, in StatusEffects::Effects order.
 constexpr auto EffectStates = [] {
@@ -215,10 +214,10 @@ std::string RunningSkills() {
 	return text;
 }
 
-// A charge cuts in on the one before, so a quick string of blows never piles up; charges run
-// out unused wait their turn.
+// Newer news of a skill's charges replaces what still waits, so a quick string of blows never piles up.
 void AnnounceCharges(const D2RL::PluginContext* context, const std::vector<ChargeTracker::Change>& changes) {
 	std::string gained, lost;
+	std::vector<uint32_t> gainedBy, lostBy;
 	for (const auto& change : changes) {
 		const std::string name = NativeSkillBar::SkillName(Generated::SkillStates[ChargeRows[change.index]].skill);
 		if (name.empty()) continue;
@@ -226,11 +225,12 @@ void AnnounceCharges(const D2RL::PluginContext* context, const std::vector<Charg
 		if (change.count > 0) std::snprintf(phrase, sizeof(phrase), Strings::Current().chargesGained, name.c_str(), change.count);
 		else std::snprintf(phrase, sizeof(phrase), Strings::Current().chargesLost, name.c_str());
 		Append(change.count > 0 ? gained : lost, phrase);
+		(change.count > 0 ? gainedBy : lostBy).push_back(static_cast<uint32_t>(change.index));
 	}
 	if (gained.empty() && lost.empty()) return;
 	AsyncLog::InfoF(context, "[vitals] charges -> \"%s\" \"%s\"", gained.c_str(), lost.c_str());
-	if (!gained.empty()) ScreenReader::Speak(gained, true);
-	if (!lost.empty()) ScreenReader::Tell(lost, {"charges"});
+	if (!gained.empty()) ScreenReader::Tell(gained, {"charges", std::move(gainedBy)});
+	if (!lost.empty()) ScreenReader::Tell(lost, {"charges", std::move(lostBy)});
 }
 
 // The charge chord (charge_chord.h): struck with the most charges just gained, or held at the most any skill has.
@@ -257,7 +257,7 @@ void LogChargeCount(const D2RL::PluginContext* context, std::span<const int> cou
 	AsyncLog::InfoF(context, "[vitals] charge state %d on, stat %d reads %d", states[i], ChargeStats[i], counts[i]);
 }
 
-// An effect's words as it begins or ends: a condition in the mod's own, a curse by its name.
+// An effect's words as it begins or ends: a condition in the mod's own, a curse by its name alone.
 std::string EffectWords(size_t index, bool started) {
 	const auto& effect = StatusEffects::Effects[index];
 	const auto& strings = Strings::Current();
@@ -268,12 +268,20 @@ std::string EffectWords(size_t index, bool started) {
 	std::string name = effect.skill >= 0 ? NativeSkillBar::SkillName(effect.skill)
 		: strings.curseNames[static_cast<size_t>(effect.curseName)];
 	if (name.empty()) name = strings.curseUnnamed;
+	if (started) return name;
 	char text[200]{};
-	std::snprintf(text, sizeof(text), started ? strings.curseStarted : strings.curseEnded, name.c_str());
+	std::snprintf(text, sizeof(text), strings.curseEnded, name.c_str());
 	return text;
 }
 
-// A harmful state's beginning comes first, cutting in; its end waits its turn (a tester, 2026-10-14).
+// What the enemies have put on the player, as the reports say it: "Poisoned. Amplify Damage".
+std::string ActiveEffects() {
+	std::string text;
+	if (const auto active = g_statusSupported ? NativeStatus::PlayerStates(EffectStates) : std::nullopt)
+		for (const auto index : *active) Append(text, EffectWords(index, true));
+	return text;
+}
+
 void AnnounceEffects(const D2RL::PluginContext* context, const StatusEffects::Change& change) {
 	std::string started, ended;
 	for (const auto index : change.started) Append(started, EffectWords(index, true));
@@ -282,7 +290,8 @@ void AnnounceEffects(const D2RL::PluginContext* context, const StatusEffects::Ch
 		AsyncLog::InfoF(context, "[vitals] effect began -> \"%s\"", started.c_str());
 		SpeechPriority::Say(SpeechPriority::Kind::StatusBegins, started, true);
 	}
-	if (!ended.empty()) {
+	if (!ended.empty() && !g_statusEnds) AsyncLog::InfoF(context, "[speech] silent, switched off, status ends: %s", ended.c_str());
+	else if (!ended.empty()) {
 		AsyncLog::InfoF(context, "[vitals] effect ended -> \"%s\"", ended.c_str());
 		SpeechPriority::Say(SpeechPriority::Kind::StatusEnds, ended);
 	}
@@ -395,7 +404,7 @@ void AnnounceMovement(const D2RL::PluginContext* context, bool toggled) {
 	const auto& strings = Strings::Current();
 	std::string text;
 	if (stamina == 0) Append(text, strings.staminaOut);
-	else if (stamina > 0) Append(text, FormattedPercent(strings.staminaPercent, stamina));
+	else if (stamina > 0) Append(text, VitalsText::Percent(strings.staminaPercent, stamina));
 	if (gait) Append(text, *gait == Vitals::Gait::Run ? strings.gaitRunning : strings.gaitWalking);
 	AsyncLog::InfoF(context, "[vitals] movement gait=%d stamina_alert=%d toggled=%d raw=%d/%d", gait ? static_cast<int>(*gait) : -1,
 		stamina, toggled, movement ? movement->stamina : -1, movement ? movement->maxStamina : -1);
@@ -414,8 +423,10 @@ std::string LevelWords(int level) {
 	return levelLabel.empty() ? std::string{} : levelLabel + " " + std::to_string(level);
 }
 
+std::string MercenaryName() { return Localization::Text("MiniPanelHireinv"); }
+
 std::string MercenaryLevel(int level) {
-	const auto mercenary = Localization::Text("MiniPanelHireinv");
+	const auto mercenary = MercenaryName();
 	const auto words = LevelWords(level);
 	if (mercenary.empty() || words.empty()) return {};
 	return mercenary + ". " + words;
@@ -423,23 +434,19 @@ std::string MercenaryLevel(int level) {
 
 void Announce(const Vitals::Alert& alert, const Vitals::MercenaryMeter::Alert& mercenary) {
 	if (!alert.Any() && mercenary.life < 0 && mercenary.level < 0) return;
-	const auto& strings = Strings::Current();
-	std::string text;
-	if (alert.life >= 0) Append(text, FormattedPercent(strings.vitalsLife, alert.life));
-	if (alert.mana >= 0) Append(text, FormattedPercent(strings.vitalsMana, alert.mana));
-	if (mercenary.life >= 0) Append(text, FormattedPercent(strings.mercenaryLife, mercenary.life));
-	if (mercenary.level > 0) Append(text, MercenaryLevel(mercenary.level));
-	AsyncLog::InfoF(g_context, "[vitals] alert life=%d mana=%d mercenary_life=%d mercenary_level=%d interrupt=%d",
-		alert.life, alert.mana, mercenary.life, mercenary.level, alert.interrupt || mercenary.interrupt);
+	const std::string text = VitalsText::Fallen(alert, mercenary, mercenary.life == 0 ? MercenaryName() : std::string{},
+		mercenary.level > 0 ? MercenaryLevel(mercenary.level) : std::string{}, Strings::Current());
+	AsyncLog::InfoF(g_context, "[vitals] alert life=%d mana=%d mercenary_life=%d mercenary_level=%d danger=%d",
+		alert.life, alert.mana, mercenary.life, mercenary.level, alert.danger);
 	if (text.empty()) return;
 	std::vector<uint32_t> about;
 	if (alert.life >= 0) about.push_back(SpeechPriority::OwnLife);
 	if (alert.mana >= 0) about.push_back(SpeechPriority::OwnMana);
 	if (mercenary.life >= 0) about.push_back(SpeechPriority::MercenaryLife);
 	if (mercenary.level > 0) about.push_back(SpeechPriority::MercenaryLevel);
-	// Mana and the mercenary cut in as they did, but only the player's own life breaks into a held phrase.
+	// Only the player's own life running out cuts in; the rest is news.
 	if (alert.danger) SpeechPriority::Danger(text, std::move(about));
-	else SpeechPriority::Say(SpeechPriority::Kind::LifeAlerts, text, alert.interrupt || mercenary.interrupt, std::move(about));
+	else SpeechPriority::Say(SpeechPriority::Kind::LifeAlerts, text, false, std::move(about));
 }
 
 // Says which orb value is unavailable, in text and stats alike, after persistent absence or
@@ -501,33 +508,44 @@ std::string Minions(const D2RL::PluginContext* context) {
 	if (!LocalPlayer(id)) return {};
 	if (g_minionReport) {
 		std::vector<uint32_t> ids;
-		for (const auto& entry : Summons(id, ids)) {
-			if (!text.empty()) text += strings.listSeparator;
-			text += entry.text;
-		}
+		for (const auto& entry : Summons(id, ids)) Append(text, entry.text);
 		AsyncLog::InfoF(context, "[vitals] minions: %zu pets -> \"%s\"", ids.size(), text.c_str());
 	}
 	if (const auto usable = NativeEntities::LastUsableCorpses(); usable.skillReady && usable.playerId == id
 		&& usable.readMs + EntityCues::CorpsesFreshMs >= GetTickCount64()) {
 		const auto count = EntityCues::CorpsesWithin(usable.player, usable.corpses, EntityCueService::Range());
-		Append(text, FormattedPercent(strings.usableCorpses, static_cast<int>(count)));
+		Append(text, VitalsText::Percent(strings.usableCorpses, static_cast<int>(count)));
 	}
 	return text;
 }
 
-// "<entry>, 12 units, up right", as the NPC announcer says where one stands.
-std::string Whereabouts(std::string text, std::optional<Radar::Position> at, std::optional<Radar::Position> player) {
-	if (!at || !player) return text;
-	const Radar::Position offset{at->x - player->x, at->y - player->y};
-	const double distance = std::hypot(offset.x, offset.y);
-	const auto& strings = Strings::Current();
-	const EntityRadar::Settings scan;
-	text += ", " + EntityRadar::DistancePhrase(distance, scan, strings);
-	if (!EntityRadar::UnderPlayer(distance, scan)) text += std::string(", ") + SpokenDirection::Of(offset, strings);
-	return text;
+std::optional<Radar::Position> From(std::optional<Radar::Position> player, std::optional<Radar::Position> at) {
+	if (!at || !player) return std::nullopt;
+	return Radar::Position{at->x - player->x, at->y - player->y};
 }
 
-// Each party member's life, and where it stands or the area it is in.
+// The friends in the party, whose life the game shows on their portraits.
+std::vector<Vitals::PartyMeter::Member> PartyLife() {
+	std::vector<Vitals::PartyMeter::Member> party;
+	std::vector<CorpseMemory::Owner> roster;
+	uint32_t id = 0;
+	if (!LocalPlayer(id) || !NativeEntities::ReadRosterCorpses(id, roster)) return party;
+	for (const auto& member : roster)
+		if (member.partyMember && member.id != id && !member.name.empty()) party.push_back({member.id, member.name, static_cast<int>(member.life)});
+	return party;
+}
+
+void AnnounceParty(const D2RL::PluginContext* context) {
+	for (const auto& member : g_party.Update(PartyLife())) {
+		if (!g_partyAlerts) continue;
+		char text[300]{};
+		std::snprintf(text, sizeof(text), Strings::Current().minionLife, member.name.c_str(), member.life);
+		AsyncLog::InfoF(context, "[vitals] party life low -> \"%s\"", text);
+		ScreenReader::Tell(text, {"party life", {member.id}});
+	}
+}
+
+// Where each party member stands, or the area it is in, and its life.
 std::vector<std::string> PartyMembers(uint32_t id, std::optional<Radar::Position> here) {
 	constexpr uint32_t PlayerUnit = GroundItemLayout::PlayerType;
 	std::vector<std::string> entries;
@@ -537,17 +555,14 @@ std::vector<std::string> PartyMembers(uint32_t id, std::optional<Radar::Position
 	const auto self = std::find_if(roster.begin(), roster.end(), [&](const auto& member) { return member.id == id; });
 	for (const auto& member : roster) {
 		if (!member.partyMember || member.name.empty()) continue;
-		char text[300]{};
-		std::snprintf(text, sizeof(text), strings.minionLife, member.name.c_str(), static_cast<int>(member.life));
-		if (self != roster.end() && member.level != self->level) {
-			char area[300]{};
-			std::snprintf(area, sizeof(area), strings.inArea, NativeEntities::LevelName(member.level).c_str());
-			entries.push_back(std::string(text) + ", " + area);
-			continue;
+		VitalsText::Companion friendly{.name = member.name, .life = static_cast<int>(member.life)};
+		if (self != roster.end() && member.level != self->level) friendly.area = NativeEntities::LevelName(member.level);
+		else {
+			auto at = NativePets::PositionOf(member.id, PlayerUnit);
+			if (!at && member.located) at = member.position;
+			friendly.offset = From(here, at);
 		}
-		auto at = NativePets::PositionOf(member.id, PlayerUnit);
-		if (!at && member.located) at = member.position;
-		entries.push_back(Whereabouts(text, at, here));
+		entries.push_back(VitalsText::Say(friendly, strings));
 	}
 	return entries;
 }
@@ -562,15 +577,21 @@ std::vector<std::string> Companions() {
 	const auto& strings = Strings::Current();
 	const auto here = NativePets::PositionOf(id, PlayerUnit);
 	if (const auto mercenary = g_statusSupported ? NativeStatus::MercenaryLife() : std::nullopt; mercenary && mercenary->lifePercent >= 0) {
-		// Life then level, what BACK+X used to say of it (a tester, 2026-10-14).
-		std::string text = FormattedPercent(strings.mercenaryLife, mercenary->lifePercent);
-		if (mercenary->level > 0) Append(text, LevelWords(mercenary->level));
-		entries.push_back(Whereabouts(std::move(text), NativePets::PositionOf(mercenary->id, MonsterUnit), here));
+		// Its level too, as the full report has it (a tester, 2026-10-14).
+		VitalsText::Companion hired{.name = MercenaryName(), .offset = From(here, NativePets::PositionOf(mercenary->id, MonsterUnit)),
+			.life = mercenary->lifePercent};
+		if (mercenary->level > 0) hired.level = LevelWords(mercenary->level);
+		if (hired.name.empty()) {
+			hired.name = VitalsText::Percent(strings.mercenaryLife, mercenary->lifePercent);
+			hired.life = -1;
+		}
+		entries.push_back(VitalsText::Say(hired, strings));
 	}
 	std::vector<uint32_t> ids;
 	for (const auto& entry : Summons(id, ids))
 		entries.push_back(entry.pet < 0 ? entry.text
-			: Whereabouts(entry.text, NativePets::PositionOf(ids[static_cast<size_t>(entry.pet)], MonsterUnit), here));
+			: VitalsText::Say({.name = entry.name, .offset = From(here, NativePets::PositionOf(ids[static_cast<size_t>(entry.pet)], MonsterUnit)),
+				.life = entry.life}, strings));
 	const auto party = PartyMembers(id, here);
 	entries.insert(g_partyFirst ? entries.begin() : entries.end(), party.begin(), party.end());
 	return entries;
@@ -608,15 +629,17 @@ void Report(const D2RL::PluginContext* context, Command what = Command::Report) 
 		ScreenReader::Speak(strings.unavailable, true);
 		return;
 	}
-	const int life = LifePercent(), mana = ManaPercent();
-	AsyncLog::InfoF(context, "[vitals] report life=%d mana=%d", life, mana);
+	const auto life = Life(), mana = Mana();
+	AsyncLog::InfoF(context, "[vitals] report life=%d mana=%d", PercentOf(life), PercentOf(mana));
 	if (what == Command::Life || what == Command::Mana) {
 		const bool wantsLife = what == Command::Life;
-		const int percent = wantsLife ? life : mana;
+		const auto& orb = wantsLife ? life : mana;
 		// Z with Ctrl+S life-experience on: the experience too, which only the controller's report said (a tester, 2026-12-08).
 		const std::string experience = wantsLife && g_lifeExperience ? ExperienceSentence(context) : std::string();
-		if (percent >= 0) {
-			std::string text = FormattedPercent(wantsLife ? strings.vitalsLife : strings.vitalsMana, percent);
+		if (orb) {
+			std::string text = VitalsText::Asked(wantsLife ? strings.vitalsLife : strings.vitalsMana, *orb, strings);
+			// The keyboard has no other key that says what is on the player.
+			if (wantsLife) Append(text, ActiveEffects());
 			Append(text, experience);
 			ScreenReader::Speak(text, true);
 		} else {
@@ -625,20 +648,16 @@ void Report(const D2RL::PluginContext* context, Command what = Command::Report) 
 		}
 		return;
 	}
-	const unsigned missing = (life < 0 ? 1U : 0U) | (mana < 0 ? 2U : 0U);
+	const unsigned missing = (life ? 0U : 1U) | (mana ? 0U : 2U);
 	std::string text;
-	if (life >= 0) text = FormattedPercent(strings.vitalsLife, life);
-	if (mana >= 0) {
-		if (!text.empty()) text += ". ";
-		text += FormattedPercent(strings.vitalsMana, mana);
-	}
+	if (life) Append(text, VitalsText::Asked(strings.vitalsLife, *life, strings));
+	if (mana) Append(text, VitalsText::Asked(strings.vitalsMana, *mana, strings));
 	// Read now, not from the tracker: the report answers with the announcements off too.
-	if (const auto active = g_statusSupported ? NativeStatus::PlayerStates(EffectStates) : std::nullopt)
-		for (const auto index : *active) Append(text, EffectWords(index, true));
+	Append(text, ActiveEffects());
 	if (g_statusSupported && g_skillReport) Append(text, RunningSkills());
 	if (const auto movement = g_statusSupported ? NativeStatus::PlayerMovement() : std::nullopt) {
 		const int stamina = StaminaPercent(*movement);
-		if (stamina >= 0 && stamina < 100) Append(text, FormattedPercent(strings.staminaPercent, stamina));
+		if (stamina >= 0 && stamina < 100) Append(text, VitalsText::Percent(strings.staminaPercent, stamina));
 	}
 	Append(text, AmmoReport(context));
 	// The bar between the orbs a sighted player always sees (a tester, 2026-10-13).
@@ -647,10 +666,7 @@ void Report(const D2RL::PluginContext* context, Command what = Command::Report) 
 	if (g_statusSupported && g_mercenaryReport) {
 		const auto mercenary = NativeStatus::MercenaryLife();
 		if (mercenary) {
-			if (mercenary->lifePercent >= 0) {
-				if (!text.empty()) text += ". ";
-				text += FormattedPercent(strings.mercenaryLife, mercenary->lifePercent);
-			}
+			if (mercenary->lifePercent >= 0) Append(text, VitalsText::Percent(strings.mercenaryLife, mercenary->lifePercent));
 			if (mercenary->level > 0) Append(text, MercenaryLevel(mercenary->level));
 		}
 	}
@@ -820,6 +836,7 @@ void Reset() {
 	g_gait.Reset();
 	g_stamina.Reset();
 	g_ammo.Reset();
+	g_party.Reset();
 	g_charges.Reset();
 	g_chargeCountLogged = false;
 	g_worn.clear();
@@ -827,7 +844,7 @@ void Reset() {
 	g_lastMercSource = {};
 	g_lastMercId = 0;
 	g_nextOrb = 0;
-	g_nextDurability = 0;
+	g_nextDurability = g_nextParty = 0;
 }
 
 namespace {
@@ -867,7 +884,6 @@ void Tick(const D2RL::PluginContext* context) {
 		return;
 	}
 	const uint64_t now = GetTickCount64();
-	// Before the orbs: a held durability alert queues a critical life alert of this tick, not the reverse.
 	if (now >= g_nextDurability) {
 		g_nextDurability = now + DurabilitySampleMs;
 		const NativeMemory::ReadScope scope;
@@ -901,7 +917,7 @@ void Tick(const D2RL::PluginContext* context) {
 			g_lastMercId = 0;
 		} else {
 			LogOrbSources(context);
-			const int life = LifePercent(), mana = ManaPercent();
+			const int life = PercentOf(Life()), mana = PercentOf(Mana());
 			const auto playerAlert = g_alerts.Update(life, mana, g_manaAlerts);
 			Vitals::MercenaryMeter::Alert mercenaryAlert;
 			HintOrbText(g_orbAvailability.Update(life >= 0, mana >= 0));
@@ -930,7 +946,11 @@ void Tick(const D2RL::PluginContext* context) {
 					mercenary ? std::optional<uint32_t>(mercenary->id) : std::nullopt,
 					mercenary ? mercenary->lifePercent : -1, mercenary ? mercenary->level : -1);
 			}
-			// A state that begins cuts in, so it goes first: the life alert of the same hit queues behind it.
+			Announce(playerAlert, mercenaryAlert);
+			if (g_statusSupported && now >= g_nextParty) {
+				g_nextParty = now + PartySampleMs;
+				AnnounceParty(context);
+			}
 			if (g_statusSupported)
 				if (const auto active = NativeStatus::PlayerStates(EffectStates)) {
 					const auto change = g_effects.Update(*active, now);
@@ -983,7 +1003,6 @@ void Tick(const D2RL::PluginContext* context) {
 					ScreenReader::Tell(Strings::Current().fortified, {"potion"});
 				}
 			}
-			Announce(playerAlert, mercenaryAlert);
 			if (g_statusSupported) {
 				if (g_movementAlerts) AnnounceMovement(context, g_runToggled);
 				g_runToggled = false;
@@ -1018,6 +1037,10 @@ void SetBuffEndAlert(int mode) {
 }
 bool StatusAlerts() { return g_statusAlerts; }
 void SetStatusAlerts(bool enabled) { g_statusAlerts = enabled; }
+bool StatusEnds() { return g_statusEnds; }
+void SetStatusEnds(bool enabled) { g_statusEnds = enabled; }
+bool PartyAlerts() { return g_partyAlerts; }
+void SetPartyAlerts(bool enabled) { g_partyAlerts = enabled; }
 bool MinionsReported() { return g_minionReport; }
 void SetMinionsReported(bool enabled) { g_minionReport = enabled; }
 bool SkillsReported() { return g_skillReport; }

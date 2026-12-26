@@ -69,25 +69,43 @@ void Meter::Reset() { step_ = previous_ = -1; }
 
 Alert Alerts::Update(int life, int mana, ManaAlerts manaAlerts) {
 	Alert alert;
-	if (life >= 0) {
-		const int previous = life_.Previous();
-		alert.life = life_.Update(life);
-		alert.danger = alert.interrupt = alert.life >= 0 && life <= CriticalPercent && previous > life;
-	}
+	alert.life = life_.Update(life);
+	alert.danger = alert.life >= 0 && alert.life <= DangerPercent;
 	if (mana >= 0) {
-		const int previous = mana_.Previous();
-		alert.mana = mana_.Update(mana);
-		const bool lowFall = mana <= ManaLowPercent && previous > mana;
-		if (manaAlerts == ManaAlerts::Off || (manaAlerts == ManaAlerts::Low && !lowFall)) alert.mana = -1;
-		alert.interrupt = alert.interrupt
-			|| (alert.mana >= 0 && mana <= CriticalPercent && previous > mana);
+		// Both follow it, so a change of the setting takes hold at once.
+		const int all = mana_.Update(mana), low = manaLow_.Update(mana);
+		if (manaAlerts != ManaAlerts::Off) alert.mana = manaAlerts == ManaAlerts::All ? all : low;
 	}
 	// Life 0 is death: the game's death screen says it, and an alert cut that off (a tester, 2026-10-25).
 	if (life == 0) return {};
 	return alert;
 }
 
-void Alerts::Reset() { life_.Reset(); mana_.Reset(); }
+void Alerts::Reset() { life_.Reset(); mana_.Reset(); manaLow_.Reset(); }
+
+int FallMeter::Update(int percent) {
+	if (percent < 0) return -1;
+	const auto depth = static_cast<int>(std::count_if(steps_.begin(), steps_.end(), [&](int step) { return percent <= step; }));
+	if (depth_ < 0) { depth_ = depth; return -1; }
+	if (depth > depth_) { depth_ = depth; return percent; }
+	const auto unarmed = static_cast<int>(std::count_if(steps_.begin(), steps_.end(), [&](int step) { return percent < step + rearm_; }));
+	depth_ = std::min(depth_, unarmed);
+	return -1;
+}
+
+std::vector<PartyMeter::Member> PartyMeter::Update(const std::vector<Member>& party) {
+	std::vector<Member> fell;
+	std::erase_if(known_, [&](const auto& known) {
+		return std::none_of(party.begin(), party.end(), [&](const Member& member) { return member.id == known.first; });
+	});
+	for (const auto& member : party) {
+		auto known = std::find_if(known_.begin(), known_.end(), [&](const auto& entry) { return entry.first == member.id; });
+		if (known == known_.end()) known = known_.insert(known_.end(), {member.id, FallMeter(PartySteps, PartyRearmPoints)});
+		// No life left is a death, which the game's own message says.
+		if (known->second.Update(member.life) > 0) fell.push_back(member);
+	}
+	return fell;
+}
 
 unsigned OrbAvailability::Update(bool lifeReadable, bool manaReadable) {
 	const bool readable[] = {lifeReadable, manaReadable};
@@ -147,21 +165,6 @@ template<size_t N> int Depth(const int (&steps)[N], int value) {
 }
 }
 
-int StaminaMeter::Update(int percent) {
-	if (percent < 0) return -1;
-	const int depth = Depth(StaminaSteps, percent);
-	if (depth_ < 0 || depth < depth_) {
-		const int rearmed = Depth(StaminaSteps, percent - StaminaRearm);
-		if (depth_ < 0 || rearmed < depth_) depth_ = depth_ < 0 ? depth : rearmed;
-		return -1;
-	}
-	if (depth == depth_) return -1;
-	depth_ = depth;
-	return percent;
-}
-
-void StaminaMeter::Reset() { depth_ = -1; }
-
 std::optional<AmmoMeter::Stack> AmmoMeter::Update(const std::vector<Stack>& inHand) {
 	std::optional<Stack> fell;
 	std::vector<Tracked> tracked;
@@ -193,11 +196,7 @@ MercenaryMeter::Alert MercenaryMeter::Update(std::optional<uint32_t> id, int per
 	Alert alert;
 	if (!id) return alert;
 	if (id_ != id) { id_ = id; life_.Reset(); level_ = -1; }
-	if (percent >= 0) {
-		const int previous = life_.Previous();
-		alert.life = life_.Update(percent);
-		alert.interrupt = alert.life >= 0 && percent <= CriticalPercent && previous > percent;
-	}
+	alert.life = life_.Update(percent);
 	if (level > 0) {
 		if (level_ > 0 && level > level_) alert.level = level;
 		if (level > level_) level_ = level;

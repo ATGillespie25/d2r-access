@@ -31,6 +31,9 @@ void SetLifeExperience(bool enabled);
 // Poison, freezing, chill, stun, slowing and curses as they begin and end.
 bool StatusAlerts();
 void SetStatusAlerts(bool enabled);
+// Effects and curses said as they end, too; off unless asked for.
+bool StatusEnds();
+void SetStatusEnds(bool enabled);
 // Timed buffs ending: off, chime, speech, both.
 inline constexpr int BuffEndAlertLevels = 4;
 int BuffEndAlert();
@@ -50,6 +53,9 @@ void SetMercenaryReported(bool enabled);
 // BACK+RT's party members before the mercenary and the summons.
 bool PartyFirst();
 void SetPartyFirst(bool enabled);
+// A party member whose life falls low is said.
+bool PartyAlerts();
+void SetPartyAlerts(bool enabled);
 // The heartbeat under a share of life, and that share: a Vitals::LowLifeThresholds level.
 bool LowLifeSound();
 void SetLowLifeSound(bool enabled);

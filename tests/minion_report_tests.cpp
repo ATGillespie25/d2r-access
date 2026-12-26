@@ -30,7 +30,7 @@ std::string ClassName(uint16_t id) {
 	const auto found = Names.find(id);
 	return found == Names.end() ? std::string{} : found->second;
 }
-const Words English{"%s: %d", "%s: life %d percent", "%s %d"};
+const Words English{"%s: %d", "%s, life %d", "%s %d"};
 std::vector<std::string> Report(const std::vector<Pet>& pets) {
 	std::vector<std::string> texts;
 	for (const auto& entry : Entries(pets, KindOf, ClassName, English)) texts.push_back(entry.text);
@@ -48,23 +48,24 @@ int main() {
 	druid.push_back({423, Totem, 35});
 	druid.push_back({420, SpiritWolf, 90});
 	druid.push_back({420, SpiritWolf, 40});
-	Check(Report(druid) == std::vector<std::string>{"Raven: 5", "Spirit Wolf: 2", "Oak Sage: life 35 percent"},
+	Check(Report(druid) == std::vector<std::string>{"Raven: 5", "Spirit Wolf: 2", "Oak Sage, life 35"},
 		"counted types by their pets' own name, a single one with its life, in the portraits' order");
 
 	// The necromancer: skeletons, mages, a golem, and revives of two kinds.
 	const auto necro = Report({{363, Skeleton, 100}, {363, Skeleton, 50}, {364, SkeletonMage, 100}, {290, Golem, 72},
 		{5, Revive, 100}, {19, Revive, 100}});
-	Check(necro == std::vector<std::string>{"Clay Golem: life 72 percent", "Skeleton: 2", "Skeletal Mage: 1", "Revived: 2"},
+	Check(necro == std::vector<std::string>{"Clay Golem, life 72", "Skeleton: 2", "Skeletal Mage: 1", "Revived: 2"},
 		"revived monsters of different kinds go by their type's name");
 
 	// The warlock's demons, each its own, numbered where a name repeats.
 	const auto warlock = Report({{742, Demon, 65}, {743, Demon, 100}, {743, Demon, 75}});
-	Check(warlock == std::vector<std::string>{"Goatman: life 65 percent", "Tainted 1: life 100 percent", "Tainted 2: life 75 percent"},
+	Check(warlock == std::vector<std::string>{"Goatman, life 65", "Tainted 1, life 100", "Tainted 2, life 75"},
 		"each demon with its life, a repeated name numbered");
 
-	Check(Report({{999, Golem, 50}}) == std::vector<std::string>{"Golem: life 50 percent"}, "an unnamed class falls back to its type's name");
+	Check(Report({{999, Golem, 50}}) == std::vector<std::string>{"Golem, life 50"}, "an unnamed class falls back to its type's name");
 	const auto entries = Entries({{420, SpiritWolf, 90}, {742, Demon, 65}}, KindOf, ClassName, English);
 	Check(entries.size() == 2 && entries[0].pet == -1 && entries[1].pet == 1, "a single entry names its pet, a count none");
+	Check(entries[0].name.empty() && entries[1].name == "Goatman" && entries[1].life == 65, "and gives its name and life apart, for where it stands to go between");
 	// BACK+RT, one entry per press.
 	Stepper stepper;
 	Check(stepper.Next(0, 1000) == -1, "nothing to step through");

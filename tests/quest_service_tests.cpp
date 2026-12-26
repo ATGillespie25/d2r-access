@@ -211,8 +211,8 @@ void Eclipse() {
 	Level(44); Sleep(static_cast<DWORD>(EclipseWatch::ActSettleMs)); Tick(); // the Lost City
 	dark = true; const auto before = GetTickCount64(); Tick();
 	Check(speech.size() == 1 && speech.back() == Strings::Current().questEclipse, "the land going dark is said");
-	Check(interrupted && heldUntil >= before + SpeechPriority::SpokenMs(Strings::Current().questEclipse),
-		"the eclipse cuts in and nothing cuts it off while it is said (a tester, 2026-10-28)");
+	Check(!interrupted && heldUntil >= before + SpeechPriority::SpokenMs(Strings::Current().questEclipse),
+		"the eclipse waits its turn, and nothing cuts it off while it is said (a tester, 2026-10-28)");
 	speech.clear(); Tick(); Check(speech.empty(), "the eclipse is said once");
 	act = 0; Check(!QuestService::Eclipsed(44), "outside a game there is no eclipse to tell"); act = 1;
 }
