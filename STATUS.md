@@ -27,17 +27,16 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Next
 
-1. The [key layout](docs/target-design.md#building-the-keys). Merged: everything but W, S and the skill keys. In
-   progress: `steer-keys` (W and S), then `skill-keys` (with assigning), which merges it and wires up the tutorial.
-2. Known-ground walking with friends' trails, on `known-ground`; its Teleport step comes after `skill-keys`.
+1. The [key layout](docs/target-design.md#building-the-keys) is complete on `fork-foundation`, unit tested, never run
+   in the game. Under review: the skill keys, with fixes to follow.
+2. Known-ground walking with friends' trails: built on `known-ground`, under review. To do: merge, then its Teleport
+   step.
 3. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
 
 ## Known issues
 
 - Files just over 1,000 lines: `native_entities`, `beacon_service`, `vitals_service`, `movement_service`,
   `tutorial_service`. Split each when work reaches it; the tutorial gains least.
-- The tutorial and manuals teach the whole new layout, W, S and the skill keys included. Until those merge, three
-  lessons can only be left with Alt+L.
 - The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.
