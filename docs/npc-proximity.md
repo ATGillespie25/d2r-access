@@ -53,7 +53,7 @@ player was busy killing and looting.
 
 1. Start in the Rogue Encampment with NVDA. Walk around the camp with the left
    stick; expect one announcement per NPC as each becomes the nearest in range,
-   e.g. `Kashya, 9 metros, adelante`, then silence while walking towards her.
+   e.g. `Kashya, up, 9`, then silence while walking towards her.
 2. Talk to her (A) and leave the dialogue (B): nothing repeats.
 3. Walk away past about eighteen metres and come back: she is announced again.
 4. `[npc]` lines in `d2rloader/logs/d2r-access.log` show each announcement; the

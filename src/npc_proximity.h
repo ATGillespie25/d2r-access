@@ -42,5 +42,5 @@ private:
 };
 
 // "Kashya, 12 units, left"; the direction is dropped under one unit.
-std::string Describe(const Announcement& announcement, const EntityRadar::Settings& scan, const Strings::Table& strings);
+std::string Describe(const Announcement& announcement, const Strings::Table& strings);
 }
