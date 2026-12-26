@@ -90,6 +90,11 @@ open in a live game, danger still cuts in, and enemy cues and the low-life heart
 
 - **Compass, north being the top of the screen** (`compassPoints`). The camera never turns, so north never moves.
   It matches the arrow keys, and a sighted friend's "up and right" is our northeast.
+- **Our north is not always the game's.** The world is drawn turned about 45 degrees, so "north" in dialogue, quest
+  text or a guide may be one of our diagonals. Never alter the game's words to match ours. Tell the player about
+  it in the guide. The real offset hasn't been measured. The Grim Dawn mod measured 50 degrees in its game.
+- **Corridors and doorways run along the diagonals.** A point is therefore the nearest way the character can walk
+  (`SpokenDirection`), and a route is trusted over a bare bearing.
 - The clock (`clockHours`) stays as a setting. Its number collides with the distance.
 - One frame everywhere, routes included. Never left or right.
 - **Distance is in yards, a bare number after the direction**: "northeast, 12". Skill descriptions use yards, so
@@ -97,7 +102,7 @@ open in a live game, danger still cuts in, and enemy cues and the low-life heart
   Languages whose skill text uses metres keep metres, as in `distanceYards`.
 - Units and steps stay as settings. At 5 units a step the whole screen is 5 steps, too coarse for a fight.
 - Walking distance when a way is known, else a straight line. Underfoot: `scanAdjacent` and no direction.
-- Beacon: none by default. Decided. Yards and the bare number are unratified.
+- Beacon: none by default. Compass, yards and the bare number are decided, 2026-12-25.
 
 ### 2.8 Telling same-named things apart
 
@@ -184,13 +189,15 @@ Every change either speaks or logs why it didn't.
 ## 8. When the game's sound comes first
 
 - **Voiced townsfolk:** don't read the text over the voice; it goes to the review buffer. Read it when the game's
-  NPC Speech option is text only. Choices are read as the player reaches them. Unratified.
+  NPC Speech option is text only. Choices are read as the player reaches them. Decided, 2026-12-25, with a setting
+  that reads the text over the voice.
 - **Cinematics:** only the audio description, if on.
 - **Blows, spells, potions:** the game's sounds are the feedback.
 
 ## 9. Decisions log
 
-All 2026-12-25, chosen while writing this contract, all unratified. Each names the alternative.
+All 2026-12-25, chosen while writing this contract. The owner has since agreed to 1 and 5. They were told of 2 and
+3 and raised no objection. The rest are unratified. Each names the alternative.
 
 1. Bare yards after the direction, not "12 units" before it.
 2. Life spoken at 50, 25 and 10, falling only. Today: eleven steps, both ways, cutting in only from 10 down.
