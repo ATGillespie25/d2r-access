@@ -162,6 +162,7 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 }
 
 bool Busy() { return g_presses.Busy(CombatService::Strikes()); }
+bool Idle() { return g_presses.Idle(); }
 bool Owes(Hand hand) { return NativeSkillHotkeys::CanSelect() && g_presses.Owes(hand); }
 void Chosen(int skill) { g_presses.Chosen(skill); }
 void Try(int slot) { g_try = slot; }

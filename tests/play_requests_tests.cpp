@@ -52,7 +52,7 @@ int main() {
 		Check(!requests.Held(Command::Skill1) && requests.TakeBegun(Command::Skill1) && !requests.TakeBegun(Command::Skill1),
 			"a tap between two updates is still begun, once");
 		Check(requests.Down(Command::Skill1, 'A'), "a new press goes down again");
-		Check(!requests.Down(Command::Stop, 'S') && !requests.Held(Command::Stop), "what is not a hold cannot be held");
+		Check(!requests.Down(Command::RoomLayout, 'Y') && !requests.Held(Command::RoomLayout), "what is not a hold cannot be held");
 	}
 	{
 		Requests requests;
@@ -107,6 +107,16 @@ int main() {
 		Check(steps == 6, "and each new press steps at once");
 		for (auto jump = Command::TargetNext; jump <= Command::TownNearest; jump = static_cast<Command>(static_cast<uint32_t>(jump) + 1))
 			Check(D2RAccess::Play::IsOnce(jump), "every jump is one step a press");
+		// End, Ctrl+R, Y and Shift+Home.
+		for (const Command once : {Command::Stop, Command::Retreat, Command::Swap, Command::WalkToTarget}) {
+			steps = 0;
+			for (int repeat = 0; repeat < 30; ++repeat) { press(once); update(); }
+			Check(steps == 1, "a held key stops, retreats, swaps or sets out once");
+			requests.Up(once);
+			press(once);
+			update();
+			Check(steps == 2, "and again when it is pressed again");
+		}
 	}
 	{
 		Requests requests;
@@ -132,6 +142,48 @@ int main() {
 		Check(press(Command::Skill1) && requests.TakeBegun(SkillHolds), "and the next press does");
 		requests.Up(Command::Skill1);
 		Check(press(Command::Assign1), "the next assignment too");
+	}
+	{
+		// A key first pressed in a menu, a dialogue or a chat, held on while it closes, then let go and pressed again.
+		// As the keys are taken: what does not count goes nowhere.
+		Requests requests;
+		static bool down = false;
+		const auto isDown = [](uint32_t key) { return down && key == 'R'; };
+		int acts = 0;
+		const auto press = [&](Command command, bool inPlay) {
+			down = true;
+			if (requests.Takes('R', inPlay) && inPlay && (!D2RAccess::Play::IsOnce(command) || requests.Down(command, 'R'))) ++acts;
+		};
+		press(Command::Retreat, false); // Ctrl+R repairs all there, and tracks nothing
+		for (int repeat = 0; repeat < 30; ++repeat) { requests.ReleaseLost(isDown); press(Command::Retreat, true); }
+		Check(acts == 0, "a key pressed in a menu does nothing in play by being held on");
+		press(Command::Skill3, true);
+		Check(acts == 0, "nor when Ctrl is let go of and it is another command");
+		requests.Unspend('R', isDown); // Shift pressed meanwhile brings a release that is none
+		press(Command::Repeat, true);
+		Check(acts == 0, "nor after a release reported while it is down");
+		Check(requests.Takes('Q', true) && requests.Takes(0, true), "the other keys count, and a device with none");
+		down = false;
+		requests.Unspend('R', isDown);
+		press(Command::Retreat, true);
+		Check(acts == 1, "let go and pressed again it acts, with no update between");
+		requests.Up(Command::Retreat);
+		// Chat: the loader reports no key at all while it is up, and the holds are let go of at every update.
+		requests.Spend(isDown);
+		requests.ReleaseHolds();
+		press(Command::Retreat, true);
+		Check(acts == 1, "one pressed in the chat, that nobody reported, does nothing either");
+		down = false;
+		requests.ReleaseLost(isDown);
+		press(Command::Retreat, true);
+		Check(acts == 2, "until it came up, reported or not");
+		requests.Up(Command::Retreat);
+		(void)requests.Takes('R', false);
+		Check(requests.Takes('R', false), "in a menu a held key goes on repeating");
+		requests.Takes(0, false);
+		Check(requests.Takes(0, true) && requests.Takes(5000, false) && requests.Takes(5000, true), "and what is no key code is never spent");
+		requests.Clear();
+		Check(requests.Takes('R', true), "after a fault nothing is spent");
 	}
 	{
 		using D2RAccess::Play::HeldPress;

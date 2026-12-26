@@ -40,8 +40,9 @@ inline constexpr Command Holds[] = {Command::Toward, Command::Away, Command::Ski
 	Command::Skill5, Command::Skill6, Command::Skill7, Command::Skill8};
 
 // Done once however long the key is down: a repeat would shut the screen it opened, act twice, or say
-// the same thing over and over. A held jump key would survey the level and cut its own answer off at each repeat.
-inline constexpr Command Onces[] = {Command::Act, Command::ActInPlace, Command::QuestLog, Command::CharacterScreen,
+// the same thing over and over. A held jump key would survey the level and cut its own answer off at each repeat;
+// a held stop key would stop, then let go of the target.
+inline constexpr Command Onces[] = {Command::Act, Command::ActInPlace, Command::WalkToTarget, Command::Retreat, Command::Stop, Command::Swap, Command::QuestLog, Command::CharacterScreen,
 	Command::RightSkills, Command::LeftSkills, Command::RunOrWalk,
 	Command::TargetNext, Command::TargetPrevious, Command::UnexploredNext, Command::UnexploredPrevious, Command::LootNext, Command::LootPrevious,
 	Command::ObjectNext, Command::ObjectPrevious, Command::ExitNext, Command::ExitPrevious, Command::PlayerNext, Command::PlayerPrevious,

@@ -67,6 +67,10 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 6. In the inventory, Alt+S still sorts and Alt+A still clicks with Alt.
 7. Press Alt+R and walk with the arrows and with F: "Walking" or "Running", and the steps match. Restart: the choice is kept.
 8. Type a line of chat with F, Q and D in it. Nothing opens and nobody moves.
+9. In the inventory press Q, F or J, keep it down and close the inventory. Nothing is cast, used or named until you let go and press
+   again. The same with Ctrl+R after "repair all" at a smith, and with a key held while a conversation or a chat closes.
+10. Walk with F and hold End for two seconds: "Stopped", once, and Home still names the target. The same while you hold a skill key.
+    Hold Y: the weapons are swapped once.
 
 ## What came of an order
 

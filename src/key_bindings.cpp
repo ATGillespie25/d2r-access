@@ -96,6 +96,8 @@ std::span<const Row> Rows() { return Table; }
 
 bool Types(Modifier modifier) { return modifier == Modifier::None || modifier == Modifier::Shift; }
 
+bool Plays(const Context& context) { return context.playing && !context.typing && !context.cinematic; }
+
 Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& context) {
 	const bool hold = Play::IsHold(row.command), once = Play::IsOnce(row.command);
 	// A release is always the game's too, and ends the hold wherever the player has got to since.

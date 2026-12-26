@@ -227,6 +227,12 @@ void ActsAndScreens() {
 		}
 		Check(Games(Press(row, {.playing = true, .typing = true})) && Games(Press(row, {})), std::string(id) + " leaves a line of chat, and what is no game, alone");
 	}
+	// Held down they would stop and then let go of the target, or swap back and forth.
+	for (const auto& [id, command] : {std::pair{"keyboard-stop", Command::Stop}, std::pair{"keyboard-retreat", Command::Retreat},
+		std::pair{"keyboard-swap", Command::Swap}, std::pair{"keyboard-walk", Command::WalkToTarget}}) {
+		const Verdict pressed = Press(Find(id), InPlay);
+		Check(pressed.command == command && pressed.hold == HoldChange::Once, std::string(id) + " acts once a press");
+	}
 	for (const auto& [id, menu] : {std::pair{"skill-list-right", Menu::Sort}, std::pair{"skill-list-left", Menu::ClickLeft}}) {
 		const Verdict pressed = Press(Find(id), InMenu);
 		Check(pressed.kept && pressed.menu == menu && pressed.command == Command::None && pressed.hold == HoldChange::None,
@@ -271,6 +277,14 @@ void SkillKeys() {
 	}
 }
 
+// Where a press is one of play. Any other spends its key.
+void WhereTheKeysPlay() {
+	Check(Plays(InPlay) && Plays({.playing = true, .settings = true}), "in play, the settings list open or not");
+	for (const Context& context : {Context{}, InMenu, InSkillList, Context{.menu = true, .menuBox = true}, Context{.playing = true, .typing = true},
+		Context{.cinematic = true, .playing = true}})
+		Check(!Plays(context), "not in a menu, a dialogue, the list of skills, a chat or a cinematic");
+}
+
 void ReleasesEndHolds() {
 	for (int bits = 0; bits < 1 << 10; ++bits) {
 		const auto on = [bits](int bit) { return (bits >> bit & 1) != 0; };
@@ -295,6 +309,7 @@ int main(int count, char** arguments) {
 	ActsAndScreens();
 	TheNearestOfAKind();
 	SkillKeys();
+	WhereTheKeysPlay();
 	ReleasesEndHolds();
 	Passed();
 }

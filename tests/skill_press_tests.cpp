@@ -309,6 +309,34 @@ void TwoTaps() {
 	}
 }
 
+// What the stop key asks before it lets go of the target (keyboard_service.cpp).
+void SomethingToStop() {
+	for (const uint64_t delay : {100, 400}) {
+		Played game;
+		game.delay = delay;
+		Check(game.presses.Idle(), "with nothing pressed there is nothing to stop");
+		game.Press(Command::Skill5);
+		for (int update = 0; update < 200; ++update) {
+			game.Update();
+			Check(!game.presses.Idle(), "a held key is something to stop from its press on, between its casts too");
+		}
+		game.presses.Drop();
+		Check(game.presses.Idle(), "stopped, there is nothing left");
+		game.Run(1000);
+		Check(game.presses.Idle(), "though the key is still held");
+	}
+	Played game;
+	game.actingTill = game.ms + 60000;
+	game.Tap(Command::Skill2);
+	Check(!game.presses.Idle(), "a tap still waiting to be cast is something to stop");
+	game.Tap(Command::Skill5);
+	Check(!game.presses.Idle(), "and so is one waiting behind it");
+	const size_t casts = game.casts.size();
+	game.presses.Drop();
+	game.actingTill = 0;
+	Check(game.presses.Idle() && game.Settled() && game.casts.size() == casts, "stopped, neither is cast");
+}
+
 void OutOfMana() {
 	for (const uint64_t delay : {100, 400, 700}) for (const Command key : {Command::Skill1, Command::Skill6}) {
 		Played game;
@@ -415,6 +443,7 @@ int main() {
 	OnePress();
 	Directions();
 	TwoTaps();
+	SomethingToStop();
 	OutOfMana();
 	HeldThroughADeath();
 	AnyPlay();
