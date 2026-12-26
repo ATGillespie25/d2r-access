@@ -1,0 +1,342 @@
+# Speech design contract: Diablo II: Resurrected
+
+What the mod says from now on, in what order, and when it stays quiet. [Target design](target-design.md)
+decides how the game is played; this decides how it sounds. The code does not follow it yet.
+
+- Designed against game version 3.4.95041 and this fork, from upstream 1.0.43. Draft, 2026-12-25.
+- "Decided" means the owner settled it in the target design. "Unratified" means it was chosen here; section 9
+  lists those choices.
+- To write a phrase, take its form from section 10, its length from 4 and its tier from 2.5. If nothing here has
+  its shape, choose, and add the choice to section 9.
+- `Names like this` are fields of `src/strings/enUS.h` or code symbols that exist today.
+
+## 1. Game profile
+
+- Real-time action role-playing: dozens of enemies, fights in bursts, loot after each. State changes constantly
+  between key presses.
+- Fixed camera. Up the screen never changes, whichever way the character faces.
+- Live multiplayer over TCP/IP with sighted friends. Pause exists only in single player.
+- Output: PRISM to NVDA, speech and braille alike.
+- One ear is shared by speech, enemies and loot. Every spoken word hides some of the game.
+
+## 2. The eight design calls
+
+### 2.1 Navigation grammar, per panel
+
+The data's shape decides, not the drawing. All but the last record inherited behaviour and stand unless play
+objects.
+
+- Inventory, stash, cube, belt, shop: tabular. Item first, then its cell.
+- Skill tree: graph along prerequisites. State first: points spent, available or locked.
+- Character sheet, party panel, trade: one list of label and value.
+- Waypoints, quest log, mod settings: sections, an act or group holding rows.
+- Dialogue: a list of choices.
+- The field: a scanner, no cursor. Decided.
+
+### 2.2 Probes
+
+One question per command, one sentence back.
+
+- The next one of this kind? Jump (10.1). Decided.
+- My target now? Read target: its position and state, freshly read, plus details.
+- How am I? Life and mana, each alone. The full report adds the rest.
+- What is around me? Re-orient (section 6). Missing, unratified.
+- My friends, mercenary, summons? Companions, one per press.
+- What did I miss? Repeat last and the review buffer (section 6). Missing.
+
+### 2.3 Deepest layer
+
+- In the field: state, because the question is what this is and what it can do to me.
+- On items and skills: interaction, because the question is whether it beats what I have. Comparison and
+  requirements come before flavour.
+
+### 2.4 Unasked speech while playing
+
+- In a fight, unasked phrases start at least 2 seconds apart. Setting: 1 to 5. Danger ignores it.
+- One phrase per kind may wait; a newer one replaces it. After 3 seconds in a fight it goes to the review
+  buffer unsaid, logged as stale.
+- "In a fight" means attack or a skill key was held within the last 3 seconds.
+- Presets. Terse: danger, target, outcomes. Standard, the default: also elites, bosses, drops, friends. Verbose:
+  also effects ending, and places.
+- Unratified.
+
+### 2.5 Tiers and interrupt budget
+
+- **Answer:** the reply to a key press. Cuts in.
+- **Danger:** life falling through 25 or 10 percent. Cuts in unasked. Nothing else does. Being frozen or stunned
+  waits its turn, since there is nothing to do about it until it ends.
+- **News:** waits its turn. Everything else that is spoken, mod trouble included.
+- **Digest:** never spoken unasked. Review buffer and log only.
+- Budget: 4 unasked interrupts a minute. The usual 6 is too many for a shared ear.
+
+This table gives the new default for each `SpeechPriority::Kind`: almost everything waits.
+
+| Kind | Default |
+|---|---|
+| `LifeAlerts` | cuts in when urgent: 25 and 10 percent |
+| `Arrivals` | cuts in, since it answers a key |
+| `Places` | cuts in for a new area's name |
+| All others | waits its turn |
+
+Two faults to fix with it:
+
+- `SpeechPriority::Level::Holds` is today's default for effects beginning, tutorial, arrivals and durability. It
+  makes a warning at 10 percent life queue for up to 1.5 seconds. Nothing may hold back danger.
+- Any interrupt empties the queue, so pressing Tab can delete a friend's death without a trace. News not yet
+  started must stay queued until said or stale.
+
+### 2.6 No pause
+
+Defer. Comparison, skill planning and quest text are for town or a cleared room. While a panel or dialogue is
+open in a live game, danger still cuts in, and enemy cues and the low-life heartbeat keep sounding.
+
+### 2.7 Reference frame
+
+- **Compass, north being the top of the screen** (`compassPoints`). The camera never turns, so north never moves.
+  It matches the arrow keys, and a sighted friend's "up and right" is our northeast.
+- The clock (`clockHours`) stays as a setting. Its number collides with the distance.
+- One frame everywhere, routes included. Never left or right.
+- **Distance is in yards, a bare number after the direction**: "northeast, 12". Skill descriptions use yards, so
+  12 compares with a skill's range. The screen's edge is about 16. A bare number also avoids plural forms.
+  Languages whose skill text uses metres keep metres, as in `distanceYards`.
+- Units and steps stay as settings. At 5 units a step the whole screen is 5 steps, too coarse for a fight.
+- Walking distance when a way is known, else a straight line. Underfoot: `scanAdjacent` and no direction.
+- Beacon: none by default. Decided. Yards and the bare number are unratified.
+
+### 2.8 Telling same-named things apart
+
+- In the field: position. Two Fallen are "northeast, 4" and "south, 9". Never a number or id.
+- Players, portals, corpses: owner.
+- Quest objects with a visible mark: the mark, as in `cairnStoneSymbol`.
+- Menu slots: row and column.
+
+## 3. Vocabulary
+
+One word per meaning, everywhere.
+
+- Directions: the eight `compassPoints`.
+- Rank, only when above ordinary: champion (the game's word) and `monsterUnique`.
+- Quality, only magic, rare, set and unique (`itemQualities`): the colour others see.
+- Outcomes: Arrived, Blocked, No known way, Out of reach, Refused, Gone, Dead, Stopped, Used, Picked up.
+- An ordinary enemy's life, on request: unhurt, over half, under half, nearly dead. The game draws a bar without
+  a number. Bosses keep a percentage.
+
+Rules that keep thirteen languages and every synthesizer working:
+
+- Never put a name inside a sentence. Token, comma, name. Russian's `walkTo` leaves the name in the wrong case;
+  "Blocked, %s" is right everywhere.
+- Never build a phrase from a kind word. "No enemies" and "No loot" are whole strings.
+- Counts are "Enemies: 7", never "7 enemies", because plurals differ.
+- Where a token would have to agree with the name, use a noun or impersonal form, as Russian does in
+  `conditionsStarted`.
+- Names come from the game, unaltered.
+- No symbols, abbreviations, brackets or dashes. Pronunciation fixes go in the user's NVDA dictionary.
+
+## 4. Word budgets
+
+This table gives soft limits, not counting names. Shorter is better whenever nothing is lost.
+
+| Phrase | Limit |
+|---|---|
+| Danger | 2 words |
+| Outcome | 3 words |
+| Jump or target readout | 4 words, then details |
+| Unasked, in a fight | 4 words |
+| Unasked, otherwise | 8 words |
+| Re-orient, companion | one sentence each |
+| Beating a deadline | a sound: the low-life heartbeat |
+
+## 5. Keys
+
+Not applicable here: the [target design](target-design.md) holds the agreed layout, and
+[keyboard keys](keyboard-keys.md) the current map. Repeat last, review back and forward, re-orient, input help
+and last error still need a key. No phrase names a key, except confirmations and answers to a request for help.
+
+## 6. Learning and hearing again
+
+Exists: a repeat key that reads the scanner's object afresh in play, and the focused text in menus. That is read
+target. It cannot repeat an alert or an outcome. Missing, in order of value:
+
+- **Repeat last:** the last phrase spoken, word for word.
+- **Review buffer:** the last 100 phrases, stepped back and forward, in play and in menus. It holds what was
+  spoken, cut off, stale or digest, and mod errors.
+- **Re-orient:** target, enemies, area. "Fallen Shaman, north, 8. Enemies: 7, mostly north. Blood Moor." The
+  target leads because it goes stale fastest. An empty clause is left out.
+- **Input help:** while on, a key says what it does and does nothing, the game's own keys included.
+- **Help here:** what can be done in this place.
+
+First run only: `pluginLoaded`, then how to reach input help. Later starts say `pluginLoaded` alone, which proves
+the mod is alive. The tutorial never speaks in a fight.
+
+## 7. Failure and silence
+
+Every change either speaks or logs why it didn't.
+
+- **Mod trouble** is news, unless it answers a key: "Mod:", what failed, then any internal name. "Mod: walking
+  unavailable." "Mod: unmapped, TradeScreen." Never just "error".
+- **At startup**, features switched off by a failed fingerprint are spoken once: "Mod: off, combat, walking."
+- **Last error**, on request, with its internal name. Missing today.
+- **A key press is never silent.** If the answer takes over 300 ms, say the target's name at once and the outcome
+  when known.
+- **Transcript:** `[speech]` lines in the plugin log hold each phrase and whether it interrupted. Still to add:
+  its kind, its trigger, and a line when a waiting phrase is discarded.
+- **Silence** is logged as `[speech] silent`, a reason, the kind and the text, once per event. The reasons, a
+  closed set: no change, already named, below threshold, merged, stale, settling in, game voice, switched off,
+  player took over.
+- **Settling in:** for 2 seconds after joining or changing area, what is already there isn't news.
+
+## 8. When the game's sound comes first
+
+- **Voiced townsfolk:** don't read the text over the voice; it goes to the review buffer. Read it when the game's
+  NPC Speech option is text only. Choices are read as the player reaches them. Unratified.
+- **Cinematics:** only the audio description, if on.
+- **Blows, spells, potions:** the game's sounds are the feedback.
+
+## 9. Decisions log
+
+All 2026-12-25, chosen while writing this contract, all unratified. Each names the alternative.
+
+1. Bare yards after the direction, not "12 units" before it.
+2. Life spoken at 50, 25 and 10, falling only. Today: eleven steps, both ways, cutting in only from 10 down.
+3. Drops from rare up are spoken; items walked over, townsfolk, rooms and places are not. Today: the reverse.
+4. A party member's low life is spoken, not left to a request, which would come too late to help.
+5. Voiced dialogue isn't read over the voice. Reading it at once is faster, but is two voices in one ear.
+6. The next target is named with its direction, not "Dead, Fallen. Fallen Shaman, west."
+7. Only life may cut in unasked, 4 times a minute at most, and nothing holds it back. Today effects do both.
+8. Unasked speech in a fight is spaced and goes stale, rather than all being said late.
+9. Lists wrap with "Start" and "End". Stopping at the end costs a key press; a click competes with cues.
+10. Rank and quality lead the readout, so "unique" is heard before "Ring". Today the name leads.
+11. Re-orient counts enemies and gives their main direction, rather than a separate crowd command.
+12. Ordinary enemies' life is a band and bosses' a percentage, rather than a percentage for both.
+
+## 10. Phrase book
+
+### 10.1 Jumps, scan and read target
+
+One form for all: **exception, name, direction, number.** Then a full stop and details, which the next key press
+cuts off. The exception is what sets this one apart, and is usually absent. Direction precedes distance because
+loudness hints at distance, while one ear has no hint of direction.
+
+- **Enemy:** "Fallen, northeast, 4." "Unique, Bishibosh, north, 12. Magic Resistant, Fire Enchanted." Details:
+  enchantments, immunities, minion. Undead or demon, and life, only on read target.
+- **Loot:** "Rare, Ring, west, 3." "Ist Rune, south, 6." "Crystal Sword, east, 5. Sockets: 4."
+- **Object:** "Chest, west, 7." `corpseOwn` comes first in the list. Used chests and shrines aren't listed.
+- **Exit:** the destination. "Den of Evil, northwest, 40." Detail: "unexplored" if nobody has been there. A
+  portal is `portalOwned`.
+- **Player:** "Raine, south, 20." Below half life: "Raine, south, 20. Life 40." "Dead, Raine, south, 20." In
+  another area: the name, then `inArea`, no direction.
+- **Townsfolk:** "Akara, north, 12." With an exclamation mark overhead: "Quest, Akara, north, 12."
+- **Unexplored:** "Unexplored, northeast, 30", measured to its near edge.
+- **No known way there** is the first detail: "Chest, west, 7. No known way." Only when the route search said no,
+  not when it couldn't look.
+
+Pressing again:
+
+- The next nearest not yet heard in this pass, so moving enemies can't trade places forever.
+- Past the last: "Start. Fallen, northeast, 4." Back past the first: "End", then the farthest. A list of one says
+  "Start" every time, which is how you know it is alone.
+- After 10 seconds, or a jump to another kind, the next press begins at the nearest, without "Start".
+- None: "No enemies", "No loot", "No objects", "No exits", "No players", "No townsfolk", "No unexplored ground".
+  The old target stays.
+- Page-key browsing uses the same readouts, naming the kind when it changes. Never "2 of 5".
+
+### 10.2 Actions
+
+The start says the target's name alone; the key already said the verb. Then one outcome: **token, name.**
+Outcomes cut in, except during a held attack, where they wait.
+
+- **Accepted:** "Akara." Silent if named in the last 2 seconds.
+- **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area.
+- **Done:** "Used, Chest." "Picked up, Ist Rune." "450 gold", summed over 2 seconds.
+- **Blocked**, once replanning gives up: "Blocked, Akara."
+- **No known way:** "No known way, Den of Evil", whatever the command or cause.
+- **Out of reach**, no line or path for an attack: "Out of reach, Fallen." Once per target per hold.
+- **Refused:** sent, but nothing changed within a second. "Refused, Chest", then the game's reason if it shows one.
+  Also a weapon swap, or a skill without mana, once per hold.
+- **Target lost:** "Gone, Ring." Briefly out of sight isn't gone.
+- **Nothing selected:** "No target."
+- **Stopped** by its key: `walkStopped`. By the arrows or another action: silent.
+- **Walking to a friend:** "Raine", then "Arrived, Raine" or, when stuck, "Blocked, Raine". If they change area,
+  say where they are now, and the walk ends.
+- **Toward an enemy:** as a walk. **Away:** the direction taken, "Southwest", again only if it changes. Nowhere to
+  go: "Blocked."
+- **Skills and potions:** silent when they work, skill names included. Otherwise "No enemies" or "No potion".
+
+### 10.3 While attack is held
+
+Said, in order of claim on the ear:
+
+1. Danger.
+2. **Target dead, taking the next** (setting): its name and direction, "Fallen Shaman, west". The new name reports
+   the death. If the name is the same: "Next, west." Several kills within a second: only the final target.
+3. **Target dead, stopping** (setting): "Dead, Fallen."
+4. None left: "No enemies", once, in place of "Dead".
+5. A champion, unique or boss coming on screen: "Unique, Rakanishu, north." Once each.
+6. Boss life falling through 75, 50, 25 and 10: "Andariel, 48 percent" (`bossLife`), then "Dead, Andariel."
+
+Merged: life with mana, drops within a second, effects beginning together, and gold until the fight ends.
+
+Never said: blows, misses, damage, ordinary enemies appearing or their life, others' kills, the game's nameplate
+for anything but the target, buffs renewing.
+
+### 10.4 Danger, life, mana and mercenary
+
+- **Life:** falling through 50 is news; through 25 and 10 it cuts in. "Life 23": the real figure, without
+  "percent". Several steps at once speak once. A step rearms 10 points above it. Rising is silent.
+- **The heartbeat** at 25 percent stays, since it works at any speech rate.
+- **Mana:** falling through 20 is news, "Mana 18", rearmed at 30. Casting empties it by design.
+- **Mercenary:** falling through 25 is news, "Mercenary 22", then "Dead, Mercenary."
+- **Asked:** "Life 23, 47 of 203." The full report adds effects, stamina if not full, and the mercenary.
+- **Effects:** "Poisoned", "Frozen", "Stunned". A curse is its name alone. Endings are digest, or in verbose
+  "Ended, Amplify Damage."
+- **Gear:** "Low durability, Gloves", then "Broken, Gloves." Ammunition as in `ammoLeft`, at 20 and 5.
+
+### 10.5 Drops
+
+- Spoken as they land on screen: quest items, runes, sets, uniques, rares. "Unique, Ring, east." Setting: also
+  magic, or without rares. Friends can take loot, so this can't wait for a jump.
+- Several at once: the best, then a count. "Unique, Ring, east. 3 more."
+- Everything else is a sound. What the player drops, or what was already there, isn't a drop.
+
+### 10.6 Friends
+
+- Deaths, joins, leaves and level-ups: the game's own message, unchanged.
+- A party member falling through 25 percent: "Raine, life 22", rearmed at 50. Others see it on the portrait.
+- A friend's portal appearing in this area: `portalOwned`.
+- Chat: name, then the whole text. Trade: "Trade request, Raine." A friend changing area is digest.
+
+### 10.7 Dialogue and menus
+
+- A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`.
+- Moving focus cuts in and speaks only what changed. A changed value speaks alone.
+- Confirmations: the question, then its two keys.
+- Items: quality, name, unmet requirements, comparison. The rest by line, on request.
+- Quests: the objective's new text only.
+
+### 10.8 Quiet by default
+
+The jumps replace these, so each is off with its setting kept: nearby item speech (`itemSpeechEnabled`), the NPC
+announcer (`npcEnabled`), room passages (`roomsEnabled`), place names inside an area (`placesEnabled`). An area's
+own name is always spoken. Unratified.
+
+## 11. Before and after
+
+This table lists the inherited phrases most worth changing, with the reason for each.
+
+| Now | Becomes | Why |
+|---|---|---|
+| `surveySteps`: "Fallen, 12 units, northeast" | "Fallen, northeast, 8" | Direction is what one ear lacks |
+| `surveyRoomUnexplored`: "unexplored area 47" | "Unexplored" | 47 is an internal index |
+| `surveyEmpty`, `targetNone`, `interactNothing` | one "No ..." string per kind | An inserted noun breaks grammar |
+| `walkTo`: "Walking to Akara" | "Akara" | The key said the verb |
+| `beaconArrived`: "Arrived at Akara" | "Arrived, Akara" | One shape for every outcome |
+| `walkBlocked`: "The way to Akara is blocked" | "Blocked, Akara" | The news was the last word |
+| `walkNoRoute`, `routeNone`, `beaconKnownRouteOnly` | "No known way, Akara" | Three wordings for one fact |
+| `targetOutOfReach`, `beaconLost` | "Out of reach, Fallen", "Gone, Ring" | Outcome first |
+| `walkNothing`, `beaconNothing`, `teleportNothing` | "No target" | One shared target |
+| `vitalsLife`, `vitalsMana`, `mercenaryLife` | "Life 23" | Drops "percent" from the most urgent phrase |
+| `conditionsStarted`, `curseStarted` | "Poisoned", the curse's name | "You are" is always true |
+| `itemArrived`: "New in inventory: Ring, Row 1, column 4" | "Picked up, Ring" | The cell can wait for the bag |
+| `placeFound`: "The radar has logged a new place: Crypt" | "Found, Crypt" | Seven words before the news |
+| `itemInHandWorld`: 21 words | "Holding, Ring" | An alert, not a lesson |
+| `faultAction`: "Mod action failed. ..." | "Mod: action failed, stopped" | Drops the courtesy, keeps the source |

@@ -22,6 +22,8 @@ before touching scanning, movement, combat, input or cues.
 - [STATUS.md](STATUS.md): where things stand and what is next.
 - [Architecture](docs/architecture.md): services, threads, game interfaces.
 - [Engine facts](docs/engine-facts.md): what we know about the game and loader that is expensive to relearn.
+- [Speech design](docs/speech-design.md): what the mod says, in what order, and when it stays quiet. Read it
+  before writing or changing any phrase.
 - [Keyboard keys](docs/keyboard-keys.md): the current key map.
 - [Decisions](docs/decisions.md): upstream's design log. Useful evidence, not binding.
 
