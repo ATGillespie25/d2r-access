@@ -8,6 +8,7 @@
 #include "play_reach.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -21,6 +22,7 @@ using Play::Distance;
 using Radar::Position;
 
 const D2RL::PluginContext* g_context = nullptr;
+std::atomic<bool> g_runs{true};
 
 // Every order to walk goes through here. One given again from where it was
 // first given, more than a second on, the character not having moved, is
@@ -148,7 +150,7 @@ bool Order(const Lifecycle& state, const Radar::World& world, Position order, ui
 		TakeOffMarkers(state, world, true);
 	}
 	g_moveLast = now;
-	return NativeActions::MoveTo(order);
+	return NativeActions::MoveTo(order, Runs());
 }
 
 void LogStall(const Radar::World& world, Position order) {
@@ -177,6 +179,9 @@ void EnterLevel() {
 	g_kept.clear();
 	g_moveOrder = g_moveFrom = g_stuckAt = {-1, -1};
 }
+
+bool Runs() { return g_runs.load(); }
+void SetRuns(bool on) { g_runs = on; }
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }
 }

@@ -63,6 +63,7 @@
 #include "tutorial_service.h"
 #include "vitals.h"
 #include "vitals_service.h"
+#include "walk_orders.h"
 #include "wall_bump.h"
 #include "wall_slide_service.h"
 #include "wall_tone_service.h"
@@ -474,6 +475,7 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{BeaconService::FollowsScan, BeaconService::SetFollowsScan, phrase(&T::beaconFollowScanOn, &T::beaconFollowScanOff), false, "beacon-follow-scan"},
 		{GroundItemService::DistanceSteps, GroundItemService::SetDistanceSteps, phrase(&T::distanceStepsOn, &T::distanceStepsOff), false, "distance-steps"},
 		{EntityRadar::Yards, EntityRadar::SetYards, phrase(&T::distanceYardsOn, &T::distanceYardsOff), false, "distance-yards"},
+		{WalkOrders::Runs, WalkOrders::SetRuns, phrase(&T::gaitRunning, &T::gaitWalking), false, "run"},
 		{MovementService::RetreatWay, MovementService::SetRetreatWay, phrase(&T::retreatWayOn, &T::retreatWayOff), false, "retreat-direction"},
 		{RadarService::Diagonal, RadarService::SetDiagonal, [](bool diagonal) {
 			return RadarReadout::RaysPhrase(diagonal ? Radar::Frame::Diagonal : Radar::Frame::Cardinal, Strings::Current()); }, true, "radar-diagonal"},

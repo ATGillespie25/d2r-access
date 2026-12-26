@@ -227,7 +227,7 @@ whether a destination can eventually be reached; walking plans still treat a
 closed door as blocking, while the beacon's guidance plans past one and leads
 up to it (`LevelMemory::RememberedMap` shares the map; see
 [walkable guidance](beacon.md#walkable-guidance)). Pad links participate in reachability and planning;
-the player stops at a pad and uses D to take it. Ctrl+U's optional scanner filter
+the player stops at a pad and uses F to take it. Ctrl+U's optional scanner filter
 and the mandatory checks before walking use the same reachability policy.
 See [keyboard routing and pads](keyboard-play.md).
 
@@ -253,6 +253,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `jump` | The jump keys' order: which things a key is for, what was heard, on, back and the ends. Pure |
 | `jump_service` | A jump in the game: gathers the things of one kind, chooses the target and says it. Never moves the character |
 | `target_readout` | How a thing and where it is are said: name, direction, number. Pure; the scanner, the jumps, Home and a retreat's end use it |
+| `act_service` | Nothing: what the act key does with the target, by what that is, and the nearest usable thing without one |
 | `movement_service` | What the character is doing (`Mode`): walking to the target, using, into unexplored ground, retreating, taking pads |
 | `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, one-shot casts, the quick cast's aim |

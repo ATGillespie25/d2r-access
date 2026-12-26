@@ -1,5 +1,6 @@
 #include "keyboard_service.h"
 
+#include "act_service.h"
 #include "async_log.h"
 #include "auto_walk.h"
 #include "combat_service.h"
@@ -50,9 +51,11 @@
 #include <D2RLPlugin/lifecycle_events.h>
 
 #include <windows.h>
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <mutex>
+#include <string_view>
 #include <vector>
 
 namespace D2RAccess::KeyboardService {
@@ -91,6 +94,8 @@ constexpr const char* TransmuteButton = "convert";
 // act on the world are left to the game, so A still opens the character screen
 // from a menu and Tab is the game's own there.
 std::atomic<bool> g_playing{false};
+std::atomic<bool> g_skillList{false};
+constexpr std::string_view SkillList = "SkillSelect"; // one panel for both hands
 
 int g_revision = 0;
 uint64_t g_nextStep = 0, g_nextBeside = 0;
@@ -192,12 +197,29 @@ void SwapAnswer(const D2RL::PluginContext* context, uint64_t now) {
 	ScreenReader::Speak(Strings::Current().unavailable, true);
 }
 
+// ---- the game's screens, and running ----
+
+void Open(const D2RL::PluginContext* context, const Lifecycle& state, Command command) {
+	using KeyboardMenu::GameScreen;
+	const auto screen = command == Command::QuestLog ? GameScreen::QuestLog : command == Command::CharacterScreen ? GameScreen::Character
+		: command == Command::RightSkills ? GameScreen::RightSkills : GameScreen::LeftSkills;
+	if (!state.ready || !KeyboardMenu::Screen(context, screen)) ScreenReader::Speak(Strings::Current().unavailable, true);
+}
+
+void RunOrWalk(const D2RL::PluginContext* context) {
+	const bool runs = !WalkOrders::Runs();
+	WalkOrders::SetRuns(runs);
+	AsyncLog::InfoF(context, "[keyboard] orders to walk: %s", runs ? "run" : "walk");
+	ScreenReader::Speak(runs ? Strings::Current().gaitRunning : Strings::Current().gaitWalking, true);
+}
+
 // ---- the keys ----
 
 KeyBindings::Context Now() {
 	const bool menu = KeyboardMenu::Active();
 	return {.cinematic = PanelState::MoviePlaying(), .playing = g_playing.load(), .typing = TypingGuard::Active(),
-		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList(), .settings = SettingsMenu::IsOpen(),
+		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList(), .skillList = g_skillList.load(),
+		.settings = SettingsMenu::IsOpen(),
 		.editing = NativeSkillNavigation::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
 }
 
@@ -240,6 +262,8 @@ auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent
 	}
 	if (verdict.hold != HoldChange::None && !g_requests.Down(verdict.command, static_cast<uint32_t>(event->binding.key)))
 		return D2RL::Input::ActionResult::Handled;
+	// The press that shut the list of skills over a menu is not that menu's too.
+	if (verdict.menu != KeyBindings::Menu::None && Play::IsOnce(row.command) && g_requests.Held(row.command)) return D2RL::Input::ActionResult::Handled;
 	if (verdict.menu != KeyBindings::Menu::None) Press(verdict.menu);
 	else if (verdict.hold == HoldChange::Begin) g_requests.Begin(verdict.command);
 	else g_requests.Post(verdict.command);
@@ -336,6 +360,8 @@ void Tick(const D2RL::PluginContext* context) {
 	InputActions::Tick(context, now);
 	const Lifecycle state = State();
 	const bool inPlay = state.ready && RadarUi::InPlay();
+	// Before g_playing: a key held down across the opening of the list must not find a menu without it.
+	g_skillList = !inPlay && std::ranges::find(PanelState::OpenPanels(), SkillList) != PanelState::OpenPanels().end();
 	g_playing = inPlay;
 	TypingGuard::Sample(context, inPlay);
 	HandNotice::Watch(context, state.session, inPlay, now);
@@ -354,8 +380,14 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	if (command == Command::Swap && state.ready) Swap(context, now);
 	SwapAnswer(context, now);
-	if (command == Command::LeftSkill && !(state.ready && KeyboardMenu::LeftSkillList(context)))
-		ScreenReader::Speak(Strings::Current().unavailable, true);
+	switch (command) {
+	case Command::QuestLog:
+	case Command::CharacterScreen:
+	case Command::RightSkills:
+	case Command::LeftSkills: Open(context, state, command); break;
+	case Command::RunOrWalk:  RunOrWalk(context); break;
+	default: break;
+	}
 	Read(command, inPlay);
 	if (state.revision != g_revision) {
 		g_revision = state.revision;
@@ -399,7 +431,8 @@ void Tick(const D2RL::PluginContext* context) {
 	if (attack) CombatService::BeginFight(context, state, Hand::Left, now);
 	else if (cast) CombatService::BeginFight(context, state, Hand::Right, now);
 	switch (command) {
-	case Command::Interact:       MovementService::BeginUse(state); break;
+	case Command::Act:        ActService::Begin(state, false, now); break;
+	case Command::ActInPlace: ActService::Begin(state, true, now); break;
 	case Command::TargetNext: JumpService::Step(state, Jump::Kind::Enemy, 1); break;
 	case Command::TargetPrevious: JumpService::Step(state, Jump::Kind::Enemy, -1); break;
 	case Command::UnexploredNext: JumpService::Step(state, Jump::Kind::Unexplored, 1); break;
@@ -415,7 +448,7 @@ void Tick(const D2RL::PluginContext* context) {
 	case Command::TownNext: JumpService::Step(state, Jump::Kind::Townsfolk, 1); break;
 	case Command::TownPrevious: JumpService::Step(state, Jump::Kind::Townsfolk, -1); break;
 	case Command::WalkToTarget:   MovementService::BeginWalk(state); break;
-	case Command::Explore:        if (JumpService::Nearest(state, Jump::Kind::Unexplored)) MovementService::BeginUse(state); break;
+	case Command::Explore:        if (JumpService::Nearest(state, Jump::Kind::Unexplored)) ActService::Begin(state, false, now); break;
 	case Command::Retreat:        MovementService::BeginRetreat(state); break;
 	case Command::Stop: {
 		// With nothing under way it lets go of the target.
@@ -428,7 +461,7 @@ void Tick(const D2RL::PluginContext* context) {
 	default: break;
 	}
 
-	if (MovementService::CurrentMode() == Mode::Fight
+	if (MovementService::CurrentMode() == Mode::Fight && !CombatService::Striking()
 		&& !g_requests.Held(CombatService::FightingHand() == Hand::Left ? Command::Attack : Command::Cast)) CombatService::Release();
 	MovementService::WalkOn(state, now);
 	if (!MovementService::Due(now)) return;
@@ -436,13 +469,16 @@ void Tick(const D2RL::PluginContext* context) {
 	case Mode::Walk:
 	case Mode::Interact:
 	case Mode::Explore:
-	case Mode::Retreat: MovementService::Walk(state, now); break;
+	case Mode::Retreat: (void)MovementService::Walk(state, now); break;
+	// The enemy has come into view: from there on the blow finds its own way.
+	case Mode::Approach: if (const auto enemy = MovementService::Walk(state, now)) CombatService::Strike(state, *enemy, false, now); break;
 	case Mode::Fight:   CombatService::Fight(context, state, now); break;
 	case Mode::Idle:    break;
 	}
 }
 
 bool Playing() { return g_playing.load(); }
+bool SkillListOpen() { return g_skillList.load(); }
 bool SettingsOpen() { return SettingsMenu::IsOpen(); }
 Lifecycle State() {
 	std::lock_guard lock(g_mutex);
@@ -490,6 +526,6 @@ void Unregister() {
 	KeyboardConsole::Reset();
 	g_revision = 0;
 	g_stepping = false;
-	g_playing = false;
+	g_playing = g_skillList = false;
 }
 }

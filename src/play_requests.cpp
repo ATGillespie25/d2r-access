@@ -4,9 +4,11 @@
 #include <utility>
 
 namespace D2RAccess::Play {
-Requests::Hold* Requests::Of(Command hold) {
-	const auto* at = std::find(std::begin(Holds), std::end(Holds), hold);
-	return at == std::end(Holds) ? nullptr : &holds_[static_cast<size_t>(at - std::begin(Holds))];
+Requests::Hold* Requests::Of(Command command) {
+	const auto* hold = std::find(std::begin(Holds), std::end(Holds), command);
+	if (hold != std::end(Holds)) return &holds_[static_cast<size_t>(hold - std::begin(Holds))];
+	const auto* once = std::find(std::begin(Onces), std::end(Onces), command);
+	return once == std::end(Onces) ? nullptr : &holds_[std::size(Holds) + static_cast<size_t>(once - std::begin(Onces))];
 }
 
 void Requests::Post(Command command) {
@@ -36,23 +38,23 @@ Command Requests::Take(bool inPlay) {
 	return taken;
 }
 
-bool Requests::Down(Command hold, uint32_t key) {
+bool Requests::Down(Command command, uint32_t key) {
 	std::lock_guard lock(mutex_);
-	Hold* const state = Of(hold);
+	Hold* const state = Of(command);
 	if (!state || state->held) return false;
 	state->held = true;
 	state->key = key;
 	return true;
 }
 
-void Requests::Up(Command hold) {
+void Requests::Up(Command command) {
 	std::lock_guard lock(mutex_);
-	if (Hold* const state = Of(hold)) state->held = false;
+	if (Hold* const state = Of(command)) state->held = false;
 }
 
-bool Requests::Held(Command hold) const {
+bool Requests::Held(Command command) const {
 	std::lock_guard lock(mutex_);
-	const Hold* const state = const_cast<Requests*>(this)->Of(hold);
+	const Hold* const state = const_cast<Requests*>(this)->Of(command);
 	return state && state->held;
 }
 

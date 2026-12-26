@@ -13,10 +13,10 @@ An install that already existed keeps its old radar setting; turn it off with Ct
 2. Keep holding until it dies. The death is spoken, then the next enemy's name, and the attack goes on.
 3. In Ctrl+S, Enemies, turn off going on after a kill, and repeat. Only the death is spoken, and the attack stops
    until you press again.
-4. Scan to a chest across the level and press D. The character walks there and opens it. Press Tab on the way: the
+4. Scan to a chest across the level and press F. The character walks there and opens it. Press Tab on the way: the
    walk must not turn aside.
-5. Choose a monster and press D. The character walks up to it and doesn't strike.
-6. Press D with nothing chosen. It names the nearest usable thing and uses it.
+5. Choose a monster far off the screen and press F. You hear its name, the character walks up to it and strikes once.
+6. Press F with nothing chosen. It names the nearest usable thing and uses it.
 7. Hold a bow or spell attack while monsters close in. You stay where you are.
 8. Turn on the game's Quick Cast Skills. Choose a farther monster and press the key of a skill that flies. That
    monster is hit, and the log shows `aimed=1`. Nobody has ever confirmed this one.
@@ -27,7 +27,7 @@ An install that already existed keeps its old radar setting; turn it off with Ct
 
 Turn the loot filter off (LB on the controller) unless a step says otherwise.
 
-1. At load the log says `[keyboard] 48 of 48 keys registered`, and nothing about a key bound to something else.
+1. At load the log says `[keyboard] 52 of 52 keys registered`, and nothing about a key bound to something else.
 2. In the Rogue Encampment, press apostrophe several times. Each townsperson is named once, nearest first, as "Akara,
    up, 12"; past the last, "Start" and the nearest. Shift+apostrophe goes back, and past the first says "End". You never
    move.
@@ -35,13 +35,13 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
    direction never sounds like part of a name.
 4. Drop three items and press J. Each is named once. Have the first one picked up, or pick it up, and press Shift+J until
    the list ends: it isn't named. Then turn the loot filter on: what makes no sound is not named either.
-5. Press K near a chest, choose it with D, and press K again. The opened chest is not named.
+5. Press K near a chest, use it with F, and press K again. The opened chest is not named.
 6. With several monsters moving, press Tab again and again. Each is named once before you hear "Start". Attack without
    Tab, then press Tab at once: it names another monster than the one you're fighting.
-7. Press H, then D. "Unexplored, up right, 30", then "Walking to unexplored ground" and "Unexplored ground reached". H
+7. Press H, then F. "Unexplored, up right, 30", then "Walking to unexplored ground" and "Unexplored ground reached". H
    alone must not move you. Compare with the automap or a sighted friend: is it the ground they would go to first?
-8. In the Arcane Sanctuary, use H and D until nothing is left on foot. H then names ground past a teleport pad, D goes to
-   the pad, and D there uses it.
+8. In the Arcane Sanctuary, use H and F until nothing is left on foot. H then names ground past a teleport pad, F goes to
+   the pad, and F there uses it.
 9. In the Chaos Sanctuary, press K. Shut seals are "Seal 1" to "Seal 5". Open one and press K again: it is "Opened,
    Seal 3" where it stood, with the number of seals left. Repeat with a seal a friend opens.
 10. With a friend in the same area, press semicolon. When they are alone, a second press says "Start". With nobody there:
@@ -49,6 +49,21 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 11. Press J in the inventory: it still reads the description. Alt+K, Alt+L and Alt+J go through the tutorial's messages.
 12. Listen for a pause between a press of K, L or H and the voice in a large level such as the Flayer Jungle, and keep the
     log if there is one. These presses read the whole level afresh.
+
+## The act key and the Alt row
+
+1. Choose a monster on screen and press F once: one blow, walking up first if it is too far. Hold F: still one blow.
+   Repeat with a bow in hand, and with Shift+F, which must not take a step.
+2. Press F twice quickly at a monster. The second blow follows the first, or you hear why not.
+3. Choose a friend and press F: you walk to them. Choose a waypoint, a townsperson, an item and stairs, and press F at each.
+4. Press Alt+Q in play: the quest log opens and is read. Alt+Q again shuts it, and so does Escape. The same with Alt+C and
+   the character screen. Hold each for two seconds: it opens once. If you hear "Unavailable", send the log's `[cursor] screen:`
+   line: the game's small menu of buttons may be folded away.
+5. Press Alt+S, then Alt+A: the right hand's skills, then the left hand's, each named by its hand. The same key again shuts
+   the list. Nothing in the list is clicked by Alt+A.
+6. In the inventory, Alt+S still sorts and Alt+A still clicks with Alt.
+7. Press Alt+R and walk with the arrows and with F: "Walking" or "Running", and the steps match. Restart: the choice is kept.
+8. Type a line of chat with F, Q and D in it. Nothing opens and nobody moves.
 
 ## Directions are the arrow keys
 

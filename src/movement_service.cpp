@@ -60,7 +60,6 @@ enum class Progress { Going, Arrived, Blocked, NoRoute, Unreadable };
 
 // Policy, not game constants. Distances are collision subtiles.
 constexpr uint64_t ActMs = 200;       // how often a walk, a fight or a retreat looks again
-constexpr double UseRange = 20;       // how far D looks for something to use, in walking steps
 constexpr double CrossBy = 5;         // how far past an area border's crossing a walk goes on
 
 const D2RL::PluginContext* g_context = nullptr;
@@ -383,10 +382,10 @@ void Head(const Entity& heading, Mode mode, const char* reason, std::optional<En
 // from it, and said "No way" there (07:10:06 to 07:10:10).
 //
 // Where only teleport pads get to it, the walk goes to the first pad of the way
-// and stops there, for D to use: "the player should still have to stop and
+// and stops there, for the act key to use: "the player should still have to stop and
 // interact with it with d. but it's fine if the route has to split into legs
 // accounting for each pad" (the user, 2026-10-02). The walk key again goes on
-// from where the pad put the player. `usePad`: D, which beside that pad uses it.
+// from where the pad put the player. `usePad`: the act key, which beside that pad uses it.
 bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char* reason, bool usePad = false) {
 	Entity leg = target;
 	std::optional<LevelRoute::Area> border;
@@ -417,13 +416,14 @@ bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char*
 	return true;
 }
 
+}
+
 // Unexplored ground is reached by standing in the room, anything else by coming up to it.
 void WalkTo(const Lifecycle& state, const Entity target, bool usePad) {
 	const bool explore = target.kind == EntityRadar::Kind::Room && target.category == EntityRadar::Category::UnexploredRoom;
 	if (!SetOut(state, target, explore ? Mode::Explore : Mode::Walk, "walk to target", usePad)) return;
 	AsyncLog::InfoF(g_context, "[keyboard] walk to id=%u at=%.0f,%.0f name=%s", target.id, target.position.x, target.position.y, target.name.c_str());
 	ScreenReader::Speak(explore ? Strings::Current().exploreTo : Format(Strings::Current().walkTo, target.name.c_str()), true);
-}
 }
 
 void BeginWalk(const Lifecycle& state) {
@@ -511,7 +511,7 @@ bool Reroute(const Scene& scene, uint64_t now) {
 	return true;
 }
 
-// When D last used a way out (WarpGuard).
+// When a way out was last used (WarpGuard).
 std::atomic<uint64_t> g_warpUsedMs{0};
 // A way that takes the player elsewhere: a portal, stairs, a passage; a waypoint only opens its menu.
 bool Warps(const Entity& target) {
@@ -532,7 +532,7 @@ void UseTarget(const Lifecycle& state, uint64_t now) {
 	if (NativeActions::Interact(static_cast<Unit>(g_target.unit), g_target.id)) TargetService::Finish(g_target, "used");
 }
 
-// What a walk come to its end leaves for D: a place reached is done with, and a teleport pad or
+// What a walk come to its end leaves for the act key: a place reached is done with, and a teleport pad or
 // the way out a retreat went to is there to be taken, in place of what was chosen before it.
 void Settle(const Lifecycle& state, bool retreat) {
 	const bool takes = g_target.padClass || (retreat && (CurrentTarget::Usable(g_target) || ZoneTransitions::Crosses(g_target)));
@@ -542,11 +542,11 @@ void Settle(const Lifecycle& state, bool retreat) {
 }
 }
 
-void Walk(const Lifecycle& state, uint64_t now) {
+std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
 	// All but exploring look as far as the scanner does.
-	if (!Look(state, scene, g_target.kind == EntityRadar::Kind::Exit, g_mode != Mode::Explore, true)) return;
+	if (!Look(state, scene, g_target.kind == EntityRadar::Kind::Exit, g_mode != Mode::Explore, true)) return std::nullopt;
 	const std::string name = g_target.name;
 	CurrentTarget::Observe(g_order, ReadingOf(state, scene, &g_target, true));
 	if (g_order.loss != CurrentTarget::Loss::None || !g_order.placed) {
@@ -555,12 +555,17 @@ void Walk(const Lifecycle& state, uint64_t now) {
 			if (g_order.loss != CurrentTarget::Loss::None) TargetService::Finish(g_target, "lost on the way, and said so");
 			ScreenReader::Speak(g_order.placed ? TargetService::LossText(g_order.loss, name)
 				: Format(strings.targetOutOfReach, name.c_str()), true);
-			return;
+			return std::nullopt;
 		}
 		// A portal closes: where it stood is still the way in.
 		AsyncLog::InfoF(g_context, "[keyboard] retreat: %s is gone, on to where it was, %.0f,%.0f", name.c_str(), g_target.position.x, g_target.position.y);
 		g_target.unit = Entity::NoUnit;
 		g_order.loss = CurrentTarget::Loss::None;
+	}
+	if (g_mode == Mode::Approach && CombatTarget::OnScreen(scene.world.player, g_target.position)
+		&& Steps(scene.grid, g_target.position, Margin(g_target)) >= 0) {
+		End("the enemy is in view", false);
+		return g_target;
 	}
 	g_border = BorderOf(state, scene.world, g_target, g_mode);
 	if (!g_walkFromSet) { g_walkFrom = scene.world.player; g_walkFromSet = true; }
@@ -569,7 +574,7 @@ void Walk(const Lifecycle& state, uint64_t now) {
 		End("explored", true);
 		TargetService::Finish(g_target, "reached");
 		ScreenReader::Speak(strings.exploreArrived, true);
-		return;
+		return std::nullopt;
 	}
 	// Cut off, as the map now shows: said here, not from the edge nearest the thing.
 	if (g_mode != Mode::Interact && NoWay(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, g_border)) {
@@ -577,7 +582,7 @@ void Walk(const Lifecycle& state, uint64_t now) {
 			scene.world.player.x, scene.world.player.y, name.c_str(), g_target.position.x, g_target.position.y);
 		End("no way", true);
 		ScreenReader::Speak(Format(strings.walkNoRoute, name.c_str()), true);
-		return;
+		return std::nullopt;
 	}
 	switch (Advance(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, now)) {
 	case Progress::Arrived:
@@ -589,7 +594,7 @@ void Walk(const Lifecycle& state, uint64_t now) {
 			UseTarget(state, now);
 		} else if (g_mode == Mode::Walk && g_target.kind == EntityRadar::Kind::Exit) {
 			// An exit is taken, not stood beside: stairs or a doorway are used as
-			// D uses them; an area border is walked on across.
+			// the act key uses them; an area border is walked on across.
 			End("arrived", false);
 			// Into a level only passed through the walk goes on, to its gate: nothing is arrived at yet.
 			const uint32_t onward = PassThrough::Onward(g_target.destinationLevel);
@@ -640,66 +645,27 @@ void Walk(const Lifecycle& state, uint64_t now) {
 	case Progress::Unreadable:
 		break;
 	}
+	return std::nullopt;
 }
 
-// ---- what D does ----
+// ---- the act key ----
 
-namespace {
-// D on a target that is used where it stands: walked up to first, however far.
-void UseChosen(const Lifecycle& state, const Entity target) {
+void Use(const Lifecycle& state, const Entity target, bool reachable) {
 	if (WarpBusy(state, target, GetTickCount64())) {
 		AsyncLog::InfoF(g_context, "[keyboard] use: %s left alone, a way out is still being taken", target.name.c_str());
 		return;
 	}
-	if (!SetOut(state, target, Mode::Interact, "use target", true)) return;
-	AsyncLog::InfoF(g_context, "[keyboard] use: the target, id=%u unit=%u name=%s", target.id, target.unit, target.name.c_str());
+	if (reachable) Head(target, Mode::Interact, "use", target);
+	else if (!SetOut(state, target, Mode::Interact, "use target", true)) return;
+	AsyncLog::InfoF(g_context, "[keyboard] use: %s id=%u unit=%u name=%s", reachable ? "the nearest," : "the target,", target.id, target.unit, target.name.c_str());
 	// By way of a teleport pad this press only goes there.
 	ScreenReader::Speak(g_mode == Mode::Walk ? Format(Strings::Current().walkTo, target.name.c_str()) : target.name, true);
 }
-}
 
-// D acts on the target and on nothing else. With none it takes the nearest usable thing on screen,
-// which becomes the target and is named.
-void BeginUse(const Lifecycle& state) {
-	const auto& strings = Strings::Current();
-	if (!Ready()) return;
-	Scene scene;
-	if (!Look(state, scene, false, TargetService::Held().Get() != nullptr)) { ScreenReader::Speak(strings.interactNothing, true); return; }
-	const auto* target = TargetNow(state, scene);
-	switch (CurrentTarget::ForUse(target)) {
-	case CurrentTarget::Act::Lost:
-	case CurrentTarget::Act::Nowhere: (void)SayAbsent(*target); return;
-	case CurrentTarget::Act::Walk: WalkTo(state, target->entity, true); return;
-	case CurrentTarget::Act::Use: UseChosen(state, target->entity); return;
-	case CurrentTarget::Act::Nearest: break;
-	}
-	std::vector<Entity> things;
-	for (const auto& entity : scene.entities) {
-		using EntityRadar::Kind;
-		if (entity.unit == Entity::NoUnit) continue;
-		if (entity.kind == Kind::Npc || entity.kind == Kind::Object || entity.kind == Kind::Exit || entity.kind == Kind::Corpse)
-			things.push_back(entity);
-	}
-	if (auto items = TargetService::Items(state.player, state.session, false))
-		std::move(items->begin(), items->end(), std::back_inserter(things));
-	const Entity* nearest = nullptr;
-	int fewest = 0;
-	for (const auto& thing : things) {
-		const int steps = UseSteps(scene.grid, thing);
-		if (steps < 0 || steps > UseRange || (nearest && !EntityRadar::UseBefore(thing, steps, *nearest, fewest))) continue;
-		if (!CombatTarget::OnScreen(scene.world.player, thing.position)) continue; // only what could be clicked
-		nearest = &thing;
-		fewest = steps;
-	}
-	if (!nearest) { ScreenReader::Speak(strings.interactNothing, true); return; }
-	if (WarpBusy(state, *nearest, GetTickCount64())) {
-		AsyncLog::InfoF(g_context, "[keyboard] use: %s left alone, a way out is still being taken", nearest->name.c_str());
-		return;
-	}
-	TargetService::Choose(*nearest, CurrentTarget::Source::Use, state.level);
-	Head(*nearest, Mode::Interact, "use", *nearest);
-	AsyncLog::InfoF(g_context, "[keyboard] use: nearest id=%u unit=%u steps=%d name=%s", g_target.id, g_target.unit, fewest, g_target.name.c_str());
-	ScreenReader::Speak(g_target.name, true);
+void Approach(const Lifecycle& state, const Entity enemy) {
+	if (!SetOut(state, enemy, Mode::Approach, "enemy to strike", true)) return;
+	AsyncLog::InfoF(g_context, "[keyboard] strike: walking to id=%u at=%.0f,%.0f name=%s", enemy.id, enemy.position.x, enemy.position.y, enemy.name.c_str());
+	ScreenReader::Speak(enemy.name, true);
 }
 
 namespace {

@@ -12,7 +12,7 @@ While an object below is still a quest step:
 - it loops the quest cue (`quest item.ogg`, 45 subtiles, the two nearest get voices);
 - the scanner lists it in its own **quest** category, after the rooms and
   before the NPCs, and L3 beacons to it from there;
-- D takes it before nearer ordinary things in reach, such as the Ancients'
+- F takes it before nearer ordinary things in reach, such as the Ancients'
   statues, NPCs and chests (`EntityRadar::UseBefore`). The jump keys
   still choose anything.
 
@@ -39,7 +39,7 @@ needs it now.
 | IV, Hell's Forge | SoulStoneForge (376, 49) | Hellforge | neutral, opened | the Soulstone, then the hammer in hand, three hits (classic) |
 | IV, Terror's End | DiabloSeal1–5 (392–396; 54, 52, 55, 52, 56) | Seal 1 … Seal 5 | neutral | numbered and counted, see below |
 | V, Prison of Ice | AnyaYetAgain (558, 67) | Frozen Anya | neutral | needs Malah's potion (classic) |
-| V, Rite of Passage | AncientsAltar (546, 65), ColossalAltar (573, 74) | Altar of the Heavens | neutral | D takes it before the statues |
+| V, Rite of Passage | AncientsAltar (546, 65), ColossalAltar (573, 74) | Altar of the Heavens | neutral | F takes it before the statues |
 
 The Hellforge stays a quest step in mode 2, where it holds the Soulstone: the
 client asks for the hammer in hand in that mode (`0xFA6DA`). In classic code it
@@ -48,7 +48,7 @@ ends in mode 3, where the game does not let it be selected.
 ## Attackable objects
 
 The Orb, the Hellforge and the Tainted Sun altar are attackable. When clicked,
-they get the same use command (`0x41`) that D sends, so D needs no change.
+they get the same use command (`0x41`) that F sends, so F needs no change.
 Evidence: [keyboard actions](keyboard-actions.md#attackable-objects).
 
 ## Chaos Sanctuary seals
@@ -113,11 +113,11 @@ confirm button, which says "Insert the staff" (`orificeInsert`). Log:
    that the cue stops once she thaws.
 3. Seals: which seal brings which boss, that the count reaches "All seals
    open", and that Diablo comes.
-4. D at the Orb (twice, with Khalim's Will), the Hellforge (Soulstone, then the
+4. F at the Orb (twice, with Khalim's Will), the Hellforge (Soulstone, then the
    hammer three times) and the Tainted Sun altar: whether the swing plays and
    the hits count. The game's own error when Khalim's Will is not in hand is
    not spoken by the mod.
-5. Arreat Summit: which altar row (546 or 573) is used, and whether D takes it
+5. Arreat Summit: which altar row (546 or 573) is used, and whether F takes it
    before the statues.
 6. Sewer stairs: whether D, after the lever, takes the player to Sewers Level 2.
 7. Gibbet, Gidbinn altar and Hellforge: whether the cue stops after use.

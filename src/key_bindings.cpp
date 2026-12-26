@@ -24,7 +24,8 @@ constexpr Row Table[] = {
 	{{"jump-player-previous", "Target: previous player", Key::Semicolon, Modifier::Shift}, Command::PlayerPrevious},
 	{{"jump-town-next", "Target: next townsperson", Key::Quote, Modifier::None}, Command::TownNext},
 	{{"jump-town-previous", "Target: previous townsperson", Key::Quote, Modifier::Shift}, Command::TownPrevious},
-	{{"keyboard-use", "Act on the target, or use the nearest thing; in a menu, right click", Key::D, Modifier::None}, Command::Interact, Where::Play, Menu::ClickRight},
+	{{"act", "Act on the target, however far; with none, use the nearest thing", Key::F, Modifier::None}, Command::Act},
+	{{"act-in-place", "Act on the target; strike an enemy from where you stand", Key::F, Modifier::Shift}, Command::ActInPlace},
 	{{"keyboard-walk", "Walk to the target", Key::Home, Modifier::Shift}, Command::WalkToTarget},
 	{{"keyboard-retreat", "Retreat to the way you came in; in a menu, repair all", Key::R, Modifier::Control}, Command::Retreat, Where::Play, Menu::RepairAll},
 	{{"keyboard-stop", "Stop walking or fighting; else let go of the target", Key::End, Modifier::None}, Command::Stop, Where::Play, Menu::MenuNext},
@@ -41,19 +42,22 @@ constexpr Row Table[] = {
 	{{"keyboard-stash-page-next", "Menu: shared stash, next page", Key::PageDown, Modifier::Alt}, Command::None, Where::Play, Menu::PageNext},
 	{{"keyboard-repeat", "Say it again", Key::Home, Modifier::None}, Command::Repeat, Where::Anywhere, Menu::MenuPrevious},
 	{{"keyboard-swap", "Swap weapons", Key::Y, Modifier::None}, Command::Swap, Where::Anywhere},
-	{{"keyboard-left-skill", "Choose the skill of the left hand", Key::S, Modifier::Shift}, Command::LeftSkill, Where::Anywhere},
+	{{"screen-quest-log", "Quest log", Key::Q, Modifier::Alt}, Command::QuestLog, Where::Screens},
+	{{"screen-character", "Character screen", Key::C, Modifier::Alt}, Command::CharacterScreen, Where::Screens},
+	{{"skill-list-right", "Choose the skill of the right hand; in a menu, sort the items", Key::S, Modifier::Alt}, Command::RightSkills, Where::Screens, Menu::Sort},
+	{{"skill-list-left", "Choose the skill of the left hand; in a menu, left click with Alt", Key::A, Modifier::Alt}, Command::LeftSkills, Where::Screens, Menu::ClickLeft},
+	{{"run-or-walk", "Run or walk", Key::R, Modifier::Alt}, Command::RunOrWalk, Where::Screens},
 	{{"keyboard-settings", "Open or close the settings list", Key::S, Modifier::Control}, Command::Settings, Where::Anywhere},
 	{{"keyboard-settings-change", "Open the group or change the setting (settings list open)", Key::Space, Modifier::None}, Command::SettingsChange, Where::SettingsList},
 	{{"keyboard-settings-back", "Back to the groups (settings list open)", Key::Backspace, Modifier::None}, Command::SettingsBack, Where::SettingsList},
 	{{"keyboard-settings-lower", "Lower the setting (settings list open)", Key::Space, Modifier::Shift}, Command::SettingsLower, Where::SettingsList},
 	{{"keyboard-click-shift", "Shift+A: attack in place in play; left click with Shift (equip) in a menu", Key::A, Modifier::Shift}, Command::Attack, Where::PlayAsShift, Menu::ClickLeft},
 	{{"keyboard-click-control", "Menu: left click with Ctrl (sell, move, drop)", Key::A, Modifier::Control}, Command::Attack, Where::PlayAsShift, Menu::ClickLeft},
-	{{"keyboard-click-alt", "Menu: left click with Alt", Key::A, Modifier::Alt}, Command::Attack, Where::PlayAsShift, Menu::ClickLeft},
+	{{"menu-right-click", "Menu: right click", Key::D, Modifier::None}, Command::None, Where::Play, Menu::ClickRight},
 	{{"keyboard-right-click-shift", "Menu: right click with Shift", Key::D, Modifier::Shift}, Command::None, Where::Play, Menu::ClickRight},
 	{{"keyboard-right-click-control", "Menu: right click with Ctrl", Key::D, Modifier::Control}, Command::None, Where::Play, Menu::ClickRight},
 	{{"keyboard-right-click-alt", "Menu: right click with Alt", Key::D, Modifier::Alt}, Command::None, Where::Play, Menu::ClickRight},
 	{{"keyboard-transmute", "Menu: transmute (Horadric Cube)", Key::T, Modifier::Alt}, Command::None, Where::Play, Menu::Transmute},
-	{{"keyboard-sort", "Menu: sort the items", Key::S, Modifier::Alt}, Command::None, Where::Play, Menu::Sort},
 	{{"keyboard-fill-belt", "Menu: fill the belt from the inventory", Key::F, Modifier::Alt}, Command::None, Where::Play, Menu::FillBelt},
 	{{"keyboard-repair", "Menu: repair", Key::R, Modifier::Shift}, Command::None, Where::Play, Menu::Repair},
 };
@@ -70,26 +74,33 @@ std::span<const Row> Rows() { return Table; }
 bool Types(Modifier modifier) { return modifier == Modifier::None || modifier == Modifier::Shift; }
 
 Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& context) {
-	const bool hold = Play::IsHold(row.command);
+	const bool hold = Play::IsHold(row.command), once = Play::IsOnce(row.command);
 	// A release is always the game's too, and ends the hold wherever the player has got to since.
-	if (!pressed) return {.command = row.command, .hold = hold ? HoldChange::End : HoldChange::None};
+	if (!pressed) return {.command = row.command, .hold = hold || once ? HoldChange::End : HoldChange::None};
 	if (context.cinematic) return {};
 	if (row.where == Where::SettingsList && !context.settings) return {};
 	// What types a letter is the text's. The settings list goes before a menu's box, which the
 	// player opened it over, and after chat, which they opened over it.
 	if (Types(modifier) && (context.typing || (context.menuBox && !context.settings))) return {};
 	const bool inMenu = !context.playing && context.menu;
-	if (inMenu && !context.settings && row.menu != Menu::None) {
+	const bool screen = row.where == Where::Screens;
+	// The list of skills is shut, or given to the other hand, by the keys that open it.
+	if (inMenu && !context.settings && !(screen && context.skillList) && row.menu != Menu::None) {
 		const bool list = row.menu == Menu::ListNext || row.menu == Menu::ListPrevious;
 		if (hold && row.where == Where::Play) return {.kept = true, .command = row.command, .menu = row.menu, .hold = HoldChange::Track};
 		if (!list || context.menuList) return {.kept = true, .menu = row.menu};
 	}
 	if (inMenu && context.controlShift && PageJump(row.command)) return {.kept = true};
 	if (row.command == Command::None) return {};
-	if (context.editing && (row.command == Command::Swap || row.command == Command::LeftSkill)) return {};
+	if (context.editing && row.command == Command::Swap) return {};
+	if (screen) {
+		if (context.typing || context.menuBox || context.editing || (!context.playing && !context.menu)) return {};
+		// With the settings list over a menu the key's work there rests; it opens nothing instead.
+		if (inMenu && row.menu != Menu::None && (context.settings || !context.skillList)) return {.kept = true};
+	}
 	const bool playOnly = row.where == Where::Play || row.where == Where::PlayAsShift;
 	if (playOnly && (!context.playing || context.typing)) return {};
 	if (row.where == Where::PlayAsShift && modifier != Modifier::Shift) return {};
-	return {.kept = true, .command = row.command, .hold = hold ? HoldChange::Begin : HoldChange::None};
+	return {.kept = true, .command = row.command, .hold = hold ? HoldChange::Begin : once ? HoldChange::Once : HoldChange::None};
 }
 }

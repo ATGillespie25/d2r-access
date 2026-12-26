@@ -22,6 +22,7 @@ enum class Where : uint8_t {
 	Play,         // in play only
 	PlayAsShift,  // in play, and only while the key is pressed with Shift, the game's own stand still
 	Anywhere,     // in play, in menus and out of a game
+	Screens,      // in play and in menus, but never while a text is typed: opens a screen of the game
 	SettingsList, // while the settings list is open
 };
 
@@ -44,19 +45,21 @@ struct Context {
 	bool menu = false;         // a menu is up
 	bool menuBox = false;      // the menu's cursor is on a box of text
 	bool menuList = false;     // Tab steps through the menu as a list
+	bool skillList = false;    // the game's list of skills is open, for either hand
 	bool settings = false;     // the settings list is open
 	bool editing = false;      // the game says it is editing a text
 	bool controlShift = false; // Ctrl and Shift are both down, which no binding can say
 };
 
-enum class HoldChange : uint8_t { None, Track, Begin, End };
+enum class HoldChange : uint8_t { None, Track, Begin, Once, End };
 
 struct Verdict {
 	bool kept = false; // the mod's: the game does not get the key
 	Play::Command command = Play::Command::None;
 	Menu menu = Menu::None;
 	// Track: the hold is down and does nothing by itself. Begin: down, and its command begins.
-	// After either, only the first press of the key counts: a held key repeats its press.
+	// Once: no hold, but its command is done once a press.
+	// After any of these, only the first press of the key counts: a held key repeats its press.
 	HoldChange hold = HoldChange::None;
 };
 

@@ -26,15 +26,16 @@ public:
 	// The oldest one waiting; one an update, so two pressed together are both carried out.
 	Command Take(bool inPlay);
 
-	// A hold goes down. True for the first press only: a held key repeats its press. `key` is
-	// the key's code, for ReleaseLost; 0 for a device that always reports its releases.
-	bool Down(Command hold, uint32_t key);
-	void Up(Command hold);
-	bool Held(Command hold) const;
+	// A hold, or what a key does once a press, goes down. True for the first press only: a held key
+	// repeats its press. `key` is the key's code, for ReleaseLost; 0 for a device that always
+	// reports its releases.
+	bool Down(Command command, uint32_t key);
+	void Up(Command command);
+	bool Held(Command command) const;
 	// Asks the update to begin what the hold does, and takes that request, once.
 	void Begin(Command hold);
 	bool TakeBegun(Command hold);
-	// Lets go of the holds whose key is no longer down though nobody said it came up: the
+	// Lets go of those whose key is no longer down though nobody said it came up: the
 	// window lost focus, or a menu took the keyboard.
 	void ReleaseLost(bool (*down)(uint32_t key));
 	void ReleaseHolds();
@@ -43,12 +44,12 @@ public:
 
 private:
 	struct Hold { bool held = false, begun = false; uint32_t key = 0; };
-	Hold* Of(Command hold);
+	Hold* Of(Command command);
 
 	mutable std::mutex mutex_;
 	std::array<Command, Capacity> waiting_{};
 	size_t count_ = 0;
 	Command deferred_ = Command::None;
-	std::array<Hold, std::size(Holds)> holds_{};
+	std::array<Hold, std::size(Holds) + std::size(Onces)> holds_{};
 };
 }

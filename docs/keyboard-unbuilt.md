@@ -193,7 +193,7 @@ game.
 
 ## 1. Choosing the skill for each hand: built, not measured
 
-**The keys:** the game's S opens the list for the right hand; **Shift+S**
+**The keys,** since 2026-12-26 Alt+S for the right hand and Alt+A for the left; then: the game's S opens the list for the right hand; **Shift+S**
 (the user, 2026-09-27: *"a key to open it is fine. shift+s"*) opens it for the
 left, in play as in a menu, by a click on the HUD's `LeftSkillButton`. The
 same key shuts it. In the list the arrows move from skill to skill, A puts

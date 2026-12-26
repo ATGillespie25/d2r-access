@@ -21,6 +21,10 @@ void Register(const D2RL::PluginContext* context);
 void EnterLevel();
 // False when the game did not take the order.
 bool Order(const Lifecycle& state, const Radar::World& world, Radar::Position order, uint64_t now);
+// Alt+R and Ctrl+S `run`: whether the orders are to run. The game's own switch is not read here: it
+// tells what a click of the mouse does, and these orders say it for themselves. Any thread.
+bool Runs();
+void SetRuns(bool on);
 // Takes markers no unit stands on any more off the game's map; `beside`: those round the character.
 void TakeOffMarkers(const Lifecycle& state, const Radar::World& world, bool beside);
 // Log only, no change to the walk: an order the character did not move on is

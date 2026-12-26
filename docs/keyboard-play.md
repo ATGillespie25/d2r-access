@@ -18,9 +18,10 @@ In play:
 | arrows (held) | walk |
 | A / W (held) | fight with the left / right skill: the [current target](current-target.md), else the nearest enemy |
 | Y | swap weapons |
-| Shift+S | the list of skills for the left hand; the game's S opens the right hand's |
+| Alt+S, Alt+A | the list of skills for the right hand, the left hand |
+| Alt+Q, Alt+C, Alt+R | quest log, character screen, run or walk |
 | Tab, Shift+Tab | next / previous monster |
-| D | act on the current target; with none, walk up to the nearest usable thing and use it |
+| F | act on the current target; with none, walk up to the nearest usable thing and use it |
 | Shift+Home | walk to the current target |
 | H | walk to the nearest unexplored area |
 | Ctrl+R | retreat: walk back to the way you came into the level, and stop beside it |
@@ -49,7 +50,7 @@ In a menu:
 | D | right click where the cursor is (W until the user moved it, 2026-09-27) |
 | Shift+A, Ctrl+A, Shift+D | the same click with the key held, which the game sees: Shift + left click equips, Ctrl + left click sells, moves or drops |
 | Y | swap weapons |
-| Shift+S | the list of skills for the left hand, or shut it |
+| Alt+A, Alt+S in the list of skills | the left hand's list, the right hand's, or shut it |
 | backslash | say it again |
 | Ctrl + up, down | the line before, the line after, of what the cursor is on |
 | Ctrl + left, right | its first line, its last line |
@@ -298,7 +299,7 @@ off.
 | question | the log line |
 |---|---|
 | Is the game in play with no menu open? | no `[survey] request ignored: not in play`, no `[radar] status=dialogue`, and `[actions] run to` when an arrow is held |
-| Does Shift+S open the list for the left hand? | `[cursor] left skill: the HUD's button is clicked`, `OpenPanel SkillSelect`, `[cursor] the list of skills is open for the left hand; said "..."` |
+| Does Alt+A open the list for the left hand? | `[cursor] screen: the HUD's LeftSkillButton is clicked`, `OpenPanel SkillSelect`, `[cursor] the list of skills is open for the left hand; said "..."` |
 | Is a skill named, in the list and in the tree? | `[cursor] skill id=.. ".."` on each move; then an `[interaction]` line with the tooltip, or `[cursor] no reader named it; said "<the skill>"` |
 | Are the skills of the tree places? | `[cursor] thing SkillButton3 0,0 (ButtonWidget) rect ...`, ten to a page; the size of the rectangle is the icon's |
 | Was a step made for a place? | `[cursor] a step made for what the arrows miss: from X right to Y`. None is expected in the skill tree |

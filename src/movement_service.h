@@ -1,10 +1,12 @@
 #pragma once
 
+#include "entity_radar.h"
 #include "play_lifecycle.h"
 
 #include <D2RLPlugin/api.h>
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 // The one owner of what the character is doing: walks to the target, uses and retreats.
@@ -12,7 +14,7 @@
 namespace D2RAccess::MovementService {
 using Play::Lifecycle;
 
-enum class Mode { Idle, Walk, Interact, Explore, Retreat, Fight };
+enum class Mode { Idle, Walk, Interact, Explore, Retreat, Approach, Fight }; // Approach: to an enemy, to strike it
 
 void Register(const D2RL::PluginContext* context);
 void Reset();
@@ -33,7 +35,11 @@ const std::vector<uint64_t>& GivenUp();
 
 // ---- what a command begins ----
 void BeginWalk(const Lifecycle& state);
-void BeginUse(const Lifecycle& state);
+// `usePad`: a teleport pad on the way is used when the character already stands beside it.
+void WalkTo(const Lifecycle& state, const EntityRadar::Entity target, bool usePad);
+// Walks up to a thing and uses it. `reachable`: a way to it on the loaded floor is known already.
+void Use(const Lifecycle& state, const EntityRadar::Entity target, bool reachable);
+void Approach(const Lifecycle& state, const EntityRadar::Entity enemy);
 void BeginRetreat(const Lifecycle& state);
 
 // ---- every update, in this order ----
@@ -42,7 +48,9 @@ void EnterLevel();
 void Sweep(const Lifecycle& state, uint64_t now);
 void Sent(const Lifecycle& state, uint64_t now);
 void WalkOn(const Lifecycle& state, uint64_t now);
-void Walk(const Lifecycle& state, uint64_t now); // every mode but a fight's, when Due
+// Every mode but a fight's, when Due. The enemy of an Approach, once it is on screen and can be walked
+// to: the walk is over, and the rest is CombatService::Strike.
+std::optional<EntityRadar::Entity> Walk(const Lifecycle& state, uint64_t now);
 
 // A way out used is no longer being taken: another game. Any thread.
 void ForgetWarp();

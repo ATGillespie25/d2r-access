@@ -10,6 +10,7 @@
 #include "equipment_census.h"
 #include "generated/level_flags.h"
 #include "generated/skill_attacks.h"
+#include "ground_item_layout.h"
 #include "keyboard_service.h"
 #include "movement_service.h"
 #include "native_entities.h"
@@ -27,6 +28,7 @@
 #include "zone_transitions.h"
 
 #include <windows.h>
+#include <algorithm>
 #include <cstdio>
 #include <optional>
 #include <string>
@@ -56,6 +58,7 @@ constexpr uint64_t GearMs = 1000;     // how often the weapon in hand is looked 
 constexpr double MeleeReach = 3;      // a blow lands from this near
 constexpr uint64_t BackMs = 1500;     // how long one fall back may take before the fight goes on
 constexpr double RangedReach = 24;    // a shot or a spell is loosed from this near: see docs/keyboard-actions.md
+constexpr uint64_t ChaseMs = 8000;    // one blow may take this long to be struck, the walk up to it included
 
 const D2RL::PluginContext* g_context = nullptr;
 Hand g_hand = Hand::Left;
@@ -73,6 +76,9 @@ CombatTarget::Spacing g_spacing;
 bool g_saidNone = false;    // "no enemies" was said for this hold
 uint32_t g_saidOutOfReach = 0; // the monster last said to be out of reach
 bool g_shooting = false;    // a bow or crossbow is in hand
+// The act key's one blow, while it is on its way.
+struct Blow { CurrentTarget::Tracked at; bool inPlace = false; uint64_t since = 0; };
+std::optional<Blow> g_blow;
 
 // Whether the weapon in hand shoots, looked at once a second.
 bool Shooting(const D2RL::PluginContext* context, uint64_t now) {
@@ -114,14 +120,14 @@ std::optional<uint32_t> NearestCorpse(const Lifecycle& state) {
 }
 
 // Aimed at the nearest usable corpse, as the pointer or the pad's aim would: the game casts nothing at a bare cell.
-void CastOnCorpse(const Lifecycle& state, Hand hand, int skill) {
+bool CastOnCorpse(const Lifecycle& state, Hand hand, int skill) {
 	if (const auto corpse = NearestCorpse(state)) {
 		AsyncLog::InfoF(g_context, "[keyboard] skill %d on the corpse id=%u", skill, *corpse);
-		(void)NativeActions::SkillOn(hand, Unit::Monster, *corpse);
-		return;
+		return NativeActions::SkillOn(hand, Unit::Monster, *corpse);
 	}
 	AsyncLog::InfoF(g_context, "[keyboard] skill %d: no usable corpse on screen", skill);
 	ScreenReader::Speak(Format(Strings::Current().usableCorpses, 0), true);
+	return false;
 }
 
 // What an attack's aim has to tell, in one phrase so no part cuts another off: the enemy lost,
@@ -167,7 +173,7 @@ bool AimQuickCast(int skill) {
 // the skill being in hand by now.
 void QuickCastOnCorpse(int skill) {
 	if (!KeyboardService::Playing() || !Generated::SkillTargetsCorpse(skill)) return;
-	CastOnCorpse(KeyboardService::State(), NativeActions::SelectedSkill(Hand::Left) == skill ? Hand::Left : Hand::Right, skill);
+	(void)CastOnCorpse(KeyboardService::State(), NativeActions::SelectedSkill(Hand::Left) == skill ? Hand::Left : Hand::Right, skill);
 }
 
 namespace {
@@ -195,32 +201,116 @@ void CastTeleport(const Lifecycle& state, Hand hand) {
 	if (NativeActions::SkillAt(hand, aim.aim))
 		TeleportProbe::Cast(world.player, aim.aim, "toward " + target.name);
 }
-}
-
-void BeginFight(const D2RL::PluginContext* context, const Lifecycle& state, Hand hand, uint64_t now) {
-	if (!MovementService::Ready()) return;
+// A skill that is no attack is cast once and there is nothing to fight on with: whether the game was
+// given the cast, and nothing said of it yet. Absent for an attack.
+std::optional<bool> CastOnce(const Lifecycle& state, Hand hand) {
 	const int skill = NativeActions::SelectedSkill(hand);
 	if (skill == TeleportAim::Skill) {
 		MovementService::End("teleport", true);
 		CastTeleport(state, hand);
-		return;
+		return false; // TeleportProbe tells where it landed
 	}
 	if (Generated::SkillTargetsCorpse(skill)) {
 		MovementService::End("corpse skill", true);
-		CastOnCorpse(state, hand, skill);
+		return CastOnCorpse(state, hand, skill);
+	}
+	if (KindOf(hand) != Generated::SkillAttack::None) return std::nullopt;
+	// Not an attack: a cry, an armour, a summons. Used once. A self buff needs
+	// neither terrain nor an enemy; the game owns town, mana and form rules.
+	MovementService::End("one-shot skill", true);
+	AsyncLog::InfoF(g_context, "[keyboard] skill %d is not an attack: used once", skill);
+	if (!Generated::SkillRequiresEnemy(skill)) return NativeActions::SkillHere(hand);
+	// Some non-attacks (Blood Oath) still need a hostile unit.
+	const auto enemy = AimCast(state, skill);
+	return enemy && NativeActions::SkillOn(hand, static_cast<Unit>(enemy->unit), enemy->id);
+}
+
+// One step of the walk up to an enemy; false when there is no way to come nearer.
+bool Close(const Lifecycle& state, const Scene& scene, const Entity& enemy, double range, uint64_t now) {
+	Beacon::Settings settings;
+	settings.arrivalDistance = range;
+	const auto route = Beacon::FindRoute(scene.world, enemy.position, settings);
+	AutoWalk::Settings closing;
+	closing.headwayMs = 0; // a monster backing off keeps its distance: no stall of the walk
+	const auto step = route.path.empty() ? AutoWalk::Step{AutoWalk::Event::Blocked, {}}
+		: g_walker.Tick(scene.world, route.path, now, closing);
+	if (step.event == AutoWalk::Event::Order) {
+		g_closing = true;
+		(void)WalkOrders::Order(state, scene.world, step.order, now);
+	}
+	return step.event != AutoWalk::Event::Blocked;
+}
+
+// The one blow is not to be: it ends here, and why is said.
+void GiveUpBlow(const char* reason, const std::string& said) {
+	MovementService::End(reason, std::exchange(g_closing, false));
+	g_blow.reset();
+	ScreenReader::Speak(said, true);
+}
+
+// The blow on its way: up to the enemy, then struck once, as soon as the character is free to.
+void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
+	const auto& strings = Strings::Current();
+	auto& followed = g_blow->at;
+	const Entity known = followed.entity;
+	const std::string name = Play::NameOf(known);
+	const auto outOfReach = [&](const char* why) { GiveUpBlow(why, Format(strings.targetOutOfReach, name.c_str())); };
+	const bool late = now - g_blow->since >= ChaseMs;
+	Scene scene;
+	if (!Look(state, scene, false)) {
+		if (late) GiveUpBlow("strike: the world cannot be read", strings.terrainUnavailable);
 		return;
 	}
-	if (KindOf(hand) == Generated::SkillAttack::None) {
-		// Not an attack: a cry, an armour, a summons. Used once. A self buff needs
-		// neither terrain nor an enemy; the game owns town, mana and form rules.
-		MovementService::End("one-shot skill", true);
-		AsyncLog::InfoF(g_context, "[keyboard] skill %d is not an attack: used once", skill);
-		if (Generated::SkillRequiresEnemy(skill)) {
-			// Some non-attacks (Blood Oath) still need a hostile unit.
-			if (const auto enemy = AimCast(state, skill)) (void)NativeActions::SkillOn(hand, static_cast<Unit>(enemy->unit), enemy->id);
-		} else (void)NativeActions::SkillHere(hand);
+	CurrentTarget::Observe(followed, ReadingOf(state, scene, &known, true));
+	if (followed.loss != CurrentTarget::Loss::None) {
+		const auto loss = followed.loss;
+		TargetService::Finish(known, "lost before the blow, and said so");
+		GiveUpBlow("strike: its enemy is gone", TargetService::LossText(loss, name));
 		return;
 	}
+	const auto ranked = Monsters(scene);
+	const auto at = std::ranges::find_if(ranked, [&](const auto& monster) { return CurrentTarget::Same(monster.entity, followed.entity); });
+	if (at == ranked.end() || late) { outOfReach(late ? "strike: took too long" : "strike: off the screen"); return; }
+	// An order given in the middle of a blow is lost: this one waits its turn.
+	if (const auto body = NativeActions::ReadMoveState(); body.read && GroundItemLayout::Acts(body.mode)) return;
+	if (!g_blow->inPlace) {
+		const auto reach = ReachOf(context, Hand::Left, now);
+		switch (CombatTarget::Decide(*at, reach)) {
+		case CombatTarget::Move::Strike: break;
+		case CombatTarget::Move::Close:
+			if (!g_closing) ScreenReader::Speak(name, true); // the blow is a while off: heard at once what it is for
+			if (!Close(state, scene, at->entity, reach.range, now)) outOfReach("strike: no way nearer");
+			return;
+		case CombatTarget::Move::Unreachable: outOfReach("strike: no way"); return;
+		}
+	}
+	const bool sent = NativeActions::SkillOn(Hand::Left, static_cast<Unit>(at->entity.unit), at->entity.id, g_blow->inPlace);
+	AsyncLog::InfoF(context, "[keyboard] strike: id=%u in_place=%u sent=%u name=%s", at->entity.id, g_blow->inPlace ? 1u : 0u, sent ? 1u : 0u, name.c_str());
+	if (!sent) { GiveUpBlow("strike: not taken", strings.actionsUnavailable); return; }
+	g_closing = false;
+	MovementService::End("struck", false);
+	g_blow.reset();
+}
+}
+
+void Strike(const Lifecycle& state, const Entity& enemy, bool inPlace, uint64_t now) {
+	if (!MovementService::Ready()) return;
+	g_blow.reset();
+	if (CastOnce(state, Hand::Left)) return;
+	MovementService::End("strike", false);
+	g_hand = Hand::Left;
+	g_blow = Blow{.inPlace = inPlace, .since = now};
+	g_blow->at.entity = enemy;
+	MovementService::StartFight();
+	g_walker.Start();
+	g_closing = g_backing = false;
+}
+bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
+
+void BeginFight(const D2RL::PluginContext* context, const Lifecycle& state, Hand hand, uint64_t now) {
+	if (!MovementService::Ready()) return;
+	g_blow.reset();
+	if (CastOnce(state, hand)) return;
 	MovementService::End("fight", false);
 	g_hand = hand;
 	MovementService::StartFight();
@@ -234,10 +324,11 @@ void BeginFight(const D2RL::PluginContext* context, const Lifecycle& state, Hand
 	g_nextStrike = 0;
 	const auto reach = ReachOf(context, hand, now);
 	AsyncLog::InfoF(g_context, "[keyboard] fight: hand=%s skill=%d ranged=%u reach=%.0f", hand == Hand::Left ? "left" : "right",
-		skill, reach.ranged ? 1u : 0u, reach.range);
+		NativeActions::SelectedSkill(hand), reach.ranged ? 1u : 0u, reach.range);
 }
 
 void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
+	if (g_blow) { StrikeOnce(context, state, now); return; }
 	const auto& strings = Strings::Current();
 	// Shift is the game's stand-still: polled here so it can change during a hold.
 	const bool stationary = g_hand == Hand::Left && (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
@@ -343,24 +434,13 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 			(void)NativeActions::SkillOn(g_hand, static_cast<Unit>(target->entity.unit), target->entity.id);
 		}
 		break;
-	case CombatTarget::Move::Close: {
-		Beacon::Settings settings;
-		settings.arrivalDistance = reach.range;
-		const auto route = Beacon::FindRoute(scene.world, target->entity.position, settings);
-		AutoWalk::Settings closing;
-		closing.headwayMs = 0; // a monster backing off keeps its distance: no stall of the walk
-		const auto step = route.path.empty() ? AutoWalk::Step{AutoWalk::Event::Blocked, {}}
-			: g_walker.Tick(scene.world, route.path, now, closing);
-		if (step.event == AutoWalk::Event::Order) {
-			g_closing = true;
-			(void)WalkOrders::Order(state, scene.world, step.order, now);
-		} else if (step.event == AutoWalk::Event::Blocked && g_saidOutOfReach != target->entity.id) {
+	case CombatTarget::Move::Close:
+		if (!Close(state, scene, target->entity, reach.range, now) && g_saidOutOfReach != target->entity.id) {
 			g_saidOutOfReach = target->entity.id;
 			ScreenReader::Tell(Format(strings.targetOutOfReach, target->entity.name.c_str()), {"fight", {0}});
 			g_walker.Start();
 		}
 		break;
-	}
 	case CombatTarget::Move::Unreachable:
 		if (g_saidOutOfReach != target->entity.id) {
 			g_saidOutOfReach = target->entity.id;
@@ -379,7 +459,10 @@ void Release() {
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }
 
-void Clear() noexcept { g_attack.Clear(); }
+void Clear() noexcept {
+	g_attack.Clear();
+	g_blow.reset();
+}
 
 void Reset() {
 	Clear();

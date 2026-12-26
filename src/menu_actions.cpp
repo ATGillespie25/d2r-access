@@ -66,6 +66,23 @@ constexpr MiniMenu Menus[] = {
 	{"MiniMenuSkillTree", "SkillsTreePanel"}, {"MiniMenuQuestLog", "QuestLogPanel"}, {"MiniMenuPauseMenu", "PauseLayout"},
 };
 constexpr std::string_view ReturnToGame = "ReturnToGame";
+constexpr std::string_view PauseMenu = "PauseLayout"; // the start of its name
+
+std::string_view ButtonOf(KeyboardMenu::GameScreen screen) {
+	using KeyboardMenu::GameScreen;
+	switch (screen) {
+	case GameScreen::QuestLog:    return "MiniMenuQuestLog";
+	case GameScreen::Character:   return "MiniMenuCharacter";
+	case GameScreen::RightSkills: return RightSkill;
+	case GameScreen::LeftSkills:  return LeftSkill;
+	}
+	return {};
+}
+// The game menu and a dialog take every click, whatever is drawn under them.
+bool Covered() {
+	return std::ranges::any_of(PanelState::OpenPanels(), [](const std::string& name) {
+		return name.starts_with(PauseMenu) || name.ends_with(MenuModel::ModalSuffix); });
+}
 
 uint64_t g_lastClick = 0;
 uint64_t g_lastFill = 0;
@@ -276,13 +293,14 @@ bool Press(const D2RL::PluginContext* context, std::string_view button) {
 	return false;
 }
 
-bool LeftSkillList(const D2RL::PluginContext* context) {
+bool Screen(const D2RL::PluginContext* context, KeyboardMenu::GameScreen screen) {
 	const uint64_t now = GetTickCount64();
-	const uintptr_t hud = MenuKeys::Foreground() ? NativeWidgets::FindPanel(Hud) : 0;
-	const uintptr_t button = hud && NativeUi::Visible(hud) ? FindNamed(hud, LeftSkill, false, 0) : 0;
+	const std::string_view name = ButtonOf(screen);
+	const uintptr_t hud = MenuKeys::Foreground() && !Covered() ? NativeWidgets::FindPanel(Hud) : 0;
+	const uintptr_t button = hud && NativeUi::Visible(hud) ? FindNamed(hud, name, false, 0) : 0;
 	const auto rect = button ? NativeSkillNavigation::RectAt(button, NativeUi::FocusSelection(button)) : std::nullopt;
 	const bool there = rect && MenuModel::OnScreen(*rect);
-	AsyncLog::InfoF(context, "[cursor] left skill: the HUD's button %s", !button ? "is not shown" : !rect ? "has no rectangle"
+	AsyncLog::InfoF(context, "[cursor] screen: the HUD's %.*s %s", static_cast<int>(name.size()), name.data(), !button ? "is not shown" : !rect ? "has no rectangle"
 		: there ? "is clicked" : "is off the screen");
 	if (!there) return false;
 	MenuMouse::ClickAt(*rect, MenuMouse::Button::Left);

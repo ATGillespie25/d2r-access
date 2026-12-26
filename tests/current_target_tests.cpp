@@ -225,7 +225,7 @@ int main() {
 		holder.Observe(See(namesake));
 		Check(holder.Get()->loss == Loss::Missing && holder.Get()->entity.id == 1, "the third tells it is gone; another of its name is not taken for it");
 		Check(holder.Get()->namesake == 8, "but is noted for the log");
-		Check(ForUse(holder.Get()) == Act::Lost, "D then says so");
+		Check(ForUse(holder.Get()) == Act::Lost, "the act key then says so");
 		Check(Step(List(three), holder.Get(), 1) == 0, "and a step starts at the nearest");
 		auto chest = With(Thing(Kind::Object, 40, {110, 100}, "Chest", ObjectUnit));
 		chest.Observe(See(namesake, true));
@@ -305,13 +305,13 @@ int main() {
 		Check(ArrivalTakesOver(With(three[0], Source::Step, 900).Get(), pad, 1000), "it takes over from a target the walk had nothing to do with");
 		Check(!ArrivalTakesOver(With(three[0], Source::Step, 1500).Get(), pad, 1000), "but not from one chosen on the way");
 		const auto stairs = Thing(Kind::Exit, 80, {120, 100}, "Stairs", 5);
-		Check(ArrivalTakesOver(With(three[0], Source::Step, 900).Get(), stairs, 1000), "after a retreat D takes the way out, not back to the enemy fled from");
+		Check(ArrivalTakesOver(With(three[0], Source::Step, 900).Get(), stairs, 1000), "after a retreat the act key takes the way out, not back to the enemy fled from");
 	}
 	{
-		// What D does with each kind of target.
+		// What the act key does with each kind of target.
 		const auto act = [](Entity entity) { return ForUse(With(entity).Get()); };
 		Check(ForUse(nullptr) == Act::Nearest, "with none, the nearest usable thing");
-		Check(act(three[0]) == Act::Walk && !Usable(three[0]), "an enemy is walked to, never used");
+		Check(act(three[0]) == Act::Strike && !Usable(three[0]), "an enemy is struck, never used");
 		const auto friendly = Thing(Kind::Player, 300, {110, 100}, "Ann", PlayerUnit);
 		Check(act(friendly) == Act::Walk && !Usable(friendly), "a living player is walked to, never used");
 		const auto corpse = Thing(Kind::Corpse, 301, {110, 100}, "Your corpse", PlayerUnit);

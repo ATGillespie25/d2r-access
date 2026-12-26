@@ -66,6 +66,16 @@ int main() {
 	}
 	{
 		Requests requests;
+		Check(requests.Down(Command::Act, 'F') && !requests.Down(Command::Act, 'F'), "a key that does its work once a press is down once");
+		Check(requests.Down(Command::QuestLog, 'Q') && requests.Down(Command::Attack, 'A'), "beside the others");
+		requests.Up(Command::Act);
+		Check(requests.Down(Command::Act, 'F') && requests.Held(Command::QuestLog), "come up, the next press counts again");
+		requests.ReleaseLost([](uint32_t key) { return key == 'Q'; });
+		Check(!requests.Held(Command::Act) && requests.Held(Command::QuestLog), "its release is noticed too when nobody tells of it");
+		for (const Command once : D2RAccess::Play::Onces) Check(!D2RAccess::Play::IsHold(once), "nothing done once a press is a hold");
+	}
+	{
+		Requests requests;
 		requests.Post(Command::Swap);
 		requests.PostInPlay(Command::Explore);
 		(void)requests.Down(Command::Attack, 'A');

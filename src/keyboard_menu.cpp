@@ -144,7 +144,7 @@ bool Typing() { return MenuKeys::Typing(); }
 void Deliver(Act act) { MenuKeys::Deliver(act); }
 
 bool Press(const D2RL::PluginContext* context, std::string_view button) { return g_active.load() && MenuActions::Press(context, button); }
-bool LeftSkillList(const D2RL::PluginContext* context) { return MenuActions::LeftSkillList(context); }
+bool Screen(const D2RL::PluginContext* context, GameScreen screen) { return MenuActions::Screen(context, screen); }
 bool Sort(const D2RL::PluginContext* context) { return g_active.load() && MenuActions::Sort(context); }
 bool FillBelt(const D2RL::PluginContext* context) { return g_active.load() && MenuActions::FillBelt(context); }
 

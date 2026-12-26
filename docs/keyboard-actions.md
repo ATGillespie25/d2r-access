@@ -150,9 +150,9 @@ client never sends a skill for them.
 - Server, `0x4B0F80` (13-byte message): needs the object selectable in its
   mode, then runs its OperateFn. No IsAttackable test.
 
-So D needs no change: `NativeActions::Interact` already calls `PlayerCommand`
+So the act key (D then, F now) needs no change: `NativeActions::Interact` already calls `PlayerCommand`
 with `0x41, 2, id`, and `0xFA180`, whose fingerprint the plugin checks, makes
-these checks itself. The game counts hits, so the player presses D once per hit:
+these checks itself. The game counts hits, so the player presses F once per hit:
 two for the Orb (`0x5E9DE0`), three for the Hellforge (classic code; not read here).
 
 ## The message path, for reference
@@ -184,7 +184,7 @@ break it.
 | What does controller play send? | play with the pad; the hook logs each command the game issues |
 | Does a walk work with the path in the controller's kind (`0x11`)? | `access-actions run` right after moving with the stick |
 | How far does a ranged skill carry? | not in `skills.txt`; the reach is one policy distance until measured |
-| Does D at the Orb or Hellforge play the swing and count a hit? | press D beside them with the item in hand; the log shows `[actions] interact with` and the quest advances |
+| Does F at the Orb or Hellforge play the swing and count a hit? | press F beside them with the item in hand; the log shows `[actions] interact with` and the quest advances |
 
 The working files of the two static passes are kept in the workspace, outside
 this repository, under `re/actions/`.
@@ -193,9 +193,9 @@ this repository, under `re/actions/`.
 
 A tester pressed D twice quickly on a town portal and the game closed (client asserts: the control
 unit in town, a warp to an unknown room, no act). The use command goes straight to the game, which
-has no guard against a second warp in flight. `WarpGuard::Busy` keeps D (and a walk ending at an exit)
+has no guard against a second warp in flight. `WarpGuard::Busy` keeps the act key (and a walk ending at an exit)
 off any portal, stairs or passage from the use until 3 s after the level or act changes (also after a
-change triggered without D, such as a waypoint or click), or for 5 s if it never does; logged
+change triggered without it, such as a waypoint or click), or for 5 s if it never does; logged
 `[keyboard] ... a way out is still being taken`. Waypoints are left out: they open a menu.
 
 ## Skills aimed at a corpse

@@ -103,8 +103,11 @@ package). The full lists are in the package's `README.html`, and in
 | BACK + RB | Ctrl+S | The mod's settings list |
 | BACK + right stick left / right | Alt+K / Alt+L | Tutorial: previous / next message; Alt+J its first |
 | — | Ctrl+T | Radar status (on or off in the settings list) |
-| — | Tab, H, J, K, L, semicolon, apostrophe | Choose the next enemy on screen, unexplored ground, loot, object, way out, player or townsperson, nearest first, and hear where it is. With Shift, back one. You stay where you are; D goes there |
-| — | D | Act on what you last chose, with the scanner or any key: use it, or walk up to an enemy or a friend. With nothing chosen, walk to the nearest usable thing and use it |
+| — | Tab, H, J, K, L, semicolon, apostrophe | Choose the next enemy on screen, unexplored ground, loot, object, way out, player or townsperson, nearest first, and hear where it is. With Shift, back one. You stay where you are; F goes there |
+| — | F | Act on what you last chose, with the scanner or any key, however far: use it, strike an enemy once, or walk to a friend or unexplored ground. With nothing chosen, walk to the nearest usable thing and use it. Shift+F strikes from where you stand |
+| — | Alt+Q / Alt+C | Quest log / character screen, open or shut |
+| — | Alt+S / Alt+A | The list of skills for the right / left hand, open or shut. In a menu, sort / left click with Alt |
+| — | Alt+R | Run or walk |
 | — | A / W, held | Fight with the left / right skill: the enemy you chose, else the nearest; a buff or a summon is cast once where you stand |
 | — | Shift+A, held | Attack in place with the left skill: no walking up, no falling back |
 | — | F1 to F8 | The game's skill keys; the mod says the skill when it changes |

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "keyboard_menu.h"
 #include "menu_mouse.h"
 
 #include <D2RLPlugin/api.h>
@@ -37,5 +38,5 @@ bool Press(const D2RL::PluginContext* context, std::string_view button);
 bool Sort(const D2RL::PluginContext* context);
 bool FillBelt(const D2RL::PluginContext* context);
 // In play as well.
-bool LeftSkillList(const D2RL::PluginContext* context);
+bool Screen(const D2RL::PluginContext* context, KeyboardMenu::GameScreen screen);
 }

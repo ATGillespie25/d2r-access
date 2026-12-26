@@ -28,6 +28,7 @@ bool Games(const Verdict& verdict) { return !verdict.kept && verdict.command == 
 
 const Context InPlay{.playing = true};
 const Context InMenu{.menu = true, .menuList = true};
+const Context InSkillList{.menu = true, .menuList = true, .skillList = true};
 
 // The keys, and what they do in play and in a menu, as they were when the table was made.
 struct Today { const char* id; Key key; Modifier modifier; Command play; Menu menu; };
@@ -48,7 +49,8 @@ constexpr Today Layout[] = {
 	{"jump-player-previous", Key::Semicolon, Modifier::Shift, Command::PlayerPrevious, Menu::None},
 	{"jump-town-next", Key::Quote, Modifier::None, Command::TownNext, Menu::None},
 	{"jump-town-previous", Key::Quote, Modifier::Shift, Command::TownPrevious, Menu::None},
-	{"keyboard-use", Key::D, Modifier::None, Command::Interact, Menu::ClickRight},
+	{"act", Key::F, Modifier::None, Command::Act, Menu::None},
+	{"act-in-place", Key::F, Modifier::Shift, Command::ActInPlace, Menu::None},
 	{"keyboard-walk", Key::Home, Modifier::Shift, Command::WalkToTarget, Menu::None},
 	{"keyboard-retreat", Key::R, Modifier::Control, Command::Retreat, Menu::RepairAll},
 	{"keyboard-stop", Key::End, Modifier::None, Command::Stop, Menu::MenuNext},
@@ -65,19 +67,22 @@ constexpr Today Layout[] = {
 	{"keyboard-stash-page-next", Key::PageDown, Modifier::Alt, Command::None, Menu::PageNext},
 	{"keyboard-repeat", Key::Home, Modifier::None, Command::Repeat, Menu::MenuPrevious},
 	{"keyboard-swap", Key::Y, Modifier::None, Command::Swap, Menu::None},
-	{"keyboard-left-skill", Key::S, Modifier::Shift, Command::LeftSkill, Menu::None},
+	{"screen-quest-log", Key::Q, Modifier::Alt, Command::QuestLog, Menu::None},
+	{"screen-character", Key::C, Modifier::Alt, Command::CharacterScreen, Menu::None},
+	{"skill-list-right", Key::S, Modifier::Alt, Command::RightSkills, Menu::Sort},
+	{"skill-list-left", Key::A, Modifier::Alt, Command::LeftSkills, Menu::ClickLeft},
+	{"run-or-walk", Key::R, Modifier::Alt, Command::RunOrWalk, Menu::None},
 	{"keyboard-settings", Key::S, Modifier::Control, Command::Settings, Menu::None},
 	{"keyboard-settings-change", Key::Space, Modifier::None, Command::None, Menu::None},
 	{"keyboard-settings-back", Key::Backspace, Modifier::None, Command::None, Menu::None},
 	{"keyboard-settings-lower", Key::Space, Modifier::Shift, Command::None, Menu::None},
 	{"keyboard-click-shift", Key::A, Modifier::Shift, Command::Attack, Menu::ClickLeft},
 	{"keyboard-click-control", Key::A, Modifier::Control, Command::None, Menu::ClickLeft},
-	{"keyboard-click-alt", Key::A, Modifier::Alt, Command::None, Menu::ClickLeft},
+	{"menu-right-click", Key::D, Modifier::None, Command::None, Menu::ClickRight},
 	{"keyboard-right-click-shift", Key::D, Modifier::Shift, Command::None, Menu::ClickRight},
 	{"keyboard-right-click-control", Key::D, Modifier::Control, Command::None, Menu::ClickRight},
 	{"keyboard-right-click-alt", Key::D, Modifier::Alt, Command::None, Menu::ClickRight},
 	{"keyboard-transmute", Key::T, Modifier::Alt, Command::None, Menu::Transmute},
-	{"keyboard-sort", Key::S, Modifier::Alt, Command::None, Menu::Sort},
 	{"keyboard-fill-belt", Key::F, Modifier::Alt, Command::None, Menu::FillBelt},
 	{"keyboard-repair", Key::R, Modifier::Shift, Command::None, Menu::Repair},
 };
@@ -97,7 +102,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 48 + 26, "every key registered today is in the tables");
+	Check(all.size() == 52 + 26, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.
@@ -123,11 +128,12 @@ void TodaysKeysResolveAsTheyDid() {
 		Check(row.key.key == today.key && row.key.modifier == today.modifier, id + " is on its key");
 		const Verdict play = Press(row, InPlay);
 		Check(play.command == today.play && play.menu == Menu::None && play.kept == (today.play != Command::None), id + " in play");
-		Check(play.hold == (Play::IsHold(today.play) ? HoldChange::Begin : HoldChange::None), id + " is held only to fight");
+		Check(play.hold == (Play::IsHold(today.play) ? HoldChange::Begin : Play::IsOnce(today.play) ? HoldChange::Once : HoldChange::None),
+			id + " is held only to fight, and an act is done once a press");
 		const Verdict menu = Press(row, InMenu);
 		Check(menu.menu == today.menu, id + " in a menu");
 		if (today.menu != Menu::None) Check(menu.kept, id + " is the menu's");
-		else if (row.where == Where::Anywhere) Check(menu.kept && menu.command == today.play, id + " works in a menu as in play");
+		else if (row.where == Where::Anywhere || row.where == Where::Screens) Check(menu.kept && menu.command == today.play, id + " works in a menu as in play");
 		else Check(Games(menu), id + " is the game's in a menu");
 		Check(menu.hold != HoldChange::Begin, id + " starts no fight in a menu");
 		Check(Games(Press(row, {.cinematic = true, .playing = true})), id + " is the game's in a cinematic");
@@ -143,8 +149,7 @@ void TodaysKeysResolveAsTheyDid() {
 	}
 	Check(Press(Find("keyboard-swap"), {}).command == Command::Swap, "the keys that work anywhere do with no menu up");
 	Check(Games(Press(Find("jump-unexplored-next"), {})), "and the ones of play do not");
-	Check(Games(Press(Find("keyboard-swap"), {.editing = true})) && Games(Press(Find("keyboard-left-skill"), {.menu = true, .editing = true})),
-		"a text the game edits out of play takes the letters that work anywhere");
+	Check(Games(Press(Find("keyboard-swap"), {.editing = true})), "a text the game edits out of play takes the letters that work anywhere");
 	// The game reads Shift as standing still, whatever row the player put it on.
 	Check(Resolve(Find("keyboard-click-control"), true, Modifier::Shift, InPlay).hold == HoldChange::Begin, "Shift with the click key strikes in place");
 	Check(Games(Resolve(Find("keyboard-click-shift"), true, Modifier::Control, InPlay)), "without Shift the click key is the game's in play");
@@ -159,7 +164,12 @@ void TheSettingsList() {
 			Check(Press(Find(id), context).command == command, "the open list has its keys, over a menu's box of text too");
 	const Context over{.menu = true, .menuList = true, .settings = true};
 	Check(Press(Find("keyboard-read-next"), over).command == Command::ReadNext, "the page keys step through the list over a menu");
-	Check(Games(Press(Find("keyboard-sort"), over)) && Games(Press(Find("keyboard-use"), over)), "the menu's other keys rest meanwhile");
+	Check(Games(Press(Find("keyboard-transmute"), over)) && Games(Press(Find("menu-right-click"), over)), "the menu's other keys rest meanwhile");
+	for (const char* id : {"skill-list-right", "skill-list-left"})
+		for (const bool list : {false, true}) {
+			const Verdict rests = Press(Find(id), {.menu = true, .skillList = list, .settings = true});
+			Check(rests.kept && rests.command == Command::None && rests.menu == Menu::None, std::string(id) + " opens nothing over a menu under the settings list");
+		}
 }
 
 void ATextGetsItsKeys() {
@@ -173,17 +183,48 @@ void ATextGetsItsKeys() {
 			Check(Games(Press(row, {.playing = true, .typing = true, .settings = true})), id + " is chat's over the settings list too");
 			Check(Games(Press(row, {.menu = true, .menuBox = true, .menuList = true})), id + " is the menu box's");
 		} else Check(Press(row, {.menu = true, .menuBox = true, .menuList = true}).menu == Press(row, InMenu).menu, id + " types nothing in a menu's box");
+		if (row.where != Where::Screens) continue;
+		// Outside a menu's own keys, no screen opens over a text half typed.
+		if (row.menu == Menu::None) Check(Games(Press(row, {.menu = true, .menuBox = true})), id + " opens nothing over a box of text");
+		Check(Press(row, {.playing = true, .editing = true}).command == Command::None, id + " opens nothing while the game edits a text");
+	}
+}
+
+// The act key and the Alt row, wherever they are pressed.
+void ActsAndScreens() {
+	for (const auto& [id, command] : {std::pair{"act", Command::Act}, std::pair{"act-in-place", Command::ActInPlace}}) {
+		const Verdict play = Press(Find(id), InPlay);
+		Check(play.kept && play.command == command && play.hold == HoldChange::Once, std::string(id) + " acts once a press in play");
+		for (const Context& context : {InMenu, InSkillList, Context{}, Context{.playing = true, .typing = true}})
+			Check(Games(Press(Find(id), context)), std::string(id) + " is the game's anywhere else");
+	}
+	Check(Games(Press(Find("menu-right-click"), InPlay)), "D acts no more in play");
+	const std::pair<const char*, Command> screens[] = {{"screen-quest-log", Command::QuestLog}, {"screen-character", Command::CharacterScreen},
+		{"skill-list-right", Command::RightSkills}, {"skill-list-left", Command::LeftSkills}, {"run-or-walk", Command::RunOrWalk}};
+	for (const auto& [id, command] : screens) {
+		const Row& row = Find(id);
+		for (const Context& context : {InPlay, InSkillList}) {
+			const Verdict pressed = Press(row, context);
+			Check(pressed.kept && pressed.command == command && pressed.menu == Menu::None && pressed.hold == HoldChange::Once,
+				std::string(id) + " does the same in play and in the list of skills, once a press");
+		}
+		Check(Games(Press(row, {.playing = true, .typing = true})) && Games(Press(row, {})), std::string(id) + " leaves a line of chat, and what is no game, alone");
+	}
+	for (const auto& [id, menu] : {std::pair{"skill-list-right", Menu::Sort}, std::pair{"skill-list-left", Menu::ClickLeft}}) {
+		const Verdict pressed = Press(Find(id), InMenu);
+		Check(pressed.kept && pressed.menu == menu && pressed.command == Command::None && pressed.hold == HoldChange::None,
+			std::string(id) + " keeps its work in every other menu");
 	}
 }
 
 void ReleasesEndHolds() {
-	for (int bits = 0; bits < 1 << 9; ++bits) {
+	for (int bits = 0; bits < 1 << 10; ++bits) {
 		const auto on = [bits](int bit) { return (bits >> bit & 1) != 0; };
-		const Context context{on(0), on(1), on(2), on(3), on(4), on(5), on(6), on(7), on(8)};
+		const Context context{on(0), on(1), on(2), on(3), on(4), on(5), on(6), on(7), on(8), on(9)};
 		for (const Row& row : Rows()) {
 			const Verdict up = Resolve(row, false, row.key.modifier, context);
 			Check(!up.kept && up.menu == Menu::None, "a release is never kept from the game");
-			Check((up.hold == HoldChange::End) == Play::IsHold(row.command) && (up.hold == HoldChange::None || up.command == row.command),
+			Check((up.hold == HoldChange::End) == (Play::IsHold(row.command) || Play::IsOnce(row.command)) && (up.hold == HoldChange::None || up.command == row.command),
 				"a release ends its hold wherever the player is");
 		}
 	}
@@ -197,6 +238,7 @@ int main(int count, char** arguments) {
 	TodaysKeysResolveAsTheyDid();
 	TheSettingsList();
 	ATextGetsItsKeys();
+	ActsAndScreens();
 	ReleasesEndHolds();
 	Passed();
 }

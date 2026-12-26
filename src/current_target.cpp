@@ -146,7 +146,8 @@ Act ForUse(const Tracked* target) {
 	const auto& entity = target->entity;
 	if (entity.questBoss || entity.mapLandmark || entity.doorway) return Act::Walk;
 	switch (entity.kind) {
-	case Kind::Enemy: case Kind::Player: case Kind::Room: return Act::Walk;
+	case Kind::Enemy: return Act::Strike;
+	case Kind::Player: case Kind::Room: return Act::Walk;
 	// A way out that is no unit yet is walked to, and taken there as what it turns out to be.
 	case Kind::Exit: return entity.unit == Entity::NoUnit ? Act::Walk : Act::Use;
 	case Kind::Npc: case Kind::Object: case Kind::Item: case Kind::Corpse: return Act::Use;

@@ -8,8 +8,8 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 ## Who sets it, who reads it
 
 - **Set by** the scanner, the jump keys, a level's onward way of a detour, and, for lack of a target,
-  by A, W, a quick cast and D, which then name the nearest thing they took.
-- **Read by** Shift+Home, D, A and W, a quick cast, Teleport's own key, Home, and the scanner and
+  by A, W, a quick cast and F, which then name the nearest thing they took.
+- **Read by** Shift+Home, F, A and W, a quick cast, Teleport's own key, Home, and the scanner and
   the jump keys, which go on from it. The beacon is offered what the player pointed at, not what a key took
   by itself, and keeps its own lock ([beacon](beacon.md)).
 - **A walk, a use and a retreat** copy it as they set out: choosing something else on the way does
@@ -57,16 +57,22 @@ There is no time limit. Out of sight it stays at its last known place.
   a thing not used does not clear it.
 - **End** with nothing under way lets go of it: "Target cleared".
 
-## What D does with it
+## What F does with it
 
-D acts on the target and on nothing else, however far it is on the level. Items, objects,
-townspeople, corpses and ways out that are units are walked up to and used. An area border is
-crossed. An enemy, a friend or a place on the map is walked up to: "Walking to
-Fallen". Unexplored ground is walked into. The game is never told to use an enemy or a living player (`CurrentTarget::Usable`). Only with no
-target does D take the nearest usable thing on screen, within 20 steps, and name it.
+F acts on the target and on nothing else, however far it is on the level (`CurrentTarget::ForUse`, `src/act_service.*`).
+Items, objects, townspeople, corpses and ways out that are units are walked up to and used. An area border is
+crossed. A friend or a place on the map is walked up to. Unexplored ground is walked into. The game is never told
+to use an enemy or a living player (`CurrentTarget::Usable`). Only with no target does F take the nearest usable
+thing on screen, within 20 steps, and name it.
 
-Past a [teleport pad](keyboard-play.md) D walks to the pad; D there uses the pad, and D again goes
-on. A pad reached on the way, and the way out reached by Ctrl+R, take the place of an older target, so D
+**An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, then
+walked up to as the held key does. The order is given when the character is free, since one given in the middle of a
+blow is lost, and it is given up after 8 seconds. It never backs away first, whatever `keep-distance` says. A skill that
+is no attack is cast once, as the held key casts it. Shift+F gives the game's stand-still order instead: no walking, and an
+enemy off the screen is out of reach. For anything but an enemy Shift+F is F.
+
+Past a [teleport pad](keyboard-play.md) F walks to the pad; F there uses the pad, and F again goes
+on. A pad reached on the way, and the way out reached by Ctrl+R, take the place of an older target, so F
 takes them and does not go back to it.
 
 ## Which enemy an attack means
@@ -88,4 +94,4 @@ from enemies within 9 subtiles and shoot from there, which was always so before 
 in the group Enemies and NPCs and saved in `settings.txt` under these keys.
 
 A kill quest's boss is listed by the scanner as a place ([quest bosses](quest-bosses.md)); an attack
-or D takes its live unit once that is loaded.
+or F takes its live unit once that is loaded.

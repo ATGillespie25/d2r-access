@@ -11,7 +11,7 @@
 #include <vector>
 
 // The one thing the player has chosen. The scanner, the jump keys, the attack keys, a quick
-// cast and D all set it and read it. Pure logic over what was just read of the world, unit-tested
+// cast and the act key all set it and read it. Pure logic over what was just read of the world, unit-tested
 // without the game; target_service.h holds the instance and speaks.
 namespace D2RAccess::CurrentTarget {
 using EntityRadar::Entity;
@@ -72,17 +72,17 @@ private:
 // the first. `things` must not be empty.
 size_t Step(const std::vector<const Entity*>& things, const Tracked* from, int delta);
 
-// ---- what D does ----
+// ---- what the act key does ----
 
 // Nearest: no target, the nearest usable thing is taken. Nowhere: a player not to be found.
-enum class Act { Nearest, Lost, Nowhere, Walk, Use };
+enum class Act { Nearest, Lost, Nowhere, Walk, Use, Strike };
 Act ForUse(const Tracked* target);
 // Whether the game may be told to use it: never an enemy, a living player or what has no unit.
 bool Usable(const Entity& entity);
 // Whether getting there is all there was to do with it: an area border, a room, a place on the map.
 bool DoneOnArrival(const Entity& entity);
 // A walk came to a teleport pad, or a retreat to the way out: whether that is now the target, for the
-// next D to take. Not while it was only a leg of the way to the target (`goal`), nor over a choice
+// next act to take. Not while it was only a leg of the way to the target (`goal`), nor over a choice
 // made during the walk.
 bool ArrivalTakesOver(const Tracked* target, const std::optional<Entity>& goal, uint64_t walkBeganMs);
 

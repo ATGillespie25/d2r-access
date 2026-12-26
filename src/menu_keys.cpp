@@ -139,7 +139,9 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 		// the settings list steps with them while it is open.
 		const bool mine = key.with == With::ClickModifiers || (key.with == With::Shift && !control)
 			|| (!shift && !control && !KeyboardService::SettingsOpen());
-		if (pressed && !typing && (!alt || key.with == With::ClickModifiers) && mine) {
+		// Alt+A there is the left hand's list, not a click (key_bindings.h).
+		const bool list = key.act == Act::ClickLeft && alt && KeyboardService::SkillListOpen();
+		if (pressed && !typing && !list && (!alt || key.with == With::ClickModifiers) && mine) {
 			key.waiting = true;
 			key.since = now;
 		}

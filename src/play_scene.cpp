@@ -123,9 +123,13 @@ int UseSteps(const Navigation::Grid& grid, const Entity& entity) {
 	return Steps(grid, entity.position, static_cast<int>(std::ceil(UseReach + HalfFootprint(entity))));
 }
 
+std::string NameOf(const Entity& entity) {
+	return TargetReadout::Name(entity, entity.destinationLevel ? NativeEntities::LevelName(entity.destinationLevel) : std::string{}, Strings::Current());
+}
+
 std::string Describe(const Entity& entity, Position offset, double distance, const std::string& detail) {
 	const auto& strings = Strings::Current();
-	std::string name = TargetReadout::Name(entity, entity.destinationLevel ? NativeEntities::LevelName(entity.destinationLevel) : std::string{}, strings);
+	std::string name = NameOf(entity);
 	if (!detail.empty()) name += strings.listSeparator + detail;
 	return TargetReadout::Say(name, offset, distance, strings);
 }

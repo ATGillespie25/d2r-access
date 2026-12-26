@@ -16,8 +16,12 @@
 //                     (in a menu: left click / right click, keyboard_menu.h)
 //   Tab H J K L ; '   the next monster, unexplored ground, dropped item, object, way out,
 //                     player, townsperson as the current target; Shift: back one
-//   D                 act on the current target (current_target.h): walk up and use it, or
-//                     just walk up to an enemy or a friend; with none, use the nearest thing
+//   F                 act on the current target (current_target.h), however far: use it, strike an
+//                     enemy once, walk to a friend or a place; with none, use the nearest thing.
+//                     Shift+F strikes from where the character stands
+//   Alt+Q, Alt+C      the quest log, the character screen
+//   Alt+S, Alt+A      the list of skills for the right hand, the left hand
+//   Alt+R             run or walk
 //   Shift+Home        walk to the current target
 //   Ctrl+R            walk back to the way the player came into the level
 //   End               stop; with nothing under way, let go of the target
@@ -51,6 +55,8 @@ void Unregister();
 bool Playing();
 // The list of the mod's switches is open and steps with PageUp and PageDown.
 bool SettingsOpen();
+// The game's list of skills is open, as of the last update. Any thread.
+bool SkillListOpen();
 // The game and level the player is in, as the loader last told it. Any thread.
 Play::Lifecycle State();
 // A command for the next update, whatever asked for it. Any thread.

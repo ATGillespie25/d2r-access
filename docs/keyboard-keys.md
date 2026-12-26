@@ -6,11 +6,11 @@ as `README.html`.
 
 In the code the keys of keyboard play are the table in `src/key_bindings.cpp`, with what each does in play and in a
 menu, and the other services' are in `src/service_keys.h`; `key-bindings-tests` fails when two share a key. At the start
-the log says how many the loader took: `[keyboard] 48 of 48 keys registered`, the first table alone. How the menus work is
+the log says how many the loader took: `[keyboard] 52 of 52 keys registered`, the first table alone. How the menus work is
 in [keyboard play](keyboard-play.md).
 
 The layout is the owner's, decided in [the target design](target-design.md), and is being built in steps: the right hand's
-keys are done, the left hand's are not. An action whose key or meaning changes gets a new id, so a binding saved for the
+keys and F are done; the skill keys, W and S are not. Until they are, some keys are [only for now](#only-for-now). An action whose key or meaning changes gets a new id, so a binding saved for the
 old one lapses; the player sets it again in Options. "The user" in the rows below is the previous maintainer: read it as
 history, not as a decision.
 
@@ -26,17 +26,22 @@ called comes from the order of the game's key binding screen and was not checked
 | W, held | fight with the right skill, the same way |
 | Shift+A, held | fight with the left skill in place: strikes the target or the spot you stand on, no chase, no fall back; in a menu it stays the equip click (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
 | Y | swap weapons |
-| Shift+S | the list of skills for the left hand (the game's S opens the right hand's) |
 | Tab, Shift+Tab | the next monster on screen as the target, back one |
-| H, Shift+H | the next unexplored ground as the target, back one; it no longer walks there: D or Shift+Home does |
+| H, Shift+H | the next unexplored ground as the target, back one; it no longer walks there: F or Shift+Home does |
 | J, Shift+J | the next item on the ground as the target, back one |
 | K, Shift+K | the next object as the target, back one: chests, urns, shrines, levers, doors, the stash, seals, bodies |
 | L, Shift+L | the next way out as the target, back one: stairs, area borders, waypoints, portals, by where it leads |
 | semicolon, Shift+semicolon | the next player as the target, back one |
 | apostrophe, Shift+apostrophe | the next townsperson as the target, back one |
-| D | act on the [current target](current-target.md#what-d-does-with-it), however far: use it, or walk up to an enemy or a friend; with none, walk up to the nearest usable thing on screen and use it |
+| F | act on the [current target](current-target.md#what-f-does-with-it), however far, walking there first: open it, pick it up, talk to it, take it, walk to a friend or an unexplored place. An enemy is struck once with the left-hand skill. With no target, the nearest usable thing on screen is used |
+| Shift+F | the same, but an enemy is struck from where you stand, with no walking |
+| Alt+Q | the quest log: open or shut |
+| Alt+C | the character screen: open or shut |
+| Alt+S | the list of skills for the right hand: open or shut |
+| Alt+A | the list of skills for the left hand: open or shut |
+| Alt+R | run or walk, for every walk the mod makes and the arrows; also in the Ctrl+S list. The game's own switch, which its R still turns, is another: it is for the mouse and the pad |
 | Shift+Home | walk to the current target. An exit is taken: stairs are used, an area border is walked on across (`9269536`) |
-| Ctrl+R | retreat: walk back to the way you came into the level -- the stairs, waypoint, portal or area border you arrived by, or the place you first stood if none stands there -- and stop beside it (the user, 2026-10-02: "collapse retreat to control+r"). Shift+R and Alt+R retreat no more; in play they are the game's |
+| Ctrl+R | retreat: walk back to the way you came into the level -- the stairs, waypoint, portal or area border you arrived by, or the place you first stood if none stands there -- and stop beside it (the user, 2026-10-02: "collapse retreat to control+r"). Shift+R and Alt+R retreat no more |
 | End | stop; with nothing under way, let go of the target |
 | Z, X | life, mana |
 | PageUp, PageDown | scanner: previous object, next object |
@@ -55,6 +60,15 @@ called comes from the order of the game's key binding screen and was not checked
 | Ctrl+T | the radar's state |
 | Alt+K, Alt+L | the tutorial: previous message, next message ([tutorial](tutorial.md)) |
 | Alt+J | the tutorial: its first message |
+
+### Only for now
+
+These hold until the skill keys and W and S are built, so that the game can be played meanwhile:
+
+- A, W and Shift+A are the fighting keys. F strikes once a press and doesn't replace them.
+- D does nothing in play. Q, E, R, C, G and V are the game's own, and S opens its right-hand list. Alt+Q, Alt+C, Alt+S
+  and Alt+A already do the same work, and stay.
+- Of the tutorial's messages, those that name D and Shift+S are out of date.
 
 "On screen" is a 16:9 view around the character, inferred from a
 1920x1080 screen and not measured (`CombatTarget::OnScreen`). The scanner lists
@@ -84,7 +98,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Ctrl+D | right click with Ctrl. Until 2026-09-28 it was autodetail's switch, which is now only in the Ctrl+S list (the user's choice) |
 | W | nothing: it is kept from the game, whose W swaps weapons |
 | Y | swap weapons |
-| Shift+S | the list of skills for the left hand, or shut it |
+| Alt+Q, Alt+C | the quest log, the character screen: open, or shut when open. Escape shuts them too |
 | backslash | say it again |
 | J | the description of what the cursor is on, as the pad's right stick up does: for play with autodetail off (in the Ctrl+S list). **On the character screen it reads the game's tooltip of the stat line the cursor is on, and never moves the lines** (the pad cannot reach that tooltip at all). In play J is loot |
 | Ctrl+Up, Ctrl+Down | the line before, the line after, with the game's Ctrl view on: an item's ranges, "+(1-3) to Sacrifice" |
@@ -103,12 +117,14 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Shift+R | repair |
 | Alt+T | transmute |
 | Alt+S | sort |
+| Alt+S, Alt+A, in the list of skills | the right hand's list, the left hand's; the one that is open is shut. They neither sort nor click there |
+| Alt+R | run or walk, as in play |
 | Alt+F | fill the belt from the inventory (with an inventory open) |
 
 ### With the cursor on a box of text
 
 A name, a number of gold, a game's name: while the cursor is on the box, the
-keys that type are the box's, alone or with Shift. A, D, W, Y, H, J, K, L, Z, X,
+keys that type are the box's, alone or with Shift. A, D, F, W, Y, H, J, K, L, Z, X,
 semicolon, apostrophe, backslash, Home and End do nothing of the mod's there, and the left and right
 arrows move in what is typed. **Up and down leave the box.** Keys with Ctrl or
 Alt stay the mod's.
@@ -139,7 +155,7 @@ game's code, not pressed in a test).
 ## While a text is typed
 
 In play, while a line of chat is being typed, every key that types is the text's: alone or with Shift, in every
-part of the mod. No key that acts on the world works, whatever it is pressed with, so Ctrl+R does not retreat;
+part of the mod. No key that acts on the world works, whatever it is pressed with, so Ctrl+R does not retreat and the Alt row opens nothing;
 the arrows do not walk, and a fighting key that was held is let go. A walk already under way goes on. Keys with
 Ctrl or Alt that only read or switch something, Ctrl+S among them, still work.
 
@@ -186,7 +202,7 @@ Every switch that has no key of its own is in the Ctrl+S list.
 | M | message log | yes |
 | Esc | game menu; shuts what is open | yes |
 | Space | shuts every panel | yes, but not while the Ctrl+S list is open |
-| S | the list of skills for the RIGHT hand (READ in the image); the mod says the hand as the list opens | yes |
+| S | the list of skills for the RIGHT hand (READ in the image); the mod says the hand as the list opens | yes, for now |
 | F1 to F8 | skills 1 to 8; with a list of skills open, binds the skill under the pointer. The mod says the skill when it changes ([skill hotkeys](skill-hotkeys.md)); with the game's Quick Cast Skills on they cast it, aimed ([quick cast](skill-hotkeys.md#quick-cast)) | yes |
 | 1 to 4 | the belt's potions | yes |
 | grave accent | show the belt | yes |
@@ -203,7 +219,8 @@ Every switch that has no key of its own is in the Ctrl+S list.
 | Tab | automap | no: next monster |
 | H | help screen | no: unexplored ground |
 | Z | portraits | no: life |
-| F, G, E | three later actions, not identified | yes |
+| F | not identified | no: act |
+| G, E | two later actions, not identified | yes |
 
 ## Changing a key
 
@@ -227,5 +244,5 @@ in the log live, both lines, and no warning after Apply.
 |---|---|---|
 | move, where an item has two places to go | it is Ctrl+Shift+left click, and the loader takes one modifier | INFERRED to work already through the key watch: Ctrl+Shift+A. Not measured |
 
-Keys no one uses: U, Insert, full stop, comma, the brackets, and most
+Keys no one uses: U, Insert, D in play, full stop, comma, the brackets, and most
 keys with Alt.
