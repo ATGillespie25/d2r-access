@@ -197,7 +197,11 @@ The user's decisions, 2026-09-27:
 | the classes | `src/native_class_choice.*` | whether a class of character creation is chosen, and the description the screen shows |
 | rows that are chosen, then acted on | `src/native_list_rows.*` | a character's row: one click chooses it, two act on it. The cursor chooses the row it comes to, so Enter acts on that row, and A clicks twice |
 | where skills stand | `tools/gen_skill_tree.py`, `src/generated/skill_tree.h` | the page, row and column of every class's skills, from the game's tables; the cursor's tests walk every page |
-| the cursor in the game | `src/keyboard_menu.*` | lists the open menu's controls and grids, moves the cursor, places the pointer, clicks, switches tabs and menus |
+| the cursor in the game | `src/keyboard_menu.*` | whether a menu is up and whose it is, the box of text being typed in, and the order of each update |
+| what the menu holds | `src/menu_model.*` | lists the open menu's controls and grids, where each is drawn and what it is called |
+| where the cursor is | `src/menu_cursor_service.*` | moves the cursor, places the pointer, scrolls a list to it, says the place no reader said |
+| what the keys do | `src/menu_actions.*`, `src/menu_controls.*` | the clicks, tabs and menus; the step of a value and the choice of a class, seen through |
+| the menu's keys | `src/menu_keys.*` | which keys went down, and which are kept from the game |
 | the mouse | `src/menu_mouse.*` | the pointer on a rectangle; a click as a press and a release some frames apart (`SendInput`) |
 | the stand-in for focus | `NativeUi::SetCursor` | `CurrentFocus` and `FocusSelection` give the mod's cursor while it is set, so every reader reads it as it reads the controller's focus |
 | the gate | `RadarUi::MenuPanel` | the inventory, skill tree, stash and the rest are menus by name; in keyboard mode no `UISwitcher` opens with them. **A panel that is open in play must never be in its list** (the second test) |
@@ -205,9 +209,9 @@ The user's decisions, 2026-09-27:
 | the belt's rows | `src/native_belt_rows.*` | the slots of the belt worn, whether it is drawn in full, the game's "show belt" turned on while the belt is in the menu, the belt's own hit test for the point to click |
 | the belt's fill | `src/native_belt_fill.*` | Alt+F makes the calls the belt's handler makes when the controller's hold completes |
 | the keys in the hints | `src/click_words.*` | pure, tested. "Ctrl + Left Click to Sell" is said as "Ctrl + A to Sell" while the keyboard has the menu, in the game's thirteen languages |
-| the pointer at rest | `Park` in `src/keyboard_menu.cpp` | when a menu closes and play goes on, the pointer goes to the window's bottom-left corner ([why](#the-pointer-at-rest)) |
-| a click refused | `Land`, `Click` in `src/keyboard_menu.cpp` | a place drawn off the screen is not a place; a click is refused, and said to be unavailable, when the pointer did not go to where the cursor is |
-| lines | `InputDirection::PostLineStep`, `ReadLines` in `src/interaction_reader.cpp` | Ctrl with an arrow walks an item's or a skill's tooltip a line at a time, with the game's Ctrl view (an item's ranges) on; Shift with an arrow walks it as the game draws it with Shift held, the regular tooltip; on the character panel and Advanced Stats it is the right stick, which walks their lines already |
+| the pointer at rest | `Park` in `src/menu_cursor_service.cpp` | when a menu closes and play goes on, the pointer goes to the window's bottom-left corner ([why](#the-pointer-at-rest)) |
+| a click refused | `Land` in `src/menu_cursor_service.cpp`, `Click` in `src/menu_actions.cpp` | a place drawn off the screen is not a place; a click is refused, and said to be unavailable, when the pointer did not go to where the cursor is |
+| lines | `InputDirection::PostLineStep`, `ReadLines` in `src/on_demand_reader.cpp` | Ctrl with an arrow walks an item's or a skill's tooltip a line at a time, with the game's Ctrl view (an item's ranges) on; Shift with an arrow walks it as the game draws it with Shift held, the regular tooltip; on the character panel and Advanced Stats it is the right stick, which walks their lines already |
 
 ### The nearest thing that way
 
@@ -397,7 +401,7 @@ READ, not tried in a test; the working files are `re/actions/belt`.
   the belt's cap, and a click counts only on the cell in its top left. The
   belt's own hit test (`0x226C60`) is asked which point is the slot's.
 - In the cursor's grid the top row is row 0, so the cursor's cell is turned
-  into the game's slot (`Selection` in `src/keyboard_menu.cpp`). An empty
+  into the game's slot (`Selection` in `src/menu_model.cpp`). An empty
   slot says "Empty" and where it is, its row counted from the bottom one.
 - The cursor enters the belt at its bottom row from every side, and goes up from
   there ([below](#potions-no-key-could-drink--2026-12-16)).
@@ -837,7 +841,7 @@ from the title screen through every menu listed below. Saves were copied first a
 - The reader dumped a whole options panel, 1094 characters, before the first row: nothing has the
   game's focus in keyboard mode, so it took it for a panel with nothing to walk.
 
-**As built** (`src/keyboard_menu.cpp`, `src/menu_cursor.cpp`, `src/menu_mouse.cpp`):
+**As built** (`src/menu_model.cpp`, `src/menu_cursor_service.cpp`, `src/menu_cursor.cpp`, `src/menu_mouse.cpp`):
 
 - **A panel that takes every click is the whole menu** (`Covers`): the game's own mark, a
   `ClickCatcherWidget` on a `RectangleWidget` that shades the screen (`SettingsPanelHD.json`,
@@ -1034,7 +1038,7 @@ The log shows one step per arrow everywhere; what was heard as presses doubled w
   it begins on and, when it covers more than one, its size: "Grand Charm of Strength (7). magic.
   Row 1, column 3. 1 column by 3 rows" (with autodetail the size is said with the name already).
   The cells are the grid's, walked from the focused cell (`ItemCellsPhrase` in
-  `interaction_reader.cpp`), so the pad's focus says them too. Ctrl+S `item-cells` (Items and
+  `item_words.cpp`), so the pad's focus says them too. Ctrl+S `item-cells` (Items and
   menus, on) goes back to the name alone. Tested in `interaction_reader_tests.cpp`, not heard live.
 
 ### A Warlock player's keyboard session (1.0.18, no pad) — 2026-11-17
@@ -1053,7 +1057,7 @@ which 1.0.19's Windows repeat settings and `menu-arrow-repeat` cover):
   the arrows reach the branch tabs, and a tab said its name alone, as a branch change does: with
   Eldritch open the player heard "Demon", "Eldritch", "Chaos". A branch tab now says whether its
   branch is the one shown ("Demon, not selected", "Eldritch, selected"), read from the tree
-  (`OpenBranch` in `interaction_reader.cpp`). Not heard live.
+  (`OpenBranch` in `skill_branch_reader.cpp`). Not heard live.
 
 ## Shift+Home to an area border, the retreat's way out — 2026-11-21
 
@@ -1159,7 +1163,7 @@ where I was" in the stat and skill points, the shop and the inventory.
   [the nearest thing that way](#the-nearest-thing-that-way) is unchanged by default): the arrow
   opposite to the last step made returns to where that step came from, as a link that comes before
   the rest, and the path is retraced step by step: down, down, up, up ends where it began
-  (`g_path` in `src/keyboard_menu.cpp`, the last 64 steps). Tab, a tab and a menu change forget it.
+  (`g_path` in `src/menu_cursor_service.cpp`, the last 64 steps). Tab, a tab and a menu change forget it.
   Live 2026-12-08: in the skill tree down, down, right, then left, up, up ended on Howl, where it began. The cost noted above stands with it on: a place reached only by the step that
   the way back replaces is missed while the switch is on; Tab's list still reaches every item and skill.
 
@@ -1219,12 +1223,12 @@ hashes verified unchanged after restoring).
   Entering the menu therefore landed on `UpArrow, botón` instead of `CreateCharacter`; stepping down
   went `ScrollBar` -> `DownArrow` -> `ConvertCharacter` -> `D2RLoaderSettingsButton`, skipping
   `CreateCharacter`; stepping right or up from `D2RLoaderNotificationButton` went to `UpArrow`. At
-  +5 s, `FocusTracker::TickScreenHints` also announced the controller-only hint
+  +5 s, `FrontEndHints::Tick` also announced the controller-only hint
   (`"No hay personajes. Pulsa Menú para crear uno"`).
 - **Fix:** `MenuCursor::Target::scrollBar` marks scroll controllers and their child arrows during
   `Collect()`. `MenuCursor::IdleScrollBars` drops them in `FrameLists()` when the same panel has any
   other drawn non-aside control; `AdvancedStatsPanel` keeps its bar because its only other control is
-  the aside `CloseButton`. `FocusTracker::TickScreenHints` skips its controller-button hints when
+  the aside `CloseButton`. `FrontEndHints::Tick` skips its controller-button hints when
   `ClickWords::Keyboard()` is true.
 - **Verified:** 150/150 tests pass (`menu-cursor-tests` extended with the 14-target empty main menu
   and `AdvancedStatsPanel`). Live with 0 characters: `11 things` (`ScrollBar`, `UpArrow`, `DownArrow`
@@ -1267,7 +1271,7 @@ to a physical `1024x768` client area (DPI 144): all 8 rects matched the reporter
     canvas override), and falls back to native window mouse dispatch with `SetDirectMouseCanvas` for
     points inside the clamped `UiCanvas` but outside the client rect. `Reset()` releases held direct
     buttons against the saved window handle before clearing direct state and canvas override.
-  - `src/keyboard_menu.cpp` accepts `MenuMouse::Direct()` when marking `g_landed`, logs `direct=%u` on
+  - `src/menu_cursor_service.cpp` accepts `MenuMouse::Direct()` when marking `g_landed`, logs `direct=%u` on
     `[cursor] on ...`, logs `client WxH` (noting when smaller than `1280x720`) on `[cursor] menu:`,
     and re-runs `Census()` when the foreground client size changes.
 - **Verification:** **151/151** tests pass with 0 compiler warnings (`ui-canvas-tests` covers

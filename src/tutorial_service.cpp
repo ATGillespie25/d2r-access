@@ -93,7 +93,7 @@ constexpr int TownPortalSkill = 359, PortalScrollSkill = 219, PortalTomeSkill = 
 constexpr std::string_view PortalTomeKey = "tbk", IdentifyTomeKey = "ibk", GeneralSkillsKey = "GeneralSkills";
 // An NPC's menu entry for its shop (ui.json): "Comerciar" in Spain's Spanish, "Negociar" in Mexico's.
 constexpr std::string_view TradeKey = "NPCMenuTrade";
-// The waypoint menu (WaypointsPanelExpansion, src/interaction_reader.cpp) and a shop's.
+// The waypoint menu (WaypointsPanelExpansion, src/waypoint_reader.cpp) and a shop's.
 constexpr std::string_view WaypointPanelPrefix = "WaypointsPanel", VendorPanel = "VendorPanelLayout";
 // Items of the world's lesson, in the player's item sounds (misc.txt, weapons.txt): gold, a
 // minor healing potion, a short sword.

@@ -109,13 +109,54 @@ It reads live strings and values into `UiText::Node`; `UiText::Describe` and
 widget pointers are transient. `NativeUi::CurrentFocus` accepts the keyboard's
 plugin-owned cursor where the game supplies no keyboard focus, while `GameFocus`
 still reports the stock focus. Front-end `FocusTracker` additionally uses the
-generated layout catalogue and focus-indicator geometry.
+generated layout catalogue and focus-indicator geometry. It decides which control
+the focus is on and says it; these hold the rest:
+
+| File | Job |
+| --- | --- |
+| `focus_indicator` | where the selection border is drawn and which catalogued control it lies on |
+| `dropdown_popup` | the list a dropdown opens and its highlighted option (`popup_scroll`, pure, counts the scroll) |
+| `character_rows` | the character list's rows: which, who, and what the buttons do |
+| `front_end_hints` | the character screens' hints, once per visit |
+| `widget_words` | what a catalogued control is called and its kind |
+| `widget_values` | what a slider, checkbox, dropdown or carousel is set to |
 
 `native_tooltips.cpp` observes the verified draw path, copying rendered primary
-and comparison descriptions. `interaction_reader.cpp` combines those with grid
+and comparison descriptions. `interaction_reader` combines those with grid
 occupancy, equipment location, tabs and the game's action help. A focused occupied
 cell waiting for a tooltip is different from an empty cell. See
 [native tooltips](native-tooltips.md) and [keyboard menus](keyboard-play.md).
+
+`interaction_reader` decides what is said of the focus and in what order. What it
+puts together comes from these, each the owner of its own state:
+
+| File | Job |
+| --- | --- |
+| `inventory_place` | where in a panel of items the focus is: panel, stash tab, page and gold, slot or cell |
+| `tooltip_match` | whether the tooltip drawn belongs to what the focus is on |
+| `item_tooltip_reader` | the words of an item's tooltip, its detail and the equipped item's |
+| `item_hand_reader` | what the hand did with an item, a refused equip, the names tooltips gave |
+| `skill_branch_reader` | which branch the skill tree shows, and when it is named |
+| `world_label_reader` | which of the game's names for what is aimed at in the world is said |
+| `mercenary_reader` | the mercenary panel's stats and skills |
+| `waypoint_reader` | how a waypoint's acts are reached |
+| `on_demand_reader` | detail, controls, size, comparison and lines, held until a stick or key asks |
+
+`item_words` holds an item's words any of them needs. `tab_title` (what queues behind
+a tab's name) and `phrase` (joining parts) are pure.
+
+The keyboard's menu is `keyboard_menu` (whether a menu is up and whose it is, and
+the order of each update) over five parts, each the owner of its own state:
+
+| File | Job |
+| --- | --- |
+| `menu_model` | reads the open menu into places, where each is drawn and what it is called |
+| `menu_cursor_service` | the cursor on it: stepping, landing, scrolling to a row, saying a place no reader said |
+| `menu_controls` | sees a value's step and a class's choice through over later updates |
+| `menu_actions` | what the keys do where the cursor is: clicks, tabs, pages, menus, sorting |
+| `menu_keys` | which keys of the menu went down, and which are kept from the game |
+
+`menu_cursor` is the pure part: where an arrow leads, and which places are none.
 
 Game text resolves through `Localization::Text`; mod vocabulary uses
 `speech_strings.*` and the 13 `strings/<locale>.h` tables. Every table has a

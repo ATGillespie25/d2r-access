@@ -13,6 +13,10 @@ constexpr Direction All[] = {Direction::Left, Direction::Right, Direction::Up, D
 
 bool IsGrid(const Target& target) { return target.grid.width > 0 && target.grid.height > 0; }
 bool Drawn(const Target& target) { return target.widget && target.rect.width > 0 && target.rect.height > 0; }
+bool Contains(const Rect& outer, const Rect& inner) {
+	const int x = inner.x + inner.width / 2, y = inner.y + inner.height / 2;
+	return x >= outer.x && y >= outer.y && x < outer.x + outer.width && y < outer.y + outer.height;
+}
 bool Horizontal(Direction direction) { return direction == Direction::Left || direction == Direction::Right; }
 
 // The space between two spans of one axis, 0 where they overlap or touch.
@@ -397,6 +401,32 @@ Place ListStep(std::span<const Target> targets, const Place& from, int delta) {
 	if (at == list.end()) return delta > 0 ? list.front() : list.back();
 	const int64_t index = ((at - list.begin()) + delta % count + count) % count;
 	return list[static_cast<size_t>(index)];
+}
+
+std::vector<bool> Overlaid(std::span<const Target> targets) {
+	std::vector<bool> drop(targets.size(), false);
+	for (size_t i = 0; i < targets.size(); ++i) {
+		if (IsGrid(targets[i])) continue;
+		int holds = 0;
+		for (size_t j = 0; j < targets.size(); ++j) {
+			if (i == j || drop[j]) continue;
+			if (j < i && !IsGrid(targets[j]) && targets[j].rect == targets[i].rect) { drop[i] = true; break; }
+			if (targets[j].rect != targets[i].rect && Contains(targets[i].rect, targets[j].rect)
+				&& (IsGrid(targets[j]) || targets[j].rect.width * targets[j].rect.height < targets[i].rect.width * targets[i].rect.height)) ++holds;
+		}
+		if (holds >= 2) drop[i] = true;
+	}
+	return drop;
+}
+
+bool Same(std::span<const Target> first, std::span<const Target> second) {
+	return std::equal(first.begin(), first.end(), second.begin(), second.end(), [](const Target& a, const Target& b) {
+		return a.widget == b.widget && a.rect == b.rect && a.group == b.group && a.listed == b.listed && a.panel == b.panel && a.grid.width == b.grid.width && a.grid.height == b.grid.height
+			&& std::equal(a.grid.items.begin(), a.grid.items.end(), b.grid.items.begin(), b.grid.items.end(),
+				[](const GridJump::Item& one, const GridJump::Item& other) {
+					return one.x == other.x && one.y == other.y && one.width == other.width && one.height == other.height;
+				});
+	});
 }
 
 std::vector<bool> IdleScrollBars(std::span<const Target> targets) {

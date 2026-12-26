@@ -460,6 +460,37 @@ int main() {
 		const auto statsDrop = MenuCursor::IdleScrollBars(stats);
 		Check(statsDrop == std::vector<bool>{false, false}, "scrollbar kept when it is the panel's only non-aside control");
 	}
+	{
+		// What is drawn around or over other places is none itself.
+		constexpr uintptr_t Frame = 1, Left = 2, Right = 3, Over = 4, Bag = 5;
+		using Drop = std::vector<bool>;
+		const Target frame{Frame, {0, 0, 400, 100}, {}}, left{Left, {10, 10, 80, 80}, {}}, right{Right, {200, 10, 80, 80}, {}};
+		Check(MenuCursor::Overlaid(std::vector{frame, left, right}) == Drop{true, false, false}, "a control around two others is where they stand");
+		Check(MenuCursor::Overlaid(std::vector{frame, left}) == Drop{false, false}, "a control around one other is a place");
+		Check(MenuCursor::Overlaid(std::vector{left, Target{Over, left.rect, {}}, right}) == Drop{false, true, false}, "of two controls drawn alike the first is the place");
+		// The second of two drawn alike is gone before it can count toward what holds them.
+		Check(MenuCursor::Overlaid(std::vector{left, Target{Over, left.rect, {}}, frame}) == Drop{false, true, false}, "the same place twice does not make a frame of what is around it");
+		const Target bag{Bag, frame.rect, {4, 1, {}}};
+		Check(MenuCursor::Overlaid(std::vector{bag, left, right}) == Drop{false, false, false}, "a grid is a place whatever is drawn in it");
+		Check(MenuCursor::Overlaid(std::vector{left, Target{Bag, left.rect, {4, 1, {}}}}) == Drop{false, false}, "a grid drawn exactly over a control is not that control twice");
+		Check(MenuCursor::Overlaid({}).empty(), "nothing is overlaid in an empty menu");
+	}
+	{
+		// The links Mend made hold while the arrows would find the same steps.
+		const std::vector<Target> before{{1, {0, 0, 50, 50}, {}}, {2, {60, 0, 200, 50}, {4, 1, {{0, 0, 2, 1}}}}};
+		auto after = before;
+		Check(MenuCursor::Same(before, after), "a menu that did not change is the same");
+		after[0].aside = true;
+		Check(MenuCursor::Same(before, after), "what is aside takes no part in a step");
+		after = before; after[0].rect.x = 1;
+		Check(!MenuCursor::Same(before, after), "a control that moved is another menu");
+		after = before; after[0].group = 7;
+		Check(!MenuCursor::Same(before, after), "a control of another group is another menu");
+		after = before; after[1].grid.items[0].x = 1;
+		Check(!MenuCursor::Same(before, after), "an item that moved in its grid is another menu");
+		after = before; after.pop_back();
+		Check(!MenuCursor::Same(before, after), "a control that went is another menu");
+	}
 	Passed();
 	return 0;
 }

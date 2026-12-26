@@ -112,7 +112,7 @@ the build: SHA-256 `C0FAFD80447EE0FCE9F7BA148726CB674771D442DDC719736884C8535A69
 
 A set item draws its own name in palette 3 and its base type in palette 2, the
 index `TooltipText::Split` takes for a title, so "Sabre" was spoken for
-"Angelic Sickle". For quality Set, `InteractionReader` passes `nameInScreenOrder`
+"Angelic Sickle". For quality Set, `ItemTooltipReader` passes `nameInScreenOrder`
 and the name is the first unlabelled line drawn. Found and fixed by bladestorm360
 in 97cb7c4 (RE of the set composer at RVA `0x2BF1B0`, evidence in their
 `docs/native-tooltips.md`); ported here by hand, not yet heard in game.
@@ -459,5 +459,5 @@ other header that disagrees with the rest, and every locale's tags are in
 its header names `%1` the noun and the suffix is printed first, it takes the
 base from the first gender tag, keeps its first form, and swaps the two roles
 (`Maza de llamas`). Any other line, or any other format, is left as drawn.
-`InteractionReader` applies it to every line of an item tooltip and of the
+`ItemWords` applies it to every line of an item tooltip and of the
 comparison tooltips. The game's own display is not changed.

@@ -1,0 +1,260 @@
+#include "menu_keys.h"
+
+#include "async_log.h"
+#include "key_repeat.h"
+#include "keyboard_service.h"
+
+#include <windows.h>
+#include <atomic>
+#include <iterator>
+
+namespace D2RAccess::MenuKeys {
+namespace {
+using GridJump::Direction;
+using KeyboardMenu::Act;
+
+// Windows' keyboard settings are asked again this often, so a change made with the game open counts.
+constexpr uint64_t RepeatSettingsMs = 2000;
+constexpr uint64_t GraceMs = 60;        // how long a key seen directly waits for the loader to deliver it
+constexpr uint64_t DeliveredMs = 150;   // a delivery this near a key seen directly is the same press
+
+// `owed`: a step asked for while the wheel was turning, made as soon as it stops.
+struct Arrow { int key; Direction direction; InputDirection::StickPush push; KeyRepeat::Press press{}; bool owed = false; };
+Arrow g_arrows[] = {
+	{VK_LEFT, Direction::Left, InputDirection::StickPush::Left}, {VK_RIGHT, Direction::Right, InputDirection::StickPush::Right},
+	{VK_UP, Direction::Up, InputDirection::StickPush::Up}, {VK_DOWN, Direction::Down, InputDirection::StickPush::Down},
+};
+// The keys of the menu, watched directly beside the loader's delivery of them,
+// and what may be held with each for it still to be the menu's key.
+enum class With { Nothing, Shift, ClickModifiers };
+struct Watched { int key; Act act; With with; bool down = false, waiting = false, logged = false; uint64_t since = 0; };
+Watched g_watched[] = {
+	{'A', Act::ClickLeft, With::ClickModifiers}, {'D', Act::ClickRight, With::ClickModifiers}, {VK_PRIOR, Act::TabPrevious, With::Nothing},
+	{VK_NEXT, Act::TabNext, With::Nothing}, {VK_HOME, Act::MenuPrevious, With::Nothing}, {VK_END, Act::MenuNext, With::Nothing},
+	{VK_OEM_5, Act::SayAgain, With::Nothing}, {'J', Act::Detail, With::Nothing}, {VK_DELETE, Act::DeleteRow, With::Nothing},
+};
+constexpr const char* ActNames[Acts] = {"left click", "right click", "previous tab", "next tab", "previous menu", "next menu",
+	"say again", "description", "previous page", "next page", "ten pages back", "ten pages forward", "delete row",
+	"previous on the list", "next on the list"};
+std::atomic<uint64_t> g_delivered[Acts]{};
+std::atomic<uint32_t> g_pending{0};
+
+// Ctrl+Shift+PageUp/PageDown: the loader's bindings hold one modifier, so these are seen here.
+struct PageJump { int key; Act act; bool down = false; };
+PageJump g_jumps[] = {{VK_PRIOR, Act::PageBack}, {VK_NEXT, Act::PageForward}};
+
+std::atomic<bool> g_typing{false}; // a box of text is typed in, which has the keys that type
+std::atomic<bool> g_leaveBox{false}; // Enter or Escape pressed in it, for the next tick
+std::atomic<bool> g_keepLetters{false};
+std::atomic<bool> g_keepArrows{false};
+std::atomic<bool> g_noticeKeys{false};
+std::atomic<WPARAM> g_noticeAction{0};
+// Arrows the game's window was told of, by their bit in g_arrows: a press that comes and goes
+// inside one update is seen here, as polling does not (the key list takes 50 ms to read).
+std::atomic<uint32_t> g_arrowTaps{0};
+// Ctrl+S `menu-arrow-repeat`: whether a held arrow walks on (a tester with cerebral palsy, 2026-11-17).
+std::atomic<bool> g_arrowRepeat{true};
+// Ctrl+S `menu-arrow-guard`, off: a bounced arrow and a neighbouring arrow brushed do nothing (key_repeat.h).
+std::atomic<bool> g_arrowGuard{false};
+KeyRepeat::Timing g_repeat;
+std::atomic<uint64_t> g_repeatRead{0};
+HHOOK g_letterHook = nullptr;
+bool g_letterTried = false;
+const D2RL::PluginContext* g_letterContext = nullptr;
+
+LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
+	if (code == HC_ACTION && wParam == PM_REMOVE) {
+		auto* message = reinterpret_cast<MSG*>(lParam);
+		if (message->message == WM_KEYDOWN && !(message->lParam & (1 << 30)))
+			for (size_t i = 0; i < std::size(g_arrows); ++i)
+				if (static_cast<WPARAM>(g_arrows[i].key) == message->wParam) g_arrowTaps |= 1u << i;
+		if (g_noticeKeys && (message->message == WM_KEYDOWN || message->message == WM_KEYUP)) {
+			const auto key = message->wParam;
+			// A quick tap can fall between polls. Deliver coalesces it with the loader's click.
+			if (key == 'A' && message->message == WM_KEYDOWN && !(message->lParam & (1 << 30)))
+				MenuKeys::Deliver(Act::ClickLeft);
+			if (key == VK_RETURN || key == VK_ESCAPE) {
+				if (message->message == WM_KEYDOWN && !(message->lParam & (1 << 30))) g_noticeAction = key;
+				message->message = WM_NULL;
+			} else if (key == VK_DELETE || (key >= VK_LEFT && key <= VK_DOWN)) message->message = WM_NULL;
+		}
+	}
+	// Enter and Escape leave a box being typed in, and only that: the game would create the
+	// character or go back a screen.
+	if (code == HC_ACTION && wParam == PM_REMOVE && g_typing.load()) {
+		auto* message = reinterpret_cast<MSG*>(lParam);
+		if ((message->message == WM_KEYDOWN || message->message == WM_KEYUP)
+			&& (message->wParam == VK_RETURN || message->wParam == VK_ESCAPE)) {
+			if (message->message == WM_KEYDOWN && !(message->lParam & (1 << 30))) g_leaveBox = true;
+			message->message = WM_NULL;
+		}
+	}
+	if (code == HC_ACTION && wParam == PM_REMOVE && g_keepLetters.load()) {
+		auto* message = reinterpret_cast<MSG*>(lParam);
+		// Printable characters only: Enter, Esc and Backspace stay the game's.
+		if (message->message == WM_CHAR && message->wParam >= 0x20 && message->wParam != 0x7F) {
+			AsyncLog::InfoF(g_letterContext, "[menu-keys] kept '%c' from the name box: the cursor is not on it",
+				message->wParam < 0x80 ? static_cast<char>(message->wParam) : '?');
+			message->message = WM_NULL;
+		}
+	}
+	if (code == HC_ACTION && wParam == PM_REMOVE && g_keepArrows.load()) {
+		auto* message = reinterpret_cast<MSG*>(lParam);
+		if ((message->message == WM_KEYDOWN || message->message == WM_KEYUP)
+			&& (message->wParam == VK_UP || message->wParam == VK_DOWN))
+			message->message = WM_NULL;
+	}
+	return CallNextHookEx(nullptr, code, wParam, lParam);
+}
+
+}
+
+bool Down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
+bool Foreground() {
+	DWORD process = 0;
+	GetWindowThreadProcessId(GetForegroundWindow(), &process);
+	return process == GetCurrentProcessId();
+}
+
+// On the thread of the game's window, which is in front when this is called.
+void Hook(const D2RL::PluginContext* context) {
+	if (g_letterHook || g_letterTried) return;
+	DWORD process = 0;
+	const DWORD thread = GetWindowThreadProcessId(GetForegroundWindow(), &process);
+	if (process != GetCurrentProcessId() || !thread) return;
+	g_letterTried = true;
+	g_letterContext = context;
+	g_letterHook = SetWindowsHookExW(WH_GETMESSAGE, OnMessage, nullptr, thread);
+	if (g_letterHook) AsyncLog::InfoF(context, "[menu-keys] typed letters can be kept from a box of text (thread %lu)", thread);
+	else AsyncLog::WarnF(context, "[menu-keys] typed letters cannot be kept from a box of text: error %lu", GetLastError());
+}
+
+void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const std::string& menu) {
+	const bool shift = Down(VK_SHIFT), control = Down(VK_CONTROL), alt = Down(VK_MENU);
+	for (auto& key : g_watched) {
+		const bool down = Down(key.key);
+		const bool pressed = down && !key.down;
+		key.down = down;
+		// PageUp, PageDown, Home and End with a modifier are reading keys, and
+		// the settings list steps with them while it is open.
+		const bool mine = key.with == With::ClickModifiers || (key.with == With::Shift && !control)
+			|| (!shift && !control && !KeyboardService::SettingsOpen());
+		if (pressed && !typing && (!alt || key.with == With::ClickModifiers) && mine) {
+			key.waiting = true;
+			key.since = now;
+		}
+		if (!key.waiting) continue;
+		const size_t act = static_cast<size_t>(key.act);
+		const uint64_t delivered = g_delivered[act].load();
+		if (delivered && delivered + DeliveredMs >= key.since) { key.waiting = false; continue; }
+		if (now - key.since < GraceMs) continue;
+		key.waiting = false;
+		if (!key.logged) {
+			key.logged = true;
+			AsyncLog::InfoF(context, "[menu-keys] %s came by watching the key: the loader did not deliver it here (menu: %s)",
+				ActNames[act], menu.c_str());
+		}
+		g_pending |= 1u << act;
+	}
+	for (auto& jump : g_jumps) {
+		const bool down = Down(jump.key);
+		if (down && !jump.down && !typing && shift && control && !alt) g_pending |= 1u << static_cast<size_t>(jump.act);
+		jump.down = down;
+	}
+}
+
+void Arrows(const D2RL::PluginContext* context, uint64_t now, const std::function<bool()>& turning,
+	const std::function<void(GridJump::Direction direction, InputDirection::StickPush push)>& go) {
+	const uint32_t taps = g_arrowTaps.exchange(0);
+	if (now - g_repeatRead >= RepeatSettingsMs) {
+		const auto timing = KeyRepeat::From(KeyRepeat::Read(), g_arrowRepeat.load(), g_arrowGuard.load());
+		if (timing.delayMs != g_repeat.delayMs || timing.periodMs != g_repeat.periodMs || timing.bounceMs != g_repeat.bounceMs
+			|| timing.repeats != g_repeat.repeats || timing.guard != g_repeat.guard || !g_repeatRead)
+			AsyncLog::InfoF(context, "[menu-keys] a held arrow: %s, first after %llu ms, then every %llu ms; bounce %llu ms; "
+				"guard %s", timing.repeats ? "repeats" : "does not repeat", static_cast<unsigned long long>(timing.delayMs),
+				static_cast<unsigned long long>(timing.periodMs), static_cast<unsigned long long>(timing.bounceMs),
+				timing.guard ? "on" : "off");
+		g_repeat = timing;
+		g_repeatRead = now;
+	}
+	const KeyRepeat::Timing timing = g_repeat;
+	// Which arrows were held before this update and which go down in it, for the guard.
+	bool downs[std::size(g_arrows)]{}, held[std::size(g_arrows)]{};
+	size_t starting = 0;
+	for (size_t i = 0; i < std::size(g_arrows); ++i) {
+		downs[i] = Down(g_arrows[i].key);
+		held[i] = g_arrows[i].press.down;
+		if (!held[i] && (downs[i] || (taps & (1u << i)))) ++starting;
+	}
+	for (size_t i = 0; i < std::size(g_arrows); ++i) {
+		auto& arrow = g_arrows[i];
+		bool otherHeld = starting > 1;
+		for (size_t j = 0; j < std::size(g_arrows); ++j) otherHeld = otherHeld || (j != i && held[j]);
+		const bool tapped = (taps & (1u << i)) != 0;
+		const bool starts = !arrow.press.down && (downs[i] || tapped);
+		bool step = KeyRepeat::Step(arrow.press, downs[i], tapped, now, timing, otherHeld);
+		if (starts && !step && timing.guard)
+			AsyncLog::InfoF(context, "[menu-keys] arrow %zu ignored: %s", i, otherHeld ? "another arrow is down" : "it bounced");
+		if (turning()) { arrow.owed = arrow.owed || step; continue; }
+		step = step || arrow.owed;
+		arrow.owed = false;
+		if (step) go(arrow.direction, arrow.push);
+	}
+}
+
+void Deliver(Act act) {
+	const size_t index = static_cast<size_t>(act);
+	g_delivered[index] = GetTickCount64();
+	g_pending |= 1u << index;
+}
+
+uint32_t TakePending() { return g_pending.exchange(0); }
+
+void KeepLetters(bool keep) { g_keepLetters = keep; }
+void KeepArrows(bool keep) { g_keepArrows = keep; }
+void KeepNoticeKeys(bool keep) { g_noticeKeys = keep; }
+bool KeepingNoticeKeys() { return g_noticeKeys; }
+unsigned TakeNoticeAction() { return static_cast<unsigned>(g_noticeAction.exchange(0)); }
+void SetTyping(bool typing) { g_typing = typing; }
+bool Typing() { return g_typing.load(); }
+bool TakeLeaveBox() { return g_leaveBox.exchange(false); }
+
+void KeepNothing() {
+	g_noticeAction = 0;
+	g_typing = false;
+	g_leaveBox = false;
+	g_keepLetters = false;
+	g_keepArrows = false;
+}
+
+void Idle() {
+	g_pending = 0;
+	for (auto& arrow : g_arrows) { arrow.press.down = Down(arrow.key); arrow.owed = false; }
+	g_arrowTaps = 0;
+	for (auto& key : g_watched) { key.down = Down(key.key); key.waiting = false; }
+}
+
+void Reset() {
+	g_keepLetters = false;
+	g_keepArrows = false;
+	g_noticeKeys = false;
+	g_noticeAction = 0;
+	if (g_letterHook) UnhookWindowsHookEx(g_letterHook);
+	g_letterHook = nullptr;
+	g_letterTried = false;
+	g_pending = 0;
+	for (auto& arrow : g_arrows) { arrow.press = {}; arrow.owed = false; }
+	for (auto& key : g_watched) { key.down = key.waiting = false; }
+}
+
+bool ArrowRepeat() { return g_arrowRepeat.load(); }
+bool ArrowGuard() { return g_arrowGuard.load(); }
+void SetArrowGuard(bool on) {
+	g_arrowGuard = on;
+	g_repeatRead = 0;
+}
+void SetArrowRepeat(bool on) {
+	g_arrowRepeat = on;
+	g_repeatRead = 0; // asked again on the next update
+}
+}

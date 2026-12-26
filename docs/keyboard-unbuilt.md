@@ -108,7 +108,7 @@ The evidence is in the workspace's `HANDOFF.md`, top section.
 1. The cursor's places in `HireMenuPanel` are the ROWS (the ListItem each row's skill icons sit in), not their leaves; the pointer rests on the row's name part (left of the icons) so the game highlights that row. Keep Close and the gold line.
 2. A reader for a row: the mercenary's name and what the row draws (cost, level), as the game writes it.
 3. `HireStats` fed by the cursor's row in keyboard mode (not only the focus), and walked with the keyboard's buffer keys (Shift+arrows item lines, Ctrl+arrows the ranges view -- `keyboard-key-decisions`), plus the compare buffer against the current mercenary.
-**Step 1 DEPLOYED 05:39, 95/95 ctest, NOT TESTED IN GAME (2026-09-30, `keyboard-local`, uncommitted):** `Collect` in `src/keyboard_menu.cpp` stops at a `ListItem` in `HireMenuPanel`, so the row is one place and `Thin()` no longer drops it for holding the icons. INFERRED, not measured: `NativeUi::CurrentFocus()` prefers the cursor, so with the row as the place `HireStats` and the row reader get the row as they do on the pad. The first deploy failed while the game was running; redeployed 05:39. **Next: test the hire list** and check the log for `[cursor] thing ... (ListItemWidget)` rows and what the row says. 
+**Step 1 DEPLOYED 05:39, 95/95 ctest, NOT TESTED IN GAME (2026-09-30, `keyboard-local`, uncommitted):** `Collect` in `src/menu_model.cpp` stops at a `ListItem` in `HireMenuPanel`, so the row is one place and `Thin()` (now `MenuCursor::Overlaid`) no longer drops it for holding the icons. INFERRED, not measured: `NativeUi::CurrentFocus()` prefers the cursor, so with the row as the place `HireStats` and the row reader get the row as they do on the pad. The first deploy failed while the game was running; redeployed 05:39. **Next: test the hire list** and check the log for `[cursor] thing ... (ListItemWidget)` rows and what the row says. 
 **Steps 2-3 (keyboard buffers) DEPLOYED 05:52, 95/95 ctest, NOT TESTED IN GAME (2026-09-30, uncommitted):** `HireStats::Tick` takes a `KeyboardTick` path while `KeyboardMenu::Active()`; the controller path is unchanged. Record 0 is the highlighted mercenary: the tooltip the game draws for the row if it draws one (NOT measured whether the mouse on a row draws one in keyboard mode), else the row's `HireName`/`HireLevel`/`HireCost`, then each skill as `MercenaryStats::Skills(row)` reads its icon's tooltip text (READ: same `HirelingSkillIconWidget` class and offsets as the mercenary panel; untested on the hire list). Any other tooltip record drawn beside it is record 1 and on. Shift/Ctrl+arrows walk the lines of the record read last; Shift+PageUp reads record 0 in full, Shift+PageDown the next record, and it stops at the last one; with only one record it says "none". Log: `[hire] record N, M lines: ...`, `[hire] compare record ...`, `[hire] record N line M -> ...`. **The log's `[hire] record` lines will show what the game actually draws.** The user plans to redo this properly later with mouse hover, as on the mercenary panel (user, 2026-09-30); this is a stopgap.
 Nothing above is measured beyond the log lines quoted. Fix only this screen (`scope-fixes-to-the-screen-reported`).
 
@@ -224,7 +224,7 @@ status`) gives `left_skill=`.
 the same as an option with toggles, the same as the controller would."*
 
 **As built** (`src/native_value_controls.*`, `Adjust` in
-`src/keyboard_menu.cpp`):
+`src/menu_controls.cpp`):
 
 - On a slider (`SettingsSliderWidget`) or an option that steps
   (`CarouselWidget`) the left and right arrows change the value and the
@@ -287,8 +287,8 @@ that message, and so does Enter, **for the row the list has chosen, wherever
 the pointer is.** So the five clicks did what one click does, and the row
 Enter acts on is the row last clicked, not the row the pointer is over.
 
-**Built, fourth session** (`src/native_list_rows.*`, `Land` and `Click` in
-`src/keyboard_menu.cpp`), not pressed:
+**Built, fourth session** (`src/native_list_rows.*`, `Land` in
+`src/menu_cursor_service.cpp`, `Click` in `src/menu_actions.cpp`), not pressed:
 
 - **A row is chosen as the cursor comes to it**, by one click, when the list
   has another row chosen. So Enter acts on the row the cursor is on.
@@ -318,7 +318,7 @@ opened in a test.
 | the quest log | the mod clicks a quest on landing to fill the shared pane; the reader may say "Empty" first if the pane fills after 150 ms (INFERRED) | `src/ui_text.cpp:130-147` |
 | the second skill bar | reads controller-mode state; in keyboard mode the skills bound to F1 to F8 stand in its place | `src/skill_bar_service.cpp` |
 | the tab highlight | has never run: it builds an empty focus | `src/tab_highlight.cpp:20` |
-| the character row's "A: Play, X: Delete" | written for the pad's buttons | `src/focus_tracker.cpp:140-143` |
+| the character row's "A: Play, X: Delete" | written for the pad's buttons | `CharacterRowActions` in `src/character_rows.cpp` |
 | the scroll bar and its arrows | no reader: the cursor says "ScrollBar", "UpArrow" (MEASURED) | item 3 |
 | `PluginIconTooltip` on the character's row | no reader: the cursor says its layout name (MEASURED) | the loader's own icon |
 

@@ -100,6 +100,11 @@ std::vector<Place> List(std::span<const Target> targets);
 // The place `delta` along the list from `from`, round past either end. From a place
 // not on the list, the first for a step forward and the last for a step back.
 Place ListStep(std::span<const Target> targets, const Place& from, int delta);
+// A control drawn around others is where they stand, not one of them, and a
+// control drawn exactly over another is the same place twice: what to drop of each target.
+std::vector<bool> Overlaid(std::span<const Target> targets);
+// Whether two looks at a menu give the arrows the same steps, so that what Mend made still holds.
+bool Same(std::span<const Target> first, std::span<const Target> second);
 // Scrollbar parts on panels that have another drawn non-aside control; a panel whose bar is its
 // only non-aside control (Advanced Stats) keeps it.
 std::vector<bool> IdleScrollBars(std::span<const Target> targets);

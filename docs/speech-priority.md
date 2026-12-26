@@ -93,7 +93,7 @@ cursor came onto it, cut "Arrived at Cathedral" off; held, the name follows it.
 | Status effects ending (and the shrine's end) | same, and the shrine check | cuts in |
 | Life and mana alerts (mercenary life, its level) | `vitals_service.cpp` `Announce` | when urgent |
 | Boss life | `boss_life_service.cpp` | when urgent |
-| Enemy names (the HUD target plate) | `interaction_reader.cpp`, monster labels | when urgent (queued) |
+| Enemy names (the HUD target plate) | `world_label_reader.cpp`, said by `interaction_reader.cpp` | when urgent (queued) |
 | Game messages ("X was slain", level-up and other notices) | `game_text_reader.cpp` notices | when urgent (queued) |
 | Quest updates | `quest_service.cpp` | when urgent (queued) |
 | Places | `place_service.cpp` `Announce` | when urgent |

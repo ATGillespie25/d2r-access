@@ -436,7 +436,7 @@ python tools\gen_places.py --hd-root <scratch>
 ### Layout
 
 - `src/` — the plugin: `plugin.cpp` (SDK entry points, wiring only), `screen_reader` (PRISM sink),
-  `ui_message_monitor` (UI bus listener), `focus_tracker` (indicator matching, labels, values),
+  `ui_message_monitor` (UI bus listener), `focus_tracker` (front-end focus: indicator matching, labels, values),
   `speech_strings` (all spoken phrases), `native_memory`/`native_ui` (guarded native snapshots),
   `native_world` (collision snapshots), `radar*` (navigation), `generated/` (catalog headers).
 - `data/` — descriptions and cinematic narration per language.

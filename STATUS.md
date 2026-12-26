@@ -36,9 +36,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Known issues
 
-- Oversized files: `keyboard_service.cpp` (3,400 lines), `keyboard_menu.cpp`, `interaction_reader.cpp` and
-  `focus_tracker.cpp` are being split. `native_entities`, `beacon_service`, `tutorial_service` and `vitals_service` are
-  next, each just over 1,000.
+- Oversized files: `keyboard_service.cpp` (3,400 lines) is being split. `native_entities`, `beacon_service`,
+  `tutorial_service` and `vitals_service` are next, each just over 1,000.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.
 - `docs/engine-facts.md` was distilled from upstream's notes; addresses marked unchecked are unproven on 3.4.
