@@ -90,8 +90,9 @@ How a walk is held to it:
 - **A stamped world is never learnt into the level's map.** `Memory::LearnRooms` and `LevelMemory` both refuse it. Learnt
   once, hidden ground would stay a wall for the rest of the game.
 - A border with several openings seen is crossed by the nearest one that isn't cut off (`BeaconService::PlaceBorder`).
-- Not limited: a retreat, a town, everything with **walk over unexplored ground** on (`walk-unseen`, off by default),
-  and looks without an errand: fights on screen, the arrows, the beacon.
+- F, Shift+Home, W and the walk up to an enemy off screen are limited alike.
+- Not limited: a retreat, S, a town, everything with **walk over unexplored ground** on (`walk-unseen`, off by default),
+  and looks without an errand: fights on screen with F or a skill key, the arrows, the beacon.
 - A walk to a player crosses unknown ground, in the party or not. There that ground counts as not seen yet, so the route
   is a guess and doesn't bend round walls nobody has seen.
 - The limit is for fairness and must not strand anyone. If the rooms, the automap or the level's map can't be read, the
@@ -189,8 +190,7 @@ Directional lowering applies to both pips. Live listening remains pending.
 - **Radar readout** (Ctrl+T): `sin explorar` after a marked direction.
 - `Strings::Table::wayUnexplored`, `terrainPercent`; `radarTest` extended. Thirteen languages.
 - **New place** (2026-09-25): the first time the scanner lists an exit on a map it says
-  `El radar ha registrado una salida nueva: Cementerio`; a waypoint or the stash says `un lugar
-  nuevo`. Queued, not interrupting. The gate is `TerrainService::RememberPlaces`: a place whose
+  "Found, Graveyard", as it does for a waypoint or the stash; a quest object is "Found, quest, ...". Queued, not interrupting. The gate is `TerrainService::RememberPlaces`: a place whose
   identity is already on the map's list (restored from `explored.dat` or seen before) is known, and
   the exit back to the level the player came from (`ExploredStore::Classify`, `Novelty::WayBack`) is
   where they came in, not a find. Both are still remembered and logged (`(way back)`).

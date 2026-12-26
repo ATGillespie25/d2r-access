@@ -99,8 +99,8 @@ void Spoken() {
 	SpokenDirection::SetStyle(SpokenDirection::Style::Arrows);
 	const std::string found = TerrainOverview::Speak(summary, "Blood Moor", Scan, English,
 		{{"Waypoint", {0, -20}}, {"Forgotten Tower", {10, 10}}, {"", {1, 1}}});
-	Check(found.ends_with(" left: edge at 35 units, unexplored from 15 units. Forgotten Tower, 14 units, down right. Waypoint, 20 units, up"),
-		"the places found follow the sides, nearest first, with their distance and direction; a nameless one is left out");
+	Check(found.ends_with(" left: edge at 35 units, unexplored from 15 units. Forgotten Tower, down right, 14 units. Waypoint, up, 20 units"),
+		"the places found follow the sides, nearest first, with the direction before the distance as in a jump; a nameless one is left out");
 }
 
 void Directions() {

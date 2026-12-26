@@ -195,7 +195,9 @@ A tester pressed D twice quickly on a town portal and the game closed (client as
 unit in town, a warp to an unknown room, no act). The use command goes straight to the game, which
 has no guard against a second warp in flight. `WarpGuard::Busy` keeps the act key (and a walk ending at an exit)
 off any portal, stairs or passage from the use until 3 s after the level or act changes (also after a
-change triggered without it, such as a waypoint or click), or for 5 s if it never does; logged
+change triggered without it, such as a waypoint or click), or for 5 s if it never does. "Used", said of stairs that fold
+open, ends the wait at once; "Refused" is not said before the 5 s are over, since it invites another press
+([what came of it](current-target.md#what-came-of-it)). Logged
 `[keyboard] ... a way out is still being taken`. Waypoints are left out: they open a menu.
 
 ## Skills aimed at a corpse
@@ -206,7 +208,7 @@ Grim Ward, Engorge. At a bare cell the game casts nothing, which is what 0x0C at
 did until 2026-11-05: a tester's log shows three usable corpses at 3.0 and no skeleton, and a pad
 worked because the game's own aim picks the corpse.
 
-W and A now send 0x0D / 0x06 with type 1 and the id of the nearest usable corpse on screen, which is
+The right and left hand's keys send 0x0D / 0x06 with type 1 and the id of the nearest usable corpse on screen, which is
 what a click on it sends. READ: the client walks up first for `h2h` skills and queues the cast; for
 the rest there is no walk and no client range test, and the server's cap is 50 subtiles on either
 axis. With none on screen the mod says "Usable corpses nearby: 0". The corpses are read for every

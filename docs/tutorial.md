@@ -1,42 +1,96 @@
-# Tutorial for a new character (built 2026-10-21; played by testers, see their tutorial list in `docs/history/status-upstream.md`)
+# Tutorial for a new character
 
-The user's idea: when a new character enters the game, a hands-on tutorial teaches the mod's
-commands, above all how to find your way with the radar and the scanner, through the Den of Evil,
-then falls silent. Every step asks for one real action in the place the player stands and moves on
-when the mod sees it done.
+A new level 1 character is asked whether to take a hands-on tutorial. Each lesson teaches a few keys or buttons and
+waits for one real action in the place the player stands, up to the Den of Evil's reward and the camp's waypoint. Built
+2026-10-21 and played by upstream's testers; the keyboard's lessons were written anew 2026-12-26 for
+[the new layout](target-design.md) and have not been played yet. "The user" below is the previous maintainer.
 
-## Decided by the user (2026-10-21)
+## Two ways through it
 
-- Works with the **controller** as well as the keyboard: every step has both texts.
-- The tutorial teaches **walking yourself**: scanner, route, beacon, radar. The user finds keyboard
-  play too automatic (D walks up to things, H, Shift+Home and Ctrl+R walk for you), so the steps
-  never rely on those; the keyboard's farewell names H and Shift+Home
-  once, as shortcuts.
+- **The keyboard** learns to choose, then to act: a jump, the name and direction, then F or a skill. It is never told of
+  the radar, the beacon or the world's sounds, which nobody needs for that; the farewell names the settings and the
+  sound glossary.
+- **The controller** cannot act on what it scans, so it keeps the lessons it had: radar if it is on, sounds, scanner,
+  route and beacon. The parts that said a sound comes from where its thing is are gone, since one ear cannot hear that.
+- `Tutorial::GivenTo` says which device a step is for. The device is taken when a step is given, so a controller that
+  falls asleep doesn't change the lesson under way. The lessons beside the steps follow the device in use.
+- Nothing waits for something that is off by default. The radar's lesson is skipped with the radar off, the default.
+
+This table lists the steps in order, with what passes each. "Both" steps have words of their own for each device.
+
+| Step | For | Passed by |
+|---|---|---|
+| Vitals | both | asking for life or mana |
+| Radar | pad, radar on | a wall heard |
+| Sounds | pad | its sounds played |
+| Scanner | pad | the scanner names Warriv |
+| Choose | keyboard | any key names Warriv; it teaches apostrophe |
+| MeetWarriv | both | his menu opens |
+| Objects | keyboard | a jump to an object, or "No objects" |
+| FindAkara, Route, Beacon | pad | she is named, a route asked for, the beacon arrives |
+| Talk | both | her menu opens |
+| LeaveTown | both | the player is in the Blood Moor; the monsters' sounds come first |
+| Surroundings | pad | the area overview |
+| Explore | keyboard | H and F, in any order |
+| Fight | both | a monster killed |
+| Loot | keyboard | J, whether there is loot or not |
+| AssignSkill | keyboard | a skill put on a key |
+| CastSkill | keyboard | a skill key casts |
+| Steer | keyboard | W or S held |
+| FindDen | both | the player is in the Den |
+| DenRooms | pad | asking for a room's ways out |
+| ClearDen | both | the Den is cleared |
+| ReturnToTown | both | the player is in the camp |
+| Reward | both | Akara's menu opens, or the quest is done |
+| Shop | both | a shop was open since the reward |
+| SpendSkill | both | no skill point is left |
+| Waypoint | both | the waypoint menu opens |
+
+A lesson waits for the command, not the key: `Tutorial::Practised` says what each `Play::Command` counts as, and
+`KeyboardService` hands over every command it carries out in play (`Tutorial::Carried`), and `SteerService` each press of W or S.
+
+## No lesson can hold the player
+
+"Next message" (Alt+L, BACK + right stick right) on the newest message leaves the lesson and starts the next, whatever
+the lesson waited for (`Tutorial::OnNext`). It is not marked with the step-done sound, and the log says `the one before left`.
+If a message is still to come, the same key brings it at once. The welcome says so. While a lesson plays its sounds the
+key goes on to the next sound instead, so it takes a press for each before the lesson can be left.
+
+## The keys it names
+
+`src/tutorial_keys.h` is the one table of them: a token, the key, and what the key is for. The texts write `{loot}`, never
+"J", and each language gives the names of Shift, Tab, Page Up and so on in its `keyNames`. `tutorial-tests` holds
+the table against `key_bindings.cpp` and `service_keys.h`, so a key that moves or changes its meaning fails there, for every
+language at once. It also fails when a text spells a key out, or when a lesson doesn't name the key of what it waits for.
+
+The names are those of a US keyboard. On others the keys called semicolon and apostrophe carry other signs, since the
+loader binds the place, not the sign.
+
+## Decided by the previous maintainer (2026-10-21)
+
 - **Two sounds**, made for it: `sounds/one shot sounds/tutorial/message.ogg` (two soft notes: a
   message begins) and `step done.ogg` (a rising arpeggio). Sine partials with a soft attack, peak
   -9 dBFS, 48 kHz.
-- **Message history** with BACK + right stick and BACK + D-pad up (below); keyboard Alt+K, Alt+L, Alt+J.
-  The spoken texts still name the old keys, K, L and Shift+K, and H and full stop as they were; they
-  are to be rewritten once the new layout is whole.
+- **Message history** with BACK + right stick and BACK + D-pad up, on the keyboard Alt+K, Alt+L and Alt+J.
 
 ## Messages and their controls
 
 The tutorial's messages are a list. A new message plays its sound, is spoken and moves the cursor
-to it, so a step that changes always leaves the player on the newest message.
+to it, so a step that changes always leaves the player on the newest message. This table gives the controls.
 
 | | Pad | Keyboard |
 |---|---|---|
-| previous message | BACK + right stick left | K |
-| next message | BACK + right stick right | L |
-| first message | BACK + D-pad up | Shift+K |
+| previous message | BACK + right stick left | Alt+K |
+| next message, or leave the lesson | BACK + right stick right | Alt+L |
+| first message | BACK + D-pad up | Alt+J |
 
 - `InputDirection::TakeBackWithRightStickSide` / `TakeBackWithDpadUp`; BACK + right stick up and
   down stay the beacon service's (area words, route).
 - **The game never gets BACK + D-pad up during play** (no potion drunk by accident): `PadFilter`
   keeps it like BACK's face buttons, decided on the press's first frame (`pad_filter_tests`), and
   the press counts as no ordinary D-pad edge for the mod's other readers.
-- Browsing works in play only, interrupts, and says "First message" / "Last message" before the
-  text when it cannot move further. New messages queue (speech kind `Tutorial`, "waits its turn").
+- Browsing works in play only, cuts in on the message being said, and says "First message" / "Last message" before the
+  text when it cannot move further ("Last message" only once the tutorial is over). New messages queue (speech kind `Tutorial`, "waits its turn").
 - The history is rebuilt from the step reached when a game resumes the tutorial, so only the step
   is saved. A sound's name in it carries its sound: read back, the name is said and the sound
   plays after it (`ReadMs`), so any sound taught can be heard again later.
@@ -46,14 +100,14 @@ to it, so a step that changes always leaves the player on the newest message.
 The tester: "whenever you introduce a sound, add an option to immediately replay it before allowing
 the player to hear the next one", and the sounds should be the ones the player chose. Three steps
 play sounds, each after its name (`Tutorial::Audition`, pure and tested; one `Audition` action in
-the queue): the radar's (step 1), the world's (step 2) and the monsters' (step 9, in the camp
-before leaving it). The step's message ends with how to steer them (`auditionAgain` or
-`auditionWait`).
+the queue): the radar's and the world's, for the controller, and the monsters' for both, in the camp
+before leaving it. The step's message ends with how to steer them (`auditionAgain` or
+`auditionWait`), as in this table.
 
 | While a lesson's sounds play | Pad | Keyboard |
 |---|---|---|
-| the last sound again; the lesson then holds | BACK + right stick left | K |
-| on: the next name and sound, or past a hold | BACK + right stick right | L |
+| the last sound again; the lesson then holds | BACK + right stick left | Alt+K |
+| on: the next name and sound, or past a hold | BACK + right stick right | Alt+L |
 
 - They play one after another (the user's choice: nothing need be pressed), `CueGapMs` apart.
   "Again" stops speech, plays the last sound heard and holds; "next" goes on, saying again a name
@@ -72,10 +126,11 @@ before leaving it). The step's message ends with how to steer them (`auditionAga
   other players in the game it is not offered. A character with a record resumes at its step; one
   without a record is asked first (below), and only at character level 1 (`PlayerExperience`).
 - Records (`tutorial_records.*`): `<pluginDirectory>/d2r-access/tutorial.txt`, `name@created=step`,
-  20 meaning finished, and `#version=3`. An older file is brought up to date once
+  the number of `Tutorial::Step::Finished` meaning finished, and `#version=4`. An older file is brought up to date once
   (`Tutorial::FromVersion`): version 1 (16 steps, before the Den's rooms and the waypoint) has the
   Den's step begin again at its rooms and the way back and the reward move on one; version 2 (18
-  steps, before the shop and the skill point) has its waypoint (17) move on two; finished stays finished;
+  steps, before the shop and the skill point) has its waypoint (17) move on two; version 3 (20 steps,
+  before the keyboard's own) has each step go by its name; finished stays finished;
   `created` is when the character's save (`<Saved Games>/Diablo II Resurrected/<name>.d2s`) was
   made, in Unix seconds, so a character deleted and made again under the same name starts afresh
   (the user, 2026-10-21: the new one resumed at the old one's Akara step). The game keeps a save's
@@ -93,26 +148,27 @@ before leaving it). The step's message ends with how to steer them (`auditionAga
   and the NPC announcer wait, then speak (the user, 2026-10-21: the new exits broke in).
 - Turning the switch off stops it; on again, the next poll resumes it.
 - New messages wait outside play (menus, NPC dialogue, pause) and while the game's own text is
-  read (`uiOwnsSpeech`). Not built: waiting while enemies are in sight; a "skip this step" entry.
+  read (`uiOwnsSpeech`). Not built: waiting while enemies are in sight.
 - **Patience** (a tester, 2026-10-21: "the last few messages since entering the Den of Evil didn't
   fire"): a message waits for a pause in speech at most `PatienceMs` (10 s), then goes in line behind
   what is said, logged `[tutorial] no pause in speech`. In a long fight speech may never pause for
   1.5 s. The tester's own case was most likely the fight step, which waited for gold that never
   dropped (no log was sent).
 - **Ahead of the tutorial** (`Tutorial::PassedBy`): the Den cleared or done passes the steps on the
-  way to it (leaving the camp to the Den's rooms), and the reward taken passes the way back. Passed
+  way to it (leaving the camp to the Den's rooms), and the reward taken passes the way back. A skill put on a key or cast
+  during the level-up lesson passes the lesson about it. Passed
   steps are kept in the history, not said.
 - **Arrival:** the first message waits `ArrivalMs` (3 s), and every message (its chime) waits until
   no speech has begun for `QuietMs` (1.5 s, `ScreenReader::LastSpoken`). The first live test
   (2026-10-21): the NPC announcer named Warriv at 0.5 s, the welcome was queued behind it, and the
   area's name ("Entrando en el Campamento de las Arpías", which interrupts) cut the welcome at 2.3 s;
   the radar's new places followed at 4.5 s. Queued behind such news, the message is no longer cut.
-- **The radar alone:** until the world's sounds have had their own lesson (steps 0 to 2) they keep
-  quiet: NPC loops and the "!" (`EntityCueService`), the stash, exits and other ground-item loops
+- **The radar alone:** for the controller, until the world's sounds have had their own lesson (Sounds) or it was left, they
+  keep quiet: NPC loops and the "!" (`EntityCueService`), the stash, exits and other ground-item loops
   (`GroundItemService`), unexplored areas (`ExplorationCueService`), all through
   `Tutorial::QuietWorld`. The user, 2026-10-21: Warriv's and the stash's sounds played over the radar's
   lesson, and "people have to hear well what each sound means". Speech (the NPC announcer) is not
-  silenced; the tutorial's own one-shot sounds are a separate channel. Their lesson (step 2) begins
+  silenced; the tutorial's own one-shot sounds are a separate channel. Their lesson begins
   `SettleMs` (4 s) after the wall that ends the radar's, so the two do not mix; it plays each sound
   after its name, as the radar's step does (`ItemAudio::Preview`, `EntityCueAudio::Play`, the sound
   glossary's players), then lets the world in.
@@ -174,15 +230,15 @@ start (`Question` in `tutorial_service.cpp`): `ArrivalMs` after the decision, on
 
 The radar step waits for a wall cue, so with the radar off it is left out (`Tutorial::Offered`,
 `Guide::Skip`): nothing of it is said or kept for reading back, and life and mana lead to the world's
-sounds. Step numbers and saved records do not change: a record at step 1 resumes at step 2, and the
-radar turned off while on the step drops its words and sounds and gives step 2. Turned on again
-later, the tutorial does not go back. Later messages that send the player to the radar (the world's
+sounds, or on the keyboard to choosing. Step numbers and saved records do not change: a record at the radar step resumes at the next, and the
+radar turned off while on the step drops its words and sounds and gives the next. Turned on again
+later, the tutorial does not go back. The controller's later messages that send the player to the radar (the world's
 lesson, finding the Den, the farewell) are written `[with the radar|without it]` in every language,
 and `TutorialText::Render` keeps one side. The radar is the only cue off by default that a step
-waits for. No step waits for the wall bump or the room cues, though the world's lesson still plays
-the unexplored-area sound.
+waits for. No step waits for the wall bump or the room cues, though the controller's lesson on the
+world's sounds still plays the unexplored-area sound, which is off by default.
 
-## Steps
+## Words
 
 Pad buttons are said by the game's glyph names (`ControllerText::Button`, tokens such as `{view}`
 in `tutorial_text.cpp`), so they follow the language.
@@ -191,32 +247,17 @@ The words are one header per language in `src/tutorial_strings/` (as `src/string
 (both locales) and English are the project's own; the other ten were machine-translated on
 2026-10-21 from the English, with the game's own names (`game-data/local/lng/strings/*.json`)
 and the mod's words in each `src/strings/<lang>.h`. `tutorial_tests` holds every translation to
-the English text's `{tokens}`, string by string. Native speakers' corrections are welcome. The game's own actions are written as their
+the English text's `{tokens}`, string by string. The keyboard's words and the changed parts of the controller's
+were written in every language on 2026-12-26, again without a native speaker, Spanish included. Native speakers' corrections are welcome. The game's own actions are written as their
 default buttons (A talks and picks up, B closes).
 
-| # | Where | Teaches | Done when |
-|---|---|---|---|
-| 0 | Camp | welcome, the message controls; life and mana (BACK+X / Z, X) | the vitals readout was asked |
-| 1 | Camp | the radar: its five sounds, each after its name, then walking until a wall | the radar plays a wall cue |
-| 2 | Camp | the world's sounds, each after its name (NPC, NPC with "!", stash, stairs or portal, area border, unexplored area), then let in around the player | 8 s after they are let in (`ListenMs`) |
-| 3 | Camp | the scanner's categories and objects | the scanner names Warriv, the NPC nearest the start |
-| 4 | Camp | talking (A / D beside him), walking to him yourself | his menu is open with him the nearest town NPC, or the Den's quest runs |
-| 5 | Camp | the scanner again, for someone farther | the scanner names Akara |
-| 6 | Camp | the route (BACK + right stick down, or BACK+A with `pad-route-on-a` / Ctrl+E) | a route to Akara is asked |
-| 7 | Camp | the beacon (BACK+LB / Ctrl+B), walking it yourself | the beacon arrives at Akara |
-| 8 | Camp | the first quest | her menu is open with her the nearest town NPC, or the Den's quest runs |
-| 9 | Camp | the monsters' sounds (monster, ranged, resurrecting shaman, elite, in reach, crosshair), each after its name; then the same tools for a way out | the player is in the Blood Moor |
-| 10 | Blood Moor | terrain overview (BACK+B / Ctrl+O); the pad's also names the area's words | the overview asked |
-| 11 | Blood Moor | attacking, the crosshair's beep, potions, picking up; gold comes as you walk over it | a monster killed: experience rising outside the camp |
-| 12 | Blood Moor | finding a place not yet seen; the Den by its name among the scanner's exits | the player is in the Den of Evil |
-| 13 | Den of Evil | the ways out of this room (BACK+Y / Ctrl+Y) | asked |
-| 14 | Den of Evil | room sounds, the monster counter | the Den's quest: reward pending, goal done or completed |
-| 15 | Den of Evil | the town portal scroll, or walking back; with a pad, the button the town portal is bound to | the player is in the camp |
-| 16 | Camp | talking to Akara for the reward; in her menu, the shop step's words | her menu open with the Den cleared, or the quest completed |
-| 17 | Camp | Akara sells tomes: her menu's trade entry (`{trade}`, ui.json `NPCMenuTrade`) | a shop opened since the reward |
-| 18 | Camp | spending the skill point: the skill tree's keys | no skill point left (`PlayerSkillPoints`, stat 5) |
-| 19 | Camp | waypoints keep the way: the camp's own, found with the scanner, route and beacon | a waypoint's menu open |
-| 20 | Camp | farewell: the settings list; right stick down in menus | — |
+Some of what passes a step (the table at the top) is read from the game:
+
+- **A conversation:** the menu is open with Warriv or Akara the nearest town NPC, or the Den's quest runs.
+- **A kill:** experience rises outside the camp.
+- **The Den cleared:** its quest has the reward pending, the goal done, or is completed.
+- **No skill point left:** `PlayerSkillPoints`, stat 5. Akara's trade entry is `{trade}`, ui.json `NPCMenuTrade`.
+- **The world's sounds:** 8 s after they are let in (`ListenMs`).
 
 **After the Den, 2026-11-02** (the user's live run): the reward step said "talk to Akara, then
 spend the point" but finished as the quest completed, so the waypoint's words came over Akara's
@@ -241,7 +282,7 @@ The way back with a pad adds the button the town portal is on when a bar holds i
 (`SkillBarService::ButtonOf`, skills.txt 359, 219 or 220, the main bar before LT's): the tester
 plays with LT X, the game's default on a new character.
 
-Step 1's sounds (2026-10-21): passage, unexplored passage, floor, unexplored floor, wall, door, small
+The radar step's sounds (2026-10-21): passage, unexplored passage, floor, unexplored floor, wall, door, small
 obstacle, each after its name and meaning; the unexplored ones are the radar's double pip
 (`Radar::Marks`), as the sound glossary plays them.
 
@@ -251,14 +292,14 @@ next) runs beside the steps, once per character. From level 2, once no monster h
 units (`CalmRadius`, walking or standing; it was any on screen, some 25, for 3 s: the user,
 2026-11-02, "the equipment lesson was long in coming") for 2 s (`CalmMs`) and the tutorial is not talking, it says in play to
 open the character sheet (pad: Menu, the button the game's own "Press Menu to assign Stat Points"
-names; keyboard: C), then follows the player through the menus (`WatchLesson`, every poll):
+names; keyboard: Alt+C), then follows the player through the menus (`WatchLesson`, every poll):
 
 | Where | Said (pad; keyboard) |
 |---|---|
-| `CharacterStatsPanel` opens | on Strength's "+": D-pad up/down the attributes, hold A spends (`controllerRequireHold`), right stick up/down the lines and right the points left; arrows, A, J and Shift with an arrow |
+| `CharacterStatsPanel` opens | on Strength's "+": D-pad up/down the attributes, hold A spends (`controllerRequireHold`), right stick up/down the lines and right the points left; arrows, A, J |
 | its points line (`CharacterStats::Points`, `HasPoints`) had points and has none | RB until the skill tree, each menu says its name (INFERRED: the top tabs `UISwitcherTabs` cycle on LB/RB, the glyph table's "cycle left/right"; not pressed yet); T opens the tree beside the sheet |
 | `SkillsTreePanel` opens | LT/RT the branch, the D-pad the skills, right stick up the description, A spends (no hold in `Controller/SkillsTreePanelHD.json`), right stick right the points left, B closes; Page Up/Down, arrows, J, A, Ctrl+Page Down, Escape |
-| in the tree, its choices line (`CharacterStats::SkillChoices`) had a point and has none | how to put a skill on a button: X on it, then the button (the footer's "X: Bind Skill" and the game's "Press button to rebind skill", docs/skill-actions.md); keyboard S / Shift+S, arrows, A, F1-F8. Said in play before "Done" if never said in the tree |
+| in the tree, its choices line (`CharacterStats::SkillChoices`) had a point and has none | how to put a skill on a button: X on it, then the button (the footer's "X: Bind Skill" and the game's "Press button to rebind skill", docs/skill-actions.md); keyboard Alt+S / Alt+A, arrows, Shift with a skill key. Said in play before "Done" if never said in the tree |
 | back in play from the sheet, the tree not seen | Menu again opens the tree once the attributes are spent (the game's "Press Menu to assign Skill Points"); T |
 | back in play from the tree | given (`<key>#levelup=1`): "Done", and the current step's message again |
 
@@ -349,11 +390,12 @@ did. Menu messages now wait only for a pause in speech.
 
 **No spoilers** (the user, 2026-10-21): the welcome says "until the first quest is done", Warriv's
 step only to walk up to him and listen to what he has to say, and Akara "has a quest for you"; the Den is named only once she has given it. **Finding the Den** says the
-map is made anew each game, so the entrance may be near or far: follow the radar (or the wall tones
-if on), its new-exit news and then the scanner's exits, and the unexplored area category if lost.
+map is made anew each game, so the entrance may be near or far. The controller's then says to follow the radar (or the wall tones
+if on), its new-exit news and then the scanner's exits, and the unexplored area category if lost; the
+keyboard's, to go on with H and F and to look for the Den with L.
 
 Warriv comes first because he stands a few steps from where a new character begins and greets
-them (the user, 2026-10-21); the route and the beacon are taught on Akara, who is far enough for
+them (the user, 2026-10-21); with the controller the route and the beacon are taught on Akara, who is far enough for
 them to matter.
 
 An **event** (a readout asked, a scan, a wall heard, gold taken, Akara's menu) counts only once its
@@ -366,9 +408,13 @@ The radar's sounds are audition cues (`CueSource::audition`), which no radar rea
 
 | Signal | Source |
 |---|---|
+| ChoseObject, ChoseLoot, ChoseUnexplored, Acted | `Tutorial::Practised`, for each command `KeyboardService` carries out in play |
+| Steered | `SteerService`, as W or S takes the character |
+| SkillCast | `SkillKeyService`, as a skill key's cast is given to the game |
+| SkillAssigned | `SkillAssignService`, once one of the eight slots holds a skill put there in the list of skills |
 | Vitals, RoomWays, Terrain | `Tutorial::Post` at the top of `VitalsService` `Report`, `RoomService` `Layout`, `TerrainService` `Overview` |
 | Wall | `RadarService` after a generated cue set with `State::Blocked` |
-| ScannedWarriv, ScannedAkara, RouteToAkara, AtAkara | `TutorialService::Scanned` (after `BeaconService::Offer` in the scanner), `Routed` (`DescribeRoute`), `Arrived` (the beacon's arrival when reached); an NPC is known by its `placeId`, `TownNpcs::Identity(row)`: Akara's row is 148 and Act I's Warriv's 155 in `game-data/global/excel/monstats.txt` |
+| ScannedWarriv (the jump keys count), ScannedAkara, RouteToAkara, AtAkara | `TutorialService::Scanned` (after `BeaconService::Offer` in the scanner), `Routed` (`DescribeRoute`), `Arrived` (the beacon's arrival when reached); an NPC is known by its `placeId`, `TownNpcs::Identity(row)`: Akara's row is 148 and Act I's Warriv's 155 in `game-data/global/excel/monstats.txt` |
 | TalkedToWarriv, TalkedToAkara | `NpcDialogPanel` open with that NPC the nearest town NPC (`NativeEntities::Read` with town NPCs, which gives their identity), or the Den's quest running or done |
 | InTown, InBloodMoor, InDen | `LevelChanged`: Levels.txt rows 1, 2 and 8 (`src/generated/level_flags.h`) |
 | DenCleared, DenDone | `NativeQuestFlags::Read(1)`: row 1 inferred from the save's order (the Tower is 5, Act II begins at 8); bits 1 and 13, and `QuestDoneBits` |
@@ -380,10 +426,7 @@ The radar's sounds are audition cues (`CueSource::audition`), which no radar rea
 
 ## To check live
 
-- The welcome and step 0 on a new level 1 character, with the pad and with the keyboard; both
-  sounds' loudness against the game.
-- BACK + D-pad up reads the first message and drinks nothing; BACK + right stick left/right browse.
-- The radar's five sounds land after their names, not on the message.
+- What must be heard in the new lessons is in [live checks](live-checks.md).
 - ~~The Den's quest row and bits~~ MEASURED 2026-10-21 (Morga, the whole tutorial played through):
   row 1 is the Den. It stays 0000 after Akara gives the quest, turns 201e as the cave is cleared
   (step 14 reached 13:27:24) and 2001 with the reward (finished 13:28:20). Row 0 turns 0001 the moment
@@ -392,7 +435,7 @@ The radar's sounds are audition cues (`CueSource::audition`), which no radar rea
   quest-running fallback for the talk does not fire in a fresh game.
 - Warriv's and Akara's menus are `NpcDialogPanel` with them as the nearest town NPC.
 - The welcome is heard whole on arrival, after the area's name and the NPC announcer.
-- Whether the scanner lists the Den's entrance before it is seen (step 9's words cover both).
+- Whether the scanner lists the Den's entrance before it is seen (the words for leaving the camp cover both).
 
 ## Open
 
@@ -403,8 +446,8 @@ The radar's sounds are audition cues (`CueSource::audition`), which no radar rea
 ## The crosshair (2026-10-22)
 
 A tester asked for the crosshair beep ([crosshair](crosshair.md)) in the fight after the camp. Its
-sound is the sixth of step 9's monster sounds ("Crosshair: your attack is aimed at a monster you
-can see"), and step 11 says what it means: attack when it beeps; with a pad, turn toward the growl
+sound is the sixth of the monsters' sounds ("Crosshair: your attack is aimed at a monster you
+can see"), and the fight says what it means: attack when it beeps; with a pad, turn toward the growl
 until it does. The ten machine-translated languages got the new sentences the same way, with each
 language's own word for the crosshair from `crosshairOn`.
 

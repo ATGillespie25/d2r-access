@@ -7,9 +7,29 @@ using D2RL::Input::Modifier;
 using Play::Command;
 
 constexpr Row Table[] = {
-	{{"keyboard-attack", "Fight with the left skill (hold)", Key::A, Modifier::None}, Command::Attack, Where::Play, Menu::ClickLeft},
+	// The game's slots F1 to F8, in the order the left hand has them.
+	{{"skill-one", "Skill 1: cast at the target, hold to go on", Key::Q, Modifier::None}, Command::Skill1},
+	{{"skill-two", "Skill 2: cast at the target, hold to go on", Key::E, Modifier::None}, Command::Skill2},
+	{{"skill-three", "Skill 3: cast at the target, hold to go on", Key::R, Modifier::None}, Command::Skill3},
+	{{"skill-four", "Skill 4: cast at the target, hold to go on; in a menu, left click", Key::A, Modifier::None}, Command::Skill4, Where::Play, Menu::ClickLeft},
+	{{"skill-five", "Skill 5: cast at the target, hold to go on; in a menu, right click", Key::D, Modifier::None}, Command::Skill5, Where::Play, Menu::ClickRight},
+	{{"skill-six", "Skill 6: cast at the target, hold to go on", Key::G, Modifier::None}, Command::Skill6},
+	{{"skill-seven", "Skill 7: cast at the target, hold to go on", Key::C, Modifier::None}, Command::Skill7},
+	{{"skill-eight", "Skill 8: cast at the target, hold to go on", Key::V, Modifier::None}, Command::Skill8},
+	{{"skill-one-in-place", "Skill 1 from where you stand; in the list of skills, assign", Key::Q, Modifier::Shift}, Command::Skill1, Where::Play, Menu::None, true},
+	{{"skill-two-in-place", "Skill 2 from where you stand; in the list of skills, assign", Key::E, Modifier::Shift}, Command::Skill2, Where::Play, Menu::None, true},
+	{{"skill-three-in-place", "Skill 3 from where you stand; in the list of skills, assign; in a menu, repair", Key::R, Modifier::Shift}, Command::Skill3, Where::Play, Menu::Repair, true},
+	{{"skill-four-in-place", "Skill 4 from where you stand; in the list of skills, assign; in a menu, left click with Shift (equip)", Key::A, Modifier::Shift}, Command::Skill4, Where::Play, Menu::ClickLeft, true},
+	{{"skill-five-in-place", "Skill 5 from where you stand; in the list of skills, assign; in a menu, right click with Shift", Key::D, Modifier::Shift}, Command::Skill5, Where::Play, Menu::ClickRight, true},
+	{{"skill-six-in-place", "Skill 6 from where you stand; in the list of skills, assign", Key::G, Modifier::Shift}, Command::Skill6, Where::Play, Menu::None, true},
+	{{"skill-seven-in-place", "Skill 7 from where you stand; in the list of skills, assign", Key::C, Modifier::Shift}, Command::Skill7, Where::Play, Menu::None, true},
+	{{"skill-eight-in-place", "Skill 8 from where you stand; in the list of skills, assign", Key::V, Modifier::Shift}, Command::Skill8, Where::Play, Menu::None, true},
 	// The game's own W swaps weapons, so a menu does not let it through either.
-	{{"keyboard-cast", "Fight with the right skill (hold)", Key::W, Modifier::None}, Command::Cast, Where::Play, Menu::Nothing},
+	{{"steer-toward", "Walk toward the target (hold)", Key::W, Modifier::None}, Command::Toward, Where::Play, Menu::Nothing},
+	{{"steer-away", "Back away from the enemies (hold)", Key::S, Modifier::None}, Command::Away},
+	// Shift is down whenever a skill is cast in place: the held key goes on, and the game gets no W or S of it.
+	{{"steer-toward-shift", "Walk toward the target, with Shift down (hold)", Key::W, Modifier::Shift}, Command::Toward, Where::Play, Menu::Nothing},
+	{{"steer-away-shift", "Back away from the enemies, with Shift down (hold)", Key::S, Modifier::Shift}, Command::Away},
 	{{"keyboard-target-next", "Next monster", Key::Tab, Modifier::None}, Command::TargetNext, Where::Play, Menu::ListNext},
 	{{"keyboard-target-previous", "Previous monster", Key::Tab, Modifier::Shift}, Command::TargetPrevious, Where::Play, Menu::ListPrevious},
 	{{"jump-unexplored-next", "Target: next unexplored ground", Key::H, Modifier::None}, Command::UnexploredNext},
@@ -58,15 +78,11 @@ constexpr Row Table[] = {
 	{{"keyboard-settings-change", "Open the group or change the setting (settings list open)", Key::Space, Modifier::None}, Command::SettingsChange, Where::SettingsList},
 	{{"keyboard-settings-back", "Back to the groups (settings list open)", Key::Backspace, Modifier::None}, Command::SettingsBack, Where::SettingsList},
 	{{"keyboard-settings-lower", "Lower the setting (settings list open)", Key::Space, Modifier::Shift}, Command::SettingsLower, Where::SettingsList},
-	{{"keyboard-click-shift", "Shift+A: attack in place in play; left click with Shift (equip) in a menu", Key::A, Modifier::Shift}, Command::Attack, Where::PlayAsShift, Menu::ClickLeft},
-	{{"keyboard-click-control", "Menu: left click with Ctrl (sell, move, drop)", Key::A, Modifier::Control}, Command::Attack, Where::PlayAsShift, Menu::ClickLeft},
-	{{"menu-right-click", "Menu: right click", Key::D, Modifier::None}, Command::None, Where::Play, Menu::ClickRight},
-	{{"keyboard-right-click-shift", "Menu: right click with Shift", Key::D, Modifier::Shift}, Command::None, Where::Play, Menu::ClickRight},
+	{{"keyboard-click-control", "Menu: left click with Ctrl (sell, move, drop)", Key::A, Modifier::Control}, Command::None, Where::Play, Menu::ClickLeft},
 	{{"keyboard-right-click-control", "Menu: right click with Ctrl", Key::D, Modifier::Control}, Command::None, Where::Play, Menu::ClickRight},
 	{{"keyboard-right-click-alt", "Menu: right click with Alt", Key::D, Modifier::Alt}, Command::None, Where::Play, Menu::ClickRight},
 	{{"keyboard-transmute", "Menu: transmute (Horadric Cube)", Key::T, Modifier::Alt}, Command::None, Where::Play, Menu::Transmute},
 	{{"keyboard-fill-belt", "Menu: fill the belt from the inventory", Key::F, Modifier::Alt}, Command::None, Where::Play, Menu::FillBelt},
-	{{"keyboard-repair", "Menu: repair", Key::R, Modifier::Shift}, Command::None, Where::Play, Menu::Repair},
 };
 
 // The menu watches the page keys itself for Ctrl and Shift together, its jump of ten pages
@@ -91,6 +107,9 @@ Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& 
 	if (Types(modifier) && (context.typing || (context.menuBox && !context.settings))) return {};
 	const bool inMenu = !context.playing && context.menu;
 	const bool screen = row.where == Where::Screens;
+	// In the list of skills Shift with a slot's key puts the skill under the cursor there.
+	if (inMenu && context.skillList && !context.settings && row.inPlace && Play::SkillSlot(row.command) >= 0)
+		return {.kept = true, .command = Play::AssignOf(Play::SkillSlot(row.command)), .hold = HoldChange::Once};
 	// The list of skills is shut, or given to the other hand, by the keys that open it.
 	if (inMenu && !context.settings && !(screen && context.skillList) && row.menu != Menu::None) {
 		const bool list = row.menu == Menu::ListNext || row.menu == Menu::ListPrevious;
@@ -105,9 +124,7 @@ Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& 
 		// With the settings list over a menu the key's work there rests; it opens nothing instead.
 		if (inMenu && row.menu != Menu::None && (context.settings || !context.skillList)) return {.kept = true};
 	}
-	const bool playOnly = row.where == Where::Play || row.where == Where::PlayAsShift;
-	if (playOnly && (!context.playing || context.typing)) return {};
-	if (row.where == Where::PlayAsShift && modifier != Modifier::Shift) return {};
+	if (row.where == Where::Play && (!context.playing || context.typing)) return {};
 	return {.kept = true, .command = row.command, .hold = hold ? HoldChange::Begin : once ? HoldChange::Once : HoldChange::None};
 }
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "play_command.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -12,34 +14,49 @@ namespace D2RAccess::Tutorial {
 // What the player did that a step can wait for.
 enum class Signal : uint8_t {
 	Vitals, Wall, HeardSounds, ScannedWarriv, TalkedToWarriv, ScannedAkara, RouteToAkara, AtAkara, TalkedToAkara, InBloodMoor,
-	RoomWays, Terrain, Kill, InDen, DenCleared, InTown, DenDone, Waypoint, Shopped, SkillsSpent, RewardTalk, Count };
+	RoomWays, Terrain, Kill, InDen, DenCleared, InTown, DenDone, Waypoint, Shopped, SkillsSpent, RewardTalk,
+	// The commands of keyboard play a lesson practises, whatever keys they are on.
+	ChoseObject, ChoseLoot, ChoseUnexplored, Acted, SkillAssigned, SkillCast, Steered, Count };
 using Signals = uint32_t;
 static_assert(static_cast<size_t>(Signal::Count) <= sizeof(Signals) * 8);
 constexpr Signals Bit(Signal signal) { return Signals{1} << static_cast<unsigned>(signal); }
 
-// The steps in order; Finished is past the last and has the farewell. After the reward, Akara's
-// shop and the skill point, and the camp's own waypoint rather than one past the Blood Moor
-// (the user, 2026-11-02: died on the way there).
+// The steps in order, the pad's and the keyboard's own among those they share (GivenTo). Finished is
+// past the last and has the farewell. After the reward, Akara's shop and the skill point, and the
+// camp's own waypoint rather than one past the Blood Moor (the user, 2026-11-02: died on the way there).
 enum class Step : uint8_t {
-	Vitals, Radar, Sounds, Scanner, MeetWarriv, FindAkara, Route, Beacon, Talk, LeaveTown, Surroundings, Fight, FindDen,
-	DenRooms, ClearDen, ReturnToTown, Reward, Shop, SpendSkill, Waypoint, Finished };
+	Vitals, Radar, Sounds, Scanner, Choose, MeetWarriv, Objects, FindAkara, Route, Beacon, Talk, LeaveTown, Surroundings,
+	Explore, Fight, Loot, AssignSkill, CastSkill, Steer, FindDen, DenRooms, ClearDen, ReturnToTown, Reward, Shop,
+	SpendSkill, Waypoint, Finished };
 inline constexpr size_t StepCount = static_cast<size_t>(Step::Finished);
+
+// The pad scans and walks by hand; the keyboard chooses a target and acts on it.
+enum class Device : uint8_t { Both, Pad, Keyboard };
+Device GivenTo(Step step);
+// Whom the tutorial is talking to: the device in use, and whether the radar is on.
+struct Audience { bool pad = false, radar = false; };
 
 // The signals that complete a step.
 Signals Needs(Step step);
 // The states that show the player is already past a step: the Den cleared passes the steps
 // on the way to it, so a player ahead of the tutorial is not held at one (a tester, 2026-10-21).
 Signals PassedBy(Step step);
-// Whether a step is given at all: the radar's waits for a wall cue, so with the radar off it is
-// left out, unsaid. Step numbers and saved records stay as they are.
-bool Offered(Step step, bool radar);
+// Whether a step is given at all: not the other device's, and the radar's waits for a wall cue, so with
+// the radar off it is left out, unsaid. Step numbers and saved records stay as they are.
+bool Offered(Step step, Audience audience);
 
 // A record saved by an older version: the step the same place has now. Version 1 had no Den's
-// rooms nor waypoint steps; version 2 had no shop nor skill point steps.
+// rooms nor waypoint steps; version 2 had no shop nor skill point steps; version 3 had none of the
+// keyboard's own.
 Step FromVersion(int version, int step);
+
+// What carrying a command out counts as; 0 for one that no lesson practises.
+Signals Practised(Play::Command command);
 
 // From any thread: a signal for the service's next tick.
 void Post(Signal signal);
+// A command that keyboard play is carrying out, for the lesson that waits for it.
+void Carried(Play::Command command);
 Signals TakePosted();
 
 // Until their own lesson, after the radar's, the world's other sounds -- NPCs, the stash,
@@ -64,8 +81,8 @@ public:
 	// Done only because the player is already past it (PassedBy): its words are not said.
 	bool Passed(Signals states) const;
 	void Advance();
-	// Moves past a step not Offered; true when it did.
-	bool Skip(bool radar);
+	// Moves past the steps not Offered; true when it did.
+	bool Skip(Audience audience);
 	Step Current() const { return m_step; }
 	bool Finished() const { return m_step == Step::Finished; }
 
@@ -124,6 +141,12 @@ private:
 	std::optional<Press> m_first;
 };
 
+// What "next message" does while the tutorial runs, so that no lesson can hold the player. On the
+// newest message it leaves the lesson for the next one; with a message still to come it brings that
+// one at once; anywhere else it browses.
+enum class Forward : uint8_t { Browse, Hurry, Leave };
+Forward OnNext(bool newest, bool waiting, bool finished);
+
 // Every message said, in order, and the one the player is reading.
 class History {
 public:
@@ -135,6 +158,7 @@ public:
 	void Clear();
 	bool Empty() const { return m_messages.empty(); }
 	size_t Size() const { return m_messages.size(); }
+	bool AtNewest() const { return m_messages.empty() || m_cursor + 1 == m_messages.size(); }
 	std::optional<Reading> Previous();
 	std::optional<Reading> Next();
 	std::optional<Reading> First();

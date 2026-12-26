@@ -2,7 +2,7 @@
 
 #include <D2RLPlugin/api.h>
 
-// The game's own weapon swap. Its key is W, which is the keyboard's right hand
+// The game's own weapon swap. Its key is W, which walks toward the target
 // in play, so the mod gives the swap a key of its own and runs what the game's
 // key runs: the handler of key action 44 (0x11BF00). That handler asks the
 // game's own two questions (is input taken by something else, is the character

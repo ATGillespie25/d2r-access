@@ -12,8 +12,11 @@
 //
 // In play:
 //   arrows            walk while held
-//   A / W             fight with the left / right skill while held
-//                     (in a menu: left click / right click, keyboard_menu.h)
+//   Q E R A D G C V   cast the skill of the game's slots 1 to 8 at the current target; held, on and on.
+//                     Shift: without walking (skill_key_service.h). In a menu A and D click (keyboard_menu.h),
+//                     and in a list of skills Shift assigns (skill_assign_service.h)
+//   W / S             walk toward the current target / back away from the enemies while held
+//                     (steer_service.h)
 //   Tab H J K L ; '   the next monster, unexplored ground, dropped item, object, way out,
 //                     player, townsperson as the current target; Shift: back one
 //   F                 act on the current target (current_target.h), however far: use it, strike an
@@ -61,6 +64,8 @@ bool SkillListOpen();
 Play::Lifecycle State();
 // A command for the next update, whatever asked for it. Any thread.
 void Post(Play::Command command);
-// The same, kept until the game is in play: the console it is typed in is not.
+// Holds a command (Play::Holds) or lets go of it, for a device that has no key. Any thread.
+void Hold(Play::Command command, bool down);
+// The same as Post, kept until the game is in play: the console it is typed in is not.
 void PostInPlay(Play::Command command);
 }

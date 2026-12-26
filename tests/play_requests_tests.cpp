@@ -42,32 +42,51 @@ int main() {
 	}
 	{
 		Requests requests;
-		Check(requests.Down(Command::Attack, 'A') && !requests.Down(Command::Attack, 'A'), "a held key goes down once");
-		Check(requests.Held(Command::Attack) && !requests.Held(Command::Cast), "each hold is its own");
-		Check(!requests.TakeBegun(Command::Attack), "going down begins nothing by itself");
-		requests.Begin(Command::Attack);
-		requests.Up(Command::Attack);
-		Check(!requests.Held(Command::Attack) && requests.TakeBegun(Command::Attack) && !requests.TakeBegun(Command::Attack),
+		Check(requests.Down(Command::Skill1, 'A') && !requests.Down(Command::Skill1, 'A'), "a held key goes down once");
+		Check(requests.Held(Command::Skill1) && !requests.Held(Command::Skill2), "each hold is its own");
+		Check(!requests.TakeBegun(Command::Skill1), "going down begins nothing by itself");
+		requests.Begin(Command::Skill1);
+		requests.Up(Command::Skill1);
+		Check(!requests.Held(Command::Skill1) && requests.TakeBegun(Command::Skill1) && !requests.TakeBegun(Command::Skill1),
 			"a tap between two updates is still begun, once");
-		Check(requests.Down(Command::Attack, 'A'), "a new press goes down again");
+		Check(requests.Down(Command::Skill1, 'A'), "a new press goes down again");
 		Check(!requests.Down(Command::Stop, 'S') && !requests.Held(Command::Stop), "what is not a hold cannot be held");
 	}
 	{
 		Requests requests;
-		(void)requests.Down(Command::Attack, 'A');
-		(void)requests.Down(Command::Cast, 0);
+		(void)requests.Down(Command::Skill1, 'A');
+		(void)requests.Down(Command::Skill2, 0);
 		requests.ReleaseLost([](uint32_t) { return true; });
-		Check(requests.Held(Command::Attack), "a key still down is held");
+		Check(requests.Held(Command::Skill1), "a key still down is held");
 		requests.ReleaseLost([](uint32_t) { return false; });
-		Check(!requests.Held(Command::Attack) && requests.Held(Command::Cast), "a key come up unreported is let go; a device with no key is not asked about one");
-		requests.Begin(Command::Cast);
+		Check(!requests.Held(Command::Skill1) && requests.Held(Command::Skill2), "a key come up unreported is let go; a device with no key is not asked about one");
+		requests.Begin(Command::Skill2);
 		requests.ReleaseHolds();
-		Check(!requests.Held(Command::Cast) && !requests.TakeBegun(Command::Cast), "letting go of all leaves nothing to begin");
+		Check(!requests.Held(Command::Skill2) && !requests.TakeBegun(Command::Skill2), "letting go of all leaves nothing to begin");
+	}
+	{
+		Requests requests;
+		const auto down = [](uint32_t) { return true; };
+		const auto up = [](uint32_t) { return false; };
+		(void)requests.Down(Command::Away, 'S');
+		requests.Released(Command::Away, down);
+		Check(requests.Held(Command::Away) && !requests.Down(Command::Away, 'S'), "a release reported while the key is down is not believed, nor its next repeat a new press");
+		requests.ReleaseLost(up);
+		Check(!requests.Held(Command::Away), "and the hold ends with the key, reported again or not");
+		(void)requests.Down(Command::Away, 'S');
+		requests.Released(Command::Away, up);
+		Check(!requests.Held(Command::Away), "a release of a key that is up ends the hold at once");
+		(void)requests.Down(Command::Away, 0);
+		requests.Released(Command::Away, down);
+		Check(!requests.Held(Command::Away), "and so does that of a device with no key");
+		(void)requests.Down(Command::Act, 'F');
+		requests.Released(Command::Act, down);
+		Check(!requests.Held(Command::Act), "a key that does its work once a press is believed, so that two quick presses are two");
 	}
 	{
 		Requests requests;
 		Check(requests.Down(Command::Act, 'F') && !requests.Down(Command::Act, 'F'), "a key that does its work once a press is down once");
-		Check(requests.Down(Command::QuestLog, 'Q') && requests.Down(Command::Attack, 'A'), "beside the others");
+		Check(requests.Down(Command::QuestLog, 'Q') && requests.Down(Command::Skill1, 'A'), "beside the others");
 		requests.Up(Command::Act);
 		Check(requests.Down(Command::Act, 'F') && requests.Held(Command::QuestLog), "come up, the next press counts again");
 		requests.ReleaseLost([](uint32_t key) { return key == 'Q'; });
@@ -75,14 +94,55 @@ int main() {
 		for (const Command once : D2RAccess::Play::Onces) Check(!D2RAccess::Play::IsHold(once), "nothing done once a press is a hold");
 	}
 	{
+		// As the keys are taken: a press goes on only when Down says it is one.
+		Requests requests;
+		int steps = 0;
+		const auto press = [&](Command jump) { if (requests.Down(jump, 'J')) requests.Post(jump); };
+		const auto update = [&] { while (requests.Take(true) != Command::None) ++steps; };
+		for (int repeat = 0; repeat < 30; ++repeat) { press(Command::LootNext); update(); }
+		Check(steps == 1, "a jump key held down steps once, whatever its repeats");
+		for (int tap = 0; tap < 5; ++tap) { requests.Up(Command::LootNext); press(Command::LootNext); update(); }
+		Check(steps == 6, "and each new press steps at once");
+		for (auto jump = Command::TargetNext; jump <= Command::TownNearest; jump = static_cast<Command>(static_cast<uint32_t>(jump) + 1))
+			Check(D2RAccess::Play::IsOnce(jump), "every jump is one step a press");
+	}
+	{
 		Requests requests;
 		requests.Post(Command::Swap);
 		requests.PostInPlay(Command::Explore);
-		(void)requests.Down(Command::Attack, 'A');
-		requests.Begin(Command::Attack);
+		(void)requests.Down(Command::Skill1, 'A');
+		requests.Begin(Command::Skill1);
 		requests.Clear();
-		Check(requests.Take(true) == Command::None && requests.Take(true) == Command::None && !requests.Held(Command::Attack)
-			&& !requests.TakeBegun(Command::Attack), "after a fault nothing is left");
+		Check(requests.Take(true) == Command::None && requests.Take(true) == Command::None && !requests.Held(Command::Skill1)
+			&& !requests.TakeBegun(Command::Skill1), "after a fault nothing is left");
+	}
+	{
+		using D2RAccess::Play::HeldPress;
+		using D2RAccess::Play::SkillHolds;
+		Requests requests;
+		const auto press = [&](Command command, uint32_t key, bool inPlace) {
+			if (requests.Down(command, key)) requests.Begin(command, inPlace);
+		};
+		Check(!requests.Latest() && !requests.TakeBegun(SkillHolds), "nothing pressed, nothing has the character");
+		press(Command::Skill1, 'Q', false);
+		press(Command::Skill4, 'A', true);
+		requests.Up(Command::Skill4);
+		Check(requests.TakeBegun(SkillHolds) == HeldPress{Command::Skill4, true}, "of two pressed in one update the last is begun, let go already or not, with its Shift");
+		Check(!requests.TakeBegun(SkillHolds), "and once");
+		Check(requests.Latest() == HeldPress{Command::Skill1, false}, "the one still down has the character again");
+		press(Command::Skill2, 'E', false);
+		Check(requests.Latest() == HeldPress{Command::Skill2, false}, "a later one takes it over");
+		requests.ReleaseLost([](uint32_t key) { return key == 'Q'; });
+		Check(requests.Latest() == HeldPress{Command::Skill1, false}, "and gives it back when its release goes unreported");
+		press(Command::Skill1, 'Q', true);
+		Check(requests.Latest() == HeldPress{Command::Skill1, false}, "a held key's repeats change nothing");
+		requests.ReleaseHolds();
+		Check(!requests.Latest() && !requests.TakeBegun(SkillHolds), "letting go of all leaves none");
+		(void)requests.Down(Command::Skill3, 'R');
+		Check(!requests.Latest(), "a key that went down for a menu does not have the character");
+		requests.Up(Command::Skill3);
+		requests.Begin(Command::Skill3);
+		Check(!requests.Latest() && requests.TakeBegun(SkillHolds) == HeldPress{Command::Skill3, false}, "one that is not down is begun and not held");
 	}
 	Passed();
 }

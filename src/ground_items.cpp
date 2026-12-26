@@ -6,6 +6,7 @@
 #include <numbers>
 #include <cctype>
 #include <unordered_set>
+#include <utility>
 
 namespace D2RAccess::GroundItems {
 namespace {
@@ -61,6 +62,15 @@ int Purse::Update(int gold, bool playing) {
 	const int gain = playing && known_ >= 0 && gold > known_ ? gold - known_ : 0;
 	known_ = gold;
 	return gain;
+}
+
+int GoldTally::Update(int gain, uint64_t now) {
+	if (gain > 0) {
+		if (!sum_) since_ = now;
+		sum_ += gain;
+	}
+	if (!sum_ || now - since_ < GatherMs) return 0;
+	return std::exchange(sum_, 0);
 }
 
 Sound Classify(uint32_t quality, Base base, bool quest, bool lastEpoch) {

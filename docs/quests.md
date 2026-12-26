@@ -259,14 +259,14 @@ independently of journal navigation. No need to open the journal for an alert.
   when its localized heading identifies a catalog quest and every objective
   line matches that quest's own strings (including actual numeric counters).
   A stable change to the same quest while the journal stays closed is spoken
-  as quest name plus current objective. Text settles for 150 ms first.
+  as its current objective; the quest's name is in the quest log and the plugin log. Text settles for 150 ms first.
 - If the panel is missing, the guarded native quest-packet capture can provide
   the exact title and objective the game's own quest-text builder just produced,
   including its formatted counter. The title and objective must both match a
   unique localized catalog quest. Missing, ambiguous or unidentifiable text
   still says **"Diario de misiones actualizado"** (localized in all 13 locales).
   It never fills in an objective from the quest catalog without a live value.
-- SDK `QuestCompleted` says **"Objetivo principal de misión cumplido"**. This
+- SDK `QuestCompleted` says **"Quest goal done"**. This
   means `PrimaryGoalDone` changed, not necessarily that a reward was collected
   (`external/PluginSDK/include/D2RLPlugin/lifecycle_events.h:76-83`). Its row is
   used only to deduplicate within the session/difficulty, never guessed as a

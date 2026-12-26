@@ -17,13 +17,16 @@ inline constexpr size_t KindCount = static_cast<size_t>(Kind::Count);
 enum class Level { Queued, WhenUrgent, CutsIn, Holds, Count };
 inline constexpr int LevelCount = static_cast<int>(Level::Count);
 
-// What each kind did before the list existed, except status endings: a tester asked them to cut in (2026-10-19);
-// arrivals, which a door's name under the cursor cut off (a tester, 2026-10-20); the tutorial,
-// which the user asked to come first, cutting in on what the reader says (2026-11-02); and
-// durability, which a tester asked not to be cut off (2026-11-03).
-inline constexpr std::array<Level, KindCount> Defaults{
-	Level::Holds, Level::CutsIn, Level::WhenUrgent, Level::WhenUrgent, Level::WhenUrgent,
-	Level::WhenUrgent, Level::WhenUrgent, Level::WhenUrgent, Level::WhenUrgent, Level::Holds, Level::Holds, Level::Holds};
+// Almost everything waits its turn (docs/speech-design.md, 2.5). What may cut in: the player's life
+// running out, an arrival, which answers a key, and a place asked for by one.
+inline constexpr std::array<Level, KindCount> Defaults = [] {
+	std::array<Level, KindCount> levels{};
+	levels.fill(Level::Queued);
+	levels[static_cast<size_t>(Kind::LifeAlerts)] = Level::WhenUrgent;
+	levels[static_cast<size_t>(Kind::Places)] = Level::WhenUrgent;
+	levels[static_cast<size_t>(Kind::Arrivals)] = Level::CutsIn;
+	return levels;
+}();
 
 // How long a held phrase keeps later interruptions waiting (a tester, 2026-10-15: a status
 // effect's beginning, "with increased priority over other notifications").

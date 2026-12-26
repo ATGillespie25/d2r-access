@@ -62,7 +62,7 @@ void Kinds() {
 	using namespace D2RAccess::GroundItemLayout;
 	Check(BodyOf(Attack1) == Body::Acting && BodyOf(Cast) == Body::Acting && BodyOf(Sequence) == Body::Acting, "blows and casts");
 	Check(BodyOf(D2RAccess::GroundItemLayout::Run) == Body::Moving && BodyOf(TownWalk) == Body::Moving && BodyOf(Neutral) == Body::Still && BodyOf(HitRecovery) == Body::Still
-		&& BodyOf(Dead) == Body::Down && BodyOf(99) == Body::Unknown, "walking, standing, down and what is no mode");
+		&& BodyOf(Death) == Body::Down && BodyOf(Dead) == Body::Down && BodyOf(99) == Body::Unknown, "walking, standing, down and what is no mode");
 }
 
 void Succeeds() {
@@ -72,6 +72,8 @@ void Succeeds() {
 	Check(Only(Run(Kind::Item, 5000, when(300, [](Sight& s) { s.there = false; s.ours = true; })), Answer::PickedUp), "an item of the player's now was picked up");
 	Check(Only(Run(Kind::Item, 5000, [](Sight& s, uint64_t after) { if (after >= 900) s.there = false; if (after >= 1100) s.ours = true; }), Answer::PickedUp),
 		"it may reach the player a moment after it leaves the ground, past the time of a refusal too");
+	Check(Only(Run(Kind::Item, 5000, [](Sight& s, uint64_t after) { if (after >= 300) { s.there = false; s.ours = after >= 1100; } }), Answer::PickedUp),
+		"a guest's own item may take most of a second to reach them, and is not called gone meanwhile");
 	Check(Only(Run(Kind::Corpse, 5000, when(300, [](Sight& s) { s.there = false; })), Answer::PickedUp), "a corpse gone is taken");
 	Check(Only(Run(Kind::Opens, 5000, when(300, [](Sight& s) { s.panel = true; })), Answer::Quiet), "a panel is read by its own reader");
 	Check(Only(Run(Kind::Way, 5000, when(2500, [](Sight& s) { s.level = true; })), Answer::Quiet), "a level is named by its own reader, and may take a while");
@@ -95,6 +97,10 @@ void TimesOut() {
 	Check(Only(forever, Answer::Refused) && forever[0].second == LongestMs, "but does not go on for ever");
 	const auto late = Run(Kind::Object, 9000, [](Sight& s, uint64_t after) { if (after >= 2000) s.there = false; });
 	Check(late.size() == 2 && late[0].first == Answer::Refused && late[1].first == Answer::Used, "a slow connection's answer mends it");
+	const auto pad = [](uint64_t at) { return Run(Kind::Pad, 9000, [at](Sight& s, uint64_t after) { s.jumped = after >= at; }); };
+	const auto slow = pad(PadJumpMs - Step);
+	Check(slow.size() == 2 && slow[0].first == Answer::Refused && slow[1].first == Answer::Quiet, "so does a slow pad's jump, as long as one is looked for");
+	Check(Only(pad(PadJumpMs + Step), Answer::Refused), "and no longer");
 	Check(Only(Run(Kind::Object, 9000, [](Sight& s, uint64_t after) { if (after >= RefusedMs + LateMs + Step) s.there = false; }), Answer::Refused),
 		"much later it is another's doing");
 	Check(Only(Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { if (after >= 2000) s.there = false; }), Answer::Refused), "and an item another took is not said twice");
@@ -107,6 +113,28 @@ void Gone() {
 		"one that goes as the time runs out is waited for, and gone");
 }
 
+// One look can miss what is there: a room or a unit that could not be read leaves the rest of the ground.
+void Misses() {
+	const auto miss = [](uint64_t from, uint64_t to) { return [=](Sight& s, uint64_t after) { s.alone = true; if (after >= from && after < to) s.there = false; }; };
+	const auto once = Run(Kind::Item, 9000, miss(300, 300 + Step));
+	Check(Only(once, Answer::Refused) && once[0].second == RefusedMs, "missed by one look and seen again, an item is still there, and refused in its time");
+	const auto twice = Run(Kind::Item, 9000, miss(300, 9000));
+	Check(Only(twice, Answer::PickedUp) && twice[0].second == 300 + Step, "two looks without it, alone in the game, and it was picked up");
+	for (const Kind kind : {Kind::Object, Kind::Corpse}) Check(Only(Run(kind, 9000, miss(300, 300 + Step)), Answer::Refused), "nor is a chest or a corpse used for one look without it");
+	const auto kept = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) {
+		s.alone = true;
+		s.fresh = after % (4 * Step) == 0;
+		if (after >= 400 && after < 600) s.there = false;
+	});
+	Check(Only(kept, Answer::Refused), "a look kept from before is no second one");
+	const auto again = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { if (after == 300 || after >= 800) s.there = false; });
+	Check(Only(again, Answer::Gone) && again[0].second == 800 + OwnMs, "its time to turn up counts from when it really went");
+	const auto lost = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { if (after == 300) s.there = false; else if (after > 300) s.there.reset(); });
+	Check(Only(lost, Answer::Reached) && lost[0].second == LongestMs, "missed once and never read again, it is answered all the same");
+	const auto last = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { s.body = Body::Moving; if (after >= LongestMs - Step) s.there = false; });
+	Check(Only(last, Answer::Gone) && last[0].second == LongestMs - Step + OwnMs, "one that goes at the very end still has its time");
+}
+
 void Unread() {
 	const auto blind = [](Sight& s, uint64_t) { s.there.reset(); s.body = Body::Unknown; };
 	Check(Only(Run(Kind::NoSign, 5000, Nothing), Answer::Reached), "of a thing that gives no sign only the arrival is said");
@@ -114,6 +142,18 @@ void Unread() {
 	Check(Only(Run(Kind::NoSign, 5000, [](Sight& s, uint64_t after) { if (after >= 300) s.panel = true; }), Answer::Quiet), "or open its panel");
 	for (const Kind kind : {Kind::Item, Kind::Object, Kind::Corpse}) Check(Only(Run(kind, 9000, blind), Answer::Reached), "what cannot be read is never refused");
 	Check(Only(Run(Kind::Strike, 9000, blind), Answer::Quiet), "nor a blow, of which nothing is said");
+}
+
+// What the next press goes to, and whether a way out may be used again.
+void After() {
+	Check(!DoneWith(Kind::Way, Answer::Used) && DoneWith(Kind::Way, Answer::Quiet), "stairs that folded open are still to be taken, a level reached is done with");
+	Check(DoneWith(Kind::Object, Answer::Used) && DoneWith(Kind::Item, Answer::PickedUp) && DoneWith(Kind::Item, Answer::Gone), "what was used, taken or lost is done with");
+	Check(!DoneWith(Kind::Strike, Answer::Quiet), "an enemy struck at is not");
+	for (const Kind kind : {Kind::Way, Kind::Object, Kind::Item}) Check(!DoneWith(kind, Answer::Refused), "what refused may be tried again");
+	Check(FreesWay(Kind::Way, Answer::Used), "folded open, a way out is free again");
+	Check(!FreesWay(Kind::Way, Answer::Refused) && WayMs >= D2RAccess::WarpGuard::WaitMs, "refused, it is freed by the guard's own time, which is over by then");
+	Check(!FreesWay(Kind::Way, Answer::Quiet) && !FreesWay(Kind::Way, Answer::TookOver) && !FreesWay(Kind::Object, Answer::Used),
+		"taken, or not known, it is not, and a chest says nothing of it");
 }
 
 void Ends() {
@@ -140,7 +180,9 @@ int main() {
 	Succeeds();
 	TimesOut();
 	Gone();
+	Misses();
 	Unread();
+	After();
 	Ends();
 	Passed();
 }

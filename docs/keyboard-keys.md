@@ -6,11 +6,10 @@ as `README.html`.
 
 In the code the keys of keyboard play are the table in `src/key_bindings.cpp`, with what each does in play and in a
 menu, and the other services' are in `src/service_keys.h`; `key-bindings-tests` fails when two share a key. At the start
-the log says how many the loader took: `[keyboard] 59 of 59 keys registered`, the first table alone. How the menus work is
+the log says how many the loader took: `[keyboard] 73 of 73 keys registered`, the first table alone. How the menus work is
 in [keyboard play](keyboard-play.md).
 
-The layout is the owner's, decided in [the target design](target-design.md), and is being built in steps: the right hand's
-keys and F are done; the skill keys, W and S are not. Until they are, some keys are [only for now](#only-for-now). An action whose key or meaning changes gets a new id, so a binding saved for the
+The layout is the owner's, decided in [the target design](target-design.md). An action whose key or meaning changes gets a new id, so a binding saved for the
 old one lapses; the player sets it again in Options. "The user" in the rows below is the previous maintainer: read it as
 history, not as a decision.
 
@@ -22,9 +21,11 @@ called comes from the order of the game's key binding screen and was not checked
 | key | what |
 |---|---|
 | arrows, held | walk: up toward the top right corner of the screen, along the game's grid; each direction the mod says is the arrow or pair of arrows that walks it ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)) |
-| A, held | fight with the left skill: the [current target](current-target.md), else the nearest monster, which is named; only a monster on screen, as a click would (`22e2739`) |
-| W, held | fight with the right skill, the same way |
-| Shift+A, held | fight with the left skill in place: strikes the target or the spot you stand on, no chase, no fall back; in a menu it stays the equip click (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
+| Q, E, R, A, D, G, C, V | the skills of the game's slots F1 to F8, cast at the [current target](current-target.md), else the nearest enemy, which is named; walks into range if it must. A tap casts once, held it goes on. An aura is switched to and stays ([skill keys](skill-hotkeys.md)) |
+| W, held | walk toward the [current target](current-target.md), whatever it is, and stop beside it; nothing is used or crossed. Released, the character stops ([toward and away](back-away.md)) |
+| S, held | back away from the enemies on screen, or from the target when there are none; says the direction it takes, or "Blocked" ([how it chooses](back-away.md#s)) |
+| Shift+W, Shift+S | the same, so that Shift for a skill never lets the key through to the game |
+| Shift with a skill key | the same from where you stand, with no walking |
 | Y | swap weapons |
 | Tab, Shift+Tab | the next monster on screen as the target, back one |
 | H, Shift+H | the next unexplored ground as the target, back one; it no longer walks there: F or Shift+Home does |
@@ -62,15 +63,6 @@ called comes from the order of the game's key binding screen and was not checked
 | Alt+K, Alt+L | the tutorial: previous message, next message ([tutorial](tutorial.md)) |
 | Alt+J | the tutorial: its first message |
 
-### Only for now
-
-These hold until the skill keys and W and S are built, so that the game can be played meanwhile:
-
-- A, W and Shift+A are the fighting keys. F strikes once a press and doesn't replace them.
-- D does nothing in play. Q, E, R, C, G and V are the game's own, and S opens its right-hand list. Alt+Q, Alt+C, Alt+S
-  and Alt+A already do the same work, and stay.
-- Of the tutorial's messages, those that name D and Shift+S are out of date.
-
 "On screen" is a 16:9 view around the character, inferred from a
 1920x1080 screen and not measured (`CombatTarget::OnScreen`). The scanner lists
 items on the ground and every chest as well since 2026-09-28.
@@ -91,10 +83,10 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | A | left click: choose, pick up, put down. On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
 | Enter | the game's own: on character select it begins the game with the character chosen, which is the one the cursor is on |
 | D | right click: use, read, open, buy, drink |
-| Shift+A | left click with Shift: equip, unequip, a potion to the belt |
+| Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills |
 | Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube |
 | Alt+A | left click with Alt: the game's offline stat/skill reset shortcut when enabled with `-enablerespec` (bladestorm360, 32eb755) |
-| Shift+D | right click with Shift |
+| Shift+D | right click with Shift; not in the list of skills |
 | Alt+D | right click with Alt |
 | Ctrl+D | right click with Ctrl. Until 2026-09-28 it was autodetail's switch, which is now only in the Ctrl+S list (the user's choice) |
 | W | nothing: it is kept from the game, whose W swaps weapons |
@@ -115,9 +107,10 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Alt+PageUp, Alt+PageDown | the shared stash's page before, the page after, clamped at the ends ([stash pages](stash-pages.md)) |
 | Ctrl+Shift+PageUp, Ctrl+Shift+PageDown | the same, ten pages at a time |
 | Ctrl+R | repair all |
-| Shift+R | repair |
+| Shift+R | repair; not in the list of skills |
 | Alt+T | transmute |
 | Alt+S | sort |
+| Shift with a skill key, in the list of skills | put the skill under the cursor on that key; the change is said ([assigning](skill-hotkeys.md#assigning)) |
 | Alt+S, Alt+A, in the list of skills | the right hand's list, the left hand's; the one that is open is shut. They neither sort nor click there |
 | Alt+R | run or walk, as in play |
 | Alt+F | fill the belt from the inventory (with an inventory open) |
@@ -157,7 +150,7 @@ game's code, not pressed in a test).
 
 In play, while a line of chat is being typed, every key that types is the text's: alone or with Shift, in every
 part of the mod. No key that acts on the world works, whatever it is pressed with, so Ctrl+R does not retreat and the Alt row opens nothing;
-the arrows do not walk, and a fighting key that was held is let go. A walk already under way goes on. Keys with
+the arrows do not walk, and a fighting key, W or S that was held is let go. A walk already under way goes on. Keys with
 Ctrl or Alt that only read or switch something, Ctrl+S among them, still work.
 
 `typing_guard.cpp` decides, once an update. The player is typing when the game says it is editing a text, or when
@@ -201,7 +194,7 @@ console's `access-automap watch`.
 | M | message log | yes |
 | Esc | game menu; shuts what is open | yes |
 | Space | shuts every panel | yes, but not while the Ctrl+S list is open |
-| S | the list of skills for the RIGHT hand (READ in the image); the mod says the hand as the list opens | yes, for now |
+| S | the list of skills for the RIGHT hand (READ in the image); the mod says the hand as the list opens | no in play: back away; Alt+S opens the list. Yes in a menu |
 | F1 to F8 | skills 1 to 8; with a list of skills open, binds the skill under the pointer. The mod says the skill when it changes ([skill hotkeys](skill-hotkeys.md)); with the game's Quick Cast Skills on they cast it, aimed ([quick cast](skill-hotkeys.md#quick-cast)) | yes |
 | 1 to 4 | the belt's potions | yes |
 | grave accent | show the belt | yes |
@@ -214,7 +207,7 @@ console's `access-automap watch`.
 | Numpad 0 to 7 | the spoken calls | yes |
 | F9 to F12, V | automap options | yes |
 | PrintScreen | screenshot | yes |
-| **W** | **swap weapons** | **no: the mod's. Y swaps** |
+| **W** | **swap weapons** | **no: toward the target. Y swaps** |
 | Tab | automap | no: next monster |
 | H | help screen | no: unexplored ground |
 | Z | portraits | no: life |

@@ -45,7 +45,7 @@ bool Straight(const Radar::World& world, Position from, Position to, Radar::Laye
 Position Leg(const Radar::World& world, const std::vector<Position>& path, const Settings& settings);
 
 enum class Event { None, Order, Blocked };
-enum class Stall { None, Still, Wander, Headway }; // which check found a walk blocked
+enum class Stall { None, Still, Wander, Headway }; // which check found a walk blocked, or had its order given again
 struct Step {
 	Event event = Event::None;
 	Position order; // where to send the character, with Event::Order
@@ -60,14 +60,20 @@ public:
 	// `path` is the route from the player's cell as it is now, proved again by
 	// the caller as often as it likes; an empty one gives no order. `remaining`
 	// is the whole walk's length in steps when `path` is only its first leg.
+	// `standing`: the character is seen to stand, free to act, so the last order was dropped or is carried
+	// out: it is given again as soon as orders may be, not only after a stall.
 	Step Tick(const Radar::World& world, const std::vector<Position>& path, uint64_t now, const Settings& settings,
-		double remaining = -1);
+		double remaining = -1, bool standing = false);
+	// The character cannot act now, in the middle of a blow say, when the game drops an order. That time
+	// counts for no stall, and the next Tick orders at once. Called for as long as it lasts, in place of Tick.
+	void Lose(uint64_t now);
 	bool Ordered() const { return ordered_; }
 	Position LastOrder() const { return order_; }
 private:
 	bool active_ = false, ordered_ = false;
 	Position order_{}, anchor_{}; // the last order; where the player stood when last seen moving
 	uint64_t orderMs_ = 0, anchorMs_ = 0;
+	uint64_t lostMs_ = 0; // since when the character could not act; 0 while it can
 	int stalls_ = 0;
 	Position wanderFrom_{}; // the spot the player has not left by `wanderRadius` since `wanderMs_`
 	uint64_t wanderMs_ = 0, headwayMs_ = 0;

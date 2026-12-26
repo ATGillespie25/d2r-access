@@ -45,7 +45,12 @@ std::vector<uintptr_t> FindControls(uintptr_t parent, UiText::Kind kind) {
 }
 }
 // No list of skills here: every button is read as the tree reads its own.
-namespace D2RAccess::NativeSkillIcons { bool InList(uintptr_t) { return false; } }
+namespace D2RAccess::NativeSkillIcons {
+std::optional<int> skill;
+bool InList(uintptr_t) { return false; }
+std::optional<int> Skill(uintptr_t) { return skill; }
+}
+namespace D2RAccess::SkillAssignService { std::string KeyFor(int skill) { return skill == 126 ? "Q" : ""; } }
 // No "Tab<n>" here: a tab is called by its own text, as TabLabel falls back to.
 namespace D2RAccess::NativeUi { std::string TabLabel(uintptr_t widget) { return NativeWidgets::ReadText(widget); } }
 namespace D2RAccess::NativeControllerHelp { std::string ForFocus(NativeUi::Focus) { return "X: Asignar habilidad"; } }
@@ -123,6 +128,10 @@ int main() {
 	const auto bound = NativeProgression::Read({10, 13}, button);
 	Check(bound.help == "Asignada a A" && bound.controls == "X: Asignar habilidad",
 		"the current binding is part of the readout, and the actions are a control hint of their own");
+	NativeSkillIcons::skill = 126;
+	Check(NativeProgression::Read({10, 13}, button).help == "Asignada a Q", "a slot of the skill keys is named by the player's key");
+	NativeSkillIcons::skill = 132;
+	Check(NativeProgression::Read({10, 13}, button).help == "Asignada a A", "and any other by the key the icon shows");
 	widgets[15].visible = false;
 	const auto unbound = NativeProgression::Read({10, 13}, button);
 	Check(unbound.help.empty() && unbound.controls == "X: Asignar habilidad", "hidden former binding is omitted");

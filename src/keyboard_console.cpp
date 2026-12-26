@@ -5,6 +5,8 @@
 #include "movement_service.h"
 #include "native_actions.h"
 #include "native_world.h"
+#include "skill_key_service.h"
+#include "steer_service.h"
 #include "teleport_probe.h"
 
 #include <atomic>
@@ -43,8 +45,10 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 	else if (word == "status") KeyboardService::Post(Command::TestStatus);
 	else if (args == "log on") KeyboardService::Post(Command::LogOn);
 	else if (args == "log off") KeyboardService::Post(Command::LogOff);
+	else if (word == "cast" && read == 2 && x >= 1 && x <= Play::SkillSlots) SkillKeyService::Try(x - 1);
 	else if (word == "explore") KeyboardService::PostInPlay(Command::Explore);
 	else if (word == "retreat") KeyboardService::PostInPlay(Command::Retreat);
+	else if (word == "toward" || word == "away") SteerService::Try(word == "toward" ? Command::Toward : Command::Away);
 	else if (word == "stop") KeyboardService::PostInPlay(Command::Stop);
 	else return D2RL::ConsoleCommandResult::InvalidArguments;
 	return D2RL::ConsoleCommandResult::Handled;
@@ -77,7 +81,7 @@ void Run(const Lifecycle& state, Command command) {
 void Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	(void)context->RegisterConsoleCommand("access-actions", Console,
-		"Keyboard actions: run|plain <dx> <dy>, teleport <dx> <dy>|up|down|left|right|range <n>...|clear, halt, status, log on|off, explore, retreat, stop.");
+		"Keyboard actions: run|plain <dx> <dy>, teleport <dx> <dy>|up|down|left|right|range <n>...|clear, halt, status, log on|off, explore, retreat, stop, toward, away (held for 2 seconds).");
 }
 
 void Reset() { g_context = nullptr; }

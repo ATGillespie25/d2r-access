@@ -727,7 +727,7 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 	auto members = MapSurvey::OfCategory(landmarks, g_category);
 	if (g_category == EntityRadar::Category::UnexploredRoom && g_unexploredSpread) members = MapSurvey::SpreadByDirection(members);
 	if (members.empty()) {
-		ScreenReader::Speak(Format(strings.surveyEmpty, CategoryName(g_category)), true);
+		ScreenReader::Speak(MapSurvey::NoneOf(g_category, strings), true);
 		return;
 	}
 

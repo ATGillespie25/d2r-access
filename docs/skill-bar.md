@@ -81,3 +81,8 @@ The game's rebinding window (`ButtonBindingModal`, holding X on a skill) said on
 Rebind Skill closed". `SkillBarService` reads both bars as it opens and again as it closes, and the
 slot that changed is said: "Prayer bound to RB", "LT" before a button of the LT bar; its close is
 no longer announced (`[skill-bar] binding window closed -> "..."`).
+
+## On the keyboard
+
+`NativeSkillBar::KeyboardSkill` reads the same slots, 0 to 15, for the [skill keys](skill-hotkeys.md) and the announcements. It gives nothing in
+controller mode and for an empty slot alike; `ControllerSkills` tells the two apart, having a value only in controller mode.

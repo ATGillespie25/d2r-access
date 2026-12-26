@@ -4,6 +4,7 @@
 #include "current_target.h"
 #include "ground_item_service.h"
 #include "inventory_cursor.h"
+#include "movement_service.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
@@ -39,6 +40,7 @@ struct Order {
 	ActOutcome::Sight sight; // as last read
 };
 Order g_order;
+unsigned g_refusals = 0;
 
 bool Foreground() {
 	DWORD process = 0;
@@ -66,11 +68,10 @@ bool Alone(const Play::Lifecycle& state) {
 		&& std::ranges::none_of(roster, [&](const CorpseMemory::Owner& owner) { return owner.id != state.player; });
 }
 // Whether the item gone from the ground is the player's now.
-bool Ours(const Play::Lifecycle& state) {
+bool Ours() {
 	const uint32_t id = g_order.entity.id;
 	if (InventoryCursor::Find(g_context, id) || InventoryCursor::HeldItemId(g_context).value_or(0) == id) return true;
-	if (IsGold(g_order.code) && g_order.gold >= 0 && NativeGroundItems::PlayerGold() > g_order.gold) return true;
-	return Alone(state); // nobody else could have taken it
+	return IsGold(g_order.code) && g_order.gold >= 0 && NativeGroundItems::PlayerGold() > g_order.gold;
 }
 
 bool Differs(const Entity& now, const Entity& before) {
@@ -86,7 +87,9 @@ void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 		const auto items = TargetService::Items(state.player, state.session, true);
 		if (!items) return;
 		sight.there = std::ranges::find(*items, known.id, &Entity::id) != items->end();
-		if (!*sight.there) sight.ours = Ours(state);
+		if (*sight.there) return;
+		sight.ours = Ours();
+		sight.alone = Alone(state);
 		return;
 	}
 	std::vector<Entity> entities;
@@ -110,7 +113,7 @@ void Say(Answer answer) {
 	case Answer::Reached:  said(strings.beaconArrived); break;
 	case Answer::PickedUp:
 		// The gold's own phrase names the sum.
-		if (IsGold(g_order.code) && GroundItemService::Enabled(GroundItemService::Switch::Speech)) ScreenReader::Withhold(name, "outcome", "already named");
+		if (IsGold(g_order.code) && GroundItemService::GoldSpeech()) ScreenReader::Withhold(name, "outcome", "already named");
 		else said(strings.outcomePickedUp);
 		break;
 	case Answer::Gone:
@@ -154,6 +157,8 @@ void Cancel(const char* reason) noexcept {
 }
 
 bool Owes() { return g_watch.Owes(); }
+unsigned Refusals() { return g_refusals; }
+bool Owes(const Entity& entity) { return g_watch.Owes() && CurrentTarget::Same(g_order.entity, entity); }
 void Jumped() { g_order.jumped = true; }
 
 void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
@@ -169,16 +174,17 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	sight.body = body.read ? ActOutcome::BodyOf(body.mode) : ActOutcome::Body::Unknown;
 	const Kind kind = g_watch.What();
 	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border;
-	if (looks && !sight.level && !sight.panel && now >= g_order.nextLook) {
+	sight.fresh = looks && !sight.level && !sight.panel && now >= g_order.nextLook;
+	if (sight.fresh) {
 		g_order.nextLook = now + LookMs;
 		LookAt(state, sight);
 	}
 	const Answer answer = g_watch.Tick(sight);
 	if (answer == Answer::Waiting) return;
 	AsyncLog::InfoF(g_context, "[act] id=%u kind=%d: %s", g_order.entity.id, static_cast<int>(kind), Word(answer));
-	// An enemy struck at stays the target, and so does what refused: the key may be pressed again.
-	if (kind != Kind::Strike && (answer == Answer::Quiet || answer == Answer::Used || answer == Answer::PickedUp || answer == Answer::Gone))
-		TargetService::Finish(g_order.entity, "done with");
+	if (ActOutcome::FreesWay(kind, answer)) MovementService::ForgetWarp();
+	if (ActOutcome::DoneWith(kind, answer)) TargetService::Finish(g_order.entity, "done with");
+	if (answer == Answer::Refused) ++g_refusals;
 	Say(answer);
 }
 

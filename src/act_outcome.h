@@ -1,6 +1,7 @@
 #pragma once
 
 #include "entity_radar.h"
+#include "warp_guard.h"
 
 #include <cstdint>
 #include <optional>
@@ -33,9 +34,11 @@ struct Sight {
 	bool level = false;  // another level than the order was given in
 	bool panel = false;  // a panel is open over play
 	bool jumped = false; // the character was elsewhere from one look to the next
+	bool fresh = true;           // the things around were read anew for this look, not kept from the last
 	std::optional<bool> there;   // the game still offers it to be used
 	bool changed = false;        // it is offered, and is not as it was: a door the other way
 	std::optional<bool> ours;    // the item is the player's now
+	bool alone = false;          // nobody else is in the game to have taken it
 	bool dead = false;           // the enemy struck at
 };
 
@@ -51,13 +54,26 @@ enum class Answer : uint8_t {
 	TookOver, // the player opened a menu meanwhile, or died
 };
 
+// Whether the thing is done with, so that the next press goes elsewhere. Stairs that only folded open are
+// still to be taken, and an enemy struck at stays the target.
+bool DoneWith(Kind kind, Answer answer);
+// Whether the answer shows that a way out is not being taken after all, so it may be used again (warp_guard.h).
+bool FreesWay(Kind kind, Answer answer);
+
 // Policy, not game constants.
 inline constexpr uint64_t RefusedMs = 1000; // no sign for this long, the character standing at it
-inline constexpr uint64_t WayMs = 3000;     // a level has to load first
+// Not before the guard lets go: "Refused" invites another press, and a second warp while a slow level still
+// loads closes the game.
+inline constexpr uint64_t WayMs = WarpGuard::WaitMs;
+inline constexpr uint64_t BorderMs = 3000;  // nothing to guard: walked across, no use is sent
 inline constexpr uint64_t PadMs = 2000;     // 2026-10-02: a pad sent the player 0.25 to 0.6 s after the order
 inline constexpr uint64_t LongestMs = 6000; // however long the character is still walking up to it
 inline constexpr uint64_t LateMs = 2000;    // after "Refused" a slow connection may still deliver
-inline constexpr uint64_t OwnMs = 300;      // from an item's leaving the ground to its being looked for among the player's
+// From an item's leaving the ground to its being called gone. A guest hears of the two apart, and a late "Gone" does
+// less harm than a wrong one.
+inline constexpr uint64_t OwnMs = 1000;
+inline constexpr uint64_t PadJumpMs = PadMs + LateMs; // a pad's jump is looked for as long as it could still mend "Refused"
+inline constexpr int GoneLooks = 2;         // a single look can miss a thing that is there
 
 class Watch {
 public:
@@ -75,6 +91,7 @@ private:
 	Kind kind_ = Kind::NoSign;
 	Phase phase_ = Phase::Idle;
 	bool read_ = false; // the sign its kind is known by could be read at all
+	int misses_ = 0; // looks in a row without it
 	uint64_t began_ = 0, last_ = 0, stood_ = 0, goneAt_ = 0, refusedAt_ = 0;
 };
 }

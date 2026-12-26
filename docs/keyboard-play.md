@@ -1036,7 +1036,7 @@ The log shows one step per arrow everywhere; what was heard as presses doubled w
 - **Inventory: the pointer goes to the middle of an item, not the cell under it**, which disorients
   in the stash and shops. An item said only its name, an empty cell its row and column, so a step
   off a tall item landed on a row nothing had placed. Now an item says, after its words, the cell
-  it begins on and, when it covers more than one, its size: "Grand Charm of Strength (7). magic.
+  it begins on and, when it covers more than one, its size: "magic, Grand Charm of Strength (7).
   Row 1, column 3. 1 column by 3 rows" (with autodetail the size is said with the name already).
   The cells are the grid's, walked from the focused cell (`ItemCellsPhrase` in
   `item_words.cpp`), so the pad's focus says them too. Ctrl+S `item-cells` (Items and
@@ -1135,7 +1135,8 @@ still holding it, so it is the save keeping the hand, not an item coming back af
 **As built** (`src/hand_notice.cpp`, string `itemInHandWorld`, 13 locales): in play
 (no panel up), checked every 500 ms, the first time 4 s after entering a game so the level's name
 and the difficulty news, which interrupt, are said first; said once each time the hand fills: on
-entering a game with it, on closing the inventory with it. D said again when it reaches its target
+entering a game with it, on closing the inventory with it. It is "Holding, <item>" since 2026-12-26: while you hold
+something, the game lets you neither talk nor use things until it is placed in the inventory. D said again when it reaches its target
 with an item in hand (interrupting). Log: `[keyboard] item in hand in play` / `on use`. Not tied to
 `hand-speech`: it explains why A and D do nothing. The item is not moved for the player.
 Heard in the log live: closing the inventory with the Tome of Identify, and entering a game with it

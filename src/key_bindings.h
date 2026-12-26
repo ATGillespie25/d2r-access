@@ -20,7 +20,6 @@ enum class Menu : uint8_t {
 // Where the command of a row works.
 enum class Where : uint8_t {
 	Play,         // in play only
-	PlayAsShift,  // in play, and only while the key is pressed with Shift, the game's own stand still
 	Anywhere,     // in play, in menus and out of a game
 	Screens,      // in play and in menus, but never while a text is typed: opens a screen of the game
 	SettingsList, // while the settings list is open
@@ -31,6 +30,7 @@ struct Row {
 	Play::Command command = Play::Command::None;
 	Where where = Where::Play;
 	Menu menu = Menu::None;
+	bool inPlace = false; // a skill key's cast that does not walk
 };
 
 std::span<const Row> Rows();

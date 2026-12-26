@@ -1,7 +1,20 @@
 # Speech design contract: Diablo II: Resurrected
 
 What the mod says from now on, in what order, and when it stays quiet. [Target design](target-design.md)
-decides how the game is played; this decides how it sounds. The code does not follow it yet.
+decides how the game is played; this decides how it sounds.
+
+**Built** 2026-12-26 and tested without the game, not yet heard in it:
+
+- The tier table (2.5), its danger at 25 and 10 percent, and the quiet defaults (10.8).
+- Life, mana, mercenary, effects, gear and ammunition (10.4), boss life (10.3), drops (10.5), a party member's
+  low life and trades (10.6), gold summed over 2 seconds (10.2), quest news (10.7).
+- Quality before the name in item readouts, and an empty category's own phrase in the scanner.
+- Section 11, and the outcomes of walking and acting.
+
+**Not built:** spacing and staleness of news in a fight and the presets (2.4), the review buffer, repeat last,
+re-orient, input help and last error (6), features switched off by a failed fingerprint said at startup (7),
+a champion or boss coming on screen (10.3), a friend's portal (10.6), a skill's state in its first words (2.1):
+the level comes only with the game's tooltip, so the skill is named first and its state is the first line of detail.
 
 - Designed against game version 3.4.95041 and this fork, from upstream 1.0.43. Draft, 2026-12-25.
 - "Decided" means the owner settled it in the target design. "Unratified" means it was chosen here; section 9
@@ -218,20 +231,35 @@ All 2026-12-25 unless dated, chosen while writing this contract. The owner has s
 3 and raised no objection. The rest are unratified. Each names the alternative.
 
 1. Bare yards after the direction, not "12 units" before it.
-2. Life spoken at 50, 25 and 10, falling only. Today: eleven steps, both ways, cutting in only from 10 down.
-3. Drops from rare up are spoken; items walked over, townsfolk, rooms and places are not. Today: the reverse.
+2. Life spoken at 50, 25 and 10, falling only, not at eleven steps both ways, cutting in only from 10 down.
+3. Drops from rare up are spoken; items walked over, townsfolk, rooms and places are not, rather than the reverse.
 4. A party member's low life is spoken, not left to a request, which would come too late to help.
 5. Voiced dialogue isn't read over the voice. Reading it at once is faster, but is two voices in one ear.
 6. The next target is named with its direction, not "Dead, Fallen. Fallen Shaman, left."
-7. Only life may cut in unasked, 4 times a minute at most, and nothing holds it back. Today effects do both.
+7. Only life may cut in unasked, 4 times a minute at most, and nothing holds it back. Effects used to do both.
 8. Unasked speech in a fight is spaced and goes stale, rather than all being said late.
 9. Lists wrap with "Start" and "End". Stopping at the end costs a key press; a click competes with cues.
-10. Rank and quality lead the readout, so "unique" is heard before "Ring". Today the name leads.
+10. Rank and quality lead the readout, so "unique" is heard before "Ring", rather than after it.
 11. Re-orient counts enemies and gives their main direction, rather than a separate crowd command.
 12. Ordinary enemies' life is a band and bosses' a percentage, rather than a percentage for both.
 13. An outcome that can't be read is "Arrived", never "Refused" (2026-12-26). The alternative, silence, breaks the rule
     that a key press is answered.
-14. "Refused" waits 3 seconds for a level change and 2 for a teleport pad, not 1 (2026-12-26): a level has to load.
+14. "Refused" waits 5 seconds for stairs or a portal and 2 for a teleport pad, not 1 (2026-12-26): a level has to load, and a second warp sent meanwhile closes the game.
+
+Chosen 2026-12-26, while building it. All unratified.
+
+15. An item arriving in the bag is "New, Ring", not "Picked up, Ring": the same event covers purchases, gifts and
+    items taken from the stash, where "Picked up" would be wrong.
+16. The life key also says the harmful states on the player, because their endings are no longer said.
+17. Which quest a new objective belongs to is left to the quest log, so the objective is heard first.
+18. A drop is said with its direction and no distance, and waits 300 ms for the rest of the pile.
+19. A harmful effect's ending is a setting of its own, off, until there are presets to put it in. A shrine's ending is
+    still said, because no key tells whether the blessing is on.
+20. With the townsfolk announcer off, the chime for a quest mark overhead still plays.
+21. A quick cast leaves out the skill's name (10.2), with a setting to bring it back.
+22. Assassin charges, and trouble in the mod itself, are news and no longer cut in.
+23. A held jump key steps once, rather than at a pace a listener can follow: one press, one answer, and a tap is never
+    made to wait for the pace.
 
 ## 10. Phrase book
 
@@ -258,6 +286,7 @@ loudness hints at distance, while one ear has no hint of direction.
 
 Pressing again:
 
+- A key held down answers once. Its repeats would each cut the last name off.
 - The next nearest not yet heard in this pass, so moving enemies can't trade places forever.
 - Past the last: "Start. Fallen, up right, 4." Back past the first: "End", then the farthest. A list of one says
   "Start" every time, which is how you know it is alone.
@@ -351,8 +380,8 @@ own name is always spoken. Unratified.
 
 ## 11. Before and after
 
-This table lists the inherited phrases still worth changing, with the reason for each. Those of the walks and the act
-key are done.
+This table lists the inherited phrases most worth changing, with the reason for each. The top of this page says
+which are built.
 
 | Now | Becomes | Why |
 |---|---|---|
@@ -361,7 +390,7 @@ key are done.
 | `beaconNothing` | "No target" | One shared target |
 | `vitalsLife`, `vitalsMana`, `mercenaryLife` | "Life 23" | Drops "percent" from the most urgent phrase |
 | `conditionsStarted`, `curseStarted` | "Poisoned", the curse's name | "You are" is always true |
-| `itemArrived`: "New in inventory: Ring, Row 1, column 4" | "Picked up, Ring" | The cell can wait for the bag |
+| `itemArrived`: "New in inventory: Ring, Row 1, column 4" | "New, Ring" | The cell can wait for the bag |
 | `placeFound`: "The radar has logged a new place: Crypt" | "Found, Crypt" | Seven words before the news |
 | `itemInHandWorld`: 21 words | "Holding, Ring" | An alert, not a lesson |
 | `faultAction`: "Mod action failed. ..." | "Mod: action failed, stopped" | Drops the courtesy, keeps the source |

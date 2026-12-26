@@ -8,8 +8,8 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 ## Who sets it, who reads it
 
 - **Set by** the scanner, the jump keys, a level's onward way of a detour, and, for lack of a target,
-  by A, W, a quick cast and F, which then name the nearest thing they took.
-- **Read by** Shift+Home, F, A and W, a quick cast, Teleport's own key, Home, and the scanner and
+  by the skill keys, a quick cast and F, which then name the nearest thing they took.
+- **Read by** Shift+Home, F, the skill keys, W, S, a quick cast, Home, and the scanner and
   the jump keys, which go on from it. The beacon is offered what the player pointed at, not what a key took
   by itself, and keeps its own lock ([beacon](beacon.md)).
 - **A walk, a use and a retreat** copy it as they set out: choosing something else on the way does
@@ -20,7 +20,7 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 
 Tab names enemies, H unexplored ground, J loot, K objects, L ways out, semicolon players and apostrophe
 townspeople ([keys](keyboard-keys.md)). A press makes the next one the target and says it, or says that there is none
-and leaves the target as it was. The character never moves for it. `src/jump.*` is the pure part
+and leaves the target as it was. A key held down steps once. The character never moves for it. `src/jump.*` is the pure part
 (`tests/jump_tests.cpp`), `src/jump_service.*` gathers the things and speaks.
 
 - **The order** is made afresh at each press, nearest first. A press goes on to the nearest thing not heard yet, so two that
@@ -55,7 +55,8 @@ There is no time limit. Out of sight it stays at its last known place.
   and neither is a look-alike that was read beside it. Whether an enemy keeps its id when its room is
   loaded again is not measured: the log says `an enemy of that name is there under a new id`.
 - **Another level** clears it, except a friend. **Another game** clears it.
-- **Done with it**: used, picked up, taken, crossed or reached. Walking up to an enemy, a friend or
+- **Done with it**: used, picked up, taken, crossed or reached. Stairs that only fold open stay, for the next press to
+  take. Walking up to an enemy, a friend or
   a thing not used does not clear it.
 - **End** with nothing under way lets go of it: "Target cleared".
 
@@ -69,8 +70,8 @@ thing on screen, within 20 steps, and name it.
 
 **An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, then
 walked up to as the held key does. The order is given when the character is free, since one given in the middle of a
-blow is lost, and it is given up after 8 seconds. It never backs away first, whatever `keep-distance` says. A skill that
-is no attack is cast once, as the held key casts it. Shift+F gives the game's stand-still order instead: no walking, and an
+blow, or while being hit, is lost. It is given up after 8 seconds, or at once when an arrow is pressed. It never backs away first, whatever `keep-distance` says. A skill that
+is no attack is cast once, as its key would cast it: at this target or not at all. Shift+F gives the game's stand-still order instead: no walking, and an
 enemy off the screen is out of reach. For anything but an enemy Shift+F is F.
 
 Past a [teleport pad](keyboard-play.md) F walks to the pad; F there uses the pad, and F again goes
@@ -86,19 +87,20 @@ kind, what is read as success and what is then said; "nothing" means that the th
 
 | Target | Sign that it happened | Said |
 |---|---|---|
-| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; alone in the game: off the ground | "Picked up, Ring"; nothing for gold, whose sum is said |
-| Item another took | off the ground, and not the player's within 0.3 s | "Gone, Ring" |
+| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; alone in the game: off the ground at two looks | "Picked up, Ring"; nothing for gold, whose sum is said |
+| Item another took | off the ground, and not the player's within 1 s | "Gone, Ring" |
 | Chest, shrine, door, seal, cairn stone, book | the game offers it no more, or it stands open | "Used, Chest" |
 | Townsperson, stash | a panel opens | nothing |
 | Stairs, portal | the level changes; stairs that first fold open: they changed | nothing; "Used" |
 | Area border | the level changes | nothing |
 | Teleport pad | the character jumps | "Teleported" |
 | Player's corpse | it goes | "Picked up, ..." |
-| Enemy, struck once | the character begins a blow or a cast, or the enemy is dead | nothing |
+| Enemy, by F or the first strike of a skill key | the character begins a blow or a cast, or the enemy is dead | nothing |
+| A skill cast at nobody, a buff say | the character begins a cast | nothing; else "Refused" and the skill |
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
-character not walking, 3 for a level change, which has to load, and 2 for a pad; however long the character walks, 6
-seconds end it. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
+character not walking, 5 for stairs or a portal, 3 for a border and 2 for a pad; however long the character walks, 6
+seconds end it. A thing counts as gone only when two looks in a row, 0.1 s apart, miss it. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
 connection may only have been late.
 
 "Refused" is never said where no sign can be read:
@@ -107,18 +109,18 @@ connection may only have been late.
   nothing. A panel, a change or its going is taken as success; else "Arrived, Waypoint" says what is sure.
 - **A scroll, key or quiver** taken with others in the game may have gone into the player's own stack or have been
   taken by another. Nothing is said, and the log says so.
-- **A one-shot skill** cast by F or a held key: nothing is said. The log has the cast.
 - **When the reading itself fails**, an item or an object is "Arrived", and a blow is silent.
 - **With an item in hand** the game takes no click on the world: that hint is said, and nothing else.
 
 One thing can't be told apart: a chest or door another player opens within the same second counts as used.
 
-Another order, the arrows, the stop key or a menu ends the watch without a word. The log's `[act]` lines give each
+Another order, the arrows, the stop key or a menu ends the watch without a word. So does the player's death, which also
+ends a walk or a fight: the death screen is read instead. The log's `[act]` lines give each
 answer, and `[speech] silent` lines with kind `outcome` each one held back.
 
 ## Which enemy an attack means
 
-`CurrentTarget::Attack`, the same for A, W, a skill that needs an enemy, and a
+`CurrentTarget::Attack`, the same for every [skill key](skill-hotkeys.md) that fights and a
 [quick cast](skill-hotkeys.md#quick-cast):
 
 - Going down, the key takes the enemy chosen when it is on screen, without a word. Else it takes the

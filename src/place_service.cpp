@@ -62,7 +62,7 @@ const D2RL::InputService* g_input = nullptr;
 std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<Command> g_command{Command::None};
-std::atomic<bool> g_enabled{true};
+std::atomic<bool> g_enabled{false}; // off unless asked for; the area's own name is the game's and always said
 bool g_supported = false;
 Rooms::BasicHysteresis<Places::Spot> g_spots;
 uint64_t g_landingAt = 0; // when the player last stood by a cliff stairway's landing
@@ -426,7 +426,7 @@ void Unregister() {
 	std::lock_guard lock(g_mutex);
 	g_spots.Forget();
 	g_state = {};
-	g_enabled = true; g_supported = false; g_nextPoll = 0;
+	g_enabled = false; g_supported = false; g_nextPoll = 0;
 	g_lastPiece.clear();
 	g_named = {};
 	g_padded.clear();

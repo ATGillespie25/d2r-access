@@ -6,7 +6,7 @@
 #include <vector>
 
 // The player's summons as the game's party portraits show them (a tester,
-// 2026-10-14): "Raven: 5, Oak Sage: life 35 percent, Goatman 1: life 65 percent".
+// 2026-10-14): "Raven: 5", "Oak Sage, life 35", "Goatman 1, life 65".
 // Pure logic, unit-tested. docs/summons-and-corpses-re.md §2
 namespace D2RAccess::MinionReport {
 
@@ -34,6 +34,8 @@ struct Words {
 struct Entry {
 	std::string text;
 	int pet = -1; // the index in `pets` of the one pet it names, -1 for a count
+	std::string name; // that pet's, with its number; empty for a count
+	int life = -1; // its percent, -1 when the portraits show none
 };
 std::string Numbered(const char* format, const std::string& name, int number, int total);
 // One entry per counted type, by its pets' own name when they share one (the

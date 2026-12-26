@@ -27,7 +27,7 @@ An install that already existed keeps its old radar setting; turn it off with Ct
 
 Turn the loot filter off (LB on the controller) unless a step says otherwise.
 
-1. At load the log says `[keyboard] 59 of 59 keys registered`, and nothing about a key bound to something else.
+1. At load the log says `[keyboard] 73 of 73 keys registered`, and nothing about a key bound to something else.
 2. In the Rogue Encampment, press apostrophe several times. Each townsperson is named once, nearest first, as "Akara,
    up, 12"; past the last, "Start" and the nearest. Shift+apostrophe goes back, and past the first says "End". You never
    move.
@@ -85,6 +85,66 @@ The log's `[act]` line after each gives the sign that was read. Report every "Re
 9. Press F on a chest and at once an arrow, End or another F: nothing is said of the first.
 10. Use a well and a lever: "Arrived" and the name, unless something changed.
 
+## W and S
+
+Numbers to change when something sounds wrong are listed in [toward and away](back-away.md#to-tune-by-ear). Keep the log's
+`[steer]` lines.
+
+1. Choose a townsperson and hold W. You hear the name only if it wasn't just said, then "Arrived". Nobody is talked to. Let
+   go halfway another time: the character stops within a step or two, not at the old destination.
+2. Choose a way out and hold W. You stop beside it, still in the same area.
+3. Hold W at a monster that walks about, without attacking. After "Arrived" you stay with it and hear nothing more.
+4. With no target, press W, then S. "No target", then "No enemies". The game's skill list must not open with S, nor with
+   Shift+S, in play.
+5. Hold S with a few monsters close by. One direction is said at once and the distance grows (press Tab after). It must not
+   turn back and forth or stop and start. Hold it for ten seconds and count how often it speaks.
+6. Repeat in the Den of Evil with monsters behind you in a passage: it follows the passage. In a dead end it runs to the end and
+   says "Blocked" once.
+7. Let yourself be surrounded and hold S: "Blocked", once. When one dies and a gap opens, it leaves by it.
+8. Choose a champion or boss among its followers with Tab and hold S. It is the boss you get away from most.
+9. Run from monsters until they are gone, still holding S: "No enemies" about three seconds after the last left the screen.
+10. Hold S, press and hold an arrow, let the arrow go: S goes on. The same with W, and with S and then a skill key: when that comes up, S goes on. Hold a skill key, then S, then an arrow, and let go of S and
+    then of the arrow: the attack goes on.
+11. Hold S and then Shift, and let go of Shift: it goes on without a stop or a second announcement. Let go of S: it stops. Open the inventory while holding S, and close it: nothing moves until S is pressed again.
+    The character stands still as soon as it opens, not a screen farther on. The same when you switch to another window.
+12. Choose a way out and hold W. Beside it press F, W still held: only the new area's name is said, and you stand still. The
+    same with S held: it goes on.
+13. Hold W beside a chest and press F: "Used" is heard to its end, and nothing after it. Hold S near enemies and press F at a
+    portal that is slow or refuses: about a second later you are backing away again.
+14. Hold a skill key, then S in the middle of a blow, and hold S while monsters are hitting you. The direction is said at once, and you
+    run as soon as the blow is over. You never stand for a second. The log has no `[steer] away: refused` line from it.
+15. Die while holding S, and again while holding a skill key and then an arrow. Nothing is said after the death but the death screen,
+    and back in town nothing moves or strikes until a key is pressed again; an arrow still held may walk.
+16. Repeat 1, 5 and 10 as a guest in a friend's game. Does the release still stop you soon enough?
+17. Is a monster that has not come on screen yet ever run into? Are 24 subtiles ahead enough, or too much?
+
+## The skill keys
+
+Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Turn the game's Quick Cast off until 12. Keep the log: the lines
+`[skill-key]` and `[skill-assign]` settle most of it. **Do 1 first:** everything else rests on it.
+
+1. **Assigning.** Press Alt+S, walk to a skill and press Shift+Q. You hear "Fire Bolt, Q". Put another on Q: the new one, then "Replaced, Fire Bolt". If you
+   hear "Refused", our way of assigning is wrong: say whether F1 works there. Then walk the list: "Assigned to Q".
+2. **A tap.** Tab to an enemy, tap Q. One cast, and no word if you had chosen it. Tap as fast as you can: each tap is one cast. Is there a delay
+   you would notice in a fight? The log's `waited=` gives it.
+3. **Holding.** Hold Q: it goes on, names the next enemy after a kill, and stops when let go. With after-kill-nearest off it stops at the kill. Hold Q, then E as
+   well, then let go of E: Q goes on.
+4. **Range.** Tap a melee skill at a far enemy: one walk up, one blow, the name heard once. With Shift it swings where you stand.
+5. **The aura comes back.** With an aura on the right hand that is also on a key, cast with another right-hand skill. A second later the
+   aura is on again, with no word. Do the same with the aura on no key: "Off" and its name.
+6. **An aura's key** switches to it, says it, and it stays.
+7. Cast two skills quickly one after the other: the aura comes back, not the first skill. Swap weapons, or open the inventory, right after a cast: is the
+   hand right afterwards?
+8. **Teleport.** With an arrow held, with S held, at an exit chosen with L, and with no target: "No target". Hold it: hop after hop.
+9. **Backing away.** Hold S and tap an attack: it casts and you go on backing away. How long do you stand? Tap Blizzard: it lands on the target.
+10. **When it can't be.** Cast with no mana and in town: "Refused" once, within about a second. With nobody about: "No enemies".
+11. **Under blows.** Let several enemies hit you and tap the key. The cast must still come. "Refused" here is a bug.
+12. **Quick Cast on,** press F1 with nobody about: "No enemies", and no cast is heard. Kill with a quick cast, and with poison: "Dead" as it happens.
+13. **Dying** with a skill key held: after coming back nothing is cast until you press again.
+14. As a guest in a friend's game, repeat 2, 5 and 9. If "Refused" is said though the cast came, the connection is slower than our half second.
+15. **Click a skill** in Alt+S's list with A, with the command log on (`access-actions log on`): the number of the `game command` line would let us give
+    back a skill that is on no key.
+
 ## Directions are the arrow keys
 
 1. In the Rogue Encampment, scan to someone 10 units or more away and hold the arrows it says. The distance falls and the
@@ -122,8 +182,35 @@ Keep the log: its `[known]` lines tell what was counted and why a walk was or wa
 ## Speech queue
 
 - In a busy fight, press Tab quickly several times. Waiting news, such as a quest update, is still spoken after.
-- Let life fall to 10 percent. The warning cuts in at once, whatever is being said.
+- Let life fall through 25 and then 10 percent. "Life 23" cuts in at once, whatever is being said.
 - Listen for the gap between two pieces of news in a row. It should be about half a second.
+
+## The tightened speech
+
+Settings that were never touched take the new defaults by themselves.
+
+1. **Life:** take damage in a fight. "Life 48" waits its turn, 25 and 10 cut in, and healing says nothing. Is 25
+   the right line, or does it cut in too often? Press the life key: "Life 23, 47 of 203", then any poison or curse.
+2. **Mana:** cast until it is low. One "Mana 18", and nothing more until it has been well up again.
+3. **Effects:** get poisoned and cursed. "Poisoned", the curse's name, and no word when they end.
+4. **Drops:** kill a champion or open a good chest. Rares, sets, uniques and runes are said once as they land,
+   with a direction, and white items are not. Teleport or change area: what lay there already is not said.
+5. **Your own drop:** drop a rare from the bag. It must not be said as a drop. If it is, the game gives the item a new
+   id on the ground: keep the log.
+6. **Gold:** pick up several piles in a row. One "450 gold", about two seconds after the last.
+7. **Quiet places:** walk past townsfolk, items and named places. Nothing is said, and the area's own name still is. If
+   items are still named as the controller's own target passes over them, say whether that helps.
+8. **Bosses:** Rakanishu or Blood Raven. The life at 75, 50, 25 and 10 percent, then "Dead" and the name.
+9. **Mercenary and friends:** let the mercenary fall under a quarter, then die: "Mercenary 22", "Dead, Mercenary". A
+   friend under a quarter: their name and "life 22", once. Go through your companions: name, direction, distance, and life
+   if below half.
+10. **Items:** move through the bag. "rare, Ring", then what you can't meet. With a ring held, close the inventory:
+    "Holding, rare, Ring".
+11. **Finds and quests:** walk up to an unseen way out: "Found, Crypt". Kill in the Den of Evil with few left: only the
+    count of monsters, without the quest's name.
+12. **Trade:** a friend changes the offer, adds gold and accepts: "Offer changed", "1000 gold offered", "Accepted", each
+    followed by the name.
+13. **Quick cast:** with the game's option on, a cast says no skill name. Selecting a skill still does.
 
 ## Voiced dialogue
 
@@ -150,6 +237,26 @@ Set the game's NPC Speech option (Options, Sound) before each part.
   how the mod can tell that chat is open ([what they mean](keyboard-keys.md#while-a-text-is-typed)). If something
   did walk, the last of them shows which sign was missing.
 
-## The tutorial with the radar off
+## The tutorial
 
-- Start a new character and accept the tutorial. It skips the radar and carries on.
+Use a new level 1 character, alone in the game, with the radar off. For 1 to 9 touch only the keyboard.
+
+1. Press Enter twice at the question. The welcome is heard whole, after the area's name. It names Alt+K, Alt+L and Alt+J.
+   Listen for whether the key names sound right in your screen reader, such as "Alt plus K" and "semicolon".
+2. Press Z. The step-done sound, then the lesson on choosing. Press apostrophe until you hear Warriv: the lesson is passed on
+   his name, and nobody has moved. Is he among the first?
+3. Press F. You walk up to him, he speaks, and Escape closes the dialogue. The next lesson waits until it is shut.
+4. Press K, then go to Akara with apostrophe and F. In the lesson on leaving the camp, the monsters' sounds play after their names;
+   Alt+K plays the last one again and waits, Alt+L goes on.
+5. Go to the Blood Moor with L and F. The area is loaded before the next words, and H and then F pass the lesson.
+6. Kill a monster with Tab and F, then press J with nothing on the ground: "No loot", and the lesson is passed.
+7. On the lesson about putting a skill on a key, press Alt+L while it is being said. It falls silent, the next lesson begins, and there is no
+   step-done sound. Press Alt+L again twice quickly: each press brings the next message at once.
+8. The lessons on assigning, on casting and on W and S: each is passed by doing what it says.
+9. In the Den, clear it, take the town portal with L and F, and go on to the end. Every lesson after the reward can be done as it says:
+   buy with D, spend the point with A, open the waypoint with L and F.
+10. Leave the game in the middle and come back: the tutorial takes up the same lesson, and Alt+K reads the ones before it.
+11. With the controller, on another new character: the lessons are the scanner's, the route's and the beacon's, and no key is
+    named. It skips the radar. BACK + right stick right on the newest message leaves the step.
+12. Begin with the controller and touch the keyboard, then the other way round. The lesson under way stays on its device, and the
+    next is for the one in use.

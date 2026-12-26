@@ -41,6 +41,6 @@ private:
 	std::map<uint32_t, bool> inRange_; // unit id -> already announced
 };
 
-// "Kashya, 12 units, left"; the direction is dropped under one unit.
-std::string Describe(const Announcement& announcement, const EntityRadar::Settings& scan, const Strings::Table& strings);
+// "Kashya, left, 12", said as a jump says it.
+std::string Describe(const Announcement& announcement, const Strings::Table& strings);
 }

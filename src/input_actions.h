@@ -2,6 +2,8 @@
 
 #include <D2RLPlugin/api.h>
 #include <cstdint>
+#include <string>
+#include <string_view>
 
 // Every action the plugin gives the loader's Controls menu, registered here so a key the player
 // changes there and does not Apply can be pointed out (docs/keyboard-keys.md#changing-a-key).
@@ -14,5 +16,9 @@ D2RL::Input::Result Unregister(const D2RL::InputService* input, const D2RL::Plug
 // Watches the bindings while Options is open: the first change says to press Apply, and closing
 // Options with a change the loader did not save says it will be lost.
 void Tick(const D2RL::PluginContext* context, uint64_t now);
+
+// The key an action has now, to be spoken, by the id it was registered with: "Q", "Shift F5". "" when it
+// has none.
+std::string SpokenKey(const D2RL::PluginContext* context, std::string_view id);
 
 }

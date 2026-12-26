@@ -11,13 +11,32 @@
 // The tutorial's words, for the pad and for the keyboard, one table per language
 // in src/tutorial_strings/ (docs/tutorial.md).
 namespace D2RAccess::TutorialText {
+// The keyboard's words write a key as a token of tutorial_keys.h. A step only one device is given
+// (Tutorial::GivenTo) leaves the other's words empty.
 struct Lines { const char* pad; const char* keys; };
+// What a language calls the keys; {} is the key pressed with the modifier.
+struct KeyNames {
+	const char* shift;
+	const char* control;
+	const char* alt;
+	const char* tab;
+	const char* semicolon;
+	const char* apostrophe;
+	const char* home;
+	const char* end;
+	const char* pageUp;
+	const char* pageDown;
+	const char* escape;
+	const char* enter;
+	const char* backspace;
+};
 // The radar's sounds in the radar step, the world's in the sounds step and the monsters' before
 // leaving the camp, each after its name.
 inline constexpr size_t CueCount = 7, WorldCueCount = 9, EnemyCueCount = 6;
 struct Texts {
+	KeyNames keyNames;
 	Lines welcome;
-	Lines steps[Tutorial::StepCount + 1]; // Finished's is the farewell
+	Lines steps[Tutorial::StepCount + 1]; // in the order of Tutorial::Step; Finished's is the farewell
 	Lines radarTask;                      // said after the radar's sounds
 	const char* cues[CueCount];           // passage, unexplored passage, floor, unexplored floor, wall, door, small
 	                                      // obstacle: each name and its meaning
@@ -38,7 +57,7 @@ struct Texts {
 	Lines levelUpTreeLater;               // back in play, the skill point left
 	Lines levelUpToSheet;                 // in the tree, the skill point spent: the attribute points left, in the sheet
 	Lines levelUpSheetLater;              // back in play, attribute points left
-	Lines levelUpBind;                    // the skill point spent: putting a skill on a button
+	Lines levelUpBind;                    // the skill point spent: putting a skill on a button or a key
 	Lines kit;                            // something to wear picked up: the inventory lesson
 	Lines kitOpen;                        // as the inventory opens
 	Lines kitWorn;                        // that item worn
@@ -69,7 +88,7 @@ const Texts& For(Strings::Language language);
 struct Names { std::string den, moor, plains, portalTome, identifyTome, generalSkills, portal, trade; };
 
 // Replaces {den}, {moor}, {plains}, {portaltome}, {idtome}, {general}, {trade} and {portal} with the game's
-// names and the button, and {view}, {menu}, {a}, {rs} and the other pad tokens with the button
+// names and the button, a key's token (tutorial_keys.h) with what the language calls it, and {view}, {menu}, {a}, {rs} and the other pad tokens with the button
 // names `button` gives for a controller glyph; {route} first, as its chord can move.
 // A part written [with the radar|without it] keeps the side that `radar` says; [..|] is left out
 // with the radar off.

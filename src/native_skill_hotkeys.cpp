@@ -35,9 +35,14 @@ SelectFn g_select = nullptr;
 QuickFn g_quick = nullptr;
 uintptr_t g_base = 0;
 const D2RL::PluginContext* g_context = nullptr;
-bool (*g_aim)(int) = nullptr;
+QuickAim (*g_aim)(int) = nullptr;
 void (*g_cast)(int) = nullptr;
 int g_aimedSlot = -1; // the quick cast key whose target the game is holding
+int g_withheldSlot = -1; // the quick cast key whose press the game was not told of
+uint64_t g_withheldAt = 0;
+constexpr uint64_t RepeatMs = 1000; // Policy: presses of one key no farther apart are the key held down
+constexpr int Slots = 16; // Select compares its slot with 15 (SelectPrefix ends in that)
+bool g_selectFaulted = false; // our own call faulted: the game's go on through the hook
 std::mutex g_mutex;
 std::array<Event, QueueSize> g_events;
 size_t g_count = 0;
@@ -58,8 +63,20 @@ bool ObserveSelect(int slot, bool defaultAttack) {
 
 bool ObserveQuick(uintptr_t manager, uint32_t player, int slot, bool pressed) {
 	const uintptr_t caller = reinterpret_cast<uintptr_t>(_ReturnAddress());
+	// A press the game never heard of is not let go of either: the release puts a skill back.
+	if (!pressed && slot == g_withheldSlot) { g_withheldSlot = -1; return false; }
+	const uint64_t now = GetTickCount64();
+	if (pressed && slot == g_withheldSlot && now - g_withheldAt < RepeatMs) { g_withheldAt = now; return false; }
 	const auto skill = pressed && g_aim ? NativeSkillBar::KeyboardSkill(slot) : std::nullopt;
-	const bool aimed = skill && g_aim(*skill);
+	const QuickAim aim = skill ? g_aim(*skill) : QuickAim::Leave;
+	if (aim == QuickAim::Withhold) {
+		g_withheldSlot = slot;
+		g_withheldAt = now;
+		AsyncLog::InfoF(g_context, "[skill-hotkey] quick cast slot=%d skill=%d kept from the game: nobody to aim at", slot, *skill);
+		return false;
+	}
+	if (pressed && slot == g_withheldSlot) g_withheldSlot = -1;
+	const bool aimed = aim == QuickAim::Aimed;
 	if (aimed) g_aimedSlot = slot;
 	const bool accepted = g_quick(manager, player, slot, pressed);
 	if (accepted && skill && g_cast) g_cast(*skill);
@@ -73,12 +90,22 @@ bool ObserveQuick(uintptr_t manager, uint32_t player, int slot, bool pressed) {
 	if (accepted && pressed && caller == g_base + QuickReturn) Capture(slot, true);
 	return accepted;
 }
+
+bool CallSelect(int slot) noexcept {
+	__try { return g_select(slot, false); }
+	__except (EXCEPTION_EXECUTE_HANDLER) {
+		g_selectFaulted = true;
+		return false;
+	}
+}
 }
 
 bool Initialize(const D2RL::PluginContext* context) {
 	g_select = nullptr;
 	g_quick = nullptr;
 	g_base = 0;
+	g_aimedSlot = g_withheldSlot = -1;
+	g_selectFaulted = false;
 	if (!context || !NativeSkillBar::Ready()) {
 		if (context) AsyncLog::Info(context, "[skill-hotkey] Skill reading unavailable; keyboard skill announcements are off.");
 		return false;
@@ -92,9 +119,18 @@ bool Initialize(const D2RL::PluginContext* context) {
 	return select || quick;
 }
 
-void SetQuickAim(bool (*aim)(int skill), void (*cast)(int skill)) {
+void SetQuickAim(QuickAim (*aim)(int skill), void (*cast)(int skill)) {
 	g_aim = aim;
 	g_cast = cast;
+}
+
+bool CanSelect() { return g_select && !g_selectFaulted; }
+
+bool SelectSlot(int slot) {
+	if (!CanSelect() || slot < 0 || slot >= Slots) return false;
+	const bool accepted = CallSelect(slot);
+	if (g_selectFaulted) AsyncLog::Error(g_context, "[skill-hotkey] selecting a slot faulted; the skill keys are off for this session.");
+	return accepted;
 }
 
 std::vector<Event> Take() {

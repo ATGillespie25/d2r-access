@@ -25,20 +25,30 @@ enum class Command : uint32_t {
 	QuestLog, CharacterScreen, RightSkills, LeftSkills,
 	RunOrWalk, // how the mod's walks go
 	// Holds: they last as long as they are held (Requests::Down and Up) and are never posted.
-	Attack, Cast,
+	Toward, Away, // walk to the target; back away from the enemies
+	Skill1, Skill2, Skill3, Skill4, Skill5, Skill6, Skill7, Skill8, // the skills of the game's slots F1 to F8
+	// In the list of skills: the skill under the cursor goes to that slot.
+	Assign1, Assign2, Assign3, Assign4, Assign5, Assign6, Assign7, Assign8,
 	// Console only, for the first live tests.
 	TestRun, TestPlain, TestHalt, TestStatus, LogOn, LogOff,
 	Explore, // chooses the unexplored ground to go to first, and walks there
 };
 
-inline constexpr Command Holds[] = {Command::Attack, Command::Cast};
+inline constexpr Command SkillHolds[] = {Command::Skill1, Command::Skill2, Command::Skill3, Command::Skill4,
+	Command::Skill5, Command::Skill6, Command::Skill7, Command::Skill8};
+inline constexpr Command Holds[] = {Command::Toward, Command::Away, Command::Skill1, Command::Skill2, Command::Skill3, Command::Skill4,
+	Command::Skill5, Command::Skill6, Command::Skill7, Command::Skill8};
 
 // Done once however long the key is down: a repeat would shut the screen it opened, act twice, or say
-// the same thing over and over.
+// the same thing over and over. A held jump key would survey the level and cut its own answer off at each repeat.
 inline constexpr Command Onces[] = {Command::Act, Command::ActInPlace, Command::QuestLog, Command::CharacterScreen,
 	Command::RightSkills, Command::LeftSkills, Command::RunOrWalk,
+	Command::TargetNext, Command::TargetPrevious, Command::UnexploredNext, Command::UnexploredPrevious, Command::LootNext, Command::LootPrevious,
+	Command::ObjectNext, Command::ObjectPrevious, Command::ExitNext, Command::ExitPrevious, Command::PlayerNext, Command::PlayerPrevious,
+	Command::TownNext, Command::TownPrevious,
 	Command::EnemyNearest, Command::UnexploredNearest, Command::LootNearest, Command::ObjectNearest, Command::ExitNearest,
-	Command::PlayerNearest, Command::TownNearest};
+	Command::PlayerNearest, Command::TownNearest,
+	Command::Assign1, Command::Assign2, Command::Assign3, Command::Assign4, Command::Assign5, Command::Assign6, Command::Assign7, Command::Assign8};
 
 constexpr bool IsHold(Command command) {
 	for (const Command hold : Holds) if (hold == command) return true;
@@ -47,5 +57,20 @@ constexpr bool IsHold(Command command) {
 constexpr bool IsOnce(Command command) {
 	for (const Command once : Onces) if (once == command) return true;
 	return false;
+}
+
+// The slot of a skill key or of an assignment, 0 to 7, and back; -1 and None for anything else.
+inline constexpr int SkillSlots = 8;
+constexpr int SkillSlot(Command command) {
+	return command >= Command::Skill1 && command <= Command::Skill8 ? static_cast<int>(command) - static_cast<int>(Command::Skill1) : -1;
+}
+constexpr int AssignSlot(Command command) {
+	return command >= Command::Assign1 && command <= Command::Assign8 ? static_cast<int>(command) - static_cast<int>(Command::Assign1) : -1;
+}
+constexpr Command SkillOf(int slot) {
+	return slot >= 0 && slot < SkillSlots ? static_cast<Command>(static_cast<int>(Command::Skill1) + slot) : Command::None;
+}
+constexpr Command AssignOf(int slot) {
+	return slot >= 0 && slot < SkillSlots ? static_cast<Command>(static_cast<int>(Command::Assign1) + slot) : Command::None;
 }
 }

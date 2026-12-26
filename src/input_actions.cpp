@@ -5,6 +5,7 @@
 #include "screen_reader.h"
 #include "speech_strings.h"
 
+#include <windows.h>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -99,6 +100,32 @@ D2RL::Input::Result Unregister(const D2RL::InputService* input, const D2RL::Plug
 		std::erase_if(g_tracked, [&](const Tracked& tracked) { return tracked.handle == handle && tracked.input == input; });
 	}
 	return input->unregisterAction(context, handle);
+}
+
+namespace {
+// Letters and digits by themselves, anything else as Windows calls it in the player's language.
+std::string NameOf(uint32_t key) {
+	if ((key >= 'A' && key <= 'Z') || (key >= '0' && key <= '9')) return std::string(1, static_cast<char>(key));
+	const LONG code = static_cast<LONG>(MapVirtualKeyW(key, MAPVK_VK_TO_VSC) << 16);
+	wchar_t name[64]{};
+	if (!code || GetKeyNameTextW(code, name, static_cast<int>(std::size(name))) <= 0) return {};
+	char text[192]{};
+	return WideCharToMultiByte(CP_UTF8, 0, name, -1, text, static_cast<int>(sizeof(text)), nullptr, nullptr) > 0 ? text : std::string{};
+}
+}
+
+std::string SpokenKey(const D2RL::PluginContext* context, std::string_view id) {
+	const auto actions = Current(context);
+	const auto action = std::ranges::find(actions, id, &BindingStore::Action::id);
+	if (action == actions.end()) return {};
+	const auto& keys = action->current;
+	const bool primary = keys.primaryKey != 0;
+	const uint32_t key = primary ? keys.primaryKey : keys.secondaryKey, modifier = primary ? keys.primaryModifier : keys.secondaryModifier;
+	if (!key) return {};
+	using D2RL::Input::Modifier;
+	const uint32_t held = modifier == static_cast<uint32_t>(Modifier::Shift) ? VK_SHIFT : modifier == static_cast<uint32_t>(Modifier::Control) ? VK_CONTROL
+		: modifier == static_cast<uint32_t>(Modifier::Alt) ? VK_MENU : 0;
+	return held ? NameOf(held) + " " + NameOf(key) : NameOf(key);
 }
 
 void Tick(const D2RL::PluginContext* context, uint64_t now) {

@@ -8,6 +8,7 @@
 #include "radar_config.h"
 #include "screen_reader.h"
 #include "skill_hotkey.h"
+#include "skill_key_service.h"
 
 #include <atomic>
 #include <string_view>
@@ -15,6 +16,7 @@
 namespace D2RAccess::SkillHotkeyService {
 namespace {
 std::atomic<bool> g_enabled = true;
+std::atomic<bool> g_quickCastNames{false};
 bool g_supported = false;
 SkillHotkey::Tracker g_tracker;
 uintptr_t g_player = 0;
@@ -40,6 +42,8 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (!g_supported) return;
 	const auto events = NativeSkillHotkeys::Take();
+	// A quick cast puts its skill in hand for the cast alone; the game gives the hand back.
+	for (const auto& event : events) if (!event.quickCast) SkillKeyService::Chosen(event.skill);
 	// A new game may start on the skill the last one ended on.
 	uintptr_t player = 0, tables = 0;
 	if (NativeGroundItems::RuntimeRoots(player, tables) && player != g_player) {
@@ -49,6 +53,11 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (events.empty() || !g_enabled || uiOwnsSpeech || !KeyboardService::Playing() || KeyboardService::SettingsOpen()
 		|| NativeSkillNavigation::TextEditing().value_or(false)) return;
 	for (const auto& event : events) {
+		// The cast is its own answer. The tracker must not hear of it, or selecting that skill next is silent.
+		if (event.quickCast && !g_quickCastNames) {
+			ScreenReader::Withhold(NativeSkillBar::SkillName(event.skill), "quick cast", "switched off");
+			continue;
+		}
 		if (!g_tracker.Changed(event.skill)) continue;
 		const auto name = NativeSkillBar::SkillName(event.skill);
 		if (name.empty()) continue;
@@ -59,6 +68,8 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	}
 }
 
+bool QuickCastNames() { return g_quickCastNames.load(); }
+void SetQuickCastNames(bool enabled) { g_quickCastNames = enabled; }
 bool Enabled() { return g_enabled.load(); }
 void SetEnabled(bool enabled) { g_enabled = enabled; }
 }

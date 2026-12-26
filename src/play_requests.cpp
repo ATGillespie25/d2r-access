@@ -50,6 +50,16 @@ bool Requests::Down(Command command, uint32_t key) {
 void Requests::Up(Command command) {
 	std::lock_guard lock(mutex_);
 	if (Hold* const state = Of(command)) state->held = false;
+	stack_.Release(command);
+}
+
+void Requests::Released(Command command, bool (*down)(uint32_t key)) {
+	{
+		std::lock_guard lock(mutex_);
+		const Hold* const state = Of(command);
+		if (state && IsHold(command) && state->held && state->key && down(state->key)) return;
+	}
+	Up(command);
 }
 
 bool Requests::Held(Command command) const {
@@ -58,9 +68,14 @@ bool Requests::Held(Command command) const {
 	return state && state->held;
 }
 
-void Requests::Begin(Command hold) {
+void Requests::Begin(Command hold, bool inPlace) {
 	std::lock_guard lock(mutex_);
-	if (Hold* const state = Of(hold)) state->begun = true;
+	Hold* const state = Of(hold);
+	if (!state) return;
+	state->begun = true;
+	state->inPlace = inPlace;
+	state->order = ++begins_;
+	if (state->held) stack_.Press({hold, inPlace});
 }
 
 bool Requests::TakeBegun(Command hold) {
@@ -69,14 +84,38 @@ bool Requests::TakeBegun(Command hold) {
 	return state && std::exchange(state->begun, false);
 }
 
+std::optional<HeldPress> Requests::TakeBegun(std::span<const Command> of) {
+	std::lock_guard lock(mutex_);
+	std::optional<HeldPress> last;
+	uint64_t order = 0;
+	for (const Command command : of) {
+		Hold* const state = Of(command);
+		if (!state || !std::exchange(state->begun, false) || state->order < order) continue;
+		order = state->order;
+		last = HeldPress{command, state->inPlace};
+	}
+	return last;
+}
+
+std::optional<HeldPress> Requests::Latest() const {
+	std::lock_guard lock(mutex_);
+	return stack_.Top();
+}
+
 void Requests::ReleaseLost(bool (*down)(uint32_t key)) {
 	std::lock_guard lock(mutex_);
-	for (Hold& hold : holds_) if (hold.held && hold.key && !down(hold.key)) hold.held = false;
+	for (size_t at = 0; at < holds_.size(); ++at) {
+		Hold& hold = holds_[at];
+		if (!hold.held || !hold.key || down(hold.key)) continue;
+		hold.held = false;
+		if (at < std::size(Holds)) stack_.Release(Holds[at]);
+	}
 }
 
 void Requests::ReleaseHolds() {
 	std::lock_guard lock(mutex_);
 	holds_ = {};
+	stack_.Clear();
 }
 
 void Requests::Clear() {
@@ -84,5 +123,6 @@ void Requests::Clear() {
 	count_ = 0;
 	deferred_ = Command::None;
 	holds_ = {};
+	stack_.Clear();
 }
 }

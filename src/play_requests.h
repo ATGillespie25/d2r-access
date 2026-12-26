@@ -1,5 +1,6 @@
 #pragma once
 
+#include "hold_stack.h"
 #include "play_command.h"
 
 #include <array>
@@ -7,6 +8,8 @@
 #include <cstdint>
 #include <iterator>
 #include <mutex>
+#include <optional>
+#include <span>
 
 namespace D2RAccess::Play {
 // What was asked for and not taken yet: the way every key, console line and pad button reaches
@@ -31,10 +34,19 @@ public:
 	// reports its releases.
 	bool Down(Command command, uint32_t key);
 	void Up(Command command);
+	// A release as the loader reports it. One of a hold whose key is still down is not believed: Shift pressed
+	// meanwhile may bring it. ReleaseLost, every update, ends that hold once the key is up.
+	void Released(Command command, bool (*down)(uint32_t key));
 	bool Held(Command command) const;
-	// Asks the update to begin what the hold does, and takes that request, once.
-	void Begin(Command hold);
+	// Asks the update to begin what the hold does, and takes that request, once. From Begin until it
+	// comes up the hold is one of those Latest chooses from.
+	void Begin(Command hold, bool inPlace = false);
 	bool TakeBegun(Command hold);
+	// Of several begun since the last look, the one pressed last; the others are dropped. One let go
+	// again before the look counts too.
+	std::optional<HeldPress> TakeBegun(std::span<const Command> of);
+	// The hold that has the character: the last one begun of those still down.
+	std::optional<HeldPress> Latest() const;
 	// Lets go of those whose key is no longer down though nobody said it came up: the
 	// window lost focus, or a menu took the keyboard.
 	void ReleaseLost(bool (*down)(uint32_t key));
@@ -43,7 +55,7 @@ public:
 	void Clear();
 
 private:
-	struct Hold { bool held = false, begun = false; uint32_t key = 0; };
+	struct Hold { bool held = false, begun = false, inPlace = false; uint32_t key = 0; uint64_t order = 0; };
 	Hold* Of(Command command);
 
 	mutable std::mutex mutex_;
@@ -51,5 +63,7 @@ private:
 	size_t count_ = 0;
 	Command deferred_ = Command::None;
 	std::array<Hold, std::size(Holds) + std::size(Onces)> holds_{};
+	HoldStack stack_;
+	uint64_t begins_ = 0;
 };
 }

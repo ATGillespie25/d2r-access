@@ -3,7 +3,8 @@
 > Since 2026-09-21 each way out never taken is tagged `sin explorar` in the entry line:
 > `docs/exploration.md`. The exit finder was removed on 2026-10-22 (below).
 
-Walking into a room in a dungeon speaks the ways out of it:
+Walking into a room in a dungeon speaks the ways out of it. Off by default (Ctrl+M or the settings list);
+BACK+Y and Ctrl+Y answer whenever asked:
 
 > *"Salidas: adelante, a la derecha, Escalera a Catacumbas nivel 2 atrás"*
 

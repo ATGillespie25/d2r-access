@@ -1,7 +1,97 @@
-# Skill hotkey announcements
+# Skill keys
 
-A keyboard skill hotkey (F1 to F8, the game's own binding) or a quick cast says the skill's name
-when it selects a different skill than the last one named. Repeats stay silent; switching back
+The eight skills the game binds to F1 to F8 are cast from the keys Q, E, R, A, D, G, C and V. The rules are the owner's, in
+[the target design](target-design.md#building-the-keys); this file holds what they leave open, and the game's own keys further down.
+Decisions are proved by `skill-*`, `hand-restore`, `kill-watch` and `hold-stack` tests. **Nothing here has been tried in the game.**
+
+## A press
+
+1. **The slot's skill goes into a hand.** `SkillKeyService` asks the game with its own `Select(slot, false)` (`0x118D50`,
+   `NativeSkillHotkeys::SelectSlot`), once, unless a hand holds the skill already. Which hand is the game's to say: the one whose list the
+   skill was assigned in.
+2. **It waits until a hand holds it**, 500 ms at most (`SkillCastPlan::HandMs`). Else "Refused, Blizzard", and nothing is cast. The game's cast commands
+   carry no skill, so a cast given early would be the old skill. If the hand changes before or during the casts, it is asked for
+   once more and nothing goes out meanwhile. An empty slot says "Empty".
+3. **It casts**, where the next section says.
+4. **The hand gets back what it held** ([below](#the-hand-gets-its-skill-back)). A skill of the left hand never touches the right one, so an aura there stays on.
+
+A tap casts once, walking up first if it must, for 8 seconds at most; it casts though the key was down and up between two updates. Held,
+fighting skills strike every 250 ms, and Teleport, Leap and corpse skills are cast again until one can't be. A buff or a summon is cast once a press.
+
+**An aura's key** switches to it, says its name, also when it was on already, and leaves it on.
+
+**Several keys held:** the last pressed wins, and the one before goes on when it comes up (`HoldStack`, `SkillTurns`). A key held through a
+menu, a death, another area or End does nothing more until it is pressed again.
+
+## Where a cast goes
+
+This table gives the choice for each kind of skill (`SkillAim::Choose`); the first case that applies is taken.
+
+| Skill | Goes to |
+|---|---|
+| Teleport, Leap | the way of the arrow held; with S held, the way S goes; the target, whatever it is; else "No target" |
+| Whirlwind, Leap Attack | the way of the arrow or S; else as any attack |
+| An attack, a curse, Blood Oath | the enemy of [the attack rules](current-target.md#which-enemy-an-attack-means), walked up to |
+| A ground skill, such as Blizzard | the same enemy's place, from up to 24 subtiles |
+| A corpse skill | the nearest usable corpse on screen, else its count, 0 |
+| Anything else | cast where the player stands |
+
+- **Shift with the key** casts from where the player stands, however far the enemy. With no enemy about, a skill that needs none, a trap say, is
+  then cast at the player's feet; without Shift it is "No enemies" and no mana is spent. Shift counts as the key goes down, so that a
+  pad can say the same.
+- **With S or an arrow held** a cast doesn't walk up either: the player is moving themselves. The walk waits until the cast is over, since an order given in the
+  middle of one is lost, or 0.3 seconds when no cast is seen (`CastGate`).
+- **Which skills are ground skills** is a list of ours in `src/skill_facts.h`, INFERRED: the generated tables don't tell them apart. One missing
+  from it is sent at the enemy itself.
+- **The first cast of a press waits** while the character is in a blow, blocking or being hit: the game loses an order given then (READ for blows,
+  INFERRED for the rest).
+
+## What is said
+
+- A cast that works says nothing: the game is heard. An enemy the key took by itself is named.
+- "Refused", with the enemy's name or for a cast at nobody the skill's, once a press, when the character begins no cast within a second. **Not why:** where the game
+  keeps mana costs and cooldowns isn't recorded, and nothing was guessed. While an arrow is held it isn't said, since the walk hides the sign.
+- "No enemies", "Out of reach, Fallen", "No target", "Blocked, up right", "No open ground toward Akara" and "Teleport did not move you" as elsewhere.
+- **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Dead, Fallen" (`KillWatch`).
+
+## The hand gets its skill back
+
+`HandRestore` notes what a hand held when a key's skill came into it, and once the cast is over selects the slot that holds that skill.
+
+- **Only what stands in one of the game's 16 slots can be put back**, because `Select` takes a slot. If a lost skill was an aura it says "Off,
+  Prayer"; any other is only in the log. **So put your aura on a slot.** INFERRED cure: the game's own command for choosing a skill by
+  its id would do for all; its number shows in the log's `game command` lines when a skill is clicked in the list.
+- With several keys in a row the first one's note stands: the hand gets back what the player had there, not the key before.
+- The player goes first: a skill they choose meanwhile, by a list, an F key or the mouse, stays. Opening a list ends the debt of its hand.
+- Notes are kept for each weapon set, and paid when that set is in use. Nothing is asked for in a menu, in a cast or while dead; it is
+  paid after. A new game forgets them.
+- A slot that turns out to go to the other hand is remembered, and that hand is put right.
+- F strikes with the left hand's own skill, so it waits until the hand has it back.
+
+## Assigning
+
+In the list of skills (Alt+S, or Alt+A for the left hand) **Shift with a skill key** puts the skill under the cursor on that key.
+Every change of the eight slots made there is said, F1 to F8 included: "Fire Bolt, Q. Replaced, Ice Bolt". A slot left empty is "Empty, R".
+
+- It is the same `Select`: with the list open the game assigns instead (INFERRED, since the F keys do so and end in it). So nothing is assumed: a slot that
+  has not changed after 500 ms is "Refused, Fire Bolt".
+- The hand is the one whose list is open. A skill wanted in either needs a slot for each.
+- **To learn what a key holds without casting**, walk the list: each skill on a key says so, "Assigned to Q", by the player's own binding
+  (`InputActions::SpokenKey`).
+
+## For a pad, the console and the log
+
+A device holds a slot with `KeyboardService::Hold(Play::Command::Skill1, true)` and lets go with `false`; `Assign1` to `Assign8` are posted.
+`access-actions cast 3` is one tap of slot 3. The game shows its keyboard slots only while the keyboard is in use: with a pad a slot is
+"Unavailable". Log: `[skill-key]`, `[skill-assign]`, and `[keyboard] fight:` or `strike:` for what followed.
+
+If the game's functions don't match their fingerprints, a skill already in a hand is still cast, and any other says that the actions are unavailable.
+
+# The game's own skill keys
+
+A keyboard skill hotkey (F1 to F8, the game's own binding) says the skill's name when it selects a
+different skill than the last one named. A quick cast says it too only with `quick-cast-names` on in
+the settings list; it is off by default, since the cast is its own answer. Repeats stay silent; switching back
 announces again. Mouse picks, the game restoring a skill after a quick cast, releases and
 controller buttons are silent. Settings list (Ctrl+S): `skill-hotkeys`, on by default;
 `[skill_hotkey] enabled` in `radar.toml` and `access-skill-hotkeys on|off`. Needs `[native]` on.
@@ -13,7 +103,7 @@ Credit: bladestorm360, branch `bladestorm`, commits 6ddca2e (announce native hot
 
 - `src/native_skill_hotkeys.cpp` hooks two game functions and copies the slot and skill id of an
   accepted call into a queue: `Select(slot, defaultAttack)` at `0x118D50`, only when called from the
-  keyboard dispatcher (return `0x120373`), and `QuickCast` at `0x149550` on key down (return
+  keyboard dispatcher (return `0x120373`), so the skill keys' own calls are not announced, and `QuickCast` at `0x149550` on key down (return
   `0x122F6A`). Both return sites come from the whole functions `0x11FF30` and `0x122F30`.
 - The skill id is read with the binding getter `0x117D20` that `NativeSkillBar` already uses,
   skipped in controller mode (`0x77E10`).
@@ -40,7 +130,8 @@ So `ObserveQuick`, as the key goes down:
 
 - **A skill aimed at a monster:** before the game casts, `CombatService` picks the monster by the
   rules of the attack keys ([current target](current-target.md#which-enemy-an-attack-means)): the enemy chosen, else the
-  nearest on screen, which becomes the target and is named ahead of the skill. `NativeHover::Hold` makes the game take it for what the pointer is on,
+  nearest on screen, which becomes the target and is named ahead of the skill. **With nobody to aim at it says "No enemies" or "Out of
+  reach", and the game is not told of the press**, nor of the release after it (`QuickAim::Withhold`); it would cast at the parked pointer. `NativeHover::Hold` makes the game take it for what the pointer is on,
   until the key comes up. `0xF1A60`/`0xF15C0` are what the pad and the game's tests use. The game's
   own cast then does the rest, walking up included.
 - **A corpse skill:** the game's filter refuses a corpse, silently: `0xF1A60` calls `0x9B840` with no
@@ -49,7 +140,7 @@ So `ObserveQuick`, as the key goes down:
   and once the skill is in hand the mod sends the same `0x0D` the skill's key sends. MEASURED: `Skeleton: 1`
   from the key with the option on, and "Usable corpses nearby: 0" with none.
 - **Anything else** (a buff, Teleport): left to the game, at the pointer. A buff needs no aim;
-  **Teleport goes to the corner**; its A or W key aims it at the current target ([teleport](teleport.md)).
+  **Teleport goes to the corner**; its skill key aims it ([teleport](teleport.md)).
 
 `[skill-hotkey] quick cast slot=.. skill=.. accepted=.. aimed=..` is logged for every press that
 arrives. No such line for a key means it did not reach the function.
@@ -60,11 +151,9 @@ tick share a thread (`thread=14132 ui_thread=14132`), so reading the world from 
 
 **Range.** The mod gives the game any enemy on screen, up to about 26 subtiles off, 35 in a corner,
 and checks neither the skill's range nor what stands between. The game walks up for a blow (measured
-above); what it does with a spell from too far or behind a wall is not measured. A and W differ:
+above); what it does with a spell from too far or behind a wall is not measured. The skill keys differ:
 they walk up to 3 subtiles for a blow, or within 24 with a clear view for a shot or a spell
-(`MeleeReach`, `RangedReach`). A quick cast is one press: a kill is said
-at the next press, not as it happens, and a press that takes nobody (`after-kill-nearest` off, the
-enemy off the screen) leaves the game to cast at the parked pointer, as with no monster about.
+(`MeleeReach`, `RangedReach`).
 
 **Not run:** a skill that flies, as Miasma Bolt, at a monster. In a log, `aimed=1` means the game took
 the target.

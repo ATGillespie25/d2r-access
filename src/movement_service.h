@@ -14,7 +14,7 @@
 namespace D2RAccess::MovementService {
 using Play::Lifecycle;
 
-enum class Mode { Idle, Walk, Interact, Explore, Retreat, Approach, Fight }; // Approach: to an enemy, to strike it
+enum class Mode { Idle, Walk, Interact, Explore, Retreat, Approach, Fight, Steer }; // Approach: to an enemy, to strike it; Steer: W or S is held
 
 void Register(const D2RL::PluginContext* context);
 void Reset();
@@ -22,14 +22,20 @@ void Reset();
 void CancelAfterFault(bool halt) noexcept;
 
 Mode CurrentMode();
+// Something has the character, or a walk is about to go on past a level only passed through.
+bool Underway();
 // Ends what is under way; `halt` also stops the character where it stands.
 void End(const char* reason, bool halt);
 // A fight has the character from here on: its steps are CombatService's, in the mode's turn (Due).
 void StartFight();
-// Whether what is under way looks again in this update.
+void StartSteer(); // the same for a key that walks while held: SteerService's
+// Whether what is under way looks again in this update. Ends it when the player has died.
 bool Due(uint64_t now);
 // False, and said, when the game's own commands are not available.
 bool Ready();
+// Whether a held arrow ends what is under way and steps instead: all but a fight whose key is held. A
+// single blow (`striking`) has no key to let go of, so the arrow ends its walk up.
+constexpr bool ArrowsEnd(Mode mode, bool striking) { return mode != Mode::Fight || striking; }
 // Ids of the rooms of this level a walk to unexplored ground gave up on.
 const std::vector<uint64_t>& GivenUp();
 
@@ -43,7 +49,7 @@ void Approach(const Lifecycle& state, const EntityRadar::Entity enemy);
 void BeginRetreat(const Lifecycle& state);
 
 // ---- every update, in this order ----
-void CarryWalk(const Lifecycle& state, uint64_t now); // at a level change, before EnterLevel
+void CarryWalk(const Lifecycle& state, uint64_t now); // at a level change, before EnterLevel: ends what was under way
 void EnterLevel();
 void Sweep(const Lifecycle& state, uint64_t now);
 void Sent(const Lifecycle& state, uint64_t now);
@@ -52,7 +58,7 @@ void WalkOn(const Lifecycle& state, uint64_t now);
 // to: the walk is over, and the rest is CombatService::Strike.
 std::optional<EntityRadar::Entity> Walk(const Lifecycle& state, uint64_t now);
 
-// A way out used is no longer being taken: another game. Any thread.
+// A way out used is no longer being taken: another game, or ActWatch had an answer to it. Any thread.
 void ForgetWarp();
 
 // Settings, any thread.
