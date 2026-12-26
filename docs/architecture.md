@@ -217,6 +217,7 @@ places to resolve their base label in the current language.
 | `TerrainService`, `ExploredRooms`, `NavigationPolicy` | Ground visited/charted, exploration mode and fixed places |
 | `LevelRoute` | Remembered whole-level ground, walking plans and reachability |
 | `LevelMemory` | Holds what the game has shown of each level walked: the map, its pads, refused cells, searches |
+| `KnownGround`, `KnownGroundService`, `PartyTrail`, `LevelView` | Which rooms a walk may cross, what friends explored, and the map without the rest ([known ground](exploration.md#known-ground)) |
 | `PadLinks` | Observed same-class pad pairs in one room, joining route legs |
 | `AutoWalk`, `MovementService` | Execute a selected route through native movement, arrivals and interaction |
 
@@ -226,7 +227,8 @@ open, blocked and door cells remain distinct. `Reach` can pass a door when askin
 whether a destination can eventually be reached; walking plans still treat a
 closed door as blocking, while the beacon's guidance plans past one and leads
 up to it (`LevelMemory::RememberedMap` shares the map; see
-[walkable guidance](beacon.md#walkable-guidance)). Pad links participate in reachability and planning;
+[walkable guidance](beacon.md#walkable-guidance)). A walk's world comes with unknown rooms blanked and is stamped; it must
+never be learnt. Pad links participate in reachability and planning;
 the player stops at a pad and uses F to take it. Ctrl+U's optional scanner filter
 and the mandatory checks before walking use the same reachability policy.
 See [keyboard routing and pads](keyboard-play.md).

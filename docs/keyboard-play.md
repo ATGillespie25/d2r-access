@@ -22,7 +22,7 @@ In play:
 | Alt+Q, Alt+C, Alt+R | quest log, character screen, run or walk |
 | Tab, Shift+Tab | next / previous monster |
 | F | act on the current target; with none, walk up to the nearest usable thing and use it |
-| Shift+Home | walk to the current target |
+| Shift+Home | walk to the current target, over [known ground](exploration.md#known-ground) |
 | H | walk to the nearest unexplored area |
 | Ctrl+R | retreat: walk back to the way you came into the level, and stop beside it |
 | End | stop; with nothing under way, let go of the target |

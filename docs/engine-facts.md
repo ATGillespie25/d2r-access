@@ -231,4 +231,5 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 - **Server data exists only on the host.** The [server units](server-units-re.md) structures (units in distant rooms, kill counters) aren't there for a guest. Those functions haven't been rechecked on 3.4.
 - SDK network observers: only the host sees client commands, only a client sees server commands. `src/` uses neither.
 - Other players' units exist on your client only when near. For party members farther away, read the roster at `0x2A4DB90`. Its position arrives only beyond 50 subtiles, so it is stale when someone is close ([party roster](entity-units-re.md)).
+- How often that position is refreshed for a guest is **unmeasured**. The log's `[known] roster: member ... ms after the last` lines will tell; they are written at most once a second for each member.
 - Trade state is in fixed globals ([trade](trade.md)). The host form's LAN Only box disables its text boxes, by the loader's design.

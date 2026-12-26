@@ -256,6 +256,8 @@ and the target moves to the crossing once it loads. Pinned by
 
 ## Exploration mode
 
+This is the beacon's own rule. Walks have another since 2026-12-26: [known ground](exploration.md#known-ground).
+
 The default since 2026-09-24 (`docs/decisions.md`): the pathfinder orients and
 helps the player return, but never discovers for them.
 

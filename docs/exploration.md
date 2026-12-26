@@ -64,6 +64,73 @@ near-room test compares room rectangles with a six-tile gap threshold; it is not
 a verified reveal radius around the player. Visited records physical entry.
 Both histories only grow inside a game.
 
+## Known ground
+
+Since 2026-12-26 a walk crosses only ground the player could know. The rule is in `known_ground`, the state in
+`known_ground_service`. Tested without the game; not yet heard live.
+
+Known, always as whole rooms:
+
+- what H and the scanner call explored: stood in, or drawn on the automap;
+- rooms any part of which was on the player's own screen this session, by the screen that fights use;
+- [friends' ground](#friends-ground);
+- the target's own room, or the room at the border it is crossed by, because the player was told of it;
+- the room a known teleport pad leads to, one hop. Without it nothing past a pad could be explored;
+- every room of a town.
+
+That the game has loaded a room does not count. It loads well past the screen.
+
+How a walk is held to it:
+
+- `Play::Look` takes an errand, which says what the look is for. With one, `KnownGroundService::Limit` blanks the unknown
+  rooms in that copy of the world and stamps it (`Radar::World::view`). `LevelMemory` answers a stamped world from a
+  copy of the map with those rooms as `Ground::Hidden` (`level_view`), renewed at most once a second.
+- **A stamped world is never learnt into the level's map.** `Memory::LearnRooms` and `LevelMemory` both refuse it. Learnt
+  once, hidden ground would stay a wall for the rest of the game.
+- Not limited: a retreat, a town, everything with **walk over unexplored ground** on (`walk-unseen`, off by default),
+  and looks without an errand: fights on screen, the arrows, the beacon.
+- A walk to a player crosses unknown ground, in the party or not. There that ground counts as not seen yet, so the route
+  is a guess and doesn't bend round walls nobody has seen.
+- The limit is for fairness and must not strand anyone. If the rooms, the automap or the level's map can't be read, the
+  walk goes as it does without the limit, and the log says why. That is so for about half a second after a level change.
+
+When there is no way, "No known way" is said and nobody moves. If exploring may help, the same utterance names an
+unexplored place, and the next H begins there. Whether it may help is judged with unknown ground as not seen yet, never on
+the raw map, or the answer would tell of walls nobody has seen. The place is the one nearest the target among those that H
+lists and that can be entered now. H lists the places to be entered now before the others and leaves none out.
+
+Costs, timed on 2026-12-26 on synthetic open levels in a release build, best of seven. The two that matter are the
+copy, at most once a second, and the search, which takes the place of the one a walk made before.
+
+| Level, cells | Copy with rooms hidden | Search | Plan |
+|---|---|---|---|
+| 200 x 200 | 0.01 ms | 0.3 ms | 0.2 ms |
+| 400 x 400 | 0.04 ms | 0.9 ms | 0.7 ms |
+| 1000 x 1000 | 0.11 ms | 6 ms | 4.6 ms |
+
+Blanking the loaded world takes about 0.04 ms a look. A refused walk adds up to two searches and H adds one, each once
+per press. The readers of rooms, automap and roster are not in these numbers: the log's `ms=` has them.
+
+## Friends' ground
+
+`party_trail` keeps where party members have stood and counts the rooms their screens touched as explored. It is read four
+times a second: the member's unit when it is loaded here, else the party roster.
+
+- Two places at most 80 subtiles apart are joined by a line if a runner could have covered it in the time (25 subtiles a
+  second). Further or faster was a teleport or a portal, and nothing between is filled in.
+- 12 to 14 subtiles a second was measured without faster-run items. The room above that is inferred.
+- A place on an 8-cell grid is kept once, up to 4,096 a level. When a level is full the log says so and the rest is dropped.
+- Points outside every room of a level are passed over: a member's level and position reach the client apart.
+- Kept for the session, on every level, and never saved. Places found only in friends' rooms are not saved or announced
+  as discoveries either. Shift+O forgets friends' ground on the level too.
+- It joins `TerrainService::ExploredRooms`, so H, the scanner and the walks follow it. Ctrl+O's share stays the player's own.
+
+Not known: how often the roster's position reaches a guest ([engine facts](engine-facts.md#multiplayer)). If it comes too
+seldom, the trail is a row of separate screens and H still names ground between them.
+
+`[known]` log lines: the counts of rooms explored, by friends and on screen, at most every 5 s and only on change, with
+the slowest poll in `ms=`; each walk begun, with the reason when it isn't limited; each refusal, as spoken; and roster moves.
+
 ## The unexplored qualifier on the radar
 
 A passable reading (exit, floor) carries a boolean qualifier, `Passage::unexplored`, decided by
