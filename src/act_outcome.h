@@ -68,6 +68,7 @@ inline constexpr uint64_t LateMs = 2000;    // after "Refused" a slow connection
 // From an item's leaving the ground to its being called gone. A guest hears of the two apart, and a late "Gone" does
 // less harm than a wrong one.
 inline constexpr uint64_t OwnMs = 1000;
+inline constexpr uint64_t PadJumpMs = PadMs + LateMs; // a pad's jump is looked for as long as it could still mend "Refused"
 inline constexpr int GoneLooks = 2;         // a single look can miss a thing that is there
 
 class Watch {

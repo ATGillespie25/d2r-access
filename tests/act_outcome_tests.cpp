@@ -97,6 +97,10 @@ void TimesOut() {
 	Check(Only(forever, Answer::Refused) && forever[0].second == LongestMs, "but does not go on for ever");
 	const auto late = Run(Kind::Object, 9000, [](Sight& s, uint64_t after) { if (after >= 2000) s.there = false; });
 	Check(late.size() == 2 && late[0].first == Answer::Refused && late[1].first == Answer::Used, "a slow connection's answer mends it");
+	const auto pad = [](uint64_t at) { return Run(Kind::Pad, 9000, [at](Sight& s, uint64_t after) { s.jumped = after >= at; }); };
+	const auto slow = pad(PadJumpMs - Step);
+	Check(slow.size() == 2 && slow[0].first == Answer::Refused && slow[1].first == Answer::Quiet, "so does a slow pad's jump, as long as one is looked for");
+	Check(Only(pad(PadJumpMs + Step), Answer::Refused), "and no longer");
 	Check(Only(Run(Kind::Object, 9000, [](Sight& s, uint64_t after) { if (after >= RefusedMs + LateMs + Step) s.there = false; }), Answer::Refused),
 		"much later it is another's doing");
 	Check(Only(Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { if (after >= 2000) s.there = false; }), Answer::Refused), "and an item another took is not said twice");
