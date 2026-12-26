@@ -28,7 +28,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 ## Next
 
 1. The [key layout](docs/target-design.md#building-the-keys) is complete on `fork-foundation`, unit tested, never run
-   in the game. Under review: the skill keys, with fixes to follow.
+   in the game. The skill keys' review fixes are in. Under review: how the pieces work together.
 2. Walking over [known ground](docs/exploration.md), with friends' trails: merged with its review fixes, unit
    tested, never run in the game.
 3. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
