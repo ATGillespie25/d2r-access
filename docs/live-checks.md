@@ -105,8 +105,10 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
 9. Run from monsters until they are gone, still holding S: "No enemies" about three seconds after the last left the screen.
 10. Hold S, press and hold an arrow, let the arrow go: S goes on. The same with W, and with S and then A: when A comes up, S goes on.
 11. Hold S and then Shift: it goes on. Open the inventory while holding S, and close it: nothing moves until S is pressed again.
-12. Repeat 1, 5 and 10 as a guest in a friend's game. Does the release still stop you soon enough?
-13. Is a monster that has not come on screen yet ever run into? Are 24 subtiles ahead enough, or too much?
+12. Choose a way out and hold W. Beside it press F, W still held: only the new area's name is said, and you stand still. The
+    same with S held: it goes on.
+13. Repeat 1, 5 and 10 as a guest in a friend's game. Does the release still stop you soon enough?
+14. Is a monster that has not come on screen yet ever run into? Are 24 subtiles ahead enough, or too much?
 
 ## Directions are the arrow keys
 

@@ -89,6 +89,47 @@ void WhoHasIt() {
 	}
 }
 
+// Another level: what was under way ended with the one before.
+void Borders() {
+	const auto cross = [](Play& play, int level) { play.now.level = level; play.now.owner = Owner::Nobody; return play.Update(); };
+	{
+		Play play;
+		play.Press(&Keys::toward);
+		Check(cross(play, 0).what == Do::Nothing && cross(play, 3).what == Do::Nothing && play.Update().what == Do::Nothing, "W held across a border does nothing more");
+		play.Release(&Keys::toward);
+		Check(play.Press(&Keys::toward).what == Do::Take, "until it is pressed again");
+	}
+	{
+		Play play;
+		play.Press(&Keys::toward);
+		play.now.level = 3;
+		play.now.owner = Owner::Nobody;
+		play.before.toward = false; // let go and pressed again between two updates
+		Check(play.Update().what == Do::Take, "one pressed as the level changes counts");
+	}
+	{
+		Play play;
+		play.Press(&Keys::away);
+		const Turn on = cross(play, 3);
+		Check(on.what == Do::Take && on.begin && play.hold.Doing() == Key::Away, "S goes on, from the start");
+	}
+	{
+		Play play;
+		play.Press(&Keys::toward);
+		play.Press(&Keys::away);
+		cross(play, 3);
+		Check(play.Release(&Keys::away).what == Do::LetGo && play.Update().what == Do::Nothing, "a W held under S does not come back");
+	}
+	{
+		Play play{.fightHeld = true};
+		play.Begins(Owner::Fight);
+		play.Press(&Keys::toward);
+		cross(play, 3);
+		play.Update();
+		Check(play.now.owner == Owner::Nobody, "nor does the fight that W had cut short");
+	}
+}
+
 void Toward() {
 	Hold hold;
 	Check(hold.Follow(Thing(1)) && hold.Names() && !hold.Names(), "a target is named once");
@@ -154,6 +195,7 @@ void Unread() {
 
 int main() {
 	WhoHasIt();
+	Borders();
 	Toward();
 	Away();
 	Unread();

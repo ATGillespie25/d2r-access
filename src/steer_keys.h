@@ -21,8 +21,7 @@ public:
 	void Update(Keys down, Keys pressed) {
 		const auto take = [&](Key key, bool held, bool fresh) {
 			if (!fresh && held) return;
-			const auto end = std::remove(keys_.begin(), keys_.begin() + static_cast<std::ptrdiff_t>(count_), key);
-			count_ = static_cast<size_t>(end - keys_.begin());
+			Drop(key);
 			if (fresh) keys_[count_++] = key;
 		};
 		take(Key::Toward, down.toward, pressed.toward);
@@ -32,6 +31,10 @@ public:
 	Key Current() const { return count_ ? keys_[count_ - 1] : Key::None; }
 	// Those held do nothing more until they are pressed again.
 	void Drop() { count_ = 0; }
+	void Drop(Key key) {
+		const auto end = std::remove(keys_.begin(), keys_.begin() + static_cast<std::ptrdiff_t>(count_), key);
+		count_ = static_cast<size_t>(end - keys_.begin());
+	}
 private:
 	std::array<Key, 3> keys_{};
 	size_t count_ = 0;

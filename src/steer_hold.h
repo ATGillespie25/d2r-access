@@ -95,6 +95,7 @@ public:
 	bool Waits(uint64_t now) const { return now < waitUntil_; }
 
 private:
+	void Enter(uint64_t session, int level);
 	void Begin();
 
 	SteerKeys::Held keys_;

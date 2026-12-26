@@ -24,7 +24,20 @@ void Hold::Leave() {
 	cutFight_ = gaveBack_ = moving_ = false;
 }
 
+// W's target stayed behind: held on, the key would answer for a place nobody asked about, over the new area's
+// name. S goes on, from the start.
+void Hold::Enter(uint64_t session, int level) {
+	if (session_ == session && level_ == level) return;
+	// The level is unknown for a moment in between: that is one change, not two.
+	if (level_ && !pressed_.toward) keys_.Drop(Key::Toward);
+	session_ = session;
+	level_ = level;
+	doing_ = Key::None;
+	cutFight_ = false; // a held fight ends at the border too
+}
+
 Turn Hold::Take(const Now& now) {
+	Enter(now.session, now.level);
 	const Key key = keys_.Current();
 	const bool ours = now.owner == Owner::Hold;
 	if (!Walks(key)) {
@@ -39,11 +52,9 @@ Turn Hold::Take(const Now& now) {
 	if (now.owner == Owner::Fight) cutFight_ = true;
 	// What was walking is still on its last order: standing still means stopping it.
 	moving_ = moving_ || now.owner != Owner::Nobody;
-	const bool begin = pressed || key != doing_ || session_ != now.session || level_ != now.level;
+	const bool begin = pressed || key != doing_;
 	if (begin) Begin();
 	doing_ = key;
-	session_ = now.session;
-	level_ = now.level;
 	return {Turn::Do::Take, pressed, begin};
 }
 
