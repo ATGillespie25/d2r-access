@@ -175,6 +175,8 @@ and refuses the lot when one differs. The hash ignores the operand of relative
 calls and jumps (`layout_check.h`), so a loader that redirects a call does not
 break it.
 
+Which functions of the click still lack a fingerprint, and what to read of them: [the click trial](native-click-trial.md#what-f-waits-for).
+
 ## Open, and what settles each
 
 | question | measurement |
