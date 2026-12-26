@@ -37,8 +37,8 @@ struct Cell {
 	int x = 0, y = 0;
 	bool operator==(const Cell&) const = default;
 };
-// The eight ways the stick and the arrows walk, as world steps (spoken_direction.h):
-// north is the world's -X,-Y diagonal, and the stick's diagonals are the world axes.
+// The eight ways the stick and the arrows walk, as world steps: a single arrow walks a
+// world axis (direction_frame.h), the stick's cardinals the world's diagonals.
 constexpr std::array<Cell, 8> Ways{{{-1, -1}, {0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}}};
 constexpr int NoWay = static_cast<int>(Ways.size()); // the way a walk heads before its first step
 constexpr int Headings = NoWay + 1;

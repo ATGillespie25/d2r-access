@@ -46,12 +46,12 @@ std::vector<Leg> Describe(Position from, const std::vector<Position>& path, cons
 	const Passable& passable, SpokenDirection::Style style, const End* end = nullptr, double minLeg = 0,
 	const Passable& ground = {});
 double Length(const std::vector<Leg>& legs);
-// One leg: "north, 20", or "door".
+// One leg: "up, 20", or "door".
 std::string Say(const Leg& leg, const Strings::Table& strings);
 // What a route asked for says besides its target: its whole length, its legs (both switches).
 struct Wording { bool total = true, legs = true; };
-// "Route to Akara, 85 units: north, 20; then door; then east, 30", or as much of it as `wording`
-// keeps: "Route to Akara: north, 20; ...", "Route to Akara, 85 units", "Route to Akara".
+// "Route to Akara, 85 units: up, 20; then door; then right, 30", or as much of it as `wording`
+// keeps: "Route to Akara: up, 20; ...", "Route to Akara, 85 units", "Route to Akara".
 // `unseen`: part of the way crosses ground not seen yet.
 std::string Speak(const std::string& name, const std::vector<Leg>& legs, bool unseen, Wording wording, const Strings::Table& strings);
 }

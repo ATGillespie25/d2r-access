@@ -199,8 +199,8 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
 - **Beacon** ([target guidance](docs/beacon.md)): directional pings lead along a real route to what
   the scanner named, and the mod says when you arrive.
 - **Route description** ([route description](docs/route-description.md)): the way to the target as
-  a sighted player plans it off the minimap ("Route to Akara, 85 units: north, 20; then door; then
-  east, 30"), then each turn as you reach it, and "Off the route" if you leave it. Nothing walks
+  a sighted player plans it off the minimap ("Route to Akara, 85 units: up, 20; then door; then
+  right, 30"), then each turn as you reach it, and "Off the route" if you leave it. Nothing walks
   for you.
 - **Room exits** ([rooms](docs/rooms.md)): entering a room in a maze level (the Crypt, the
   Catacombs, the Den of Evil...) speaks its ways out; in hand-made levels such as the Throne of
@@ -219,8 +219,13 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
 - A new exit, waypoint or quest object found on the map plays a discovery sound and is named.
 - Town portals are listed by owner ("TankMan's portal") and say where they lead ([portals](docs/portals.md)).
 
-Directions are screen directions as compass points (north is the top of the screen) or, in the
-settings list, clock hours. Distances are in units, the game's smallest map cell
+Directions are the arrow keys: "up right, 12 units" is where the up and right arrows held together
+walk. They run along the game's grid, so rooms and corridors are square to them, and up is the top
+right corner of the screen. A sighted friend sees the world turned an eighth of a turn from this:
+their "top right" is your up, and their "straight up" is your up left. The left stick moves by the
+screen, so push it an eighth of a turn clockwise from what you hear. The settings list can say
+compass points (north is up) or clock hours (twelve is up) instead. The compass words in the game's
+own texts describe its story's geography; don't steer by them. Distances are in units, the game's smallest map cell
 ([spoken directions](docs/radar-readings.md#spoken-directions-2026-10-13)).
 
 ### Sounds of the world

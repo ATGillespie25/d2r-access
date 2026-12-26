@@ -830,7 +830,7 @@ void DescribeRoute(const Lifecycle& state, uint64_t now) {
 	g_followed = {entity, state.level, state.session, now, now + MovedCheckMs, g_tracker.Locked()};
 	g_follower.Start(route.world.player, route.legs, route.takeAt, StairArrivedUnits);
 }
-// "Now east, 21"; a shut door is said with the leg past it: "Now door; then north, 16".
+// "Now right, 21"; a shut door is said with the leg past it: "Now door; then up, 16".
 std::string NowText(const std::vector<RouteLegs::Leg>& legs, size_t leg, const Strings::Table& strings) {
 	std::string said = RouteLegs::Say(legs[leg], strings);
 	if (legs[leg].door && leg + 1 < legs.size()) said += strings.routeThen + RouteLegs::Say(legs[leg + 1], strings);

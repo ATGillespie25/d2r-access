@@ -2,7 +2,7 @@
 
 While the player explores, the plugin names the nearest **friendly** NPC
 (Akara, Kashya, Warriv, Charsi, Cain…) as soon as it is within range, with its
-distance and screen direction, so the left stick can walk to it without
+distance and direction, so the player can walk to it without
 sweeping the right stick. Enemies, objects and ground items are never
 announced: the right-stick scanner (`docs/entity-scan.md`) remains the
 tool for those. Requested on 2026-09-16 because story NPCs got lost while the
@@ -20,11 +20,9 @@ player was busy killing and looting.
   remembered NPC is spoken **once**, the first time it is the nearest; the
   others speak when they become nearest. Leaving and re-entering range speaks
   again. Menus and dialogues do not reset the memory; a new level/game does.
-- Wording (`NpcProximity::Describe`, shares the scan's distance phrase and the
-  four `scanDirections`): `Kashya, 12 metros, a la derecha`; under one metre
-  `Charsi, aquí mismo`. Spoken with `interrupt = false`.
-- Direction = the screen axis closest to the target (same four sectors as the
-  scan; a diagonal tie goes to the earlier direction in `Radar::Direction`).
+- Wording (`NpcProximity::Describe`, shares the scan's distance phrase and
+  [spoken directions](radar-readings.md#spoken-directions-2026-10-13)): `Kashya, 12 units, right`;
+  within 1.5 units `Charsi, here`. Spoken with `interrupt = false`.
 - `line_of_sight = true` by default: the NPC must have the scan's terrain-layer
   line of sight before it counts as seen. Set it to `false` to hear NPCs walls
   hide (the sonar then handles the wall). Changed 2026-09-18 on player feedback:

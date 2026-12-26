@@ -10,7 +10,6 @@ int MovementDirection(Radar::Position velocity) {
 	return Radar::ScreenSector(velocity);
 }
 const char* DirectionName(Radar::Frame frame, size_t direction, const Strings::Table& text) {
-	if (frame == Radar::Frame::Cardinal) return SpokenDirection::OfSide(static_cast<Radar::Direction>(direction), text);
 	return SpokenDirection::Of(Radar::RaysOf(frame)[direction].world, text);
 }
 std::string DirectionList(Radar::Frame frame, const Strings::Table& text) {

@@ -46,7 +46,7 @@ Pit Level 2 [16] = You are keenly aware of the untold tons of rock less than an 
 #
 Black Marsh [6] = Biting gusts of wind caress your face like a ghost's incorporeal touch. The crumbling stump of a collapsed tower looms in the distance, beckoning you like it did all the innocent maidens the Countess lured to their demise.
 #
-Forgotten Tower [20] = The ravenous mob howling for the Countess's death picked this cellar clean. Only a few kicked-in barrels remain in the southeast corner. Looking around, you notice a gaping hole in the wall to the northwest. It looks very recent. And by the way the crude fieldstone chunks have fallen, you realize that someone - or something - managed to burst out of the dungeons hidden below.
+Forgotten Tower [20] = The ravenous mob howling for the Countess's death picked this cellar clean. Only a few kicked-in barrels remain by the east wall. Looking around, you notice a gaping hole in the west wall. It looks very recent. And by the way the crude fieldstone chunks have fallen, you realize that someone - or something - managed to burst out of the dungeons hidden below.
 #
 Tower Cellar Level 1 [21] = As you enter the deeper cellar levels, the metallic stench of blood assaults your nostrils. Looking down, you see your foot resting in a puddle of what looks like freshly shed blood. How is this even possible? If the sorry ruin above is any indication, the Countess must have died centuries ago.
 #
@@ -148,7 +148,7 @@ Tal Rasha's Tomb [70] = You have found the true tomb of Tal Rasha. It is not mer
 Tal Rasha's Tomb [71] = You have found the true tomb of Tal Rasha. It is not merely a monument to the ancient mage, but a subterranean prison for the Prime Evil he chose to bind within his own flesh. The air is thick with the scent of ancient dust, embalming fluid, and the faint, bitter tang of a trapped demon's malice.
 Tal Rasha's Tomb [72] = You have found the true tomb of Tal Rasha. It is not merely a monument to the ancient mage, but a subterranean prison for the Prime Evil he chose to bind within his own flesh. The air is thick with the scent of ancient dust, embalming fluid, and the faint, bitter tang of a trapped demon's malice.
 #
-Tal Rasha's Chamber [73] = After defeating Duriel, you finally have a moment to take in your surroundings. This part of the tomb is much older than the already ancient stonework out front. In the northwest, you spot an almost invisible archway leading into the final resting place of Tal Rasha. What may await you within?
+Tal Rasha's Chamber [73] = After defeating Duriel, you finally have a moment to take in your surroundings. This part of the tomb is much older than the already ancient stonework out front. In the west, you spot an almost invisible archway leading into the final resting place of Tal Rasha. What may await you within?
 #
 # Act III
 #
@@ -272,7 +272,7 @@ Worldstone Keep Level 3 [130] = Jagged crystal formations burst from the floor, 
 #
 Throne of Destruction [131] = The strange fire-like glow you've seen in the crystal formations earlier suffuses every surface now and you can feel the Worldstone pulsate through the soles of your boots. Baal's presence hangs like a nauseating stench in the air.
 #
-The Worldstone Chamber [132] = The unfettered magic of the Worldstone crawls along your skin as you enter this vast vault. To the northeast, the size of a small keep, is the Worldstone itself, a glorious red crystal. You notice dark, oily tendrils snake through its natural facets, a clear sign of Baal's corruption.
+The Worldstone Chamber [132] = The unfettered magic of the Worldstone crawls along your skin as you enter this vast vault. To the north, the size of a small keep, is the Worldstone itself, a glorious red crystal. You notice dark, oily tendrils snake through its natural facets, a clear sign of Baal's corruption.
 #
 The Secret Cow Level [39] = This wide, open pasture is the realm of the elusive and dreaded Cow King and his bovine court. The air is fragrant and crisp, and warm sunlight caresses your skin. And yet, something is very wrong here.
 #

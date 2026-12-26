@@ -35,7 +35,7 @@ leave, and where to come back in.
    Guidance, the route and Shift+Home lead there; Shift+Home walks across. H takes the nearest one
    once nothing else is left to explore.
 2. 2.5 s after arriving on the other side (past the banner) the way on is said: "unexplored area
-   179, Flayer Jungle, 14 units, south". It is offered to guidance and walks unless the player
+   179, Flayer Jungle, 14 units, down". It is offered to guidance and walks unless the player
    scanned something first, and is listed with the unexplored areas there.
 3. Once its room is got to on foot the choice is forgotten.
 

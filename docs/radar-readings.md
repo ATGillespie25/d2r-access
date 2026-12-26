@@ -44,9 +44,7 @@ stick cardinals, and `Diagonal`, the world axes: up-left (-X), up-right (-Y),
 down-left (+Y), down-right (+X). The service applies `[radar] diagonals`
 (default false since listening); `access-radar diagonal|cardinal` switches for the run, forgets
 what the old rays said (silent baseline) and speaks the four names. Only the
-radar changes; the NPC announcer, terrain overview, scanner and room exits keep
-the screen directions (until 2026-10-19, when every compass point became a way to
-walk: [spoken directions](#spoken-directions-2026-10-13)).
+radar changes.
 
 - The engine, passage scan and wall memory are unchanged; only the axis differs.
   The scan's lateral tolerance stays one native cell: on an axis ray that is
@@ -57,8 +55,9 @@ walk: [spoken directions](#spoken-directions-2026-10-13)).
   down's falling breath, so left/right and up/down are two independent cues.
 - Unexplored qualifier: `Frontier::Quadrants` marks both frames in one pass; a
   diagonal ray takes the frontier whose dominant world axis is its own.
-- Names: the readout and the switch use the eight screen sectors
-  (`radarMovementDirections`), already in every locale; logs say `up-left` etc.
+- Names: the readout and the switch say each ray as every other direction is said
+  ([spoken directions](#spoken-directions-2026-10-13)): these four are the single arrows,
+  the `Cardinal` ones the pairs. Logs name the screen side: `up-left` etc.
 
 **Measured.** A seven-cell corridor along world x: the cardinals read wall in all
 four directions, the diagonals read floor along it and wall across it; walking
@@ -291,29 +290,44 @@ lanes across the body, the farthest winning; off the map counts as a wall. Its o
 ## Spoken directions (2026-10-13)
 
 Every direction the mod says goes through `SpokenDirection` (`src/spoken_direction.h`): the
-scanner, the NPC announcer, room exits, the terrain overview, the radar
-readout and its sound test, the keyboard's target lines and the route description. They are
-still screen directions, named two ways (Ctrl+S, Navigation, `direction-style`):
+scanner, the NPC announcer, companions, room exits, the terrain overview, the radar readout and
+its sound test, the retreat's way out, the keyboard's target lines and the route description.
 
-- **Compass points** (default): north is the top of the screen, east its right. Eight points
-  for a bearing (`Radar::ScreenSector`), four for a side (radar rays, overview).
-- **Clock hours**: twelve is the top, three the right. A bearing is one of twelve hours
-  (30 degrees, finer than the eight points); a side is 12, 9, 3 or 6.
+**The frame** (2026-12-25, the owner) is square to the game's grid, not to the screen, and the
+arrow keys walk by it. It is one constant, `DirectionFrame::Up` in `src/direction_frame.h`; the
+other ways, the arrow keys and all three vocabularies derive from it. World X is drawn down and
+right, Y down and left (projection `0x334DB0`), so the table gives where each arrow lies on the
+screen: an eighth of a turn clockwise from where a sighted player would point.
 
-The tester asked for compass words instead of up/down/left/right and the user added the clock
-as an alternative. Distances are **units** (one collision subtile), no longer "steps": a step of
-the character covers several subtiles. Per language the twelve hours are written out
-(`clockHours`), so each grammar ("a la 1", "на 2 часа") is right.
+| Arrow | World | Screen corner | Compass | Clock |
+|---|---|---|---|---|
+| up | -Y | top right | north | 12 |
+| right | +X | bottom right | east | 3 |
+| down | +Y | bottom left | south | 6 |
+| left | -X | top left | west | 9 |
 
-**The eight points are the ways to walk** (2026-10-19, the user): a compass point is the nearest of
-the eight ways the stick and the arrows walk, the world turned 45 degrees without the screen's 2:1
-squash (`SpokenDirection::Bucket`), so a world axis (every wall, every doorway) is exactly a
-diagonal. Before, the points were cut on the projection, where east and west each covered 79 degrees
-of walking and north and south 23: a route leg through a doorway was "east" and walked into the
-frame, and a target the stick reaches by pushing southeast was "east" too. Every bearing follows:
-scanner, BACK+RT, NPC announcer, room exits, area overview, radar motion, keyboard target lines and
-the route ([route description](route-description.md)). Clock hours keep the projection, which puts
-the axes at 2, 4, 8 and 10 o'clock. `Radar::ScreenSector` stays the screen's for logs and ray names.
+Straight up the screen is therefore up left. Walls, corridors and doorways run along the world
+axes, so each is one arrow.
+
+`direction-style` (Ctrl+S, Navigation) picks the words. It is saved by number, so a new style goes
+at the end:
+
+- **Arrow keys** (2, default; `arrowWords`): the key, or the pair of keys, that walks that way.
+- **Compass points** (0; `compassPoints`).
+- **Clock hours** (1; `clockHours`): twelve hours, 30 degrees each. Two arrows walk halfway between
+  two hours and are said as the later one: 2, 5, 8 and 11.
+
+A direction is the nearest of the eight ways the arrows walk (`SpokenDirection::Bucket`), measured
+on the ground without the screen's 2:1 squash. Until 2026-10-19 they were cut on the projection,
+and a route leg through a doorway was said as a way that walked into its frame.
+
+**What keeps the screen:** the pan and pitch of every sound, the radar's rays, the controller's
+stick, which the game turns itself, and `Radar::ScreenSector` (log names, and the scanner's order
+of unexplored areas). Notes dated before 2026-12-25 quote directions in the old frame, where north
+was the top of the screen.
+
+Per language the hours and the arrow words are written out, so each grammar ("a la 1", "на 2 часа")
+is right. Distances are **units** (one collision subtile): a step of the character covers several.
 
 ## Queue
 

@@ -57,8 +57,8 @@ enabled = true
 enabled = true
 
 # Friendly NPC announcer: names the nearest town NPC (never enemies, objects or
-# items) once it comes within range, with its distance and screen direction, so
-# the left stick can walk to it. Ctrl+N toggles it for the current run.
+# items) once it comes within range, with its distance and direction, so you can
+# walk to it. Ctrl+N toggles it for the current run.
 [npc]
 enabled = true
 # Reach in the entity scan's unit (collision subtiles, about one metre each).

@@ -43,7 +43,7 @@ Grube, Ebene 2 [16] = Du bist dir der unzähligen Tonnen Fels, weniger als eine 
 #
 Schwarzmoor [6] = Beißende Windstöße streicheln dein Gesicht wie die körperlose Berührung eines Geistes. In der Ferne ragt der zerfallene Stumpf eines eingestürzten Turms auf und lockt dich, so wie er all die unschuldigen Mädchen lockte, die die Gräfin ins Verderben führte.
 #
-Vergessener Turm [20] = Der gierige Mob, der nach dem Tod der Gräfin brüllte, hat diesen Keller blank geräumt. Nur ein paar eingetretene Fässer sind in der Südostecke übrig. Als du dich umsiehst, bemerkst du ein klaffendes Loch in der Nordwestwand. Es sieht sehr frisch aus. Und so, wie die groben Feldsteinbrocken gefallen sind, erkennst du, dass jemand, oder etwas, aus den darunter verborgenen Verliesen ausgebrochen ist.
+Vergessener Turm [20] = Der gierige Mob, der nach dem Tod der Gräfin brüllte, hat diesen Keller blank geräumt. Nur ein paar eingetretene Fässer sind an der Ostwand übrig. Als du dich umsiehst, bemerkst du ein klaffendes Loch in der Westwand. Es sieht sehr frisch aus. Und so, wie die groben Feldsteinbrocken gefallen sind, erkennst du, dass jemand, oder etwas, aus den darunter verborgenen Verliesen ausgebrochen ist.
 #
 Turmkeller, Ebene 1 [21] = Als du in die tieferen Kellerebenen vordringst, greift der metallische Gestank von Blut deine Nase an. Beim Blick nach unten siehst du deinen Fuß in einer Pfütze von etwas, das wie frisch vergossenes Blut aussieht. Wie ist das überhaupt möglich? Wenn die elende Ruine darüber ein Hinweis ist, muss die Gräfin vor Jahrhunderten gestorben sein.
 #
@@ -145,7 +145,7 @@ Tal Rashas Grab [70] = Du hast das wahre Grab von Tal Rasha gefunden. Es ist nic
 Tal Rashas Grab [71] = Du hast das wahre Grab von Tal Rasha gefunden. Es ist nicht bloß ein Denkmal für den uralten Magier, sondern ein unterirdisches Gefängnis für das Große Übel, das er in seinem eigenen Fleisch zu binden wählte. Die Luft ist dick vom Geruch uralten Staubs, Einbalsamierungsflüssigkeit und dem schwachen, bitteren Beigeschmack der Bosheit eines gefangenen Dämons.
 Tal Rashas Grab [72] = Du hast das wahre Grab von Tal Rasha gefunden. Es ist nicht bloß ein Denkmal für den uralten Magier, sondern ein unterirdisches Gefängnis für das Große Übel, das er in seinem eigenen Fleisch zu binden wählte. Die Luft ist dick vom Geruch uralten Staubs, Einbalsamierungsflüssigkeit und dem schwachen, bitteren Beigeschmack der Bosheit eines gefangenen Dämons.
 #
-Tal Rashas Kammer [73] = Nachdem du Duriel besiegt hast, hast du endlich einen Moment, um dich umzusehen. Dieser Teil der Gruft ist viel älter als das ohnehin uralte Mauerwerk davor. Im Nordwesten erspähst du einen kaum sichtbaren Torbogen, der zur letzten Ruhestätte von Tal Rasha führt. Was mag dich darin erwarten?
+Tal Rashas Kammer [73] = Nachdem du Duriel besiegt hast, hast du endlich einen Moment, um dich umzusehen. Dieser Teil der Gruft ist viel älter als das ohnehin uralte Mauerwerk davor. Im Westen erspähst du einen kaum sichtbaren Torbogen, der zur letzten Ruhestätte von Tal Rasha führt. Was mag dich darin erwarten?
 #
 # Act III
 #
@@ -269,7 +269,7 @@ Weltsteinturm, Ebene 3 [130] = Gezackte Kristallformationen brechen aus dem Bode
 #
 Thron der Zerstörung [131] = Das seltsame feuerartige Leuchten, das du zuvor in den Kristallformationen gesehen hast, durchdringt nun jede Oberfläche, und du spürst den Weltstein durch die Sohlen deiner Stiefel pulsieren. Baals Gegenwart hängt wie ein ekelerregender Gestank in der Luft.
 #
-Die Kammer des Weltsteins [132] = Die ungezügelte Magie des Weltsteins kriecht über deine Haut, als du dieses weite Gewölbe betrittst. Im Nordosten, so groß wie eine kleine Festung, steht der Weltstein selbst, ein herrlicher roter Kristall. Du bemerkst dunkle, ölige Ranken, die sich durch seine natürlichen Facetten winden, ein deutliches Zeichen von Baals Verderbnis.
+Die Kammer des Weltsteins [132] = Die ungezügelte Magie des Weltsteins kriecht über deine Haut, als du dieses weite Gewölbe betrittst. Im Norden, so groß wie eine kleine Festung, steht der Weltstein selbst, ein herrlicher roter Kristall. Du bemerkst dunkle, ölige Ranken, die sich durch seine natürlichen Facetten winden, ein deutliches Zeichen von Baals Verderbnis.
 #
 Das Geheime Kuhlevel [39] = Diese weite, offene Weide ist das Reich des schwer fassbaren und gefürchteten Kuhkönigs und seines Rinderhofs. Die Luft ist duftend und klar, und warmes Sonnenlicht streichelt deine Haut. Und doch stimmt hier etwas ganz und gar nicht.
 #

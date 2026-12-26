@@ -43,7 +43,7 @@ Foso nivel 2 [16] = Eres muy consciente de las incontables toneladas de roca que
 #
 Pantano Negro [6] = Ráfagas de viento cortante te acarician el rostro como el contacto incorpóreo de un fantasma. En la distancia se alza el tocón desmoronado de una torre caída, que te llama igual que atrajo a la perdición a todas las doncellas inocentes que la Condesa sedujo.
 #
-Torre Olvidada [20] = La turba voraz que aullaba pidiendo la muerte de la Condesa dejó este sótano limpio. Solo quedan unos pocos barriles destrozados en la esquina sudeste. Al mirar a tu alrededor, ves un enorme agujero en la pared del noroeste. Parece muy reciente. Y por cómo han caído los toscos bloques de piedra, te das cuenta de que alguien, o algo, logró abrirse paso desde las mazmorras ocultas más abajo.
+Torre Olvidada [20] = La turba voraz que aullaba pidiendo la muerte de la Condesa dejó este sótano limpio. Solo quedan unos pocos barriles destrozados junto a la pared este. Al mirar a tu alrededor, ves un enorme agujero en la pared oeste. Parece muy reciente. Y por cómo han caído los toscos bloques de piedra, te das cuenta de que alguien, o algo, logró abrirse paso desde las mazmorras ocultas más abajo.
 #
 Sótano de la Torre nivel 1 [21] = Al internarte en los niveles más profundos del sótano, el hedor metálico de la sangre te asalta las fosas nasales. Al bajar la vista, ves tu pie dentro de un charco de lo que parece sangre recién derramada. ¿Cómo es posible? Si la lamentable ruina de arriba sirve de indicio, la Condesa debió de morir hace siglos.
 #
@@ -145,7 +145,7 @@ Tumba de Tal Rasha [70] = Has encontrado la verdadera tumba de Tal Rasha. No es 
 Tumba de Tal Rasha [71] = Has encontrado la verdadera tumba de Tal Rasha. No es solo un monumento al antiguo mago, sino una prisión subterránea para el demonio mayor que decidió atar a su propia carne. El aire está cargado con el olor de polvo antiguo, líquido de embalsamar y el leve y amargo regusto de la malicia de un demonio atrapado.
 Tumba de Tal Rasha [72] = Has encontrado la verdadera tumba de Tal Rasha. No es solo un monumento al antiguo mago, sino una prisión subterránea para el demonio mayor que decidió atar a su propia carne. El aire está cargado con el olor de polvo antiguo, líquido de embalsamar y el leve y amargo regusto de la malicia de un demonio atrapado.
 #
-Cámara de Tal Rasha [73] = Tras derrotar a Duriel, por fin tienes un momento para fijarte en lo que te rodea. Esta parte de la tumba es mucho más antigua que la ya antigua mampostería de la entrada. Al noroeste, distingues un arco casi invisible que conduce al lugar de descanso final de Tal Rasha. ¿Qué te aguardará allí dentro?
+Cámara de Tal Rasha [73] = Tras derrotar a Duriel, por fin tienes un momento para fijarte en lo que te rodea. Esta parte de la tumba es mucho más antigua que la ya antigua mampostería de la entrada. Al oeste, distingues un arco casi invisible que conduce al lugar de descanso final de Tal Rasha. ¿Qué te aguardará allí dentro?
 #
 # Act III
 #
@@ -269,7 +269,7 @@ Torre de la Piedra del Mundo nivel 3 [130] = Formaciones de cristal dentadas bro
 #
 Trono de la Destrucción [131] = El extraño resplandor de fuego que viste antes en las formaciones de cristal lo impregna ahora todo, y sientes la Piedra del Mundo palpitar a través de las suelas de tus botas. La presencia de Baal flota en el aire como un hedor nauseabundo.
 #
-Cámara de la Piedra del Mundo [132] = La magia desatada de la Piedra del Mundo se arrastra por tu piel al entrar en esta vasta bóveda. Al noreste, del tamaño de una pequeña fortaleza, está la propia Piedra del Mundo, un glorioso cristal rojo. Notas unos zarcillos oscuros y aceitosos que serpentean entre sus facetas naturales, señal inequívoca de la corrupción de Baal.
+Cámara de la Piedra del Mundo [132] = La magia desatada de la Piedra del Mundo se arrastra por tu piel al entrar en esta vasta bóveda. Al norte, del tamaño de una pequeña fortaleza, está la propia Piedra del Mundo, un glorioso cristal rojo. Notas unos zarcillos oscuros y aceitosos que serpentean entre sus facetas naturales, señal inequívoca de la corrupción de Baal.
 #
 Nivel Secreto de las Vacas [39] = Este pasto amplio y abierto es el reino del esquivo y temido Rey de las Vacas y su corte bovina. El aire es fragante y fresco, y la cálida luz del sol te acaricia la piel. Y sin embargo, algo va muy mal aquí.
 #

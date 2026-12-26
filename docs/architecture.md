@@ -142,7 +142,9 @@ Logical room rectangles are in tiles; one tile is five subtiles. Use
 
 World X projects down/right and Y down/left. Screen direction, collision axes,
 UI canvas coordinates and native projection are separate frames; use existing
-projection/direction helpers. Distances are spoken in steps, not a claimed
+projection/direction helpers. Spoken directions and the arrow keys share one frame,
+square to the world axes, whose corner is the constant `DirectionFrame::Up`
+(`direction_frame.h`); sound placement, the radar's rays and the controller stick keep the screen. Distances are spoken in steps, not a claimed
 physical metre conversion. Detailed source offsets: [sonar](sonar-radar.md),
 [collision semantics](collision-semantics.md), [keyboard actions](keyboard-actions.md).
 

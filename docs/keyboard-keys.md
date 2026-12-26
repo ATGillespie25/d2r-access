@@ -20,7 +20,7 @@ before adding one, and read this file first.
 
 | key | what |
 |---|---|
-| arrows, held | walk |
+| arrows, held | walk: up toward the top right corner of the screen, along the game's grid; each direction the mod says is the arrow or pair of arrows that walks it ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)) |
 | A, held | fight with the left skill: the [current target](current-target.md), else the nearest monster, which is named; only a monster on screen, as a click would (`22e2739`) |
 | W, held | fight with the right skill, the same way |
 | Shift+A, held | fight with the left skill in place: strikes the target or the spot you stand on, no chase, no fall back; in a menu it stays the equip click (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |

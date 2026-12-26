@@ -12,8 +12,7 @@ using Radar::Position;
 namespace {
 const Strings::Table& English = Strings::For(Strings::Language::enUS);
 
-// The map's sides (a tester, 2026-10-14): the room's own walls, which D2 draws at the
-// screen diagonals, said as those diagonals or as their hours.
+// The map's sides: the room's own walls, each said as the one arrow that walks to it.
 void MapSides() {
 	// A room from 80,80 to 119,119 with a passage in each wall.
 	const std::vector<Rooms::Opening> openings{
@@ -25,14 +24,17 @@ void MapSides() {
 	Check(side.x == 0 && side.y == -1, "an offset names the one world axis it points to most");
 	Check(RoomSides::Wall(openings[0]).y == -1 && RoomSides::Wall(openings[1]).x == 1
 		&& RoomSides::Wall(openings[2]).y == 1 && RoomSides::Wall(openings[3]).x == -1, "a passage names its own wall");
-	Check(std::string(SpokenDirection::Of(RoomSides::Wall(openings[0]), English)) == "northeast"
-		&& std::string(SpokenDirection::Of(RoomSides::Wall(openings[3]), English)) == "northwest",
-		"the walls are said as the screen diagonals");
-	SpokenDirection::SetStyle(SpokenDirection::Style::Clock);
-	Check(std::string(SpokenDirection::Of(RoomSides::Wall(openings[0]), English)) == "2 o'clock"
-		&& std::string(SpokenDirection::Of(RoomSides::Wall(openings[2]), English)) == "8 o'clock",
-		"and as the hours they are drawn at");
+	const auto walls = [&openings] {
+		std::string said;
+		for (const auto& opening : openings) said += std::string(SpokenDirection::Of(RoomSides::Wall(opening), English)) + ";";
+		return said;
+	};
+	Check(walls() == "up;right;down;left;", "a square room's four walls are the four arrows");
 	SpokenDirection::SetStyle(SpokenDirection::Style::Compass);
+	Check(walls() == "north;east;south;west;", "or the four compass points");
+	SpokenDirection::SetStyle(SpokenDirection::Style::Clock);
+	Check(walls() == "12 o'clock;3 o'clock;6 o'clock;9 o'clock;", "or the quarter hours");
+	SpokenDirection::SetStyle(SpokenDirection::Style::Arrows);
 }
 }
 

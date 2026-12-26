@@ -22,20 +22,19 @@ request ([decisions](decisions.md)); it is asked for, never spoken on its own.
 
 ## What is said
 
-"Route to Akara, 85 units: north, 20; then door; then east, 30" — the whole
+"Route to Akara, 85 units: up, 20; then door; then right, 30" — the whole
 length, then each leg as the way to walk it and its units. In the clock
 style the legs are hours ("12 o'clock, 20"). After six legs the rest is
 counted ("then 3 more legs"). A way that crosses ground not seen yet ends with
-"Part of it crosses ground not seen yet". Standing at it: "Akara, right here".
+"Part of it crosses ground not seen yet". Standing at it: "Akara, here".
 No way: exploration says "No route through explored areas to X" (as the
 beacon's refusal), full assistance "No known way to X".
 
-A leg's compass point is the way to walk it, as every direction the mod says
-([spoken directions](radar-readings.md#spoken-directions-2026-10-13)): the
-stick's and the arrows' diagonals are the world axes, so a doorway is always
-crossed northeast, southeast, southwest or northwest. On the screen's 2:1
-projection, used until 2026-10-19, a leg a little off an axis was "east" or
-"west" and walked into the door frame (a tester).
+A leg's direction is the arrow or pair of arrows that walks it, as every direction the
+mod says ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)): single
+arrows walk the world axes, so a doorway is always crossed up, right, down or left. On
+the screen's 2:1 projection, used until 2026-10-19, a leg a little off an axis was said
+as a diagonal of the grid and walked into the door frame (a tester).
 
 ## How
 
@@ -53,7 +52,7 @@ why a route to the unexplored room next door failed (2026-10-14).
 the player walks with the stick or the arrows, which go eight ways only:
 
 1. **Legs of the eight ways.** Each leg runs exactly one of the eight ways,
-   so pushing the stick the way it is said walks it, to its end. A search over
+   so holding the arrows it is said by walks it, to its end. A search over
    (cell, heading) finds them, a turn costing 3 units of walking (`TurnUnits`):
    of two ways nearly as long, the one with fewer legs. It keeps within 8 cells
    of the planner's own way (`CorridorCells`), over ground the way may cross
@@ -61,7 +60,7 @@ the player walks with the stick or the arrows, which go eight ways only:
    it; the cell a move starts from is not tested, as the game does not). A
    diagonal step also needs the body to fit on both cells beside it, as at a
    wall's corner: a doorway is then crossed along the world axis it runs on,
-   never cut on the stick's north, east, south or west. Only where no such way
+   never cut on a diagonal of the grid. Only where no such way
    exists may it cut a corner as the planner's own steps do, and failing that
    the planner's steps are the legs (each of them one of the eight ways too).
    The search is walked back from the end first, so it heads where the way goes
@@ -79,14 +78,14 @@ the player walks with the stick or the arrows, which go eight ways only:
 4. **Merge** neighbouring legs said in the same direction.
 
 Before 2026-10-19 a leg was any straight line clear of walls, then said as its
-nearest compass point: "east, 22" walked as the stick's east ran past the
-Den of Evil's mouth, and "north, 18" left the player beside a Crypt doorway,
+nearest direction: 22 units walked that way ran past the
+Den of Evil's mouth, and another 18 left the player beside a Crypt doorway,
 not in line with it (a tester, `docs/decisions.md`). The planner's zigzag over
 open floor is now one leg along an axis and one along a diagonal, where it was
 one straight leg.
 
 Lengths are in units (collision subtiles), the scanner's own measure: a leg
-along a diagonal of the stick covers 1.41 units a cell.
+walked with two arrows covers 1.41 units a cell.
 
 ## Following it
 
@@ -96,8 +95,8 @@ walks its legs with the player, polled every 250 ms:
 
 - **At each turn**, half a second before it at the player's own pace
   (`TurnSeconds`; 3 units at a run, `TurnUnits`, at least 1), the leg to walk
-  now: "Now east, 21". A shut door ahead is said with the leg past it: "Now
-  door; then north, 16". A turn already walked past moves on to the leg the
+  now: "Now right, 21". A shut door ahead is said with the leg past it: "Now
+  door; then up, 16". A turn already walked past moves on to the leg the
   player is nearest. Before 2026-10-19 the turn was said 3 units before it at
   any pace: a step early at a walk, and a step early in a doorway is its frame.
   Never before half the leg is walked (2026-10-21): a leg of 3 units or less was "done" where
@@ -115,7 +114,7 @@ walks its legs with the player, polled every 250 ms:
 - **A target that walks** (a player, an NPC, a monster) is read again every
   second (`MovedCheckMs`); once it stands more than 5 units (`MovedUnits`) from
   where the way was planned to, the way is planned again from where the player
-  stands. The leg to walk is said ("Now northeast, 11") only when it is not
+  stands. The leg to walk is said ("Now up, 11") only when it is not
   the one being walked; reaching the target says the arrival. Log:
   `[route] follow moved name=X to=x,y legs=N -> <text>|(same leg)|here`.
 - It stops with the level or game, when its locked target is released, and
@@ -136,8 +135,8 @@ Log: `[route] follow turn|off|end leg=N at=x,y name=X -> <text>`,
 ## The whole length optional; the ground logged (2026-10-20)
 
 A tester: after Mod+A the whole length ("27 units") is not what a player needs before the legs.
-Switch `route-total` (Ctrl+S Navigation, on): off, the route says "Route to X: east, 11; then ...".
-The user, the same day: the legs ("east, 11; then ...") are what bothers them. Switch `route-legs`
+Switch `route-total` (Ctrl+S Navigation, on): off, the route says "Route to X: right, 11; then ...".
+The user, the same day: the legs ("right, 11; then ...") are what bothers them. Switch `route-legs`
 (on): off, "Route to X, 27 units", or "Route to X" with both off (`RouteLegs::Wording`). The turn
 prompts while walking keep their own switch, `route-prompts`.
 Each route asked for also logs the raw collision 24 cells around the player
@@ -169,19 +168,19 @@ turned after legs that short; they asked for a 5-unit minimum between turns behi
 learn whether it gets players stuck on geometry. `route-long-legs` (Ctrl+S Navigation, on):
 `RouteLegs::Describe` with `MinLegUnits` folds each leg under 5 units, shortest first, into the
 neighbour heading most its way (never across a door), which then runs straight from one's start
-to the other's end; neighbours said the same way merge again. "north, 1; then northeast, 6"
-becomes "northeast, 7" and ends where it did, a cell beside the doorway's line, which the wall
+to the other's end; neighbours said the same way merge again. "up left, 1; then up, 6"
+becomes "up, 7" and ends where it did, a cell beside the doorway's line, which the wall
 slide or the doorway's width has to absorb: that is the trade being tried. A leg with only doors
 beside it stays. Off, the legs line up exactly, as before.
 
 Rejected: a minimum inside the search (a state per cells walked since the last turn). An offset
-of 1 to 3 cells needs a diagonal leg of exactly that many, so the search detoured instead: "north,
-1; then northeast, 6" (7 units) became "east, 6; then northwest, 5; then northeast, 3" (14).
+of 1 to 3 cells needs a diagonal leg of exactly that many, so the search detoured instead: "up left,
+1; then up, 6" (7 units) became "up right, 6; then left, 5; then up, 3" (14).
 
 **Steps.** The same tester: say distances in steps, one step being one click of the walk
 (`step-click-interval`, 5 units by default), so "10 steps" is 50 units. `distance-steps` (Ctrl+S
 Navigation, off): `EntityRadar::SetUnitsPerStep` makes `DistancePhrase` and each leg's number count
-steps of that interval, at least 1 ("1 step" for 2 units); "right here" is unchanged. It covers
+steps of that interval, at least 1 ("1 step" for 2 units); "here" is unchanged. It covers
 every distance the mod says through `DistancePhrase` (scanner, tracker, route, NPCs, overview).
 The radar test's "units clear" stays in units.
 

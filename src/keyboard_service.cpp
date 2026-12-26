@@ -34,6 +34,7 @@
 #include "loop_pace.h"
 #include "grid_edge_service.h"
 #include "ground_item_text.h"
+#include "direction_frame.h"
 #include "input_direction.h"
 #include "interaction_reader.h"
 #include "inventory_cursor.h"
@@ -1932,16 +1933,9 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 
 bool Down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
 
-// The world direction the held arrows ask for; zero when none is held. Each
-// arrow is a screen direction, which the game's projection turns into a world
-// diagonal (radar.h).
+// The world direction the held arrows ask for; zero when none is held.
 Position Heading() {
-	Position heading{};
-	const int keys[] = {VK_UP, VK_LEFT, VK_RIGHT, VK_DOWN}; // Radar::Direction order
-	for (size_t i = 0; i < Radar::DirectionCount; ++i)
-		if (Down(keys[i])) { heading.x += Radar::Axes[i].x; heading.y += Radar::Axes[i].y; }
-	const double length = std::hypot(heading.x, heading.y);
-	return length > 0.01 ? Position{heading.x / length, heading.y / length} : Position{};
+	return DirectionFrame::Heading({.up = Down(VK_UP), .right = Down(VK_RIGHT), .down = Down(VK_DOWN), .left = Down(VK_LEFT)});
 }
 
 // The push into a wall, refused by the mod since the game is given no order to refuse:
@@ -2098,7 +2092,7 @@ SettingsList::Entry ManaAlerts() {
 	return entry;
 }
 
-// Compass points or clock hours for every spoken direction (spoken_direction.h).
+// Arrow keys, compass points or clock hours for every spoken direction (spoken_direction.h).
 SettingsList::Entry DirectionStyle() {
 	SettingsList::Entry entry;
 	entry.key = "direction-style";

@@ -43,7 +43,7 @@ La Fosse niv. 2 [16] = Vous avez parfaitement conscience des innombrables tonne
 #
 Le Marais sombre [6] = Des bourrasques mordantes vous caressent le visage comme le contact immatériel d'un fantôme. Au loin se dresse la souche effondrée d'une tour écroulée, qui vous appelle comme elle appela toutes les jeunes filles innocentes que la Comtesse attira vers leur perte.
 #
-La Tour oubliée [20] = La foule affamée qui hurlait la mort de la Comtesse a nettoyé cette cave jusqu'au dernier recoin. Il ne reste que quelques tonneaux défoncés dans le coin sud-est. En regardant autour de vous, vous remarquez un trou béant dans le mur nord-ouest. Il paraît très récent. Et à la façon dont les blocs de moellons grossiers sont tombés, vous comprenez que quelqu'un, ou quelque chose, a réussi à jaillir des donjons cachés en dessous.
+La Tour oubliée [20] = La foule affamée qui hurlait la mort de la Comtesse a nettoyé cette cave jusqu'au dernier recoin. Il ne reste que quelques tonneaux défoncés près du mur est. En regardant autour de vous, vous remarquez un trou béant dans le mur ouest. Il paraît très récent. Et à la façon dont les blocs de moellons grossiers sont tombés, vous comprenez que quelqu'un, ou quelque chose, a réussi à jaillir des donjons cachés en dessous.
 #
 La Cave de la Tour niv. 1 [21] = Tandis que vous entrez dans les niveaux inférieurs de la cave, la puanteur métallique du sang assaille vos narines. En baissant les yeux, vous voyez votre pied dans une flaque de ce qui ressemble à du sang fraîchement versé. Comment est-ce seulement possible ? Si la triste ruine au-dessus en est une indication, la Comtesse doit être morte il y a des siècles.
 #
@@ -145,7 +145,7 @@ Le Tombeau de Tal Rasha [70] = Vous avez trouvé le véritable tombeau de Tal Ra
 Le Tombeau de Tal Rasha [71] = Vous avez trouvé le véritable tombeau de Tal Rasha. Ce n'est pas seulement un monument au mage antique, mais une prison souterraine pour le Démon Originel qu'il a choisi d'enchaîner dans sa propre chair. L'air est épais de l'odeur de poussière ancienne, de liquide d'embaumement et du goût âcre et ténu de la malveillance d'un démon prisonnier.
 Le Tombeau de Tal Rasha [72] = Vous avez trouvé le véritable tombeau de Tal Rasha. Ce n'est pas seulement un monument au mage antique, mais une prison souterraine pour le Démon Originel qu'il a choisi d'enchaîner dans sa propre chair. L'air est épais de l'odeur de poussière ancienne, de liquide d'embaumement et du goût âcre et ténu de la malveillance d'un démon prisonnier.
 #
-La Chambre de Tal Rasha [73] = Après avoir vaincu Duriel, vous avez enfin un instant pour observer ce qui vous entoure. Cette partie du tombeau est bien plus ancienne que la maçonnerie déjà antique de l'entrée. Au nord-ouest, vous repérez une arche presque invisible qui mène au dernier repos de Tal Rasha. Qu'est-ce qui pourrait vous attendre là-dedans ?
+La Chambre de Tal Rasha [73] = Après avoir vaincu Duriel, vous avez enfin un instant pour observer ce qui vous entoure. Cette partie du tombeau est bien plus ancienne que la maçonnerie déjà antique de l'entrée. À l'ouest, vous repérez une arche presque invisible qui mène au dernier repos de Tal Rasha. Qu'est-ce qui pourrait vous attendre là-dedans ?
 #
 # Act III
 #
@@ -269,7 +269,7 @@ Donjon de la Pierre-Monde niv. 3 [130] = Des formations de cristal déchiqueté
 #
 Le Trône de la Destruction [131] = L'étrange lueur de feu que vous avez vue plus tôt dans les formations de cristal imprègne maintenant chaque surface, et vous sentez la Pierre-Monde pulser à travers les semelles de vos bottes. La présence de Baal flotte dans l'air comme une puanteur écœurante.
 #
-La Chambre de la Pierre-Monde [132] = La magie déchaînée de la Pierre-Monde rampe sur votre peau lorsque vous entrez dans cette vaste voûte. Au nord-est, grande comme un petit donjon, se trouve la Pierre-Monde elle-même, un glorieux cristal rouge. Vous remarquez des vrilles sombres et huileuses qui serpentent à travers ses facettes naturelles, signe manifeste de la corruption de Baal.
+La Chambre de la Pierre-Monde [132] = La magie déchaînée de la Pierre-Monde rampe sur votre peau lorsque vous entrez dans cette vaste voûte. Au nord, grande comme un petit donjon, se trouve la Pierre-Monde elle-même, un glorieux cristal rouge. Vous remarquez des vrilles sombres et huileuses qui serpentent à travers ses facettes naturelles, signe manifeste de la corruption de Baal.
 #
 Le niveau secret des vaches [39] = Ce vaste pâturage ouvert est le royaume de l'insaisissable et redouté Roi des vaches et de sa cour bovine. L'air est parfumé et vif, et la chaude lumière du soleil caresse votre peau. Et pourtant, quelque chose ne va pas du tout ici.
 #

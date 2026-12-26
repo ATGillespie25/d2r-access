@@ -43,7 +43,7 @@ Fosso Nível 2 [16] = Você sente claramente as incontáveis toneladas de rocha 
 #
 Charco Tenebroso [6] = Rajadas de vento cortante acariciam seu rosto como o toque incorpóreo de um fantasma. Ao longe, o toco desmoronado de uma torre caída se ergue, chamando você como chamou todas as donzelas inocentes que a Condessa atraiu para a perdição.
 #
-Torre Esquecida [20] = A turba faminta que uivava pela morte da Condessa deixou este porão limpo. Só restam alguns barris arrombados no canto sudeste. Olhando ao redor, você nota um buraco escancarado na parede noroeste. Parece muito recente. E pelo jeito como os blocos grosseiros de pedra caíram, você percebe que alguém, ou alguma coisa, conseguiu irromper das masmorras escondidas lá embaixo.
+Torre Esquecida [20] = A turba faminta que uivava pela morte da Condessa deixou este porão limpo. Só restam alguns barris arrombados junto à parede leste. Olhando ao redor, você nota um buraco escancarado na parede oeste. Parece muito recente. E pelo jeito como os blocos grosseiros de pedra caíram, você percebe que alguém, ou alguma coisa, conseguiu irromper das masmorras escondidas lá embaixo.
 #
 Porão da Torre Nível 1 [21] = Ao entrar nos níveis mais profundos do porão, o fedor metálico de sangue assalta suas narinas. Olhando para baixo, você vê seu pé dentro de uma poça do que parece sangue recém-derramado. Como isso é possível? Se a triste ruína lá em cima serve de indício, a Condessa deve ter morrido séculos atrás.
 #
@@ -145,7 +145,7 @@ Tumba de Tal Rasha [70] = Você encontrou a verdadeira tumba de Tal Rasha. Ela n
 Tumba de Tal Rasha [71] = Você encontrou a verdadeira tumba de Tal Rasha. Ela não é apenas um monumento ao antigo mago, mas uma prisão subterrânea para o Mal Supremo que ele escolheu aprisionar na própria carne. O ar está carregado do cheiro de poeira antiga, líquido de embalsamamento e do leve e amargo sabor da malícia de um demônio aprisionado.
 Tumba de Tal Rasha [72] = Você encontrou a verdadeira tumba de Tal Rasha. Ela não é apenas um monumento ao antigo mago, mas uma prisão subterrânea para o Mal Supremo que ele escolheu aprisionar na própria carne. O ar está carregado do cheiro de poeira antiga, líquido de embalsamamento e do leve e amargo sabor da malícia de um demônio aprisionado.
 #
-Câmara de Tal Rasha [73] = Depois de derrotar Duriel, você finalmente tem um momento para observar o que o cerca. Esta parte da tumba é muito mais antiga que a já antiga alvenaria da entrada. A noroeste, você avista um arco quase invisível que leva ao local de descanso final de Tal Rasha. O que poderá aguardar lá dentro?
+Câmara de Tal Rasha [73] = Depois de derrotar Duriel, você finalmente tem um momento para observar o que o cerca. Esta parte da tumba é muito mais antiga que a já antiga alvenaria da entrada. A oeste, você avista um arco quase invisível que leva ao local de descanso final de Tal Rasha. O que poderá aguardar lá dentro?
 #
 # Act III
 #
@@ -269,7 +269,7 @@ Forte da Pedra do Mundo Nível 3 [130] = Formações de cristal irregulares irro
 #
 Trono da Destruição [131] = O estranho brilho de fogo que você viu antes nas formações de cristal agora impregna todas as superfícies, e você sente a Pedra do Mundo pulsar através das solas das botas. A presença de Baal paira no ar como um fedor nauseante.
 #
-Câmara da Pedra do Mundo [132] = A magia indomada da Pedra do Mundo rasteja pela sua pele ao entrar nesta vasta câmara. A nordeste, do tamanho de um pequeno forte, está a própria Pedra do Mundo, um glorioso cristal vermelho. Você nota tentáculos escuros e oleosos serpenteando por suas facetas naturais, sinal claro da corrupção de Baal.
+Câmara da Pedra do Mundo [132] = A magia indomada da Pedra do Mundo rasteja pela sua pele ao entrar nesta vasta câmara. Ao norte, do tamanho de um pequeno forte, está a própria Pedra do Mundo, um glorioso cristal vermelho. Você nota tentáculos escuros e oleosos serpenteando por suas facetas naturais, sinal claro da corrupção de Baal.
 #
 O Nível Secreto da Vaca [39] = Este pasto amplo e aberto é o reino do esquivo e temido Rei Vaca e de sua corte bovina. O ar é perfumado e fresco, e a luz quente do sol acaricia sua pele. E, mesmo assim, algo está muito errado aqui.
 #

@@ -210,7 +210,6 @@ std::string Format(const char* format, auto... args) {
 
 std::string Describe(const MapSurvey::Landmark& landmark) {
 	const Strings::Table& strings = Strings::Current();
-	// Eight compass points or twelve hours, diagonals included (the user, 2026-09-25).
 	const char* direction = SpokenDirection::Of(landmark.offset, strings);
 	std::string name = EntityRadar::SpokenName(landmark.entity, strings.listSeparator);
 	if (!landmark.detail.empty()) name += strings.listSeparator + landmark.detail;

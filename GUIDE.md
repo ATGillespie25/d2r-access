@@ -31,6 +31,21 @@ Ctrl or Shift, and in menus the A key is the mouse's left click and D its right 
 Ctrl or Alt where the game asks for a modified click. Every key is listed in the Keyboard section
 of the package's `README.html`.
 
+### Directions
+
+Every direction the mod says is an arrow key, or two of them held together: "Akara, 12 units, up
+right" means that holding the up and right arrows walks toward her. The arrows run along the game's
+own grid, so rooms and corridors are square to them, and up is the top right corner of the screen.
+
+A sighted friend sees the world turned an eighth of a turn from this. Their "top right" is your up,
+their "bottom right" your right, and their "straight up" your up left. The left stick moves by the
+screen too: push it an eighth of a turn clockwise from the direction you hear, so up is up and to the
+right on the stick.
+
+The settings list (Ctrl+S, Navigation) can say compass points instead, north being up, or clock hours,
+twelve being up. The compass words in the game's own texts, and in quests, describe where things lie in
+its story, not on your keys, so don't steer by them.
+
 ### General menu navigation
 
 | Action | Xbox | PlayStation | Keyboard |
@@ -112,7 +127,7 @@ running out of potions and can replenish your stock from the world.
 
 | Action | Xbox | PlayStation | Keyboard | Notes |
 |---|---|---|---|---|
-| Move your character | Left stick | Left stick | Arrows, held | Many games allow you to use the left stick and directional pad interchangeably. Diablo II does not. It is good practice to think of the D-pad as reserved for menu navigation and potion use while the left stick is your movement input |
+| Move your character | Left stick | Left stick | Arrows, held | The arrows walk the directions the mod says; the stick moves by the screen (see "Directions"). Many games allow you to use the left stick and directional pad interchangeably. Diablo II does not. It is good practice to think of the D-pad as reserved for menu navigation and potion use while the left stick is your movement input |
 | Attack/use skills on skill bar 1 | A, B, X, Y, RB and RT | Cross, Circle, Square, Triangle, R1 and R2 | A, held (left skill), W, held (right skill) | Can be freely rebound through the player menu/skills page, see below. On the keyboard, Shift+A, held, attacks in place |
 | Use skills on skill bar 2 | Hold LT+A, B, X, Y, RB and RT | Hold L2+Cross, Circle, Square, Triangle, R1 and R2 | F1 to F8 choose the skill | Can be freely rebound through the player menu/skills page, see below |
 | Interact | A button | Cross button | D | Use this outside of combat to talk to NPCs, pick up items, open chests or perform other interactions with the world |
