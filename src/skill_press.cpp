@@ -13,7 +13,7 @@ const char* Name(Hand hand) { return hand == Hand::Left ? "left" : "right"; }
 }
 
 void Presses::Look(const Now& now, const Play::Requests& requests) {
-	now_ = now;
+	last_ = std::exchange(now_, now).ms;
 	restore_.See(now.ms, now.secondSet, now.hands);
 	for (int slot = 0; slot < Play::SkillSlots; ++slot) turns_.Look(slot, requests.Held(Play::SkillOf(slot)));
 }
@@ -22,7 +22,10 @@ void Presses::Given(Game& game) {
 	gate_.Sent(now_.ms);
 	restore_.Cast(now_.ms);
 	// The act key's blow is no skill key's.
-	if (phase_ != Phase::Idle) game.Counted();
+	if (phase_ == Phase::Idle) return;
+	game.Counted();
+	++press_.given;
+	press_.sent = now_.ms;
 }
 
 // The key has done its work; held on, it does nothing more.
@@ -109,6 +112,14 @@ bool Presses::LostItsWay() const {
 	return press_.turned && (press_.cast || press_.resumed) && SkillFacts::GoesAWay(press_.skill);
 }
 
+// Out of mana, say: repeats go out and the character only stands there. Of the first cast ActWatch tells, and of a hop
+// TeleportProbe, by where it landed.
+bool Presses::RunsDry() {
+	if (now_.acting) press_.dry = 0;
+	else if (now_.still && press_.given > 1 && now_.ms - press_.sent < SentMs) press_.dry += now_.ms - last_;
+	return press_.dry >= DryMs;
+}
+
 void Presses::Give(Game& game, const Play::Requests& requests, bool first) {
 	const Went went = game.Give({.skill = press_.skill, .hand = press_.hand, .inPlace = press_.key.inPlace, .first = first,
 		.away = press_.key.away, .arrow = press_.key.arrow});
@@ -177,12 +188,19 @@ void Presses::Step(Game& game, const Play::Requests& requests) {
 			return;
 		}
 		if (!Holds(game)) return;
+		if (const bool told = game.Refusals() != press_.refusals; told || RunsDry()) {
+			game.EndFight("no blow shows", true);
+			if (told) Finish();
+			else Refuse(game, press_.skill, "no repeat of it shows");
+			return;
+		}
 		if (!held) game.Release();
 		if (game.Has() != Mover::Fight) Finish();
 		return;
 	case Phase::Repeating:
 		if (const Mover has = game.Has(); has != Mover::Nobody && has != Mover::Steering) { Finish(); return; }
 		if (!held || LostItsWay() || game.Refusals() != press_.refusals || game.TakeStill()) { Finish(); return; }
+		if (!SkillFacts::GoesAWay(press_.skill) && RunsDry()) { Refuse(game, press_.skill, "no repeat of it shows"); return; }
 		if (now_.ms < press_.next || gate_.Shut() || now_.busy || !Holds(game)) return;
 		Give(game, requests, false);
 		return;

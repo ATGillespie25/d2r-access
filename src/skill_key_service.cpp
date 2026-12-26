@@ -123,6 +123,7 @@ SkillPress::Now Look(const Lifecycle& state, Position heading, uint64_t now) {
 	if (const auto body = NativeActions::ReadMoveState(); body.read) {
 		read.acting = GroundItemLayout::Acts(body.mode);
 		read.busy = GroundItemLayout::Busy(body.mode);
+		read.still = body.mode == GroundItemLayout::Neutral || body.mode == GroundItemLayout::TownNeutral;
 		read.dead = body.mode == GroundItemLayout::Death || body.mode == GroundItemLayout::Dead;
 	}
 	return read;

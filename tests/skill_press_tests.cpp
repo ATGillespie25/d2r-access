@@ -15,7 +15,7 @@ using Play::Command;
 using SkillCastPlan::NoSkill;
 
 namespace {
-constexpr int Attack = 0, FireBolt = 36, FrozenArmor = 40, Teleport = 54, Prayer = 99, Vigor = 115;
+constexpr int Attack = 0, FireBolt = 36, FrozenArmor = 40, CorpseExplosion = 74, Teleport = 54, Prayer = 99, Vigor = 115;
 constexpr uint64_t Step = 16, BlowMs = 300, StrikeMs = 400;
 
 struct Played final : Game {
@@ -42,6 +42,8 @@ struct Played final : Game {
 	bool dead = false, struck = false, owed = false;
 	Cast fight;
 	unsigned refusals = 0;
+	int mana = 1000;                    // casts it is enough for
+	bool walking = false;
 
 	Played() {
 		slots.fill(NoSkill);
@@ -50,6 +52,7 @@ struct Played final : Game {
 		slots[2] = Prayer;
 		slots[3] = Vigor;
 		slots[4] = Teleport;
+		slots[5] = CorpseExplosion;
 		goes.fill(Hand::Right);
 	}
 
@@ -75,7 +78,7 @@ struct Played final : Game {
 			return Went::Fights;
 		}
 		Order(cast);
-		return SkillFacts::MovesPlayer(cast.skill) ? Went::Again : Went::Once;
+		return SkillFacts::MovesPlayer(cast.skill) || cast.skill == CorpseExplosion ? Went::Again : Went::Once;
 	}
 	Mover Has() override { return mover; }
 	void EndFight(const char*, bool) override { mover = Mover::Nobody; }
@@ -102,7 +105,7 @@ struct Played final : Game {
 				toClient.push_back({back, sent.slot});
 			} else {
 				wrong += !SkillFacts::Same(server.Of(sent.hand), sent.skill);
-				toClient.push_back({back, -1, true});
+				if (mana > 0) { --mana; toClient.push_back({back, -1, true}); }
 			}
 		}
 		while (!toClient.empty() && toClient.front().at <= ms) {
@@ -115,7 +118,7 @@ struct Played final : Game {
 	void Update() {
 		ms += Step;
 		Serve();
-		presses.Tick(*this, {.ms = ms, .hands = client, .acting = Acting(), .busy = Acting(), .dead = dead, .heading = heading}, requests);
+		presses.Tick(*this, {.ms = ms, .hands = client, .acting = Acting(), .busy = Acting(), .dead = dead, .still = !Acting() && !walking, .heading = heading}, requests);
 		if (mover == Mover::Fight && !Acting() && ms >= nextStrike) {
 			Order(fight);
 			++strikes;
@@ -216,6 +219,47 @@ void Directions() {
 	}
 }
 
+void OutOfMana() {
+	for (const uint64_t delay : {100, 400, 700}) for (const Command key : {Command::Skill1, Command::Skill6}) {
+		Played game;
+		game.delay = delay;
+		if (delay == 700) game.server.right = game.client.right = game.slots[key == Command::Skill1 ? 0 : 5]; // too slow a server to change hands for
+		game.mana = 4;
+		game.Press(key);
+		game.Run(8000);
+		const std::string refused = "Refused " + std::to_string(key == Command::Skill1 ? FireBolt : CorpseExplosion);
+		Check(game.said == std::vector<std::string>{refused}, "a held key that casts no more says so, once");
+		Check(game.presses.Idle() && !game.presses.Busy(game.strikes) && game.mover == Mover::Nobody, "its hold is over, and the player may walk");
+		game.mana = 100;
+		const size_t casts = game.casts.size();
+		game.Run(2000);
+		Check(game.casts.size() == casts && game.presses.Idle(), "held on it does nothing more");
+		game.requests.Up(key);
+		game.Tap(key);
+		game.Run(3000);
+		Check(game.said.size() == 1 && game.mana < 100, "pressed again it casts");
+	}
+	{
+		// Walking up to the enemy between two blows, or being hit, is no refusal.
+		Played game;
+		game.mana = 4;
+		game.walking = true;
+		game.Press(Command::Skill1);
+		game.Run(4000);
+		Check(game.said.empty() && !game.presses.Idle(), "a character on its way is waited for");
+	}
+	{
+		// The first cast's own watch has spoken already.
+		Played game;
+		game.mana = 0;
+		game.Press(Command::Skill1);
+		game.Run(700);
+		++game.refusals;
+		game.Run(3000);
+		Check(game.said.empty() && game.presses.Idle() && game.mover == Mover::Nobody, "\"Refused\" is not said twice, and ends the hold");
+	}
+}
+
 void HeldThroughADeath() {
 	Played game;
 	game.Press(Command::Skill1);
@@ -233,6 +277,7 @@ void HeldThroughADeath() {
 int main() {
 	OnePress();
 	Directions();
+	OutOfMana();
 	HeldThroughADeath();
 	Passed();
 }

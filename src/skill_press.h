@@ -22,6 +22,8 @@ using Radar::Position;
 // Policy, not game constants.
 inline constexpr uint64_t RepeatMs = 250; // how often a held key gives a cast that is no fight again
 inline constexpr uint64_t FreeMs = 2000;  // a cast waits this long for the character to be free for it
+inline constexpr uint64_t DryMs = 1000;   // a held key repeats this long with nothing to show for it, as ActOutcome::RefusedMs
+inline constexpr uint64_t SentMs = 500;   // and only while it repeats: twice what lies between two casts or blows
 
 // What an update reads once.
 struct Now {
@@ -29,6 +31,7 @@ struct Now {
 	Hands hands;
 	bool secondSet = false;
 	bool acting = false, busy = false, dead = false; // GroundItemLayout, by the character's mode
+	bool still = false;                              // standing with nothing to do: neither walking nor being hit
 	Position heading{};                              // the world way the held arrows point, zero for none
 };
 
@@ -112,6 +115,8 @@ private:
 		bool turned = false;  // a direction went with it, and none is held any more
 		uint64_t since = 0, next = 0;
 		unsigned refusals = 0;
+		int given = 0;             // casts and blows so far
+		uint64_t sent = 0, dry = 0; // when the last went out, and how long the character has only stood since one went unseen
 	};
 
 	void Look(const Now& now, const Play::Requests& requests);
@@ -123,6 +128,7 @@ private:
 	bool Holds(Game& game);
 	void Point(const Play::Requests& requests);
 	bool LostItsWay() const;
+	bool RunsDry();
 	void Give(Game& game, const Play::Requests& requests, bool first);
 	void GiveBack(Game& game, bool may);
 	void Step(Game& game, const Play::Requests& requests);
@@ -134,6 +140,7 @@ private:
 	Phase phase_ = Phase::Idle;
 	Press press_;
 	Now now_;
+	uint64_t last_ = 0;            // the update before this one
 	bool cut_ = false;             // a key that walks took the character from a held one, and has yet to give it back
 	std::optional<uint64_t> seen_; // how many of Game::Strikes the gate has heard of
 	std::optional<Hand> listed_;
