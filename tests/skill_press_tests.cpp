@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <deque>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -15,7 +16,7 @@ using Play::Command;
 using SkillCastPlan::NoSkill;
 
 namespace {
-constexpr int Attack = 0, FireBolt = 36, FrozenArmor = 40, CorpseExplosion = 74, Teleport = 54, Prayer = 99, Vigor = 115;
+constexpr int Attack = 0, FireBolt = 36, FrozenArmor = 40, CorpseExplosion = 74, Teleport = 54, Prayer = 99, Zeal = 106, Vigor = 115;
 constexpr uint64_t Step = 16, BlowMs = 300, StrikeMs = 400;
 
 struct Played final : Game {
@@ -25,7 +26,9 @@ struct Played final : Game {
 	Presses presses;
 	Play::Requests requests;
 	uint64_t ms = 1000, delay = 100;
-	bool local = false;                 // the client's own hand changes at once, not with the answer
+	// The client's own hand changes at once and no answer changes it again. The other way, it changes with the answer.
+	// Which of the two D2R does is still to be seen (docs/live-checks.md).
+	bool local = false;
 	std::array<int, 16> slots{};
 	std::array<Hand, 16> goes{};
 	Hands server{Attack, Prayer}, client = server;
@@ -36,6 +39,11 @@ struct Played final : Game {
 	std::vector<std::string> said;
 	std::vector<bool> refuses;          // one for each Select to come: the server drops it
 	size_t selects = 0;
+	// No Select is taken while the character acts. Whoever changes the hand first judges that: a client that changed
+	// it for a server that then does not is one no mod could tell from the truth.
+	bool deaf = false;
+	uint64_t jitter = 0, last = 0;      // of the way to the server, whose order stays
+	std::mt19937* random = nullptr;
 	int wrong = 0;                      // casts that reached the server while the hand held another skill
 	uint64_t actingTill = 0, strikes = 0, nextStrike = 0;
 	Mover mover = Mover::Nobody;
@@ -53,22 +61,28 @@ struct Played final : Game {
 		slots[3] = Vigor;
 		slots[4] = Teleport;
 		slots[5] = CorpseExplosion;
+		slots[6] = Zeal;
 		goes.fill(Hand::Right);
+		goes[6] = Hand::Left;
 	}
 
+	uint64_t Arrives() {
+		const uint64_t on = ms + delay / 2 + (jitter ? (*random)() % jitter : 0);
+		return last = std::max(last, on);
+	}
 	int SkillIn(int slot) override { return slots[static_cast<size_t>(slot)]; }
 	bool CanSelect() override { return true; }
 	bool Select(int slot) override {
 		const bool dropped = selects < refuses.size() && refuses[selects];
 		++selects;
-		if (dropped) return true;
-		toServer.push_back({ms + delay / 2, slot});
+		if (dropped || (local && deaf && Acting())) return true;
+		toServer.push_back({Arrives(), slot});
 		if (local) client.Of(goes[static_cast<size_t>(slot)]) = slots[static_cast<size_t>(slot)];
 		return true;
 	}
 	void Order(const Cast& cast) {
 		casts.push_back(cast);
-		toServer.push_back({ms + delay / 2, -1, cast.skill, cast.hand});
+		toServer.push_back({Arrives(), -1, cast.skill, cast.hand});
 	}
 	Went Give(const Cast& cast) override {
 		if (SkillFacts::Fights(cast.skill)) {
@@ -100,6 +114,7 @@ struct Played final : Game {
 			const Sent sent = toServer.front();
 			toServer.pop_front();
 			const uint64_t back = sent.arrives + (delay - delay / 2);
+			if (sent.slot >= 0 && deaf && !local && Acting()) continue;
 			if (sent.slot >= 0) {
 				server.Of(goes[static_cast<size_t>(sent.slot)]) = slots[static_cast<size_t>(sent.slot)];
 				toClient.push_back({back, sent.slot});
@@ -112,7 +127,7 @@ struct Played final : Game {
 			const Shown shown = toClient.front();
 			toClient.pop_front();
 			if (shown.blow) actingTill = ms + BlowMs;
-			else client.Of(goes[static_cast<size_t>(shown.slot)]) = slots[static_cast<size_t>(shown.slot)];
+			else if (!local) client.Of(goes[static_cast<size_t>(shown.slot)]) = slots[static_cast<size_t>(shown.slot)];
 		}
 	}
 	void Update() {
@@ -325,6 +340,53 @@ void OutOfMana() {
 	}
 }
 
+// Many random plays, each by its own fixed seed: whatever is pressed and however late the game answers, no cast reaches
+// the server while the hand holds another skill, the aura is back or said to be off, and nothing is left held.
+void AnyPlay() {
+	constexpr uint32_t Plays = 3000;
+	for (uint32_t seed = 1; seed <= Plays; ++seed) {
+		std::mt19937 random(seed);
+		const auto roll = [&](uint32_t below) { return static_cast<uint32_t>(random() % below); };
+		Played game;
+		game.random = &random;
+		constexpr uint64_t Delays[] = {40, 100, 400, 700};
+		game.delay = Delays[roll(4)];
+		game.jitter = roll(2) ? game.delay / 2 : 0;
+		game.local = roll(3) == 0;
+		game.deaf = roll(3) == 0;
+		game.mana = roll(4) ? 1000 : static_cast<int>(roll(6));
+		const uint32_t drops = roll(3) ? 0 : 10 + roll(90); // percent
+		for (int select = 0; select < 200; ++select) game.refuses.push_back(roll(100) < drops);
+		const uint32_t steps = 3 + roll(20);
+		for (uint32_t step = 0; step < steps; ++step) {
+			const Command key = Play::SkillOf(static_cast<int>(roll(8)));
+			switch (roll(10)) {
+			case 0: case 1: case 2: game.Tap(key, 16 + roll(120)); break;
+			case 3: case 4:         game.Press(key); break;
+			case 5: case 6:         game.requests.Up(key); break;
+			case 7:                 game.Press(Command::Away); break;
+			case 8:                 game.requests.Up(Command::Away); break;
+			default:                game.heading = roll(2) ? Position{} : roll(2) ? Position{0, -1} : Position{1, 0}; break;
+			}
+			if (roll(3)) game.Run(roll(4) ? roll(150) : roll(1500));
+		}
+		game.requests.ReleaseHolds();
+		game.heading = {};
+		game.Run(12000);
+		int aura = Prayer;
+		bool off = false;
+		for (const auto& word : game.said) {
+			if (word == "99" || word == "115") { aura = std::stoi(word); off = false; }
+			else if (word == "Off 99" || word == "Off 115") off = true;
+		}
+		const auto check = [&](bool fine, const char* what) { if (!fine) Check(false, "play " + std::to_string(seed) + ": " + what); };
+		check(game.wrong == 0, "a cast went out while the hand held another skill");
+		check(game.presses.Idle() && !game.presses.Busy(game.strikes) && game.mover == Mover::Nobody, "a hold is stuck");
+		check(game.client == game.server, "fixture: the client knows what the server has");
+		check(off || game.server.right == aura, "the aura was lost in silence");
+	}
+}
+
 void HeldThroughADeath() {
 	Played game;
 	game.Press(Command::Skill1);
@@ -345,5 +407,6 @@ int main() {
 	TwoTaps();
 	OutOfMana();
 	HeldThroughADeath();
+	AnyPlay();
 	Passed();
 }

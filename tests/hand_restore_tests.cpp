@@ -331,6 +331,18 @@ int main() {
 		else Check(game.Next(4000).step == Step::None && game.asked == 0 && game.restore.Idle() && game.Now().right == Prayer, "refused both, nothing is owed");
 	}
 	{
+		// Keys of either hand, answered in one update: each hand is owed what it held.
+		Game game;
+		game.look.slots[5] = Attack;
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		game.restore.Asked(game.look.now, false, game.Now(), Zeal);
+		game.Now() = {Zeal, FireBolt};
+		(void)game.Tick(400);
+		game.look.may = true;
+		Check(!game.Returns("both hands at once", Hand::Right, Prayer, 2) && game.Returns("both hands at once", Hand::Left, Attack, 5), "both are given back");
+	}
+	{
 		// The aura's own key, or the list of skills, while a key's skill is still on its way.
 		Game game;
 		game.look.may = false;

@@ -189,9 +189,9 @@ void Presses::Step(Game& game, const Play::Requests& requests) {
 		[[fallthrough]];
 	case Phase::Waiting:
 		if (SkillFacts::IsAura(press_.skill)) {
-			// It is what the player wants there from now on.
+			// It is what the player wants there from now on. A key held till its turn came again has not been answered yet.
 			restore_.Keep(now_.secondSet, press_.hand);
-			if (!press_.resumed) game.Say(Word::Aura, press_.skill);
+			game.Say(Word::Aura, press_.skill);
 			Finish();
 			return;
 		}

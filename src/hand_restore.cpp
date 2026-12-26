@@ -45,6 +45,7 @@ void Restore::See(uint64_t now, bool secondSet, const Hands& hands) {
 	std::erase_if(asks_, [&](const Ask& ask) { return now - ask.since >= (ask.back ? AttemptMs : LateMs); });
 	// Hands that cannot be read say nothing.
 	if (hands.left == NoSkill && hands.right == NoSkill) return;
+	auto answered = asks_.begin(); // both hands may have changed since the last look, by one ask each
 	for (const Hand hand : {Hand::Left, Hand::Right}) {
 		int& last = last_[secondSet].Of(hand);
 		int& seen = before_[secondSet].Of(hand);
@@ -55,12 +56,13 @@ void Restore::See(uint64_t now, bool secondSet, const Hands& hands) {
 		if (ask != asks_.end()) {
 			answer_ = std::max(now - ask->since, answer_ * 3 / 4);
 			Took(*ask, hand, last == NoSkill ? seen : last);
-			// The game answers in order: those before it were refused, or came and went between two looks.
-			asks_.erase(asks_.begin(), ask + 1);
+			answered = std::max(answered, ask + 1);
 			last = holds;
 		} else if (last == NoSkill || Same(holds, seen)) last = holds; // the hands and the weapon set may not change in the same update
 		seen = holds;
 	}
+	// The game answers in order: those before it were refused, or came and went between two looks.
+	asks_.erase(asks_.begin(), answered);
 	// With nothing before it still to come, one whose skill is there already changes nothing.
 	for (auto ask = asks_.begin(); ask != asks_.end();) {
 		if (!Waited(*ask)) { ++ask; continue; }
