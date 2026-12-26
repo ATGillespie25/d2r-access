@@ -18,6 +18,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace D2RAccess::CastService {
 namespace {
@@ -54,9 +55,17 @@ void WatchCast(const Lifecycle& state, int skill, uint64_t now) {
 	ActWatch::Start(state, itself, now);
 }
 
+// The enemies a hop away must not land beside, off the screen too. What cannot come after the player nor shoot is none.
+std::vector<Position> FoesOf(const Scene& scene) {
+	std::vector<Position> foes;
+	for (const auto& entity : scene.entities)
+		if (entity.kind == EntityRadar::Kind::Enemy && (!entity.immobile || entity.enemy.ranged)) foes.push_back(entity.position);
+	return foes;
+}
+
 // As far that way, or toward the target, as the skill reaches, on ground the player can stand on
 // (docs/teleport.md). Where it landed is TeleportProbe's to say.
-bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Position>& way) {
+bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Position>& way, bool away = false) {
 	const auto& strings = Strings::Current();
 	Scene scene;
 	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return false; }
@@ -75,7 +84,9 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 	}
 	using TeleportAim::Outcome;
 	TeleportAim::Result aim;
-	if (skill == TeleportAim::Skill) {
+	if (away) {
+		if (const auto spot = SkillAim::Escape(world, skill, *way, FoesOf(scene), Generated::FindLevelFlags(state.level).teleport)) aim = {Outcome::Aim, *spot};
+	} else if (skill == TeleportAim::Skill) {
 		// Levels.txt Teleport: Duriel's Lair lets it only with nothing between (docs/teleport.md).
 		aim = TeleportAim::Toward(world, target.position, Generated::FindLevelFlags(state.level).teleport);
 	} else if (Distance(world.player, target.position) < TeleportAim::MinHop) {
@@ -125,7 +136,7 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 	if (first || MovementService::CurrentMode() != MovementService::Mode::Idle) MovementService::End("a cast", true);
 	bool given = false;
 	switch (aim.go) {
-	case Go::Way:    return Hop(state, hand, skill, aim.way);
+	case Go::Way:    return Hop(state, hand, skill, aim.way, aim.away);
 	case Go::Target: return Hop(state, hand, skill, std::nullopt);
 	case Go::Corpse: given = OnCorpse(state, hand, skill); break;
 	default:

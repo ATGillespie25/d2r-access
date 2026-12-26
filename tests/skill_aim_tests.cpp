@@ -2,6 +2,7 @@
 #include "skill_aim.h"
 #include "test_support.h"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -29,6 +30,7 @@ void Choices() {
 		const Aim arrow = Choose(hop, {.arrow = up, .back = back, .away = true}, true);
 		Check(arrow.go == Go::Way && arrow.way.y == -1, "a hop goes the way of the arrow held, target or none");
 		const Aim away = Choose(hop, {.back = back, .away = true}, true);
+		Check(away.away && !arrow.away, "and only that way is one from the enemies");
 		Check(away.go == Go::Way && away.way.x == 1, "else away, with that key held");
 		Check(Choose(hop, {.away = true}, true).go == Go::NoFoes, "with nothing to get away from it does not go to the target");
 		Check(Choose(hop, {}, true).go == Go::Target, "else to the target, whatever it is");
@@ -64,6 +66,56 @@ void Spots() {
 	Check(!Spot(shut.world, {50, 30}, SpotReach, false), "no ground that way, no hop");
 }
 
+double Clearance(Position at, const std::vector<Position>& foes) {
+	double least = 1e9;
+	for (const Position& foe : foes) least = std::min(least, std::hypot(foe.x - at.x, foe.y - at.y));
+	return least;
+}
+
+void Escapes() {
+	constexpr int Wide = 140;
+	const Position east{1, 0};
+	Radar::World world;
+	world.player = {40, 70};
+	world.walkingMask = 0x1C09;
+	world.bodyPattern = 1;
+	world.rooms.push_back({0, 0, Wide, Wide, std::vector<uint16_t>(Wide * Wide)});
+	world.rooms[0].nearPlayer = true;
+	const auto shut = [&](int x, int y) { world.rooms[0].cells[static_cast<size_t>(y) * Wide + x] = 1; };
+	const std::vector<Position> behind{{30, 70}, {32, 74}};
+
+	auto spot = Escape(world, Teleport, east, behind, 1);
+	Check(spot && spot->x == 40 + TeleportAim::AxisReach && spot->y == 70, "with nobody there a hop away goes as far as it can");
+	std::vector<Position> foes = behind;
+	foes.push_back({88, 70}); // a pack off the screen, where the hop would land
+	spot = Escape(world, Teleport, east, foes, 1);
+	Check(spot && Clearance(*spot, foes) >= FoeNear && spot->x > 60, "a pack at the far end is not hopped into: beside it or short of it");
+	for (int y = 0; y < Wide; ++y) if (y < 66 || y > 74) for (int x = 41; x < Wide; ++x) shut(x, y);
+	spot = Escape(world, Teleport, east, foes, 1);
+	Check(spot && Clearance(*spot, foes) >= FoeNear && spot->x < 70 && spot->x > 60, "in a corridor the hop is shorter");
+	foes.push_back({60, 70});
+	foes.push_back({75, 70});
+	spot = Escape(world, Teleport, east, foes, 1);
+	Check(spot && spot->x > 40, "with an enemy near every landing it still goes");
+	double most = 0;
+	for (int x = 43; x <= 88; ++x) for (int y = 60; y <= 80; ++y) if (TeleportAim::Lands(world, x, y)) most = std::max(most, Clearance({static_cast<double>(x), static_cast<double>(y)}, foes));
+	Check(std::abs(Clearance(*spot, foes) - most) < 1e-6, "to the one farthest from them");
+	Check(!Escape(world, Teleport, east, behind, TeleportAim::TeleportRefused), "a level that lets no Teleport has no landing");
+	Check(!Escape(world, Teleport, {0, -1}, behind, 1) || Escape(world, Teleport, {0, -1}, behind, 1)->y < 70, "it never goes back past the player");
+
+	for (const int skill : {SkillFacts::Leap, SkillFacts::LeapAttack, SkillFacts::Whirlwind}) {
+		spot = Escape(world, skill, east, behind, 0);
+		Check(spot && spot->x == 40 + SpotReach, "a leap away goes as far as leaps do, on any level");
+		spot = Escape(world, skill, east, {{30, 70}, {62, 70}}, 0);
+		Check(spot && spot->x > 42 && spot->x < 56, "and lands short of an enemy ahead");
+	}
+	for (int y = 0; y < Wide; ++y) shut(48, y);
+	spot = Escape(world, SkillFacts::Leap, east, behind, 0);
+	Check(spot && spot->x > 48, "a leap crosses a wall");
+	spot = Escape(world, SkillFacts::Whirlwind, east, behind, 0);
+	Check(spot && spot->x < 48, "a whirl does not");
+}
+
 // The single blow, and a key's first cast, wait for the character to be free (docs/skill-hotkeys.md).
 void FreeToAct() {
 	using namespace GroundItemLayout;
@@ -77,6 +129,7 @@ void FreeToAct() {
 int main() {
 	Choices();
 	Spots();
+	Escapes();
 	FreeToAct();
 	Passed();
 }

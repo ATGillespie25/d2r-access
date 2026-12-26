@@ -4,6 +4,7 @@
 #include "skill_facts.h"
 
 #include <optional>
+#include <vector>
 
 // Where the cast of a skill key goes: into a fight with an enemy, at the target's place, the way an
 // arrow or the key for away points, or where the player stands. Pure; docs/skill-hotkeys.md.
@@ -19,7 +20,7 @@ enum class Go {
 	NoTarget, // it needs a place to go, and none is pointed at
 	NoFoes,   // it is to go away, and there is nothing to get away from
 };
-struct Aim { Go go = Go::Here; Position way; };
+struct Aim { Go go = Go::Here; Position way; bool away = false; }; // away: `way` leads from the enemies (Escape)
 
 // The directions held with the key. `arrow`: the world way of the arrows. `away`: the key for away was held, and
 // `back`: the way back from the enemies, absent when there are none.
@@ -37,4 +38,13 @@ inline constexpr double SpotReach = 16;
 // `straight`: the way there has to be open too, for a skill that stays on the ground. None nearer
 // than TeleportAim::MinHop counts.
 std::optional<Position> Spot(const Radar::World& world, Position toward, double reach, bool straight);
+
+// An enemy this near a landing makes it a bad one: the distance from which the key for away flees (BackAway).
+inline constexpr double FoeNear = 20;
+// Where a hop of `skill` away from the enemies lands. Of all the ground it can reach on the side the unit vector `way`
+// points to, the spot nearest as far as it goes that way with no enemy within FoeNear; shorter hops and other headings
+// are thus tried in the order of how little they give up. With an enemy near every one it is the spot farthest from
+// them: the player still gets away from here. `foes`: every enemy known of, seen or not. `levelTeleport` as in
+// TeleportAim::Toward. None when there is no ground on that side.
+std::optional<Position> Escape(const Radar::World& world, int skill, Position way, const std::vector<Position>& foes, int levelTeleport);
 }
