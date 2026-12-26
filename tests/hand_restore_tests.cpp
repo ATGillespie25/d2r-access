@@ -224,6 +224,14 @@ int main() {
 		game.Now().left = Attack;
 		game.Key(FireBolt, Hand::Right);
 		Check(game.Next(1000).slot == 5, "which hand a slot goes to is remembered");
+		// Slot 5 is given Vigor of the left hand's list, and slot 2 Prayer of the right's again.
+		game.Now().right = Prayer;
+		(void)game.Next(100);
+		game.look.slots[2] = Vigor;
+		game.look.slots[4] = NoSkill;
+		game.Now().right = Vigor;
+		game.Key(FireBolt, Hand::Right);
+		Check(game.Next(1000).slot == 2, "but not of a skill put there since: the aura is not given up unasked");
 	}
 	{
 		Game game;

@@ -54,12 +54,12 @@ void Restore::Took(const Look& look) {
 }
 
 int Restore::SlotFor(const Look& look, const Debt& debt, Hand hand) const {
-	const uint8_t here = static_cast<uint8_t>(At(hand) + 1);
 	int found = -1;
 	for (size_t slot = 0; slot < Slots; ++slot) {
-		const uint8_t goes = goes_[look.secondSet][slot];
-		if (!Same(look.slots[slot], debt.want) || debt.tried[slot] || (goes && goes != here)) continue;
-		if (goes == here) return static_cast<int>(slot);
+		const Goes& goes = goes_[look.secondSet][slot];
+		const bool known = Same(goes.skill, debt.want);
+		if (!Same(look.slots[slot], debt.want) || debt.tried[slot] || (known && goes.hand != hand)) continue;
+		if (known) return static_cast<int>(slot);
 		if (found < 0) found = static_cast<int>(slot);
 	}
 	return found;
@@ -79,10 +79,10 @@ Answer Restore::Tick(const Look& look) {
 		const Hand other = Other(attempt_.hand);
 		const int want = debts[At(attempt_.hand)].want;
 		if (Same(look.hands.Of(attempt_.hand), want)) {
-			goes_[look.secondSet][static_cast<size_t>(attempt_.slot)] = static_cast<uint8_t>(At(attempt_.hand) + 1);
+			goes_[look.secondSet][static_cast<size_t>(attempt_.slot)] = {want, attempt_.hand};
 			attempt_.active = false;
 		} else if (Same(look.hands.Of(other), want) && !Same(attempt_.before.Of(other), want)) {
-			goes_[look.secondSet][static_cast<size_t>(attempt_.slot)] = static_cast<uint8_t>(At(other) + 1);
+			goes_[look.secondSet][static_cast<size_t>(attempt_.slot)] = {want, other};
 			Debt& moved = debts[At(other)];
 			if (moved.want == NoSkill) moved.want = attempt_.before.Of(other);
 			moved.ours = want;

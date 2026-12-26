@@ -71,7 +71,9 @@ private:
 	Attempt attempt_;
 	uint64_t castAt_ = 0;
 	bool begun_ = false; // the blow of the last cast was seen
-	// Which hand a slot goes to, as far as it was seen: 0 not known, 1 left, 2 right.
-	std::array<std::array<uint8_t, Slots>, 2> goes_{};
+	// Which hand a slot went to, by weapon set. It is the hand of the skill that stood in it then: another
+	// skill put there since goes where it was assigned.
+	struct Goes { int skill = NoSkill; Hand hand = Hand::Left; };
+	std::array<std::array<Goes, Slots>, 2> goes_{};
 };
 }
