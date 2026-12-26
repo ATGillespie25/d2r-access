@@ -66,6 +66,25 @@ int main() {
 	}
 	{
 		Requests requests;
+		const auto down = [](uint32_t) { return true; };
+		const auto up = [](uint32_t) { return false; };
+		(void)requests.Down(Command::Away, 'S');
+		requests.Released(Command::Away, down);
+		Check(requests.Held(Command::Away) && !requests.Down(Command::Away, 'S'), "a release reported while the key is down is not believed, nor its next repeat a new press");
+		requests.ReleaseLost(up);
+		Check(!requests.Held(Command::Away), "and the hold ends with the key, reported again or not");
+		(void)requests.Down(Command::Away, 'S');
+		requests.Released(Command::Away, up);
+		Check(!requests.Held(Command::Away), "a release of a key that is up ends the hold at once");
+		(void)requests.Down(Command::Away, 0);
+		requests.Released(Command::Away, down);
+		Check(!requests.Held(Command::Away), "and so does that of a device with no key");
+		(void)requests.Down(Command::Act, 'F');
+		requests.Released(Command::Act, down);
+		Check(!requests.Held(Command::Act), "a key that does its work once a press is believed, so that two quick presses are two");
+	}
+	{
+		Requests requests;
 		Check(requests.Down(Command::Act, 'F') && !requests.Down(Command::Act, 'F'), "a key that does its work once a press is down once");
 		Check(requests.Down(Command::QuestLog, 'Q') && requests.Down(Command::Attack, 'A'), "beside the others");
 		requests.Up(Command::Act);

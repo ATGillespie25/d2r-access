@@ -31,6 +31,9 @@ public:
 	// reports its releases.
 	bool Down(Command command, uint32_t key);
 	void Up(Command command);
+	// A release as the loader reports it. One of a hold whose key is still down is not believed: Shift pressed
+	// meanwhile may bring it. ReleaseLost, every update, ends that hold once the key is up.
+	void Released(Command command, bool (*down)(uint32_t key));
 	bool Held(Command command) const;
 	// Asks the update to begin what the hold does, and takes that request, once.
 	void Begin(Command hold);
