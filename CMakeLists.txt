@@ -282,6 +282,8 @@ add_library(d2r-access SHARED
 	src/keyboard_service.cpp
 	src/key_bindings.cpp
 	src/play_requests.cpp
+	src/skill_cast_plan.cpp
+	src/hand_restore.cpp
 	src/typing_guard.cpp
 	src/keyboard_console.cpp
 	src/teleport_probe.cpp
@@ -861,6 +863,12 @@ if(BUILD_TESTING)
 	add_test(NAME play-requests COMMAND play-requests-tests)
 	d2r_test(hold-stack-tests tests/hold_stack_tests.cpp)
 	add_test(NAME hold-stack COMMAND hold-stack-tests)
+	d2r_test(skill-cast-plan-tests tests/skill_cast_plan_tests.cpp src/skill_cast_plan.cpp)
+	target_link_libraries(skill-cast-plan-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME skill-cast-plan COMMAND skill-cast-plan-tests)
+	d2r_test(hand-restore-tests tests/hand_restore_tests.cpp src/hand_restore.cpp)
+	target_link_libraries(hand-restore-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME hand-restore COMMAND hand-restore-tests)
 	d2r_test(typing-guard-tests tests/typing_guard_tests.cpp src/typing_guard.cpp src/key_bindings.cpp)
 	target_link_libraries(typing-guard-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME typing-guard COMMAND typing-guard-tests)
