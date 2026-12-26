@@ -254,7 +254,7 @@ struct Table {
 	const char* tradePartnerUnknown;  // stands in for a name the roster does not give
 	const char* autoDetailEnabled;    // autodetail: the whole description on every highlight
 	const char* autoDetailDisabled;
-	const char* controlTooltipsEnabled;  // Ctrl+H: the controls among what autodetail reads
+	const char* controlTooltipsEnabled;  // Ctrl+S control-tooltips: the controls among what autodetail reads
 	const char* controlTooltipsDisabled;
 	const char* listSeparator; // joins the items of a spoken list
 	// Terrain overview: how far the level reaches around the player and how

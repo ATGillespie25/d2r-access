@@ -143,7 +143,7 @@ The tile-flag getters are not included, because the reader does not read tile fl
 Run these in the D2RLoader console. Results go to `<game>/d2rloader/logs/d2r-access.log`
 under `[automap]`, and speech says only that the log was written.
 
-Without the console: **Ctrl+J** (or `access-automap watch`) toggles a watch that
+`access-automap watch` toggles a watch that
 dumps once, then every 500 ms reads the tree headers and logs only changes. A
 level or layer switch logs a full dump, and new object/extra cells are logged as
 `[automap] new object ...`. Floor growth is summarized at most every 5 s. The

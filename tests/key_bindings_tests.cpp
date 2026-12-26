@@ -49,6 +49,13 @@ constexpr Today Layout[] = {
 	{"jump-player-previous", Key::Semicolon, Modifier::Shift, Command::PlayerPrevious, Menu::None},
 	{"jump-town-next", Key::Quote, Modifier::None, Command::TownNext, Menu::None},
 	{"jump-town-previous", Key::Quote, Modifier::Shift, Command::TownPrevious, Menu::None},
+	{"jump-enemy-nearest", Key::Tab, Modifier::Control, Command::EnemyNearest, Menu::None},
+	{"jump-unexplored-nearest", Key::H, Modifier::Control, Command::UnexploredNearest, Menu::None},
+	{"jump-loot-nearest", Key::J, Modifier::Control, Command::LootNearest, Menu::None},
+	{"jump-object-nearest", Key::K, Modifier::Control, Command::ObjectNearest, Menu::None},
+	{"jump-exit-nearest", Key::L, Modifier::Control, Command::ExitNearest, Menu::None},
+	{"jump-player-nearest", Key::Semicolon, Modifier::Control, Command::PlayerNearest, Menu::None},
+	{"jump-town-nearest", Key::Quote, Modifier::Control, Command::TownNearest, Menu::None},
 	{"act", Key::F, Modifier::None, Command::Act, Menu::None},
 	{"act-in-place", Key::F, Modifier::Shift, Command::ActInPlace, Menu::None},
 	{"keyboard-walk", Key::Home, Modifier::Shift, Command::WalkToTarget, Menu::None},
@@ -102,7 +109,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 52 + 26, "every key registered today is in the tables");
+	Check(all.size() == 59 + 22, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.
@@ -217,6 +224,21 @@ void ActsAndScreens() {
 	}
 }
 
+// Ctrl with a jump key: the nearest of its kind, in play alone.
+void TheNearestOfAKind() {
+	const std::pair<const char*, const char*> pairs[] = {{"jump-enemy-nearest", "keyboard-target-next"}, {"jump-unexplored-nearest", "jump-unexplored-next"},
+		{"jump-loot-nearest", "jump-loot-next"}, {"jump-object-nearest", "jump-object-next"}, {"jump-exit-nearest", "jump-exit-next"},
+		{"jump-player-nearest", "jump-player-next"}, {"jump-town-nearest", "jump-town-next"}};
+	for (const auto& [id, step] : pairs) {
+		const Verdict pressed = Press(Find(id), InPlay);
+		Check(Find(id).key.key == Find(step).key.key && Find(id).key.modifier == Modifier::Control, std::string(id) + " is Ctrl with the kind's own key");
+		Check(pressed.kept && pressed.hold == HoldChange::Once && pressed.command != Press(Find(step), InPlay).command,
+			std::string(id) + " is kept from the game, is no step, and is said once a press");
+		for (const Context& context : {InMenu, InSkillList, Context{.menu = true}, Context{}, Context{.playing = true, .typing = true}})
+			Check(Games(Press(Find(id), context)), std::string(id) + " does nothing in a menu or a text");
+	}
+}
+
 void ReleasesEndHolds() {
 	for (int bits = 0; bits < 1 << 10; ++bits) {
 		const auto on = [bits](int bit) { return (bits >> bit & 1) != 0; };
@@ -239,6 +261,7 @@ int main(int count, char** arguments) {
 	TheSettingsList();
 	ATextGetsItsKeys();
 	ActsAndScreens();
+	TheNearestOfAKind();
 	ReleasesEndHolds();
 	Passed();
 }

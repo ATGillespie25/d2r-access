@@ -432,25 +432,12 @@ void Tick(const D2RL::PluginContext* context) {
 		(void)NativeActions::Halt();
 	}
 
+	JumpService::Run(state, command);
 	if (attack) CombatService::BeginFight(context, state, Hand::Left, now);
 	else if (cast) CombatService::BeginFight(context, state, Hand::Right, now);
 	switch (command) {
 	case Command::Act:        ActService::Begin(state, false, now); break;
 	case Command::ActInPlace: ActService::Begin(state, true, now); break;
-	case Command::TargetNext: JumpService::Step(state, Jump::Kind::Enemy, 1); break;
-	case Command::TargetPrevious: JumpService::Step(state, Jump::Kind::Enemy, -1); break;
-	case Command::UnexploredNext: JumpService::Step(state, Jump::Kind::Unexplored, 1); break;
-	case Command::UnexploredPrevious: JumpService::Step(state, Jump::Kind::Unexplored, -1); break;
-	case Command::LootNext: JumpService::Step(state, Jump::Kind::Loot, 1); break;
-	case Command::LootPrevious: JumpService::Step(state, Jump::Kind::Loot, -1); break;
-	case Command::ObjectNext: JumpService::Step(state, Jump::Kind::Object, 1); break;
-	case Command::ObjectPrevious: JumpService::Step(state, Jump::Kind::Object, -1); break;
-	case Command::ExitNext: JumpService::Step(state, Jump::Kind::Exit, 1); break;
-	case Command::ExitPrevious: JumpService::Step(state, Jump::Kind::Exit, -1); break;
-	case Command::PlayerNext: JumpService::Step(state, Jump::Kind::Player, 1); break;
-	case Command::PlayerPrevious: JumpService::Step(state, Jump::Kind::Player, -1); break;
-	case Command::TownNext: JumpService::Step(state, Jump::Kind::Townsfolk, 1); break;
-	case Command::TownPrevious: JumpService::Step(state, Jump::Kind::Townsfolk, -1); break;
 	case Command::WalkToTarget:   MovementService::BeginWalk(state); break;
 	case Command::Explore:        if (JumpService::Nearest(state, Jump::Kind::Unexplored)) ActService::Begin(state, false, now); break;
 	case Command::Retreat:        MovementService::BeginRetreat(state); break;

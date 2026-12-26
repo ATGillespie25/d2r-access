@@ -40,8 +40,8 @@
 namespace D2RAccess::GroundItemService {
 namespace {
 using Kind = D2RL::Lifecycle::GameplayEventKind;
-enum class Command { None, SpeechOn, SpeechOff, SpeechToggle, SoundOn, SoundOff, SoundToggle, ExitsOn, ExitsOff, ExitsToggle,
-	ChestsOn, ChestsOff, ChestsToggle, ChestsDump, DoorsOn, DoorsOff, QuestsOn, QuestsOff, StashOn, StashOff, Status };
+enum class Command { None, SpeechOn, SpeechOff, SpeechToggle, SoundOn, SoundOff, ExitsOn, ExitsOff, ExitsToggle,
+	ChestsOn, ChestsOff, ChestsDump, DoorsOn, DoorsOff, QuestsOn, QuestsOff, StashOn, StashOff, Status };
 struct Lifecycle { bool ready = false; uint32_t player = 0; uint64_t session = 0, revision = 0; };
 std::mutex g_mutex;
 Lifecycle g_state;
@@ -294,8 +294,7 @@ bool Register(const D2RL::PluginContext* context) {
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
 		struct Shortcut { const KeyDefault& key; Command command; };
-		for (const auto& shortcut : {Shortcut{ServiceKeys::ItemSpeech, Command::SpeechToggle}, Shortcut{ServiceKeys::ItemSounds, Command::SoundToggle},
-			Shortcut{ServiceKeys::ExitSounds, Command::ExitsToggle}, Shortcut{ServiceKeys::ChestSounds, Command::ChestsToggle}}) {
+		for (const auto& shortcut : {Shortcut{ServiceKeys::ItemSpeech, Command::SpeechToggle}, Shortcut{ServiceKeys::ExitSounds, Command::ExitsToggle}}) {
 			const auto action = Registration(shortcut.key, Action, reinterpret_cast<void*>(shortcut.command));
 			D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
 			if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
@@ -306,7 +305,7 @@ bool Register(const D2RL::PluginContext* context) {
 	AsyncLog::InfoF(context, "[items] containers enabled=%u doors enabled=%u", g_chests, g_doors);
 	(void)context->RegisterConsoleCommand("access-items", Console,
 		"Ground items: on|off|sound-on|sound-off|exits-on|exits-off|chests-on|chests-off|chests-dump|doors-on|doors-off|quests-on|quests-off|stash-on|stash-off|status."
-		" Ctrl+I speech, Ctrl+L item loops, Ctrl+P exit loops, Ctrl+K container loops.");
+		" Ctrl+I speech, Ctrl+P exit loops.");
 	(void)ItemAudio::Start(context);
 	return true;
 }
@@ -316,8 +315,8 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		g_speech = command == Command::SpeechOn || (command == Command::SpeechToggle && !g_speech);
 		ScreenReader::Speak(GroundItemText::Enabled(g_speech), true);
 	}
-	if (command == Command::SoundOn || command == Command::SoundOff || command == Command::SoundToggle) {
-		g_sound = command == Command::SoundOn || (command == Command::SoundToggle && !g_sound);
+	if (command == Command::SoundOn || command == Command::SoundOff) {
+		g_sound = command == Command::SoundOn;
 		if (!g_sound) ItemAudio::Silence();
 		g_entitiesRead = 0;
 		ScreenReader::Speak(GroundItemText::SoundEnabled(g_sound), true);
@@ -328,8 +327,8 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		g_entitiesRead = 0; // refresh on the next poll
 		ScreenReader::Speak(GroundItemText::ExitSoundEnabled(g_exits), true);
 	}
-	if (command == Command::ChestsOn || command == Command::ChestsOff || command == Command::ChestsToggle) {
-		g_chests = command == Command::ChestsOn || (command == Command::ChestsToggle && !g_chests);
+	if (command == Command::ChestsOn || command == Command::ChestsOff) {
+		g_chests = command == Command::ChestsOn;
 		if (!g_chests) g_containers.clear();
 		g_entitiesRead = 0;
 		ScreenReader::Speak(GroundItemText::ChestSoundEnabled(g_chests), true);

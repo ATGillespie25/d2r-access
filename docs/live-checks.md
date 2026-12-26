@@ -27,7 +27,7 @@ An install that already existed keeps its old radar setting; turn it off with Ct
 
 Turn the loot filter off (LB on the controller) unless a step says otherwise.
 
-1. At load the log says `[keyboard] 52 of 52 keys registered`, and nothing about a key bound to something else.
+1. At load the log says `[keyboard] 59 of 59 keys registered`, and nothing about a key bound to something else.
 2. In the Rogue Encampment, press apostrophe several times. Each townsperson is named once, nearest first, as "Akara,
    up, 12"; past the last, "Start" and the nearest. Shift+apostrophe goes back, and past the first says "End". You never
    move.
@@ -47,7 +47,10 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 10. With a friend in the same area, press semicolon. When they are alone, a second press says "Start". With nobody there:
     "No players".
 11. Press J in the inventory: it still reads the description. Alt+K, Alt+L and Alt+J go through the tutorial's messages.
-12. Listen for a pause between a press of K, L or H and the voice in a large level such as the Flayer Jungle, and keep the
+12. Step a few monsters out with Tab, then press Ctrl+Tab: the nearest is named, and named again at each press. Tab then
+    goes on to the second nearest, not twice at one press. Hold Ctrl+Tab: it is said once. The same with Ctrl and H, J, K,
+    L, semicolon and apostrophe. In a menu and in chat none of them does anything.
+13. Listen for a pause between a press of K, L or H and the voice in a large level such as the Flayer Jungle, and keep the
     log if there is one. These presses read the whole level afresh.
 
 ## The act key and the Alt row

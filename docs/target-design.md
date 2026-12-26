@@ -38,6 +38,9 @@ been agreed. Dates are when a decision was made.
     current target and walks into range if it must. Shift with a skill key casts without walking.
   - Right: H unexplored, J loot, K objects, L exits, semicolon players, apostrophe townsfolk.
   - Shift with Tab or a right-hand key goes back one. The scanner's page keys stay for browsing.
+  - One key per kind always takes the nearest, wherever the player is in a list. Decided by the owner, 2026-12-26, with
+    Ctrl+Tab for enemies. Ctrl with H, J, K, L, semicolon and apostrophe for the others is our choice. The switches on
+    Ctrl+H, J, K and L went to the settings list and the console. The accent key stays the game's, for the belt.
   - It displaces the game's S (right-hand skill list) and F, which nobody has identified yet, and the mod's
     Shift+S (left-hand list), K and L (tutorial messages). The skill keys displace the quest log (Q), run
     toggle (R) and character screen (C), and whatever E and G do. All of these need new keys.
@@ -58,7 +61,8 @@ Surveyed 2026-12-25 by reading, not in a live game.
 
 1. One current target. Every way of choosing sets it, and every action reads it. Built.
 2. A jump selects the nearest of its kind and speaks it. Pressing it again goes to the next nearest. It never
-   moves the character, because looking must be safe. That includes unexplored ground. Built for the keyboard.
+   moves the character, because looking must be safe. That includes unexplored ground. Built for the keyboard, with
+   Ctrl for the nearest again.
 3. One act key does the natural thing: attack an enemy, pick up loot, use an object, talk, take an exit, walk
    to a player. A second key only walks there.
 4. Every action reports its outcome: arrived, blocked, out of reach or target lost.

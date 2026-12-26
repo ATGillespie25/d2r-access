@@ -3,7 +3,7 @@
 
 // Diagnostics for the read-only automap reader (native_automap.h): the console
 // command "access-automap status|dump|watch" logs what the stock automap holds
-// for the current level, and Ctrl+J toggles a watch that logs each change.
+// for the current level, and `watch` toggles one that logs each change.
 // Nothing here changes navigation or the scanner.
 namespace D2RAccess::AutomapService {
 bool Register(const D2RL::PluginContext* context);

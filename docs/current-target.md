@@ -25,6 +25,8 @@ and leaves the target as it was. The character never moves for it. `src/jump.*` 
 
 - **The order** is made afresh at each press, nearest first. A press goes on to the nearest thing not heard yet, so two that
   change places are each heard once. Shift goes back over what was heard. What is gone is passed over, both ways.
+- **Ctrl with a jump key** starts at the nearest at once, wherever the pass was, and says it again even when it is the target
+  already. The next plain press goes on outward from it. For H the nearest is the first by its own order, below.
 - **The ends** are said: past the last "Start" and the nearest, back past the first "End" and the farthest. A thing that is
   alone says "Start" at every press after the first.
 - **After 10 seconds**, on another kind or in another level, the next press starts at the nearest, whichever way it goes. What

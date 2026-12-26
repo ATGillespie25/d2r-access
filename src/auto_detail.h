@@ -13,12 +13,9 @@ struct PluginContext;
 // highlight when toggled on".
 namespace D2RAccess::AutoDetail {
 
-bool Register(const D2RL::PluginContext* context);
-void Unregister();
-
 bool Enabled();
 
-// Ctrl+H, autodetail's subtoggle: whether the controls the highlighted thing
+// Autodetail's subtoggle, in the Ctrl+S list too: whether the controls the highlighted thing
 // offers ("A: Pick Up") are among what autodetail reads, always last
 // (control_hints.h). On by default. Off, or with autodetail off, they wait for
 // right stick down.

@@ -1,12 +1,8 @@
 #include "automap_service.h"
-#include "input_actions.h"
-#include "service_keys.h"
 #include "async_log.h"
 #include "native_automap.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
-
-#include <D2RLPlugin/input.h>
 
 #include <algorithm>
 #include <array>
@@ -25,8 +21,6 @@ using Clock = std::chrono::steady_clock;
 enum class Command { None, Status, Dump, Watch };
 std::atomic<Command> g_command{Command::None};
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::InputService* g_input = nullptr;
-std::vector<D2RL::Input::ActionHandle> g_actions;
 // A shared layer can hold every object of an act; the log stays readable.
 constexpr size_t MaxLoggedCells = 2048;
 // The watch reads only the four tree headers on this cadence.
@@ -163,13 +157,6 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 	else return D2RL::ConsoleCommandResult::InvalidArguments;
 	return D2RL::ConsoleCommandResult::Handled;
 }
-
-auto Action(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void*) noexcept -> D2RL::Input::ActionResult {
-	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize) || event->kind != D2RL::Input::ActionEventKind::Pressed)
-		return D2RL::Input::ActionResult::Ignored;
-	g_command = Command::Watch;
-	return D2RL::Input::ActionResult::Handled;
-}
 }
 
 bool Register(const D2RL::PluginContext* context) {
@@ -177,13 +164,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	// The command stays registered when the check fails, so status can say why.
 	(void)context->RegisterConsoleCommand("access-automap", Console,
-		"Read-only automap diagnostics: status|dump|watch. Ctrl+J toggles the watch.");
-	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
-		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		const auto action = Registration(ServiceKeys::AutomapWatch, Action);
-		D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
-		if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
-	}
+		"Read-only automap diagnostics: status|dump|watch.");
 	return NativeAutomap::Initialize(context);
 }
 
@@ -211,10 +192,6 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 void Unregister() {
-	if (g_context && g_input)
-		for (const auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
-	g_actions.clear();
-	g_input = nullptr;
 	g_context = nullptr;
 	g_command = Command::None;
 	g_watch = false;

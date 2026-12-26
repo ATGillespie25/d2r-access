@@ -119,6 +119,22 @@ void NewPass() {
 	Check(player.Press(1, Kind::Enemy, 2, 3) == "A", "a cleared pass begins at the nearest");
 }
 
+void AlwaysTheNearest() {
+	auto player = Among({A, B, C});
+	const auto nearest = [&] { // as JumpService::Nearest asks
+		player.pass.Clear();
+		player.held.reset();
+		return player.Next();
+	};
+	Check(player.Next() == "A" && player.Next() == "B" && player.Next() == "C", "at the end of the list");
+	Check(nearest() == "A" && nearest() == "A", "the nearest, and the same again, with no word of an edge");
+	Check(player.Next() == "B" && player.Next() == "C", "the plain key goes on outward from it");
+	player.world = {B, A, C};
+	Check(nearest() == "B" && player.Next() == "A", "what is nearest now is taken, and all others are to be heard");
+	player.world.clear();
+	Check(nearest() == "none", "none is said");
+}
+
 void GoesOnFromAnothersChoice() {
 	auto player = Among({A, B, C});
 	const auto choose = [&](const Entity& entity) {
@@ -253,6 +269,7 @@ int main() {
 	VanishedOnes();
 	AloneOrNone();
 	NewPass();
+	AlwaysTheNearest();
 	GoesOnFromAnothersChoice();
 	Lookalikes();
 	WhatEachOffers();
