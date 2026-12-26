@@ -44,8 +44,9 @@ public:
 	// ---- who has the character ----
 	// The keys down, and those pressed since the last update. The one that has the character now.
 	Key Update(Keys down, Keys pressed);
-	// Out of play every key is let go of until it is pressed again.
-	void Leave();
+	// Out of play every key is let go of until it is pressed again. True when the hold had the character on its
+	// way, which is then to be stopped.
+	bool Leave(bool ours);
 	// After what the other keys began.
 	Turn Take(const Now& now);
 	void Drop();

@@ -23,7 +23,8 @@ void Reset() noexcept;
 
 // ---- every update, in this order ----
 // Takes in the keys that are down. True when the arrows have the character: they are held, and nothing
-// was pressed after them. Out of play every key held is let go of, until it is pressed again.
+// was pressed after them. Out of play every key held is let go of, until it is pressed again,
+// and a character that W or S had on its way is stopped.
 bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool inPlay, uint64_t now);
 // The arrows' turn: a step the way they point, when one is due. True when the character was sent.
 bool Step(const Lifecycle& state, uint64_t now);

@@ -12,10 +12,11 @@ Proved by simulated chases in `tests/back_away_tests.cpp`. Not tried in the game
   ask for nothing.
 - F, a jump, a held attack or Ctrl+R pressed meanwhile has the character until it is done; then a W or S still held
   resumes. For F, done means that what came of it was said. S waits a second for that at most, because a portal may take
-  five to be refused; W waits. Pressed afresh, either takes over at once, and nothing is said of the other's order. An attack that was cut short by W or S goes on once neither of them nor an arrow is
-  held and nothing else is under way, if its key is still held.
-- End, a menu or a line of chat ends the hold: the key does nothing more until it is pressed again. So does another area
-  for W, whose target stayed behind: only the area's name is heard. S goes on.
+  five to be refused; W waits. Pressed afresh, either takes over at once, and nothing is said of the other's order.
+- An attack that was cut short by W or S goes on once neither of them nor an arrow is held and nothing else is under way,
+  if its key is still held.
+- End, a menu, a line of chat or another window ends the hold and stops the character: the key does nothing more until it
+  is pressed again. So does another area for W, whose target stayed behind: only the area's name is heard. S goes on.
 - Shift with either key is the same key. It is down whenever a skill is cast in place.
 - A device without keys holds them with `KeyboardService::Hold(Play::Command::Away, true)` and lets go with `false`.
   `access-actions toward` and `away` hold them for 2 seconds. The log's lines begin with `[steer]`.

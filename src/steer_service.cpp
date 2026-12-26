@@ -300,7 +300,8 @@ bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool in
 	SteerKeys::Held::Keys pressed{.toward = requests.TakeBegun(Command::Toward), .away = requests.TakeBegun(Command::Away)};
 	if (!inPlay) {
 		g_arrows = {};
-		g_hold.Leave();
+		// Else the character runs on to the last order, blind to what is there, behind the menu.
+		if (g_hold.Leave(MovementService::CurrentMode() == Mode::Steer)) (void)NativeActions::Halt();
 		return false;
 	}
 	if (const Command hold = g_try.exchange(Command::None); hold != Command::None) {
@@ -372,7 +373,7 @@ void Reset() noexcept {
 	Drop();
 	g_try = Command::None;
 	g_arrows = {};
-	g_hold.Leave();
+	(void)g_hold.Leave(false);
 	g_walk.Stop();
 	g_walker.Stop();
 	g_watch.Clear();

@@ -18,10 +18,11 @@ Key Hold::Update(Keys down, Keys pressed) {
 	return keys_.Current();
 }
 
-void Hold::Leave() {
+bool Hold::Leave(bool ours) {
 	keys_.Drop();
 	doing_ = Key::None;
-	cutFight_ = gaveBack_ = moving_ = false;
+	cutFight_ = gaveBack_ = false;
+	return std::exchange(moving_, false) && ours;
 }
 
 // W's target stayed behind: held on, the key would answer for a place nobody asked about, over the new area's

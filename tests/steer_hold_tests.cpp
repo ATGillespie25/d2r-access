@@ -172,6 +172,24 @@ void Acting() {
 	}
 }
 
+// A menu, a dialogue or another window in front.
+void Leaving() {
+	Play play{.fightHeld = true};
+	play.Begins(Owner::Fight);
+	play.Press(&Keys::away);
+	play.hold.Ordered();
+	Check(play.hold.Leave(true) && !play.hold.Leave(true), "the character on its way is stopped, once");
+	play.now.owner = Owner::Nobody;
+	Check(play.Update().what == Do::Nothing && play.Update().what == Do::Nothing && play.now.owner == Owner::Nobody,
+		"back in play neither the key held on nor the fight goes on");
+	play.Release(&Keys::away);
+	play.Press(&Keys::away);
+	Check(!play.hold.Leave(true), "one that stands is not stopped");
+	play.Press(&Keys::away);
+	play.hold.Ordered();
+	Check(!play.hold.Leave(false), "nor one that something else sent on its way");
+}
+
 // Another level: what was under way ended with the one before.
 void Borders() {
 	const auto cross = [](Play& play, int level) { play.now.level = level; play.now.owner = Owner::Nobody; return play.Update(); };
@@ -281,6 +299,7 @@ void Unread() {
 int main() {
 	WhoHasIt();
 	Acting();
+	Leaving();
 	Borders();
 	Toward();
 	Away();
