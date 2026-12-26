@@ -7,7 +7,8 @@ radar geometry or radar playback.
 
 ## Behavior and controls
 
-Both features start enabled. **Ctrl+I** toggles proximity speech; **Ctrl+L**
+Item loops start enabled; proximity speech starts off, since the jumps and [drops](#drops) replace it.
+**Ctrl+I** toggles proximity speech; **Ctrl+L**
 toggles item loops; **Ctrl+P** level exit loops; **Ctrl+K** container loops
 ([below](#container-loops)). Console:
 `access-items on|off|sound-on|sound-off|exits-on|exits-off|chests-on|chests-off|chests-dump|status`.
@@ -88,6 +89,18 @@ stop the applicable voices. Nonpausing inventory keeps the cues running and
 defers proximity speech. The worker expires a snapshot after 300 ms even if UI
 polling stops. Audio updates occur on its own thread; file loading and playback
 never block a UI callback. Missing/bad audio files leave item speech usable.
+
+## Drops
+
+Good loot is said as it lands on screen, because friends can take it (`src/drops.*`,
+[the speech design](speech-design.md#105-drops)): "unique, Ring, right. 3 more". The best leads, with its direction.
+
+- **What:** quest items, runes, sets, uniques, rares and crafted items. `drop-speech` in the settings list has four values:
+  magic and better, rare and better (the default), sets and uniques, off. It is apart from proximity speech.
+- **What isn't:** what already lay there on joining, changing area or teleporting, and what the player drops. The last
+  is told by the item's id, which is INFERRED to stay the same from the hand to the ground.
+- **When:** `SettleMs` (300 ms) after the last of a pile, `MergeMs` (1 s) at most, within `OnScreen` (24 units).
+- **Gold** picked up is summed over 2 seconds, "450 gold", with `gold-speech` (on).
 
 ## Container loops
 

@@ -37,10 +37,11 @@ waited for `OverrunMs` (5 s) past that guess.
 be cut off", `SayWhole`, `ScreenReader::Lead` and `Urge`. The reader's silence ends the hold early. A held
 phrase that comes while another holds waits its turn, and its own hold starts when it is said.
 
-**Danger** is the player's own life falling to 10 percent or under (`SpeechPriority::Danger`). It cuts in
+**Danger** is the player's own life falling through 25 or 10 percent (`Vitals::DangerPercent`,
+`SpeechPriority::Danger`). It cuts in
 on everything at once, held phrases and the tutorial's included. An answer that comes before the reader
-has begun it follows it, and other news, the tutorial too, lets it finish. Urgent mana and mercenary life
-still cut in, but wait for a held phrase. Only the player's own setting, life alerts "waits its turn",
+has begun it follows it, and other news, the tutorial too, lets it finish. Mana and mercenary life are
+plain news. Only the player's own setting, life alerts "waits its turn",
 makes danger wait.
 
 **What danger cuts off.** Held news that was not heard whole goes back to the front of the line and is said
@@ -66,6 +67,7 @@ kind (`[speech] queued, quest: ...`). These lines follow when something becomes 
 | `[speech] silent, replaced, <kind>: ...` | news replaced by newer news about the same |
 | `[speech] silent, stale, <kind>: ...` | news that expired |
 | `[speech] silent, game left, <kind>: ...` | news of a game that is over |
+| `[speech] silent, switched off, <kind>: ...` | news the player's settings, or a quiet default, leave unsaid |
 | `[speech] silent, game voice, dialogue: ...` | townsfolk's words left to the game's own voice ([native UI](native-ui.md)); never queued |
 | `[speech] cut off, to be said again, <kind>: ...` | news that went back to wait |
 
@@ -77,40 +79,40 @@ off, and no line says how much of it was heard.
 | Level | Delivery |
 |---|---|
 | waits its turn | waits for the reader to finish |
-| cuts in when urgent | what the mod decided before the menu existed: interrupts only when the caller marks the phrase urgent (the vitals meter's, the boss life meter's and the place tracker's own `interrupt` flags); otherwise waits |
+| cuts in when urgent | interrupts only when the caller marks the phrase urgent (life as danger, a place asked for by a key); otherwise waits |
 | cuts in | always interrupts, unless a held phrase has the word; a later interruption can still cut it off |
 | cuts in and cannot be cut off | interrupts and holds for `SpeechPriority::HoldMs` (1.5 s); only danger cuts it off, and then it is said again |
 
 ## Kinds and defaults
 
-The defaults reproduce the behaviour before the menu, except status endings, which the tester
-asked to cut in, and arrivals (2026-10-21): at the Cathedral's doors the door's name, said as the
-cursor came onto it, cut "Arrived at Cathedral" off; held, the name follows it.
+Almost everything waits its turn, as [the speech design](speech-design.md#25-tiers-and-interrupt-budget)
+decides. Testers of upstream had asked for effects, endings, durability and the tutorial to cut in or not be cut
+off; that was in the way of the one thing that is danger. A level the player has chosen in the settings is kept.
 
 | Kind | Where it is spoken | Default |
 |---|---|---|
-| Status effects beginning | `vitals_service.cpp` `AnnounceEffects` | cannot be cut off |
-| Status effects ending (and the shrine's end) | same, and the shrine check | cuts in |
-| Life and mana alerts (mercenary life, its level) | `vitals_service.cpp` `Announce` | when urgent |
-| Boss life | `boss_life_service.cpp` | when urgent |
-| Enemy names (the HUD target plate) | `world_label_reader.cpp`, said by `interaction_reader.cpp` | when urgent (queued) |
-| Game messages ("X was slain", level-up and other notices) | `game_text_reader.cpp` notices | when urgent (queued) |
-| Quest updates | `quest_service.cpp` | when urgent (queued) |
+| Status effects beginning | `vitals_service.cpp` `AnnounceEffects` | waits |
+| Status effects ending (and the shrine's end) | same, and the shrine check; harmful effects' only with `status-end-alerts` on | waits |
+| Life and mana alerts (mercenary and party life, the mercenary's level) | `vitals_service.cpp` `Announce` | when urgent |
+| Boss life | `boss_life_service.cpp` | waits |
+| Enemy names (the HUD target plate) | `world_label_reader.cpp`, said by `interaction_reader.cpp` | waits |
+| Game messages ("X was slain", level-up and other notices) | `game_text_reader.cpp` notices | waits |
+| Quest updates | `quest_service.cpp` | waits |
 | Places | `place_service.cpp` `Announce` | when urgent |
-| Items on the ground | `ground_item_service.cpp` nearby items | when urgent (queued) |
-| Tutorial | `tutorial_service.cpp`, a message whole (`SayWhole`, `first`: it cuts in even on a phrase another holds, but not on danger) | cannot be cut off (the user, 2026-11-02: it was "waits its turn"); the hold ends as the reader goes silent |
-| Arrivals at a target ("Arrived at X": the beacon's and the route's) | `beacon_service.cpp` `AnnounceArrival` | cannot be cut off |
-| Durability alerts (low or broken equipment) | `vitals_service.cpp` `SweepDurability` | cannot be cut off |
+| Items on the ground | `ground_item_service.cpp`: drops, gold and nearby items | waits |
+| Tutorial | `tutorial_service.cpp`, a message whole (`SayWhole`) | waits; once begun it is held, and the hold ends as the reader goes silent |
+| Arrivals at a target ("Arrived at X": the beacon's and the route's) | `beacon_service.cpp` `AnnounceArrival` | cuts in |
+| Durability alerts (low or broken equipment) | `vitals_service.cpp` `SweepDurability` | waits |
 
 Menus, focus and window changes are not in the list: they interrupt because they are context
-changes (§9 of the playbook). "You are fortified" stays queued so it follows the status ending.
+changes (§9 of the playbook).
 
 News outside the list goes straight to `ScreenReader::Tell`: trades, the nearest townsperson, places found,
 the way on after a detour, gold and items moved, a secret door's draught, a quest seal, low ammunition,
 stamina and gait, potions, charges lost, the fight's current target, an item left in the hand, key changes
 not applied, and hints said only once.
 
-Each entry is saved as `priority-<kind>` in `settings.txt`. A status effect's end is now said
+Each entry is saved as `priority-<kind>` in `settings.txt`. A status effect's end is said
 `StatusEffects::EndHoldMs` (500 ms, was 1 s) after the state goes, the window in which a re-applied
 chill or poison still counts as the same effect.
 
@@ -124,4 +126,4 @@ cannot be cut off". Log: `[quest] eclipse said`.
 **The eclipse is never cut off (2026-10-30).** In a fight speech never paused, the wait ran out and
 the next enemy's name cut the eclipse off. Once due it is said by `SpeechPriority::SayWhole`: it
 cuts in (waits, if Quest updates "waits its turn") and holds later speech for `SpokenMs` of its
-text, 60 ms a character, `HoldMs` at least.
+text, 60 ms a character, `HoldMs` at least. By default quest updates wait, so it now waits and is then held.

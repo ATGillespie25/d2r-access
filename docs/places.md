@@ -1,6 +1,7 @@
 # Named places (2026-10-02)
 
-Walking into a named part of the map speaks it, without interrupting:
+Walking into a named part of the map speaks it, without interrupting. Off by default (`places` in the settings
+list, `access-places on`): inside an area it is atmosphere, and an area's own name is always said.
 
 > *"taberna, barra"* … *"cocina"* … *"fuera, puestos"* … *"puente"*
 
@@ -124,8 +125,7 @@ row per line (`#` wall, `.` floor, `?` not streamed, `@` the player), with the t
   `act2_bigcliff_stairs/stairs_right01`, `stairs_left01`). It is also a tracker entry ("object"):
   `Places::Tracked` features of the maps of the loaded rooms (`NativeWorld::LoadedRooms`, the near
   lists) become scanner entities with no unit (`PlaceService::MapLandmarks`, `Entity::mapLandmark`),
-  kept with the map like exits (`MapSurvey::Fixed`), so the first sight says "The radar has logged
-  a new place: stairs".
+  kept with the map like exits (`MapSurvey::Fixed`), so the first sight says "Found, stairs".
 - Prefab placements count too (`pf_town_blacksmith01` is Charsi's forge, at her spawn in all four
   camp layouts; Akara's tent; Gheed's wagon; Kurast bar counters; Barracks cells).
 - The palace, harem and other indoor levels have landmarks but no interior volume of their own.

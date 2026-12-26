@@ -8,6 +8,9 @@ announced: the right-stick scanner (`docs/entity-scan.md`) remains the
 tool for those. Requested on 2026-09-16 because story NPCs got lost while the
 player was busy killing and looting.
 
+Off by default: the townsfolk jump gives the same answer when it is wanted. The chime for a quest mark over
+someone's head still plays with it off.
+
 ## Behaviour
 
 - Polls every `Settings::intervalMs` (500 ms) from the UI tick, only while the
@@ -20,8 +23,7 @@ player was busy killing and looting.
   remembered NPC is spoken **once**, the first time it is the nearest; the
   others speak when they become nearest. Leaving and re-entering range speaks
   again. Menus and dialogues do not reset the memory; a new level/game does.
-- Wording (`NpcProximity::Describe`, shares the scan's distance phrase and
-  [spoken directions](radar-readings.md#spoken-directions-2026-10-13)): `Kashya, 12 units, right`;
+- Wording (`NpcProximity::Describe`, the jumps' own `TargetReadout::Say`): `Kashya, right, 12`;
   within 1.5 units `Charsi, here`. Spoken with `interrupt = false`.
 - `line_of_sight = true` by default: the NPC must have the scan's terrain-layer
   line of sight before it counts as seen. Set it to `false` to hear NPCs walls

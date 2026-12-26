@@ -113,8 +113,7 @@ Directional lowering applies to both pips. Live listening remains pending.
 - **Radar readout** (Ctrl+T): `sin explorar` after a marked direction.
 - `Strings::Table::wayUnexplored`, `terrainPercent`; `radarTest` extended. Thirteen languages.
 - **New place** (2026-09-25): the first time the scanner lists an exit on a map it says
-  `El radar ha registrado una salida nueva: Cementerio`; a waypoint or the stash says `un lugar
-  nuevo`. Queued, not interrupting. The gate is `TerrainService::RememberPlaces`: a place whose
+  "Found, Graveyard", as it does for a waypoint or the stash; a quest object is "Found, quest, ...". Queued, not interrupting. The gate is `TerrainService::RememberPlaces`: a place whose
   identity is already on the map's list (restored from `explored.dat` or seen before) is known, and
   the exit back to the level the player came from (`ExploredStore::Classify`, `Novelty::WayBack`) is
   where they came in, not a find. Both are still remembered and logged (`(way back)`).

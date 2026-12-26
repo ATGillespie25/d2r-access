@@ -5,10 +5,9 @@ Mephisto, Diablo and the like as it falls, the way the player's own is.
 
 ## Behaviour
 
-- Same steps as the player's life (`Vitals::Steps`, [vitals](vitals.md)): 75,
-  50, every 10 down to 10, then every point. The real percentage is spoken
-  ("Andariel, 74 por ciento"), a critical fall interrupts, healing across a
-  step is said queued, and death is said once as 0.
+- Spoken as it falls through 75, 50, 25 and 10 percent (`Vitals::BossSteps`), with the real percentage:
+  "Andariel, 74 percent". Healing says nothing, and a step is armed again 10 points above it. Death is
+  "Dead, Andariel". It never cuts in.
 - The first reading of a boss is only a baseline, so seeing one says nothing
   until it is hurt. A boss that unloads is forgotten and baselined again.
 - Every loaded boss is followed apart; two crossing in one poll form one

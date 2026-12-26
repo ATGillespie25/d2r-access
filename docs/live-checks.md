@@ -68,8 +68,35 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 ## Speech queue
 
 - In a busy fight, press Tab quickly several times. Waiting news, such as a quest update, is still spoken after.
-- Let life fall to 10 percent. The warning cuts in at once, whatever is being said.
+- Let life fall through 25 and then 10 percent. "Life 23" cuts in at once, whatever is being said.
 - Listen for the gap between two pieces of news in a row. It should be about half a second.
+
+## The tightened speech
+
+Settings that were never touched take the new defaults by themselves.
+
+1. **Life:** take damage in a fight. "Life 48" waits its turn, 25 and 10 cut in, and healing says nothing. Is 25
+   the right line, or does it cut in too often? Press the life key: "Life 23, 47 of 203", then any poison or curse.
+2. **Mana:** cast until it is low. One "Mana 18", and nothing more until it has been well up again.
+3. **Effects:** get poisoned and cursed. "Poisoned", the curse's name, and no word when they end.
+4. **Drops:** kill a champion or open a good chest. Rares, sets, uniques and runes are said once as they land,
+   with a direction, and white items are not. Teleport or change area: what lay there already is not said.
+5. **Your own drop:** drop a rare from the bag. It must not be said as a drop. If it is, the game gives the item a new
+   id on the ground: keep the log.
+6. **Gold:** pick up several piles in a row. One "450 gold", about two seconds after the last.
+7. **Quiet places:** walk past townsfolk, items and named places. Nothing is said, and the area's own name still is. If
+   items are still named as the controller's own target passes over them, say whether that helps.
+8. **Bosses:** Rakanishu or Blood Raven. The life at 75, 50, 25 and 10 percent, then "Dead" and the name.
+9. **Mercenary and friends:** let the mercenary fall under a quarter, then die: "Mercenary 22", "Dead, Mercenary". A
+   friend under a quarter: their name and "life 22", once. Go through your companions: name, direction, distance, and life
+   if below half.
+10. **Items:** move through the bag. "rare, Ring", then what you can't meet. With a ring held, close the inventory:
+    "Holding, rare, Ring".
+11. **Finds and quests:** walk up to an unseen way out: "Found, Crypt". Kill in the Den of Evil with few left: only the
+    count of monsters, without the quest's name.
+12. **Trade:** a friend changes the offer, adds gold and accepts: "Offer changed", "1000 gold offered", "Accepted", each
+    followed by the name.
+13. **Quick cast:** with the game's option on, a cast says no skill name. Selecting a skill still does.
 
 ## Voiced dialogue
 
