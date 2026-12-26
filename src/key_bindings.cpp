@@ -55,7 +55,7 @@ constexpr Row Table[] = {
 };
 
 // The menu watches the page keys itself for Ctrl and Shift together, its jump of ten pages
-// (keyboard_menu.cpp); a binding has one modifier, so the loader reports either half of it.
+// (menu_keys.cpp); a binding has one modifier, so the loader reports either half of it.
 bool PageJump(Command command) {
 	return command == Command::ReadFirst || command == Command::ReadLast || command == Command::CompareItem || command == Command::CompareEquipped;
 }

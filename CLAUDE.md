@@ -86,8 +86,8 @@ Files:
 - Services hold behaviour; small policy modules without game types hold decisions, and those get unit tests.
 - Commands are independent of the device that triggers them. Keyboard and pad are bindings onto the same
   command.
-- `keyboard_service.cpp` is over 3,000 lines and mixes walking, combat, picking and settings. Move what you
-  touch out of it; don't add to it.
+- One owner per piece of state, and files under about 600 lines. `keyboard_service` only registers keys and
+  dispatches commands; new behaviour gets its own file. `movement_service` is at its limit, so don't add to it.
 - Named constants with a source, no magic numbers. Every feature can be switched off.
 - Comments give a reason the code can't show, in a line or two. Longer explanations go in `docs/`.
 - No new runtime dependency without asking.
@@ -97,13 +97,16 @@ Where to look, under `src/` unless noted:
 - Startup and tick order: `plugin.cpp`, `ui_thread_pump`
 - The chosen target: `current_target`, `target_service`
 - Scanner: `map_survey`, `map_survey_service`
-- Walking and routes: `auto_walk`, `level_route`, `navigation_grid`, `route_*`, `explore_goal`
-- Acting on units: `native_actions`, `native_attack`, `combat_target`, `native_hover`
-- Input: `keyboard_service`, `input_actions`, `binding_store`, `pad_*`
+- Walking and routes: `movement_service`, `level_memory`, `auto_walk`, `level_route`, `navigation_grid`, `route_*`,
+  `explore_goal`
+- Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`
+- Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `typing_guard`,
+  `input_actions`, `binding_store`, `pad_*`
 - World reading: `native_world`, `native_entities`, `native_ground_items`, `radar_grid`, `terrain_service`
-- Menus and text: `game_text_reader`, `native_ui`, `native_tooltips`, `interaction_reader`, `focus_tracker`
+- Menus and text: `game_text_reader`, `native_ui`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
+  `keyboard_menu`, `menu_*`
 - Cues: `entity_cue*`, `item_audio`, `beacon*`, `radar_*`, `wall_*`
-- Settings: `radar_config`, `settings_list`, `settings_store`
+- Settings: `settings_menu`, `radar_config`, `settings_list`, `settings_store`
 - Launcher and updater: `launcher/` at the repository root
 
 `radar_grid` and `radar.h` hold the collision types that pathfinding uses. They stay even if the radar goes.

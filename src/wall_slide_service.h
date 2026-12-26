@@ -21,7 +21,7 @@ void SetNarrowSlide(bool on) noexcept;
 struct Blocked { uint64_t attempts = 0; float x = 0, y = 0; };
 Blocked LastBlocked() noexcept;
 // A push the mod refuses itself, with its world direction: a held arrow key with no
-// step that way gives the game no order to refuse (keyboard_service.cpp, Step), so the
+// step that way gives the game no order to refuse (movement_service.cpp, Step), so the
 // stick's evidence never came and the arrows never thudded (the user, 2026-12-14).
 // Needs no native hook.
 void CountRefusal(float x, float y) noexcept;

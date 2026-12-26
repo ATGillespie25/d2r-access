@@ -254,7 +254,7 @@ wall stay muted by the stalled-footstep filter (`footsteps`), which keys on the
 same frozen position.
 
 2026-12-14, the user: the arrow keys never thudded, the stick did. The arrows walk by orders to a
-point (`Step` in `keyboard_service.cpp`, [keyboard play](keyboard-play.md#a-wall-the-arrows-run-into--2026-12-14)),
+point (`Step` in `movement_service.cpp`, [keyboard play](keyboard-play.md#a-wall-the-arrows-run-into--2026-12-14)),
 as far as the body walks straight, and give no order at all into a wall, so the game had nothing to
 refuse and the directional hook never fired (log of that day: `[wall-bump]` only from the stick,
 the arrows only `[actions] run to`). A held arrow with no step that way now counts as a refused

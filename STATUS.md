@@ -26,8 +26,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Next
 
-1. The [key layout](docs/target-design.md#building-the-keys), in steps that each stay playable: split
-   `keyboard_service.cpp`; commands apart from bindings, with a chat guard; jumps; F and the Alt keys; skill keys and
+1. The [key layout](docs/target-design.md#building-the-keys), in steps that each stay playable. Done: the file
+   split, and commands apart from bindings with a chat guard. To do: jumps; F and the Alt keys; skill keys and
    the death watch; assigning by ear; W and S; act outcomes; tutorial and manuals. Don't release between the jumps
    and the tutorial, which would teach the wrong keys.
 2. Known-ground walking with friends' trails.
@@ -36,8 +36,9 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Known issues
 
-- Oversized files: `keyboard_service.cpp` (3,400 lines) is being split. `native_entities`, `beacon_service`,
-  `tutorial_service` and `vitals_service` are next, each just over 1,000.
+- Files just over 1,000 lines: `native_entities`, `beacon_service`, `vitals_service`, `movement_service`,
+  `tutorial_service`. Split each when work reaches it; the tutorial gains least.
+- The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.
 - `docs/engine-facts.md` was distilled from upstream's notes; addresses marked unchecked are unproven on 3.4.
