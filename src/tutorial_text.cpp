@@ -1,4 +1,5 @@
 #include "tutorial_text.h"
+#include "tutorial_keys.h"
 #include "tutorial_strings/deDE.h"
 #include "tutorial_strings/enUS.h"
 #include "tutorial_strings/esES.h"
@@ -25,6 +26,41 @@ constexpr std::array<std::pair<std::string_view, uint32_t>, 12> Tokens{{
 void ReplaceAll(std::string& text, std::string_view token, std::string_view with) {
 	for (size_t at = text.find(token); at != std::string::npos; at = text.find(token, at + with.size()))
 		text.replace(at, token.size(), with);
+}
+std::string KeyName(const TutorialKeys::Named& named, const KeyNames& names) {
+	using D2RL::Input::Key;
+	using D2RL::Input::Modifier;
+	std::string key;
+	switch (named.key) {
+	case Key::Tab: key = names.tab; break;
+	case Key::Semicolon: key = names.semicolon; break;
+	case Key::Quote: key = names.apostrophe; break;
+	case Key::Home: key = names.home; break;
+	case Key::End: key = names.end; break;
+	case Key::PageUp: key = names.pageUp; break;
+	case Key::PageDown: key = names.pageDown; break;
+	case Key::Escape: key = names.escape; break;
+	case Key::Enter: key = names.enter; break;
+	case Key::Backspace: key = names.backspace; break;
+	default: key = static_cast<char>(named.key); break; // letters and digits have their own codes
+	}
+	if (named.modifier == Modifier::None) return key;
+	std::string text = named.modifier == Modifier::Shift ? names.shift : named.modifier == Modifier::Control ? names.control : names.alt;
+	ReplaceAll(text, "{}", key);
+	return text;
+}
+void NameKeys(std::string& text, const KeyNames& names) {
+	if (text.find(TutorialKeys::SkillKeys) != std::string::npos) {
+		std::string all;
+		for (const auto token : TutorialKeys::SkillTokens) all += (all.empty() ? "" : ", ") + KeyName(*TutorialKeys::Find(token), names);
+		ReplaceAll(text, TutorialKeys::SkillKeys, all);
+	}
+	for (size_t at = text.find('{'); at != std::string::npos; at = text.find('{', at + 1)) {
+		const size_t end = text.find('}', at);
+		if (end == std::string::npos) return;
+		if (const auto* named = TutorialKeys::Find(std::string_view(text).substr(at, end - at + 1)))
+			text.replace(at, end - at + 1, KeyName(*named, names));
+	}
 }
 // Each [with the radar|without it] becomes one of its two sides.
 void ChooseRadarWords(std::string& text, bool radar) {
@@ -72,6 +108,7 @@ std::string Render(std::string_view text, const Texts& texts, bool routeOnA, con
 	name("{trade}", names.trade, texts.trade);
 	ReplaceAll(result, "{portal}", names.portal);
 	ReplaceAll(result, "{route}", routeOnA ? texts.routeButton : texts.routeStick);
+	NameKeys(result, texts.keyNames);
 	for (const auto& [token, glyph] : Tokens)
 		if (result.find(token) != std::string::npos) ReplaceAll(result, token, button(glyph));
 	return result;

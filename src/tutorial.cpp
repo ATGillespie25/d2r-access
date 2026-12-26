@@ -1,6 +1,7 @@
 #include "tutorial.h"
 
 #include <atomic>
+#include <iterator>
 #include <utility>
 
 namespace D2RAccess::Tutorial {
@@ -9,20 +10,37 @@ std::atomic<Signals> g_posted{0};
 std::atomic<bool> g_quietWorld{false}, g_busy{false};
 }
 
+Device GivenTo(Step step) {
+	switch (step) {
+	case Step::Radar: case Step::Sounds: case Step::Scanner: case Step::FindAkara: case Step::Route: case Step::Beacon:
+	case Step::Surroundings: case Step::DenRooms: return Device::Pad;
+	case Step::Choose: case Step::Objects: case Step::Explore: case Step::Loot: case Step::AssignSkill: case Step::CastSkill:
+	case Step::Steer: return Device::Keyboard;
+	default: return Device::Both;
+	}
+}
+
 Signals Needs(Step step) {
 	switch (step) {
 	case Step::Vitals: return Bit(Signal::Vitals);
 	case Step::Radar: return Bit(Signal::Wall);
 	case Step::Sounds: return Bit(Signal::HeardSounds);
-	case Step::Scanner: return Bit(Signal::ScannedWarriv);
+	case Step::Scanner: case Step::Choose: return Bit(Signal::ScannedWarriv);
 	case Step::MeetWarriv: return Bit(Signal::TalkedToWarriv);
+	case Step::Objects: return Bit(Signal::ChoseObject);
 	case Step::FindAkara: return Bit(Signal::ScannedAkara);
 	case Step::Route: return Bit(Signal::RouteToAkara);
 	case Step::Beacon: return Bit(Signal::AtAkara);
 	case Step::Talk: return Bit(Signal::TalkedToAkara);
 	case Step::LeaveTown: return Bit(Signal::InBloodMoor);
 	case Step::Surroundings: return Bit(Signal::Terrain);
+	case Step::Explore: return Bit(Signal::ChoseUnexplored) | Bit(Signal::Acted);
 	case Step::Fight: return Bit(Signal::Kill);
+	// Not the item picked up: there may be none, and "No loot" is an answer too.
+	case Step::Loot: return Bit(Signal::ChoseLoot);
+	case Step::AssignSkill: return Bit(Signal::SkillAssigned);
+	case Step::CastSkill: return Bit(Signal::SkillCast);
+	case Step::Steer: return Bit(Signal::Steered);
 	case Step::FindDen: return Bit(Signal::InDen);
 	case Step::DenRooms: return Bit(Signal::RoomWays);
 	case Step::ClearDen: return Bit(Signal::DenCleared);
@@ -41,7 +59,11 @@ Signals Needs(Step step) {
 Signals PassedBy(Step step) {
 	const Signals cleared = Bit(Signal::DenCleared) | Bit(Signal::DenDone);
 	switch (step) {
-	case Step::LeaveTown: case Step::Surroundings: case Step::Fight: case Step::FindDen: case Step::DenRooms: return cleared;
+	case Step::LeaveTown: case Step::Surroundings: case Step::Explore: case Step::Fight: case Step::Loot: case Step::Steer:
+	case Step::FindDen: case Step::DenRooms: return cleared;
+	// The level-up lesson teaches these too, so they may be done before their turn.
+	case Step::AssignSkill: return cleared | Bit(Signal::SkillAssigned);
+	case Step::CastSkill: return cleared | Bit(Signal::SkillCast);
 	case Step::ReturnToTown: case Step::Reward: return Bit(Signal::DenDone);
 	// A shop already visited since the reward, or the point already spent: their words would be late.
 	case Step::Shop: return Bit(Signal::Shopped);
@@ -50,7 +72,22 @@ Signals PassedBy(Step step) {
 	}
 }
 
-bool Offered(Step step, bool radar) { return radar || step != Step::Radar; }
+bool Offered(Step step, Audience audience) {
+	const Device device = GivenTo(step);
+	if (device != Device::Both && (device == Device::Pad) != audience.pad) return false;
+	return audience.radar || step != Step::Radar;
+}
+
+Signals Practised(Play::Command command) {
+	using Play::Command;
+	switch (command) {
+	case Command::ObjectNext: case Command::ObjectPrevious: return Bit(Signal::ChoseObject);
+	case Command::LootNext: case Command::LootPrevious: return Bit(Signal::ChoseLoot);
+	case Command::UnexploredNext: case Command::UnexploredPrevious: return Bit(Signal::ChoseUnexplored);
+	case Command::Act: case Command::ActInPlace: return Bit(Signal::Acted);
+	default: return 0;
+	}
+}
 
 Step FromVersion(int version, int step) {
 	if (step < 0) return Step::Finished;
@@ -66,10 +103,19 @@ Step FromVersion(int version, int step) {
 		if (step >= OldFinished) return Step::Finished;
 		if (step >= OldWaypoint) step += 2;
 	}
+	if (version < 4) {
+		// Version 3's steps, by the number each had. A place the keyboard has no lesson for is skipped to
+		// the one that follows it.
+		constexpr Step Third[]{Step::Vitals, Step::Radar, Step::Sounds, Step::Scanner, Step::MeetWarriv, Step::FindAkara, Step::Route,
+			Step::Beacon, Step::Talk, Step::LeaveTown, Step::Surroundings, Step::Fight, Step::FindDen, Step::DenRooms, Step::ClearDen,
+			Step::ReturnToTown, Step::Reward, Step::Shop, Step::SpendSkill, Step::Waypoint};
+		return step < static_cast<int>(std::size(Third)) ? Third[step] : Step::Finished;
+	}
 	return step >= static_cast<int>(Step::Finished) ? Step::Finished : static_cast<Step>(step);
 }
 
 void Post(Signal signal) { g_posted.fetch_or(Bit(signal), std::memory_order_relaxed); }
+void Carried(Play::Command command) { g_posted.fetch_or(Practised(command), std::memory_order_relaxed); }
 Signals TakePosted() { return g_posted.exchange(0, std::memory_order_relaxed); }
 
 void SetQuietWorld(bool quiet) { g_quietWorld.store(quiet, std::memory_order_relaxed); }
@@ -98,10 +144,15 @@ void Guide::Advance() {
 	m_seen = 0;
 }
 
-bool Guide::Skip(bool radar) {
+bool Guide::Skip(Audience audience) {
 	bool moved = false;
-	for (; !Finished() && !Offered(m_step, radar); moved = true) Advance();
+	for (; !Finished() && !Offered(m_step, audience); moved = true) Advance();
 	return moved;
+}
+
+Forward OnNext(bool newest, bool waiting, bool finished) {
+	if (!newest) return Forward::Browse;
+	return waiting ? Forward::Hurry : finished ? Forward::Browse : Forward::Leave;
 }
 
 void Audition::Start(std::vector<uint64_t> reads, uint64_t now, uint64_t gap, bool wait) {

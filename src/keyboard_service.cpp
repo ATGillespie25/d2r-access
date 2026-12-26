@@ -42,6 +42,7 @@
 #include "speech_strings.h"
 #include "target_service.h"
 #include "teleport_probe.h"
+#include "tutorial.h"
 #include "typing_guard.h"
 #include "walk_orders.h"
 #include "wall_slide_service.h"
@@ -430,6 +431,7 @@ void Tick(const D2RL::PluginContext* context) {
 
 	if (attack) CombatService::BeginFight(context, state, Hand::Left, now);
 	else if (cast) CombatService::BeginFight(context, state, Hand::Right, now);
+	Tutorial::Carried(command);
 	switch (command) {
 	case Command::Act:        ActService::Begin(state, false, now); break;
 	case Command::ActInPlace: ActService::Begin(state, true, now); break;
