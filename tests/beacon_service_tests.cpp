@@ -4,7 +4,7 @@
 #include "beacon.h"
 #include "beacon_audio.h"
 #include "input_direction.h"
-#include "keyboard_service.h"
+#include "level_memory.h"
 #include "level_route.h"
 #include "descriptions.h"
 #include "native_entities.h"
@@ -112,7 +112,7 @@ bool TakeBackWith(FaceButton button) {
 StickPush TakeBackWithRightStick() { return StickPush::None; }
 const char* PushName(StickPush) { return ""; }
 }
-namespace D2RAccess::KeyboardService {
+namespace D2RAccess::LevelMemory {
 const LevelRoute::Memory* RememberedMap(const Radar::World& world) {
 	if (!remembering) return nullptr;
 	if (!remembered.Revision()) (void)remembered.Begin(world.session, world.level, levelRooms);

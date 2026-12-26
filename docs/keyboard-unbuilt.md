@@ -23,7 +23,7 @@ player can move to and it should calculate the path to the objective in on-scree
 it's not, don't rewrite it this session. document anything that doesn't work that way and we'll
 fix it later."
 
-How the walk works (READ, `keyboard_service.cpp`, `auto_walk.cpp`, `beacon.cpp`,
+How the walk works (READ, `movement_service.cpp`, `auto_walk.cpp`, `beacon.cpp`,
 `native_actions.cpp`): the whole route is found first, over the floor the game has loaded (up to
 150 cells round the character). It is then walked in hops. Each hop is one call of the game's own
 click-to-move (`MoveToPoint`) on the farthest cell of the route, at most 20 cells off, that the

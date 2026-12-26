@@ -15,7 +15,7 @@ void Shutdown();
 void Repeat();
 // The filter for what cannot be reached, Ctrl+U: on, the scanner lists only
 // what the player can get to on foot from where they stand, as far as the game
-// has shown the level (KeyboardService::CutOff). Off until switched on.
+// has shown the level (LevelMemory::CutOff). Off until switched on.
 bool ReachFilter();
 void SetReachFilter(bool on);
 // Every town NPC listed and led to from anywhere in town, seen or not; on by

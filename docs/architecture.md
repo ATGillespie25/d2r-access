@@ -175,15 +175,16 @@ places to resolve their base label in the current language.
 | `MapSurvey` / `MapSurveyService` | Discovery/catalogue policy, category selection and spoken targets |
 | `TerrainService`, `ExploredRooms`, `NavigationPolicy` | Ground visited/charted, exploration mode and fixed places |
 | `LevelRoute` | Remembered whole-level ground, walking plans and reachability |
+| `LevelMemory` | Holds what the game has shown of each level walked: the map, its pads, refused cells, searches |
 | `PadLinks` | Observed same-class pad pairs in one room, joining route legs |
-| `AutoWalk`, `KeyboardService` | Execute a selected route through native movement, arrivals and interaction |
+| `AutoWalk`, `MovementService` | Execute a selected route through native movement, arrivals and interaction |
 
 The local navigation grid is bounded by `Navigation::MaxRadius` (150 subtiles).
 `LevelRoute::Memory` learns streamed ground inside logical room bounds; unseen,
 open, blocked and door cells remain distinct. `Reach` can pass a door when asking
 whether a destination can eventually be reached; walking plans still treat a
 closed door as blocking, while the beacon's guidance plans past one and leads
-up to it (`KeyboardService::RememberedMap` shares the map; see
+up to it (`LevelMemory::RememberedMap` shares the map; see
 [walkable guidance](beacon.md#walkable-guidance)). Pad links participate in reachability and planning;
 the player stops at a pad and uses D to take it. Ctrl+U's optional scanner filter
 and the mandatory checks before walking use the same reachability policy.
@@ -197,6 +198,20 @@ live units/commands, but a matching saved map can retain discovered landmarks.
 Layout validation prevents another generated map from inheriting them. Never
 infer detailed collision from a remembered landmark. See
 [exploration](exploration.md) and [multiplayer](multiplayer.md).
+
+Keyboard play is split by who owns what. Each keeps its own state and offers functions:
+
+| Files | Owns |
+| --- | --- |
+| `keyboard_service` | Registering the keys and routing them, the tick order of keyboard play, the held arrows, the weapon swap, the game and level the player is in |
+| `movement_service` | What the character is doing (`Mode`) and every order to walk: to the target, using, exploring, retreating, pads and the markers left on the map |
+| `combat_service` | The enemy a hand fights, walking up, falling back, one-shot casts, the quick cast's aim |
+| `level_memory` | What was seen of the levels walked, and the searches over it |
+| `settings_menu` | The Ctrl+S list and `settings.txt` |
+| `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |
+| `play_scene`, `play_reach` | Nothing: one fresh look at the world, and how near counts as there |
+
+A fight sets the character walking only through `MovementService`, so one thing moves it at a time.
 
 Keyboard movement/fighting/interaction use `native_actions.*`, the game's own
 player commands and projection functions. Menu actions use their native widget

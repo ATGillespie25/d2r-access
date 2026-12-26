@@ -159,7 +159,7 @@ bool RouteOnA();
 void SetRouteOnA(bool on);
 
 // BACK+RB: opens and closes the mod's settings list, the pad's Ctrl+S
-// (keyboard_service.cpp). pad_filter.h keeps this RB press from the game
+// (settings_menu.cpp). pad_filter.h keeps this RB press from the game
 // during play, as it does LB's. Same Take() rules as BACK+LB.
 bool TakeBackWithRb();
 

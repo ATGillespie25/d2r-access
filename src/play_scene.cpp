@@ -1,0 +1,127 @@
+#include "play_scene.h"
+
+#include "level_memory.h"
+#include "native_entities.h"
+#include "native_world.h"
+#include "screen_reader.h"
+#include "speech_strings.h"
+#include "spoken_direction.h"
+#include "target_service.h"
+#include "zone_transitions.h"
+#include "native_actions.h"
+#include "native_level_exits.h"
+#include "walk_obstacles.h"
+
+#include <windows.h>
+#include <algorithm>
+#include <cmath>
+
+namespace D2RAccess::Play {
+using EntityRadar::Entity;
+using NativeActions::Unit;
+using Radar::Position;
+
+namespace {
+// A walk's world: the immobile monsters and the refused cells shut (Shut), and
+// each immobile monster's footprint its stamp, so it is walked up to from round it.
+void Obstruct(const Lifecycle& state, Scene& scene) {
+	for (const auto& entity : scene.entities)
+		if (entity.immobile && entity.unit == static_cast<uint8_t>(Unit::Monster))
+			LevelMemory::NoteImmobile(state.session, state.level, entity.id, entity.position);
+	LevelMemory::ExpireRefusals(scene.world, GetTickCount64());
+	WalkObstacles::Stamp(scene.world, LevelMemory::Shut(scene.world));
+	for (auto& entity : scene.entities) {
+		if (!entity.immobile || entity.footprint.width) continue;
+		const auto stamp = WalkObstacles::Footprint(scene.world, entity.position);
+		if (stamp.empty()) continue;
+		const auto [left, right] = std::minmax_element(stamp.begin(), stamp.end(), [](auto a, auto b) { return a.x < b.x; });
+		const auto [top, bottom] = std::minmax_element(stamp.begin(), stamp.end(), [](auto a, auto b) { return a.y < b.y; });
+		entity.footprint = {static_cast<uint32_t>(right->x - left->x + 1), static_cast<uint32_t>(bottom->y - top->y + 1)};
+	}
+}
+}
+// `walking`: the world of a walk (Obstruct), which no fight reads: a barricade shut is one no blow reaches.
+bool Look(const Lifecycle& state, Scene& scene, bool exits, bool wholeLevel, bool walking) {
+	if (!NativeWorld::Read(state.player, state.session, state.level, scene.world)) return false;
+	scene.read = NativeEntities::Read(state.player, state.session, scene.entities, exits, exits, wholeLevel);
+	if (scene.read) scene.dead = NativeEntities::LastDeadMonsters();
+	else scene.entities.clear();
+	if (walking) Obstruct(state, scene);
+	scene.grid = Navigation::Build(scene.world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+	LevelMemory::NotePads(state, scene.entities);
+	// An area border is walked across where both levels' floor meets.
+	if (NativeLevelExits::Layout layout; exits && NativeEntities::ReadLayout(state.player, true, layout)) {
+		const auto crossings = ZoneTransitions::Find(scene.world, layout, Navigation::MaxRadius);
+		for (auto& entity : scene.entities) ZoneTransitions::MoveToCrossing(entity, crossings);
+	}
+	return true;
+}
+
+// What `scene` shows of a thing followed; the ground's items are read only for one of them.
+CurrentTarget::Reading ReadingOf(const Lifecycle& state, const Scene& scene, const Entity* thing, bool decisive) {
+	CurrentTarget::Reading reading;
+	reading.now = GetTickCount64();
+	reading.player = scene.world.player;
+	if (scene.read) reading.things = &scene.entities;
+	if (thing && thing->kind == EntityRadar::Kind::Item) reading.items = TargetService::Items(state.player, state.session, true);
+	reading.dead = scene.dead;
+	reading.decisive = decisive;
+	return reading;
+}
+
+// The target as it is now, for a key that acts on it: null when none is chosen. A kill quest's
+// boss is its unit once that is loaded.
+const CurrentTarget::Tracked* TargetNow(const Lifecycle& state, const Scene& scene) {
+	const auto* target = TargetService::Held().Get();
+	if (!target) return nullptr;
+	TargetService::Observe(ReadingOf(state, scene, &target->entity, true));
+	if (scene.read) TargetService::Held().Promote(scene.entities);
+	TargetService::Log("quest boss");
+	return TargetService::Held().Get();
+}
+// Says that the target is lost, or not to be found, and is no place to go. A lost one is let go.
+bool SayAbsent(const CurrentTarget::Tracked& target) {
+	const auto loss = target.loss;
+	if (loss == CurrentTarget::Loss::None && target.placed) return false;
+	const std::string name = target.entity.name;
+	if (loss != CurrentTarget::Loss::None) TargetService::Clear("lost, and said so");
+	ScreenReader::Speak(loss == CurrentTarget::Loss::None ? Format(Strings::Current().targetOutOfReach, name.c_str())
+		: TargetService::LossText(loss, name), true);
+	return true;
+}
+
+// Walking steps to a thing: its own cells carry its collision, so the count is
+// the fewest steps to any cell within `margin` of it. -1 when none is reached.
+int Steps(const Navigation::Grid& grid, Position position, int margin) {
+	int fewest = -1;
+	const int x = static_cast<int>(std::lround(position.x)), y = static_cast<int>(std::lround(position.y));
+	for (int dy = -margin; dy <= margin; ++dy) {
+		for (int dx = -margin; dx <= margin; ++dx) {
+			const auto* cell = grid.At(x + dx, y + dy);
+			if (cell && cell->steps >= 0 && (fewest < 0 || cell->steps < fewest)) fewest = cell->steps;
+		}
+	}
+	return fewest;
+}
+// The steps to where D can use a thing from. A teleport pad at a walkway's end
+// stands on a cell the game marks shut, the drop beyond it, so no cell beside
+// it holds the body: 2026-10-02 09:37:58 at 25145,5387 full stop said "Nothing
+// to use here" five times, and none of the seven pads standing so was ever used,
+// though each is the way back across its gap. Such a pad counts from as near as
+// a walk counts as there (Walk: UseReach and half the footprint).
+int UseSteps(const Navigation::Grid& grid, const Entity& entity) {
+	const int steps = Steps(grid, entity.position, Margin(entity));
+	if (steps >= 0 || !entity.padClass) return steps;
+	return Steps(grid, entity.position, static_cast<int>(std::ceil(UseReach + HalfFootprint(entity))));
+}
+
+// A thing by name, distance and direction, as the scanner says it.
+std::string Describe(const Radar::World& world, const Entity& entity, int steps) {
+	const auto& strings = Strings::Current();
+	const Position offset{entity.position.x - world.player.x, entity.position.y - world.player.y};
+	const char* direction = SpokenDirection::Of(offset, strings);
+	const double reach = steps >= 0 ? static_cast<double>(steps) : Distance(world.player, entity.position);
+	const auto distance = EntityRadar::DistancePhrase(reach, EntityRadar::Settings{}, strings);
+	return Format(strings.surveySteps, EntityRadar::SpokenName(entity, strings.listSeparator).c_str(), distance.c_str(), direction);
+}
+}

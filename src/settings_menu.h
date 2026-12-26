@@ -1,0 +1,21 @@
+#pragma once
+
+#include "play_command.h"
+
+#include <D2RLPlugin/api.h>
+
+#include <cstdint>
+
+// The list of the mod's switches (settings_list.h): what is in it, stepping through it, and keeping it
+// between sessions in d2r-access/settings.txt.
+namespace D2RAccess::SettingsMenu {
+void Register(const D2RL::PluginContext* context);
+void Reset();
+// The list is open and steps with the reading commands. Any thread.
+bool IsOpen();
+// Every update, `None` included: it also closes the list left unused and saves what changed. True when
+// the command was the list's and is spent. UI thread.
+bool Handle(Play::Command command, uint64_t now);
+// The pad's command for the list, or for the loot filter with the list shut. UI thread.
+Play::Command PadCommand(bool inPlay);
+}

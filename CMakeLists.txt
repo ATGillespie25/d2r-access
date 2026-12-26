@@ -259,6 +259,14 @@ add_library(d2r-access SHARED
 	src/native_belt_fill.cpp
 	src/native_actions.cpp
 	src/keyboard_service.cpp
+	src/keyboard_console.cpp
+	src/teleport_probe.cpp
+	src/movement_service.cpp
+	src/combat_service.cpp
+	src/level_memory.cpp
+	src/play_scene.cpp
+	src/hand_notice.cpp
+	src/settings_menu.cpp
 	src/input_actions.cpp
 	src/binding_store.cpp
 	src/keyboard_menu.cpp

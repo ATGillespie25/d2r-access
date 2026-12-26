@@ -155,7 +155,7 @@ carrying OBJECT (0x0400) and no DOOR (0x0800) while shut, and nothing once open.
 (`LevelRoute::Memory::Learn`) took OBJECT alone for a chest or a barrel, seen shut, so no way,
 not even one opened as it goes, passed the door; the only way to the stairs went through it.
 
-Now the survey hands the kept map every shut door unit it reads (`KeyboardService::NoteDoors`,
+Now the survey hands the kept map every shut door unit it reads (`LevelMemory::NoteDoors`,
 logged `[route] shut doors noted on level L: N`), and a cell shut by OBJECT alone within the
 door's length of one is learnt as a door's: the route says "door" there and walks through.
 OBJECT alone anywhere else stays shut. Barrels the tester broke on the way were in open floor and

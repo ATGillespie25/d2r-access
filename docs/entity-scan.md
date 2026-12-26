@@ -91,7 +91,7 @@ automap; enemies are the one live category.
   the edge only. Percent explored keeps its own edge either way.
   **Either way, and in full assistance, an unexplored room the kept map shows no
   way into is left out** (`LeaveOutShutRooms` in `map_survey_service.cpp`:
-  `KeyboardService::CutOff`, the whole-level `LevelRoute::Reach`, unseen ground
+  `LevelMemory::CutOff`, the whole-level `LevelRoute::Reach`, unseen ground
   and doors passable, teleport pads too, and objects alone -- chests, barrels,
   urns, `LevelRoute::Ground::Thing` -- since most break). A tester's log, 2026-10-27: in the
   Outer Cloister eight of the listed areas, rows 0-1 of its 7x5 grid of rooms,
