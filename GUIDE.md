@@ -135,7 +135,12 @@ the settings list (Ctrl+S, Navigation).
 If you chose no enemy, a skill key takes the nearest on screen and names it. A buff, a summon or any other skill that
 needs no target is cast where you stand. A Paladin's aura stays on when its key is pressed; after any other skill, your hand gets back
 what it held. Teleport and leaps go the way of the arrow key you hold, or away from the enemies while you hold S, or
-toward what you chose.
+toward what you chose. What you hold as you press counts, even if you let go at once. With S they land clear of the enemies
+the mod knows of, if there is such a place.
+
+Two skill keys tapped quickly are both cast, one after the other. If a key you hold stops casting, because your mana is gone
+for example, you hear "Refused" once, and pressing it again tries again. Telekinesis is used on what you chose: an enemy, a
+chest or an item.
 
 #### What you hear after acting
 

@@ -123,8 +123,18 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
 Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Turn the game's Quick Cast off until 12. Keep the log: the lines
 `[skill-key]` and `[skill-assign]` settle most of it. **Do 1 first:** everything else rests on it.
 
+**Three questions the code can't answer.** Turn on `access-actions log on` and keep the log.
+
+- **Does the hand change at once, or when the server answers?** As a guest, tap Q for a skill no hand holds. In its `[skill-key]` line `waited=` is
+  about one update, 16 ms, if at once, and about the connection's round trip if not. If a hand is seen to change, change back and change again
+  ("the hand holds 99 instead of 36"), say so: that needs more work.
+- **Is a skill taken in the middle of a cast?** Tap Q, then E while the first cast is still in the air. If E is "Refused", or its `waited=` is as long
+  as the rest of the cast, the game takes none meanwhile.
+- **Does choosing with the list open really assign?** That is step 1. If it fails, does the hand's skill change instead?
+
 1. **Assigning.** Press Alt+S, walk to a skill and press Shift+Q. You hear "Fire Bolt, Q". Put another on Q: the new one, then "Replaced, Fire Bolt". If you
-   hear "Refused", our way of assigning is wrong: say whether F1 works there. Then walk the list: "Assigned to Q".
+   hear "Refused", our way of assigning is wrong: say whether F1 works there. Then walk the list: "Assigned to Q". Assign once more and close the
+   list with Q still down: nothing is cast.
 2. **A tap.** Tab to an enemy, tap Q. One cast, and no word if you had chosen it. Tap as fast as you can: each tap is one cast. Is there a delay
    you would notice in a fight? The log's `waited=` gives it.
 3. **Holding.** Hold Q: it goes on, names the next enemy after a kill, and stops when let go. With after-kill-nearest off it stops at the kill. Hold Q, then E as
@@ -133,16 +143,23 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
 5. **The aura comes back.** With an aura on the right hand that is also on a key, cast with another right-hand skill. A second later the
    aura is on again, with no word. Do the same with the aura on no key: "Off" and its name.
 6. **An aura's key** switches to it, says it, and it stays.
-7. Cast two skills quickly one after the other: the aura comes back, not the first skill. Swap weapons, or open the inventory, right after a cast: is the
+7. Tap two skills quickly one after the other: both are cast, in that order, and the aura comes back, not the first skill.
+   Do it as a guest too, as fast as you can. Swap weapons, or open the inventory, right after a cast: is the
    hand right afterwards?
 8. **Teleport.** With an arrow held, with S held, at an exit chosen with L, and with no target: "No target". Hold it: hop after hop.
+   Then the escape: hold S, tap Teleport and let go of both at once. You must land away from the enemies, never on your target. Hold both, and let go of
+   S first: the hopping ends. Do it with a pack in the direction you flee, and say if you still land in one: the log has every aim. Is the
+   side it lands on ever a surprise?
 9. **Backing away.** Hold S and tap an attack: it casts and you go on backing away. How long do you stand? Tap Blizzard: it lands on the target.
 10. **When it can't be.** Cast with no mana and in town: "Refused" once, within about a second. With nobody about: "No enemies".
+    Hold an attack until the mana is gone: "Refused" once, and the arrows walk again. The same with a corpse skill. "Refused" while mana is left is a bug.
 11. **Under blows.** Let several enemies hit you and tap the key. The cast must still come. "Refused" here is a bug.
 12. **Quick Cast on,** press F1 with nobody about: "No enemies", and no cast is heard. Kill with a quick cast, and with poison: "Dead" as it happens.
 13. **Dying** with a skill key held: after coming back nothing is cast until you press again.
 14. As a guest in a friend's game, repeat 2, 5 and 9. If "Refused" is said though the cast came, the connection is slower than our half second.
-15. **Click a skill** in Alt+S's list with A, with the command log on (`access-actions log on`): the number of the `game command` line would let us give
+15. **Skills with a target of their own.** Telekinesis at a chest, a potion and an enemy chosen with the scanner; Taunt with nothing chosen; Iron Golem at a
+    metal item on the ground; Enchant with a friend chosen, and with none. Each acts on what was chosen, or says why not.
+16. **Click a skill** in Alt+S's list with A, with the command log on (`access-actions log on`): the number of the `game command` line would let us give
     back a skill that is on no key.
 
 ## Directions are the arrow keys
