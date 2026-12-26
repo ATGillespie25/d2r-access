@@ -51,6 +51,8 @@ Reported in upstream's notes or found by reading, not reproduced here:
 - `NativeQuestFlags` may lag the real quest flags for some readers.
 - "Placed in ..." can be cut off when an item is put down.
 - An occupied inventory cell whose tooltip never draws is silent.
+- The controller's tab reader never runs: `src/tab_highlight.cpp` builds an empty focus instead of asking for the
+  current one. Fix it when someone can listen, since it may repeat what another reader says.
 
 Worth trying: the SDK's own text and focus calls could replace some fingerprinted reads. First check in game
 whether its focus follows the controller.
