@@ -84,5 +84,33 @@ int main() {
 		Check(requests.Take(true) == Command::None && requests.Take(true) == Command::None && !requests.Held(Command::Attack)
 			&& !requests.TakeBegun(Command::Attack), "after a fault nothing is left");
 	}
+	{
+		using D2RAccess::Play::HeldPress;
+		using D2RAccess::Play::SkillHolds;
+		Requests requests;
+		const auto press = [&](Command command, uint32_t key, bool inPlace) {
+			if (requests.Down(command, key)) requests.Begin(command, inPlace);
+		};
+		Check(!requests.Latest() && !requests.TakeBegun(SkillHolds), "nothing pressed, nothing has the character");
+		press(Command::Skill1, 'Q', false);
+		press(Command::Skill4, 'A', true);
+		requests.Up(Command::Skill4);
+		Check(requests.TakeBegun(SkillHolds) == HeldPress{Command::Skill4, true}, "of two pressed in one update the last is begun, let go already or not, with its Shift");
+		Check(!requests.TakeBegun(SkillHolds), "and once");
+		Check(requests.Latest() == HeldPress{Command::Skill1, false}, "the one still down has the character again");
+		press(Command::Skill2, 'E', false);
+		Check(requests.Latest() == HeldPress{Command::Skill2, false}, "a later one takes it over");
+		requests.ReleaseLost([](uint32_t key) { return key == 'Q'; });
+		Check(requests.Latest() == HeldPress{Command::Skill1, false}, "and gives it back when its release goes unreported");
+		press(Command::Skill1, 'Q', true);
+		Check(requests.Latest() == HeldPress{Command::Skill1, false}, "a held key's repeats change nothing");
+		requests.ReleaseHolds();
+		Check(!requests.Latest() && !requests.TakeBegun(SkillHolds), "letting go of all leaves none");
+		(void)requests.Down(Command::Skill3, 'R');
+		Check(!requests.Latest(), "a key that went down for a menu does not have the character");
+		requests.Up(Command::Skill3);
+		requests.Begin(Command::Skill3);
+		Check(!requests.Latest() && requests.TakeBegun(SkillHolds) == HeldPress{Command::Skill3, false}, "one that is not down is begun and not held");
+	}
 	Passed();
 }
