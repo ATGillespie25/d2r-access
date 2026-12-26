@@ -1,6 +1,8 @@
 #include "play_requests.h"
 #include "test_support.h"
 
+#include <optional>
+
 using D2RAccess::Play::Command;
 using D2RAccess::Play::Requests;
 
@@ -117,6 +119,21 @@ int main() {
 			&& !requests.TakeBegun(Command::Skill1), "after a fault nothing is left");
 	}
 	{
+		// Shift+Q in the list of skills, held on while the list closes.
+		using D2RAccess::Play::SkillHolds;
+		Requests requests;
+		const auto press = [&](Command command) { const bool first = requests.Down(command, 'Q'); if (first && command == Command::Skill1) requests.Begin(command); return first; };
+		Check(press(Command::Assign1) && !press(Command::Assign1), "an assignment is made once a press");
+		Check(!press(Command::Skill1) && !requests.TakeBegun(SkillHolds) && !requests.Latest(), "its key, held on when the list closes, casts nothing");
+		requests.ReleaseLost([](uint32_t) { return true; });
+		Check(!press(Command::Skill1), "however long it is held");
+		requests.Released(Command::Skill1, [](uint32_t) { return false; }); // the row of the key is the skill's
+		requests.ReleaseLost([](uint32_t) { return false; });
+		Check(press(Command::Skill1) && requests.TakeBegun(SkillHolds), "and the next press does");
+		requests.Up(Command::Skill1);
+		Check(press(Command::Assign1), "the next assignment too");
+	}
+	{
 		using D2RAccess::Play::HeldPress;
 		using D2RAccess::Play::SkillHolds;
 		Requests requests;
@@ -127,8 +144,9 @@ int main() {
 		press(Command::Skill1, 'Q', false);
 		press(Command::Skill4, 'A', true);
 		requests.Up(Command::Skill4);
-		Check(requests.TakeBegun(SkillHolds) == HeldPress{Command::Skill4, true}, "of two pressed in one update the last is begun, let go already or not, with its Shift");
-		Check(!requests.TakeBegun(SkillHolds), "and once");
+		Check(requests.TakeBegun(SkillHolds) == HeldPress{Command::Skill1, false}, "of two pressed in one update the first is taken first");
+		Check(requests.TakeBegun(SkillHolds) == HeldPress{Command::Skill4, true}, "then the other, let go already or not, with its Shift");
+		Check(!requests.TakeBegun(SkillHolds), "each once");
 		Check(requests.Latest() == HeldPress{Command::Skill1, false}, "the one still down has the character again");
 		press(Command::Skill2, 'E', false);
 		Check(requests.Latest() == HeldPress{Command::Skill2, false}, "a later one takes it over");
@@ -138,11 +156,25 @@ int main() {
 		Check(requests.Latest() == HeldPress{Command::Skill1, false}, "a held key's repeats change nothing");
 		requests.ReleaseHolds();
 		Check(!requests.Latest() && !requests.TakeBegun(SkillHolds), "letting go of all leaves none");
+		for (int tap = 0; tap < 20; ++tap) requests.Begin(tap < 19 ? Command::Skill1 : Command::Skill2);
+		size_t taken = 0;
+		std::optional<HeldPress> last;
+		while (const auto next = requests.TakeBegun(SkillHolds)) { last = next; ++taken; }
+		Check(taken == Requests::Capacity && last == HeldPress{Command::Skill2, false}, "of more than fit the oldest are dropped");
 		(void)requests.Down(Command::Skill3, 'R');
 		Check(!requests.Latest(), "a key that went down for a menu does not have the character");
 		requests.Up(Command::Skill3);
 		requests.Begin(Command::Skill3);
 		Check(!requests.Latest() && requests.TakeBegun(SkillHolds) == HeldPress{Command::Skill3, false}, "one that is not down is begun and not held");
+		(void)requests.Down(Command::Away, 'S');
+		press(Command::Skill1, 'Q', false);
+		requests.Up(Command::Away);
+		requests.Up(Command::Skill1);
+		const HeldPress away{.command = Command::Skill1, .away = true};
+		Check(requests.TakeBegun(SkillHolds) == away, "a tap with S held keeps that, both let go before the update or not");
+		requests.Begin(Command::Skill1, false, {0, -1});
+		const auto turned = requests.TakeBegun(SkillHolds);
+		Check(turned && turned->Pointed() && !turned->away && turned->arrow.y == -1, "and one with an arrow the way it pointed");
 	}
 	Passed();
 }

@@ -57,6 +57,14 @@ int main() {
 	plan.Cancel();
 	Check(plan.Tick(1016, FireBolt, {Attack, FireBolt}).step == Step::Idle, "a cancelled press casts nothing");
 
+	plan.Begin(1000);
+	answer = plan.Tick(1000, FireBolt, {Attack, FireBolt}, true);
+	Check(answer.step == Step::Select && answer.skill == FireBolt, "with an answer outstanding a hand is not believed: the game is asked");
+	Check(plan.Tick(1050, FireBolt, {Attack, FireBolt}, true).step == Step::Wait && plan.Tick(1100, FireBolt, {Attack, Prayer}, true).step == Step::Wait,
+		"nothing is cast while the other may still come, nor when it has");
+	answer = plan.Tick(1150, FireBolt, {Attack, FireBolt});
+	Check(answer.step == Step::Ready && answer.hand == Hand::Right && answer.waited == 150, "but as soon as both have");
+
 	for (const int aura : {98, 102, 113, 119, 122, 123, 99, 109, 115, 120, 125}) Check(SkillFacts::IsAura(aura), "the Paladin's auras are auras");
 	for (const int other : {Attack, FireBolt, Zeal, 112, 117, 121, 58, 389, -1}) Check(!SkillFacts::IsAura(other), "his blows, spells and what others keep up are not");
 	Check(SkillFacts::OnGround(59) && !SkillFacts::OnGround(FireBolt) && !SkillFacts::OnGround(-1), "Blizzard goes to the ground, Fire Bolt to an enemy");

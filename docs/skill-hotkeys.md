@@ -2,7 +2,8 @@
 
 The eight skills the game binds to F1 to F8 are cast from the keys Q, E, R, A, D, G, C and V. The rules are the owner's, in
 [the target design](target-design.md#building-the-keys); this file holds what they leave open, and the game's own keys further down.
-Decisions are proved by `skill-*`, `hand-restore`, `kill-watch` and `hold-stack` tests. **Nothing here has been tried in the game.**
+Decisions are proved by `skill-*`, `hand-restore`, `kill-watch` and `hold-stack` tests; `skill-press` plays them against a server that answers
+late or never, also at random. **Nothing here has been tried in the game.** `SkillPress` holds the rules, `SkillKeyService` is its hands in the game.
 
 ## A press
 
@@ -12,6 +13,9 @@ Decisions are proved by `skill-*`, `hand-restore`, `kill-watch` and `hold-stack`
 2. **It waits until a hand holds it**, 500 ms at most (`SkillCastPlan::HandMs`). Else "Refused, Blizzard", and nothing is cast. The game's cast commands
    carry no skill, so a cast given early would be the old skill. If the hand changes before or during the casts, it is asked for
    once more and nothing goes out meanwhile. An empty slot says "Empty".
+   **While an earlier `Select` of ours is unanswered no hand is believed** (`HandRestore::Unanswered`): the skill is asked for even if a hand shows
+   it, and nothing is cast before both answers are there or the older is overdue. That is three times as long as the last answers took, at least
+   200 ms and 1500 at most, so a request the game drops costs a fast connection 200 ms. With nothing outstanding there is no wait.
 3. **It casts**, where the next section says.
 4. **The hand gets back what it held** ([below](#the-hand-gets-its-skill-back)). A skill of the left hand never touches the right one, so an aura there stays on.
 
@@ -20,7 +24,12 @@ fighting skills strike every 250 ms, and Teleport, Leap and corpse skills are ca
 
 **An aura's key** switches to it, says its name, also when it was on already, and leaves it on.
 
-**Several keys held:** the last pressed wins, and the one before goes on when it comes up (`HoldStack`, `SkillTurns`). A key held through a
+**Two keys tapped quickly** both cast, in their order: the second waits while the first has not cast, one deep and 500 ms at most
+(`SkillPress::QueueMs`, as long as a hand is waited for, so the first has its answer by then). After that it takes over, and the first, if only
+tapped, is "Refused". However long a press waited, 2 seconds after it was made nothing is begun for it. **With S or an arrow held a press is an
+escape** and takes over at once; only the same key mashed waits its turn.
+
+**Several keys held:** once a key has cast the last pressed wins, and the one before goes on when it comes up (`HoldStack`, `SkillTurns`). A key held through a
 menu, a death, another area or End does nothing more until it is pressed again.
 
 ## Where a cast goes
@@ -29,13 +38,24 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 
 | Skill | Goes to |
 |---|---|
-| Teleport, Leap | the way of the arrow held; with S held, the way S goes; the target, whatever it is; else "No target" |
+| Teleport, Leap | the way of the arrow held; with S held, [away from the enemies](teleport.md#away-from-the-enemies); the target, whatever it is; else "No target" |
 | Whirlwind, Leap Attack | the way of the arrow or S; else as any attack |
 | An attack, a curse, Blood Oath | the enemy of [the attack rules](current-target.md#which-enemy-an-attack-means), walked up to |
 | A ground skill, such as Blizzard | the same enemy's place, from up to 24 subtiles |
+| Taunt, Death Mark | an enemy, as an attack |
+| Telekinesis | the current target itself, whatever it is: an enemy, an object, an item; else "No target" |
+| Iron Golem | the item on the ground that is the target; else "No target" |
+| Enchant | the player who is the target, else yourself |
+| Unsummon, Consume | "No target": a creature of your own can't be chosen yet |
 | A corpse skill | the nearest usable corpse on screen, else its count, 0 |
 | Anything else | cast where the player stands |
 
+- **The direction belongs to the press.** It is noted as the key goes down, followed while one is held, and kept when it is let go, since the cast may
+  go out half a second later. A press made with a direction never turns to the target. A hop held on ends when its direction comes up.
+- With S held and no enemy, Teleport, Leap, Whirlwind and Leap Attack are "No enemies" and nothing is cast.
+- **What Telekinesis, Taunt and the rest of that part of the table need** is a list of ours too (`NeedsRows`). The generated tables know attacks and skills that need an
+  enemy; the list has the other class skills whose skills.txt row (3.3: TargetItem, TargetPet, TargetAlly, SearchEnemyNear) or description
+  names a thing to act on. All class skills were gone through, 2026-12-26. READ, not tried.
 - **Shift with the key** casts from where the player stands, however far the enemy. With no enemy about, a skill that needs none, a trap say, is
   then cast at the player's feet; without Shift it is "No enemies" and no mana is spent. Shift counts as the key goes down, so that a
   pad can say the same.
@@ -51,6 +71,8 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 - A cast that works says nothing: the game is heard. An enemy the key took by itself is named.
 - "Refused", with the enemy's name or for a cast at nobody the skill's, once a press, when the character begins no cast within a second. **Not why:** where the game
   keeps mana costs and cooldowns isn't recorded, and nothing was guessed. While an arrow is held it isn't said, since the walk hides the sign.
+- **A key held on** that stops casting, out of mana say, is "Refused" once too, when repeats go out for a second and the character only stands there
+  (`SkillPress::DryMs`). The hold is then over, and the player can walk.
 - "No enemies", "Out of reach, Fallen", "No target", "Blocked, up right", "No open ground toward Akara" and "Teleport did not move you" as elsewhere.
 - **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Dead, Fallen" (`KillWatch`).
 
@@ -61,11 +83,15 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 - **Only what stands in one of the game's 16 slots can be put back**, because `Select` takes a slot. If a lost skill was an aura it says "Off,
   Prayer"; any other is only in the log. **So put your aura on a slot.** INFERRED cure: the game's own command for choosing a skill by
   its id would do for all; its number shows in the log's `game command` lines when a skill is clicked in the list.
+- It is asked for three times, half a second apart at least, before it is given up and said (`HandRestore::Attempts`).
 - With several keys in a row the first one's note stands: the hand gets back what the player had there, not the key before.
 - The player goes first: a skill they choose meanwhile, by a list, an F key or the mouse, stays. Opening a list ends the debt of its hand.
 - Notes are kept for each weapon set, and paid when that set is in use. Nothing is asked for in a menu, in a cast or while dead; it is
   paid after. A new game forgets them.
-- A slot that turns out to go to the other hand is remembered, and that hand is put right.
+- A slot that turns out to go to the other hand is remembered, for as long as the same skill is in it, and that hand is put right.
+- What was asked for is kept as a list, answered in its order (INFERRED: one connection keeps it). A hand that changes to a skill of the list is
+  known to be our doing up to 3 seconds later. **If the game changes the hand at once and the server's answer then changes it again**, the hand flickers
+  and this is not enough; the first of the three questions in the [live checks](live-checks.md#the-skill-keys) tells.
 - F strikes with the left hand's own skill, so it waits until the hand has it back.
 
 ## Assigning
@@ -75,6 +101,7 @@ Every change of the eight slots made there is said, F1 to F8 included: "Fire Bol
 
 - It is the same `Select`: with the list open the game assigns instead (INFERRED, since the F keys do so and end in it). So nothing is assumed: a slot that
   has not changed after 500 ms is "Refused, Fire Bolt".
+- The key held on while the list closes casts nothing until it is pressed again.
 - The hand is the one whose list is open. A skill wanted in either needs a slot for each.
 - **To learn what a key holds without casting**, walk the list: each skill on a key says so, "Assigned to Q", by the player's own binding
   (`InputActions::SpokenKey`).

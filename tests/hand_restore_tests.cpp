@@ -4,6 +4,7 @@
 #include <string>
 
 using namespace D2RAccess::HandRestore;
+namespace SkillCastPlan = D2RAccess::SkillCastPlan;
 
 namespace {
 constexpr int Attack = 0, FireBolt = 36, IceBolt = 39, Prayer = 99, Zeal = 106, Vigor = 115;
@@ -194,10 +195,14 @@ int main() {
 		Check(game.Next(2000).step == Step::None, "long after, a change is the player's");
 	}
 	{
-		// The step back itself is answered late.
+		// The step back itself is answered late, by a server that took as long before.
 		Game game;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		(void)game.Tick(700);
+		game.Now().right = FireBolt;
+		(void)game.Tick();
 		game.Key(FireBolt, Hand::Right);
-		Check(game.Next(1000).step == Step::Select, "asked for");
+		Check(game.asked == 1 || game.Next(1000).step == Step::Select, "asked for");
 		Check(game.Next(1200).step == Step::None, "a slow server is waited for");
 		game.Now().right = Prayer;
 		Check(game.Next(100).step == Step::Back && game.asked == 1, "and not asked twice");
@@ -206,8 +211,30 @@ int main() {
 		Game game;
 		game.Key(FireBolt, Hand::Right);
 		Check(game.Next(1000).step == Step::Select, "asked for");
+		const uint64_t first = game.look.now;
+		Check(game.Next(1000).slot == 2 && game.look.now - first >= RetryMs && game.Next(1000).slot == 2, "a step back the game does not make is asked for twice more, spaced");
 		const Answer lost = game.Next(AttemptMs + 200);
-		Check(lost.step == Step::Lost && lost.skill == Prayer && game.asked == 1, "a step back the game never makes is given up, and said");
+		Check(lost.step == Step::Lost && lost.skill == Prayer && game.asked == Attempts, "and then given up, and said");
+		Check(game.restore.Idle() && game.Next(3000).step == Step::None, "once");
+	}
+	for (const int refused : {1, 2, 3}) {
+		// The game does not take the call itself, so often.
+		Game game;
+		game.Key(FireBolt, Hand::Right);
+		for (int time = 0; time < refused; ++time) {
+			const uint64_t before = game.look.now;
+			Check(game.Next(1000).slot == 2 && (time == 0 || game.look.now - before >= RetryMs - 16), "the same slot is asked for, after a moment");
+			game.restore.Unsent();
+			Check(!game.restore.Unanswered(), "no answer is waited for");
+		}
+		if (refused < Attempts) Check(game.Returns("refused at first", Hand::Right, Prayer, 2), "it is back");
+		else Check(game.Next(1000).step == Step::Lost && game.restore.Idle(), "refused each time, it is said");
+	}
+	{
+		Game game;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		game.restore.Unsent();
+		Check(game.restore.Idle() && !game.restore.Owes(false, Hand::Right), "a key's request the game did not take owes nothing");
 	}
 	{
 		// The same aura stands in a slot of the left hand's and in one of the right's.
@@ -224,6 +251,121 @@ int main() {
 		game.Now().left = Attack;
 		game.Key(FireBolt, Hand::Right);
 		Check(game.Next(1000).slot == 5, "which hand a slot goes to is remembered");
+		// Slot 5 is given Vigor of the left hand's list, and slot 2 Prayer of the right's again.
+		game.Now().right = Prayer;
+		(void)game.Next(100);
+		game.look.slots[2] = Vigor;
+		game.look.slots[4] = NoSkill;
+		game.Now().right = Vigor;
+		(void)game.Next(100);
+		game.Key(FireBolt, Hand::Right);
+		Check(game.Next(1000).slot == 2, "but not of a skill put there since: the aura is not given up unasked");
+	}
+	for (const uint64_t delay : {100, 400, 700}) for (const bool comes : {true, false}) {
+		// The aura is asked for again, and the first key pressed anew 50 ms later: the hand still shows its skill, and
+		// the game is about to change it.
+		using SkillCastPlan::Plan;
+		Game game;
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		(void)game.Tick(delay);
+		game.Now().right = FireBolt;
+		Check(game.restore.Unanswered(), "until a look shows it nothing is known of it");
+		(void)game.Tick();
+		Check(!game.restore.Unanswered(), "and then nothing more is to come");
+		game.look.may = true;
+		(void)game.Tick(1);
+		Check(game.asked == 1 && game.restore.Unanswered(), "the aura is asked for");
+		game.look.may = false;
+		const uint64_t aura = game.look.now;
+		(void)game.Tick(50);
+		Plan plan;
+		plan.Begin(game.look.now);
+		auto step = plan.Tick(game.look.now, FireBolt, game.look.hands, game.restore.Unanswered());
+		Check(step.step == SkillCastPlan::Step::Select, "the hand is not believed");
+		const uint64_t pressed = game.look.now;
+		game.restore.Asked(game.look.now, false, game.look.hands, FireBolt);
+		while (step.step == SkillCastPlan::Step::Select || step.step == SkillCastPlan::Step::Wait) {
+			if (comes && game.look.now + 10 >= aura + delay) game.Now().right = Prayer;
+			if (comes && game.look.now + 10 >= pressed + delay) game.Now().right = FireBolt;
+			(void)game.Tick(10);
+			step = plan.Tick(game.look.now, FireBolt, game.look.hands, game.restore.Unanswered());
+		}
+		if (comes ? delay < SkillCastPlan::HandMs : delay == 100) {
+			Check(step.step == SkillCastPlan::Step::Ready && game.Now().right == FireBolt, "it is cast in the end");
+			if (comes) Check(step.waited == delay, "after the time its own answer takes, and no more");
+		} else Check(step.step == SkillCastPlan::Step::Refused, "a connection too slow to tell in time casts nothing, rather than with the aura's hand");
+		game.look.may = true;
+		if (comes) (void)game.Tick(700);
+		game.Now().right = FireBolt;
+		Check(game.restore.Owes(false, Hand::Right), "and the aura is still owed");
+	}
+	{
+		// A second key pressed in the very update that shows the first one's skill.
+		Game game;
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		game.Now().right = FireBolt;
+		game.look.now += 16;
+		game.restore.Asked(game.look.now, false, game.Now(), IceBolt);
+		game.Now().right = IceBolt;
+		(void)game.Tick();
+		game.look.may = true;
+		Check(game.Returns("a key in the update of the one before", Hand::Right, Prayer, 2), "the hand gets what the player had there");
+	}
+	for (const uint64_t delay : {100, 400, 700}) for (const int answered : {0, 1, 2, 3}) {
+		// Two keys pressed 50 ms apart, on a connection of that delay, of which the game takes neither, one or both.
+		Game game;
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		(void)game.Tick(50);
+		game.restore.Asked(game.look.now, false, game.Now(), IceBolt);
+		Check(game.restore.Owes(false, Hand::Left) && game.restore.Owes(false, Hand::Right), "either hand may be about to lose what it holds");
+		(void)game.Tick(delay - 50);
+		if (answered & 1) game.Now().right = FireBolt;
+		(void)game.Tick(50);
+		if (answered & 2) game.Now().right = IceBolt;
+		(void)game.Tick();
+		game.look.may = true;
+		if (answered) Check(game.Returns("two keys, answered late", Hand::Right, Prayer, 2), "whichever the game took, the aura is back");
+		else Check(game.Next(4000).step == Step::None && game.asked == 0 && game.restore.Idle() && game.Now().right == Prayer, "refused both, nothing is owed");
+	}
+	{
+		// Keys of either hand, answered in one update: each hand is owed what it held.
+		Game game;
+		game.look.slots[5] = Attack;
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		game.restore.Asked(game.look.now, false, game.Now(), Zeal);
+		game.Now() = {Zeal, FireBolt};
+		(void)game.Tick(400);
+		game.look.may = true;
+		Check(!game.Returns("both hands at once", Hand::Right, Prayer, 2) && game.Returns("both hands at once", Hand::Left, Attack, 5), "both are given back");
+	}
+	{
+		// The aura's own key, or the list of skills, while a key's skill is still on its way.
+		Game game;
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		game.restore.Keep(false, Hand::Right);
+		(void)game.Tick(400);
+		game.Now().right = FireBolt;
+		(void)game.Tick();
+		game.look.may = true;
+		Check(game.Returns("kept before the skill came", Hand::Right, Prayer, 2), "a skill on its way is still owed for");
+	}
+	{
+		// A step back that comes when an aura's key has the hand already.
+		Game game;
+		game.Key(FireBolt, Hand::Right);
+		Check(game.Next(1000).step == Step::Select, "asked for");
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), Vigor);
+		(void)game.Tick(400);
+		game.Now().right = Vigor;
+		(void)game.Tick();
+		game.restore.Keep(false, Hand::Right);
+		Check(game.restore.Idle() && game.Next(3000).step == Step::None, "what was asked for before it is not to come any more");
 	}
 	{
 		Game game;

@@ -17,8 +17,11 @@
 #include "zone_transitions.h"
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 // Where a hop lands, with the ground the player does not know masked out of the world.
 using namespace D2RAccess;
@@ -26,6 +29,7 @@ using namespace LevelFixture;
 using EntityRadar::Entity;
 using NativeActions::Hand;
 using Radar::Position;
+using SkillAim::Aim;
 using SkillAim::Go;
 
 namespace {
@@ -39,6 +43,8 @@ std::optional<Position> aimed;
 std::string said;
 int limits = 0;
 bool limited = true, asLimitedAsAWalkBegun = true;
+std::vector<Entity> enemies;
+std::optional<std::pair<NativeActions::Unit, uint32_t>> on; // the unit the last cast went at
 }
 
 namespace D2RAccess::KnownGroundService {
@@ -55,6 +61,7 @@ bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand
 	Check(!errand, "a hop looks at the world as it is: only its landing is limited");
 	scene.world = Level{}.Loaded(standing, Down);
 	for (auto& room : scene.world.rooms) room.nearPlayer = true;
+	scene.entities = enemies;
 	return scene.read = true;
 }
 const CurrentTarget::Tracked* TargetNow(const Lifecycle&, const Scene&) { return &target; }
@@ -73,7 +80,7 @@ void End(const char*, bool) {}
 namespace D2RAccess::NativeActions {
 bool SkillAt(Hand, Position cell) { aimed = cell; return true; }
 bool SkillHere(Hand) { return true; }
-bool SkillOn(Hand, Unit, uint32_t, bool) { return true; }
+bool SkillOn(Hand, Unit type, uint32_t id, bool) { on = {type, id}; return true; }
 }
 namespace D2RAccess::NativeEntities { UsableCorpses LastUsableCorpses() { return {}; } }
 namespace D2RAccess::NativeSkillBar { std::string SkillName(int) { return "Leap"; } }
@@ -120,11 +127,63 @@ void NotLimited() {
 	Toward({Left + 180.0, Top + 20.0}, EntityRadar::Kind::Player);
 	Check(Hop(TeleportAim::Skill, {Go::Target}) && aimed && aimed->x > EdgeOfKnown && limits == 0, "a friend is hopped to over any ground");
 }
+
+double Clear(Position at) {
+	double least = 1e9;
+	for (const auto& enemy : enemies) least = std::min(least, std::hypot(enemy.position.x - at.x, enemy.position.y - at.y));
+	return least;
+}
+
+// Both rules of a landing at once: clear of the enemies for S, on known ground toward a target.
+void AmongEnemies() {
+	standing = {EdgeOfKnown - 10.0, Top + 20.0};
+	const Aim away{.go = Go::Way, .way = {1, 0}, .away = true};
+	enemies.clear();
+	Check(Hop(TeleportAim::Skill, away) && aimed, "with nobody ahead");
+	const Position farthest = *aimed;
+	Entity pack;
+	pack.kind = EntityRadar::Kind::Enemy;
+	pack.position = farthest;
+	enemies = {pack};
+	Check(Hop(TeleportAim::Skill, away) && aimed && Clear(*aimed) >= SkillAim::FoeNear, "a hop away lands clear of a pack where it would have landed");
+	Check(aimed->x > EdgeOfKnown && limits == 0, "over ground not known, which holds nobody back who runs");
+	Check(Hop(TeleportAim::Skill, {Go::Way, {1, 0}}) && aimed && aimed->x == farthest.x, "an arrow's hop goes where it points");
+
+	Toward({Left + 180.0, Top + 20.0});
+	Check(Hop(TeleportAim::Skill, {Go::Target}) && aimed && aimed->x < EdgeOfKnown && limits == 1, "toward the target the landing is on known ground, enemies or none");
+	const Position known = *aimed;
+	enemies[0].position = {known.x + 3, known.y};
+	Check(Hop(TeleportAim::Skill, {Go::Target}) && aimed && aimed->x == known.x && aimed->y == known.y, "and one the player asked for goes at the enemies too");
+
+	// What cannot follow nor shoot is nobody to keep clear of.
+	enemies[0].position = farthest;
+	enemies[0].immobile = true;
+	Check(Hop(TeleportAim::Skill, away) && aimed && aimed->x == farthest.x, "a barricade is no enemy to it");
+	enemies[0].enemy.ranged = true;
+	Check(Hop(TeleportAim::Skill, away) && aimed && Clear(*aimed) >= SkillAim::FoeNear, "a tower that shoots is");
+	enemies.clear();
+}
+
+// Telekinesis and its like go at the target itself.
+void OnTheTarget() {
+	constexpr int Telekinesis = 43;
+	Toward({Left + 24.0, Top + 20.0}, EntityRadar::Kind::Item);
+	target.entity.unit = 4;
+	on.reset();
+	Check(Hop(Telekinesis, {.go = Go::Unit, .inPlace = true}) && on && on->first == NativeActions::Unit::Item && on->second == 5, "the skill is used on the item chosen");
+	target.entity.unit = Entity::NoUnit;
+	on.reset();
+	Check(!Hop(Telekinesis, {Go::Unit}) && !on && said == Play::Format(Strings::Current().targetOutOfReach, "Den of Evil"), "a place has nothing to use it on, and that is said");
+	Check(!Hop(Telekinesis, {Go::NoTarget}) && said == Strings::Current().targetMissing, "nor has no target");
+	Check(!Hop(TeleportAim::Skill, {Go::NoFoes}) && said == Strings::Current().targetNone, "with nothing to get away from no hop is given");
+}
 }
 
 int main() {
 	TowardTheTarget();
 	NotLimited();
+	AmongEnemies();
+	OnTheTarget();
 	Passed();
 	return 0;
 }

@@ -31,7 +31,7 @@ public:
 
 	// A hold, or what a key does once a press, goes down. True for the first press only: a held key
 	// repeats its press. `key` is the key's code, for ReleaseLost; 0 for a device that always
-	// reports its releases.
+	// reports its releases. An assignment takes the skill key of its slot down with it, which begins nothing.
 	bool Down(Command command, uint32_t key);
 	void Up(Command command);
 	// A release as the loader reports it. One of a hold whose key is still down is not believed: Shift pressed
@@ -40,9 +40,10 @@ public:
 	bool Held(Command command) const;
 	// Asks the update to begin what the hold does, and takes that request, once. From Begin until it
 	// comes up the hold is one of those Latest chooses from.
-	void Begin(Command hold, bool inPlace = false);
+	// `arrow`: the way the arrows held with it point. Whether the key for away is held is known here.
+	void Begin(Command hold, bool inPlace = false, Radar::Position arrow = {});
 	bool TakeBegun(Command hold);
-	// Of several begun since the last look, the one pressed last; the others are dropped. One let go
+	// The one of them begun first, so asked until there is none every press is taken, in order. One let go
 	// again before the look counts too.
 	std::optional<HeldPress> TakeBegun(std::span<const Command> of);
 	// The hold that has the character: the last one begun of those still down.
@@ -55,7 +56,7 @@ public:
 	void Clear();
 
 private:
-	struct Hold { bool held = false, begun = false, inPlace = false; uint32_t key = 0; uint64_t order = 0; };
+	struct Hold { bool held = false; uint32_t key = 0; };
 	Hold* Of(Command command);
 
 	mutable std::mutex mutex_;
@@ -64,6 +65,7 @@ private:
 	Command deferred_ = Command::None;
 	std::array<Hold, std::size(Holds) + std::size(Onces)> holds_{};
 	HoldStack stack_;
-	uint64_t begins_ = 0;
+	std::array<HeldPress, Capacity> begun_{}; // the oldest first
+	size_t beguns_ = 0;
 };
 }

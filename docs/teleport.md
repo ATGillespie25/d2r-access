@@ -23,7 +23,7 @@ steps along the near bank, each landing exactly on its aim. Now the whole square
 The user chose this over a facing direction, which the game does not expose (the user, 2026-11-29:
 "just teleport toward scanner"). No setting. The arrow and S came with the owner's key layout (2026-12-26).
 
-Leap goes by the same rules, and Whirlwind and Leap Attack while a way is held, but 16 subtiles at most to ground the body fits on (`SkillAim::Spot`);
+Leap goes by the same rules, and Whirlwind and Leap Attack while a way is held, but 16 subtiles at most to ground the body fits on (`SkillAim::Spot`, and `Escape` with S);
 a whirl also needs the way there open. That reach is a policy: the game shortens it to the skill's own (INFERRED).
 
 A cast that leaves the player within `MinHop` of where they stood, read 1.5 s later as the probe reads
@@ -36,6 +36,14 @@ toward %s". Log: `[teleport] toward NAME at x,y from x,y: aim|close|no ground x,
 the parked pointer, the screen corner. The quick-cast hook (`0x149550`) sees the key, but the cast
 leaves on a later frame from the pointer's ground cell; aiming it needs that conversion found and
 held, as `NativeHover::Hold` holds a unit ([skill hotkeys](skill-hotkeys.md#quick-cast)).
+
+### Away from the enemies
+
+With S held the way is the one S would go, and the landing is chosen by `SkillAim::Escape`: of all the ground in reach on that side, the spot nearest
+the farthest point of the way with no enemy within 20 subtiles, the distance S itself keeps. So a shorter hop or one to the side is taken before
+one into a pack. Every enemy the mod can read counts, off the screen too, but not one that can neither follow nor shoot. With an
+enemy near every landing it takes the one farthest from them: staying is worse. It isn't limited to known ground. An
+arrow's hop goes where the arrow points, enemies or none.
 
 ## What is known
 

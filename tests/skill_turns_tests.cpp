@@ -11,10 +11,12 @@ struct Keys {
 	Play::Requests requests;
 	SkillTurns::Turns turns;
 	void Press(Command command, uint32_t key) { if (requests.Down(command, key)) requests.Begin(command); }
-	// What an update does: a fresh press first, else whose turn it is.
+	// What an update does: the last fresh press, else whose turn it is.
 	std::optional<Command> Update() {
 		for (int slot = 0; slot < Play::SkillSlots; ++slot) turns.Look(slot, requests.Held(Play::SkillOf(slot)));
-		if (const auto begun = requests.TakeBegun(Play::SkillHolds)) { turns.Pressed(Play::SkillSlot(begun->command)); return begun->command; }
+		std::optional<Command> last;
+		while (const auto begun = requests.TakeBegun(Play::SkillHolds)) { turns.Pressed(Play::SkillSlot(begun->command)); last = begun->command; }
+		if (last) return last;
 		const auto next = turns.Next(requests.Latest());
 		return next ? std::optional(next->command) : std::nullopt;
 	}

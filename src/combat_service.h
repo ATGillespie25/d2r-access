@@ -43,8 +43,8 @@ bool WalkingUp();
 // One blow is on its way; the other, whether it is Strike's.
 bool Striking();
 bool StrikingOwn();
-// When the game was last given a strike, as GetTickCount64 counts; 0 for never.
-uint64_t LastStrike();
+// How many blows and casts the game was given from here.
+uint64_t Strikes();
 
 // The game's own quick cast (native_skill_hotkeys.h): the enemy it goes at, and a corpse skill's corpse.
 NativeSkillHotkeys::QuickAim AimQuickCast(int skill);

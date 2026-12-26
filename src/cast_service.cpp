@@ -19,6 +19,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace D2RAccess::CastService {
 namespace {
@@ -55,9 +56,18 @@ void WatchCast(const Lifecycle& state, int skill, uint64_t now) {
 	ActWatch::Start(state, itself, now);
 }
 
+// The enemies a hop away must not land beside, off the screen too. What cannot come after the player nor shoot is none.
+std::vector<Position> FoesOf(const Scene& scene) {
+	std::vector<Position> foes;
+	for (const auto& entity : scene.entities)
+		if (entity.kind == EntityRadar::Kind::Enemy && (!entity.immobile || entity.enemy.ranged)) foes.push_back(entity.position);
+	return foes;
+}
+
 // As far that way, or toward the target, as the skill reaches, on ground the player can stand on
-// (docs/teleport.md), and toward a target, as a walk to it, on ground they know. Where it landed is TeleportProbe's to say.
-bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Position>& way) {
+// (docs/teleport.md), and toward a target, as a walk to it, on ground they know. `away`: clear of the enemies, on any
+// ground. Where it landed is TeleportProbe's to say.
+bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Position>& way, bool away = false) {
 	const auto& strings = Strings::Current();
 	Scene scene;
 	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return false; }
@@ -78,7 +88,9 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 	}
 	using TeleportAim::Outcome;
 	TeleportAim::Result aim;
-	if (skill == TeleportAim::Skill) {
+	if (away) {
+		if (const auto spot = SkillAim::Escape(world, skill, *way, FoesOf(scene), Generated::FindLevelFlags(state.level).teleport)) aim = {Outcome::Aim, *spot};
+	} else if (skill == TeleportAim::Skill) {
 		// Levels.txt Teleport: Duriel's Lair lets it only with nothing between (docs/teleport.md).
 		aim = TeleportAim::Toward(world, target.position, Generated::FindLevelFlags(state.level).teleport);
 	} else if (Distance(world.player, target.position) < TeleportAim::MinHop) {
@@ -116,11 +128,31 @@ bool OnCorpse(const Lifecycle& state, Hand hand, int skill) {
 	return false;
 }
 
+namespace {
+// On the current target itself, whatever it is; the game judges whether the skill can do anything with it.
+bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace) {
+	const auto& strings = Strings::Current();
+	Scene scene;
+	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return false; }
+	const auto* chosen = Play::TargetNow(state, scene);
+	if (!chosen) { ScreenReader::Speak(strings.targetMissing, true); return false; }
+	if (Play::SayAbsent(*chosen)) return false;
+	const Entity& target = chosen->entity;
+	AsyncLog::InfoF(g_context, "[keyboard] skill %d on the target: unit=%u id=%u in_place=%u name=%s", skill, target.unit, target.id, inPlace ? 1u : 0u, target.name.c_str());
+	if (target.unit == Entity::NoUnit) {
+		// A place, or a player too far off to be loaded: there is nothing there to cast at.
+		ScreenReader::Speak(Format(strings.targetOutOfReach, Play::NameOf(target).c_str()), true);
+		return false;
+	}
+	return NativeActions::SkillOn(hand, static_cast<Unit>(target.unit), target.id, inPlace) || NotTaken();
+}
+}
+
 bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim, bool first, uint64_t now) {
 	using SkillAim::Go;
 	if (aim.go == Go::Fight) return false;
-	if (aim.go == Go::NoTarget) {
-		ScreenReader::Speak(Strings::Current().targetMissing, true);
+	if (aim.go == Go::NoTarget || aim.go == Go::NoFoes) {
+		ScreenReader::Speak(aim.go == Go::NoFoes ? Strings::Current().targetNone : Strings::Current().targetMissing, true);
 		return false;
 	}
 	if (!MovementService::Ready()) return false;
@@ -128,9 +160,10 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 	if (first || MovementService::CurrentMode() != MovementService::Mode::Idle) MovementService::End("a cast", true);
 	bool given = false;
 	switch (aim.go) {
-	case Go::Way:    return Hop(state, hand, skill, aim.way);
+	case Go::Way:    return Hop(state, hand, skill, aim.way, aim.away);
 	case Go::Target: return Hop(state, hand, skill, std::nullopt);
 	case Go::Corpse: given = OnCorpse(state, hand, skill); break;
+	case Go::Unit:   given = OnTarget(state, hand, skill, aim.inPlace); break;
 	default:
 		// Not an attack: a cry, an armour, a summons. It needs neither terrain nor an enemy; the game
 		// owns town, mana and form rules.

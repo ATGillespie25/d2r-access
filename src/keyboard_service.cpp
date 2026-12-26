@@ -225,7 +225,7 @@ auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent
 	// The press that shut the list of skills over a menu is not that menu's too.
 	if (verdict.menu != KeyBindings::Menu::None && Play::IsOnce(row.command) && g_requests.Held(row.command)) return D2RL::Input::ActionResult::Handled;
 	if (verdict.menu != KeyBindings::Menu::None) Press(verdict.menu);
-	else if (verdict.hold == HoldChange::Begin) g_requests.Begin(verdict.command, row.inPlace);
+	else if (verdict.hold == HoldChange::Begin) g_requests.Begin(verdict.command, row.inPlace, DirectionFrame::Heading(Arrows()));
 	else g_requests.Post(verdict.command);
 	return D2RL::Input::ActionResult::Handled;
 }

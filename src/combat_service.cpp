@@ -75,7 +75,7 @@ uint64_t g_backStart = 0, g_corneredLog = 0;
 CombatTarget::Spacing g_spacing;
 bool g_saidNone = false;    // "no enemies" was said for this hold
 Manner g_manner;
-uint64_t g_begun = 0, g_lastStrike = 0;
+uint64_t g_begun = 0, g_strikes = 0;
 bool g_released = false;    // the key is up, and the one strike it is owed has no enemy yet
 bool g_firstStruck = false; // this hold has struck
 std::optional<Entity> g_meant; // the enemy this hold goes at
@@ -124,9 +124,14 @@ bool Send(const Lifecycle& state, Hand hand, const Entity& enemy, bool inPlace, 
 	const bool sent = SkillFacts::OnGround(NativeActions::SelectedSkill(hand)) ? NativeActions::SkillAt(hand, enemy.position)
 		: NativeActions::SkillOn(hand, static_cast<Unit>(enemy.unit), enemy.id, inPlace);
 	if (!sent) return false;
-	g_lastStrike = now;
+	++g_strikes;
 	KillNotice::Struck(state, enemy, now);
 	return true;
+}
+
+// A skill that is no blow, cast by a key that fights. It counts as one all the same.
+void CastOnce(const Lifecycle& state, int skill, const SkillAim::Aim& aim, uint64_t now) {
+	if (CastService::Cast(state, g_hand, skill, aim, true, now)) ++g_strikes;
 }
 
 // A look for a fight. The rooms round the player's hold what is on screen, except where the rooms are
@@ -216,7 +221,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, uint
 		if (skill >= 0 && !SkillFacts::Fights(skill)) {
 			g_blow.reset();
 			MovementService::End("not an attack", std::exchange(g_closing, false));
-			(void)CastService::Cast(state, g_hand, skill, SkillAim::Choose(skill, std::nullopt, std::nullopt, true), true, now);
+			CastOnce(state, skill, SkillAim::Choose(skill, {}, EntityRadar::Kind::Enemy), now);
 			return;
 		}
 	}
@@ -302,7 +307,7 @@ void Attend(SteerHold::Body body, uint64_t now) {
 bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool WalkingUp() { return Striking() && !g_blow->inPlace; }
 bool StrikingOwn() { return Striking() && g_blow->own; }
-uint64_t LastStrike() { return g_lastStrike; }
+uint64_t Strikes() { return g_strikes; }
 
 void BeginFight(const Lifecycle& state, Hand hand, const Manner& manner, uint64_t now) {
 	if (!MovementService::Ready()) return;
@@ -369,7 +374,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 	if (none && !g_firstStruck && !g_saidNone && g_manner.atFeet) {
 		if (aim.loss != CurrentTarget::Loss::None) SayAim(aim, false);
 		MovementService::End("no enemy: cast here", false);
-		(void)CastService::Cast(state, g_hand, NativeActions::SelectedSkill(g_hand), {SkillAim::Go::Here}, true, now);
+		CastOnce(state, NativeActions::SelectedSkill(g_hand), {SkillAim::Go::Here}, now);
 		return;
 	}
 	SayAim(aim, none && !std::exchange(g_saidNone, true));
