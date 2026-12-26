@@ -117,6 +117,21 @@ int main() {
 			&& !requests.TakeBegun(Command::Skill1), "after a fault nothing is left");
 	}
 	{
+		// Shift+Q in the list of skills, held on while the list closes.
+		using D2RAccess::Play::SkillHolds;
+		Requests requests;
+		const auto press = [&](Command command) { const bool first = requests.Down(command, 'Q'); if (first && command == Command::Skill1) requests.Begin(command); return first; };
+		Check(press(Command::Assign1) && !press(Command::Assign1), "an assignment is made once a press");
+		Check(!press(Command::Skill1) && !requests.TakeBegun(SkillHolds) && !requests.Latest(), "its key, held on when the list closes, casts nothing");
+		requests.ReleaseLost([](uint32_t) { return true; });
+		Check(!press(Command::Skill1), "however long it is held");
+		requests.Released(Command::Skill1, [](uint32_t) { return false; }); // the row of the key is the skill's
+		requests.ReleaseLost([](uint32_t) { return false; });
+		Check(press(Command::Skill1) && requests.TakeBegun(SkillHolds), "and the next press does");
+		requests.Up(Command::Skill1);
+		Check(press(Command::Assign1), "the next assignment too");
+	}
+	{
 		using D2RAccess::Play::HeldPress;
 		using D2RAccess::Play::SkillHolds;
 		Requests requests;

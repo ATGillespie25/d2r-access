@@ -44,6 +44,12 @@ bool Requests::Down(Command command, uint32_t key) {
 	if (!state || state->held) return false;
 	state->held = true;
 	state->key = key;
+	// The key that assigned is the slot's skill key too. Held on past the closing of the list it repeats its press
+	// in play, which must not cast: down without having begun, it does nothing until it is pressed again.
+	if (Hold* const skill = Of(SkillOf(AssignSlot(command))); skill && !skill->held) {
+		skill->held = true;
+		skill->key = key;
+	}
 	return true;
 }
 

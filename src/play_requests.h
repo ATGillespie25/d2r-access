@@ -31,7 +31,7 @@ public:
 
 	// A hold, or what a key does once a press, goes down. True for the first press only: a held key
 	// repeats its press. `key` is the key's code, for ReleaseLost; 0 for a device that always
-	// reports its releases.
+	// reports its releases. An assignment takes the skill key of its slot down with it, which begins nothing.
 	bool Down(Command command, uint32_t key);
 	void Up(Command command);
 	// A release as the loader reports it. One of a hold whose key is still down is not believed: Shift pressed
