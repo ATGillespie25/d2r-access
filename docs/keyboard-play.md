@@ -395,9 +395,11 @@ a place over that:
    place;
 3. never over ground seen shut.
 
-`Advance` in `movement_service.cpp` uses it when the loaded floor does not reach the
+`Walk::Advance` in `walk_leg.cpp` uses it when the loaded floor does not reach the
 thing walked to, and heads for the last cell of that way the loaded floor
-reaches. The room graph leads only when the map has no way either. What was
+reaches. The room graph leads only when the map has no way either. Since 2026-12-26
+most walks plan on a copy with the ground the player could not know left out
+([known ground](exploration.md#known-ground)). What was
 seen stays seen, so a look can only rule ways out. The floor is learnt twice
 a second in play, walk or no walk, so ground walked past with the arrows is
 known to a later walk.
@@ -455,21 +457,23 @@ Used in three places (`LevelMemory::CutOff`, `NoWay`):
    leaves out what the loaded floor has no steps to and the map shows cut
    off. Log, when what is left out changes: `[survey] reach filter: N of M
    cut off from x,y and left out: NAME@x,y ...` (the first twelve by name).
-2. **A walk, before its first step** (Shift+Home): cut off, it is not begun
-   and says "No way to NAME". Log: `[keyboard] walk: not begun, no way on foot
-   from x,y to NAME at x,y`. The same is asked at every look of a walk under
+2. **A walk, before its first step** (Shift+Home, F, a retreat): cut off, it is
+   not begun and says "No known way, NAME", with an unexplored place to try
+   where the walk was held to [known ground](exploration.md#known-ground). Log:
+   `[keyboard] walk: not begun, no way on foot from x,y to NAME at x,y`. The same is asked at every look of a walk under
    way, so a thing found cut off as the map loads ends the walk there and not
    at the edge nearest it (`walk: no way on foot from ...`). Always on.
-3. **H**: rooms cut off are passed over when the nearest unexplored room is
-   chosen. With none left that can be reached it says "Nothing left to explore
-   here". Always on.
+3. **H**: a room that neither walking nor a teleport pad gets to is left out of
+   the scanner's list, and so of H's; one that only pads get to comes after those
+   walking gets to. With none left H says "No unexplored ground". Always on.
 
-D is unchanged: it already takes only what the loaded floor has steps to. A
-walk with a shut door in the way begins as before.
+F with no target is unchanged: it already takes only what the loaded floor has
+steps to. A walk with a shut door in the way begins as before, and so does one
+past a barrel or an urn, which break and so cut nothing off.
 
 A shut door is told by the DOOR bit (0x0800) with no WALL or NOPLAYER on the
-cell, READ in `docs/collision-semantics.md`, not measured in the game: no log
-kept so far holds a cell with that bit.
+cell ([collision semantics](collision-semantics.md)). Not every door carries it:
+the Jail's are marked OBJECT alone (a tester's log, 2026-10-22).
 
 Cost, MEASURED OFFLINE: the search 2.6 ms on a 400 x 400 level, 13.8 ms on
 920 x 920 all open (the Arcane Sanctuary's box is 900 x 900); asking about one
@@ -520,16 +524,17 @@ cell. So a pad leads to the only other pad of its class in its room
 (`src/pad_links.h`); where a room held other than one, nothing would be assumed
 until the pad was used. What a pad was seen to do wins over that.
 
-**Built:**
+**Built** (D was then the use key, and comma and full stop chose among things on
+screen; F and the jump keys do those now):
 
-- **The edge pads** (`UseSteps`): D and comma/full stop take a teleport pad
+- **The edge pads** (`UseSteps`): the use key and the jump keys take a teleport pad
   from as near as a walk counts as there (3 cells) when no cell within 1 holds
   the body. Everything else is counted as before.
 - **The pads read** (`Entity::padClass`, set for handler 27) are kept with
   the level's map, from the scanner's read twice a second and the walk's looks.
   Log, when one is new: `[keyboard] pads: level L, N known, M with a
   destination, K of them seen used`.
-- **"Teleported"**: after D uses a pad, a jump of more than 4 cells between
+- **"Teleported"**: after F uses a pad, a jump of more than 4 cells between
   two reads a quarter second apart, within 2 s, is said, and logged against
   where the pad was worked out to lead: `[keyboard] teleported: pad at x,y
   class C, landed x,y beside the pad at x,y; expected the pad at x,y, by the
@@ -540,26 +545,26 @@ until the pad was used. What a pad was seen to do wins over that.
   counting as one step; each cell keeps the first pad of the shortest way. Made
   only in a level with a pad whose way is known, and asked only of what walking
   alone does not get to.
-- **A walk, H, Ctrl+R**: where only the pads get to a thing, the walk goes to
-  the first pad of the way and stops there: "Arrived at Teleport Pad". D then uses
-  the pad and the mod says "Teleported"; the walk key or D again goes on from
+- **A walk, F, Ctrl+R**: where only the pads get to a thing, the walk goes to
+  the first pad of the way and stops there: "Arrived at Teleport Pad". F then uses
+  the pad and the mod says "Teleported"; Shift+Home or F again goes on from
   there. The target stays the thing past the pad ([current target](current-target.md)). The user: "the
   player should still have to stop and interact with it with d. but it's fine
   if the route has to split into legs accounting for each pad". The walk never
   uses a pad itself, and while under way it asks only walking alone, so it
-  cannot run to the edge of a gap. H takes a room past the pads only when none
-  is left that walking alone gets to, the nearest by the steps of the way. Log:
+  cannot run to the edge of a gap. H lists a room past the pads after those
+  walking alone gets to. Log:
   `[keyboard] walk: by teleport pad at x,y, the first of the way to NAME at
-  x,y`; `[keyboard] explore: room R by teleport pad at x,y, N steps`.
+  x,y`.
 - **Ctrl+U** leaves out only what neither walking nor the pads get to: "if the
   teleport pads can reach other teleport pads, then display them all" (the
   user).
-- A pad reached on a walk that was not on the way to the target becomes the target, for D to use.
+- A pad reached on a walk that was not on the way to the target becomes the target, for F to use.
 
 Cost, MEASURED OFFLINE: the search through 42 pad links 3.6 ms on a 400 x 400
 level, 19.1 ms on 920 x 920 (walking alone 2.8 and 14.5 ms in the same run).
 
-**NOT measured:** that the game uses an edge pad when D is pressed from the
+**NOT measured:** that the game uses an edge pad when the use key is pressed from the
 walkway's end (it checks no floor in handler 27, and the edge pads are the only
 way back, but no use of one is in any log); that the class read from a client
 unit is the server's. The `teleported` lines answer both.
@@ -592,7 +597,7 @@ Built, each behind its switch in Ctrl+S, all on:
 - **Stood at** (`Pads::Stood`, `Been`): a pad is stood at when the player comes
   within `LandNear` of it (5 cells, where the game puts a player it sends to
   that pad) at a look, twice a second in play (`Sweep`), and both pads of a hop
-  of any control are (`NoteWayIn`; D's own use as before). Kept with the
+  of any control are (`NoteWayIn`; the use key's own as before). Kept with the
   level's map for the game. Log: `[keyboard] pads stood at: level L, by x,y`;
   `[keyboard] hop by the pad at x,y class C to the pad at x,y`.
 - **Where it leads, said** (`pad-leads`, `Pads::Leads`): a pad in the scanner's
@@ -654,26 +659,28 @@ Built:
   pads at 25385 and 25396 between.
 - **Ctrl+R** walks there as Shift+Home walks to the target: the
   same look at the whole way first, the same legs, the same remembered map
-  (`SetOut`, `Walk`). It stops beside it and does not take it; D does that. An
+  (`SetOut`, `Walk`), though not held to known ground. It stops beside it and does
+  not take it; F does that. An
   area border is walked back to where it was crossed. A portal that has closed
   is walked to where it stood. Where only the pads get back to the way in, it
   walks to the first pad of the way (the section above). When the way in is cut
   off on foot after a hop and no pad is known to lead back, it walks to the pad
   hopped onto instead (`[keyboard] retreat: no way on foot
-  from ... the way in; to the way onto this ground`); D on that pad goes back.
+  from ... the way in; to the way onto this ground`); F on that pad goes back.
   Log: `[keyboard] retreat to NAME at x,y, what the player came in by|what the
   player hopped onto|...nothing found there`.
 - **Taken out:** Shift+R and Alt+R as retreats, and the retreat planner that
   priced the ground by the monsters and looked for corridors
   (`src/retreat.cpp`, its test). Shift+R is still repair in a merchant's menu,
-  and Ctrl+R repair all; in play Shift+R and Alt+R are the game's.
+  and Ctrl+R repair all; in play Shift+R and Alt+R have since been given other
+  work ([keys](keyboard-keys.md)).
 
 Known limits: only the last hop is kept, so the way back is one pad at a time,
-which is what D on the pad does anyway. A hop is a jump of more than 20 cells,
+which is what F on the pad does anyway. A hop is a jump of more than 20 cells,
 and about half the pad pairs of 2026-10-02 are nearer than that (6 to 18 cells):
 past one of those no hop is kept. The walk never takes a pad itself. If
 the map does not show the way in cut off yet when Ctrl+R is pressed, the walk
-heads for it and stops with "No way to NAME" once the map does; a second Ctrl+R
+heads for it and stops with "No known way, NAME" once the map does; a second Ctrl+R
 then goes to the pad. Ctrl+R in the first half second of a level, before the
 first look, says the terrain is unavailable.
 
@@ -688,16 +695,11 @@ first look, says the terrain is unavailable.
   was dropped by the next poll, 11 ms later, and its reader looks every 33 ms.
   A posted push is now kept for 150 ms.
 
-## Carried over, not yet tried in the game
+## Known limits
 
-Tab and Shift+Tab, H, the three retreats, End, Shift+Home, Ctrl+Y, Z and X,
-Ctrl+G, the settings list, and the ranged fight's falling back (since 2026-12-25 off until Ctrl+S
-`keep-distance` is on). All built and
-deployed; none pressed in the first test, or not told apart in it.
-
-Known limits, unchanged: a shut door blocks a walk; the reach of a ranged
-attack is one distance for every skill (24 subtiles); the second skill bar's
-reader and the belt's automatic potion name read controller-mode state.
+A shut door blocks a walk. A fight's reach for a ranged attack is one distance for
+every skill (24 subtiles). The second skill bar's reader and the belt's automatic
+potion name read controller-mode state.
 
 ## Retreat through a monster pack — 2026-10-03
 
