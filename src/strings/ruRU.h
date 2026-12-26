@@ -605,6 +605,8 @@ inline constexpr Table ruRU {
 	.distanceYardsOff = "Расстояния не в метрах",
 	.retreatWayOn = "Отступление называет направление выхода",
 	.retreatWayOff = "Отступление не называет направление выхода",
+	.walkUnseenOn = "Ходить по неисследованной земле",
+	.walkUnseenOff = "Ходить только по исследованной земле",
 	.teleportClose = "%s прямо здесь",
 	.teleportNoGround = "Нет свободной земли в сторону %s",
 	.teleportStill = "Телепорт не переместил вас",

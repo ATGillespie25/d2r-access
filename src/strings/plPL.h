@@ -605,6 +605,8 @@ inline constexpr Table plPL {
 	.distanceYardsOff = "Odległości nie w metrach",
 	.retreatWayOn = "Odwrót podaje kierunek wyjścia",
 	.retreatWayOff = "Odwrót nie podaje kierunku wyjścia",
+	.walkUnseenOn = "Chodzenie po niezbadanym terenie",
+	.walkUnseenOff = "Chodzenie tylko po zbadanym terenie",
 	.teleportClose = "%s jest tuż obok",
 	.teleportNoGround = "Brak wolnego terenu w kierunku %s",
 	.teleportStill = "Teleportacja cię nie przeniosła",

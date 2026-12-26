@@ -605,6 +605,8 @@ inline constexpr Table itIT {
 	.distanceYardsOff = "Distanze in metri disattivate",
 	.retreatWayOn = "La ritirata dice la direzione dell'uscita",
 	.retreatWayOff = "La ritirata non dice la direzione dell'uscita",
+	.walkUnseenOn = "Cammina su terreno inesplorato",
+	.walkUnseenOff = "Cammina solo su terreno esplorato",
 	.teleportClose = "%s è proprio qui",
 	.teleportNoGround = "Nessun terreno libero verso %s",
 	.teleportStill = "Il teletrasporto non ti ha spostato",
