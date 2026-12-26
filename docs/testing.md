@@ -1,51 +1,48 @@
-# Testing and contributing
+# Building and testing
 
-## Target player
+## Build
 
-The mod is built for a **blind player**: no visual feedback can be assumed in a test script. They
-use **NVDA**, an **Xbox-style controller** (A confirm, B back, D-pad, LB/RB, right stick for
-the scanner, L3 for the beacon), and play the game in **Spanish** (`esES`). See `README.md` and `AGENTS.md`
-for the current feature/control list.
+You need Visual Studio 2022 or later (or its Build Tools) with the C++ desktop workload, including its CMake tools, FFmpeg on PATH (the build converts sounds with it), and the PluginSDK submodule (`git submodule update --init`). CMake and Ninja do not need to be on PATH.
 
-## How tests are written and verified
+```powershell
+.\build.ps1
+```
 
-- Tests are scripted as **controller button / key sequences** with the expected spoken output next
-  to each step — never "look at the screen". See `docs/discovery-run-controller.md` for a worked
-  example (front-end menu discovery run).
-- Verify results from the plugin's own log:
-  `d2rloader/logs/d2r-access.log` (under the game's install folder, e.g.
-  `D:\games\steam\steamapps\common\Diablo II Resurrected\`).
-- Automated suites live in `tests/`; run them per `AGENTS.md` ("Build, deploy, test").
+The script prints the game folder it chose and copies the plugin into its `d2rloader\plugins` folder. The folder comes from `-GameDir`, else the `D2R_GAME_DIR` environment variable, else Steam's libraries. Close the game first; the script stops if it is running from that folder.
 
-## Local computer-use validation (unattended)
+To build without touching the install, stage into any other folder:
 
-When the user is away, the game can be driven unattended with the repo's own harness —
-keyboard input and screenshots only, **no game-memory writes**. Tool mechanics and key bindings:
-`tools/computer_use/README.md`; first live measurements: `docs/computer-use-radar-check.md`.
+```powershell
+.\build.ps1 -GameDir C:\temp\d2r-stage
+```
 
-Procedure, verified 2026-09-20:
+The next build without `-GameDir` goes back to the real game folder.
 
-1. `Start-Process D2RLoader.exe` from the game folder opens straight to the title screen (no
-   login/update prompt while Battle.net runs in the background).
-2. `space` goes to character select. Offline test characters: **YARKEY** (level 5 Barbarian,
-   first, preselected) and **JOLINE** (level 2 Sorceress). Click the character, then Play.
-3. Movement is bound to the game's own keys: F9 up, F10 right, F11 down, F13 left (F13 avoids
-   Steam's F12 screenshot action — see `tools/computer_use/README.md`).
-4. Diagnostics: **Ctrl+T** dumps the radar snapshot, **Ctrl+B** locks the
-   beacon (key equivalents of the controller gestures in `docs/rooms.md` / `docs/beacon.md`).
-5. **Guardrail: stay in the Rogue Encampment.** No Blood Moor, no waypoint, no NPCs, no settings —
-   keep the unattended session inside camp only.
-6. Exit sequence: Escape -> Save and Exit -> Exit Diablo II, then confirm `D2R.exe` has actually
-   exited before ending the session.
-7. Check `d2rloader.toml`'s `text_locale` before trusting spoken output in a log: it must be
-   `esES` (the user's language) — a run left at `enUS` produces English speech and is not a valid
-   accessibility check.
+## Run the tests
 
-### Decoding `[radar-collision]` snapshots
+```powershell
+.\test.ps1
+.\test.ps1 -Filter quest-service
+```
 
-The log's `[radar-collision]` lines are rate-limited (1/s), run-length-encoded raw collision
-flags meant for offline replay. Format and fields: `docs/radar-redesign.md`
-("Console / log format"), decode examples: `docs/radar-revisits.md`, `docs/radar-sliding.md`.
-Decode the RLE snapshot and re-run the BFS/route search independently of the live log's own
-verdict before concluding a cue is wrong — this caught a real false "open" that no unit test
-covered (2026-09-20 unattended run).
+`test.ps1` runs what `build.ps1` last built, so build first. `-Filter` is a regular expression on test names. Both scripts take `-BuildDir` for a tree other than `build`.
+
+## Test design
+
+- The suites are standalone executables under `tests/` and do not need a running game.
+- Each is declared in `CMakeLists.txt` with `d2r_test` and `add_test`. A test links only the sources it lists, so it can stub the rest; keep game access behind those seams and the policy testable.
+- Each test has a 60-second limit. `quest-service` alone takes around 20 seconds, so do not lower it much.
+- A passing suite shows the policy is right, not that a native read matches the live game or that a cue can be understood by ear. Those need a live check.
+
+## Logs
+
+The plugin logs to `<game>\d2rloader\logs\d2r-access.log`. The last session starts at the last line containing `d2r-access loaded.`.
+
+## Live check
+
+The game's text language is English, and the player uses NVDA and hears with one ear.
+
+1. Build into the real game folder with the game closed.
+2. Write each step as an input followed by the speech or cue expected. Never ask the player to look at the screen.
+3. Do not rely on stereo position: anything left and right panning conveys must also be clear in one ear, through speech or a difference in the sound itself.
+4. Confirm the result in the log, and ask the player what they heard. A log line shows that speech or audio was submitted, not that it was audible or useful.

@@ -13,7 +13,8 @@ evidence.
 
 Usage (after every game patch; the table address is the disk image's):
     build/casc-extract/casc_extract.exe extract "<game dir>" game-data objects.txt sounds.txt
-    python tools/gen_door_sounds.py [--exe "<game dir>/D2R.exe"]
+    python tools/gen_door_sounds.py --exe "<game dir>/D2R.exe"
+(--exe may be left out when the D2R_GAME_DIR environment variable names the game folder.)
 
 A patch that moves the table fails the checks below instead of producing a
 wrong header.
@@ -21,11 +22,11 @@ wrong header.
 import argparse
 import csv
 import io
+import os
 import re
 import struct
 from pathlib import Path
 
-GAME_EXE = Path(r"D:/games/steam/steamapps/common/Diablo II Resurrected/D2R.exe")
 # D2R 3.3.93787 (D2R.exe SHA-1 7c742eac...): RVA of the per-class sound table in .rdata.
 TABLE_RVA = 0x1606810
 RECORD_DWORDS, MODE_SLOTS = 12, 8
@@ -74,7 +75,9 @@ def main():
     repo = Path(__file__).resolve().parent.parent
     excel = repo / "game-data" / "global" / "excel"
     parser = argparse.ArgumentParser()
-    parser.add_argument("--exe", type=Path, default=GAME_EXE)
+    game_dir = os.environ.get("D2R_GAME_DIR")
+    parser.add_argument("--exe", type=Path, default=Path(game_dir) / "D2R.exe" if game_dir else None,
+                        required=not game_dir, help="D2R.exe; defaults to the one in D2R_GAME_DIR")
     parser.add_argument("--objects", type=Path, default=excel / "objects.txt")
     parser.add_argument("--sounds", type=Path, default=excel / "sounds.txt")
     parser.add_argument("--out", type=Path, default=repo / "src" / "generated" / "door_sounds.h")

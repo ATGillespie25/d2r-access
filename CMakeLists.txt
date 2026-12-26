@@ -5,7 +5,10 @@ project(D2RAccess VERSION 0.1.0 LANGUAGES CXX RC)
 # Where the game lives. The build copies the plugin into <D2R_GAME_DIR>/d2rloader/plugins
 # and PRISM into d2r-access/prism/ there (a DLL directly in plugins/ is treated as a
 # plugin by D2RLoader and rejected), so a rebuild is immediately testable.
-set(D2R_GAME_DIR "D:/games/steam/steamapps/common/Diablo II Resurrected" CACHE PATH "Diablo II: Resurrected install folder")
+set(D2R_GAME_DIR "" CACHE PATH "Diablo II: Resurrected install folder")
+if(NOT D2R_GAME_DIR)
+	message(FATAL_ERROR "D2R_GAME_DIR is not set. Build with .\\build.ps1, which finds the game, or pass -DD2R_GAME_DIR=<game or staging folder>.")
+endif()
 set(D2R_PLUGINS_DIR "${D2R_GAME_DIR}/d2rloader/plugins")
 
 set(D2RLPLUGIN_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)

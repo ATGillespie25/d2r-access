@@ -1,23 +1,36 @@
-# Configure + build the plugin with MSVC (Build Tools 2022) and Ninja. The CMake
-# POST_BUILD step then deploys it into the game's d2rloader/plugins folder, or into
-# -GameDir when given (the test release uses that to leave the install untouched).
-# -Release names the build the plugin speaks at start (the test release's tag).
+# Configure + build the plugin with MSVC and Ninja. The CMake POST_BUILD step then deploys it
+# into the game's d2rloader/plugins folder. The game folder is -GameDir, else the D2R_GAME_DIR
+# environment variable, else found in Steam's libraries. -GameDir may be any folder, to stage a
+# build without touching the install. -Release names the build the plugin speaks at start.
 param([string]$Config = "Release", [string]$BuildDir, [string]$GameDir, [string]$Release)
-$vcvars = "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
-# Any other Visual Studio with the C++ tools (Community, say): the one vswhere finds.
-if (-not (Test-Path $vcvars)) {
-	$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-	$vs = if (Test-Path $vswhere) { & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath } else { $null }
-	if ($vs) { $vcvars = Join-Path $vs "VC\Auxiliary\Build\vcvars64.bat" }
+$ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "tools\find-tools.ps1")
+$vcvars = Join-Path (Find-VisualStudio) "VC\Auxiliary\Build\vcvars64.bat"
+$game = Find-GameDir $GameDir
+Write-Host "Game folder ($($game.Source)): $($game.Path)"
+$exe = Join-Path $game.Path "D2R.exe"
+if (Test-Path -LiteralPath $exe) {
+	# The running game holds the plugin DLL open. An unreadable path (elevated game) counts too.
+	# D2RLoader is checked too: it can be the process the game runs in.
+	$dir = $game.Path.TrimEnd('\', '/')
+	if (Get-Process D2R, D2RLoader -ErrorAction SilentlyContinue | Where-Object { -not $_.Path -or (Split-Path $_.Path) -eq $dir }) {
+		Write-Host "The game is running from that folder. Close the game, then build again." -ForegroundColor Red
+		exit 1
+	}
 }
 $root = $PSScriptRoot
 $build = if ($BuildDir) { $BuildDir } else { Join-Path $root "build" }
-$gameArg = if ($GameDir) { "-DD2R_GAME_DIR=`"$($GameDir -replace '\\', '/')`"" } else { "" }
+$gameArg = "-DD2R_GAME_DIR=`"$($game.Path -replace '\\', '/')`""
 $releaseArg = if ($Release) { "-DD2R_ACCESS_RELEASE=$Release" } else { "" }
 # UTF-8 makes cl print /showIncludes the way CMake recorded its prefix; under the
 # OEM code page the accented Spanish prefix differs and Ninja tracks no headers.
 # Be gentle on the PC: child processes inherit the lower priority and a capped job count.
 (Get-Process -Id $PID).PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal
 $jobs = [Math]::Max(1, [Environment]::ProcessorCount - 2)
+# vcvars64.bat calls vswhere by bare name and prints an error when it is not on PATH.
+$path = $env:PATH
+$env:PATH += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
 cmd /c "chcp 65001 >nul && `"$vcvars`" && cmake -S `"$root`" -B `"$build`" -G Ninja -DCMAKE_BUILD_TYPE=$Config $gameArg $releaseArg && cmake --build `"$build`" --parallel $jobs"
-exit $LASTEXITCODE
+$code = $LASTEXITCODE
+$env:PATH = $path
+exit $code

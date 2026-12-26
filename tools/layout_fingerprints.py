@@ -14,8 +14,9 @@ Inputs:
     (file offset == RVA). Optional: without it, checks are only re-hashed.
 
 Usage (from the repo root):
-    python tools/layout_fingerprints.py            # report
-    python tools/layout_fingerprints.py --rewrite  # write the new hashes in place
+    python tools/layout_fingerprints.py --game "<game dir>"            # report
+    python tools/layout_fingerprints.py --game "<game dir>" --rewrite  # write the new hashes in place
+--game may be left out when the D2R_GAME_DIR environment variable names the game folder.
 
 Verdicts:
   redirected-call  only the operand of a relative call/jump moved. The masked
@@ -31,6 +32,7 @@ Verdicts:
 import argparse
 import io
 import json
+import os
 import pathlib
 import re
 import sys
@@ -103,7 +105,9 @@ def classify(live, reference, size):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--game", default=r"D:\games\steam\steamapps\common\Diablo II Resurrected")
+    game_dir = os.environ.get("D2R_GAME_DIR")
+    parser.add_argument("--game", default=game_dir, required=not game_dir,
+                        help="game folder; defaults to D2R_GAME_DIR")
     parser.add_argument("--rewrite", action="store_true", help="write the re-derived hashes into the tables")
     args = parser.parse_args()
 
