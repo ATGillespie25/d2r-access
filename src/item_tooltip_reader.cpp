@@ -114,14 +114,13 @@ Described Describe(const D2RL::PluginContext* context, const NativeTooltips::Sna
 	const bool setItem = itemLabel.quality == static_cast<uint32_t>(D2RL::Items::Quality::Set);
 	auto       split = TooltipText::Split(body, StatLabels(), PriceLabels(), unidentified, RequirementLabels(), QuantityLabels(), setItem);
 	// Magic and better, the quality the screen shows only by colour
-	// ("Crimson Spear. magic"); an unidentified item says so instead
+	// ("magic, Crimson Spear"); an unidentified item says so instead
 	// (Split). A lesser item's own name already says it ("Superior Short
 	// Sword"), and a runeword's name is its own, so the name is kept.
 	if (!split.unidentified && !split.name.empty()) {
 		const uint32_t quality = itemLabel.quality;
-		const auto& qualities = Strings::Current().itemQualities;
-		if (quality >= static_cast<uint32_t>(D2RL::Items::Quality::Magic) && quality < qualities.size())
-			Append(split.name, qualities[quality]);
+		if (quality >= static_cast<uint32_t>(D2RL::Items::Quality::Magic))
+			split.name = GroundItemText::WithQuality(split.name, quality, Strings::Current());
 		// A white name the game draws gray (socketed or ethereal): the colour only.
 		if (GroundItemText::SilverEnabled() && GroundItemText::IsSilver(quality, itemLabel.flags))
 			Append(split.name, Strings::Current().silverItem);

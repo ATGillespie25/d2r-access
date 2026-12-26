@@ -15,7 +15,6 @@ void Steps() {
 	Check(Vitals::Step(9) == 5 && Vitals::Step(4) == 4 && Vitals::Step(3) == 3 && Vitals::Step(2) == 2
 		&& Vitals::Step(1) == 1, "the last stretch is announced point by point");
 	Check(Vitals::Step(0) == 0 && Vitals::Step(-5) == 0, "an empty resource is its own step");
-	Check(Vitals::CriticalPercent == 10, "the critical band that interrupts speech starts where single points do not yet");
 }
 
 void Percentages() {
@@ -51,47 +50,69 @@ void Announcements() {
 	Check(meter.Update(20) == -1, "a new character starts from its own baseline");
 }
 
+void Falling() {
+	Vitals::FallMeter meter(Vitals::LifeSteps, Vitals::RearmPoints);
+	Check(meter.Update(100) < 0, "the first reading only takes a baseline");
+	Check(meter.Update(51) < 0, "above the first step chip damage is silent");
+	Check(meter.Update(48) == 48, "falling through a step says the real percentage");
+	Check(meter.Update(40) < 0 && meter.Update(26) < 0, "between two steps nothing more is said");
+	Check(meter.Update(9) == 9, "several steps at once speak once");
+	Check(meter.Update(19) < 0 && meter.Update(10) < 0, "rising is silent, and short of ten points above it a step is not news again");
+	Check(meter.Update(20) < 0 && meter.Update(10) == 10, "ten points above it arm a step again");
+	Check(meter.Update(100) < 0 && meter.Update(50) == 50, "full recovery is silent and arms every step");
+	Check(meter.Update(-1) < 0 && meter.Update(49) < 0, "an unreadable sample changes nothing");
+	meter.Reset();
+	Check(meter.Update(20) < 0, "a new character starts from its own baseline");
+}
+
 void SimultaneousAlerts() {
 	Vitals::Alerts alerts;
 	Check(!alerts.Update(100, 100).Any(), "first HUD sample sets both baselines");
-	auto alert = alerts.Update(9, 9);
-	Check(alert.life == 9 && alert.mana == 9 && alert.interrupt,
-		"simultaneous critical losses form one interrupting announcement with life first");
-	alert = alerts.Update(9, 10);
-	Check(alert.life < 0 && alert.mana == 10 && !alert.interrupt,
-		"recovering critical mana does not interrupt a preceding health warning");
-	alert = alerts.Update(4, 20);
-	Check(alert.life == 4 && alert.mana == 20 && alert.interrupt,
-		"critical life loss keeps priority when mana recovers on the same sample");
-	alert = alerts.Update(-1, 20);
-	Check(!alert.Any(), "a transiently unreadable orb does not change its baseline");
-	alert = alerts.Update(3, 9);
-	Check(alert.life == 3 && alert.mana == 9 && alert.interrupt,
-		"readings resume against the last known baseline");
+	auto alert = alerts.Update(48, 100);
+	Check(alert.life == 48 && alert.mana < 0 && !alert.danger, "half of life gone is news, not danger");
+	alert = alerts.Update(23, 9);
+	Check(alert.life == 23 && alert.mana == 9 && alert.danger, "a quarter left is danger, with the mana that fell with it");
+	alert = alerts.Update(23, 100);
+	Check(!alert.Any() && !alert.danger, "mana coming back says nothing");
+	alert = alerts.Update(22, 5);
+	Check(alert.life < 0 && alert.mana == 5 && !alert.danger, "empty mana is never danger, however low life already is");
+	Check(!alerts.Update(-1, 5).Any(), "a transiently unreadable orb does not change its baseline");
 	alerts.Reset();
-	Check(!alerts.Update(2, 2).Any(), "a new game takes fresh critical baselines");
+	Check(!alerts.Update(2, 2).Any(), "a new game takes fresh baselines");
+	(void)alerts.Update(100, 100);
 	alert = alerts.Update(0, 1);
-	Check(!alert.Any() && !alert.interrupt, "death says nothing over the game's death screen");
-	Check(alerts.Update(100, 100).life == 100, "the respawn is measured from the death");
+	Check(!alert.Any() && !alert.danger, "death says nothing over the game's death screen");
+	Check(!alerts.Update(100, 100).Any(), "the respawn is silent");
+	Check(alerts.Update(24, 100).danger, "and measured from full life");
 }
 
 void ManaVerbosity() {
 	using Vitals::ManaAlerts;
 	Vitals::Alerts low;
-	(void)low.Update(100, 100, ManaAlerts::Low);
-	Check(low.Update(100, 60, ManaAlerts::Low).mana < 0, "low mana alerts keep quiet above the low mark");
-	Check(low.Update(100, 75, ManaAlerts::Low).mana < 0, "and while mana comes back");
-	Check(low.Update(100, 18, ManaAlerts::Low).mana == 18, "a fall to the low mark is spoken");
-	Check(low.Update(100, 30, ManaAlerts::Low).mana < 0, "a recovery out of it is not");
-	const auto both = low.Update(50, 8, ManaAlerts::Low);
-	Check(both.life == 50 && both.mana == 8 && both.interrupt, "a critical fall still interrupts beside life");
+	(void)low.Update(100, 100);
+	Check(low.Update(100, 60).mana < 0, "as it starts, mana is quiet above the low mark");
+	Check(low.Update(100, 18).mana == 18, "a fall through the low mark is spoken");
+	Check(low.Update(100, 25).mana < 0 && low.Update(100, 19).mana < 0, "a potion's sip short of 30 does not make it news again");
+	Check(low.Update(100, 30).mana < 0 && low.Update(100, 15).mana == 15, "from 30 it does");
 	Vitals::Alerts off;
 	(void)off.Update(100, 100, ManaAlerts::Off);
 	const auto alert = off.Update(40, 5, ManaAlerts::Off);
-	Check(alert.life == 40 && alert.mana < 0 && !alert.interrupt, "with mana alerts off only life speaks, and empty mana does not interrupt");
+	Check(alert.life == 40 && alert.mana < 0, "with mana alerts off only life speaks");
 	Vitals::Alerts all;
-	(void)all.Update(100, 100);
-	Check(all.Update(100, 70).mana == 70 && all.Update(100, 100).mana == 100, "all mana alerts keep every step both ways");
+	(void)all.Update(100, 100, ManaAlerts::All);
+	Check(all.Update(100, 70, ManaAlerts::All).mana == 70 && all.Update(100, 100, ManaAlerts::All).mana == 100, "all mana alerts keep every step both ways");
+}
+
+void Party() {
+	Vitals::PartyMeter party;
+	Check(party.Update({{1, "Raine", 100}, {2, "Oke", 20}}).empty(), "the first sight of the party is a baseline");
+	const auto fell = party.Update({{1, "Raine", 22}, {2, "Oke", 20}});
+	Check(fell.size() == 1 && fell[0].name == "Raine" && fell[0].life == 22, "a friend falling through a quarter is news");
+	Check(party.Update({{1, "Raine", 45}, {2, "Oke", 20}}).empty() && party.Update({{1, "Raine", 20}, {2, "Oke", 20}}).empty(),
+		"short of half their life again they are not");
+	Check(party.Update({{1, "Raine", 50}}).empty() && party.Update({{1, "Raine", 24}}).size() == 1, "from half they are");
+	Check(party.Update({{1, "Raine", 100}}).empty() && party.Update({{1, "Raine", 0}}).empty(), "a death is left to the game's own message");
+	Check(party.Update({}).empty() && party.Update({{1, "Raine", 10}}).empty(), "one who left and came back is a new baseline");
 }
 
 void MissingOrbs() {
@@ -115,19 +136,15 @@ void MercenaryCondition() {
 	Vitals::MercenaryMeter meter;
 	auto alert = meter.Update(11U, 100, 10);
 	Check(alert.life < 0 && alert.level < 0, "first observed mercenary takes life and level baselines");
-	alert = meter.Update(11U, 74, 10);
-	Check(alert.life == 74 && alert.level < 0 && !alert.interrupt,
-		"mercenary life shares player steps and queues above the critical threshold");
-	alert = meter.Update(11U, 9, 11);
-	Check(alert.life == 9 && alert.level == 11 && alert.interrupt,
-		"critical mercenary damage and level gain are one interrupting change");
+	Check(meter.Update(11U, 30, 10).life < 0, "a mercenary above a quarter of its life is not news");
+	alert = meter.Update(11U, 22, 11);
+	Check(alert.life == 22 && alert.level == 11, "falling through a quarter and a level gain are one change");
 	alert = meter.Update(std::nullopt, -1, -1);
 	Check(alert.life < 0 && alert.level < 0, "an unloaded mercenary is unknown, not dead");
-	alert = meter.Update(11U, 9, 11);
+	alert = meter.Update(11U, 22, 11);
 	Check(alert.life < 0 && alert.level < 0, "returning unit retains its previous steps and level");
-	alert = meter.Update(11U, 10, 12);
-	Check(alert.life == 10 && alert.level == 12 && !alert.interrupt,
-		"recovery and a level gain queue behind critical downward alerts");
+	alert = meter.Update(11U, 90, 12);
+	Check(alert.life < 0 && alert.level == 12, "recovery is silent, a level gain is not");
 	alert = meter.Update(11U, -1, 13);
 	Check(alert.life < 0 && alert.level == 13, "an unavailable life stat does not suppress a verified level gain");
 	alert = meter.Update(11U, -1, 12);
@@ -136,8 +153,9 @@ void MercenaryCondition() {
 	Check(alert.level < 0, "returning to the last confirmed level remains silent");
 	alert = meter.Update(12U, 4, 9);
 	Check(alert.life < 0 && alert.level < 0, "a new hireling starts from its own baselines");
-	alert = meter.Update(12U, 0, 9);
-	Check(alert.life == 0 && alert.interrupt, "a confirmed death mode reports zero life urgently");
+	Check(meter.Update(12U, 0, 9).life == 0, "a confirmed death is said, as no life");
+	Check(meter.Update(12U, 0, 9).life < 0, "and once");
+	Check(meter.Update(12U, 100, 9).life < 0 && meter.Update(12U, 0, 9).life == 0, "raised in silence, it can die again");
 	meter.Reset();
 	alert = meter.Update(12U, 100, 12);
 	Check(alert.life < 0 && alert.level < 0, "session reset forgets the previous hireling and level");
@@ -255,7 +273,7 @@ void Gaits() {
 }
 
 void Stamina() {
-	Vitals::StaminaMeter stamina;
+	Vitals::FallMeter stamina(Vitals::StaminaSteps, Vitals::StaminaRearm);
 	Check(stamina.Update(100) < 0, "the first reading is a baseline");
 	Check(stamina.Update(60) < 0, "above the first step stays silent");
 	Check(stamina.Update(49) == 49, "falling through 50 speaks the real percentage");
@@ -273,10 +291,10 @@ void Ammo() {
 	Vitals::AmmoMeter ammo;
 	using Stack = Vitals::AmmoMeter::Stack;
 	Check(!ammo.Update({{1, 1}, {2, 120}}), "the first sight of a stack is a baseline");
-	Check(!ammo.Update({{1, 1}, {2, 51}}), "above the first step stays silent");
-	const auto fifty = ammo.Update({{1, 1}, {2, 50}});
-	Check(fifty && fifty->id == 2 && fifty->quantity == 50, "falling to 50 names the stack and its count");
-	Check(!ammo.Update({{1, 1}, {2, 30}}), "within a step stays silent");
+	Check(!ammo.Update({{1, 1}, {2, 21}}), "above the first step stays silent");
+	const auto twenty = ammo.Update({{1, 1}, {2, 20}});
+	Check(twenty && twenty->id == 2 && twenty->quantity == 20, "falling to 20 names the stack and its count");
+	Check(!ammo.Update({{1, 1}, {2, 10}}), "within a step stays silent");
 	Check(ammo.Update({{1, 1}, {2, 5}})->quantity == 5, "a big drop speaks once, at the count");
 	Check(ammo.Update({{1, 1}, {2, 0}})->quantity == 0, "running out is announced");
 	Check(!ammo.Update({{1, 1}, {2, 200}}), "a refill is silent");
@@ -312,7 +330,7 @@ void LowLife() {
 int main() {
 	Experience();
 	LowLife();
-	Steps(); Percentages(); OrbText(); Announcements(); SimultaneousAlerts(); ManaVerbosity(); MissingOrbs(); MercenaryCondition(); Breaking(); FixedPoint(); Wearing(); Equipping();
+	Steps(); Percentages(); OrbText(); Announcements(); Falling(); Party(); SimultaneousAlerts(); ManaVerbosity(); MissingOrbs(); MercenaryCondition(); Breaking(); FixedPoint(); Wearing(); Equipping();
 	Gaits(); Stamina(); Ammo();
 	Passed();
 }

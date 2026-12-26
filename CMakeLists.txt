@@ -215,6 +215,7 @@ add_library(d2r-access SHARED
 	src/ui_notifications.cpp
 	src/vitals.cpp
 	src/vitals_service.cpp
+	src/vitals_text.cpp
 	src/low_life_audio.cpp
 	src/charge_chord.cpp
 	src/status_effects.cpp
@@ -518,7 +519,7 @@ if(BUILD_TESTING)
 	add_test(NAME spoken-direction COMMAND spoken-direction-tests)
 	d2r_test(room-sides-tests tests/room_sides_tests.cpp src/room_sides.cpp src/spoken_direction.cpp src/speech_strings.cpp)
 	add_test(NAME room-sides COMMAND room-sides-tests)
-	d2r_test(terrain-overview-tests tests/terrain_overview_tests.cpp src/terrain_overview.cpp src/spoken_direction.cpp src/explored_rooms.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
+	d2r_test(terrain-overview-tests tests/terrain_overview_tests.cpp src/terrain_overview.cpp src/target_readout.cpp src/spoken_direction.cpp src/explored_rooms.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME terrain-overview COMMAND terrain-overview-tests)
 	# The sonar radar: passage scan, sensor state machine, structural filtering,
 	# the cue synthesizer and the spoken readout.
@@ -604,9 +605,9 @@ if(BUILD_TESTING)
 	add_test(NAME npc-spawn-rules COMMAND npc-spawn-rules-tests)
 	d2r_test(quest-bosses-tests tests/quest_bosses_tests.cpp src/quest_bosses.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME quest-bosses COMMAND quest-bosses-tests)
-	d2r_test(map-survey-tests tests/map_survey_tests.cpp src/map_survey.cpp src/npc_proximity.cpp src/spoken_direction.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/native_rooms.cpp src/native_memory.cpp)
+	d2r_test(map-survey-tests tests/map_survey_tests.cpp src/map_survey.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME map-survey COMMAND map-survey-tests)
-	d2r_test(npc-proximity-tests tests/npc_proximity_tests.cpp src/npc_proximity.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
+	d2r_test(npc-proximity-tests tests/npc_proximity_tests.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME npc-proximity COMMAND npc-proximity-tests)
 	d2r_test(target-sight-tests tests/target_sight_tests.cpp src/target_sight.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME target-sight COMMAND target-sight-tests)
@@ -735,6 +736,8 @@ if(BUILD_TESTING)
 	add_test(NAME quest-progress COMMAND quest-progress-tests)
 	d2r_test(vitals-tests tests/vitals_tests.cpp src/vitals.cpp)
 	add_test(NAME vitals COMMAND vitals-tests)
+	d2r_test(vitals-text-tests tests/vitals_text_tests.cpp src/vitals_text.cpp src/vitals.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
+	add_test(NAME vitals-text COMMAND vitals-text-tests)
 	d2r_test(status-effects-tests tests/status_effects_tests.cpp src/status_effects.cpp)
 	add_test(NAME status-effects COMMAND status-effects-tests)
 	d2r_test(charge-tracker-tests tests/charge_tracker_tests.cpp)

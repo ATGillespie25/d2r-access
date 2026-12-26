@@ -8,14 +8,14 @@ A tester's request, 2026-10-18. Code: `src/cube_state.*` (where the cube is, its
 
 - **One diff.** The arrival service's sample now also reads `ItemContainer::Cube`. `Moves` names every item
   that changed between backpack, stash and cube and where it was, whatever button did it (X in the cube
-  window, Y in a gem, rune or material tab). Cube-involved moves are said as "Moved <item> into the Cube",
-  "... to Cube" (from a stash tab) and "... into inventory". Backpack to stash keeps its own notice
-  (`StashNotice`, Ctrl+S), stash to backpack stays "New in inventory".
+  window, Y in a gem, rune or material tab). Cube-involved moves are said as "Into the Cube, <item>",
+  "To the Cube, <item>" (from a stash tab) and "Into the inventory, <item>". Backpack to stash keeps its own notice
+  (`StashNotice`, Ctrl+S), stash to backpack stays "New, <item>".
 - **Groups.** A hold of Y moves three; items of one class and quality in one sample are one phrase. The game's
-  item names are not pluralised (13 languages), so the count is **"Moved 3 Chipped Topaz to Cube"**
+  item names are not pluralised (13 languages), so the count is **"To the Cube, 3 Chipped Topaz"**
   (`itemCount`, `StashCount::Counted`; no "×", which screen readers say as "times"), not "three Chipped Topazes".
 - **Transmute.** `NewInCube` lists cube items not seen before; with cube items used up in the same sample
-  (`CubeConsumed`) they are the result: "New item in Cube: Flawed Topaz". New cube items with nothing used
+  (`CubeConsumed`) they are the result: "New in the Cube, Flawed Topaz". New cube items with nothing used
   up are a stack the stash split a piece off and are said as a quick move. Only while a cube is on screen
   (`CubeState::Up`); the baseline resets when that changes, so the cube's first sight is no news.
 - **Cube opened.** `CubeNotice::Tick` says "Cube opened" (cutting in, `ScreenReader::Urge`) as
@@ -24,7 +24,7 @@ A tester's request, 2026-10-18. Code: `src/cube_state.*` (where the cube is, its
 - **Naming the grid.** The cube's grid (the window's `grid`, the stash's `horadriccube_grid`) sets the readout
   body to the cube's name; the body changing is what makes the reader speak it. Back on a stash tab the body
   is the tab again, so the tab is read before the cell. With a carried cube shown in the stash the tab reads
-  "Runes - Cube open"; with no cube, nothing is added and "closed" is never said.
+  "Runes, Cube open"; with no cube, nothing is added and "closed" is never said.
 - **Hold A to open.** Probably the game's own item line `OpenHoradricCubeController` ("Hold <A> to Open",
   misc.txt, ui-controller.json): the footer legend reader (`NativeControllerHelp`) reads only legend entries,
   and the tooltip path cleans the glyph away. The controls line of a focused cube now gets the game's string

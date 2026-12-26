@@ -318,9 +318,9 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	std::string text;
 	if (announcement.kind == QuestProgress::Kind::Updated) text = Strings::Current().questUpdated;
 	else if (announcement.kind == QuestProgress::Kind::GoalDone) text = Strings::Current().questGoalDone;
-	else if (announcement.kind == QuestProgress::Kind::Objective) text = announcement.quest + ". " + announcement.objective;
+	else if (announcement.kind == QuestProgress::Kind::Objective) text = announcement.objective; // whose quest it is stays in the log and the journal
 	if (!text.empty()) {
-		AsyncLog::InfoF(context, "[quest] announce: %s", text.c_str());
+		AsyncLog::InfoF(context, "[quest] announce: %s (%s)", text.c_str(), announcement.quest.c_str());
 		SpeechPriority::Say(SpeechPriority::Kind::QuestAlerts, text);
 	}
 }

@@ -177,7 +177,7 @@ void Completion() {
 void Journal() {
 	WithJournal();
 	longText = "Monstruos restantes: 2"; Wait();
-	Check(speech.size() == 1 && speech.back() == "El Cubil del Mal. Monstruos restantes: 2", "native text changes reach the real speech service wiring");
+	Check(speech.size() == 1 && speech.back() == "Monstruos restantes: 2", "native text changes reach the real speech service wiring");
 	speech.clear(); visible = true; panels = {"QuestLogPanelExpansion"}; QuestService::Note("SelectQuest");
 	longText = "Monstruos restantes: 1"; Wait(); Check(speech.empty(), "the open journal is left to its UI reader");
 	visible = false; panels.clear(); QuestService::Note("Close"); Wait(); Check(speech.empty(), "closing the journal does not replay its text");
@@ -211,8 +211,8 @@ void Eclipse() {
 	Level(44); Sleep(static_cast<DWORD>(EclipseWatch::ActSettleMs)); Tick(); // the Lost City
 	dark = true; const auto before = GetTickCount64(); Tick();
 	Check(speech.size() == 1 && speech.back() == Strings::Current().questEclipse, "the land going dark is said");
-	Check(interrupted && heldUntil >= before + SpeechPriority::SpokenMs(Strings::Current().questEclipse),
-		"the eclipse cuts in and nothing cuts it off while it is said (a tester, 2026-10-28)");
+	Check(!interrupted && heldUntil >= before + SpeechPriority::SpokenMs(Strings::Current().questEclipse),
+		"the eclipse waits its turn, and nothing cuts it off while it is said (a tester, 2026-10-28)");
 	speech.clear(); Tick(); Check(speech.empty(), "the eclipse is said once");
 	act = 0; Check(!QuestService::Eclipsed(44), "outside a game there is no eclipse to tell"); act = 1;
 }

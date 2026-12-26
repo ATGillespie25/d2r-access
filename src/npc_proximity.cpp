@@ -1,5 +1,5 @@
 #include "npc_proximity.h"
-#include "spoken_direction.h"
+#include "target_readout.h"
 
 #include <cmath>
 
@@ -37,10 +37,7 @@ std::optional<Announcement> Tracker::Update(const Radar::World& world, const std
 
 void Tracker::Reset() { inRange_.clear(); }
 
-std::string Describe(const Announcement& announcement, const EntityRadar::Settings& scan, const Strings::Table& strings) {
-	std::string text = announcement.entity.name + ", " + EntityRadar::DistancePhrase(announcement.distance, scan, strings);
-	if (!EntityRadar::UnderPlayer(announcement.distance, scan))
-		text += std::string(", ") + SpokenDirection::Of(announcement.offset, strings);
-	return text;
+std::string Describe(const Announcement& announcement, const Strings::Table& strings) {
+	return TargetReadout::Say(announcement.entity.name, announcement.offset, announcement.distance, strings);
 }
 }

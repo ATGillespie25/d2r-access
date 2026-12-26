@@ -194,8 +194,8 @@ void Tick(const D2RL::PluginContext* context) {
 		const auto name = InteractionReader::ItemName(item.id, item.classId, item.quality);
 		const auto& strings = Strings::Current();
 		char text[300]{};
-		std::snprintf(text, sizeof(text), arrival.unequipped ? strings.itemUnequippedTo : strings.itemArrived,
-			name.c_str(), Location(item).c_str());
+		if (arrival.unequipped) std::snprintf(text, sizeof(text), strings.itemUnequippedTo, name.c_str(), Location(item).c_str());
+		else std::snprintf(text, sizeof(text), strings.itemArrived, name.c_str());
 		AsyncLog::InfoF(context, "[items] arrived id=%u place=%d at=%d,%d unequipped=%u -> \"%s\"",
 			item.id, static_cast<int>(item.place), item.x, item.y, arrival.unequipped ? 1u : 0u, text);
 		// News about the backpack, behind whatever the focus is saying.

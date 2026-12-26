@@ -1,5 +1,6 @@
 #include "terrain_overview.h"
 #include "spoken_direction.h"
+#include "target_readout.h"
 
 #include "level_exit_layout.h"
 
@@ -167,13 +168,8 @@ std::string Speak(const Summary& summary, const std::string& levelName,
 		// A crossing already said as a side's border is not said twice (a tester, 2026-10-15).
 		if (std::any_of(summary.legs.begin(), summary.legs.end(), [&](const Leg& leg) { return leg.border == landmark.name; })) continue;
 		const double distance = std::hypot(landmark.offset.x, landmark.offset.y);
-		std::string line = landmark.name + strings.listSeparator + EntityRadar::DistancePhrase(distance, scan, strings);
-		if (!EntityRadar::UnderPlayer(distance, scan)) {
-			line += strings.listSeparator;
-			line += SpokenDirection::Of(landmark.offset, strings);
-		}
 		directions += strings.terrainSeparator;
-		directions += line;
+		directions += TargetReadout::Say(landmark.name, landmark.offset, distance, strings);
 	}
 	// The place and the directions are separated the same way the directions are.
 	directions.insert(0, strings.terrainSeparator);

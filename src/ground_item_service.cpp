@@ -3,12 +3,14 @@
 #include "service_keys.h"
 #include "ground_items.h"
 #include "ground_item_text.h"
+#include "drops.h"
 #include "entity_layout.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
 #include "native_world.h"
 #include "entity_cue_audio.h"
 #include "entity_radar.h"
+#include "inventory_cursor.h"
 #include "item_audio.h"
 #include "level_memory.h"
 #include "doorways.h"
@@ -53,7 +55,8 @@ std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<Command> g_command{Command::None};
 GroundItems::Tracker g_tracker;
 bool g_supported = false, g_exitsSupported = false, g_boundariesSupported = false;
-bool g_speech = true, g_sound = true, g_exits = true, g_chests = true, g_doors = true, g_quests = true, g_stash = true, g_suspended = true, g_stashOpen = false;
+// Speech for items walked past is off: the drop is said as it lands, and the jumps say what lies about.
+bool g_speech = false, g_sound = true, g_exits = true, g_chests = true, g_doors = true, g_quests = true, g_stash = true, g_suspended = true, g_stashOpen = false;
 uint64_t g_revision = 0, g_lastPoll = 0, g_entitiesRead = 0;
 // Fixed sources share a slow unit read; the tracker updates listener-relative audio.
 std::vector<GroundItems::Item> g_landmarks, g_containers, g_questObjects, g_shutDoors, g_shrines, g_doorways, g_pads;
@@ -71,6 +74,10 @@ uint64_t g_labelsUpdated = 0;
 std::vector<std::string> g_itemLabels;
 std::string g_pickupLabel;
 GroundItems::Purse g_purse;
+GroundItems::GoldTally g_gold;
+Drops::Watch g_drops;
+std::atomic<Drops::Level> g_dropSpeech{Drops::Level::RareUp};
+std::atomic<bool> g_goldSpeech{true};
 bool g_pickupClick = false; // out of the list until the user's clicks per item type (decisions, 2026-10-13)
 uint64_t g_loaderConfigChecked = 0;
 std::filesystem::file_time_type g_loaderConfigStamp{};
@@ -355,6 +362,8 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (state.revision != g_revision) {
 		g_revision = state.revision;
 		g_purse.Reset();
+		g_gold.Reset();
+		g_drops.Reset();
 		g_tracker.Reset(); g_nearbyLabels.clear(); g_landmarks.clear(); g_containers.clear(); g_questObjects.clear(); g_shutDoors.clear(); g_shrines.clear();
 		g_entitiesRead = 0;
 	}
@@ -403,14 +412,17 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	DWORD process = 0;
 	GetWindowThreadProcessId(GetForegroundWindow(), &process);
 	const bool playing = RadarUi::Inspect(process == GetCurrentProcessId()) == RadarUi::State::Playing;
-	if (const int gain = g_purse.Update(g_supported && state.ready ? NativeGroundItems::PlayerGold() : -1, playing); gain > 0 && g_speech) {
+	if (const int gold = g_gold.Update(g_purse.Update(g_supported && state.ready ? NativeGroundItems::PlayerGold() : -1, playing), now)) {
 		char phrase[100]{};
-		std::snprintf(phrase, sizeof(phrase), Strings::Current().goldPickedUp, gain);
-		AsyncLog::InfoF(context, "[items] gold picked up: %d", gain);
-		ScreenReader::Tell(phrase, {"gold"});
+		std::snprintf(phrase, sizeof(phrase), Strings::Current().goldPickedUp, gold);
+		AsyncLog::InfoF(context, "[items] gold picked up: %d%s", gold, g_goldSpeech ? "" : ", its speech switched off");
+		if (g_goldSpeech) ScreenReader::Tell(phrase, {"gold"});
 	}
+	const auto dropSpeech = g_dropSpeech.load();
+	const uint32_t held = g_supported && state.ready && dropSpeech != Drops::Level::Off ? InventoryCursor::HeldItemId(context).value_or(0) : 0;
+	g_drops.Hold(held);
 	const bool doorways = g_doorwaySounds.load(), steps = g_stepClicks.load(), pads = g_padSounds.load();
-	if (!g_supported || !state.ready || (!g_speech && !g_sound && !g_exits && !g_chests && !g_doors && !g_quests && !g_stash && !doorways && !steps && !pads)) {
+	if (!g_supported || !state.ready || (!g_speech && dropSpeech == Drops::Level::Off && !g_sound && !g_exits && !g_chests && !g_doors && !g_quests && !g_stash && !doorways && !steps && !pads)) {
 		Suspend(context, "lifecycle/disabled");
 		return;
 	}
@@ -487,12 +499,19 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (g_speech && !uiOwnsSpeech) for (const auto& item : snapshot.items)
 		if (!item.name.empty() && std::hypot(item.position.x - snapshot.player.x, item.position.y - snapshot.player.y) <= GroundItems::SpeakRadius)
 			g_nearbyLabels.push_back(item.baseName);
+	if (const auto drops = g_drops.Update(snapshot, dropSpeech, now, held); !drops.empty()) {
+		const std::string text = Drops::Say(drops, snapshot.player, Strings::Current());
+		AsyncLog::InfoF(context, "[items] landed: %zu -> %s", drops.size(), text.c_str());
+		std::vector<uint32_t> ids;
+		for (const auto& drop : drops) ids.push_back(drop.id);
+		SpeechPriority::Say(SpeechPriority::Kind::NearbyItems, text, false, std::move(ids));
+	}
 	auto update = g_tracker.Tick(snapshot, now, g_speech && !uiOwnsSpeech && command == Command::None, g_sound, g_chests, g_doors, g_quests, shrines);
 	if (Tutorial::QuietWorld()) ItemAudio::Silence();
 	else if (g_sound || g_exits || g_chests || g_doors || g_quests || g_stash || shrines || doorways) ItemAudio::Update(std::move(update.voices));
 	if (!update.speech.empty()) {
 		AsyncLog::InfoF(context, "[items] nearby: %s", update.speech.c_str());
-		SpeechPriority::Say(SpeechPriority::Kind::NearbyItems, update.speech);
+		SpeechPriority::Say(SpeechPriority::Kind::NearbyItems, update.speech, false, {0}); // 0 is no unit: apart from the drops
 	}
 }
 void Unregister() {
@@ -507,7 +526,8 @@ void Unregister() {
 	{ std::lock_guard lock(g_mutex); g_state = {}; }
 	g_lifecycle = nullptr; g_input = nullptr; g_context = nullptr;
 	g_supported = g_exitsSupported = g_boundariesSupported = false;
-	g_speech = g_sound = g_exits = g_chests = g_quests = g_stash = true; g_suspended = true; g_stashOpen = false;
+	g_speech = false; g_sound = g_exits = g_chests = g_quests = g_stash = true;
+	g_gold.Reset(); g_drops.Reset(); g_suspended = true; g_stashOpen = false;
 	g_revision = g_lastPoll = g_entitiesRead = 0; g_command = Command::None; g_landmarks.clear(); g_containers.clear(); g_questObjects.clear(); g_shutDoors.clear(); g_shrines.clear();
 	g_nearbyLabels.clear(); g_labelsUpdated = 0; g_itemLabels.clear(); g_pickupLabel.clear();
 	g_loaderConfigChecked = 0; g_loaderConfigStamp = {}; GroundItemText::SetLoaderLabels({});
@@ -542,6 +562,10 @@ void SetDistanceSteps(bool enabled) {
 	g_distanceSteps = enabled;
 	SetStepInterval(g_stepInterval.load());
 }
+int DropSpeech() { return static_cast<int>(g_dropSpeech.load()); }
+void SetDropSpeech(int level) { if (level >= 0 && level < static_cast<int>(Drops::Level::Count)) g_dropSpeech = static_cast<Drops::Level>(level); }
+bool GoldSpeech() { return g_goldSpeech.load(); }
+void SetGoldSpeech(bool enabled) { g_goldSpeech = enabled; }
 bool PickupClick() { return g_pickupClick; }
 void SetPickupClick(bool enabled) { g_pickupClick = enabled; }
 

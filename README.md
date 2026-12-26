@@ -146,8 +146,8 @@ See [native UI](docs/native-ui.md) and [in-game text](docs/history/test-ingame-t
 
 ### Items, inventory, shops and trading
 
-- Inventory, stash, equipment and shop grids name each item and its quality (`Crimson Spear,
-  magic`), with the game's full name for magic, set, rare, unique and crafted items, as soon as
+- Inventory, stash, equipment and shop grids name each item after its quality (`magic, Crimson
+  Spear`), with the game's full name for magic, set, rare, unique and crafted items, as soon as
   the cursor lands: the game's tooltip delay is removed. Right stick up reads prices and
   properties, or `autodetail` reads them automatically.
 - **Comparing:** hold Y on an item and move the left stick: right reads the equipped item it is
@@ -155,7 +155,8 @@ See [native UI](docs/native-ui.md) and [in-game text](docs/history/test-ingame-t
   See [native tooltips](docs/native-tooltips.md).
 - Equipment slots say their body location and whether they are empty. Items whose requirements the
   character does not meet say so, and a refused attempt to equip one says why.
-- Picking up an item says "Item in hand" and where it can go; placing it names the destination.
+- Picking up an item says "In hand"; placing it names the destination. While you hold an item in play you can
+  neither talk nor use anything: the mod says "Holding" and its name. Open the inventory to put it down.
 - The belt names each cell's D-pad direction (its key, 1 to 4, on the keyboard), row and potion, and
   warns when a potion is put above an empty bottom cell, where nothing drinks it ([belt](docs/belt.md)).
 - Stash tabs, LT/RT tab changes, the stash's gold, and shop, repair and other NPC service buttons
@@ -178,7 +179,8 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
   controller binding and the actions available, then its full description, requirements and
   levels ([skill actions](docs/skill-actions.md)), then the skills it needs a point in
   ("Prerequisite: 1 skill point in Howl"). The mod never spends a point by itself.
-- On the keyboard, F1 to F8 say the skill they select when it changes ([skill hotkeys](docs/skill-hotkeys.md)).
+- On the keyboard, F1 to F8 say the skill they select when it changes ([skill hotkeys](docs/skill-hotkeys.md)). A
+  quick cast doesn't, unless "Quick cast skill names" is on in the settings list.
 - Holding LT reads the six skills on that bar ([skill bar](docs/skill-bar.md)).
 - The mercenary panel, the advanced statistics panel and hiring rows (with each candidate's
   skills) are read row by row.
@@ -207,11 +209,12 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
   right, 30"), then each turn as you reach it, and "Off the route" if you leave it. Nothing walks
   for you.
 - **Room exits** ([rooms](docs/rooms.md)): entering a room in a maze level (the Crypt, the
-  Catacombs, the Den of Evil...) speaks its ways out; in hand-made levels such as the Throne of
+  Catacombs, the Den of Evil...) can speak its ways out (off by default), and BACK+Y or Ctrl+Y
+  says them any time; in hand-made levels such as the Throne of
   Destruction, BACK+Y gives the ways out of the chamber you stand in.
 - **Named places** ([places](docs/places.md)): bridges, camps, graveyards, taverns, palace
   entrances, and corridors, bends, junctions and dead ends in mazes, all from the game's own map
-  layouts.
+  layouts. Off by default; an area's own name is always said.
 - **Area overview** ([terrain overview](docs/terrain-overview.md)): where you stand in the area,
   how much you have seen, how far each side reaches and what lies beyond it.
 - **Area and landmark descriptions** ([descriptions](docs/descriptions.md)): hand-written words for
@@ -220,7 +223,8 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
   player's automap would, and routes guess across rooms never entered and say so. *Full
   assistance* in the settings list lists everything the game has loaded
   ([exploration mode](docs/beacon.md#exploration-mode), [exploration](docs/exploration.md)).
-- A new exit, waypoint or quest object found on the map plays a discovery sound and is named.
+- A new exit, waypoint or quest object found on the map plays a discovery sound and is named: "Found,
+  Crypt".
 - Town portals are listed by owner ("TankMan's portal") and say where they lead ([portals](docs/portals.md)).
 
 Directions are the arrow keys: "Akara, up right, 12" is where the up and right arrows held together
@@ -238,9 +242,10 @@ skills give their ranges; the screen's edge is about 16 away, and the settings l
 All spatial sounds follow the screen and fade with distance; they pause in dialogue, menus that
 pause the game and when the window loses focus. Each family has its own switch and volume.
 
-- **Loot** ([ground items](docs/ground-items.md)): approaching an item reads its name and quality
-  (and gold its amount); gold, equipment, potions, scrolls, runes and gems each loop their own
-  sound. LB turns on the **audible loot filter**, which keeps only the drops you chose in the
+- **Loot** ([ground items](docs/ground-items.md)): good drops are said as they land, the best first
+  ("unique, Ring, right. 3 more"), from rare up unless you choose otherwise, and gold is summed as
+  you pick it up. Reading every item you come near is off by default. Gold, equipment, potions,
+  scrolls, runes and gems each loop their own sound. LB turns on the **audible loot filter**, which keeps only the drops you chose in the
   settings list (potions, gems and runes, equipment from a chosen quality up).
 - **Containers:** chests, urns, barrels, corpses and weapon racks loop until opened, recognised by
   the game's own interaction rule, so it holds in every language.
@@ -263,19 +268,22 @@ language ([audio language audit](docs/audio-language-audit.md)).
 
 ### Combat and survival
 
-- **Life and mana** are announced as they cross their steps, more often as they fall, interrupting
-  at 10 % and below; a heartbeat loops while life is low ([vitals](docs/vitals.md)). The game's
-  *Show life orb text* and *Show mana orb text* options are read when on; without them the mod reads the values directly.
-- **States:** poison, freezing, chill, stun, slowing and curses are named as they begin and end,
-  and a shrine's blessing as it wears off ([status effects](docs/status-effects.md)).
+- **Life and mana:** life is said as it falls through 50, 25 and 10 percent, and the last two cut in on
+  everything; mana when it falls through 20. A heartbeat loops while life is low
+  ([vitals](docs/vitals.md)). The life and mana keys give the numbers whenever you ask. The game's *Show
+  life orb text* and *Show mana orb text* options are read when on; without them the mod reads the values directly.
+- **States:** poison, freezing, chill, stun, slowing and curses are named as they begin, and a
+  shrine's blessing as it wears off. The life key says which harmful ones are still on you; "Status effect and
+  curse endings" in the settings list says it as each ends ([status effects](docs/status-effects.md)).
 - **Buff expiration** plays a falling chime when a tracked skill wears off or its shield breaks.
   Choose speech, chime, both or off under Alerts (Ctrl+S or BACK+RB). The sound glossary lets you
   preview it. [Tracked skills and exceptions](docs/status-effects.md#buff-expiration).
-- **Boss life** is said as it falls, for act bosses, quest bosses and superuniques
+- **Boss life** is said as it falls through 75, 50, 25 and 10 percent, for act bosses, quest bosses and superuniques
   ([boss life](docs/boss-life.md)). Monster names are spoken as they come within reach, bosses and
   elites from first sight, with ranks, enchantments and immunities in the scanner.
 - The mercenary's life and level, summons grouped as the game's portraits show them, and party
-  members' life and whereabouts ([summons and corpses](docs/summons-and-corpses-re.md)).
+  members' life and whereabouts; the mercenary or a party member falling under a quarter of
+  their life is said unasked ([summons and corpses](docs/summons-and-corpses-re.md)).
 - **Unsummon** on either controller bar names the summon you target. Matching summons get
   numbers. **Bind Demon** also lets you identify your bound demon by its own name.
 - Running auras and buffs, worn items breaking, walking and running, and low stamina.

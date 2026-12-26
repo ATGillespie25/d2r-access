@@ -48,7 +48,8 @@ const D2RL::InputService* g_input = nullptr;
 std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<Command> g_command{Command::None};
-std::atomic<bool> g_enabled{true}, g_asked{false};
+// Off unless asked for: the key that describes the room answers all the same.
+std::atomic<bool> g_enabled{false}, g_asked{false};
 // Ways out told by the map's sides, the room's own walls, instead of by their
 // bearing from the player.
 std::atomic<bool> g_mapSides{true};
@@ -259,7 +260,7 @@ void Unregister() {
 	std::lock_guard lock(g_mutex);
 	Forget();
 	g_state = {};
-	g_enabled = true; g_asked = false; g_mapSides = true; g_supported = false; g_nextPoll = 0;
+	g_enabled = false; g_asked = false; g_mapSides = true; g_supported = false; g_nextPoll = 0;
 	g_lifecycle = nullptr; g_input = nullptr; g_context = nullptr;
 }
 

@@ -7,6 +7,22 @@
 
 namespace D2RAccess::MapSurvey {
 
+const char* NoneOf(EntityRadar::Category category, const Strings::Table& strings) {
+	using EntityRadar::Category;
+	enum { Unexplored, Loot, Objects, Exits, Players, Townsfolk }; // the order of jumpNone
+	const auto none = [&](size_t kind) { return strings.jumpNone[kind]; };
+	switch (category) {
+	case Category::Enemy: return strings.targetNone;
+	case Category::UnexploredRoom: return none(Unexplored);
+	case Category::Item: return none(Loot);
+	case Category::Interactable: return none(Objects);
+	case Category::Exit: return none(Exits);
+	case Category::Player: return none(Players);
+	case Category::Npc: return none(Townsfolk);
+	default: return strings.surveyNothing;
+	}
+}
+
 namespace {
 
 // Cycling order. A stranded player's first question is how to leave, so the

@@ -2,6 +2,8 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -10,15 +12,18 @@
 // parsing and the break detection are all covered by tests.
 namespace D2RAccess::Vitals {
 
-// Downward announcement steps, highest first: 25 points from full down to 50,
-// 10 points from 40, single points from 5. A resource sitting above the first
-// step is not announced, so ordinary chip damage stays silent; crossing a step
-// speaks the real percentage, never the step itself.
+// The steps of "every change" of mana, spoken both ways: 25 points from full down to 50, 10 points from
+// 40, single points from 5. Crossing one speaks the real percentage, never the step itself.
 inline constexpr int Steps[] = {75, 50, 40, 30, 20, 10, 5, 4, 3, 2, 1};
 
-// At or below this percentage the announcement interrupts whatever is being
-// spoken; above it the reading waits its turn.
-inline constexpr int CriticalPercent = 10;
+// The falls that are news, highest first (docs/speech-design.md, 10.3, 10.4 and 10.6). A step is armed
+// again only once the value is back so many points above it.
+inline constexpr int LifeSteps[] = {50, 25, 10}, ManaLowSteps[] = {20}, MercenarySteps[] = {25, 0};
+inline constexpr int BossSteps[] = {75, 50, 25, 10, 0}, PartySteps[] = {25};
+inline constexpr int RearmPoints = 10, PartyRearmPoints = 25;
+
+// The player's own life falling through a step at or under this is danger: it cuts in on everything.
+inline constexpr int DangerPercent = 25;
 
 // The step a percentage sits in, 0 when the resource is empty.
 int Step(int percent);
@@ -56,27 +61,50 @@ private:
 	int previous_ = -1;
 };
 
+// Says a value once as it falls through each of its steps, never as it rises. A value that wavers at a
+// step is not news each time: the step waits until the value has been `rearm` points above it.
+class FallMeter {
+public:
+	FallMeter(std::span<const int> steps, int rearm) : steps_(steps), rearm_(rearm) {}
+	// The percentage to announce, or -1 when there is nothing to say; the first reading is a baseline.
+	int Update(int percent);
+	void Reset() { depth_ = -1; }
+private:
+	std::span<const int> steps_; // highest first
+	int rearm_ = 0;
+	int depth_ = -1; // how many steps have been fallen through, -1 before the baseline
+};
+
 struct Alert {
 	int life = -1, mana = -1;
-	bool interrupt = false;
-	bool danger = false; // the player's own life is what interrupts, not mana
+	bool danger = false; // the player's own life has fallen through DangerPercent or lower
 	bool Any() const { return life >= 0 || mana >= 0; }
 };
 
-// How much mana is spoken unasked: every step as for life, only a fall to
-// ManaLowPercent or under, or nothing (a tester: casting drowned out life).
+// How much mana is spoken unasked: every step both ways, only a fall through ManaLowSteps, or nothing
+// (a tester: casting drowned out life; casting empties it by design).
 enum class ManaAlerts { All, Low, Off };
 inline constexpr int ManaAlertLevels = 3;
-inline constexpr int ManaLowPercent = 20; // one of Steps
 
-// Produces at most one announcement per HUD sample. A critical value interrupts
-// only when it has fallen, so mana recovery cannot erase a life warning.
+// Produces at most one announcement per HUD sample.
 class Alerts {
 public:
-	Alert Update(int life, int mana, ManaAlerts manaAlerts = ManaAlerts::All);
+	Alert Update(int life, int mana, ManaAlerts manaAlerts = ManaAlerts::Low);
 	void Reset();
 private:
-	Meter life_, mana_;
+	FallMeter life_{LifeSteps, RearmPoints}, manaLow_{ManaLowSteps, RearmPoints};
+	Meter mana_;
+};
+
+// The party's members, each falling through PartySteps. One no longer in the party is forgotten, and one
+// seen for the first time is a silent baseline.
+class PartyMeter {
+public:
+	struct Member { uint32_t id = 0; std::string name; int life = -1; };
+	std::vector<Member> Update(const std::vector<Member>& party);
+	void Reset() { known_.clear(); }
+private:
+	std::vector<std::pair<uint32_t, FallMeter>> known_;
 };
 
 inline constexpr int MissingConfirmationSamples = 10;
@@ -113,24 +141,14 @@ private:
 	int held_ = 0;
 };
 
-// Stamina falling through each step, and running out. A step is armed again
-// only once stamina has recovered StaminaRearm points above it, so the drain
-// and regeneration of running in short bursts does not repeat it.
-inline constexpr int StaminaSteps[] = {50, 25, 10};
-inline constexpr int StaminaRearm = 10;
-class StaminaMeter {
-public:
-	// The percentage to announce, 0 when stamina ran out, -1 for nothing; the
-	// first reading is a baseline.
-	int Update(int percent);
-	void Reset();
-private:
-	int depth_ = -1;
-};
+// Stamina falling through each step, and running out: its drain and regeneration in short bursts of
+// running stay under the points that arm a step again.
+inline constexpr int StaminaSteps[] = {50, 25, 10, 0};
+inline constexpr int StaminaRearm = RearmPoints;
 
 // A stack held in hand (arrows, bolts, throwing weapons) falling through each
 // step. An item counts as a stack once it has been seen holding more than one.
-inline constexpr int AmmoSteps[] = {50, 20, 10, 5};
+inline constexpr int AmmoSteps[] = {20, 5};
 class AmmoMeter {
 public:
 	struct Stack {
@@ -153,14 +171,13 @@ private:
 class MercenaryMeter {
 public:
 	struct Alert {
-		int life = -1, level = -1;
-		bool interrupt = false;
+		int life = -1, level = -1; // life 0 is its death
 	};
 	Alert Update(std::optional<uint32_t> id, int percent, int level);
 	void Reset();
 private:
 	std::optional<uint32_t> id_;
-	Meter life_;
+	FallMeter life_{MercenarySteps, RearmPoints};
 	int level_ = -1;
 };
 
