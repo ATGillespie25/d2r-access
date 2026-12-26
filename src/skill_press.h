@@ -96,6 +96,10 @@ public:
 	// under way too, though the gate hears of it only at the next.
 	bool Busy(uint64_t strikes) const { return gate_.Shut() || phase_ == Phase::Repeating || seen_.value_or(strikes) != strikes; }
 	bool Idle() const { return phase_ == Phase::Idle; }
+	// No press of ours is under way or waits, and no hand is owed anything: the game's quick cast may have the hands.
+	bool Free() const { return Idle() && !waiting_ && !gate_.Shut() && restore_.Idle(); }
+	// The key of `slot` was answered elsewhere: held on, it does nothing here.
+	void Served(int slot) { turns_.Done(slot); }
 	bool Owes(Hand hand) const { return restore_.Owes(now_.secondSet, hand); }
 	void Chosen(int skill) { restore_.Chosen(now_.secondSet, skill); }
 

@@ -2,12 +2,14 @@
 #include "async_log.h"
 #include "ground_item_layout.h"
 #include "layout_check.h"
+#include "native_ground_items.h"
 #include "native_hover.h"
 #include "native_skill_bar.h"
 
 #include <windows.h>
 #include <intrin.h>
 #include <array>
+#include <atomic>
 #include <mutex>
 
 namespace D2RAccess::NativeSkillHotkeys {
@@ -25,6 +27,14 @@ constexpr GroundItemLayout::Evidence Checks[] = {
 	{0x11FF30, 1126, 0x3A457989987915C0ULL}, // pins KeyReturn
 	{0x122F30, 74, 0x23DC6980027C458CULL},   // pins QuickReturn and press/release
 };
+// What the key handler gives QuickCast: the controller manager (READ by bladestorm360: "the shared controller-manager
+// path") and the local player's index (INFERRED: the game's key handlers pair the two so, native_swap.cpp).
+constexpr uintptr_t ControllerManager = 0x144640, LocalIndex = 0x8B2D0;
+constexpr GroundItemLayout::Evidence QuickChecks[] = {
+	{ControllerManager, 123, 0x7C0E28C9AED12207ULL},
+	{LocalIndex, 7, 0x512D0A09BEF62F41ULL},
+};
+constexpr uint32_t LocalPlayers = 8; // bound in native 0x9A480
 // Entry bytes the inline hooks overwrite (checked by the loader before it patches).
 constexpr uint8_t SelectPrefix[] = {0x40, 0x53, 0x55, 0x48, 0x83, 0xEC, 0x38, 0x48, 0x63, 0xD9, 0x0F, 0xB6, 0xEA, 0x83, 0xFB, 0x0F};
 constexpr uint8_t QuickPrefix[] = {0x40, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x56, 0x41, 0x57, 0x48, 0x8D, 0xAC, 0x24, 0xC8, 0xFD, 0xFF, 0xFF};
@@ -43,6 +53,9 @@ uint64_t g_withheldAt = 0;
 constexpr uint64_t RepeatMs = 1000; // Policy: presses of one key no farther apart are the key held down
 constexpr int Slots = 16; // Select compares its slot with 15 (SelectPrefix ends in that)
 bool g_selectFaulted = false; // our own call faulted: the game's go on through the hook
+std::atomic<bool> g_quickCallable{false}; // our own quick casts: QuickChecks passed, none faulted, none of the game's differed
+std::atomic<bool> g_watchQuick{false};
+struct QuickArguments { uintptr_t manager = 0; uint32_t player = LocalPlayers; };
 std::mutex g_mutex;
 std::array<Event, QueueSize> g_events;
 size_t g_count = 0;
@@ -61,8 +74,26 @@ bool ObserveSelect(int slot, bool defaultAttack) {
 	return accepted;
 }
 
+QuickArguments Arguments() noexcept {
+	__try {
+		return {reinterpret_cast<uintptr_t(*)()>(g_base + ControllerManager)(), reinterpret_cast<uint32_t(*)()>(g_base + LocalIndex)()};
+	} __except (EXCEPTION_EXECUTE_HANDLER) { return {}; }
+}
+
+// The game's own call shows whether ours are given the right things.
+void Compare(uintptr_t manager, uint32_t player, int slot, bool pressed) {
+	const auto ours = Arguments();
+	const bool same = manager == ours.manager && player == ours.player;
+	AsyncLog::InfoF(g_context, "[native-click] the game's own quick cast slot=%d pressed=%d: manager %s ours, player %u, ours %u", slot, pressed ? 1 : 0,
+		manager == ours.manager ? "as" : "NOT", player, ours.player);
+	if (same) return;
+	g_quickCallable = false;
+	AsyncLog::Error(g_context, "[native-click] our quick cast would be given the wrong things; it is off for this session.");
+}
+
 bool ObserveQuick(uintptr_t manager, uint32_t player, int slot, bool pressed) {
 	const uintptr_t caller = reinterpret_cast<uintptr_t>(_ReturnAddress());
+	if (g_quickCallable && g_watchQuick && caller == g_base + QuickReturn) Compare(manager, player, slot, pressed);
 	// A press the game never heard of is not let go of either: the release puts a skill back.
 	if (!pressed && slot == g_withheldSlot) { g_withheldSlot = -1; return false; }
 	const uint64_t now = GetTickCount64();
@@ -101,6 +132,7 @@ bool CallSelect(int slot) noexcept {
 }
 
 bool Initialize(const D2RL::PluginContext* context) {
+	g_quickCallable = false;
 	g_select = nullptr;
 	g_quick = nullptr;
 	g_base = 0;
@@ -116,6 +148,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	const bool select = context->InstallInlineHook(Select, SelectPrefix, sizeof(SelectPrefix), &ObserveSelect, &g_select) && g_select;
 	const bool quick = context->InstallInlineHook(QuickCast, QuickPrefix, sizeof(QuickPrefix), &ObserveQuick, &g_quick) && g_quick;
 	AsyncLog::InfoF(context, "[skill-hotkey] Observers installed: selection=%d quick-cast=%d.", select ? 1 : 0, quick ? 1 : 0);
+	g_quickCallable = quick && LayoutCheck::Verify(context, context->exeBase, QuickChecks, "skill-hotkey", "the skill keys cannot use the game's quick cast");
 	return select || quick;
 }
 
@@ -132,6 +165,32 @@ bool SelectSlot(int slot) {
 	if (g_selectFaulted) AsyncLog::Error(g_context, "[skill-hotkey] selecting a slot faulted; the skill keys are off for this session.");
 	return accepted;
 }
+
+bool CanQuickCast() { return g_quick && g_quickCallable; }
+
+namespace {
+enum class Called { Refused, Accepted, Faulted };
+Called CallQuick(const QuickArguments& with, int slot, bool pressed) noexcept {
+	__try { return g_quick(with.manager, with.player, slot, pressed) ? Called::Accepted : Called::Refused; }
+	__except (EXCEPTION_EXECUTE_HANDLER) { return Called::Faulted; }
+}
+}
+
+std::optional<bool> PressSlot(int slot, bool pressed) {
+	if (!CanQuickCast() || slot < 0 || slot >= Slots) return std::nullopt;
+	uintptr_t player = 0, tables = 0;
+	const auto with = Arguments();
+	if (!NativeGroundItems::RuntimeRoots(player, tables) || !player || !with.manager || with.player >= LocalPlayers) return std::nullopt;
+	const Called called = CallQuick(with, slot, pressed);
+	if (called == Called::Faulted) {
+		g_quickCallable = false;
+		AsyncLog::Error(g_context, "[native-click] the game's quick cast faulted; it is off for this session.");
+		return std::nullopt;
+	}
+	return called == Called::Accepted;
+}
+
+void WatchQuickCalls(bool on) { g_watchQuick = on; }
 
 std::vector<Event> Take() {
 	std::lock_guard lock(g_mutex);

@@ -6,6 +6,7 @@
 #include "layout_check.h"
 #include "native_ground_items.h"
 #include "native_memory.h"
+#include "quick_cast_keys.h"
 
 #include <windows.h>
 #include <intrin.h>
@@ -79,6 +80,17 @@ uint64_t g_repeats = 0; // commands of the same number since the last line
 uint32_t g_ownOp = ~0U;  // our own last command, and when it was last logged
 uint64_t g_ownLog = 0;
 constexpr uint64_t OwnLogMs = 1000;
+std::atomic<bool> g_tracing{false};
+std::atomic<uint64_t> g_gameCasts{0};
+QuickCastKeys::CommandTrace g_trace;
+
+// Which skill a command goes off with is the hand's at that moment: it carries none.
+void Trace(uint32_t op, int32_t a, int32_t b, uintptr_t caller) {
+	if (QuickCastKeys::IsCast(op)) ++g_gameCasts;
+	if (!g_trace.Due(op, a, b, GetTickCount64())) return;
+	AsyncLog::InfoF(g_context, "[native-click] game command 0x%02X a=%d b=%d from RVA %llX, hands left=%d right=%d", op, a, b,
+		static_cast<unsigned long long>(caller - g_base), SelectedSkill(Hand::Left), SelectedSkill(Hand::Right));
+}
 
 // Our own commands, one line a second for as long as the command stays the
 // same: a walk gives its orders several times a second.
@@ -107,6 +119,7 @@ uintptr_t Observe(uint32_t op, uintptr_t player, int32_t a, int32_t b) {
 		}
 		++g_repeats;
 	}
+	if (g_tracing.load()) Trace(op, a, b, reinterpret_cast<uintptr_t>(_ReturnAddress()));
 	return g_original(op, player, a, b);
 }
 
@@ -238,4 +251,6 @@ int SelectedSkill(Hand hand) {
 
 void SetLogging(bool enabled) { g_logging = enabled; }
 bool Logging() { return g_logging.load(); }
+void SetTracing(bool enabled) { g_tracing = enabled; }
+uint64_t GameCasts() { return g_gameCasts.load(); }
 }

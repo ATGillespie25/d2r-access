@@ -48,5 +48,9 @@ uint64_t Strikes();
 
 // The game's own quick cast (native_skill_hotkeys.h): the enemy it goes at, and a corpse skill's corpse.
 NativeSkillHotkeys::QuickAim AimQuickCast(int skill);
+// The same whatever the skill, for a key known to go at an enemy.
+NativeSkillHotkeys::QuickAim AimAtEnemy();
+// Whether the enemy of a quick cast still held down stands; it is struck at until now. True when the world can't tell.
+bool EnemyStands(const Lifecycle& state, const EntityRadar::Entity& enemy, uint64_t now);
 void QuickCastOnCorpse(int skill);
 }

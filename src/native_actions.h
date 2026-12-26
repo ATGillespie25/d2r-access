@@ -56,4 +56,8 @@ int SelectedSkill(Hand hand);
 // player's own play sends is the evidence these calls are built from.
 void SetLogging(bool enabled);
 bool Logging();
+// While on, each skill or use the game itself issues has a line, with what the hands held as it left, and its
+// skill commands are counted (docs/native-click-trial.md). Any thread.
+void SetTracing(bool enabled);
+uint64_t GameCasts();
 }

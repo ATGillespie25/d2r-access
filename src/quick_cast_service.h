@@ -1,0 +1,33 @@
+#pragma once
+
+#include "hold_stack.h"
+#include "play_lifecycle.h"
+#include "play_requests.h"
+#include "skill_press.h"
+
+#include <D2RLPlugin/api.h>
+
+// A trial, off unless `access-actions quick on`: a skill key is given to the game as its own quick cast key, with
+// the enemy it means held for what the pointer is on, and the game selects, walks up, casts, repeats and gives the
+// hand back. quick_cast_keys.h decides; this is its hands in the game. UI thread only, unless said.
+// docs/native-click-trial.md
+namespace D2RAccess::QuickCastService {
+void Register(const D2RL::PluginContext* context);
+// Any thread. False when the game's function cannot be called.
+bool SetEnabled(bool on);
+bool Enabled();
+
+// A key is down for the game, or the hands are not back yet: nothing else may select a skill.
+bool Busy();
+// A key is down for the game: it has the character.
+bool Down();
+// Gives the press to the game. False when it is one for the skill keys' own way, and why is logged.
+bool Take(const Play::HeldPress& key, const SkillPress::Now& now);
+// Every update while it is on or busy. `requests`: which keys are still held. `walks`: another key moves the
+// character, which lets go of all of them.
+void Tick(const Play::Lifecycle& state, const Play::Requests& requests, const SkillPress::Now& now, bool walks);
+// The game is told that every key came up; the hands may still have to come back.
+bool LetGo() noexcept; // false when none was down
+// The same, and nothing more is waited for or said.
+void Clear() noexcept;
+}

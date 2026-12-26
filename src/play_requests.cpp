@@ -104,6 +104,12 @@ std::optional<HeldPress> Requests::TakeBegun(std::span<const Command> of) {
 	return press;
 }
 
+std::optional<HeldPress> Requests::FirstBegun(std::span<const Command> of) const {
+	std::lock_guard lock(mutex_);
+	for (size_t at = 0; at < beguns_; ++at) if (std::ranges::find(of, begun_[at].command) != of.end()) return begun_[at];
+	return std::nullopt;
+}
+
 std::optional<HeldPress> Requests::Latest() const {
 	std::lock_guard lock(mutex_);
 	return stack_.Top();

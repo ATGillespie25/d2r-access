@@ -46,6 +46,8 @@ public:
 	// The one of them begun first, so asked until there is none every press is taken, in order. One let go
 	// again before the look counts too.
 	std::optional<HeldPress> TakeBegun(std::span<const Command> of);
+	// The one it would give, left where it is.
+	std::optional<HeldPress> FirstBegun(std::span<const Command> of) const;
 	// The hold that has the character: the last one begun of those still down.
 	std::optional<HeldPress> Latest() const;
 	// Lets go of those whose key is no longer down though nobody said it came up: the

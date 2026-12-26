@@ -269,6 +269,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `combat_service` | The enemy a hand fights, walking up, falling back, the one blow of F or a tap, the quick cast's aim |
 | `skill_key_service` | What the skill key pressed last is at, from choosing its skill to its last cast, and giving the hand back ([skill keys](skill-hotkeys.md)) |
 | `skill_press` | What a press goes through, from its skill into a hand to the hand given back, and the rules between the modules below. Pure: it reaches the game through its `Game` |
+| `quick_cast_service`, `quick_cast_keys` | A trial, off: which skill keys are held down for the game's own quick cast, and whether the hands came back ([trial](native-click-trial.md)). `quick_cast_keys` is pure |
 | `hold_stack`, `skill_turns`, `skill_cast_plan`, `cast_gate`, `hand_restore` | Its decisions: which held key is on, when the hand holds the skill, when a cast is over, what goes back into the hand. Pure |
 | `skill_facts`, `skill_aim` | Which skills are auras, go to the ground or move the player, and where a cast goes. Pure |
 | `cast_service` | Nothing: one cast that needs no fight, a hop, a corpse skill or a buff |
