@@ -1,5 +1,6 @@
 #include "act_service.h"
 
+#include "act_watch.h"
 #include "async_log.h"
 #include "combat_service.h"
 #include "combat_target.h"
@@ -56,6 +57,9 @@ void Begin(const Play::Lifecycle& state, bool inPlace, uint64_t now) {
 	const auto* target = Play::TargetNow(state, scene);
 	switch (CurrentTarget::ForUse(target)) {
 	case CurrentTarget::Act::Lost:
+		// Off the ground by the last press, whose answer is still to come and serves for both.
+		if (ActWatch::Owes(target->entity)) break;
+		[[fallthrough]];
 	case CurrentTarget::Act::Nowhere: (void)Play::SayAbsent(*target); break;
 	case CurrentTarget::Act::Walk:    MovementService::WalkTo(state, target->entity, true); break;
 	case CurrentTarget::Act::Use:     MovementService::Use(state, target->entity, false); break;

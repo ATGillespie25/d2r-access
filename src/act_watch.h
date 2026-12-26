@@ -18,6 +18,8 @@ void Start(const Play::Lifecycle& state, const EntityRadar::Entity& entity, uint
 void Cancel(const char* reason) noexcept;
 // An order was given and nothing was said of it yet.
 bool Owes();
+// The same, of an order on this thing.
+bool Owes(const EntityRadar::Entity& entity);
 // A teleport pad has sent the character.
 void Jumped();
 // Every update, before what a change of level puts an end to.

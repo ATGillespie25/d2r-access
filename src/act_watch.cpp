@@ -156,6 +156,7 @@ void Cancel(const char* reason) noexcept {
 }
 
 bool Owes() { return g_watch.Owes(); }
+bool Owes(const Entity& entity) { return g_watch.Owes() && CurrentTarget::Same(g_order.entity, entity); }
 void Jumped() { g_order.jumped = true; }
 
 void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {

@@ -72,6 +72,8 @@ void Succeeds() {
 	Check(Only(Run(Kind::Item, 5000, when(300, [](Sight& s) { s.there = false; s.ours = true; })), Answer::PickedUp), "an item of the player's now was picked up");
 	Check(Only(Run(Kind::Item, 5000, [](Sight& s, uint64_t after) { if (after >= 900) s.there = false; if (after >= 1100) s.ours = true; }), Answer::PickedUp),
 		"it may reach the player a moment after it leaves the ground, past the time of a refusal too");
+	Check(Only(Run(Kind::Item, 5000, [](Sight& s, uint64_t after) { if (after >= 300) { s.there = false; s.ours = after >= 1100; } }), Answer::PickedUp),
+		"a guest's own item may take most of a second to reach them, and is not called gone meanwhile");
 	Check(Only(Run(Kind::Corpse, 5000, when(300, [](Sight& s) { s.there = false; })), Answer::PickedUp), "a corpse gone is taken");
 	Check(Only(Run(Kind::Opens, 5000, when(300, [](Sight& s) { s.panel = true; })), Answer::Quiet), "a panel is read by its own reader");
 	Check(Only(Run(Kind::Way, 5000, when(2500, [](Sight& s) { s.level = true; })), Answer::Quiet), "a level is named by its own reader, and may take a while");

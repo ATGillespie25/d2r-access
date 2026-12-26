@@ -65,7 +65,9 @@ inline constexpr uint64_t WayMs = 3000;     // a level has to load first
 inline constexpr uint64_t PadMs = 2000;     // 2026-10-02: a pad sent the player 0.25 to 0.6 s after the order
 inline constexpr uint64_t LongestMs = 6000; // however long the character is still walking up to it
 inline constexpr uint64_t LateMs = 2000;    // after "Refused" a slow connection may still deliver
-inline constexpr uint64_t OwnMs = 300;      // from an item's leaving the ground to its being looked for among the player's
+// From an item's leaving the ground to its being called gone. A guest hears of the two apart, and a late "Gone" does
+// less harm than a wrong one.
+inline constexpr uint64_t OwnMs = 1000;
 inline constexpr int GoneLooks = 2;         // a single look can miss a thing that is there
 
 class Watch {
