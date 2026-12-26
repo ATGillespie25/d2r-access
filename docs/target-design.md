@@ -71,6 +71,26 @@ Surveyed 2026-12-25 by reading, not in a live game.
    whether anything about the ground around them reaches our client. We can't see where they went before we
    joined or outside the party.
 
+## Building the keys
+
+Planned 2026-12-25 from code and docs. Nothing here has been tried in the game.
+
+- A skill key selects its slot's skill with the game's own `Select` (0x118D50), waits until the hand holds it, then
+  casts through the fight code. If the hand doesn't change within 500 ms it says "Refused" and casts nothing. The
+  game's `QuickCast` is not used: it aims at the parked pointer.
+- A tap casts once, walking up first if needed. A hold repeats. The hand keeps the skill afterwards, as with F1 to F8.
+- Assigning: in the skill list, Shift with a skill key assigns the skill under the cursor. The mod says each change.
+- F acts, and strikes an enemy once with the left-hand skill. Shift+F strikes in place.
+- W and S act while held and stop on release. S weighs the enemies on screen within 20 subtiles that can reach or
+  see the player, or all on screen if none is that near. It only uses reachable ground on screen, never a way that
+  brings an enemy closer.
+- Displaced functions go to Alt with a letter: Q quest log, C character screen, S and A the right-hand and
+  left-hand skill lists, R run or walk, K, L and J the tutorial's previous, next and first message.
+- The mod keeps E, F and G from the game in play and leaves them to it in menus, so what the game does with them
+  doesn't matter.
+- An action whose key or meaning changes gets a new id, so an old saved key for it lapses. We never write the
+  loader's binding file or the character's `.key` file.
+
 ## Open
 
 - What "away from a group" means: which enemies count, and what to do when the way out is blocked.

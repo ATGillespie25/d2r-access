@@ -25,11 +25,13 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Next
 
-1. The agreed key layout and direct skill keys, with the jumps.
-2. Split walking and combat out of `keyboard_service.cpp`.
-3. The act key with spoken outcomes, then known-ground walking with friends' trails.
-4. The speech design's phrases and defaults.
-5. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
+1. The [key layout](docs/target-design.md#building-the-keys), in steps that each stay playable: split
+   `keyboard_service.cpp`; commands apart from bindings, with a chat guard; jumps; F and the Alt keys; skill keys and
+   the death watch; assigning by ear; W and S; act outcomes; tutorial and manuals. Don't release between the jumps
+   and the tutorial, which would teach the wrong keys.
+2. Known-ground walking with friends' trails.
+3. The speech design's phrases and defaults.
+4. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
 
 ## Known issues
 
