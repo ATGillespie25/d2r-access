@@ -88,13 +88,14 @@ open in a live game, danger still cuts in, and enemy cues and the low-life heart
 
 ### 2.7 Reference frame
 
-- **Compass, north being the top of the screen** (`compassPoints`). The camera never turns, so north never moves.
-  It matches the arrow keys, and a sighted friend's "up and right" is our northeast.
-- **Our north is not always the game's.** The world is drawn turned about 45 degrees, so "north" in dialogue, quest
-  text or a guide may be one of our diagonals. Never alter the game's words to match ours. Tell the player about
-  it in the guide. The real offset hasn't been measured. The Grim Dawn mod measured 50 degrees in its game.
-- **Corridors and doorways run along the diagonals.** A point is therefore the nearest way the character can walk
-  (`SpokenDirection`), and a route is trusted over a bare bearing.
+- **Compass, lined up with the game's grid** (`compassPoints`). North is the top right corner of the screen, which
+  is world Y decreasing; east is the bottom right, world X increasing. The world is drawn turned 45 degrees, so
+  this makes rooms square and lets corridors and doorways run north, south, east and west. Decided, 2026-12-25.
+- The arrow keys match: up walks north. The camera never turns, so north never moves.
+- For sighted friends the conversion is fixed: their "top right" is our north, their "straight up" our northwest.
+- The game's own compass words describe story geography. Never alter them, and tell the player in the guide not to
+  steer by them. One clue in Act 1 suggests its east is the top right, so they needn't agree with ours.
+- A route is trusted over a bare bearing.
 - The clock (`clockHours`) stays as a setting. Its number collides with the distance.
 - One frame everywhere, routes included. Never left or right.
 - **Distance is in yards, a bare number after the direction**: "northeast, 12". Skill descriptions use yards, so

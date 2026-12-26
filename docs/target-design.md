@@ -27,7 +27,8 @@ been agreed. Dates are when a decision was made.
   player gets commands to move toward or away from an enemy, or away from a group.
 - Hands stay put in a fight. Everything needed in combat is reachable without moving either hand; a layout
   that sends them around the keyboard is rejected, however logical it looks.
-
+- North is the top right corner of the screen, along the game's grid, so rooms are square and corridors run
+  straight. The arrow keys match. The corner is an arbitrary pick and lives in one constant.
 - Key layout: the left hand fights, the right hand chooses, and both stay on the home row.
   - Left: Tab for the next enemy, W to move toward the target, S to back away from the group and Shift+S from
     the target alone, F to act, 1 to 4 for potions, Z and X for life and mana.
