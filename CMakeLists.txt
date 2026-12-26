@@ -244,6 +244,8 @@ add_library(d2r-access SHARED
 	src/detour_service.cpp
 	src/level_detour.cpp
 	src/level_route.cpp
+	src/level_view.cpp
+	src/known_ground.cpp
 	src/pad_links.cpp
 	src/combat_target.cpp
 	src/current_target.cpp
@@ -798,6 +800,11 @@ if(BUILD_TESTING)
 	add_test(NAME pass-through COMMAND pass-through-tests)
 	d2r_test(level-route-tests tests/level_route_tests.cpp src/level_detour.cpp src/level_route.cpp src/walk_obstacles.cpp src/beacon.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME level-route COMMAND level-route-tests)
+	# Walks held to known ground: which rooms count, and the masked world with its copy of the map.
+	d2r_test(known-ground-tests tests/known_ground_tests.cpp src/known_ground.cpp src/level_view.cpp src/level_route.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
+	add_test(NAME known-ground COMMAND known-ground-tests)
+	d2r_test(level-view-tests tests/level_view_tests.cpp src/known_ground.cpp src/level_view.cpp src/level_route.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
+	add_test(NAME level-view COMMAND level-view-tests)
 	# The beacon's guidance over walkable ground: the window's route, the remembered map's way, or none.
 	d2r_test(beacon-guidance-tests tests/beacon_guidance_tests.cpp src/beacon_navigation.cpp src/level_route.cpp src/beacon.cpp src/navigation_policy.cpp src/room_graph.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME beacon-guidance COMMAND beacon-guidance-tests)

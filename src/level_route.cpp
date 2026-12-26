@@ -138,7 +138,7 @@ bool Memory::Learn(const Radar::World& world) {
 bool Memory::LearnBeside(const Radar::World& world) { return world.level != level_ && LearnRooms(world, false); }
 
 bool Memory::LearnRooms(const Radar::World& world, bool own) {
-	if (cells_.empty() || world.session != session_) return false;
+	if (cells_.empty() || world.session != session_ || world.view) return false;
 	const uint16_t mask = static_cast<uint16_t>(world.walkingMask & ~NoPath);
 	bool changed = false;
 	// The first room covering a cell owns it (Radar::World::RoomAt): written last here.
@@ -254,6 +254,20 @@ Memory Memory::Copy(const std::vector<NativeRooms::Room>* rooms, uint64_t revisi
 		for (int y = std::max(bounds.minY, y_); y < std::min(bounds.maxY, y_ + height_) && x0 < x1; ++y) {
 			const size_t row = static_cast<size_t>(y - y_) * width_;
 			std::copy(cells_.begin() + row + (x0 - x_), cells_.begin() + row + (x1 - x_), copy.cells_.begin() + row + (x0 - x_));
+		}
+	}
+	return copy;
+}
+
+Memory Memory::Veiled(const std::vector<NativeRooms::Room>& rooms, Ground as, uint64_t revision) const {
+	Memory copy = *this;
+	copy.revision_ = revision;
+	for (const auto& room : rooms) {
+		const auto bounds = NativeRooms::Subtiles(room);
+		const int x0 = std::max(bounds.minX, x_), x1 = std::min(bounds.maxX, x_ + width_);
+		for (int y = std::max(bounds.minY, y_); y < std::min(bounds.maxY, y_ + height_) && x0 < x1; ++y) {
+			const auto row = copy.cells_.begin() + static_cast<size_t>(y - y_) * width_;
+			std::replace_if(row + (x0 - x_), row + (x1 - x_), [](Ground ground) { return ground != Ground::Outside; }, as);
 		}
 	}
 	return copy;
