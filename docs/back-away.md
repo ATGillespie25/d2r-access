@@ -36,6 +36,8 @@ all on screen that can. One that counted goes on counting to 24, so none flicker
 it counts for 3 more seconds, so the run doesn't end at the edge of the screen. An enemy that neither moves nor shoots, such
 as a barricade, doesn't count. With no enemy on screen it backs away from the target. When it has shaken off
 its enemies it says "No enemies" and stops, unless the target is an enemy left behind: then it goes on away from that.
+A look at which the game's units can't be read says nothing about enemies: the character runs on, and after 2 seconds of
+that it stops and says "Terrain overview unavailable".
 
 **Where it may go.** Cells on screen, read, of this area, that the body fits on and that can be walked to without
 coming nearer to any of those enemies. Nearer means by the straight line, and also on foot unless the enemy would see

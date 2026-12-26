@@ -199,18 +199,21 @@ void Cornered(const Scene& scene) {
 void Away(const Lifecycle& state, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
-	if (!Play::Look(state, scene, false, false, true)) { Unread(now); return; }
-	g_hold.Seen();
+	// Enemies that could not be read are not enemies gone: the last order stands meanwhile.
+	if (!Play::Look(state, scene, false, false, true) || !scene.read) { Unread(now); return; }
 	Threats(scene, g_watch, now);
 	auto foes = g_watch.Foes();
 	const auto* target = TargetService::Held().Get();
-	switch (g_hold.Flee(!foes.empty(), target ? &target->entity : nullptr)) {
+	const auto from = g_hold.Flee(!foes.empty(), target ? &target->entity : nullptr);
+	if (from != Hold::From::Target) g_hold.Seen(); // else only once the target has been looked at too
+	switch (from) {
 	case Hold::From::Enemies:   break;
 	case Hold::From::Again:     g_course.Start(); break; // the way is said again
 	case Hold::From::Nothing:   return;
 	case Hold::From::NoEnemies: Over(strings.targetNone); return;
 	case Hold::From::Target:
-		if (!Play::Look(state, scene, target->entity.kind == EntityRadar::Kind::Exit, true, true)) return;
+		if (!Play::Look(state, scene, target->entity.kind == EntityRadar::Kind::Exit, true, true) || !scene.read) { Unread(now); return; }
+		g_hold.Seen();
 		target = Play::TargetNow(state, scene);
 		if (!target) return;
 		if (Play::SayAbsent(*target)) { Stand(); g_hold.End(); return; }

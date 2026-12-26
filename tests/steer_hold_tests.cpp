@@ -134,6 +134,10 @@ void Unread() {
 	Check(!hold.Unread(1000) && !hold.Unread(2900) && hold.Unread(3000), "the world unread for two seconds is told");
 	hold.End();
 	Check(!hold.Unread(3200), "once");
+	Hold other;
+	Check(other.Flee(true, nullptr) == Hold::From::Enemies && !other.Unread(1000) && !other.Over(), "one look that fails ends nothing");
+	other.Seen();
+	Check(!other.Unread(9000) && !other.Unread(10900) && other.Unread(11000), "and the time is counted from the last good one");
 }
 }
 
