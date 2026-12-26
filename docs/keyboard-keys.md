@@ -40,7 +40,7 @@ called comes from the order of the game's key binding screen and was not checked
 | Alt+C | the character screen: open or shut |
 | Alt+S | the list of skills for the right hand: open or shut |
 | Alt+A | the list of skills for the left hand: open or shut |
-| Alt+R | run or walk, for every walk the mod makes and the arrows; also in the Ctrl+S list. The game's own switch, which its R still turns, is another: it is for the mouse and the pad |
+| Alt+R | run or walk, for every walk the mod makes and the arrows; also in the Ctrl+S list. The game's own switch, which its R turns in a menu, is another: it is for the mouse and the pad |
 | Shift+Home | walk to the current target. An exit is taken: stairs are used, an area border is walked on across (`9269536`) |
 | Ctrl+R | retreat: walk back to the way you came into the level -- the stairs, waypoint, portal or area border you arrived by, or the place you first stood if none stands there -- and stop beside it (the user, 2026-10-02: "collapse retreat to control+r"). Shift+R and Alt+R retreat no more |
 | End | stop; with nothing under way, let go of the target |
@@ -69,6 +69,10 @@ items on the ground and every chest as well since 2026-09-28.
 
 The seven jumps, Tab to apostrophe, go nearest first over the whole level but for the monsters; how they step and what they
 leave out is in [the current target](current-target.md#the-jump-keys).
+
+A key held down does its work once: only the skill keys, W, S and the arrows go on while they are held, and the reading keys
+step again and again. A key first pressed out of play (in a menu, a dialogue, a chat or a cinematic) does nothing
+in play until it has come up and is pressed again; the arrows, which are read directly, walk as soon as play is back.
 
 Full stop, comma, the brackets and Shift with the first two chose items, objects and townspeople on screen until
 2026-12-26. J, K and apostrophe replace them, and the mod leaves those keys to the game. The setting
@@ -186,10 +190,10 @@ console's `access-automap watch`.
 
 | key | the game's action | reaches the game? |
 |---|---|---|
-| A, C | character screen | C does. A is the mod's |
+| A, C | character screen | not in play: skill keys, Alt+C opens the screen. In a menu C does, and A is the mod's click |
 | I, B | inventory | yes |
 | T | skill tree | yes |
-| Q | quest log | yes |
+| Q | quest log | not in play: a skill key, Alt+Q opens the log. In a menu yes |
 | O | mercenary | yes |
 | P | party | yes |
 | M | message log | yes |
@@ -199,21 +203,21 @@ console's `access-automap watch`.
 | F1 to F8 | skills 1 to 8; with a list of skills open, binds the skill under the pointer. The mod says the skill when it changes ([skill hotkeys](skill-hotkeys.md)); with the game's Quick Cast Skills on they cast it, aimed ([quick cast](skill-hotkeys.md#quick-cast)) | yes |
 | 1 to 4 | the belt's potions | yes |
 | grave accent | show the belt | yes |
-| R | run or walk | yes |
+| R | run or walk | not in play: a skill key. In a menu yes; Alt+R is the mod's own switch in both |
 | Ctrl, held | run | yes |
 | Shift, held | stand still | yes |
 | Alt, held | show items on the ground | yes |
 | Enter | chat | yes |
 | N | clear messages | yes |
 | Numpad 0 to 7 | the spoken calls | yes |
-| F9 to F12, V | automap options | yes |
+| F9 to F12, V | automap options | F9 to F12 do. V not in play, where it is a skill key; in a menu yes |
 | PrintScreen | screenshot | yes |
 | **W** | **swap weapons** | **no: toward the target. Y swaps** |
 | Tab | automap | no: next monster |
 | H | help screen | no: unexplored ground |
 | Z | portraits | no: life |
 | F | not identified | no: act |
-| G, E | two later actions, not identified | yes |
+| G, E | two later actions, not identified | not in play: skill keys. In a menu yes |
 
 ## Changing a key
 
@@ -237,5 +241,5 @@ in the log live, both lines, and no warning after Apply.
 |---|---|---|
 | move, where an item has two places to go | it is Ctrl+Shift+left click, and the loader takes one modifier | INFERRED to work already through the key watch: Ctrl+Shift+A. Not measured |
 
-Keys no one uses: U, Insert, D in play, full stop, comma, the brackets, and most
+Keys no one uses: U, Insert, full stop, comma, the brackets, and most
 keys with Alt.
