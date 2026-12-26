@@ -49,7 +49,8 @@ What is known about Diablo II: Resurrected, D2RLoader, the PluginSDK and PRISM t
 - There is no per-frame callback. `runOnUiThread` that queues itself again is the pump (`src/ui_thread_pump.cpp`, `threads.h`). A failure code from it during startup is normal; retry.
 - All widget calls belong on the UI thread. Item changes belong on the game thread, through `runOnGameThread`.
 - **`runOnGameThread` returns Unavailable on a guest in a TCP/IP game** (`threads.h`), so nothing a guest needs can depend on it.
-- PRISM's `speak` blocks for 300 to 800 ms with NVDA (log table, 2026-09-15). All speech runs on its own thread; `Speak` only queues.
+- PRISM's `speak` is a synchronous call. That it takes 300 to 800 ms with NVDA is INFERRED from slow game ticks (log table, 2026-09-15); the call itself
+  is timed in the log now ([speech priority](speech-priority.md#what-the-log-says)). All speech runs on its own thread; `Speak` only queues.
 - Game pointers are good for the current read only. Copy through `src/native_memory.cpp`, which catches faults.
 - Load PRISM in `D2RLoaderLoadPlugin`, never in `DllMain`. Forced exit is covered in [stability](stability.md).
 
