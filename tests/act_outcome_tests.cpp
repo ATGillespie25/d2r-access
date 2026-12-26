@@ -107,6 +107,28 @@ void Gone() {
 		"one that goes as the time runs out is waited for, and gone");
 }
 
+// One look can miss what is there: a room or a unit that could not be read leaves the rest of the ground.
+void Misses() {
+	const auto miss = [](uint64_t from, uint64_t to) { return [=](Sight& s, uint64_t after) { s.alone = true; if (after >= from && after < to) s.there = false; }; };
+	const auto once = Run(Kind::Item, 9000, miss(300, 300 + Step));
+	Check(Only(once, Answer::Refused) && once[0].second == RefusedMs, "missed by one look and seen again, an item is still there, and refused in its time");
+	const auto twice = Run(Kind::Item, 9000, miss(300, 9000));
+	Check(Only(twice, Answer::PickedUp) && twice[0].second == 300 + Step, "two looks without it, alone in the game, and it was picked up");
+	for (const Kind kind : {Kind::Object, Kind::Corpse}) Check(Only(Run(kind, 9000, miss(300, 300 + Step)), Answer::Refused), "nor is a chest or a corpse used for one look without it");
+	const auto kept = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) {
+		s.alone = true;
+		s.fresh = after % (4 * Step) == 0;
+		if (after >= 400 && after < 600) s.there = false;
+	});
+	Check(Only(kept, Answer::Refused), "a look kept from before is no second one");
+	const auto again = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { if (after == 300 || after >= 800) s.there = false; });
+	Check(Only(again, Answer::Gone) && again[0].second == 800 + OwnMs, "its time to turn up counts from when it really went");
+	const auto lost = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { if (after == 300) s.there = false; else if (after > 300) s.there.reset(); });
+	Check(Only(lost, Answer::Reached) && lost[0].second == LongestMs, "missed once and never read again, it is answered all the same");
+	const auto last = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { s.body = Body::Moving; if (after >= LongestMs - Step) s.there = false; });
+	Check(Only(last, Answer::Gone) && last[0].second == LongestMs - Step + OwnMs, "one that goes at the very end still has its time");
+}
+
 void Unread() {
 	const auto blind = [](Sight& s, uint64_t) { s.there.reset(); s.body = Body::Unknown; };
 	Check(Only(Run(Kind::NoSign, 5000, Nothing), Answer::Reached), "of a thing that gives no sign only the arrival is said");
@@ -151,6 +173,7 @@ int main() {
 	Succeeds();
 	TimesOut();
 	Gone();
+	Misses();
 	Unread();
 	After();
 	Ends();

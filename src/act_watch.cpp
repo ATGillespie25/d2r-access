@@ -67,11 +67,10 @@ bool Alone(const Play::Lifecycle& state) {
 		&& std::ranges::none_of(roster, [&](const CorpseMemory::Owner& owner) { return owner.id != state.player; });
 }
 // Whether the item gone from the ground is the player's now.
-bool Ours(const Play::Lifecycle& state) {
+bool Ours() {
 	const uint32_t id = g_order.entity.id;
 	if (InventoryCursor::Find(g_context, id) || InventoryCursor::HeldItemId(g_context).value_or(0) == id) return true;
-	if (IsGold(g_order.code) && g_order.gold >= 0 && NativeGroundItems::PlayerGold() > g_order.gold) return true;
-	return Alone(state); // nobody else could have taken it
+	return IsGold(g_order.code) && g_order.gold >= 0 && NativeGroundItems::PlayerGold() > g_order.gold;
 }
 
 bool Differs(const Entity& now, const Entity& before) {
@@ -87,7 +86,9 @@ void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 		const auto items = TargetService::Items(state.player, state.session, true);
 		if (!items) return;
 		sight.there = std::ranges::find(*items, known.id, &Entity::id) != items->end();
-		if (!*sight.there) sight.ours = Ours(state);
+		if (*sight.there) return;
+		sight.ours = Ours();
+		sight.alone = Alone(state);
 		return;
 	}
 	std::vector<Entity> entities;
@@ -170,7 +171,8 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	sight.body = body.read ? ActOutcome::BodyOf(body.mode) : ActOutcome::Body::Unknown;
 	const Kind kind = g_watch.What();
 	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border;
-	if (looks && !sight.level && !sight.panel && now >= g_order.nextLook) {
+	sight.fresh = looks && !sight.level && !sight.panel && now >= g_order.nextLook;
+	if (sight.fresh) {
 		g_order.nextLook = now + LookMs;
 		LookAt(state, sight);
 	}

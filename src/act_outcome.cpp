@@ -61,13 +61,14 @@ void Watch::Start(Kind kind, uint64_t now) {
 }
 
 Answer Watch::Sign(const Sight& sight) {
-	const bool gone = sight.there && !*sight.there;
+	const bool missed = sight.there && !*sight.there;
+	const bool gone = missed && misses_ >= GoneLooks;
 	switch (kind_) {
 	case Kind::Item:
-		if (!gone) return Answer::Waiting;
-		if (sight.ours.value_or(false)) return Answer::PickedUp;
+		if (!missed) return Answer::Waiting;
+		if (sight.ours.value_or(false) || (gone && sight.alone)) return Answer::PickedUp;
 		if (!goneAt_) goneAt_ = sight.now;
-		return sight.now - goneAt_ >= OwnMs ? Answer::Gone : Answer::Waiting;
+		return gone && sight.now - goneAt_ >= OwnMs ? Answer::Gone : Answer::Waiting;
 	case Kind::Corpse: return gone ? Answer::PickedUp : Answer::Waiting;
 	case Kind::Opens:  return sight.panel || sight.level ? Answer::Quiet : Answer::Waiting;
 	case Kind::Pad:    return sight.jumped || sight.level ? Answer::Quiet : Answer::Waiting;
@@ -87,6 +88,8 @@ Answer Watch::Tick(const Sight& sight) {
 	if (sight.body != Body::Moving) stood_ += sight.now - last_;
 	last_ = sight.now;
 	read_ = read_ || (kind_ == Kind::Strike ? sight.body != Body::Unknown : sight.there.has_value());
+	if (sight.fresh && sight.there) misses_ = *sight.there ? 0 : misses_ + 1;
+	if (sight.there.value_or(false)) goneAt_ = 0;
 	const Answer sign = Sign(sight);
 	if (phase_ == Phase::Late) {
 		// Off the ground by now, but whose it is cannot be told: "Refused" has been said and stands.
@@ -96,9 +99,11 @@ Answer Watch::Tick(const Sight& sight) {
 	}
 	if (sign != Answer::Waiting) { Cancel(); return sign; }
 	if (sight.panel || sight.level || sight.body == Body::Down) { Cancel(); return Answer::TookOver; }
-	if (goneAt_ || (stood_ < LimitOf(kind_) && sight.now - began_ < LongestMs)) return Answer::Waiting;
+	// Off the ground, it has its time to turn up among the player's, though the ground can't be read again.
+	const bool longest = sight.now - began_ >= LongestMs;
+	if (goneAt_ ? !longest || sight.now - goneAt_ < OwnMs : !longest && stood_ < LimitOf(kind_)) return Answer::Waiting;
 	const Kind kind = kind_;
-	if (kind == Kind::NoSign) { Cancel(); return Answer::Reached; }
+	if (kind == Kind::NoSign || goneAt_) { Cancel(); return Answer::Reached; }
 	if ((kind == Kind::Item || kind == Kind::Object || kind == Kind::Corpse || kind == Kind::Strike) && !read_) {
 		Cancel();
 		return kind == Kind::Strike ? Answer::Quiet : Answer::Reached;

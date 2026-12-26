@@ -87,7 +87,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 
 | Target | Sign that it happened | Said |
 |---|---|---|
-| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; alone in the game: off the ground | "Picked up, Ring"; nothing for gold, whose sum is said |
+| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; alone in the game: off the ground at two looks | "Picked up, Ring"; nothing for gold, whose sum is said |
 | Item another took | off the ground, and not the player's within 0.3 s | "Gone, Ring" |
 | Chest, shrine, door, seal, cairn stone, book | the game offers it no more, or it stands open | "Used, Chest" |
 | Townsperson, stash | a panel opens | nothing |
@@ -99,7 +99,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
 character not walking, 3 for a level change, which has to load, and 2 for a pad; however long the character walks, 6
-seconds end it. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
+seconds end it. A thing counts as gone only when two looks in a row, 0.1 s apart, miss it. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
 connection may only have been late.
 
 "Refused" is never said where no sign can be read:
