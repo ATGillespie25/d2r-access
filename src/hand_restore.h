@@ -6,6 +6,7 @@
 #include <bitset>
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 // Gives a hand back what it held before a skill key put its skill there, so that an aura returns.
 // The game's Select takes a slot and not a skill, so only what stands in one of its slots can be
@@ -22,6 +23,7 @@ inline constexpr size_t Slots = 16; // the slot getter's own bound (docs/skill-b
 inline constexpr uint64_t BeginMs = 600;    // a cast whose blow has not begun by then was not taken
 inline constexpr uint64_t AttemptMs = 1500; // nobody waits for this one, so a slow server gets longer
 inline constexpr uint64_t LateMs = 3000;    // after "Refused" a hand may still change
+inline constexpr uint64_t FastestMs = 200;  // an answer is waited for at least this long, however fast the last ones were
 inline constexpr uint64_t StrangeMs = 500;  // a hand must hold a third skill this long to be the player's own choice
 
 struct Look {
@@ -44,31 +46,40 @@ struct Answer { Step step = Step::None; Hand hand = Hand::Left; int skill = NoSk
 
 class Restore {
 public:
-	// The game was asked for `skill` with the hands as they were `before`. A hand that changes to it
-	// from now on is owed what it held.
-	void Asked(uint64_t now, bool secondSet, const Hands& before, int skill);
+	// Every update, before anything is asked of the game: what the hands hold now.
+	void See(uint64_t now, bool secondSet, const Hands& hands);
+	// The game was asked for `skill` with the hands as they are. A hand that changes to it from now on is owed
+	// what it held.
+	void Asked(uint64_t now, bool secondSet, const Hands& hands, int skill);
 	// The game was given a cast of ours: nothing is put back before its blow is over.
 	void Cast(uint64_t now);
-	// What `hand` holds now is what the player wants there: an aura's key, the list of skills.
+	// What `hand` holds now is what the player wants there: an aura's key, the list of skills. What was asked for
+	// and has not come yet is owed all the same.
 	void Keep(bool secondSet, Hand hand);
 	// The player's own key put `skill` into a hand.
 	void Chosen(bool secondSet, int skill);
 	Answer Tick(const Look& look);
-	// The hand is still to be given back what it held.
-	bool Owes(bool secondSet, Hand hand) const { return debts_[secondSet][At(hand)].want != NoSkill; }
+	// The game was asked and the hands do not show it yet: what they show may be older than the asking.
+	bool Unanswered() const;
+	// The hand is still to be given back what it held, or may be about to lose it.
+	bool Owes(bool secondSet, Hand hand) const;
 	bool Idle() const;
 	void Clear() { *this = {}; }
 private:
 	struct Debt { int want = NoSkill, ours = NoSkill; uint64_t strange = 0; std::bitset<Slots> tried; };
-	struct Request { bool active = false, secondSet = false; uint64_t since = 0; Hands before; int skill = NoSkill; };
-	struct Attempt { bool active = false; Hand hand = Hand::Left; int slot = -1; uint64_t since = 0; Hands before; };
+	// One Select of ours, by a key or, `back`, to give `hand` back its skill. They are answered in their order.
+	struct Ask { int skill = NoSkill; bool secondSet = false, back = false; Hand hand = Hand::Left; int slot = -1; uint64_t since = 0; };
 	static constexpr size_t At(Hand hand) { return hand == Hand::Left ? 0 : 1; }
-	void Took(const Look& look);
+	// How long an answer may still be on its way, by how long the last ones took.
+	uint64_t Patience() const;
+	bool Waited(const Ask& ask) const { return now_ - ask.since < Patience(); }
+	void Took(const Ask& ask, Hand hand, int before);
 	int SlotFor(const Look& look, const Debt& debt, Hand hand) const;
 
 	std::array<std::array<Debt, 2>, 2> debts_{}; // by weapon set, by hand
-	Request request_;
-	Attempt attempt_;
+	std::vector<Ask> asks_;                      // the oldest first
+	std::array<Hands, 2> last_, before_;         // by weapon set: what the hands held, and what the last look found
+	uint64_t now_ = 0, answer_ = 0;              // the last look, and how long an answer took
 	uint64_t castAt_ = 0;
 	bool begun_ = false; // the blow of the last cast was seen
 	// Which hand a slot went to, by weapon set. It is the hand of the skill that stood in it then: another

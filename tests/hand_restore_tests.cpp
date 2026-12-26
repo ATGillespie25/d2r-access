@@ -230,8 +230,64 @@ int main() {
 		game.look.slots[2] = Vigor;
 		game.look.slots[4] = NoSkill;
 		game.Now().right = Vigor;
+		(void)game.Next(100);
 		game.Key(FireBolt, Hand::Right);
 		Check(game.Next(1000).slot == 2, "but not of a skill put there since: the aura is not given up unasked");
+	}
+	{
+		// A second key pressed in the very update that shows the first one's skill.
+		Game game;
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		game.Now().right = FireBolt;
+		game.look.now += 16;
+		game.restore.Asked(game.look.now, false, game.Now(), IceBolt);
+		game.Now().right = IceBolt;
+		(void)game.Tick();
+		game.look.may = true;
+		Check(game.Returns("a key in the update of the one before", Hand::Right, Prayer, 2), "the hand gets what the player had there");
+	}
+	for (const uint64_t delay : {100, 400, 700}) for (const int answered : {0, 1, 2, 3}) {
+		// Two keys pressed 50 ms apart, on a connection of that delay, of which the game takes neither, one or both.
+		Game game;
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		(void)game.Tick(50);
+		game.restore.Asked(game.look.now, false, game.Now(), IceBolt);
+		Check(game.restore.Owes(false, Hand::Left) && game.restore.Owes(false, Hand::Right), "either hand may be about to lose what it holds");
+		(void)game.Tick(delay - 50);
+		if (answered & 1) game.Now().right = FireBolt;
+		(void)game.Tick(50);
+		if (answered & 2) game.Now().right = IceBolt;
+		(void)game.Tick();
+		game.look.may = true;
+		if (answered) Check(game.Returns("two keys, answered late", Hand::Right, Prayer, 2), "whichever the game took, the aura is back");
+		else Check(game.Next(4000).step == Step::None && game.asked == 0 && game.restore.Idle() && game.Now().right == Prayer, "refused both, nothing is owed");
+	}
+	{
+		// The aura's own key, or the list of skills, while a key's skill is still on its way.
+		Game game;
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		game.restore.Keep(false, Hand::Right);
+		(void)game.Tick(400);
+		game.Now().right = FireBolt;
+		(void)game.Tick();
+		game.look.may = true;
+		Check(game.Returns("kept before the skill came", Hand::Right, Prayer, 2), "a skill on its way is still owed for");
+	}
+	{
+		// A step back that comes when an aura's key has the hand already.
+		Game game;
+		game.Key(FireBolt, Hand::Right);
+		Check(game.Next(1000).step == Step::Select, "asked for");
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), Vigor);
+		(void)game.Tick(400);
+		game.Now().right = Vigor;
+		(void)game.Tick();
+		game.restore.Keep(false, Hand::Right);
+		Check(game.restore.Idle() && game.Next(3000).step == Step::None, "what was asked for before it is not to come any more");
 	}
 	{
 		Game game;

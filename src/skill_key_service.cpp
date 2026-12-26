@@ -50,6 +50,7 @@ HandRestore::Restore g_restore;
 CastGate::Gate g_gate;
 uint64_t g_session = 0, g_seenStrike = 0;
 bool g_secondSet = false;
+NativeSkillHand::Hand g_listed = NativeSkillHand::Hand::None; // whose list of skills is open
 
 // What the key pressed last is at.
 enum class Phase : uint8_t {
@@ -92,6 +93,7 @@ void Look(const Lifecycle& state, const Play::Requests& requests, uint64_t now) 
 		g_now.dead = body.mode == GroundItemLayout::Death || body.mode == GroundItemLayout::Dead;
 	}
 	g_secondSet = NativeWeaponSet::SecondSet().value_or(g_secondSet);
+	g_restore.See(now, g_secondSet, g_now.hands);
 	for (int slot = 0; slot < Play::SkillSlots; ++slot) g_turns.Look(slot, requests.Held(Play::SkillOf(slot)));
 }
 
@@ -238,7 +240,6 @@ void Step(const Lifecycle& state, const Play::Requests& requests, Position headi
 	case Phase::Waiting:
 		if (SkillFacts::IsAura(g_press.skill)) {
 			// It is what the player wants there from now on.
-			GiveBack(false);
 			g_restore.Keep(g_secondSet, g_press.hand);
 			if (!g_press.resumed) ScreenReader::Speak(NativeSkillBar::SkillName(g_press.skill), true);
 			Finish();
@@ -296,6 +297,7 @@ void Drop() {
 
 void Tick(const Lifecycle& state, Play::Requests& requests, Position heading, uint64_t now) {
 	auto begun = requests.TakeBegun(Play::SkillHolds);
+	g_listed = NativeSkillHand::Hand::None;
 	Look(state, requests, now);
 	if (const int slot = g_try.exchange(-1); slot >= 0 && !begun) begun = Play::HeldPress{Play::SkillOf(slot), false};
 	if (const uint64_t strike = CombatService::LastStrike(); strike != g_seenStrike) {
@@ -326,11 +328,11 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 	Drop();
 	if (!state.ready) return;
 	Look(state, requests, now);
-	// The player takes the hand in charge whose skills they have opened.
-	if (KeyboardService::SkillListOpen()) {
-		const auto hand = NativeSkillHand::Chosen();
-		if (hand != NativeSkillHand::Hand::None) g_restore.Keep(g_secondSet, hand == NativeSkillHand::Hand::Left ? Hand::Left : Hand::Right);
-	}
+	// The player takes the hand in charge whose skills they have opened. Once: a skill of ours that comes into it
+	// after that is none they chose.
+	const auto hand = KeyboardService::SkillListOpen() ? NativeSkillHand::Chosen() : NativeSkillHand::Hand::None;
+	if (hand != std::exchange(g_listed, hand) && hand != NativeSkillHand::Hand::None)
+		g_restore.Keep(g_secondSet, hand == NativeSkillHand::Hand::Left ? Hand::Left : Hand::Right);
 	GiveBack(false);
 }
 
