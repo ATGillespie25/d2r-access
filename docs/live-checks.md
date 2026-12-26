@@ -106,6 +106,7 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
 10. Hold S, press and hold an arrow, let the arrow go: S goes on. The same with W, and with S and then a skill key: when that comes up, S goes on. Hold a skill key, then S, then an arrow, and let go of S and
     then of the arrow: the attack goes on.
 11. Hold S and then Shift: it goes on. Open the inventory while holding S, and close it: nothing moves until S is pressed again.
+    The character stands still as soon as it opens, not a screen farther on. The same when you switch to another window.
 12. Choose a way out and hold W. Beside it press F, W still held: only the new area's name is said, and you stand still. The
     same with S held: it goes on.
 13. Hold W beside a chest and press F: "Used" is heard to its end, and nothing after it. Hold S near enemies and press F at a

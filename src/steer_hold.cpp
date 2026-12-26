@@ -1,6 +1,7 @@
 #include "steer_hold.h"
 
 #include "current_target.h"
+#include "ground_item_layout.h"
 
 #include <cmath>
 #include <utility>
@@ -8,6 +9,14 @@
 namespace D2RAccess::SteerHold {
 namespace {
 bool Walks(Key key) { return key == Key::Toward || key == Key::Away; }
+}
+
+Body BodyOf(uint32_t mode) {
+	using namespace GroundItemLayout;
+	if (mode == Death || mode == Dead) return Body::Down;
+	if (Busy(mode)) return Body::Busy;
+	if (mode == Walk || mode == Run || mode == TownWalk) return Body::Walking;
+	return mode == Neutral || mode == TownNeutral ? Body::Standing : Body::Unknown;
 }
 
 // ---- who has the character ----
@@ -18,10 +27,11 @@ Key Hold::Update(Keys down, Keys pressed) {
 	return keys_.Current();
 }
 
-void Hold::Leave() {
+bool Hold::Leave(bool ours) {
 	keys_.Drop();
 	doing_ = late_ = Key::None;
-	cutFight_ = gaveBack_ = moving_ = false;
+	cutFight_ = gaveBack_ = false;
+	return std::exchange(moving_, false) && ours;
 }
 
 // W's target stayed behind: held on, the key would answer for a place nobody asked about, over the new area's
@@ -46,8 +56,16 @@ bool Hold::Awaits(Key key, const Now& now) {
 
 Turn Hold::Take(const Now& now) {
 	Enter(now.session, now.level);
-	const Key key = keys_.Current();
 	const bool ours = now.owner == Owner::Hold;
+	if (now.body == Body::Down) {
+		// The death screen speaks for a player who died. What was held or owed does not come back after it.
+		keys_.Drop(Key::Toward);
+		keys_.Drop(Key::Away);
+		doing_ = late_ = Key::None;
+		cutFight_ = moving_ = false;
+		return {ours ? Turn::Do::LetGo : Turn::Do::Nothing};
+	}
+	const Key key = keys_.Current();
 	if (!Walks(key)) {
 		late_ = Key::None;
 		if (!ours) moving_ = false; // what walks now is not the hold's to stop

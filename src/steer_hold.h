@@ -20,8 +20,14 @@ using Keys = SteerKeys::Held::Keys;
 // Who has the character as the update stands. Fight: one whose key is held, not a single blow.
 enum class Owner : uint8_t { Nobody, Hold, Fight, Other };
 
+// What the character's animation mode means for an order to walk. Busy: in the middle of a blow or a cast, in
+// hit recovery, blocking or knocked back, when the game drops one.
+enum class Body : uint8_t { Unknown, Standing, Walking, Busy, Down };
+Body BodyOf(uint32_t playerMode);
+
 struct Now {
 	Owner owner = Owner::Nobody;
+	Body body = Body::Unknown;
 	bool owes = false; // an order given to the game has yet to show what came of it
 	bool casting = false; // a cast was given and is not over: an order to walk would be lost
 	uint64_t ms = 0;
@@ -46,8 +52,9 @@ public:
 	// ---- who has the character ----
 	// The keys down, and those pressed since the last update. The one that has the character now.
 	Key Update(Keys down, Keys pressed);
-	// Out of play every key is let go of until it is pressed again.
-	void Leave();
+	// Out of play every key is let go of until it is pressed again. True when the hold had the character on its
+	// way, which is then to be stopped.
+	bool Leave(bool ours);
 	// After what the other keys began.
 	Turn Take(const Now& now);
 	void Drop();

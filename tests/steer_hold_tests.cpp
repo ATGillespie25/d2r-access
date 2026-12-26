@@ -1,3 +1,4 @@
+#include "ground_item_layout.h"
 #include "steer_hold.h"
 #include "test_support.h"
 
@@ -172,6 +173,50 @@ void Acting() {
 	}
 }
 
+// A menu, a dialogue or another window in front.
+void Leaving() {
+	Play play{.fightHeld = true};
+	play.Begins(Owner::Fight);
+	play.Press(&Keys::away);
+	play.hold.Ordered();
+	Check(play.hold.Leave(true) && !play.hold.Leave(true), "the character on its way is stopped, once");
+	play.now.owner = Owner::Nobody;
+	Check(play.Update().what == Do::Nothing && play.Update().what == Do::Nothing && play.now.owner == Owner::Nobody,
+		"back in play neither the key held on nor the fight goes on");
+	play.Release(&Keys::away);
+	play.Press(&Keys::away);
+	Check(!play.hold.Leave(true), "one that stands is not stopped");
+	play.Press(&Keys::away);
+	play.hold.Ordered();
+	Check(!play.hold.Leave(false), "nor one that something else sent on its way");
+}
+
+void Dying() {
+	{
+		using namespace GroundItemLayout;
+		Check(BodyOf(Death) == Body::Down && BodyOf(Dead) == Body::Down, "dying and dead are down");
+		for (const uint32_t mode : {Attack1, Cast, Kick, Sequence, HitRecovery, Block, KnockedBack}) Check(BodyOf(mode) == Body::Busy, "a blow given or taken is busy");
+		Check(BodyOf(GroundItemLayout::Run) == Body::Walking && BodyOf(TownWalk) == Body::Walking && BodyOf(Neutral) == Body::Standing && BodyOf(99) == Body::Unknown,
+			"walking, standing and what is no mode");
+	}
+	{
+		Play play{.fightHeld = true};
+		play.Begins(Owner::Fight);
+		play.Press(&Keys::toward);
+		play.Press(&Keys::away);
+		play.hold.Ordered();
+		play.now.body = Body::Down;
+		Check(play.Update().what == Do::LetGo && play.halts == 0, "death ends the hold, and nobody is stopped");
+		play.now.body = Body::Standing;
+		Check(play.Update().what == Do::Nothing && play.Update().what == Do::Nothing && play.now.owner == Owner::Nobody,
+			"neither key nor the fight they cut short comes back after it");
+	}
+	{
+		Play play{.now = {.body = Body::Down, .session = 1, .level = 2}};
+		Check(play.Press(&Keys::away).what == Do::Nothing, "a key pressed when dead does nothing");
+	}
+}
+
 // A cast that is not over: an order to walk given now would be lost.
 void Casting() {
 	{
@@ -323,6 +368,8 @@ int main() {
 	WhoHasIt();
 	Acting();
 	Casting();
+	Leaving();
+	Dying();
 	Borders();
 	Toward();
 	Away();
