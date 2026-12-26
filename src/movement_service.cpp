@@ -166,7 +166,7 @@ void NoteWayIn(const Lifecycle& state, const Radar::World& world, uint64_t now) 
 		AsyncLog::InfoF(g_context, "[keyboard] hop from %.0f,%.0f to %.0f,%.0f", g_wayIn.last.x, g_wayIn.last.y, world.player.x, world.player.y);
 		g_wayIn.hopped = {world.player};
 		g_wayIn.hop = true;
-		// A pad taken with any control, not only D, is learned (Sent).
+		// A pad taken with any control, not only the act key, is learned (Sent).
 		LevelRoute::Pad to;
 		auto* pads = LevelMemory::PadsOf(state);
 		if (const auto from = pads ? pads->Nearest(g_wayIn.last, LevelRoute::LandNear) : std::nullopt; from && pads->Used(*from, world.player, to))
@@ -180,12 +180,12 @@ void NoteWayIn(const Lifecycle& state, const Radar::World& world, uint64_t now) 
 		Name(state, g_wayIn.hopped, EntityRadar::Kind::Object, HopNear, "way in, hopped onto");
 }
 
-// A teleport pad D used: the player's being sent is said, and where the pad
+// A teleport pad the act key used: the player's being sent is said, and where the pad
 // put them is checked against where it was worked out to lead (pad_links.h),
 // which is the measure of that working out. 2026-10-02 a pad sent the player
-// 0.25 to 0.6 s after D, and the pads of a pair stood 6 cells apart at the
+// 0.25 to 0.6 s after the key, and the pads of a pair stood 6 cells apart at the
 // least, across a void.
-constexpr uint64_t SentWithinMs = 2000; // longer after D is no teleport
+constexpr uint64_t SentWithinMs = 2000; // longer after the use is no teleport
 constexpr uint64_t SentGapMs = 250;     // two reads no farther apart than this...
 constexpr double SentFar = 4;           // ...and farther apart than this are a pad's jump: running covers 1.4 cells in 0.1 s
 struct PadUse { bool active = false; uint64_t session = 0, since = 0, lastAt = 0; int level = 0; LevelRoute::Pad pad; Position last; };

@@ -344,7 +344,7 @@ struct Table {
 	const char* modSoundsOff;
 	const char* reachFilterOn; // the scanner lists only what can be got to on foot (map_survey_service.h)
 	const char* reachFilterOff;
-	const char* teleported; // a teleport pad D used has sent the player (movement_service.cpp)
+	const char* teleported; // a teleport pad the act key used has sent the player (movement_service.cpp)
 	const char* padLeadsBeen; // after a teleport pad's name: it leads where the player has stood (map_survey_service.cpp)
 	const char* padLeadsNew;  // ...it leads where the player has not
 	const char* padLeadsOn;

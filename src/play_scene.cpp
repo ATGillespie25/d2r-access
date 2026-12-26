@@ -111,7 +111,7 @@ int Steps(const Navigation::Grid& grid, Position position, int margin) {
 	}
 	return fewest;
 }
-// The steps to where D can use a thing from. A teleport pad at a walkway's end
+// The steps to where the act key can use a thing from. A teleport pad at a walkway's end
 // stands on a cell the game marks shut, the drop beyond it, so no cell beside
 // it holds the body: 2026-10-02 09:37:58 at 25145,5387 full stop said "Nothing
 // to use here" five times, and none of the seven pads standing so was ever used,
