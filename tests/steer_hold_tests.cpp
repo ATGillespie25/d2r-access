@@ -134,6 +134,9 @@ void Unread() {
 	Check(!hold.Unread(1000) && !hold.Unread(2900) && hold.Unread(3000), "the world unread for two seconds is told");
 	hold.End();
 	Check(!hold.Unread(3200), "once");
+	Hold stands;
+	Check(!stands.Unread(1000) && stands.Near(Thing(1), 2, 3) == Step::Arrived, "W stands at its target after a look that failed");
+	Check(!stands.Unread(9000), "so a later one is the first again");
 	Hold other;
 	Check(other.Flee(true, nullptr) == Hold::From::Enemies && !other.Unread(1000) && !other.Over(), "one look that fails ends nothing");
 	other.Seen();

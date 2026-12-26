@@ -88,7 +88,11 @@ bool Hold::Follow(const Entity& target) {
 
 bool Hold::Names() { return std::exchange(toName_, false); }
 
-SteerKeys::Arrival::Step Hold::Near(const Entity&, double distance, double reach) { return arrival_.Look(distance, reach); }
+SteerKeys::Arrival::Step Hold::Near(const Entity&, double distance, double reach) {
+	const auto step = arrival_.Look(distance, reach);
+	if (step != SteerKeys::Arrival::Step::Walk) Seen(); // no walk follows that could still fail to read the ground
+	return step;
+}
 
 // ---- S ----
 
