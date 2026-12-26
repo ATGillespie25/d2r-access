@@ -8,8 +8,8 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 ## Who sets it, who reads it
 
 - **Set by** the scanner, the jump keys, a level's onward way of a detour, and, for lack of a target,
-  by A, a quick cast and F, which then name the nearest thing they took.
-- **Read by** Shift+Home, F, A, W, S, a quick cast, Teleport's own key, Home, and the scanner and
+  by the skill keys, a quick cast and F, which then name the nearest thing they took.
+- **Read by** Shift+Home, F, the skill keys, W, S, a quick cast, Home, and the scanner and
   the jump keys, which go on from it. The beacon is offered what the player pointed at, not what a key took
   by itself, and keeps its own lock ([beacon](beacon.md)).
 - **A walk, a use and a retreat** copy it as they set out: choosing something else on the way does
@@ -70,8 +70,8 @@ thing on screen, within 20 steps, and name it.
 
 **An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, then
 walked up to as the held key does. The order is given when the character is free, since one given in the middle of a
-blow is lost, and it is given up after 8 seconds, or at once when an arrow is pressed. It never backs away first, whatever `keep-distance` says. A skill that
-is no attack is cast once, as the held key casts it. Shift+F gives the game's stand-still order instead: no walking, and an
+blow, or while being hit, is lost. It is given up after 8 seconds, or at once when an arrow is pressed. It never backs away first, whatever `keep-distance` says. A skill that
+is no attack is cast once, as its key would cast it: at this target or not at all. Shift+F gives the game's stand-still order instead: no walking, and an
 enemy off the screen is out of reach. For anything but an enemy Shift+F is F.
 
 Past a [teleport pad](keyboard-play.md) F walks to the pad; F there uses the pad, and F again goes
@@ -95,7 +95,8 @@ kind, what is read as success and what is then said; "nothing" means that the th
 | Area border | the level changes | nothing |
 | Teleport pad | the character jumps | "Teleported" |
 | Player's corpse | it goes | "Picked up, ..." |
-| Enemy, struck once | the character begins a blow or a cast, or the enemy is dead | nothing |
+| Enemy, by F or the first strike of a skill key | the character begins a blow or a cast, or the enemy is dead | nothing |
+| A skill cast at nobody, a buff say | the character begins a cast | nothing; else "Refused" and the skill |
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
 character not walking, 5 for stairs or a portal, 3 for a border and 2 for a pad; however long the character walks, 6
@@ -108,7 +109,6 @@ connection may only have been late.
   nothing. A panel, a change or its going is taken as success; else "Arrived, Waypoint" says what is sure.
 - **A scroll, key or quiver** taken with others in the game may have gone into the player's own stack or have been
   taken by another. Nothing is said, and the log says so.
-- **A one-shot skill** cast by F or a held key: nothing is said. The log has the cast.
 - **When the reading itself fails**, an item or an object is "Arrived", and a blow is silent.
 - **With an item in hand** the game takes no click on the world: that hint is said, and nothing else.
 
@@ -120,7 +120,7 @@ answer, and `[speech] silent` lines with kind `outcome` each one held back.
 
 ## Which enemy an attack means
 
-`CurrentTarget::Attack`, the same for A, a skill that needs an enemy, and a
+`CurrentTarget::Attack`, the same for every [skill key](skill-hotkeys.md) that fights and a
 [quick cast](skill-hotkeys.md#quick-cast):
 
 - Going down, the key takes the enemy chosen when it is on screen, without a word. Else it takes the

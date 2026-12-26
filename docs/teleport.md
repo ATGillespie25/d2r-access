@@ -4,7 +4,8 @@ How the game takes a Teleport, and how a blind player aims one.
 
 ## Toward the current target (2026-11-29)
 
-With Teleport in the left hand, A casts it once toward the
+Teleport's [skill key](skill-hotkeys.md), or F with Teleport in the left hand, casts it. With an arrow held it goes that way as far as it reaches, and
+with S held the way S would go. Else it goes toward the
 [current target](current-target.md), what the scanner named last or another key chose since, as Shift+Home walks there (an area border at its crossing, `BeaconService::PlaceBorder`): to
 the cell nearest it within `TeleportAim::AxisReach` (48 on either axis), in the player's room or
 one on its near list, where the player's body fits as the game tests it (`TeleportAim::Lands`: the
@@ -12,14 +13,17 @@ five-cell cross on the live grid, mask 0x1C09, units' NO_PATH included), and in 
 nothing between (`TeleportAim::ClearLine`); on a tie the one nearer the straight line, then the
 shorter hop (`src/teleport_aim.cpp`, `tests/teleport_aim_tests.cpp`; the server's rule below).
 Walls and water between do not count, as they do not for the skill. A hop that brings the player less than `MinHop` (3) nearer is "No open
-ground". Each press is one hop; pressing again goes on.
+ground". A tap is one hop; the key held hops on, until one is refused.
 
 Until 2026-12-02 only cells up to 3 beside the straight line were looked at, stepping back toward the
 player: in the user's log (Black Marsh, Monastery Gate, a river across the line) every hop was 5 to 14
 steps along the near bank, each landing exactly on its aim. Now the whole square in reach is searched.
 
 The user chose this over a facing direction, which the game does not expose (the user, 2026-11-29:
-"just teleport toward scanner"). No setting.
+"just teleport toward scanner"). No setting. The arrow and S came with the owner's key layout (2026-12-26).
+
+Leap goes by the same rules, and Whirlwind and Leap Attack while a way is held, but 16 subtiles at most to ground the body fits on (`SkillAim::Spot`);
+a whirl also needs the way there open. That reach is a policy: the game shortens it to the skill's own (INFERRED).
 
 A cast that leaves the player within `MinHop` of where they stood, read 1.5 s later as the probe reads
 a landing, says "Teleport did not move you" (log `[teleport] toward NAME: landed …`).

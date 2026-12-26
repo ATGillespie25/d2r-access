@@ -263,13 +263,19 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `walk_leg` | One walk to a thing, a leg at a time, past the loaded floor too: shared by the walks and by W |
 | `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
 | `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
-| `combat_service` | The enemy a hand fights, walking up, falling back, one-shot casts, the quick cast's aim |
+| `combat_service` | The enemy a hand fights, walking up, falling back, the one blow of F or a tap, the quick cast's aim |
+| `skill_key_service` | What the skill key pressed last is at, from choosing its skill to its last cast, and giving the hand back ([skill keys](skill-hotkeys.md)) |
+| `hold_stack`, `skill_turns`, `skill_cast_plan`, `cast_gate`, `hand_restore` | Its decisions: which held key is on, when the hand holds the skill, when a cast is over, what goes back into the hand. Pure |
+| `skill_facts`, `skill_aim` | Which skills are auras, go to the ground or move the player, and where a cast goes. Pure |
+| `cast_service` | Nothing: one cast that needs no fight, a hop, a corpse skill or a buff |
+| `kill_watch`, `kill_notice` | The enemy last struck, until its death is said; `kill_watch` is pure |
+| `skill_assign`, `skill_assign_service` | The eight slots while the list of skills is open, and the assignment asked for; `skill_assign` is pure |
 | `level_memory` | What was seen of the levels walked, and the searches over it |
 | `settings_menu` | The Ctrl+S list and `settings.txt` |
 | `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |
 
-A fight, W and S set the character walking only through `MovementService`, so one thing moves it at a time.
+A fight, a cast, W and S set the character walking only through `MovementService`, so one thing moves it at a time.
 A device adds bindings, not commands: a pad button posts to `KeyboardService::Post` what a key does. The typing
 guard sits with the keys, not in the queue, because a pad does not type.
 

@@ -103,7 +103,7 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
 7. Let yourself be surrounded and hold S: "Blocked", once. When one dies and a gap opens, it leaves by it.
 8. Choose a champion or boss among its followers with Tab and hold S. It is the boss you get away from most.
 9. Run from monsters until they are gone, still holding S: "No enemies" about three seconds after the last left the screen.
-10. Hold S, press and hold an arrow, let the arrow go: S goes on. The same with W, and with S and then A: when A comes up, S goes on. Hold A, then S, then an arrow, and let go of S and
+10. Hold S, press and hold an arrow, let the arrow go: S goes on. The same with W, and with S and then a skill key: when that comes up, S goes on. Hold a skill key, then S, then an arrow, and let go of S and
     then of the arrow: the attack goes on.
 11. Hold S and then Shift: it goes on. Open the inventory while holding S, and close it: nothing moves until S is pressed again.
 12. Choose a way out and hold W. Beside it press F, W still held: only the new area's name is said, and you stand still. The
@@ -112,6 +112,33 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
     portal that is slow or refuses: about a second later you are backing away again.
 14. Repeat 1, 5 and 10 as a guest in a friend's game. Does the release still stop you soon enough?
 15. Is a monster that has not come on screen yet ever run into? Are 24 subtiles ahead enough, or too much?
+
+## The skill keys
+
+Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Turn the game's Quick Cast off until 12. Keep the log: the lines
+`[skill-key]` and `[skill-assign]` settle most of it. **Do 1 first:** everything else rests on it.
+
+1. **Assigning.** Press Alt+S, walk to a skill and press Shift+Q. You hear "Fire Bolt, Q". Put another on Q: the new one, then "Replaced, Fire Bolt". If you
+   hear "Refused", our way of assigning is wrong: say whether F1 works there. Then walk the list: "Assigned to Q".
+2. **A tap.** Tab to an enemy, tap Q. One cast, and no word if you had chosen it. Tap as fast as you can: each tap is one cast. Is there a delay
+   you would notice in a fight? The log's `waited=` gives it.
+3. **Holding.** Hold Q: it goes on, names the next enemy after a kill, and stops when let go. With after-kill-nearest off it stops at the kill. Hold Q, then E as
+   well, then let go of E: Q goes on.
+4. **Range.** Tap a melee skill at a far enemy: one walk up, one blow, the name heard once. With Shift it swings where you stand.
+5. **The aura comes back.** With an aura on the right hand that is also on a key, cast with another right-hand skill. A second later the
+   aura is on again, with no word. Do the same with the aura on no key: "Off" and its name.
+6. **An aura's key** switches to it, says it, and it stays.
+7. Cast two skills quickly one after the other: the aura comes back, not the first skill. Swap weapons, or open the inventory, right after a cast: is the
+   hand right afterwards?
+8. **Teleport.** With an arrow held, with S held, at an exit chosen with L, and with no target: "No target". Hold it: hop after hop.
+9. **Backing away.** Hold S and tap an attack: it casts and you go on backing away. How long do you stand? Tap Blizzard: it lands on the target.
+10. **When it can't be.** Cast with no mana and in town: "Refused" once, within about a second. With nobody about: "No enemies".
+11. **Under blows.** Let several enemies hit you and tap the key. The cast must still come. "Refused" here is a bug.
+12. **Quick Cast on,** press F1 with nobody about: "No enemies", and no cast is heard. Kill with a quick cast, and with poison: "Dead" as it happens.
+13. **Dying** with a skill key held: after coming back nothing is cast until you press again.
+14. As a guest in a friend's game, repeat 2, 5 and 9. If "Refused" is said though the cast came, the connection is slower than our half second.
+15. **Click a skill** in Alt+S's list with A, with the command log on (`access-actions log on`): the number of the `game command` line would let us give
+    back a skill that is on no key.
 
 ## Directions are the arrow keys
 
@@ -201,7 +228,7 @@ Use a new level 1 character, alone in the game, with the radar off. For 1 to 9 t
 6. Kill a monster with Tab and F, then press J with nothing on the ground: "No loot", and the lesson is passed.
 7. On the lesson about putting a skill on a key, press Alt+L while it is being said. It falls silent, the next lesson begins, and there is no
    step-done sound. Press Alt+L again twice quickly: each press brings the next message at once.
-8. Once the skill keys, W and S are merged: each of those three lessons is passed by doing what it says.
+8. The lessons on assigning, on casting and on W and S: each is passed by doing what it says.
 9. In the Den, clear it, take the town portal with L and F, and go on to the end. Every lesson after the reward can be done as it says:
    buy with D, spend the point with A, open the waypoint with L and F.
 10. Leave the game in the middle and come back: the tutorial takes up the same lesson, and Alt+K reads the ones before it.

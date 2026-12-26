@@ -16,6 +16,7 @@ Proved by simulated chases in `tests/back_away_tests.cpp`. Not tried in the game
   held and nothing else is under way, if its key is still held.
 - End, a menu or a line of chat ends the hold: the key does nothing more until it is pressed again. So does another area
   for W, whose target stayed behind: only the area's name is heard. S goes on.
+- **A cast is waited for** ([skill keys](skill-hotkeys.md#where-a-cast-goes)): W and S go on when it is over. Pressed during a held fight, they end it after the cast under way.
 - Shift with either key is the same key. It is down whenever a skill is cast in place.
 - A device without keys holds them with `KeyboardService::Hold(Play::Command::Away, true)` and lets go with `false`.
   `access-actions toward` and `away` hold them for 2 seconds. The log's lines begin with `[steer]`.
