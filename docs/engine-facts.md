@@ -1,0 +1,234 @@
+# Engine facts
+
+What is known about Diablo II: Resurrected, D2RLoader, the PluginSDK and PRISM that would take days to find again. How the mod is put together is in [architecture](architecture.md).
+
+## How to read this page
+
+- **Sources.** "Log" plus a date means the entry of that date in the [upstream status log](history/status-upstream.md); "log table" means its Derived facts and In-game native UI evidence sections. Other sources are a doc, a `src/` file, or a header under `external/PluginSDK/include/D2RLPlugin/`.
+- **Versions.** Addresses are offsets from the game's image base (RVAs), derived on game **3.3.93787** unless a bullet says otherwise. The installed game is **3.4.95041**. The ones `src/` uses are checked at every start, and all pass on 3.4.95041 with loader 1.4.1-beta (log 2026-12-07).
+- **Unchecked** marks an address no startup check covers, so nobody knows if it holds on 3.4. **Inferred** marks a conclusion nobody has seen directly.
+- **Missing evidence.** The executable dumps and decompiled code (`re/`), the extracted game files (`game-data/`) and some workspace tools exist only on the previous maintainer's machine.
+
+## The loader and the SDK
+
+- D2RLoader is closed source (`D2RLoader.exe`, `D2RCore.dll`, `d2rloader.mpq`). The PluginSDK is an open C++20 header library, pinned here at 0.4.0, plugin ABI 5. Loader 1.4.1 came with SDK 0.5.0, same ABI (log 2026-12-07).
+- A plugin exports `D2RLoaderGetPluginInfo`, `D2RLoaderLoadPlugin(const PluginContext*)` and `D2RLoaderUnloadPlugin` (`lifecycle.h`).
+- From ABI 3 a plugin sets one role: `Client`, `Shared` or `Server`. Ours is `Client | NativeHooks` (`src/plugin.cpp`). Shared plugins must match between host and guest and are recorded in the character's plugin history; client-only ones neither (SDK README, "Load a Plugin").
+- `ctx->QueryService(&svc)` picks the service from the pointer's type. Every service is ABI 1 except `LocalizationService`, which is 2 (`context.h`). Check a service's size before using a newer field.
+- The context gives the **game** build and base address, not the loader version. `CoreSlots::LoaderVersion` reads that from D2RCore's file version resource (`src/core_slots.h`).
+- `InstallInlineHook(rva, expected, size, fn, &orig)` takes an RVA. There is no pattern scanner (`hooks.h`).
+- `lifecycle_events.h` lists the events: joining and leaving, act, level, town, resurrection, level-up and quest. Acts count from zero. QuestCompleted means the main goal is done, not that the reward was taken.
+- `registerAction` keys take **one** modifier at most and don't fire while text is being edited or before a game starts (`input.h`). A raw key listener, unused in `src/`, runs before the game's bindings and can block a key. `RegisterConsoleCommand` adds debug commands.
+- A key rebound in Options is saved only by Apply; Escape loses it when the game closes ([keys](keyboard-keys.md#changing-a-key)).
+- Data tables are raw compiled rows with no field accessors, game thread only (`data_tables.h`).
+- The inventory service returns copied `ItemInfo` for held, worn and carried items (`inventory.h`, `item.h`). **`socketedItemCount` read 0 on filled sockets**, so the mod reads the item's own inventory ([inventory follow-up](inventory-npc-followup.md), log 2026-09-28; not retested on SDK 0.4.0).
+- A DLL placed directly in `d2rloader/plugins` is taken for a plugin and rejected. PRISM therefore sits in `plugins/d2r-access/prism/` and is loaded by full path (`src/screen_reader.cpp`).
+- **Each `logInfo` opens, writes, flushes to disk and closes the file**, on the calling thread. Runtime logging goes through a worker (`src/async_log.cpp`, [navigation latency](navigation-latency.md)). Logs are overwritten at each launch, so copy one before restarting ([multiplayer](multiplayer.md)).
+- `BC_ASSERT` lines in `d2rloader.log` appear once per ID per session and rarely name the code at fault ([keyboard actions](keyboard-actions.md#the-stop)).
+- Playing with the loader is offline or TCP/IP only, never Battle.net ([Battle.net and ladder](battle-net-and-ladder.md)).
+- The 30-day licence is renewed only when the **unmodified** `D2R.exe` reaches the online main menu, which writes `User Last Online` to `Settings.json`. `"First Time": 1` there skips the calibration screens and intro ([launcher](launcher.md)). Linux needs more ([Proton](proton.md)).
+
+### Widgets through the SDK
+
+- **Older notes are out of date here.** The log and `CLAUDE.md` say the SDK can't read text, focus, visibility or enabled state. SDK 0.4.0 has `getText`, `getInputText`, `getWidgetState` (visible, enabled, focused), `getWidgetScreenRect`, `getToggleState`, `getSliderValue`, `getDropdownSelection` and `focusWidget` (`widgets.h`). `src/` reads native memory instead. Whether `focused` follows the **controller** is untested; the header says "keyboard focus".
+- There is still no way to list a widget's children, so you need a name or the native tree.
+- A `WidgetHandle` is a name path the plugin owns, not a pointer. It survives the panel closing and reopening. The limit is 16,384 handles per plugin, 256 before loader 1.4.0 (`widgets.h`).
+- Each `findWidget` or `getWidgetRect` walks the tree again, up to about 50 ms; re-reading a hundred rectangles froze the UI for a second (log table). Cache handles and re-read rectangles only near the focus.
+- `getWidgetRect` is relative to the parent. The SDK applies the layout anchor only when the parent has a size; root panels report 0x0, so apply those anchors yourself against the **3840x2160** HD canvas (`src/widgets.cpp`, log table, runs 5 and 6).
+
+### UI messages
+
+- The listener receives `UiMessageEvent` (target, command, text, and hashes of both). Strings are valid only during the callback. It works on the title screen too (`shared_events.h`, log table).
+- Stock panels send `PanelManager:OpenPanel` (or `OpenExclusivePanel`, `TogglePanel`, `ClosePanel`) with the panel name.
+- **Moving focus sends no message**, by D-pad or keyboard. Focus must be read.
+- Value controls send their `onUpdateMessage`, but with empty text, and a panel sends all of them when it opens. Messages with binary data also arrive with empty text.
+- `MonsterHealth:ClearInfo` and `CharacterSelect:SelectAct` fire every frame. Filter them before logging.
+
+## Threads and lifetime
+
+- There is no per-frame callback. `runOnUiThread` that queues itself again is the pump (`src/ui_thread_pump.cpp`, `threads.h`). A failure code from it during startup is normal; retry.
+- All widget calls belong on the UI thread. Item changes belong on the game thread, through `runOnGameThread`.
+- **`runOnGameThread` returns Unavailable on a guest in a TCP/IP game** (`threads.h`), so nothing a guest needs can depend on it.
+- PRISM's `speak` blocks for 300 to 800 ms with NVDA (log table, 2026-09-15). All speech runs on its own thread; `Speak` only queues.
+- Game pointers are good for the current read only. Copy through `src/native_memory.cpp`, which catches faults.
+- Load PRISM in `D2RLoaderLoadPlugin`, never in `DllMain`. Forced exit is covered in [stability](stability.md).
+
+## Finding and guarding game code
+
+### What D2RCore already knows
+
+- D2RCore holds a table of about 1,071 game RVAs, a ready-made map of functions that matter ([decompile](decompile.md)).
+- Each entry is 0x18 bytes in D2RCore's writable data: resolved address at `+0x00`, game RVA at `+0x08`. `CoreSlots::Resolve` finds an entry by its RVA and needs exactly one hit (`src/core_slots.h`).
+- **Superseded: fixed offsets into D2RCore**, such as `0x5AA340` and `0x5A8CF8` in the log. They moved in 1.3.0 and again in 1.3.1.
+
+This table lists the main entry points the mod takes from there; everything else hangs off them.
+
+| Game RVA | What it is | Used in |
+|---|---|---|
+| `0x3440170` | global pointer to the PanelManager | `src/native_widgets.cpp` |
+| `0x89F760` | FindPanel(manager, name) | `src/native_widgets.cpp` |
+| `0x855C90` | FindChildWidget(parent, name), searches all levels below | `src/native_widgets.cpp` |
+| `0x86DD50` | TextBoxWidget::SetText | `src/native_widgets.cpp` |
+| `0x8B2D0`, `0x9A480` | local player index, player by index | `src/native_world.cpp` |
+
+### Fingerprints
+
+- `LayoutCheck` hashes whole functions, ignoring call targets, because the loader redirects calls differently at each launch. A mismatch turns off that one reader. The rules are in [architecture](architecture.md#native-access-and-build-guards).
+- The loader detours some functions we only call; `0x2F5020`, the stat getter, has been one since 1.3.0. Mark those as allowed.
+- Loader 1.4.0 filled several packet handlers with `int3` and runs its own versions, among them `0x12CB50`, `0x12CC30`, `0x12DE30` and `0x12D7E0`. The `loaderCallee` rule accepts these when D2RCore still names the game function they called (log 2026-12-02).
+- Loader 1.4.0 also changed `0x293CC0` (ground items) and `0xD4310` (automap) without moving a field; 1.4.1 moved the stash page routine and changed one call each in `0x234820` and `0x8676E0`. `tools/layout_fingerprints.py` finds such changes (log 2026-12-02, 2026-12-07).
+
+### Reading the executable
+
+- `D2R.exe` is encrypted on disk (Arxan). Code has to be dumped from the running game: `access-dump-code image` in a local build writes the whole mapped image (`src/code_dump.cpp`). Never commit or ship a dump.
+- **Dump the whole image, not just `.text`.** The first, text-only dump put data at the wrong addresses, so its strings and globals mislead. Two conflicting corrections were measured, `+0x6E3000` (log table) and `+0x5E40A0` ([decompile](decompile.md)); a full image needs neither.
+- In a full dump, `.pdata` gives every function's bounds, and profiler zones and assert strings name or place thousands of functions ([decompile](decompile.md)).
+
+### Build traps
+
+- On a non-English Visual Studio, `/showIncludes` output doesn't match what CMake recorded, so Ninja stops tracking headers and links stale objects. `build.ps1` sets code page 65001 for this.
+- After changing the SDK version, build once from an empty tree. A renamed macro in the resource file went unnoticed in an old one (log 2026-09-17).
+
+## Native UI
+
+[Native UI](native-ui.md) and [native tooltips](native-tooltips.md) hold the derivations; offsets live in `src/native_ui.cpp`, `src/native_widgets.cpp` and the reader that uses them.
+
+### Widgets and focus
+
+- An engine string is 0x28 bytes: data pointer, size, capacity (top bit set means it doesn't own the memory), then a 16-byte inline buffer. Displayed text is UTF-8 (log table).
+- Every widget: name `+0x8`, parent `+0x30`, enabled `+0x50`, visible `+0x51`, children pointer and count `+0x58` and `+0x60`, rectangle `+0x70`.
+- Class: the function at vtable `+0x58` returns a descriptor with its name at `+0x8` and base class at `+0x10`. Classify by ancestry, not by screen.
+- **Focus:** PanelManager `+0xD0` points to an object with the focused panel at `+0x188` and focused widget at `+0x190`. This is what the controller has focused. The similar names in the executable's strings (`FocusManager`, `FocusableWidget`) led nowhere useful.
+- **In keyboard mode almost no panel has a focused widget.** Character select, the NPC menu and the pause menu are the known exceptions ([keyboard play](keyboard-play.md)).
+- A focused panel may draw nothing: `EmoteWheelPanel` and `ShowItemsPanel` open at the title screen, invisible, and never close ([native UI](native-ui.md), `src/panel_state.cpp`).
+
+This table gives the text and value fields that vary by widget class.
+
+| Widget class | Offset | Holds |
+|---|---|---|
+| TextBox | `+0x88` | displayed text (a second copy at `+0x200`) |
+| InputTextBox | `+0x558` | typed text; not `+0x88` |
+| Button | `+0x818` | embedded text box, so the caption is at `+0x8A0` |
+| Button | `+0x67A` | disabled flag, separate from `+0x50` |
+| ToggleButton | `+0xB88` | on or off |
+| Focusable | `+0x88`, `+0x310` | tooltip string, button legend string |
+| Focusable | `+0x544`, `+0x548` | selected column and row |
+| TabBar | `+0x16C4` | selected tab; `+0x544` is only the cursor |
+| Inventory grid | `+0x628`, `+0x62C`, `+0x630` | width, height, inventory page |
+| Equipment slot | `+0x5D8` | body location 1 to 10 ([list](native-tooltips.md#inventory-action-labels-and-equipment-locations)) |
+
+- Read-only offsets from static analysis, unchecked and unused: slider step `+0x5B0`, slider message `+0x590`, slider direction `+0x588`, panel default widget `+0x90`, modal confirm and deny messages `+0x1A0` and `+0x1C0` (log table).
+- The item under a grid cell comes from vtable `+0xC8` with column and row; the grid's version is `0x2C49F0`. A cell whose tooltip hasn't drawn yet is not an empty cell ([native tooltips](native-tooltips.md)).
+- To move a selection, call `0x876CA0`, the select function every focusable class uses ([keyboard play](keyboard-play.md)). In the controller skill tree, also clear the cursor's `+0xB0` and `+0x68`, or it snaps again on release ([controller navigation](controller-navigation.md)).
+
+### The layout field table
+
+- The game keeps one 0x30-byte record for each layout JSON field, 3,904 in all. From the qword holding the name pointer: type `+0x08`, member offset `+0x10`, member size `+0x20`. Types are 0 int, 1 bool, 2 float, 3 string, 4 struct, 5 enum, 6 message hash (log table, "corrected" row).
+- Some records have only a name on disk and are filled at run time. Four were read live (unchecked): tooltip string `0x2535D90`, button legend `0x2535E20`, toggle state `0x2536F80`, equipment location `0x236C530`. This table gives new offsets without decompiling.
+- The addresses the log gives for the other records (around `0x23FE4E0` to `0x2401000`) don't fit the live ones. Don't use them.
+
+### Layout files
+
+- Layouts are in `data:data\global\ui\layouts\`, with controller versions under `Controller\`. `X.json` is the legacy screen, `XHD.json` the HD one. They have trailing commas, `@Key` means a string table key, `$Name` a profile value, and about a third inherit through `basedOn` (log table; `tools/layout_index.py`).
+- Controller layouts carry each panel's `defaultWidget` and per-widget `navigation` links. Buttons carry `onClickMessage` and `textString`. Console, Switch and Handheld variants don't load on PC. Catalogues made from these files are in `src/generated/`.
+- The loader builds its own panels in code. Its multiplayer form has no layout file ([multiplayer](multiplayer.md)).
+
+### Behaviour that surprises
+
+- **The main menu** is four panels open together: `MainMenuPanel`, `MainMenuButtonRibbon`, `MainMenuLinks` and `CharacterSelectPanel`. Its buttons send `MainMenuHD:Play`, `PanelManager:OpenPanel:<name>` and `FrontEndNavigation:To...`.
+- **Dropdown lists** reuse 13 rows, `DropdownListContents/Items/ListItem0` to `12`. Past the thirteenth option the list scrolls under a still highlight and sends `ScrollController:ManualScrollInput`. Read each row's `TextBox`; never work out the option from its position.
+- **Other dynamic text:** character rows are `CharacterSelectPanel/CharacterList/ListItemN/Name` and `Level&Class`; modal text is `ConfirmationModal/Frame/Prompt`.
+- **Sliders** create a child `Indicator` at run time: percent = (indicator x - slider x) / (slider width - indicator width).
+- **Character creation:** the class figures announce themselves through `CharacterCreate:Hover`, `Unhover` and `Select` with a class key. The game has one sentence per class (`strAmazonDesc`, `strAssDesc`, `strBarbDesc`, `strDruDesc`, `strNecroDesc`, `strPalDesc`, `strSorcDesc`, `strWarlockDesc`). The version options are in the layout's root field `gameVersionNames`.
+- **Settings:** the Controls tab is added only outside controller mode (`0x147CBC0`, unchecked); controller options sit under Gameplay ([controller navigation](controller-navigation.md)). With one voice pack, the hidden `Row VoiceLanguage` has the same rectangle as `Row TextLanguage`.
+- **Deleting a character** opens a modal with nothing focused, and wants a button held ([delete modal](delete-character-modal.md)).
+- **Tooltips** are captured at the draw call `0x8DA7E0` inside `0x880550`. Lines are stored bottom-up with U+E07E font commands in them. There is none while an item is in hand ([native tooltips](native-tooltips.md)).
+- **On a controller**, vendor actions exist only as `Legend1` to `Legend8` in the `ControllerOverlay` footer ([inventory follow-up](inventory-npc-followup.md)), and menu tabs are outside the focused panel ([navigation latency](navigation-latency.md)).
+- **Names worth knowing:** stat buttons pair with `<stat>Title` and `<stat>Stat`, and tree skills are `SkillButton<tree> <x>,<y>` ([progression](progression.md)). Quest buttons take their text key from the classic icon name, with an Act IV swap ([quests](quests.md#which-quest-a-button-stands-for)).
+- **Windows under 1280x720** still get a canvas of that size, so some controls lie where the mouse can't reach (`src/ui_canvas.h`, [keyboard play](keyboard-play.md)).
+- **Movies** don't send their name; it and the playback clock are read from memory ([cinematics](cinematics-audio-description.md)).
+
+## Coordinates, collision and movement
+
+Full evidence is in [sonar radar](sonar-radar.md) and [collision semantics](collision-semantics.md); offsets are in `src/native_world.cpp`.
+
+- One tile is 5x5 subtiles, and units and collision use subtiles. All levels of an act share one coordinate frame ([detours](detours.md)). A yard in skill text is 1.5 subtiles ([attack reach](attack-reach.md#yards)).
+- The view is rotated 45 degrees. On screen, up is world (-X,-Y), left is (-X,+Y), right is (+X,-Y) and down is (+X,+Y).
+- A moving unit's path is at `Unit+0x38`: 16.16 fixed-point X at `+0x00` and Y at `+0x04`, so the collision cell is the 16-bit value at `+0x02` and `+0x06`. **`+0x08` and `+0x0C` are projected screen positions, not collision.** Objects and items use a static path with X and Y at `+0x10` and `+0x14`; on a moving unit, the 16-bit fields there are targets.
+- Path also holds body shape `+0x5C`, its own footprint mask `+0x60`, the movement mask `+0x64` (`0x1C09` for the player), path type `+0x50` and owner `+0x40`. `+0x70` is the target, not the owner.
+- A room's collision is at `Room+0x38`: origin and size, then 16-bit cells at `+0x20`. Neighbour rooms are at `+0x00` with the count at `+0x40`. Units start at `+0xA8` and chain through `Unit+0x160`.
+- **Detailed collision exists only for loaded rooms near the player.** Leaving a room frees it. A route across a level must come from remembered cells or the room graph ([room routing](room-routing.md)).
+- Units block walking only through the NO_PATH bit (`0x1000`) at their centre. The monster (`0x100`), corpse (`0x8000`) and pet (`0x2000`) bits never block.
+- The player's own footprint is in the grid and can sit one cell off its path position. Remove it before testing for walls, or you find a phantom one ([radar check](history/computer-use-radar-check.md)). The body is a five-cell cross and can't cut a corner a single point would pass.
+
+### The game's own pathfinding
+
+- `PlayerCommand` `0xFABE0` takes the same action numbers as the client's network messages: run to a cell, attack a unit, talk, use an exit. `MoveToPoint` `0x101EF0` is what a mouse click calls, so walking there uses the **game's own pathfinder** ([keyboard actions](keyboard-actions.md#the-command)).
+- That pathfinder is short-range: a straight line that follows walls, a true search only within 18 subtiles, nothing past 100 (inferred: read in D2MOO, the open rebuild of the classic game; [collision semantics](collision-semantics.md#player-path-type-straight)). Longer trips need waypoints fed to it one at a time.
+- Before stopping the player with `0xFE080`, first take them out of the walking mode as the game does, or a client assert fires ([keyboard actions](keyboard-actions.md#the-stop)).
+- The game has no guard against a second exit command while one is in flight. It closed on a tester who sent two (cause inferred), so `src/warp_guard.h` blocks the second ([keyboard actions](keyboard-actions.md#a-way-out-used-twice-2026-12-13)).
+- Stick movement is a separate path type (17) that tries other directions when blocked, which is why a character slides along walls ([wall sliding](wall-sliding.md)). See also [input commands](input-commands.md).
+- Teleport reaches at most 50 subtiles on either axis, into the player's room or one near it; past that the cast is wasted. Read in classic code, matches live tests ([teleport](teleport.md)).
+
+## Units and targeting
+
+- Unit types: 0 player, 1 monster, 2 object, 3 missile, 4 item, 5 exit tile. Type is at `+0x00`, class `+0x04`, id `+0x08`, mode `+0x0C`, data `+0x10`. `src/entity_layout.h` is the home of all other offsets; [entity units](entity-units-re.md) has the proof.
+- `Align` in the monster table: 0 hostile, 1 friendly, 2 critter. Never speak the name "an evil force"; it is a placeholder shared by helper monsters ([entity units](entity-units-re.md)).
+- Summons come from the client's pet list at `0x2A4DC10`, which holds every player's pets. The unit flag older notes call "player-owned" marks only hirelings on a client ([summons and corpses](summons-and-corpses-re.md)).
+- What the pointer or pad is aimed at is in an array at `0x2A41630` ([target sight](target-sight.md)). In pad mode it is recalculated every frame with no line-of-sight test, so it picks monsters through walls ([controller targeting](controller-targeting.md)).
+- A portal's destination is the single byte at `ObjectData+8`. The next byte is state, not the high half; the loader keeps the high byte at `+0x78` ([portals](portals.md#the-level)).
+- A controller can take stairs only from within 4 subtiles of them ([level exits](level-exits.md)).
+- Aim corpse skills at the corpse unit, not its cell ([keyboard actions](keyboard-actions.md#skills-aimed-at-a-corpse)).
+- An item left in hand survives Save and Exit and blocks attacks and interaction ([keyboard play](keyboard-play.md)).
+- Ground items: walked through `0x2EFD90` and `0x34B4A0`, position by `0x266690` ([ground items](ground-items.md)).
+- More evidence by subject: [player corpses](player-corpse-re.md), [combat status](combat-status-evidence.md), [quest flags](quests.md), [Cairn Stones](cairn-stones-re.md), [waypoints](waypoints.md).
+
+## Levels and rooms
+
+Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layout.h`, `src/level_exit_layout.h` and `src/preset_map_layout.h`.
+
+- There are two kinds of room. The logical room (`RoomEx`) exists for the whole level once it is generated: first at `Level+0x10`, next at `+0x48`, tile rectangle at `+0x60` to `+0x6C`, level at `+0x90`. The active room, with units and collision, hangs off `+0x58` only while the player is near.
+- So the level's shape, its exits and its room graph are known on arrival, even though walls and units aren't. [Distant exits](distant-exits.md) uses this. The list doesn't grow while you explore ([beacon](beacon.md)).
+- Outdoor and other fixed levels get their position when the act is created, most dungeons on demand. Rooms come only when a level is first entered.
+- Outdoor borders have no exit unit; they are inferred from rooms that touch. Stairs and caves do have one.
+- Rooms next door can belong to another level. Filter by level before listing anything.
+- Presets (NPCs, objects and exits set by the map) of an unbuilt room wait on its map piece ([entity scan](entity-scan.md)). In mazes, distant pieces have none yet, but every room names its map file, which places quest bosses ([quest bosses](quest-bosses.md)) and landmarks ([places](places.md)).
+- The game has no count of explored rooms, and `WarpDist` in the level table concerns monster packs, not loading distance ([exploration](exploration.md)).
+- Only the current automap layer is in memory, and several levels can share one ([automap reader](automap-reader.md)).
+- Superseded: rebuilding routes from the coarse 5x5 path bytes external map tools use. The live grid is exact ([navigation research](history/D2RNavigationResearch.md)).
+
+## Text, language and files
+
+- **String keys need a namespace** since `LocalizationService` ABI 2: `d2r:strCancel` for the game's own, `d2rloader:` for the loader's, no `@`. A bare key is looked up under this plugin's id, finds nothing and gives no warning (`localization.h`).
+- `getStringById` takes ids 0 to 65535. Ask for the size first, then the text.
+- The source strings are in `data:data\local\lng\strings\ui.json`, UTF-8 with a BOM; `ui-controller.json` overrides them for a controller.
+- `Language` in `Settings.json` is an index in this order: enUS, zhTW, deDE, esES, frFR, itIT, koKR, plPL, esMX, jaJP, ptBR, ruRU, zhCN. The options menu lists them in a different order (`src/control_state.cpp`). A change applies at once and reloads the front end.
+- **The loader ignores Steam's language**, so set `text_locale` and `audio_locale` or the first start is in English. An empty `text_locale` lets the game's Options choose the text; voices follow only `audio_locale` (log 2026-09-26, 2026-11-01; not rechecked on newer loaders).
+- Button pictures in text are private-use characters: U+E000 to E012 for physical buttons, E013 to E02A for actions ([glyphs](controller-glyphs.md)).
+- Saves are `Saved Games\Diablo II Resurrected\*.d2s`: signature `55 AA 55 AA` at 0, version at 4, size at 8, checksum at `0x0C`, class `0x18`, level `0x1B`, last played `0x20`, name at `0x12B`. Version was 105 on game 3.3; not confirmed on 3.4 (`src/character_saves.cpp`).
+- On Steam the game archive has no `.idx` files. CascLib opens it from the **game folder**, not `Data`, and gives real file names without a list file (log table).
+
+## Input modes
+
+- The game is in keyboard or controller mode, tested by `0x77E10`, and loads different layouts for each. Many rules on this page hold in only one.
+- The game reads pads only through `XInputGetState` in `xinput9_1_0`. It looks at all four slots but obeys one pad, and a simulated pad **took over from the real one** ([controller mode](controller-mode.md)).
+- Leaving controller mode is unsettled. In September, keyboard input didn't bring the keyboard scheme back. In October, a mouse click sent by the mod switched every panel to its mouse layout ([multiplayer](multiplayer.md#the-lobby-regression-measured-live-2026-10-17)). In December the log mentions the first key presses doing the switch (2026-12-02).
+- That mouse switch rebuilds every panel and closes any modal, so don't fake clicks for a controller player.
+- To start editing a text box without a click, call `0x88C810`; `0x88B180` says whether one is being edited (`src/native_skill_navigation.cpp`).
+
+## Audio and speech
+
+- PRISM is loaded as a prebuilt DLL; start-up order, exports and what to ship are in [prism-prebuilt](../reference/screen-reader-integration/prism-prebuilt.md).
+- `acquire_best` hands back a backend that is already running, so "already initialized" is success (log, Known issues; PRISM 0.18).
+- `registry_get` returns only what something has already acquired. To probe for a backend, use `registry_acquire` ([Proton](proton.md)).
+- Not every backend can say when it has finished speaking (`src/screen_reader.h`).
+- An audio device can stop returning buffers without an error. Time out and reopen it (`src/wave_out.h`).
+- Footsteps come from `0x7D9390`, called by `0x7D9800`. They already play at the engine's maximum of 255, so a volume above 100 percent means playing the sound again ([footsteps](footsteps.md)).
+
+## Multiplayer
+
+- TCP/IP games use local characters. The host's default port is 4000, and a custom `game_port` must match on both sides ([multiplayer](multiplayer.md)). Being client-only, this plugin isn't compared between players.
+- **Server data exists only on the host.** The [server units](server-units-re.md) structures (units in distant rooms, kill counters) aren't there for a guest. Those functions haven't been rechecked on 3.4.
+- SDK network observers: only the host sees client commands, only a client sees server commands. `src/` uses neither.
+- Other players' units exist on your client only when near. For party members farther away, read the roster at `0x2A4DB90`. Its position arrives only beyond 50 subtiles, so it is stale when someone is close ([party roster](entity-units-re.md)).
+- Trade state is in fixed globals ([trade](trade.md)). The host form's LAN Only box disables its text boxes, by the loader's design.

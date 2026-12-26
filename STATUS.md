@@ -31,3 +31,14 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - `keyboard_service.cpp` is over 3,000 lines and holds several unrelated jobs.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.
+- `docs/engine-facts.md` was distilled from upstream's notes; addresses marked unchecked are unproven on 3.4.
+
+Reported in upstream's notes or found by reading, not reproduced here:
+
+- The fallback character list accepts only save version 105 (`src/character_saves.cpp`), so it may be empty on 3.4.
+- `NativeQuestFlags` may lag the real quest flags for some readers.
+- "Placed in ..." can be cut off when an item is put down.
+- An occupied inventory cell whose tooltip never draws is silent.
+
+Worth trying: the SDK's own text and focus calls could replace some fingerprinted reads. First check in game
+whether its focus follows the controller.

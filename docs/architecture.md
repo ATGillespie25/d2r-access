@@ -16,9 +16,9 @@ services and their smaller policy modules.
 There are two important game interfaces:
 
 - The modern native widget tree handles menus, inventory, dialogue, the journal
-  and HUD. The SDK's widget handles are name paths, not native object pointers;
-  it does not expose the current text or actual focus. `native_widgets.cpp`
-  reaches the game's PanelManager and lookup functions through D2RCore.
+  and HUD. The SDK's widget handles are name paths, not native object pointers.
+  SDK 0.4.0 added calls for text, focus and screen bounds, which we don't use
+  yet ([engine facts](engine-facts.md)). `native_widgets.cpp` reaches the game's PanelManager and lookup functions through D2RCore.
 - The gameplay simulation uses typed units, paths, streamed collision rooms,
   logical rooms and the act's dungeon generator. World readers copy this state
   into plugin-owned values. An object's name alone does not establish whether

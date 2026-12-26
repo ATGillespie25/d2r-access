@@ -59,6 +59,7 @@ Game memory:
 - Record every offset with its game version, source and confidence. Mark inference as inference.
 - Hook as little as possible, and keep logic out of hooks: they copy data and hand it to a service.
 - Act through the game's own commands, so the server judges our actions as it would a mouse player's.
+- Design for a guest in someone else's game. Server-side state and `runOnGameThread` exist only for the host.
 
 Files:
 
