@@ -268,6 +268,16 @@ void TwoTaps() {
 		Check(game.Casts(Teleport) == 1 && game.ms - pressed < FreeMs, "for the later one, in time");
 	}
 	{
+		// The act key's blow, struck while a skill key waits for the character, is not that key's cast.
+		Played game;
+		game.actingTill = game.ms + 300;
+		game.Tap(Command::Skill2);
+		++game.strikes;
+		game.Run(50);
+		game.Tap(Command::Skill5);
+		Check(game.Settled() && game.casts.size() == 2 && game.casts[0].skill == FrozenArmor, "it still has its turn before the next");
+	}
+	{
 		Played game;
 		game.actingTill = game.ms + 60000;
 		game.Tap(Command::Skill2);

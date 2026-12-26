@@ -18,11 +18,11 @@ void Presses::Look(const Now& now, const Play::Requests& requests) {
 	for (int slot = 0; slot < Play::SkillSlots; ++slot) turns_.Look(slot, requests.Held(Play::SkillOf(slot)));
 }
 
-void Presses::Given(Game& game) {
+// `ours`: by the press under way. The act key's blow is no skill key's.
+void Presses::Given(Game& game, bool ours) {
 	gate_.Sent(now_.ms);
 	restore_.Cast(now_.ms);
-	// The act key's blow is no skill key's.
-	if (phase_ == Phase::Idle) return;
+	if (!ours) return;
 	game.Counted();
 	++press_.given;
 	press_.sent = now_.ms;
@@ -150,7 +150,7 @@ void Presses::Give(Game& game, const Play::Requests& requests, bool first) {
 		.away = press_.key.away, .arrow = press_.key.arrow});
 	press_.cast = true;
 	if (went == Went::Fights) { phase_ = Phase::Fighting; return; }
-	if (went != Went::Nowhere) Given(game);
+	if (went != Went::Nowhere) Given(game, true);
 	if (went != Went::Again || !requests.Held(press_.key.command)) { Finish(); return; }
 	phase_ = Phase::Repeating;
 	press_.next = now_.ms + RepeatMs;
@@ -244,7 +244,7 @@ void Presses::Tick(Game& game, const Now& now, Play::Requests& requests, int tri
 	listed_.reset();
 	Look(now, requests);
 	const uint64_t strikes = game.Strikes();
-	if (std::exchange(seen_, strikes).value_or(strikes) != strikes) Given(game);
+	if (std::exchange(seen_, strikes).value_or(strikes) != strikes) Given(game, phase_ == Phase::Fighting);
 	gate_.Tick(now.acting, now.ms);
 	if (now.dead) {
 		// A key held through a death must not begin a fight after it.

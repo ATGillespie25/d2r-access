@@ -123,7 +123,7 @@ private:
 	};
 
 	void Look(const Now& now, const Play::Requests& requests);
-	void Given(Game& game);
+	void Given(Game& game, bool ours);
 	void Finish();
 	void Refuse(Game& game, int skill, const char* why);
 	// A press waiting for the one before it to cast.
