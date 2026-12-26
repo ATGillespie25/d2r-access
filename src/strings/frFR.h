@@ -125,6 +125,7 @@ inline constexpr Table frFR {
 	.surveyBearing  = "%s, %s",
 	.surveyRoom     = "zone %d",
 	.surveyRoomUnexplored = "zone inexplorée %d",
+	.unexplored = "Inexploré",
 	.corpseOwn = "ton cadavre",
 	.corpseOf = "cadavre de %s",
 	.surveyEmpty    = "aucun %s ici",

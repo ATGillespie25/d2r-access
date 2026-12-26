@@ -275,6 +275,7 @@ void LongLegs() {
 }
 
 int main() {
+	EntityRadar::SetYards(false); // the phrases below are in units and steps
 	LongLegs();
 	Corners();
 	OpenGround();

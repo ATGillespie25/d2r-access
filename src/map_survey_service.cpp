@@ -27,6 +27,7 @@
 #include "level_memory.h"
 #include "native_world.h"
 #include "pass_through.h"
+#include "play_scene.h"
 #include "place_service.h"
 #include "navigation_mode.h"
 #include "quest_seals.h"
@@ -36,7 +37,6 @@
 #include "screen_reader.h"
 #include "entity_cue_service.h"
 #include "speech_strings.h"
-#include "spoken_direction.h"
 #include "target_service.h"
 #include "terrain_service.h"
 #include "tutorial_service.h"
@@ -211,32 +211,13 @@ std::string Format(const char* format, auto... args) {
 }
 
 std::string Describe(const MapSurvey::Landmark& landmark) {
-	const Strings::Table& strings = Strings::Current();
-	const char* direction = SpokenDirection::Of(landmark.offset, strings);
-	std::string name = EntityRadar::SpokenName(landmark.entity, strings.listSeparator);
-	if (!landmark.detail.empty()) name += strings.listSeparator + landmark.detail;
-	// Nothing here is out of reach. The grid only covers the collision window
+	// Nothing here is called out of reach. The grid only covers the collision window
 	// the game keeps around the player, so a landmark it cannot route to is
-	// almost always one the catalogue can see and the grid cannot -- the
-	// catalogue is the level-wide reader precisely for that. Quote the
-	// straight line, which MapSurvey::Survey fills in from world positions for
-	// every landmark whether the grid saw it or not. It understates a target
-	// behind a wall, but a direction and a rough distance can be acted on. Not
-	// called "straight line" aloud: next to a diagonal it made no sense (the
-	// user, 2026-09-25). Only a landmark on the player has no distance at all.
-	if (!g_fullAssistance && !landmark.alongWay) {
-		const std::string distance = EntityRadar::DistancePhrase(landmark.straightLine, EntityRadar::Settings{}, strings);
-		return Format(strings.surveySteps, name.c_str(), distance.c_str(), direction);
-	}
-	const double reach = landmark.reachable ? static_cast<double>(landmark.steps) : landmark.straightLine;
-	if (!landmark.reachable && landmark.straightLine <= 0) {
-		return Format(strings.surveyBearing, name.c_str(), direction);
-	}
-	// Spoken like the scan's distance. For a reachable landmark it is the
-	// WALKING distance -- the steps the game's own graph needs to get there --
-	// and a wall between the two makes the numbers differ.
-	const std::string distance = EntityRadar::DistancePhrase(reach, EntityRadar::Settings{}, strings);
-	return Format(strings.surveySteps, name.c_str(), distance.c_str(), direction);
+	// almost always one the catalogue can see and the grid cannot. Its straight
+	// line understates a way round a wall, but can be acted on. For a reachable
+	// one it is the walking distance.
+	const bool onFoot = landmark.reachable && (g_fullAssistance || landmark.alongWay);
+	return Play::Describe(landmark.entity, landmark.offset, onFoot ? static_cast<double>(landmark.steps) : landmark.straightLine, landmark.detail);
 }
 
 // The Arcane Sanctuary's teleport pads, as the automap and the eye tell a sighted

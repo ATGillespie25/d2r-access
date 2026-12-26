@@ -117,6 +117,8 @@ std::vector<EntityRadar::Entity> Entities(const std::vector<Entry>& entries,
 		entity.id = static_cast<uint32_t>(entry.number);
 		entity.kind = EntityRadar::Kind::Room;
 		entity.position = entry.centre;
+		const auto bounds = NativeRooms::Subtiles(entry.room);
+		entity.halfSize = {(bounds.maxX - bounds.minX) / 2.0, (bounds.maxY - bounds.minY) / 2.0};
 		entity.name = name;
 		// Rooms do not move and are not native units, so identity is where
 		// the room is. SameTarget compares this before anything else, which

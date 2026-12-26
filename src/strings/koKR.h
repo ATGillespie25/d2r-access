@@ -125,6 +125,7 @@ inline constexpr Table koKR {
 	.surveyBearing  = "%s, %s",
 	.surveyRoom     = "%d번 지역",
 	.surveyRoomUnexplored = "미탐험 %d번 지역",
+	.unexplored = "미탐험",
 	.corpseOwn = "내 시체",
 	.corpseOf = "%s의 시체",
 	.surveyEmpty    = "여기에는 %s이(가) 없습니다",

@@ -125,6 +125,7 @@ inline constexpr Table jaJP {
 	.surveyBearing  = "%s、%s",
 	.surveyRoom     = "エリア %d",
 	.surveyRoomUnexplored = "未探索のエリア %d",
+	.unexplored = "未探索",
 	.corpseOwn = "あなたの死体",
 	.corpseOf = "%sの死体",
 	.surveyEmpty    = "ここに%sはありません",

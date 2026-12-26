@@ -125,6 +125,7 @@ inline constexpr Table ptBR {
 	.surveyBearing  = "%s, %s",
 	.surveyRoom     = "área %d",
 	.surveyRoomUnexplored = "área inexplorada %d",
+	.unexplored = "Inexplorado",
 	.corpseOwn = "seu cadáver",
 	.corpseOf = "cadáver de %s",
 	.surveyEmpty    = "nenhum %s aqui",

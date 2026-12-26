@@ -219,13 +219,14 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
 - A new exit, waypoint or quest object found on the map plays a discovery sound and is named.
 - Town portals are listed by owner ("TankMan's portal") and say where they lead ([portals](docs/portals.md)).
 
-Directions are the arrow keys: "up right, 12 units" is where the up and right arrows held together
+Directions are the arrow keys: "Akara, up right, 12" is where the up and right arrows held together
 walk. They run along the game's grid, so rooms and corridors are square to them, and up is the top
 right corner of the screen. A sighted friend sees the world turned an eighth of a turn from this:
 their "top right" is your up, and their "straight up" is your up left. The left stick moves by the
 screen, so push it an eighth of a turn clockwise from what you hear. The settings list can say
 compass points (north is up) or clock hours (twelve is up) instead. The compass words in the game's
-own texts describe its story's geography; don't steer by them. Distances are in units, the game's smallest map cell
+own texts describe its story's geography; don't steer by them. Distances are in yards, as the game's
+skills give their ranges; the screen's edge is about 16 away, and the settings list can say units or steps instead
 ([spoken directions](docs/radar-readings.md#spoken-directions-2026-10-13)).
 
 ### Sounds of the world

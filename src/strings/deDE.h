@@ -125,6 +125,7 @@ inline constexpr Table deDE {
 	.surveyBearing  = "%s, %s",
 	.surveyRoom     = "Gebiet %d",
 	.surveyRoomUnexplored = "unerkundetes Gebiet %d",
+	.unexplored = "Unerkundet",
 	.corpseOwn = "deine Leiche",
 	.corpseOf = "Leiche von %s",
 	.surveyEmpty    = "hier gibt es kein %s",

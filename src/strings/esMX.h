@@ -125,6 +125,7 @@ inline constexpr Table esMX {
 	.surveyBearing  = "%s, %s",
 	.surveyRoom     = "zona %d",
 	.surveyRoomUnexplored = "zona sin explorar %d",
+	.unexplored = "Sin explorar",
 	.corpseOwn = "tu cadáver",
 	.corpseOf = "cadáver de %s",
 	.surveyEmpty    = "aquí no hay %s",

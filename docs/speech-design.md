@@ -135,8 +135,9 @@ One word per meaning, everywhere.
 - "Left" as in what remains is "remaining": `ammoLeft`, `sealsLeft`. "Arrows, 20 left" would be a place.
 - Underfoot is "here", not "right here" (`scanAdjacent`, `teleportClose`).
 - Never the screen: "the top of the screen" in full where a guide needs it, and no ear or speaker.
-- Still close, and accepted: the places "stairs up" and "stairs down" (`placeFeatures`), as in "Stairs up, right,
-  12"; the comma parts them. `compareHint`, "Left stick: right, the equipped item", is heard only while comparing.
+- No name of ours ends in a direction, since one follows it: "Upward stairs, right, 12", not "Stairs up, right, 12".
+  `target-readout-tests` checks `placeFeatures`. Still close, and accepted: `compareHint`, "Left stick: right, the
+  equipped item", is heard only while comparing.
 
 Rules that keep thirteen languages and every synthesizer working:
 

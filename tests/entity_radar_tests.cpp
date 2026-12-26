@@ -171,6 +171,7 @@ void Wording() {
 }
 
 int main() {
+	EntityRadar::SetYards(false); // the phrases below are in units and steps
 	Visibility();
 	ObjectFootprints();
 	LevelExitIdentity();

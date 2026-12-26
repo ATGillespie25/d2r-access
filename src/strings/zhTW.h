@@ -125,6 +125,7 @@ inline constexpr Table zhTW {
 	.surveyBearing  = "%s，%s",
 	.surveyRoom     = "區域 %d",
 	.surveyRoomUnexplored = "未探索區域 %d",
+	.unexplored = "未探索",
 	.corpseOwn = "你的屍體",
 	.corpseOf = "%s的屍體",
 	.surveyEmpty    = "這裡沒有%s",

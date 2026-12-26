@@ -254,8 +254,10 @@ std::vector<Landmark> Survey(const Radar::World& world, const Navigation::Grid& 
 		landmark.reachable    = landmark.steps >= 0;
 		// From where the player stands, not the collision cell, which drops up to a subtile on each axis.
 		const Radar::Position player{world.player.x + world.subtileFraction.x, world.player.y + world.subtileFraction.y};
-		landmark.straightLine = StraightLine(player, entity.position);
 		landmark.offset       = {entity.position.x - player.x, entity.position.y - player.y};
+		// To a room's near edge: walking into it is getting there.
+		landmark.straightLine = std::hypot(std::max(std::abs(landmark.offset.x) - entity.halfSize.x, 0.0),
+			std::max(std::abs(landmark.offset.y) - entity.halfSize.y, 0.0));
 		result.push_back(std::move(landmark));
 	}
 	Sort(result);

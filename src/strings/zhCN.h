@@ -125,6 +125,7 @@ inline constexpr Table zhCN {
 	.surveyBearing  = "%s，%s",
 	.surveyRoom     = "区域 %d",
 	.surveyRoomUnexplored = "未探索区域 %d",
+	.unexplored = "未探索",
 	.corpseOwn = "你的尸体",
 	.corpseOf = "%s的尸体",
 	.surveyEmpty    = "这里没有%s",

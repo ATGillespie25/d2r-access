@@ -5,7 +5,7 @@
 #include "native_world.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
-#include "spoken_direction.h"
+#include "target_readout.h"
 #include "target_service.h"
 #include "zone_transitions.h"
 #include "native_actions.h"
@@ -115,13 +115,14 @@ int UseSteps(const Navigation::Grid& grid, const Entity& entity) {
 	return Steps(grid, entity.position, static_cast<int>(std::ceil(UseReach + HalfFootprint(entity))));
 }
 
-// A thing by name, distance and direction, as the scanner says it.
-std::string Describe(const Radar::World& world, const Entity& entity, int steps) {
+std::string Describe(const Entity& entity, Position offset, double distance, const std::string& detail) {
 	const auto& strings = Strings::Current();
-	const Position offset{entity.position.x - world.player.x, entity.position.y - world.player.y};
-	const char* direction = SpokenDirection::Of(offset, strings);
-	const double reach = steps >= 0 ? static_cast<double>(steps) : Distance(world.player, entity.position);
-	const auto distance = EntityRadar::DistancePhrase(reach, EntityRadar::Settings{}, strings);
-	return Format(strings.surveySteps, EntityRadar::SpokenName(entity, strings.listSeparator).c_str(), distance.c_str(), direction);
+	std::string name = TargetReadout::Name(entity, entity.destinationLevel ? NativeEntities::LevelName(entity.destinationLevel) : std::string{}, strings);
+	if (!detail.empty()) name += strings.listSeparator + detail;
+	return TargetReadout::Say(name, offset, distance, strings);
+}
+std::string Describe(const Radar::World& world, const Entity& entity, int steps) {
+	return Describe(entity, {entity.position.x - world.player.x, entity.position.y - world.player.y},
+		steps >= 0 ? static_cast<double>(steps) : Distance(world.player, entity.position));
 }
 }

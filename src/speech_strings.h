@@ -169,10 +169,11 @@ struct Table {
 	// Indexed by the switch in MapSurveyService::CategoryName, not by
 	// CategoryOrder: a new category appends here and adds a case there.
 	std::array<const char*, 15> surveyCategories;
-	const char* surveySteps;    // %s = name, %s = distance, %s = direction
-	const char* surveyBearing;  // %s = name, %s = direction; only when there is no distance at all
+	const char* surveySteps;    // %s = name, %s = direction, %s = distance (target_readout.h)
+	const char* surveyBearing;  // %s = name, %s = scanAdjacent: a thing underfoot has no direction
 	const char* surveyRoom;             // %d = room number
 	const char* surveyRoomUnexplored;   // %d = room number, never entered yet
+	const char* unexplored;             // what such a room is called where its place follows
 	const char* corpseOwn;              // the local player's corpse
 	const char* corpseOf;               // %s = another player's name
 	const char* surveyEmpty;    // %s = category
@@ -729,7 +730,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.radarStraight,
 		t.wallBumpEnabled, t.wallBumpDisabled, t.wallBumpOnce, t.wallBumpEvery, t.radarWallOnce, t.radarWallEvery, t.smallObstaclesEnabled, t.smallObstaclesDisabled,
 		t.navigationExploration, t.navigationFullAssistance, t.scanStep,
-		t.scanSteps, t.scanAdjacent, t.routeTo, t.routeLeg, t.routeThen, t.routeDoor, t.routeMore, t.routeUnseen,
+		t.scanSteps, t.scanAdjacent, t.unexplored, t.routeTo, t.routeLeg, t.routeThen, t.routeDoor, t.routeMore, t.routeUnseen,
 		t.routeNone, t.routeNow, t.routeOff, t.npcEnabled, t.npcDisabled,
 		t.entityCuesEnabled, t.entityCuesDisabled, t.entityCueNpcsEnabled, t.entityCueNpcsDisabled,
 		t.entityCueEnemiesEnabled, t.entityCueEnemiesDisabled, t.entityCueRangedEnabled,

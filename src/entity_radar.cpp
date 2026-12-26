@@ -9,7 +9,7 @@ namespace D2RAccess::EntityRadar {
 namespace {
 int Cell(double coordinate) { return static_cast<int>(std::lround(coordinate)); }
 std::atomic<int> g_unitsPerStep{0};
-std::atomic<bool> g_yards{false};
+std::atomic<bool> g_yards{true};
 bool SightBlocked(const Radar::World& world, int x, int y, Radar::Position centre,
 	const Entity::ObjectFootprint& footprint) {
 	uint16_t flags = 0;

@@ -205,6 +205,7 @@ void Tiles() {
 }
 
 int main() {
+	EntityRadar::SetYards(false); // the phrases below are in units and steps
 	Tiles();
 	Extent();
 	Places();

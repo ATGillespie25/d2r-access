@@ -46,6 +46,8 @@ int Steps(const Navigation::Grid& grid, Radar::Position position, int margin);
 // The steps to where the use key can use a thing from.
 int UseSteps(const Navigation::Grid& grid, const EntityRadar::Entity& entity);
 
-// A thing by name, distance and direction, as the scanner says it.
+// A thing by name, direction and distance (target_readout.h), `detail` right after its name.
+std::string Describe(const EntityRadar::Entity& entity, Radar::Position offset, double distance, const std::string& detail = {});
+// The same from where `world` has the player; `steps` on foot, -1 when no way is known.
 std::string Describe(const Radar::World& world, const EntityRadar::Entity& entity, int steps);
 }
