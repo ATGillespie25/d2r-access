@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -31,9 +32,17 @@ struct Scene {
 	bool read = false; // the entities could be read
 	std::vector<uint32_t> dead; // the monsters that read found dying or dead
 };
-// `walking`: the world of a walk, with what walks were refused shut in it, which no fight reads:
-// a barricade shut is one no blow reaches.
-bool Look(const Lifecycle& state, Scene& scene, bool exits, bool wholeLevel = false, bool walking = false);
+// What a walk looks for: `heading` is walked to, on the way to `goal` when that is something else, as past
+// a teleport pad. `begins`: the walk is being set out on, not under way.
+struct Errand {
+	const EntityRadar::Entity* heading = nullptr;
+	const EntityRadar::Entity* goal = nullptr;
+	bool retreat = false, begins = false;
+};
+// `errand`: the world of a walk, with what walks were refused shut in it, which no fight reads: a barricade
+// shut is one no blow reaches. Ground the player does not know is masked out of it too
+// (known_ground_service.h), so nothing but the walk may go by that scene. Without one, the world as read.
+bool Look(const Lifecycle& state, Scene& scene, bool exits, bool wholeLevel = false, const std::optional<Errand>& errand = std::nullopt);
 
 // What `scene` shows of a thing followed; the ground's items are read only for one of them.
 CurrentTarget::Reading ReadingOf(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity* thing, bool decisive);

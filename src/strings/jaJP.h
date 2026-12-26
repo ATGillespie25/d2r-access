@@ -616,6 +616,8 @@ inline constexpr Table jaJP {
 	.distanceYardsOff = "距離をヤードで言わない",
 	.retreatWayOn = "撤退後に出口の方向を言う",
 	.retreatWayOff = "撤退後に出口の方向を言わない",
+	.walkUnseenOn = "未探索の地面も歩く",
+	.walkUnseenOff = "探索済みの地面だけを歩く",
 	.teleportClose = "%sはすぐそこです",
 	.teleportNoGround = "%sの方向に空いた地面がありません",
 	.teleportStill = "テレポートで移動しませんでした",

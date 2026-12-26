@@ -103,7 +103,7 @@ package). The full lists are in the package's `README.html`, and in
 | BACK + RB | Ctrl+S | The mod's settings list |
 | BACK + right stick left / right | Alt+K / Alt+L | Tutorial: previous / next message; Alt+J its first |
 | — | Ctrl+T | Radar status (on or off in the settings list) |
-| — | Tab, H, J, K, L, semicolon, apostrophe | Choose the next enemy on screen, unexplored ground, loot, object, way out, player or townsperson, nearest first, and hear where it is. With Shift, back one. With Ctrl, always the nearest. You stay where you are; F goes there |
+| — | Tab, H, J, K, L, semicolon, apostrophe | Choose the next enemy on screen, unexplored ground, loot, object, way out, player or townsperson, nearest first, and hear where it is. With Shift, back one. With Ctrl, always the nearest. You stay where you are; F goes there. H names the places you can walk into now first |
 | — | F | Act on what you last chose, with the scanner or any key, however far: use it, strike an enemy once, or walk to a friend or unexplored ground. With nothing chosen, walk to the nearest usable thing and use it. Shift+F strikes from where you stand |
 | — | Alt+Q / Alt+C | Quest log / character screen, open or shut |
 | — | Alt+S / Alt+A | The list of skills for the right / left hand, open or shut. In a menu, sort / left click with Alt |
@@ -328,6 +328,10 @@ Navigation, Items and menus, Alerts, Controller, Loot filter...), remembered bet
 includes **speech priority** for each kind of news ([speech priority](docs/speech-priority.md)),
 the pace of every pulsing loop, and a **sound glossary** that names and plays each of the mod's
 sounds. The rest of the configuration lives in `d2rloader/config/d2r-access.toml`.
+
+Walks cross only ground that you or your party have explored or that has been on your screen. When the way leads through
+anything else you stay put and hear "No known way", with the unexplored place to try first if exploring may help; H names
+it next. Walking to another player is the exception. "Walk over unexplored ground", under Navigation, lifts the limit.
 
 ## Known limitations
 

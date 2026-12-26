@@ -616,6 +616,8 @@ inline constexpr Table deDE {
 	.distanceYardsOff = "Entfernungen nicht in Metern",
 	.retreatWayOn = "Rückzug sagt die Richtung des Ausgangs",
 	.retreatWayOff = "Rückzug sagt die Richtung des Ausgangs nicht",
+	.walkUnseenOn = "Über unerkundetes Gebiet laufen",
+	.walkUnseenOff = "Nur über erkundetes Gebiet laufen",
 	.teleportClose = "%s ist direkt hier",
 	.teleportNoGround = "Kein freier Boden in Richtung %s",
 	.teleportStill = "Die Teleportation hat dich nicht bewegt",

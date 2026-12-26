@@ -7,6 +7,7 @@
 #include "beacon_service.h"
 #include "combat_service.h"
 #include "current_target.h"
+#include "known_ground_service.h"
 #include "level_memory.h"
 #include "movement_service.h"
 #include "native_actions.h"
@@ -86,6 +87,11 @@ void Over(const std::string& text) {
 	g_hold.End();
 	ScreenReader::Speak(text, true);
 }
+void NoWay(const Lifecycle& state, const Scene& scene, const Entity& goal, const std::optional<LevelRoute::Area>& border) {
+	Stand();
+	g_hold.End();
+	KnownGroundService::SayNoWay(state, scene.world, goal, border);
+}
 
 void Begin(Key key) {
 	g_pad.reset();
@@ -109,13 +115,15 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		return;
 	}
 	// What the player points at while the key is held is walked to from then on.
-	if (g_hold.Follow(held->entity)) {
+	const bool another = g_hold.Follow(held->entity);
+	if (another) {
 		g_pad.reset();
 		g_walk.Stop();
 	}
 	if (g_hold.Over()) return;
 	Scene scene;
-	if (!Play::Look(state, scene, held->entity.kind == EntityRadar::Kind::Exit, true, true)) { Unread(now); return; }
+	if (!Play::Look(state, scene, held->entity.kind == EntityRadar::Kind::Exit, true,
+		Play::Errand{g_pad ? &*g_pad : &held->entity, &held->entity, false, another})) { Unread(now); return; }
 	const auto* target = Play::TargetNow(state, scene);
 	if (!target) return;
 	if (Play::SayAbsent(*target)) { Stand(); g_hold.End(); return; }
@@ -135,10 +143,8 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	const auto reachOf = [](const Entity& entity) { return Play::UseReach + Play::HalfFootprint(entity); };
 	double reach = room ? 0 : reachOf(goal);
 	if (WalkLeg::NoWay(state, scene, goal, reach, border)) {
-		LevelRoute::Pad pad;
-		std::optional<Entity> first;
-		if (!g_pad && LevelMemory::PadWay(state, scene.world, goal, pad)) first = LevelMemory::PadThing(state, scene.entities, pad);
-		if (!first) { Over(Format(strings.walkNoRoute, Play::NameOf(goal).c_str())); return; }
+		const auto first = g_pad ? std::nullopt : WalkLeg::FirstPad(state, scene, goal);
+		if (!first) { NoWay(state, scene, goal, border); return; }
 		g_pad = goal = *first;
 		g_walk.Stop();
 		border.reset();
@@ -163,13 +169,13 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	// One that walks off itself keeps its distance: that is no stall of the walk.
 	if (!g_walk.Active()) g_walk.Start(goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
 	g_hold.Ordered();
-	const auto progress = g_walk.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now, g_hold.Standing());
+	const auto progress = g_walk.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now);
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
 	case Progress::Blocked:
 		if (!g_walk.Reroute(scene, now)) Over(Format(strings.walkBlocked, Play::NameOf(goal).c_str()));
 		break;
-	case Progress::NoRoute:    Over(Format(strings.walkNoRoute, Play::NameOf(goal).c_str())); break;
+	case Progress::NoRoute:    NoWay(state, scene, goal, border); break;
 	case Progress::NotTaken:   Over(strings.actionsUnavailable); break;
 	case Progress::Unreadable: Unread(now); break;
 	case Progress::Arrived:
@@ -178,6 +184,9 @@ void Toward(const Lifecycle& state, uint64_t now) {
 }
 
 // ---- away from the enemies ----
+
+// Refused ground stays shut to it, and ground not known is open: who runs from a fight is not held back.
+constexpr Play::Errand Fleeing{.retreat = true};
 
 // The enemies to get away from, into `watch`.
 void Threats(const Scene& scene, BackAway::Watch& watch, uint64_t now) {
@@ -209,7 +218,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
 	// Enemies that could not be read are not enemies gone: the last order stands meanwhile.
-	if (!Play::Look(state, scene, false, false, true) || !scene.read) { Unread(now); return; }
+	if (!Play::Look(state, scene, false, false, Fleeing) || !scene.read) { Unread(now); return; }
 	Threats(scene, g_watch, now);
 	auto foes = g_watch.Foes();
 	const auto* target = TargetService::Held().Get();
@@ -221,7 +230,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 	case Hold::From::Nothing:   return;
 	case Hold::From::NoEnemies: Over(strings.targetNone); return;
 	case Hold::From::Target:
-		if (!Play::Look(state, scene, target->entity.kind == EntityRadar::Kind::Exit, true, true) || !scene.read) { Unread(now); return; }
+		if (!Play::Look(state, scene, target->entity.kind == EntityRadar::Kind::Exit, true, Fleeing) || !scene.read) { Unread(now); return; }
 		g_hold.Seen();
 		target = Play::TargetNow(state, scene);
 		if (!target) return;
@@ -334,9 +343,11 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	const auto body = BodyNow();
 	const auto turn = g_hold.Take({.owner = owner, .body = body, .owes = ActWatch::Owes(), .casting = casting,
 		.ms = now, .session = state.session, .level = state.level});
+	// Whoever walks: whatever was ordered is lost to a blow, however short.
+	g_walk.Attend(body, now);
+	MovementService::Attend(body, now);
+	CombatService::Attend(body, now);
 	if (g_hold.Busy()) {
-		// Whatever was ordered is lost, however short the blow: a look alone could miss it.
-		g_walk.Lose(now);
 		g_walker.Lose(now);
 		WalkOrders::Dropped();
 	}

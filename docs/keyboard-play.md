@@ -1,8 +1,7 @@
 # Keyboard play
 
 Playing the game from the keyboard alone, with no controller connected: what
-is built, what the two live tests of 2026-09-27 measured, and what the next
-has to measure. How the character is made to act is in `keyboard-actions.md`.
+is built, what the live tests measured, and what is still open. How the character is made to act is in `keyboard-actions.md`.
 What is not built is in `keyboard-unbuilt.md`; every key is in
 `keyboard-keys.md`.
 
@@ -11,67 +10,17 @@ code or the game's data says so. **OPEN** means not established.
 
 ## The keys, as built
 
-In play:
-
-| key | what |
-|---|---|
-| arrows (held) | walk |
-| A / W (held) | fight with the left / right skill: the [current target](current-target.md), else the nearest enemy |
-| Y | swap weapons |
-| Alt+S, Alt+A | the list of skills for the right hand, the left hand |
-| Alt+Q, Alt+C, Alt+R | quest log, character screen, run or walk |
-| Tab, Shift+Tab | next / previous monster |
-| F | act on the current target; with none, walk up to the nearest usable thing and use it |
-| Shift+Home | walk to the current target |
-| H | walk to the nearest unexplored area |
-| Ctrl+R | retreat: walk back to the way you came into the level, and stop beside it |
-| End | stop; with nothing under way, let go of the target |
-| Ctrl+Y | the ways out of this room |
-| Z, X | life, mana. There is no key for both |
-
-Everywhere:
-
-| key | what |
-|---|---|
-| PageUp, PageDown | the pad's right stick: objects in play; detail and controls in a menu |
-| Ctrl+PageUp, Ctrl+PageDown | its other axis: categories in play; skill lines and item size in a menu |
-| Shift+PageUp, Shift+PageDown | compare: the previous, the next tooltip the game draws (highlighted item first, then each equipped one; stops at either end) |
-| Home | say it again |
-| Ctrl+S, then PageUp / PageDown, Space | the settings list |
-
-In a menu:
-
-| key | what |
-|---|---|
-| arrows | move the mod's cursor: to the nearest control that way, and by item inside a grid. A held arrow repeats |
-| Tab, Shift+Tab | the next, the previous item or skill, as a list ([Tab's list](#tabs-list-and-the-way-back--2026-12-08)) |
-| left, right | on a slider or an option that steps: change its value. On a box of text: move in what is typed |
-| A | left click where the cursor is |
-| D | right click where the cursor is (W until the user moved it, 2026-09-27) |
-| Shift+A, Ctrl+A, Shift+D | the same click with the key held, which the game sees: Shift + left click equips, Ctrl + left click sells, moves or drops |
-| Y | swap weapons |
-| Alt+A, Alt+S in the list of skills | the left hand's list, the right hand's, or shut it |
-| backslash | say it again |
-| Ctrl + up, down | the line before, the line after, of what the cursor is on |
-| Ctrl + left, right | its first line, its last line |
-| PageUp, PageDown | the tab before, the tab after |
-| Home, End | the menu before, the menu after: character, inventory, skill tree, quest log, game menu |
-| Ctrl+PageUp, Ctrl+PageDown | as before: skill lines, item size |
-| Shift+PageUp, Shift+PageDown | as before: compare |
-| Ctrl+R, Shift+R | repair all, repair (a merchant who repairs) |
-| Alt+T | transmute (the Horadric Cube) |
-| Alt+S | sort the grid the cursor is in; the player's inventory when it is in none |
-| Alt+F | fill the belt from the inventory, while an inventory is open |
-
-In play PageUp, PageDown, Home and End are what they were (the user,
-2026-09-27: they are tab keys "when a menu is open. otherwise they are still
-the navigation keys"). In a menu backslash says it again: Home was its key.
+Every key and what it does, in play, in a menu and everywhere, is in
+[keyboard keys](keyboard-keys.md). The live tests below name the keys of their day.
 
 ## What the first live test measured
 
 Session of 2026-09-27 09:40, keyboard mode, no controller, loader 1.3.0-beta.
 The log of that session is kept in the workspace, outside this repository, as
 `re/logs/keyboard-first-live-test-2026-09-27.log`.
+
+The keys in this table are those of that day: A and W fought with the left and right skill, and D
+used the nearest thing.
 
 | finding | evidence |
 |---|---|
@@ -101,11 +50,12 @@ the game keeps a focus cursor in every panel and opens a menu switcher
 
 - The readers speak what has focus. With no focused widget there is nothing
   to speak, so a panel opens in silence.
-- `RadarUi::InPlay` (`src/radar_ui.cpp`) calls the game "in play" unless a
+- `RadarUi::InPlay` (`src/radar_ui.cpp`) then called the game "in play" unless a
   `UISwitcher`, a panel that classifies as Menu or Narrative, a `PauseLayout*`
-  or `SettingsPanel` is open. `PlayerInventoryExpansionLayout` and
-  `SkillsTreePanel` are none of those in keyboard mode, so the play keys stay
-  live behind them (READ, and MEASURED for the skill tree).
+  or `SettingsPanel` was open. `PlayerInventoryExpansionLayout` and
+  `SkillsTreePanel` are none of those in keyboard mode, so the play keys stayed
+  live behind them (READ, and MEASURED for the skill tree). They are now menus by
+  name (the gate, below).
 
 The item-by-item and nearest-skill steps of that build waited for the game to
 move its own cursor and then finished the move. In keyboard mode the game has
@@ -116,8 +66,9 @@ were replaced by the mod's own cursor, below.
 
 Session of 2026-09-27 12:18 to 12:21, keyboard mode, no controller, the build
 of `f64d6ff`. Its log is kept in the workspace, outside this repository, as
-`re/logs/keyboard-second-live-test-2026-09-27.log`. **Three faults it showed
-were fixed afterwards and have not been tested.**
+`re/logs/keyboard-second-live-test-2026-09-27.log`. Three faults it showed
+were fixed afterwards; the third test found the game in play again. The keys named
+are those of that day.
 
 | finding | evidence |
 |---|---|
@@ -143,9 +94,10 @@ are still unmeasured.**
 
 Session of 2026-09-27 18:12 to 18:20, keyboard mode, no controller, the build
 of `472d872`. Its log is kept in the workspace, outside this repository, as
-`re/logs/keyboard-third-live-test-2026-09-27.log`. **Nothing was built after
-it.** The whole account, with the table of where each arrow leads on
-character creation, is at the top of the workspace's `HANDOFF.md`.
+`re/logs/keyboard-third-live-test-2026-09-27.log`. The whole account, with the
+table of where each arrow leads on character creation, was written at the top of the
+workspace's `HANDOFF.md`. The faults are as that test found them, and the keys named
+are those of that day.
 
 | finding | evidence |
 |---|---|
@@ -289,9 +241,9 @@ cannot be a key of the loader's, which takes one modifier. OPEN.
 
 ### OPEN, and what in the log answers it
 
-The next live test, the third, is the first with the game in play and the
-menus built. Copy the log before the next launch; it does not always append.
-**At load the log has to say** `[keyboard] 30 of 30 keys registered` (29 before J, 2026-09-28), and
+Written before the third test, and kept because the log still answers these
+questions; tests since have measured several. Copy the log before the next launch; it does not always append.
+**At load the log has to say** `[keyboard] 73 of 73 keys registered`, and
 `Verified.` after each of `[skill-hand]`, `[skill-icons]`, `[values]`,
 `[classes]` and `[rows]`. An `Unsupported layout` line names what is switched
 off.
@@ -317,7 +269,7 @@ off.
 | Does the game show a tooltip for what the pointer is on, and is it captured? | an `[interaction]` line with the item's name after the `[cursor] on` line; `[cursor] no reader named it; said "..."` means no reader spoke within 450 ms |
 | What is in each menu, and is everything reached? | `[cursor] menu:`, one `[cursor] thing` per control, then `[cursor] N places, M not reached`; `NOT REACHED by the arrows` names what the arrows miss |
 | Does the loader deliver the keys with a menu open, and on the title screen? | `[menu-keys] ... came by watching the key` means it did not, and the game's own use of that key was not held back |
-| Do the tabs switch? | `[cursor] tab: click on ...`, then a `[tabs]` or `[window]` line |
+| Do the tabs switch? | `[cursor] tabs: N, open N, to M`, then a `[tabs]` or `[window]` line |
 | Do Home and End find the mini menu? | `[cursor] menus: open N, to M (...), button found / not shown / has no rectangle` |
 | Does a click do what the mouse does? | `[cursor] left click ... on <name>`, then what the readers say next |
 
@@ -443,9 +395,11 @@ a place over that:
    place;
 3. never over ground seen shut.
 
-`Advance` in `movement_service.cpp` uses it when the loaded floor does not reach the
+`Walk::Advance` in `walk_leg.cpp` uses it when the loaded floor does not reach the
 thing walked to, and heads for the last cell of that way the loaded floor
-reaches. The room graph leads only when the map has no way either. What was
+reaches. The room graph leads only when the map has no way either. Since 2026-12-26
+most walks plan on a copy with the ground the player could not know left out
+([known ground](exploration.md#known-ground)). What was
 seen stays seen, so a look can only rule ways out. The floor is learnt twice
 a second in play, walk or no walk, so ground walked past with the arrows is
 known to a later walk.
@@ -503,21 +457,23 @@ Used in three places (`LevelMemory::CutOff`, `NoWay`):
    leaves out what the loaded floor has no steps to and the map shows cut
    off. Log, when what is left out changes: `[survey] reach filter: N of M
    cut off from x,y and left out: NAME@x,y ...` (the first twelve by name).
-2. **A walk, before its first step** (Shift+Home): cut off, it is not begun
-   and says "No way to NAME". Log: `[keyboard] walk: not begun, no way on foot
-   from x,y to NAME at x,y`. The same is asked at every look of a walk under
+2. **A walk, before its first step** (Shift+Home, F, a retreat): cut off, it is
+   not begun and says "No known way, NAME", with an unexplored place to try
+   where the walk was held to [known ground](exploration.md#known-ground). Log:
+   `[keyboard] walk: not begun, no way on foot from x,y to NAME at x,y`. The same is asked at every look of a walk under
    way, so a thing found cut off as the map loads ends the walk there and not
    at the edge nearest it (`walk: no way on foot from ...`). Always on.
-3. **H**: rooms cut off are passed over when the nearest unexplored room is
-   chosen. With none left that can be reached it says "Nothing left to explore
-   here". Always on.
+3. **H**: a room that neither walking nor a teleport pad gets to is left out of
+   the scanner's list, and so of H's; one that only pads get to comes after those
+   walking gets to. With none left H says "No unexplored ground". Always on.
 
-D is unchanged: it already takes only what the loaded floor has steps to. A
-walk with a shut door in the way begins as before.
+F with no target is unchanged: it already takes only what the loaded floor has
+steps to. A walk with a shut door in the way begins as before, and so does one
+past a barrel or an urn, which break and so cut nothing off.
 
 A shut door is told by the DOOR bit (0x0800) with no WALL or NOPLAYER on the
-cell, READ in `docs/collision-semantics.md`, not measured in the game: no log
-kept so far holds a cell with that bit.
+cell ([collision semantics](collision-semantics.md)). Not every door carries it:
+the Jail's are marked OBJECT alone (a tester's log, 2026-10-22).
 
 Cost, MEASURED OFFLINE: the search 2.6 ms on a 400 x 400 level, 13.8 ms on
 920 x 920 all open (the Arcane Sanctuary's box is 900 x 900); asking about one
@@ -568,16 +524,17 @@ cell. So a pad leads to the only other pad of its class in its room
 (`src/pad_links.h`); where a room held other than one, nothing would be assumed
 until the pad was used. What a pad was seen to do wins over that.
 
-**Built:**
+**Built** (D was then the use key, and comma and full stop chose among things on
+screen; F and the jump keys do those now):
 
-- **The edge pads** (`UseSteps`): D and comma/full stop take a teleport pad
+- **The edge pads** (`UseSteps`): the use key and the jump keys take a teleport pad
   from as near as a walk counts as there (3 cells) when no cell within 1 holds
   the body. Everything else is counted as before.
 - **The pads read** (`Entity::padClass`, set for handler 27) are kept with
   the level's map, from the scanner's read twice a second and the walk's looks.
   Log, when one is new: `[keyboard] pads: level L, N known, M with a
   destination, K of them seen used`.
-- **"Teleported"**: after D uses a pad, a jump of more than 4 cells between
+- **"Teleported"**: after F uses a pad, a jump of more than 4 cells between
   two reads a quarter second apart, within 2 s, is said, and logged against
   where the pad was worked out to lead: `[keyboard] teleported: pad at x,y
   class C, landed x,y beside the pad at x,y; expected the pad at x,y, by the
@@ -588,26 +545,26 @@ until the pad was used. What a pad was seen to do wins over that.
   counting as one step; each cell keeps the first pad of the shortest way. Made
   only in a level with a pad whose way is known, and asked only of what walking
   alone does not get to.
-- **A walk, H, Ctrl+R**: where only the pads get to a thing, the walk goes to
-  the first pad of the way and stops there: "Arrived at Teleport Pad". D then uses
-  the pad and the mod says "Teleported"; the walk key or D again goes on from
+- **A walk, F, Ctrl+R**: where only the pads get to a thing, the walk goes to
+  the first pad of the way and stops there: "Arrived at Teleport Pad". F then uses
+  the pad and the mod says "Teleported"; Shift+Home or F again goes on from
   there. The target stays the thing past the pad ([current target](current-target.md)). The user: "the
   player should still have to stop and interact with it with d. but it's fine
   if the route has to split into legs accounting for each pad". The walk never
   uses a pad itself, and while under way it asks only walking alone, so it
-  cannot run to the edge of a gap. H takes a room past the pads only when none
-  is left that walking alone gets to, the nearest by the steps of the way. Log:
+  cannot run to the edge of a gap. H lists a room past the pads after those
+  walking alone gets to. Log:
   `[keyboard] walk: by teleport pad at x,y, the first of the way to NAME at
-  x,y`; `[keyboard] explore: room R by teleport pad at x,y, N steps`.
+  x,y`.
 - **Ctrl+U** leaves out only what neither walking nor the pads get to: "if the
   teleport pads can reach other teleport pads, then display them all" (the
   user).
-- A pad reached on a walk that was not on the way to the target becomes the target, for D to use.
+- A pad reached on a walk that was not on the way to the target becomes the target, for F to use.
 
 Cost, MEASURED OFFLINE: the search through 42 pad links 3.6 ms on a 400 x 400
 level, 19.1 ms on 920 x 920 (walking alone 2.8 and 14.5 ms in the same run).
 
-**NOT measured:** that the game uses an edge pad when D is pressed from the
+**NOT measured:** that the game uses an edge pad when the use key is pressed from the
 walkway's end (it checks no floor in handler 27, and the edge pads are the only
 way back, but no use of one is in any log); that the class read from a client
 unit is the server's. The `teleported` lines answer both.
@@ -640,7 +597,7 @@ Built, each behind its switch in Ctrl+S, all on:
 - **Stood at** (`Pads::Stood`, `Been`): a pad is stood at when the player comes
   within `LandNear` of it (5 cells, where the game puts a player it sends to
   that pad) at a look, twice a second in play (`Sweep`), and both pads of a hop
-  of any control are (`NoteWayIn`; D's own use as before). Kept with the
+  of any control are (`NoteWayIn`; the use key's own as before). Kept with the
   level's map for the game. Log: `[keyboard] pads stood at: level L, by x,y`;
   `[keyboard] hop by the pad at x,y class C to the pad at x,y`.
 - **Where it leads, said** (`pad-leads`, `Pads::Leads`): a pad in the scanner's
@@ -702,26 +659,28 @@ Built:
   pads at 25385 and 25396 between.
 - **Ctrl+R** walks there as Shift+Home walks to the target: the
   same look at the whole way first, the same legs, the same remembered map
-  (`SetOut`, `Walk`). It stops beside it and does not take it; D does that. An
+  (`SetOut`, `Walk`), though not held to known ground. It stops beside it and does
+  not take it; F does that. An
   area border is walked back to where it was crossed. A portal that has closed
   is walked to where it stood. Where only the pads get back to the way in, it
   walks to the first pad of the way (the section above). When the way in is cut
   off on foot after a hop and no pad is known to lead back, it walks to the pad
   hopped onto instead (`[keyboard] retreat: no way on foot
-  from ... the way in; to the way onto this ground`); D on that pad goes back.
+  from ... the way in; to the way onto this ground`); F on that pad goes back.
   Log: `[keyboard] retreat to NAME at x,y, what the player came in by|what the
   player hopped onto|...nothing found there`.
 - **Taken out:** Shift+R and Alt+R as retreats, and the retreat planner that
   priced the ground by the monsters and looked for corridors
   (`src/retreat.cpp`, its test). Shift+R is still repair in a merchant's menu,
-  and Ctrl+R repair all; in play Shift+R and Alt+R are the game's.
+  and Ctrl+R repair all; in play Shift+R and Alt+R have since been given other
+  work ([keys](keyboard-keys.md)).
 
 Known limits: only the last hop is kept, so the way back is one pad at a time,
-which is what D on the pad does anyway. A hop is a jump of more than 20 cells,
+which is what F on the pad does anyway. A hop is a jump of more than 20 cells,
 and about half the pad pairs of 2026-10-02 are nearer than that (6 to 18 cells):
 past one of those no hop is kept. The walk never takes a pad itself. If
 the map does not show the way in cut off yet when Ctrl+R is pressed, the walk
-heads for it and stops with "No way to NAME" once the map does; a second Ctrl+R
+heads for it and stops with "No known way, NAME" once the map does; a second Ctrl+R
 then goes to the pad. Ctrl+R in the first half second of a level, before the
 first look, says the terrain is unavailable.
 
@@ -736,16 +695,11 @@ first look, says the terrain is unavailable.
   was dropped by the next poll, 11 ms later, and its reader looks every 33 ms.
   A posted push is now kept for 150 ms.
 
-## Carried over, not yet tried in the game
+## Known limits
 
-Tab and Shift+Tab, H, the three retreats, End, Shift+Home, Ctrl+Y, Z and X,
-Ctrl+G, the settings list, and the ranged fight's falling back (since 2026-12-25 off until Ctrl+S
-`keep-distance` is on). All built and
-deployed; none pressed in the first test, or not told apart in it.
-
-Known limits, unchanged: a shut door blocks a walk; the reach of a ranged
-attack is one distance for every skill (24 subtiles); the second skill bar's
-reader and the belt's automatic potion name read controller-mode state.
+A shut door blocks a walk. A fight's reach for a ranged attack is one distance for
+every skill (24 subtiles). The second skill bar's reader and the belt's automatic
+potion name read controller-mode state.
 
 ## Retreat through a monster pack — 2026-10-03
 
@@ -789,7 +743,9 @@ by the user, 2026-10-31.
 
 ## Keyboard only, tested end to end — 2026-11-03
 
-Players reported that the keyboard "does not work", and one that H says no unexplored areas. Tested
+Players reported that the keyboard "does not work", and one that H says no unexplored areas. The keys
+and words below are those of that day: H walked to unexplored ground, D used a thing, and A held
+attacked. Tested
 live with the user's paladin, no pad connected, from the title screen to the Blood Moor and back:
 the character list, Play, the scanner (PageUp/PageDown, Ctrl+PageUp/PageDown, Home), Z, X, Ctrl+Y,
 the arrows (a walk of two seconds moved the exit's distance from 129 to 136), Shift+Home to Akara
@@ -964,8 +920,8 @@ matches and the native fallback reads them. It said `FloorItemDisplayLimitSlider
 
 ### The pointer at rest
 
-Between the skill buttons was over the HUD, and there a skill key's press is lost **when Quick Cast
-is on**: the message goes to the UI first and `PanelManager+0xB8` says it was taken (`0x8460D0`, read
+Between the skill buttons was over the HUD, and there the press of one of the game's skill keys (F1
+to F8) is lost **when Quick Cast is on**: the message goes to the UI first and `PanelManager+0xB8` says it was taken (`0x8460D0`, read
 by the dispatcher at `0x120327`), so the handler is not called. Its release still is. MEASURED, the
 same keys and the option on: `quick pressed=0` alone with the pointer at 1282,1389, `pressed=1
 accepted=1` at 4,1436 and over the world. With the option off the key selected from anywhere.
@@ -984,9 +940,9 @@ An NPC's scrolling speech is no place of the cursor's: an arrow took it to the p
 `ScrollController` and `DownArrow`, said by those names (Akara's first talk). The arrows do nothing
 while it plays, and Escape skips it as before.
 
-Run end to end on a new Necromancer in Spanish, the option on: Warriv and Akara by scanner and D, the
+Run end to end on a new Necromancer in Spanish, the option on: Warriv and Akara by scanner and D (the use key then), the
 Den of Evil in the quest log, Blood Moor, two kills, a skeleton from the bound key and one from W
-(usable corpses 2 to 1), "Cadáveres usables cerca: 0" from both with none near.
+(then the right skill's key; usable corpses 2 to 1), "Cadáveres usables cerca: 0" from both with none near.
 - **Not reproduced:** a player's Fire Bolt reading no tooltip until it had a point. Read in order on
   a level 3 Sorceress with a point to spend, Spanish and English, autodetail on and off, from the
   tab, from below and from beside. If it comes again, look for `[interaction] held back a skill
@@ -1125,7 +1081,8 @@ shut (M kept), planning again|nothing new to plan round`. Not tried live yet.
 ## An item left in hand, said in play — 2026-12-05
 
 A tester (email, 1.0.31): "keyboard interaction stopped mid-session" and stayed stopped through
-restarts, a settings reset and a deleted `Settings.json`: A on inventory items did nothing and D on
+restarts, a settings reset and a deleted `Settings.json`: A on inventory items did nothing and D, then
+the use key, on
 Warriv sent the talk command (`[actions] interact with: command 0x2F`) without a dialogue. An item
 was in hand; once it was put down everything worked. MEASURED live 2026-12-05 21:2x (yarkey, Kurast
 Docks): the game keeps the item in hand through Save and Exit, into the next game. The mod said
@@ -1135,13 +1092,14 @@ still holding it, so it is the save keeping the hand, not an item coming back af
 **As built** (`src/hand_notice.cpp`, string `itemInHandWorld`, 13 locales): in play
 (no panel up), checked every 500 ms, the first time 4 s after entering a game so the level's name
 and the difficulty news, which interrupt, are said first; said once each time the hand fills: on
-entering a game with it, on closing the inventory with it. It is "Holding, <item>" since 2026-12-26: while you hold
-something, the game lets you neither talk nor use things until it is placed in the inventory. D said again when it reaches its target
-with an item in hand (interrupting). Log: `[keyboard] item in hand in play` / `on use`. Not tied to
-`hand-speech`: it explains why A and D do nothing. The item is not moved for the player.
+entering a game with it, on closing the inventory with it. It is "Holding, <item>" since 2026-12-26:
+while you hold something, the game lets you neither talk nor use things until it is placed in the
+inventory. The use key says it again when it reaches its target with an item in hand (interrupting).
+Log: `[keyboard] item in hand in play` / `on use`. Not tied to `hand-speech`: it explains why using
+things does nothing. The item is not moved for the player.
 Heard in the log live: closing the inventory with the Tome of Identify, and entering a game with it
 after Save and Exit (queued after "Entrando en los Muelles de Kurast" and the difficulty news).
-Not run: D on an NPC with an item in hand.
+Not run: using an NPC with an item in hand.
 
 ## Tab's list and the way back — 2026-12-08
 

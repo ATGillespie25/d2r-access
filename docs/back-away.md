@@ -31,6 +31,8 @@ back (`GroundItemLayout::Busy`; for the last three this is inferred). The mode i
 order is given and no time counts against the ground; in the update that ends it the way is looked for and the order
 given. Where the character is seen to stand though it has a way, the order is given again as soon as orders may be, which
 at a look every 200 ms is 0.4 seconds. Only ground refused to a character free to act is shut to later walks.
+The same holds for every other walk the mod gives orders for: Shift+Home, F's, a retreat and the walk up to an enemy
+(`SteerService::Take` tells them the mode).
 
 ## W
 

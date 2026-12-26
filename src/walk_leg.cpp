@@ -57,7 +57,8 @@ bool Walk::Led(const Lifecycle& state, const Scene& scene, const Entity& target,
 }
 
 Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
-	const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now, bool standing) {
+	const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now) {
+	if (body_ == SteerHold::Body::Busy) return Progress::Going;
 	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
 	const int margin = Margin(target);
 	Beacon::Settings settings;
@@ -73,7 +74,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		route = Beacon::FindRoute(scene.world, destination, settings);
 		remaining = static_cast<double>(wayCells);
 	} else {
-		const auto guidance = BeaconNavigation::Prepare(scene.world, target.position, LevelMemory::Rooms(state), nullptr, margin, &scene.grid);
+		const auto guidance = BeaconNavigation::Prepare(scene.world, target.position, LevelMemory::Rooms(state, scene.world), nullptr, margin, &scene.grid);
 		if (!guidance.available) return Progress::Unreadable;
 		if (guidance.hasWaypoint) {
 			destination = guidance.waypoint;
@@ -94,7 +95,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	AutoWalk::Settings walking;
 	walking.layer = layer;
 	if (chase_) walking.headwayMs = 0;
-	const auto step = walker_.Tick(scene.world, route.path, now, walking, remaining, standing);
+	const auto step = walker_.Tick(scene.world, route.path, now, walking, remaining, body_ == SteerHold::Body::Standing);
 	if (step.event == AutoWalk::Event::Blocked) {
 		static constexpr const char* Stalls[] = {"", "no ground covered", "wandering round one spot", "no nearer"};
 		AsyncLog::InfoF(g_context, "[keyboard] walk: blocked, %s, at %.0f,%.0f, last order %.0f,%.0f, %.0f steps left (%s)",
@@ -113,15 +114,22 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	return Progress::Going;
 }
 
+std::optional<EntityRadar::Entity> FirstPad(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target) {
+	LevelRoute::Pad pad;
+	if (!LevelMemory::PadWay(state, scene.world, target, pad)) return std::nullopt;
+	return LevelMemory::PadThing(state, scene.entities, pad);
+}
+
+void Walk::Attend(SteerHold::Body body, uint64_t now) {
+	body_ = body;
+	if (body == SteerHold::Body::Busy) walker_.Lose(now);
+}
+
 bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border) {
 	if (Distance(scene.world.player, target.position) <= reach) return false;
-	if (border) {
-		const auto* known = LevelMemory::Reached(state, scene.world);
-		return known && known->Within({border->minX, border->minY, border->maxX + 1, border->maxY + 1}) == LevelRoute::Reach::Answer::CutOff;
-	}
-	if (target.kind != EntityRadar::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
-	return LevelMemory::CutOff(state, scene.world, target);
+	if (!border && target.kind != EntityRadar::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
+	return LevelMemory::CutOff(state, scene.world, target, border);
 }
 
 bool Walk::Reroute(const Scene& scene, uint64_t now) {

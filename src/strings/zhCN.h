@@ -616,6 +616,8 @@ inline constexpr Table zhCN {
 	.distanceYardsOff = "距离不以码计",
 	.retreatWayOn = "撤退后说出口方向",
 	.retreatWayOff = "撤退后不说出口方向",
+	.walkUnseenOn = "可走未探索的地面",
+	.walkUnseenOff = "只走已探索的地面",
 	.teleportClose = "%s就在这里",
 	.teleportNoGround = "朝%s方向没有空地",
 	.teleportStill = "传送没有移动你",

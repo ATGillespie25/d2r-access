@@ -616,6 +616,8 @@ inline constexpr Table esMX {
 	.distanceYardsOff = "Distancias en yardas, desactivado",
 	.retreatWayOn = "La retirada dice hacia dónde está la salida",
 	.retreatWayOff = "La retirada no dice hacia dónde está la salida",
+	.walkUnseenOn = "Caminar por terreno sin explorar",
+	.walkUnseenOff = "Caminar solo por terreno explorado",
 	.teleportClose = "%s está justo aquí",
 	.teleportNoGround = "No hay suelo libre hacia %s",
 	.teleportStill = "El teletransporte no te movió",

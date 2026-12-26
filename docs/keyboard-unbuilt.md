@@ -406,8 +406,7 @@ trade.
 
 ## The order to build in
 
-1. **The third live test**, by the list in `keyboard-play.md`.
-2. Item 3, scrolling: without it a long list of options is not reached.
-3. Item 9's key, if the test asks for it, once the user has chosen.
-4. Item 5: whatever the log shows the cursor naming for itself.
-5. Items 4, 6, 7, 8 as the log decides them.
+1. Item 3, scrolling: without it a long list of options is not reached.
+2. Item 9's key, if a live test asks for it, once the user has chosen.
+3. Item 5: whatever the log shows the cursor naming for itself.
+4. Items 4, 6, 7, 8 as the log decides them.

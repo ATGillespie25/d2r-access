@@ -568,9 +568,9 @@ constexpr size_t MaxLoadedRooms = 256;
 // Other players anywhere in this level's loaded rooms, beyond the scan ring. The game
 // places a party member from the roster only when its unit is not loaded, and the
 // roster position is stale within 50 subtiles (docs/entity-units-re.md).
-void ReadLoadedPlayers(std::vector<uintptr_t> rooms, uintptr_t level, uint32_t playerId,
+// `ring`: how many of `rooms`, the first ones, have had their units read already.
+void ReadLoadedPlayers(std::vector<uintptr_t> rooms, size_t ring, uintptr_t level, uint32_t playerId,
 	std::vector<uint32_t>& loaded, std::vector<EntityRadar::Entity>& entities) {
-	const size_t ring = rooms.size();
 	std::unordered_set<uintptr_t> units;
 	for (size_t i = 0; i < rooms.size(); ++i) {
 		uintptr_t neighbors = 0, unit = 0;
@@ -1093,7 +1093,7 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 		AddTownNpcs(room, levelStruct, std::vector<uintptr_t>(rooms.begin(), rooms.begin() + ring), tables, liveNpcs, session,
 			roster && OthersInGame(roster, playerId), entities);
 	if (questBosses && g_questBosses && levelStruct) AddQuestBosses(room, levelStruct, liveBosses, session, entities);
-	if (includePlayers && roster && OthersInGame(roster, playerId)) ReadLoadedPlayers(rooms, level, playerId, loadedPlayers, entities);
+	if (includePlayers && roster && OthersInGame(roster, playerId)) ReadLoadedPlayers(rooms, rooms.size(), level, playerId, loadedPlayers, entities);
 	if (uint32_t levelId = 0; includePlayers && roster && level && Peek(level + LevelId, levelId))
 		ReadRoster(roster, playerId, levelId, loadedPlayers, entities);
 	output = std::move(entities);
@@ -1219,6 +1219,24 @@ bool ReadRosterCorpses(uintptr_t head, uint32_t playerId, std::vector<CorpseMemo
 		if (!Peek(entry + RosterNext, entry)) return false;
 	}
 	return true;
+}
+bool ReadPlayersHere(uintptr_t player, uint32_t playerId, int level, std::vector<EntityRadar::Entity>& players) {
+	const NativeMemory::ReadScope scope;
+	players.clear();
+	uint32_t type = 0, id = 0, levelId = 0;
+	uintptr_t path = 0, room = 0;
+	if (!player || !Peek(player + UnitType, type) || type != GroundItemLayout::PlayerType || !Peek(player + UnitId, id) || id != playerId
+		|| !Peek(player + UnitPath, path) || !path || !Peek(path + PathRoom, room) || !room) return false;
+	const uintptr_t structure = RoomLevel(room);
+	if (!structure || !Peek(structure + LevelId, levelId) || levelId != static_cast<uint32_t>(level)) return false;
+	std::vector<uint32_t> loaded;
+	ReadLoadedPlayers({room}, 0, structure, playerId, loaded, players);
+	return true;
+}
+bool ReadPlayersHere(uint32_t playerId, int level, std::vector<EntityRadar::Entity>& players) {
+	uintptr_t player = 0, tables = 0;
+	players.clear();
+	return g_base && g_playersSupported && NativeGroundItems::RuntimeRoots(player, tables) && ReadPlayersHere(player, playerId, level, players);
 }
 bool ReadRosterPortals(uintptr_t head, std::vector<EntityRadar::RosterPortals>& roster) {
 	const NativeMemory::ReadScope scope;

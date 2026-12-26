@@ -616,6 +616,8 @@ inline constexpr Table koKR {
 	.distanceYardsOff = "거리를 미터로 말하지 않음",
 	.retreatWayOn = "후퇴 후 출구 방향 알림",
 	.retreatWayOff = "후퇴 후 출구 방향 알리지 않음",
+	.walkUnseenOn = "미탐험 지역으로도 이동",
+	.walkUnseenOff = "탐험한 지역으로만 이동",
 	.teleportClose = "%s 바로 여기 있음",
 	.teleportNoGround = "%s 쪽으로 빈 땅이 없음",
 	.teleportStill = "순간이동으로 이동하지 않음",

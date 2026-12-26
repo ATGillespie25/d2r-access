@@ -616,6 +616,8 @@ inline constexpr Table zhTW {
 	.distanceYardsOff = "距離不以碼計",
 	.retreatWayOn = "撤退後說出口方向",
 	.retreatWayOff = "撤退後不說出口方向",
+	.walkUnseenOn = "可走未探索的地面",
+	.walkUnseenOff = "只走已探索的地面",
 	.teleportClose = "%s就在這裡",
 	.teleportNoGround = "朝%s方向沒有空地",
 	.teleportStill = "傳送沒有移動你",

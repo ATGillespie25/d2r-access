@@ -134,6 +134,9 @@ struct World {
 	uint64_t session = 0;
 	int level = 0, bodyPattern = 0;
 	uint16_t walkingMask = 0;
+	// Not 0: ground the player has not explored is masked out of `rooms`, and this is the view of the
+	// level's map that goes with it (level_view.h). Such a world is never learnt from.
+	uint64_t view = 0;
 	std::vector<RoomGrid> rooms;
 	bool maze = false; // one streamed room is one chamber (Levels.txt DrlgType 1)
 	// Stock movement steers a blocked stick direction around small obstacles;

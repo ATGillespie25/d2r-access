@@ -36,7 +36,10 @@ using Radar::Position;
 // A tester's log, 2026-11-23, the Maggot Lair: two urns in the one corridor out
 // of the first room left no place for the body, and its only unexplored room was
 // left out of the scanner as having no way in.
-enum class Ground : uint8_t { Outside, Unseen, Open, Blocked, Door, Thing };
+// Hidden: ground of the level the player may not be told of yet (known_ground.h), whatever the game has
+// loaded of it. No way crosses it, not even as a guess, so what lies past it alone is cut off. Only a
+// copy to plan on holds it (Veiled); nothing learns it.
+enum class Ground : uint8_t { Outside, Unseen, Open, Blocked, Door, Thing, Hidden };
 
 // Where a way ends: the cells, bounds included, the body may stand on to be there.
 // A thing is reached from round it (its own cells carry its collision), a room
@@ -64,7 +67,9 @@ public:
 	// game has loaded it, and ground outside them all is no part of the level.
 	// False, and nothing kept, when the rooms are none or too many cells.
 	bool Begin(uint64_t session, int level, const std::vector<NativeRooms::Room>& rooms);
-	// Copies in the rooms the game has loaded now. True when a cell changed.
+	// Copies in the rooms the game has loaded now. True when a cell changed. A world with ground
+	// masked out of it (Radar::World::view) teaches nothing: what was hidden from the player would be
+	// learnt as shut, and stay so.
 	bool Learn(const Radar::World& world);
 	// A shut door whose cells the game marks OBJECT alone, not DOOR (the Jail's: a tester's
 	// log, 2026-10-22): a cell shut by OBJECT alone within `reach` of `at` is learnt as the
@@ -79,6 +84,10 @@ public:
 	// yet, which a way may cross only as a guess. A Plan tells maps apart by
 	// revision, so `revision` must be one no other map planned on has had.
 	Memory Copy(const std::vector<NativeRooms::Room>* rooms, uint64_t revision) const;
+	// A copy to plan on where the ground inside `rooms` counts as `as`, whatever is known of it: Hidden,
+	// or Unseen for a way that may head into it. The rest is as this map has it, with what it holds of a
+	// neighbouring level. `revision` as for Copy.
+	Memory Veiled(const std::vector<NativeRooms::Room>& rooms, Ground as, uint64_t revision) const;
 	// Two neighbouring levels as one map, the first one's ground where both have some. `unseenA` and
 	// `unseenB` say whether ground not seen yet of each is kept; else it is no part of the map. False
 	// when together they are too many cells.
@@ -126,9 +135,9 @@ class Field {
 public:
 	// `margin`: the cells round the place that count as reaching it, since a
 	// thing's own cells carry its collision. `unseen` lets the way cross ground
-	// not seen yet, `doors` a shut door, for a way the player opens as they go.
+	// not seen yet, `doors` a shut door, for a way the player opens as they go, `things` a chest or a barrel.
 	Field(const Memory& memory, Position place, int margin, int bodyPattern, bool unseen, bool doors = false);
-	Field(const Memory& memory, const Area& goal, int bodyPattern, bool unseen, bool doors = false);
+	Field(const Memory& memory, const Area& goal, int bodyPattern, bool unseen, bool doors = false, bool things = false);
 	// The cells to walk from `from`, the last of them at the place. Empty when
 	// there is no way, and when `from` is at the place already. The cell stood
 	// on need not fit the body: the game never tests the cell a move starts from.
@@ -225,6 +234,10 @@ private:
 	std::vector<uint16_t> via_;
 	std::vector<Link> links_;
 };
+
+// The first cell of a shut door or a thing that has to give way for a way to `goal`: past the last ground
+// got to without opening or breaking any. None when there is no way even then, or there is one already.
+std::optional<Position> InTheWay(const Memory& memory, Position from, const Area& goal, int bodyPattern);
 
 // Where a walk along `path` heads now: its last cell before it leaves the floor
 // the game has loaded and the player can reach. From there on the game has

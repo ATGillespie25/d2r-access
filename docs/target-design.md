@@ -9,7 +9,7 @@ been agreed. Dates are when a decision was made.
   only with a mouse.
 - Pathfinding is parity, not automation. A click walks around obstacles for everyone else.
 - Walking uses known ground: explored, or what would be on screen. A setting, off by default, allows routes
-  through ground nobody has seen.
+  through ground nobody has seen. Built 2026-12-26, not yet tried in the game ([known ground](exploration.md#known-ground)).
 - The player hears with one ear, so stereo position carries nothing on its own.
 - Ambient cues are for enemies, loot and similar. Radar, wall sounds and beacons are not needed for play.
 - Quick jumps to the nearest thing of a kind: player, enemy, loot, area transition and perhaps unexplored
@@ -70,10 +70,23 @@ Surveyed 2026-12-25 by reading, not in a live game.
 5. The target survives being out of sight for a moment, and never silently changes to another one.
 6. Cues replace left and right with something one ear can tell apart. The encoding needs listening tests.
 
-7. Learn a friend's ground from their trail: wherever they have walked is walkable, so record their positions
-   and route along them. To check first: how often a distant party member's position updates for a guest, and
-   whether anything about the ground around them reaches our client. We can't see where they went before we
-   joined or outside the party.
+7. Learn a friend's ground from their trail. Built 2026-12-26 ([friends' ground](exploration.md#friends-ground)). The rooms
+   that were on a party member's screen count as explored. We can't see where they went before we joined or outside the
+   party. Still to measure in a real game: how often a distant member's position reaches a guest.
+
+## Known ground: our defaults, awaiting the owner's word
+
+The owner decided that walks keep to explored or on-screen ground, that friends' ground counts, that walking to a friend is
+the exception, and that a setting lifts the limit. These details are ours. Each can be changed in one place.
+
+- Whole rooms: a room counts as known once any part of it was on screen, so a walk may use a corner that was not.
+- Rooms friends explored leave H's list, since they are explored. H then leads only to what nobody has seen.
+- Friends' ground is kept for the session, not between games. The player's own is saved as before.
+- Only the party's ground counts. Anyone's position is followed for a walk to them, in the party or not.
+- The share of a level spoken by the area overview stays the player's own.
+- When only unknown ground is in the way nobody moves, and the refusal names where to explore. The walk doesn't go as far
+  as it can.
+- Retreat, fights on screen, S and the arrows are not limited.
 
 ## Building the keys
 

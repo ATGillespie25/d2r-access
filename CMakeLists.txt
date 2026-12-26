@@ -245,6 +245,10 @@ add_library(d2r-access SHARED
 	src/detour_service.cpp
 	src/level_detour.cpp
 	src/level_route.cpp
+	src/level_view.cpp
+	src/known_ground.cpp
+	src/known_ground_service.cpp
+	src/party_trail.cpp
 	src/pad_links.cpp
 	src/combat_target.cpp
 	src/current_target.cpp
@@ -557,6 +561,9 @@ if(BUILD_TESTING)
 	add_test(NAME wall-bump COMMAND wall-bump-tests)
 	d2r_test(teleport-aim-tests tests/teleport_aim_tests.cpp src/teleport_aim.cpp src/radar_grid.cpp)
 	add_test(NAME teleport-aim COMMAND teleport-aim-tests)
+	d2r_test(cast-service-tests tests/cast_service_tests.cpp src/cast_service.cpp src/teleport_aim.cpp src/skill_aim.cpp src/auto_walk.cpp src/combat_target.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
+	target_link_libraries(cast-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME cast-service COMMAND cast-service-tests)
 	d2r_test(wall-tones-tests tests/wall_tones_tests.cpp src/wall_tones.cpp src/radar_grid.cpp)
 	add_test(NAME wall-tones COMMAND wall-tones-tests)
 	d2r_test(controller-help-tests tests/controller_help_tests.cpp src/native_controller_help.cpp src/controller_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp)
@@ -801,6 +808,9 @@ if(BUILD_TESTING)
 	# Keyboard play: the routes and choices behind the walking and fighting keys.
 	d2r_test(auto-walk-tests tests/auto_walk_tests.cpp src/auto_walk.cpp src/beacon.cpp src/radar_grid.cpp)
 	add_test(NAME auto-walk COMMAND auto-walk-tests)
+	d2r_test(walk-leg-tests tests/walk_leg_tests.cpp src/walk_leg.cpp src/steer_hold.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/beacon.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_route.cpp src/room_graph.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp src/speech_strings.cpp src/async_log.cpp)
+	target_link_libraries(walk-leg-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME walk-leg COMMAND walk-leg-tests)
 	d2r_test(walk-obstacles-tests tests/walk_obstacles_tests.cpp src/walk_obstacles.cpp src/radar_grid.cpp)
 	add_test(NAME walk-obstacles COMMAND walk-obstacles-tests)
 	d2r_test(route-legs-tests tests/route_legs_tests.cpp src/route_legs.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
@@ -817,6 +827,17 @@ if(BUILD_TESTING)
 	add_test(NAME pass-through COMMAND pass-through-tests)
 	d2r_test(level-route-tests tests/level_route_tests.cpp src/level_detour.cpp src/level_route.cpp src/walk_obstacles.cpp src/beacon.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME level-route COMMAND level-route-tests)
+	# Walks held to known ground: which rooms count, and the masked world with its copy of the map.
+	d2r_test(known-ground-tests tests/known_ground_tests.cpp src/known_ground.cpp src/level_view.cpp src/level_route.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
+	add_test(NAME known-ground COMMAND known-ground-tests)
+	d2r_test(party-trail-tests tests/party_trail_tests.cpp src/party_trail.cpp src/known_ground.cpp src/level_route.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
+	add_test(NAME party-trail COMMAND party-trail-tests)
+	d2r_test(level-view-tests tests/level_view_tests.cpp src/known_ground.cpp src/level_view.cpp src/level_route.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
+	add_test(NAME level-view COMMAND level-view-tests)
+	# The same through the live glue: the real service and level memory over a level in memory.
+	d2r_test(known-ground-service-tests tests/known_ground_service_tests.cpp src/known_ground_service.cpp src/level_memory.cpp src/known_ground.cpp src/party_trail.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/level_areas.cpp src/pad_links.cpp src/room_graph.cpp src/crossing_memory.cpp src/pass_through.cpp src/walk_obstacles.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
+	target_link_libraries(known-ground-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME known-ground-service COMMAND known-ground-service-tests)
 	# The beacon's guidance over walkable ground: the window's route, the remembered map's way, or none.
 	d2r_test(beacon-guidance-tests tests/beacon_guidance_tests.cpp src/beacon_navigation.cpp src/level_route.cpp src/beacon.cpp src/navigation_policy.cpp src/room_graph.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME beacon-guidance COMMAND beacon-guidance-tests)
@@ -840,6 +861,9 @@ if(BUILD_TESTING)
 	add_test(NAME back-away COMMAND back-away-tests)
 	d2r_test(jump-tests tests/jump_tests.cpp src/jump.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/native_level_exits.cpp src/native_memory.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME jump COMMAND jump-tests)
+	d2r_test(jump-service-tests tests/jump_service_tests.cpp src/jump_service.cpp src/jump.cpp src/explore_goal.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/level_route.cpp src/native_level_exits.cpp src/room_graph.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
+	target_link_libraries(jump-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME jump-service COMMAND jump-service-tests)
 	d2r_test(target-readout-tests tests/target_readout_tests.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME target-readout COMMAND target-readout-tests)
 	d2r_test(explore-goal-tests tests/explore_goal_tests.cpp src/explore_goal.cpp src/room_graph.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/radar_grid.cpp)

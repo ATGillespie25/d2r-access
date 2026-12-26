@@ -160,6 +160,31 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
    to "12 o'clock". Restart the game: the choice is kept.
 7. On the controller, push the stick up and to the right to walk toward something called "up".
 
+## Walking over known ground
+
+Keep the log: its `[known]` lines tell what was counted and why a walk was or wasn't limited.
+
+1. Walk to an exit you have already heard, with only explored ground between: the same as before.
+2. In a new level, choose a waypoint or exit listed past unexplored ground and press F. Nobody moves, and you hear "No known
+   way" and its name, then an unexplored place with a direction and number. Press H: that same place. Press F: the
+   character walks there. Go on until F on the exit works.
+3. Turn on "Walk over unexplored ground" in Ctrl+S, Navigation, and repeat in a new level: it walks at once.
+4. With a friend ahead and out of sight, choose them and press F. The character heads for them, or you hear "Blocked".
+5. Let the friend explore a loop alone, more than two screens away, and come back. H no longer names those rooms, and a
+   walk crosses them. Ctrl+O's share must not have jumped. Send the `[known] roster:` lines: they say how often a distant
+   friend's place arrives, best as a guest.
+6. The same with the friend on another level that you enter afterwards.
+7. In the Arcane Sanctuary, H and F still get you through the teleport pads.
+8. Walk about in the Flayer Jungle, then press H and F there. Listen for stutter or a pause, and compare the `ms=` of the
+   `[known]` lines with the `[survey] slow pass` lines.
+9. Press F within a second of entering a level: the walk may not be refused for want of reading the map.
+10. Hold W toward the target of step 2: the same words as with F, once. Hold S among enemies at the edge of explored
+    ground: you still back away over it.
+11. Cast Teleport at the target of step 2 until it says "No open ground toward" it. Then hold an arrow and cast: you go on.
+12. Choose an exit behind a shut door and press F: "Blocked", then the door and where it is. Press K, then F: it opens.
+13. Swing or cast in place, and press Shift+Home or F on something far while still at it. You set off when the blow is over,
+    and don't hear "Blocked" on open ground. The same while being hit.
+
 ## Speech queue
 
 - In a busy fight, press Tab quickly several times. Waiting news, such as a quest update, is still spoken after.

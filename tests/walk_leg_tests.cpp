@@ -1,0 +1,96 @@
+#include "walk_leg.h"
+
+#include "level_fixture.h"
+#include "level_memory.h"
+#include "play_scene.h"
+#include "test_support.h"
+#include "walk_orders.h"
+
+#include <vector>
+
+// A walk as the walks and W share it, over a loaded floor, with orders the game takes or drops.
+using namespace D2RAccess;
+using namespace LevelFixture;
+using Radar::Position;
+using SteerHold::Body;
+using WalkLeg::Progress;
+
+namespace {
+std::vector<Position> orders, refusals;
+constexpr uint64_t UpdateMs = 50, LookMs = 200;
+}
+
+namespace D2RAccess::Play { int Steps(const Navigation::Grid&, Position, int) { return 0; } }
+namespace D2RAccess::LevelMemory {
+const LevelRoute::Memory* Remember(const Lifecycle&, const Radar::World&) { return nullptr; }
+const RoomGraph::Graph* Rooms(const Lifecycle&, const Radar::World&) { return nullptr; }
+bool CutOff(const Lifecycle&, const Radar::World&, const EntityRadar::Entity&, const std::optional<LevelRoute::Area>&) { return false; }
+LevelRoute::Way PlanWay(const LevelRoute::Memory&, Position, const LevelRoute::Area&, int) { return {}; }
+LevelRoute::Way PlanWay(const LevelRoute::Memory&, Position, Position, int, int) { return {}; }
+bool PadWay(const Lifecycle&, const Radar::World&, const EntityRadar::Entity&, LevelRoute::Pad&) { return false; }
+std::optional<EntityRadar::Entity> PadThing(const Lifecycle&, const std::vector<EntityRadar::Entity>&, const LevelRoute::Pad&) { return std::nullopt; }
+size_t NoteRefusal(const Radar::World&, Position order, uint64_t) { refusals.push_back(order); return 1; }
+size_t Refusals() { return refusals.size(); }
+}
+namespace D2RAccess::WalkOrders {
+bool Order(const Lifecycle&, const Radar::World&, Position order, uint64_t) { orders.push_back(order); return true; }
+void LogStall(const Radar::World&, Position) {}
+}
+
+namespace {
+Play::Scene At(Position player) {
+	Play::Scene scene;
+	scene.world = Level{}.Loaded(player, Down);
+	return scene;
+}
+EntityRadar::Entity Thing(Position at) {
+	EntityRadar::Entity thing;
+	thing.id = 7;
+	thing.kind = EntityRadar::Kind::Object;
+	thing.position = at;
+	return thing;
+}
+// Updates from `from` on with the character about `body`, standing where it is; stops at the first answer but Going.
+Progress Pass(WalkLeg::Walk& walk, const Play::Scene& scene, const EntityRadar::Entity& target, Body body, uint64_t from, uint64_t until, uint64_t& now) {
+	for (now = from; now < until; now += UpdateMs) {
+		walk.Attend(body, now);
+		if (now % LookMs) continue;
+		if (const auto progress = walk.Advance({}, scene, target, 3, std::nullopt, Radar::Layer::Terrain, now); progress != Progress::Going) return progress;
+	}
+	return Progress::Going;
+}
+
+void OrdersDroppedMidBlow() {
+	const auto scene = At({Left + 20.0, Top + 20.0});
+	const auto target = Thing({Left + 120.0, Top + 20.0});
+	WalkLeg::Walk walk;
+	walk.Start();
+	uint64_t now = 0;
+	(void)Pass(walk, scene, target, Body::Standing, 1000, 1050, now);
+	Check(orders.size() == 1, "fixture: the walk gives its first order");
+	Check(Pass(walk, scene, target, Body::Busy, 1050, 9000, now) == Progress::Going, "eight seconds of blows do not block a walk");
+	Check(orders.size() == 1 && refusals.empty(), "no order is given in the middle of one, and no ground is blamed");
+	(void)Pass(walk, scene, target, Body::Standing, 9000, 9050, now);
+	Check(orders.size() == 2, "the order is given again as soon as the character is free");
+	Check(Pass(walk, scene, target, Body::Standing, 9050, 20000, now) == Progress::Blocked, "a character free to act that does not move is blocked");
+	Check(now - 9000 >= 3000, "after the full patience");
+	Check(walk.Reroute(scene, now) && refusals.size() == 1, "and then the ground is blamed");
+}
+
+void ArrivedMidBlow() {
+	const auto scene = At({Left + 20.0, Top + 20.0});
+	const auto target = Thing({Left + 21.0, Top + 20.0});
+	WalkLeg::Walk walk;
+	walk.Start();
+	uint64_t now = 0;
+	Check(Pass(walk, scene, target, Body::Busy, 1000, 2000, now) == Progress::Going, "at the thing in the middle of a blow, its use would be dropped");
+	Check(Pass(walk, scene, target, Body::Standing, 2000, 3000, now) == Progress::Arrived, "it has arrived once the character is free");
+}
+}
+
+int main() {
+	OrdersDroppedMidBlow();
+	ArrivedMidBlow();
+	Passed();
+	return 0;
+}

@@ -29,14 +29,13 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 1. The [key layout](docs/target-design.md#building-the-keys) is complete on `fork-foundation`, unit tested, never run
    in the game. Under review: the skill keys, with fixes to follow.
-2. Known-ground walking with friends' trails: built on `known-ground`, under review. To do: merge, then its Teleport
-   step.
+2. Walking over [known ground](docs/exploration.md), with friends' trails: merged with its review fixes, unit
+   tested, never run in the game.
 3. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
 
 ## Known issues
 
-- Files just over 1,000 lines: `native_entities`, `beacon_service`, `vitals_service`, `movement_service`,
-  `tutorial_service`. Split each when work reaches it; the tutorial gains least.
+- Files just over 1,000 lines: `native_entities`, `beacon_service`, `vitals_service`, `tutorial_service`. Split each when work reaches it; the tutorial gains least.
 - The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.
@@ -52,6 +51,8 @@ Reported in upstream's notes or found by reading, not reproduced here:
 - `NativeQuestFlags` may lag the real quest flags for some readers.
 - "Placed in ..." can be cut off when an item is put down.
 - An occupied inventory cell whose tooltip never draws is silent.
+- The controller's tab reader never runs: `src/tab_highlight.cpp` builds an empty focus instead of asking for the
+  current one. Fix it when someone can listen, since it may repeat what another reader says.
 
 Worth trying: the SDK's own text and focus calls could replace some fingerprinted reads. First check in game
 whether its focus follows the controller.

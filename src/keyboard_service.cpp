@@ -15,6 +15,7 @@
 #include "key_bindings.h"
 #include "keyboard_console.h"
 #include "keyboard_menu.h"
+#include "known_ground_service.h"
 #include "level_memory.h"
 #include "map_survey_service.h"
 #include "movement_service.h"
@@ -256,6 +257,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	if (!context) return false;
 	g_context = context;
 	LevelMemory::Register(context);
+	KnownGroundService::Register(context);
 	WalkOrders::Register(context);
 	WalkLeg::Register(context);
 	MovementService::Register(context);
@@ -496,6 +498,7 @@ void Unregister() {
 	JumpService::Reset();
 	MovementService::Reset();
 	LevelMemory::Reset();
+	KnownGroundService::Reset();
 	TeleportProbe::Reset();
 	SettingsMenu::Reset();
 	KeyboardConsole::Reset();

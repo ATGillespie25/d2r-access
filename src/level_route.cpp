@@ -138,7 +138,7 @@ bool Memory::Learn(const Radar::World& world) {
 bool Memory::LearnBeside(const Radar::World& world) { return world.level != level_ && LearnRooms(world, false); }
 
 bool Memory::LearnRooms(const Radar::World& world, bool own) {
-	if (cells_.empty() || world.session != session_) return false;
+	if (cells_.empty() || world.session != session_ || world.view) return false;
 	const uint16_t mask = static_cast<uint16_t>(world.walkingMask & ~NoPath);
 	bool changed = false;
 	// The first room covering a cell owns it (Radar::World::RoomAt): written last here.
@@ -259,6 +259,20 @@ Memory Memory::Copy(const std::vector<NativeRooms::Room>* rooms, uint64_t revisi
 	return copy;
 }
 
+Memory Memory::Veiled(const std::vector<NativeRooms::Room>& rooms, Ground as, uint64_t revision) const {
+	Memory copy = *this;
+	copy.revision_ = revision;
+	for (const auto& room : rooms) {
+		const auto bounds = NativeRooms::Subtiles(room);
+		const int x0 = std::max(bounds.minX, x_), x1 = std::min(bounds.maxX, x_ + width_);
+		for (int y = std::max(bounds.minY, y_); y < std::min(bounds.maxY, y_ + height_) && x0 < x1; ++y) {
+			const auto row = copy.cells_.begin() + static_cast<size_t>(y - y_) * width_;
+			std::replace_if(row + (x0 - x_), row + (x1 - x_), [](Ground ground) { return ground != Ground::Outside; }, as);
+		}
+	}
+	return copy;
+}
+
 bool Memory::Join(const Memory& a, const Memory& b, bool unseenA, bool unseenB) {
 	*this = {};
 	if (a.cells_.empty() || b.cells_.empty() || a.session_ != b.session_) return false;
@@ -295,11 +309,11 @@ Ground Memory::At(int x, int y) const {
 Field::Field(const Memory& memory, Position place, int margin, int bodyPattern, bool unseen, bool doors)
 	: Field(memory, Area::Around(place, margin), bodyPattern, unseen, doors) {}
 
-Field::Field(const Memory& memory, const Area& goal, int bodyPattern, bool unseen, bool doors)
+Field::Field(const Memory& memory, const Area& goal, int bodyPattern, bool unseen, bool doors, bool things)
 	: x_(memory.X()), y_(memory.Y()), width_(memory.Width()), height_(memory.Height()) {
 	if (width_ <= 0 || height_ <= 0) return;
 	// Unless asked, a shut door is no part of a way: the game will not walk through one.
-	const Floor floor = Standing(memory, bodyPattern, unseen, doors, false);
+	const Floor floor = Standing(memory, bodyPattern, unseen, doors, things);
 	const size_t across = floor.across;
 	const auto& stood = floor.stood;
 	steps_.assign(stood.size(), -1);
@@ -565,6 +579,25 @@ bool Reach::Via(Position place, int margin, Pad& pad, int* steps) const {
 
 bool Reach::ViaWithin(const NativeRooms::Bounds& bounds, Pad& pad, int* steps) const {
 	return First(bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, pad, steps);
+}
+
+std::optional<Position> InTheWay(const Memory& memory, Position from, const Area& goal, int bodyPattern) {
+	const auto path = Field(memory, goal, bodyPattern, true, true, true).From(from);
+	const int fromX = Cell(from.x), fromY = Cell(from.y);
+	const Field clear(memory, {fromX - 1, fromY - 1, fromX + 1, fromY + 1}, bodyPattern, true);
+	size_t past = 0;
+	for (size_t i = 0; i < path.size(); ++i) {
+		const int x = Cell(path[i].x), y = Cell(path[i].y);
+		if (clear.Nearest({x, y, x, y})) past = i + 1;
+	}
+	for (size_t i = past; i < path.size(); ++i)
+		for (int dy = -1; dy <= 1; ++dy)
+			for (int dx = -1; dx <= 1; ++dx) {
+				if ((dx || dy) && !Radar::InBody(bodyPattern, dx, dy)) continue;
+				const Position cell{path[i].x + dx, path[i].y + dy};
+				if (const auto ground = memory.At(Cell(cell.x), Cell(cell.y)); ground == Ground::Door || ground == Ground::Thing) return cell;
+			}
+	return std::nullopt;
 }
 
 bool Ahead(const std::vector<Position>& path, const Navigation::Grid& grid, Position& cell) {

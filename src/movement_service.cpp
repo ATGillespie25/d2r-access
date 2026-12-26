@@ -7,6 +7,7 @@
 #include "combat_target.h"
 #include "current_target.h"
 #include "hand_notice.h"
+#include "known_ground_service.h"
 #include "level_areas.h"
 #include "level_memory.h"
 #include "level_route.h"
@@ -86,6 +87,7 @@ uint64_t g_unreadSince = 0; // 0 while the world can be read
 const std::vector<uint64_t>& GivenUp() { return g_refused; }
 bool RetreatWay() { return g_retreatWay.load(); }
 void SetRetreatWay(bool on) { g_retreatWay = on; }
+void Attend(SteerHold::Body body, uint64_t now) { g_walk.Attend(body, now); }
 
 namespace {
 void CancelMovement(bool halt) noexcept {
@@ -277,26 +279,24 @@ bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char*
 	Entity leg = target;
 	std::optional<LevelRoute::Area> border;
 	Scene scene;
-	const bool seen = Look(state, scene, false, false, true);
+	const bool seen = Look(state, scene, false, false, Play::Errand{&target, &target, mode == Mode::Retreat, true});
 	if (seen) border = BorderOf(state, scene.world, leg, mode);
 	if (seen && NoWay(state, scene, leg, UseReach + HalfFootprint(leg), border)) {
-		LevelRoute::Pad pad;
-		std::optional<Entity> first;
-		if (LevelMemory::PadWay(state, scene.world, leg, pad)) first = LevelMemory::PadThing(state, scene.entities, pad);
+		const auto first = WalkLeg::FirstPad(state, scene, leg);
 		if (!first) {
 			End("no way", true);
 			AsyncLog::InfoF(g_context, "[keyboard] walk: not begun, no way on foot from %.0f,%.0f to %s at %.0f,%.0f%s",
 				scene.world.player.x, scene.world.player.y, target.name.c_str(), leg.position.x, leg.position.y,
 				border ? ", no crossing known on its edge" : "");
-			ScreenReader::Speak(Format(Strings::Current().walkNoRoute, Play::NameOf(target).c_str()), true);
+			KnownGroundService::SayNoWay(state, scene.world, leg, border);
 			return false;
 		}
 		leg = *first;
 		border.reset();
 		if (mode == Mode::Explore) mode = Mode::Walk; // to the pad, not into a room
 		if (usePad) mode = Distance(scene.world.player, leg.position) <= UseReach + HalfFootprint(leg) ? Mode::Interact : Mode::Walk;
-		AsyncLog::InfoF(g_context, "[keyboard] walk: by teleport pad at %d,%d, the first of the way to %s at %.0f,%.0f",
-			pad.x, pad.y, target.name.c_str(), target.position.x, target.position.y);
+		AsyncLog::InfoF(g_context, "[keyboard] walk: by teleport pad at %.0f,%.0f, the first of the way to %s at %.0f,%.0f",
+			leg.position.x, leg.position.y, target.name.c_str(), target.position.x, target.position.y);
 	}
 	Head(leg, mode, reason, target);
 	g_border = border;
@@ -436,7 +436,8 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
 	// All but exploring look as far as the scanner does.
-	if (!Look(state, scene, g_target.kind == EntityRadar::Kind::Exit, g_mode != Mode::Explore, true)) { Unread(now); return std::nullopt; }
+	if (!Look(state, scene, g_target.kind == EntityRadar::Kind::Exit, g_mode != Mode::Explore,
+		Play::Errand{&g_target, g_goal ? &*g_goal : nullptr, g_mode == Mode::Retreat})) { Unread(now); return std::nullopt; }
 	const std::string name = Play::NameOf(g_target);
 	CurrentTarget::Observe(g_order, ReadingOf(state, scene, &g_target, true));
 	if (g_order.loss != CurrentTarget::Loss::None || !g_order.placed) {
@@ -466,12 +467,12 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		ScreenReader::Speak(Format(strings.beaconArrived, name.c_str()), true);
 		return std::nullopt;
 	}
+	const auto noWay = [&] { End("no way", true); KnownGroundService::SayNoWay(state, scene.world, g_target, g_border); };
 	// Cut off, as the map now shows: said here, not from the edge nearest the thing.
 	if (g_mode != Mode::Interact && NoWay(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, g_border)) {
 		AsyncLog::InfoF(g_context, "[keyboard] walk: no way on foot from %.0f,%.0f to %s at %.0f,%.0f",
 			scene.world.player.x, scene.world.player.y, name.c_str(), g_target.position.x, g_target.position.y);
-		End("no way", true);
-		ScreenReader::Speak(Format(strings.walkNoRoute, name.c_str()), true);
+		noWay();
 		return std::nullopt;
 	}
 	// The scanner keeps terrain reachability. A retreat must also steer round
@@ -531,10 +532,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		End("blocked", true);
 		ScreenReader::Speak(Format(strings.walkBlocked, name.c_str()), true);
 		break;
-	case Progress::NoRoute:
-		End("no route", true);
-		ScreenReader::Speak(Format(strings.walkNoRoute, name.c_str()), true);
-		break;
+	case Progress::NoRoute:    noWay(); break;
 	case Progress::NotTaken:
 		End("the game takes no orders", false);
 		ScreenReader::Speak(strings.actionsUnavailable, true);

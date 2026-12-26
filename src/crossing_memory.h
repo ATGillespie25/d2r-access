@@ -20,5 +20,8 @@ void Note(uint64_t session, int level, const std::vector<Radar::LevelExit>& cros
 // that point (a pass-through's gate).
 std::optional<Radar::Position> Find(uint64_t session, int level, uint32_t destination, Radar::Position near,
 	std::optional<Radar::Position> toward = std::nullopt);
+// All of them, in that order.
+std::vector<Radar::Position> All(uint64_t session, int level, uint32_t destination, Radar::Position near,
+	std::optional<Radar::Position> toward = std::nullopt);
 void Clear();
 }

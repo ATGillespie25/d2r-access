@@ -616,6 +616,8 @@ inline constexpr Table frFR {
 	.distanceYardsOff = "Distances en mètres désactivées",
 	.retreatWayOn = "La retraite dit la direction de la sortie",
 	.retreatWayOff = "La retraite ne dit pas la direction de la sortie",
+	.walkUnseenOn = "Marcher en terrain inexploré",
+	.walkUnseenOff = "Marcher seulement en terrain exploré",
 	.teleportClose = "%s est juste ici",
 	.teleportNoGround = "Pas de sol libre vers %s",
 	.teleportStill = "La téléportation ne t'a pas déplacé",

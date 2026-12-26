@@ -616,6 +616,8 @@ inline constexpr Table enUS {
 	.distanceYardsOff = "Distances not in yards",
 	.retreatWayOn = "Retreat says which way the way out is",
 	.retreatWayOff = "Retreat does not say which way the way out is",
+	.walkUnseenOn = "Walk over unexplored ground",
+	.walkUnseenOff = "Walk over explored ground only",
 	.teleportClose = "%s is here",
 	.teleportNoGround = "No open ground toward %s",
 	.teleportStill = "Teleport did not move you",

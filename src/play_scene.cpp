@@ -1,5 +1,6 @@
 #include "play_scene.h"
 
+#include "known_ground_service.h"
 #include "level_memory.h"
 #include "native_entities.h"
 #include "native_world.h"
@@ -40,13 +41,15 @@ void Obstruct(const Lifecycle& state, Scene& scene) {
 	}
 }
 }
-// `walking`: the world of a walk (Obstruct), which no fight reads: a barricade shut is one no blow reaches.
-bool Look(const Lifecycle& state, Scene& scene, bool exits, bool wholeLevel, bool walking) {
+bool Look(const Lifecycle& state, Scene& scene, bool exits, bool wholeLevel, const std::optional<Errand>& errand) {
 	if (!NativeWorld::Read(state.player, state.session, state.level, scene.world)) return false;
 	scene.read = NativeEntities::Read(state.player, state.session, scene.entities, exits, exits, wholeLevel);
 	if (scene.read) scene.dead = NativeEntities::LastDeadMonsters();
 	else scene.entities.clear();
-	if (walking) Obstruct(state, scene);
+	if (errand) {
+		Obstruct(state, scene);
+		KnownGroundService::Limit(state, scene.world, *errand);
+	}
 	scene.grid = Navigation::Build(scene.world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
 	LevelMemory::NotePads(state, scene.entities);
 	// An area border is walked across where both levels' floor meets.

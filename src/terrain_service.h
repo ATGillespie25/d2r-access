@@ -40,8 +40,13 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 // object of `present` stands on it: used, or freed by another player.
 void ForgetGoneQuestPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityRadar::Entity>& present,
 	const std::function<bool(Radar::Position)>& covered);
-// Exploration's known ground: rooms stood in, rooms the automap has drawn in,
-// and the room holding `player`. Game thread only (NativeAutomap::RevealedRooms).
+// The player's own exploration: rooms stood in, rooms the automap has drawn in, and the room holding
+// `player`. `read` is false when the automap or the level's record could not be read, so that rooms are
+// missing from it. Game thread only (NativeAutomap::RevealedRooms).
+struct OwnGround { std::vector<NativeRooms::Room> rooms; bool read = false; };
+OwnGround OwnExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player);
+// Exploration's known ground: the player's own, and what their friends explored this game
+// (docs/exploration.md#friends-ground). Game thread only.
 std::vector<NativeRooms::Room> ExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player);
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
 // and the same change the console command makes.

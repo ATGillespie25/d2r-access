@@ -21,6 +21,7 @@
 #include "interaction_reader.h"
 #include "keyboard_menu.h"
 #include "keyboard_service.h"
+#include "known_ground_service.h"
 #include "legacy_graphics.h"
 #include "localization.h"
 #include "modal_reader.h"
@@ -240,6 +241,7 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	D2RAccess::RoomService::Tick(context, uiOwnsSpeech); lap("RoomService");
 	D2RAccess::PlaceService::Tick(context, uiOwnsSpeech); lap("PlaceService");
 	D2RAccess::TerrainService::Tick(context, uiOwnsSpeech); lap("TerrainService");
+	D2RAccess::KnownGroundService::Tick(); lap("KnownGroundService");
 	D2RAccess::FootstepService::Tick(); lap("FootstepService");
 	D2RAccess::WallSlideService::Tick(); lap("WallSlideService");
 	D2RAccess::GroundItemService::Tick(context, uiOwnsSpeech); lap("GroundItemService");

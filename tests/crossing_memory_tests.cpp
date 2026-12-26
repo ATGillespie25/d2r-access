@@ -19,6 +19,10 @@ int main() {
 	Check(nearer && nearer->x == 5300, "of two openings of a border the one nearer the player is given");
 	const auto same = CrossingMemory::Find(Game, ColdPlains, StonyField, {5410, 5220});
 	Check(same && same->x == 5400, "a crossing seen again a step away is the same opening");
+	const auto all = CrossingMemory::All(Game, ColdPlains, StonyField, {5290, 5200});
+	Check(all.size() == 2 && all[0].x == 5300 && all[1].x == 5400, "every opening of a border is given, nearest first");
+	Check(CrossingMemory::All(Game, ColdPlains, StonyField, {5290, 5200}, Radar::Position{5500, 5222}).front().x == 5400, "or nearest a point to go on to");
+	Check(CrossingMemory::All(Game, 2, StonyField, {}).empty(), "a border never seen has none");
 	Check(!CrossingMemory::Find(Game + 1, ColdPlains, StonyField, {5700, 5170}), "another game is another map");
 	CrossingMemory::Note(Game + 1, ColdPlains, {});
 	Check(!CrossingMemory::Find(Game, ColdPlains, StonyField, {5700, 5170}), "and the last game's crossings are gone");

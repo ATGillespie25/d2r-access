@@ -12,6 +12,7 @@ one on its near list, where the player's body fits as the game tests it (`Telepo
 five-cell cross on the live grid, mask 0x1C09, units' NO_PATH included), and in Duriel's Lair with
 nothing between (`TeleportAim::ClearLine`); on a tie the one nearer the straight line, then the
 shorter hop (`src/teleport_aim.cpp`, `tests/teleport_aim_tests.cpp`; the server's rule below).
+Toward a target, the landing is on [known ground](exploration.md#known-ground) only, except toward a player.
 Walls and water between do not count, as they do not for the skill. A hop that brings the player less than `MinHop` (3) nearer is "No open
 ground". A tap is one hop; the key held hops on, until one is refused.
 

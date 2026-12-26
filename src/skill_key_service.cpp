@@ -58,7 +58,7 @@ public:
 		else if (cast.away && SkillFacts::GoesAWay(cast.skill)) {
 			Play::Scene scene;
 			// A world that cannot be read says nothing about enemies.
-			if (!Play::Look(state_, scene, false, false, true) || !scene.read) {
+			if (!Play::Look(state_, scene, false, false, Play::Errand{.retreat = true}) || !scene.read) {
 				ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
 				return Went::Nowhere;
 			}

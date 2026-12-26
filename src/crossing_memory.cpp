@@ -38,14 +38,20 @@ void Note(uint64_t session, int level, const std::vector<Radar::LevelExit>& cros
 
 std::optional<Radar::Position> Find(uint64_t session, int level, uint32_t destination, Radar::Position near,
 	std::optional<Radar::Position> toward) {
+	const auto all = All(session, level, destination, near, toward);
+	return all.empty() ? std::nullopt : std::optional(all.front());
+}
+
+std::vector<Radar::Position> All(uint64_t session, int level, uint32_t destination, Radar::Position near,
+	std::optional<Radar::Position> toward) {
+	std::vector<Radar::Position> all;
 	std::lock_guard lock(g_mutex);
-	if (session != g_session) return std::nullopt;
-	const auto cost = [&](Radar::Position at) { return toward ? PassThrough::FromGate(at, *toward) : Distance(at, near); };
-	std::optional<Radar::Position> nearest;
+	if (session != g_session) return all;
 	for (const auto& known : g_crossings)
-		if (known.level == level && known.destination == destination
-			&& (!nearest || cost(known.position) < cost(*nearest))) nearest = known.position;
-	return nearest;
+		if (known.level == level && known.destination == destination) all.push_back(known.position);
+	const auto cost = [&](Radar::Position at) { return toward ? PassThrough::FromGate(at, *toward) : Distance(at, near); };
+	std::stable_sort(all.begin(), all.end(), [&](Radar::Position a, Radar::Position b) { return cost(a) < cost(b); });
+	return all;
 }
 
 void Clear() {

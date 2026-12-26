@@ -5,6 +5,7 @@
 #include "beacon_service.h"
 #include "combat_target.h"
 #include "generated/level_flags.h"
+#include "known_ground_service.h"
 #include "movement_service.h"
 #include "native_entities.h"
 #include "native_skill_bar.h"
@@ -64,12 +65,13 @@ std::vector<Position> FoesOf(const Scene& scene) {
 }
 
 // As far that way, or toward the target, as the skill reaches, on ground the player can stand on
-// (docs/teleport.md). Where it landed is TeleportProbe's to say.
+// (docs/teleport.md), and toward a target, as a walk to it, on ground they know. `away`: clear of the enemies, on any
+// ground. Where it landed is TeleportProbe's to say.
 bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Position>& way, bool away = false) {
 	const auto& strings = Strings::Current();
 	Scene scene;
 	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return false; }
-	const auto& world = scene.world;
+	auto& world = scene.world;
 	Entity target;
 	if (way) {
 		target.name = SpokenDirection::Of(*way, strings);
@@ -81,6 +83,8 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 		target = chosen->entity;
 		// An area border is aimed at where it is crossed, as a walk heads for it (BorderOf).
 		if (ZoneTransitions::Crosses(target)) (void)BeaconService::PlaceBorder(state.player, state.session, state.level, world, target);
+		// Judged by itself, as a walk that sets out: an earlier walk that went free is not this hop's.
+		if (target.kind != EntityRadar::Kind::Player) KnownGroundService::Limit(state, world, Play::Errand{&target, &target, false, true});
 	}
 	using TeleportAim::Outcome;
 	TeleportAim::Result aim;

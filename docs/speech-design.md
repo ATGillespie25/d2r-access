@@ -279,7 +279,8 @@ loudness hints at distance, while one ear has no hint of direction.
 - **Player:** "Raine, down, 20." Below half life: "Raine, down, 20. Life 40." "Dead, Raine, down, 20." In
   another area: the name, then `inArea`, no direction.
 - **Townsfolk:** "Akara, up, 12." With an exclamation mark overhead: "Quest, Akara, up, 12."
-- **Unexplored:** "Unexplored, up right, 30", measured to its near edge.
+- **Unexplored:** "Unexplored, up right, 30", measured to its near edge. Places that can be entered now come first. After a
+  refused walk the first is the place it named.
 - **No known way there** is the first detail: "Chest, left, 7. No known way." Only when the route search said no,
   not when it couldn't look.
 
@@ -302,8 +303,10 @@ Outcomes cut in, except during a held attack, where they wait.
 - **Accepted:** "Akara." Silent if named in the last 2 seconds, that is when a key chose it so lately.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area.
 - **Done:** "Used, Chest." "Picked up, Ist Rune." "450 gold", summed over 2 seconds.
-- **Blocked**, once replanning gives up: "Blocked, Akara."
-- **No known way:** "No known way, Den of Evil", whatever the command or cause.
+- **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over
+  ground the player knows. It follows, worded as K does, when it can be told: "Blocked, Den of Evil. Door, up, 4."
+- **No known way:** "No known way, Den of Evil", for what walls or unknown ground cut off, whatever the command. If exploring may open one, where to go
+  follows, worded as H does: "No known way, Den of Evil. Unexplored, up right, 30." The next H names that place first.
 - **Out of reach**, no line or path for an attack: "Out of reach, Fallen." Once per target per hold.
 - **Refused:** sent, but nothing changed within a second. "Refused, Chest", then the game's reason if it shows one.
   Also a weapon swap, or a skill without mana, once per hold.
