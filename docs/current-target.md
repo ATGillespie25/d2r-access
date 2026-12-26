@@ -98,7 +98,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 | Enemy, struck once | the character begins a blow or a cast, or the enemy is dead | nothing |
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
-character not walking, 3 for a level change, which has to load, and 2 for a pad; however long the character walks, 6
+character not walking, 5 for stairs or a portal, 3 for a border and 2 for a pad; however long the character walks, 6
 seconds end it. A thing counts as gone only when two looks in a row, 0.1 s apart, miss it. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
 connection may only have been late.
 

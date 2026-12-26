@@ -1,6 +1,7 @@
 #pragma once
 
 #include "entity_radar.h"
+#include "warp_guard.h"
 
 #include <cstdint>
 #include <optional>
@@ -61,7 +62,10 @@ bool FreesWay(Kind kind, Answer answer);
 
 // Policy, not game constants.
 inline constexpr uint64_t RefusedMs = 1000; // no sign for this long, the character standing at it
-inline constexpr uint64_t WayMs = 3000;     // a level has to load first
+// Not before the guard lets go: "Refused" invites another press, and a second warp while a slow level still
+// loads closes the game.
+inline constexpr uint64_t WayMs = WarpGuard::WaitMs;
+inline constexpr uint64_t BorderMs = 3000;  // nothing to guard: walked across, no use is sent
 inline constexpr uint64_t PadMs = 2000;     // 2026-10-02: a pad sent the player 0.25 to 0.6 s after the order
 inline constexpr uint64_t LongestMs = 6000; // however long the character is still walking up to it
 inline constexpr uint64_t LateMs = 2000;    // after "Refused" a slow connection may still deliver

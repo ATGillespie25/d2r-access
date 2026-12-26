@@ -150,7 +150,8 @@ void After() {
 	Check(DoneWith(Kind::Object, Answer::Used) && DoneWith(Kind::Item, Answer::PickedUp) && DoneWith(Kind::Item, Answer::Gone), "what was used, taken or lost is done with");
 	Check(!DoneWith(Kind::Strike, Answer::Quiet), "an enemy struck at is not");
 	for (const Kind kind : {Kind::Way, Kind::Object, Kind::Item}) Check(!DoneWith(kind, Answer::Refused), "what refused may be tried again");
-	Check(FreesWay(Kind::Way, Answer::Used) && FreesWay(Kind::Way, Answer::Refused), "folded open or refused, a way out is free again");
+	Check(FreesWay(Kind::Way, Answer::Used), "folded open, a way out is free again");
+	Check(!FreesWay(Kind::Way, Answer::Refused) && WayMs >= D2RAccess::WarpGuard::WaitMs, "refused, it is freed by the guard's own time, which is over by then");
 	Check(!FreesWay(Kind::Way, Answer::Quiet) && !FreesWay(Kind::Way, Answer::TookOver) && !FreesWay(Kind::Object, Answer::Used),
 		"taken, or not known, it is not, and a chest says nothing of it");
 }
