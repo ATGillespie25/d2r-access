@@ -45,6 +45,7 @@
 #include "steer_service.h"
 #include "target_service.h"
 #include "teleport_probe.h"
+#include "tutorial.h"
 #include "typing_guard.h"
 #include "walk_leg.h"
 #include "walk_orders.h"
@@ -399,6 +400,7 @@ void Tick(const D2RL::PluginContext* context) {
 	JumpService::Run(state, command);
 	SkillKeyService::Tick(state, g_requests, DirectionFrame::Heading(arrows), now);
 	KillNotice::Tick(state, now);
+	Tutorial::Carried(command);
 	switch (command) {
 	case Command::Act:        ActService::Begin(state, false, now); break;
 	case Command::ActInPlace: ActService::Begin(state, true, now); break;

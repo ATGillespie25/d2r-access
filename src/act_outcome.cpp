@@ -6,8 +6,8 @@ namespace D2RAccess::ActOutcome {
 namespace {
 uint64_t LimitOf(Kind kind) {
 	switch (kind) {
-	case Kind::Way:
-	case Kind::Border: return WayMs;
+	case Kind::Way:    return WayMs;
+	case Kind::Border: return BorderMs;
 	case Kind::Pad:    return PadMs;
 	default:           return RefusedMs;
 	}
@@ -50,7 +50,7 @@ bool DoneWith(Kind kind, Answer answer) {
 }
 
 bool FreesWay(Kind kind, Answer answer) {
-	return kind == Kind::Way && (answer == Answer::Used || answer == Answer::Refused);
+	return kind == Kind::Way && answer == Answer::Used;
 }
 
 void Watch::Start(Kind kind, uint64_t now) {

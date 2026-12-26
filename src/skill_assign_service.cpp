@@ -13,6 +13,7 @@
 #include "skill_assign.h"
 #include "skill_facts.h"
 #include "speech_strings.h"
+#include "tutorial.h"
 
 #include <optional>
 
@@ -69,6 +70,7 @@ void Tick(const D2RL::PluginContext* context, bool open, Play::Command command, 
 	std::string said;
 	for (const auto& change : g_watch.Look(slots, NativeWeaponSet::SecondSet().value_or(false))) {
 		AsyncLog::InfoF(context, "[skill-assign] slot %d: %d instead of %d", change.slot, change.skill, change.before);
+		if (change.skill >= 0) Tutorial::Post(Tutorial::Signal::SkillAssigned);
 		if (!said.empty()) said += ". ";
 		said += Say(change.slot, change.skill);
 		if (change.skill >= 0 && change.before >= 0)
@@ -76,7 +78,10 @@ void Tick(const D2RL::PluginContext* context, bool open, Play::Command command, 
 	}
 	const int slot = g_request.Slot(), skill = g_request.Skill();
 	switch (g_request.Tick(slots, g_had, now)) {
-	case SkillAssign::Request::Answer::Already: said = Say(slot, skill); break;
+	case SkillAssign::Request::Answer::Already:
+		said = Say(slot, skill);
+		Tutorial::Post(Tutorial::Signal::SkillAssigned);
+		break;
 	case SkillAssign::Request::Answer::Refused:
 		AsyncLog::InfoF(context, "[skill-assign] slot %d did not take %d", slot, skill);
 		said = Play::Format(Strings::Current().outcomeRefused, NativeSkillBar::SkillName(skill).c_str());

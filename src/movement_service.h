@@ -29,7 +29,7 @@ void End(const char* reason, bool halt);
 // A fight has the character from here on: its steps are CombatService's, in the mode's turn (Due).
 void StartFight();
 void StartSteer(); // the same for a key that walks while held: SteerService's
-// Whether what is under way looks again in this update.
+// Whether what is under way looks again in this update. Ends it when the player has died.
 bool Due(uint64_t now);
 // False, and said, when the game's own commands are not available.
 bool Ready();

@@ -15,6 +15,7 @@
 #include "spoken_direction.h"
 #include "steer_keys.h"
 #include "target_service.h"
+#include "tutorial.h"
 #include "walk_leg.h"
 #include "walk_orders.h"
 #include "wall_slide_service.h"
@@ -109,6 +110,7 @@ void Begin(Key key) {
 	g_refusals = 0;
 	g_waitUntil = 0;
 	AsyncLog::InfoF(g_context, "[steer] %s", Name(key));
+	Tutorial::Carried(key == Key::Toward ? Command::Toward : Command::Away);
 }
 
 void Unread(uint64_t now) {

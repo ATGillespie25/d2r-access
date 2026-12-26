@@ -75,6 +75,19 @@ int main() {
 		for (const Command once : D2RAccess::Play::Onces) Check(!D2RAccess::Play::IsHold(once), "nothing done once a press is a hold");
 	}
 	{
+		// As the keys are taken: a press goes on only when Down says it is one.
+		Requests requests;
+		int steps = 0;
+		const auto press = [&](Command jump) { if (requests.Down(jump, 'J')) requests.Post(jump); };
+		const auto update = [&] { while (requests.Take(true) != Command::None) ++steps; };
+		for (int repeat = 0; repeat < 30; ++repeat) { press(Command::LootNext); update(); }
+		Check(steps == 1, "a jump key held down steps once, whatever its repeats");
+		for (int tap = 0; tap < 5; ++tap) { requests.Up(Command::LootNext); press(Command::LootNext); update(); }
+		Check(steps == 6, "and each new press steps at once");
+		for (auto jump = Command::TargetNext; jump <= Command::TownNearest; jump = static_cast<Command>(static_cast<uint32_t>(jump) + 1))
+			Check(D2RAccess::Play::IsOnce(jump), "every jump is one step a press");
+	}
+	{
 		Requests requests;
 		requests.Post(Command::Swap);
 		requests.PostInPlay(Command::Explore);

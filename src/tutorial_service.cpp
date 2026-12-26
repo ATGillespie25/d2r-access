@@ -192,6 +192,11 @@ uint64_t g_due = 0, g_session = 0, g_lastPoll = 0;
 uint64_t g_speechEnd = 0; // when what the tutorial said should be over, guessed
 SpeechPriority::Pause g_pause{QuietMs, PatienceMs}; // a message waits for a pause in speech
 bool g_active = false, g_decided = false;
+// The device the steps are given for, taken when one is given: a controller that falls asleep must not
+// turn the lesson under way into the other device's.
+bool g_pad = false;
+bool g_hurry = false; // the player asked for the message to come: it does not wait for a pause in speech
+Tutorial::Signals g_did = 0; // lessons already practised out of turn, which count as states
 bool g_worldQuiet = false; // the world's sounds wait for their lesson (Tutorial::QuietWorld)
 // The question before a fresh character's tutorial: waiting for its moment, open, or answered "not
 // now" or "never" and closing; meanwhile the world's sounds and news wait, as the tutorial's do.
@@ -250,9 +255,9 @@ bool Pad() { return InputDirection::LeftStick().connected; }
 // The pad button the town portal is on, as the tester has it (LT X on a new character); empty when unbound.
 std::string PortalButton() { return SkillBarService::ButtonOf({TownPortalSkill, PortalScrollSkill, PortalTomeSkill}); }
 
-// The pad's words while a pad is connected, the keyboard's otherwise; places and things by the game's own names.
-std::string Render(const TutorialText::Lines& lines) {
-	const std::string_view text = Pad() ? lines.pad : lines.keys;
+// The pad's words or the keyboard's; places and things by the game's own names.
+std::string RenderFor(bool pad, const TutorialText::Lines& lines) {
+	const std::string_view text = pad ? lines.pad : lines.keys;
 	TutorialText::Names names{NativeEntities::LevelName(DenOfEvil), NativeEntities::LevelName(BloodMoor),
 		NativeEntities::LevelName(ColdPlains), Localization::Text(PortalTomeKey), Localization::Text(IdentifyTomeKey),
 		Localization::Text(GeneralSkillsKey), {}, Localization::Text(TradeKey)};
@@ -260,7 +265,9 @@ std::string Render(const TutorialText::Lines& lines) {
 	return TutorialText::Render(text, Texts(), InputDirection::RouteOnA(), names,
 		[](uint32_t glyph) { return std::string(ControllerText::Button(glyph)); }, RadarService::Enabled());
 }
+std::string Render(const TutorialText::Lines& lines) { return RenderFor(Pad(), lines); }
 const TutorialText::Lines& StepLines(Step step) { return Texts().steps[static_cast<size_t>(step)]; }
+Tutorial::Audience Audience() { return {g_pad, RadarService::Enabled()}; }
 
 void Push(Action action) {
 	if (g_queue.empty()) g_due = GetTickCount64() + action.delay;
@@ -337,8 +344,8 @@ const TutorialText::Lines* TaskAfterSounds(Step step) {
 }
 // A step's words; one that plays sounds also says how to hear them again.
 std::string StepText(Step step) {
-	auto text = Render(StepLines(step));
-	if (HasSounds(step)) text += " " + Render(g_waitSounds ? Texts().auditionWait : Texts().auditionAgain);
+	auto text = RenderFor(g_pad, StepLines(step));
+	if (HasSounds(step)) text += " " + RenderFor(g_pad, g_waitSounds ? Texts().auditionWait : Texts().auditionAgain);
 	return text;
 }
 void KeepCue(Cue cue) {
@@ -349,7 +356,7 @@ void KeepCue(Cue cue) {
 void KeepStep(Step step) {
 	g_history.Add(StepText(step));
 	for (auto& cue : SoundsOf(step)) KeepCue(std::move(cue));
-	if (const auto* task = TaskAfterSounds(step)) g_history.Add(Render(*task));
+	if (const auto* task = TaskAfterSounds(step)) g_history.Add(RenderFor(g_pad, *task));
 }
 
 // A step's message. One with sounds plays them, each after its name, then says what to do; the
@@ -362,7 +369,7 @@ void QueueStep(Step step, uint64_t delay, bool chime = true) {
 	if (step == Step::Shop) g_shopGiven = false;
 	if (auto cues = SoundsOf(step); !cues.empty()) {
 		Push({.kind = ActionKind::Audition, .delay = ReadMs(text), .cues = std::move(cues), .afterWords = true});
-		const auto task = Render(*TaskAfterSounds(step));
+		const auto task = RenderFor(g_pad, *TaskAfterSounds(step));
 		Message(task, 0);
 		if (step == Step::Sounds) {
 			Push({.kind = ActionKind::Do, .delay = ReadMs(task), .run = [] { g_worldQuiet = false; }, .afterWords = true});
@@ -370,7 +377,7 @@ void QueueStep(Step step, uint64_t delay, bool chime = true) {
 		}
 	}
 	// The quick way back, on the button the game bound it to (a tester, 2026-10-21).
-	if (step == Step::ReturnToTown && Pad() && !PortalButton().empty()) Message(Render(Texts().portalButton), 0, false);
+	if (step == Step::ReturnToTown && g_pad && !PortalButton().empty()) Message(RenderFor(true, Texts().portalButton), 0, false);
 	for (size_t at = queued; step == Step::Radar && at < g_queue.size(); ++at) g_queue[at].radar = true;
 }
 
@@ -443,7 +450,11 @@ void Stop() {
 
 void Begin(Step step, uint64_t arrival = ArrivalMs) {
 	g_active = true;
-	g_worldQuiet = step <= Step::Sounds;
+	g_pad = Pad();
+	g_hurry = false;
+	g_did = 0;
+	// Only the pad has a lesson on the world's sounds to keep them for.
+	g_worldQuiet = step <= Step::Sounds && Tutorial::Offered(Step::Sounds, Audience());
 	g_lesson = TutorialRecords::Given(g_key, LevelUpSuffix) ? Lesson::Given : Lesson::Waiting;
 	g_calmSince = 0;
 	g_toldSheet = g_toldTree = g_toldSwitch = g_toldToSheet = g_toldBind = false;
@@ -456,8 +467,8 @@ void Begin(Step step, uint64_t arrival = ArrivalMs) {
 	g_shopGiven = TutorialRecords::Given(g_key, ShopSuffix);
 	g_shopped = g_toldWaypoint = false;
 	g_guide.Start(step);
-	const bool radar = RadarService::Enabled();
-	g_guide.Skip(radar); // saved on the radar step, with the radar off now
+	// Saved on a step not given now: the radar's with the radar off, or the other device's.
+	g_guide.Skip(Audience());
 	step = g_guide.Current();
 	ClearHistory();
 	g_queue.clear();
@@ -468,11 +479,11 @@ void Begin(Step step, uint64_t arrival = ArrivalMs) {
 	const auto& texts = Texts();
 	// A resumed tutorial keeps the messages already given, unspoken, for reading back.
 	const bool fresh = step == Step::Vitals;
-	if (fresh) Message(Render(texts.welcome), arrival);
+	if (fresh) Message(RenderFor(g_pad, texts.welcome), arrival);
 	else {
-		g_history.Add(Render(texts.welcome));
+		g_history.Add(RenderFor(g_pad, texts.welcome));
 		for (size_t done = 0; done < static_cast<size_t>(step); ++done)
-			if (Tutorial::Offered(static_cast<Step>(done), radar)) KeepStep(static_cast<Step>(done));
+			if (Tutorial::Offered(static_cast<Step>(done), Audience())) KeepStep(static_cast<Step>(done));
 	}
 	QueueStep(step, fresh ? 0 : arrival, !fresh);
 	Save();
@@ -582,6 +593,7 @@ Tutorial::Signals States(const Lifecycle& state) {
 		if (*flags & (RewardPendingBit | PrimaryGoalBit | EntityRadar::QuestDoneBits)) states |= Bit(Signal::DenCleared);
 		if (*flags & EntityRadar::QuestDoneBits) states |= Bit(Signal::DenDone);
 	}
+	states |= g_did;
 	if (g_shopped) states |= Bit(Signal::Shopped);
 	// No skill point left. Not tied to the quest's flag: the game marked the Den done only at a later
 	// talk with Akara, after the point was spent (the user, 2026-11-02, 12:42 and 12:43). Unread is not
@@ -631,7 +643,7 @@ void WatchDialogue(const Lifecycle& state) {
 	if (g_guide.Current() != Step::Reward || g_toldShopInDialog || !DialogChoices()) return;
 	g_toldShopInDialog = true;
 	g_shopGiven = false; // the shop's lesson in the shop she opens
-	MenuMessage(Render(StepLines(Step::Shop)), DialogShown);
+	MenuMessage(RenderFor(g_pad, StepLines(Step::Shop)), DialogShown);
 	AsyncLog::InfoF(g_context, "[tutorial] the shop step said in Akara's menu for %s", g_name.c_str());
 }
 
@@ -761,7 +773,7 @@ void WatchLesson() {
 	// Not said in the tree (the point spent elsewhere, or not at all): said now, before the lesson ends.
 	if (!g_toldBind) Message(Render(texts.levelUpBind), AfterStepMs);
 	Message(Render(texts.levelUpDone), AfterStepMs);
-	if (!g_guide.Finished()) Message(Render(StepLines(g_guide.Current())), 0, false);
+	if (!g_guide.Finished()) Message(RenderFor(g_pad, StepLines(g_guide.Current())), 0, false);
 	AsyncLog::InfoF(g_context, "[tutorial] level-up lesson given to %s", g_name.c_str());
 }
 
@@ -831,7 +843,7 @@ void WatchKit(uint64_t now) {
 	g_kit = Kit::Given;
 	TutorialRecords::Give(g_key, InventorySuffix);
 	Message(Render(Texts().kitDone), AfterStepMs);
-	if (!g_guide.Finished()) Message(Render(StepLines(g_guide.Current())), 0, false);
+	if (!g_guide.Finished()) Message(RenderFor(g_pad, StepLines(g_guide.Current())), 0, false);
 	AsyncLog::InfoF(g_context, "[tutorial] inventory lesson given to %s", g_name.c_str());
 	(void)now;
 }
@@ -877,24 +889,27 @@ void TellLesson() {
 	AsyncLog::InfoF(g_context, "[tutorial] level-up lesson begins for %s", g_name.c_str());
 }
 
-void Advance() {
+// The next step, once this one is done or, by the player's own key, left.
+void Advance(bool done) {
+	g_pad = Pad();
 	g_guide.Advance();
-	const bool radar = RadarService::Enabled();
-	g_guide.Skip(radar);
+	g_guide.Skip(Audience());
 	// A step the player is already past is kept for reading back, not said (Tutorial::PassedBy).
 	while (g_guide.Passed(g_states)) {
 		KeepStep(g_guide.Current());
 		g_guide.Advance();
+		g_guide.Skip(Audience());
 	}
 	Save();
-	Push({ActionKind::StepDone, 0});
-	AsyncLog::InfoF(g_context, "[tutorial] step %u reached", static_cast<unsigned>(g_guide.Current()));
-	if (g_guide.Finished()) {
-		Message(Render(StepLines(Step::Finished)), AfterStepMs);
-		return;
-	}
-	// The pause is for the radar's sounds to die down.
-	QueueStep(g_guide.Current(), g_guide.Current() == Step::Sounds && radar ? SettleMs : AfterStepMs);
+	const auto step = g_guide.Current();
+	if (step > Step::Sounds) g_worldQuiet = false; // its lesson left before it let them in
+	if (done) Push({ActionKind::StepDone, 0});
+	AsyncLog::InfoF(g_context, "[tutorial] step %u reached%s", static_cast<unsigned>(step), done ? "" : ", the one before left");
+	const uint64_t delay = done ? AfterStepMs : 0;
+	if (g_guide.Finished()) Message(RenderFor(g_pad, StepLines(step)), delay);
+	// The longer pause is for the radar's sounds to die down.
+	else QueueStep(step, done && step == Step::Sounds && Audience().radar ? SettleMs : delay);
+	g_hurry = !done;
 }
 
 void Browse(Command command) {
@@ -906,11 +921,25 @@ void Browse(Command command) {
 	if (reading->edge == Tutorial::History::Edge::First) text = std::string(texts.firstMessage) + ". ";
 	if (reading->edge == Tutorial::History::Edge::Last) text = std::string(texts.lastMessage) + ". ";
 	text += reading->text;
-	ScreenReader::Speak(text, true);
+	// The answer to a key: it cuts in on the lesson too, which is otherwise said whole.
+	ScreenReader::Tell(text, {.kind = "tutorial", .interrupt = true, .first = true});
 	const uint64_t now = GetTickCount64();
 	g_speechEnd = now + text.size() * MsPerCharacter;
 	const auto sound = g_sounds.find(reading->at);
 	g_browseSound = sound == g_sounds.end() ? Later{} : Later{now + ReadMs(text), sound->second};
+}
+
+// "Next message", which also leaves a lesson: nothing the tutorial waits for can hold the player.
+void Next(uint64_t now) {
+	if (!g_active) { Browse(Command::Next); return; }
+	const auto forward = Tutorial::OnNext(g_history.AtNewest(), !g_queue.empty(), g_guide.Finished());
+	if (forward == Tutorial::Forward::Browse) { Browse(Command::Next); return; }
+	// The message being said is done with, and the next would wait behind it.
+	ScreenReader::Stop();
+	g_speechEnd = now;
+	if (forward == Tutorial::Forward::Leave) { Advance(false); return; }
+	g_due = now;
+	g_hurry = true;
 }
 
 // The settings list says the change itself; on, the next poll decides again.
@@ -992,9 +1021,12 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		}
 	}
 	Question(now);
-	if (g_active) g_guide.Notice(posted);
+	if (g_active) {
+		g_guide.Notice(posted);
+		g_did |= posted & (Bit(Signal::SkillAssigned) | Bit(Signal::SkillCast));
+	}
 	// The radar turned off on its own step: its words and sounds go, and the next step comes.
-	if (g_active && g_guide.Skip(RadarService::Enabled())) {
+	if (g_active && g_guide.Skip(Audience())) {
 		std::erase_if(g_queue, [](const Action& action) { return action.radar; });
 		g_audition.Reset();
 		if (!g_queue.empty()) g_due = now + g_queue.front().delay;
@@ -1012,6 +1044,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const bool inPlay = RadarUi::InPlay();
 	if (command != Command::None && inPlay) {
 		if (auditioning && command != Command::First) Steer(command, g_queue.front(), now);
+		else if (command == Command::Next) Next(now);
 		else Browse(command);
 	}
 	if (g_browseSound.play && Said(now, g_browseSound.due)) {
@@ -1041,10 +1074,11 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		const auto kind = g_queue.front().kind;
 		if (kind == ActionKind::Chime || kind == ActionKind::Keep) {
 			uint64_t waited = 0;
-			if (!g_pause.Due(now, ScreenReader::LastSpoken(), &waited)) break;
+			if (!g_hurry && !g_pause.Due(now, ScreenReader::LastSpoken(), &waited)) break;
 			if (waited) AsyncLog::InfoF(context, "[tutorial] no pause in speech for %llu ms: the message goes in line",
 				static_cast<unsigned long long>(waited));
 		}
+		if (kind != ActionKind::StepDone) g_hurry = false;
 		g_pause.heldSince = 0;
 		const Action action = std::move(g_queue.front());
 		g_queue.pop_front();
@@ -1053,7 +1087,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	}
 	if (!g_queue.empty() || !inPlay) return;
 	if (g_guide.Finished()) { Stop(); AsyncLog::InfoF(context, "[tutorial] finished for %s", g_name.c_str()); return; }
-	if (g_guide.Done(g_states)) Advance();
+	if (g_guide.Done(g_states)) Advance(true);
 	else if (LessonDue(now)) TellLesson();
 	else if (KitDue(now)) TellKit();
 	else if (GoldDue(now)) TellGold();

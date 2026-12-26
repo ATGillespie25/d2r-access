@@ -62,7 +62,7 @@ void Kinds() {
 	using namespace D2RAccess::GroundItemLayout;
 	Check(BodyOf(Attack1) == Body::Acting && BodyOf(Cast) == Body::Acting && BodyOf(Sequence) == Body::Acting, "blows and casts");
 	Check(BodyOf(D2RAccess::GroundItemLayout::Run) == Body::Moving && BodyOf(TownWalk) == Body::Moving && BodyOf(Neutral) == Body::Still && BodyOf(HitRecovery) == Body::Still
-		&& BodyOf(Dead) == Body::Down && BodyOf(99) == Body::Unknown, "walking, standing, down and what is no mode");
+		&& BodyOf(Death) == Body::Down && BodyOf(Dead) == Body::Down && BodyOf(99) == Body::Unknown, "walking, standing, down and what is no mode");
 }
 
 void Succeeds() {
@@ -97,6 +97,10 @@ void TimesOut() {
 	Check(Only(forever, Answer::Refused) && forever[0].second == LongestMs, "but does not go on for ever");
 	const auto late = Run(Kind::Object, 9000, [](Sight& s, uint64_t after) { if (after >= 2000) s.there = false; });
 	Check(late.size() == 2 && late[0].first == Answer::Refused && late[1].first == Answer::Used, "a slow connection's answer mends it");
+	const auto pad = [](uint64_t at) { return Run(Kind::Pad, 9000, [at](Sight& s, uint64_t after) { s.jumped = after >= at; }); };
+	const auto slow = pad(PadJumpMs - Step);
+	Check(slow.size() == 2 && slow[0].first == Answer::Refused && slow[1].first == Answer::Quiet, "so does a slow pad's jump, as long as one is looked for");
+	Check(Only(pad(PadJumpMs + Step), Answer::Refused), "and no longer");
 	Check(Only(Run(Kind::Object, 9000, [](Sight& s, uint64_t after) { if (after >= RefusedMs + LateMs + Step) s.there = false; }), Answer::Refused),
 		"much later it is another's doing");
 	Check(Only(Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { if (after >= 2000) s.there = false; }), Answer::Refused), "and an item another took is not said twice");
@@ -146,7 +150,8 @@ void After() {
 	Check(DoneWith(Kind::Object, Answer::Used) && DoneWith(Kind::Item, Answer::PickedUp) && DoneWith(Kind::Item, Answer::Gone), "what was used, taken or lost is done with");
 	Check(!DoneWith(Kind::Strike, Answer::Quiet), "an enemy struck at is not");
 	for (const Kind kind : {Kind::Way, Kind::Object, Kind::Item}) Check(!DoneWith(kind, Answer::Refused), "what refused may be tried again");
-	Check(FreesWay(Kind::Way, Answer::Used) && FreesWay(Kind::Way, Answer::Refused), "folded open or refused, a way out is free again");
+	Check(FreesWay(Kind::Way, Answer::Used), "folded open, a way out is free again");
+	Check(!FreesWay(Kind::Way, Answer::Refused) && WayMs >= D2RAccess::WarpGuard::WaitMs, "refused, it is freed by the guard's own time, which is over by then");
 	Check(!FreesWay(Kind::Way, Answer::Quiet) && !FreesWay(Kind::Way, Answer::TookOver) && !FreesWay(Kind::Object, Answer::Used),
 		"taken, or not known, it is not, and a chest says nothing of it");
 }

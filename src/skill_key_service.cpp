@@ -22,6 +22,7 @@
 #include "steer_service.h"
 #include "target_service.h"
 #include "teleport_probe.h"
+#include "tutorial.h"
 
 #include <atomic>
 #include <bitset>
@@ -96,6 +97,8 @@ void Look(const Lifecycle& state, const Play::Requests& requests, uint64_t now) 
 void Given() {
 	g_gate.Sent(g_now.ms);
 	g_restore.Cast(g_now.ms);
+	// The act key's blow is no skill key's.
+	if (g_phase != Phase::Idle) Tutorial::Post(Tutorial::Signal::SkillCast);
 }
 
 // The key has done its work; held on, it does nothing more.

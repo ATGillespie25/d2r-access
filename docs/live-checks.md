@@ -181,6 +181,26 @@ Set the game's NPC Speech option (Options, Sound) before each part.
   how the mod can tell that chat is open ([what they mean](keyboard-keys.md#while-a-text-is-typed)). If something
   did walk, the last of them shows which sign was missing.
 
-## The tutorial with the radar off
+## The tutorial
 
-- Start a new character and accept the tutorial. It skips the radar and carries on.
+Use a new level 1 character, alone in the game, with the radar off. For 1 to 9 touch only the keyboard.
+
+1. Press Enter twice at the question. The welcome is heard whole, after the area's name. It names Alt+K, Alt+L and Alt+J.
+   Listen for whether the key names sound right in your screen reader, such as "Alt plus K" and "semicolon".
+2. Press Z. The step-done sound, then the lesson on choosing. Press apostrophe until you hear Warriv: the lesson is passed on
+   his name, and nobody has moved. Is he among the first?
+3. Press F. You walk up to him, he speaks, and Escape closes the dialogue. The next lesson waits until it is shut.
+4. Press K, then go to Akara with apostrophe and F. In the lesson on leaving the camp, the monsters' sounds play after their names;
+   Alt+K plays the last one again and waits, Alt+L goes on.
+5. Go to the Blood Moor with L and F. The area is loaded before the next words, and H and then F pass the lesson.
+6. Kill a monster with Tab and F, then press J with nothing on the ground: "No loot", and the lesson is passed.
+7. On the lesson about putting a skill on a key, press Alt+L while it is being said. It falls silent, the next lesson begins, and there is no
+   step-done sound. Press Alt+L again twice quickly: each press brings the next message at once.
+8. Once the skill keys, W and S are merged: each of those three lessons is passed by doing what it says.
+9. In the Den, clear it, take the town portal with L and F, and go on to the end. Every lesson after the reward can be done as it says:
+   buy with D, spend the point with A, open the waypoint with L and F.
+10. Leave the game in the middle and come back: the tutorial takes up the same lesson, and Alt+K reads the ones before it.
+11. With the controller, on another new character: the lessons are the scanner's, the route's and the beacon's, and no key is
+    named. It skips the radar. BACK + right stick right on the newest message leaves the step.
+12. Begin with the controller and touch the keyboard, then the other way round. The lesson under way stays on its device, and the
+    next is for the one in use.
