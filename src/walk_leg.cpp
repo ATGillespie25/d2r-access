@@ -57,7 +57,7 @@ bool Walk::Led(const Lifecycle& state, const Scene& scene, const Entity& target,
 }
 
 Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
-	const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now) {
+	const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now, bool standing) {
 	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
 	const int margin = Margin(target);
 	Beacon::Settings settings;
@@ -94,7 +94,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	AutoWalk::Settings walking;
 	walking.layer = layer;
 	if (chase_) walking.headwayMs = 0;
-	const auto step = walker_.Tick(scene.world, route.path, now, walking, remaining);
+	const auto step = walker_.Tick(scene.world, route.path, now, walking, remaining, standing);
 	if (step.event == AutoWalk::Event::Blocked) {
 		static constexpr const char* Stalls[] = {"", "no ground covered", "wandering round one spot", "no nearer"};
 		AsyncLog::InfoF(g_context, "[keyboard] walk: blocked, %s, at %.0f,%.0f, last order %.0f,%.0f, %.0f steps left (%s)",
@@ -103,7 +103,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		return Progress::Blocked;
 	}
 	if (step.event == AutoWalk::Event::Order) {
-		if (ordered_ && step.order.x == lastOrder_.x && step.order.y == lastOrder_.y && Distance(scene.world.player, orderFrom_) < 1)
+		if (step.stall != AutoWalk::Stall::None && ordered_ && step.order.x == lastOrder_.x && step.order.y == lastOrder_.y && Distance(scene.world.player, orderFrom_) < 1)
 			WalkOrders::LogStall(scene.world, step.order);
 		ordered_ = true;
 		lastOrder_ = step.order;

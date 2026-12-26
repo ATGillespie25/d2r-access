@@ -18,6 +18,7 @@ using Play::Lifecycle;
 inline constexpr uint64_t StuckMs = 1000;
 
 void Register(const D2RL::PluginContext* context);
+void Dropped(); // the character cannot act: the last order was lost, not refused by the ground
 void EnterLevel();
 // False when the game did not take the order.
 bool Order(const Lifecycle& state, const Radar::World& world, Radar::Position order, uint64_t now);

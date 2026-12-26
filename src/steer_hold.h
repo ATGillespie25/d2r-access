@@ -41,6 +41,7 @@ struct Turn {
 		LetGo, // the hold's walking ends
 		CutFight, // the held fight ends, so that it gives no more casts; the hold's turn comes after the last
 		Take,  // the hold has the character from here on
+		Look,  // the character is free to act again: the way is looked for at once
 	};
 	Do what = Do::Nothing;
 	bool pressed = false; // Take: the key has just gone down, so it answers for itself
@@ -59,6 +60,9 @@ public:
 	Turn Take(const Now& now);
 	void Drop();
 	Key Doing() const { return doing_; }
+	// What the character was about at the last Take.
+	bool Busy() const { return body_ == Body::Busy; }
+	bool Standing() const { return body_ == Body::Standing; }
 	// Once after a hold ended that had cut a held fight short.
 	bool GaveBack();
 	// The character may be walking on an order of the hold's. Stand: it is to stand still; true when that
@@ -119,6 +123,7 @@ private:
 	Key late_ = Key::None; // pressed during a cast, and still to have its turn
 	uint64_t session_ = 0;
 	int level_ = 0;
+	Body body_ = Body::Unknown;
 	bool moving_ = false;
 	uint64_t owedSince_ = 0; // since when nothing but the outcome of an order is waited for
 	bool cutFight_ = false, gaveBack_ = false;

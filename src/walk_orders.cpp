@@ -174,6 +174,8 @@ void LogStall(const Radar::World& world, Position order) {
 		order.x, order.y, world.player.x, world.player.y, world.walkingMask, cells.c_str());
 }
 
+void Dropped() { g_moveOrder = g_moveFrom = {-1, -1}; }
+
 void EnterLevel() {
 	// Another level's cells: what would not come off there, and where the character last stuck.
 	g_kept.clear();

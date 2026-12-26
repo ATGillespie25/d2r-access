@@ -191,6 +191,18 @@ void Leaving() {
 	Check(!play.hold.Leave(false), "nor one that something else sent on its way");
 }
 
+void Struck() {
+	Play play;
+	play.now.body = Body::Busy;
+	Check(play.Press(&Keys::away).what == Do::Take && play.hold.Busy(), "a key pressed in the middle of a blow is taken at once");
+	Check(play.Update().what == Do::Nothing, "it waits for the end of it");
+	play.now.body = Body::Standing;
+	Check(play.Update().what == Do::Look && play.hold.Standing(), "and looks in the very update that frees the character");
+	Check(play.Update().what == Do::Nothing, "once");
+	play.now.body = Body::Unknown;
+	Check(play.Update().what == Do::Nothing && !play.hold.Standing() && !play.hold.Busy(), "what cannot be read is neither");
+}
+
 void Dying() {
 	{
 		using namespace GroundItemLayout;
@@ -241,6 +253,17 @@ void Casting() {
 		play.Release(&Keys::away);
 		play.Update();
 		Check(play.now.owner == Owner::Fight, "the fight goes on when it comes up");
+	}
+	{
+		Play play{.fightHeld = true};
+		play.Begins(Owner::Fight);
+		play.now.casting = true;
+		play.now.body = Body::Busy;
+		const Turn turn = play.Press(&Keys::away);
+		Check(turn.what == Do::Take && turn.pressed && play.hold.Busy(), "with the cast seen under way it answers at once");
+		play.now.casting = false;
+		play.now.body = Body::Standing;
+		Check(play.Update().what == Do::Look, "and goes when that is over");
 	}
 	{
 		Play play;
@@ -369,6 +392,7 @@ int main() {
 	Acting();
 	Casting();
 	Leaving();
+	Struck();
 	Dying();
 	Borders();
 	Toward();
