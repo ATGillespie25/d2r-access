@@ -743,7 +743,9 @@ by the user, 2026-10-31.
 
 ## Keyboard only, tested end to end — 2026-11-03
 
-Players reported that the keyboard "does not work", and one that H says no unexplored areas. Tested
+Players reported that the keyboard "does not work", and one that H says no unexplored areas. The keys
+and words below are those of that day: H walked to unexplored ground, D used a thing, and A held
+attacked. Tested
 live with the user's paladin, no pad connected, from the title screen to the Blood Moor and back:
 the character list, Play, the scanner (PageUp/PageDown, Ctrl+PageUp/PageDown, Home), Z, X, Ctrl+Y,
 the arrows (a walk of two seconds moved the exit's distance from 129 to 136), Shift+Home to Akara
@@ -918,8 +920,8 @@ matches and the native fallback reads them. It said `FloorItemDisplayLimitSlider
 
 ### The pointer at rest
 
-Between the skill buttons was over the HUD, and there a skill key's press is lost **when Quick Cast
-is on**: the message goes to the UI first and `PanelManager+0xB8` says it was taken (`0x8460D0`, read
+Between the skill buttons was over the HUD, and there the press of one of the game's skill keys (F1
+to F8) is lost **when Quick Cast is on**: the message goes to the UI first and `PanelManager+0xB8` says it was taken (`0x8460D0`, read
 by the dispatcher at `0x120327`), so the handler is not called. Its release still is. MEASURED, the
 same keys and the option on: `quick pressed=0` alone with the pointer at 1282,1389, `pressed=1
 accepted=1` at 4,1436 and over the world. With the option off the key selected from anywhere.
@@ -940,7 +942,7 @@ while it plays, and Escape skips it as before.
 
 Run end to end on a new Necromancer in Spanish, the option on: Warriv and Akara by scanner and D, the
 Den of Evil in the quest log, Blood Moor, two kills, a skeleton from the bound key and one from W
-(usable corpses 2 to 1), "Cadáveres usables cerca: 0" from both with none near.
+(then the right skill's key; usable corpses 2 to 1), "Cadáveres usables cerca: 0" from both with none near.
 - **Not reproduced:** a player's Fire Bolt reading no tooltip until it had a point. Read in order on
   a level 3 Sorceress with a point to spend, Spanish and English, autodetail on and off, from the
   tab, from below and from beside. If it comes again, look for `[interaction] held back a skill
@@ -1079,7 +1081,8 @@ shut (M kept), planning again|nothing new to plan round`. Not tried live yet.
 ## An item left in hand, said in play — 2026-12-05
 
 A tester (email, 1.0.31): "keyboard interaction stopped mid-session" and stayed stopped through
-restarts, a settings reset and a deleted `Settings.json`: A on inventory items did nothing and D on
+restarts, a settings reset and a deleted `Settings.json`: A on inventory items did nothing and D, then
+the use key, on
 Warriv sent the talk command (`[actions] interact with: command 0x2F`) without a dialogue. An item
 was in hand; once it was put down everything worked. MEASURED live 2026-12-05 21:2x (yarkey, Kurast
 Docks): the game keeps the item in hand through Save and Exit, into the next game. The mod said
@@ -1089,13 +1092,14 @@ still holding it, so it is the save keeping the hand, not an item coming back af
 **As built** (`src/hand_notice.cpp`, string `itemInHandWorld`, 13 locales): in play
 (no panel up), checked every 500 ms, the first time 4 s after entering a game so the level's name
 and the difficulty news, which interrupt, are said first; said once each time the hand fills: on
-entering a game with it, on closing the inventory with it. It is "Holding, <item>" since 2026-12-26: while you hold
-something, the game lets you neither talk nor use things until it is placed in the inventory. D said again when it reaches its target
-with an item in hand (interrupting). Log: `[keyboard] item in hand in play` / `on use`. Not tied to
-`hand-speech`: it explains why A and D do nothing. The item is not moved for the player.
+entering a game with it, on closing the inventory with it. It is "Holding, <item>" since 2026-12-26:
+while you hold something, the game lets you neither talk nor use things until it is placed in the
+inventory. The use key says it again when it reaches its target with an item in hand (interrupting).
+Log: `[keyboard] item in hand in play` / `on use`. Not tied to `hand-speech`: it explains why using
+things does nothing. The item is not moved for the player.
 Heard in the log live: closing the inventory with the Tome of Identify, and entering a game with it
 after Save and Exit (queued after "Entrando en los Muelles de Kurast" and the difficulty news).
-Not run: D on an NPC with an item in hand.
+Not run: using an NPC with an item in hand.
 
 ## Tab's list and the way back — 2026-12-08
 
