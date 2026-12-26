@@ -161,6 +161,8 @@ If you press F or a skill key while you hold W or S, that is done first, and the
 
 After F you hear what came of it: "Used", "Picked up", "Arrived", "Gone", "Blocked", "No known way", "Out of reach" or "Refused", with the name. "Refused" means that the game did not do it, for example with a full inventory or too little mana. When a conversation, a panel or a new area opens, you hear that instead.
 
+Walks only cross ground that you or your party have explored, or that has been on your screen. If the way leads through anything else, you stay put and hear "No known way", often with the unexplored place to try first; H then chooses that place and F walks there. Teleporting toward what you chose keeps to the same ground. Walking to another player isn't limited, and neither are the arrows or S.
+
 **Everything else in play.**
 
 | Key | What it does |
@@ -297,6 +299,7 @@ The in-game switches are in the Ctrl+S list (BACK+RB on the controller), in grou
 - **Party member low life alerts** (Alerts, on): a friend under a quarter of their life is named once.
 - **Buff expiration** (Alerts) plays a short descending chime by default. Choose speech to hear which buffs ended, both for sound and names, or off for silence. Preview it in the Sound glossary. Renewing a buff or replacing one armor with another stays quiet.
 - **Directions** (Navigation): arrow keys (the default), compass points or clock hours, for every direction the mod says. A choice you made before is kept.
+- **Walk over unexplored ground** (Navigation, off): turn it on and walks cross ground nobody has explored yet.
 - **Route turn prompts** (Navigation, on): the next leg of a route you asked for, said at each turn.
 - **Route total distance** (Navigation, on): turn it off and a route says only its legs, without the whole length first.
 - **Route legs** (Navigation, on): turn it off and a route says only its target and its whole length, without the legs ("right, 11; then ...").

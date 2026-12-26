@@ -23,7 +23,7 @@ In play:
 | Tab, Shift+Tab | next / previous monster |
 | F | act on the current target; with none, walk up to the nearest usable thing and use it |
 | Shift+Home | walk to the current target, over [known ground](exploration.md#known-ground) |
-| H | walk to the nearest unexplored area |
+| H | choose the next [unexplored place](keyboard-keys.md); F or Shift+Home walks there |
 | Ctrl+R | retreat: walk back to the way you came into the level, and stop beside it |
 | End | stop; with nothing under way, let go of the target |
 | Ctrl+Y | the ways out of this room |
