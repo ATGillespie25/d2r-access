@@ -32,6 +32,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.
 - `docs/engine-facts.md` was distilled from upstream's notes; addresses marked unchecked are unproven on 3.4.
+- We can't make a release yet: the script needs a local D2RLoader copy and upstream's private installer. Before
+  the first one, decide whether to have an installer at all, and check that we may redistribute D2RLoader.
 
 Reported in upstream's notes or found by reading, not reproduced here:
 

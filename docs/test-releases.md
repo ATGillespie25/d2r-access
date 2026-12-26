@@ -3,22 +3,24 @@
 Testers who cannot build download one ZIP with everything needed to play, extracted over the
 game folder. The newest one is always at:
 
-<https://github.com/Ali-Bueno/d2r-access/releases/latest/download/D2RAccess.zip>
+<https://github.com/ATGillespie25/d2r-access/releases/latest/download/D2RAccess.zip>
 
-The repository is private, so the link works only for a signed-in GitHub account with access.
+This fork has no releases yet, so the link answers 404 until the first one is published.
 
 ## Publishing one
 
 ```powershell
-.\tools\test-release.ps1 -NewsFile <news.txt>   # build, test, package, publish
-.\tools\test-release.ps1 -NoPublish              # same, but stop at the local ZIP and installer
-.\tools\test-release.ps1 -Version 1.0            # a numbered release: tag 1.0, title "D2R Access 1.0"
+.\tools\test-release.ps1                                  # build, test, package; publishes nothing
+.\tools\test-release.ps1 -NewsFile <news.txt> -Publish    # the same, then publish
+.\tools\test-release.ps1 -Version 1.0 -Publish            # a numbered release: tag 1.0, title "D2R Access 1.0"
 ```
 
 The script builds `HEAD` in `build/test-release/cmake`, whose deploy step points at
-`build/test-release/deploy`, so the plugin installed in the game is left alone. It refuses to
-publish while build inputs (`src`, `cmake`, `sounds`, `third_party`, …) have uncommitted changes
-or `HEAD` is not pushed. Every ZIP entry is checked against its source before publishing.
+`build/test-release/deploy`, so the plugin installed in the game is left alone, and tests it with
+`test.ps1`. It publishes only with `-Publish`, always to `ATGillespie25/d2r-access`, and then
+refuses while build inputs (`src`, `cmake`, `sounds`, `third_party`, …) have uncommitted changes,
+`HEAD` is not pushed to `origin`, or the installer's `configs/d2r.toml` does not name that
+repository. Every ZIP entry is checked against its source before publishing.
 
 It also builds the installer ([release launch](release-launch.md)) from `D:\code\tools\mod-installer`
 (`-InstallerDir`) with `MOD_CONFIG=d2r`, refuses to publish while that repo has uncommitted
@@ -37,7 +39,7 @@ prereleases. The asset name never changes, so the link above stays valid.
 | Entry | Source |
 |---|---|
 | `D2RLoader.exe`, `D2RCore.dll`, `d2rloader.mpq` | `-LoaderDir`, default `../loader-backups/1.4.1-beta` (kept out of the repo) |
-| `msvcp140.dll`, `msvcp140_atomic_wait.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` | newest `VC/Redist/MSVC/<version>/x64/Microsoft.VC*.CRT` of Build Tools 2022 |
+| `msvcp140.dll`, `msvcp140_atomic_wait.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` | newest `VC/Redist/MSVC/<version>/x64/Microsoft.VC*.CRT` of the Visual Studio that `vswhere` reports |
 | `d2rloader/plugins/d2rl-d2r-access.dll`, `d2rloader/plugins/d2r-access/prism/` (`prism.dll` and its [Wine bridges](proton.md)) | the build, `third_party/prism/bin` |
 | `README.html`, `GUIDE.html` | `packaging/README.md` and `GUIDE.md`, rendered by PowerShell's `ConvertFrom-Markdown` (English; `-NewsFile` becomes the README's "What's new" section and the release notes) |
 | `licenses/` | `LICENSE`, `third_party/prism/LICENSES`, the loader's `THIRD_PARTY_NOTICES.txt` (1.4.0-beta on) |

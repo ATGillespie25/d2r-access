@@ -1,5 +1,6 @@
 # Build, test and package the complete tester ZIP (plugin, D2RLoader, VC++ runtime) and the
-# installer, then publish both as the latest GitHub release. See docs/test-releases.md.
+# installer. Only with -Publish are they also published, as the latest release of this fork's
+# GitHub repository. See docs/test-releases.md.
 #Requires -Version 7
 param(
 	[string]$LoaderDir = (Join-Path $PSScriptRoot "..\..\loader-backups\1.4.1-beta"),
@@ -8,10 +9,14 @@ param(
 	# A numbered release (1.0, 1.0.1, 1.1): its tag, which the plugin speaks at start and the launcher's
 	# update check reads as newer than every dated build. Without it, a dated test build (test-YYYY-MM-DD[-N]).
 	[string]$Version,
-	[switch]$NoPublish
+	[switch]$Publish
 )
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "find-tools.ps1")
 $root = Split-Path $PSScriptRoot
+# Named here because gh, left to guess, picks the upstream remote in this checkout.
+$repo = "ATGillespie25/d2r-access"
+$repoUrl = "https://github.com/$repo.git"
 $out = Join-Path $root "build\test-release"
 $buildDir = Join-Path $out "cmake"
 $stage = Join-Path $out "package"
@@ -21,7 +26,6 @@ $zip = Join-Path $out "D2RAccess.zip"
 $legacyPrism = "d2rloader/plugins/d2r-access/prism.dll"
 $installer = Join-Path $out "D2RAccessInstaller.exe"
 $pluginDll = "d2rl-d2r-access.dll"  # OUTPUT_NAME in CMakeLists.txt
-$vcRedist = "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Redist\MSVC"
 $runtimeDlls = "msvcp140.dll", "msvcp140_atomic_wait.dll", "vcruntime140.dll", "vcruntime140_1.dll"
 # No config files: the loader writes d2rloader.toml and d2r-access.toml when missing, and an
 # update extracted on top must keep the player's own (docs/test-releases.md).
@@ -50,15 +54,20 @@ try {
 	$commit = git rev-parse HEAD
 	$short = git rev-parse --short HEAD
 	$changed = git status --porcelain -- $buildInputs
-	if ($changed -and -not $NoPublish) { throw "Commit the build inputs first:`n$($changed -join "`n")" }
+	if ($changed -and $Publish) { throw "Commit the build inputs first:`n$($changed -join "`n")" }
 	if ($changed) { Write-Warning "Uncommitted build inputs: the package will not match $short." }
-	if (-not $NoPublish -and -not (git branch -r --contains $commit)) { throw "Push $short before publishing." }
+	if ($Publish -and -not (git branch -r --list "origin/*" --contains $commit)) { throw "Push $short to origin before publishing." }
 	$InstallerDir = (Resolve-Path $InstallerDir).Path
 	$installerChanged = git -C $InstallerDir status --porcelain
-	if ($installerChanged -and -not $NoPublish) { throw "Commit the installer first ($InstallerDir):`n$($installerChanged -join "`n")" }
+	if ($installerChanged -and $Publish) { throw "Commit the installer first ($InstallerDir):`n$($installerChanged -join "`n")" }
+	# The installer downloads the release its config names; upstream's would install upstream's mod.
+	if ($Publish -and -not (Select-String -LiteralPath (Join-Path $InstallerDir "configs\d2r.toml") -SimpleMatch $repo -Quiet)) {
+		throw "The installer's configs\d2r.toml does not name $repo."
+	}
 
 	$LoaderDir = (Resolve-Path $LoaderDir).Path
 	$loaderVersion = Split-Path $LoaderDir -Leaf
+	$vcRedist = Join-Path (Find-VisualStudio) "VC\Redist\MSVC"
 	$crt = Get-ChildItem $vcRedist -Directory | Where-Object { $_.Name -as [version] } |
 		Sort-Object { [version]$_.Name } | Select-Object -Last 1 |
 		ForEach-Object { Get-ChildItem (Join-Path $_.FullName "x64") -Directory -Filter "Microsoft.VC*.CRT" }
@@ -67,7 +76,7 @@ try {
 	# The tag is chosen first: the plugin speaks it at start. A failed query is no answer (GitHub said
 	# "repository is disabled" for a few seconds after the repo turned public).
 	function Test-RemoteTag([string]$Name) {
-		$found = git ls-remote --tags origin "refs/tags/$Name"
+		$found = git ls-remote --tags $repoUrl "refs/tags/$Name"
 		if ($LASTEXITCODE) { throw "Could not read GitHub's tags (git ls-remote failed)." }
 		[bool]$found
 	}
@@ -86,7 +95,7 @@ try {
 	# A separate build tree whose deploy step points away from the game install.
 	& (Join-Path $root "build.ps1") -BuildDir $buildDir -GameDir (Join-Path $out "deploy") -Release $tag
 	if ($LASTEXITCODE) { throw "Build failed." }
-	ctest --test-dir $buildDir --output-on-failure
+	& (Join-Path $root "test.ps1") -BuildDir $buildDir
 	if ($LASTEXITCODE) { throw "Tests failed." }
 	# The installer (docs/release-launch.md) comes from its own repo, built with this mod's config.
 	$env:MOD_CONFIG = "d2r"
@@ -116,7 +125,6 @@ try {
 	Copy-Item "third_party\prism\LICENSES" (Join-Path $stage "licenses\prism") -Recurse
 	if (Get-ChildItem $stage -Recurse -Filter *.toml) { throw "A config file is staged; an update would overwrite the player's settings." }
 
-	$repo = gh repo view --json nameWithOwner -q .nameWithOwner
 	$latestUrl = "https://github.com/$repo/releases/latest/download/$(Split-Path $zip -Leaf)"
 	$installerUrl = "https://github.com/$repo/releases/latest/download/$(Split-Path $installer -Leaf)"
 	$news = if ($NewsFile) { (Get-Content $NewsFile -Raw -Encoding utf8).Trim() -replace "`r`n", "`n" } else { "" }
@@ -141,7 +149,7 @@ try {
 	} finally { $archive.Dispose() }
 	$zipHash = (Get-FileHash $zip).Hash.ToLower()
 	Write-Host "$zip`n$entryCount entries, $((Get-Item $zip).Length) bytes, SHA-256 $zipHash`n$installer"
-	if ($NoPublish) { return }
+	if (-not $Publish) { Write-Host "Not published. Run with -Publish to release $tag to $repo."; return }
 
 	$notes = @(
 		"$(if ($Version) { "D2R Access $Version" } else { "Test build" }) with the complete package: the mod (commit $short), D2RLoader $loaderVersion and the Visual C++ runtime."
@@ -160,7 +168,7 @@ try {
 	$manifest = [ordered]@{ tag = $tag; asset = (Split-Path $zip -Leaf); sha256 = $zipHash; notes = $news } | ConvertTo-Json
 	[IO.File]::WriteAllText($releaseJson, $manifest, [Text.UTF8Encoding]::new($false))
 	# The pages on their own too: the installer's guide and README buttons open them before the mod is installed.
-	gh release create $tag $zip $installer $releaseJson (Join-Path $stage "README.html") (Join-Path $stage "GUIDE.html") --target $commit --title $title --notes-file $releaseNotes --latest
+	gh release create $tag --repo $repo $zip $installer $releaseJson (Join-Path $stage "README.html") (Join-Path $stage "GUIDE.html") --target $commit --title $title --notes-file $releaseNotes --latest
 	if ($LASTEXITCODE) { throw "Publishing failed." }
 	Write-Host "Published $tag. Always-latest link: $latestUrl"
 } finally {

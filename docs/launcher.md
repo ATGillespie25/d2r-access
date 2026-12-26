@@ -211,6 +211,9 @@ Port of the Path of Exile 2 launcher's updater. Sources: `launcher_update.*` (fl
 (WinHTTP, BCrypt SHA-256), `launcher_install.*` (copy with rollback), `update_logic.*` (pure, tested by
 `tests/launcher_update_tests.cpp`). Boxes: the `launcherUpdate*` fields of `src/speech_strings.h`.
 
+Updates come only from this fork's releases (`ATGillespie25/d2r-access`), never upstream's. While it
+has none, the check gets HTTP 404, logs it and starts the game without a box or speech.
+
 Flow, at each start before the license step:
 
 1. Skipped, logged, when the launcher has no tag (a dev build: `D2R_ACCESS_RELEASE` empty, set by

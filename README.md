@@ -6,6 +6,10 @@ the Windows voice) via [PRISM](https://github.com/ethindp/prism), and spatial so
 cannot: walls and passages, loot, exits, chests, doors, monsters. It is played with a controller or
 the keyboard, in any of the game's thirteen languages.
 
+This is an independent fork of [Ali Bueno's mod](https://github.com/Ali-Bueno/d2r-access), with
+thanks for the work it builds on. It is headed toward scanner-driven play and has no releases of
+its own yet.
+
 ## Status: the whole game is playable
 
 Several testers playing by screen reader have taken characters through the complete game with this
@@ -34,8 +38,8 @@ on anything that sounds wrong are welcome.
 ### Install and update
 
 1. Close the game.
-2. Download the [complete package](https://github.com/Ali-Bueno/d2r-access/releases/latest/download/D2RAccess.zip)
-   (the mod, D2RLoader and the Visual C++ runtime).
+2. Download upstream's [complete package](https://github.com/Ali-Bueno/d2r-access/releases/latest/download/D2RAccess.zip)
+   (Ali Bueno's build of the mod, not this fork's, with D2RLoader and the Visual C++ runtime).
 3. Extract everything into the game folder, the one that has `D2R.exe`, replacing files if asked.
    Do not rename or replace `D2R.exe`.
 
@@ -133,7 +137,7 @@ skill's text) and right stick down the buttons the screen offers.
 - The waypoint panel says each row's state ("Dark Wood, you are here", "Jail Level 1,
   undiscovered", "Terror Zone") and its act tabs ([waypoints](docs/waypoints.md)).
 
-See [native UI](docs/native-ui.md) and [in-game text](docs/test-ingame-text.md).
+See [native UI](docs/native-ui.md) and [in-game text](docs/history/test-ingame-text.md).
 
 ### Items, inventory, shops and trading
 
@@ -367,29 +371,31 @@ decisions and what was rejected are in [decisions](docs/decisions.md).
 
 ### Build
 
-Requirements: CMake 3.28+, Ninja, MSVC Build Tools 2022 (x64), and FFmpeg on `PATH` (it converts
-the OGG sources at build time; it is not needed to run the plugin). The D2RLoader PluginSDK is a git
+Requirements: any Visual Studio (or its Build Tools) with the C++ desktop workload, including its
+CMake tools, and FFmpeg on `PATH` (it converts the OGG sources at build time; it is not needed to
+run the plugin). CMake and Ninja need not be on `PATH`. The D2RLoader PluginSDK is a git
 submodule (`external/PluginSDK`); PRISM 0.18.3's prebuilt DLL, Wine bridges and header are
 vendored in `third_party/prism/`.
 
 Build with the game closed:
 
 ```powershell
-git clone --recurse-submodules https://github.com/Ali-Bueno/d2r-access.git
+git clone --recurse-submodules https://github.com/ATGillespie25/d2r-access.git
 cd d2r-access
 .\build.ps1        # configures, builds and copies the plugin into the game's d2rloader\plugins
-ctest --test-dir build --output-on-failure
+.\test.ps1         # runs the tests of what build.ps1 built
 ```
 
-Set `D2R_GAME_DIR` in `CMakeLists.txt` (or pass `-DD2R_GAME_DIR=...`) if the game is not at the
-default Steam path. The build runs at below-normal priority and leaves two logical processors free.
-Test packages are published with `tools\test-release.ps1` ([test releases](docs/test-releases.md)).
+The build finds the game in Steam's libraries; `-GameDir <folder>` or the `D2R_GAME_DIR`
+environment variable overrides that, and any folder will do to stage a build without touching the
+install. The build runs at below-normal priority and leaves two logical processors free.
+`tools\test-release.ps1` packages a release and publishes it only with `-Publish`
+([test releases](docs/test-releases.md)).
 
 ### Testing
 
-[Testing](docs/testing.md) describes the target player, how tests are scripted as controller and
-key sequences with the expected speech, and how to verify them from the plugin's log
-(`d2rloader/logs/d2r-access.log`). The [desktop test tools](tools/computer_use/README.md) can drive
+[Building and testing](docs/testing.md) covers the build, the test suites and how to write them,
+the plugin's log (`d2rloader/logs/d2r-access.log`) and how a live check is run. The [desktop test tools](tools/computer_use/README.md) can drive
 the game unattended with keyboard input and screenshots.
 
 ### Console commands
@@ -399,7 +405,7 @@ In the developer console (`Ctrl+`` in game): `access-say <text>`, `access-trace 
 `access-footsteps on|off|status`, `access-items on|off|sound-on|sound-off|status`,
 `access-entity-cues on|off|status`, `access-boss-life on|off|status`, `access-quests on|off|status`,
 `access-places on|off|where`, `access-beacon full|exploration`. Radar cues are logged with event IDs
-and timing ([radar event log](docs/radar-event-log.md)).
+and timing ([radar event log](docs/history/radar-event-log.md)).
 
 ### Regenerating the UI catalog after a game patch
 

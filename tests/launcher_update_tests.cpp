@@ -61,7 +61,8 @@ void Manifests() {
 	Check(!ParseManifest(R"({"tag":"v2026.11.01","asset":"a.zip","sha256":"abc"})"), "a short checksum is rejected");
 	Check(!ParseManifest(R"({"tag":"v2026.11.01","asset":"a.zip","sha256":")" + std::string(64, 'g') + R"("})"), "a non-hex checksum is rejected");
 	Check(!ParseManifest(R"({"tag":"v2026.11.01"})"), "missing fields are rejected");
-	Check(AssetUrl("test-2026-11-01", "a.zip") == "https://github.com/Ali-Bueno/d2r-access/releases/download/test-2026-11-01/a.zip", "the asset URL is pinned to the tag");
+	Check(AssetUrl("test-2026-11-01", "a.zip") == "https://github.com/ATGillespie25/d2r-access/releases/download/test-2026-11-01/a.zip", "the asset URL is pinned to the tag");
+	Check(LatestManifestUrl == "https://github.com/ATGillespie25/d2r-access/releases/latest/download/release.json", "updates come from this fork's releases");
 	Check(IsPlainFileName("a b.zip") && !IsPlainFileName("") && !IsPlainFileName("..") && !IsPlainFileName("a/b") && !IsPlainFileName("a\\b") &&
 		!IsPlainFileName("c:x"), "plain file names");
 }

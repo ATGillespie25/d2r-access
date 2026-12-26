@@ -86,7 +86,9 @@ controls), one `configs/<mod>.toml` per mod. `configs/d2r.toml` and the code it 
   writable; D2RMM's FAQ tells users to run it as administrator), install and uninstall offer to
   restart the installer elevated, passing `--game-dir "<folder>"`.
 - Downloads the latest `D2RAccess*.zip` from `Ali-Bueno/d2r-access` (public before the first
-  release: a private repo answers 404 to an unsigned request), or installs a chosen zip.
+  release: a private repo answers 404 to an unsigned request), or installs a chosen zip. That is
+  upstream's repository: this fork's releases need `configs/d2r.toml` to name
+  `ATGillespie25/d2r-access`, which `tools/test-release.ps1 -Publish` checks.
 - Replaces the plugin (`d2rloader/plugins/d2rl-d2r-access.dll`, `d2rloader/plugins/d2r-access/`)
   and the launcher (`D2RAccess.exe`, and a self-update's `.old`), and keeps the player's `settings.txt`, `tutorial.txt`, `explored/` and `d2r-access.toml`.
 - A "Game language" box (from the loader's config, else Steam's appmanifest, else Windows) sets

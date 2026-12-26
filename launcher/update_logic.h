@@ -10,8 +10,8 @@
 // Flow and constants: docs/launcher.md, "Self-update".
 namespace D2RAccess::Launcher::Update {
 
-inline constexpr std::string_view LatestManifestUrl = "https://github.com/Ali-Bueno/d2r-access/releases/latest/download/release.json";
-inline constexpr std::string_view ReleaseDownloadUrl = "https://github.com/Ali-Bueno/d2r-access/releases/download/";
+inline constexpr std::string_view LatestManifestUrl = "https://github.com/ATGillespie25/d2r-access/releases/latest/download/release.json";
+inline constexpr std::string_view ReleaseDownloadUrl = "https://github.com/ATGillespie25/d2r-access/releases/download/";
 inline constexpr std::string_view UpdateCheckKey = "update-check"; // the plugin's Ctrl+S switch in settings.txt
 
 inline constexpr std::uint64_t CheckTimeoutMs    = 5'000;
