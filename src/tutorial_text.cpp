@@ -26,6 +26,16 @@ void ReplaceAll(std::string& text, std::string_view token, std::string_view with
 	for (size_t at = text.find(token); at != std::string::npos; at = text.find(token, at + with.size()))
 		text.replace(at, token.size(), with);
 }
+// Each [with the radar|without it] becomes one of its two sides.
+void ChooseRadarWords(std::string& text, bool radar) {
+	for (size_t at = text.find('['); at != std::string::npos; at = text.find('[', at)) {
+		const size_t bar = text.find('|', at), end = text.find(']', at);
+		if (end == std::string::npos || bar > end) return;
+		const auto kept = radar ? text.substr(at + 1, bar - at - 1) : text.substr(bar + 1, end - bar - 1);
+		text.replace(at, end - at + 1, kept);
+		at += kept.size();
+	}
+}
 }
 
 const Texts& For(Strings::Language language) {
@@ -47,8 +57,9 @@ const Texts& For(Strings::Language language) {
 }
 
 std::string Render(std::string_view text, const Texts& texts, bool routeOnA, const Names& names,
-	const std::function<std::string(uint32_t)>& button) {
+	const std::function<std::string(uint32_t)>& button, bool radar) {
 	std::string result(text);
+	ChooseRadarWords(result, radar);
 	const auto name = [&](std::string_view token, const std::string& game, const char* own) {
 		ReplaceAll(result, token, game.empty() ? std::string_view(own) : std::string_view(game));
 	};

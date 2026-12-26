@@ -21,12 +21,12 @@ inline constexpr Texts plPL{
 			"dźwięki, każdy po jego nazwie i znaczeniu.",
 			"Radar brzmi w czterech kierunkach, gdy zmienia się otoczenie; w dół brzmi niżej. Teraz odtworzę jego "
 			"dźwięki, każdy po jego nazwie i znaczeniu."},
-		{"Oprócz radaru rzeczy w pobliżu brzmią z miejsca, w którym są, tym głośniej, im są bliżej: ludzie, miejsca i "
-			"to, co leży na ziemi, przedmioty z dźwiękami, które wybrałeś na liście ustawień. Dotąd trzymałem je cicho, "
-			"żebyś mógł usłyszeć sam radar. Odtworzę każdą po jej nazwie.",
-			"Oprócz radaru rzeczy w pobliżu brzmią z miejsca, w którym są, tym głośniej, im są bliżej: ludzie, miejsca i "
-			"to, co leży na ziemi, przedmioty z dźwiękami, które wybrałeś na liście ustawień. Dotąd trzymałem je cicho, "
-			"żebyś mógł usłyszeć sam radar. Odtworzę każdą po jej nazwie."},
+		{"[Oprócz radaru rzeczy|Rzeczy] w pobliżu brzmią z miejsca, w którym są, tym głośniej, im są bliżej: ludzie, miejsca i "
+			"to, co leży na ziemi, przedmioty z dźwiękami, które wybrałeś na liście ustawień. [Dotąd trzymałem je cicho, "
+			"żebyś mógł usłyszeć sam radar. |]Odtworzę każdą po jej nazwie.",
+			"[Oprócz radaru rzeczy|Rzeczy] w pobliżu brzmią z miejsca, w którym są, tym głośniej, im są bliżej: ludzie, miejsca i "
+			"to, co leży na ziemi, przedmioty z dźwiękami, które wybrałeś na liście ustawień. [Dotąd trzymałem je cicho, "
+			"żebyś mógł usłyszeć sam radar. |]Odtworzę każdą po jej nazwie."},
 		{"Skaner. Wymienia to, co jest na mapie, według kategorii: wyjścia, NPC, punkty podróży i inne, od najbliższego, z "
 			"odległością i kierunkiem. Przy {rs} góra i dół zmieniają kategorię, a lewo i prawo przechodzą przez nią. "
 			"Znajdź Warriva w kategorii NPC: to ten, który jest najbliżej ciebie.",
@@ -75,14 +75,14 @@ inline constexpr Texts plPL{
 			"następny przedmiot na ziemi, przecinek poprzedni, a D go podnosi; złoto podnosi się, gdy się po nim "
 			"przejdzie. Zabij potwora."},
 		{"Znajdź: {den}. Mapa jest tworzona od nowa w każdej grze, więc jej wejście może być blisko lub daleko. "
-			"Podążaj za dźwiękami radaru albo za tonami ścian, jeśli masz je włączone: niezbadane przejścia i niezbadana "
+			"[Podążaj za dźwiękami radaru albo za tonami ścian, jeśli masz je włączone: niezbadane przejścia i niezbadana "
 			"podłoga prowadzą do nowego terenu, a radar mówi ci, gdy zapisze nowe wyjście, które skaner potem wymienia "
-			"wśród swoich wyjść. Szukaj tam: {den}. Gdy znajdzie się na liście, trasa i prowadzenie zaprowadzą cię do "
+			"wśród swoich wyjść. Szukaj tam: {den}|Szukaj wśród wyjść skanera: {den}]. Gdy znajdzie się na liście, trasa i prowadzenie zaprowadzą cię do "
 			"wejścia. Jeśli się zgubisz, kategoria niezbadany obszar skanera pokaże ci, dokąd iść.",
 			"Znajdź: {den}. Mapa jest tworzona od nowa w każdej grze, więc jej wejście może być blisko lub daleko. "
-			"Podążaj za dźwiękami radaru albo za tonami ścian, jeśli masz je włączone: niezbadane przejścia i niezbadana "
+			"[Podążaj za dźwiękami radaru albo za tonami ścian, jeśli masz je włączone: niezbadane przejścia i niezbadana "
 			"podłoga prowadzą do nowego terenu, a radar mówi ci, gdy zapisze nowe wyjście, które skaner potem wymienia "
-			"wśród swoich wyjść. Szukaj tam: {den}. Gdy znajdzie się na liście, trasa i prowadzenie zaprowadzą cię do "
+			"wśród swoich wyjść. Szukaj tam: {den}|Szukaj wśród wyjść skanera: {den}]. Gdy znajdzie się na liście, trasa i prowadzenie zaprowadzą cię do "
 			"wejścia. Jeśli się zgubisz, kategoria niezbadany obszar skanera pokaże ci, dokąd iść."},
 		{"Jesteś w: {den}. W jaskiniach i lochach mod zna pokoje: {view} i {y} podają wyjścia z pokoju, w którym "
 			"jesteś. Wypróbuj to teraz.",
@@ -125,11 +125,11 @@ inline constexpr Texts plPL{
 			"który jest twój dopiero, gdy go dotkniesz. Obóz ma swój własny: znajdź go w kategorii punktów "
 			"podróży skanera, poproś o trasę, idź za prowadzeniem i naciśnij D obok niego, aby otworzyć jego "
 			"menu."},
-		{"Samouczek ukończony. Wiesz, jak odnajdywać drogę: skaner, trasa, prowadzenie i radar. W większości menu "
+		{"Samouczek ukończony. [Wiesz, jak odnajdywać drogę: skaner, trasa, prowadzenie i radar. |]W większości menu "
 			"{rs} w dół mówi, do czego służą tam przyciski: wypróbuj to w każdym menu, które jest dla ciebie nowe, na "
 			"przykład w skrzyni osobistej. Na liście ustawień, przez {view} i {rb}, wybierasz, co mod mówi i odtwarza. "
 			"Od teraz gra należy do ciebie.",
-			"Samouczek ukończony. Wiesz, jak odnajdywać drogę: skaner, trasa, prowadzenie i radar. Na liście ustawień, "
+			"Samouczek ukończony. [Wiesz, jak odnajdywać drogę: skaner, trasa, prowadzenie i radar. |]Na liście ustawień, "
 			"przez Ctrl plus S, wybierasz, co mod mówi i odtwarza. Klawiatura ma też skróty, które idą za ciebie: H "
 			"idzie do najbliższego niezbadanego obszaru, a Shift plus Home do tego, co wskazał skaner. Od teraz gra "
 			"należy do ciebie."}},

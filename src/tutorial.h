@@ -30,6 +30,9 @@ Signals Needs(Step step);
 // The states that show the player is already past a step: the Den cleared passes the steps
 // on the way to it, so a player ahead of the tutorial is not held at one (a tester, 2026-10-21).
 Signals PassedBy(Step step);
+// Whether a step is given at all: the radar's waits for a wall cue, so with the radar off it is
+// left out, unsaid. Step numbers and saved records stay as they are.
+bool Offered(Step step, bool radar);
 
 // A record saved by an older version: the step the same place has now. Version 1 had no Den's
 // rooms nor waypoint steps; version 2 had no shop nor skill point steps.
@@ -61,6 +64,8 @@ public:
 	// Done only because the player is already past it (PassedBy): its words are not said.
 	bool Passed(Signals states) const;
 	void Advance();
+	// Moves past a step not Offered; true when it did.
+	bool Skip(bool radar);
 	Step Current() const { return m_step; }
 	bool Finished() const { return m_step == Step::Finished; }
 

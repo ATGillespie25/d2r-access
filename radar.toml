@@ -1,8 +1,8 @@
 # Navigation radar. Restart the game after changing these defaults.
-# Ctrl+G also toggles the radar for the current run.
+# Off by default. The settings list (Ctrl+S) and access-radar on|off turn it on; no key does.
 [radar]
-enabled = true
-# Cue loudness, 0-100 percent of the compiled level.
+enabled = false
+# Cue loudness, 0-100 percent of the compiled level; the beacon ping follows it too.
 volume = 100
 # false = the four rays follow the left stick's up, left, right and down.
 # true = its diagonals, which the game turns into the directions its walls and
@@ -28,10 +28,11 @@ range = 12
 [navigation]
 full_assistance = false
 
-# Nearest unvisited dungeon room loop and a single cue on first entry.
-# Area-transition loops use the existing Ctrl+P exit-sound toggle.
+# Nearest unvisited dungeon room loop and a single cue on first entry; off by
+# default, both together. Area-transition loops use the existing Ctrl+P
+# exit-sound toggle.
 [exploration]
-enabled = true
+enabled = false
 
 # Speech and the discovery sound when the scanner lists an exit (dungeon entrances
 # included), waypoint, stash or unused quest object for the first time on a map

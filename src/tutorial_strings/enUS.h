@@ -21,12 +21,12 @@ inline constexpr Texts enUS{
 			"sounds, each after its name and what it means.",
 			"The radar sounds in four directions as your surroundings change; down sounds lower. I will now play its "
 			"sounds, each after its name and what it means."},
-		{"Besides the radar, things nearby sound from where they are, louder the closer they are: people, places and "
-			"what lies on the ground, the items in the sounds you chose in the settings list. Until now I kept them "
-			"quiet so you could hear the radar alone. I will play each one after its name.",
-			"Besides the radar, things nearby sound from where they are, louder the closer they are: people, places and "
-			"what lies on the ground, the items in the sounds you chose in the settings list. Until now I kept them "
-			"quiet so you could hear the radar alone. I will play each one after its name."},
+		{"[Besides the radar, things|Things] nearby sound from where they are, louder the closer they are: people, places and "
+			"what lies on the ground, the items in the sounds you chose in the settings list. [Until now I kept them "
+			"quiet so you could hear the radar alone. |]I will play each one after its name.",
+			"[Besides the radar, things|Things] nearby sound from where they are, louder the closer they are: people, places and "
+			"what lies on the ground, the items in the sounds you chose in the settings list. [Until now I kept them "
+			"quiet so you could hear the radar alone. |]I will play each one after its name."},
 		{"The scanner. It lists what is on the map by category: exits, NPCs, waypoints and more, nearest first, with "
 			"how far and which way. With {rs}, up and down change the category, and left and right go through it. "
 			"Find Warriv in the NPC category: he is the one nearest you.",
@@ -73,15 +73,15 @@ inline constexpr Texts enUS{
 			"spent on a wall or a barrel. If your life drops, the potions are on keys 1 to 4. What they drop sounds from where it lies: full stop picks "
 			"the next item on the ground, comma the previous one, and D picks it up; gold is picked up as you walk over "
 			"it. Kill a monster."},
-		{"Find {den}. The map is made anew for each game, so its entrance may be near or far. Follow the radar's "
+		{"Find {den}. The map is made anew for each game, so its entrance may be near or far. [Follow the radar's "
 			"sounds, or the wall tones if you have them on: unexplored passages and floor lead to new ground, and the "
 			"radar tells you when it logs a new exit, which the scanner then lists among its exits. Look there for "
-			"{den}: once it is listed, the route and the beacon take you to its entrance. If you get lost, the scanner's "
+			"{den}|Look for {den} among the scanner's exits]: once it is listed, the route and the beacon take you to its entrance. If you get lost, the scanner's "
 			"unexplored area category shows you where to go.",
-			"Find {den}. The map is made anew for each game, so its entrance may be near or far. Follow the radar's "
+			"Find {den}. The map is made anew for each game, so its entrance may be near or far. [Follow the radar's "
 			"sounds, or the wall tones if you have them on: unexplored passages and floor lead to new ground, and the "
 			"radar tells you when it logs a new exit, which the scanner then lists among its exits. Look there for "
-			"{den}: once it is listed, the route and the beacon take you to its entrance. If you get lost, the scanner's "
+			"{den}|Look for {den} among the scanner's exits]: once it is listed, the route and the beacon take you to its entrance. If you get lost, the scanner's "
 			"unexplored area category shows you where to go."},
 		{"You are in {den}. In caves and dungeons the mod knows the rooms: {view} and {y} say the ways out of the room "
 			"you are in. Try it now.",
@@ -121,10 +121,10 @@ inline constexpr Texts enUS{
 			"you start in the camp, and a far area is reached through its waypoint, which is yours only once you "
 			"have touched it. The camp has its own: find it in the scanner's waypoint category, ask for the "
 			"route, follow the beacon and press D beside it to open its menu."},
-		{"Tutorial complete. You know how to find your way: scanner, route, beacon and radar. In most menus, {rs} down "
+		{"Tutorial complete. [You know how to find your way: scanner, route, beacon and radar. |]In most menus, {rs} down "
 			"tells you what the buttons do there: try it in every menu new to you, such as the stash. In the settings "
 			"list, with {view} and {rb}, you choose what the mod says and plays. From here on, the game is yours.",
-			"Tutorial complete. You know how to find your way: scanner, route, beacon and radar. In the settings list, "
+			"Tutorial complete. [You know how to find your way: scanner, route, beacon and radar. |]In the settings list, "
 			"with Control plus S, you choose what the mod says and plays. The keyboard also has shortcuts that walk "
 			"for you: H goes to the nearest unexplored area, and Shift plus Home to what the scanner named. "
 			"From here on, the game is yours."}},

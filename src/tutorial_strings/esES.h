@@ -21,12 +21,12 @@ inline constexpr Texts esES{
 			"sus sonidos, cada uno después de su nombre y de lo que significa.",
 			"El radar suena en cuatro direcciones cuando cambia lo que te rodea; abajo, más grave. Ahora te reproduzco "
 			"sus sonidos, cada uno después de su nombre y de lo que significa."},
-		{"Además del radar, lo que hay cerca suena desde donde está, más fuerte cuanto más cerca: personas, lugares y "
-			"lo que hay en el suelo, los objetos con los sonidos que elegiste en la lista de ajustes. Hasta ahora lo "
-			"tenía callado para que oyeras el radar solo. Te reproduzco cada sonido después de su nombre.",
-			"Además del radar, lo que hay cerca suena desde donde está, más fuerte cuanto más cerca: personas, lugares y "
-			"lo que hay en el suelo, los objetos con los sonidos que elegiste en la lista de ajustes. Hasta ahora lo "
-			"tenía callado para que oyeras el radar solo. Te reproduzco cada sonido después de su nombre."},
+		{"[Además del radar, lo que|Lo que] hay cerca suena desde donde está, más fuerte cuanto más cerca: personas, lugares y "
+			"lo que hay en el suelo, los objetos con los sonidos que elegiste en la lista de ajustes. [Hasta ahora lo "
+			"tenía callado para que oyeras el radar solo. |]Te reproduzco cada sonido después de su nombre.",
+			"[Además del radar, lo que|Lo que] hay cerca suena desde donde está, más fuerte cuanto más cerca: personas, lugares y "
+			"lo que hay en el suelo, los objetos con los sonidos que elegiste en la lista de ajustes. [Hasta ahora lo "
+			"tenía callado para que oyeras el radar solo. |]Te reproduzco cada sonido después de su nombre."},
 		{"El escáner. Lista lo que hay en el mapa por categorías: salidas, PNJ, puntos de viaje y más, del más "
 			"cercano al más lejano, con su distancia y dirección. Con {rs}, arriba y abajo cambian de categoría, e "
 			"izquierda y derecha la recorren. Busca a Warriv en la categoría PNJ: es el que tienes más cerca.",
@@ -73,14 +73,14 @@ inline constexpr Texts esES{
 			"el objeto del suelo siguiente, Coma el anterior, y D lo recoge; el oro se recoge al pasar por encima. Mata "
 			"algún monstruo."},
 		{"Busca {den}. El mapa se genera de nuevo en cada partida, así que su entrada puede estar cerca o lejos. "
-			"Guíate por los sonidos del radar, o por los tonos de las paredes si los tienes activados: los pasajes y el "
+			"[Guíate por los sonidos del radar, o por los tonos de las paredes si los tienes activados: los pasajes y el "
 			"suelo sin explorar llevan a terreno nuevo, y el radar avisa cuando registra una salida nueva, que el "
-			"escáner lista después entre sus salidas. Busca ahí {den}: en cuanto aparezca, la ruta y la baliza te llevan "
+			"escáner lista después entre sus salidas. Busca ahí {den}|Busca {den} entre las salidas del escáner]: en cuanto aparezca, la ruta y la baliza te llevan "
 			"a su entrada. Si te pierdes, la categoría zona sin explorar del escáner te dice adónde ir.",
 			"Busca {den}. El mapa se genera de nuevo en cada partida, así que su entrada puede estar cerca o lejos. "
-			"Guíate por los sonidos del radar, o por los tonos de las paredes si los tienes activados: los pasajes y el "
+			"[Guíate por los sonidos del radar, o por los tonos de las paredes si los tienes activados: los pasajes y el "
 			"suelo sin explorar llevan a terreno nuevo, y el radar avisa cuando registra una salida nueva, que el "
-			"escáner lista después entre sus salidas. Busca ahí {den}: en cuanto aparezca, la ruta y la baliza te llevan "
+			"escáner lista después entre sus salidas. Busca ahí {den}|Busca {den} entre las salidas del escáner]: en cuanto aparezca, la ruta y la baliza te llevan "
 			"a su entrada. Si te pierdes, la categoría zona sin explorar del escáner te dice adónde ir."},
 		{"Estás en {den}. En cuevas y mazmorras el mod conoce las salas: {view} y {y} dicen las salidas de la sala "
 			"donde estás. Pruébalo ahora.",
@@ -120,10 +120,10 @@ inline constexpr Texts esES{
 			"a jugar empiezas en el campamento, y a una zona lejana se llega por su punto de viaje, que solo es "
 			"tuyo cuando lo has tocado. El campamento tiene el suyo: búscalo en la categoría de puntos de viaje "
 			"del escáner, pide la ruta, sigue la baliza y pulsa D a su lado para abrir su menú."},
-		{"Tutorial completado. Ya sabes orientarte: escáner, ruta, baliza y radar. En la mayoría de los menús, {rs} "
+		{"Tutorial completado. [Ya sabes orientarte: escáner, ruta, baliza y radar. |]En la mayoría de los menús, {rs} "
 			"hacia abajo te dice qué hacen allí los botones: pruébalo en cada menú nuevo para ti, como el alijo. En la "
 			"lista de ajustes, con {view} y {rb}, eliges qué dice y qué suena el mod. Desde aquí, el juego es tuyo.",
-			"Tutorial completado. Ya sabes orientarte: escáner, ruta, baliza y radar. En la lista de ajustes, con "
+			"Tutorial completado. [Ya sabes orientarte: escáner, ruta, baliza y radar. |]En la lista de ajustes, con "
 			"Control más S, eliges qué dice y qué suena el mod. El teclado tiene además atajos que caminan por ti: H va "
 			"a la zona sin explorar más cercana, y Mayúsculas más Inicio a lo que nombró el escáner. "
 			"Desde aquí, el juego es tuyo."}},

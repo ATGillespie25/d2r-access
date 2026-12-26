@@ -168,6 +168,18 @@ start (`Question` in `tutorial_service.cpp`): `ArrivalMs` after the decision, on
 - To check live: that the loader's own key actions (the mod's keys) do not fire while it is open;
   that holding the answering button or key does nothing in the game once it closes.
 
+## With the radar off (the default)
+
+The radar step waits for a wall cue, so with the radar off it is left out (`Tutorial::Offered`,
+`Guide::Skip`): nothing of it is said or kept for reading back, and life and mana lead to the world's
+sounds. Step numbers and saved records do not change: a record at step 1 resumes at step 2, and the
+radar turned off while on the step drops its words and sounds and gives step 2. Turned on again
+later, the tutorial does not go back. Later messages that send the player to the radar (the world's
+lesson, finding the Den, the farewell) are written `[with the radar|without it]` in every language,
+and `TutorialText::Render` keeps one side. The radar is the only cue off by default that a step
+waits for. No step waits for the wall bump or the room cues, though the world's lesson still plays
+the unexplored-area sound.
+
 ## Steps
 
 Pad buttons are said by the game's glyph names (`ControllerText::Button`, tokens such as `{view}`

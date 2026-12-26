@@ -77,7 +77,7 @@ uint64_t g_nextPoll = 0, g_nextSave = 0;
 uint32_t g_loggedLevel = 0;
 size_t g_loggedRooms = 0;
 uint32_t g_warnedLevel = 0;
-bool g_supported = false, g_roomSounds = true, g_placeAlerts = true;
+bool g_supported = false, g_roomSounds = false, g_placeAlerts = true;
 // The level being surveyed and the one before it: the way back is not a find.
 int g_surveyedLevel = 0, g_cameFrom = 0;
 // Finds made just after arriving wait behind the area's banner, which interrupts (a tester,
@@ -465,7 +465,7 @@ bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_context = context;
 	g_supported = NativeWorld::Initialize(context) && NativeEntities::Initialize(context);
-	g_roomSounds = RadarConfig::ReadEnabled(context, "[exploration]").value_or(true);
+	g_roomSounds = RadarConfig::ReadEnabled(context, "[exploration]").value_or(false);
 	g_placeAlerts = RadarConfig::ReadEnabled(context, "[discoveries]").value_or(true);
 	// Next to the plugin, like the code dump and the sounds: `d2r-access\explored`.
 	if (context->pluginDirectory != nullptr) {
@@ -738,7 +738,7 @@ void Unregister() {
 	g_asked = g_forgetAsked = false;
 	g_forgetLevel = 0;
 	g_supported = false;
-	g_roomSounds = true;
+	g_roomSounds = false;
 	g_placeAlerts = true;
 	g_surveyedLevel = g_cameFrom = 0;
 	g_heldFinds.clear();

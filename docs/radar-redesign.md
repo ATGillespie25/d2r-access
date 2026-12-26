@@ -14,8 +14,8 @@ velocidad; da igual si vuelvo al mismo sitio."*
 
 ## The model
 
-1. **Four directions, unchanged.** (Since 2026-09-25 the rays follow the stick
-   diagonals by default, `docs/radar-readings.md`; the cardinals below stay
+1. **Four directions, unchanged.** (The rays follow the stick cardinals below by
+   default; the stick diagonals of 2026-09-25, `docs/radar-readings.md`, stay
    selectable.) Screen cardinals up/left/right/down —
    the user's explicit choice after listening to both the 4- and 8-direction
    builds: four sounds are enough information, and the review's 8-direction
@@ -157,12 +157,12 @@ velocidad; da igual si vuelvo al mismo sitio."*
 |---|---|
 | Item 1: eight directions (screen cardinals + diagonals sensing the world axes) | **Reverted.** The user listened to both builds and asked to keep four directions; the 45-degree ray/wall angle this was meant to fix is instead absorbed by confirm-by-travel (item 3 above) |
 | Item 5: speed-scaled warning/closing depth | **Reverted.** The user's rule (see spec line above) requires the same verdict whether walking or running; thresholds are fixed again (`open = openDepth`, `close = max(blockedDepth, openDepth − bodySpan)`), `Engine::OpenDepth` is gone, and `Engine::CloseDepth` takes no speed. Velocity is still measured for the Ctrl+T "moving towards" readout only |
-| `PassageTracker`, `OpeningMemory`/`OpeningVisit` | **Kept removed.** Addressed forgotten/duplicated openings across approaches (`radar-opening-memory.md`, `radar-revisits.md`) — replaced by one confirmed `Sensor` state per direction, no memory of past positions needed |
-| `WallMemory` | **Purpose survives, structure doesn't.** Its job — a warned-about wall must not be reported open just by backing away — is exactly what `Frontier` (item 4) does now, scoped to one remembered wall per direction (`boundaryRange` neighbourhood, half-hysteresis margin) instead of a standing memory structure (`radar-wall-memory.md`) |
-| `Guidance`, `radar_guidance.cpp` (reaction/queue forecast) | **Kept removed.** Addressed cue spam driven by a continued-motion forecast and queue-timing charges (`radar-running-timing.md`, `radar-state-delivery.md`, `kirandur-radar-comparison.md`) — replaced by confirm-by-travel + cue-interval gating |
-| `BoundaryTracker`, `radar_geometry.cpp` (surface-fit/facet classifier) | **Kept removed.** Addressed unchanged-cell open/closed flip-flops (`radar-precision.md`, `radar-surface-tracking.md`) — replaced by `ScanPassage`'s BFS plus confirm-by-travel, without needing eight directions |
-| Ray scans `SweepBody`/`Scan`/`Probe` | **Kept removed.** Addressed ray-hit classification missing connected passages / conflating bypassable clutter with walls (`radar-connected-passages.md`, `CurrentRadarAnalysis.md`) — replaced by `ScanPassage`'s BFS over the structural grid |
-| Retry logic (`radar-event-log.md` retry/cancellation churn) | **Kept removed.** Retried cues racing confirmed state — replaced by drop-on-mismatch (`RadarAudio::Retain`), no retries |
+| `PassageTracker`, `OpeningMemory`/`OpeningVisit` | **Kept removed.** Addressed forgotten/duplicated openings across approaches (`history/radar-opening-memory.md`, `history/radar-revisits.md`) — replaced by one confirmed `Sensor` state per direction, no memory of past positions needed |
+| `WallMemory` | **Purpose survives, structure doesn't.** Its job — a warned-about wall must not be reported open just by backing away — is exactly what `Frontier` (item 4) does now, scoped to one remembered wall per direction (`boundaryRange` neighbourhood, half-hysteresis margin) instead of a standing memory structure (`history/radar-wall-memory.md`) |
+| `Guidance`, `radar_guidance.cpp` (reaction/queue forecast) | **Kept removed.** Addressed cue spam driven by a continued-motion forecast and queue-timing charges (`history/radar-running-timing.md`, `history/radar-state-delivery.md`, `history/kirandur-radar-comparison.md`) — replaced by confirm-by-travel + cue-interval gating |
+| `BoundaryTracker`, `radar_geometry.cpp` (surface-fit/facet classifier) | **Kept removed.** Addressed unchanged-cell open/closed flip-flops (`history/radar-precision.md`, `history/radar-surface-tracking.md`) — replaced by `ScanPassage`'s BFS plus confirm-by-travel, without needing eight directions |
+| Ray scans `SweepBody`/`Scan`/`Probe` | **Kept removed.** Addressed ray-hit classification missing connected passages / conflating bypassable clutter with walls (`history/radar-connected-passages.md`, `history/CurrentRadarAnalysis.md`) — replaced by `ScanPassage`'s BFS over the structural grid |
+| Retry logic (`history/radar-event-log.md` retry/cancellation churn) | **Kept removed.** Retried cues racing confirmed state — replaced by drop-on-mismatch (`RadarAudio::Retain`), no retries |
 | Item 6: new sound design (80 ms cue, pitch glide, diagonal pan) | **Reverted.** Restored the 120 ms tin/tock, fixed pan and level (see Parameters) after the user found the new design worse |
 | `radar_structure.cpp` (object filtering) | **Kept, narrowed 2026-09-16 18:10.** Still the only classifier's input (`ScanPassage`), but the removable-clutter span is now capped at 5 cells (was effectively unbounded — up to 20-cell props were erased); `docs/radar-object-filtering.md` describes the pre-cap behavior |
 | Route-search lateral tolerance (`ScanPassage`) | **Narrowed 2026-09-16 18:10.** 3 cells (one body span) of slack let side routes count as "ahead", hiding walls until contact (76% of that session's wall cues fired at depth 0); reduced to 1 native cell, the unavoidable diagonal staircase wobble |

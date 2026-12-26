@@ -21,13 +21,13 @@ inline constexpr Texts deDE{
 			"spiele jetzt seine Klänge ab, jeden nach seinem Namen und seiner Bedeutung.",
 			"Das Radar klingt in vier Richtungen, während sich deine Umgebung ändert; nach unten klingt es tiefer. Ich "
 			"spiele jetzt seine Klänge ab, jeden nach seinem Namen und seiner Bedeutung."},
-		{"Neben dem Radar klingen Dinge in deiner Nähe von dort, wo sie sind, und zwar lauter, je näher sie sind: "
+		{"[Neben dem Radar klingen Dinge in deiner Nähe|Dinge in deiner Nähe klingen] von dort, wo sie sind, und zwar lauter, je näher sie sind: "
 			"Personen, Orte und was am Boden liegt, die Gegenstände mit den Klängen, die du in der Einstellungsliste "
-			"gewählt hast. Bisher habe ich sie leise gehalten, damit du das Radar allein hören konntest. Ich spiele "
+			"gewählt hast. [Bisher habe ich sie leise gehalten, damit du das Radar allein hören konntest. |]Ich spiele "
 			"jeden nach seinem Namen ab.",
-			"Neben dem Radar klingen Dinge in deiner Nähe von dort, wo sie sind, und zwar lauter, je näher sie sind: "
+			"[Neben dem Radar klingen Dinge in deiner Nähe|Dinge in deiner Nähe klingen] von dort, wo sie sind, und zwar lauter, je näher sie sind: "
 			"Personen, Orte und was am Boden liegt, die Gegenstände mit den Klängen, die du in der Einstellungsliste "
-			"gewählt hast. Bisher habe ich sie leise gehalten, damit du das Radar allein hören konntest. Ich spiele "
+			"gewählt hast. [Bisher habe ich sie leise gehalten, damit du das Radar allein hören konntest. |]Ich spiele "
 			"jeden nach seinem Namen ab."},
 		{"Der Scanner. Er listet auf, was auf der Karte ist, nach Kategorien: Ausgänge, NPCs, Wegpunkte und mehr, das Nächste "
 			"zuerst, mit Entfernung und Richtung. Mit {rs} ändern oben und unten die Kategorie, und links und rechts gehen "
@@ -78,16 +78,16 @@ inline constexpr Texts deDE{
 			"dein Leben sinkt, liegen die Tränke auf den Tasten 1 bis 4. Was sie fallen "
 			"lassen, klingt von dort, wo es liegt: Punkt wählt den nächsten Gegenstand am Boden, Komma den vorherigen, "
 			"und D hebt ihn auf; Gold wird beim Darüberlaufen aufgehoben. Töte ein Monster."},
-		{"Finde {den}. Die Karte wird für jedes Spiel neu erzeugt, also kann ihr Eingang nah oder fern sein. Folge "
+		{"Finde {den}. Die Karte wird für jedes Spiel neu erzeugt, also kann ihr Eingang nah oder fern sein. [Folge "
 			"den Klängen des Radars oder den Wandtönen, wenn du sie an hast: Unerkundete Durchgänge und unerkundeter "
 			"Boden führen zu neuem Gebiet, und das Radar sagt dir, wenn es einen neuen Ausgang verzeichnet, den der "
-			"Scanner dann unter seinen Ausgängen listet. Suche dort nach {den}: Sobald sie gelistet ist, bringen dich "
+			"Scanner dann unter seinen Ausgängen listet. Suche dort nach {den}|Suche unter den Ausgängen des Scanners nach {den}]: Sobald sie gelistet ist, bringen dich "
 			"der Weg und die Zielführung zu ihrem Eingang. Wenn du dich verirrst, zeigt dir die Kategorie unerkundetes "
 			"Gebiet des Scanners, wohin du gehen sollst.",
-			"Finde {den}. Die Karte wird für jedes Spiel neu erzeugt, also kann ihr Eingang nah oder fern sein. Folge "
+			"Finde {den}. Die Karte wird für jedes Spiel neu erzeugt, also kann ihr Eingang nah oder fern sein. [Folge "
 			"den Klängen des Radars oder den Wandtönen, wenn du sie an hast: Unerkundete Durchgänge und unerkundeter "
 			"Boden führen zu neuem Gebiet, und das Radar sagt dir, wenn es einen neuen Ausgang verzeichnet, den der "
-			"Scanner dann unter seinen Ausgängen listet. Suche dort nach {den}: Sobald sie gelistet ist, bringen dich "
+			"Scanner dann unter seinen Ausgängen listet. Suche dort nach {den}|Suche unter den Ausgängen des Scanners nach {den}]: Sobald sie gelistet ist, bringen dich "
 			"der Weg und die Zielführung zu ihrem Eingang. Wenn du dich verirrst, zeigt dir die Kategorie unerkundetes "
 			"Gebiet des Scanners, wohin du gehen sollst."},
 		{"Du bist in {den}. In Höhlen und Verliesen kennt die Mod die Räume: {view} und {y} nennen die Wege aus dem "
@@ -133,11 +133,11 @@ inline constexpr Texts deDE{
 			"erst dir gehört, wenn du ihn berührt hast. Das Lager hat seinen eigenen: Finde ihn in der Kategorie "
 			"Wegpunkte des Scanners, lass dir den Weg beschreiben, folge der Zielführung und drücke D neben ihm, "
 			"um sein Menü zu öffnen."},
-		{"Tutorial abgeschlossen. Du weißt, wie du dich zurechtfindest: Scanner, Weg, Zielführung und Radar. In den "
+		{"Tutorial abgeschlossen. [Du weißt, wie du dich zurechtfindest: Scanner, Weg, Zielführung und Radar. |]In den "
 			"meisten Menüs sagt dir {rs} nach unten, was die Tasten dort tun: Probiere es in jedem Menü, das dir neu "
 			"ist, etwa in der Persönlichen Truhe. In der Einstellungsliste, mit {view} und {rb}, wählst du, was die Mod "
 			"sagt und abspielt. Ab jetzt gehört das Spiel dir.",
-			"Tutorial abgeschlossen. Du weißt, wie du dich zurechtfindest: Scanner, Weg, Zielführung und Radar. In der "
+			"Tutorial abgeschlossen. [Du weißt, wie du dich zurechtfindest: Scanner, Weg, Zielführung und Radar. |]In der "
 			"Einstellungsliste, mit Strg plus S, wählst du, was die Mod sagt und abspielt. Die Tastatur hat auch "
 			"Kurzbefehle, die für dich laufen: H geht zum nächsten unerkundeten Gebiet, und Umschalt plus Pos1 zu dem, was "
 			"der Scanner genannt hat. Ab jetzt gehört das Spiel dir."}},

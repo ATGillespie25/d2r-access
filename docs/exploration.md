@@ -3,7 +3,7 @@
 The mod's exploration history, in sound and in a word: which way out has not been
 taken, where the ground the game has never streamed begins, how much has streamed.
 This is not a verified reading of native automap discovery; see the
-[2026-09-23 investigation](automap-discovery-research.md).
+[2026-09-23 investigation](history/automap-discovery-research.md).
 Design conversation of 2026-09-21; the user's rule for the radar still holds (four cardinals, the
 original cues, only changes sound).
 
@@ -175,7 +175,7 @@ Files with malformed rows remain intact; valid matching-level rows can still be
 imported. Unreadable files are retained for a later retry.
 
 The native automap is not a verified replacement: its persistent reveal structures
-remain unknown. A later [read-only investigation](automap-discovery-research.md)
+remain unknown. A later [read-only investigation](history/automap-discovery-research.md)
 identified the container structure of two `.ma0` files, but not a real-time room
 discovery mask or a verified native parser.
 The known room-active pointer clears when a room unloads. Automap visibility also

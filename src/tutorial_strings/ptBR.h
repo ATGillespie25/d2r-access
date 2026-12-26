@@ -21,12 +21,12 @@ inline constexpr Texts ptBR{
 			"tocar os sons dele, cada um depois do seu nome e do que significa.",
 			"O radar soa em quatro direções conforme o que está ao redor muda; para baixo, soa mais grave. Agora vou "
 			"tocar os sons dele, cada um depois do seu nome e do que significa."},
-		{"Além do radar, as coisas por perto soam de onde estão, mais alto quanto mais perto: pessoas, lugares e o "
-			"que está no chão, os itens com os sons que você escolheu na lista de ajustes. Até agora eu os mantive "
-			"baixos para você ouvir só o radar. Vou tocar cada um depois do seu nome.",
-			"Além do radar, as coisas por perto soam de onde estão, mais alto quanto mais perto: pessoas, lugares e o "
-			"que está no chão, os itens com os sons que você escolheu na lista de ajustes. Até agora eu os mantive "
-			"baixos para você ouvir só o radar. Vou tocar cada um depois do seu nome."},
+		{"[Além do radar, as coisas|As coisas] por perto soam de onde estão, mais alto quanto mais perto: pessoas, lugares e o "
+			"que está no chão, os itens com os sons que você escolheu na lista de ajustes. [Até agora eu os mantive "
+			"baixos para você ouvir só o radar. |]Vou tocar cada um depois do seu nome.",
+			"[Além do radar, as coisas|As coisas] por perto soam de onde estão, mais alto quanto mais perto: pessoas, lugares e o "
+			"que está no chão, os itens com os sons que você escolheu na lista de ajustes. [Até agora eu os mantive "
+			"baixos para você ouvir só o radar. |]Vou tocar cada um depois do seu nome."},
 		{"O scanner. Ele lista o que há no mapa por categoria: saídas, NPCs, pontos de passagem e mais, do mais próximo, com "
 			"a distância e a direção. Com {rs}, para cima e para baixo mudam a categoria, e esquerda e direita a percorrem. "
 			"Encontre Warriv na categoria de NPCs: ele é o mais próximo de você.",
@@ -74,15 +74,15 @@ inline constexpr Texts ptBR{
 			"para não gastar nenhum ataque em uma parede ou um barril. Se a sua vida cair, as poções estão nas teclas 1 a 4. O que eles deixam cair soa de onde está: "
 			"ponto escolhe o próximo item no chão, vírgula o anterior, e D o pega; o ouro é pego quando você anda sobre "
 			"ele. Mate um monstro."},
-		{"Encontre {den}. O mapa é refeito a cada jogo, então a entrada pode estar perto ou longe. Siga os sons do "
+		{"Encontre {den}. O mapa é refeito a cada jogo, então a entrada pode estar perto ou longe. [Siga os sons do "
 			"radar, ou os tons das paredes se você os ligou: passagens inexploradas e chão inexplorado levam a terreno "
 			"novo, e o radar avisa quando registra uma nova saída, que o scanner então lista entre as suas saídas. "
-			"Procure ali {den}: quando ela aparecer na lista, a rota e a guia levam você até a entrada. Se você se "
+			"Procure ali {den}|Procure {den} entre as saídas do scanner]: quando ela aparecer na lista, a rota e a guia levam você até a entrada. Se você se "
 			"perder, a categoria área inexplorada do scanner mostra para onde ir.",
-			"Encontre {den}. O mapa é refeito a cada jogo, então a entrada pode estar perto ou longe. Siga os sons do "
+			"Encontre {den}. O mapa é refeito a cada jogo, então a entrada pode estar perto ou longe. [Siga os sons do "
 			"radar, ou os tons das paredes se você os ligou: passagens inexploradas e chão inexplorado levam a terreno "
 			"novo, e o radar avisa quando registra uma nova saída, que o scanner então lista entre as suas saídas. "
-			"Procure ali {den}: quando ela aparecer na lista, a rota e a guia levam você até a entrada. Se você se "
+			"Procure ali {den}|Procure {den} entre as saídas do scanner]: quando ela aparecer na lista, a rota e a guia levam você até a entrada. Se você se "
 			"perder, a categoria área inexplorada do scanner mostra para onde ir."},
 		{"Você está em {den}. Em cavernas e masmorras o mod conhece as salas: {view} e {y} dizem as saídas da sala em "
 			"que você está. Experimente agora.",
@@ -124,10 +124,10 @@ inline constexpr Texts ptBR{
 			"volta a jogar, começa no acampamento, e uma área distante se alcança pelo seu ponto de passagem, que "
 			"só é seu depois de você tocá-lo. O acampamento tem o dele: encontre-o na categoria de pontos de "
 			"passagem do scanner, peça a rota, siga a guia e pressione D ao lado dele para abrir o menu."},
-		{"Tutorial concluído. Você sabe se orientar: scanner, rota, guia e radar. Na maioria dos menus, {rs} para "
+		{"Tutorial concluído. [Você sabe se orientar: scanner, rota, guia e radar. |]Na maioria dos menus, {rs} para "
 			"baixo diz o que os botões fazem ali: experimente em todo menu novo para você, como o baú pessoal. Na lista "
 			"de ajustes, com {view} e {rb}, você escolhe o que o mod diz e toca. A partir daqui, o jogo é seu.",
-			"Tutorial concluído. Você sabe se orientar: scanner, rota, guia e radar. Na lista de ajustes, com Ctrl mais "
+			"Tutorial concluído. [Você sabe se orientar: scanner, rota, guia e radar. |]Na lista de ajustes, com Ctrl mais "
 			"S, você escolhe o que o mod diz e toca. O teclado também tem atalhos que andam por você: H vai até a área "
 			"inexplorada mais próxima, e Shift mais Home até o que o scanner nomeou. A partir daqui, o jogo é seu."}},
 	.radarTask = {

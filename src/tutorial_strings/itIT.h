@@ -21,13 +21,13 @@ inline constexpr Texts itIT{
 			"riprodurrò i suoi suoni, ciascuno dopo il suo nome e il suo significato.",
 			"Il radar suona in quattro direzioni mentre cambia ciò che ti circonda; verso il basso suona più grave. Ora "
 			"riprodurrò i suoi suoni, ciascuno dopo il suo nome e il suo significato."},
-		{"Oltre al radar, le cose vicine suonano dal punto in cui si trovano, più forte quanto più sono vicine: "
+		{"[Oltre al radar, le cose|Le cose] vicine suonano dal punto in cui si trovano, più forte quanto più sono vicine: "
 			"persone, luoghi e ciò che c'è a terra, gli oggetti con i suoni che hai scelto nell'elenco delle "
-			"impostazioni. Finora le ho tenute basse perché potessi sentire il radar da solo. Riprodurrò ciascuna dopo "
+			"impostazioni. [Finora le ho tenute basse perché potessi sentire il radar da solo. |]Riprodurrò ciascuna dopo "
 			"il suo nome.",
-			"Oltre al radar, le cose vicine suonano dal punto in cui si trovano, più forte quanto più sono vicine: "
+			"[Oltre al radar, le cose|Le cose] vicine suonano dal punto in cui si trovano, più forte quanto più sono vicine: "
 			"persone, luoghi e ciò che c'è a terra, gli oggetti con i suoni che hai scelto nell'elenco delle "
-			"impostazioni. Finora le ho tenute basse perché potessi sentire il radar da solo. Riprodurrò ciascuna dopo "
+			"impostazioni. [Finora le ho tenute basse perché potessi sentire il radar da solo. |]Riprodurrò ciascuna dopo "
 			"il suo nome."},
 		{"Lo scanner. Elenca ciò che c'è sulla mappa per categoria: uscite, PNG, waypoint e altro, dal più vicino, con "
 			"distanza e direzione. Con {rs}, su e giù cambiano la categoria, e sinistra e destra la scorrono. "
@@ -77,14 +77,14 @@ inline constexpr Texts itIT{
 			"cui si trova: punto sceglie l'oggetto successivo a terra, virgola il precedente, e D lo raccoglie; l'oro si "
 			"raccoglie passandoci sopra. Uccidi un mostro."},
 		{"Trova {den}. La mappa viene rifatta a ogni partita, quindi il suo ingresso può essere vicino o lontano. "
-			"Segui i suoni del radar, o i toni dei muri se li hai attivi: i passaggi inesplorati e il pavimento "
+			"[Segui i suoni del radar, o i toni dei muri se li hai attivi: i passaggi inesplorati e il pavimento "
 			"inesplorato portano a terreno nuovo, e il radar ti avvisa quando registra una nuova uscita, che lo scanner "
-			"poi elenca tra le sue uscite. Cerca lì {den}: una volta in elenco, il percorso e la guida ti portano al suo "
+			"poi elenca tra le sue uscite. Cerca lì {den}|Cerca {den} tra le uscite dello scanner]: una volta in elenco, il percorso e la guida ti portano al suo "
 			"ingresso. Se ti perdi, la categoria area inesplorata dello scanner ti mostra dove andare.",
 			"Trova {den}. La mappa viene rifatta a ogni partita, quindi il suo ingresso può essere vicino o lontano. "
-			"Segui i suoni del radar, o i toni dei muri se li hai attivi: i passaggi inesplorati e il pavimento "
+			"[Segui i suoni del radar, o i toni dei muri se li hai attivi: i passaggi inesplorati e il pavimento "
 			"inesplorato portano a terreno nuovo, e il radar ti avvisa quando registra una nuova uscita, che lo scanner "
-			"poi elenca tra le sue uscite. Cerca lì {den}: una volta in elenco, il percorso e la guida ti portano al suo "
+			"poi elenca tra le sue uscite. Cerca lì {den}|Cerca {den} tra le uscite dello scanner]: una volta in elenco, il percorso e la guida ti portano al suo "
 			"ingresso. Se ti perdi, la categoria area inesplorata dello scanner ti mostra dove andare."},
 		{"Sei in {den}. Nelle caverne e nei sotterranei la mod conosce le stanze: {view} e {y} dicono le vie d'uscita "
 			"della stanza in cui ti trovi. Provalo ora.",
@@ -126,11 +126,11 @@ inline constexpr Texts itIT{
 			"a giocare cominci al campo, e un'area lontana si raggiunge attraverso il suo waypoint, che è tuo "
 			"solo dopo averlo toccato. Il campo ha il suo: trovalo nella categoria waypoint dello scanner, chiedi "
 			"il percorso, segui la guida e premi D accanto ad esso per aprirne il menu."},
-		{"Tutorial completato. Sai come orientarti: scanner, percorso, guida e radar. Nella maggior parte dei menu, "
+		{"Tutorial completato. [Sai come orientarti: scanner, percorso, guida e radar. |]Nella maggior parte dei menu, "
 			"{rs} in giù dice cosa fanno lì i pulsanti: provalo in ogni menu nuovo per te, come lo scrigno personale. "
 			"Nell'elenco delle impostazioni, con {view} e {rb}, scegli cosa dice e riproduce la mod. Da qui in poi il "
 			"gioco è tuo.",
-			"Tutorial completato. Sai come orientarti: scanner, percorso, guida e radar. Nell'elenco delle impostazioni, "
+			"Tutorial completato. [Sai come orientarti: scanner, percorso, guida e radar. |]Nell'elenco delle impostazioni, "
 			"con Ctrl più S, scegli cosa dice e riproduce la mod. La tastiera ha anche scorciatoie che camminano al "
 			"posto tuo: H va all'area inesplorata più vicina, e Maiusc più Home a ciò che lo scanner ha nominato. Da "
 			"qui in poi il gioco è tuo."}},

@@ -21,14 +21,14 @@ inline constexpr Texts frFR{
 			"Je vais maintenant jouer ses sons, chacun après son nom et sa signification.",
 			"Le radar sonne dans quatre directions quand votre environnement change ; vers le bas, il sonne plus grave. "
 			"Je vais maintenant jouer ses sons, chacun après son nom et sa signification."},
-		{"En plus du radar, les éléments proches sonnent depuis l'endroit où ils se trouvent, plus fort quand ils "
+		{"[En plus du radar, les éléments|Les éléments] proches sonnent depuis l'endroit où ils se trouvent, plus fort quand ils "
 			"sont plus près : les personnes, les lieux et ce qui se trouve au sol, les objets avec les sons que vous "
-			"avez choisis dans la liste des réglages. Jusqu'ici je les ai gardés discrets pour que vous entendiez le "
-			"radar seul. Je vais jouer chacun après son nom.",
-			"En plus du radar, les éléments proches sonnent depuis l'endroit où ils se trouvent, plus fort quand ils "
+			"avez choisis dans la liste des réglages. [Jusqu'ici je les ai gardés discrets pour que vous entendiez le "
+			"radar seul. |]Je vais jouer chacun après son nom.",
+			"[En plus du radar, les éléments|Les éléments] proches sonnent depuis l'endroit où ils se trouvent, plus fort quand ils "
 			"sont plus près : les personnes, les lieux et ce qui se trouve au sol, les objets avec les sons que vous "
-			"avez choisis dans la liste des réglages. Jusqu'ici je les ai gardés discrets pour que vous entendiez le "
-			"radar seul. Je vais jouer chacun après son nom."},
+			"avez choisis dans la liste des réglages. [Jusqu'ici je les ai gardés discrets pour que vous entendiez le "
+			"radar seul. |]Je vais jouer chacun après son nom."},
 		{"Le scanner. Il liste ce qui se trouve sur la carte par catégorie : sorties, PNJ, points de passage et plus, le plus proche en "
 			"premier, avec la distance et la direction. Avec {rs}, haut et bas changent la catégorie, et gauche et droite la parcourent. "
 			"Trouvez Warriv dans la catégorie des PNJ : c'est le plus proche de vous.",
@@ -78,16 +78,16 @@ inline constexpr Texts frFR{
 			"baisse, les potions sont sur les touches 1 à 4. Ce qu'ils "
 			"laissent tomber sonne depuis l'endroit où cela se trouve : point choisit l'objet suivant au sol, virgule le "
 			"précédent, et D le ramasse ; l'or se ramasse en marchant dessus. Tuez un monstre."},
-		{"Trouvez {den}. La carte est refaite à chaque partie, donc son entrée peut être proche ou lointaine. Suivez "
+		{"Trouvez {den}. La carte est refaite à chaque partie, donc son entrée peut être proche ou lointaine. [Suivez "
 			"les sons du radar, ou les tons des murs si vous les avez activés : les passages inexplorés et le sol "
 			"inexploré mènent à du terrain nouveau, et le radar vous prévient quand il note une nouvelle sortie, que le "
-			"scanner liste alors parmi ses sorties. Cherchez-y {den} : une fois dans la liste, l'itinéraire et le "
+			"scanner liste alors parmi ses sorties. Cherchez-y {den}|Cherchez {den} parmi les sorties du scanner] : une fois dans la liste, l'itinéraire et le "
 			"guidage vous mènent à son entrée. Si vous vous perdez, la catégorie des zones inexplorées du scanner vous "
 			"montre où aller.",
-			"Trouvez {den}. La carte est refaite à chaque partie, donc son entrée peut être proche ou lointaine. Suivez "
+			"Trouvez {den}. La carte est refaite à chaque partie, donc son entrée peut être proche ou lointaine. [Suivez "
 			"les sons du radar, ou les tons des murs si vous les avez activés : les passages inexplorés et le sol "
 			"inexploré mènent à du terrain nouveau, et le radar vous prévient quand il note une nouvelle sortie, que le "
-			"scanner liste alors parmi ses sorties. Cherchez-y {den} : une fois dans la liste, l'itinéraire et le "
+			"scanner liste alors parmi ses sorties. Cherchez-y {den}|Cherchez {den} parmi les sorties du scanner] : une fois dans la liste, l'itinéraire et le "
 			"guidage vous mènent à son entrée. Si vous vous perdez, la catégorie des zones inexplorées du scanner vous "
 			"montre où aller."},
 		{"Zone actuelle : {den}. Dans les grottes et les donjons, le mod connaît les salles : {view} et {y} disent "
@@ -134,11 +134,11 @@ inline constexpr Texts frFR{
 			"de passage, qui n'est à vous qu'une fois touché. Le camp a le sien : trouvez-le dans la catégorie "
 			"des points de passage du scanner, demandez l'itinéraire, suivez le guidage et appuyez sur D à côté "
 			"pour ouvrir son menu."},
-		{"Tutoriel terminé. Vous savez vous repérer : scanner, itinéraire, guidage et radar. Dans la plupart des "
+		{"Tutoriel terminé. [Vous savez vous repérer : scanner, itinéraire, guidage et radar. |]Dans la plupart des "
 			"menus, {rs} vers le bas dit ce que font les boutons : essayez-le dans chaque menu nouveau pour vous, comme "
 			"le coffre personnel. Dans la liste des réglages, avec {view} et {rb}, vous choisissez ce que le mod dit et "
 			"joue. À partir de maintenant, le jeu est à vous.",
-			"Tutoriel terminé. Vous savez vous repérer : scanner, itinéraire, guidage et radar. Dans la liste des "
+			"Tutoriel terminé. [Vous savez vous repérer : scanner, itinéraire, guidage et radar. |]Dans la liste des "
 			"réglages, avec Ctrl plus S, vous choisissez ce que le mod dit et joue. Le clavier a aussi des raccourcis "
 			"qui marchent à votre place : H va à la zone inexplorée la plus proche, et Maj plus Origine à ce que le "
 			"scanner a nommé. À partir de maintenant, le jeu est à vous."}},

@@ -185,10 +185,11 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
   breath for open floor, a dull *tock* for a nearby wall, two knocks for a closed door and a short
   knock for a lone obstacle with a way round it. It follows passages a full body can use,
   remembers walls as you move, and stays silent while nothing changes. Two short pips mark a way
-  into ground you have not explored yet. The settings list turns it on or off, Ctrl+T describes the surroundings.
+  into ground you have not explored yet. It is off by default: the settings list turns it on or off, Ctrl+T describes the surroundings.
 - **No wall sliding:** a stick push into a wall stops instead of letting the game slide you along
-  it, with a low bump sound panned to the side you pushed; a held arrow key against a wall bumps
-  the same way; narrow stairs and passages keep the game's slide ([wall sliding](docs/wall-sliding.md)).
+  it; with the wall bump on in the settings list (off by default), a low bump sound is panned to
+  the side you pushed, and a held arrow key against a wall bumps the same way; narrow stairs and
+  passages keep the game's slide ([wall sliding](docs/wall-sliding.md)).
 - **Scanner** ([entity scan](docs/entity-scan.md)): what a sighted player finds on the automap,
   by category, nearest first, with distance and direction: exits, portals, waypoints, NPCs, the
   stash, shrines, objects, quest objects, explored and unexplored areas, enemies in sight, other
@@ -235,7 +236,8 @@ pause the game and when the window loses focus. Each family has its own switch a
 - **Doors:** a shut door loops a wooden, metal, stone or slime sound, chosen by the sound the game
   plays when it opens; doorways creak; a secret door in the Jail gives "You feel a cool draft".
 - **Exits:** stairs, cave entrances, portals and waypoints loop one sound, walkable area crossings
-  another, the stash its own. Unexplored rooms in dungeons loop a sound of their own.
+  another, the stash its own. Unexplored rooms in dungeons can loop a sound of their own (off by
+  default).
 - **Quest objects** ([quest objects](docs/quest-objects.md)): quest items and mechanisms (the Tree
   of Inifuss, the Cairn Stones, the Horadric Staff orifice, the Compelling Orb, the Hellforge,
   Frozen Anya, the Chaos Sanctuary seals...) loop until used. Shrines and wells loop too.

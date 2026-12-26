@@ -71,6 +71,8 @@ struct Names { std::string den, moor, plains, portalTome, identifyTome, generalS
 // Replaces {den}, {moor}, {plains}, {portaltome}, {idtome}, {general}, {trade} and {portal} with the game's
 // names and the button, and {view}, {menu}, {a}, {rs} and the other pad tokens with the button
 // names `button` gives for a controller glyph; {route} first, as its chord can move.
+// A part written [with the radar|without it] keeps the side that `radar` says; [..|] is left out
+// with the radar off.
 std::string Render(std::string_view text, const Texts& texts, bool routeOnA, const Names& names,
-	const std::function<std::string(uint32_t)>& button);
+	const std::function<std::string(uint32_t)>& button, bool radar = true);
 }

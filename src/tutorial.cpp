@@ -50,6 +50,8 @@ Signals PassedBy(Step step) {
 	}
 }
 
+bool Offered(Step step, bool radar) { return radar || step != Step::Radar; }
+
 Step FromVersion(int version, int step) {
 	if (step < 0) return Step::Finished;
 	if (version < 2) {
@@ -94,6 +96,12 @@ void Guide::Advance() {
 	if (Finished()) return;
 	m_step = static_cast<Step>(static_cast<size_t>(m_step) + 1);
 	m_seen = 0;
+}
+
+bool Guide::Skip(bool radar) {
+	bool moved = false;
+	for (; !Finished() && !Offered(m_step, radar); moved = true) Advance();
+	return moved;
 }
 
 void Audition::Start(std::vector<uint64_t> reads, uint64_t now, uint64_t gap, bool wait) {

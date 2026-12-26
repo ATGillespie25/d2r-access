@@ -190,6 +190,38 @@ void EveryStepWaitsForSomething() {
 	Check(Needs(Step::Finished) == 0, "the farewell waits for nothing");
 }
 
+// A guide walked from `from` to the end as the service walks it, each step's own action done.
+std::vector<Step> Walk(Step from, bool radar) {
+	Guide guide;
+	guide.Start(from);
+	guide.Skip(radar);
+	std::vector<Step> given;
+	while (!guide.Finished()) {
+		given.push_back(guide.Current());
+		guide.Notice(Needs(guide.Current()));
+		Check(guide.Done(0), "each step given can be finished");
+		guide.Advance();
+		guide.Skip(radar);
+	}
+	return given;
+}
+
+void RadarOff() {
+	const auto with = Walk(Step::Vitals, true), without = Walk(Step::Vitals, false);
+	Check(with.size() == StepCount && with[1] == Step::Radar, "with the radar on, every step is given");
+	auto expected = with;
+	expected.erase(expected.begin() + 1);
+	Check(without == expected, "with it off, start to finish, only the radar's step is left out");
+	const auto saved = FromVersion(3, static_cast<int>(Step::Radar));
+	Check(Walk(saved, false) == std::vector<Step>(expected.begin() + 1, expected.end()),
+		"progress saved on the radar step goes on at the world's sounds and finishes");
+	Guide guide;
+	guide.Start(saved);
+	Check(!guide.Skip(true) && guide.Current() == Step::Radar && !guide.Done(0), "with the radar on it stays, waiting for a wall");
+	Check(guide.Skip(false) && guide.Current() == Step::Sounds && !guide.Skip(false), "turned off on it, the next step comes, once");
+	Check(!guide.Skip(true) && guide.Current() == Step::Sounds, "turned on again, the tutorial does not go back");
+}
+
 void Mailbox() {
 	(void)TakePosted();
 	Post(Signal::Vitals);
@@ -278,6 +310,46 @@ std::vector<std::string> TokensOf(const char* text) {
 	return tokens;
 }
 
+void RadarWords() {
+	using D2RAccess::Strings::Language;
+	const auto button = [](uint32_t) { return std::string("B"); };
+	const Text::Names none;
+	const auto render = [&](const char* text, const Text::Texts& texts, bool radar) {
+		return Text::Render(text, texts, false, none, button, radar);
+	};
+	const std::string_view radarWords[]{"radar", "Radar", "радар", "Радар", "レーダー", "레이더", "雷达", "雷達"};
+	for (size_t language = 0; language < D2RAccess::Strings::LanguageCount; ++language) {
+		const auto& texts = Text::For(static_cast<Language>(language));
+		std::vector<const Text::Lines*> said{&texts.welcome};
+		for (size_t step = 0; step <= StepCount; ++step)
+			if (step != static_cast<size_t>(Step::Radar)) said.push_back(&texts.steps[step]);
+		for (const auto* lines : Lessons(texts))
+			if (lines != &texts.radarTask) said.push_back(lines);
+		for (const auto* lines : said)
+			for (const char* text : {lines->pad, lines->keys})
+				for (const bool radar : {true, false}) {
+					const auto words = render(text, texts, radar);
+					Check(words.find_first_of("[|]{}") == std::string::npos, "no marker or token is left in what is said");
+					if (!radar)
+						for (const auto word : radarWords)
+							Check(words.find(word) == std::string::npos, "with the radar off no later message names it");
+				}
+	}
+	const auto& english = Text::For(Language::enUS);
+	const auto step = [&](Step at, bool radar) { return render(english.steps[static_cast<size_t>(at)].keys, english, radar); };
+	Check(step(Step::Sounds, true).starts_with("Besides the radar, things nearby sound")
+		&& step(Step::Sounds, true).find("Until now I kept them quiet so you could hear the radar alone. I will play") != std::string::npos,
+		"with the radar on the world's lesson reads as before");
+	Check(step(Step::Sounds, false).starts_with("Things nearby sound")
+		&& step(Step::Sounds, false).find("settings list. I will play each one") != std::string::npos, "without it, no word of it");
+	Check(step(Step::FindDen, true).find("Follow the radar's sounds") != std::string::npos
+		&& step(Step::FindDen, true).find("Look there for Den of Evil: once") != std::string::npos, "the radar's way to the Den");
+	Check(step(Step::FindDen, false).find("near or far. Look for Den of Evil among the scanner's exits: once") != std::string::npos,
+		"without the radar, the scanner's exits");
+	Check(step(Step::Finished, true).starts_with("Tutorial complete. You know how to find your way"), "the farewell as before");
+	Check(step(Step::Finished, false).starts_with("Tutorial complete. In the settings list"), "without the radar's sentence");
+}
+
 void Words() {
 	using D2RAccess::Strings::Language;
 	const auto& english = Text::For(Language::enUS);
@@ -349,6 +421,8 @@ int main() {
 	SaidEarly();
 	EveryStepWaitsForSomething();
 	Mailbox();
+	RadarOff();
+	RadarWords();
 	Browsing();
 	Question();
 	Words();

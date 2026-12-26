@@ -21,6 +21,7 @@
 #include "panel_state.h"
 #include "radar.h"
 #include "radar_audio.h"
+#include "radar_service.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
 #include "skill_bar_service.h"
@@ -77,6 +78,7 @@ struct Action {
 	std::vector<Cue> cues;
 	bool afterWords = false;
 	bool (*holds)() = nullptr;
+	bool radar = false; // the radar step's own, dropped if the radar is turned off on it
 };
 
 // Levels.txt rows (src/generated/level_flags.h): Act 1 - Town; Act 1 - Wilderness 1, the
@@ -253,7 +255,7 @@ std::string Render(const TutorialText::Lines& lines) {
 		Localization::Text(GeneralSkillsKey), {}, Localization::Text(TradeKey)};
 	if (text.find("{portal}") != std::string_view::npos) names.portal = PortalButton();
 	return TutorialText::Render(text, Texts(), InputDirection::RouteOnA(), names,
-		[](uint32_t glyph) { return std::string(ControllerText::Button(glyph)); });
+		[](uint32_t glyph) { return std::string(ControllerText::Button(glyph)); }, RadarService::Enabled());
 }
 const TutorialText::Lines& StepLines(Step step) { return Texts().steps[static_cast<size_t>(step)]; }
 
@@ -351,6 +353,7 @@ void KeepStep(Step step) {
 // world's then lets the sounds around the player in and, after a while, ends its step.
 void QueueStep(Step step, uint64_t delay, bool chime = true) {
 	const auto text = StepText(step);
+	const size_t queued = g_queue.size();
 	Message(text, delay, chime);
 	// The shop's step says the shop's lesson in the next shop, even if a shop had it before.
 	if (step == Step::Shop) g_shopGiven = false;
@@ -365,6 +368,7 @@ void QueueStep(Step step, uint64_t delay, bool chime = true) {
 	}
 	// The quick way back, on the button the game bound it to (a tester, 2026-10-21).
 	if (step == Step::ReturnToTown && Pad() && !PortalButton().empty()) Message(Render(Texts().portalButton), 0, false);
+	for (size_t at = queued; step == Step::Radar && at < g_queue.size(); ++at) g_queue[at].radar = true;
 }
 
 // The front action's sounds at their own pace, each name kept for reading back; true once all are heard.
@@ -449,6 +453,9 @@ void Begin(Step step, uint64_t arrival = ArrivalMs) {
 	g_shopGiven = TutorialRecords::Given(g_key, ShopSuffix);
 	g_shopped = g_toldWaypoint = false;
 	g_guide.Start(step);
+	const bool radar = RadarService::Enabled();
+	g_guide.Skip(radar); // saved on the radar step, with the radar off now
+	step = g_guide.Current();
 	ClearHistory();
 	g_queue.clear();
 	g_audition.Reset();
@@ -461,7 +468,8 @@ void Begin(Step step, uint64_t arrival = ArrivalMs) {
 	if (fresh) Message(Render(texts.welcome), arrival);
 	else {
 		g_history.Add(Render(texts.welcome));
-		for (size_t done = 0; done < static_cast<size_t>(step); ++done) KeepStep(static_cast<Step>(done));
+		for (size_t done = 0; done < static_cast<size_t>(step); ++done)
+			if (Tutorial::Offered(static_cast<Step>(done), radar)) KeepStep(static_cast<Step>(done));
 	}
 	QueueStep(step, fresh ? 0 : arrival, !fresh);
 	Save();
@@ -868,6 +876,8 @@ void TellLesson() {
 
 void Advance() {
 	g_guide.Advance();
+	const bool radar = RadarService::Enabled();
+	g_guide.Skip(radar);
 	// A step the player is already past is kept for reading back, not said (Tutorial::PassedBy).
 	while (g_guide.Passed(g_states)) {
 		KeepStep(g_guide.Current());
@@ -880,7 +890,8 @@ void Advance() {
 		Message(Render(StepLines(Step::Finished)), AfterStepMs);
 		return;
 	}
-	QueueStep(g_guide.Current(), g_guide.Current() == Step::Sounds ? SettleMs : AfterStepMs);
+	// The pause is for the radar's sounds to die down.
+	QueueStep(g_guide.Current(), g_guide.Current() == Step::Sounds && radar ? SettleMs : AfterStepMs);
 }
 
 void Browse(Command command) {
@@ -985,6 +996,14 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	}
 	Question(now);
 	if (g_active) g_guide.Notice(posted);
+	// The radar turned off on its own step: its words and sounds go, and the next step comes.
+	if (g_active && g_guide.Skip(RadarService::Enabled())) {
+		std::erase_if(g_queue, [](const Action& action) { return action.radar; });
+		g_audition.Reset();
+		if (!g_queue.empty()) g_due = now + g_queue.front().delay;
+		Save();
+		QueueStep(g_guide.Current(), AfterStepMs);
+	}
 	// While a lesson's sounds play, the world's keep quiet so they are heard alone, and previous and
 	// next steer them; otherwise those browse the messages.
 	const bool auditioning = g_active && !g_queue.empty() && g_queue.front().kind == ActionKind::Audition && !g_audition.Idle();

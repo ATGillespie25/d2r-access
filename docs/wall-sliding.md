@@ -70,8 +70,8 @@ walked by route hops (click pathing, untouched) and refused only against flat wa
 
 So the two 45-degree retries (`SnappedReturn`, `CenteredReturn`) keep their distance when the
 player threads a passage along the push: terrain in `WallBump::Contact` reach on both sides across
-it (`WallBump::Squeezes`, eight ways, read on the UI thread with the wall bump and published to the
-hook as a bitmask, `WallSlideService::SetSqueezes`). The eight-way fallback (`AlternateReturn`)
+it (`WallBump::Squeezes`, eight ways, read on the UI thread whenever movement prevention and
+`narrow-slide` are on, with every cue off too, and published to the hook as a bitmask, `WallSlideService::SetSqueezes`). The eight-way fallback (`AlternateReturn`)
 stays refused, and so does a retry in the open, along a wall with open floor beyond, or in a
 corridor six cells wide: a push into an open wall still stops. Switch `narrow-slide` (Ctrl+S
 Navigation, "Slide along stairs and narrow passages", on). `[movement] ... narrow_slides=` counts

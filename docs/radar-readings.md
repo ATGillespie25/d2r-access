@@ -214,7 +214,8 @@ confirmation, the next room change, or walking a doorway's width
 ## Small obstacles and the wall bump (2026-10-11)
 
 Both are radar sounds on the radar's device, volume and `mod-sounds` switch,
-each with its own switch in the settings list (on by default).
+each with its own switch in the settings list (small obstacle on by default,
+wall bump off; a small obstacle is heard only with the radar on).
 
 **Small obstacle** (`small-obstacles`). Collision cannot tell a rock or pillar
 from a wall (both are baked `WALL|PRESET`), so the shape decides: the passage

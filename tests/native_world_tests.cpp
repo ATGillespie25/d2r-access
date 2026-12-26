@@ -4,6 +4,9 @@
 
 #include <array>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 
 using namespace D2RAccess;
 namespace {
@@ -184,14 +187,14 @@ int main() {
 			"another section cannot override navigation");
 	}
 	Check(RadarConfig::Parse("[radar]\nenabled = false # quiet default\n").enabled == false, "embedded radar preference can disable startup audio");
-	Check(RadarConfig::Parse("[other]\nenabled=false\n").enabled, "other features' switches cannot disable the radar");
+	Check(RadarConfig::Parse("[radar]\nenabled=true\n[other]\nenabled=false\n").enabled, "other features' switches cannot disable the radar");
 	Check(!RadarConfig::Parse("[radar]\nenabled=FALSE\n").valid, "non-TOML boolean is rejected");
 	Check(!RadarConfig::Parse("[radar]\nenabled=false\nenabled=true").valid, "duplicate radar setting is rejected");
 	Check(RadarConfig::Parse("[radar]\r\n enabled = true\r\n").enabled, "Windows newlines and whitespace are accepted");
 	Check(!RadarConfig::Parse("").diagonals, "the rays follow the stick cardinals, the user's choice, unless configured otherwise");
 	Check(RadarConfig::Parse("[radar]\ndiagonals = true\n").diagonals, "the stick diagonals, along the walls, can be chosen instead");
 	Check(!RadarConfig::Parse("[radar]\ndiagonals = maybe\n").valid, "a non-boolean frame is rejected");
-	Check(RadarConfig::Parse("").enabled, "missing preference uses the compiled default");
+	Check(!RadarConfig::Parse("").enabled && !RadarConfig::Parse("[radar]\nvolume=40\n").enabled, "a missing file or key leaves the radar off");
 	Check(RadarConfig::Parse("[radar]\nvolume = 40 # quieter cues\n").volume == 40,
 		"the documented volume percentage is read from the embedded config");
 	Check(RadarConfig::Parse("").volume == RadarConfig::MaxVolume, "a missing volume keeps the compiled cue level");
@@ -223,7 +226,7 @@ int main() {
 		Check(!RadarConfig::ParseNpc("[npc]\nrange = far\n").valid && !RadarConfig::ParseNpc("[npc]\nrange\n").valid, "a non-numeric or valueless range is rejected");
 		Check(!RadarConfig::ParseNpc("[npc]\nenabled = yes\n").valid && !RadarConfig::ParseNpc("[npc]\nline_of_sight = 1\n").valid, "non-TOML booleans are rejected");
 		Check(!RadarConfig::ParseNpc("[npc]\nrange = 5\nrange = 6\n").valid && !RadarConfig::ParseNpc("[npc]\nenabled = true\nenabled = true\n").valid, "duplicate [npc] keys are rejected");
-		Check(RadarConfig::Parse("[npc]\nenabled = false\n").enabled, "the announcer switch cannot disable the radar");
+		Check(RadarConfig::Parse("[radar]\nenabled = true\n[npc]\nenabled = false\n").enabled, "the announcer switch cannot disable the radar");
 	}
 	{
 		const auto chests = RadarConfig::ParseChests("[radar]\nenabled = true\n[chests]\r\n enabled = false # too noisy\r\n");
@@ -234,11 +237,22 @@ int main() {
 		Check(!RadarConfig::ParseChests("[chests]\nenabled = yes\n").valid && !RadarConfig::ParseChests("[chests]\nenabled\n").valid,
 			"a non-TOML boolean or a valueless key is rejected");
 		Check(!RadarConfig::ParseChests("[chests]\nenabled = true\nenabled = false\n").valid, "a duplicate [chests] key is rejected");
-		Check(RadarConfig::Parse("[chests]\nenabled = false\n").enabled, "the container switch cannot disable the radar");
+		Check(RadarConfig::Parse("[radar]\nenabled = true\n[chests]\nenabled = false\n").enabled, "the container switch cannot disable the radar");
 		const auto doors = RadarConfig::ParseDoors("[chests]\nenabled = true\n[doors]\nenabled = false\n");
 		Check(doors.valid && doors.enabled == false, "the documented [doors] key parses in its own section");
 		Check(!RadarConfig::ParseDoors("[chests]\nenabled = false\n").enabled, "the container key leaves the door loops unset");
 		Check(!RadarConfig::ParseDoors("[doors]\nenabled = 1\n").valid, "a non-TOML [doors] boolean is rejected");
+	}
+	{
+		// The radar.toml the plugin embeds: what a player with no config file of their own gets.
+		std::ifstream file(std::filesystem::path(__FILE__).parent_path().parent_path() / "radar.toml", std::ios::binary);
+		std::ostringstream text;
+		text << file.rdbuf();
+		const std::string shipped = text.str();
+		Check(!shipped.empty() && RadarConfig::Parse(shipped).valid && !RadarConfig::Parse(shipped).enabled, "the radar ships off");
+		Check(RadarConfig::ParseEnabled(shipped, "[exploration]") == false, "the unexplored-room cues ship off");
+		Check(RadarConfig::ParseWallTones(shipped).enabled == false && !RadarConfig::ParseWallTones("").enabled.value_or(false),
+			"wall tones ship off and stay off without a key");
 	}
 	Fixture fixture;
 	Radar::World world;

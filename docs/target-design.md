@@ -17,6 +17,14 @@ been agreed. Dates are when a decision was made.
 - Multiplayer means D2RLoader's TCP/IP mode, with friends running the same versions.
 - Keyboard first. Commands do not know which device triggered them, so the pad can reuse them, on the buttons
   that radar and beacon give up.
+- Walking to a friend is the one exception to known ground. It heads toward them without using the hidden
+  map, and says so if it gets stuck.
+- When the target dies while attack is held, a setting chooses: take the nearest enemy on screen and name it,
+  or stop and wait.
+- The mod doesn't back away by itself. Automatic retreat becomes a setting, off by default. In its place the
+  player gets commands to move toward or away from an enemy, or away from a group.
+- Hands stay put in a fight. Everything needed in combat is reachable without moving either hand; a layout
+  that sends them around the keyboard is rejected, however logical it looks.
 
 ## Where the code is now
 
@@ -35,7 +43,7 @@ Surveyed 2026-12-25 by reading, not in a live game.
 
 1. One current target. Every way of choosing sets it, and every action reads it.
 2. A jump selects the nearest of its kind and speaks it. Pressing it again goes to the next nearest. It never
-   moves the character, because looking must be safe.
+   moves the character, because looking must be safe. That includes unexplored ground.
 3. One act key does the natural thing: attack an enemy, pick up loot, use an object, talk, take an exit, walk
    to a player. A second key only walks there.
 4. Every action reports its outcome: arrived, blocked, out of reach or target lost.
@@ -44,7 +52,7 @@ Surveyed 2026-12-25 by reading, not in a live game.
 
 ## Open
 
-- How much combat the mod plays. Inherited code chases, keeps range and falls back by itself while a key is
-  held. That goes further than a mouse click does.
+- The key layout.
+- What "away from a group" means: which enemies count, and what to do when the way out is blocked.
 - Following a friend continuously, or only walking to where they are.
 - Whether the radar code is removed or just left off once the new model has proved itself.
