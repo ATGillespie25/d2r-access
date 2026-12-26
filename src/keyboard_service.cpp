@@ -351,7 +351,6 @@ void Tick(const D2RL::PluginContext* context) {
 	if (state.revision != g_revision) {
 		g_revision = state.revision;
 		MovementService::CarryWalk(state, now);
-		MovementService::End("lifecycle", false);
 		TargetService::Held().Enter(state.session, state.level);
 		TargetService::Log("another level or game");
 		CombatService::Clear();
@@ -368,7 +367,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!inPlay) {
 		// A menu or a dialogue has the keyboard now. What was under way ends
 		// without a word, and without a stop the menu did not ask for.
-		if (MovementService::CurrentMode() != Mode::Idle) MovementService::End("not in play", false);
+		if (MovementService::Underway()) MovementService::End("not in play", false);
 		g_stepping = false;
 		return;
 	}
@@ -382,7 +381,8 @@ void Tick(const D2RL::PluginContext* context) {
 	if (arrowsTurn) {
 		if (NativeActions::Available()) {
 			ActWatch::Cancel("player took over");
-			if (MovementService::CurrentMode() != Mode::Idle && MovementService::CurrentMode() != Mode::Fight) MovementService::End("arrow key", MovementService::CurrentMode() == Mode::Steer);
+			const Mode mode = MovementService::CurrentMode();
+			if (MovementService::ArrowsEnd(mode, CombatService::Striking())) MovementService::End("arrow key", mode == Mode::Steer);
 			if (MovementService::CurrentMode() == Mode::Idle && SteerService::Step(state, now)) g_stepping = true;
 		}
 	} else if (g_stepping) {
@@ -401,7 +401,7 @@ void Tick(const D2RL::PluginContext* context) {
 	case Command::Retreat:        MovementService::BeginRetreat(state); break;
 	case Command::Stop: {
 		// With nothing under way it lets go of the target.
-		const bool idle = MovementService::CurrentMode() == Mode::Idle && !g_stepping && !ActWatch::Owes() && TargetService::Held().Get();
+		const bool idle = !MovementService::Underway() && !g_stepping && !ActWatch::Owes() && TargetService::Held().Get();
 		ActWatch::Cancel("stopped");
 		SteerService::Drop();
 		MovementService::End("stop key", true);

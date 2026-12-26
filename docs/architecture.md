@@ -260,6 +260,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `steer_service`, `steer_keys` | The keys that walk while held, the arrows, W and S: which of them has the character, the walk toward the target and the walk away. `steer_keys` is pure |
 | `back_away` | Where S goes, which enemies count, and what keeps the choice steady ([toward and away](back-away.md)). Pure |
 | `walk_leg` | One walk to a thing, a leg at a time, past the loaded floor too: shared by the walks and by W |
+| `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
 | `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, one-shot casts, the quick cast's aim |
 | `level_memory` | What was seen of the levels walked, and the searches over it |
