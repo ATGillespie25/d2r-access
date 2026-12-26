@@ -26,15 +26,17 @@ and the key on the keyboard.
 "Long-press" means "hold until the game does something". Long-press actions are usually confirmed
 with some audio feedback, like the clink of coins when selling an item for example.
 
-The keyboard has no Mod key and no long presses: each mod command has a key of its own, mostly with
-Ctrl or Shift, and in menus the A key is the mouse's left click and D its right click, with Shift,
+The keyboard has no Mod key and no long presses. In play, each hand stays where it is: the left one fights, and
+the right one chooses what to act on. In menus, A is the mouse's left click and D its right click, with Shift,
 Ctrl or Alt where the game asks for a modified click. Every key is listed in the Keyboard section
-of the package's `README.html`.
+of the package's `README.html`. The key names here are those of a US keyboard.
 
 ### Directions
 
-Every direction the mod says is an arrow key, or two of them held together: "Akara, 12 units, up
-right" means that holding the up and right arrows walks toward her. The arrows run along the game's
+Every direction the mod says is an arrow key, or two of them held together, and the number after it is the
+distance in yards: "Akara, up right, 12" means that holding the up and right arrows walks toward her. The game's
+skill descriptions use yards too, so you can compare the number with a skill's range. The edge of the screen is about
+16 yards away. The arrows run along the game's
 own grid, so rooms and corridors are square to them, and up is the top right corner of the screen.
 
 A sighted friend sees the world turned an eighth of a turn from this. Their "top right" is your up,
@@ -43,7 +45,7 @@ screen too: push it an eighth of a turn clockwise from the direction you hear, s
 right on the stick.
 
 The settings list (Ctrl+S, Navigation) can say compass points instead, north being up, or clock hours,
-twelve being up. The compass words in the game's own texts, and in quests, describe where things lie in
+twelve being up. It can also give distances in other measures than yards. The compass words in the game's own texts, and in quests, describe where things lie in
 its story, not on your keys, so don't steer by them.
 
 ### General menu navigation
@@ -64,23 +66,118 @@ its story, not on your keys, so don't steer by them.
 
 | Action | Xbox | PlayStation | Keyboard | What it does |
 |---|---|---|---|---|
-| Vitals readout | Mod+X | Mod+Square | Z (life), X (mana) | Reads life, mana, experience to next level, active skills, ammo counts, worn-out equipment and usable corpses in range. On the keyboard Z says life and X mana only; Ctrl+S `life-experience` (Alerts, off) makes Z say the experience after the life |
-| Party vitals | Mod+RT | Mod+R2 | Shift+Z | Each press cycles through your current party, announcing their life percentage or head count (for summons). Party in this context refers to mercenaries, summons and human players (in multiplayer) |
+| Vitals readout | Mod+X | Mod+Square | Z (life), X (mana) | Reads life, mana, experience to next level, active skills, ammo counts, worn-out equipment and usable corpses in range. On the keyboard Z says your life and any poison, chill or curse on you, and X says your mana. The setting "The life key says the experience too" (Alerts, off) adds the experience to Z |
+| Party vitals | Mod+RT | Mod+R2 | Shift+Z | Each press cycles through your current party, announcing their life percentage or head count (for summons), and where they are. Party in this context refers to mercenaries, summons and human players (in multiplayer) |
 | Read skill bar 1 | Mod+LT | Mod+L2 | — | Lists your currently equipped skills on your first skill bar by button |
 | Read skill bar 2 | Hold LT | Hold L2 | — | Lists your currently equipped skills on your second skill bar by button |
 | List passages | Mod+Y | Mod+Triangle | Ctrl+Y | Announces available passages from the current area (only in dungeons) |
 | Area scanner | Mod+B | Mod+Circle | Ctrl+O | Gives a rough overview of your current location, reading explored areas in each direction as well as discovered exits and landmarks |
 | Area descriptions | Mod+RS up | Mod+RS up | Shift+Y | Reads a short description of the current area |
 | Forget explored areas | — | — | Shift+O, twice | Forgets what you explored in the current area, so every room is unexplored again; the exits and waypoints found stay known. Press twice within three seconds |
-| Scanner | Right stick | Right stick | Ctrl+Page Up/Page Down, Page Up/Page Down | RS up/down (Ctrl+Page Up/Page Down) cycles categories (doors, items, enemies), RS left/right (Page Up/Page Down) cycles entries in each category. The scanner is updated with things you encounter. On the keyboard, Home repeats the entry |
+| Scanner | Right stick | Right stick | Page Up/Page Down, Ctrl+Page Up/Page Down | RS up/down (Ctrl+Page Up/Page Down) cycles categories (doors, items, enemies), RS left/right (Page Up/Page Down) cycles entries in each category. The scanner is updated with things you encounter. On the keyboard, F then acts on the entry, and Home says it again |
 | Set beacon | Mod+LB | Mod+L1 | Ctrl+B | Places an audio beacon on the currently selected scanner target |
 | Beacon follows the scanner | Mod+A | Mod+Cross | Alt+B | Turns on or off: each thing the scanner names gets the beacon at once, and scanning something else moves it. Also in the settings, Navigation group. With "Route on BACK+A" turned on, this is Mod+RS down |
 | Route finder | Mod+RS down | Mod+RS down | Ctrl+E | Speaks the route to the current scanner target. With "Route on BACK+A" turned on (mod settings/Controller), it moves to Mod+A (Mod+Cross) |
 | Toggle audio loot filter | LB when not in a menu | L1 when not in a menu | Ctrl+S, then "Loot filter" in the Loot filter group | Engages/disengages the audio loot filter. It does not "hide" items, it just keeps them from repeating their drop sounds. See "The audio loot filter" below for a more detailed explanation and how to set it. |
 
-The keyboard has no skill bars: F1 to F8 choose the skill, and the mod says it when it changes.
-With the game's option Quick Cast Skills on, those keys cast the skill at once instead, aimed at the
-monster or corpse the skill would take, and the skill you had stays selected.
+### Playing with the keyboard
+
+You choose something, hear its name, direction and distance, and then act on it. Choosing never moves you.
+
+#### Choosing: the right hand
+
+Each of these keys names the nearest thing of its kind, and the next one each time you press it again. This table lists
+them; Tab, for enemies, is the left hand's.
+
+| Key | What it chooses |
+|---|---|
+| Tab | an enemy on screen |
+| H | ground you have not explored |
+| J | loot: what lies on the ground |
+| K | an object: chests, shrines, doors, levers, the stash |
+| L | an exit: stairs, area borders, waypoints, portals |
+| Semicolon | another player |
+| Apostrophe | a townsperson |
+
+- **Shift** with the key goes back one.
+- **Ctrl** with the key always takes the nearest, wherever you are in the list.
+- After the last one the list begins again, and you hear "Start". Going back past the first, you hear "End".
+- If there is nothing of the kind, you hear that, for example "No loot", and what you chose before stays chosen.
+- **Home** says again what you chose and where it is now.
+
+The scanner's page keys choose too, by category.
+
+#### Acting: the left hand
+
+This table lists the keys that act on what you chose.
+
+| Key | What it does |
+|---|---|
+| F | walks to it and uses it: opens, picks up, talks, takes the exit, or strikes an enemy once. To a friend or unexplored ground it only walks. With nothing chosen, it takes the nearest usable thing |
+| Shift+F | the same, but strikes an enemy from where you stand |
+| Q, E, R, A, D, G, C, V | cast your eight skills at it, walking closer first if they must. Hold the key to go on casting |
+| Shift with a skill key | casts without walking |
+| W, held | walks toward it and stops beside it. It uses nothing. If your target walks off, you follow |
+| S, held | backs away from the enemies around you, most of all from the one you chose. With no enemies about, it backs away from what you chose |
+| 1 to 4 | drink the potions in your belt |
+| Z, X | say your life and your mana |
+| End | stops you. When you stand still, it lets go of what you chose |
+
+Letting go of W or S stops you too. An arrow key also ends a walk. If you press F or a skill key while you hold W or S, that is done
+first, and then the held key goes on.
+
+If you chose no enemy, a skill key takes the nearest on screen and names it. A buff, a summon or any other skill that
+needs no target is cast where you stand. A Paladin's aura stays on when its key is pressed; after any other skill, your hand gets back
+what it held. Teleport and leaps go the way of the arrow key you hold, or away from the enemies while you hold S, or
+toward what you chose.
+
+#### What you hear after acting
+
+You hear one of these, usually followed by the name of the thing.
+
+| Words | Meaning |
+|---|---|
+| Used, Picked up | it worked. Gold only says how much |
+| Arrived | you are there, and the mod can't tell more |
+| Gone, Dead | someone else took it, it left, or it died |
+| Blocked | something stands in the way |
+| No known way | no way there leads over ground you know |
+| Out of reach | it can't be reached from here |
+| Refused | the game didn't do it, for example because your inventory is full or your mana is too low |
+| No target | you have chosen nothing |
+
+When a conversation, a panel or a new area opens, you hear that instead. Blows and spells that work say nothing, because the game's own
+sounds tell you. S says the direction it takes you, and says it again when that changes; if there is nowhere to go, you
+hear "Blocked".
+
+#### Other keys in play
+
+| Key | What it does |
+|---|---|
+| Arrows, held | walk that way |
+| Alt+Q | the quest log |
+| Alt+C | the character screen |
+| Alt+S, Alt+A | the skill lists of the right and the left hand |
+| Alt+R | run or walk, for F, W, S and the arrow keys. The game has a switch of its own for the mouse and the controller |
+| Shift+Home | walk to what you chose without using it; an exit is taken |
+| Ctrl+R | walk back to where you entered the level |
+| Y | swap weapons |
+| Ctrl+T | what the radar knows of your surroundings |
+| Alt+K, Alt+L, Alt+J | the tutorial's previous, next and first message |
+
+### What the mod says by itself
+
+The mod speaks when something changes that you may want to react to:
+
+- Your life, as it falls through 50, 25 and 10 percent: "Life 23". Your mana once, at 20.
+- "Poisoned", "Frozen" or a curse's name, when it begins. A setting adds the ending.
+- Good drops as they land, with their direction: "unique, Ring, right. 3 more". Rare items and better count at first, and
+  runes do too.
+- Gold, added up for a moment: "450 gold".
+- A boss's life, the low life of your mercenary and friends, quest progress and new exits.
+
+It doesn't name townsfolk, items or places as you walk past, nor the passages of each room. Each of these is a switch in
+the settings list, off at first: the NPC announcer, item speech, place names and room passages.
 
 ### Buff expiration
 
@@ -91,24 +188,6 @@ To learn the sound, open **Sound glossary** and find **Buff expired**.
 
 Refreshing a buff or switching directly between alternatives such as Fade and Burst of Speed
 stays quiet. When several buffs end together you hear one chime and, with speech on, their names.
-
-### Keyboard-only commands
-
-With no stick to aim, the keyboard has these commands of its own:
-
-| Action | Keyboard |
-|---|---|
-| Act on what you last chose, by any key: use it, or walk up to an enemy or a friend. With nothing chosen, walk to the nearest usable thing and use it | D |
-| Delete the character you are on, in the character list (then hold A on Yes until the count ends) | Delete |
-| Next/previous monster on screen | Tab/Shift+Tab |
-| Next/previous dropped item on screen (then D picks it up) | Period/Comma |
-| Next/previous object on screen: chests, shrines, doors and so on (then D uses it) | Shift+Period/Shift+Comma |
-| Next/previous NPC on screen (then D talks to it) | Right bracket/Left bracket |
-| Walk to the nearest unexplored room | H |
-| Walk to what you last chose (an exit is taken) | Shift+Home |
-| Retreat the way you entered the level | Ctrl+R |
-| Stop walking; when standing still, forget what you chose | End |
-| Radar status | Ctrl+T |
 
 ### The audio loot filter:
 
@@ -128,15 +207,15 @@ running out of potions and can replenish your stock from the world.
 | Action | Xbox | PlayStation | Keyboard | Notes |
 |---|---|---|---|---|
 | Move your character | Left stick | Left stick | Arrows, held | The arrows walk the directions the mod says; the stick moves by the screen (see "Directions"). Many games allow you to use the left stick and directional pad interchangeably. Diablo II does not. It is good practice to think of the D-pad as reserved for menu navigation and potion use while the left stick is your movement input |
-| Attack/use skills on skill bar 1 | A, B, X, Y, RB and RT | Cross, Circle, Square, Triangle, R1 and R2 | A, held (left skill), W, held (right skill) | Can be freely rebound through the player menu/skills page, see below. On the keyboard, Shift+A, held, attacks in place |
-| Use skills on skill bar 2 | Hold LT+A, B, X, Y, RB and RT | Hold L2+Cross, Circle, Square, Triangle, R1 and R2 | F1 to F8 choose the skill | Can be freely rebound through the player menu/skills page, see below |
-| Interact | A button | Cross button | D | Use this outside of combat to talk to NPCs, pick up items, open chests or perform other interactions with the world |
+| Attack/use skills on skill bar 1 | A, B, X, Y, RB and RT | Cross, Circle, Square, Triangle, R1 and R2 | F strikes; Q, E, R, A, D, G, C and V cast | Can be freely rebound through the player menu/skills page, see below. On the keyboard, Shift with the key attacks from where you stand |
+| Use skills on skill bar 2 | Hold LT+A, B, X, Y, RB and RT | Hold L2+Cross, Circle, Square, Triangle, R1 and R2 | — | Can be freely rebound through the player menu/skills page, see below |
+| Interact | A button | Cross button | F | Use this outside of combat to talk to NPCs, pick up items, open chests or perform other interactions with the world |
 | Walk to your target, like the mouse | Mod+RB, Controller group | Mod+R1, Controller group | Ctrl+S, Controller group | Off at first. A melee attack walks to its target, around walls too, and A walks up to an NPC anywhere on screen, the one you aim at first. Anything else at hand keeps its usual priority |
 | Use belt slot 1 | Directional pad left | Left button | 1 | |
 | Use belt slot 2 | Directional pad up | Up button | 2 | |
 | Use belt slot 3 | Directional pad down | Down button | 3 | |
 | Use belt slot 4 | Directional pad right | Right button | 4 | Uses potions from the respective belt slot. See "Potions and the belt" |
-| Open player menu | Press Menu | Press Options | I, C, T, Q | Opens the player menu. Normally defaults to the inventory screen, but if pressed directly after leveling up or receiving a quest update, the game takes you to the menu it wants you to see (stats/skills/quest). On the keyboard each page has its key: I inventory, C character, T skills, Q quests |
+| Open player menu | Press Menu | Press Options | I, Alt+C, T, Alt+Q | Opens the player menu. Normally defaults to the inventory screen, but if pressed directly after leveling up or receiving a quest update, the game takes you to the menu it wants you to see (stats/skills/quest). On the keyboard each page has its key: I inventory, Alt+C character, T skills, Alt+Q quests |
 | Page through player menu | LB/RB | L1/R1 | Home/End | Opens the various pages in the player menu. LB moves left, RB moves right and the menu wraps at the end |
 | Page through sub-windows | LT/RT | L2/R2 | Page Up/Page Down | Several windows have more windows in them, most prominently the skills and options pages. LT/RT switches through them. |
 | Move cursor/focus | Directional pad | Directional buttons | Arrows | Your main way of interacting with menu screens, this lets you "see" what's in each. On the keyboard an arrow goes to the nearest thing that way; Ctrl+S `menu-arrow-return` (Items and menus, off) makes the opposite arrow go back to where you came from |
@@ -164,7 +243,7 @@ antidote, a stamina potion or a precious Full Rejuvenation potion.
 |---|---|---|---|
 | Move through skill nodes | Directional pad | Directional buttons | Arrows |
 | Select a skill to learn | Long-press the A button | Long-press the Cross button | A |
-| Assign to skill bar | Long-press the X button | Long-press the Square button | S or Shift+S opens the right or left skill list, then F1 to F8 on the skill |
+| Assign to skill bar | Long-press the X button | Long-press the Square button | In play, Alt+S or Alt+A opens the right or left skill list. On the skill, press Shift with a skill key |
 
 Diablo II Resurrected has a very flexible controller layout — you can freely decide which of your
 buttons fire off which skills. After learning a new active skill, you NEED to assign it to one of the
@@ -180,9 +259,10 @@ the same kind can sound like “Goatman 1” and “Goatman 2”. The numbers fo
 current group and can change when a summon joins or leaves. A Warlock with **Bind Demon**
 on either bar can also hear the bound demon's own name when the game provides it.
 
-On the keyboard there are no skill bars: A on a skill in the tree learns it, and in a skill list
-(S for the right hand, Shift+S for the left) F1 to F8 bind the skill under the cursor to that key.
-In play those keys choose the skill, and A (left) or W (right) uses it.
+On the keyboard there are no skill bars. A on a skill in the tree learns it. To put it on a key, close the tree
+and open a skill list, with Alt+S for the right hand or Alt+A for the left. Go to the skill with the arrows, and press Shift with one
+of the skill keys: Q, E, R, A, D, G, C or V. Shift+Q puts it on Q, and the mod says so. These are the game's own eight
+skill slots, the ones it calls F1 to F8.
 
 Skills that need a corpse (Raise Skeleton, Corpse Explosion, Revive, the Barbarian's Find Potion and
 Find Item and others) go on the nearest usable corpse on screen. If there is none the mod says so.

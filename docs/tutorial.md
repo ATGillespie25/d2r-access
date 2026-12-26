@@ -73,8 +73,9 @@ and says so: move its row to `Built` with the command it got. The list must be e
 
 - **W and S:** add `Command::Toward` and `Command::Away` to `Tutorial::Practised` as `Signal::Steered`. If a hold does
   not pass through the `switch` in `KeyboardService::Tick`, call `Tutorial::Carried` where it begins.
-- **A skill key casts:** `Tutorial::Post(Signal::SkillCast)` when the cast is ordered.
-- **Shift with a skill key in the list of skills:** `Tutorial::Post(Signal::SkillAssigned)` when the skill is assigned.
+- **A skill key casts** (`Command::Skill1` to `Skill8`, holds): `Tutorial::Post(Signal::SkillCast)` when the cast is ordered.
+- **Shift with a skill key in the list of skills** (`Command::Assign1` to `Assign8`): `Tutorial::Post(Signal::SkillAssigned)` when
+  the game has taken it, not at the press.
 
 Until then those three lessons are passed only by leaving them.
 

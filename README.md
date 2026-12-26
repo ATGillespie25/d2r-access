@@ -107,10 +107,12 @@ package). The full lists are in the package's `README.html`, and in
 | — | F | Act on what you last chose, with the scanner or any key, however far: use it, strike an enemy once, or walk to a friend or unexplored ground. With nothing chosen, walk to the nearest usable thing and use it. Shift+F strikes from where you stand |
 | — | Alt+Q / Alt+C | Quest log / character screen, open or shut |
 | — | Alt+S / Alt+A | The list of skills for the right / left hand, open or shut. In a menu, sort / left click with Alt |
-| — | Alt+R | Run or walk |
-| — | A / W, held | Fight with the left / right skill: the enemy you chose, else the nearest; a buff or a summon is cast once where you stand |
-| — | Shift+A, held | Attack in place with the left skill: no walking up, no falling back |
-| — | F1 to F8 | The game's skill keys; the mod says the skill when it changes |
+| — | Alt+R | Run or walk, for the mod's walking and the arrows |
+| — | W, held | Walk toward what you last chose, and stop beside it without using it. Let go to stop |
+| — | S, held | Back away from the enemies on screen, or from what you last chose when there are none; you hear the direction, or "Blocked" when there is no way. Let go to stop |
+| — | Q, E, R, A, D, G, C, V | Cast your eight skills at the enemy you chose, else the nearest, walking into range if they must; a buff or a summon is cast once where you stand. With Shift, no walking |
+| — | Shift with a skill key, in a list of skills | Put the skill under the cursor on that key |
+| — | F1 to F8 | The game's own skill keys, which only choose the skill; the mod says it when it changes |
 | LB / RB in the shared stash | Alt+Page Up / Down, Ctrl+Shift+Page Up / Down | Shared stash: previous / next page; ten pages back / forward |
 
 Every mod key can be changed in the game's Options, Controls tab. Press **Apply** before leaving
@@ -288,7 +290,7 @@ language ([audio language audit](docs/audio-language-audit.md)).
   numbers. **Bind Demon** also lets you identify your bound demon by its own name.
 - Running auras and buffs, worn items breaking, walking and running, and low stamina.
 - On the keyboard, a buff, a summon or a spell that needs no target is cast once where you stand,
-  and Shift+A attacks in place ([skill targeting](docs/battle-skill-targeting.md)).
+  and Shift with a skill key casts from where you stand ([skill targeting](docs/battle-skill-targeting.md)).
 - Your corpse and party members' corpses are listed in the scanner
   ([player corpses](docs/player-corpse-re.md)).
 
@@ -305,10 +307,12 @@ language ([audio language audit](docs/audio-language-audit.md)).
   spoken lines in every language the mod speaks. Switch `audio-description`.
 - **Tutorial** ([tutorial](docs/tutorial.md)): a new level 1 character playing alone is first asked
   whether to take it (press A / cross or Enter twice for yes, B / circle or Escape twice for not now,
-  Y / triangle or Backspace twice to never be asked again; the game takes no input until then), then
-  guided through the mod's tools up to the Den of Evil's reward, buying tomes from Akara, spending
+  Y / triangle or Backspace twice to never be asked again; the game takes no input until then). On the
+  keyboard it teaches choosing and then acting, a few keys at a time; with the controller, the scanner, the
+  route and the beacon. It goes on up to the Den of Evil's reward, buying tomes from Akara, spending
   the skill point and the camp's waypoint, with short lessons on levelling up, the inventory, gold
-  and shops. Its waits follow the screen reader when it can tell that it has stopped talking (NVDA).
+  and shops. Any lesson can be left with Alt+L or BACK + right stick right. Its waits follow the screen reader when
+  it can tell that it has stopped talking (NVDA).
 
 ### Playing with others
 
