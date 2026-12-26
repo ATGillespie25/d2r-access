@@ -4,6 +4,7 @@
 #include <string>
 
 using namespace D2RAccess::HandRestore;
+namespace SkillCastPlan = D2RAccess::SkillCastPlan;
 
 namespace {
 constexpr int Attack = 0, FireBolt = 36, IceBolt = 39, Prayer = 99, Zeal = 106, Vigor = 115;
@@ -233,6 +234,45 @@ int main() {
 		(void)game.Next(100);
 		game.Key(FireBolt, Hand::Right);
 		Check(game.Next(1000).slot == 2, "but not of a skill put there since: the aura is not given up unasked");
+	}
+	for (const uint64_t delay : {100, 400, 700}) for (const bool comes : {true, false}) {
+		// The aura is asked for again, and the first key pressed anew 50 ms later: the hand still shows its skill, and
+		// the game is about to change it.
+		using SkillCastPlan::Plan;
+		Game game;
+		game.look.may = false;
+		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
+		(void)game.Tick(delay);
+		game.Now().right = FireBolt;
+		Check(game.restore.Unanswered(), "until a look shows it nothing is known of it");
+		(void)game.Tick();
+		Check(!game.restore.Unanswered(), "and then nothing more is to come");
+		game.look.may = true;
+		(void)game.Tick(1);
+		Check(game.asked == 1 && game.restore.Unanswered(), "the aura is asked for");
+		game.look.may = false;
+		const uint64_t aura = game.look.now;
+		(void)game.Tick(50);
+		Plan plan;
+		plan.Begin(game.look.now);
+		auto step = plan.Tick(game.look.now, FireBolt, game.look.hands, game.restore.Unanswered());
+		Check(step.step == SkillCastPlan::Step::Select, "the hand is not believed");
+		const uint64_t pressed = game.look.now;
+		game.restore.Asked(game.look.now, false, game.look.hands, FireBolt);
+		while (step.step == SkillCastPlan::Step::Select || step.step == SkillCastPlan::Step::Wait) {
+			if (comes && game.look.now + 10 >= aura + delay) game.Now().right = Prayer;
+			if (comes && game.look.now + 10 >= pressed + delay) game.Now().right = FireBolt;
+			(void)game.Tick(10);
+			step = plan.Tick(game.look.now, FireBolt, game.look.hands, game.restore.Unanswered());
+		}
+		if (comes ? delay < SkillCastPlan::HandMs : delay == 100) {
+			Check(step.step == SkillCastPlan::Step::Ready && game.Now().right == FireBolt, "it is cast in the end");
+			if (comes) Check(step.waited == delay, "after the time its own answer takes, and no more");
+		} else Check(step.step == SkillCastPlan::Step::Refused, "a connection too slow to tell in time casts nothing, rather than with the aura's hand");
+		game.look.may = true;
+		if (comes) (void)game.Tick(700);
+		game.Now().right = FireBolt;
+		Check(game.restore.Owes(false, Hand::Right), "and the aura is still owed");
 	}
 	{
 		// A second key pressed in the very update that shows the first one's skill.

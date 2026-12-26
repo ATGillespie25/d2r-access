@@ -131,7 +131,7 @@ void Start(const Play::HeldPress& key, bool resumed) {
 void Select() {
 	const auto& strings = Strings::Current();
 	const int skill = NativeSkillBar::KeyboardSkill(g_press.slot).value_or(NoSkill);
-	const auto answer = g_plan.Tick(g_now.ms, skill, g_now.hands);
+	const auto answer = g_plan.Tick(g_now.ms, skill, g_now.hands, g_restore.Unanswered());
 	using SkillCastPlan::Step;
 	switch (answer.step) {
 	case Step::Idle:

@@ -42,7 +42,10 @@ class Plan {
 public:
 	void Begin(uint64_t now);
 	// `skill`: what the slot holds in this look. Never one remembered: the weapon set changes it.
-	Answer Tick(uint64_t now, int skill, const Hands& hands);
+	// `unanswered`: the game was asked for something and has not shown it yet (HandRestore::Unanswered). The hands
+	// may then be about to change, so one that holds the skill is not believed: the skill is asked for all the
+	// same, after the other, and nothing is cast before both have come or their time is over.
+	Answer Tick(uint64_t now, int skill, const Hands& hands, bool unanswered = false);
 	void Cancel() { active_ = false; }
 	bool Active() const { return active_; }
 	const Hands& Before() const { return before_; } // when the game was asked
