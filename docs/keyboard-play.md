@@ -940,7 +940,7 @@ An NPC's scrolling speech is no place of the cursor's: an arrow took it to the p
 `ScrollController` and `DownArrow`, said by those names (Akara's first talk). The arrows do nothing
 while it plays, and Escape skips it as before.
 
-Run end to end on a new Necromancer in Spanish, the option on: Warriv and Akara by scanner and D, the
+Run end to end on a new Necromancer in Spanish, the option on: Warriv and Akara by scanner and D (the use key then), the
 Den of Evil in the quest log, Blood Moor, two kills, a skeleton from the bound key and one from W
 (then the right skill's key; usable corpses 2 to 1), "Cadáveres usables cerca: 0" from both with none near.
 - **Not reproduced:** a player's Fire Bolt reading no tooltip until it had a point. Read in order on
