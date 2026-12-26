@@ -26,12 +26,13 @@ enum class Command : uint32_t {
 	RunOrWalk, // how the mod's walks go
 	// Holds: they last as long as they are held (Requests::Down and Up) and are never posted.
 	Attack, Cast,
+	Toward, Away, // walk to the target; back away from the enemies
 	// Console only, for the first live tests.
 	TestRun, TestPlain, TestHalt, TestStatus, LogOn, LogOff,
 	Explore, // chooses the unexplored ground to go to first, and walks there
 };
 
-inline constexpr Command Holds[] = {Command::Attack, Command::Cast};
+inline constexpr Command Holds[] = {Command::Attack, Command::Cast, Command::Toward, Command::Away};
 
 // Done once however long the key is down: a repeat would shut the screen it opened, act twice, or say
 // the same thing over and over.

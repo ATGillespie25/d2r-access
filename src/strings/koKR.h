@@ -240,6 +240,7 @@ inline constexpr Table koKR {
 	.walkNoRoute = "알려진 길 없음, %s",
 	.retreatTo = "%s(으)로 후퇴 중",
 	.retreatEntrance = "입구",
+	.awayBlocked = "막힘",
 	.targetNone = "적 없음",
 	.jumpNone = {"미탐험 지역 없음", "전리품 없음", "사물 없음", "출구 없음", "플레이어 없음", "주민 없음"},
 	.jumpStart = "처음",

@@ -31,7 +31,9 @@ bool NoWay(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity
 
 class Walk {
 public:
-	void Start() { walker_.Start(); }
+	// `chase`: the thing walks off by itself, so coming no nearer to it for a while is no stall.
+	void Start(bool chase = false) { walker_.Start(); chase_ = chase; }
+	bool Active() const { return walker_.Active(); }
 	void Stop() noexcept;
 	// One leg toward `target`, along the route the beacon would ping. `border`: the edge to reach, for a
 	// border with no crossing known yet. `layer`: whether what stands on the floor is walked round.
@@ -45,6 +47,7 @@ private:
 		const std::optional<LevelRoute::Area>& border, uint64_t now, Radar::Position& ahead, size_t& wayCells);
 	AutoWalk::Walker walker_;
 	int reroutes_ = 0;
+	bool chase_ = false;
 	bool ordered_ = false;
 	Radar::Position orderFrom_, lastOrder_; // where the character stood at the last order, for the log of a stall
 	uint64_t ledLog_ = 0, ledPlaceAt_ = 0;

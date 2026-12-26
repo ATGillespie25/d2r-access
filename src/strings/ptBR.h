@@ -240,6 +240,7 @@ inline constexpr Table ptBR {
 	.walkNoRoute = "Nenhum caminho conhecido, %s",
 	.retreatTo = "Recuando para %s",
 	.retreatEntrance = "a entrada",
+	.awayBlocked = "Bloqueado",
 	.targetNone = "Nenhum inimigo",
 	.jumpNone = {"Nenhum terreno inexplorado", "Nenhum saque", "Nenhum objeto", "Nenhuma saída", "Nenhum jogador", "Nenhum morador"},
 	.jumpStart = "Início",

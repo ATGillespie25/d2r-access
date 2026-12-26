@@ -240,6 +240,7 @@ inline constexpr Table esES {
 	.walkNoRoute = "Ningún camino conocido, %s",
 	.retreatTo = "Retirada hacia %s",
 	.retreatEntrance = "la entrada",
+	.awayBlocked = "Bloqueado",
 	.targetNone = "Sin enemigos",
 	.jumpNone = {"Sin terreno por explorar", "Sin botín", "Sin objetos que usar", "Sin salidas", "Sin jugadores", "Sin aldeanos"},
 	.jumpStart = "Inicio",

@@ -240,6 +240,7 @@ inline constexpr Table zhTW {
 	.walkNoRoute = "沒有已知道路，%s",
 	.retreatTo = "正在撤退到%s",
 	.retreatEntrance = "入口",
+	.awayBlocked = "受阻",
 	.targetNone = "沒有敵人",
 	.jumpNone = {"沒有未探索區域", "沒有戰利品", "沒有物件", "沒有出口", "沒有玩家", "沒有居民"},
 	.jumpStart = "開頭",

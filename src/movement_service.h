@@ -14,7 +14,7 @@
 namespace D2RAccess::MovementService {
 using Play::Lifecycle;
 
-enum class Mode { Idle, Walk, Interact, Explore, Retreat, Approach, Fight }; // Approach: to an enemy, to strike it
+enum class Mode { Idle, Walk, Interact, Explore, Retreat, Approach, Fight, Steer }; // Approach: to an enemy, to strike it; Steer: W or S is held
 
 void Register(const D2RL::PluginContext* context);
 void Reset();
@@ -26,6 +26,7 @@ Mode CurrentMode();
 void End(const char* reason, bool halt);
 // A fight has the character from here on: its steps are CombatService's, in the mode's turn (Due).
 void StartFight();
+void StartSteer(); // the same for a key that walks while held: SteerService's
 // Whether what is under way looks again in this update.
 bool Due(uint64_t now);
 // False, and said, when the game's own commands are not available.

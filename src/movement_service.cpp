@@ -628,10 +628,14 @@ void BeginRetreat(const Lifecycle& state) {
 
 Mode CurrentMode() { return g_mode; }
 
-void StartFight() {
-	g_mode = Mode::Fight;
+namespace {
+void Lend(Mode mode) {
+	g_mode = mode;
 	g_nextAct = 0;
 }
+}
+void StartFight() { Lend(Mode::Fight); }
+void StartSteer() { Lend(Mode::Steer); }
 
 bool Due(uint64_t now) {
 	if (g_mode == Mode::Idle || now < g_nextAct) return false;

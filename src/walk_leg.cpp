@@ -93,6 +93,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	}
 	AutoWalk::Settings walking;
 	walking.layer = layer;
+	if (chase_) walking.headwayMs = 0;
 	const auto step = walker_.Tick(scene.world, route.path, now, walking, remaining);
 	if (step.event == AutoWalk::Event::Blocked) {
 		static constexpr const char* Stalls[] = {"", "no ground covered", "wandering round one spot", "no nearer"};

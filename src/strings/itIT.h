@@ -240,6 +240,7 @@ inline constexpr Table itIT {
 	.walkNoRoute = "Nessun percorso noto, %s",
 	.retreatTo = "Ritirata verso %s",
 	.retreatEntrance = "l'ingresso",
+	.awayBlocked = "Bloccato",
 	.targetNone = "Nessun nemico",
 	.jumpNone = {"Nessuna zona inesplorata", "Nessun bottino", "Nessun oggetto da usare", "Nessuna uscita", "Nessun giocatore", "Nessun abitante"},
 	.jumpStart = "Inizio",
