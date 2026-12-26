@@ -411,7 +411,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		char phrase[100]{};
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().goldPickedUp, gain);
 		AsyncLog::InfoF(context, "[items] gold picked up: %d", gain);
-		ScreenReader::Speak(phrase, false);
+		ScreenReader::Tell(phrase, {"gold"});
 	}
 	const bool doorways = g_doorwaySounds.load(), steps = g_stepClicks.load(), pads = g_padSounds.load();
 	if (!g_supported || !state.ready || (!g_speech && !g_sound && !g_exits && !g_chests && !g_doors && !g_quests && !g_stash && !doorways && !steps && !pads)) {
@@ -469,7 +469,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 			if (g_draft.Felt(secrets, {snapshot.player.x, snapshot.player.y}) && !uiOwnsSpeech) {
 				AsyncLog::InfoF(context, "[items] secret door felt: %zu shut loaded, one at %.0f,%.0f", secrets.size(),
 					secrets.front().x, secrets.front().y);
-				ScreenReader::Speak(Strings::Current().secretDraft, false);
+				ScreenReader::Tell(Strings::Current().secretDraft, {"secret door"});
 			}
 		}
 	}

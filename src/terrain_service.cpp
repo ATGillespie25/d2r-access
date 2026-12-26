@@ -681,7 +681,7 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 			g_heldFinds.clear();
 		}
 	}
-	for (const auto& phrase : finds) ScreenReader::Speak(phrase, false);
+	for (const auto& phrase : finds) ScreenReader::Tell(phrase, {"place found"});
 	if (!finds.empty()) ItemAudio::PlayDiscovery();
 }
 

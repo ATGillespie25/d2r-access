@@ -59,7 +59,7 @@ void Tick(const D2RL::PluginContext* context) {
 	for (const auto event : events) {
 		const std::string phrase = Trade::Phrase(event, *state, partner);
 		AsyncLog::InfoF(context, "[trade] %s", phrase.c_str());
-		ScreenReader::Speak(phrase, false);
+		ScreenReader::Tell(phrase, {"trade"});
 	}
 }
 

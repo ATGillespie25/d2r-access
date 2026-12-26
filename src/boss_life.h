@@ -18,6 +18,7 @@ struct Alert {
 	std::string name;
 	int percent = -1;
 	bool interrupt = false;
+	uint32_t id = 0;
 };
 
 class Tracker {

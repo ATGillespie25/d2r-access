@@ -56,7 +56,7 @@ onto a background worker merely to reduce an update's duration.
 
 | Worker | Owns | Producer boundary |
 | --- | --- | --- |
-| `screen_reader.cpp` | PRISM backend and synchronous speech calls | `Speak` queues owned text |
+| `screen_reader.cpp` | PRISM backend and synchronous speech calls | `Speak` and `Tell` queue owned text; the pure `speech_queue.cpp` decides the order |
 | `async_log.cpp` | Runtime SDK log delivery, which flushes disk | Callbacks enqueue bounded messages |
 | `item_audio.cpp`, radar/beacon/entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
 | `explored_store.cpp` | Exploration archive I/O and migration | `TerrainService` submits room/place snapshots |

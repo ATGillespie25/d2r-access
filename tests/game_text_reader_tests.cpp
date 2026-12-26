@@ -19,7 +19,7 @@ std::vector<UiText::Announcement> speech;
 std::string tabChange; // what TabReader reports this tick
 std::vector<D2RL::Lifecycle::GameplayEventListener> listeners;
 std::vector<std::string> openPanels;
-int stops = 0, removed = 0;
+int stops = 0, removed = 0, forgotten = 0;
 bool inventoryOwns = false;
 int interactionTicks = 0;
 int inventorySnapshots = 0;
@@ -140,7 +140,8 @@ std::string FixNotice(std::string notice) { return notice; }
 namespace D2RAccess::ScreenReader {
 void Stop() { ++stops; }
 void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); }
-void Urge(std::string_view text, unsigned long long, bool) { Speak(text, true); }
+void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
+void ForgetNews() { ++forgotten; }
 void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
 }
 
@@ -300,7 +301,7 @@ int main() {
 	const int populatedQuestHelpReads = questHelpReads;
 	panels[0].nodes[2].text.clear(); panels[0].nodes[3].text.clear(); speech.clear(); Settle();
 	Check(questHelpReads == populatedQuestHelpReads, "an unpopulated quest detail pane does not acquire controller actions");
-	speech.clear(); Event(GameplayEventKind::GameLeft);
+	Check(!forgotten, "a game keeps its waiting news"); speech.clear(); Event(GameplayEventKind::GameLeft); Check(forgotten == 1, "leaving it drops them");
 	Check(!Settle() && speech.empty(), "leaving the game clears speech context");
 	GameTextReader::Unregister();
 	Check(removed == 3, "all lifecycle listeners are removed");

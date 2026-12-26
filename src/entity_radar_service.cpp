@@ -121,7 +121,7 @@ void Proximity(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	const auto text = NpcProximity::Describe(*announcement, g_settings, Strings::Current());
 	AsyncLog::InfoF(context, "[npc] position=%.0f,%.0f id=%u at=%.0f,%.0f distance=%.1f text=%s", world.player.x, world.player.y,
 		announcement->entity.id, announcement->entity.position.x, announcement->entity.position.y, announcement->distance, text.c_str());
-	ScreenReader::Speak(text, false);
+	ScreenReader::Tell(text, {"townsfolk", {0}}); // the nearest now: directions to the one before are stale
 	if (announcement->entity.npcAlert) EntityCueService::PlayNpcAlert();
 }
 }

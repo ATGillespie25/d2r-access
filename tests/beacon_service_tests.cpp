@@ -201,7 +201,7 @@ int SpokenCount(double units) { return static_cast<int>(units); } }
 namespace D2RAccess::NativeLevelExits { uint64_t Identity(Radar::Position) { return 1; } }
 namespace D2RAccess::RadarTrace { void Collision(const D2RL::PluginContext*, const Radar::World&, int, uint64_t) {} }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { speech.emplace_back(text); } }
-namespace D2RAccess::SpeechPriority { void Say(Kind, std::string_view text, bool) { speech.emplace_back(text); } }
+namespace D2RAccess::SpeechPriority { void Say(Kind, std::string_view text, bool, std::vector<uint32_t>) { speech.emplace_back(text); } }
 
 int main() {
 	using Kind = D2RL::Lifecycle::GameplayEventKind;

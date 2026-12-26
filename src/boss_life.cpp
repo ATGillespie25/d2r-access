@@ -16,7 +16,7 @@ std::vector<Alert> Tracker::Update(const std::vector<Reading>& readings) {
 		const int previous = boss->meter.Previous();
 		const int spoken = boss->meter.Update(reading.percent);
 		if (spoken < 0) continue;
-		alerts.push_back({boss->name, spoken, spoken <= Vitals::CriticalPercent && previous > spoken});
+		alerts.push_back({boss->name, spoken, spoken <= Vitals::CriticalPercent && previous > spoken, reading.id});
 	}
 	return alerts;
 }

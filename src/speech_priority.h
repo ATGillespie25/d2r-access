@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+#include <vector>
 
 // How far each kind of news may push past other speech, chosen by the player in
 // the settings list (a tester and the user, 2026-10-19). docs/speech-priority.md
@@ -64,12 +65,28 @@ constexpr Delivery For(Level level, bool urgent) {
 	}
 }
 
+// Each kind's name in the log ("[speech] silent, stale, quest: ...") and in SpeechQueue.
+inline constexpr std::array<std::string_view, KindCount> Names{"status begins", "status ends", "life", "boss life",
+	"enemy name", "game message", "quest", "place", "ground items", "tutorial", "arrival", "durability"};
+
+// Kinds that tell only how things stand now, so waiting news of them always gives way to newer.
+constexpr bool NewestOnly(Kind kind) { return kind == Kind::EnemyNames || kind == Kind::Places; }
+
+// What life alerts are about: a newer one replaces a waiting one only if it covers all of its.
+enum LifeSubject : uint32_t { OwnLife, OwnMana, MercenaryLife, MercenaryLevel };
+
 Level Get(Kind kind);
 void Set(Kind kind, Level level);
-// Speaks `text` as its kind's level says.
-void Say(Kind kind, std::string_view text, bool urgent = false);
+// Speaks `text` as its kind's level says. It is news (ScreenReader::Tell): an interruption that comes
+// before it has begun leaves it waiting. `about` numbers what it is about (LifeSubject, a boss's id): newer
+// news of its kind about all the same replaces it while it waits.
+void Say(Kind kind, std::string_view text, bool urgent = false, std::vector<uint32_t> about = {});
+// The player's own life falling low: a life alert that cuts in at once whatever is held, the tutorial
+// included, unless the player has life alerts wait their turn.
+void Danger(std::string_view text, std::vector<uint32_t> about);
 // Speaks `text` so that nothing cuts it off while it is said, cutting in unless its kind waits its
-// turn: for news said once that the player cannot have again.
+// turn: for news said once that the player cannot have again. Only danger cuts it off, and then it is
+// said again from the start.
 // `first`: cuts in even on a phrase another holds, as the tutorial's words do (the user, 2026-11-02).
 void SayWhole(Kind kind, std::string_view text, bool first = false);
 

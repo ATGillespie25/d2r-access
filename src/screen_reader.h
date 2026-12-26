@@ -2,8 +2,10 @@
 
 #include <D2RLPlugin/api.h>
 
+#include <cstdint>
 #include <optional>
 #include <string_view>
+#include <vector>
 
 // Single speech sink for the whole plugin. Wraps the PRISM C API loaded
 // dynamically from prism.dll next to the plugin (see prism-prebuilt.md).
@@ -24,14 +26,32 @@ const char* LastError();
 // Name of the backend PRISM picked (NVDA, JAWS, SAPI, ...), or "" if none.
 const char* BackendName();
 
-// interrupt=true only on context changes (new screen / panel); false for
-// incremental information so previous speech is not cut off.
+// interrupt=true only on context changes (new screen / panel) and answers to a
+// key; false for what follows on from one, so previous speech is not cut off.
+// The next interrupting phrase drops what has not been said yet: anything the
+// player did not ask for and would miss goes through Tell instead.
 void Speak(std::string_view text, bool interrupt);
+// News: something that happened, unasked. It waits until the reader has finished
+// (SpeechQueue), one phrase at a time, and an interruption that comes before it
+// has begun leaves it waiting, SpeechQueue::NewsExpiryMs at most.
+struct News {
+	std::string_view kind;       // a literal, for the log and for what replaces what
+	// What it is about, numbered as its kind likes: while it waits, newer news of
+	// its kind about all the same replaces it. Empty: nothing does.
+	std::vector<uint32_t> about{};
+	bool interrupt = false;      // cuts in instead of waiting; if it cannot, it waits
+	bool danger = false;         // with `interrupt`: nothing held keeps it waiting
+	bool first = false;          // the same, danger excepted: the tutorial's (the user, 2026-11-02)
+	unsigned long long holdMs = 0; // interruptions wait this long behind it; cut off by danger, it is said again
+};
+void Tell(std::string_view text, const News& news);
+// Drops the news still waiting: the game it was about is over.
+void ForgetNews();
 // When anything was last given to Speak, as GetTickCount64 counts; 0 before
 // the first. For a reader of last resort that speaks only if no other did.
 unsigned long long LastSpoken();
 // Whether the screen reader is still saying what it was given: true from a Speak until the backend
-// reports silence. Empty while the backend cannot tell (PRISM's is_speaking unsupported, as with an
+// reports silence and no news waits. Empty while the backend cannot tell (PRISM's is_speaking unsupported, as with an
 // NVDA older than its controller's third interface) or before anything was said.
 std::optional<bool> Speaking();
 // 1 once the backend has answered whether it talks, 0 if it cannot, -1 before it was asked.
@@ -41,16 +61,19 @@ int TellsSpeaking();
 // not news to the player.
 void Swallow(std::string_view text, unsigned long long untilMs);
 // Speaks `text` queued and keeps it from being cut off: until `untilMs`
-// (GetTickCount64) an interrupting phrase queues behind it and Stop waits. For
-// news that comes with a change the game makes in the same moment (the Cairn
+// (GetTickCount64) an interrupting phrase queues behind it and Stop does nothing;
+// only danger cuts in, and then it is said again. Unlike Tell's news it does not
+// wait for a silence, so it keeps its place before what follows. For news that comes with a change the game makes in the same moment (the Cairn
 // scroll's order, as the game moves the inventory cursor beside it).
 void Lead(std::string_view text, unsigned long long untilMs);
-// As Lead, but cutting in on what is being said: for news that must be heard at once.
-// `first` cuts in even on a phrase another holds: the tutorial's (the user, 2026-11-02).
-void Urge(std::string_view text, unsigned long long untilMs, bool first = false);
+// As Lead, but cutting in on what is being said, and not repeated if danger cuts it off:
+// for a window's name. News that must be heard whole is Tell with `interrupt` and `holdMs`.
+void Urge(std::string_view text, unsigned long long untilMs);
+// Silences the reader and drops what follows on; news still waits its turn after it.
 void Stop();
 // Every phrase given to Speak is logged through this context from now on, and
-// every one Swallow held back, so a test's log says what the player heard.
+// every one held back, dropped, replaced or gone stale before the reader was
+// given it, so a test's log says what the player heard.
 void LogTo(const D2RL::PluginContext* context);
 
 }

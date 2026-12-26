@@ -151,7 +151,8 @@ bool Holding(const D2RL::PluginContext* context) { return InventoryCursor::Holdi
 
 void SayHand(const D2RL::PluginContext* context, bool interrupt, const char* why) {
 	AsyncLog::InfoF(context, "[keyboard] item in hand %s", why);
-	ScreenReader::Speak(Strings::Current().itemInHandWorld, interrupt);
+	if (interrupt) ScreenReader::Speak(Strings::Current().itemInHandWorld, true);
+	else ScreenReader::Tell(Strings::Current().itemInHandWorld, {"item in hand", {0}});
 }
 
 void WatchHand(const D2RL::PluginContext* context, uint64_t session, bool inPlay, uint64_t now) {
@@ -1176,7 +1177,7 @@ void WalkOn(const Lifecycle& state, uint64_t now) {
 	if (!SetOut(state, target, Mode::Walk, "walk on")) return;
 	AsyncLog::InfoF(g_context, "[keyboard] walk on to id=%u at=%.0f,%.0f name=%s", target.id, target.position.x, target.position.y,
 		target.name.c_str());
-	ScreenReader::Speak(Format(Strings::Current().walkTo, target.name.c_str()), false);
+	ScreenReader::Tell(Format(Strings::Current().walkTo, target.name.c_str()), {"way on", {0}});
 }
 
 // A walk the game refused plans again round the cells blamed (WalkObstacles::Refusals),
@@ -1795,7 +1796,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 	if (moved) {
 		// A monster is named once, when the fight turns to it.
 		AsyncLog::InfoF(g_context, "[keyboard] fight: now id=%u name=%s", target->entity.id, target->entity.name.c_str());
-		ScreenReader::Speak(target->entity.name, false);
+		ScreenReader::Tell(target->entity.name, {"fight", {0}});
 		g_walker.Start();
 	}
 	if (stationary) {
@@ -1865,7 +1866,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 			Order(state, scene.world, step.order, now);
 		} else if (step.event == AutoWalk::Event::Blocked && g_saidOutOfReach != target->entity.id) {
 			g_saidOutOfReach = target->entity.id;
-			ScreenReader::Speak(Format(strings.targetOutOfReach, target->entity.name.c_str()), false);
+			ScreenReader::Tell(Format(strings.targetOutOfReach, target->entity.name.c_str()), {"fight", {0}});
 			g_walker.Start();
 		}
 		break;
@@ -1873,7 +1874,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 	case CombatTarget::Move::Unreachable:
 		if (g_saidOutOfReach != target->entity.id) {
 			g_saidOutOfReach = target->entity.id;
-			ScreenReader::Speak(Format(strings.targetOutOfReach, target->entity.name.c_str()), false);
+			ScreenReader::Tell(Format(strings.targetOutOfReach, target->entity.name.c_str()), {"fight", {0}});
 		}
 		break;
 	}

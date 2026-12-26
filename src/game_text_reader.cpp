@@ -76,6 +76,7 @@ void Reset() {
 void __cdecl OnGameplay(const D2RL::PluginContext* context, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
 	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
 	Reset();
+	if (event->kind == D2RL::Lifecycle::GameplayEventKind::GameLeft) ScreenReader::ForgetNews();
 	g_inGame = event->kind == D2RL::Lifecycle::GameplayEventKind::LocalPlayerReady;
 	D2RAccess::AsyncLog::InfoF(context, "[text] gameplay event %u, session %llu, player ready %s",
 		static_cast<unsigned>(event->kind), static_cast<unsigned long long>(event->sessionGeneration), g_inGame ? "yes" : "no");
@@ -134,7 +135,7 @@ void AreaHint(const D2RL::PluginContext* context, std::string_view area) {
 	char hint[300]{};
 	std::snprintf(hint, sizeof hint, Strings::Current().areaDescriptionHint, std::string(button).c_str());
 	D2RAccess::AsyncLog::InfoF(context, "[descriptions] hint for \"%s\"", std::string(area).c_str());
-	ScreenReader::Speak(hint, false);
+	ScreenReader::Tell(hint, {"hint"}); // said once only, so a key must not lose it
 }
 }
 

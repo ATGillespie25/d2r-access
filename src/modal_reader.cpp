@@ -360,7 +360,7 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	if (active == TitlePanel && !g_titleAnnouncement.empty()) {
 		AsyncLog::InfoF(context, "[modal] title: plugin announcement \"%s\"", g_titleAnnouncement.c_str());
-		ScreenReader::Speak(std::exchange(g_titleAnnouncement, {}), false);
+		ScreenReader::Tell(std::exchange(g_titleAnnouncement, {}), {"mod"});
 	}
 	if (const auto* screen = SelfRead(active)) {
 		PollSelfRead(context, *screen);

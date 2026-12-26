@@ -654,7 +654,7 @@ void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	if (EntityRadar::Entity offered; !BeaconService::Offered(offered, state.level)) BeaconService::Offer(*onward, state.level, now);
 	const std::string text = Describe(landmarks.front());
 	AsyncLog::InfoF(context, "[survey] detour onward: %s", text.c_str());
-	ScreenReader::Speak(text, false);
+	ScreenReader::Tell(text, {"way on", {0}});
 }
 
 void Answer(const D2RL::PluginContext* context, Request request) {

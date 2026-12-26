@@ -59,6 +59,7 @@ private:
 struct Alert {
 	int life = -1, mana = -1;
 	bool interrupt = false;
+	bool danger = false; // the player's own life is what interrupts, not mana
 	bool Any() const { return life >= 0 || mana >= 0; }
 };
 

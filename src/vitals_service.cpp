@@ -229,7 +229,7 @@ void AnnounceCharges(const D2RL::PluginContext* context, const std::vector<Charg
 	if (gained.empty() && lost.empty()) return;
 	AsyncLog::InfoF(context, "[vitals] charges -> \"%s\" \"%s\"", gained.c_str(), lost.c_str());
 	if (!gained.empty()) ScreenReader::Speak(gained, true);
-	if (!lost.empty()) ScreenReader::Speak(lost, false);
+	if (!lost.empty()) ScreenReader::Tell(lost, {"charges"});
 }
 
 // The charge chord (charge_chord.h): struck with the most charges just gained, or held at the most any skill has.
@@ -399,7 +399,12 @@ void AnnounceMovement(const D2RL::PluginContext* context, bool toggled) {
 	AsyncLog::InfoF(context, "[vitals] movement gait=%d stamina_alert=%d toggled=%d raw=%d/%d", gait ? static_cast<int>(*gait) : -1,
 		stamina, toggled, movement ? movement->stamina : -1, movement ? movement->maxStamina : -1);
 	// The toggle answers the button just pressed; the rest waits its turn.
-	ScreenReader::Speak(text, toggled);
+	if (toggled) { ScreenReader::Speak(text, true); return; }
+	enum : uint32_t { Stamina, Gait };
+	std::vector<uint32_t> about;
+	if (stamina >= 0) about.push_back(Stamina);
+	if (gait) about.push_back(Gait);
+	ScreenReader::Tell(text, {"movement", std::move(about)});
 }
 
 // "Level 12", in the game's own words; "" when the label cannot be read.
@@ -425,7 +430,15 @@ void Announce(const Vitals::Alert& alert, const Vitals::MercenaryMeter::Alert& m
 	if (mercenary.level > 0) Append(text, MercenaryLevel(mercenary.level));
 	AsyncLog::InfoF(g_context, "[vitals] alert life=%d mana=%d mercenary_life=%d mercenary_level=%d interrupt=%d",
 		alert.life, alert.mana, mercenary.life, mercenary.level, alert.interrupt || mercenary.interrupt);
-	if (!text.empty()) SpeechPriority::Say(SpeechPriority::Kind::LifeAlerts, text, alert.interrupt || mercenary.interrupt);
+	if (text.empty()) return;
+	std::vector<uint32_t> about;
+	if (alert.life >= 0) about.push_back(SpeechPriority::OwnLife);
+	if (alert.mana >= 0) about.push_back(SpeechPriority::OwnMana);
+	if (mercenary.life >= 0) about.push_back(SpeechPriority::MercenaryLife);
+	if (mercenary.level > 0) about.push_back(SpeechPriority::MercenaryLevel);
+	// Mana and the mercenary cut in as they did, but only the player's own life breaks into a held phrase.
+	if (alert.danger) SpeechPriority::Danger(text, std::move(about));
+	else SpeechPriority::Say(SpeechPriority::Kind::LifeAlerts, text, alert.interrupt || mercenary.interrupt, std::move(about));
 }
 
 // Says which orb value is unavailable, in text and stats alike, after persistent absence or
@@ -443,7 +456,9 @@ void HintOrbText(unsigned missing, bool force = false) {
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().vitalsOrbTextMissingOne,
 			(missing & 1U) ? life.c_str() : mana.c_str());
 	AsyncLog::InfoF(g_context, "[vitals] orb values unreadable mask=%u", missing);
-	ScreenReader::Speak(phrase, false);
+	// Asked for, it answers the key; otherwise it is news.
+	if (force) ScreenReader::Speak(phrase, false);
+	else ScreenReader::Tell(phrase, {"mod"});
 }
 
 // Life and mana on demand. The automatic announcements only speak when a
@@ -687,12 +702,13 @@ void SweepDurability(const D2RL::PluginContext* context) {
 		for (const auto& [held, item] : hands)
 			if (held.id == low->id) {
 				AsyncLog::InfoF(context, "[vitals] stack in hand low: id=%u quantity=%d", low->id, low->quantity);
-				ScreenReader::Speak(AmmoPhrase(*item, low->quantity), false);
+				ScreenReader::Tell(AmmoPhrase(*item, low->quantity), {"ammunition", {low->id}});
 			}
 	for (const auto& warning : g_breakage.Sweep(worn)) {
 		AsyncLog::InfoF(context, "[vitals] worn item %s at body location %d",
 			warning.wear == Vitals::Wear::Broken ? "broken" : "low", warning.bodyLocation);
-		if (g_durabilityAlerts) SpeechPriority::Say(SpeechPriority::Kind::Durability, WearPhrase(warning), true);
+		if (g_durabilityAlerts) SpeechPriority::Say(SpeechPriority::Kind::Durability, WearPhrase(warning), true,
+			{static_cast<uint32_t>(warning.bodyLocation)});
 	}
 }
 
@@ -937,7 +953,7 @@ void Tick(const D2RL::PluginContext* context) {
 					const bool frozen = !potion->empty();
 					if (g_staminaFrozen && *g_staminaFrozen != frozen && g_statusAlerts) {
 						AsyncLog::InfoF(context, "[vitals] stamina potion %s", frozen ? "began" : "ended");
-						ScreenReader::Speak(frozen ? Strings::Current().staminaFrozen : Strings::Current().staminaNormal, false);
+						ScreenReader::Tell(frozen ? Strings::Current().staminaFrozen : Strings::Current().staminaNormal, {"stamina potion", {0}});
 					}
 					g_staminaFrozen = frozen;
 				}
@@ -966,7 +982,7 @@ void Tick(const D2RL::PluginContext* context) {
 				g_fortifiedAt = 0;
 				if (g_statusAlerts) {
 					AsyncLog::Info(context, "[vitals] fortifying potion began");
-					ScreenReader::Speak(Strings::Current().fortified, false);
+					ScreenReader::Tell(Strings::Current().fortified, {"potion"});
 				}
 			}
 			Announce(playerAlert, mercenaryAlert);

@@ -41,7 +41,7 @@ cut in, at the tester's request to hear the end of poison or freezing at once.
 ## Heard first, and shrines ending (2026-10-15)
 
 The tester heard "You are no longer chilled" but never the chill itself: a beginning that
-interrupts is cut off by whatever interrupts next in a fight. `ScreenReader::Urge` now speaks it
+interrupts is cut off by whatever interrupts next in a fight. It is now spoken
 cutting in and keeps it from being cut off for 1.5 s (now `SpeechPriority::HoldMs`): what comes meanwhile queues
 behind it. Shrine blessings (states.txt `shrine_armor` 128 to `shrine_experience` 137, one at a
 time) are watched the same way: when the last one leaves the player, "The shrine's blessing has

@@ -72,7 +72,7 @@ Alert Alerts::Update(int life, int mana, ManaAlerts manaAlerts) {
 	if (life >= 0) {
 		const int previous = life_.Previous();
 		alert.life = life_.Update(life);
-		alert.interrupt = alert.life >= 0 && life <= CriticalPercent && previous > life;
+		alert.danger = alert.interrupt = alert.life >= 0 && life <= CriticalPercent && previous > life;
 	}
 	if (mana >= 0) {
 		const int previous = mana_.Previous();
