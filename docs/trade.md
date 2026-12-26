@@ -1,17 +1,17 @@
 # Player-to-player trade
 
-What a trade says, in order (esES):
+What a trade says, in order:
 
 1. **Request.** The game shows its own prompt menu in `NpcDialogPanel` without a name. The mod
-   puts the partner in: "canaria quiere comerciar contigo. Aceptar" for the player asked,
-   "Pidiendo a canaria que comercie. Cancelar" for the one asking (`TradeService::NamePrompt`,
+   puts the partner in: "Trade request, canaria. Accept" for the player asked,
+   "Asking to trade, canaria. Cancel" for the one asking (`TradeService::NamePrompt`,
    matched against the game's `strTradeAgreeTo` / `strWaitingForOtherPlayer`).
 2. **Window.** Once both agree, focus lands in the trade window, whose grids are named:
-   "Comercio con canaria. Tu oferta. Fila 1, columna 1" (`grid_us`), "Oferta de canaria"
+   "Your offer. Row 1, column 1" (`grid_us`), "canaria's offer"
    (`grid_them`). The name comes from the window's own `name_them` box. Before, both read
    "Inventario".
-3. **Partner changes**, queued: "Objetos de canaria: 2", "canaria ofrece 1000 de oro",
-   "canaria ha aceptado el trato" / "canaria ya no acepta el trato".
+3. **Partner changes**, queued: "Offer changed, canaria", "1000 gold offered, canaria",
+   "Accepted, canaria" / "No longer accepted, canaria".
 4. **This player's acceptance** as the server holds it: "Has aceptado el trato" / "Ya no aceptas
    el trato". The server withdraws both acceptances whenever either offer changes, so this is
    the cue to accept again.

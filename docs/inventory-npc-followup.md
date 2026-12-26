@@ -171,7 +171,7 @@ against the grid's edge (`grid_edge.*` detector, `grid_edge_service.*`).
 
 ## Gold into the stash, and the knock from the equipment slots (2026-10-13)
 
-- Gold that leaves the backpack while the expansion stash is open says "N gold moved to the
+- Gold that leaves the backpack while the expansion stash is open says "N gold to the
   personal/shared stash" (`InventoryArrivalService`, the tab from `InteractionReader::OpenStashTab`). It
   leads (`ScreenReader::Lead`, 2 s), so the gold row's re-read of what is left, spoken as the focus
   returns to it, queues behind instead of cutting it off. Log: `[items] gold deposited A -> B tab=`.

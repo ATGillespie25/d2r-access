@@ -257,6 +257,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `act_outcome` | What counts as an order carried out, refused or taken over, for each kind of thing ([what came of it](current-target.md#what-came-of-it)). Pure |
 | `act_watch` | The one order last given to the game, until its outcome is said or it is replaced |
 | `movement_service` | What the character is doing (`Mode`): walking to the target, using, into unexplored ground, retreating, taking pads |
+| `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
 | `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, one-shot casts, the quick cast's aim |
 | `level_memory` | What was seen of the levels walked, and the searches over it |

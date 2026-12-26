@@ -4,6 +4,7 @@
 #include "current_target.h"
 #include "ground_item_service.h"
 #include "inventory_cursor.h"
+#include "movement_service.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
@@ -110,7 +111,7 @@ void Say(Answer answer) {
 	case Answer::Reached:  said(strings.beaconArrived); break;
 	case Answer::PickedUp:
 		// The gold's own phrase names the sum.
-		if (IsGold(g_order.code) && GroundItemService::Enabled(GroundItemService::Switch::Speech)) ScreenReader::Withhold(name, "outcome", "already named");
+		if (IsGold(g_order.code) && GroundItemService::GoldSpeech()) ScreenReader::Withhold(name, "outcome", "already named");
 		else said(strings.outcomePickedUp);
 		break;
 	case Answer::Gone:
@@ -176,9 +177,8 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	const Answer answer = g_watch.Tick(sight);
 	if (answer == Answer::Waiting) return;
 	AsyncLog::InfoF(g_context, "[act] id=%u kind=%d: %s", g_order.entity.id, static_cast<int>(kind), Word(answer));
-	// An enemy struck at stays the target, and so does what refused: the key may be pressed again.
-	if (kind != Kind::Strike && (answer == Answer::Quiet || answer == Answer::Used || answer == Answer::PickedUp || answer == Answer::Gone))
-		TargetService::Finish(g_order.entity, "done with");
+	if (ActOutcome::FreesWay(kind, answer)) MovementService::ForgetWarp();
+	if (ActOutcome::DoneWith(kind, answer)) TargetService::Finish(g_order.entity, "done with");
 	Say(answer);
 }
 

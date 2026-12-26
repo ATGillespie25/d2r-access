@@ -698,7 +698,18 @@ void SpreadTakesOneWayAtATime() {
 	Check(MapSurvey::SpreadByDirection({}).empty(), "nothing to spread is nothing");
 }
 
+void EmptyKindsHaveTheirOwnPhrase() {
+	using Category = EntityRadar::Category;
+	const auto& english = Strings::For(Strings::Language::enUS);
+	const auto none = [&](Category category) { return std::string(MapSurvey::NoneOf(category, english)); };
+	Check(none(Category::Enemy) == "No enemies" && none(Category::Item) == "No loot" && none(Category::Interactable) == "No objects"
+		&& none(Category::Exit) == "No exits" && none(Category::Player) == "No players" && none(Category::Npc) == "No townsfolk"
+		&& none(Category::UnexploredRoom) == "No unexplored ground", "a kind with nothing left says so as the jumps do");
+	Check(none(Category::Shrine) == english.surveyNothing && none(Category::Unknown) == english.surveyNothing, "the rest share one phrase");
+}
+
 int main() {
+	EmptyKindsHaveTheirOwnPhrase();
 	TownNpcsListedOnceSeen();
 	TownNpcSwitchListsEveryoneOrTheSeen();
 	SeenNpcWithoutPresetIsRemembered();

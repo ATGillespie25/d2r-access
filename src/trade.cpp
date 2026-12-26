@@ -42,7 +42,7 @@ std::string Phrase(Event event, const State& state, std::string_view partner) {
 	if (partner.empty()) partner = strings.tradePartnerUnknown;
 	switch (event) {
 	case Event::PartnerItems: return Format(strings.tradePartnerItems, partner);
-	case Event::PartnerGold: return Format(strings.tradePartnerGold, partner, std::to_string(state.partnerGold));
+	case Event::PartnerGold: return Format(strings.tradePartnerGold, std::to_string(state.partnerGold), std::string(partner));
 	case Event::PartnerAccepted: return Format(strings.tradePartnerAccepted, partner);
 	case Event::PartnerWithdrew: return Format(strings.tradePartnerWithdrew, partner);
 	case Event::WeWithdrew: return strings.tradeWeWithdrew;

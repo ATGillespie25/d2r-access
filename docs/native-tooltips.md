@@ -131,7 +131,7 @@ in 97cb7c4 (RE of the set composer at RVA `0x2BF1B0`, evidence in their
   `showDelayMilliseconds` to 400, MEASURED 2026-09-21 as 460-550 ms from highlight to name
   on grid and equipment, against ~60 ms on the belt, which already read its unit.
   The inventory reader now bypasses that delay during the panel's draw, as below.
-- The short readout is `Crimson Spear. magic`, or `Spear. Unidentified` when the
+- The short readout is `magic, Crimson Spear`, or `Spear. Unidentified` when the
   tooltip contains the localized `ItemStats1b` line (verified in
   `game-data/local/lng/strings/item-modifiers.json`, all 13 locales). Unidentified
   status replaces quality. Prices and properties remain in right-stick-up detail;

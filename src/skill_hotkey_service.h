@@ -10,4 +10,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech);
 // For the keyboard's settings list (settings_list.h).
 bool Enabled();
 void SetEnabled(bool enabled);
+// The name with a quick cast too; off, since the cast is its own answer.
+bool QuickCastNames();
+void SetQuickCastNames(bool enabled);
 }
