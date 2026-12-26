@@ -117,6 +117,19 @@ occupancy, equipment location, tabs and the game's action help. A focused occupi
 cell waiting for a tooltip is different from an empty cell. See
 [native tooltips](native-tooltips.md) and [keyboard menus](keyboard-play.md).
 
+The keyboard's menu is `keyboard_menu` (whether a menu is up and whose it is, and
+the order of each update) over five parts, each the owner of its own state:
+
+| File | Job |
+| --- | --- |
+| `menu_model` | reads the open menu into places, where each is drawn and what it is called |
+| `menu_cursor_service` | the cursor on it: stepping, landing, scrolling to a row, saying a place no reader said |
+| `menu_controls` | sees a value's step and a class's choice through over later updates |
+| `menu_actions` | what the keys do where the cursor is: clicks, tabs, pages, menus, sorting |
+| `menu_keys` | which keys of the menu went down, and which are kept from the game |
+
+`menu_cursor` is the pure part: where an arrow leads, and which places are none.
+
 Game text resolves through `Localization::Text`; mod vocabulary uses
 `speech_strings.*` and the 13 `strings/<locale>.h` tables. Every table has a
 compile-time completeness check. Generated catalogues under `src/generated/`

@@ -262,6 +262,11 @@ add_library(d2r-access SHARED
 	src/input_actions.cpp
 	src/binding_store.cpp
 	src/keyboard_menu.cpp
+	src/menu_model.cpp
+	src/menu_cursor_service.cpp
+	src/menu_controls.cpp
+	src/menu_actions.cpp
+	src/menu_keys.cpp
 	src/settings_list.cpp
 	src/settings_store.cpp
 	plugin.rc

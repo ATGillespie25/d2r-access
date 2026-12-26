@@ -39,7 +39,7 @@ ranks the HD file first and takes a non-HD one only when a panel has no HD file,
 
 Not looked at live: the stash (`BankExpansionLayout`: `grid`, `gold_withdraw`, `BankTabs` against
 the HD `basicstash_container` …), the hireling, trade, waypoints, the quest log, the mini menu
-(`MiniMenuToggle` against `MiniMenu/MiniMenuCharacter` …, hard-coded in `keyboard_menu.cpp`).
+(`MiniMenuToggle` against `MiniMenu/MiniMenuCharacter` …, hard-coded in `menu_actions.cpp`).
 
 Also seen:
 

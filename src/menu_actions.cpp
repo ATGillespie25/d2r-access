@@ -1,0 +1,326 @@
+#include "menu_actions.h"
+
+#include "async_log.h"
+#include "game_text_reader.h"
+#include "hire_stats.h"
+#include "inventory_cursor.h"
+#include "menu_controls.h"
+#include "menu_cursor_service.h"
+#include "menu_keys.h"
+#include "menu_model.h"
+#include "native_belt_fill.h"
+#include "native_class_choice.h"
+#include "native_list_rows.h"
+#include "native_skill_navigation.h"
+#include "native_sort.h"
+#include "native_tooltips.h"
+#include "native_value_controls.h"
+#include "native_widgets.h"
+#include "panel_state.h"
+#include "screen_reader.h"
+#include "speech_strings.h"
+#include "stash_pages.h"
+#include "tooltip_text.h"
+
+#include <windows.h>
+#include <algorithm>
+#include <iterator>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace D2RAccess::MenuActions {
+namespace {
+using UiText::Kind;
+using MenuCursorService::At;
+using MenuCursorService::Engaged;
+using MenuCursorService::ForgetPath;
+using MenuCursorService::Menu;
+using MenuCursorService::Refresh;
+using MenuCursorService::RefreshAt;
+using MenuCursorService::SayTab;
+using MenuKeys::Down;
+using MenuModel::AfterClickMs;
+using MenuModel::Entries;
+using MenuModel::Entry;
+using MenuModel::EntryOf;
+using MenuModel::FindNamed;
+using MenuModel::Hud;
+using MenuModel::Name;
+using MenuModel::Pack;
+using MenuModel::PointerRect;
+using MenuModel::TabText;
+using MenuModel::Targets;
+
+constexpr uint64_t FillGapMs = 500;     // a plan sent again before the server answered is one it refuses
+constexpr uint64_t ClickGapMs = 200;    // a held key repeats its press; a click is not repeated
+constexpr std::string_view DeleteButton = "DeleteCharacter";
+// The HUD's two skill buttons. Between them the HUD has nothing of its own.
+constexpr std::string_view LeftSkill = "LeftSkillButton", RightSkill = "RightSkillButton";
+
+// The menus Home and End go through, each with its button of the mini menu
+// and the start of the name of the panel it opens.
+struct MiniMenu { std::string_view button, panel; };
+constexpr MiniMenu Menus[] = {
+	{"MiniMenuCharacter", "CharacterStatsPanel"}, {"MiniMenuInventory", "PlayerInventory"},
+	{"MiniMenuSkillTree", "SkillsTreePanel"}, {"MiniMenuQuestLog", "QuestLogPanel"}, {"MiniMenuPauseMenu", "PauseLayout"},
+};
+constexpr std::string_view ReturnToGame = "ReturnToGame";
+
+uint64_t g_lastClick = 0;
+uint64_t g_lastFill = 0;
+}
+
+void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button) {
+	// Counted from the last press that came, so a key held down clicks once.
+	const bool repeated = now - g_lastClick < ClickGapMs;
+	g_lastClick = now;
+	if (repeated) return;
+	const bool shift = Down(VK_SHIFT), control = Down(VK_CONTROL), alt = Down(VK_MENU);
+	const auto* entry = Engaged() ? EntryOf(At().widget) : nullptr;
+	if (entry && !MenuCursorService::Landed()) {
+		// Never a click on whatever the pointer happens to be over.
+		AsyncLog::WarnF(context, "[cursor] no click: the pointer is not on %s", entry->name.c_str());
+		ScreenReader::Speak(Strings::Current().unavailable, true);
+		return;
+	}
+	// A click on a slider sets its value to where the click was, the middle of
+	// it here. The value is said instead; the arrows change it. A click on an
+	// option that steps goes to its next state, as Enter does for the game.
+	if (entry && !alt && NativeValueControls::Of(entry->widget) == NativeValueControls::Kind::Slider) {
+		AsyncLog::InfoF(context, "[cursor] no click on the slider %s: its value is said", entry->name.c_str());
+		ScreenReader::Speak(NativeValueControls::Shown(entry->widget), true);
+		return;
+	}
+	// An Alt click goes to the game's own mouse path with Alt held (stat reset).
+	if (entry && !alt && button == MenuMouse::Button::Left && MenuControls::Adjust(context, now, *entry, true)) return;
+	// A skill icon or a gold line of the hire list has nothing a click does, and
+	// a click inside a row the cursor has just chosen would be the second click
+	// of two on that row, which hires. It is said again; the row is what hires.
+	if (entry) {
+		if (const auto said = HireStats::Said(entry->widget, entry->panel); !said.empty()) {
+			AsyncLog::InfoF(context, "[cursor] no click on %s of the hire list: it is said", entry->name.c_str());
+			ScreenReader::Speak(said, true);
+			return;
+		}
+	}
+	// A click on the class that is chosen would put it back, and one on a figure
+	// that is stepping forward or back is lost. Another class is chosen by a
+	// click on it, which puts this one back.
+	if (entry && NativeClassChoice::IsFigure(entry->widget)) {
+		const auto state = NativeClassChoice::Of(entry->widget);
+		if (state != NativeClassChoice::State::NotChosen && state != NativeClassChoice::State::Unknown) {
+			AsyncLog::InfoF(context, "[cursor] no click on %s: its state is %d", entry->name.c_str(), static_cast<int>(state));
+			ScreenReader::Speak(Name(*entry, At()), true);
+			return;
+		}
+		MenuControls::Choose(entry->widget, now);
+	}
+	const auto rect = entry ? PointerRect(*entry, At(), InventoryCursor::HoldingItem(context).value_or(false)) : std::nullopt;
+	// A row that one click only chooses is acted on by two, as the mouse does it
+	// (the user, 2026-09-27, of five clicks on a character that began no game:
+	// the click "should have clicked"). A click that went to the row a moment
+	// ago is the first of the two.
+	const bool row = entry && rect && button == MenuMouse::Button::Left && !shift && !control && !alt && NativeListRows::TwoClicks(entry->widget);
+	const bool twice = row && !MenuCursorService::RowJustClicked(entry->widget, now);
+	AsyncLog::InfoF(context, "[cursor] %s click%s%s%s%s on %s", button == MenuMouse::Button::Left ? "left" : "right",
+		shift ? " with Shift" : "", control ? " with Ctrl" : "", alt ? " with Alt" : "", twice ? ", twice" : "", entry ? entry->name.c_str() : "where the pointer is");
+	if (entry && entry->name == DeleteButton) MenuCursorService::NoteDeletion();
+	const int heldBy = twice ? 0 : button == MenuMouse::Button::Left ? 'A' : 'D';
+	if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy);
+	else MenuMouse::Click(button, heldBy);
+	if (twice) MenuMouse::ClickAt(*rect, button);
+	MenuCursorService::NoteRowClick(row ? entry->widget : 0, now);
+	RefreshAt(now + AfterClickMs);
+}
+
+void ClickWidget(const D2RL::PluginContext* context, uint64_t now, uintptr_t widget, uint64_t selection, const char* what) {
+	const auto rect = NativeSkillNavigation::RectAt(widget, selection);
+	if (!rect) {
+		AsyncLog::WarnF(context, "[cursor] %s: no rectangle for %s", what, NativeWidgets::ReadName(widget).c_str());
+		ScreenReader::Speak(Strings::Current().unavailable, true);
+		return;
+	}
+	const auto* entry = EntryOf(At().widget);
+	const auto back = entry ? PointerRect(*entry, At(), MenuCursorService::Holding()) : std::nullopt;
+	AsyncLog::InfoF(context, "[cursor] %s: click on %s", what, NativeWidgets::ReadName(widget).c_str());
+	MenuMouse::ClickAt(*rect, MenuMouse::Button::Left, back.value_or(NativeUi::Rect{}));
+	NativeTooltips::Discard(now + AfterClickMs);
+	RefreshAt(now + AfterClickMs);
+}
+
+void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
+	ForgetPath();
+	Refresh(context, now);
+	// A bar of tabs first: the stash, the shop, the quest log, the waypoints, the options.
+	for (const auto& entry : Entries()) {
+		if (entry.kind != Kind::Tabs || !entry.cells) continue;
+		const int open = NativeUi::SelectedTab(entry.widget);
+		// A bar whose enabled flags cannot be read steps by its captions, as before.
+		int next = NativeUi::AdjacentTab(entry.widget, delta);
+		if (next < 0) next = std::clamp((open < 0 ? 0 : open) + delta, 0, NativeUi::TabCount(entry.widget) - 1);
+		if (next == open) { ScreenReader::Speak(TabText(entry.widget, next), true); return; }
+		// A cursor on the bar goes along with the tab. One on a control of the panel the bar is in,
+		// that stands whichever tab is open (the options' Apply), goes to the new page; in a grid
+		// or in another panel, the stash's or the inventory beside it, it stays where it was.
+		const auto* on = EntryOf(At().widget);
+		const bool bar = At().widget == entry.widget;
+		const bool page = on && !bar && !on->cells && on->panel == entry.panel;
+		if (bar) MenuCursorService::Follow({entry.widget, {next, 0}, {next, 0}});
+		ClickWidget(context, now, entry.widget, Pack({next, 0}), "tab");
+		SayTab(now, TabText(entry.widget, next), bar);
+		if (page) MenuCursorService::Leave();
+		return;
+	}
+	// Tabs that are controls of their own: the skill tree's. The open one is
+	// the one the skills shown are drawn inside.
+	std::vector<const Entry*> tabs;
+	for (const auto& entry : Entries()) if (entry.kind == Kind::TabButton) tabs.push_back(&entry);
+	if (tabs.size() < 2) { ScreenReader::Speak(Strings::Current().unavailable, true); return; }
+	std::sort(tabs.begin(), tabs.end(), [](const Entry* a, const Entry* b) {
+		const auto* first = MenuCursor::Find(Targets(), a->widget);
+		const auto* second = MenuCursor::Find(Targets(), b->widget);
+		return first->rect.y != second->rect.y ? first->rect.y < second->rect.y : first->rect.x < second->rect.x;
+	});
+	int open = -1;
+	for (size_t i = 0; i < tabs.size() && open < 0; ++i)
+		for (const auto& entry : Entries()) if (entry.tab == tabs[i]->widget) { open = static_cast<int>(i); break; }
+	const int next = std::clamp((open < 0 ? 0 : open) + delta, 0, static_cast<int>(tabs.size()) - 1);
+	const auto* tab = tabs[static_cast<size_t>(next)];
+	AsyncLog::InfoF(context, "[cursor] tabs: %zu, open %d, to %d", tabs.size(), open, next);
+	if (next == open) { ScreenReader::Speak(Name(*tab, {}), true); return; }
+	const std::string name = Name(*tab, {});
+	ClickWidget(context, now, tab->widget, NativeUi::FocusSelection(tab->widget), "tab");
+	// The skill tree's reader says the branch with the points left to spend. Said here too, it cut
+	// this one's first syllable each time ("Po-Poison and Bone": bfbeast, 2026-11-17).
+	SayTab(now, name, At().widget == tab->widget, true);
+}
+
+void StepPage(int delta, int pages) {
+	const int moved = StashPages::Change(delta, pages);
+	if (moved < 0) ScreenReader::Speak(Strings::Current().unavailable, true);
+	else if (moved == 0) ScreenReader::Speak(StashPages::Label(), true);
+}
+
+void StepMenu(const D2RL::PluginContext* context, uint64_t now, int delta) {
+	ForgetPath();
+	// The menu that is open: the one opened last.
+	int open = -1;
+	const auto& panels = PanelState::OpenPanels();
+	for (auto name = panels.rbegin(); name != panels.rend() && open < 0; ++name)
+		for (size_t i = 0; i < std::size(Menus); ++i)
+			if (name->starts_with(Menus[i].panel)) { open = static_cast<int>(i); break; }
+	const int count = static_cast<int>(std::size(Menus));
+	const int next = open < 0 ? (delta > 0 ? 0 : count - 1) : ((open + delta) % count + count) % count;
+	const uintptr_t hud = NativeWidgets::FindPanel(Hud);
+	const uintptr_t button = FindNamed(hud, Menus[next].button, false, 0);
+	const auto to = button ? NativeSkillNavigation::RectAt(button, NativeUi::FocusSelection(button)) : std::nullopt;
+	AsyncLog::InfoF(context, "[cursor] menus: open %d, to %d (%.*s), button %s", open, next,
+		static_cast<int>(Menus[next].button.size()), Menus[next].button.data(), !button ? "not shown" : to ? "found" : "has no rectangle");
+	if (!to) { ScreenReader::Speak(Strings::Current().unavailable, true); return; }
+	// The open menu is shut the way it was opened, by its own button; the game
+	// menu covers the mini menu, and is left by its own way back.
+	if (open >= 0) {
+		const bool paused = Menus[open].button == Menus[std::size(Menus) - 1].button;
+		uintptr_t shut = paused ? 0 : FindNamed(hud, Menus[open].button, false, 0);
+		if (paused) for (const auto& entry : Entries()) if (entry.name == ReturnToGame) shut = entry.widget;
+		if (const auto from = shut ? NativeSkillNavigation::RectAt(shut, NativeUi::FocusSelection(shut)) : std::nullopt)
+			MenuMouse::ClickAt(*from, MenuMouse::Button::Left);
+	}
+	MenuMouse::ClickAt(*to, MenuMouse::Button::Left);
+	NativeTooltips::Discard(now + AfterClickMs);
+	RefreshAt(now + 2 * AfterClickMs);
+}
+
+void SayAgain(const D2RL::PluginContext* context, uint64_t now) {
+	if (std::ranges::none_of(MenuModel::SpeechPanels, [](std::string_view name) { return Menu().find(name) != std::string::npos; })) {
+		MenuCursorService::SayAgain(context, now);
+		return;
+	}
+	AsyncLog::Info(context, "[cursor] say again: the dialogue that is open");
+	GameTextReader::RequestRepeat();
+}
+
+void DeleteRow(const D2RL::PluginContext* context, uint64_t now) {
+	const auto* entry = Engaged() ? EntryOf(At().widget) : nullptr;
+	if (!entry || !NativeListRows::TwoClicks(entry->widget)) return;
+	for (const auto& button : Entries()) {
+		if (button.name != DeleteButton) continue;
+		MenuCursorService::NoteDeletion();
+		ClickWidget(context, now, button.widget, NativeUi::FocusSelection(button.widget), "delete");
+		return;
+	}
+	ScreenReader::Speak(Strings::Current().unavailable, true);
+}
+
+bool SayStatTooltip(const D2RL::PluginContext* context, uint64_t now) {
+	if (Menu().find("CharacterStatsPanel") == std::string::npos) return false;
+	const auto tooltip = NativeTooltips::Latest(now);
+	std::string text;
+	if (At().widget && tooltip.widget == At().widget) text = TooltipText::Prose(tooltip.body);
+	AsyncLog::InfoF(context, "[cursor] stat tooltip of %s: \"%s\"%s", EntryOf(At().widget) ? EntryOf(At().widget)->name.c_str() : "nothing",
+		text.c_str(), tooltip.widget && tooltip.widget != At().widget ? " (the tooltip drawn is another's)" : "");
+	ScreenReader::Speak(text.empty() ? std::string(Strings::Current().detailNone) : text, true);
+	return true;
+}
+
+bool Press(const D2RL::PluginContext* context, std::string_view button) {
+	const uint64_t now = GetTickCount64();
+	Refresh(context, now);
+	for (const auto& entry : Entries()) {
+		if (entry.name != button) continue;
+		ClickWidget(context, now, entry.widget, NativeUi::FocusSelection(entry.widget), "key");
+		return true;
+	}
+	AsyncLog::InfoF(context, "[cursor] key: %.*s is not in this menu", static_cast<int>(button.size()), button.data());
+	return false;
+}
+
+bool LeftSkillList(const D2RL::PluginContext* context) {
+	const uint64_t now = GetTickCount64();
+	const uintptr_t hud = MenuKeys::Foreground() ? NativeWidgets::FindPanel(Hud) : 0;
+	const uintptr_t button = hud && NativeUi::Visible(hud) ? FindNamed(hud, LeftSkill, false, 0) : 0;
+	const auto rect = button ? NativeSkillNavigation::RectAt(button, NativeUi::FocusSelection(button)) : std::nullopt;
+	const bool there = rect && MenuModel::OnScreen(*rect);
+	AsyncLog::InfoF(context, "[cursor] left skill: the HUD's button %s", !button ? "is not shown" : !rect ? "has no rectangle"
+		: there ? "is clicked" : "is off the screen");
+	if (!there) return false;
+	MenuMouse::ClickAt(*rect, MenuMouse::Button::Left);
+	NativeTooltips::Discard(now + AfterClickMs);
+	RefreshAt(now + AfterClickMs);
+	return true;
+}
+
+bool Sort(const D2RL::PluginContext* context) {
+	const uint64_t now = GetTickCount64();
+	Refresh(context, now);
+	const Entry* grid = nullptr;
+	if (const auto* on = EntryOf(At().widget); on && on->kind == Kind::InventoryGrid) grid = on;
+	for (const auto& entry : Entries()) {
+		if (grid) break;
+		if (entry.kind == Kind::InventoryGrid && NativeWidgets::ReadName(entry.panel).starts_with("PlayerInventory")) grid = &entry;
+	}
+	if (!grid || NativeSort::Sort(context, grid->widget) != NativeSort::Result::Sorted) return false;
+	// The items are where the game put them now, and the cursor is on another.
+	NativeTooltips::Discard(now + AfterClickMs);
+	RefreshAt(now + AfterClickMs);
+	return true;
+}
+
+bool FillBelt(const D2RL::PluginContext* context) {
+	const uint64_t now = GetTickCount64();
+	if (now - g_lastFill < FillGapMs) return true;
+	Refresh(context, now);
+	for (const auto& entry : Entries()) {
+		if (!entry.belt) continue;
+		if (NativeBeltFill::Fill(context, entry.widget) != NativeBeltFill::Result::Sent) return false;
+		g_lastFill = now;
+		// The potions are where the game put them now.
+		NativeTooltips::Discard(now + AfterClickMs);
+		RefreshAt(now + AfterClickMs);
+		return true;
+	}
+	AsyncLog::Info(context, "[cursor] fill: the belt is not in this menu");
+	return false;
+}
+}

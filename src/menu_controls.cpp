@@ -1,0 +1,125 @@
+#include "menu_controls.h"
+
+#include "async_log.h"
+#include "menu_mouse.h"
+#include "native_class_choice.h"
+#include "native_skill_navigation.h"
+#include "native_value_controls.h"
+#include "screen_reader.h"
+#include "speech_strings.h"
+
+#include <optional>
+#include <string>
+
+namespace D2RAccess::MenuControls {
+namespace {
+using MenuModel::AfterClickMs;
+using MenuModel::Entry;
+using MenuModel::EntryOf;
+using MenuModel::Name;
+using MenuModel::OnScreen;
+using MenuModel::PointerRect;
+
+constexpr uint64_t OwnStepMs = 120;     // by then the game has stepped a value on the arrow key itself, if it does
+constexpr uint64_t EchoMs = 250;        // a value the cursor said is not said again by a reader polling the same control
+constexpr uint64_t ChoiceMs = 8000;     // a class clicked that is not chosen by then was not chosen: its figure walks forward first
+
+// A step of a value that is under way. The game itself steps a slider the pointer
+// is over as the arrow key goes down, before the key comes here (MEASURED), so
+// `before` is the value last seen, and the arrow of the control is clicked only
+// when the key has not changed it. docs/keyboard-play.md
+struct Adjusting {
+	uintptr_t widget = 0;
+	int before = 0;
+	bool up = false, clicked = false;
+	uint64_t since = 0, look = 0;
+};
+Adjusting g_adjusting;
+struct SeenValue { uintptr_t widget = 0; int value = 0; };
+SeenValue g_seenValue; // the control the cursor is on, as the last tick left it
+// A class that was clicked, until it is seen to be chosen or the wait is over.
+struct Choosing { uintptr_t widget = 0; uint64_t since = 0; };
+Choosing g_choosing;
+}
+
+bool Adjust(const D2RL::PluginContext* context, uint64_t now, const Entry& entry, bool up) {
+	if (NativeValueControls::Of(entry.widget) == NativeValueControls::Kind::None) return false;
+	if (g_adjusting.widget) return true; // one step at a time
+	const auto value = NativeValueControls::Value(entry.widget);
+	if (!value) {
+		AsyncLog::WarnF(context, "[cursor] value of %s (%s) could not be read", entry.name.c_str(), entry.type.c_str());
+		ScreenReader::Speak(Strings::Current().unavailable, true);
+		return true;
+	}
+	const int before = g_seenValue.widget == entry.widget ? g_seenValue.value : *value;
+	g_adjusting = {entry.widget, before, up, false, now, now + OwnStepMs};
+	return true;
+}
+
+void Adjusted(const D2RL::PluginContext* context, uint64_t now, const MenuCursor::Place& at) {
+	auto& step = g_adjusting;
+	if (!step.widget) {
+		const auto seen = NativeValueControls::Value(at.widget);
+		g_seenValue = seen ? SeenValue{at.widget, *seen} : SeenValue{};
+		return;
+	}
+	if (now < step.look || MenuMouse::Busy()) return;
+	const auto* entry = EntryOf(step.widget);
+	const auto value = entry ? NativeValueControls::Value(step.widget) : std::nullopt;
+	if (!value) { step = {}; return; }
+	if (*value == step.before && !step.clicked) {
+		const uintptr_t arrow = NativeValueControls::Arrow(step.widget, step.up);
+		const auto rect = arrow ? NativeSkillNavigation::RectAt(arrow, NativeUi::FocusSelection(arrow)) : std::nullopt;
+		if (rect && OnScreen(*rect)) {
+			AsyncLog::InfoF(context, "[cursor] value of %s: the key left it at %d; click on its arrow %s", entry->name.c_str(), *value,
+				step.up ? "up" : "down");
+			const auto back = PointerRect(*entry, at, false);
+			MenuMouse::ClickAt(*rect, MenuMouse::Button::Left, back.value_or(NativeUi::Rect{}));
+			step.clicked = true;
+			step.look = now + AfterClickMs;
+			return;
+		}
+		AsyncLog::WarnF(context, "[cursor] value of %s: its arrow %s", entry->name.c_str(), arrow ? "has no rectangle" : "is not there");
+	}
+	const auto shown = NativeValueControls::Shown(step.widget);
+	AsyncLog::InfoF(context, "[cursor] value of %s: %d -> %d %s, shown \"%s\"", entry->name.c_str(), step.before, *value,
+		*value == step.before ? "unchanged" : step.clicked ? "by a click on its arrow" : "by the game on the key", shown.c_str());
+	// A reader that heard the game say the value changed has said it already.
+	if (ScreenReader::LastSpoken() < step.since && !shown.empty()) {
+		ScreenReader::Speak(shown, true);
+		ScreenReader::Swallow(shown, now + EchoMs); // a reader that sees the same change a moment later
+	}
+	g_seenValue = {step.widget, *value};
+	step = {};
+}
+
+// A class that was clicked is said once it is chosen, with what the screen
+// then shows of it: its description.
+void Chosen(const D2RL::PluginContext* context, uint64_t now) {
+	auto& choice = g_choosing;
+	if (!choice.widget) return;
+	const auto* entry = EntryOf(choice.widget);
+	const auto state = entry ? NativeClassChoice::Of(choice.widget) : NativeClassChoice::State::Unknown;
+	const bool over = !entry || now - choice.since >= ChoiceMs;
+	if (state != NativeClassChoice::State::Chosen && !over) return;
+	if (state == NativeClassChoice::State::Chosen) {
+		std::string words = Name(*entry, {});
+		const auto about = NativeClassChoice::Description(entry->panel);
+		if (!about.empty()) words += ". " + about;
+		AsyncLog::InfoF(context, "[cursor] class %s chosen after %llu ms; said \"%s\"", entry->name.c_str(),
+			static_cast<unsigned long long>(now - choice.since), words.c_str());
+		ScreenReader::Speak(words, true);
+	} else if (entry) {
+		AsyncLog::WarnF(context, "[cursor] class %s was clicked and is not chosen: its state is %d", entry->name.c_str(), static_cast<int>(state));
+		ScreenReader::Speak(Strings::Current().unavailable, true);
+	}
+	choice = {};
+}
+
+void Choose(uintptr_t widget, uint64_t now) { g_choosing = {widget, now}; }
+
+void Forget() {
+	g_adjusting = {};
+	g_choosing = {};
+}
+}
