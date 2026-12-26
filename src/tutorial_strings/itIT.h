@@ -151,8 +151,8 @@ inline constexpr Texts itIT{
 			""},
 		// ClearDen
 		{
-			"Entrando in ogni stanza sentirai se parti di essa sono ancora inesplorate. Uccidi tutti i mostri in {den}; il "
-			"gioco dice quanti ne restano. La categoria area inesplorata dello scanner ti aiuta a non perderne nessuno.",
+			"Uccidi tutti i mostri in {den}; il gioco dice quanti ne restano. La categoria area inesplorata dello scanner ti "
+			"aiuta a non perderne nessuno.",
 			"Sei qui: {den}. Uccidi tutti i mostri che ci sono. {enemy} trova quelli sullo schermo, e {explore} con {act} ti "
 			"porta agli altri. Il gioco dice quanti ne restano."},
 		// ReturnToTown

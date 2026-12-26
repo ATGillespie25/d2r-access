@@ -156,9 +156,8 @@ inline constexpr Texts frFR{
 			""},
 		// ClearDen
 		{
-			"En entrant dans chaque salle, vous entendrez si des parties en sont encore inexplorées. Tuez tous les monstres "
-			"dans {den} ; le jeu dit combien il en reste. La catégorie des zones inexplorées du scanner vous aide à n'en "
-			"oublier aucun.",
+			"Tuez tous les monstres dans {den} ; le jeu dit combien il en reste. La catégorie des zones inexplorées du "
+			"scanner vous aide à n'en oublier aucun.",
 			"Vous êtes ici : {den}. Tuez tous les monstres qui s'y trouvent. {enemy} trouve ceux qui sont à l'écran, et "
 			"{explore} avec {act} vous mène aux autres. Le jeu dit combien il en reste."},
 		// ReturnToTown

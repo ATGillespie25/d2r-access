@@ -150,8 +150,8 @@ inline constexpr Texts ptBR{
 			""},
 		// ClearDen
 		{
-			"Ao entrar em cada sala, você ouvirá se partes dela ainda estão inexploradas. Mate todos os monstros em {den}; o "
-			"jogo diz quantos restam. A categoria área inexplorada do scanner ajuda você a não deixar nenhum para trás.",
+			"Mate todos os monstros em {den}; o jogo diz quantos restam. A categoria área inexplorada do scanner ajuda você "
+			"a não deixar nenhum para trás.",
 			"Você está aqui: {den}. Mate todos os monstros do lugar. {enemy} encontra os que estão na tela, e {explore} com "
 			"{act} leva você aos outros. O jogo diz quantos restam."},
 		// ReturnToTown

@@ -146,8 +146,8 @@ inline constexpr Texts enUS{
 			""},
 		// ClearDen
 		{
-			"As you enter each room you will hear whether parts of it are still unexplored. Kill every monster in {den}; the "
-			"game says how many are left. The scanner's unexplored area category helps you miss none.",
+			"Kill every monster in {den}; the game says how many are left. The scanner's unexplored area category helps you "
+			"miss none.",
 			"You are in {den}. Kill every monster in it. {enemy} finds those on screen, and {explore} with {act} takes you "
 			"to the rest. The game says how many are left."},
 		// ReturnToTown

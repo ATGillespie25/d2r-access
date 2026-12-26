@@ -147,8 +147,8 @@ inline constexpr Texts plPL{
 			""},
 		// ClearDen
 		{
-			"Gdy wejdziesz do każdego pokoju, usłyszysz, czy jego części są jeszcze niezbadane. Zabij każdego potwora w: "
-			"{den}; gra mówi, ilu zostało. Kategoria niezbadany obszar skanera pomaga ci nie pominąć żadnego.",
+			"Zabij każdego potwora w: {den}; gra mówi, ilu zostało. Kategoria niezbadany obszar skanera pomaga ci nie "
+			"pominąć żadnego.",
 			"Jesteś tutaj: {den}. Zabij wszystkie potwory w tym miejscu. {enemy} znajduje te na ekranie, a {explore} z {act} "
 			"prowadzi do pozostałych. Gra mówi, ile zostało."},
 		// ReturnToTown

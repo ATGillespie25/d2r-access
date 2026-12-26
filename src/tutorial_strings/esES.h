@@ -150,8 +150,8 @@ inline constexpr Texts esES{
 			""},
 		// ClearDen
 		{
-			"Al entrar en cada sala oirás si le quedan partes sin explorar. Mata a todos los monstruos de {den}; el juego "
-			"dice cuántos quedan. La categoría zona sin explorar del escáner te ayuda a no dejarte ninguno.",
+			"Mata a todos los monstruos de {den}; el juego dice cuántos quedan. La categoría zona sin explorar del escáner "
+			"te ayuda a no dejarte ninguno.",
 			"Estás aquí: {den}. Mata a todos sus monstruos. {enemy} encuentra los que están en pantalla, y {explore} con "
 			"{act} te lleva a los demás. El juego dice cuántos quedan."},
 		// ReturnToTown

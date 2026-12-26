@@ -154,9 +154,8 @@ inline constexpr Texts deDE{
 			""},
 		// ClearDen
 		{
-			"Wenn du einen Raum betrittst, hörst du, ob Teile davon noch unerkundet sind. Töte jedes Monster in {den}; das "
-			"Spiel sagt, wie viele noch übrig sind. Die Kategorie unerkundetes Gebiet des Scanners hilft dir, keines zu "
-			"übersehen.",
+			"Töte jedes Monster in {den}; das Spiel sagt, wie viele noch übrig sind. Die Kategorie unerkundetes Gebiet des "
+			"Scanners hilft dir, keines zu übersehen.",
 			"Du bist hier: {den}. Töte jedes Monster darin. {enemy} findet die auf dem Bildschirm, und {explore} mit {act} "
 			"bringt dich zu den übrigen. Das Spiel sagt, wie viele noch übrig sind."},
 		// ReturnToTown
