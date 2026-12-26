@@ -53,6 +53,9 @@ std::map<int, Ids> g_screens;
 PartyTrail::Ledger g_friends;
 std::map<uint32_t, uint64_t> g_rosterLogged;
 double g_slowestMs = 0;
+// The rooms a walk was refused with these known: no going to them helps until something else is known.
+struct Refused { int level = 0; Ids known, rooms; };
+Refused g_refused;
 std::atomic<bool> g_walksUnseen{false}; // Ctrl+S walk-unseen
 
 // What is explored of a level, the player's own and their friends', as last asked.
@@ -82,6 +85,7 @@ void Enter(uint64_t session) {
 	g_rosterLogged.clear();
 	g_logged = {};
 	g_explored.reset();
+	g_refused = {};
 	g_failedLevel = 0;
 }
 
@@ -122,6 +126,10 @@ Ground Survey(const Lifecycle& state, Position player, bool retreat, bool fresh,
 	ground.verdict = KnownGround::Judge(facts, ground.rooms, player);
 	return ground;
 }
+Ids& RefusedWith(int level, const Ids& known) {
+	if (g_refused.level != level || g_refused.known != known) g_refused = {level, known, {}};
+	return g_refused.rooms;
+}
 void LogFailure(int level, KnownGround::Verdict verdict) {
 	if (!KnownGround::Failed(verdict) || (g_failedLevel == level && g_failed == verdict)) return;
 	g_failedLevel = level;
@@ -161,6 +169,12 @@ std::optional<MapSurvey::Landmark> Hint(const Lifecycle& state, const EntityRada
 	const auto nearest = KnownGround::Nearest(target.position, offered);
 	if (!nearest) return std::nullopt;
 	return *std::find_if(places.begin(), places.end(), [&](const auto& place) { return place.entity.placeId == *nearest; });
+}
+
+void NoteRefused(const Lifecycle& state, Position player, uint64_t room) {
+	auto ground = Survey(state, player, false, true, GetTickCount64());
+	KnownGround::AddLandings(LevelMemory::Links(state), ground.rooms, ground.known);
+	RefusedWith(state.level, ground.known).insert(room);
 }
 
 std::optional<Position> Standing() {
@@ -236,12 +250,19 @@ void Limit(const Lifecycle& state, Radar::World& world, const Play::Errand& erra
 		for (const auto* target : {errand.heading, errand.goal})
 			if (target && target->kind == EntityRadar::Kind::Player) limits.as = LevelRoute::Ground::Unseen;
 		// Where another player stands is no ground of its own: the walk meets it as it comes on screen.
-		if (limits.as == LevelRoute::Ground::Hidden)
-			for (const auto* target : {errand.heading, errand.goal})
-				if (target) AddTarget(state, *target, world.player, ground.rooms, ground.known);
+		// Nor is a room walked to for itself: of its ground, and what closes it, nothing was told.
+		Ids asked;
+		for (const auto* target : {errand.heading, errand.goal}) {
+			if (!target || limits.as != LevelRoute::Ground::Hidden) continue;
+			if (target->kind == EntityRadar::Kind::Room) asked.insert(target->placeId);
+			else AddTarget(state, *target, world.player, ground.rooms, ground.known);
+		}
 		KnownGround::AddLandings(LevelMemory::Links(state), ground.rooms, ground.known);
 		limits.unknown = KnownGround::Unknown(ground.rooms, ground.known);
 		unknown = limits.unknown.size();
+		const auto unseen = std::stable_partition(limits.unknown.begin(), limits.unknown.end(), [&](const Room& room) { return !asked.contains(room.id); });
+		limits.unseen.assign(unseen, limits.unknown.end());
+		limits.unknown.erase(unseen, limits.unknown.end());
 		if (!unknown) ground.verdict = KnownGround::Verdict::AllKnown;
 		else if (!LevelMemory::Limit(state, world, limits, now)) ground.verdict = KnownGround::Verdict::NoMap;
 	}
@@ -261,11 +282,13 @@ std::optional<Ids> Enterable(const Lifecycle& state, const Radar::World& world) 
 	Ids enterable;
 	for (const auto& room : ground.rooms)
 		if (KnownGround::Enterable(reach, room, ground.known.contains(room.id))) enterable.insert(room.id);
+	for (const uint64_t refused : RefusedWith(state.level, ground.known)) enterable.erase(refused);
 	return enterable;
 }
 
 void SayNoWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target, const std::optional<LevelRoute::Area>& border) {
 	std::string text = Play::Format(Strings::Current().walkNoRoute, Play::NameOf(target).c_str());
+	if (target.kind == EntityRadar::Kind::Room) NoteRefused(state, world.player, target.placeId);
 	// Only a walk that was held to known ground is helped by knowing more of it.
 	const auto hint = world.view && target.kind != EntityRadar::Kind::Player ? Hint(state, target, border) : std::nullopt;
 	if (hint) {
@@ -278,6 +301,7 @@ void SayNoWay(const Lifecycle& state, const Radar::World& world, const EntityRad
 
 void Forget(int level) {
 	g_explored.reset();
+	g_refused = {};
 	g_screens.erase(level);
 	g_friends.Forget(level);
 }

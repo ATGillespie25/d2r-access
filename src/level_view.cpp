@@ -4,6 +4,16 @@
 #include <utility>
 
 namespace D2RAccess::LevelRoute {
+namespace {
+std::vector<uint64_t> SortedIds(const std::vector<NativeRooms::Room>& rooms) {
+	std::vector<uint64_t> ids;
+	ids.reserve(rooms.size());
+	for (const auto& room : rooms) ids.push_back(room.id);
+	std::sort(ids.begin(), ids.end());
+	return ids;
+}
+}
+
 void Mask(Radar::World& world, const std::vector<NativeRooms::Room>& rooms) {
 	for (const auto& room : rooms) {
 		const auto bounds = NativeRooms::Subtiles(room);
@@ -20,13 +30,11 @@ void Mask(Radar::World& world, const std::vector<NativeRooms::Room>& rooms) {
 }
 
 void View::Limit(const Memory& raw, Radar::World& world, const Limits& limits, uint64_t now) {
-	Key key{raw.Session(), raw.Level(), limits.as, {}};
-	key.unknown.reserve(limits.unknown.size());
-	for (const auto& room : limits.unknown) key.unknown.push_back(room.id);
-	std::sort(key.unknown.begin(), key.unknown.end());
+	Key key{raw.Session(), raw.Level(), limits.as, SortedIds(limits.unknown), SortedIds(limits.unseen)};
 	const bool learnt = raw.Revision() != raw_;
 	if (!held_ || !(key == key_) || (learnt && (limits.begins || stale_ || now - taken_ >= ViewRefreshMs))) {
 		copy_ = raw.Veiled(limits.unknown, limits.as, ++id_);
+		if (!limits.unseen.empty()) copy_ = copy_.Veiled(limits.unseen, Ground::Unseen, id_);
 		key_ = std::move(key);
 		raw_ = raw.Revision();
 		taken_ = now;
@@ -34,11 +42,16 @@ void View::Limit(const Memory& raw, Radar::World& world, const Limits& limits, u
 		stale_ = false;
 	}
 	Mask(world, limits.unknown);
+	Mask(world, limits.unseen);
 	world.view = id_;
 }
 
 const Memory* View::Of(const Radar::World& world) const {
 	return held_ && world.view == id_ && world.session == key_.session && world.level == key_.level ? &copy_ : nullptr;
+}
+
+bool View::Hides(uint64_t room) const {
+	return held_ && key_.as == Ground::Hidden && std::binary_search(key_.unknown.begin(), key_.unknown.end(), room);
 }
 
 void View::Clear() {

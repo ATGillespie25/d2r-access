@@ -27,12 +27,15 @@ public:
 		std::vector<NativeRooms::Room> unknown;
 		Ground as = Ground::Hidden; // what the copy has there: Hidden, or Unseen for a walk that may head into it
 		bool begins = false;        // a walk begins: it plans on everything learnt so far
+		std::vector<NativeRooms::Room> unseen; // out of the world as well, and Unseen in the copy whatever `as` is
 	};
 	// Masks `world` and stamps it with the copy of `raw` it goes with, taken again when it has to be.
 	// `raw` must have learnt from `world` already.
 	void Limit(const Memory& raw, Radar::World& world, const Limits& limits, uint64_t now);
 	// The copy a stamped world goes with; null for a world not stamped, and when the copy is gone.
 	const Memory* Of(const Radar::World& world) const;
+	// Whether that copy hides a room, so that no way crosses it.
+	bool Hides(uint64_t room) const;
 	// What a walk was just refused has to reach it without waiting.
 	void Expire() { stale_ = true; }
 	void Clear();
@@ -41,7 +44,7 @@ private:
 		uint64_t session = 0;
 		int level = 0;
 		Ground as = Ground::Hidden;
-		std::vector<uint64_t> unknown;
+		std::vector<uint64_t> unknown, unseen; // sorted
 		bool operator==(const Key&) const = default;
 	};
 	// Counted apart from the maps' own revisions, by which Plan and Reach tell maps apart, and never

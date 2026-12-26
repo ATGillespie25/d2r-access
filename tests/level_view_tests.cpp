@@ -162,6 +162,20 @@ void Ways() {
 		Check(!way.path.empty() && way.guess, "known ground the game has not loaded is crossed as a guess");
 	}
 	{
+		// A room walked to for itself is out of the world like the rest, and may be headed into.
+		World world = f.Look(player);
+		View view;
+		auto hidden = f.AllBut({Index(0, 0), Index(1, 0), Index(2, 0)});
+		view.Limit(f.raw, world, {hidden, Ground::Hidden, false, {f.rooms[2]}}, 1000);
+		const auto x = static_cast<int>(exit.x), y = static_cast<int>(exit.y);
+		Check(world.Cell(x, y) == Radar::State::Unknown && view.Of(world)->At(x, y) == Ground::Unseen, "a room asked for is masked, and not hidden");
+		Check(WayTo(*view.Of(world), player, exit).guess && view.Hides(f.rooms[3].id) && !view.Hides(f.rooms[2].id), "a way may head into it, and into no other");
+		const auto before = world.view;
+		World later = f.Look(player);
+		view.Limit(f.raw, later, {hidden, Ground::Hidden, false, {}}, 1001);
+		Check(later.view != before, "and it is another view once that room is known");
+	}
+	{
 		// Nothing unknown: the same world and the same way as without a view.
 		World world = f.Look(player), masked = world;
 		View view;

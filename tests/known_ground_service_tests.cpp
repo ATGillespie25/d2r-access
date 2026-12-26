@@ -13,6 +13,7 @@
 #include "native_level_areas.h"
 #include "native_rooms.h"
 #include "native_world.h"
+#include "navigation_grid.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "terrain_service.h"
@@ -21,6 +22,7 @@
 
 #include <windows.h>
 #include <algorithm>
+#include <cmath>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -269,6 +271,13 @@ MapSurvey::Landmark Unexplored(int column, int row) {
 	place.entity.name = "unexplored " + std::to_string(column) + "," + std::to_string(row);
 	return place;
 }
+// Every unexplored place, as H would list it.
+void ListEverywhere() {
+	places.clear();
+	for (int row = 0; row < Down; ++row)
+		for (int column = 0; column < Across; ++column)
+			if (column || row) places.push_back(Unexplored(column, row));
+}
 // What is said when a walk to `target` finds no way, as MovementService asks for it.
 std::string Refused(const Entity& target, bool retreat = false) {
 	World world = Loaded(level, Start);
@@ -280,14 +289,8 @@ std::string Refused(const Entity& target, bool retreat = false) {
 }
 
 void NoWayAndWhereToLook() {
-	const auto everywhere = [] {
-		places.clear();
-		for (int row = 0; row < Down; ++row)
-			for (int column = 0; column < Across; ++column)
-				if (column || row) places.push_back(Unexplored(column, row));
-	};
 	NewGame({});
-	everywhere();
+	ListEverywhere();
 	Entity exit = Thing(Middle(4, 0));
 	exit.name = "Den";
 	// On screen: the first room, the one right of it and the one below. To be entered: those and the ones beside them.
@@ -304,7 +307,7 @@ void NoWayAndWhereToLook() {
 	level.Fill(Left + 3 * RoomCells - 1, Top, Left + 3 * RoomCells - 1, Top + RoomCells - 1, Wall);
 	Entity beside = Thing(Middle(3, 0));
 	beside.name = "Den";
-	everywhere();
+	ListEverywhere();
 	Check(Refused(beside) == "No known way, Den. unexplored 2,1", "the room of the target is not the hint");
 
 	// Seen shut all round on known ground: no exploring helps, and nothing is suggested.
@@ -313,23 +316,87 @@ void NoWayAndWhereToLook() {
 	std::erase_if(explored, [](const auto& room) { return room.id == RoomAt(0, 4).id; });
 	level.Fill(Left + 4 * RoomCells, Top, Left + 4 * RoomCells, Top + RoomCells, Wall);
 	level.Fill(Left + 4 * RoomCells, Top + RoomCells, Left + Width - 1, Top + RoomCells, Wall);
-	everywhere();
+	ListEverywhere();
 	Check(Refused(exit) == "No known way, Den" && !suggested, "a target walled off on known ground gives no hint");
 
 	// Walls no one has seen are not told of: the hint is the same as with none.
 	NewGame({});
 	level.Fill(Left + 3 * RoomCells, Top, Left + 3 * RoomCells, Top + Height - 1, Wall);
-	everywhere();
+	ListEverywhere();
 	Check(Refused(exit) == "No known way, Den. unexplored 2,0", "a wall in unknown ground is not given away");
 
 	// Walks not held to known ground say what they always did.
 	NewGame({});
-	everywhere();
+	ListEverywhere();
 	Check(Refused(exit, true) == "No known way, Den", "a retreat gets no hint");
 	KnownGroundService::SetWalksUnseen(true);
 	Check(Refused(exit) == "No known way, Den", "nor does a walk over unexplored ground");
 	World raw = Loaded(level, Start);
 	Check(!KnownGroundService::Enterable(play, raw), "and H keeps its order");
+}
+
+// Walks as MovementService does: a look, the test for no way, then on as far as the loaded floor goes.
+// Returns what was said when there was no way, empty when it got into the target's room.
+std::string WalkInto(const Entity& target, int column, int row) {
+	const auto bounds = NativeRooms::Subtiles(RoomAt(column, row));
+	for (int look = 0; look < 40; ++look) {
+		World world = Loaded(level, standing);
+		KnownGroundService::Limit(play, world, Errand{&target, &target, false, look == 0});
+		if (NativeRooms::Contains(bounds, static_cast<int>(standing.x), static_cast<int>(standing.y))) return {};
+		Position ahead = standing;
+		const auto* map = LevelMemory::Remember(play, world);
+		const auto grid = Navigation::Build(world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+		if (LevelMemory::CutOff(play, world, target)
+			|| !LevelRoute::Ahead(LevelMemory::PlanWay(*map, standing, target.position, 1, world.bodyPattern).path, grid, ahead)) {
+			said.clear();
+			suggested = 0;
+			KnownGroundService::SayNoWay(play, world, target, std::nullopt);
+			return said;
+		}
+		// A few cells a look, as a walk covers them.
+		const double away = std::max({std::abs(ahead.x - standing.x), std::abs(ahead.y - standing.y), 1.0}), step = std::min(1.0, 8 / away);
+		standing = {std::round(standing.x + (ahead.x - standing.x) * step), std::round(standing.y + (ahead.y - standing.y) * step)};
+	}
+	return "never ended";
+}
+
+void ARoomShutOnItsOwnSide() {
+	NewGame({});
+	ListEverywhere();
+	// The room two to the right is shut by walls of its own towards the player, and open past it.
+	level.Fill(Left + 2 * RoomCells, Top, Left + 2 * RoomCells, Top + RoomCells - 1, Wall);
+	level.Fill(Left + 2 * RoomCells, Top + RoomCells - 1, Left + 3 * RoomCells - 1, Top + RoomCells - 1, Wall);
+	const Entity room = Unexplored(2, 0).entity;
+	const auto id = RoomAt(2, 0).id;
+	const auto enterable = [&] { return *KnownGroundService::Enterable(play, Loaded(level, standing)); };
+	Check(enterable().contains(id), "fixture: from afar the room is one to be entered");
+	World world = Loaded(level, Start);
+	KnownGroundService::Limit(play, world, Errand{&room, &room, false, true});
+	Check(!LevelMemory::CutOff(play, world, room), "and a walk there is not refused for walls no one has seen");
+	const auto text = WalkInto(room, 2, 0);
+	Check(standing.x > Left + RoomCells, "the walk goes to it");
+	Check(text.starts_with("No known way, unexplored 2,0. unexplored "), "there its wall is on screen, and the walk says so and where else to look");
+	Check(suggested && suggested != id && !enterable().contains(id), "neither the hint nor H's first places name it again");
+
+	// A room that is open is walked into just the same.
+	NewGame({});
+	Check(WalkInto(Unexplored(2, 0).entity, 2, 0).empty(), "a room with no wall is entered");
+}
+
+void RefusedRooms() {
+	NewGame({});
+	ListEverywhere();
+	Entity exit = Thing(Middle(4, 0));
+	exit.name = "Den";
+	const Entity room = Unexplored(2, 0).entity;
+	const auto id = RoomAt(2, 0).id;
+	const auto enterable = [&] { return *KnownGroundService::Enterable(play, Loaded(level, Start)); };
+	Check(enterable().contains(id) && Refused(exit) == "No known way, Den. unexplored 2,0", "fixture: the room is the hint");
+	(void)Refused(room);
+	Check(!enterable().contains(id), "a room a walk was refused is no longer among those to go to first");
+	Check(Refused(exit).starts_with("No known way, Den. unexplored") && suggested != id, "nor the hint");
+	explored = {RoomAt(0, 2)};
+	Check(enterable().contains(id) && Refused(exit) == "No known way, Den. unexplored 2,0", "until other ground is known");
 }
 
 void Screens() {
@@ -381,6 +448,8 @@ int main() {
 	FreeWalks();
 	TowardAPlayer();
 	NoWayAndWhereToLook();
+	ARoomShutOnItsOwnSide();
+	RefusedRooms();
 	Screens();
 	Friends();
 	Passed();

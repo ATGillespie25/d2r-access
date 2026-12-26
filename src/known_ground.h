@@ -26,7 +26,8 @@ bool OnScreen(Position centre, const NativeRooms::Bounds& room, const CombatTarg
 // The rooms on that screen join `touched`; true when one was new.
 bool Touch(Position centre, const std::vector<Room>& rooms, Ids& touched, const CombatTarget::Screen& screen = {});
 
-// Where a walk goes. The room holding it counts as known: the player was told of the thing.
+// Where a walk goes. The room holding it counts as known: the player was told of the thing. Of a room walked
+// to for itself they were told no more than where it is, so its ground stays unknown to that walk.
 struct Place {
 	Position at;
 	int margin = 0;    // a thing in no room, as the last cells of a border: the nearest room this near

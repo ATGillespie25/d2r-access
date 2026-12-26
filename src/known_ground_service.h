@@ -28,10 +28,12 @@ void Forget(int level);
 bool WalksUnseen();
 void SetWalksUnseen(bool on);
 // Takes the ground the player does not know out of a walk's world, read and learnt whole (LevelMemory::Limit),
-// so nothing on it leads the walk or turns it. Towards a player the walk may still head into it. The world
+// so nothing on it leads the walk or turns it. Towards a player the walk may still head into it, and towards
+// an unknown room into that room: what closes it is met once it is on screen. The world
 // stays as it is when the walk is not limited, or when what is known could not be read, which is logged.
 void Limit(const Play::Lifecycle& state, Radar::World& world, const Play::Errand& errand);
 // The rooms a walk begun now could enter, explored ones among them, where `world`, as read, has the player.
+// Rooms a walk was refused are left out until another room is known.
 // Nothing when walks are not limited: then every room is as good as another.
 std::optional<KnownGround::Ids> Enterable(const Play::Lifecycle& state, const Radar::World& world);
 // Says that a walk in `world` has no way to `target`, or to anywhere on `border`. Where unknown ground may
