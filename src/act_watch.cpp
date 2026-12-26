@@ -40,6 +40,7 @@ struct Order {
 	ActOutcome::Sight sight; // as last read
 };
 Order g_order;
+unsigned g_refusals = 0;
 
 bool Foreground() {
 	DWORD process = 0;
@@ -156,6 +157,7 @@ void Cancel(const char* reason) noexcept {
 }
 
 bool Owes() { return g_watch.Owes(); }
+unsigned Refusals() { return g_refusals; }
 bool Owes(const Entity& entity) { return g_watch.Owes() && CurrentTarget::Same(g_order.entity, entity); }
 void Jumped() { g_order.jumped = true; }
 
@@ -182,6 +184,7 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	AsyncLog::InfoF(g_context, "[act] id=%u kind=%d: %s", g_order.entity.id, static_cast<int>(kind), Word(answer));
 	if (ActOutcome::FreesWay(kind, answer)) MovementService::ForgetWarp();
 	if (ActOutcome::DoneWith(kind, answer)) TargetService::Finish(g_order.entity, "done with");
+	if (answer == Answer::Refused) ++g_refusals;
 	Say(answer);
 }
 

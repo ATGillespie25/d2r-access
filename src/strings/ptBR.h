@@ -248,6 +248,8 @@ inline constexpr Table ptBR {
 	.targetDead = "Morto, %s",
 	.targetMissing = "Nenhum alvo",
 	.outcomeRefused = "Recusado, %s",
+	.auraOff = "Desativada, %s",
+	.slotReplaced = "Substituído, %s",
 	.outcomeUsed = "Usado, %s",
 	.outcomePickedUp = "Recolhido, %s",
 	.targetCleared = "Alvo removido",

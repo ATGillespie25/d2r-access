@@ -6,7 +6,6 @@
 #include "native_world.h"
 #include "play_reach.h"
 #include "screen_reader.h"
-#include "speech_strings.h"
 #include "teleport_aim.h"
 
 #include <windows.h>
@@ -32,9 +31,10 @@ const D2RL::PluginContext* g_context = nullptr;
 struct TeleportShot { Position offset; std::string label; double range = 0; };
 std::mutex g_teleportMutex;
 std::vector<TeleportShot> g_teleportQueue;
-// `aimed`: a cast of the A or W key (CastTeleport), whose staying put is said.
-struct TeleportSent { bool active = false; uint64_t at = 0; Position from{}, aim{}; std::string label; bool aimed = false; };
+// `still`: of the player's own cast (CastService), what is said when it moved them nowhere.
+struct TeleportSent { bool active = false; uint64_t at = 0; Position from{}, aim{}; std::string label, still; };
 TeleportSent g_teleportSent;
+bool g_still = false;
 
 // How long after a cast the landing is read: the cast and the server's answer take well under this.
 constexpr uint64_t TeleportSettleMs = 1500;
@@ -69,7 +69,10 @@ void Tick(const Lifecycle& state, uint64_t now) {
 		const double beside = (world.player.x - sent.from.x) * -uy + (world.player.y - sent.from.y) * ux;
 		AsyncLog::InfoF(g_context, "[teleport] %s: landed %.0f,%.0f; moved %.1f of %.1f asked; along %.1f, beside %.1f, %.1f from the aim; level %d",
 			sent.label.c_str(), world.player.x, world.player.y, moved, asked, along, beside, off, state.level);
-		if (sent.aimed && moved < TeleportAim::MinHop && world.level == state.level) ScreenReader::Speak(Strings::Current().teleportStill, false);
+		if (!sent.still.empty() && moved < TeleportAim::MinHop && world.level == state.level) {
+			g_still = true;
+			ScreenReader::Speak(sent.still, false);
+		}
 		return;
 	}
 	TeleportShot shot;
@@ -115,7 +118,7 @@ void Tick(const Lifecycle& state, uint64_t now) {
 	AsyncLog::InfoF(g_context, "[teleport] %s: from %.0f,%.0f at %.0f,%.0f (%+.0f,%+.0f), %s hand; aim cell %s, %s; handed over %d",
 		shot.label.c_str(), world.player.x, world.player.y, aim.x, aim.y, aim.x - world.player.x, aim.y - world.player.y,
 		hand == Hand::Right ? "right" : "left", TerrainName(cell), straight ? "walkable straight line" : "a wall or gap between", handed ? 1 : 0);
-	if (handed) g_teleportSent = {true, now, world.player, aim, shot.label};
+	if (handed) g_teleportSent = {true, now, world.player, aim, shot.label, {}};
 }
 
 // access-actions teleport <dx> <dy> | up|down|left|right <n> [<n> ...] | range <n> [<n> ...] | clear
@@ -154,8 +157,20 @@ bool Queue(std::istringstream& words) {
 	return true;
 }
 
-void Cast(Position from, Position aim, std::string label) { g_teleportSent = {true, GetTickCount64(), from, aim, std::move(label), true}; }
+void Cast(Position from, Position aim, std::string label, std::string still) {
+	const auto& last = g_teleportSent;
+	const bool again = last.active && !last.still.empty() && Distance(from, last.from) < TeleportAim::MinHop;
+	const uint64_t at = again ? last.at : GetTickCount64();
+	g_still = false;
+	g_teleportSent = {true, at, from, aim, std::move(label), std::move(still)};
+}
+
+bool TakeStill() { return std::exchange(g_still, false); }
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }
-void Reset() { g_context = nullptr; }
+void Reset() {
+	g_context = nullptr;
+	g_teleportSent = {};
+	g_still = false;
+}
 }

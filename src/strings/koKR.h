@@ -248,6 +248,8 @@ inline constexpr Table koKR {
 	.targetDead = "사망, %s",
 	.targetMissing = "대상 없음",
 	.outcomeRefused = "거부됨, %s",
+	.auraOff = "꺼짐, %s",
+	.slotReplaced = "교체됨, %s",
 	.outcomeUsed = "사용함, %s",
 	.outcomePickedUp = "주움, %s",
 	.targetCleared = "대상을 해제했습니다",

@@ -248,6 +248,8 @@ inline constexpr Table deDE {
 	.targetDead = "Tot, %s",
 	.targetMissing = "Kein Ziel",
 	.outcomeRefused = "Abgelehnt, %s",
+	.auraOff = "Aus, %s",
+	.slotReplaced = "Ersetzt, %s",
 	.outcomeUsed = "Benutzt, %s",
 	.outcomePickedUp = "Aufgehoben, %s",
 	.targetCleared = "Ziel aufgehoben",

@@ -287,6 +287,9 @@ add_library(d2r-access SHARED
 	src/hand_restore.cpp
 	src/skill_aim.cpp
 	src/kill_watch.cpp
+	src/kill_notice.cpp
+	src/cast_service.cpp
+	src/skill_key_service.cpp
 	src/typing_guard.cpp
 	src/keyboard_console.cpp
 	src/teleport_probe.cpp

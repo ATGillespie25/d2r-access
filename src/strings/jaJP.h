@@ -248,6 +248,8 @@ inline constexpr Table jaJP {
 	.targetDead = "死亡、%s",
 	.targetMissing = "目標なし",
 	.outcomeRefused = "拒否、%s",
+	.auraOff = "オフ、%s",
+	.slotReplaced = "置き換え、%s",
 	.outcomeUsed = "使用しました、%s",
 	.outcomePickedUp = "拾いました、%s",
 	.targetCleared = "目標を解除しました",

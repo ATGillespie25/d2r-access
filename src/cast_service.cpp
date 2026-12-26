@@ -1,0 +1,143 @@
+#include "cast_service.h"
+
+#include "act_watch.h"
+#include "async_log.h"
+#include "beacon_service.h"
+#include "combat_target.h"
+#include "generated/level_flags.h"
+#include "movement_service.h"
+#include "native_entities.h"
+#include "native_skill_bar.h"
+#include "play_scene.h"
+#include "screen_reader.h"
+#include "speech_strings.h"
+#include "spoken_direction.h"
+#include "teleport_aim.h"
+#include "teleport_probe.h"
+#include "zone_transitions.h"
+
+#include <optional>
+#include <string>
+
+namespace D2RAccess::CastService {
+namespace {
+using EntityRadar::Entity;
+using NativeActions::Hand;
+using NativeActions::Unit;
+using Play::Distance;
+using Play::Format;
+using Play::Look;
+using Play::Scene;
+using Radar::Position;
+
+const D2RL::PluginContext* g_context = nullptr;
+
+std::optional<uint32_t> NearestCorpse(const Lifecycle& state) {
+	Scene scene;
+	if (!Look(state, scene, false)) return std::nullopt;
+	const auto usable = NativeEntities::LastUsableCorpses();
+	const auto nearest = CombatTarget::NearestOnScreen(usable.player, usable.corpses);
+	if (!nearest || usable.playerId != state.player) return std::nullopt;
+	return usable.ids[*nearest];
+}
+
+bool NotTaken() {
+	ScreenReader::Speak(Strings::Current().actionsUnavailable, true);
+	return false;
+}
+
+// A cast that names nobody is watched for by the character's own motion, and refused by the skill's name.
+void WatchCast(const Lifecycle& state, int skill, uint64_t now) {
+	Entity itself;
+	itself.kind = EntityRadar::Kind::Enemy; // watched as a blow is (ActOutcome::Kind::Strike)
+	itself.name = NativeSkillBar::SkillName(skill);
+	ActWatch::Start(state, itself, now);
+}
+
+// As far that way, or toward the target, as the skill reaches, on ground the player can stand on
+// (docs/teleport.md). Where it landed is TeleportProbe's to say.
+bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Position>& way) {
+	const auto& strings = Strings::Current();
+	Scene scene;
+	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return false; }
+	const auto& world = scene.world;
+	Entity target;
+	if (way) {
+		target.name = SpokenDirection::Of(*way, strings);
+		target.position = {world.player.x + way->x * TeleportAim::AxisReach, world.player.y + way->y * TeleportAim::AxisReach};
+	} else {
+		const auto* chosen = Play::TargetNow(state, scene);
+		if (!chosen) { ScreenReader::Speak(strings.targetMissing, true); return false; }
+		if (Play::SayAbsent(*chosen)) return false;
+		target = chosen->entity;
+		// An area border is aimed at where it is crossed, as a walk heads for it (BorderOf).
+		if (ZoneTransitions::Crosses(target)) (void)BeaconService::PlaceBorder(state.player, state.session, state.level, world, target);
+	}
+	using TeleportAim::Outcome;
+	TeleportAim::Result aim;
+	if (skill == TeleportAim::Skill) {
+		// Levels.txt Teleport: Duriel's Lair lets it only with nothing between (docs/teleport.md).
+		aim = TeleportAim::Toward(world, target.position, Generated::FindLevelFlags(state.level).teleport);
+	} else if (Distance(world.player, target.position) < TeleportAim::MinHop) {
+		aim.outcome = Outcome::Close;
+	} else if (const auto spot = SkillAim::Spot(world, target.position, SkillAim::SpotReach, SkillFacts::StrikesOnTheMove(skill))) {
+		aim.outcome = Outcome::Aim;
+		aim.aim = *spot;
+	} else {
+		aim.outcome = Outcome::NoGround;
+	}
+	const char* outcome = aim.outcome == Outcome::Aim ? "aim" : aim.outcome == Outcome::Close ? "close" : "no ground";
+	AsyncLog::InfoF(g_context, "[teleport] skill %d toward %s at %.0f,%.0f from %.0f,%.0f: %s %.0f,%.0f (%+.0f,%+.0f), %.0f left of %.0f", skill,
+		target.name.c_str(), target.position.x, target.position.y, world.player.x, world.player.y, outcome, aim.aim.x, aim.aim.y,
+		aim.aim.x - world.player.x, aim.aim.y - world.player.y, Distance(aim.aim, target.position), Distance(world.player, target.position));
+	const std::string name = way ? target.name : Play::NameOf(target);
+	if (aim.outcome == Outcome::Close) { ScreenReader::Speak(Format(strings.teleportClose, name.c_str()), true); return false; }
+	if (aim.outcome == Outcome::NoGround) {
+		ScreenReader::Speak(Format(way ? strings.walkBlocked : strings.teleportNoGround, name.c_str()), true);
+		return false;
+	}
+	if (!NativeActions::SkillAt(hand, aim.aim)) return NotTaken();
+	TeleportProbe::Cast(world.player, aim.aim, "toward " + target.name,
+		skill == TeleportAim::Skill ? strings.teleportStill : Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str()));
+	return true;
+}
+}
+
+bool OnCorpse(const Lifecycle& state, Hand hand, int skill) {
+	if (const auto corpse = NearestCorpse(state)) {
+		AsyncLog::InfoF(g_context, "[keyboard] skill %d on the corpse id=%u", skill, *corpse);
+		return NativeActions::SkillOn(hand, Unit::Monster, *corpse) || NotTaken();
+	}
+	AsyncLog::InfoF(g_context, "[keyboard] skill %d: no usable corpse on screen", skill);
+	ScreenReader::Speak(Format(Strings::Current().usableCorpses, 0), true);
+	return false;
+}
+
+bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim, bool first, uint64_t now) {
+	using SkillAim::Go;
+	if (aim.go == Go::Fight) return false;
+	if (aim.go == Go::NoTarget) {
+		ScreenReader::Speak(Strings::Current().targetMissing, true);
+		return false;
+	}
+	if (!MovementService::Ready()) return false;
+	// A repeat ends nothing: the outcome of the first may still be owed.
+	if (first || MovementService::CurrentMode() != MovementService::Mode::Idle) MovementService::End("a cast", true);
+	bool given = false;
+	switch (aim.go) {
+	case Go::Way:    return Hop(state, hand, skill, aim.way);
+	case Go::Target: return Hop(state, hand, skill, std::nullopt);
+	case Go::Corpse: given = OnCorpse(state, hand, skill); break;
+	default:
+		// Not an attack: a cry, an armour, a summons. It needs neither terrain nor an enemy; the game
+		// owns town, mana and form rules.
+		AsyncLog::InfoF(g_context, "[keyboard] skill %d is not an attack: used once", skill);
+		given = NativeActions::SkillHere(hand) || NotTaken();
+		break;
+	}
+	if (given && first) WatchCast(state, skill, now);
+	return given;
+}
+
+void Register(const D2RL::PluginContext* context) { g_context = context; }
+}

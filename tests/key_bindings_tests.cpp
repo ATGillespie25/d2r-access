@@ -33,7 +33,22 @@ const Context InSkillList{.menu = true, .menuList = true, .skillList = true};
 // The keys, and what they do in play and in a menu, as they were when the table was made.
 struct Today { const char* id; Key key; Modifier modifier; Command play; Menu menu; };
 constexpr Today Layout[] = {
-	{"keyboard-attack", Key::A, Modifier::None, Command::Attack, Menu::ClickLeft},
+	{"skill-one", Key::Q, Modifier::None, Command::Skill1, Menu::None},
+	{"skill-two", Key::E, Modifier::None, Command::Skill2, Menu::None},
+	{"skill-three", Key::R, Modifier::None, Command::Skill3, Menu::None},
+	{"skill-four", Key::A, Modifier::None, Command::Skill4, Menu::ClickLeft},
+	{"skill-five", Key::D, Modifier::None, Command::Skill5, Menu::ClickRight},
+	{"skill-six", Key::G, Modifier::None, Command::Skill6, Menu::None},
+	{"skill-seven", Key::C, Modifier::None, Command::Skill7, Menu::None},
+	{"skill-eight", Key::V, Modifier::None, Command::Skill8, Menu::None},
+	{"skill-one-in-place", Key::Q, Modifier::Shift, Command::Skill1, Menu::None},
+	{"skill-two-in-place", Key::E, Modifier::Shift, Command::Skill2, Menu::None},
+	{"skill-three-in-place", Key::R, Modifier::Shift, Command::Skill3, Menu::Repair},
+	{"skill-four-in-place", Key::A, Modifier::Shift, Command::Skill4, Menu::ClickLeft},
+	{"skill-five-in-place", Key::D, Modifier::Shift, Command::Skill5, Menu::ClickRight},
+	{"skill-six-in-place", Key::G, Modifier::Shift, Command::Skill6, Menu::None},
+	{"skill-seven-in-place", Key::C, Modifier::Shift, Command::Skill7, Menu::None},
+	{"skill-eight-in-place", Key::V, Modifier::Shift, Command::Skill8, Menu::None},
 	{"steer-toward", Key::W, Modifier::None, Command::Toward, Menu::Nothing},
 	{"steer-away", Key::S, Modifier::None, Command::Away, Menu::None},
 	{"steer-toward-shift", Key::W, Modifier::Shift, Command::Toward, Menu::Nothing},
@@ -86,15 +101,11 @@ constexpr Today Layout[] = {
 	{"keyboard-settings-change", Key::Space, Modifier::None, Command::None, Menu::None},
 	{"keyboard-settings-back", Key::Backspace, Modifier::None, Command::None, Menu::None},
 	{"keyboard-settings-lower", Key::Space, Modifier::Shift, Command::None, Menu::None},
-	{"keyboard-click-shift", Key::A, Modifier::Shift, Command::Attack, Menu::ClickLeft},
 	{"keyboard-click-control", Key::A, Modifier::Control, Command::None, Menu::ClickLeft},
-	{"menu-right-click", Key::D, Modifier::None, Command::None, Menu::ClickRight},
-	{"keyboard-right-click-shift", Key::D, Modifier::Shift, Command::None, Menu::ClickRight},
 	{"keyboard-right-click-control", Key::D, Modifier::Control, Command::None, Menu::ClickRight},
 	{"keyboard-right-click-alt", Key::D, Modifier::Alt, Command::None, Menu::ClickRight},
 	{"keyboard-transmute", Key::T, Modifier::Alt, Command::None, Menu::Transmute},
 	{"keyboard-fill-belt", Key::F, Modifier::Alt, Command::None, Menu::FillBelt},
-	{"keyboard-repair", Key::R, Modifier::Shift, Command::None, Menu::Repair},
 };
 
 void NoTwoShareAKey() {
@@ -112,7 +123,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 62 + 22, "every key registered today is in the tables");
+	Check(all.size() == 73 + 22, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.
@@ -150,8 +161,8 @@ void TodaysKeysResolveAsTheyDid() {
 	}
 	for (const char* id : {"keyboard-target-next", "keyboard-target-previous"})
 		Check(Games(Press(Find(id), {.menu = true})), "Tab is the game's in a menu with the list setting off");
-	for (const char* id : {"keyboard-attack", "steer-toward"})
-		Check(Press(Find(id), InMenu).hold == HoldChange::Track, "a fighting key held in a menu clicks once");
+	for (const char* id : {"skill-four", "skill-five", "skill-four-in-place", "skill-three-in-place", "steer-toward"})
+		Check(Press(Find(id), InMenu).hold == HoldChange::Track, "a held key of play acts once in a menu");
 	for (const char* id : {"keyboard-read-first", "keyboard-read-last", "keyboard-compare-item", "keyboard-compare-equipped"}) {
 		const Verdict jump = Press(Find(id), {.menu = true, .controlShift = true});
 		Check(jump.kept && jump.command == Command::None, "Ctrl+Shift with a page key is the menu's own jump");
@@ -160,9 +171,6 @@ void TodaysKeysResolveAsTheyDid() {
 	Check(Press(Find("keyboard-swap"), {}).command == Command::Swap, "the keys that work anywhere do with no menu up");
 	Check(Games(Press(Find("jump-unexplored-next"), {})), "and the ones of play do not");
 	Check(Games(Press(Find("keyboard-swap"), {.editing = true})), "a text the game edits out of play takes the letters that work anywhere");
-	// The game reads Shift as standing still, whatever row the player put it on.
-	Check(Resolve(Find("keyboard-click-control"), true, Modifier::Shift, InPlay).hold == HoldChange::Begin, "Shift with the click key strikes in place");
-	Check(Games(Resolve(Find("keyboard-click-shift"), true, Modifier::Control, InPlay)), "without Shift the click key is the game's in play");
 }
 
 void TheSettingsList() {
@@ -174,7 +182,7 @@ void TheSettingsList() {
 			Check(Press(Find(id), context).command == command, "the open list has its keys, over a menu's box of text too");
 	const Context over{.menu = true, .menuList = true, .settings = true};
 	Check(Press(Find("keyboard-read-next"), over).command == Command::ReadNext, "the page keys step through the list over a menu");
-	Check(Games(Press(Find("keyboard-transmute"), over)) && Games(Press(Find("menu-right-click"), over)), "the menu's other keys rest meanwhile");
+	Check(Games(Press(Find("keyboard-transmute"), over)) && Games(Press(Find("skill-five"), over)), "the menu's other keys rest meanwhile");
 	for (const char* id : {"skill-list-right", "skill-list-left"})
 		for (const bool list : {false, true}) {
 			const Verdict rests = Press(Find(id), {.menu = true, .skillList = list, .settings = true});
@@ -208,7 +216,6 @@ void ActsAndScreens() {
 		for (const Context& context : {InMenu, InSkillList, Context{}, Context{.playing = true, .typing = true}})
 			Check(Games(Press(Find(id), context)), std::string(id) + " is the game's anywhere else");
 	}
-	Check(Games(Press(Find("menu-right-click"), InPlay)), "D acts no more in play");
 	const std::pair<const char*, Command> screens[] = {{"screen-quest-log", Command::QuestLog}, {"screen-character", Command::CharacterScreen},
 		{"skill-list-right", Command::RightSkills}, {"skill-list-left", Command::LeftSkills}, {"run-or-walk", Command::RunOrWalk}};
 	for (const auto& [id, command] : screens) {
@@ -242,6 +249,28 @@ void TheNearestOfAKind() {
 	}
 }
 
+// The eight skill keys: plain and with Shift in play, and Shift assigns in the list of skills.
+void SkillKeys() {
+	constexpr const char* names[] = {"one", "two", "three", "four", "five", "six", "seven", "eight"};
+	for (int slot = 0; slot < Play::SkillSlots; ++slot) {
+		const std::string plain = std::string("skill-") + names[slot], still = plain + "-in-place";
+		Check(Find(plain).key.key == Find(still).key.key && !Find(plain).inPlace && Find(still).inPlace, plain + " and Shift with it are one key");
+		for (const auto& id : {plain, still}) {
+			const Verdict play = Press(Find(id), InPlay);
+			Check(play.command == Play::SkillOf(slot) && play.hold == HoldChange::Begin, id + " casts its slot");
+			Check(Games(Press(Find(id), {.playing = true, .typing = true})), id + " is a letter while the player types");
+		}
+		const Verdict assign = Press(Find(still), InSkillList);
+		Check(assign.kept && assign.command == Play::AssignOf(slot) && assign.menu == Menu::None && assign.hold == HoldChange::Once, still + " assigns once a press in the list of skills");
+		const Verdict pointed = Press(Find(plain), InSkillList);
+		Check(pointed.menu == Find(plain).menu && Play::AssignSlot(pointed.command) < 0, plain + " clicks there or is the game's, as in any menu");
+		Check(Play::AssignSlot(Press(Find(still), InMenu).command) < 0, still + " assigns in no other menu");
+		Context settings = InSkillList;
+		settings.settings = true;
+		Check(Games(Press(Find(still), settings)), still + " assigns nothing under the settings list");
+	}
+}
+
 void ReleasesEndHolds() {
 	for (int bits = 0; bits < 1 << 10; ++bits) {
 		const auto on = [bits](int bit) { return (bits >> bit & 1) != 0; };
@@ -265,6 +294,7 @@ int main(int count, char** arguments) {
 	ATextGetsItsKeys();
 	ActsAndScreens();
 	TheNearestOfAKind();
+	SkillKeys();
 	ReleasesEndHolds();
 	Passed();
 }

@@ -5,6 +5,7 @@
 #include "movement_service.h"
 #include "native_actions.h"
 #include "native_world.h"
+#include "skill_key_service.h"
 #include "steer_service.h"
 #include "teleport_probe.h"
 
@@ -44,6 +45,7 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 	else if (word == "status") KeyboardService::Post(Command::TestStatus);
 	else if (args == "log on") KeyboardService::Post(Command::LogOn);
 	else if (args == "log off") KeyboardService::Post(Command::LogOff);
+	else if (word == "cast" && read == 2 && x >= 1 && x <= Play::SkillSlots) SkillKeyService::Try(x - 1);
 	else if (word == "explore") KeyboardService::PostInPlay(Command::Explore);
 	else if (word == "retreat") KeyboardService::PostInPlay(Command::Retreat);
 	else if (word == "toward" || word == "away") SteerService::Try(word == "toward" ? Command::Toward : Command::Away);

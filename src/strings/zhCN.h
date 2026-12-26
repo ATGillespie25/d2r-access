@@ -248,6 +248,8 @@ inline constexpr Table zhCN {
 	.targetDead = "已死亡，%s",
 	.targetMissing = "没有目标",
 	.outcomeRefused = "被拒绝，%s",
+	.auraOff = "已关闭，%s",
+	.slotReplaced = "已替换，%s",
 	.outcomeUsed = "已使用，%s",
 	.outcomePickedUp = "已拾取，%s",
 	.targetCleared = "已取消目标",

@@ -248,6 +248,8 @@ inline constexpr Table itIT {
 	.targetDead = "Morto, %s",
 	.targetMissing = "Nessun obiettivo",
 	.outcomeRefused = "Rifiutato, %s",
+	.auraOff = "Disattivata, %s",
+	.slotReplaced = "Sostituito, %s",
 	.outcomeUsed = "Usato, %s",
 	.outcomePickedUp = "Raccolto, %s",
 	.targetCleared = "Obiettivo annullato",

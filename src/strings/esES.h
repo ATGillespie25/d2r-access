@@ -248,6 +248,8 @@ inline constexpr Table esES {
 	.targetDead = "Muerto, %s",
 	.targetMissing = "Sin objetivo",
 	.outcomeRefused = "Rechazado, %s",
+	.auraOff = "Desactivada, %s",
+	.slotReplaced = "Reemplazado, %s",
 	.outcomeUsed = "Usado, %s",
 	.outcomePickedUp = "Recogido, %s",
 	.targetCleared = "Objetivo quitado",

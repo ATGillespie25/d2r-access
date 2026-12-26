@@ -248,6 +248,8 @@ inline constexpr Table zhTW {
 	.targetDead = "已死亡，%s",
 	.targetMissing = "沒有目標",
 	.outcomeRefused = "被拒絕，%s",
+	.auraOff = "已關閉，%s",
+	.slotReplaced = "已取代，%s",
 	.outcomeUsed = "已使用，%s",
 	.outcomePickedUp = "已拾取，%s",
 	.targetCleared = "已取消目標",

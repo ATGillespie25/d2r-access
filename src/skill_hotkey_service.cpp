@@ -8,6 +8,7 @@
 #include "radar_config.h"
 #include "screen_reader.h"
 #include "skill_hotkey.h"
+#include "skill_key_service.h"
 
 #include <atomic>
 #include <string_view>
@@ -41,6 +42,8 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (!g_supported) return;
 	const auto events = NativeSkillHotkeys::Take();
+	// A quick cast puts its skill in hand for the cast alone; the game gives the hand back.
+	for (const auto& event : events) if (!event.quickCast) SkillKeyService::Chosen(event.skill);
 	// A new game may start on the skill the last one ended on.
 	uintptr_t player = 0, tables = 0;
 	if (NativeGroundItems::RuntimeRoots(player, tables) && player != g_player) {

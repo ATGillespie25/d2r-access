@@ -29,13 +29,12 @@ bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool in
 bool Step(const Lifecycle& state, uint64_t now);
 // After what the other keys began: W or S takes the character, gets it back once something else is done
 // with it, or lets go of it.
-void Take(const Lifecycle& state);
+// `wait`: a cast is under way, and an order to walk would be lost.
+void Take(const Lifecycle& state, bool wait);
 void Look(const Lifecycle& state, uint64_t now); // in its mode, when due
 
 // The stop key: what is held does nothing more until it is pressed again.
 void Drop();
-// Once after a hold ended that had cut a held attack short: the attack, if still held, goes on.
-bool GaveBack();
 // Holds a command for a moment, for the console. Any thread.
 void Try(Play::Command hold);
 

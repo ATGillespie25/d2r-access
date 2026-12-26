@@ -9,10 +9,21 @@ namespace D2RAccess::NativeSkillHotkeys {
 struct Event { int slot = -1, skill = -1; bool quickCast = false; };
 // Off, with one log line, when a fingerprint or hook fails; needs NativeSkillBar::Initialize first.
 bool Initialize(const D2RL::PluginContext* context);
-// Asked with the skill as a quick cast key goes down, before the game casts it where the
-// pointer is: true when it gave the game a target to hold for that cast (NativeHover::Hold).
-// `cast` is told the skill once the game has put it in hand, for what it cannot aim itself.
-void SetQuickAim(bool (*aim)(int skill), void (*cast)(int skill));
+// What is to become of a quick cast the game would send where the pointer is.
+enum class QuickAim {
+	Leave,    // nothing to aim: the game's own way
+	Aimed,    // the game was given a target to hold for that cast (NativeHover::Hold)
+	Withhold, // nobody to aim at, and said so: the game does not hear of the press
+};
+// Asked with the skill as a quick cast key goes down. `cast` is told the skill once the game has put it
+// in hand, for what it cannot aim itself.
+void SetQuickAim(QuickAim (*aim)(int skill), void (*cast)(int skill));
+// Whether SelectSlot can be called at all.
+bool CanSelect();
+// Asks the game for the skill of `slot` (0 to 15) as its own key would. In play it goes into the hand it
+// was assigned for; what comes of it shows in the hands some updates later. False when the game did not
+// take it. No key was pressed, so nobody is told of it by Take. UI thread only.
+bool SelectSlot(int slot);
 // Events since the last call, oldest first. UI thread.
 std::vector<Event> Take();
 }

@@ -5,7 +5,6 @@
 #include "auto_walk.h"
 #include "back_away.h"
 #include "beacon_service.h"
-#include "combat_service.h"
 #include "current_target.h"
 #include "level_memory.h"
 #include "movement_service.h"
@@ -62,7 +61,7 @@ Position g_pushing{};      // the way a held arrow found no step at its last loo
 uint64_t g_session = 0;
 int g_level = 0;
 bool g_moving = false;     // the character may be walking on an order
-bool g_overFight = false, g_gaveBack = false;
+Key g_late = Key::None;    // pressed while a cast was under way, and its turn still to come
 bool g_over = false;       // the hold has said how it ended; nothing more until something changes
 uint64_t g_unreadSince = 0;
 
@@ -329,7 +328,8 @@ bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool in
 		g_arrows = {};
 		g_keys.Drop();
 		g_doing = Key::None;
-		g_overFight = g_gaveBack = g_moving = false;
+		g_late = Key::None;
+		g_moving = false;
 		return false;
 	}
 	if (const Command hold = g_try.exchange(Command::None); hold != Command::None) {
@@ -347,26 +347,32 @@ bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool in
 	return g_keys.Current() == Key::Arrows;
 }
 
-void Take(const Lifecycle& state) {
+void Take(const Lifecycle& state, bool wait) {
 	const Key key = g_keys.Current();
 	const Mode mode = MovementService::CurrentMode();
 	const bool ours = mode == Mode::Steer;
 	if (key != Key::Toward && key != Key::Away) {
 		if (ours) {
-			g_gaveBack = std::exchange(g_overFight, false);
 			MovementService::End("the key that walks came up", false);
 			Stand();
 		}
-		if (key == Key::None) { g_doing = Key::None; g_overFight = false; }
+		g_late = Key::None;
+		if (key == Key::None) g_doing = Key::None;
 		return;
 	}
-	const bool pressed = key == Key::Toward ? g_pressed.toward : g_pressed.away;
+	const bool pressed = (key == Key::Toward ? g_pressed.toward : g_pressed.away) || g_late == key;
 	if (ours && !pressed && key == g_doing) return;
 	// Something else has the character, pressed after this key: it is waited for.
 	if (!pressed && !ours && mode != Mode::Idle) return;
+	if (wait && !ours) {
+		// An order to walk is lost in the middle of a cast; a fight would go on casting.
+		if (pressed) g_late = key;
+		if (pressed && mode == Mode::Fight) MovementService::End("a key that walks", false);
+		return;
+	}
+	g_late = Key::None;
 	if (!MovementService::Ready()) { g_keys.Drop(); return; }
 	if (pressed) ActWatch::Cancel("player took over");
-	if (mode == Mode::Fight && !CombatService::Striking()) g_overFight = true;
 	// What was walking is still on its last order: standing still means stopping it.
 	g_moving = g_moving || (mode != Mode::Idle);
 	MovementService::End("a key that walks", false);
@@ -388,9 +394,9 @@ void Look(const Lifecycle& state, uint64_t now) {
 void Drop() {
 	g_keys.Drop();
 	g_tryUntil = 0;
-	g_overFight = g_moving = false; // who drops it has stopped the character
+	g_late = Key::None;
+	g_moving = false; // who drops it has stopped the character
 }
-bool GaveBack() { return std::exchange(g_gaveBack, false); }
 void Try(Command hold) { g_try = hold; }
 
 std::optional<Position> AwayWay(const Lifecycle& state, const Scene& scene) {
@@ -415,7 +421,7 @@ void Reset() noexcept {
 	g_arrows = {};
 	g_pressed = {};
 	g_doing = Key::None;
-	g_moving = g_gaveBack = false;
+	g_moving = false;
 	g_walk.Stop();
 	g_walker.Stop();
 	g_watch.Clear();

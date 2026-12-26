@@ -18,6 +18,8 @@ void Start(const Play::Lifecycle& state, const EntityRadar::Entity& entity, uint
 void Cancel(const char* reason) noexcept;
 // An order was given and nothing was said of it yet.
 bool Owes();
+// How many times "Refused" was said: a held key that hears one stops.
+unsigned Refusals();
 // The same, of an order on this thing.
 bool Owes(const EntityRadar::Entity& entity);
 // A teleport pad has sent the character.

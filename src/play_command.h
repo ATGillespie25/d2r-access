@@ -25,7 +25,6 @@ enum class Command : uint32_t {
 	QuestLog, CharacterScreen, RightSkills, LeftSkills,
 	RunOrWalk, // how the mod's walks go
 	// Holds: they last as long as they are held (Requests::Down and Up) and are never posted.
-	Attack, Cast,
 	Toward, Away, // walk to the target; back away from the enemies
 	Skill1, Skill2, Skill3, Skill4, Skill5, Skill6, Skill7, Skill8, // the skills of the game's slots F1 to F8
 	// In the list of skills: the skill under the cursor goes to that slot.
@@ -37,7 +36,7 @@ enum class Command : uint32_t {
 
 inline constexpr Command SkillHolds[] = {Command::Skill1, Command::Skill2, Command::Skill3, Command::Skill4,
 	Command::Skill5, Command::Skill6, Command::Skill7, Command::Skill8};
-inline constexpr Command Holds[] = {Command::Attack, Command::Cast, Command::Toward, Command::Away, Command::Skill1, Command::Skill2, Command::Skill3, Command::Skill4,
+inline constexpr Command Holds[] = {Command::Toward, Command::Away, Command::Skill1, Command::Skill2, Command::Skill3, Command::Skill4,
 	Command::Skill5, Command::Skill6, Command::Skill7, Command::Skill8};
 
 // Done once however long the key is down: a repeat would shut the screen it opened, act twice, or say
@@ -45,7 +44,8 @@ inline constexpr Command Holds[] = {Command::Attack, Command::Cast, Command::Tow
 inline constexpr Command Onces[] = {Command::Act, Command::ActInPlace, Command::QuestLog, Command::CharacterScreen,
 	Command::RightSkills, Command::LeftSkills, Command::RunOrWalk,
 	Command::EnemyNearest, Command::UnexploredNearest, Command::LootNearest, Command::ObjectNearest, Command::ExitNearest,
-	Command::PlayerNearest, Command::TownNearest};
+	Command::PlayerNearest, Command::TownNearest,
+	Command::Assign1, Command::Assign2, Command::Assign3, Command::Assign4, Command::Assign5, Command::Assign6, Command::Assign7, Command::Assign8};
 
 constexpr bool IsHold(Command command) {
 	for (const Command hold : Holds) if (hold == command) return true;
