@@ -208,7 +208,7 @@ gate, the way on:
   Stepping out onto Tamoe again, as the strip along the border invites, they go on as Tamoe's way
   back in: neither ended nor parked. Through the gate, or arrived at it, guidance ends.
 - **Shift+Home.** A walk across into the Gate says no "arrived" and goes on to the gate once its exit
-  is read (`[keyboard] walk on to`, "Walking to Outer Cloister"); a walk stepping out onto Tamoe goes
+  is read (`[keyboard] walk on to`, "Outer Cloister"); a walk stepping out onto Tamoe goes
   on to the way back in.
 - **The scanner** measures the entry to the crossing before the gate, a few steps short of the gate
   itself: a place outside the level would fall to the reach filter.

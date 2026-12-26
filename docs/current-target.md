@@ -37,15 +37,15 @@ and leaves the target as it was. The character never moves for it. `src/jump.*` 
   ([seals](quest-objects.md#chaos-sanctuary-seals)).
 - **Unexplored ground** goes by rooms away, not by distance, as a sighted player reads the automap; then come rooms past
   teleport pads, then those through a neighbouring area ([detours](detours.md)). A room a walk gave up on is left out until
-  the level is entered again. Walking to one ends inside it, "Unexplored ground reached".
+  the level is entered again. Walking to one ends inside it, "Arrived" and its name.
 
 ## How long it lasts
 
 There is no time limit. Out of sight it stays at its last known place.
 
-- **Dead**: the game's own dead units, by id. "Fallen is dead."
+- **Dead**: the game's own dead units, by id. "Dead, Fallen."
 - **Missing**: not there on three looks in a row from within 15 subtiles, or for an enemy from where
-  it would be on screen; a key that acts on it settles it with one look. "Target lost: Small Charm."
+  it would be on screen; a key that acts on it settles it with one look. "Gone, Small Charm."
   Places and ways out never go missing. A friend is never gone, only "out of reach" until found again.
 - **Never replaced in silence**: the next key that acts on it, or Home, says what became of it and
   lets it go. The jump keys and the scanner just go on to the next choice.
@@ -75,6 +75,45 @@ Past a [teleport pad](keyboard-play.md) F walks to the pad; F there uses the pad
 on. A pad reached on the way, and the way out reached by Ctrl+R, take the place of an older target, so F
 takes them and does not go back to it.
 
+## What came of it
+
+The game answers no order, so `ActWatch` watches the world for a sign that the last one was carried out, and
+`ActOutcome` decides, by kind of thing, what that sign is. The time starts when the order to use it is given; before
+that a walk has its own ends: "Blocked", "No known way", "Out of reach", "Gone", "Dead". This table says, for each
+kind, what is read as success and what is then said; "nothing" means that the thing or another reader is heard.
+
+| Target | Sign that it happened | Said |
+|---|---|---|
+| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; alone in the game: off the ground | "Picked up, Ring"; nothing for gold, whose sum is said |
+| Item another took | off the ground, and not the player's within 0.3 s | "Gone, Ring" |
+| Chest, shrine, door, seal, cairn stone, book | the game offers it no more, or it stands open | "Used, Chest" |
+| Townsperson, stash | a panel opens | nothing |
+| Stairs, portal | the level changes; stairs that first fold open: they changed | nothing; "Used" |
+| Area border | the level changes | nothing |
+| Teleport pad | the character jumps | "Teleported" |
+| Player's corpse | it goes | "Picked up, ..." |
+| Enemy, struck once | the character begins a blow or a cast, or the enemy is dead | nothing |
+
+Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
+character not walking, 3 for a level change, which has to load, and 2 for a pad; however long the character walks, 6
+seconds end it. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
+connection may only have been late.
+
+"Refused" is never said where no sign can be read:
+
+- **Levers, wells, waypoints, the Compelling Orb, the Hellforge and any object of no known kind** may answer with
+  nothing. A panel, a change or its going is taken as success; else "Arrived, Waypoint" says what is sure.
+- **A scroll, key or quiver** taken with others in the game may have gone into the player's own stack or have been
+  taken by another. Nothing is said, and the log says so.
+- **A one-shot skill** cast by F or a held key: nothing is said. The log has the cast.
+- **When the reading itself fails**, an item or an object is "Arrived", and a blow is silent.
+- **With an item in hand** the game takes no click on the world: that hint is said, and nothing else.
+
+One thing can't be told apart: a chest or door another player opens within the same second counts as used.
+
+Another order, the arrows, the stop key or a menu ends the watch without a word. The log's `[act]` lines give each
+answer, and `[speech] silent` lines with kind `outcome` each one held back.
+
 ## Which enemy an attack means
 
 `CurrentTarget::Attack`, the same for A, W, a skill that needs an enemy, and a
@@ -82,11 +121,11 @@ takes them and does not go back to it.
 
 - Going down, the key takes the enemy chosen when it is on screen, without a word. Else it takes the
   nearest on screen, makes it the target and names it. With only the chosen one left, off the
-  screen: "Fallen is out of reach".
+  screen: "Out of reach, Fallen".
 - Held, it stays on its enemy. One that leaves the screen is not swapped for a nearer one: it is said
   once to be out of reach and struck again when it returns.
 - When it dies the death is said, and Ctrl+S `after-kill-nearest` decides the rest. On (as it
-  starts): "Fallen is dead. Zombie", and on to the nearest on screen. Off: the attack stops until the
+  starts): "Dead, Fallen. Zombie", and on to the nearest on screen. Off: the attack stops until the
   key goes down again. A press that finds its target already dead follows the same setting.
 
 A held ranged attack stands its ground. Ctrl+S `keep-distance` (off as it starts) makes it back away
