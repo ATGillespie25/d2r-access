@@ -23,8 +23,10 @@ void Finish(const EntityRadar::Entity& entity, const char* why);
 // Logs the target when it changed since the last line; for what changes it by way of Held().
 void Log(const char* why);
 void Reset() noexcept;
-// "Fallen is dead", "Target lost: Small Charm".
+// "Dead, Fallen", "Gone, Small Charm".
 std::string LossText(CurrentTarget::Loss loss, const std::string& name);
+// An order that sets out for `entity` says its name alone, unless the key that chose it has just said it.
+void SayStart(const EntityRadar::Entity& entity);
 // The items on the ground, near the player or on the whole level; nothing when they could not be read.
 std::optional<std::vector<EntityRadar::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel);
 

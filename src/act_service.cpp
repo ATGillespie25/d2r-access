@@ -40,7 +40,7 @@ void UseNearest(const Play::Lifecycle& state, const Play::Scene& scene) {
 		nearest = &thing;
 		fewest = steps;
 	}
-	if (!nearest) { ScreenReader::Speak(Strings::Current().interactNothing, true); return; }
+	if (!nearest) { ScreenReader::Speak(Strings::Current().targetMissing, true); return; }
 	TargetService::Choose(*nearest, CurrentTarget::Source::Use, state.level);
 	MovementService::Use(state, *nearest, true);
 }
@@ -50,7 +50,7 @@ void Begin(const Play::Lifecycle& state, bool inPlace, uint64_t now) {
 	if (!MovementService::Ready()) return;
 	Play::Scene scene;
 	if (!Play::Look(state, scene, false, TargetService::Held().Get() != nullptr)) {
-		ScreenReader::Speak(Strings::Current().interactNothing, true);
+		ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
 		return;
 	}
 	const auto* target = Play::TargetNow(state, scene);

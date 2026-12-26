@@ -1,0 +1,189 @@
+#include "act_watch.h"
+
+#include "async_log.h"
+#include "current_target.h"
+#include "ground_item_service.h"
+#include "inventory_cursor.h"
+#include "native_actions.h"
+#include "native_entities.h"
+#include "native_ground_items.h"
+#include "panel_state.h"
+#include "play_scene.h"
+#include "screen_reader.h"
+#include "speech_strings.h"
+#include "target_service.h"
+
+#include <D2RLPlugin/item.h>
+#include <windows.h>
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace D2RAccess::ActWatch {
+namespace {
+using ActOutcome::Answer;
+using ActOutcome::Kind;
+using EntityRadar::Entity;
+
+constexpr uint64_t LookMs = 100; // how often the things around are read; the character's mode is read every update
+
+const D2RL::PluginContext* g_context = nullptr;
+ActOutcome::Watch g_watch;
+struct Order {
+	Entity entity;
+	uint64_t session = 0, nextLook = 0;
+	int level = 0;
+	uint32_t code = 0; // an item's
+	int gold = -1;     // the player's, before
+	bool jumped = false;
+	ActOutcome::Sight sight; // as last read
+};
+Order g_order;
+
+bool Foreground() {
+	DWORD process = 0;
+	GetWindowThreadProcessId(GetForegroundWindow(), &process);
+	return process == GetCurrentProcessId();
+}
+
+bool IsGold(uint32_t code) { return code == D2RL::Items::MakeItemCode("gld"); }
+// What goes into a stack or a tome already carried, and is then no item of its own.
+bool Merges(uint32_t code) {
+	using D2RL::Items::MakeItemCode;
+	for (const uint32_t other : {MakeItemCode("tsc"), MakeItemCode("isc"), MakeItemCode("key"), MakeItemCode("aqv"), MakeItemCode("cqv")})
+		if (code == other) return true;
+	return false;
+}
+uint32_t CodeOf(const Play::Lifecycle& state, uint32_t id) {
+	GroundItems::Snapshot ground;
+	if (!NativeGroundItems::ReadLevel(state.player, state.session, ground)) return 0;
+	const auto item = std::ranges::find(ground.items, id, &GroundItems::Item::id);
+	return item == ground.items.end() ? 0 : item->code;
+}
+bool Alone(const Play::Lifecycle& state) {
+	std::vector<CorpseMemory::Owner> roster;
+	return NativeEntities::ReadRosterCorpses(state.player, roster)
+		&& std::ranges::none_of(roster, [&](const CorpseMemory::Owner& owner) { return owner.id != state.player; });
+}
+// Whether the item gone from the ground is the player's now.
+bool Ours(const Play::Lifecycle& state) {
+	const uint32_t id = g_order.entity.id;
+	if (InventoryCursor::Find(g_context, id) || InventoryCursor::HeldItemId(g_context).value_or(0) == id) return true;
+	if (IsGold(g_order.code) && g_order.gold >= 0 && NativeGroundItems::PlayerGold() > g_order.gold) return true;
+	return Alone(state); // nobody else could have taken it
+}
+
+bool Differs(const Entity& now, const Entity& before) {
+	return now.shutDoor != before.shutDoor || now.openedDoor != before.openedDoor || now.secretDoor != before.secretDoor
+		|| now.questObject != before.questObject || now.category != before.category || now.name != before.name
+		|| now.destinationLevel != before.destinationLevel;
+}
+
+void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
+	const Entity& known = g_order.entity;
+	sight.there.reset();
+	if (known.kind == EntityRadar::Kind::Item) {
+		const auto items = TargetService::Items(state.player, state.session, true);
+		if (!items) return;
+		sight.there = std::ranges::find(*items, known.id, &Entity::id) != items->end();
+		if (!*sight.there) sight.ours = Ours(state);
+		return;
+	}
+	std::vector<Entity> entities;
+	const bool exits = known.kind == EntityRadar::Kind::Exit;
+	if (!NativeEntities::Read(state.player, state.session, entities, exits, exits)) return;
+	const auto found = std::ranges::find_if(entities, [&](const Entity& entity) { return CurrentTarget::Same(entity, known); });
+	sight.there = found != entities.end();
+	sight.changed = *sight.there && Differs(*found, known);
+	const auto dead = NativeEntities::LastDeadMonsters();
+	sight.dead = std::ranges::find(dead, known.id) != dead.end();
+}
+
+void Say(Answer answer) {
+	const auto& strings = Strings::Current();
+	const std::string name = Play::NameOf(g_order.entity);
+	const auto said = [&](const char* format) { ScreenReader::Speak(Play::Format(format, name.c_str()), true); };
+	switch (answer) {
+	case Answer::Used:     said(strings.outcomeUsed); break;
+	case Answer::Refused:  said(strings.outcomeRefused); break;
+	case Answer::Blocked:  said(strings.walkBlocked); break;
+	case Answer::Reached:  said(strings.beaconArrived); break;
+	case Answer::PickedUp:
+		// The gold's own phrase names the sum.
+		if (IsGold(g_order.code) && GroundItemService::Enabled(GroundItemService::Switch::Speech)) ScreenReader::Withhold(name, "outcome", "already named");
+		else said(strings.outcomePickedUp);
+		break;
+	case Answer::Gone:
+		// With others about, one of these may as well have gone into the player's own stack: neither is said.
+		if (Merges(g_order.code)) ScreenReader::Withhold(name, "outcome", "no change");
+		else said(strings.beaconLost);
+		break;
+	case Answer::TookOver: ScreenReader::Withhold(name, "outcome", "player took over"); break;
+	case Answer::Quiet:
+	case Answer::Waiting:  break;
+	}
+}
+
+const char* Word(Answer answer) {
+	static constexpr const char* Words[] = {"waiting", "done, and speaks for itself", "used", "picked up", "gone, not known to be the player's",
+		"no sign in time", "no other level in time", "no sign it need give", "the player took over"};
+	return Words[static_cast<size_t>(answer)];
+}
+}
+
+void Register(const D2RL::PluginContext* context) { g_context = context; }
+
+void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now) {
+	Cancel("replaced");
+	g_order = {};
+	g_order.entity = entity;
+	g_order.session = state.session;
+	g_order.level = state.level;
+	if (entity.kind == EntityRadar::Kind::Item) {
+		g_order.code = CodeOf(state, entity.id);
+		g_order.gold = NativeGroundItems::PlayerGold();
+	}
+	g_watch.Start(ActOutcome::KindOf(entity), now);
+}
+
+void Cancel(const char* reason) noexcept {
+	if (g_watch.Owes()) {
+		try { ScreenReader::Withhold(Play::NameOf(g_order.entity), "outcome", reason); } catch (...) {}
+	}
+	g_watch.Cancel();
+}
+
+bool Owes() { return g_watch.Owes(); }
+void Jumped() { g_order.jumped = true; }
+
+void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
+	if (!g_watch.Active()) return;
+	if (!state.ready || state.session != g_order.session) { Cancel("game left"); return; }
+	if (!inPlay && !Foreground()) { Cancel("player took over"); return; }
+	auto& sight = g_order.sight;
+	sight.now = now;
+	sight.level = state.level != g_order.level;
+	sight.panel = !inPlay && !PanelState::MoviePlaying();
+	sight.jumped = g_order.jumped;
+	const auto body = NativeActions::ReadMoveState();
+	sight.body = body.read ? ActOutcome::BodyOf(body.mode) : ActOutcome::Body::Unknown;
+	const Kind kind = g_watch.What();
+	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border;
+	if (looks && !sight.level && !sight.panel && now >= g_order.nextLook) {
+		g_order.nextLook = now + LookMs;
+		LookAt(state, sight);
+	}
+	const Answer answer = g_watch.Tick(sight);
+	if (answer == Answer::Waiting) return;
+	AsyncLog::InfoF(g_context, "[act] id=%u kind=%d: %s", g_order.entity.id, static_cast<int>(kind), Word(answer));
+	// An enemy struck at stays the target, and so does what refused: the key may be pressed again.
+	if (kind != Kind::Strike && (answer == Answer::Quiet || answer == Answer::Used || answer == Answer::PickedUp || answer == Answer::Gone))
+		TargetService::Finish(g_order.entity, "done with");
+	Say(answer);
+}
+
+void Reset() noexcept {
+	g_watch.Cancel();
+	g_order = {};
+}
+}
