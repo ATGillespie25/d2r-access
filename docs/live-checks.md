@@ -178,6 +178,12 @@ Keep the log: its `[known]` lines tell what was counted and why a walk was or wa
 8. Walk about in the Flayer Jungle, then press H and F there. Listen for stutter or a pause, and compare the `ms=` of the
    `[known]` lines with the `[survey] slow pass` lines.
 9. Press F within a second of entering a level: the walk may not be refused for want of reading the map.
+10. Hold W toward the target of step 2: the same words as with F, once. Hold S among enemies at the edge of explored
+    ground: you still back away over it.
+11. Cast Teleport at the target of step 2 until it says "No open ground toward" it. Then hold an arrow and cast: you go on.
+12. Choose an exit behind a shut door and press F: "Blocked", then the door and where it is. Press K, then F: it opens.
+13. Swing or cast in place, and press Shift+Home or F on something far while still at it. You set off when the blow is over,
+    and don't hear "Blocked" on open ground. The same while being hit.
 
 ## Speech queue
 

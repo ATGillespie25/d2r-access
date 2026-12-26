@@ -91,6 +91,8 @@ How a walk is held to it:
   once, hidden ground would stay a wall for the rest of the game.
 - A border with several openings seen is crossed by the nearest one that isn't cut off (`BeaconService::PlaceBorder`).
 - F, Shift+Home, W and the walk up to an enemy off screen are limited alike.
+- A Teleport or a leap toward the target lands on known ground, unless the target is a player. The way of an arrow or of S
+  it goes anywhere, as walking that way does (`CastService`).
 - Not limited: a retreat, S, a town, everything with **walk over unexplored ground** on (`walk-unseen`, off by default),
   and looks without an errand: fights on screen with F or a skill key, the arrows, the beacon.
 - A walk to a player crosses unknown ground, in the party or not. There that ground counts as not seen yet, so the route

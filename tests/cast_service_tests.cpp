@@ -1,0 +1,130 @@
+#include "cast_service.h"
+
+#include "act_watch.h"
+#include "beacon_service.h"
+#include "known_ground_service.h"
+#include "level_fixture.h"
+#include "movement_service.h"
+#include "native_entities.h"
+#include "native_skill_bar.h"
+#include "play_scene.h"
+#include "screen_reader.h"
+#include "speech_strings.h"
+#include "spoken_direction.h"
+#include "teleport_aim.h"
+#include "teleport_probe.h"
+#include "test_support.h"
+#include "zone_transitions.h"
+
+#include <algorithm>
+#include <optional>
+#include <string>
+
+// Where a hop lands, with the ground the player does not know masked out of the world.
+using namespace D2RAccess;
+using namespace LevelFixture;
+using EntityRadar::Entity;
+using NativeActions::Hand;
+using Radar::Position;
+using SkillAim::Go;
+
+namespace {
+constexpr int Leap = 132, Wilds = 2; // skills.txt; Levels.txt: the Blood Moor
+constexpr int EdgeOfKnown = Left + RoomCells; // the rooms from here on are not known
+const Position Start{Left + 20.0, Top + 20.0};
+
+Position standing = Start;
+CurrentTarget::Tracked target;
+std::optional<Position> aimed;
+std::string said;
+int limits = 0;
+bool limited = true, asLimitedAsAWalkBegun = true;
+}
+
+namespace D2RAccess::KnownGroundService {
+void Limit(const Play::Lifecycle&, Radar::World& world, const Play::Errand& errand) {
+	++limits;
+	asLimitedAsAWalkBegun = asLimitedAsAWalkBegun && errand.heading && errand.goal && errand.begins && !errand.retreat;
+	if (!limited) return;
+	for (auto& room : world.rooms)
+		if (room.x >= EdgeOfKnown) std::fill(room.cells.begin(), room.cells.end(), Radar::Collision::Blank);
+}
+}
+namespace D2RAccess::Play {
+bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand>& errand) {
+	Check(!errand, "a hop looks at the world as it is: only its landing is limited");
+	scene.world = Level{}.Loaded(standing, Down);
+	for (auto& room : scene.world.rooms) room.nearPlayer = true;
+	return scene.read = true;
+}
+const CurrentTarget::Tracked* TargetNow(const Lifecycle&, const Scene&) { return &target; }
+bool SayAbsent(const CurrentTarget::Tracked&) { return false; }
+std::string NameOf(const Entity& entity) { return entity.name; }
+}
+namespace D2RAccess::BeaconService {
+std::optional<LevelRoute::Area> PlaceBorder(uint32_t, uint64_t, int, const Radar::World&, Entity&) { return std::nullopt; }
+}
+namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity&) { return false; } }
+namespace D2RAccess::MovementService {
+bool Ready() { return true; }
+Mode CurrentMode() { return Mode::Idle; }
+void End(const char*, bool) {}
+}
+namespace D2RAccess::NativeActions {
+bool SkillAt(Hand, Position cell) { aimed = cell; return true; }
+bool SkillHere(Hand) { return true; }
+bool SkillOn(Hand, Unit, uint32_t, bool) { return true; }
+}
+namespace D2RAccess::NativeEntities { UsableCorpses LastUsableCorpses() { return {}; } }
+namespace D2RAccess::NativeSkillBar { std::string SkillName(int) { return "Leap"; } }
+namespace D2RAccess::ActWatch { void Start(const Play::Lifecycle&, const Entity&, uint64_t) {} }
+namespace D2RAccess::TeleportProbe { void Cast(Position, Position, std::string, std::string) {} }
+namespace D2RAccess::SpokenDirection { const char* Of(Position, const Strings::Table&) { return "right"; } }
+namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
+
+namespace {
+bool Hop(int skill, const SkillAim::Aim& aim) {
+	aimed.reset();
+	said.clear();
+	limits = 0;
+	return CastService::Cast({true, 42, 1, 0, Wilds, 0, 0}, Hand::Right, skill, aim, true, 1000);
+}
+void Toward(Position at, EntityRadar::Kind kind = EntityRadar::Kind::Exit) {
+	target = {};
+	target.entity.id = 5;
+	target.entity.kind = kind;
+	target.entity.name = "Den of Evil";
+	target.entity.position = at;
+}
+
+void TowardTheTarget() {
+	Toward({Left + 180.0, Top + 20.0});
+	for (const int skill : {TeleportAim::Skill, Leap}) {
+		standing = {EdgeOfKnown - 10.0, Top + 20.0};
+		Check(Hop(skill, {Go::Target}) && aimed && limits == 1, "a hop toward the target is given");
+		Check(aimed->x < EdgeOfKnown && aimed->x > standing.x, "and lands short of the ground not known");
+		// At the edge of what is known there is nowhere nearer.
+		standing = {EdgeOfKnown - 2.0, Top + 20.0};
+		Check(!Hop(skill, {Go::Target}) && !aimed, "no hop is given where all the ground nearer is unknown");
+		Check(said == Play::Format(Strings::Current().teleportNoGround, "Den of Evil"), "and that is said");
+	}
+	Check(asLimitedAsAWalkBegun, "it is limited as a walk to the target that sets out");
+	limited = false;
+	Check(Hop(TeleportAim::Skill, {Go::Target}) && aimed && aimed->x > EdgeOfKnown, "where walks are free, so is the hop");
+	limited = true;
+}
+
+void NotLimited() {
+	standing = {EdgeOfKnown - 10.0, Top + 20.0};
+	Check(Hop(TeleportAim::Skill, {Go::Way, {1, 0}}) && aimed && aimed->x > EdgeOfKnown && limits == 0, "a hop the way of an arrow or of S goes where walking that way would");
+	Toward({Left + 180.0, Top + 20.0}, EntityRadar::Kind::Player);
+	Check(Hop(TeleportAim::Skill, {Go::Target}) && aimed && aimed->x > EdgeOfKnown && limits == 0, "a friend is hopped to over any ground");
+}
+}
+
+int main() {
+	TowardTheTarget();
+	NotLimited();
+	Passed();
+	return 0;
+}
