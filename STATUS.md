@@ -15,6 +15,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 - Build and test scripts: done. They find the compiler and game on their own.
 - Menus, dialogue, inventory, quests, vitals: inherited.
+- Jump keys on the right hand (H, J, K, L, semicolon, apostrophe): built, unit tested, never run in the game.
 - One [shared target](docs/current-target.md) for scanning, attacking, quick cast and D: built, unit tested, never
   run in the game.
 - Directions: spoken as the arrow keys, on the game's grid ([how](docs/radar-readings.md)). Unit tested, never heard.
@@ -27,7 +28,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 ## Next
 
 1. The [key layout](docs/target-design.md#building-the-keys), in steps that each stay playable. Done: the file
-   split, and commands apart from bindings with a chat guard. To do: jumps; F and the Alt keys; skill keys and
+   split, commands apart from bindings with a chat guard, and the jumps. To do: F and the Alt keys; skill keys and
    the death watch; assigning by ear; W and S; act outcomes; tutorial and manuals. Don't release between the jumps
    and the tutorial, which would teach the wrong keys.
 2. Known-ground walking with friends' trails.
@@ -38,6 +39,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 - Files just over 1,000 lines: `native_entities`, `beacon_service`, `vitals_service`, `movement_service`,
   `tutorial_service`. Split each when work reaches it; the tutorial gains least.
+- The tutorial still teaches the old keys, and one lesson waits for an L that now jumps to exits. Until its rewrite,
+  don't start a new character with a build of this branch. GUIDE.md and the packaged manual are behind too.
 - The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.
