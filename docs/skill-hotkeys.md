@@ -74,7 +74,8 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 - **The first words that answer a press cut in**: the enemy's name, "No enemies" or "Out of reach". What a held key says after that, or after its
   first strike, waits its turn (`FirstAnswer`). Every quick cast is a press, a held key's repeats included, since the game doesn't tell them apart.
 - "Refused", with the enemy's name or for a cast at nobody the skill's, once a press, when the character begins no cast within a second. **Not why:** where the game
-  keeps mana costs and cooldowns isn't recorded, and nothing was guessed. While an arrow is held it isn't said, since the walk hides the sign.
+  keeps mana costs and cooldowns isn't recorded, and nothing was guessed. An arrow or S held waits for that second, since a walk would hide the
+  sign; pressed after the cast it takes over, and nothing is said.
 - **A key held on** that stops casting, out of mana say, is "Refused" once too, when repeats go out for a second and the character only stands there
   (`SkillPress::DryMs`). The hold is then over, and the player can walk.
 - "No enemies", "Out of reach, Fallen", "No target", "Blocked, up right", "No open ground toward Akara" and "Teleport did not move you" as elsewhere.

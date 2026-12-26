@@ -3,7 +3,25 @@
 
 using namespace D2RAccess::SteerKeys;
 
+namespace {
+// An arrow pressed in a menu moves its cursor. Held on while the menu closes, it must not walk.
+void PressedOutOfPlay() {
+	using Arrows = D2RAccess::DirectionFrame::Arrows;
+	ArrowGate gate;
+	Check(gate.Pass({.up = true}, true).up, "an arrow pressed in play counts");
+	Check(!gate.Pass({.up = true}, false).up && !gate.Pass({.up = true, .right = true}, false).right, "in a menu none does");
+	const Arrows back = gate.Pass({.up = true, .right = true}, true);
+	Check(back.up && !back.right, "back in play the one held since before goes on, and the one pressed there does not");
+	Check(!gate.Pass({.right = true}, true).right, "however long it is held");
+	Check(!gate.Pass({}, true).right && gate.Pass({.right = true}, true).right, "until it is pressed again");
+	(void)gate.Pass({.right = true, .left = true}, false);
+	(void)gate.Pass({.right = true}, false);
+	Check(gate.Pass({.right = true, .left = true}, true).left, "one let go of in the menu is free again");
+}
+}
+
 int main() {
+	PressedOutOfPlay();
 	{
 		Held keys;
 		keys.Update({}, {});

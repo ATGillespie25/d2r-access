@@ -72,7 +72,7 @@ leave out is in [the current target](current-target.md#the-jump-keys).
 
 A key held down does its work once: only the skill keys, W, S and the arrows go on while they are held, and the reading keys
 step again and again. A key first pressed out of play (in a menu, a dialogue, a chat or a cinematic) does nothing
-in play until it has come up and is pressed again; the arrows, which are read directly, walk as soon as play is back.
+in play until it has come up and is pressed again. An arrow held since before play was left walks on when it is back.
 
 Full stop, comma, the brackets and Shift with the first two chose items, objects and townspeople on screen until
 2026-12-26. J, K and apostrophe replace them, and the mod leaves those keys to the game. The setting

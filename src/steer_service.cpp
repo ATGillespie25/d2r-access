@@ -55,6 +55,7 @@ Key g_tried = Key::None;
 uint64_t g_tryUntil = 0;
 
 Hold g_hold; // who has the character, what was said, what is owed
+SteerKeys::ArrowGate g_gate;
 DirectionFrame::Arrows g_arrows;
 uint64_t g_nextStep = 0, g_nextBeside = 0; // an arrow's next order, and its next look for markers beside the character
 Position g_pushing{};      // the way a held arrow found no step at its last look; zero when it found one
@@ -278,8 +279,6 @@ void Away(const Lifecycle& state, uint64_t now) {
 // the wall bump and the radar's wall ahead hear it as they hear the stick's.
 void Push(Position heading) { WallSlideService::CountRefusal(static_cast<float>(heading.x), static_cast<float>(heading.y)); }
 
-}
-
 bool Step(const Lifecycle& state, uint64_t now) {
 	const Position heading = DirectionFrame::Heading(g_arrows);
 	if (now < g_nextStep) {
@@ -312,6 +311,35 @@ bool Step(const Lifecycle& state, uint64_t now) {
 	}
 	return false;
 }
+
+// Who has the character, as the arrows see it. A walk carried on past a border has it between two levels too.
+SteerHold::Owner OwnerNow() {
+	const Mode mode = MovementService::CurrentMode();
+	if (mode == Mode::Steer) return SteerHold::Owner::Hold;
+	if (!MovementService::Underway()) return SteerHold::Owner::Nobody;
+	return MovementService::ArrowsEnd(mode, CombatService::WalkingUp()) ? SteerHold::Owner::Other : SteerHold::Owner::Fight;
+}
+}
+
+DirectionFrame::Arrows Count(DirectionFrame::Arrows down, bool plays) { return g_gate.Pass(down, plays); }
+
+bool Arrows(const Lifecycle& state, bool casting, uint64_t now) {
+	if (!NativeActions::Available()) return false;
+	const auto turn = g_hold.Arrows({.owner = OwnerNow(), .owes = ActWatch::Owes(), .casting = casting, .ms = now});
+	if (turn == SteerHold::Arrow::Wait) return false;
+	ActWatch::Cancel("player took over");
+	if (turn == SteerHold::Arrow::TakeOver) MovementService::End("arrow key", MovementService::CurrentMode() == Mode::Steer);
+	return Step(state, now);
+}
+
+void Pressed(Command command) {
+	switch (command) {
+	case Command::Act: case Command::ActInPlace: case Command::WalkToTarget: case Command::Explore: case Command::Retreat: g_hold.Order(); break;
+	default: break;
+	}
+}
+
+bool Ordered() { return ActWatch::Owes() || OwnerNow() == SteerHold::Owner::Other; }
 
 bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool inPlay, uint64_t now) {
 	SteerKeys::Held::Keys down{.toward = requests.Held(Command::Toward), .away = requests.Held(Command::Away)};
@@ -406,6 +434,7 @@ void Reset() noexcept {
 	Drop();
 	g_try = Command::None;
 	g_arrows = {};
+	g_gate = {};
 	(void)g_hold.Leave(false);
 	g_walk.Stop();
 	g_walker.Stop();

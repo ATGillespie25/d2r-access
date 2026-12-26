@@ -375,7 +375,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool typing = TypingGuard::Active();
 	if (typing) g_requests.ReleaseHolds();
 	else g_requests.ReleaseLost(KeyDown);
-	const auto arrows = typing ? DirectionFrame::Arrows{} : Arrows();
+	const auto arrows = SteerService::Count(Arrows(), KeyBindings::Plays(Now()));
 	const bool arrowsTurn = SteerService::ArrowsTurn(arrows, g_requests, inPlay, now);
 	if (command == Command::LogOn || command == Command::LogOff || command == Command::TestStatus) KeyboardConsole::Run(state, command);
 	if (!inPlay) {
@@ -391,15 +391,8 @@ void Tick(const D2RL::PluginContext* context) {
 	MovementService::Sweep(state, now);
 	MovementService::Sent(state, now);
 
-	// The arrows walk while held, and end whatever else was walking. While the
-	// player types they are the text cursor's.
 	if (arrowsTurn) {
-		if (NativeActions::Available() && !SkillKeyService::Busy()) {
-			ActWatch::Cancel("player took over");
-			const Mode mode = MovementService::CurrentMode();
-			if (MovementService::ArrowsEnd(mode, CombatService::WalkingUp())) MovementService::End("arrow key", mode == Mode::Steer);
-			if (MovementService::CurrentMode() == Mode::Idle && SteerService::Step(state, now)) g_stepping = true;
-		}
+		if (SteerService::Arrows(state, SkillKeyService::Busy(), now)) g_stepping = true;
 	} else if (g_stepping) {
 		g_stepping = false;
 		(void)NativeActions::Halt();
@@ -409,6 +402,7 @@ void Tick(const D2RL::PluginContext* context) {
 	SkillKeyService::Tick(state, g_requests, DirectionFrame::Heading(arrows), now);
 	KillNotice::Tick(state, now);
 	Tutorial::Carried(command);
+	SteerService::Pressed(command);
 	switch (command) {
 	case Command::Act:        ActService::Begin(state, false, now); break;
 	case Command::ActInPlace: ActService::Begin(state, true, now); break;
@@ -429,6 +423,7 @@ void Tick(const D2RL::PluginContext* context) {
 	default: break;
 	}
 
+	if (SteerService::Ordered()) g_stepping = false;
 	SteerService::Take(state, SkillKeyService::Busy(), now);
 	MovementService::WalkOn(state, now);
 	if (!MovementService::Due(now)) return;

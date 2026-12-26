@@ -16,7 +16,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - Build and test scripts: done. They find the compiler and game on their own.
 - Menus, dialogue, inventory, quests, vitals: inherited.
 - Jump keys on the right hand (H, J, K, L, semicolon, apostrophe): built, unit tested, never run in the game.
-- One [shared target](docs/current-target.md) for scanning, attacking, quick cast and D: built, unit tested, never
+- One [shared target](docs/current-target.md) for scanning, attacking, quick cast and F: built, unit tested, never
   run in the game.
 - Directions: spoken as the arrow keys, on the game's grid ([how](docs/radar-readings.md)). Unit tested, never heard.
 - Speech: danger now always cuts in and waiting news survives an interrupt ([how](docs/speech-priority.md)), unit
@@ -28,7 +28,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 ## Next
 
 1. The [key layout](docs/target-design.md#building-the-keys) is complete on `fork-foundation`, unit tested, never run
-   in the game. The skill keys' review fixes are in. Under review: how the pieces work together.
+   in the game. The skill keys' review fixes are in; those for where the pieces meet are on `review-fixes`.
 2. Walking over [known ground](docs/exploration.md), with friends' trails: merged with its review fixes, unit
    tested, never run in the game.
 3. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
@@ -36,6 +36,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 ## Known issues
 
 - Files just over 1,000 lines: `native_entities`, `beacon_service`, `vitals_service`, `tutorial_service`. Split each when work reaches it; the tutorial gains least.
+- A skill tap still waiting to be cast silently cancels a later Ctrl+R, F or Shift+Home, and Telekinesis on an item or
+  enemy never says what came of it. Left until the trial of the game's own casting is decided.
 - The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.
@@ -45,8 +47,6 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 Reported in upstream's notes or found by reading, not reproduced here:
 
 - The fallback character list accepts only save version 105 (`src/character_saves.cpp`), so it may be empty on 3.4.
-- A quick cast that finds nobody to aim at still casts at the parked pointer, and a kill by quick cast is only
-  spoken at the next press. Both matter once skills have direct keys.
 - With voiced dialogue left unread, a single line that has no recording is silent too; backslash reads it.
 - `NativeQuestFlags` may lag the real quest flags for some readers.
 - "Placed in ..." can be cut off when an item is put down.

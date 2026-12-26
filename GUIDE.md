@@ -123,8 +123,8 @@ This table lists the keys that act on what you chose.
 | Z, X | say your life and your mana |
 | End | stops you. When you stand still, it lets go of what you chose |
 
-Letting go of W or S stops you too. An arrow key also ends a walk. If you press F or a skill key while you hold W or S, that is done
-first, and then the held key goes on.
+Letting go of W or S stops you too. Pressing an arrow key also ends a walk. If you press F, Ctrl+R, Shift+Home or a skill key while you hold W, S
+or an arrow, that is done first, and then the held key goes on.
 
 You are only walked over ground that you or your party have explored, or that has been on your screen. If the way leads
 through anything else, you stay put and hear "No known way", often with the unexplored place to try first. Press H to

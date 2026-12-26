@@ -68,7 +68,8 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 7. Press Alt+R and walk with the arrows and with F: "Walking" or "Running", and the steps match. Restart: the choice is kept.
 8. Type a line of chat with F, Q and D in it. Nothing opens and nobody moves.
 9. In the inventory press Q, F or J, keep it down and close the inventory. Nothing is cast, used or named until you let go and press
-   again. The same with Ctrl+R after "repair all" at a smith, and with a key held while a conversation or a chat closes.
+   again. The same with Ctrl+R after "repair all" at a smith, with an arrow first pressed in the inventory, and with a key held while
+   a conversation or a chat closes.
 10. Walk with F and hold End for two seconds: "Stopped", once, and Home still names the target. The same while you hold a skill key.
     Hold Y: the weapons are swapped once.
 
@@ -86,7 +87,9 @@ The log's `[act]` line after each gives the sign that was read. Report every "Re
 7. Strike a monster with F: no "Refused" while blows land. Without mana for the skill: "Refused".
 8. As a guest on a slow connection, repeat 1, 3 and 4. A "Refused" followed by "Used" or "Picked up" means that a second is
    too short there.
-9. Press F on a chest and at once an arrow, End or another F: nothing is said of the first.
+9. Press F on a chest and at once an arrow, End or another F: nothing is said of the first. Then hold an arrow and press F on a
+   chest a few steps off, the arrow still held: you walk to the chest, "Used" is heard, and then you walk on by the arrow.
+   The same with Ctrl+R and Shift+Home. Let go of the arrow on the way: you still get there.
 10. Use a well and a lever: "Arrived" and the name, unless something changed.
 
 ## W and S
