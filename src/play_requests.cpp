@@ -68,6 +68,24 @@ void Requests::Released(Command command, bool (*down)(uint32_t key)) {
 	Up(command);
 }
 
+bool Requests::Takes(uint32_t key, bool inPlay) {
+	std::lock_guard lock(mutex_);
+	if (!key || key >= spent_.size()) return true;
+	if (inPlay) return !spent_[key];
+	spent_[key] = true;
+	return true;
+}
+
+void Requests::Spend(bool (*down)(uint32_t key)) {
+	std::lock_guard lock(mutex_);
+	for (uint32_t key = 1; key < spent_.size(); ++key) if (down(key)) spent_[key] = true;
+}
+
+void Requests::Unspend(uint32_t key, bool (*down)(uint32_t key)) {
+	std::lock_guard lock(mutex_);
+	if (key < spent_.size() && spent_[key] && !down(key)) spent_[key] = false;
+}
+
 bool Requests::Held(Command command) const {
 	std::lock_guard lock(mutex_);
 	const Hold* const state = const_cast<Requests*>(this)->Of(command);
@@ -123,6 +141,7 @@ void Requests::ReleaseLost(bool (*down)(uint32_t key)) {
 		hold.held = false;
 		if (at < std::size(Holds)) stack_.Release(Holds[at]);
 	}
+	for (uint32_t key = 1; key < spent_.size(); ++key) if (spent_[key] && !down(key)) spent_[key] = false;
 }
 
 void Requests::ReleaseHolds() {
@@ -137,6 +156,7 @@ void Requests::Clear() {
 	count_ = 0;
 	deferred_ = Command::None;
 	holds_ = {};
+	spent_.reset();
 	beguns_ = 0;
 	stack_.Clear();
 }

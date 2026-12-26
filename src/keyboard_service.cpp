@@ -103,6 +103,7 @@ bool g_stepping = false;    // a held arrow is walking the character
 // ---- the arrows ----
 
 bool Down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
+bool KeyDown(uint32_t key) { return Down(static_cast<int>(key)); }
 
 DirectionFrame::Arrows Arrows() { return {.up = Down(VK_UP), .right = Down(VK_RIGHT), .down = Down(VK_DOWN), .left = Down(VK_LEFT)}; }
 
@@ -214,14 +215,17 @@ auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent
 	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize)) return D2RL::Input::ActionResult::Ignored;
 	const auto& row = *static_cast<const KeyBindings::Row*>(userData);
 	const bool pressed = event->kind == D2RL::Input::ActionEventKind::Pressed;
-	const auto verdict = KeyBindings::Resolve(row, pressed, event->binding.modifier, Now());
-	if (verdict.hold == HoldChange::End) g_requests.Released(verdict.command, [](uint32_t key) { return Down(static_cast<int>(key)); });
+	const auto key = static_cast<uint32_t>(event->binding.key);
+	const auto context = Now();
+	const auto verdict = KeyBindings::Resolve(row, pressed, event->binding.modifier, context);
+	if (verdict.hold == HoldChange::End) g_requests.Released(verdict.command, KeyDown);
+	if (!pressed) g_requests.Unspend(key, KeyDown);
+	const bool counts = !pressed || g_requests.Takes(key, KeyBindings::Plays(context));
 	if (!verdict.kept) {
 		if (pressed) TypingGuard::Stopped(row.key.id);
 		return D2RL::Input::ActionResult::Ignored;
 	}
-	if (verdict.hold != HoldChange::None && !g_requests.Down(verdict.command, static_cast<uint32_t>(event->binding.key)))
-		return D2RL::Input::ActionResult::Handled;
+	if (!counts || (verdict.hold != HoldChange::None && !g_requests.Down(verdict.command, key))) return D2RL::Input::ActionResult::Handled;
 	// The press that shut the list of skills over a menu is not that menu's too.
 	if (verdict.menu != KeyBindings::Menu::None && Play::IsOnce(row.command) && g_requests.Held(row.command)) return D2RL::Input::ActionResult::Handled;
 	if (verdict.menu != KeyBindings::Menu::None) Press(verdict.menu);
@@ -325,6 +329,8 @@ void Tick(const D2RL::PluginContext* context) {
 	InputActions::Tick(context, now);
 	const Lifecycle state = State();
 	const bool inPlay = state.ready && RadarUi::InPlay();
+	// What is down as the keys begin to play again was pressed before, and is no press of play.
+	if (inPlay && !KeyBindings::Plays(Now())) g_requests.Spend(KeyDown);
 	// Before g_playing: a key held down across the opening of the list must not find a menu without it.
 	g_skillList = !inPlay && std::ranges::find(PanelState::OpenPanels(), SkillList) != PanelState::OpenPanels().end();
 	g_playing = inPlay;
@@ -368,8 +374,8 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	const bool typing = TypingGuard::Active();
 	if (typing) g_requests.ReleaseHolds();
-	else g_requests.ReleaseLost([](uint32_t key) { return Down(static_cast<int>(key)); });
-	const auto arrows = typing ? DirectionFrame::Arrows{} : Arrows();
+	else g_requests.ReleaseLost(KeyDown);
+	const auto arrows = SteerService::Count(Arrows(), KeyBindings::Plays(Now()));
 	const bool arrowsTurn = SteerService::ArrowsTurn(arrows, g_requests, inPlay, now);
 	if (command == Command::LogOn || command == Command::LogOff || command == Command::TestStatus) KeyboardConsole::Run(state, command);
 	if (!inPlay) {
@@ -385,15 +391,8 @@ void Tick(const D2RL::PluginContext* context) {
 	MovementService::Sweep(state, now);
 	MovementService::Sent(state, now);
 
-	// The arrows walk while held, and end whatever else was walking. While the
-	// player types they are the text cursor's.
 	if (arrowsTurn) {
-		if (NativeActions::Available() && !SkillKeyService::Busy()) {
-			ActWatch::Cancel("player took over");
-			const Mode mode = MovementService::CurrentMode();
-			if (MovementService::ArrowsEnd(mode, CombatService::WalkingUp())) MovementService::End("arrow key", mode == Mode::Steer);
-			if (MovementService::CurrentMode() == Mode::Idle && SteerService::Step(state, now)) g_stepping = true;
-		}
+		if (SteerService::Arrows(state, SkillKeyService::Busy(), now)) g_stepping = true;
 	} else if (g_stepping) {
 		g_stepping = false;
 		(void)NativeActions::Halt();
@@ -403,6 +402,7 @@ void Tick(const D2RL::PluginContext* context) {
 	SkillKeyService::Tick(state, g_requests, DirectionFrame::Heading(arrows), now);
 	KillNotice::Tick(state, now);
 	Tutorial::Carried(command);
+	SteerService::Pressed(command);
 	switch (command) {
 	case Command::Act:        ActService::Begin(state, false, now); break;
 	case Command::ActInPlace: ActService::Begin(state, true, now); break;
@@ -411,7 +411,7 @@ void Tick(const D2RL::PluginContext* context) {
 	case Command::Retreat:        MovementService::BeginRetreat(state); break;
 	case Command::Stop: {
 		// With nothing under way it lets go of the target.
-		const bool idle = !MovementService::Underway() && !g_stepping && !ActWatch::Owes() && TargetService::Held().Get();
+		const bool idle = !MovementService::Underway() && !g_stepping && SkillKeyService::Idle() && !ActWatch::Owes() && TargetService::Held().Get();
 		ActWatch::Cancel("stopped");
 		SteerService::Drop();
 		SkillKeyService::Drop();
@@ -423,6 +423,7 @@ void Tick(const D2RL::PluginContext* context) {
 	default: break;
 	}
 
+	if (SteerService::Ordered()) g_stepping = false;
 	SteerService::Take(state, SkillKeyService::Busy(), now);
 	MovementService::WalkOn(state, now);
 	if (!MovementService::Due(now)) return;

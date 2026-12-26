@@ -9,6 +9,7 @@
 #include "combat_target.h"
 #include "current_target.h"
 #include "equipment_census.h"
+#include "first_answer.h"
 #include "generated/skill_attacks.h"
 #include "ground_item_layout.h"
 #include "keyboard_service.h"
@@ -73,6 +74,7 @@ bool g_struck = false;      // a blow was struck since the last fall back
 Position g_backTo;
 uint64_t g_backStart = 0, g_corneredLog = 0;
 CombatTarget::Spacing g_spacing;
+FirstAnswer g_answer;       // whether this hold's press was answered
 bool g_saidNone = false;    // "no enemies" was said for this hold
 Manner g_manner;
 uint64_t g_begun = 0, g_strikes = 0;
@@ -144,16 +146,27 @@ bool LookFor(const Lifecycle& state, Scene& scene, const Entity* meant) {
 	return Look(state, scene, false, true);
 }
 
+// What a hold says: the answer to its press cuts in, news after that waits its turn.
+void SayOfHold(const std::string& text) {
+	if (text.empty()) return;
+	if (g_answer.Take()) ScreenReader::Speak(text, true);
+	else ScreenReader::Tell(text, {"fight", {0}});
+}
+
 // What an attack's aim has to tell, in one phrase so no part cuts another off: the enemy lost,
-// then the one taken in its place, or with `none` that there is none.
-void SayAim(const CurrentTarget::Aim& aim, bool none) {
+// then the one taken in its place, or with `none` that there is none. A death told a moment ago is told again only
+// to a key just `pressed`.
+std::string TextOf(const CurrentTarget::Aim& aim, bool none, bool pressed) {
 	const auto& strings = Strings::Current();
-	std::string text = TargetService::LossText(aim.loss, aim.lost);
+	std::string text;
+	if (aim.loss != CurrentTarget::Loss::None) {
+		if (pressed || !KillNotice::Told(aim.lostId)) text = TargetService::LossText(aim.loss, aim.lost);
+		KillNotice::Said(aim.lostId);
+	}
 	const std::string next = aim.chosen ? aim.at->entity.name : !aim.away.empty() ? Format(strings.targetOutOfReach, aim.away.c_str())
 		: none && !aim.at && !aim.stop ? strings.targetNone : "";
 	if (!text.empty() && !next.empty()) text += ". ";
-	text += next;
-	if (!text.empty()) ScreenReader::Tell(text, {"fight", {0}});
+	return text + next;
 }
 
 }
@@ -176,7 +189,7 @@ NativeSkillHotkeys::QuickAim AimAtEnemy() {
 	const auto aim = g_attack.Press(TargetService::Held(), ReadingOf(state, scene, target ? &target->entity : nullptr, true), ranked,
 		TargetService::NearestAfterKill());
 	TargetService::Log("cast");
-	SayAim(aim, true);
+	if (const auto text = TextOf(aim, true, true); !text.empty()) ScreenReader::Speak(text, true);
 	if (!aim.at) return QuickAim::Withhold;
 	const Entity& enemy = aim.at->entity;
 	if (!NativeHover::Hold(enemy.unit, enemy.id)) return QuickAim::Leave;
@@ -253,7 +266,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, uint
 	CurrentTarget::Observe(followed, ReadingOf(state, scene, &known, true));
 	if (followed.loss != CurrentTarget::Loss::None) {
 		const auto loss = followed.loss;
-		KillNotice::Said();
+		KillNotice::Said(known.id);
 		TargetService::Finish(known, "lost before the blow, and said so");
 		GiveUpBlow("strike: its enemy is gone", TargetService::LossText(loss, name));
 		return;
@@ -333,6 +346,7 @@ void BeginFight(const Lifecycle& state, Hand hand, const Manner& manner, uint64_
 	g_attackBegins = true;
 	g_firstStruck = g_named = false;
 	g_fighting = 0;
+	g_answer.Pressed();
 	g_saidNone = false;
 	g_saidOutOfReach = 0;
 	g_struck = false; // the first strike goes before the first fall back
@@ -365,34 +379,33 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 		if (now < g_nextStrike || (!g_firstStruck && BodyBusy())) return false;
 		g_nextStrike = now + StrikeMs;
 		if (!Send(state, g_hand, enemy, stationary, now)) return false;
+		g_answer.Acted();
 		if (!std::exchange(g_firstStruck, true)) ActWatch::Start(state, enemy, now);
 		return true;
 	};
 	const auto ranked = Monsters(scene);
 	const auto reading = ReadingOf(state, scene, held ? &held->entity : nullptr, false);
 	const bool nearestNext = TargetService::NearestAfterKill();
-	auto aim = std::exchange(g_attackBegins, false) ? g_attack.Press(TargetService::Held(), reading, ranked, nearestNext)
+	const bool begins = std::exchange(g_attackBegins, false);
+	auto aim = begins ? g_attack.Press(TargetService::Held(), reading, ranked, nearestNext)
 		: g_attack.Hold(TargetService::Held(), reading, ranked, nearestNext);
 	TargetService::Log("fight");
 	if (!aim.away.empty()) {
 		// Kept, and struck again once it is back: said once.
 		if (std::exchange(g_saidOutOfReach, aim.awayId) == aim.awayId) aim.away.clear();
-		SayAim(aim, false);
+		SayOfHold(TextOf(aim, false, begins));
 		stand();
 		return;
 	}
-	if (aim.loss != CurrentTarget::Loss::None) {
-		KillNotice::Said();
-		g_meant.reset();
-	}
+	if (aim.loss != CurrentTarget::Loss::None) g_meant.reset();
 	const bool none = !aim.at && !aim.wait && !aim.stop;
 	if (none && !g_firstStruck && !g_saidNone && g_manner.atFeet) {
-		if (aim.loss != CurrentTarget::Loss::None) SayAim(aim, false);
+		if (aim.loss != CurrentTarget::Loss::None) SayOfHold(TextOf(aim, false, begins));
 		MovementService::End("no enemy: cast here", false);
 		CastOnce(state, NativeActions::SelectedSkill(g_hand), {SkillAim::Go::Here}, now);
 		return;
 	}
-	SayAim(aim, none && !std::exchange(g_saidNone, true));
+	SayOfHold(TextOf(aim, none && !std::exchange(g_saidNone, true), begins));
 	if (aim.stop) { MovementService::End("its enemy is gone", g_closing || g_backing); return; }
 	if (aim.wait) return;
 	const auto* target = aim.at;
@@ -455,14 +468,14 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 	case CombatTarget::Move::Close:
 		if (!Close(state, scene, target->entity, reach.range, now) && g_saidOutOfReach != target->entity.id) {
 			g_saidOutOfReach = target->entity.id;
-			ScreenReader::Tell(Format(strings.targetOutOfReach, target->entity.name.c_str()), {"fight", {0}});
+			SayOfHold(Format(strings.targetOutOfReach, target->entity.name.c_str()));
 			g_walker.Start();
 		}
 		break;
 	case CombatTarget::Move::Unreachable:
 		if (g_saidOutOfReach != target->entity.id) {
 			g_saidOutOfReach = target->entity.id;
-			ScreenReader::Tell(Format(strings.targetOutOfReach, target->entity.name.c_str()), {"fight", {0}});
+			SayOfHold(Format(strings.targetOutOfReach, target->entity.name.c_str()));
 		}
 		break;
 	}
@@ -478,7 +491,7 @@ void Clear() noexcept {
 	g_attack.Clear();
 	g_blow.reset();
 	g_meant.reset();
-	KillNotice::Said();
+	KillNotice::Clear();
 }
 
 void Reset() {

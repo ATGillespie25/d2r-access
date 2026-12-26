@@ -98,6 +98,57 @@ void Levels() {
 	Check(grown.Touched(Here, Rooms).contains(IdAt(Rooms, 2, 3)), "a room added to the level later is known all the same");
 }
 
+// The level's rooms come from more than one reader, and grow as the game builds them.
+void ListsThatDiffer() {
+	const std::vector<NativeRooms::Room> half(Rooms.begin(), Rooms.begin() + 3 * Across), rest(Rooms.begin() + 3 * Across, Rooms.end());
+	Ledger ledger;
+	uint64_t now = 1000;
+	// Every 8 cells of the level and a little beyond, one point each.
+	for (int y = Top - 40; y < Top + Down * RoomCells + 40; y += PartyTrail::PointCells)
+		for (int x = Left - 40; x < Left + Across * RoomCells + 40; x += PartyTrail::PointCells)
+			ledger.Observe(Session, Me, {Live(Raine, Here, {static_cast<double>(x), static_cast<double>(y)})}, ++now);
+	const size_t points = ledger.Points(Here);
+	Check(points > 500, "fixture: a level well walked over");
+	const auto cost = [&](const std::vector<NativeRooms::Room>& rooms) {
+		const uint64_t before = ledger.Compared();
+		(void)ledger.Touched(Here, rooms);
+		return ledger.Compared() - before;
+	};
+	Check(cost({}) == 0, "a level that could not be read tells nothing");
+	const uint64_t first = cost(half);
+	Check(first > 0 && cost(half) == 0, "the same rooms again cost nothing");
+	const auto known = ledger.Touched(Here, half);
+	Check(cost({}) == 0 && ledger.Touched(Here, {}) == known, "nor does an empty list, which forgets nothing");
+	const uint64_t grown = cost(Rooms);
+	Check(grown <= points * (rest.size() + Rooms.size()), "a level that grew holds the points against what is new");
+	uint64_t again = 0;
+	for (int turn = 0; turn < 10; ++turn) again += cost(half) + cost(Rooms) + cost({});
+	Check(again == 0, "and two callers with lists of their own cost nothing by turns");
+	ledger.Observe(Session, Me, {Live(Raine, Here, {Left + 3.0, Top + 1200.0})}, ++now);
+	Check(ledger.Points(Here) == points + 1 && cost(Rooms) <= 2 * Rooms.size(), "a new point alone is looked at");
+
+	// Piece by piece, in any order, finds what the whole list at once does.
+	for (int order = 0; order < 4; ++order) {
+		Ledger pieces, whole;
+		for (auto* one : {&pieces, &whole})
+			one->Observe(Session, Me, {Roster(Raine, Here, Middle(2, 3)), Roster(Bran, Here, Middle(0, 2)), Roster(9, Here, {Left - 30.0, Top + 20.0})}, 1000);
+		if (order & 1) (void)pieces.Touched(Here, rest);
+		(void)pieces.Touched(Here, half);
+		if (order & 2) pieces.Observe(Session, Me, {Roster(Raine, Here, Middle(4, 0))}, 1001);
+		if (order & 2) whole.Observe(Session, Me, {Roster(Raine, Here, Middle(4, 0))}, 1001);
+		(void)pieces.Touched(Here, rest);
+		Check(pieces.Touched(Here, Rooms) == whole.Touched(Here, Rooms) && !whole.Touched(Here, Rooms).empty(), "rooms met one part at a time end the same");
+	}
+	// Another map in its place.
+	auto other = Rooms;
+	for (auto& room : other) room.tileWidth /= 2;
+	Ledger fresh;
+	fresh.Observe(Session, Me, {Roster(Raine, Here, Middle(2, 2))}, 1000);
+	Ledger moved = fresh;
+	(void)moved.Touched(Here, Rooms);
+	Check(moved.Touched(Here, other) == fresh.Touched(Here, other), "rooms of another size in their place begin anew");
+}
+
 void Sources() {
 	Ledger ledger;
 	ledger.Observe(Session, Me, {Roster(Raine, Here, Middle(0, 0)), Live(Raine, Here, Middle(3, 3))}, 1000);
@@ -137,6 +188,7 @@ int main() {
 	Screens();
 	Gaps();
 	Levels();
+	ListsThatDiffer();
 	Sources();
 	Lifetime();
 	Passed();

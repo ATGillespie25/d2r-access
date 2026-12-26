@@ -123,8 +123,8 @@ This table lists the keys that act on what you chose.
 | Z, X | say your life and your mana |
 | End | stops you. When you stand still, it lets go of what you chose |
 
-Letting go of W or S stops you too. An arrow key also ends a walk. If you press F or a skill key while you hold W or S, that is done
-first, and then the held key goes on.
+Letting go of W or S stops you too. Pressing an arrow key also ends a walk. If you press F, Ctrl+R, Shift+Home or a skill key while you hold W, S
+or an arrow, that is done first, and then the held key goes on.
 
 You are only walked over ground that you or your party have explored, or that has been on your screen. If the way leads
 through anything else, you stay put and hear "No known way", often with the unexplored place to try first. Press H to
@@ -132,7 +132,8 @@ choose that place and F to walk there. Teleporting toward your target keeps to t
 player isn't limited, and neither are the arrows or S. To be walked anywhere, turn on "Walk over unexplored ground" in
 the settings list (Ctrl+S, Navigation).
 
-If you chose no enemy, a skill key takes the nearest on screen and names it. A buff, a summon or any other skill that
+If you chose no enemy, a skill key takes the nearest on screen and names it. A chest, an exit or a friend you chose stays chosen meanwhile, so
+W goes on to it. A buff, a summon or any other skill that
 needs no target is cast where you stand. A Paladin's aura stays on when its key is pressed; after any other skill, your hand gets back
 what it held. Teleport and leaps go the way of the arrow key you hold, or away from the enemies while you hold S, or
 toward what you chose. What you hold as you press counts, even if you let go at once. With S they land clear of the enemies
@@ -140,7 +141,7 @@ the mod knows of, if there is such a place.
 
 Two skill keys tapped quickly are both cast, one after the other. If a key you hold stops casting, because your mana is gone
 for example, you hear "Refused" once, and pressing it again tries again. Telekinesis is used on what you chose: an enemy, a
-chest or an item.
+chest, an item or a waypoint. It is "Refused" on a portal or stairs; press F for those.
 
 #### What you hear after acting
 

@@ -11,13 +11,15 @@ pure) and `steer_keys.*` (the order the keys were pressed in, pure). Proved by s
 - Of W, S and the arrows **the last pressed wins**; when it comes up, the one pressed before it that is still held
   resumes, without being announced again. An arrow added to one already held counts as pressed. Two opposite arrows
   ask for nothing.
-- F, a jump, a held attack or Ctrl+R pressed meanwhile has the character until it is done; then a W or S still held
-  resumes. For F, done means that what came of it was said. S waits a second for that at most, because a portal may take
-  five to be refused; W waits. Pressed afresh, either takes over at once, and nothing is said of the other's order.
+- F, Shift+Home, a held attack or Ctrl+R pressed meanwhile has the character until it is done; then a W, S or arrow still
+  held resumes. For F, done means that what came of it was said. S and an arrow wait a second for that at most, because a
+  portal may take five to be refused; W waits. Pressed afresh, each takes over at once, and nothing is said of the other's
+  order. Only a held attack outlasts an arrow: W and S cut it short, an arrow waits for it.
 - An attack that was cut short by W or S goes on once neither of them nor an arrow is held and nothing else is under way,
   if its key is still held.
 - End, a menu, a line of chat or another window ends the hold and stops the character: the key does nothing more until it
-  is pressed again. So does another area for W, whose target stayed behind: only the area's name is heard. S goes on.
+  is pressed again. So does another area for W, whose target stayed behind: only the area's name is heard. S goes on. An
+  arrow goes on after a menu too, if it was held before; one first pressed there does nothing until it is pressed again.
 - Death ends the hold too, and nothing more is said: the death screen is read instead.
 - **A cast is waited for** ([skill keys](skill-hotkeys.md#where-a-cast-goes)): W and S go on when it is over. Pressed during a held fight, they end it, and the character goes when the cast under way is over.
 - Shift with either key is the same key. It is down whenever a skill is cast in place.

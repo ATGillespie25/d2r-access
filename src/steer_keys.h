@@ -1,5 +1,7 @@
 #pragma once
 
+#include "direction_frame.h"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -38,6 +40,25 @@ public:
 private:
 	std::array<Key, 3> keys_{};
 	size_t count_ = 0;
+};
+
+// The arrows that count as held. They are read directly, so one pressed in a menu or a chat is seen there: it moves the
+// cursor, and must not walk when play is back until it is pressed again. One held since before goes on.
+class ArrowGate {
+public:
+	using Arrows = DirectionFrame::Arrows;
+	Arrows Pass(Arrows down, bool plays) {
+		Arrows passed;
+		for (const auto arrow : {&Arrows::up, &Arrows::right, &Arrows::down, &Arrows::left}) {
+			if (!(down.*arrow)) spent_.*arrow = false;
+			else if (!plays && !(before_.*arrow)) spent_.*arrow = true;
+			passed.*arrow = plays && down.*arrow && !(spent_.*arrow);
+		}
+		before_ = down;
+		return passed;
+	}
+private:
+	Arrows before_, spent_;
 };
 
 // Walking up to something that may move: there once within `reach`, and off again only when it is

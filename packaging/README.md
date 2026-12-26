@@ -150,12 +150,12 @@ Every mod key can be changed in the game's Options, Controls tab, under Accessib
 |---|---|
 | F | walks there and uses it: opens it, picks it up, talks, takes the exit. It strikes an enemy once. To a friend or unexplored ground it only walks. With nothing chosen, it uses the nearest usable thing. |
 | Shift+F | the same, but strikes an enemy from where you stand. |
-| Q, E, R, A, D, G, C, V | cast your eight skills at it, walking closer first if they must. Hold one to go on casting. With no enemy chosen, they take the nearest on screen and name it. A buff, a summon or a spell that needs no target is cast where you stand. |
+| Q, E, R, A, D, G, C, V | cast your eight skills at it, walking closer first if they must. Hold one to go on casting. With no enemy chosen, they take the nearest on screen and name it; a chest, exit or friend you chose stays chosen. A buff, a summon or a spell that needs no target is cast where you stand. |
 | Shift with a skill key | casts from where you stand. |
 | W, held | walks toward it and stops beside it, without using it. If it walks off, you follow. |
 | S, held | backs away from the enemies around you, most of all from the one you chose. With none about, it backs away from what you chose. It says which way it takes you, and "Blocked" when there is nowhere to go. |
 | Shift+Home | walks to it without using it. An exit is taken. |
-| End | stops you; when you stand still, lets go of what you chose. Letting go of W or S, or an arrow key, stops you too. |
+| End | stops you; when you stand still, lets go of what you chose. Letting go of W or S, or pressing an arrow key, stops you too. |
 
 If you press F or a skill key while you hold W or S, that is done first, and then the held key goes on. Teleport and leaps go the way of the arrow key you hold, or away from the enemies while you hold S, or toward what you chose.
 

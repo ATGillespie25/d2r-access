@@ -23,6 +23,7 @@ Body BodyOf(uint32_t mode) {
 
 Key Hold::Update(Keys down, Keys pressed) {
 	pressed_ = pressed;
+	arrow_ = down.arrows && (arrow_ || pressed.arrows);
 	keys_.Update(down, pressed);
 	return keys_.Current();
 }
@@ -30,7 +31,7 @@ Key Hold::Update(Keys down, Keys pressed) {
 bool Hold::Leave(bool ours) {
 	keys_.Drop();
 	doing_ = late_ = Key::None;
-	cutFight_ = gaveBack_ = false;
+	arrow_ = cutFight_ = gaveBack_ = false;
 	return std::exchange(moving_, false) && ours;
 }
 
@@ -52,6 +53,14 @@ bool Hold::Awaits(Key key, const Now& now) {
 	if (now.owner != Owner::Nobody || !now.owes) { owedSince_ = 0; return now.owner != Owner::Nobody; }
 	if (!owedSince_) owedSince_ = now.ms;
 	return key == Key::Toward || now.ms - owedSince_ < OutcomeMs;
+}
+
+Arrow Hold::Arrows(const Now& now) {
+	if (now.casting || now.owner == Owner::Fight) return Arrow::Wait;
+	const bool pressed = std::exchange(arrow_, false);
+	if (!pressed && now.owner != Owner::Hold && Awaits(Key::Arrows, now)) return Arrow::Wait;
+	owedSince_ = 0;
+	return now.owner == Owner::Nobody ? Arrow::Step : Arrow::TakeOver;
 }
 
 Turn Hold::Take(const Now& now) {
@@ -101,7 +110,7 @@ Turn Hold::Take(const Now& now) {
 void Hold::Drop() {
 	keys_.Drop();
 	late_ = Key::None;
-	cutFight_ = moving_ = false; // who drops it has stopped the character
+	arrow_ = cutFight_ = moving_ = false; // who drops it has stopped the character
 }
 
 bool Hold::GaveBack() { return std::exchange(gaveBack_, false); }

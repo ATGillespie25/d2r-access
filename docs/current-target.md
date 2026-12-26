@@ -8,7 +8,9 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 ## Who sets it, who reads it
 
 - **Set by** the scanner, the jump keys, a level's onward way of a detour, and, for lack of a target,
-  by the skill keys, a quick cast and F, which then name the nearest thing they took.
+  by the skill keys, a quick cast and F, which then name the nearest thing they took. An attack that picks its own
+  enemy takes the place of an enemy or of none; an item, a way out or a friend stays the target, so a held W walks on
+  to it.
 - **Read by** Shift+Home, F, the skill keys, W, S, a quick cast, Home, and the scanner and
   the jump keys, which go on from it. The beacon is offered what the player pointed at, not what a key took
   by itself, and keeps its own lock ([beacon](beacon.md)).
@@ -114,7 +116,7 @@ connection may only have been late.
 
 One thing can't be told apart: a chest or door another player opens within the same second counts as used.
 
-Another order, the arrows, the stop key or a menu ends the watch without a word. So does the player's death, which also
+Another order, an arrow pressed after it, the stop key or a menu ends the watch without a word. So does the player's death, which also
 ends a walk or a fight: the death screen is read instead. The log's `[act]` lines give each
 answer, and `[speech] silent` lines with kind `outcome` each one held back.
 
@@ -124,8 +126,9 @@ answer, and `[speech] silent` lines with kind `outcome` each one held back.
 [quick cast](skill-hotkeys.md#quick-cast):
 
 - Going down, the key takes the enemy chosen when it is on screen, without a word. Else it takes the
-  nearest on screen, makes it the target and names it. With only the chosen one left, off the
-  screen: "Out of reach, Fallen".
+  nearest on screen and names it. That one becomes the target unless something that is no enemy is: then the target
+  stays, and further presses at the same enemy don't name it again. With only the chosen one left, off
+  the screen: "Out of reach, Fallen".
 - Held, it stays on its enemy. One that leaves the screen is not swapped for a nearer one: it is said
   once to be out of reach and struck again when it returns.
 - When it dies the death is said, and Ctrl+S `after-kill-nearest` decides the rest. On (as it

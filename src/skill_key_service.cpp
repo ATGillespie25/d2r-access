@@ -222,6 +222,7 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 }
 
 bool Busy() { return QuickCastService::Down() || g_presses.Busy(CombatService::Strikes()); }
+bool Idle() { return !QuickCastService::Down() && g_presses.Idle(); }
 bool Owes(Hand hand) { return QuickCastService::Busy() || (NativeSkillHotkeys::CanSelect() && g_presses.Owes(hand)); }
 void Chosen(int skill) { g_presses.Chosen(skill); }
 void Try(int slot) { g_try = slot; }

@@ -50,6 +50,10 @@ CurrentTarget::Reading ReadingOf(const Lifecycle& state, const Scene& scene, con
 const CurrentTarget::Tracked* TargetNow(const Lifecycle& state, const Scene& scene);
 // Says that the target is lost, or not to be found, and is no place to go. A lost one is let go.
 bool SayAbsent(const CurrentTarget::Tracked& target);
+// How a thing followed was lost, or that it is out of reach. An enemy's end told a moment ago is told again only to
+// who `asked` for it by a key.
+void SayLost(const CurrentTarget::Tracked& target, bool asked);
+void SayRefused(const EntityRadar::Entity& target);
 
 // The monsters a key can mean, nearest first: those on screen, as a mouse could click them.
 std::vector<CombatTarget::Candidate> Monsters(const Scene& scene);

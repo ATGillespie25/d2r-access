@@ -79,6 +79,8 @@ enum class Act { Nearest, Lost, Nowhere, Walk, Use, Strike };
 Act ForUse(const Tracked* target);
 // Whether the game may be told to use it: never an enemy, a living player or what has no unit.
 bool Usable(const Entity& entity);
+// Whether using it takes the player elsewhere: a portal, stairs, a passage; a waypoint only opens its menu.
+bool Warps(const Entity& entity);
 // Whether getting there is all there was to do with it: an area border, a room, a place on the map.
 bool DoneOnArrival(const Entity& entity);
 // A walk came to a teleport pad, or a retreat to the way out: whether that is now the target, for the
@@ -93,6 +95,7 @@ struct Aim {
 	bool chosen = false; // taken for being the nearest: to be named
 	Loss loss = Loss::None; // the enemy meant is gone: said first, by the name in `lost`
 	std::string lost;
+	uint32_t lostId = 0;
 	std::string away; // the enemy meant is off the screen: kept, and said to be out of reach
 	uint32_t awayId = 0;
 	bool wait = false; // it was not in this look where it should be; the next ones tell
@@ -101,14 +104,15 @@ struct Aim {
 // Shared by the held attack keys and a quick cast. `ranked` is what is on screen, nearest first.
 class Attack {
 public:
-	// A key went down: the enemy chosen, else the nearest one, which becomes the target.
+	// A key went down: the enemy chosen, else the nearest one. That becomes the target only in place of an enemy or
+	// of none: a chest or a way out the player chose, and may be walking to, stays.
 	Aim Press(Holder& holder, Reading reading, const std::vector<CombatTarget::Candidate>& ranked, bool nearestAfterKill);
 	// The key is still down: follows the target from enemy to enemy, and stays on its own enemy
 	// while the player looks at something else.
 	Aim Hold(Holder& holder, const Reading& reading, const std::vector<CombatTarget::Candidate>& ranked, bool nearestAfterKill);
 	void Clear() noexcept { foe_.reset(); }
 private:
-	void Nearest(Aim& aim, Holder& holder, const std::vector<CombatTarget::Candidate>& ranked, bool replace, uint64_t now);
+	void Nearest(Aim& aim, Holder& holder, const std::vector<CombatTarget::Candidate>& ranked, uint64_t now);
 	std::optional<Tracked> foe_;
 };
 }

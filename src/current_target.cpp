@@ -159,6 +159,8 @@ bool Usable(const Entity& entity) {
 	return entity.unit != Entity::NoUnit && entity.kind != Kind::Enemy && entity.kind != Kind::Player && entity.kind != Kind::Room;
 }
 
+bool Warps(const Entity& entity) { return entity.kind == Kind::Exit && entity.category != EntityRadar::Category::Waypoint; }
+
 bool DoneOnArrival(const Entity& entity) {
 	return entity.unit == Entity::NoUnit && !entity.questBoss && entity.kind != Kind::Player && entity.kind != Kind::Enemy;
 }
@@ -168,7 +170,7 @@ bool ArrivalTakesOver(const Tracked* target, const std::optional<Entity>& goal, 
 	return !(goal && Same(*goal, target->entity)) && target->chosenMs <= walkBeganMs;
 }
 
-void Attack::Nearest(Aim& aim, Holder& holder, const std::vector<CombatTarget::Candidate>& ranked, bool replace, uint64_t now) {
+void Attack::Nearest(Aim& aim, Holder& holder, const std::vector<CombatTarget::Candidate>& ranked, uint64_t now) {
 	if (ranked.empty()) return;
 	aim.at = &ranked.front();
 	aim.chosen = true;
@@ -176,19 +178,20 @@ void Attack::Nearest(Aim& aim, Holder& holder, const std::vector<CombatTarget::C
 	foe_->entity = aim.at->entity;
 	foe_->source = Source::Fight;
 	foe_->chosenMs = foe_->seenMs = now;
-	if (replace || !holder.Get() || IsEnemy(holder.Get())) holder.Choose(aim.at->entity, Source::Fight, now);
+	if (!holder.Get() || IsEnemy(holder.Get())) holder.Choose(aim.at->entity, Source::Fight, now);
 }
 
 Aim Attack::Press(Holder& holder, Reading reading, const std::vector<CombatTarget::Candidate>& ranked, bool nearestAfterKill) {
 	reading.decisive = true;
 	holder.Observe(reading);
 	if (reading.things) holder.Promote(*reading.things);
-	foe_.reset();
+	const auto before = std::exchange(foe_, std::nullopt);
 	Aim aim;
 	if (const auto* target = holder.Get(); IsEnemy(target)) {
 		if (target->loss != Loss::None) {
 			aim.loss = target->loss;
 			aim.lost = target->entity.name;
+			aim.lostId = target->entity.id;
 			holder.Clear();
 			aim.stop = !nearestAfterKill;
 			if (aim.stop) return aim;
@@ -203,7 +206,9 @@ Aim Attack::Press(Holder& holder, Reading reading, const std::vector<CombatTarge
 			}
 		}
 	}
-	Nearest(aim, holder, ranked, true, reading.now);
+	Nearest(aim, holder, ranked, reading.now);
+	// Beside a target that is no enemy every press picks anew: the same enemy again is not named again.
+	if (aim.at && before && !IsEnemy(holder.Get()) && Same(before->entity, aim.at->entity)) aim.chosen = false;
 	return aim;
 }
 
@@ -223,12 +228,13 @@ Aim Attack::Hold(Holder& holder, const Reading& reading, const std::vector<Comba
 	if (foe_) {
 		aim.loss = foe_->loss;
 		aim.lost = foe_->entity.name;
+		aim.lostId = foe_->entity.id;
 		if (holder.Holds(foe_->entity)) holder.Clear();
 		foe_.reset();
 		aim.stop = !nearestAfterKill;
 		if (aim.stop) return aim;
 	}
-	Nearest(aim, holder, ranked, false, reading.now);
+	Nearest(aim, holder, ranked, reading.now);
 	return aim;
 }
 }

@@ -1,5 +1,6 @@
 #include "play_scene.h"
 
+#include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "native_entities.h"
@@ -84,13 +85,22 @@ const CurrentTarget::Tracked* TargetNow(const Lifecycle& state, const Scene& sce
 }
 // Says that the target is lost, or not to be found, and is no place to go. A lost one is let go.
 bool SayAbsent(const CurrentTarget::Tracked& target) {
-	const auto loss = target.loss;
-	if (loss == CurrentTarget::Loss::None && target.placed) return false;
-	const std::string name = NameOf(target.entity);
-	if (loss != CurrentTarget::Loss::None) TargetService::Clear("lost, and said so");
-	ScreenReader::Speak(loss == CurrentTarget::Loss::None ? Format(Strings::Current().targetOutOfReach, name.c_str())
-		: TargetService::LossText(loss, name), true);
+	const bool lost = target.loss != CurrentTarget::Loss::None;
+	if (!lost && target.placed) return false;
+	SayLost(target, true);
+	if (lost) TargetService::Clear("lost, and said so");
 	return true;
+}
+void SayLost(const CurrentTarget::Tracked& target, bool asked) {
+	const std::string name = NameOf(target.entity);
+	const bool lost = target.loss != CurrentTarget::Loss::None, enemy = lost && target.entity.kind == EntityRadar::Kind::Enemy;
+	const bool told = enemy && KillNotice::Told(target.entity.id);
+	if (enemy) KillNotice::Said(target.entity.id);
+	if (told && !asked) ScreenReader::Withhold(name, "outcome", "already named");
+	else ScreenReader::Speak(lost ? TargetService::LossText(target.loss, name) : Format(Strings::Current().targetOutOfReach, name.c_str()), true);
+}
+void SayRefused(const Entity& target) {
+	ScreenReader::Speak(Format(Strings::Current().outcomeRefused, NameOf(target).c_str()), true);
 }
 
 std::vector<CombatTarget::Candidate> Monsters(const Scene& scene) {

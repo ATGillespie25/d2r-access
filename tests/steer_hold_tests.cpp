@@ -23,20 +23,27 @@ struct Play {
 	Hold hold;
 	Keys down, before;
 	Now now{.session = 1, .level = 2};
-	int halts = 0;
+	int halts = 0, steps = 0, ended = 0;
 	bool fightHeld = false;
 
 	Turn Update() {
 		const Keys pressed{.arrows = down.arrows && !before.arrows, .toward = down.toward && !before.toward, .away = down.away && !before.away};
 		before = down;
 		const bool arrows = hold.Update(down, pressed) == Key::Arrows;
+		const auto turn = arrows ? hold.Arrows(now) : Arrow::Wait;
 		if (hold.GaveBack() && fightHeld) now.owner = Owner::Fight;
-		if (arrows && now.owner == Owner::Hold) { ++halts; now.owner = Owner::Nobody; } // "arrow key", with a stop
-		const Turn turn = hold.Take(now);
-		if (turn.what == Do::LetGo) { now.owner = Owner::Nobody; halts += hold.Stand(); }
-		if (turn.what == Do::Take) now.owner = Owner::Hold;
-		return turn;
+		if (turn == Arrow::TakeOver) { // "arrow key", with a stop for W and S
+			++(now.owner == Owner::Hold ? halts : ended);
+			now.owner = Owner::Nobody;
+		}
+		if (turn != Arrow::Wait) { ++steps; now.owes = false; }
+		const Turn taken = hold.Take(now);
+		if (taken.what == Do::LetGo) { now.owner = Owner::Nobody; halts += hold.Stand(); }
+		if (taken.what == Do::Take) now.owner = Owner::Hold;
+		return taken;
 	}
+	// A key that gives an order: F, Shift+Home or Ctrl+R.
+	void Order() { hold.Order(); now.owner = Owner::Other; }
 	Turn Press(bool Keys::* key) { down.*key = true; return Update(); }
 	Turn Release(bool Keys::* key) { down.*key = false; return Update(); }
 	Turn Begins(Owner owner) { now.owner = owner; return Update(); }
@@ -170,6 +177,119 @@ void Acting() {
 		play.now.owes = true;
 		const Turn fresh = play.Press(&Keys::away);
 		Check(fresh.what == Do::Take && fresh.pressed && play.hold.Stand(), "pressed afresh S takes over at once, crossing or not");
+	}
+}
+
+// F, Ctrl+R and Shift+Home beside a held arrow: the last pressed wins, as between W, S and the arrows.
+void ArrowHeld() {
+	{
+		Play play;
+		play.Press(&Keys::arrows);
+		play.Update();
+		Check(play.steps == 2, "a held arrow steps");
+		play.Order();
+		for (int update = 0; update < 50; ++update) play.Update();
+		Check(play.ended == 0 && play.steps == 2 && play.now.owner == Owner::Other, "an order given while it is held is not ended by it");
+		play.now.owner = Owner::Nobody;
+		play.now.owes = true;
+		play.now.ms = 1000;
+		play.Update();
+		play.now.ms = 1900;
+		play.Update();
+		Check(play.steps == 2 && play.now.owes, "nor is what came of it talked over");
+		play.now.owes = false;
+		play.Update();
+		Check(play.steps == 3, "told, the arrow still held walks on");
+	}
+	{
+		Play play;
+		play.Press(&Keys::arrows);
+		play.Order();
+		play.now.owner = Owner::Nobody;
+		play.now.owes = true;
+		play.now.ms = 5000;
+		play.Update();
+		play.now.ms = 5999;
+		play.Update();
+		Check(play.steps == 1, "a portal that does not answer");
+		play.now.ms = 6000;
+		play.Update();
+		Check(play.steps == 2, "holds it up as long as it does S");
+	}
+	{
+		Play play;
+		play.Order();
+		play.Update();
+		play.Press(&Keys::arrows);
+		Check(play.ended == 1 && play.steps == 1, "an arrow pressed after the order ends it at once");
+		play.now.owes = true;
+		play.Release(&Keys::arrows);
+		play.now.owes = true;
+		play.Press(&Keys::arrows);
+		Check(play.steps == 2 && !play.now.owes, "and one pressed before its outcome is known does not wait for that");
+	}
+	{
+		Play play;
+		play.Press(&Keys::arrows);
+		play.Order();
+		play.Update();
+		play.Release(&Keys::arrows);
+		play.Update();
+		Check(play.ended == 0 && play.now.owner == Owner::Other, "one that comes up meanwhile disturbs nothing");
+	}
+	{
+		Play play;
+		play.Press(&Keys::arrows);
+		play.Order();
+		play.before.arrows = false; // a second arrow added to the first
+		play.Update();
+		Check(play.ended == 1, "another arrow added counts as pressed");
+	}
+	{
+		// In the middle of a cast, when no order to walk may be given.
+		Play play;
+		play.Order();
+		play.now.casting = true;
+		play.Press(&Keys::arrows);
+		play.Update();
+		Check(play.ended == 0 && play.steps == 0, "an arrow pressed during a cast waits for it");
+		play.now.casting = false;
+		play.Update();
+		Check(play.ended == 1 && play.steps == 1, "and then ends what it was pressed after");
+		play.now.casting = true;
+		play.Press(&Keys::arrows);
+		play.before.arrows = false;
+		play.Update();
+		play.Order();
+		play.now.casting = false;
+		play.Update();
+		Check(play.ended == 1, "but not an order pressed after it");
+	}
+	{
+		Play play{.fightHeld = true};
+		play.Begins(Owner::Fight);
+		play.Press(&Keys::arrows);
+		play.Update();
+		Check(play.ended == 0 && play.steps == 0 && play.now.owner == Owner::Fight, "a fight whose key is held is not ended");
+		play.now.owner = Owner::Nobody;
+		play.now.owes = true;
+		play.Update();
+		Check(play.steps == 1, "the arrow pressed since goes on as soon as it is over");
+	}
+	{
+		Play play;
+		play.Press(&Keys::arrows);
+		play.Press(&Keys::toward);
+		play.hold.Ordered();
+		play.Release(&Keys::toward);
+		play.Update();
+		Check(play.halts == 1 && play.steps >= 2, "W that comes up gives back to the arrow at once");
+		play.Order();
+		play.hold.Drop();
+		play.now.owner = Owner::Nobody;
+		const int steps = play.steps;
+		play.Update();
+		Check(play.steps == steps, "and the stop key ends the arrow too");
 	}
 }
 
@@ -390,6 +510,7 @@ void Unread() {
 int main() {
 	WhoHasIt();
 	Acting();
+	ArrowHeld();
 	Casting();
 	Leaving();
 	Struck();

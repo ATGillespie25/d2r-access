@@ -4,6 +4,7 @@
 #include "play_command.h"
 
 #include <array>
+#include <bitset>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -38,6 +39,14 @@ public:
 	// meanwhile may bring it. ReleaseLost, every update, ends that hold once the key is up.
 	void Released(Command command, bool (*down)(uint32_t key));
 	bool Held(Command command) const;
+	// Whether a press as the loader reports it counts. One made out of play spends its key: the repeats of a key
+	// held on into play are no press there, whatever command they now have. A key held on gets no command in
+	// play until it has come up. Out of play every press counts.
+	bool Takes(uint32_t key, bool inPlay);
+	// Spends every key that is down, for a press nobody reported: a chat or a menu had the keyboard.
+	void Spend(bool (*down)(uint32_t key));
+	// A release as the loader reports it: the key is spent no more, unless it is still down.
+	void Unspend(uint32_t key, bool (*down)(uint32_t key));
 	// Asks the update to begin what the hold does, and takes that request, once. From Begin until it
 	// comes up the hold is one of those Latest chooses from.
 	// `arrow`: the way the arrows held with it point. Whether the key for away is held is known here.
@@ -51,9 +60,9 @@ public:
 	// The hold that has the character: the last one begun of those still down.
 	std::optional<HeldPress> Latest() const;
 	// Lets go of those whose key is no longer down though nobody said it came up: the
-	// window lost focus, or a menu took the keyboard.
+	// window lost focus, or a menu took the keyboard. The spent keys too.
 	void ReleaseLost(bool (*down)(uint32_t key));
-	void ReleaseHolds();
+	void ReleaseHolds(); // the spent keys stay spent
 
 	void Clear();
 
@@ -66,6 +75,7 @@ private:
 	size_t count_ = 0;
 	Command deferred_ = Command::None;
 	std::array<Hold, std::size(Holds) + std::size(Onces)> holds_{};
+	std::bitset<256> spent_; // by key code; Windows has no more of them
 	HoldStack stack_;
 	std::array<HeldPress, Capacity> begun_{}; // the oldest first
 	size_t beguns_ = 0;

@@ -22,12 +22,19 @@ void Register(const D2RL::PluginContext* context);
 void Reset() noexcept;
 
 // ---- every update, in this order ----
-// Takes in the keys that are down. True when the arrows have the character: they are held, and nothing
+// The arrows that count of those `down`. `plays`: the keys are play's, not a menu's or a text's.
+DirectionFrame::Arrows Count(DirectionFrame::Arrows down, bool plays);
+// Takes in the keys that are down. True when the arrows have the character: they are held, and neither W nor S
 // was pressed after them. Out of play every key held is let go of, until it is pressed again,
 // and a character that W or S had on its way is stopped.
 bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool inPlay, uint64_t now);
-// The arrows' turn: a step the way they point, when one is due. True when the character was sent.
-bool Step(const Lifecycle& state, uint64_t now);
+// The arrows' turn: what they were pressed after ends, what was pressed after them is waited for, and else a step the
+// way they point, when one is due. True when the character was sent. `casting`: as for Take.
+bool Arrows(const Lifecycle& state, bool casting, uint64_t now);
+// The command taken in this update, before it is carried out: an order goes before the arrows already held.
+void Pressed(Play::Command command);
+// Whether the character is about such an order: an arrow that comes up stops nothing then.
+bool Ordered();
 // After what the other keys began: W or S takes the character, gets it back once something else is done
 // with it, or lets go of it.
 // `casting`: a cast is under way, and an order to walk would be lost.

@@ -51,6 +51,10 @@ struct Context {
 	bool controlShift = false; // Ctrl and Shift are both down, which no binding can say
 };
 
+// Whether the keys play: no menu, no text being typed, no cinematic. A key pressed while they do not is no press
+// of play when they do again (Play::Requests::Takes).
+bool Plays(const Context& context);
+
 enum class HoldChange : uint8_t { None, Track, Begin, Once, End };
 
 struct Verdict {

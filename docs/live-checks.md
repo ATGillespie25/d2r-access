@@ -67,6 +67,11 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 6. In the inventory, Alt+S still sorts and Alt+A still clicks with Alt.
 7. Press Alt+R and walk with the arrows and with F: "Walking" or "Running", and the steps match. Restart: the choice is kept.
 8. Type a line of chat with F, Q and D in it. Nothing opens and nobody moves.
+9. In the inventory press Q, F or J, keep it down and close the inventory. Nothing is cast, used or named until you let go and press
+   again. The same with Ctrl+R after "repair all" at a smith, with an arrow first pressed in the inventory, and with a key held while
+   a conversation or a chat closes.
+10. Walk with F and hold End for two seconds: "Stopped", once, and Home still names the target. The same while you hold a skill key.
+    Hold Y: the weapons are swapped once.
 
 ## What came of an order
 
@@ -82,7 +87,9 @@ The log's `[act]` line after each gives the sign that was read. Report every "Re
 7. Strike a monster with F: no "Refused" while blows land. Without mana for the skill: "Refused".
 8. As a guest on a slow connection, repeat 1, 3 and 4. A "Refused" followed by "Used" or "Picked up" means that a second is
    too short there.
-9. Press F on a chest and at once an arrow, End or another F: nothing is said of the first.
+9. Press F on a chest and at once an arrow, End or another F: nothing is said of the first. Then hold an arrow and press F on a
+   chest a few steps off, the arrow still held: you walk to the chest, "Used" is heard, and then you walk on by the arrow.
+   The same with Ctrl+R and Shift+Home. Let go of the arrow on the way: you still get there.
 10. Use a well and a lever: "Arrived" and the name, unless something changed.
 
 ## W and S
@@ -109,6 +116,7 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
     The character stands still as soon as it opens, not a screen farther on. The same when you switch to another window.
 12. Choose a way out and hold W. Beside it press F, W still held: only the new area's name is said, and you stand still. The
     same with S held: it goes on.
+    Then hold W to a way out past a few monsters and tap a skill at them: each is named and struck, and you go on to the way out.
 13. Hold W beside a chest and press F: "Used" is heard to its end, and nothing after it. Hold S near enemies and press F at a
     portal that is slow or refuses: about a second later you are backing away again.
 14. Hold a skill key, then S in the middle of a blow, and hold S while monsters are hitting you. The direction is said at once, and you
@@ -152,6 +160,7 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
    side it lands on ever a surprise?
 9. **Backing away.** Hold S and tap an attack: it casts and you go on backing away. How long do you stand? Tap Blizzard: it lands on the target.
 10. **When it can't be.** Cast with no mana and in town: "Refused" once, within about a second. With nobody about: "No enemies".
+    Tap an attack with nobody about while something else is being said: "No enemies" cuts in.
     Hold an attack until the mana is gone: "Refused" once, and the arrows walk again. The same with a corpse skill. "Refused" while mana is left is a bug.
 11. **Under blows.** Let several enemies hit you and tap the key. The cast must still come. "Refused" here is a bug.
 12. **Quick Cast on,** press F1 with nobody about: "No enemies", and no cast is heard. Kill with a quick cast, and with poison: "Dead" as it happens.
@@ -159,6 +168,7 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
 14. As a guest in a friend's game, repeat 2, 5 and 9. If "Refused" is said though the cast came, the connection is slower than our half second.
 15. **Skills with a target of their own.** Telekinesis at a chest, a potion and an enemy chosen with the scanner; Taunt with nothing chosen; Iron Golem at a
     metal item on the ground; Enchant with a friend chosen, and with none. Each acts on what was chosen, or says why not.
+    Telekinesis at a town portal and at stairs: "Refused" and the name, and nobody goes anywhere. At a waypoint its menu opens.
 16. **Click a skill** in Alt+S's list with A, with the command log on (`access-actions log on`): the number of the `game command` line would let us give
     back a skill that is on no key.
 
@@ -223,7 +233,8 @@ Settings that were never touched take the new defaults by themselves.
 6. **Gold:** pick up several piles in a row. One "450 gold", about two seconds after the last.
 7. **Quiet places:** walk past townsfolk, items and named places. Nothing is said, and the area's own name still is. If
    items are still named as the controller's own target passes over them, say whether that helps.
-8. **Bosses:** Rakanishu or Blood Raven. The life at 75, 50, 25 and 10 percent, then "Dead" and the name.
+8. **Bosses:** Rakanishu or Blood Raven. The life at 75, 50, 25 and 10 percent, then "Dead" and the name, once. Kill one with a held
+   skill key, one with poison while walking up to it with W or Shift+Home, and let a friend kill one: once each time.
 9. **Mercenary and friends:** let the mercenary fall under a quarter, then die: "Mercenary 22", "Dead, Mercenary". A
    friend under a quarter: their name and "life 22", once. Go through your companions: name, direction, distance, and life
    if below half.

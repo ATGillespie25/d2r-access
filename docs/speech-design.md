@@ -298,7 +298,7 @@ Pressing again:
 ### 10.2 Actions
 
 The start says the target's name alone; the key already said the verb. Then one outcome: **token, name.**
-Outcomes cut in, except during a held attack, where they wait.
+Outcomes cut in. Of a held attack only the first words that answer its press do; the rest waits.
 
 - **Accepted:** "Akara." Silent if named in the last 2 seconds, that is when a key chose it so lately.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area.
@@ -331,7 +331,8 @@ Said, in order of claim on the ear:
 3. **Target dead, stopping** (setting): "Dead, Fallen."
 4. None left: "No enemies", once, in place of "Dead".
 5. A champion, unique or boss coming on screen: "Unique, Rakanishu, up." Once each.
-6. Boss life falling through 75, 50, 25 and 10: "Andariel, 48 percent" (`bossLife`), then "Dead, Andariel."
+6. Boss life falling through 75, 50, 25 and 10: "Andariel, 48 percent" (`bossLife`), then "Dead, Andariel." A death
+   is said once, by whichever part of the mod sees it first.
 
 Merged: life with mana, drops within a second, effects beginning together, and gold until the fight ends.
 

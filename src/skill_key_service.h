@@ -28,6 +28,8 @@ void Drop();
 
 // A cast was given and is not over: a key that walks waits for it.
 bool Busy();
+// No press is being answered: none goes on while its key is held, none waits to be cast.
+bool Idle();
 // The hand still holds what a skill key put there: a blow of its own skill waits.
 bool Owes(NativeActions::Hand hand);
 // A key of the game's own put `skill` into a hand: it stays there.

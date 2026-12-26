@@ -48,6 +48,13 @@ struct Turn {
 	bool begin = false;   // Take: a hold from the start, not one that resumes
 };
 
+// What a held arrow does in this update.
+enum class Arrow : uint8_t {
+	Wait,     // another key's order, pressed after it, has the character, or a cast or a held fight does
+	Step,     // the character is free
+	TakeOver, // it was pressed after what is under way, which ends
+};
+
 class Hold {
 public:
 	// ---- who has the character ----
@@ -56,6 +63,10 @@ public:
 	// Out of play every key is let go of until it is pressed again. True when the hold had the character on its
 	// way, which is then to be stopped.
 	bool Leave(bool ours);
+	// While the arrows have it, before what the other keys begin. `owner` Fight: what an arrow does not end.
+	Arrow Arrows(const Now& now);
+	// A key that gives an order was pressed: it comes after any arrow already held.
+	void Order() { arrow_ = false; }
 	// After what the other keys began.
 	Turn Take(const Now& now);
 	void Drop();
@@ -121,6 +132,7 @@ private:
 	Keys pressed_;
 	Key doing_ = Key::None;
 	Key late_ = Key::None; // pressed during a cast, and still to have its turn
+	bool arrow_ = false;   // an arrow was pressed, and what was under way has not ended for it yet
 	uint64_t session_ = 0;
 	int level_ = 0;
 	Body body_ = Body::Unknown;
