@@ -133,7 +133,7 @@ The `[footsteps] summary` counts it as `pushing=`. Unverified live.
 
 Thirty-seven pure policy checks cover a sustained stall, immediate subcell resumption, slow
 movement, NPC interleaving, action animations, missing data, identity changes,
-long gaps and reset. Build and live verification are recorded in `STATUS.md`.
+long gaps and reset. Build and live verification are recorded in `docs/history/status-upstream.md`.
 The native hook targets the HD sound event; classic graphics/audio coverage is
 not established. It detects stationary walking footfalls, not the identity of
 the obstacle. It does not provide a map landmark or route to a destination.
@@ -148,7 +148,7 @@ intervals, with no stalled decisions. This establishes real boundary-parallel
 motion, not repeated stationary footsteps. The exact analog stick angle was not
 recorded. The filter remains unchanged; Ctrl+T now describes actual recent
 screen movement before its straight-ray readings. See [the map analysis and
-replayed regression](radar-map-fidelity.md). Live stationary suppression remains
+replayed regression](history/radar-map-fidelity.md). Live stationary suppression remains
 unverified.
 
 ## Footstep volume (2026-10-13)

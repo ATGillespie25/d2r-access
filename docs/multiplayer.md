@@ -93,7 +93,7 @@ the direct-join modal are excluded. Native text editing and horizontal dropdown
 changes keep their own input handling. Set `[menu_navigation] enabled = false`
 to restore the loader's original travelling cursor in this menu.
 
-Build/test and live validation results are recorded in `STATUS.md`. A local
+Build/test and live validation results are recorded in `docs/history/status-upstream.md`. A local
 menu check does not establish that a second player can connect from another
 network. On 2026-09-23 the user confirmed short-press navigation, activation,
 retained checkbox focus and state announcements. Live logs also confirmed

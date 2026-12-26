@@ -1,7 +1,7 @@
 # Quest landmarks on the D2R automap
 
 Research, 2026-09-24. Local game: D2R 3.3.93787. No navigation behavior changed.
-See [discovery research](automap-discovery-research.md) for the separate question
+See [discovery research](history/automap-discovery-research.md) for the separate question
 of reading which terrain and objects the native automap has revealed.
 
 ## Finding

@@ -1,11 +1,9 @@
 # Game and plugin architecture
 
-Source survey, 2026-10-03, local `keyboard-local` checkout. This is a map of the
-current implementation and the game structures it reads. Feature documents
-retain their detailed evidence and validation history. Start with the
-[workspace handoff](../../HANDOFF.md) and [status](../STATUS.md) for current work.
-The older maintainer guide and
-older sections of the ledger describe earlier controller implementations.
+Source survey by the previous maintainer, 2026-10-03. This is a map of the
+implementation and the game structures it reads. Feature documents retain their
+detailed evidence and validation history. Current work is in [status](../STATUS.md),
+and where the design is heading is in [target design](target-design.md).
 
 ## Runtime boundaries
 
@@ -215,10 +213,8 @@ label when adding wording, including its disk restore path.
 
 Tests in `tests/` generally exercise pure policy or production native readers
 against synthetic memory layouts. They prove those paths, not live game speech
-or a new offset on another build. `CMakeLists.txt` registers the suites. The local
-`build.ps1` runs four compilers at BelowNormal priority and deploys in POST_BUILD;
-check that the game is closed before building. Machine-specific scripts remain
-local. Never commit or push simply because a task has finished.
+or a new offset on another build. `CMakeLists.txt` registers the suites. Building
+and running them is covered in [testing](testing.md).
 
 ## Additions integrated from upstream — 2026-10-03
 
@@ -229,5 +225,5 @@ presets supplement live units while preserving the local level-wide read and
 map memory. Boss life (`boss_life_service`) and optional growls/reach cues add
 combat information. Inventory hand/socket and arrival readers add feedback to
 the existing interaction path. Skill-tree table names can speak before the
-matching tooltip renders. [Merge review](upstream-2026-10-03.md) records scope,
+matching tooltip renders. [Merge review](history/upstream-2026-10-03.md) records scope,
 deferred replacements and validation.

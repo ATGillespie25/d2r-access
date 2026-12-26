@@ -407,7 +407,7 @@ Grid-query tests cover occupied/empty/unknown, invalid cells, hidden widgets and
 fault containment. Interaction tests simulate delayed descriptions, movement to
 another occupied cell, return to an empty cell, and complete coordinate-free speech.
 The existing native UI and gameplay tests cover archetype selection and lifecycle
-integration. Build/test results are recorded in `STATUS.md`.
+integration. Build/test results are recorded in `docs/history/status-upstream.md`.
 
 ## Requirements the character does not meet (2026-09-25)
 

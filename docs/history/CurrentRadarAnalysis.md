@@ -51,7 +51,7 @@ RadarService::Tick (50 ms poll, gameplay/UI/lifecycle gates)
 | Manual inspection | `src/radar_readout.cpp`, service `Dump` | Ctrl+T reports original physical clearance and captures a local map |
 
 Offsets above were already derived from this installed D2R 3.3.93787 binary and
-guarded with 19 function fingerprints. See [native evidence](sonar-radar.md).
+guarded with 19 function fingerprints. See [native evidence](../sonar-radar.md).
 No new offsets were inferred from historical repositories during this audit.
 
 ## Coordinate contract

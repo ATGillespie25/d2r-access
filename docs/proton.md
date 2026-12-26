@@ -96,7 +96,7 @@ gives the game — that earlier start went on to the main menu and character sel
 Later the same day, Play-button starts hit the modal again despite a fresh date, a forced
 `--validate`, an interactive vanilla session that refreshed Battle.net cache files, and an A/B
 with a release-tagged launcher; the remaining state the check wants is not isolated yet (see
-STATUS). The date in `Settings.json` alone is not it. A plugin/launcher `development build`
+`docs/history/status-upstream.md`). The date in `Settings.json` alone is not it. A plugin/launcher `development build`
 label only skips the update check and names the build; it does not choose a server — `TEST -
 localhost` in `blz-log.txt` is the loader-hosted game's BGS environment.
 A fresh Proton prefix reproduced the modal as well (2026-11-09): the launcher's validation

@@ -1,4 +1,4 @@
-# Tutorial for a new character (built 2026-10-21; played by testers, see their tutorial list in STATUS)
+# Tutorial for a new character (built 2026-10-21; played by testers, see their tutorial list in `docs/history/status-upstream.md`)
 
 The user's idea: when a new character enters the game, a hands-on tutorial teaches the mod's
 commands, above all how to find your way with the radar and the scanner, through the Den of Evil,
@@ -10,7 +10,7 @@ when the mod sees it done.
 - Works with the **controller** as well as the keyboard: every step has both texts.
 - The tutorial teaches **walking yourself**: scanner, route, beacon, radar. The user finds keyboard
   play too automatic (D walks up to things, H, Shift+Home and Ctrl+R walk for you), so the steps
-  never rely on those (PRINCIPLES §9, player agency); the keyboard's farewell names H and Shift+Home
+  never rely on those; the keyboard's farewell names H and Shift+Home
   once, as shortcuts.
 - **Two sounds**, made for it: `sounds/one shot sounds/tutorial/message.ogg` (two soft notes: a
   message begins) and `step done.ogg` (a rising arpeggio). Sine partials with a soft attack, peak

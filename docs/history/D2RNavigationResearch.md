@@ -142,7 +142,7 @@ lookup and unloading. Logical rooms have rectangles and adjacency, but their
 internal collision can be freed when inactive. A local complete graph is possible
 without an external process; a complete unexplored level is **not established**.
 Reading neighboring active rooms is sufficient for the local PoC. No room
-creation or automap reveal call is needed. [Native lifetime evidence](sonar-radar.md).
+creation or automap reveal call is needed. [Native lifetime evidence](../sonar-radar.md).
 
 The installed `AutoMapHD.json` is a rendering widget, not a walkability service.
 Classic D2BS `AutomapCell` contains a drawable cell ID, pixel coordinates and

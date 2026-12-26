@@ -8,7 +8,7 @@ interpolated-path approach in [radar-precision.md](radar-precision.md).
 
 **Follow-up:** the user rejected this build's audible result too. The 08:26
 session had no retries but retained geometry chatter. See
-[structural object filtering](radar-object-filtering.md) for the subsequent fix
+[structural object filtering](../radar-object-filtering.md) for the subsequent fix
 and current validation; the results below describe this historical revision.
 
 ## Evidence from the game

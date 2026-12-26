@@ -110,7 +110,7 @@ void RemovePlayerPresence(Radar::World& world, Diagnostics& detail) {
 	const auto footprint = [&](int dx, int dy) { return world.bodyPattern != 0 && (cross || dx == 0 || dy == 0); };
 	const auto presence = [&](int dx, int dy) { return (dx == 0 && dy == 0) || (cross && (dx == 0 || dy == 0)); };
 	// The live client can stop with its complete stamp displaced from Path's
-	// integer cell (docs/computer-use-radar-check.md). Infer its origin only
+	// integer cell (docs/history/computer-use-radar-check.md). Infer its origin only
 	// from one complete native player shape overlapping the reported cell.
 	// Targets at Path+0x10/+0x12 are not authoritative stamp coordinates.
 	constexpr uint16_t Player = 0x80, Missile = 0x40, Monster = 0x100;

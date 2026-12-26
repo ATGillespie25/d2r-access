@@ -1003,7 +1003,7 @@ menu. The user also took his keyboard keys (Ctrl+G radar, Ctrl+R retreat, Ctrl+U
 Ctrl+V exit finder). Rejected: keeping main's pad behavior beside his under a switch.
 The keyboard is judged to have too many keys (~60). Planned: one shortcut menu listing every mod
 action, rebindable or unbound, reachable from the pad too; toggles and duplicates unbound by
-default. Main's features he had dropped were restored (STATUS, 2026-10-03).
+default. Main's features he had dropped were restored (`docs/history/status-upstream.md`, 2026-10-03).
 
 ## 2026-10-02 — Ranged attacks name every monster the auto-target picks
 
@@ -1053,7 +1053,7 @@ cannot read which ones are activated. `docs/death-place.md`.
 
 The user found Lut Gholein too big to find the NPCs and asked for tavern/smithy-style places and an
 unlimited NPC range, **only in town**; outside, the scanner stays as it was. The game names no
-district: each town is one Levels.txt level built from one LvlPrest map (`docs/map-landmarks.md`),
+district: each town is one Levels.txt level built from one LvlPrest map (`docs/history/map-landmarks.md`),
 so "taberna" or "herrería" would be names the mod made up, and were turned down. The NPCs who run
 those places are the real landmarks. In towns the scanner now lists every NPC the level's presets
 place once, from anywhere, once it has been seen. It shows the loaded unit if there is one, else its
@@ -1087,7 +1087,7 @@ fingerprints. Tables hold the 1.4.0 hashes only, since the package always carrie
 ## 2026-09-26 — Loader 1.3.1-beta adopted, PluginSDK kept at 0.2.0
 
 The user asked to move to the new loader without breaking the mod. 1.3.1-beta keeps plugin ABI 4,
-and the unchanged plugin passes every layout check on it (offline and live, `STATUS.md`), so the
+and the unchanged plugin passes every layout check on it (offline and live, `docs/history/status-upstream.md`), so the
 plugin was not rebuilt. SDK 0.3.0 was turned down for now: it raises `LifecycleServiceRequiredSize`
 from 40 to 56 bytes, so the 13 services that check it would refuse to start on a 1.3.0 loader,
 which the earlier friends' packages carry. It adds nothing the mod uses. Its one breaking change,
@@ -1252,6 +1252,6 @@ player perceives passively. Implemented behavior: `docs/quests.md` ("Automatic a
 D2RLoader plugin + PRISM in-process, speech on its own thread (PRISM/NVDA `speak` blocks
 300-800 ms), native widget text read via D2RCore's slot table, `d2rloader.toml` must set
 `text_locale = "esES"`, and `D2R.exe`'s `.text` is Arxan-encrypted on disk so the plugin dumps live
-code instead of relying on static RE. Already recorded in detail in `STATUS.md` (Hard-won facts)
+code instead of relying on static RE. Already recorded in detail in `docs/history/status-upstream.md` (Hard-won facts)
 and `AGENTS.md` (Rules / Hard-won facts) — this entry only marks that those were 2026-09-14/15
 decisions, not new information.

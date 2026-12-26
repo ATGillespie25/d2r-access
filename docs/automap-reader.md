@@ -6,7 +6,7 @@ Read-only access to the cells the stock D2R automap has drawn, for a later
 walk, unit-tested), `src/native_automap.{h,cpp}` (live read) and
 `src/automap_service.{h,cpp}` (the `access-automap` console command). Nothing
 reads it for navigation yet. This supersedes the native-layout parts of
-[the discovery research](automap-discovery-research.md).
+[the discovery research](history/automap-discovery-research.md).
 
 Target: D2R 3.3.93787, image base `0x140000000`. The addresses are live RVAs.
 They were read from the live `.text` in `re/D2R.rebuilt.exe` and cross-checked

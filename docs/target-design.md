@@ -1,0 +1,50 @@
+# Target design
+
+How this fork is meant to play. "Decided" is the owner's call. "Proposed" is ours to argue about and has not
+been agreed. Dates are when a decision was made.
+
+## Decided, 2026-12-25
+
+- The scanner is the main way to play: pick a target, then act on it. Sighted players work the same way,
+  only with a mouse.
+- Pathfinding is parity, not automation. A click walks around obstacles for everyone else.
+- Walking uses known ground: explored, or what would be on screen. A setting, off by default, allows routes
+  through ground nobody has seen.
+- The player hears with one ear, so stereo position carries nothing on its own.
+- Ambient cues are for enemies, loot and similar. Radar, wall sounds and beacons are not needed for play.
+- Quick jumps to the nearest thing of a kind: player, enemy, loot, area transition and perhaps unexplored
+  space.
+- Multiplayer means D2RLoader's TCP/IP mode, with friends running the same versions.
+- Keyboard first. Commands do not know which device triggered them, so the pad can reuse them, on the buttons
+  that radar and beacon give up.
+
+## Where the code is now
+
+Surveyed 2026-12-25 by reading, not in a live game.
+
+- A category scanner exists, with Page Up and Page Down, and it can already walk to its selection.
+- There are three separate selections: the scanner's, the combat lock that Tab moves, and the pick list on
+  comma, period and brackets. Attack ignores what the scanner selected, and so does the "use" key.
+- Attacks, skills and interaction go to a unit by type and id through the game's own commands. Nothing needs
+  the mouse.
+- The pad can scan, but cannot walk to, attack or use what it scanned.
+- Left and right are carried by pan alone in every positional cue.
+- The mod's own walking and attacking have no recorded multiplayer test.
+
+## Proposed
+
+1. One current target. Every way of choosing sets it, and every action reads it.
+2. A jump selects the nearest of its kind and speaks it. Pressing it again goes to the next nearest. It never
+   moves the character, because looking must be safe.
+3. One act key does the natural thing: attack an enemy, pick up loot, use an object, talk, take an exit, walk
+   to a player. A second key only walks there.
+4. Every action reports its outcome: arrived, blocked, out of reach or target lost.
+5. The target survives being out of sight for a moment, and never silently changes to another one.
+6. Cues replace left and right with something one ear can tell apart. The encoding needs listening tests.
+
+## Open
+
+- How much combat the mod plays. Inherited code chases, keeps range and falls back by itself while a key is
+  held. That goes further than a mouse click does.
+- Following a friend continuously, or only walking to where they are.
+- Whether the radar code is removed or just left off once the new model has proved itself.

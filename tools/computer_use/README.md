@@ -98,7 +98,7 @@ python -B tests/computer_use_tests.py
 Tests mock all input calls. They cover target/focus guards, duration limits,
 release after failures, held modifiers, scroll limits and PNG pixels/checksums.
 The live smoke test covered capture, mouse menus/scrolling, all four movement
-bindings and Ctrl+T: [measurements](../../docs/computer-use-radar-check.md).
+bindings and Ctrl+T: [measurements](../../docs/history/computer-use-radar-check.md).
 
 Implementation references: Windows [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)
 and [BitBlt](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-bitblt).

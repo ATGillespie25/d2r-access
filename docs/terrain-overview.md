@@ -10,7 +10,7 @@ places the scanner has already logged here.
 
 This is not restricted to the revealed automap. Generated room geometry and
 neighbour data can describe places not yet discovered; the streamed-room history
-is not verified native visibility. See [automap discovery research](automap-discovery-research.md).
+is not verified native visibility. See [automap discovery research](history/automap-discovery-research.md).
 
 > Blood Moor, centre, 22 percent explored. northeast: edge at 35 units, unexplored
 > from 15 units. southeast: edge at 30 units, unexplored from 10 units. southwest:
@@ -73,7 +73,7 @@ revealed or written.
 | Rooms of bordering levels | the near list `RoomEx+0x10/+0x18`, the same test `ReadBorders` uses |
 | Level names | the game's own Levels table (`NativeEntities::LevelName`) |
 | Sides | `TerrainOverview::SideSteps` — one world axis each; screen placement by `Radar::ScreenOffset` (projection `0x334DB0`) |
-| Landmarks | `TerrainService::KnownPlaces` for the level, the scanner's own store (`docs/map-landmarks.md`) |
+| Landmarks | `TerrainService::KnownPlaces` for the level, the scanner's own store (`docs/history/map-landmarks.md`) |
 
 Explored terrain is tracked by `ExploredRooms::Memory`: every 250 ms
 (`5 * Radar::PollMs`) the rooms the game keeps streamed are recorded per level

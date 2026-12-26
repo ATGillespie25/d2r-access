@@ -7,7 +7,7 @@ offline Barbarian in Rogue Encampment, level 1. User put the game in the foregro
 and left the controller idle. Python desktop tools used normal Windows input and
 captured the 2560×1440 game client. No game-memory writes were used.
 
-[Tool instructions and bindings](../tools/computer_use/README.md).
+[Tool instructions and bindings](../../tools/computer_use/README.md).
 Game log session began at **18:59:56 local**. Times below are local (UTC−3);
 `actions.jsonl` and PNG names use UTC. The game stayed in camp throughout.
 
@@ -90,7 +90,7 @@ position. Collision still uses the native integer cells. Complete fingerprints
 for the fixed-point constructor/setter increased the reader checks to 19.
 The 20:43:49 load succeeded; Ctrl+T recorded fractional positions and navigation
 events. Thirteen suites / 818 checks passed at that revision. The detailed
-derivation is in [the sonar document](sonar-radar.md#fractional-motion-source).
+derivation is in [the sonar document](../sonar-radar.md#fractional-motion-source).
 
 ### False wall from the player's displaced stamp
 

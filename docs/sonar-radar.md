@@ -14,9 +14,9 @@ Implemented 2026-09-15 for installed D2R 3.3.93787 / D2RCore 1.2.1-beta.
 **Current revision (2026-09-16):** live room reads remain confirmed; geometry
 changes now include finite wall recesses/returns, current exits are no longer
 vetoed by a continued-motion forecast, and Ctrl+T reports actual recent movement.
-See [native map fidelity](radar-map-fidelity.md). New-version listening validation
+See [native map fidelity](history/radar-map-fidelity.md). New-version listening validation
 is pending; earlier reaction-model findings below are historical where noted.
-The user's `docs/sonar-radar-implementation-spec.md` v2 is the design source.
+The user's `docs/history/sonar-radar-implementation-spec.md` v2 is the design source.
 Its referenced `RADAR_ANTISPAM_STABILITY_SPEC.md` was not present in this workspace;
 the initial state/movement rules came from v2. **The user explicitly replaced
 movement-relative directions with fixed screen/left-stick directions on
@@ -58,7 +58,7 @@ map has been established. How many logical rooms exist before exploration also
 requires a live snapshot. These additional fields are research findings only;
 the radar continues to read active collision grids without invoking room creation.
 
-The engine automap is a rendering layer (see [map landmarks](map-landmarks.md)),
+The engine automap is a rendering layer (see [map landmarks](history/map-landmarks.md)),
 not a menu tree of traversable cells. The collision grid is the useful source
 for this first radar. No generated-map runtime or extra shipped native dependency
 was added. Audio uses the Windows system waveform API.
@@ -138,7 +138,7 @@ Controlled movement reproduced a stopped player at (4463,4614) with its complete
 native cross centered at (4464,4614). The old removal left the center's NO_PATH
 marker behind, giving down/right zero clearance. A 250 ms down input then moved
 to (4466,4617), confirming a false obstruction. The raw cross and movement are
-recorded in [the computer-use checks](computer-use-radar-check.md).
+recorded in [the computer-use checks](history/computer-use-radar-check.md).
 
 If the reported cell contains player footprint `0x80` but lacks its expected
 presence marker, the adapter searches only overlapping native shapes within
@@ -296,7 +296,7 @@ Inspect the latest session in `d2rloader/logs/d2r-access.log`:
 The latest shared-workspace build passes 21 CTest suites / **1038 checks**,
 including concurrent menu work. Radar/footsteps cover **655 checks**: 300
 radar/audio, 141 current-passage/occupancy guidance, 65 native-world/config, 12 radar UI,
-14 playback-timing, 40 [state/delivery](radar-state-delivery.md), 46 geometry/readout and 37
+14 playback-timing, 40 [state/delivery](history/radar-state-delivery.md), 46 geometry/readout and 37
 [stalled-footstep](footsteps.md) checks.
 Coverage includes all four fixed stick axes at rest and after turns, symmetric
 body and point depths in eight directions, crossroads, narrow shoulder gaps
@@ -393,7 +393,7 @@ to navigate reliably in combat. The log contains 538 emitted changes, including
 55 opening-to-blocking pairs under one second. Terrain acquisition continued
 through entry into Blood Moor. Investigation, Kirandur corrections, native actor
 evidence and the implemented response are recorded in
-[kirandur-radar-comparison.md](kirandur-radar-comparison.md).
+[history/kirandur-radar-comparison.md](history/kirandur-radar-comparison.md).
 
 The latest reaction/occupancy build needs the controller test above. Future actor
 motion, animation locks, room streaming, every act's collision flags and perceived
@@ -405,6 +405,6 @@ a different patch requires revalidation.
 Generated events now retain an ID and origin through queueing, replacement,
 submission and completion/cancellation. The 20:18 live session verified four
 navigation cue chains, including an opening queued behind a blocking cue.
-See [radar-event-log.md](radar-event-log.md) for fields, timestamps and limitations.
+See [history/radar-event-log.md](history/radar-event-log.md) for fields, timestamps and limitations.
 This adds observability; it does not change navigation thresholds or resolve the
-movement discrepancies in [the computer-use check](computer-use-radar-check.md).
+movement discrepancies in [the computer-use check](history/computer-use-radar-check.md).
