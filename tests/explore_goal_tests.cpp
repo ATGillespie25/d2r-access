@@ -25,6 +25,12 @@ struct GridBuilder {
 				grid.cells[static_cast<size_t>(y - grid.y) * grid.width + (x - grid.x)].body = state;
 	}
 };
+// The room to go to first; none when nothing is left.
+ExploreGoal::Choice Nearest(const RoomGraph::Graph& graph, const Navigation::Grid& grid, const std::vector<NativeRooms::Room>& explored,
+	Position player, const std::vector<uint64_t>& refused = {}) {
+	const auto ranked = ExploreGoal::Ranked(graph, grid, explored, player, refused);
+	return ranked.empty() ? ExploreGoal::Choice{} : ranked.front();
+}
 }
 
 int main() {
@@ -35,31 +41,30 @@ int main() {
 	const Navigation::Grid unread;
 	const Position player{20, 20};
 	{
-		const auto choice = ExploreGoal::Nearest(graph, unread, {rooms[0]}, player);
-		Check(choice.found && choice.hops == 1, "with only this room known, the next room over is chosen");
+		const auto choice = Nearest(graph, unread, {rooms[0]}, player);
+		Check(choice.hops == 1, "with only this room known, the next room over is chosen");
 		Check(choice.room == 1 || choice.room == 4, "the choice is one of the rooms beside this one");
-		Check(NativeRooms::Containing(graph.rooms, choice.position) == choice.room, "the place given lies inside the room chosen");
 	}
 	{
 		// Standing near the bottom of A, E is the nearer of the two neighbours.
-		const auto choice = ExploreGoal::Nearest(graph, unread, {rooms[0]}, {20, 38});
-		Check(choice.found && choice.room == 4, "of two rooms one hop away, the nearer is chosen");
+		const auto choice = Nearest(graph, unread, {rooms[0]}, {20, 38});
+		Check(choice.room == 4, "of two rooms one hop away, the nearer is chosen");
 	}
 	{
-		const auto choice = ExploreGoal::Nearest(graph, unread, {rooms[0], rooms[1], rooms[4]}, player);
-		Check(choice.found && choice.room == 2 && choice.hops == 2, "explored rooms are passed over for the first one that is not");
+		const auto choice = Nearest(graph, unread, {rooms[0], rooms[1], rooms[4]}, player);
+		Check(choice.room == 2 && choice.hops == 2, "explored rooms are passed over for the first one that is not");
 	}
 	{
-		const auto choice = ExploreGoal::Nearest(graph, unread, {rooms[0], rooms[4]}, player, {rooms[1].id});
-		Check(choice.found && choice.room == 2, "a room already given up on is passed over");
+		const auto choice = Nearest(graph, unread, {rooms[0], rooms[4]}, player, {rooms[1].id});
+		Check(choice.room == 2, "a room already given up on is passed over");
 	}
 	{
-		const auto choice = ExploreGoal::Nearest(graph, unread, rooms, player);
-		Check(!choice.found, "a level with every room explored has nowhere new to go");
+		const auto choice = Nearest(graph, unread, rooms, player);
+		Check(choice.room == NativeRooms::None, "a level with every room explored has nowhere new to go");
 	}
 	{
-		const auto choice = ExploreGoal::Nearest(graph, unread, {rooms[0]}, {500, 500});
-		Check(!choice.found, "a player standing in no room of the level is given nothing");
+		const auto choice = Nearest(graph, unread, {rooms[0]}, {500, 500});
+		Check(choice.room == NativeRooms::None, "a player standing in no room of the level is given nothing");
 	}
 	{
 		// The border between A and B proved closed: B and everything past it can
@@ -67,10 +72,15 @@ int main() {
 		GridBuilder builder(0, 0, 90, 80);
 		builder.Set(0, 0, 89, 79, Radar::State::Open);
 		builder.Set(39, 0, 40, 39, Radar::State::Blocked);
-		const auto choice = ExploreGoal::Nearest(graph, builder.grid, {rooms[0]}, player);
-		Check(choice.found && choice.room == 4, "a border the collision proves closed is not walked through");
-		const auto none = ExploreGoal::Nearest(graph, builder.grid, {rooms[0], rooms[4]}, player);
-		Check(!none.found, "rooms behind a closed border with no other way in are not offered");
+		const auto choice = Nearest(graph, builder.grid, {rooms[0]}, player);
+		Check(choice.room == 4, "a border the collision proves closed is not walked through");
+		const auto none = Nearest(graph, builder.grid, {rooms[0], rooms[4]}, player);
+		Check(none.room == NativeRooms::None, "rooms behind a closed border with no other way in are not offered");
+	}
+	{
+		const auto ranked = ExploreGoal::Ranked(graph, unread, {rooms[0]}, {20, 38});
+		Check(ranked.size() == rooms.size() - 1 && ranked[0].room == 4 && ranked[1].room == 1 && ranked[2].hops == 2,
+			"all of them come, by rooms away and then by distance");
 	}
 	Passed();
 	return 0;

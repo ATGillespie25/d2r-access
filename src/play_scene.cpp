@@ -90,6 +90,14 @@ bool SayAbsent(const CurrentTarget::Tracked& target) {
 	return true;
 }
 
+std::vector<CombatTarget::Candidate> Monsters(const Scene& scene) {
+	auto ranked = CombatTarget::Rank(scene.world, scene.grid, scene.entities);
+	std::erase_if(ranked, [&](const CombatTarget::Candidate& monster) {
+		return !CombatTarget::OnScreen(scene.world.player, monster.entity.position);
+	});
+	return ranked;
+}
+
 // Walking steps to a thing: its own cells carry its collision, so the count is
 // the fewest steps to any cell within `margin` of it. -1 when none is reached.
 int Steps(const Navigation::Grid& grid, Position position, int margin) {

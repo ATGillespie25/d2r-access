@@ -688,6 +688,12 @@ void LogUnfolded(const EntityRadar::Entity& entity, uint32_t classId) {
 	AsyncLog::InfoF(g_logContext, "[exit] unit=%u object=%u opened: to=%u \"%s\" at=%.0f,%.0f",
 		entity.id, classId, entity.destinationLevel, entity.name.c_str(), entity.position.x, entity.position.y);
 }
+// The game gives all five seals one label; the number tells them apart.
+std::string SealName(const std::string& label, uint8_t seal) {
+	char text[512]{};
+	std::snprintf(text, sizeof text, Strings::Current().sealNumbered, label.c_str(), static_cast<int>(seal));
+	return text;
+}
 bool ReadObject(uintptr_t unit, uintptr_t room, const Tables& tables, uint64_t session, EntityRadar::Entity& entity) {
 	uint32_t mode = 0, classId = 0;
 	if (!Peek(unit + UnitMode, mode) || mode >= ObjectModeCount || !Peek(unit + UnitClass, classId) || classId >= tables.objectCount
@@ -695,7 +701,9 @@ bool ReadObject(uintptr_t unit, uintptr_t room, const Tables& tables, uint64_t s
 	const uintptr_t row = tables.objects + classId * ObjectStride;
 	// A seal is counted in every mode: the open ones are what the count is made of.
 	const uint8_t seal = Generated::SealOrdinal(classId);
-	if (seal) QuestSeals::Observe(session, seal, mode != ObjectNeutral);
+	if (seal && mode != ObjectNeutral)
+		QuestSeals::ObserveOpened(session, {seal, entity.position, SealName(UiText::Clean(Localization::Text(CString(row + ObjNameKey, MaxKeyBytes))), seal)});
+	else if (seal) QuestSeals::Observe(session, seal, false);
 	if (classId == RogueFountainClass) {
 		entity.kind = EntityRadar::Kind::Object;
 		entity.category = EntityRadar::Category::Interactable;
@@ -817,9 +825,7 @@ bool ReadObject(uintptr_t unit, uintptr_t room, const Tables& tables, uint64_t s
 		entity.seal = seal;
 		entity.worldName = entity.name;
 		entity.nameKey.clear();
-		char text[512]{};
-		std::snprintf(text, sizeof text, Strings::Current().sealNumbered, entity.worldName.c_str(), static_cast<int>(seal));
-		entity.name = text;
+		entity.name = SealName(entity.worldName, seal);
 	}
 	return !entity.name.empty();
 }

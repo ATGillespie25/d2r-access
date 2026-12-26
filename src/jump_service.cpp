@@ -1,0 +1,137 @@
+#include "jump_service.h"
+
+#include "async_log.h"
+#include "combat_target.h"
+#include "explore_goal.h"
+#include "ground_items.h"
+#include "level_memory.h"
+#include "map_survey_service.h"
+#include "movement_service.h"
+#include "native_rooms.h"
+#include "play_scene.h"
+#include "screen_reader.h"
+#include "speech_strings.h"
+#include "target_service.h"
+#include "terrain_service.h"
+
+#include <windows.h>
+#include <algorithm>
+#include <cstdio>
+#include <optional>
+#include <string>
+#include <tuple>
+#include <vector>
+
+namespace D2RAccess::JumpService {
+namespace {
+using Jump::Kind;
+using MapSurvey::Landmark;
+using Play::Lifecycle;
+
+const D2RL::PluginContext* g_context = nullptr;
+Jump::Pass g_pass;
+
+const char* None(Kind kind) {
+	const auto& strings = Strings::Current();
+	static_assert(std::tuple_size_v<decltype(strings.jumpNone)> == Jump::KindCount - 1, "each kind but the first has a phrase");
+	return kind == Kind::Enemy ? strings.targetNone : strings.jumpNone[static_cast<size_t>(kind) - 1];
+}
+
+// The monsters that could be clicked, as the fighting keys have them.
+bool Enemies(const Lifecycle& state, std::vector<Landmark>& found) {
+	Play::Scene scene;
+	if (!Play::Look(state, scene, false) || !scene.read) return false;
+	for (auto& monster : Play::Monsters(scene)) {
+		Landmark landmark;
+		landmark.steps = monster.steps;
+		landmark.reachable = monster.steps >= 0;
+		landmark.straightLine = monster.distance;
+		landmark.offset = {monster.entity.position.x - scene.world.player.x, monster.entity.position.y - scene.world.player.y};
+		landmark.entity = std::move(monster.entity);
+		found.push_back(std::move(landmark));
+	}
+	return true;
+}
+
+// The unexplored places in the order a sighted player goes to them, fewest rooms away first. False
+// when the way there could not be looked for.
+bool Unexplored(const Lifecycle& state, std::vector<Landmark>& found) {
+	Play::Scene scene;
+	const auto* graph = LevelMemory::Rooms(state);
+	if (!graph || !Play::Look(state, scene, false)) return false;
+	const auto player = scene.world.player;
+	const auto explored = TerrainService::ExploredRooms(state.level, graph->rooms, player);
+	std::vector<uint64_t> cutOff, leaveOut = MovementService::GivenUp();
+	for (const auto& room : explored) leaveOut.push_back(room.id);
+	// Looked for at each press, since a teleport pad changes it.
+	if (const auto* reach = LevelMemory::Reached(state, scene.world))
+		for (const auto& room : graph->rooms)
+			if (reach->Within(NativeRooms::Subtiles(room)) == LevelRoute::Reach::Answer::CutOff) cutOff.push_back(room.id);
+	std::optional<std::vector<uint64_t>> roomsAway;
+	if (NativeRooms::Containing(graph->rooms, player) != NativeRooms::None) {
+		roomsAway.emplace();
+		for (const auto& choice : ExploreGoal::Ranked(*graph, scene.grid, explored, player, cutOff)) roomsAway->push_back(graph->rooms[choice.room].id);
+	}
+	const size_t listed = found.size();
+	found = Jump::InOrderToExplore(std::move(found), roomsAway, cutOff, leaveOut);
+	AsyncLog::InfoF(g_context, "[jump] unexplored: %zu of %zu listed; %zu rooms, %zu explored, %zu given up, %zu not walked to", found.size(), listed,
+		graph->rooms.size(), explored.size(), MovementService::GivenUp().size(), cutOff.size());
+	return true;
+}
+
+// Everything of the kind, nearest first; false when the world could not be read.
+bool Gather(const Lifecycle& state, Kind kind, std::vector<Landmark>& found) {
+	if (kind == Kind::Enemy) return Enemies(state, found);
+	std::vector<Landmark> known;
+	if (!MapSurveyService::Known(known)) return false;
+	const bool filter = kind == Kind::Loot && GroundItems::LootFilter::Active();
+	for (auto& landmark : known)
+		if (Jump::Offers(kind, landmark.entity) && !(filter && landmark.entity.filtered)) found.push_back(std::move(landmark));
+	return kind != Kind::Unexplored || Unexplored(state, found);
+}
+
+void LogEnemy(const EntityRadar::Entity& entity) {
+	const auto& enemy = entity.enemy;
+	char slots[3 * std::tuple_size_v<decltype(enemy.enchantments)> + 1]{};
+	for (size_t i = 0; i < enemy.enchantments.size(); ++i)
+		std::snprintf(slots + 3 * i, sizeof(slots) - 3 * i, "%s%02X", i ? " " : "", enemy.enchantments[i]);
+	AsyncLog::InfoF(g_context, "[jump] enemy id=%u flags=%04X slots=%s plate=%s", entity.id, enemy.flags, slots, enemy.plate.c_str());
+}
+
+bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
+	const auto& strings = Strings::Current();
+	std::vector<Landmark> found;
+	if (!Gather(state, kind, found)) {
+		AsyncLog::InfoF(g_context, "[jump] kind %d: the world could not be read", static_cast<int>(kind));
+		ScreenReader::Speak(strings.unavailable, true);
+		return false;
+	}
+	std::vector<const EntityRadar::Entity*> things;
+	for (const auto& landmark : found) things.push_back(&landmark.entity);
+	const auto* held = fromTarget ? TargetService::Held().Get() : nullptr; // after the look, which can let go of it
+	const auto pick = g_pass.Step(kind, state.session, state.level, things, held, delta, GetTickCount64());
+	if (!pick) {
+		AsyncLog::InfoF(g_context, "[jump] kind %d: none", static_cast<int>(kind));
+		ScreenReader::Speak(None(kind), true);
+		return false;
+	}
+	const auto& chosen = found[pick->index];
+	const std::string edge = pick->edge == Jump::Edge::Start ? strings.jumpStart : pick->edge == Jump::Edge::End ? strings.jumpEnd : "";
+	const std::string said = MapSurveyService::ChooseAndSay(chosen, kind == Kind::Enemy ? CurrentTarget::Source::Step : CurrentTarget::Source::Pick,
+		state.level, edge.empty() ? edge : edge + ". ");
+	AsyncLog::InfoF(g_context, "[jump] kind %d by %+d: %zu of %zu, id=%u -> %s", static_cast<int>(kind), delta, pick->index + 1, found.size(),
+		chosen.entity.id, said.c_str());
+	if (kind == Kind::Enemy) LogEnemy(chosen.entity);
+	return true;
+}
+}
+
+bool Step(const Lifecycle& state, Kind kind, int delta) { return Go(state, kind, delta, true); }
+bool Nearest(const Lifecycle& state, Kind kind) {
+	g_pass.Clear();
+	return Go(state, kind, 1, false);
+}
+
+void Register(const D2RL::PluginContext* context) { g_context = context; }
+void Reset() noexcept { g_pass.Clear(); }
+}

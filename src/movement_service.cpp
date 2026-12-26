@@ -7,8 +7,6 @@
 #include "beacon_service.h"
 #include "combat_target.h"
 #include "current_target.h"
-#include "detour_service.h"
-#include "explore_goal.h"
 #include "hand_notice.h"
 #include "level_areas.h"
 #include "level_memory.h"
@@ -21,11 +19,9 @@
 #include "pad_links.h"
 #include "pass_through.h"
 #include "play_scene.h"
-#include "room_graph.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_service.h"
-#include "terrain_service.h"
 #include "warp_guard.h"
 #include "zone_transitions.h"
 
@@ -82,7 +78,6 @@ Carried g_walkOn;
 constexpr uint64_t WalkOnWaitMs = 3000; // Policy: as long as the beacon waits for the same exit
 std::optional<LevelRoute::Area> g_border; // a walk to an area border with no crossing known yet: the edge to reach
 std::atomic<bool> g_retreatWay{true};      // Ctrl+S retreat-direction: a retreat's arrival says which way the way out is
-std::atomic<bool> g_itemsApart{true};      // Ctrl+S items-apart: comma and full stop step through dropped items alone
 Position g_walkFrom;        // where a walk to the target began
 bool g_walkFromSet = false;
 AutoWalk::Walker g_walker;
@@ -93,8 +88,7 @@ std::vector<uint64_t> g_refused; // rooms an exploring walk gave up on, this lev
 uint64_t g_nextAct = 0;
 }
 
-bool ItemsApart() { return g_itemsApart.load(); }
-void SetItemsApart(bool on) { g_itemsApart = on; }
+const std::vector<uint64_t>& GivenUp() { return g_refused; }
 bool RetreatWay() { return g_retreatWay.load(); }
 void SetRetreatWay(bool on) { g_retreatWay = on; }
 
@@ -565,6 +559,7 @@ bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char*
 		}
 		leg = *first;
 		border.reset();
+		if (mode == Mode::Explore) mode = Mode::Walk; // to the pad, not into a room
 		if (usePad) mode = Distance(scene.world.player, leg.position) <= UseReach + HalfFootprint(leg) ? Mode::Interact : Mode::Walk;
 		AsyncLog::InfoF(g_context, "[keyboard] walk: by teleport pad at %d,%d, the first of the way to %s at %.0f,%.0f",
 			pad.x, pad.y, target.name.c_str(), target.position.x, target.position.y);
@@ -574,10 +569,12 @@ bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char*
 	return true;
 }
 
+// Unexplored ground is reached by standing in the room, anything else by coming up to it.
 void WalkTo(const Lifecycle& state, const Entity target, bool usePad) {
-	if (!SetOut(state, target, Mode::Walk, "walk to target", usePad)) return;
+	const bool explore = target.kind == EntityRadar::Kind::Room && target.category == EntityRadar::Category::UnexploredRoom;
+	if (!SetOut(state, target, explore ? Mode::Explore : Mode::Walk, "walk to target", usePad)) return;
 	AsyncLog::InfoF(g_context, "[keyboard] walk to id=%u at=%.0f,%.0f name=%s", target.id, target.position.x, target.position.y, target.name.c_str());
-	ScreenReader::Speak(Format(Strings::Current().walkTo, target.name.c_str()), true);
+	ScreenReader::Speak(explore ? Strings::Current().exploreTo : Format(Strings::Current().walkTo, target.name.c_str()), true);
 }
 }
 
@@ -797,59 +794,7 @@ void Walk(const Lifecycle& state, uint64_t now) {
 	}
 }
 
-namespace {
-// ---- choosing by list, and what D does ----
-
-// Comma and full stop: the items on the ground on screen, nearest on foot
-// first. The one chosen is what the next D picks up, in place of whatever is
-// nearest (the user, 2026-09-28: "I can't specifically target items I want").
-// Every object counts here too -- chests, urns, dead bodies, shrines, levers,
-// doors, the stash -- and a player's corpse (the user, 2026-09-28), on screen
-// as Tab's monsters are. [ and ] step through the NPCs on screen the same way,
-// for D to talk to the one chosen when other things stand closer
-// (the user, 2026-09-28). With Shift they step through the objects alone, and
-// `items-apart` leaves them the items alone without it (a tester and the user, 2026-11-24).
-}
-
-void StepPick(const Lifecycle& state, int delta, Picks wanted) {
-	const auto& strings = Strings::Current();
-	const bool npcs = wanted == Picks::Npcs;
-	const std::string none = npcs ? Format(strings.surveyEmpty, strings.surveyCategories[3])
-		: wanted == Picks::Items ? Format(strings.surveyEmpty, strings.surveyCategories[9]) : strings.interactNothing;
-	Scene scene;
-	if (!Look(state, scene, false)) {
-		ScreenReader::Speak(none, true);
-		return;
-	}
-	std::optional<std::vector<Entity>> items;
-	if (!npcs && wanted != Picks::Objects) items = TargetService::Items(state.player, state.session, false);
-	struct Pick { Entity entity; int steps = 0; };
-	std::vector<Pick> picks;
-	for (const auto& entity : items.value_or(std::vector<Entity>{})) {
-		if (!CombatTarget::OnScreen(scene.world.player, entity.position)) continue;
-		const int steps = Steps(scene.grid, entity.position, Margin(entity));
-		if (steps >= 0) picks.push_back({entity, steps});
-	}
-	for (const auto& entity : scene.entities) {
-		const bool usable = npcs ? entity.kind == EntityRadar::Kind::Npc
-			: wanted != Picks::Items && (entity.kind == EntityRadar::Kind::Object || entity.kind == EntityRadar::Kind::Corpse);
-		if (!usable || entity.unit == Entity::NoUnit || !CombatTarget::OnScreen(scene.world.player, entity.position)) continue;
-		const int steps = UseSteps(scene.grid, entity);
-		if (steps >= 0) picks.push_back({entity, steps});
-	}
-	std::stable_sort(picks.begin(), picks.end(), [](const Pick& a, const Pick& b) {
-		return a.steps != b.steps ? a.steps < b.steps : a.entity.id < b.entity.id;
-	});
-	if (picks.empty()) {
-		ScreenReader::Speak(none, true);
-		return;
-	}
-	std::vector<const Entity*> things;
-	for (const auto& pick : picks) things.push_back(&pick.entity);
-	const auto& pick = picks[CurrentTarget::Step(things, TargetService::Held().Get(), delta, true)];
-	TargetService::Choose(pick.entity, CurrentTarget::Source::Pick, state.level);
-	ScreenReader::Speak(Describe(scene.world, pick.entity, pick.steps), true);
-}
+// ---- what D does ----
 
 namespace {
 // D on a target that is used where it stands: walked up to first, however far.
@@ -907,102 +852,6 @@ void BeginUse(const Lifecycle& state) {
 	Head(*nearest, Mode::Interact, "use", *nearest);
 	AsyncLog::InfoF(g_context, "[keyboard] use: nearest id=%u unit=%u steps=%d name=%s", g_target.id, g_target.unit, fewest, g_target.name.c_str());
 	ScreenReader::Speak(g_target.name, true);
-}
-
-namespace {
-// ---- exploring ----
-
-// No room left that walking alone gets to: the nearest past the teleport pads,
-// by the steps of the way, is walked toward as a walk to what the scanner named
-// is (SetOut): to the first pad of the way, for D to use. False when the pads
-// get to none.
-bool ExploreByPad(const Lifecycle& state, const Scene& scene, const RoomGraph::Graph& graph, const std::vector<NativeRooms::Room>& explored) {
-	const auto* walking = LevelMemory::Reached(state, scene.world);
-	const auto* pads = walking ? LevelMemory::PadReached(state, scene.world) : nullptr;
-	if (!pads) return false;
-	size_t best = NativeRooms::None;
-	int fewest = -1;
-	LevelRoute::Pad first;
-	for (size_t i = 0; i < graph.rooms.size(); ++i) {
-		const auto& room = graph.rooms[i];
-		const auto bounds = NativeRooms::Subtiles(room);
-		if (std::any_of(explored.begin(), explored.end(), [&](const auto& known) { return known.id == room.id; })
-			|| std::find(g_refused.begin(), g_refused.end(), room.id) != g_refused.end()
-			|| walking->Within(bounds) != LevelRoute::Reach::Answer::CutOff) continue;
-		LevelRoute::Pad pad;
-		int steps = 0;
-		if (pads->ViaWithin(bounds, pad, &steps) && (fewest < 0 || steps < fewest)) { best = i; fewest = steps; first = pad; }
-	}
-	if (best == NativeRooms::None) return false;
-	const auto thing = LevelMemory::PadThing(state, scene.entities, first);
-	if (!thing) return false;
-	Head(*thing, Mode::Walk, "explore");
-	AsyncLog::InfoF(g_context, "[keyboard] explore: room %zu by teleport pad at %d,%d, %d steps", best, first.x, first.y, fewest);
-	ScreenReader::Speak(Strings::Current().exploreTo, true);
-	return true;
-}
-
-// No room left in reach here: the nearest got to by way of a neighbouring level, by the steps of the
-// whole way, is walked toward as far as the crossing out (docs/detours.md). False when there is none.
-bool ExploreByDetour(const Lifecycle& state, const Scene& scene, const RoomGraph::Graph& graph,
-	const std::vector<NativeRooms::Room>& explored, const std::vector<uint64_t>& cut) {
-	std::vector<Entity> rooms;
-	for (size_t i = 0; i < graph.rooms.size(); ++i) {
-		const auto& room = graph.rooms[i];
-		if (std::find(cut.begin(), cut.end(), room.id) == cut.end()
-			|| std::find(g_refused.begin(), g_refused.end(), room.id) != g_refused.end()
-			|| std::any_of(explored.begin(), explored.end(), [&](const auto& known) { return known.id == room.id; })) continue;
-		Entity entity;
-		entity.id = static_cast<uint32_t>(i + 1);
-		entity.kind = EntityRadar::Kind::Room;
-		entity.category = EntityRadar::Category::UnexploredRoom;
-		entity.placeId = room.id;
-		entity.name = Strings::Current().surveyCategories[12];
-		rooms.push_back(std::move(entity));
-	}
-	const auto detours = DetourService::Find(scene.world, rooms, explored.size() * 2 < graph.rooms.size());
-	if (detours.empty() || !SetOut(state, detours.front(), Mode::Walk, "explore")) return false;
-	DetourService::Chosen(detours.front());
-	AsyncLog::InfoF(g_context, "[keyboard] explore: room %u by way of level %u, out at %.0f,%.0f", detours.front().id,
-		detours.front().destinationLevel, detours.front().position.x, detours.front().position.y);
-	ScreenReader::Speak(Format(Strings::Current().walkTo, detours.front().name.c_str()), true);
-	return true;
-}
-}
-
-void BeginExplore(const Lifecycle& state) {
-	const auto& strings = Strings::Current();
-	if (!Ready()) return;
-	Scene scene;
-	const auto* graph = LevelMemory::Rooms(state);
-	if (!graph || !Look(state, scene, false)) { ScreenReader::Speak(strings.terrainUnavailable, true); return; }
-	const auto explored = TerrainService::ExploredRooms(state.level, graph->rooms, scene.world.player);
-	// A room cut off from here is no place to walk to: 2026-10-02, the Arcane
-	// Sanctuary, H ended three times with no way to the room it chose. Looked
-	// for at each ask, since a teleport pad changes it.
-	std::vector<uint64_t> refused = g_refused;
-	if (const auto* reach = LevelMemory::Reached(state, scene.world))
-		for (const auto& room : graph->rooms)
-			if (reach->Within(NativeRooms::Subtiles(room)) == LevelRoute::Reach::Answer::CutOff) refused.push_back(room.id);
-	const size_t cutOff = refused.size() - g_refused.size();
-	const auto choice = ExploreGoal::Nearest(*graph, scene.grid, explored, scene.world.player, refused);
-	if (!choice.found && cutOff && ExploreByPad(state, scene, *graph, explored)) return;
-	if (!choice.found && cutOff && ExploreByDetour(state, scene, *graph, explored, refused)) return;
-	if (!choice.found) {
-		AsyncLog::InfoF(g_context, "[keyboard] explore: nothing left, %zu rooms, %zu explored, %zu given up, %zu cut off", graph->rooms.size(), explored.size(), g_refused.size(), cutOff);
-		ScreenReader::Speak(strings.exploreNothing, true);
-		return;
-	}
-	Entity room;
-	room.id = static_cast<uint32_t>(choice.room + 1);
-	room.kind = EntityRadar::Kind::Room;
-	room.category = EntityRadar::Category::UnexploredRoom;
-	room.position = choice.position;
-	room.placeId = graph->rooms[choice.room].id;
-	room.name = strings.surveyCategories[12];
-	Head(room, Mode::Explore, "explore");
-	AsyncLog::InfoF(g_context, "[keyboard] explore: room %zu at=%.0f,%.0f hops=%d", choice.room, choice.position.x, choice.position.y, choice.hops);
-	ScreenReader::Speak(strings.exploreTo, true);
 }
 
 namespace {

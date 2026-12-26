@@ -535,6 +535,9 @@ void SealNumbersAndCount() {
 	const auto opening = QuestSeals::TakeOpening(session);
 	Check(opening && *opening == QuestSeals::Count - 1 && QuestSeals::Left(session) == QuestSeals::Count - 1,
 		"its opening is read from its mode though it is no longer listed");
+	const auto opened = QuestSeals::OpenedOnes(session);
+	Check(opened.size() == 1 && opened[0].ordinal == 3 && opened[0].name == "Sello 3" && opened[0].position.x > 0,
+		"where it stands and what it is called are kept for the object keys");
 	Strings::Select(language);
 }
 // The Kurast sewer stairs (objects.txt BeneathTheCityStairs): selectable only once the lever opens them.

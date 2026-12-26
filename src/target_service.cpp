@@ -96,6 +96,7 @@ std::optional<std::vector<EntityRadar::Entity>> Items(uint32_t player, uint64_t 
 		entity.position = {item.position.x, item.position.y};
 		entity.name = item.name;
 		entity.unit = static_cast<uint8_t>(NativeActions::Unit::Item);
+		entity.filtered = !GroundItems::LootFilter::Loops(item);
 		items.push_back(std::move(entity));
 	}
 	return items;

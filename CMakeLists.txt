@@ -247,6 +247,7 @@ add_library(d2r-access SHARED
 	src/pad_links.cpp
 	src/combat_target.cpp
 	src/current_target.cpp
+	src/jump.cpp
 	src/target_readout.cpp
 	src/target_service.cpp
 	src/explore_goal.cpp
@@ -284,6 +285,7 @@ add_library(d2r-access SHARED
 	src/typing_guard.cpp
 	src/keyboard_console.cpp
 	src/teleport_probe.cpp
+	src/jump_service.cpp
 	src/movement_service.cpp
 	src/combat_service.cpp
 	src/level_memory.cpp
@@ -799,6 +801,8 @@ if(BUILD_TESTING)
 	# The one thing chosen: found again, lost, stepped from, attacked and acted on.
 	d2r_test(current-target-tests tests/current_target_tests.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME current-target COMMAND current-target-tests)
+	d2r_test(jump-tests tests/jump_tests.cpp src/jump.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/native_level_exits.cpp src/native_memory.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp)
+	add_test(NAME jump COMMAND jump-tests)
 	d2r_test(target-readout-tests tests/target_readout_tests.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME target-readout COMMAND target-readout-tests)
 	d2r_test(explore-goal-tests tests/explore_goal_tests.cpp src/explore_goal.cpp src/room_graph.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/radar_grid.cpp)

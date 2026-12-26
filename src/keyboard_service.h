@@ -14,11 +14,11 @@
 //   arrows            walk while held
 //   A / W             fight with the left / right skill while held
 //                     (in a menu: left click / right click, keyboard_menu.h)
-//   Tab, Shift+Tab    next / previous monster
+//   Tab H J K L ; '   the next monster, unexplored ground, dropped item, object, way out,
+//                     player, townsperson as the current target; Shift: back one
 //   D                 act on the current target (current_target.h): walk up and use it, or
 //                     just walk up to an enemy or a friend; with none, use the nearest thing
 //   Shift+Home        walk to the current target
-//   H                 walk to the nearest unexplored ground
 //   Ctrl+R            walk back to the way the player came into the level
 //   End               stop; with nothing under way, let go of the target
 //   Ctrl+Y            the ways out of this room

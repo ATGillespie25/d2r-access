@@ -131,12 +131,12 @@ void Holder::Promote(const std::vector<Entity>& things) {
 	if (boss) Choose(*boss, target_->source, target_->chosenMs);
 }
 
-size_t Step(const std::vector<const Entity*>& things, const Tracked* from, int delta, bool fromEnd) {
+size_t Step(const std::vector<const Entity*>& things, const Tracked* from, int delta) {
 	const auto size = static_cast<int>(things.size());
 	if (from && from->loss == Loss::None)
 		for (int i = 0; i < size; ++i)
 			if (Same(from->entity, *things[static_cast<size_t>(i)])) return static_cast<size_t>((i + delta + size) % size);
-	return fromEnd && delta < 0 ? things.size() - 1 : 0;
+	return 0;
 }
 
 Act ForUse(const Tracked* target) {

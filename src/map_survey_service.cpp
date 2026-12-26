@@ -6,11 +6,13 @@
 
 #include "async_log.h"
 #include "beacon_service.h"
+#include "combat_target.h"
 #include "corpse_memory.h"
 #include "crossing_memory.h"
 #include "current_target.h"
 #include "death_place_service.h"
 #include "detour_service.h"
+#include "jump.h"
 #include "map_survey.h"
 #include "layout_check.h"
 #include "native_drlg.h"
@@ -53,6 +55,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -528,9 +531,26 @@ void AddDetours(const Radar::World& world, const std::vector<RoomCatalogue::Entr
 	rooms.insert(rooms.end(), detours.begin(), detours.end());
 }
 
+// What is on the player's screen and not listed yet, for the jump keys: a thing that can be walked to
+// and used is seen by a sighted player before exploration has charted it.
+void AddOnScreen(const Radar::World& world, const Scene& scene, const std::vector<EntityRadar::Entity>& items,
+	std::vector<EntityRadar::Entity>& listed) {
+	std::vector<const EntityRadar::Entity*> seen;
+	for (const auto* list : {&scene.landmarks, &scene.corpses, &scene.townNpcs, &items})
+		for (const auto& thing : *list)
+			if (thing.unit != EntityRadar::Entity::NoUnit && thing.kind != EntityRadar::Kind::Exit && CombatTarget::OnScreen(world.player, thing.position)
+				&& std::none_of(listed.begin(), listed.end(), [&](const auto& known) { return CurrentTarget::Same(known, thing); })) seen.push_back(&thing);
+	if (seen.empty()) return;
+	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, Radar::Layer::Terrain, false);
+	for (const auto* thing : seen)
+		if (Play::UseSteps(grid, *thing) >= 0) listed.push_back(*thing);
+}
+
 // Reads the world fresh: the answer must reflect where the player is standing
-// now, not where they were when the registry was last fed.
-bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, int& level) {
+// now, not where they were when the registry was last fed. `jump`: for the keys
+// that name a target, only what is there now, with what is on screen and the open
+// seals, and false when the things round the player could not be read.
+bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, int& level, bool jump = false) {
 	ApplyMode();
 	Lifecycle state;
 	{
@@ -546,9 +566,17 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, int& level) {
 	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, Radar::Layer::Movement, false);
 	Scene scene;
 	if (Collect(state, world, scene)) Observe(state, world, grid, scene, true);
+	else if (jump) return false;
 	g_rooms.Observe(state.level, NativeDrlg::MapSeed(NativeWorld::PlayerRoom(), state.level),
 		CurrentRooms(state.level, state.session), world.player);
-	std::vector<EntityRadar::Entity> catalogued = g_registry.Entities();
+	std::vector<EntityRadar::Entity> catalogued = g_registry.Entities(), items;
+	if (jump) {
+		auto present = scene.landmarks;
+		if (auto read = TargetService::Items(state.player, state.session, true)) items = std::move(*read);
+		else std::copy_if(catalogued.begin(), catalogued.end(), std::back_inserter(present), [](const auto& known) { return known.kind == EntityRadar::Kind::Item; });
+		present.insert(present.end(), items.begin(), items.end());
+		MapSurvey::DropGone(catalogued, present, grid);
+	}
 	// Fixed places and quest objects found on this same map in an earlier game, whose
 	// rooms the game has not streamed again; the live read wins where both have one.
 	// A live object has no place id: a kept quest object is it when it stands on its spot.
@@ -599,6 +627,10 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, int& level) {
 	}
 	const auto death = DeathPlaceService::Landmarks(NativeDrlg::MapSeed(NativeWorld::PlayerRoom(), state.level), state.level, world.player, catalogued);
 	catalogued.insert(catalogued.end(), death.begin(), death.end());
+	if (jump) {
+		AddOnScreen(world, scene, items, catalogued);
+		if (state.level == QuestSeals::Level) Jump::ListOpened(catalogued, QuestSeals::OpenedOnes(state.session), strings);
+	}
 	landmarks = MapSurvey::Survey(world, grid, catalogued, g_fullAssistance);
 	if (g_reachFilter) LeaveOutCutOff(world, landmarks);
 	// The target is on the list however it was chosen: an enemy Tab took may not be charted.
@@ -629,6 +661,13 @@ void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	ScreenReader::Tell(text, {"way on", {0}});
 }
 
+// A listed thing as it is said; a seal with how many are left to open, the count the quest waits on.
+std::string Said(const MapSurvey::Landmark& landmark) {
+	std::string text = Describe(landmark);
+	if (landmark.entity.seal) text += ". " + QuestSeals::LeftText(QuestSeals::Left(g_state.session), Strings::Current());
+	return text;
+}
+
 // Home and backslash with a target chosen: what it is and where, or that it is lost. False when
 // there is none, and the scanner answers for itself.
 bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::Landmark>& landmarks, int level) {
@@ -647,8 +686,7 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 			BeaconService::Offer(listed->entity, level, GetTickCount64());
 			DetourService::Chosen(listed->entity);
 			TutorialService::Scanned(listed->entity);
-			text = Describe(*listed);
-			if (listed->entity.seal) text += ". " + QuestSeals::LeftText(QuestSeals::Left(g_state.session), Strings::Current());
+			text = Said(*listed);
 			if (listed->entity.npcAlert) EntityCueService::PlayNpcAlert();
 		}
 	}
@@ -696,26 +734,14 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 	std::vector<const EntityRadar::Entity*> things;
 	for (const auto& member : members) things.push_back(&member.entity);
 	const size_t index = !flick ? 0 : CurrentTarget::Step(things, stale ? nullptr : target, request == Request::NextObject ? 1 : -1);
-	// The target from here on, for the walk, the attack and D, and for the beacon to follow.
-	TargetService::Choose(members[index].entity, CurrentTarget::Source::Scanner, level);
-	DetourService::Chosen(members[index].entity);
-	TutorialService::Scanned(members[index].entity);
-
 	// The category name first when the category changed, so the player knows
 	// which list they are in before hearing the object itself. The name only:
 	// how many it holds is a count, and counts are not spoken.
-	std::string text;
-	if (request == Request::PreviousCategory || request == Request::NextCategory) {
-		text = CategoryName(g_category);
-		text += ". ";
-	}
-	text += Describe(members[index]);
-	// A seal says how many are left to open, the count the quest is waiting on.
-	if (members[index].entity.seal) text += ". " + QuestSeals::LeftText(QuestSeals::Left(g_state.session), Strings::Current());
+	const bool category = request == Request::PreviousCategory || request == Request::NextCategory;
+	const std::string text = ChooseAndSay(members[index], CurrentTarget::Source::Scanner, level,
+		category ? std::string(CategoryName(g_category)) + ". " : std::string{});
 	AsyncLog::InfoF(context, "[survey] category=%s %zu/%zu -> %s",
 		CategoryName(g_category), index + 1, members.size(), text.c_str());
-	ScreenReader::Speak(text, true);
-	if (members[index].entity.npcAlert) EntityCueService::PlayNpcAlert();
 }
 
 auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void* userData) noexcept
@@ -761,6 +787,21 @@ void PollStick() {
 }
 
 void Repeat() { g_request.store(Request::Repeat); }
+
+bool Known(std::vector<MapSurvey::Landmark>& landmarks) {
+	int level = 0;
+	return CurrentSurvey(landmarks, level, true);
+}
+
+std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Source source, int level, const std::string& before) {
+	TargetService::Choose(landmark.entity, source, level);
+	DetourService::Chosen(landmark.entity);
+	TutorialService::Scanned(landmark.entity);
+	const std::string text = before + Said(landmark);
+	ScreenReader::Speak(text, true);
+	if (landmark.entity.npcAlert) EntityCueService::PlayNpcAlert();
+	return text;
+}
 
 bool ReachFilter() { return g_reachFilter.load(); }
 bool TownNpcsEverywhere() { return g_townNpcsEverywhere.load(); }

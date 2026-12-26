@@ -25,7 +25,7 @@ int main() {
 	}
 	{
 		Requests requests;
-		for (size_t at = 0; at < Requests::Capacity; ++at) requests.Post(at % 2 ? Command::ItemNext : Command::ItemPrevious);
+		for (size_t at = 0; at < Requests::Capacity; ++at) requests.Post(at % 2 ? Command::LootNext : Command::LootPrevious);
 		requests.Post(Command::Stop);
 		Command last = Command::None;
 		size_t taken = 0;

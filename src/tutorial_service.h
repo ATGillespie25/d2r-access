@@ -15,7 +15,7 @@ void SetEnabled(bool on);
 bool WaitForSounds();
 void SetWaitForSounds(bool on);
 
-// What the scanner named, the route described and the beacon reached, from the UI thread.
+// What the scanner or a jump key named, the route described and the beacon reached, from the UI thread.
 void Scanned(const EntityRadar::Entity& entity);
 void Routed(const EntityRadar::Entity& entity);
 void Arrived(const EntityRadar::Entity& entity);

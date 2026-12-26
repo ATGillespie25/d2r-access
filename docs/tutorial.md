@@ -15,7 +15,9 @@ when the mod sees it done.
 - **Two sounds**, made for it: `sounds/one shot sounds/tutorial/message.ogg` (two soft notes: a
   message begins) and `step done.ogg` (a rising arpeggio). Sine partials with a soft attack, peak
   -9 dBFS, 48 kHz.
-- **Message history** with BACK + right stick and BACK + D-pad up (below); keyboard K, L, Shift+K.
+- **Message history** with BACK + right stick and BACK + D-pad up (below); keyboard Alt+K, Alt+L, Alt+J.
+  The spoken texts still name the old keys, K, L and Shift+K, and H and full stop as they were; they
+  are to be rewritten once the new layout is whole.
 
 ## Messages and their controls
 

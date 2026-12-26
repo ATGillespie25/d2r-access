@@ -241,7 +241,8 @@ loudness hints at distance, while one ear has no hint of direction.
 - **Enemy:** "Fallen, up right, 4." "Unique, Bishibosh, up, 12. Magic Resistant, Fire Enchanted." Details:
   enchantments, immunities, minion. Undead or demon, and life, only on read target.
 - **Loot:** "Rare, Ring, left, 3." "Ist Rune, down, 6." "Crystal Sword, right, 5. Sockets: 4."
-- **Object:** "Chest, left, 7." `corpseOwn` comes first in the list. Used chests and shrines aren't listed.
+- **Object:** "Chest, left, 7." `corpseOwn` comes first in the list. Used chests and shrines aren't listed. An open
+  Chaos Sanctuary seal is, because the fight depends on which are left: "Opened, Seal 3, up right, 12."
 - **Exit:** the destination. "Den of Evil, up left, 40." Detail: "unexplored" if nobody has been there. A
   portal is `portalOwned`.
 - **Player:** "Raine, down, 20." Below half life: "Raine, down, 20. Life 40." "Dead, Raine, down, 20." In
@@ -346,9 +347,7 @@ This table lists the inherited phrases most worth changing, with the reason for 
 
 | Now | Becomes | Why |
 |---|---|---|
-| `surveySteps`: "Fallen, 12 units, up right" | "Fallen, up right, 8" | Direction is what one ear lacks |
-| `surveyRoomUnexplored`: "unexplored area 47" | "Unexplored" | 47 is an internal index |
-| `surveyEmpty`, `targetNone`, `interactNothing` | one "No ..." string per kind | An inserted noun breaks grammar |
+| `surveyEmpty`, `interactNothing` | one "No ..." string per kind | An inserted noun breaks grammar |
 | `walkTo`: "Walking to Akara" | "Akara" | The key said the verb |
 | `beaconArrived`: "Arrived at Akara" | "Arrived, Akara" | One shape for every outcome |
 | `walkBlocked`: "The way to Akara is blocked" | "Blocked, Akara" | The news was the last word |

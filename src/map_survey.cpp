@@ -145,6 +145,16 @@ void Registry::Observe(int level, const std::vector<EntityRadar::Entity>& visibl
 	for (const Tracked& tracked : m_tracked) m_entities.push_back(tracked.entity);
 }
 
+void DropGone(std::vector<EntityRadar::Entity>& known, const std::vector<EntityRadar::Entity>& present,
+	const Navigation::Grid& grid, const Settings& settings) {
+	using EntityRadar::Kind;
+	std::erase_if(known, [&](const EntityRadar::Entity& entity) {
+		if (entity.placeId || entity.mapLandmark || (entity.kind != Kind::Object && entity.kind != Kind::Item && entity.kind != Kind::Exit)) return false;
+		return Observed(grid, entity.position, settings.forgetWithin) && std::none_of(present.begin(), present.end(), [&](const auto& there) {
+			return EntityRadar::SameTarget(entity, there) || EntityRadar::Recreated(entity, there); });
+	});
+}
+
 void Registry::ForgetEnemies(const std::vector<uint32_t>& dead) {
 	if (dead.empty()) return;
 	std::erase_if(m_tracked, [&dead](const Tracked& tracked) {

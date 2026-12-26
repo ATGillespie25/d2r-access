@@ -7,14 +7,37 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 
 ## Who sets it, who reads it
 
-- **Set by** the scanner, Tab, full stop and comma, the brackets, a level's onward way of a detour,
-  and, for lack of a target, by A, W, a quick cast and D, which then name the nearest thing they took.
+- **Set by** the scanner, the jump keys, a level's onward way of a detour, and, for lack of a target,
+  by A, W, a quick cast and D, which then name the nearest thing they took.
 - **Read by** Shift+Home, D, A and W, a quick cast, Teleport's own key, Home, and the scanner and
-  Tab, which page on from it. The beacon is offered what the player pointed at, not what a key took
+  the jump keys, which go on from it. The beacon is offered what the player pointed at, not what a key took
   by itself, and keeps its own lock ([beacon](beacon.md)).
 - **A walk, a use and a retreat** copy it as they set out: choosing something else on the way does
   not turn them. A held attack does follow the target from enemy to enemy; an item looked at
   meanwhile leaves the attack alone.
+
+## The jump keys
+
+Tab names enemies, H unexplored ground, J loot, K objects, L ways out, semicolon players and apostrophe
+townspeople ([keys](keyboard-keys.md)). A press makes the next one the target and says it, or says that there is none
+and leaves the target as it was. The character never moves for it. `src/jump.*` is the pure part
+(`tests/jump_tests.cpp`), `src/jump_service.*` gathers the things and speaks.
+
+- **The order** is made afresh at each press, nearest first. A press goes on to the nearest thing not heard yet, so two that
+  change places are each heard once. Shift goes back over what was heard. What is gone is passed over, both ways.
+- **The ends** are said: past the last "Start" and the nearest, back past the first "End" and the farthest. A thing that is
+  alone says "Start" at every press after the first.
+- **After 10 seconds**, on another kind or in another level, the next press starts at the nearest, whichever way it goes. What
+  another key chose less than 10 seconds ago counts as heard: Tab after an attack names the next enemy.
+- **Enemies** are those on screen, as the attack keys have them. **All others** are what the scanner knows of the whole
+  level, plus what is on screen and can be walked to. Something near the player that is no longer there is left out at once;
+  the scanner waits out three looks. Doorways are the scanner's alone.
+- **Loot** leaves out what the audible loot filter keeps quiet, while that is on.
+- **Objects** include bodies, and the Chaos Sanctuary's seals: "Seal 3" while shut, "Opened, Seal 3" after
+  ([seals](quest-objects.md#chaos-sanctuary-seals)).
+- **Unexplored ground** goes by rooms away, not by distance, as a sighted player reads the automap; then come rooms past
+  teleport pads, then those through a neighbouring area ([detours](detours.md)). A room a walk gave up on is left out until
+  the level is entered again. Walking to one ends inside it, "Unexplored ground reached".
 
 ## How long it lasts
 
@@ -25,7 +48,7 @@ There is no time limit. Out of sight it stays at its last known place.
   it would be on screen; a key that acts on it settles it with one look. "Target lost: Small Charm."
   Places and ways out never go missing. A friend is never gone, only "out of reach" until found again.
 - **Never replaced in silence**: the next key that acts on it, or Home, says what became of it and
-  lets it go. Tab, the scanner and the lists just go on to the next choice.
+  lets it go. The jump keys and the scanner just go on to the next choice.
 - An object, item or townsperson read again under a new unit id is the same one; an enemy is not,
   and neither is a look-alike that was read beside it. Whether an enemy keeps its id when its room is
   loaded again is not measured: the log says `an enemy of that name is there under a new id`.
@@ -38,12 +61,12 @@ There is no time limit. Out of sight it stays at its last known place.
 
 D acts on the target and on nothing else, however far it is on the level. Items, objects,
 townspeople, corpses and ways out that are units are walked up to and used. An area border is
-crossed. An enemy, a friend, an unexplored area or a place on the map is walked up to: "Walking to
-Fallen". The game is never told to use an enemy or a living player (`CurrentTarget::Usable`). Only with no
+crossed. An enemy, a friend or a place on the map is walked up to: "Walking to
+Fallen". Unexplored ground is walked into. The game is never told to use an enemy or a living player (`CurrentTarget::Usable`). Only with no
 target does D take the nearest usable thing on screen, within 20 steps, and name it.
 
 Past a [teleport pad](keyboard-play.md) D walks to the pad; D there uses the pad, and D again goes
-on. A pad reached by H, and the way out reached by Ctrl+R, take the place of an older target, so D
+on. A pad reached on the way, and the way out reached by Ctrl+R, take the place of an older target, so D
 takes them and does not go back to it.
 
 ## Which enemy an attack means

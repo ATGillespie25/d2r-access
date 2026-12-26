@@ -217,6 +217,7 @@ struct Table {
 	std::array<const char*, 5> cairnSymbols; // scroll Symbol1..5: DropUp, I, DropDown, II, Zero
 	std::array<const char*, 7> tombSymbols; // TalRashaSymbol frames 0..6, shared with tomb entrance names
 	const char* sealNumbered; // %s = native seal name, %d = its number (Generated::SealOrdinal)
+	const char* sealOpened; // %s = a seal's name with its number, once it is open; first the word that tells it apart
 	const char* sealsLeft; // %d = Chaos Sanctuary seals not yet open
 	const char* sealsAllOpen; // every Chaos Sanctuary seal is open
 	const char* vitalsLife;          // %d = whole percent of life left
@@ -294,10 +295,12 @@ struct Table {
 	const char* walkNothing; // the scanner has named nothing to walk to
 	const char* exploreTo;
 	const char* exploreArrived;
-	const char* exploreNothing; // every room that can be reached is explored
 	const char* retreatTo; // %s = the way the player came into the level, by name, or retreatEntrance
 	const char* retreatEntrance; // where the player first stood in the level, when nothing they came through stands there
 	const char* targetNone; // no monster to fight or step to
+	std::array<const char*, 6> jumpNone; // a jump key with nothing to go to: Jump::Kind after Enemy, which says targetNone
+	const char* jumpStart; // all of them were heard: the nearest follows
+	const char* jumpEnd;   // back past the first: the farthest follows
 	const char* targetOutOfReach; // %s = a monster with no way to it or off the screen, or a player who cannot be found
 	const char* targetDead; // %s = the monster chosen
 	const char* targetCleared; // the stop key with nothing under way
@@ -668,8 +671,6 @@ struct Table {
 	const char* teleportNoGround; // %s: the scanner's thing; no open ground on the line to it
 	const char* teleportStill;    // a Teleport cast that left the player where they stood
 	const char* detourThrough; // %s = an unexplored area cut off on foot, %s = the neighbouring level that leads to it
-	const char* itemsApartOn; // comma and full stop step through dropped items alone (Ctrl+S items-apart)
-	const char* itemsApartOff;
 	const char* bindingsApplyHint; // a key changed in Options' Controls: only Apply saves it for the next start
 	const char* bindingsNotSaved; // Options closed with such a change: it lasts until the game closes
 	const char* exploreForgetAsk; // %s = the level; the first press of the key that forgets its exploration
@@ -744,14 +745,14 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.beaconNothing, t.beaconFollowing, t.beaconArrived, t.beaconLost,
 		t.beaconKnownRouteOnly, t.beaconKnownRouteEnded, t.corpseOwn, t.corpseOf,
 		t.questUpdated, t.questGoalDone, t.questAlertsEnabled, t.questAlertsDisabled, t.questNoObjective,
-		t.cairnStoneSymbol, t.cairnScrollOrder, t.sealNumbered, t.sealsLeft, t.sealsAllOpen,
+		t.cairnStoneSymbol, t.cairnScrollOrder, t.sealNumbered, t.sealOpened, t.sealsLeft, t.sealsAllOpen,
 		t.vitalsLife, t.vitalsMana, t.vitalsEnabled, t.vitalsDisabled, t.vitalsOrbTextMissing,
 		t.vitalsOrbTextMissingOne, t.mercenaryLife, t.equipmentBroken, t.equipmentLow, t.currentOfMaximum, t.equipRefused, t.equipRefusedBecause, t.goldCarried, t.goldStashed, t.goldPersonalStash, t.goldSharedStash, t.handsEmpty, t.tradeRequested, t.tradeAsking, t.tradeWith, t.tradeYourOffer, t.tradeTheirOffer, t.tradePartnerGold, t.tradePartnerItems, t.tradePartnerAccepted, t.tradePartnerWithdrew, t.tradeWeWithdrew, t.tradeCompleted, t.tradeCancelled, t.tradeEnded, t.tradePartnerUnknown, t.autoDetailEnabled, t.autoDetailDisabled, t.controlTooltipsEnabled, t.controlTooltipsDisabled, t.listSeparator,
 		t.terrainOverview, t.terrainSeparator, t.terrainDirection, t.terrainEdge, t.terrainBorder,
 		t.terrainExplored, t.terrainUnexplored, t.terrainUnexploredFrom, t.terrainPercent, t.terrainUnavailable,
 		t.roomExits, t.roomExitNamed, t.roomNoExits, t.wayUnexplored, t.placeFoundExit, t.placeFound, t.placeFoundQuest, t.roomOutside, t.roomsEnabled, t.roomsDisabled, t.roomsUnavailable, t.mapSidesOn, t.mapSidesOff, 
 		t.automapLogged, t.automapWatchOn, t.automapWatchOff, t.legacyGraphicsOn, t.legacyGraphicsOff, t.legacyGraphicsChanged, t.skillBarSlot,
-		t.walkTo, t.walkStopped, t.walkBlocked, t.walkNoRoute, t.walkNothing, t.exploreTo, t.exploreArrived, t.exploreNothing,
+		t.walkTo, t.walkStopped, t.walkBlocked, t.walkNoRoute, t.walkNothing, t.exploreTo, t.exploreArrived,
 		t.retreatTo, t.retreatEntrance, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
 		t.interactNothing, t.actionsUnavailable,
 		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.handSpeechOn, t.handSpeechOff,
@@ -760,6 +761,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.doorway, t.secretDraft, t.secretDraftsOn, t.secretDraftsOff, t.doorwaysListedOn, t.doorwaysListedOff, t.rememberItemsOn, t.rememberItemsOff, t.countedMonstersOn, t.countedMonstersOff, t.menuArrowRepeatOn, t.menuArrowRepeatOff, t.menuArrowGuardOn, t.menuArrowGuardOff, t.menuArrowReturnOn, t.menuArrowReturnOff, t.menuTabListOn, t.menuTabListOff, t.lifeExperienceOn, t.lifeExperienceOff, t.itemCellsOn, t.itemCellsOff, t.notSelected, t.bindingsApplyHint, t.bindingsNotSaved};
 	for (const char* s : singles) visit(s);
 	const auto each = [&](const auto& list) { for (const char* s : list) visit(s); };
+	each(t.jumpNone); visit(t.jumpStart); visit(t.jumpEnd);
 	each(t.itemSize); each(t.controllerButtons); each(t.equipmentSlots); each(t.radarUiStates);
 	each(t.radarStates); each(t.arrowWords); each(t.compassPoints); each(t.clockHours); each(t.directionStyles); each(t.itemQualities); each(t.cairnSymbols); each(t.tombSymbols);
 	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.deathRoute, t.deathRouteWaypoint, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxLeft,

@@ -4,19 +4,18 @@ A new or changed key goes in three places: this file, the README's *Controls at 
 package's manual, `packaging/README.md` (its Controls and Keyboard sections), which ships in the zip
 as `README.html`.
 
-The keys of keyboard play on the `keyboard-local` branch, 2026-09-27, after
-the fourth session of that day. The mod's keys are READ from what the code
-registers with the loader (MEASURED 12:18: `[keyboard] 28 of 28 keys
-registered`; Shift+S was added after that, and J on 2026-09-28, so the next
-log has to say 30 of 30; MEASURED 2026-09-28 03:35: 32 of 32, and with [ and ] the next says 34 of 34); the game's own are READ from the character's `.key` file. What
-each of the game's actions is called is from the order of the game's key
-binding screen and was not checked against it. How the menus work is in
-`keyboard-play.md`. In the code the keys of keyboard play are the table in `src/key_bindings.cpp`, with what
-each does in play and in a menu, and the other services' are in `src/service_keys.h`; `key-bindings-tests`
-fails when two share a key.
+In the code the keys of keyboard play are the table in `src/key_bindings.cpp`, with what each does in play and in a
+menu, and the other services' are in `src/service_keys.h`; `key-bindings-tests` fails when two share a key. At the start
+the log says how many the loader took: `[keyboard] 48 of 48 keys registered`, the first table alone. How the menus work is
+in [keyboard play](keyboard-play.md).
 
-**Every key below was chosen or confirmed by the user on 2026-09-27.** Ask
-before adding one, and read this file first.
+The layout is the owner's, decided in [the target design](target-design.md), and is being built in steps: the right hand's
+keys are done, the left hand's are not. An action whose key or meaning changes gets a new id, so a binding saved for the
+old one lapses; the player sets it again in Options. "The user" in the rows below is the previous maintainer: read it as
+history, not as a decision.
+
+The mod's keys were read from the code. The game's own were read from one character's `.key` file; what their actions are
+called comes from the order of the game's key binding screen and was not checked against it.
 
 ## In play
 
@@ -28,12 +27,14 @@ before adding one, and read this file first.
 | Shift+A, held | fight with the left skill in place: strikes the target or the spot you stand on, no chase, no fall back; in a menu it stays the equip click (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
 | Y | swap weapons |
 | Shift+S | the list of skills for the left hand (the game's S opens the right hand's) |
-| Tab, Shift+Tab | next monster, previous monster, on screen: the target from then on |
-| full stop, comma | next item on the ground, previous one, on screen, nearest first; its name, how far and which way. Dropped items alone since 2026-11-24; with Ctrl+S `items-apart` off (it is on) as from 2026-09-28: **Every object counts as an item: chests, urns, barrels, dead bodies, shrines, levers, doors, the stash, and a player's corpse** (the user, 2026-09-28). D takes a corpse as it opens a chest: the game's own message for it, `0x13` (READ in the game's click code, not pressed yet). It is the target: D picks it up or opens it and nothing else; if it has gone, D says so and takes nothing |
-| Shift+full stop, Shift+comma | next object, previous one, on screen: every object above that is not a dropped item, as the target (the user, 2026-11-24, on a tester's suggestion) |
-| right bracket, left bracket | next NPC, previous one, on screen, nearest first, as full stop and comma do, as the target: D talks to that one (the user, 2026-09-28: an NPC close to other things D could take) |
+| Tab, Shift+Tab | the next monster on screen as the target, back one |
+| H, Shift+H | the next unexplored ground as the target, back one; it no longer walks there: D or Shift+Home does |
+| J, Shift+J | the next item on the ground as the target, back one |
+| K, Shift+K | the next object as the target, back one: chests, urns, shrines, levers, doors, the stash, seals, bodies |
+| L, Shift+L | the next way out as the target, back one: stairs, area borders, waypoints, portals, by where it leads |
+| semicolon, Shift+semicolon | the next player as the target, back one |
+| apostrophe, Shift+apostrophe | the next townsperson as the target, back one |
 | D | act on the [current target](current-target.md#what-d-does-with-it), however far: use it, or walk up to an enemy or a friend; with none, walk up to the nearest usable thing on screen and use it |
-| H | walk to the nearest unexplored area |
 | Shift+Home | walk to the current target. An exit is taken: stairs are used, an area border is walked on across (`9269536`) |
 | Ctrl+R | retreat: walk back to the way you came into the level -- the stairs, waypoint, portal or area border you arrived by, or the place you first stood if none stands there -- and stop beside it (the user, 2026-10-02: "collapse retreat to control+r"). Shift+R and Alt+R retreat no more; in play they are the game's |
 | End | stop; with nothing under way, let go of the target |
@@ -52,15 +53,19 @@ before adding one, and read this file first.
 | Ctrl+O | the terrain overview |
 | Shift+O | forget what you explored in this area: twice within 3 seconds; its exits and waypoints stay known ([exploration](exploration.md#forgetting-an-area-2026-11-21)) |
 | Ctrl+T | the radar's state |
-| K, L | the tutorial: previous message, next message ([tutorial](tutorial.md); the user, 2026-10-21) |
-| Shift+K | the tutorial: its first message |
+| Alt+K, Alt+L | the tutorial: previous message, next message ([tutorial](tutorial.md)) |
+| Alt+J | the tutorial: its first message |
 
-"On screen" is a 16:9 view around the character, INFERRED from the user's
-1920x1080 and not measured (`CombatTarget::OnScreen`). The scanner lists
+"On screen" is a 16:9 view around the character, inferred from a
+1920x1080 screen and not measured (`CombatTarget::OnScreen`). The scanner lists
 items on the ground and every chest as well since 2026-09-28.
 
-Comma and full stop were the scanner's category keys and were retired by the
-user on 2026-09-27; on 2026-09-28 the user gave them to choosing an item on the ground.
+The seven jumps, Tab to apostrophe, go nearest first over the whole level but for the monsters; how they step and what they
+leave out is in [the current target](current-target.md#the-jump-keys).
+
+Full stop, comma, the brackets and Shift with the first two chose items, objects and townspeople on screen until
+2026-12-26. J, K and apostrophe replace them, and the mod leaves those keys to the game. The setting
+`items-apart` went with them; a saved value is ignored.
 
 ## In a menu
 
@@ -81,7 +86,7 @@ user on 2026-09-27; on 2026-09-28 the user gave them to choosing an item on the 
 | Y | swap weapons |
 | Shift+S | the list of skills for the left hand, or shut it |
 | backslash | say it again |
-| J | the description of what the cursor is on, as the pad's right stick up does: for play with autodetail off (in the Ctrl+S list). **On the character screen it reads the game's tooltip of the stat line the cursor is on, and never moves the lines** (the pad cannot reach that tooltip at all). Added 2026-09-28 at the user's asking, not pressed yet |
+| J | the description of what the cursor is on, as the pad's right stick up does: for play with autodetail off (in the Ctrl+S list). **On the character screen it reads the game's tooltip of the stat line the cursor is on, and never moves the lines** (the pad cannot reach that tooltip at all). In play J is loot |
 | Ctrl+Up, Ctrl+Down | the line before, the line after, with the game's Ctrl view on: an item's ranges, "+(1-3) to Sacrifice" |
 | Ctrl+Left, Ctrl+Right | the first line, the last line, the same way |
 | Shift+Up, Shift+Down | the line before, the line after, as the game draws the tooltip with Shift held, which is the regular one: "+2 to Sacrifice" (the user, 2026-09-29; the game shows ranges only with Ctrl, the user, 2026-09-30). After the compare key reads the equipped item they walk that item's lines instead, until the compare key reads the highlighted one again or the cursor moves |
@@ -103,8 +108,8 @@ user on 2026-09-27; on 2026-09-28 the user gave them to choosing an item on the 
 ### With the cursor on a box of text
 
 A name, a number of gold, a game's name: while the cursor is on the box, the
-keys that type are the box's, alone or with Shift. A, D, W, Y, H, Z, X,
-backslash, Home and End do nothing of the mod's there, and the left and right
+keys that type are the box's, alone or with Shift. A, D, W, Y, H, J, K, L, Z, X,
+semicolon, apostrophe, backslash, Home and End do nothing of the mod's there, and the left and right
 arrows move in what is typed. **Up and down leave the box.** Keys with Ctrl or
 Alt stay the mod's.
 
@@ -196,7 +201,7 @@ Every switch that has no key of its own is in the Ctrl+S list.
 | PrintScreen | screenshot | yes |
 | **W** | **swap weapons** | **no: the mod's. Y swaps** |
 | Tab | automap | no: next monster |
-| H | help screen | no: explore |
+| H | help screen | no: unexplored ground |
 | Z | portraits | no: life |
 | F, G, E | three later actions, not identified | yes |
 
@@ -222,5 +227,5 @@ in the log live, both lines, and no warning after Apply.
 |---|---|---|
 | move, where an item has two places to go | it is Ctrl+Shift+left click, and the loader takes one modifier | INFERRED to work already through the key watch: Ctrl+Shift+A. Not measured |
 
-Keys no one uses: U, Insert, and most
+Keys no one uses: U, Insert, full stop, comma, the brackets, and most
 keys with Alt.

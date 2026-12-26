@@ -38,11 +38,11 @@ namespace {
 using EntityRadar::Entity;
 using NativeActions::Hand;
 using NativeActions::Unit;
-using Play::Describe;
 using Play::Distance;
 using Play::Format;
 using Play::Lifecycle;
 using Play::Look;
+using Play::Monsters;
 using Play::ReadingOf;
 using Play::SayAbsent;
 using Play::Scene;
@@ -62,7 +62,6 @@ AutoWalk::Walker g_walker; // walks up to the enemy fought
 CurrentTarget::Attack g_attack;
 bool g_attackBegins = false; // the fighting key went down, and its enemy is still to be settled
 uint32_t g_fighting = 0;     // the enemy last fought: another one is walked up to afresh
-CombatTarget::Settings g_targets;
 uint64_t g_nextStrike = 0, g_nextGear = 0;
 bool g_closing = false;    // a fight is walking up to its monster
 bool g_backing = false;     // a ranged fight is falling back from one
@@ -100,33 +99,6 @@ CombatTarget::Reach ReachOf(const D2RL::PluginContext* context, Hand hand, uint6
 	return {ranged, ranged ? RangedReach : MeleeReach};
 }
 
-std::vector<CombatTarget::Candidate> Monsters(const Scene& scene) {
-	auto ranked = CombatTarget::Rank(scene.world, scene.grid, scene.entities, g_targets);
-	// As with a mouse: a monster off the screen cannot be clicked, so it is not fought.
-	std::erase_if(ranked, [&](const CombatTarget::Candidate& monster) {
-		return !CombatTarget::OnScreen(scene.world.player, monster.entity.position);
-	});
-	return ranked;
-}
-}
-
-void StepTarget(const Lifecycle& state, int delta) {
-	const auto& strings = Strings::Current();
-	Scene scene;
-	if (!Look(state, scene, false)) { ScreenReader::Speak(strings.targetNone, true); return; }
-	const auto ranked = Monsters(scene);
-	if (ranked.empty()) { ScreenReader::Speak(strings.targetNone, true); return; }
-	std::vector<const Entity*> enemies;
-	for (const auto& candidate : ranked) enemies.push_back(&candidate.entity);
-	const auto* target = &ranked[CurrentTarget::Step(enemies, TargetService::Held().Get(), delta)];
-	TargetService::Choose(target->entity, CurrentTarget::Source::Step, state.level);
-	const auto& enemy = target->entity.enemy;
-	char slots[3 * std::tuple_size_v<decltype(enemy.enchantments)> + 1]{};
-	for (size_t i = 0; i < enemy.enchantments.size(); ++i)
-		std::snprintf(slots + 3 * i, sizeof(slots) - 3 * i, "%s%02X", i ? " " : "", enemy.enchantments[i]);
-	AsyncLog::InfoF(g_context, "[keyboard] target id=%u steps=%d sight=%u of %zu name=%s flags=%04X slots=%s plate=%s", target->entity.id,
-		target->steps, target->sight ? 1u : 0u, ranked.size(), target->entity.name.c_str(), enemy.flags, slots, enemy.plate.c_str());
-	ScreenReader::Speak(Describe(scene.world, target->entity, target->steps), true);
 }
 
 namespace {

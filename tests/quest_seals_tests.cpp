@@ -32,6 +32,22 @@ void CountsFromModes() {
 	Check(memory.Left(1) == QuestSeals::Count && !memory.TakeOpening(2), "a new game forgets the last one's seals");
 }
 
+void KeepsTheOpenedOnes() {
+	QuestSeals::Memory memory;
+	memory.Observe(1, 3, false);
+	Check(memory.OpenedOnes(1).empty(), "a shut seal is not among the open ones");
+	memory.ObserveOpened(1, {3, {40, 50}, "Seal 3"});
+	memory.ObserveOpened(1, {3, {40, 50}, "Seal 3"});
+	const auto opened = memory.OpenedOnes(1);
+	Check(opened.size() == 1 && opened[0].name == "Seal 3" && opened[0].position.x == 40, "an open seal is kept once, with its place");
+	const auto opening = memory.TakeOpening(1);
+	Check(opening && *opening == 4 && memory.Left(1) == 4, "and counts as any opening does");
+	memory.ObserveOpened(1, {0, {1, 1}, "Seal 0"});
+	Check(memory.OpenedOnes(1).size() == 1, "a number that is no seal is not kept");
+	memory.Observe(2, 1, false);
+	Check(memory.OpenedOnes(2).empty() && memory.OpenedOnes(1).empty(), "a new game has none open");
+}
+
 void SpokenCount() {
 	const auto& english = Strings::For(Strings::Language::enUS);
 	Check(QuestSeals::LeftText(3, english) == "Seals remaining: 3", "the seals left are counted aloud");
@@ -42,6 +58,7 @@ void SpokenCount() {
 
 int main() {
 	CountsFromModes();
+	KeepsTheOpenedOnes();
 	SpokenCount();
 	Passed();
 	return 0;

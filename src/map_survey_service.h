@@ -1,11 +1,17 @@
 #pragma once
 
+#include "current_target.h"
+#include "map_survey.h"
+
 #include <D2RLPlugin/api.h>
+
+#include <string>
+#include <vector>
 
 // Live wiring for the level scanner (map_survey.h): keeps the registry fed
 // from the world and answers the right stick during play -- up/down through
-// categories, left/right through the objects in one. Keys: \ repeats, , and .
-// step categories, Ctrl+Numpad 8/2/4/6 mirror the stick.
+// categories, left/right through the objects in one. Keys: the page keys mirror
+// the stick, with Ctrl through categories; Home and \ repeat.
 namespace D2RAccess::MapSurveyService {
 
 bool Register(const D2RL::PluginContext* context);
@@ -13,6 +19,13 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech);
 void Shutdown();
 // Says the object the scanner stands on again, as the backslash key does.
 void Repeat();
+// For the jump keys (jump_service.h): everything known of the level, nearest first, as it is now --
+// with what is on screen though not charted, and without what stood near and is gone. False when
+// the level cannot be read. Unlike the scanner's list it has the Chaos Sanctuary's open seals.
+bool Known(std::vector<MapSurvey::Landmark>& landmarks);
+// Makes a listed thing the current target and says it, `before` first, over any speech; what was
+// said is returned for the log. The scanner and the jump keys share it.
+std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Source source, int level, const std::string& before);
 // The filter for what cannot be reached, Ctrl+U: on, the scanner lists only
 // what the player can get to on foot from where they stand, as far as the game
 // has shown the level (LevelMemory::CutOff). Off until switched on.

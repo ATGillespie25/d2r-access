@@ -97,6 +97,7 @@ struct Entity {
 	bool ownCorpse = false; // the local player's own corpse, by its inventory's owner link (docs/player-corpse-re.md)
 	bool immobile = false; // a monster that never moves (Generated::ImmobileMonster): the auto-walk's wall
 	bool questBoss = false; // a kill quest's boss listed from the level's presets (docs/quest-bosses.md)
+	bool filtered = false; // an item the audible loot filter keeps quiet, as it stood when read
 	Radar::Position halfSize{}; // a room's, from `position`, its middle: how far it is, is to its near edge
 };
 // A party roster entry's town portal unit ids (EntityLayout::RosterPortal / RosterRemotePortal).

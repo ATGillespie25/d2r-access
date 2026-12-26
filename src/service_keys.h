@@ -31,9 +31,9 @@ inline constexpr KeyDefault RadarStatus{"radar-status", "Read navigation radar",
 inline constexpr KeyDefault RoomsToggle{"rooms-toggle", "Toggle room exit announcements", Key::M, Modifier::Control};
 inline constexpr KeyDefault TerrainOverview{"terrain-overview", "Read the terrain overview", Key::O, Modifier::Control};
 inline constexpr KeyDefault ForgetExploration{"forget-exploration", "Forget this area's exploration (press twice)", Key::O, Modifier::Shift};
-inline constexpr KeyDefault TutorialPrevious{"tutorial-previous", "Tutorial: previous message", Key::K, Modifier::None};
-inline constexpr KeyDefault TutorialNext{"tutorial-next", "Tutorial: next message", Key::L, Modifier::None};
-inline constexpr KeyDefault TutorialFirst{"tutorial-first", "Tutorial: first message", Key::K, Modifier::Shift};
+inline constexpr KeyDefault TutorialPrevious{"tutorial-previous-message", "Tutorial: previous message", Key::K, Modifier::Alt};
+inline constexpr KeyDefault TutorialNext{"tutorial-next-message", "Tutorial: next message", Key::L, Modifier::Alt};
+inline constexpr KeyDefault TutorialFirst{"tutorial-first-message", "Tutorial: first message", Key::J, Modifier::Alt};
 inline constexpr KeyDefault VitalsLife{"vitals-life", "Say life", Key::Z, Modifier::None};
 inline constexpr KeyDefault VitalsMana{"vitals-mana", "Say mana", Key::X, Modifier::None};
 

@@ -32,10 +32,10 @@ leave, and where to come back in.
 ## What the player gets
 
 1. The room is listed as "unexplored area 179, through Spider Forest", at the crossing to leave by.
-   Guidance, the route and Shift+Home lead there; Shift+Home walks across. H takes the nearest one
-   once nothing else is left to explore.
+   Guidance, the route and Shift+Home lead there; Shift+Home walks across. H names it
+   after the rooms that can be walked to without leaving the area.
 2. 2.5 s after arriving on the other side (past the banner) the way on is said: "unexplored area
-   179, Flayer Jungle, 14 units, down". It is offered to guidance and walks unless the player
+   179, Flayer Jungle, down, 9". It is offered to guidance and walks unless the player
    scanned something first, and is listed with the unexplored areas there.
 3. Once its room is got to on foot the choice is forgotten.
 
@@ -51,4 +51,4 @@ neither map changes, and made only when the scanner or H is asked and a room is 
 
 `level-route-tests`: a river across two levels with the bridge in the neighbour, both legs, the
 guess, no bridge, another game's map. Not run live. Log: `[survey] level L: N unexplored rooms by way
-of a neighbouring level`, `[survey] detour onward`, `[keyboard] explore: room N by way of level L`.
+of a neighbouring level`, `[survey] detour onward`, `[jump] unexplored: ...` for what H had to choose from.

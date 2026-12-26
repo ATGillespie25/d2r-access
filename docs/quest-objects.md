@@ -13,7 +13,7 @@ While an object below is still a quest step:
 - the scanner lists it in its own **quest** category, after the rooms and
   before the NPCs, and L3 beacons to it from there;
 - D takes it before nearer ordinary things in reach, such as the Ancients'
-  statues, NPCs and chests (`EntityRadar::UseBefore`). Comma and full stop
+  statues, NPCs and chests (`EntityRadar::UseBefore`). The jump keys
   still choose anything.
 
 The bosses of kill quests (Blood Raven, the Countess, Radament, the Summoner, Izual, Shenk,
@@ -66,7 +66,11 @@ is spoken in two cases:
 
 - when a seal seen shut is seen open. The quest service speaks it, and waits
   while a menu has the speech.
-- after a seal's name in the scanner.
+- after a seal's name in the scanner and on K.
+
+K also names the seals already open, "Opened, Seal 3", from where they were seen
+(`QuestSeals::OpenedOnes`): the game lets no one target those, so the scanner has only the shut ones, and one
+open seal among them would be missing without a word. One opened out of loading range still counts as shut.
 
 At zero it says "All seals open". In multiplayer, a seal opened by someone else
 counts once the player has seen it.

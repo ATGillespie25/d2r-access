@@ -47,7 +47,7 @@ been agreed. Dates are when a decision was made.
 Surveyed 2026-12-25 by reading, not in a live game.
 
 - A category scanner exists, with Page Up and Page Down, and it can already walk to its selection.
-- The scanner, Tab, the pick lists, the attack keys, quick cast and D share one [current target](current-target.md).
+- The scanner, the jump keys, the attack keys, quick cast and D share one [current target](current-target.md).
 - Attacks, skills and interaction go to a unit by type and id through the game's own commands. Nothing needs
   the mouse.
 - The pad can scan, but cannot walk to, attack or use what it scanned.
@@ -58,7 +58,7 @@ Surveyed 2026-12-25 by reading, not in a live game.
 
 1. One current target. Every way of choosing sets it, and every action reads it. Built.
 2. A jump selects the nearest of its kind and speaks it. Pressing it again goes to the next nearest. It never
-   moves the character, because looking must be safe. That includes unexplored ground.
+   moves the character, because looking must be safe. That includes unexplored ground. Built for the keyboard.
 3. One act key does the natural thing: attack an enemy, pick up loot, use an object, talk, take an exit, walk
    to a player. A second key only walks there.
 4. Every action reports its outcome: arrived, blocked, out of reach or target lost.

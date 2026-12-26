@@ -1,5 +1,6 @@
 #pragma once
 
+#include "combat_target.h"
 #include "current_target.h"
 #include "entity_radar.h"
 #include "navigation_grid.h"
@@ -40,6 +41,9 @@ CurrentTarget::Reading ReadingOf(const Lifecycle& state, const Scene& scene, con
 const CurrentTarget::Tracked* TargetNow(const Lifecycle& state, const Scene& scene);
 // Says that the target is lost, or not to be found, and is no place to go. A lost one is let go.
 bool SayAbsent(const CurrentTarget::Tracked& target);
+
+// The monsters a key can mean, nearest first: those on screen, as a mouse could click them.
+std::vector<CombatTarget::Candidate> Monsters(const Scene& scene);
 
 // Walking steps to a thing, to any cell within `margin` of it; -1 when none is reached.
 int Steps(const Navigation::Grid& grid, Radar::Position position, int margin);

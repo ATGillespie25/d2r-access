@@ -156,7 +156,7 @@ int main() {
 		Check(Step(List(three), holder.Get(), 1) == 0, "past the farthest it wraps to the nearest");
 		const std::vector<Entity> others{Thing(Kind::Object, 1, {101, 100}, "Barrel", ObjectUnit), Thing(Kind::Object, 3, {103, 100}, "Urn", ObjectUnit)};
 		Check(Step(List(others), holder.Get(), 1) == 0, "an object with an enemy's id is not that enemy");
-		Check(Step(List(others), holder.Get(), -1, true) == 1 && Step(List(others), nullptr, -1) == 0, "a step back into a list starts at its end where asked to");
+		Check(Step(List(others), nullptr, -1) == 0, "a step back with nothing chosen starts at the nearest too");
 		Check(Deliberate(Source::Scanner) && Deliberate(Source::Step) && !Deliberate(Source::Fight) && !Deliberate(Source::Use),
 			"only what the player pointed at counts as chosen");
 	}

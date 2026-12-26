@@ -151,8 +151,8 @@ nothing, and the Hangman's Tree only spoke at its trunk. `tools/gen_places.py` n
 - pads the **Hangman's Tree** seeds one tile (`FEATURE_PADDING`), about its canopy;
 - places the **cliff stairs** from their collision mesh (`stairs_*_collision.physics`: header
   word 6 is the node count, 32-byte bounding-volume nodes from 0x30): the nodes lowest at their top
-  are the bottom landing (*stairs up*, `CliffStairs`), the highest at their base the top landing
-  (*stairs down*, `CliffStairsTop`). Both are scanner entries; walking from one to the other is no
+  are the bottom landing (*upward stairs*, `CliffStairs`), the highest at their base the top landing
+  (*downward stairs*, `CliffStairsTop`). Both are scanner entries; walking from one to the other is no
   news (`Places::Stairway`). Extract `act2_bigcliff_stairs\` with the presets.
 
 ## Buildings named each time, the tower from afar (2026-10-18)
@@ -176,11 +176,11 @@ crates, and Cottage 1's porch building had no name of its own. Causes and fixes:
   left with no landmark). The word is ours (`placeFeatures`), the classification was wrong.
 - **Cliff stairs, both ends.** The landings were one bounding-volume node each, the south half of
   a stairway about 12 subtiles wide; the tester climbed its north side, 6-8 subtiles from the top
-  rect, so "stairs down" never came and the way down said "stairs up" at the bottom. Each landing is
+  rect, so "downward stairs" never came and the way down said "upward stairs" at the bottom. Each landing is
   now every node within `STAIRS_LANDING_SLACK` (one subtile of height) of the lowest top or the
   highest base, the full width (Dry Hills' left stairs: bottom 30,43-39,55, top 20,45-25,56). A
   stairway left `StairwayHoldMs` ago no longer holds (`Places::HeldStairway`): coming back to the top
-  says "stairs down" again, while walking straight from one landing to the other stays quiet.
+  says "downward stairs" again, while walking straight from one landing to the other stays quiet.
 
 ## The porch cottage's file, the sewer grate (2026-10-19)
 

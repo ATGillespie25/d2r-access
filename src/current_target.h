@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-// The one thing the player has chosen. The scanner, Tab, the pick lists, the attack keys, a quick
+// The one thing the player has chosen. The scanner, the jump keys, the attack keys, a quick
 // cast and D all set it and read it. Pure logic over what was just read of the world, unit-tested
 // without the game; target_service.h holds the instance and speaks.
 namespace D2RAccess::CurrentTarget {
@@ -69,8 +69,8 @@ private:
 };
 
 // Which of `things` a step takes, `delta` on from the target. When the target is not among them:
-// the first, or with `fromEnd` the last for a step back. `things` must not be empty.
-size_t Step(const std::vector<const Entity*>& things, const Tracked* from, int delta, bool fromEnd = false);
+// the first. `things` must not be empty.
+size_t Step(const std::vector<const Entity*>& things, const Tracked* from, int delta);
 
 // ---- what D does ----
 

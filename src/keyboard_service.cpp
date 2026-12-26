@@ -9,6 +9,7 @@
 #include "hand_notice.h"
 #include "input_actions.h"
 #include "input_direction.h"
+#include "jump_service.h"
 #include "key_bindings.h"
 #include "keyboard_console.h"
 #include "keyboard_menu.h"
@@ -58,7 +59,6 @@ namespace {
 using Kind = D2RL::Lifecycle::GameplayEventKind;
 using NativeActions::Hand;
 using MovementService::Mode;
-using MovementService::Picks;
 using Play::Command;
 using Play::Distance;
 using Play::Lifecycle;
@@ -274,6 +274,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	LevelMemory::Register(context);
 	MovementService::Register(context);
 	CombatService::Register(context);
+	JumpService::Register(context);
 	TeleportProbe::Register(context);
 	SettingsMenu::Register(context);
 	TargetService::Register(context);
@@ -397,16 +398,22 @@ void Tick(const D2RL::PluginContext* context) {
 	else if (cast) CombatService::BeginFight(context, state, Hand::Right, now);
 	switch (command) {
 	case Command::Interact:       MovementService::BeginUse(state); break;
-	case Command::TargetNext:     CombatService::StepTarget(state, 1); break;
-	case Command::TargetPrevious: CombatService::StepTarget(state, -1); break;
-	case Command::ItemNext:       MovementService::StepPick(state, 1, MovementService::ItemsApart() ? Picks::Items : Picks::Everything); break;
-	case Command::ItemPrevious:   MovementService::StepPick(state, -1, MovementService::ItemsApart() ? Picks::Items : Picks::Everything); break;
-	case Command::ObjectNext:     MovementService::StepPick(state, 1, Picks::Objects); break;
-	case Command::ObjectPrevious: MovementService::StepPick(state, -1, Picks::Objects); break;
-	case Command::NpcNext:        MovementService::StepPick(state, 1, Picks::Npcs); break;
-	case Command::NpcPrevious:    MovementService::StepPick(state, -1, Picks::Npcs); break;
+	case Command::TargetNext: JumpService::Step(state, Jump::Kind::Enemy, 1); break;
+	case Command::TargetPrevious: JumpService::Step(state, Jump::Kind::Enemy, -1); break;
+	case Command::UnexploredNext: JumpService::Step(state, Jump::Kind::Unexplored, 1); break;
+	case Command::UnexploredPrevious: JumpService::Step(state, Jump::Kind::Unexplored, -1); break;
+	case Command::LootNext: JumpService::Step(state, Jump::Kind::Loot, 1); break;
+	case Command::LootPrevious: JumpService::Step(state, Jump::Kind::Loot, -1); break;
+	case Command::ObjectNext: JumpService::Step(state, Jump::Kind::Object, 1); break;
+	case Command::ObjectPrevious: JumpService::Step(state, Jump::Kind::Object, -1); break;
+	case Command::ExitNext: JumpService::Step(state, Jump::Kind::Exit, 1); break;
+	case Command::ExitPrevious: JumpService::Step(state, Jump::Kind::Exit, -1); break;
+	case Command::PlayerNext: JumpService::Step(state, Jump::Kind::Player, 1); break;
+	case Command::PlayerPrevious: JumpService::Step(state, Jump::Kind::Player, -1); break;
+	case Command::TownNext: JumpService::Step(state, Jump::Kind::Townsfolk, 1); break;
+	case Command::TownPrevious: JumpService::Step(state, Jump::Kind::Townsfolk, -1); break;
 	case Command::WalkToTarget:   MovementService::BeginWalk(state); break;
-	case Command::Explore:        MovementService::BeginExplore(state); break;
+	case Command::Explore:        if (JumpService::Nearest(state, Jump::Kind::Unexplored)) MovementService::BeginUse(state); break;
 	case Command::Retreat:        MovementService::BeginRetreat(state); break;
 	case Command::Stop: {
 		// With nothing under way it lets go of the target.
@@ -451,6 +458,7 @@ void CancelAfterFault() noexcept {
 	g_swapAsked = 0;
 	g_stepping = false;
 	TargetService::Reset();
+	JumpService::Reset();
 	CombatService::Clear();
 }
 
@@ -472,6 +480,7 @@ void Unregister() {
 	TypingGuard::Reset();
 	TargetService::Reset();
 	CombatService::Reset();
+	JumpService::Reset();
 	MovementService::Reset();
 	LevelMemory::Reset();
 	TeleportProbe::Reset();

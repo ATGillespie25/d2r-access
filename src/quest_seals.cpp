@@ -11,6 +11,7 @@ void Memory::Begin(uint64_t session) {
 	if (session == m_session) return;
 	m_session = session;
 	m_states.fill(State::Unseen);
+	m_opened.clear();
 	m_opening = false;
 }
 
@@ -22,6 +23,15 @@ void Memory::Observe(uint64_t session, uint8_t ordinal, bool opened) {
 	if (opened) m_opening = m_opening || state == State::Shut;
 	state = opened ? State::Open : State::Shut;
 }
+
+void Memory::ObserveOpened(uint64_t session, Opened seal) {
+	Observe(session, seal.ordinal, true);
+	if (!seal.ordinal || seal.ordinal > Count) return;
+	std::erase_if(m_opened, [&](const Opened& known) { return known.ordinal == seal.ordinal; });
+	m_opened.push_back(std::move(seal));
+}
+
+std::vector<Opened> Memory::OpenedOnes(uint64_t session) const { return session == m_session ? m_opened : std::vector<Opened>{}; }
 
 size_t Memory::Left(uint64_t session) const {
 	if (session != m_session) return Count;
@@ -49,6 +59,14 @@ Memory g_memory;
 void Observe(uint64_t session, uint8_t ordinal, bool opened) {
 	const std::lock_guard lock(g_mutex);
 	g_memory.Observe(session, ordinal, opened);
+}
+void ObserveOpened(uint64_t session, Opened seal) {
+	const std::lock_guard lock(g_mutex);
+	g_memory.ObserveOpened(session, std::move(seal));
+}
+std::vector<Opened> OpenedOnes(uint64_t session) {
+	const std::lock_guard lock(g_mutex);
+	return g_memory.OpenedOnes(session);
 }
 size_t Left(uint64_t session) {
 	const std::lock_guard lock(g_mutex);

@@ -36,15 +36,20 @@ constexpr Today Layout[] = {
 	{"keyboard-cast", Key::W, Modifier::None, Command::Cast, Menu::Nothing},
 	{"keyboard-target-next", Key::Tab, Modifier::None, Command::TargetNext, Menu::ListNext},
 	{"keyboard-target-previous", Key::Tab, Modifier::Shift, Command::TargetPrevious, Menu::ListPrevious},
-	{"keyboard-item-next", Key::Period, Modifier::None, Command::ItemNext, Menu::None},
-	{"keyboard-item-previous", Key::Comma, Modifier::None, Command::ItemPrevious, Menu::None},
-	{"keyboard-object-next", Key::Period, Modifier::Shift, Command::ObjectNext, Menu::None},
-	{"keyboard-object-previous", Key::Comma, Modifier::Shift, Command::ObjectPrevious, Menu::None},
-	{"keyboard-npc-next", Key::RightBracket, Modifier::None, Command::NpcNext, Menu::None},
-	{"keyboard-npc-previous", Key::LeftBracket, Modifier::None, Command::NpcPrevious, Menu::None},
+	{"jump-unexplored-next", Key::H, Modifier::None, Command::UnexploredNext, Menu::None},
+	{"jump-unexplored-previous", Key::H, Modifier::Shift, Command::UnexploredPrevious, Menu::None},
+	{"jump-loot-next", Key::J, Modifier::None, Command::LootNext, Menu::Detail},
+	{"jump-loot-previous", Key::J, Modifier::Shift, Command::LootPrevious, Menu::None},
+	{"jump-object-next", Key::K, Modifier::None, Command::ObjectNext, Menu::None},
+	{"jump-object-previous", Key::K, Modifier::Shift, Command::ObjectPrevious, Menu::None},
+	{"jump-exit-next", Key::L, Modifier::None, Command::ExitNext, Menu::None},
+	{"jump-exit-previous", Key::L, Modifier::Shift, Command::ExitPrevious, Menu::None},
+	{"jump-player-next", Key::Semicolon, Modifier::None, Command::PlayerNext, Menu::None},
+	{"jump-player-previous", Key::Semicolon, Modifier::Shift, Command::PlayerPrevious, Menu::None},
+	{"jump-town-next", Key::Quote, Modifier::None, Command::TownNext, Menu::None},
+	{"jump-town-previous", Key::Quote, Modifier::Shift, Command::TownPrevious, Menu::None},
 	{"keyboard-use", Key::D, Modifier::None, Command::Interact, Menu::ClickRight},
 	{"keyboard-walk", Key::Home, Modifier::Shift, Command::WalkToTarget, Menu::None},
-	{"keyboard-explore", Key::H, Modifier::None, Command::Explore, Menu::None},
 	{"keyboard-retreat", Key::R, Modifier::Control, Command::Retreat, Menu::RepairAll},
 	{"keyboard-stop", Key::End, Modifier::None, Command::Stop, Menu::MenuNext},
 	{"keyboard-room", Key::Y, Modifier::Control, Command::RoomLayout, Menu::None},
@@ -59,7 +64,6 @@ constexpr Today Layout[] = {
 	{"keyboard-stash-page-previous", Key::PageUp, Modifier::Alt, Command::None, Menu::PagePrevious},
 	{"keyboard-stash-page-next", Key::PageDown, Modifier::Alt, Command::None, Menu::PageNext},
 	{"keyboard-repeat", Key::Home, Modifier::None, Command::Repeat, Menu::MenuPrevious},
-	{"keyboard-read-detail", Key::J, Modifier::None, Command::ReadDetail, Menu::Detail},
 	{"keyboard-swap", Key::Y, Modifier::None, Command::Swap, Menu::None},
 	{"keyboard-left-skill", Key::S, Modifier::Shift, Command::LeftSkill, Menu::None},
 	{"keyboard-settings", Key::S, Modifier::Control, Command::Settings, Menu::None},
@@ -93,7 +97,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 44 + 26, "every key registered today is in the tables");
+	Check(all.size() == 48 + 26, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.
@@ -138,7 +142,7 @@ void TodaysKeysResolveAsTheyDid() {
 		Check(Press(Find(id), {.playing = true, .controlShift = true}).command != Command::None, "and only in a menu");
 	}
 	Check(Press(Find("keyboard-swap"), {}).command == Command::Swap, "the keys that work anywhere do with no menu up");
-	Check(Games(Press(Find("keyboard-explore"), {})), "and the ones of play do not");
+	Check(Games(Press(Find("jump-unexplored-next"), {})), "and the ones of play do not");
 	Check(Games(Press(Find("keyboard-swap"), {.editing = true})) && Games(Press(Find("keyboard-left-skill"), {.menu = true, .editing = true})),
 		"a text the game edits out of play takes the letters that work anywhere");
 	// The game reads Shift as standing still, whatever row the player put it on.

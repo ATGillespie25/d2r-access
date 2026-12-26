@@ -493,6 +493,25 @@ void ChartedRoomsAdmitLandmarksOutOfSight() {
 		"a landmark in sight or in a room the automap has drawn is listed; one in neither is not");
 }
 
+// A key that names a target does not wait the registry's misses out.
+void GoneThingsAreNotOffered() {
+	const Radar::World world = OpenWorld();
+	const auto grid = GridFor(world);
+	auto fixed = Make(4, 22, 20, EntityRadar::Kind::Exit);
+	fixed.placeId = 44;
+	auto friendly = Make(5, 23, 20, EntityRadar::Kind::Npc);
+	const auto far = Make(6, 38, 38), chest = Make(1, 25, 20, EntityRadar::Kind::Object), item = Make(2, 21, 21);
+	std::vector<EntityRadar::Entity> known{chest, item, fixed, friendly, far};
+	DropGone(known, {item}, grid);
+	Check(known.size() == 4 && known[0].id == 2, "a chest that can no longer be used is dropped at the first look");
+	Check(known[1].id == 4 && known[2].id == 5 && known[3].id == 6, "a fixed place, a person and what is out of reach stay");
+	auto again = item;
+	again.id = 20;
+	known = {item};
+	DropGone(known, {again}, grid);
+	Check(known.size() == 1, "one read again under a new id is not gone");
+}
+
 void ScannerSplitsLandmarksFromLiveEnemies() {
 	auto enemy = Make(1, 20, 20, EntityRadar::Kind::Enemy);
 	enemy.category = EntityRadar::Category::Enemy;
@@ -708,6 +727,7 @@ int main() {
 	EnemiesOfTheCountedLevelAreKeptOnLeaving();
 	RememberedItemGoneWhenItsPlaceIsSeenEmpty();
 	RememberedItemLoadedAgainKeepsItself();
+	GoneThingsAreNotOffered();
 	ScannerSplitsLandmarksFromLiveEnemies();
 	ChartedRoomsAdmitLandmarksOutOfSight();
 	FixedPlacesAreTheLayoutsOwn();

@@ -17,7 +17,6 @@ void Reset();
 // Forgets the enemy fought: another level, or a fault.
 void Clear() noexcept;
 
-void StepTarget(const Lifecycle& state, int delta);
 // The hand's key went down: a fight, or one cast of a skill that is not an attack.
 void BeginFight(const D2RL::PluginContext* context, const Lifecycle& state, NativeActions::Hand hand, uint64_t now);
 void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now); // in its mode, when due

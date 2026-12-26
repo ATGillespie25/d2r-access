@@ -92,6 +92,11 @@ private:
 	std::vector<EntityRadar::Entity> m_entities;
 };
 
+// Drops what stood near the player and is not in `present`, a read made just now. The registry waits out
+// a few misses first; what a key names as the target has to be there. Fixed places and people stay.
+void DropGone(std::vector<EntityRadar::Entity>& known, const std::vector<EntityRadar::Entity>& present,
+	const Navigation::Grid& grid, const Settings& settings = {});
+
 // Session-scoped memory of everything discovered, one registry a level. Full
 // assistance keeps every level whole until Clear; exploration keeps only the
 // fixed places of a level it leaves. Ground items follow `rememberItems`: kept
