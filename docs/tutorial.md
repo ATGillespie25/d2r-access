@@ -47,7 +47,7 @@ This table lists the steps in order, with what passes each. "Both" steps have wo
 | Waypoint | both | the waypoint menu opens |
 
 A lesson waits for the command, not the key: `Tutorial::Practised` says what each `Play::Command` counts as, and
-`KeyboardService` hands over every command it carries out in play (`Tutorial::Carried`).
+`KeyboardService` hands over every command it carries out in play (`Tutorial::Carried`), and `SteerService` each press of W or S.
 
 ## No lesson can hold the player
 

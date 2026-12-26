@@ -113,8 +113,10 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
     portal that is slow or refuses: about a second later you are backing away again.
 14. Hold a skill key, then S in the middle of a blow, and hold S while monsters are hitting you. The direction is said at once, and you
     run as soon as the blow is over. You never stand for a second. The log has no `[steer] away: refused` line from it.
-15. Repeat 1, 5 and 10 as a guest in a friend's game. Does the release still stop you soon enough?
-16. Is a monster that has not come on screen yet ever run into? Are 24 subtiles ahead enough, or too much?
+15. Die while holding S, and again while holding a skill key and then an arrow. Nothing is said after the death but the death screen,
+    and back in town nothing moves or strikes until a key is pressed again; an arrow still held may walk.
+16. Repeat 1, 5 and 10 as a guest in a friend's game. Does the release still stop you soon enough?
+17. Is a monster that has not come on screen yet ever run into? Are 24 subtiles ahead enough, or too much?
 
 ## The skill keys
 

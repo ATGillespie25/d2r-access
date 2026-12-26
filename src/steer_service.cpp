@@ -67,6 +67,11 @@ BackAway::Watch g_watch;
 BackAway::Course g_course;
 AutoWalk::Walker g_walker;
 
+SteerHold::Body BodyNow() {
+	const auto move = NativeActions::ReadMoveState();
+	return move.read ? SteerHold::BodyOf(move.mode) : SteerHold::Body::Unknown;
+}
+
 const char* Name(Key key) { return key == Key::Toward ? "toward" : "away"; }
 
 // The character stands still; the key may be held on.
@@ -87,7 +92,6 @@ void Begin(Key key) {
 	g_watch.Clear();
 	g_course.Start();
 	AsyncLog::InfoF(g_context, "[steer] %s", Name(key));
-	Tutorial::Carried(key == Key::Toward ? Command::Toward : Command::Away);
 }
 
 void Unread(uint64_t now) {
@@ -278,6 +282,7 @@ bool Step(const Lifecycle& state, uint64_t now) {
 	}
 	g_nextStep = now + StepMs;
 	g_pushing = {};
+	if (BodyNow() == SteerHold::Body::Down) return false; // an arrow still held when the player died
 	Radar::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return false;
 	// As far that way as the body walks straight, so a wall stops the walk at the wall.
@@ -326,8 +331,7 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	const Mode mode = MovementService::CurrentMode();
 	const auto owner = mode == Mode::Idle ? SteerHold::Owner::Nobody : mode == Mode::Steer ? SteerHold::Owner::Hold
 		: mode == Mode::Fight && !CombatService::Striking() ? SteerHold::Owner::Fight : SteerHold::Owner::Other;
-	const auto move = NativeActions::ReadMoveState();
-	const auto body = move.read ? SteerHold::BodyOf(move.mode) : SteerHold::Body::Unknown;
+	const auto body = BodyNow();
 	const auto turn = g_hold.Take({.owner = owner, .body = body, .owes = ActWatch::Owes(), .casting = casting,
 		.ms = now, .session = state.session, .level = state.level});
 	if (g_hold.Busy()) {
@@ -347,7 +351,10 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	case Turn::Do::Take: break;
 	}
 	if (!MovementService::Ready()) { Drop(); return; }
-	if (turn.pressed) ActWatch::Cancel("player took over");
+	if (turn.pressed) {
+		ActWatch::Cancel("player took over");
+		Tutorial::Carried(g_hold.Doing() == Key::Toward ? Command::Toward : Command::Away);
+	}
 	MovementService::End("a key that walks", false);
 	MovementService::StartSteer();
 	g_walk.Stop();
