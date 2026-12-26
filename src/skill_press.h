@@ -1,0 +1,135 @@
+#pragma once
+
+#include "cast_gate.h"
+#include "hand_restore.h"
+#include "play_requests.h"
+#include "radar.h"
+#include "skill_cast_plan.h"
+#include "skill_turns.h"
+
+#include <cstdint>
+#include <optional>
+#include <string>
+
+// What a press of a skill key goes through: its skill into a hand, a character free to cast, the cast, the
+// repeats while the key is held, and the hand given back. Pure: it asks everything of the game through
+// Game, so tests/skill_press_tests.cpp plays the game with a slow server. docs/skill-hotkeys.md
+namespace D2RAccess::SkillPress {
+using HandRestore::Hand;
+using HandRestore::Hands;
+using Radar::Position;
+
+// Policy, not game constants.
+inline constexpr uint64_t RepeatMs = 250; // how often a held key gives a cast that is no fight again
+inline constexpr uint64_t FreeMs = 2000;  // a cast waits this long for the character to be free for it
+
+// What an update reads once.
+struct Now {
+	uint64_t ms = 0;
+	Hands hands;
+	bool secondSet = false;
+	bool acting = false, busy = false, dead = false; // GroundItemLayout, by the character's mode
+	Position heading{};                              // the world way the held arrows point, zero for none
+};
+
+// Who has the character.
+enum class Mover : uint8_t { Nobody, Steering, Fight, ActBlow, Other }; // ActBlow: the one blow of the act key
+// What a cast has come to.
+enum class Went : uint8_t {
+	Nowhere, // not given, and why was said
+	Once,    // given, and held on it is not given again
+	Again,   // given, and to be repeated while the key is held
+	Fights,  // the fight has it
+};
+enum class Word : uint8_t {
+	Refused,   // the skill, by name
+	Empty,     // the slot holds none
+	NotTaken,  // the game's own call is not to be had
+	Aura,      // the aura a key switched to
+	Lost,      // the skill a hand was not given back
+};
+
+struct Cast {
+	int skill = SkillCastPlan::NoSkill;
+	Hand hand = Hand::Left;
+	bool inPlace = false, first = true;
+	bool away = false; // the key for away is held
+	Position arrow{};  // the way of the held arrows, zero for none
+};
+
+class Game {
+public:
+	virtual ~Game() = default;
+	virtual int SkillIn(int slot) = 0; // NoSkill for none
+	virtual bool CanSelect() = 0;
+	virtual bool Select(int slot) = 0;
+	virtual Went Give(const Cast& cast) = 0;
+	virtual Mover Has() = 0;
+	virtual void EndFight(const char* why, bool halt) = 0;
+	virtual void Release() = 0;     // the key of the fight came up
+	virtual uint64_t Strikes() = 0; // changes with every blow or cast given outside of Give
+	virtual void Counted() = 0;     // a press has cast
+	virtual unsigned Refusals() = 0; // how many times the player heard "Refused" for a cast that did not show
+	virtual bool TakeStill() = 0;    // the same of a hop, once
+	virtual bool GaveBack() = 0;     // a key that walks has given the character back
+	virtual void Say(Word word, int skill) = 0;
+	virtual void Note(const std::string& line) = 0;
+};
+
+class Presses {
+public:
+	void Clear() { *this = {}; turns_.Drop(); }
+	// What is held does nothing more until it is pressed again.
+	void Drop();
+	// Every update in play. `tried`: a slot tapped from the console, -1 for none.
+	void Tick(Game& game, const Now& now, Play::Requests& requests, int tried = -1);
+	// Every update out of play. `listed`: whose list of skills is open.
+	void Rest(Game& game, const Now& now, Play::Requests& requests, std::optional<Hand> listed);
+
+	bool Busy() const { return gate_.Shut() || phase_ == Phase::Repeating; }
+	bool Idle() const { return phase_ == Phase::Idle; }
+	bool Owes(Hand hand) const { return restore_.Owes(now_.secondSet, hand); }
+	void Chosen(int skill) { restore_.Chosen(now_.secondSet, skill); }
+
+private:
+	// What the key pressed last is at.
+	enum class Phase : uint8_t {
+		Idle,
+		Selecting, // the hand does not hold its skill yet
+		Waiting,   // it does, and the character is not free yet
+		Fighting,  // the fight has it
+		Repeating, // cast, and cast again while the key is held
+	};
+	struct Press {
+		Play::HeldPress key;
+		int slot = -1, skill = SkillCastPlan::NoSkill;
+		Hand hand = Hand::Left;
+		bool again = false;   // the hand was lost once already, and asked for again
+		bool resumed = false; // it goes on after a later key came up
+		uint64_t since = 0, next = 0;
+		unsigned refusals = 0;
+	};
+
+	void Look(const Now& now, const Play::Requests& requests);
+	void Given(Game& game);
+	void Finish();
+	void Refuse(Game& game, int skill, const char* why);
+	void Start(Game& game, const Play::HeldPress& key, bool resumed);
+	void Select(Game& game);
+	bool Holds(Game& game);
+	void Give(Game& game, const Play::Requests& requests, bool first);
+	void GiveBack(Game& game, bool may);
+	void Step(Game& game, const Play::Requests& requests);
+
+	SkillCastPlan::Plan plan_;
+	HandRestore::Restore restore_;
+	CastGate::Gate gate_;
+	SkillTurns::Turns turns_;
+	Phase phase_ = Phase::Idle;
+	Press press_;
+	Now now_;
+	bool cut_ = false;             // a key that walks took the character from a held one, and has yet to give it back
+	std::optional<uint64_t> seen_; // the last blow or cast counted (Game::Strikes)
+	std::optional<Hand> listed_;
+};
+}

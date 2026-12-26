@@ -1,0 +1,215 @@
+#include "skill_press.h"
+
+#include "skill_facts.h"
+
+#include <format>
+#include <utility>
+
+namespace D2RAccess::SkillPress {
+using SkillCastPlan::NoSkill;
+
+namespace {
+const char* Name(Hand hand) { return hand == Hand::Left ? "left" : "right"; }
+}
+
+void Presses::Look(const Now& now, const Play::Requests& requests) {
+	now_ = now;
+	restore_.See(now.ms, now.secondSet, now.hands);
+	for (int slot = 0; slot < Play::SkillSlots; ++slot) turns_.Look(slot, requests.Held(Play::SkillOf(slot)));
+}
+
+void Presses::Given(Game& game) {
+	gate_.Sent(now_.ms);
+	restore_.Cast(now_.ms);
+	// The act key's blow is no skill key's.
+	if (phase_ != Phase::Idle) game.Counted();
+}
+
+// The key has done its work; held on, it does nothing more.
+void Presses::Finish() {
+	plan_.Cancel();
+	if (phase_ != Phase::Idle) turns_.Done(press_.slot);
+	phase_ = Phase::Idle;
+}
+
+void Presses::Refuse(Game& game, int skill, const char* why) {
+	game.Note(std::format("slot={} skill={} refused: {}", press_.slot, skill, why));
+	game.Say(Word::Refused, skill);
+	Finish();
+}
+
+void Presses::Start(Game& game, const Play::HeldPress& key, bool resumed) {
+	// Whatever a key before it had going must not go on with a hand that is about to change.
+	if (game.Has() == Mover::Fight || game.Has() == Mover::ActBlow) game.EndFight("another skill key", true);
+	press_ = {.key = key, .slot = Play::SkillSlot(key.command), .resumed = resumed, .since = now_.ms, .refusals = game.Refusals()};
+	if (!resumed) turns_.Pressed(press_.slot);
+	cut_ = false;
+	phase_ = Phase::Selecting;
+	plan_.Begin(now_.ms);
+	(void)game.TakeStill();
+}
+
+void Presses::Select(Game& game) {
+	const auto answer = plan_.Tick(now_.ms, game.SkillIn(press_.slot), now_.hands, restore_.Unanswered());
+	using SkillCastPlan::Step;
+	switch (answer.step) {
+	case Step::Idle:
+	case Step::Wait: return;
+	case Step::Empty:
+		game.Say(Word::Empty, NoSkill);
+		Finish();
+		return;
+	case Step::Select:
+		if (!game.CanSelect()) {
+			game.Say(Word::NotTaken, answer.skill);
+			Finish();
+			return;
+		}
+		restore_.Asked(now_.ms, now_.secondSet, now_.hands, answer.skill);
+		if (!game.Select(press_.slot)) {
+			restore_.Unsent();
+			Refuse(game, answer.skill, "the game did not take the slot");
+		}
+		return;
+	case Step::Refused: Refuse(game, answer.skill, "no hand holds it"); return;
+	case Step::Ready: break;
+	}
+	game.Note(std::format("slot={} skill={} hand={} selected={:d} waited={}ms in_place={:d}", press_.slot, answer.skill, Name(answer.hand),
+		answer.selected, answer.waited, press_.key.inPlace));
+	press_.skill = answer.skill;
+	press_.hand = answer.hand;
+	phase_ = Phase::Waiting;
+}
+
+// Whether the hand still holds the skill. If not it is asked for once more: another skill must not go off.
+bool Presses::Holds(Game& game) {
+	if (SkillFacts::Same(now_.hands.Of(press_.hand), press_.skill)) return true;
+	if (game.Has() == Mover::Fight) game.EndFight("the hand changed", true);
+	if (std::exchange(press_.again, true)) {
+		Refuse(game, press_.skill, "the hand changed again");
+		return false;
+	}
+	game.Note(std::format("slot={}: the hand holds {} instead of {}; asked for again", press_.slot, now_.hands.Of(press_.hand), press_.skill));
+	phase_ = Phase::Selecting;
+	plan_.Begin(now_.ms);
+	return false;
+}
+
+void Presses::Give(Game& game, const Play::Requests& requests, bool first) {
+	const Went went = game.Give({.skill = press_.skill, .hand = press_.hand, .inPlace = press_.key.inPlace, .first = first,
+		.away = requests.Held(Play::Command::Away), .arrow = now_.heading});
+	if (went == Went::Fights) { phase_ = Phase::Fighting; return; }
+	if (went != Went::Nowhere) Given(game);
+	if (went != Went::Again || !requests.Held(press_.key.command)) { Finish(); return; }
+	phase_ = Phase::Repeating;
+	press_.next = now_.ms + RepeatMs;
+}
+
+void Presses::GiveBack(Game& game, bool may) {
+	if (restore_.Idle()) return;
+	HandRestore::Look look{.now = now_.ms, .hands = now_.hands, .secondSet = now_.secondSet, .may = may && !now_.dead, .acting = now_.acting};
+	for (size_t slot = 0; slot < look.slots.size(); ++slot) look.slots[slot] = game.SkillIn(static_cast<int>(slot));
+	const auto answer = restore_.Tick(look);
+	switch (answer.step) {
+	case HandRestore::Step::None: break;
+	case HandRestore::Step::Select: {
+		const bool taken = game.CanSelect() && game.Select(answer.slot);
+		if (!taken) restore_.Unsent();
+		game.Note(std::format("giving the {} hand back skill {} by slot {}: taken={:d}", Name(answer.hand), answer.skill, answer.slot, taken));
+		break;
+	}
+	case HandRestore::Step::Back: game.Note(std::format("the {} hand holds {} again", Name(answer.hand), answer.skill)); break;
+	case HandRestore::Step::Kept: game.Note(std::format("the {} hand was given {} by the player", Name(answer.hand), answer.skill)); break;
+	case HandRestore::Step::Lost:
+		game.Note(std::format("skill {} could not be given back to the {} hand", answer.skill, Name(answer.hand)));
+		game.Say(Word::Lost, answer.skill);
+		break;
+	}
+}
+
+void Presses::Step(Game& game, const Play::Requests& requests) {
+	const bool held = requests.Held(press_.key.command);
+	switch (phase_) {
+	case Phase::Idle: return;
+	case Phase::Selecting:
+		Select(game);
+		if (phase_ != Phase::Waiting) return;
+		[[fallthrough]];
+	case Phase::Waiting:
+		if (SkillFacts::IsAura(press_.skill)) {
+			// It is what the player wants there from now on.
+			restore_.Keep(now_.secondSet, press_.hand);
+			if (!press_.resumed) game.Say(Word::Aura, press_.skill);
+			Finish();
+			return;
+		}
+		if (!Holds(game)) return;
+		// A fight waits for the character by itself, while it walks up.
+		if (gate_.Shut() || (now_.busy && !SkillFacts::Fights(press_.skill))) {
+			if (now_.ms - press_.since >= FreeMs) Refuse(game, press_.skill, "the character was never free");
+			return;
+		}
+		Give(game, requests, true);
+		return;
+	case Phase::Fighting:
+		if (game.Has() != Mover::Fight) {
+			// A key that walks gives the character back when it comes up; anything else has ended this.
+			const auto last = requests.Latest();
+			if (last && Play::SkillSlot(last->command) < 0) { phase_ = Phase::Idle; cut_ = true; }
+			else Finish();
+			return;
+		}
+		if (!Holds(game)) return;
+		if (!held) game.Release();
+		if (game.Has() != Mover::Fight) Finish();
+		return;
+	case Phase::Repeating:
+		if (const Mover has = game.Has(); has != Mover::Nobody && has != Mover::Steering) { Finish(); return; }
+		if (!held || game.Refusals() != press_.refusals || game.TakeStill()) { Finish(); return; }
+		if (now_.ms < press_.next || gate_.Shut() || now_.busy || !Holds(game)) return;
+		Give(game, requests, false);
+		return;
+	}
+}
+
+void Presses::Drop() {
+	plan_.Cancel();
+	phase_ = Phase::Idle;
+	turns_.Drop();
+	cut_ = false;
+}
+
+void Presses::Tick(Game& game, const Now& now, Play::Requests& requests, int tried) {
+	auto begun = requests.TakeBegun(Play::SkillHolds);
+	listed_.reset();
+	Look(now, requests);
+	if (tried >= 0 && !begun) begun = Play::HeldPress{Play::SkillOf(tried), false};
+	const uint64_t strikes = game.Strikes();
+	if (std::exchange(seen_, strikes).value_or(strikes) != strikes) Given(game);
+	gate_.Tick(now.acting, now.ms);
+	if (now.dead) {
+		// A key held through a death must not begin a fight after it.
+		if (game.Has() == Mover::Fight || game.Has() == Mover::ActBlow) game.EndFight("the player died", false);
+		Drop();
+		GiveBack(game, false);
+		return;
+	}
+	if (game.GaveBack()) cut_ = false;
+	if (begun) {
+		Start(game, *begun, false);
+	} else if (phase_ == Phase::Idle && !gate_.Shut() && !cut_) {
+		// The key pressed before the one that came up has the character again.
+		if (const auto next = turns_.Next(requests.Latest())) Start(game, *next, true);
+	}
+	Step(game, requests);
+	GiveBack(game, phase_ == Phase::Idle);
+}
+
+void Presses::Rest(Game& game, const Now& now, Play::Requests& requests, std::optional<Hand> listed) {
+	Look(now, requests);
+	// The player takes the hand in charge whose skills they have opened. Once: a skill of ours that comes into it
+	// after that is none they chose.
+	if (listed != std::exchange(listed_, listed) && listed) restore_.Keep(now.secondSet, *listed);
+	GiveBack(game, false);
+}
+}

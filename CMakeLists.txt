@@ -285,6 +285,7 @@ add_library(d2r-access SHARED
 	src/play_requests.cpp
 	src/skill_cast_plan.cpp
 	src/hand_restore.cpp
+	src/skill_press.cpp
 	src/skill_aim.cpp
 	src/kill_watch.cpp
 	src/kill_notice.cpp
@@ -902,6 +903,9 @@ if(BUILD_TESTING)
 	add_test(NAME skill-aim COMMAND skill-aim-tests)
 	d2r_test(kill-watch-tests tests/kill_watch_tests.cpp src/kill_watch.cpp)
 	add_test(NAME kill-watch COMMAND kill-watch-tests)
+	d2r_test(skill-press-tests tests/skill_press_tests.cpp src/skill_press.cpp src/hand_restore.cpp src/skill_cast_plan.cpp src/play_requests.cpp)
+	target_link_libraries(skill-press-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME skill-press COMMAND skill-press-tests)
 	d2r_test(skill-turns-tests tests/skill_turns_tests.cpp src/play_requests.cpp)
 	add_test(NAME skill-turns COMMAND skill-turns-tests)
 	d2r_test(skill-assign-tests tests/skill_assign_tests.cpp src/skill_assign.cpp)
