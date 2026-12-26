@@ -33,7 +33,7 @@ std::vector<Entry> Entries(const std::vector<Pet>& pets, const std::function<Kin
 			const bool shared = std::all_of(group.begin(), group.end(), [&](int i) { return pets[static_cast<size_t>(i)].classId == first.classId; });
 			std::string name = shared ? className(first.classId) : shown.name;
 			if (name.empty()) name = shared ? shown.name : className(first.classId);
-			if (!name.empty()) entries.push_back({Format(words.count, name, static_cast<int>(group.size())), -1});
+			if (!name.empty()) entries.push_back({Format(words.count, name, static_cast<int>(group.size())), -1, {}, -1});
 			continue;
 		}
 		for (const int i : group) {
@@ -42,7 +42,7 @@ std::vector<Entry> Entries(const std::vector<Pet>& pets, const std::function<Kin
 			if (name.empty()) name = shown.name;
 			if (name.empty()) continue;
 			singles.push_back({std::move(name), shown.drawHp ? pet.life : -1, i});
-			entries.push_back({{}, i});
+			entries.push_back({{}, i, {}, -1});
 		}
 	}
 	std::map<std::string, int> total, seen;
@@ -53,6 +53,8 @@ std::vector<Entry> Entries(const std::vector<Pet>& pets, const std::function<Kin
 		const auto& single = singles[next++];
 		const auto name = Numbered(words.numbered, single.name, ++seen[single.name], total[single.name]);
 		entry.text = single.life >= 0 ? Format(words.life, name, single.life) : name;
+		entry.name = name;
+		entry.life = single.life;
 	}
 	return entries;
 }

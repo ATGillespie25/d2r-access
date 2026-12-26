@@ -1,7 +1,7 @@
 # Life, mana and worn equipment
 
 What the mod says about the player's own condition: life and mana as they cross
-announcement steps, mercenary life, poison state changes, and a worn item running low or breaking. Console command
+announcement steps, mercenary and party life, harmful states, and a worn item running low or breaking. Console command
 `access-vitals on|off|status|report`; enabled by default.
 
 ## Where the numbers come from
@@ -55,10 +55,10 @@ mentioned. Behind the `movement-alerts` switch (Ctrl+S, on by default):
   not read, so a toggle before any step says nothing.
 - **Stamina** is `GetStat` 10 over 11 (`NativeStatus::PlayerMovement`); the ratio holds whatever
   the fixed-point scale. Falling through 50, 25 and 10 percent is spoken, and "Out of stamina" at
-  zero; a step re-arms once stamina recovers 10 points above it (`Vitals::StaminaMeter`). BACK+X
+  zero; a step re-arms once stamina recovers 10 points above it (`Vitals::FallMeter`). BACK+X
   adds stamina when it is not full. `[vitals] movement` logs the raw values on each alert.
 - **Ammunition** (`ammo-alerts`, on): a stack in hand (seen holding more than one) falling to
-  50, 20, 10, 5 or 0 is spoken as "Arrows: 20 remaining" (`Vitals::AmmoMeter`, quantity from the
+  20 or 5 is spoken as "Arrows: 20 remaining" (`Vitals::AmmoMeter`, quantity from the
   loader's `ItemInfo.quantity`). BACK+X adds every stack in hand.
 
 Live checks pending: the gait mapping in town and with stamina exhausted, and the stamina values.
@@ -66,31 +66,31 @@ Live checks pending: the gait mapping in town and with stamina exhausted, and th
 ## Mana alerts (2026-10-12)
 
 A tester: casting made mana spammy and it drowned out life. `mana-alerts` in the Ctrl+S list has
-three values (`Vitals::ManaAlerts`): every change (as life, the default), low mana only (a fall to
-20 percent or under, `ManaLowPercent`, never a recovery) and off. BACK+X still reads mana.
+three values (`Vitals::ManaAlerts`): every change (`Vitals::Steps`, both ways), low mana only (a fall
+through 20 percent, never a recovery, the default) and off. BACK+X still reads mana.
 
 ## What is announced
 
 `src/vitals.cpp` holds all of it, free of game and speech dependencies, and
 `tests/vitals_tests.cpp` (CTest suite `vitals`) covers it.
 
-- **Steps** (`Vitals::Steps`): 75, 50, then 40, 30, 20, 10, then 5, 4, 3, 2, 1 —
-  25 points while the resource is comfortable, 10 points below half, single
-  points at the end. A resource above the first step is one band, so ordinary
-  chip damage stays silent.
+Falls are news, recoveries are not: [the speech design](speech-design.md#104-danger-life-mana-and-mercenary)
+gives the steps.
+
+- **Life:** 50 is news; 25 and 10 are danger and cut in on everything (`DangerPercent`).
+- **Mana:** 20.
+- **Mercenary:** 25, then "Dead, Mercenary". **Party members:** 25, armed again at 50 (`party-life-alerts`, on).
+- A step is said once and armed again when the value is 10 points above it (`RearmPoints`), so wavering at a
+  step is not news each time. Several steps in one fall speak once.
 - **Life 0 says nothing** (`Vitals::Alerts::Update`): it is death, and the game's
   death screen ("You have died...", interrupting) says it. "Life 0 percent", interrupting
   60 ms later, cut that screen off (a tester's log, 2026-10-25). The meters still take the
   0, so the respawn's full life is measured from it.
-- Crossing a step speaks the **real percentage**, not the step: falling past 75
-  at 74 % says 74, not 75. Percentages are floored, never rounded up into a
-  safer number.
-- A step is announced **once**, in either direction; recovering across steps is
-  announced the same way. The first reading of a character is only a baseline.
-- Life and mana crossing steps in the same sample form one utterance, with life
-  first. A downward crossing at or below `Vitals::CriticalPercent` (10 %)
-  interrupts; recovery and other readings wait their turn. This keeps a
-  critical mana reading from erasing a simultaneous critical life reading.
+- A step speaks the **real percentage**, bare: "Life 23". Percentages are floored, never rounded up into a
+  safer number. The first reading of a character is only a baseline.
+- Life and mana falling through steps in the same sample form one utterance, life first.
+- **Asked for,** a value is said with its numbers: "Life 23, 47 of 203" (`VitalsText::Asked`). The life key adds the
+  harmful states on the player, since their endings are not said by default.
 - Leaving the game (no `HUDPanel`) drops the baseline, so the next character
   starts fresh.
 
@@ -108,15 +108,14 @@ generated unique/rare name. Placing an item by hand still says "Colocado en
 <slot>" first. Live check pending.
 
 **Poison:** the health orb's own native color branch checks player state id 2.
-The mod calls that same verified checker and announces entering and leaving
-poison once. An unreadable or dead player does not count as poison ending;
-the on-demand vitals report includes poison while it is active. See
+The mod calls that same verified checker, for this and [the other states](status-effects.md).
+An unreadable or dead player does not count as poison ending. See
 `docs/combat-status-evidence.md` for the native call path and its build guard.
 
 **Mercenary:** the hireling panel's native relation identifies its unit. The
 panel's own percentage getter supplies its life reading; raw current and
-maximum life stats do not form a valid fraction on this client. It shares the
-player's step schedule and critical interrupt rule. Simultaneous player and
+maximum life stats do not form a valid fraction on this client. Its
+steps are its own (above) and it never cuts in. Simultaneous player and
 mercenary changes form one utterance, player first. The panel's level stat
 supplies a diff-gated level-up announcement. Each unit id takes fresh life
 and level baselines; game lifecycle events reset them even if the HUD panel
@@ -133,12 +132,10 @@ less is low (`Vitals::Wear::Low`), and zero is broken. Skipped as the game skips
 since `ItemInfo` has no stackable flag), and the weapon set not in hand (body locations 11, 12).
 Which of the two levels the doll paints yellow or red was not found in the draw code.
 
-An item getting worse while worn is spoken with its slot, "Low durability: Head", "Broken
-equipment: Head", once per level; an item that stays low is silent, a repair re-arms it, an item
+An item getting worse while worn is spoken with its slot, "Low durability, Head", "Broken,
+Head", once per level; an item that stays low is silent, a repair re-arms it, an item
 put on already worn says nothing. `durability-alerts` in Ctrl+S switches it; the speech priority
-entry **Durability alerts** defaults to "cannot be cut off" (the tester's request; breaking used
-to queue). The sweep runs before the orbs in the tick, so a critical life alert of the same tick
-queues behind it instead of being erased. BACK+X always adds what the doll shows now, right after
+entry **Durability alerts** waits its turn by default. BACK+X always adds what the doll shows now, right after
 the experience, with the alerts off too; the keyboard's Z and X read life and mana alone, so it has
 no such line. Z adds the experience sentence after the life with Ctrl+S `life-experience` (Alerts, off;
 a keyboard-only tester, 2026-12-08, who otherwise had no way to hear it). Live 2026-12-08: "Vida 100 por
@@ -161,13 +158,13 @@ ExpPerLvl * L^2 * (L + 1), so ExpPerLvl = next / ((L + 1)^2 * (L + 2))
 (`Vitals::MercenaryLevelStart`). Live check: `[vitals] experience level=1
 total=... start=0 next=500` for a new character; the percent matches the bar.
 
-### "Mercenary says:" (2026-10-13)
+### The mercenary's own words (2026-10-13)
 
 The mercenary's level-up line (`merclevelup`, "I feel much stronger now") was named
 only in the notices, but the tester's log has it three times as `[interaction] World
 target -> "I feel much stronger now"`: the game draws it as the world target's tooltip.
 `GameTextReader::NameSpeaker` now names it on both paths (`mercenary-bark`, on); the
-log line to check is the same `World target` one, now starting with "Mercenary says:".
+log line to check is the same `World target` one, now starting with "Mercenary:".
 
 ## Low life heartbeat (2026-10-15)
 

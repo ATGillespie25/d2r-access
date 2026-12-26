@@ -35,6 +35,7 @@ inline constexpr std::size_t SpeechPriorityKindCount = 12; // SpeechPriority::Ki
 inline constexpr std::size_t SpeechPriorityLevelCount = 4; // SpeechPriority::Level
 inline constexpr std::size_t LoopPaceGroupCount = 7; // loop_pace.h's Group
 inline constexpr std::size_t LootEquipmentCount = 5; // GroundItems::EquipmentLoops
+inline constexpr std::size_t DropSpeechCount = 4; // Drops::Level
 inline constexpr std::size_t ItemSoundSetCount = 3; // GroundItems::SoundSet
 inline constexpr std::size_t ChargeChordModeCount = 3; // ChargeChord::Mode
 inline constexpr std::size_t ArrowWordCount = 8, CompassPointCount = 8; // DirectionFrame::Ways
@@ -176,7 +177,6 @@ struct Table {
 	const char* unexplored;             // what such a room is called where its place follows
 	const char* corpseOwn;              // the local player's corpse
 	const char* corpseOf;               // %s = another player's name
-	const char* surveyEmpty;    // %s = category
 	const char* surveyNothing;  // nothing catalogued on this level yet
 	const char* exitUnnamed; // a level exit whose destination name is unavailable
 	const char* containerUnnamed; // a loot container whose localized name is unavailable
@@ -220,8 +220,8 @@ struct Table {
 	const char* sealOpened; // %s = a seal's name with its number, once it is open; first the word that tells it apart
 	const char* sealsLeft; // %d = Chaos Sanctuary seals not yet open
 	const char* sealsAllOpen; // every Chaos Sanctuary seal is open
-	const char* vitalsLife;          // %d = whole percent of life left
-	const char* vitalsMana;          // %d = whole percent of mana left
+	const char* vitalsLife;          // %d = whole percent of life left, a bare number (docs/speech-design.md, 10.4)
+	const char* vitalsMana;          // %d = whole percent of mana left, the same way
 	const char* vitalsEnabled;
 	const char* vitalsDisabled;
 	const char* vitalsOrbTextMissing; // %s, %s = the game's own orb text option labels
@@ -243,7 +243,7 @@ struct Table {
 	const char* tradeWith;            // the trade window's title
 	const char* tradeYourOffer;       // the lower grid
 	const char* tradeTheirOffer;      // the upper grid
-	const char* tradePartnerGold;     // %s = partner, %s = gold offered
+	const char* tradePartnerGold;     // %s = gold offered, %s = partner
 	const char* tradePartnerItems;    // %s = partner: their offered items changed (no count)
 	const char* tradePartnerAccepted;
 	const char* tradePartnerWithdrew;
@@ -320,6 +320,8 @@ struct Table {
 	const char* weaponSwapAlertsOff;
 	const char* skillHotkeysOn;
 	const char* skillHotkeysOff;
+	const char* quickCastNamesOn; // the skill's name with a quick cast too, not only with a key that selects
+	const char* quickCastNamesOff;
 	const char* handSpeechOn;  // the pick-up and placement speech switch
 	const char* handSpeechOff;
 	const char* skillGridOn;
@@ -421,7 +423,7 @@ struct Table {
 	const char* terrainCorner; // %s = the direction of the level's corner the player stands near
 	const char* itemInHand;
 	// Said in play, not in the inventory: the item stays in hand through a save (a tester, 2026-12-05).
-	const char* itemInHandWorld;
+	const char* itemInHandWorld; // %s = the item held in play, where it keeps the player from talking and using things
 	const char* itemReleased;
 	const char* entityCueOrdinaryEnabled;
 	const char* entityCueOrdinaryDisabled;
@@ -461,7 +463,7 @@ struct Table {
 	const char* socketsFree;          // %d = how many of them are empty
 	const char* socketsFull;          // ... every one filled
 	const char* socketRefused;        // the game kept the gem out of the item
-	const char* itemArrived;          // %s = item, %s = where it landed (bought, handed over)
+	const char* itemArrived;          // %s = item (bought, picked up, handed over); its cell is found in the bag
 	const char* itemUnequippedTo;     // %s = item, %s = where the taken-off item landed
 	const char* spaceKey;             // what a typed space is called when echoed
 	const char* statPointsFocusOn;
@@ -474,7 +476,11 @@ struct Table {
 	const char* textBoxLeft;          // Enter or Escape pressed in it: the keys are the menu's again
 	const char* developmentBuild;     // said after "loaded" by a local build, where a release says its tag
 	const char* shop;                 // a vendor's window when its vendor cannot be named
-	const char* goldPickedUp;         // %d = the gold a pile brought in
+	const char* goldPickedUp;         // %d = the gold picked up, the amount alone
+	const char* dropsMore;            // %d = how many other good drops landed with the one named
+	std::array<const char*, DropSpeechCount> dropSpeech; // Drops::Level order
+	const char* goldSpeechOn;
+	const char* goldSpeechOff;
 	const char* itemMovedToStash;     // %s = item, %s = the stash tab Y sorted it into
 	const char* stashGems;
 	const char* stashRunes;
@@ -571,8 +577,7 @@ struct Table {
 	const char* itemNewInCube; // %s = a transmute's result
 	std::array<const char*, StatusConditionCount> conditionsStarted; // StatusEffects::Condition order
 	std::array<const char*, StatusConditionCount> conditionsEnded;
-	const char* curseStarted; // %s = the curse, the game's name of its skill
-	const char* curseEnded;
+	const char* curseEnded; // %s = the curse, the game's name of its skill
 	const char* buffUnnamed;
 	const char* buffEnded; // %s = names of the buffs that ended together
 	std::array<const char*, BuffEndAlertWords> buffEndAlerts;
@@ -581,6 +586,8 @@ struct Table {
 	const char* curseUnnamed; // a curse whose skill name could not be read
 	const char* statusAlertsOn;
 	const char* statusAlertsOff;
+	const char* statusEndsOn; // effects and curses said as they end
+	const char* statusEndsOff;
 	const char* lowLifeOn;
 	const char* lowLifeOff;
 	const char* lowLifeBelow; // %d = percent of life at or under which the heartbeat sounds
@@ -591,7 +598,7 @@ struct Table {
 	const char* minionReportOn; // the summons in the life report (BACK+X)
 	const char* minionReportOff;
 	const char* minionCount; // %s = a summon's name, %d how many (MinionReport::Words)
-	const char* minionLife; // %s = a summon's name, %d its life percent
+	const char* minionLife; // %s = a summon's or a friend's name, %d its life percent, a bare number
 	const char* minionNumbered; // %s = a summon's name, %d its number among those of that name
 	const char* usableCorpses; // %d = usable corpses near a Necromancer
 	const char* chatOpened; // the chat box opened (Enter)
@@ -607,6 +614,8 @@ struct Table {
 	const char* mercenaryReportOff;
 	const char* partyFirstOn; // BACK+RT says the party members before the mercenary and the summons
 	const char* partyFirstOff;
+	const char* partyLifeOn; // a party member whose life falls low is said
+	const char* partyLifeOff;
 	const char* corpseRepeatOnce; // the usable-corpse rattle: once as corpses come near
 	const char* corpseRepeatEvery; // %d = milliseconds between rattles while corpses stay near
 	const char* lootFilterOn; // the audible loot filter (LB in play)
@@ -638,7 +647,7 @@ struct Table {
 	const char* skillReportOn; // the running skills in the life report (BACK+X)
 	const char* skillReportOff;
 	const char* chargesGained; // %s = a charge-up skill's name, %d = its charges now (1-3), said as they build
-	const char* chargesLost; // %s = the skill whose charges ran out unused
+	const char* chargesLost; // %s = the skill whose charges ran out unused; the token first
 	const char* chargesHeld; // %s = the skill, %d = its charges: the life report (BACK+X)
 	const char* chargeAlertsOn; // the Assassin's charges said as they build and run out
 	const char* chargeAlertsOff;
@@ -753,7 +762,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.walkStopped, t.walkBlocked, t.walkNoRoute, 
 		t.retreatTo, t.retreatEntrance, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.outcomeRefused, t.outcomeUsed, t.outcomePickedUp, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
 		t.actionsUnavailable,
-		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.handSpeechOn, t.handSpeechOff,
+		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.quickCastNamesOn, t.quickCastNamesOff, t.handSpeechOn, t.handSpeechOff,
 		t.skillGridOn, t.skillGridOff, t.explorationSoundsOn, t.explorationSoundsOff, t.discoveriesOn, t.discoveriesOff,
 		t.beaconSoundsOn, t.beaconSoundsOff, t.beaconFollowScanOn, t.beaconFollowScanOff, t.routePromptsOn, t.routePromptsOff, t.tutorialOn, t.tutorialOff, t.tutorialSoundWaitOn, t.tutorialSoundWaitOff, t.routeToLegs, t.routeTotalOn, t.routeTotalOff, t.routeToLength, t.routeToName, t.routeLegsOn, t.routeLegsOff, t.questEclipse, t.doorwaySoundsOn, t.doorwaySoundsOff, t.openDoorSoundsOn, t.openDoorSoundsOff, t.stepClicksOn, t.stepClicksOff, t.stepClickInterval, t.stepBeepOn, t.stepBeepOff, t.menuNewsOn, t.menuNewsOff, t.updateCheckOn, t.updateCheckOff, t.stepVolume, t.doorVolume, t.doorwayVolume, t.hintWaypointActs, t.modSoundsOn, t.modSoundsOff, t.reachFilterOn, t.reachFilterOff, t.teleported, t.padLeadsBeen, t.padLeadsNew, t.padLeadsOn, t.padLeadsOff, t.padStepsOn, t.padStepsOff, t.padSoundsOn, t.padSoundsOff, t.weaponSet, t.weaponSetNumberOn, t.weaponSetNumberOff, t.gaitWalking, t.gaitRunning, t.staminaPercent, t.staminaOut, t.movementAlertsOn, t.movementAlertsOff, t.ammoLeft, t.ammoAlertsOn, t.ammoAlertsOff, t.durabilityAlertsOn, t.durabilityAlertsOff, t.townNpcsEverywhereOn, t.townNpcsEverywhereOff, t.questBossesOn, t.questBossesOff, t.questBossesEverywhereOn, t.questBossesEverywhereOff, t.unexploredSpreadOn, t.unexploredSpreadOff, t.unexploredEverywhereOn, t.unexploredEverywhereOff, t.pickupClickOn, t.pickupClickOff, t.gridEdgeOn, t.gridEdgeOff, t.silverItem, t.silverItemsOn, t.silverItemsOff, t.glossarySound, t.faultMemory, t.faultAction,
 		t.doorway, t.secretDraft, t.secretDraftsOn, t.secretDraftsOff, t.doorwaysListedOn, t.doorwaysListedOff, t.rememberItemsOn, t.rememberItemsOff, t.countedMonstersOn, t.countedMonstersOff, t.menuArrowRepeatOn, t.menuArrowRepeatOff, t.menuArrowGuardOn, t.menuArrowGuardOff, t.menuArrowReturnOn, t.menuArrowReturnOff, t.menuTabListOn, t.menuTabListOff, t.lifeExperienceOn, t.lifeExperienceOff, t.itemCellsOn, t.itemCellsOff, t.notSelected, t.bindingsApplyHint, t.bindingsNotSaved};
@@ -763,13 +772,13 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 	each(t.itemSize); each(t.controllerButtons); each(t.equipmentSlots); each(t.radarUiStates);
 	each(t.radarStates); each(t.arrowWords); each(t.compassPoints); each(t.clockHours); each(t.directionStyles); each(t.itemQualities); each(t.cairnSymbols); each(t.tombSymbols);
 	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.deathRoute, t.deathRouteWaypoint, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxLeft,
-		t.developmentBuild, t.shop, t.goldPickedUp, t.itemMovedToStash, t.stashGems, t.stashRunes, t.stashMaterials, t.stashSlotEmpty, t.mercenarySkills,
+		t.developmentBuild, t.shop, t.goldPickedUp, t.dropsMore, t.goldSpeechOn, t.goldSpeechOff, t.itemMovedToStash, t.stashGems, t.stashRunes, t.stashMaterials, t.stashSlotEmpty, t.mercenarySkills,
 		t.enemyPanStrength, t.enemyPitchStrength, t.beaconPanStrength, t.beaconPitchStrength, t.itemPanStrength,
 		t.backToModOn, t.backToModOff, t.shrineSoundsOn, t.shrineSoundsOff, t.wallTonesOn, t.wallTonesOff,
 		t.enemyClassSoundsOn, t.enemyClassSoundsOff, t.footstepVolume, t.experiencePercent, t.experienceToLevel, t.experienceReportOn, t.experienceReportOff,
 		t.mercenarySays, t.mercenaryBarkOn, t.mercenaryBarkOff, t.voicedDialogueOn, t.voicedDialogueOff, t.npcAlertOn, t.npcAlertOff,
 		t.dropSoundSpeed, t.loopSpeed, t.radarVolume, t.enemyVolume, t.ordinaryEnemyVolume, t.eliteEnemyVolume, t.rangedEnemyVolume, t.shamanEnemyVolume, t.bossEnemyVolume, t.itemVolume, t.guidanceVolume, t.lowLifeVolume, t.chargeChordVolume,
-		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.settingsEndsStop, t.settingsEndsWrap, t.routeOnAOn, t.routeOnAOff, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseStarted, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,
+		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.settingsEndsStop, t.settingsEndsWrap, t.routeOnAOn, t.routeOnAOff, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.statusEndsOn, t.statusEndsOff, t.partyLifeOn, t.partyLifeOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,
 		t.settingsSubmenu, t.settingsRestartOn, t.settingsRestartOff, t.mercenaryReportOn, t.mercenaryReportOff, t.partyFirstOn, t.partyFirstOff, t.corpseRepeatOnce, t.corpseRepeatEvery,
 		t.lootFilterOn, t.lootFilterOff, t.lootPotionsOn, t.lootPotionsOff, t.lootGemsOn, t.lootGemsOff, t.tabPage, t.undiscovered, t.waypointHere, t.terrorZone,
 		t.hintDeleteCharacter, t.hintNoCharacters, t.hintPlayCharacter, t.mainMenu, t.padTypingOn, t.padTypingOff,
@@ -778,6 +787,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.padQwertyOn, t.padQwertyOff, t.padApproachOn, t.padApproachOff, t.typingStartedQwerty, t.capsLockKey, t.backspaceKey, t.upperCase, t.lowerCase,
 		t.launcherMissingFiles, t.launcherValidating, t.launcherNeedsSteam, t.launcherNeedsBattleNet, t.launcherStarted, t.launcherOpeningSteam, t.launcherOpeningBattleNet, t.launcherStartingGame, t.launcherValidated, t.launcherFailedStartsAnyway, t.launcherFailedExpired, t.launcherBattleNetNoGame, t.launcherLinkPrompt, t.launcherLinkPromptNoCode, t.launcherPaused, t.launcherScreenHint, t.launcherUpdateTitle, t.launcherUpdateAsk, t.launcherUpdated, t.launcherUpdateFailed}) visit(s);
 	each(t.lootEquipment);
+	each(t.dropSpeech);
 	each(t.manaAlerts);
 	each(t.buffEndAlerts);
 	each(t.itemSoundSets);

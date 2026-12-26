@@ -28,28 +28,30 @@ int main() {
 		Check(holds.interrupt && holds.holdMs == HoldMs, "holding cuts in and keeps what follows waiting");
 	}
 
-	// The defaults keep what each kind did before the list, but for status endings.
-	Check(Defaults[static_cast<size_t>(Kind::StatusBegins)] == Level::Holds, "a status effect's beginning still holds");
-	Check(Defaults[static_cast<size_t>(Kind::StatusEnds)] == Level::CutsIn, "its end now cuts in (a tester, 2026-10-19)");
-	for (const auto kind : {Kind::LifeAlerts, Kind::BossLife, Kind::EnemyNames, Kind::GameNotices, Kind::QuestAlerts,
-			Kind::Places, Kind::NearbyItems})
-		Check(Defaults[static_cast<size_t>(kind)] == Level::WhenUrgent, "every other kind keeps the mod's own choice");
-	Check(Defaults[static_cast<size_t>(Kind::Tutorial)] == Level::Holds, "the tutorial cuts in and is not cut off (the user, 2026-11-02)");
+	// The contract's table (docs/speech-design.md, 2.5): only three kinds ever cut in as they come.
+	for (const auto kind : {Kind::StatusBegins, Kind::StatusEnds, Kind::BossLife, Kind::EnemyNames, Kind::GameNotices, Kind::QuestAlerts,
+			Kind::NearbyItems, Kind::Tutorial, Kind::Durability})
+		Check(Defaults[static_cast<size_t>(kind)] == Level::Queued, "news waits its turn");
+	Check(Defaults[static_cast<size_t>(Kind::LifeAlerts)] == Level::WhenUrgent, "life running out cuts in");
+	Check(Defaults[static_cast<size_t>(Kind::Places)] == Level::WhenUrgent, "a place asked for cuts in");
+	Check(Defaults[static_cast<size_t>(Kind::Arrivals)] == Level::CutsIn, "an arrival answers a key");
 
 	// What reaches the screen reader: all of it news, of its kind.
 	Say(Kind::GameNotices, "Friend was slain");
 	Check(text == "Friend was slain" && told.kind == "game message" && !told.interrupt && told.about.empty(), "a game message waits, and nothing replaces it");
 	Say(Kind::EnemyNames, "Fallen");
 	Check(told.about == std::vector<uint32_t>{0}, "a newer enemy name replaces one that waits");
+	Set(Kind::StatusBegins, Level::Holds);
 	Say(Kind::StatusBegins, "Poisoned", true);
 	Check(told.interrupt && !told.danger && told.holdMs == HoldMs, "a held kind cuts in and holds, and is no danger");
-	Say(Kind::LifeAlerts, "Mana 5 percent", true, {OwnMana});
-	Check(told.interrupt && !told.danger, "urgent mana cuts in but breaks no hold");
-	Danger("Life 10 percent", {OwnLife});
+	Say(Kind::LifeAlerts, "Mana 18", false, {OwnMana});
+	Check(!told.interrupt && !told.danger, "low mana waits its turn");
+	Danger("Life 10", {OwnLife});
 	Check(told.kind == "life" && told.interrupt && told.danger && told.about == std::vector<uint32_t>{OwnLife}, "the player's own life breaks any");
 	Set(Kind::LifeAlerts, Level::Queued);
-	Danger("Life 10 percent", {OwnLife});
+	Danger("Life 10", {OwnLife});
 	Check(!told.interrupt && !told.danger, "unless the player has life alerts wait their turn");
+	Set(Kind::Tutorial, Level::Holds);
 	SayWhole(Kind::Tutorial, "Welcome", true);
 	Check(told.interrupt && told.first && told.holdMs == HoldMs, "the tutorial comes first and is said whole");
 	Set(Kind::Tutorial, Level::Queued);

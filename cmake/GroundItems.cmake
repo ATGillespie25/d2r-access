@@ -99,11 +99,13 @@ file(CONFIGURE OUTPUT "${D2R_ITEM_RC}" CONTENT "${D2R_ITEM_RESOURCES}" @ONLY)
 set_property(SOURCE "${D2R_ITEM_RC}" APPEND PROPERTY OBJECT_DEPENDS ${D2R_ITEM_WAVS})
 add_dependencies(d2r-access d2r-item-sounds)
 target_sources(d2r-access PRIVATE "${D2R_ITEM_RC}" src/ground_items.cpp src/ground_item_text.cpp src/native_ground_items.cpp
-	src/ground_item_service.cpp src/item_wave.cpp src/item_audio.cpp src/item_spatial.cpp)
+	src/drops.cpp src/ground_item_service.cpp src/item_wave.cpp src/item_audio.cpp src/item_spatial.cpp)
 target_link_libraries(d2r-access PRIVATE xaudio2 ole32)
 
 if(BUILD_TESTING)
 	add_executable(ground-item-tests tests/ground_items_tests.cpp src/ground_items.cpp src/ground_item_text.cpp src/speech_strings.cpp)
+	add_executable(drops-tests tests/drops_tests.cpp src/drops.cpp src/ground_items.cpp src/ground_item_text.cpp src/entity_radar.cpp src/radar_grid.cpp
+		src/spoken_direction.cpp src/speech_strings.cpp)
 	add_executable(native-ground-item-tests tests/native_ground_items_tests.cpp src/native_ground_items.cpp src/monster_plate.cpp
 		src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp)
 	add_executable(item-audio-tests tests/item_audio_tests.cpp src/item_wave.cpp src/item_spatial.cpp)
@@ -111,8 +113,8 @@ if(BUILD_TESTING)
 	add_dependencies(item-audio-tests d2r-access)
 	add_executable(ground-item-service-tests tests/ground_item_service_tests.cpp src/ground_item_service.cpp
 		src/ground_items.cpp src/ground_item_text.cpp src/speech_strings.cpp src/async_log.cpp src/radar_config.cpp src/speech_priority.cpp
-		src/step_counter.cpp src/tutorial.cpp src/secret_doors.cpp src/entity_radar.cpp src/radar_grid.cpp)
-	foreach(target ground-item-tests native-ground-item-tests item-audio-tests ground-item-service-tests)
+		src/drops.cpp src/spoken_direction.cpp src/step_counter.cpp src/tutorial.cpp src/secret_doors.cpp src/entity_radar.cpp src/radar_grid.cpp)
+	foreach(target drops-tests ground-item-tests native-ground-item-tests item-audio-tests ground-item-service-tests)
 		target_link_libraries(${target} PRIVATE D2RLPlugin::D2RLPlugin version)
 		target_include_directories(${target} PRIVATE src)
 		target_compile_features(${target} PRIVATE cxx_std_20)
@@ -122,6 +124,7 @@ if(BUILD_TESTING)
 		endif()
 	endforeach()
 	add_test(NAME ground-items COMMAND ground-item-tests)
+	add_test(NAME drops COMMAND drops-tests)
 	add_test(NAME native-ground-items COMMAND native-ground-item-tests)
 	add_test(NAME item-audio COMMAND item-audio-tests "$<TARGET_FILE:d2r-access>")
 	add_test(NAME ground-item-service COMMAND ground-item-service-tests)
