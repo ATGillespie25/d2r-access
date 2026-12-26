@@ -246,6 +246,7 @@ add_library(d2r-access SHARED
 	src/level_route.cpp
 	src/level_view.cpp
 	src/known_ground.cpp
+	src/party_trail.cpp
 	src/pad_links.cpp
 	src/combat_target.cpp
 	src/current_target.cpp
@@ -803,6 +804,8 @@ if(BUILD_TESTING)
 	# Walks held to known ground: which rooms count, and the masked world with its copy of the map.
 	d2r_test(known-ground-tests tests/known_ground_tests.cpp src/known_ground.cpp src/level_view.cpp src/level_route.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME known-ground COMMAND known-ground-tests)
+	d2r_test(party-trail-tests tests/party_trail_tests.cpp src/party_trail.cpp src/known_ground.cpp src/level_route.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
+	add_test(NAME party-trail COMMAND party-trail-tests)
 	d2r_test(level-view-tests tests/level_view_tests.cpp src/known_ground.cpp src/level_view.cpp src/level_route.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME level-view COMMAND level-view-tests)
 	# The beacon's guidance over walkable ground: the window's route, the remembered map's way, or none.
