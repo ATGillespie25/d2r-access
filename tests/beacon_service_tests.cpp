@@ -25,6 +25,7 @@
 #include "test_support.h"
 
 #include <windows.h>
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <optional>
@@ -49,6 +50,7 @@ std::vector<std::string> speech;
 std::vector<NativeLevelAreas::Area> actAreas; // the act's built areas; none when unreadable
 bool remembering = false; // the keyboard keeps a map of the level
 LevelRoute::Memory remembered;
+std::vector<Radar::Position> cutOffAt; // what the walks' map shows cut off
 bool entitiesReadable = false;
 std::vector<EntityRadar::Entity> nativeEntities; // what the scanner reads on the level stood on
 
@@ -118,6 +120,12 @@ const LevelRoute::Memory* RememberedMap(const Radar::World& world) {
 	if (!remembered.Revision()) (void)remembered.Begin(world.session, world.level, levelRooms);
 	(void)remembered.Learn(world);
 	return &remembered;
+}
+std::vector<bool> CutOff(const Radar::World&, const std::vector<const EntityRadar::Entity*>& things) {
+	std::vector<bool> cut;
+	for (const auto* thing : things)
+		cut.push_back(std::any_of(cutOffAt.begin(), cutOffAt.end(), [&](Radar::Position at) { return at.x == thing->position.x && at.y == thing->position.y; }));
+	return cut;
 }
 }
 namespace D2RAccess::MapSurveyService { bool TownNpcsEverywhere() { return false; } }
@@ -569,6 +577,22 @@ int main() {
 	BeaconService::Tick(&context);
 	Check(speech.back() == strings.beaconNothing, "and no stale target is spoken");
 	remembering = false;
+
+	// A border with three openings seen: a walk goes to the nearest that can be got to.
+	CrossingMemory::Note(1, 50, {{{20, 10}, 51}, {{60, 10}, 51}, {{90, 10}, 51}});
+	Radar::World here;
+	here.player = {10, 10};
+	const auto opening = [&](std::vector<Radar::Position> cut) {
+		cutOffAt = std::move(cut);
+		EntityRadar::Entity border{.id = 51, .kind = EntityRadar::Kind::Exit, .position = {50, 0}, .name = "border"};
+		border.destinationLevel = 51;
+		Check(!BeaconService::PlaceBorder(42, 1, 50, here, border), "a border with an opening is walked to there");
+		return border.position.x;
+	};
+	Check(opening({}) == 20, "the nearest opening is the one to cross by");
+	Check(opening({{20, 10}}) == 60, "cut off, the next one is taken");
+	Check(opening({{20, 10}, {60, 10}}) == 90, "and the last when it alone is left");
+	Check(opening({{20, 10}, {60, 10}, {90, 10}}) == 20, "with all of them cut off it is the nearest again, to be refused");
 
 	BeaconService::Unregister();
 	Passed();

@@ -41,11 +41,11 @@ void AddLandings(const std::vector<LevelRoute::Link>& links, const std::vector<R
 // Whether a walk is held to known ground, and if not, why. It is there for fairness and must never
 // strand the player, so whatever cannot be read leaves the walk free.
 // NoMap and AllKnown are the caller's: the level's map is not kept, and no room of it is unknown.
-enum class Verdict : uint8_t { Limited, WalksUnseen, Retreat, Town, NoRooms, OffRooms, NoRecord, NoMap, AllKnown };
+enum class Verdict : uint8_t { Limited, WalksUnseen, Retreat, Shown, NoRooms, OffRooms, NoRecord, NoMap, AllKnown };
 struct Facts {
 	bool walksUnseen = false; // the setting
 	bool retreat = false;
-	bool town = false;        // shown to everyone from the start
+	bool shown = false;       // a town, and a strip only passed through on the way to its gate (PassThrough)
 	bool record = false;      // what is explored could be read
 };
 Verdict Judge(const Facts& facts, const std::vector<Room>& rooms, Position player);

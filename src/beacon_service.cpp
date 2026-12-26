@@ -179,6 +179,7 @@ bool AcrossBorder(int from, int to) { return SharedEdge(to, from).has_value(); }
 struct Border {
 	enum class Kind { None, Crossing, Unknown } kind = Kind::None;
 	LevelRoute::Area edge;
+	std::optional<Radar::Position> gate; // of the pass-through it leads into
 };
 // When `entity` is a way into a level only passed through, the gates such ways lead to, `areas`
 // read for them (docs/level-exits.md#pass-through-levels); nothing for any other exit.
@@ -205,11 +206,11 @@ Border ToCrossing(const Lifecycle& state, const Radar::World& world, EntityRadar
 	if (NativeLevelExits::Layout layout; NativeEntities::ReadLayout(state.player, true, layout)) {
 		const auto crossings = ZoneTransitions::Find(world, layout, Navigation::MaxRadius, toward);
 		CrossingMemory::Note(state.session, state.level, crossings);
-		if (ZoneTransitions::MoveToCrossing(entity, crossings)) return {Border::Kind::Crossing};
+		if (ZoneTransitions::MoveToCrossing(entity, crossings)) return {Border::Kind::Crossing, {}, gate};
 	}
 	if (const auto known = CrossingMemory::Find(state.session, state.level, entity.destinationLevel, world.player, gate)) {
 		entity.position = *known;
-		return {Border::Kind::Crossing};
+		return {Border::Kind::Crossing, {}, gate};
 	}
 	// A warp unit is where it is; only an edge between two areas is walked across anywhere along it.
 	if (entity.unit != EntityRadar::Entity::NoUnit) return {};
@@ -933,8 +934,18 @@ std::optional<LevelRoute::Area> PlaceBorder(uint32_t player, uint64_t session, i
 	EntityRadar::Entity& entity) {
 	const Lifecycle state{true, player, session, level};
 	const auto border = ToCrossing(state, world, entity);
-	if (border.kind != Border::Kind::Unknown) return std::nullopt;
-	return GoalArea(state, entity, border);
+	if (border.kind == Border::Kind::Unknown) return GoalArea(state, entity, border);
+	const auto cutOff = [&](const EntityRadar::Entity& at) { return LevelMemory::CutOff(world, {&at}).front(); };
+	if (border.kind == Border::Kind::None || !cutOff(entity)) return std::nullopt;
+	// The nearest opening may lie past walls or ground not known, and another one not.
+	for (const auto& crossing : CrossingMemory::All(session, level, entity.destinationLevel, world.player, border.gate)) {
+		auto other = entity;
+		other.position = crossing;
+		if (cutOff(other)) continue;
+		entity.position = crossing;
+		break;
+	}
+	return std::nullopt;
 }
 
 bool Register(const D2RL::PluginContext* context) {

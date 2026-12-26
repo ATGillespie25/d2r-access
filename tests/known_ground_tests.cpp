@@ -83,13 +83,13 @@ void Verdicts() {
 	Check(KnownGround::Judge(limited, rooms, player) == Verdict::Limited, "a walk is held to known ground");
 	Check(judge([](auto& f) { f.walksUnseen = true; }) == Verdict::WalksUnseen, "the setting frees it");
 	Check(judge([](auto& f) { f.retreat = true; }) == Verdict::Retreat, "a retreat is free");
-	Check(judge([](auto& f) { f.town = true; }) == Verdict::Town, "a town is known whole");
+	Check(judge([](auto& f) { f.shown = true; }) == Verdict::Shown, "a town is known whole");
 	Check(judge([](auto& f) { f.record = false; }) == Verdict::NoRecord, "with no word of what is explored the walk is free");
 	Check(KnownGround::Judge(limited, {}, player) == Verdict::NoRooms, "with no rooms read the walk is free");
 	Check(KnownGround::Judge(limited, rooms, {Left - 50.0, Top - 50.0}) == Verdict::OffRooms, "a player in no room walks free");
 	for (const auto verdict : {Verdict::NoRooms, Verdict::OffRooms, Verdict::NoRecord, Verdict::NoMap})
 		Check(KnownGround::Failed(verdict), "what could not be read is told apart, for the log");
-	for (const auto verdict : {Verdict::Limited, Verdict::WalksUnseen, Verdict::Retreat, Verdict::Town, Verdict::AllKnown})
+	for (const auto verdict : {Verdict::Limited, Verdict::WalksUnseen, Verdict::Retreat, Verdict::Shown, Verdict::AllKnown})
 		Check(!KnownGround::Failed(verdict), "what is as it should be is no failure");
 	for (int i = 0; i <= static_cast<int>(Verdict::AllKnown); ++i)
 		Check(!std::string_view(KnownGround::Name(static_cast<Verdict>(i))).empty(), "every verdict has words for the log");

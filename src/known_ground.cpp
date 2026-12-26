@@ -65,7 +65,7 @@ void AddLandings(const std::vector<LevelRoute::Link>& links, const std::vector<R
 Verdict Judge(const Facts& facts, const std::vector<Room>& rooms, Position player) {
 	if (facts.walksUnseen) return Verdict::WalksUnseen;
 	if (facts.retreat) return Verdict::Retreat;
-	if (facts.town) return Verdict::Town;
+	if (facts.shown) return Verdict::Shown;
 	if (rooms.empty()) return Verdict::NoRooms;
 	if (NativeRooms::Containing(rooms, player) == NativeRooms::None) return Verdict::OffRooms;
 	return facts.record ? Verdict::Limited : Verdict::NoRecord;
@@ -76,7 +76,7 @@ const char* Name(Verdict verdict) {
 	case Verdict::Limited:     return "limited to known ground";
 	case Verdict::WalksUnseen: return "walk-unseen is on";
 	case Verdict::Retreat:     return "a retreat";
-	case Verdict::Town:        return "a town";
+	case Verdict::Shown:       return "a town, or a level only passed through";
 	case Verdict::NoRooms:     return "the level's rooms could not be read";
 	case Verdict::OffRooms:    return "the player is in none of the level's rooms";
 	case Verdict::NoRecord:    return "the explored rooms could not be read";

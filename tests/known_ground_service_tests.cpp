@@ -1,6 +1,7 @@
 #include "known_ground_service.h"
 
 #include "corpse_memory.h"
+#include "crossing_memory.h"
 #include "jump_service.h"
 #include "keyboard_service.h"
 #include "known_ground.h"
@@ -41,7 +42,7 @@ using Radar::World;
 namespace {
 constexpr uint16_t Wall = 0x0001;
 constexpr uint32_t Me = 42, Raine = 60;
-constexpr int Wilds = 2, Town = 1; // Levels.txt: the Blood Moor, the camp
+constexpr int Wilds = 2, Town = 1, Gate = 26; // Levels.txt: the Blood Moor, the camp, the Monastery Gate
 
 Play::Lifecycle play{true, Me, 1, 0, Wilds, 0, 0};
 bool playing = true, roomsReadable = true, recordReadable = true;
@@ -114,7 +115,7 @@ OwnGround OwnExploredRooms(int, const std::vector<NativeRooms::Room>&, Position)
 }
 namespace D2RAccess::NativeDrlg { bool Available() { return false; } }
 namespace D2RAccess::NativeLevelAreas { bool Read(uintptr_t, std::vector<Area>&) { return false; } }
-namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity&) { return false; } }
+namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity& entity) { return entity.destinationLevel != 0; } }
 
 namespace {
 Position Middle(int column, int row) { return {Left + column * RoomCells + RoomCells / 2.0, Top + row * RoomCells + RoomCells / 2.0}; }
@@ -249,8 +250,57 @@ void FreeWalks() {
 	play.level = Town;
 	free("a town is known whole");
 	NewGame({});
+	play.level = Gate;
+	free("so is a strip only passed through, such as the Monastery Gate");
+	NewGame({});
 	explored = levelRooms;
 	free("with every room known there is nothing to take out");
+}
+
+void ReadHalfway() {
+	const Entity exit = Thing(Middle(4, 0));
+	const auto look = [&](bool begins) {
+		World world = Loaded(level, Start);
+		KnownGroundService::Limit(play, world, Errand{&exit, &exit, false, begins});
+		return world.view != 0;
+	};
+	NewGame({});
+	recordReadable = false;
+	Check(!look(true), "fixture: just come into a level, the walk begins free");
+	recordReadable = true;
+	Check(!look(false) && !look(false), "a walk begun free is not stopped when the record comes in");
+	Check(look(true), "the next one is held to known ground, on the record as it is now");
+	recordReadable = false;
+	Check(look(false), "what was read a moment ago still holds");
+	recordReadable = true;
+	Check(look(false), "and it stays limited");
+	recordReadable = false;
+	(void)look(true);
+	++play.level;
+	recordReadable = true;
+	Check(look(false), "on another level it is judged again");
+}
+
+void TwoOpenings() {
+	// The nearest opening of the border lies past unknown ground, the other on ground explored.
+	NewGame({{0, 1}, {0, 2}, {0, 3}});
+	Entity exit = Thing(Middle(4, 4));
+	exit.destinationLevel = 3;
+	const Position nearest = Middle(2, 1), other = Middle(0, 3);
+	CrossingMemory::Note(play.session, play.level, {{nearest, 3}, {other, 3}});
+	World world = Loaded(level, Start);
+	KnownGroundService::Limit(play, world, Errand{&exit, &exit, false, true});
+	Entity at = exit;
+	at.position = nearest;
+	Check(world.view && LevelMemory::CutOff(play, world, at), "the nearest opening is cut off");
+	at.position = other;
+	Check(!LevelMemory::CutOff(play, world, at), "the other is not, for BeaconService::PlaceBorder to take");
+	const Position third = Middle(1, 3);
+	CrossingMemory::Note(play.session, play.level, {{third, 3}});
+	World later = Loaded(level, Start);
+	KnownGroundService::Limit(play, later, Errand{&exit, &exit, false, true});
+	at.position = third;
+	Check(!LevelMemory::CutOff(play, later, at), "every opening's own room counts as known, not the nearest one's alone");
 }
 
 void TowardAPlayer() {
@@ -516,6 +566,8 @@ int main() {
 	ExitPastUnknownGround();
 	NothingMaskedIsLearnt();
 	FreeWalks();
+	ReadHalfway();
+	TwoOpenings();
 	TowardAPlayer();
 	NoWayAndWhereToLook();
 	ARoomShutOnItsOwnSide();

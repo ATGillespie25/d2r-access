@@ -30,7 +30,8 @@ void SetWalksUnseen(bool on);
 // Takes the ground the player does not know out of a walk's world, read and learnt whole (LevelMemory::Limit),
 // so nothing on it leads the walk or turns it. Towards a player the walk may still head into it, and towards
 // an unknown room into that room: what closes it is met once it is on screen. The world
-// stays as it is when the walk is not limited, or when what is known could not be read, which is logged.
+// stays as it is when the walk is not limited, or when what is known could not be read, which is logged. A walk
+// that begins so stays free until it ends.
 void Limit(const Play::Lifecycle& state, Radar::World& world, const Play::Errand& errand);
 // The rooms a walk begun now could enter, explored ones among them, where `world`, as read, has the player.
 // Rooms a walk was refused are left out until another room is known.

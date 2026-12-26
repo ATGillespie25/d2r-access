@@ -74,11 +74,11 @@ Known, always as whole rooms:
 - what H and the scanner call explored: stood in, or drawn on the automap;
 - rooms any part of which was on the player's own screen this session, by the screen that fights use;
 - [friends' ground](#friends-ground);
-- the target's own room, or the room at the border it is crossed by, because the player was told of it. An unexplored room
+- the target's own room, or the rooms at every opening seen of the border it is crossed by, because the player was told of it. An unexplored room
   that is the target itself is not: it counts as not seen yet until it is on screen, so the walk goes to its edge and only
   there meets what closes it;
 - the room a known teleport pad leads to, one hop. Without it nothing past a pad could be explored;
-- every room of a town.
+- every room of a town, and of a level only passed through ([the Monastery Gate](level-exits.md#pass-through-levels)).
 
 That the game has loaded a room does not count. It loads well past the screen.
 
@@ -89,12 +89,14 @@ How a walk is held to it:
   copy of the map with those rooms as `Ground::Hidden` (`level_view`), renewed at most once a second.
 - **A stamped world is never learnt into the level's map.** `Memory::LearnRooms` and `LevelMemory` both refuse it. Learnt
   once, hidden ground would stay a wall for the rest of the game.
+- A border with several openings seen is crossed by the nearest one that isn't cut off (`BeaconService::PlaceBorder`).
 - Not limited: a retreat, a town, everything with **walk over unexplored ground** on (`walk-unseen`, off by default),
   and looks without an errand: fights on screen, the arrows, the beacon.
 - A walk to a player crosses unknown ground, in the party or not. There that ground counts as not seen yet, so the route
   is a guess and doesn't bend round walls nobody has seen.
 - The limit is for fairness and must not strand anyone. If the rooms, the automap or the level's map can't be read, the
-  walk goes as it does without the limit, and the log says why. That is so for about half a second after a level change.
+  walk goes as it does without the limit, and the log says why. That is so for about half a second after a level change. A
+  walk begun then stays free until it ends, so it isn't stopped halfway when the reading comes in.
 
 When the target is cut off, "No known way" is said and nobody moves. If exploring may help, the same utterance names an
 unexplored place, and the next H begins there. Whether it may help is judged with unknown ground as not seen yet, never on
