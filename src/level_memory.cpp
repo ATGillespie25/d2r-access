@@ -5,6 +5,7 @@
 #include "level_areas.h"
 #include "level_detour.h"
 #include "level_route.h"
+#include "level_view.h"
 #include "native_drlg.h"
 #include "native_level_areas.h"
 #include "native_world.h"
@@ -55,6 +56,8 @@ struct Remembered { int level = 0; uint64_t used = 0; LevelRoute::Memory memory;
 std::vector<Remembered> g_remembered;
 uint64_t g_rememberedSession = 0, g_rememberedClock = 0;
 LevelRoute::Plan g_plan;
+// The map as a walk held to known ground has it (known_ground.h), for the worlds stamped with it.
+LevelRoute::View g_view;
 }
 // The cells a walk takes for shut that the world as read does not: kept, so the
 // remembered map learns them as such whoever read the world.
@@ -66,10 +69,13 @@ std::vector<WalkObstacles::Cell> Shut(const Radar::World& world) {
 }
 const LevelRoute::Memory* Remember(const Lifecycle& state, const Radar::World& world) {
 	if (!state.level || world.level != state.level) return nullptr;
+	// Masked for a walk: it goes with its view, and teaches the level's map nothing.
+	if (world.view) return g_view.Of(world);
 	if (g_rememberedSession != state.session) {
 		// Another game: the same level is another map.
 		g_remembered.clear();
 		g_plan.Clear();
+		g_view.Clear();
 		g_rememberedSession = state.session;
 	}
 	auto found = std::find_if(g_remembered.begin(), g_remembered.end(), [&](const Remembered& entry) { return entry.level == world.level; });
@@ -99,6 +105,13 @@ const LevelRoute::Memory* Remember(const Lifecycle& state, const Radar::World& w
 		(void)found->memory.Learn(stamped);
 	}
 	return &found->memory;
+}
+
+bool Limit(const Lifecycle& state, Radar::World& world, const LevelRoute::View::Limits& limits, uint64_t now) {
+	// The whole world is learnt first: masked, it could never be.
+	const auto* memory = world.view ? nullptr : Remember(state, world);
+	if (memory) g_view.Limit(*memory, world, limits, now);
+	return memory != nullptr;
 }
 
 namespace {
@@ -154,6 +167,11 @@ LevelRoute::Pads* PadsOf(const Lifecycle& state) {
 	auto* kept = Kept(state);
 	return kept ? &kept->pads : nullptr;
 }
+std::vector<LevelRoute::Link> Links(const Lifecycle& state) {
+	const auto* pads = PadsOf(state);
+	const auto* graph = pads && !pads->All().empty() ? Rooms(state) : nullptr;
+	return graph ? pads->Links(graph->rooms) : std::vector<LevelRoute::Link>{};
+}
 LevelRoute::Pad PadOf(const Entity& entity) {
 	return {static_cast<int>(std::lround(entity.position.x)), static_cast<int>(std::lround(entity.position.y)), entity.padClass};
 }
@@ -183,30 +201,36 @@ namespace {
 // when the map changes or the player is on other ground, as past a teleport
 // pad: it is a search of the whole level.
 LevelRoute::Reach g_reach;
+LevelRoute::Reach g_viewReach; // the same for a walk's view: the scanner goes on asking for the whole map's
 }
 const LevelRoute::Reach* Reached(const Lifecycle& state, const Radar::World& world) {
 	const auto* memory = Remember(state, world);
 	if (!memory) return nullptr;
-	if (!g_reach.Holds(*memory, world.player, world.bodyPattern)) g_reach = LevelRoute::Reach(*memory, world.player, world.bodyPattern);
-	return &g_reach;
+	auto& reach = world.view ? g_viewReach : g_reach;
+	if (!reach.Holds(*memory, world.player, world.bodyPattern)) reach = LevelRoute::Reach(*memory, world.player, world.bodyPattern);
+	return &reach;
 }
 
 namespace {
 bool CutOff(const LevelRoute::Reach& reach, const Lifecycle& state, const Entity& target) {
-	using Answer = LevelRoute::Reach::Answer;
+	const auto goal = GoalOf(state, target);
+	return goal && reach.Within(*goal) == LevelRoute::Reach::Answer::CutOff;
+}
+}
+std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const Entity& target) {
 	if (target.kind == EntityRadar::Kind::Room) {
 		// A room is walked into, not up to: any of its ground will do.
 		const auto* graph = Rooms(state);
-		if (!graph) return false;
+		if (!graph) return std::nullopt;
 		const auto room = std::find_if(graph->rooms.begin(), graph->rooms.end(), [&](const auto& known) { return known.id == target.placeId; });
-		return room != graph->rooms.end() && reach.Within(NativeRooms::Subtiles(*room)) == Answer::CutOff;
+		return room == graph->rooms.end() ? std::nullopt : std::optional(NativeRooms::Subtiles(*room));
 	}
 	// As near as a walk counts as there (Walk: UseReach and half the footprint),
 	// which is wider than the margin a route is planned to: stairs set into a
 	// wall have no place for the body beside them, and are walked up to all the same.
 	const int within = std::max(Margin(target), static_cast<int>(std::ceil(UseReach + HalfFootprint(target))));
-	return reach.To(target.position, within) == Answer::CutOff;
-}
+	const int x = static_cast<int>(std::lround(target.position.x)), y = static_cast<int>(std::lround(target.position.y));
+	return NativeRooms::Bounds{x - within, y - within, x + within + 1, y + within + 1};
 }
 bool CutOff(const Lifecycle& state, const Radar::World& world, const Entity& target) {
 	const auto* reach = Reached(state, world);
@@ -214,25 +238,30 @@ bool CutOff(const Lifecycle& state, const Radar::World& world, const Entity& tar
 }
 
 namespace {
+// A pad is used from as near as the act key uses one (UseSteps); a pad has no footprint.
+const int PadWithin = static_cast<int>(std::ceil(UseReach));
 // The ground got to through the teleport pads as well (LevelRoute::Reach with
 // the pads' links), searched only in a level with a pad whose way is known, and
 // asked only of what walking alone does not get to. 2026-10-02, the Arcane
 // Sanctuary: H said "Nothing left to explore here" fourteen times with fourteen
 // rooms not explored, every one of them past a pad.
-LevelRoute::Reach g_padReach;
+LevelRoute::Reach g_padReach, g_viewPadReach;
 }
 const LevelRoute::Reach* PadReached(const Lifecycle& state, const Radar::World& world) {
 	const auto* memory = Remember(state, world);
 	auto* pads = PadsOf(state);
 	if (!memory || !pads || pads->All().empty()) return nullptr;
-	if (!g_padReach.Holds(*memory, world.player, world.bodyPattern, pads->Revision())) {
-		const auto* graph = Rooms(state);
-		const auto links = graph ? pads->Links(graph->rooms) : std::vector<LevelRoute::Link>{};
+	auto& reach = world.view ? g_viewPadReach : g_padReach;
+	if (!reach.Holds(*memory, world.player, world.bodyPattern, pads->Revision())) {
+		const auto links = Links(state);
 		if (links.empty()) return nullptr;
-		// A pad is used from as near as the act key uses one (UseSteps); a pad has no footprint.
-		g_padReach = LevelRoute::Reach(*memory, world.player, world.bodyPattern, links, static_cast<int>(std::ceil(UseReach)), pads->Revision());
+		reach = LevelRoute::Reach(*memory, world.player, world.bodyPattern, links, PadWithin, pads->Revision());
 	}
-	return &g_padReach;
+	return &reach;
+}
+LevelRoute::Reach ReachOn(const Lifecycle& state, const LevelRoute::Memory& map, const Radar::World& world) {
+	const auto* pads = PadsOf(state);
+	return LevelRoute::Reach(map, world.player, world.bodyPattern, Links(state), PadWithin, pads ? pads->Revision() : 0);
 }
 
 namespace {
@@ -374,7 +403,11 @@ const LevelRoute::Memory* RememberedMap(const Radar::World& world) {
 
 void NoteImmobile(uint64_t session, int level, uint32_t id, Radar::Position at) { g_immobile.Note(session, level, id, at); }
 void ExpireRefusals(const Radar::World& world, uint64_t now) { g_refusals.Expire(world, now); }
-size_t NoteRefusal(const Radar::World& world, Radar::Position order, uint64_t now) { return g_refusals.Note(world, order, now); }
+size_t NoteRefusal(const Radar::World& world, Radar::Position order, uint64_t now) {
+	const size_t added = g_refusals.Note(world, order, now);
+	if (added) g_view.Expire();
+	return added;
+}
 size_t Refusals() { return g_refusals.Size(); }
 
 LevelRoute::Way PlanWay(const LevelRoute::Memory& memory, Radar::Position from, const LevelRoute::Area& goal, int bodyPattern) {
@@ -394,7 +427,8 @@ void Reset() {
 	g_searched.clear();
 	g_rememberedSession = 0;
 	g_plan.Clear();
-	g_reach = {};
+	g_view.Clear();
+	g_reach = g_viewReach = g_padReach = g_viewPadReach = {};
 	g_context = nullptr;
 }
 }

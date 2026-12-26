@@ -78,14 +78,13 @@ void Verdicts() {
 	Level level;
 	const auto rooms = level.Rooms();
 	const Position player = Middle(0, 0);
-	const KnownGround::Facts limited{false, false, false, true, true};
+	const KnownGround::Facts limited{false, false, false, true};
 	const auto judge = [&](auto change) { auto facts = limited; change(facts); return KnownGround::Judge(facts, rooms, player); };
 	Check(KnownGround::Judge(limited, rooms, player) == Verdict::Limited, "a walk is held to known ground");
 	Check(judge([](auto& f) { f.walksUnseen = true; }) == Verdict::WalksUnseen, "the setting frees it");
 	Check(judge([](auto& f) { f.retreat = true; }) == Verdict::Retreat, "a retreat is free");
 	Check(judge([](auto& f) { f.town = true; }) == Verdict::Town, "a town is known whole");
 	Check(judge([](auto& f) { f.record = false; }) == Verdict::NoRecord, "with no word of what is explored the walk is free");
-	Check(judge([](auto& f) { f.map = false; }) == Verdict::NoMap, "with no map kept the walk is free");
 	Check(KnownGround::Judge(limited, {}, player) == Verdict::NoRooms, "with no rooms read the walk is free");
 	Check(KnownGround::Judge(limited, rooms, {Left - 50.0, Top - 50.0}) == Verdict::OffRooms, "a player in no room walks free");
 	for (const auto verdict : {Verdict::NoRooms, Verdict::OffRooms, Verdict::NoRecord, Verdict::NoMap})
@@ -118,6 +117,24 @@ void Hints() {
 		if (KnownGround::Enterable(reach, room, false)) enterable.push_back(room);
 	Check(!enterable.empty() && KnownGround::Nearest(Middle(4, 0), enterable) == IdAt(rooms, 2, 0), "the hint is the room to enter nearest the target");
 	Check(!KnownGround::Nearest(Middle(4, 0), {}), "with nothing to enter there is no hint");
+	// Behind walls the player has seen all round, no exploring gets there, and there is no hint either.
+	const auto free = NativeRooms::Subtiles(rooms[4]);
+	Check(KnownGround::MayLeadOn(Reach(memory.Veiled(unknown, Ground::Unseen, 10), player, 1), free), "past unknown ground there may be a way");
+	Level shut;
+	shut.Fill(Left, Top + RoomCells - 1, Left + 2 * RoomCells - 1, Top + RoomCells - 1, Wall);
+	shut.Fill(Left + 2 * RoomCells - 1, Top, Left + 2 * RoomCells - 1, Top + RoomCells - 1, Wall);
+	LevelRoute::Memory walled;
+	Check(walled.Begin(1, 1, rooms), "fixture: the walled map begins");
+	(void)walled.Learn(shut.Loaded(player, Down));
+	Check(!KnownGround::MayLeadOn(Reach(walled.Veiled(unknown, Ground::Unseen, 11), player, 1), free), "past walls seen all round there is none");
+	// A wall that only hidden ground holds is not told: the answer is as if it were not there.
+	Level secret;
+	secret.Fill(Left + 3 * RoomCells, Top, Left + 3 * RoomCells, Top + Height - 1, Wall);
+	LevelRoute::Memory far;
+	Check(far.Begin(1, 1, rooms), "fixture: the map with a hidden wall begins");
+	(void)far.Learn(secret.Loaded(player, Down));
+	Check(Reach(far, player, 1).Within(free) == Reach::Answer::CutOff && KnownGround::MayLeadOn(Reach(far.Veiled(unknown, Ground::Unseen, 12), player, 1), free),
+		"a wall in unknown ground is not given away");
 	const std::vector<NativeRooms::Room> two{rooms[4 * Across], rooms[2]};
 	Check(KnownGround::Nearest(Middle(4, 1), two) == IdAt(rooms, 2, 0) && KnownGround::Nearest(Middle(0, 3), two) == IdAt(rooms, 0, 4),
 		"of two it is the one whose edge is nearer the target, not the player");

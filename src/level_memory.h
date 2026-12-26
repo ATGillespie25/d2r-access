@@ -2,6 +2,7 @@
 
 #include "entity_radar.h"
 #include "level_route.h"
+#include "level_view.h"
 #include "native_rooms.h"
 #include "pad_links.h"
 #include "play_lifecycle.h"
@@ -61,13 +62,25 @@ const LevelRoute::Memory* RememberedMap(const Radar::World& world);
 
 // The level's logical rooms, read again at another level or game. Null when they cannot be read.
 const RoomGraph::Graph* Rooms(const Lifecycle& state);
-// The level's kept map with `world` learnt into it.
+// The level's kept map with `world` learnt into it. A world a walk was limited in (Limit) teaches it
+// nothing and gets the view it was stamped with, null once a later one took its place. So does everything
+// below that is asked about a world.
 const LevelRoute::Memory* Remember(const Lifecycle& state, const Radar::World& world);
+// Learns `world` as read, then masks the ground `limits` names out of it and stamps it with its view of the
+// map (level_view.h). False, and the world as it was, when the level's map is not kept.
+bool Limit(const Lifecycle& state, Radar::World& world, const LevelRoute::View::Limits& limits, uint64_t now);
 // The ground got to on foot from where the player stands, and with the pads' ways as well.
 const LevelRoute::Reach* Reached(const Lifecycle& state, const Radar::World& world);
 const LevelRoute::Reach* PadReached(const Lifecycle& state, const Radar::World& world);
 bool CutOff(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target);
+// The cells, max exclusive, on which a walk counts as at a thing or in a room; none for a room that is not
+// of the level.
+std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const EntityRadar::Entity& target);
+// The ground got to on another map of the level, on foot and through the pads. Nothing of it is kept.
+LevelRoute::Reach ReachOn(const Lifecycle& state, const LevelRoute::Memory& map, const Radar::World& world);
 LevelRoute::Pads* PadsOf(const Lifecycle& state);
+// Where the pads seen on the level lead, those that are known.
+std::vector<LevelRoute::Link> Links(const Lifecycle& state);
 LevelRoute::Pad PadOf(const EntityRadar::Entity& entity);
 void NotePads(const Lifecycle& state, const std::vector<EntityRadar::Entity>& entities);
 bool PadWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target, LevelRoute::Pad& pad);

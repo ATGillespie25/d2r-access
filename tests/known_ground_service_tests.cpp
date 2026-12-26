@@ -1,0 +1,289 @@
+#include "known_ground_service.h"
+
+#include "corpse_memory.h"
+#include "keyboard_service.h"
+#include "known_ground.h"
+#include "level_fixture.h"
+#include "level_memory.h"
+#include "native_actions.h"
+#include "native_drlg.h"
+#include "native_entities.h"
+#include "native_level_areas.h"
+#include "native_rooms.h"
+#include "native_world.h"
+#include "play_scene.h"
+#include "terrain_service.h"
+#include "test_support.h"
+#include "zone_transitions.h"
+
+#include <windows.h>
+#include <algorithm>
+#include <initializer_list>
+#include <vector>
+
+// Walks held to known ground through the live glue: the real service and the real level memory, over a
+// level in memory in place of the game.
+using namespace D2RAccess;
+using namespace LevelFixture;
+using EntityRadar::Entity;
+using LevelRoute::Ground;
+using Play::Errand;
+using Radar::Position;
+using Radar::World;
+
+namespace {
+constexpr uint16_t Wall = 0x0001;
+constexpr uint32_t Me = 42, Raine = 60;
+constexpr int Wilds = 2, Town = 1; // Levels.txt: the Blood Moor, the camp
+
+Play::Lifecycle play{true, Me, 1, 0, Wilds, 0, 0};
+bool playing = true, roomsReadable = true, recordReadable = true;
+Position standing;
+std::vector<NativeRooms::Room> levelRooms = Level{}.Rooms(), explored;
+std::vector<CorpseMemory::Owner> roster;
+std::vector<Entity> loadedPlayers;
+}
+
+namespace D2RAccess::KeyboardService {
+Play::Lifecycle State() { return play; }
+bool Playing() { return playing; }
+}
+namespace D2RAccess::NativeActions {
+MoveState ReadMoveState() { return {true, 1, 0, static_cast<uint32_t>(standing.x) << 16, static_cast<uint32_t>(standing.y) << 16}; }
+}
+namespace D2RAccess::NativeWorld { uintptr_t PlayerRoom() noexcept { return 1; } }
+namespace D2RAccess::NativeRooms {
+Bounds Subtiles(const Room& room) { return {room.tileX * 5, room.tileY * 5, (room.tileX + room.tileWidth) * 5, (room.tileY + room.tileHeight) * 5}; }
+bool Contains(const Bounds& bounds, int x, int y) { return x >= bounds.minX && x < bounds.maxX && y >= bounds.minY && y < bounds.maxY; }
+uint64_t Identity(int tileX, int tileY) { return (static_cast<uint64_t>(tileX) << 16 | static_cast<uint64_t>(tileY)) + 1; }
+bool Read(uintptr_t, std::vector<Room>& rooms, int) {
+	rooms.clear();
+	if (roomsReadable) rooms = levelRooms;
+	return roomsReadable;
+}
+size_t Containing(const std::vector<Room>& rooms, Position subtile) {
+	for (size_t i = 0; i < rooms.size(); ++i)
+		if (Contains(Subtiles(rooms[i]), static_cast<int>(subtile.x), static_cast<int>(subtile.y))) return i;
+	return None;
+}
+}
+namespace D2RAccess::NativeEntities {
+bool ReadRosterCorpses(uint32_t, std::vector<CorpseMemory::Owner>& owners) { owners = roster; return true; }
+bool ReadPlayersHere(uint32_t, int, std::vector<Entity>& players) { players = loadedPlayers; return true; }
+}
+namespace D2RAccess::TerrainService {
+OwnGround OwnExploredRooms(int, const std::vector<NativeRooms::Room>&, Position) { return {explored, recordReadable}; }
+}
+namespace D2RAccess::NativeDrlg { bool Available() { return false; } }
+namespace D2RAccess::NativeLevelAreas { bool Read(uintptr_t, std::vector<Area>&) { return false; } }
+namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity&) { return false; } }
+
+namespace {
+Position Middle(int column, int row) { return {Left + column * RoomCells + RoomCells / 2.0, Top + row * RoomCells + RoomCells / 2.0}; }
+const NativeRooms::Room& RoomAt(int column, int row) { return levelRooms[static_cast<size_t>(row) * Across + column]; }
+Entity Thing(Position at, EntityRadar::Kind kind = EntityRadar::Kind::Exit) {
+	Entity entity;
+	entity.id = 5;
+	entity.kind = kind;
+	entity.position = at;
+	return entity;
+}
+// A new game on a level of open ground, with these rooms explored.
+void NewGame(std::initializer_list<std::pair<int, int>> known) {
+	++play.session;
+	play.level = Wilds;
+	roomsReadable = recordReadable = true;
+	roster.clear();
+	loadedPlayers.clear();
+	explored.clear();
+	for (const auto& [column, row] : known) explored.push_back(RoomAt(column, row));
+	KnownGroundService::SetWalksUnseen(false);
+}
+World Loaded(const Level& level, Position player, int reach = Down) {
+	World world = level.Loaded(player, reach);
+	world.session = play.session;
+	world.level = play.level;
+	return world;
+}
+// The same cells and no stamp: nothing was taken out of the world.
+bool Untouched(const World& world, const World& before) {
+	return !world.view && std::equal(world.rooms.begin(), world.rooms.end(), before.rooms.begin(), before.rooms.end(),
+		[](const auto& a, const auto& b) { return a.cells == b.cells; });
+}
+// In the first room, with the one right of it and the one below on screen.
+const Position Start = Middle(0, 0);
+
+void ExitPastUnknownGround() {
+	const Level level;
+	NewGame({});
+	const Entity exit = Thing(Middle(4, 0));
+	World world = Loaded(level, Start);
+	KnownGroundService::Limit(play, world, Errand{&exit, &exit, false, true});
+	Check(world.view != 0, "a walk is limited");
+	Check(LevelMemory::CutOff(play, world, exit), "an exit past unknown ground is refused");
+	const auto* view = LevelMemory::Remember(play, world);
+	Check(view && LevelMemory::PlanWay(*view, Start, exit.position, 1, 1).path.empty(), "and no way is planned to it");
+	const World raw = Loaded(level, Start);
+	Check(!LevelMemory::CutOff(play, raw, exit), "the scanner, which asks of the world as read, still has it as one that can be got to");
+
+	// The two rooms between are explored: it is walked to, as straight as ever.
+	explored = {RoomAt(2, 0), RoomAt(3, 0)};
+	World later = Loaded(level, Start);
+	KnownGroundService::Limit(play, later, Errand{&exit, &exit, false, true});
+	Check(later.view != 0 && !LevelMemory::CutOff(play, later, exit), "once the rooms between are known it is not refused");
+	const auto way = LevelMemory::PlanWay(*LevelMemory::Remember(play, later), Start, exit.position, 1, 1);
+	Check(!way.path.empty() && !way.guess, "and a way is planned to it");
+	for (const auto& cell : way.path)
+		Check(cell.y < Top + RoomCells * 2 && LevelMemory::Remember(play, later)->At(static_cast<int>(cell.x), static_cast<int>(cell.y)) == Ground::Open,
+			"over known ground alone");
+}
+
+void NothingMaskedIsLearnt() {
+	const Level level;
+	NewGame({});
+	const Entity exit = Thing(Middle(4, 0));
+	World world = Loaded(level, Start);
+	KnownGroundService::Limit(play, world, Errand{&exit, &exit, false, true});
+	Check(world.view != 0, "fixture: the walk is limited");
+	const auto hidden = Middle(3, 0);
+	const int x = static_cast<int>(hidden.x), y = static_cast<int>(hidden.y);
+	Check(world.Cell(x, y) == Radar::State::Unknown, "fixture: a room not known is masked");
+	// Everything a walk, the scanner or the beacon asks about a world, asked with the masked one.
+	(void)LevelMemory::Remember(play, world);
+	(void)LevelMemory::RememberedMap(world);
+	(void)LevelMemory::Reached(play, world);
+	(void)LevelMemory::PadReached(play, world);
+	(void)LevelMemory::CutOff(world, {&exit});
+	(void)LevelMemory::Detours(world, {&exit}, true);
+	(void)LevelMemory::DetourBack(world, 3, {});
+	(void)LevelMemory::PadSteps(world, {&exit});
+	(void)LevelMemory::NoteRefusal(world, {Start.x + 5, Start.y}, 1);
+	KnownGroundService::Limit(play, world, Errand{&exit, &exit});
+	// The rooms have been freed since, all but the player's: what the map has of them is what it learnt then.
+	const auto* map = LevelMemory::RememberedMap(Loaded(level, Start, 0));
+	Check(map && map->Revision() < (uint64_t{1} << 63), "a world as read gets the level's own map");
+	for (int row = 0; row < Down; ++row)
+		for (int column = 0; column < Across; ++column) {
+			const auto at = Middle(column, row);
+			Check(map->At(static_cast<int>(at.x), static_cast<int>(at.y)) == Ground::Open, "every room of it is as the game loaded it, and none was learnt shut");
+		}
+}
+
+void FreeWalks() {
+	const Level level;
+	const Entity exit = Thing(Middle(4, 0));
+	const auto free = [&](const char* what, bool retreat = false) {
+		const World before = Loaded(level, Start);
+		World world = before;
+		KnownGroundService::Limit(play, world, Errand{&exit, &exit, retreat, true});
+		Check(Untouched(world, before), what);
+		Check(!LevelMemory::CutOff(play, world, exit), "and the walk is not refused");
+	};
+	NewGame({});
+	KnownGroundService::SetWalksUnseen(true);
+	free("with walk-unseen on the world is as before");
+	const auto* map = LevelMemory::Remember(play, Loaded(level, Start));
+	const auto way = LevelMemory::PlanWay(*map, Start, exit.position, 1, 1);
+	Check(!way.path.empty() && way.path.size() == LevelRoute::Plan().From(*map, Start, exit.position, 1, 1).path.size(), "and the way is the one there was");
+
+	// What cannot be read leaves the walk as it was before there was a limit: it is never refused for that.
+	NewGame({});
+	recordReadable = false;
+	free("with the explored rooms unread a walk is free");
+	recordReadable = true;
+	World limited = Loaded(level, Start);
+	KnownGroundService::Limit(play, limited, Errand{&exit, &exit, false, true});
+	Check(limited.view != 0, "and limited again once they are read");
+	NewGame({});
+	roomsReadable = false;
+	free("with the level's rooms unread a walk is free");
+	NewGame({});
+	World outside = Loaded(level, Start);
+	outside.player = {Left - 100.0, Top - 100.0};
+	const World before = outside;
+	KnownGroundService::Limit(play, outside, Errand{&exit, &exit, false, true});
+	Check(Untouched(outside, before), "with the player in none of the rooms a walk is free");
+
+	NewGame({});
+	free("a retreat is free", true);
+	NewGame({});
+	play.level = Town;
+	free("a town is known whole");
+	NewGame({});
+	explored = levelRooms;
+	free("with every room known there is nothing to take out");
+}
+
+void TowardAPlayer() {
+	Level level;
+	level.Fill(Left + 2 * RoomCells + 5, Top, Left + 2 * RoomCells + 5, Top + Height - 1, Wall);
+	NewGame({});
+	const Entity friendly = Thing(Middle(4, 0), EntityRadar::Kind::Player);
+	World world = Loaded(level, Start);
+	KnownGroundService::Limit(play, world, Errand{&friendly, &friendly, false, true});
+	const auto* view = LevelMemory::Remember(play, world);
+	Check(world.view != 0 && view, "a walk to a player goes by a view as well");
+	const auto way = LevelMemory::PlanWay(*view, Start, friendly.position, 1, 1);
+	Check(!LevelMemory::CutOff(play, world, friendly) && !way.path.empty() && way.guess, "it heads through ground not known, whatever closes it");
+	const Entity pad = Thing(Middle(1, 0), EntityRadar::Kind::Object);
+	World leg = Loaded(level, Start);
+	KnownGroundService::Limit(play, leg, Errand{&pad, &friendly});
+	const auto at = Middle(3, 0);
+	Check(LevelMemory::Remember(play, leg)->At(static_cast<int>(at.x), static_cast<int>(at.y)) == Ground::Unseen, "so does the walk to a pad on the way to one");
+}
+
+void Screens() {
+	const Level level;
+	NewGame({});
+	const Entity exit = Thing(Middle(4, 0));
+	// Walked by the arrows, with no walk to look: the poll keeps what came on screen.
+	standing = Middle(2, 0);
+	KnownGroundService::Tick();
+	standing = Start;
+	World world = Loaded(level, Start);
+	KnownGroundService::Limit(play, world, Errand{&exit, &exit, false, true});
+	Check(!LevelMemory::CutOff(play, world, exit), "ground that was on screen is walked over, though not explored");
+	Check(KnownGroundService::FriendRooms(play.level, levelRooms).empty(), "and is nobody else's");
+	KnownGroundService::Forget(play.level);
+	World forgotten = Loaded(level, Start);
+	KnownGroundService::Limit(play, forgotten, Errand{&exit, &exit, false, true});
+	Check(LevelMemory::CutOff(play, forgotten, exit), "forgetting the level forgets it too");
+}
+
+void Friends() {
+	const Level level;
+	NewGame({});
+	const Entity exit = Thing(Middle(4, 0));
+	CorpseMemory::Owner raine;
+	raine.id = Raine;
+	raine.partyMember = raine.located = true;
+	raine.level = Wilds;
+	raine.position = Middle(2, 0);
+	roster = {raine};
+	standing = Start;
+	Sleep(300); // the poll's own pace
+	KnownGroundService::Tick();
+	const auto rooms = KnownGroundService::FriendRooms(play.level, levelRooms);
+	Check(rooms.size() == 4, "the rooms round a friend are theirs");
+	Check(KnownGroundService::FriendRooms(play.level + 1, levelRooms).empty(), "on their level alone");
+	explored = {RoomAt(2, 0)};
+	Check(KnownGroundService::FriendsOnly(play.level, levelRooms, Start).size() == 3, "and what the player explored too is not theirs only");
+	World world = Loaded(level, Start);
+	KnownGroundService::Limit(play, world, Errand{&exit, &exit, false, true});
+	Check(world.view != 0 && !LevelMemory::CutOff(play, world, exit), "a walk crosses what a friend explored");
+	++play.session;
+	Check(KnownGroundService::FriendRooms(play.level, levelRooms).empty(), "another game has none of it");
+}
+}
+
+int main() {
+	KnownGroundService::Register(nullptr);
+	ExitPastUnknownGround();
+	NothingMaskedIsLearnt();
+	FreeWalks();
+	TowardAPlayer();
+	Screens();
+	Friends();
+	Passed();
+	return 0;
+}

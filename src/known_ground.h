@@ -39,13 +39,13 @@ void AddLandings(const std::vector<LevelRoute::Link>& links, const std::vector<R
 
 // Whether a walk is held to known ground, and if not, why. It is there for fairness and must never
 // strand the player, so whatever cannot be read leaves the walk free.
+// NoMap and AllKnown are the caller's: the level's map is not kept, and no room of it is unknown.
 enum class Verdict : uint8_t { Limited, WalksUnseen, Retreat, Town, NoRooms, OffRooms, NoRecord, NoMap, AllKnown };
 struct Facts {
 	bool walksUnseen = false; // the setting
 	bool retreat = false;
 	bool town = false;        // shown to everyone from the start
 	bool record = false;      // what is explored could be read
-	bool map = false;         // the level's map is kept
 };
 Verdict Judge(const Facts& facts, const std::vector<Room>& rooms, Position player);
 // For the log.
@@ -60,6 +60,10 @@ inline constexpr int EdgeWithin = 2;
 // is known, else got to the edge of. Not at a corner alone, which leads into no room.
 bool Enterable(const LevelRoute::Reach& reach, const Room& room, bool known);
 
+// Whether a way to `goal`, max exclusive, may lie through unknown ground: on a map where that counts as
+// not seen yet, the goal is not cut off. The caller leaves the goal's own room out of the known ones, and
+// never asks this of the level's whole map: the answer would tell what hidden ground looks like.
+bool MayLeadOn(const LevelRoute::Reach& reach, const NativeRooms::Bounds& goal);
 // The room of `enterable` nearest `target`, to its nearest edge; the first of two as near.
 std::optional<uint64_t> Nearest(Position target, const std::vector<Room>& enterable);
 // How far a place is from a room, zero inside it.

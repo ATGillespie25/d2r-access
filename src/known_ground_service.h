@@ -1,6 +1,7 @@
 #pragma once
 
 #include "native_rooms.h"
+#include "play_lifecycle.h"
 #include "radar.h"
 
 #include <D2RLPlugin/api.h>
@@ -10,6 +11,7 @@
 // The ground walks may cross (known_ground.h), kept from the game: which rooms have been on the
 // player's own screen, and where the party's other members stood (party_trail.h). UI thread only.
 // docs/exploration.md#known-ground
+namespace D2RAccess::Play { struct Errand; }
 namespace D2RAccess::KnownGroundService {
 void Register(const D2RL::PluginContext* context);
 void Reset();
@@ -17,6 +19,14 @@ void Reset();
 void Tick();
 // The player forgot a level's exploration (Shift+O): their screens' rooms and their friends' go too.
 void Forget(int level);
+
+// The setting `walk-unseen`: walks cross unexplored ground as well, as they did before there was a limit.
+bool WalksUnseen();
+void SetWalksUnseen(bool on);
+// Takes the ground the player does not know out of a walk's world, read and learnt whole (LevelMemory::Limit),
+// so nothing on it leads the walk or turns it. Towards a player the walk may still head into it. The world
+// stays as it is when the walk is not limited, or when what is known could not be read, which is logged.
+void Limit(const Play::Lifecycle& state, Radar::World& world, const Play::Errand& errand);
 
 // The rooms of `level`, whose rooms are `rooms`, that friends have had on their screens this game.
 std::vector<NativeRooms::Room> FriendRooms(int level, const std::vector<NativeRooms::Room>& rooms);

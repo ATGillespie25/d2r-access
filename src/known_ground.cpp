@@ -68,8 +68,7 @@ Verdict Judge(const Facts& facts, const std::vector<Room>& rooms, Position playe
 	if (facts.town) return Verdict::Town;
 	if (rooms.empty()) return Verdict::NoRooms;
 	if (NativeRooms::Containing(rooms, player) == NativeRooms::None) return Verdict::OffRooms;
-	if (!facts.record) return Verdict::NoRecord;
-	return facts.map ? Verdict::Limited : Verdict::NoMap;
+	return facts.record ? Verdict::Limited : Verdict::NoRecord;
 }
 
 const char* Name(Verdict verdict) {
@@ -104,6 +103,10 @@ bool Enterable(const LevelRoute::Reach& reach, const Room& room, bool known) {
 	if (known) return reach.Within(bounds) == Answer::Reached;
 	return reach.Within({bounds.minX - EdgeWithin, bounds.minY, bounds.maxX + EdgeWithin, bounds.maxY}) == Answer::Reached
 		|| reach.Within({bounds.minX, bounds.minY - EdgeWithin, bounds.maxX, bounds.maxY + EdgeWithin}) == Answer::Reached;
+}
+
+bool MayLeadOn(const LevelRoute::Reach& reach, const NativeRooms::Bounds& goal) {
+	return reach.Within(goal) != LevelRoute::Reach::Answer::CutOff;
 }
 
 std::optional<uint64_t> Nearest(Position target, const std::vector<Room>& enterable) {

@@ -396,7 +396,7 @@ bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char*
 	Entity leg = target;
 	std::optional<LevelRoute::Area> border;
 	Scene scene;
-	const bool seen = Look(state, scene, false, false, true);
+	const bool seen = Look(state, scene, false, false, Play::Errand{&target, &target, mode == Mode::Retreat, true});
 	if (seen) border = BorderOf(state, scene.world, leg, mode);
 	if (seen && NoWay(state, scene, leg, UseReach + HalfFootprint(leg), border)) {
 		LevelRoute::Pad pad;
@@ -569,7 +569,8 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
 	// All but exploring look as far as the scanner does.
-	if (!Look(state, scene, g_target.kind == EntityRadar::Kind::Exit, g_mode != Mode::Explore, true)) { Unread(now); return std::nullopt; }
+	if (!Look(state, scene, g_target.kind == EntityRadar::Kind::Exit, g_mode != Mode::Explore,
+		Play::Errand{&g_target, g_goal ? &*g_goal : nullptr, g_mode == Mode::Retreat})) { Unread(now); return std::nullopt; }
 	const std::string name = Play::NameOf(g_target);
 	CurrentTarget::Observe(g_order, ReadingOf(state, scene, &g_target, true));
 	if (g_order.loss != CurrentTarget::Loss::None || !g_order.placed) {

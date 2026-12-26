@@ -2,17 +2,25 @@
 
 #include "async_log.h"
 #include "corpse_memory.h"
+#include "crossing_memory.h"
+#include "generated/level_flags.h"
 #include "keyboard_service.h"
 #include "known_ground.h"
+#include "level_memory.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_world.h"
 #include "party_trail.h"
+#include "play_scene.h"
 #include "terrain_service.h"
+#include "zone_transitions.h"
 
 #include <windows.h>
 #include <algorithm>
+#include <atomic>
 #include <chrono>
+#include <initializer_list>
+#include <iterator>
 #include <map>
 #include <optional>
 
@@ -29,6 +37,8 @@ constexpr uint64_t PollMs = 250;
 constexpr uint64_t LogMs = 5000;
 // A member's changes of place in the roster are logged no more often than this.
 constexpr uint64_t RosterLogMs = 1000;
+// A walk under way asks what is explored again this often: the player's screen covers what is new meanwhile.
+constexpr uint64_t ExploredMs = 1000;
 constexpr unsigned PathFraction = 16; // NativeActions::MoveState positions are 16.16 fixed point
 
 const D2RL::PluginContext* g_context = nullptr;
@@ -39,6 +49,20 @@ std::map<int, Ids> g_screens;
 PartyTrail::Ledger g_friends;
 std::map<uint32_t, uint64_t> g_rosterLogged;
 double g_slowestMs = 0;
+std::atomic<bool> g_walksUnseen{false}; // Ctrl+S walk-unseen
+
+// What is explored of a level, the player's own and their friends', as last asked.
+struct Explored {
+	int level = 0;
+	size_t rooms = 0; // of the level then: a room added since is asked about at once
+	uint64_t at = 0;
+	bool read = false;
+	Ids ids;
+};
+std::optional<Explored> g_explored;
+// The last verdict that let a walk go free for want of a reading, said in the log once a level.
+int g_failedLevel = 0;
+KnownGround::Verdict g_failed = KnownGround::Verdict::Limited;
 struct Counted {
 	int level = 0;
 	size_t explored = 0, friends = 0, screen = 0, points = 0;
@@ -53,12 +77,61 @@ void Enter(uint64_t session) {
 	g_friends.Clear();
 	g_rosterLogged.clear();
 	g_logged = {};
+	g_explored.reset();
+	g_failedLevel = 0;
 }
 
 std::vector<Room> LevelRooms(int level) {
 	std::vector<Room> rooms;
 	(void)NativeRooms::Read(NativeWorld::PlayerRoom(), rooms, level);
 	return rooms;
+}
+
+const Explored& ExploredOf(int level, const std::vector<Room>& rooms, Position player, bool fresh, uint64_t now) {
+	if (fresh || !g_explored || g_explored->level != level || g_explored->rooms != rooms.size() || now - g_explored->at >= ExploredMs) {
+		const auto own = TerrainService::OwnExploredRooms(level, rooms, player);
+		Explored explored{level, rooms.size(), now, own.read, g_friends.Touched(level, rooms)};
+		for (const auto& room : own.rooms) explored.ids.insert(room.id);
+		g_explored = std::move(explored);
+	}
+	return *g_explored;
+}
+
+// What walks know of the level round a player, before anything is added for where one goes.
+struct Ground {
+	std::vector<Room> rooms;
+	Ids explored, known;
+	KnownGround::Verdict verdict = KnownGround::Verdict::Limited;
+};
+Ground Survey(const Lifecycle& state, Position player, bool retreat, bool fresh, uint64_t now) {
+	Enter(state.session);
+	Ground ground;
+	KnownGround::Facts facts{g_walksUnseen.load(), retreat, Generated::FindLevelFlags(state.level).town};
+	if (!facts.walksUnseen && !facts.retreat && !facts.town) {
+		ground.rooms = LevelRooms(state.level);
+		KnownGround::Touch(player, ground.rooms, g_screens[state.level]);
+		const auto& explored = ExploredOf(state.level, ground.rooms, player, fresh, now);
+		facts.record = explored.read;
+		ground.known = ground.explored = explored.ids;
+		ground.known.insert(g_screens[state.level].begin(), g_screens[state.level].end());
+	}
+	ground.verdict = KnownGround::Judge(facts, ground.rooms, player);
+	return ground;
+}
+void LogFailure(int level, KnownGround::Verdict verdict) {
+	if (!KnownGround::Failed(verdict) || (g_failedLevel == level && g_failed == verdict)) return;
+	g_failedLevel = level;
+	g_failed = verdict;
+	AsyncLog::WarnF(g_context, "[known] walks on level %d are not limited: %s", level, KnownGround::Name(verdict));
+}
+
+void AddTarget(const Lifecycle& state, const EntityRadar::Entity& target, Position player, const std::vector<Room>& rooms, Ids& known) {
+	const int margin = Play::Margin(target);
+	KnownGround::Add({target.position, margin, target.kind == EntityRadar::Kind::Room ? target.placeId : 0}, rooms, known);
+	// A border is crossed where the walk is led to (BeaconService::PlaceBorder), not at the middle that names it.
+	if (!ZoneTransitions::Crosses(target)) return;
+	if (const auto crossing = CrossingMemory::Find(state.session, state.level, target.destinationLevel, player))
+		KnownGround::Add({*crossing, margin}, rooms, known);
 }
 
 std::optional<Position> Standing() {
@@ -121,7 +194,36 @@ void Tick() {
 	if (player && !rooms.empty()) Log(state, rooms, *player, now);
 }
 
+bool WalksUnseen() { return g_walksUnseen.load(); }
+void SetWalksUnseen(bool on) { g_walksUnseen = on; }
+
+void Limit(const Lifecycle& state, Radar::World& world, const Play::Errand& errand) {
+	const uint64_t now = GetTickCount64();
+	auto ground = Survey(state, world.player, errand.retreat, errand.begins, now);
+	size_t unknown = 0;
+	if (ground.verdict == KnownGround::Verdict::Limited) {
+		LevelRoute::View::Limits limits;
+		limits.begins = errand.begins;
+		for (const auto* target : {errand.heading, errand.goal})
+			if (target && target->kind == EntityRadar::Kind::Player) limits.as = LevelRoute::Ground::Unseen;
+		// Where another player stands is no ground of its own: the walk meets it as it comes on screen.
+		if (limits.as == LevelRoute::Ground::Hidden)
+			for (const auto* target : {errand.heading, errand.goal})
+				if (target) AddTarget(state, *target, world.player, ground.rooms, ground.known);
+		KnownGround::AddLandings(LevelMemory::Links(state), ground.rooms, ground.known);
+		limits.unknown = KnownGround::Unknown(ground.rooms, ground.known);
+		unknown = limits.unknown.size();
+		if (!unknown) ground.verdict = KnownGround::Verdict::AllKnown;
+		else if (!LevelMemory::Limit(state, world, limits, now)) ground.verdict = KnownGround::Verdict::NoMap;
+	}
+	LogFailure(state.level, ground.verdict);
+	if (errand.begins)
+		AsyncLog::InfoF(g_context, "[known] a walk on level %d: %s, %zu of %zu rooms unknown, %zu explored", state.level,
+			KnownGround::Name(ground.verdict), unknown, ground.rooms.size(), ground.explored.size());
+}
+
 void Forget(int level) {
+	g_explored.reset();
 	g_screens.erase(level);
 	g_friends.Forget(level);
 }
