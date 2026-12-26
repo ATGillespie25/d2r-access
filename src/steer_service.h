@@ -29,7 +29,7 @@ bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool in
 bool Step(const Lifecycle& state, uint64_t now);
 // After what the other keys began: W or S takes the character, gets it back once something else is done
 // with it, or lets go of it.
-void Take(const Lifecycle& state);
+void Take(const Lifecycle& state, uint64_t now);
 void Look(const Lifecycle& state, uint64_t now); // in its mode, when due
 
 // The stop key: what is held does nothing more until it is pressed again.

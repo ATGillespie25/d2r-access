@@ -412,7 +412,7 @@ void Tick(const D2RL::PluginContext* context) {
 	default: break;
 	}
 
-	SteerService::Take(state);
+	SteerService::Take(state, now);
 	if (MovementService::CurrentMode() == Mode::Fight && !CombatService::Striking()
 		&& !g_requests.Held(CombatService::FightingHand() == Hand::Left ? Command::Attack : Command::Cast)) CombatService::Release();
 	MovementService::WalkOn(state, now);

@@ -89,6 +89,52 @@ void WhoHasIt() {
 	}
 }
 
+// The act key pressed while W or S is held: a walk up to the thing, then an order whose outcome is waited for.
+void Acting() {
+	for (const auto key : {&Keys::toward, &Keys::away}) {
+		Play play;
+		play.Press(key);
+		play.hold.Ordered();
+		play.Begins(Owner::Other);
+		play.now.owes = true;
+		play.now.ms = 1000;
+		Check(play.Begins(Owner::Nobody).what == Do::Nothing, "a held key waits for what came of the order");
+		play.now.ms = 1900;
+		Check(play.Update().what == Do::Nothing, "for a second");
+		play.now.owes = false;
+		const Turn resumed = play.Update();
+		Check(resumed.what == Do::Take && !resumed.pressed && !resumed.begin, "and resumes once it is known");
+		Check(!play.hold.Stand(), "with no stop for what the other key set going");
+	}
+	{
+		Play play;
+		play.Press(&Keys::away);
+		play.Begins(Owner::Other);
+		play.now.owes = true;
+		play.now.ms = 5000;
+		play.Begins(Owner::Nobody);
+		play.now.ms = 5999;
+		Check(play.Update().what == Do::Nothing, "a portal that does not answer");
+		play.now.ms = 6000;
+		Check(play.Update().what == Do::Take && play.hold.Stand(), "holds S up for a second and no longer");
+	}
+	{
+		Play play;
+		play.Press(&Keys::toward);
+		play.now.owes = true;
+		for (const uint64_t ms : {1000, 3000, 5900}) {
+			play.now.ms = ms;
+			Check(play.Begins(Owner::Nobody).what == Do::Nothing, "W has time to wait");
+		}
+	}
+	{
+		Play play;
+		play.now.owes = true;
+		const Turn fresh = play.Press(&Keys::away);
+		Check(fresh.what == Do::Take && fresh.pressed && play.hold.Stand(), "pressed afresh S takes over at once, crossing or not");
+	}
+}
+
 // Another level: what was under way ended with the one before.
 void Borders() {
 	const auto cross = [](Play& play, int level) { play.now.level = level; play.now.owner = Owner::Nobody; return play.Update(); };
@@ -132,8 +178,10 @@ void Borders() {
 
 void Toward() {
 	Hold hold;
+	Check(hold.Untold(), "with nothing chosen that is told");
 	Check(hold.Follow(Thing(1)) && hold.Names() && !hold.Names(), "a target is named once");
 	Check(!hold.Follow(Thing(1, EntityRadar::Kind::Enemy, {90, 90})), "wherever it goes");
+	Check(!hold.Untold(), "one used up on the way was spoken for");
 	Check(hold.Near(Thing(1), 2, 3) == Step::Arrived && hold.Near(Thing(1), 2, 3) == Step::Stay, "its arrival is told once");
 	hold.End();
 	Check(hold.Over() && hold.Follow(Thing(2)) && !hold.Over() && hold.Names(), "another one is walked to from then on");
@@ -195,6 +243,7 @@ void Unread() {
 
 int main() {
 	WhoHasIt();
+	Acting();
 	Borders();
 	Toward();
 	Away();

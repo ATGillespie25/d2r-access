@@ -36,22 +36,31 @@ void Hold::Enter(uint64_t session, int level) {
 	cutFight_ = false; // a held fight ends at the border too
 }
 
+// Something else has the character, pressed after this key. It keeps it until what came of its order is known: to
+// take over sooner would cancel the outcome, and a stop would cut a border crossing short.
+bool Hold::Awaits(Key key, const Now& now) {
+	if (now.owner != Owner::Nobody || !now.owes) { owedSince_ = 0; return now.owner != Owner::Nobody; }
+	if (!owedSince_) owedSince_ = now.ms;
+	return key == Key::Toward || now.ms - owedSince_ < OutcomeMs;
+}
+
 Turn Hold::Take(const Now& now) {
 	Enter(now.session, now.level);
 	const Key key = keys_.Current();
 	const bool ours = now.owner == Owner::Hold;
 	if (!Walks(key)) {
+		if (!ours) moving_ = false; // what walks now is not the hold's to stop
 		if (ours) gaveBack_ = std::exchange(cutFight_, false);
 		if (key == Key::None) { doing_ = Key::None; cutFight_ = false; }
 		return {ours ? Turn::Do::LetGo : Turn::Do::Nothing};
 	}
 	const bool pressed = key == Key::Toward ? pressed_.toward : pressed_.away;
 	if (ours && !pressed && key == doing_) return {};
-	// Something else has the character, pressed after this key: it is waited for.
-	if (!pressed && !ours && now.owner != Owner::Nobody) return {};
+	if (!pressed && !ours && Awaits(key, now)) { moving_ = false; return {}; }
+	owedSince_ = 0;
 	if (now.owner == Owner::Fight) cutFight_ = true;
 	// What was walking is still on its last order: standing still means stopping it.
-	moving_ = moving_ || now.owner != Owner::Nobody;
+	moving_ = moving_ || now.owes || (now.owner != Owner::Nobody && !ours);
 	const bool begin = pressed || key != doing_;
 	if (begin) Begin();
 	doing_ = key;

@@ -98,7 +98,8 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	const auto& strings = Strings::Current();
 	const auto* held = TargetService::Held().Get();
 	if (!held) {
-		if (!g_hold.Over()) Over(strings.targetMissing);
+		if (g_hold.Untold()) Over(strings.targetMissing);
+		else if (!g_hold.Over()) { Stand(); g_hold.End(); }
 		return;
 	}
 	// What the player points at while the key is held is walked to from then on.
@@ -316,11 +317,11 @@ bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool in
 	return g_hold.Update(down, pressed) == Key::Arrows;
 }
 
-void Take(const Lifecycle& state) {
+void Take(const Lifecycle& state, uint64_t now) {
 	const Mode mode = MovementService::CurrentMode();
 	const auto owner = mode == Mode::Idle ? SteerHold::Owner::Nobody : mode == Mode::Steer ? SteerHold::Owner::Hold
 		: mode == Mode::Fight && !CombatService::Striking() ? SteerHold::Owner::Fight : SteerHold::Owner::Other;
-	const auto turn = g_hold.Take({.owner = owner, .session = state.session, .level = state.level});
+	const auto turn = g_hold.Take({.owner = owner, .owes = ActWatch::Owes(), .ms = now, .session = state.session, .level = state.level});
 	switch (turn.what) {
 	case Turn::Do::Nothing: return;
 	case Turn::Do::LetGo:

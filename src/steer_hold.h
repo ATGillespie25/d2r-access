@@ -22,6 +22,8 @@ enum class Owner : uint8_t { Nobody, Hold, Fight, Other };
 
 struct Now {
 	Owner owner = Owner::Nobody;
+	bool owes = false; // an order given to the game has yet to show what came of it
+	uint64_t ms = 0;
 	uint64_t session = 0;
 	int level = 0;
 };
@@ -69,6 +71,9 @@ public:
 	void Found(const Entity& target) { toward_ = target; } // the same one, as a fresh look has it
 	// Its name is still to be said: once for each.
 	bool Names();
+	// No target is chosen: true when that is to be told. One W had set out for was spoken for by whatever put an
+	// end to it, "Used" say, and is not talked over.
+	bool Untold() const { return !over_ && !toward_; }
 	// `goal`: what is walked up to now, the target or the teleport pad on the way to it. Arriving at
 	// each is told.
 	SteerKeys::Arrival::Step Near(const Entity& goal, double distance, double reach);
@@ -95,6 +100,7 @@ public:
 	bool Waits(uint64_t now) const { return now < waitUntil_; }
 
 private:
+	bool Awaits(Key key, const Now& now);
 	void Enter(uint64_t session, int level);
 	void Begin();
 
@@ -104,6 +110,7 @@ private:
 	uint64_t session_ = 0;
 	int level_ = 0;
 	bool moving_ = false;
+	uint64_t owedSince_ = 0; // since when nothing but the outcome of an order is waited for
 	bool cutFight_ = false, gaveBack_ = false;
 	bool over_ = false;
 	uint64_t unreadSince_ = 0;
@@ -122,6 +129,9 @@ private:
 
 // Policy, not game constants.
 inline constexpr uint64_t UnreadMs = 2000;  // the world unread for this long is told, as a walk tells it
+// S waits no longer than this for an order's outcome: a way out may take five seconds to be refused, too long to
+// stand among enemies. Things that answer at all do so sooner.
+inline constexpr uint64_t OutcomeMs = 1000;
 inline constexpr int MaxRefusals = 3;       // ways the game refuses one after another before S counts as cornered
 inline constexpr uint64_t RefusedMs = 2000; // and then it waits this long before it tries again
 }
