@@ -67,7 +67,7 @@ public:
 	virtual Mover Has() = 0;
 	virtual void EndFight(const char* why, bool halt) = 0;
 	virtual void Release() = 0;     // the key of the fight came up
-	virtual uint64_t Strikes() = 0; // changes with every blow or cast given outside of Give
+	virtual uint64_t Strikes() = 0; // how many blows and casts were given outside of Give
 	virtual void Counted() = 0;     // a press has cast
 	virtual unsigned Refusals() = 0; // how many times the player heard "Refused" for a cast that did not show
 	virtual bool TakeStill() = 0;    // the same of a hop, once
@@ -86,7 +86,9 @@ public:
 	// Every update out of play. `listed`: whose list of skills is open.
 	void Rest(Game& game, const Now& now, Play::Requests& requests, std::optional<Hand> listed);
 
-	bool Busy() const { return gate_.Shut() || phase_ == Phase::Repeating; }
+	// A cast is under way or on its way. `strikes`: Game::Strikes as it is now. One given since the last update is
+	// under way too, though the gate hears of it only at the next.
+	bool Busy(uint64_t strikes) const { return gate_.Shut() || phase_ == Phase::Repeating || seen_.value_or(strikes) != strikes; }
 	bool Idle() const { return phase_ == Phase::Idle; }
 	bool Owes(Hand hand) const { return restore_.Owes(now_.secondSet, hand); }
 	void Chosen(int skill) { restore_.Chosen(now_.secondSet, skill); }
@@ -133,7 +135,7 @@ private:
 	Press press_;
 	Now now_;
 	bool cut_ = false;             // a key that walks took the character from a held one, and has yet to give it back
-	std::optional<uint64_t> seen_; // the last blow or cast counted (Game::Strikes)
+	std::optional<uint64_t> seen_; // how many of Game::Strikes the gate has heard of
 	std::optional<Hand> listed_;
 };
 }

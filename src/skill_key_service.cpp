@@ -85,7 +85,7 @@ public:
 	}
 	void EndFight(const char* why, bool halt) override { MovementService::End(why, halt); }
 	void Release() override { CombatService::Release(state_, now_); }
-	uint64_t Strikes() override { return CombatService::LastStrike(); }
+	uint64_t Strikes() override { return CombatService::Strikes(); }
 	void Counted() override { Tutorial::Post(Tutorial::Signal::SkillCast); }
 	unsigned Refusals() override { return ActWatch::Refusals(); }
 	bool TakeStill() override { return TeleportProbe::TakeStill(); }
@@ -155,7 +155,7 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 	g_presses.Rest(game, Look(state, {}, now), requests, listed);
 }
 
-bool Busy() { return g_presses.Busy(); }
+bool Busy() { return g_presses.Busy(CombatService::Strikes()); }
 bool Owes(Hand hand) { return NativeSkillHotkeys::CanSelect() && g_presses.Owes(hand); }
 void Chosen(int skill) { g_presses.Chosen(skill); }
 void Try(int slot) { g_try = slot; }

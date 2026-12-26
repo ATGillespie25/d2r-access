@@ -118,7 +118,8 @@ struct Played final : Game {
 		presses.Tick(*this, {.ms = ms, .hands = client, .acting = Acting(), .busy = Acting(), .dead = dead, .heading = heading}, requests);
 		if (mover == Mover::Fight && !Acting() && ms >= nextStrike) {
 			Order(fight);
-			strikes = ms;
+			++strikes;
+			Check(presses.Busy(strikes), "a blow just given holds the keys that walk, before the next update hears of it");
 			nextStrike = ms + StrikeMs;
 			struck = true;
 			if (owed) mover = Mover::Nobody;
@@ -133,7 +134,7 @@ struct Played final : Game {
 	}
 	bool Settled(uint64_t within = 8000) {
 		Run(within);
-		return presses.Idle() && !presses.Busy() && wrong == 0;
+		return presses.Idle() && !presses.Busy(strikes) && wrong == 0;
 	}
 	size_t Casts(int skill) const { return static_cast<size_t>(std::ranges::count(casts, skill, &Cast::skill)); }
 };
