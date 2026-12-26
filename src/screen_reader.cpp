@@ -1,6 +1,7 @@
 #include "screen_reader.h"
 #include "process_lifetime.h"
 #include "async_log.h"
+#include "call_timing.h"
 #include "speech_queue.h"
 
 #include <prism.h>
@@ -55,8 +56,8 @@ struct PrismApi {
 };
 
 // Everything PRISM-related is touched only by the speech thread: a speak
-// request to NVDA is a synchronous call that measured 300-800 ms
-// (2026-09-15), which stalled the game's UI thread on every announcement.
+// request to NVDA is a synchronous call, and slow UI ticks of 300-800 ms were
+// put down to it (2026-09-15). The call itself is timed by SpeakTimed.
 struct State {
 	HMODULE       library = nullptr;
 	PrismApi      api {};
@@ -342,10 +343,29 @@ void PollSpeaking() {
 	(void)g_queue.Silent();
 }
 
+void LogTimes(const std::optional<CallTiming::Summary>& times) {
+	if (const auto* log = g_log.load(); log && times)
+		AsyncLog::InfoF(log, "[speech] speak calls: %zu, median %.1f ms, maximum %.1f ms", times->count,
+			static_cast<double>(times->medianUs) / 1000, static_cast<double>(times->maximumUs) / 1000);
+}
+
+// Speech thread only: gives the backend a phrase, and logs how long the call kept this thread. Never the text.
+void SpeakTimed(const SpeechQueue::Phrase& phrase, CallTiming::Times& times) {
+	const auto start = std::chrono::steady_clock::now();
+	(void)g_state.api.backendSpeak(g_state.backend, phrase.text.c_str(), phrase.interrupt);
+	const auto taken = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
+	const auto us = static_cast<uint64_t>(taken);
+	if (const auto* log = g_log.load(); log && CallTiming::Slow(us))
+		AsyncLog::InfoF(log, "[speech] slow speak call: %.1f ms, %zu bytes, interrupt=%d", static_cast<double>(us) / 1000,
+			phrase.text.size(), phrase.interrupt ? 1 : 0);
+	LogTimes(times.Add(us));
+}
+
 // Hands over one phrase at a time. A call to the backend cannot be broken off, so an interruption
-// waits for the one under way, 800 ms at the worst measured; it is always the next one made.
+// waits for the one under way; it is always the next one made.
 void SpeechThread(std::wstring path, std::promise<bool> ready) {
 	ready.set_value(AcquirePrism(path));
+	CallTiming::Times times;
 	for (;;) {
 		std::optional<SpeechQueue::Phrase> phrase;
 		std::vector<SpeechQueue::Event> events;
@@ -371,7 +391,7 @@ void SpeechThread(std::wstring path, std::promise<bool> ready) {
 		if (g_state.backend == nullptr) continue;
 		if (phrase) {
 			if (phrase->stop) (void)g_state.api.backendStop(g_state.backend);
-			else (void)g_state.api.backendSpeak(g_state.backend, phrase->text.c_str(), phrase->interrupt);
+			else SpeakTimed(*phrase, times);
 			g_handed = GetTickCount64();
 			g_silentPolls = 0;
 			std::lock_guard<std::mutex> lock(g_mutex);

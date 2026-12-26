@@ -770,6 +770,8 @@ if(BUILD_TESTING)
 	d2r_test(speech-priority-tests tests/speech_priority_tests.cpp src/speech_priority.cpp)
 	target_link_libraries(speech-priority-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME speech-priority COMMAND speech-priority-tests)
+	d2r_test(call-timing-tests tests/call_timing_tests.cpp)
+	add_test(NAME call-timing COMMAND call-timing-tests)
 	d2r_test(speech-queue-tests tests/speech_queue_tests.cpp src/speech_queue.cpp)
 	add_test(NAME speech-queue COMMAND speech-queue-tests)
 	# The whole sink, its thread included, on a stand-in for PRISM whose calls take as long as NVDA's.
