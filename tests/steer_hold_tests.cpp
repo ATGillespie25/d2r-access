@@ -79,6 +79,43 @@ void WhoHasIt() {
 		Check(play.now.owner == Owner::Fight, "a fight cut short goes on when the key comes up");
 	}
 	{
+		Play play{.fightHeld = true};
+		play.Begins(Owner::Fight);
+		play.Press(&Keys::away);
+		play.Press(&Keys::arrows);
+		play.Release(&Keys::away);
+		Check(play.Update().what == Do::Nothing && play.now.owner == Owner::Nobody, "not while an arrow is held");
+		play.Release(&Keys::arrows);
+		play.Update();
+		Check(play.now.owner == Owner::Fight, "but also when an arrow came last");
+	}
+	{
+		Play play{.fightHeld = true};
+		play.Begins(Owner::Fight);
+		play.Press(&Keys::toward);
+		play.Begins(Owner::Other);
+		play.Release(&Keys::toward);
+		Check(play.now.owner == Owner::Other, "nor while the act key's walk is on");
+		play.now.owes = true;
+		play.Begins(Owner::Nobody);
+		play.Update();
+		Check(play.now.owner == Owner::Nobody, "or its outcome to come");
+		play.now.owes = false;
+		play.Update();
+		play.Update();
+		Check(play.now.owner == Owner::Fight, "but after it");
+	}
+	{
+		Play play{.fightHeld = true};
+		play.Begins(Owner::Fight);
+		play.Press(&Keys::away);
+		play.hold.Drop();
+		play.now.owner = Owner::Nobody;
+		play.Release(&Keys::away);
+		play.Update();
+		Check(play.now.owner == Owner::Nobody, "the stop key ends the fight for good");
+	}
+	{
 		Play play;
 		play.Press(&Keys::away);
 		play.hold.Drop();

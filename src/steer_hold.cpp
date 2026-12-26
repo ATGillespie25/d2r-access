@@ -50,8 +50,12 @@ Turn Hold::Take(const Now& now) {
 	const bool ours = now.owner == Owner::Hold;
 	if (!Walks(key)) {
 		if (!ours) moving_ = false; // what walks now is not the hold's to stop
-		if (ours) gaveBack_ = std::exchange(cutFight_, false);
-		if (key == Key::None) { doing_ = Key::None; cutFight_ = false; }
+		if (key == Key::None) {
+			doing_ = Key::None;
+			// Whatever came in between: an arrow, or the act key, which is let finish first.
+			if (now.owner == Owner::Fight) cutFight_ = false; // begun anew meanwhile
+			else if ((ours || now.owner == Owner::Nobody) && !now.owes) gaveBack_ = std::exchange(cutFight_, false);
+		}
 		return {ours ? Turn::Do::LetGo : Turn::Do::Nothing};
 	}
 	const bool pressed = key == Key::Toward ? pressed_.toward : pressed_.away;
