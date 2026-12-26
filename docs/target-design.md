@@ -28,6 +28,14 @@ been agreed. Dates are when a decision was made.
 - Hands stay put in a fight. Everything needed in combat is reachable without moving either hand; a layout
   that sends them around the keyboard is rejected, however logical it looks.
 
+- Key layout, agreed in outline: the left hand fights, the right hand chooses, and both stay on the home row.
+  - Left: Tab for the next enemy, W to move toward the target, S to back away from the group and Shift+S from
+    the target alone, F to act, 1 to 4 for potions, Z and X for life and mana. Skills are proposal 8.
+  - Right: H unexplored, J loot, K objects, L exits, semicolon players, apostrophe townsfolk.
+  - Shift with Tab or a right-hand key goes back one. The scanner's page keys stay for browsing.
+  - It displaces the game's S (right-hand skill list) and F, which nobody has identified yet, and the mod's
+    Shift+S (left-hand list), K and L (tutorial messages).
+
 ## Where the code is now
 
 Surveyed 2026-12-25 by reading, not in a live game.
@@ -56,13 +64,11 @@ Surveyed 2026-12-25 by reading, not in a live game.
    and route along them. To check first: how often a distant party member's position updates for a guest, and
    whether anything about the ground around them reaches our client. We can't see where they went before we
    joined or outside the party.
-8. Key layout: the left hand fights, the right hand chooses, and both stay on the home row.
-   - Left: Tab for the next enemy, A and D to attack with the left and right skill, W to move toward the target,
-     S to back away from the group and Shift+S from the target alone, F to act.
-   - Right: H unexplored, J loot, K objects, L exits, semicolon players, apostrophe townsfolk.
-   - Shift with a jump key goes back one. The scanner's page keys stay for browsing.
-   - It displaces the game's S (right-hand skill list), the mod's Shift+S (left-hand list), the mod's K and L
-     (tutorial messages) and the game's F, which nobody has identified yet.
+8. Skill keys cast directly. The game binds eight skills to F1 to F8 and its Quick Cast Skills option makes
+   each key cast at once; the mod already aims those casts. Put the eight on Q, E, R, A, D, G, C and V, each
+   aimed at the current target, instead of selecting a skill and then pressing an attack key. Shift with a
+   skill key casts without walking. This displaces the game's quest log (Q), run toggle (R) and character
+   screen (C), which need new keys, and whatever E and G do.
 
 ## Open
 
