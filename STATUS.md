@@ -17,6 +17,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - Menus, dialogue, inventory, quests, vitals: inherited.
 - One [shared target](docs/current-target.md) for scanning, attacking, quick cast and D: built, unit tested, never
   run in the game.
+- Directions: spoken as the arrow keys, on the game's grid ([how](docs/radar-readings.md)). Unit tested, never heard.
 - Speech: danger now always cuts in and waiting news survives an interrupt ([how](docs/speech-priority.md)), unit
   tested, never heard. The [speech design](docs/speech-design.md) is not applied yet.
 - Controller: inherited. It can scan, but cannot act on what it scanned.

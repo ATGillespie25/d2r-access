@@ -514,7 +514,7 @@ std::string Minions(const D2RL::PluginContext* context) {
 	return text;
 }
 
-// "<entry>, 12 units, northeast", as the NPC announcer says where one stands.
+// "<entry>, 12 units, up right", as the NPC announcer says where one stands.
 std::string Whereabouts(std::string text, std::optional<Radar::Position> at, std::optional<Radar::Position> player) {
 	if (!at || !player) return text;
 	const Radar::Position offset{at->x - player->x, at->y - player->y};

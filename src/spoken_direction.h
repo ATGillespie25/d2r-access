@@ -1,23 +1,20 @@
 #pragma once
 
-#include "radar.h"
+#include "direction_frame.h"
 #include "speech_strings.h"
 
-// How every direction is said: a compass point, north being the top of the
-// screen, or a clock hour, twelve being the top. A compass point is the nearest
-// of the eight ways the stick and the arrows walk, whose diagonals are the world
-// axes every wall and doorway runs along (radar.h); an hour is the screen's.
-// docs/radar-readings.md#spoken-directions-2026-10-13
+// How every direction is said, always in the frame of direction_frame.h: as the arrow
+// key or pair of keys that walks that way, as a compass point (north is up), or as a
+// clock hour (twelve is up). docs/radar-readings.md#spoken-directions
 namespace D2RAccess::SpokenDirection {
-enum class Style { Compass, Clock, Count };
+// Saved by number (`direction-style`): append, never reorder.
+enum class Style { Compass, Clock, Arrows, Count };
 Style CurrentStyle();
 void SetStyle(Style style);
 
-// What a world offset is said as: one of the eight compass points
-// (Radar::ScreenSector order, walked) or one of the twelve hours, 0 being twelve.
+// What a world offset is said as: the nearest of the eight ways the arrows walk,
+// clockwise from up, or one of the twelve hours, 0 being twelve.
 int Bucket(Radar::Position offset, Style style);
 // A world offset as it is said now.
 const char* Of(Radar::Position offset, const Strings::Table& strings);
-// A screen side as it is said now: north, west, east, south, or 12, 9, 3 and 6 o'clock.
-const char* OfSide(Radar::Direction side, const Strings::Table& strings);
 }

@@ -62,11 +62,10 @@ player stands in and keeps the runs of cells that are open **on both sides**:
 
 ## What is spoken
 
-Directions are **screen directions** from the player, in the entity scan's own
-vocabulary: eight compass points, north the top of the screen, or twelve clock
-hours ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)).
-By default they are not the room's world-axis sides; the switch below says
-those, as the screen diagonals they are drawn at.
+Directions are the scanner's own: the arrow keys, or compass points or clock hours
+by setting ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)).
+By default a passage is said by the room's wall it is in; the switch below says its
+bearing from the player instead.
 
 Level exits standing inside the room — stairs, portals, waypoints — are spoken
 with the game's own destination name, which `NativeEntities` already resolves.
@@ -76,17 +75,18 @@ leads to more dungeon and has nothing to be named after.
 ### The map's sides (2026-10-14, a switch)
 
 A tester working the exit finder through the Underground Passage asked for the
-room's own layout: D2 draws the world axes, along which every wall runs, at
-the screen diagonals, at 2, 4, 8 and 10 o'clock on its 2:1 projection. With
+room's own layout. Every wall runs along a world axis, and so do the four single
+arrows. With
 `passage-map-sides` on (Ctrl+S, Navigation; on by default, the user's choice
-of 2026-10-14; off gives the screen sides below):
+of 2026-10-14; off gives the bearing):
 
-- **The room line** says each passage by its wall: northeast (world -Y),
-  southeast (+X), southwest (+Y), northwest (-X), or 2, 4, 8 and 10 o'clock.
+- **The room line** says each passage by its wall: up (world -Y), right (+X), down
+  (+Y), left (-X); as compass points north, east, south and west, or 12, 3, 6 and
+  9 o'clock.
   A level exit standing in the room is said by the wall it lies toward.
-The game turns the left stick the same 45 degrees into the world
-([decisions 2026-09-25](decisions.md)), so the stick diagonal that names a wall
-is also the one that walks toward it. Tests: `tests/room_sides_tests.cpp`.
+The arrow that names a wall is the one that walks toward it. The game turns the left
+stick 45 degrees into the world ([decisions 2026-09-25](decisions.md)), so on the pad
+that is a stick diagonal. Tests: `tests/room_sides_tests.cpp`.
 
 ## Exit review
 

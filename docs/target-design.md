@@ -33,8 +33,7 @@ been agreed. Dates are when a decision was made.
   straight. The corner is an arbitrary pick and lives in one constant. A sighted friend's "top right" is our up,
   and their "straight up" is our up left.
 - Key layout: the left hand fights, the right hand chooses, and both stay on the home row.
-  - Left: Tab for the next enemy, W to move toward the target, S to back away from the group and Shift+S from
-    the target alone, F to act, 1 to 4 for potions, Z and X for life and mana.
+  - Left: Tab for the next enemy, W to move toward the target, S to back away, F to act, 1 to 4 for potions, Z and X for life and mana.
   - The eight skills the game binds to F1 to F8 are on Q, E, R, A, D, G, C and V. Each casts directly at the
     current target and walks into range if it must. Shift with a skill key casts without walking.
   - Right: H unexplored, J loot, K objects, L exits, semicolon players, apostrophe townsfolk.
@@ -83,12 +82,16 @@ Planned 2026-12-25 from code and docs. Nothing here has been tried in the game.
   quick cast. A key whose skill is an aura switches to it and stays. A skill the player has bound to the left hand
   never disturbs an aura in the right. Decided by the owner.
 - Teleport, and other skills that move the player to a spot, go where the player is already pointing: with an arrow
-  held, that way; with S held, away from the group, and with Shift+S away from the target alone; otherwise toward the
-  current target, whatever kind it is. With none of these it says "No target". Every hop lands on ground the skill
+  held, that way; with S held, away as S would go; otherwise toward the current target, whatever kind it is. With none of these it says "No target". Every hop lands on ground the skill
   can reach, by the rules in [Teleport](teleport.md), and says when it didn't move the player.
 - Skills aimed at the ground, such as Blizzard, go to the target's position, also while backing away.
 - Assigning: in the skill list, Shift with a skill key assigns the skill under the cursor. The mod says each change.
 - F acts, and strikes an enemy once with the left-hand skill. Shift+F strikes in place.
+- No command needs Shift and S together: Shift with a skill key already means cast without walking, and three keys
+  under one hand is too many. S alone decides what to back away from. It weighs every enemy that counts, the
+  current target more than the rest, so a targeted boss is fled before its minions. With no enemies on screen it
+  backs away from the target, whatever that is.
+- With the middle finger on S, every skill key is still free: Q and A for the ring finger, the rest for the index.
 - W and S act while held and stop on release. S weighs the enemies on screen within 20 subtiles that can reach or
   see the player, or all on screen if none is that near. It only uses reachable ground on screen, never a way that
   brings an enemy closer.

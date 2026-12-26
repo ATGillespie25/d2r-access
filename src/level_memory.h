@@ -1,0 +1,86 @@
+#pragma once
+
+#include "entity_radar.h"
+#include "level_route.h"
+#include "native_rooms.h"
+#include "pad_links.h"
+#include "play_lifecycle.h"
+#include "radar.h"
+#include "room_graph.h"
+#include "walk_obstacles.h"
+
+#include <D2RLPlugin/api.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <vector>
+
+// What the game has shown of the levels walked this game: their floor, their teleport pads, what walks
+// were refused, and the searches made over all that. Walks plan on it, and so do the scanner, the beacon,
+// the detours and the pads' sounds. It moves nothing. UI thread only.
+namespace D2RAccess::LevelMemory {
+using Play::Lifecycle;
+
+void Register(const D2RL::PluginContext* context);
+void Reset();
+
+// ---- for a service that has read the world itself ----
+
+// For each of `things`, whether the game has shown that it cannot be got to on
+// foot from where `world` has the player (level_route.h, Reach): the walk's own
+// test, here for the scanner's filter. All false when the level's map is not kept.
+std::vector<bool> CutOff(const Radar::World& world, const std::vector<const EntityRadar::Entity*>& things);
+// The teleport pads among `entities`, read in the level `world` is of, are kept
+// with that level's map, to work out where each leads (pad_links.h).
+void NotePads(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities);
+// Whether the teleport pad `pad` leads where the player has stood (Pads::Leads).
+LevelRoute::Destination PadLeads(const Radar::World& world, const EntityRadar::Entity& pad);
+// For each of `rooms` (scanner room entries), the steps of the way to it on foot
+// and through the teleport pads; -1 when unknown, and all of them in a level
+// with no pad whose way is known.
+std::vector<int> PadSteps(const Radar::World& world, const std::vector<const EntityRadar::Entity*>& rooms);
+// The shut doors among `entities` into the level's kept map, so a way passes one whose cells the
+// game marks as an object's, not a door's (LevelRoute::Memory::NoteDoor).
+void NoteDoors(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities);
+// A room got to by way of a neighbouring level: the other level, the last cell of this one before it,
+// the steps of the whole way (level_detour.h) and the room.
+struct RoomDetour { int via = 0; Radar::Position cell; int steps = 0; NativeRooms::Bounds room; };
+// For each room of `things` (scanner room entries), its way through the neighbouring levels walked
+// this game. `guess`: ground of theirs not shown yet counts as a way. docs/detours.md
+std::vector<std::optional<RoomDetour>> Detours(const Radar::World& world, const std::vector<const EntityRadar::Entity*>& things, bool guess);
+// On the way through: from where `world` has the player, the cell to enter `level` by for the room with
+// these bounds (max exclusive), and the steps to it.
+std::optional<RoomDetour> DetourBack(const Radar::World& world, int level, const NativeRooms::Bounds& room);
+// The map of the level `world` is of that the walks plan on (level_route.h),
+// learnt from `world` first, for the beacon to plan on too. Null when it is not
+// kept. Valid until the next call into this module.
+const LevelRoute::Memory* RememberedMap(const Radar::World& world);
+
+// ---- for the walks ----
+
+// The level's logical rooms, read again at another level or game. Null when they cannot be read.
+const RoomGraph::Graph* Rooms(const Lifecycle& state);
+// The level's kept map with `world` learnt into it.
+const LevelRoute::Memory* Remember(const Lifecycle& state, const Radar::World& world);
+// The ground got to on foot from where the player stands, and with the pads' ways as well.
+const LevelRoute::Reach* Reached(const Lifecycle& state, const Radar::World& world);
+const LevelRoute::Reach* PadReached(const Lifecycle& state, const Radar::World& world);
+bool CutOff(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target);
+LevelRoute::Pads* PadsOf(const Lifecycle& state);
+LevelRoute::Pad PadOf(const EntityRadar::Entity& entity);
+void NotePads(const Lifecycle& state, const std::vector<EntityRadar::Entity>& entities);
+bool PadWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target, LevelRoute::Pad& pad);
+std::optional<EntityRadar::Entity> PadThing(const Lifecycle& state, const std::vector<EntityRadar::Entity>& loaded, const LevelRoute::Pad& pad);
+// The way over a kept map to a place, or to anywhere on an area's edge.
+LevelRoute::Way PlanWay(const LevelRoute::Memory& memory, Radar::Position from, const LevelRoute::Area& goal, int bodyPattern);
+LevelRoute::Way PlanWay(const LevelRoute::Memory& memory, Radar::Position from, Radar::Position place, int margin, int bodyPattern);
+
+// What walks take for shut beyond the terrain (walk_obstacles.h): the monsters that never move, and the
+// cells blamed for an order the game refused.
+std::vector<WalkObstacles::Cell> Shut(const Radar::World& world);
+void NoteImmobile(uint64_t session, int level, uint32_t id, Radar::Position at);
+void ExpireRefusals(const Radar::World& world, uint64_t now);
+size_t NoteRefusal(const Radar::World& world, Radar::Position order, uint64_t now); // how many were new
+size_t Refusals();
+}

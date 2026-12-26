@@ -181,7 +181,7 @@ leads across a synthetic level of the same shape correctly
 (`tests/beacon_guidance_tests.cpp`, `RoomAcrossTheLevel`), so the geometry was
 not it.
 
-`KeyboardService::Remember` bounds a level's map **once**, from the room list as
+`LevelMemory::Remember` bounds a level's map **once**, from the room list as
 it stands when the player first arrives, and afterwards only `Learn`s into it.
 The game builds a level's rooms as the player goes, so every room built later
 fell outside the map, where the ground is `Ground::Outside` — no part of the
@@ -326,7 +326,7 @@ follows walkable ground or stays silent:
    there, as before.
 2. **The remembered map.** Otherwise guidance plans over the level's floor as
    the game has shown it this game. This is the same `LevelRoute::Memory` the
-   keyboard walks use, shared through `KeyboardService::RememberedMap` and
+   keyboard walks use, shared through `LevelMemory::RememberedMap` and
    learnt from each look. The waypoint is the last cell of that way still on
    the loaded floor (`LevelRoute::Ahead`). The route search leads there, so the
    ping turns where the corridor turns, not toward the target. The plan crosses

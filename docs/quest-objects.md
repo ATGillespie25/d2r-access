@@ -61,7 +61,7 @@ This is not verified in D2R.
 
 The count is made from object modes: `QuestSeals` records every seal the scan
 reads, including opened ones, which are no longer selectable. A seal seen open
-in this game is counted off, and an unseen seal counts as shut. "Seals left: N"
+in this game is counted off, and an unseen seal counts as shut. "Seals remaining: N"
 is spoken in two cases:
 
 - when a seal seen shut is seen open. The quest service speaks it, and waits

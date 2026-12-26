@@ -160,7 +160,7 @@ struct Settings {
 bool LineOfSight(const Radar::World& world, Radar::Position from, Radar::Position to);
 // An object's own OBJECT bits within its footprint do not hide it; other barriers still do.
 bool LineOfSight(const Radar::World& world, Radar::Position from, const Entity& target);
-// "8 units" / "1 unit" / "right here" for a distance in subtiles; shared
+// "8 units" / "1 unit" / "here" for a distance in subtiles; shared
 // with every feature that speaks an entity distance.
 std::string DistancePhrase(double distance, const Settings& settings, const Strings::Table& strings);
 // Distances said in steps of `units` units, a step being one click of the walk (a tester,

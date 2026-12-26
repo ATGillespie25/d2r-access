@@ -2,9 +2,9 @@
 
 #include "rooms.h"
 
-// The map's sides a dungeon room's ways out are told by: the room's own walls, which D2
-// draws at the screen diagonals (a tester, 2026-10-14: "passages at 2 o'clock"). World -Y is
-// the northeast wall, +X the southeast, +Y the southwest, -X the northwest. Engine-free.
+// The map's sides a dungeon room's ways out are told by: the room's own walls, which run
+// along the world axes and so are the four single arrows (direction_frame.h): world -Y is
+// the wall up, +X right, +Y down, -X left. Engine-free.
 // `docs/rooms.md`
 namespace D2RAccess::RoomSides {
 using Radar::Position;

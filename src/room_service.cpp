@@ -48,8 +48,8 @@ std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<Command> g_command{Command::None};
 std::atomic<bool> g_enabled{true}, g_asked{false};
-// Ways out told by the map's sides, the room's own walls, instead of the
-// screen's: a tester's request of 2026-10-14, on by default (the user).
+// Ways out told by the map's sides, the room's own walls, instead of by their
+// bearing from the player.
 std::atomic<bool> g_mapSides{true};
 bool MapSidesOn() { return g_mapSides.load(std::memory_order_relaxed); }
 bool g_supported = false;
@@ -72,7 +72,7 @@ const char* Where(Radar::Position player, Radar::Position target) {
 	const Radar::Position offset{target.x - player.x, target.y - player.y};
 	return SpokenDirection::Of(MapSidesOn() ? RoomSides::MapSide(offset) : offset, Strings::Current());
 }
-// A passage is said by its wall on the map's sides, by its bearing on the screen's.
+// A passage is said by its wall on the map's sides, else by its bearing.
 const char* Where(Radar::Position player, const Rooms::Opening& opening) {
 	return MapSidesOn() ? SpokenDirection::Of(RoomSides::Wall(opening), Strings::Current()) : Where(player, opening.centre);
 }

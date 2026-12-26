@@ -23,7 +23,7 @@
 #include "doorways.h"
 #include "drlg_layout.h"
 #include "keyboard_menu.h"
-#include "keyboard_service.h"
+#include "level_memory.h"
 #include "native_world.h"
 #include "pass_through.h"
 #include "place_service.h"
@@ -210,7 +210,6 @@ std::string Format(const char* format, auto... args) {
 
 std::string Describe(const MapSurvey::Landmark& landmark) {
 	const Strings::Table& strings = Strings::Current();
-	// Eight compass points or twelve hours, diagonals included (the user, 2026-09-25).
 	const char* direction = SpokenDirection::Of(landmark.offset, strings);
 	std::string name = EntityRadar::SpokenName(landmark.entity, strings.listSeparator);
 	if (!landmark.detail.empty()) name += strings.listSeparator + landmark.detail;
@@ -246,7 +245,7 @@ void PadWays(const Radar::World& world, std::vector<MapSurvey::Landmark>& landma
 	const Strings::Table& strings = Strings::Current();
 	if (g_padLeads)
 		for (auto& landmark : landmarks) {
-			const auto leads = landmark.entity.padClass ? KeyboardService::PadLeads(world, landmark.entity) : LevelRoute::Destination::Unknown;
+			const auto leads = landmark.entity.padClass ? LevelMemory::PadLeads(world, landmark.entity) : LevelRoute::Destination::Unknown;
 			if (leads != LevelRoute::Destination::Unknown) landmark.detail = leads == LevelRoute::Destination::Been ? strings.padLeadsBeen : strings.padLeadsNew;
 		}
 	if (!g_padSteps) return;
@@ -257,7 +256,7 @@ void PadWays(const Radar::World& world, std::vector<MapSurvey::Landmark>& landma
 			unexplored.push_back(&landmark);
 			rooms.push_back(&landmark.entity);
 		}
-	const auto steps = KeyboardService::PadSteps(world, rooms);
+	const auto steps = LevelMemory::PadSteps(world, rooms);
 	bool found = false;
 	for (size_t i = 0; i < steps.size(); ++i) {
 		if (steps[i] < 0) continue;
@@ -446,8 +445,8 @@ void Observe(const Lifecycle& state, const Radar::World& world, const Navigation
 	if (std::vector<EntityRadar::RosterPortals> roster; g_registry.HasPortals() && NativeEntities::ReadRosterPortals(roster))
 		for (const auto& drop : g_registry.DropStalePortals(roster, present))
 			AsyncLog::InfoF(g_context, "[scan] portal dropped: owner=%s tracked=%u roster=%u/%u", drop.owner.c_str(), drop.id, drop.local, drop.remote);
-	KeyboardService::NotePads(world, scene.landmarks);
-	KeyboardService::NoteDoors(world, scene.landmarks);
+	LevelMemory::NotePads(world, scene.landmarks);
+	LevelMemory::NoteDoors(world, scene.landmarks);
 	// A border is kept where it is walked across (the corridor mouth), not at the point that names it.
 	auto remembered = discovered;
 	for (auto& entity : remembered)
@@ -472,7 +471,7 @@ void LeaveOutCutOff(const Radar::World& world, std::vector<MapSurvey::Landmark>&
 	std::vector<const EntityRadar::Entity*> things;
 	things.reserve(landmarks.size());
 	for (const auto& landmark : landmarks) things.push_back(&landmark.entity);
-	const auto cut = KeyboardService::CutOff(world, things);
+	const auto cut = LevelMemory::CutOff(world, things);
 	std::vector<MapSurvey::Landmark> listed;
 	listed.reserve(landmarks.size());
 	std::string names;
@@ -502,7 +501,7 @@ std::vector<EntityRadar::Entity> LeaveOutShutRooms(const Radar::World& world, st
 	for (const auto& room : rooms)
 		if (room.category == EntityRadar::Category::UnexploredRoom) unexplored.push_back(&room);
 	if (unexplored.empty()) return left;
-	const auto cut = KeyboardService::CutOff(world, unexplored);
+	const auto cut = LevelMemory::CutOff(world, unexplored);
 	std::vector<uint32_t> shut;
 	for (size_t i = 0; i < unexplored.size(); ++i)
 		if (cut[i]) { shut.push_back(unexplored[i]->id); left.push_back(*unexplored[i]); }
@@ -532,7 +531,7 @@ void AddDetours(const Radar::World& world, const std::vector<RoomCatalogue::Entr
 		std::erase_if(all, [&](const EntityRadar::Entity& room) { return !unexplored(room); });
 		std::vector<const EntityRadar::Entity*> things;
 		for (const auto& room : all) things.push_back(&room);
-		const auto cut = KeyboardService::CutOff(world, things);
+		const auto cut = LevelMemory::CutOff(world, things);
 		std::vector<EntityRadar::Entity> beyond;
 		for (size_t i = 0; i < all.size(); ++i) if (cut[i]) beyond.push_back(all[i]);
 		detours = DetourService::Find(world, beyond, true);

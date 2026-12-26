@@ -2,7 +2,7 @@
 
 #include "entity_radar.h"
 #include "native_level_exits.h"
-#include "radar.h"
+#include "direction_frame.h"
 #include "speech_strings.h"
 
 #include <array>
@@ -28,13 +28,11 @@ struct Room { TileRect rect; bool explored = false; bool measured = false; size_
 struct Neighbour { TileRect rect; std::string name; };
 struct Layout { std::vector<Room> rooms; std::vector<Neighbour> neighbours; };
 
-// The level's rectangle lies along the world axes, which the game draws as a
-// diamond: each of its sides faces a screen diagonal (a tester, 2026-10-14:
-// the edges are northeast, southeast, southwest and northwest).
-enum class Side { Northeast, Southeast, Southwest, Northwest };
+// The level's rectangle lies along the world axes, as the arrows do.
+enum class Side { Up, Right, Down, Left };
 inline constexpr size_t SideCount = 4;
-// The world step towards each side: -y is up-right on screen, +x down-right (Radar::ScreenOffset).
-inline constexpr std::array<Position, SideCount> SideSteps{{{0, -1}, {1, 0}, {0, 1}, {-1, 0}}};
+// The world step towards each side.
+inline constexpr std::array<Position, SideCount> SideSteps{DirectionFrame::Up, DirectionFrame::Right, DirectionFrame::Down, DirectionFrame::Left};
 
 // What one side looks like from where the player stands.
 struct Leg {
@@ -46,13 +44,12 @@ struct Leg {
 };
 
 // Where in the level the player stands: thirds along each world axis, so nine
-// places, named by the sides and corners they are near.
+// places: the centre, four edges and four corners, each named by its direction.
 inline constexpr int ThirdsPerAxis = 3;
-static_assert(ThirdsPerAxis * ThirdsPerAxis == Strings::TerrainPlaceCount);
 
 struct Summary {
 	bool valid = false;
-	size_t place = 0;  // index into Strings::Table::terrainPlaces
+	Position place;    // from the level's centre, -1, 0 or 1 thirds along each world axis
 	int percent = 0;   // share of the level's drawable tiles drawn on the automap; rooms explored when none is measured; 100 when the scanner lists no unexplored room
 	size_t drawnTiles = 0, drawableTiles = 0, estimatedTiles = 0; // drawableTiles includes the estimate
 	bool byTiles = false;

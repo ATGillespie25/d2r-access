@@ -17,9 +17,9 @@ inline constexpr Texts deDE{
 	.steps = {
 		{"Erster Schritt: dein Zustand. Drücke {view} und {x}, um dein Leben und dein Mana zu hören.",
 			"Erster Schritt: dein Zustand. Drücke Z, um dein Leben zu hören, und X für dein Mana."},
-		{"Das Radar klingt in vier Richtungen, während sich deine Umgebung ändert; nach unten klingt es tiefer. Ich "
+		{"Das Radar klingt in vier Richtungen, während sich deine Umgebung ändert; zum unteren Bildschirmrand hin klingt es tiefer. Ich "
 			"spiele jetzt seine Klänge ab, jeden nach seinem Namen und seiner Bedeutung.",
-			"Das Radar klingt in vier Richtungen, während sich deine Umgebung ändert; nach unten klingt es tiefer. Ich "
+			"Das Radar klingt in vier Richtungen, während sich deine Umgebung ändert; zum unteren Bildschirmrand hin klingt es tiefer. Ich "
 			"spiele jetzt seine Klänge ab, jeden nach seinem Namen und seiner Bedeutung."},
 		{"[Neben dem Radar klingen Dinge in deiner Nähe|Dinge in deiner Nähe klingen] von dort, wo sie sind, und zwar lauter, je näher sie sind: "
 			"Personen, Orte und was am Boden liegt, die Gegenstände mit den Klängen, die du in der Einstellungsliste "
@@ -35,7 +35,8 @@ inline constexpr Texts deDE{
 			"Der Scanner. Er listet auf, was auf der Karte ist, nach Kategorien: Ausgänge, NPCs, Wegpunkte und mehr, das Nächste "
 			"zuerst, mit Entfernung und Richtung. Strg plus Bild auf und Strg plus Bild ab ändern die Kategorie; Bild auf und "
 			"Bild ab gehen durch die Liste. Finde Warriv in der Kategorie NPCs: Er ist der, der dir am nächsten ist."},
-		{"Sprich mit Warriv. Er ist ein paar Schritte entfernt: Geh mit {ls} zu ihm, so wie der Scanner es gesagt hat, drücke {a} "
+		{"Sprich mit Warriv. Die Richtungen des Scanners sind die Pfeiltasten der Tastatur: Drücke mit {ls} eine Achteldrehung im Uhrzeigersinn weiter, sein Oben ist also oben rechts. "
+			"Er ist ein paar Schritte entfernt: Geh mit {ls} zu ihm, so wie der Scanner es gesagt hat, drücke {a} "
 			"neben ihm und hör dir an, was er dir zu sagen hat. Wenn er fertig ist, schließe den Dialog mit {b}.",
 			"Sprich mit Warriv. Er ist ein paar Schritte entfernt: Geh mit den Pfeiltasten zu ihm, so wie der Scanner es gesagt hat, "
 			"drücke D neben ihm und hör dir an, was er dir zu sagen hat. Wenn er fertig ist, schließe den Dialog mit Esc."},

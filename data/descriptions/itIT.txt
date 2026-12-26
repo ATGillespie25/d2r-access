@@ -43,7 +43,7 @@ Abisso L2 [16] = Sei ben consapevole delle innumerevoli tonnellate di roccia a m
 #
 Palude Nera [6] = Raffiche di vento pungente ti accarezzano il viso come il tocco incorporeo di un fantasma. In lontananza incombe il moncone sgretolato di una torre crollata, che ti chiama come chiamò tutte le fanciulle innocenti che la Contessa attirò alla rovina.
 #
-Torre Dimenticata [20] = La folla famelica che urlava per la morte della Contessa ha ripulito questa cantina. Restano solo alcuni barili sfondati nell'angolo sud-est. Guardandoti intorno, noti un buco spalancato nella parete a nord-ovest. Sembra molto recente. E dal modo in cui sono caduti i rozzi blocchi di pietra, capisci che qualcuno, o qualcosa, è riuscito a irrompere dalle prigioni nascoste più in basso.
+Torre Dimenticata [20] = La folla famelica che urlava per la morte della Contessa ha ripulito questa cantina. Restano solo alcuni barili sfondati vicino alla parete est. Guardandoti intorno, noti un buco spalancato nella parete ovest. Sembra molto recente. E dal modo in cui sono caduti i rozzi blocchi di pietra, capisci che qualcuno, o qualcosa, è riuscito a irrompere dalle prigioni nascoste più in basso.
 #
 Sotterraneo della Torre L1 [21] = Mentre entri nei livelli più profondi della cantina, il fetore metallico del sangue ti assale le narici. Guardando in basso, vedi il tuo piede in una pozza di quello che sembra sangue appena versato. Com'è possibile? Se la misera rovina di sopra è un indizio, la Contessa deve essere morta secoli fa.
 #
@@ -145,7 +145,7 @@ Tomba di Tal Rasha [70] = Hai trovato la vera tomba di Tal Rasha. Non è solo un
 Tomba di Tal Rasha [71] = Hai trovato la vera tomba di Tal Rasha. Non è solo un monumento all'antico mago, ma una prigione sotterranea per il Primo Maligno che scelse di legare nella propria carne. L'aria è densa dell'odore di polvere antica, liquido d'imbalsamazione e del debole, amaro sapore della malizia di un demone intrappolato.
 Tomba di Tal Rasha [72] = Hai trovato la vera tomba di Tal Rasha. Non è solo un monumento all'antico mago, ma una prigione sotterranea per il Primo Maligno che scelse di legare nella propria carne. L'aria è densa dell'odore di polvere antica, liquido d'imbalsamazione e del debole, amaro sapore della malizia di un demone intrappolato.
 #
-Cripta di Tal Rasha [73] = Dopo aver sconfitto Duriel, hai finalmente un momento per osservare ciò che ti circonda. Questa parte della tomba è molto più antica della già antica muratura all'ingresso. A nord-ovest scorgi un arco quasi invisibile che conduce all'ultima dimora di Tal Rasha. Cosa potrebbe attenderti là dentro?
+Cripta di Tal Rasha [73] = Dopo aver sconfitto Duriel, hai finalmente un momento per osservare ciò che ti circonda. Questa parte della tomba è molto più antica della già antica muratura all'ingresso. A ovest scorgi un arco quasi invisibile che conduce all'ultima dimora di Tal Rasha. Cosa potrebbe attenderti là dentro?
 #
 # Act III
 #
@@ -269,7 +269,7 @@ Forte della Pietra del Mondo L3 [130] = Frastagliate formazioni di cristallo esp
 #
 Trono della Distruzione [131] = Lo strano bagliore simile a fuoco che hai visto prima nelle formazioni di cristallo ora permea ogni superficie e senti la Pietra del Mondo pulsare attraverso le suole degli stivali. La presenza di Baal aleggia nell'aria come un fetore nauseabondo.
 #
-Sale della Pietra del Mondo [132] = La magia sfrenata della Pietra del Mondo ti striscia sulla pelle mentre entri in questa vasta cripta. A nord-est, grande quanto un piccolo forte, si trova la Pietra del Mondo stessa, un glorioso cristallo rosso. Noti viticci scuri e oleosi che serpeggiano tra le sue sfaccettature naturali, chiaro segno della corruzione di Baal.
+Sale della Pietra del Mondo [132] = La magia sfrenata della Pietra del Mondo ti striscia sulla pelle mentre entri in questa vasta cripta. A nord, grande quanto un piccolo forte, si trova la Pietra del Mondo stessa, un glorioso cristallo rosso. Noti viticci scuri e oleosi che serpeggiano tra le sue sfaccettature naturali, chiaro segno della corruzione di Baal.
 #
 Livello Bovino Segreto [39] = Questo ampio pascolo aperto è il regno dell'inafferrabile e temuto Re Bovino e della sua corte bovina. L'aria è fragrante e tersa, e il caldo sole ti accarezza la pelle. Eppure qualcosa qui non va affatto.
 #

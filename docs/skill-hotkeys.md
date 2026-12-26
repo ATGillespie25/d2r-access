@@ -38,7 +38,7 @@ the pointer is the problem, as the mod parks it ([why](keyboard-play.md#the-poin
 
 So `ObserveQuick`, as the key goes down:
 
-- **A skill aimed at a monster:** before the game casts, `KeyboardService` picks the monster by the
+- **A skill aimed at a monster:** before the game casts, `CombatService` picks the monster by the
   rules of the attack keys ([current target](current-target.md#which-enemy-an-attack-means)): the enemy chosen, else the
   nearest on screen, which becomes the target and is named ahead of the skill. `NativeHover::Hold` makes the game take it for what the pointer is on,
   until the key comes up. `0xF1A60`/`0xF15C0` are what the pad and the game's tests use. The game's

@@ -9,7 +9,7 @@
 #include "entity_cue_audio.h"
 #include "entity_radar.h"
 #include "item_audio.h"
-#include "keyboard_service.h"
+#include "level_memory.h"
 #include "doorways.h"
 #include "panel_state.h"
 #include "radar_config.h"
@@ -210,7 +210,7 @@ std::vector<GroundItems::Item> ShrineSources(const std::vector<EntityRadar::Enti
 	}
 	return result;
 }
-// Teleport pads by where each leads (KeyboardService::PadLeads): bright where the
+// Teleport pads by where each leads (LevelMemory::PadLeads): bright where the
 // player has not stood (docs/keyboard-play.md#where-a-pad-leads-said).
 std::vector<GroundItems::Item> PadSources(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities, size_t& been) {
 	std::vector<GroundItems::Item> result;
@@ -219,7 +219,7 @@ std::vector<GroundItems::Item> PadSources(const Radar::World& world, const std::
 		if (entity.kind != EntityRadar::Kind::Object || !entity.padClass) continue;
 		GroundItems::Item source;
 		source.id = entity.id; source.position = {entity.position.x, entity.position.y};
-		const bool back = KeyboardService::PadLeads(world, entity) == LevelRoute::Destination::Been;
+		const bool back = LevelMemory::PadLeads(world, entity) == LevelRoute::Destination::Been;
 		source.sound = back ? GroundItems::Sound::PadBeen : GroundItems::Sound::PadNew;
 		source.source = GroundItems::SourceKind::Object;
 		been += back;

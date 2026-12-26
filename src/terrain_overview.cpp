@@ -34,20 +34,27 @@ std::string NeighbourAt(const Layout& layout, int x, int y) {
 	return {};
 }
 
-// Which third of the level's span the player stands in along each world axis.
-// Thirds along x run from the northwest side to the southeast one, along y from
-// the northeast side to the southwest one; the index is x's third times three
-// plus y's, the order of Strings::Table::terrainPlaces.
-size_t Place(const TileRect& box, Position player) {
+// Which third of the level's span the player stands in along each world axis,
+// counted from the middle one.
+Position Place(const TileRect& box, Position player) {
 	const auto third = [](double low, double span, double value) {
-		if (span <= 0) return ThirdsPerAxis / 2;
+		constexpr int Middle = ThirdsPerAxis / 2;
+		if (span <= 0) return 0;
 		const int index = static_cast<int>((value - low) / span * ThirdsPerAxis);
-		return std::clamp(index, 0, ThirdsPerAxis - 1);
+		return std::clamp(index, 0, ThirdsPerAxis - 1) - Middle;
 	};
 	const double left = static_cast<double>(box.x) * SubtilesPerTile, top = static_cast<double>(box.y) * SubtilesPerTile;
 	const int x = third(left, static_cast<double>(box.width) * SubtilesPerTile, player.x);
 	const int y = third(top, static_cast<double>(box.height) * SubtilesPerTile, player.y);
-	return static_cast<size_t>(x * ThirdsPerAxis + y);
+	return {static_cast<double>(x), static_cast<double>(y)};
+}
+
+std::string PlaceName(Position place, const Strings::Table& strings) {
+	if (place.x == 0 && place.y == 0) return strings.terrainCentre;
+	char text[96]{};
+	std::snprintf(text, sizeof text, place.x != 0 && place.y != 0 ? strings.terrainCorner : strings.terrainSide,
+		SpokenDirection::Of(place, strings));
+	return text;
 }
 
 Leg Walk(const Layout& layout, const TileRect& box, int tileX, int tileY, Side side) {
@@ -172,7 +179,7 @@ std::string Speak(const Summary& summary, const std::string& levelName,
 	directions.insert(0, strings.terrainSeparator);
 	char percent[96]{};
 	std::snprintf(percent, sizeof percent, strings.terrainPercent, summary.percent);
-	std::string place = strings.terrainPlaces[std::min(summary.place, Strings::TerrainPlaceCount - 1)];
+	std::string place = PlaceName(summary.place, strings);
 	place += strings.listSeparator;
 	place += percent;
 	char text[1600]{};

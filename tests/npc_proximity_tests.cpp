@@ -7,7 +7,6 @@
 
 using namespace D2RAccess;
 using namespace NpcProximity;
-using Radar::Direction;
 namespace {
 constexpr uint16_t Wall = 0x1; // BLOCK_WALK, the walking mask used by the sonar tests
 constexpr int Size = 60;
@@ -24,27 +23,6 @@ EntityRadar::Entity Make(uint32_t id, double x, double y, std::string name, Enti
 	EntityRadar::Entity entity; entity.id = id; entity.kind = kind; entity.position = {x, y}; entity.name = std::move(name); return entity;
 }
 bool Says(const std::optional<Announcement>& announcement, uint32_t id) { return announcement && announcement->entity.id == id; }
-
-// North is the top of the screen, which is the world's -X,-Y diagonal.
-void Directions() {
-	const auto& strings = Strings::For(Strings::Language::enUS);
-	using SpokenDirection::Of;
-	Check(std::string(Of({-10, -10}, strings)) == "north", "screen up is north");
-	Check(std::string(Of({10, 10}, strings)) == "south", "screen down is south");
-	Check(std::string(Of({-10, 10}, strings)) == "west", "screen left is west");
-	Check(std::string(Of({10, -10}, strings)) == "east", "screen right is east");
-	Check(std::string(Of({-10, 0}, strings)) == "northwest", "the world's -X axis is up and left on screen");
-	Check(std::string(Of({0, -10}, strings)) == "northeast", "the world's -Y axis is up and right on screen");
-	SpokenDirection::SetStyle(SpokenDirection::Style::Clock);
-	Check(std::string(Of({-10, -10}, strings)) == "12 o'clock", "screen up is twelve o'clock");
-	Check(std::string(Of({10, -10}, strings)) == "3 o'clock", "screen right is three");
-	Check(std::string(Of({-10, 0}, strings)) == "10 o'clock", "a world axis lands between the diagonals' hours");
-	Check(std::string(Of({0, -10}, strings)) == "2 o'clock", "and on the other side");
-	Check(std::string(Of({10, 10}, strings)) == "6 o'clock", "screen down is six");
-	Check(std::string(SpokenDirection::OfSide(Radar::Direction::Left, strings)) == "9 o'clock", "a side by its hour");
-	SpokenDirection::SetStyle(SpokenDirection::Style::Compass);
-	Check(std::string(SpokenDirection::OfSide(Radar::Direction::Left, strings)) == "west", "a side by its compass point");
-}
 
 void OnlyFriendlyNpcs() {
 	Tracker tracker;
@@ -115,20 +93,19 @@ void Wording() {
 	const auto& strings = Strings::Current();
 	EntityRadar::Settings scan;
 	Announcement kashya{Make(1, 42, 30, "Kashya"), 12, {12, -12}};
-	Check(Describe(kashya, scan, strings) == "Kashya, 12 unidades, este", "name, distance and direction");
+	Check(Describe(kashya, scan, strings) == "Kashya, 12 unidades, arriba derecha", "name, distance and direction");
 	Announcement akara{Make(2, 30, 29, "Akara"), 1, {-1, -1}};
 	Check(Describe(akara, scan, strings) == "Akara, aquí mismo", "an NPC beside the player has no distance or direction");
 	akara.distance = 2;
-	Check(Describe(akara, scan, strings) == "Akara, 2 unidades, norte", "one unit further keeps the direction");
+	Check(Describe(akara, scan, strings) == "Akara, 2 unidades, arriba izquierda", "one unit further keeps the direction");
 	Announcement close{Make(3, 30, 30.2, "Charsi"), 0.2, {0.2, 0.2}};
 	Check(Describe(close, scan, strings) == "Charsi, aquí mismo", "under one step drops the direction");
 	Strings::Select(Strings::Language::enUS);
-	Check(Describe(kashya, scan, Strings::Current()) == "Kashya, 12 units, east", "English wording");
+	Check(Describe(kashya, scan, Strings::Current()) == "Kashya, 12 units, up right", "English wording");
 }
 }
 
 int main() {
-	Directions();
 	OnlyFriendlyNpcs();
 	AnnounceOnceUntilGone();
 	NearestFirst();

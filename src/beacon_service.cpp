@@ -7,7 +7,7 @@
 #include "beacon_navigation.h"
 #include "crossing_memory.h"
 #include "input_direction.h"
-#include "keyboard_service.h"
+#include "level_memory.h"
 #include "level_areas.h"
 #include "map_survey_service.h"
 #include "audio_description.h"
@@ -281,7 +281,7 @@ std::optional<BeaconNavigation::Guidance> Guidance(const Lifecycle& state, Entit
 	const Radar::Position target = entity.position;
 	const auto* graph = Rooms(state);
 	// The walks' own map, learnt from the whole world before exploration masks it.
-	const BeaconNavigation::Recall recall{KeyboardService::RememberedMap(world), &way, now, GoalArea(state, entity, border),
+	const BeaconNavigation::Recall recall{LevelMemory::RememberedMap(world), &way, now, GoalArea(state, entity, border),
 		ArrivalMargin(entity)};
 	if (Unrestricted(entity)) return BeaconNavigation::Prepare(std::move(world), target, graph, nullptr, margin, nullptr, recall);
 	if (!graph) return std::nullopt;
@@ -734,7 +734,7 @@ PlannedRoute PlanRoute(const Lifecycle& state, EntityRadar::Entity entity, uint6
 	const auto& world = route.world;
 	auto end = WayEnd(state, entity, ToCrossing(state, world, entity));
 	route.place = end.Centre();
-	const auto* memory = KeyboardService::RememberedMap(world);
+	const auto* memory = LevelMemory::RememberedMap(world);
 	const auto* graph = Rooms(state);
 	route.map = memory != nullptr;
 	route.restricted = !Unrestricted(entity);
@@ -830,7 +830,7 @@ void DescribeRoute(const Lifecycle& state, uint64_t now) {
 	g_followed = {entity, state.level, state.session, now, now + MovedCheckMs, g_tracker.Locked()};
 	g_follower.Start(route.world.player, route.legs, route.takeAt, StairArrivedUnits);
 }
-// "Now east, 21"; a shut door is said with the leg past it: "Now door; then north, 16".
+// "Now right, 21"; a shut door is said with the leg past it: "Now door; then up, 16".
 std::string NowText(const std::vector<RouteLegs::Leg>& legs, size_t leg, const Strings::Table& strings) {
 	std::string said = RouteLegs::Say(legs[leg], strings);
 	if (legs[leg].door && leg + 1 < legs.size()) said += strings.routeThen + RouteLegs::Say(legs[leg + 1], strings);

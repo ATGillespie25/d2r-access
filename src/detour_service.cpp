@@ -1,6 +1,6 @@
 #include "detour_service.h"
 
-#include "keyboard_service.h"
+#include "level_memory.h"
 #include "native_entities.h"
 #include "speech_strings.h"
 
@@ -42,8 +42,8 @@ std::vector<EntityRadar::Entity> Find(const Radar::World& world, const std::vect
 	std::vector<const EntityRadar::Entity*> rooms;
 	for (const auto& room : cut) rooms.push_back(&room);
 	const auto any = [](const auto& ways) { return std::any_of(ways.begin(), ways.end(), [](const auto& way) { return way.has_value(); }); };
-	auto ways = KeyboardService::Detours(world, rooms, false);
-	if (mostlyUnseen && !any(ways)) ways = KeyboardService::Detours(world, rooms, true);
+	auto ways = LevelMemory::Detours(world, rooms, false);
+	if (mostlyUnseen && !any(ways)) ways = LevelMemory::Detours(world, rooms, true);
 	std::vector<size_t> order;
 	for (size_t i = 0; i < ways.size(); ++i) if (ways[i]) order.push_back(i);
 	std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return ways[a]->steps < ways[b]->steps; });
@@ -72,7 +72,7 @@ void Chosen(const EntityRadar::Entity& entity) {
 
 std::optional<EntityRadar::Entity> Onward(const Radar::World& world) {
 	if (!g_chosen || g_chosen->session != world.session || g_chosen->via != world.level) return std::nullopt;
-	const auto way = KeyboardService::DetourBack(world, g_chosen->level, g_chosen->bounds);
+	const auto way = LevelMemory::DetourBack(world, g_chosen->level, g_chosen->bounds);
 	if (!way) return std::nullopt;
 	auto entity = Crossing(g_chosen->room, way->cell, g_chosen->level);
 	entity.name += Strings::Current().listSeparator + NativeEntities::LevelName(static_cast<uint32_t>(g_chosen->level));
@@ -92,6 +92,6 @@ bool Due(uint64_t session, int level, uint64_t now) {
 }
 
 void ForgetReached(const Radar::World& world) {
-	if (g_chosen && world.level == g_chosen->level && !KeyboardService::CutOff(world, {&g_chosen->room}).front()) g_chosen.reset();
+	if (g_chosen && world.level == g_chosen->level && !LevelMemory::CutOff(world, {&g_chosen->room}).front()) g_chosen.reset();
 }
 }

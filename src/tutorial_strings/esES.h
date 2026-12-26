@@ -17,9 +17,9 @@ inline constexpr Texts esES{
 	.steps = {
 		{"Primer paso: tu estado. Pulsa {view} y {x} para oír tu vida y tu maná.",
 			"Primer paso: tu estado. Pulsa Z para oír tu vida, y X para tu maná."},
-		{"El radar suena en cuatro direcciones cuando cambia lo que te rodea; abajo, más grave. Ahora te reproduzco "
+		{"El radar suena en cuatro direcciones cuando cambia lo que te rodea; hacia la parte de abajo de la pantalla, más grave. Ahora te reproduzco "
 			"sus sonidos, cada uno después de su nombre y de lo que significa.",
-			"El radar suena en cuatro direcciones cuando cambia lo que te rodea; abajo, más grave. Ahora te reproduzco "
+			"El radar suena en cuatro direcciones cuando cambia lo que te rodea; hacia la parte de abajo de la pantalla, más grave. Ahora te reproduzco "
 			"sus sonidos, cada uno después de su nombre y de lo que significa."},
 		{"[Además del radar, lo que|Lo que] hay cerca suena desde donde está, más fuerte cuanto más cerca: personas, lugares y "
 			"lo que hay en el suelo, los objetos con los sonidos que elegiste en la lista de ajustes. [Hasta ahora lo "
@@ -33,7 +33,8 @@ inline constexpr Texts esES{
 			"El escáner. Lista lo que hay en el mapa por categorías: salidas, PNJ, puntos de viaje y más, del más "
 			"cercano al más lejano, con su distancia y dirección. Control más Re Pág y Control más Av Pág cambian de "
 			"categoría; Re Pág y Av Pág la recorren. Busca a Warriv en la categoría PNJ: es el que tienes más cerca."},
-		{"Habla con Warriv. Está a pocos pasos: acércate con {ls} hacia donde dijo el escáner, pulsa {a} a su lado y "
+		{"Habla con Warriv. Las direcciones del escáner son las flechas del teclado: con {ls}, empuja un octavo de vuelta en sentido horario desde ellas, así que su arriba es arriba a la derecha. "
+			"Está a pocos pasos: acércate con {ls} hacia donde dijo el escáner, pulsa {a} a su lado y "
 			"escucha lo que tiene que decirte. Cuando termine, cierra el diálogo con {b}.",
 			"Habla con Warriv. Está a pocos pasos: acércate con las flechas hacia donde dijo el escáner, pulsa D a su "
 			"lado y escucha lo que tiene que decirte. Cuando termine, cierra el diálogo con Escape."},

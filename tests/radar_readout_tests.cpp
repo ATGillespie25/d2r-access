@@ -84,7 +84,7 @@ void Passages() {
 }
 
 void DiagonalNames() {
-	// On the diagonal frame each ray is named by its screen sector, in the
+	// On the diagonal frame the rays run along the grid, so each is one arrow, in the
 	// engine's order, and the switch speaks the same four names.
 	auto world = Field();
 	Engine engine({.frame = Frame::Diagonal});
@@ -92,17 +92,18 @@ void DiagonalNames() {
 	const auto readout = RadarReadout::Describe(engine, Text);
 	const auto list = RadarReadout::DirectionList(Frame::Diagonal, Text);
 	size_t previous = 0, listed = 0;
-	for (const auto& ray : RaysOf(Frame::Diagonal)) {
-		const std::string name = Text.compassPoints[static_cast<size_t>(ray.sector)];
+	Check(list == "left, up, down, right", "the grid's rays are the four arrows");
+	for (size_t i = 0; i < DirectionCount; ++i) {
+		const std::string name = RadarReadout::DirectionName(Frame::Diagonal, i, Text);
 		const size_t at = readout.find(name + ": ");
-		Check(at != std::string::npos && at > previous, "each diagonal is named after its screen sector, in the engine's order");
+		Check(at != std::string::npos && at > previous, "each ray is read out by its name, in the engine's order");
 		previous = at;
 		const size_t inList = list.find(name, listed);
-		Check(inList != std::string::npos && inList >= listed, "the spoken list names the four diagonals in the same order");
+		Check(inList != std::string::npos && inList >= listed, "the spoken list names the four in the same order");
 		listed = inList + name.size();
 	}
-	Check(RadarReadout::DirectionList(Frame::Cardinal, Text).starts_with(Text.compassPoints[0]),
-		"the cardinal list keeps the radar's own direction words");
+	Check(RadarReadout::DirectionList(Frame::Cardinal, Text) == "up left, down left, up right, down right",
+		"the screen's top, left, right and bottom are each walked by two arrows");
 	Check(RadarReadout::RaysPhrase(Frame::Cardinal, Text) == "Radar rays: " + RadarReadout::DirectionList(Frame::Cardinal, Text),
 		"the frame setting says it is the radar's rays, not how a target's direction is told");
 }
@@ -127,12 +128,12 @@ void Motion() {
 	(void)engine.Tick(world, 1050);
 	Check(RadarReadout::Describe(engine, Text).starts_with(Text.radarStationary),
 		"a second sample at the same cell reports that the player is not moving");
-	world.player = {111, 101}; // world down-right and down-left: screen down
+	world.player = {111, 101}; // both world axes: straight down the screen
 	(void)engine.Tick(world, 1100);
 	char moving[160]{};
-	std::snprintf(moving, sizeof(moving), Text.radarMoving, Text.compassPoints[4]);
+	std::snprintf(moving, sizeof(moving), Text.radarMoving, Text.arrowWords[3]);
 	Check(RadarReadout::Describe(engine, Text).starts_with(moving),
-		"actual movement is described by the screen sector the player is crossing");
+		"actual movement is described by the arrows that walk it");
 }
 
 void MovementSectors() {

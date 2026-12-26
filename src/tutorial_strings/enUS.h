@@ -17,9 +17,9 @@ inline constexpr Texts enUS{
 	.steps = {
 		{"First step: your state. Press {view} and {x} to hear your life and mana.",
 			"First step: your state. Press Z to hear your life, and X for your mana."},
-		{"The radar sounds in four directions as your surroundings change; down sounds lower. I will now play its "
+		{"The radar sounds in four directions as your surroundings change; the ones toward the bottom of the screen sound lower. I will now play its "
 			"sounds, each after its name and what it means.",
-			"The radar sounds in four directions as your surroundings change; down sounds lower. I will now play its "
+			"The radar sounds in four directions as your surroundings change; the ones toward the bottom of the screen sound lower. I will now play its "
 			"sounds, each after its name and what it means."},
 		{"[Besides the radar, things|Things] nearby sound from where they are, louder the closer they are: people, places and "
 			"what lies on the ground, the items in the sounds you chose in the settings list. [Until now I kept them "
@@ -33,7 +33,8 @@ inline constexpr Texts enUS{
 			"The scanner. It lists what is on the map by category: exits, NPCs, waypoints and more, nearest first, with "
 			"how far and which way. Control plus Page Up and Control plus Page Down change the category; Page Up and "
 			"Page Down go through it. Find Warriv in the NPC category: he is the one nearest you."},
-		{"Talk to Warriv. He is a few steps away: walk up to him with {ls} the way the scanner said, press {a} beside "
+		{"Talk to Warriv. The scanner's directions are the keyboard's arrows: with {ls}, push an eighth of a turn clockwise from them, so its up is up and to the right. "
+			"He is a few steps away: walk up to him with {ls} the way the scanner said, press {a} beside "
 			"him and listen to what he has to tell you. When he is done, close the dialogue with {b}.",
 			"Talk to Warriv. He is a few steps away: walk up to him with the arrow keys the way the scanner said, press "
 			"D beside him and listen to what he has to tell you. When he is done, close the dialogue with Escape."},

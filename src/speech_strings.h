@@ -26,21 +26,20 @@ inline constexpr std::array<std::string_view, LanguageCount> LocaleCodes{
 	"enUS", "deDE", "esES", "esMX", "frFR", "itIT", "jaJP", "koKR", "plPL", "ptBR", "ruRU", "zhCN", "zhTW"};
 
 // Where in the level the player stands: three screen thirds per axis.
-inline constexpr std::size_t TerrainPlaceCount = 9;
 // The sound glossary's entries, in the order sound_glossary.cpp plays them.
 inline constexpr std::size_t GlossarySoundCount = 56;
 inline constexpr std::size_t BuffEndAlertWords = 4; // VitalsService::BuffEndAlertLevels
 inline constexpr std::size_t ManaAlertWords = 3; // Vitals::ManaAlertLevels
-inline constexpr std::size_t SettingsGroupCount = 13; // keyboard_service.cpp's SettingsGroup
+inline constexpr std::size_t SettingsGroupCount = 13; // settings_menu.cpp's SettingsGroup
 inline constexpr std::size_t SpeechPriorityKindCount = 12; // SpeechPriority::Kind
 inline constexpr std::size_t SpeechPriorityLevelCount = 4; // SpeechPriority::Level
 inline constexpr std::size_t LoopPaceGroupCount = 7; // loop_pace.h's Group
 inline constexpr std::size_t LootEquipmentCount = 5; // GroundItems::EquipmentLoops
 inline constexpr std::size_t ItemSoundSetCount = 3; // GroundItems::SoundSet
 inline constexpr std::size_t ChargeChordModeCount = 3; // ChargeChord::Mode
-inline constexpr std::size_t CompassPointCount = 8; // Radar::ScreenSectors
+inline constexpr std::size_t ArrowWordCount = 8, CompassPointCount = 8; // DirectionFrame::Ways
 inline constexpr std::size_t ClockHourCount = 12;
-inline constexpr std::size_t DirectionStyleCount = 2; // SpokenDirection::Style
+inline constexpr std::size_t DirectionStyleCount = 3; // SpokenDirection::Style
 inline constexpr std::size_t StatusConditionCount = 5; // StatusEffects::Condition
 inline constexpr std::size_t CurseNameCount = 2; // StatusEffects::CurseName
 
@@ -131,12 +130,14 @@ struct Table {
 	const char* radarWallEvery; // %d = milliseconds between the radar's wall sounds while heading into it
 	const char* smallObstaclesEnabled;
 	const char* smallObstaclesDisabled;
-	// Clockwise from north, the top of the screen (Radar::ScreenSector order); spoken_direction.h.
-	std::array<const char*, CompassPointCount> compassPoints;
+	// The arrow key or pair of keys that walks each way, clockwise from up; spoken_direction.h. Each is
+	// said after a name and before a number: "Fallen, up right, 4".
+	std::array<const char*, ArrowWordCount> arrowWords;
+	std::array<const char*, CompassPointCount> compassPoints; // clockwise from north, which is the up arrow's way
 	const char* navigationExploration; // mode status: guidance uses explored areas
 	const char* navigationFullAssistance; // mode status: guidance includes unexplored areas
-	std::array<const char*, ClockHourCount> clockHours; // twelve o'clock (the top of the screen) first, then one to eleven
-	std::array<const char*, DirectionStyleCount> directionStyles; // the setting: compass points, clock hours
+	std::array<const char*, ClockHourCount> clockHours; // twelve o'clock (the up arrow's way) first, then one to eleven
+	std::array<const char*, DirectionStyleCount> directionStyles; // the setting: compass points, clock hours, arrow keys (SpokenDirection::Style order)
 	const char* scanStep; // exactly one unit (a collision subtile)
 	const char* scanSteps; // %d = whole units
 	const char* scanAdjacent; // under one unit away
@@ -275,8 +276,8 @@ struct Table {
 	const char* roomsEnabled;
 	const char* roomsDisabled;
 	const char* roomsUnavailable;
-	const char* mapSidesOn;  // ways out by the room's walls, the screen diagonals
-	const char* mapSidesOff;
+	const char* mapSidesOn;  // ways out by the room's walls
+	const char* mapSidesOff; // ways out by their bearing from the player
 	const char* automapLogged;         // the automap diagnostic finished; details are in the log
 	const char* automapWatchOn;        // the automap watch logs every change from now on
 	const char* automapWatchOff;
@@ -340,7 +341,7 @@ struct Table {
 	const char* modSoundsOff;
 	const char* reachFilterOn; // the scanner lists only what can be got to on foot (map_survey_service.h)
 	const char* reachFilterOff;
-	const char* teleported; // a teleport pad D used has sent the player (keyboard_service.cpp)
+	const char* teleported; // a teleport pad D used has sent the player (movement_service.cpp)
 	const char* padLeadsBeen; // after a teleport pad's name: it leads where the player has stood (map_survey_service.cpp)
 	const char* padLeadsNew;  // ...it leads where the player has not
 	const char* padLeadsOn;
@@ -412,7 +413,9 @@ struct Table {
 	std::array<const char*, 9> itemQualities;
 	// Screen thirds, behind row first: behind-left, behind, behind-right,
 	// left, centre, right, ahead-left, ahead, ahead-right.
-	std::array<const char*, TerrainPlaceCount> terrainPlaces;
+	const char* terrainCentre; // the middle of a level
+	const char* terrainSide;   // %s = the direction of the level's edge the player stands near
+	const char* terrainCorner; // %s = the direction of the level's corner the player stands near
 	const char* itemInHand;
 	// Said in play, not in the inventory: the item stays in hand through a save (a tester, 2026-12-05).
 	const char* itemInHandWorld;
@@ -757,8 +760,8 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 	for (const char* s : singles) visit(s);
 	const auto each = [&](const auto& list) { for (const char* s : list) visit(s); };
 	each(t.itemSize); each(t.controllerButtons); each(t.equipmentSlots); each(t.radarUiStates);
-	each(t.radarStates); each(t.compassPoints); each(t.clockHours); each(t.directionStyles); each(t.itemQualities); each(t.terrainPlaces); each(t.cairnSymbols); each(t.tombSymbols);
-	for (const char* s : {t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.deathRoute, t.deathRouteWaypoint, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxLeft,
+	each(t.radarStates); each(t.arrowWords); each(t.compassPoints); each(t.clockHours); each(t.directionStyles); each(t.itemQualities); each(t.cairnSymbols); each(t.tombSymbols);
+	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.deathRoute, t.deathRouteWaypoint, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxLeft,
 		t.developmentBuild, t.shop, t.goldPickedUp, t.itemMovedToStash, t.stashGems, t.stashRunes, t.stashMaterials, t.stashSlotEmpty, t.mercenarySkills,
 		t.enemyPanStrength, t.enemyPitchStrength, t.beaconPanStrength, t.beaconPitchStrength, t.itemPanStrength,
 		t.backToModOn, t.backToModOff, t.shrineSoundsOn, t.shrineSoundsOff, t.wallTonesOn, t.wallTonesOff,

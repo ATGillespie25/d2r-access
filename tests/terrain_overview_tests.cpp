@@ -37,7 +37,10 @@ Layout Level(std::initializer_list<std::pair<int, int>> explored) {
 Position At(int tileX, int tileY) {
 	return {static_cast<double>(tileX * Tile + Tile / 2), static_cast<double>(tileY * Tile + Tile / 2)};
 }
-size_t Place(const Layout& layout, Position player) { return TerrainOverview::Describe(layout, player).place; }
+std::string Place(const Layout& layout, Position player) {
+	const std::string said = TerrainOverview::Speak(TerrainOverview::Describe(layout, player), "X", Scan, English);
+	return said.substr(3, said.find(", 0 percent") - 3);
+}
 
 void Extent() {
 	const auto layout = Level({});
@@ -50,20 +53,23 @@ void Extent() {
 	Check(TerrainOverview::Describe(layout, At(Origin, Origin)).valid, "a player inside a room has one");
 }
 
-// Thirds along each world axis: the level's rectangle is a diamond on screen,
-// its sides face the screen diagonals and its corners the screen cardinals.
+// Thirds along each world axis: the level's sides are the four arrows, its corners the pairs.
 void Places() {
 	const auto layout = Level({});
 	constexpr int Last = Origin + Rooms * RoomTiles - 1;
-	Check(Place(layout, At(Origin + 6, Origin + 6)) == 4, "the middle of the level is the centre");
-	Check(Place(layout, At(Origin, Origin)) == 0, "the world origin corner is the north corner on screen");
-	Check(Place(layout, At(Last, Last)) == 8, "the far world corner is the south corner");
-	Check(Place(layout, At(Last, Origin)) == 6, "growing X alone is the east corner");
-	Check(Place(layout, At(Origin, Last)) == 2, "growing Y alone is the west corner");
-	Check(Place(layout, At(Origin + 6, Origin)) == 3, "the middle of the near Y side is the northeast edge");
-	Check(Place(layout, At(Origin, Origin + 6)) == 1, "the middle of the near X side is the northwest edge");
-	Check(std::string(English.terrainPlaces[3]) == "northeast edge" && std::string(English.terrainPlaces[1]) == "northwest edge",
-		"the place words follow that order");
+	Check(Place(layout, At(Origin + 6, Origin + 6)) == "centre", "the middle of the level is the centre");
+	Check(Place(layout, At(Origin, Origin)) == "corner, up left", "the world origin is the corner up left");
+	Check(Place(layout, At(Last, Last)) == "corner, down right", "the far world corner is the one down right");
+	Check(Place(layout, At(Last, Origin)) == "corner, up right", "growing X alone is the corner up right");
+	Check(Place(layout, At(Origin, Last)) == "corner, down left", "growing Y alone is the corner down left");
+	Check(Place(layout, At(Origin + 6, Origin)) == "edge, up", "the middle of the near Y side is the edge up");
+	Check(Place(layout, At(Last, Origin + 6)) == "edge, right", "the middle of the far X side is the edge right");
+	Check(Place(layout, At(Origin + 6, Last)) == "edge, down", "the middle of the far Y side is the edge down");
+	Check(Place(layout, At(Origin, Origin + 6)) == "edge, left", "the middle of the near X side is the edge left");
+	SpokenDirection::SetStyle(SpokenDirection::Style::Compass);
+	Check(Place(layout, At(Origin + 6, Origin)) == "edge, north" && Place(layout, At(Last, Last)) == "corner, southeast",
+		"the places follow the direction setting");
+	SpokenDirection::SetStyle(SpokenDirection::Style::Arrows);
 }
 
 // One utterance: where the player stands, then each side of the level with how
@@ -72,43 +78,43 @@ void Spoken() {
 	auto layout = Level({{104, 104}, {100, 100}});
 	layout.neighbours.push_back({{104, 112, RoomTiles, RoomTiles}, "Rogue Encampment"});
 	const auto summary = TerrainOverview::Describe(layout, At(106, 106));
-	Check(summary.valid && summary.place == 4, "the fixture puts the player in the centre");
+	Check(summary.valid && summary.place.x == 0 && summary.place.y == 0, "the fixture puts the player in the centre");
 	const std::string text = TerrainOverview::Speak(summary, "Blood Moor", Scan, English);
-	Check(text == "Blood Moor, centre, 22 percent explored. northeast: edge at 35 units, unexplored from 15 units."
-		" southeast: edge at 30 units, unexplored from 10 units."
-		" southwest: Rogue Encampment at 30 units, unexplored from 10 units."
-		" northwest: edge at 35 units, unexplored from 15 units",
+	Check(text == "Blood Moor, centre, 22 percent explored. up: edge at 35 units, unexplored from 15 units."
+		" right: edge at 30 units, unexplored from 10 units."
+		" down: Rogue Encampment at 30 units, unexplored from 10 units."
+		" left: edge at 35 units, unexplored from 15 units",
 		"the overview names the level, the place, the share seen and each side");
 	Check(summary.percent == 22, "two of nine rooms seen is 22 percent, rounded down");
 	Check(TerrainOverview::Describe(Level({}), At(106, 106)).percent == 0, "nothing seen is 0 percent");
 	Check(TerrainOverview::Speak(summary, "Blood Moor", Scan, Spanish)
-		== "Blood Moor, centro, explorado 22 por ciento. noreste: borde a 35 unidades, sin explorar desde 15 unidades."
-		" sureste: borde a 30 unidades, sin explorar desde 10 unidades."
-		" suroeste: Rogue Encampment a 30 unidades, sin explorar desde 10 unidades."
-		" noroeste: borde a 35 unidades, sin explorar desde 15 unidades",
+		== "Blood Moor, centro, explorado 22 por ciento. arriba: borde a 35 unidades, sin explorar desde 15 unidades."
+		" derecha: borde a 30 unidades, sin explorar desde 10 unidades."
+		" abajo: Rogue Encampment a 30 unidades, sin explorar desde 10 unidades."
+		" izquierda: borde a 35 unidades, sin explorar desde 15 unidades",
 		"the wording comes from the speech table, not the logic");
 	SpokenDirection::SetStyle(SpokenDirection::Style::Clock);
-	Check(TerrainOverview::Speak(summary, "Blood Moor", Scan, Spanish).find(". a las 2: borde a 35 unidades, sin explorar desde 15 unidades. a las 4: borde")
+	Check(TerrainOverview::Speak(summary, "Blood Moor", Scan, Spanish).find(". a las 12: borde a 35 unidades, sin explorar desde 15 unidades. a las 3: borde")
 		!= std::string::npos, "the clock style names the sides by their hours");
-	SpokenDirection::SetStyle(SpokenDirection::Style::Compass);
+	SpokenDirection::SetStyle(SpokenDirection::Style::Arrows);
 	const std::string found = TerrainOverview::Speak(summary, "Blood Moor", Scan, English,
 		{{"Waypoint", {0, -20}}, {"Forgotten Tower", {10, 10}}, {"", {1, 1}}});
-	Check(found.ends_with(" northwest: edge at 35 units, unexplored from 15 units. Forgotten Tower, 14 units, south. Waypoint, 20 units, northeast"),
+	Check(found.ends_with(" left: edge at 35 units, unexplored from 15 units. Forgotten Tower, 14 units, down right. Waypoint, 20 units, up"),
 		"the places found follow the sides, nearest first, with their distance and direction; a nameless one is left out");
 }
 
 void Directions() {
 	const auto layout = Level({{104, 104}, {100, 104}});
 	const auto summary = TerrainOverview::Describe(layout, At(106, 106));
-	const auto& ahead = summary.legs[static_cast<size_t>(TerrainOverview::Side::Northwest)];
-	const auto& behind = summary.legs[static_cast<size_t>(TerrainOverview::Side::Southeast)];
+	const auto& ahead = summary.legs[static_cast<size_t>(TerrainOverview::Side::Left)];
+	const auto& behind = summary.legs[static_cast<size_t>(TerrainOverview::Side::Right)];
 	Check(ahead.exploredToEdge && !ahead.hasUnexplored, "walked rooms all the way out read as explored");
 	Check(ahead.edge > behind.edge, "the level reaches further towards the world origin from here");
 	Check(behind.hasUnexplored && !behind.exploredToEdge, "a room never streamed is unexplored terrain");
 	Check(behind.border.empty(), "no neighbour level is named where none was generated");
 	// Only the first unwalked room counts: what lies behind it is unknown too.
 	const auto fresh = TerrainOverview::Describe(Level({}), At(106, 106));
-	const auto& first = fresh.legs[static_cast<size_t>(TerrainOverview::Side::Northwest)];
+	const auto& first = fresh.legs[static_cast<size_t>(TerrainOverview::Side::Left)];
 	Check(first.hasUnexplored && first.unexplored < 10, "an unexplored stretch can start at the first step");
 	Check(TerrainOverview::Speak(fresh, "Blood Moor", Scan, English).find("unexplored from") == std::string::npos,
 		"a stretch unexplored from the player's feet is spoken without a distance");
@@ -122,9 +128,9 @@ void Borders() {
 	auto layout = Level({});
 	layout.neighbours.push_back({{104, 112, RoomTiles, RoomTiles}, "Rogue Encampment"});
 	const auto summary = TerrainOverview::Describe(layout, At(106, 106));
-	Check(summary.legs[static_cast<size_t>(TerrainOverview::Side::Southwest)].border == "Rogue Encampment",
+	Check(summary.legs[static_cast<size_t>(TerrainOverview::Side::Down)].border == "Rogue Encampment",
 		"the level beyond the edge is named where the game has generated it");
-	Check(summary.legs[static_cast<size_t>(TerrainOverview::Side::Northeast)].border.empty(),
+	Check(summary.legs[static_cast<size_t>(TerrainOverview::Side::Up)].border.empty(),
 		"the opposite edge names nothing");
 	Check(TerrainOverview::Speak(summary, "Blood Moor", Scan, English).find("Rogue Encampment at 30 units")
 		!= std::string::npos, "a named border replaces the plain edge");

@@ -278,6 +278,14 @@ add_library(d2r-access SHARED
 	src/native_belt_fill.cpp
 	src/native_actions.cpp
 	src/keyboard_service.cpp
+	src/keyboard_console.cpp
+	src/teleport_probe.cpp
+	src/movement_service.cpp
+	src/combat_service.cpp
+	src/level_memory.cpp
+	src/play_scene.cpp
+	src/hand_notice.cpp
+	src/settings_menu.cpp
 	src/input_actions.cpp
 	src/binding_store.cpp
 	src/keyboard_menu.cpp
@@ -494,6 +502,8 @@ if(BUILD_TESTING)
 	add_test(NAME navigation-grid COMMAND navigation-grid-tests)
 	d2r_test(rooms-tests tests/rooms_tests.cpp src/rooms.cpp src/radar_grid.cpp)
 	add_test(NAME rooms COMMAND rooms-tests)
+	d2r_test(spoken-direction-tests tests/spoken_direction_tests.cpp src/spoken_direction.cpp src/speech_strings.cpp)
+	add_test(NAME spoken-direction COMMAND spoken-direction-tests)
 	d2r_test(room-sides-tests tests/room_sides_tests.cpp src/room_sides.cpp src/spoken_direction.cpp src/speech_strings.cpp)
 	add_test(NAME room-sides COMMAND room-sides-tests)
 	d2r_test(terrain-overview-tests tests/terrain_overview_tests.cpp src/terrain_overview.cpp src/spoken_direction.cpp src/explored_rooms.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)

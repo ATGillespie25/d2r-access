@@ -442,7 +442,7 @@ a place over that:
    place;
 3. never over ground seen shut.
 
-`KeyboardService::Advance` uses it when the loaded floor does not reach the
+`Advance` in `movement_service.cpp` uses it when the loaded floor does not reach the
 thing walked to, and heads for the last cell of that way the loaded floor
 reaches. The room graph leads only when the map has no way either. What was
 seen stays seen, so a look can only rule ways out. The floor is learnt twice
@@ -495,7 +495,7 @@ seen; in a level only partly loaded some things that cannot be reached are
 still listed. The search is made again only when the map changes or the
 player is on other ground (past a teleport pad).
 
-Used in three places (`KeyboardService::CutOff`, `NoWay`):
+Used in three places (`LevelMemory::CutOff`, `NoWay`):
 
 1. **The scanner's filter, Ctrl+U**, and in the Ctrl+S list; off until
    switched on, kept between sessions as `reach-filter`. On, the scanner
@@ -652,7 +652,7 @@ Built, each behind its switch in Ctrl+S, all on:
   two-second loops in `sounds/item loop sounds/exploration/`, to be replaced by
   recordings at will. Log: `[items] teleport pads nearby: N, M leading where the
   player has stood`.
-- **Unexplored areas past pads** (`pad-steps`, `KeyboardService::PadSteps`): in
+- **Unexplored areas past pads** (`pad-steps`, `LevelMemory::PadSteps`): in
   a level with a pad whose way is known, an unexplored area's distance is the
   steps of the way on foot and through the pads (`Reach::StepsWithin`, a pad
   one step), in exploration mode as well, and the list is sorted by it. The way
@@ -1075,7 +1075,7 @@ though Ctrl+R walks out there fine.
   said only when the whole shared edge is cut off, and the remembered-map lead plans to that edge
   (`g_border`). Log: `walk: not begun, no way ... , no crossing known on its edge`.
 - **The retreat's way out:** arriving, a retreat says the way out by distance and direction
-  ("Arrived at Blood Moor, 4 units, north"); for an area border, the point just past its crossing
+  ("Arrived at Blood Moor, 4 units, up"); for an area border, the point just past its crossing
   (`Beyond`). Ctrl+S `retreat-direction` (Navigation, on). Log: `[keyboard] retreat arrived at`.
 
 Verified live 2026-11-21 (fresh game, no crossing seen): Shift+Home from beside Warriv walked to
@@ -1099,7 +1099,7 @@ circling or swinging about ten cells north and south (to the Barricaded Door at 
   `Run` both 0 (`Generated::ImmobileMonster`, from `tools/gen_level_flags.py`: the barricades,
   towers, nests, the prison door) are kept by unit id for the level. Their stamped cells (the
   MONSTER bit within two cells of the unit) get OBJECT in a walk's world (`Obstruct` in
-  `KeyboardService::Look`) and in what the remembered map learns (`Remember`): no route crosses
+  `Play::Look`) and in what the remembered map learns (`Remember`): no route crosses
   them, and the map files them as a thing, which cuts nothing off, as a barricade breaks. The
   footprint is the stamp, so the walk stops beside it. Fights read the world unchanged. One is
   forgotten when its loaded cells show no stamp.
@@ -1131,7 +1131,7 @@ Docks): the game keeps the item in hand through Save and Exit, into the next gam
 "Item in hand" only inside the inventory. The tester's follow-up (21:35): they most likely quit while
 still holding it, so it is the save keeping the hand, not an item coming back after being put down.
 
-**As built** (`src/keyboard_service.cpp` `WatchHand`, string `itemInHandWorld`, 13 locales): in play
+**As built** (`src/hand_notice.cpp`, string `itemInHandWorld`, 13 locales): in play
 (no panel up), checked every 500 ms, the first time 4 s after entering a game so the level's name
 and the difficulty news, which interrupt, are said first; said once each time the hand fills: on
 entering a game with it, on closing the inventory with it. D said again when it reaches its target
