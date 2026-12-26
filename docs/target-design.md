@@ -17,6 +17,8 @@ been agreed. Dates are when a decision was made.
 - Multiplayer means D2RLoader's TCP/IP mode, with friends running the same versions.
 - Keyboard first. Commands do not know which device triggered them, so the pad can reuse them, on the buttons
   that radar and beacon give up.
+- Ground that other players explore counts as explored for us too. "Explored" is the mod's own idea, so it
+  should never be what keeps the player from reaching their friends.
 - Walking to a friend is the one exception to known ground. It heads toward them without using the hidden
   map, and says so if it gets stuck.
 - When the target dies while attack is held, a setting chooses: take the nearest enemy on screen and name it,
@@ -50,9 +52,20 @@ Surveyed 2026-12-25 by reading, not in a live game.
 5. The target survives being out of sight for a moment, and never silently changes to another one.
 6. Cues replace left and right with something one ear can tell apart. The encoding needs listening tests.
 
+7. Learn a friend's ground from their trail: wherever they have walked is walkable, so record their positions
+   and route along them. To check first: how often a distant party member's position updates for a guest, and
+   whether anything about the ground around them reaches our client. We can't see where they went before we
+   joined or outside the party.
+8. Key layout: the left hand fights, the right hand chooses, and both stay on the home row.
+   - Left: Tab for the next enemy, A and D to attack with the left and right skill, W to move toward the target,
+     S to back away from the group and Shift+S from the target alone, F to act.
+   - Right: H unexplored, J loot, K objects, L exits, semicolon players, apostrophe townsfolk.
+   - Shift with a jump key goes back one. The scanner's page keys stay for browsing.
+   - It displaces the game's S (right-hand skill list), the mod's Shift+S (left-hand list), the mod's K and L
+     (tutorial messages) and the game's F, which nobody has identified yet.
+
 ## Open
 
-- The key layout.
 - What "away from a group" means: which enemies count, and what to do when the way out is blocked.
 - Following a friend continuously, or only walking to where they are.
 - Whether the radar code is removed or just left off once the new model has proved itself.
