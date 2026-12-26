@@ -187,8 +187,8 @@ void Cast(const Lifecycle& state, const Play::Requests& requests, Position headi
 	}
 	const auto aim = SkillAim::Choose(g_press.skill, arrow, back, TargetService::Held().Get() != nullptr);
 	if (aim.go == SkillAim::Go::Fight) {
-		// The player who holds S does not want to be walked up to the enemy.
-		CombatService::BeginFight(state, g_press.hand, {.inPlace = g_press.key.inPlace || away,
+		// The player who walks by a held key is not to be walked up to the enemy as well.
+		CombatService::BeginFight(state, g_press.hand, {.inPlace = g_press.key.inPlace || away || arrow,
 			.atFeet = g_press.key.inPlace && !Generated::SkillRequiresEnemy(g_press.skill)}, g_now.ms);
 		if (MovementService::CurrentMode() == Mode::Fight) g_phase = Phase::Fighting;
 		else Finish();

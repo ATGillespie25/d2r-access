@@ -292,8 +292,8 @@ void Strike(const Entity& enemy, bool inPlace, bool named, uint64_t now) {
 	g_blow = Blow{.inPlace = inPlace, .own = true, .named = named, .since = now};
 	g_blow->at.entity = enemy;
 }
-bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
-bool StrikingOwn() { return Striking() && g_blow->own; }
+bool WalkingUp() { return g_blow && !g_blow->inPlace && MovementService::CurrentMode() == MovementService::Mode::Fight; }
+bool StrikingOwn() { return g_blow && g_blow->own && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 uint64_t LastStrike() { return g_lastStrike; }
 
 void BeginFight(const Lifecycle& state, Hand hand, const Manner& manner, uint64_t now) {

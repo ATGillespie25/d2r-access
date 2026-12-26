@@ -389,7 +389,7 @@ void Tick(const D2RL::PluginContext* context) {
 		if (NativeActions::Available() && !SkillKeyService::Busy()) {
 			ActWatch::Cancel("player took over");
 			const Mode mode = MovementService::CurrentMode();
-			if (MovementService::ArrowsEnd(mode, CombatService::Striking())) MovementService::End("arrow key", mode == Mode::Steer);
+			if (MovementService::ArrowsEnd(mode, CombatService::WalkingUp())) MovementService::End("arrow key", mode == Mode::Steer);
 			if (MovementService::CurrentMode() == Mode::Idle && SteerService::Step(state, now)) g_stepping = true;
 		}
 	} else if (g_stepping) {

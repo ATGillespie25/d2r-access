@@ -35,8 +35,9 @@ void Release(const Lifecycle& state, uint64_t now);
 // where the character stands. A skill that is no attack is cast once, at that target or not at all.
 // `named`: the player has just heard its name. Goes on by Fight, and ends by itself.
 void Strike(const EntityRadar::Entity& enemy, bool inPlace, bool named, uint64_t now);
-// One blow is on its way, and whether it is Strike's.
-bool Striking();
+// One blow is on its way, walking up included: an arrow pressed ends it. One struck in place walks nowhere.
+bool WalkingUp();
+// The blow on its way is Strike's.
 bool StrikingOwn();
 // When the game was last given a strike, as GetTickCount64 counts; 0 for never.
 uint64_t LastStrike();
