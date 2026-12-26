@@ -116,6 +116,17 @@ void Unread() {
 	Check(Only(Run(Kind::Strike, 9000, blind), Answer::Quiet), "nor a blow, of which nothing is said");
 }
 
+// What the next press goes to, and whether a way out may be used again.
+void After() {
+	Check(!DoneWith(Kind::Way, Answer::Used) && DoneWith(Kind::Way, Answer::Quiet), "stairs that folded open are still to be taken, a level reached is done with");
+	Check(DoneWith(Kind::Object, Answer::Used) && DoneWith(Kind::Item, Answer::PickedUp) && DoneWith(Kind::Item, Answer::Gone), "what was used, taken or lost is done with");
+	Check(!DoneWith(Kind::Strike, Answer::Quiet), "an enemy struck at is not");
+	for (const Kind kind : {Kind::Way, Kind::Object, Kind::Item}) Check(!DoneWith(kind, Answer::Refused), "what refused may be tried again");
+	Check(FreesWay(Kind::Way, Answer::Used) && FreesWay(Kind::Way, Answer::Refused), "folded open or refused, a way out is free again");
+	Check(!FreesWay(Kind::Way, Answer::Quiet) && !FreesWay(Kind::Way, Answer::TookOver) && !FreesWay(Kind::Object, Answer::Used),
+		"taken, or not known, it is not, and a chest says nothing of it");
+}
+
 void Ends() {
 	Watch watch;
 	const auto look = [&](uint64_t after, bool there = true) { return watch.Tick({.now = Ordered + after, .body = Body::Still, .there = there}); };
@@ -141,6 +152,7 @@ int main() {
 	TimesOut();
 	Gone();
 	Unread();
+	After();
 	Ends();
 	Passed();
 }

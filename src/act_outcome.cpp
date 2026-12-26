@@ -44,6 +44,15 @@ Body BodyOf(uint32_t playerMode) {
 	return playerMode <= KnockedBack ? Body::Still : Body::Unknown;
 }
 
+bool DoneWith(Kind kind, Answer answer) {
+	if (kind == Kind::Strike || (kind == Kind::Way && answer == Answer::Used)) return false;
+	return answer == Answer::Quiet || answer == Answer::Used || answer == Answer::PickedUp || answer == Answer::Gone;
+}
+
+bool FreesWay(Kind kind, Answer answer) {
+	return kind == Kind::Way && (answer == Answer::Used || answer == Answer::Refused);
+}
+
 void Watch::Start(Kind kind, uint64_t now) {
 	*this = {};
 	kind_ = kind;

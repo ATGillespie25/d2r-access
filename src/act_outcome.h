@@ -51,6 +51,12 @@ enum class Answer : uint8_t {
 	TookOver, // the player opened a menu meanwhile, or died
 };
 
+// Whether the thing is done with, so that the next press goes elsewhere. Stairs that only folded open are
+// still to be taken, and an enemy struck at stays the target.
+bool DoneWith(Kind kind, Answer answer);
+// Whether the answer shows that a way out is not being taken after all, so it may be used again (warp_guard.h).
+bool FreesWay(Kind kind, Answer answer);
+
 // Policy, not game constants.
 inline constexpr uint64_t RefusedMs = 1000; // no sign for this long, the character standing at it
 inline constexpr uint64_t WayMs = 3000;     // a level has to load first

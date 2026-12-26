@@ -52,7 +52,7 @@ void WalkOn(const Lifecycle& state, uint64_t now);
 // to: the walk is over, and the rest is CombatService::Strike.
 std::optional<EntityRadar::Entity> Walk(const Lifecycle& state, uint64_t now);
 
-// A way out used is no longer being taken: another game. Any thread.
+// A way out used is no longer being taken: another game, or ActWatch had an answer to it. Any thread.
 void ForgetWarp();
 
 // Settings, any thread.

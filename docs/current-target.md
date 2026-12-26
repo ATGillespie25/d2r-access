@@ -55,7 +55,8 @@ There is no time limit. Out of sight it stays at its last known place.
   and neither is a look-alike that was read beside it. Whether an enemy keeps its id when its room is
   loaded again is not measured: the log says `an enemy of that name is there under a new id`.
 - **Another level** clears it, except a friend. **Another game** clears it.
-- **Done with it**: used, picked up, taken, crossed or reached. Walking up to an enemy, a friend or
+- **Done with it**: used, picked up, taken, crossed or reached. Stairs that only fold open stay, for the next press to
+  take. Walking up to an enemy, a friend or
   a thing not used does not clear it.
 - **End** with nothing under way lets go of it: "Target cleared".
 

@@ -540,12 +540,14 @@ void UseTarget(const Lifecycle& state, uint64_t now) {
 		SayRefused(g_target);
 		return;
 	}
-	if (Warps(g_target)) g_warpUsedMs = now;
 	const bool holding = HandNotice::Holding(g_context);
 	if (!NativeActions::Interact(static_cast<Unit>(g_target.unit), g_target.id)) ScreenReader::Speak(Strings::Current().actionsUnavailable, true);
 	// The game takes no click with an item in hand: that is the answer, and "Refused" would cut it off.
 	else if (holding) HandNotice::Say(g_context, true, "on use");
-	else ActWatch::Start(state, g_target, now);
+	else {
+		if (Warps(g_target)) g_warpUsedMs = now;
+		ActWatch::Start(state, g_target, now);
+	}
 }
 
 // What a walk come to its end leaves for the act key: a place reached is done with, and a teleport pad or
