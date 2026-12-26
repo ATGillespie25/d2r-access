@@ -82,24 +82,57 @@ void Ledger::Observe(uint64_t session, uint32_t self, const std::vector<Sample>&
 	}
 }
 
+// The rooms not met before, taken in. A room of another size in a known one's place is another map: all begins anew.
+std::vector<Room> Ledger::Meet(Level& level, const std::vector<Room>& rooms) {
+	const auto differs = [&](const Room& room) {
+		const auto known = level.index.find(room.id);
+		return known != level.index.end() && (level.rooms[known->second].tileWidth != room.tileWidth || level.rooms[known->second].tileHeight != room.tileHeight);
+	};
+	if (std::any_of(rooms.begin(), rooms.end(), differs)) {
+		level.rooms.clear();
+		level.index.clear();
+		level.inside.clear();
+		level.touched.clear();
+	}
+	std::vector<Room> added;
+	for (const auto& room : rooms) {
+		if (!level.index.try_emplace(room.id, level.rooms.size()).second) continue;
+		level.rooms.push_back(room);
+		added.push_back(room);
+	}
+	return added;
+}
+
+bool Ledger::Inside(Position at, const std::vector<Room>& rooms) {
+	compared_ += rooms.size();
+	return std::any_of(rooms.begin(), rooms.end(), [&](const Room& room) { return KnownGround::Away(at, NativeRooms::Subtiles(room)) <= RoundedOff; });
+}
+
+void Ledger::Touch(Position at, const std::vector<Room>& rooms, KnownGround::Ids& touched) {
+	compared_ += rooms.size();
+	KnownGround::Touch(at, rooms, touched);
+}
+
 const KnownGround::Ids& Ledger::Touched(int level, const std::vector<Room>& rooms) {
 	static const KnownGround::Ids None;
 	const auto found = levels_.find(level);
 	if (found == levels_.end()) return None;
 	auto& kept = found->second;
-	std::vector<uint64_t> ids;
-	ids.reserve(rooms.size());
-	for (const auto& room : rooms) ids.push_back(room.id);
-	if (ids != kept.rooms) {
-		kept.rooms = std::move(ids);
-		kept.touched.clear();
-		kept.folded = 0;
+	if (const auto added = Meet(kept, rooms); !added.empty()) {
+		for (size_t point = 0; point < kept.inside.size(); ++point) {
+			const auto at = kept.points[point];
+			if (kept.inside[point]) Touch(at, added, kept.touched);
+			else if (Inside(at, added)) {
+				kept.inside[point] = true;
+				Touch(at, kept.rooms, kept.touched);
+			}
+		}
 	}
-	for (; kept.folded < kept.points.size(); ++kept.folded) {
-		const auto at = kept.points[kept.folded];
-		const bool inside = std::any_of(rooms.begin(), rooms.end(),
-			[&](const Room& room) { return KnownGround::Away(at, NativeRooms::Subtiles(room)) <= RoundedOff; });
-		if (inside) KnownGround::Touch(at, rooms, kept.touched);
+	// With no rooms met yet a point waits: it would be held against nothing.
+	while (!kept.rooms.empty() && kept.inside.size() < kept.points.size()) {
+		const auto at = kept.points[kept.inside.size()];
+		kept.inside.push_back(Inside(at, kept.rooms));
+		if (kept.inside.back()) Touch(at, kept.rooms, kept.touched);
 	}
 	return kept.touched;
 }
