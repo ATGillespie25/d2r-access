@@ -17,6 +17,7 @@
 #include <windows.h>
 #include <algorithm>
 #include <cstdio>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <tuple>
@@ -124,6 +125,25 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	if (kind == Kind::Enemy) LogEnemy(chosen.entity);
 	return true;
 }
+}
+
+void Run(const Lifecycle& state, Play::Command command) {
+	using Play::Command;
+	struct Key { Kind kind; Command next, previous, nearest; };
+	static constexpr Key Keys[] = {
+		{Kind::Enemy, Command::TargetNext, Command::TargetPrevious, Command::EnemyNearest},
+		{Kind::Unexplored, Command::UnexploredNext, Command::UnexploredPrevious, Command::UnexploredNearest},
+		{Kind::Loot, Command::LootNext, Command::LootPrevious, Command::LootNearest},
+		{Kind::Object, Command::ObjectNext, Command::ObjectPrevious, Command::ObjectNearest},
+		{Kind::Exit, Command::ExitNext, Command::ExitPrevious, Command::ExitNearest},
+		{Kind::Player, Command::PlayerNext, Command::PlayerPrevious, Command::PlayerNearest},
+		{Kind::Townsfolk, Command::TownNext, Command::TownPrevious, Command::TownNearest},
+	};
+	static_assert(std::size(Keys) == Jump::KindCount, "every kind has its keys");
+	for (const Key& key : Keys) {
+		if (command == key.next || command == key.previous) (void)Step(state, key.kind, command == key.next ? 1 : -1);
+		else if (command == key.nearest) (void)Nearest(state, key.kind);
+	}
 }
 
 bool Step(const Lifecycle& state, Kind kind, int delta) { return Go(state, kind, delta, true); }

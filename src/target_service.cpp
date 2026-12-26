@@ -5,6 +5,8 @@
 #include "ground_items.h"
 #include "native_actions.h"
 #include "native_ground_items.h"
+#include "play_scene.h"
+#include "screen_reader.h"
 #include "speech_strings.h"
 
 #include <windows.h>
@@ -14,6 +16,8 @@
 
 namespace D2RAccess::TargetService {
 namespace {
+constexpr uint64_t NamedMs = 2000; // docs/speech-design.md, 10.2
+
 const D2RL::PluginContext* g_context = nullptr;
 CurrentTarget::Holder g_held;
 std::atomic<bool> g_nearestAfterKill{true}, g_keepsDistance{false};
@@ -80,6 +84,15 @@ std::string LossText(CurrentTarget::Loss loss, const std::string& name) {
 	char text[512]{};
 	std::snprintf(text, sizeof text, loss == CurrentTarget::Loss::Dead ? strings.targetDead : strings.beaconLost, name.c_str());
 	return text;
+}
+
+void SayStart(const EntityRadar::Entity& entity) {
+	const std::string name = Play::NameOf(entity);
+	const auto* held = g_held.Get();
+	// What the act key chose by itself was not named yet.
+	if (held && g_held.Holds(entity) && held->source != CurrentTarget::Source::Use && GetTickCount64() - held->chosenMs < NamedMs)
+		ScreenReader::Withhold(name, "order", "already named");
+	else ScreenReader::Speak(name, true);
 }
 
 std::optional<std::vector<EntityRadar::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel) {

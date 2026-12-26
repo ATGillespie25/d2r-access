@@ -83,7 +83,7 @@ const CurrentTarget::Tracked* TargetNow(const Lifecycle& state, const Scene& sce
 bool SayAbsent(const CurrentTarget::Tracked& target) {
 	const auto loss = target.loss;
 	if (loss == CurrentTarget::Loss::None && target.placed) return false;
-	const std::string name = target.entity.name;
+	const std::string name = NameOf(target.entity);
 	if (loss != CurrentTarget::Loss::None) TargetService::Clear("lost, and said so");
 	ScreenReader::Speak(loss == CurrentTarget::Loss::None ? Format(Strings::Current().targetOutOfReach, name.c_str())
 		: TargetService::LossText(loss, name), true);

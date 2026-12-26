@@ -1,0 +1,146 @@
+#include "act_outcome.h"
+#include "ground_item_layout.h"
+#include "test_support.h"
+
+#include <functional>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace D2RAccess::ActOutcome;
+using D2RAccess::EntityRadar::Category;
+using D2RAccess::EntityRadar::Entity;
+using Thing = D2RAccess::EntityRadar::Kind;
+
+namespace {
+constexpr uint64_t Step = 50, Ordered = 10'000;
+
+// Looks every Step from the order on; `at` sets what the look so many milliseconds after it shows.
+// Every answer given up to `until`, with when.
+using Given = std::vector<std::pair<Answer, uint64_t>>;
+Given Run(Kind kind, uint64_t until, const std::function<void(Sight&, uint64_t)>& at) {
+	Watch watch;
+	watch.Start(kind, Ordered);
+	Given given;
+	for (uint64_t after = Step; after <= until; after += Step) {
+		Sight sight{.now = Ordered + after, .body = Body::Still, .there = true};
+		at(sight, after);
+		if (const Answer answer = watch.Tick(sight); answer != Answer::Waiting) given.emplace_back(answer, after);
+	}
+	return given;
+}
+bool Only(const Given& given, Answer answer) { return given.size() == 1 && given[0].first == answer; }
+void Nothing(Sight&, uint64_t) {}
+
+Entity Of(Thing kind, Category category = Category::Unknown, uint8_t unit = 2) {
+	Entity entity;
+	entity.kind = kind;
+	entity.category = category;
+	entity.unit = unit;
+	return entity;
+}
+
+void Kinds() {
+	Check(KindOf(Of(Thing::Item, Category::Item)) == Kind::Item, "an item");
+	Check(KindOf(Of(Thing::Enemy, Category::Enemy, 1)) == Kind::Strike, "an enemy is struck");
+	Check(KindOf(Of(Thing::Npc, Category::Npc, 1)) == Kind::Opens && KindOf(Of(Thing::Object, Category::Stash)) == Kind::Opens, "a conversation and the stash open");
+	Check(KindOf(Of(Thing::Exit, Category::Exit, 5)) == Kind::Way && KindOf(Of(Thing::Exit, Category::Exit, Entity::NoUnit)) == Kind::Border,
+		"stairs are taken, an area border is walked across");
+	Check(KindOf(Of(Thing::Exit, Category::Waypoint)) == Kind::NoSign, "a waypoint may only light up");
+	Check(KindOf(Of(Thing::Corpse, Category::Corpse, 0)) == Kind::Corpse, "a corpse");
+	auto pad = Of(Thing::Object);
+	pad.padClass = 192;
+	Check(KindOf(pad) == Kind::Pad, "a teleport pad");
+	auto chest = Of(Thing::Object), door = chest, seal = chest, well = Of(Thing::Object, Category::Shrine);
+	chest.container = true;
+	door.shutDoor = static_cast<D2RAccess::Generated::DoorSound>(1);
+	seal.seal = 1;
+	Check(KindOf(chest) == Kind::Object && KindOf(door) == Kind::Object && KindOf(seal) == Kind::Object && KindOf(well) == Kind::Object,
+		"a chest, a door, a seal and a shrine change when used");
+	well.well = true;
+	Check(KindOf(well) == Kind::NoSign && KindOf(Of(Thing::Object)) == Kind::NoSign, "a well and what is not known need not");
+	using namespace D2RAccess::GroundItemLayout;
+	Check(BodyOf(Attack1) == Body::Acting && BodyOf(Cast) == Body::Acting && BodyOf(Sequence) == Body::Acting, "blows and casts");
+	Check(BodyOf(D2RAccess::GroundItemLayout::Run) == Body::Moving && BodyOf(TownWalk) == Body::Moving && BodyOf(Neutral) == Body::Still && BodyOf(HitRecovery) == Body::Still
+		&& BodyOf(Dead) == Body::Down && BodyOf(99) == Body::Unknown, "walking, standing, down and what is no mode");
+}
+
+void Succeeds() {
+	const auto when = [](uint64_t at, auto set) { return [at, set](Sight& sight, uint64_t after) { if (after >= at) set(sight); }; };
+	Check(Only(Run(Kind::Object, 5000, when(300, [](Sight& s) { s.there = false; })), Answer::Used), "a chest offered no more was used, said once");
+	Check(Only(Run(Kind::Object, 5000, when(300, [](Sight& s) { s.changed = true; })), Answer::Used), "a door that stands open was used");
+	Check(Only(Run(Kind::Item, 5000, when(300, [](Sight& s) { s.there = false; s.ours = true; })), Answer::PickedUp), "an item of the player's now was picked up");
+	Check(Only(Run(Kind::Item, 5000, [](Sight& s, uint64_t after) { if (after >= 900) s.there = false; if (after >= 1100) s.ours = true; }), Answer::PickedUp),
+		"it may reach the player a moment after it leaves the ground, past the time of a refusal too");
+	Check(Only(Run(Kind::Corpse, 5000, when(300, [](Sight& s) { s.there = false; })), Answer::PickedUp), "a corpse gone is taken");
+	Check(Only(Run(Kind::Opens, 5000, when(300, [](Sight& s) { s.panel = true; })), Answer::Quiet), "a panel is read by its own reader");
+	Check(Only(Run(Kind::Way, 5000, when(2500, [](Sight& s) { s.level = true; })), Answer::Quiet), "a level is named by its own reader, and may take a while");
+	Check(Only(Run(Kind::Way, 5000, when(300, [](Sight& s) { s.changed = true; })), Answer::Used), "stairs that only fold open were used");
+	Check(Only(Run(Kind::Border, 5000, when(300, [](Sight& s) { s.level = true; })), Answer::Quiet), "a border crossed");
+	Check(Only(Run(Kind::Pad, 5000, when(600, [](Sight& s) { s.jumped = true; })), Answer::Quiet), "a pad's jump has its own word");
+	Check(Only(Run(Kind::Strike, 5000, [](Sight& s, uint64_t after) { if (after == 300) s.body = Body::Acting; }), Answer::Quiet), "a blow begun is heard");
+	Check(Only(Run(Kind::Strike, 5000, when(300, [](Sight& s) { s.dead = true; })), Answer::Quiet), "an enemy that died before it is no refusal");
+}
+
+void TimesOut() {
+	for (const auto& [kind, limit] : {std::pair{Kind::Item, RefusedMs}, std::pair{Kind::Object, RefusedMs}, std::pair{Kind::Opens, RefusedMs},
+			std::pair{Kind::Corpse, RefusedMs}, std::pair{Kind::Strike, RefusedMs}, std::pair{Kind::Way, WayMs}, std::pair{Kind::Pad, PadMs}}) {
+		const auto given = Run(kind, 9000, Nothing);
+		Check(Only(given, Answer::Refused) && given[0].second == limit, "no sign in time is refused, once: kind " + std::to_string(static_cast<int>(kind)));
+	}
+	Check(Only(Run(Kind::Border, 9000, Nothing), Answer::Blocked), "a border not got across is blocked");
+	const auto walking = Run(Kind::Object, 9000, [](Sight& s, uint64_t after) { if (after <= 2000) s.body = Body::Moving; });
+	Check(Only(walking, Answer::Refused) && walking[0].second == 2000 + RefusedMs, "the walk up to it does not count");
+	const auto forever = Run(Kind::Object, 9000, [](Sight& s, uint64_t) { s.body = Body::Moving; });
+	Check(Only(forever, Answer::Refused) && forever[0].second == LongestMs, "but does not go on for ever");
+	const auto late = Run(Kind::Object, 9000, [](Sight& s, uint64_t after) { if (after >= 2000) s.there = false; });
+	Check(late.size() == 2 && late[0].first == Answer::Refused && late[1].first == Answer::Used, "a slow connection's answer mends it");
+	Check(Only(Run(Kind::Object, 9000, [](Sight& s, uint64_t after) { if (after >= RefusedMs + LateMs + Step) s.there = false; }), Answer::Refused),
+		"much later it is another's doing");
+	Check(Only(Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { if (after >= 2000) s.there = false; }), Answer::Refused), "and an item another took is not said twice");
+}
+
+void Gone() {
+	const auto taken = Run(Kind::Item, 5000, [](Sight& s, uint64_t after) { if (after >= 300) { s.there = false; s.ours = false; } });
+	Check(Only(taken, Answer::Gone) && taken[0].second == 300 + OwnMs, "an item another player took is gone, never refused");
+	Check(Only(Run(Kind::Item, 5000, [](Sight& s, uint64_t after) { if (after >= 900) s.there = false; }), Answer::Gone),
+		"one that goes as the time runs out is waited for, and gone");
+}
+
+void Unread() {
+	const auto blind = [](Sight& s, uint64_t) { s.there.reset(); s.body = Body::Unknown; };
+	Check(Only(Run(Kind::NoSign, 5000, Nothing), Answer::Reached), "of a thing that gives no sign only the arrival is said");
+	Check(Only(Run(Kind::NoSign, 5000, [](Sight& s, uint64_t after) { if (after >= 300) s.changed = true; }), Answer::Used), "though it may give one");
+	Check(Only(Run(Kind::NoSign, 5000, [](Sight& s, uint64_t after) { if (after >= 300) s.panel = true; }), Answer::Quiet), "or open its panel");
+	for (const Kind kind : {Kind::Item, Kind::Object, Kind::Corpse}) Check(Only(Run(kind, 9000, blind), Answer::Reached), "what cannot be read is never refused");
+	Check(Only(Run(Kind::Strike, 9000, blind), Answer::Quiet), "nor a blow, of which nothing is said");
+}
+
+void Ends() {
+	Watch watch;
+	const auto look = [&](uint64_t after, bool there = true) { return watch.Tick({.now = Ordered + after, .body = Body::Still, .there = there}); };
+	Check(!watch.Active() && look(100) == Answer::Waiting, "nothing ordered, nothing answered");
+	watch.Start(Kind::Object, Ordered);
+	Check(watch.Owes() && look(900) == Answer::Waiting, "an answer is owed");
+	watch.Start(Kind::Item, Ordered + 900);
+	Check(look(1100) == Answer::Waiting && watch.What() == Kind::Item, "another order has its own time, and the first is not refused");
+	Check(look(1900) == Answer::Refused && watch.Active() && !watch.Owes(), "refused, it is owed no more");
+	watch.Start(Kind::Object, Ordered);
+	(void)look(500);
+	watch.Cancel();
+	Check(!watch.Active() && look(3000) == Answer::Waiting && look(3100, false) == Answer::Waiting, "stopped, nothing more is said of it");
+	Check(Only(Run(Kind::Object, 5000, [](Sight& s, uint64_t after) { if (after == 300) s.body = Body::Down; }), Answer::TookOver), "a death is no refusal");
+	Check(Only(Run(Kind::Strike, 5000, [](Sight& s, uint64_t after) { if (after >= 300) s.panel = true; }), Answer::TookOver), "nor is the menu the player opened");
+	Check(Only(Run(Kind::Item, 5000, [](Sight& s, uint64_t after) { if (after >= 300) s.level = true; }), Answer::TookOver), "nor another level");
+}
+}
+
+int main() {
+	Kinds();
+	Succeeds();
+	TimesOut();
+	Gone();
+	Unread();
+	Ends();
+	Passed();
+}

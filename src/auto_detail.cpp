@@ -1,6 +1,4 @@
 #include "auto_detail.h"
-#include "input_actions.h"
-#include "service_keys.h"
 
 #include "async_log.h"
 #include "screen_reader.h"
@@ -14,44 +12,11 @@ namespace D2RAccess::AutoDetail {
 
 namespace {
 
-const D2RL::PluginContext* g_context = nullptr;
-const D2RL::InputService*  g_input   = nullptr;
-D2RL::Input::ActionHandle  g_tooltipsAction = D2RL::Input::InvalidHandle;
 std::atomic<bool>          g_enabled { false };
 std::atomic<bool>          g_tooltips { true };
 std::atomic<bool>          g_toggled { false };         // a press waiting to be announced
 std::atomic<bool>          g_tooltipsToggled { false };
 
-auto TooltipsAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void*) noexcept -> D2RL::Input::ActionResult {
-	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize) || event->kind != D2RL::Input::ActionEventKind::Pressed)
-		return D2RL::Input::ActionResult::Ignored;
-	g_tooltips.store(!g_tooltips.load());
-	g_tooltipsToggled.store(true);
-	return D2RL::Input::ActionResult::Handled;
-}
-
-}
-
-bool Register(const D2RL::PluginContext* context) {
-	if (context == nullptr || context->QueryService(&g_input) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		g_input = nullptr;
-		return false;
-	}
-	g_context = context;
-	const auto tooltips = Registration(ServiceKeys::ControlTooltips, TooltipsAction);
-	// Autodetail has no key: Ctrl+D is the menu's right click with Ctrl (the
-	// user, 2026-09-28). It is changed in the Ctrl+S list.
-	return InputActions::Register(g_input, context, &tooltips, &g_tooltipsAction) == D2RL::Input::Result::Success;
-}
-
-void Unregister() {
-	if (g_input != nullptr && g_context != nullptr) {
-		if (g_tooltipsAction != D2RL::Input::InvalidHandle) (void)InputActions::Unregister(g_input, g_context, g_tooltipsAction);
-	}
-	g_tooltipsAction = D2RL::Input::InvalidHandle;
-	g_input    = nullptr;
-	g_context  = nullptr;
 }
 
 bool Enabled() {

@@ -103,7 +103,7 @@ package). The full lists are in the package's `README.html`, and in
 | BACK + RB | Ctrl+S | The mod's settings list |
 | BACK + right stick left / right | Alt+K / Alt+L | Tutorial: previous / next message; Alt+J its first |
 | — | Ctrl+T | Radar status (on or off in the settings list) |
-| — | Tab, H, J, K, L, semicolon, apostrophe | Choose the next enemy on screen, unexplored ground, loot, object, way out, player or townsperson, nearest first, and hear where it is. With Shift, back one. You stay where you are; F goes there |
+| — | Tab, H, J, K, L, semicolon, apostrophe | Choose the next enemy on screen, unexplored ground, loot, object, way out, player or townsperson, nearest first, and hear where it is. With Shift, back one. With Ctrl, always the nearest. You stay where you are; F goes there |
 | — | F | Act on what you last chose, with the scanner or any key, however far: use it, strike an enemy once, or walk to a friend or unexplored ground. With nothing chosen, walk to the nearest usable thing and use it. Shift+F strikes from where you stand |
 | — | Alt+Q / Alt+C | Quest log / character screen, open or shut |
 | — | Alt+S / Alt+A | The list of skills for the right / left hand, open or shut. In a menu, sort / left click with Alt |

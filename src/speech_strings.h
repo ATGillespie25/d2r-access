@@ -254,7 +254,7 @@ struct Table {
 	const char* tradePartnerUnknown;  // stands in for a name the roster does not give
 	const char* autoDetailEnabled;    // autodetail: the whole description on every highlight
 	const char* autoDetailDisabled;
-	const char* controlTooltipsEnabled;  // Ctrl+H: the controls among what autodetail reads
+	const char* controlTooltipsEnabled;  // Ctrl+S control-tooltips: the controls among what autodetail reads
 	const char* controlTooltipsDisabled;
 	const char* listSeparator; // joins the items of a spoken list
 	// Terrain overview: how far the level reaches around the player and how
@@ -288,13 +288,9 @@ struct Table {
 	const char* legacyGraphicsChanged; // switched, and the layouts do not tell which way
 	const char* skillBarSlot;         // %s = controller button, %s = skill name and HUD count
 	// Keyboard play: walking, exploring, retreating and fighting. `keyboard_service.h`
-	const char* walkTo; // %s = what the character sets out for
 	const char* walkStopped; // a walk, a retreat or a fight ended by the player
 	const char* walkBlocked; // %s = the target; the character stopped making headway
 	const char* walkNoRoute; // %s = the target
-	const char* walkNothing; // the scanner has named nothing to walk to
-	const char* exploreTo;
-	const char* exploreArrived;
 	const char* retreatTo; // %s = the way the player came into the level, by name, or retreatEntrance
 	const char* retreatEntrance; // where the player first stood in the level, when nothing they came through stands there
 	const char* targetNone; // no monster to fight or step to
@@ -303,12 +299,15 @@ struct Table {
 	const char* jumpEnd;   // back past the first: the farthest follows
 	const char* targetOutOfReach; // %s = a monster with no way to it or off the screen, or a player who cannot be found
 	const char* targetDead; // %s = the monster chosen
+	const char* targetMissing;   // a key that needs a target, and none is chosen
+	const char* outcomeRefused;  // %s = the thing; the game shows no sign of the order in time (act_outcome.h)
+	const char* outcomeUsed;     // %s = the thing
+	const char* outcomePickedUp; // %s = the item
 	const char* targetCleared; // the stop key with nothing under way
 	const char* nearestAfterKillOn; // Ctrl+S after-kill-nearest
 	const char* nearestAfterKillOff;
 	const char* keepDistanceOn; // Ctrl+S keep-distance
 	const char* keepDistanceOff;
-	const char* interactNothing;
 	const char* actionsUnavailable; // the game's command could not be verified on this build
 	// The keyboard's settings list, and the switches that had no phrase of their own. `settings_list.h`
 	const char* settingsOpened;
@@ -666,7 +665,6 @@ struct Table {
 	const char* distanceYardsOff;
 	const char* retreatWayOn; // a retreat's arrival says which way the way out is (Ctrl+S retreat-direction)
 	const char* retreatWayOff;
-	const char* teleportNothing;  // A or W with Teleport and nothing in the scanner (docs/teleport.md)
 	const char* teleportClose;    // %s: the scanner's thing, already within a step
 	const char* teleportNoGround; // %s: the scanner's thing; no open ground on the line to it
 	const char* teleportStill;    // a Teleport cast that left the player where they stood
@@ -752,9 +750,9 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.terrainExplored, t.terrainUnexplored, t.terrainUnexploredFrom, t.terrainPercent, t.terrainUnavailable,
 		t.roomExits, t.roomExitNamed, t.roomNoExits, t.wayUnexplored, t.placeFoundExit, t.placeFound, t.placeFoundQuest, t.roomOutside, t.roomsEnabled, t.roomsDisabled, t.roomsUnavailable, t.mapSidesOn, t.mapSidesOff, 
 		t.automapLogged, t.automapWatchOn, t.automapWatchOff, t.legacyGraphicsOn, t.legacyGraphicsOff, t.legacyGraphicsChanged, t.skillBarSlot,
-		t.walkTo, t.walkStopped, t.walkBlocked, t.walkNoRoute, t.walkNothing, t.exploreTo, t.exploreArrived,
-		t.retreatTo, t.retreatEntrance, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
-		t.interactNothing, t.actionsUnavailable,
+		t.walkStopped, t.walkBlocked, t.walkNoRoute, 
+		t.retreatTo, t.retreatEntrance, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.outcomeRefused, t.outcomeUsed, t.outcomePickedUp, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
+		t.actionsUnavailable,
 		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.handSpeechOn, t.handSpeechOff,
 		t.skillGridOn, t.skillGridOff, t.explorationSoundsOn, t.explorationSoundsOff, t.discoveriesOn, t.discoveriesOff,
 		t.beaconSoundsOn, t.beaconSoundsOff, t.beaconFollowScanOn, t.beaconFollowScanOff, t.routePromptsOn, t.routePromptsOff, t.tutorialOn, t.tutorialOff, t.tutorialSoundWaitOn, t.tutorialSoundWaitOff, t.routeToLegs, t.routeTotalOn, t.routeTotalOff, t.routeToLength, t.routeToName, t.routeLegsOn, t.routeLegsOff, t.questEclipse, t.doorwaySoundsOn, t.doorwaySoundsOff, t.openDoorSoundsOn, t.openDoorSoundsOff, t.stepClicksOn, t.stepClicksOff, t.stepClickInterval, t.stepBeepOn, t.stepBeepOff, t.menuNewsOn, t.menuNewsOff, t.updateCheckOn, t.updateCheckOff, t.stepVolume, t.doorVolume, t.doorwayVolume, t.hintWaypointActs, t.modSoundsOn, t.modSoundsOff, t.reachFilterOn, t.reachFilterOff, t.teleported, t.padLeadsBeen, t.padLeadsNew, t.padLeadsOn, t.padLeadsOff, t.padStepsOn, t.padStepsOff, t.padSoundsOn, t.padSoundsOff, t.weaponSet, t.weaponSetNumberOn, t.weaponSetNumberOff, t.gaitWalking, t.gaitRunning, t.staminaPercent, t.staminaOut, t.movementAlertsOn, t.movementAlertsOff, t.ammoLeft, t.ammoAlertsOn, t.ammoAlertsOff, t.durabilityAlertsOn, t.durabilityAlertsOff, t.townNpcsEverywhereOn, t.townNpcsEverywhereOff, t.questBossesOn, t.questBossesOff, t.questBossesEverywhereOn, t.questBossesEverywhereOff, t.unexploredSpreadOn, t.unexploredSpreadOff, t.unexploredEverywhereOn, t.unexploredEverywhereOff, t.pickupClickOn, t.pickupClickOff, t.gridEdgeOn, t.gridEdgeOff, t.silverItem, t.silverItemsOn, t.silverItemsOff, t.glossarySound, t.faultMemory, t.faultAction,
@@ -776,7 +774,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.lootFilterOn, t.lootFilterOff, t.lootPotionsOn, t.lootPotionsOff, t.lootGemsOn, t.lootGemsOff, t.tabPage, t.undiscovered, t.waypointHere, t.terrorZone,
 		t.hintDeleteCharacter, t.hintNoCharacters, t.hintPlayCharacter, t.mainMenu, t.padTypingOn, t.padTypingOff,
 		t.descriptionsOn, t.descriptionsOff, t.descriptionHintOn, t.descriptionHintOff, t.areaDescriptionHint, t.noAreaDescription, t.portalOwned,
-		t.skillAuraActive, t.skillActive, t.skillReportOn, t.skillReportOff, t.chargesGained, t.chargesLost, t.chargesHeld, t.chargeAlertsOn, t.chargeAlertsOff, t.staminaFrozen, t.staminaNormal, t.fortified, t.typingStarted, t.skillBound, t.hintMoreControls, t.radiantObject, t.rogueFountain, t.characterDeleted, t.deleteHold, t.keyBindPrompt, t.distanceStep, t.distanceSteps, t.distanceStepsOn, t.distanceStepsOff, t.distanceYard, t.distanceYards, t.distanceYardsOn, t.distanceYardsOff, t.retreatWayOn, t.retreatWayOff, t.teleportNothing, t.teleportClose, t.teleportNoGround, t.teleportStill, t.exploreForgetAsk, t.exploreForgotten, t.routeLongLegsOn, t.routeLongLegsOff, t.narrowSlideOn, t.narrowSlideOff, t.speechPriority,
+		t.skillAuraActive, t.skillActive, t.skillReportOn, t.skillReportOff, t.chargesGained, t.chargesLost, t.chargesHeld, t.chargeAlertsOn, t.chargeAlertsOff, t.staminaFrozen, t.staminaNormal, t.fortified, t.typingStarted, t.skillBound, t.hintMoreControls, t.radiantObject, t.rogueFountain, t.characterDeleted, t.deleteHold, t.keyBindPrompt, t.distanceStep, t.distanceSteps, t.distanceStepsOn, t.distanceStepsOff, t.distanceYard, t.distanceYards, t.distanceYardsOn, t.distanceYardsOff, t.retreatWayOn, t.retreatWayOff, t.teleportClose, t.teleportNoGround, t.teleportStill, t.exploreForgetAsk, t.exploreForgotten, t.routeLongLegsOn, t.routeLongLegsOff, t.narrowSlideOn, t.narrowSlideOff, t.speechPriority,
 		t.padQwertyOn, t.padQwertyOff, t.padApproachOn, t.padApproachOff, t.typingStartedQwerty, t.capsLockKey, t.backspaceKey, t.upperCase, t.lowerCase,
 		t.launcherMissingFiles, t.launcherValidating, t.launcherNeedsSteam, t.launcherNeedsBattleNet, t.launcherStarted, t.launcherOpeningSteam, t.launcherOpeningBattleNet, t.launcherStartingGame, t.launcherValidated, t.launcherFailedStartsAnyway, t.launcherFailedExpired, t.launcherBattleNetNoGame, t.launcherLinkPrompt, t.launcherLinkPromptNoCode, t.launcherPaused, t.launcherScreenHint, t.launcherUpdateTitle, t.launcherUpdateAsk, t.launcherUpdated, t.launcherUpdateFailed}) visit(s);
 	each(t.lootEquipment);
