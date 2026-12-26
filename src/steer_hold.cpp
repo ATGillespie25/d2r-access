@@ -1,0 +1,121 @@
+#include "steer_hold.h"
+
+#include "current_target.h"
+
+#include <cmath>
+#include <utility>
+
+namespace D2RAccess::SteerHold {
+namespace {
+bool Walks(Key key) { return key == Key::Toward || key == Key::Away; }
+}
+
+// ---- who has the character ----
+
+Key Hold::Update(Keys down, Keys pressed) {
+	pressed_ = pressed;
+	keys_.Update(down, pressed);
+	return keys_.Current();
+}
+
+void Hold::Leave() {
+	keys_.Drop();
+	doing_ = Key::None;
+	cutFight_ = gaveBack_ = moving_ = false;
+}
+
+Turn Hold::Take(const Now& now) {
+	const Key key = keys_.Current();
+	const bool ours = now.owner == Owner::Hold;
+	if (!Walks(key)) {
+		if (ours) gaveBack_ = std::exchange(cutFight_, false);
+		if (key == Key::None) { doing_ = Key::None; cutFight_ = false; }
+		return {ours ? Turn::Do::LetGo : Turn::Do::Nothing};
+	}
+	const bool pressed = key == Key::Toward ? pressed_.toward : pressed_.away;
+	if (ours && !pressed && key == doing_) return {};
+	// Something else has the character, pressed after this key: it is waited for.
+	if (!pressed && !ours && now.owner != Owner::Nobody) return {};
+	if (now.owner == Owner::Fight) cutFight_ = true;
+	// What was walking is still on its last order: standing still means stopping it.
+	moving_ = moving_ || now.owner != Owner::Nobody;
+	const bool begin = pressed || key != doing_ || session_ != now.session || level_ != now.level;
+	if (begin) Begin();
+	doing_ = key;
+	session_ = now.session;
+	level_ = now.level;
+	return {Turn::Do::Take, pressed, begin};
+}
+
+void Hold::Drop() {
+	keys_.Drop();
+	cutFight_ = moving_ = false; // who drops it has stopped the character
+}
+
+bool Hold::GaveBack() { return std::exchange(gaveBack_, false); }
+bool Hold::Stand() { return std::exchange(moving_, false); }
+
+void Hold::Begin() {
+	over_ = false;
+	unreadSince_ = 0;
+	toward_.reset();
+	toName_ = false;
+	arrival_ = {};
+	fled_ = answered_ = saidRefused_ = false;
+	refusals_ = 0;
+	waitUntil_ = 0;
+}
+
+// ---- what was said ----
+
+bool Hold::Unread(uint64_t now) {
+	if (!unreadSince_) unreadSince_ = now;
+	return !over_ && now - unreadSince_ >= UnreadMs;
+}
+
+// ---- W ----
+
+bool Hold::Follow(const Entity& target) {
+	const bool another = !toward_ || !CurrentTarget::Same(target, *toward_);
+	toward_ = target;
+	if (another) {
+		toName_ = true;
+		arrival_ = {};
+		over_ = false;
+	}
+	return another;
+}
+
+bool Hold::Names() { return std::exchange(toName_, false); }
+
+SteerKeys::Arrival::Step Hold::Near(const Entity&, double distance, double reach) { return arrival_.Look(distance, reach); }
+
+// ---- S ----
+
+Hold::From Hold::Flee(bool enemies, const Entity* target) {
+	if (enemies) {
+		fled_ = true;
+		return std::exchange(over_, false) ? From::Again : From::Enemies;
+	}
+	if (over_) return From::Nothing;
+	// It backs away from the target, whatever that is. One that began by getting away from enemies ends when
+	// they are gone, unless the target is the enemy that was left behind.
+	return target && (!fled_ || target->kind == EntityRadar::Kind::Enemy) ? From::Target : From::NoEnemies;
+}
+
+bool Hold::Answers() { return !std::exchange(answered_, true); }
+
+Hold::Refusal Hold::Refused(Position player, bool newlyShut, uint64_t now) {
+	refusedAt_ = player;
+	if (newlyShut && ++refusals_ < MaxRefusals) return Refusal::Round;
+	refusals_ = 0;
+	waitUntil_ = now + RefusedMs;
+	return std::exchange(saidRefused_, true) ? Refusal::Stand : Refusal::Cornered;
+}
+
+void Hold::At(Position player) {
+	if (std::hypot(player.x - refusedAt_.x, player.y - refusedAt_.y) < BackAway::Course::CorneredAgain) return;
+	refusals_ = 0;
+	saidRefused_ = false;
+}
+}

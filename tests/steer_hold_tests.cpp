@@ -1,0 +1,146 @@
+#include "steer_hold.h"
+#include "test_support.h"
+
+using namespace D2RAccess;
+using namespace D2RAccess::SteerHold;
+using Do = Turn::Do;
+using Step = SteerKeys::Arrival::Step;
+
+namespace {
+Entity Thing(uint32_t id, EntityRadar::Kind kind = EntityRadar::Kind::Enemy, Position at = {100, 100}) {
+	Entity entity;
+	entity.kind = kind;
+	entity.unit = kind == EntityRadar::Kind::Enemy ? 1 : 2;
+	entity.id = id;
+	entity.position = at;
+	return entity;
+}
+
+// The keyboard's update round the hold: the keys, what else has the character, and what the service does
+// with the answer.
+struct Play {
+	Hold hold;
+	Keys down, before;
+	Now now{.session = 1, .level = 2};
+	int halts = 0;
+	bool fightHeld = false;
+
+	Turn Update() {
+		const Keys pressed{.arrows = down.arrows && !before.arrows, .toward = down.toward && !before.toward, .away = down.away && !before.away};
+		before = down;
+		const bool arrows = hold.Update(down, pressed) == Key::Arrows;
+		if (hold.GaveBack() && fightHeld) now.owner = Owner::Fight;
+		if (arrows && now.owner == Owner::Hold) { ++halts; now.owner = Owner::Nobody; } // "arrow key", with a stop
+		const Turn turn = hold.Take(now);
+		if (turn.what == Do::LetGo) { now.owner = Owner::Nobody; halts += hold.Stand(); }
+		if (turn.what == Do::Take) now.owner = Owner::Hold;
+		return turn;
+	}
+	Turn Press(bool Keys::* key) { down.*key = true; return Update(); }
+	Turn Release(bool Keys::* key) { down.*key = false; return Update(); }
+	Turn Begins(Owner owner) { now.owner = owner; return Update(); }
+};
+
+void WhoHasIt() {
+	{
+		Play play;
+		const Turn first = play.Press(&Keys::away);
+		Check(first.what == Do::Take && first.pressed && first.begin && play.hold.Doing() == Key::Away, "a key pressed has the character");
+		Check(play.Update().what == Do::Nothing, "and keeps it");
+		play.hold.Ordered();
+		Check(play.Release(&Keys::away).what == Do::LetGo && play.halts == 1, "come up, the character is stopped");
+		Check(play.Update().what == Do::Nothing && play.halts == 1, "once");
+	}
+	{
+		Play play;
+		play.Press(&Keys::toward);
+		const Turn other = play.Press(&Keys::away);
+		Check(other.what == Do::Take && other.begin && play.hold.Doing() == Key::Away, "the other key takes over");
+		const Turn back = play.Release(&Keys::away);
+		Check(back.what == Do::Take && !back.pressed && back.begin && play.hold.Doing() == Key::Toward, "and gives it back");
+	}
+	{
+		Play play;
+		play.Press(&Keys::away);
+		Check(play.Begins(Owner::Other).what == Do::Nothing, "what was pressed after the key is waited for");
+		const Turn resumed = play.Begins(Owner::Nobody);
+		Check(resumed.what == Do::Take && !resumed.begin, "then the key resumes, not from the start");
+		play.Begins(Owner::Other);
+		play.Release(&Keys::away);
+		Check(play.now.owner == Owner::Other, "one that comes up meanwhile disturbs nothing");
+		Check(play.Press(&Keys::away).what == Do::Take && play.hold.Stand(), "pressed again it takes over, and what walked is to be stopped");
+	}
+	{
+		Play play{.fightHeld = true};
+		play.Begins(Owner::Fight);
+		play.Press(&Keys::away);
+		play.Release(&Keys::away);
+		play.Update();
+		Check(play.now.owner == Owner::Fight, "a fight cut short goes on when the key comes up");
+	}
+	{
+		Play play;
+		play.Press(&Keys::away);
+		play.hold.Drop();
+		play.now.owner = Owner::Nobody;
+		Check(play.Update().what == Do::Nothing && play.Update().what == Do::Nothing, "after the stop key a held key does nothing");
+		play.Release(&Keys::away);
+		Check(play.Press(&Keys::away).what == Do::Take, "until it is pressed again");
+	}
+}
+
+void Toward() {
+	Hold hold;
+	Check(hold.Follow(Thing(1)) && hold.Names() && !hold.Names(), "a target is named once");
+	Check(!hold.Follow(Thing(1, EntityRadar::Kind::Enemy, {90, 90})), "wherever it goes");
+	Check(hold.Near(Thing(1), 2, 3) == Step::Arrived && hold.Near(Thing(1), 2, 3) == Step::Stay, "its arrival is told once");
+	hold.End();
+	Check(hold.Over() && hold.Follow(Thing(2)) && !hold.Over() && hold.Names(), "another one is walked to from then on");
+	Check(hold.Near(Thing(2), 2, 3) == Step::Arrived, "and arrived at");
+}
+
+void Away() {
+	using From = Hold::From;
+	using Refusal = Hold::Refusal;
+	const auto chest = Thing(9, EntityRadar::Kind::Object), beast = Thing(1);
+	{
+		Hold hold;
+		Check(hold.Answers() && !hold.Answers(), "the first thing said answers the key");
+		Check(hold.Flee(true, &chest) == From::Enemies, "enemies are what it gets away from");
+		Check(hold.Flee(false, &beast) == From::Target, "then the enemy left behind");
+		Check(hold.Flee(false, &chest) == From::NoEnemies && hold.Flee(false, nullptr) == From::NoEnemies, "but nothing else after enemies");
+		hold.End();
+		Check(hold.Flee(false, nullptr) == From::Nothing, "told once");
+		Check(hold.Flee(true, nullptr) == From::Again && hold.Flee(true, nullptr) == From::Enemies, "they come back and it goes on");
+	}
+	{
+		Hold hold;
+		Check(hold.Flee(false, &chest) == From::Target, "with no enemy from the start it is the target, whatever that is");
+	}
+	{
+		Hold hold;
+		Check(hold.Refused({50, 50}, true, 1000) == Refusal::Round && hold.Refused({50, 50}, true, 2000) == Refusal::Round, "a way refused is gone round");
+		Check(hold.Refused({50, 50}, true, 3000) == Refusal::Cornered && hold.Waits(4999) && !hold.Waits(5000), "three times, then it is cornered for a while");
+		Check(hold.Refused({50, 50}, false, 6000) == Refusal::Stand, "which is told once");
+		hold.At({53, 50});
+		Check(hold.Refused({53, 50}, false, 9000) == Refusal::Stand, "while it stays about there");
+		hold.At({60, 50});
+		Check(hold.Refused({60, 50}, false, 12000) == Refusal::Cornered, "and again elsewhere");
+	}
+}
+
+void Unread() {
+	Hold hold;
+	Check(!hold.Unread(1000) && !hold.Unread(2900) && hold.Unread(3000), "the world unread for two seconds is told");
+	hold.End();
+	Check(!hold.Unread(3200), "once");
+}
+}
+
+int main() {
+	WhoHasIt();
+	Toward();
+	Away();
+	Unread();
+	Passed();
+}
