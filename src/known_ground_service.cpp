@@ -4,14 +4,18 @@
 #include "corpse_memory.h"
 #include "crossing_memory.h"
 #include "generated/level_flags.h"
+#include "jump_service.h"
 #include "keyboard_service.h"
 #include "known_ground.h"
 #include "level_memory.h"
+#include "map_survey_service.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_world.h"
 #include "party_trail.h"
 #include "play_scene.h"
+#include "screen_reader.h"
+#include "speech_strings.h"
 #include "terrain_service.h"
 #include "zone_transitions.h"
 
@@ -134,6 +138,31 @@ void AddTarget(const Lifecycle& state, const EntityRadar::Entity& target, Positi
 		KnownGround::Add({*crossing, margin}, rooms, known);
 }
 
+// Where to explore for a way to a target that unknown ground may be in the way of; none when no exploring
+// would help, as far as the player can tell, or nothing unexplored can be entered.
+std::optional<MapSurvey::Landmark> Hint(const Lifecycle& state, const EntityRadar::Entity& target, const std::optional<LevelRoute::Area>& border) {
+	Radar::World world;
+	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return std::nullopt;
+	auto ground = Survey(state, world.player, false, true, GetTickCount64());
+	const auto* map = LevelMemory::Remember(state, world);
+	const auto goal = LevelMemory::GoalOf(state, target, border);
+	if (ground.verdict != KnownGround::Verdict::Limited || !map || !goal) return std::nullopt;
+	KnownGround::AddLandings(LevelMemory::Links(state), ground.rooms, ground.known);
+	const auto guess = map->Veiled(KnownGround::Unknown(ground.rooms, ground.known), LevelRoute::Ground::Unseen, map->Revision());
+	if (!KnownGround::MayLeadOn(LevelMemory::ReachOn(state, guess, world), *goal)) return std::nullopt;
+	std::vector<MapSurvey::Landmark> places;
+	Ids enterable, own;
+	if (!JumpService::Unexplored(state, places, enterable)) return std::nullopt;
+	AddTarget(state, target, world.player, ground.rooms, own);
+	std::vector<Room> offered;
+	for (const auto& room : ground.rooms)
+		if (enterable.contains(room.id) && !own.contains(room.id)
+			&& std::any_of(places.begin(), places.end(), [&](const auto& place) { return place.entity.placeId == room.id; })) offered.push_back(room);
+	const auto nearest = KnownGround::Nearest(target.position, offered);
+	if (!nearest) return std::nullopt;
+	return *std::find_if(places.begin(), places.end(), [&](const auto& place) { return place.entity.placeId == *nearest; });
+}
+
 std::optional<Position> Standing() {
 	const auto state = NativeActions::ReadMoveState();
 	if (!state.read) return std::nullopt;
@@ -220,6 +249,31 @@ void Limit(const Lifecycle& state, Radar::World& world, const Play::Errand& erra
 	if (errand.begins)
 		AsyncLog::InfoF(g_context, "[known] a walk on level %d: %s, %zu of %zu rooms unknown, %zu explored", state.level,
 			KnownGround::Name(ground.verdict), unknown, ground.rooms.size(), ground.explored.size());
+}
+
+std::optional<Ids> Enterable(const Lifecycle& state, const Radar::World& world) {
+	auto ground = Survey(state, world.player, false, true, GetTickCount64());
+	const auto* map = LevelMemory::Remember(state, world);
+	if (ground.verdict != KnownGround::Verdict::Limited || !map) return std::nullopt;
+	KnownGround::AddLandings(LevelMemory::Links(state), ground.rooms, ground.known);
+	const auto reach = LevelMemory::ReachOn(state,
+		map->Veiled(KnownGround::Unknown(ground.rooms, ground.known), LevelRoute::Ground::Hidden, map->Revision()), world);
+	Ids enterable;
+	for (const auto& room : ground.rooms)
+		if (KnownGround::Enterable(reach, room, ground.known.contains(room.id))) enterable.insert(room.id);
+	return enterable;
+}
+
+void SayNoWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target, const std::optional<LevelRoute::Area>& border) {
+	std::string text = Play::Format(Strings::Current().walkNoRoute, Play::NameOf(target).c_str());
+	// Only a walk that was held to known ground is helped by knowing more of it.
+	const auto hint = world.view && target.kind != EntityRadar::Kind::Player ? Hint(state, target, border) : std::nullopt;
+	if (hint) {
+		text += ". " + MapSurveyService::Worded(*hint);
+		JumpService::Suggest(state, hint->entity.placeId);
+	}
+	AsyncLog::InfoF(g_context, "[known] %s", text.c_str());
+	ScreenReader::Speak(text, true);
 }
 
 void Forget(int level) {

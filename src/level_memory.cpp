@@ -212,12 +212,14 @@ const LevelRoute::Reach* Reached(const Lifecycle& state, const Radar::World& wor
 }
 
 namespace {
-bool CutOff(const LevelRoute::Reach& reach, const Lifecycle& state, const Entity& target) {
-	const auto goal = GoalOf(state, target);
+bool CutOff(const LevelRoute::Reach& reach, const Lifecycle& state, const Entity& target,
+	const std::optional<LevelRoute::Area>& border = std::nullopt) {
+	const auto goal = GoalOf(state, target, border);
 	return goal && reach.Within(*goal) == LevelRoute::Reach::Answer::CutOff;
 }
 }
-std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const Entity& target) {
+std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const Entity& target, const std::optional<LevelRoute::Area>& border) {
+	if (border) return NativeRooms::Bounds{border->minX, border->minY, border->maxX + 1, border->maxY + 1};
 	if (target.kind == EntityRadar::Kind::Room) {
 		// A room is walked into, not up to: any of its ground will do.
 		const auto* graph = Rooms(state);
@@ -232,9 +234,9 @@ std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const Entity& 
 	const int x = static_cast<int>(std::lround(target.position.x)), y = static_cast<int>(std::lround(target.position.y));
 	return NativeRooms::Bounds{x - within, y - within, x + within + 1, y + within + 1};
 }
-bool CutOff(const Lifecycle& state, const Radar::World& world, const Entity& target) {
+bool CutOff(const Lifecycle& state, const Radar::World& world, const Entity& target, const std::optional<LevelRoute::Area>& border) {
 	const auto* reach = Reached(state, world);
-	return reach && CutOff(*reach, state, target);
+	return reach && CutOff(*reach, state, target, border);
 }
 
 namespace {

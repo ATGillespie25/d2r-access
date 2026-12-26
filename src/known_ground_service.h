@@ -1,11 +1,15 @@
 #pragma once
 
+#include "entity_radar.h"
+#include "known_ground.h"
+#include "level_route.h"
 #include "native_rooms.h"
 #include "play_lifecycle.h"
 #include "radar.h"
 
 #include <D2RLPlugin/api.h>
 
+#include <optional>
 #include <vector>
 
 // The ground walks may cross (known_ground.h), kept from the game: which rooms have been on the
@@ -27,6 +31,14 @@ void SetWalksUnseen(bool on);
 // so nothing on it leads the walk or turns it. Towards a player the walk may still head into it. The world
 // stays as it is when the walk is not limited, or when what is known could not be read, which is logged.
 void Limit(const Play::Lifecycle& state, Radar::World& world, const Play::Errand& errand);
+// The rooms a walk begun now could enter, explored ones among them, where `world`, as read, has the player.
+// Nothing when walks are not limited: then every room is as good as another.
+std::optional<KnownGround::Ids> Enterable(const Play::Lifecycle& state, const Radar::World& world);
+// Says that a walk in `world` has no way to `target`, or to anywhere on `border`. Where unknown ground may
+// be all that is in the way, the unexplored place to enter nearest the target follows, and the next H names
+// it (JumpService::Suggest).
+void SayNoWay(const Play::Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target,
+	const std::optional<LevelRoute::Area>& border);
 
 // The rooms of `level`, whose rooms are `rooms`, that friends have had on their screens this game.
 std::vector<NativeRooms::Room> FriendRooms(int level, const std::vector<NativeRooms::Room>& rooms);

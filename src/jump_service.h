@@ -1,10 +1,15 @@
 #pragma once
 
 #include "jump.h"
+#include "known_ground.h"
+#include "map_survey.h"
 #include "play_command.h"
 #include "play_lifecycle.h"
 
 #include <D2RLPlugin/api.h>
+
+#include <cstdint>
+#include <vector>
 
 // The jump keys in the game: each press makes the next thing of its kind the current target and says
 // it, or that there is none. The character stays where it is. UI thread only. docs/current-target.md
@@ -16,5 +21,11 @@ void Run(const Play::Lifecycle& state, Play::Command command);
 bool Step(const Play::Lifecycle& state, Jump::Kind kind, int delta);
 // The nearest, whatever was heard before and even when it is the target already; a step then goes on from it.
 bool Nearest(const Play::Lifecycle& state, Jump::Kind kind);
+// The unexplored places as H goes through them, and the rooms among all the level's that a walk can enter
+// now, none when walks are not limited. False when they could not be looked for.
+bool Unexplored(const Play::Lifecycle& state, std::vector<MapSurvey::Landmark>& places, KnownGround::Ids& enterable);
+// The next H names this room first, then goes on in the usual order; dropped by that press, on another
+// level, and when something else is chosen.
+void Suggest(const Play::Lifecycle& state, uint64_t room);
 void Reset() noexcept;
 }

@@ -810,6 +810,8 @@ std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Sou
 	return text;
 }
 
+std::string Worded(const MapSurvey::Landmark& landmark) { return Said(landmark); }
+
 bool ReachFilter() { return g_reachFilter.load(); }
 bool TownNpcsEverywhere() { return g_townNpcsEverywhere.load(); }
 void SetTownNpcsEverywhere(bool on) { g_townNpcsEverywhere = on; }

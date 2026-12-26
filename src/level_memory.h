@@ -72,10 +72,13 @@ bool Limit(const Lifecycle& state, Radar::World& world, const LevelRoute::View::
 // The ground got to on foot from where the player stands, and with the pads' ways as well.
 const LevelRoute::Reach* Reached(const Lifecycle& state, const Radar::World& world);
 const LevelRoute::Reach* PadReached(const Lifecycle& state, const Radar::World& world);
-bool CutOff(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target);
-// The cells, max exclusive, on which a walk counts as at a thing or in a room; none for a room that is not
-// of the level.
-std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const EntityRadar::Entity& target);
+// `border`: the target is crossed anywhere on this edge.
+bool CutOff(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target,
+	const std::optional<LevelRoute::Area>& border = std::nullopt);
+// The cells, max exclusive, on which a walk counts as at a thing, on a border or in a room; none for a room
+// that is not of the level.
+std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const EntityRadar::Entity& target,
+	const std::optional<LevelRoute::Area>& border = std::nullopt);
 // The ground got to on another map of the level, on foot and through the pads. Nothing of it is kept.
 LevelRoute::Reach ReachOn(const Lifecycle& state, const LevelRoute::Memory& map, const Radar::World& world);
 LevelRoute::Pads* PadsOf(const Lifecycle& state);

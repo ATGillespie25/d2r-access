@@ -9,6 +9,7 @@
 #include "combat_target.h"
 #include "current_target.h"
 #include "hand_notice.h"
+#include "known_ground_service.h"
 #include "level_areas.h"
 #include "level_memory.h"
 #include "level_route.h"
@@ -347,12 +348,8 @@ Progress Advance(const Lifecycle& state, const Scene& scene, const Entity& targe
 bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border = std::nullopt) {
 	if (Distance(scene.world.player, target.position) <= reach) return false;
-	if (border) {
-		const auto* known = LevelMemory::Reached(state, scene.world);
-		return known && known->Within({border->minX, border->minY, border->maxX + 1, border->maxY + 1}) == LevelRoute::Reach::Answer::CutOff;
-	}
-	if (target.kind != EntityRadar::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
-	return LevelMemory::CutOff(state, scene.world, target);
+	if (!border && target.kind != EntityRadar::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
+	return LevelMemory::CutOff(state, scene.world, target, border);
 }
 
 // A walk to an area border heads for its crossing as the beacon does, or for the
@@ -407,7 +404,7 @@ bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char*
 			AsyncLog::InfoF(g_context, "[keyboard] walk: not begun, no way on foot from %.0f,%.0f to %s at %.0f,%.0f%s",
 				scene.world.player.x, scene.world.player.y, target.name.c_str(), leg.position.x, leg.position.y,
 				border ? ", no crossing known on its edge" : "");
-			ScreenReader::Speak(Format(Strings::Current().walkNoRoute, Play::NameOf(target).c_str()), true);
+			KnownGroundService::SayNoWay(state, scene.world, target, border);
 			return false;
 		}
 		leg = *first;
@@ -605,7 +602,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		AsyncLog::InfoF(g_context, "[keyboard] walk: no way on foot from %.0f,%.0f to %s at %.0f,%.0f",
 			scene.world.player.x, scene.world.player.y, name.c_str(), g_target.position.x, g_target.position.y);
 		End("no way", true);
-		ScreenReader::Speak(Format(strings.walkNoRoute, name.c_str()), true);
+		KnownGroundService::SayNoWay(state, scene.world, g_target, g_border);
 		return std::nullopt;
 	}
 	const Progress progress = Advance(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, now);
@@ -664,7 +661,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		break;
 	case Progress::NoRoute:
 		End("no route", true);
-		ScreenReader::Speak(Format(strings.walkNoRoute, name.c_str()), true);
+		KnownGroundService::SayNoWay(state, scene.world, g_target, g_border);
 		break;
 	case Progress::NotTaken:
 		End("the game takes no orders", false);

@@ -4,6 +4,7 @@
 #include "combat_target.h"
 #include "explore_goal.h"
 #include "ground_items.h"
+#include "known_ground_service.h"
 #include "level_memory.h"
 #include "map_survey_service.h"
 #include "movement_service.h"
@@ -21,6 +22,7 @@
 #include <optional>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace D2RAccess::JumpService {
@@ -31,6 +33,10 @@ using Play::Lifecycle;
 
 const D2RL::PluginContext* g_context = nullptr;
 Jump::Pass g_pass;
+// The unexplored place a refused walk named, for the next H to name first (Suggest).
+struct Suggested { uint64_t session = 0, room = 0, chosenMs = 0; int level = 0; };
+std::optional<Suggested> g_suggested;
+uint64_t ChosenMs(const CurrentTarget::Tracked* held) { return held ? held->chosenMs : 0; }
 
 const char* None(Kind kind) {
 	const auto& strings = Strings::Current();
@@ -54,9 +60,10 @@ bool Enemies(const Lifecycle& state, std::vector<Landmark>& found) {
 	return true;
 }
 
-// The unexplored places in the order a sighted player goes to them, fewest rooms away first. False
-// when the way there could not be looked for.
-bool Unexplored(const Lifecycle& state, std::vector<Landmark>& found) {
+// The unexplored places in the order a sighted player goes to them: those that can be entered now first,
+// and of either part the fewest rooms away. `enterable`: the rooms a walk can enter now, empty when walks
+// are not limited. False when the way there could not be looked for.
+bool InOrder(const Lifecycle& state, std::vector<Landmark>& found, KnownGround::Ids& enterable) {
 	Play::Scene scene;
 	const auto* graph = LevelMemory::Rooms(state);
 	if (!graph || !Play::Look(state, scene, false)) return false;
@@ -73,10 +80,16 @@ bool Unexplored(const Lifecycle& state, std::vector<Landmark>& found) {
 		roomsAway.emplace();
 		for (const auto& choice : ExploreGoal::Ranked(*graph, scene.grid, explored, player, cutOff)) roomsAway->push_back(graph->rooms[choice.room].id);
 	}
+	if (const auto known = KnownGroundService::Enterable(state, scene.world)) {
+		enterable = *known;
+		if (roomsAway) std::stable_partition(roomsAway->begin(), roomsAway->end(), [&](uint64_t id) { return enterable.contains(id); });
+		// Those past teleport pads keep the order they are listed in.
+		std::stable_partition(found.begin(), found.end(), [&](const Landmark& place) { return enterable.contains(place.entity.placeId); });
+	}
 	const size_t listed = found.size();
 	found = Jump::InOrderToExplore(std::move(found), roomsAway, cutOff, leaveOut);
-	AsyncLog::InfoF(g_context, "[jump] unexplored: %zu of %zu listed; %zu rooms, %zu explored, %zu given up, %zu not walked to", found.size(), listed,
-		graph->rooms.size(), explored.size(), MovementService::GivenUp().size(), cutOff.size());
+	AsyncLog::InfoF(g_context, "[jump] unexplored: %zu of %zu listed; %zu rooms, %zu explored, %zu given up, %zu not walked to, %zu to enter", found.size(), listed,
+		graph->rooms.size(), explored.size(), MovementService::GivenUp().size(), cutOff.size(), enterable.size());
 	return true;
 }
 
@@ -88,7 +101,19 @@ bool Gather(const Lifecycle& state, Kind kind, std::vector<Landmark>& found) {
 	const bool filter = kind == Kind::Loot && GroundItems::LootFilter::Active();
 	for (auto& landmark : known)
 		if (Jump::Offers(kind, landmark.entity) && !(filter && landmark.entity.filtered)) found.push_back(std::move(landmark));
-	return kind != Kind::Unexplored || Unexplored(state, found);
+	KnownGround::Ids enterable;
+	return kind != Kind::Unexplored || InOrder(state, found, enterable);
+}
+
+// Puts the place a refused walk named first, once, unless something else was chosen since.
+void PutSuggested(const Lifecycle& state, std::vector<Landmark>& found, const CurrentTarget::Tracked*& held) {
+	const auto suggested = std::exchange(g_suggested, std::nullopt);
+	if (!suggested || suggested->session != state.session || suggested->level != state.level || (held && held->chosenMs != suggested->chosenMs)) return;
+	const auto place = std::find_if(found.begin(), found.end(), [&](const Landmark& landmark) { return landmark.entity.placeId == suggested->room; });
+	if (place == found.end()) return;
+	std::rotate(found.begin(), place, place + 1);
+	g_pass.Clear();
+	held = nullptr;
 }
 
 void LogEnemy(const EntityRadar::Entity& entity) {
@@ -107,9 +132,10 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 		ScreenReader::Speak(strings.unavailable, true);
 		return false;
 	}
+	const auto* held = fromTarget ? TargetService::Held().Get() : nullptr; // after the look, which can let go of it
+	if (kind == Kind::Unexplored) PutSuggested(state, found, held);
 	std::vector<const EntityRadar::Entity*> things;
 	for (const auto& landmark : found) things.push_back(&landmark.entity);
-	const auto* held = fromTarget ? TargetService::Held().Get() : nullptr; // after the look, which can let go of it
 	const auto pick = g_pass.Step(kind, state.session, state.level, things, held, delta, GetTickCount64());
 	if (!pick) {
 		AsyncLog::InfoF(g_context, "[jump] kind %d: none", static_cast<int>(kind));
@@ -149,9 +175,20 @@ void Run(const Lifecycle& state, Play::Command command) {
 bool Step(const Lifecycle& state, Kind kind, int delta) { return Go(state, kind, delta, true); }
 bool Nearest(const Lifecycle& state, Kind kind) {
 	g_pass.Clear();
+	g_suggested.reset();
 	return Go(state, kind, 1, false);
+}
+bool Unexplored(const Lifecycle& state, std::vector<Landmark>& places, KnownGround::Ids& enterable) {
+	places.clear();
+	std::vector<Landmark> known;
+	if (!MapSurveyService::Known(known)) return false;
+	std::copy_if(known.begin(), known.end(), std::back_inserter(places), [](const Landmark& place) { return Jump::Offers(Kind::Unexplored, place.entity); });
+	return InOrder(state, places, enterable);
+}
+void Suggest(const Lifecycle& state, uint64_t room) {
+	g_suggested = Suggested{state.session, room, ChosenMs(TargetService::Held().Get()), state.level};
 }
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }
-void Reset() noexcept { g_pass.Clear(); }
+void Reset() noexcept { g_pass.Clear(); g_suggested.reset(); }
 }
