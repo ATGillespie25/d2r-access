@@ -15,8 +15,7 @@
 //                            tooltip, and the readers read the cursor as they
 //                            read the controller's focus (NativeUi::SetCursor).
 //   A, D                     left click, right click, where the cursor is (the
-//                            user, 2026-09-27: A and D in a menu, as A and W
-//                            are the two hands in play). With Shift or Ctrl
+//                            user, 2026-09-27: A and D in a menu). With Shift or Ctrl
 //                            held the game sees the click with it: Shift + left
 //                            click equips, Ctrl + left click sells, moves or
 //                            drops (the game's own hints say which).

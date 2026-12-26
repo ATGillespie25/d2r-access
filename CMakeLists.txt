@@ -294,6 +294,9 @@ add_library(d2r-access SHARED
 	src/act_service.cpp
 	src/act_watch.cpp
 	src/act_outcome.cpp
+	src/walk_leg.cpp
+	src/steer_service.cpp
+	src/back_away.cpp
 	src/walk_orders.cpp
 	src/movement_service.cpp
 	src/combat_service.cpp
@@ -818,6 +821,11 @@ if(BUILD_TESTING)
 	# What came of an order given to the game, by the signs read of it.
 	d2r_test(act-outcome-tests tests/act_outcome_tests.cpp src/act_outcome.cpp)
 	add_test(NAME act-outcome COMMAND act-outcome-tests)
+	d2r_test(steer-keys-tests tests/steer_keys_tests.cpp)
+	add_test(NAME steer-keys COMMAND steer-keys-tests)
+	# Where S backs away to, and that it holds steady: whole chases on small maps.
+	d2r_test(back-away-tests tests/back_away_tests.cpp src/back_away.cpp src/auto_walk.cpp src/beacon.cpp src/combat_target.cpp src/entity_radar.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/spoken_direction.cpp)
+	add_test(NAME back-away COMMAND back-away-tests)
 	d2r_test(jump-tests tests/jump_tests.cpp src/jump.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/native_level_exits.cpp src/native_memory.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME jump COMMAND jump-tests)
 	d2r_test(target-readout-tests tests/target_readout_tests.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)

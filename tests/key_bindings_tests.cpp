@@ -34,7 +34,10 @@ const Context InSkillList{.menu = true, .menuList = true, .skillList = true};
 struct Today { const char* id; Key key; Modifier modifier; Command play; Menu menu; };
 constexpr Today Layout[] = {
 	{"keyboard-attack", Key::A, Modifier::None, Command::Attack, Menu::ClickLeft},
-	{"keyboard-cast", Key::W, Modifier::None, Command::Cast, Menu::Nothing},
+	{"steer-toward", Key::W, Modifier::None, Command::Toward, Menu::Nothing},
+	{"steer-away", Key::S, Modifier::None, Command::Away, Menu::None},
+	{"steer-toward-shift", Key::W, Modifier::Shift, Command::Toward, Menu::Nothing},
+	{"steer-away-shift", Key::S, Modifier::Shift, Command::Away, Menu::None},
 	{"keyboard-target-next", Key::Tab, Modifier::None, Command::TargetNext, Menu::ListNext},
 	{"keyboard-target-previous", Key::Tab, Modifier::Shift, Command::TargetPrevious, Menu::ListPrevious},
 	{"jump-unexplored-next", Key::H, Modifier::None, Command::UnexploredNext, Menu::None},
@@ -109,7 +112,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 59 + 22, "every key registered today is in the tables");
+	Check(all.size() == 62 + 22, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.
@@ -136,18 +139,18 @@ void TodaysKeysResolveAsTheyDid() {
 		const Verdict play = Press(row, InPlay);
 		Check(play.command == today.play && play.menu == Menu::None && play.kept == (today.play != Command::None), id + " in play");
 		Check(play.hold == (Play::IsHold(today.play) ? HoldChange::Begin : Play::IsOnce(today.play) ? HoldChange::Once : HoldChange::None),
-			id + " is held only to fight, and an act is done once a press");
+			id + " is held only to fight or walk, and an act is done once a press");
 		const Verdict menu = Press(row, InMenu);
 		Check(menu.menu == today.menu, id + " in a menu");
 		if (today.menu != Menu::None) Check(menu.kept, id + " is the menu's");
 		else if (row.where == Where::Anywhere || row.where == Where::Screens) Check(menu.kept && menu.command == today.play, id + " works in a menu as in play");
 		else Check(Games(menu), id + " is the game's in a menu");
-		Check(menu.hold != HoldChange::Begin, id + " starts no fight in a menu");
+		Check(menu.hold != HoldChange::Begin, id + " begins no hold in a menu");
 		Check(Games(Press(row, {.cinematic = true, .playing = true})), id + " is the game's in a cinematic");
 	}
 	for (const char* id : {"keyboard-target-next", "keyboard-target-previous"})
 		Check(Games(Press(Find(id), {.menu = true})), "Tab is the game's in a menu with the list setting off");
-	for (const char* id : {"keyboard-attack", "keyboard-cast"})
+	for (const char* id : {"keyboard-attack", "steer-toward"})
 		Check(Press(Find(id), InMenu).hold == HoldChange::Track, "a fighting key held in a menu clicks once");
 	for (const char* id : {"keyboard-read-first", "keyboard-read-last", "keyboard-compare-item", "keyboard-compare-equipped"}) {
 		const Verdict jump = Press(Find(id), {.menu = true, .controlShift = true});

@@ -108,7 +108,9 @@ package). The full lists are in the package's `README.html`, and in
 | — | Alt+Q / Alt+C | Quest log / character screen, open or shut |
 | — | Alt+S / Alt+A | The list of skills for the right / left hand, open or shut. In a menu, sort / left click with Alt |
 | — | Alt+R | Run or walk |
-| — | A / W, held | Fight with the left / right skill: the enemy you chose, else the nearest; a buff or a summon is cast once where you stand |
+| — | W, held | Walk toward what you last chose, and stop beside it without using it. Let go to stop |
+| — | S, held | Back away from the enemies on screen, or from what you last chose when there are none; you hear the direction, or "Blocked" when there is no way. Let go to stop |
+| — | A, held | Fight with the left skill: the enemy you chose, else the nearest; a buff or a summon is cast once where you stand |
 | — | Shift+A, held | Attack in place with the left skill: no walking up, no falling back |
 | — | F1 to F8 | The game's skill keys; the mod says the skill when it changes |
 | LB / RB in the shared stash | Alt+Page Up / Down, Ctrl+Shift+Page Up / Down | Shared stash: previous / next page; ten pages back / forward |

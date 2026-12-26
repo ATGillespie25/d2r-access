@@ -9,7 +9,11 @@ using Play::Command;
 constexpr Row Table[] = {
 	{{"keyboard-attack", "Fight with the left skill (hold)", Key::A, Modifier::None}, Command::Attack, Where::Play, Menu::ClickLeft},
 	// The game's own W swaps weapons, so a menu does not let it through either.
-	{{"keyboard-cast", "Fight with the right skill (hold)", Key::W, Modifier::None}, Command::Cast, Where::Play, Menu::Nothing},
+	{{"steer-toward", "Walk toward the target (hold)", Key::W, Modifier::None}, Command::Toward, Where::Play, Menu::Nothing},
+	{{"steer-away", "Back away from the enemies (hold)", Key::S, Modifier::None}, Command::Away},
+	// Shift is down whenever a skill is cast in place: the held key goes on, and the game gets no W or S of it.
+	{{"steer-toward-shift", "Walk toward the target, with Shift down (hold)", Key::W, Modifier::Shift}, Command::Toward, Where::Play, Menu::Nothing},
+	{{"steer-away-shift", "Back away from the enemies, with Shift down (hold)", Key::S, Modifier::Shift}, Command::Away},
 	{{"keyboard-target-next", "Next monster", Key::Tab, Modifier::None}, Command::TargetNext, Where::Play, Menu::ListNext},
 	{{"keyboard-target-previous", "Previous monster", Key::Tab, Modifier::Shift}, Command::TargetPrevious, Where::Play, Menu::ListPrevious},
 	{{"jump-unexplored-next", "Target: next unexplored ground", Key::H, Modifier::None}, Command::UnexploredNext},

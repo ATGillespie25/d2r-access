@@ -8,7 +8,7 @@ Ported by hand from bladestorm360's 97cb7c4 (2026-11-01); not tested live.
   attack/reach. Active self states (an armour that also strikes back) are not
   attacks: Chilling Armor, Thunder Storm, Blade Shield, Blaze, Armageddon.
   `tools/gen_skill_attacks.py` makes `src/generated/skill_attacks.h`.
-- **A or W with a non-attack** (a buff, Werebear) casts once at the player's cell
+- **A with a non-attack** (a buff, Werebear) casts once at the player's cell
   (`NativeActions::SkillHere`): no scan, no target, no "No enemies". The game decides
   town, mana and form. A non-attack that needs an enemy (Blood Oath) casts at the
   one an attack would take ([current target](current-target.md#which-enemy-an-attack-means)), else says "No enemies".

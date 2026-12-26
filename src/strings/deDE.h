@@ -239,6 +239,7 @@ inline constexpr Table deDE {
 	.walkNoRoute = "Kein bekannter Weg, %s",
 	.retreatTo = "Rückzug zu %s",
 	.retreatEntrance = "dem Eingang",
+	.awayBlocked = "Blockiert",
 	.targetNone = "Keine Gegner",
 	.jumpNone = {"Kein unerkundetes Gebiet", "Keine Beute", "Keine Objekte", "Keine Ausgänge", "Keine Spieler", "Keine Stadtbewohner"},
 	.jumpStart = "Anfang",

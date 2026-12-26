@@ -2,9 +2,6 @@
 
 #include "act_watch.h"
 #include "async_log.h"
-#include "auto_walk.h"
-#include "beacon.h"
-#include "beacon_navigation.h"
 #include "beacon_service.h"
 #include "combat_target.h"
 #include "current_target.h"
@@ -23,6 +20,7 @@
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_service.h"
+#include "walk_leg.h"
 #include "walk_orders.h"
 #include "warp_guard.h"
 #include "zone_transitions.h"
@@ -56,8 +54,8 @@ using Play::TargetNow;
 using Play::UseReach;
 using Play::UseSteps;
 using Radar::Position;
-
-enum class Progress { Going, Arrived, Blocked, NoRoute, Unreadable, NotTaken };
+using WalkLeg::NoWay;
+using WalkLeg::Progress;
 
 // Policy, not game constants. Distances are collision subtiles.
 constexpr uint64_t ActMs = 200;       // how often a walk, a fight or a retreat looks again
@@ -82,10 +80,7 @@ std::optional<LevelRoute::Area> g_border; // a walk to an area border with no cr
 std::atomic<bool> g_retreatWay{true};      // Ctrl+S retreat-direction: a retreat's arrival says which way the way out is
 Position g_walkFrom;        // where a walk to the target began
 bool g_walkFromSet = false;
-AutoWalk::Walker g_walker;
-AutoWalk::Settings g_walk;
-constexpr int MaxReroutes = 3; // Policy: how often a refused walk plans again before it is said to be blocked
-int g_reroutes = 0;
+WalkLeg::Walk g_walk;
 std::vector<uint64_t> g_refused; // rooms an exploring walk gave up on, this level
 uint64_t g_nextAct = 0;
 uint64_t g_unreadSince = 0; // 0 while the world can be read
@@ -98,8 +93,7 @@ void SetRetreatWay(bool on) { g_retreatWay = on; }
 namespace {
 void CancelMovement(bool halt) noexcept {
 	g_mode = Mode::Idle;
-	g_walker.Stop();
-	g_reroutes = 0;
+	g_walk.Stop();
 	if (halt) (void)NativeActions::Halt();
 }
 }
@@ -117,8 +111,6 @@ bool Ready() {
 }
 
 namespace {
-Position g_orderFrom, g_lastOrder;
-bool g_ordered = false;
 constexpr uint64_t SweepMs = 500; // how often the floor and the markers left on it are looked at in play
 uint64_t g_nextSweep = 0;
 
@@ -247,114 +239,6 @@ void Sweep(const Lifecycle& state, uint64_t now) {
 
 
 namespace {
-// The way to a thing the loaded floor does not reach, over what the game has
-// shown of the level so far: `ahead` is as far along it as the loaded floor
-// goes. False when the remembered map has no way either.
-//
-// 2026-10-01, the Far Oasis, the walk to the Maggot Lair: from the rooms by
-// the lair the loaded floor reached it, 230-odd steps back south and round a
-// dune, and the walk turned south; two rooms south the lair's surroundings
-// were freed, the room graph's guess led north again, into the dead end under
-// the dune, and so on from 13:03 to 13:07 (orders north to y 4355, then south
-// to y 4402, over and over). The room graph still leads when the map has no way.
-constexpr uint64_t LedLogMs = 3000;     // how often the log says where the map leads
-constexpr uint64_t LedPlaceMs = 1000;   // a thing that moves is led to where it was, this long at most
-constexpr double LedPlaceDrift = 10;    // and no farther off than this: each new place is a search of the level
-uint64_t g_ledLog = 0, g_ledPlaceAt = 0;
-bool g_ledGuess = false;
-Position g_ledPlace{-1, -1};
-bool Led(const Lifecycle& state, const Scene& scene, const Entity& target, int margin, uint64_t now, Position& ahead, size_t& wayCells) {
-	const auto* memory = LevelMemory::Remember(state, scene.world);
-	if (!memory) return false;
-	if (now < g_ledPlaceAt || now - g_ledPlaceAt >= LedPlaceMs || Distance(target.position, g_ledPlace) > LedPlaceDrift) {
-		g_ledPlace = target.position;
-		g_ledPlaceAt = now;
-	}
-	const auto way = g_border ? LevelMemory::PlanWay(*memory, scene.world.player, *g_border, scene.world.bodyPattern)
-		: LevelMemory::PlanWay(*memory, scene.world.player, g_ledPlace, margin, scene.world.bodyPattern);
-	if (!LevelRoute::Ahead(way.path, scene.grid, ahead)) return false;
-	wayCells = way.path.size();
-	if (now < g_ledLog || now - g_ledLog >= LedLogMs || way.guess != g_ledGuess) {
-		g_ledLog = now;
-		g_ledGuess = way.guess;
-		AsyncLog::InfoF(g_context, "[keyboard] walk: led by the remembered map to %s at %.0f,%.0f: %zu cells from %.0f,%.0f, %s; now to %.0f,%.0f",
-			target.name.c_str(), target.position.x, target.position.y, way.path.size(), scene.world.player.x, scene.world.player.y,
-			way.guess ? "part of it ground not seen yet" : "all of it seen", ahead.x, ahead.y);
-	}
-	return true;
-}
-
-// One leg of a walk toward a thing, along the route the beacon would ping.
-Progress Advance(const Lifecycle& state, const Scene& scene, const Entity& target, double reach, uint64_t now) {
-	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
-	const int margin = Margin(target);
-	Beacon::Settings settings;
-	settings.arrivalDistance = reach;
-	// The scanner keeps terrain reachability. A retreat must also steer round
-	// monsters standing on that route, using the same route finder on live collision.
-	if (g_mode == Mode::Retreat) settings.layer = Radar::Layer::Movement;
-	Position destination = target.position;
-	const char* toward = "the thing itself";
-	Beacon::Route route;
-	size_t wayCells = 0;
-	double remaining = -1; // the whole walk's steps, for the walker's headway: the route's alone when it gets there
-	if (Steps(scene.grid, target.position, margin) < 0 && Led(state, scene, target, margin, now, destination, wayCells)) {
-		toward = "the way over the remembered map";
-		route = Beacon::FindRoute(scene.world, destination, settings);
-		remaining = static_cast<double>(wayCells);
-	} else {
-		const auto guidance = BeaconNavigation::Prepare(scene.world, target.position, LevelMemory::Rooms(state), nullptr, margin, &scene.grid);
-		if (!guidance.available) return Progress::Unreadable;
-		if (guidance.hasWaypoint) {
-			destination = guidance.waypoint;
-			toward = "the way into the next room";
-		} else {
-			destination = target.position;
-		}
-		route = Beacon::FindRoute(guidance.world, destination, settings);
-		if (guidance.hasWaypoint) remaining = static_cast<double>(route.path.size()) + Distance(destination, target.position);
-	}
-	if (route.path.empty()) {
-		// No cell the character can reach is nearer the place than its own.
-		AsyncLog::InfoF(g_context, "[keyboard] walk: no route from %.0f,%.0f to %.0f,%.0f (%s) for %s at %.0f,%.0f",
-			scene.world.player.x, scene.world.player.y, destination.x, destination.y,
-			toward, target.name.c_str(), target.position.x, target.position.y);
-		return Progress::NoRoute;
-	}
-	auto walking = g_walk;
-	walking.layer = settings.layer;
-	const auto step = g_walker.Tick(scene.world, route.path, now, walking, remaining);
-	if (step.event == AutoWalk::Event::Blocked) {
-		static constexpr const char* Stalls[] = {"", "no ground covered", "wandering round one spot", "no nearer"};
-		AsyncLog::InfoF(g_context, "[keyboard] walk: blocked, %s, at %.0f,%.0f, last order %.0f,%.0f, %.0f steps left (%s)",
-			Stalls[static_cast<int>(step.stall)], scene.world.player.x, scene.world.player.y,
-			g_walker.LastOrder().x, g_walker.LastOrder().y, remaining >= 0 ? remaining : static_cast<double>(route.path.size()), toward);
-		return Progress::Blocked;
-	}
-	if (step.event == AutoWalk::Event::Order) {
-		if (g_ordered && step.order.x == g_lastOrder.x && step.order.y == g_lastOrder.y && Distance(scene.world.player, g_orderFrom) < 1)
-			WalkOrders::LogStall(scene.world, step.order);
-		g_ordered = true;
-		g_lastOrder = step.order;
-		g_orderFrom = scene.world.player;
-		if (!WalkOrders::Order(state, scene.world, step.order, now)) return Progress::NotTaken;
-	}
-	return Progress::Going;
-}
-
-// No way on foot to a thing further off than `reach`: the loaded floor does not
-// get to it, and the remembered map shows it cut off.
-bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
-	const std::optional<LevelRoute::Area>& border = std::nullopt) {
-	if (Distance(scene.world.player, target.position) <= reach) return false;
-	if (border) {
-		const auto* known = LevelMemory::Reached(state, scene.world);
-		return known && known->Within({border->minX, border->minY, border->maxX + 1, border->maxY + 1}) == LevelRoute::Reach::Answer::CutOff;
-	}
-	if (target.kind != EntityRadar::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
-	return LevelMemory::CutOff(state, scene.world, target);
-}
-
 // A walk to an area border heads for its crossing as the beacon does, or for the
 // shared edge while none is known: the gap in a palisade is seldom at its middle.
 std::optional<LevelRoute::Area> BorderOf(const Lifecycle& state, const Radar::World& world, Entity& target, Mode mode) {
@@ -376,7 +260,7 @@ void Head(const Entity& heading, Mode mode, const char* reason, std::optional<En
 	g_orderedMs = GetTickCount64();
 	g_border.reset();
 	g_mode = mode;
-	g_walker.Start();
+	g_walk.Start();
 	g_nextAct = 0;
 	g_walkFromSet = false;
 	g_unreadSince = 0;
@@ -504,21 +388,6 @@ void WalkOn(const Lifecycle& state, uint64_t now) {
 }
 
 namespace {
-// A walk the game refused plans again round the cells blamed (WalkObstacles::Refusals),
-// a few times; false when it is to be said blocked.
-bool Reroute(const Scene& scene, uint64_t now) {
-	if (g_reroutes >= MaxReroutes || !g_walker.Ordered()) return false;
-	const auto order = g_walker.LastOrder();
-	const size_t added = LevelMemory::NoteRefusal(scene.world, order, now);
-	AsyncLog::InfoF(g_context, "[keyboard] walk: refused toward %.0f,%.0f from %.0f,%.0f: %zu cells newly shut (%zu kept), %s",
-		order.x, order.y, scene.world.player.x, scene.world.player.y, added, LevelMemory::Refusals(),
-		added ? "planning again" : "nothing new to plan round");
-	if (!added) return false;
-	++g_reroutes;
-	g_walker.Start();
-	return true;
-}
-
 // When a way out was last used (WarpGuard).
 std::atomic<uint64_t> g_warpUsedMs{0};
 // A way that takes the player elsewhere: a portal, stairs, a passage; a waypoint only opens its menu.
@@ -607,7 +476,10 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		ScreenReader::Speak(Format(strings.walkNoRoute, name.c_str()), true);
 		return std::nullopt;
 	}
-	const Progress progress = Advance(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, now);
+	// The scanner keeps terrain reachability. A retreat must also steer round
+	// monsters standing on that route, using the same route finder on live collision.
+	const Progress progress = g_walk.Advance(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, g_border,
+		g_mode == Mode::Retreat ? Radar::Layer::Movement : Radar::Layer::Terrain, now);
 	if (progress != Progress::Unreadable) g_unreadSince = 0;
 	switch (progress) {
 	case Progress::Arrived:
@@ -652,7 +524,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		}
 		break;
 	case Progress::Blocked:
-		if (Reroute(scene, now)) break;
+		if (g_walk.Reroute(scene, now)) break;
 		if (g_mode == Mode::Explore) {
 			// This room cannot be got into from here; the next ask tries another.
 			g_refused.push_back(g_target.placeId);
@@ -756,10 +628,14 @@ void BeginRetreat(const Lifecycle& state) {
 
 Mode CurrentMode() { return g_mode; }
 
-void StartFight() {
-	g_mode = Mode::Fight;
+namespace {
+void Lend(Mode mode) {
+	g_mode = mode;
 	g_nextAct = 0;
 }
+}
+void StartFight() { Lend(Mode::Fight); }
+void StartSteer() { Lend(Mode::Steer); }
 
 bool Due(uint64_t now) {
 	if (g_mode == Mode::Idle || now < g_nextAct) return false;

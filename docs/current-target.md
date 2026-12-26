@@ -8,8 +8,8 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 ## Who sets it, who reads it
 
 - **Set by** the scanner, the jump keys, a level's onward way of a detour, and, for lack of a target,
-  by A, W, a quick cast and F, which then name the nearest thing they took.
-- **Read by** Shift+Home, F, A and W, a quick cast, Teleport's own key, Home, and the scanner and
+  by A, a quick cast and F, which then name the nearest thing they took.
+- **Read by** Shift+Home, F, A, W, S, a quick cast, Teleport's own key, Home, and the scanner and
   the jump keys, which go on from it. The beacon is offered what the player pointed at, not what a key took
   by itself, and keeps its own lock ([beacon](beacon.md)).
 - **A walk, a use and a retreat** copy it as they set out: choosing something else on the way does
@@ -118,7 +118,7 @@ answer, and `[speech] silent` lines with kind `outcome` each one held back.
 
 ## Which enemy an attack means
 
-`CurrentTarget::Attack`, the same for A, W, a skill that needs an enemy, and a
+`CurrentTarget::Attack`, the same for A, a skill that needs an enemy, and a
 [quick cast](skill-hotkeys.md#quick-cast):
 
 - Going down, the key takes the enemy chosen when it is on screen, without a word. Else it takes the

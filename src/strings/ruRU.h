@@ -239,6 +239,7 @@ inline constexpr Table ruRU {
 	.walkNoRoute = "Нет известного пути, %s",
 	.retreatTo = "Отступление к %s",
 	.retreatEntrance = "месту входа",
+	.awayBlocked = "Путь закрыт",
 	.targetNone = "Врагов нет",
 	.jumpNone = {"Неисследованной местности нет", "Добычи нет", "Объектов нет", "Выходов нет", "Игроков нет", "Жителей нет"},
 	.jumpStart = "Начало",

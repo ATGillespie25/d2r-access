@@ -239,6 +239,7 @@ inline constexpr Table enUS {
 	.walkNoRoute = "No known way, %s",
 	.retreatTo = "Retreating to %s",
 	.retreatEntrance = "the entrance",
+	.awayBlocked = "Blocked",
 	.targetNone = "No enemies",
 	.jumpNone = {"No unexplored ground", "No loot", "No objects", "No exits", "No players", "No townsfolk"},
 	.jumpStart = "Start",

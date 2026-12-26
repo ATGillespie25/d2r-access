@@ -248,7 +248,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `key_bindings` | One row for each key of keyboard play, and `Resolve`: what a key means in play, in a menu, in a text, in a cinematic. Pure |
 | `service_keys` | The default keys of the services that answer their own, so that a test sees two that clash |
 | `typing_guard` | Whether the player is typing in play ([while a text is typed](keyboard-keys.md#while-a-text-is-typed)) |
-| `keyboard_service` | Carrying out what `Resolve` answers, the tick order of keyboard play, the held arrows, the weapon swap, the game and level the player is in |
+| `keyboard_service` | Carrying out what `Resolve` answers, the tick order of keyboard play, the weapon swap, the game and level the player is in |
 | `current_target`, `target_service` | The one thing chosen, whatever key chose it, and what becomes of it ([the current target](current-target.md)) |
 | `jump` | The jump keys' order: which things a key is for, what was heard, on, back and the ends. Pure |
 | `jump_service` | A jump in the game: gathers the things of one kind, chooses the target and says it. Never moves the character |
@@ -257,6 +257,9 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `act_outcome` | What counts as an order carried out, refused or taken over, for each kind of thing ([what came of it](current-target.md#what-came-of-it)). Pure |
 | `act_watch` | The one order last given to the game, until its outcome is said or it is replaced |
 | `movement_service` | What the character is doing (`Mode`): walking to the target, using, into unexplored ground, retreating, taking pads |
+| `steer_service`, `steer_keys` | The keys that walk while held, the arrows, W and S: which of them has the character, the walk toward the target and the walk away. `steer_keys` is pure |
+| `back_away` | Where S goes, which enemies count, and what keeps the choice steady ([toward and away](back-away.md)). Pure |
+| `walk_leg` | One walk to a thing, a leg at a time, past the loaded floor too: shared by the walks and by W |
 | `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, one-shot casts, the quick cast's aim |
 | `level_memory` | What was seen of the levels walked, and the searches over it |
@@ -264,7 +267,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |
 
-A fight sets the character walking only through `MovementService`, so one thing moves it at a time.
+A fight, W and S set the character walking only through `MovementService`, so one thing moves it at a time.
 A device adds bindings, not commands: a pad button posts to `KeyboardService::Post` what a key does. The typing
 guard sits with the keys, not in the queue, because a pad does not type.
 

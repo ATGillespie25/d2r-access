@@ -239,6 +239,7 @@ inline constexpr Table plPL {
 	.walkNoRoute = "Brak znanej drogi, %s",
 	.retreatTo = "Odwrót do: %s",
 	.retreatEntrance = "wejście",
+	.awayBlocked = "Zablokowane",
 	.targetNone = "Brak wrogów",
 	.jumpNone = {"Brak niezbadanego terenu", "Brak łupów", "Brak obiektów", "Brak wyjść", "Brak graczy", "Brak mieszkańców"},
 	.jumpStart = "Początek",

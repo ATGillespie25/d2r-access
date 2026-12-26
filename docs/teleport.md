@@ -4,7 +4,7 @@ How the game takes a Teleport, and how a blind player aims one.
 
 ## Toward the current target (2026-11-29)
 
-With Teleport in a hand, that hand's key (A left, W right) casts it once toward the
+With Teleport in the left hand, A casts it once toward the
 [current target](current-target.md), what the scanner named last or another key chose since, as Shift+Home walks there (an area border at its crossing, `BeaconService::PlaceBorder`): to
 the cell nearest it within `TeleportAim::AxisReach` (48 on either axis), in the player's room or
 one on its near list, where the player's body fits as the game tests it (`TeleportAim::Lands`: the

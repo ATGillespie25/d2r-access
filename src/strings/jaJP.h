@@ -239,6 +239,7 @@ inline constexpr Table jaJP {
 	.walkNoRoute = "既知の道なし、%s",
 	.retreatTo = "%s へ退却中",
 	.retreatEntrance = "入口",
+	.awayBlocked = "進めません",
 	.targetNone = "敵なし",
 	.jumpNone = {"未探索の場所なし", "戦利品なし", "オブジェクトなし", "出口なし", "プレイヤーなし", "住民なし"},
 	.jumpStart = "先頭",
