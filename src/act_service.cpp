@@ -64,7 +64,7 @@ void Begin(const Play::Lifecycle& state, bool inPlace, uint64_t now) {
 	case CurrentTarget::Act::Walk:    MovementService::WalkTo(state, target->entity, true); break;
 	case CurrentTarget::Act::Use:     MovementService::Use(state, target->entity, false); break;
 	case CurrentTarget::Act::Strike:
-		if (inPlace || CombatTarget::OnScreen(scene.world.player, target->entity.position)) CombatService::Strike(state, target->entity, inPlace, false, now);
+		if (inPlace || CombatTarget::OnScreen(scene.world.player, target->entity.position)) CombatService::Strike(target->entity, inPlace, false, now);
 		else MovementService::Approach(state, target->entity);
 		break;
 	case CurrentTarget::Act::Nearest: UseNearest(state, scene); break;

@@ -290,6 +290,8 @@ add_library(d2r-access SHARED
 	src/kill_notice.cpp
 	src/cast_service.cpp
 	src/skill_key_service.cpp
+	src/skill_assign.cpp
+	src/skill_assign_service.cpp
 	src/typing_guard.cpp
 	src/keyboard_console.cpp
 	src/teleport_probe.cpp
@@ -895,6 +897,8 @@ if(BUILD_TESTING)
 	add_test(NAME skill-aim COMMAND skill-aim-tests)
 	d2r_test(kill-watch-tests tests/kill_watch_tests.cpp src/kill_watch.cpp)
 	add_test(NAME kill-watch COMMAND kill-watch-tests)
+	d2r_test(skill-assign-tests tests/skill_assign_tests.cpp src/skill_assign.cpp)
+	add_test(NAME skill-assign COMMAND skill-assign-tests)
 	d2r_test(typing-guard-tests tests/typing_guard_tests.cpp src/typing_guard.cpp src/key_bindings.cpp)
 	target_link_libraries(typing-guard-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME typing-guard COMMAND typing-guard-tests)

@@ -285,7 +285,7 @@ void EndHold(const Lifecycle& state, const char* reason, uint64_t now) {
 }
 }
 
-void Strike(const Lifecycle& state, const Entity& enemy, bool inPlace, bool named, uint64_t now) {
+void Strike(const Entity& enemy, bool inPlace, bool named, uint64_t now) {
 	if (!MovementService::Ready()) return;
 	MovementService::End("strike", false);
 	Start(Hand::Left, now);

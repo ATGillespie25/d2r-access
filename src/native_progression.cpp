@@ -7,11 +7,13 @@
 #include "native_widgets.h"
 #include "native_skill_bar.h"
 #include "progression_text.h"
+#include "skill_assign_service.h"
 #include "speech_strings.h"
 
 #include <cstdio>
 #include <algorithm>
 #include <tuple>
+#include <utility>
 
 namespace D2RAccess::NativeProgression {
 namespace {
@@ -29,11 +31,13 @@ std::string ChildText(uintptr_t widget, std::string_view child) {
 	return Text(NativeWidgets::FindChild(widget, child));
 }
 
-// "Assigned to F1": the key a skill's icon shows it is bound to; "" when none.
+// "Assigned to Q": the key a skill is bound to, when its icon shows that it is; "" when none.
 std::string Binding(uintptr_t widget) {
 	const auto hotkey = NativeWidgets::FindChild(widget, "HotkeyText");
-	const auto binding = NativeUi::Visible(hotkey) ? ControllerText::Read(NativeWidgets::ReadText(hotkey)) : std::string{};
+	auto binding = NativeUi::Visible(hotkey) ? ControllerText::Read(NativeWidgets::ReadText(hotkey)) : std::string{};
 	if (binding.empty()) return {};
+	// The icon names the game's key, F1, and the skill keys are the player's to change.
+	if (const auto skill = NativeSkillIcons::Skill(widget)) if (auto key = SkillAssignService::KeyFor(*skill); !key.empty()) binding = std::move(key);
 	char phrase[200]{};
 	std::snprintf(phrase, sizeof(phrase), Strings::Current().assignedTo, binding.c_str());
 	return phrase;

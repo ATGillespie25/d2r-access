@@ -39,6 +39,7 @@
 #include "radar_ui.h"
 #include "screen_reader.h"
 #include "settings_menu.h"
+#include "skill_assign_service.h"
 #include "skill_key_service.h"
 #include "speech_strings.h"
 #include "steer_service.h"
@@ -350,6 +351,7 @@ void Tick(const D2RL::PluginContext* context) {
 	case Command::RunOrWalk:  RunOrWalk(context); break;
 	default: break;
 	}
+	SkillAssignService::Tick(context, g_skillList.load(), command, now);
 	Read(command, inPlay);
 	if (state.revision != g_revision) {
 		g_revision = state.revision;
@@ -426,7 +428,7 @@ void Tick(const D2RL::PluginContext* context) {
 	case Mode::Explore:
 	case Mode::Retreat: (void)MovementService::Walk(state, now); break;
 	// The enemy has come into view: from there on the blow finds its own way.
-	case Mode::Approach: if (const auto enemy = MovementService::Walk(state, now)) CombatService::Strike(state, *enemy, false, true, now); break;
+	case Mode::Approach: if (const auto enemy = MovementService::Walk(state, now)) CombatService::Strike(*enemy, false, true, now); break;
 	case Mode::Fight:
 		// The act key's blow is of the left hand's own skill.
 		if (!CombatService::StrikingOwn() || !SkillKeyService::Owes(Hand::Left)) CombatService::Fight(context, state, now);
@@ -464,6 +466,7 @@ void CancelAfterFault() noexcept {
 	JumpService::Reset();
 	CombatService::Clear();
 	SkillKeyService::Clear();
+	SkillAssignService::Reset();
 }
 
 void Unregister() {
@@ -487,6 +490,7 @@ void Unregister() {
 	TargetService::Reset();
 	CombatService::Reset();
 	SkillKeyService::Clear();
+	SkillAssignService::Reset();
 	JumpService::Reset();
 	MovementService::Reset();
 	LevelMemory::Reset();

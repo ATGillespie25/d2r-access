@@ -34,7 +34,7 @@ void Release(const Lifecycle& state, uint64_t now);
 // One blow of the left hand's own skill at `enemy`: walked up to first, or with `inPlace` struck at from
 // where the character stands. A skill that is no attack is cast once, at that target or not at all.
 // `named`: the player has just heard its name. Goes on by Fight, and ends by itself.
-void Strike(const Lifecycle& state, const EntityRadar::Entity& enemy, bool inPlace, bool named, uint64_t now);
+void Strike(const EntityRadar::Entity& enemy, bool inPlace, bool named, uint64_t now);
 // One blow is on its way, and whether it is Strike's.
 bool Striking();
 bool StrikingOwn();
