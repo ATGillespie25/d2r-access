@@ -1,0 +1,49 @@
+#include "kill_watch.h"
+#include "test_support.h"
+
+using namespace D2RAccess;
+using namespace D2RAccess::KillWatch;
+
+namespace {
+EntityRadar::Entity Enemy(uint32_t id) {
+	EntityRadar::Entity enemy;
+	enemy.kind = EntityRadar::Kind::Enemy;
+	enemy.id = id;
+	return enemy;
+}
+}
+
+int main() {
+	Watch watch;
+	Check(!watch.Due(1, 2, false, 1000) && !watch.Seen(true), "nothing struck, nothing watched");
+	watch.Struck(Enemy(7), 1, 2, 1000);
+	Check(!watch.Due(1, 2, false, 1100) && watch.Due(1, 2, false, 1000 + LookMs), "it is looked at after a moment");
+	Check(!watch.Due(1, 2, false, 1000 + LookMs + 16), "and not every update");
+	Check(!watch.Seen(false) && watch.Armed(), "alive, it is watched on");
+	Check(watch.Due(1, 2, false, 5000), "a late death is still looked for");
+	const auto dead = watch.Seen(true);
+	Check(dead && dead->id == 7, "a kill is told");
+	Check(!watch.Armed() && !watch.Seen(true), "once");
+
+	watch.Struck(Enemy(7), 1, 2, 1000);
+	Check(!watch.Due(1, 2, true, 3000) && watch.Armed(), "a fight that is running says it itself");
+	watch.Done(8);
+	Check(watch.Armed(), "another enemy's death is not this one's");
+	watch.Done(7);
+	Check(!watch.Due(1, 2, false, 3000), "a death the fight has said is not said again");
+
+	watch.Struck(Enemy(7), 1, 2, 1000);
+	watch.Struck(Enemy(9), 1, 2, 1500);
+	Check(watch.Due(1, 2, false, 2000) && watch.Seen(true)->id == 9, "the last enemy struck is the one watched");
+
+	watch.Struck(Enemy(7), 1, 2, 1000);
+	for (uint64_t now = 1250; now < 9000; now += 250) { watch.Struck(Enemy(7), 1, 2, now); (void)watch.Due(1, 2, false, now); }
+	Check(watch.Due(1, 2, false, 8750 + LongestMs - 1), "the time runs from the last strike");
+	Check(!watch.Due(1, 2, false, 8750 + LongestMs) && !watch.Armed(), "and then runs out");
+
+	watch.Struck(Enemy(7), 1, 2, 1000);
+	Check(!watch.Due(1, 3, false, 2000) && !watch.Armed(), "another level ends it");
+	watch.Struck(Enemy(7), 1, 2, 1000);
+	Check(!watch.Due(2, 2, false, 2000) && !watch.Armed(), "and so does another game");
+	Passed();
+}

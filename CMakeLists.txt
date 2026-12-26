@@ -285,6 +285,8 @@ add_library(d2r-access SHARED
 	src/play_requests.cpp
 	src/skill_cast_plan.cpp
 	src/hand_restore.cpp
+	src/skill_aim.cpp
+	src/kill_watch.cpp
 	src/typing_guard.cpp
 	src/keyboard_console.cpp
 	src/teleport_probe.cpp
@@ -872,6 +874,10 @@ if(BUILD_TESTING)
 	d2r_test(hand-restore-tests tests/hand_restore_tests.cpp src/hand_restore.cpp)
 	target_link_libraries(hand-restore-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME hand-restore COMMAND hand-restore-tests)
+	d2r_test(skill-aim-tests tests/skill_aim_tests.cpp src/skill_aim.cpp src/teleport_aim.cpp src/auto_walk.cpp src/radar_grid.cpp)
+	add_test(NAME skill-aim COMMAND skill-aim-tests)
+	d2r_test(kill-watch-tests tests/kill_watch_tests.cpp src/kill_watch.cpp)
+	add_test(NAME kill-watch COMMAND kill-watch-tests)
 	d2r_test(typing-guard-tests tests/typing_guard_tests.cpp src/typing_guard.cpp src/key_bindings.cpp)
 	target_link_libraries(typing-guard-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME typing-guard COMMAND typing-guard-tests)
