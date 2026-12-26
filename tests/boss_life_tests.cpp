@@ -1,6 +1,8 @@
 #include "boss_life.h"
 #include "test_support.h"
 
+#include <algorithm>
+
 using namespace D2RAccess::BossLife;
 namespace {
 std::vector<Reading> Andariel(int percent) { return {{7, "Andariel", percent}}; }
@@ -37,9 +39,39 @@ void Several() {
 	tracker.Reset();
 	Check(tracker.Followed().empty(), "a reset forgets every boss");
 }
+
+void WhoSaysADeath() {
+	std::vector<uint32_t> told;
+	const auto isTold = [&](uint32_t id) { return std::find(told.begin(), told.end(), id) != told.end(); };
+	const std::vector<Alert> dead{{"Andariel", 0, 7}}, none;
+	{
+		// The fight tells it at its next look.
+		Deaths deaths;
+		Check(deaths.Take(dead, isTold, 1000).empty(), "a death is left to the fight for a moment");
+		told = {7};
+		for (uint64_t now = 1200; now < 5000; now += 200) Check(deaths.Take(none, isTold, now).empty(), "which said it: it is not said again");
+		Check(Deaths{}.Take(dead, isTold, 6000).empty(), "nor when the fight was the first to see it");
+	}
+	{
+		// A friend's kill: nobody else tells it.
+		told.clear();
+		Deaths deaths;
+		Check(deaths.Take(dead, isTold, 1000).empty() && deaths.Take(none, isTold, 1200).empty(), "nobody has yet");
+		const auto said = deaths.Take(none, isTold, 1000 + Deaths::HoldMs);
+		Check(said.size() == 1 && said[0].id == 7 && said[0].percent == 0, "nobody did: it is said here");
+		Check(deaths.Take(none, isTold, 9000).empty(), "once");
+	}
+	{
+		Deaths deaths;
+		const auto said = deaths.Take({{"Rakanishu", 0, 1}, {"Bishibosh", 45, 2}}, isTold, 1000);
+		Check(said.size() == 1 && said[0].id == 2, "a step of another is not held with it");
+		deaths.Reset();
+		Check(deaths.Take(none, isTold, 9000).empty(), "another level or game forgets it");
+	}
+}
 }
 
 int main() {
-	Steps(); Several();
+	Steps(); Several(); WhoSaysADeath();
 	Passed();
 }

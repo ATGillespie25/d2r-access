@@ -67,6 +67,7 @@ bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand
 const CurrentTarget::Tracked* TargetNow(const Lifecycle&, const Scene&) { return &target; }
 bool SayAbsent(const CurrentTarget::Tracked&) { return false; }
 std::string NameOf(const Entity& entity) { return entity.name; }
+void SayRefused(const Entity& entity) { said = Format(Strings::Current().outcomeRefused, entity.name.c_str()); }
 }
 namespace D2RAccess::BeaconService {
 std::optional<LevelRoute::Area> PlaceBorder(uint32_t, uint64_t, int, const Radar::World&, Entity&) { return std::nullopt; }
@@ -171,6 +172,16 @@ void OnTheTarget() {
 	target.entity.unit = 4;
 	on.reset();
 	Check(Hop(Telekinesis, {.go = Go::Unit, .inPlace = true}) && on && on->first == NativeActions::Unit::Item && on->second == 5, "the skill is used on the item chosen");
+	// At a way out it would be taken past the guard against a second one, which can close the game.
+	for (const auto category : {EntityRadar::Category::Portal, EntityRadar::Category::Exit, EntityRadar::Category::Waypoint}) {
+		const bool takes = category != EntityRadar::Category::Waypoint;
+		target.entity.kind = EntityRadar::Kind::Exit;
+		target.entity.category = category;
+		target.entity.unit = 2;
+		on.reset();
+		Check(Hop(Telekinesis, {Go::Unit}) != takes && on.has_value() != takes, "it is not used on a portal or stairs, and is on a waypoint");
+		Check(said == (takes ? Play::Format(Strings::Current().outcomeRefused, "Den of Evil") : ""), "and the player hears that");
+	}
 	target.entity.unit = Entity::NoUnit;
 	on.reset();
 	Check(!Hop(Telekinesis, {Go::Unit}) && !on && said == Play::Format(Strings::Current().targetOutOfReach, "Den of Evil"), "a place has nothing to use it on, and that is said");

@@ -1,5 +1,6 @@
 #include "battle/skill_cast.h"
 #include "current_target.h"
+#include "first_answer.h"
 #include "teleport_aim.h"
 #include "test_support.h"
 
@@ -158,7 +159,7 @@ int main() {
 		Press(attack, holder, three, p);
 		Check(p.aim.at->entity.id == 3 && !p.aim.chosen, "and so does the next, without a word");
 		Press(attack, holder, {three[0], three[1]}, p, true, {3});
-		Check(p.aim.loss == Loss::Dead && p.aim.lost == "Quill Rat" && p.aim.at->entity.id == 1 && p.aim.chosen
+		Check(p.aim.loss == Loss::Dead && p.aim.lost == "Quill Rat" && p.aim.lostId == 3 && p.aim.at->entity.id == 1 && p.aim.chosen
 			&& holder.Get()->entity.id == 1, "the next one after a kill says the death and names the nearest");
 		Press(attack, holder, {three[1]}, p, false, {1});
 		Check(p.aim.loss == Loss::Dead && !p.aim.at && p.aim.stop && !holder.Get(), "set to stop, it says the death and goes at nobody");
@@ -216,6 +217,24 @@ int main() {
 		Check(!p.aim.at && p.aim.away == "Zombie", "a press with only an enemy off the screen says so");
 		Press(attack, holder, {three[0], Enemy(2, 45, "Zombie")}, p);
 		Check(p.aim.at && p.aim.at->entity.id == 1 && p.aim.chosen, "a press with another on screen takes that one, named");
+	}
+	{
+		// What the words of a hold do: the answer to its press cuts in, the rest waits.
+		FirstAnswer answer;
+		Check(!answer.Take(), "nothing pressed, nothing to answer");
+		answer.Pressed();
+		Check(answer.Take() && !answer.Take(), "the first words answer the press, the next are news");
+		answer.Pressed();
+		answer.Acted();
+		Check(!answer.Take(), "a press the game answered by a blow is answered: a death after it is news");
+	}
+	{
+		// Which way out a cast that names its target must not be sent at (cast_service.cpp).
+		const auto exit = [](EntityRadar::Category category) { Entity way = Thing(Kind::Exit, 5, {110, 100}, "Way", ObjectUnit); way.category = category; return way; };
+		Check(Warps(exit(EntityRadar::Category::Portal)) && Warps(exit(EntityRadar::Category::Exit)), "a portal and stairs take the player elsewhere");
+		Check(!Warps(exit(EntityRadar::Category::Waypoint)), "a waypoint opens its menu");
+		Check(!Warps(Thing(Kind::Object, 5, {110, 100}, "Chest", ObjectUnit)) && !Warps(Enemy(5, 10)) && !Warps(Thing(Kind::Item, 5, {110, 100}, "Ring", ItemUnit)),
+			"and nothing else does");
 	}
 	{
 		// Death while held, by each setting.

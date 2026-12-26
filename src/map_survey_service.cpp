@@ -13,6 +13,7 @@
 #include "death_place_service.h"
 #include "detour_service.h"
 #include "jump.h"
+#include "kill_notice.h"
 #include "map_survey.h"
 #include "layout_check.h"
 #include "native_drlg.h"
@@ -685,6 +686,7 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 	std::string text;
 	if (loss != CurrentTarget::Loss::None) {
 		text = TargetService::LossText(loss, name);
+		if (target->entity.kind == EntityRadar::Kind::Enemy) KillNotice::Said(target->entity.id);
 		TargetService::Clear("lost, and said so");
 	} else {
 		const auto listed = std::find_if(landmarks.begin(), landmarks.end(), [](const auto& landmark) { return TargetService::Held().Holds(landmark.entity); });

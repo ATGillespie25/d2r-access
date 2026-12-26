@@ -43,7 +43,7 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 | An attack, a curse, Blood Oath | the enemy of [the attack rules](current-target.md#which-enemy-an-attack-means), walked up to |
 | A ground skill, such as Blizzard | the same enemy's place, from up to 24 subtiles |
 | Taunt, Death Mark | an enemy, as an attack |
-| Telekinesis | the current target itself, whatever it is: an enemy, an object, an item; else "No target" |
+| Telekinesis | the current target itself: an enemy, an object, an item, a waypoint; "Refused" for a portal, stairs or another way out; else "No target" |
 | Iron Golem | the item on the ground that is the target; else "No target" |
 | Enchant | the player who is the target, else yourself |
 | Unsummon, Consume | "No target": a creature of your own can't be chosen yet |
@@ -52,6 +52,8 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 
 - **The direction belongs to the press.** It is noted as the key goes down, followed while one is held, and kept when it is let go, since the cast may
   go out half a second later. A press made with a direction never turns to the target. A hop held on ends when its direction comes up.
+- **A way out is F's to take, not Telekinesis's:** a second one used while the first is still being taken can close the game, and only F and
+  Shift+Home keep watch for that (`WarpGuard`).
 - With S held and no enemy, Teleport, Leap, Whirlwind and Leap Attack are "No enemies" and nothing is cast.
 - **What Telekinesis, Taunt and the rest of that part of the table need** is a list of ours too (`NeedsRows`). The generated tables know attacks and skills that need an
   enemy; the list has the other class skills whose skills.txt row (3.3: TargetItem, TargetPet, TargetAlly, SearchEnemyNear) or description
@@ -69,12 +71,15 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 ## What is said
 
 - A cast that works says nothing: the game is heard. An enemy the key took by itself is named.
+- **The first words that answer a press cut in**: the enemy's name, "No enemies" or "Out of reach". What a held key says after that, or after its
+  first strike, waits its turn (`FirstAnswer`). Every quick cast is a press, a held key's repeats included, since the game doesn't tell them apart.
 - "Refused", with the enemy's name or for a cast at nobody the skill's, once a press, when the character begins no cast within a second. **Not why:** where the game
   keeps mana costs and cooldowns isn't recorded, and nothing was guessed. While an arrow is held it isn't said, since the walk hides the sign.
 - **A key held on** that stops casting, out of mana say, is "Refused" once too, when repeats go out for a second and the character only stands there
   (`SkillPress::DryMs`). The hold is then over, and the player can walk.
 - "No enemies", "Out of reach, Fallen", "No target", "Blocked, up right", "No open ground toward Akara" and "Teleport did not move you" as elsewhere.
-- **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Dead, Fallen" (`KillWatch`).
+- **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Dead, Fallen" (`KillWatch`). A
+  death is said once: whoever says it tells the others (`KillNotice::Said`), and only a key that asks hears it again.
 
 ## The hand gets its skill back
 

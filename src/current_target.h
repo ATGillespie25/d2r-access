@@ -79,6 +79,8 @@ enum class Act { Nearest, Lost, Nowhere, Walk, Use, Strike };
 Act ForUse(const Tracked* target);
 // Whether the game may be told to use it: never an enemy, a living player or what has no unit.
 bool Usable(const Entity& entity);
+// Whether using it takes the player elsewhere: a portal, stairs, a passage; a waypoint only opens its menu.
+bool Warps(const Entity& entity);
 // Whether getting there is all there was to do with it: an area border, a room, a place on the map.
 bool DoneOnArrival(const Entity& entity);
 // A walk came to a teleport pad, or a retreat to the way out: whether that is now the target, for the
@@ -93,6 +95,7 @@ struct Aim {
 	bool chosen = false; // taken for being the nearest: to be named
 	Loss loss = Loss::None; // the enemy meant is gone: said first, by the name in `lost`
 	std::string lost;
+	uint32_t lostId = 0;
 	std::string away; // the enemy meant is off the screen: kept, and said to be out of reach
 	uint32_t awayId = 0;
 	bool wait = false; // it was not in this look where it should be; the next ones tell

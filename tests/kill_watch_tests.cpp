@@ -27,9 +27,9 @@ int main() {
 
 	watch.Struck(Enemy(7), 1, 2, 1000);
 	Check(!watch.Due(1, 2, true, 3000) && watch.Armed(), "a fight that is running says it itself");
-	watch.Done(8);
+	watch.Done(8, 2900);
 	Check(watch.Armed(), "another enemy's death is not this one's");
-	watch.Done(7);
+	watch.Done(7, 2900);
 	Check(!watch.Due(1, 2, false, 3000), "a death the fight has said is not said again");
 
 	watch.Struck(Enemy(7), 1, 2, 1000);
@@ -45,5 +45,22 @@ int main() {
 	Check(!watch.Due(1, 3, false, 2000) && !watch.Armed(), "another level ends it");
 	watch.Struck(Enemy(7), 1, 2, 1000);
 	Check(!watch.Due(2, 2, false, 2000) && !watch.Armed(), "and so does another game");
+
+	// Whose end was told: a walk to the enemy, the fight, a boss's life and the late kill all see the same death.
+	watch.Clear();
+	Check(!watch.Told(7, 1000) && !watch.Told(0, 1000), "nobody's end was told yet");
+	watch.Struck(Enemy(7), 1, 2, 1000);
+	watch.Done(7, 1500);
+	Check(!watch.Due(1, 2, false, 2000) && watch.Told(7, 1700) && !watch.Told(9, 1700), "the walk told it: the late kill is quiet, and so is who asks after");
+	watch.Struck(Enemy(7), 1, 2, 3000);
+	Check(!watch.Told(7, 3100) && watch.Due(1, 2, false, 3000 + LookMs) && watch.Seen(true), "raised and struck again, its next death is told");
+	watch.Done(7, 4000);
+	Check(watch.Told(7, 4000 + LongestMs - 1) && !watch.Told(7, 4000 + LongestMs), "it is remembered for a while");
+	for (uint32_t id = 20; id < 28; ++id) watch.Done(id, 5000 + id);
+	Check(watch.Told(27, 5100) && watch.Told(20, 5100) && !watch.Told(7, 5100), "of many the oldest is forgotten");
+	watch.Done(20, 5200);
+	Check(watch.Told(21, 5300) && watch.Told(20, 5300), "one told twice takes no second place");
+	watch.Clear();
+	Check(!watch.Told(20, 5300), "another level or game forgets them");
 	Passed();
 }

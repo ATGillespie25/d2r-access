@@ -159,6 +159,8 @@ bool Usable(const Entity& entity) {
 	return entity.unit != Entity::NoUnit && entity.kind != Kind::Enemy && entity.kind != Kind::Player && entity.kind != Kind::Room;
 }
 
+bool Warps(const Entity& entity) { return entity.kind == Kind::Exit && entity.category != EntityRadar::Category::Waypoint; }
+
 bool DoneOnArrival(const Entity& entity) {
 	return entity.unit == Entity::NoUnit && !entity.questBoss && entity.kind != Kind::Player && entity.kind != Kind::Enemy;
 }
@@ -189,6 +191,7 @@ Aim Attack::Press(Holder& holder, Reading reading, const std::vector<CombatTarge
 		if (target->loss != Loss::None) {
 			aim.loss = target->loss;
 			aim.lost = target->entity.name;
+			aim.lostId = target->entity.id;
 			holder.Clear();
 			aim.stop = !nearestAfterKill;
 			if (aim.stop) return aim;
@@ -225,6 +228,7 @@ Aim Attack::Hold(Holder& holder, const Reading& reading, const std::vector<Comba
 	if (foe_) {
 		aim.loss = foe_->loss;
 		aim.lost = foe_->entity.name;
+		aim.lostId = foe_->entity.id;
 		if (holder.Holds(foe_->entity)) holder.Clear();
 		foe_.reset();
 		aim.stop = !nearestAfterKill;

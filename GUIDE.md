@@ -141,7 +141,7 @@ the mod knows of, if there is such a place.
 
 Two skill keys tapped quickly are both cast, one after the other. If a key you hold stops casting, because your mana is gone
 for example, you hear "Refused" once, and pressing it again tries again. Telekinesis is used on what you chose: an enemy, a
-chest or an item.
+chest, an item or a waypoint. It is "Refused" on a portal or stairs; press F for those.
 
 #### What you hear after acting
 

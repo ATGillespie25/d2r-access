@@ -50,6 +50,7 @@ using Play::Look;
 using Play::Margin;
 using Play::ReadingOf;
 using Play::SayAbsent;
+using Play::SayRefused;
 using Play::Scene;
 using Play::Steps;
 using Play::TargetNow;
@@ -386,15 +387,8 @@ void WalkOn(const Lifecycle& state, uint64_t now) {
 namespace {
 // When a way out was last used (WarpGuard).
 std::atomic<uint64_t> g_warpUsedMs{0};
-// A way that takes the player elsewhere: a portal, stairs, a passage; a waypoint only opens its menu.
-bool Warps(const Entity& target) {
-	return target.kind == EntityRadar::Kind::Exit && target.category != EntityRadar::Category::Waypoint;
-}
 bool WarpBusy(const Lifecycle& state, const Entity& target, uint64_t now) {
-	return Warps(target) && WarpGuard::Busy(now, g_warpUsedMs.load(), state.levelChangedMs);
-}
-void SayRefused(const Entity& target) {
-	ScreenReader::Speak(Format(Strings::Current().outcomeRefused, Play::NameOf(target).c_str()), true);
+	return CurrentTarget::Warps(target) && WarpGuard::Busy(now, g_warpUsedMs.load(), state.levelChangedMs);
 }
 // The game's use of what was walked to; what comes of it is ActWatch's to tell. A second way out while
 // the first is being taken is not sent.
@@ -410,7 +404,7 @@ void UseTarget(const Lifecycle& state, uint64_t now) {
 	// The game takes no click with an item in hand: that is the answer, and "Refused" would cut it off.
 	else if (holding) HandNotice::Say(g_context, true, "on use");
 	else {
-		if (Warps(g_target)) g_warpUsedMs = now;
+		if (CurrentTarget::Warps(g_target)) g_warpUsedMs = now;
 		ActWatch::Start(state, g_target, now);
 	}
 }
@@ -444,8 +438,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		if (g_mode != Mode::Retreat) {
 			End("target gone", true);
 			if (g_order.loss != CurrentTarget::Loss::None) TargetService::Finish(g_target, "lost on the way, and said so");
-			ScreenReader::Speak(g_order.placed ? TargetService::LossText(g_order.loss, name)
-				: Format(strings.targetOutOfReach, name.c_str()), true);
+			Play::SayLost(g_order, false);
 			return std::nullopt;
 		}
 		// A portal closes: where it stood is still the way in.

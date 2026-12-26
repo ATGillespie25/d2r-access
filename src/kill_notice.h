@@ -13,7 +13,10 @@ namespace D2RAccess::KillNotice {
 void Register(const D2RL::PluginContext* context);
 // The game was given a strike at `enemy`, by any key.
 void Struck(const Play::Lifecycle& state, const EntityRadar::Entity& enemy, uint64_t now);
-// A fight has said what became of its enemy: nothing more is said of it.
-void Said() noexcept;
+// What became of this enemy has been said, by whoever noticed: it is not said here any more.
+void Said(uint32_t id);
+// Whether it was said a moment ago. For a part that would tell of it unasked; a key asking about it is answered.
+bool Told(uint32_t id);
+void Clear() noexcept; // another level, or a fault
 void Tick(const Play::Lifecycle& state, uint64_t now); // every update in play
 }

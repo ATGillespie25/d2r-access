@@ -144,6 +144,12 @@ bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace) {
 		ScreenReader::Speak(Format(strings.targetOutOfReach, Play::NameOf(target).c_str()), true);
 		return false;
 	}
+	if (CurrentTarget::Warps(target)) {
+		// Telekinesis would take it, past MovementService's guard against a second way out at once, which can close the game.
+		AsyncLog::InfoF(g_context, "[keyboard] skill %d not cast at a way out: F takes it", skill);
+		Play::SayRefused(target);
+		return false;
+	}
 	return NativeActions::SkillOn(hand, static_cast<Unit>(target.unit), target.id, inPlace) || NotTaken();
 }
 }

@@ -1,5 +1,6 @@
 #include "kill_watch.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace D2RAccess::KillWatch {
@@ -9,6 +10,18 @@ void Watch::Struck(const EntityRadar::Entity& enemy, uint64_t session, int level
 	session_ = session;
 	level_ = level;
 	struck_ = now;
+	for (auto& ended : told_) if (ended.id == enemy.id) ended = {};
+}
+
+void Watch::Done(uint32_t id, uint64_t now) {
+	if (enemy_ && enemy_->id == id) enemy_.reset();
+	auto entry = std::ranges::find(told_, id, &Ended::id);
+	if (entry == told_.end()) entry = std::ranges::min_element(told_, {}, &Ended::at);
+	*entry = {id, now};
+}
+
+bool Watch::Told(uint32_t id, uint64_t now) const {
+	return std::ranges::any_of(told_, [&](const Ended& ended) { return ended.at && ended.id == id && now - ended.at < LongestMs; });
 }
 
 bool Watch::Due(uint64_t session, int level, bool fighting, uint64_t now) {

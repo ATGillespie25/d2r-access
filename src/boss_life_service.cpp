@@ -1,6 +1,7 @@
 #include "boss_life_service.h"
 #include "async_log.h"
 #include "boss_life.h"
+#include "kill_notice.h"
 #include "native_entities.h"
 #include "native_status.h"
 #include "radar_config.h"
@@ -33,6 +34,7 @@ const D2RL::LifecycleService* g_lifecycle = nullptr;
 std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::atomic<Command> g_command{Command::None};
 BossLife::Tracker g_tracker;
+BossLife::Deaths g_deaths;
 bool g_enabled = true;
 uint64_t g_revision = 0, g_lastPoll = 0;
 
@@ -80,6 +82,7 @@ void Announce(const D2RL::PluginContext* context, const std::vector<BossLife::Al
 		if (!text.empty()) text += ". ";
 		text += BossLife::Tracker::Say(alert, Strings::Current().bossLife, Strings::Current().targetDead);
 		bosses.push_back(alert.id);
+		if (alert.percent == 0) KillNotice::Said(alert.id);
 	}
 	if (text.empty()) return;
 	AsyncLog::InfoF(context, "[boss-life] %s", text.c_str());
@@ -108,17 +111,18 @@ bool Register(const D2RL::PluginContext* context) {
 
 void Tick(const D2RL::PluginContext* context) {
 	const auto command = g_command.exchange(Command::None);
-	if (command == Command::On || command == Command::Off) { g_enabled = command == Command::On; g_tracker.Reset(); }
+	if (command == Command::On || command == Command::Off) { g_enabled = command == Command::On; g_tracker.Reset(); g_deaths.Reset(); }
 	if (command != Command::None) ScreenReader::Speak(g_enabled ? Strings::Current().bossLifeEnabled : Strings::Current().bossLifeDisabled, true);
 	Lifecycle state;
 	{ std::lock_guard lock(g_mutex); state = g_state; }
-	if (state.revision != g_revision) { g_revision = state.revision; g_tracker.Reset(); }
+	if (state.revision != g_revision) { g_revision = state.revision; g_tracker.Reset(); g_deaths.Reset(); }
 	// A paused game deals no damage; menus keep the last baseline, so nothing repeats on return.
 	if (!g_enabled || !state.ready || !RadarUi::InPlay()) return;
 	const uint64_t now = GetTickCount64();
 	if (now - g_lastPoll < PollMs) return;
 	g_lastPoll = now;
-	if (const auto readings = Read(state)) Announce(context, g_tracker.Update(*readings));
+	const auto readings = Read(state);
+	Announce(context, g_deaths.Take(readings ? g_tracker.Update(*readings) : std::vector<BossLife::Alert>{}, KillNotice::Told, now));
 }
 
 bool Enabled() { return g_enabled; }
@@ -129,6 +133,7 @@ void Unregister() {
 		(void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
 	g_listeners.clear();
 	g_tracker.Reset();
+	g_deaths.Reset();
 	{ std::lock_guard lock(g_mutex); g_state = {}; }
 	g_context = nullptr; g_lifecycle = nullptr;
 	g_command = Command::None;
