@@ -17,6 +17,7 @@ Proved by simulated chases in `tests/back_away_tests.cpp`. Not tried in the game
   if its key is still held.
 - End, a menu, a line of chat or another window ends the hold and stops the character: the key does nothing more until it
   is pressed again. So does another area for W, whose target stayed behind: only the area's name is heard. S goes on.
+- Death ends the hold too, and nothing more is said: the death screen is read instead.
 - Shift with either key is the same key. It is down whenever a skill is cast in place.
 - A device without keys holds them with `KeyboardService::Hold(Play::Command::Away, true)` and lets go with `false`.
   `access-actions toward` and `away` hold them for 2 seconds. The log's lines begin with `[steer]`.

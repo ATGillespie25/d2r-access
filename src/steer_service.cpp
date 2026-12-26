@@ -322,11 +322,13 @@ void Take(const Lifecycle& state, uint64_t now) {
 	const Mode mode = MovementService::CurrentMode();
 	const auto owner = mode == Mode::Idle ? SteerHold::Owner::Nobody : mode == Mode::Steer ? SteerHold::Owner::Hold
 		: mode == Mode::Fight && !CombatService::Striking() ? SteerHold::Owner::Fight : SteerHold::Owner::Other;
-	const auto turn = g_hold.Take({.owner = owner, .owes = ActWatch::Owes(), .ms = now, .session = state.session, .level = state.level});
+	const auto move = NativeActions::ReadMoveState();
+	const auto body = move.read ? SteerHold::BodyOf(move.mode) : SteerHold::Body::Unknown;
+	const auto turn = g_hold.Take({.owner = owner, .body = body, .owes = ActWatch::Owes(), .ms = now, .session = state.session, .level = state.level});
 	switch (turn.what) {
 	case Turn::Do::Nothing: return;
 	case Turn::Do::LetGo:
-		MovementService::End("the key that walks came up", false);
+		MovementService::End(body == SteerHold::Body::Down ? "the player died" : "the key that walks came up", false);
 		Stand();
 		return;
 	case Turn::Do::Take: break;

@@ -20,8 +20,14 @@ using Keys = SteerKeys::Held::Keys;
 // Who has the character as the update stands. Fight: one whose key is held, not a single blow.
 enum class Owner : uint8_t { Nobody, Hold, Fight, Other };
 
+// What the character's animation mode means for an order to walk. Busy: in the middle of a blow or a cast, in
+// hit recovery, blocking or knocked back, when the game drops one.
+enum class Body : uint8_t { Unknown, Standing, Walking, Busy, Down };
+Body BodyOf(uint32_t playerMode);
+
 struct Now {
 	Owner owner = Owner::Nobody;
+	Body body = Body::Unknown;
 	bool owes = false; // an order given to the game has yet to show what came of it
 	uint64_t ms = 0;
 	uint64_t session = 0;

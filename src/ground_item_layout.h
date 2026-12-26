@@ -35,6 +35,11 @@ inline constexpr uint32_t Attack1 = 7, Attack2 = 8, Throw = 11, Kick = 12, Speci
 inline constexpr uint32_t Neutral = 1, HitRecovery = 4, TownNeutral = 5, Block = 9, Cast = 10, KnockedBack = 19;
 // Whether the character is in the middle of a blow, a throw or a cast.
 constexpr bool Acts(uint32_t mode) { return mode == Attack1 || mode == Attack2 || (mode >= Cast && mode <= Special4) || mode == Sequence; }
+// Whether an order to act given now would be lost: a blow of the player's own, or one just taken. The
+// game gives no word of it (docs/skill-hotkeys.md); for the hit modes INFERRED.
+constexpr bool Busy(uint32_t mode) {
+	return Acts(mode) || mode == HitRecovery || mode == Block || mode == KnockedBack || mode == Death || mode == Dead;
+}
 inline constexpr int StaminaStat = 10, MaxStaminaStat = 11; // ItemStatCost.txt 'stamina', 'maxstamina'
 inline constexpr int LifeStat = 6, MaxLifeStat = 7, ManaStat = 8, MaxManaStat = 9; // 'hitpoints', 'maxhp', 'mana', 'maxmana'
 inline constexpr size_t MaxRooms = 64, MaxUnits = 4096, MaxTableRows = 65536, MaxTypeDepth = 16;
