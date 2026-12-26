@@ -17,12 +17,18 @@ enum class Go {
 	Corpse,   // at the nearest usable corpse
 	Here,     // where the player stands
 	NoTarget, // it needs a place to go, and none is pointed at
+	NoFoes,   // it is to go away, and there is nothing to get away from
 };
 struct Aim { Go go = Go::Here; Position way; };
 
-// `arrow`: the world way the held arrows point, `away`: the way back from the enemies while that key is
-// held; absent when not held. The arrow is the plainer wish, so it goes first.
-Aim Choose(int skill, const std::optional<Position>& arrow, const std::optional<Position>& away, bool target);
+// The directions held with the key. `arrow`: the world way of the arrows. `away`: the key for away was held, and
+// `back`: the way back from the enemies, absent when there are none.
+struct Pointed {
+	std::optional<Position> arrow, back;
+	bool away = false;
+};
+// The arrow is the plainer wish, so it goes first. With away held nothing goes toward an enemy or the target.
+Aim Choose(int skill, const Pointed& pointed, bool target);
 
 // How far a leap or a whirl is asked to go, in subtiles. Policy: the game shortens it to the skill's
 // own reach (INFERRED from the classic game).

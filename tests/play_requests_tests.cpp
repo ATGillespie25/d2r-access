@@ -158,6 +158,15 @@ int main() {
 		requests.Up(Command::Skill3);
 		requests.Begin(Command::Skill3);
 		Check(!requests.Latest() && requests.TakeBegun(SkillHolds) == HeldPress{Command::Skill3, false}, "one that is not down is begun and not held");
+		(void)requests.Down(Command::Away, 'S');
+		press(Command::Skill1, 'Q', false);
+		requests.Up(Command::Away);
+		requests.Up(Command::Skill1);
+		const HeldPress away{.command = Command::Skill1, .away = true};
+		Check(requests.TakeBegun(SkillHolds) == away, "a tap with S held keeps that, both let go before the update or not");
+		requests.Begin(Command::Skill1, false, {0, -1});
+		const auto turned = requests.TakeBegun(SkillHolds);
+		Check(turned && turned->Pointed() && !turned->away && turned->arrow.y == -1, "and one with an arrow the way it pointed");
 	}
 	Passed();
 }

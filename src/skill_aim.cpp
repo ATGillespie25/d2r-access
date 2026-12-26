@@ -7,13 +7,12 @@
 #include <cmath>
 
 namespace D2RAccess::SkillAim {
-Aim Choose(int skill, const std::optional<Position>& arrow, const std::optional<Position>& away, bool target) {
-	const auto& way = arrow ? arrow : away;
-	if (SkillFacts::MovesPlayer(skill)) {
-		if (way) return {Go::Way, *way};
-		return {target ? Go::Target : Go::NoTarget};
+Aim Choose(int skill, const Pointed& pointed, bool target) {
+	if (SkillFacts::GoesAWay(skill)) {
+		if (const auto& way = pointed.arrow ? pointed.arrow : pointed.back) return {Go::Way, *way};
+		if (pointed.away) return {Go::NoFoes};
 	}
-	if (SkillFacts::StrikesOnTheMove(skill) && way) return {Go::Way, *way};
+	if (SkillFacts::MovesPlayer(skill)) return {target ? Go::Target : Go::NoTarget};
 	if (Generated::SkillTargetsCorpse(skill)) return {Go::Corpse};
 	return {SkillFacts::Fights(skill) ? Go::Fight : Go::Here};
 }

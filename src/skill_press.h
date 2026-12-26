@@ -53,8 +53,8 @@ struct Cast {
 	int skill = SkillCastPlan::NoSkill;
 	Hand hand = Hand::Left;
 	bool inPlace = false, first = true;
-	bool away = false; // the key for away is held
-	Position arrow{};  // the way of the held arrows, zero for none
+	bool away = false; // the key for away was held with it
+	Position arrow{};  // the way of the arrows held with it, zero for none
 };
 
 class Game {
@@ -106,6 +106,8 @@ private:
 		Hand hand = Hand::Left;
 		bool again = false;   // the hand was lost once already, and asked for again
 		bool resumed = false; // it goes on after a later key came up
+		bool cast = false;    // its first cast is out
+		bool turned = false;  // a direction went with it, and none is held any more
 		uint64_t since = 0, next = 0;
 		unsigned refusals = 0;
 	};
@@ -117,6 +119,8 @@ private:
 	void Start(Game& game, const Play::HeldPress& key, bool resumed);
 	void Select(Game& game);
 	bool Holds(Game& game);
+	void Point(const Play::Requests& requests);
+	bool LostItsWay() const;
 	void Give(Game& game, const Play::Requests& requests, bool first);
 	void GiveBack(Game& game, bool may);
 	void Step(Game& game, const Play::Requests& requests);

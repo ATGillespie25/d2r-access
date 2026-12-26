@@ -213,7 +213,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, uint
 		if (skill >= 0 && !SkillFacts::Fights(skill)) {
 			g_blow.reset();
 			MovementService::End("not an attack", std::exchange(g_closing, false));
-			(void)CastService::Cast(state, g_hand, skill, SkillAim::Choose(skill, std::nullopt, std::nullopt, true), true, now);
+			(void)CastService::Cast(state, g_hand, skill, SkillAim::Choose(skill, {}, true), true, now);
 			return;
 		}
 	}

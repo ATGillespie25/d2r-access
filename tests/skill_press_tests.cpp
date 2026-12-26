@@ -125,7 +125,7 @@ struct Played final : Game {
 		}
 	}
 	void Run(uint64_t length) { for (const uint64_t end = ms + length; ms < end;) Update(); }
-	void Press(Command command) { if (requests.Down(command, 0)) requests.Begin(command); }
+	void Press(Command command) { if (requests.Down(command, 0)) requests.Begin(command, false, heading); }
 	void Tap(Command command, uint64_t length = 50) {
 		Press(command);
 		Run(length);
@@ -164,6 +164,57 @@ void OnePress() {
 	Check(game.Settled() && game.casts.empty() && game.said.back() == "Refused 36", "a skill the server never gives is refused, and not cast");
 }
 
+void Directions() {
+	const auto way = [](const Cast& cast) { return cast.away ? 'S' : cast.arrow.y < 0 ? 'U' : cast.arrow.x > 0 ? 'R' : '-'; };
+	for (const uint64_t delay : {100, 400}) for (const uint64_t after : {0, 32, 200}) for (const bool arrow : {false, true}) {
+		// S or the arrow is let go `after` the press, before the cast can go out or not.
+		Played game;
+		game.delay = delay;
+		if (arrow) game.heading = {0, -1}; else game.Press(Command::Away);
+		game.Press(Command::Skill5);
+		if (after) game.Run(after);
+		game.heading = {};
+		game.requests.Up(Command::Away);
+		game.Run(50);
+		game.requests.Up(Command::Skill5);
+		Check(game.Settled() && game.Casts(Teleport) == 1 && way(game.casts[0]) == (arrow ? 'U' : 'S'), "an escape goes the way that was held at the press");
+	}
+	for (const uint64_t delay : {100, 400}) {
+		Played game;
+		game.delay = delay;
+		game.Press(Command::Away);
+		game.Press(Command::Skill5);
+		game.Run(2000);
+		const size_t casts = game.casts.size();
+		Check(casts > 1 && std::ranges::all_of(game.casts, &Cast::away), "held on it is cast again, away");
+		game.requests.Up(Command::Away);
+		game.Run(3000);
+		Check(game.casts.size() == casts && game.presses.Idle(), "and with S up it ends there: no hop onto the target");
+		Check(game.Settled(), "with nothing left over");
+	}
+	{
+		Played game;
+		game.delay = 400;
+		game.heading = {0, -1};
+		game.Press(Command::Skill5);
+		game.Run(100);
+		game.heading = {1, 0};
+		game.Run(100);
+		game.requests.Up(Command::Skill5);
+		game.heading = {};
+		Check(game.Settled() && way(game.casts[0]) == 'R', "a direction turned before the cast is followed");
+	}
+	{
+		Played game;
+		game.Press(Command::Skill5);
+		game.Run(1000);
+		Check(game.casts.size() > 1 && way(game.casts.back()) == '-', "with none held it goes to the target");
+		game.Press(Command::Away);
+		game.Run(700);
+		Check(game.casts.back().away, "S pressed later turns it away");
+	}
+}
+
 void HeldThroughADeath() {
 	Played game;
 	game.Press(Command::Skill1);
@@ -180,6 +231,7 @@ void HeldThroughADeath() {
 
 int main() {
 	OnePress();
+	Directions();
 	HeldThroughADeath();
 	Passed();
 }

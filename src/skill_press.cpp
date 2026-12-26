@@ -95,9 +95,24 @@ bool Presses::Holds(Game& game) {
 	return false;
 }
 
+// The direction goes with the press: it is the one held last, and one let go before the cast goes out still counts.
+void Presses::Point(const Play::Requests& requests) {
+	const Play::HeldPress held{.away = requests.Held(Play::Command::Away), .arrow = now_.heading};
+	press_.turned = press_.key.Pointed() && !held.Pointed();
+	if (!held.Pointed()) return;
+	press_.key.away = held.away;
+	press_.key.arrow = held.arrow;
+}
+
+// Held on after its direction came up, a hop must neither go on that way unasked nor turn to the target.
+bool Presses::LostItsWay() const {
+	return press_.turned && (press_.cast || press_.resumed) && SkillFacts::GoesAWay(press_.skill);
+}
+
 void Presses::Give(Game& game, const Play::Requests& requests, bool first) {
 	const Went went = game.Give({.skill = press_.skill, .hand = press_.hand, .inPlace = press_.key.inPlace, .first = first,
-		.away = requests.Held(Play::Command::Away), .arrow = now_.heading});
+		.away = press_.key.away, .arrow = press_.key.arrow});
+	press_.cast = true;
 	if (went == Went::Fights) { phase_ = Phase::Fighting; return; }
 	if (went != Went::Nowhere) Given(game);
 	if (went != Went::Again || !requests.Held(press_.key.command)) { Finish(); return; }
@@ -129,6 +144,7 @@ void Presses::GiveBack(Game& game, bool may) {
 
 void Presses::Step(Game& game, const Play::Requests& requests) {
 	const bool held = requests.Held(press_.key.command);
+	Point(requests);
 	switch (phase_) {
 	case Phase::Idle: return;
 	case Phase::Selecting:
@@ -143,6 +159,7 @@ void Presses::Step(Game& game, const Play::Requests& requests) {
 			Finish();
 			return;
 		}
+		if (LostItsWay()) { Finish(); return; }
 		if (!Holds(game)) return;
 		// A fight waits for the character by itself, while it walks up.
 		if (gate_.Shut() || (now_.busy && !SkillFacts::Fights(press_.skill))) {
@@ -165,7 +182,7 @@ void Presses::Step(Game& game, const Play::Requests& requests) {
 		return;
 	case Phase::Repeating:
 		if (const Mover has = game.Has(); has != Mover::Nobody && has != Mover::Steering) { Finish(); return; }
-		if (!held || game.Refusals() != press_.refusals || game.TakeStill()) { Finish(); return; }
+		if (!held || LostItsWay() || game.Refusals() != press_.refusals || game.TakeStill()) { Finish(); return; }
 		if (now_.ms < press_.next || gate_.Shut() || now_.busy || !Holds(game)) return;
 		Give(game, requests, false);
 		return;

@@ -74,14 +74,14 @@ bool Requests::Held(Command command) const {
 	return state && state->held;
 }
 
-void Requests::Begin(Command hold, bool inPlace) {
+void Requests::Begin(Command hold, bool inPlace, Radar::Position arrow) {
 	std::lock_guard lock(mutex_);
 	Hold* const state = Of(hold);
 	if (!state) return;
 	state->begun = true;
-	state->inPlace = inPlace;
+	state->press = {hold, inPlace, Of(Command::Away)->held, arrow};
 	state->order = ++begins_;
-	if (state->held) stack_.Press({hold, inPlace});
+	if (state->held) stack_.Press(state->press);
 }
 
 bool Requests::TakeBegun(Command hold) {
@@ -98,7 +98,7 @@ std::optional<HeldPress> Requests::TakeBegun(std::span<const Command> of) {
 		Hold* const state = Of(command);
 		if (!state || !std::exchange(state->begun, false) || state->order < order) continue;
 		order = state->order;
-		last = HeldPress{command, state->inPlace};
+		last = state->press;
 	}
 	return last;
 }

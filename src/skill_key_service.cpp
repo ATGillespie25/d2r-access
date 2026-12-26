@@ -53,21 +53,21 @@ public:
 	bool Select(int slot) override { return NativeSkillHotkeys::SelectSlot(slot); }
 
 	Went Give(const SkillPress::Cast& cast) override {
-		std::optional<Position> arrow, back;
-		if (cast.arrow.x != 0 || cast.arrow.y != 0) arrow = cast.arrow;
-		else if (cast.away && (SkillFacts::MovesPlayer(cast.skill) || SkillFacts::StrikesOnTheMove(cast.skill))) {
+		SkillAim::Pointed pointed{.away = cast.away};
+		if (cast.arrow.x != 0 || cast.arrow.y != 0) pointed.arrow = cast.arrow;
+		else if (cast.away && SkillFacts::GoesAWay(cast.skill)) {
 			Play::Scene scene;
-			if (Play::Look(state_, scene, false, false, true)) back = SteerService::AwayWay(state_, scene);
-			// Nothing to back away from must not turn into a hop toward it.
-			if (!back && SkillFacts::MovesPlayer(cast.skill)) {
-				ScreenReader::Speak(Strings::Current().targetNone, true);
+			// A world that cannot be read says nothing about enemies.
+			if (!Play::Look(state_, scene, false, false, true) || !scene.read) {
+				ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
 				return Went::Nowhere;
 			}
+			pointed.back = SteerService::AwayWay(state_, scene);
 		}
-		const auto aim = SkillAim::Choose(cast.skill, arrow, back, TargetService::Held().Get() != nullptr);
+		const auto aim = SkillAim::Choose(cast.skill, pointed, TargetService::Held().Get() != nullptr);
 		if (aim.go == SkillAim::Go::Fight) {
 			// The player who walks by a held key is not to be walked up to the enemy as well.
-			CombatService::BeginFight(state_, cast.hand, {.inPlace = cast.inPlace || cast.away || arrow,
+			CombatService::BeginFight(state_, cast.hand, {.inPlace = cast.inPlace || cast.away || pointed.arrow,
 				.atFeet = cast.inPlace && !Generated::SkillRequiresEnemy(cast.skill)}, now_);
 			return Has() == Mover::Fight ? Went::Fights : Went::Nowhere;
 		}

@@ -41,6 +41,8 @@ constexpr bool OnGround(int skill) { return std::ranges::binary_search(GroundSki
 inline constexpr int Leap = 132, LeapAttack = 143, Whirlwind = 151;
 constexpr bool MovesPlayer(int skill) { return skill == TeleportAim::Skill || skill == Leap; }
 constexpr bool StrikesOnTheMove(int skill) { return skill == LeapAttack || skill == Whirlwind; }
+// Whether a direction held with the key is where it goes.
+constexpr bool GoesAWay(int skill) { return MovesPlayer(skill) || StrikesOnTheMove(skill); }
 
 // Whether a cast is meant for an enemy, and is worth a fight's walking up and its repeats.
 constexpr bool Fights(int skill) {

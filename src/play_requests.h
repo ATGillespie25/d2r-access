@@ -40,7 +40,8 @@ public:
 	bool Held(Command command) const;
 	// Asks the update to begin what the hold does, and takes that request, once. From Begin until it
 	// comes up the hold is one of those Latest chooses from.
-	void Begin(Command hold, bool inPlace = false);
+	// `arrow`: the way the arrows held with it point. Whether the key for away is held is known here.
+	void Begin(Command hold, bool inPlace = false, Radar::Position arrow = {});
 	bool TakeBegun(Command hold);
 	// Of several begun since the last look, the one pressed last; the others are dropped. One let go
 	// again before the look counts too.
@@ -55,7 +56,7 @@ public:
 	void Clear();
 
 private:
-	struct Hold { bool held = false, begun = false, inPlace = false; uint32_t key = 0; uint64_t order = 0; };
+	struct Hold { bool held = false, begun = false; uint32_t key = 0; uint64_t order = 0; HeldPress press; };
 	Hold* Of(Command command);
 
 	mutable std::mutex mutex_;
