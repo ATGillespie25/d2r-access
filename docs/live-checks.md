@@ -134,8 +134,35 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
 ## Speech queue
 
 - In a busy fight, press Tab quickly several times. Waiting news, such as a quest update, is still spoken after.
-- Let life fall to 10 percent. The warning cuts in at once, whatever is being said.
+- Let life fall through 25 and then 10 percent. "Life 23" cuts in at once, whatever is being said.
 - Listen for the gap between two pieces of news in a row. It should be about half a second.
+
+## The tightened speech
+
+Settings that were never touched take the new defaults by themselves.
+
+1. **Life:** take damage in a fight. "Life 48" waits its turn, 25 and 10 cut in, and healing says nothing. Is 25
+   the right line, or does it cut in too often? Press the life key: "Life 23, 47 of 203", then any poison or curse.
+2. **Mana:** cast until it is low. One "Mana 18", and nothing more until it has been well up again.
+3. **Effects:** get poisoned and cursed. "Poisoned", the curse's name, and no word when they end.
+4. **Drops:** kill a champion or open a good chest. Rares, sets, uniques and runes are said once as they land,
+   with a direction, and white items are not. Teleport or change area: what lay there already is not said.
+5. **Your own drop:** drop a rare from the bag. It must not be said as a drop. If it is, the game gives the item a new
+   id on the ground: keep the log.
+6. **Gold:** pick up several piles in a row. One "450 gold", about two seconds after the last.
+7. **Quiet places:** walk past townsfolk, items and named places. Nothing is said, and the area's own name still is. If
+   items are still named as the controller's own target passes over them, say whether that helps.
+8. **Bosses:** Rakanishu or Blood Raven. The life at 75, 50, 25 and 10 percent, then "Dead" and the name.
+9. **Mercenary and friends:** let the mercenary fall under a quarter, then die: "Mercenary 22", "Dead, Mercenary". A
+   friend under a quarter: their name and "life 22", once. Go through your companions: name, direction, distance, and life
+   if below half.
+10. **Items:** move through the bag. "rare, Ring", then what you can't meet. With a ring held, close the inventory:
+    "Holding, rare, Ring".
+11. **Finds and quests:** walk up to an unseen way out: "Found, Crypt". Kill in the Den of Evil with few left: only the
+    count of monsters, without the quest's name.
+12. **Trade:** a friend changes the offer, adds gold and accepts: "Offer changed", "1000 gold offered", "Accepted", each
+    followed by the name.
+13. **Quick cast:** with the game's option on, a cast says no skill name. Selecting a skill still does.
 
 ## Voiced dialogue
 
@@ -162,6 +189,26 @@ Set the game's NPC Speech option (Options, Sound) before each part.
   how the mod can tell that chat is open ([what they mean](keyboard-keys.md#while-a-text-is-typed)). If something
   did walk, the last of them shows which sign was missing.
 
-## The tutorial with the radar off
+## The tutorial
 
-- Start a new character and accept the tutorial. It skips the radar and carries on.
+Use a new level 1 character, alone in the game, with the radar off. For 1 to 9 touch only the keyboard.
+
+1. Press Enter twice at the question. The welcome is heard whole, after the area's name. It names Alt+K, Alt+L and Alt+J.
+   Listen for whether the key names sound right in your screen reader, such as "Alt plus K" and "semicolon".
+2. Press Z. The step-done sound, then the lesson on choosing. Press apostrophe until you hear Warriv: the lesson is passed on
+   his name, and nobody has moved. Is he among the first?
+3. Press F. You walk up to him, he speaks, and Escape closes the dialogue. The next lesson waits until it is shut.
+4. Press K, then go to Akara with apostrophe and F. In the lesson on leaving the camp, the monsters' sounds play after their names;
+   Alt+K plays the last one again and waits, Alt+L goes on.
+5. Go to the Blood Moor with L and F. The area is loaded before the next words, and H and then F pass the lesson.
+6. Kill a monster with Tab and F, then press J with nothing on the ground: "No loot", and the lesson is passed.
+7. On the lesson about putting a skill on a key, press Alt+L while it is being said. It falls silent, the next lesson begins, and there is no
+   step-done sound. Press Alt+L again twice quickly: each press brings the next message at once.
+8. Once the skill keys, W and S are merged: each of those three lessons is passed by doing what it says.
+9. In the Den, clear it, take the town portal with L and F, and go on to the end. Every lesson after the reward can be done as it says:
+   buy with D, spend the point with A, open the waypoint with L and F.
+10. Leave the game in the middle and come back: the tutorial takes up the same lesson, and Alt+K reads the ones before it.
+11. With the controller, on another new character: the lessons are the scanner's, the route's and the beacon's, and no key is
+    named. It skips the radar. BACK + right stick right on the newest message leaves the step.
+12. Begin with the controller and touch the keyboard, then the other way round. The lesson under way stays on its device, and the
+    next is for the one in use.

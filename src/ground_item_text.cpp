@@ -66,13 +66,17 @@ bool LabelsSockets(uint32_t quality) {
 	using D2RL::Items::Quality;
 	return quality == static_cast<uint32_t>(Quality::Normal) || quality == static_cast<uint32_t>(Quality::Superior);
 }
+std::string WithQuality(std::string_view name, uint32_t quality, const Strings::Table& strings) {
+	const std::string_view word = quality < strings.itemQualities.size() ? strings.itemQualities[quality] : "";
+	if (name.empty() || word.empty()) return std::string(name);
+	const bool coloured = quality >= FirstColouredQuality && quality <= LastColouredQuality;
+	return std::string(coloured ? word : name) + strings.listSeparator + std::string(coloured ? name : word);
+}
 std::string Describe(std::string_view name, uint32_t quality, int goldAmount, uint32_t itemFlags, LabelNumbers numbers) {
 	if (name.empty()) return {};
 	// A pile's amount is said when it is picked up (GroundItems::Purse), not on every pass.
 	if (goldAmount > 0) return std::string(name);
-	std::string result(name);
-	const auto& labels = Strings::Current().itemQualities;
-	if (quality < labels.size() && *labels[quality]) { result += ", "; result += labels[quality]; }
+	std::string result = WithQuality(name, quality, Strings::Current());
 	if (SilverEnabled() && IsSilver(quality, itemFlags)) { result += ", "; result += Strings::Current().silverItem; }
 	if (numbers.level) { result += ", "; result += std::to_string(numbers.level); }
 	if (numbers.sockets) {

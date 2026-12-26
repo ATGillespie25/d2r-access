@@ -1,4 +1,7 @@
+#include "key_bindings.h"
+#include "service_keys.h"
 #include "tutorial.h"
+#include "tutorial_keys.h"
 #include "tutorial_text.h"
 #include "test_support.h"
 
@@ -8,7 +11,12 @@
 
 using namespace D2RAccess::Tutorial;
 namespace Text = D2RAccess::TutorialText;
+namespace Keys = D2RAccess::TutorialKeys;
+namespace Play = D2RAccess::Play;
 namespace {
+// As the service goes on, with a pad and the radar.
+void Next(Guide& guide) { guide.Advance(); guide.Skip({.pad = true, .radar = true}); }
+
 void Steps() {
 	Guide guide;
 	Check(guide.Finished() && !guide.Done(~Signals{0}), "a guide not started has nothing to finish");
@@ -18,17 +26,17 @@ void Steps() {
 	Check(!guide.Done(0), "another step's action does not finish this one");
 	guide.Notice(Bit(Signal::Vitals));
 	Check(guide.Done(0), "the life and mana readout finishes the first step");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Current() == Step::Radar && !guide.Done(0),
 		"an action done before its step was current is asked for again: each step teaches its own");
 	guide.Notice(Bit(Signal::Wall));
 	Check(guide.Done(0), "a wall heard on the radar step finishes it");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Current() == Step::Sounds && !guide.Done(Bit(Signal::Wall)),
 		"the world's sounds come after the radar's, and another wall does not end their lesson");
 	guide.Notice(Bit(Signal::HeardSounds));
 	Check(guide.Done(0), "the lesson ends once its sounds have played");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Current() == Step::Scanner, "then the scanner");
 }
 
@@ -37,21 +45,21 @@ void States() {
 	guide.Start(Step::LeaveTown);
 	Check(!guide.Done(Bit(Signal::InTown)), "being in the camp does not leave it");
 	Check(guide.Done(Bit(Signal::InBloodMoor)), "being in the Blood Moor finishes leaving the camp");
-	guide.Advance();
+	Next(guide);
 	guide.Notice(Bit(Signal::RoomWays));
 	Check(!guide.Done(0), "outdoors the ways out of a room are not asked: they say nothing there (a tester)");
 	guide.Notice(Bit(Signal::Terrain));
 	Check(guide.Done(0), "the terrain overview finishes the surroundings step");
-	guide.Advance();
+	Next(guide);
 	guide.Notice(Bit(Signal::Kill));
 	Check(guide.Current() == Step::Fight && guide.Done(0), "a monster killed finishes the fight, gold or not (a tester)");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Done(Bit(Signal::InDen)), "being in the Den finds it");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Current() == Step::DenRooms && !guide.Done(Bit(Signal::InDen)), "inside, the rooms' ways out are asked for");
 	guide.Notice(Bit(Signal::RoomWays));
 	Check(guide.Done(0), "asking for them finishes the step");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Current() == Step::ClearDen && guide.Done(Bit(Signal::DenCleared)), "then the Den is cleared");
 	guide.Start(Step::Talk);
 	Check(guide.Done(Bit(Signal::TalkedToAkara)), "a quest Akara already gave passes the talking step");
@@ -60,11 +68,11 @@ void States() {
 	Check(!guide.Done(0), "the scanner step asks for Warriv, the NPC nearest the start, not Akara");
 	guide.Notice(Bit(Signal::ScannedWarriv));
 	Check(guide.Done(0), "Warriv named finishes the scanner step");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Current() == Step::MeetWarriv && !guide.Done(Bit(Signal::TalkedToAkara)),
 		"talking to Warriv comes next, and another NPC's menu does not finish it");
 	Check(guide.Done(Bit(Signal::TalkedToWarriv)), "Warriv's menu finishes it");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Current() == Step::FindAkara, "then Akara, found with the scanner");
 	guide.Start(Step::Reward);
 	Check(!guide.Done(Bit(Signal::InTown) | Bit(Signal::DenCleared)), "back in the camp is not yet the reward");
@@ -72,23 +80,71 @@ void States() {
 	Check(!guide.Done(Bit(Signal::TalkedToAkara)), "Akara spoken to before the Den does not");
 	guide.Notice(Bit(Signal::RewardTalk));
 	Check(guide.Done(Bit(Signal::InTown)), "her menu back from the Den does, the reward given or not (the user)");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Current() == Step::Shop && !guide.Done(Bit(Signal::InTown) | Bit(Signal::DenDone)),
 		"then Akara's shop, which the reward alone does not finish");
 	Check(guide.Done(Bit(Signal::Shopped)), "a shop visited since the reward finishes it");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Current() == Step::SpendSkill && !guide.Done(Bit(Signal::Shopped) | Bit(Signal::DenDone)),
 		"then the reward's skill point, still unspent");
 	Check(guide.Done(Bit(Signal::SkillsSpent)), "no skill point left finishes it");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Current() == Step::Waypoint && !guide.Done(~Bit(Signal::Waypoint)),
 		"then a waypoint, which nothing done so far finishes");
 	guide.Notice(Bit(Signal::Waypoint));
 	Check(guide.Done(0), "the camp's waypoint menu opened finishes it");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Finished() && !guide.Done(~Signals{0}), "past the last step nothing remains");
-	guide.Advance();
+	Next(guide);
 	Check(guide.Finished(), "advancing past the end stays at the end");
+}
+
+// The keyboard's own lessons: each is passed by the command it practises, on whatever key that is.
+void KeyboardSteps() {
+	using Play::Command;
+	const auto passes = [](Step step, std::initializer_list<Command> commands) {
+		Guide guide;
+		guide.Start(step);
+		for (const Command command : commands) {
+			Check(!guide.Done(0), "not passed before the last of its commands");
+			Carried(command);
+			guide.Notice(TakePosted());
+		}
+		return guide.Done(0);
+	};
+	(void)TakePosted();
+	Check(passes(Step::Objects, {Command::ObjectNext}) && passes(Step::Objects, {Command::ObjectNearest}), "any jump to an object is the objects' lesson");
+	Check(passes(Step::Explore, {Command::UnexploredNext, Command::Act}), "exploring is choosing the ground, then going there");
+	Check(!passes(Step::Explore, {Command::Act}) && !passes(Step::Explore, {Command::UnexploredNext}), "and neither alone");
+	Check(passes(Step::Loot, {Command::LootNext}), "asking for loot is enough: there may be none");
+	Check(!passes(Step::Objects, {Command::ExitNext}) && !passes(Step::Loot, {Command::Stop}), "another command passes nothing");
+	Guide guide;
+	guide.Start(Step::Choose);
+	Check(!guide.Done(Bit(Signal::TalkedToAkara)) && guide.Done(Bit(Signal::ScannedWarriv)), "Warriv named passes the first choice");
+	guide.Start(Step::AssignSkill);
+	Check(guide.Passed(Bit(Signal::SkillAssigned)), "a skill put on a key at the level-up is not asked for again");
+	guide.Start(Step::CastSkill);
+	Check(guide.Passed(Bit(Signal::SkillCast)) && !guide.Passed(Bit(Signal::SkillAssigned)), "nor one cast");
+	guide.Start(Step::Steer);
+	guide.Notice(Bit(Signal::Steered));
+	Check(guide.Done(0), "steering passes its own");
+}
+
+// "Next message" gets the player out of every lesson, whatever it waits for.
+void Leaving() {
+	Check(OnNext(false, false, false) == Forward::Browse && OnNext(false, true, false) == Forward::Browse, "among older messages it goes on by one");
+	Check(OnNext(true, true, false) == Forward::Hurry && OnNext(true, true, true) == Forward::Hurry, "a message still to come comes at once");
+	Check(OnNext(true, false, false) == Forward::Leave, "a lesson that waits is left");
+	Check(OnNext(true, false, true) == Forward::Browse, "past the farewell there is nothing to leave");
+	History history;
+	Check(history.AtNewest(), "with nothing said yet, nothing is newer");
+	history.Add("one");
+	history.Add("two");
+	Check(history.AtNewest(), "a new message is where the reader stands");
+	history.Previous();
+	Check(!history.AtNewest(), "gone back, it is not");
+	history.Next();
+	Check(history.AtNewest(), "and forth again, it is");
 }
 
 void AheadOfTheTutorial() {
@@ -97,7 +153,8 @@ void AheadOfTheTutorial() {
 	Check(!guide.Passed(Bit(Signal::InDen)), "in the Den a fight is still to be had");
 	Check(guide.Passed(Bit(Signal::DenCleared)) && guide.Done(Bit(Signal::DenCleared)),
 		"the Den cleared passes the steps on the way to it, so the tutorial is never left behind");
-	for (auto step : {Step::LeaveTown, Step::Surroundings, Step::FindDen, Step::DenRooms}) {
+	for (auto step : {Step::LeaveTown, Step::Surroundings, Step::Explore, Step::Loot, Step::AssignSkill, Step::CastSkill, Step::Steer,
+			Step::FindDen, Step::DenRooms}) {
 		guide.Start(step);
 		Check(guide.Passed(Bit(Signal::DenDone)), "the quest done passes them too");
 	}
@@ -124,7 +181,11 @@ void OlderRecords() {
 	Check(FromVersion(2, 16) == Step::Reward && FromVersion(2, 15) == Step::ReturnToTown, "version 2 keeps the steps up to the reward");
 	Check(FromVersion(2, 17) == Step::Waypoint, "its waypoint moves on two, past the shop and the skill point");
 	Check(FromVersion(2, 18) == Step::Finished && FromVersion(2, -1) == Step::Finished, "finished stays finished");
-	Check(FromVersion(3, 17) == Step::Shop && FromVersion(3, 20) == Step::Finished, "the current version is kept as it is");
+	Check(FromVersion(3, 4) == Step::MeetWarriv && FromVersion(3, 11) == Step::Fight && FromVersion(3, 17) == Step::Shop
+		&& FromVersion(3, 19) == Step::Waypoint, "version 3 had none of the keyboard's own steps");
+	Check(FromVersion(3, 20) == Step::Finished && FromVersion(3, -1) == Step::Finished, "and finished stays finished");
+	for (size_t step = 0; step <= StepCount; ++step)
+		Check(FromVersion(4, static_cast<int>(step)) == static_cast<Step>(step), "the current version is kept as it is");
 }
 
 // The screen reader's word that a name is over plays its sound at once (the user, 2026-11-02: half
@@ -191,35 +252,52 @@ void EveryStepWaitsForSomething() {
 }
 
 // A guide walked from `from` to the end as the service walks it, each step's own action done.
-std::vector<Step> Walk(Step from, bool radar) {
+std::vector<Step> Walk(Step from, Audience audience) {
 	Guide guide;
 	guide.Start(from);
-	guide.Skip(radar);
+	guide.Skip(audience);
 	std::vector<Step> given;
 	while (!guide.Finished()) {
 		given.push_back(guide.Current());
 		guide.Notice(Needs(guide.Current()));
 		Check(guide.Done(0), "each step given can be finished");
 		guide.Advance();
-		guide.Skip(radar);
+		guide.Skip(audience);
 	}
 	return given;
 }
 
+constexpr Audience PadRadar{.pad = true, .radar = true}, PadAlone{.pad = true}, Keyboard{};
+
+void Order() {
+	const auto keyboard = Walk(Step::Vitals, Keyboard);
+	const std::vector<Step> expected{Step::Vitals, Step::Choose, Step::MeetWarriv, Step::Objects, Step::Talk, Step::LeaveTown, Step::Explore,
+		Step::Fight, Step::Loot, Step::AssignSkill, Step::CastSkill, Step::Steer, Step::FindDen, Step::ClearDen, Step::ReturnToTown,
+		Step::Reward, Step::Shop, Step::SpendSkill, Step::Waypoint};
+	Check(keyboard == expected, "the keyboard learns to choose, to act, then to fight");
+	Check(Walk(Step::Vitals, {.pad = false, .radar = true}) == expected, "and is never asked for the radar, on or off");
+	const std::vector<Step> pad{Step::Vitals, Step::Radar, Step::Sounds, Step::Scanner, Step::MeetWarriv, Step::FindAkara, Step::Route,
+		Step::Beacon, Step::Talk, Step::LeaveTown, Step::Surroundings, Step::Fight, Step::FindDen, Step::DenRooms, Step::ClearDen,
+		Step::ReturnToTown, Step::Reward, Step::Shop, Step::SpendSkill, Step::Waypoint};
+	Check(Walk(Step::Vitals, PadRadar) == pad, "the pad's steps are as they were");
+	Check(Walk(Step::FindAkara, Keyboard).front() == Step::Talk && Walk(Step::Steer, PadAlone).front() == Step::FindDen,
+		"progress saved on the other device goes on at the next lesson this one has");
+}
+
 void RadarOff() {
-	const auto with = Walk(Step::Vitals, true), without = Walk(Step::Vitals, false);
-	Check(with.size() == StepCount && with[1] == Step::Radar, "with the radar on, every step is given");
+	const auto with = Walk(Step::Vitals, PadRadar), without = Walk(Step::Vitals, PadAlone);
+	Check(with[1] == Step::Radar, "with the radar on, its step is given");
 	auto expected = with;
 	expected.erase(expected.begin() + 1);
 	Check(without == expected, "with it off, start to finish, only the radar's step is left out");
 	const auto saved = FromVersion(3, static_cast<int>(Step::Radar));
-	Check(Walk(saved, false) == std::vector<Step>(expected.begin() + 1, expected.end()),
+	Check(Walk(saved, PadAlone) == std::vector<Step>(expected.begin() + 1, expected.end()),
 		"progress saved on the radar step goes on at the world's sounds and finishes");
 	Guide guide;
 	guide.Start(saved);
-	Check(!guide.Skip(true) && guide.Current() == Step::Radar && !guide.Done(0), "with the radar on it stays, waiting for a wall");
-	Check(guide.Skip(false) && guide.Current() == Step::Sounds && !guide.Skip(false), "turned off on it, the next step comes, once");
-	Check(!guide.Skip(true) && guide.Current() == Step::Sounds, "turned on again, the tutorial does not go back");
+	Check(!guide.Skip(PadRadar) && guide.Current() == Step::Radar && !guide.Done(0), "with the radar on it stays, waiting for a wall");
+	Check(guide.Skip(PadAlone) && guide.Current() == Step::Sounds && !guide.Skip(PadAlone), "turned off on it, the next step comes, once");
+	Check(!guide.Skip(PadRadar) && guide.Current() == Step::Sounds, "turned on again, the tutorial does not go back");
 }
 
 void Mailbox() {
@@ -336,18 +414,18 @@ void RadarWords() {
 				}
 	}
 	const auto& english = Text::For(Language::enUS);
-	const auto step = [&](Step at, bool radar) { return render(english.steps[static_cast<size_t>(at)].keys, english, radar); };
-	Check(step(Step::Sounds, true).starts_with("Besides the radar, things nearby sound")
+	const auto step = [&](Step at, bool radar) { return render(english.steps[static_cast<size_t>(at)].pad, english, radar); };
+	Check(step(Step::Sounds, true).starts_with("Besides the radar, things nearby make sounds")
 		&& step(Step::Sounds, true).find("Until now I kept them quiet so you could hear the radar alone. I will play") != std::string::npos,
 		"with the radar on the world's lesson reads as before");
-	Check(step(Step::Sounds, false).starts_with("Things nearby sound")
+	Check(step(Step::Sounds, false).starts_with("Things nearby make sounds")
 		&& step(Step::Sounds, false).find("settings list. I will play each one") != std::string::npos, "without it, no word of it");
 	Check(step(Step::FindDen, true).find("Follow the radar's sounds") != std::string::npos
 		&& step(Step::FindDen, true).find("Look there for Den of Evil: once") != std::string::npos, "the radar's way to the Den");
 	Check(step(Step::FindDen, false).find("near or far. Look for Den of Evil among the scanner's exits: once") != std::string::npos,
 		"without the radar, the scanner's exits");
 	Check(step(Step::Finished, true).starts_with("Tutorial complete. You know how to find your way"), "the farewell as before");
-	Check(step(Step::Finished, false).starts_with("Tutorial complete. In the settings list"), "without the radar's sentence");
+	Check(step(Step::Finished, false).starts_with("Tutorial complete. In most menus"), "without the radar's sentence");
 }
 
 void Words() {
@@ -361,18 +439,23 @@ void Words() {
 		Check(language == static_cast<size_t>(Language::enUS) || &texts != &english, "every language has its own words");
 		const auto strings = All(texts);
 		for (size_t i = 0; i < strings.size(); ++i) {
-			Check(strings[i] && *strings[i], "every text is translated");
+			Check(strings[i] && !*strings[i] == !*reference[i], "every text is translated");
 			Check(TokensOf(strings[i]) == TokensOf(reference[i]), "a translation keeps the English text's buttons and places");
 		}
 	}
 	for (const auto* texts : {&english, &spanish}) {
 		for (const auto& lines : texts->steps)
-			Check(lines.pad && lines.keys && *lines.pad && *lines.keys, "every step has words for the pad and the keyboard");
+			Check(lines.pad && lines.keys, "every step has words");
 		for (const auto* cue : texts->cues) Check(cue && *cue, "every radar sound has a name");
 		for (const auto* cue : texts->worldCues) Check(cue && *cue, "every sound of the world's lesson has a name");
 		for (const auto* cue : texts->enemyCues) Check(cue && *cue, "every monster's sound has a name");
 		for (const auto* lines : Lessons(*texts))
-			Check(lines->pad && *lines->pad && lines->keys && *lines->keys, "every lesson has words for the pad and the keyboard");
+			Check(lines->pad && *lines->pad && lines->keys, "every lesson has words");
+	}
+	for (size_t at = 0; at <= StepCount; ++at) {
+		const auto step = static_cast<Step>(at);
+		Check(!*english.steps[at].pad == !Offered(step, PadRadar) && !*english.steps[at].keys == !Offered(step, Keyboard),
+			"a step has words for the devices it is given to, and for no other");
 	}
 
 	const auto names = [](uint32_t glyph) { return "<" + std::to_string(glyph - 0xE000) + ">"; };
@@ -410,11 +493,136 @@ void Words() {
 				Check(Text::Render(text, *texts, false, mexico, names).find('{') == std::string::npos,
 					"no lesson leaves a token unreplaced");
 }
+
+// What the tutorial says a key does, held against the layout itself. The key is looked up, not the
+// action's name, so a key given another meaning is caught as well as one that moved.
+void KeysMeanWhatIsTaught() {
+	using D2RAccess::KeyDefault;
+	namespace Bindings = D2RAccess::KeyBindings;
+	const auto rowOf = [](const Keys::Named& named) -> const Bindings::Row* {
+		for (const auto& row : Bindings::Rows()) if (row.key.key == named.key && row.key.modifier == named.modifier) return &row;
+		return nullptr;
+	};
+	const auto serviceOf = [](const Keys::Named& named) -> const KeyDefault* {
+		for (const auto* key : D2RAccess::ServiceKeys::All) if (key->key == named.key && key->modifier == named.modifier) return key;
+		return nullptr;
+	};
+	constexpr Bindings::Context inPlay{.playing = true}, inMenu{.menu = true};
+	for (const auto& named : Keys::Built) {
+		const std::string token(named.token);
+		const auto* row = rowOf(named);
+		const auto* service = serviceOf(named);
+		const auto play = row ? Bindings::Resolve(*row, true, named.modifier, inPlay) : Bindings::Verdict{};
+		const auto menu = row ? Bindings::Resolve(*row, true, named.modifier, inMenu) : Bindings::Verdict{};
+		switch (named.use) {
+		case Keys::Use::Play:
+			Check(play.kept && play.command == named.command && named.command != Play::Command::None, token + " does in play what the tutorial says");
+			break;
+		case Keys::Use::Menu:
+			Check(menu.kept && menu.menu == named.menu && (named.menu != Bindings::Menu::None || menu.command == named.command), token + " does in a menu what the tutorial says");
+			break;
+		case Keys::Use::Service:
+			Check(service && service->id == named.id, token + " is the service key the tutorial says");
+			break;
+		case Keys::Use::Game:
+			Check(!play.kept && !menu.kept && !service, token + " is left to the game");
+			break;
+		}
+	}
+	for (const auto& [named, today, does] : Keys::Coming) {
+		const auto* row = rowOf(named);
+		const auto* service = serviceOf(named);
+		const std::string_view has = row ? row->key.id : service ? service->id : "";
+		const auto command = row ? Bindings::Resolve(*row, true, named.modifier, inPlay).command : Play::Command::None;
+		Check(has == today && command == does,
+			std::string(named.token) + " has changed: move it from tutorial_keys.h's Coming to Built, with the command it got");
+	}
+	if (std::size(Keys::Coming)) std::cout << std::size(Keys::Coming) << " keys are taught and still to come (tutorial_keys.h)\n";
+}
+
+bool AsciiLetter(char c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); }
+// A letter by itself, as a key is written: no letter beside it, accented Latin and Cyrillic included,
+// and not the first word of a sentence, which may be one letter long.
+bool SpellsALetterKey(std::string_view text, bool english) {
+	for (size_t i = 0; i < text.size(); ++i) {
+		if (text[i] < 'A' || text[i] > 'Z' || (english && text[i] == 'I')) continue;
+		size_t before = i;
+		while (before > 0 && (static_cast<unsigned char>(text[before - 1]) & 0xC0) == 0x80) --before;
+		const auto lead = static_cast<unsigned char>(before > 0 ? text[before - 1] : 0);
+		const auto next = static_cast<unsigned char>(i + 1 < text.size() ? text[i + 1] : 0);
+		const auto accented = [](unsigned char byte) { return byte >= 0xC3 && byte <= 0xD3; };
+		if (AsciiLetter(static_cast<char>(lead)) || accented(lead) || AsciiLetter(static_cast<char>(next)) || accented(next)) continue;
+		const size_t word = text.find_last_not_of(' ', i ? i - 1 : 0);
+		if (i == 0 || word == std::string_view::npos || std::string_view(".:?!").find(text[word]) != std::string_view::npos) continue;
+		return true;
+	}
+	return false;
+}
+
+// Every key in every language comes from the one table, so the check above covers what is said.
+void KeysComeFromTheTable() {
+	using D2RAccess::Strings::Language;
+	const std::string_view places[]{"{den}", "{moor}", "{plains}", "{portaltome}", "{idtome}", "{general}", "{trade}"};
+	Signals commands = 0;
+	for (const auto command : {Play::Command::ObjectNext, Play::Command::LootNext, Play::Command::UnexploredNext, Play::Command::Act})
+		commands |= Practised(command);
+	std::vector<std::string> used;
+	for (size_t language = 0; language < D2RAccess::Strings::LanguageCount; ++language) {
+		const auto& texts = Text::For(static_cast<Language>(language));
+		const auto& names = texts.keyNames;
+		const auto raw = [&](std::string text) {
+			for (const auto& token : TokensOf(text.c_str())) text.erase(text.find(token), token.size());
+			// Home and End are left out: a language may use them as words.
+			for (const std::string_view name : {names.tab, names.semicolon, names.apostrophe, names.pageUp, names.pageDown, names.escape,
+					names.enter, names.backspace})
+				if (text.find(name) != std::string::npos) return true;
+			for (const std::string_view held : {names.shift, names.control, names.alt})
+				if (text.find(held.substr(0, held.find("{}"))) != std::string::npos) return true;
+			return SpellsALetterKey(text, language == static_cast<size_t>(Language::enUS));
+		};
+		std::vector<const Text::Lines*> all{&texts.welcome};
+		for (const auto& lines : texts.steps) all.push_back(&lines);
+		for (const auto* lines : Lessons(texts)) all.push_back(lines);
+		for (const auto* lines : all) {
+			for (const auto& token : TokensOf(lines->keys)) {
+				const bool place = std::find(std::begin(places), std::end(places), token) != std::end(places);
+				Check(place || token == Keys::SkillKeys || Keys::Find(token), "the keyboard's words name keys of the table only: " + token);
+				used.push_back(token);
+			}
+			for (const auto& token : TokensOf(lines->pad)) Check(!Keys::Find(token) && token != Keys::SkillKeys, "the pad's words name no key: " + token);
+			Check(!raw(lines->keys), "a key is written as a token, never spelled out: " + std::string(lines->keys));
+		}
+		// A lesson that waits for a command names the key of that command.
+		for (size_t step = 0; step < StepCount; ++step) {
+			const Signals waits = Needs(static_cast<Step>(step)) & commands;
+			if (!Offered(static_cast<Step>(step), Keyboard) || !waits) continue;
+			Signals taught = 0;
+			for (const auto& token : TokensOf(texts.steps[step].keys))
+				if (const auto* named = Keys::Find(token)) taught |= Practised(named->command);
+			Check((waits & taught) == waits, "a lesson names the keys of what it waits for");
+		}
+		for (const auto& named : Keys::Built)
+			Check(Text::Render(named.token, texts, false, {}, [](uint32_t) { return std::string(); }).find_first_of("{}") == std::string::npos,
+				"every key has a name in every language");
+	}
+	for (const auto& named : Keys::Built)
+		Check(std::find(used.begin(), used.end(), named.token) != used.end(), "the table holds no key the tutorial does not name: " + std::string(named.token));
+	const auto say = [](const char* text, Language language) {
+		return Text::Render(text, Text::For(language), false, {}, [](uint32_t) { return std::string(); });
+	};
+	Check(say("{enemyback}{townback}, {town}, {potion1}", Language::enUS) == "{enemyback}Shift plus apostrophe, apostrophe, 1", "a key is said by its name");
+	Check(say("{skills}", Language::enUS) == "Q, E, R, A, D, G, C, V", "the skill keys in one row");
+}
 }
 
 int main() {
 	Steps();
 	States();
+	KeyboardSteps();
+	Leaving();
+	Order();
+	KeysMeanWhatIsTaught();
+	KeysComeFromTheTable();
 	AheadOfTheTutorial();
 	OlderRecords();
 	Sounds();

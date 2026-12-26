@@ -10,20 +10,16 @@ void Steps() {
 	Check(tracker.Update(Andariel(100)).empty(), "the first sight of a boss is only a baseline");
 	Check(tracker.Update(Andariel(80)).empty(), "chip damage above the first step stays silent");
 	auto alerts = tracker.Update(Andariel(74));
-	Check(alerts.size() == 1 && alerts[0].name == "Andariel" && alerts[0].percent == 74 && !alerts[0].interrupt,
-		"crossing a step speaks the real percentage, queued");
+	Check(alerts.size() == 1 && alerts[0].name == "Andariel" && alerts[0].percent == 74, "crossing a step speaks the real percentage");
 	Check(tracker.Update(Andariel(60)).empty(), "within a step nothing more is said");
-	Check(tracker.Update(Andariel(49)).size() == 1 && tracker.Update(Andariel(39)).size() == 1,
-		"the finer steps below half are said too");
-	alerts = tracker.Update(Andariel(9));
-	Check(alerts.size() == 1 && alerts[0].interrupt, "a critical fall interrupts, like the player's own life");
+	Check(tracker.Update(Andariel(49)).size() == 1 && tracker.Update(Andariel(39)).empty() && tracker.Update(Andariel(24)).size() == 1,
+		"below half the steps are a quarter and a tenth");
+	Check(tracker.Update(Andariel(48)).empty(), "a boss that heals is silent");
 	alerts = tracker.Update(Andariel(0));
-	Check(alerts.size() == 1 && alerts[0].percent == 0 && alerts[0].interrupt, "death is said as zero");
+	Check(alerts.size() == 1 && alerts[0].percent == 0, "death is said, whatever steps it fell through at once");
 	Check(tracker.Update(Andariel(0)).empty(), "and only once");
-	Tracker healing;
-	(void)healing.Update(Andariel(30));
-	alerts = healing.Update(Andariel(52));
-	Check(alerts.size() == 1 && alerts[0].percent == 52 && !alerts[0].interrupt, "a boss that heals across steps is said, queued");
+	Check(Tracker::Say({"Andariel", 48, 7}, "%s, %d percent", "Dead, %s") == "Andariel, 48 percent", "a boss, then its life");
+	Check(Tracker::Say({"Andariel", 0, 7}, "%s, %d percent", "Dead, %s") == "Dead, Andariel", "a death is no percentage");
 }
 
 void Several() {

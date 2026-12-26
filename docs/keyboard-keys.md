@@ -72,7 +72,7 @@ These hold until the skill keys are built, so that the game can be played meanwh
   doesn't replace A.
 - D does nothing in play. Q, E, R, C, G and V are the game's own. Alt+Q, Alt+C, Alt+S
   and Alt+A already do the same work, and stay.
-- Of the tutorial's messages, those that name D and Shift+S are out of date.
+- The tutorial and the manuals (`GUIDE.md`, `packaging/README.md`) already teach the whole layout, the skill keys, W and S included.
 
 "On screen" is a 16:9 view around the character, inferred from a
 1920x1080 screen and not measured (`CombatTarget::OnScreen`). The scanner lists

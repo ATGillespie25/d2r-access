@@ -15,8 +15,8 @@ is not verified native visibility. See [automap discovery research](history/auto
 > Blood Moor, centre, 22 percent explored. up: edge at 35 units, unexplored
 > from 15 units. right: edge at 30 units, unexplored from 10 units. down:
 > Rogue Encampment at 30 units, unexplored from 10 units. left: edge at 35
-> units, explored. Waypoint, 40 units, up. Exit to the Forgotten Tower,
-> 120 units, down right
+> units, explored. Waypoint, up, 40. Exit to the Forgotten Tower,
+> down right, 120
 
 Since 2026-10-15 (a tester: "the scan does not respect Diablo II's actual
 directions") the sides are the level's own. A level's tile rectangle lies along
@@ -26,8 +26,8 @@ The place is the player's third along each world axis, named by the edge or
 corner it is near ("corner, up left", "edge, left", "centre"). Each side's
 leg walks tiles along one world axis. The landmarks are `KnownPlaces` for the
 level (exits, waypoints, the stash, quest objects the scanner has logged, what
-the automap shows), nearest first, with distance and direction as the scanner
-says them, in the words `direction-style` picks.
+the automap shows), nearest first, said as the scanner says them
+(`TargetReadout::Say`), in the words `direction-style` picks.
 
 It never gives a route. Its shape and neighbour descriptions use available native
 layout data, which is not proof that the player has discovered that terrain.

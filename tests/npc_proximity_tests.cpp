@@ -91,17 +91,16 @@ void LineOfSightOption() {
 void Wording() {
 	Strings::Select(Strings::Language::esES);
 	const auto& strings = Strings::Current();
-	EntityRadar::Settings scan;
 	Announcement kashya{Make(1, 42, 30, "Kashya"), 12, {12, -12}};
-	Check(Describe(kashya, scan, strings) == "Kashya, 12 unidades, arriba derecha", "name, distance and direction");
+	Check(Describe(kashya, strings) == "Kashya, arriba derecha, 12 unidades", "name, direction and distance");
 	Announcement akara{Make(2, 30, 29, "Akara"), 1, {-1, -1}};
-	Check(Describe(akara, scan, strings) == "Akara, aquí mismo", "an NPC beside the player has no distance or direction");
+	Check(Describe(akara, strings) == "Akara, aquí mismo", "an NPC beside the player has no distance or direction");
 	akara.distance = 2;
-	Check(Describe(akara, scan, strings) == "Akara, 2 unidades, arriba izquierda", "one unit further keeps the direction");
+	Check(Describe(akara, strings) == "Akara, arriba izquierda, 2 unidades", "one unit further keeps the direction");
 	Announcement close{Make(3, 30, 30.2, "Charsi"), 0.2, {0.2, 0.2}};
-	Check(Describe(close, scan, strings) == "Charsi, aquí mismo", "under one step drops the direction");
+	Check(Describe(close, strings) == "Charsi, aquí mismo", "under one step drops the direction");
 	Strings::Select(Strings::Language::enUS);
-	Check(Describe(kashya, scan, Strings::Current()) == "Kashya, 12 units, up right", "English wording");
+	Check(Describe(kashya, Strings::Current()) == "Kashya, up right, 12 units", "English wording");
 }
 }
 

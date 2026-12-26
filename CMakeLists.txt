@@ -215,6 +215,7 @@ add_library(d2r-access SHARED
 	src/ui_notifications.cpp
 	src/vitals.cpp
 	src/vitals_service.cpp
+	src/vitals_text.cpp
 	src/low_life_audio.cpp
 	src/charge_chord.cpp
 	src/status_effects.cpp
@@ -294,6 +295,7 @@ add_library(d2r-access SHARED
 	src/steer_service.cpp
 	src/back_away.cpp
 	src/walk_orders.cpp
+	src/carried_walk.cpp
 	src/movement_service.cpp
 	src/combat_service.cpp
 	src/level_memory.cpp
@@ -477,7 +479,8 @@ if(BUILD_TESTING)
 	add_test(NAME binding-store COMMAND binding-store-tests)
 	d2r_test(boss-life-tests tests/boss_life_tests.cpp src/boss_life.cpp src/vitals.cpp)
 	add_test(NAME boss-life COMMAND boss-life-tests)
-	d2r_test(tutorial-tests tests/tutorial_tests.cpp src/tutorial.cpp src/tutorial_text.cpp)
+	d2r_test(tutorial-tests tests/tutorial_tests.cpp src/tutorial.cpp src/tutorial_text.cpp src/key_bindings.cpp)
+	target_link_libraries(tutorial-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME tutorial COMMAND tutorial-tests)
 	d2r_test(inventory-arrivals-tests tests/inventory_arrivals_tests.cpp src/inventory_arrivals.cpp)
 	add_test(NAME inventory-arrivals COMMAND inventory-arrivals-tests)
@@ -520,7 +523,7 @@ if(BUILD_TESTING)
 	add_test(NAME spoken-direction COMMAND spoken-direction-tests)
 	d2r_test(room-sides-tests tests/room_sides_tests.cpp src/room_sides.cpp src/spoken_direction.cpp src/speech_strings.cpp)
 	add_test(NAME room-sides COMMAND room-sides-tests)
-	d2r_test(terrain-overview-tests tests/terrain_overview_tests.cpp src/terrain_overview.cpp src/spoken_direction.cpp src/explored_rooms.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
+	d2r_test(terrain-overview-tests tests/terrain_overview_tests.cpp src/terrain_overview.cpp src/target_readout.cpp src/spoken_direction.cpp src/explored_rooms.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME terrain-overview COMMAND terrain-overview-tests)
 	# The sonar radar: passage scan, sensor state machine, structural filtering,
 	# the cue synthesizer and the spoken readout.
@@ -606,9 +609,9 @@ if(BUILD_TESTING)
 	add_test(NAME npc-spawn-rules COMMAND npc-spawn-rules-tests)
 	d2r_test(quest-bosses-tests tests/quest_bosses_tests.cpp src/quest_bosses.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME quest-bosses COMMAND quest-bosses-tests)
-	d2r_test(map-survey-tests tests/map_survey_tests.cpp src/map_survey.cpp src/npc_proximity.cpp src/spoken_direction.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/native_rooms.cpp src/native_memory.cpp)
+	d2r_test(map-survey-tests tests/map_survey_tests.cpp src/map_survey.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME map-survey COMMAND map-survey-tests)
-	d2r_test(npc-proximity-tests tests/npc_proximity_tests.cpp src/npc_proximity.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
+	d2r_test(npc-proximity-tests tests/npc_proximity_tests.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME npc-proximity COMMAND npc-proximity-tests)
 	d2r_test(target-sight-tests tests/target_sight_tests.cpp src/target_sight.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME target-sight COMMAND target-sight-tests)
@@ -737,6 +740,8 @@ if(BUILD_TESTING)
 	add_test(NAME quest-progress COMMAND quest-progress-tests)
 	d2r_test(vitals-tests tests/vitals_tests.cpp src/vitals.cpp)
 	add_test(NAME vitals COMMAND vitals-tests)
+	d2r_test(vitals-text-tests tests/vitals_text_tests.cpp src/vitals_text.cpp src/vitals.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
+	add_test(NAME vitals-text COMMAND vitals-text-tests)
 	d2r_test(status-effects-tests tests/status_effects_tests.cpp src/status_effects.cpp)
 	add_test(NAME status-effects COMMAND status-effects-tests)
 	d2r_test(charge-tracker-tests tests/charge_tracker_tests.cpp)
@@ -834,6 +839,11 @@ if(BUILD_TESTING)
 	# When a held menu arrow steps again: the mod's pace, Windows' keyboard settings and FilterKeys.
 	d2r_test(key-repeat-tests tests/key_repeat_tests.cpp src/key_repeat.cpp)
 	add_test(NAME key-repeat COMMAND key-repeat-tests)
+	d2r_test(carried-walk-tests tests/carried_walk_tests.cpp src/carried_walk.cpp)
+	add_test(NAME carried-walk COMMAND carried-walk-tests)
+	d2r_test(arrow-takeover-tests tests/arrow_takeover_tests.cpp)
+	target_link_libraries(arrow-takeover-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME arrow-takeover COMMAND arrow-takeover-tests)
 	# A way out D used is not used again until the level change has settled.
 	d2r_test(warp-guard-tests tests/warp_guard_tests.cpp)
 	add_test(NAME warp-guard COMMAND warp-guard-tests)

@@ -247,6 +247,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `play_command`, `play_requests` | The commands, which name no key, and those asked for and not taken yet: a short queue, and the holds with their down and up |
 | `key_bindings` | One row for each key of keyboard play, and `Resolve`: what a key means in play, in a menu, in a text, in a cinematic. Pure |
 | `service_keys` | The default keys of the services that answer their own, so that a test sees two that clash |
+| `tutorial_keys` | Every key the tutorial names, with the command it stands for; the texts hold tokens, and a test holds the table to the two above ([tutorial](tutorial.md#the-keys-it-names)) |
 | `typing_guard` | Whether the player is typing in play ([while a text is typed](keyboard-keys.md#while-a-text-is-typed)) |
 | `keyboard_service` | Carrying out what `Resolve` answers, the tick order of keyboard play, the weapon swap, the game and level the player is in |
 | `current_target`, `target_service` | The one thing chosen, whatever key chose it, and what becomes of it ([the current target](current-target.md)) |
@@ -261,6 +262,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `steer_hold` | What a held W or S keeps between updates: who has the character, what was said, what is owed, and when it resumes. Pure |
 | `back_away` | Where S goes, which enemies count, and what keeps the choice steady ([toward and away](back-away.md)). Pure |
 | `walk_leg` | One walk to a thing, a leg at a time, past the loaded floor too: shared by the walks and by W |
+| `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
 | `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, one-shot casts, the quick cast's aim |
 | `level_memory` | What was seen of the levels walked, and the searches over it |

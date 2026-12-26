@@ -117,6 +117,7 @@ std::vector<Radar::LevelExit> Find(const Radar::World& world, const NativeLevelE
 }
 }
 int pickupClicks = 0;
+namespace D2RAccess::InventoryCursor { std::optional<uint32_t> HeldItemId(const D2RL::PluginContext*) { return 0; } }
 namespace D2RAccess::EntityCueAudio { void Play(Sound sound, Placement) { if (sound == Sound::Pickup) ++pickupClicks; } }
 namespace D2RAccess::ItemAudio {
 bool Start(const D2RL::PluginContext*) { return true; }
@@ -144,6 +145,8 @@ int main() {
 	Tick(); Check(reads == 0 && voices.empty(), "front end never reads world pointers");
 	Event(K::GameJoined); Tick(); Check(reads == 0, "loading waits for local player ready");
 	Event(K::LocalPlayerReady); Tick();
+	Check(voices.size() == 2 && Portals() == 1 && speech.empty(), "as it starts, items walked past are heard, not said");
+	Command("on"); speech.clear(); Event(K::LevelChanged); Tick();
 	Check(voices.size() == 2 && Portals() == 1 && speech.size() == 1 && !interrupted, "nearby item and exit create spatial sources and noninterrupting speech");
 	Check(speech[0] == "Poción", "exits are never spoken by the proximity reader");
 	Check(GroundItemService::OwnsWorldLabel("Poción"), "nearby world tooltip defers to the proximity announcement");

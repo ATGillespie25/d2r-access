@@ -16,6 +16,7 @@
 #include "spoken_direction.h"
 #include "steer_hold.h"
 #include "target_service.h"
+#include "tutorial.h"
 #include "walk_leg.h"
 #include "walk_orders.h"
 #include "wall_slide_service.h"
@@ -343,7 +344,10 @@ void Take(const Lifecycle& state, uint64_t now) {
 	case Turn::Do::Take: break;
 	}
 	if (!MovementService::Ready()) { Drop(); return; }
-	if (turn.pressed) ActWatch::Cancel("player took over");
+	if (turn.pressed) {
+		ActWatch::Cancel("player took over");
+		Tutorial::Carried(g_hold.Doing() == Key::Toward ? Command::Toward : Command::Away);
+	}
 	MovementService::End("a key that walks", false);
 	MovementService::StartSteer();
 	g_walk.Stop();

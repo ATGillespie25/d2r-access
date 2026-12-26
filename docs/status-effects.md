@@ -1,8 +1,7 @@
 # Harmful states on the player (2026-10-14)
 
 A tester asked for poison, freezing, chill and every curse to be spoken with high priority as
-they begin ("You are poisoned", "You are frozen", "You are afflicted by Amplify Damage"). Only
-poison was spoken before, queued.
+they begin. They are said as "Poisoned", "Frozen", and a curse as its name alone, "Amplify Damage".
 
 ## Reading
 
@@ -29,30 +28,25 @@ can reach a player with them; add a row once a log shows one.
 
 ## Speaking
 
-`StatusEffects::Tracker` takes a silent baseline on entering a game. A beginning interrupts; an
-end is said after `EndHoldMs` (500 ms since 2026-10-19, was 1 s) without the state, and a state back within that time is
-the same one going on, so a chill renewed by each cold hit is one chill. BACK+X adds the states on
-the player to the life report. Switch `status-alerts` (Alerts, on). Log: `[vitals] effect began|ended`.
+`StatusEffects::Tracker` takes a silent baseline on entering a game. A beginning waits its turn, since there
+is nothing to do about it until it ends. An end is said only with `status-end-alerts` on (off by default; the
+log has it either way), after `EndHoldMs` (500 ms since 2026-10-19, was 1 s) without the state, and a state back within that time is
+the same one going on, so a chill renewed by each cold hit is one chill. The life key and BACK+X add the
+states on the player. Switch `status-alerts` (Alerts, on). Log: `[vitals] effect began|ended`.
 
-How far beginnings and endings may cut in is the player's choice since 2026-10-19
-([speech priority](speech-priority.md)): beginnings cannot be cut off, endings (and the shrine's)
-cut in, at the tester's request to hear the end of poison or freezing at once.
+How far beginnings and endings may cut in is the player's choice ([speech priority](speech-priority.md)); both
+wait by default. Testers of upstream had beginnings held and endings cutting in.
 
-## Heard first, and shrines ending (2026-10-15)
+## Shrines ending (2026-10-15)
 
-The tester heard "You are no longer chilled" but never the chill itself: a beginning that
-interrupts is cut off by whatever interrupts next in a fight. It is now spoken
-cutting in and keeps it from being cut off for 1.5 s (now `SpeechPriority::HoldMs`): what comes meanwhile queues
-behind it. Shrine blessings (states.txt `shrine_armor` 128 to `shrine_experience` 137, one at a
-time) are watched the same way: when the last one leaves the player, "The shrine's blessing has
-worn off" (queued; the shrine's own text already says its start). Same switch. Logs: `[vitals]
-effect began`, `[vitals] shrine effect ended`.
+Shrine blessings (states.txt `shrine_armor` 128 to `shrine_experience` 137, one at a time) are watched the same
+way: when the last one leaves the player, "Ended, shrine blessing" (the shrine's own text already says its start).
+It is said whatever `status-end-alerts` is, since no key tells whether a blessing is still on. Logs: `[vitals] effect began`, `[vitals] shrine effect ended`.
 
 ## Stamina potions and running skills (2026-10-18)
 
 A stamina potion's state (states.txt `staminapot` 180) holds the bar full; more potions add to its
-time. Its start says "Stamina frozen at 100 percent" and its end "Stamina consumption back to
-normal" (the tester's words), queued, under the same `status-alerts` switch (`[vitals] stamina
+time. Its start says "Stamina held full" and its end "Ended, stamina potion", under the same `status-alerts` switch (`[vitals] stamina
 potion began|ended`). BACK+X can also say the skills running on the player (`skill-report`, on since 2026-10-18):
 the states of `src/generated/skill_states.h` (`tools/gen_skill_states.py`: each class skill's
 `aurastate`, not summons' and not a state two skills share), named by their skill, "aura" when
@@ -61,8 +55,8 @@ skills.txt says so.
 ## Antidote and thawing potions (2026-10-18)
 
 Their states (states.txt `antidote` 178, `thawing` 179) add 50 poison or cold resistance for their
-time; the game shows nothing for it. A state that begins says "You are fortified" `EndHoldMs` later
-and only once no ended effect waits to be said (`Tracker::EndPending`), so "Poison has worn off"
+time; the game shows nothing for it. A state that begins says "Fortified" `EndHoldMs` later
+and only once no ended effect waits to be said (`Tracker::EndPending`), so "Ended, poison"
 comes first. More doses of the running potion say nothing, and the end is silent on purpose: a
 sighted player gets no notice either (the tester). `[vitals] fortifying potion began`.
 
@@ -89,7 +83,7 @@ uses the status-end priority, with the game's localized skill names.
 
 **No potion triggers this alert.** With **Status effect and curse alerts** on,
 a Stamina Potion announces its start and end. Antidote and Thawing Potions say
-"You are fortified" when their protection starts and stay silent when it ends.
+"Fortified" when their protection starts and stay silent when it ends.
 Drinking another dose while the same effect is active gives no extra alert.
 Shrine blessings, harmful effects and Assassin charge-ups also have separate alerts.
 

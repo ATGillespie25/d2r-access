@@ -12,7 +12,6 @@
 #include <windows.h>
 #include <algorithm>
 #include <atomic>
-#include <cstdio>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -76,19 +75,15 @@ std::optional<std::vector<BossLife::Reading>> Read(const Lifecycle& state) {
 
 void Announce(const D2RL::PluginContext* context, const std::vector<BossLife::Alert>& alerts) {
 	std::string text;
-	bool interrupt = false;
 	std::vector<uint32_t> bosses;
 	for (const auto& alert : alerts) {
-		char phrase[256]{};
-		std::snprintf(phrase, sizeof phrase, Strings::Current().bossLife, alert.name.c_str(), alert.percent);
 		if (!text.empty()) text += ". ";
-		text += phrase;
-		interrupt |= alert.interrupt;
+		text += BossLife::Tracker::Say(alert, Strings::Current().bossLife, Strings::Current().targetDead);
 		bosses.push_back(alert.id);
 	}
 	if (text.empty()) return;
 	AsyncLog::InfoF(context, "[boss-life] %s", text.c_str());
-	SpeechPriority::Say(SpeechPriority::Kind::BossLife, text, interrupt, std::move(bosses));
+	SpeechPriority::Say(SpeechPriority::Kind::BossLife, text, false, std::move(bosses));
 }
 }
 

@@ -20,7 +20,7 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 
 Tab names enemies, H unexplored ground, J loot, K objects, L ways out, semicolon players and apostrophe
 townspeople ([keys](keyboard-keys.md)). A press makes the next one the target and says it, or says that there is none
-and leaves the target as it was. The character never moves for it. `src/jump.*` is the pure part
+and leaves the target as it was. A key held down steps once. The character never moves for it. `src/jump.*` is the pure part
 (`tests/jump_tests.cpp`), `src/jump_service.*` gathers the things and speaks.
 
 - **The order** is made afresh at each press, nearest first. A press goes on to the nearest thing not heard yet, so two that
@@ -55,7 +55,8 @@ There is no time limit. Out of sight it stays at its last known place.
   and neither is a look-alike that was read beside it. Whether an enemy keeps its id when its room is
   loaded again is not measured: the log says `an enemy of that name is there under a new id`.
 - **Another level** clears it, except a friend. **Another game** clears it.
-- **Done with it**: used, picked up, taken, crossed or reached. Walking up to an enemy, a friend or
+- **Done with it**: used, picked up, taken, crossed or reached. Stairs that only fold open stay, for the next press to
+  take. Walking up to an enemy, a friend or
   a thing not used does not clear it.
 - **End** with nothing under way lets go of it: "Target cleared".
 
@@ -69,7 +70,7 @@ thing on screen, within 20 steps, and name it.
 
 **An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, then
 walked up to as the held key does. The order is given when the character is free, since one given in the middle of a
-blow is lost, and it is given up after 8 seconds. It never backs away first, whatever `keep-distance` says. A skill that
+blow is lost, and it is given up after 8 seconds, or at once when an arrow is pressed. It never backs away first, whatever `keep-distance` says. A skill that
 is no attack is cast once, as the held key casts it. Shift+F gives the game's stand-still order instead: no walking, and an
 enemy off the screen is out of reach. For anything but an enemy Shift+F is F.
 
@@ -86,8 +87,8 @@ kind, what is read as success and what is then said; "nothing" means that the th
 
 | Target | Sign that it happened | Said |
 |---|---|---|
-| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; alone in the game: off the ground | "Picked up, Ring"; nothing for gold, whose sum is said |
-| Item another took | off the ground, and not the player's within 0.3 s | "Gone, Ring" |
+| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; alone in the game: off the ground at two looks | "Picked up, Ring"; nothing for gold, whose sum is said |
+| Item another took | off the ground, and not the player's within 1 s | "Gone, Ring" |
 | Chest, shrine, door, seal, cairn stone, book | the game offers it no more, or it stands open | "Used, Chest" |
 | Townsperson, stash | a panel opens | nothing |
 | Stairs, portal | the level changes; stairs that first fold open: they changed | nothing; "Used" |
@@ -97,8 +98,8 @@ kind, what is read as success and what is then said; "nothing" means that the th
 | Enemy, struck once | the character begins a blow or a cast, or the enemy is dead | nothing |
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
-character not walking, 3 for a level change, which has to load, and 2 for a pad; however long the character walks, 6
-seconds end it. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
+character not walking, 5 for stairs or a portal, 3 for a border and 2 for a pad; however long the character walks, 6
+seconds end it. A thing counts as gone only when two looks in a row, 0.1 s apart, miss it. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
 connection may only have been late.
 
 "Refused" is never said where no sign can be read:
@@ -113,7 +114,8 @@ connection may only have been late.
 
 One thing can't be told apart: a chest or door another player opens within the same second counts as used.
 
-Another order, the arrows, the stop key or a menu ends the watch without a word. The log's `[act]` lines give each
+Another order, the arrows, the stop key or a menu ends the watch without a word. So does the player's death, which also
+ends a walk or a fight: the death screen is read instead. The log's `[act]` lines give each
 answer, and `[speech] silent` lines with kind `outcome` each one held back.
 
 ## Which enemy an attack means
