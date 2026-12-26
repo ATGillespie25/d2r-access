@@ -11,6 +11,8 @@ enum class Command : uint32_t {
 	// The jumps: the next thing of a kind as the target, or the one before.
 	TargetNext, TargetPrevious, UnexploredNext, UnexploredPrevious, LootNext, LootPrevious, ObjectNext, ObjectPrevious,
 	ExitNext, ExitPrevious, PlayerNext, PlayerPrevious, TownNext, TownPrevious,
+	// The nearest of a kind, whatever was heard before.
+	EnemyNearest, UnexploredNearest, LootNearest, ObjectNearest, ExitNearest, PlayerNearest, TownNearest,
 	WalkToTarget, Retreat, Stop, RoomLayout, AreaDescription, Companions,
 	ReadPrevious, ReadNext, ReadFirst, ReadLast, CompareItem, CompareEquipped, Repeat,
 	// The settings list: open or shut it; open a group or change what the list stands on;
@@ -31,9 +33,12 @@ enum class Command : uint32_t {
 
 inline constexpr Command Holds[] = {Command::Attack, Command::Cast};
 
-// Done once however long the key is down: a repeat would shut the screen it opened, or act twice.
+// Done once however long the key is down: a repeat would shut the screen it opened, act twice, or say
+// the same thing over and over.
 inline constexpr Command Onces[] = {Command::Act, Command::ActInPlace, Command::QuestLog, Command::CharacterScreen,
-	Command::RightSkills, Command::LeftSkills, Command::RunOrWalk};
+	Command::RightSkills, Command::LeftSkills, Command::RunOrWalk,
+	Command::EnemyNearest, Command::UnexploredNearest, Command::LootNearest, Command::ObjectNearest, Command::ExitNearest,
+	Command::PlayerNearest, Command::TownNearest};
 
 constexpr bool IsHold(Command command) {
 	for (const Command hold : Holds) if (hold == command) return true;

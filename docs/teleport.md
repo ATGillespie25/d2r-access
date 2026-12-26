@@ -24,7 +24,7 @@ The user chose this over a facing direction, which the game does not expose (the
 A cast that leaves the player within `MinHop` of where they stood, read 1.5 s later as the probe reads
 a landing, says "Teleport did not move you" (log `[teleport] toward NAME: landed …`).
 
-Said: "Nothing selected to teleport to"; "%s is here" within `MinHop` (3); "No open ground
+Said: "No target"; "%s is here" within `MinHop` (3); "No open ground
 toward %s". Log: `[teleport] toward NAME at x,y from x,y: aim|close|no ground x,y (+dx,+dy), L left of D`.
 
 **Not yet: Quick Cast.** With the game's Quick Cast Skills on, an F key casts Teleport itself, at

@@ -83,7 +83,7 @@ const CurrentTarget::Tracked* TargetNow(const Lifecycle& state, const Scene& sce
 bool SayAbsent(const CurrentTarget::Tracked& target) {
 	const auto loss = target.loss;
 	if (loss == CurrentTarget::Loss::None && target.placed) return false;
-	const std::string name = target.entity.name;
+	const std::string name = NameOf(target.entity);
 	if (loss != CurrentTarget::Loss::None) TargetService::Clear("lost, and said so");
 	ScreenReader::Speak(loss == CurrentTarget::Loss::None ? Format(Strings::Current().targetOutOfReach, name.c_str())
 		: TargetService::LossText(loss, name), true);
@@ -111,7 +111,7 @@ int Steps(const Navigation::Grid& grid, Position position, int margin) {
 	}
 	return fewest;
 }
-// The steps to where D can use a thing from. A teleport pad at a walkway's end
+// The steps to where the act key can use a thing from. A teleport pad at a walkway's end
 // stands on a cell the game marks shut, the drop beyond it, so no cell beside
 // it holds the body: 2026-10-02 09:37:58 at 25145,5387 full stop said "Nothing
 // to use here" five times, and none of the seven pads standing so was ever used,

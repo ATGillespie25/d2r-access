@@ -110,7 +110,7 @@ walks its legs with the player, polled every 250 ms:
 - **The end**: within 3 units of the way's end, or for a room anywhere inside it, as the
   beacon's (`InRoom`; 2026-10-21: a tester crossed into unexplored rooms away from the way's
   end cell and heard nothing, then "Off the route"). Without a beacon lock it says
-  "Arrived at X" (speech kind Arrivals, held 1.5 s); a locked beacon says its own arrival.
+  "Arrived, X" (speech kind Arrivals, held 1.5 s); a locked beacon says its own arrival.
 - **A target that walks** (a player, an NPC, a monster) is read again every
   second (`MovedCheckMs`); once it stands more than 5 units (`MovedUnits`) from
   where the way was planned to, the way is planned again from where the player

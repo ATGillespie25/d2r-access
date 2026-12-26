@@ -214,7 +214,7 @@ Every change either speaks or logs why it didn't.
 
 ## 9. Decisions log
 
-All 2026-12-25, chosen while writing this contract. The owner has since agreed to 1 and 5. They were told of 2 and
+All 2026-12-25 unless dated, chosen while writing this contract. The owner has since agreed to 1 and 5. They were told of 2 and
 3 and raised no objection. The rest are unratified. Each names the alternative.
 
 1. Bare yards after the direction, not "12 units" before it.
@@ -229,6 +229,9 @@ All 2026-12-25, chosen while writing this contract. The owner has since agreed t
 10. Rank and quality lead the readout, so "unique" is heard before "Ring". Today the name leads.
 11. Re-orient counts enemies and gives their main direction, rather than a separate crowd command.
 12. Ordinary enemies' life is a band and bosses' a percentage, rather than a percentage for both.
+13. An outcome that can't be read is "Arrived", never "Refused" (2026-12-26). The alternative, silence, breaks the rule
+    that a key press is answered.
+14. "Refused" waits 3 seconds for a level change and 2 for a teleport pad, not 1 (2026-12-26): a level has to load.
 
 ## 10. Phrase book
 
@@ -267,7 +270,7 @@ Pressing again:
 The start says the target's name alone; the key already said the verb. Then one outcome: **token, name.**
 Outcomes cut in, except during a held attack, where they wait.
 
-- **Accepted:** "Akara." Silent if named in the last 2 seconds.
+- **Accepted:** "Akara." Silent if named in the last 2 seconds, that is when a key chose it so lately.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area.
 - **Done:** "Used, Chest." "Picked up, Ist Rune." "450 gold", summed over 2 seconds.
 - **Blocked**, once replanning gives up: "Blocked, Akara."
@@ -275,6 +278,8 @@ Outcomes cut in, except during a held attack, where they wait.
 - **Out of reach**, no line or path for an attack: "Out of reach, Fallen." Once per target per hold.
 - **Refused:** sent, but nothing changed within a second. "Refused, Chest", then the game's reason if it shows one.
   Also a weapon swap, or a skill without mana, once per hold.
+- **Got there, and no more is known:** "Arrived, Lever." For what gives no sign that can be read ([which sign for
+  what](current-target.md#what-came-of-it)).
 - **Target lost:** "Gone, Ring." Briefly out of sight isn't gone.
 - **Nothing selected:** "No target."
 - **Stopped** by its key: `walkStopped`. By the arrows or another action: silent.
@@ -343,17 +348,14 @@ own name is always spoken. Unratified.
 
 ## 11. Before and after
 
-This table lists the inherited phrases most worth changing, with the reason for each.
+This table lists the inherited phrases still worth changing, with the reason for each. Those of the walks and the act
+key are done.
 
 | Now | Becomes | Why |
 |---|---|---|
-| `surveyEmpty`, `interactNothing` | one "No ..." string per kind | An inserted noun breaks grammar |
-| `walkTo`: "Walking to Akara" | "Akara" | The key said the verb |
-| `beaconArrived`: "Arrived at Akara" | "Arrived, Akara" | One shape for every outcome |
-| `walkBlocked`: "The way to Akara is blocked" | "Blocked, Akara" | The news was the last word |
-| `walkNoRoute`, `routeNone`, `beaconKnownRouteOnly` | "No known way, Akara" | Three wordings for one fact |
-| `targetOutOfReach`, `beaconLost` | "Out of reach, Fallen", "Gone, Ring" | Outcome first |
-| `walkNothing`, `beaconNothing`, `teleportNothing` | "No target" | One shared target |
+| `surveyEmpty` | one "No ..." string per kind | An inserted noun breaks grammar |
+| `routeNone`, `beaconKnownRouteOnly` | "No known way, Akara" | The walks' wording, for the same fact |
+| `beaconNothing` | "No target" | One shared target |
 | `vitalsLife`, `vitalsMana`, `mercenaryLife` | "Life 23" | Drops "percent" from the most urgent phrase |
 | `conditionsStarted`, `curseStarted` | "Poisoned", the curse's name | "You are" is always true |
 | `itemArrived`: "New in inventory: Ring, Row 1, column 4" | "Picked up, Ring" | The cell can wait for the bag |

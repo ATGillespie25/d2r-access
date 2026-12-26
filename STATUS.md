@@ -27,13 +27,12 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Next
 
-1. The [key layout](docs/target-design.md#building-the-keys), in steps that each stay playable. Done: the file
-   split, commands apart from bindings with a chat guard, and the jumps. To do: F and the Alt keys; skill keys and
-   the death watch; assigning by ear; W and S; act outcomes; tutorial and manuals. Don't release between the jumps
-   and the tutorial, which would teach the wrong keys.
+1. The [key layout](docs/target-design.md#building-the-keys). Done: file split, commands apart from bindings, chat
+   guard, jumps, F and the Alt keys. In progress, one branch each, to merge into `fork-foundation`: act outcomes and
+   Ctrl "nearest" keys (there directly), `skill-keys` (with assigning), `steer-keys` (W and S), `new-tutorial` (with
+   manuals), `tighten-speech`. No release until all are merged.
 2. Known-ground walking with friends' trails.
-3. The speech design's phrases and defaults.
-4. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
+3. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
 
 ## Known issues
 
@@ -44,7 +43,6 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.
-- `docs/engine-facts.md` was distilled from upstream's notes; addresses marked unchecked are unproven on 3.4.
 - We can't make a release yet: the script needs a local D2RLoader copy and upstream's private installer. Before
   the first one, decide whether to have an installer at all, and check that we may redistribute D2RLoader.
 

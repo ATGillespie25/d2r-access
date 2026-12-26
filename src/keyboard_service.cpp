@@ -1,6 +1,7 @@
 #include "keyboard_service.h"
 
 #include "act_service.h"
+#include "act_watch.h"
 #include "async_log.h"
 #include "auto_walk.h"
 #include "combat_service.h"
@@ -300,6 +301,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	LevelMemory::Register(context);
 	WalkOrders::Register(context);
 	MovementService::Register(context);
+	ActWatch::Register(context);
 	CombatService::Register(context);
 	JumpService::Register(context);
 	TeleportProbe::Register(context);
@@ -366,6 +368,7 @@ void Tick(const D2RL::PluginContext* context) {
 	g_playing = inPlay;
 	TypingGuard::Sample(context, inPlay);
 	HandNotice::Watch(context, state.session, inPlay, now);
+	ActWatch::Tick(state, inPlay, now);
 	if (const char* button = g_press.exchange(nullptr); button && !KeyboardMenu::Press(context, button))
 		ScreenReader::Speak(Strings::Current().unavailable, true);
 	if (g_sort.exchange(false) && !KeyboardMenu::Sort(context)) ScreenReader::Speak(Strings::Current().unavailable, true);
@@ -421,6 +424,7 @@ void Tick(const D2RL::PluginContext* context) {
 	// player types they are the text cursor's.
 	if (const Position heading = typing ? Position{} : Heading(); heading.x != 0 || heading.y != 0) {
 		if (NativeActions::Available()) {
+			ActWatch::Cancel("player took over");
 			if (MovementService::CurrentMode() != Mode::Idle && MovementService::CurrentMode() != Mode::Fight) MovementService::End("arrow key", false);
 			if (MovementService::CurrentMode() == Mode::Idle) Step(state, heading, now);
 		}
@@ -429,32 +433,20 @@ void Tick(const D2RL::PluginContext* context) {
 		(void)NativeActions::Halt();
 	}
 
+	JumpService::Run(state, command);
 	if (attack) CombatService::BeginFight(context, state, Hand::Left, now);
 	else if (cast) CombatService::BeginFight(context, state, Hand::Right, now);
 	Tutorial::Carried(command);
 	switch (command) {
 	case Command::Act:        ActService::Begin(state, false, now); break;
 	case Command::ActInPlace: ActService::Begin(state, true, now); break;
-	case Command::TargetNext: JumpService::Step(state, Jump::Kind::Enemy, 1); break;
-	case Command::TargetPrevious: JumpService::Step(state, Jump::Kind::Enemy, -1); break;
-	case Command::UnexploredNext: JumpService::Step(state, Jump::Kind::Unexplored, 1); break;
-	case Command::UnexploredPrevious: JumpService::Step(state, Jump::Kind::Unexplored, -1); break;
-	case Command::LootNext: JumpService::Step(state, Jump::Kind::Loot, 1); break;
-	case Command::LootPrevious: JumpService::Step(state, Jump::Kind::Loot, -1); break;
-	case Command::ObjectNext: JumpService::Step(state, Jump::Kind::Object, 1); break;
-	case Command::ObjectPrevious: JumpService::Step(state, Jump::Kind::Object, -1); break;
-	case Command::ExitNext: JumpService::Step(state, Jump::Kind::Exit, 1); break;
-	case Command::ExitPrevious: JumpService::Step(state, Jump::Kind::Exit, -1); break;
-	case Command::PlayerNext: JumpService::Step(state, Jump::Kind::Player, 1); break;
-	case Command::PlayerPrevious: JumpService::Step(state, Jump::Kind::Player, -1); break;
-	case Command::TownNext: JumpService::Step(state, Jump::Kind::Townsfolk, 1); break;
-	case Command::TownPrevious: JumpService::Step(state, Jump::Kind::Townsfolk, -1); break;
 	case Command::WalkToTarget:   MovementService::BeginWalk(state); break;
 	case Command::Explore:        if (JumpService::Nearest(state, Jump::Kind::Unexplored)) ActService::Begin(state, false, now); break;
 	case Command::Retreat:        MovementService::BeginRetreat(state); break;
 	case Command::Stop: {
 		// With nothing under way it lets go of the target.
-		const bool idle = MovementService::CurrentMode() == Mode::Idle && !g_stepping && TargetService::Held().Get();
+		const bool idle = MovementService::CurrentMode() == Mode::Idle && !g_stepping && !ActWatch::Owes() && TargetService::Held().Get();
+		ActWatch::Cancel("stopped");
 		MovementService::End("stop key", true);
 		if (idle) TargetService::Clear("stop key");
 		ScreenReader::Speak(idle ? Strings::Current().targetCleared : Strings::Current().walkStopped, true);
@@ -492,6 +484,7 @@ void PostInPlay(Command command) { g_requests.PostInPlay(command); }
 void CancelAfterFault() noexcept {
 	const bool moving = MovementService::CurrentMode() != Mode::Idle || g_stepping;
 	MovementService::CancelAfterFault(moving && g_playing.load());
+	ActWatch::Reset();
 	g_requests.Clear();
 	g_press = nullptr;
 	g_sort = g_fill = false;
@@ -503,6 +496,7 @@ void CancelAfterFault() noexcept {
 }
 
 void Unregister() {
+	ActWatch::Reset();
 	MovementService::End("unregister", false);
 	g_press = nullptr;
 	g_sort = false;

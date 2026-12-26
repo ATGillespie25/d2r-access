@@ -254,6 +254,8 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `jump_service` | A jump in the game: gathers the things of one kind, chooses the target and says it. Never moves the character |
 | `target_readout` | How a thing and where it is are said: name, direction, number. Pure; the scanner, the jumps, Home and a retreat's end use it |
 | `act_service` | Nothing: what the act key does with the target, by what that is, and the nearest usable thing without one |
+| `act_outcome` | What counts as an order carried out, refused or taken over, for each kind of thing ([what came of it](current-target.md#what-came-of-it)). Pure |
+| `act_watch` | The one order last given to the game, until its outcome is said or it is replaced |
 | `movement_service` | What the character is doing (`Mode`): walking to the target, using, into unexplored ground, retreating, taking pads |
 | `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, one-shot casts, the quick cast's aim |

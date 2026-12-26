@@ -68,7 +68,7 @@ struct Switch {
 	std::optional<bool> enabled;
 	bool valid = true;
 };
-// [chests]: the container proximity loop; Ctrl+K toggles it for the current run.
+// [chests]: the container proximity loop; the Ctrl+S list toggles it.
 Switch ParseChests(std::string_view config);
 Switch ReadChests(const D2RL::PluginContext* context);
 // [doors]: the shut-door loop; access-items doors-on|doors-off changes it for the current run.
