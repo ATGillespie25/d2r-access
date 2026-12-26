@@ -6,7 +6,7 @@ as `README.html`.
 
 In the code the keys of keyboard play are the table in `src/key_bindings.cpp`, with what each does in play and in a
 menu, and the other services' are in `src/service_keys.h`; `key-bindings-tests` fails when two share a key. At the start
-the log says how many the loader took: `[keyboard] 52 of 52 keys registered`, the first table alone. How the menus work is
+the log says how many the loader took: `[keyboard] 59 of 59 keys registered`, the first table alone. How the menus work is
 in [keyboard play](keyboard-play.md).
 
 The layout is the owner's, decided in [the target design](target-design.md), and is being built in steps: the right hand's
@@ -57,6 +57,7 @@ called comes from the order of the game's key binding screen and was not checked
 | Shift+Z | the next companion -- summons, mercenary, party -- with its life, one per press, as BACK+RT (the user, 2026-11-01) |
 | Ctrl+O | the terrain overview |
 | Shift+O | forget what you explored in this area: twice within 3 seconds; its exits and waypoints stay known ([exploration](exploration.md#forgetting-an-area-2026-11-21)) |
+| Ctrl with Tab, H, J, K, L, semicolon or apostrophe | the nearest of that key's kind as the target, wherever you were in the list; the plain key goes on from it |
 | Ctrl+T | the radar's state |
 | Alt+K, Alt+L | the tutorial: previous message, next message ([tutorial](tutorial.md)) |
 | Alt+J | the tutorial: its first message |
@@ -176,18 +177,16 @@ had that protection. The log settles both:
 |---|---|
 | Ctrl+S | the list of the mod's switches, in groups, open and shut: Page Up/Down step, Space opens a group or changes, Shift+Space lowers, Backspace returns to the groups. The pad's is BACK+RB, then the right stick: up and down step, right opens or changes, left returns; LB and RB lower and raise, kept from the game while the list is open (2026-10-13) |
 | PageUp, PageDown, Space | with that list open: previous, next, change. The arrows are not the list's: in play they still walk the character. The user, 2026-09-28, once told PageUp and PageDown step the list: no change wanted |
-| Ctrl+H | the controls read with it, on and off |
 | Ctrl+F | footstep filter |
 | Ctrl+U | the scanner's filter for what cannot be reached: on, it lists only what the player can get to on foot from where they stand (the user, 2026-10-02: Ctrl+F if free, else the first Ctrl key that makes sense; Ctrl+F is the footstep filter). Off until switched on; also in the Ctrl+S list |
 | Ctrl+N | NPC announcer |
 | Ctrl+M | room announcements |
 | Ctrl+I | speech for items nearby |
-| Ctrl+L | sounds for items |
 | Ctrl+P | sounds for ways out |
-| Ctrl+K | sounds for chests |
-| Ctrl+J | the automap's diagnostic watch |
 
-Every switch that has no key of its own is in the Ctrl+S list.
+Every switch that has no key of its own is in the Ctrl+S list, since 2026-12-26 also the controls read with autodetail, the
+sounds for items and those for chests, which had Ctrl+H, L and K. The automap's diagnostic watch, once Ctrl+J, is the
+console's `access-automap watch`.
 
 ## The game's own keys, from `Gordan.key`
 

@@ -485,7 +485,6 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	if (!D2RAccess::WeaponSwapService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[weapon-swap] Weapon swap announcements unavailable.");
 	if (nativeHooks && !D2RAccess::SkillHotkeyService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[skill-hotkey] Keyboard skill announcements unavailable.");
 	if (!D2RAccess::KeyboardService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[keyboard] Keyboard play unavailable.");
-	if (!D2RAccess::AutoDetail::Register(context)) D2RAccess::AsyncLog::Warn(context, "[detail] Ctrl+H could not be registered.");
 	if (!D2RAccess::Widgets::Initialize(context)) {
 		D2RAccess::AsyncLog::Warn(context, "Widget service unavailable; focus tracking disabled.");
 	} else if (!D2RAccess::UiThreadPump::Start(context, OnUiTick, OnUiFault)) {
@@ -524,7 +523,6 @@ D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {
 	D2RAccess::KeyboardMenu::Reset();
 	D2RAccess::KeyboardService::Unregister();
 	D2RAccess::VitalsService::Unregister();
-	D2RAccess::AutoDetail::Unregister();
 	D2RAccess::QuestService::Unregister();
 	D2RAccess::NativeCairn::Unregister();
 	D2RAccess::SkillNavigation::Reset();

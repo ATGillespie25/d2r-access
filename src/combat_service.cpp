@@ -1,5 +1,6 @@
 #include "combat_service.h"
 
+#include "act_watch.h"
 #include "async_log.h"
 #include "auto_walk.h"
 #include "battle/skill_cast.h"
@@ -184,7 +185,7 @@ void CastTeleport(const Lifecycle& state, Hand hand) {
 	Scene scene;
 	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return; }
 	const auto* chosen = TargetNow(state, scene);
-	if (!chosen) { ScreenReader::Speak(strings.teleportNothing, true); return; }
+	if (!chosen) { ScreenReader::Speak(strings.targetMissing, true); return; }
 	if (SayAbsent(*chosen)) return;
 	Entity target = chosen->entity;
 	const auto& world = scene.world;
@@ -278,7 +279,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, uint
 		switch (CombatTarget::Decide(*at, reach)) {
 		case CombatTarget::Move::Strike: break;
 		case CombatTarget::Move::Close:
-			if (!g_closing) ScreenReader::Speak(name, true); // the blow is a while off: heard at once what it is for
+			if (!g_closing) TargetService::SayStart(at->entity); // the blow is a while off: heard at once what it is for
 			if (!Close(state, scene, at->entity, reach.range, now)) outOfReach("strike: no way nearer");
 			return;
 		case CombatTarget::Move::Unreachable: outOfReach("strike: no way"); return;
@@ -288,8 +289,10 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, uint
 	AsyncLog::InfoF(context, "[keyboard] strike: id=%u in_place=%u sent=%u name=%s", at->entity.id, g_blow->inPlace ? 1u : 0u, sent ? 1u : 0u, name.c_str());
 	if (!sent) { GiveUpBlow("strike: not taken", strings.actionsUnavailable); return; }
 	g_closing = false;
+	const Entity struck = at->entity;
 	MovementService::End("struck", false);
 	g_blow.reset();
+	ActWatch::Start(state, struck, now);
 }
 }
 

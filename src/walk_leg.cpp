@@ -107,7 +107,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		ordered_ = true;
 		lastOrder_ = step.order;
 		orderFrom_ = scene.world.player;
-		(void)WalkOrders::Order(state, scene.world, step.order, now);
+		if (!WalkOrders::Order(state, scene.world, step.order, now)) return Progress::NotTaken;
 	}
 	return Progress::Going;
 }

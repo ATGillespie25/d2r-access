@@ -27,7 +27,7 @@ An install that already existed keeps its old radar setting; turn it off with Ct
 
 Turn the loot filter off (LB on the controller) unless a step says otherwise.
 
-1. At load the log says `[keyboard] 52 of 52 keys registered`, and nothing about a key bound to something else.
+1. At load the log says `[keyboard] 59 of 59 keys registered`, and nothing about a key bound to something else.
 2. In the Rogue Encampment, press apostrophe several times. Each townsperson is named once, nearest first, as "Akara,
    up, 12"; past the last, "Start" and the nearest. Shift+apostrophe goes back, and past the first says "End". You never
    move.
@@ -38,7 +38,7 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 5. Press K near a chest, use it with F, and press K again. The opened chest is not named.
 6. With several monsters moving, press Tab again and again. Each is named once before you hear "Start". Attack without
    Tab, then press Tab at once: it names another monster than the one you're fighting.
-7. Press H, then F. "Unexplored, up right, 30", then "Walking to unexplored ground" and "Unexplored ground reached". H
+7. Press H, then F. "Unexplored, up right, 30", then on arrival "Arrived, Unexplored". H
    alone must not move you. Compare with the automap or a sighted friend: is it the ground they would go to first?
 8. In the Arcane Sanctuary, use H and F until nothing is left on foot. H then names ground past a teleport pad, F goes to
    the pad, and F there uses it.
@@ -47,7 +47,10 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 10. With a friend in the same area, press semicolon. When they are alone, a second press says "Start". With nobody there:
     "No players".
 11. Press J in the inventory: it still reads the description. Alt+K, Alt+L and Alt+J go through the tutorial's messages.
-12. Listen for a pause between a press of K, L or H and the voice in a large level such as the Flayer Jungle, and keep the
+12. Step a few monsters out with Tab, then press Ctrl+Tab: the nearest is named, and named again at each press. Tab then
+    goes on to the second nearest, not twice at one press. Hold Ctrl+Tab: it is said once. The same with Ctrl and H, J, K,
+    L, semicolon and apostrophe. In a menu and in chat none of them does anything.
+13. Listen for a pause between a press of K, L or H and the voice in a large level such as the Flayer Jungle, and keep the
     log if there is one. These presses read the whole level afresh.
 
 ## The act key and the Alt row
@@ -64,6 +67,23 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 6. In the inventory, Alt+S still sorts and Alt+A still clicks with Alt.
 7. Press Alt+R and walk with the arrows and with F: "Walking" or "Running", and the steps match. Restart: the choice is kept.
 8. Type a line of chat with F, Q and D in it. Nothing opens and nobody moves.
+
+## What came of an order
+
+The log's `[act]` line after each gives the sign that was read. Report every "Refused" for something that did happen.
+
+1. Pick up a ring, a potion, a scroll while carrying its tome, and gold. "Picked up" and the name; for gold only the sum.
+   Then the same with a friend in the game: the scroll is silent.
+2. Pick up an item with the inventory full: "Refused". Let a friend take an item you are walking to: "Gone".
+3. Open a chest, a door and a shrine: "Used". Try a locked chest without a key: "Refused".
+4. Talk to a townsperson, open the stash and take stairs: no outcome is spoken, only the conversation, the panel, the area.
+5. Touch a waypoint not lit before. Does its panel open by itself? If not, you hear "Arrived, Waypoint".
+6. Walk across an area border with F: only the new area's name. Take a teleport pad: "Teleported" alone.
+7. Strike a monster with F: no "Refused" while blows land. Without mana for the skill: "Refused".
+8. As a guest on a slow connection, repeat 1, 3 and 4. A "Refused" followed by "Used" or "Picked up" means that a second is
+   too short there.
+9. Press F on a chest and at once an arrow, End or another F: nothing is said of the first.
+10. Use a well and a lever: "Arrived" and the name, unless something changed.
 
 ## Directions are the arrow keys
 

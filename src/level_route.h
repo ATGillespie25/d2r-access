@@ -183,7 +183,7 @@ public:
 	Reach() = default;
 	Reach(const Memory& memory, Position from, int bodyPattern);
 	// The same search, through the teleport pads in `links` too (pad_links.h):
-	// ground got to within `useWithin` cells of a pad, as near as D uses one
+	// ground got to within `useWithin` cells of a pad, as near as the act key uses one
 	// from, gets to the ground within LandWithin of the pad it leads to. A pad
 	// counts as one step. `pads` is the Pads::Revision the links were taken at.
 	Reach(const Memory& memory, Position from, int bodyPattern, const std::vector<Link>& links, int useWithin, uint64_t pads);

@@ -85,7 +85,7 @@ off, and no line says how much of it was heard.
 
 The defaults reproduce the behaviour before the menu, except status endings, which the tester
 asked to cut in, and arrivals (2026-10-21): at the Cathedral's doors the door's name, said as the
-cursor came onto it, cut "Arrived at Cathedral" off; held, the name follows it.
+cursor came onto it, cut "Arrived, Cathedral" off; held, the name follows it.
 
 | Kind | Where it is spoken | Default |
 |---|---|---|
@@ -99,7 +99,7 @@ cursor came onto it, cut "Arrived at Cathedral" off; held, the name follows it.
 | Places | `place_service.cpp` `Announce` | when urgent |
 | Items on the ground | `ground_item_service.cpp` nearby items | when urgent (queued) |
 | Tutorial | `tutorial_service.cpp`, a message whole (`SayWhole`, `first`: it cuts in even on a phrase another holds, but not on danger) | cannot be cut off (the user, 2026-11-02: it was "waits its turn"); the hold ends as the reader goes silent |
-| Arrivals at a target ("Arrived at X": the beacon's and the route's) | `beacon_service.cpp` `AnnounceArrival` | cannot be cut off |
+| Arrivals at a target ("Arrived, X": the beacon's and the route's) | `beacon_service.cpp` `AnnounceArrival` | cannot be cut off |
 | Durability alerts (low or broken equipment) | `vitals_service.cpp` `SweepDurability` | cannot be cut off |
 
 Menus, focus and window changes are not in the list: they interrupt because they are context

@@ -22,7 +22,7 @@ using Play::Scene;
 
 void Register(const D2RL::PluginContext* context);
 
-enum class Progress { Going, Arrived, Blocked, NoRoute, Unreadable };
+enum class Progress { Going, Arrived, Blocked, NoRoute, Unreadable, NotTaken };
 
 // No way on foot to a thing further off than `reach`: the loaded floor does not
 // get to it, and the remembered map shows it cut off.

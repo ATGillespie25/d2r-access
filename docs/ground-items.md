@@ -7,8 +7,8 @@ radar geometry or radar playback.
 
 ## Behavior and controls
 
-Both features start enabled. **Ctrl+I** toggles proximity speech; **Ctrl+L**
-toggles item loops; **Ctrl+P** level exit loops; **Ctrl+K** container loops
+Both features start enabled. **Ctrl+I** toggles proximity speech; **Ctrl+P** level
+exit loops; the Ctrl+S list the item loops and the container loops
 ([below](#container-loops)). Console:
 `access-items on|off|sound-on|sound-off|exits-on|exits-off|chests-on|chests-off|chests-dump|status`.
 Preferences last for the current process. Ordinary item speech queues through
@@ -127,7 +127,7 @@ After the reserved quest share, exits claim voices first, then containers up to 
 items: a crypt full of caskets must not silence the loot on the floor or the way
 out. Containers are never spoken — they carry no name into the mixer, exactly
 like level exits. `radar.toml` `[chests] enabled` sets the state the mod starts
-in; **Ctrl+K** toggles it for the current run.
+in; the Ctrl+S list toggles it.
 
 ## Corpse loops
 
@@ -135,7 +135,7 @@ Requested 2026-09-25: the dead bodies a player can loot (dead rogues, guard
 corpses, villagers, harem guards, hung skeletons, trapped souls, dead
 barbarians, the "Corpse" rows) loop `loot/corpse.ogg` instead of the chest cue.
 They stay containers in every other respect: same predicate, same share of
-voices, same `[chests]` switch and Ctrl+K toggle. Which containers are bodies
+voices, same `[chests]` switch and `chest-sounds` setting. Which containers are bodies
 comes from the objects.txt `Name` key the game labels them with, listed in
 `tools/gen_lootables.py` (`CORPSE_NAME_KEYS`) and emitted as
 `Generated::CorpseObject` (25 classes on D2R 3.3). DungeonGuy is left out: its
@@ -154,7 +154,7 @@ own `D2R_CORPSE_BOOST_DB` of 42 dB brings it to -11.8 dB, the level of the quest
 Requested 2026-09-26 with two new recordings. Weapon racks (objects.txt
 OperateFn 20: WeaponRack1/2/Left/Right, classes 106, 107, 548, 549) loop
 `loot/weapon rack.ogg` instead of the chest cue; they stay containers otherwise
-(same share, `[chests]` switch, Ctrl+K). `tools/gen_lootables.py`
+(same share, `[chests]` switch, `chest-sounds`). `tools/gen_lootables.py`
 (`WEAPON_RACK_FNS`) emits `Generated::WeaponRackObject`. Armor stands
 (OperateFn 19) keep the chest loop. The stash (`Category::Stash`) loops
 `loot/stash.ogg` as a landmark beside the exits, under their switch (Ctrl+P,
@@ -439,7 +439,7 @@ There is no next-stone cue or solution rank in world labels. The live scroll
 numbers, packet consumer and server interaction were cross-checked in D2R
 3.3.93787; see [native evidence](cairn-stones-re.md).
 
-These cues share **Ctrl+L** / `access-items sound-on|sound-off` with item audio.
+These cues share the `item-sounds` setting and `access-items sound-on|sound-off` with item audio.
 Disabling chest or exit sounds does not suppress quest sources. The nearest
 two quest sources reserve voices before exits, containers and ordinary loot;
 the eight-voice and summed-gain limits still apply. Object and item identities

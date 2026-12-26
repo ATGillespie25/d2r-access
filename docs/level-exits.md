@@ -35,7 +35,7 @@ the NPC announcer ignores them.
 
 Exit loops start enabled. **Ctrl+P** toggles them; console
 `access-items exits-on|exits-off|status`. They are independent of the item loops
-(**Ctrl+L**) and item speech (**Ctrl+I**); with item loops off the exits still
+(Ctrl+S `item-sounds`) and item speech (**Ctrl+I**); with item loops off the exits still
 sound. Exits are never spoken by the proximity reader.
 
 The exit list is refreshed every 500 ms (`GroundItems::ExitRefreshMs`) from the
@@ -208,7 +208,7 @@ gate, the way on:
   Stepping out onto Tamoe again, as the strip along the border invites, they go on as Tamoe's way
   back in: neither ended nor parked. Through the gate, or arrived at it, guidance ends.
 - **Shift+Home.** A walk across into the Gate says no "arrived" and goes on to the gate once its exit
-  is read (`[keyboard] walk on to`, "Walking to Outer Cloister"); a walk stepping out onto Tamoe goes
+  is read (`[keyboard] walk on to`, "Outer Cloister"); a walk stepping out onto Tamoe goes
   on to the way back in.
 - **The scanner** measures the entry to the crossing before the gate, a few steps short of the gate
   itself: a place outside the level would fall to the reach filter.
