@@ -184,6 +184,16 @@ int main() {
 		Check(requests.Takes(0, true) && requests.Takes(5000, false) && requests.Takes(5000, true), "and what is no key code is never spent");
 		requests.Clear();
 		Check(requests.Takes('R', true), "after a fault nothing is spent");
+		// In play: Ctrl+R retreats, then Ctrl comes up first and R repeats as its skill's key.
+		down = true;
+		requests.Spend('R');
+		Check(!requests.Takes('R', true), "a press answered once for all begins nothing else by being held on");
+		requests.Unspend('R', isDown);
+		Check(!requests.Takes('R', true), "nor after the release Ctrl brings");
+		down = false;
+		requests.Unspend('R', isDown);
+		Check(requests.Takes('R', true), "and pressed anew it counts");
+		requests.Spend(5000u);
 	}
 	{
 		using D2RAccess::Play::HeldPress;

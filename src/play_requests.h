@@ -43,6 +43,8 @@ public:
 	// held on into play are no press there, whatever command they now have. A key held on gets no command in
 	// play until it has come up. Out of play every press counts.
 	bool Takes(uint32_t key, bool inPlay);
+	// Spends a key whose press was answered once for all: let go of Ctrl before R and R's repeats would be its skill's.
+	void Spend(uint32_t key);
 	// Spends every key that is down, for a press nobody reported: a chat or a menu had the keyboard.
 	void Spend(bool (*down)(uint32_t key));
 	// A release as the loader reports it: the key is spent no more, unless it is still down.
