@@ -113,6 +113,7 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
     The character stands still as soon as it opens, not a screen farther on. The same when you switch to another window.
 12. Choose a way out and hold W. Beside it press F, W still held: only the new area's name is said, and you stand still. The
     same with S held: it goes on.
+    Then hold W to a way out past a few monsters and tap a skill at them: each is named and struck, and you go on to the way out.
 13. Hold W beside a chest and press F: "Used" is heard to its end, and nothing after it. Hold S near enemies and press F at a
     portal that is slow or refuses: about a second later you are backing away again.
 14. Hold a skill key, then S in the middle of a blow, and hold S while monsters are hitting you. The direction is said at once, and you

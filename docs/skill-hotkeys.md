@@ -157,7 +157,7 @@ So `ObserveQuick`, as the key goes down:
 
 - **A skill aimed at a monster:** before the game casts, `CombatService` picks the monster by the
   rules of the attack keys ([current target](current-target.md#which-enemy-an-attack-means)): the enemy chosen, else the
-  nearest on screen, which becomes the target and is named ahead of the skill. **With nobody to aim at it says "No enemies" or "Out of
+  nearest on screen, which is named ahead of the skill. **With nobody to aim at it says "No enemies" or "Out of
   reach", and the game is not told of the press**, nor of the release after it (`QuickAim::Withhold`); it would cast at the parked pointer. `NativeHover::Hold` makes the game take it for what the pointer is on,
   until the key comes up. `0xF1A60`/`0xF15C0` are what the pad and the game's tests use. The game's
   own cast then does the rest, walking up included.

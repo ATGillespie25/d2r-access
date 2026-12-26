@@ -132,7 +132,8 @@ choose that place and F to walk there. Teleporting toward your target keeps to t
 player isn't limited, and neither are the arrows or S. To be walked anywhere, turn on "Walk over unexplored ground" in
 the settings list (Ctrl+S, Navigation).
 
-If you chose no enemy, a skill key takes the nearest on screen and names it. A buff, a summon or any other skill that
+If you chose no enemy, a skill key takes the nearest on screen and names it. A chest, an exit or a friend you chose stays chosen meanwhile, so
+W goes on to it. A buff, a summon or any other skill that
 needs no target is cast where you stand. A Paladin's aura stays on when its key is pressed; after any other skill, your hand gets back
 what it held. Teleport and leaps go the way of the arrow key you hold, or away from the enemies while you hold S, or
 toward what you chose. What you hold as you press counts, even if you let go at once. With S they land clear of the enemies

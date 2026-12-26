@@ -101,14 +101,15 @@ struct Aim {
 // Shared by the held attack keys and a quick cast. `ranked` is what is on screen, nearest first.
 class Attack {
 public:
-	// A key went down: the enemy chosen, else the nearest one, which becomes the target.
+	// A key went down: the enemy chosen, else the nearest one. That becomes the target only in place of an enemy or
+	// of none: a chest or a way out the player chose, and may be walking to, stays.
 	Aim Press(Holder& holder, Reading reading, const std::vector<CombatTarget::Candidate>& ranked, bool nearestAfterKill);
 	// The key is still down: follows the target from enemy to enemy, and stays on its own enemy
 	// while the player looks at something else.
 	Aim Hold(Holder& holder, const Reading& reading, const std::vector<CombatTarget::Candidate>& ranked, bool nearestAfterKill);
 	void Clear() noexcept { foe_.reset(); }
 private:
-	void Nearest(Aim& aim, Holder& holder, const std::vector<CombatTarget::Candidate>& ranked, bool replace, uint64_t now);
+	void Nearest(Aim& aim, Holder& holder, const std::vector<CombatTarget::Candidate>& ranked, uint64_t now);
 	std::optional<Tracked> foe_;
 };
 }

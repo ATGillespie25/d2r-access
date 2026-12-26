@@ -117,11 +117,32 @@ int main() {
 		Check(holder.Get() && holder.Get()->entity.id == 1 && holder.Get()->source == Source::Fight, "and becomes the target");
 		holder.Choose(Thing(Kind::Object, 40, {102, 100}, "Chest", ObjectUnit), Source::Pick, 1500);
 		Press(attack, holder, three, p);
-		Check(p.aim.at && p.aim.at->entity.id == 1 && p.aim.chosen && holder.Get()->entity.kind == Kind::Enemy, "an attack key replaces a target that is no enemy");
+		Check(p.aim.at && p.aim.at->entity.id == 1 && holder.Get()->entity.id == 40, "an attack key takes the nearest and leaves a target that is no enemy in place");
+		holder.Choose(three[0], Source::Step, 1600);
 		Press(attack, holder, {}, p);
 		Check(!p.aim.at && p.aim.loss == Loss::Missing, "one press settles that an enemy is not where it was");
 		Press(attack, holder, {}, p);
 		Check(!p.aim.at && p.aim.away.empty() && p.aim.loss == Loss::None, "nobody there: nothing to aim at");
+	}
+	{
+		// W walks to a way out while attacks are tapped at what comes near.
+		for (const Entity& chosen : {Thing(Kind::Exit, 7, {160, 100}, "Cold Plains", Entity::NoUnit), Thing(Kind::Player, 8, {130, 100}, "Ali", Entity::NoUnit),
+			Thing(Kind::Object, 40, {102, 100}, "Chest", ObjectUnit)}) {
+			auto holder = With(chosen, Source::Step);
+			const auto stays = [&] { return holder.Get() && holder.Get()->entity.kind == chosen.kind && holder.Get()->entity.id == chosen.id; };
+			Attack attack;
+			Pressed p;
+			Press(attack, holder, three, p);
+			Check(p.aim.at && p.aim.at->entity.id == 1 && p.aim.chosen && stays(), "a tapped attack goes at the nearest, named, and what was chosen stays");
+			Hold(attack, holder, three, p);
+			Check(p.aim.at && p.aim.at->entity.id == 1 && stays(), "so does a held one");
+			Press(attack, holder, three, p);
+			Check(p.aim.at && p.aim.at->entity.id == 1 && !p.aim.chosen && stays(), "the next tap at the same enemy does not name it again");
+			Press(attack, holder, {three[1], three[2]}, p, true, {1});
+			Check(p.aim.at && p.aim.at->entity.id == 2 && p.aim.chosen && stays(), "at another it does");
+			Press(attack, holder, {}, p);
+			Check(!p.aim.at && !p.aim.stop && p.aim.away.empty() && p.aim.loss == Loss::None && stays(), "and with nobody about there is nobody to aim at");
+		}
 	}
 	{
 		// A quick cast: the same rules for a skill that goes at a monster, and none of them for the others.
