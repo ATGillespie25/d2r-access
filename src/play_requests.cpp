@@ -76,6 +76,11 @@ bool Requests::Takes(uint32_t key, bool inPlay) {
 	return true;
 }
 
+void Requests::Spend(uint32_t key) {
+	std::lock_guard lock(mutex_);
+	if (key < spent_.size()) spent_[key] = true;
+}
+
 void Requests::Spend(bool (*down)(uint32_t key)) {
 	std::lock_guard lock(mutex_);
 	for (uint32_t key = 1; key < spent_.size(); ++key) if (down(key)) spent_[key] = true;
