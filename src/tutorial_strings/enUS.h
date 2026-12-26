@@ -126,8 +126,9 @@ inline constexpr Texts enUS{
 		// Steer
 		{
 			"",
-			"Distance. Hold {toward} to walk toward your target, or {away} to back away. Let go to stop. {where} says where "
-			"your target is now. Hold {toward} or {away} for a moment."},
+			"Distance. Hold {toward} to walk to your target. You stop beside it, and {act} does the rest. Hold {away} to "
+			"back away from the enemies around you. Let go of the key to stop. {where} says where your target is now. Hold "
+			"{toward} or {away} for a moment."},
 		// FindDen
 		{
 			"Find {den}. The map is made anew for each game, so its entrance may be near or far. [Follow the radar's sounds, "

@@ -4,21 +4,21 @@
 // Japanese (jaJP): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts jaJP{
-	.keyNames = {.shift = "Shift plus {}", .control = "Control plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "semicolon", .apostrophe = "apostrophe", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Escape", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "セミコロン", .apostrophe = "アポストロフィ", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace"},
 	.welcome = {
 		"D2R Accessのチュートリアルです。最初のクエストが終わるまで、このモッドで進む道を見つける方法をご案内します。各ス"
 		"テップでは何かを行うよう案内します。行うとステップ完了の音が鳴り、次のステップに進みます。{view}と{rs}の左右でこ"
-		"れらのメッセージを順に読み、{view}と{up}で最初に戻ります。チュートリアルは、設定リストで{view}と{rb}を押すとオフ"
-		"にできます。",
-		"D2R Access tutorial. Each lesson teaches a few keys and waits until you use them; then a sound plays and the "
-		"next one comes. {msgprev} and {msgnext} go back and forth through these messages, and {msgfirst} goes to the "
-		"first. On the newest message, {msgnext} leaves the lesson and starts the next one. {settings} opens the "
-		"settings list, where you can turn the tutorial off."},
+		"れらのメッセージを順に読み、{view}と{up}で最初に戻ります。いちばん新しいメッセージで{view}と{rs}の右を押すと、そ"
+		"のステップを飛ばして次を始めます。チュートリアルは、設定リストで{view}と{rb}を押すとオフにできます。",
+		"D2R Accessのチュートリアルです。レッスンごとにキーをいくつか紹介し、あなたが使うまで待ちます。使うと音が鳴り、次"
+		"のレッスンに進みます。{msgprev}と{msgnext}でこれらのメッセージを前後に移動し、{msgfirst}で最初に戻ります。いちば"
+		"ん新しいメッセージで{msgnext}を押すと、そのレッスンを飛ばして次を始めます。{settings}で設定リストを開くと、チュ"
+		"ートリアルをオフにできます。"},
 	.steps = {
 		// Vitals
 		{
 			"最初のステップは、自分の状態です。{view}と{x}を押すと、ライフとマナを読み上げます。",
-			"Your state. {life} says your life, and {mana} your mana. Press either one."},
+			"自分の状態です。{life}でライフ、{mana}でマナを読み上げます。どちらかを押してください。"},
 		// Radar
 		{
 			"レーダーは、周囲が変わると四方向に音を出します。画面の下に向かう音は低くなります。これからレーダーの音を、名前と"
@@ -26,9 +26,9 @@ inline constexpr Texts jaJP{
 			""},
 		// Sounds
 		{
-			"[レーダーのほかに、|]近くにあるものは、その位置から音が聞こえ、近いほど大きく聞こえます。人、場所、地面にあるも"
-			"ののうち、設定リストで選んだ音のものが鳴ります。[ここまでは、レーダーだけが聞こえるように小さくしていました。|]"
-			"これから一つずつ、名前に続けて再生します。",
+			"[レーダーのほかに、|]近くにあるものは音が聞こえ、近いほど大きく聞こえます。人、場所、地面にあるもののうち、設定"
+			"リストで選んだ音のものが鳴ります。[ここまでは、レーダーだけが聞こえるように小さくしていました。|]これから一つず"
+			"つ、名前に続けて再生します。",
 			""},
 		// Scanner
 		{
@@ -39,23 +39,23 @@ inline constexpr Texts jaJP{
 		// Choose
 		{
 			"",
-			"Choosing. {town} names the nearest person in the camp, then the direction and the distance in yards. The "
-			"direction is the arrow key that walks there, or two arrow keys held together. Press {town} again for the next "
-			"person, and {townback} to go back one. Choosing never moves you. Press {town} until you hear Warriv."},
+			"選ぶキーです。{town}は、キャンプでいちばん近い人の名前を言い、続けて方向と、ヤードでの距離を言います。方向は、そ"
+			"こへ歩くための方向キーです。二つの方向キーを同時に押す場合もあります。もう一度{town}を押すと次の人、{townback}で"
+			"一人前に戻ります。選んでも、あなたは動きません。ワリヴと聞こえるまで{town}を押してください。"},
 		// MeetWarriv
 		{
 			"ワリヴと話します。スキャナーの方向はキーボードの方向キーの向きです。{ls}では時計回りに45度ずらして倒すので、スキ"
 			"ャナーの上は右上になります。彼は数歩先にいます。スキャナーが伝えた方向へ{ls}で歩いて近づき、そばで{a}を押して、"
 			"彼の話を聞いてください。話が終わったら、{b}で会話を閉じます。",
-			"Acting. {act} walks to what you chose and uses it: it talks, opens, picks up or strikes. With Warriv chosen, "
-			"press {act}. When he has finished, {escape} closes the dialogue."},
+			"行動するキーです。{act}は、選んだもののところまで歩いて、それを使います。話す、開く、拾う、攻撃する、のどれかで"
+			"す。ワリヴを選んだ状態で{act}を押してください。話が終わったら、{escape}で会話を閉じます。"},
 		// Objects
 		{
 			"",
-			"Objects. {object} names chests, shrines, doors and your stash, the chest that keeps your items. {objectback} "
-			"goes back one, and {objectnear} always takes the nearest. The other choosing keys work the same way. {act} uses "
-			"the object, and you hear what came of it: used, for example, or refused when the game did not do it. Press "
-			"{object} now."},
+			"オブジェクトです。{object}は、宝箱、祠、扉、そしてアイテムをしまっておくあなたの収納箱を言います。{objectback}で"
+			"一つ前に戻り、{objectnear}はいつもいちばん近いものを選びます。ほかの選ぶキーも同じように使えます。{act}でそのオ"
+			"ブジェクトを使うと、結果が聞こえます。たとえば、使用しました、またはゲームが行わなかったときは拒否です。では"
+			"{object}を押してください。"},
 		// FindAkara
 		{
 			"次は、キャンプの治療師アカラです。最初のクエストは彼女が持っています。彼女は少し離れています。スキャナーのNPCカ"
@@ -75,15 +75,13 @@ inline constexpr Texts jaJP{
 		{
 			"アカラと話します。そばで{a}を押してください。彼女はあなたにクエストを持っています。話が終わったら、{b}で会話を閉"
 			"じます。",
-			"Now Akara, the camp's healer: she has the first quest. Press {town} until you hear her, then {act}. You walk "
-			"the whole way, however far, and if you cannot get there, you hear why. {stop} or any arrow key stops you. When "
-			"she has finished, {escape} closes the dialogue."},
+			"次は、キャンプの癒し手アカラです。最初のクエストは彼女が持っています。彼女の名前が聞こえるまで{town}を押し、それ"
+			"から{act}を押してください。どんなに遠くても最後まで歩きます。たどり着けないときは、その理由が聞こえます。{stop}"
+			"か、どれかの方向キーで止まります。話が終わったら、{escape}で会話を閉じます。"},
 		// LeaveTown
 		{
-			"キャンプの外には魔物がいて、種類ごとにその位置から違う音が聞こえます。出発する前に、名前に続けて一つずつ再生しま"
-			"す。",
-			"Outside the camp there are monsters, and each kind has its own sound. Before you go, I will play them, each "
-			"after its name."},
+			"キャンプの外には魔物がいて、種類ごとに違う音がします。出発する前に、名前に続けて一つずつ再生します。",
+			"キャンプの外には魔物がいて、種類ごとに違う音がします。出発する前に、名前に続けて一つずつ再生します。"},
 		// Surroundings
 		{
 			"{moor}に着きました。屋外では二つの質問で居場所がわかります。{view}と{b}は地形の概要を、{view}と{rs}の上はエリア"
@@ -92,40 +90,42 @@ inline constexpr Texts jaJP{
 		// Explore
 		{
 			"",
-			"You are in {moor}. {explore} chooses the nearest ground you have not explored, and {act} walks there. Repeat "
-			"the two to find your way in a new place. Press {explore}, then {act}."},
+			"ここは{moor}です。{explore}はいちばん近い未探索の場所を選び、{act}はそこへ歩きます。新しい場所では、この二つを繰"
+			"り返して道を見つけます。{explore}を押し、それから{act}を押してください。"},
 		// Fight
 		{
 			"ここには魔物がいます。キャンプで聞いたのと同じ音が聞こえ、スキャナーは専用のカテゴリーに一覧にします。{a}で攻撃"
 			"します。ほかのスキルは、割り当てたボタンにあります。照準音の二重ビープは、攻撃が魔物に向いていることを示します。"
-			"聞こえたら攻撃し、鳴らないときは、鳴るまでうなり声のほうを向いて、壁や樽に攻撃を使わないようにします。ライフが減"
-			"ったら、{dpad}でポーションを飲みます。魔物が落としたものは、その位置から音が聞こえます。近づいて{a}を押すと拾え"
-			"ます。ゴールドは上を歩くと拾えます。魔物を一体倒してください。",
-			"Fighting. {enemy} names the next enemy on screen, and {enemynear} always takes the nearest. {act} walks up to "
-			"it and strikes once; press it again for each blow. When your life is low, {potion1} to {potion4} drink the "
-			"potions in your belt. With no enemies here, explore further with {explore} and {act}. Kill a monster."},
+			"聞こえたら攻撃し、鳴らないときは、鳴るまで、スキャナーが魔物の方向として伝えたほうを向いて、壁や樽に攻撃を使わな"
+			"いようにします。ライフが減ったら、{dpad}でポーションを飲みます。魔物が落としたものにも音があります。近づいて{a}"
+			"を押すと拾えます。ゴールドは上を歩くと拾えます。魔物を一体倒してください。",
+			"戦闘です。{enemy}は画面にいる次の敵を言い、{enemynear}はいつもいちばん近い敵を選びます。{act}は敵のところまで歩"
+			"いて一度攻撃します。攻撃するたびに、もう一度押してください。ライフが少なくなったら、{potion1}から{potion4}のキー"
+			"でベルトのポーションを飲みます。ここに敵がいなければ、{explore}と{act}でさらに探索します。魔物を一体倒してくださ"
+			"い。"},
 		// Loot
 		{
 			"",
-			"Loot. {loot} names what lies on the ground, nearest first, and {act} picks it up. Gold is picked up as you walk "
-			"over it. Press {loot} now; with nothing on the ground, it tells you."},
+			"戦利品です。{loot}は地面にあるものを近い順に言い、{act}で拾います。ゴールドは上を歩くと拾えます。では{loot}を押"
+			"してください。地面に何もなければ、そう伝えます。"},
 		// AssignSkill
 		{
 			"",
-			"Skills. Eight keys cast them: {skills}. First, put a skill on one, with no monster near. {rightskills} opens "
-			"the list for your right hand, and {leftskills} the one for your left. The arrow keys go through it. {assign1} "
-			"puts the skill you are on under {skill1}, and the other skill keys work the same way. {escape} closes the list."},
+			"スキルです。八つのキーで使います。{skills}です。まず、近くに魔物がいないときに、スキルをキーに割り当てます。"
+			"{rightskills}で右手の一覧、{leftskills}で左手の一覧を開きます。方向キーで一覧を移動します。{assign1}を押すと、今"
+			"いるスキルが{skill1}に割り当てられます。ほかのスキルのキーも同じです。{escape}で一覧を閉じます。"},
 		// CastSkill
 		{
 			"",
-			"Casting. Choose an enemy with {enemy}, then press the key of your skill. It casts at the enemy, and walks "
-			"closer first if it must. With Shift it casts from where you stand: {still1} for the skill on {skill1}. Cast a "
-			"skill now."},
+			"スキルを使います。{enemy}で敵を選び、スキルのキーを押してください。その敵にスキルを使います。必要なら、先に近づ"
+			"きます。Shiftを押しながらだと、今いる場所から使います。{skill1}のスキルなら{still1}です。では、スキルを使ってく"
+			"ださい。"},
 		// Steer
 		{
 			"",
-			"Distance. Hold {toward} to walk toward your target, or {away} to back away. Let go to stop. {where} says where "
-			"your target is now. Hold {toward} or {away} for a moment."},
+			"距離です。{toward}を押し続けると標的まで歩き、そのそばで止まります。続きは{act}で行います。{away}を押し続けると"
+			"、周りの敵から離れます。キーを離すと止まります。{where}は、標的が今どこにいるかを言います。{toward}か{away}を少"
+			"しの間押し続けてください。"},
 		// FindDen
 		{
 			"{den}を探します。マップはゲームごとに新しく作られるので、入口は近いことも遠いこともあります。[レーダーの音か、オ"
@@ -133,9 +133,9 @@ inline constexpr Texts jaJP{
 			"と知らせ、スキャナーはそれを出口の一覧に加えます。その一覧で{den}を探してください|スキャナーの出口の一覧で{den}"
 			"を探してください]。載ったら、ルートと誘導が入口まで案内します。迷ったら、スキャナーの未探索のエリアカテゴリーが"
 			"行き先を示します。",
-			"Find {den}. Explore with {explore} and {act}, and press {exit} now and then to hear the ways out you have "
-			"found. When it names {den}, {act} takes you in. The map is new in every game, so it may be near or far. "
-			"{questlog} opens the quest log."},
+			"{den}を探します。{explore}と{act}で探索し、ときどき{exit}を押して、見つけた出口を聞いてください。{den}と聞こえた"
+			"ら、{act}で中に入ります。マップはゲームごとに新しくなるので、近いことも遠いこともあります。{questlog}でクエスト"
+			"ログを開きます。"},
 		// DenRooms
 		{
 			"{den}に着きました。洞窟やダンジョンでは、モッドが部屋を把握しています。{view}と{y}は今いる部屋の出口を伝えます。"
@@ -145,47 +145,50 @@ inline constexpr Texts jaJP{
 		{
 			"各部屋に入ると、まだ未探索の部分があるかどうかが聞こえます。{den}の魔物をすべて倒してください。残りの数はゲーム"
 			"が伝えます。スキャナーの未探索のエリアカテゴリーを使うと、倒し漏らしを防げます。",
-			"You are in {den}. Kill every monster in it. {enemy} finds those on screen, and {explore} with {act} takes you "
-			"to the rest. The game says how many are left."},
+			"ここは{den}です。中の魔物をすべて倒してください。{enemy}で画面にいる敵が見つかり、{explore}と{act}で残りの敵のと"
+			"ころへ行けます。残りの数はゲームが伝えます。"},
 		// ReturnToTown
 		{
 			"{den}は片付きました。キャンプに戻ります。所持品を開き、タウン・ポータルの巻物を使って、{a}でポータルに入ります。"
 			"ルートと誘導で歩いて戻ることもできます。",
-			"{den} is clear. Go back to the camp. {inventory} opens your inventory; on the town portal scroll, press "
-			"{rightclick}, then close the inventory with {escape}. Press {exit} until you hear the portal, then {act}. "
-			"Without a scroll, walk back the same way, exit by exit."},
+			"{den}は片付きました。キャンプに戻ります。{inventory}で所持品を開き、タウン・ポータルの巻物の上で{rightclick}を押"
+			"してから、{escape}で所持品を閉じます。ポータルと聞こえるまで{exit}を押し、それから{act}を押してください。巻物が"
+			"なければ、来た道を出口から出口へ歩いて戻ります。"},
 		// Reward
 		{
 			"アカラと話して、報酬のスキル・ポイントを受け取ります。彼女のそばで{a}を押してください。",
-			"Akara has your reward, a skill point. Press {town} until you hear her, then {act}."},
+			"アカラが報酬のスキル・ポイントを用意しています。彼女の名前が聞こえるまで{town}を押し、それから{act}を押してくだ"
+			"さい。"},
 		// Shop
 		{
 			"アカラは巻物を収める書も売っていて、所持品の場所を節約できます。彼女のメニューで{dpad}を使って「{trade}」を選び"
 			"、{a}を押してください。閉じてしまった場合は、もう一度彼女と話してください。中で買い方を説明します。",
-			"Akara also sells tomes, which save room in your inventory. In her menu, go to {trade} with the arrow keys and "
-			"press {click}. If you closed the menu, talk to her again with {act}. Inside, I will tell you how to buy."},
+			"アカラは巻物を収める書も売っていて、所持品の場所を節約できます。彼女のメニューで方向キーを使って「{trade}」へ移"
+			"動し、{click}を押してください。メニューを閉じた場合は、もう一度{act}で彼女と話してください。中で買い方を説明しま"
+			"す。"},
 		// SpendSkill
 		{
 			"では、スキル・ポイントを使いましょう。{menu}を押してスキルツリーを開きます。LTとRTでブランチを変え、{dpad}でスキ"
 			"ルを順に移動し、{a}を押し続けると今いるスキルにポイントを使います。終わったら{b}で閉じます。",
-			"Spend your skill point. {skilltree} opens the skill tree. {tabprev} and {tabnext} change the branch, the arrow "
-			"keys go through its skills, and {click} spends the point on the one you are on. {escape} closes the tree."},
+			"スキル・ポイントを使います。{skilltree}でスキルツリーを開きます。{tabprev}と{tabnext}でブランチを変え、方向キー"
+			"でスキルを順に移動し、{click}で今いるスキルにポイントを使います。{escape}でツリーを閉じます。"},
 		// Waypoint
 		{
 			"もう一つ、ゲームが教えてくれないことがあります。ウェイポイントはあなたの道を記憶します。戻るたびにキャンプから始"
 			"まり、遠いエリアへはそのウェイポイントで行きます。ウェイポイントは、触れて初めてあなたのものになります。キャンプ"
 			"にも専用のものがあります。スキャナーのウェイポイントカテゴリーで探し、ルートを頼み、誘導に従って進み、そばで{a}"
 			"を押すとメニューが開きます。",
-			"Waypoints. Every game starts in the camp, and a waypoint you have touched takes you back to its area. {exit} "
-			"names them too. Press {exit} until you hear the camp's waypoint, then {act} to open its menu."},
+			"ウェイポイントです。ゲームは毎回キャンプから始まりますが、触れたことのあるウェイポイントを使うと、そのエリアへ戻"
+			"れます。{exit}はウェイポイントも言います。キャンプのウェイポイントが聞こえるまで{exit}を押し、それから{act}でメ"
+			"ニューを開いてください。"},
 		// Finished
 		{
 			"チュートリアルは終わりです。[スキャナー、ルート、誘導、レーダーで道を見つける方法がわかりました。|]ほとんどのメ"
 			"ニューでは、{rs}の下を押すと、そこでボタンが何をするかを伝えます。収納箱など、初めてのメニューで試してください。"
 			"設定リストは{view}と{rb}で開き、モッドが話すことや鳴らす音を選べます。ここからは、あなたのゲームです。",
-			"Tutorial complete. {settings} opens the settings list, where you choose what the mod says and plays; its sound "
-			"glossary plays each sound after its name. {run} switches between running and walking, for {act} and the arrow "
-			"keys. With friends in the game, {player} names them, and {act} walks to the one you chose."}},
+			"チュートリアルは終わりです。{settings}で設定リストを開くと、モッドが話すことや鳴らす音を選べます。その中のサウン"
+			"ド用語集では、名前に続けて各音を再生します。{run}は、{act}と方向キーの移動を、走りと歩きで切り替えます。ゲームに"
+			"友だちがいるときは、{player}で名前を言い、{act}で選んだ人のところへ歩きます。"}},
 	.radarTask = {
 		"今度は、壁の音が聞こえるまで{ls}で歩いてください。",
 		""},
@@ -209,7 +212,7 @@ inline constexpr Texts jaJP{
 		"今度は、周りにあるものの音が鳴ります。音が何かわからないときは、スキャナーで何があるか確認できます。それぞれの音"
 		"は設定リストでオフにできます。",
 		""},
-	.enemyCues = {"Monster: the nearest ones growl, louder the closer they are",
+	.enemyCues = {"魔物：近くのものがうなり、近いほど大きく聞こえます",
 		"遠くから攻撃する魔物、たとえば弓兵",
 		"死んだ魔物を生き返らせるシャーマン：最初に倒してください",
 		"エリート：チャンピオン、ユニークモンスター、またはボス",
@@ -218,15 +221,16 @@ inline constexpr Texts jaJP{
 	.leaveTask = {
 		"今度は、ここまでに学んだことで、自分でキャンプを出ます。スキャナーの出口から{moor}を探し、ルートを調べ、誘導に従"
 		"って、出口を越えてください。",
-		"Now the way out. {exit} names each exit by where it leads. Press {exit} until you hear {moor}, then {act}."},
+		"次は外に出ます。{exit}は、それぞれの出口を行き先の名前で言います。{moor}と聞こえるまで{exit}を押し、それから"
+		"{act}を押してください。"},
 	.auditionAgain = {
 		"音は続けて再生されるので、何も押す必要はありません。もう一度聞きたいときは、{view}と{rs}の左を押してください。次"
 		"の音は、{view}と{rs}の右を押すまで待ちます。あとでこれらのメッセージをさかのぼると、各音がもう一度再生されます。",
-		"They play one after another. {msgprev} plays the last one again and waits, and {msgnext} goes on."},
+		"音は続けて再生されます。{msgprev}は最後の音をもう一度再生して待ち、{msgnext}で先へ進みます。"},
 	.auditionWait = {
 		"各音のあと、{view}と{rs}の左でもう一度再生し、{view}と{rs}の右で次へ進みます。あとでこれらのメッセージをさかのぼ"
 		"ると、各音がもう一度再生されます。",
-		"After each sound, {msgprev} plays it again, and {msgnext} goes on to the next."},
+		"各音のあと、{msgprev}でもう一度再生し、{msgnext}で次へ進みます。"},
 	.portalButton = {
 		"もっと手早く：タウン・ポータルの巻物か書を持っているあいだは、{portal}で所持品を開かずにすぐタウン・ポータルを開"
 		"けます。",
@@ -234,8 +238,8 @@ inline constexpr Texts jaJP{
 	.gold = {
 		"ゴールドを拾いました。ゴールドは上を歩くと拾えます。死亡すると、持っているゴールドの一部を失いますが、収納箱のゴ"
 		"ールドは安全です。キャンプに戻ったら、収納箱を開いて、不要なゴールドを預けてください。",
-		"You picked up gold. When you die, you lose part of the gold you carry, but gold in the stash is safe. Back in "
-		"the camp, open the stash with {object} and {act}, and deposit what you do not need."},
+		"ゴールドを拾いました。死亡すると、持っているゴールドの一部を失いますが、収納箱のゴールドは安全です。キャンプに戻"
+		"ったら、{object}と{act}で収納箱を開いて、不要なゴールドを預けてください。"},
 	.shop = {
 		"ショップです。売っているものは片側にあり、LTとRTで切り替えるタブに分かれています。反対側があなたの所持品です。"
 		"{dpad}でマスからマスへ移動し、{rs}の上でアイテムの説明を読みます。アカラが売っている{portaltome}と{idtome}を探し"
@@ -243,83 +247,81 @@ inline constexpr Texts jaJP{
 		"を20枚まで入れられ、その後に買った同じ種類の巻物はその中に入ります。ばらの巻物は一枚ごとに一マスを使い、すぐに所"
 		"持品がいっぱいになります。鑑定の巻物は、未鑑定のアイテムの正体を表示します。使ってから、アイテムを選んでください"
 		"。ショップは{b}で閉じます。何も買わなくてもチュートリアルは進みます。書は後で買えます。",
-		"A shop. Its goods are on one side, in tabs that {tabprev} and {tabnext} change, and your inventory is on the "
-		"other. The arrow keys go from cell to cell, and {describe} reads an item's description. Look for a {portaltome} "
-		"and a {idtome}, which Akara sells; {rightclick} buys the one you are on, if you have the gold. A tome holds 20 "
-		"scrolls in two cells, while loose scrolls take a cell each. {escape} closes the shop. You need not buy "
-		"anything: the tutorial goes on."},
+		"ショップです。売っているものは片側にあり、{tabprev}と{tabnext}で切り替えるタブに分かれています。反対側があなたの"
+		"所持品です。方向キーでマスからマスへ移動し、{describe}でアイテムの説明を読みます。アカラが売っている{portaltome}"
+		"と{idtome}を探してください。ゴールドがあれば、{rightclick}で今いるものを買えます。書は二マスで巻物を20枚収められ"
+		"ますが、ばらの巻物は一枚ごとに一マスを使います。{escape}でショップを閉じます。何も買わなくても、チュートリアルは"
+		"続きます。"},
 	.levelUp = {
 		"レベルが上がりました。使えるステータス・ポイントとスキル・ポイントがあります。{menu}を押すとキャラクター画面かス"
 		"キルツリーが開きます。中をご案内します。",
-		"You have gone up a level: you have attribute points and a skill point to spend. {character} opens your "
-		"character screen, and {skilltree} the skill tree. I will guide you inside."},
+		"レベルが上がりました。使えるステータス・ポイントとスキル・ポイントがあります。{character}でキャラクター画面、"
+		"{skilltree}でスキルツリーを開きます。中をご案内します。"},
 	.levelUpSheet = {
 		"キャラクター画面です。筋力のプラスにいます。{dpad}の上下で四つのステータスを順に移動し、{a}を押し続けると今いる"
 		"ステータスにポイントを使い、{x}を押し続けると一度に5ポイント使います。{rs}の上下で能力値を一行ずつ読み、右で残り"
 		"のポイントを伝えます。",
-		"Your character screen. The arrow keys go to each attribute's plus, and {click} spends a point on it. {describe} "
-		"reads the description of the line you are on."},
+		"キャラクター画面です。方向キーで各ステータスのプラスに移動し、{click}でポイントを使います。{describe}は今いる行"
+		"の説明を読みます。"},
 	.levelUpSwitch = {
 		"ステータス・ポイントを使いました。次はスキル・ポイントです。スキルツリーに着くまで{rb}を押してください。各メニュ"
 		"ーが名前を伝えます。",
-		"Your attribute points are spent. Now your skill point: {skilltree} opens the skill tree."},
+		"ステータス・ポイントを使いました。次はスキル・ポイントです。{skilltree}でスキルツリーを開きます。"},
 	.levelUpTree = {
 		"スキルツリーです。LTとRTでブランチを変え、{dpad}でスキルを順に移動し、{rs}の上で今いるスキルを読みます。{a}を押"
 		"し続けるとそのスキルにポイントを使い、{rs}の右で残りのポイントを伝えます。終わったら{b}で閉じます。",
-		"The skill tree. {tabprev} and {tabnext} change the branch, and the arrow keys go through its skills. {describe} "
-		"reads the one you are on, and {click} spends the point on it. {pointsleft} says the points you have left. "
-		"{escape} closes the tree."},
+		"スキルツリーです。{tabprev}と{tabnext}でブランチを変え、方向キーでスキルを順に移動します。{describe}で今いるスキ"
+		"ルを読み、{click}でポイントを使います。{pointsleft}は残りのポイントを伝えます。{escape}でツリーを閉じます。"},
 	.levelUpTreeLater = {
 		"スキル・ポイントがまだ残っています。{menu}を押してください。ステータスを使い終えていれば、スキルツリーが開きます"
 		"。",
-		"You still have your skill point. {skilltree} opens the skill tree."},
+		"スキル・ポイントがまだ残っています。{skilltree}でスキルツリーを開きます。"},
 	.levelUpToSheet = {
 		"スキル・ポイントを使いました。ステータス・ポイントが残っています。キャラクター画面に着くまで{lb}を押してください"
 		"。各メニューが名前を伝えます。",
-		"Your skill point is spent. Attribute points are left: {character} opens your character screen."},
+		"スキル・ポイントを使いました。ステータス・ポイントが残っています。{character}でキャラクター画面を開きます。"},
 	.levelUpSheetLater = {
 		"ステータス・ポイントがまだ残っています。{menu}を押し、{lb}か{rb}でキャラクター画面に移動してください。各メニュー"
 		"が名前を伝えます。",
-		"You still have attribute points. {character} opens your character screen."},
+		"ステータス・ポイントがまだ残っています。{character}でキャラクター画面を開きます。"},
 	.levelUpBind = {
 		"スキルを使うには、ボタンに割り当てます。スキルツリーで、そのスキルの上で{x}を押し、続けて割り当てたいボタンを押"
 		"します。各スキルの読み上げが、どのボタンに割り当てられているかを伝えます。パッシブスキル、たとえばマスタリーは、"
 		"ボタンなしで自動的に働きます。ボタンは不要で、割り当てることもできません。LTとRTでクラスのブランチの先に進むと、"
 		"{general}のページがあり、タウン・ポータルや鑑定など、全キャラクター共通のスキルが入っています。同じ方法でボタン"
 		"に割り当てます。",
-		"To use a skill, close the tree and put it on a key: {skills}. {rightskills} opens the skills of your right "
-		"hand, and {leftskills} those of your left. {assign1} puts the skill you are on under {skill1}, and the other "
-		"skill keys work the same way. Passive skills, such as the masteries, work on their own and are not in the lists."},
+		"スキルを使うには、ツリーを閉じて、キーに割り当てます。{skills}のどれかです。{rightskills}で右手のスキル、"
+		"{leftskills}で左手のスキルを開きます。{assign1}を押すと、今いるスキルが{skill1}に割り当てられます。ほかのスキル"
+		"のキーも同じです。マスタリーなどのパッシブスキルは自動的に働き、一覧には出てきません。"},
 	.kit = {
 		"身につけられるものを拾いました。{menu}を押すとメニューを開きます。最初に所持品が開くので、中をご案内します。",
-		"You have picked up something to wear. {inventory} opens your inventory. I will guide you inside."},
+		"身につけられるものを拾いました。{inventory}で所持品を開きます。中をご案内します。"},
 	.kitOpen = {
 		"所持品です。{dpad}でマスからマスへ、バックパックと装備中のものを移動し、モッドが各マスの中身を伝えます。アイテム"
 		"の上で{rs}の上を押すと説明を読み、{rs}の下を押すとそのアイテムに使えるボタンを読みます。その中に装備するボタンも"
 		"あります。未鑑定と読まれたアイテムは、鑑定するまで装備できません。鑑定にはアカラが売っている鑑定の巻物を使います"
 		"。",
-		"Your inventory. The arrow keys go from cell to cell, through your backpack and what you have on. {describe} "
-		"reads an item's description, and {equip} puts it on. An unidentified item cannot be worn until it is "
-		"identified, with a scroll of identify, which Akara sells."},
+		"所持品です。方向キーでマスからマスへ、バックパックと装備中のものを移動します。{describe}でアイテムの説明を読み、"
+		"{equip}で装備します。未鑑定のアイテムは、鑑定するまで装備できません。鑑定にはアカラが売っている鑑定の巻物を使い"
+		"ます。"},
 	.kitWorn = {
 		"装備しました。終わったら{b}で所持品を閉じてください。",
-		"You have it on. {escape} closes the inventory."},
+		"装備しました。{escape}で所持品を閉じます。"},
 	.kitDone = {
 		"完了です。何を拾っても、装備する場所は所持品です。さきほどの続きに戻ります。",
-		"Whatever you pick up, you put it on in the inventory. Back to what you were doing:"},
+		"何を拾っても、装備する場所は所持品です。さきほどの続きに戻ります。"},
 	.levelUpDone = {
 		"完了です。新しいスキルを一度試してください。割り当てたボタンを押して、どんな音か聞きます。レベルが上がったときは"
 		"、いつでも{menu}でキャラクター画面を開けます。さきほどの続きに戻ります。",
-		"To use your new skill, choose an enemy with {enemy} and press the key you put it on. Back to what you were "
-		"doing:"},
+		"新しいスキルを使うには、{enemy}で敵を選び、割り当てたキーを押してください。さきほどの続きに戻ります。"},
 	.waypointMenu = {
 		"ウェイポイントメニューです。{dpad}の上下で、そのアクトのウェイポイントがあるエリアを順に移動します。「未発見」と"
 		"読まれるエリアはまだ触れていないもので、「現在地」と読まれるエリアがここです。発見済みのエリアでは{a}を押すとす"
 		"ぐにそこへ移動します。LTとRTでアクトを変えます。今はここだけですが、次のものは{moor}の先の{plains}にあります。触"
 		"れると、それ以降は二つの間を一瞬で移動できます。メニューは{b}で閉じます。",
-		"The waypoint menu. The up and down arrow keys go through the act's areas that have one. Undiscovered means you "
-		"have not touched it yet, and you are here marks this one. {click} takes you to a discovered area, and {tabprev} "
-		"and {tabnext} change the act. The next waypoint is in {plains}, past {moor}. {escape} closes the menu."},
+		"ウェイポイントメニューです。上下の方向キーで、そのアクトのウェイポイントがあるエリアを順に移動します。未発見はま"
+		"だ触れていないもの、現在地は今いるここです。{click}で発見済みのエリアへ移動し、{tabprev}と{tabnext}でアクトを変"
+		"えます。次のウェイポイントは{moor}の先の{plains}にあります。{escape}でメニューを閉じます。"},
 	.routeStick = "{view}と{rs}の下",
 	.routeButton = "{view}と{a}",
 	.firstMessage = "最初のメッセージ",
@@ -335,14 +337,13 @@ inline constexpr Texts jaJP{
 		"このモッドの使い方を学ぶ、D2R Accessのチュートリアルを始めますか？始めるなら{a}（PlayStationでは×ボタン）を2回、"
 		"今はしないなら{b}（○ボタン）を2回、今後たずねないなら{y}（△ボタン）を2回押してください。答えるまで、ゲームは入力"
 		"を受け付けません。",
-		"Do you want the D2R Access tutorial, which teaches you how to use the mod? Press {enter} twice to start it, "
-		"{escape} twice for not now, or {backspace} twice to never be asked again. Until you answer, the game takes no "
-		"input."},
+		"このモッドの使い方を学ぶ、D2R Accessのチュートリアルを始めますか？始めるなら{enter}を2回、今はしないなら{escape}"
+		"を2回、今後たずねないなら{backspace}を2回押してください。答えるまで、ゲームは入力を受け付けません。"},
 	.offerLater = {
 		"今回はチュートリアルなしにします。また別のゲームでおたずねします。",
 		"今回はチュートリアルなしにします。また別のゲームでおたずねします。"},
 	.offerNever = {
 		"今後はおたずねしません。チュートリアルを戻すには、{view}と{rb}で設定リストを開き、オンにしてください。",
-		"I will not ask again. To have the tutorial back, turn it on in the settings list, with {settings}."},
+		"今後はおたずねしません。チュートリアルを戻すには、{settings}で設定リストを開き、オンにしてください。"},
 };
 }

@@ -4,21 +4,22 @@
 // German (deDE): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts deDE{
-	.keyNames = {.shift = "Shift plus {}", .control = "Control plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "semicolon", .apostrophe = "apostrophe", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Escape", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Umschalt plus {}", .control = "Strg plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "Semikolon", .apostrophe = "Apostroph", .home = "Pos1", .end = "Ende", .pageUp = "Bild auf", .pageDown = "Bild ab", .escape = "Esc", .enter = "Eingabe", .backspace = "Rücktaste"},
 	.welcome = {
 		"D2R-Access-Tutorial. Ich zeige dir, wie du dich mit der Mod zurechtfindest, bis die erste Quest erledigt ist. "
 		"Jeder Schritt bittet dich, etwas zu tun; wenn du es getan hast, ertönt der Erledigt-Klang und der nächste "
 		"Schritt folgt. {view} und {rs} nach links oder rechts gehen durch diese Meldungen; {view} und {up} springen zur "
-		"ersten zurück. Du kannst das Tutorial in der Einstellungsliste ausschalten, mit {view} und {rb}.",
-		"D2R Access tutorial. Each lesson teaches a few keys and waits until you use them; then a sound plays and the "
-		"next one comes. {msgprev} and {msgnext} go back and forth through these messages, and {msgfirst} goes to the "
-		"first. On the newest message, {msgnext} leaves the lesson and starts the next one. {settings} opens the "
-		"settings list, where you can turn the tutorial off."},
+		"ersten zurück. Bei der neuesten Meldung verlassen {view} und {rs} nach rechts den Schritt und beginnen den "
+		"nächsten. Du kannst das Tutorial in der Einstellungsliste ausschalten, mit {view} und {rb}.",
+		"D2R-Access-Tutorial. Jede Lektion zeigt dir ein paar Tasten und wartet, bis du sie benutzt; dann ertönt ein "
+		"Klang und die nächste folgt. {msgprev} und {msgnext} gehen durch diese Meldungen zurück und vor, und {msgfirst} "
+		"springt zur ersten. Bei der neuesten Meldung verlässt {msgnext} die Lektion und beginnt die nächste. {settings} "
+		"öffnet die Einstellungsliste, in der du das Tutorial ausschalten kannst."},
 	.steps = {
 		// Vitals
 		{
 			"Erster Schritt: dein Zustand. Drücke {view} und {x}, um dein Leben und dein Mana zu hören.",
-			"Your state. {life} says your life, and {mana} your mana. Press either one."},
+			"Dein Zustand. {life} sagt dein Leben an und {mana} dein Mana. Drücke eine der beiden Tasten."},
 		// Radar
 		{
 			"Das Radar klingt in vier Richtungen, während sich deine Umgebung ändert; zum unteren Bildschirmrand hin klingt "
@@ -26,10 +27,10 @@ inline constexpr Texts deDE{
 			""},
 		// Sounds
 		{
-			"[Neben dem Radar klingen Dinge in deiner Nähe|Dinge in deiner Nähe klingen] von dort, wo sie sind, und zwar "
-			"lauter, je näher sie sind: Personen, Orte und was am Boden liegt, die Gegenstände mit den Klängen, die du in "
-			"der Einstellungsliste gewählt hast. [Bisher habe ich sie leise gehalten, damit du das Radar allein hören "
-			"konntest. |]Ich spiele jeden nach seinem Namen ab.",
+			"[Neben dem Radar klingen Dinge in deiner Nähe|Dinge in deiner Nähe klingen], und zwar lauter, je näher sie "
+			"sind: Personen, Orte und was am Boden liegt, die Gegenstände mit den Klängen, die du in der Einstellungsliste "
+			"gewählt hast. [Bisher habe ich sie leise gehalten, damit du das Radar allein hören konntest. |]Ich spiele jeden "
+			"nach seinem Namen ab.",
 			""},
 		// Scanner
 		{
@@ -40,24 +41,25 @@ inline constexpr Texts deDE{
 		// Choose
 		{
 			"",
-			"Choosing. {town} names the nearest person in the camp, then the direction and the distance in yards. The "
-			"direction is the arrow key that walks there, or two arrow keys held together. Press {town} again for the next "
-			"person, and {townback} to go back one. Choosing never moves you. Press {town} until you hear Warriv."},
+			"Auswählen. {town} nennt die nächste Person im Lager, dann die Richtung und die Entfernung in Metern. Die "
+			"Richtung ist die Pfeiltaste, mit der du dorthin läufst, oder zwei Pfeiltasten zugleich. Drücke {town} noch "
+			"einmal für die nächste Person, und {townback}, um eine zurückzugehen. Das Auswählen bewegt dich nie. Drücke "
+			"{town}, bis du Warriv hörst."},
 		// MeetWarriv
 		{
 			"Sprich mit Warriv. Die Richtungen des Scanners sind die Pfeiltasten der Tastatur: Drücke mit {ls} eine "
 			"Achteldrehung im Uhrzeigersinn weiter, sein Oben ist also oben rechts. Er ist ein paar Schritte entfernt: Geh "
 			"mit {ls} zu ihm, so wie der Scanner es gesagt hat, drücke {a} neben ihm und hör dir an, was er dir zu sagen "
 			"hat. Wenn er fertig ist, schließe den Dialog mit {b}.",
-			"Acting. {act} walks to what you chose and uses it: it talks, opens, picks up or strikes. With Warriv chosen, "
-			"press {act}. When he has finished, {escape} closes the dialogue."},
+			"Handeln. {act} geht zu dem, was du ausgewählt hast, und benutzt es: Es spricht an, öffnet, hebt auf oder "
+			"schlägt zu. Wenn Warriv ausgewählt ist, drücke {act}. Wenn er fertig ist, schließt {escape} den Dialog."},
 		// Objects
 		{
 			"",
-			"Objects. {object} names chests, shrines, doors and your stash, the chest that keeps your items. {objectback} "
-			"goes back one, and {objectnear} always takes the nearest. The other choosing keys work the same way. {act} uses "
-			"the object, and you hear what came of it: used, for example, or refused when the game did not do it. Press "
-			"{object} now."},
+			"Objekte. {object} nennt Truhen, Schreine, Türen und die Persönliche Truhe, in der du deine Gegenstände "
+			"aufbewahrst. {objectback} geht eins zurück, und {objectnear} nimmt immer das nächstgelegene. Die anderen "
+			"Auswahltasten funktionieren genauso. {act} benutzt das Objekt, und du hörst, was daraus wurde: zum Beispiel "
+			"benutzt, oder abgelehnt, wenn das Spiel es nicht getan hat. Drücke jetzt {object}."},
 		// FindAkara
 		{
 			"Jetzt Akara, die Heilerin des Lagers: Sie hat die erste Quest. Sie ist weiter entfernt; finde sie in der "
@@ -78,15 +80,15 @@ inline constexpr Texts deDE{
 		{
 			"Sprich mit Akara: Drücke neben ihr {a}. Sie hat eine Quest für dich. Wenn sie fertig ist, schließe den Dialog "
 			"mit {b}.",
-			"Now Akara, the camp's healer: she has the first quest. Press {town} until you hear her, then {act}. You walk "
-			"the whole way, however far, and if you cannot get there, you hear why. {stop} or any arrow key stops you. When "
-			"she has finished, {escape} closes the dialogue."},
+			"Jetzt Akara, die Heilerin des Lagers: Sie hat die erste Quest. Drücke {town}, bis du sie hörst, dann {act}. Du "
+			"läufst den ganzen Weg, egal wie weit, und wenn du nicht hinkommst, hörst du, warum. {stop} oder eine Pfeiltaste "
+			"hält dich an. Wenn sie fertig ist, schließt {escape} den Dialog."},
 		// LeaveTown
 		{
-			"Außerhalb des Lagers gibt es Monster, und jede Art klingt auf ihre eigene Weise von dort, wo sie ist. Bevor du "
-			"gehst, spiele ich sie ab, jedes nach seinem Namen.",
-			"Outside the camp there are monsters, and each kind has its own sound. Before you go, I will play them, each "
-			"after its name."},
+			"Außerhalb des Lagers gibt es Monster, und jede Art hat ihren eigenen Klang. Bevor du gehst, spiele ich sie ab, "
+			"jedes nach seinem Namen.",
+			"Außerhalb des Lagers gibt es Monster, und jede Art hat ihren eigenen Klang. Bevor du gehst, spiele ich sie ab, "
+			"jeden nach seinem Namen."},
 		// Surroundings
 		{
 			"Du bist in {moor}. Im Freien verorten dich zwei Fragen: {view} und {b} geben einen Überblick über das Gelände, "
@@ -95,42 +97,45 @@ inline constexpr Texts deDE{
 		// Explore
 		{
 			"",
-			"You are in {moor}. {explore} chooses the nearest ground you have not explored, and {act} walks there. Repeat "
-			"the two to find your way in a new place. Press {explore}, then {act}."},
+			"Du bist hier: {moor}. {explore} wählt das nächste unerkundete Gebiet, und {act} geht dorthin. Wiederhole "
+			"beides, um dich an einem neuen Ort zurechtzufinden. Drücke {explore}, dann {act}."},
 		// Fight
 		{
 			"Hier gibt es Monster: Sie klingen so, wie du es im Lager gehört hast, und der Scanner listet sie in einer "
 			"eigenen Kategorie auf. Greife mit {a} an; deine anderen Fertigkeiten liegen auf den Tasten, die du ihnen "
 			"gegeben hast. Der Doppelton des Zielsignals sagt dir, dass dein Angriff auf ein Monster gerichtet ist: Greife "
-			"an, wenn du ihn hörst, und wenn es still bleibt, dreh dich zum Knurren, bis es piept, damit kein Angriff an "
-			"eine Wand oder ein Fass verschwendet wird. Wenn dein Leben sinkt, trinke einen Trank mit {dpad}. Was sie fallen "
-			"lassen, klingt von dort, wo es liegt: Geh hin und drücke {a}, um es aufzuheben; Gold wird beim Darüberlaufen "
-			"aufgehoben. Töte ein Monster.",
-			"Fighting. {enemy} names the next enemy on screen, and {enemynear} always takes the nearest. {act} walks up to "
-			"it and strikes once; press it again for each blow. When your life is low, {potion1} to {potion4} drink the "
-			"potions in your belt. With no enemies here, explore further with {explore} and {act}. Kill a monster."},
+			"an, wenn du ihn hörst, und wenn es still bleibt, dreh dich in die Richtung, die der Scanner für das Monster "
+			"nennt, bis es piept, damit kein Angriff an eine Wand oder ein Fass verschwendet wird. Wenn dein Leben sinkt, "
+			"trinke einen Trank mit {dpad}. Auch was sie fallen lassen, klingt: Geh hin und drücke {a}, um es aufzuheben; "
+			"Gold wird beim Darüberlaufen aufgehoben. Töte ein Monster.",
+			"Kämpfen. {enemy} nennt den nächsten Gegner auf dem Bildschirm, und {enemynear} nimmt immer den nächstgelegenen. "
+			"{act} geht zu ihm und schlägt einmal zu; drücke für jeden Schlag erneut. Wenn dein Leben niedrig ist, trinken "
+			"{potion1} bis {potion4} die Tränke in deinem Gürtel. Sind hier keine Gegner, erkunde weiter mit {explore} und "
+			"{act}. Töte ein Monster."},
 		// Loot
 		{
 			"",
-			"Loot. {loot} names what lies on the ground, nearest first, and {act} picks it up. Gold is picked up as you walk "
-			"over it. Press {loot} now; with nothing on the ground, it tells you."},
+			"Beute. {loot} nennt, was am Boden liegt, das Nächste zuerst, und {act} hebt es auf. Gold wird beim "
+			"Darüberlaufen aufgehoben. Drücke jetzt {loot}; liegt nichts am Boden, sagt es dir das."},
 		// AssignSkill
 		{
 			"",
-			"Skills. Eight keys cast them: {skills}. First, put a skill on one, with no monster near. {rightskills} opens "
-			"the list for your right hand, and {leftskills} the one for your left. The arrow keys go through it. {assign1} "
-			"puts the skill you are on under {skill1}, and the other skill keys work the same way. {escape} closes the list."},
+			"Fertigkeiten. Acht Tasten wirken sie: {skills}. Lege zuerst eine Fertigkeit auf eine Taste, wenn kein Monster "
+			"in der Nähe ist. {rightskills} öffnet die Liste für die rechte Hand und {leftskills} die für die linke. Die "
+			"Pfeiltasten gehen durch die Liste. {assign1} legt die Fertigkeit, auf der du bist, auf {skill1}, und mit den "
+			"anderen Fertigkeitstasten geht es genauso. {escape} schließt die Liste."},
 		// CastSkill
 		{
 			"",
-			"Casting. Choose an enemy with {enemy}, then press the key of your skill. It casts at the enemy, and walks "
-			"closer first if it must. With Shift it casts from where you stand: {still1} for the skill on {skill1}. Cast a "
-			"skill now."},
+			"Wirken. Wähle mit {enemy} einen Gegner und drücke dann die Taste deiner Fertigkeit. Sie wirkt auf den Gegner, "
+			"und du gehst vorher näher heran, wenn es nötig ist. Mit Umschalt wirkst du von dort, wo du stehst: {still1} für "
+			"die Fertigkeit auf {skill1}. Wirke jetzt eine Fertigkeit."},
 		// Steer
 		{
 			"",
-			"Distance. Hold {toward} to walk toward your target, or {away} to back away. Let go to stop. {where} says where "
-			"your target is now. Hold {toward} or {away} for a moment."},
+			"Abstand. Halte {toward}, um zu deinem Ziel zu gehen. Du bleibst daneben stehen, und {act} macht den Rest. Halte "
+			"{away}, um vor den Gegnern um dich herum zurückzuweichen. Lass die Taste los, um stehen zu bleiben. {where} "
+			"sagt, wo dein Ziel jetzt ist. Halte {toward} oder {away} einen Moment lang."},
 		// FindDen
 		{
 			"Finde {den}. Die Karte wird für jedes Spiel neu erzeugt, also kann ihr Eingang nah oder fern sein. [Folge den "
@@ -139,9 +144,9 @@ inline constexpr Texts deDE{
 			"unter seinen Ausgängen listet. Suche dort nach {den}|Suche unter den Ausgängen des Scanners nach {den}]: Sobald "
 			"sie gelistet ist, bringen dich der Weg und die Zielführung zu ihrem Eingang. Wenn du dich verirrst, zeigt dir "
 			"die Kategorie unerkundetes Gebiet des Scanners, wohin du gehen sollst.",
-			"Find {den}. Explore with {explore} and {act}, and press {exit} now and then to hear the ways out you have "
-			"found. When it names {den}, {act} takes you in. The map is new in every game, so it may be near or far. "
-			"{questlog} opens the quest log."},
+			"Finde {den}. Erkunde mit {explore} und {act}, und drücke ab und zu {exit}, um die Ausgänge zu hören, die du "
+			"gefunden hast. Wird dabei {den} genannt, bringt dich {act} hinein. Die Karte ist in jedem Spiel neu, also kann "
+			"es nah oder weit sein. {questlog} öffnet das Questlog."},
 		// DenRooms
 		{
 			"Du bist in {den}. In Höhlen und Verliesen kennt die Mod die Räume: {view} und {y} nennen die Wege aus dem Raum, "
@@ -152,49 +157,53 @@ inline constexpr Texts deDE{
 			"Wenn du einen Raum betrittst, hörst du, ob Teile davon noch unerkundet sind. Töte jedes Monster in {den}; das "
 			"Spiel sagt, wie viele noch übrig sind. Die Kategorie unerkundetes Gebiet des Scanners hilft dir, keines zu "
 			"übersehen.",
-			"You are in {den}. Kill every monster in it. {enemy} finds those on screen, and {explore} with {act} takes you "
-			"to the rest. The game says how many are left."},
+			"Du bist hier: {den}. Töte jedes Monster darin. {enemy} findet die auf dem Bildschirm, und {explore} mit {act} "
+			"bringt dich zu den übrigen. Das Spiel sagt, wie viele noch übrig sind."},
 		// ReturnToTown
 		{
 			"{den} ist leer. Geh zurück ins Lager: Öffne das Inventar, benutze die Schriftrolle des Stadtportals und tritt "
 			"mit {a} in das Portal. Du kannst auch mit dem Weg und der Zielführung zurücklaufen.",
-			"{den} is clear. Go back to the camp. {inventory} opens your inventory; on the town portal scroll, press "
-			"{rightclick}, then close the inventory with {escape}. Press {exit} until you hear the portal, then {act}. "
-			"Without a scroll, walk back the same way, exit by exit."},
+			"{den} ist leer. Geh zurück ins Lager. {inventory} öffnet dein Inventar; drücke auf der Schriftrolle des "
+			"Stadtportals {rightclick} und schließe dann das Inventar mit {escape}. Drücke {exit}, bis du das Portal hörst, "
+			"dann {act}. Ohne Schriftrolle lauf denselben Weg zurück, Ausgang für Ausgang."},
 		// Reward
 		{
 			"Sprich mit Akara für deine Belohnung, einen Fertigkeitspunkt: Drücke neben ihr {a}.",
-			"Akara has your reward, a skill point. Press {town} until you hear her, then {act}."},
+			"Akara hat deine Belohnung, einen Fertigkeitspunkt. Drücke {town}, bis du sie hörst, dann {act}."},
 		// Shop
 		{
 			"Akara verkauft auch Bücher, die Platz im Inventar sparen. Wähle in ihrem Menü {trade} mit {dpad} und drücke {a}; "
 			"wenn du es geschlossen hast, sprich noch einmal mit ihr. Drinnen sage ich dir, wie du kaufst.",
-			"Akara also sells tomes, which save room in your inventory. In her menu, go to {trade} with the arrow keys and "
-			"press {click}. If you closed the menu, talk to her again with {act}. Inside, I will tell you how to buy."},
+			"Akara verkauft auch Bücher, die Platz im Inventar sparen. Geh in ihrem Menü mit den Pfeiltasten zu {trade} und "
+			"drücke {click}. Wenn du das Menü geschlossen hast, sprich noch einmal mit ihr, mit {act}. Drinnen sage ich dir, "
+			"wie du kaufst."},
 		// SpendSkill
 		{
 			"Gib jetzt deinen Fertigkeitspunkt aus: Öffne den Fertigkeitsbaum mit {menu}. LT und RT wechseln den Zweig, "
 			"{dpad} geht durch seine Fertigkeiten, und {a} gedrückt halten gibt den Punkt für die aus, auf der du bist. Wenn "
 			"du fertig bist, schließe ihn mit {b}.",
-			"Spend your skill point. {skilltree} opens the skill tree. {tabprev} and {tabnext} change the branch, the arrow "
-			"keys go through its skills, and {click} spends the point on the one you are on. {escape} closes the tree."},
+			"Gib deinen Fertigkeitspunkt aus. {skilltree} öffnet den Fertigkeitsbaum. {tabprev} und {tabnext} wechseln den "
+			"Zweig, die Pfeiltasten gehen durch seine Fertigkeiten, und {click} gibt den Punkt für die aus, auf der du bist. "
+			"{escape} schließt den Baum."},
 		// Waypoint
 		{
 			"Noch etwas, das dir das Spiel nicht sagt: Wegpunkte bewahren deinen Weg. Jedes Mal, wenn du zurückkommst, "
 			"beginnst du im Lager, und ein fernes Gebiet erreichst du über seinen Wegpunkt, der erst dir gehört, wenn du ihn "
 			"berührt hast. Das Lager hat seinen eigenen: Finde ihn in der Kategorie Wegpunkte des Scanners, lass dir den Weg "
 			"beschreiben, folge der Zielführung und drücke {a} neben ihm, um sein Menü zu öffnen.",
-			"Waypoints. Every game starts in the camp, and a waypoint you have touched takes you back to its area. {exit} "
-			"names them too. Press {exit} until you hear the camp's waypoint, then {act} to open its menu."},
+			"Wegpunkte. Jedes Spiel beginnt im Lager, und ein Wegpunkt, den du berührt hast, bringt dich zurück in sein "
+			"Gebiet. Auch sie nennt {exit}. Drücke {exit}, bis du den Wegpunkt des Lagers hörst, dann {act}, um sein Menü zu "
+			"öffnen."},
 		// Finished
 		{
 			"Tutorial abgeschlossen. [Du weißt, wie du dich zurechtfindest: Scanner, Weg, Zielführung und Radar. |]In den "
 			"meisten Menüs sagt dir {rs} nach unten, was die Tasten dort tun: Probiere es in jedem Menü, das dir neu ist, "
 			"etwa in der Persönlichen Truhe. In der Einstellungsliste, mit {view} und {rb}, wählst du, was die Mod sagt und "
 			"abspielt. Ab jetzt gehört das Spiel dir.",
-			"Tutorial complete. {settings} opens the settings list, where you choose what the mod says and plays; its sound "
-			"glossary plays each sound after its name. {run} switches between running and walking, for {act} and the arrow "
-			"keys. With friends in the game, {player} names them, and {act} walks to the one you chose."}},
+			"Tutorial abgeschlossen. {settings} öffnet die Einstellungsliste, in der du wählst, was die Mod sagt und "
+			"abspielt; ihr Klangglossar spielt jeden Klang nach seinem Namen ab. {run} wechselt zwischen Laufen und Gehen, "
+			"für {act} und die Pfeiltasten. Sind Freunde im Spiel, nennt sie {player}, und {act} geht zu dem, den du "
+			"ausgewählt hast."}},
 	.radarTask = {
 		"Geh jetzt mit {ls}, bis du eine Wand hörst.",
 		""},
@@ -220,7 +229,7 @@ inline constexpr Texts deDE{
 		"Jetzt klingen die Dinge um dich herum. Wenn du nicht weißt, was ein Klang ist, sagt dir der Scanner, was dort "
 		"ist, und jeder Klang lässt sich in der Einstellungsliste ausschalten.",
 		""},
-	.enemyCues = {"Monster: the nearest ones growl, louder the closer they are",
+	.enemyCues = {"Monster: Die nächsten knurren, lauter, je näher sie sind",
 		"Monster, das aus der Ferne angreift, etwa ein Bogenschütze",
 		"Schamane, der tote Monster wieder zum Leben erweckt: Töte ihn zuerst",
 		"Elite: ein Champion, ein einzigartiges Monster oder ein Boss",
@@ -229,16 +238,17 @@ inline constexpr Texts deDE{
 	.leaveTask = {
 		"Verlasse jetzt das Lager allein, mit dem, was du gelernt hast: Finde unter den Ausgängen des Scanners {moor}, "
 		"frag nach dem Weg, folge der Zielführung und überquere den Ausgang.",
-		"Now the way out. {exit} names each exit by where it leads. Press {exit} until you hear {moor}, then {act}."},
+		"Jetzt der Weg hinaus. {exit} nennt jeden Ausgang danach, wohin er führt. Drücke {exit}, bis du {moor} hörst, "
+		"dann {act}."},
 	.auditionAgain = {
 		"Sie kommen nacheinander; du musst nichts drücken. Um einen Klang noch einmal zu hören, drücke {view} und {rs} "
 		"nach links: Der nächste wartet dann, bis {view} und {rs} nach rechts. Später spielt das Zurückgehen durch diese "
 		"Meldungen jeden Klang noch einmal ab.",
-		"They play one after another. {msgprev} plays the last one again and waits, and {msgnext} goes on."},
+		"Sie kommen nacheinander. {msgprev} spielt den letzten noch einmal ab und wartet, und {msgnext} macht weiter."},
 	.auditionWait = {
 		"Nach jedem Klang spielen {view} und {rs} nach links ihn noch einmal ab, und {view} und {rs} nach rechts geht "
 		"zum nächsten weiter. Später spielt das Zurückgehen durch diese Meldungen jeden Klang noch einmal ab.",
-		"After each sound, {msgprev} plays it again, and {msgnext} goes on to the next."},
+		"Nach jedem Klang spielt {msgprev} ihn noch einmal ab, und {msgnext} geht zum nächsten weiter."},
 	.portalButton = {
 		"Schneller: {portal} öffnet sofort ein Stadtportal, ohne das Inventar, solange du eine Schriftrolle oder einen "
 		"Foliant des Stadtportals bei dir hast.",
@@ -247,8 +257,9 @@ inline constexpr Texts deDE{
 		"Du hast Gold aufgehoben; es wird beim Darüberlaufen aufgehoben. Wenn du stirbst, verlierst du einen Teil des "
 		"Goldes, das du bei dir trägst, aber Gold in der Persönlichen Truhe ist sicher. Zurück im Lager öffne die "
 		"Persönliche Truhe und zahle ein, was du nicht brauchst.",
-		"You picked up gold. When you die, you lose part of the gold you carry, but gold in the stash is safe. Back in "
-		"the camp, open the stash with {object} and {act}, and deposit what you do not need."},
+		"Du hast Gold aufgehoben. Wenn du stirbst, verlierst du einen Teil des Goldes, das du bei dir trägst, aber Gold "
+		"in der Persönlichen Truhe ist sicher. Zurück im Lager öffne die Persönliche Truhe mit {object} und {act} und "
+		"zahle ein, was du nicht brauchst."},
 	.shop = {
 		"Ein Laden. Was er verkauft, steht auf einer Seite, in Reitern, die du mit LT und RT wechselst, und dein "
 		"Inventar auf der anderen. {dpad} geht von Feld zu Feld, und {rs} nach oben liest die Beschreibung des "
@@ -258,89 +269,91 @@ inline constexpr Texts deDE{
 		"hinein; einzelne Schriftrollen belegen je ein Feld und füllen das Inventar schnell. Eine Schriftrolle der "
 		"Identifikation zeigt, was ein nicht identifizierter Gegenstand ist: Benutze sie und wähle dann den Gegenstand. "
 		"Schließe den Laden mit {b}. Auch wenn du nichts kaufst, geht das Tutorial weiter; die Bücher können warten.",
-		"A shop. Its goods are on one side, in tabs that {tabprev} and {tabnext} change, and your inventory is on the "
-		"other. The arrow keys go from cell to cell, and {describe} reads an item's description. Look for a {portaltome} "
-		"and a {idtome}, which Akara sells; {rightclick} buys the one you are on, if you have the gold. A tome holds 20 "
-		"scrolls in two cells, while loose scrolls take a cell each. {escape} closes the shop. You need not buy "
-		"anything: the tutorial goes on."},
+		"Ein Laden. Seine Waren stehen auf einer Seite, in Reitern, die du mit {tabprev} und {tabnext} wechselst, und "
+		"dein Inventar auf der anderen. Die Pfeiltasten gehen von Feld zu Feld, und {describe} liest die Beschreibung "
+		"eines Gegenstands. Suche einen {portaltome} und einen {idtome}, die Akara verkauft; {rightclick} kauft das, "
+		"worauf du bist, wenn du das Gold hast. Ein Buch fasst 20 Schriftrollen auf zwei Feldern, einzelne Schriftrollen "
+		"belegen je ein Feld. {escape} schließt den Laden. Du musst nichts kaufen: Das Tutorial geht weiter."},
 	.levelUp = {
 		"Du bist eine Stufe aufgestiegen: Du hast Wertpunkte und einen Fertigkeitspunkt auszugeben. Drücke {menu}: Dein "
 		"Charakterbildschirm oder dein Fertigkeitsbaum öffnet sich; ich führe dich darin.",
-		"You have gone up a level: you have attribute points and a skill point to spend. {character} opens your "
-		"character screen, and {skilltree} the skill tree. I will guide you inside."},
+		"Du bist eine Stufe aufgestiegen: Du hast Wertpunkte und einen Fertigkeitspunkt auszugeben. {character} öffnet "
+		"deinen Charakterbildschirm und {skilltree} den Fertigkeitsbaum. Drinnen führe ich dich."},
 	.levelUpSheet = {
 		"Dein Charakterbildschirm. Du bist auf dem Plus von Stärke: {dpad} nach oben und unten gehen durch die vier "
 		"Attribute, und {a} gedrückt halten gibt einen Punkt für das aus, auf dem du bist; {x} gedrückt halten gibt fünf "
 		"auf einmal aus. {rs} nach oben und unten lesen deine Werte Zeile für Zeile, und nach rechts nennt die Punkte, "
 		"die dir bleiben.",
-		"Your character screen. The arrow keys go to each attribute's plus, and {click} spends a point on it. {describe} "
-		"reads the description of the line you are on."},
+		"Dein Charakterbildschirm. Die Pfeiltasten gehen zum Plus jedes Attributs, und {click} gibt einen Punkt dafür "
+		"aus. {describe} liest die Beschreibung der Zeile, auf der du bist."},
 	.levelUpSwitch = {
 		"Deine Wertpunkte sind ausgegeben. Jetzt dein Fertigkeitspunkt: Drücke {rb}, bis du beim Fertigkeitsbaum bist; "
 		"jedes Menü nennt seinen Namen.",
-		"Your attribute points are spent. Now your skill point: {skilltree} opens the skill tree."},
+		"Deine Wertpunkte sind ausgegeben. Jetzt dein Fertigkeitspunkt: {skilltree} öffnet den Fertigkeitsbaum."},
 	.levelUpTree = {
 		"Der Fertigkeitsbaum. LT und RT wechseln den Zweig, {dpad} geht durch seine Fertigkeiten, und {rs} nach oben "
 		"liest die, auf der du bist. {a} gedrückt halten gibt den Punkt dafür aus, und {rs} nach rechts nennt die "
 		"Punkte, die dir bleiben. Wenn du fertig bist, schließe ihn mit {b}.",
-		"The skill tree. {tabprev} and {tabnext} change the branch, and the arrow keys go through its skills. {describe} "
-		"reads the one you are on, and {click} spends the point on it. {pointsleft} says the points you have left. "
-		"{escape} closes the tree."},
+		"Der Fertigkeitsbaum. {tabprev} und {tabnext} wechseln den Zweig, und die Pfeiltasten gehen durch seine "
+		"Fertigkeiten. {describe} liest die, auf der du bist, und {click} gibt den Punkt dafür aus. {pointsleft} nennt "
+		"die Punkte, die dir bleiben. {escape} schließt den Baum."},
 	.levelUpTreeLater = {
 		"Du hast noch deinen Fertigkeitspunkt. Drücke {menu}: Wenn die Wertpunkte ausgegeben sind, öffnet es den "
 		"Fertigkeitsbaum.",
-		"You still have your skill point. {skilltree} opens the skill tree."},
+		"Du hast noch deinen Fertigkeitspunkt. {skilltree} öffnet den Fertigkeitsbaum."},
 	.levelUpToSheet = {
 		"Dein Fertigkeitspunkt ist ausgegeben. Es bleiben Wertpunkte: Drücke {lb}, bis du bei deinem Charakterbildschirm "
 		"bist; jedes Menü nennt seinen Namen.",
-		"Your skill point is spent. Attribute points are left: {character} opens your character screen."},
+		"Dein Fertigkeitspunkt ist ausgegeben. Es bleiben Wertpunkte: {character} öffnet deinen Charakterbildschirm."},
 	.levelUpSheetLater = {
 		"Du hast noch Wertpunkte. Drücke {menu} und gehe mit {lb} oder {rb} zu deinem Charakterbildschirm; jedes Menü "
 		"nennt seinen Namen.",
-		"You still have attribute points. {character} opens your character screen."},
+		"Du hast noch Wertpunkte. {character} öffnet deinen Charakterbildschirm."},
 	.levelUpBind = {
 		"Um eine Fertigkeit zu benutzen, lege sie auf eine Taste: Drücke im Fertigkeitsbaum auf der Fertigkeit {x} und "
 		"dann die Taste, auf die du sie legen willst. Die Ansage jeder Fertigkeit nennt, auf welcher Taste sie liegt. "
 		"Passive Fertigkeiten, etwa die Meisterschaften, wirken von selbst: Sie brauchen keine Taste und können auch "
 		"keine haben. Mit LT und RT findest du hinter den Zweigen deiner Klasse die Seite {general}; sie enthält, was "
 		"jeder Charakter hat, etwa Stadtportal und Identifizieren; du legst sie auf dieselbe Weise auf Tasten.",
-		"To use a skill, close the tree and put it on a key: {skills}. {rightskills} opens the skills of your right "
-		"hand, and {leftskills} those of your left. {assign1} puts the skill you are on under {skill1}, and the other "
-		"skill keys work the same way. Passive skills, such as the masteries, work on their own and are not in the lists."},
+		"Um eine Fertigkeit zu benutzen, schließe den Baum und lege sie auf eine Taste: {skills}. {rightskills} öffnet "
+		"die Fertigkeiten der rechten Hand und {leftskills} die der linken. {assign1} legt die Fertigkeit, auf der du "
+		"bist, auf {skill1}, und mit den anderen Fertigkeitstasten geht es genauso. Passive Fertigkeiten, etwa die "
+		"Meisterschaften, wirken von selbst und stehen nicht in den Listen."},
 	.kit = {
 		"Du hast etwas zum Anziehen aufgehoben. Drücke {menu}, um die Menüs zu öffnen; sie öffnen sich auf deinem "
 		"Inventar, und ich führe dich darin.",
-		"You have picked up something to wear. {inventory} opens your inventory. I will guide you inside."},
+		"Du hast etwas zum Anziehen aufgehoben. {inventory} öffnet dein Inventar. Drinnen führe ich dich."},
 	.kitOpen = {
 		"Dein Inventar. {dpad} geht von Feld zu Feld, durch deinen Rucksack und das, was du anhast, und die Mod sagt, "
 		"was jedes enthält. Auf einem Gegenstand liest {rs} nach oben seine Beschreibung und {rs} nach unten die Tasten, "
 		"die du damit benutzen kannst, darunter die, die ihn anlegt. Ein Gegenstand, der \"nicht identifiziert\" sagt, "
 		"kann erst getragen werden, wenn er identifiziert ist, mit einer Schriftrolle der Identifikation, die Akara "
 		"verkauft.",
-		"Your inventory. The arrow keys go from cell to cell, through your backpack and what you have on. {describe} "
-		"reads an item's description, and {equip} puts it on. An unidentified item cannot be worn until it is "
-		"identified, with a scroll of identify, which Akara sells."},
+		"Dein Inventar. Die Pfeiltasten gehen von Feld zu Feld, durch deinen Rucksack und das, was du anhast. {describe} "
+		"liest die Beschreibung eines Gegenstands, und {equip} legt ihn an. Ein nicht identifizierter Gegenstand kann "
+		"erst getragen werden, wenn er identifiziert ist, mit einer Schriftrolle der Identifikation, die Akara verkauft."},
 	.kitWorn = {
 		"Du trägst ihn. Schließe das Inventar mit {b}, wenn du fertig bist.",
-		"You have it on. {escape} closes the inventory."},
+		"Du trägst ihn. {escape} schließt das Inventar."},
 	.kitDone = {
 		"Fertig. Was du auch aufhebst, im Inventar ziehst du es an. Zurück zu dem, was du getan hast:",
-		"Whatever you pick up, you put it on in the inventory. Back to what you were doing:"},
+		"Was du auch aufhebst, im Inventar ziehst du es an. Zurück zu dem, was du getan hast:"},
 	.levelUpDone = {
 		"Fertig. Probiere jetzt einmal deine neue Fertigkeit aus: Drücke die Taste, auf die du sie gelegt hast, und "
 		"höre, wie sie klingt. Immer wenn du eine Stufe aufsteigst, öffnet {menu} deinen Charakterbildschirm. Zurück zu "
 		"dem, was du getan hast:",
-		"To use your new skill, choose an enemy with {enemy} and press the key you put it on. Back to what you were "
-		"doing:"},
+		"Um deine neue Fertigkeit zu benutzen, wähle mit {enemy} einen Gegner und drücke die Taste, auf die du sie "
+		"gelegt hast. Zurück zu dem, was du getan hast:"},
 	.waypointMenu = {
 		"Das Wegpunktmenü. {dpad} nach oben und unten geht durch die Gebiete des Akts, die einen Wegpunkt haben: Bei "
 		"denen, die unentdeckt sagen, hast du ihn noch nicht berührt, und das Gebiet, das du bist hier sagt, ist dieses. "
 		"Auf einem entdeckten Gebiet bringt dich {a} sofort dorthin; LT und RT wechseln den Akt. Im Moment hast du nur "
 		"diesen; der nächste ist in {plains}, hinter {moor}: Berühre ihn, und von da an reist du in einem Augenblick "
 		"zwischen beiden. Schließe das Menü mit {b}.",
-		"The waypoint menu. The up and down arrow keys go through the act's areas that have one. Undiscovered means you "
-		"have not touched it yet, and you are here marks this one. {click} takes you to a discovered area, and {tabprev} "
-		"and {tabnext} change the act. The next waypoint is in {plains}, past {moor}. {escape} closes the menu."},
+		"Das Wegpunktmenü. Die Pfeiltasten nach oben und unten gehen durch die Gebiete des Akts, die einen Wegpunkt "
+		"haben. Unentdeckt heißt, dass du ihn noch nicht berührt hast, und du bist hier bezeichnet diesen. {click} "
+		"bringt dich in ein entdecktes Gebiet, und {tabprev} und {tabnext} wechseln den Akt. Der nächste Wegpunkt ist in "
+		"{plains}, hinter {moor}. {escape} schließt das Menü."},
 	.routeStick = "{view} und {rs} nach unten",
 	.routeButton = "{view} und {a}",
 	.firstMessage = "Erste Meldung",
@@ -356,15 +369,15 @@ inline constexpr Texts deDE{
 		"Möchtest du das Tutorial von D2R Access, das dir zeigt, wie du die Mod benutzt? Drücke zweimal {a} (Kreuz auf "
 		"PlayStation), um es zu beginnen, zweimal {b} (Kreis) für jetzt nicht oder zweimal {y} (Dreieck), damit ich nie "
 		"wieder frage. Bis du antwortest, nimmt das Spiel keine Eingabe an.",
-		"Do you want the D2R Access tutorial, which teaches you how to use the mod? Press {enter} twice to start it, "
-		"{escape} twice for not now, or {backspace} twice to never be asked again. Until you answer, the game takes no "
-		"input."},
+		"Möchtest du das Tutorial von D2R Access, das dir zeigt, wie du die Mod benutzt? Drücke zweimal {enter}, um es "
+		"zu beginnen, zweimal {escape} für jetzt nicht oder zweimal {backspace}, damit ich nie wieder frage. Bis du "
+		"antwortest, nimmt das Spiel keine Befehle an."},
 	.offerLater = {
 		"Vorerst kein Tutorial. Ich frage in einem späteren Spiel noch einmal.",
 		"Vorerst kein Tutorial. Ich frage in einem späteren Spiel noch einmal."},
 	.offerNever = {
 		"Ich frage nicht mehr. Um das Tutorial zurückzuholen, schalte es in der Einstellungsliste ein, mit {view} und "
 		"{rb}.",
-		"I will not ask again. To have the tutorial back, turn it on in the settings list, with {settings}."},
+		"Ich frage nicht mehr. Um das Tutorial zurückzuholen, schalte es in der Einstellungsliste ein, mit {settings}."},
 };
 }

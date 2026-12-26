@@ -4,20 +4,19 @@
 // Traditional Chinese (zhTW): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts zhTW{
-	.keyNames = {.shift = "Shift plus {}", .control = "Control plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "semicolon", .apostrophe = "apostrophe", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Escape", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "分號", .apostrophe = "單引號", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Esc", .enter = "Enter", .backspace = "Backspace"},
 	.welcome = {
 		"D2R Access 教學。我會教你如何用這個模組找路，直到完成第一個任務。每一步都會請你做一件事；你做到之後，會響起步驟"
-		"完成提示音，然後進入下一步。{view}加{rs}向左或向右可以依序聽這些訊息；{view}加{up}回到第一則。你可以在設定清單中"
-		"關閉教學，按{view}加{rb}。",
-		"D2R Access tutorial. Each lesson teaches a few keys and waits until you use them; then a sound plays and the "
-		"next one comes. {msgprev} and {msgnext} go back and forth through these messages, and {msgfirst} goes to the "
-		"first. On the newest message, {msgnext} leaves the lesson and starts the next one. {settings} opens the "
-		"settings list, where you can turn the tutorial off."},
+		"完成提示音，然後進入下一步。{view}加{rs}向左或向右可以依序聽這些訊息；{view}加{up}回到第一則。在最新的一則訊息上"
+		"，{view}加{rs}向右會離開這一步並開始下一步。你可以在設定清單中關閉教學，按{view}加{rb}。",
+		"D2R Access 教學。每一課教你幾個按鍵，並等你用過它們；然後會響起提示音，進入下一課。{msgprev} 和 {msgnext} 可以前"
+		"後瀏覽這些訊息，{msgfirst} 回到第一則。在最新的一則訊息上，{msgnext} 會離開這一課並開始下一課。{settings} 打開設"
+		"定清單，你可以在那裡關閉教學。"},
 	.steps = {
 		// Vitals
 		{
 			"第一步：你的狀態。按{view}加{x}，聽你的生命和法力。",
-			"Your state. {life} says your life, and {mana} your mana. Press either one."},
+			"你的狀態。{life} 說出你的生命，{mana} 說出你的法力。按其中任意一個。"},
 		// Radar
 		{
 			"周圍環境變化時，雷達會向四個方向發聲；朝螢幕下方的聲音更低沉。現在我會播放雷達的聲音，每個聲音之前先說它的名稱和"
@@ -25,9 +24,8 @@ inline constexpr Texts zhTW{
 			""},
 		// Sounds
 		{
-			"[除了雷達，附近的事物也會|附近的事物會]從它們所在的位置發出聲音，越近越響：人物、地點和地上的東西，也就是你在設"
-			"定清單中選擇了聲音的那些物品。[到現在為止我把它們調得很輕，好讓你只聽雷達。|]現在我會逐個播放，每個聲音之前先說"
-			"它的名稱。",
+			"[除了雷達，附近的事物也會|附近的事物會]發出聲音，越近越響：人物、地點和地上的東西，也就是你在設定清單中選擇了聲"
+			"音的那些物品。[到現在為止我把它們調得很輕，好讓你只聽雷達。|]現在我會逐個播放，每個聲音之前先說它的名稱。",
 			""},
 		// Scanner
 		{
@@ -37,22 +35,20 @@ inline constexpr Texts zhTW{
 		// Choose
 		{
 			"",
-			"Choosing. {town} names the nearest person in the camp, then the direction and the distance in yards. The "
-			"direction is the arrow key that walks there, or two arrow keys held together. Press {town} again for the next "
-			"person, and {townback} to go back one. Choosing never moves you. Press {town} until you hear Warriv."},
+			"選擇。{town} 說出營地裡最近的人，然後是方向和以碼計的距離。方向就是走過去要按的方向鍵，或者同時按住的兩個方向鍵"
+			"。再按一次 {town} 是下一個人，{townback} 回到上一個。選擇不會讓你移動。按 {town}，直到聽到瓦瑞夫。"},
 		// MeetWarriv
 		{
 			"和瓦瑞夫交談。掃描器的方向是鍵盤方向鍵的方向：用{ls}時，要再順時針轉八分之一圈，所以它說的上方就是右上方。他就在"
 			"幾步之外：按掃描器說的方向用{ls}走到他身邊，在他旁邊按{a}，聽他說話。他說完後，用{b}關閉對話。",
-			"Acting. {act} walks to what you chose and uses it: it talks, opens, picks up or strikes. With Warriv chosen, "
-			"press {act}. When he has finished, {escape} closes the dialogue."},
+			"行動。{act} 會走到你選擇的目標那裡並使用它：交談、打開、撿起或攻擊。選中瓦瑞夫後，按 {act}。他說完後，{escape} "
+			"關閉對話。"},
 		// Objects
 		{
 			"",
-			"Objects. {object} names chests, shrines, doors and your stash, the chest that keeps your items. {objectback} "
-			"goes back one, and {objectnear} always takes the nearest. The other choosing keys work the same way. {act} uses "
-			"the object, and you hear what came of it: used, for example, or refused when the game did not do it. Press "
-			"{object} now."},
+			"物件。{object} 說出箱子、神殿、門，以及存放你物品的儲物箱。{objectback} 回到上一個，{objectnear} 總是選擇最近的"
+			"一個。其他選擇鍵的用法相同。{act} 使用該物件，你會聽到結果：例如已使用，或者在遊戲沒有執行時聽到被拒絕。現在按 "
+			"{object}。"},
 		// FindAkara
 		{
 			"現在去找營地的治療師阿卡拉：第一個任務在她那裡。她離得更遠；在掃描器的 NPC 類別中找到她。",
@@ -70,14 +66,12 @@ inline constexpr Texts zhTW{
 		// Talk
 		{
 			"和阿卡拉交談：在她旁邊按{a}。她有一個任務給你。她說完後，用{b}關閉對話。",
-			"Now Akara, the camp's healer: she has the first quest. Press {town} until you hear her, then {act}. You walk "
-			"the whole way, however far, and if you cannot get there, you hear why. {stop} or any arrow key stops you. When "
-			"she has finished, {escape} closes the dialogue."},
+			"接下來是營地的治療師阿卡拉：第一個任務在她那裡。按 {town}，直到聽到她，然後按 {act}。無論多遠，你都會一直走到；"
+			"如果走不到，你會聽到原因。{stop} 或任意方向鍵會讓你停下。她說完後，{escape} 關閉對話。"},
 		// LeaveTown
 		{
-			"營地外有怪物，每種怪物都會從自己所在的位置發出獨特的聲音。出發之前，我會逐個播放，每個聲音之前先說它的名稱。",
-			"Outside the camp there are monsters, and each kind has its own sound. Before you go, I will play them, each "
-			"after its name."},
+			"營地外有怪物，每種怪物都有自己的聲音。出發之前，我會逐個播放，每個聲音之前先說它的名稱。",
+			"營地外有怪物，每種怪物都有自己的聲音。出發之前，我會逐個播放，每個聲音之前先說它的名稱。"},
 		// Surroundings
 		{
 			"你在{moor}。在野外，兩個提問能讓你確定位置：{view}加{b}說出地形概覽，{view}加{rs}向上說出區域描述。先試試概覽。",
@@ -85,48 +79,46 @@ inline constexpr Texts zhTW{
 		// Explore
 		{
 			"",
-			"You are in {moor}. {explore} chooses the nearest ground you have not explored, and {act} walks there. Repeat "
-			"the two to find your way in a new place. Press {explore}, then {act}."},
+			"你現在在{moor}。{explore} 選擇最近的未探索區域，{act} 走到那裡。在新的地方，重複這兩個按鍵來找路。先按 {explore}"
+			"，再按 {act}。"},
 		// Fight
 		{
 			"這裡有怪物：它們的聲音和你在營地聽到的一樣，掃描器會在單獨的類別中列出它們。用{a}攻擊；其他技能在你分配的按鍵上"
-			"。瞄準提示音連響兩聲，表示你的攻擊已對準怪物：聽到時就攻擊；如果沒有響，就轉向低吼的方向，直到它響起，這樣就不會"
-			"把攻擊浪費在牆或木桶上。如果生命下降，用{dpad}喝藥水。它們掉落的東西會從所在位置發出聲音：走到旁邊，按{a}撿起；"
-			"走過金幣就會自動撿起。殺死一隻怪物。",
-			"Fighting. {enemy} names the next enemy on screen, and {enemynear} always takes the nearest. {act} walks up to "
-			"it and strikes once; press it again for each blow. When your life is low, {potion1} to {potion4} drink the "
-			"potions in your belt. With no enemies here, explore further with {explore} and {act}. Kill a monster."},
+			"。瞄準提示音連響兩聲，表示你的攻擊已對準怪物：聽到時就攻擊；如果沒有響，就轉向掃描器報出的怪物方向，直到它響起，"
+			"這樣就不會把攻擊浪費在牆或木桶上。如果生命下降，用{dpad}喝藥水。它們掉落的東西也有聲音：走到旁邊，按{a}撿起；走"
+			"過金幣就會自動撿起。殺死一隻怪物。",
+			"戰鬥。{enemy} 說出畫面上的下一個敵人，{enemynear} 總是選擇最近的敵人。{act} 走到敵人面前並攻擊一次；每次攻擊都要"
+			"再按一次。生命低時，{potion1} 到 {potion4} 號鍵喝下腰帶裡的藥水。如果這裡沒有敵人，用 {explore} 和 {act} 繼續探"
+			"索。殺死一隻怪物。"},
 		// Loot
 		{
 			"",
-			"Loot. {loot} names what lies on the ground, nearest first, and {act} picks it up. Gold is picked up as you walk "
-			"over it. Press {loot} now; with nothing on the ground, it tells you."},
+			"戰利品。{loot} 由近到遠說出地上的東西，{act} 撿起它。走過金幣就會自動撿起。現在按 {loot}；如果地上什麼都沒有，它"
+			"會告訴你。"},
 		// AssignSkill
 		{
 			"",
-			"Skills. Eight keys cast them: {skills}. First, put a skill on one, with no monster near. {rightskills} opens "
-			"the list for your right hand, and {leftskills} the one for your left. The arrow keys go through it. {assign1} "
-			"puts the skill you are on under {skill1}, and the other skill keys work the same way. {escape} closes the list."},
+			"技能。八個按鍵用來施放技能：{skills}。先在附近沒有怪物的時候，把一個技能放到一個按鍵上。{rightskills} 打開右手的"
+			"清單，{leftskills} 打開左手的清單。方向鍵瀏覽清單。{assign1} 把目前所在的技能放到 {skill1} 上，其他技能鍵的用法"
+			"相同。{escape} 關閉清單。"},
 		// CastSkill
 		{
 			"",
-			"Casting. Choose an enemy with {enemy}, then press the key of your skill. It casts at the enemy, and walks "
-			"closer first if it must. With Shift it casts from where you stand: {still1} for the skill on {skill1}. Cast a "
-			"skill now."},
+			"施放。用 {enemy} 選擇一個敵人，然後按你的技能鍵。技能會對那個敵人施放，如有需要，你會先走近。加按 Shift 則在原地"
+			"施放：{still1} 施放 {skill1} 上的技能。現在施放一個技能。"},
 		// Steer
 		{
 			"",
-			"Distance. Hold {toward} to walk toward your target, or {away} to back away. Let go to stop. {where} says where "
-			"your target is now. Hold {toward} or {away} for a moment."},
+			"距離。按住 {toward} 走到你的目標那裡。你會停在它旁邊，其餘的由 {act} 完成。按住 {away} 從你周圍的敵人身邊後退。"
+			"放開按鍵就停下。{where} 說出你的目標現在在哪裡。按住 {toward} 或 {away} 一會兒。"},
 		// FindDen
 		{
 			"找到{den}。每局遊戲的地圖都是重新生成的，所以入口可能很近，也可能很遠。[跟著雷達的聲音走，如果開啟了牆壁音調，也"
 			"可以跟著它：未探索的通道和空地通向新的地方，雷達記錄到新出口時會告訴你，掃描器隨後會把它列入出口。在其中尋找"
 			"{den}|在掃描器的出口中尋找{den}]：一旦它被列出，路線和引導會帶你到它的入口。如果迷路了，掃描器的未探索區域類別會"
 			"告訴你該往哪裡走。",
-			"Find {den}. Explore with {explore} and {act}, and press {exit} now and then to hear the ways out you have "
-			"found. When it names {den}, {act} takes you in. The map is new in every game, so it may be near or far. "
-			"{questlog} opens the quest log."},
+			"找到{den}。用 {explore} 和 {act} 探索，並不時按 {exit} 聽你已經找到的出口。當它說出{den}時，{act} 會帶你進去。每"
+			"場遊戲的地圖都是新的，所以它可能很近，也可能很遠。{questlog} 打開任務日誌。"},
 		// DenRooms
 		{
 			"你在{den}。在洞窟和地牢裡，模組知道房間：{view}加{y}說出你所在房間的出口。現在試一試。",
@@ -135,45 +127,44 @@ inline constexpr Texts zhTW{
 		{
 			"每進入一個房間，你會聽到其中是否還有未探索的部分。殺死{den}裡的每一隻怪物；遊戲會告訴你還剩幾隻。掃描器的未探索"
 			"區域類別能幫你不漏掉任何一隻。",
-			"You are in {den}. Kill every monster in it. {enemy} finds those on screen, and {explore} with {act} takes you "
-			"to the rest. The game says how many are left."},
+			"你現在在{den}。殺死裡面的每一隻怪物。{enemy} 找到畫面上的怪物，{explore} 加上 {act} 帶你去找其餘的。遊戲會告訴你"
+			"還剩幾隻。"},
 		// ReturnToTown
 		{
 			"{den}已清理完畢。回營地：打開物品欄，使用城鎮傳送卷軸，然後按{a}走進傳送門。你也可以用路線和引導走回去。",
-			"{den} is clear. Go back to the camp. {inventory} opens your inventory; on the town portal scroll, press "
-			"{rightclick}, then close the inventory with {escape}. Press {exit} until you hear the portal, then {act}. "
-			"Without a scroll, walk back the same way, exit by exit."},
+			"{den}已清理完畢。回營地。{inventory} 打開你的物品欄；在城鎮傳送卷軸上按 {rightclick}，然後用 {escape} 關閉物品欄"
+			"。按 {exit}，直到聽到傳送門，然後按 {act}。如果沒有卷軸，就沿原路一個出口接一個出口地走回去。"},
 		// Reward
 		{
 			"和阿卡拉交談領取獎勵，一個技能點：在她身邊按{a}。",
-			"Akara has your reward, a skill point. Press {town} until you hear her, then {act}."},
+			"阿卡拉那裡有你的獎勵，一個技能點。按 {town}，直到聽到她，然後按 {act}。"},
 		// Shop
 		{
 			"阿卡拉還出售裝卷軸的書，可以節省物品欄的空間。在她的選單裡用{dpad}選擇「{trade}」，然後按{a}；如果關掉了，再和她"
 			"交談。進去之後我會告訴你怎麼買。",
-			"Akara also sells tomes, which save room in your inventory. In her menu, go to {trade} with the arrow keys and "
-			"press {click}. If you closed the menu, talk to her again with {act}. Inside, I will tell you how to buy."},
+			"阿卡拉還出售裝卷軸的書，可以節省物品欄的空間。在她的選單裡用方向鍵移到「{trade}」，然後按 {click}。如果關掉了選"
+			"單，用 {act} 再和她交談。進去之後我會告訴你怎麼買。"},
 		// SpendSkill
 		{
 			"現在加技能點：按{menu}打開技能樹。LT 和 RT 切換分支，{dpad}瀏覽其中的技能，按住{a}在目前所在的技能上加點。完成後"
 			"，按{b}關閉。",
-			"Spend your skill point. {skilltree} opens the skill tree. {tabprev} and {tabnext} change the branch, the arrow "
-			"keys go through its skills, and {click} spends the point on the one you are on. {escape} closes the tree."},
+			"分配你的技能點。{skilltree} 打開技能樹。{tabprev} 和 {tabnext} 切換分支，方向鍵瀏覽其中的技能，{click} 在目前所"
+			"在的技能上加點。{escape} 關閉技能樹。"},
 		// Waypoint
 		{
 			"還有一件遊戲不會告訴你的事：傳送點會記住你的路。每次回來玩，你都從營地開始，而遠處的區域要透過它的傳送點前往，只"
 			"有碰過傳送點它才屬於你。營地有它自己的傳送點：在掃描器的傳送點類別中找到它，請求路線，跟著引導走，到旁邊按{a}打"
 			"開它的選單。",
-			"Waypoints. Every game starts in the camp, and a waypoint you have touched takes you back to its area. {exit} "
-			"names them too. Press {exit} until you hear the camp's waypoint, then {act} to open its menu."},
+			"傳送點。每場遊戲都從營地開始，而你碰過的傳送點會帶你回到它所在的區域。{exit} 也會說出傳送點。按 {exit}，直到聽到"
+			"營地的傳送點，然後按 {act} 打開它的選單。"},
 		// Finished
 		{
 			"教學完成。[你已經知道如何找路：掃描器、路線、引導和雷達。|]在大多數選單中，{rs}向下會說出那裡的按鍵有什麼作用："
 			"在每個對你來說新的選單裡試一試，例如儲物箱。在設定清單中，按{view}加{rb}，你可以選擇模組說什麼、播放什麼。從現在"
 			"起，遊戲由你掌控。",
-			"Tutorial complete. {settings} opens the settings list, where you choose what the mod says and plays; its sound "
-			"glossary plays each sound after its name. {run} switches between running and walking, for {act} and the arrow "
-			"keys. With friends in the game, {player} names them, and {act} walks to the one you chose."}},
+			"教學完成。{settings} 打開設定清單，你可以選擇模組說什麼、播放什麼；其中的音效詞彙表會先說名稱，再播放每個聲音。"
+			"{run} 在跑步和行走之間切換，對 {act} 和方向鍵有效。遊戲裡有朋友時，{player} 說出他們的名字，{act} 走到你選擇的那"
+			"位身邊。"}},
 	.radarTask = {
 		"現在用{ls}走路，直到聽到牆。",
 		""},
@@ -197,7 +188,7 @@ inline constexpr Texts zhTW{
 		"現在會響起你周圍事物的聲音。如果你不知道某個聲音是什麼，掃描器會告訴你那裡有什麼，每種聲音也都可以在設定清單中關"
 		"閉。",
 		""},
-	.enemyCues = {"Monster: the nearest ones growl, louder the closer they are",
+	.enemyCues = {"怪物：最近的怪物會低吼，越近越響",
 		"遠程攻擊的怪物，例如弓箭手",
 		"能復活死亡怪物的薩滿：先殺死它",
 		"精英：冠軍、獨特怪物或首領",
@@ -205,96 +196,89 @@ inline constexpr Texts zhTW{
 		"瞄準提示音：你的攻擊已對準你看得見的怪物"},
 	.leaveTask = {
 		"現在用你學到的方法自己離開營地：在掃描器的出口中找到{moor}，請求路線，跟著引導走，穿過出口。",
-		"Now the way out. {exit} names each exit by where it leads. Press {exit} until you hear {moor}, then {act}."},
+		"現在找出去的路。{exit} 按通往的地方說出每個出口。按 {exit}，直到聽到{moor}，然後按 {act}。"},
 	.auditionAgain = {
 		"它們會一個接一個播放；你不需要按任何鍵。想再聽一遍某個聲音，按{view}加{rs}向左：下一個聲音會等到{view}加{rs}向右"
 		"再播放。之後往回瀏覽這些訊息時，每個聲音會再播放一遍。",
-		"They play one after another. {msgprev} plays the last one again and waits, and {msgnext} goes on."},
+		"它們會一個接一個播放。{msgprev} 再播放一遍上一個並等待，{msgnext} 繼續。"},
 	.auditionWait = {
 		"每個聲音之後，{view}加{rs}向左再播放一遍，{view}加{rs}向右繼續下一個。之後往回瀏覽這些訊息時，每個聲音會再播放一"
 		"遍。",
-		"After each sound, {msgprev} plays it again, and {msgnext} goes on to the next."},
+		"每個聲音之後，{msgprev} 再播放一遍，{msgnext} 繼續下一個。"},
 	.portalButton = {
 		"更快的方法：只要你帶著城鎮傳送卷軸或書，{portal}不用打開物品欄就能立即開啟城鎮傳送門。",
 		""},
 	.gold = {
 		"你撿到了金幣；走過金幣就會自動撿起。死亡時你會損失身上攜帶的一部分金幣，但存在儲物箱裡的金幣是安全的。回到營地後"
 		"，打開儲物箱，存入你用不上的金幣。",
-		"You picked up gold. When you die, you lose part of the gold you carry, but gold in the stash is safe. Back in "
-		"the camp, open the stash with {object} and {act}, and deposit what you do not need."},
+		"你撿到了金幣。死亡時你會損失身上攜帶的一部分金幣，但存在儲物箱裡的金幣是安全的。回到營地後，用 {object} 和 {act} "
+		"打開儲物箱，存入你用不上的金幣。"},
 	.shop = {
 		"商店。它出售的東西在一側，分成用 LT 和 RT 切換的標籤頁，你的物品欄在另一側。{dpad}在格子之間移動，{rs}向上朗讀物"
 		"品的說明。找一本{portaltome}和一本{idtome}，阿卡拉有售；在其中一本上按{a}並確認即可購買，前提是金幣夠。每本占一"
 		"格寬、兩格高的空間，最多放 20 張卷軸，之後買的同類卷軸會放進書裡。零散的卷軸每張占一個格子，很快會占滿物品欄。鑑"
 		"定卷軸能顯示尚未鑑定的物品是什麼：使用它，然後選擇該物品。用{b}關閉商店。即使什麼都不買，教學也會繼續；書可以以"
 		"後再買。",
-		"A shop. Its goods are on one side, in tabs that {tabprev} and {tabnext} change, and your inventory is on the "
-		"other. The arrow keys go from cell to cell, and {describe} reads an item's description. Look for a {portaltome} "
-		"and a {idtome}, which Akara sells; {rightclick} buys the one you are on, if you have the gold. A tome holds 20 "
-		"scrolls in two cells, while loose scrolls take a cell each. {escape} closes the shop. You need not buy "
-		"anything: the tutorial goes on."},
+		"商店。它出售的東西在一側，分成用 {tabprev} 和 {tabnext} 切換的標籤頁，你的物品欄在另一側。方向鍵在格子之間移動，"
+		"{describe} 朗讀物品的說明。找一本{portaltome}和一本{idtome}，阿卡拉有售；如果金幣夠，{rightclick} 購買目前所在的"
+		"那一本。一本書占兩個格子，能放 20 張卷軸，而零散的卷軸每張占一個格子。{escape} 關閉商店。你不必買任何東西：教學"
+		"會繼續。"},
 	.levelUp = {
 		"你升級了：你有屬性點數和技能點數可以分配。按{menu}打開角色畫面或技能樹；我會在裡面為你引路。",
-		"You have gone up a level: you have attribute points and a skill point to spend. {character} opens your "
-		"character screen, and {skilltree} the skill tree. I will guide you inside."},
+		"你升級了：你有屬性點數和技能點數可以分配。{character} 打開角色畫面，{skilltree} 打開技能樹。我會在裡面為你引路。"},
 	.levelUpSheet = {
 		"你的角色畫面。你在力量的加號上：{dpad}上下瀏覽四項屬性，按住{a}就在目前這一項上加一點，按住{x}則一次加五點。{rs}"
 		"上下逐行朗讀你的數據，向右則說出剩餘點數。",
-		"Your character screen. The arrow keys go to each attribute's plus, and {click} spends a point on it. {describe} "
-		"reads the description of the line you are on."},
+		"你的角色畫面。方向鍵移到各項屬性的加號上，{click} 加一點。{describe} 朗讀目前這一行的說明。"},
 	.levelUpSwitch = {
 		"屬性點數已分配完。現在分配技能點數：按{rb}直到進入技能樹；每個選單都會說出自己的名稱。",
-		"Your attribute points are spent. Now your skill point: {skilltree} opens the skill tree."},
+		"屬性點數已分配完。現在分配技能點數：{skilltree} 打開技能樹。"},
 	.levelUpTree = {
 		"技能樹。LT 和 RT 切換分支，{dpad}瀏覽其中的技能，{rs}向上朗讀目前技能。按住{a}在目前技能上加點，{rs}向右說出剩餘"
 		"點數。完成後，用{b}關閉。",
-		"The skill tree. {tabprev} and {tabnext} change the branch, and the arrow keys go through its skills. {describe} "
-		"reads the one you are on, and {click} spends the point on it. {pointsleft} says the points you have left. "
-		"{escape} closes the tree."},
+		"技能樹。{tabprev} 和 {tabnext} 切換分支，方向鍵瀏覽其中的技能。{describe} 朗讀目前所在的技能，{click} 在該技能上"
+		"加點。{pointsleft} 說出剩餘點數。{escape} 關閉技能樹。"},
 	.levelUpTreeLater = {
 		"你還有技能點數。按{menu}：屬性點數分配完後，它會打開技能樹。",
-		"You still have your skill point. {skilltree} opens the skill tree."},
+		"你還有技能點數。{skilltree} 打開技能樹。"},
 	.levelUpToSheet = {
 		"技能點數已分配。還有屬性點數：按{lb}直到進入角色畫面；每個選單都會說出自己的名稱。",
-		"Your skill point is spent. Attribute points are left: {character} opens your character screen."},
+		"技能點數已分配。還有屬性點數：{character} 打開角色畫面。"},
 	.levelUpSheetLater = {
 		"你還有屬性點數。按{menu}，再用{lb}或{rb}前往角色畫面；每個選單都會說出自己的名稱。",
-		"You still have attribute points. {character} opens your character screen."},
+		"你還有屬性點數。{character} 打開角色畫面。"},
 	.levelUpBind = {
 		"要使用技能，先把它放到一個按鍵上：在技能樹裡，在該技能上按{x}，再按你想要的按鍵。每個技能的朗讀會說明它在哪個按"
 		"鍵上。被動技能，例如精通，會自動生效：它們不需要按鍵，也不能分配按鍵。用 LT 和 RT 越過你職業的分支，{general}頁"
 		"面裡是每個角色都有的技能，例如城鎮傳送和鑑定；分配到按鍵的方法相同。",
-		"To use a skill, close the tree and put it on a key: {skills}. {rightskills} opens the skills of your right "
-		"hand, and {leftskills} those of your left. {assign1} puts the skill you are on under {skill1}, and the other "
-		"skill keys work the same way. Passive skills, such as the masteries, work on their own and are not in the lists."},
+		"要使用技能，先關閉技能樹，再把技能放到一個按鍵上：{skills}。{rightskills} 打開右手的技能，{leftskills} 打開左手"
+		"的技能。{assign1} 把目前所在的技能放到 {skill1} 上，其他技能鍵的用法相同。被動技能，例如精通，會自動生效，不在這"
+		"些清單裡。"},
 	.kit = {
 		"你撿到了可以穿戴的東西。按{menu}打開選單；選單會先打開你的物品欄，我會在裡面為你引路。",
-		"You have picked up something to wear. {inventory} opens your inventory. I will guide you inside."},
+		"你撿到了可以穿戴的東西。{inventory} 打開你的物品欄。我會在裡面為你引路。"},
 	.kitOpen = {
 		"你的物品欄。{dpad}在格子之間移動，遍歷背包和你身上穿戴的東西，模組會說出每個格子裡有什麼。在物品上，{rs}向上朗讀"
 		"它的說明，{rs}向下朗讀可對它使用的按鍵，其中包括裝備它的按鍵。說「尚未鑑定」的物品在鑑定前不能穿戴，需要用鑑定卷"
 		"軸，阿卡拉出售。",
-		"Your inventory. The arrow keys go from cell to cell, through your backpack and what you have on. {describe} "
-		"reads an item's description, and {equip} puts it on. An unidentified item cannot be worn until it is "
-		"identified, with a scroll of identify, which Akara sells."},
+		"你的物品欄。方向鍵在格子之間移動，遍歷背包和你身上穿戴的東西。{describe} 朗讀物品的說明，{equip} 裝備它。尚未鑑"
+		"定的物品在鑑定前不能穿戴，需要用鑑定卷軸，阿卡拉出售。"},
 	.kitWorn = {
 		"已穿戴。完成後，用{b}關閉物品欄。",
-		"You have it on. {escape} closes the inventory."},
+		"已穿戴。{escape} 關閉物品欄。"},
 	.kitDone = {
 		"完成。無論撿到什麼，物品欄都是穿戴它的地方。回到你剛才在做的事：",
-		"Whatever you pick up, you put it on in the inventory. Back to what you were doing:"},
+		"無論撿到什麼，都在物品欄裡穿戴。回到你剛才在做的事："},
 	.levelUpDone = {
 		"完成。現在試用一次你的新技能：按你分配的按鍵，聽聽它的聲音。每次升級，{menu}都會打開你的角色畫面。回到你剛才在做"
 		"的事：",
-		"To use your new skill, choose an enemy with {enemy} and press the key you put it on. Back to what you were "
-		"doing:"},
+		"要使用你的新技能，用 {enemy} 選擇一個敵人，然後按你放技能的那個鍵。回到你剛才在做的事："},
 	.waypointMenu = {
 		"傳送點選單。{dpad}上下瀏覽本幕中有傳送點的區域：讀作「未發現」的區域你還沒碰過，讀作「你在這裡」的就是目前這個。"
 		"在已發現的區域上，按{a}立刻傳送過去；LT 和 RT 切換幕。目前你只有這一個；下一個在{moor}之後的{plains}：碰一下，從"
 		"那以後你就能在兩者之間瞬間往返。用{b}關閉選單。",
-		"The waypoint menu. The up and down arrow keys go through the act's areas that have one. Undiscovered means you "
-		"have not touched it yet, and you are here marks this one. {click} takes you to a discovered area, and {tabprev} "
-		"and {tabnext} change the act. The next waypoint is in {plains}, past {moor}. {escape} closes the menu."},
+		"傳送點選單。上下方向鍵瀏覽本幕中有傳送點的區域。未發現表示你還沒碰過它，你在這裡表示目前這個。{click} 帶你前往已"
+		"發現的區域，{tabprev} 和 {tabnext} 切換幕。下一個傳送點在{moor}之後的{plains}。{escape} 關閉選單。"},
 	.routeStick = "{view}加{rs}向下",
 	.routeButton = "{view}加{a}",
 	.firstMessage = "第一則訊息",
@@ -309,14 +293,13 @@ inline constexpr Texts zhTW{
 	.offer = {
 		"要進行 D2R Access 教學，學習如何使用這個模組嗎？按兩次{a}（PlayStation 上的叉鍵）開始，按兩次{b}（圓圈鍵）表示暫"
 		"不，按兩次{y}（三角鍵）表示不再詢問。在你回答之前，遊戲不接收任何輸入。",
-		"Do you want the D2R Access tutorial, which teaches you how to use the mod? Press {enter} twice to start it, "
-		"{escape} twice for not now, or {backspace} twice to never be asked again. Until you answer, the game takes no "
-		"input."},
+		"要進行 D2R Access 教學，學習如何使用這個模組嗎？按兩次 {enter} 開始，按兩次 {escape} 表示暫不，按兩次 "
+		"{backspace} 表示不再詢問。在你回答之前，遊戲不接收任何輸入。"},
 	.offerLater = {
 		"暫時不進行教學。之後的遊戲中我會再問你。",
 		"暫時不進行教學。之後的遊戲中我會再問你。"},
 	.offerNever = {
 		"不會再問了。如需恢復教學，請按{view}加{rb}打開設定清單並啟用它。",
-		"I will not ask again. To have the tutorial back, turn it on in the settings list, with {settings}."},
+		"不會再問了。如需恢復教學，請按 {settings} 打開設定清單並啟用它。"},
 };
 }

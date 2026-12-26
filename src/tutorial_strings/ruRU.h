@@ -4,21 +4,22 @@
 // Russian (ruRU): the tutorial's words.
 namespace D2RAccess::TutorialText::Tables {
 inline constexpr Texts ruRU{
-	.keyNames = {.shift = "Shift plus {}", .control = "Control plus {}", .alt = "Alt plus {}", .tab = "Tab", .semicolon = "semicolon", .apostrophe = "apostrophe", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Escape", .enter = "Enter", .backspace = "Backspace"},
+	.keyNames = {.shift = "Shift + {}", .control = "Ctrl + {}", .alt = "Alt + {}", .tab = "Tab", .semicolon = "точка с запятой", .apostrophe = "апостроф", .home = "Home", .end = "End", .pageUp = "Page Up", .pageDown = "Page Down", .escape = "Escape", .enter = "Enter", .backspace = "Backspace"},
 	.welcome = {
 		"Обучение D2R Access. Я покажу, как ориентироваться с помощью мода, пока не будет выполнено первое задание. "
 		"Каждый шаг просит что-то сделать; когда ты это сделаешь, прозвучит сигнал выполненного шага и начнётся "
-		"следующий. {view} и {rs} влево или вправо листают эти сообщения; {view} и {up} возвращают к первому. Обучение "
-		"можно выключить в списке настроек: {view} и {rb}.",
-		"D2R Access tutorial. Each lesson teaches a few keys and waits until you use them; then a sound plays and the "
-		"next one comes. {msgprev} and {msgnext} go back and forth through these messages, and {msgfirst} goes to the "
-		"first. On the newest message, {msgnext} leaves the lesson and starts the next one. {settings} opens the "
-		"settings list, where you can turn the tutorial off."},
+		"следующий. {view} и {rs} влево или вправо листают эти сообщения; {view} и {up} возвращают к первому. На самом "
+		"новом сообщении {view} и {rs} вправо закрывают шаг и начинают следующий. Обучение можно выключить в списке "
+		"настроек: {view} и {rb}.",
+		"Обучение D2R Access. Каждый урок знакомит с несколькими клавишами и ждёт, пока ты их используешь; тогда звучит "
+		"сигнал и начинается следующий. {msgprev} и {msgnext} листают эти сообщения назад и вперёд, а {msgfirst} "
+		"возвращает к первому. На самом новом сообщении {msgnext} закрывает урок и начинает следующий. {settings} "
+		"открывает список настроек, где обучение можно выключить."},
 	.steps = {
 		// Vitals
 		{
 			"Первый шаг: твоё состояние. Нажми {view} и {x}, чтобы услышать здоровье и ману.",
-			"Your state. {life} says your life, and {mana} your mana. Press either one."},
+			"Твоё состояние. {life} называет здоровье, а {mana} — ману. Нажми любую из них."},
 		// Radar
 		{
 			"Радар звучит в четырёх направлениях, когда меняется то, что вокруг; к низу экрана звучит ниже. Сейчас я "
@@ -26,9 +27,9 @@ inline constexpr Texts ruRU{
 			""},
 		// Sounds
 		{
-			"[Кроме радара, всё|Всё], что рядом, звучит оттуда, где оно находится, и тем громче, чем ближе: люди, места и "
-			"то, что лежит на земле, предметы со звуками, которые ты выбрал в списке настроек. [До сих пор я делал это "
-			"тихим, чтобы ты слышал один радар. |]Сейчас я проиграю каждый звук после его названия.",
+			"[Кроме радара, всё|Всё], что рядом, звучит тем громче, чем ближе: люди, места и то, что лежит на земле, "
+			"предметы со звуками, которые ты выбрал в списке настроек. [До сих пор я делал это тихим, чтобы ты слышал один "
+			"радар. |]Сейчас я проиграю каждый звук после его названия.",
 			""},
 		// Scanner
 		{
@@ -39,23 +40,24 @@ inline constexpr Texts ruRU{
 		// Choose
 		{
 			"",
-			"Choosing. {town} names the nearest person in the camp, then the direction and the distance in yards. The "
-			"direction is the arrow key that walks there, or two arrow keys held together. Press {town} again for the next "
-			"person, and {townback} to go back one. Choosing never moves you. Press {town} until you hear Warriv."},
+			"Выбор. {town} называет ближайшего жителя лагеря, потом направление и расстояние в метрах. Направление — это "
+			"стрелка, которая ведёт туда, или две стрелки вместе. Нажми {town} ещё раз, чтобы услышать следующего жителя, и "
+			"{townback}, чтобы вернуться на одного назад. Выбор никогда не сдвигает тебя с места. Нажимай {town}, пока не "
+			"услышишь Варрива."},
 		// MeetWarriv
 		{
 			"Поговори с Варривом. Направления сканера это стрелки клавиатуры: на {ls} отклоняйся от них на восьмую часть "
 			"оборота по часовой стрелке, то есть его вверх это вверх и вправо. Он в нескольких шагах: подойди к нему на {ls}, "
 			"как сказал сканер, нажми {a} рядом с ним и выслушай, что он скажет. Когда он закончит, закрой диалог на {b}.",
-			"Acting. {act} walks to what you chose and uses it: it talks, opens, picks up or strikes. With Warriv chosen, "
-			"press {act}. When he has finished, {escape} closes the dialogue."},
+			"Действие. {act} ведёт тебя к тому, что ты выбрал, и использует это: говорит, открывает, подбирает или бьёт. "
+			"Когда выбран Варрив, нажми {act}. Когда он закончит, {escape} закроет диалог."},
 		// Objects
 		{
 			"",
-			"Objects. {object} names chests, shrines, doors and your stash, the chest that keeps your items. {objectback} "
-			"goes back one, and {objectnear} always takes the nearest. The other choosing keys work the same way. {act} uses "
-			"the object, and you hear what came of it: used, for example, or refused when the game did not do it. Press "
-			"{object} now."},
+			"Объекты. {object} называет сундуки, святилища, двери и твой личный сундук, где хранятся вещи. {objectback} "
+			"возвращает на один назад, а {objectnear} всегда берёт ближайший. Остальные клавиши выбора работают так же. {act} "
+			"использует объект, и ты слышишь, что получилось: например, «использовано» или «отказ», если игра этого не "
+			"сделала. Нажми сейчас {object}."},
 		// FindAkara
 		{
 			"Теперь Акара, целительница лагеря: у неё первое задание. Она дальше; найди её в категории НИП сканера.",
@@ -74,15 +76,14 @@ inline constexpr Texts ruRU{
 		// Talk
 		{
 			"Поговори с Акарой: рядом с ней нажми {a}. У неё есть для тебя задание. Когда она закончит, закрой диалог на {b}.",
-			"Now Akara, the camp's healer: she has the first quest. Press {town} until you hear her, then {act}. You walk "
-			"the whole way, however far, and if you cannot get there, you hear why. {stop} or any arrow key stops you. When "
-			"she has finished, {escape} closes the dialogue."},
+			"Теперь Акара, целительница лагеря: у неё первое задание. Нажимай {town}, пока не услышишь её, затем {act}. Ты "
+			"пройдёшь весь путь, каким бы далёким он ни был, а если дойти нельзя, услышишь почему. {stop} или любая стрелка "
+			"останавливает тебя. Когда она закончит, {escape} закроет диалог."},
 		// LeaveTown
 		{
-			"За лагерем есть монстры, и каждый вид звучит по-своему, оттуда, где он находится. Прежде чем ты уйдёшь, я "
-			"проиграю их звуки, каждый после названия.",
-			"Outside the camp there are monsters, and each kind has its own sound. Before you go, I will play them, each "
-			"after its name."},
+			"За лагерем есть монстры, и у каждого вида свой звук. Прежде чем ты уйдёшь, я проиграю их звуки, каждый после "
+			"названия.",
+			"За лагерем есть монстры, и у каждого вида свой звук. Прежде чем ты уйдёшь, я проиграю их, каждый после названия."},
 		// Surroundings
 		{
 			"Ты в {moor}. На открытой местности тебя ориентируют два вопроса: {view} и {b} дают обзор местности, а {view} и "
@@ -91,41 +92,43 @@ inline constexpr Texts ruRU{
 		// Explore
 		{
 			"",
-			"You are in {moor}. {explore} chooses the nearest ground you have not explored, and {act} walks there. Repeat "
-			"the two to find your way in a new place. Press {explore}, then {act}."},
+			"Ты здесь: {moor}. {explore} выбирает ближайшую неисследованную местность, а {act} ведёт тебя туда. Повторяй "
+			"это, чтобы разобраться в новом месте. Нажми {explore}, затем {act}."},
 		// Fight
 		{
 			"Здесь монстры: они звучат так, как ты слышал в лагере, а сканер перечисляет их в отдельной категории. Атакуй на "
 			"{a}; остальные умения на кнопках, которые ты им назначил. Двойной сигнал прицела говорит, что твоя атака "
-			"нацелена на монстра: атакуй, когда услышишь его, а если он молчит, поворачивайся к рычанию, пока не раздастся "
-			"сигнал, чтобы не тратить атаку на стену или бочку. Если здоровье падает, выпей зелье на {dpad}. То, что с них "
-			"выпадает, звучит оттуда, где лежит: подойди и нажми {a}, чтобы подобрать; золото подбирается, когда проходишь "
-			"по нему. Убей монстра.",
-			"Fighting. {enemy} names the next enemy on screen, and {enemynear} always takes the nearest. {act} walks up to "
-			"it and strikes once; press it again for each blow. When your life is low, {potion1} to {potion4} drink the "
-			"potions in your belt. With no enemies here, explore further with {explore} and {act}. Kill a monster."},
+			"нацелена на монстра: атакуй, когда услышишь его, а если он молчит, поворачивайся туда, где, по словам сканера, "
+			"находится монстр, пока не раздастся сигнал, чтобы не тратить атаку на стену или бочку. Если здоровье падает, "
+			"выпей зелье на {dpad}. То, что с них выпадает, тоже звучит: подойди и нажми {a}, чтобы подобрать; золото "
+			"подбирается, когда проходишь по нему. Убей монстра.",
+			"Бой. {enemy} называет следующего врага на экране, а {enemynear} всегда берёт ближайшего. {act} подводит к нему "
+			"и бьёт один раз; нажимай снова для каждого удара. Когда здоровья мало, клавиши от {potion1} до {potion4} "
+			"выпивают зелья с пояса. Если врагов здесь нет, исследуй дальше: {explore} и {act}. Убей монстра."},
 		// Loot
 		{
 			"",
-			"Loot. {loot} names what lies on the ground, nearest first, and {act} picks it up. Gold is picked up as you walk "
-			"over it. Press {loot} now; with nothing on the ground, it tells you."},
+			"Добыча. {loot} называет то, что лежит на земле, начиная с ближайшего, а {act} подбирает это. Золото "
+			"подбирается, когда проходишь по нему. Нажми сейчас {loot}; если на земле ничего нет, ты это услышишь."},
 		// AssignSkill
 		{
 			"",
-			"Skills. Eight keys cast them: {skills}. First, put a skill on one, with no monster near. {rightskills} opens "
-			"the list for your right hand, and {leftskills} the one for your left. The arrow keys go through it. {assign1} "
-			"puts the skill you are on under {skill1}, and the other skill keys work the same way. {escape} closes the list."},
+			"Умения. Их применяют восемь клавиш: {skills}. Сначала назначь умение на клавишу, пока рядом нет монстров. "
+			"{rightskills} открывает список для правой руки, а {leftskills} — для левой. Стрелки листают список. {assign1} "
+			"назначает умение, на котором ты стоишь, на клавишу {skill1}, и остальные клавиши умений работают так же. "
+			"{escape} закрывает список."},
 		// CastSkill
 		{
 			"",
-			"Casting. Choose an enemy with {enemy}, then press the key of your skill. It casts at the enemy, and walks "
-			"closer first if it must. With Shift it casts from where you stand: {still1} for the skill on {skill1}. Cast a "
-			"skill now."},
+			"Применение. Выбери врага клавишей {enemy}, затем нажми клавишу своего умения. Оно применяется к врагу, а если "
+			"нужно, ты сначала подойдёшь ближе. С клавишей Shift ты применяешь его с того места, где стоишь: {still1} для "
+			"умения на {skill1}. Примени сейчас умение."},
 		// Steer
 		{
 			"",
-			"Distance. Hold {toward} to walk toward your target, or {away} to back away. Let go to stop. {where} says where "
-			"your target is now. Hold {toward} or {away} for a moment."},
+			"Расстояние. Удерживай {toward}, чтобы идти к цели. Ты остановишься рядом с ней, а остальное делает {act}. "
+			"Удерживай {away}, чтобы отступать от врагов вокруг тебя. Отпусти клавишу, чтобы остановиться. {where} говорит, "
+			"где сейчас твоя цель. Подержи немного {toward} или {away}."},
 		// FindDen
 		{
 			"Найди {den}. Карта создаётся заново для каждой игры, поэтому вход может быть рядом или далеко. [Следуй за "
@@ -133,9 +136,9 @@ inline constexpr Texts ruRU{
 			"радар сообщает, когда записывает новый выход, и сканер затем перечисляет его среди выходов. Ищи там {den}|Ищи "
 			"{den} среди выходов сканера]: когда вход появится в списке, маршрут и наведение приведут к нему. Если "
 			"заблудился, категория сканера «неисследованная область» покажет, куда идти.",
-			"Find {den}. Explore with {explore} and {act}, and press {exit} now and then to hear the ways out you have "
-			"found. When it names {den}, {act} takes you in. The map is new in every game, so it may be near or far. "
-			"{questlog} opens the quest log."},
+			"Найди: {den}. Исследуй местность клавишами {explore} и {act}, а время от времени нажимай {exit}, чтобы услышать "
+			"найденные выходы. Когда услышишь «{den}», {act} приведёт тебя внутрь. Карта новая в каждой игре, так что вход "
+			"может быть близко или далеко. {questlog} открывает журнал заданий."},
 		// DenRooms
 		{
 			"Ты в {den}. В пещерах и подземельях мод знает комнаты: {view} и {y} называют выходы из комнаты, где ты "
@@ -145,48 +148,49 @@ inline constexpr Texts ruRU{
 		{
 			"Входя в каждую комнату, ты услышишь, остались ли в ней неисследованные части. Убей всех монстров в {den}; игра "
 			"сообщает, сколько осталось. Категория сканера «неисследованная область» поможет никого не пропустить.",
-			"You are in {den}. Kill every monster in it. {enemy} finds those on screen, and {explore} with {act} takes you "
-			"to the rest. The game says how many are left."},
+			"Ты здесь: {den}. Убей всех монстров в этом месте. {enemy} находит тех, что на экране, а {explore} вместе с {act} "
+			"ведёт к остальным. Игра сообщает, сколько осталось."},
 		// ReturnToTown
 		{
 			"В {den} монстров не осталось. Вернись в лагерь: открой инвентарь, используй свиток возвращения и войди в портал "
 			"на {a}. Можно также вернуться пешком по маршруту и наведению.",
-			"{den} is clear. Go back to the camp. {inventory} opens your inventory; on the town portal scroll, press "
-			"{rightclick}, then close the inventory with {escape}. Press {exit} until you hear the portal, then {act}. "
-			"Without a scroll, walk back the same way, exit by exit."},
+			"Монстров больше нет: {den}. Вернись в лагерь. {inventory} открывает инвентарь; на свитке возвращения нажми "
+			"{rightclick}, затем закрой инвентарь клавишей {escape}. Нажимай {exit}, пока не услышишь портал, затем {act}. "
+			"Без свитка вернись пешком тем же путём, от выхода к выходу."},
 		// Reward
 		{
 			"Поговори с Акарой, чтобы получить награду, очко умений: рядом с ней нажми {a}.",
-			"Akara has your reward, a skill point. Press {town} until you hear her, then {act}."},
+			"У Акары твоя награда, очко умений. Нажимай {town}, пока не услышишь её, затем {act}."},
 		// Shop
 		{
 			"Акара также продаёт книги, которые экономят место в инвентаре. В её меню выбери «{trade}» с помощью {dpad}, "
 			"затем нажми {a}; если ты его закрыл, поговори с ней ещё раз. Внутри я расскажу, как покупать.",
-			"Akara also sells tomes, which save room in your inventory. In her menu, go to {trade} with the arrow keys and "
-			"press {click}. If you closed the menu, talk to her again with {act}. Inside, I will tell you how to buy."},
+			"Акара также продаёт книги, которые экономят место в инвентаре. В её меню перейди стрелками к пункту «{trade}» и "
+			"нажми {click}. Если меню закрыто, поговори с ней ещё раз: {act}. Внутри я расскажу, как покупать."},
 		// SpendSkill
 		{
 			"Теперь потрать очко умений: открой дерево умений кнопкой {menu}. LT и RT меняют ветку, {dpad} листает её "
 			"умения, а удержание {a} тратит очко на то, на котором ты стоишь. Закончив, закрой дерево кнопкой {b}.",
-			"Spend your skill point. {skilltree} opens the skill tree. {tabprev} and {tabnext} change the branch, the arrow "
-			"keys go through its skills, and {click} spends the point on the one you are on. {escape} closes the tree."},
+			"Потрать очко умений. {skilltree} открывает дерево умений. {tabprev} и {tabnext} меняют ветку, стрелки листают "
+			"её умения, а {click} тратит очко на то, на котором ты стоишь. {escape} закрывает дерево."},
 		// Waypoint
 		{
 			"Ещё одно, о чём игра не говорит: путевые камни хранят твой путь. Каждый раз, когда ты возвращаешься играть, ты "
 			"начинаешь в лагере, а в дальнюю область попадают через её путевой камень, который становится твоим, только "
 			"когда ты его коснёшься. У лагеря он свой: найди его в категории путевых камней сканера, запроси маршрут, иди за "
 			"наведением и нажми {a} рядом с ним, чтобы открыть его меню.",
-			"Waypoints. Every game starts in the camp, and a waypoint you have touched takes you back to its area. {exit} "
-			"names them too. Press {exit} until you hear the camp's waypoint, then {act} to open its menu."},
+			"Путевые камни. Каждая игра начинается в лагере, а путевой камень, которого ты коснулся, возвращает тебя в свою "
+			"область. Их тоже называет {exit}. Нажимай {exit}, пока не услышишь путевой камень лагеря, затем {act}, чтобы "
+			"открыть его меню."},
 		// Finished
 		{
 			"Обучение завершено. [Ты знаешь, как ориентироваться: сканер, маршрут, наведение и радар. |]В большинстве меню "
 			"{rs} вниз называет, что там делают кнопки: попробуй это в каждом новом для тебя меню, например в личном "
 			"сундуке. В списке настроек, на {view} и {rb}, ты выбираешь, что мод говорит и проигрывает. Дальше игра в твоих "
 			"руках.",
-			"Tutorial complete. {settings} opens the settings list, where you choose what the mod says and plays; its sound "
-			"glossary plays each sound after its name. {run} switches between running and walking, for {act} and the arrow "
-			"keys. With friends in the game, {player} names them, and {act} walks to the one you chose."}},
+			"Обучение завершено. {settings} открывает список настроек, где ты выбираешь, что мод говорит и проигрывает; его "
+			"глоссарий звуков проигрывает каждый звук после названия. {run} переключает бег и ходьбу для {act} и стрелок. "
+			"Если в игре есть друзья, {player} называет их, а {act} ведёт тебя к тому, кого ты выбрал."}},
 	.radarTask = {
 		"Теперь иди на {ls}, пока не услышишь стену.",
 		""},
@@ -211,7 +215,7 @@ inline constexpr Texts ruRU{
 		"Теперь зазвучат те, что вокруг тебя. Если не знаешь, что это за звук, сканер скажет, что там, а каждый звук "
 		"можно отключить в списке настроек.",
 		""},
-	.enemyCues = {"Monster: the nearest ones growl, louder the closer they are",
+	.enemyCues = {"Монстр: ближайшие рычат, тем громче, чем они ближе",
 		"Монстр, атакующий издали, например лучник",
 		"Шаман, воскрешающий мёртвых монстров: убей его первым",
 		"Элита: чемпион, уникальный монстр или босс",
@@ -220,16 +224,17 @@ inline constexpr Texts ruRU{
 	.leaveTask = {
 		"Теперь выйди из лагеря сам, используя то, чему научился: среди выходов сканера найди {moor}, запроси маршрут, "
 		"следуй наведению и пересеки выход.",
-		"Now the way out. {exit} names each exit by where it leads. Press {exit} until you hear {moor}, then {act}."},
+		"Теперь путь наружу. {exit} называет каждый выход по месту, куда он ведёт. Нажимай {exit}, пока не услышишь «{moor}», "
+		"затем {act}."},
 	.auditionAgain = {
 		"Они идут один за другим; нажимать ничего не нужно. Чтобы услышать звук ещё раз, нажми {view} и {rs} влево: "
 		"следующий тогда ждёт до {view} и {rs} вправо. Позже, возвращаясь назад по этим сообщениям, ты снова услышишь "
 		"каждый звук.",
-		"They play one after another. {msgprev} plays the last one again and waits, and {msgnext} goes on."},
+		"Они идут один за другим. {msgprev} проигрывает последний ещё раз и ждёт, а {msgnext} продолжает."},
 	.auditionWait = {
 		"После каждого звука {view} и {rs} влево проигрывают его ещё раз, а {view} и {rs} вправо переходят к следующему. "
 		"Позже, возвращаясь назад по этим сообщениям, ты снова услышишь каждый звук.",
-		"After each sound, {msgprev} plays it again, and {msgnext} goes on to the next."},
+		"После каждого звука {msgprev} проигрывает его ещё раз, а {msgnext} переходит к следующему."},
 	.portalButton = {
 		"Быстрее: {portal} сразу открывает портал в город, без инвентаря, пока у тебя есть свиток или фолиант "
 		"возвращения.",
@@ -238,8 +243,9 @@ inline constexpr Texts ruRU{
 		"Ты подобрал золото; оно подбирается, когда проходишь по нему. Если ты умрёшь, ты потеряешь часть золота, "
 		"которое носишь с собой, но золото в сундуке в безопасности. Вернувшись в лагерь, открой личный сундук и положи "
 		"то, что тебе не нужно.",
-		"You picked up gold. When you die, you lose part of the gold you carry, but gold in the stash is safe. Back in "
-		"the camp, open the stash with {object} and {act}, and deposit what you do not need."},
+		"Ты подобрал золото. Если ты умрёшь, ты потеряешь часть золота, которое носишь с собой, но золото в личном "
+		"сундуке в безопасности. Вернувшись в лагерь, открой личный сундук клавишами {object} и {act} и положи то, что "
+		"тебе не нужно."},
 	.shop = {
 		"Магазин. То, что он продаёт, с одной стороны, во вкладках, которые меняют LT и RT, а твой инвентарь — с другой. "
 		"{dpad} переходит от ячейки к ячейке, а {rs} вверх читает описание предмета. Найди {portaltome} и {idtome}, "
@@ -248,84 +254,86 @@ inline constexpr Texts ruRU{
 		"попадают в него; отдельные свитки занимают по ячейке и быстро заполняют инвентарь. Свиток распознания "
 		"показывает, что за предмет перед тобой, если он неопознан: используй его, затем выбери предмет. Закрой магазин "
 		"кнопкой {b}. Даже если ничего не купишь, обучение продолжится; книги подождут.",
-		"A shop. Its goods are on one side, in tabs that {tabprev} and {tabnext} change, and your inventory is on the "
-		"other. The arrow keys go from cell to cell, and {describe} reads an item's description. Look for a {portaltome} "
-		"and a {idtome}, which Akara sells; {rightclick} buys the one you are on, if you have the gold. A tome holds 20 "
-		"scrolls in two cells, while loose scrolls take a cell each. {escape} closes the shop. You need not buy "
-		"anything: the tutorial goes on."},
+		"Магазин. Товары с одной стороны, во вкладках, которые меняют {tabprev} и {tabnext}, а твой инвентарь — с "
+		"другой. Стрелки переходят от ячейки к ячейке, а {describe} читает описание предмета. Найди {portaltome} и "
+		"{idtome}, которые продаёт Акара; {rightclick} покупает то, на чём ты стоишь, если хватает золота. Книга вмещает "
+		"20 свитков в двух ячейках, а отдельные свитки занимают по ячейке. {escape} закрывает магазин. Покупать ничего "
+		"не обязательно: обучение продолжится."},
 	.levelUp = {
 		"Ты повысил уровень: у тебя есть очки характеристик и очко умений, которые можно потратить. Нажми {menu}: "
 		"откроется меню персонажа или дерево умений; я проведу тебя по нему.",
-		"You have gone up a level: you have attribute points and a skill point to spend. {character} opens your "
-		"character screen, and {skilltree} the skill tree. I will guide you inside."},
+		"Ты повысил уровень: у тебя есть очки характеристик и очко умений, которые можно потратить. {character} "
+		"открывает меню персонажа, а {skilltree} — дерево умений. Внутри я проведу тебя."},
 	.levelUpSheet = {
 		"Меню персонажа. Ты на плюсе Силы: {dpad} вверх и вниз листают четыре характеристики, а удержание {a} тратит "
 		"очко на ту, где ты стоишь; удержание {x} тратит сразу пять. {rs} вверх и вниз читают твои показатели строка за "
 		"строкой, а вправо называет оставшиеся очки.",
-		"Your character screen. The arrow keys go to each attribute's plus, and {click} spends a point on it. {describe} "
-		"reads the description of the line you are on."},
+		"Меню персонажа. Стрелки переходят к плюсу каждой характеристики, а {click} тратит на неё очко. {describe} "
+		"читает описание строки, на которой ты стоишь."},
 	.levelUpSwitch = {
 		"Очки характеристик потрачены. Теперь очко умений: нажимай {rb}, пока не дойдёшь до дерева умений; каждое меню "
 		"называет себя.",
-		"Your attribute points are spent. Now your skill point: {skilltree} opens the skill tree."},
+		"Очки характеристик потрачены. Теперь очко умений: {skilltree} открывает дерево умений."},
 	.levelUpTree = {
 		"Дерево умений. LT и RT меняют ветку, {dpad} листает её умения, а {rs} вверх читает то, на котором ты стоишь. "
 		"Удержание {a} тратит на него очко, а {rs} вправо называет оставшиеся очки. Закончив, закрой дерево на {b}.",
-		"The skill tree. {tabprev} and {tabnext} change the branch, and the arrow keys go through its skills. {describe} "
-		"reads the one you are on, and {click} spends the point on it. {pointsleft} says the points you have left. "
-		"{escape} closes the tree."},
+		"Дерево умений. {tabprev} и {tabnext} меняют ветку, а стрелки листают её умения. {describe} читает то, на "
+		"котором ты стоишь, а {click} тратит на него очко. {pointsleft} называет оставшиеся очки. {escape} закрывает "
+		"дерево."},
 	.levelUpTreeLater = {
 		"У тебя всё ещё есть очко умений. Нажми {menu}: когда характеристики потрачены, откроется дерево умений.",
-		"You still have your skill point. {skilltree} opens the skill tree."},
+		"У тебя всё ещё есть очко умений. {skilltree} открывает дерево умений."},
 	.levelUpToSheet = {
 		"Очко умений потрачено. Остались очки характеристик: нажимай {lb}, пока не дойдёшь до меню персонажа; каждое "
 		"меню называет себя.",
-		"Your skill point is spent. Attribute points are left: {character} opens your character screen."},
+		"Очко умений потрачено. Остались очки характеристик: {character} открывает меню персонажа."},
 	.levelUpSheetLater = {
 		"У тебя ещё есть очки характеристик. Нажми {menu} и перейди с помощью {lb} или {rb} к меню персонажа; каждое "
 		"меню называет себя.",
-		"You still have attribute points. {character} opens your character screen."},
+		"У тебя ещё есть очки характеристик. {character} открывает меню персонажа."},
 	.levelUpBind = {
 		"Чтобы пользоваться умением, назначь его на кнопку: в дереве умений на нужном умении нажми {x}, а затем кнопку, "
 		"на которую его поставить. В описании каждого умения сказано, на какой оно кнопке. Пассивные умения, например "
 		"мастерство, работают сами: им не нужна кнопка, и назначить её нельзя. На LT и RT, за ветками твоего класса, "
 		"страница {general} содержит то, что есть у каждого персонажа, например Портал в город и Распознание; их ставят "
 		"на кнопки так же.",
-		"To use a skill, close the tree and put it on a key: {skills}. {rightskills} opens the skills of your right "
-		"hand, and {leftskills} those of your left. {assign1} puts the skill you are on under {skill1}, and the other "
-		"skill keys work the same way. Passive skills, such as the masteries, work on their own and are not in the lists."},
+		"Чтобы пользоваться умением, закрой дерево и назначь его на клавишу: {skills}. {rightskills} открывает умения "
+		"правой руки, а {leftskills} — левой. {assign1} назначает умение, на котором ты стоишь, на клавишу {skill1}, и "
+		"остальные клавиши умений работают так же. Пассивные умения, например мастерство, работают сами, и в списках их "
+		"нет."},
 	.kit = {
 		"Ты подобрал что-то, что можно надеть. Нажми {menu}, чтобы открыть меню; они открываются на инвентаре, и я "
 		"проведу тебя по нему.",
-		"You have picked up something to wear. {inventory} opens your inventory. I will guide you inside."},
+		"Ты подобрал что-то, что можно надеть. {inventory} открывает инвентарь. Внутри я проведу тебя."},
 	.kitOpen = {
 		"Инвентарь. {dpad} переходит от ячейки к ячейке по рюкзаку и по тому, что на тебе надето, а мод называет, что в "
 		"каждой. На предмете {rs} вверх читает описание, а {rs} вниз — кнопки, которыми его можно использовать, среди "
 		"них и ту, что надевает. Предмет с пометкой «неопознанный» нельзя надеть, пока он не опознан свитком "
 		"распознания, который продаёт Акара.",
-		"Your inventory. The arrow keys go from cell to cell, through your backpack and what you have on. {describe} "
-		"reads an item's description, and {equip} puts it on. An unidentified item cannot be worn until it is "
-		"identified, with a scroll of identify, which Akara sells."},
+		"Инвентарь. Стрелки переходят от ячейки к ячейке по рюкзаку и по тому, что на тебе надето. {describe} читает "
+		"описание предмета, а {equip} надевает его. Неопознанный предмет нельзя надеть, пока он не опознан свитком "
+		"распознания, который продаёт Акара."},
 	.kitWorn = {
 		"Надето. Закончив, закрой инвентарь на {b}.",
-		"You have it on. {escape} closes the inventory."},
+		"Надето. {escape} закрывает инвентарь."},
 	.kitDone = {
 		"Готово. Что бы ты ни подобрал, надевать это нужно в инвентаре. Возвращаемся к тому, что ты делал:",
-		"Whatever you pick up, you put it on in the inventory. Back to what you were doing:"},
+		"Что бы ты ни подобрал, надевать это нужно в инвентаре. Возвращаемся к тому, что ты делал:"},
 	.levelUpDone = {
 		"Готово. Попробуй сейчас новое умение один раз: нажми кнопку, на которую ты его поставил, и послушай, как оно "
 		"звучит. Каждый раз, когда ты повышаешь уровень, {menu} открывает меню персонажа. Возвращаемся к тому, что ты "
 		"делал:",
-		"To use your new skill, choose an enemy with {enemy} and press the key you put it on. Back to what you were "
-		"doing:"},
+		"Чтобы применить новое умение, выбери врага клавишей {enemy} и нажми клавишу, на которую ты его назначил. "
+		"Возвращаемся к тому, что ты делал:"},
 	.waypointMenu = {
 		"Меню путевого камня. {dpad} вверх и вниз листает области акта, где он есть: те, где сказано «не открыто», пока "
 		"не тронуты, а та, где сказано «вы здесь», — эта. На открытой области {a} сразу переносит тебя туда; LT и RT "
 		"меняют акт. Пока у тебя только этот; следующий — в области «{plains}», за областью «{moor}»: коснись его, и "
 		"дальше ты будешь переходить между ними мгновенно. Закрой меню кнопкой {b}.",
-		"The waypoint menu. The up and down arrow keys go through the act's areas that have one. Undiscovered means you "
-		"have not touched it yet, and you are here marks this one. {click} takes you to a discovered area, and {tabprev} "
-		"and {tabnext} change the act. The next waypoint is in {plains}, past {moor}. {escape} closes the menu."},
+		"Меню путевого камня. Стрелки вверх и вниз листают области акта, где он есть. «Не открыто» значит, что ты его "
+		"ещё не касался, а «вы здесь» — это этот камень. {click} переносит тебя в открытую область, а {tabprev} и "
+		"{tabnext} меняют акт. Следующий путевой камень — в области «{plains}», за областью «{moor}». {escape} закрывает "
+		"меню."},
 	.routeStick = "{view} и {rs} вниз",
 	.routeButton = "{view} и {a}",
 	.firstMessage = "Первое сообщение",
@@ -341,14 +349,14 @@ inline constexpr Texts ruRU{
 		"Хотите пройти обучение D2R Access, которое научит пользоваться модом? Нажмите {a} дважды (крестик на "
 		"PlayStation), чтобы начать, {b} дважды (кружок), чтобы не сейчас, или {y} дважды (треугольник), чтобы я больше "
 		"не спрашивал. Пока вы не ответите, игра не принимает никаких команд.",
-		"Do you want the D2R Access tutorial, which teaches you how to use the mod? Press {enter} twice to start it, "
-		"{escape} twice for not now, or {backspace} twice to never be asked again. Until you answer, the game takes no "
-		"input."},
+		"Хотите пройти обучение D2R Access, которое научит пользоваться модом? Нажмите {enter} дважды, чтобы начать, "
+		"{escape} дважды, чтобы не сейчас, или {backspace} дважды, чтобы я больше не спрашивал. Пока вы не ответите, "
+		"игра не принимает никаких команд."},
 	.offerLater = {
 		"Пока без обучения. Я спрошу снова в другой игре.",
 		"Пока без обучения. Я спрошу снова в другой игре."},
 	.offerNever = {
 		"Больше не спрошу. Чтобы вернуть обучение, включите его в списке настроек: {view} и {rb}.",
-		"I will not ask again. To have the tutorial back, turn it on in the settings list, with {settings}."},
+		"Больше не спрошу. Чтобы вернуть обучение, включите его в списке настроек: {settings}."},
 };
 }

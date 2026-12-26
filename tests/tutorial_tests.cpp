@@ -425,7 +425,7 @@ void RadarWords() {
 	Check(step(Step::FindDen, false).find("near or far. Look for Den of Evil among the scanner's exits: once") != std::string::npos,
 		"without the radar, the scanner's exits");
 	Check(step(Step::Finished, true).starts_with("Tutorial complete. You know how to find your way"), "the farewell as before");
-	Check(step(Step::Finished, false).starts_with("Tutorial complete. In the settings list"), "without the radar's sentence");
+	Check(step(Step::Finished, false).starts_with("Tutorial complete. In most menus"), "without the radar's sentence");
 }
 
 void Words() {
