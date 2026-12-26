@@ -27,8 +27,11 @@ been agreed. Dates are when a decision was made.
   player gets commands to move toward or away from an enemy, or away from a group.
 - Hands stay put in a fight. Everything needed in combat is reachable without moving either hand; a layout
   that sends them around the keyboard is rejected, however logical it looks.
-- North is the top right corner of the screen, along the game's grid, so rooms are square and corridors run
-  straight. The arrow keys match. The corner is an arbitrary pick and lives in one constant.
+- Directions are spoken as the arrow keys: up, up right, right and so on. The word is always the key that walks
+  that way. Compass and clock stay as settings.
+- "Up" follows the game's grid, toward the top right corner of the screen, so rooms are square and corridors run
+  straight. The corner is an arbitrary pick and lives in one constant. A sighted friend's "top right" is our up,
+  and their "straight up" is our up left.
 - Key layout: the left hand fights, the right hand chooses, and both stay on the home row.
   - Left: Tab for the next enemy, W to move toward the target, S to back away from the group and Shift+S from
     the target alone, F to act, 1 to 4 for potions, Z and X for life and mana.
