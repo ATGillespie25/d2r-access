@@ -62,7 +62,7 @@ void Kinds() {
 	using namespace D2RAccess::GroundItemLayout;
 	Check(BodyOf(Attack1) == Body::Acting && BodyOf(Cast) == Body::Acting && BodyOf(Sequence) == Body::Acting, "blows and casts");
 	Check(BodyOf(D2RAccess::GroundItemLayout::Run) == Body::Moving && BodyOf(TownWalk) == Body::Moving && BodyOf(Neutral) == Body::Still && BodyOf(HitRecovery) == Body::Still
-		&& BodyOf(Dead) == Body::Down && BodyOf(99) == Body::Unknown, "walking, standing, down and what is no mode");
+		&& BodyOf(Death) == Body::Down && BodyOf(Dead) == Body::Down && BodyOf(99) == Body::Unknown, "walking, standing, down and what is no mode");
 }
 
 void Succeeds() {

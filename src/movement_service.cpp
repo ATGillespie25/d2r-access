@@ -763,7 +763,11 @@ void StartFight() {
 bool Due(uint64_t now) {
 	if (g_mode == Mode::Idle || now < g_nextAct) return false;
 	g_nextAct = now + ActMs;
-	return true;
+	// The death screen speaks for a player who died on the way.
+	const auto body = NativeActions::ReadMoveState();
+	if (!body.read || ActOutcome::BodyOf(body.mode) != ActOutcome::Body::Down) return true;
+	End("the player died", false);
+	return false;
 }
 
 void EnterLevel() {
