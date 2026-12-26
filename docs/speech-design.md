@@ -258,6 +258,8 @@ Chosen 2026-12-26, while building it. All unratified.
 18. With the townsfolk announcer off, the chime for a quest mark overhead still plays.
 19. A quick cast leaves out the skill's name (10.2), with a setting to bring it back.
 20. Assassin charges, and trouble in the mod itself, are news and no longer cut in.
+21. A held jump key steps once, rather than at a pace a listener can follow: one press, one answer, and a tap is never
+    made to wait for the pace.
 
 ## 10. Phrase book
 
@@ -283,6 +285,7 @@ loudness hints at distance, while one ear has no hint of direction.
 
 Pressing again:
 
+- A key held down answers once. Its repeats would each cut the last name off.
 - The next nearest not yet heard in this pass, so moving enemies can't trade places forever.
 - Past the last: "Start. Fallen, up right, 4." Back past the first: "End", then the farthest. A list of one says
   "Start" every time, which is how you know it is alone.

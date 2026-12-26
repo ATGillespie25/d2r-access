@@ -20,7 +20,7 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
 
 Tab names enemies, H unexplored ground, J loot, K objects, L ways out, semicolon players and apostrophe
 townspeople ([keys](keyboard-keys.md)). A press makes the next one the target and says it, or says that there is none
-and leaves the target as it was. The character never moves for it. `src/jump.*` is the pure part
+and leaves the target as it was. A key held down steps once. The character never moves for it. `src/jump.*` is the pure part
 (`tests/jump_tests.cpp`), `src/jump_service.*` gathers the things and speaks.
 
 - **The order** is made afresh at each press, nearest first. A press goes on to the nearest thing not heard yet, so two that
