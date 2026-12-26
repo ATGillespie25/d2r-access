@@ -183,7 +183,6 @@ void NoteWayIn(const Lifecycle& state, const Radar::World& world, uint64_t now) 
 // which is the measure of that working out. 2026-10-02 a pad sent the player
 // 0.25 to 0.6 s after the key, and the pads of a pair stood 6 cells apart at the
 // least, across a void.
-constexpr uint64_t SentWithinMs = 2000; // longer after the use is no teleport
 constexpr uint64_t SentGapMs = 250;     // two reads no farther apart than this...
 constexpr double SentFar = 4;           // ...and farther apart than this are a pad's jump: running covers 1.4 cells in 0.1 s
 struct PadUse { bool active = false; uint64_t session = 0, since = 0, lastAt = 0; int level = 0; LevelRoute::Pad pad; Position last; };
@@ -196,7 +195,7 @@ void WatchPad(const Lifecycle& state, const Entity& pad, Position player, uint64
 void Sent(const Lifecycle& state, uint64_t now) {
 	if (!g_padUse.active) return;
 	const auto& pad = g_padUse.pad;
-	if (state.session != g_padUse.session || state.level != g_padUse.level || now - g_padUse.since > SentWithinMs) {
+	if (state.session != g_padUse.session || state.level != g_padUse.level || now - g_padUse.since > ActOutcome::PadJumpMs) {
 		g_padUse.active = false;
 		AsyncLog::InfoF(g_context, "[keyboard] pad at %d,%d class %u used, and no teleport seen", pad.x, pad.y, pad.padClass);
 		return;
@@ -764,7 +763,11 @@ void StartFight() {
 bool Due(uint64_t now) {
 	if (g_mode == Mode::Idle || now < g_nextAct) return false;
 	g_nextAct = now + ActMs;
-	return true;
+	// The death screen speaks for a player who died on the way.
+	const auto body = NativeActions::ReadMoveState();
+	if (!body.read || ActOutcome::BodyOf(body.mode) != ActOutcome::Body::Down) return true;
+	End("the player died", false);
+	return false;
 }
 
 void EnterLevel() {

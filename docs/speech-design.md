@@ -244,20 +244,22 @@ All 2026-12-25 unless dated, chosen while writing this contract. The owner has s
 12. Ordinary enemies' life is a band and bosses' a percentage, rather than a percentage for both.
 13. An outcome that can't be read is "Arrived", never "Refused" (2026-12-26). The alternative, silence, breaks the rule
     that a key press is answered.
-14. "Refused" waits 3 seconds for a level change and 2 for a teleport pad, not 1 (2026-12-26): a level has to load.
+14. "Refused" waits 5 seconds for stairs or a portal and 2 for a teleport pad, not 1 (2026-12-26): a level has to load, and a second warp sent meanwhile closes the game.
 
 Chosen 2026-12-26, while building it. All unratified.
 
-13. An item arriving in the bag is "New, Ring", not "Picked up, Ring": the same event covers purchases, gifts and
+15. An item arriving in the bag is "New, Ring", not "Picked up, Ring": the same event covers purchases, gifts and
     items taken from the stash, where "Picked up" would be wrong.
-14. The life key also says the harmful states on the player, because their endings are no longer said.
-15. Which quest a new objective belongs to is left to the quest log, so the objective is heard first.
-16. A drop is said with its direction and no distance, and waits 300 ms for the rest of the pile.
-17. A harmful effect's ending is a setting of its own, off, until there are presets to put it in. A shrine's ending is
+16. The life key also says the harmful states on the player, because their endings are no longer said.
+17. Which quest a new objective belongs to is left to the quest log, so the objective is heard first.
+18. A drop is said with its direction and no distance, and waits 300 ms for the rest of the pile.
+19. A harmful effect's ending is a setting of its own, off, until there are presets to put it in. A shrine's ending is
     still said, because no key tells whether the blessing is on.
-18. With the townsfolk announcer off, the chime for a quest mark overhead still plays.
-19. A quick cast leaves out the skill's name (10.2), with a setting to bring it back.
-20. Assassin charges, and trouble in the mod itself, are news and no longer cut in.
+20. With the townsfolk announcer off, the chime for a quest mark overhead still plays.
+21. A quick cast leaves out the skill's name (10.2), with a setting to bring it back.
+22. Assassin charges, and trouble in the mod itself, are news and no longer cut in.
+23. A held jump key steps once, rather than at a pace a listener can follow: one press, one answer, and a tap is never
+    made to wait for the pace.
 
 ## 10. Phrase book
 
@@ -283,6 +285,7 @@ loudness hints at distance, while one ear has no hint of direction.
 
 Pressing again:
 
+- A key held down answers once. Its repeats would each cut the last name off.
 - The next nearest not yet heard in this pass, so moving enemies can't trade places forever.
 - Past the last: "Start. Fallen, up right, 4." Back past the first: "End", then the farthest. A list of one says
   "Start" every time, which is how you know it is alone.
