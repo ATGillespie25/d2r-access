@@ -2,8 +2,9 @@
 
 What the two held walking keys do and how S chooses its way. The rules are the owner's, in
 [the target design](target-design.md#building-the-keys); this file holds what that leaves open. The code is
-`steer_service.*` (the game), `back_away.*` (S's choice, pure) and `steer_keys.*` (who has the character, pure).
-Proved by simulated chases in `tests/back_away_tests.cpp`. Not tried in the game yet.
+`steer_service.*` (the game), `back_away.*` (S's choice, pure), `steer_hold.*` (what is kept from one update to the next,
+pure) and `steer_keys.*` (the order the keys were pressed in, pure). Proved by simulated chases in
+`tests/back_away_tests.cpp` and by sequences of keys in `tests/steer_hold_tests.cpp`. Not tried in the game yet.
 
 ## Holding
 
