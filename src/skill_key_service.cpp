@@ -64,15 +64,20 @@ public:
 			}
 			pointed.back = SteerService::AwayWay(state_, scene);
 		}
-		const auto aim = SkillAim::Choose(cast.skill, pointed, TargetService::Held().Get() != nullptr);
+		std::optional<EntityRadar::Kind> target;
+		if (const auto* chosen = TargetService::Held().Get()) target = chosen->entity.kind;
+		auto aim = SkillAim::Choose(cast.skill, pointed, target);
+		aim.inPlace = cast.inPlace || cast.away || pointed.arrow;
 		if (aim.go == SkillAim::Go::Fight) {
 			// The player who walks by a held key is not to be walked up to the enemy as well.
-			CombatService::BeginFight(state_, cast.hand, {.inPlace = cast.inPlace || cast.away || pointed.arrow,
-				.atFeet = cast.inPlace && !Generated::SkillRequiresEnemy(cast.skill)}, now_);
+			CombatService::BeginFight(state_, cast.hand, {.inPlace = aim.inPlace,
+				.atFeet = cast.inPlace && !SkillFacts::RequiresEnemy(cast.skill)}, now_);
 			return Has() == Mover::Fight ? Went::Fights : Went::Nowhere;
 		}
 		if (!CastService::Cast(state_, cast.hand, cast.skill, aim, cast.first, now_)) return Went::Nowhere;
-		return aim.go == SkillAim::Go::Here ? Went::Once : Went::Again;
+		// A chest or an item is used once; only an enemy is worth more of the same.
+		const bool once = aim.go == SkillAim::Go::Here || (aim.go == SkillAim::Go::Unit && target != EntityRadar::Kind::Enemy);
+		return once ? Went::Once : Went::Again;
 	}
 
 	Mover Has() override {

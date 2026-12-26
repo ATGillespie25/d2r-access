@@ -1,5 +1,6 @@
 #pragma once
 
+#include "entity_radar.h"
 #include "radar.h"
 #include "skill_facts.h"
 
@@ -15,12 +16,18 @@ enum class Go {
 	Fight,    // at the enemy the attack rules choose (CurrentTarget::Attack)
 	Way,      // to a spot the way `way` points
 	Target,   // to the current target's place, whatever it is
+	Unit,     // on the current target itself: an enemy, an object, an item, another player
 	Corpse,   // at the nearest usable corpse
 	Here,     // where the player stands
-	NoTarget, // it needs a place to go, and none is pointed at
+	NoTarget, // it needs a target, or one of another kind
 	NoFoes,   // it is to go away, and there is nothing to get away from
 };
-struct Aim { Go go = Go::Here; Position way; bool away = false; }; // away: `way` leads from the enemies (Escape)
+struct Aim {
+	Go go = Go::Here;
+	Position way;
+	bool away = false;    // `way` leads from the enemies (Escape)
+	bool inPlace = false; // no step is walked to reach a unit
+};
 
 // The directions held with the key. `arrow`: the world way of the arrows. `away`: the key for away was held, and
 // `back`: the way back from the enemies, absent when there are none.
@@ -28,8 +35,8 @@ struct Pointed {
 	std::optional<Position> arrow, back;
 	bool away = false;
 };
-// The arrow is the plainer wish, so it goes first. With away held nothing goes toward an enemy or the target.
-Aim Choose(int skill, const Pointed& pointed, bool target);
+// `target`: what is chosen, if anything is. The arrow is the plainer wish, so it goes first. With away held nothing goes toward an enemy or the target.
+Aim Choose(int skill, const Pointed& pointed, std::optional<EntityRadar::Kind> target);
 
 // How far a leap or a whirl is asked to go, in subtiles. Policy: the game shortens it to the skill's
 // own reach (INFERRED from the classic game).

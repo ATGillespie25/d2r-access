@@ -124,6 +124,26 @@ bool OnCorpse(const Lifecycle& state, Hand hand, int skill) {
 	return false;
 }
 
+namespace {
+// On the current target itself, whatever it is; the game judges whether the skill can do anything with it.
+bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace) {
+	const auto& strings = Strings::Current();
+	Scene scene;
+	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return false; }
+	const auto* chosen = Play::TargetNow(state, scene);
+	if (!chosen) { ScreenReader::Speak(strings.targetMissing, true); return false; }
+	if (Play::SayAbsent(*chosen)) return false;
+	const Entity& target = chosen->entity;
+	AsyncLog::InfoF(g_context, "[keyboard] skill %d on the target: unit=%u id=%u in_place=%u name=%s", skill, target.unit, target.id, inPlace ? 1u : 0u, target.name.c_str());
+	if (target.unit == Entity::NoUnit) {
+		// A place, or a player too far off to be loaded: there is nothing there to cast at.
+		ScreenReader::Speak(Format(strings.targetOutOfReach, Play::NameOf(target).c_str()), true);
+		return false;
+	}
+	return NativeActions::SkillOn(hand, static_cast<Unit>(target.unit), target.id, inPlace) || NotTaken();
+}
+}
+
 bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim, bool first, uint64_t now) {
 	using SkillAim::Go;
 	if (aim.go == Go::Fight) return false;
@@ -139,6 +159,7 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 	case Go::Way:    return Hop(state, hand, skill, aim.way, aim.away);
 	case Go::Target: return Hop(state, hand, skill, std::nullopt);
 	case Go::Corpse: given = OnCorpse(state, hand, skill); break;
+	case Go::Unit:   given = OnTarget(state, hand, skill, aim.inPlace); break;
 	default:
 		// Not an attack: a cry, an armour, a summons. It needs neither terrain nor an enemy; the game
 		// owns town, mana and form rules.

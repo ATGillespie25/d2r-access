@@ -10,6 +10,8 @@ using namespace D2RAccess;
 using namespace D2RAccess::SkillAim;
 
 namespace {
+using EntityRadar::Kind;
+constexpr auto Foe = Kind::Enemy;
 constexpr int Size = 60;
 constexpr int Attack = 0, FireBolt = 36, Teleport = TeleportAim::Skill, FrozenArmor = 40, Blizzard = 59, AmplifyDamage = 66, CorpseExplosion = 74, BloodOath = 378;
 
@@ -27,26 +29,39 @@ struct Map {
 void Choices() {
 	const Position up{0, -1}, back{1, 0};
 	for (const int hop : {Teleport, SkillFacts::Leap}) {
-		const Aim arrow = Choose(hop, {.arrow = up, .back = back, .away = true}, true);
+		const Aim arrow = Choose(hop, {.arrow = up, .back = back, .away = true}, Foe);
 		Check(arrow.go == Go::Way && arrow.way.y == -1, "a hop goes the way of the arrow held, target or none");
-		const Aim away = Choose(hop, {.back = back, .away = true}, true);
+		const Aim away = Choose(hop, {.back = back, .away = true}, Foe);
 		Check(away.away && !arrow.away, "and only that way is one from the enemies");
 		Check(away.go == Go::Way && away.way.x == 1, "else away, with that key held");
-		Check(Choose(hop, {.away = true}, true).go == Go::NoFoes, "with nothing to get away from it does not go to the target");
-		Check(Choose(hop, {}, true).go == Go::Target, "else to the target, whatever it is");
-		Check(Choose(hop, {}, false).go == Go::NoTarget, "and with none it has nowhere to go");
+		Check(Choose(hop, {.away = true}, Foe).go == Go::NoFoes, "with nothing to get away from it does not go to the target");
+		Check(Choose(hop, {}, Foe).go == Go::Target, "else to the target, whatever it is");
+		Check(Choose(hop, {}, std::nullopt).go == Go::NoTarget, "and with none it has nowhere to go");
 	}
 	for (const int fight : {Attack, FireBolt, Blizzard, AmplifyDamage, BloodOath}) {
-		Check(Choose(fight, {}, false).go == Go::Fight, "a blow, a spell and a curse are for an enemy");
-		Check(Choose(fight, {.arrow = up, .back = back, .away = true}, true).go == Go::Fight, "also with an arrow held, or while backing away");
+		Check(Choose(fight, {}, std::nullopt).go == Go::Fight, "a blow, a spell and a curse are for an enemy");
+		Check(Choose(fight, {.arrow = up, .back = back, .away = true}, Foe).go == Go::Fight, "also with an arrow held, or while backing away");
 	}
 	for (const int strike : {SkillFacts::LeapAttack, SkillFacts::Whirlwind}) {
-		Check(Choose(strike, {}, true).go == Go::Fight, "a blow that moves the player goes at the enemy");
-		Check(Choose(strike, {.away = true}, true).go == Go::NoFoes, "with away held it never goes at one, also when none is known");
-		Check(Choose(strike, {.arrow = up}, true).go == Go::Way && Choose(strike, {.back = back, .away = true}, true).go == Go::Way, "but the way pointed at, if one is");
+		Check(Choose(strike, {}, Foe).go == Go::Fight, "a blow that moves the player goes at the enemy");
+		Check(Choose(strike, {.away = true}, Foe).go == Go::NoFoes, "with away held it never goes at one, also when none is known");
+		Check(Choose(strike, {.arrow = up}, Foe).go == Go::Way && Choose(strike, {.back = back, .away = true}, Foe).go == Go::Way, "but the way pointed at, if one is");
 	}
-	Check(Choose(CorpseExplosion, {.arrow = up, .back = back, .away = true}, true).go == Go::Corpse, "a corpse skill goes to a corpse");
-	Check(Choose(FrozenArmor, {.arrow = up, .back = back, .away = true}, true).go == Go::Here, "an armour is cast where the player stands");
+	Check(Choose(CorpseExplosion, {.arrow = up, .back = back, .away = true}, Foe).go == Go::Corpse, "a corpse skill goes to a corpse");
+	Check(Choose(FrozenArmor, {.arrow = up, .back = back, .away = true}, Foe).go == Go::Here, "an armour is cast where the player stands");
+}
+
+// skills.txt: what a skill acts on, where the generated tables are silent.
+void ThingsNeeded() {
+	constexpr int Telekinesis = 43, Enchant = 52, IronGolem = 90, Taunt = 137, BladeSentinel = 257, DeathMark = 375, Consume = 381, Unsummon = 3;
+	for (const Kind kind : {Kind::Enemy, Kind::Object, Kind::Item, Kind::Exit, Kind::Player})
+		Check(Choose(Telekinesis, {}, kind).go == Go::Unit, "Telekinesis goes at the target, whatever it is");
+	Check(Choose(Telekinesis, {}, std::nullopt).go == Go::NoTarget, "and not at the player's own feet");
+	for (const int skill : {Taunt, DeathMark, BladeSentinel}) Check(Choose(skill, {}, std::nullopt).go == Go::Fight, "what is meant for an enemy finds one, target or none");
+	Check(SkillFacts::RequiresEnemy(Taunt) && SkillFacts::RequiresEnemy(DeathMark) && SkillFacts::RequiresEnemy(BloodOath) && !SkillFacts::RequiresEnemy(FireBolt), "and with none about is not cast at all");
+	Check(Choose(IronGolem, {}, Kind::Item).go == Go::Unit && Choose(IronGolem, {}, Foe).go == Go::NoTarget, "an iron golem is made of an item");
+	Check(Choose(Enchant, {}, Kind::Player).go == Go::Unit && Choose(Enchant, {}, Foe).go == Go::Here && Choose(Enchant, {}, std::nullopt).go == Go::Here, "Enchant is for a friend chosen, else for the player");
+	for (const int skill : {Consume, Unsummon}) Check(Choose(skill, {}, Foe).go == Go::NoTarget, "what needs a creature of one's own says so");
 }
 
 void Spots() {
@@ -128,6 +143,7 @@ void FreeToAct() {
 
 int main() {
 	Choices();
+	ThingsNeeded();
 	Spots();
 	Escapes();
 	FreeToAct();

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "generated/skill_attacks.h"
+#include "skill_facts.h"
 #include <cstdint>
 
 // Which native cast command a skill uses, and which skills are aimed at an
@@ -26,6 +27,6 @@ constexpr uint32_t OnUnit(bool left, bool stationary, int skill) {
 // enemy. Not a corpse skill, a buff or Teleport.
 constexpr bool AimsAtMonster(int skill) {
 	return !Generated::SkillTargetsCorpse(skill)
-		&& (Generated::SkillAttackFor(skill) != Generated::SkillAttack::None || Generated::SkillRequiresEnemy(skill));
+		&& (Generated::SkillAttackFor(skill) != Generated::SkillAttack::None || SkillFacts::RequiresEnemy(skill));
 }
 }

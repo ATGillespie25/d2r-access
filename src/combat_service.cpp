@@ -218,7 +218,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, uint
 		if (skill >= 0 && !SkillFacts::Fights(skill)) {
 			g_blow.reset();
 			MovementService::End("not an attack", std::exchange(g_closing, false));
-			CastOnce(state, skill, SkillAim::Choose(skill, {}, true), now);
+			CastOnce(state, skill, SkillAim::Choose(skill, {}, EntityRadar::Kind::Enemy), now);
 			return;
 		}
 	}
