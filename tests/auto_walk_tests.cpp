@@ -161,6 +161,25 @@ int main() {
 		Check(now - 1000 >= settings.stallMs * settings.stallOrders, "giving up takes the full patience");
 	}
 	{
+		// Orders dropped: the character is seen to stand, or known to be unable to act.
+		const World world = Field({20, 60});
+		const auto path = Beacon::FindRoute(world, {100, 60}, routing).path;
+		AutoWalk::Walker walker;
+		walker.Start();
+		Check(walker.Tick(world, path, 1000, settings, -1, true).event == Event::Order, "fixture: first order");
+		Check(walker.Tick(world, path, 1200, settings, -1, true).event == Event::None, "no faster than orders may be");
+		Check(walker.Tick(world, path, 1250, settings, -1, true).event == Event::Order, "but as soon, once the character is seen to stand");
+		Check(walker.Tick(world, path, 1600, settings).event == Event::None, "one not seen to stand is left to it");
+		for (uint64_t now = 1700; now < 9700; now += 50) walker.Lose(now);
+		const auto after = walker.Tick(world, path, 9700, settings);
+		Check(after.event == Event::Order && after.stall == AutoWalk::Stall::None, "after eight seconds of blows the order is given at once, and nothing is blocked");
+		Event last = Event::None;
+		uint64_t now = 9700;
+		while (last != Event::Blocked && now < 30000) last = walker.Tick(world, path, now += 50, settings, -1, true).event;
+		Check(last == Event::Blocked, "ground that is refused to a character free to act is still blocked");
+		Check(now - 9700 + 700 >= settings.stallMs * settings.stallOrders, "after the full patience, the blows left out");
+	}
+	{
 		// Slow progress is progress: no block while ground is covered.
 		World world = Field({20, 60});
 		const Position target{100, 60};

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace D2RAccess::AutoWalk {
 namespace {
@@ -41,10 +42,21 @@ void Walker::Start() {
 	active_ = true;
 }
 
+void Walker::Lose(uint64_t now) {
+	if (ordered_ && !lostMs_) lostMs_ = now;
+}
+
 Step Walker::Tick(const Radar::World& world, const std::vector<Position>& path, uint64_t now, const Settings& settings,
-	double remaining) {
+	double remaining, bool standing) {
 	Step step;
 	if (!active_ || path.empty()) return step;
+	const bool lost = lostMs_ != 0;
+	if (lost) {
+		const uint64_t gone = now - std::exchange(lostMs_, 0);
+		anchorMs_ += gone;
+		wanderMs_ += gone;
+		headwayMs_ += gone;
+	}
 	if (!ordered_ || Distance(world.player, anchor_) >= settings.stallDistance) {
 		// Ground covered since the anchor: the walk is alive.
 		if (ordered_) stalls_ = 0;
@@ -78,8 +90,9 @@ Step Walker::Tick(const Radar::World& world, const std::vector<Position>& path, 
 			return step;
 		}
 		anchorMs_ = now; // the next stall is counted from this order
-	} else if (!due || (!obstructed && ordered_ && Distance(world.player, order_) > settings.renew
-		&& Distance(leg, order_) <= settings.renew)) {
+		step.stall = Stall::Still;
+	} else if (!lost && (!due || (!obstructed && !standing && ordered_ && Distance(world.player, order_) > settings.renew
+		&& Distance(leg, order_) <= settings.renew))) {
 		// Still on the way to an order that is still the right one.
 		return step;
 	}

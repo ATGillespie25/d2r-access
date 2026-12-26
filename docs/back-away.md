@@ -22,6 +22,14 @@ Proved by simulated chases in `tests/back_away_tests.cpp`. Not tried in the game
 - A device without keys holds them with `KeyboardService::Hold(Play::Command::Away, true)` and lets go with `false`.
   `access-actions toward` and `away` hold them for 2 seconds. The log's lines begin with `[steer]`.
 
+## When the character can't act
+
+The game drops an order to walk given in the middle of a blow or a cast, in hit recovery, while blocking or when knocked
+back (`GroundItemLayout::Busy`; for the last three this is inferred). The mode is read every update. While it lasts, no
+order is given and no time counts against the ground; in the update that ends it the way is looked for and the order
+given. Where the character is seen to stand though it has a way, the order is given again as soon as orders may be, which
+at a look every 200 ms is 0.4 seconds. Only ground refused to a character free to act is shut to later walks.
+
 ## W
 
 It walks as Shift+Home does, over the remembered map too, but takes, opens and crosses nothing.

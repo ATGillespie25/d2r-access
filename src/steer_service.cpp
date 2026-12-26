@@ -153,10 +153,11 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		return;
 	case SteerKeys::Arrival::Step::Walk: break;
 	}
+	if (g_hold.Busy()) { g_hold.Seen(); return; } // an order would be dropped, and the ground blamed for it
 	// One that walks off itself keeps its distance: that is no stall of the walk.
 	if (!g_walk.Active()) g_walk.Start(goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
 	g_hold.Ordered();
-	const auto progress = g_walk.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now);
+	const auto progress = g_walk.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now, g_hold.Standing());
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
 	case Progress::Blocked:
@@ -232,11 +233,12 @@ void Away(const Lifecycle& state, uint64_t now) {
 		ScreenReader::Speak(SpokenDirection::Of(step.way->heading, strings), g_hold.Answers());
 	}
 	if (!step.way) { Stand(); return; }
+	if (g_hold.Busy()) return; // an order would be dropped, and the ground blamed for it
 	if (!g_walker.Active()) g_walker.Start();
 	AutoWalk::Settings walking;
 	walking.layer = Radar::Layer::Movement;
 	walking.headwayMs = 0; // there is no end to come nearer to
-	const auto walked = g_walker.Tick(scene.world, step.way->leg, now, walking);
+	const auto walked = g_walker.Tick(scene.world, step.way->leg, now, walking, -1, g_hold.Standing());
 	g_hold.At(scene.world.player);
 	if (walked.event == AutoWalk::Event::Blocked) {
 		// The game would not walk there: another way is looked for round it.
@@ -325,8 +327,15 @@ void Take(const Lifecycle& state, uint64_t now) {
 	const auto move = NativeActions::ReadMoveState();
 	const auto body = move.read ? SteerHold::BodyOf(move.mode) : SteerHold::Body::Unknown;
 	const auto turn = g_hold.Take({.owner = owner, .body = body, .owes = ActWatch::Owes(), .ms = now, .session = state.session, .level = state.level});
+	if (g_hold.Busy()) {
+		// Whatever was ordered is lost, however short the blow: a look alone could miss it.
+		g_walk.Lose(now);
+		g_walker.Lose(now);
+		WalkOrders::Dropped();
+	}
 	switch (turn.what) {
 	case Turn::Do::Nothing: return;
+	case Turn::Do::Look:    MovementService::StartSteer(); return; // due in this update
 	case Turn::Do::LetGo:
 		MovementService::End(body == SteerHold::Body::Down ? "the player died" : "the key that walks came up", false);
 		Stand();

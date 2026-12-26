@@ -57,6 +57,7 @@ bool Hold::Awaits(Key key, const Now& now) {
 Turn Hold::Take(const Now& now) {
 	Enter(now.session, now.level);
 	const bool ours = now.owner == Owner::Hold;
+	const bool freed = std::exchange(body_, now.body) == Body::Busy && now.body != Body::Busy;
 	if (now.body == Body::Down) {
 		// The death screen speaks for a player who died. What was held or owed does not come back after it.
 		keys_.Drop(Key::Toward);
@@ -77,7 +78,7 @@ Turn Hold::Take(const Now& now) {
 		return {ours ? Turn::Do::LetGo : Turn::Do::Nothing};
 	}
 	const bool pressed = key == Key::Toward ? pressed_.toward : pressed_.away;
-	if (ours && !pressed && key == doing_) return {};
+	if (ours && !pressed && key == doing_) return {freed ? Turn::Do::Look : Turn::Do::Nothing};
 	if (!pressed && !ours && Awaits(key, now)) { moving_ = false; return {}; }
 	owedSince_ = 0;
 	if (now.owner == Owner::Fight) cutFight_ = true;

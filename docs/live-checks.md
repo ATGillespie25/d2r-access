@@ -111,8 +111,10 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
     same with S held: it goes on.
 13. Hold W beside a chest and press F: "Used" is heard to its end, and nothing after it. Hold S near enemies and press F at a
     portal that is slow or refuses: about a second later you are backing away again.
-14. Repeat 1, 5 and 10 as a guest in a friend's game. Does the release still stop you soon enough?
-15. Is a monster that has not come on screen yet ever run into? Are 24 subtiles ahead enough, or too much?
+14. Hold A, then S in the middle of a blow, and hold S while monsters are hitting you. The direction is said at once, and you
+    run as soon as the blow is over. You never stand for a second. The log has no `[steer] away: refused` line from it.
+15. Repeat 1, 5 and 10 as a guest in a friend's game. Does the release still stop you soon enough?
+16. Is a monster that has not come on screen yet ever run into? Are 24 subtiles ahead enough, or too much?
 
 ## Directions are the arrow keys
 

@@ -11,6 +11,7 @@
 #include <cmath>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace D2RAccess;
@@ -73,6 +74,16 @@ struct Chase {
 	double at = 0, left = 0; // cells of the line walked, and the part of the next one
 	bool moving = false;
 
+	// What the game does to orders: none is taken while the character is struck, and the one it was on is
+	// lost; and some are dropped with nothing to show for it.
+	std::vector<std::pair<uint64_t, uint64_t>> struck; // from, to
+	std::function<bool(int)> dropped; // by the number of the order
+	int blamed = 0;                   // ways given up as refused by the ground
+	uint64_t still = 0, longest = 0;  // time spent standing, free to run and with a way to go
+	uint64_t nextLook = 0;
+	bool running = false, wasStruck = false;
+	bool Struck() const { return std::ranges::any_of(struck, [&](const auto& blow) { return now >= blow.first && now < blow.second; }); }
+
 	void Look() {
 		++looks;
 		const auto grid = GridOf(world);
@@ -98,10 +109,16 @@ struct Chase {
 		AutoWalk::Settings settings;
 		settings.layer = Layer::Movement;
 		settings.headwayMs = 0;
+		if (Struck()) return;
 		if (!walker.Active()) walker.Start();
-		const auto walked = walker.Tick(world, turn.way->leg, now, settings);
+		const auto walked = walker.Tick(world, turn.way->leg, now, settings, -1, !running);
+		if (walked.event == AutoWalk::Event::Blocked) {
+			++blamed;
+			walker.Start();
+		}
 		if (walked.event == AutoWalk::Event::Order) {
 			++orders;
+			if (dropped && dropped(orders)) { moving = true; return; }
 			if (lastOrderMs) tightest = std::min(tightest, now - lastOrderMs);
 			lastOrderMs = now;
 			sent.push_back({now + lag, walked.order});
@@ -115,6 +132,14 @@ struct Chase {
 		heading = {};
 	}
 	void Advance(double seconds) {
+		const Position before = world.player;
+		Step(seconds);
+		running = Distance(before, world.player) > 0 || left > 0;
+		still = moving && !running && !Struck() ? still + static_cast<uint64_t>(seconds * 1000) : 0;
+		longest = std::max(longest, still);
+	}
+	void Step(double seconds) {
+		if (Struck()) { sent.clear(); order.reset(); left = 0; }
 		while (!sent.empty() && sent.front().first <= now) {
 			order = sent.front().second;
 			sent.erase(sent.begin());
@@ -157,7 +182,9 @@ struct Chase {
 	}
 	Chase& Run(double seconds) {
 		for (int tick = 0; tick < static_cast<int>(seconds * 20); ++tick, now += 50) {
-			if (tick % 4 == 0) { if (each) each(*this); Look(); }
+			const bool blow = Struck(), freed = std::exchange(wasStruck, blow) && !blow;
+			if (blow) { walker.Lose(now); lastOrderMs = 0; }
+			if (now >= nextLook || freed) { nextLook = now + 200; if (each) each(*this); Look(); }
 			Advance(0.05);
 		}
 		return *this;
@@ -378,6 +405,55 @@ void Chases() {
 	}
 }
 
+// The game drops orders: S must neither stand waiting for one nor shut good ground for it.
+void Dropped() {
+	const auto blows = [](uint64_t from, uint64_t to, uint64_t every, uint64_t lasts) {
+		std::vector<std::pair<uint64_t, uint64_t>> struck;
+		for (uint64_t at = from; at < to; at += every) struck.push_back({at, at + lasts});
+		return struck;
+	};
+	const auto open = [] { return Chase{.world = Field({120, 120}), .beasts = {At(1, 112, 120)}}; };
+	const auto check = [](const Chase& chase, const std::string& name, uint64_t standing, double covered) {
+		std::cout << name << ": stood " << chase.longest << " ms at most, blamed " << chase.blamed << ", covered " << chase.covered << '\n';
+		Check(chase.blamed == 0, name + ": no ground is blamed");
+		Check(chase.longest <= standing, name + ": it is soon under way again");
+		Check(chase.covered >= covered, name + ": it gets away");
+	};
+	{
+		Chase chase = open();
+		chase.dropped = [](int order) { return order % 2 == 1; };
+		check(chase.Run(6), "every other order dropped", 450, 30);
+	}
+	{
+		Chase chase = open();
+		chase.struck = blows(1300, 7000, 700, 300);
+		check(chase.Run(6), "struck again and again", 50, 25);
+	}
+	{
+		Chase chase = open();
+		chase.struck = blows(1000, 7000, 500, 400);
+		check(chase.Run(6), "hardly a moment free", 50, 8);
+	}
+	{
+		Chase chase = open();
+		chase.struck = {{1000, 6000}};
+		check(chase.Run(7), "held for five seconds", 50, 10);
+		Check(chase.said.size() == 1, "the way is said at once, not when the character is free");
+	}
+	{
+		// A blow so short that no look falls into it.
+		Chase chase = open();
+		chase.struck = {{2050, 2100}};
+		check(chase.Run(4), "a short blow between two looks", 50, 25);
+	}
+	{
+		Chase chase = open();
+		chase.dropped = [](int) { return true; };
+		chase.Run(6);
+		Check(chase.blamed > 0, "ground the game will not walk is still found out");
+	}
+}
+
 // Many maps and packs drawn by chance: what must hold whatever the ground.
 void Anywhere() {
 	uint32_t seed = 12345;
@@ -438,6 +514,7 @@ int main() {
 	Decisions();
 	WhoCounts();
 	Chases();
+	Dropped();
 	Anywhere();
 	Quick();
 	Passed();

@@ -36,9 +36,11 @@ public:
 	bool Active() const { return walker_.Active(); }
 	void Stop() noexcept;
 	// One leg toward `target`, along the route the beacon would ping. `border`: the edge to reach, for a
-	// border with no crossing known yet. `layer`: whether what stands on the floor is walked round.
+	// border with no crossing known yet. `layer`: whether what stands on the floor is walked round. `standing`:
+	// as for AutoWalk::Walker::Tick.
 	Progress Advance(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, double reach,
-		const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now);
+		const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now, bool standing = false);
+	void Lose(uint64_t now) { walker_.Lose(now); } // the character cannot act (AutoWalk::Walker::Lose)
 	// After Blocked: plans again round the cells the game's refusal is blamed on (WalkObstacles::Refusals),
 	// a few times; false when the walk is to be said blocked.
 	bool Reroute(const Scene& scene, uint64_t now);
