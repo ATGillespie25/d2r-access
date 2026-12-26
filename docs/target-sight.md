@@ -14,7 +14,7 @@ NPC or object is named only when a ray from the player reaches it.
 
 ## Behaviour
 
-- Applies to the two world readouts of `InteractionReader::Tick`, both of which
+- Applies to the two world readouts of `WorldLabelReader::Read`, both of which
   only exist while no panel is focused: the `HUDMonsterHealth` plate and the
   `World target` tooltip. Panels, inventory, buttons and dialogue are untouched.
 - The label is the game's own text (`"Zombie. Undead"`), not a unit id, so the
@@ -86,5 +86,5 @@ logged once, as `[interaction] behind a wall, not spoken -> "Zombie. Undead"`.
 - `src/entity_radar_service.cpp`: `LabelSight` — this service already owns the
   world and unit reads the answer needs, and caches one snapshot for 120 ms so
   asking on every UI poll is cheap. `src/radar_config.cpp` parses `[target]`.
-- `src/interaction_reader.cpp`: the gate itself, beside the existing
+- `src/world_label_reader.cpp`: the gate itself, beside the existing
   ground-item deferral.

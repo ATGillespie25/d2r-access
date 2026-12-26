@@ -112,10 +112,28 @@ still reports the stock focus. Front-end `FocusTracker` additionally uses the
 generated layout catalogue and focus-indicator geometry.
 
 `native_tooltips.cpp` observes the verified draw path, copying rendered primary
-and comparison descriptions. `interaction_reader.cpp` combines those with grid
+and comparison descriptions. `interaction_reader` combines those with grid
 occupancy, equipment location, tabs and the game's action help. A focused occupied
 cell waiting for a tooltip is different from an empty cell. See
 [native tooltips](native-tooltips.md) and [keyboard menus](keyboard-play.md).
+
+`interaction_reader` decides what is said of the focus and in what order. What it
+puts together comes from these, each the owner of its own state:
+
+| File | Job |
+| --- | --- |
+| `inventory_place` | where in a panel of items the focus is: panel, stash tab, page and gold, slot or cell |
+| `tooltip_match` | whether the tooltip drawn belongs to what the focus is on |
+| `item_tooltip_reader` | the words of an item's tooltip, its detail and the equipped item's |
+| `item_hand_reader` | what the hand did with an item, a refused equip, the names tooltips gave |
+| `skill_branch_reader` | which branch the skill tree shows, and when it is named |
+| `world_label_reader` | which of the game's names for what is aimed at in the world is said |
+| `mercenary_reader` | the mercenary panel's stats and skills |
+| `waypoint_reader` | how a waypoint's acts are reached |
+| `on_demand_reader` | detail, controls, size, comparison and lines, held until a stick or key asks |
+
+`item_words` holds an item's words any of them needs. `tab_title` (what queues behind
+a tab's name) and `phrase` (joining parts) are pure.
 
 The keyboard's menu is `keyboard_menu` (whether a menu is up and whose it is, and
 the order of each update) over five parts, each the owner of its own state:

@@ -21,7 +21,7 @@ What a trade says, in order (esES):
    ("canariano está disponible."); `TradeService::FixNotice` puts it back.
 
 Code: `src/native_trade.*` (reads, hook), `src/trade.*` (tracker, phrases; `tests/trade_tests.cpp`),
-`src/trade_service.*` (100 ms sampling, speech), `interaction_reader.cpp` (grid names).
+`src/trade_service.*` (100 ms sampling, speech), `inventory_place.cpp` (grid names).
 `[trade] enabled` in the settings file, `access-trade on|off` for the run.
 
 ## Live evidence (2026-09-25 log, two clients, partner "canaria")
@@ -93,4 +93,4 @@ offer. Row 1, column 1" and "Trade with Bronwyn. Bronwyn's offer. Row 4, column 
 came within 0.3 s and interrupted them after the window's title, so the tester never heard whose offer
 it was. A trade grid's body is now the side alone ("Bronwyn's offer", "Your offer"), said when the
 focus enters that grid; the trade itself is named when its window opens and in the partner's
-messages. `Inventory()` in `interaction_reader.cpp`.
+messages. `Inventory()` in `inventory_place.cpp`.

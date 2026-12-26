@@ -52,7 +52,7 @@ panel, the name simply vanished; if `EquipmentItemPresence` was `Unknown` in the
 same poll the whole announcement was empty and the move was silent.
 
 A slot's location never changes and widget names are stable across rebuilds, so
-`interaction_reader.cpp` now remembers the last location seen under each slot
+`inventory_place.cpp` now remembers the last location seen under each slot
 widget's name and uses it when the live read misses, logging that once per slot
 (`[interaction] equipment location unreadable for …`). A slot that was never
 read successfully falls back to the generic word for equipment, so moving onto

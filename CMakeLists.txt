@@ -81,6 +81,18 @@ add_library(d2r-access SHARED
 	src/modal_reader.cpp
 	src/credits_reader.cpp
 	src/interaction_reader.cpp
+	src/on_demand_reader.cpp
+	src/inventory_place.cpp
+	src/item_words.cpp
+	src/item_tooltip_reader.cpp
+	src/item_hand_reader.cpp
+	src/tooltip_match.cpp
+	src/skill_branch_reader.cpp
+	src/world_label_reader.cpp
+	src/mercenary_reader.cpp
+	src/waypoint_reader.cpp
+	src/tab_title.cpp
+	src/phrase.cpp
 	src/hire_stats.cpp
 	src/inventory_census.cpp
 	src/inventory_cursor.cpp
@@ -442,6 +454,10 @@ if(BUILD_TESTING)
 	add_test(NAME inventory-arrivals COMMAND inventory-arrivals-tests)
 	d2r_test(item-hand-tests tests/item_hand_tests.cpp src/item_hand.cpp)
 	add_test(NAME item-hand COMMAND item-hand-tests)
+	d2r_test(phrase-tests tests/phrase_tests.cpp src/phrase.cpp)
+	add_test(NAME phrase COMMAND phrase-tests)
+	d2r_test(tab-title-tests tests/tab_title_tests.cpp src/tab_title.cpp)
+	add_test(NAME tab-title COMMAND tab-title-tests)
 	d2r_test(passages-tests tests/passages_tests.cpp src/passages.cpp)
 	add_test(NAME passages COMMAND passages-tests)
 	d2r_test(places-tests tests/places_tests.cpp src/places.cpp)
@@ -653,7 +669,7 @@ if(BUILD_TESTING)
 	d2r_test(hire-stats-tests tests/hire_stats_tests.cpp src/hire_stats.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(hire-stats-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME hire-stats COMMAND hire-stats-tests)
-	d2r_test(interaction-reader-tests tests/interaction_reader_tests.cpp src/async_log.cpp src/interaction_reader.cpp src/speech_priority.cpp src/cube_state.cpp src/monster_names.cpp src/item_hand.cpp src/click_words.cpp src/equip_attempt.cpp src/ground_item_text.cpp src/panel_state.cpp src/control_hints.cpp src/progression_text.cpp src/tooltip_text.cpp src/ui_text.cpp src/speech_strings.cpp src/belt_reader.cpp src/controller_text.cpp src/stash_count.cpp)
+	d2r_test(interaction-reader-tests tests/interaction_reader_tests.cpp src/async_log.cpp src/interaction_reader.cpp src/on_demand_reader.cpp src/inventory_place.cpp src/item_words.cpp src/item_tooltip_reader.cpp src/item_hand_reader.cpp src/tooltip_match.cpp src/skill_branch_reader.cpp src/world_label_reader.cpp src/mercenary_reader.cpp src/waypoint_reader.cpp src/tab_title.cpp src/phrase.cpp src/speech_priority.cpp src/cube_state.cpp src/monster_names.cpp src/item_hand.cpp src/click_words.cpp src/equip_attempt.cpp src/ground_item_text.cpp src/panel_state.cpp src/control_hints.cpp src/progression_text.cpp src/tooltip_text.cpp src/ui_text.cpp src/speech_strings.cpp src/belt_reader.cpp src/controller_text.cpp src/stash_count.cpp)
 	target_link_libraries(interaction-reader-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME interaction-reader COMMAND interaction-reader-tests)
 	d2r_test(inventory-cursor-tests tests/inventory_cursor_tests.cpp src/inventory_cursor.cpp)

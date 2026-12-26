@@ -211,7 +211,7 @@ The user's decisions, 2026-09-27:
 | the keys in the hints | `src/click_words.*` | pure, tested. "Ctrl + Left Click to Sell" is said as "Ctrl + A to Sell" while the keyboard has the menu, in the game's thirteen languages |
 | the pointer at rest | `Park` in `src/menu_cursor_service.cpp` | when a menu closes and play goes on, the pointer goes to the window's bottom-left corner ([why](#the-pointer-at-rest)) |
 | a click refused | `Land` in `src/menu_cursor_service.cpp`, `Click` in `src/menu_actions.cpp` | a place drawn off the screen is not a place; a click is refused, and said to be unavailable, when the pointer did not go to where the cursor is |
-| lines | `InputDirection::PostLineStep`, `ReadLines` in `src/interaction_reader.cpp` | Ctrl with an arrow walks an item's or a skill's tooltip a line at a time, with the game's Ctrl view (an item's ranges) on; Shift with an arrow walks it as the game draws it with Shift held, the regular tooltip; on the character panel and Advanced Stats it is the right stick, which walks their lines already |
+| lines | `InputDirection::PostLineStep`, `ReadLines` in `src/on_demand_reader.cpp` | Ctrl with an arrow walks an item's or a skill's tooltip a line at a time, with the game's Ctrl view (an item's ranges) on; Shift with an arrow walks it as the game draws it with Shift held, the regular tooltip; on the character panel and Advanced Stats it is the right stick, which walks their lines already |
 
 ### The nearest thing that way
 
@@ -1038,7 +1038,7 @@ The log shows one step per arrow everywhere; what was heard as presses doubled w
   it begins on and, when it covers more than one, its size: "Grand Charm of Strength (7). magic.
   Row 1, column 3. 1 column by 3 rows" (with autodetail the size is said with the name already).
   The cells are the grid's, walked from the focused cell (`ItemCellsPhrase` in
-  `interaction_reader.cpp`), so the pad's focus says them too. Ctrl+S `item-cells` (Items and
+  `item_words.cpp`), so the pad's focus says them too. Ctrl+S `item-cells` (Items and
   menus, on) goes back to the name alone. Tested in `interaction_reader_tests.cpp`, not heard live.
 
 ### A Warlock player's keyboard session (1.0.18, no pad) — 2026-11-17
@@ -1057,7 +1057,7 @@ which 1.0.19's Windows repeat settings and `menu-arrow-repeat` cover):
   the arrows reach the branch tabs, and a tab said its name alone, as a branch change does: with
   Eldritch open the player heard "Demon", "Eldritch", "Chaos". A branch tab now says whether its
   branch is the one shown ("Demon, not selected", "Eldritch, selected"), read from the tree
-  (`OpenBranch` in `interaction_reader.cpp`). Not heard live.
+  (`OpenBranch` in `skill_branch_reader.cpp`). Not heard live.
 
 ## Shift+Home to an area border, the retreat's way out — 2026-11-21
 

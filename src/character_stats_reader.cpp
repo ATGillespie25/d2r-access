@@ -180,7 +180,7 @@ int Advance(int cursor, InputDirection::StickPush push, int count) {
 	}
 }
 
-// The skill tree says its choices left with the branch (interaction_reader.cpp);
+// The skill tree says its choices left with the branch (skill_branch_reader.cpp);
 // a tree with none says so once per opening, as the character panel does.
 void WatchSkillTree(const D2RL::PluginContext* context, uint64_t now) {
 	const auto panel = VisiblePanel(SkillsPanel);
