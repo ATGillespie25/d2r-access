@@ -287,6 +287,7 @@ add_library(d2r-access SHARED
 	src/teleport_probe.cpp
 	src/jump_service.cpp
 	src/act_service.cpp
+	src/walk_leg.cpp
 	src/walk_orders.cpp
 	src/movement_service.cpp
 	src/combat_service.cpp

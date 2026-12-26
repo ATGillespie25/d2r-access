@@ -43,6 +43,7 @@
 #include "target_service.h"
 #include "teleport_probe.h"
 #include "typing_guard.h"
+#include "walk_leg.h"
 #include "walk_orders.h"
 #include "wall_slide_service.h"
 
@@ -298,6 +299,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	g_context = context;
 	LevelMemory::Register(context);
 	WalkOrders::Register(context);
+	WalkLeg::Register(context);
 	MovementService::Register(context);
 	CombatService::Register(context);
 	JumpService::Register(context);
