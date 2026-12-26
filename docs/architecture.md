@@ -253,7 +253,8 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `jump` | The jump keys' order: which things a key is for, what was heard, on, back and the ends. Pure |
 | `jump_service` | A jump in the game: gathers the things of one kind, chooses the target and says it. Never moves the character |
 | `target_readout` | How a thing and where it is are said: name, direction, number. Pure; the scanner, the jumps, Home and a retreat's end use it |
-| `movement_service` | What the character is doing (`Mode`) and every order to walk: to the target, using, into unexplored ground, retreating, pads and the markers left on the map |
+| `movement_service` | What the character is doing (`Mode`): walking to the target, using, into unexplored ground, retreating, taking pads |
+| `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, one-shot casts, the quick cast's aim |
 | `level_memory` | What was seen of the levels walked, and the searches over it |
 | `settings_menu` | The Ctrl+S list and `settings.txt` |

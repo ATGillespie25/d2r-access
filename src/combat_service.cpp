@@ -22,6 +22,7 @@
 #include "teleport_aim.h"
 #include "teleport_probe.h"
 #include "vitals.h"
+#include "walk_orders.h"
 #include "weapon_swap.h"
 #include "zone_transitions.h"
 
@@ -303,7 +304,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 		// character is free to move, since a shot under way cannot be broken off.
 		if (g_backing) {
 			if (Distance(scene.world.player, g_backTo) > 2 && now - g_backStart < BackMs) {
-				MovementService::Order(state, scene.world, g_backTo, now);
+				(void)WalkOrders::Order(state, scene.world, g_backTo, now);
 				return;
 			}
 			g_backing = false;
@@ -321,7 +322,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 				g_backTo = ground.cell;
 				g_backStart = now;
 				g_walker.Start();
-				MovementService::Order(state, scene.world, g_backTo, now);
+				(void)WalkOrders::Order(state, scene.world, g_backTo, now);
 				return;
 			}
 			if (now - g_corneredLog >= 2000) {
@@ -352,7 +353,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 			: g_walker.Tick(scene.world, route.path, now, closing);
 		if (step.event == AutoWalk::Event::Order) {
 			g_closing = true;
-			MovementService::Order(state, scene.world, step.order, now);
+			(void)WalkOrders::Order(state, scene.world, step.order, now);
 		} else if (step.event == AutoWalk::Event::Blocked && g_saidOutOfReach != target->entity.id) {
 			g_saidOutOfReach = target->entity.id;
 			ScreenReader::Tell(Format(strings.targetOutOfReach, target->entity.name.c_str()), {"fight", {0}});

@@ -22,6 +22,7 @@
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_service.h"
+#include "walk_orders.h"
 #include "warp_guard.h"
 #include "zone_transitions.h"
 
@@ -113,136 +114,11 @@ bool Ready() {
 }
 
 namespace {
-// Log only, no change to the walk: an order the character did not move on is
-// given again unchanged, and the game's own flags of each cell on the straight
-// line to it are logged, to find what the game will not walk that our map
-// calls open (2026-09-28: 5791,4784 refused three times from 5807,4783 in the camp).
 Position g_orderFrom, g_lastOrder;
 bool g_ordered = false;
-void LogStall(const Radar::World& world, Position order) {
-	const double length = Distance(world.player, order);
-	std::string cells;
-	int lastX = 0, lastY = 0, listed = 0;
-	for (double along = 0; length >= 1 && along <= length && listed < 24; along += 0.5) {
-		const int x = static_cast<int>(std::lround(world.player.x + (order.x - world.player.x) * along / length));
-		const int y = static_cast<int>(std::lround(world.player.y + (order.y - world.player.y) * along / length));
-		if (listed && x == lastX && y == lastY) continue;
-		lastX = x;
-		lastY = y;
-		++listed;
-		uint16_t flags = 0;
-		const auto state = world.Cell(x, y, Radar::Layer::Movement, &flags);
-		char cell[40];
-		std::snprintf(cell, sizeof(cell), " %d,%d=%04X/%d", x, y, flags, static_cast<int>(state));
-		cells += cell;
-	}
-	AsyncLog::InfoF(g_context, "[keyboard] walk: no move on %.0f,%.0f from %.0f,%.0f, mask %04X; on the way:%s",
-		order.x, order.y, world.player.x, world.player.y, world.walkingMask, cells.c_str());
-}
-
-// Every order to walk goes through here. One given again from where it was
-// first given, more than a second on, the character not having moved, is
-// logged once a place with the character's own state and the game's cells
-// around it: 2026-09-28 the character stood at 7580,13196 for 90 seconds and
-// the game refused every order, the arrows' and the mouse's, and the log
-// could not say why (mode, path, or the floor under it).
-Position g_moveOrder{-1, -1}, g_moveFrom{-1, -1}, g_stuckAt{-1, -1};
-uint64_t g_moveSince = 0;
-void LogStuck(const Radar::World& world, Position order) {
-	const auto state = NativeActions::ReadMoveState();
-	std::string rows;
-	const int px = static_cast<int>(world.player.x), py = static_cast<int>(world.player.y);
-	for (int dy = -2; dy <= 2; ++dy) {
-		if (dy > -2) rows += " |";
-		for (int dx = -2; dx <= 2; ++dx) {
-			uint16_t flags = 0;
-			const auto cell = world.Cell(px + dx, py + dy, Radar::Layer::Movement, &flags);
-			char text[16];
-			std::snprintf(text, sizeof(text), " %04X/%d", flags, static_cast<int>(cell));
-			rows += text;
-		}
-	}
-	AsyncLog::InfoF(g_context, "[keyboard] stuck: no move for %llu ms at %d,%d, ordered to %.0f,%.0f; read=%u mode=%u path_type=%u"
-		" position_raw=%08X,%08X pattern=%d mask %04X; cells x-2..x+2, rows y-2..y+2:%s",
-		static_cast<unsigned long long>(StuckMs), px, py, order.x, order.y, state.read ? 1u : 0u, state.mode, state.pathType,
-		state.x, state.y, world.bodyPattern, world.walkingMask, rows.c_str());
-}
-// Markers left on the game's own map where no unit stands any more
-// (radar.h LeftMarkers) are taken off it, a cell at a time, with the game's
-// own single-cell reset. 2026-09-29, the Blood Moor: two player stamps beside
-// the character and a shrine on the third side refused every first step until
-// Save and Exit. 2026-09-30, the Catacombs: three more a cell ahead of the
-// character, each with an arm or two already gone, so the first remedy, which
-// wanted a whole cross, took none of them off; a marker with nothing round it
-// at 22570,9623; and a doorway walked through at 11:48:00 that no route
-// passed eighteen seconds later. The user, 2026-10-01: the mod leaves them,
-// something in how it orders the character to move; which call is not measured.
-//
-// Away from the character they are taken off twice a second in play. On the
-// eight cells round it only once the game has refused a move, or the arrows
-// find no step: a live stamp can sit a cell off the character, and only a
-// refusal shows that one there is in the way. The reset reaches a cell only
-// through the character's room and the rooms beside it, so a marker farther
-// off does not come off yet: that is said once, and it is tried again when the
-// character has come some way from where it was tried.
-constexpr uint64_t SweepMs = 500;
-constexpr double RetryAfter = 20; // cells walked before a marker that stayed is tried again
+constexpr uint64_t SweepMs = 500; // how often the floor and the markers left on it are looked at in play
 uint64_t g_nextSweep = 0;
-struct Kept { int x = 0, y = 0; Position from; }; // would not come off, tried from there
-std::vector<Kept> g_kept;
-}
 
-void TakeOffMarkers(const Lifecycle& state, const Radar::World& world, bool beside) {
-	const auto known = [](const Radar::LeftMarker& marker) {
-		return std::find_if(g_kept.begin(), g_kept.end(), [&](const Kept& other) { return other.x == marker.x && other.y == marker.y; });
-	};
-	const auto kept = [&](const Radar::LeftMarker& marker) {
-		const auto found = known(marker);
-		return found != g_kept.end() && Distance(world.player, found->from) < RetryAfter;
-	};
-	// The cells are looked at first, with no unit known: nearly always there is
-	// nothing, and the units of the whole level are not read for nothing.
-	std::vector<Position> units;
-	auto left = Radar::LeftMarkers(world, units, beside);
-	std::erase_if(left, kept);
-	if (left.empty()) return;
-	std::vector<Entity> entities;
-	// Every loaded room of the level: without the units a live one's marker cannot be told from a left one.
-	if (!NativeEntities::Read(state.player, state.session, entities, false, false, true)) return;
-	for (const auto& entity : entities)
-		if (entity.unit == static_cast<uint8_t>(Unit::Player) || entity.unit == static_cast<uint8_t>(Unit::Monster)) units.push_back(entity.position);
-	left = Radar::LeftMarkers(world, units, beside);
-	std::erase_if(left, kept);
-	// With other players in the game, or a roster that cannot be read, a
-	// stamp away from the character may be a player's whose unit was not read:
-	// only a bare marker is taken off then, and a stamp after a refused move.
-	std::vector<CorpseMemory::Owner> roster;
-	const bool alone = NativeEntities::ReadRosterCorpses(state.player, roster)
-		&& std::none_of(roster.begin(), roster.end(), [&](const CorpseMemory::Owner& owner) { return owner.id != state.player; });
-	if (!alone && !beside) std::erase_if(left, [](const Radar::LeftMarker& marker) { return (marker.flags & 0x80) != 0; });
-	if (left.empty()) return;
-	for (const auto& marker : left)
-		for (const auto& cell : Radar::MarkerCells(world, marker)) (void)NativeWorld::ClearCell(cell.x, cell.y, cell.mask);
-	// The map is read again: only that shows what came off.
-	Radar::World after;
-	const bool read = NativeWorld::Read(state.player, state.session, state.level, after);
-	for (const auto& marker : left) {
-		uint16_t now = marker.flags;
-		const bool gone = read && after.Cell(marker.x, marker.y, Radar::Layer::Movement, &now) != Radar::State::Unknown && !(now & 0x1000);
-		const auto before = known(marker);
-		// One that stayed is said once; when it comes off at a later try, that is said too.
-		if (gone || before == g_kept.end())
-			AsyncLog::InfoF(g_context, "[keyboard] marker left at %d,%d (%04X, %s), %.0f cells from the character%s: %s",
-				marker.x, marker.y, marker.flags, marker.flags & 0x80 ? "a player stamp" : "bare",
-				Distance(world.player, {static_cast<double>(marker.x), static_cast<double>(marker.y)}),
-				beside ? ", looked for after a step the character could not take" : "", gone ? "taken off" : "NOT taken off");
-		if (gone) { if (before != g_kept.end()) g_kept.erase(before); }
-		else if (before != g_kept.end()) before->from = world.player;
-		else g_kept.push_back({marker.x, marker.y, world.player});
-	}
-}
-
-namespace {
 // The way the player came into the level, which Ctrl+R walks back to: where
 // they first stood in it, and what they came through -- stairs, a waypoint, a
 // portal, an area border -- which stands beside that. Looked for at the first
@@ -362,37 +238,9 @@ void Sweep(const Lifecycle& state, uint64_t now) {
 	(void)LevelMemory::Remember(state, world);
 	if (auto* pads = LevelMemory::PadsOf(state); pads && pads->Stood(world.player))
 		AsyncLog::InfoF(g_context, "[keyboard] pads stood at: level %d, by %.0f,%.0f", state.level, world.player.x, world.player.y);
-	TakeOffMarkers(state, world, false);
+	WalkOrders::TakeOffMarkers(state, world, false);
 }
 
-namespace {
-// The order is "refused" while it is given again and again from the same
-// cell: a second tap of the same arrow, seconds after the first, is not that.
-// A walk gives a far order again only when it has stalled (AutoWalk stallMs,
-// 1200), so the gap that still counts as "again and again" is longer than that.
-constexpr uint64_t OrderGapMs = 2000;
-static_assert(OrderGapMs > AutoWalk::Settings{}.stallMs, "a stalled walk's repeated order must still count as the same refusal");
-uint64_t g_moveLast = 0;
-}
-
-void Order(const Lifecycle& state, const Radar::World& world, Position order, uint64_t now) {
-	if (order.x != g_moveOrder.x || order.y != g_moveOrder.y || Distance(world.player, g_moveFrom) >= 1
-		|| now - g_moveLast > OrderGapMs) {
-		g_moveOrder = order;
-		g_moveFrom = world.player;
-		g_moveSince = now;
-	} else if (now - g_moveSince >= StuckMs) {
-		// Logged once a place; the markers are looked for again every second it lasts.
-		if (Distance(world.player, g_stuckAt) >= 1) {
-			g_stuckAt = world.player;
-			LogStuck(world, order);
-		}
-		g_moveSince = now;
-		TakeOffMarkers(state, world, true);
-	}
-	g_moveLast = now;
-	(void)NativeActions::MoveTo(order);
-}
 
 namespace {
 // The way to a thing the loaded floor does not reach, over what the game has
@@ -481,11 +329,11 @@ Progress Advance(const Lifecycle& state, const Scene& scene, const Entity& targe
 	}
 	if (step.event == AutoWalk::Event::Order) {
 		if (g_ordered && step.order.x == g_lastOrder.x && step.order.y == g_lastOrder.y && Distance(scene.world.player, g_orderFrom) < 1)
-			LogStall(scene.world, step.order);
+			WalkOrders::LogStall(scene.world, step.order);
 		g_ordered = true;
 		g_lastOrder = step.order;
 		g_orderFrom = scene.world.player;
-		Order(state, scene.world, step.order, now);
+		(void)WalkOrders::Order(state, scene.world, step.order, now);
 	}
 	return Progress::Going;
 }
@@ -927,9 +775,7 @@ bool Due(uint64_t now) {
 
 void EnterLevel() {
 	g_refused.clear();
-	// Another level's cells: what would not come off there, and where the character last stuck.
-	g_kept.clear();
-	g_moveOrder = g_moveFrom = g_stuckAt = {-1, -1};
+	WalkOrders::EnterLevel();
 	// Where a new level is first stood in is the way in: looked at the first moment in play.
 	g_nextSweep = 0;
 	g_padUse.active = false;

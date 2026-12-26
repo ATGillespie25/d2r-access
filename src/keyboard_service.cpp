@@ -42,6 +42,7 @@
 #include "target_service.h"
 #include "teleport_probe.h"
 #include "typing_guard.h"
+#include "walk_orders.h"
 #include "wall_slide_service.h"
 
 #include <D2RLPlugin/context.h>
@@ -126,7 +127,7 @@ void Step(const Lifecycle& state, Position heading, uint64_t now) {
 		const Position aim{std::round(world.player.x + heading.x * reach), std::round(world.player.y + heading.y * reach)};
 		if (Distance(aim, world.player) < 1 || !AutoWalk::Straight(world, world.player, aim)) continue;
 		g_stepping = true;
-		MovementService::Order(state, world, aim, now);
+		(void)WalkOrders::Order(state, world, aim, now);
 		return;
 	}
 	// No step that way at all: a marker left beside the character is one of
@@ -135,8 +136,8 @@ void Step(const Lifecycle& state, Position heading, uint64_t now) {
 	g_pushing = heading;
 	Push(heading);
 	if (now >= g_nextBeside) {
-		g_nextBeside = now + MovementService::StuckMs;
-		MovementService::TakeOffMarkers(state, world, true);
+		g_nextBeside = now + WalkOrders::StuckMs;
+		WalkOrders::TakeOffMarkers(state, world, true);
 	}
 }
 
@@ -272,6 +273,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	if (!context) return false;
 	g_context = context;
 	LevelMemory::Register(context);
+	WalkOrders::Register(context);
 	MovementService::Register(context);
 	CombatService::Register(context);
 	JumpService::Register(context);
