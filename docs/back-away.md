@@ -11,8 +11,11 @@ Proved by simulated chases in `tests/back_away_tests.cpp`. Not tried in the game
   resumes, without being announced again. An arrow added to one already held counts as pressed. Two opposite arrows
   ask for nothing.
 - F, a jump, a held attack or Ctrl+R pressed meanwhile has the character until it is done; then a W or S still held
-  resumes. An attack that was cut short by W or S goes on when that comes up, if its key is still held.
-- End, a menu or a line of chat ends the hold: the key does nothing more until it is pressed again.
+  resumes. For F, done means that what came of it was said. S waits a second for that at most, because a portal may take
+  five to be refused; W waits. Pressed afresh, either takes over at once, and nothing is said of the other's order. An attack that was cut short by W or S goes on once neither of them nor an arrow is
+  held and nothing else is under way, if its key is still held.
+- End, a menu or a line of chat ends the hold: the key does nothing more until it is pressed again. So does another area
+  for W, whose target stayed behind: only the area's name is heard. S goes on.
 - Shift with either key is the same key. It is down whenever a skill is cast in place.
 - A device without keys holds them with `KeyboardService::Hold(Play::Command::Away, true)` and lets go with `false`.
   `access-actions toward` and `away` hold them for 2 seconds. The log's lines begin with `[steer]`.
@@ -36,6 +39,8 @@ all on screen that can. One that counted goes on counting to 24, so none flicker
 it counts for 3 more seconds, so the run doesn't end at the edge of the screen. An enemy that neither moves nor shoots, such
 as a barricade, doesn't count. With no enemy on screen it backs away from the target. When it has shaken off
 its enemies it says "No enemies" and stops, unless the target is an enemy left behind: then it goes on away from that.
+A look at which the game's units can't be read says nothing about enemies: the character runs on, and after 2 seconds of
+that it stops and says "Terrain overview unavailable".
 
 **Where it may go.** Cells on screen, read, of this area, that the body fits on and that can be walked to without
 coming nearer to any of those enemies. Nearer means by the straight line, and also on foot unless the enemy would see

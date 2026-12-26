@@ -5,6 +5,7 @@
 #include "auto_walk.h"
 #include "back_away.h"
 #include "beacon_service.h"
+#include "combat_service.h"
 #include "current_target.h"
 #include "level_memory.h"
 #include "movement_service.h"
@@ -13,7 +14,7 @@
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "spoken_direction.h"
-#include "steer_keys.h"
+#include "steer_hold.h"
 #include "target_service.h"
 #include "tutorial.h"
 #include "walk_leg.h"
@@ -37,6 +38,8 @@ using Play::Distance;
 using Play::Format;
 using Play::Scene;
 using Radar::Position;
+using SteerHold::Hold;
+using SteerHold::Turn;
 using SteerKeys::Key;
 using WalkLeg::Progress;
 
@@ -44,44 +47,25 @@ using WalkLeg::Progress;
 constexpr uint64_t StepMs = 200;     // how often a held arrow gives its next order
 constexpr double Stride = 10;        // how far ahead a held arrow aims, in subtiles
 constexpr uint64_t TryMs = 2000;    // how long the console holds a key
-constexpr uint64_t UnreadMs = 2000; // the world unread for this long is told, as a walk tells it
-constexpr int MaxRefusals = 3;      // ways the game refuses one after another before S counts as cornered
-constexpr uint64_t RefusedMs = 2000; // and then it waits this long before it tries again
 
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<Command> g_try{Command::None};
 Key g_tried = Key::None;
 uint64_t g_tryUntil = 0;
 
-SteerKeys::Held g_keys;
+Hold g_hold; // who has the character, what was said, what is owed
 DirectionFrame::Arrows g_arrows;
-SteerKeys::Held::Keys g_pressed; // since the last update
-Key g_doing = Key::None;
 uint64_t g_nextStep = 0, g_nextBeside = 0; // an arrow's next order, and its next look for markers beside the character
 Position g_pushing{};      // the way a held arrow found no step at its last look; zero when it found one
-uint64_t g_session = 0;
-int g_level = 0;
-bool g_moving = false;     // the character may be walking on an order
-Key g_late = Key::None;    // pressed while a cast was under way, and its turn still to come
-bool g_over = false;       // the hold has said how it ended; nothing more until something changes
-uint64_t g_unreadSince = 0;
 
 // ---- toward ----
-std::optional<Entity> g_toward; // the target as W set out for it
-std::optional<Entity> g_pad;    // the teleport pad that is the first leg of the way there
-SteerKeys::Arrival g_arrival;
+std::optional<Entity> g_pad; // the teleport pad that is the first leg of the way to the target
 WalkLeg::Walk g_walk;
 
 // ---- away ----
 BackAway::Watch g_watch;
 BackAway::Course g_course;
 AutoWalk::Walker g_walker;
-bool g_fled = false;       // this hold had enemies to get away from
-bool g_answered = false;   // a direction was said in answer to the key
-bool g_saidRefused = false;
-int g_refusals = 0;
-Position g_refusedAt{};
-uint64_t g_waitUntil = 0;
 
 const char* Name(Key key) { return key == Key::Toward ? "toward" : "away"; }
 
@@ -89,33 +73,25 @@ const char* Name(Key key) { return key == Key::Toward ? "toward" : "away"; }
 void Stand() {
 	g_walk.Stop();
 	g_walker.Stop();
-	if (std::exchange(g_moving, false)) (void)NativeActions::Halt();
+	if (g_hold.Stand()) (void)NativeActions::Halt();
 }
 // How the hold ended, said once.
 void Over(const std::string& text) {
 	Stand();
-	g_over = true;
+	g_hold.End();
 	ScreenReader::Speak(text, true);
 }
 
 void Begin(Key key) {
-	g_over = false;
-	g_unreadSince = 0;
-	g_arrival = {};
-	g_toward.reset();
 	g_pad.reset();
 	g_watch.Clear();
 	g_course.Start();
-	g_fled = g_answered = g_saidRefused = false;
-	g_refusals = 0;
-	g_waitUntil = 0;
 	AsyncLog::InfoF(g_context, "[steer] %s", Name(key));
 	Tutorial::Carried(key == Key::Toward ? Command::Toward : Command::Away);
 }
 
 void Unread(uint64_t now) {
-	if (!g_unreadSince) g_unreadSince = now;
-	if (!g_over && now - g_unreadSince >= UnreadMs) Over(Strings::Current().terrainUnavailable);
+	if (g_hold.Unread(now)) Over(Strings::Current().terrainUnavailable);
 }
 
 // ---- toward the target ----
@@ -124,26 +100,23 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	const auto& strings = Strings::Current();
 	const auto* held = TargetService::Held().Get();
 	if (!held) {
-		if (!g_over) Over(strings.targetMissing);
+		if (g_hold.Untold()) Over(strings.targetMissing);
+		else if (!g_hold.Over()) { Stand(); g_hold.End(); }
 		return;
 	}
 	// What the player points at while the key is held is walked to from then on.
-	const bool another = !g_toward || !CurrentTarget::Same(held->entity, *g_toward);
-	if (another) {
-		g_toward = held->entity;
+	if (g_hold.Follow(held->entity)) {
 		g_pad.reset();
-		g_arrival = {};
-		g_over = false;
 		g_walk.Stop();
 	}
-	if (g_over) return;
+	if (g_hold.Over()) return;
 	Scene scene;
 	if (!Play::Look(state, scene, held->entity.kind == EntityRadar::Kind::Exit, true, true)) { Unread(now); return; }
 	const auto* target = Play::TargetNow(state, scene);
 	if (!target) return;
-	if (Play::SayAbsent(*target)) { Stand(); g_over = true; return; }
-	g_toward = target->entity;
-	if (another) {
+	if (Play::SayAbsent(*target)) { Stand(); g_hold.End(); return; }
+	g_hold.Found(target->entity);
+	if (g_hold.Names()) {
 		TargetService::SayStart(target->entity);
 		AsyncLog::InfoF(g_context, "[steer] toward id=%u at=%.0f,%.0f name=%s", target->entity.id, target->entity.position.x,
 			target->entity.position.y, target->entity.name.c_str());
@@ -163,11 +136,12 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		if (!g_pad && LevelMemory::PadWay(state, scene.world, goal, pad)) first = LevelMemory::PadThing(state, scene.entities, pad);
 		if (!first) { Over(Format(strings.walkNoRoute, Play::NameOf(goal).c_str())); return; }
 		g_pad = goal = *first;
+		g_walk.Stop();
 		border.reset();
 		reach = reachOf(goal);
 	}
 	const bool inside = room && !g_pad && std::abs(player.x - goal.position.x) < goal.halfSize.x && std::abs(player.y - goal.position.y) < goal.halfSize.y;
-	switch (g_arrival.Look(inside ? 0 : Distance(player, goal.position), reach)) {
+	switch (g_hold.Near(goal, inside ? 0 : Distance(player, goal.position), reach)) {
 	case SteerKeys::Arrival::Step::Stay: Stand(); return;
 	case SteerKeys::Arrival::Step::Arrived:
 		Stand();
@@ -176,16 +150,16 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		// A place is done with once reached; a border is, only once crossed.
 		if (!g_pad && !ZoneTransitions::Crosses(goal) && CurrentTarget::DoneOnArrival(goal)) {
 			TargetService::Finish(goal, "reached");
-			g_over = true;
+			g_hold.End();
 		}
 		return;
 	case SteerKeys::Arrival::Step::Walk: break;
 	}
 	// One that walks off itself keeps its distance: that is no stall of the walk.
 	if (!g_walk.Active()) g_walk.Start(goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
-	g_moving = true;
+	g_hold.Ordered();
 	const auto progress = g_walk.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now);
-	if (progress != Progress::Unreadable) g_unreadSince = 0;
+	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
 	case Progress::Blocked:
 		if (!g_walk.Reroute(scene, now)) Over(Format(strings.walkBlocked, Play::NameOf(goal).c_str()));
@@ -229,33 +203,35 @@ void Cornered(const Scene& scene) {
 void Away(const Lifecycle& state, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
-	if (!Play::Look(state, scene, false, false, true)) { Unread(now); return; }
-	g_unreadSince = 0;
+	// Enemies that could not be read are not enemies gone: the last order stands meanwhile.
+	if (!Play::Look(state, scene, false, false, true) || !scene.read) { Unread(now); return; }
 	Threats(scene, g_watch, now);
 	auto foes = g_watch.Foes();
-	if (!foes.empty()) {
-		g_fled = true;
-		if (std::exchange(g_over, false)) g_course.Start(); // they are back: the way is said again
-	} else {
-		if (g_over) return;
-		// None on screen: it backs away from the target, whatever that is. One that began by getting away
-		// from enemies ends when they are gone, unless the target is the enemy that was left behind.
-		const auto* target = TargetService::Held().Get();
-		if (!target || (g_fled && target->entity.kind != EntityRadar::Kind::Enemy)) { Over(strings.targetNone); return; }
-		if (!Play::Look(state, scene, target->entity.kind == EntityRadar::Kind::Exit, true, true)) return;
+	const auto* target = TargetService::Held().Get();
+	const auto from = g_hold.Flee(!foes.empty(), target ? &target->entity : nullptr);
+	if (from != Hold::From::Target) g_hold.Seen(); // else only once the target has been looked at too
+	switch (from) {
+	case Hold::From::Enemies:   break;
+	case Hold::From::Again:     g_course.Start(); break; // the way is said again
+	case Hold::From::Nothing:   return;
+	case Hold::From::NoEnemies: Over(strings.targetNone); return;
+	case Hold::From::Target:
+		if (!Play::Look(state, scene, target->entity.kind == EntityRadar::Kind::Exit, true, true) || !scene.read) { Unread(now); return; }
+		g_hold.Seen();
 		target = Play::TargetNow(state, scene);
 		if (!target) return;
-		if (Play::SayAbsent(*target)) { Stand(); g_over = true; return; }
+		if (Play::SayAbsent(*target)) { Stand(); g_hold.End(); return; }
 		foes = {{target->entity.id, target->entity.position, true}};
+		break;
 	}
-	if (now < g_waitUntil) return;
+	if (g_hold.Waits(now)) return;
 	const auto step = g_course.Look(GroundOf(state, scene), foes, g_watch.Beyond(), now);
 	if (step.say == BackAway::Course::Say::Cornered) Cornered(scene);
 	if (step.say == BackAway::Course::Say::Direction) {
 		AsyncLog::InfoF(g_context, "[steer] away from %zu enemies at %.0f,%.0f: to %.0f,%.0f, %.1f farther", foes.size(), scene.world.player.x,
 			scene.world.player.y, step.way->goal.x, step.way->goal.y, step.way->gain);
 		// The first answers the key; a turn on the way lets what is being said finish.
-		ScreenReader::Speak(SpokenDirection::Of(step.way->heading, strings), !std::exchange(g_answered, true));
+		ScreenReader::Speak(SpokenDirection::Of(step.way->heading, strings), g_hold.Answers());
 	}
 	if (!step.way) { Stand(); return; }
 	if (!g_walker.Active()) g_walker.Start();
@@ -263,22 +239,20 @@ void Away(const Lifecycle& state, uint64_t now) {
 	walking.layer = Radar::Layer::Movement;
 	walking.headwayMs = 0; // there is no end to come nearer to
 	const auto walked = g_walker.Tick(scene.world, step.way->leg, now, walking);
-	if (Distance(scene.world.player, g_refusedAt) >= BackAway::Course::CorneredAgain) { g_refusals = 0; g_saidRefused = false; }
+	g_hold.At(scene.world.player);
 	if (walked.event == AutoWalk::Event::Blocked) {
 		// The game would not walk there: another way is looked for round it.
 		const size_t shut = LevelMemory::NoteRefusal(scene.world, g_walker.LastOrder(), now);
 		AsyncLog::InfoF(g_context, "[steer] away: refused toward %.0f,%.0f from %.0f,%.0f, %zu cells newly shut", g_walker.LastOrder().x, g_walker.LastOrder().y,
 			scene.world.player.x, scene.world.player.y, shut);
-		g_refusedAt = scene.world.player;
 		g_walker.Start();
-		if (!shut || ++g_refusals >= MaxRefusals) {
-			g_refusals = 0;
-			g_waitUntil = now + RefusedMs;
-			if (!std::exchange(g_saidRefused, true)) Cornered(scene);
-			else Stand();
+		switch (g_hold.Refused(scene.world.player, shut > 0, now)) {
+		case Hold::Refusal::Round:    break;
+		case Hold::Refusal::Cornered: Cornered(scene); break;
+		case Hold::Refusal::Stand:    Stand(); break;
 		}
 	} else if (walked.event == AutoWalk::Event::Order) {
-		g_moving = true;
+		g_hold.Ordered();
 		if (!WalkOrders::Order(state, scene.world, walked.order, now)) { Over(strings.actionsUnavailable); Drop(); }
 	}
 }
@@ -325,85 +299,67 @@ bool Step(const Lifecycle& state, uint64_t now) {
 
 bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool inPlay, uint64_t now) {
 	SteerKeys::Held::Keys down{.toward = requests.Held(Command::Toward), .away = requests.Held(Command::Away)};
-	g_pressed = {.toward = requests.TakeBegun(Command::Toward), .away = requests.TakeBegun(Command::Away)};
+	SteerKeys::Held::Keys pressed{.toward = requests.TakeBegun(Command::Toward), .away = requests.TakeBegun(Command::Away)};
 	if (!inPlay) {
 		g_arrows = {};
-		g_keys.Drop();
-		g_doing = Key::None;
-		g_late = Key::None;
-		g_moving = false;
+		g_hold.Leave();
 		return false;
 	}
 	if (const Command hold = g_try.exchange(Command::None); hold != Command::None) {
 		g_tried = hold == Command::Toward ? Key::Toward : Key::Away;
 		g_tryUntil = now + TryMs;
-		(g_tried == Key::Toward ? g_pressed.toward : g_pressed.away) = true;
+		(g_tried == Key::Toward ? pressed.toward : pressed.away) = true;
 	}
 	if (now < g_tryUntil) (g_tried == Key::Toward ? down.toward : down.away) = true;
 	const auto heading = DirectionFrame::Heading(arrows);
 	down.arrows = heading.x != 0 || heading.y != 0; // two that cancel out ask for nothing
-	g_pressed.arrows = down.arrows && ((arrows.up && !g_arrows.up) || (arrows.right && !g_arrows.right)
+	pressed.arrows = down.arrows && ((arrows.up && !g_arrows.up) || (arrows.right && !g_arrows.right)
 		|| (arrows.down && !g_arrows.down) || (arrows.left && !g_arrows.left));
 	g_arrows = arrows;
-	g_keys.Update(down, g_pressed);
-	return g_keys.Current() == Key::Arrows;
+	return g_hold.Update(down, pressed) == Key::Arrows;
 }
 
-void Take(const Lifecycle& state, bool wait) {
-	const Key key = g_keys.Current();
+void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	const Mode mode = MovementService::CurrentMode();
-	const bool ours = mode == Mode::Steer;
-	if (key != Key::Toward && key != Key::Away) {
-		if (ours) {
-			MovementService::End("the key that walks came up", false);
-			Stand();
-		}
-		g_late = Key::None;
-		if (key == Key::None) g_doing = Key::None;
+	const auto owner = mode == Mode::Idle ? SteerHold::Owner::Nobody : mode == Mode::Steer ? SteerHold::Owner::Hold
+		: mode == Mode::Fight && !CombatService::Striking() ? SteerHold::Owner::Fight : SteerHold::Owner::Other;
+	const auto turn = g_hold.Take({.owner = owner, .owes = ActWatch::Owes(), .casting = casting, .ms = now, .session = state.session, .level = state.level});
+	switch (turn.what) {
+	case Turn::Do::Nothing: return;
+	case Turn::Do::CutFight:
+		MovementService::End("a key that walks", false);
 		return;
-	}
-	const bool pressed = (key == Key::Toward ? g_pressed.toward : g_pressed.away) || g_late == key;
-	if (ours && !pressed && key == g_doing) return;
-	// Something else has the character, pressed after this key: it is waited for.
-	if (!pressed && !ours && mode != Mode::Idle) return;
-	if (wait && !ours) {
-		// An order to walk is lost in the middle of a cast; a fight would go on casting.
-		if (pressed) g_late = key;
-		if (pressed && mode == Mode::Fight) MovementService::End("a key that walks", false);
+	case Turn::Do::LetGo:
+		MovementService::End("the key that walks came up", false);
+		Stand();
 		return;
+	case Turn::Do::Take: break;
 	}
-	g_late = Key::None;
-	if (!MovementService::Ready()) { g_keys.Drop(); return; }
-	if (pressed) ActWatch::Cancel("player took over");
-	// What was walking is still on its last order: standing still means stopping it.
-	g_moving = g_moving || (mode != Mode::Idle);
+	if (!MovementService::Ready()) { Drop(); return; }
+	if (turn.pressed) ActWatch::Cancel("player took over");
 	MovementService::End("a key that walks", false);
 	MovementService::StartSteer();
 	g_walk.Stop();
 	g_walker.Stop();
 	g_pad.reset(); // it may have been used meanwhile
-	if (pressed || key != g_doing || g_session != state.session || g_level != state.level) Begin(key);
-	g_doing = key;
-	g_session = state.session;
-	g_level = state.level;
+	if (turn.begin) Begin(g_hold.Doing());
 }
 
 void Look(const Lifecycle& state, uint64_t now) {
-	if (g_doing == Key::Toward) Toward(state, now);
-	else if (g_doing == Key::Away) Away(state, now);
+	if (g_hold.Doing() == Key::Toward) Toward(state, now);
+	else if (g_hold.Doing() == Key::Away) Away(state, now);
 }
 
 void Drop() {
-	g_keys.Drop();
+	g_hold.Drop();
 	g_tryUntil = 0;
-	g_late = Key::None;
-	g_moving = false; // who drops it has stopped the character
 }
+bool GaveBack() { return g_hold.GaveBack(); }
 void Try(Command hold) { g_try = hold; }
 
 std::optional<Position> AwayWay(const Lifecycle& state, const Scene& scene) {
 	auto watch = g_watch;
-	if (g_doing != Key::Away) watch.Clear();
+	if (g_hold.Doing() != Key::Away) watch.Clear();
 	Threats(scene, watch, GetTickCount64());
 	auto foes = watch.Foes();
 	if (foes.empty()) {
@@ -411,7 +367,7 @@ std::optional<Position> AwayWay(const Lifecycle& state, const Scene& scene) {
 		if (!target || target->loss != CurrentTarget::Loss::None || !target->placed) return std::nullopt;
 		foes = {{target->entity.id, target->entity.position, true}};
 	}
-	const auto way = BackAway::Choose(GroundOf(state, scene), foes, watch.Beyond(), g_doing == Key::Away ? g_course.Last() : nullptr);
+	const auto way = BackAway::Choose(GroundOf(state, scene), foes, watch.Beyond(), g_hold.Doing() == Key::Away ? g_course.Last() : nullptr);
 	return way ? way->heading : BackAway::Clear(scene.world.player, foes);
 }
 
@@ -421,9 +377,7 @@ void Reset() noexcept {
 	Drop();
 	g_try = Command::None;
 	g_arrows = {};
-	g_pressed = {};
-	g_doing = Key::None;
-	g_moving = false;
+	g_hold.Leave();
 	g_walk.Stop();
 	g_walker.Stop();
 	g_watch.Clear();

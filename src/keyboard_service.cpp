@@ -421,7 +421,7 @@ void Tick(const D2RL::PluginContext* context) {
 	default: break;
 	}
 
-	SteerService::Take(state, SkillKeyService::Busy());
+	SteerService::Take(state, SkillKeyService::Busy(), now);
 	MovementService::WalkOn(state, now);
 	if (!MovementService::Due(now)) return;
 	switch (MovementService::CurrentMode()) {

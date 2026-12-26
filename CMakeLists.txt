@@ -300,6 +300,7 @@ add_library(d2r-access SHARED
 	src/act_watch.cpp
 	src/act_outcome.cpp
 	src/walk_leg.cpp
+	src/steer_hold.cpp
 	src/steer_service.cpp
 	src/back_away.cpp
 	src/walk_orders.cpp
@@ -830,6 +831,9 @@ if(BUILD_TESTING)
 	add_test(NAME act-outcome COMMAND act-outcome-tests)
 	d2r_test(steer-keys-tests tests/steer_keys_tests.cpp)
 	add_test(NAME steer-keys COMMAND steer-keys-tests)
+	# What a held W or S keeps between updates, sequence by sequence.
+	d2r_test(steer-hold-tests tests/steer_hold_tests.cpp src/steer_hold.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp)
+	add_test(NAME steer-hold COMMAND steer-hold-tests)
 	# Where S backs away to, and that it holds steady: whole chases on small maps.
 	d2r_test(back-away-tests tests/back_away_tests.cpp src/back_away.cpp src/auto_walk.cpp src/beacon.cpp src/combat_target.cpp src/entity_radar.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/spoken_direction.cpp)
 	add_test(NAME back-away COMMAND back-away-tests)

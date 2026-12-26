@@ -71,6 +71,7 @@ struct Press {
 };
 Press g_press;
 SkillTurns::Turns g_turns;
+bool g_cut = false; // a key that walks took the character from a held one, and has yet to give it back
 
 struct Now { // what an update reads once
 	uint64_t ms = 0;
@@ -119,6 +120,7 @@ void Start(const Play::HeldPress& key, bool resumed) {
 	if (MovementService::CurrentMode() == Mode::Fight) MovementService::End("another skill key", true);
 	g_press = {.key = key, .slot = Play::SkillSlot(key.command), .resumed = resumed, .since = g_now.ms, .refusals = ActWatch::Refusals()};
 	if (!resumed) g_turns.Pressed(g_press.slot);
+	g_cut = false;
 	g_phase = Phase::Selecting;
 	g_plan.Begin(g_now.ms);
 	(void)TeleportProbe::TakeStill();
@@ -254,7 +256,7 @@ void Step(const Lifecycle& state, const Play::Requests& requests, Position headi
 		if (MovementService::CurrentMode() != Mode::Fight || CombatService::StrikingOwn()) {
 			// A key that walks gives the character back when it comes up; anything else has ended this.
 			const auto last = requests.Latest();
-			if (last && Play::SkillSlot(last->command) < 0) g_phase = Phase::Idle;
+			if (last && Play::SkillSlot(last->command) < 0) { g_phase = Phase::Idle; g_cut = true; }
 			else Finish();
 			return;
 		}
@@ -281,6 +283,7 @@ void Clear() noexcept {
 	g_gate.Clear();
 	g_phase = Phase::Idle;
 	g_turns.Drop();
+	g_cut = false;
 	g_seenStrike = CombatService::LastStrike();
 }
 
@@ -288,6 +291,7 @@ void Drop() {
 	g_plan.Cancel();
 	g_phase = Phase::Idle;
 	g_turns.Drop();
+	g_cut = false;
 }
 
 void Tick(const Lifecycle& state, Play::Requests& requests, Position heading, uint64_t now) {
@@ -306,9 +310,10 @@ void Tick(const Lifecycle& state, Play::Requests& requests, Position heading, ui
 		GiveBack(false);
 		return;
 	}
+	if (SteerService::GaveBack()) g_cut = false;
 	if (begun) {
 		Start(*begun, false);
-	} else if (g_phase == Phase::Idle && !g_gate.Shut()) {
+	} else if (g_phase == Phase::Idle && !g_gate.Shut() && !g_cut) {
 		// The key pressed before the one that came up has the character again.
 		if (const auto next = g_turns.Next(requests.Latest())) Start(*next, true);
 	}

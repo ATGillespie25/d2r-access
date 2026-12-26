@@ -37,7 +37,8 @@ void Release(const Lifecycle& state, uint64_t now);
 void Strike(const EntityRadar::Entity& enemy, bool inPlace, bool named, uint64_t now);
 // One blow is on its way, walking up included: an arrow pressed ends it. One struck in place walks nowhere.
 bool WalkingUp();
-// The blow on its way is Strike's.
+// One blow is on its way; the other, whether it is Strike's.
+bool Striking();
 bool StrikingOwn();
 // When the game was last given a strike, as GetTickCount64 counts; 0 for never.
 uint64_t LastStrike();
