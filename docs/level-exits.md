@@ -209,7 +209,8 @@ gate, the way on:
   back in: neither ended nor parked. Through the gate, or arrived at it, guidance ends.
 - **Shift+Home.** A walk across into the Gate says no "arrived" and goes on to the gate once its exit
   is read (`[keyboard] walk on to`, "Outer Cloister"); a walk stepping out onto Tamoe goes
-  on to the way back in.
+  on to the way back in. Stopping, the arrows, a menu, another order or a border not got across ends it: a crossing
+  made later by hand sets nothing out (`CarriedWalk`, `src/carried_walk.*`).
 - **The scanner** measures the entry to the crossing before the gate, a few steps short of the gate
   itself: a place outside the level would fall to the reach filter.
 - From the Cloister the Gate is an ordinary area: its exit ends there, and the Gate's Tamoe exit
@@ -219,7 +220,7 @@ gate, the way on:
 (Tamoe's Vis0-7 name only the Pit) and the Gate's Vis1 names the Cloister as every walked join does.
 So the levels are named, Id and Levels.txt Name, in `pass_through.cpp`.
 
-Tests: `pass-through-tests`, `zone-transitions-tests`, `beacon-service-tests` (into the Gate and back
+Tests: `pass-through-tests`, `carried-walk-tests`, `zone-transitions-tests`, `beacon-service-tests` (into the Gate and back
 out, through the gate). **Unverified live:** the two placements of the monastery in Tamoe, which
 crossing loads first coming from either side, whether the Gate's strip and Tamoe's ground meet along
 the border, and the gate's inner door (if it is a door object, the Cloister exit stays at the door,

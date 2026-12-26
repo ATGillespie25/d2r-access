@@ -22,6 +22,8 @@ void Reset();
 void CancelAfterFault(bool halt) noexcept;
 
 Mode CurrentMode();
+// Something has the character, or a walk is about to go on past a level only passed through.
+bool Underway();
 // Ends what is under way; `halt` also stops the character where it stands.
 void End(const char* reason, bool halt);
 // A fight has the character from here on: its steps are CombatService's, in the mode's turn (Due).
@@ -46,7 +48,7 @@ void Approach(const Lifecycle& state, const EntityRadar::Entity enemy);
 void BeginRetreat(const Lifecycle& state);
 
 // ---- every update, in this order ----
-void CarryWalk(const Lifecycle& state, uint64_t now); // at a level change, before EnterLevel
+void CarryWalk(const Lifecycle& state, uint64_t now); // at a level change, before EnterLevel: ends what was under way
 void EnterLevel();
 void Sweep(const Lifecycle& state, uint64_t now);
 void Sent(const Lifecycle& state, uint64_t now);
