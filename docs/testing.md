@@ -31,7 +31,7 @@ The next build without `-GameDir` goes back to the real game folder.
 
 - The suites are standalone executables under `tests/` and do not need a running game.
 - Each is declared in `CMakeLists.txt` with `d2r_test` and `add_test`. A test links only the sources it lists, so it can stub the rest; keep game access behind those seams and the policy testable.
-- Each test has a 60-second limit. `quest-service` alone takes around 20 seconds, so do not lower it much.
+- Each test has a 60-second limit. `quest-service-eclipse` waits out a real 10 seconds, so keep the limit well above that. `quest-service` has one test per scene; `-Filter quest-service` runs them all.
 - A passing suite shows the policy is right, not that a native read matches the live game or that a cue can be understood by ear. Those need a live check.
 
 ## Logs

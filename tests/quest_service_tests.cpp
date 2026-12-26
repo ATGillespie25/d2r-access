@@ -113,17 +113,58 @@ void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {}
 void Warn(const D2RL::PluginContext*, const char*) noexcept {}
 }
 
-int main() {
+// Each scene sets up its own state and CMakeLists.txt runs each as its own test, in parallel;
+// with no argument they all run in turn. Add a new scene to both lists.
+namespace {
+// Puts the fakes and the service's switches back as a fresh process has them.
+void Fresh() {
+	QuestService::Unregister();
+	listeners.clear(); speech.clear(); panels.clear();
+	interrupted = ownsSpeech = visible = dark = false;
+	available = serviceAvailable = true;
+	heldUntil = 0; removed = 0; failRegistration = -1; act = 0; panel = 0;
+	ui = RadarUi::State::Playing;
+	longText = "Monstruos restantes: 3";
 	Strings::Select(Strings::Language::esES);
+}
+void InGame() {
+	Fresh();
+	if (!QuestService::Register(&context)) { std::cerr << "FAIL: scene setup cannot register\n"; std::exit(1); }
+	Event(K::GameJoined); Event(K::LocalPlayerReady);
+}
+// In a game whose journal panel has been read once, silently. The first tick samples the game
+// with no panel yet.
+void WithJournal() {
+	InGame(); Tick();
+	panel = 1; Wait(); Check(speech.empty(), "the first readable objective becomes a silent baseline");
+}
+
+void Registration() {
+	Fresh();
 	Check(QuestService::Register(&context) && listeners.size() == 5, "quest service registers game lifecycle, level and completion events");
 	QuestService::Note("SetQuestAlert"); Wait(); Check(speech.empty(), "front-end quest traffic stays silent");
-	Event(K::GameJoined); Event(K::LocalPlayerReady);
+	QuestService::Unregister(); Check(removed == 5, "all lifecycle subscriptions are released");
+	// The count of releases carries on from above.
+	listeners.clear(); failRegistration = 2;
+	Check(!QuestService::Register(&context) && removed == 7, "partial registration cleans up successful subscriptions");
+	listeners.clear(); failRegistration = -1; serviceAvailable = false;
+	Check(!QuestService::Register(&context), "missing lifecycle service fails gracefully");
+}
+void Fallback() {
+	InGame();
 	QuestService::Note("SetQuestAlert"); QuestService::Note("QuestUpdate");
 	ui = RadarUi::State::Dialogue; Wait(); Check(speech.empty(), "dialogue holds a real quest update");
 	ui = RadarUi::State::Playing; Tick();
 	Check(speech.size() == 1 && speech.back() == Strings::Current().questUpdated && !interrupted, "one localized fallback is spoken without interrupt when no panel exists");
-	speech.clear(); QuestService::Note("SelectQuest"); QuestService::Note("SelectTab"); Wait();
+}
+void Navigation() {
+	InGame();
+	QuestService::Note("SelectQuest"); QuestService::Note("SelectTab"); Wait();
 	Check(speech.empty(), "ordinary journal navigation never creates an update alert");
+}
+// One sequence: rejected events must leave the record free, and the repeat must be that record.
+void Completion() {
+	InGame();
 	Event(K::QuestCompleted, 99); Event(K::QuestCompleted, 42, 99); Wait();
 	Check(speech.empty(), "foreign players and sessions are rejected");
 	Event(K::QuestCompleted); ownsSpeech = true; Wait();
@@ -131,22 +172,36 @@ int main() {
 	ownsSpeech = false; Tick();
 	Check(speech.size() == 1 && speech.back() == Strings::Current().questGoalDone && !interrupted, "SDK primary goal completion has its own announcement");
 	speech.clear(); Event(K::QuestCompleted); Wait(); Check(speech.empty(), "completion records are diff-gated");
-	panel = 1; Wait(); Check(speech.empty(), "the first readable objective becomes a silent baseline");
+}
+// One sequence: each step is a change against what the step before left in the journal.
+void Journal() {
+	WithJournal();
 	longText = "Monstruos restantes: 2"; Wait();
 	Check(speech.size() == 1 && speech.back() == "El Cubil del Mal. Monstruos restantes: 2", "native text changes reach the real speech service wiring");
 	speech.clear(); visible = true; panels = {"QuestLogPanelExpansion"}; QuestService::Note("SelectQuest");
 	longText = "Monstruos restantes: 1"; Wait(); Check(speech.empty(), "the open journal is left to its UI reader");
 	visible = false; panels.clear(); QuestService::Note("Close"); Wait(); Check(speech.empty(), "closing the journal does not replay its text");
+}
+// One sequence: the switch stays as the command before left it.
+void Toggle() {
+	WithJournal();
 	Check(Command("off") == D2RL::ConsoleCommandResult::Handled && speech.back() == Strings::Current().questAlertsDisabled, "announcements can be disabled");
 	speech.clear(); QuestService::Note("QuestUpdate"); Wait(); Check(speech.empty(), "disabled announcements do not accumulate");
 	Command("on"); Check(speech.back() == Strings::Current().questAlertsEnabled, "announcements can be reenabled"); speech.clear();
 	Check(Command("invalid") == D2RL::ConsoleCommandResult::InvalidArguments, "unknown console actions are rejected");
-	Wait(); speech.clear();
+}
+void Seals() {
+	InGame();
 	QuestSeals::Observe(1, 2, false); QuestSeals::Observe(1, 2, true); ownsSpeech = true; Tick();
 	Check(speech.empty(), "a seal's opening waits while the UI reader has the speech");
 	ownsSpeech = false; Tick();
 	Check(speech.size() == 1 && speech.back() == QuestSeals::LeftText(4, Strings::Current()) && !interrupted, "an opened seal says how many are left");
 	speech.clear(); Tick(); Check(speech.empty(), "one opening is said once");
+}
+// One sequence: the fall follows a darkness that came with the act and lifted, in the same act.
+// Its wait of EclipseWatch::ActSettleMs is the game's own timing and sets this scene's length.
+void Eclipse() {
+	InGame();
 	Level(40); act = 1; Tick(); dark = true; Tick(); // Lut Gholein: a game joined while the quest runs
 	Check(speech.empty(), "the darkness arriving with the act is not the eclipse falling");
 	Check(QuestService::Eclipsed(41) && !QuestService::Eclipsed(75), "while it is dark Act II's area descriptions say the eclipse");
@@ -160,17 +215,37 @@ int main() {
 		"the eclipse cuts in and nothing cuts it off while it is said (a tester, 2026-10-28)");
 	speech.clear(); Tick(); Check(speech.empty(), "the eclipse is said once");
 	act = 0; Check(!QuestService::Eclipsed(44), "outside a game there is no eclipse to tell"); act = 1;
+}
+// The watch alone, on a clock the test hands it.
+void EclipseTiming() {
 	EclipseWatch::Watch watch;
 	constexpr uint64_t Settled = EclipseWatch::ActSettleMs;
 	Check(!watch.Update(0, 1, false) && !watch.Update(Settled - 1, 1, true), "a rise just after the act loads is not a fall");
 	Check(!watch.Update(Settled, 1, false) && watch.Update(Settled + 1, 1, true), "a rise later on is");
 	Check(!watch.Update(Settled + 2, 1, true), "and it falls once");
 	Check(!watch.Update(Settled + 3, 2, false) && !watch.Update(Settled + 4, 2, true), "another act's load starts the wait again");
+}
+void Leaving() {
+	InGame();
 	QuestService::Note("QuestUpdate"); Event(K::GameLeft); Wait(); Check(speech.empty(), "leaving the game discards pending announcements");
-	QuestService::Unregister(); Check(removed == 5, "all lifecycle subscriptions are released");
-	listeners.clear(); failRegistration = 2;
-	Check(!QuestService::Register(&context) && removed == 7, "partial registration cleans up successful subscriptions");
-	listeners.clear(); failRegistration = -1; serviceAvailable = false;
-	Check(!QuestService::Register(&context), "missing lifecycle service fails gracefully");
+}
+
+struct Scene { std::string_view name; void (*run)(); };
+constexpr Scene Scenes[] = {
+	{"registration", Registration}, {"fallback", Fallback}, {"navigation", Navigation},
+	{"completion", Completion}, {"journal", Journal}, {"toggle", Toggle}, {"seals", Seals},
+	{"eclipse", Eclipse}, {"eclipse-timing", EclipseTiming}, {"leaving", Leaving},
+};
+}
+
+int main(int argc, char** argv) {
+	const std::string_view wanted = argc > 1 ? argv[1] : "";
+	bool ran = false;
+	for (const auto& scene : Scenes) {
+		if (argc > 1 && scene.name != wanted) continue;
+		scene.run();
+		ran = true;
+	}
+	if (argc > 2 || !ran) { std::cerr << "FAIL: expected no argument or one scene name\n"; return 1; }
 	Passed();
 }
