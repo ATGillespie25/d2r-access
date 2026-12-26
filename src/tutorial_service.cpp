@@ -932,11 +932,14 @@ void Browse(Command command) {
 // "Next message", which also leaves a lesson: nothing the tutorial waits for can hold the player.
 void Next(uint64_t now) {
 	if (!g_active) { Browse(Command::Next); return; }
-	switch (Tutorial::OnNext(g_history.AtNewest(), !g_queue.empty(), g_guide.Finished())) {
-	case Tutorial::Forward::Browse: Browse(Command::Next); break;
-	case Tutorial::Forward::Hurry: g_due = now; g_hurry = true; break;
-	case Tutorial::Forward::Leave: Advance(false); break;
-	}
+	const auto forward = Tutorial::OnNext(g_history.AtNewest(), !g_queue.empty(), g_guide.Finished());
+	if (forward == Tutorial::Forward::Browse) { Browse(Command::Next); return; }
+	// The message being said is done with, and the next would wait behind it.
+	ScreenReader::Stop();
+	g_speechEnd = now;
+	if (forward == Tutorial::Forward::Leave) { Advance(false); return; }
+	g_due = now;
+	g_hurry = true;
 }
 
 // The settings list says the change itself; on, the next poll decides again.
