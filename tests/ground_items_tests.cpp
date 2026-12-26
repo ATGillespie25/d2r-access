@@ -353,7 +353,7 @@ int main() {
 		"a format that names the base as noun is trusted");
 	Check(GroundItemText::RepairSuffixOnlyName("Mace of Flame", SuffixOnlyEn) == "Mace of Flame", "headerless formats are trusted");
 	Check(GroundItemText::RepairSuffixOnlyName("de llamas [fs]Maza", "") == "de llamas [fs]Maza", "an unresolved format repairs nothing");
-	Check(GroundItemText::Describe("Hacha", 7, 0) == "Hacha, único", "Spanish equipment readout uses actual quality");
+	Check(GroundItemText::Describe("Hacha", 7, 0) == "único, Hacha", "Spanish equipment readout uses actual quality");
 	Check(GroundItemText::Describe("Oro", 2, 37) == "Oro", "a gold pile is named alone: its amount is said once picked up");
 	{
 		GroundItems::Purse purse;
@@ -366,7 +366,7 @@ int main() {
 	Check(GroundItemText::Describe("Poción", 2, 0) == "Poción", "ordinary consumables stay concise");
 	Check(GroundItemText::Describe("", 4, 0).empty(), "missing names never become a quality-only announcement");
 	Strings::Select(Strings::Language::enUS);
-	Check(GroundItemText::Describe("Axe", 4, 0) == "Axe, magic", "English quality is available");
+	Check(GroundItemText::Describe("Axe", 4, 0) == "magic, Axe", "English quality is available");
 	{
 		using namespace GroundItemText;
 		Check(IsSilver(2, FlagSocketed) && IsSilver(2, FlagEthereal) && IsSilver(1, FlagSocketed) && IsSilver(3, FlagEthereal), "socketed or ethereal white qualities are gray");
@@ -375,13 +375,13 @@ int main() {
 			Check(!IsSilver(q, FlagSocketed | FlagEthereal), "magic and better keep their own colour");
 		Check(!IsSilver(2, FlagSocketed | FlagBroken) && !IsSilver(2, FlagSocketed | FlagRuneword), "broken is red and a runeword is not silver");
 		Check(Describe("Leather Armor", 2, 0, FlagEthereal) == "Leather Armor, silver", "silver is the colour word only");
-		Check(Describe("Leather Armor", 4, 0, FlagEthereal) == "Leather Armor, magic", "a magic item is not silver");
+		Check(Describe("Leather Armor", 4, 0, FlagEthereal) == "magic, Leather Armor", "a magic item is not silver");
 		Check(Describe("Leather Armor", 3, 0, FlagSocketed) == "Leather Armor, superior, silver", "superior keeps its word");
 		SetSilverEnabled(false);
 		Check(Describe("Leather Armor", 2, 0, FlagEthereal) == "Leather Armor", "the switch silences it");
 		SetSilverEnabled(true);
 		Check(Describe("Gnarled Staff", 2, 0, FlagSocketed, {52, 2}) == "Gnarled Staff, silver, 52, Sockets: 2", "the level, then the sockets, follow the colour");
-		Check(Describe("Ring", 4, 0, 0, {30, 0}) == "Ring, magic, 30", "the level alone");
+		Check(Describe("Ring", 4, 0, 0, {30, 0}) == "magic, Ring, 30", "the level alone");
 		Check(Describe("Staff", 2, 0, FlagSocketed, {0, 3}) == "Staff, silver, Sockets: 3", "the sockets alone");
 		Check(Describe("Staff", 2, 0, 0, {}) == "Staff", "no numbers, nothing added");
 		Check(Describe("Gold", 2, 37, 0, {52, 2}) == "Gold", "a gold pile stays its name");

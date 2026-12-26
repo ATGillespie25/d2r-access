@@ -41,7 +41,8 @@ EntityRadar::Settings g_settings;
 NpcProximity::Settings g_npcSettings;
 NpcProximity::Tracker g_npcTracker;
 TargetSight::Settings g_sightSettings;
-bool g_supported = false, g_units = false, g_npcEnabled = true;
+// Naming whoever comes near is off: the jump to townsfolk says it when it is wanted.
+bool g_supported = false, g_units = false, g_npcEnabled = false;
 int g_revision = 0;
 uint64_t g_npcNextPoll = 0;
 // One world + unit read serves every label asked about in the same handful of
@@ -105,7 +106,7 @@ bool Playing(const Lifecycle& state) {
 // memory across those gaps so nothing repeats when they end.
 void Proximity(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now, bool uiOwnsSpeech) {
 	// The tutorial's words first: the NPC is named once they are over (the user, 2026-10-21).
-	if (!g_npcEnabled || !g_units || uiOwnsSpeech || Tutorial::Busy() || now < g_npcNextPoll) return;
+	if (!g_units || uiOwnsSpeech || Tutorial::Busy() || now < g_npcNextPoll) return;
 	g_npcNextPoll = now + g_npcSettings.intervalMs;
 	if (!Playing(state)) return;
 	Radar::World world;
@@ -122,7 +123,9 @@ void Proximity(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	const auto text = NpcProximity::Describe(*announcement, g_settings, Strings::Current());
 	AsyncLog::InfoF(context, "[npc] position=%.0f,%.0f id=%u at=%.0f,%.0f distance=%.1f text=%s", world.player.x, world.player.y,
 		announcement->entity.id, announcement->entity.position.x, announcement->entity.position.y, announcement->distance, text.c_str());
-	ScreenReader::Tell(text, {"townsfolk", {0}}); // the nearest now: directions to the one before are stale
+	// A quest mark rings all the same: nothing else tells of one that was there on arrival.
+	if (!g_npcEnabled) ScreenReader::Withhold(text, "townsfolk", "switched off");
+	else ScreenReader::Tell(text, {"townsfolk", {0}}); // the nearest now: directions to the one before are stale
 	if (announcement->entity.npcAlert) EntityCueService::PlayNpcAlert();
 }
 }
@@ -250,7 +253,7 @@ void Unregister() {
 	g_npcTracker.Reset();
 	{ std::lock_guard lock(g_mutex); g_state = {}; }
 	g_lifecycle = nullptr; g_input = nullptr; g_context = nullptr;
-	g_supported = g_units = false; g_npcEnabled = true;
+	g_supported = g_units = g_npcEnabled = false;
 	g_revision = 0; g_command = Command::None; g_npcNextPoll = 0;
 	g_settings = {}; g_npcSettings = {}; g_sightSettings = {}; g_sight = {};
 }

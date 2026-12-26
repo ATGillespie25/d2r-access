@@ -19,6 +19,7 @@
 #include "footsteps.h"
 #include "game_text_reader.h"
 #include "grid_edge_service.h"
+#include "drops.h"
 #include "ground_item_service.h"
 #include "ground_item_text.h"
 #include "ground_items.h"
@@ -351,6 +352,18 @@ SettingsList::Entry LootEquipment() {
 	return entry;
 }
 
+// The least equipment quality said as it lands.
+SettingsList::Entry DropSpeech() {
+	static_assert(Strings::DropSpeechCount == static_cast<size_t>(Drops::Level::Count), "a phrase for every drop speech level");
+	SettingsList::Entry entry;
+	entry.key = "drop-speech";
+	entry.levels = static_cast<int>(Drops::Level::Count);
+	entry.level = GroundItemService::DropSpeech;
+	entry.setLevel = GroundItemService::SetDropSpeech;
+	entry.sayLevel = [](int level) { return std::string(Strings::Current().dropSpeech[static_cast<size_t>(level)]); };
+	return entry;
+}
+
 // How far one kind of news may push past other speech: "Status effects ending: cuts in" (speech_priority.h).
 SettingsList::Entry Priority(const char* key, SpeechPriority::Kind kind) {
 	SettingsList::Entry entry;
@@ -513,6 +526,8 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{MapSurveyService::CountedMonsters, MapSurveyService::SetCountedMonsters, phrase(&T::countedMonstersOn, &T::countedMonstersOff), false, "counted-monsters"},
 	}});
 	groups.push_back({GroupName(G::Items), {
+		DropSpeech(),
+		{GroundItemService::GoldSpeech, GroundItemService::SetGoldSpeech, phrase(&T::goldSpeechOn, &T::goldSpeechOff), false, "gold-speech"},
 		{item(Item::Speech), setItem(Item::Speech), [](bool on) { return std::string(GroundItemText::Enabled(on)); }, true, "item-speech"},
 		{GroundItemText::SilverEnabled, GroundItemText::SetSilverEnabled, phrase(&T::silverItemsOn, &T::silverItemsOff), true, "silver-items"},
 		{AutoDetail::Enabled, AutoDetail::SetEnabled, phrase(&T::autoDetailEnabled, &T::autoDetailDisabled), true, "auto-detail"},

@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "belt_reader.h"
 #include "equip_attempt.h"
+#include "ground_item_text.h"
 #include "input_direction.h"
 #include "inventory_cursor.h"
 #include "inventory_place.h"
@@ -43,10 +44,7 @@ std::atomic<bool> g_handSpeech{true};
 
 // A table name with its quality: what an item is called when no tooltip names it.
 std::string TableName(const std::string& base, uint32_t quality) {
-	const auto& qualities = Strings::Current().itemQualities;
-	std::string name = base;
-	if (quality < qualities.size()) Append(name, qualities[quality]);
-	return name;
+	return GroundItemText::WithQuality(base, quality, Strings::Current());
 }
 
 // The item the game handed back: the one just under the focus, or one of its own.

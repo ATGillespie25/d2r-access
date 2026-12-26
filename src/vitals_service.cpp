@@ -290,7 +290,7 @@ void AnnounceEffects(const D2RL::PluginContext* context, const StatusEffects::Ch
 		AsyncLog::InfoF(context, "[vitals] effect began -> \"%s\"", started.c_str());
 		SpeechPriority::Say(SpeechPriority::Kind::StatusBegins, started, true);
 	}
-	if (!ended.empty() && !g_statusEnds) AsyncLog::InfoF(context, "[speech] silent, switched off, status ends: %s", ended.c_str());
+	if (!ended.empty() && !g_statusEnds) ScreenReader::Withhold(ended, "status ends", "switched off");
 	else if (!ended.empty()) {
 		AsyncLog::InfoF(context, "[vitals] effect ended -> \"%s\"", ended.c_str());
 		SpeechPriority::Say(SpeechPriority::Kind::StatusEnds, ended);
