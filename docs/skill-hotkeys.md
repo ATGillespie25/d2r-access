@@ -49,7 +49,7 @@ So `ObserveQuick`, as the key goes down:
   and once the skill is in hand the mod sends the same `0x0D` the skill's key sends. MEASURED: `Skeleton: 1`
   from the key with the option on, and "Usable corpses nearby: 0" with none.
 - **Anything else** (a buff, Teleport): left to the game, at the pointer. A buff needs no aim;
-  **Teleport goes to the corner**; its A or W key aims it at the current target ([teleport](teleport.md)).
+  **Teleport goes to the corner**; in the left hand, A aims it at the current target ([teleport](teleport.md)).
 
 `[skill-hotkey] quick cast slot=.. skill=.. accepted=.. aimed=..` is logged for every press that
 arrives. No such line for a key means it did not reach the function.
@@ -60,8 +60,8 @@ tick share a thread (`thread=14132 ui_thread=14132`), so reading the world from 
 
 **Range.** The mod gives the game any enemy on screen, up to about 26 subtiles off, 35 in a corner,
 and checks neither the skill's range nor what stands between. The game walks up for a blow (measured
-above); what it does with a spell from too far or behind a wall is not measured. A and W differ:
-they walk up to 3 subtiles for a blow, or within 24 with a clear view for a shot or a spell
+above); what it does with a spell from too far or behind a wall is not measured. A differs:
+it walks up to 3 subtiles for a blow, or within 24 with a clear view for a shot or a spell
 (`MeleeReach`, `RangedReach`). A quick cast is one press: a kill is said
 at the next press, not as it happens, and a press that takes nobody (`after-kill-nearest` off, the
 enemy off the screen) leaves the game to cast at the parked pointer, as with no monster about.

@@ -27,7 +27,7 @@ An install that already existed keeps its old radar setting; turn it off with Ct
 
 Turn the loot filter off (LB on the controller) unless a step says otherwise.
 
-1. At load the log says `[keyboard] 59 of 59 keys registered`, and nothing about a key bound to something else.
+1. At load the log says `[keyboard] 62 of 62 keys registered`, and nothing about a key bound to something else.
 2. In the Rogue Encampment, press apostrophe several times. Each townsperson is named once, nearest first, as "Akara,
    up, 12"; past the last, "Start" and the nearest. Shift+apostrophe goes back, and past the first says "End". You never
    move.
@@ -84,6 +84,29 @@ The log's `[act]` line after each gives the sign that was read. Report every "Re
    too short there.
 9. Press F on a chest and at once an arrow, End or another F: nothing is said of the first.
 10. Use a well and a lever: "Arrived" and the name, unless something changed.
+
+## W and S
+
+Numbers to change when something sounds wrong are listed in [toward and away](back-away.md#to-tune-by-ear). Keep the log's
+`[steer]` lines.
+
+1. Choose a townsperson and hold W. You hear the name only if it wasn't just said, then "Arrived". Nobody is talked to. Let
+   go halfway another time: the character stops within a step or two, not at the old destination.
+2. Choose a way out and hold W. You stop beside it, still in the same area.
+3. Hold W at a monster that walks about, without attacking. After "Arrived" you stay with it and hear nothing more.
+4. With no target, press W, then S. "No target", then "No enemies". The game's skill list must not open with S, nor with
+   Shift+S, in play.
+5. Hold S with a few monsters close by. One direction is said at once and the distance grows (press Tab after). It must not
+   turn back and forth or stop and start. Hold it for ten seconds and count how often it speaks.
+6. Repeat in the Den of Evil with monsters behind you in a passage: it follows the passage. In a dead end it runs to the end and
+   says "Blocked" once.
+7. Let yourself be surrounded and hold S: "Blocked", once. When one dies and a gap opens, it leaves by it.
+8. Choose a champion or boss among its followers with Tab and hold S. It is the boss you get away from most.
+9. Run from monsters until they are gone, still holding S: "No enemies" about three seconds after the last left the screen.
+10. Hold S, press and hold an arrow, let the arrow go: S goes on. The same with W, and with S and then A: when A comes up, S goes on.
+11. Hold S and then Shift: it goes on. Open the inventory while holding S, and close it: nothing moves until S is pressed again.
+12. Repeat 1, 5 and 10 as a guest in a friend's game. Does the release still stop you soon enough?
+13. Is a monster that has not come on screen yet ever run into? Are 24 subtiles ahead enough, or too much?
 
 ## Directions are the arrow keys
 
