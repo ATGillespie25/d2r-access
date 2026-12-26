@@ -12,8 +12,9 @@
 //
 // In play:
 //   arrows            walk while held
-//   A                 fight with the left skill while held
-//                     (in a menu: left click / right click, keyboard_menu.h)
+//   Q E R A D G C V   cast the skill of the game's slots 1 to 8 at the current target; held, on and on.
+//                     Shift: without walking (skill_key_service.h). In a menu A and D click (keyboard_menu.h),
+//                     and in a list of skills Shift assigns (skill_assign_service.h)
 //   W / S             walk toward the current target / back away from the enemies while held
 //                     (steer_service.h)
 //   Tab H J K L ; '   the next monster, unexplored ground, dropped item, object, way out,
