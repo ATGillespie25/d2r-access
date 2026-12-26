@@ -133,6 +133,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		if (!g_pad && LevelMemory::PadWay(state, scene.world, goal, pad)) first = LevelMemory::PadThing(state, scene.entities, pad);
 		if (!first) { Over(Format(strings.walkNoRoute, Play::NameOf(goal).c_str())); return; }
 		g_pad = goal = *first;
+		g_walk.Stop();
 		border.reset();
 		reach = reachOf(goal);
 	}

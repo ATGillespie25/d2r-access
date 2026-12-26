@@ -60,7 +60,7 @@ void Hold::Begin() {
 	unreadSince_ = 0;
 	toward_.reset();
 	toName_ = false;
-	arrival_ = {};
+	goal_.reset();
 	fled_ = answered_ = saidRefused_ = false;
 	refusals_ = 0;
 	waitUntil_ = 0;
@@ -80,7 +80,7 @@ bool Hold::Follow(const Entity& target) {
 	toward_ = target;
 	if (another) {
 		toName_ = true;
-		arrival_ = {};
+		goal_.reset();
 		over_ = false;
 	}
 	return another;
@@ -88,7 +88,9 @@ bool Hold::Follow(const Entity& target) {
 
 bool Hold::Names() { return std::exchange(toName_, false); }
 
-SteerKeys::Arrival::Step Hold::Near(const Entity&, double distance, double reach) {
+SteerKeys::Arrival::Step Hold::Near(const Entity& goal, double distance, double reach) {
+	if (!goal_ || !CurrentTarget::Same(goal, *goal_)) arrival_ = {};
+	goal_ = goal;
 	const auto step = arrival_.Look(distance, reach);
 	if (step != SteerKeys::Arrival::Step::Walk) Seen(); // no walk follows that could still fail to read the ground
 	return step;

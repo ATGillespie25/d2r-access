@@ -69,7 +69,8 @@ public:
 	void Found(const Entity& target) { toward_ = target; } // the same one, as a fresh look has it
 	// Its name is still to be said: once for each.
 	bool Names();
-	// `goal`: what is walked up to now, the target or the teleport pad on the way to it.
+	// `goal`: what is walked up to now, the target or the teleport pad on the way to it. Arriving at
+	// each is told.
 	SteerKeys::Arrival::Step Near(const Entity& goal, double distance, double reach);
 
 	// ---- S ----
@@ -108,7 +109,8 @@ private:
 
 	std::optional<Entity> toward_; // the target as W set out for it
 	bool toName_ = false;
-	SteerKeys::Arrival arrival_;
+	std::optional<Entity> goal_;  // what is walked up to
+	SteerKeys::Arrival arrival_;  // at that
 
 	bool fled_ = false;       // this hold had enemies to get away from
 	bool answered_ = false, saidRefused_ = false;

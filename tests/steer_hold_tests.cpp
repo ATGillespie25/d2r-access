@@ -97,6 +97,14 @@ void Toward() {
 	hold.End();
 	Check(hold.Over() && hold.Follow(Thing(2)) && !hold.Over() && hold.Names(), "another one is walked to from then on");
 	Check(hold.Near(Thing(2), 2, 3) == Step::Arrived, "and arrived at");
+	// A teleport pad first, taken with the act key, W held all the while.
+	Hold across;
+	const auto pad = Thing(7, EntityRadar::Kind::Object, {60, 60});
+	across.Follow(Thing(3));
+	Check(across.Near(pad, 2, 3) == Step::Arrived && across.Near(pad, 2, 3) == Step::Stay, "the pad is arrived at");
+	Check(!across.Follow(Thing(3)) && across.Near(Thing(3), 30, 3) == Step::Walk && across.Near(Thing(3), 2, 3) == Step::Arrived,
+		"and past it the target");
+	Check(across.Near(Thing(3), 2, 3) == Step::Stay, "each once");
 }
 
 void Away() {
