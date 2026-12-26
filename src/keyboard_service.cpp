@@ -214,7 +214,7 @@ auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent
 	const auto& row = *static_cast<const KeyBindings::Row*>(userData);
 	const bool pressed = event->kind == D2RL::Input::ActionEventKind::Pressed;
 	const auto verdict = KeyBindings::Resolve(row, pressed, event->binding.modifier, Now());
-	if (verdict.hold == HoldChange::End) g_requests.Up(verdict.command);
+	if (verdict.hold == HoldChange::End) g_requests.Released(verdict.command, [](uint32_t key) { return Down(static_cast<int>(key)); });
 	if (!verdict.kept) {
 		if (pressed) TypingGuard::Stopped(row.key.id);
 		return D2RL::Input::ActionResult::Ignored;

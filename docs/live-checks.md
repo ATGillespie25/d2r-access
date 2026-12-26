@@ -105,7 +105,7 @@ Numbers to change when something sounds wrong are listed in [toward and away](ba
 9. Run from monsters until they are gone, still holding S: "No enemies" about three seconds after the last left the screen.
 10. Hold S, press and hold an arrow, let the arrow go: S goes on. The same with W, and with S and then a skill key: when that comes up, S goes on. Hold a skill key, then S, then an arrow, and let go of S and
     then of the arrow: the attack goes on.
-11. Hold S and then Shift: it goes on. Open the inventory while holding S, and close it: nothing moves until S is pressed again.
+11. Hold S and then Shift, and let go of Shift: it goes on without a stop or a second announcement. Let go of S: it stops. Open the inventory while holding S, and close it: nothing moves until S is pressed again.
     The character stands still as soon as it opens, not a screen farther on. The same when you switch to another window.
 12. Choose a way out and hold W. Beside it press F, W still held: only the new area's name is said, and you stand still. The
     same with S held: it goes on.

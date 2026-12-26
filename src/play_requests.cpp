@@ -53,6 +53,15 @@ void Requests::Up(Command command) {
 	stack_.Release(command);
 }
 
+void Requests::Released(Command command, bool (*down)(uint32_t key)) {
+	{
+		std::lock_guard lock(mutex_);
+		const Hold* const state = Of(command);
+		if (state && IsHold(command) && state->held && state->key && down(state->key)) return;
+	}
+	Up(command);
+}
+
 bool Requests::Held(Command command) const {
 	std::lock_guard lock(mutex_);
 	const Hold* const state = const_cast<Requests*>(this)->Of(command);
