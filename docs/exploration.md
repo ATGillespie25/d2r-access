@@ -74,7 +74,9 @@ Known, always as whole rooms:
 - what H and the scanner call explored: stood in, or drawn on the automap;
 - rooms any part of which was on the player's own screen this session, by the screen that fights use;
 - [friends' ground](#friends-ground);
-- the target's own room, or the room at the border it is crossed by, because the player was told of it;
+- the target's own room, or the room at the border it is crossed by, because the player was told of it. An unexplored room
+  that is the target itself is not: it counts as not seen yet until it is on screen, so the walk goes to its edge and only
+  there meets what closes it;
 - the room a known teleport pad leads to, one hop. Without it nothing past a pad could be explored;
 - every room of a town.
 
@@ -94,10 +96,15 @@ How a walk is held to it:
 - The limit is for fairness and must not strand anyone. If the rooms, the automap or the level's map can't be read, the
   walk goes as it does without the limit, and the log says why. That is so for about half a second after a level change.
 
-When there is no way, "No known way" is said and nobody moves. If exploring may help, the same utterance names an
+When the target is cut off, "No known way" is said and nobody moves. If exploring may help, the same utterance names an
 unexplored place, and the next H begins there. Whether it may help is judged with unknown ground as not seen yet, never on
 the raw map, or the answer would tell of walls nobody has seen. The place is the one nearest the target among those that H
-lists and that can be entered now. H lists the places to be entered now before the others and leaves none out.
+lists and that can be entered now. H lists the places to be entered now before the others and leaves none out. A room a
+walk was refused is neither the hint nor among H's first places until another room becomes known.
+
+A target behind a shut door, a barrel or a refused cell is not cut off: exploring elsewhere wouldn't help. The walk goes as
+near as it gets and says "Blocked", then what is in the way and where, if the unit there can be read. K and F open it.
+Rooms hidden from the walk are left out of the room graph too, so it is never led to the edge of unknown ground.
 
 Costs, timed on 2026-12-26 on synthetic open levels in a release build, best of seven. The two that matter are the
 copy, at most once a second, and the search, which takes the place of the one a walk made before.

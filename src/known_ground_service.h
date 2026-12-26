@@ -36,9 +36,10 @@ void Limit(const Play::Lifecycle& state, Radar::World& world, const Play::Errand
 // Rooms a walk was refused are left out until another room is known.
 // Nothing when walks are not limited: then every room is as good as another.
 std::optional<KnownGround::Ids> Enterable(const Play::Lifecycle& state, const Radar::World& world);
-// Says that a walk in `world` has no way to `target`, or to anywhere on `border`. Where unknown ground may
-// be all that is in the way, the unexplored place to enter nearest the target follows, and the next H names
-// it (JumpService::Suggest).
+// Says that a walk in `world` gets no way to `target`, or to anywhere on `border`. "No known way" is for one
+// cut off in that world; where unknown ground may be all that is in the way, the unexplored place to enter
+// nearest the target follows, and the next H names it (JumpService::Suggest). Else a door or a thing on
+// known ground is in the way: "Blocked", and what it is and where, when it can be told.
 void SayNoWay(const Play::Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target,
 	const std::optional<LevelRoute::Area>& border);
 

@@ -31,6 +31,32 @@ bool Reached(const Navigation::Grid& grid, Position place, int margin) {
 
 int main() {
 	{
+		// What is in the way: a shut door in the wall across the level, and an urn that merely stands about.
+		Level level;
+		constexpr uint16_t Door = 0x0800, Object = 0x0400;
+		const int wall = Left + 60, urn = Left + 30, middle = Top + 100;
+		level.Fill(wall, Top, wall, Top + Height - 1, Wall);
+		level.Fill(wall, middle - 2, wall, middle + 2, Door);
+		level.At(urn, middle) = Object;
+		const Position player{Left + 10.0, static_cast<double>(middle)}, goal{Left + 100.0, static_cast<double>(middle)};
+		const auto learnt = [&] {
+			LevelRoute::Memory memory;
+			Check(memory.Begin(1, 1, level.Rooms()), "fixture: the map begins");
+			(void)memory.Learn(level.Loaded(player, Down));
+			return memory;
+		};
+		const auto area = LevelRoute::Area::Around(goal, 1);
+		const auto door = LevelRoute::InTheWay(learnt(), player, area, 1);
+		Check(door && door->x == wall && std::abs(door->y - middle) <= 2, "the door is in the way, not the urn beside the way to it");
+		level.Fill(wall, middle - 2, wall, middle + 2, Object);
+		const auto barrels = LevelRoute::InTheWay(learnt(), player, area, 1);
+		Check(barrels && barrels->x == wall, "so is a row of barrels in a gap");
+		level.Fill(wall, middle - 2, wall, middle + 2, 0);
+		Check(!LevelRoute::InTheWay(learnt(), player, area, 1), "nothing is, once there is a way");
+		level.Fill(wall, middle - 2, wall, middle + 2, Wall);
+		Check(!LevelRoute::InTheWay(learnt(), player, area, 1), "nor where only a wall is");
+	}
+	{
 		// The level's rooms are built as the player goes: a map bounded by the
 		// list as it was keeps every later room Outside, where no way reaches --
 		// the player's report of 2026-10-20, where every further unexplored room

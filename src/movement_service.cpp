@@ -304,7 +304,7 @@ Progress Advance(const Lifecycle& state, const Scene& scene, const Entity& targe
 		route = Beacon::FindRoute(scene.world, destination, settings);
 		remaining = static_cast<double>(wayCells);
 	} else {
-		const auto guidance = BeaconNavigation::Prepare(scene.world, target.position, LevelMemory::Rooms(state), nullptr, margin, &scene.grid);
+		const auto guidance = BeaconNavigation::Prepare(scene.world, target.position, LevelMemory::Rooms(state, scene.world), nullptr, margin, &scene.grid);
 		if (!guidance.available) return Progress::Unreadable;
 		if (guidance.hasWaypoint) {
 			destination = guidance.waypoint;
@@ -404,7 +404,7 @@ bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char*
 			AsyncLog::InfoF(g_context, "[keyboard] walk: not begun, no way on foot from %.0f,%.0f to %s at %.0f,%.0f%s",
 				scene.world.player.x, scene.world.player.y, target.name.c_str(), leg.position.x, leg.position.y,
 				border ? ", no crossing known on its edge" : "");
-			KnownGroundService::SayNoWay(state, scene.world, target, border);
+			KnownGroundService::SayNoWay(state, scene.world, leg, border);
 			return false;
 		}
 		leg = *first;

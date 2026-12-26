@@ -58,6 +58,19 @@ uint64_t g_rememberedSession = 0, g_rememberedClock = 0;
 LevelRoute::Plan g_plan;
 // The map as a walk held to known ground has it (known_ground.h), for the worlds stamped with it.
 LevelRoute::View g_view;
+RoomGraph::Graph g_viewGraph; // the rooms not hidden in it
+uint64_t g_viewGraphOf = 0;   // the view, by its stamp
+}
+const RoomGraph::Graph* Rooms(const Lifecycle& state, const Radar::World& world) {
+	const auto* all = Rooms(state);
+	if (!all || !g_view.Of(world)) return all;
+	if (g_viewGraphOf != world.view) {
+		auto rooms = all->rooms;
+		std::erase_if(rooms, [](const auto& room) { return g_view.Hides(room.id); });
+		g_viewGraph = RoomGraph::Build(rooms);
+		g_viewGraphOf = world.view;
+	}
+	return g_viewGraph.Empty() ? nullptr : &g_viewGraph;
 }
 // The cells a walk takes for shut that the world as read does not: kept, so the
 // remembered map learns them as such whoever read the world.
@@ -237,6 +250,13 @@ std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const Entity& 
 bool CutOff(const Lifecycle& state, const Radar::World& world, const Entity& target, const std::optional<LevelRoute::Area>& border) {
 	const auto* reach = Reached(state, world);
 	return reach && CutOff(*reach, state, target, border);
+}
+std::optional<Radar::Position> InTheWay(const Lifecycle& state, const Radar::World& world, const Entity& target,
+	const std::optional<LevelRoute::Area>& border) {
+	const auto* map = Remember(state, world);
+	const auto goal = GoalOf(state, target, border);
+	if (!map || !goal) return std::nullopt;
+	return LevelRoute::InTheWay(*map, world.player, {goal->minX, goal->minY, goal->maxX - 1, goal->maxY - 1}, world.bodyPattern);
 }
 
 namespace {
@@ -430,6 +450,8 @@ void Reset() {
 	g_rememberedSession = 0;
 	g_plan.Clear();
 	g_view.Clear();
+	g_viewGraph = {};
+	g_viewGraphOf = 0;
 	g_reach = g_viewReach = g_padReach = g_viewPadReach = {};
 	g_context = nullptr;
 }

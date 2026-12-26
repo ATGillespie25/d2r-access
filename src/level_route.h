@@ -135,9 +135,9 @@ class Field {
 public:
 	// `margin`: the cells round the place that count as reaching it, since a
 	// thing's own cells carry its collision. `unseen` lets the way cross ground
-	// not seen yet, `doors` a shut door, for a way the player opens as they go.
+	// not seen yet, `doors` a shut door, for a way the player opens as they go, `things` a chest or a barrel.
 	Field(const Memory& memory, Position place, int margin, int bodyPattern, bool unseen, bool doors = false);
-	Field(const Memory& memory, const Area& goal, int bodyPattern, bool unseen, bool doors = false);
+	Field(const Memory& memory, const Area& goal, int bodyPattern, bool unseen, bool doors = false, bool things = false);
 	// The cells to walk from `from`, the last of them at the place. Empty when
 	// there is no way, and when `from` is at the place already. The cell stood
 	// on need not fit the body: the game never tests the cell a move starts from.
@@ -234,6 +234,10 @@ private:
 	std::vector<uint16_t> via_;
 	std::vector<Link> links_;
 };
+
+// The first cell of a shut door or a thing that has to give way for a way to `goal`: past the last ground
+// got to without opening or breaking any. None when there is no way even then, or there is one already.
+std::optional<Position> InTheWay(const Memory& memory, Position from, const Area& goal, int bodyPattern);
 
 // Where a walk along `path` heads now: its last cell before it leaves the floor
 // the game has loaded and the player can reach. From there on the game has

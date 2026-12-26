@@ -14,6 +14,7 @@
 #include "native_rooms.h"
 #include "native_world.h"
 #include "navigation_grid.h"
+#include "play_reach.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "terrain_service.h"
@@ -47,7 +48,7 @@ bool playing = true, roomsReadable = true, recordReadable = true;
 Position standing;
 std::vector<NativeRooms::Room> levelRooms = Level{}.Rooms(), explored;
 std::vector<CorpseMemory::Owner> roster;
-std::vector<Entity> loadedPlayers;
+std::vector<Entity> loadedPlayers, things;
 Level level;             // as the game has it, for what reads the world afresh
 std::string said;
 std::vector<MapSurvey::Landmark> places; // what H goes through
@@ -71,7 +72,10 @@ bool Read(uint32_t, uint64_t session, int id, World& world, Diagnostics*) {
 }
 }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
-namespace D2RAccess::Play { std::string NameOf(const Entity& entity) { return entity.name; } }
+namespace D2RAccess::Play {
+std::string NameOf(const Entity& entity) { return entity.name; }
+std::string Describe(const World&, const Entity& entity, int) { return entity.name + " there"; }
+}
 namespace D2RAccess::MapSurveyService { std::string Worded(const MapSurvey::Landmark& landmark) { return landmark.entity.name; } }
 namespace D2RAccess::JumpService {
 bool Unexplored(const Play::Lifecycle& state, std::vector<MapSurvey::Landmark>& found, KnownGround::Ids& enterable) {
@@ -102,6 +106,7 @@ size_t Containing(const std::vector<Room>& rooms, Position subtile) {
 }
 namespace D2RAccess::NativeEntities {
 bool ReadRosterCorpses(uint32_t, std::vector<CorpseMemory::Owner>& owners) { owners = roster; return true; }
+bool Read(uint32_t, uint64_t, std::vector<Entity>& output, bool, bool, bool, bool, bool) { output = things; return true; }
 bool ReadPlayersHere(uint32_t, int, std::vector<Entity>& players) { players = loadedPlayers; return true; }
 }
 namespace D2RAccess::TerrainService {
@@ -130,6 +135,7 @@ void NewGame(std::initializer_list<std::pair<int, int>> known) {
 	roomsReadable = recordReadable = true;
 	roster.clear();
 	loadedPlayers.clear();
+	things.clear();
 	explored.clear();
 	level = {};
 	places.clear();
@@ -328,6 +334,7 @@ void NoWayAndWhereToLook() {
 	// Walks not held to known ground say what they always did.
 	NewGame({});
 	ListEverywhere();
+	level.Fill(Left + 4 * RoomCells - 1, Top, Left + 4 * RoomCells - 1, Top + Height - 1, Wall);
 	Check(Refused(exit, true) == "No known way, Den", "a retreat gets no hint");
 	KnownGroundService::SetWalksUnseen(true);
 	Check(Refused(exit) == "No known way, Den", "nor does a walk over unexplored ground");
@@ -399,6 +406,69 @@ void RefusedRooms() {
 	Check(enterable().contains(id) && Refused(exit) == "No known way, Den. unexplored 2,0", "until other ground is known");
 }
 
+// The rooms two and three to the right, past a wall with a gap three cells wide, are explored; what lies below is not.
+void AShutDoor() {
+	const int wall = Left + 2 * RoomCells, gap = Top + RoomCells / 2;
+	const auto shut = [&](uint16_t with) {
+		NewGame({{0, 0}, {1, 0}, {2, 0}, {3, 0}});
+		ListEverywhere();
+		level.Fill(wall, Top, wall, Top + Height - 1, Wall);
+		level.Fill(wall, gap - 1, wall, gap + 1, with);
+	};
+	Entity exit = Thing(Middle(3, 0)), door = Thing({static_cast<double>(wall), static_cast<double>(gap)}, EntityRadar::Kind::Object);
+	exit.name = "Den";
+	door.name = "Door";
+	door.shutDoor = Generated::DoorSound::Wood;
+	door.doorSpan = 3;
+	Entity chest = door;
+	chest.name = "Chest";
+	chest.position.x -= 20;
+	shut(Radar::Collision::Door);
+	things = {chest, door};
+	World world = Loaded(level, Start);
+	KnownGroundService::Limit(play, world, Errand{&exit, &exit, false, true});
+	Check(world.view && !LevelMemory::CutOff(play, world, exit), "a shut door cuts nothing off");
+	const auto text = WalkInto(exit, 3, 0);
+	Check(text == "Blocked, Den. Door there" && !suggested, "the walk is blocked by the door, by name, and is sent to explore nowhere");
+	// The rooms not known do not draw the walk to their edge either.
+	const auto grid = Navigation::Build(world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+	const auto edge = [&](const RoomGraph::Graph& graph) {
+		return RoomGraph::ChooseSubGoal(graph, grid, NativeRooms::Containing(graph.rooms, Start), NativeRooms::Containing(graph.rooms, exit.position)).known;
+	};
+	Check(edge(*LevelMemory::Rooms(play)) && !edge(*LevelMemory::Rooms(play, world)), "nor is it led to the edge of unknown rooms");
+	const World raw = Loaded(level, Start);
+	Check(LevelMemory::Rooms(play, raw)->rooms.size() == levelRooms.size(), "a walk not limited may be led by every room");
+
+	// Chosen itself, the door is walked up to; opened, it lets the walk through.
+	standing = Start;
+	World toDoor = Loaded(level, Start);
+	KnownGroundService::Limit(play, toDoor, Errand{&door, &door, false, true});
+	Check(!LevelMemory::PlanWay(*LevelMemory::Remember(play, toDoor), Start, door.position, Play::Margin(door), toDoor.bodyPattern).path.empty(),
+		"the door can be walked to");
+	level.Fill(wall, gap - 1, wall, gap + 1, 0);
+	Check(WalkInto(exit, 3, 0).empty(), "once it is open the walk goes through");
+
+	shut(Radar::Collision::Object);
+	Entity barrel = door;
+	barrel.name = "Barrel";
+	barrel.shutDoor = {};
+	barrel.doorSpan = 0;
+	barrel.footprint = {3, 3};
+	things = {barrel};
+	Check(WalkInto(exit, 3, 0) == "Blocked, Den. Barrel there", "a barrel in the only gap is named as well");
+	things.clear();
+	Check(Refused(exit) == "Blocked, Den", "what cannot be told goes without a name, as ground the game refused");
+	things = {door};
+	things[0].secretDoor = true;
+	Check(Refused(exit) == "Blocked, Den", "and a secret door is not given away");
+	// The room behind a door is not taken for one no walk gets into.
+	const Entity room = Unexplored(3, 0).entity;
+	explored.pop_back();
+	things = {barrel};
+	Check(Refused(room).starts_with("Blocked, ") && KnownGroundService::Enterable(play, Loaded(level, Start))->contains(room.placeId),
+		"a room behind something named stays one to go to");
+}
+
 void Screens() {
 	NewGame({});
 	const Entity exit = Thing(Middle(4, 0));
@@ -450,6 +520,7 @@ int main() {
 	NoWayAndWhereToLook();
 	ARoomShutOnItsOwnSide();
 	RefusedRooms();
+	AShutDoor();
 	Screens();
 	Friends();
 	Passed();

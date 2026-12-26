@@ -13,6 +13,7 @@
 #include "native_entities.h"
 #include "native_world.h"
 #include "party_trail.h"
+#include "play_reach.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -23,6 +24,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <initializer_list>
 #include <iterator>
 #include <map>
@@ -177,6 +179,22 @@ void NoteRefused(const Lifecycle& state, Position player, uint64_t room) {
 	RefusedWith(state.level, ground.known).insert(room);
 }
 
+// The door, or what else can be opened or broken, that is in the way of a walk not cut off.
+std::optional<EntityRadar::Entity> InTheWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target,
+	const std::optional<LevelRoute::Area>& border) {
+	const auto spot = LevelMemory::InTheWay(state, world, target, border);
+	std::vector<EntityRadar::Entity> things;
+	if (!spot || !NativeEntities::Read(state.player, state.session, things)) return std::nullopt;
+	const auto away = [&](const EntityRadar::Entity& thing) { return std::max(std::abs(thing.position.x - spot->x), std::abs(thing.position.y - spot->y)); };
+	std::erase_if(things, [&](const EntityRadar::Entity& thing) {
+		// What the scanner never lists is not given away here either.
+		const bool stands = thing.immobile || (thing.kind == EntityRadar::Kind::Object && !thing.doorway && !thing.secretDoor);
+		return !stands || away(thing) > Play::Margin(thing);
+	});
+	const auto nearest = std::min_element(things.begin(), things.end(), [&](const auto& a, const auto& b) { return away(a) < away(b); });
+	return nearest == things.end() ? std::nullopt : std::optional(*nearest);
+}
+
 std::optional<Position> Standing() {
 	const auto state = NativeActions::ReadMoveState();
 	if (!state.read) return std::nullopt;
@@ -287,10 +305,17 @@ std::optional<Ids> Enterable(const Lifecycle& state, const Radar::World& world) 
 }
 
 void SayNoWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target, const std::optional<LevelRoute::Area>& border) {
-	std::string text = Play::Format(Strings::Current().walkNoRoute, Play::NameOf(target).c_str());
-	if (target.kind == EntityRadar::Kind::Room) NoteRefused(state, world.player, target.placeId);
+	const auto& strings = Strings::Current();
+	const auto* reach = LevelMemory::Reached(state, world);
+	const auto goal = LevelMemory::GoalOf(state, target, border);
+	const bool blocked = reach && goal && reach->Within(*goal) == LevelRoute::Reach::Answer::Reached;
+	std::string text = Play::Format(blocked ? strings.walkBlocked : strings.walkNoRoute, Play::NameOf(target).c_str());
+	const auto thing = blocked ? InTheWay(state, world, target, border) : std::nullopt;
+	if (thing) text += ". " + Play::Describe(world, *thing, -1);
+	// A door can be opened, and the room behind it gone to after all.
+	else if (target.kind == EntityRadar::Kind::Room) NoteRefused(state, world.player, target.placeId);
 	// Only a walk that was held to known ground is helped by knowing more of it.
-	const auto hint = world.view && target.kind != EntityRadar::Kind::Player ? Hint(state, target, border) : std::nullopt;
+	const auto hint = !blocked && world.view && target.kind != EntityRadar::Kind::Player ? Hint(state, target, border) : std::nullopt;
 	if (hint) {
 		text += ". " + MapSurveyService::Worded(*hint);
 		JumpService::Suggest(state, hint->entity.placeId);

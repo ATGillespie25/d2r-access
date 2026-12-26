@@ -62,6 +62,8 @@ const LevelRoute::Memory* RememberedMap(const Radar::World& world);
 
 // The level's logical rooms, read again at another level or game. Null when they cannot be read.
 const RoomGraph::Graph* Rooms(const Lifecycle& state);
+// Those a walk in `world` may be led by: without the ones hidden from it, to whose edge it has no business.
+const RoomGraph::Graph* Rooms(const Lifecycle& state, const Radar::World& world);
 // The level's kept map with `world` learnt into it. A world a walk was limited in (Limit) teaches it
 // nothing and gets the view it was stamped with, null once a later one took its place. So does everything
 // below that is asked about a world.
@@ -74,6 +76,9 @@ const LevelRoute::Reach* Reached(const Lifecycle& state, const Radar::World& wor
 const LevelRoute::Reach* PadReached(const Lifecycle& state, const Radar::World& world);
 // `border`: the target is crossed anywhere on this edge.
 bool CutOff(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target,
+	const std::optional<LevelRoute::Area>& border = std::nullopt);
+// What of known ground is in the way of a walk that is not cut off: a cell of the first shut door or thing on it.
+std::optional<Radar::Position> InTheWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target,
 	const std::optional<LevelRoute::Area>& border = std::nullopt);
 // The cells, max exclusive, on which a walk counts as at a thing, on a border or in a room; none for a room
 // that is not of the level.
