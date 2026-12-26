@@ -1,8 +1,7 @@
 # Keyboard play
 
 Playing the game from the keyboard alone, with no controller connected: what
-is built, what the two live tests of 2026-09-27 measured, and what the next
-has to measure. How the character is made to act is in `keyboard-actions.md`.
+is built, what the live tests measured, and what is still open. How the character is made to act is in `keyboard-actions.md`.
 What is not built is in `keyboard-unbuilt.md`; every key is in
 `keyboard-keys.md`.
 
@@ -11,67 +10,17 @@ code or the game's data says so. **OPEN** means not established.
 
 ## The keys, as built
 
-In play:
-
-| key | what |
-|---|---|
-| arrows (held) | walk |
-| A / W (held) | fight with the left / right skill: the [current target](current-target.md), else the nearest enemy |
-| Y | swap weapons |
-| Alt+S, Alt+A | the list of skills for the right hand, the left hand |
-| Alt+Q, Alt+C, Alt+R | quest log, character screen, run or walk |
-| Tab, Shift+Tab | next / previous monster |
-| F | act on the current target; with none, walk up to the nearest usable thing and use it |
-| Shift+Home | walk to the current target, over [known ground](exploration.md#known-ground) |
-| H | choose the next [unexplored place](keyboard-keys.md); F or Shift+Home walks there |
-| Ctrl+R | retreat: walk back to the way you came into the level, and stop beside it |
-| End | stop; with nothing under way, let go of the target |
-| Ctrl+Y | the ways out of this room |
-| Z, X | life, mana. There is no key for both |
-
-Everywhere:
-
-| key | what |
-|---|---|
-| PageUp, PageDown | the pad's right stick: objects in play; detail and controls in a menu |
-| Ctrl+PageUp, Ctrl+PageDown | its other axis: categories in play; skill lines and item size in a menu |
-| Shift+PageUp, Shift+PageDown | compare: the previous, the next tooltip the game draws (highlighted item first, then each equipped one; stops at either end) |
-| Home | say it again |
-| Ctrl+S, then PageUp / PageDown, Space | the settings list |
-
-In a menu:
-
-| key | what |
-|---|---|
-| arrows | move the mod's cursor: to the nearest control that way, and by item inside a grid. A held arrow repeats |
-| Tab, Shift+Tab | the next, the previous item or skill, as a list ([Tab's list](#tabs-list-and-the-way-back--2026-12-08)) |
-| left, right | on a slider or an option that steps: change its value. On a box of text: move in what is typed |
-| A | left click where the cursor is |
-| D | right click where the cursor is (W until the user moved it, 2026-09-27) |
-| Shift+A, Ctrl+A, Shift+D | the same click with the key held, which the game sees: Shift + left click equips, Ctrl + left click sells, moves or drops |
-| Y | swap weapons |
-| Alt+A, Alt+S in the list of skills | the left hand's list, the right hand's, or shut it |
-| backslash | say it again |
-| Ctrl + up, down | the line before, the line after, of what the cursor is on |
-| Ctrl + left, right | its first line, its last line |
-| PageUp, PageDown | the tab before, the tab after |
-| Home, End | the menu before, the menu after: character, inventory, skill tree, quest log, game menu |
-| Ctrl+PageUp, Ctrl+PageDown | as before: skill lines, item size |
-| Shift+PageUp, Shift+PageDown | as before: compare |
-| Ctrl+R, Shift+R | repair all, repair (a merchant who repairs) |
-| Alt+T | transmute (the Horadric Cube) |
-| Alt+S | sort the grid the cursor is in; the player's inventory when it is in none |
-| Alt+F | fill the belt from the inventory, while an inventory is open |
-
-In play PageUp, PageDown, Home and End are what they were (the user,
-2026-09-27: they are tab keys "when a menu is open. otherwise they are still
-the navigation keys"). In a menu backslash says it again: Home was its key.
+Every key and what it does, in play, in a menu and everywhere, is in
+[keyboard keys](keyboard-keys.md). The live tests below name the keys of their day.
 
 ## What the first live test measured
 
 Session of 2026-09-27 09:40, keyboard mode, no controller, loader 1.3.0-beta.
 The log of that session is kept in the workspace, outside this repository, as
 `re/logs/keyboard-first-live-test-2026-09-27.log`.
+
+The keys in this table are those of that day: A and W fought with the left and right skill, and D
+used the nearest thing.
 
 | finding | evidence |
 |---|---|
@@ -101,11 +50,12 @@ the game keeps a focus cursor in every panel and opens a menu switcher
 
 - The readers speak what has focus. With no focused widget there is nothing
   to speak, so a panel opens in silence.
-- `RadarUi::InPlay` (`src/radar_ui.cpp`) calls the game "in play" unless a
+- `RadarUi::InPlay` (`src/radar_ui.cpp`) then called the game "in play" unless a
   `UISwitcher`, a panel that classifies as Menu or Narrative, a `PauseLayout*`
-  or `SettingsPanel` is open. `PlayerInventoryExpansionLayout` and
-  `SkillsTreePanel` are none of those in keyboard mode, so the play keys stay
-  live behind them (READ, and MEASURED for the skill tree).
+  or `SettingsPanel` was open. `PlayerInventoryExpansionLayout` and
+  `SkillsTreePanel` are none of those in keyboard mode, so the play keys stayed
+  live behind them (READ, and MEASURED for the skill tree). They are now menus by
+  name (the gate, below).
 
 The item-by-item and nearest-skill steps of that build waited for the game to
 move its own cursor and then finished the move. In keyboard mode the game has
@@ -116,8 +66,9 @@ were replaced by the mod's own cursor, below.
 
 Session of 2026-09-27 12:18 to 12:21, keyboard mode, no controller, the build
 of `f64d6ff`. Its log is kept in the workspace, outside this repository, as
-`re/logs/keyboard-second-live-test-2026-09-27.log`. **Three faults it showed
-were fixed afterwards and have not been tested.**
+`re/logs/keyboard-second-live-test-2026-09-27.log`. Three faults it showed
+were fixed afterwards; the third test found the game in play again. The keys named
+are those of that day.
 
 | finding | evidence |
 |---|---|
@@ -143,9 +94,10 @@ are still unmeasured.**
 
 Session of 2026-09-27 18:12 to 18:20, keyboard mode, no controller, the build
 of `472d872`. Its log is kept in the workspace, outside this repository, as
-`re/logs/keyboard-third-live-test-2026-09-27.log`. **Nothing was built after
-it.** The whole account, with the table of where each arrow leads on
-character creation, is at the top of the workspace's `HANDOFF.md`.
+`re/logs/keyboard-third-live-test-2026-09-27.log`. The whole account, with the
+table of where each arrow leads on character creation, was written at the top of the
+workspace's `HANDOFF.md`. The faults are as that test found them, and the keys named
+are those of that day.
 
 | finding | evidence |
 |---|---|
@@ -289,9 +241,9 @@ cannot be a key of the loader's, which takes one modifier. OPEN.
 
 ### OPEN, and what in the log answers it
 
-The next live test, the third, is the first with the game in play and the
-menus built. Copy the log before the next launch; it does not always append.
-**At load the log has to say** `[keyboard] 30 of 30 keys registered` (29 before J, 2026-09-28), and
+Written before the third test, and kept because the log still answers these
+questions; tests since have measured several. Copy the log before the next launch; it does not always append.
+**At load the log has to say** `[keyboard] 73 of 73 keys registered`, and
 `Verified.` after each of `[skill-hand]`, `[skill-icons]`, `[values]`,
 `[classes]` and `[rows]`. An `Unsupported layout` line names what is switched
 off.
@@ -317,7 +269,7 @@ off.
 | Does the game show a tooltip for what the pointer is on, and is it captured? | an `[interaction]` line with the item's name after the `[cursor] on` line; `[cursor] no reader named it; said "..."` means no reader spoke within 450 ms |
 | What is in each menu, and is everything reached? | `[cursor] menu:`, one `[cursor] thing` per control, then `[cursor] N places, M not reached`; `NOT REACHED by the arrows` names what the arrows miss |
 | Does the loader deliver the keys with a menu open, and on the title screen? | `[menu-keys] ... came by watching the key` means it did not, and the game's own use of that key was not held back |
-| Do the tabs switch? | `[cursor] tab: click on ...`, then a `[tabs]` or `[window]` line |
+| Do the tabs switch? | `[cursor] tabs: N, open N, to M`, then a `[tabs]` or `[window]` line |
 | Do Home and End find the mini menu? | `[cursor] menus: open N, to M (...), button found / not shown / has no rectangle` |
 | Does a click do what the mouse does? | `[cursor] left click ... on <name>`, then what the readers say next |
 

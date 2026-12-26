@@ -78,7 +78,8 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 
 | key | what |
 |---|---|
-| arrows | move the cursor to the nearest thing that way; a held arrow repeats |
+| arrows | move the cursor to the nearest thing that way, by item inside a grid; a held arrow repeats |
+| Tab, Shift+Tab | the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#tabs-list-and-the-way-back--2026-12-08)); with `menu-tab-list` off in Ctrl+S, the game's |
 | left, right, on a slider or an option that steps | change its value; the cursor stays |
 | A | left click: choose, pick up, put down. On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
 | Enter | the game's own: on character select it begins the game with the character chosen, which is the one the cursor is on |
@@ -99,17 +100,17 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Shift+Up, Shift+Down | the line before, the line after, as the game draws the tooltip with Shift held, which is the regular one: "+2 to Sacrifice" (the user, 2026-09-29; the game shows ranges only with Ctrl, the user, 2026-09-30). After the compare key reads the equipped item they walk that item's lines instead, until the compare key reads the highlighted one again or the cursor moves |
 | Shift+Left, Shift+Right | the first line, the last line, the same way |
 | PageUp, PageDown | the tab before, the tab after; in a shop a category with no stock is disabled and skipped (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
-| Home, End | the menu before, the menu after |
+| Home, End | the menu before, the menu after: character, inventory, skill tree, quest log, game menu |
 | Delete | on a character of the list, the game's delete button: then A held on Yes ([delete](delete-character-modal.md)) |
 | Ctrl+PageUp | a skill's lines, opened and closed |
 | Ctrl+PageDown | an item's size; a skill's points left |
-| Shift+PageUp, Shift+PageDown | compare: the item in full, the one equipped |
+| Shift+PageUp, Shift+PageDown | compare: the previous, the next tooltip the game draws, the highlighted item first (in full), then each equipped one; stops at either end |
 | Alt+PageUp, Alt+PageDown | the shared stash's page before, the page after, clamped at the ends ([stash pages](stash-pages.md)) |
 | Ctrl+Shift+PageUp, Ctrl+Shift+PageDown | the same, ten pages at a time |
 | Ctrl+R | repair all |
 | Shift+R | repair; not in the list of skills |
 | Alt+T | transmute |
-| Alt+S | sort |
+| Alt+S | sort the grid the cursor is in; the player's inventory when it is in none |
 | Shift with a skill key, in the list of skills | put the skill under the cursor on that key; the change is said ([assigning](skill-hotkeys.md#assigning)) |
 | Alt+S, Alt+A, in the list of skills | the right hand's list, the left hand's; the one that is open is shut. They neither sort nor click there |
 | Alt+R | run or walk, as in play |
