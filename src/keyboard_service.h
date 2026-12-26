@@ -22,11 +22,12 @@ namespace D2RAccess::LevelRoute { class Memory; }
 //   A / W             fight with the left / right skill while held
 //                     (in a menu: left click / right click, keyboard_menu.h)
 //   Tab, Shift+Tab    next / previous monster
-//   D                 walk up to the nearest thing and use it
-//   Shift+Home        walk to what the scanner named
+//   D                 act on the current target (current_target.h): walk up and use it, or
+//                     just walk up to an enemy or a friend; with none, use the nearest thing
+//   Shift+Home        walk to the current target
 //   H                 walk to the nearest unexplored ground
 //   Ctrl+R            walk back to the way the player came into the level
-//   End               stop
+//   End               stop; with nothing under way, let go of the target
 //   Ctrl+Y            the ways out of this room
 // Reading, everywhere (the pad's right stick):
 //   PageUp, PageDown            previous / next: objects in play, lines in a menu

@@ -16,15 +16,15 @@ In play:
 | key | what |
 |---|---|
 | arrows (held) | walk |
-| A / W (held) | fight with the left / right skill; a ranged fight keeps its distance |
+| A / W (held) | fight with the left / right skill: the [current target](current-target.md), else the nearest enemy |
 | Y | swap weapons |
 | Shift+S | the list of skills for the left hand; the game's S opens the right hand's |
 | Tab, Shift+Tab | next / previous monster |
-| D | walk up to the nearest usable thing and use it |
-| Shift+Home | walk to what the scanner named |
+| D | act on the current target; with none, walk up to the nearest usable thing and use it |
+| Shift+Home | walk to the current target |
 | H | walk to the nearest unexplored area |
 | Ctrl+R | retreat: walk back to the way you came into the level, and stop beside it |
-| End | stop |
+| End | stop; with nothing under way, let go of the target |
 | Ctrl+Y | the ways out of this room |
 | Z, X | life, mana. There is no key for both |
 
@@ -584,9 +584,9 @@ until the pad was used. What a pad was seen to do wins over that.
   only in a level with a pad whose way is known, and asked only of what walking
   alone does not get to.
 - **A walk, H, Ctrl+R**: where only the pads get to a thing, the walk goes to
-  the first pad of the way and stops there: "Arrived at Teleport Pad". The pad
-  becomes D's choice, as if full stop had chosen it. D then uses it and the mod
-  says "Teleported"; the walk key again goes on from there. The user: "the
+  the first pad of the way and stops there: "Arrived at Teleport Pad". D then uses
+  the pad and the mod says "Teleported"; the walk key or D again goes on from
+  there. The target stays the thing past the pad ([current target](current-target.md)). The user: "the
   player should still have to stop and interact with it with d. but it's fine
   if the route has to split into legs accounting for each pad". The walk never
   uses a pad itself, and while under way it asks only walking alone, so it
@@ -597,7 +597,7 @@ until the pad was used. What a pad was seen to do wins over that.
 - **Ctrl+U** leaves out only what neither walking nor the pads get to: "if the
   teleport pads can reach other teleport pads, then display them all" (the
   user).
-- A walk that arrives at any teleport pad makes it D's choice.
+- A pad reached on a walk that was not on the way to the target becomes the target, for D to use.
 
 Cost, MEASURED OFFLINE: the search through 42 pad links 3.6 ms on a 400 x 400
 level, 19.1 ms on 920 x 920 (walking alone 2.8 and 14.5 ms in the same run).
@@ -695,7 +695,7 @@ Built:
   then `[keyboard] way in, hopped onto: Teleport Pad at x,y ...`. MEASURED the
   same day at 08:44: from 25378,5446 the filter called the waypoint cut off, the
   pads at 25385 and 25396 between.
-- **Ctrl+R** walks there as Shift+Home walks to what the scanner named: the
+- **Ctrl+R** walks there as Shift+Home walks to the target: the
   same look at the whole way first, the same legs, the same remembered map
   (`SetOut`, `Walk`). It stops beside it and does not take it; D does that. An
   area border is walked back to where it was crossed. A portal that has closed
@@ -734,7 +734,8 @@ first look, says the terrain is unavailable.
 ## Carried over, not yet tried in the game
 
 Tab and Shift+Tab, H, the three retreats, End, Shift+Home, Ctrl+Y, Z and X,
-Ctrl+G, the settings list, and the ranged fight's falling back. All built and
+Ctrl+G, the settings list, and the ranged fight's falling back (since 2026-12-25 off until Ctrl+S
+`keep-distance` is on). All built and
 deployed; none pressed in the first test, or not told apart in it.
 
 Known limits, unchanged: a shut door blocks a walk; the reach of a ranged

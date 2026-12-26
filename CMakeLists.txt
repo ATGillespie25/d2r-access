@@ -225,6 +225,8 @@ add_library(d2r-access SHARED
 	src/level_route.cpp
 	src/pad_links.cpp
 	src/combat_target.cpp
+	src/current_target.cpp
+	src/target_service.cpp
 	src/explore_goal.cpp
 	src/grid_jump.cpp
 	src/key_repeat.cpp
@@ -731,6 +733,9 @@ if(BUILD_TESTING)
 	add_test(NAME pad-links COMMAND pad-links-tests)
 	d2r_test(combat-target-tests tests/combat_target_tests.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME combat-target COMMAND combat-target-tests)
+	# The one thing chosen: found again, lost, stepped from, attacked and acted on.
+	d2r_test(current-target-tests tests/current_target_tests.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp)
+	add_test(NAME current-target COMMAND current-target-tests)
 	d2r_test(explore-goal-tests tests/explore_goal_tests.cpp src/explore_goal.cpp src/room_graph.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/radar_grid.cpp)
 	add_test(NAME explore-goal COMMAND explore-goal-tests)
 	d2r_test(grid-jump-tests tests/grid_jump_tests.cpp src/grid_jump.cpp)

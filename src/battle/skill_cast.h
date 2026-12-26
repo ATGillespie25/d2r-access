@@ -30,4 +30,11 @@ constexpr WithoutEnemy MissingEnemy(int skill, bool stationary) {
 	if (skill < 0) return WithoutEnemy::Report; // unreadable: fought as the plain Attack
 	return Generated::SkillRequiresEnemy(skill) ? WithoutEnemy::Report : WithoutEnemy::CastHere;
 }
+
+// Whether a cast of the skill is given a monster to go at: an attack, and what else needs an
+// enemy. Not a corpse skill, a buff or Teleport.
+constexpr bool AimsAtMonster(int skill) {
+	return !Generated::SkillTargetsCorpse(skill)
+		&& (Generated::SkillAttackFor(skill) != Generated::SkillAttack::None || Generated::SkillRequiresEnemy(skill));
+}
 }

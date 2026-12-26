@@ -83,16 +83,16 @@ With no stick to aim, the keyboard has these commands of its own:
 
 | Action | Keyboard |
 |---|---|
-| Walk to the nearest usable thing and use it | D |
+| Act on what you last chose, by any key: use it, or walk up to an enemy or a friend. With nothing chosen, walk to the nearest usable thing and use it | D |
 | Delete the character you are on, in the character list (then hold A on Yes until the count ends) | Delete |
 | Next/previous monster on screen | Tab/Shift+Tab |
 | Next/previous dropped item on screen (then D picks it up) | Period/Comma |
 | Next/previous object on screen: chests, shrines, doors and so on (then D uses it) | Shift+Period/Shift+Comma |
 | Next/previous NPC on screen (then D talks to it) | Right bracket/Left bracket |
 | Walk to the nearest unexplored room | H |
-| Walk to what the scanner named (an exit is taken) | Shift+Home |
+| Walk to what you last chose (an exit is taken) | Shift+Home |
 | Retreat the way you entered the level | Ctrl+R |
-| Stop walking | End |
+| Stop walking; when standing still, forget what you chose | End |
 | Radar status | Ctrl+T |
 
 ### The audio loot filter:

@@ -38,8 +38,9 @@ the pointer is the problem, as the mod parks it ([why](keyboard-play.md#the-poin
 
 So `ObserveQuick`, as the key goes down:
 
-- **A skill aimed at a monster:** before the game casts, `KeyboardService` picks the monster the
-  skill's own key would, and `NativeHover::Hold` makes the game take it for what the pointer is on,
+- **A skill aimed at a monster:** before the game casts, `KeyboardService` picks the monster by the
+  rules of the attack keys ([current target](current-target.md#which-enemy-an-attack-means)): the enemy chosen, else the
+  nearest on screen, which becomes the target and is named ahead of the skill. `NativeHover::Hold` makes the game take it for what the pointer is on,
   until the key comes up. `0xF1A60`/`0xF15C0` are what the pad and the game's tests use. The game's
   own cast then does the rest, walking up included.
 - **A corpse skill:** the game's filter refuses a corpse, silently: `0xF1A60` calls `0x9B840` with no
@@ -48,7 +49,7 @@ So `ObserveQuick`, as the key goes down:
   and once the skill is in hand the mod sends the same `0x0D` the skill's key sends. MEASURED: `Skeleton: 1`
   from the key with the option on, and "Usable corpses nearby: 0" with none.
 - **Anything else** (a buff, Teleport): left to the game, at the pointer. A buff needs no aim;
-  **Teleport goes to the corner**; its A or W key aims it at the scanner's thing ([teleport](teleport.md)).
+  **Teleport goes to the corner**; its A or W key aims it at the current target ([teleport](teleport.md)).
 
 `[skill-hotkey] quick cast slot=.. skill=.. accepted=.. aimed=..` is logged for every press that
 arrives. No such line for a key means it did not reach the function.
@@ -56,6 +57,14 @@ arrives. No such line for a key means it did not reach the function.
 MEASURED at a Zombie 18 subtiles off, with Attack bound to a key: `aimed=1`, then the game's own
 `0x02 a=1 b=15` (walk to it) and, on arrival, `0x0D a=1 b=15`, what a click on it sends. Hook and
 tick share a thread (`thread=14132 ui_thread=14132`), so reading the world from the hook is safe.
+
+**Range.** The mod gives the game any enemy on screen, up to about 26 subtiles off, 35 in a corner,
+and checks neither the skill's range nor what stands between. The game walks up for a blow (measured
+above); what it does with a spell from too far or behind a wall is not measured. A and W differ:
+they walk up to 3 subtiles for a blow, or within 24 with a clear view for a shot or a spell
+(`MeleeReach`, `RangedReach`). A quick cast is one press: a kill is said
+at the next press, not as it happens, and a press that takes nobody (`after-kill-nearest` off, the
+enemy off the screen) leaves the game to cast at the parked pointer, as with no monster about.
 
 **Not run:** a skill that flies, as Miasma Bolt, at a monster. In a log, `aimed=1` means the game took
 the target.

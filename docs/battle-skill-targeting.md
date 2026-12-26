@@ -9,9 +9,9 @@ Ported by hand from bladestorm360's 97cb7c4 (2026-11-01); not tested live.
   attacks: Chilling Armor, Thunder Storm, Blade Shield, Blaze, Armageddon.
   `tools/gen_skill_attacks.py` makes `src/generated/skill_attacks.h`.
 - **A or W with a non-attack** (a buff, Werebear) casts once at the player's cell
-  (`NativeActions::SkillHere`): no scan, no lock, no "No enemies". The game decides
+  (`NativeActions::SkillHere`): no scan, no target, no "No enemies". The game decides
   town, mana and form. A non-attack that needs an enemy (Blood Oath) casts at the
-  locked one, else says "No enemies".
+  one an attack would take ([current target](current-target.md#which-enemy-an-attack-means)), else says "No enemies".
 - **An attack with no enemy**: an optional-target attack casts once where you
   stand; a unit-only attack says "No enemies" as before. An unreadable skill is
   still fought with as the plain Attack, as on main (the branch had dropped that).

@@ -2,10 +2,10 @@
 
 How the game takes a Teleport, and how a blind player aims one.
 
-## Toward the scanner's thing (2026-11-29)
+## Toward the current target (2026-11-29)
 
-With Teleport in a hand, that hand's key (A left, W right) casts it once toward what the scanner
-names, as Shift+Home walks there (an area border at its crossing, `BeaconService::PlaceBorder`): to
+With Teleport in a hand, that hand's key (A left, W right) casts it once toward the
+[current target](current-target.md), what the scanner named last or another key chose since, as Shift+Home walks there (an area border at its crossing, `BeaconService::PlaceBorder`): to
 the cell nearest it within `TeleportAim::AxisReach` (48 on either axis), in the player's room or
 one on its near list, where the player's body fits as the game tests it (`TeleportAim::Lands`: the
 five-cell cross on the live grid, mask 0x1C09, units' NO_PATH included), and in Duriel's Lair with

@@ -132,13 +132,13 @@ Every mod key can be changed in the game's Options, Controls tab, under Accessib
 | Key | What it does |
 |---|---|
 | Arrows, held | walk. |
-| A, held | fight with the left skill (only against a monster on screen). A buff, a summon or a spell that needs no target is cast once where you stand. |
+| A, held | fight with the left skill: the enemy you chose with Tab or the scanner, else the nearest, which is named (only against a monster on screen). A buff, a summon or a spell that needs no target is cast once where you stand. |
 | W, held | fight with the right skill, the same way. |
 | Shift+A, held | attack in place with the left skill: no walking up to the monster and no falling back. With no monster it strikes where you stand. |
 | F1 to F8 | the game's skill keys; the mod says the skill they select, only when it changes ("Skill hotkeys" in the Ctrl+S list). |
 | Y | swap weapons. |
 | Shift+S | left-hand skill list (the game's S opens the right-hand one). |
-| Tab | next monster on screen. |
+| Tab | next monster on screen: A and W then attack that one. |
 | Shift+Tab | previous monster. |
 | Period | next dropped item on screen, nearest first. Then D picks up that one. |
 | Comma | previous dropped item. |
@@ -146,17 +146,17 @@ Every mod key can be changed in the game's Options, Controls tab, under Accessib
 | Shift+Comma | previous object. With "Comma and full stop: dropped items only" off (Ctrl+S, Items and menus) Period and Comma step through items and objects together. |
 | Right bracket | next NPC on screen. Then D talks to that one. |
 | Left bracket | previous NPC. |
-| D | walk to the nearest usable thing and use it. |
+| D | act on what you last chose, with the scanner or any key, however far on the level: use it, or walk up to an enemy or a friend. With nothing chosen, walk to the nearest usable thing and use it. |
 | H | walk to the nearest unexplored room. |
-| Shift+Home | walk to what the scanner named. If it is an exit, take it (stairs, area border). |
+| Shift+Home | walk to what you last chose. If it is an exit, take it (stairs, area border). |
 | Ctrl+R | retreat: go back the way you entered the level and stay next to it. |
-| End | stop. |
+| End | stop; when standing still, forget what you chose. |
 | Z | life. |
 | X | mana. |
 | Shift+Z | your companions, one at a time: mercenary, summons, party members, with their life (BACK+RT on the controller). |
 | Page Up / Page Down | scanner, previous / next object. |
 | Ctrl+Page Up / Ctrl+Page Down | scanner, previous / next category. |
-| Home or backslash | repeat the scanner's object. |
+| Home or backslash | say again what you last chose and where it is now, or that it is dead or lost. |
 | Ctrl+Numpad 4 / Ctrl+Numpad 6 | scanner, previous / next object. |
 | Ctrl+Numpad 8 / Ctrl+Numpad 2 | scanner, previous / next category. |
 | Ctrl+B | follow or release what the scanner named (beacon; BACK+LB on the controller). |
@@ -309,6 +309,8 @@ The in-game switches are in the Ctrl+S list (BACK+RB on the controller), in grou
 - **Enemy sound panning and pitch, guidance panning and pitch:** 0 to 400 percent; 100 is the default.
 - **Shrine and well sounds** (on): a sound for each shrine or well you can still use, while it is in reach.
 - **Doorway sounds** (on): in the Crypt, the Mausoleum and the Tower Cellar, a creaking wood sound at the middle of each doorway between two rooms.
+- **After a kill** (Enemies and NPCs, on): when the enemy you hold an attack on dies, the attack goes on to the nearest one on screen and names it. Off, it stops until you press again. The death is said either way.
+- **Backing away** (Enemies and NPCs, off): a held bow, crossbow or spell attack steps back from enemies that come close.
 - **Opened door sounds** (off): doors keep their sound after you open them.
 - **Walked distance clicks** (off): a click every 1, 5 or 10 units you walk ("Units per click", next to it); its volume is in Volumes.
 - **Back button for the mod only** (on): during play the game no longer opens or zooms its map with BACK. Turn it off to give BACK back to the map.

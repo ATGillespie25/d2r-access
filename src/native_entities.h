@@ -45,6 +45,8 @@ bool QuestBossesEverywhere();
 void SetQuestBossesEverywhere(bool on);
 // Ids of the monsters every Read since the last call found dying or dead.
 std::vector<uint32_t> TakeDeadMonsters();
+// Those the last Read alone found, not taken away: none when it failed.
+std::vector<uint32_t> LastDeadMonsters();
 // The monster corpses a skill can take that the last Read found in the player's
 // room and its neighbours (a tester, 2026-10-14), whatever the class, as a Barbarian
 // and a Warlock have corpse skills too; none when the rule could not be verified.

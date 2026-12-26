@@ -247,10 +247,11 @@ std::string IndividualName(uintptr_t unit) {
 	return name.empty() ? UiText::Clean(ComposedName(data)) : name;
 }
 std::mutex g_deadMutex;
-std::vector<uint32_t> g_deadMonsters;
-void NoteDead(uintptr_t unit) {
+std::vector<uint32_t> g_deadMonsters, g_lastDead;
+void NoteDead(uintptr_t unit, std::vector<uint32_t>& found) {
 	uint32_t mode = 0, id = 0;
 	if (!Peek(unit + UnitMode, mode) || (mode != MonsterDeath && mode != MonsterDead) || !Peek(unit + UnitId, id)) return;
+	found.push_back(id);
 	std::lock_guard lock(g_deadMutex);
 	if (g_deadMonsters.size() < MaxUnits && std::find(g_deadMonsters.begin(), g_deadMonsters.end(), id) == g_deadMonsters.end())
 		g_deadMonsters.push_back(id);
@@ -947,6 +948,7 @@ std::optional<uint32_t> FilledSockets(uintptr_t unit) {
 bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, uint64_t session, std::vector<EntityRadar::Entity>& output, bool distantExits, bool levelBearings, bool includeCorpse, bool includePlayers, uintptr_t roster, bool wholeLevel, bool townNpcs, bool questBosses) {
 	const NativeMemory::ReadScope scope;
 	output.clear();
+	{ std::lock_guard lock(g_deadMutex); g_lastDead.clear(); }
 	uint32_t type = 0, id = 0;
 	uintptr_t path = 0, room = 0;
 	Tables tables;
@@ -999,6 +1001,7 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 	const auto pierce = PlayerPierce(player);
 	std::vector<TownNpcs::Live> liveNpcs;
 	std::vector<QuestBosses::Live> liveBosses;
+	std::vector<uint32_t> dead;
 	std::vector<uint32_t> loadedPlayers; // any mode: the roster must not place a loaded unit again
 	std::unordered_set<uint32_t> pets;
 	const auto allPets = NativePets::All();
@@ -1022,7 +1025,7 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 			if (!Peek(unit + UnitType, unitType)) { if (past) break; return false; }
 			if (uint32_t unitId = 0; unitType == GroundItemLayout::PlayerType && Peek(unit + UnitId, unitId)) loadedPlayers.push_back(unitId);
 			EntityRadar::Entity entity;
-			if (unitType == MonsterType) { NoteDead(unit); NoteQuestBoss(unit, candidateRoom, session, liveBosses); }
+			if (unitType == MonsterType) { NoteDead(unit, dead); NoteQuestBoss(unit, candidateRoom, session, liveBosses); }
 			if (Radar::Position at; readCorpses && !past && unitType == MonsterType
 				&& UsableCorpse(unit, tablesAddress, tables.monsterCount, tables.monsters) && DynamicPosition(unit, candidateRoom, at))
 				if (uint32_t corpseId = 0; Peek(unit + UnitId, corpseId)) {
@@ -1088,6 +1091,7 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 	if (uint32_t levelId = 0; includePlayers && roster && level && Peek(level + LevelId, levelId))
 		ReadRoster(roster, playerId, levelId, loadedPlayers, entities);
 	output = std::move(entities);
+	{ std::lock_guard lock(g_deadMutex); g_lastDead = std::move(dead); }
 	{
 		std::lock_guard lock(g_usableMutex);
 		g_usable = std::move(usable);
@@ -1097,6 +1101,10 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 std::vector<uint32_t> TakeDeadMonsters() {
 	std::lock_guard lock(g_deadMutex);
 	return std::exchange(g_deadMonsters, {});
+}
+std::vector<uint32_t> LastDeadMonsters() {
+	std::lock_guard lock(g_deadMutex);
+	return g_lastDead;
 }
 bool CorpseSkillReady(uint32_t playerClass, uint32_t playerId, const std::vector<NativePets::Pet>& pets) {
 	return playerClass == NecromancerClass || (playerClass == WarlockClass && std::any_of(pets.begin(), pets.end(),

@@ -16,6 +16,10 @@ automap; enemies are the one live category.
   spoken with (walking steps when known, else the straight line), one key for
   all, and a flick ten seconds after the last answer starts again at the nearest
   (`StaleSelectionMs`; a tester heard far ones first, 2026-10-12).
+- What it names is the [current target](current-target.md), and it pages on from the
+  target whichever key the player chose it with, in that thing's category. The target is on the
+  list even when exploration has not found it. Ten seconds on, only the paging starts
+  over: the target stays.
 - In a menu, dialogue or pause the stick belongs to the menu (`RadarUi::InPlay`).
   While the settings list is open (BACK+RB) it steps the list instead.
 - **BACK+A**, or **Alt+B**, makes guidance follow each thing as it is named ([beacon](beacon.md)).
@@ -26,7 +30,7 @@ automap; enemies are the one live category.
   ([route description](route-description.md)). With BACK held the stick never
   steps the scanner.
 - Keyboard: Ctrl+Numpad 8/2 previous/next category, Ctrl+Numpad 4/6
-  previous/next object, `,`/`.` step categories, `\` repeats.
+  previous/next object; `\` and Home say the current target again.
 
 ## What is listed
 

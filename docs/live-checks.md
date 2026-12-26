@@ -1,0 +1,34 @@
+# Live checks waiting for a listener
+
+Things proven only by automated tests. Each says what to do and what should be heard. Delete an entry once it
+has been heard in the game, and turn a failure into a known issue in [STATUS.md](../STATUS.md).
+
+Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
+An install that already existed keeps its old radar setting; turn it off with Ctrl+S, under Navigation.
+
+## One shared target
+
+1. With several monsters on screen, press Tab until you hear a farther one, then hold A. That one is attacked and
+   no other name is spoken.
+2. Keep holding until it dies. The death is spoken, then the next enemy's name, and the attack goes on.
+3. In Ctrl+S, Enemies, turn off going on after a kill, and repeat. Only the death is spoken, and the attack stops
+   until you press again.
+4. Scan to a chest across the level and press D. The character walks there and opens it. Press Tab on the way: the
+   walk must not turn aside.
+5. Choose a monster and press D. The character walks up to it and doesn't strike.
+6. Press D with nothing chosen. It names the nearest usable thing and uses it.
+7. Hold a bow or spell attack while monsters close in. You stay where you are.
+8. Turn on the game's Quick Cast Skills. Choose a farther monster and press the key of a skill that flies. That
+   monster is hit, and the log shows `aimed=1`. Nobody has ever confirmed this one.
+9. With a friend as the target, change level and press Home. You hear their name and direction, or that they are out
+   of reach.
+
+## Multiplayer
+
+- Repeat 1, 4 and 8 as a guest in a friend's game.
+- Open chat and type a sentence with the letters a, d, w and h in it, then hold an arrow key. Nothing should attack
+  or walk. Keep the log: it settles how the mod can tell that chat is open.
+
+## The tutorial with the radar off
+
+- Start a new character and accept the tutorial. It skips the radar and carries on.

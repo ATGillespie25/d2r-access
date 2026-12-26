@@ -7,6 +7,7 @@
 #include "beacon_service.h"
 #include "corpse_memory.h"
 #include "crossing_memory.h"
+#include "current_target.h"
 #include "death_place_service.h"
 #include "detour_service.h"
 #include "map_survey.h"
@@ -35,6 +36,7 @@
 #include "entity_cue_service.h"
 #include "speech_strings.h"
 #include "spoken_direction.h"
+#include "target_service.h"
 #include "terrain_service.h"
 #include "tutorial_service.h"
 #include "zone_transitions.h"
@@ -111,21 +113,11 @@ uint64_t                   g_townNpcSession = 0;
 size_t                     g_townNpcCount = 0, g_townNpcSeen = 0;
 MapSurvey::TownNpcSightings g_townNpcs;
 
-// What the player is currently pointed at. Kept by identity, not index, so a
-// rescan that adds or removes objects does not silently move the selection.
+// The category the scanner pages through. Where it stands in it is the current target.
 EntityRadar::Category g_category = EntityRadar::Category::Unknown;
-uint32_t              g_selected = 0;
-// A fixed place is known by where it is: an exit's id is not its own (a warp's
-// row, a level's number, or a unit's id while its room is loaded). MEASURED
-// 2026-09-28, Cave Level 1: every step said Cold Plains, never Cave Level 2;
-// INFERRED cause, a shared or changing id, which the place does not have.
-uint64_t              g_selectedPlace = 0;
-// Design value: after this long without a scanner answer the list starts again at the nearest.
+// Design value: after this long without a scanner answer or a choice, paging starts again at the nearest.
 constexpr uint64_t    StaleSelectionMs = 10000;
 uint64_t              g_answeredAt = 0;
-bool Selected(const EntityRadar::Entity& entity) {
-	return g_selectedPlace ? entity.placeId == g_selectedPlace : entity.id == g_selected;
-}
 
 enum class Request : int { None, Repeat, PreviousObject, NextObject, PreviousCategory, NextCategory, ReachFilter };
 std::atomic<Request> g_request{ Request::None };
@@ -165,8 +157,6 @@ void ForgetOtherGames(const Lifecycle& state) {
 	g_corpses.Clear();
 	g_townNpcs.Clear();
 	g_registrySession = state.session;
-	g_selected = 0;
-	g_selectedPlace = 0;
 }
 
 void ApplyMode() {
@@ -175,8 +165,6 @@ void ApplyMode() {
 	g_fullAssistance = fullAssistance;
 	g_registry.Clear();
 	g_observedTime = 0; // refill the cleared catalogue at once, standing still or not
-	g_selected = 0;
-	g_selectedPlace = 0;
 	g_category = EntityRadar::Category::Unknown;
 }
 
@@ -405,26 +393,6 @@ std::vector<EntityRadar::Entity> Enemies(const Radar::World& world, const Scene&
 	return g_fullAssistance || (counted && counted == level) ? scene.enemies : MapSurvey::Charted(world, scene.enemies, here);
 }
 
-// Items on the ground in every loaded room of the level, however far. The audible loot
-// filter quiets loops only: a filtered item is still listed (a tester, 2026-11-23).
-std::vector<EntityRadar::Entity> LoadedItems(const Lifecycle& state) {
-	std::vector<EntityRadar::Entity> items;
-	GroundItems::Snapshot snapshot;
-	if (!NativeGroundItems::ReadLevel(state.player, state.session, snapshot)) return items;
-	for (const auto& item : snapshot.items) {
-		if (item.source != GroundItems::SourceKind::Item || item.name.empty()) continue;
-		EntityRadar::Entity entity;
-		entity.id = item.id;
-		entity.kind = EntityRadar::Kind::Item;
-		entity.category = EntityRadar::Category::Item;
-		entity.position = {item.position.x, item.position.y};
-		entity.name = item.name;
-		entity.unit = static_cast<uint8_t>(NativeActions::Unit::Item);
-		items.push_back(std::move(entity));
-	}
-	return items;
-}
-
 // The town NPCs found this pass: those on charted ground and, while a town lists all its
 // NPCs, every loaded one wherever it stands, so one no preset places stays listed once it
 // unloads (a tester, 2026-10-25: Jerhyn, loaded on arrival, gone a few steps later).
@@ -436,19 +404,33 @@ std::vector<EntityRadar::Entity> TownNpcsFound(const Lifecycle& state, const Rad
 	return found;
 }
 
+// The current target in what this pass read. `decisive`: the player asks about it now.
+void ObserveTarget(const Lifecycle& state, const Radar::World& world, const Scene& scene,
+	const std::optional<std::vector<EntityRadar::Entity>>& items, bool decisive) {
+	TargetService::Held().Enter(state.session, state.level);
+	if (!TargetService::Held().Get()) return;
+	std::vector<EntityRadar::Entity> things;
+	for (const auto* list : {&scene.landmarks, &scene.enemies, &scene.players, &scene.corpses, &scene.townNpcs, &scene.questBosses})
+		things.insert(things.end(), list->begin(), list->end());
+	TargetService::Observe({GetTickCount64(), world.player, &things, items, NativeEntities::LastDeadMonsters(), decisive});
+}
+
 // Full assistance lists everything loaded. Only what was discovered is kept
 // for this map's later games, in either mode.
 // Enemies and items are remembered as every other thing is (the user,
 // 2026-09-28: everything discovered stays), and forgotten the same way: once
 // the map can see where one was and it is not there -- killed, picked up.
 // An enemy is also forgotten the moment the game holds it dead, wherever it lay.
-void Observe(const Lifecycle& state, const Radar::World& world, const Navigation::Grid& grid, const Scene& scene) {
+void Observe(const Lifecycle& state, const Radar::World& world, const Navigation::Grid& grid, const Scene& scene, bool decisive) {
 	const auto& rooms = CurrentRooms(state.level, state.session);
 	DeathPlaceService::Track(NativeDrlg::MapSeed(NativeWorld::PlayerRoom(), state.level), state.level, world.player);
 	const auto discovered = Discovered(state, world, scene);
 	g_townNpcs.Found(state.level, TownNpcsFound(state, world, scene));
 	g_townNpcs.Forget(state.level, scene.townNpcs, NativeEntities::GoneTownNpcs(), grid);
-	const auto items = LoadedItems(state);
+	// Items in every loaded room, however far. The audible loot filter quiets loops only: a filtered
+	// item is still listed (a tester, 2026-11-23).
+	const auto itemsRead = TargetService::Items(state.player, state.session, true);
+	const auto items = itemsRead.value_or(std::vector<EntityRadar::Entity>{});
 	std::vector<EntityRadar::Entity> seen = g_fullAssistance ? scene.landmarks : discovered;
 	const auto here = Here(state, world);
 	const auto enemies = Enemies(world, scene, here, state.level);
@@ -460,6 +442,7 @@ void Observe(const Lifecycle& state, const Radar::World& world, const Navigation
 	present.insert(present.end(), items.begin(), items.end());
 	g_registry.Observe(state.level, seen, grid, !g_fullAssistance, {}, &present, g_rememberItems, CountedLevel());
 	g_registry.ForgetEnemies(NativeEntities::TakeDeadMonsters());
+	ObserveTarget(state, world, scene, itemsRead, decisive);
 	if (std::vector<EntityRadar::RosterPortals> roster; g_registry.HasPortals() && NativeEntities::ReadRosterPortals(roster))
 		for (const auto& drop : g_registry.DropStalePortals(roster, present))
 			AsyncLog::InfoF(g_context, "[scan] portal dropped: owner=%s tracked=%u roster=%u/%u", drop.owner.c_str(), drop.id, drop.local, drop.remote);
@@ -580,7 +563,7 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, int& level) {
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return false;
 	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, Radar::Layer::Movement, false);
 	Scene scene;
-	if (Collect(state, world, scene)) Observe(state, world, grid, scene);
+	if (Collect(state, world, scene)) Observe(state, world, grid, scene, true);
 	g_rooms.Observe(state.level, NativeDrlg::MapSeed(NativeWorld::PlayerRoom(), state.level),
 		CurrentRooms(state.level, state.session), world.player);
 	std::vector<EntityRadar::Entity> catalogued = g_registry.Entities();
@@ -636,6 +619,13 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, int& level) {
 	catalogued.insert(catalogued.end(), death.begin(), death.end());
 	landmarks = MapSurvey::Survey(world, grid, catalogued, g_fullAssistance);
 	if (g_reachFilter) LeaveOutCutOff(world, landmarks);
+	// The target is on the list however it was chosen: an enemy Tab took may not be charted.
+	if (const auto* target = TargetService::Held().Get(); target && target->loss == CurrentTarget::Loss::None && target->placed
+		&& std::none_of(landmarks.begin(), landmarks.end(), [&](const auto& listed) { return TargetService::Held().Holds(listed.entity); })) {
+		auto extra = MapSurvey::Survey(world, grid, {target->entity}, g_fullAssistance);
+		landmarks.insert(landmarks.end(), extra.begin(), extra.end());
+		MapSurvey::Sort(landmarks);
+	}
 	PadWays(world, landmarks);
 	return true;
 }
@@ -651,25 +641,58 @@ void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, Radar::Layer::Movement, false);
 	const auto landmarks = MapSurvey::Survey(world, grid, {*onward}, g_fullAssistance);
 	if (landmarks.empty()) return;
-	if (EntityRadar::Entity offered; !BeaconService::Offered(offered, state.level)) BeaconService::Offer(*onward, state.level, now);
+	if (!TargetService::Held().Get()) TargetService::Choose(*onward, CurrentTarget::Source::Route, state.level);
 	const std::string text = Describe(landmarks.front());
 	AsyncLog::InfoF(context, "[survey] detour onward: %s", text.c_str());
 	ScreenReader::Speak(text, false);
+}
+
+// Home and backslash with a target chosen: what it is and where, or that it is lost. False when
+// there is none, and the scanner answers for itself.
+bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::Landmark>& landmarks, int level) {
+	const auto* target = TargetService::Held().Get();
+	if (!target) return false;
+	const std::string name = target->entity.name;
+	const auto loss = target->loss;
+	std::string text;
+	if (loss != CurrentTarget::Loss::None) {
+		text = TargetService::LossText(loss, name);
+		TargetService::Clear("lost, and said so");
+	} else {
+		const auto listed = std::find_if(landmarks.begin(), landmarks.end(), [](const auto& landmark) { return TargetService::Held().Holds(landmark.entity); });
+		if (listed == landmarks.end()) text = Format(Strings::Current().targetOutOfReach, name.c_str());
+		else {
+			BeaconService::Offer(listed->entity, level, GetTickCount64());
+			DetourService::Chosen(listed->entity);
+			TutorialService::Scanned(listed->entity);
+			text = Describe(*listed);
+			if (listed->entity.seal) text += ". " + QuestSeals::LeftText(QuestSeals::Left(g_state.session), Strings::Current());
+			if (listed->entity.npcAlert) EntityCueService::PlayNpcAlert();
+		}
+	}
+	AsyncLog::InfoF(context, "[survey] the target -> %s", text.c_str());
+	ScreenReader::Speak(text, true);
+	return true;
 }
 
 void Answer(const D2RL::PluginContext* context, Request request) {
 	const Strings::Table& strings = Strings::Current();
 	std::vector<MapSurvey::Landmark> landmarks;
 	int level = 0;
-	if (!CurrentSurvey(landmarks, level) || landmarks.empty()) {
+	const bool surveyed = CurrentSurvey(landmarks, level);
+	if (surveyed && request == Request::Repeat && SayTarget(context, landmarks, level)) return;
+	if (!surveyed || landmarks.empty()) {
 		ScreenReader::Speak(strings.surveyNothing, true);
 		return;
 	}
+	// Paging goes on from what the player last pointed at, by whichever key.
+	const auto* target = TargetService::Held().Get();
+	if (target && CurrentTarget::Deliberate(target->source) && std::any_of(landmarks.begin(), landmarks.end(),
+			[&](const auto& landmark) { return landmark.entity.category == target->entity.category; }))
+		g_category = target->entity.category;
 
 	if (request == Request::PreviousCategory || request == Request::NextCategory) {
 		g_category = MapSurvey::StepCategory(landmarks, g_category, request == Request::NextCategory ? 1 : -1);
-		g_selected = 0;
-	g_selectedPlace = 0;
 	} else if (g_category == EntityRadar::Category::Unknown) {
 		g_category = MapSurvey::StepCategory(landmarks, g_category, 0);
 	}
@@ -685,21 +708,14 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 	// from the nearest, wherever the player has walked since (a tester).
 	const uint64_t now = GetTickCount64();
 	const bool flick = request == Request::NextObject || request == Request::PreviousObject;
-	const bool stale = flick && g_answeredAt && now - g_answeredAt >= StaleSelectionMs;
+	const uint64_t last = std::max(g_answeredAt, target ? target->chosenMs : 0);
+	const bool stale = last && now - last >= StaleSelectionMs;
 	g_answeredAt = now;
-	bool found = false;
-	size_t index = 0;
-	for (size_t i = 0; i < members.size() && !stale; ++i) {
-		if (Selected(members[i].entity)) { index = i; found = true; break; }
-	}
-	if (found && request == Request::NextObject) index = (index + 1) % members.size();
-	else if (found && request == Request::PreviousObject) index = (index + members.size() - 1) % members.size();
-	g_selected = members[index].entity.id;
-	g_selectedPlace = members[index].entity.placeId;
-	// Hand the selection to the beacon, so the left-stick click leads to what
-	// the scanner just named. Every answer re-offers, including a plain repeat,
-	// so the offer is always the thing the player heard most recently.
-	BeaconService::Offer(members[index].entity, level, GetTickCount64());
+	std::vector<const EntityRadar::Entity*> things;
+	for (const auto& member : members) things.push_back(&member.entity);
+	const size_t index = !flick ? 0 : CurrentTarget::Step(things, stale ? nullptr : target, request == Request::NextObject ? 1 : -1);
+	// The target from here on, for the walk, the attack and D, and for the beacon to follow.
+	TargetService::Choose(members[index].entity, CurrentTarget::Source::Scanner, level);
 	DetourService::Chosen(members[index].entity);
 	TutorialService::Scanned(members[index].entity);
 
@@ -889,7 +905,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const auto collected = Clock::now();
 	const auto grid = Navigation::Build(world, SurveyRadius, Radar::Layer::Movement, false);
 	const auto built = Clock::now();
-	Observe(state, world, grid, scene);
+	Observe(state, world, grid, scene, false);
 	// Rooms are marked explored by standing in them, so this has to keep up
 	// with the player rather than wait for the next catalogue question.
 	g_rooms.Observe(state.level, NativeDrlg::MapSeed(NativeWorld::PlayerRoom(), state.level),

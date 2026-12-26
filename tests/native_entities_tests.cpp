@@ -801,9 +801,12 @@ int main() {
 	f.enemy.At<uint32_t>(GroundItemLayout::UnitMode, MonsterDead);
 	Check(!NativeEntities::SummonName(f.enemy.Address(), bound), "a dead monster is no longer a summon target");
 	Check(f.Read(entities) && !f.Find(entities, 8), "dead monsters are skipped");
+	Check(NativeEntities::LastDeadMonsters() == std::vector<uint32_t>{8}, "the read that found one dead names it");
+	Check(NativeEntities::LastDeadMonsters().size() == 1 && !NativeEntities::TakeDeadMonsters().empty(), "asking does not take it from the scanner");
 	f.enemy.At<uint32_t>(GroundItemLayout::UnitMode, MonsterDeath);
 	Check(f.Read(entities) && !f.Find(entities, 8), "dying monsters are skipped");
 	f.enemy.At<uint32_t>(GroundItemLayout::UnitMode, 1);
+	Check(f.Read(entities) && NativeEntities::LastDeadMonsters().empty(), "alive again, the last read has no dead");
 	f.enemy.At<uint32_t>(UnitFlags1, ForcedDead);
 	Check(f.Read(entities) && !f.Find(entities, 8), "forced-dead flag skips the unit");
 	f.enemy.At<uint32_t>(UnitFlags1, PlayerMinion);

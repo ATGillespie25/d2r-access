@@ -85,36 +85,6 @@ int main() {
 		Check(CombatTarget::Rank(world, grid, {Monster(1, {100, 60})}, settings).empty(), "a monster past the range is not offered");
 	}
 	{
-		// The player's own choice steps through them and wraps.
-		const World world = Field({60, 60});
-		const auto grid = Navigation::Build(world, Radius, Layer::Terrain);
-		const auto ranked = CombatTarget::Rank(world, grid, {Monster(1, {65, 60}), Monster(2, {70, 60}), Monster(3, {75, 60})});
-		CombatTarget::Lock lock;
-		Check(!lock.Held(), "nothing is held at first");
-		Check(lock.Choose(ranked, 1)->entity.id == 1, "the first step with nothing held takes the nearest");
-		Check(lock.Choose(ranked, 1)->entity.id == 2, "the next step takes the next farther");
-		Check(lock.Choose(ranked, 1)->entity.id == 3, "and the next");
-		Check(lock.Choose(ranked, 1)->entity.id == 1, "past the farthest it wraps to the nearest");
-		Check(lock.Choose(ranked, -1)->entity.id == 3, "a step back from the nearest wraps to the farthest");
-		Check(lock.Choose(ranked, 0)->entity.id == 1, "asking for the nearest takes it whatever is held");
-		Check(lock.Choose({}, 1) == nullptr && !lock.Held(), "with no monster there is nothing to choose or hold");
-	}
-	{
-		// A fight stays on its monster, and moves on only when that one is gone.
-		const World world = Field({60, 60});
-		const auto grid = Navigation::Build(world, Radius, Layer::Terrain);
-		const std::vector<Entity> all{Monster(1, {65, 60}), Monster(2, {70, 60})};
-		CombatTarget::Lock lock;
-		bool moved = false;
-		Check(lock.Keep(CombatTarget::Rank(world, grid, all), moved)->entity.id == 1 && moved, "a fight begins on the nearest, and names it");
-		// The held monster backs away until the other is nearer: the fight stays on it.
-		const std::vector<Entity> swapped{Monster(1, {80, 60}), Monster(2, {70, 60})};
-		Check(lock.Keep(CombatTarget::Rank(world, grid, swapped), moved)->entity.id == 1 && !moved, "the fight stays on its monster when another comes nearer");
-		// It dies: the fight moves to the one left.
-		Check(lock.Keep(CombatTarget::Rank(world, grid, {Monster(2, {70, 60})}), moved)->entity.id == 2 && moved, "the fight moves on when its monster is gone");
-		Check(lock.Keep({}, moved) == nullptr && !lock.Held(), "the last monster gone, nothing is held");
-	}
-	{
 		// Rangefinding.
 		World world = Field({60, 60});
 		Fill(world, 70, 50, 70, 58, Wall);

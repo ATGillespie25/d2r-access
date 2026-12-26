@@ -21,24 +21,24 @@ before adding one, and read this file first.
 | key | what |
 |---|---|
 | arrows, held | walk |
-| A, held | fight with the left skill: only a monster on screen, as a click would (`22e2739`) |
-| W, held | fight with the right skill: only a monster on screen |
-| Shift+A, held | fight with the left skill in place: strikes the locked monster or the spot you stand on, no chase, no fall back; in a menu it stays the equip click (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
+| A, held | fight with the left skill: the [current target](current-target.md), else the nearest monster, which is named; only a monster on screen, as a click would (`22e2739`) |
+| W, held | fight with the right skill, the same way |
+| Shift+A, held | fight with the left skill in place: strikes the target or the spot you stand on, no chase, no fall back; in a menu it stays the equip click (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
 | Y | swap weapons |
 | Shift+S | the list of skills for the left hand (the game's S opens the right hand's) |
-| Tab, Shift+Tab | next monster, previous monster, on screen |
-| full stop, comma | next item on the ground, previous one, on screen, nearest first; its name, how far and which way. Dropped items alone since 2026-11-24; with Ctrl+S `items-apart` off (it is on) as from 2026-09-28: **Every object counts as an item: chests, urns, barrels, dead bodies, shrines, levers, doors, the stash, and a player's corpse** (the user, 2026-09-28). D takes a corpse as it opens a chest: the game's own message for it, `0x13` (READ in the game's click code, not pressed yet). The next D picks up or opens that one and no other; if it has gone, D says so and takes nothing |
-| Shift+full stop, Shift+comma | next object, previous one, on screen: everything below that is not a dropped item; the next D uses it (the user, 2026-11-24, on a tester's suggestion) |
-| right bracket, left bracket | next NPC, previous one, on screen, nearest first, as full stop and comma do; the next D talks to that one (the user, 2026-09-28: an NPC close to other things D could take) |
-| D | walk up to the nearest usable thing on screen and use it |
+| Tab, Shift+Tab | next monster, previous monster, on screen: the target from then on |
+| full stop, comma | next item on the ground, previous one, on screen, nearest first; its name, how far and which way. Dropped items alone since 2026-11-24; with Ctrl+S `items-apart` off (it is on) as from 2026-09-28: **Every object counts as an item: chests, urns, barrels, dead bodies, shrines, levers, doors, the stash, and a player's corpse** (the user, 2026-09-28). D takes a corpse as it opens a chest: the game's own message for it, `0x13` (READ in the game's click code, not pressed yet). It is the target: D picks it up or opens it and nothing else; if it has gone, D says so and takes nothing |
+| Shift+full stop, Shift+comma | next object, previous one, on screen: every object above that is not a dropped item, as the target (the user, 2026-11-24, on a tester's suggestion) |
+| right bracket, left bracket | next NPC, previous one, on screen, nearest first, as full stop and comma do, as the target: D talks to that one (the user, 2026-09-28: an NPC close to other things D could take) |
+| D | act on the [current target](current-target.md#what-d-does-with-it), however far: use it, or walk up to an enemy or a friend; with none, walk up to the nearest usable thing on screen and use it |
 | H | walk to the nearest unexplored area |
-| Shift+Home | walk to what the scanner named. An exit is taken: stairs are used, an area border is walked on across (`9269536`) |
+| Shift+Home | walk to the current target. An exit is taken: stairs are used, an area border is walked on across (`9269536`) |
 | Ctrl+R | retreat: walk back to the way you came into the level -- the stairs, waypoint, portal or area border you arrived by, or the place you first stood if none stands there -- and stop beside it (the user, 2026-10-02: "collapse retreat to control+r"). Shift+R and Alt+R retreat no more; in play they are the game's |
-| End | stop |
+| End | stop; with nothing under way, let go of the target |
 | Z, X | life, mana |
 | PageUp, PageDown | scanner: previous object, next object |
 | Ctrl+PageUp, Ctrl+PageDown | scanner: previous category, next category |
-| Home, backslash | say the scanner's object again |
+| Home, backslash | say the current target again and where it is now, or that it is lost; with none, the scanner's nearest |
 | Ctrl+Numpad 4, Ctrl+Numpad 6 | scanner: previous object, next object |
 | Ctrl+Numpad 8, Ctrl+Numpad 2 | scanner: previous category, next category |
 | Ctrl+B | follow or release what the scanner named |

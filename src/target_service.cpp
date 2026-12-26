@@ -1,0 +1,108 @@
+#include "target_service.h"
+
+#include "async_log.h"
+#include "beacon_service.h"
+#include "ground_items.h"
+#include "native_actions.h"
+#include "native_ground_items.h"
+#include "speech_strings.h"
+
+#include <windows.h>
+
+#include <atomic>
+#include <cstdio>
+
+namespace D2RAccess::TargetService {
+namespace {
+const D2RL::PluginContext* g_context = nullptr;
+CurrentTarget::Holder g_held;
+std::atomic<bool> g_nearestAfterKill{true}, g_keepsDistance{false};
+// The target as last logged.
+struct Logged {
+	uint32_t id = 0;
+	EntityRadar::Kind kind{};
+	uint64_t placeId = 0;
+	CurrentTarget::Loss loss = CurrentTarget::Loss::None;
+	bool held = false;
+	bool operator==(const Logged&) const = default;
+} g_logged;
+}
+
+void Register(const D2RL::PluginContext* context) { g_context = context; }
+CurrentTarget::Holder& Held() { return g_held; }
+
+void Log(const char* why) {
+	const auto* target = g_held.Get();
+	Logged now;
+	if (target) now = {target->entity.id, target->entity.kind, target->entity.placeId, target->loss, true};
+	if (now == g_logged) return;
+	g_logged = now;
+	if (!g_context) return;
+	if (!target) { AsyncLog::InfoF(g_context, "[target] cleared: %s", why); return; }
+	const char* state = target->loss == CurrentTarget::Loss::Dead ? "dead" : target->loss == CurrentTarget::Loss::Missing ? "missing" : "chosen";
+	AsyncLog::InfoF(g_context, "[target] %s id=%u kind=%d place=%llu by=%s seen=%llu ms ago at=%.0f,%.0f name=%s (%s)", state, target->entity.id,
+		static_cast<int>(target->entity.kind), static_cast<unsigned long long>(target->entity.placeId), CurrentTarget::Name(target->source),
+		static_cast<unsigned long long>(GetTickCount64() - target->seenMs),
+		target->entity.position.x, target->entity.position.y, target->entity.name.c_str(), why);
+	// Whether a monster keeps its id when its room is loaded again is not measured.
+	if (target->namesake) AsyncLog::InfoF(g_context, "[target] an enemy of that name is there under a new id=%u", target->namesake);
+}
+
+void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source, int level) {
+	const uint64_t now = GetTickCount64();
+	g_held.Choose(entity, source, now);
+	Log("chosen");
+	if (CurrentTarget::Deliberate(source)) BeaconService::Offer(entity, level, now);
+}
+
+void Observe(const CurrentTarget::Reading& reading) {
+	g_held.Observe(reading);
+	Log("read");
+}
+
+void Clear(const char* why) {
+	g_held.Clear();
+	Log(why);
+}
+
+void Finish(const EntityRadar::Entity& entity, const char* why) {
+	if (g_held.Holds(entity)) Clear(why);
+}
+
+void Reset() noexcept {
+	g_held.Clear();
+	g_logged = {};
+}
+
+std::string LossText(CurrentTarget::Loss loss, const std::string& name) {
+	if (loss == CurrentTarget::Loss::None) return {};
+	const auto& strings = Strings::Current();
+	char text[512]{};
+	std::snprintf(text, sizeof text, loss == CurrentTarget::Loss::Dead ? strings.targetDead : strings.beaconLost, name.c_str());
+	return text;
+}
+
+std::optional<std::vector<EntityRadar::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel) {
+	GroundItems::Snapshot snapshot;
+	if (!(wholeLevel ? NativeGroundItems::ReadLevel(player, session, snapshot) : NativeGroundItems::Read(player, session, snapshot)))
+		return std::nullopt;
+	std::vector<EntityRadar::Entity> items;
+	for (const auto& item : snapshot.items) {
+		if (item.source != GroundItems::SourceKind::Item || item.name.empty()) continue;
+		EntityRadar::Entity entity;
+		entity.id = item.id;
+		entity.kind = EntityRadar::Kind::Item;
+		entity.category = EntityRadar::Category::Item;
+		entity.position = {item.position.x, item.position.y};
+		entity.name = item.name;
+		entity.unit = static_cast<uint8_t>(NativeActions::Unit::Item);
+		items.push_back(std::move(entity));
+	}
+	return items;
+}
+
+bool NearestAfterKill() { return g_nearestAfterKill.load(); }
+void SetNearestAfterKill(bool on) { g_nearestAfterKill = on; }
+bool KeepsDistance() { return g_keepsDistance.load(); }
+void SetKeepsDistance(bool on) { g_keepsDistance = on; }
+}

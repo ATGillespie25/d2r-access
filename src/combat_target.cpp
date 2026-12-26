@@ -24,12 +24,6 @@ int Steps(const Navigation::Grid& grid, Position position) {
 	}
 	return fewest;
 }
-
-size_t Find(const std::vector<Candidate>& ranked, uint32_t id) {
-	for (size_t i = 0; i < ranked.size(); ++i)
-		if (ranked[i].entity.id == id) return i;
-	return ranked.size();
-}
 }
 
 std::vector<Candidate> Rank(const Radar::World& world, const Navigation::Grid& grid,
@@ -52,27 +46,6 @@ std::vector<Candidate> Rank(const Radar::World& world, const Navigation::Grid& g
 		return a.entity.id < b.entity.id; // two at the same distance keep one order
 	});
 	return ranked;
-}
-
-const Candidate* Lock::Choose(const std::vector<Candidate>& ranked, int delta) {
-	if (ranked.empty()) { id_ = 0; return nullptr; }
-	size_t index = 0;
-	if (const size_t held = Find(ranked, id_); delta != 0 && held < ranked.size())
-		index = (held + ranked.size() + (delta > 0 ? 1 : -1)) % ranked.size();
-	id_ = ranked[index].entity.id;
-	return &ranked[index];
-}
-
-const Candidate* Lock::Keep(const std::vector<Candidate>& ranked, bool& moved) {
-	moved = false;
-	if (ranked.empty()) { id_ = 0; return nullptr; }
-	size_t index = Find(ranked, id_);
-	if (index == ranked.size()) {
-		index = 0;
-		moved = true;
-		id_ = ranked[index].entity.id;
-	}
-	return &ranked[index];
 }
 
 Move Decide(const Candidate& target, const Reach& reach) {

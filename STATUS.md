@@ -15,16 +15,20 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 - Build and test scripts: done. They find the compiler and game on their own.
 - Menus, dialogue, inventory, quests, vitals: inherited.
-- Keyboard play (scan, walk, fight): inherited, being redesigned around [one target](docs/target-design.md).
+- One [shared target](docs/current-target.md) for scanning, attacking, quick cast and D: built, unit tested, never
+  run in the game.
+- Speech: [designed](docs/speech-design.md), not applied yet.
 - Controller: inherited. It can scan, but cannot act on what it scanned.
 - One-ear audio: not started. Left and right are still carried by pan alone.
 - Multiplayer over TCP/IP: inherited for menus and trade. Walking and attacking have no recorded test there.
 
 ## Next
 
-1. Agree the plan for one shared target, then build it.
-2. Live check of the fork's build: the game starts, speaks, scans, and walks to a target.
-3. Choose a one-ear encoding for left and right by listening to samples.
+1. Speech queue fixes, on branch `fix-speech-queue`.
+2. The agreed key layout and direct skill keys, with the jumps.
+3. Split walking and combat out of `keyboard_service.cpp`.
+4. The act key with spoken outcomes, then known-ground walking with friends' trails.
+5. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
 
 ## Known issues
 
@@ -38,6 +42,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 Reported in upstream's notes or found by reading, not reproduced here:
 
 - The fallback character list accepts only save version 105 (`src/character_saves.cpp`), so it may be empty on 3.4.
+- A quick cast that finds nobody to aim at still casts at the parked pointer, and a kill by quick cast is only
+  spoken at the next press. Both matter once skills have direct keys.
 - `NativeQuestFlags` may lag the real quest flags for some readers.
 - "Placed in ..." can be cut off when an item is put down.
 - An occupied inventory cell whose tooltip never draws is silent.

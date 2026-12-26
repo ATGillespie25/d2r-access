@@ -9,9 +9,8 @@
 #include <optional>
 #include <vector>
 
-// Which monster the fighting keys mean. A sighted player points at one with the
-// mouse; here the nearest is taken, the player steps through the others by
-// name, and a fight stays on the monster it began with until that one is gone.
+// The monsters the fighting keys can mean, nearest first, and how one is fought.
+// Which of them is meant is the current target's to say (current_target.h).
 // Pure logic over the entities and the reachability grid the scanner already
 // reads, so it is unit-tested without the game.
 namespace D2RAccess::CombatTarget {
@@ -48,23 +47,6 @@ struct Screen {
 bool OnScreen(Position player, Position at, const Screen& screen = {});
 // The place in `corpses` of the nearest one on screen; none when there is none.
 std::optional<size_t> NearestOnScreen(Position player, const std::vector<Position>& corpses, const Screen& screen = {});
-
-class Lock {
-public:
-	uint32_t Id() const { return id_; }
-	bool Held() const { return id_ != 0; }
-	void Clear() { id_ = 0; }
-	// The player's own choice. Zero takes the nearest; +1 and -1 step to the
-	// next farther and the next nearer than the one held, wrapping, and take the
-	// nearest when none is held or the held one is gone. Null when `ranked` is empty.
-	const Candidate* Choose(const std::vector<Candidate>& ranked, int delta);
-	// While a fight goes on: the held monster for as long as it is listed, the
-	// nearest once it is not. `moved` tells a new monster from the same one, so
-	// each is named once. Null, and nothing held, when `ranked` is empty.
-	const Candidate* Keep(const std::vector<Candidate>& ranked, bool& moved);
-private:
-	uint32_t id_ = 0;
-};
 
 // Rangefinding: whether to strike from here or close the distance first.
 struct Reach {
