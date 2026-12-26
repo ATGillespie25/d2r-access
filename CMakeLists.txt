@@ -246,6 +246,7 @@ add_library(d2r-access SHARED
 	src/level_route.cpp
 	src/level_view.cpp
 	src/known_ground.cpp
+	src/known_ground_service.cpp
 	src/party_trail.cpp
 	src/pad_links.cpp
 	src/combat_target.cpp

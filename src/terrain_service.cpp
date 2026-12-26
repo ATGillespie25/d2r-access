@@ -10,6 +10,7 @@
 #include "frontier.h"
 #include "input_direction.h"
 #include "item_audio.h"
+#include "known_ground_service.h"
 #include "level_exit_layout.h"
 #include "map_survey.h"
 #include "native_actions.h"
@@ -435,6 +436,7 @@ void Forget(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t
 			for (const auto& room : *charted) hidden.insert(room.id);
 	}
 	g_explored.Forget(level);
+	KnownGroundService::Forget(state.level);
 	g_drawable.erase(level);
 	if (const auto key = g_keys.find(level); key != g_keys.end()) g_store.Forget(key->second);
 	g_loggedLevel = 0;
@@ -702,11 +704,17 @@ void ForgetGoneQuestPlaces(int level, const std::vector<NativeRooms::Room>& room
 	});
 }
 
-std::vector<NativeRooms::Room> ExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player) {
+OwnGround OwnExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player) {
 	auto charted = NativeAutomap::RevealedRooms(rooms);
 	std::lock_guard lock(g_mutex);
 	if (charted) HideForgotten(static_cast<uint32_t>(level), *charted);
-	return NavigationPolicy::Explored(VisitedRoomsLocked(level, rooms), charted ? &*charted : nullptr, rooms, player);
+	return {NavigationPolicy::Explored(VisitedRoomsLocked(level, rooms), charted ? &*charted : nullptr, rooms, player),
+		charted && LoadedKey(level, rooms)};
+}
+
+std::vector<NativeRooms::Room> ExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player) {
+	const auto friends = KnownGroundService::FriendRooms(level, rooms);
+	return NavigationPolicy::Explored(OwnExploredRooms(level, rooms, player).rooms, &friends, rooms, player);
 }
 
 bool Known(int level) {

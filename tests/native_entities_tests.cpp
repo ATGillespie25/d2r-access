@@ -459,6 +459,18 @@ void PlayersLoadedBeyondTheScanRing() {
 	Check(found && found->name == "Amiga" && found->position.x == 140 && found->position.y == 100
 		&& std::count_if(entities.begin(), entities.end(), [](const auto& entity) { return entity.id == 60; }) == 1,
 		"a party member loaded beyond the scan ring is placed at her unit, not at the stale roster point");
+	// The same units alone, for the friends' trail: the ring's rooms are read as well.
+	std::vector<EntityRadar::Entity> players;
+	Check(NativeEntities::ReadPlayersHere(f.player.Address(), 42, 2, players) && players.size() == 1 && players[0].id == 60 && players[0].position.x == 140,
+		"the other players loaded on the level are read by themselves, and not the player");
+	far.At<uintptr_t>(GroundItemLayout::RoomFirstUnit, 0);
+	uintptr_t first = 0;
+	std::memcpy(&first, f.room.data.data() + GroundItemLayout::RoomFirstUnit, sizeof(first));
+	f.room.At(GroundItemLayout::RoomFirstUnit, ally.Address()); allyPath.At(PathRoom, f.room.Address());
+	Check(NativeEntities::ReadPlayersHere(f.player.Address(), 42, 2, players) && players.size() == 1, "one in the player's own room is read too");
+	f.room.At(GroundItemLayout::RoomFirstUnit, first); allyPath.At(PathRoom, far.Address());
+	far.At(GroundItemLayout::RoomFirstUnit, ally.Address());
+	Check(!NativeEntities::ReadPlayersHere(f.player.Address(), 42, 3, players) && players.empty(), "a level the player is not on is not read");
 	ally.At<uint32_t>(GroundItemLayout::UnitMode, PlayerDeathMode);
 	Check(read(entities, roster[0].Address()) && !f.Find(entities, 60), "a dying player beyond the ring is not revived from the roster");
 	ally.At<uint32_t>(GroundItemLayout::UnitMode, 1);

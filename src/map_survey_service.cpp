@@ -26,12 +26,14 @@
 #include "doorways.h"
 #include "drlg_layout.h"
 #include "keyboard_menu.h"
+#include "known_ground_service.h"
 #include "level_memory.h"
 #include "native_world.h"
 #include "pass_through.h"
 #include "play_scene.h"
 #include "place_service.h"
 #include "navigation_mode.h"
+#include "navigation_policy.h"
 #include "quest_seals.h"
 #include "quest_service.h"
 #include "radar_ui.h"
@@ -434,10 +436,15 @@ void Observe(const Lifecycle& state, const Radar::World& world, const Navigation
 	LevelMemory::NotePads(world, scene.landmarks);
 	LevelMemory::NoteDoors(world, scene.landmarks);
 	// A border is kept where it is walked across (the corridor mouth), not at the point that names it.
+	// What only a friend's exploring showed is theirs: listed while this game lasts, never written down.
 	auto remembered = discovered;
+	const auto friends = KnownGroundService::FriendsOnly(state.level, rooms, world.player);
+	const auto theirs = [&](const EntityRadar::Entity& entity) { return NavigationPolicy::Contains(friends, entity.position); };
+	std::erase_if(remembered, theirs);
 	for (auto& entity : remembered)
 		if (ZoneTransitions::Crosses(entity))
 			if (const auto known = CrossingMemory::Find(state.session, state.level, entity.destinationLevel, world.player)) entity.position = *known;
+	std::erase_if(remembered, theirs);
 	TerrainService::RememberPlaces(state.level, rooms, remembered);
 	LogTownNpcs(g_context, state, scene);
 	const auto covered = [&](Radar::Position position) { return CorpseMemory::Covered(rooms, grid, world.player, position); };

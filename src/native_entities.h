@@ -71,6 +71,11 @@ bool ReadPlayer(uintptr_t player, uintptr_t tables, uint32_t playerId, uint64_t 
 // when unreadable or unverified. The second form is factored for tests.
 bool ReadRosterCorpses(uint32_t playerId, std::vector<CorpseMemory::Owner>& owners);
 bool ReadRosterCorpses(uintptr_t head, uint32_t playerId, std::vector<CorpseMemory::Owner>& owners);
+// The other living players whose units are loaded anywhere on `level`, where the player is: where each
+// stands now, which the roster knows only past 50 subtiles. False when the player is not there or
+// cannot be read. The second form is factored for tests.
+bool ReadPlayersHere(uint32_t playerId, int level, std::vector<EntityRadar::Entity>& players);
+bool ReadPlayersHere(uintptr_t player, uint32_t playerId, int level, std::vector<EntityRadar::Entity>& players);
 // Every roster entry's town portal ids, readable ones only; false when none or unverified (docs/portals.md).
 bool ReadRosterPortals(std::vector<EntityRadar::RosterPortals>& roster);
 bool ReadRosterPortals(uintptr_t head, std::vector<EntityRadar::RosterPortals>& roster);
