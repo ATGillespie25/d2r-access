@@ -424,7 +424,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (const Position heading = typing ? Position{} : Heading(); heading.x != 0 || heading.y != 0) {
 		if (NativeActions::Available()) {
 			ActWatch::Cancel("player took over");
-			if (MovementService::CurrentMode() != Mode::Idle && MovementService::CurrentMode() != Mode::Fight) MovementService::End("arrow key", false);
+			if (MovementService::ArrowsEnd(MovementService::CurrentMode(), CombatService::Striking())) MovementService::End("arrow key", false);
 			if (MovementService::CurrentMode() == Mode::Idle) Step(state, heading, now);
 		}
 	} else if (g_stepping) {

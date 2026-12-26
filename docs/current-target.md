@@ -70,7 +70,7 @@ thing on screen, within 20 steps, and name it.
 
 **An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, then
 walked up to as the held key does. The order is given when the character is free, since one given in the middle of a
-blow is lost, and it is given up after 8 seconds. It never backs away first, whatever `keep-distance` says. A skill that
+blow is lost, and it is given up after 8 seconds, or at once when an arrow is pressed. It never backs away first, whatever `keep-distance` says. A skill that
 is no attack is cast once, as the held key casts it. Shift+F gives the game's stand-still order instead: no walking, and an
 enemy off the screen is out of reach. For anything but an enemy Shift+F is F.
 

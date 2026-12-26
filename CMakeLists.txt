@@ -825,6 +825,9 @@ if(BUILD_TESTING)
 	# When a held menu arrow steps again: the mod's pace, Windows' keyboard settings and FilterKeys.
 	d2r_test(key-repeat-tests tests/key_repeat_tests.cpp src/key_repeat.cpp)
 	add_test(NAME key-repeat COMMAND key-repeat-tests)
+	d2r_test(arrow-takeover-tests tests/arrow_takeover_tests.cpp)
+	target_link_libraries(arrow-takeover-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME arrow-takeover COMMAND arrow-takeover-tests)
 	# A way out D used is not used again until the level change has settled.
 	d2r_test(warp-guard-tests tests/warp_guard_tests.cpp)
 	add_test(NAME warp-guard COMMAND warp-guard-tests)

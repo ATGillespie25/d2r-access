@@ -30,6 +30,9 @@ void StartFight();
 bool Due(uint64_t now);
 // False, and said, when the game's own commands are not available.
 bool Ready();
+// Whether a held arrow ends what is under way and steps instead: all but a fight whose key is held. A
+// single blow (`striking`) has no key to let go of, so the arrow ends its walk up.
+constexpr bool ArrowsEnd(Mode mode, bool striking) { return mode != Mode::Fight || striking; }
 // Ids of the rooms of this level a walk to unexplored ground gave up on.
 const std::vector<uint64_t>& GivenUp();
 
