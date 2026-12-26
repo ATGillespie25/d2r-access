@@ -229,7 +229,7 @@ const LevelRoute::Reach* PadReached(const Lifecycle& state, const Radar::World& 
 		const auto* graph = Rooms(state);
 		const auto links = graph ? pads->Links(graph->rooms) : std::vector<LevelRoute::Link>{};
 		if (links.empty()) return nullptr;
-		// A pad is used from as near as D uses one (UseSteps); a pad has no footprint.
+		// A pad is used from as near as the act key uses one (UseSteps); a pad has no footprint.
 		g_padReach = LevelRoute::Reach(*memory, world.player, world.bodyPattern, links, static_cast<int>(std::ceil(UseReach)), pads->Revision());
 	}
 	return &g_padReach;
