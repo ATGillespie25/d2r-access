@@ -1,5 +1,6 @@
 #include "radar_service.h"
 #include "input_actions.h"
+#include "service_keys.h"
 #include "async_log.h"
 #include "native_entities.h"
 #include "native_world.h"
@@ -239,17 +240,10 @@ bool Register(const D2RL::PluginContext* context) {
 	}
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		struct Shortcut { const char* id; const char* label; D2RL::Input::Key key; Command command; };
 		// No key turns the radar on or off: the settings list does (the user, 2026-11-01).
-		const Shortcut shortcuts[] = {{"radar-status", "Read navigation radar", D2RL::Input::Key::T, Command::Status}};
-		for (const auto& shortcut : shortcuts) {
-			const D2RL::Input::ActionRegistration action{.structSize = D2RL::Input::ActionRegistrationSize,
-				.logicalId = shortcut.id, .displayName = shortcut.label, .category = "Accessibility",
-				.defaultPrimary = {shortcut.key, D2RL::Input::Modifier::Control}, .callback = Action,
-				.userData = reinterpret_cast<void*>(shortcut.command)};
-			D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
-			if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
-		}
+		const auto action = Registration(ServiceKeys::RadarStatus, Action, reinterpret_cast<void*>(Command::Status));
+		D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
+		if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 	}
 	(void)context->RegisterConsoleCommand("access-radar", Console, "Navigation sonar: on|off|status|dump|test|diagonal|cardinal.");
 	(void)RadarAudio::Start(context, static_cast<double>(config.volume) / RadarConfig::MaxVolume);

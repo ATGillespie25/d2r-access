@@ -1,5 +1,6 @@
 #include "footstep_service.h"
 #include "input_actions.h"
+#include "service_keys.h"
 #include "native_footsteps.h"
 #include "wall_slide_service.h"
 #include "async_log.h"
@@ -98,9 +99,7 @@ void Register(const D2RL::PluginContext* context) {
 	(void)context->RegisterConsoleCommand("access-footsteps", Console, "Stalled local footsteps: on|off|status.");
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		const D2RL::Input::ActionRegistration action{.structSize = D2RL::Input::ActionRegistrationSize,
-			.logicalId = "footsteps-toggle", .displayName = "Toggle stalled footstep filter", .category = "Accessibility",
-			.defaultPrimary = {D2RL::Input::Key::F, D2RL::Input::Modifier::Control}, .callback = Toggle};
+		const auto action = Registration(ServiceKeys::FootstepsToggle, Toggle);
 		(void)InputActions::Register(g_input, context, &action, &g_action);
 	}
 }

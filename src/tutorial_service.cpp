@@ -1,5 +1,6 @@
 #include "tutorial_service.h"
 #include "input_actions.h"
+#include "service_keys.h"
 #include "async_log.h"
 #include "character_stats.h"
 #include "combat_target.h"
@@ -32,6 +33,7 @@
 #include "tutorial_offer.h"
 #include "tutorial_records.h"
 #include "tutorial_text.h"
+#include "typing_guard.h"
 
 #include <D2RLPlugin/inventory.h>
 #include <D2RLPlugin/item.h>
@@ -237,6 +239,7 @@ void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::Gamep
 auto OnKey(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void* data) noexcept -> D2RL::Input::ActionResult {
 	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize)
 		|| event->kind != D2RL::Input::ActionEventKind::Pressed) return D2RL::Input::ActionResult::Ignored;
+	if (TypingGuard::Takes(event->binding.modifier)) return D2RL::Input::ActionResult::Ignored;
 	g_command = static_cast<Command>(reinterpret_cast<uintptr_t>(data));
 	return D2RL::Input::ActionResult::Handled;
 }
@@ -933,15 +936,9 @@ bool Register(const D2RL::PluginContext* context) {
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
 		const auto data = [](Command command) { return reinterpret_cast<void*>(static_cast<uintptr_t>(command)); };
 		const D2RL::Input::ActionRegistration actions[]{
-			{.structSize = D2RL::Input::ActionRegistrationSize, .logicalId = "tutorial-previous",
-				.displayName = "Tutorial: previous message", .category = "Accessibility",
-				.defaultPrimary = {D2RL::Input::Key::K, D2RL::Input::Modifier::None}, .callback = OnKey, .userData = data(Command::Previous)},
-			{.structSize = D2RL::Input::ActionRegistrationSize, .logicalId = "tutorial-next",
-				.displayName = "Tutorial: next message", .category = "Accessibility",
-				.defaultPrimary = {D2RL::Input::Key::L, D2RL::Input::Modifier::None}, .callback = OnKey, .userData = data(Command::Next)},
-			{.structSize = D2RL::Input::ActionRegistrationSize, .logicalId = "tutorial-first",
-				.displayName = "Tutorial: first message", .category = "Accessibility",
-				.defaultPrimary = {D2RL::Input::Key::K, D2RL::Input::Modifier::Shift}, .callback = OnKey, .userData = data(Command::First)}};
+			Registration(ServiceKeys::TutorialPrevious, OnKey, data(Command::Previous)),
+			Registration(ServiceKeys::TutorialNext, OnKey, data(Command::Next)),
+			Registration(ServiceKeys::TutorialFirst, OnKey, data(Command::First))};
 		for (const auto& action : actions) {
 			D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
 			if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);

@@ -1,0 +1,65 @@
+#pragma once
+
+#include "key_default.h"
+#include "play_command.h"
+
+#include <cstdint>
+#include <span>
+
+// The keys of keyboard play and what each means where it is pressed. Pure: keyboard_service
+// gathers the Context, asks Resolve, and carries the answer out.
+namespace D2RAccess::KeyBindings {
+// What a key does to an open menu (keyboard_menu.h).
+enum class Menu : uint8_t {
+	None, ClickLeft, ClickRight, TabPrevious, TabNext, MenuPrevious, MenuNext, Detail, PagePrevious, PageNext,
+	ListPrevious, ListNext, // only while Tab steps through the menu as a list
+	RepairAll, Repair, Transmute, Sort, FillBelt,
+	Nothing,                // kept from the game, and that is all
+};
+
+// Where the command of a row works.
+enum class Where : uint8_t {
+	Play,         // in play only
+	PlayAsShift,  // in play, and only while the key is pressed with Shift, the game's own stand still
+	Anywhere,     // in play, in menus and out of a game
+	SettingsList, // while the settings list is open
+};
+
+struct Row {
+	KeyDefault key;
+	Play::Command command = Play::Command::None;
+	Where where = Where::Play;
+	Menu menu = Menu::None;
+};
+
+std::span<const Row> Rows();
+
+// Whether a key pressed with this modifier types a letter, or edits a text.
+bool Types(D2RL::Input::Modifier modifier);
+
+struct Context {
+	bool cinematic = false;    // one is playing: every key is the game's
+	bool playing = false;      // in play, as of the last update
+	bool typing = false;       // in play, and the player is typing (typing_guard.h)
+	bool menu = false;         // a menu is up
+	bool menuBox = false;      // the menu's cursor is on a box of text
+	bool menuList = false;     // Tab steps through the menu as a list
+	bool settings = false;     // the settings list is open
+	bool editing = false;      // the game says it is editing a text
+	bool controlShift = false; // Ctrl and Shift are both down, which no binding can say
+};
+
+enum class HoldChange : uint8_t { None, Track, Begin, End };
+
+struct Verdict {
+	bool kept = false; // the mod's: the game does not get the key
+	Play::Command command = Play::Command::None;
+	Menu menu = Menu::None;
+	// Track: the hold is down and does nothing by itself. Begin: down, and its command begins.
+	// After either, only the first press of the key counts: a held key repeats its press.
+	HoldChange hold = HoldChange::None;
+};
+
+// `modifier` is the one the key was pressed with, which the player may have changed in Options.
+Verdict Resolve(const Row& row, bool pressed, D2RL::Input::Modifier modifier, const Context& context);
+}

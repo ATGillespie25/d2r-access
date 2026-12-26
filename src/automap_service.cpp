@@ -1,5 +1,6 @@
 #include "automap_service.h"
 #include "input_actions.h"
+#include "service_keys.h"
 #include "async_log.h"
 #include "native_automap.h"
 #include "screen_reader.h"
@@ -179,9 +180,7 @@ bool Register(const D2RL::PluginContext* context) {
 		"Read-only automap diagnostics: status|dump|watch. Ctrl+J toggles the watch.");
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		const D2RL::Input::ActionRegistration action{.structSize = D2RL::Input::ActionRegistrationSize,
-			.logicalId = "automap-watch", .displayName = "Toggle the automap diagnostic watch", .category = "Accessibility",
-			.defaultPrimary = {D2RL::Input::Key::J, D2RL::Input::Modifier::Control}, .callback = Action};
+		const auto action = Registration(ServiceKeys::AutomapWatch, Action);
 		D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
 		if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 	}

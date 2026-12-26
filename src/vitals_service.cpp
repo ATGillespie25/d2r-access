@@ -1,11 +1,11 @@
 #include "vitals_service.h"
 #include "input_actions.h"
+#include "service_keys.h"
 #include "async_log.h"
 #include "charge_chord.h"
 #include "charge_tracker.h"
 #include "equipment_census.h"
 #include "input_direction.h"
-#include "keyboard_menu.h"
 #include "localization.h"
 #include "mercenary_stats.h"
 #include "native_memory.h"
@@ -28,6 +28,7 @@
 #include "status_effects.h"
 #include "generated/skill_states.h"
 #include "tutorial.h"
+#include "typing_guard.h"
 #include "vitals.h"
 #include "corpse_memory.h"
 #include "low_life_audio.h"
@@ -714,11 +715,12 @@ void SweepDurability(const D2RL::PluginContext* context) {
 
 auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void* userData) noexcept
 	-> D2RL::Input::ActionResult {
-	if (event == nullptr || event->kind != D2RL::Input::ActionEventKind::Pressed) {
+	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize)
+		|| event->kind != D2RL::Input::ActionEventKind::Pressed) {
 		return D2RL::Input::ActionResult::Ignored;
 	}
-	// A letter typed into a box of text the keyboard's cursor is on is the box's.
-	if (KeyboardMenu::Typing()) return D2RL::Input::ActionResult::Ignored;
+	// A letter typed into a text is the text's.
+	if (TypingGuard::Takes(event->binding.modifier)) return D2RL::Input::ActionResult::Ignored;
 	g_command = static_cast<Command>(reinterpret_cast<uintptr_t>(userData));
 	return D2RL::Input::ActionResult::Handled;
 }
@@ -754,24 +756,20 @@ bool Register(const D2RL::PluginContext* context) {
 	(void)context->RegisterConsoleCommand("access-vitals", Console, "Life, mana and broken equipment announcements: on|off|status|report.");
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		using D2RL::Input::Key;
-		struct Entry { const char* id; const char* label; Key key; Command command; };
+		struct Entry { const KeyDefault& key; Command command; };
 		// Z and X are the keyboard's own: each orb by itself, and no key for
 		// both (the user, 2026-09-27). R is left to the game.
 		for (const Entry& entry : {
-			Entry{"vitals-life", "Say life", Key::Z, Command::Life},
-			Entry{"vitals-mana", "Say mana", Key::X, Command::Mana}}) {
-			const D2RL::Input::ActionRegistration action{.structSize = D2RL::Input::ActionRegistrationSize,
-				.logicalId = entry.id, .displayName = entry.label, .category = "Accessibility",
-				.defaultPrimary = {entry.key, D2RL::Input::Modifier::None}, .callback = OnAction,
-				.userData = reinterpret_cast<void*>(static_cast<uintptr_t>(entry.command))};
+			Entry{ServiceKeys::VitalsLife, Command::Life},
+			Entry{ServiceKeys::VitalsMana, Command::Mana}}) {
+			const auto action = Registration(entry.key, OnAction, reinterpret_cast<void*>(static_cast<uintptr_t>(entry.command)));
 			D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
 			// Both keys are the game's own as well (Gordan.key: Z is its action 43); a refusal must show.
 			const auto result = InputActions::Register(g_input, context, &action, &handle);
 			if (result == D2RL::Input::Result::Success) {
 				g_actions.push_back(handle);
 			} else {
-				AsyncLog::WarnF(context, "[vitals] %s was refused by the loader: result %u", entry.id, static_cast<unsigned>(result));
+				AsyncLog::WarnF(context, "[vitals] %s was refused by the loader: result %u", entry.key.id, static_cast<unsigned>(result));
 			}
 		}
 	}

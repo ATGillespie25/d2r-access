@@ -1,0 +1,198 @@
+#include "key_bindings.h"
+#include "service_keys.h"
+#include "test_support.h"
+
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace D2RAccess;
+using namespace D2RAccess::KeyBindings;
+using D2RL::Input::Key;
+using D2RL::Input::Modifier;
+using Play::Command;
+
+namespace {
+const Row& Find(std::string_view id) {
+	for (const Row& row : Rows()) if (id == row.key.id) return row;
+	Check(false, std::string("a row is called ") + std::string(id));
+	return Rows().front();
+}
+Verdict Press(const Row& row, const Context& context) { return Resolve(row, true, row.key.modifier, context); }
+bool Games(const Verdict& verdict) { return !verdict.kept && verdict.command == Command::None && verdict.menu == Menu::None && verdict.hold == HoldChange::None; }
+
+const Context InPlay{.playing = true};
+const Context InMenu{.menu = true, .menuList = true};
+
+// The keys, and what they do in play and in a menu, as they were when the table was made.
+struct Today { const char* id; Key key; Modifier modifier; Command play; Menu menu; };
+constexpr Today Layout[] = {
+	{"keyboard-attack", Key::A, Modifier::None, Command::Attack, Menu::ClickLeft},
+	{"keyboard-cast", Key::W, Modifier::None, Command::Cast, Menu::Nothing},
+	{"keyboard-target-next", Key::Tab, Modifier::None, Command::TargetNext, Menu::ListNext},
+	{"keyboard-target-previous", Key::Tab, Modifier::Shift, Command::TargetPrevious, Menu::ListPrevious},
+	{"keyboard-item-next", Key::Period, Modifier::None, Command::ItemNext, Menu::None},
+	{"keyboard-item-previous", Key::Comma, Modifier::None, Command::ItemPrevious, Menu::None},
+	{"keyboard-object-next", Key::Period, Modifier::Shift, Command::ObjectNext, Menu::None},
+	{"keyboard-object-previous", Key::Comma, Modifier::Shift, Command::ObjectPrevious, Menu::None},
+	{"keyboard-npc-next", Key::RightBracket, Modifier::None, Command::NpcNext, Menu::None},
+	{"keyboard-npc-previous", Key::LeftBracket, Modifier::None, Command::NpcPrevious, Menu::None},
+	{"keyboard-use", Key::D, Modifier::None, Command::Interact, Menu::ClickRight},
+	{"keyboard-walk", Key::Home, Modifier::Shift, Command::WalkToTarget, Menu::None},
+	{"keyboard-explore", Key::H, Modifier::None, Command::Explore, Menu::None},
+	{"keyboard-retreat", Key::R, Modifier::Control, Command::Retreat, Menu::RepairAll},
+	{"keyboard-stop", Key::End, Modifier::None, Command::Stop, Menu::MenuNext},
+	{"keyboard-room", Key::Y, Modifier::Control, Command::RoomLayout, Menu::None},
+	{"keyboard-area-description", Key::Y, Modifier::Shift, Command::AreaDescription, Menu::None},
+	{"keyboard-companions", Key::Z, Modifier::Shift, Command::Companions, Menu::None},
+	{"keyboard-read-previous", Key::PageUp, Modifier::None, Command::ReadPrevious, Menu::TabPrevious},
+	{"keyboard-read-next", Key::PageDown, Modifier::None, Command::ReadNext, Menu::TabNext},
+	{"keyboard-read-first", Key::PageUp, Modifier::Control, Command::ReadFirst, Menu::None},
+	{"keyboard-read-last", Key::PageDown, Modifier::Control, Command::ReadLast, Menu::None},
+	{"keyboard-compare-item", Key::PageUp, Modifier::Shift, Command::CompareItem, Menu::None},
+	{"keyboard-compare-equipped", Key::PageDown, Modifier::Shift, Command::CompareEquipped, Menu::None},
+	{"keyboard-stash-page-previous", Key::PageUp, Modifier::Alt, Command::None, Menu::PagePrevious},
+	{"keyboard-stash-page-next", Key::PageDown, Modifier::Alt, Command::None, Menu::PageNext},
+	{"keyboard-repeat", Key::Home, Modifier::None, Command::Repeat, Menu::MenuPrevious},
+	{"keyboard-read-detail", Key::J, Modifier::None, Command::ReadDetail, Menu::Detail},
+	{"keyboard-swap", Key::Y, Modifier::None, Command::Swap, Menu::None},
+	{"keyboard-left-skill", Key::S, Modifier::Shift, Command::LeftSkill, Menu::None},
+	{"keyboard-settings", Key::S, Modifier::Control, Command::Settings, Menu::None},
+	{"keyboard-settings-change", Key::Space, Modifier::None, Command::None, Menu::None},
+	{"keyboard-settings-back", Key::Backspace, Modifier::None, Command::None, Menu::None},
+	{"keyboard-settings-lower", Key::Space, Modifier::Shift, Command::None, Menu::None},
+	{"keyboard-click-shift", Key::A, Modifier::Shift, Command::Attack, Menu::ClickLeft},
+	{"keyboard-click-control", Key::A, Modifier::Control, Command::None, Menu::ClickLeft},
+	{"keyboard-click-alt", Key::A, Modifier::Alt, Command::None, Menu::ClickLeft},
+	{"keyboard-right-click-shift", Key::D, Modifier::Shift, Command::None, Menu::ClickRight},
+	{"keyboard-right-click-control", Key::D, Modifier::Control, Command::None, Menu::ClickRight},
+	{"keyboard-right-click-alt", Key::D, Modifier::Alt, Command::None, Menu::ClickRight},
+	{"keyboard-transmute", Key::T, Modifier::Alt, Command::None, Menu::Transmute},
+	{"keyboard-sort", Key::S, Modifier::Alt, Command::None, Menu::Sort},
+	{"keyboard-fill-belt", Key::F, Modifier::Alt, Command::None, Menu::FillBelt},
+	{"keyboard-repair", Key::R, Modifier::Shift, Command::None, Menu::Repair},
+};
+
+void NoTwoShareAKey() {
+	std::vector<KeyDefault> all;
+	for (const Row& row : Rows()) all.push_back(row.key);
+	for (const KeyDefault* key : ServiceKeys::All) all.push_back(*key);
+	std::map<std::pair<Key, Modifier>, std::string> keys;
+	std::set<std::string> ids;
+	for (const auto& key : all) {
+		const auto [at, fresh] = keys.try_emplace({key.key, key.modifier}, key.id);
+		Check(fresh, std::string(key.id) + " has a key of its own, not that of " + at->second);
+		Check(ids.insert(key.id).second, std::string(key.id) + " is one action");
+		// The loader takes a stable, lowercase ASCII id (the SDK's input.h).
+		for (const char* letter = key.id; *letter; ++letter)
+			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
+		Check(key.label && *key.label, std::string(key.id) + " has a label");
+	}
+	Check(all.size() == 44 + 26, "every key registered today is in the tables");
+}
+
+// A key registered with a literal of its own would escape the test above.
+void NoKeyIsRegisteredElsewhere(const std::filesystem::path& source) {
+	size_t files = 0;
+	for (const auto& entry : std::filesystem::directory_iterator(source)) {
+		const auto name = entry.path().filename().string();
+		if (!entry.is_regular_file() || name == "key_default.h" || name == "input_actions.cpp") continue;
+		std::ifstream in(entry.path(), std::ios::binary);
+		const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+		++files;
+		Check(text.find("defaultPrimary") == std::string::npos && text.find("ActionRegistrationSize") == std::string::npos,
+			name + " takes its keys from service_keys.h or key_bindings.h");
+	}
+	Check(files > 100, "the sources were searched");
+}
+
+void TodaysKeysResolveAsTheyDid() {
+	Check(std::size(Layout) == Rows().size(), "every row is in today's layout");
+	for (const Today& today : Layout) {
+		const Row& row = Find(today.id);
+		const std::string id = today.id;
+		Check(row.key.key == today.key && row.key.modifier == today.modifier, id + " is on its key");
+		const Verdict play = Press(row, InPlay);
+		Check(play.command == today.play && play.menu == Menu::None && play.kept == (today.play != Command::None), id + " in play");
+		Check(play.hold == (Play::IsHold(today.play) ? HoldChange::Begin : HoldChange::None), id + " is held only to fight");
+		const Verdict menu = Press(row, InMenu);
+		Check(menu.menu == today.menu, id + " in a menu");
+		if (today.menu != Menu::None) Check(menu.kept, id + " is the menu's");
+		else if (row.where == Where::Anywhere) Check(menu.kept && menu.command == today.play, id + " works in a menu as in play");
+		else Check(Games(menu), id + " is the game's in a menu");
+		Check(menu.hold != HoldChange::Begin, id + " starts no fight in a menu");
+		Check(Games(Press(row, {.cinematic = true, .playing = true})), id + " is the game's in a cinematic");
+	}
+	for (const char* id : {"keyboard-target-next", "keyboard-target-previous"})
+		Check(Games(Press(Find(id), {.menu = true})), "Tab is the game's in a menu with the list setting off");
+	for (const char* id : {"keyboard-attack", "keyboard-cast"})
+		Check(Press(Find(id), InMenu).hold == HoldChange::Track, "a fighting key held in a menu clicks once");
+	for (const char* id : {"keyboard-read-first", "keyboard-read-last", "keyboard-compare-item", "keyboard-compare-equipped"}) {
+		const Verdict jump = Press(Find(id), {.menu = true, .controlShift = true});
+		Check(jump.kept && jump.command == Command::None, "Ctrl+Shift with a page key is the menu's own jump");
+		Check(Press(Find(id), {.playing = true, .controlShift = true}).command != Command::None, "and only in a menu");
+	}
+	Check(Press(Find("keyboard-swap"), {}).command == Command::Swap, "the keys that work anywhere do with no menu up");
+	Check(Games(Press(Find("keyboard-explore"), {})), "and the ones of play do not");
+	Check(Games(Press(Find("keyboard-swap"), {.editing = true})) && Games(Press(Find("keyboard-left-skill"), {.menu = true, .editing = true})),
+		"a text the game edits out of play takes the letters that work anywhere");
+	// The game reads Shift as standing still, whatever row the player put it on.
+	Check(Resolve(Find("keyboard-click-control"), true, Modifier::Shift, InPlay).hold == HoldChange::Begin, "Shift with the click key strikes in place");
+	Check(Games(Resolve(Find("keyboard-click-shift"), true, Modifier::Control, InPlay)), "without Shift the click key is the game's in play");
+}
+
+void TheSettingsList() {
+	const std::pair<const char*, Command> keys[] = {{"keyboard-settings-change", Command::SettingsChange},
+		{"keyboard-settings-back", Command::SettingsBack}, {"keyboard-settings-lower", Command::SettingsLower}};
+	for (const auto& [id, command] : keys)
+		for (const Context& context : {Context{.playing = true, .settings = true}, Context{.menu = true, .settings = true},
+			Context{.menu = true, .menuBox = true, .settings = true}, Context{.settings = true}})
+			Check(Press(Find(id), context).command == command, "the open list has its keys, over a menu's box of text too");
+	const Context over{.menu = true, .menuList = true, .settings = true};
+	Check(Press(Find("keyboard-read-next"), over).command == Command::ReadNext, "the page keys step through the list over a menu");
+	Check(Games(Press(Find("keyboard-sort"), over)) && Games(Press(Find("keyboard-use"), over)), "the menu's other keys rest meanwhile");
+}
+
+void ATextGetsItsKeys() {
+	for (const Row& row : Rows()) {
+		const std::string id = row.key.id;
+		const bool types = Types(row.key.modifier);
+		const Verdict chat = Press(row, {.playing = true, .typing = true});
+		if (types || row.where != Where::Anywhere) Check(Games(chat), id + " does nothing while a line of chat is typed");
+		else Check(chat.command == row.command, id + " types nothing and works anywhere");
+		if (types) {
+			Check(Games(Press(row, {.playing = true, .typing = true, .settings = true})), id + " is chat's over the settings list too");
+			Check(Games(Press(row, {.menu = true, .menuBox = true, .menuList = true})), id + " is the menu box's");
+		} else Check(Press(row, {.menu = true, .menuBox = true, .menuList = true}).menu == Press(row, InMenu).menu, id + " types nothing in a menu's box");
+	}
+}
+
+void ReleasesEndHolds() {
+	for (int bits = 0; bits < 1 << 9; ++bits) {
+		const auto on = [bits](int bit) { return (bits >> bit & 1) != 0; };
+		const Context context{on(0), on(1), on(2), on(3), on(4), on(5), on(6), on(7), on(8)};
+		for (const Row& row : Rows()) {
+			const Verdict up = Resolve(row, false, row.key.modifier, context);
+			Check(!up.kept && up.menu == Menu::None, "a release is never kept from the game");
+			Check((up.hold == HoldChange::End) == Play::IsHold(row.command) && (up.hold == HoldChange::None || up.command == row.command),
+				"a release ends its hold wherever the player is");
+		}
+	}
+}
+}
+
+int main(int count, char** arguments) {
+	NoTwoShareAKey();
+	Check(count > 1, "the source folder is given");
+	NoKeyIsRegisteredElsewhere(arguments[1]);
+	TodaysKeysResolveAsTheyDid();
+	TheSettingsList();
+	ATextGetsItsKeys();
+	ReleasesEndHolds();
+	Passed();
+}

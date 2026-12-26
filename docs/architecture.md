@@ -203,7 +203,11 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 
 | Files | Owns |
 | --- | --- |
-| `keyboard_service` | Registering the keys and routing them, the tick order of keyboard play, the held arrows, the weapon swap, the game and level the player is in |
+| `play_command`, `play_requests` | The commands, which name no key, and those asked for and not taken yet: a short queue, and the holds with their down and up |
+| `key_bindings` | One row for each key of keyboard play, and `Resolve`: what a key means in play, in a menu, in a text, in a cinematic. Pure |
+| `service_keys` | The default keys of the services that answer their own, so that a test sees two that clash |
+| `typing_guard` | Whether the player is typing in play ([while a text is typed](keyboard-keys.md#while-a-text-is-typed)) |
+| `keyboard_service` | Carrying out what `Resolve` answers, the tick order of keyboard play, the held arrows, the weapon swap, the game and level the player is in |
 | `movement_service` | What the character is doing (`Mode`) and every order to walk: to the target, using, exploring, retreating, pads and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, one-shot casts, the quick cast's aim |
 | `level_memory` | What was seen of the levels walked, and the searches over it |
@@ -212,6 +216,8 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, and how near counts as there |
 
 A fight sets the character walking only through `MovementService`, so one thing moves it at a time.
+A device adds bindings, not commands: a pad button posts to `KeyboardService::Post` what a key does. The typing
+guard sits with the keys, not in the queue, because a pad does not type.
 
 Keyboard movement/fighting/interaction use `native_actions.*`, the game's own
 player commands and projection functions. Menu actions use their native widget

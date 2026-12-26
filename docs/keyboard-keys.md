@@ -11,7 +11,9 @@ registered`; Shift+S was added after that, and J on 2026-09-28, so the next
 log has to say 30 of 30; MEASURED 2026-09-28 03:35: 32 of 32, and with [ and ] the next says 34 of 34); the game's own are READ from the character's `.key` file. What
 each of the game's actions is called is from the order of the game's key
 binding screen and was not checked against it. How the menus work is in
-`keyboard-play.md`.
+`keyboard-play.md`. In the code the keys of keyboard play are the table in `src/key_bindings.cpp`, with what
+each does in play and in a menu, and the other services' are in `src/service_keys.h`; `key-bindings-tests`
+fails when two share a key.
 
 **Every key below was chosen or confirmed by the user on 2026-09-27.** Ask
 before adding one, and read this file first.
@@ -128,6 +130,24 @@ On character creation the game's own keys are: **Enter creates the
 character** once a class is chosen and the name is allowed, and Esc puts the
 chosen class back, or leaves the screen when none is chosen (READ in the
 game's code, not pressed in a test).
+
+## While a text is typed
+
+In play, while a line of chat is being typed, every key that types is the text's: alone or with Shift, in every
+part of the mod. No key that acts on the world works, whatever it is pressed with, so Ctrl+R does not retreat;
+the arrows do not walk, and a fighting key that was held is let go. A walk already under way goes on. Keys with
+Ctrl or Alt that only read or switch something, Ctrl+S among them, still work.
+
+`typing_guard.cpp` decides, once an update. The player is typing when the game says it is editing a text, or when
+all three signs of chat are there: the game's messages say `ChatPanel` is open, the panel is visible, and so is its
+`InputBox`. A sign that cannot be read counts as not typing, so the keys never go dead. None of this has been seen
+in a live game. The SDK says that no plugin action runs while chat is up; the arrows are read directly and never
+had that protection. The log settles both:
+
+- `[typing] ... chat open=.. shown=.. box=.. editing=..` at each change of a sign. The first line of a game is the
+  state with chat shut.
+- `[typing] the loader passed on <id>; it did nothing`, for the first key of each text that reached the mod all the
+  same. Without that line after a sentence was typed, the loader held them back itself.
 
 ## Everywhere
 

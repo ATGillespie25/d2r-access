@@ -1,5 +1,6 @@
 #include "room_service.h"
 #include "input_actions.h"
+#include "service_keys.h"
 #include "async_log.h"
 #include "entity_radar.h"
 #include "generated/level_flags.h"
@@ -188,14 +189,9 @@ bool Register(const D2RL::PluginContext* context) {
 		Console, "Room ways out: on|off|status, layout to hear the room you are in. Ctrl+M; BACK+Y on the pad.");
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		const D2RL::Input::ActionRegistration actions[]{
-			{.structSize = D2RL::Input::ActionRegistrationSize,
-				.logicalId = "rooms-toggle", .displayName = "Toggle room exit announcements", .category = "Accessibility",
-				.defaultPrimary = {D2RL::Input::Key::M, D2RL::Input::Modifier::Control}, .callback = Toggle}};
-		for (const auto& action : actions) {
-			D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
-			if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
-		}
+		const auto action = Registration(ServiceKeys::RoomsToggle, Toggle);
+		D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
+		if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 	}
 	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
 		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) return false;

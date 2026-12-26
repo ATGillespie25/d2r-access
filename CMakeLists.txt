@@ -259,6 +259,9 @@ add_library(d2r-access SHARED
 	src/native_belt_fill.cpp
 	src/native_actions.cpp
 	src/keyboard_service.cpp
+	src/key_bindings.cpp
+	src/play_requests.cpp
+	src/typing_guard.cpp
 	src/keyboard_console.cpp
 	src/teleport_probe.cpp
 	src/movement_service.cpp
@@ -803,6 +806,15 @@ if(BUILD_TESTING)
 	d2r_test(sealed-text-tests tests/sealed_text_tests.cpp src/sealed_text.cpp)
 	target_link_libraries(sealed-text-tests PRIVATE bcrypt)
 	add_test(NAME sealed-text COMMAND sealed-text-tests)
+	# Every key of the mod, across services, and what the ones of keyboard play mean where.
+	d2r_test(key-bindings-tests tests/key_bindings_tests.cpp src/key_bindings.cpp)
+	target_link_libraries(key-bindings-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME key-bindings COMMAND key-bindings-tests "${CMAKE_CURRENT_SOURCE_DIR}/src")
+	d2r_test(play-requests-tests tests/play_requests_tests.cpp src/play_requests.cpp)
+	add_test(NAME play-requests COMMAND play-requests-tests)
+	d2r_test(typing-guard-tests tests/typing_guard_tests.cpp src/typing_guard.cpp src/key_bindings.cpp)
+	target_link_libraries(typing-guard-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME typing-guard COMMAND typing-guard-tests)
 endif()
 
 add_custom_command(TARGET d2r-access POST_BUILD

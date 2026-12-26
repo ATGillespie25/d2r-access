@@ -1,0 +1,54 @@
+#pragma once
+
+#include "play_command.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <iterator>
+#include <mutex>
+
+namespace D2RAccess::Play {
+// What was asked for and not taken yet: the way every key, console line and pad button reaches
+// keyboard play. The input callbacks fill it, on whatever thread they come, and the update
+// empties it. It never allocates, so it is safe to clear after a fault.
+class Requests {
+public:
+	// Policy: more than a hand presses in one slow update. Past it the oldest is dropped, so
+	// the last thing pressed, which may be the stop key, is never the one lost.
+	static constexpr size_t Capacity = 8;
+
+	// For the next update. The same command as the last one waiting counts once: a key held
+	// down repeats its press, and a slow update must not turn that into a row of steps.
+	void Post(Command command);
+	// Kept until the game is in play, one at a time: the console it is typed in is not play.
+	void PostInPlay(Command command);
+	// The oldest one waiting; one an update, so two pressed together are both carried out.
+	Command Take(bool inPlay);
+
+	// A hold goes down. True for the first press only: a held key repeats its press. `key` is
+	// the key's code, for ReleaseLost; 0 for a device that always reports its releases.
+	bool Down(Command hold, uint32_t key);
+	void Up(Command hold);
+	bool Held(Command hold) const;
+	// Asks the update to begin what the hold does, and takes that request, once.
+	void Begin(Command hold);
+	bool TakeBegun(Command hold);
+	// Lets go of the holds whose key is no longer down though nobody said it came up: the
+	// window lost focus, or a menu took the keyboard.
+	void ReleaseLost(bool (*down)(uint32_t key));
+	void ReleaseHolds();
+
+	void Clear();
+
+private:
+	struct Hold { bool held = false, begun = false; uint32_t key = 0; };
+	Hold* Of(Command hold);
+
+	mutable std::mutex mutex_;
+	std::array<Command, Capacity> waiting_{};
+	size_t count_ = 0;
+	Command deferred_ = Command::None;
+	std::array<Hold, std::size(Holds)> holds_{};
+};
+}

@@ -1,5 +1,6 @@
 #include "map_survey_service.h"
 #include "input_actions.h"
+#include "service_keys.h"
 #include "generated/level_flags.h"
 #include "input_direction.h"
 
@@ -39,6 +40,7 @@
 #include "target_service.h"
 #include "terrain_service.h"
 #include "tutorial_service.h"
+#include "typing_guard.h"
 #include "zone_transitions.h"
 
 #include <D2RLPlugin/input.h>
@@ -737,13 +739,14 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 
 auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void* userData) noexcept
 	-> D2RL::Input::ActionResult {
-	if (event == nullptr || event->kind != D2RL::Input::ActionEventKind::Pressed) {
+	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize)
+		|| event->kind != D2RL::Input::ActionEventKind::Pressed) {
 		return D2RL::Input::ActionResult::Ignored;
 	}
 	const auto request = static_cast<Request>(reinterpret_cast<intptr_t>(userData));
 	if (request == Request::ReachFilter) { g_reachToggle = true; return D2RL::Input::ActionResult::Handled; }
-	// A backslash typed into a box of text the keyboard's cursor is on is the box's.
-	if (request == Request::Repeat && KeyboardMenu::Typing()) return D2RL::Input::ActionResult::Ignored;
+	// A backslash typed into a text is the text's.
+	if (request == Request::Repeat && TypingGuard::Takes(event->binding.modifier)) return D2RL::Input::ActionResult::Ignored;
 	// In a menu backslash says again what the keyboard's cursor is on.
 	if (request == Request::Repeat && KeyboardMenu::Active()) KeyboardMenu::Deliver(KeyboardMenu::Act::SayAgain);
 	else g_request.store(request);
@@ -820,21 +823,16 @@ bool Register(const D2RL::PluginContext* context) {
 
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		using D2RL::Input::Key;
-		using D2RL::Input::Modifier;
-		struct Entry { const char* id; const char* label; Key key; Modifier modifier; Request request; };
+		struct Entry { const KeyDefault& key; Request request; };
 		// Ctrl+Numpad mirrors the right stick for testing without a controller.
 		for (const Entry& entry : {
-			Entry{"survey-repeat", "Repeat the current map object", Key::Backslash, Modifier::None, Request::Repeat},
-			Entry{"survey-stick-up", "Scanner: previous category", Key::Numpad8, Modifier::Control, Request::PreviousCategory},
-			Entry{"survey-stick-down", "Scanner: next category", Key::Numpad2, Modifier::Control, Request::NextCategory},
-			Entry{"survey-stick-left", "Scanner: previous object", Key::Numpad4, Modifier::Control, Request::PreviousObject},
-			Entry{"survey-stick-right", "Scanner: next object", Key::Numpad6, Modifier::Control, Request::NextObject},
-			Entry{"survey-reach-filter", "Scanner: list only what can be reached", Key::U, Modifier::Control, Request::ReachFilter}}) {
-			const D2RL::Input::ActionRegistration action{.structSize = D2RL::Input::ActionRegistrationSize,
-				.logicalId = entry.id, .displayName = entry.label, .category = "Accessibility",
-				.defaultPrimary = {entry.key, entry.modifier}, .callback = OnAction,
-				.userData = reinterpret_cast<void*>(static_cast<intptr_t>(entry.request))};
+			Entry{ServiceKeys::SurveyRepeat, Request::Repeat},
+			Entry{ServiceKeys::SurveyStickUp, Request::PreviousCategory},
+			Entry{ServiceKeys::SurveyStickDown, Request::NextCategory},
+			Entry{ServiceKeys::SurveyStickLeft, Request::PreviousObject},
+			Entry{ServiceKeys::SurveyStickRight, Request::NextObject},
+			Entry{ServiceKeys::SurveyReachFilter, Request::ReachFilter}}) {
+			const auto action = Registration(entry.key, OnAction, reinterpret_cast<void*>(static_cast<intptr_t>(entry.request)));
 			D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
 			if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) {
 				g_actions.push_back(handle);

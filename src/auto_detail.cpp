@@ -1,5 +1,6 @@
 #include "auto_detail.h"
 #include "input_actions.h"
+#include "service_keys.h"
 
 #include "async_log.h"
 #include "screen_reader.h"
@@ -38,9 +39,7 @@ bool Register(const D2RL::PluginContext* context) {
 		return false;
 	}
 	g_context = context;
-	const D2RL::Input::ActionRegistration tooltips{.structSize = D2RL::Input::ActionRegistrationSize, .logicalId = "control-tooltips",
-		.displayName = "Toggle reading the controls with autodetail", .category = "Accessibility",
-		.defaultPrimary = {D2RL::Input::Key::H, D2RL::Input::Modifier::Control}, .callback = TooltipsAction, .userData = nullptr};
+	const auto tooltips = Registration(ServiceKeys::ControlTooltips, TooltipsAction);
 	// Autodetail has no key: Ctrl+D is the menu's right click with Ctrl (the
 	// user, 2026-09-28). It is changed in the Ctrl+S list.
 	return InputActions::Register(g_input, context, &tooltips, &g_tooltipsAction) == D2RL::Input::Result::Success;

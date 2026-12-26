@@ -9,6 +9,7 @@
 #include "hand_notice.h"
 #include "input_actions.h"
 #include "input_direction.h"
+#include "key_bindings.h"
 #include "keyboard_console.h"
 #include "keyboard_menu.h"
 #include "level_memory.h"
@@ -32,12 +33,14 @@
 #include "native_world.h"
 #include "panel_state.h"
 #include "play_reach.h"
+#include "play_requests.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
 #include "settings_menu.h"
 #include "speech_strings.h"
 #include "target_service.h"
 #include "teleport_probe.h"
+#include "typing_guard.h"
 #include "wall_slide_service.h"
 
 #include <D2RLPlugin/context.h>
@@ -73,10 +76,7 @@ const D2RL::LifecycleService* g_lifecycle = nullptr;
 const D2RL::InputService* g_input = nullptr;
 std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
-std::atomic<Command> g_command{Command::None};
-// A command typed in the console waits here until the console is closed and
-// the game is in play again: the console itself is not play.
-std::atomic<Command> g_deferred{Command::None};
+Play::Requests g_requests;
 // A key that presses a button of the open menu, by the button's name in the layout.
 std::atomic<const char*> g_press{nullptr};
 std::atomic<bool> g_sort{false}, g_fill{false};
@@ -86,10 +86,6 @@ bool g_swapFrom = false;
 constexpr const char* RepairAllButton = "button_repair_all";
 constexpr const char* RepairButton = "button_repair";
 constexpr const char* TransmuteButton = "convert";
-// The fighting keys, left hand then right: the key while it is held (its
-// virtual-key code, 0 when up) and whether it went down since the last update.
-std::atomic<uint32_t> g_held[2]{};
-std::atomic<bool> g_pressed[2]{};
 // Whether the game was in play at the last update. Out of play the keys that
 // act on the world are left to the game, so A still opens the character screen
 // from a menu and Tab is the game's own there.
@@ -195,97 +191,57 @@ void SwapAnswer(const D2RL::PluginContext* context, uint64_t now) {
 	ScreenReader::Speak(Strings::Current().unavailable, true);
 }
 
+// ---- the keys ----
+
+KeyBindings::Context Now() {
+	const bool menu = KeyboardMenu::Active();
+	return {.cinematic = PanelState::MoviePlaying(), .playing = g_playing.load(), .typing = TypingGuard::Active(),
+		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList(), .settings = SettingsMenu::IsOpen(),
+		.editing = NativeSkillNavigation::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
+}
+
+void Press(KeyBindings::Menu key) {
+	using KeyBindings::Menu;
+	using KeyboardMenu::Act;
+	switch (key) {
+	case Menu::ClickLeft:    KeyboardMenu::Deliver(Act::ClickLeft); break;
+	case Menu::ClickRight:   KeyboardMenu::Deliver(Act::ClickRight); break;
+	case Menu::TabPrevious:  KeyboardMenu::Deliver(Act::TabPrevious); break;
+	case Menu::TabNext:      KeyboardMenu::Deliver(Act::TabNext); break;
+	case Menu::MenuPrevious: KeyboardMenu::Deliver(Act::MenuPrevious); break;
+	case Menu::MenuNext:     KeyboardMenu::Deliver(Act::MenuNext); break;
+	case Menu::Detail:       KeyboardMenu::Deliver(Act::Detail); break;
+	case Menu::PagePrevious: KeyboardMenu::Deliver(Act::PagePrevious); break;
+	case Menu::PageNext:     KeyboardMenu::Deliver(Act::PageNext); break;
+	case Menu::ListPrevious: KeyboardMenu::Deliver(Act::ListPrevious); break;
+	case Menu::ListNext:     KeyboardMenu::Deliver(Act::ListNext); break;
+	case Menu::RepairAll:    g_press = RepairAllButton; break;
+	case Menu::Repair:       g_press = RepairButton; break;
+	case Menu::Transmute:    g_press = TransmuteButton; break;
+	case Menu::Sort:         g_sort = true; break;
+	case Menu::FillBelt:     g_fill = true; break;
+	case Menu::None:
+	case Menu::Nothing:      break;
+	}
+}
+
 auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void* userData) noexcept
 	-> D2RL::Input::ActionResult {
+	using KeyBindings::HoldChange;
 	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize)) return D2RL::Input::ActionResult::Ignored;
-	auto command = static_cast<Command>(reinterpret_cast<uintptr_t>(userData));
+	const auto& row = *static_cast<const KeyBindings::Row*>(userData);
 	const bool pressed = event->kind == D2RL::Input::ActionEventKind::Pressed;
-	// While a cinematic plays every key is the game's (hold to skip); the mod's come back when it
-	// ends (the user, 2026-11-01). A hand let go meanwhile is still let go.
-	if (PanelState::MoviePlaying()) {
-		if (!pressed && (command == Command::Attack || command == Command::Cast)) g_held[command == Command::Attack ? 0 : 1] = 0;
+	const auto verdict = KeyBindings::Resolve(row, pressed, event->binding.modifier, Now());
+	if (verdict.hold == HoldChange::End) g_requests.Up(verdict.command);
+	if (!verdict.kept) {
+		if (pressed) TypingGuard::Stopped(row.key.id);
 		return D2RL::Input::ActionResult::Ignored;
 	}
-	// Space changes a switch of the settings list and is the game's otherwise.
-	if ((command == Command::SettingsChange || command == Command::SettingsBack || command == Command::SettingsLower)
-		&& !SettingsMenu::IsOpen()) return D2RL::Input::ActionResult::Ignored;
-	// With the keyboard's cursor on a box of text the keys that type are the
-	// box's: a letter alone or with Shift, and the keys that move in the text.
-	if (KeyboardMenu::Typing() && !SettingsMenu::IsOpen()
-		&& (event->binding.modifier == D2RL::Input::Modifier::None || event->binding.modifier == D2RL::Input::Modifier::Shift)) {
-		if (!pressed && (command == Command::Attack || command == Command::Cast)) g_held[command == Command::Attack ? 0 : 1] = 0;
-		return D2RL::Input::ActionResult::Ignored;
-	}
-	// In a menu the keys are the menu's: a click, a tab, a button (keyboard_menu.h).
-	if (!g_playing.load() && !SettingsMenu::IsOpen() && KeyboardMenu::Active()) {
-		using KeyboardMenu::Act;
-		if (command == Command::Attack || command == Command::Cast) {
-			const size_t hand = command == Command::Attack ? 0 : 1;
-			// A held key repeats its press; only the first one is a click. W is
-			// kept from the game and does nothing here: the game's W swaps weapons.
-			if (pressed && g_held[hand].exchange(static_cast<uint32_t>(event->binding.key)) == 0 && hand == 0)
-				KeyboardMenu::Deliver(Act::ClickLeft);
-			if (!pressed) g_held[hand] = 0;
-			return pressed ? D2RL::Input::ActionResult::Handled : D2RL::Input::ActionResult::Ignored;
-		}
-		// D is the right click in a menu, as it is the hand that uses a thing in play.
-		if (command == Command::Interact) command = Command::ClickRight;
-		const char* button = command == Command::Retreat ? RepairAllButton : command == Command::Repair ? RepairButton
-			: command == Command::Transmute ? TransmuteButton : nullptr;
-		const bool menuKey = button || command == Command::ClickLeft || command == Command::ClickRight
-			|| command == Command::ReadPrevious || command == Command::ReadNext || command == Command::Repeat || command == Command::Stop
-			|| command == Command::ReadDetail || command == Command::StashPagePrevious || command == Command::StashPageNext
-			|| ((command == Command::TargetNext || command == Command::TargetPrevious) && KeyboardMenu::TabList());
-		if (menuKey || command == Command::Sort || command == Command::FillBelt) {
-			if (!pressed) return D2RL::Input::ActionResult::Ignored;
-			if (command == Command::Sort) g_sort = true;
-			else if (command == Command::FillBelt) g_fill = true;
-			else if (button) g_press = button;
-			else KeyboardMenu::Deliver(command == Command::ClickLeft ? Act::ClickLeft : command == Command::ClickRight ? Act::ClickRight
-				: command == Command::ReadPrevious ? Act::TabPrevious : command == Command::ReadNext ? Act::TabNext
-				: command == Command::ReadDetail ? Act::Detail
-				: command == Command::StashPagePrevious ? Act::PagePrevious : command == Command::StashPageNext ? Act::PageNext
-				: command == Command::TargetNext ? Act::ListNext : command == Command::TargetPrevious ? Act::ListPrevious
-				: command == Command::Repeat ? Act::MenuPrevious : Act::MenuNext);
-			return D2RL::Input::ActionResult::Handled;
-		}
-	}
-	// Alt+Page keys are the stash's in a menu (above), the game's elsewhere.
-	if (command == Command::StashPagePrevious || command == Command::StashPageNext) return D2RL::Input::ActionResult::Ignored;
-	// Ctrl+Shift+Page keys are the menu's page jump, seen directly (keyboard_menu.cpp); the loader's one-modifier reads stay silent.
-	if ((command == Command::ReadFirst || command == Command::ReadLast || command == Command::CompareItem || command == Command::CompareEquipped)
-		&& KeyboardMenu::Active() && !g_playing.load() && (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_SHIFT) & 0x8000))
+	if (verdict.hold != HoldChange::None && !g_requests.Down(verdict.command, static_cast<uint32_t>(event->binding.key)))
 		return D2RL::Input::ActionResult::Handled;
-	// Shift+A is the equip click in a menu (above); in play it attacks in place.
-	if (command == Command::ClickLeft && event->binding.modifier == D2RL::Input::Modifier::Shift) command = Command::Attack;
-	// Other modified clicks and the cube's key are the game's keys out of a menu.
-	if (command == Command::ClickLeft || command == Command::ClickRight || command == Command::Transmute || command == Command::Sort
-		|| command == Command::FillBelt || command == Command::Repair)
-		return D2RL::Input::ActionResult::Ignored;
-	// A letter typed into a line of chat is the chat's.
-	if ((command == Command::Swap || command == Command::LeftSkill || command == Command::ItemNext || command == Command::ItemPrevious
-		|| command == Command::NpcNext || command == Command::NpcPrevious || command == Command::ObjectNext
-		|| command == Command::ObjectPrevious) && NativeSkillNavigation::TextEditing().value_or(false))
-		return D2RL::Input::ActionResult::Ignored;
-	const bool reading = command == Command::Swap || command == Command::LeftSkill
-		|| command == Command::ReadPrevious || command == Command::ReadNext || command == Command::ReadFirst
-		|| command == Command::ReadLast || command == Command::CompareItem || command == Command::CompareEquipped
-		|| command == Command::Repeat || command == Command::Settings || command == Command::SettingsChange || command == Command::SettingsBack
-		|| command == Command::SettingsLower;
-	if (!reading && !g_playing.load()) {
-		// A release still has to end a hold begun in play.
-		if (!pressed && (command == Command::Attack || command == Command::Cast)) g_held[command == Command::Attack ? 0 : 1] = 0;
-		return D2RL::Input::ActionResult::Ignored;
-	}
-	if (command == Command::Attack || command == Command::Cast) {
-		const size_t hand = command == Command::Attack ? 0 : 1;
-		// A held key repeats its press; only the first one begins a fight.
-		if (pressed && g_held[hand].exchange(static_cast<uint32_t>(event->binding.key)) == 0) g_pressed[hand] = true;
-		if (!pressed) g_held[hand] = 0;
-		return pressed ? D2RL::Input::ActionResult::Handled : D2RL::Input::ActionResult::Ignored;
-	}
-	if (!pressed) return D2RL::Input::ActionResult::Ignored;
-	g_command = command;
+	if (verdict.menu != KeyBindings::Menu::None) Press(verdict.menu);
+	else if (verdict.hold == HoldChange::Begin) g_requests.Begin(verdict.command);
+	else g_requests.Post(verdict.command);
 	return D2RL::Input::ActionResult::Handled;
 }
 
@@ -310,14 +266,6 @@ void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::Gamep
 	++g_state.revision;
 }
 
-// A key the game did not report released: the window lost focus, or a menu
-// took the keyboard. The key itself says whether it is still down.
-void ReleaseLostHolds() {
-	for (auto& held : g_held) {
-		const uint32_t key = held.load();
-		if (key && !Down(static_cast<int>(key))) held = 0;
-	}
-}
 }
 
 bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
@@ -352,64 +300,15 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	}
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		using D2RL::Input::Key;
-		using D2RL::Input::Modifier;
-		struct Entry { const char* id; const char* label; Key key; Modifier modifier; Command command; };
 		size_t registered = 0, offered = 0;
-		for (const Entry& entry : {
-			Entry{"keyboard-attack", "Fight with the left skill (hold)", Key::A, Modifier::None, Command::Attack},
-			Entry{"keyboard-cast", "Fight with the right skill (hold)", Key::W, Modifier::None, Command::Cast},
-			Entry{"keyboard-target-next", "Next monster", Key::Tab, Modifier::None, Command::TargetNext},
-			Entry{"keyboard-target-previous", "Previous monster", Key::Tab, Modifier::Shift, Command::TargetPrevious},
-			Entry{"keyboard-item-next", "Next dropped item on screen, as the target", Key::Period, Modifier::None, Command::ItemNext},
-			Entry{"keyboard-item-previous", "Previous dropped item on screen, as the target", Key::Comma, Modifier::None, Command::ItemPrevious},
-			Entry{"keyboard-object-next", "Next object on screen, as the target", Key::Period, Modifier::Shift, Command::ObjectNext},
-			Entry{"keyboard-object-previous", "Previous object on screen, as the target", Key::Comma, Modifier::Shift, Command::ObjectPrevious},
-			Entry{"keyboard-npc-next", "Next NPC on screen, as the target", Key::RightBracket, Modifier::None, Command::NpcNext},
-			Entry{"keyboard-npc-previous", "Previous NPC on screen, as the target", Key::LeftBracket, Modifier::None, Command::NpcPrevious},
-			Entry{"keyboard-use", "Act on the target, or use the nearest thing; in a menu, right click", Key::D, Modifier::None, Command::Interact},
-			Entry{"keyboard-walk", "Walk to the target", Key::Home, Modifier::Shift, Command::WalkToTarget},
-			Entry{"keyboard-explore", "Walk to unexplored ground", Key::H, Modifier::None, Command::Explore},
-			Entry{"keyboard-retreat", "Retreat to the way you came in; in a menu, repair all", Key::R, Modifier::Control, Command::Retreat},
-			Entry{"keyboard-stop", "Stop walking or fighting; else let go of the target", Key::End, Modifier::None, Command::Stop},
-			Entry{"keyboard-room", "Say the ways out of this room", Key::Y, Modifier::Control, Command::RoomLayout},
-			Entry{"keyboard-area-description", "Describe the area you are in", Key::Y, Modifier::Shift, Command::AreaDescription},
-			Entry{"keyboard-companions", "The next companion: summons, mercenary, party", Key::Z, Modifier::Shift, Command::Companions},
-			Entry{"keyboard-read-previous", "Read: previous", Key::PageUp, Modifier::None, Command::ReadPrevious},
-			Entry{"keyboard-read-next", "Read: next", Key::PageDown, Modifier::None, Command::ReadNext},
-			Entry{"keyboard-read-first", "Read: previous category, or first", Key::PageUp, Modifier::Control, Command::ReadFirst},
-			Entry{"keyboard-read-last", "Read: next category, or last", Key::PageDown, Modifier::Control, Command::ReadLast},
-			Entry{"keyboard-compare-item", "Compare: the item in full", Key::PageUp, Modifier::Shift, Command::CompareItem},
-			Entry{"keyboard-compare-equipped", "Compare: the item equipped", Key::PageDown, Modifier::Shift, Command::CompareEquipped},
-			Entry{"keyboard-stash-page-previous", "Menu: shared stash, previous page", Key::PageUp, Modifier::Alt, Command::StashPagePrevious},
-			Entry{"keyboard-stash-page-next", "Menu: shared stash, next page", Key::PageDown, Modifier::Alt, Command::StashPageNext},
-			Entry{"keyboard-repeat", "Say it again", Key::Home, Modifier::None, Command::Repeat},
-			Entry{"keyboard-read-detail", "Menu: read the description", Key::J, Modifier::None, Command::ReadDetail},
-			Entry{"keyboard-swap", "Swap weapons", Key::Y, Modifier::None, Command::Swap},
-			Entry{"keyboard-left-skill", "Choose the skill of the left hand", Key::S, Modifier::Shift, Command::LeftSkill},
-			Entry{"keyboard-settings", "Open or close the settings list", Key::S, Modifier::Control, Command::Settings},
-			Entry{"keyboard-settings-change", "Open the group or change the setting (settings list open)", Key::Space, Modifier::None, Command::SettingsChange},
-			Entry{"keyboard-settings-back", "Back to the groups (settings list open)", Key::Backspace, Modifier::None, Command::SettingsBack},
-			Entry{"keyboard-settings-lower", "Lower the setting (settings list open)", Key::Space, Modifier::Shift, Command::SettingsLower},
-			Entry{"keyboard-click-shift", "Shift+A: attack in place in play; left click with Shift (equip) in a menu", Key::A, Modifier::Shift, Command::ClickLeft},
-			Entry{"keyboard-click-control", "Menu: left click with Ctrl (sell, move, drop)", Key::A, Modifier::Control, Command::ClickLeft},
-			Entry{"keyboard-click-alt", "Menu: left click with Alt", Key::A, Modifier::Alt, Command::ClickLeft},
-			Entry{"keyboard-right-click-shift", "Menu: right click with Shift", Key::D, Modifier::Shift, Command::ClickRight},
-			Entry{"keyboard-right-click-control", "Menu: right click with Ctrl", Key::D, Modifier::Control, Command::ClickRight},
-			Entry{"keyboard-right-click-alt", "Menu: right click with Alt", Key::D, Modifier::Alt, Command::ClickRight},
-			Entry{"keyboard-transmute", "Menu: transmute (Horadric Cube)", Key::T, Modifier::Alt, Command::Transmute},
-			Entry{"keyboard-sort", "Menu: sort the items", Key::S, Modifier::Alt, Command::Sort},
-			Entry{"keyboard-fill-belt", "Menu: fill the belt from the inventory", Key::F, Modifier::Alt, Command::FillBelt},
-			Entry{"keyboard-repair", "Menu: repair", Key::R, Modifier::Shift, Command::Repair}}) {
-			const D2RL::Input::ActionRegistration action{.structSize = D2RL::Input::ActionRegistrationSize,
-				.logicalId = entry.id, .displayName = entry.label, .category = "Accessibility",
-				.defaultPrimary = {entry.key, entry.modifier}, .callback = OnAction,
-				.userData = reinterpret_cast<void*>(static_cast<uintptr_t>(entry.command))};
+		for (const auto& row : KeyBindings::Rows()) {
+			const auto& key = row.key;
+			const auto action = Registration(key, OnAction, const_cast<KeyBindings::Row*>(&row));
 			D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
 			const auto result = InputActions::Register(g_input, context, &action, &handle);
 			++offered;
 			if (result != D2RL::Input::Result::Success) {
-				AsyncLog::WarnF(context, "[keyboard] %s was refused by the loader: result %u", entry.id, static_cast<unsigned>(result));
+				AsyncLog::WarnF(context, "[keyboard] %s was refused by the loader: result %u", key.id, static_cast<unsigned>(result));
 				continue;
 			}
 			++registered;
@@ -417,10 +316,10 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 			// The key the loader really gave it: a saved or a clashing binding shows here.
 			D2RL::Input::Binding bound{};
 			if (g_input->getBinding && g_input->getBinding(context, handle, D2RL::Input::BindingSlot::Primary, &bound) == D2RL::Input::Result::Success
-				&& (bound.key != entry.key || bound.modifier != entry.modifier))
-				AsyncLog::WarnF(context, "[keyboard] %s is bound to key 0x%X modifier %u, not its default 0x%X modifier %u", entry.id,
+				&& (bound.key != key.key || bound.modifier != key.modifier))
+				AsyncLog::WarnF(context, "[keyboard] %s is bound to key 0x%X modifier %u, not its default 0x%X modifier %u", key.id,
 					static_cast<unsigned>(bound.key), static_cast<unsigned>(bound.modifier),
-					static_cast<unsigned>(entry.key), static_cast<unsigned>(entry.modifier));
+					static_cast<unsigned>(key.key), static_cast<unsigned>(key.modifier));
 		}
 		AsyncLog::InfoF(context, "[keyboard] %zu of %zu keys registered; actions=%u.", registered, offered, NativeActions::Available() ? 1u : 0u);
 	}
@@ -430,19 +329,19 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 
 void Tick(const D2RL::PluginContext* context) {
 	if (!g_context) return;
-	auto command = g_command.exchange(Command::None);
 	const uint64_t now = GetTickCount64();
 	InputActions::Tick(context, now);
 	const Lifecycle state = State();
 	const bool inPlay = state.ready && RadarUi::InPlay();
 	g_playing = inPlay;
+	TypingGuard::Sample(context, inPlay);
 	HandNotice::Watch(context, state.session, inPlay, now);
 	if (const char* button = g_press.exchange(nullptr); button && !KeyboardMenu::Press(context, button))
 		ScreenReader::Speak(Strings::Current().unavailable, true);
 	if (g_sort.exchange(false) && !KeyboardMenu::Sort(context)) ScreenReader::Speak(Strings::Current().unavailable, true);
 	if (g_fill.exchange(false) && !KeyboardMenu::FillBelt(context)) ScreenReader::Speak(Strings::Current().unavailable, true);
-	if (inPlay && command == Command::None) command = g_deferred.exchange(Command::None);
-	if (const Command pad = SettingsMenu::PadCommand(inPlay); command == Command::None) command = pad;
+	g_requests.Post(SettingsMenu::PadCommand(inPlay));
+	auto command = g_requests.Take(inPlay);
 	if (SettingsMenu::Handle(command, now)) command = Command::None;
 	if (command == Command::LootFilter) {
 		const bool on = !GroundItems::LootFilter::Active();
@@ -465,8 +364,10 @@ void Tick(const D2RL::PluginContext* context) {
 		MovementService::EnterLevel();
 		g_stepping = false;
 	}
-	ReleaseLostHolds();
-	const bool attack = g_pressed[0].exchange(false), cast = g_pressed[1].exchange(false);
+	const bool typing = TypingGuard::Active();
+	if (typing) g_requests.ReleaseHolds();
+	else g_requests.ReleaseLost([](uint32_t key) { return Down(static_cast<int>(key)); });
+	const bool attack = g_requests.TakeBegun(Command::Attack), cast = g_requests.TakeBegun(Command::Cast);
 	if (command == Command::LogOn || command == Command::LogOff || command == Command::TestStatus) KeyboardConsole::Run(state, command);
 	if (!inPlay) {
 		// A menu or a dialogue has the keyboard now. What was under way ends
@@ -480,9 +381,8 @@ void Tick(const D2RL::PluginContext* context) {
 	MovementService::Sweep(state, now);
 	MovementService::Sent(state, now);
 
-	// The arrows walk while held, and end whatever else was walking. While a
-	// line of chat is being typed they are the text cursor's.
-	const bool typing = NativeSkillNavigation::TextEditing().value_or(false);
+	// The arrows walk while held, and end whatever else was walking. While the
+	// player types they are the text cursor's.
 	if (const Position heading = typing ? Position{} : Heading(); heading.x != 0 || heading.y != 0) {
 		if (NativeActions::Available()) {
 			if (MovementService::CurrentMode() != Mode::Idle && MovementService::CurrentMode() != Mode::Fight) MovementService::End("arrow key", false);
@@ -519,7 +419,8 @@ void Tick(const D2RL::PluginContext* context) {
 	default: break;
 	}
 
-	if (MovementService::CurrentMode() == Mode::Fight && !g_held[CombatService::FightingHand() == Hand::Left ? 0 : 1].load()) CombatService::Release();
+	if (MovementService::CurrentMode() == Mode::Fight
+		&& !g_requests.Held(CombatService::FightingHand() == Hand::Left ? Command::Attack : Command::Cast)) CombatService::Release();
 	MovementService::WalkOn(state, now);
 	if (!MovementService::Due(now)) return;
 	switch (MovementService::CurrentMode()) {
@@ -538,19 +439,16 @@ Lifecycle State() {
 	std::lock_guard lock(g_mutex);
 	return g_state;
 }
-void Post(Command command) { g_command = command; }
-void PostInPlay(Command command) { g_deferred = command; }
+void Post(Command command) { g_requests.Post(command); }
+void PostInPlay(Command command) { g_requests.PostInPlay(command); }
 
 void CancelAfterFault() noexcept {
 	const bool moving = MovementService::CurrentMode() != Mode::Idle || g_stepping;
 	MovementService::CancelAfterFault(moving && g_playing.load());
-	g_command = Command::None;
-	g_deferred = Command::None;
+	g_requests.Clear();
 	g_press = nullptr;
 	g_sort = g_fill = false;
 	g_swapAsked = 0;
-	for (auto& held : g_held) held = 0;
-	for (auto& pressed : g_pressed) pressed = false;
 	g_stepping = false;
 	TargetService::Reset();
 	CombatService::Clear();
@@ -570,10 +468,8 @@ void Unregister() {
 	g_context = nullptr;
 	g_lifecycle = nullptr;
 	g_input = nullptr;
-	g_command = Command::None;
-	g_deferred = Command::None;
-	for (auto& held : g_held) held = 0;
-	for (auto& pressed : g_pressed) pressed = false;
+	g_requests.Clear();
+	TypingGuard::Reset();
 	TargetService::Reset();
 	CombatService::Reset();
 	MovementService::Reset();

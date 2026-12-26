@@ -1,5 +1,6 @@
 #include "entity_radar_service.h"
 #include "input_actions.h"
+#include "service_keys.h"
 #include "entity_radar.h"
 #include "async_log.h"
 #include "native_entities.h"
@@ -207,9 +208,7 @@ bool Register(const D2RL::PluginContext* context) {
 	}
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		const D2RL::Input::ActionRegistration action{.structSize = D2RL::Input::ActionRegistrationSize, .logicalId = "npc-toggle",
-			.displayName = "Toggle NPC announcer", .category = "Accessibility", .defaultPrimary = {D2RL::Input::Key::N, D2RL::Input::Modifier::Control},
-			.callback = Action, .userData = reinterpret_cast<void*>(Command::NpcToggle)};
+		const auto action = Registration(ServiceKeys::NpcToggle, Action, reinterpret_cast<void*>(Command::NpcToggle));
 		D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
 		if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 	}

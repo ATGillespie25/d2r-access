@@ -24,7 +24,6 @@ constexpr const char* EditableTypes[]  = {"InputTextBoxWidget", "NumericInputTex
 constexpr const char* IgnoredNames[]   = {"ConsoleInput"};
 // The chat box (ChatPanelHD.json), said as it opens and closes: nothing on screen
 // takes focus with it (a tester, 2026-10-14: "/players 8" typed blind).
-constexpr std::string_view ChatPanel = "ChatPanel";
 constexpr std::string_view ChatInputBox = "InputBox"; // ChatPanelHD.json
 
 uintptr_t   g_widget   = 0;
@@ -48,6 +47,13 @@ std::string Read(uintptr_t widget) {
 
 }
 
+Chat ReadChat() {
+	const uintptr_t panel = NativeWidgets::IsAvailable() ? NativeWidgets::FindPanel(ChatPanel) : 0;
+	if (!panel || !NativeUi::Visible(panel)) return {};
+	const uintptr_t box = NativeWidgets::FindChild(panel, ChatInputBox);
+	return {panel, box && NativeUi::Visible(box) ? box : 0};
+}
+
 uintptr_t EditedWidget() { return g_editable ? g_widget : 0; }
 
 void Reset() {
@@ -60,8 +66,8 @@ void Reset() {
 // The chat panel as it shows and hides, read from the panel itself: when the game
 // gives nothing focus with it, the box is found as the panel's own InputBox.
 void TrackChatPanel(const D2RL::PluginContext* context, NativeUi::Focus& focus) {
-	const uintptr_t panel = NativeWidgets::IsAvailable() ? NativeWidgets::FindPanel(ChatPanel) : 0;
-	const bool shown = panel && NativeUi::Visible(panel);
+	const Chat chat = ReadChat();
+	const bool shown = chat.panel != 0;
 	if (shown != g_chatShown) {
 		g_chatShown = shown;
 		AsyncLog::InfoF(context, "[field] chat panel %s focus=%p", shown ? "shown" : "hidden", reinterpret_cast<void*>(focus.widget));
@@ -69,8 +75,7 @@ void TrackChatPanel(const D2RL::PluginContext* context, NativeUi::Focus& focus) 
 		if (!shown && g_chatSaid && !g_chat) ScreenReader::Speak(Strings::Current().chatClosed, false);
 		g_chatSaid = shown || g_chat;
 	}
-	if (!shown || focus.widget) return;
-	if (const uintptr_t box = NativeWidgets::FindChild(panel, ChatInputBox); box && NativeUi::Visible(box)) focus = {panel, box};
+	if (chat.box && !focus.widget) focus = {chat.panel, chat.box};
 }
 
 void Tick(const D2RL::PluginContext* context) {

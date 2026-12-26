@@ -65,7 +65,9 @@ Set the game's NPC Speech option (Options, Sound) before each part.
 
 - Repeat 1, 4 and 8 as a guest in a friend's game.
 - Open chat and type a sentence with the letters a, d, w and h in it, then hold an arrow key. Nothing should attack
-  or walk. Keep the log: it settles how the mod can tell that chat is open.
+  or walk. Send or close the chat, and check that the arrows walk again. Keep the log: its `[typing]` lines settle
+  how the mod can tell that chat is open ([what they mean](keyboard-keys.md#while-a-text-is-typed)). If something
+  did walk, the last of them shows which sign was missing.
 
 ## The tutorial with the radar off
 

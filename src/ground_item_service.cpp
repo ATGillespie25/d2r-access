@@ -1,5 +1,6 @@
 #include "ground_item_service.h"
 #include "input_actions.h"
+#include "service_keys.h"
 #include "ground_items.h"
 #include "ground_item_text.h"
 #include "entity_layout.h"
@@ -292,14 +293,10 @@ bool Register(const D2RL::PluginContext* context) {
 	}
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
-		struct Shortcut { const char* id; const char* label; D2RL::Input::Key key; Command command; };
-		for (const auto& shortcut : {Shortcut{"item-speech", "Toggle nearby item speech", D2RL::Input::Key::I, Command::SpeechToggle},
-			Shortcut{"item-sounds", "Toggle spatial item loops", D2RL::Input::Key::L, Command::SoundToggle},
-			Shortcut{"exit-sounds", "Toggle level exit loops", D2RL::Input::Key::P, Command::ExitsToggle},
-			Shortcut{"chest-sounds", "Toggle container loops", D2RL::Input::Key::K, Command::ChestsToggle}}) {
-			const D2RL::Input::ActionRegistration action{.structSize = D2RL::Input::ActionRegistrationSize, .logicalId = shortcut.id,
-				.displayName = shortcut.label, .category = "Accessibility", .defaultPrimary = {shortcut.key, D2RL::Input::Modifier::Control},
-				.callback = Action, .userData = reinterpret_cast<void*>(shortcut.command)};
+		struct Shortcut { const KeyDefault& key; Command command; };
+		for (const auto& shortcut : {Shortcut{ServiceKeys::ItemSpeech, Command::SpeechToggle}, Shortcut{ServiceKeys::ItemSounds, Command::SoundToggle},
+			Shortcut{ServiceKeys::ExitSounds, Command::ExitsToggle}, Shortcut{ServiceKeys::ChestSounds, Command::ChestsToggle}}) {
+			const auto action = Registration(shortcut.key, Action, reinterpret_cast<void*>(shortcut.command));
 			D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
 			if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 		}

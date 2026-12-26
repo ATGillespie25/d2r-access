@@ -1,5 +1,6 @@
 #include "terrain_service.h"
 #include "input_actions.h"
+#include "service_keys.h"
 #include "async_log.h"
 #include "process_lifetime.h"
 #include "entity_radar.h"
@@ -28,6 +29,7 @@
 #include "speech_strings.h"
 #include "terrain_overview.h"
 #include "tutorial.h"
+#include "typing_guard.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -456,6 +458,7 @@ auto Action(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, v
 auto ForgetAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void*) noexcept -> D2RL::Input::ActionResult {
 	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize)
 		|| event->kind != D2RL::Input::ActionEventKind::Pressed) return D2RL::Input::ActionResult::Ignored;
+	if (TypingGuard::Takes(event->binding.modifier)) return D2RL::Input::ActionResult::Ignored;
 	g_forgetAsked = true;
 	return D2RL::Input::ActionResult::Handled;
 }
@@ -477,14 +480,10 @@ bool Register(const D2RL::PluginContext* context) {
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
 		// Keyboard equivalent of BACK+B.
-		const D2RL::Input::ActionRegistration action{.structSize = D2RL::Input::ActionRegistrationSize,
-			.logicalId = "terrain-overview", .displayName = "Read the terrain overview", .category = "Accessibility",
-			.defaultPrimary = {D2RL::Input::Key::O, D2RL::Input::Modifier::Control}, .callback = Action};
+		const auto action = Registration(ServiceKeys::TerrainOverview, Action);
 		D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
 		if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
-		const D2RL::Input::ActionRegistration forget{.structSize = D2RL::Input::ActionRegistrationSize,
-			.logicalId = "forget-exploration", .displayName = "Forget this area's exploration (press twice)", .category = "Accessibility",
-			.defaultPrimary = {D2RL::Input::Key::O, D2RL::Input::Modifier::Shift}, .callback = ForgetAction};
+		const auto forget = Registration(ServiceKeys::ForgetExploration, ForgetAction);
 		handle = D2RL::Input::InvalidHandle;
 		if (InputActions::Register(g_input, context, &forget, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 	}
