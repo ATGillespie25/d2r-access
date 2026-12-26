@@ -20,26 +20,24 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
   run in the game.
 - Directions: spoken as the arrow keys, on the game's grid ([how](docs/radar-readings.md)). Unit tested, never heard.
 - Speech: danger now always cuts in and waiting news survives an interrupt ([how](docs/speech-priority.md)), unit
-  tested, never heard. The [speech design](docs/speech-design.md) is not applied yet.
+  tested, never heard. The [speech design](docs/speech-design.md) is mostly applied; its top lists what is missing.
 - Controller: inherited. It can scan, but cannot act on what it scanned.
 - One-ear audio: not started. Left and right are still carried by pan alone.
 - Multiplayer over TCP/IP: inherited for menus and trade. Walking and attacking have no recorded test there.
 
 ## Next
 
-1. The [key layout](docs/target-design.md#building-the-keys). Done: file split, commands apart from bindings, chat
-   guard, jumps, F and the Alt keys. In progress, one branch each, to merge into `fork-foundation`: act outcomes and
-   Ctrl "nearest" keys (there directly), `skill-keys` (with assigning), `steer-keys` (W and S), `new-tutorial` (with
-   manuals), `tighten-speech`. No release until all are merged.
-2. Known-ground walking with friends' trails.
+1. The [key layout](docs/target-design.md#building-the-keys). Merged: everything but W, S and the skill keys. In
+   progress: `steer-keys` (W and S), then `skill-keys` (with assigning), which merges it and wires up the tutorial.
+2. Known-ground walking with friends' trails, on `known-ground`; its Teleport step comes after `skill-keys`.
 3. When someone can listen: the [live checks](docs/live-checks.md), and one-ear cues from samples.
 
 ## Known issues
 
 - Files just over 1,000 lines: `native_entities`, `beacon_service`, `vitals_service`, `movement_service`,
   `tutorial_service`. Split each when work reaches it; the tutorial gains least.
-- The tutorial still teaches the old keys, and one lesson waits for an L that now jumps to exits. Until its rewrite,
-  don't start a new character with a build of this branch. GUIDE.md and the packaged manual are behind too.
+- The tutorial and manuals teach the whole new layout, W, S and the skill keys included. Until those merge, three
+  lessons can only be left with Alt+L.
 - The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.
