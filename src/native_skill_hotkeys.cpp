@@ -19,6 +19,17 @@ constexpr uintptr_t Select = 0x118D50, QuickCast = 0x149550;
 // Return addresses inside the keyboard dispatcher (0x11FF30) and the quick-cast key handler (0x122F30):
 // the call into Select / QuickCast from a key, not from the game restoring a skill or a pad button.
 constexpr uintptr_t KeyReturn = 0x120373, QuickReturn = 0x122F6A;
+// Assign(icon, slot): READ in 3.4.95041 at the end of the list's own F1 to F8 (the icon's message handler
+// 0x238C20), which only asks it for the icon the pointer is on. It takes the skill and the item that grants it
+// from the icon, the hand from the list, and writes the slot at once. docs/skill-hotkeys.md#assigning
+constexpr uintptr_t Assign = 0x237A10;
+constexpr GroundItemLayout::Evidence AssignChecks[] = {
+	{Assign, 184, 0xDD4C9E84F3F9D68AULL},
+	{0x238910, 215, 0x660EDEC9458E21FDULL}, // the hand the open list is for
+	{0x14A9F0, 25, 0x5AD6F9CFBFC4865CULL},  // the skills that go to the left hand whatever the list
+	{0x1185C0, 472, 0xB136BB7A4E75C310ULL}, // the record's write and the word to the server
+	{0x118B40, 190, 0x3851311ADA9BE6B3ULL}, // a slot emptied
+};
 constexpr GroundItemLayout::Evidence Checks[] = {
 	{Select, 445, 0x52F48A8FE16A96BEULL},
 	{QuickCast, 1913, 0x818AADA16F9AE2ECULL},
@@ -31,8 +42,10 @@ constexpr uint8_t QuickPrefix[] = {0x40, 0x55, 0x56, 0x57, 0x41, 0x54, 0x41, 0x5
 constexpr size_t QueueSize = 16; // one per binding slot; distinct presses of one skill all survive
 using SelectFn = bool(*)(int, bool);
 using QuickFn = bool(*)(uintptr_t, uint32_t, int, bool);
+using AssignFn = bool(*)(uintptr_t, int);
 SelectFn g_select = nullptr;
 QuickFn g_quick = nullptr;
+AssignFn g_assign = nullptr;
 uintptr_t g_base = 0;
 const D2RL::PluginContext* g_context = nullptr;
 QuickAim (*g_aim)(int) = nullptr;
@@ -98,11 +111,20 @@ bool CallSelect(int slot) noexcept {
 		return false;
 	}
 }
+
+bool CallAssign(uintptr_t icon, int slot, bool& faulted) noexcept {
+	__try { return g_assign(icon, slot); }
+	__except (EXCEPTION_EXECUTE_HANDLER) {
+		faulted = true;
+		return false;
+	}
+}
 }
 
 bool Initialize(const D2RL::PluginContext* context) {
 	g_select = nullptr;
 	g_quick = nullptr;
+	g_assign = nullptr;
 	g_base = 0;
 	g_aimedSlot = g_withheldSlot = -1;
 	g_selectFaulted = false;
@@ -110,9 +132,11 @@ bool Initialize(const D2RL::PluginContext* context) {
 		if (context) AsyncLog::Info(context, "[skill-hotkey] Skill reading unavailable; keyboard skill announcements are off.");
 		return false;
 	}
+	g_context = context;
+	if (LayoutCheck::Verify(context, context->exeBase, AssignChecks, "skill-hotkey", "assigning a skill to a key is off"))
+		g_assign = reinterpret_cast<AssignFn>(context->exeBase + Assign);
 	if (!LayoutCheck::Verify(context, context->exeBase, Checks, "skill-hotkey", "keyboard skill announcements are off")) return false;
 	g_base = context->exeBase;
-	g_context = context;
 	const bool select = context->InstallInlineHook(Select, SelectPrefix, sizeof(SelectPrefix), &ObserveSelect, &g_select) && g_select;
 	const bool quick = context->InstallInlineHook(QuickCast, QuickPrefix, sizeof(QuickPrefix), &ObserveQuick, &g_quick) && g_quick;
 	AsyncLog::InfoF(context, "[skill-hotkey] Observers installed: selection=%d quick-cast=%d.", select ? 1 : 0, quick ? 1 : 0);
@@ -131,6 +155,19 @@ bool SelectSlot(int slot) {
 	const bool accepted = CallSelect(slot);
 	if (g_selectFaulted) AsyncLog::Error(g_context, "[skill-hotkey] selecting a slot faulted; the skill keys are off for this session.");
 	return accepted;
+}
+
+bool CanAssign() { return g_assign != nullptr; }
+
+bool AssignSlot(uintptr_t icon, int slot) {
+	if (!CanAssign() || !icon || slot < 0 || slot >= Slots) return false;
+	bool faulted = false;
+	const bool taken = CallAssign(icon, slot, faulted);
+	if (faulted) {
+		g_assign = nullptr;
+		AsyncLog::Error(g_context, "[skill-hotkey] assigning a slot faulted; assigning is off for this session.");
+	}
+	return taken;
 }
 
 std::vector<Event> Take() {

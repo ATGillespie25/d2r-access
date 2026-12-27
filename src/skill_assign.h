@@ -10,6 +10,10 @@
 namespace D2RAccess::SkillAssign {
 inline constexpr int Slots = 8, NoSkill = -1;
 inline constexpr uint64_t AnswerMs = 500; // Policy: a slot that has not changed by then was refused
+// MEASURED 2026-12-27: the skill's own words follow the slot's change by 33 to 50 ms.
+inline constexpr uint64_t FollowMs = 500;
+// Whether the skill's own words, changed at `now`, only repeat the change said at `said` (0: none was).
+constexpr bool Told(uint64_t said, uint64_t now) { return said && now - said <= FollowMs; }
 using Table = std::array<int, Slots>;
 
 struct Change { int slot = 0, skill = NoSkill, before = NoSkill; };

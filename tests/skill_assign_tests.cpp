@@ -51,5 +51,8 @@ int main() {
 		request.Ask(2, IceBolt, 4000);
 		Check(request.Tick(std::nullopt, false, 4000 + AnswerMs) == Answer::Refused, "slots that cannot be read prove nothing");
 	}
+	Check(!Told(0, 100), "with no change said, the skill's own words are news");
+	Check(Told(1000, 1034) && Told(1000, 1050), "right behind the change they only repeat it");
+	Check(!Told(1000, 1000 + FollowMs + 1), "later they are news again");
 	Passed();
 }

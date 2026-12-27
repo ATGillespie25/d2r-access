@@ -22,6 +22,8 @@
 #include "tab_reader.h"
 #include "tooltip_text.h"
 #include "input_direction.h"
+#include "keyboard_service.h"
+#include "skill_assign_service.h"
 #include "native_belt.h"
 
 #include <algorithm>
@@ -342,7 +344,11 @@ void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); i
 void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
 void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
 void Stop() { ++stops; }
+void Withhold(std::string_view, std::string_view, std::string_view) {}
 }
+bool skillList = false, assignmentSaid = false;
+namespace D2RAccess::KeyboardService { bool SkillListOpen() { return skillList; } }
+namespace D2RAccess::SkillAssignService { bool JustSaid(uint64_t) { return assignmentSaid; } }
 
 int main() {
 	using namespace D2RAccess;
@@ -1067,6 +1073,24 @@ int main() {
         "a verified skill-tree table name speaks before its tooltip exists");
     ClearSpeech(); Tooltip("Salto"); Tick();
     Check(speech.empty(), "a matching late tooltip does not repeat a skill name already spoken");
+
+	InteractionReader::Reset();
+	focus = {20, 100}; tooltip = {};
+	progression = {}; progression.skill = true; progression.name = "Descarga de fuego";
+	ClearSpeech(); Settle();
+	Check(speech.size() == 1, "a skill of the list is read");
+	assignmentSaid = true; progression.help = "Asignada a Q";
+	ClearSpeech(); Settle();
+	Check(speech.empty(), "a key given to it is not told again behind the assignment's own words");
+	assignmentSaid = false; progression.help = "Asignada a E";
+	Settle();
+	Check(speech.size() == 1 && speech[0].find("Asignada a E") != std::string::npos, "a change nobody told is said");
+	focus = {}; progression = {}; skillList = true;
+	ClearSpeech(); Tooltip("Daño de fuego 3-6 Descarga de fuego"); Settle();
+	Check(speech.empty(), "with the list open, what the pointer happens to rest on is not read");
+	skillList = false; Settle();
+	Check(speech.size() == 1, "in play it is");
+
     progression = {}; InteractionReader::Reset();
     Passed();
 }

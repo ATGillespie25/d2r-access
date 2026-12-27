@@ -3,13 +3,14 @@
 The eight skills the game binds to F1 to F8 are cast from the keys Q, E, R, A, D, G, C and V. The rules are the owner's, in
 [the target design](target-design.md#building-the-keys); this file holds what they leave open, and the game's own keys further down.
 Decisions are proved by `skill-*`, `hand-restore`, `kill-watch` and `hold-stack` tests; `skill-press` plays them against a server that answers
-late or never, also at random. **Nothing here has been tried in the game.** `SkillPress` holds the rules, `SkillKeyService` is its hands in the game.
+late or never, also at random. **Played once in the game,** alone, by an agent on 2026-12-27 (3.4.95041): what that showed is marked MEASURED.
+Nobody has listened to it or tried it as a guest. `SkillPress` holds the rules, `SkillKeyService` is its hands in the game.
 
 ## A press
 
 1. **The slot's skill goes into a hand.** `SkillKeyService` asks the game with its own `Select(slot, false)` (`0x118D50`,
    `NativeSkillHotkeys::SelectSlot`), once, unless a hand holds the skill already. Which hand is the game's to say: the one whose list the
-   skill was assigned in.
+   skill was assigned in. MEASURED alone: a hand holds it 15 or 16 ms after the press, the next update, and the cast is out 24 to 28 ms after it.
 2. **It waits until a hand holds it**, 500 ms at most (`SkillCastPlan::HandMs`). Else "Refused, Blizzard", and nothing is cast. The game's cast commands
    carry no skill, so a cast given early would be the old skill. If the hand changes before or during the casts, it is asked for
    once more and nothing goes out meanwhile. An empty slot says "Empty".
@@ -17,14 +18,14 @@ late or never, also at random. **Nothing here has been tried in the game.** `Ski
    it, and nothing is cast before both answers are there or the older is overdue. That is three times as long as the last answers took, at least
    200 ms and 1500 at most, so a request the game drops costs a fast connection 200 ms. With nothing outstanding there is no wait.
 3. **It casts**, where the next section says.
-4. **The hand gets back what it held** ([below](#the-hand-gets-its-skill-back)). A skill of the left hand never touches the right one, so an aura there stays on.
+4. **The hand gets back what it held** ([below](#the-hand-gets-its-skill-back)), MEASURED each time, 0.2 seconds after a tap's cast began. A skill of the left hand never touches the right one, so an aura there stays on.
 
 A tap casts once, walking up first if it must, for 8 seconds at most; it casts though the key was down and up between two updates. Held,
 fighting skills strike every 250 ms, and Teleport, Leap and corpse skills are cast again until one can't be. A buff or a summon is cast once a press.
 
 **An aura's key** switches to it, says its name, also when it was on already, and leaves it on.
 
-**Two keys tapped quickly** both cast, in their order: the second waits while the first has not cast, one deep and 500 ms at most
+**Two keys tapped quickly** both cast, in their order (MEASURED 100 ms apart): the second waits while the first has not cast, one deep and 500 ms at most
 (`SkillPress::QueueMs`, as long as a hand is waited for, so the first has its answer by then). After that it takes over, and the first, if only
 tapped, is "Refused". However long a press waited, 2 seconds after it was made nothing is begun for it. **With S or an arrow held a press is an
 escape** and takes over at once; only the same key mashed waits its turn.
@@ -97,7 +98,7 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 - A slot that turns out to go to the other hand is remembered, for as long as the same skill is in it, and that hand is put right.
 - What was asked for is kept as a list, answered in its order (INFERRED: one connection keeps it). A hand that changes to a skill of the list is
   known to be our doing up to 3 seconds later. **If the game changes the hand at once and the server's answer then changes it again**, the hand flickers
-  and this is not enough; the first of the three questions in the [live checks](live-checks.md#the-skill-keys) tells.
+  and this is not enough; the first of the two questions in the [live checks](live-checks.md#the-skill-keys) tells.
 - F strikes with the left hand's own skill, so it waits until the hand has it back.
 
 ## Assigning
@@ -105,8 +106,16 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
 In the list of skills (Alt+S, or Alt+A for the left hand) **Shift with a skill key** puts the skill under the cursor on that key.
 Every change of the eight slots made there is said, F1 to F8 included: "Fire Bolt, Q. Replaced, Ice Bolt". A slot left empty is "Empty, R".
 
-- It is the same `Select`: with the list open the game assigns instead (INFERRED, since the F keys do so and end in it). So nothing is assumed: a slot that
-  has not changed after 500 ms is "Refused, Fire Bolt".
+- **`Select` does not assign.** Called with the list open it gives false and changes nothing (MEASURED 2026-12-27), and the game's own handlers of F1 to
+  F8 return at once then (READ, 3.4.95041). Those keys assign in the icon under the pointer: its message handler (`0x238C20`) turns the key into a slot
+  and calls `0x237A10(icon, slot)`.
+- So that function is what we call, with the cursor's icon (`NativeSkillHotkeys::AssignSlot`). It takes the skill, and the item that grants it, from the
+  icon and the hand from the list, writes the slot at once, an empty one too, tells the server, and clears the skill's other slot for that hand. The
+  pointer plays no part in it. READ, not tried.
+- Nothing is assumed all the same: a slot that has not changed after 500 ms is "Refused, Fire Bolt".
+- The skill's own words change with its key 33 to 50 ms later, "Fire Bolt. Assigned to Q", and are not said on top of it (`SkillAssign::Told`).
+- **As the list opens** the hand is said first, in the game's words, then the skill under the cursor and its key; what the skill does waits for J
+  (`SkillListHand`). The game's "Press F1-F8 to bind a skill" is said only when our own keys can't assign.
 - The key held on while the list closes casts nothing until it is pressed again.
 - The hand is the one whose list is open. A skill wanted in either needs a slot for each.
 - **To learn what a key holds without casting**, walk the list: each skill on a key says so, "Assigned to Q", by the player's own binding
@@ -119,6 +128,7 @@ A device holds a slot with `KeyboardService::Hold(Play::Command::Skill1, true)` 
 "Unavailable". Log: `[skill-key]`, `[skill-assign]`, and `[keyboard] fight:` or `strike:` for what followed.
 
 If the game's functions don't match their fingerprints, a skill already in a hand is still cast, and any other says that the actions are unavailable.
+Assigning has fingerprints of its own (`AssignChecks`), so either can be off alone.
 
 # The game's own skill keys
 
@@ -146,7 +156,7 @@ Credit: bladestorm360, branch `bladestorm`, commits 6ddca2e (announce native hot
 
 ## Evidence and limits
 
-- The four fingerprints (`Checks` in the .cpp) match `re/D2R_live.exe` (3.3.93787, code identical
+- The four fingerprints of the hooks (`Checks` in the .cpp) match `re/D2R_live.exe` (3.3.93787, code identical
   on 3.3.94995). If one differs at run time, or a hook fails, the feature stays off with one
   `[skill-hotkey]` log line.
 - Differences from the branch: the hand (`0x117DE0`) is not read, as only the name is spoken; the

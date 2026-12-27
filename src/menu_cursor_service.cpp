@@ -15,12 +15,12 @@
 #include "native_class_choice.h"
 #include "native_list_rows.h"
 #include "native_memory.h"
-#include "native_skill_hand.h"
 #include "native_skill_icons.h"
 #include "native_skill_navigation.h"
 #include "native_tooltips.h"
 #include "panel_state.h"
 #include "screen_reader.h"
+#include "skill_list_hand.h"
 #include "speech_strings.h"
 
 #include <windows.h>
@@ -53,18 +53,13 @@ using MenuModel::Targets;
 constexpr uint64_t SettleMs = 90;       // from a move of the pointer to a tooltip taken as the new place's
 constexpr uint64_t RefreshMs = 250;     // how often the open menu is looked at again
 constexpr uint64_t SilenceMs = 450;     // a place no reader has named by then is named here
-constexpr uint64_t TitleMs = 1200;      // what a menu is called is heard before the cursor names its first place
+constexpr uint64_t TitleMs = 1200;      // what a tab is called is heard before the cursor names its first place
 constexpr uint64_t RowPairMs = 400;     // a click on a row this soon after another is the second of the two that act on it
 constexpr int ScrollStuck = 3;          // wheels that move nothing before a row is given up on
 constexpr int MaxNotches = 12;          // the most the wheel is turned at once
 constexpr uint64_t RefreshShare = 6;    // a long menu is looked at again less often: never more than a sixth of the time
 
 constexpr std::string_view Recycling = "Recycling"; // a list that keeps only the rows in view
-// The list of skills, one panel for both hands, and the game's own words for
-// each hand: the lines of its help screen for the two mouse buttons.
-constexpr std::string_view SkillList = "SkillSelect";
-constexpr const char* LeftHandKey = "StrHDHelpLeftMouse";
-constexpr const char* RightHandKey = "StrHDHelpRightMouse";
 constexpr std::string_view DeletePanel = "DeleteCharacterModal";
 
 std::optional<MenuCursor::Rect> g_statButton; // where the "+" of an attribute the cursor is on stands
@@ -101,7 +96,6 @@ int g_beltRows = 0;         // the rows of the belt when the menu was last read,
 struct RowClick { uintptr_t widget = 0; uint64_t at = 0; };
 RowClick g_rowClicked;
 uint64_t g_titleUntil = 0;  // until then the cursor waits to land: what the menu is called is being said
-NativeSkillHand::Hand g_listHand = NativeSkillHand::Hand::None; // the hand the list of skills was last said to be for
 
 Clock::time_point g_tickStart;     // when this tick of the menu began
 bool g_logBuild = false;           // the next build is a key's, and is logged whatever it costs
@@ -214,22 +208,6 @@ bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place) 
 	return true;
 }
 
-// The list of skills is one panel for both hands and has no title. The hand it
-// is open for is said when it opens, and again when it changes to the other.
-void SayHand(const D2RL::PluginContext* context, uint64_t now, const std::string& menu) {
-	using NativeSkillHand::Hand;
-	const bool open = (' ' + menu).find(' ' + std::string(SkillList) + ' ') != std::string::npos;
-	const Hand hand = open ? NativeSkillHand::Chosen() : Hand::None;
-	if (hand == g_listHand) return;
-	g_listHand = hand;
-	if (hand == Hand::None) return;
-	const std::string words = UiText::Clean(Localization::Text(hand == Hand::Left ? LeftHandKey : RightHandKey));
-	AsyncLog::InfoF(context, "[cursor] the list of skills is open for the %s hand; said \"%s\"", hand == Hand::Left ? "left" : "right", words.c_str());
-	if (words.empty()) return;
-	ScreenReader::Speak(words, true);
-	g_titleUntil = now + TitleMs;
-}
-
 // The place that holds the game's own focus: the character the list has chosen, not D2RLoader's
 // notification button drawn above the list, the topmost place (2026-11-03). Empty when none does.
 Place Focused() {
@@ -318,7 +296,7 @@ void Release(const D2RL::PluginContext* context, const char* reason) {
 	g_toSay.clear();
 	g_said.clear();
 	g_titleUntil = 0;
-	g_listHand = NativeSkillHand::Hand::None;
+	SkillListHand::Reset();
 	MenuControls::Forget();
 	g_rowClicked = {};
 	NativeUi::ClearCursor();
@@ -351,7 +329,7 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	g_logBuild = false;
 	const bool changed = menu != g_menu;
 	g_menu = menu;
-	SayHand(context, now, menu);
+	SkillListHand::Watch(context, now, menu);
 	const Place back = Uncovered();
 	if (changed) SayDeletion(context);
 	if (Targets().empty()) {

@@ -18,6 +18,7 @@
 #include "item_hand_reader.h"
 #include "item_tooltip_reader.h"
 #include "item_words.h"
+#include "keyboard_service.h"
 #include "mercenary_reader.h"
 #include "native_controller_help.h"
 #include "native_ground_items.h"
@@ -32,6 +33,7 @@
 #include "progression_text.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
+#include "skill_assign_service.h"
 #include "skill_branch_reader.h"
 #include "speech_priority.h"
 #include "speech_strings.h"
@@ -288,7 +290,8 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		else if ((inventory || button) && !goldAmount && (type.kind != UiText::Kind::StatButton || progression.readout.Empty())) {
 			Append(readout.option, description);
 		}
-		else if (!focus.panel) { readout.context = "World target"; readout.body = GameTextReader::NameSpeaker(description); }
+		// In the list of skills what the pointer rests on is no news: the cursor names its own place.
+		else if (!focus.panel && !KeyboardService::SkillListOpen()) { readout.context = "World target"; readout.body = GameTextReader::NameSpeaker(description); }
 	}
 	if (progression.skill && !renderedDescription && !tableHeadline.empty()) readout.option = tableHeadline;
 	if (!progression.skill) OnDemandReader::OfferSkillLines(0, {});
@@ -447,6 +450,10 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 			announcement.interrupt = true;
 		} else if (!announcement.text.empty()) Append(announcement.text, CharacterStatsReader::PointsFor(focus.widget, now));
 		g_stat = {focus.widget, progression.value, progression.points};
+	}
+	if (progression.skill && announcement.sameFocus && !announcement.text.empty() && SkillAssignService::JustSaid(now)) {
+		ScreenReader::Withhold(announcement.text, "readout", "the assignment said it");
+		announcement.text.clear();
 	}
 	// A control hint follows the thing it acts on and never leads. While the
 	// focus has not been described yet the hint waits for the readout that

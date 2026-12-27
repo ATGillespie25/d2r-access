@@ -78,7 +78,9 @@ void PassTitle(const D2RL::PluginContext* context, uint64_t now) {
 // The skill tree says its branch and the choices left through the interaction reader; read from
 // here it was each assigned skill's level and hotkey, "1, X, 1, B", ahead of them (a tester, 2026-11-02).
 // HelpButtonPanel is the "Help (H)" label that comes back whenever a menu closes in mouse mode.
-constexpr std::string_view OwnReaders[] = {"SkillsTreePanel", "HelpButtonPanel"};
+// SkillSelect is the list of skills: the hand and the skill under the cursor say it (skill_list_hand.h), not
+// the numbers on its icons and the F keys ("1, 1, Press F1-F8 to bind a skill", 2026-12-27).
+constexpr std::string_view OwnReaders[] = {"SkillsTreePanel", "HelpButtonPanel", "SkillSelect"};
 
 // The game's news and links over the main menu; a tester who owns the expansion asked to silence it (2026-10-20).
 constexpr std::string_view MenuLinksPanel = "MainMenuLinks";

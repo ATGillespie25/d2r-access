@@ -274,6 +274,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `cast_service` | Nothing: one cast that needs no fight, a hop, a corpse skill or a buff |
 | `kill_watch`, `kill_notice` | The enemy last struck, until its death is said; `kill_watch` is pure |
 | `skill_assign`, `skill_assign_service` | The eight slots while the list of skills is open, and the assignment asked for; `skill_assign` is pure |
+| `skill_list_hand` | Says whose hand the list of skills is for, as it opens |
 | `level_memory` | What was seen of the levels walked, and the searches over it |
 | `settings_menu` | The Ctrl+S list and `settings.txt` |
 | `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |

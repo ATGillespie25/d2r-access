@@ -144,7 +144,7 @@ The user's decisions, 2026-09-27:
 |---|---|---|
 | the cursor's logic | `src/menu_cursor.*` | pure, tested. A step inside a grid is `GridJump::Move`; a step past its edge, or from a control, lands on the nearest thing that way (below); a step into a grid enters at the cell nearest to where it came from |
 | the steps made | `MenuCursor::Mend` | a place the arrows would miss is given a step of its own from the nearest place that is reached, and a place that does not lead back is given one to a place that does. The log names each: `[cursor] a step made for what the arrows miss` |
-| the hand of the list of skills | `src/native_skill_hand.*` | asks the game which hand its list of skills is open for (`0x238240`) |
+| the hand of the list of skills | `src/skill_list_hand.*`, `src/native_skill_hand.*` | asks the game which hand its list of skills is open for (`0x238240`), and says it as the list opens |
 | the skills' icons | `src/native_skill_icons.*` | the skill an icon of the skill tree or of the list stands for, and its name in the game's language |
 | values | `src/native_value_controls.*` | a slider's value and its two arrows, an option's state and its two arrows |
 | the classes | `src/native_class_choice.*` | whether a class of character creation is chosen, and the description the screen shows |

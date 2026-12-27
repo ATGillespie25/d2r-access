@@ -297,6 +297,7 @@ add_library(d2r-access SHARED
 	src/skill_key_service.cpp
 	src/skill_assign.cpp
 	src/skill_assign_service.cpp
+	src/skill_list_hand.cpp
 	src/typing_guard.cpp
 	src/keyboard_console.cpp
 	src/teleport_probe.cpp

@@ -22,6 +22,7 @@ namespace {
 const D2RL::PluginContext* g_context = nullptr;
 SkillAssign::Watch g_watch;
 SkillAssign::Request g_request;
+uint64_t g_saidAt = 0; // when a change was last said
 bool g_had = false; // the slot held the skill when it was asked for
 
 // Nothing in controller mode, where the game has no keyboard slots to read.
@@ -45,14 +46,13 @@ std::string Say(int slot, int skill) {
 
 void Assign(int slot, uint64_t now) {
 	const auto& strings = Strings::Current();
-	const auto& place = MenuCursorService::At();
-	const auto skill = NativeSkillIcons::InList(place.widget) ? NativeSkillIcons::Skill(place.widget) : std::nullopt;
-	// The game takes the skill its pointer is on, so the pointer has to be where the cursor is.
-	if (!skill || !MenuCursorService::Landed()) { ScreenReader::Speak(strings.unavailable, true); return; }
-	if (!NativeSkillHotkeys::CanSelect()) { ScreenReader::Speak(strings.actionsUnavailable, true); return; }
+	const uintptr_t icon = MenuCursorService::At().widget;
+	const auto skill = NativeSkillIcons::InList(icon) ? NativeSkillIcons::Skill(icon) : std::nullopt;
+	if (!skill) { ScreenReader::Speak(strings.unavailable, true); return; }
+	if (!NativeSkillHotkeys::CanAssign()) { ScreenReader::Speak(strings.actionsUnavailable, true); return; }
 	const auto slots = Slots();
 	g_had = slots && SkillFacts::Same((*slots)[static_cast<size_t>(slot)], *skill);
-	const bool taken = NativeSkillHotkeys::SelectSlot(slot);
+	const bool taken = NativeSkillHotkeys::AssignSlot(icon, slot);
 	AsyncLog::InfoF(g_context, "[skill-assign] slot=%d skill=%d had=%u taken=%u", slot, *skill, g_had ? 1u : 0u, taken ? 1u : 0u);
 	g_request.Ask(slot, *skill, now);
 }
@@ -89,12 +89,17 @@ void Tick(const D2RL::PluginContext* context, bool open, Play::Command command, 
 	case SkillAssign::Request::Answer::Made:
 	case SkillAssign::Request::Answer::None: break;
 	}
-	if (!said.empty()) ScreenReader::Speak(said, true);
+	if (said.empty()) return;
+	ScreenReader::Speak(said, true);
+	g_saidAt = now;
 }
+
+bool JustSaid(uint64_t now) { return SkillAssign::Told(g_saidAt, now); }
 
 void Reset() noexcept {
 	g_watch.Clear();
 	g_request.Clear();
+	g_saidAt = 0;
 }
 
 std::string KeyFor(int skill) {
