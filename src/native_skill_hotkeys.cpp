@@ -9,6 +9,7 @@
 #include <intrin.h>
 #include <array>
 #include <mutex>
+#include <optional>
 
 namespace D2RAccess::NativeSkillHotkeys {
 namespace {
@@ -60,11 +61,24 @@ std::mutex g_mutex;
 std::array<Event, QueueSize> g_events;
 size_t g_count = 0;
 
-void Capture(int slot, bool quickCast) {
-	const auto skill = NativeSkillBar::KeyboardSkill(slot);
-	if (!skill) return;
-	std::lock_guard lock(g_mutex);
-	if (g_count < g_events.size()) g_events[g_count++] = {slot, *skill, quickCast};
+// The hooks' own work. What it throws must not reach the game, which called them.
+template <class Work> bool Guarded(const char* what, Work&& work) noexcept {
+	try {
+		work();
+		return true;
+	} catch (...) {
+		AsyncLog::ErrorF(g_context, "[skill-hotkey] %s failed", what);
+		return false;
+	}
+}
+
+void Capture(int slot, bool quickCast) noexcept {
+	(void)Guarded("noting a skill key", [&] {
+		const auto skill = NativeSkillBar::KeyboardSkill(slot);
+		if (!skill) return;
+		std::lock_guard lock(g_mutex);
+		if (g_count < g_events.size()) g_events[g_count++] = {slot, *skill, quickCast};
+	});
 }
 
 bool ObserveSelect(int slot, bool defaultAttack) {
@@ -80,8 +94,14 @@ bool ObserveQuick(uintptr_t manager, uint32_t player, int slot, bool pressed) {
 	if (!pressed && slot == g_withheldSlot) { g_withheldSlot = -1; return false; }
 	const uint64_t now = GetTickCount64();
 	if (pressed && slot == g_withheldSlot && now - g_withheldAt < RepeatMs) { g_withheldAt = now; return false; }
-	const auto skill = pressed && g_aim ? NativeSkillBar::KeyboardSkill(slot) : std::nullopt;
-	const QuickAim aim = skill ? g_aim(*skill) : QuickAim::Leave;
+	std::optional<int> skill;
+	QuickAim aim = QuickAim::Leave;
+	const bool chosen = Guarded("aiming a quick cast", [&] {
+		if (pressed && g_aim) skill = NativeSkillBar::KeyboardSkill(slot);
+		if (skill) aim = g_aim(*skill);
+	});
+	// An unfinished aim leaves the cast to the game, with nobody held for it.
+	if (!chosen) NativeHover::Release();
 	if (aim == QuickAim::Withhold) {
 		g_withheldSlot = slot;
 		g_withheldAt = now;
@@ -92,7 +112,7 @@ bool ObserveQuick(uintptr_t manager, uint32_t player, int slot, bool pressed) {
 	const bool aimed = aim == QuickAim::Aimed;
 	if (aimed) g_aimedSlot = slot;
 	const bool accepted = g_quick(manager, player, slot, pressed);
-	if (accepted && skill && g_cast) g_cast(*skill);
+	if (accepted && skill && g_cast) (void)Guarded("a quick cast at a corpse", [&] { g_cast(*skill); });
 	// The cast goes out on a later frame: the target stays until the key comes up.
 	if (!pressed && slot == g_aimedSlot) {
 		g_aimedSlot = -1;
