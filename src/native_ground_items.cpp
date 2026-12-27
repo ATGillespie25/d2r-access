@@ -265,6 +265,13 @@ bool Read(uint32_t playerId, uint64_t session, GroundItems::Snapshot& output) {
 	if (!g_base || !RuntimeRoots(player, tables)) { output = {}; return false; }
 	return ReadPlayer(player, tables, playerId, session, output);
 }
+std::optional<bool> LiesOnGround(uint32_t id) {
+	uintptr_t player = 0, tables = 0;
+	uint32_t playerId = 0;
+	GroundItems::Snapshot around;
+	if (!g_base || !RuntimeRoots(player, tables) || !Peek(player + UnitId, playerId) || !ReadPlayer(player, tables, playerId, 0, around)) return std::nullopt;
+	return std::ranges::find(around.items, id, &GroundItems::Item::id) != around.items.end();
+}
 // The level a room belongs to (the entity reader's RoomLevel); 0 when unreadable.
 uintptr_t RoomLevel(uintptr_t room) {
 	uintptr_t extended = 0, level = 0;

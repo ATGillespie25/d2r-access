@@ -150,6 +150,12 @@ bought or unequipped item and its native grid cell or belt destination.
 `access-arrivals on|off` and `[inventory_arrivals] enabled` control it.
 Pure outcome and arrival tests run without the game; live feedback is pending.
 
+**Where it went (2026-12-27).** An item the mouse let fall outside the panel was "Placed in Head", the
+slot the focus was on. An emptied hand now claims a place only once the item is read under the focus, and
+says "Dropped" once it is read on the ground: an item keeps its id through both (the same low id in the
+bag and on the ground, session of 2026-12-27). After 400 ms with neither, "Hand empty". Log: `[item]
+id=N left the hand: on the ground`, `under the focus` or `not seen where`. `ItemHand::Settling`.
+
 ## Grid edge knock {#grid-edge}
 
 Switch `inventory-edge` (Ctrl+S): a knock, panned to the side, when the inventory cursor is pushed

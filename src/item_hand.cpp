@@ -18,6 +18,18 @@ Outcome Resolve(uint32_t heldBefore, uint32_t heldNow, const Under& before, cons
 	return dropPressed ? Outcome::Thrown : Outcome::Placed;
 }
 
+Settling::Answer Settling::Tick(const Seen& seen, uint64_t now) {
+	if (!id_) return Answer::None;
+	const bool due = now >= since_ + WaitMs;
+	// A cell may still show the item for a moment after it left, so the focus alone is believed last.
+	// A mercenary's slot is known by the focus only, as the item is no longer the player's.
+	const auto answer = seen.grounded ? Answer::Dropped
+		: seen.focused && (seen.carried || due) ? Answer::Placed
+		: due ? Answer::Released : Answer::None;
+	if (answer != Answer::None) id_ = 0;
+	return answer;
+}
+
 void Names::Remember(uint32_t id, const std::string& base, uint32_t quality, const std::string& name) {
 	if (id && !name.empty()) names_[id] = {base, quality, name};
 }

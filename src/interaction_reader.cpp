@@ -360,7 +360,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	// has had time to answer was refused (equip_attempt.h).
 	std::string cursorNotice;
 	if (inventory) {
-		cursorNotice = ItemHandReader::CursorNotice(context, inventory, focus, type, itemLabel.id, focusItem, heldOver.empty() ? readout.option : heldOver);
+		cursorNotice = ItemHandReader::CursorNotice(context, now, inventory, focus, type, itemLabel.id, focusItem, heldOver.empty() ? readout.option : heldOver);
 		if (!cursorNotice.empty()) AsyncLog::InfoF(context, "[item] hand -> \"%s\"", cursorNotice.c_str());
 		ItemHandReader::SpeakRefusal(context, now, type, equipmentPresence);
 	}

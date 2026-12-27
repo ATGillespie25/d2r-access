@@ -14,7 +14,7 @@
 namespace D2RAccess::ItemHandReader {
 // What the hand did since the last tick, empty for nothing. `focusedName` is what the thing
 // under the focus is called, kept for when it changes hands.
-std::string CursorNotice(const D2RL::PluginContext* context, bool inventory, NativeUi::Focus focus, const NativeUi::Type& type,
+std::string CursorNotice(const D2RL::PluginContext* context, uint64_t now, bool inventory, NativeUi::Focus focus, const NativeUi::Type& type,
 	uint32_t focusedId, uintptr_t focusedUnit, const std::string& focusedName);
 // After CursorNotice, on an item panel: says when the press that would have equipped the item left it in hand.
 void SpeakRefusal(const D2RL::PluginContext* context, uint64_t now, const NativeUi::Type& type, NativeUi::ItemPresence equipmentPresence);
