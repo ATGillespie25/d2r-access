@@ -261,6 +261,15 @@ Settings that were never touched take the new defaults by themselves.
     followed by the name.
 13. **Quick cast:** with the game's option on, a cast says no skill name. Selecting a skill still does.
 
+## Levels and points
+
+1. Gain a level: "Level 3. Stat points to spend: 5, skill points: 1", once, and nothing like it on joining a game. The log has
+   `[progress] level 3, 5 stat and 1 skill point(s) to spend`. If the numbers are short, the points came later than 300 ms.
+2. Open the skill tree with a point to spend: "Skill Tree", the tab, then "1 Skill Choice Remaining", once.
+3. Press A on a skill you can learn: its name, "level 1", "0 Skill Choices Remaining". If the level is missing, the log's
+   `skill 39 shows 0` says the number wasn't found on the icon.
+4. Press A on a skill that is too high for you: "unavailable" within half a second. With no points: "0 Skill Choices Remaining".
+
 ## Voiced dialogue
 
 Set the game's NPC Speech option (Options, Sound) before each part.

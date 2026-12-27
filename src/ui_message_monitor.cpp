@@ -9,6 +9,7 @@
 #include "generated/panel_titles.h"
 #include "localization.h"
 #include "panel_state.h"
+#include "progress_service.h"
 #include "death_place_service.h"
 #include "said_once.h"
 #include "screen_change.h"
@@ -181,6 +182,7 @@ constexpr const char* ScrollControllerTarget = "ScrollController";
 // SetQuestAlert, QuestUpdate. None carries text, so the quest watch reads the
 // panel itself once the game has filled it.
 constexpr const char* QuestLogTarget = "QuestLogPanelMessage";
+constexpr const char* SkillTreeTarget = "SkillsTreePanelMessage", *SpendPointCommand = "UseSkillPoint";
 // Sent on every switch between legacy and modern graphics, by the key and by the creation
 // screen's button alike (MEASURED 2026-11-11, docs/legacy-graphics.md).
 constexpr const char* SystemTarget = "SystemMessage";
@@ -386,6 +388,8 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 		FocusTracker::NoteScrollInput();
 	} else if (std::strcmp(event->target, QuestLogTarget) == 0) {
 		QuestService::Note(event->command);
+	} else if (std::strcmp(event->target, SkillTreeTarget) == 0 && std::strcmp(event->command, SpendPointCommand) == 0) {
+		ProgressService::Sent(GetTickCount64());
 	} else if (std::strcmp(event->target, SystemTarget) == 0 && std::strcmp(event->command, RendererChangedCommand) == 0) {
 		LegacyGraphics::Changed(GetTickCount64());
 	} else if (std::strcmp(event->target, FrontEndNavigationTarget) == 0) {

@@ -349,6 +349,7 @@ void Withhold(std::string_view, std::string_view, std::string_view) {}
 bool skillList = false, assignmentSaid = false;
 namespace D2RAccess::KeyboardService { bool SkillListOpen() { return skillList; } }
 namespace D2RAccess::SkillAssignService { bool JustSaid(uint64_t) { return assignmentSaid; } }
+namespace D2RAccess::ProgressService { bool JustSaid(uint64_t) { return false; } }
 
 int main() {
 	using namespace D2RAccess;

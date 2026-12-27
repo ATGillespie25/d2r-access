@@ -267,6 +267,9 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 25. The list of skills opens with the hand in the game's own words, "Right Mouse-Button Skill", then the skill and its key. The game's hint about F1 to
     F8 is said only when our own keys can't assign.
 26. The tutorial's question waits until the reader is silent, 10 seconds at most, so that the arrival is heard first.
+27. A level gained is said with the points to spend, both counts even when one is zero, and waits its turn.
+28. A skill point spent says the skill, its new level and the choices left. One that isn't spent says "0 Skill Choices Remaining" or
+    "unavailable", not what the skill needs, which its description has.
 
 ## 10. Phrase book
 

@@ -11,7 +11,9 @@
 #include "native_belt_fill.h"
 #include "native_class_choice.h"
 #include "native_list_rows.h"
+#include "native_skill_icons.h"
 #include "native_skill_navigation.h"
+#include "progress_service.h"
 #include "native_sort.h"
 #include "native_tooltips.h"
 #include "native_value_controls.h"
@@ -146,6 +148,7 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	const int heldBy = twice ? 0 : button == MenuMouse::Button::Left ? 'A' : 'D';
 	if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy);
 	else MenuMouse::Click(button, heldBy);
+	if (entry && button == MenuMouse::Button::Left && NativeSkillIcons::InTree(entry->widget)) ProgressService::Clicked(entry->widget, now);
 	if (twice) MenuMouse::ClickAt(*rect, button);
 	MenuCursorService::NoteRowClick(row ? entry->widget : 0, now);
 	RefreshAt(now + AfterClickMs);

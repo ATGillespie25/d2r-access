@@ -293,6 +293,7 @@ add_library(d2r-access SHARED
 	src/skill_aim.cpp
 	src/kill_watch.cpp
 	src/kill_notice.cpp
+	src/progress_service.cpp
 	src/cast_service.cpp
 	src/skill_key_service.cpp
 	src/skill_assign.cpp
@@ -852,6 +853,8 @@ if(BUILD_TESTING)
 	# What came of an order given to the game, by the signs read of it.
 	d2r_test(act-outcome-tests tests/act_outcome_tests.cpp src/act_outcome.cpp)
 	add_test(NAME act-outcome COMMAND act-outcome-tests)
+	d2r_test(progress-watch-tests tests/progress_watch_tests.cpp)
+	add_test(NAME progress-watch COMMAND progress-watch-tests)
 	d2r_test(cast-sign-tests tests/cast_sign_tests.cpp)
 	add_test(NAME cast-sign COMMAND cast-sign-tests)
 	d2r_test(steer-keys-tests tests/steer_keys_tests.cpp)
