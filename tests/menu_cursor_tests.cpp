@@ -102,6 +102,28 @@ int main() {
 		Check(MenuCursor::Move(sheet, {Plus + 3, {}, {}}, Direction::Up, false).widget == Plus + 2, "and back up the same way");
 	}
 	{
+		// Character creation, MEASURED 2026-12-27 at 1920 by 1080: the classes stand above two rows of controls.
+		enum : uintptr_t { Assassin = 1, Paladin, Sorceress, Warlock, Out, Version, Create, Name, Hardcore };
+		const std::vector<Target> menu{{Assassin, {408, 200, 165, 650}}, {Paladin, {973, 200, 190, 650}}, {Sorceress, {1163, 200, 180, 650}},
+			{Warlock, {1318, 200, 200, 650}}, {Out, {50, 970, 235, 59}}, {Version, {1460, 906, 410, 52}}, {Create, {1564, 970, 304, 72}},
+			{Name, {780, 878, 357, 40}}, {Hardcore, {930, 926, 59, 83}}};
+		const auto step = [&](uintptr_t from, Direction way, const std::vector<MenuCursor::Link>& links) {
+			return MenuCursor::Move(menu, {from, {}, {}}, way, false, links).widget;
+		};
+		Check(step(Hardcore, Direction::Right, {}) == Sorceress, "the nearest thing to the right of Hardcore is a class");
+		const uintptr_t upper[] = {Out, Name, Version}, lower[] = {Out, Hardcore, Create};
+		auto links = MenuCursor::Row(upper);
+		const auto below = MenuCursor::Row(lower);
+		links.insert(links.end(), below.begin(), below.end());
+		Check(step(Hardcore, Direction::Right, links) == Create && step(Create, Direction::Left, links) == Hardcore, "in its row it is Create, and back");
+		Check(step(Hardcore, Direction::Left, links) == Out && step(Out, Direction::Right, links) == Hardcore, "and the way out on the other side");
+		Check(step(Name, Direction::Right, links) == Version && step(Version, Direction::Left, links) == Name, "the name and the version are a row above");
+		Check(step(Name, Direction::Down, links) == Hardcore && step(Create, Direction::Up, links) == Version, "up and down are as they were");
+		Check(AllReached(menu, links), "every place is still within reach");
+		const uintptr_t early[] = {Out, 0, Create};
+		Check(step(Out, Direction::Right, MenuCursor::Row(early)) == Create, "before a class is chosen there is no Hardcore between them");
+	}
+	{
 		// The belt under the backpack, three rows drawn in full: the keys 1 to 4 drink from the bottom one only.
 		constexpr uintptr_t Backpack = 70, Potions = 71, Beside = 72;
 		std::vector<Target> menu{{Backpack, {0, 0, 400, 400}, {4, 4, {}}}, {Potions, {0, 500, 400, 300}, {4, 3, {}}}, {Beside, {500, 500, 100, 100}}};
