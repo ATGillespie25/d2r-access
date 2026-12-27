@@ -24,6 +24,11 @@ inline constexpr int MaxDepth = 32; // widgets inside widgets that are followed
 inline constexpr uint64_t AfterClickMs = 250; // from a click to a look at what it changed
 
 inline constexpr std::string_view ModalSuffix = "Modal"; // the game's name for a dialog's panel, CharacterDifficultyModal
+// D2RLoader's first-start tutorial: until Got It, clicks on the main menu under it do nothing (issue #9).
+inline constexpr std::string_view LoaderTutorial = "D2RLoaderTutorialPanel";
+// Whether Enter on a button there is a click when the game leaves it alone. The tutorial never answers Enter: its
+// first reader pressed it on Got It for two minutes (2026-12-27).
+constexpr bool EnterClicks(std::string_view menu) { return menu.find(ModalSuffix) != std::string_view::npos || menu == LoaderTutorial; }
 inline constexpr std::string_view Hud = "HUDPanel";
 // The rows of an open dropdown, a panel of its own drawn over the menu it belongs to.
 inline constexpr std::string_view DropdownList = "DropdownListContents";

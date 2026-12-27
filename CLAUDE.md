@@ -47,8 +47,8 @@ when you work in their area.
 Threading and lifetime:
 
 - Native widget reads and gameplay commands stay on the UI thread. Never block it.
-- PRISM calls block for 300 to 800 ms, so speech runs on its own thread. `ScreenReader::Speak` only queues,
-  and it is the only way to speak. No Tolk.
+- Speech runs on its own thread, so that a screen reader that hangs cannot hang the game. `ScreenReader::Speak`
+  only queues, and it is the only way to speak. No Tolk.
 - No C++ exception may escape an SDK callback, and nothing may wait or join in `DllMain`.
 - Runtime logging goes through `async_log`. Never log every frame.
 
