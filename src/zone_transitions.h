@@ -4,6 +4,7 @@
 #include "ground_items.h"
 #include "native_level_exits.h"
 #include "passages.h"
+#include "play_reach.h"
 #include "radar.h"
 
 #include <functional>
@@ -16,7 +17,9 @@ namespace D2RAccess::ZoneTransitions {
 std::vector<Radar::LevelExit> Find(const Radar::World& world, const NativeLevelExits::Layout& layout,
 	double radius = GroundItems::AudibleRadius, const std::vector<Radar::LevelExit>& toward = {});
 // A crossing that ends a corridor, moved to the corridor's other end: the mouth
-// a player coming from this area walks into. Unchanged elsewhere.
+// a player coming from this area walks into. Unchanged elsewhere, and for one who has come within `AtMouth` of it.
+// Farther than a walk counts as there, so that none ends at the mouth: the border is the corridor's length away.
+inline constexpr double AtMouth = 2 * Play::UseReach;
 Radar::Position MouthOf(const Passages::Reading& reading, Radar::Position crossing, Radar::Position player);
 Radar::Position CorridorMouth(const Radar::World& world, Radar::Position crossing);
 // A shut door stands at the crossing: the door is the way in, whatever corridor leads to it.

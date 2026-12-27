@@ -42,7 +42,7 @@ Radar::Position MouthOf(const Passages::Reading& reading, Radar::Position crossi
 	if (mouth.end != Passages::End::Opens) return crossing;
 	const double mouthAt = along(mouth.x, mouth.y), here = along(player.x, player.y);
 	// Past the mouth already, inside the corridor, the crossing is the way on.
-	if ((here - mouthAt) * (here - at) < 0) return crossing;
+	if ((here - mouthAt) * (here - at) < 0 || Play::Distance(player, {static_cast<double>(mouth.x), static_cast<double>(mouth.y)}) <= AtMouth) return crossing;
 	return {static_cast<double>(mouth.x), static_cast<double>(mouth.y)};
 }
 

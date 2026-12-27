@@ -225,6 +225,8 @@ Keep the log: its `[known]` lines tell what was counted and why a walk was or wa
 12. Choose an exit behind a shut door and press F: "Blocked", then the door and where it is. Press K, then F: it opens.
 13. Swing or cast in place, and press Shift+Home or F on something far while still at it. You set off when the blow is over,
     and don't hear "Blocked" on open ground. The same while being hit.
+14. In the Blood Moor, from far off, L until Cold Plains, then Shift+Home once: the character goes through the corridor and into the Cold Plains, with no
+    "Blocked". In the log one `cross into Cold Plains: on to`, about 5 past the border's x, 5320 in the map of 2026-12-27. The same with W, and at the Monastery Gate.
 
 ## Changing screens
 

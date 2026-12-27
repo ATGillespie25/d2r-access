@@ -1,6 +1,7 @@
 #include "zone_transitions.h"
 #include "test_support.h"
 
+#include <cmath>
 #include <limits>
 #include <vector>
 
@@ -141,6 +142,8 @@ int main() {
 	Check(mouth.y == 61, "inside the corridor the crossing itself is the way on");
 	mouth = ZoneTransitions::MouthOf(corridor, {50, 19}, {50, 90});
 	Check(mouth.y == 60, "the corridor's other end is the mouth whichever end the crossing is at");
+	Check(ZoneTransitions::MouthOf(corridor, {50, 61}, {50, 20 - ZoneTransitions::AtMouth - 1}).y == 20
+		&& ZoneTransitions::MouthOf(corridor, {50, 61}, {52, 16}).y == 61, "come up to the mouth, the way on is the crossing");
 	corridor.ends[0].end = Passages::End::Closed;
 	Check(ZoneTransitions::MouthOf(corridor, {50, 61}, {50, 5}).y == 61, "a mouth that does not open leaves the crossing");
 	corridor.shape = Passages::Shape::Junction;
@@ -163,5 +166,24 @@ int main() {
 	found = ZoneTransitions::Find(world, layout, 100);
 	Check(found.size() == 1 && found[0].position.x == 9 && found[0].position.y == 15,
 		"a corridor's mouth across the border leaves the crossing on this area's side");
+	// Blood Moor into the Cold Plains, 2026-12-27: a walk ended at the mouth of the corridor and was sent on 5 cells, 20
+	// short of the border. Walked here a cell at a time to where Find places the crossing at each look.
+	world = World(causeway, Room(40, 0, 10, 30), {15, 5});
+	for (int y = 1; y < 29; ++y)
+		for (int x = 11; x < 39; ++x) world.rooms[0].cells[static_cast<size_t>(y) * 30 + x - 10] = x >= 24 && (y < 14 || y > 16) ? Wall : 0;
+	for (int y = 14; y <= 16; ++y) { Carve(world.rooms[0], 39, y); Carve(world.rooms[1], 40, y); }
+	layout.rooms = {{{2, 0, 6, 6}, true}};
+	layout.neighbours = {{{8, 0, 2, 6}, 2}};
+	bool mouthFirst = false;
+	for (int step = 0; step < 100; ++step) {
+		found = ZoneTransitions::Find(world, layout, 100);
+		Check(found.size() == 1, "the crossing is found all the way");
+		mouthFirst = mouthFirst || found[0].position.x == 24;
+		const Radar::Position way{found[0].position.x - world.player.x, found[0].position.y - world.player.y};
+		const double left = std::hypot(way.x, way.y);
+		if (left <= Play::UseReach) break;
+		world.player = {world.player.x + way.x / left, world.player.y + way.y / left};
+	}
+	Check(mouthFirst && world.player.x >= 39 - Play::UseReach, "a walk goes to the mouth, and through the corridor to the border itself");
 	Passed();
 }

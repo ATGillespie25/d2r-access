@@ -107,7 +107,13 @@ midpoint as its position.
 the inner door of the gate corridor. The shared edge of the two areas ends that corridor, so the crossing was
 its far end. `ZoneTransitions::Find` now reads the corridor there (`Passages`) and moves the crossing to the
 mouth facing this area (`CorridorMouth`); inside the corridor it stays the way on. The place is also
-remembered at that point. Unverified live: the Gate's corridor must read as a corridor.
+remembered at that point. Unverified live at the Gate, whose corridor must read as one; the Blood Moor's border with
+the Cold Plains does (2026-12-27: mouth at 5344,5688, border at x 5320).
+
+**From the mouth the way goes on to the border (2026-12-27).** There a walk "arrived" at the mouth, was sent the 5 cells
+past it that take one across a border, and stopped 20 short of it: "Blocked, Cold Plains". A second order, given inside the
+corridor, crossed. So the crossing itself is the place again from 6 subtiles before the mouth (`AtMouth`), twice as far as a walk counts as
+there, and the same walk goes through. The mouth still comes first, because the corridor's room may not be known yet. Not run live.
 
 **A shut door at the crossing stays the crossing (2026-10-20).** A tester: the Inner Cloister's
 Cathedral exit sat at an arch of the colonnade, halfway to the Cathedral's double doors. The two
