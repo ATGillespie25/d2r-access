@@ -92,6 +92,9 @@ int main() {
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 2 && speech.back().text == "D2RLoader, Use the button, 10, 10", "the same words twice running are said once, two equal numbers twice");
 	speech.pop_back();
+	active = "BlockingPanel";
+	ModalReader::Tick(nullptr);
+	Check(speech.size() == 1, "the game's own wait box is not read as it opens");
 	active = "SkillSelect";
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 1, "the list of skills is the hand's and the cursor's to say");

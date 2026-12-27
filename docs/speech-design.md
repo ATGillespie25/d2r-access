@@ -274,6 +274,7 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 29. "Found" is for what this map adds. In a town the stash and the waypoint are never found, since every town has them, and the ways out
     are not when they are listed on arrival; the page keys have them all. This holds for the first visit too. Outside a town every map
     is new, so an entrance or waypoint beside the arrival is said, after the area's name. A quest object is said anywhere.
+30. The game's own wait box is read only once it has stayed for a second. "Connecting to Battle.net" is one, gone in 18 ms.
 
 ## 10. Phrase book
 
@@ -389,6 +390,8 @@ for anything but the target, buffs renewing.
 - Quests: the objective's new text only.
 
 ### 10.8 Quiet by default
+
+The tap that marks the nearest townsperson or player is off, with its setting kept (the owner, 2026-12-27).
 
 The jumps replace these, so each is off with its setting kept: nearby item speech (`itemSpeechEnabled`), the NPC
 announcer (`npcEnabled`), room passages (`roomsEnabled`), place names inside an area (`placesEnabled`). An area's
