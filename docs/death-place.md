@@ -1,42 +1,44 @@
 # Death place: the way back to where the player died
 
-Asked for on 2026-09-28. The user died to a boss in Sewers Level 3 and pressed *Save and exit*.
-In the new game the corpse lay in town, as Diablo II moves it there. The corpse memory is per game,
-so nothing marked the boss room, and the user walked back blind. The player needs to find the
-**place**, whether or not the corpse is still there.
+After a death the way back to the corpse is offered from any level of the map. The place is worth
+offering only while a corpse of the player's lies there, so it goes when the corpse does.
+
+Until 2026-12-27 it was kept on disk and until walked back to, corpse or not: the previous
+maintainer wanted to find a boss room again after *Save and exit*, which moves the corpse to town.
+In play that led the player to a place with nothing in it, after the corpse had been picked up.
+A `deaths.txt` beside the exploration archive is a leftover of that and is no longer read.
 
 ## Behaviour
 
 - **Recorded on death.** The death screen (`YouDiedModal`, a game UI layout name) marks the death. The
   place is where the scanner last read the player standing, at most one observe interval (500 ms)
-  earlier. One place is kept per map (`NativeDrlg::MapSeed`, the same for every level of a map and
-  across games of a single-player character). A new death replaces the map's place.
-- **On disk.** `<plugin dir>\d2r-access\explored\deaths.txt`, one line per map (`seed level x y`),
-  newest first, at most `DeathPlace::Memory::MaxRecords`. It survives *Save and exit*. A regenerated
-  map has another seed, so its place never applies there.
-- **On the death level** the scanner's corpse category lists "donde moriste" from anywhere. The beacon
-  treats it as a fixed place. Your corpse, if still there, is listed beside it.
+  earlier.
+- **Tied to its corpse.** The roster lists the ids of the player's corpses from anywhere
+  ([evidence](player-corpse-re.md#roster-corpse-evidence-2026-09-24)). The id that appears within
+  `Memory::ClaimMs` of the death is that place's. Until it does, nothing is offered: a death with
+  nothing worn is thought to leave no corpse (not checked in the game).
+- **Forgotten with its corpse:** when the id leaves the roster, wherever it was taken, and in another
+  game, as every corpse then lies in town.
+- **Several corpses:** each keeps its place. The latest is offered, then the one before it.
+- **Without the roster reader** (its fingerprint failed) no place is offered.
+- **On the death level** the scanner's corpse category lists "where you died" from anywhere. The beacon
+  treats it as a fixed place. Your corpse, once seen, is listed beside it.
 - **On any other level of the map** the corpse category lists one step: the known exit starting the
-  fewest level changes toward the death level, the nearest among equals. It is named "camino a donde
-  moriste, *level*: *exit*". The route uses only places the exploration memory has kept: exits and
+  fewest level changes toward the death level, the nearest among equals. It is named "way to where
+  you died, *level*: *exit*". The route uses only places the exploration memory has kept: exits and
   waypoints found on this map (`TerrainService::MapPlaces`), plus the current level's catalogue.
 - **Waypoint fallback.** With no walking route known, the step is this level's waypoint. It names the
-  known waypoint level nearest the death level ("…, elige *level*"). The mod cannot read which
+  known waypoint level nearest the death level ("…, choose *level*"). The mod cannot read which
   waypoints are activated, so a walking route always wins.
-- **Forgotten on arrival.** Once the player stands within the beacon's arrival distance of the place,
-  it is dropped. This only happens after the player has left the death level: the body lies on it
-  until respawn.
 
-Log: `[death] recorded level=L at=x,y`, `[death] reached … forgotten`, `[death] N death places loaded`.
+Log: `[death] recorded level=L at=x,y`, `[death] N forgotten: its corpse is taken`.
 
 ## Code
 
-- `src/death_place.{h,cpp}`: the per-map memory, its text format and `NextStep` (a breadth-first
-  search over known exits by level). Pure, tested by `tests/death_place_tests.cpp`.
-- `src/death_place_service.{h,cpp}`: death signal, the file, arrival, and the scanner entries.
+- `src/death_place.{h,cpp}`: the places and their corpses, and `NextStep` (a breadth-first search
+  over known exits by level). Pure, tested by `tests/death_place_tests.cpp`.
+- `src/death_place_service.{h,cpp}`: the death signal and the scanner entries. UI thread only, but
+  for the signal.
 - Wiring: `ui_message_monitor.cpp` (death screen), `map_survey_service.cpp` (`Track` on every
-  observe, `Landmarks` in the catalogue), `beacon_service.cpp` (the place does not move).
-
-## Local integration, 2026-10-03
-
-The UI thread owns the death memory. It submits an immutable serialized snapshot to a dedicated disk worker, joined on unload; no filesystem write runs in the UI tick. The archive remains separate from character saves. Stored exit names retain local relocalization and Tal Rasha markings.
+  observe, with the roster's corpses; `Landmarks` in the catalogue), `beacon_service.cpp` (the place
+  does not move).

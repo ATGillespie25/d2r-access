@@ -1049,6 +1049,8 @@ memory, not `Levels.txt` `Vis`. That column holds the warp links only, not the o
 between outdoor areas, and it would reveal ways never found. Waypoints are a fallback only: the mod
 cannot read which ones are activated. `docs/death-place.md`.
 
+Replaced 2026-12-27: the place goes with its corpse, so it is no longer kept on disk.
+
 ## 2026-09-28 — Town NPCs listed from anywhere in town, no district names
 
 The user found Lut Gholein too big to find the NPCs and asked for tavern/smithy-style places and an

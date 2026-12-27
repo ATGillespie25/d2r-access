@@ -3,9 +3,7 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
-#include <cstdio>
 #include <deque>
-#include <sstream>
 
 namespace D2RAccess::DeathPlace {
 
@@ -62,43 +60,48 @@ template<class Match, class Rank> const Entity* Best(const std::vector<Entity>& 
 
 }
 
-void Memory::Died(const Record& record) {
-	std::erase_if(m_records, [&](const Record& known) { return known.seed == record.seed; });
-	m_records.insert(m_records.begin(), record);
-	if (m_records.size() > MaxRecords) m_records.resize(MaxRecords);
+void Memory::Enter(uint64_t session) {
+	if (session == m_session) return;
+	*this = {};
+	m_session = session;
+}
+
+void Memory::Died(const Record& record, uint64_t at) {
+	m_death = Death{record, at, 0};
+	Claim();
+}
+
+void Memory::Claim() {
+	if (!m_death) return;
+	for (const auto& [corpse, seen] : m_fresh)
+		if (seen + ClaimMs >= m_death->at) {
+			m_places.insert(m_places.begin(), Place{m_death->record, corpse});
+			m_fresh.erase(corpse);
+			m_death.reset();
+			return;
+		}
+}
+
+size_t Memory::Observe(const std::vector<uint32_t>& corpses, uint64_t now) {
+	const auto listed = [&corpses](uint32_t id) { return std::find(corpses.begin(), corpses.end(), id) != corpses.end(); };
+	if (m_read)
+		for (const uint32_t id : corpses)
+			if (std::find(m_listed.begin(), m_listed.end(), id) == m_listed.end()) m_fresh.emplace(id, now);
+	m_listed = corpses;
+	m_read = true;
+	std::erase_if(m_fresh, [&](const auto& fresh) { return !listed(fresh.first); });
+	Claim();
+	if (m_death) {
+		// A death with nothing worn leaves no corpse, and so no place to go back to.
+		if (!m_death->readable) m_death->readable = now;
+		else if (now >= m_death->readable + ClaimMs) m_death.reset();
+	}
+	return std::erase_if(m_places, [&](const Place& place) { return !listed(place.corpse); });
 }
 
 const Record* Memory::Find(uint32_t seed) const {
-	const auto found = std::find_if(m_records.begin(), m_records.end(), [seed](const Record& record) { return record.seed == seed; });
-	return found == m_records.end() ? nullptr : &*found;
-}
-
-bool Memory::Clear(uint32_t seed) {
-	return std::erase_if(m_records, [seed](const Record& record) { return record.seed == seed; }) != 0;
-}
-
-std::string Memory::Serialize() const {
-	std::string text;
-	for (const Record& record : m_records) {
-		char line[96]{};
-		std::snprintf(line, sizeof line, "%u %d %.2f %.2f\n", record.seed, record.level, record.position.x, record.position.y);
-		text += line;
-	}
-	return text;
-}
-
-void Memory::Parse(std::string_view text) {
-	m_records.clear();
-	std::istringstream lines{std::string(text)};
-	std::string line;
-	while (std::getline(lines, line) && m_records.size() < MaxRecords) {
-		std::istringstream fields(line);
-		Record record;
-		if (!(fields >> record.seed >> record.level >> record.position.x >> record.position.y)) continue;
-		if (!record.seed || record.level <= 0 || !std::isfinite(record.position.x) || !std::isfinite(record.position.y)
-			|| record.position.x < 0 || record.position.y < 0 || Find(record.seed)) continue;
-		m_records.push_back(record);
-	}
+	const auto found = std::find_if(m_places.begin(), m_places.end(), [seed](const Place& place) { return place.record.seed == seed; });
+	return found == m_places.end() ? nullptr : &found->record;
 }
 
 std::optional<Step> NextStep(int current, int target, const KnownPlaces& known, Radar::Position player) {
