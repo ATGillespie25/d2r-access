@@ -4,6 +4,7 @@
 #include "character_stats_reader.h"
 #include "control_hints.h"
 #include "controller_text.h"
+#include "dialog_answer.h"
 #include "input_direction.h"
 #include "loader_notifications.h"
 #include "localization.h"
@@ -153,6 +154,7 @@ uint64_t g_deleteHeldSince = 0;
 bool g_keyHolds = false; // the keyboard's A is held on Confirm
 bool g_keyMenu = false;  // the keyboard's cursor has the menu, and reads its controls as it comes to them
 int g_deleteSaid = 0;
+std::string g_question;
 std::string g_deleteFace;
 
 void PollDeleteHold(const D2RL::PluginContext* context) {
@@ -323,6 +325,8 @@ void PollTitlePrompt(const D2RL::PluginContext* context, const std::string& acti
 
 void SetKeyHold(bool held) { g_keyHolds = held; }
 void SetKeyMenu(bool engaged) { g_keyMenu = engaged; }
+bool KeyMenu() { return g_keyMenu; }
+const std::string& Question() { return g_question; }
 
 int HoldCountdown(uint64_t heldMs) {
 	const uint64_t whole = heldMs / 1000;
@@ -358,6 +362,7 @@ void Tick(const D2RL::PluginContext* context) {
 		AsyncLog::InfoF(context, "[modal] title: the game took the pad press in %llu ms (now %s)",
 			static_cast<unsigned long long>(GetTickCount64() - g_titlePadPress), active.c_str());
 	g_lastPanel = active;
+	g_question.clear();
 	if (active == LoaderNotifications::Panel) {
 		g_notice.clear();
 		g_noticePoll = GetTickCount64(); // queue details after the cursor names its first control
@@ -423,6 +428,8 @@ void Tick(const D2RL::PluginContext* context) {
 		if (node.kind == UiText::Kind::Button)
 			if (const auto glyph = LegendGlyph(snapshot, index)) text = std::string(ControllerText::Button(glyph)) + ": " + text;
 		AsyncLog::InfoF(context, "[modal] %s/%s (%s) -> \"%s\"", active.c_str(), node.name.c_str(), node.type.c_str(), text.c_str());
+		// The cursor names the answers as it comes to them.
+		if (node.kind == UiText::Kind::Button && g_keyMenu && DialogAnswer::Is(active)) continue;
 		// A window's title and the button it is about can be the same words ("D2RLoader, D2RLoader", 2026-12-27).
 		if (text == before && !IsNumber(text)) continue;
 		before = text;
@@ -440,7 +447,11 @@ void Tick(const D2RL::PluginContext* context) {
 	// interrupt, so nothing stale is left ahead of this -- cutting in here only
 	// ever cut the title off. MEASURED 2026-09-21: "Quest Log" was interrupted
 	// 42 ms after it began by this reader speaking the act tabs' "I".
-	if (!phrase.empty()) ScreenReader::Speak(phrase, false);
+	// A question has no title before it, so it is what cuts in, and the first button waits for it.
+	if (!phrase.empty() && DialogAnswer::Question(active)) {
+		g_question = phrase;
+		ScreenReader::Urge(phrase, GetTickCount64() + DialogAnswer::QuestionHoldMs);
+	} else if (!phrase.empty()) ScreenReader::Speak(phrase, false);
 	ControlHints::SpeakAfter(context, legends);
 }
 

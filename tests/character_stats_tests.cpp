@@ -1,4 +1,5 @@
 #include "character_stats.h"
+#include "click_words.h"
 #include "character_stats_reader.h"
 #include "native_hit_chance.h"
 #include "speech_strings.h"
@@ -80,6 +81,8 @@ UiText::Snapshot Snapshot(uintptr_t panel, uintptr_t, uintptr_t) {
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); interrupts.push_back(interrupt); }
 }
+bool treeNamed = true;
+namespace D2RAccess::SkillBranchReader { bool OpeningSaid(uint64_t) { return treeNamed; } }
 namespace D2RAccess::AsyncLog {
 void Info(const D2RL::PluginContext*, const char*) noexcept {}
 void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {}
@@ -324,6 +327,26 @@ int main() {
 	statButton = 0; pending = Push::Right;
 	Check(CharacterStatsReader::Tick(nullptr, {}) && speech.back() == "5 puntos de estadísticas restantes",
 		"the same as with nothing focused");
+
+	// The keyboard's cursor has the menu: the points come right after the name, and wait for no button.
+	CharacterStatsReader::Reset(); speech.clear(); pending = Push::None;
+	ClickWords::SetKeyboard(true);
+	CharacterStatsReader::Tick(nullptr, On(11));
+	Check(speech == std::vector<std::string>{"Ulfr", "5 puntos de estadísticas restantes"} && !interrupts.back(), "with the keyboard the points left are said as the sheet opens");
+	CharacterStatsReader::Tick(nullptr, On(11));
+	Check(speech.size() == 2 && CharacterStatsReader::PointsFor(91, 0).empty(), "once, and not again with the button");
+	ClickWords::SetKeyboard(false);
+
+	// The skill tree's choices follow its tab, none left included.
+	Add(200, "SkillsTreePanel", "", 0);
+	Add(201, "SkillCounter", "0 Skill Choices Remaining", 200);
+	speech.clear(); treeNamed = false;
+	CharacterStatsReader::Tick(nullptr, On(11));
+	Check(speech.empty(), "no choices left waits for the tab");
+	treeNamed = true;
+	CharacterStatsReader::Tick(nullptr, On(11));
+	Check(speech == std::vector<std::string>{"0 Skill Choices Remaining"} && !interrupts.back(), "and follows it");
+	widgets.erase(200); widgets.erase(201); std::erase(order, 200u); std::erase(order, 201u);
 
 	// The last point spent hides every "+" and the focus with it: the value is
 	// said from here, with its label; a value changing under a showing "+" is

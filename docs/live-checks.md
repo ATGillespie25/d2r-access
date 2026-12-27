@@ -303,11 +303,28 @@ Set the game's NPC Speech option (Options, Sound) before each part.
   how the mod can tell that chat is open ([what they mean](keyboard-keys.md#while-a-text-is-typed)). If something
   did walk, the last of them shows which sign was missing.
 
+## Dialogs and menus with the keyboard
+
+Not run live, 2026-12-27. The log lines to expect are after each step.
+
+1. Main menu, Escape. The question once, then "YES, button", and no "Confirmation Modal". `[window] ConfirmationModal opens with its question`.
+2. Right to NO, Enter. The question shuts and the game stays. `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`,
+   then `[cursor] left click on Dismiss`, and no `FrontEndNavigation ToExit`.
+3. The same with Enter on YES, last: the game exits.
+4. Delete on a character to throw away, Enter held on YES: the count runs from five as with A. Let go early: nothing is deleted.
+5. Drop gold: Enter in the box says "Out of the text box", Enter again "Not on a button", and only Enter on the button drops it.
+6. Buy something dear from a trader and go to the refusal: Enter refuses. `[menu-keys] Enter over a choice`.
+7. Alt+S in play, A on a skill: its name and the hand. `[skill-choice] skill N: in the hand`. The same with Alt+A.
+8. A on a class: "Paladin, checked" at once. Go to the name box: nothing cuts in. `[cursor] class Paladin chosen after` about 100 ms.
+9. Back to the main menu: the character is named once.
+10. Alt+C with points to spend: "Character", the name, "10 Stat Points Remaining".
+11. The skill tree with no points: the tab, then "0 Skill Choices Remaining". Down from each tab is a skill of row 1.
+
 ## The tutorial
 
 Use a new level 1 character, alone in the game, with the radar off. For 1 to 9 touch only the keyboard.
 
-1. Press Enter twice at the question. The welcome is heard whole, after the area's name. It names Alt+K, Alt+L and Alt+J.
+1. Press Enter at the question: "Start the tutorial? Press again". Press it again within three seconds. The welcome is heard whole, after the area's name. It names Alt+K, Alt+L and Alt+J.
    Listen for whether the key names sound right in your screen reader, such as "Alt plus K" and "semicolon".
 2. Press Z. The step-done sound, then the lesson on choosing. Press apostrophe until you hear Warriv: the lesson is passed on
    his name, and nobody has moved. Is he among the first?

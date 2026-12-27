@@ -144,11 +144,11 @@ The user's decisions, 2026-09-27:
 |---|---|---|
 | the cursor's logic | `src/menu_cursor.*` | pure, tested. A step inside a grid is `GridJump::Move`; a step past its edge, or from a control, lands on the nearest thing that way (below); a step into a grid enters at the cell nearest to where it came from |
 | the steps made | `MenuCursor::Mend` | a place the arrows would miss is given a step of its own from the nearest place that is reached, and a place that does not lead back is given one to a place that does. The log names each: `[cursor] a step made for what the arrows miss` |
-| rows under a picture | `MenuCursor::Row`, `LinkCreation` in `src/menu_model.cpp` | character creation: left and right keep to the row of controls, name and version above, way out, Hardcore and Create below, though a class is nearer. Logged as the steps above |
+| rows under a picture | `MenuCursor::Row`, `Creation` in `src/menu_links.cpp` | character creation: left and right keep to the row of controls, name and version above, way out, Hardcore and Create below, though a class is nearer. Logged as the steps above |
 | the hand of the list of skills | `src/skill_list_hand.*`, `src/native_skill_hand.*` | asks the game which hand its list of skills is open for (`0x238240`), and says it as the list opens |
 | the skills' icons | `src/native_skill_icons.*` | the skill an icon of the skill tree or of the list stands for, and its name in the game's language |
 | values | `src/native_value_controls.*` | a slider's value and its two arrows, an option's state and its two arrows |
-| the classes | `src/native_class_choice.*` | whether a class of character creation is chosen, and the description the screen shows |
+| the classes | `src/native_class_choice.*` | whether a class of character creation is chosen |
 | rows that are chosen, then acted on | `src/native_list_rows.*` | a character's row: one click chooses it, two act on it. The cursor chooses the row it comes to, so Enter acts on that row, and A clicks twice |
 | where skills stand | `tools/gen_skill_tree.py`, `src/generated/skill_tree.h` | the page, row and column of every class's skills, from the game's tables; the cursor's tests walk every page |
 | the cursor in the game | `src/keyboard_menu.*` | whether a menu is up and whose it is, the box of text being typed in, and the order of each update |
@@ -255,11 +255,11 @@ off.
 | Does Alt+A open the list for the left hand? | `[cursor] screen: the HUD's LeftSkillButton is clicked`, `OpenPanel SkillSelect`, `[cursor] the list of skills is open for the left hand; said "..."` |
 | Is a skill named, in the list and in the tree? | `[cursor] skill id=.. ".."` on each move; then an `[interaction]` line with the tooltip, or `[cursor] no reader named it; said "<the skill>"` |
 | Are the skills of the tree places? | `[cursor] thing SkillButton3 0,0 (ButtonWidget) rect ...`, ten to a page; the size of the rectangle is the icon's |
-| Was a step made for a place? | `[cursor] a step made for what the arrows miss: from X right to Y`. None is expected in the skill tree |
+| Was a step made for a place? | `[cursor] a step made for what the arrows miss: from X right to Y`. In the skill tree each tab has one, down to the first row (`MenuLinks`) |
 | Does an arrow change a slider or an option? | `[cursor] value of X: 50 -> 55 by the game on the key` or `by a click on its arrow`, and the value heard once |
 | Which character does Enter begin with? | with two characters: the arrows to the second, `[cursor] row 1 is chosen as the cursor comes to it; the list had 0`, Enter, and the character the game begins with |
 | Does A begin the game on a character? | `[cursor] left click, twice on ListItem0`, then `CharacterSelect:SelectCharacter` in a `[ui]` line |
-| Does A choose a class? | `[cursor] left click on Paladin`, then `[cursor] class Paladin chosen after N ms; said "..."`. `was clicked and is not chosen` means the click was lost |
+| Does A choose a class? | `[cursor] left click on Paladin`, then about 100 ms later `[cursor] class Paladin chosen after N ms; said "Paladin, checked"`. `was clicked and is not chosen` means the click was lost |
 | Is an "a" typed into the name by the click? | `[field] focus name="InputText" ... text="..."` when the cursor comes to the name box: the text has to be empty. See `keyboard-unbuilt.md`, item 9 |
 | Does Enter create the character? | `CharacterCreate:Create` in a `[ui]` line, then "Loading" |
 | Does the pointer go where it is put? | MEASURED yes. `[cursor] the pointer did not go to ...` names a place it did not reach, and a click there is refused |
@@ -985,11 +985,9 @@ The log shows one step per arrow everywhere; what was heard as presses doubled w
   left (`[skill-tree] branch shown -> "Poison and Bone. 1 Skill Choice Remaining"`), interrupting
   it. The cursor now leaves the branch to that reader and says it only if no reader has by
   `SilenceMs`. Not heard live.
-- **Difficulty after a character chosen by Enter: Enter did nothing, A worked.** Enter is the game's
-  key, never the cursor's; the game chooses a character with it, but in keyboard mode does nothing
-  with it in `CharacterDifficultyModal`. Now Enter on a button of a panel named `...Modal` clicks it
-  as A does, if after `EnterWaitMs` (250 ms) the game has neither closed the modal nor moved the
-  cursor (`[menu-keys] Enter: ...`). Not run live.
+- **Difficulty after a character chosen by Enter: Enter did nothing, A worked.** The game chooses a
+  character with it, but in keyboard mode does nothing with it in `CharacterDifficultyModal`. Enter over
+  a dialog is now the cursor's ([below](#enter-answers-with-the-button-the-cursor-is-on)).
 - **Inventory: the pointer goes to the middle of an item, not the cell under it**, which disorients
   in the stash and shops. An item said only its name, an empty cell its row and column, so a step
   off a tall item landed on a row nothing had placed. Now an item says, after its words, the cell
@@ -1254,3 +1252,25 @@ to a physical `1024x768` client area (DPI 144): all 8 rects matched the reporter
     (`placed=1 direct=1`).
   - Saves were never touched; `Settings.json` was restored and verified unchanged (SHA-256
     `81710EB8FB3951FC7BD9C8B186F3960306B0F083FB540A195BF6E64F99BC40B9`).
+
+## Enter answers with the button the cursor is on
+
+2026-12-27, from play: main menu, Escape, Right to NO, Enter, and the game closed. The log has no click of ours and
+`FrontEndNavigation ToExit` a second after the cursor reached NO. INFERRED: the game gives Enter to a dialog's
+Confirm button whatever is under the pointer, so our cursor on NO meant nothing to it. The game's code was not read
+for this.
+
+So over a dialog Enter is kept from the game, the whole press, and clicks the button the cursor is on
+(`src/dialog_answer.h` decides, `MenuKeys::KeepAnswer` keeps). A dialog is a visible panel named `...Modal` or
+D2RLoader's first-start box. A townsperson's choice (`NpcDialogPanel`) is treated the same, since the questions of a
+purchase, of hiring and of trading are asked there.
+
+- The click needs the cursor to have been on that button before the press. A dialog that opened under the key, or a
+  place that is no button, gets "Not on a button"; a button switched off gets "unavailable".
+- A key held since before the dialog opened answers nothing, and one still held as it shuts does nothing to the menu under it.
+- Enter held is the mouse button held, so on Yes in the delete window it counts down as A does.
+- A box being typed in has Enter first: it leaves the box. With a pad in use Enter is the game's.
+- Outside dialogs Enter is still the game's own: on the main menu it begins the game whichever button the cursor is on.
+
+Log: `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`, then `[cursor] left click on Dismiss`.
+Not run live.

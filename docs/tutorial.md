@@ -210,8 +210,10 @@ given, the area's name above all, and is silent (`Pause`; a reader that can't te
 | not now | B (circle) | Escape | nothing kept: asked again in the next game while the character is level 1 |
 | never ask again | Y (triangle) | Backspace | the switch `tutorial` turns off and the settings file keeps it; turned on again, the question returns |
 
-- Two presses of one answer within the system's double-click time (`GetDoubleClickTime`, 500 ms by
-  default) give it (`Tutorial::Offer`, tested). One press alone, two different answers, any other
+- Two presses of one answer within three seconds give it (`Tutorial::Offer`, tested). The first cuts the question
+  off and says what the second will do: "Start the tutorial? Press again", "Not now? Press again", "Never ask again?
+  Press again". It used to be the system's double-click time, with nothing said of the first press: two presses of Escape 830 ms
+  apart asked the question again a dozen times (2026-12-27). One press alone, two different answers, any other
   button, key or mouse click, or a stick or trigger pushed past its threshold say the question again.
   Shift, Ctrl, Alt, Windows, Insert, Caps Lock and Num Lock are the screen reader's and count as nothing.
 - Sounds (the user): the tutorial's message sound, then the question `ChimeMs` later, each time it is

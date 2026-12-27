@@ -70,7 +70,7 @@ two buttons are not options you move between -- they are labels showing which
 *global* action does what: select confirms, back dismisses. The game gives
 nothing focus because nothing is meant to take it.
 
-That also means **do not read them as "yes" and "no"**. The string table does
+For the pad that also means **do not read them as "yes" and "no"**. The string table does
 carry `strdeletecharok` = YES and `strdeletecharnot` = NO as the button faces,
 but reading those tells the player nothing they can act on. What they need is
 the control: the legend, read live, names the button actually bound.
@@ -90,7 +90,9 @@ focused widget**, read it from what it shows:
    control name. Read **live**, not from the string table, so it names the
    button actually bound rather than a hardcoded guess.
 3. Interrupting, because a destructive confirmation is a context change and
-   should not wait behind whatever was being spoken.
+   should not wait behind whatever was being spoken. Since 2026-12-27 the question is also all that is said as the
+   window opens and nothing as it shuts: "Delete Character Modal" and "Confirmation Modal" are layout names. With the
+   keyboard the buttons are left to its cursor, which names them by the text on them.
 
 **Focus is never moved.** Driving the game's own cursor is what broke the
 controller focus handling before, and it is not needed: the panel is read
@@ -132,7 +134,7 @@ modal is active and A is held, the mod says 5, 4, 3, 2, 1, one a second from the
 cutting the last (`ModalReader::HoldCountdown`, `DeleteHoldSeconds`); letting go starts it over.
 The five seconds are the tester's count, not measured. Whether the game writes the count into the
 Confirm button is unknown: its text is logged while A is held, `[modal] delete: Confirm reads
-"..." after N ms held`, and `[modal] delete: A let go after N ms`. A keyboard's hold is not counted.
+"..." after N ms held`, and `[modal] delete: A let go after N ms`. A keyboard's A or Enter held on Confirm counts too.
 
 ## The deletion said (2026-10-22, second list)
 
@@ -140,7 +142,7 @@ The tester's `deleted_*` log: the hold counted 5 to 1, then character select sen
 `[ui] target="CharacterSelect" command="DeleteCharacter"` and the modal closed, said "Delete
 Character Modal closed". That close is now "Character deleted" (`characterDeleted`, held 700 ms
 so the focused row's name queues behind it); a close without the command (B, or letting go)
-still says the modal closed. The log never showed `[modal] delete: Confirm reads`: the button's
+says nothing since 2026-12-27, and the row under it is named. The log never showed `[modal] delete: Confirm reads`: the button's
 text did not change from what the modal reader first read, though the tester sees the count on it.
 
 ## The keyboard could not delete (2026-11-04)

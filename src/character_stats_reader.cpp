@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "character_stats.h"
+#include "click_words.h"
 #include "localization.h"
 #include "native_hit_chance.h"
 #include "native_memory.h"
@@ -9,6 +10,7 @@
 #include "native_skill_navigation.h"
 #include "native_widgets.h"
 #include "screen_reader.h"
+#include "skill_branch_reader.h"
 #include "speech_strings.h"
 
 #include <windows.h>
@@ -109,6 +111,12 @@ void OfferPoints(const D2RL::PluginContext* context, uintptr_t panel, uint64_t n
 		return;
 	}
 	D2RAccess::AsyncLog::InfoF(context, "[stats] points available -> \"%s\"", points.c_str());
+	// The keyboard's cursor is where it landed and the game's focus is not heard, so no "+" will bring them: the sheet
+	// was shut before the wait for one was over (2026-12-27).
+	if (ClickWords::Keyboard()) {
+		ScreenReader::Speak(points, false);
+		return;
+	}
 	const auto button = g_focusPoints.load() ? NativeWidgets::FindChild(panel, StrengthButton) : 0;
 	if (button && NativeSkillNavigation::Select({panel, button})) {
 		g_pendingPoints = points;
@@ -192,7 +200,7 @@ void WatchSkillTree(const D2RL::PluginContext* context, uint64_t now) {
 		g_skillsOpenedAt = now;
 		g_skillsDone = !panel;
 	}
-	if (g_skillsDone) return;
+	if (g_skillsDone || !SkillBranchReader::OpeningSaid(now)) return; // the tab leads (44:22.894, 2026-12-27)
 	const auto choices = CharacterStats::SkillChoices(panel);
 	if (choices.empty() && now - g_skillsOpenedAt < PointsWaitMs) return;
 	g_skillsDone = true;

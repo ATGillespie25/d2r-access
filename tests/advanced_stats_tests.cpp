@@ -154,6 +154,7 @@ std::string Text(std::string_view key) {
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool) { speech.emplace_back(text); }
 }
+namespace D2RAccess::SkillBranchReader { bool OpeningSaid(uint64_t) { return true; } }
 namespace D2RAccess::AsyncLog {
 void Info(const D2RL::PluginContext*, const char*) noexcept {}
 void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {}

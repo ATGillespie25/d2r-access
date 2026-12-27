@@ -63,7 +63,8 @@ std::string ReadText(uintptr_t) { return promptText; }
 }
 namespace D2RAccess::Localization { std::string Text(std::string_view key) { return key == "KeyboardTitleScreenPrompt" ? "Press Any Key to Begin" : ""; } }
 namespace D2RAccess::CharacterStatsReader { bool Owns(std::string_view panel) { return panel == "CharacterStatsPanel"; } }
-namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); } void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); } }
+namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); } void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
+void Urge(std::string_view text, unsigned long long) { Speak(text, true); } }
 namespace D2RAccess::AsyncLog { void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {} }
 bool autoDetail = false;
 namespace D2RAccess::AutoDetail { bool Enabled() { return autoDetail; } bool ControlTooltips() { return true; } }
@@ -76,8 +77,7 @@ int main() {
 	Node(0, Kind::Text, "Prompt", "Delete this character?");
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 1 && speech[0].text == "Delete this character?", "a focusless panel reads what it shows");
-	Check(!speech[0].interrupt,
-		"and queues it behind the title the window announcer already spoke, instead of cutting that title off");
+	Check(speech[0].interrupt && ModalReader::Question() == "Delete this character?", "a question cuts in, having no title before it");
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 1, "the same panel is read once, not on every tick");
 
@@ -91,6 +91,7 @@ int main() {
 	Node(0, Kind::Text, "Highest", "10");
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 2 && speech.back().text == "D2RLoader, Use the button, 10, 10", "the same words twice running are said once, two equal numbers twice");
+	Check(!speech.back().interrupt && ModalReader::Question().empty(), "a window with a title is queued behind it");
 	speech.pop_back();
 	active = "BlockingPanel";
 	ModalReader::Tick(nullptr);
@@ -218,6 +219,23 @@ int main() {
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 2 && speech[1].text == "5", "letting go and holding again starts the count over");
 	aHeld = false;
+
+	// Exiting the game (session of 2026-12-27): the question, then its two answers.
+	speech.clear();
+	active = "ConfirmationModal"; tree = {};
+	Node(-1, Kind::Other, active);
+	Node(0, Kind::Text, "Prompt", "Are you sure you want to exit?");
+	Node(0, Kind::Button, "Confirm", "YES");
+	Node(0, Kind::Button, "Dismiss", "NO");
+	ModalReader::Tick(nullptr);
+	Check(speech.size() == 1 && speech[0].text == "Are you sure you want to exit?, YES, NO", "with the pad the answers are read with the question");
+	speech.clear();
+	ModalReader::Reset();
+	ModalReader::SetKeyMenu(true);
+	ModalReader::Tick(nullptr);
+	Check(speech.size() == 1 && speech[0].text == "Are you sure you want to exit?", "the keyboard's cursor names the answers itself");
+	ModalReader::SetKeyMenu(false);
+	speech.clear();
 
 	// The help screen opens HelpPanelBackground and MiniMenuPanel over itself in the same burst
 	// (log of 2026-11-02): its lines are read, not the empty mini menu on top.

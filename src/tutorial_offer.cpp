@@ -6,6 +6,7 @@
 #include "message_hold.h"
 #include "pad_filter.h"
 #include "screen_reader.h"
+#include "speech_strings.h"
 
 #include <windows.h>
 #include <xinput.h>
@@ -66,6 +67,15 @@ void Heard(Reply reply, const D2RL::PluginContext* context, uint64_t now) {
 		Ask(now);
 		return;
 	}
+	if (reply == Reply::OnceMore) {
+		const auto& strings = Strings::Current();
+		const auto press = g_offer.Pending();
+		const char* ask = press == Press::Yes ? strings.tutorialAskYes : press == Press::No ? strings.tutorialAskLater : strings.tutorialAskNever;
+		AsyncLog::InfoF(context, "[tutorial] the question: a first press, \"%s\"", ask);
+		g_sayAt = 0; // the question is being answered: it is not begun over this
+		ScreenReader::Speak(ask, true);
+		return;
+	}
 	ScreenReader::Stop();
 	ItemAudio::PlayTutorialStep();
 	Close();
@@ -77,7 +87,7 @@ void Heard(Reply reply, const D2RL::PluginContext* context, uint64_t now) {
 
 void Open(std::string question) {
 	g_question = std::move(question);
-	g_offer.Start(GetDoubleClickTime());
+	g_offer.Start(Tutorial::Offer::WindowMs);
 	g_open = true;
 	g_answer = Reply::None;
 	(void)InputDirection::TakePadPresses();

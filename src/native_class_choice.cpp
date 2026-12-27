@@ -85,10 +85,4 @@ State Of(uintptr_t widget) {
 	default: return State::Unknown;
 	}
 }
-
-std::string Description(uintptr_t panel) {
-	const uintptr_t info = NativeWidgets::FindChild(panel, "InfoContainer");
-	const uintptr_t text = info ? NativeWidgets::FindChild(info, "ClassDescription") : 0;
-	return text && NativeUi::Visible(text) ? UiText::Clean(NativeWidgets::ReadText(text)) : std::string{};
-}
 }

@@ -335,22 +335,23 @@ void Browsing() {
 void Question() {
 	using P = Offer::Press;
 	using R = Offer::Reply;
-	constexpr uint64_t Window = 500;
+	constexpr uint64_t Window = Offer::WindowMs;
 	Offer offer;
 	offer.Start(Window);
-	Check(offer.Feed(P::Yes, 1000) == R::None && offer.Feed(P::Yes, 1400) == R::Yes, "two presses of yes within the window: yes");
-	Check(offer.Feed(P::No, 2000) == R::None && offer.Feed(P::No, 2500) == R::No, "two of no: not now");
-	Check(offer.Feed(P::Never, 3000) == R::None && offer.Feed(P::Never, 3100) == R::Never, "two of never: never ask again");
-	Check(offer.Feed(P::Yes, 4000) == R::None && offer.Tick(4400) == R::None && offer.Tick(4501) == R::Again,
+	Check(offer.Feed(P::Yes, 1000) == R::OnceMore && offer.Pending() == P::Yes, "a first press says what the second will do");
+	Check(offer.Feed(P::Yes, 1400) == R::Yes && !offer.Pending(), "two presses of yes within the window: yes");
+	Check(offer.Feed(P::No, 2000) == R::OnceMore && offer.Feed(P::No, 2830) == R::No, "two of no, at the 830 ms once too far apart: not now");
+	Check(offer.Feed(P::Never, 3000) == R::OnceMore && offer.Feed(P::Never, 3100) == R::Never, "two of never: never ask again");
+	Check(offer.Feed(P::Yes, 4000) == R::OnceMore && offer.Tick(4000 + Window) == R::None && offer.Tick(4001 + Window) == R::Again,
 		"one press alone asks again once the window has passed");
-	Check(offer.Tick(5000) == R::None, "and only once");
-	Check(offer.Feed(P::Yes, 6000) == R::None && offer.Feed(P::Yes, 6600) == R::Again, "a second press too late asks again");
-	Check(offer.Feed(P::Yes, 7000) == R::None && offer.Feed(P::No, 7100) == R::Again, "two different answers ask again");
-	Check(offer.Feed(P::Other, 8000) == R::Again, "anything else asks again");
-	Check(offer.Feed(P::Yes, 9000) == R::None && offer.Feed(P::Other, 9100) == R::Again && offer.Feed(P::Yes, 9200) == R::None,
+	Check(offer.Tick(5000 + Window) == R::None, "and only once");
+	Check(offer.Feed(P::Yes, 10000) == R::OnceMore && offer.Feed(P::Yes, 10100 + Window) == R::Again, "a second press too late asks again");
+	Check(offer.Feed(P::Yes, 20000) == R::OnceMore && offer.Feed(P::No, 20100) == R::Again, "two different answers ask again");
+	Check(offer.Feed(P::Other, 21000) == R::Again, "anything else asks again");
+	Check(offer.Feed(P::Yes, 22000) == R::OnceMore && offer.Feed(P::Other, 22100) == R::Again && offer.Feed(P::Yes, 22200) == R::OnceMore,
 		"something else between two presses asks again and starts over");
 	offer.Start(Window);
-	Check(offer.Feed(P::No, 9300) == R::None, "started again, a first press waits");
+	Check(offer.Feed(P::No, 22300) == R::OnceMore, "started again, a first press waits");
 }
 
 // Every message beside the steps.

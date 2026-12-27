@@ -277,6 +277,12 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 30. The game's own wait box is read only once it has stayed for a second. "Connecting to Battle.net" is one, gone in 18 ms.
 31. F on a way out too soon after the last is "Waiting" and its name, and is done when the area has settled, rather than "Refused".
 32. A walk that is stuck and tries another way says "Blocked, going round" each time, without the name, which the end has.
+33. A plain question opens with its own words. "Confirmation Modal" before it and "Confirmation Modal closed" after it are gone.
+34. Enter in a dialog on something that is no button is "Not on a button", rather than the game's own yes.
+35. A skill put in a hand from the list says the skill, then the hand in the game's words: "Attack, Right Mouse-Button Skill".
+36. A class is "Paladin, checked" as the game takes the click, without the description, which was said on coming to it. Once the
+    cursor has gone on, that waits its turn instead of cutting in.
+37. The first of two presses at the tutorial's question says what the second does, "Not now? Press again", and has three seconds.
 
 ## 10. Phrase book
 
@@ -389,7 +395,7 @@ for anything but the target, buffs renewing.
 - A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`.
 - Moving focus cuts in and speaks only what changed. A changed value speaks alone.
 - Two readers that find the same name at once say it once (`SaidOnce`): the first to come has it, the second adds only what is new.
-- Confirmations: the question, then its two keys.
+- Confirmations: the question once, then the button the cursor is on by the text on it. With a pad, the question and its two buttons.
 - Items: quality, name, unmet requirements, comparison. The rest by line, on request.
 - Quests: the objective's new text only.
 

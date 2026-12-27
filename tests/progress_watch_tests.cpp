@@ -78,6 +78,11 @@ void ChoicesOnOpening() {
 	choices.Closed();
 	choices.Named();
 	Check(!choices.Due(false, 12000), "none left is another reader's to say");
+	Check(choices.Follows(12000), "which waits for the tab as well");
+	choices.Closed();
+	Check(!choices.Follows(13000), "a tree not looked at yet has said nothing");
+	(void)choices.Due(false, 13000);
+	Check(!choices.Follows(13030) && choices.Follows(13000 + UnnamedMs), "nor one whose tab is still to be said, for a while");
 }
 
 void Numbers() {

@@ -17,9 +17,12 @@
 #include "code_dump.h"
 #include "control_hints.h"
 #include "control_state.h"
+#include "dialog_answer.h"
 #include "focus_tracker.h"
 #include "legacy_graphics.h"
+#include "modal_reader.h"
 #include "native_class_choice.h"
+#include "native_ui.h"
 #include "native_widgets.h"
 #include "speech_strings.h"
 #include "ui_text.h"
@@ -89,13 +92,11 @@ constexpr ClassDescription ClassDescriptions[] = {
 	{ "Warlock", "strWarlockDesc" },
 };
 
-// Modal panels have no static title but always deserve an announcement. Their
-// prompt text is set at runtime (not readable yet), so the controller hint is
-// spoken instead: ConfirmationModal has Confirm/Dismiss buttons
+// Modal panels have no static title but always deserve an announcement. A plain question opens with its own words,
+// which ModalReader says; the others with their name. ConfirmationModal has Confirm/Dismiss buttons
 // (ModalMessage:Confirm / ModalMessage:Dismiss), DismissableModal only Dismiss.
 constexpr const char* ModalNameSuffix        = "Modal";
 constexpr const char* ConfirmationModalPanel = "ConfirmationModal";
-constexpr const char* DismissableModalPanel  = "DismissableModal";
 constexpr std::string_view RebindPanel       = "ButtonBindingModal";
 // Character select's order to delete comes just before its modal closes (a tester, 2026-10-22).
 constexpr std::string_view DeleteModalPanel       = "DeleteCharacterModal";
@@ -119,8 +120,8 @@ constexpr std::string_view CreditsModalPanel = "CreditsModal";
 constexpr std::string_view CreditsKey        = "strGameCredits";
 
 // A modal's prompt (ConfirmationModalHD.json: Frame/Prompt) is set at
-// runtime; it is read natively a few updates after the modal opens, then the
-// controller hint follows it.
+// runtime; it is read again a few updates after the modal opens, in case it was
+// empty when ModalReader looked, then the controller hint follows it.
 const std::string  ModalPromptPath[] = { "Frame", "Prompt" };
 constexpr unsigned ModalTextDelayMs  = 120;
 struct ModalRead {
@@ -284,16 +285,16 @@ void AnnouncePanel(const D2RL::SharedEvents::UiMessageEvent& event) {
 		PanelState::Opened(panel);
 		RequestTextProbes(panel);
 		if (IsAnnouncedPanel(panel, exclusive, title)) {
-			if (std::ranges::find(RuntimeTitlePanels, panel) != std::end(RuntimeTitlePanels)) {
+			if (DialogAnswer::Question(panel)) {
+				AsyncLog::InfoF(g_context, "[window] %s opens with its question", panel.c_str());
+				g_modalRead = { panel, GetTickCount64() + ModalTextDelayMs };
+			} else if (std::ranges::find(RuntimeTitlePanels, panel) != std::end(RuntimeTitlePanels)) {
 				g_titleRead = { panel, GetTickCount64() + ModalTextDelayMs };
 			} else {
 				Say(Strings::Current().panelOpened, spoken, true, PanelTitleHoldMs);
 				// Cleaned as the tab reader cleans a tab's text, so the switcher's
 				// report of this same panel compares equal.
 				PanelState::Announced(UiText::Clean(spoken));
-			}
-			if (panel == ConfirmationModalPanel || panel == DismissableModalPanel) {
-				g_modalRead = { panel, GetTickCount64() + ModalTextDelayMs };
 			}
 		}
 	} else if (std::strcmp(event.command, ClosePanelCommand) == 0 || std::strcmp(event.command, UnloadPanelCommand) == 0) {
@@ -304,7 +305,9 @@ void AnnouncePanel(const D2RL::SharedEvents::UiMessageEvent& event) {
 		} else if (panel == GoldModalPanel && std::exchange(g_goldConfirmed, false)) {
 			PanelState::Closed(panel);
 		} else if (PanelState::Closed(panel) && IsAnnouncedPanel(panel, false, title) && panel != RebindPanel) {
-			Say(Strings::Current().panelClosed, spoken, false);
+			// What was asked is answered, and the menu under it names itself.
+			if (DialogAnswer::Question(panel)) AsyncLog::InfoF(g_context, "[window] %s closed", panel.c_str());
+			else Say(Strings::Current().panelClosed, spoken, false);
 		}
 		if (panel == SettingsPanelName) {
 			ControlState::Invalidate();
@@ -479,9 +482,17 @@ void Tick(const D2RL::PluginContext* context) {
 	g_modalRead             = {};
 	const std::string prompt = NativeWidgets::TextAt(panel, ModalPromptPath);
 	D2RAccess::AsyncLog::InfoF(context, "[modal] %s prompt: \"%s\"", panel.c_str(), prompt.c_str());
-	if (!prompt.empty()) {
-		ScreenReader::Speak(prompt, false);
+	const auto& open = PanelState::OpenPanels();
+	if (std::ranges::find(open, panel) == open.end()) return;
+	if (ModalReader::Question().empty()) {
+		// Its layout name is the last resort: a window must not open in silence.
+		const std::string text = prompt.empty() ? PanelWords(panel) : prompt;
+		// With the pad on a button that button was named already, and is not cut off.
+		if (NativeUi::GameFocus().widget) ScreenReader::Speak(text, false);
+		else ScreenReader::Urge(text, GetTickCount64() + DialogAnswer::QuestionHoldMs);
 	}
+	// The buttons are the pad's; deleting tells its own.
+	if (ModalReader::KeyMenu() || panel == DeleteModalPanel) return;
 	// Which button confirms is a control hint like any other: held for right
 	// stick down, and spoken unasked only last, with autodetail and control
 	// tooltips on.

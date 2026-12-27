@@ -39,6 +39,10 @@ void SetKeyHold(bool held);
 // The keyboard's menu says when its cursor has the menu: a panel of rows is then read a row at a time.
 void SetKeyMenu(bool engaged);
 
+bool KeyMenu();
+// The question of the dialog read last, "" when it showed none as it opened (UiMessageMonitor looks again).
+const std::string& Question();
+
 // Text said once, queued behind the title screen's own announcement.
 void SetTitleAnnouncement(std::string text);
 

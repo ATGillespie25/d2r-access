@@ -316,6 +316,21 @@ std::vector<Link> Row(std::span<const uintptr_t> row) {
 	return links;
 }
 
+std::optional<Link> Under(std::span<const Target> targets, uintptr_t tab, uintptr_t group) {
+	const auto* from = Find(targets, tab);
+	if (!from || !group) return std::nullopt;
+	const auto middle = [](const Rect& rect) { return rect.x + rect.width / 2; };
+	const Target* best = nullptr;
+	std::pair<int, int> least;
+	for (const auto& target : targets) {
+		if (!Drawn(target) || target.group != group) continue;
+		const std::pair score{target.rect.y, std::abs(middle(target.rect) - middle(from->rect))};
+		if (!best || score < least) { best = &target; least = score; }
+	}
+	if (!best) return std::nullopt;
+	return Link{{tab, {}, {}}, {best->widget, {}, {}}, Direction::Down};
+}
+
 std::vector<Link> Mend(std::span<const Target> targets) {
 	std::vector<Link> links;
 	const auto all = Everything(targets);

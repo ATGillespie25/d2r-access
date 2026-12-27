@@ -2,11 +2,13 @@
 
 #include "async_log.h"
 #include "character_stats.h"
+#include "dialog_answer.h"
 #include "hire_stats.h"
 #include "loader_notifications.h"
 #include "localization.h"
 #include "menu_mouse.h"
 #include "native_belt_rows.h"
+#include "menu_links.h"
 #include "native_class_choice.h"
 #include "native_ground_items.h"
 #include "native_skill_icons.h"
@@ -40,10 +42,8 @@ constexpr const char* WaysOut[] = {"Close", "CloseButton", "Cancel", "CancelButt
 constexpr std::string_view ScrollView = "ScrollViewWidget", ListView = "ListWidget", ScrollBar = "ScrollControllerWidget";
 constexpr std::string_view NotLists[] = {"DropdownListWidget", "ChatListWidget"}; // a control and a log, whatever they are called
 constexpr std::string_view Shade = "RectangleWidget", Catcher = "ClickCatcherWidget";
-static_assert(EnterClicks("CharacterDifficultyModal") && EnterClicks(LoaderTutorial)
-	&& EnterClicks("D2RLoaderTutorialPanel ") && !EnterClicks("MainMenuPanel"));
 // The list of mercenaries to hire, and the NPC's dialogue it is opened from.
-constexpr std::string_view HirePanel = "HireMenuPanel", NpcDialog = "NpcDialogPanel";
+constexpr std::string_view HirePanel = "HireMenuPanel", NpcDialog = DialogAnswer::Choices;
 
 // The open menu: what each thing is, and beside it where it is for the cursor.
 std::vector<Entry> g_entries;
@@ -294,39 +294,6 @@ void ShowBelt(const D2RL::PluginContext* context, uintptr_t belt) {
 	g_beltShown = NativeBeltRows::ToggleShown(context) && NativeBeltRows::Shown().value_or(false);
 }
 
-// Character creation: the controls under the classes make two rows, the name and the version, and under
-// them Hardcore between the way out and Create. The nearest thing to the side of each was a class, drawn
-// above them (2026-12-27). A step kept later comes first, so the lower row has the way out.
-void LinkCreation() {
-	const auto of = [](std::string_view name) -> uintptr_t {
-		for (const auto& entry : g_entries)
-			if (entry.name == name && NativeWidgets::ReadName(entry.panel) == "CharacterCreatePanel") return entry.widget;
-		return 0;
-	};
-	const uintptr_t out = of("ToMainMenu");
-	const uintptr_t rows[][3] = {{out, of("InputText"), of("GameVersionDropdown")}, {out, of("HardcoreCheckbox"), of("ToGame")}};
-	for (const auto& row : rows) {
-		const auto links = MenuCursor::Row(row);
-		g_links.insert(g_links.end(), links.begin(), links.end());
-	}
-}
-
-// Character creation: down from every class is the name box, drawn under all
-// of them, or the hardcore box while there is no name box. Added to the
-// nearest-thing rule, which sent four of the eight classes elsewhere (MEASURED
-// 2026-09-27: the name box and the hardcore box were never landed on).
-void LinkClasses() {
-	const Entry* below = nullptr;
-	for (const std::string_view name : {"InputText", "HardcoreCheckbox"}) {
-		for (const auto& entry : g_entries)
-			if (entry.name == name && NativeWidgets::ReadName(entry.panel) == "CharacterCreatePanel") { below = &entry; break; }
-		if (below) break;
-	}
-	if (!below) return;
-	for (const auto& entry : g_entries)
-		if (NativeClassChoice::IsFigure(entry.widget)) g_links.push_back({{entry.widget, {}, {}}, {below->widget, {}, {}}, Direction::Down});
-}
-
 // True for a panel that takes every click, whatever is drawn under it.
 bool Covers(uintptr_t panel) {
 	for (const uintptr_t shade : NativeUi::Children(panel)) {
@@ -410,8 +377,8 @@ std::string Build(const D2RL::PluginContext* context) {
 	}
 	g_cover.clear();
 	for (size_t i = shown.size(); i-- > 0;) {
-		const bool alone = shown[i].name.ends_with(ModalSuffix) || shown[i].name == DropdownList
-			|| shown[i].name == LoaderTutorial || shown[i].name == LoaderNotifications::Panel;
+		const bool alone = DialogAnswer::Is(shown[i].name) || shown[i].name == DropdownList
+			|| shown[i].name == LoaderNotifications::Panel;
 		if (!alone && !Covers(shown[i].panel)) continue;
 		g_cover = shown[i].name;
 		// What it covers is out of reach; a tab of the options opened after it is part of it.
@@ -453,14 +420,22 @@ std::string Build(const D2RL::PluginContext* context) {
 	const auto thinned = Clock::now();
 	if (!MenuCursor::Same(g_targets, g_mended)) {
 		g_links = MenuCursor::Mend(g_targets);
-		LinkClasses();
-		LinkCreation();
+		MenuLinks::Add(g_entries, g_targets, g_links);
 		g_mended = g_targets;
 	}
 	g_cost.walk = Ms(start, walked);
 	g_cost.thin = Ms(walked, thinned);
 	g_cost.mend = Ms(thinned, Clock::now());
 	return menu;
+}
+
+std::string Dialog() {
+	const auto& open = PanelState::OpenPanels();
+	for (auto name = open.rbegin(); name != open.rend(); ++name) {
+		if (!DialogAnswer::Is(*name)) continue;
+		if (const uintptr_t panel = NativeWidgets::FindPanel(*name); panel && NativeUi::Visible(panel)) return *name;
+	}
+	return {};
 }
 
 const Entry* EntryOf(uintptr_t widget) {
@@ -520,7 +495,7 @@ std::string Name(const Entry& entry, const Place& place) {
 	if (NativeClassChoice::IsFigure(entry.widget)) {
 		std::string name = UiText::Clean(Localization::Text(entry.name));
 		if (name.empty()) name = entry.name;
-		if (NativeClassChoice::Of(entry.widget) == NativeClassChoice::State::Chosen) name += ", " + std::string(Strings::Current().checked);
+		if (NativeClassChoice::Taken(NativeClassChoice::Of(entry.widget))) name += ", " + std::string(Strings::Current().checked);
 		return name;
 	}
 	const auto readout = UiText::Describe(NativeUi::Snapshot(entry.widget, entry.widget));

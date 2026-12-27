@@ -7,6 +7,10 @@ int main() {
 	Check(Leads("Druid", "Druid") && Leads("Return to Game, button", "Return to Game") && Leads("Fire Bolt. Assigned to Q", "Fire Bolt"),
 		"a name, or a name with its role, is that name");
 	Check(!Leads("Fire Bolts", "Fire Bolt") && !Leads("Ice Bolt", "Fire Bolt") && !Leads("Druid", ""), "the beginning of another word is not, nor is nothing");
+	Check(Leads("trialsorc, Level 3 Sorceress", "trialsorc. Level 3 Sorceress") && Leads("trialsorc.\r\nLevel 3", "trialsorc, Level 3")
+		&& Leads("Create.", "Create"), "the same row joined another way is the same row");
+	Check(!Leads("trialsorc, Level 30", "trialsorc. Level 3") && !Leads("trialsorcLevel 3", "trialsorc. Level 3") && !Leads("trial", "trialsorc")
+		&& !Leads(", ", ". "), "but its words must be the same, and be words");
 	Check(Covers("Druid", 1000, "Druid", 1000) && Covers("Druid", 1000, "Druid", 1000 + WindowMs), "said just now, it is left out");
 	Check(!Covers("Druid", 1000, "Druid", 1001 + WindowMs), "a while later it is news again");
 	Check(!Covers("", 0, "Druid", 100) && !Covers("Druid", 1000, "Paladin", 1000), "nothing said, or another name, covers nothing");

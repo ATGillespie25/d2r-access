@@ -24,5 +24,7 @@ void NoteTab(NativeUi::Focus focus, const NativeProgression::Details& progressio
 // `text` is about to be said of a skill: its branch is said before it when that is news.
 void Lead(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focus, const NativeProgression::Details& progression,
 	const std::string& branch, std::string& text, TabTitle::Tracker& title);
+// The tab or the skill the tree opened on has been said, or nothing said it for a while: what is left to spend may follow.
+bool OpeningSaid(uint64_t now);
 void Reset();
 }

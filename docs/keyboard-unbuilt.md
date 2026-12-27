@@ -379,12 +379,12 @@ rectangle`. The game's own keys open each menu: C, I, T, Q, O, Esc.
 **As built:** with the cursor on a box of text the keys that type are the
 box's and the left and right arrows move in the text; up and down leave it.
 A class is called by its name in the game's language, "checked" after it when
-it is chosen; A on it chooses it, and once the game has chosen it the class
-is said with the description the screen shows. A on the class that is chosen
+it is chosen; A on it chooses it, and as the game takes the click, about 100 ms later,
+"Paladin, checked" is said, not when the figure has walked forward. A on the class that is chosen
 says so and clicks nothing.
 
-**The way through, for the third test:** arrows to a class, A; the class and
-its description are said; arrows to the name box ("Character Name, text
+**The way through, for the third test:** arrows to a class, which is said with its
+description; A: "Paladin, checked"; arrows to the name box ("Character Name, text
 field"); type; Enter.
 
 **OPEN, the question that decides a key:** does the loader hold the mod's

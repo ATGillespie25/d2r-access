@@ -1,10 +1,12 @@
 #include "menu_controls.h"
 
 #include "async_log.h"
+#include "class_choice.h"
 #include "menu_mouse.h"
 #include "native_class_choice.h"
 #include "native_skill_navigation.h"
 #include "native_value_controls.h"
+#include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 
@@ -22,7 +24,6 @@ using MenuModel::PointerRect;
 
 constexpr uint64_t OwnStepMs = 120;     // by then the game has stepped a value on the arrow key itself, if it does
 constexpr uint64_t EchoMs = 250;        // a value the cursor said is not said again by a reader polling the same control
-constexpr uint64_t ChoiceMs = 8000;     // a class clicked that is not chosen by then was not chosen: its figure walks forward first
 
 // A step of a value that is under way. The game itself steps a slider the pointer
 // is over as the arrow key goes down, before the key comes here (MEASURED), so
@@ -93,25 +94,23 @@ void Adjusted(const D2RL::PluginContext* context, uint64_t now, const MenuCursor
 	step = {};
 }
 
-// A class that was clicked is said once it is chosen, with what the screen
-// then shows of it: its description.
-void Chosen(const D2RL::PluginContext* context, uint64_t now) {
+// A class that was clicked is said once the game has taken the click. Its description was said as the cursor came to it.
+void Chosen(const D2RL::PluginContext* context, uint64_t now, const MenuCursor::Place& at) {
 	auto& choice = g_choosing;
 	if (!choice.widget) return;
 	const auto* entry = EntryOf(choice.widget);
-	const auto state = entry ? NativeClassChoice::Of(choice.widget) : NativeClassChoice::State::Unknown;
-	const bool over = !entry || now - choice.since >= ChoiceMs;
-	if (state != NativeClassChoice::State::Chosen && !over) return;
-	if (state == NativeClassChoice::State::Chosen) {
-		std::string words = Name(*entry, {});
-		const auto about = NativeClassChoice::Description(entry->panel);
-		if (!about.empty()) words += ". " + about;
+	if (!entry) { choice = {}; return; } // the screen was left
+	const auto state = NativeClassChoice::Of(choice.widget);
+	const auto outcome = ClassChoice::Of(NativeClassChoice::Taken(state), at.widget == choice.widget, now - choice.since);
+	if (outcome.word == ClassChoice::Word::Wait) return;
+	const std::string words = Name(*entry, {});
+	if (outcome.word == ClassChoice::Word::Chosen) {
 		AsyncLog::InfoF(context, "[cursor] class %s chosen after %llu ms; said \"%s\"", entry->name.c_str(),
 			static_cast<unsigned long long>(now - choice.since), words.c_str());
-		ScreenReader::Speak(words, true);
-	} else if (entry) {
+		ScreenReader::Speak(words, outcome.interrupt);
+	} else {
 		AsyncLog::WarnF(context, "[cursor] class %s was clicked and is not chosen: its state is %d", entry->name.c_str(), static_cast<int>(state));
-		ScreenReader::Speak(Strings::Current().unavailable, true);
+		ScreenReader::Speak(Play::Format(Strings::Current().outcomeRefused, words.c_str()), outcome.interrupt);
 	}
 	choice = {};
 }

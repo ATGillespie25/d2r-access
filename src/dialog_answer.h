@@ -1,0 +1,59 @@
+#pragma once
+
+#include <cstdint>
+#include <string_view>
+#include <utility>
+
+// Enter over a dialog. The game gives it to the dialog's own "yes" whatever the cursor is on: Enter on NO left the
+// game (2026-12-27). So the whole press is kept from the game, and answers with the button the cursor was on when
+// it came, or with nothing. Pure. docs/keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on
+namespace D2RAccess::DialogAnswer {
+inline constexpr std::string_view ModalSuffix = "Modal"; // the game's name for a dialog's panel, CharacterDifficultyModal
+// D2RLoader's first-start tutorial: until Got It, clicks on the main menu under it do nothing (issue #9), and it
+// never answers Enter itself.
+inline constexpr std::string_view LoaderTutorial = "D2RLoaderTutorialPanel";
+// Townsfolk's choices, and with them the questions of a shop, of hiring and of trading: a list, not a dialog of its own.
+inline constexpr std::string_view Choices = "NpcDialogPanel";
+
+constexpr bool Is(std::string_view panel) { return panel.ends_with(ModalSuffix) || panel == LoaderTutorial; }
+
+// A question and its answers, with no title of its own on screen: the question opens it, not the panel's name.
+constexpr bool Question(std::string_view panel) {
+	return panel == "ConfirmationModal" || panel == "DismissableModal" || panel == "DeleteCharacterModal";
+}
+
+// Policy: the button the cursor lands on waits this long behind the question instead of cutting it off, as a first
+// focus waits for a title (UiMessageMonitor's PanelTitleHoldMs).
+inline constexpr uint64_t QuestionHoldMs = 700;
+
+struct Verdict { bool keep = false, pressed = false; };
+
+// The key's messages, one at a time, on the thread that reads them.
+class Keeper {
+public:
+	// `ours`: the cursor answers for the key now; `repeat`: it was down already.
+	constexpr Verdict Feed(bool ours, bool down, bool repeat) {
+		if (!down) return {std::exchange(kept_, false), false};
+		// A key held since before the dialog opened must not answer it, nor one still held as it shuts what is under it.
+		if (repeat) return {kept_ || ours, false};
+		kept_ = ours;
+		return {ours, ours};
+	}
+private:
+	bool kept_ = false; // the press under way was kept from the game
+};
+
+// What is known of the cursor as the press is carried out.
+struct Cursor {
+	bool stayed = false;  // it was on this very thing of this very menu before the menu was looked at again
+	bool button = false;  // and that is something a click answers with
+	bool enabled = true;  // which the game has not switched off
+	bool busy = false;    // a click is under way: the answer is being given
+};
+enum class Answer : uint8_t { Press, Wait, NoButton, Unavailable };
+constexpr Answer Decide(const Cursor& cursor) {
+	if (cursor.busy) return Answer::Wait;
+	if (!cursor.stayed || !cursor.button) return Answer::NoButton;
+	return cursor.enabled ? Answer::Press : Answer::Unavailable;
+}
+}
