@@ -93,8 +93,10 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 			if (verdict.keep) message->message = WM_NULL;
 		}
 		if (message->wParam == VK_RETURN && (message->message == WM_KEYDOWN || message->message == WM_KEYUP)) {
-			const auto verdict = g_enter.Feed(g_keepAnswer && !g_typing, message->message == WM_KEYDOWN, (message->lParam & (1 << 30)) != 0);
-			if (verdict.pressed) g_answer = true;
+			// Typed in a box it leaves the box, and its coming up is kept too: over a dialog the game must hear none of it.
+			const bool typing = g_typing;
+			const auto verdict = g_enter.Feed(g_keepAnswer || typing, message->message == WM_KEYDOWN, (message->lParam & (1 << 30)) != 0);
+			if (verdict.pressed) (typing ? g_leaveBox : g_answer) = true;
 			if (verdict.keep) message->message = WM_NULL;
 		}
 	}
