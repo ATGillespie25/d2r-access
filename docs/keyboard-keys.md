@@ -86,7 +86,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Tab, Shift+Tab | the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#tabs-list-and-the-way-back--2026-12-08)); with `menu-tab-list` off in Ctrl+S, the game's |
 | left, right, on a slider or an option that steps | change its value; the cursor stays |
 | A | left click: choose, pick up, put down. On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
-| Enter | the game's own: on character select it begins the game with the character chosen, which is the one the cursor is on. In a dialog, in D2RLoader's first-start box and on a townsperson's choice it is the cursor's: it clicks the button the cursor is on, as A does, and the game never gets it. On anything else there it does nothing and says "Not on a button" ([why](keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on)) |
+| Enter | what was just said: on a button, tab, checkbox, option, class or row of a list that a key brought the cursor to, it clicks as A does, and the game doesn't get it. The game's own while nothing has been touched since the menu opened (the main menu then begins the game with the character chosen), on plain text, and in the inventory, stash and trade windows. In a dialog, in D2RLoader's first-start box and on a townsperson's choice it is always the cursor's: on anything there that is no button it does nothing and says "Not on a button" ([why](keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on)) |
 | D | right click: use, read, open, buy, drink |
 | Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills |
 | Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube |
@@ -149,7 +149,7 @@ box, until another box or the same one come back to, or A on it with the keyboar
 and the answer is the button gone to next.
 
 On character creation the game's own keys are: **Enter creates the
-character** once a class is chosen and the name is allowed, and Esc puts the
+character**, where it is the game's (above: before a key has moved the cursor, or on a box left), once a class is chosen and the name is allowed, and Esc puts the
 chosen class back, or leaves the screen when none is chosen (READ in the
 game's code, not pressed in a test).
 

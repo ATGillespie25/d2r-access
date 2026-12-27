@@ -1270,7 +1270,10 @@ purchase, of hiring and of trading are asked there.
 - A key held since before the dialog opened answers nothing, and one still held as it shuts does nothing to the menu under it.
 - Enter held is the mouse button held, so on Yes in the delete window it counts down as A does.
 - A box being typed in has Enter first: it leaves the box. With a pad in use Enter is the game's.
-- Outside dialogs Enter is still the game's own: on the main menu it begins the game whichever button the cursor is on.
+- In any other menu it is the cursor's too, on a button, tab, checkbox, option, class or row of a list (`Ours`), but only once a key has
+  brought the cursor there or turned a tab (`MenuCursorService::Moved`). With nothing touched, on plain text, and in a menu with places for
+  items, it is the game's: Enter on the main menu still begins the game for someone who has only just come there. A menu a dialog covered
+  gets back what it had.
 
 Log: `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`, then `[cursor] left click on Dismiss`.
 Not run live.

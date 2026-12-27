@@ -313,12 +313,16 @@ Not run live, 2026-12-27. The log lines to expect are after each step.
 3. The same with Enter on YES, last: the game exits.
 4. Delete on a character to throw away, Enter held on YES: the count runs from five as with A. Let go early: nothing is deleted.
 5. Drop gold: Enter in the box says "Out of the text box", Enter again "Not on a button", and only Enter on the button drops it.
-6. Buy something dear from a trader and go to the refusal: Enter refuses. `[menu-keys] Enter over a choice`.
+6. Buy something dear from a trader and go to the refusal: Enter refuses. `[menu-keys] Enter over a menu`.
 7. Alt+S in play, A on a skill: its name and the hand. `[skill-choice] skill N: in the hand`. The same with Alt+A.
 8. A on a class: "Paladin, checked" at once. Go to the name box: nothing cuts in. `[cursor] class Paladin chosen after` about 100 ms.
 9. Back to the main menu: the character is named once.
 10. Alt+C with points to spend: "Character", the name, "10 Stat Points Remaining".
 11. The skill tree with no points: the tab, then "0 Skill Choices Remaining". Down from each tab is a skill of row 1.
+12. Main menu, touching nothing, Enter: the game begins with the character chosen, and there is no `[menu-keys] Enter over` line. Again, with the
+    arrows to another button first, Settings say: Enter opens it, and `[menu-keys] Enter over a menu, kept from the game:` ends with the button's layout name and `clicked`.
+13. In the inventory Enter does what it did before, and in play it opens the chat, also right after a menu was shut with Enter.
+14. The name box of a new character: "Character Name, text field" and how to leave it, without "press Y".
 
 ## The tutorial
 

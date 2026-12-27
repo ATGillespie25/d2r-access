@@ -38,7 +38,7 @@ unsigned TakeNoticeAction();
 void KeepListEscape(bool keep);
 // Escape pressed over the list since this was last asked.
 bool TakeShutList();
-// Enter is kept while the cursor answers for a dialog: the game would say its "yes" (dialog_answer.h).
+// Enter is kept while the cursor answers with it: the game would say a dialog's "yes" or begin a game (dialog_answer.h).
 void KeepAnswer(bool keep);
 // Enter pressed over it since this was last asked.
 bool TakeAnswer();

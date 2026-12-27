@@ -72,7 +72,7 @@ Scrolling g_scrolling;
 struct Edge { bool on = false; Direction direction = Direction::Down; Place beyond; uintptr_t group = 0; std::string rows; };
 Edge g_edge;
 // Where the cursor stood when a panel covered it, to go back to when that panel closes.
-struct Covered { std::string by; Place place; };
+struct Covered { std::string by; Place place; bool moved = false; };
 std::vector<Covered> g_covered;
 std::string g_deleting;     // the character the delete button was pressed for, until its modal opens
 // The arrow steps made, each kept as its way back: the opposite arrow retraces them (menu-arrow-return).
@@ -92,6 +92,7 @@ std::string g_toSay;        // what to say if no reader does
 std::string g_said;         // what the cursor said of where it is, when no reader did
 bool g_parkOwed = false;    // the cursor put the pointer somewhere, and play has not parked it yet
 bool g_entered = false;     // the cursor is where the menu was entered, and no key has moved it
+bool g_moved = false;       // see Moved: a tab turned enters its page anew, and is a key all the same
 int g_beltRows = 0;         // the rows of the belt when the menu was last read, 0 with no belt in it
 // The last click that went to a row of a list that tells choosing from acting.
 struct RowClick { uintptr_t widget = 0; uint64_t at = 0; };
@@ -242,10 +243,11 @@ Place Uncovered() {
 	const auto& open = PanelState::OpenPanels();
 	const std::string& cover = MenuModel::Cover();
 	if (!cover.empty() && std::none_of(g_covered.begin(), g_covered.end(), [&cover](const Covered& covered) { return covered.by == cover; }))
-		g_covered.push_back({cover, g_place});
+		g_covered.push_back({cover, g_place, g_moved});
 	Place place;
 	while (!g_covered.empty() && std::find(open.begin(), open.end(), g_covered.back().by) == open.end()) {
 		place = g_covered.back().place;
+		g_moved = g_covered.back().moved;
 		g_covered.pop_back();
 	}
 	return place;
@@ -290,7 +292,7 @@ void Release(const D2RL::PluginContext* context, const char* reason) {
 	g_scrolling = {};
 	g_edge = {};
 	g_covered.clear();
-	g_entered = false;
+	g_entered = g_moved = false;
 	g_menu.clear();
 	g_client = {0, 0};
 	g_landedAt = 0;
@@ -384,6 +386,7 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	// What the menu is called is heard out first, unless an arrow asks sooner.
 	if (now < g_titleUntil) { g_refreshAt = g_titleUntil; return; }
 	g_entered = entering;
+	if (entering && changed) g_moved = false;
 	const bool again = place == g_place || (back.widget && place.widget == back.widget);
 	// The readers say a place once. One come back to, or where an item was taken or put, is said
 	// again, with the value a dropdown left or the slot as it stands now.
@@ -450,6 +453,7 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction)
 		g_engaged = true;
 		AsyncLog::Info(context, "[cursor] taken by an arrow key");
 		Refresh(context, now);
+		g_moved = true;
 		return; // the first press says where the cursor is
 	}
 	g_entered = false;
@@ -457,6 +461,7 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction)
 	g_titleUntil = 0;
 	g_logBuild = true;
 	Refresh(context, now);
+	g_moved = true;
 	if (waited) return; // the press ends the wait, and says where the cursor is
 	if (!g_place.widget) return;
 	if (direction == Direction::Left || direction == Direction::Right)
@@ -507,6 +512,7 @@ void StepList(const D2RL::PluginContext* context, uint64_t now, int delta) {
 	g_titleUntil = 0;
 	g_logBuild = true;
 	Refresh(context, now);
+	g_moved = true;
 	g_path.clear();
 	const auto next = MenuCursor::ListStep(Targets(), g_place, delta);
 	AsyncLog::InfoF(context, "[cursor] %s on the list: %zu listed", delta > 0 ? "next" : "previous", MenuCursor::List(Targets()).size());
@@ -523,6 +529,7 @@ void NoteDeletion() {
 }
 
 void SayTab(uint64_t now, const std::string& name, bool onTab, bool readerSays) {
+	g_moved = true;
 	g_said = onTab ? name : std::string{};
 	g_titleUntil = now + TitleMs;
 	if (readerSays) { Expect(now, name); return; }
@@ -557,6 +564,7 @@ bool Engaged() { return g_engaged; }
 void Engage() { g_engaged = true; }
 const Place& At() { return g_place; }
 const std::string& Menu() { return g_menu; }
+bool Moved() { return g_moved; }
 bool Landed() { return g_landed; }
 bool Holding() { return g_holding; }
 bool Turning() { return MenuMouse::Busy() || g_scrolling.place.widget || g_edge.on; }
