@@ -174,8 +174,11 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
 14. As a guest in a friend's game, repeat 2, 5 and 9. If "Refused" is said though the cast came, the connection is slower than our half second.
 15. **Skills with a target of their own.** Telekinesis at a chest, a potion and an enemy chosen with the scanner; Taunt with nothing chosen; Iron Golem at a
     metal item on the ground; Enchant with a friend chosen, and with none. Each acts on what was chosen, or says why not.
+    Telekinesis says "Picked up", "Used" or "Refused" with the thing's name; a kill by it is "Dead". A ring it can't take is "Refused".
     Telekinesis at a town portal and at stairs: "Refused" and the name, and nobody goes anywhere. At a waypoint its menu opens.
-16. **Click a skill** in Alt+S's list with A, with the command log on (`access-actions log on`): the number of the `game command` line would let us give
+16. **An order after a tap.** Tap a skill and at once F at a chest; then Shift+Home; then Ctrl+R. The first two cast, then go. Ctrl+R goes at once. The log has
+    `[keyboard] act: after the skill key before it`, or `[speech] silent, replaced, skill key: ...` for a tap that gave way.
+17. **Click a skill** in Alt+S's list with A, with the command log on (`access-actions log on`): the number of the `game command` line would let us give
     back a skill that is on no key.
 
 ## Directions are the arrow keys

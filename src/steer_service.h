@@ -41,6 +41,8 @@ bool Ordered();
 void Take(const Lifecycle& state, bool casting, uint64_t now);
 void Look(const Lifecycle& state, uint64_t now); // in its mode, when due
 
+// W, S or an arrow went down since the last time this was asked, in play.
+bool TookPress();
 // The stop key: what is held does nothing more until it is pressed again.
 void Drop();
 // Once after a hold ended that had cut a held fight short: that one, if its key is still held, goes on.

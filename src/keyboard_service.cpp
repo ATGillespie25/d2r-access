@@ -34,6 +34,7 @@
 #include "native_swap.h"
 #include "native_value_controls.h"
 #include "native_weapon_set.h"
+#include "order_turn.h"
 #include "panel_state.h"
 #include "play_reach.h"
 #include "play_requests.h"
@@ -99,6 +100,7 @@ constexpr std::string_view SkillList = "SkillSelect"; // one panel for both hand
 
 int g_revision = 0;
 bool g_stepping = false;    // a held arrow is walking the character
+OrderTurn::Turn g_turn;     // an order waiting for the skill key tapped before it
 
 // ---- the arrows ----
 
@@ -156,6 +158,28 @@ void SwapAnswer(const D2RL::PluginContext* context, uint64_t now) {
 	g_swapAsked = 0;
 	AsyncLog::InfoF(context, "[swap] the set in use did not change in %llu ms: refused", static_cast<unsigned long long>(SwapAnswerMs));
 	ScreenReader::Speak(Strings::Current().unavailable, true);
+}
+
+// ---- the orders ----
+
+void DropOrder(const char* reason) {
+	if (const Command dropped = g_turn.Drop(); dropped != Command::None) ScreenReader::Withhold(OrderTurn::Name(dropped), "order", reason);
+}
+
+// The command to carry out now: one that comes after a tap still to be cast waits for that.
+Command InTurn(Command pressed, bool later, uint64_t now) {
+	const auto turn = g_turn.Look(pressed, {.ms = now, .uncast = SkillKeyService::Pending(), .later = later});
+	if (turn.replaced != Command::None) ScreenReader::Withhold(OrderTurn::Name(turn.replaced), "order", "replaced");
+	if (turn.drops) SkillKeyService::Drop("replaced");
+	if (pressed != Command::None && g_turn.Waiting() == pressed)
+		AsyncLog::InfoF(g_context, "[keyboard] %s: after the skill key before it", OrderTurn::Name(pressed));
+	return turn.command;
+}
+
+// The death screen has the keys' answers, but not for one that asks the character to act.
+bool Dead() {
+	const auto body = NativeActions::ReadMoveState();
+	return body.read && ActOutcome::BodyOf(body.mode) == ActOutcome::Body::Down;
 }
 
 // ---- the game's screens, and running ----
@@ -369,7 +393,8 @@ void Tick(const D2RL::PluginContext* context) {
 		TargetService::Held().Enter(state.session, state.level);
 		TargetService::Log("another level or game");
 		CombatService::Clear();
-		SkillKeyService::Drop();
+		SkillKeyService::Drop("stale");
+		DropOrder("stale");
 		MovementService::EnterLevel();
 		g_stepping = false;
 	}
@@ -383,6 +408,8 @@ void Tick(const D2RL::PluginContext* context) {
 		// A menu or a dialogue has the keyboard now. What was under way ends
 		// without a word, and without a stop the menu did not ask for.
 		SkillKeyService::Rest(state, g_requests, now);
+		DropOrder("player took over");
+		if (OrderTurn::IsOrder(command)) ScreenReader::Withhold(OrderTurn::Name(command), "order", "player took over");
 		if (MovementService::Underway()) MovementService::End("not in play", false);
 		g_stepping = false;
 		return;
@@ -402,6 +429,13 @@ void Tick(const D2RL::PluginContext* context) {
 	JumpService::Run(state, command);
 	SkillKeyService::Tick(state, g_requests, DirectionFrame::Heading(arrows), now);
 	KillNotice::Tick(state, now);
+	const bool waited = g_turn.Waiting() != Command::None;
+	const bool later = SkillKeyService::TookPress() | SteerService::TookPress();
+	command = InTurn(command, later, now);
+	if (OrderTurn::IsOrder(command) && command != Command::Stop && Dead()) {
+		ScreenReader::Speak(Strings::Current().unavailable, true);
+		command = Command::None;
+	}
 	Tutorial::Carried(command);
 	SteerService::Pressed(command);
 	switch (command) {
@@ -412,10 +446,10 @@ void Tick(const D2RL::PluginContext* context) {
 	case Command::Retreat:        MovementService::BeginRetreat(state); break;
 	case Command::Stop: {
 		// With nothing under way it lets go of the target.
-		const bool idle = !MovementService::Underway() && !g_stepping && SkillKeyService::Idle() && !ActWatch::Owes() && TargetService::Held().Get();
+		const bool idle = !waited && !MovementService::Underway() && !g_stepping && SkillKeyService::Idle() && !ActWatch::Owes() && TargetService::Held().Get();
 		ActWatch::Cancel("stopped");
 		SteerService::Drop();
-		SkillKeyService::Drop();
+		SkillKeyService::Drop("stopped");
 		MovementService::End("stop key", true);
 		if (idle) TargetService::Clear("stop key");
 		ScreenReader::Speak(idle ? Strings::Current().targetCleared : Strings::Current().walkStopped, true);
@@ -468,6 +502,7 @@ void CancelAfterFault() noexcept {
 	g_sort = g_fill = false;
 	g_swapAsked = 0;
 	g_stepping = false;
+	(void)g_turn.Drop();
 	TargetService::Reset();
 	JumpService::Reset();
 	CombatService::Clear();
@@ -505,6 +540,7 @@ void Unregister() {
 	SettingsMenu::Reset();
 	KeyboardConsole::Reset();
 	g_revision = 0;
+	(void)g_turn.Drop();
 	g_stepping = false;
 	g_playing = g_skillList = false;
 }

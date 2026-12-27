@@ -30,6 +30,13 @@ fighting skills strike every 250 ms, and Teleport, Leap and corpse skills are ca
 tapped, is "Refused". Once the first has cast, the second goes out as that cast is over. However long a press waited, 2 seconds after it was made nothing is begun for it. **With S or an arrow held a press is an
 escape** and takes over at once; only the same key mashed waits its turn.
 
+<a id="an-order-after-a-tap"></a>**F, Shift+F or Shift+Home right after a tap** wait the same way until it has cast, 500 ms at most, and then go; past that the tap gives way (`OrderTurn`).
+A cast ends whatever is under way, so without this the tap would cancel the order pressed after it. Ctrl+R and End wait for nothing.
+Whatever is replaced has a line, `[speech] silent, replaced, skill key: Fire Bolt` or `..., order: act`. Until a cast is over a walk gives no order, since the
+game would lose it.
+
+**While the character is dead** a skill key, F, Shift+Home and Ctrl+R are "unavailable".
+
 **Several keys held:** once a key has cast the last pressed wins, and the one before goes on when it comes up (`HoldStack`, `SkillTurns`). A key held through a
 menu, a death, another area or End does nothing more until it is pressed again.
 
@@ -95,6 +102,8 @@ the standing one, and of five in a row it showed nothing for three, though the m
   sign; pressed after the cast it takes over, and nothing is said.
 - **A key held on** that stops casting, out of mana say, is "Refused" once too, when repeats go out for a second, the game takes none and the character only stands there
   (`SkillPress::DryMs`). The hold is then over, and the player can walk.
+- **Telekinesis** says what came of the thing, as F does: "Picked up, Ring", "Used, Chest", or "Refused, Ring". Of a lever or a waypoint, which need show nothing,
+  it says nothing when the cast went out. A kill by it is told.
 - "No enemies", "Out of reach, Fallen", "No target", "Blocked, up right", "No open ground toward Akara" and "Teleport did not move you" as elsewhere.
 - **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Dead, Fallen" (`KillWatch`). A
   death is said once: whoever says it tells the others (`KillNotice::Said`), and only a key that asks hears it again.
