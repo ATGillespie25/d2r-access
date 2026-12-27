@@ -11,9 +11,10 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Where things stand
 
-- **Ours, unit tested, never run in the game:** the whole [key layout](docs/target-design.md#building-the-keys), the
-  [shared target](docs/current-target.md), walking over [known ground](docs/exploration.md), arrow-key
-  [directions](docs/radar-readings.md), the [speech design](docs/speech-design.md) (its top lists what is missing) and
+- **Ours, run in the live game by an assistant from the log, not yet heard by a player (2026-12-27):** the jump keys, leaving
+  town with L and Shift+Home, the skill keys, F on monsters, items and bodies.
+- **Ours, unit tested only:** the rest of the [key layout](docs/target-design.md#building-the-keys), most of walking over
+  [known ground](docs/exploration.md), the [speech design](docs/speech-design.md) (its top lists what is missing) and
   [speech priority](docs/speech-priority.md).
 - **Inherited, not verified by us:** menus, dialogue, inventory, quests, vitals; menus and trade over TCP/IP. The
   controller can scan, but cannot act on what it scanned. Walking and fighting over TCP/IP have no recorded test.
@@ -23,11 +24,11 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Next, in order
 
-1. **First run:** done 2026-12-27, as far as the loader's welcome box. The licence is validated, the game's code is
-   dumped, and PRISM takes under 1 ms a call.
-2. **Skill keys through the game's own quick cast:** part one of `docs/native-click-trial.md` on `native-click`. Needs a
-   character with two skills. Decides how much of our casting code goes.
-3. **F as the game's own click:** read the dump, build it, run part two. Also shows whether the portal lockout can go.
+1. **First run:** done 2026-12-27. The licence is validated, the game's code is dumped, PRISM takes under 1 ms a call.
+2. **The trial of the game's own quick cast and click** (`docs/native-click-trial.md` on `native-click`): under way. It
+   decides how much of our casting and walking up goes, and whether the portal lockout can.
+3. **Live bugs:** the first six are fixed on this branch, not yet tried again in the game; four more are being fixed on
+   `live-fixes`.
 4. **Merge what won,** then fix the first two known issues if they are still there.
 5. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
