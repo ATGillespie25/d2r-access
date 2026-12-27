@@ -80,9 +80,11 @@ public:
 	void Said() { said_ = true; }
 	bool Due(bool some, uint64_t now) {
 		if (!openedAt_) openedAt_ = now;
-		if (said_ || !some || (!named_ && now - openedAt_ < UnnamedMs)) return false;
+		if (said_ || !some || !Follows(now)) return false;
 		return said_ = true;
 	}
+	// Whether what the tree opened on has been said, or nothing will say it: the choices may follow, none left included.
+	bool Follows(uint64_t now) const { return openedAt_ && (named_ || now - openedAt_ >= UnnamedMs); }
 private:
 	bool named_ = false, said_ = false;
 	uint64_t openedAt_ = 0;

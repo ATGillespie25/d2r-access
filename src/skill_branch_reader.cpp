@@ -122,6 +122,8 @@ void Lead(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	}
 }
 
+bool OpeningSaid(uint64_t now) { return g_choices.Follows(now); }
+
 void Reset() {
 	g_skillTab = 0;
 	g_skillTabPanel = 0;

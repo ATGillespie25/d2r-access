@@ -124,6 +124,21 @@ int main() {
 		Check(step(Out, Direction::Right, MenuCursor::Row(early)) == Create, "before a class is chosen there is no Hardcore between them");
 	}
 	{
+		// The Sorceress's cold tab, MEASURED 2026-12-27 at 1920 by 1080: nothing in the first row under the tab itself.
+		enum : uintptr_t { Tab0 = 1, Tab1, Tab2, Bolt, Armour, Nova, Blast, Shiver, Footer, Skills = 9 };
+		std::vector<Target> tree{{Tab0, {1288, 183, 147, 49}}, {Tab1, {1437, 183, 147, 49}}, {Tab2, {1585, 183, 147, 49}},
+			{Bolt, {1481, 251, 65, 65}}, {Armour, {1611, 251, 65, 65}}, {Nova, {1350, 342, 65, 65}}, {Blast, {1481, 342, 65, 65}},
+			{Shiver, {1611, 430, 65, 65}}, {Footer, {1269, 797, 486, 30}}};
+		for (auto& target : tree) if (target.widget >= Bolt && target.widget <= Shiver) target.group = Skills;
+		Check(MenuCursor::Move(tree, {Tab0, {}, {}}, Direction::Down, false).widget == Nova, "the nearest skill under the first tab is in the second row");
+		std::vector<MenuCursor::Link> links;
+		for (const uintptr_t tab : {Tab0, Tab1, Tab2}) if (const auto step = MenuCursor::Under(tree, tab, Skills)) links.push_back(*step);
+		const auto down = [&](uintptr_t from) { return MenuCursor::Move(tree, {from, {}, {}}, Direction::Down, false, links).widget; };
+		Check(down(Tab0) == Bolt && down(Tab1) == Bolt && down(Tab2) == Armour, "down from each tab is the nearest skill of the first row");
+		Check(down(Bolt) == Blast && AllReached(tree, links), "the rest is as it was, and all within reach");
+		Check(!MenuCursor::Under(tree, Tab0, 77), "a tree without its skills has no such step");
+	}
+	{
 		// The belt under the backpack, three rows drawn in full: the keys 1 to 4 drink from the bottom one only.
 		constexpr uintptr_t Backpack = 70, Potions = 71, Beside = 72;
 		std::vector<Target> menu{{Backpack, {0, 0, 400, 400}, {4, 4, {}}}, {Potions, {0, 500, 400, 300}, {4, 3, {}}}, {Beside, {500, 500, 100, 100}}};

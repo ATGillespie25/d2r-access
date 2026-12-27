@@ -8,6 +8,7 @@
 #include "localization.h"
 #include "menu_mouse.h"
 #include "native_belt_rows.h"
+#include "menu_links.h"
 #include "native_class_choice.h"
 #include "native_ground_items.h"
 #include "native_skill_icons.h"
@@ -293,39 +294,6 @@ void ShowBelt(const D2RL::PluginContext* context, uintptr_t belt) {
 	g_beltShown = NativeBeltRows::ToggleShown(context) && NativeBeltRows::Shown().value_or(false);
 }
 
-// Character creation: the controls under the classes make two rows, the name and the version, and under
-// them Hardcore between the way out and Create. The nearest thing to the side of each was a class, drawn
-// above them (2026-12-27). A step kept later comes first, so the lower row has the way out.
-void LinkCreation() {
-	const auto of = [](std::string_view name) -> uintptr_t {
-		for (const auto& entry : g_entries)
-			if (entry.name == name && NativeWidgets::ReadName(entry.panel) == "CharacterCreatePanel") return entry.widget;
-		return 0;
-	};
-	const uintptr_t out = of("ToMainMenu");
-	const uintptr_t rows[][3] = {{out, of("InputText"), of("GameVersionDropdown")}, {out, of("HardcoreCheckbox"), of("ToGame")}};
-	for (const auto& row : rows) {
-		const auto links = MenuCursor::Row(row);
-		g_links.insert(g_links.end(), links.begin(), links.end());
-	}
-}
-
-// Character creation: down from every class is the name box, drawn under all
-// of them, or the hardcore box while there is no name box. Added to the
-// nearest-thing rule, which sent four of the eight classes elsewhere (MEASURED
-// 2026-09-27: the name box and the hardcore box were never landed on).
-void LinkClasses() {
-	const Entry* below = nullptr;
-	for (const std::string_view name : {"InputText", "HardcoreCheckbox"}) {
-		for (const auto& entry : g_entries)
-			if (entry.name == name && NativeWidgets::ReadName(entry.panel) == "CharacterCreatePanel") { below = &entry; break; }
-		if (below) break;
-	}
-	if (!below) return;
-	for (const auto& entry : g_entries)
-		if (NativeClassChoice::IsFigure(entry.widget)) g_links.push_back({{entry.widget, {}, {}}, {below->widget, {}, {}}, Direction::Down});
-}
-
 // True for a panel that takes every click, whatever is drawn under it.
 bool Covers(uintptr_t panel) {
 	for (const uintptr_t shade : NativeUi::Children(panel)) {
@@ -452,8 +420,7 @@ std::string Build(const D2RL::PluginContext* context) {
 	const auto thinned = Clock::now();
 	if (!MenuCursor::Same(g_targets, g_mended)) {
 		g_links = MenuCursor::Mend(g_targets);
-		LinkClasses();
-		LinkCreation();
+		MenuLinks::Add(g_entries, g_targets, g_links);
 		g_mended = g_targets;
 	}
 	g_cost.walk = Ms(start, walked);

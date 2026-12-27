@@ -31,7 +31,10 @@ announcement waited for the readout's text to change; the value change is now sp
 own. Opening the panel with points focuses Strength's "+" (`stat-points-focus`), and the
 points left now end that button's announcement (`CharacterStatsReader::PointsFor`); a separate
 line 600 ms later was cut off by it. Alone only if no announcement comes within 2 s
-(`[stats] points alone`).
+(`[stats] points alone`). That is the pad's way. With the keyboard the game's focus is left where it is and the
+points are said at once, right after the character's name: waiting for a button the cursor was not on, they were
+never heard by a player who shut the sheet within the 2 s (2026-12-27). In the skill tree "0 Skill Choices Remaining"
+waits for the tab the tree opens on, as the choices left do (`SkillBranchReader::OpeningSaid`).
 
 2026-10-13 (tester, still silent): the fix above only covered a value that changes under a
 showing "+". The last point spent hides every `CharacterStatLevelUpButtonWidget` (all four sit in

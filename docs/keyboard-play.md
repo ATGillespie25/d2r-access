@@ -144,7 +144,7 @@ The user's decisions, 2026-09-27:
 |---|---|---|
 | the cursor's logic | `src/menu_cursor.*` | pure, tested. A step inside a grid is `GridJump::Move`; a step past its edge, or from a control, lands on the nearest thing that way (below); a step into a grid enters at the cell nearest to where it came from |
 | the steps made | `MenuCursor::Mend` | a place the arrows would miss is given a step of its own from the nearest place that is reached, and a place that does not lead back is given one to a place that does. The log names each: `[cursor] a step made for what the arrows miss` |
-| rows under a picture | `MenuCursor::Row`, `LinkCreation` in `src/menu_model.cpp` | character creation: left and right keep to the row of controls, name and version above, way out, Hardcore and Create below, though a class is nearer. Logged as the steps above |
+| rows under a picture | `MenuCursor::Row`, `Creation` in `src/menu_links.cpp` | character creation: left and right keep to the row of controls, name and version above, way out, Hardcore and Create below, though a class is nearer. Logged as the steps above |
 | the hand of the list of skills | `src/skill_list_hand.*`, `src/native_skill_hand.*` | asks the game which hand its list of skills is open for (`0x238240`), and says it as the list opens |
 | the skills' icons | `src/native_skill_icons.*` | the skill an icon of the skill tree or of the list stands for, and its name in the game's language |
 | values | `src/native_value_controls.*` | a slider's value and its two arrows, an option's state and its two arrows |
@@ -255,7 +255,7 @@ off.
 | Does Alt+A open the list for the left hand? | `[cursor] screen: the HUD's LeftSkillButton is clicked`, `OpenPanel SkillSelect`, `[cursor] the list of skills is open for the left hand; said "..."` |
 | Is a skill named, in the list and in the tree? | `[cursor] skill id=.. ".."` on each move; then an `[interaction]` line with the tooltip, or `[cursor] no reader named it; said "<the skill>"` |
 | Are the skills of the tree places? | `[cursor] thing SkillButton3 0,0 (ButtonWidget) rect ...`, ten to a page; the size of the rectangle is the icon's |
-| Was a step made for a place? | `[cursor] a step made for what the arrows miss: from X right to Y`. None is expected in the skill tree |
+| Was a step made for a place? | `[cursor] a step made for what the arrows miss: from X right to Y`. In the skill tree each tab has one, down to the first row (`MenuLinks`) |
 | Does an arrow change a slider or an option? | `[cursor] value of X: 50 -> 55 by the game on the key` or `by a click on its arrow`, and the value heard once |
 | Which character does Enter begin with? | with two characters: the arrows to the second, `[cursor] row 1 is chosen as the cursor comes to it; the list had 0`, Enter, and the character the game begins with |
 | Does A begin the game on a character? | `[cursor] left click, twice on ListItem0`, then `CharacterSelect:SelectCharacter` in a `[ui]` line |

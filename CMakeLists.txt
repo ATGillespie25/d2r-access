@@ -323,6 +323,7 @@ add_library(d2r-access SHARED
 	src/input_actions.cpp
 	src/binding_store.cpp
 	src/keyboard_menu.cpp
+	src/menu_links.cpp
 	src/menu_model.cpp
 	src/menu_cursor_service.cpp
 	src/menu_controls.cpp
@@ -717,10 +718,10 @@ if(BUILD_TESTING)
 	d2r_test(tooltip-delay-tests tests/tooltip_delay_tests.cpp src/tooltip_delay.cpp src/native_memory.cpp src/async_log.cpp)
 	target_link_libraries(tooltip-delay-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME tooltip-delay COMMAND tooltip-delay-tests)
-	d2r_test(character-stats-tests tests/character_stats_tests.cpp src/character_stats.cpp src/character_stats_reader.cpp src/mercenary_stats.cpp src/native_memory.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
+	d2r_test(character-stats-tests tests/character_stats_tests.cpp src/character_stats.cpp src/character_stats_reader.cpp src/click_words.cpp src/mercenary_stats.cpp src/native_memory.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(character-stats-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME character-stats COMMAND character-stats-tests)
-	d2r_test(advanced-stats-tests tests/advanced_stats_tests.cpp src/advanced_stats_reader.cpp src/mercenary_stats.cpp src/character_stats.cpp src/character_stats_reader.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
+	d2r_test(advanced-stats-tests tests/advanced_stats_tests.cpp src/advanced_stats_reader.cpp src/mercenary_stats.cpp src/character_stats.cpp src/character_stats_reader.cpp src/click_words.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(advanced-stats-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME advanced-stats COMMAND advanced-stats-tests)
 	d2r_test(hire-stats-tests tests/hire_stats_tests.cpp src/hire_stats.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp)
