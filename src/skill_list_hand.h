@@ -11,5 +11,9 @@
 namespace D2RAccess::SkillListHand {
 // `menu`: the open panels by name, each followed by a space (MenuCursorService::Menu).
 void Watch(const D2RL::PluginContext* context, uint64_t now, const std::string& menu);
+// A skill of the list was clicked: which hand has it now is said, or that it was refused.
+void Clicked(const D2RL::PluginContext* context, uintptr_t icon, uint64_t now);
+// Every update, in play too: the list shuts on a choice, and the hand may follow.
+void Tick(const D2RL::PluginContext* context, uint64_t now);
 void Reset();
 }

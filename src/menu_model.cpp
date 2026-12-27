@@ -528,7 +528,7 @@ std::string Name(const Entry& entry, const Place& place) {
 	if (NativeClassChoice::IsFigure(entry.widget)) {
 		std::string name = UiText::Clean(Localization::Text(entry.name));
 		if (name.empty()) name = entry.name;
-		if (NativeClassChoice::Of(entry.widget) == NativeClassChoice::State::Chosen) name += ", " + std::string(Strings::Current().checked);
+		if (NativeClassChoice::Taken(NativeClassChoice::Of(entry.widget))) name += ", " + std::string(Strings::Current().checked);
 		return name;
 	}
 	const auto readout = UiText::Describe(NativeUi::Snapshot(entry.widget, entry.widget));

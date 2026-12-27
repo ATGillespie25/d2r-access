@@ -148,7 +148,7 @@ The user's decisions, 2026-09-27:
 | the hand of the list of skills | `src/skill_list_hand.*`, `src/native_skill_hand.*` | asks the game which hand its list of skills is open for (`0x238240`), and says it as the list opens |
 | the skills' icons | `src/native_skill_icons.*` | the skill an icon of the skill tree or of the list stands for, and its name in the game's language |
 | values | `src/native_value_controls.*` | a slider's value and its two arrows, an option's state and its two arrows |
-| the classes | `src/native_class_choice.*` | whether a class of character creation is chosen, and the description the screen shows |
+| the classes | `src/native_class_choice.*` | whether a class of character creation is chosen |
 | rows that are chosen, then acted on | `src/native_list_rows.*` | a character's row: one click chooses it, two act on it. The cursor chooses the row it comes to, so Enter acts on that row, and A clicks twice |
 | where skills stand | `tools/gen_skill_tree.py`, `src/generated/skill_tree.h` | the page, row and column of every class's skills, from the game's tables; the cursor's tests walk every page |
 | the cursor in the game | `src/keyboard_menu.*` | whether a menu is up and whose it is, the box of text being typed in, and the order of each update |
@@ -259,7 +259,7 @@ off.
 | Does an arrow change a slider or an option? | `[cursor] value of X: 50 -> 55 by the game on the key` or `by a click on its arrow`, and the value heard once |
 | Which character does Enter begin with? | with two characters: the arrows to the second, `[cursor] row 1 is chosen as the cursor comes to it; the list had 0`, Enter, and the character the game begins with |
 | Does A begin the game on a character? | `[cursor] left click, twice on ListItem0`, then `CharacterSelect:SelectCharacter` in a `[ui]` line |
-| Does A choose a class? | `[cursor] left click on Paladin`, then `[cursor] class Paladin chosen after N ms; said "..."`. `was clicked and is not chosen` means the click was lost |
+| Does A choose a class? | `[cursor] left click on Paladin`, then about 100 ms later `[cursor] class Paladin chosen after N ms; said "Paladin, checked"`. `was clicked and is not chosen` means the click was lost |
 | Is an "a" typed into the name by the click? | `[field] focus name="InputText" ... text="..."` when the cursor comes to the name box: the text has to be empty. See `keyboard-unbuilt.md`, item 9 |
 | Does Enter create the character? | `CharacterCreate:Create` in a `[ui]` line, then "Loading" |
 | Does the pointer go where it is put? | MEASURED yes. `[cursor] the pointer did not go to ...` names a place it did not reach, and a click there is refused |

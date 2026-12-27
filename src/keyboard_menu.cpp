@@ -20,6 +20,7 @@
 #include "native_widgets.h"
 #include "panel_state.h"
 #include "screen_reader.h"
+#include "skill_list_hand.h"
 #include "speech_strings.h"
 #include "text_field.h"
 
@@ -180,6 +181,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const uint64_t now = GetTickCount64();
 	MenuCursorService::BeginTick();
 	MenuMouse::Tick(now);
+	SkillListHand::Tick(context, now);
 	if (!KeyboardService::Playing() && ModalReader::SyncLoaderNotifications(context)) {
 		FocusTracker::PanelsChanged();
 		MenuCursorService::RefreshAt(0);
@@ -280,7 +282,7 @@ void Tick(const D2RL::PluginContext* context) {
 	for (size_t act = 0; act < MenuKeys::Acts; ++act)
 		if (pending & (1u << act)) Do(context, now, static_cast<Act>(act));
 	MenuControls::Adjusted(context, now, At());
-	MenuControls::Chosen(context, now);
+	MenuControls::Chosen(context, now, At());
 	MenuCursorService::Scrolled(context, now);
 	MenuCursorService::EdgeTurned(context, now);
 	MenuCursorService::NameIfSilent(context, now);

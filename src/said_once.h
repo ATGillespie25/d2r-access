@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -14,10 +15,25 @@ struct Answer { std::string text; uint64_t at = 0; };
 // Policy: the time a place may go unnamed (MenuCursorService's SilenceMs), too short to ask twice in.
 inline constexpr uint64_t WindowMs = 450;
 
-// Whether `words` are `name`, or begin with it and go on to its role or state: "Return to Game, button".
+// Whether `words` are `name`, or begin with it and go on to its role or state: "Return to Game, button". Two readers
+// join the lines of one row each in their own way, "trialsorc, Level 3" and "trialsorc. Level 3", which is no difference.
 constexpr bool Leads(std::string_view words, std::string_view name) {
-	return !name.empty() && words.starts_with(name)
-		&& (words.size() == name.size() || std::string_view(",.\r\n").find(words[name.size()]) != std::string_view::npos);
+	constexpr std::string_view Ends = ",.\r\n", Joins = ",.\r\n ";
+	const auto skip = [Joins](std::string_view text, size_t at) { return std::min(text.find_first_not_of(Joins, at), text.size()); };
+	size_t at = skip(words, 0);
+	const size_t begin = skip(name, 0);
+	if (begin == name.size()) return false;
+	for (size_t i = begin; i < name.size();) {
+		if (Joins.find(name[i]) == std::string_view::npos) {
+			if (at == words.size() || words[at++] != name[i++]) return false;
+			continue;
+		}
+		i = skip(name, i);
+		if (i == name.size()) break;
+		if (at == words.size() || Joins.find(words[at]) == std::string_view::npos) return false;
+		at = skip(words, at);
+	}
+	return at == words.size() || Ends.find(words[at]) != std::string_view::npos;
 }
 constexpr bool Covers(std::string_view said, uint64_t at, std::string_view name, uint64_t now) {
 	return at && now - at <= WindowMs && Leads(said, name);

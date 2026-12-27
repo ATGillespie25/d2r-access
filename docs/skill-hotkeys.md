@@ -126,6 +126,12 @@ the standing one, and of five in a row it showed nothing for three, though the m
   and this is not enough; the first of the two questions in the [live checks](live-checks.md#the-skill-keys) tells.
 - F strikes with the left hand's own skill, so it waits until the hand has it back.
 
+## Choosing with A
+
+A or a click on a skill of the list puts it in the hand the list is for, and the game shuts the list without a word. The mod says what the hand
+has once it has it: "Attack, Right Mouse-Button Skill", the hand in the game's words (`SkillListHand`, `SkillChoice`). A hand without it after 1.5 seconds is
+"Refused, Attack". Log: `[skill-choice] asked: skill 0 for the right hand, which has 36`, then `[skill-choice] skill 0: in the hand`. Not run live.
+
 ## Assigning
 
 In the list of skills (Alt+S, or Alt+A for the left hand) **Shift with a skill key** puts the skill under the cursor on that key.

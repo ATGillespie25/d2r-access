@@ -29,7 +29,6 @@ std::optional<NativeUi::Rect> LegacyTarget(uintptr_t widget, const NativeUi::Rec
 // Select and Unselect with the class key, and the screen being entered afresh.
 void Note(std::string_view target, std::string_view command, std::string_view text);
 State Of(uintptr_t widget);
-// The description the panel shows of the class chosen, or of the one the
-// pointer is over when none is; "" when it shows none.
-std::string Description(uintptr_t panel);
+// The game has taken the click: the figure walks forward, or stands there.
+constexpr bool Taken(State state) { return state == State::Coming || state == State::Chosen; }
 }

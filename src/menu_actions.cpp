@@ -21,6 +21,7 @@
 #include "native_widgets.h"
 #include "panel_state.h"
 #include "screen_reader.h"
+#include "skill_list_hand.h"
 #include "speech_strings.h"
 #include "stash_pages.h"
 #include "tooltip_text.h"
@@ -149,6 +150,7 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	const int heldBy = twice ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
 	if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy);
 	else MenuMouse::Click(button, heldBy);
+	if (entry && button == MenuMouse::Button::Left && !shift && !control && !alt && NativeSkillIcons::InList(entry->widget)) SkillListHand::Clicked(context, entry->widget, now);
 	if (entry && button == MenuMouse::Button::Left && NativeSkillIcons::InTree(entry->widget)) ProgressService::Clicked(entry->widget, now);
 	if (twice) MenuMouse::ClickAt(*rect, button);
 	MenuCursorService::NoteRowClick(row ? entry->widget : 0, now);
