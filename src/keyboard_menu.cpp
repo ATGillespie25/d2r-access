@@ -220,11 +220,11 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool typing = editing || inBox;
 	// The game scrolls some lists by the arrow keys as well, under the cursor's own step (the key list, 2026-11-04).
 	MenuKeys::KeepArrows(MenuCursorService::Engaged() && !typing && (MenuModel::HasLists() || Menu().find("CharacterSelectPanel") != std::string::npos));
-	// With no pad the menu is the keyboard's from the moment it opens; with one
-	// connected it is the pad's until an arrow key is pressed, and again once it is used.
-	if (!MenuCursorService::Engaged() && !InputDirection::LeftStick().connected) {
+	// The menu is the keyboard's from the moment it opens, unless a pad was used last:
+	// then it is the pad's until a key is pressed.
+	if (!MenuCursorService::Engaged() && !InputDirection::PadPlayed()) {
 		MenuCursorService::Engage();
-		AsyncLog::Info(context, "[cursor] taken: a menu is up and no pad is connected");
+		AsyncLog::Info(context, "[cursor] taken: a menu is up and no pad is in use");
 		MenuCursorService::RefreshAt(0);
 	}
 	ClickWords::SetKeyboard(MenuCursorService::Engaged());

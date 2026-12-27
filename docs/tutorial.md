@@ -71,6 +71,9 @@ loader binds the place, not the sign.
 - **Two sounds**, made for it: `sounds/one shot sounds/tutorial/message.ogg` (two soft notes: a
   message begins) and `step done.ogg` (a rising arpeggio). Sine partials with a soft attack, peak
   -9 dBFS, 48 kHz.
+- **Keyboard or pad words** go by what was used last, not by what is plugged in (`InputDirection::PadPlayed`): the keyboard until
+  a pad's button or stick is used, and again from the next key. The owner's PC reports a pad nobody touches, and the question
+  asked for its buttons (2026-12-27). Menus go by the same rule.
 - **Message history** with BACK + right stick and BACK + D-pad up, on the keyboard Alt+K, Alt+L and Alt+J.
 
 ## Messages and their controls

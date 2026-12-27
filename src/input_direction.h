@@ -188,6 +188,9 @@ Stick LeftStick();
 // Whether a pad was used -- a button pressed, a stick or trigger pushed past
 // its threshold -- since the previous Take(), then cleared.
 bool TakePadUse();
+// Whether the player's hands are on a pad: it was used more recently than any key. One that is only plugged in is not
+// being played with (the owner's PC reports one nobody touches, 2026-12-27), so the keyboard it is until a pad is used.
+bool PadPlayed();
 // The last such use, for the log: the pad, and its buttons or its sticks and triggers.
 std::string LastPadUse();
 // Every button pressed on any pad since the previous Take() (XInput masks), and

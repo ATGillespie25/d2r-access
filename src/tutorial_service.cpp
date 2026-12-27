@@ -251,7 +251,7 @@ auto OnKey(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, vo
 
 const TutorialText::Texts& Texts() { return TutorialText::For(Strings::Selected()); }
 
-bool Pad() { return InputDirection::LeftStick().connected; }
+bool Pad() { return InputDirection::PadPlayed(); }
 // The pad button the town portal is on, as the tester has it (LT X on a new character); empty when unbound.
 std::string PortalButton() { return SkillBarService::ButtonOf({TownPortalSkill, PortalScrollSkill, PortalTomeSkill}); }
 
