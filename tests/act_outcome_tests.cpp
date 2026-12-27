@@ -1,4 +1,5 @@
 #include "act_outcome.h"
+#include "cast_sign.h"
 #include "ground_item_layout.h"
 #include "test_support.h"
 
@@ -83,6 +84,23 @@ void Succeeds() {
 	Check(Only(Run(Kind::Strike, 5000, [](Sight& s, uint64_t after) { if (after == 300) s.body = Body::Acting; }), Answer::Quiet), "a blow begun is heard");
 	Check(Only(Run(Kind::Strike, 5000, when(300, [](Sight& s) { s.dead = true; })), Answer::Quiet), "an enemy that died before it is no refusal");
 	Check(Only(Run(Kind::Strike, 5000, when(300, [](Sight& s) { s.struck = true; })), Answer::Quiet), "nor is a blow the character shows nothing of, when another sign does");
+}
+
+// A slow bolt, 2026-12-27: the game never showed the cast, and the enemy died only when the bolt was there.
+void SlowMissile() {
+	namespace Mode = D2RAccess::GroundItemLayout;
+	constexpr uint64_t Hits = 1800;
+	const auto cast = [](std::optional<int> before, std::optional<int> after) {
+		return Run(Kind::Strike, 5000, [=](Sight& s, uint64_t at) {
+			s.struck = D2RAccess::CastSign::Taken({before, Mode::Neutral}, {after, Mode::Neutral});
+			s.counted = before && after;
+			s.dead = at >= Hits;
+		});
+	};
+	Check(Only(cast(7, 8), Answer::Quiet), "a bolt still in the air is no refusal: the game counted the order");
+	const auto refused = cast(7, 7);
+	Check(!refused.empty() && refused[0].first == Answer::Refused, "one the game did not count is");
+	Check(Only(cast(std::nullopt, std::nullopt), Answer::Quiet), "and with the count unread nothing false is said");
 }
 
 void TimesOut() {
@@ -179,6 +197,7 @@ void Ends() {
 int main() {
 	Kinds();
 	Succeeds();
+	SlowMissile();
 	TimesOut();
 	Gone();
 	Misses();

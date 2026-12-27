@@ -41,6 +41,7 @@ struct Sight {
 	bool alone = false;          // nobody else is in the game to have taken it
 	bool dead = false;           // the enemy struck at
 	bool struck = false;         // another sign than the body that the blow or cast is out (cast_sign.h)
+	bool counted = true;         // the game's own count of skill orders could be read, so that no sign of one means none
 };
 
 enum class Answer : uint8_t {
@@ -92,6 +93,7 @@ private:
 	Kind kind_ = Kind::NoSign;
 	Phase phase_ = Phase::Idle;
 	bool read_ = false; // the sign its kind is known by could be read at all
+	bool uncounted_ = false; // a blow's was not: the body alone misses casts, and refuses nothing
 	int misses_ = 0; // looks in a row without it
 	uint64_t began_ = 0, last_ = 0, stood_ = 0, goneAt_ = 0, refusedAt_ = 0;
 };

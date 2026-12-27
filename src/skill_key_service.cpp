@@ -124,8 +124,9 @@ SkillPress::Now Look(const Lifecycle& state, Position heading, uint64_t now) {
 		g_session = state.session;
 	}
 	g_secondSet = NativeWeaponSet::SecondSet().value_or(g_secondSet);
+	const auto orders = NativeActions::Skills();
 	SkillPress::Now read{.ms = now, .hands = {NativeActions::SelectedSkill(Hand::Left), NativeActions::SelectedSkill(Hand::Right)},
-		.secondSet = g_secondSet, .heading = heading, .taken = NativeActions::Skills().taken};
+		.secondSet = g_secondSet, .heading = heading, .taken = orders.taken, .counted = orders.counted};
 	if (const auto body = NativeActions::ReadMoveState(); body.read) {
 		read.acting = GroundItemLayout::Acts(body.mode);
 		read.busy = GroundItemLayout::Busy(body.mode);

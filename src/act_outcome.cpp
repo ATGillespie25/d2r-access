@@ -88,6 +88,7 @@ Answer Watch::Tick(const Sight& sight) {
 	if (sight.body != Body::Moving) stood_ += sight.now - last_;
 	last_ = sight.now;
 	read_ = read_ || (kind_ == Kind::Strike ? sight.body != Body::Unknown : sight.there.has_value());
+	uncounted_ = uncounted_ || !sight.counted;
 	if (sight.fresh && sight.there) misses_ = *sight.there ? 0 : misses_ + 1;
 	if (sight.there.value_or(false)) goneAt_ = 0;
 	const Answer sign = Sign(sight);
@@ -104,7 +105,8 @@ Answer Watch::Tick(const Sight& sight) {
 	if (goneAt_ ? !longest || sight.now - goneAt_ < OwnMs : !longest && stood_ < LimitOf(kind_)) return Answer::Waiting;
 	const Kind kind = kind_;
 	if (kind == Kind::NoSign || goneAt_) { Cancel(); return Answer::Reached; }
-	if ((kind == Kind::Item || kind == Kind::Object || kind == Kind::Corpse || kind == Kind::Strike) && !read_) {
+	if (((kind == Kind::Item || kind == Kind::Object || kind == Kind::Corpse || kind == Kind::Strike) && !read_)
+		|| (kind == Kind::Strike && uncounted_)) {
 		Cancel();
 		return kind == Kind::Strike ? Answer::Quiet : Answer::Reached;
 	}

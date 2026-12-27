@@ -37,6 +37,7 @@ struct Now {
 	bool still = false;                              // standing with nothing to do: neither walking nor being hit
 	Position heading{};                              // the world way the held arrows point, zero for none
 	uint64_t taken = 0;                              // how many skill orders the game has taken so far
+	bool counted = true;                             // that could be read: else none taken proves nothing
 };
 
 // Who has the character.

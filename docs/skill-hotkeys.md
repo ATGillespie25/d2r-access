@@ -77,7 +77,7 @@ the standing one, and of five in a row it showed nothing for three, though the m
 
 - **That a cast is out** the game's own count tells. Its command function raises the player's stat `0x148` by one, at `0xFAFF9`, for a skill order it has begun and
   is about to send, and for none it refuses for want of mana or by another rule. READ, 3.4.95041; not seen live yet.
-  The mode, and mana that falls, are further signs, and any one is enough: "Refused" is said only when none shows for a second.
+  The mode, and mana that falls, are further signs, and any one is enough: "Refused" is said only when none shows for a second and the count could be read.
 - **One the server drops is not told.** The client counts an order the server then ignores, as it does in the middle of a cast. Nothing is said of it,
   since a wrong "Refused" is worse. That is why an order must not go out before its time.
 - **How long it lasts** is worked out from the animation right after the order: frames at unit+`0x64` less those gone by at `+0x5C`, by the speed at `+0x68`, all with 8 bits

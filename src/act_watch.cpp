@@ -194,6 +194,7 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	sight.body = body.read ? ActOutcome::BodyOf(body.mode) : ActOutcome::Body::Unknown;
 	const Kind kind = g_watch.What();
 	sight.struck = kind == Kind::Strike && Struck();
+	sight.counted = kind != Kind::Strike || NativeActions::Skills().counted;
 	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border;
 	sight.fresh = looks && !sight.level && !sight.panel && now >= g_order.nextLook;
 	if (sight.fresh) {

@@ -141,7 +141,7 @@ bool Presses::LostItsWay() const {
 // Out of mana, say: repeats go out and the character only stands there. Of the first cast ActWatch tells, and of a hop
 // TeleportProbe, by where it landed.
 bool Presses::RunsDry() {
-	if (now_.acting || took_) press_.dry = 0;
+	if (now_.acting || took_ || !now_.counted) press_.dry = 0;
 	else if (now_.still && press_.given > 1 && now_.ms - press_.sent < SentMs) press_.dry += now_.ms - last_;
 	return press_.dry >= DryMs;
 }
