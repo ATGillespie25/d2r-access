@@ -161,7 +161,9 @@ void Presses::Give(Game& game, const Play::Requests& requests, bool first) {
 void Presses::GiveBack(Game& game, bool may) {
 	if (restore_.Idle()) return;
 	HandRestore::Look look{.now = now_.ms, .hands = now_.hands, .secondSet = now_.secondSet, .may = may && !now_.dead, .acting = now_.acting};
-	for (size_t slot = 0; slot < look.slots.size(); ++slot) look.slots[slot] = game.SkillIn(static_cast<int>(slot));
+	for (int slot = 0; slot < static_cast<int>(look.slots.size()); ++slot)
+		if (const int skill = game.SkillIn(slot); skill != NoSkill) look.slots[static_cast<size_t>(slot)] = {skill, game.SlotHand(slot)};
+	look.bySkill = game.CanHold();
 	const auto answer = restore_.Tick(look);
 	switch (answer.step) {
 	case HandRestore::Step::None: break;
@@ -171,11 +173,17 @@ void Presses::GiveBack(Game& game, bool may) {
 		game.Note(std::format("giving the {} hand back skill {} by slot {}: taken={:d}", Name(answer.hand), answer.skill, answer.slot, taken));
 		break;
 	}
+	case HandRestore::Step::Skill: {
+		const bool taken = game.Hold(answer.hand, answer.skill);
+		if (!taken) restore_.Unsent();
+		game.Note(std::format("giving the {} hand back skill {} by itself: taken={:d}", Name(answer.hand), answer.skill, taken));
+		break;
+	}
 	case HandRestore::Step::Back: game.Note(std::format("the {} hand holds {} again", Name(answer.hand), answer.skill)); break;
 	case HandRestore::Step::Kept: game.Note(std::format("the {} hand was given {} by the player", Name(answer.hand), answer.skill)); break;
 	case HandRestore::Step::Lost:
 		game.Note(std::format("skill {} could not be given back to the {} hand", answer.skill, Name(answer.hand)));
-		game.Say(Word::Lost, answer.skill);
+		game.SayLost(answer.hand, answer.skill, now_.hands.Of(answer.hand));
 		break;
 	}
 }

@@ -18,13 +18,13 @@ struct Game {
 	Game() {
 		look.now = 1000;
 		look.may = true;
-		look.slots.fill(NoSkill);
-		look.slots[0] = FireBolt;
-		look.slots[1] = IceBolt;
-		look.slots[2] = Prayer;
-		look.slots[3] = Zeal;
-		look.slots[4] = Vigor;
+		Put(0, FireBolt, Hand::Right);
+		Put(1, IceBolt, Hand::Right);
+		Put(2, Prayer, Hand::Right);
+		Put(3, Zeal, Hand::Left);
+		Put(4, Vigor, Hand::Right);
 	}
+	void Put(size_t slot, int skill, Hand hand) { look.slots[slot] = {skill, hand}; }
 	Hands& Now() { return hands[look.secondSet]; }
 	Answer Tick(uint64_t ms = 16) {
 		look.now += ms;
@@ -120,7 +120,7 @@ int main() {
 		game.Key(Zeal, Hand::Left);
 		Check(!game.restore.Owes(false, Hand::Right) && game.Now().right == Prayer, "a skill of the left hand leaves the aura in the right alone");
 		const Answer lost = game.Next(1000);
-		Check(lost.step == Step::Lost && lost.hand == Hand::Left && lost.skill == Attack && game.asked == 0, "what stands in no slot cannot be put back, and nothing is guessed");
+		Check(lost.step == Step::Lost && lost.hand == Hand::Left && lost.skill == Attack && game.asked == 0, "what stands in no slot of the hand is lost where the game cannot be asked for it by itself");
 		Check(game.restore.Idle() && game.Next(2000).step == Step::None, "said once");
 	}
 	{
@@ -237,29 +237,54 @@ int main() {
 		Check(game.restore.Idle() && !game.restore.Owes(false, Hand::Right), "a key's request the game did not take owes nothing");
 	}
 	{
-		// The same aura stands in a slot of the left hand's and in one of the right's.
+		// 2026-12-27: the right hand held Attack, and the only slot with Attack was assigned for the left. Selected, it
+		// goes there, and the right hand kept the last spell.
+		for (const bool bySkill : {false, true}) {
+			Game game;
+			game.Now().right = Attack;
+			game.Put(5, Attack, Hand::Left);
+			game.look.bySkill = bySkill;
+			game.Key(FireBolt, Hand::Right);
+			const Answer answer = game.Next(3000);
+			Check(game.asked == 0 && answer.hand == Hand::Right && answer.skill == Attack, "a slot of the other hand is left alone");
+			Check(answer.step == (bySkill ? Step::Skill : Step::Lost), "the skill is asked for by itself, where that can be done");
+			if (bySkill) {
+				game.Now().right = Attack;
+				Check(game.Next(100).step == Step::Back, "and is back");
+			}
+			Check(game.restore.Idle() && game.Next(3000).step == Step::None, "and that is all");
+			game.Put(6, Attack, Hand::Right);
+			game.Now().right = Attack;
+			(void)game.Tick();
+			game.Key(FireBolt, Hand::Right);
+			Check(game.Returns("in slots of either hand", Hand::Right, Attack, 6), "of two slots the hand's own is taken");
+		}
+	}
+	{
 		Game game;
-		game.look.slots[5] = Prayer;
+		game.look.slots[2].hand.reset();
 		game.Key(FireBolt, Hand::Right);
-		Check(game.Next(1000).slot == 2, "the first slot is tried");
-		game.Now().left = Prayer;
-		Check(game.Next(100).slot == 5, "it went to the left hand: the next one is");
-		game.Now().right = Prayer;
-		Check(game.Next(100).step == Step::Back && game.restore.Owes(false, Hand::Left), "and the left hand is owed in its turn");
-		const Answer lost = game.Next(1000);
-		Check(lost.step == Step::Lost && lost.hand == Hand::Left && lost.skill == Attack, "by the same rules");
-		game.Now().left = Attack;
+		Check(game.Next(3000).step == Step::Lost && game.asked == 0, "a slot whose hand is not known is not tried");
+	}
+	{
+		Game game;
+		game.look.bySkill = true;
 		game.Key(FireBolt, Hand::Right);
-		Check(game.Next(1000).slot == 5, "which hand a slot goes to is remembered");
-		// Slot 5 is given Vigor of the left hand's list, and slot 2 Prayer of the right's again.
-		game.Now().right = Prayer;
-		(void)game.Next(100);
-		game.look.slots[2] = Vigor;
-		game.look.slots[4] = NoSkill;
-		game.Now().right = Vigor;
-		(void)game.Next(100);
+		Check(game.Next(1000).step == Step::Select && game.Next(1000).step == Step::Skill && game.Next(1000).step == Step::Select,
+			"when one way does not work the other has its turn");
+		Check(game.Next(AttemptMs + 200).step == Step::Lost && game.restore.Idle() && game.Next(3000).step == Step::None, "and then it is given up, once");
+	}
+	{
+		Game game;
+		game.look.bySkill = true;
+		game.look.slots[2] = {};
 		game.Key(FireBolt, Hand::Right);
-		Check(game.Next(1000).slot == 2, "but not of a skill put there since: the aura is not given up unasked");
+		for (int time = 0; time < Attempts; ++time) {
+			Check(game.Next(1000).step == Step::Skill, "a skill the game does not take by itself is asked for again");
+			Check(!game.restore.Owes(false, Hand::Left), "which is nothing to the other hand");
+			game.restore.Unsent();
+		}
+		Check(game.Next(1000).step == Step::Lost, "but not for ever");
 	}
 	for (const uint64_t delay : {100, 400, 700}) for (const bool comes : {true, false}) {
 		// The aura is asked for again, and the first key pressed anew 50 ms later: the hand still shows its skill, and
@@ -333,7 +358,7 @@ int main() {
 	{
 		// Keys of either hand, answered in one update: each hand is owed what it held.
 		Game game;
-		game.look.slots[5] = Attack;
+		game.Put(5, Attack, Hand::Left);
 		game.look.may = false;
 		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
 		game.restore.Asked(game.look.now, false, game.Now(), Zeal);

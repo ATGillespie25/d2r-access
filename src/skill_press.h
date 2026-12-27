@@ -54,7 +54,6 @@ enum class Word : uint8_t {
 	Empty,     // the slot holds none
 	NotTaken,  // the game's own call is not to be had
 	Aura,      // the aura a key switched to
-	Lost,      // the skill a hand was not given back
 	Dead,      // pressed while the character is dead
 };
 
@@ -72,6 +71,9 @@ public:
 	virtual int SkillIn(int slot) = 0; // NoSkill for none
 	virtual bool CanSelect() = 0;
 	virtual bool Select(int slot) = 0;
+	virtual std::optional<Hand> SlotHand(int slot) = 0; // the hand its skill was assigned for
+	virtual bool CanHold() = 0;
+	virtual bool Hold(Hand hand, int skill) = 0; // puts it there, whether or not it stands in a slot
 	virtual Went Give(const Cast& cast) = 0;
 	virtual Mover Has() = 0;
 	virtual void EndFight(const char* why, bool halt) = 0;
@@ -84,6 +86,7 @@ public:
 	virtual bool TakeStill() = 0;    // the same of a hop, once
 	virtual bool GaveBack() = 0;     // a key that walks has given the character back
 	virtual void Say(Word word, int skill) = 0;
+	virtual void SayLost(Hand hand, int skill, int holds) = 0; // `hand` was not given `skill` back, and goes on with `holds`
 	virtual void Note(const std::string& line) = 0;
 };
 

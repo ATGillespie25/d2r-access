@@ -251,6 +251,8 @@ inline constexpr Table deDE {
 	.outcomeRefused = "Abgelehnt, %s",
 	.outcomeWaiting = "Warte, %s",
 	.auraOff = "Aus, %s",
+	.leftSkillNow = "Linke Fertigkeit, %s",
+	.rightSkillNow = "Rechte Fertigkeit, %s",
 	.slotReplaced = "Ersetzt, %s",
 	.outcomeUsed = "Benutzt, %s",
 	.outcomePickedUp = "Aufgehoben, %s",

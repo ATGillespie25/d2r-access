@@ -117,19 +117,23 @@ the standing one, and of five in a row it showed nothing for three, though the m
 
 ## The hand gets its skill back
 
-`HandRestore` notes what a hand held when a key's skill came into it, and once the cast is over selects the slot that holds that skill.
+`HandRestore` notes what a hand held when a key's skill came into it, and once the cast is over asks the game for it again, in the two ways the game's own quick cast
+does (`0x14A1B0`):
 
-- **Only what stands in one of the game's 16 slots can be put back**, because `Select` takes a slot. If a lost skill was an aura it says "Off,
-  Prayer"; any other is only in the log. **So put your aura on a slot.** INFERRED cure: the game's own command for choosing a skill by
-  its id would do for all; its number shows in the log's `game command` lines when a skill is clicked in the list.
-- It is asked for three times, half a second apart at least, before it is given up and said (`HandRestore::Attempts`).
+- **By a slot of that hand.** Each of the game's 16 slots carries the hand its skill was assigned for, the byte at `+8` of its record (stride `0x1C`, the keyboard's from
+  `0x2A488D0`; 1 is left), and `Select` always puts the skill there, whatever the other hand holds. `0x117DE0(slot)` reads it (`SlotHand`). READ, 3.4.95041, and it is what was
+  seen: MEASURED 2026-12-27, Attack assigned in the left list was selected three times for the right hand, taken each time, and the right hand kept the last spell; assigned in
+  the right list it came back.
+- **By the skill itself,** when no slot of that hand has it, or the slot didn't work: `0x117B10(skill, left, item)` sends the message `Select` sends, `0x3C`, and changes the hand as it does. The
+  item is the one that grants the skill, -1 for the character's own, which goes first (`+0x4C` of the skill's node). So a skill on no key comes back too. READ, not tried.
+- It is asked for three times, half a second apart at least, before it is given up and said, once: "Off, Prayer" for an aura, else what the hand holds now, "Right
+  skill, Fire Bolt". These two functions have fingerprints of their own (`HandChecks`); without them nothing is given back, and that is said.
 - With several keys in a row the first one's note stands: the hand gets back what the player had there, not the key before.
 - The player goes first: a skill they choose meanwhile, by a list, an F key or the mouse, stays. Opening a list ends the debt of its hand.
 - Notes are kept for each weapon set, and paid when that set is in use. Nothing is asked for in a menu, in a cast or while dead; it is
   paid after. A new game forgets them.
-- A slot that turns out to go to the other hand is remembered, for as long as the same skill is in it, and that hand is put right.
 - What was asked for is kept as a list, answered in its order (INFERRED: one connection keeps it). A hand that changes to a skill of the list is
-  known to be our doing up to 3 seconds later. **If the game changes the hand at once and the server's answer then changes it again**, the hand flickers
+  known to be our doing up to 3 seconds later. The game changes its own hand at once, before the server has heard of it (READ in `Select`, MEASURED alone). **If the server's answer then changes it again**, the hand flickers
   and this is not enough; the first of the two questions in the [live checks](live-checks.md#the-skill-keys) tells.
 - F strikes with the left hand's own skill, so it waits until the hand has it back.
 
@@ -194,7 +198,7 @@ Credit: bladestorm360, branch `bladestorm`, commits 6ddca2e (announce native hot
 - The four fingerprints of the hooks (`Checks` in the .cpp) match `re/D2R_live.exe` (3.3.93787, code identical
   on 3.3.94995). If one differs at run time, or a hook fails, the feature stays off with one
   `[skill-hotkey]` log line.
-- Differences from the branch: the hand (`0x117DE0`) is not read, as only the name is spoken; the
+- Differences from the branch: the hand (`0x117DE0`) is not read here, as only the name is spoken; the
   last skill is forgotten when the player object changes (a new game).
 
 ## Quick cast

@@ -277,6 +277,7 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 30. The game's own wait box is read only once it has stayed for a second. "Connecting to Battle.net" is one, gone in 18 ms.
 31. F on a way out too soon after the last is "Waiting" and its name, and is done when the area has settled, rather than "Refused".
 32. A walk that is stuck and tries another way says "Blocked, going round" each time, without the name, which the end has.
+33. A hand that can't be given back its skill after a skill key says what it holds now, "Right skill, Fire Bolt", as news; a lost aura is still "Off, Prayer".
 
 ## 10. Phrase book
 
@@ -339,6 +340,7 @@ Outcomes cut in. Of a held attack only the first words that answer its press do;
 - **Toward an enemy:** as a walk. **Away:** the direction taken, "Down left", again only if it changes. Nowhere to
   go: "Blocked."
 - **Skills and potions:** silent when they work, skill names included. Otherwise "No enemies" or "No potion".
+- **A hand that keeps a key's skill,** because its own didn't come back: "Right skill, Fire Bolt", or "Off, Prayer" for an aura.
 
 ### 10.3 While attack is held
 

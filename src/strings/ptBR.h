@@ -251,6 +251,8 @@ inline constexpr Table ptBR {
 	.outcomeRefused = "Recusado, %s",
 	.outcomeWaiting = "Aguardando, %s",
 	.auraOff = "Desativada, %s",
+	.leftSkillNow = "Habilidade esquerda, %s",
+	.rightSkillNow = "Habilidade direita, %s",
 	.slotReplaced = "Substituído, %s",
 	.outcomeUsed = "Usado, %s",
 	.outcomePickedUp = "Recolhido, %s",

@@ -159,7 +159,8 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
    well, then let go of E: Q goes on.
 4. **Range.** Tap a melee skill at a far enemy: one walk up, one blow, the name heard once. With Shift it swings where you stand.
 5. **The aura comes back.** With an aura on the right hand that is also on a key, cast with another right-hand skill. A second later the
-   aura is on again, with no word. Do the same with the aura on no key: "Off" and its name.
+   aura is on again, with no word. The log has `giving the right hand back skill 99 by slot 2: taken=1`. Do the same with the aura on no key, and with Attack in the right hand
+   and assigned only in the left list: the same, with `by itself: taken=1`. "Off, Prayer", "Right skill, Fire Bolt" or `could not be given back` is a bug.
 6. **An aura's key** switches to it, says it, and it stays.
 7. Tap two skills quickly one after the other: both are cast, in that order, and the aura comes back, not the first skill.
    Do it as a guest too, as fast as you can. Swap weapons, or open the inventory, right after a cast: is the
@@ -183,8 +184,6 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
     Telekinesis at a town portal and at stairs: "Refused" and the name, and nobody goes anywhere. At a waypoint its menu opens.
 16. **An order after a tap.** Tap a skill and at once F at a chest; then Shift+Home; then Ctrl+R. The first two cast, then go. Ctrl+R goes at once. The log has
     `[keyboard] act: after the skill key before it`, or `[speech] silent, replaced, skill key: ...` for a tap that gave way.
-17. **Click a skill** in Alt+S's list with A, with the command log on (`access-actions log on`): the number of the `game command` line would let us give
-    back a skill that is on no key.
 
 ## Directions are the arrow keys
 

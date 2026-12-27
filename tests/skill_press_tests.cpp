@@ -20,8 +20,8 @@ constexpr int Attack = 0, FireBolt = 36, FrozenArmor = 40, CorpseExplosion = 74,
 constexpr uint64_t Step = 16, BlowMs = 300, ServerMs = 40;
 
 struct Played final : Game {
-	struct Sent { uint64_t arrives = 0; int slot = -1, skill = NoSkill; Hand hand = Hand::Left; };
-	struct Shown { uint64_t at = 0; int slot = -1; bool blow = false; };
+	struct Sent { uint64_t arrives = 0; int skill = NoSkill; Hand hand = Hand::Left; bool held = false; };
+	struct Shown { uint64_t at = 0; int skill = NoSkill; Hand hand = Hand::Left; bool blow = false; };
 
 	Presses presses;
 	Play::Requests requests;
@@ -39,6 +39,7 @@ struct Played final : Game {
 	std::vector<std::string> said;
 	std::vector<bool> refuses;          // one for each Select to come: the server drops it
 	size_t selects = 0;
+	bool bySkill = true;                // the game can be asked for a skill in no slot
 	// No Select is taken while the character acts. Whoever changes the hand first judges that: a client that changed
 	// it for a server that then does not is one no mod could tell from the truth.
 	bool deaf = false;
@@ -76,12 +77,15 @@ struct Played final : Game {
 	}
 	int SkillIn(int slot) override { return slots[static_cast<size_t>(slot)]; }
 	bool CanSelect() override { return true; }
-	bool Select(int slot) override {
+	bool Select(int slot) override { return Hold(goes[static_cast<size_t>(slot)], slots[static_cast<size_t>(slot)]); }
+	std::optional<Hand> SlotHand(int slot) override { return goes[static_cast<size_t>(slot)]; }
+	bool CanHold() override { return bySkill; }
+	bool Hold(Hand hand, int skill) override {
 		const bool dropped = selects < refuses.size() && refuses[selects];
 		++selects;
 		if (dropped || (local && deaf && Acting())) return true;
-		toServer.push_back({Arrives(), slot});
-		if (local) client.Of(goes[static_cast<size_t>(slot)]) = slots[static_cast<size_t>(slot)];
+		toServer.push_back({Arrives(), skill, hand, true});
+		if (local) client.Of(hand) = skill;
 		return true;
 	}
 	void Order(const Cast& cast) {
@@ -90,7 +94,7 @@ struct Played final : Game {
 		casts.push_back(cast);
 		taken += castMs != 0;
 		if (castMs && shows) actingTill = ms + Step + 1;
-		toServer.push_back({Arrives(), -1, cast.skill, cast.hand});
+		toServer.push_back({Arrives(), cast.skill, cast.hand});
 	}
 	Went Give(const Cast& cast) override {
 		if (SkillFacts::Fights(cast.skill)) {
@@ -113,9 +117,10 @@ struct Played final : Game {
 	bool TakeStill() override { return false; }
 	bool GaveBack() override { return false; }
 	void Say(Word word, int skill) override {
-		static constexpr const char* Words[] = {"Refused ", "Empty ", "Not taken ", "", "Off ", "Dead "};
+		static constexpr const char* Words[] = {"Refused ", "Empty ", "Not taken ", "", "Dead "};
 		said.push_back(Words[static_cast<size_t>(word)] + std::to_string(skill));
 	}
+	void SayLost(Hand, int skill, int) override { said.push_back("Off " + std::to_string(skill)); }
 	void Note(const std::string&) override {}
 
 	bool Acting() const { return ms < actingTill; }
@@ -124,10 +129,10 @@ struct Played final : Game {
 			const Sent sent = toServer.front();
 			toServer.pop_front();
 			const uint64_t back = sent.arrives + (delay - delay / 2);
-			if (sent.slot >= 0 && deaf && !local && Acting()) continue;
-			if (sent.slot >= 0) {
-				server.Of(goes[static_cast<size_t>(sent.slot)]) = slots[static_cast<size_t>(sent.slot)];
-				toClient.push_back({back, sent.slot});
+			if (sent.held && deaf && !local && Acting()) continue;
+			if (sent.held) {
+				server.Of(sent.hand) = sent.skill;
+				toClient.push_back({back, sent.skill, sent.hand});
 			} else {
 				wrong += !SkillFacts::Same(server.Of(sent.hand), sent.skill);
 				if (castMs) {
@@ -136,14 +141,14 @@ struct Played final : Game {
 					if (begins < busyTill) { ++lost; continue; }
 					busyTill = begins + castMs;
 					--mana;
-				} else if (mana > 0) { --mana; toClient.push_back({back, -1, true}); }
+				} else if (mana > 0) { --mana; toClient.push_back({.at = back, .blow = true}); }
 			}
 		}
 		while (!toClient.empty() && toClient.front().at <= ms) {
 			const Shown shown = toClient.front();
 			toClient.pop_front();
 			if (shown.blow) actingTill = ms + BlowMs;
-			else if (!local) client.Of(goes[static_cast<size_t>(shown.slot)]) = slots[static_cast<size_t>(shown.slot)];
+			else if (!local) client.Of(shown.hand) = shown.skill;
 		}
 	}
 	void Update() {
@@ -365,6 +370,23 @@ void HeldCasts() {
 	}
 }
 
+// 2026-12-27: Attack on both hands, and its only key assigned for the left: the right one kept the last spell, in silence.
+void HandOfTheSlot() {
+	for (const uint64_t delay : {40, 100, 400}) for (const bool local : {false, true}) for (const bool bySkill : {false, true}) {
+		Played game;
+		game.delay = delay;
+		game.local = local;
+		game.bySkill = bySkill;
+		game.slots[7] = Attack;
+		game.goes[7] = Hand::Left;
+		game.server = game.client = {Attack, Attack};
+		game.Tap(Command::Skill1);
+		Check(game.Settled() && game.Casts(FireBolt) == 1 && game.server == game.client, "a spell between blows");
+		if (bySkill) Check(game.server == Hands{Attack, Attack} && game.said.empty(), "the right hand has its attack back");
+		else Check(game.server == Hands{Attack, FireBolt} && game.said == std::vector<std::string>{"Off 0"}, "or that it has not is said, once");
+	}
+}
+
 // What the stop key asks before it lets go of the target (keyboard_service.cpp).
 void SomethingToStop() {
 	for (const uint64_t delay : {100, 400}) {
@@ -451,6 +473,7 @@ void AnyPlay() {
 		game.jitter = roll(2) ? game.delay / 2 : 0;
 		game.local = roll(3) == 0;
 		game.deaf = roll(3) == 0;
+		game.bySkill = roll(3) != 0;
 		game.mana = roll(4) ? 1000 : static_cast<int>(roll(6));
 		const uint32_t drops = roll(3) ? 0 : 10 + roll(90); // percent
 		for (int select = 0; select < 200; ++select) game.refuses.push_back(roll(100) < drops);
@@ -506,6 +529,7 @@ int main() {
 	TwoTaps();
 	HardlyShown();
 	HeldCasts();
+	HandOfTheSlot();
 	SomethingToStop();
 	OutOfMana();
 	HeldThroughADeath();

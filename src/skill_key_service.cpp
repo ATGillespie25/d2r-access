@@ -53,6 +53,9 @@ public:
 	int SkillIn(int slot) override { return NativeSkillBar::KeyboardSkill(slot).value_or(NoSkill); }
 	bool CanSelect() override { return NativeSkillHotkeys::CanSelect(); }
 	bool Select(int slot) override { return NativeSkillHotkeys::SelectSlot(slot); }
+	std::optional<Hand> SlotHand(int slot) override { return NativeSkillHotkeys::SlotHand(slot); }
+	bool CanHold() override { return NativeSkillHotkeys::CanHold(); }
+	bool Hold(Hand hand, int skill) override { return NativeSkillHotkeys::Hold(hand, skill); }
 
 	Went Give(const SkillPress::Cast& cast) override {
 		SkillAim::Pointed pointed{.away = cast.away};
@@ -108,12 +111,15 @@ public:
 		case Word::Empty: ScreenReader::Speak(NativeSkillBar::ControllerSkills() ? strings.unavailable : strings.slotEmpty, true); break;
 		case Word::NotTaken: ScreenReader::Speak(strings.actionsUnavailable, true); break;
 		case Word::Aura: ScreenReader::Speak(NativeSkillBar::SkillName(skill), true); break;
-		case Word::Lost:
-			// An aura lost in a fight is one the party stands without.
-			if (SkillFacts::IsAura(skill)) ScreenReader::Tell(Format(strings.auraOff, NativeSkillBar::SkillName(skill).c_str()), {"fight", {0}});
-			break;
 		case Word::Dead: ScreenReader::Speak(strings.unavailable, true); break;
 		}
+	}
+	void SayLost(Hand hand, int skill, int holds) override {
+		const auto& strings = Strings::Current();
+		// An aura lost in a fight is one the party stands without. Of any other skill what matters is what the hand does now.
+		const bool aura = SkillFacts::IsAura(skill);
+		ScreenReader::Tell(Format(aura ? strings.auraOff : hand == Hand::Left ? strings.leftSkillNow : strings.rightSkillNow,
+			NativeSkillBar::SkillName(aura ? skill : holds).c_str()), {"fight", {0}});
 	}
 	void Note(const std::string& line) override { AsyncLog::InfoF(g_context, "[skill-key] %s", line.c_str()); }
 

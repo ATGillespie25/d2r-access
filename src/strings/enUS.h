@@ -251,6 +251,8 @@ inline constexpr Table enUS {
 	.outcomeRefused = "Refused, %s",
 	.outcomeWaiting = "Waiting, %s",
 	.auraOff = "Off, %s",
+	.leftSkillNow = "Left skill, %s",
+	.rightSkillNow = "Right skill, %s",
 	.slotReplaced = "Replaced, %s",
 	.outcomeUsed = "Used, %s",
 	.outcomePickedUp = "Picked up, %s",
