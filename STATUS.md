@@ -19,7 +19,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Inherited, not verified by us:** menus, dialogue, inventory, quests, vitals; menus and trade over TCP/IP. The
   controller can scan, but cannot act on what it scanned. Walking and fighting over TCP/IP have no recorded test.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-27):** 4035824 of `fork-foundation`. Upstream's two files are kept in
+- **Installed in the owner's game (2026-12-27):** bdcebb34 of `fork-foundation`. Upstream's two files are kept in
   `d2r-access-backup` in the owner's user folder.
 
 ## Next, in order
@@ -27,7 +27,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 1. **First run:** done 2026-12-27. The licence is validated, the game's code is dumped, PRISM takes under 1 ms a call.
 2. **[The trial of the game's own quick cast and click](docs/native-click-trial.md):** done 2026-12-27. Our skill keys, walk
    and portal lockout stay.
-3. **Live bugs:** all that the first runs found are fixed here. The first ten are being checked in the game, the rest come after.
+3. **[Bugs from live play](docs/live-bugs.md):** 14 open, F lost after stairs first, and four questions for the owner. The fixes to
+   held casts, giving the hand back and Enter in menus are not yet tried in the game: start with those, No on the exit box first.
 4. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
 5. **[Architecture review](docs/architecture-review.md)** and rework, once 4 holds up in real play.
