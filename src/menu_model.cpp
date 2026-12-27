@@ -543,6 +543,11 @@ const std::vector<Target>& Targets() { return g_targets; }
 const std::vector<MenuCursor::Link>& Links() { return g_links; }
 const std::string& Cover() { return g_cover; }
 bool HasLists() { return g_lists; }
+bool HasItems() {
+	return std::ranges::any_of(g_entries, [](const Entry& entry) {
+		return !entry.belt && (entry.kind == Kind::InventoryGrid || entry.kind == Kind::InventorySlot || entry.kind == Kind::InventoryItem);
+	});
+}
 const BuildCost& Cost() { return g_cost; }
 
 void Clear() {

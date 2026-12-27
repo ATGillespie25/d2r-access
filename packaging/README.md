@@ -203,7 +203,7 @@ Walks only cross ground that you or your party have explored, or that has been o
 | Arrows | move the cursor to the nearest thing in that direction. Held, repeats. |
 | Left / Right on a slider or a stepped option | change its value. |
 | A | left click (choose, pick up, place). On a stepped option: its next state. On character select: enter the game. |
-| Enter | in a question or dialog: the button the cursor is on, as A does. Elsewhere the game's own: on character select it starts with the character under the cursor. |
+| Enter | clicks the button, tab, checkbox or list entry the cursor is on, as A does. Before you have moved the cursor, on plain text and in the inventory, stash and trade windows it is the game's own: on the main menu it starts with the character chosen. |
 | D | right click (use, read, open, buy, drink). |
 | A held | holds the mouse button, for the game's press-and-hold buttons. |
 | Delete | on the character list: deletes that character, after holding A on Yes until the count ends. |

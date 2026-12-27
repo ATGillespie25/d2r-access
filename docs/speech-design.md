@@ -278,7 +278,8 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 31. F on a way out too soon after the last is "Waiting" and its name, and is done when the area has settled, rather than "Refused".
 32. A walk that is stuck and tries another way says "Blocked, going round" each time, without the name, which the end has.
 33. A plain question opens with its own words. "Confirmation Modal" before it and "Confirmation Modal closed" after it are gone.
-34. Enter in a dialog on something that is no button is "Not on a button", rather than the game's own yes.
+34. Enter in a dialog on something that is no button is "Not on a button", rather than the game's own yes. In other menus
+    Enter clicks what a key brought the cursor to, and is the game's on plain text or with nothing touched yet.
 35. A skill put in a hand from the list says the skill, then the hand in the game's words: "Attack, Right Mouse-Button Skill".
 36. A class is "Paladin, checked" as the game takes the click, without the description, which was said on coming to it. Once the
     cursor has gone on, that waits its turn instead of cutting in.

@@ -23,6 +23,8 @@ void Reset();
 const MenuCursor::Place& At();
 // The open panels by name, each followed by a space.
 const std::string& Menu();
+// Whether a key brought the cursor where it is, or turned its tab; false while it stands where the menu was entered.
+bool Moved();
 // Whether the pointer went to where the cursor is.
 bool Landed();
 // Whether an item was in hand when the pointer was last placed.

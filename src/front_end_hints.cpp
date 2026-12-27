@@ -95,7 +95,8 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 void NameFieldHint(const D2RL::PluginContext* context, const char* panel) {
-	if (g_nameHintSpoken || !g_screenHints.load() || std::strcmp(panel, CharacterCreatePanelName) != 0) return;
+	// The random name is the pad's Y alone; typed on the keyboard it is a letter of the name.
+	if (g_nameHintSpoken || !g_screenHints.load() || ClickWords::Keyboard() || std::strcmp(panel, CharacterCreatePanelName) != 0) return;
 	g_nameHintSpoken = true;
 	if (const std::string hint = HintText(Strings::Current().hintRandomName, YGlyph); !hint.empty()) {
 		D2RAccess::AsyncLog::InfoF(context, "[hint] %s", hint.c_str());

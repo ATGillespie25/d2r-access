@@ -14,6 +14,7 @@
 #include "menu_model.h"
 #include "menu_mouse.h"
 #include "modal_reader.h"
+#include "native_class_choice.h"
 #include "native_skill_hand.h"
 #include "native_skill_navigation.h"
 #include "native_stash_pages.h"
@@ -110,16 +111,31 @@ void WatchNotices(const D2RL::PluginContext* context, uint64_t now) {
 	}
 }
 
-// Whether Enter is the cursor's to answer with: over a dialog, and on a choice of townsfolk, which can be the
-// "yes" of a purchase or a hiring. A box being typed in has Enter first.
-bool AnswersEnter(bool inBox) {
-	if (!MenuCursorService::Engaged() || inBox) return false;
-	if (!g_dialog.empty()) return true;
-	const auto* entry = EntryOf(At().widget);
-	return entry && entry->kind == Kind::ListItem && NativeWidgets::ReadName(entry->panel) == DialogAnswer::Choices;
+// Something a click answers with, and not a text, a tooltip's place or a box to type in.
+bool Clickable(const MenuModel::Entry& entry) {
+	switch (entry.kind) {
+	case Kind::Button: case Kind::Toggle: case Kind::ListItem: case Kind::Tabs: case Kind::TabButton:
+	case Kind::ValueControl: case Kind::StatButton: case Kind::QuestButton: return true;
+	default: return NativeClassChoice::IsFigure(entry.widget);
+	}
 }
 
-// Enter over a dialog, kept from the game: the button the cursor is on, as A would click it. `stayed`: this update's
+// Whether Enter is the cursor's to answer with. `editing`: the game says a text is being typed in, which outside a
+// dialog leaves Enter to it. Under the mod's settings list the menu is not what was said last.
+bool AnswersEnter(bool inBox, bool editing) {
+	if (!MenuCursorService::Engaged()) return false;
+	const auto* entry = EntryOf(At().widget);
+	return DialogAnswer::Ours({
+		.dialog = !g_dialog.empty(),
+		.choice = entry && entry->kind == Kind::ListItem && NativeWidgets::ReadName(entry->panel) == DialogAnswer::Choices,
+		.box = inBox,
+		.moved = MenuCursorService::Moved() && !editing && !KeyboardService::SettingsOpen(),
+		.button = entry && Clickable(*entry),
+		.items = MenuModel::HasItems(),
+	});
+}
+
+// Enter kept from the game: the button the cursor is on, as A would click it. `stayed`: this update's
 // look at the menu left the cursor where the player had it.
 void Answer(const D2RL::PluginContext* context, uint64_t now, bool stayed) {
 	const auto place = At();
@@ -129,13 +145,13 @@ void Answer(const D2RL::PluginContext* context, uint64_t now, bool stayed) {
 	const auto* entry = EntryOf(place.widget);
 	const DialogAnswer::Cursor cursor{
 		.stayed = stayed && place.widget && Menu() == menu && At() == place && !KeyboardService::SettingsOpen(),
-		.button = entry && (entry->kind == Kind::Button || entry->kind == Kind::ListItem || entry->kind == Kind::Toggle),
+		.button = entry && Clickable(*entry),
 		.enabled = !entry || !(NativeUi::Enabled(entry->widget) == false || NativeUi::ButtonDisabled(entry->widget) == true),
 		.busy = busy,
 	};
 	const auto answer = DialogAnswer::Decide(cursor);
 	constexpr const char* Said[] = {"clicked", "left alone, a click is under way", "nothing, it is not on a button it was on before", "nothing, the button is switched off"};
-	AsyncLog::InfoF(context, "[menu-keys] Enter over %s, kept from the game: %s, %s", g_dialog.empty() ? "a choice" : g_dialog.c_str(),
+	AsyncLog::InfoF(context, "[menu-keys] Enter over %s, kept from the game: %s, %s", g_dialog.empty() ? "a menu" : g_dialog.c_str(),
 		entry ? entry->name.c_str() : "nowhere", Said[static_cast<size_t>(answer)]);
 	switch (answer) {
 	case DialogAnswer::Answer::Press:
@@ -261,7 +277,7 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();
-	MenuKeys::KeepAnswer(AnswersEnter(inBox));
+	MenuKeys::KeepAnswer(AnswersEnter(inBox, editing));
 	MenuCursorService::RefreshIfDue(context, now);
 	const bool stayed = Menu() == menuBefore && At() == placeBefore;
 

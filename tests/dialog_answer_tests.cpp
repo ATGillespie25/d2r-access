@@ -11,6 +11,14 @@ int main() {
 
 	Check(Question("ConfirmationModal") && !Question("CharacterDifficultyModal"), "a question opens itself; a window with a title is named by it");
 
+	Check(Ours({.moved = true, .button = true}), "on a button the arrows went to, Enter is that button");
+	Check(!Ours({.button = true}), "with nothing touched it is the game's, which begins the game from the main menu");
+	Check(!Ours({.moved = true}), "and on a plain text too");
+	Check(!Ours({.moved = true, .button = true, .items = true}), "in the inventory, the stash or a trade nothing changes");
+	Check(!Ours({.box = true, .moved = true, .button = true}) && !Ours({.dialog = true, .box = true}), "a box being typed in has it first, in a dialog too");
+	Check(Ours({.dialog = true}) && Ours({.dialog = true, .items = true}), "a dialog's is never the game's, whatever the cursor is on");
+	Check(Ours({.choice = true, .items = true}), "nor is a choice of townsfolk, over a shop as well");
+
 	Keeper keeper;
 	auto verdict = keeper.Feed(true, true, false);
 	Check(verdict.keep && verdict.pressed, "over a dialog the press is the cursor's, and the game hears nothing");
