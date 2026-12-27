@@ -10,7 +10,7 @@ inline constexpr Table deDE {
 	.panelOpened         = "%s",
 	.panelClosed         = "%s geschlossen",
 	.panelToggled        = "%s",
-	.navigation          = "gehe zu %s",
+	.loading             = "Wird geladen",
 	.valueChanged        = "%s: %s",
 	.orificeInsert       = "Stab einsetzen",
 	.roleButton          = "Schaltfläche",

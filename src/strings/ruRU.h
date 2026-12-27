@@ -10,7 +10,7 @@ inline constexpr Table ruRU {
 	.panelOpened         = "%s",
 	.panelClosed         = "%s: закрыто",
 	.panelToggled        = "%s",
-	.navigation          = "переход: %s",
+	.loading             = "Загрузка",
 	.valueChanged        = "%s: %s",
 	.orificeInsert       = "Вставить посох",
 	.roleButton          = "кнопка",

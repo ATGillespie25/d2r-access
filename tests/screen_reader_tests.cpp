@@ -94,6 +94,12 @@ int wmain(int argc, wchar_t** argv) {
 	Check(Quiet(), "speech ends");
 	Check(Calls().ends_with("+Life 10 percent\n " + lesson + "\n"), "the tutorial's words are said again after it");
 
+	Quickly([] { ScreenReader::Speak("Druid", true); });
+	Quickly([] { ScreenReader::Speak("Commanding fierce creatures", false); });
+	Quickly([] { SpeechPriority::Say(Kind::GameNotices, "Third was slain"); });
+	Check(ScreenReader::LastAnswer().text == "Druid" && ScreenReader::LastAnswer().at, "the last answer is what cut in, not what followed on nor news");
+	Check(Quiet(), "speech ends");
+
 	// What the game's own voice says is logged, not spoken.
 	const std::string before = Calls();
 	Quickly([] { ScreenReader::Withhold("Stay awhile and listen", "dialogue", "game voice"); });

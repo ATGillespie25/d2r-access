@@ -51,6 +51,15 @@ int main() {
 	Set(Kind::LifeAlerts, Level::Queued);
 	Danger("Life 10", {OwnLife});
 	Check(!told.interrupt && !told.danger, "unless the player has life alerts wait their turn");
+	{
+		Pause pause{1500, 10000};
+		Check(!pause.Due(1000, 500) && pause.Due(2000, 500), "a message waits for a pause in speech");
+		Check(!pause.Due(2500, 500, nullptr, true) && !pause.Due(4000, 500, nullptr, true), "what cuts speech off waits for its end, however long ago it was given");
+		Check(pause.Due(4100, 500, nullptr, false), "and goes once the reader is silent");
+		uint64_t waited = 0;
+		Check(!pause.Due(5000, 500, &waited, true) && pause.Due(15000, 500, &waited, true) && waited == 10000, "a reader that never stops holds it no longer than patience");
+	}
+
 	Set(Kind::Tutorial, Level::Holds);
 	SayWhole(Kind::Tutorial, "Welcome", true);
 	Check(told.interrupt && told.first && told.holdMs == HoldMs, "the tutorial comes first and is said whole");

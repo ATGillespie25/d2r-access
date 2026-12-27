@@ -10,7 +10,7 @@ inline constexpr Table jaJP {
 	.panelOpened         = "%s",
 	.panelClosed         = "%sを閉じました",
 	.panelToggled        = "%s",
-	.navigation          = "%sへ移動",
+	.loading             = "読み込み中",
 	.valueChanged        = "%s、%s",
 	.orificeInsert       = "杖を差し込む",
 	.roleButton          = "ボタン",

@@ -10,7 +10,7 @@ inline constexpr Table ptBR {
 	.panelOpened         = "%s",
 	.panelClosed         = "%s fechado",
 	.panelToggled        = "%s",
-	.navigation          = "indo para %s",
+	.loading             = "Carregando",
 	.valueChanged        = "%s: %s",
 	.orificeInsert       = "Inserir o cajado",
 	.roleButton          = "botão",

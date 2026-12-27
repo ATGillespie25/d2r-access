@@ -10,7 +10,7 @@ inline constexpr Table esES {
 	.panelOpened         = "%s",
 	.panelClosed         = "%s cerrado",
 	.panelToggled        = "%s",
-	.navigation          = "yendo a %s",
+	.loading             = "Cargando",
 	.valueChanged        = "%s: %s",
 	.orificeInsert       = "Insertar el báculo",
 	.roleButton          = "botón",

@@ -452,7 +452,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		g_stat = {focus.widget, progression.value, progression.points};
 	}
 	if (progression.skill && announcement.sameFocus && !announcement.text.empty() && SkillAssignService::JustSaid(now)) {
-		ScreenReader::Withhold(announcement.text, "readout", "the assignment said it");
+		ScreenReader::Withhold(announcement.text, "readout", "already named");
 		announcement.text.clear();
 	}
 	// A control hint follows the thing it acts on and never leads. While the

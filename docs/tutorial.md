@@ -201,7 +201,8 @@ before leaving it. The step's message ends with how to steer them (`auditionAgai
 
 The user: before the tutorial begins, ask whether the player wants it; while asked, the game gets no
 input at all; two presses answer, and anything else asks again. Asked where the welcome used to
-start (`Question` in `tutorial_service.cpp`): `ArrivalMs` after the decision, once speech has paused.
+start (`Question` in `tutorial_service.cpp`): `ArrivalMs` after the decision, once the screen reader has said all it was
+given, the area's name above all, and is silent (`Pause`; a reader that can't tell gets `UntoldMs`), 10 seconds at most.
 
 | Answer (twice) | Pad (XInput) | Keyboard | Then |
 |---|---|---|---|

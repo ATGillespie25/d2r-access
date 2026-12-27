@@ -47,8 +47,9 @@ inline constexpr uint64_t QuietMs = 1500, PatienceMs = 10000;
 struct Pause {
 	uint64_t quietMs = QuietMs, patienceMs = PatienceMs, heldSince = 0;
 	// True when the message may go now; `waited` gets how long it was held when patience ran out.
-	bool Due(uint64_t now, uint64_t lastSpoken, uint64_t* waited = nullptr) {
-		if (now - lastSpoken >= quietMs) { heldSince = 0; return true; }
+	// `speaking`: the reader is still at what it was given, for a message that would cut it off.
+	bool Due(uint64_t now, uint64_t lastSpoken, uint64_t* waited = nullptr, bool speaking = false) {
+		if (!speaking && now - lastSpoken >= quietMs) { heldSince = 0; return true; }
 		if (!heldSince) heldSince = now;
 		if (now - heldSince < patienceMs) return false;
 		if (waited) *waited = now - heldSince;

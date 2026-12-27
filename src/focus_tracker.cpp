@@ -20,6 +20,7 @@
 #include "native_value_controls.h"
 #include "native_widgets.h"
 #include "panel_state.h"
+#include "said_once.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "ui_text.h"
@@ -308,14 +309,14 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 		const std::string drawn = FrontendNativeFallback::DescribeRow(NativeUi::Snapshot(nativeWidget, nativeWidget)).text;
 		if (!drawn.empty() && drawn != label) phrase += ", " + drawn;
 	}
-	const std::string tooltip = Formatted(TextForKey(match.widget->tooltipKey), nativeWidget);
+	const std::string tooltip(SaidOnce::WithoutHeading(Formatted(TextForKey(match.widget->tooltipKey), nativeWidget), label));
 	// An options row explains itself in a paragraph. Spoken on arrival it is
 	// heard on every move down the list, so on an options panel it waits to be
 	// asked for -- right stick up, the gesture an item's properties already
 	// use. Elsewhere a tooltip is short and is the only thing some icon-only
 	// buttons have, so it still follows the name.
 	const bool options = IsOptionsPanel(match.panel->panel);
-	const bool extra = !tooltip.empty() && tooltip != label;
+	const bool extra = !tooltip.empty();
 
 	D2RAccess::AsyncLog::InfoF(context, "[focus] %s/%s (%s) -> \"%s\"%s coverage=%.2f%s%s", match.panel->panel, match.widget->name, match.widget->type, phrase.c_str(), extra ? (options ? " +detail" : " +tooltip") : "", match.score,
 		state.empty() ? "" : " state=", state.empty() ? "" : stateSource);

@@ -335,6 +335,15 @@ int main() {
 	const int populatedQuestHelpReads = questHelpReads;
 	panels[0].nodes[2].text.clear(); panels[0].nodes[3].text.clear(); speech.clear(); Settle();
 	Check(questHelpReads == populatedQuestHelpReads, "an unpopulated quest detail pane does not acquire controller actions");
+	{
+		const auto keptPanels = panels;
+		const auto keptFocus = focus;
+		panels.clear(); focus = {};
+		Check(!Settle() && !GameTextReader::Tick(&context), "in play the focus reader has its turn");
+		focus = {80, 81};
+		Check(GameTextReader::Tick(&context), "a button that has the focus between two polls is not the focus reader's to name first");
+		panels = keptPanels; focus = keptFocus; Settle(); speech.clear();
+	}
 	Check(!forgotten, "a game keeps its waiting news"); speech.clear(); Event(GameplayEventKind::GameLeft); Check(forgotten == 1, "leaving it drops them");
 	Check(!Settle() && speech.empty(), "leaving the game clears speech context");
 	GameTextReader::Unregister();

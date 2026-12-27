@@ -142,7 +142,8 @@ puts together comes from these, each the owner of its own state:
 | `waypoint_reader` | how a waypoint's acts are reached |
 | `on_demand_reader` | detail, controls, size, comparison and lines, held until a stick or key asks |
 
-`item_words` holds an item's words any of them needs. `tab_title` (what queues behind
+`item_words` holds an item's words any of them needs. `said_once` tells a reader that another has just said
+the name, and `screen_change` what a change of the game's screen is worth saying; both are pure. `tab_title` (what queues behind
 a tab's name) and `phrase` (joining parts) are pure.
 
 The keyboard's menu is `keyboard_menu` (whether a menu is up and whose it is, and
@@ -275,6 +276,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `kill_watch`, `kill_notice` | The enemy last struck, until its death is said; `kill_watch` is pure |
 | `skill_assign`, `skill_assign_service` | The eight slots while the list of skills is open, and the assignment asked for; `skill_assign` is pure |
 | `skill_list_hand` | Says whose hand the list of skills is for, as it opens |
+| `escape_key` | Which presses of Escape are kept from the game over the list of skills; pure |
 | `level_memory` | What was seen of the levels walked, and the searches over it |
 | `settings_menu` | The Ctrl+S list and `settings.txt` |
 | `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |

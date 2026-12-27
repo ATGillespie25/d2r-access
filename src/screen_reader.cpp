@@ -436,7 +436,16 @@ const char* BackendName() {
 	return g_available ? g_state.backendName.c_str() : "";
 }
 
+std::mutex g_swallowMutex; // of the two below
+std::vector<std::pair<std::string, unsigned long long>> g_swallow;
+SaidOnce::Answer g_lastAnswer;
+
 unsigned long long LastSpoken() { return g_lastSpoken.load(); }
+
+SaidOnce::Answer LastAnswer() {
+	std::lock_guard<std::mutex> lock(g_swallowMutex);
+	return g_lastAnswer;
+}
 
 std::optional<bool> Speaking() {
 	if (!g_available || g_tells.load() != 1) return std::nullopt;
@@ -445,9 +454,6 @@ std::optional<bool> Speaking() {
 }
 
 int TellsSpeaking() { return g_tells.load(); }
-
-std::mutex g_swallowMutex;
-std::vector<std::pair<std::string, unsigned long long>> g_swallow;
 
 void LogTo(const D2RL::PluginContext* context) { g_log = context; }
 
@@ -471,6 +477,7 @@ void Deliver(SpeechQueue::Phrase phrase) {
 			if (const auto* log = g_log.load()) AsyncLog::InfoF(log, "[speech] held back: %s", text.c_str());
 			return;
 		}
+		if (phrase.interrupt && !phrase.news) g_lastAnswer = {text, now};
 	}
 	g_lastSpoken = now;
 	const auto log = [context = g_log.load(), news = phrase.news, kind = phrase.kind, text](bool interrupt) {

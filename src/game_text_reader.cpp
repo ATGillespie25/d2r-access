@@ -213,7 +213,9 @@ bool Tick(const D2RL::PluginContext* context) {
 	if (!g_inGame) InteractionReader::TickFrontEnd(context);
 	if (!g_inGame || !enabled || !NativeWidgets::SupportsTree()) return false;
 	const uint64_t now = GetTickCount64();
-	if (now - g_lastPoll < PollMs) return g_ownedFocus || g_interactionFocus;
+	// Between two polls a menu may have opened: a control the next one reads is not the focus reader's to
+	// name first ("Return to Game, button", then "Return to Game" 17 ms later, 2026-12-27).
+	if (now - g_lastPoll < PollMs) return g_ownedFocus || g_interactionFocus || InteractionReader::HandlesFocus(NativeUi::CurrentFocus());
 	g_lastPoll = now;
 	const NativeMemory::ReadScope readScope;
 	const NativeUi::Focus focus = NativeUi::CurrentFocus();

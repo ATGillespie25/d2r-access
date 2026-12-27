@@ -50,7 +50,7 @@ struct Table {
 	const char* panelOpened;   // %s = panel title
 	const char* panelClosed;   // %s = panel title
 	const char* panelToggled;  // %s = panel title
-	const char* navigation;    // %s = destination screen
+	const char* loading;       // a game is being joined
 	const char* valueChanged;  // %s = label, %s = value
 	const char* orificeInsert; // the Orifice's confirm button: the staff goes in, nothing is imbued
 	const char* roleButton;
@@ -730,7 +730,7 @@ struct Table {
 // guard below and the tests that compare translations against English use it.
 template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) {
 	const char* const singles[] = {
-		t.pluginLoaded, t.screenReaderMissing, t.panelOpened, t.panelClosed, t.panelToggled, t.navigation,
+		t.pluginLoaded, t.screenReaderMissing, t.panelOpened, t.panelClosed, t.panelToggled, t.loading,
 		t.valueChanged, t.orificeInsert, t.roleButton, t.roleCheckbox, t.roleDropdown, t.roleSlider, t.roleTextField, t.roleTabs,
 		t.roleList, t.categories, t.expanded, t.collapsed, t.selected, t.checked, t.unchecked, t.optionIndex, t.resolution, t.characterLevel,
 		t.unavailable, t.modalConfirmHint, t.modalDismissHint, t.dialogueMenu, t.gameTextEnabled,

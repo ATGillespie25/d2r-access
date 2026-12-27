@@ -1,0 +1,35 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <string_view>
+
+// Two readers can come upon one name within a few updates of each other: the cursor and the game's own message,
+// the focus's reader and the cursor that lands where the focus already is. The second to come leaves the name out.
+// Pure; ScreenReader::LastAnswer gives what was said last.
+namespace D2RAccess::SaidOnce {
+struct Answer { std::string text; uint64_t at = 0; };
+
+// MEASURED 2026-12-27: 0 to 35 ms between two readers, 168 before the cursor landed on a menu that had opened.
+// Policy: the time a place may go unnamed (MenuCursorService's SilenceMs), too short to ask twice in.
+inline constexpr uint64_t WindowMs = 450;
+
+// Whether `words` are `name`, or begin with it and go on to its role or state: "Return to Game, button".
+constexpr bool Leads(std::string_view words, std::string_view name) {
+	return !name.empty() && words.starts_with(name)
+		&& (words.size() == name.size() || std::string_view(",.\r\n").find(words[name.size()]) != std::string_view::npos);
+}
+constexpr bool Covers(std::string_view said, uint64_t at, std::string_view name, uint64_t now) {
+	return at && now - at <= WindowMs && Leads(said, name);
+}
+inline bool Covers(const Answer& last, std::string_view name, uint64_t now) { return Covers(last.text, last.at, name, now); }
+
+// A tooltip without the heading that only repeats the control's name: "Hardcore", then what it means.
+constexpr std::string_view WithoutHeading(std::string_view tooltip, std::string_view name) {
+	if (name.empty() || !tooltip.starts_with(name)) return tooltip;
+	const std::string_view rest = tooltip.substr(name.size());
+	if (!rest.empty() && rest.front() != '\r' && rest.front() != '\n') return tooltip;
+	const size_t text = rest.find_first_not_of("\r\n ");
+	return text == std::string_view::npos ? std::string_view{} : rest.substr(text);
+}
+}

@@ -10,7 +10,7 @@ inline constexpr Table enUS {
 	.panelOpened         = "%s",
 	.panelClosed         = "%s closed",
 	.panelToggled        = "%s",
-	.navigation          = "going to %s",
+	.loading             = "Loading",
 	.valueChanged        = "%s: %s",
 	.orificeInsert       = "Insert the staff",
 	.roleButton          = "button",

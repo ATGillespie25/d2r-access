@@ -10,6 +10,8 @@
 #include "localization.h"
 #include "panel_state.h"
 #include "death_place_service.h"
+#include "said_once.h"
+#include "screen_change.h"
 #include "screen_reader.h"
 #include "code_dump.h"
 #include "control_hints.h"
@@ -62,7 +64,6 @@ constexpr const char* MoviePlayCommand  = "Play";
 constexpr const char* CinematicsTarget  = "Cinematics";
 constexpr const char* MovieDoneCommand  = "MovieComplete";
 constexpr const char* VideosPlayCommand = "Play"; // the Videos list, its index as text
-constexpr const char* NavigationCommandPrefix  = "To";
 
 // Screens that carry a selection in the message text itself
 // ("CharacterCreate:Hover:Barbarian"); the text doubles as a string-table key.
@@ -194,6 +195,7 @@ const D2RL::PluginContext*         g_context = nullptr;
 D2RL::SharedEvents::ListenerHandle g_handle  = D2RL::SharedEvents::InvalidHandle;
 bool                               g_trace   = true;
 std::string                        g_lastSelection;
+ScreenChange::Watch                g_screenChange;
 
 const char* Safe(const char* text) {
 	return text != nullptr ? text : "";
@@ -312,14 +314,8 @@ void AnnouncePanel(const D2RL::SharedEvents::UiMessageEvent& event) {
 
 constexpr const char* FrontEndReadyCommand = "ToFrontEnd";
 
-// "ToCharacterSelect" -> "CharacterSelect".
 void AnnounceNavigation(const D2RL::SharedEvents::UiMessageEvent& event) {
-	const char*  destination  = event.command;
-	const size_t prefixLength = std::strlen(NavigationCommandPrefix);
-	if (std::strncmp(destination, NavigationCommandPrefix, prefixLength) == 0) {
-		destination += prefixLength;
-	}
-	Say(Strings::Current().navigation, destination, true);
+	if (g_screenChange.Note(event.command, GetTickCount64()) == ScreenChange::Word::Loading) Say("%s", Strings::Current().loading, true);
 }
 
 // Hover/Select messages name the hovered item; speak it once per change.
@@ -333,7 +329,8 @@ void AnnounceSelection(const D2RL::SharedEvents::UiMessageEvent& event) {
 	if (label.empty()) {
 		label = item;
 	}
-	ScreenReader::Speak(label, true);
+	// The keyboard's cursor names the class it lands on, and the game's message for it comes right behind.
+	if (!SaidOnce::Covers(ScreenReader::LastAnswer(), label, GetTickCount64())) ScreenReader::Speak(label, true);
 	for (const ClassDescription& entry : ClassDescriptions) {
 		if (item == entry.classKey) {
 			if (const std::string description = Localization::Text(entry.descriptionKey); !description.empty()) {

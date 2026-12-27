@@ -261,6 +261,13 @@ Chosen 2026-12-26, while building it. All unratified.
 23. A held jump key steps once, rather than at a pace a listener can follow: one press, one answer, and a tap is never
     made to wait for the pace.
 
+Chosen 2026-12-27, from the first run in the game. Unratified.
+
+24. A screen change says nothing, since each screen names itself; joining a game is "Loading", as its area is named only seconds later.
+25. The list of skills opens with the hand in the game's own words, "Right Mouse-Button Skill", then the skill and its key. The game's hint about F1 to
+    F8 is said only when our own keys can't assign.
+26. The tutorial's question waits until the reader is silent, 10 seconds at most, so that the arrival is heard first.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -369,6 +376,7 @@ for anything but the target, buffs renewing.
 
 - A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`.
 - Moving focus cuts in and speaks only what changed. A changed value speaks alone.
+- Two readers that find the same name at once say it once (`SaidOnce`): the first to come has it, the second adds only what is new.
 - Confirmations: the question, then its two keys.
 - Items: quality, name, unmet requirements, comparison. The rest by line, on request.
 - Quests: the objective's new text only.

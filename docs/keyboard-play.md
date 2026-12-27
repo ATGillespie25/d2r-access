@@ -260,7 +260,7 @@ off.
 | Does A begin the game on a character? | `[cursor] left click, twice on ListItem0`, then `CharacterSelect:SelectCharacter` in a `[ui]` line |
 | Does A choose a class? | `[cursor] left click on Paladin`, then `[cursor] class Paladin chosen after N ms; said "..."`. `was clicked and is not chosen` means the click was lost |
 | Is an "a" typed into the name by the click? | `[field] focus name="InputText" ... text="..."` when the cursor comes to the name box: the text has to be empty. See `keyboard-unbuilt.md`, item 9 |
-| Does Enter create the character? | `CharacterCreate:Create` in a `[ui]` line, then `going to Game` |
+| Does Enter create the character? | `CharacterCreate:Create` in a `[ui]` line, then "Loading" |
 | Does the pointer go where it is put? | MEASURED yes. `[cursor] the pointer did not go to ...` names a place it did not reach, and a click there is refused |
 | Does Y swap? | `[swap] the game's swap key handler: ran`, then `[weapon-swap] set=...`; `[swap] the set in use did not change in 700 ms: refused` means the game or the server said no |
 | Are the belt's rows there? | `[belt-rows] show belt: ran, shown 0 -> 1`, then `[cursor] thing Belt (BeltWidget) ... cells 4xN`, and for each move `[cursor] belt slot N; the belt takes the point for slot N`: the two numbers have to be the same |

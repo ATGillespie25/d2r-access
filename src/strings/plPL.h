@@ -10,7 +10,7 @@ inline constexpr Table plPL {
 	.panelOpened         = "%s",
 	.panelClosed         = "Zamknięto: %s",
 	.panelToggled        = "%s",
-	.navigation          = "Przejście do: %s",
+	.loading             = "Wczytywanie",
 	.valueChanged        = "%s: %s",
 	.orificeInsert       = "Włóż laskę",
 	.roleButton          = "przycisk",

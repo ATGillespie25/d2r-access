@@ -252,6 +252,9 @@ std::string ReadablePanel() {
 	return active;
 }
 
+// Two equal numbers beside each other are two values.
+bool IsNumber(const std::string& text) { return text.find_first_not_of("0123456789 +-/%.,") == std::string::npos; }
+
 void Append(std::string& phrase, const std::string& part) {
 	if (part.empty()) return;
 	if (!phrase.empty()) phrase += ", ";
@@ -402,7 +405,7 @@ void Tick(const D2RL::PluginContext* context) {
 		AsyncLog::InfoF(context, "[modal] %s is read by the keyboard's cursor", active.c_str());
 		return;
 	}
-	std::string            phrase, legends;
+	std::string            phrase, legends, before;
 	for (size_t index = 0; index < snapshot.nodes.size(); ++index) {
 		const UiText::Node& node = snapshot.nodes[index];
 		if (!Speakable(node) || UnderTabBar(snapshot, node.parent)) continue;
@@ -413,6 +416,9 @@ void Tick(const D2RL::PluginContext* context) {
 		if (node.kind == UiText::Kind::Button)
 			if (const auto glyph = LegendGlyph(snapshot, index)) text = std::string(ControllerText::Button(glyph)) + ": " + text;
 		AsyncLog::InfoF(context, "[modal] %s/%s (%s) -> \"%s\"", active.c_str(), node.name.c_str(), node.type.c_str(), text.c_str());
+		// A window's title and the button it is about can be the same words ("D2RLoader, D2RLoader", 2026-12-27).
+		if (text == before && !IsNumber(text)) continue;
+		before = text;
 		// A button legend is a control hint: held for right stick down, and
 		// spoken unasked only last, with autodetail and control tooltips on.
 		Append(node.kind == UiText::Kind::Legend ? legends : phrase, text);

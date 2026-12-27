@@ -1,5 +1,7 @@
 #pragma once
 
+#include "said_once.h"
+
 #include <D2RLPlugin/api.h>
 
 #include <cstdint>
@@ -50,6 +52,8 @@ void ForgetNews();
 // When anything was last given to Speak, as GetTickCount64 counts; 0 before
 // the first. For a reader of last resort that speaks only if no other did.
 unsigned long long LastSpoken();
+// The last phrase given to Speak or Urge to cut in, for a reader that would only say it again (said_once.h).
+SaidOnce::Answer LastAnswer();
 // Whether the screen reader is still saying what it was given: true from a Speak until the backend
 // reports silence and no news waits. Empty while the backend cannot tell (PRISM's is_speaking unsupported, as with an
 // NVDA older than its controller's third interface) or before anything was said.

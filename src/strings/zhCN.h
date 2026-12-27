@@ -10,7 +10,7 @@ inline constexpr Table zhCN {
 	.panelOpened         = "%s",
 	.panelClosed         = "%s已关闭",
 	.panelToggled        = "%s",
-	.navigation          = "前往%s",
+	.loading             = "正在加载",
 	.valueChanged        = "%s：%s",
 	.orificeInsert       = "插入法杖",
 	.roleButton          = "按钮",

@@ -81,6 +81,21 @@ int main() {
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 1, "the same panel is read once, not on every tick");
 
+	active = "LoaderWelcome";
+	tree = {};
+	Node(-1, Kind::Other, "LoaderWelcome");
+	Node(0, Kind::Text, "Title", "D2RLoader");
+	Node(0, Kind::Button, "Loader", "D2RLoader");
+	Node(0, Kind::Text, "Hint", "Use the button");
+	Node(0, Kind::Text, "Lowest", "10");
+	Node(0, Kind::Text, "Highest", "10");
+	ModalReader::Tick(nullptr);
+	Check(speech.size() == 2 && speech.back().text == "D2RLoader, Use the button, 10, 10", "the same words twice running are said once, two equal numbers twice");
+	speech.pop_back();
+	active = "SkillSelect";
+	ModalReader::Tick(nullptr);
+	Check(speech.size() == 1, "the list of skills is the hand's and the cursor's to say");
+
 	// The quest log opens with nothing focused too, and the only text on it is
 	// the act tab bar's captions (QuestLogPanelExpansionHD.json: textStrings
 	// "I" to "V"), built as the bar's Text<N> children.

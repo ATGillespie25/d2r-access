@@ -10,7 +10,7 @@ inline constexpr Table koKR {
 	.panelOpened         = "%s",
 	.panelClosed         = "%s 닫힘",
 	.panelToggled        = "%s",
-	.navigation          = "%s 화면으로 이동",
+	.loading             = "불러오는 중",
 	.valueChanged        = "%s: %s",
 	.orificeInsert       = "지팡이 꽂기",
 	.roleButton          = "버튼",

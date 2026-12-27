@@ -19,6 +19,7 @@
 #include "native_skill_navigation.h"
 #include "native_tooltips.h"
 #include "panel_state.h"
+#include "said_once.h"
 #include "screen_reader.h"
 #include "skill_list_hand.h"
 #include "speech_strings.h"
@@ -388,6 +389,11 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	// again, with the value a dropdown left or the slot as it stands now.
 	if (again) FocusTracker::Reannounce();
 	(void)Land(context, now, place);
+	// The game's own focus was there already, and its reader named the place before the cursor came.
+	if (entering && SaidOnce::Covers(ScreenReader::LastAnswer(), g_toSay, now)) {
+		g_landedAt = 0;
+		g_toSay.clear();
+	}
 }
 
 // The wheel, turned over the list until the row is in view: one notch to see how far a notch

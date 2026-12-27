@@ -144,6 +144,8 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
    `slot 0: 36 instead of -1`. Put another on Q: the new one, then "Replaced, Fire Bolt", heard to the end. If you hear "Refused", our way of assigning is
    wrong: say whether F1 works there. Then walk the list: "Assigned to Q". Assign once more and close the list with Q still down: nothing is cast.
    Restart the game: the key still casts it. The same for the left hand with Alt+A.
+   Open the list again and press Escape, once tapped and once held: the list shuts, nothing is said, and the pause menu stays shut. The log has
+   `[menu-keys] Escape: the list of skills is shut` and `ClosePanel SkillSelect`, and no `OpenPanel` of `PauseLayoutGarden`. Escape once more opens the pause menu.
 2. **A tap.** Tab to an enemy, tap Q. One cast, and no word if you had chosen it. Tap as fast as you can: each tap is one cast. The cast goes out within
    30 ms alone (2026-12-27); is there a delay you would notice in a fight?
 3. **Holding.** Hold Q: it goes on, names the next enemy after a kill, and stops when let go. With after-kill-nearest off it stops at the kill. Hold Q, then E as
@@ -212,6 +214,15 @@ Keep the log: its `[known]` lines tell what was counted and why a walk was or wa
 12. Choose an exit behind a shut door and press F: "Blocked", then the door and where it is. Press K, then F: it opens.
 13. Swing or cast in place, and press Shift+Home or F on something far while still at it. You set off when the blow is over,
     and don't hear "Blocked" on open ground. The same while being hit.
+
+## Changing screens
+
+1. Create a character and join: "Loading" once, then "Entering The Rogue Encampment" to its end, and only then the tutorial's question. In the log
+   the question's line comes after the area's by as long as your voice takes, not 1.5 seconds.
+2. On character creation, go along the classes: each name once, then its description. Hardcore: "Hardcore, checkbox, unchecked", then what it
+   means, without the word again.
+3. Open the game menu with Escape: "Return to Game" once. Save and exit, then leave the main menu with Escape: "Main menu", "Title Screen", and never
+   "going to" anything. If a change of screen is silent for longer than a second, say which.
 
 ## Speech queue
 

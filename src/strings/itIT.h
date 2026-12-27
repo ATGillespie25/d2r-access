@@ -10,7 +10,7 @@ inline constexpr Table itIT {
 	.panelOpened         = "%s",
 	.panelClosed         = "%s chiuso",
 	.panelToggled        = "%s",
-	.navigation          = "Vai a %s",
+	.loading             = "Caricamento",
 	.valueChanged        = "%s: %s",
 	.orificeInsert       = "Inserisci il bastone",
 	.roleButton          = "pulsante",

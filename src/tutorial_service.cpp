@@ -150,6 +150,9 @@ constexpr uint64_t SettleMs = 4000, ListenMs = 8000;
 // In a fight speech may never pause that long: a message waits PatienceMs at most, then goes in
 // line behind it (a tester, 2026-10-21: the Den's messages never came).
 constexpr uint64_t ArrivalMs = 3000;
+// The question silences the reader, so it waits for the arrival to be said to its end ("Entering The Rogue
+// Encampment", cut off 1.5 s in, 2026-12-27). Of a reader that can't tell, this long after it was given.
+constexpr uint64_t UntoldMs = 3000;
 using SpeechPriority::QuietMs, SpeechPriority::PatienceMs, SpeechPriority::MsPerCharacter;
 // What the tutorial says lasts until the screen reader says it is over (ScreenReader::Speaking:
 // NVDA's controller tells, through PRISM); a reader that cannot tell is guessed at MsPerCharacter,
@@ -526,7 +529,8 @@ void Question(uint64_t now) {
 	switch (g_ask) {
 	case Asking::None: return;
 	case Asking::Waiting:
-		if (now < g_askDue || !RadarUi::InPlay() || !g_pause.Due(now, ScreenReader::LastSpoken())) return;
+		if (now < g_askDue || !RadarUi::InPlay() || !g_pause.Due(now, ScreenReader::LastSpoken(), nullptr,
+			ScreenReader::Speaking().value_or(now - ScreenReader::LastSpoken() < UntoldMs))) return;
 		g_pause.heldSince = 0;
 		TutorialOffer::Open(Render(Texts().offer));
 		g_ask = Asking::Open;
