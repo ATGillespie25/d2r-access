@@ -152,6 +152,7 @@ the order of each update) over five parts, each the owner of its own state:
 | File | Job |
 | --- | --- |
 | `menu_model` | reads the open menu into places, where each is drawn and what it is called |
+| `dialog_answer` | whether Enter over a dialog is the cursor's, and what it answers with |
 | `menu_links` | the steps of the arrows laid down for one screen: character creation, the skill tree's tabs |
 | `menu_cursor_service` | the cursor on it: stepping, landing, scrolling to a row, saying a place no reader said |
 | `menu_controls` | sees a value's step and a class's choice through over later updates |

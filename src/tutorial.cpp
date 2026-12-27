@@ -236,7 +236,7 @@ Offer::Reply Offer::Feed(Press press, uint64_t now) {
 	if (press != Press::Other && !m_first) {
 		m_first = press;
 		m_at = now;
-		return Reply::None;
+		return Reply::OnceMore;
 	}
 	const bool twice = m_first == press && press != Press::Other;
 	m_first.reset();

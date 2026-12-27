@@ -126,15 +126,21 @@ private:
 inline constexpr uint64_t ChimeMs = 600;
 
 // The question before a new character's tutorial (the user, 2026-11-02): two presses of one answer
-// within `window` give it; one press alone, two different ones, or anything else ask it again.
+// within `window` give it, the first saying what the second will do; one press alone, two different ones, or
+// anything else ask it again.
 class Offer {
 public:
 	enum class Press : uint8_t { Yes, No, Never, Other };
-	enum class Reply : uint8_t { None, Yes, No, Never, Again };
+	// Once more: the first press of an answer, which Pending names.
+	enum class Reply : uint8_t { None, Yes, No, Never, Again, OnceMore };
+	// Policy: two presses 830 ms apart were too far apart at the system's double-click time (2026-12-27), and what the
+	// second will do has to be heard before it. As long as Shift+O's second press gets.
+	static constexpr uint64_t WindowMs = 3000;
 	void Start(uint64_t window) { m_window = window; m_first.reset(); }
 	Reply Feed(Press press, uint64_t now);
 	// Again once a first press has waited out the window alone.
 	Reply Tick(uint64_t now);
+	std::optional<Press> Pending() const { return m_first; }
 
 private:
 	uint64_t m_window = 0, m_at = 0;
