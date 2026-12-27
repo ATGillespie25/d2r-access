@@ -40,7 +40,8 @@ constexpr const char* WaysOut[] = {"Close", "CloseButton", "Cancel", "CancelButt
 constexpr std::string_view ScrollView = "ScrollViewWidget", ListView = "ListWidget", ScrollBar = "ScrollControllerWidget";
 constexpr std::string_view NotLists[] = {"DropdownListWidget", "ChatListWidget"}; // a control and a log, whatever they are called
 constexpr std::string_view Shade = "RectangleWidget", Catcher = "ClickCatcherWidget";
-static_assert(EnterClicks("CharacterDifficultyModal") && EnterClicks(LoaderTutorial) && !EnterClicks("MainMenuPanel"));
+static_assert(EnterClicks("CharacterDifficultyModal") && EnterClicks(LoaderTutorial)
+	&& EnterClicks("D2RLoaderTutorialPanel ") && !EnterClicks("MainMenuPanel"));
 // The list of mercenaries to hire, and the NPC's dialogue it is opened from.
 constexpr std::string_view HirePanel = "HireMenuPanel", NpcDialog = "NpcDialogPanel";
 
