@@ -2,16 +2,19 @@
 
 #include "async_log.h"
 #include "battle/skill_cast.h"
+#include "cast_sign.h"
 #include "ground_item_layout.h"
 #include "layout_check.h"
 #include "native_ground_items.h"
 #include "native_memory.h"
+#include "native_status.h"
 
 #include <windows.h>
 #include <intrin.h>
 
 #include <atomic>
 #include <cmath>
+#include <utility>
 
 namespace D2RAccess::NativeActions {
 namespace {
@@ -62,6 +65,15 @@ constexpr Evidence SkillChecks[] = {
 	{0x33DB60, 48, 0xE190B1066334A726ULL}, // skills -> right skill
 	{0x33E080, 15, 0x912940B532D9CE76ULL}, // skill -> id
 };
+// How far an animation has come is its frame at unit+0x5C, of the frames at +0x64, by the speed at +0x68 a step. One
+// played as a sequence, its pointer at +0x40, counts down +0x64 by the speed at +0x54 instead. READ, 3.4.95041.
+constexpr size_t UnitSequence = 0x40, UnitSequenceSpeed = 0x54, UnitFrame = 0x5C, UnitFrames = 0x64, UnitFrameSpeed = 0x68;
+constexpr Evidence LengthChecks[] = {
+	{0x34C880, 1022, 0xECBA7CC10F354AECULL}, // begins an animation
+	{0x34D900, 143, 0xF72AA777D6970A9ULL},   // begins a sequence
+	{0x34D650, 91, 0x9CA238196A8DB57DULL},   // one step of an animation
+	{0x34F500, 52, 0x8B811EEA6E2004DEULL},   // whether it is over
+};
 
 // Whatever the game returns is handed back untouched: the hook stands between it and its callers.
 using CommandFn = uintptr_t(*)(uint32_t, uintptr_t, int32_t, int32_t);
@@ -71,6 +83,7 @@ uintptr_t g_base = 0;
 CommandFn g_command = nullptr;  // the game's function, past our own hook when there is one
 CommandFn g_original = nullptr; // the hook's way on
 bool g_skills = false;
+bool g_lengths = false;
 PlayerEventFn g_playerEvent = nullptr; // null: a stop goes without the game's step out of the walk
 std::atomic<bool> g_logging{true};
 std::atomic<uint32_t> g_uiThread{0};
@@ -79,6 +92,36 @@ uint64_t g_repeats = 0; // commands of the same number since the last line
 uint32_t g_ownOp = ~0U;  // our own last command, and when it was last logged
 uint64_t g_ownLog = 0;
 constexpr uint64_t OwnLogMs = 1000;
+SkillOrders g_orders;
+
+CastSign::Around LookAt(uintptr_t player) noexcept {
+	CastSign::Around look{.count = NativeStatus::SkillOrders()};
+	(void)NativeMemory::Peek(player + GroundItemLayout::UnitMode, look.mode);
+	return look;
+}
+
+uint64_t LengthOf(uintptr_t player) noexcept {
+	using NativeMemory::Peek;
+	uintptr_t sequence = 0;
+	CastSign::Animation animation;
+	if (!g_lengths || !Peek(player + UnitSequence, sequence) || !Peek(player + UnitFrames, animation.frames)) return 0;
+	int16_t speed = 0;
+	if (sequence ? !Peek(player + UnitSequenceSpeed, animation.speed)
+		: !Peek(player + UnitFrame, animation.frame) || !Peek(player + UnitFrameSpeed, speed)) return 0;
+	if (!sequence) animation.speed = speed;
+	return CastSign::LengthMs(animation);
+}
+
+// Notes what the game made of a skill order. Of a run of refusals, which a held button makes every frame, one has a line.
+void Judge(uint32_t op, uintptr_t player, const CastSign::Around& before) noexcept {
+	const CastSign::Around after = LookAt(player);
+	const bool taken = CastSign::Taken(before, after), wasTaken = std::exchange(g_orders.last, taken);
+	g_orders.lengthMs = taken ? LengthOf(player) : 0;
+	g_orders.taken += taken;
+	if (g_logging.load() && (taken || wasTaken))
+		AsyncLog::InfoF(g_context, "[actions] skill order 0x%02X: taken=%d count %d -> %d mode %u -> %u, %llu ms long", op, taken ? 1 : 0,
+			before.count.value_or(-1), after.count.value_or(-1), before.mode, after.mode, static_cast<unsigned long long>(g_orders.lengthMs));
+}
 
 // Our own commands, one line a second for as long as the command stays the
 // same: a walk gives its orders several times a second.
@@ -107,7 +150,11 @@ uintptr_t Observe(uint32_t op, uintptr_t player, int32_t a, int32_t b) {
 		}
 		++g_repeats;
 	}
-	return g_original(op, player, a, b);
+	if (!CastSign::IsSkillOrder(op)) return g_original(op, player, a, b);
+	const auto before = LookAt(player);
+	const auto answer = g_original(op, player, a, b);
+	Judge(op, player, before);
+	return answer;
 }
 
 bool Call(uint32_t op, int32_t a, int32_t b, const char* what) noexcept {
@@ -115,6 +162,8 @@ bool Call(uint32_t op, int32_t a, int32_t b, const char* what) noexcept {
 	g_uiThread = GetCurrentThreadId();
 	uintptr_t player = 0, tables = 0;
 	if (!NativeGroundItems::RuntimeRoots(player, tables) || !player) return false;
+	const bool skill = CastSign::IsSkillOrder(op);
+	const auto before = skill ? LookAt(player) : CastSign::Around{};
 	__try {
 		g_command(op, player, a, b);
 	} __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -122,6 +171,8 @@ bool Call(uint32_t op, int32_t a, int32_t b, const char* what) noexcept {
 		g_command = nullptr;
 		return false;
 	}
+	// g_command goes past our hook, so nothing is judged twice.
+	if (skill) Judge(op, player, before);
 	if (LogOwn(op)) AsyncLog::InfoF(g_context, "[actions] %s: command 0x%02X a=%d b=%d", what, op, a, b);
 	return true;
 }
@@ -140,6 +191,7 @@ bool Initialize(const D2RL::PluginContext* context, bool hooks) {
 	g_skills = LayoutCheck::Verify(context, context->exeBase, SkillChecks, "actions", "the selected skill cannot be read");
 	if (LayoutCheck::Verify(context, context->exeBase, StopChecks, "actions", "a stop goes without the game's step out of the walk"))
 		g_playerEvent = reinterpret_cast<PlayerEventFn>(g_base + PlayerEventRva);
+	g_lengths = LayoutCheck::Verify(context, context->exeBase, LengthChecks, "actions", "how long a cast takes is not known");
 	if (hooks && context->InstallInlineHook(CommandRva, CommandPrefix, sizeof(CommandPrefix), &Observe, &g_original) && g_original) {
 		g_command = g_original;
 		AsyncLog::Info(context, "[actions] Verified; the game's own commands are logged.");
@@ -222,6 +274,8 @@ MoveState ReadMoveState() {
 	state.read = true;
 	return state;
 }
+
+SkillOrders Skills() { return g_orders; }
 
 int SelectedSkill(Hand hand) {
 	using NativeMemory::Peek;

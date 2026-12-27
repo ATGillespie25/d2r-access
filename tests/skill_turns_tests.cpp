@@ -66,7 +66,7 @@ void Gates() {
 	CastGate::Gate gate;
 	gate.Tick(true, 100);
 	Check(!gate.Shut(), "a character who acts without a cast of ours holds nobody up");
-	gate.Sent(1000);
+	gate.Sent(1000, 0);
 	gate.Tick(false, 1100);
 	Check(gate.Shut(), "a cast on its way is waited for");
 	gate.Tick(true, 1200);
@@ -74,7 +74,7 @@ void Gates() {
 	Check(gate.Shut(), "and one under way, however long");
 	gate.Tick(false, 2016);
 	Check(!gate.Shut(), "the moment it is over the character may move");
-	gate.Sent(3000);
+	gate.Sent(3000, 0);
 	gate.Tick(false, 3000 + CastGate::UnseenMs - 1);
 	Check(gate.Shut(), "one of which nothing shows");
 	gate.Tick(false, 3000 + CastGate::UnseenMs);

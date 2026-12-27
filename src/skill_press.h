@@ -36,6 +36,7 @@ struct Now {
 	bool acting = false, busy = false, dead = false; // GroundItemLayout, by the character's mode
 	bool still = false;                              // standing with nothing to do: neither walking nor being hit
 	Position heading{};                              // the world way the held arrows point, zero for none
+	uint64_t taken = 0;                              // how many skill orders the game has taken so far
 };
 
 // Who has the character.
@@ -74,6 +75,7 @@ public:
 	virtual void EndFight(const char* why, bool halt) = 0;
 	virtual void Release() = 0;     // the key of the fight came up
 	virtual uint64_t Strikes() = 0; // how many blows and casts were given outside of Give
+	virtual uint64_t CastMs() = 0;  // how long the cast or blow given last takes, 0 when that is not known
 	virtual void Counted() = 0;     // a press has cast
 	virtual unsigned Refusals() = 0; // how many times the player heard "Refused" for a cast that did not show
 	virtual bool TakeStill() = 0;    // the same of a hop, once
@@ -152,6 +154,7 @@ private:
 	std::optional<Waiting> waiting_;
 	Now now_;
 	uint64_t last_ = 0;            // the update before this one
+	bool took_ = false;            // the game has taken a skill order since that one
 	bool cut_ = false;             // a key that walks took the character from a held one, and has yet to give it back
 	std::optional<uint64_t> seen_; // how many of Game::Strikes the gate has heard of
 	std::optional<Hand> listed_;

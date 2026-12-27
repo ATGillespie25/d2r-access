@@ -10,17 +10,19 @@ inline constexpr uint64_t UnseenMs = 300;
 
 class Gate {
 public:
-	void Sent(uint64_t now) { waits_ = true; begun_ = false; sent_ = now; }
-	// Every update. `acting`: the character is in the middle of a blow or a cast.
+	// `length`: how long the cast takes, 0 when that is not known.
+	void Sent(uint64_t now, uint64_t length) { waits_ = true; begun_ = false; sent_ = now; length_ = length; }
+	// Every update. `acting`: the character is in the middle of a blow or a cast. That it no longer shows one ends
+	// nothing before its time: the game stops showing a cast long before it takes the next.
 	void Tick(bool acting, uint64_t now) {
 		if (!waits_) return;
 		if (acting) begun_ = true;
-		else if (begun_ || now - sent_ >= UnseenMs) waits_ = false;
+		else if (length_ ? now - sent_ >= length_ : begun_ || now - sent_ >= UnseenMs) waits_ = false;
 	}
 	bool Shut() const { return waits_; }
 	void Clear() { *this = {}; }
 private:
 	bool waits_ = false, begun_ = false;
-	uint64_t sent_ = 0;
+	uint64_t sent_ = 0, length_ = 0;
 };
 }

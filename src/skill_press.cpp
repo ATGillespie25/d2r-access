@@ -13,6 +13,7 @@ const char* Name(Hand hand) { return hand == Hand::Left ? "left" : "right"; }
 }
 
 void Presses::Look(const Now& now, const Play::Requests& requests) {
+	took_ = now.taken != now_.taken;
 	last_ = std::exchange(now_, now).ms;
 	restore_.See(now.ms, now.secondSet, now.hands);
 	for (int slot = 0; slot < Play::SkillSlots; ++slot) turns_.Look(slot, requests.Held(Play::SkillOf(slot)));
@@ -20,7 +21,7 @@ void Presses::Look(const Now& now, const Play::Requests& requests) {
 
 // `ours`: by the press under way. The act key's blow is no skill key's.
 void Presses::Given(Game& game, bool ours) {
-	gate_.Sent(now_.ms);
+	gate_.Sent(now_.ms, game.CastMs());
 	restore_.Cast(now_.ms);
 	if (!ours) return;
 	game.Counted();
@@ -140,7 +141,7 @@ bool Presses::LostItsWay() const {
 // Out of mana, say: repeats go out and the character only stands there. Of the first cast ActWatch tells, and of a hop
 // TeleportProbe, by where it landed.
 bool Presses::RunsDry() {
-	if (now_.acting) press_.dry = 0;
+	if (now_.acting || took_) press_.dry = 0;
 	else if (now_.still && press_.given > 1 && now_.ms - press_.sent < SentMs) press_.dry += now_.ms - last_;
 	return press_.dry >= DryMs;
 }

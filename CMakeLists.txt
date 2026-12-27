@@ -852,6 +852,8 @@ if(BUILD_TESTING)
 	# What came of an order given to the game, by the signs read of it.
 	d2r_test(act-outcome-tests tests/act_outcome_tests.cpp src/act_outcome.cpp)
 	add_test(NAME act-outcome COMMAND act-outcome-tests)
+	d2r_test(cast-sign-tests tests/cast_sign_tests.cpp)
+	add_test(NAME cast-sign COMMAND cast-sign-tests)
 	d2r_test(steer-keys-tests tests/steer_keys_tests.cpp)
 	add_test(NAME steer-keys COMMAND steer-keys-tests)
 	# What a held W or S keeps between updates, sequence by sequence.

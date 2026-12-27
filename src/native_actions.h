@@ -37,6 +37,11 @@ bool SkillHere(Hand hand);
 // `stationary` is Shift held: the game's own stand-still unit command, which
 // does not walk up to the unit.
 bool SkillOn(Hand hand, Unit type, uint32_t id, bool stationary = false);
+// What came of the skill orders at once, ours and, with the hook in place, the game's own: how many the game took, whether
+// it took the last one, and how long that one's cast or blow takes, 0 when that is not known. One it does not take it
+// refused by its rules: no mana, a cooldown, a town. One it takes the server may still drop, in the middle of another.
+struct SkillOrders { uint64_t taken = 0; bool last = false; uint64_t lengthMs = 0; };
+SkillOrders Skills();
 // Talk to, open, take or use: the command the game sends for that kind of
 // unit. The game refuses one that is too far, so the caller walks up first.
 bool Interact(Unit type, uint32_t id);

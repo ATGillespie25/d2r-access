@@ -136,8 +136,10 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
 - **Does the hand change at once, or when the server answers?** Alone it is at once: `waited=15` and `16`, 2026-12-27. As a guest, tap Q for a skill no hand holds. In its `[skill-key]` line `waited=` is
   about one update, 16 ms, if at once, and about the connection's round trip if not. If a hand is seen to change, change back and change again
   ("the hand holds 99 instead of 36"), say so: that needs more work.
-- **Is a skill taken in the middle of a cast?** Tap Q, then E while the first cast is still in the air. If E is "Refused", or its `waited=` is as long
-  as the rest of the cast, the game takes none meanwhile.
+- **Is the length we work out for a cast the server's too?** It takes none in the middle of one (2026-12-27). Tap Q twice, and Q then R, each about 200 ms apart, ten times:
+  the mana must fall for every tap. In the log each has `[actions] skill order ... taken=1 count 7 -> 8 ... 520 ms long`, the second at least
+  that long after the first. If a second one costs no mana, the time is too short; if you hear a gap, too long. If `count` never changes, or the length is 0,
+  the reading is wrong. Then the same with other skills, with a blow, and with gear that casts faster.
 
 1. **Assigning,** with a new character, whose slots are empty. Press Alt+S: "Right Mouse-Button Skill", then the first skill's name alone, without its damage or
    anything about F1. Walk to a skill and press Shift+Q. You hear "Fire Bolt, Q", once. The log has `[skill-assign] slot=0 skill=36 had=0 taken=1` and
@@ -165,6 +167,7 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
 10. **When it can't be.** Cast with no mana and in town: "Refused" once, within about a second. With nobody about: "No enemies".
     Tap an attack with nobody about while something else is being said: "No enemies" cuts in.
     Hold an attack until the mana is gone: "Refused" once, and the arrows walk again. The same with a corpse skill. "Refused" while mana is left is a bug.
+    A cast the game won't take has `taken=0` in its `skill order` line.
 11. **Under blows.** Let several enemies hit you and tap the key. The cast must still come. "Refused" here is a bug.
 12. **Quick Cast on,** press F1 with nobody about: "No enemies", and no cast is heard. Kill with a quick cast, and with poison: "Dead" as it happens.
 13. **Dying** with a skill key held: after coming back nothing is cast until you press again.
