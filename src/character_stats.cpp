@@ -19,6 +19,10 @@ constexpr std::string_view HirelingPanel = "HirelingInventoryPanel";
 // focusable child called Tooltip, which is where the controller stops.
 constexpr std::string_view TitleSuffix = "Title";
 constexpr std::string_view FocusChild = "Tooltip";
+// The sheet's own heading ends like a row's label and has no value (MEASURED 2026-12-27, "Character").
+constexpr std::string_view SheetHeading = "StatsPanelTitle";
+bool RowTitle(std::string_view widget) { return widget.ends_with(TitleSuffix) && widget != SheetHeading; }
+uintptr_t g_headed = 0; // see Headed
 
 // Rows whose value widget is not simply the title's stem plus a suffix, from
 // the layouts above. Everything else is resolved generically, so a row that is
@@ -63,10 +67,10 @@ std::string ChildText(uintptr_t parent, std::string_view name) {
 // The <name>Title widget the focus belongs to: the focused widget itself, or
 // its parent when the game stopped on the focusable Tooltip child.
 uintptr_t TitleOf(NativeUi::Focus focus) {
-	if (NativeWidgets::ReadName(focus.widget).ends_with(TitleSuffix)) return focus.widget;
+	if (RowTitle(NativeWidgets::ReadName(focus.widget))) return focus.widget;
 	if (NativeWidgets::ReadName(focus.widget) != FocusChild) return 0;
 	const auto parent = NativeUi::Parent(focus.widget);
-	return NativeWidgets::ReadName(parent).ends_with(TitleSuffix) ? parent : 0;
+	return RowTitle(NativeWidgets::ReadName(parent)) ? parent : 0;
 }
 
 constexpr size_t RightHand = 4, LeftHand = 5; // equipmentSlots, by the game's body locations
@@ -149,11 +153,16 @@ bool HandlesFocus(NativeUi::Focus focus, const NativeUi::Type&) {
 	return TitleOf(focus) != 0;
 }
 
+void Headed(uintptr_t panel) { g_headed = panel; }
+
 // Panel name plus who the character is, so entering the panel says both once.
 std::string Identity(uintptr_t panel) {
 	const auto panelName = NativeWidgets::ReadName(panel);
-	std::string result = Localization::Text(panelName == HirelingPanel ? "MiniPanelHireinv" : "minipanelchar");
-	Append(result, ChildText(panel, "CharacterName"));
+	std::string result;
+	if (panel != g_headed) {
+		result = Localization::Text(panelName == HirelingPanel ? "MiniPanelHireinv" : "minipanelchar");
+		Append(result, ChildText(panel, "CharacterName"));
+	}
 	Append(result, panelName == HirelingPanel ? ChildText(panel, "HireTypeText") : LevelAndClass(panel));
 	return result;
 }
@@ -214,7 +223,7 @@ std::vector<Line> Rows(uintptr_t panel) {
 	for (const auto& node : snapshot.nodes) {
 		const auto text = UiText::Clean(node.text);
 		if (text.empty()) continue;
-		if (std::string_view(node.name).ends_with(TitleSuffix)) {
+		if (RowTitle(node.name)) {
 			const auto grandparent = [&]() -> std::string_view {
 				if (node.parent < 0) return {};
 				const int up = snapshot.nodes[static_cast<size_t>(node.parent)].parent;
@@ -253,7 +262,7 @@ std::string Points(uintptr_t panel) {
 
 bool LabelRow(uintptr_t widget, uintptr_t panel) {
 	if (!widget || !SupportedPanel(NativeWidgets::ReadName(panel))) return false;
-	return NativeWidgets::ReadName(widget).ends_with(TitleSuffix) && !NativeWidgets::FindChild(widget, FocusChild) && !Text(widget).empty();
+	return RowTitle(NativeWidgets::ReadName(widget)) && !NativeWidgets::FindChild(widget, FocusChild) && !Text(widget).empty();
 }
 std::string SkillChoices(uintptr_t panel) { return ChildText(panel, "SkillCounter"); }
 

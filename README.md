@@ -227,7 +227,7 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
   assistance* in the settings list lists everything the game has loaded
   ([exploration mode](docs/beacon.md#exploration-mode), [exploration](docs/exploration.md)).
 - A new exit, waypoint or quest object found on the map plays a discovery sound and is named: "Found,
-  Crypt".
+  Crypt". What every town has is not.
 - Town portals are listed by owner ("TankMan's portal") and say where they lead ([portals](docs/portals.md)).
 
 Directions are the arrow keys: "Akara, up right, 12" is where the up and right arrows held together
@@ -260,8 +260,9 @@ pause the game and when the window loses focus. Each family has its own switch a
 - **Quest objects** ([quest objects](docs/quest-objects.md)): quest items and mechanisms (the Tree
   of Inifuss, the Cairn Stones, the Horadric Staff orifice, the Compelling Orb, the Hellforge,
   Frozen Anya, the Chaos Sanctuary seals...) loop until used. Shrines and wells loop too.
-- **NPCs and enemies** ([entity cues](docs/entity-cues.md)): soft pulses locate the nearest NPC
-  and up to three enemies, with bosses, elites and ranged enemies given priority. A rising ping
+- **NPCs and enemies** ([entity cues](docs/entity-cues.md)): soft pulses locate up to six
+  enemies, with bosses, elites and ranged enemies given priority. The nearest townsperson or other player can
+  have one too, off by default. A rising ping
   says an enemy is within melee reach by the game's own rule ([attack reach](docs/attack-reach.md)),
   and a short beep says the game's target landed on an enemy ([crosshair](docs/crosshair.md)).
 - A Necromancer hears a bone rattle toward usable corpses; so does a Warlock while one of their summoned demons is hurt, for Engorge.

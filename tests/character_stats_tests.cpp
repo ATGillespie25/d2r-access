@@ -165,6 +165,9 @@ int main() {
 	Check(strength.option == "Fuerza. 30", "an attribute row reads its label and its live value");
 	Check(strength.body == "Personaje. Ulfr. Bárbaro. Nivel 7",
 		"the panel name and who the character is travel in the body, so they are spoken once on entering");
+	CharacterStats::Headed(Panel);
+	Check(CharacterStats::Read(On(11), {}).body == "Bárbaro. Nivel 7", "the title and name said as the panel opened are not said again with its first row");
+	CharacterStats::Headed(0);
 	Check(strength.focusKey == "11" && strength.context == "CharacterStatsPanel", "each row is its own focus identity");
 
 	Check(CharacterStats::Read(On(21), {}).option == "Vida. 45 de 120", "life reads as current out of maximum");
@@ -398,6 +401,7 @@ int main() {
 	Add(31, "Damage");
 	Add(32, "DamageStat", "9 a 17", 31);
 	Check(CharacterStats::HandlesFocus(On(10), {}), "a hireling stat title uses the shared row reader");
+	CharacterStatsReader::Reset();
 	const auto hirelingLife = CharacterStats::Read(On(10), {});
 	Check(hirelingLife.option == "Vida. 93", "hireling life uses the value name from its layout");
 	Check(hirelingLife.body == "Mercenario. Emilio. Nivel 12 Lancero",
@@ -472,6 +476,10 @@ int main() {
 	Add(21, "UnusedPointsText", "Puntos de estad. restantes");
 	Check(CharacterStats::Points(Panel) == "5. Puntos de estad. restantes" && CharacterStats::HasPoints(CharacterStats::Points(Panel)),
 		"the legacy sheet's points are its count and its label");
+	Add(22, "StatsPanelTitle", "Personaje");
+	const auto headed = CharacterStats::Lines(Panel);
+	Check(!CharacterStats::LabelRow(22, Panel) && !CharacterStats::HandlesFocus(On(22), {})
+		&& std::find(headed.begin(), headed.end(), "Personaje") == headed.end(), "the sheet's own heading is no row");
 	Add(11, "Tooltip", "", 10);
 	Check(!CharacterStats::LabelRow(10, Panel), "a label the game stops on already is left to that stop");
 	Passed();

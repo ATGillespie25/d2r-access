@@ -94,6 +94,9 @@ std::vector<Place> Reachable(std::span<const Target> targets, const Place& from,
 // step back returns. A place that does not lead back to where the menu is
 // entered is given a step to the nearest place that does.
 std::vector<Link> Mend(std::span<const Target> targets);
+// The steps left and right between things that make one row, whatever else is nearer. `row` is in order
+// from the left; a 0 in it is a thing the menu lacks now.
+std::vector<Link> Row(std::span<const uintptr_t> row);
 // Tab's list: the things listed, panel by panel from the left, each panel in reading order
 // (rows top first, a row left first) and a grid's items in reading order (the tester, 2026-12-06).
 std::vector<Place> List(std::span<const Target> targets);

@@ -161,7 +161,8 @@ their own and share `NameStr` id 5382, which `local/lng/strings/ui.json` resolve
 real units — `act2guard1`/`rogue1`/`rogue3` are `npc`+`killable` yet unnamed, while real NPCs (Akara,
 Charsi…) are `npc`+`interact`. `ReadMonster` now resolves the key once via `Localization::Text`
 (`EntityLayout::PlaceholderNameKey` = `"dummy"`) and drops any unit whose resolved display name
-matches it, so one guard covers every announce path.
+matches it, so one guard covers every announce path. Since 2026-12-27 a friendly row must also have
+`interact`, which the click core tests at `0x102951` (`EntityLayout::Talks`).
 
 `MonStats2` row = `0x975B0(bank, classId)` — it reads `monstats[0x4C]` (int16 `MonStatsEx` index)
 and indexes `bank+0xF98` / count `bank+0xFA0`, stride **0x128**. Needed only for the animation-mode

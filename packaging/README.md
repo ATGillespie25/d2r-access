@@ -306,6 +306,7 @@ The in-game switches are in the Ctrl+S list (BACK+RB on the controller), in grou
 - **Route legs** (Navigation, on): turn it off and a route says only its target and its whole length, without the legs ("right, 11; then ...").
 - **Passages by the map's sides** (Navigation, on): the room's exit line by the room's walls, up, right, down and left. Off, each passage is told by its direction from you.
 - **Enemy class sounds:** layered (the default) or classic. Every enemy now growls at the same pitch, so pitch only tells the top of the screen from the bottom; a champion adds a raspy buzz, a boss a metallic ring, a shaman a wail, an archer a whistle.
+- **Tap for the nearest townsperson or player** (Enemies and NPCs, off): a soft wooden tap toward them. Turn it on to find them by ear.
 - **NPC exclamation mark chime** (on): a small bell when the "!" appears over a town NPC, also when it appears while you stand near, and after its name from the scanner or the NPC announcer. The game only shows the mark within about 10 yards of the NPC.
 - **Footstep volume** (in Volumes): your own footsteps from 25 to 300 percent of the game's, in steps of 25; above 100 percent the game's step is played again on top of itself.
 - **Pan and pitch strengths** (enemies, guidance): 0 to 400 percent in steps of 25.

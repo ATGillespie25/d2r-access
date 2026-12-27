@@ -302,6 +302,20 @@ void Reach(const Steps& steps, const std::vector<Place>& all, size_t first, std:
 }
 }
 
+std::vector<Link> Row(std::span<const uintptr_t> row) {
+	std::vector<Link> links;
+	uintptr_t left = 0;
+	for (const uintptr_t widget : row) {
+		if (!widget) continue;
+		if (left) {
+			links.push_back({{left, {}, {}}, {widget, {}, {}}, Direction::Right});
+			links.push_back({{widget, {}, {}}, {left, {}, {}}, Direction::Left});
+		}
+		left = widget;
+	}
+	return links;
+}
+
 std::vector<Link> Mend(std::span<const Target> targets) {
 	std::vector<Link> links;
 	const auto all = Everything(targets);

@@ -92,6 +92,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 | Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; alone in the game: off the ground at two looks | "Picked up, Ring"; nothing for gold, whose sum is said |
 | Item another took | off the ground, and not the player's within 1 s | "Gone, Ring" |
 | Chest, shrine, door, seal, cairn stone, book | the game offers it no more, or it stands open | "Used, Chest" |
+| Shrine whose own line, "You feel healthy.", came first | the same | nothing more (`WorldLabelReader::GameSaid`) |
 | Townsperson, stash | a panel opens | nothing |
 | Stairs, portal | the level changes; stairs that first fold open: they changed | nothing; "Used" |
 | Area border | the level changes | nothing |

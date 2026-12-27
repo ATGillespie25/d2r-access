@@ -38,6 +38,27 @@ int main() {
 	Check(Resolve(Gem, Gem, sword, sword, true, true) == Outcome::None, "the same item still in hand is no change");
 	Check(Resolve(0, Gem, {}, sword, true, false) == Outcome::None, "a pickup is the caller's own notice");
 
+	using Answer = Settling::Answer;
+	constexpr uint64_t Limit = Settling::WaitMs;
+	Settling settling;
+	Check(settling.Tick({.grounded = true}, 0) == Answer::None, "with nothing let go of there is nothing to say");
+	settling.Start(Gem, 1000);
+	Check(settling.Tick({.focused = true, .carried = true}, 1000) == Answer::Placed, "an item under the focus and the player's was placed there, at once");
+	Check(settling.Tick({.focused = true, .carried = true}, 1010) == Answer::None, "and is said once");
+	settling.Start(Gem, 1000);
+	Check(settling.Tick({.focused = true}, 1000) == Answer::None, "a cell that may still show the item it held is not believed yet");
+	Check(settling.Tick({.focused = true, .grounded = true}, 1030) == Answer::Dropped, "an item on the ground was dropped, whatever the focus is on");
+	settling.Start(Gem, 1000);
+	Check(settling.Tick({.focused = true}, 1000 + Limit) == Answer::Placed, "a mercenary's slot holds an item no longer the player's");
+	settling.Start(Gem, 1000);
+	Check(settling.Tick({.carried = true}, 1000 + Limit - 1) == Answer::None, "an item put elsewhere is waited for");
+	Check(settling.Tick({.carried = true}, 1000 + Limit) == Answer::Released, "and no place is claimed for it");
+	settling.Start(Gem, 1000);
+	Check(settling.Tick({}, 1000 + Limit) == Answer::Released, "nor for one that went out of sight");
+	settling.Start(Gem, 1000);
+	settling.Cancel();
+	Check(settling.Tick({.grounded = true}, 1001) == Answer::None, "a hand that fills again ends the wait");
+
 	Names names;
 	names.Remember(Sword, "Mandoble", 6, "Filo de la tormenta. raro");
 	Check(names.Recall(Sword, "Mandoble", 6) == "Filo de la tormenta. raro", "a tooltip name is recalled for the same item");

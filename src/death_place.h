@@ -7,11 +7,10 @@
 #include <map>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 
-// Where the player last died on each map, and the way back to it over the ways
-// out already found. Pure logic: the service records, persists and lists it.
+// Where the player's corpses lie, by the deaths that left them, and the way back to it over the ways
+// out already found. Pure logic: the service records and lists it.
 // `docs/death-place.md`
 namespace D2RAccess::DeathPlace {
 
@@ -27,21 +26,31 @@ struct Record {
 	}
 };
 
-// One record per map, newest first. A death replaces its map's record; the
-// oldest maps are dropped past MaxRecords.
+// The places of this game where a corpse of the player's still lies. A corpse says
+// where it is only when loaded, but the roster lists its id from anywhere, so each
+// place is tied to the id that appeared with the death, and goes when that id does.
 class Memory {
 public:
-	// Enough for every character a player keeps; one line each on disk.
-	static constexpr size_t MaxRecords = 64;
-	void Died(const Record& record);
+	// The corpse is made as the death animation ends, before the death screen or just after it.
+	static constexpr uint64_t ClaimMs = 5000;
+	// Another game: every corpse was moved to town, so none lies where the player fell.
+	void Enter(uint64_t session);
+	// `at` is the time of the death screen.
+	void Died(const Record& record, uint64_t at);
+	// The ids of the player's corpses, read now. The number of places forgotten.
+	size_t Observe(const std::vector<uint32_t>& corpses, uint64_t now);
+	// The latest on this map, once its corpse is known.
 	const Record* Find(uint32_t seed) const;
-	bool Clear(uint32_t seed); // true when the map had a record
-	// "seed level x y" per line; Parse keeps the valid lines of a damaged file.
-	std::string Serialize() const;
-	void Parse(std::string_view text);
-	const std::vector<Record>& Records() const { return m_records; }
 private:
-	std::vector<Record> m_records;
+	struct Place { Record record; uint32_t corpse = 0; };
+	struct Death { Record record; uint64_t at = 0, readable = 0; };
+	void Claim();
+	uint64_t m_session = 0;
+	bool m_read = false;                   // m_listed is a real reading, not the empty start
+	std::vector<uint32_t> m_listed;        // at the last reading
+	std::map<uint32_t, uint64_t> m_fresh;  // corpses no death has claimed yet, by when they appeared
+	std::optional<Death> m_death;          // waiting for its corpse
+	std::vector<Place> m_places;           // latest first
 };
 
 // Each level's known ways out: exits with their destination level, and waypoints.

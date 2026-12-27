@@ -3,8 +3,11 @@
 #include "async_log.h"
 #include "entity_cue_service.h"
 #include "entity_radar_service.h"
+#include "game_word.h"
 #include "ground_item_service.h"
 #include "monster_names.h"
+#include "native_actions.h"
+#include "native_hover.h"
 #include "native_widgets.h"
 
 #include <optional>
@@ -19,6 +22,8 @@ std::string g_hiddenLabel, g_quietMonster;
 uint32_t g_worldTargetId = 0; // the unit the world label last named, and that label
 std::string g_worldTargetBody;
 MonsterNames::Gate g_monsterNames;
+bool g_unborne = false; // the readout of the last Read names no unit
+GameWord g_gameWord;
 // The game's monster health plate: the panel the auto-target names its monster in.
 constexpr std::string_view MonsterPlate = "HUDMonsterHealth";
 }
@@ -85,12 +90,24 @@ bool Read(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 			readout.body = MonsterNames::Speakable(readout.body);
 		}
 	}
+	g_unborne = !focus.panel && !summon && !monsterLabel && !readout.Empty() && bearer.sight == TargetSight::Sight::Unknown;
 	return monsterLabel;
 }
+
+void Said(std::string_view text, uint64_t now) {
+	if (!g_unborne) return;
+	// LabelTarget leaves out what lies on the ground.
+	if (const auto hovered = NativeHover::Read(); hovered && hovered->type == static_cast<uint32_t>(NativeActions::Unit::Item)) return;
+	g_gameWord.Said(text, now);
+}
+
+bool GameSaid(std::string_view name, uint64_t ordered) { return g_gameWord.Tells(name, ordered); }
 
 void Reset() {
 	g_hiddenLabel.clear();
 	g_quietMonster.clear();
 	g_monsterNames.Reset();
+	g_unborne = false;
+	g_gameWord.Reset();
 }
 }

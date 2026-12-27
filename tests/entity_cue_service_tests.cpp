@@ -115,6 +115,7 @@ int main() {
 	EntityCueService::Tick(&context);
 	Check(worldReads == 0 && plays.empty(), "front end never reads native game state");
 	Event(Kind::LocalPlayerReady);
+	Command("npc-on"); // off at first
 	EntityCueService::Tick(&context);
 	Check(plays.size() == 1 && plays.back().sound == EntityCueAudio::Sound::Npc,
 		"nearby NPC produces a cue after local player ready");

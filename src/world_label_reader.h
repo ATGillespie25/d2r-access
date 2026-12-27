@@ -6,6 +6,7 @@
 #include <D2RLPlugin/api.h>
 
 #include <cstdint>
+#include <string_view>
 
 // The game's names for what is aimed at in the world, its target's label and the monster health
 // plate: which of them is said. A summon by who it is, nothing behind a wall, a monster once it is
@@ -16,5 +17,9 @@ namespace D2RAccess::WorldLabelReader {
 // names another unit. True when the readout is a monster's name.
 bool Read(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focus, UiText::Readout& readout,
 	bool& renderedDescription, UiText::Reader& reader);
+// The readout of the last Read has just been said. A line that names no unit is kept, for GameSaid.
+void Said(std::string_view text, uint64_t now);
+// Whether the game itself has told what came of the order given at `ordered` to use `name` (game_word.h).
+bool GameSaid(std::string_view name, uint64_t ordered);
 void Reset();
 }

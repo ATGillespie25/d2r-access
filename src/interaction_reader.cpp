@@ -360,7 +360,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	// has had time to answer was refused (equip_attempt.h).
 	std::string cursorNotice;
 	if (inventory) {
-		cursorNotice = ItemHandReader::CursorNotice(context, inventory, focus, type, itemLabel.id, focusItem, heldOver.empty() ? readout.option : heldOver);
+		cursorNotice = ItemHandReader::CursorNotice(context, now, inventory, focus, type, itemLabel.id, focusItem, heldOver.empty() ? readout.option : heldOver);
 		if (!cursorNotice.empty()) AsyncLog::InfoF(context, "[item] hand -> \"%s\"", cursorNotice.c_str());
 		ItemHandReader::SpeakRefusal(context, now, type, equipmentPresence);
 	}
@@ -483,6 +483,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		SkillBranchReader::NoteTab(focus, progression, announcement.text);
 		D2RAccess::AsyncLog::InfoF(context, "[interaction] %s -> \"%s\"", readout.context.c_str(), announcement.text.c_str());
 		SkillBranchReader::Lead(context, now, focus, progression, readout.body, announcement.text, g_tabTitle);
+		WorldLabelReader::Said(announcement.text, now);
 		const bool behindTitle = g_tabTitle.Behind(announcement.text, readout.focusKey, now);
 		g_readPanel = focus.panel;
 		// A monster name is incremental combat news, never a context change; so is an

@@ -7,7 +7,7 @@ runtime dependencies are needed.
 
 | Target | Sound | Selection |
 |---|---|---|
-| Friendly NPC or another player | Light wooden tap | Nearest visible NPC or player |
+| Friendly NPC or another player | Light wooden tap | Nearest visible NPC or player; optional, off by default |
 | Boss or elite | Deep resonant metallic swoop | Highest enemy priority |
 | Resurrecting shaman (Fallen and fetish shamans, the Greater Mummy family, the Sarcophagus that spawns mummies, the Flesh Spawner's family that bears its young until killed — monstats AI `VileMother`, a tester, 2026-11-10; the [standing spawners](#nests-and-huts-are-raisers-2026-11-13); champions and uniques too, bosses keep theirs) | Mid-register resonant swoop | Next enemy priority |
 | Ordinary ranged enemy | Brighter resonant swoop | Third enemy priority; optional |
@@ -73,12 +73,16 @@ speech (`Ctrl+N`) and the navigation radar (the settings list). The same command
 `ordinary-on`, `ordinary-off`, and the reach controls of [attack reach](attack-reach.md).
 Status and toggle feedback are localized in all 13 game languages.
 
+The tap for townsfolk and other players is off by default since 2026-12-27: it ticked every 200 ms beside
+Warriv, and the owner wants ambient sound for enemies, loot and the like. The settings list
+(`entity-cues-npcs`), `npc-on` and `npcs` below turn it on. The "!" bell doesn't depend on it.
+
 Persistent settings in the plugin TOML:
 
 ```toml
 [entity_cues]
 enabled = true
-npcs = true
+npcs = false
 enemies = true
 ranged = true
 ordinary = true
@@ -157,7 +161,8 @@ scorpion, larva), killable and named, with a hostile `Align`, so the reader took
 the other critters are friendly, unkillable or unnamed. Every class a level lists as a critter is
 now left out of the scan (`Generated::CritterMonster`, generated with the level flags by
 `tools/gen_level_flags.py`): chicken, rat, bat, bug, scorpion, larva, snake, parrot, minispider,
-bunny. Cows and camels are not critters and stay listed in town.
+bunny. Cows and camels are not
+critters, but are left out too, since they can't be talked to (below).
 
 **Placed critters (2026-11-02).** bfbeast: the maggots of Tal Rasha's chamber were listed as NPCs.
 They are monstats `maggot` (*hcIdx 227: AI `Idle`, Align 1, killable, named "Maggot"), placed by the
@@ -173,10 +178,14 @@ the ranged flag (`MonStats+0x3F` bit 4) was never set and they had the plain ene
 ranged by class (`CatapultClasses` in `native_entities.cpp`), as the shamans are. Their spotters
 (516-519) are not killable and stay out.
 
-The same tester: the allied fighters on the battlefields were announced "Combatant", the game's own
-name (`act5barb1`/`2`, 522-523, NameStr "Act 5 Combatant", AI `NpcBarb`). They are now named with
-the game's "Barbarian" (ui.json, the class name, so every language has it), the way cows and camels
-take a name from another table (`AllyNameKey`).
+## Who counts as townsfolk (2026-12-27)
+
+Only a monster that a click talks to: the `interact` bit of its MonStats row (`EntityLayout::Talks`),
+which is what the game's own click core asks (`0x102951`, [the click](keyboard-actions.md#interaction-reach)).
+The camp's cow was on the townsfolk key and F on it ended in "Refused, Cow". Whatever is neither
+hostile nor talked to is left out of the scan altogether: cows, camels, and Act V's allied fighters
+(`act5barb1`/`2`, 522-523). That those rows have the bit clear is inferred from how the game treats
+them. Rows without a name of their own, the animals among them, are left out on that count anyway.
 
 ## Nests and huts are raisers (2026-11-13)
 

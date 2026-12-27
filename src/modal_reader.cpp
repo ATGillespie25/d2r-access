@@ -10,6 +10,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "panel_state.h"
+#include "passing_screen.h"
 #include "screen_reader.h"
 #include "ui_text.h"
 
@@ -30,6 +31,7 @@ namespace {
 std::string g_lastPanel;
 std::string g_notice;
 uint64_t g_noticePoll = 0;
+PassingScreen::Watch g_passing;
 
 // The title screen shows "Press Any Key to Begin" some time after the panel
 // opens, so it is polled for until it appears or the panel changes.
@@ -336,6 +338,11 @@ void SetMenuNews(bool on) { g_menuNews = on; }
 
 void Tick(const D2RL::PluginContext* context) {
 	const std::string active = ReadablePanel();
+	switch (g_passing.Note(active, GetTickCount64())) {
+	case PassingScreen::Watch::Word::Wait: return;
+	case PassingScreen::Watch::Word::Passed: AsyncLog::InfoF(context, "[modal] the game's own wait box came and went, not read"); break;
+	case PassingScreen::Watch::Word::Read: break;
+	}
 	if (active == g_lastPanel) {
 		if (active == LoaderNotifications::Panel) PollNotification();
 		if (active == TitlePanel && !g_titleSpoken) PollTitlePrompt(context, active);

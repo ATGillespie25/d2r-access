@@ -180,15 +180,6 @@ uint32_t LevelNamed(const Tables& tables, const std::string& key) {
 			if (CString(tables.levels + id * LevelStride + offset, MaxLevelKeyBytes) == key) return static_cast<uint32_t>(id);
 	return 0;
 }
-// *hcIdx of the cow and camel rows in the game's monstats.txt (NameStr "dummy"),
-// and the string keys that name them: objects.json "cowa", monsters.json "Camel".
-// The Act V battlefields' allied fighters (act5barb1/2, NameStr "Act 5 Combatant") are
-// barbarians, ui.json "Barbarian" (a tester, 2026-10-27).
-const char* AllyNameKey(uint32_t classId) {
-	constexpr uint32_t CowClass = 179, CamelClass = 185, CombatantClass1 = 522, CombatantClass2 = 523;
-	if (classId == CombatantClass1 || classId == CombatantClass2) return "Barbarian";
-	return classId == CowClass ? "cowa" : classId == CamelClass ? "Camel" : nullptr;
-}
 // The placeholder label every unnamed MonStats row shares, in the player's
 // language. The string tables load after the plugin and reload when the text
 // language changes in the menus, so it is resolved again after either.
@@ -290,6 +281,7 @@ bool ReadMonster(uintptr_t unit, uintptr_t room, const Tables& tables, const std
 	// non-interact monster. Hidden helper units ("an evil force") fail it.
 	const bool hostile = align == AlignHostile && !(flagsA & FlagNpc);
 	if (hostile && !(flagsA & FlagKillable)) return false;
+	if (!hostile && !Talks(flagsA)) return false;
 	MonsterPlate::Plate plate;
 	entity.kind = hostile ? EntityRadar::Kind::Enemy : EntityRadar::Kind::Npc;
 	entity.category = hostile ? EntityRadar::Category::Enemy : EntityRadar::Category::Npc;
@@ -338,26 +330,18 @@ bool ReadMonster(uintptr_t unit, uintptr_t room, const Tables& tables, const std
 			strings.monsterUnique, strings.listSeparator}));
 	}
 	if (entity.name.empty()) return false;
-	// Town animals share that unnamed row name, but the game names a cow and a
-	// camel in other tables (a tester liked the camp's tents and wagons and asked for its cows).
-	if (const char* key = AllyNameKey(classId); key && !hostile) {
-		if (auto animal = UiText::Clean(Localization::Text(key)); !animal.empty()) {
-			entity.name = std::move(animal);
-			return true;
-		}
-	}
 	// Rows the game leaves unnamed all resolve to the same placeholder label
 	// ("an evil force"): decoration and helper units, never worth announcing.
 	const auto& placeholder = PlaceholderName();
 	return placeholder.empty() || entity.name != placeholder;
 }
-// The name of a MonStats row the npc column marks, empty for any other row.
+// The name of a MonStats row that can be talked to, empty for any other row.
 std::string NpcName(const Tables& tables, uint32_t classId) {
 	if (classId >= tables.monsterCount) return {};
 	const uintptr_t row = tables.monsters + classId * MonStatStride;
 	uint16_t nameId = 0;
 	uint8_t flagsA = 0;
-	if (!Peek(row + MonFlagsA, flagsA) || !(flagsA & FlagNpc) || !Peek(row + MonNameId, nameId) || !nameId) return {};
+	if (!Peek(row + MonFlagsA, flagsA) || !(flagsA & FlagNpc) || !Talks(flagsA) || !Peek(row + MonNameId, nameId) || !nameId) return {};
 	auto name = UiText::Clean(Localization::Text(nameId));
 	return name == PlaceholderName() ? std::string{} : name;
 }

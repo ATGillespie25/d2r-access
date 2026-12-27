@@ -411,7 +411,11 @@ void ObserveTarget(const Lifecycle& state, const Radar::World& world, const Scen
 // An enemy is also forgotten the moment the game holds it dead, wherever it lay.
 void Observe(const Lifecycle& state, const Radar::World& world, const Navigation::Grid& grid, const Scene& scene, bool decisive) {
 	const auto& rooms = CurrentRooms(state.level, state.session);
-	DeathPlaceService::Track(NativeDrlg::MapSeed(NativeWorld::PlayerRoom(), state.level), state.level, world.player);
+	std::vector<CorpseMemory::Owner> owners;
+	const bool rosterRead = NativeEntities::ReadRosterCorpses(state.player, owners);
+	const auto own = std::ranges::find(owners, state.player, &CorpseMemory::Owner::id);
+	DeathPlaceService::Track(state.session, NativeDrlg::MapSeed(NativeWorld::PlayerRoom(), state.level), state.level, world.player,
+		rosterRead && own != owners.end() ? &own->corpses : nullptr);
 	const auto discovered = Discovered(state, world, scene);
 	g_townNpcs.Found(state.level, TownNpcsFound(state, world, scene));
 	g_townNpcs.Forget(state.level, scene.townNpcs, NativeEntities::GoneTownNpcs(), grid);
@@ -451,8 +455,7 @@ void Observe(const Lifecycle& state, const Radar::World& world, const Navigation
 	const auto covered = [&](Radar::Position position) { return CorpseMemory::Covered(rooms, grid, world.player, position); };
 	TerrainService::ForgetGoneQuestPlaces(state.level, rooms, scene.landmarks, covered);
 	g_corpses.Observe(state.level, scene.corpses, covered);
-	std::vector<CorpseMemory::Owner> owners;
-	if (NativeEntities::ReadRosterCorpses(state.player, owners)) g_corpses.Track(owners, Strings::Current().corpseOf);
+	if (rosterRead) g_corpses.Track(owners, Strings::Current().corpseOf);
 }
 
 // The filter for what cannot be reached. 2026-10-02, the Arcane Sanctuary: its

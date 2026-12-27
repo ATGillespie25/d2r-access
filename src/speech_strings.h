@@ -460,7 +460,7 @@ struct Table {
 	const char* itemSocketedIn;       // %s = item the carried gem, rune or jewel went into
 	const char* itemAddedTo;          // %s = stack or tome the carried item joined
 	const char* itemSwapped;          // %s = item the game handed back in exchange
-	const char* itemDropped;          // the drop button threw the carried item on the ground
+	const char* itemDropped;          // the carried item went from the hand to the ground
 	const char* socketsNone;          // the item under a gem in hand has no sockets
 	const char* socketsCount;         // %d = how many sockets the item under a gem in hand has
 	const char* socketsFree;          // %d = how many of them are empty

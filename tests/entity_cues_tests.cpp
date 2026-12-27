@@ -10,6 +10,8 @@ using namespace D2RAccess;
 using namespace EntityCues;
 namespace {
 constexpr int Size = 60;
+// The defaults with the tap for townsfolk and players on, which is off at first.
+const Settings Heard = [] { Settings settings; settings.npcs = true; return settings; }();
 Radar::World World() {
 	Radar::World world;
 	world.player = {30, 30}; world.walkingMask = 1;
@@ -30,8 +32,8 @@ void FilteringAndPriority() {
 	const auto world = World();
 	auto melee = Make(1, Kind::Ranged, 31, 30); melee.enemy = {};
 	auto object = Make(2, Kind::Important, 31, 30); object.kind = EntityRadar::Kind::Object;
-	Check(Select(world, {object}, {}).empty(), "objects have no cue even with hostile-looking flags");
-	Settings threeVoices; threeVoices.maxVoices = 3;
+	Check(Select(world, {object}, Heard).empty(), "objects have no cue even with hostile-looking flags");
+	Settings threeVoices = Heard; threeVoices.maxVoices = 3;
 	const auto ordinary = Select(world, {Make(9, Kind::Ordinary, 35, 30), melee, Make(10, Kind::Ordinary, 30, 34),
 		Make(11, Kind::Ordinary, 30, 33), Make(12, Kind::Ordinary, 26, 30)}, threeVoices);
 	Check(ordinary.size() == 3 && ordinary[0].id == 1 && ordinary[1].id == 11 && ordinary[2].id == 10
@@ -41,10 +43,10 @@ void FilteringAndPriority() {
 		"each rank keeps a cadence of its own");
 	auto blocked = World();
 	for (int x = 0; x < Size; ++x) blocked.rooms[0].cells[32 * Size + x] = 1;
-	const auto seen = Select(blocked, {Make(11, Kind::Ordinary, 30, 33), Make(12, Kind::Ordinary, 26, 30)}, {});
+	const auto seen = Select(blocked, {Make(11, Kind::Ordinary, 30, 33), Make(12, Kind::Ordinary, 26, 30)}, Heard);
 	Check(seen.size() == 1 && seen[0].id == 12 && seen[0].slot == static_cast<size_t>(Kind::Ordinary),
 		"a nearer enemy behind a wall gives its rank to the next one in sight");
-	Settings quiet; quiet.ordinary = false;
+	Settings quiet = Heard; quiet.ordinary = false;
 	Check(Select(world, {melee}, quiet).empty(), "ordinary enemy cues can be disabled separately");
 	const std::vector entities{Make(3, Kind::Npc, 32, 30), Make(4, Kind::Npc, 34, 30),
 		Make(5, Kind::Important, 38, 30), Make(6, Kind::Resurrector, 36, 30), Make(7, Kind::Ranged, 31, 30),
@@ -55,10 +57,10 @@ void FilteringAndPriority() {
 	const auto mixed = Select(world, {entities[2], entities[3], entities[5], Make(13, Kind::Ordinary, 32, 32)}, threeVoices);
 	Check(mixed.size() == 3 && mixed[2].id == 8 && mixed[2].kind == Kind::Ordinary,
 		"beside a boss and a shaman only the nearest ordinary enemy fits in the three streams");
-	Check(Select(world, {entities[0], entities[1]}, {}).size() == 1, "a town never creates one stream per NPC");
-	Check(Select(world, {Make(8, Kind::Ranged, 32, 30), Make(9, Kind::Ranged, 34, 30)}, {}).size() == 1,
+	Check(Select(world, {entities[0], entities[1]}, Heard).size() == 1, "a town never creates one stream per NPC");
+	Check(Select(world, {Make(8, Kind::Ranged, 32, 30), Make(9, Kind::Ranged, 34, 30)}, Heard).size() == 1,
 		"ranged packs produce only their nearest representative");
-	Settings settings; settings.ranged = false;
+	Settings settings = Heard; settings.ranged = false;
 	Check(Select(world, {entities[4]}, settings)[0].kind == Kind::Ordinary,
 		"an ordinary ranged enemy without its own cue still sounds as an ordinary enemy");
 	settings.ordinary = false;
@@ -67,57 +69,58 @@ void FilteringAndPriority() {
 	Check(Select(world, {eliteArcher}, settings)[0].kind == Kind::Important, "disabling ordinary ranged cues preserves elite archers");
 	settings.npcs = false; settings.enemies = false;
 	Check(Select(world, entities, settings).empty(), "both group switches silence all cues");
-	const auto ties = Select(world, {Make(20, Kind::Npc, 30, 32), Make(10, Kind::Npc, 32, 30)}, {});
+	Check(Select(world, {entities[0]}, Settings{}).empty() && Select(world, {entities[5]}, Settings{}).size() == 1, "townsfolk make no sound until it is turned on, enemies do");
+	const auto ties = Select(world, {Make(20, Kind::Npc, 30, 32), Make(10, Kind::Npc, 32, 30)}, Heard);
 	Check(ties.size() == 1 && ties[0].id == 10, "distance ties use stable identity independent of list order");
 	auto friendPlayer = Make(30, Kind::Npc, 32, 30); friendPlayer.kind = EntityRadar::Kind::Player;
-	const auto heard = Select(world, {friendPlayer}, {});
+	const auto heard = Select(world, {friendPlayer}, Heard);
 	Check(heard.size() == 1 && heard[0].kind == Kind::Npc, "another player sounds as an NPC");
 	auto uniqueRaiser = Make(31, Kind::Resurrector, 32, 30); uniqueRaiser.enemy.important = true;
-	Check(Select(world, {uniqueRaiser}, {})[0].kind == Kind::Resurrector, "a unique raiser of the dead keeps the shaman sound");
+	Check(Select(world, {uniqueRaiser}, Heard)[0].kind == Kind::Resurrector, "a unique raiser of the dead keeps the shaman sound");
 	uniqueRaiser.enemy.boss = true;
-	Check(Select(world, {uniqueRaiser}, {})[0].kind == Kind::Important, "a boss that raises the dead keeps the boss sound");
+	Check(Select(world, {uniqueRaiser}, Heard)[0].kind == Kind::Important, "a boss that raises the dead keeps the boss sound");
 }
 void VisibilityAndPlacement() {
 	auto world = World();
 	const auto npc = Make(1, Kind::Npc, 30, 38);
 	for (int x = 0; x < Size; ++x) world.rooms[0].cells[34 * Size + x] = 1;
-	Check(Select(world, {npc}, {}).empty(), "known walls hide cues like the directional radar");
+	Check(Select(world, {npc}, Heard).empty(), "known walls hide cues like the directional radar");
 	world = World();
-	Settings circle; circle.onScreen = false;
+	Settings circle = Heard; circle.onScreen = false;
 	const auto edge = Select(world, {Make(2, Kind::Npc, 45, 30)}, circle);
 	Check(edge.size() == 1 && edge[0].intervalMs == Settings{}.farIntervalMs, "range boundary has the slowest pulse");
 	Check(Select(world, {Make(2, Kind::Npc, 45.01, 30)}, circle).empty(), "outside proximity range stays silent");
-	const auto here = Select(world, {Make(3, Kind::Npc, 30, 30)}, {});
+	const auto here = Select(world, {Make(3, Kind::Npc, 30, 30)}, Heard);
 	Check(here.size() == 1 && here[0].right == 0 && here[0].front == 1
 		&& here[0].intervalMs == Settings{}.nearIntervalMs, "coincident positions are centered without division by zero");
-	const auto up = Select(world, {Make(1, Kind::Npc, 25, 25)}, {})[0];
-	const auto down = Select(world, {Make(1, Kind::Npc, 35, 35)}, {})[0];
-	const auto left = Select(world, {Make(1, Kind::Npc, 25, 35)}, {})[0];
-	const auto right = Select(world, {Make(1, Kind::Npc, 35, 25)}, {})[0];
+	const auto up = Select(world, {Make(1, Kind::Npc, 25, 25)}, Heard)[0];
+	const auto down = Select(world, {Make(1, Kind::Npc, 35, 35)}, Heard)[0];
+	const auto left = Select(world, {Make(1, Kind::Npc, 25, 35)}, Heard)[0];
+	const auto right = Select(world, {Make(1, Kind::Npc, 35, 25)}, Heard)[0];
 	Check(std::abs(up.right) < 0.001 && up.front > 0.999 && down.front < -0.999, "front and rear follow fixed screen axes");
 	Check(left.right < -0.999 && right.right > 0.999 && std::abs(left.front) < 0.001, "left and right follow fixed screen axes");
 	const double nan = std::numeric_limits<double>::quiet_NaN();
-	Check(Select(world, {Make(4, Kind::Npc, nan, 30)}, {}).empty(), "invalid positions never reach terrain ray or audio");
-	Settings invalid; invalid.range = nan;
+	Check(Select(world, {Make(4, Kind::Npc, nan, 30)}, Heard).empty(), "invalid positions never reach terrain ray or audio");
+	Settings invalid = Heard; invalid.range = nan;
 	Check(Select(world, {npc}, invalid).empty(), "invalid range stays silent");
 	world.player.x = nan;
-	Check(Select(world, {npc}, {}).empty(), "invalid player position stays silent");
+	Check(Select(world, {npc}, Heard).empty(), "invalid player position stays silent");
 }
 void CadenceAndLifecycle() {
 	const auto world = World();
 	const auto far = Make(1, Kind::Npc, 45, 30), near = Make(1, Kind::Npc, 30, 30);
 	Tracker tracker;
-	Check(Is(tracker.Update(world, {far}, 0, {}), 1), "new target starts immediately at time zero");
-	Check(!tracker.Update(world, {far}, 300, {}), "distant target waits longer than a near target");
-	Check(Is(tracker.Update(world, {near}, 300, {}), 1), "approaching recalculates cadence without waiting for old far deadline");
-	Check(!tracker.Update(world, {near}, 449, {}), "near pulse respects the minimum interval");
-	Check(Is(tracker.Update(world, {near}, 450, {}), 1), "near pulse repeats at the shorter interval");
-	Check(!tracker.Update(world, {Make(2, Kind::Npc, 30, 30)}, 550, {}), "nearest target changes do not burst pulses");
-	Check(!tracker.Update(world, {}, 600, {}), "vanished or dead targets cannot repeat from memory");
-	Check(Is(tracker.Update(world, {near}, 600, {}), 1), "a new visible target starts once after disappearance");
+	Check(Is(tracker.Update(world, {far}, 0, Heard), 1), "new target starts immediately at time zero");
+	Check(!tracker.Update(world, {far}, 300, Heard), "distant target waits longer than a near target");
+	Check(Is(tracker.Update(world, {near}, 300, Heard), 1), "approaching recalculates cadence without waiting for old far deadline");
+	Check(!tracker.Update(world, {near}, 449, Heard), "near pulse respects the minimum interval");
+	Check(Is(tracker.Update(world, {near}, 450, Heard), 1), "near pulse repeats at the shorter interval");
+	Check(!tracker.Update(world, {Make(2, Kind::Npc, 30, 30)}, 550, Heard), "nearest target changes do not burst pulses");
+	Check(!tracker.Update(world, {}, 600, Heard), "vanished or dead targets cannot repeat from memory");
+	Check(Is(tracker.Update(world, {near}, 600, Heard), 1), "a new visible target starts once after disappearance");
 	tracker.Reset();
-	Check(Is(tracker.Update(world, {far}, 2150, {}), 1), "lifecycle reset discards previous timers");
-	Check(Is(tracker.Update(world, {far}, 10, {}), 1), "a backwards clock resets instead of underflowing");
+	Check(Is(tracker.Update(world, {far}, 2150, Heard), 1), "lifecycle reset discards previous timers");
+	Check(Is(tracker.Update(world, {far}, 10, Heard), 1), "a backwards clock resets instead of underflowing");
 }
 void FairScheduling() {
 	const auto world = World();
@@ -127,7 +130,7 @@ void FairScheduling() {
 	uint64_t previous = 0;
 	bool first = true;
 	for (uint64_t now = 0; now < 6000; now += 50) {
-		const auto cue = tracker.Update(world, entities, now, {});
+		const auto cue = tracker.Update(world, entities, now, Heard);
 		if (!cue) continue;
 		Check(first || now - previous >= Settings{}.gapMs, "different categories leave an audible gap");
 		++counts[cue->id]; previous = now; first = false;
@@ -135,9 +138,9 @@ void FairScheduling() {
 	Check(counts.size() == 3 && counts[1] >= 18 && counts[2] >= 18 && counts[3] >= 18,
 		"even three simultaneous classes each repeat quickly without starvation");
 	tracker.Reset();
-	Check(Is(tracker.Update(world, entities, 0, {}), 1), "first cue prefers important enemies");
-	Check(!tracker.Update(world, entities, 99, {}), "simultaneously discovered targets are staggered");
-	Check(Is(tracker.Update(world, entities, 100, {}), 2), "shaman follows the important enemy");
+	Check(Is(tracker.Update(world, entities, 0, Heard), 1), "first cue prefers important enemies");
+	Check(!tracker.Update(world, entities, 99, Heard), "simultaneously discovered targets are staggered");
+	Check(Is(tracker.Update(world, entities, 100, Heard), 2), "shaman follows the important enemy");
 }
 void PackCadence() {
 	const auto world = World();
@@ -145,7 +148,7 @@ void PackCadence() {
 	Tracker tracker;
 	std::map<uint32_t, unsigned> counts;
 	for (uint64_t now = 0; now < 3000; now += 100)
-		if (const auto cue = tracker.Update(world, pack, now, {})) ++counts[cue->id];
+		if (const auto cue = tracker.Update(world, pack, now, Heard)) ++counts[cue->id];
 	Check(counts.size() == 3 && counts[1] >= 8 && counts[2] >= 8 && counts[3] >= 8,
 		"three nearby pack members each repeat, none starved");
 }
@@ -157,8 +160,8 @@ void FastRepeatsAtRuntimeCadence() {
 		// The service reads a fresh snapshot every 100 ms; measure audible starts
 		// at that cadence, including the rounding of the configured intervals.
 		for (uint64_t now = 0; now < 3000; now += 100) {
-			if (near.Update(world, {Make(1, kind, 30, 30)}, now, {})) ++nearCount;
-			if (far.Update(world, {Make(1, kind, 45, 30)}, now, {})) ++farCount;
+			if (near.Update(world, {Make(1, kind, 30, 30)}, now, Heard)) ++nearCount;
+			if (far.Update(world, {Make(1, kind, 45, 30)}, now, Heard)) ++farCount;
 		}
 		Check(nearCount >= 14 && farCount >= 6 && nearCount > farCount,
 			"NPC and every enemy class repeat much faster at the real polling cadence");
@@ -167,7 +170,7 @@ void FastRepeatsAtRuntimeCadence() {
 }
 void GrowlsOff() {
 	const auto world = World();
-	Settings quiet; quiet.ordinary = false;
+	Settings quiet = Heard; quiet.ordinary = false;
 	const std::vector pack{Make(1, Kind::Ordinary, 31, 30), Make(2, Kind::Ordinary, 30, 33), Make(3, Kind::Ordinary, 30, 34)};
 	Check(Select(world, pack, quiet).empty(), "with growls off, ordinary packs stay silent");
 	const std::vector entities{Make(3, Kind::Npc, 32, 30), Make(5, Kind::Important, 38, 30),
@@ -180,8 +183,8 @@ void ScreenArea() {
 	Radar::World world;
 	world.player = {100, 100}; world.walkingMask = 1;
 	world.rooms.push_back({0, 0, 200, 200, std::vector<uint16_t>(200 * 200, 0)});
-	const Settings screen; // on_screen is the default
-	Settings circle; circle.onScreen = false;
+	const Settings screen = Heard; // on_screen is the default
+	Settings circle = Heard; circle.onScreen = false;
 	Check(Select(world, {Make(1, Kind::Ordinary, 120, 100)}, screen).size() == 1,
 		"an enemy 20 subtiles off, past the old 15-subtile circle, growls once on screen");
 	Check(Select(world, {Make(1, Kind::Ordinary, 100, 130)}, screen).size() == 1, "straight down 30 is still on screen");
@@ -209,7 +212,7 @@ void BigPack() {
 	for (uint32_t i = 0; i < 20; ++i) pack.push_back(Make(100 + i, Kind::Ordinary, 100 + 2 + static_cast<double>(i), 100));
 	pack.push_back(Make(1, Kind::Important, 100, 118));
 	for (const size_t voices : {size_t{1}, size_t{3}, size_t{6}, MaxVoices}) {
-		Settings settings; settings.maxVoices = voices;
+		Settings settings = Heard; settings.maxVoices = voices;
 		const auto selected = Select(world, pack, settings);
 		Check(selected.size() == voices, "a big pack fills exactly the configured voices");
 		Check(selected[0].id == 1 && selected[0].kind == Kind::Important, "the elite always keeps a voice");
@@ -218,9 +221,9 @@ void BigPack() {
 		for (const auto& cue : selected) slots.insert(cue.slot);
 		Check(slots.size() == selected.size(), "every voice has its own cadence slot");
 	}
-	Settings oversize; oversize.maxVoices = 50;
+	Settings oversize = Heard; oversize.maxVoices = 50;
 	Check(Select(world, pack, oversize).size() == MaxVoices, "the voice count is bounded by the slot array");
-	Settings none; none.maxVoices = 0;
+	Settings none = Heard; none.maxVoices = 0;
 	Check(Select(world, pack, none).size() == 1, "a zero voice count still allows one voice");
 }
 // The "!" over an NPC rings once when it appears, again only after it went away.

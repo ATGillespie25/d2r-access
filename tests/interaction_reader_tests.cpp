@@ -12,6 +12,7 @@
 #include "native_tooltips.h"
 #include "native_controller_help.h"
 #include "native_ground_items.h"
+#include "native_hover.h"
 #include "native_progression.h"
 #include "native_waypoints.h"
 #include "native_widgets.h"
@@ -25,6 +26,7 @@
 #include "keyboard_service.h"
 #include "skill_assign_service.h"
 #include "native_belt.h"
+#include "world_label_reader.h"
 
 #include <algorithm>
 #include <array>
@@ -48,6 +50,10 @@ TargetSight::Bearer LabelTarget(std::string_view label) {
 	if (!hiddenLabel.empty() && label == hiddenLabel) return {TargetSight::Sight::Hidden};
 	return bearer.value_or(TargetSight::Bearer{});
 }
+}
+namespace D2RAccess::NativeHover {
+std::optional<Target> hovered;
+std::optional<Target> Read() noexcept { return hovered; }
 }
 namespace D2RAccess::TargetSight {
 // The scan's name in place of the label's, as target_sight.cpp has it (tested there).
@@ -95,6 +101,8 @@ struct GridRect { int x, y, width, height; uintptr_t item; };
 NativeUi::Cell gridSize;
 std::vector<GridRect> gridItems;
 std::optional<bool> holdingItem;
+// Where the item let go of is found.
+enum class Landed { Nowhere, UnderFocus, Ground } landed = Landed::Nowhere;
 InputDirection::StickPush pendingPush = InputDirection::StickPush::None;
 // The character panel's stick reader runs ahead of the detail readout, so
 // this stands in for it claiming a tick.
@@ -213,10 +221,12 @@ int PlayerStashGold() noexcept { return stashGold; }
 std::string ItemBaseName(uintptr_t unit) { return unit == 77 ? "Poción de curación menor" : std::string{}; }
 // 80: a magic spear, 81: a superior short sword (D2RL::Items::Quality 4 and 3).
 UnitLabel ItemUnitLabel(uintptr_t unit) {
+	if (landed == Landed::UnderFocus) return UnitLabel{.id = 1};
 	return unit == 80 ? UnitLabel{"Lanza", 4} : unit == 81 ? UnitLabel{"Espada corta", 3} : UnitLabel{};
 }
 UnitLabel ClassLabel(uint32_t, uint32_t quality) { return {"", quality}; }
 std::optional<uint32_t> ClassOfCode(uint32_t) { return std::nullopt; }
+std::optional<bool> LiesOnGround(uint32_t) { return landed == Landed::Ground; }
 bool SocketFiller(uint32_t) { return false; }
 uint32_t ItemTableCode(uintptr_t unit) {
 	return unit == 55 ? Generated::ItemCode("ssd") : unit == 77 ? Generated::ItemCode("hp1") : 0;
@@ -240,7 +250,7 @@ void ArmLeftStickWithY(uint64_t) { ++leftStickArms; }
 namespace D2RAccess::InventoryCursor {
 std::optional<bool> HoldingItem(const D2RL::PluginContext*) { return holdingItem; }
 std::optional<ItemState> Held(const D2RL::PluginContext*) { return holdingItem ? std::optional{ItemState{holdingItem.value() ? 1u : 0u}} : std::nullopt; }
-std::optional<ItemState> Find(const D2RL::PluginContext*, uint32_t) { return std::nullopt; }
+std::optional<ItemState> Find(const D2RL::PluginContext*, uint32_t id) { return landed == Landed::UnderFocus ? std::optional{ItemState{id}} : std::nullopt; }
 std::optional<uint32_t> HeldItemId(const D2RL::PluginContext*) { return holdingItem.value_or(false) ? 1u : 0u; }
 bool Holds(const D2RL::PluginContext*, D2RL::Items::ItemContainer, uint32_t) { return false; }
 }
@@ -369,6 +379,13 @@ int main() {
 	ClearSpeech();
 	Tooltip("Arqueta"); Settle();
 	Check(speech == std::vector<std::string>{"Arqueta"}, "different object labels use the same reader");
+	ClearSpeech(); Tooltip("Te sientes sano."); Settle();
+	Check(speech == std::vector<std::string>{"Te sientes sano."} && WorldLabelReader::GameSaid("Santuario de salud", 1)
+		&& !WorldLabelReader::GameSaid("Santuario de salud", now + 1), "a shrine's line is said, and known to tell what came of using it");
+	WorldLabelReader::Reset(); NativeHover::hovered = NativeHover::Target{4, 7}; Tooltip("1 oro"); Settle();
+	Check(!WorldLabelReader::GameSaid("Santuario de salud", 1), "the name of what lies on the ground tells nothing");
+	NativeHover::hovered.reset(); ClearSpeech();
+	Tooltip("Arqueta"); Settle();
 	ClearSpeech(); conversation = true; Settle();
 	Check(speech.empty() && tracked == 0 && InteractionReader::Repeat().empty(), "NPC conversations suspend tooltip capture and clear old world labels");
 	conversation = false; Tooltip("Akara"); Settle();
@@ -751,12 +768,12 @@ int main() {
 	Check(BeltReader::Location(3) == "Casilla de cinturón 4 tecla 4. Fila 1" && BeltReader::Location(4) == "Casilla de cinturón 1 tecla 1. Fila 2",
 		"while the keyboard has the menu a cell names its column's key, not the pad's button");
 	ClickWords::SetKeyboard(false);
-	ClearSpeech(); tooltip = {}; holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; Tick();
+	ClearSpeech(); tooltip = {}; holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; landed = Landed::UnderFocus; Tick(); landed = Landed::Nowhere;
 	Check(!speech.empty() && speech[0].find("Colocado en Casilla de cinturón 4 Cruceta derecha. Fila 2") != std::string::npos,
 		"placing a potion names its button and row");
 	const std::string outOfReach = "La fila 1 de esta columna está vacía. Las pociones solo se beben de la fila 1";
 	Check(std::find(speech.begin(), speech.end(), outOfReach) == speech.end(), "over a filled bottom cell there is nothing to warn of");
-	beltItems[3] = 0; holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; Tick();
+	beltItems[3] = 0; holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; landed = Landed::UnderFocus; Tick(); landed = Landed::Nowhere;
 	Check(!speech.empty() && speech.front() == outOfReach && interrupts.front()
 		&& speech.back().find("Colocado en Casilla de cinturón 4") != std::string::npos,
 		"a potion put over an empty bottom cell is warned of first, and then placed as ever");
@@ -928,9 +945,15 @@ int main() {
 	ClearSpeech(); holdingItem = true; Tick();
 	Check(!speech.empty() && speech.front() == Strings::Current().itemInHand, "with the switch on, picking up says the item is in hand");
 	Check(InteractionReader::Repeat().starts_with(Strings::Current().itemInHand), "and a manual repeat says so first");
-	ClearSpeech(); holdingItem = false; Tick();
-	Check(std::find(speech.begin(), speech.end(), std::string("Colocado en Cabeza")) != speech.end(),
-		"putting it down names where it went");
+	const auto said = [](std::string_view text) { return std::find(speech.begin(), speech.end(), text) != speech.end(); };
+	ClearSpeech(); holdingItem = false; landed = Landed::UnderFocus; Tick();
+	Check(said("Colocado en Cabeza"), "putting it down names where it went");
+	landed = Landed::Nowhere; holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; Tick();
+	Check(speech.empty(), "an item not under the focus is not said to be there");
+	landed = Landed::Ground; Tick(); landed = Landed::Nowhere;
+	Check(said(Strings::Current().itemDropped), "one the mouse let fall on the ground was dropped");
+	holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; for (int i = 0; i < 6; ++i) Tick();
+	Check(speech == std::vector<std::string>{Strings::Current().itemReleased}, "one that is seen nowhere only left the hand, once");
 	InteractionReader::SetHandSpeech(false);
 	InteractionReader::Reset(); ClearSpeech();
 	focus = {20, 21}; widgetType = {"InventoryGridWidget", UiText::Kind::InventoryGrid};

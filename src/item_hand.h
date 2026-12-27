@@ -21,6 +21,28 @@ enum class Outcome { None, Placed, Socketed, Merged, Swapped, Thrown };
 // button was what emptied the hand.
 Outcome Resolve(uint32_t heldBefore, uint32_t heldNow, const Under& before, const Under& after, bool filler, bool dropPressed);
 
+// Where an item went that left the hand with none of the other outcomes. The focus doesn't tell:
+// the mouse may have let it fall outside the panel, or put it in another cell.
+class Settling {
+public:
+	// Policy: long enough for the game to put the item somewhere, short enough to answer the press.
+	static constexpr uint64_t WaitMs = 400;
+	struct Seen {
+		bool focused = false; // the thing under the focus is this item
+		bool carried = false; // among the player's own items
+		bool grounded = false; // on the ground
+	};
+	enum class Answer { None, Placed, Dropped, Released };
+	void Start(uint32_t id, uint64_t now) { id_ = id; since_ = now; }
+	void Cancel() { id_ = 0; }
+	uint32_t Id() const { return id_; }
+	// Released: it left the hand, and no more is known. None while it may still turn up.
+	Answer Tick(const Seen& seen, uint64_t now);
+private:
+	uint32_t id_ = 0;
+	uint64_t since_ = 0;
+};
+
 // Generated names by runtime id, trusted only while the item's table name and
 // quality still match, so a recycled id from another game is not misnamed.
 class Names {

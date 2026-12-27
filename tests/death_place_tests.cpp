@@ -16,23 +16,65 @@ Entity Waypoint(uint32_t id, double x, double y) {
 	return {id, Kind::Object, {x, y}, "waypoint", id, false, Category::Waypoint};
 }
 
-void MemoryKeepsOnePlacePerMap() {
+void PlaceGoesWithItsCorpse() {
+	constexpr uint64_t Limit = Memory::ClaimMs;
 	Memory memory;
-	memory.Died({7, 49, {100, 200}});
-	memory.Died({9, 2, {5, 6}});
-	memory.Died({7, 48, {300, 400}});
-	Check(memory.Records().size() == 2 && memory.Records().front().seed == 7, "a new death replaces its map's place and comes first");
-	Check(memory.Find(7) && memory.Find(7)->level == 48 && memory.Find(7)->position.x == 300, "the latest death of a map is the one kept");
-	Check(!memory.Find(8), "a map never died on has no place");
-	Memory restored;
-	restored.Parse(memory.Serialize());
-	Check(restored.Records() == memory.Records(), "the places survive a save and a load");
-	restored.Parse("garbage\n0 4 1 1\n5 0 1 1\n6 3 -1 2\n11 3 1.5 2.25\n11 4 8 8\n");
-	Check(restored.Records().size() == 1 && restored.Records()[0].seed == 11 && restored.Records()[0].level == 3
-		&& restored.Records()[0].position.y == 2.25, "a damaged file keeps only its valid lines, one per map");
-	Check(memory.Clear(7) && !memory.Find(7) && !memory.Clear(7), "a place walked back to is forgotten once");
-	for (uint32_t seed = 100; seed < 100 + Memory::MaxRecords + 5; ++seed) memory.Died({seed, 1, {1, 1}});
-	Check(memory.Records().size() == Memory::MaxRecords && !memory.Find(9), "the oldest maps are dropped past the limit");
+	memory.Enter(1);
+	memory.Observe({}, 1000);
+	memory.Died({7, 8, {300, 400}}, 2000);
+	Check(!memory.Find(7), "a death with no corpse yet offers no place");
+	memory.Observe({5}, 2100);
+	Check(memory.Find(7) && memory.Find(7)->level == 8, "the corpse that appears after a death ties its place");
+	Check(memory.Observe({5}, 2000 + 10 * Limit) == 0 && memory.Find(7), "the place stays for as long as the corpse lies there");
+	Check(!memory.Find(9), "another map has no place");
+	Check(memory.Observe({}, 90000) == 1 && !memory.Find(7), "the place goes once the corpse is taken");
+}
+
+void CorpseMayComeBeforeTheDeathScreen() {
+	Memory memory;
+	memory.Enter(1);
+	memory.Observe({3}, 1000);
+	memory.Observe({3, 5}, 2000);
+	memory.Died({7, 8, {300, 400}}, 2100);
+	Check(memory.Find(7) != nullptr, "a corpse listed just before the death screen is that death's");
+	memory.Observe({5}, 3000);
+	Check(memory.Find(7) != nullptr, "taking an older corpse leaves the place");
+	memory.Observe({}, 4000);
+	Check(!memory.Find(7), "taking its own corpse ends it");
+}
+
+void CorpseMovedToTownIsNoPlace() {
+	Memory memory;
+	memory.Enter(1);
+	memory.Observe({}, 1000);
+	memory.Died({7, 8, {300, 400}}, 2000);
+	memory.Observe({5}, 2100);
+	memory.Enter(2);
+	Check(!memory.Find(7), "a new game has moved the corpse to town");
+	memory.Observe({}, 5000);
+	memory.Observe({5}, 5100); // the one in town, listed a moment after joining
+	memory.Died({7, 9, {1, 1}}, 5100 + Memory::ClaimMs + 1);
+	Check(!memory.Find(7), "the corpse in town is not taken for a later death's");
+	memory.Observe({5, 6}, 11000);
+	Check(memory.Find(7) && memory.Find(7)->level == 9, "the later death's own corpse is");
+}
+
+void DeathWithNothingWornKeepsTheFormerPlace() {
+	Memory memory;
+	memory.Enter(1);
+	memory.Observe({}, 1000);
+	memory.Died({7, 8, {300, 400}}, 2000);
+	memory.Observe({5}, 2100);
+	memory.Died({7, 2, {10, 10}}, 60000);
+	memory.Observe({5}, 60100);
+	Check(memory.Find(7) && memory.Find(7)->level == 8, "a death that left no corpse doesn't hide where one lies");
+	memory.Observe({5}, 60100 + Memory::ClaimMs);
+	memory.Observe({5, 9}, 200000);
+	Check(memory.Find(7)->level == 8, "a corpse much later is not that death's");
+	memory.Died({7, 3, {20, 20}}, 200001);
+	Check(memory.Find(7)->level == 3, "the latest place comes first");
+	memory.Observe({5}, 210000);
+	Check(memory.Find(7) && memory.Find(7)->level == 8, "and the former one is back when that corpse is taken");
 }
 
 void StepFollowsKnownExits() {
@@ -87,7 +129,10 @@ void DeathPlaceIsACorpseLandmark() {
 }
 
 int main() {
-	MemoryKeepsOnePlacePerMap();
+	PlaceGoesWithItsCorpse();
+	CorpseMayComeBeforeTheDeathScreen();
+	CorpseMovedToTownIsNoPlace();
+	DeathWithNothingWornKeepsTheFormerPlace();
 	StepFollowsKnownExits();
 	WaypointOnlyWithoutAWalkingRoute();
 	DeathPlaceIsACorpseLandmark();

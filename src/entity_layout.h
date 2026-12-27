@@ -55,6 +55,9 @@ inline constexpr uint8_t AlignHostile = 0, AlignFriendly = 1;
 // itself never puts on a nameplate.
 inline constexpr std::string_view PlaceholderNameKey = "dummy";
 inline constexpr uint8_t FlagNpc = 1u << 0, FlagInteract = 1u << 1, FlagKillable = 1u << 7; // +0x3D bits
+// Whether a click on a monster of this row talks to it. The game's own click asks this one bit
+// (0x102951, game 3.4.95041): set, it walks up and talks (0x101910); clear, it doesn't.
+constexpr bool Talks(uint8_t flagsA) { return (flagsA & FlagInteract) != 0; }
 // MonsterData (*(Unit+0x10)): the game's own composed display name, cached by 0x985A0.
 inline constexpr size_t MonCachedName = 0x40;
 // The string ids that name builder composes it from, at +0x32: a format, then

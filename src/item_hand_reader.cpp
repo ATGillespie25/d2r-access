@@ -39,6 +39,7 @@ Hovered g_hovered;
 struct SocketRead { uint32_t id = 0; std::string state; };
 SocketRead g_socketRead;
 ItemHand::Names g_itemNames;
+ItemHand::Settling g_settling;
 // "Item in hand" and "Placed in", a switch of the settings list; on unless turned off.
 std::atomic<bool> g_handSpeech{true};
 
@@ -96,9 +97,10 @@ std::string SocketState(const ItemHand::Under& item) {
 constexpr uint64_t BeltWarningHoldMs = 2500;
 
 // What the hand did: picked up, put down, socketed, stacked, swapped or thrown.
-std::string HandNotice(const D2RL::PluginContext* context, NativeUi::Focus focus, const NativeUi::Type& type,
-	const InventoryCursor::ItemState& held, uint32_t heldBefore, bool wasHolding, bool filler, uint32_t focusedId, uintptr_t focusedUnit) {
+std::string HandNotice(const D2RL::PluginContext* context, const InventoryCursor::ItemState& held, uint32_t heldBefore,
+	bool wasHolding, bool filler, uint32_t focusedId, uintptr_t focusedUnit, uint64_t now) {
 	const auto& strings = Strings::Current();
+	if (held.id) g_settling.Cancel();
 	if (held.id && !wasHolding) {
 		g_heldUnmet = g_itemUnmet;
 		return g_handSpeech ? strings.itemInHand : std::string{};
@@ -127,9 +129,26 @@ std::string HandNotice(const D2RL::PluginContext* context, NativeUi::Focus focus
 		Append(text, SocketState(after));
 		return text;
 	}
-	case ItemHand::Outcome::Placed: case ItemHand::Outcome::None: break;
+	case ItemHand::Outcome::Placed: g_settling.Start(heldBefore, now); break;
+	case ItemHand::Outcome::None: break;
 	}
-	if (held.id || !g_handSpeech) return {};
+	return {};
+}
+
+// Where the item that left the hand turned up, empty while that is not known.
+std::string SettledNotice(const D2RL::PluginContext* context, NativeUi::Focus focus, const NativeUi::Type& type, uint32_t focusedId, uint64_t now) {
+	const uint32_t id = g_settling.Id();
+	if (!id) return {};
+	const auto& strings = Strings::Current();
+	using Answer = ItemHand::Settling::Answer;
+	const auto answer = g_settling.Tick({.focused = focusedId == id, .carried = InventoryCursor::Find(context, id).has_value(),
+		.grounded = NativeGroundItems::LiesOnGround(id).value_or(false)}, now);
+	if (answer == Answer::None) return {};
+	AsyncLog::InfoF(context, "[item] id=%u left the hand: %s", id,
+		answer == Answer::Dropped ? "on the ground" : answer == Answer::Placed ? "under the focus" : "not seen where");
+	if (answer == Answer::Dropped) return strings.itemDropped;
+	if (!g_handSpeech) return {};
+	if (answer == Answer::Released) return strings.itemReleased;
 	// Said first and held: the cell's own reading and the keyboard cursor's name for it follow within a second.
 	if (const auto warning = type.name == "BeltWidget" ? BeltReader::OutOfReach(focus.widget) : std::string{}; !warning.empty()) {
 		AsyncLog::InfoF(context, "[belt] put out of reach -> \"%s\"", warning.c_str());
@@ -148,7 +167,7 @@ std::string SocketsUnder(const D2RL::PluginContext* context, uint32_t id, uintpt
 	return g_socketRead.state;
 }
 
-std::string CursorNotice(const D2RL::PluginContext* context, bool inventory, NativeUi::Focus focus, const NativeUi::Type& type,
+std::string CursorNotice(const D2RL::PluginContext* context, uint64_t now, bool inventory, NativeUi::Focus focus, const NativeUi::Type& type,
 	uint32_t focusedId, uintptr_t focusedUnit, const std::string& focusedName) {
 	// Focus may pass through another control while the same item remains held.
 	if (!inventory && !g_wasHolding.value_or(false)) return {};
@@ -161,10 +180,11 @@ std::string CursorNotice(const D2RL::PluginContext* context, bool inventory, Nat
 		g_heldFiller = held->id && NativeGroundItems::SocketFiller(held->classId);
 		g_socketRead = {};
 	}
-	auto notice = inventory ? HandNotice(context, focus, type, *held, heldBefore, wasHolding, wasFiller, focusedId, focusedUnit) : std::string{};
+	auto notice = inventory ? HandNotice(context, *held, heldBefore, wasHolding, wasFiller, focusedId, focusedUnit, now) : std::string{};
 	// Recorded after the notice, which judges the hand against what lay under it before.
 	if (held->id) Hover(context, focusedId, focusedUnit, focusedName);
 	else g_hovered = {};
+	if (inventory && notice.empty()) notice = SettledNotice(context, focus, type, focusedId, now);
 	return notice;
 }
 void SpeakRefusal(const D2RL::PluginContext* context, uint64_t now, const NativeUi::Type& type, NativeUi::ItemPresence equipmentPresence) {
@@ -198,6 +218,7 @@ void SetHandSpeech(bool enabled) { g_handSpeech = enabled; }
 
 void Reset() {
 	g_wasHolding.reset();
+	g_settling.Cancel();
 	g_heldId = 0; g_heldFiller = false; g_hovered = {}; g_socketRead = {}; g_itemNames.Clear();
 	g_itemUnmet.clear();
 	g_heldUnmet.clear();

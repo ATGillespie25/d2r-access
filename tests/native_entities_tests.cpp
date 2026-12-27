@@ -95,6 +95,8 @@ struct Fixture {
 		monsters.At<uint16_t>(MonNameId, 2892); monsters.At<uint8_t>(MonAlign, AlignFriendly); monsters.At<uint8_t>(MonFlagsA, FlagNpc | FlagInteract);
 		monsters.At<uint16_t>(MonStatStride + MonNameId, 3013); monsters.At<uint8_t>(MonStatStride + MonAlign, AlignHostile);
 		monsters.At<uint8_t>(MonStatStride + MonFlagsA, FlagKillable);
+		// Row 2: a neutral animal, named but not to be talked to.
+		monsters.At<uint16_t>(MonStatStride * 2 + MonNameId, 2892); monsters.At<uint8_t>(MonStatStride * 2 + MonAlign, 2);
 		// Objects row 0: stash (selectable in mode 0); row 1: door; row 2: shrine.
 		objects.Text(ObjNameKey, "Bank"); objects.At<uint8_t>(ObjSelectable + ObjectNeutral, 1);
 		objects.Text(ObjectStride + ObjNameKey, "Door"); objects.At<uint8_t>(ObjectStride + ObjIsDoor, 1);
@@ -738,6 +740,10 @@ int main() {
 	const auto* akara = f.Find(entities, 7);
 	Check(akara && akara->kind == EntityRadar::Kind::Npc && akara->name == "Akara", "friendly npc keeps its localized base name");
 	Check(akara->position.x == 103 && akara->position.y == 100, "monster position comes from the dynamic 16.16 path");
+	f.npc.At<uint32_t>(GroundItemLayout::UnitClass, 2);
+	std::vector<EntityRadar::Entity> withAnimal;
+	Check(f.Read(withAnimal) && !f.Find(withAnimal, 7), "an animal that can't be talked to is no townsperson, whatever its name");
+	f.npc.At<uint32_t>(GroundItemLayout::UnitClass, 0);
 	const auto* zombie = f.Find(entities, 8);
 	Check(zombie && zombie->kind == EntityRadar::Kind::Enemy && zombie->name == "Zombi", "hostile killable monster is an enemy");
 	Check(zombie && !zombie->enemy.important && !zombie->enemy.resurrector && !zombie->enemy.ranged,

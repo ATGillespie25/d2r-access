@@ -24,8 +24,11 @@ bool LabelRow(uintptr_t widget, uintptr_t panel);
 // identity as the body so both are spoken once on entering the panel. Empty
 // when the focus is not a readable row.
 UiText::Readout Read(NativeUi::Focus focus, const NativeUi::Type& type);
-// What a row of the panel leads with, the same on each: panel name and who the character is.
+// What a row of the panel leads with, the same on each: panel name and who the character is. Level and class
+// alone on a panel marked by Headed.
 std::string Identity(uintptr_t panel);
+// The panel whose title and character's name were said as it opened; 0 for none.
+void Headed(uintptr_t panel);
 
 // Every statistic the panel is showing, label and value, in the order the
 // layout declares them -- which is the order they appear down the screen --
