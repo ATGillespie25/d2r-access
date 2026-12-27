@@ -167,8 +167,9 @@ Full evidence is in [sonar radar](sonar-radar.md) and [collision semantics](coll
 
 - `PlayerCommand` `0xFABE0` takes the same action numbers as the client's network messages: run to a cell, attack a unit, talk, use an exit. `MoveToPoint` `0x101EF0` is what a mouse click calls, so walking there uses the **game's own pathfinder** ([keyboard actions](keyboard-actions.md#the-command)).
 - That pathfinder is short-range: a straight line that follows walls, a true search only within 18 subtiles, nothing past 100 (inferred: read in D2MOO, the open rebuild of the classic game; [collision semantics](collision-semantics.md#player-path-type-straight)). Longer trips need waypoints fed to it one at a time.
+- While a click's use still waits for the walk to end, `PlayerCommand` ignores walks to a cell. `0xFD930` makes the game forget the use; Halt does not ([click trial](native-click-trial.md#what-the-games-click-does)).
 - Before stopping the player with `0xFE080`, first take them out of the walking mode as the game does, or a client assert fires ([keyboard actions](keyboard-actions.md#the-stop)).
-- The game has no guard against a second exit command while one is in flight. It closed on a tester who sent two (cause inferred), so `src/warp_guard.h` blocks the second ([keyboard actions](keyboard-actions.md#a-way-out-used-twice-2026-12-13)).
+- The game has no full guard against a second exit command while one is in flight; its own click [refuses some](native-click-trial.md#what-the-games-click-does). It closed on a tester who sent two (cause inferred), so `src/warp_guard.h` blocks the second ([keyboard actions](keyboard-actions.md#a-way-out-used-twice-2026-12-13)).
 - Stick movement is a separate path type (17) that tries other directions when blocked, which is why a character slides along walls ([wall sliding](wall-sliding.md)). See also [input commands](input-commands.md).
 - Teleport reaches at most 50 subtiles on either axis, into the player's room or one near it; past that the cast is wasted. Read in classic code, matches live tests ([teleport](teleport.md)).
 

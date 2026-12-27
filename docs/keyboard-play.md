@@ -243,7 +243,7 @@ cannot be a key of the loader's, which takes one modifier. OPEN.
 
 Written before the third test, and kept because the log still answers these
 questions; tests since have measured several. Copy the log before the next launch; it does not always append.
-**At load the log has to say** `[keyboard] 74 of 74 keys registered`, and
+**At load the log has to say** `[keyboard] 76 of 76 keys registered`, and
 `Verified.` after each of `[skill-hand]`, `[skill-icons]`, `[values]`,
 `[classes]` and `[rows]`. An `Unsupported layout` line names what is switched
 off.

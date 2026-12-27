@@ -27,7 +27,7 @@ An install that already existed keeps its old radar setting; turn it off with Ct
 
 Turn the loot filter off (LB on the controller) unless a step says otherwise.
 
-1. At load the log says `[keyboard] 74 of 74 keys registered`, and nothing about a key bound to something else.
+1. At load the log says `[keyboard] 76 of 76 keys registered`, and nothing about a key bound to something else.
 2. In the Rogue Encampment, press apostrophe several times. Each townsperson is named once, nearest first, as "Akara,
    up, 12"; past the last, "Start" and the nearest. Shift+apostrophe goes back, and past the first says "End". You never
    move.

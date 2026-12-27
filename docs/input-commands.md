@@ -103,27 +103,29 @@ the branch, which sets flags in a command struct at `[rsp+0x58]`:
 
 | Action | Flags | Then | Sent by |
 |---|---|---|---|
-| 0 | 5 | sets the target, `0x1023D0` | mouse, `0x840A9` |
+| 0 | 5, then 0x80 | locks the target, `0x1023D0`, then the click core `0x102490` | mouse, `0x840A9` |
 | 1, 8 | 9 | `0x1013B0` | mouse, `0x8BA1A` (1) |
 | 2 | 0x11 | `0x1023D0` | mouse, `0x94291`; pad, `0x145457` |
-| 3 | 6 | `0x1023D0` | not seen |
-| 4, 10 | 0xA | `0x101FA0` | pad held skill, `0x14C4B7` (10) |
+| 3 | 6 | `0x1023D0`, `0x102490` | mouse, right button `0x839E0` |
+| 4, 10 | 0xA | `0x101FA0` | mouse, `0x8BAA7` (4); pad held skill, `0x14C4B7` (10) |
 | 5 | 0x12 | `0x1023D0` | pad, `0x145457` |
 | 6 | none | `MoveToPoint` directly | **stick handler** `0x14C540` at `0x14CD31`, `0x14CE4A`; `0x143931` |
 | 7 | 5 | `0x1023D0` | pad skill press `0x14B305`; `0x1932CC` |
 | 9 | 6 | as action 3 | pad skill press `0x14B305` |
+| 11, 12, 13 | 0x204, 0x208, 0x210 | a move without a target, pressed, held, let go (INFERRED) | `0x8AC99`, `0x8BBCE`, `0x8AD95` |
+| 14 | 0x405 | as action 0 | `0x14B305` when `0x77E10` is false |
+| 15 | 0x409 | as action 1 | `0x14C4B7` when `0x77E10` is false |
 | 16 | 0x406 | as action 3 | `0x14B305` when `0x77E10` is false |
 | 17 | 0x40A | `0x101FA0` path | `0x14C4B7` when `0x77E10` is false |
 
-Actions 6-10 run the pad's target lookup (`0x192B20`). Actions 11-15 were not read (`0x8AC99` sends
-11, `0x8BBCE` 12, `0x8AD95` 13, `0x14B305` also 14). The action at `0x83ACC`, `0x83BF2` and `0x8BAA7`
-comes in a register and was not read.
+Actions 6-10 run the pad's target lookup (`0x192B20`). `player` is the unit; `x` and `y` are a cell, which the mouse
+callers work out from the pointer first. What each does with it: [the click trial](native-click-trial.md#what-the-games-click-does).
 
-Flag meanings, INFERRED from the table: 1 left, 2 right, 4 new press, 8 held repeat, 0x10 standing.
+Flag meanings (READ, 3.4.95041): 1 left, 2 right, 4 new press, 8 held repeat, 0x10 let go of, 0x20 Shift, 0x40 the other gait.
 
 ## The gate
 
-`0x100BB0(unit, command)`, called only from `0x1023D0` (`0x102645`, `0x102A77`). At `0x102A77` a
+`0x100BB0(unit, command)`, called only from the click core `0x102490` (`0x102645`, `0x102A77`). At `0x102A77` a
 zero return skips `MoveToPoint`. After stretching a short target to a minimum distance, it returns
 0 when all of these hold (READ):
 
@@ -133,7 +135,7 @@ zero return skips `MoveToPoint`. After stretching a short target to a minimum di
 - fewer than 0x118 (280) ms passed since the last pass (`cmp ecx, 0x118` at `0x100D48`, tick from
   `0x8B300`, last tick at `0x2A47604`).
 
-So 280 is a literal in milliseconds, not a frame count. Flag-8 commands enter `0x1023D0` from
+So 280 is a literal in milliseconds, not a frame count. Flag-8 commands enter `0x102490` from
 `0x1013B0` and `0x101FA0`, so pad actions 10 and 17 can reach it. Actual pad play through it was not
 traced: it can only bite while the character is already moving under a held skill.
 

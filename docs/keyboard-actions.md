@@ -175,7 +175,7 @@ and refuses the lot when one differs. The hash ignores the operand of relative
 calls and jumps (`layout_check.h`), so a loader that redirects a call does not
 break it.
 
-Which functions of the click still lack a fingerprint, and what to read of them: [the click trial](native-click-trial.md#what-f-waits-for).
+The click's own functions have a table of their own in `src/native_click.cpp`, which turns off only [the trial of F as a click](native-click-trial.md).
 
 ## Open, and what settles each
 
@@ -195,7 +195,8 @@ this repository, under `re/actions/`.
 
 A tester pressed D twice quickly on a town portal and the game closed (client asserts: the control
 unit in town, a warp to an unknown room, no act). The use command goes straight to the game, which
-has no guard against a second warp in flight. `WarpGuard::Busy` keeps the act key (and a walk ending at an exit)
+has no full guard against a second warp in flight; what its own click does refuse is in
+[the click trial](native-click-trial.md#what-the-games-click-does). `WayOut` keeps when the last one was used. `WarpGuard::Busy` keeps the act key (and a walk ending at an exit)
 off any portal, stairs or passage from the use until 3 s after the level or act changes (also after a
 change triggered without it, such as a waypoint or click), or for 5 s if it never does. "Used", said of stairs that fold
 open, ends the wait at once; "Refused" is not said before the 5 s are over, since it invites another press
