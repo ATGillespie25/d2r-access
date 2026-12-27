@@ -7,7 +7,7 @@ runtime dependencies are needed.
 
 | Target | Sound | Selection |
 |---|---|---|
-| Friendly NPC or another player | Light wooden tap | Nearest visible NPC or player |
+| Friendly NPC or another player | Light wooden tap | Nearest visible NPC or player; optional, off by default |
 | Boss or elite | Deep resonant metallic swoop | Highest enemy priority |
 | Resurrecting shaman (Fallen and fetish shamans, the Greater Mummy family, the Sarcophagus that spawns mummies, the Flesh Spawner's family that bears its young until killed — monstats AI `VileMother`, a tester, 2026-11-10; the [standing spawners](#nests-and-huts-are-raisers-2026-11-13); champions and uniques too, bosses keep theirs) | Mid-register resonant swoop | Next enemy priority |
 | Ordinary ranged enemy | Brighter resonant swoop | Third enemy priority; optional |
@@ -73,12 +73,16 @@ speech (`Ctrl+N`) and the navigation radar (the settings list). The same command
 `ordinary-on`, `ordinary-off`, and the reach controls of [attack reach](attack-reach.md).
 Status and toggle feedback are localized in all 13 game languages.
 
+The tap for townsfolk and other players is off by default since 2026-12-27: it ticked every 200 ms beside
+Warriv, and the owner wants ambient sound for enemies, loot and the like. The settings list
+(`entity-cues-npcs`), `npc-on` and `npcs` below turn it on. The "!" bell doesn't depend on it.
+
 Persistent settings in the plugin TOML:
 
 ```toml
 [entity_cues]
 enabled = true
-npcs = true
+npcs = false
 enemies = true
 ranged = true
 ordinary = true

@@ -14,7 +14,8 @@ inline constexpr size_t KindCount = 5, MaxOrdinary = MaxVoices, SlotCount = Kind
 // Ranged attackers shoot from just past the screen edge, so they sound this far (subtiles) before they appear.
 inline constexpr double RangedMargin = 3;
 struct Settings {
-	bool npcs = true, enemies = true, ranged = true, ordinary = true;
+	bool npcs = false; // townsfolk and other players: the owner wants ambient sound for enemies and loot (2026-12-27)
+	bool enemies = true, ranged = true, ordinary = true;
 	double range = EntityRadar::Settings{}.range; // the cue radius when onScreen is off
 	// Enemies sound once they are on the sighted player's screen, not within `range`.
 	bool onScreen = true;
@@ -35,7 +36,7 @@ struct Cue {
 	size_t slot = 0;
 };
 
-// The nearest NPC plus up to `maxVoices` enemies: specials first, then the nearest ordinary ones.
+// The nearest NPC, when `npcs` is on, plus up to `maxVoices` enemies: specials first, then the nearest ordinary ones.
 std::vector<Cue> Select(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings);
 // The town NPCs whose "!" has just appeared, nearest first: each once, again
 // only after it was seen gone (talking to any NPC clears every one).

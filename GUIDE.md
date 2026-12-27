@@ -189,7 +189,8 @@ The mod speaks when something changes that you may want to react to:
 - A boss's life, the low life of your mercenary and friends, quest progress and new exits.
 
 It doesn't name townsfolk, items or places as you walk past, nor the passages of each room. Each of these is a switch in
-the settings list, off at first: the NPC announcer, item speech, place names and room passages.
+the settings list, off at first: the NPC announcer, item speech, place names and room passages. So is the tap that marks
+the nearest townsperson or other player.
 
 ### Buff expiration
 
