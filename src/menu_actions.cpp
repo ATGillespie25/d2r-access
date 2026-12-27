@@ -1,6 +1,7 @@
 #include "menu_actions.h"
 
 #include "async_log.h"
+#include "dialog_answer.h"
 #include "game_text_reader.h"
 #include "hire_stats.h"
 #include "inventory_cursor.h"
@@ -83,14 +84,14 @@ std::string_view ButtonOf(KeyboardMenu::GameScreen screen) {
 // The game menu and a dialog take every click, whatever is drawn under them.
 bool Covered() {
 	return std::ranges::any_of(PanelState::OpenPanels(), [](const std::string& name) {
-		return name.starts_with(PauseMenu) || name.ends_with(MenuModel::ModalSuffix); });
+		return name.starts_with(PauseMenu) || name.ends_with(DialogAnswer::ModalSuffix); });
 }
 
 uint64_t g_lastClick = 0;
 uint64_t g_lastFill = 0;
 }
 
-void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button) {
+void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button, int key) {
 	// Counted from the last press that came, so a key held down clicks once.
 	const bool repeated = now - g_lastClick < ClickGapMs;
 	g_lastClick = now;
@@ -145,7 +146,7 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	AsyncLog::InfoF(context, "[cursor] %s click%s%s%s%s on %s", button == MenuMouse::Button::Left ? "left" : "right",
 		shift ? " with Shift" : "", control ? " with Ctrl" : "", alt ? " with Alt" : "", twice ? ", twice" : "", entry ? entry->name.c_str() : "where the pointer is");
 	if (entry && entry->name == DeleteButton) MenuCursorService::NoteDeletion();
-	const int heldBy = twice ? 0 : button == MenuMouse::Button::Left ? 'A' : 'D';
+	const int heldBy = twice ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
 	if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy);
 	else MenuMouse::Click(button, heldBy);
 	if (entry && button == MenuMouse::Button::Left && NativeSkillIcons::InTree(entry->widget)) ProgressService::Clicked(entry->widget, now);

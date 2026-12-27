@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "character_stats.h"
+#include "dialog_answer.h"
 #include "hire_stats.h"
 #include "loader_notifications.h"
 #include "localization.h"
@@ -40,10 +41,8 @@ constexpr const char* WaysOut[] = {"Close", "CloseButton", "Cancel", "CancelButt
 constexpr std::string_view ScrollView = "ScrollViewWidget", ListView = "ListWidget", ScrollBar = "ScrollControllerWidget";
 constexpr std::string_view NotLists[] = {"DropdownListWidget", "ChatListWidget"}; // a control and a log, whatever they are called
 constexpr std::string_view Shade = "RectangleWidget", Catcher = "ClickCatcherWidget";
-static_assert(EnterClicks("CharacterDifficultyModal") && EnterClicks(LoaderTutorial)
-	&& EnterClicks("D2RLoaderTutorialPanel ") && !EnterClicks("MainMenuPanel"));
 // The list of mercenaries to hire, and the NPC's dialogue it is opened from.
-constexpr std::string_view HirePanel = "HireMenuPanel", NpcDialog = "NpcDialogPanel";
+constexpr std::string_view HirePanel = "HireMenuPanel", NpcDialog = DialogAnswer::Choices;
 
 // The open menu: what each thing is, and beside it where it is for the cursor.
 std::vector<Entry> g_entries;
@@ -410,8 +409,8 @@ std::string Build(const D2RL::PluginContext* context) {
 	}
 	g_cover.clear();
 	for (size_t i = shown.size(); i-- > 0;) {
-		const bool alone = shown[i].name.ends_with(ModalSuffix) || shown[i].name == DropdownList
-			|| shown[i].name == LoaderTutorial || shown[i].name == LoaderNotifications::Panel;
+		const bool alone = DialogAnswer::Is(shown[i].name) || shown[i].name == DropdownList
+			|| shown[i].name == LoaderNotifications::Panel;
 		if (!alone && !Covers(shown[i].panel)) continue;
 		g_cover = shown[i].name;
 		// What it covers is out of reach; a tab of the options opened after it is part of it.
@@ -461,6 +460,15 @@ std::string Build(const D2RL::PluginContext* context) {
 	g_cost.thin = Ms(walked, thinned);
 	g_cost.mend = Ms(thinned, Clock::now());
 	return menu;
+}
+
+std::string Dialog() {
+	const auto& open = PanelState::OpenPanels();
+	for (auto name = open.rbegin(); name != open.rend(); ++name) {
+		if (!DialogAnswer::Is(*name)) continue;
+		if (const uintptr_t panel = NativeWidgets::FindPanel(*name); panel && NativeUi::Visible(panel)) return *name;
+	}
+	return {};
 }
 
 const Entry* EntryOf(uintptr_t widget) {

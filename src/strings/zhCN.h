@@ -418,6 +418,7 @@ inline constexpr Table zhCN {
 	.hintRandomName = "输入名字，或按%s使用随机名字",
 	.textBoxTyping = "正在输入。按Enter或Esc离开输入框",
 	.textBoxLeft = "已离开输入框",
+	.enterNoButton = "不在按钮上",
 	.developmentBuild = "开发版",
 	.shop = "商店",
 	.goldPickedUp = "%d 金币",

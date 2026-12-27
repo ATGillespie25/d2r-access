@@ -418,6 +418,7 @@ inline constexpr Table plPL {
 	.hintRandomName = "Wpisz nazwę lub naciśnij %s, aby wylosować",
 	.textBoxTyping = "Pisanie. Enter lub Escape opuszcza pole",
 	.textBoxLeft = "Poza polem tekstowym",
+	.enterNoButton = "Nie na przycisku",
 	.developmentBuild = "wersja deweloperska",
 	.shop = "Sklep",
 	.goldPickedUp = "%d złota",

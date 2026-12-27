@@ -1,6 +1,7 @@
 #include "menu_keys.h"
 
 #include "async_log.h"
+#include "dialog_answer.h"
 #include "escape_key.h"
 #include "key_repeat.h"
 #include "keyboard_service.h"
@@ -48,6 +49,8 @@ std::atomic<bool> g_typing{false}; // a box of text is typed in, which has the k
 std::atomic<bool> g_leaveBox{false}; // Enter or Escape pressed in it, for the next tick
 std::atomic<bool> g_listEscape{false}, g_shutList{false}; // the list of skills is open; Escape pressed over it
 EscapeKey::Keeper g_escape; // the hook's thread only
+std::atomic<bool> g_keepAnswer{false}, g_answer{false}; // Enter is the cursor's, over a dialog; Enter pressed over it
+DialogAnswer::Keeper g_enter; // the hook's thread only
 std::atomic<bool> g_keepLetters{false};
 std::atomic<bool> g_keepArrows{false};
 std::atomic<bool> g_noticeKeys{false};
@@ -87,6 +90,11 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 		if (message->wParam == VK_ESCAPE && (message->message == WM_KEYDOWN || message->message == WM_KEYUP)) {
 			const auto verdict = g_escape.Feed(g_listEscape && !g_typing, message->message == WM_KEYDOWN, (message->lParam & (1 << 30)) != 0);
 			if (verdict.shut) g_shutList = true;
+			if (verdict.keep) message->message = WM_NULL;
+		}
+		if (message->wParam == VK_RETURN && (message->message == WM_KEYDOWN || message->message == WM_KEYUP)) {
+			const auto verdict = g_enter.Feed(g_keepAnswer && !g_typing, message->message == WM_KEYDOWN, (message->lParam & (1 << 30)) != 0);
+			if (verdict.pressed) g_answer = true;
 			if (verdict.keep) message->message = WM_NULL;
 		}
 	}
@@ -233,10 +241,13 @@ bool Typing() { return g_typing.load(); }
 bool TakeLeaveBox() { return g_leaveBox.exchange(false); }
 void KeepListEscape(bool keep) { g_listEscape = keep; }
 bool TakeShutList() { return g_shutList.exchange(false); }
+void KeepAnswer(bool keep) { g_keepAnswer = keep; }
+bool TakeAnswer() { return g_answer.exchange(false); }
 
 void KeepNothing() {
 	g_noticeAction = 0;
 	g_listEscape = g_shutList = false;
+	g_keepAnswer = g_answer = false;
 	g_typing = false;
 	g_leaveBox = false;
 	g_keepLetters = false;
@@ -252,6 +263,7 @@ void Idle() {
 
 void Reset() {
 	g_listEscape = g_shutList = false;
+	g_keepAnswer = g_answer = false;
 	g_keepLetters = false;
 	g_keepArrows = false;
 	g_noticeKeys = false;

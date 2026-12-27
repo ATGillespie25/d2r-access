@@ -418,6 +418,7 @@ inline constexpr Table itIT {
 	.hintRandomName = "Scrivi un nome, oppure premi %s per uno casuale",
 	.textBoxTyping = "Scrittura. Invio o Esc escono dalla casella",
 	.textBoxLeft = "Fuori dalla casella di testo",
+	.enterNoButton = "Non su un pulsante",
 	.developmentBuild = "versione di sviluppo",
 	.shop = "Negozio",
 	.goldPickedUp = "%d oro",

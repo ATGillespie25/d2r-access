@@ -86,7 +86,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Tab, Shift+Tab | the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#tabs-list-and-the-way-back--2026-12-08)); with `menu-tab-list` off in Ctrl+S, the game's |
 | left, right, on a slider or an option that steps | change its value; the cursor stays |
 | A | left click: choose, pick up, put down. On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
-| Enter | the game's own: on character select it begins the game with the character chosen, which is the one the cursor is on. On a button of a dialog, or of D2RLoader's first-start box, that the game leaves alone it clicks, as A does |
+| Enter | the game's own: on character select it begins the game with the character chosen, which is the one the cursor is on. In a dialog, in D2RLoader's first-start box and on a townsperson's choice it is the cursor's: it clicks the button the cursor is on, as A does, and the game never gets it. On anything else there it does nothing and says "Not on a button" ([why](keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on)) |
 | D | right click: use, read, open, buy, drink |
 | Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills |
 | Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube |
@@ -145,7 +145,8 @@ when the keyboard's cursor brought it there (with the pad, the right stick's typ
 **Enter or Escape leaves it**: both are kept from the game there (it would create the character or
 go back), "Out of the text box" is said, and the keys are the menu's again, letters kept from the
 box, until another box or the same one come back to, or A on it with the keyboard's cursor. Log:
-`[menu-keys] left the box of text`.
+`[menu-keys] left the box of text`. In a dialog with a box, such as dropping gold, Enter leaves the box
+and the answer is the button gone to next.
 
 On character creation the game's own keys are: **Enter creates the
 character** once a class is chosen and the name is allowed, and Esc puts the

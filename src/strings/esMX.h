@@ -418,6 +418,7 @@ inline constexpr Table esMX {
 	.hintRandomName = "Escribe un nombre o presiona %s para uno aleatorio",
 	.textBoxTyping = "Escribiendo. Enter o Escape salen del cuadro",
 	.textBoxLeft = "Fuera del cuadro de texto",
+	.enterNoButton = "No estás en un botón",
 	.developmentBuild = "versión de desarrollo",
 	.shop = "Tienda",
 	.goldPickedUp = "%d de oro",

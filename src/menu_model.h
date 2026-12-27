@@ -23,12 +23,6 @@ namespace D2RAccess::MenuModel {
 inline constexpr int MaxDepth = 32; // widgets inside widgets that are followed
 inline constexpr uint64_t AfterClickMs = 250; // from a click to a look at what it changed
 
-inline constexpr std::string_view ModalSuffix = "Modal"; // the game's name for a dialog's panel, CharacterDifficultyModal
-// D2RLoader's first-start tutorial: until Got It, clicks on the main menu under it do nothing (issue #9).
-inline constexpr std::string_view LoaderTutorial = "D2RLoaderTutorialPanel";
-// Whether Enter on a button there is a click when the game leaves it alone. The tutorial never answers Enter: its
-// first reader pressed it on Got It for two minutes (2026-12-27).
-constexpr bool EnterClicks(std::string_view menu) { return menu.find(ModalSuffix) != std::string_view::npos || menu.starts_with(LoaderTutorial); }
 inline constexpr std::string_view Hud = "HUDPanel";
 // The rows of an open dropdown, a panel of its own drawn over the menu it belongs to.
 inline constexpr std::string_view DropdownList = "DropdownListContents";
@@ -54,6 +48,8 @@ const std::vector<MenuCursor::Target>& Targets();
 const std::vector<MenuCursor::Link>& Links();
 // The panel that took the menu over, empty when none did.
 const std::string& Cover();
+// The dialog that has the menu this moment, by its panel's name, without reading the menu again; "" when none has.
+std::string Dialog();
 // Whether the menu has a list that scrolls, whose rows the arrows are the cursor's to walk.
 bool HasLists();
 

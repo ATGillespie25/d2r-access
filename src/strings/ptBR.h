@@ -418,6 +418,7 @@ inline constexpr Table ptBR {
 	.hintRandomName = "Digite um nome ou pressione %s para um aleatório",
 	.textBoxTyping = "Digitando. Enter ou Esc saem da caixa",
 	.textBoxLeft = "Fora da caixa de texto",
+	.enterNoButton = "Fora de um botão",
 	.developmentBuild = "versão de desenvolvimento",
 	.shop = "Loja",
 	.goldPickedUp = "%d de ouro",

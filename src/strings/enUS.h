@@ -418,6 +418,7 @@ inline constexpr Table enUS {
 	.hintRandomName = "Type a name, or press %s for a random one",
 	.textBoxTyping = "Typing. Enter or Escape leaves the box",
 	.textBoxLeft = "Out of the text box",
+	.enterNoButton = "Not on a button",
 	.developmentBuild = "development build",
 	.shop = "Shop",
 	.goldPickedUp = "%d gold",

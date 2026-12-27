@@ -339,7 +339,7 @@ of a very expensive late-game recipe which only leaves the base item, BUT NOT TH
 | Action | Xbox | PlayStation | Keyboard |
 |---|---|---|---|
 | Quick Equip (in inventory)/Quick Unequip (in Equipment) | Long-press A button | Long-press Cross button | Shift+A |
-| Drop gold | Press A on the gold field, type in the amount you want to drop and confirm with A | Press Cross on the gold field, type in the amount you want to drop and confirm with Cross | A on the gold field, type in the amount and press Enter |
+| Drop gold | Press A on the gold field, type in the amount you want to drop and confirm with A | Press Cross on the gold field, type in the amount you want to drop and confirm with Cross | A on the gold field, type in the amount, Enter to leave the box, then go to the confirming button and press A or Enter |
 | Drop item | Press X button | Press Square button | Ctrl+A |
 | Compare currently focused with equipped, similar item | Press and hold Y button | Press and hold Triangle button | Shift+Page Up (the whole item), Shift+Page Down (the equipped one) |
 | Use consumable (potion, activate scroll/tome, some quest items) | Long-press A button | Long-press Cross button | D |

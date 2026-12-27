@@ -985,11 +985,9 @@ The log shows one step per arrow everywhere; what was heard as presses doubled w
   left (`[skill-tree] branch shown -> "Poison and Bone. 1 Skill Choice Remaining"`), interrupting
   it. The cursor now leaves the branch to that reader and says it only if no reader has by
   `SilenceMs`. Not heard live.
-- **Difficulty after a character chosen by Enter: Enter did nothing, A worked.** Enter is the game's
-  key, never the cursor's; the game chooses a character with it, but in keyboard mode does nothing
-  with it in `CharacterDifficultyModal`. Now Enter on a button of a panel named `...Modal` clicks it
-  as A does, if after `EnterWaitMs` (250 ms) the game has neither closed the modal nor moved the
-  cursor (`[menu-keys] Enter: ...`). Not run live.
+- **Difficulty after a character chosen by Enter: Enter did nothing, A worked.** The game chooses a
+  character with it, but in keyboard mode does nothing with it in `CharacterDifficultyModal`. Enter over
+  a dialog is now the cursor's ([below](#enter-answers-with-the-button-the-cursor-is-on)).
 - **Inventory: the pointer goes to the middle of an item, not the cell under it**, which disorients
   in the stash and shops. An item said only its name, an empty cell its row and column, so a step
   off a tall item landed on a row nothing had placed. Now an item says, after its words, the cell
@@ -1254,3 +1252,25 @@ to a physical `1024x768` client area (DPI 144): all 8 rects matched the reporter
     (`placed=1 direct=1`).
   - Saves were never touched; `Settings.json` was restored and verified unchanged (SHA-256
     `81710EB8FB3951FC7BD9C8B186F3960306B0F083FB540A195BF6E64F99BC40B9`).
+
+## Enter answers with the button the cursor is on
+
+2026-12-27, from play: main menu, Escape, Right to NO, Enter, and the game closed. The log has no click of ours and
+`FrontEndNavigation ToExit` a second after the cursor reached NO. INFERRED: the game gives Enter to a dialog's
+Confirm button whatever is under the pointer, so our cursor on NO meant nothing to it. The game's code was not read
+for this.
+
+So over a dialog Enter is kept from the game, the whole press, and clicks the button the cursor is on
+(`src/dialog_answer.h` decides, `MenuKeys::KeepAnswer` keeps). A dialog is a visible panel named `...Modal` or
+D2RLoader's first-start box. A townsperson's choice (`NpcDialogPanel`) is treated the same, since the questions of a
+purchase, of hiring and of trading are asked there.
+
+- The click needs the cursor to have been on that button before the press. A dialog that opened under the key, or a
+  place that is no button, gets "Not on a button"; a button switched off gets "unavailable".
+- A key held since before the dialog opened answers nothing, and one still held as it shuts does nothing to the menu under it.
+- Enter held is the mouse button held, so on Yes in the delete window it counts down as A does.
+- A box being typed in has Enter first: it leaves the box. With a pad in use Enter is the game's.
+- Outside dialogs Enter is still the game's own: on the main menu it begins the game whichever button the cursor is on.
+
+Log: `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`, then `[cursor] left click on Dismiss`.
+Not run live.

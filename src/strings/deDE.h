@@ -418,6 +418,7 @@ inline constexpr Table deDE {
 	.hintRandomName = "Gib einen Namen ein oder drücke %s für einen zufälligen",
 	.textBoxTyping = "Eingabe. Enter oder Escape verlässt das Feld",
 	.textBoxLeft = "Außerhalb des Textfelds",
+	.enterNoButton = "Nicht auf einer Schaltfläche",
 	.developmentBuild = "Entwicklungsversion",
 	.shop = "Laden",
 	.goldPickedUp = "%d Gold",

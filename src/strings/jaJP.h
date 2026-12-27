@@ -418,6 +418,7 @@ inline constexpr Table jaJP {
 	.hintRandomName = "名前を入力するか、%sでランダムな名前",
 	.textBoxTyping = "入力中。EnterかEscで入力欄を抜けます",
 	.textBoxLeft = "入力欄を抜けました",
+	.enterNoButton = "ボタンの上ではありません",
 	.developmentBuild = "開発版",
 	.shop = "ショップ",
 	.goldPickedUp = "%d ゴールド",

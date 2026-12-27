@@ -418,6 +418,7 @@ inline constexpr Table ruRU {
 	.hintRandomName = "Введите имя или нажмите %s для случайного",
 	.textBoxTyping = "Ввод текста. Enter или Escape выходят из поля",
 	.textBoxLeft = "Вне текстового поля",
+	.enterNoButton = "Не на кнопке",
 	.developmentBuild = "версия для разработки",
 	.shop = "Лавка",
 	.goldPickedUp = "Золото: %d",

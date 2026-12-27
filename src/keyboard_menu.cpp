@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "click_words.h"
+#include "dialog_answer.h"
 #include "focus_tracker.h"
 #include "input_direction.h"
 #include "keyboard_service.h"
@@ -44,9 +45,9 @@ using MenuKeys::Down;
 using MenuModel::EntryOf;
 using UiText::Kind;
 
-// Enter on a modal's button is the game's first: a modal it has not closed nor moved in this long
-// (chosen: many frames at the game's pace, short enough to feel at once) is clicked by the cursor.
-constexpr uint64_t EnterWaitMs = 250;
+// Policy: from a dialog's opening to the cursor's landing on it, so that its question is said first. The
+// question is read again after 120 ms when the box was still empty (UiMessageMonitor).
+constexpr uint64_t DialogLandMs = 150;
 constexpr std::string_view ConfirmButton = "Confirm";
 
 std::atomic<bool> g_active{false};
@@ -54,10 +55,8 @@ std::atomic<bool> g_active{false};
 // another box, or the same one come back to (the user, 2026-11-02, as a cinematic gives them back).
 uintptr_t g_box = 0;
 bool g_boxLeft = false;
-// Enter, watched for a modal's button the game leaves alone: the difficulty after a character was
-// chosen by Enter, which only A clicked (bfbeast, 2026-11-17).
-struct EnterPress { bool down = false; uint64_t at = 0; std::string menu; MenuCursor::Place place; };
-EnterPress g_enter;
+std::string g_dialog;       // the dialog that has the menu, "" when none has
+bool g_enterHolds = false;  // Enter pressed a button and is still down, as A holds one
 // Ctrl+S `menu-tab-list`, on: Tab and Shift+Tab walk the items and skills as a list (a tester, 2026-12-06).
 std::atomic<bool> g_tabList{true};
 
@@ -95,13 +94,10 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 	}
 }
 
-void WatchEnter(const D2RL::PluginContext* context, uint64_t now, bool typing) {
-	const bool down = Down(VK_RETURN);
-	const bool pressed = down && !g_enter.down;
-	g_enter.down = down;
+// The loader's center has Enter and Escape to itself; anywhere else nothing is asked of them here.
+void WatchNotices(const D2RL::PluginContext* context, uint64_t now) {
 	const auto action = MenuKeys::TakeNoticeAction();
 	if (MenuKeys::KeepingNoticeKeys()) {
-		g_enter.at = 0;
 		if (!action || MenuMouse::Busy()) return;
 		if (action == VK_RETURN && MenuCursorService::Engaged() && Menu().starts_with(LoaderNotifications::Panel) && EntryOf(At().widget)) {
 			Click(context, now, MenuMouse::Button::Left);
@@ -110,24 +106,45 @@ void WatchEnter(const D2RL::PluginContext* context, uint64_t now, bool typing) {
 		const auto panel = NativeWidgets::FindPanel(LoaderNotifications::Panel);
 		if (const auto close = panel ? MenuModel::FindNamed(panel, LoaderNotifications::Close, false, 0) : 0)
 			ClickWidget(context, now, close, 0, "close notifications");
-		return;
 	}
-	if (pressed && !typing && MenuCursorService::Engaged() && !Down(VK_SHIFT) && !Down(VK_CONTROL) && !Down(VK_MENU)
-		&& MenuModel::EnterClicks(Menu()))
-		if (const auto* entry = EntryOf(At().widget); entry && entry->kind == Kind::Button) {
-			g_enter.at = now + EnterWaitMs;
-			g_enter.menu = Menu();
-			g_enter.place = At();
-		}
-	if (!g_enter.at || now < g_enter.at || MenuMouse::Busy()) return;
-	g_enter.at = 0;
-	Refresh(context, now);
-	if (Menu() != g_enter.menu || At() != g_enter.place) {
-		AsyncLog::Info(context, "[menu-keys] Enter: the game took it");
-		return;
+}
+
+// Whether Enter is the cursor's to answer with: over a dialog, and on a choice of townsfolk, which can be the
+// "yes" of a purchase or a hiring. A box being typed in has Enter first.
+bool AnswersEnter(bool inBox) {
+	if (!MenuCursorService::Engaged() || inBox) return false;
+	if (!g_dialog.empty()) return true;
+	const auto* entry = EntryOf(At().widget);
+	return entry && entry->kind == Kind::ListItem && NativeWidgets::ReadName(entry->panel) == DialogAnswer::Choices;
+}
+
+// Enter over a dialog, kept from the game: the button the cursor is on, as A would click it. `stayed`: this update's
+// look at the menu left the cursor where the player had it.
+void Answer(const D2RL::PluginContext* context, uint64_t now, bool stayed) {
+	const auto place = At();
+	const std::string menu = Menu();
+	const bool busy = MenuMouse::Busy();
+	if (!busy) Refresh(context, now);
+	const auto* entry = EntryOf(place.widget);
+	const DialogAnswer::Cursor cursor{
+		.stayed = stayed && place.widget && Menu() == menu && At() == place && !KeyboardService::SettingsOpen(),
+		.button = entry && (entry->kind == Kind::Button || entry->kind == Kind::ListItem || entry->kind == Kind::Toggle),
+		.enabled = !entry || !(NativeUi::Enabled(entry->widget) == false || NativeUi::ButtonDisabled(entry->widget) == true),
+		.busy = busy,
+	};
+	const auto answer = DialogAnswer::Decide(cursor);
+	constexpr const char* Said[] = {"clicked", "left alone, a click is under way", "nothing, it is not on a button it was on before", "nothing, the button is switched off"};
+	AsyncLog::InfoF(context, "[menu-keys] Enter over %s, kept from the game: %s, %s", g_dialog.empty() ? "a choice" : g_dialog.c_str(),
+		entry ? entry->name.c_str() : "nowhere", Said[static_cast<size_t>(answer)]);
+	switch (answer) {
+	case DialogAnswer::Answer::Press:
+		g_enterHolds = true;
+		Click(context, now, MenuMouse::Button::Left, VK_RETURN);
+		break;
+	case DialogAnswer::Answer::Wait: break;
+	case DialogAnswer::Answer::NoButton: ScreenReader::Speak(Strings::Current().enterNoButton, true); break;
+	case DialogAnswer::Answer::Unavailable: ScreenReader::Speak(Strings::Current().unavailable, true); break;
 	}
-	AsyncLog::Info(context, "[menu-keys] Enter: the game left the modal as it was; the cursor clicks");
-	Click(context, now, MenuMouse::Button::Left);
 }
 }
 
@@ -154,6 +171,8 @@ void Reset() {
 	MenuMouse::Reset();
 	MenuModel::Clear();
 	g_active = false;
+	g_dialog.clear();
+	g_enterHolds = false;
 	MenuKeys::Reset();
 }
 
@@ -184,8 +203,8 @@ void Tick(const D2RL::PluginContext* context) {
 		// left it, over the world, and the game names whatever passes under it (2026-11-03: Cain, every second).
 		if (MenuCursorService::ParkOwed() && MenuKeys::Foreground() && KeyboardService::Playing()) (void)MenuCursorService::Park(context);
 		MenuKeys::Idle();
-		g_enter.down = Down(VK_RETURN);
-		g_enter.at = 0;
+		g_dialog.clear();
+		g_enterHolds = false;
 		return;
 	}
 	// A pad used while the keyboard has the menu takes the menu back: the game
@@ -198,7 +217,8 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool editing = NativeSkillNavigation::TextEditing().value_or(false);
 	const auto* on = MenuCursorService::Engaged() ? EntryOf(At().widget) : nullptr;
 	const bool field = on && on->kind == Kind::TextInput;
-	ModalReader::SetKeyHold(on && on->name == ConfirmButton && Down('A'));
+	g_enterHolds = g_enterHolds && Down(VK_RETURN);
+	ModalReader::SetKeyHold(on && on->name == ConfirmButton && (Down('A') || g_enterHolds));
 	// The box typed in: the one the cursor is on, or with the pad's focus on one, that one, whose
 	// keys a watched A clicked as a name was typed (the user, 2026-11-02).
 	const uintptr_t box = MenuCursorService::Engaged() ? (field ? At().widget : 0) : TextField::EditedWidget();
@@ -233,7 +253,15 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	ClickWords::SetKeyboard(MenuCursorService::Engaged());
 	ModalReader::SetKeyMenu(MenuCursorService::Engaged());
+	if (auto dialog = MenuModel::Dialog(); dialog != g_dialog) {
+		g_dialog = std::move(dialog);
+		if (!g_dialog.empty()) MenuCursorService::RefreshAt(now + DialogLandMs);
+	}
+	const std::string menuBefore = Menu();
+	const auto placeBefore = At();
+	MenuKeys::KeepAnswer(AnswersEnter(inBox));
 	MenuCursorService::RefreshIfDue(context, now);
+	const bool stayed = Menu() == menuBefore && At() == placeBefore;
 
 	const bool control = Down(VK_CONTROL), shift = Down(VK_SHIFT), alt = Down(VK_MENU);
 	MenuKeys::Arrows(context, now, MenuCursorService::Turning, [&](Direction direction, InputDirection::StickPush push) {
@@ -246,7 +274,8 @@ void Tick(const D2RL::PluginContext* context) {
 	});
 
 	MenuKeys::Watch(context, now, typing, Menu());
-	WatchEnter(context, now, typing);
+	WatchNotices(context, now);
+	if (MenuKeys::TakeAnswer()) Answer(context, now, stayed);
 	const uint32_t pending = MenuKeys::TakePending();
 	for (size_t act = 0; act < MenuKeys::Acts; ++act)
 		if (pending & (1u << act)) Do(context, now, static_cast<Act>(act));

@@ -103,6 +103,12 @@ std::string Label(const Generated::WidgetEntry& widget, uintptr_t nativeWidget, 
 	if (text.empty() && widget.text != nullptr && widget.text[0] != '\0') {
 		text = widget.text;
 	}
+	// A button whose words the game sets as its dialog opens has none in the layout: YES and NO were "Confirm" and
+	// "Dismiss" (2026-12-27).
+	if (text.empty() && nativeWidget != 0 && std::strcmp(widget.type, ButtonWidgetType) == 0) {
+		const NativeMemory::ReadScope scope;
+		text = UiText::Clean(NativeWidgets::ReadText(nativeWidget));
+	}
 	if (text.empty()) {
 		text = Formatted(TextForKey(widget.tooltipKey), nativeWidget);
 	}

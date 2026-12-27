@@ -12,7 +12,8 @@
 // menu beside, deleting a character, and the game's own sorting and filling of the belt.
 // Each acts on where the cursor is (menu_cursor_service.h). UI thread. docs/keyboard-play.md
 namespace D2RAccess::MenuActions {
-void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button);
+// The mouse button stays down as long as the key that asked for it, 0 being the button's own, A or D.
+void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button, int key = 0);
 // A click on something else of the menu, after which the pointer goes back to the cursor's place.
 void ClickWidget(const D2RL::PluginContext* context, uint64_t now, uintptr_t widget, uint64_t selection, const char* what);
 void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta);
