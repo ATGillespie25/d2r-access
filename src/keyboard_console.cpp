@@ -5,12 +5,12 @@
 #include "movement_service.h"
 #include "native_actions.h"
 #include "native_world.h"
-#include "quick_cast_service.h"
 #include "screen_reader.h"
 #include "skill_key_service.h"
 #include "speech_strings.h"
 #include "steer_service.h"
 #include "teleport_probe.h"
+#include "trial_switches.h"
 
 #include <atomic>
 #include <sstream>
@@ -48,11 +48,8 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 	else if (word == "status") KeyboardService::Post(Command::TestStatus);
 	else if (args == "log on") KeyboardService::Post(Command::LogOn);
 	else if (args == "log off") KeyboardService::Post(Command::LogOff);
-	else if (args == "quick on" || args == "quick off") {
-		// The answer is the command said back: the console itself is not read out.
-		const bool taken = QuickCastService::SetEnabled(args == "quick on");
-		ScreenReader::Speak(taken ? args.c_str() : Strings::Current().actionsUnavailable, true);
-	}
+	// The answer is the command said back: the console itself is not read out.
+	else if (args == "quick on" || args == "quick off") TrialSwitches::SetQuick(args == "quick on");
 	else if (word == "cast" && read == 2 && x >= 1 && x <= Play::SkillSlots) SkillKeyService::Try(x - 1);
 	else if (word == "explore") KeyboardService::PostInPlay(Command::Explore);
 	else if (word == "retreat") KeyboardService::PostInPlay(Command::Retreat);

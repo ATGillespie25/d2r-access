@@ -4,7 +4,8 @@ A trial on the branch `native-click`, not a feature. It asks whether the skill k
 own code instead of our walk-up, warp lockout and hand swapping. **Nothing here has been run in the game yet.** The log alone decides.
 READ, MEASURED and INFERRED mean what they do in [keyboard actions](keyboard-actions.md).
 
-- **Skill keys:** built, off. `access-actions quick on` or `quick off` in the console, for this session only. The command is said back.
+- **Skill keys:** built, off at every start. Ctrl+Q in play turns it on and off and says "quick on" or "quick off", as `access-actions quick on` and
+  `quick off` do in the console, which is shut off on the owner's machine.
 - **F:** not built. It waits for a dump of the game's code ([below](#what-f-waits-for)).
 
 ## How the skill keys do it
@@ -70,7 +71,7 @@ hand. The game's Quick Cast Skills option is **off**. All lines but two begin wi
 
 1. **Start the game and move about in the main menu.** `code dump: wrote ...` once. `[speech] speak calls: 25, median 4.0 ms, maximum 21.3 ms` after 25 phrases:
    the median settles how long PRISM takes. Each call of 100 ms or more has a line `[speech] slow speak call`.
-2. **Load the character, leave town, press Ctrl+grave, type `access-actions quick on`, close the console.** You hear "quick on". Log: `quick cast on`.
+2. **Load the character, leave town, press Ctrl+Q.** You hear "quick on", and Q casts nothing. Log: `quick cast on`.
 3. **Skill key at a far monster.** Choose one about a screen away with Tab, then tap Q once.
 
    ```

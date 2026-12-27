@@ -7,7 +7,7 @@
 
 #include <D2RLPlugin/api.h>
 
-// A trial, off unless `access-actions quick on`: a skill key is given to the game as its own quick cast key, with
+// A trial, off unless Ctrl+Q or `access-actions quick on`: a skill key is given to the game as its own quick cast key, with
 // the enemy it means held for what the pointer is on, and the game selects, walks up, casts, repeats and gives the
 // hand back. quick_cast_keys.h decides; this is its hands in the game. UI thread only, unless said.
 // docs/native-click-trial.md

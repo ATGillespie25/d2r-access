@@ -46,6 +46,7 @@
 #include "steer_service.h"
 #include "target_service.h"
 #include "teleport_probe.h"
+#include "trial_switches.h"
 #include "tutorial.h"
 #include "typing_guard.h"
 #include "walk_leg.h"
@@ -405,6 +406,7 @@ void Tick(const D2RL::PluginContext* context) {
 	Tutorial::Carried(command);
 	SteerService::Pressed(command);
 	switch (command) {
+	case Command::TrialQuick: TrialSwitches::ToggleQuick(); break;
 	case Command::Act:        ActService::Begin(state, false, now); break;
 	case Command::ActInPlace: ActService::Begin(state, true, now); break;
 	case Command::WalkToTarget:   MovementService::BeginWalk(state); break;

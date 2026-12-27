@@ -292,6 +292,7 @@ add_library(d2r-access SHARED
 	src/skill_press.cpp
 	src/quick_cast_keys.cpp
 	src/quick_cast_service.cpp
+	src/trial_switches.cpp
 	src/skill_aim.cpp
 	src/kill_watch.cpp
 	src/kill_notice.cpp
