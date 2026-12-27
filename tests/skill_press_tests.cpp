@@ -17,11 +17,11 @@ using SkillCastPlan::NoSkill;
 
 namespace {
 constexpr int Attack = 0, FireBolt = 36, FrozenArmor = 40, CorpseExplosion = 74, Teleport = 54, Prayer = 99, Zeal = 106, Vigor = 115;
-constexpr uint64_t Step = 16, BlowMs = 300, StrikeMs = 400;
+constexpr uint64_t Step = 16, BlowMs = 300, ServerMs = 40;
 
 struct Played final : Game {
-	struct Sent { uint64_t arrives = 0; int slot = -1, skill = NoSkill; Hand hand = Hand::Left; };
-	struct Shown { uint64_t at = 0; int slot = -1; bool blow = false; };
+	struct Sent { uint64_t arrives = 0; int skill = NoSkill; Hand hand = Hand::Left; bool held = false; };
+	struct Shown { uint64_t at = 0; int skill = NoSkill; Hand hand = Hand::Left; bool blow = false; };
 
 	Presses presses;
 	Play::Requests requests;
@@ -39,19 +39,22 @@ struct Played final : Game {
 	std::vector<std::string> said;
 	std::vector<bool> refuses;          // one for each Select to come: the server drops it
 	size_t selects = 0;
+	bool bySkill = true;                // the game can be asked for a skill in no slot
 	// No Select is taken while the character acts. Whoever changes the hand first judges that: a client that changed
 	// it for a server that then does not is one no mod could tell from the truth.
 	bool deaf = false;
 	uint64_t jitter = 0, last = 0;      // of the way to the server, whose order stays
 	std::mt19937* random = nullptr;
 	int wrong = 0;                      // casts that reached the server while the hand held another skill
-	uint64_t actingTill = 0, strikes = 0, nextStrike = 0;
+	uint64_t actingTill = 0, strikes = 0, sentAt = 0;
 	Mover mover = Mover::Nobody;
 	bool dead = false, struck = false, owed = false;
 	Cast fight;
 	unsigned refusals = 0;
 	int mana = 1000;                    // casts it is enough for
 	bool walking = false;
+	uint64_t far = 0, thereAt = 0;      // how long the walk up to the enemy takes, and when it is over
+	bool same = true;                   // the enemy chosen is still the one walked up to
 	// With a length the client shows a cast for one update, or none, though the server takes no other for as long.
 	uint64_t castMs = 0, busyTill = 0, taken = 0;
 	bool shows = true;
@@ -76,25 +79,30 @@ struct Played final : Game {
 	}
 	int SkillIn(int slot) override { return slots[static_cast<size_t>(slot)]; }
 	bool CanSelect() override { return true; }
-	bool Select(int slot) override {
+	bool Select(int slot) override { return Hold(goes[static_cast<size_t>(slot)], slots[static_cast<size_t>(slot)]); }
+	std::optional<Hand> SlotHand(int slot) override { return goes[static_cast<size_t>(slot)]; }
+	bool CanHold() override { return bySkill; }
+	bool Hold(Hand hand, int skill) override {
 		const bool dropped = selects < refuses.size() && refuses[selects];
 		++selects;
 		if (dropped || (local && deaf && Acting())) return true;
-		toServer.push_back({Arrives(), slot});
-		if (local) client.Of(goes[static_cast<size_t>(slot)]) = slots[static_cast<size_t>(slot)];
+		toServer.push_back({Arrives(), skill, hand, true});
+		if (local) client.Of(hand) = skill;
 		return true;
 	}
 	void Order(const Cast& cast) {
+		sentAt = ms;
 		if (castMs && mana <= 0) return; // the client itself refuses it; elsewhere the count can't be read
 		casts.push_back(cast);
 		taken += castMs != 0;
 		if (castMs && shows) actingTill = ms + Step + 1;
-		toServer.push_back({Arrives(), -1, cast.skill, cast.hand});
+		toServer.push_back({Arrives(), cast.skill, cast.hand});
 	}
 	Went Give(const Cast& cast) override {
 		if (SkillFacts::Fights(cast.skill)) {
 			fight = cast;
 			mover = Mover::Fight;
+			thereAt = ms + far;
 			struck = owed = false;
 			return Went::Fights;
 		}
@@ -102,18 +110,22 @@ struct Played final : Game {
 		return SkillFacts::MovesPlayer(cast.skill) || cast.skill == CorpseExplosion ? Went::Again : Went::Once;
 	}
 	Mover Has() override { return mover; }
+	bool WalksUp() override { return mover == Mover::Fight && ms < thereAt; }
+	bool SameEnemy() override { return same; }
 	void EndFight(const char*, bool) override { mover = Mover::Nobody; }
 	void Release() override { if (struck) mover = Mover::Nobody; else owed = true; }
 	uint64_t Strikes() override { return strikes; }
 	uint64_t CastMs() override { return castMs; }
+	uint64_t SentAt() override { return sentAt; }
 	void Counted() override {}
 	unsigned Refusals() override { return refusals; }
 	bool TakeStill() override { return false; }
 	bool GaveBack() override { return false; }
 	void Say(Word word, int skill) override {
-		static constexpr const char* Words[] = {"Refused ", "Empty ", "Not taken ", "", "Off ", "Dead "};
+		static constexpr const char* Words[] = {"Refused ", "Empty ", "Not taken ", "", "Instead ", "Dead "};
 		said.push_back(Words[static_cast<size_t>(word)] + std::to_string(skill));
 	}
+	void SayLost(Hand, int skill, int) override { said.push_back("Off " + std::to_string(skill)); }
 	void Note(const std::string&) override {}
 
 	bool Acting() const { return ms < actingTill; }
@@ -122,35 +134,36 @@ struct Played final : Game {
 			const Sent sent = toServer.front();
 			toServer.pop_front();
 			const uint64_t back = sent.arrives + (delay - delay / 2);
-			if (sent.slot >= 0 && deaf && !local && Acting()) continue;
-			if (sent.slot >= 0) {
-				server.Of(goes[static_cast<size_t>(sent.slot)]) = slots[static_cast<size_t>(sent.slot)];
-				toClient.push_back({back, sent.slot});
+			if (sent.held && deaf && !local && Acting()) continue;
+			if (sent.held) {
+				server.Of(sent.hand) = sent.skill;
+				toClient.push_back({back, sent.skill, sent.hand});
 			} else {
 				wrong += !SkillFacts::Same(server.Of(sent.hand), sent.skill);
 				if (castMs) {
-					if (sent.arrives < busyTill) { ++lost; continue; }
-					busyTill = sent.arrives + castMs;
+					// It acts in its own steps, and drops what comes before the last cast is over.
+					const uint64_t begins = (sent.arrives + ServerMs - 1) / ServerMs * ServerMs;
+					if (begins < busyTill) { ++lost; continue; }
+					busyTill = begins + castMs;
 					--mana;
-				} else if (mana > 0) { --mana; toClient.push_back({back, -1, true}); }
+				} else if (mana > 0) { --mana; toClient.push_back({.at = back, .blow = true}); }
 			}
 		}
 		while (!toClient.empty() && toClient.front().at <= ms) {
 			const Shown shown = toClient.front();
 			toClient.pop_front();
 			if (shown.blow) actingTill = ms + BlowMs;
-			else if (!local) client.Of(goes[static_cast<size_t>(shown.slot)]) = slots[static_cast<size_t>(shown.slot)];
+			else if (!local) client.Of(shown.hand) = shown.skill;
 		}
 	}
 	void Update() {
 		ms += Step;
 		Serve();
 		presses.Tick(*this, {.ms = ms, .hands = client, .acting = Acting(), .busy = Acting(), .dead = dead, .still = !Acting() && !walking, .heading = heading, .taken = taken}, requests);
-		if (mover == Mover::Fight && !Acting() && ms >= nextStrike) {
+		if (mover == Mover::Fight && ms >= thereAt && !Acting() && !presses.Busy(strikes)) { // as CombatService::Fight is told
 			Order(fight);
 			++strikes;
 			Check(presses.Busy(strikes), "a blow just given holds the keys that walk, before the next update hears of it");
-			nextStrike = ms + StrikeMs;
 			struck = true;
 			if (owed) mover = Mover::Nobody;
 		}
@@ -321,6 +334,94 @@ void TwoTaps() {
 	}
 }
 
+// 2026-12-27, three times: the first of two keys still had to walk to its enemy, and the second threw it away.
+void WalkingUp() {
+	using Words = std::vector<std::string>;
+	for (const uint64_t far : {400, 1500, 4000}) {
+		Played game;
+		game.far = far;
+		game.castMs = 520;
+		game.Tap(Command::Skill1, 200);
+		game.Tap(Command::Skill2);
+		Check(game.Settled() && game.casts.size() == 2 && game.casts[0].skill == FireBolt && game.casts[1].skill == FrozenArmor && game.said.empty(),
+			"two keys in a row are both cast, however far the first has to walk");
+	}
+	for (const uint64_t apart : {100, 700, 1100}) {
+		Played game;
+		game.far = 1500;
+		game.castMs = 520;
+		game.Tap(Command::Skill1);
+		game.Run(apart);
+		const uint64_t there = game.thereAt;
+		game.Tap(Command::Skill1);
+		Check(game.thereAt == there, "the same key again does not begin the walk anew");
+		game.Run(1500 - apart);
+		Check(game.casts.size() == 1, "its first press casts on arriving");
+		Check(game.Settled() && game.casts.size() == 2 && game.said.empty(), "and the second after it");
+	}
+	{
+		Played game;
+		game.far = 1500;
+		game.Tap(Command::Skill1);
+		game.Run(700);
+		game.same = false;
+		game.Tap(Command::Skill1);
+		game.same = true;
+		Check(game.Settled() && game.casts.size() == 1 && game.said.empty(), "at another enemy it goes there at once");
+	}
+	{
+		Played game;
+		game.far = 3000;
+		game.Tap(Command::Skill1);
+		game.Run(700);
+		const uint64_t pressed = game.ms;
+		game.Tap(Command::Skill2);
+		while (game.casts.empty() && game.ms - pressed < 5000) game.Update();
+		Check(game.casts[0].skill == FrozenArmor && game.ms - pressed < 300, "another key a while later is a change of mind: it goes at once");
+		Check(game.Settled() && game.casts.size() == 1 && game.said == Words{"Instead 40"}, "and is named, since the first is not cast");
+	}
+	{
+		Played game;
+		game.far = 1500;
+		game.Press(Command::Skill1);
+		game.Run(700);
+		game.Tap(Command::Skill2);
+		game.Run(4000);
+		Check(game.casts[0].skill == FrozenArmor && game.casts.back().skill == FireBolt && game.said.empty(), "one still held has its turn after it, and nothing is said");
+		game.requests.Up(Command::Skill1);
+		Check(game.Settled(), "until it comes up");
+	}
+	{
+		Played game;
+		game.far = 1500;
+		game.Tap(Command::Skill1);
+		game.Run(100);
+		game.Tap(Command::Skill2);
+		game.Run(100);
+		game.Tap(Command::Skill5);
+		Check(game.Settled() && game.casts.size() == 2 && game.casts[0].skill == FireBolt && game.casts[1].skill == Teleport && game.said == Words{"Instead 54"},
+			"one waits at a time: a third key takes the place of the second, and is named");
+	}
+	{
+		Played game;
+		game.far = 3000;
+		game.Tap(Command::Skill1);
+		game.Tap(Command::Skill2);
+		game.Run(700);
+		game.Tap(Command::Skill2);
+		Check(game.Settled() && game.casts.size() == 1 && game.casts[0].skill == FrozenArmor && game.said == Words{"Instead 40"}, "the one that waits, pressed again, waits no more");
+	}
+	{
+		Played game;
+		game.far = 60000;
+		game.Press(Command::Skill1);
+		game.Run(100);
+		game.Tap(Command::Skill2);
+		game.Run(WalkMs + 500);
+		Check(game.casts.size() == 1 && game.casts[0].skill == FrozenArmor, "nobody waits for ever behind a walk that does not arrive");
+	}
+}
+
 // MEASURED 2026-12-27: the game showed a cast of half a second for 15 to 150 ms, or not at all.
 void HardlyShown() {
 	for (const bool shows : {true, false}) for (const uint64_t apart : {16, 100, 231, 380}) for (const Command second : {Command::Skill1, Command::Skill2}) {
@@ -343,6 +444,39 @@ void HardlyShown() {
 		game.mana = 0;
 		game.Run(2500);
 		Check(game.said.size() == 1 && game.presses.Idle(), "and is refused once the game takes no more");
+	}
+}
+
+// 2026-12-27: a held key gave an order every 400 ms for a cast of 520, and the server dropped two in five.
+void HeldCasts() {
+	for (const uint64_t length : {160, 280, 520, 800}) for (const bool shows : {true, false}) for (const Command key : {Command::Skill1, Command::Skill6}) {
+		Played game;
+		game.delay = 40;
+		game.castMs = length;
+		game.shows = shows;
+		game.Press(key);
+		game.Run(10000);
+		Check(game.lost == 0, "each order of a held key is a cast");
+		Check(game.casts.size() > 10000 / (std::max(length, key == Command::Skill1 ? 0 : RepeatMs) + CastGate::GrainMs + 3 * Step), "and they come as fast as the character casts");
+		game.requests.Up(key);
+		Check(game.Settled() && game.lost == 0, "to the last");
+	}
+}
+
+// 2026-12-27: Attack on both hands, and its only key assigned for the left: the right one kept the last spell, in silence.
+void HandOfTheSlot() {
+	for (const uint64_t delay : {40, 100, 400}) for (const bool local : {false, true}) for (const bool bySkill : {false, true}) {
+		Played game;
+		game.delay = delay;
+		game.local = local;
+		game.bySkill = bySkill;
+		game.slots[7] = Attack;
+		game.goes[7] = Hand::Left;
+		game.server = game.client = {Attack, Attack};
+		game.Tap(Command::Skill1);
+		Check(game.Settled() && game.Casts(FireBolt) == 1 && game.server == game.client, "a spell between blows");
+		if (bySkill) Check(game.server == Hands{Attack, Attack} && game.said.empty(), "the right hand has its attack back");
+		else Check(game.server == Hands{Attack, FireBolt} && game.said == std::vector<std::string>{"Off 0"}, "or that it has not is said, once");
 	}
 }
 
@@ -432,6 +566,9 @@ void AnyPlay() {
 		game.jitter = roll(2) ? game.delay / 2 : 0;
 		game.local = roll(3) == 0;
 		game.deaf = roll(3) == 0;
+		game.far = roll(2) ? roll(2000) : 0;
+		game.same = roll(2) != 0;
+		game.bySkill = roll(3) != 0;
 		game.mana = roll(4) ? 1000 : static_cast<int>(roll(6));
 		const uint32_t drops = roll(3) ? 0 : 10 + roll(90); // percent
 		for (int select = 0; select < 200; ++select) game.refuses.push_back(roll(100) < drops);
@@ -485,7 +622,10 @@ int main() {
 	OnePress();
 	Directions();
 	TwoTaps();
+	WalkingUp();
 	HardlyShown();
+	HeldCasts();
+	HandOfTheSlot();
 	SomethingToStop();
 	OutOfMana();
 	HeldThroughADeath();

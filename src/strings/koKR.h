@@ -251,6 +251,8 @@ inline constexpr Table koKR {
 	.outcomeRefused = "거부됨, %s",
 	.outcomeWaiting = "대기 중, %s",
 	.auraOff = "꺼짐, %s",
+	.leftSkillNow = "왼쪽 기술, %s",
+	.rightSkillNow = "오른쪽 기술, %s",
 	.slotReplaced = "교체됨, %s",
 	.outcomeUsed = "사용함, %s",
 	.outcomePickedUp = "주움, %s",

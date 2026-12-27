@@ -251,6 +251,8 @@ inline constexpr Table zhCN {
 	.outcomeRefused = "被拒绝，%s",
 	.outcomeWaiting = "等待中，%s",
 	.auraOff = "已关闭，%s",
+	.leftSkillNow = "左键技能，%s",
+	.rightSkillNow = "右键技能，%s",
 	.slotReplaced = "已替换，%s",
 	.outcomeUsed = "已使用，%s",
 	.outcomePickedUp = "已拾取，%s",

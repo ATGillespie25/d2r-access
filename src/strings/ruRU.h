@@ -251,6 +251,8 @@ inline constexpr Table ruRU {
 	.outcomeRefused = "Отказ, %s",
 	.outcomeWaiting = "Ожидание, %s",
 	.auraOff = "Выключена, %s",
+	.leftSkillNow = "Левое умение, %s",
+	.rightSkillNow = "Правое умение, %s",
 	.slotReplaced = "Заменено, %s",
 	.outcomeUsed = "Использовано, %s",
 	.outcomePickedUp = "Подобрано, %s",

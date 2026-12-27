@@ -52,7 +52,6 @@ using Play::Scene;
 using Radar::Position;
 
 // Policy, not game constants. Distances are collision subtiles.
-constexpr uint64_t StrikeMs = 250;    // how often a held fighting key strikes again
 constexpr uint64_t GearMs = 1000;     // how often the weapon in hand is looked at
 constexpr double MeleeReach = 3;      // a blow lands from this near
 constexpr uint64_t BackMs = 1500;     // how long one fall back may take before the fight goes on
@@ -67,7 +66,8 @@ SteerHold::Body g_body = SteerHold::Body::Unknown; // the character's, at the la
 CurrentTarget::Attack g_attack;
 bool g_attackBegins = false; // the fighting key went down, and its enemy is still to be settled
 uint32_t g_fighting = 0;     // the enemy last fought: another one is walked up to afresh
-uint64_t g_nextStrike = 0, g_nextGear = 0;
+uint64_t g_nextGear = 0;
+bool g_waits = false;      // Waits()
 bool g_closing = false;    // a fight is walking up to its monster
 bool g_backing = false;     // a ranged fight is falling back from one
 bool g_struck = false;      // a blow was struck since the last fall back
@@ -211,7 +211,7 @@ void QuickCastOnCorpse(int skill) {
 namespace {
 // One step of the walk up to an enemy; false when there is no way to come nearer.
 bool Close(const Lifecycle& state, const Scene& scene, const Entity& enemy, double range, uint64_t now) {
-	if (g_body == SteerHold::Body::Busy) return true; // an order would be dropped, and count as one not carried out
+	if (g_body == SteerHold::Body::Busy) return g_waits = true; // an order would be dropped, and count as one not carried out
 	Beacon::Settings settings;
 	settings.arrivalDistance = range;
 	const auto route = Beacon::FindRoute(scene.world, enemy.position, settings);
@@ -234,7 +234,7 @@ void GiveUpBlow(const char* reason, const std::string& said) {
 }
 
 // The blow on its way: up to the enemy, then struck once, as soon as the character is free to.
-void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
+void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool free, uint64_t now) {
 	const auto& strings = Strings::Current();
 	if (g_blow->own) {
 		// The hand may just have been given back its own skill, so it is asked about here.
@@ -269,7 +269,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, uint
 	const auto at = std::ranges::find_if(ranked, [&](const auto& monster) { return CurrentTarget::Same(monster.entity, followed.entity); });
 	if (at == ranked.end() || late) { outOfReach(late ? "strike: took too long" : "strike: off the screen"); return; }
 	// An order given in the middle of a blow, or of being hit, is lost: this one waits its turn.
-	if (BodyBusy()) return;
+	if (!free || BodyBusy()) { g_waits = true; return; }
 	if (!g_blow->inPlace) {
 		const auto reach = ReachOf(context, g_hand, now);
 		switch (CombatTarget::Decide(*at, reach)) {
@@ -329,6 +329,13 @@ void Attend(SteerHold::Body body, uint64_t now) {
 }
 bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool WalkingUp() { return Striking() && !g_blow->inPlace; }
+bool Waits() { return g_waits && MovementService::CurrentMode() == MovementService::Mode::Fight; }
+bool WalksUp() { return g_closing && MovementService::CurrentMode() == MovementService::Mode::Fight; }
+bool AtChosen() {
+	const auto* held = TargetService::Held().Get();
+	const Entity* at = g_blow ? &g_blow->at.entity : g_meant ? &*g_meant : nullptr;
+	return !held || held->entity.kind != EntityRadar::Kind::Enemy || !at || CurrentTarget::Same(held->entity, *at);
+}
 bool StrikingOwn() { return Striking() && g_blow->own; }
 uint64_t Strikes() { return g_strikes; }
 
@@ -345,7 +352,6 @@ void BeginFight(const Lifecycle& state, Hand hand, const Manner& manner, uint64_
 	g_saidNone = false;
 	g_saidOutOfReach = 0;
 	g_struck = false; // the first strike goes before the first fall back
-	g_nextStrike = 0;
 	AsyncLog::InfoF(g_context, "[keyboard] fight: player=%u hand=%s skill=%d in_place=%u", state.player, hand == Hand::Left ? "left" : "right",
 		NativeActions::SelectedSkill(hand), manner.inPlace ? 1u : 0u);
 }
@@ -361,8 +367,9 @@ void Release(const Lifecycle& state, uint64_t now) {
 	} else g_released = true;
 }
 
-void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
-	if (g_blow) { StrikeOnce(context, state, now); return; }
+void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free, uint64_t now) {
+	g_waits = false;
+	if (g_blow) { StrikeOnce(context, state, free, now); return; }
 	const auto& strings = Strings::Current();
 	const bool stationary = g_manner.inPlace;
 	const auto stand = [] { if (std::exchange(g_closing, false) | std::exchange(g_backing, false)) (void)NativeActions::Halt(); };
@@ -376,9 +383,8 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 	}
 	g_unseenSince = 0;
 	const auto strike = [&](const Entity& enemy) {
-		// The first of a hold is one the player waits for: it is not thrown away on a character who is busy.
-		if (now < g_nextStrike || (!g_firstStruck && BodyBusy())) return false;
-		g_nextStrike = now + StrikeMs;
+		// The server drops an order given in the middle of a cast, though the client counts it and shows its mana spent.
+		if (!free || BodyBusy()) { g_waits = true; return false; }
 		if (!Send(state, g_hand, enemy, stationary, now)) return false;
 		g_answer.Acted();
 		if (!std::exchange(g_firstStruck, true)) ActWatch::Start(state, enemy, now);

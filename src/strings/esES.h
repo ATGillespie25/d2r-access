@@ -251,6 +251,8 @@ inline constexpr Table esES {
 	.outcomeRefused = "Rechazado, %s",
 	.outcomeWaiting = "Esperando, %s",
 	.auraOff = "Desactivada, %s",
+	.leftSkillNow = "Habilidad izquierda, %s",
+	.rightSkillNow = "Habilidad derecha, %s",
 	.slotReplaced = "Reemplazado, %s",
 	.outcomeUsed = "Usado, %s",
 	.outcomePickedUp = "Recogido, %s",

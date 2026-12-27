@@ -284,6 +284,9 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 36. A class is "Paladin, checked" as the game takes the click, without the description, which was said on coming to it. Once the
     cursor has gone on, that waits its turn instead of cutting in.
 37. The first of two presses at the tutorial's question says what the second does, "Not now? Press again", and has three seconds.
+38. A hand that can't be given back its skill after a skill key says what it holds now, "Right skill, Fire Bolt", as news; a lost aura is still "Off, Prayer".
+39. A skill key that takes the place of one not cast yet says its own skill's name, "Ice Bolt", cutting in. Naming the dropped one, "Stopped, Fire Bolt", would be longer
+    and about what no longer matters.
 
 ## 10. Phrase book
 
@@ -346,6 +349,8 @@ Outcomes cut in. Of a held attack only the first words that answer its press do;
 - **Toward an enemy:** as a walk. **Away:** the direction taken, "Down left", again only if it changes. Nowhere to
   go: "Blocked."
 - **Skills and potions:** silent when they work, skill names included. Otherwise "No enemies" or "No potion".
+- **A skill key pressed instead of another,** which is then not cast: the new skill's name, "Ice Bolt".
+- **A hand that keeps a key's skill,** because its own didn't come back: "Right skill, Fire Bolt", or "Off, Prayer" for an aura.
 
 ### 10.3 While attack is held
 

@@ -42,7 +42,7 @@ bool SkillOn(Hand hand, Unit type, uint32_t id, bool stationary = false);
 // refused by its rules: no mana, a cooldown, a town. One it takes the server may still drop, in the middle of another.
 // `counted`: the game's own count was read for the last one. Without it a cast can go unnoticed (cast_sign.h), so that
 // one not taken is not known to be refused.
-struct SkillOrders { uint64_t taken = 0; bool last = false, counted = false; uint64_t lengthMs = 0; };
+struct SkillOrders { uint64_t taken = 0; bool last = false, counted = false; uint64_t lengthMs = 0, at = 0; };
 SkillOrders Skills();
 // Talk to, open, take or use: the command the game sends for that kind of
 // unit. The game refuses one that is too far, so the caller walks up first.

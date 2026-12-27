@@ -251,6 +251,8 @@ inline constexpr Table plPL {
 	.outcomeRefused = "Odmowa, %s",
 	.outcomeWaiting = "Czekam, %s",
 	.auraOff = "Wyłączona, %s",
+	.leftSkillNow = "Lewa umiejętność, %s",
+	.rightSkillNow = "Prawa umiejętność, %s",
 	.slotReplaced = "Zastąpiono, %s",
 	.outcomeUsed = "Użyto, %s",
 	.outcomePickedUp = "Podniesiono, %s",

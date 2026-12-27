@@ -2,7 +2,9 @@
 #include "async_log.h"
 #include "ground_item_layout.h"
 #include "layout_check.h"
+#include "native_ground_items.h"
 #include "native_hover.h"
+#include "native_memory.h"
 #include "native_skill_bar.h"
 
 #include <windows.h>
@@ -31,6 +33,19 @@ constexpr GroundItemLayout::Evidence AssignChecks[] = {
 	{0x1185C0, 472, 0xB136BB7A4E75C310ULL}, // the record's write and the word to the server
 	{0x118B40, 190, 0x3851311ADA9BE6B3ULL}, // a slot emptied
 };
+// READ in 3.4.95041. SlotIsLeft(slot) gives the byte at +8 of the slot's record, the hand Select always puts it into.
+// HoldSkill(skill, left, item) sends the same message 0x3C and changes the hand at once; the quick cast calls it at
+// 0x14A1FD when a hand's old skill stands in no slot. docs/skill-hotkeys.md#the-hand-gets-its-skill-back
+constexpr uintptr_t SlotIsLeft = 0x117DE0, HoldSkill = 0x117B10;
+constexpr GroundItemLayout::Evidence HandChecks[] = {
+	{SlotIsLeft, 94, 0x95CC2CD6EF2A233AULL},
+	{HoldSkill, 177, 0x5427FF18495E8272ULL},
+	{0x1187A0, 111, 0xC42FB769648FD22AULL}, // whether the character has the skill and may use it
+	{0x33DCD0, 102, 0x77FB9EA4A7A46A49ULL}, // the walk along the character's skills, by id and item: the offsets below
+};
+constexpr size_t UnitSkills = 0x100, SkillsFirst = 0, SkillNext = 8, SkillItem = 0x4C;
+constexpr int32_t NoItem = -1;   // the item of a skill that is the character's own
+constexpr int MostSkills = 1024; // Policy: a longer list is a misreading
 constexpr GroundItemLayout::Evidence Checks[] = {
 	{Select, 445, 0x52F48A8FE16A96BEULL},
 	{QuickCast, 1913, 0x818AADA16F9AE2ECULL},
@@ -44,9 +59,13 @@ constexpr size_t QueueSize = 16; // one per binding slot; distinct presses of on
 using SelectFn = bool(*)(int, bool);
 using QuickFn = bool(*)(uintptr_t, uint32_t, int, bool);
 using AssignFn = bool(*)(uintptr_t, int);
+using SlotIsLeftFn = bool(*)(int);
+using HoldFn = bool(*)(int, bool, int);
 SelectFn g_select = nullptr;
 QuickFn g_quick = nullptr;
 AssignFn g_assign = nullptr;
+SlotIsLeftFn g_slotIsLeft = nullptr;
+HoldFn g_hold = nullptr;
 uintptr_t g_base = 0;
 const D2RL::PluginContext* g_context = nullptr;
 QuickAim (*g_aim)(int) = nullptr;
@@ -139,12 +158,55 @@ bool CallAssign(uintptr_t icon, int slot, bool& faulted) noexcept {
 		return false;
 	}
 }
+
+bool CallSlotIsLeft(int slot, bool& faulted) noexcept {
+	__try { return g_slotIsLeft(slot); }
+	__except (EXCEPTION_EXECUTE_HANDLER) {
+		faulted = true;
+		return false;
+	}
+}
+
+bool CallHold(int skill, bool left, int item, bool& faulted) noexcept {
+	__try { return g_hold(skill, left, item); }
+	__except (EXCEPTION_EXECUTE_HANDLER) {
+		faulted = true;
+		return false;
+	}
+}
+
+// The item that grants the character `skill`, NoItem for one of their own, which goes first; none when they have no such skill.
+std::optional<int32_t> ItemOf(int skill) {
+	using NativeMemory::Peek;
+	const NativeMemory::ReadScope scope;
+	uintptr_t player = 0, tables = 0, skills = 0, node = 0;
+	if (!NativeGroundItems::RuntimeRoots(player, tables) || !player || !Peek(player + UnitSkills, skills) || !skills
+		|| !Peek(skills + SkillsFirst, node)) return std::nullopt;
+	std::optional<int32_t> found;
+	for (int count = 0; node && count < MostSkills; ++count) {
+		uintptr_t record = 0;
+		int16_t id = -1;
+		int32_t item = NoItem;
+		if (!Peek(node, record) || !record || !Peek(record, id) || !Peek(node + SkillItem, item)) return std::nullopt;
+		if (id == skill && (!found || item == NoItem)) found = item;
+		if (!Peek(node + SkillNext, node)) return std::nullopt;
+	}
+	return found;
+}
+
+void HandsOff() {
+	g_slotIsLeft = nullptr;
+	g_hold = nullptr;
+	AsyncLog::Error(g_context, "[skill-hotkey] a call about a hand's skill faulted; hands are not given back for this session.");
+}
 }
 
 bool Initialize(const D2RL::PluginContext* context) {
 	g_select = nullptr;
 	g_quick = nullptr;
 	g_assign = nullptr;
+	g_slotIsLeft = nullptr;
+	g_hold = nullptr;
 	g_base = 0;
 	g_aimedSlot = g_withheldSlot = -1;
 	g_selectFaulted = false;
@@ -155,6 +217,10 @@ bool Initialize(const D2RL::PluginContext* context) {
 	g_context = context;
 	if (LayoutCheck::Verify(context, context->exeBase, AssignChecks, "skill-hotkey", "assigning a skill to a key is off"))
 		g_assign = reinterpret_cast<AssignFn>(context->exeBase + Assign);
+	if (LayoutCheck::Verify(context, context->exeBase, HandChecks, "skill-hotkey", "a hand is not given back what it held before a skill key")) {
+		g_slotIsLeft = reinterpret_cast<SlotIsLeftFn>(context->exeBase + SlotIsLeft);
+		g_hold = reinterpret_cast<HoldFn>(context->exeBase + HoldSkill);
+	}
 	if (!LayoutCheck::Verify(context, context->exeBase, Checks, "skill-hotkey", "keyboard skill announcements are off")) return false;
 	g_base = context->exeBase;
 	const bool select = context->InstallInlineHook(Select, SelectPrefix, sizeof(SelectPrefix), &ObserveSelect, &g_select) && g_select;
@@ -175,6 +241,29 @@ bool SelectSlot(int slot) {
 	const bool accepted = CallSelect(slot);
 	if (g_selectFaulted) AsyncLog::Error(g_context, "[skill-hotkey] selecting a slot faulted; the skill keys are off for this session.");
 	return accepted;
+}
+
+std::optional<NativeActions::Hand> SlotHand(int slot) {
+	if (!g_slotIsLeft || slot < 0 || slot >= Slots) return std::nullopt;
+	bool faulted = false;
+	const bool left = CallSlotIsLeft(slot, faulted);
+	if (faulted) {
+		HandsOff();
+		return std::nullopt;
+	}
+	return left ? NativeActions::Hand::Left : NativeActions::Hand::Right;
+}
+
+bool CanHold() { return g_hold != nullptr; }
+
+bool Hold(NativeActions::Hand hand, int skill) {
+	if (!CanHold()) return false;
+	const auto item = ItemOf(skill);
+	if (!item) return false;
+	bool faulted = false;
+	const bool taken = CallHold(skill, hand == NativeActions::Hand::Left, *item, faulted);
+	if (faulted) HandsOff();
+	return taken;
 }
 
 bool CanAssign() { return g_assign != nullptr; }

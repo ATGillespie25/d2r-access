@@ -40,6 +40,7 @@ using SkillPress::Word;
 
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<int> g_try{-1};
+constexpr uint64_t InsteadMs = 700; // Policy: about as long as a skill's name takes to say
 SkillPress::Presses g_presses;
 uint64_t g_session = 0;
 bool g_secondSet = false;
@@ -53,6 +54,9 @@ public:
 	int SkillIn(int slot) override { return NativeSkillBar::KeyboardSkill(slot).value_or(NoSkill); }
 	bool CanSelect() override { return NativeSkillHotkeys::CanSelect(); }
 	bool Select(int slot) override { return NativeSkillHotkeys::SelectSlot(slot); }
+	std::optional<Hand> SlotHand(int slot) override { return NativeSkillHotkeys::SlotHand(slot); }
+	bool CanHold() override { return NativeSkillHotkeys::CanHold(); }
+	bool Hold(Hand hand, int skill) override { return NativeSkillHotkeys::Hold(hand, skill); }
 
 	Went Give(const SkillPress::Cast& cast) override {
 		SkillAim::Pointed pointed{.away = cast.away};
@@ -90,10 +94,13 @@ public:
 		default:          return Mover::Other;
 		}
 	}
+	bool WalksUp() override { return CombatService::WalksUp(); }
+	bool SameEnemy() override { return CombatService::AtChosen(); }
 	void EndFight(const char* why, bool halt) override { MovementService::End(why, halt); }
 	void Release() override { CombatService::Release(state_, now_); }
 	uint64_t Strikes() override { return CombatService::Strikes(); }
 	uint64_t CastMs() override { return NativeActions::Skills().lengthMs; }
+	uint64_t SentAt() override { return NativeActions::Skills().at; }
 	void Counted() override { Tutorial::Post(Tutorial::Signal::SkillCast); }
 	unsigned Refusals() override { return ActWatch::Refusals(); }
 	bool TakeStill() override { return TeleportProbe::TakeStill(); }
@@ -106,13 +113,18 @@ public:
 		// With a pad in use the game has no keyboard slots to read.
 		case Word::Empty: ScreenReader::Speak(NativeSkillBar::ControllerSkills() ? strings.unavailable : strings.slotEmpty, true); break;
 		case Word::NotTaken: ScreenReader::Speak(strings.actionsUnavailable, true); break;
+		// The enemy may be named next: that waits behind it.
+		case Word::Instead: ScreenReader::Urge(NativeSkillBar::SkillName(skill), now_ + InsteadMs); break;
 		case Word::Aura: ScreenReader::Speak(NativeSkillBar::SkillName(skill), true); break;
-		case Word::Lost:
-			// An aura lost in a fight is one the party stands without.
-			if (SkillFacts::IsAura(skill)) ScreenReader::Tell(Format(strings.auraOff, NativeSkillBar::SkillName(skill).c_str()), {"fight", {0}});
-			break;
 		case Word::Dead: ScreenReader::Speak(strings.unavailable, true); break;
 		}
+	}
+	void SayLost(Hand hand, int skill, int holds) override {
+		const auto& strings = Strings::Current();
+		// An aura lost in a fight is one the party stands without. Of any other skill what matters is what the hand does now.
+		const bool aura = SkillFacts::IsAura(skill);
+		ScreenReader::Tell(Format(aura ? strings.auraOff : hand == Hand::Left ? strings.leftSkillNow : strings.rightSkillNow,
+			NativeSkillBar::SkillName(aura ? skill : holds).c_str()), {"fight", {0}});
 	}
 	void Note(const std::string& line) override { AsyncLog::InfoF(g_context, "[skill-key] %s", line.c_str()); }
 

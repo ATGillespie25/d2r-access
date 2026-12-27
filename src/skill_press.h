@@ -22,11 +22,12 @@ using Radar::Position;
 // Policy, not game constants.
 inline constexpr uint64_t RepeatMs = 250; // how often a held key gives a cast that is no fight again
 inline constexpr uint64_t FreeMs = 2000;  // a cast waits this long for the character to be free for it
-// A press waits this long behind one that has not cast yet, then it takes its place: the last thing asked for is the
-// thing wanted. As long as a hand is waited for, so by then the game has answered the first press or refused it.
+// Presses no farther apart than this are meant one after the other. It is also how long one waits behind a press that has
+// not cast and is not walking up to its enemy either, as long as a hand is waited for: by then the game has answered that or refused it.
 inline constexpr uint64_t QueueMs = SkillCastPlan::HandMs;
+inline constexpr uint64_t WalkMs = 8000;  // and behind one that walks up, as long as a tap may walk (CombatService's ChaseMs)
 inline constexpr uint64_t DryMs = 1000;   // a held key repeats this long with nothing to show for it, as ActOutcome::RefusedMs
-inline constexpr uint64_t SentMs = 500;   // and only while it repeats: twice what lies between two casts or blows
+inline constexpr uint64_t SentMs = 500;   // and only while it repeats: more than lies between two orders the game refuses (CastGate::UnseenMs)
 
 // What an update reads once.
 struct Now {
@@ -54,7 +55,7 @@ enum class Word : uint8_t {
 	Empty,     // the slot holds none
 	NotTaken,  // the game's own call is not to be had
 	Aura,      // the aura a key switched to
-	Lost,      // the skill a hand was not given back
+	Instead,   // the skill of a key that took the place of one not cast yet
 	Dead,      // pressed while the character is dead
 };
 
@@ -72,17 +73,24 @@ public:
 	virtual int SkillIn(int slot) = 0; // NoSkill for none
 	virtual bool CanSelect() = 0;
 	virtual bool Select(int slot) = 0;
+	virtual std::optional<Hand> SlotHand(int slot) = 0; // the hand its skill was assigned for
+	virtual bool CanHold() = 0;
+	virtual bool Hold(Hand hand, int skill) = 0; // puts it there, whether or not it stands in a slot
 	virtual Went Give(const Cast& cast) = 0;
 	virtual Mover Has() = 0;
+	virtual bool WalksUp() = 0;     // the fight is on its way to its enemy
+	virtual bool SameEnemy() = 0;   // that enemy is still the one chosen, or none is
 	virtual void EndFight(const char* why, bool halt) = 0;
 	virtual void Release() = 0;     // the key of the fight came up
 	virtual uint64_t Strikes() = 0; // how many blows and casts were given outside of Give
 	virtual uint64_t CastMs() = 0;  // how long the cast or blow given last takes, 0 when that is not known
+	virtual uint64_t SentAt() = 0;  // and when it went out
 	virtual void Counted() = 0;     // a press has cast
 	virtual unsigned Refusals() = 0; // how many times the player heard "Refused" for a cast that did not show
 	virtual bool TakeStill() = 0;    // the same of a hop, once
 	virtual bool GaveBack() = 0;     // a key that walks has given the character back
 	virtual void Say(Word word, int skill) = 0;
+	virtual void SayLost(Hand hand, int skill, int holds) = 0; // `hand` was not given `skill` back, and goes on with `holds`
 	virtual void Note(const std::string& line) = 0;
 };
 
@@ -139,9 +147,12 @@ private:
 	void Finish();
 	void Refuse(Game& game, int skill, const char* why);
 	// A press waiting for the one before it to cast.
-	struct Waiting { Play::HeldPress key; uint64_t since = 0; };
+	struct Waiting { Play::HeldPress key; uint64_t pressed = 0, since = 0; }; // `since`: the press before it walks no more
 
-	void Pressed(Game& game, const Play::HeldPress& key);
+	void Pressed(Game& game, const Play::Requests& requests, const Play::HeldPress& key);
+	bool Walks(Game& game) const { return Uncast() && phase_ == Phase::Fighting && game.Has() == Mover::Fight && game.WalksUp(); }
+	bool Rethought(Game& game, const Play::HeldPress& key, uint64_t before) const;
+	void Instead(Game& game, const Play::Requests& requests, const Play::HeldPress& dropped, const Play::HeldPress& key);
 	bool Uncast() const { return phase_ != Phase::Idle && press_.given == 0; }
 	void NextInLine(Game& game, const Play::Requests& requests);
 	void Start(Game& game, const Play::HeldPress& key, uint64_t since, bool resumed);
@@ -161,7 +172,7 @@ private:
 	Phase phase_ = Phase::Idle;
 	Press press_;
 	std::optional<Waiting> waiting_;
-	uint64_t pressed_ = 0;
+	uint64_t pressed_ = 0, pressedAt_ = 0; // how many presses, and when the last was
 	Now now_;
 	uint64_t last_ = 0;            // the update before this one
 	bool took_ = false;            // the game has taken a skill order since that one

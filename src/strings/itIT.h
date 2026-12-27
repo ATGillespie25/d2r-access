@@ -251,6 +251,8 @@ inline constexpr Table itIT {
 	.outcomeRefused = "Rifiutato, %s",
 	.outcomeWaiting = "In attesa, %s",
 	.auraOff = "Disattivata, %s",
+	.leftSkillNow = "Abilità sinistra, %s",
+	.rightSkillNow = "Abilità destra, %s",
 	.slotReplaced = "Sostituito, %s",
 	.outcomeUsed = "Usato, %s",
 	.outcomePickedUp = "Raccolto, %s",

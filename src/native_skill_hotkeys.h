@@ -1,7 +1,10 @@
 #pragma once
 
+#include "native_actions.h"
+
 #include <D2RLPlugin/api.h>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 // Observes the game's own keyboard skill hotkeys without consuming them. The hooks copy ids only;
@@ -25,6 +28,13 @@ bool CanSelect();
 // was assigned for; what comes of it shows in the hands some updates later. False when the game did not
 // take it. No key was pressed, so nobody is told of it by Take. UI thread only.
 bool SelectSlot(int slot);
+// The hand the skill of `slot` was assigned for, which SelectSlot puts it into whatever the other holds; none when that cannot be read.
+std::optional<NativeActions::Hand> SlotHand(int slot);
+// Whether Hold can be called at all.
+bool CanHold();
+// Asks the game to put `skill` into `hand`, as its own quick cast gives a hand back a skill that stands in no slot.
+// False when the character has no such skill or the game did not take it. UI thread only.
+bool Hold(NativeActions::Hand hand, int skill);
 // Whether AssignSlot can be called at all.
 bool CanAssign();
 // Puts the skill of `icon`, an icon of the open list of skills (NativeSkillIcons::InList), into `slot`

@@ -379,7 +379,7 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	g_walk.Attend(body, now);
 	// A cast hardly shows on the character (cast_sign.h), and an order given in the middle of one is lost just the same.
 	MovementService::Attend(casting ? SteerHold::Body::Busy : body, now);
-	CombatService::Attend(body, now);
+	CombatService::Attend(casting ? SteerHold::Body::Busy : body, now);
 	if (g_hold.Busy()) {
 		g_walker.Lose(now);
 		WalkOrders::Dropped();

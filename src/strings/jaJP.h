@@ -251,6 +251,8 @@ inline constexpr Table jaJP {
 	.outcomeRefused = "拒否、%s",
 	.outcomeWaiting = "待機中、%s",
 	.auraOff = "オフ、%s",
+	.leftSkillNow = "左スキル、%s",
+	.rightSkillNow = "右スキル、%s",
 	.slotReplaced = "置き換え、%s",
 	.outcomeUsed = "使用しました、%s",
 	.outcomePickedUp = "拾いました、%s",

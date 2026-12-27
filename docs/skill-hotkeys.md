@@ -21,14 +21,25 @@ Nobody has listened to it or tried it as a guest. `SkillPress` holds the rules, 
 4. **The hand gets back what it held** ([below](#the-hand-gets-its-skill-back)), MEASURED each time, 0.2 seconds after a tap's cast began. A skill of the left hand never touches the right one, so an aura there stays on.
 
 A tap casts once, walking up first if it must, for 8 seconds at most; it casts though the key was down and up between two updates. Held,
-fighting skills strike every 250 ms, and Teleport, Leap and corpse skills are cast again until one can't be. A buff or a summon is cast once a press.
+fighting skills strike again, and Teleport, Leap and corpse skills are cast again, as soon as the cast before [is over](#how-a-cast-is-known), until one can't be. A
+buff or a summon is cast once a press.
 
 **An aura's key** switches to it, says its name, also when it was on already, and leaves it on.
 
-**Two keys tapped quickly** both cast, in their order (MEASURED 100 ms apart): the second waits while the first has not cast, one deep and 500 ms at most
-(`SkillPress::QueueMs`, as long as a hand is waited for, so the first has its answer by then). After that it takes over, and the first, if only
-tapped, is "Refused". Once the first has cast, the second goes out as that cast is over. However long a press waited, 2 seconds after it was made nothing is begun for it. **With S or an arrow held a press is an
-escape** and takes over at once; only the same key mashed waits its turn.
+**A key pressed before the last one has cast** (`SkillPress::Pressed`; MEASURED 100 ms apart, the rest by tests):
+
+- **Within 500 ms of the press before it** (`QueueMs`) the two are meant one after the other, and both cast in that order. The second waits, one deep, while the first walks up to its
+  enemy, 8 seconds at most, and goes out as the first's cast is over.
+- **The same key at the same enemy** is the same wish again, whenever it comes: the walk goes on as it was, and the second cast follows the first.
+- **Later than that, while the first still walks, another key is a change of mind**, and so is the same key once another enemy was chosen: the newest goes at once, and
+  the first is not cast. The player hears the new skill's name, "Ice Bolt", so that they don't wait for the first. The same when a third key takes the place of one that waits.
+- **A first that can't go out though it isn't walking,** its hand not there or the character being hit, is waited for 500 ms, as long as a hand is. Then the second takes over, and the first
+  is "Refused".
+- A key still held has its turn later, so nothing is said of it. Nothing is begun for a press 2 seconds after its turn came.
+- **With S or an arrow held a press is an escape** and takes over at once; only the same key mashed waits its turn.
+
+Why time decides: two keys played as a pair come within a tenth of a second or two, before anything could have been heard, while a player who changes their mind has heard the
+walk go on, and must not have to wait it out. 500 ms is a policy, and the first thing to change if pairs come apart.
 
 <a id="an-order-after-a-tap"></a>**F, Shift+F or Shift+Home right after a tap** wait the same way until it has cast, 500 ms at most, and then go; past that the tap gives way (`OrderTurn`).
 A cast ends whatever is under way, so without this the tap would cancel the order pressed after it. Ctrl+R and End wait for nothing.
@@ -83,13 +94,19 @@ The character's mode is a poor witness. MEASURED 2026-12-27: of a cast that last
 the standing one, and of five in a row it showed nothing for three, though the mana fell by four. So (`CastSign`, `NativeActions::Skills`):
 
 - **That a cast is out** the game's own count tells. Its command function raises the player's stat `0x148` by one, at `0xFAFF9`, for a skill order it has begun and
-  is about to send, and for none it refuses for want of mana or by another rule. READ, 3.4.95041; not seen live yet.
+  is about to send, and for none it refuses for want of mana or by another rule. READ, 3.4.95041; MEASURED 2026-12-27: it goes up by one for each order sent,
+  so **it counts orders, not casts**.
   The mode, and mana that falls, are further signs, and any one is enough: "Refused" is said only when none shows for a second and the count could be read.
-- **One the server drops is not told.** The client counts an order the server then ignores, as it does in the middle of a cast. Nothing is said of it,
-  since a wrong "Refused" is worse. That is why an order must not go out before its time.
+- **One the server drops is not told.** The client counts an order the server then ignores, as it does in the middle of a cast, and takes its mana off until the
+  server sets it right. MEASURED 2026-12-27: Fire Bolt held 1.9 seconds, an order every 400 ms, was five orders, five counted, and mana for three casts. Nothing is said of it,
+  since a wrong "Refused" is worse. That is why an order must not go out before its time, a held key's included.
 - **How long it lasts** is worked out from the animation right after the order: frames at unit+`0x64` less those gone by at `+0x5C`, by the speed at `+0x68`, all with 8 bits
-  of fraction, at 25 steps a second; `+0x40`, `+0x54` and `+0x64` for a sequence. READ, 3.4.95041; that the server keeps the same time is INFERRED. Where it
-  can't be read, the mode ends the wait as before, or 0.3 seconds when it shows no cast.
+  of fraction, at 25 steps a second. The game calls an animation over one step before its last frame is passed (`0x34D650` raises bit 27 of `+0x128`), so 14 frames are
+  13 steps, 520 ms. READ, 3.4.95041. MEASURED 2026-12-27: the game's own held quick cast gives that skill again after 500 to 517 ms, and the mana falls for each.
+  The speed is the character's own at the time, faster cast rate and slowing effects in it (READ, not tried with such gear).
+  A sequence has `+0x40`, `+0x54` and `+0x64`; how it ends isn't known, so it keeps its last step.
+- **The next order goes out** that long after the last did, and 16 ms more, since the clock we read is that coarse (`CastGate`): about 540 ms apart for the cast above. A held
+  fight looks again as soon as the time is over. Where the length can't be read, 0.3 seconds have to do, or more while the character shows a cast.
 - Each order has a line: `[actions] skill order 0x0E: taken=1 count 7 -> 8 mode 1 -> 10, 520 ms long`.
 
 ## What is said
@@ -110,19 +127,23 @@ the standing one, and of five in a row it showed nothing for three, though the m
 
 ## The hand gets its skill back
 
-`HandRestore` notes what a hand held when a key's skill came into it, and once the cast is over selects the slot that holds that skill.
+`HandRestore` notes what a hand held when a key's skill came into it, and once the cast is over asks the game for it again, in the two ways the game's own quick cast
+does (`0x14A1B0`):
 
-- **Only what stands in one of the game's 16 slots can be put back**, because `Select` takes a slot. If a lost skill was an aura it says "Off,
-  Prayer"; any other is only in the log. **So put your aura on a slot.** INFERRED cure: the game's own command for choosing a skill by
-  its id would do for all; its number shows in the log's `game command` lines when a skill is clicked in the list.
-- It is asked for three times, half a second apart at least, before it is given up and said (`HandRestore::Attempts`).
+- **By a slot of that hand.** Each of the game's 16 slots carries the hand its skill was assigned for, the byte at `+8` of its record (stride `0x1C`, the keyboard's from
+  `0x2A488D0`; 1 is left), and `Select` always puts the skill there, whatever the other hand holds. `0x117DE0(slot)` reads it (`SlotHand`). READ, 3.4.95041, and it is what was
+  seen: MEASURED 2026-12-27, Attack assigned in the left list was selected three times for the right hand, taken each time, and the right hand kept the last spell; assigned in
+  the right list it came back.
+- **By the skill itself,** when no slot of that hand has it, or the slot didn't work: `0x117B10(skill, left, item)` sends the message `Select` sends, `0x3C`, and changes the hand as it does. The
+  item is the one that grants the skill, -1 for the character's own, which goes first (`+0x4C` of the skill's node). So a skill on no key comes back too. READ, not tried.
+- It is asked for three times, half a second apart at least, before it is given up and said, once: "Off, Prayer" for an aura, else what the hand holds now, "Right
+  skill, Fire Bolt". These two functions have fingerprints of their own (`HandChecks`); without them nothing is given back, and that is said.
 - With several keys in a row the first one's note stands: the hand gets back what the player had there, not the key before.
 - The player goes first: a skill they choose meanwhile, by a list, an F key or the mouse, stays. Opening a list ends the debt of its hand.
 - Notes are kept for each weapon set, and paid when that set is in use. Nothing is asked for in a menu, in a cast or while dead; it is
   paid after. A new game forgets them.
-- A slot that turns out to go to the other hand is remembered, for as long as the same skill is in it, and that hand is put right.
 - What was asked for is kept as a list, answered in its order (INFERRED: one connection keeps it). A hand that changes to a skill of the list is
-  known to be our doing up to 3 seconds later. **If the game changes the hand at once and the server's answer then changes it again**, the hand flickers
+  known to be our doing up to 3 seconds later. The game changes its own hand at once, before the server has heard of it (READ in `Select`, MEASURED alone). **If the server's answer then changes it again**, the hand flickers
   and this is not enough; the first of the two questions in the [live checks](live-checks.md#the-skill-keys) tells.
 - F strikes with the left hand's own skill, so it waits until the hand has it back.
 
@@ -193,7 +214,7 @@ Credit: bladestorm360, branch `bladestorm`, commits 6ddca2e (announce native hot
 - The four fingerprints of the hooks (`Checks` in the .cpp) match `re/D2R_live.exe` (3.3.93787, code identical
   on 3.3.94995). If one differs at run time, or a hook fails, the feature stays off with one
   `[skill-hotkey]` log line.
-- Differences from the branch: the hand (`0x117DE0`) is not read, as only the name is spoken; the
+- Differences from the branch: the hand (`0x117DE0`) is not read here, as only the name is spoken; the
   last skill is forgotten when the player object changes (a new game).
 
 ## Quick cast
