@@ -86,7 +86,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Tab, Shift+Tab | the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#tabs-list-and-the-way-back--2026-12-08)); with `menu-tab-list` off in Ctrl+S, the game's |
 | left, right, on a slider or an option that steps | change its value; the cursor stays |
 | A | left click: choose, pick up, put down. On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
-| Enter | the game's own: on character select it begins the game with the character chosen, which is the one the cursor is on |
+| Enter | the game's own: on character select it begins the game with the character chosen, which is the one the cursor is on. On a button of a dialog, or of D2RLoader's first-start box, that the game leaves alone it clicks, as A does |
 | D | right click: use, read, open, buy, drink |
 | Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills |
 | Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube |

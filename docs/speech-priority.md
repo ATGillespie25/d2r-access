@@ -49,8 +49,8 @@ again from the start, the tutorial's words included: they are news said once, he
 tutorial's are also kept for reading back, and its lesson waits, as `Speaking()` stays true while news
 waits. A window's name (`Urge`) is not repeated.
 
-**A call cannot be broken off.** How long a PRISM call takes is not known: 300 to 800 ms was INFERRED from a log of
-slow game ticks (NVDA, 2026-09-15), and the call is timed only since 2026-12-26 (the two `speak call` lines below). PRISM does not
+**A call cannot be broken off.** That costs nothing in practice: a PRISM call takes under 1 ms (MEASURED, NVDA, 2026-12-27; the two
+`speak call` lines below). PRISM does not
 say it may be called from two threads. So an interruption waits for the call under way, and is always the
 very next one made. Callers never wait: they only queue. `tests/screen_reader_tests.cpp` checks both on a
 stand-in for PRISM.
