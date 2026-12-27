@@ -3,6 +3,9 @@
 #include "service_keys.h"
 #include "async_log.h"
 #include "process_lifetime.h"
+#include "place_news.h"
+#include "target_readout.h"
+#include "generated/level_flags.h"
 #include "entity_radar.h"
 #include "explored_rooms.h"
 #include "exploration_cue_service.h"
@@ -620,8 +623,14 @@ std::map<int, std::vector<EntityRadar::Entity>> MapPlaces(uint32_t seed) {
 }
 
 void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityRadar::Entity>& found) {
-	// Stored by its plain name, said by the scanner's (a tomb with its symbol: a tester, 2026-10-20).
+	// Stored by its plain name, said by the scanner's (a tomb with its symbol: a tester, 2026-10-20), a way out
+	// by the area it leads to: "Den of Evil", not the sign's "To The Den of Evil".
 	struct Found { ExploredStore::Place place; bool quest; std::string label; };
+	const auto label = [](const EntityRadar::Entity& entity) {
+		return entity.kind == EntityRadar::Kind::Exit && entity.destinationLevel
+			? TargetReadout::Name(entity, NativeEntities::LevelName(entity.destinationLevel), Strings::Current()) : entity.name;
+	};
+	const bool town = Generated::FindLevelFlags(level).town;
 	std::vector<Found> fixed;
 	std::vector<std::pair<uint64_t, std::string>> opened; // revealed exits with no place: identity, label
 	for (const auto& entity : found) {
@@ -629,13 +638,13 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 		if (!quest && !MapSurvey::Fixed(entity)) {
 			if (entity.kind == EntityRadar::Kind::Exit && entity.category == EntityRadar::Category::Exit && !entity.placeId
 				&& entity.unit == static_cast<uint8_t>(NativeActions::Unit::Object))
-				opened.emplace_back(NativeLevelExits::Identity(entity.position), entity.name);
+				opened.emplace_back(NativeLevelExits::Identity(entity.position), label(entity));
 			continue;
 		}
 		// A quest object is known by where it stands; a Cairn Stone by its name without the symbol.
 		fixed.push_back({{entity.id, entity.placeId ? entity.placeId : NativeLevelExits::Identity(entity.position),
 			entity.position.x, entity.position.y, entity.destinationLevel, entity.worldName.empty() ? entity.name : entity.worldName,
-			static_cast<uint8_t>(entity.kind), static_cast<uint8_t>(entity.category), entity.nameKey}, quest, entity.name});
+			static_cast<uint8_t>(entity.kind), static_cast<uint8_t>(entity.category), entity.nameKey}, quest, label(entity)});
 	}
 	std::vector<std::string> finds;
 	{
@@ -648,7 +657,8 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 			g_arrivedAt = now;
 			g_heldFinds.clear();
 		}
-		for (const auto& [place, quest, label] : fixed) {
+		const bool onArrival = now - g_arrivedAt < ArrivalHoldMs;
+		for (const auto& [place, quest, name] : fixed) {
 			auto& known = g_places[*key];
 			const auto novelty = ExploredStore::Classify(known, place, static_cast<uint32_t>(g_cameFrom));
 			const bool namesake = quest && ExploredStore::Namesake(known, place);
@@ -658,23 +668,27 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 				place.x, place.y, place.category, place.destination, known.size(), place.name.c_str(),
 				wayBack ? " (way back)" : namesake ? " (quest, namesake)" : quest ? " (quest)" : "");
 			if (wayBack || namesake || !g_placeAlerts) continue;
+			if (!PlaceNews::Worth(town, static_cast<EntityRadar::Category>(place.category), quest, onArrival)) {
+				ScreenReader::Withhold(name, "place found", onArrival ? "settling in" : "no change");
+				continue;
+			}
 			const auto& strings = Strings::Current();
 			const bool exit = static_cast<EntityRadar::Category>(place.category) == EntityRadar::Category::Exit;
 			char phrase[200]{};
 			std::snprintf(phrase, sizeof(phrase), quest ? strings.placeFoundQuest : exit ? strings.placeFoundExit : strings.placeFound,
-				label.c_str());
+				name.c_str());
 			finds.emplace_back(phrase);
 		}
-		for (const auto& [identity, label] : opened) {
+		for (const auto& [identity, name] : opened) {
 			if (!g_revealedExits.emplace(level, identity).second) continue;
-			AsyncLog::InfoF(g_context, "[terrain] exit revealed level=%d name=%s (this game only)", level, label.c_str());
+			AsyncLog::InfoF(g_context, "[terrain] exit revealed level=%d name=%s (this game only)", level, name.c_str());
 			if (!g_placeAlerts) continue;
 			char phrase[200]{};
-			std::snprintf(phrase, sizeof(phrase), Strings::Current().placeFoundExit, label.c_str());
+			std::snprintf(phrase, sizeof(phrase), Strings::Current().placeFoundExit, name.c_str());
 			finds.emplace_back(phrase);
 		}
 		// They wait for the tutorial's words too, which they had broken into (the user, 2026-10-21).
-		if (now - g_arrivedAt < ArrivalHoldMs || Tutorial::Busy()) {
+		if (onArrival || Tutorial::Busy()) {
 			g_heldFinds.insert(g_heldFinds.end(), finds.begin(), finds.end());
 			finds.clear();
 		} else if (!g_heldFinds.empty()) {

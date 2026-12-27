@@ -192,10 +192,13 @@ Directional lowering applies to both pips. Live listening remains pending.
 - **Radar readout** (Ctrl+T): `sin explorar` after a marked direction.
 - `Strings::Table::wayUnexplored`, `terrainPercent`; `radarTest` extended. Thirteen languages.
 - **New place** (2026-09-25): the first time the scanner lists an exit on a map it says
-  "Found, Graveyard", as it does for a waypoint or the stash; a quest object is "Found, quest, ...". Queued, not interrupting. The gate is `TerrainService::RememberPlaces`: a place whose
+  "Found, Graveyard", as it does for a waypoint; a quest object is "Found, quest, ...". Queued, not interrupting. The gate is `TerrainService::RememberPlaces`: a place whose
   identity is already on the map's list (restored from `explored.dat` or seen before) is known, and
   the exit back to the level the player came from (`ExploredStore::Classify`, `Novelty::WayBack`) is
   where they came in, not a find. Both are still remembered and logged (`(way back)`).
+  In a town the stash, the waypoint and what is listed on arrival are remembered and logged but not said
+  (`PlaceNews::Worth`, [speech design](speech-design.md) section 9, 29). A way out goes by its area's own name,
+  "Den of Evil", not the sign's "To The Den of Evil" (`TargetReadout::Name`).
   `[discoveries] enabled` in the settings file turns the speech off. `placeFoundExit`, `placeFound`.
 - **Dungeon entrances** are exits to the scanner: the stairs or cave mouth is a warp unit, an
   OpenWarp object or a level preset, all `Kind::Exit`/`Category::Exit` with a place identity

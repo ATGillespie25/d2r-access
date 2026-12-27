@@ -227,7 +227,7 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
   assistance* in the settings list lists everything the game has loaded
   ([exploration mode](docs/beacon.md#exploration-mode), [exploration](docs/exploration.md)).
 - A new exit, waypoint or quest object found on the map plays a discovery sound and is named: "Found,
-  Crypt".
+  Crypt". What every town has is not.
 - Town portals are listed by owner ("TankMan's portal") and say where they lead ([portals](docs/portals.md)).
 
 Directions are the arrow keys: "Akara, up right, 12" is where the up and right arrows held together
