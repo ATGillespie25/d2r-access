@@ -15,6 +15,7 @@
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_service.h"
+#include "world_label_reader.h"
 
 #include <D2RLPlugin/item.h>
 #include <windows.h>
@@ -34,7 +35,7 @@ const D2RL::PluginContext* g_context = nullptr;
 ActOutcome::Watch g_watch;
 struct Order {
 	Entity entity;
-	uint64_t session = 0, nextLook = 0;
+	uint64_t session = 0, nextLook = 0, at = 0; // `at`: when it was given
 	int level = 0;
 	uint32_t code = 0; // an item's
 	int gold = -1;     // the player's, before
@@ -122,7 +123,11 @@ void Say(Answer answer) {
 	const std::string name = Play::NameOf(g_order.entity);
 	const auto said = [&](const char* format) { ScreenReader::Speak(Play::Format(format, name.c_str()), true); };
 	switch (answer) {
-	case Answer::Used:     said(strings.outcomeUsed); break;
+	case Answer::Used:
+		// A shrine's own line says what it gave.
+		if (g_order.entity.category == EntityRadar::Category::Shrine && WorldLabelReader::GameSaid(name, g_order.at)) ScreenReader::Withhold(name, "outcome", "already named");
+		else said(strings.outcomeUsed);
+		break;
 	case Answer::Refused:  said(strings.outcomeRefused); break;
 	case Answer::Blocked:  said(strings.walkBlocked); break;
 	case Answer::Reached:  said(strings.beaconArrived); break;
@@ -156,6 +161,7 @@ void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now) {
 	g_order = {};
 	g_order.entity = entity;
 	g_order.session = state.session;
+	g_order.at = now;
 	g_order.level = state.level;
 	if (entity.kind == EntityRadar::Kind::Item) {
 		g_order.code = CodeOf(state, entity.id);

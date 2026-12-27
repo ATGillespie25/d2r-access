@@ -137,7 +137,7 @@ puts together comes from these, each the owner of its own state:
 | `item_tooltip_reader` | the words of an item's tooltip, its detail and the equipped item's |
 | `item_hand_reader` | what the hand did with an item, a refused equip, the names tooltips gave |
 | `skill_branch_reader` | which branch the skill tree shows, and when it is named |
-| `world_label_reader` | which of the game's names for what is aimed at in the world is said |
+| `world_label_reader` | which of the game's names for what is aimed at in the world is said, and the last line of the game's there that names no unit (`game_word.h`) |
 | `mercenary_reader` | the mercenary panel's stats and skills |
 | `waypoint_reader` | how a waypoint's acts are reached |
 | `on_demand_reader` | detail, controls, size, comparison and lines, held until a stick or key asks |

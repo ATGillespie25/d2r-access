@@ -12,6 +12,7 @@
 #include "native_tooltips.h"
 #include "native_controller_help.h"
 #include "native_ground_items.h"
+#include "native_hover.h"
 #include "native_progression.h"
 #include "native_waypoints.h"
 #include "native_widgets.h"
@@ -25,6 +26,7 @@
 #include "keyboard_service.h"
 #include "skill_assign_service.h"
 #include "native_belt.h"
+#include "world_label_reader.h"
 
 #include <algorithm>
 #include <array>
@@ -48,6 +50,10 @@ TargetSight::Bearer LabelTarget(std::string_view label) {
 	if (!hiddenLabel.empty() && label == hiddenLabel) return {TargetSight::Sight::Hidden};
 	return bearer.value_or(TargetSight::Bearer{});
 }
+}
+namespace D2RAccess::NativeHover {
+std::optional<Target> hovered;
+std::optional<Target> Read() noexcept { return hovered; }
 }
 namespace D2RAccess::TargetSight {
 // The scan's name in place of the label's, as target_sight.cpp has it (tested there).
@@ -373,6 +379,13 @@ int main() {
 	ClearSpeech();
 	Tooltip("Arqueta"); Settle();
 	Check(speech == std::vector<std::string>{"Arqueta"}, "different object labels use the same reader");
+	ClearSpeech(); Tooltip("Te sientes sano."); Settle();
+	Check(speech == std::vector<std::string>{"Te sientes sano."} && WorldLabelReader::GameSaid("Santuario de salud", 1)
+		&& !WorldLabelReader::GameSaid("Santuario de salud", now + 1), "a shrine's line is said, and known to tell what came of using it");
+	WorldLabelReader::Reset(); NativeHover::hovered = NativeHover::Target{4, 7}; Tooltip("1 oro"); Settle();
+	Check(!WorldLabelReader::GameSaid("Santuario de salud", 1), "the name of what lies on the ground tells nothing");
+	NativeHover::hovered.reset(); ClearSpeech();
+	Tooltip("Arqueta"); Settle();
 	ClearSpeech(); conversation = true; Settle();
 	Check(speech.empty() && tracked == 0 && InteractionReader::Repeat().empty(), "NPC conversations suspend tooltip capture and clear old world labels");
 	conversation = false; Tooltip("Akara"); Settle();
