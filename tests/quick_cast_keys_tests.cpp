@@ -159,6 +159,39 @@ void Two() {
 	Check(stale.Count(Event::Began) == 1, "a skill command of the game's is, when the one runs into the other");
 }
 
+void Rolled() {
+	Played p;
+	p.Press(0, FireBolt);
+	p.now.hands = Casting;
+	p.Run(48);
+	p.keys.Up(0, p.now);
+	Check(!p.keys.Down() && p.keys.Busy(), "a key taken up for the next one still has a hand to give back");
+	p.Press(1, FrozenArmor);
+	p.Run(160);
+	Check(p.Count(Event::Release, 0) == 0 && p.keys.Down(1), "and is not told of again");
+	p.Up(1);
+	p.now.hands = Own;
+	p.Run(160);
+	Check(p.Count(Event::Back) == 1, "the hand is measured against what it held before both");
+}
+
+void WalkUp() {
+	Played p;
+	p.Press(0, FireBolt);
+	p.now.hands = Casting;
+	p.Run(48);
+	p.Up(0);
+	p.Body(false, false);
+	p.Run(3000);
+	Check(p.Count(Event::Release, 0) == 1 && p.Count(Event::Kept) == 0 && p.keys.Busy(), "tapped at a far enemy the skill stays in the hand for the walk");
+	p.Body(true, false);
+	p.Run(300);
+	p.Body(false, true);
+	p.now.hands = Own;
+	p.Run(32);
+	Check(p.Count(Event::Began) == 1 && p.Count(Event::Back) == 1, "and is out of it after the blow");
+}
+
 void Lets() {
 	Played p;
 	p.Press(0, FireBolt);
@@ -186,6 +219,8 @@ int main() {
 	Restoring();
 	Refusals();
 	Two();
+	Rolled();
+	WalkUp();
 	Lets();
 	Commands();
 	Passed();

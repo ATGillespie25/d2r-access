@@ -75,6 +75,8 @@ constexpr Row Table[] = {
 	{{"skill-list-left", "Choose the skill of the left hand; in a menu, left click with Alt", Key::A, Modifier::Alt}, Command::LeftSkills, Where::Screens, Menu::ClickLeft},
 	{{"run-or-walk", "Run or walk", Key::R, Modifier::Alt}, Command::RunOrWalk, Where::Screens},
 	{{"trial-quick-cast", "Trial: skill keys through the game's own quick cast, on or off", Key::Q, Modifier::Control}, Command::TrialQuick},
+	{{"trial-click", "Trial: F as the game's own click, on or off", Key::G, Modifier::Control}, Command::TrialClick},
+	{{"trial-lockout", "Trial of F as a click: the wait before a second way out, on or off", Key::G, Modifier::Alt}, Command::TrialLockout},
 	{{"keyboard-settings", "Open or close the settings list", Key::S, Modifier::Control}, Command::Settings, Where::Anywhere},
 	{{"keyboard-settings-change", "Open the group or change the setting (settings list open)", Key::Space, Modifier::None}, Command::SettingsChange, Where::SettingsList},
 	{{"keyboard-settings-back", "Back to the groups (settings list open)", Key::Backspace, Modifier::None}, Command::SettingsBack, Where::SettingsList},

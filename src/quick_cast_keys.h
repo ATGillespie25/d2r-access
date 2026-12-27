@@ -1,5 +1,6 @@
 #pragma once
 
+#include "click_watch.h"
 #include "hold_stack.h"
 #include "skill_cast_plan.h"
 
@@ -26,8 +27,8 @@ Route Choose(int skill, const Play::HeldPress& key);
 // ---- the keys held down for the game ----
 
 // Policy, not game constants.
-inline constexpr uint64_t LeastHoldMs = 100; // the cast leaves on a frame after the press: no key is let go of sooner
-inline constexpr uint64_t SettleMs = 1500;   // the hand has this long to be back after the last key came up
+inline constexpr uint64_t LeastHoldMs = 100; // no key is let go of sooner, though the game keeps a release until its cast has begun
+inline constexpr uint64_t SettleMs = 1500;   // the hand has this long to be back once the last key is up and the character stands
 inline constexpr uint64_t DryMs = 1000;      // standing about this long with no cast is a refusal, as ActOutcome::RefusedMs
 inline constexpr uint64_t WatchMs = 8000;    // and so is no cast by then, whatever the character does (a walk up)
 
@@ -55,6 +56,9 @@ public:
 	void Press(int slot, int skill, const Now& now);
 	// `held`: which keys the player still holds. What is to be done, or told of, in order.
 	std::vector<Told> Tick(const Now& now, const std::array<bool, Play::SkillSlots>& held);
+	// The game was told that the key of `slot` came up, before the player let go of it: another one goes down, and it
+	// takes no second key.
+	void Up(int slot, const Now& now);
 	// Whatever the player holds, every key is over: Tick releases them. False when there was none left to end.
 	bool LetGo();
 	bool Down() const;
@@ -73,13 +77,12 @@ private:
 	Watch watch_; // of the press made last
 	Hands before_;
 	bool settling_ = false, changed_ = false;
-	uint64_t released_ = 0, last_ = 0;
+	uint64_t released_ = 0, last_ = 0, moved_ = 0; // `moved_`: the character last walked or cast
 };
 
 // ---- the game's own commands, for the log ----
 
-// The commands that use a skill, 0x05 to 0x11 (docs/keyboard-actions.md, battle/skill_cast.h).
-constexpr bool IsCast(uint32_t op) { return op >= 0x05 && op <= 0x11; }
+using ClickWatch::IsCast;
 // Whether a command of the game's is worth a line of its own: each skill or use, but the same one repeated only
 // `RepeatMs` apart. Walking to a place is not: it is given many times a second.
 class CommandTrace {

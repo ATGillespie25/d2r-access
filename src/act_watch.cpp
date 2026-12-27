@@ -4,7 +4,6 @@
 #include "current_target.h"
 #include "ground_item_service.h"
 #include "inventory_cursor.h"
-#include "movement_service.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
@@ -13,6 +12,7 @@
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_service.h"
+#include "way_out.h"
 
 #include <D2RLPlugin/item.h>
 #include <windows.h>
@@ -182,7 +182,7 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	const Answer answer = g_watch.Tick(sight);
 	if (answer == Answer::Waiting) return;
 	AsyncLog::InfoF(g_context, "[act] id=%u kind=%d: %s", g_order.entity.id, static_cast<int>(kind), Word(answer));
-	if (ActOutcome::FreesWay(kind, answer)) MovementService::ForgetWarp();
+	if (ActOutcome::FreesWay(kind, answer)) WayOut::Forget();
 	if (ActOutcome::DoneWith(kind, answer)) TargetService::Finish(g_order.entity, "done with");
 	if (answer == Answer::Refused) ++g_refusals;
 	Say(answer);

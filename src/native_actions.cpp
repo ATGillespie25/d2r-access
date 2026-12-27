@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "battle/skill_cast.h"
+#include "click_watch.h"
 #include "ground_item_layout.h"
 #include "layout_check.h"
 #include "native_ground_items.h"
@@ -80,13 +81,16 @@ uint64_t g_repeats = 0; // commands of the same number since the last line
 uint32_t g_ownOp = ~0U;  // our own last command, and when it was last logged
 uint64_t g_ownLog = 0;
 constexpr uint64_t OwnLogMs = 1000;
-std::atomic<bool> g_tracing{false};
+std::atomic<uint8_t> g_tracing{0}; // the Tracers that are on
+GameOrder g_lastGame;
 std::atomic<uint64_t> g_gameCasts{0};
 QuickCastKeys::CommandTrace g_trace;
 
 // Which skill a command goes off with is the hand's at that moment: it carries none.
 void Trace(uint32_t op, int32_t a, int32_t b, uintptr_t caller) {
-	if (QuickCastKeys::IsCast(op)) ++g_gameCasts;
+	const bool cast = ClickWatch::IsCast(op);
+	if (cast) ++g_gameCasts;
+	if (cast || ClickWatch::IsUse(op)) g_lastGame = {op, a, b, g_lastGame.count + 1};
 	if (!g_trace.Due(op, a, b, GetTickCount64())) return;
 	AsyncLog::InfoF(g_context, "[native-click] game command 0x%02X a=%d b=%d from RVA %llX, hands left=%d right=%d", op, a, b,
 		static_cast<unsigned long long>(caller - g_base), SelectedSkill(Hand::Left), SelectedSkill(Hand::Right));
@@ -251,6 +255,12 @@ int SelectedSkill(Hand hand) {
 
 void SetLogging(bool enabled) { g_logging = enabled; }
 bool Logging() { return g_logging.load(); }
-void SetTracing(bool enabled) { g_tracing = enabled; }
+void SetTracing(Tracer who, bool enabled) {
+	const auto bit = static_cast<uint8_t>(who);
+	if (enabled) g_tracing |= bit;
+	else g_tracing &= static_cast<uint8_t>(~bit);
+}
+GameOrder LastGameOrder() { return g_lastGame; }
+bool SeesGameOrders() { return g_original != nullptr; }
 uint64_t GameCasts() { return g_gameCasts.load(); }
 }

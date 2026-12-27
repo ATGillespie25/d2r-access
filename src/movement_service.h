@@ -16,7 +16,7 @@ namespace D2RAccess::SteerHold { enum class Body : uint8_t; }
 namespace D2RAccess::MovementService {
 using Play::Lifecycle;
 
-enum class Mode { Idle, Walk, Interact, Explore, Retreat, Approach, Fight, Steer }; // Approach: to an enemy, to strike it; Steer: W or S is held
+enum class Mode { Idle, Walk, Interact, Explore, Retreat, Approach, Fight, Steer, Click }; // Approach: to an enemy, to strike it; Steer: W or S is held; Click: the game walks up by itself
 
 void Register(const D2RL::PluginContext* context);
 void Reset();
@@ -31,6 +31,7 @@ void End(const char* reason, bool halt);
 // A fight has the character from here on: its steps are CombatService's, in the mode's turn (Due).
 void StartFight();
 void StartSteer(); // the same for a key that walks while held: SteerService's
+void StartClick(); // the same for a click the game is carrying out: ClickService's
 // What the character is about, told at every update: an order the game drops mid-blow is none the ground refused.
 void Attend(SteerHold::Body body, uint64_t now);
 // Whether what is under way looks again in this update. Ends it when the player has died.
@@ -62,8 +63,8 @@ void WalkOn(const Lifecycle& state, uint64_t now);
 // to: the walk is over, and the rest is CombatService::Strike.
 std::optional<EntityRadar::Entity> Walk(const Lifecycle& state, uint64_t now);
 
-// A way out used is no longer being taken: another game, or ActWatch had an answer to it. Any thread.
-void ForgetWarp();
+// The teleport pad `pad` has just been used from `player`: its jump is watched for, and said (Sent).
+void WatchPad(const Lifecycle& state, const EntityRadar::Entity& pad, Radar::Position player, uint64_t now);
 
 // Settings, any thread.
 bool RetreatWay(); // Ctrl+S retreat-direction

@@ -25,6 +25,7 @@ enum class Command : uint32_t {
 	QuestLog, CharacterScreen, RightSkills, LeftSkills,
 	RunOrWalk, // how the mod's walks go
 	TrialQuick, // the trial of the game's own quick cast on or off (trial_switches.h)
+	TrialClick, TrialLockout, // the same of F as the game's own click, and of the wait before a second way out in it
 	// Holds: they last as long as they are held (Requests::Down and Up) and are never posted.
 	Toward, Away, // walk to the target; back away from the enemies
 	Skill1, Skill2, Skill3, Skill4, Skill5, Skill6, Skill7, Skill8, // the skills of the game's slots F1 to F8
@@ -44,7 +45,7 @@ inline constexpr Command Holds[] = {Command::Toward, Command::Away, Command::Ski
 // the same thing over and over. A held jump key would survey the level and cut its own answer off at each repeat;
 // a held stop key would stop, then let go of the target.
 inline constexpr Command Onces[] = {Command::Act, Command::ActInPlace, Command::WalkToTarget, Command::Retreat, Command::Stop, Command::Swap, Command::QuestLog, Command::CharacterScreen,
-	Command::RightSkills, Command::LeftSkills, Command::RunOrWalk, Command::TrialQuick,
+	Command::RightSkills, Command::LeftSkills, Command::RunOrWalk, Command::TrialQuick, Command::TrialClick, Command::TrialLockout,
 	Command::TargetNext, Command::TargetPrevious, Command::UnexploredNext, Command::UnexploredPrevious, Command::LootNext, Command::LootPrevious,
 	Command::ObjectNext, Command::ObjectPrevious, Command::ExitNext, Command::ExitPrevious, Command::PlayerNext, Command::PlayerPrevious,
 	Command::TownNext, Command::TownPrevious,

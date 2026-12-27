@@ -76,7 +76,7 @@ bool SetEnabled(bool on) {
 	}
 	g_enabled = on;
 	NativeSkillHotkeys::WatchQuickCalls(on);
-	NativeActions::SetTracing(on);
+	NativeActions::SetTracing(NativeActions::Tracer::QuickCast, on);
 	AsyncLog::InfoF(g_context, "[native-click] quick cast %s", on ? "on" : "off");
 	return true;
 }
@@ -93,7 +93,12 @@ bool Take(const Play::HeldPress& key, const SkillPress::Now& now) {
 	if (!NativeSkillHotkeys::CanQuickCast()) return Ours(slot, skill, "the game's function cannot be called");
 	// Whatever walks now is over; a stop is only for one that did, since it could cost a cast under way.
 	MovementService::End("a quick cast", MovementService::CurrentMode() != MovementService::Mode::Idle);
-	if (g_keys.Down(slot)) TellReleased(slot);
+	// The game refuses a key while another is down, and one rolled over to the next is often still that.
+	for (int other = 0; other < Play::SkillSlots; ++other) {
+		if (!g_keys.Down(other)) continue;
+		TellReleased(other);
+		g_keys.Up(other, Seen(now));
+	}
 	if (route.enemy) {
 		LetGoOfEnemy();
 		switch (CombatService::AimAtEnemy()) {

@@ -50,6 +50,8 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 	else if (args == "log off") KeyboardService::Post(Command::LogOff);
 	// The answer is the command said back: the console itself is not read out.
 	else if (args == "quick on" || args == "quick off") TrialSwitches::SetQuick(args == "quick on");
+	else if (args == "click on" || args == "click off") TrialSwitches::SetClick(args == "click on");
+	else if (args == "lockout on" || args == "lockout off") TrialSwitches::SetLockout(args == "lockout on");
 	else if (word == "cast" && read == 2 && x >= 1 && x <= Play::SkillSlots) SkillKeyService::Try(x - 1);
 	else if (word == "explore") KeyboardService::PostInPlay(Command::Explore);
 	else if (word == "retreat") KeyboardService::PostInPlay(Command::Retreat);
@@ -86,7 +88,7 @@ void Run(const Lifecycle& state, Command command) {
 void Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	(void)context->RegisterConsoleCommand("access-actions", Console,
-		"Keyboard actions: run|plain <dx> <dy>, teleport <dx> <dy>|up|down|left|right|range <n>...|clear, halt, status, log on|off, quick on|off (trial: skill keys by the game's own quick cast), cast <slot>, explore, retreat, stop, toward, away (held for 2 seconds).");
+		"Keyboard actions: run|plain <dx> <dy>, teleport <dx> <dy>|up|down|left|right|range <n>...|clear, halt, status, log on|off, quick on|off (trial: skill keys by the game's own quick cast), click on|off (trial: F by the game's own click), lockout on|off (that trial's wait before a second way out), cast <slot>, explore, retreat, stop, toward, away (held for 2 seconds).");
 }
 
 void Reset() { g_context = nullptr; }

@@ -52,6 +52,13 @@ void Keys::Press(int slot, int skill, const Now& now) {
 	last_ = now.ms;
 }
 
+void Keys::Up(int slot, const Now& now) {
+	keys_[static_cast<size_t>(slot)].down = false;
+	if (Down()) return;
+	settling_ = true;
+	released_ = now.ms;
+}
+
 void Keys::Release(int slot, uint64_t now, std::vector<Told>& told) {
 	Key& key = keys_[static_cast<size_t>(slot)];
 	key.down = false;
@@ -65,6 +72,7 @@ std::vector<Told> Keys::Tick(const Now& now, const std::array<bool, Play::SkillS
 	std::vector<Told> told;
 	const uint64_t passed = now.ms - std::exchange(last_, now.ms);
 	if (Busy() && now.hands != before_) changed_ = true;
+	if (!now.still) moved_ = now.ms;
 	if (watch_.on) {
 		if (!now.acting) watch_.stale = false;
 		if (watch_.stale ? now.casts != watch_.casts : now.acting) {
@@ -85,9 +93,10 @@ std::vector<Told> Keys::Tick(const Now& now, const std::array<bool, Play::SkillS
 	if (!settling_) return told;
 	const uint64_t since = now.ms - released_;
 	// Hands that were seen to change are back as soon as they are as before. An answer may still be on its way when
-	// they were not.
-	if (now.hands == before_ ? changed_ : since >= SettleMs) told.push_back({now.hands == before_ ? Event::Back : Event::Kept, -1, NoSkill, since});
-	else if (since >= SettleMs) told.push_back({Event::Unchanged, -1, NoSkill, since});
+	// they were not. The game keeps its skill in the hand for as long as it walks up to cast it.
+	const bool late = now.ms - (std::max)(released_, moved_) >= SettleMs || since >= WatchMs;
+	if (now.hands == before_ ? changed_ : late) told.push_back({now.hands == before_ ? Event::Back : Event::Kept, -1, NoSkill, since});
+	else if (now.hands == before_ && since >= SettleMs) told.push_back({Event::Unchanged, -1, NoSkill, since});
 	else return told;
 	settling_ = false;
 	return told;
