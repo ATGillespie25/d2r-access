@@ -2,6 +2,7 @@
 
 #include "act_watch.h"
 #include "beacon_service.h"
+#include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_fixture.h"
 #include "movement_service.h"
@@ -45,6 +46,9 @@ int limits = 0;
 bool limited = true, asLimitedAsAWalkBegun = true;
 std::vector<Entity> enemies;
 std::optional<std::pair<NativeActions::Unit, uint32_t>> on; // the unit the last cast went at
+struct Watched { Entity entity; bool cast = false; };
+std::optional<Watched> watched; // what the last cast's outcome is looked for on
+int struck = 0;                 // enemies whose death is waited for
 }
 
 namespace D2RAccess::KnownGroundService {
@@ -85,7 +89,8 @@ bool SkillOn(Hand, Unit type, uint32_t id, bool) { on = {type, id}; return true;
 }
 namespace D2RAccess::NativeEntities { UsableCorpses LastUsableCorpses() { return {}; } }
 namespace D2RAccess::NativeSkillBar { std::string SkillName(int) { return "Leap"; } }
-namespace D2RAccess::ActWatch { void Start(const Play::Lifecycle&, const Entity&, uint64_t) {} }
+namespace D2RAccess::ActWatch { void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool cast) { watched = {entity, cast}; } }
+namespace D2RAccess::KillNotice { void Struck(const Play::Lifecycle&, const Entity&, uint64_t) { ++struck; } }
 namespace D2RAccess::TeleportProbe { void Cast(Position, Position, std::string, std::string) {} }
 namespace D2RAccess::SpokenDirection { const char* Of(Position, const Strings::Table&) { return "right"; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
@@ -182,6 +187,15 @@ void OnTheTarget() {
 		Check(Hop(Telekinesis, {Go::Unit}) != takes && on.has_value() != takes, "it is not used on a portal or stairs, and is on a waypoint");
 		Check(said == (takes ? Play::Format(Strings::Current().outcomeRefused, "Den of Evil") : ""), "and the player hears that");
 	}
+	// What came of it shows on the thing itself, for the skills that do to it what F would.
+	constexpr int IronGolem = 90;
+	Toward({Left + 24.0, Top + 20.0}, EntityRadar::Kind::Item);
+	target.entity.unit = 4;
+	Check(Hop(Telekinesis, {Go::Unit}) && watched && watched->entity.id == 5 && watched->cast && !struck, "the item is watched, to be picked up or refused by its name");
+	Check(Hop(IronGolem, {Go::Unit}) && watched && watched->entity.id != 5 && !watched->cast, "of a golem only the cast is known");
+	target.entity.kind = EntityRadar::Kind::Enemy;
+	target.entity.unit = 1;
+	Check(Hop(Telekinesis, {Go::Unit}) && watched->entity.id == 5 && struck == 1, "an enemy's death by it is told too");
 	target.entity.unit = Entity::NoUnit;
 	on.reset();
 	Check(!Hop(Telekinesis, {Go::Unit}) && !on && said == Play::Format(Strings::Current().targetOutOfReach, "Den of Evil"), "a place has nothing to use it on, and that is said");

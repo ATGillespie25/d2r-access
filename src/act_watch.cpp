@@ -39,6 +39,7 @@ struct Order {
 	uint32_t code = 0; // an item's
 	int gold = -1;     // the player's, before
 	bool jumped = false;
+	bool cast = false; // at the thing from afar, not a use of it
 	uint64_t taken = 0; // NativeActions::Skills, as the order was given
 	bool struck = false;
 	CastSign::Mana mana;
@@ -151,10 +152,11 @@ const char* Word(Answer answer) {
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }
 
-void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now) {
+void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now, bool cast) {
 	Cancel("replaced");
 	g_order = {};
 	g_order.entity = entity;
+	g_order.cast = cast;
 	g_order.session = state.session;
 	g_order.level = state.level;
 	if (entity.kind == EntityRadar::Kind::Item) {
@@ -193,8 +195,9 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	const auto body = NativeActions::ReadMoveState();
 	sight.body = body.read ? ActOutcome::BodyOf(body.mode) : ActOutcome::Body::Unknown;
 	const Kind kind = g_watch.What();
-	sight.struck = kind == Kind::Strike && Struck();
-	sight.counted = kind != Kind::Strike || NativeActions::Skills().counted;
+	const bool counted = NativeActions::Skills().counted, out = (kind == Kind::Strike || g_order.cast) && Struck();
+	sight.struck = kind == Kind::Strike && out;
+	sight.counted = kind != Kind::Strike || counted;
 	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border;
 	sight.fresh = looks && !sight.level && !sight.panel && now >= g_order.nextLook;
 	if (sight.fresh) {
@@ -206,8 +209,10 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	AsyncLog::InfoF(g_context, "[act] id=%u kind=%d: %s", g_order.entity.id, static_cast<int>(kind), Word(answer));
 	if (ActOutcome::FreesWay(kind, answer)) MovementService::ForgetWarp();
 	if (ActOutcome::DoneWith(kind, answer)) TargetService::Finish(g_order.entity, "done with");
-	if (answer == Answer::Refused) ++g_refusals;
-	Say(answer);
+	const Answer said = g_order.cast ? ActOutcome::OfCast(answer, out, counted) : answer;
+	if (said == Answer::Refused) ++g_refusals;
+	if (said != answer && said == Answer::Quiet) ScreenReader::Withhold(Play::NameOf(g_order.entity), "outcome", "no change");
+	Say(said);
 }
 
 void Reset() noexcept {

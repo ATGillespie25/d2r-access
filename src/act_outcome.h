@@ -61,6 +61,9 @@ enum class Answer : uint8_t {
 bool DoneWith(Kind kind, Answer answer);
 // Whether the answer shows that a way out is not being taken after all, so it may be used again (warp_guard.h).
 bool FreesWay(Kind kind, Answer answer);
+// What to say of a skill cast at the thing from afar. Nobody came up to it, so without a sign from the thing itself the
+// cast tells: heard when it is `out`, refused when it is not and the game's count (`counted`) shows that.
+Answer OfCast(Answer answer, bool out, bool counted);
 
 // Policy, not game constants.
 inline constexpr uint64_t RefusedMs = 1000; // no sign for this long, the character standing at it

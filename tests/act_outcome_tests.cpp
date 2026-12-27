@@ -175,6 +175,15 @@ void After() {
 		"taken, or not known, it is not, and a chest says nothing of it");
 }
 
+// Telekinesis at a thing: its sign as for a use, and without one the cast's own.
+void Casts() {
+	for (const Answer answer : {Answer::Used, Answer::PickedUp, Answer::Gone, Answer::Refused, Answer::Quiet, Answer::TookOver})
+		Check(OfCast(answer, false, true) == answer && OfCast(answer, true, true) == answer, "what the thing shows stands");
+	Check(OfCast(Answer::Reached, true, true) == Answer::Quiet, "a lever says nothing, and nobody arrived at it: the cast was heard");
+	Check(OfCast(Answer::Reached, false, true) == Answer::Refused, "a cast the game did not take is refused");
+	Check(OfCast(Answer::Reached, false, false) == Answer::Quiet, "unless that could not be read");
+}
+
 void Ends() {
 	Watch watch;
 	const auto look = [&](uint64_t after, bool there = true) { return watch.Tick({.now = Ordered + after, .body = Body::Still, .there = there}); };
@@ -203,6 +212,7 @@ int main() {
 	Misses();
 	Unread();
 	After();
+	Casts();
 	Ends();
 	Passed();
 }

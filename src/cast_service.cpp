@@ -5,6 +5,7 @@
 #include "beacon_service.h"
 #include "combat_target.h"
 #include "generated/level_flags.h"
+#include "kill_notice.h"
 #include "known_ground_service.h"
 #include "movement_service.h"
 #include "native_entities.h"
@@ -130,7 +131,7 @@ bool OnCorpse(const Lifecycle& state, Hand hand, int skill) {
 
 namespace {
 // On the current target itself, whatever it is; the game judges whether the skill can do anything with it.
-bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace) {
+bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace, bool first, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
 	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return false; }
@@ -150,7 +151,13 @@ bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace) {
 		Play::SayRefused(target);
 		return false;
 	}
-	return NativeActions::SkillOn(hand, static_cast<Unit>(target.unit), target.id, inPlace) || NotTaken();
+	if (!NativeActions::SkillOn(hand, static_cast<Unit>(target.unit), target.id, inPlace)) return NotTaken();
+	// Telekinesis does to a thing what F would, so the thing shows what came of it. Of the others only the cast is known.
+	const bool does = SkillFacts::NeedsOf(skill) == SkillFacts::Needs::Target && target.kind != EntityRadar::Kind::Player;
+	if (does && target.kind == EntityRadar::Kind::Enemy) KillNotice::Struck(state, target, now);
+	if (first && does) ActWatch::Start(state, target, now, true);
+	else if (first) WatchCast(state, skill, now);
+	return true;
 }
 }
 
@@ -169,7 +176,7 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 	case Go::Way:    return Hop(state, hand, skill, aim.way, aim.away);
 	case Go::Target: return Hop(state, hand, skill, std::nullopt);
 	case Go::Corpse: given = OnCorpse(state, hand, skill); break;
-	case Go::Unit:   given = OnTarget(state, hand, skill, aim.inPlace); break;
+	case Go::Unit:   return OnTarget(state, hand, skill, aim.inPlace, first, now);
 	default:
 		// Not an attack: a cry, an armour, a summons. It needs neither terrain nor an enemy; the game
 		// owns town, mana and form rules.

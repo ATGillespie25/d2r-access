@@ -53,6 +53,10 @@ bool FreesWay(Kind kind, Answer answer) {
 	return kind == Kind::Way && answer == Answer::Used;
 }
 
+Answer OfCast(Answer answer, bool out, bool counted) {
+	return answer != Answer::Reached ? answer : out || !counted ? Answer::Quiet : Answer::Refused;
+}
+
 void Watch::Start(Kind kind, uint64_t now) {
 	*this = {};
 	kind_ = kind;

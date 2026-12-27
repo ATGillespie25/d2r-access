@@ -113,6 +113,7 @@ connection may only have been late.
   taken by another. Nothing is said, and the log says so.
 - **When the reading itself fails**, an item or an object is "Arrived", and a blow is silent. A blow is silent too when
   the game's count of skill orders can't be read, since the other signs miss casts.
+- **Telekinesis at such a thing** never says "Arrived", since nobody went there: silent once the cast is out, else "Refused".
 - **With an item in hand** the game takes no click on the world: that hint is said, and nothing else.
 
 One thing can't be told apart: a chest or door another player opens within the same second counts as used.
