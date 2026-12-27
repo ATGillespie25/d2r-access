@@ -140,13 +140,15 @@ SkillPress::Now Look(const Lifecycle& state, Position heading, uint64_t now) {
 // Gives the presses to the game's own quick cast while its trial is on (quick_cast_service.h). True while that has
 // the hands: a press for our own way waits then, since it notes what the hands hold.
 bool ByQuickCast(const Lifecycle& state, Play::Requests& requests, const SkillPress::Now& read, int& tried) {
-	if (!QuickCastService::Enabled() && !QuickCastService::Busy()) {
+	QuickCastService::Look(read);
+	if (!QuickCastService::Enabled() && !QuickCastService::Busy() && !QuickCastService::Down()) {
 		g_awaitsQuick = false;
 		return false;
 	}
 	const auto last = requests.Latest();
 	const bool walks = read.heading.x != 0 || read.heading.y != 0 || (last && Play::SkillSlot(last->command) < 0);
-	QuickCastService::Tick(state, requests, read, walks);
+	const auto back = QuickCastService::Tick(state, requests, read, walks);
+	if (back && tried < 0) tried = *back;
 	if (g_awaitsQuick) {
 		g_awaitsQuick = QuickCastService::Busy();
 		if (g_awaitsQuick && tried >= 0) g_try = tried;
@@ -170,10 +172,10 @@ bool ByQuickCast(const Lifecycle& state, Play::Requests& requests, const SkillPr
 		if (taken({.command = Play::SkillOf(tried)})) tried = -1;
 		else ours = true;
 	}
-	if (ours && QuickCastService::Busy()) {
+	if (ours) {
+		g_awaitsQuick = QuickCastService::Busy();
 		(void)QuickCastService::LetGo();
-		g_awaitsQuick = true;
-		if (tried >= 0) g_try = tried;
+		if (g_awaitsQuick && tried >= 0) g_try = tried;
 	}
 	return QuickCastService::Busy();
 }
@@ -216,7 +218,7 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 	Game game(state, now);
 	const auto read = Look(state, {}, now);
 	if (QuickCastService::Busy()) {
-		QuickCastService::Tick(state, requests, read, false);
+		(void)QuickCastService::Tick(state, requests, read, false);
 		return;
 	}
 	g_presses.Rest(game, read, requests, listed);

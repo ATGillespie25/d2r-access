@@ -3,10 +3,12 @@
 #include "click_watch.h"
 #include "hold_stack.h"
 #include "skill_cast_plan.h"
+#include "skill_press.h"
 
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 // The skill keys by way of the game's own quick cast, a trial (docs/native-click-trial.md): which presses go
@@ -37,13 +39,16 @@ struct Now {
 	Hands hands;
 	bool acting = false, still = false; // by the character's mode (GroundItemLayout)
 	bool ours = true;   // nothing else has been given the character: what it does is the cast's
-	uint64_t casts = 0; // how many skill commands the game has issued so far
+	uint64_t casts = 0; // how many skill orders the game has taken so far (cast_sign.h)
+	bool paid = false;  // mana has fallen since the key pressed last went down
+	bool gone = false;  // the enemy that press was for is dead or away
 };
 
 enum class Event : uint8_t {
 	Release,   // the game is to be told that the key of `slot` came up
 	Began,     // the character casts, `ms` after the press
-	Refused,   // no cast shows; a key still down is released by an event of its own, before this one
+	Refused,   // nothing tells of a cast; a key still down is released by an event of its own, before this one
+	Missed,    // the same, but its enemy is gone: nothing to say
 	Back,      // the hands hold what they held before the first press, `ms` after the last release
 	Kept,      // they do not
 	Unchanged, // they never held another skill
@@ -78,6 +83,28 @@ private:
 	Hands before_;
 	bool settling_ = false, changed_ = false;
 	uint64_t released_ = 0, last_ = 0, moved_ = 0; // `moved_`: the character last walked or cast
+};
+
+// ---- a press the character is not free for ----
+
+// The game drops an order given while the character is hit or still casting (docs/native-click-trial.md). So the press
+// waits, one deep: the last thing asked for is the thing wanted.
+class Line {
+public:
+	void Wait(const Play::HeldPress& key, uint64_t now) {
+		if (!key_) since_ = now;
+		key_ = key;
+	}
+	// The press, as its turn comes. After FreeMs it goes all the same, and the game judges it.
+	std::optional<Play::HeldPress> Next(bool free, uint64_t now) {
+		if (!key_ || (!free && now - since_ < SkillPress::FreeMs)) return std::nullopt;
+		return std::exchange(key_, std::nullopt);
+	}
+	bool Waiting() const { return key_.has_value(); }
+	void Clear() { key_.reset(); }
+private:
+	std::optional<Play::HeldPress> key_;
+	uint64_t since_ = 0;
 };
 
 // ---- the game's own commands, for the log ----

@@ -41,9 +41,9 @@ called comes from the order of the game's key binding screen and was not checked
 | Alt+S | the list of skills for the right hand: open or shut |
 | Alt+A | the list of skills for the left hand: open or shut |
 | Alt+R | run or walk, for every walk the mod makes and the arrows; also in the Ctrl+S list. The game's own switch, which its R turns in a menu, is another: it is for the mouse and the pad |
-| Ctrl+Q | **trial key**, on the branch `native-click` alone: the skill keys go through the game's own quick cast, on or off, off at every start ([trial](native-click-trial.md)) |
-| Ctrl+G | **trial key**, on the same branch alone: F as the game's own click, on or off, off at every start ([trial](native-click-trial.md)) |
-| Alt+G | **trial key**, on the same branch alone: takes away the wait before a second way out for those clicks, and gives it back. **Off it may close the game**; "click off" when Ctrl+G is not on |
+| Ctrl+Q | **trial key**: the skill keys go through the game's own quick cast, on or off, off at every start ([trial](native-click-trial.md)) |
+| Ctrl+G | **trial key**: F as the game's own click, on or off, off at every start ([trial](native-click-trial.md)) |
+| Alt+G | **trial key**: takes away the wait before a second way out for those clicks, and gives it back. **Off it may close the game**; "click off" when Ctrl+G is not on |
 | Shift+Home | walk to the current target. An exit is taken: stairs are used, an area border is walked on across (`9269536`) |
 | Ctrl+R | retreat: walk back to the way you came into the level -- the stairs, waypoint, portal or area border you arrived by, or the place you first stood if none stands there -- and stop beside it (the user, 2026-10-02: "collapse retreat to control+r"). Shift+R and Alt+R retreat no more |
 | End | stop; with nothing under way, let go of the target |

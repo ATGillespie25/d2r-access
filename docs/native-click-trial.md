@@ -1,7 +1,8 @@
 # Trial: the game's own quick cast and click
 
-A trial on the branch `native-click`, not a feature. It asks whether the skill keys and F can hand their work to the game's
-own code instead of our walk-up, warp lockout and hand swapping. **Nothing here has been run in the game yet.** The log alone decides.
+A trial, not a feature. It asks whether the skill keys and F can hand their work to the game's
+own code instead of our walk-up, warp lockout and hand swapping. The skill keys were first run on 2026-12-27 ([what came of it](#the-first-run-2026-12-27)),
+F as a click not yet. The log alone decides.
 READ, MEASURED and INFERRED mean what they do in [keyboard actions](keyboard-actions.md).
 
 - **Skill keys:** built, off at every start. Ctrl+Q in play turns it on and off and says "quick on" or "quick off", as `access-actions quick on` and
@@ -24,7 +25,10 @@ Selecting, walking up, casting, repeating and giving the hand back are then the 
   the character, and at a menu, a death, End or another area. Going on to the next enemy of a hold is left out of the trial.
 - The game refuses a skill key while another is down (`0x1495C4`, READ). So when one key is pressed before the last is let go of, the game is told first that the
   last one came up. The first key does not go on afterwards, though it is still held.
-- "Refused" is said when the character only stands there for a second.
+- "Refused" is said when the character only stands there for a second and nothing at all tells of a cast: the game's own count of the orders it took
+  ([how a cast is known](skill-hotkeys.md#how-a-cast-is-known)), the character's mode, or falling mana. An enemy that is gone by then ends the wait quietly.
+- A press made while the character is hit, or before the last cast is over, waits: one press, the newest, and no longer than 2 seconds. Then it
+  goes to the game all the same. An arrow, W, S or a menu takes it back.
 - Our call goes past our own hook, so nothing takes it for the player's.
 
 What we know of the function:
@@ -39,13 +43,24 @@ What we know of the function:
 | What does the release need? | the same arguments with `pressed` false, after a press | READ for the call, INFERRED for the rest |
 | Does it look at the real key while held? | No. It keeps the slot in the manager, `+0x196C`, and every frame `0x14C540` calls `0x14C210` for it, until the release | READ, 3.4.95041 |
 | What does a release before the walk up is over do? | It does not cancel the cast. The press gives the walk and the blow as one order (`0x100970`), the release only frees the pointer's target (`0x145380`). The hand is given back when nothing waits any more (`0x14B380`) | READ, 3.4.95041; that nothing else ends the walk is INFERRED |
-| What does a press in the middle of a cast do? | It waits in a queue of two (`0x14B920`), and a release waits with it. A second one is taken only some time after the first, by the skill's own setting | READ, 3.4.95041 |
+| What does a press in the middle of a cast do? | It waits in a queue of two (`0x14B920`), and a release waits with it. A second one is taken only some time after the first, by the skill's own setting. In play such taps were lost, so we wait ourselves | READ, 3.4.95041; the loss MEASURED |
 
 So a tap is long enough for a far enemy, and `QuickCastKeys` needs no longer hold. The game's own key comes to the same function by way of `0x145680`,
 which only asks whether the manager is set up.
 
 Whenever the game makes such a call itself while the switch is on, its first two arguments are compared with ours. If they differ our calls are off
 for the session.
+
+### The first run, 2026-12-27
+
+MEASURED, 3.4.95041, a level 1 and 2 Sorceress with Fire Bolt, before the two rules on waiting and on refusals were as above:
+
+- The game takes our call, sends the command in the same update, and the character shows the cast 14 to 16 ms after the press. The arguments are right.
+- **A held key casts once.** The game's code calls its quick cast every frame for a held key, but one command went out. So a held key was "Refused" a second after its
+  cast. Whether holding should repeat is a decision for the end of the trial.
+- **A tap about 250 ms after a cast is lost.** The command goes out, but no cast shows and no mana is spent. The next tap, 250 ms later, casts.
+- **So is a tap while the character is being hit:** it is accepted and no command follows.
+- The character shows a cast for one update or none, so its mode misses real ones: from 08:05 to 08:07 mana fell four times and two casts showed.
 
 ## How F does it
 
@@ -128,15 +143,15 @@ hand. The game's Quick Cast Skills option is **off**. All lines but two begin wi
      again and hold Q until the blow: if only that works, the reading is wrong, and `QuickCastKeys` has to keep the key down until the cast.
    - `accepted=0`, or no `game command` at all: go on to step 9 at once.
 4. **Two skills tapped quickly,** Q then E, at a monster beside you, once with Q let go of first and once with Q still down. Right: two casts each time, `0x0D` with the skill of Q in the hands, then `0x0D` with that of
-   E, and at the end `the hands are back`. One missing: the game drops a press made in a cast, and a queue of ours stays.
-5. **A skill held** for three seconds at a monster that lives that long. Right: `0x0D` again and again with one `down` and one `up`. A single one means that
-   the game looks at the real key. Kill it with the key held: `enemy=1234 is gone`, then `up`.
+   E, and at the end `the hands are back`. Between them comes `waits: a cast is under way`, and `skill order 0x0D: taken=1` for each. One missing: the wait is too short.
+5. **A skill held** for three seconds at a monster that lives that long. Expected: a single `0x0D` and no "Refused". Kill it with the key held: `enemy=1234 is gone`, then `up`.
 6. **The hand given back.** Nothing to do: after 3, 4 and 5 `the hands are back` must be there each time, and its number is how long the aura was away.
    `the hands are NOT back` is a failure, `the hands never changed` means the skill was in the hand already.
 7. **An aura kept.** Tap C: its name is said, `goes the mod's way: an aura stays on`, and no `the hands are back`. Tap Q at a monster: the aura is back
    after it.
 8. **Out of mana.** Hold E until the mana is gone, let go, tap it once more. "Refused" once within about a second, `no cast shows`, then `the hands are
-   back`. A `game command` line without `the character casts` means that the server refused it, no line that the client did.
+   back`. The `skill order` line has `taken=0` when the client refused it.
+   Then tap E while several monsters hit you: `waits: the character is hit or in a blow`, then `down`, and the cast.
 9. **The game's own key.** Turn Quick Cast Skills on and tap F1 at a monster. `the game's own quick cast slot=0 pressed=1: manager as ours, player 0, ours 0`
    proves our arguments. `NOT ours` explains any failure above. Tap F1 at a far monster too: what the game does with a real key is the measure
    for step 3.

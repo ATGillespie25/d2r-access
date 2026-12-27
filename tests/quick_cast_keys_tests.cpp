@@ -129,8 +129,59 @@ void Refusals() {
 	dry.Run(300);
 	Check(dry.Count(Event::Refused) == 0 && dry.keys.Down(), "a hold goes on through the moments between two casts");
 	dry.Body(false, true);
-	dry.Run(DryMs + 32);
-	Check(dry.Count(Event::Refused) == 1 && !dry.keys.Down(), "and ends when the mana does");
+	dry.Run(5000);
+	Check(dry.Count(Event::Refused) == 0 && dry.keys.Down(), "and a key held on after its cast is no refusal: the game casts once for it");
+}
+
+// The character shows a cast for one update of the many it takes, or for none.
+void Signs() {
+	Played counted;
+	counted.Press(0, FireBolt);
+	counted.Run(16);
+	++counted.now.casts;
+	counted.Run(5000);
+	Check(counted.Count(Event::Began) == 1 && counted.Count(Event::Refused) == 0, "an order the game took is a cast, though none shows");
+	Played paid;
+	paid.Press(0, FireBolt);
+	paid.Up(0);
+	paid.Run(300);
+	paid.now.paid = true;
+	paid.Run(3000);
+	Check(paid.Count(Event::Began) == 1 && paid.Count(Event::Refused) == 0, "so is mana that falls");
+	Played gone;
+	gone.Press(0, FireBolt);
+	gone.Up(0);
+	gone.Run(300);
+	gone.now.gone = true;
+	gone.Run(3000);
+	Check(gone.Count(Event::Missed) == 1 && gone.Count(Event::Refused) == 0 && !gone.keys.Watching(), "an enemy that is dead ends the wait quietly");
+	Played early;
+	early.Press(0, FireBolt);
+	early.now.gone = true;
+	early.Run(LeastHoldMs - 20);
+	Check(early.keys.Down() && early.told.empty(), "but no key is let go of too soon for the game");
+	early.Run(64);
+	Check(early.Count(Event::Release) == 1 && early.Count(Event::Missed) == 1, "and each ends once");
+}
+
+void Waits() {
+	const HeldPress q{.command = Command::Skill1}, r{.command = Command::Skill2};
+	Line line;
+	Check(!line.Waiting() && !line.Next(true, 1000), "nothing waits");
+	line.Wait(q, 1000);
+	Check(line.Waiting() && !line.Next(false, 1300), "a press made under a blow waits");
+	const auto now = line.Next(true, 1400);
+	Check(now && now->command == q.command && !line.Waiting(), "and goes once the character is free");
+	line.Wait(q, 2000);
+	line.Wait(r, 2500);
+	const auto last = line.Next(true, 2600);
+	Check(last && last->command == r.command && !line.Next(true, 2700), "of two that wait the last one goes");
+	line.Wait(q, 3000);
+	line.Wait(r, 4500);
+	Check(!line.Next(false, 3000 + SkillPress::FreeMs - 1) && line.Next(false, 3000 + SkillPress::FreeMs), "and blow upon blow holds it up no longer than this");
+	line.Wait(q, 9000);
+	line.Clear();
+	Check(!line.Next(true, 9100), "a key that walks takes it back");
 }
 
 void Two() {
@@ -218,6 +269,8 @@ int main() {
 	Tap();
 	Restoring();
 	Refusals();
+	Signs();
+	Waits();
 	Two();
 	Rolled();
 	WalkUp();

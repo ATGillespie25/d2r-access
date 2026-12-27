@@ -127,13 +127,11 @@ void Judge(uint32_t op, uintptr_t player, const CastSign::Around& before) noexce
 
 std::atomic<uint8_t> g_tracing{0}; // the Tracers that are on
 GameOrder g_lastGame;
-std::atomic<uint64_t> g_gameCasts{0};
 QuickCastKeys::CommandTrace g_trace;
 
 // Which skill a command goes off with is the hand's at that moment: it carries none.
 void Trace(uint32_t op, int32_t a, int32_t b, uintptr_t caller) {
 	const bool cast = ClickWatch::IsCast(op);
-	if (cast) ++g_gameCasts;
 	if (cast || ClickWatch::IsUse(op)) g_lastGame = {op, a, b, g_lastGame.count + 1};
 	if (!g_trace.Due(op, a, b, GetTickCount64())) return;
 	AsyncLog::InfoF(g_context, "[native-click] game command 0x%02X a=%d b=%d from RVA %llX, hands left=%d right=%d", op, a, b,
@@ -317,5 +315,4 @@ void SetTracing(Tracer who, bool enabled) {
 }
 GameOrder LastGameOrder() { return g_lastGame; }
 bool SeesGameOrders() { return g_original != nullptr; }
-uint64_t GameCasts() { return g_gameCasts.load(); }
 }

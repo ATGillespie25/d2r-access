@@ -75,15 +75,16 @@ std::vector<Told> Keys::Tick(const Now& now, const std::array<bool, Play::SkillS
 	if (!now.still) moved_ = now.ms;
 	if (watch_.on) {
 		if (!now.acting) watch_.stale = false;
-		if (watch_.stale ? now.casts != watch_.casts : now.acting) {
+		// Any one sign is enough. The game's quick cast casts once for a key, however long it is held, so a cast seen is
+		// the last word on it.
+		if (now.casts != watch_.casts || now.paid || (!watch_.stale && now.acting)) {
 			if (!std::exchange(watch_.began, true)) told.push_back({Event::Began, watch_.slot, watch_.skill, now.ms - watch_.since});
-			watch_.dry = 0;
 		} else if (now.still) watch_.dry += passed;
 		if (!now.ours || (watch_.began && !Down(watch_.slot))) watch_.on = false;
-		else if (watch_.dry >= DryMs || (!watch_.began && now.ms - watch_.since >= WatchMs)) {
+		else if (!watch_.began && ((now.gone && now.ms - watch_.since >= LeastHoldMs) || watch_.dry >= DryMs || now.ms - watch_.since >= WatchMs)) {
 			watch_.on = false;
 			if (Down(watch_.slot)) Release(watch_.slot, now.ms, told);
-			told.push_back({Event::Refused, watch_.slot, watch_.skill, now.ms - watch_.since});
+			told.push_back({now.gone ? Event::Missed : Event::Refused, watch_.slot, watch_.skill, now.ms - watch_.since});
 		}
 	}
 	for (int slot = 0; slot < Play::SkillSlots; ++slot) {
