@@ -38,7 +38,8 @@ when you work in their area.
   game first. `-GameDir <folder>` builds into a staging folder instead.
 - `.\test.ps1` runs every suite in parallel; `-Filter <name>` narrows it. Run it after each code change.
 - Log: `<game>\d2rloader\logs\d2r-access.log`. The last `d2r-access loaded.` line starts the latest session.
-- Developer console: Ctrl+grave in game. Commands start with `access-`; the README lists them.
+- Developer console: Ctrl+grave in game, if `enable_console` is on in the loader's `d2rloader.toml`; it is off in the
+  owner's game. Commands start with `access-`; the README lists them.
 - Tests cover pure policy and synthetic memory layouts. They do not prove that a feature works in the live
   game, so say which of the two you verified. [Testing guide](docs/testing.md).
 

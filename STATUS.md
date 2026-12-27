@@ -19,25 +19,24 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Inherited, not verified by us:** menus, dialogue, inventory, quests, vitals; menus and trade over TCP/IP. The
   controller can scan, but cannot act on what it scanned. Walking and fighting over TCP/IP have no recorded test.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-26):** the trial build of `native-click`. Upstream's two files are kept in
+- **Installed in the owner's game (2026-12-27):** 4035824 of `fork-foundation`. Upstream's two files are kept in
   `d2r-access-backup` in the owner's user folder.
 
 ## Next, in order
 
 1. **First run:** done 2026-12-27. The licence is validated, the game's code is dumped, PRISM takes under 1 ms a call.
-2. **The trial of the game's own quick cast and click** (`docs/native-click-trial.md` on `native-click`): under way. It
-   decides how much of our casting and walking up goes, and whether the portal lockout can.
-3. **Live bugs:** the first six are fixed on this branch, not yet tried again in the game; four more are being fixed on
-   `live-fixes`.
-4. **Merge what won,** then fix the first two known issues if they are still there.
-5. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
+2. **[The trial of the game's own quick cast and click](docs/native-click-trial.md):** done 2026-12-27. Our skill keys, walk
+   and portal lockout stay.
+3. **Live bugs:** ten are fixed here and being checked in the game. The next ones, and the first two known issues, are being
+   fixed on `live-acting` and `live-speech`.
+4. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
-6. **[Architecture review](docs/architecture-review.md)** and rework, once 5 holds up in real play.
+5. **[Architecture review](docs/architecture-review.md)** and rework, once 4 holds up in real play.
 
 ## Known issues
 
 - A skill tap still waiting to be cast silently cancels a later Ctrl+R, F or Shift+Home, and Telekinesis on an item or
-  enemy never says what came of it. Both wait for step 4.
+  enemy never says what came of it. Being fixed.
 - The hook on the game's quick cast lets a C++ exception out (`ObserveQuick`, `src/native_skill_hotkeys.cpp`). Unlikely;
   needs a catch.
 - The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.

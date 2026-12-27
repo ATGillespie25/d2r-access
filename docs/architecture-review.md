@@ -17,7 +17,7 @@ say, and what the game has no form of. Everything else needs a reason, written n
 ## What to look at
 
 - **Acting:** walking up, repeating blows, swapping hands, the lockout at portals. The
-  trial on `native-click` settles most of it first.
+  [trial](native-click-trial.md) kept ours for now. Open: our walk, then the game's click once in reach.
 - **Walking:** the game finds its own way over short stretches. Our routes may only be needed beyond that.
 - **Outcomes:** `act_watch` infers from the world what became of an order. Does the game tell anywhere, by a message, a
   sound or a refusal spoken by the character?
