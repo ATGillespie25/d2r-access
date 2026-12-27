@@ -162,7 +162,8 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
    aura is on again, with no word. The log has `giving the right hand back skill 99 by slot 2: taken=1`. Do the same with the aura on no key, and with Attack in the right hand
    and assigned only in the left list: the same, with `by itself: taken=1`. "Off, Prayer", "Right skill, Fire Bolt" or `could not be given back` is a bug.
 6. **An aura's key** switches to it, says it, and it stays.
-7. Tap two skills quickly one after the other: both are cast, in that order, and the aura comes back, not the first skill.
+7. Tap two skills quickly one after the other: both are cast, in that order, and the aura comes back, not the first skill. The same at an enemy you have to walk up to. Then tap one,
+   wait a second while you walk, and tap the other: its name is said and only it is cast. Tap one key twice on such a walk: two casts, no pause in the walk. Is half a second the right bound?
    Do it as a guest too, as fast as you can. Swap weapons, or open the inventory, right after a cast: is the
    hand right afterwards?
 8. **Teleport.** With an arrow held, with S held, at an exit chosen with L, and with no target: "No target". Hold it: hop after hop.

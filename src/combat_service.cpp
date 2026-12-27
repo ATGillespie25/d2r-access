@@ -330,6 +330,12 @@ void Attend(SteerHold::Body body, uint64_t now) {
 bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool WalkingUp() { return Striking() && !g_blow->inPlace; }
 bool Waits() { return g_waits && MovementService::CurrentMode() == MovementService::Mode::Fight; }
+bool WalksUp() { return g_closing && MovementService::CurrentMode() == MovementService::Mode::Fight; }
+bool AtChosen() {
+	const auto* held = TargetService::Held().Get();
+	const Entity* at = g_blow ? &g_blow->at.entity : g_meant ? &*g_meant : nullptr;
+	return !held || held->entity.kind != EntityRadar::Kind::Enemy || !at || CurrentTarget::Same(held->entity, *at);
+}
 bool StrikingOwn() { return Striking() && g_blow->own; }
 uint64_t Strikes() { return g_strikes; }
 

@@ -43,6 +43,9 @@ void Release(const Lifecycle& state, uint64_t now);
 void Strike(const EntityRadar::Entity& enemy, bool inPlace, bool named, uint64_t now);
 // One blow is on its way, walking up included: an arrow pressed ends it. One struck in place walks nowhere.
 bool WalkingUp();
+// The fight or the blow under way is still walking up to its enemy, and whether that is the enemy chosen now, if one is.
+bool WalksUp();
+bool AtChosen();
 // One blow is on its way; the other, whether it is Strike's.
 bool Striking();
 bool StrikingOwn();

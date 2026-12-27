@@ -40,6 +40,7 @@ using SkillPress::Word;
 
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<int> g_try{-1};
+constexpr uint64_t InsteadMs = 700; // Policy: about as long as a skill's name takes to say
 SkillPress::Presses g_presses;
 uint64_t g_session = 0;
 bool g_secondSet = false;
@@ -93,6 +94,8 @@ public:
 		default:          return Mover::Other;
 		}
 	}
+	bool WalksUp() override { return CombatService::WalksUp(); }
+	bool SameEnemy() override { return CombatService::AtChosen(); }
 	void EndFight(const char* why, bool halt) override { MovementService::End(why, halt); }
 	void Release() override { CombatService::Release(state_, now_); }
 	uint64_t Strikes() override { return CombatService::Strikes(); }
@@ -110,6 +113,8 @@ public:
 		// With a pad in use the game has no keyboard slots to read.
 		case Word::Empty: ScreenReader::Speak(NativeSkillBar::ControllerSkills() ? strings.unavailable : strings.slotEmpty, true); break;
 		case Word::NotTaken: ScreenReader::Speak(strings.actionsUnavailable, true); break;
+		// The enemy may be named next: that waits behind it.
+		case Word::Instead: ScreenReader::Urge(NativeSkillBar::SkillName(skill), now_ + InsteadMs); break;
 		case Word::Aura: ScreenReader::Speak(NativeSkillBar::SkillName(skill), true); break;
 		case Word::Dead: ScreenReader::Speak(strings.unavailable, true); break;
 		}

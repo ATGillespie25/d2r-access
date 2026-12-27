@@ -42,14 +42,32 @@ void Presses::Refuse(Game& game, int skill, const char* why) {
 	Finish();
 }
 
+// While the first walks up, a key pressed some time after the last is a change of mind, and not the next in a row. The same
+// key at the same enemy is only pressed again. `before`: when the last press was.
+bool Presses::Rethought(Game& game, const Play::HeldPress& key, uint64_t before) const {
+	return Walks(game) && now_.ms - before >= QueueMs && !(key.command == press_.key.command && game.SameEnemy());
+}
+
+// The player hears that a skill they asked for is not to be cast, by the name of the one that is. A key still held has its turn later.
+void Presses::Instead(Game& game, const Play::Requests& requests, const Play::HeldPress& dropped, const Play::HeldPress& key) {
+	if (dropped.command == key.command) return;
+	game.Note(std::format("slot={} gives way to slot {}", Play::SkillSlot(dropped.command), Play::SkillSlot(key.command)));
+	const int skill = game.SkillIn(Play::SkillSlot(key.command));
+	if (!requests.Held(dropped.command) && skill != NoSkill && !SkillFacts::IsAura(skill)) game.Say(Word::Instead, skill);
+}
+
 // Two keys tapped quickly are two casts, in their order. A press with a direction is an escape, and waits only behind
 // itself: mashed, it must not begin anew each time.
-void Presses::Pressed(Game& game, const Play::HeldPress& key) {
+void Presses::Pressed(Game& game, const Play::Requests& requests, const Play::HeldPress& key) {
 	++pressed_;
+	const uint64_t before = std::exchange(pressedAt_, now_.ms);
 	const bool again = press_.key.command == key.command && press_.key.Pointed();
 	if (Uncast() && (!key.Pointed() || again)) {
-		if (waiting_) game.Note(std::format("slot={} gives way to slot {} in the line", Play::SkillSlot(waiting_->key.command), Play::SkillSlot(key.command)));
-		waiting_ = Waiting{key, now_.ms};
+		const bool rethought = Rethought(game, key, before);
+		if (waiting_ && waiting_->key.command != key.command) Instead(game, requests, waiting_->key, key);
+		else if (rethought) Instead(game, requests, press_.key, key);
+		if (rethought) Start(game, key, now_.ms, false);
+		else waiting_ = Waiting{key, now_.ms, now_.ms};
 		return;
 	}
 	if (Uncast()) game.Note(std::format("slot={} gives way to an escape by slot {}", press_.slot, Play::SkillSlot(key.command)));
@@ -58,10 +76,14 @@ void Presses::Pressed(Game& game, const Play::HeldPress& key) {
 
 void Presses::NextInLine(Game& game, const Play::Requests& requests) {
 	if (!waiting_) return;
-	if (Uncast()) {
+	if (Walks(game)) {
+		waiting_->since = now_.ms;
+		if (now_.ms - waiting_->pressed < WalkMs) return;
+		Instead(game, requests, press_.key, waiting_->key);
+	} else if (Uncast()) {
 		if (now_.ms - waiting_->since < QueueMs) return;
-		// One still held has its turn later; of a fight still walking up the player knows, having pressed another key.
-		if (!requests.Held(press_.key.command) && phase_ != Phase::Fighting) Refuse(game, game.SkillIn(press_.slot), "it had not cast when the next was due");
+		// One still held has its turn later.
+		if (!requests.Held(press_.key.command)) Refuse(game, game.SkillIn(press_.slot), "it had not cast when the next was due");
 	}
 	const Waiting next = *waiting_;
 	Start(game, next.key, next.since, false);
@@ -268,8 +290,8 @@ void Presses::Tick(Game& game, const Now& now, Play::Requests& requests, int tri
 		return;
 	}
 	if (game.GaveBack()) cut_ = false;
-	while (const auto begun = requests.TakeBegun(Play::SkillHolds)) Pressed(game, *begun);
-	if (tried >= 0) Pressed(game, {.command = Play::SkillOf(tried)});
+	while (const auto begun = requests.TakeBegun(Play::SkillHolds)) Pressed(game, requests, *begun);
+	if (tried >= 0) Pressed(game, requests, {.command = Play::SkillOf(tried)});
 	NextInLine(game, requests);
 	if (phase_ == Phase::Idle && !gate_.Shut() && !cut_) {
 		// The key pressed before the one that came up has the character again.

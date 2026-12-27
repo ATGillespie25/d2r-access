@@ -26,10 +26,20 @@ buff or a summon is cast once a press.
 
 **An aura's key** switches to it, says its name, also when it was on already, and leaves it on.
 
-**Two keys tapped quickly** both cast, in their order (MEASURED 100 ms apart): the second waits while the first has not cast, one deep and 500 ms at most
-(`SkillPress::QueueMs`, as long as a hand is waited for, so the first has its answer by then). After that it takes over, and the first, if only
-tapped, is "Refused". Once the first has cast, the second goes out as that cast is over. However long a press waited, 2 seconds after it was made nothing is begun for it. **With S or an arrow held a press is an
-escape** and takes over at once; only the same key mashed waits its turn.
+**A key pressed before the last one has cast** (`SkillPress::Pressed`; MEASURED 100 ms apart, the rest by tests):
+
+- **Within 500 ms of the press before it** (`QueueMs`) the two are meant one after the other, and both cast in that order. The second waits, one deep, while the first walks up to its
+  enemy, 8 seconds at most, and goes out as the first's cast is over.
+- **The same key at the same enemy** is the same wish again, whenever it comes: the walk goes on as it was, and the second cast follows the first.
+- **Later than that, while the first still walks, another key is a change of mind**, and so is the same key once another enemy was chosen: the newest goes at once, and
+  the first is not cast. The player hears the new skill's name, "Ice Bolt", so that they don't wait for the first. The same when a third key takes the place of one that waits.
+- **A first that can't go out though it isn't walking,** its hand not there or the character being hit, is waited for 500 ms, as long as a hand is. Then the second takes over, and the first
+  is "Refused".
+- A key still held has its turn later, so nothing is said of it. Nothing is begun for a press 2 seconds after its turn came.
+- **With S or an arrow held a press is an escape** and takes over at once; only the same key mashed waits its turn.
+
+Why time decides: two keys played as a pair come within a tenth of a second or two, before anything could have been heard, while a player who changes their mind has heard the
+walk go on, and must not have to wait it out. 500 ms is a policy, and the first thing to change if pairs come apart.
 
 <a id="an-order-after-a-tap"></a>**F, Shift+F or Shift+Home right after a tap** wait the same way until it has cast, 500 ms at most, and then go; past that the tap gives way (`OrderTurn`).
 A cast ends whatever is under way, so without this the tap would cancel the order pressed after it. Ctrl+R and End wait for nothing.
