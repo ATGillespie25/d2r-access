@@ -116,6 +116,9 @@ Every change of the eight slots made there is said, F1 to F8 included: "Fire Bol
 - The skill's own words change with its key 33 to 50 ms later, "Fire Bolt. Assigned to Q", and are not said on top of it (`SkillAssign::Told`).
 - **As the list opens** the hand is said first, in the game's words, then the skill under the cursor and its key; what the skill does waits for J
   (`SkillListHand`). The game's "Press F1-F8 to bind a skill" is said only when our own keys can't assign.
+- **Escape shuts the list.** The game's own Escape opens the pause menu over it (MEASURED 2026-12-27; READ: the handler, `0x11B490`, opens it when
+  nothing it counts was open, and the list isn't counted). So the press is kept from the game until the key comes up (`EscapeKey::Keeper`), and the
+  list is shut with the call the game's own S ends in, `0xCDE00(3, 0)`, state 3 being the list. If those functions don't match, Escape is the game's.
 - The key held on while the list closes casts nothing until it is pressed again.
 - The hand is the one whose list is open. A skill wanted in either needs a slot for each.
 - **To learn what a key holds without casting**, walk the list: each skill on a key says so, "Assigned to Q", by the player's own binding

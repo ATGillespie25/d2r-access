@@ -106,7 +106,7 @@ package). The full lists are in the package's `README.html`, and in
 | — | Tab, H, J, K, L, semicolon, apostrophe | Choose the next enemy on screen, unexplored ground, loot, object, way out, player or townsperson, nearest first, and hear where it is. With Shift, back one. With Ctrl, always the nearest. You stay where you are; F goes there. H names the places you can walk into now first |
 | — | F | Act on what you last chose, with the scanner or any key, however far: use it, strike an enemy once, or walk to a friend or unexplored ground. With nothing chosen, walk to the nearest usable thing and use it. Shift+F strikes from where you stand |
 | — | Alt+Q / Alt+C | Quest log / character screen, open or shut |
-| — | Alt+S / Alt+A | The list of skills for the right / left hand, open or shut. In a menu, sort / left click with Alt |
+| — | Alt+S / Alt+A | The list of skills for the right / left hand, open or shut; Escape shuts it too. In a menu, sort / left click with Alt |
 | — | Alt+R | Run or walk, for the mod's walking and the arrows |
 | — | W, held | Walk toward what you last chose, and stop beside it without using it. Let go to stop |
 | — | S, held | Back away from the enemies on screen, or from what you last chose when there are none; you hear the direction, or "Blocked" when there is no way. Let go to stop |

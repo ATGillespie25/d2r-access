@@ -13,6 +13,10 @@ enum class Hand { None, Left, Right };
 
 bool Initialize(const D2RL::PluginContext* context);
 bool Available();
+// Shuts the open list, as the key that opened it would, whichever hand it is for. False when it is not open, or
+// the game's functions for it do not match. UI thread.
+bool Shut();
+bool CanShut();
 // UI thread. None when the game has not chosen one, or the read failed.
 Hand Chosen();
 }

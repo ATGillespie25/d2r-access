@@ -13,6 +13,7 @@
 #include "menu_model.h"
 #include "menu_mouse.h"
 #include "modal_reader.h"
+#include "native_skill_hand.h"
 #include "native_skill_navigation.h"
 #include "native_stash_pages.h"
 #include "native_widgets.h"
@@ -218,6 +219,9 @@ void Tick(const D2RL::PluginContext* context) {
 	// Letters are kept from the name box, which takes them wherever the cursor is, and from a box left.
 	MenuKeys::KeepLetters((MenuCursorService::Engaged() && !inBox && Menu().find("CharacterCreatePanel") != std::string::npos) || (box && g_boxLeft));
 	const bool typing = editing || inBox;
+	MenuKeys::KeepListEscape(KeyboardService::SkillListOpen() && !KeyboardService::SettingsOpen() && !typing && NativeSkillHand::CanShut());
+	if (MenuKeys::TakeShutList())
+		AsyncLog::InfoF(context, "[menu-keys] Escape: the list of skills %s", NativeSkillHand::Shut() ? "is shut" : "was not open");
 	// The game scrolls some lists by the arrow keys as well, under the cursor's own step (the key list, 2026-11-04).
 	MenuKeys::KeepArrows(MenuCursorService::Engaged() && !typing && (MenuModel::HasLists() || Menu().find("CharacterSelectPanel") != std::string::npos));
 	// The menu is the keyboard's from the moment it opens, unless a pad was used last:

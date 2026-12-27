@@ -217,6 +217,7 @@ Walks only cross ground that you or your party have explored, or that has been o
 | Y | swap weapons. |
 | Shift with Q, E, R, A, D, G, C or V, in a list of skills | puts the skill under the cursor on that key. |
 | Alt+S, Alt+A, in a list of skills | the right hand's list, the left hand's. The one that is open is shut. |
+| Escape, in a list of skills | shuts the list. |
 | Alt+Q, Alt+C | quest log, character screen, open or shut. |
 | Backslash | repeat. |
 | J | description of what is under the cursor. On the character screen it reads the stat's tooltip. On a skill of the skill tree it ends with the skills it needs a point in. |

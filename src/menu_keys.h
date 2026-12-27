@@ -34,6 +34,10 @@ void KeepNoticeKeys(bool keep);
 bool KeepingNoticeKeys();
 // Enter or Escape pressed over the loader's center since this was last asked, 0 for neither.
 unsigned TakeNoticeAction();
+// Escape is kept while the list of skills is open: the game would open the pause menu over it (escape_key.h).
+void KeepListEscape(bool keep);
+// Escape pressed over the list since this was last asked.
+bool TakeShutList();
 // A box of text is typed in, which has the keys that type. Typing: any thread.
 void SetTyping(bool typing);
 bool Typing();

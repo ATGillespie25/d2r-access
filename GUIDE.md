@@ -274,7 +274,7 @@ on either bar can also hear the bound demon's own name when the game provides it
 On the keyboard there are no skill bars. A on a skill in the tree learns it. To put it on a key, close the tree
 and open a skill list, with Alt+S for the right hand or Alt+A for the left. Go to the skill with the arrows, and press Shift with one
 of the skill keys: Q, E, R, A, D, G, C or V. Shift+Q puts it on Q, and the mod says so. These are the game's own eight
-skill slots, the ones it calls F1 to F8.
+skill slots, the ones it calls F1 to F8. Escape shuts the list.
 
 Skills that need a corpse (Raise Skeleton, Corpse Explosion, Revive, the Barbarian's Find Potion and
 Find Item and others) go on the nearest usable corpse on screen. If there is none the mod says so.

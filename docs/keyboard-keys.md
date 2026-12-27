@@ -117,6 +117,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Alt+S | sort the grid the cursor is in; the player's inventory when it is in none |
 | Shift with a skill key, in the list of skills | put the skill under the cursor on that key; the change is said ([assigning](skill-hotkeys.md#assigning)) |
 | Alt+S, Alt+A, in the list of skills | the right hand's list, the left hand's; the one that is open is shut. They neither sort nor click there |
+| Escape, in the list of skills | shuts the list, whichever hand's, and only that: it is kept from the game, which opened its pause menu over it ([why](skill-hotkeys.md#assigning)) |
 | Alt+R | run or walk, as in play |
 | Alt+F | fill the belt from the inventory (with an inventory open) |
 

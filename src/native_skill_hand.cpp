@@ -25,8 +25,16 @@ constexpr Evidence Checks[] = {
 	{0x2389F0, 546, 0xB9B54A9E9333B2D6ULL},  // a skill button's click
 	{0x119F30, 54, 0x4DE9613B2F95CC5CULL},   // the game's key for the right hand's list
 };
+// The game's key S ends in Toggle(3, 0), READ in 3.4.95041: UI state 3 is the list, and IsOpen(3) tells of it.
+constexpr uintptr_t Toggle = 0xCDE00, IsOpen = 0xCE500;
+constexpr int ListState = 3;
+constexpr Evidence ShutChecks[] = {
+	{Toggle, 1610, 0x75D8098CAD6E1954ULL},
+	{IsOpen, 15, 0xA95E59F530B41744ULL},
+};
 constexpr uint32_t Left = 1, Right = 2;
 uintptr_t g_base = 0;
+uintptr_t g_shutBase = 0; // the image base once ShutChecks matched
 
 Hand Call() noexcept {
 	__try {
@@ -34,10 +42,23 @@ Hand Call() noexcept {
 		return side == Left ? Hand::Left : side == Right ? Hand::Right : Hand::None;
 	} __except (EXCEPTION_EXECUTE_HANDLER) { return Hand::None; }
 }
+
+bool CallShut() noexcept {
+	__try {
+		if (!reinterpret_cast<uint8_t(*)(int)>(g_shutBase + IsOpen)(ListState)) return false;
+		reinterpret_cast<bool(*)(int, bool)>(g_shutBase + Toggle)(ListState, false);
+		return true;
+	} __except (EXCEPTION_EXECUTE_HANDLER) {
+		g_shutBase = 0;
+		return false;
+	}
+}
 }
 
 bool Initialize(const D2RL::PluginContext* context) {
-	g_base = 0;
+	g_base = g_shutBase = 0;
+	if (context && LayoutCheck::Verify(context, context->exeBase, ShutChecks, "skill-hand", "Escape in the list of skills is the game's"))
+		g_shutBase = context->exeBase;
 	if (!context || !LayoutCheck::Verify(context, context->exeBase, Checks, "skill-hand", "the hand of the list of skills is not said")) return false;
 	g_base = context->exeBase;
 	AsyncLog::Info(context, "[skill-hand] Verified.");
@@ -45,6 +66,10 @@ bool Initialize(const D2RL::PluginContext* context) {
 }
 
 bool Available() { return g_base != 0; }
+
+bool CanShut() { return g_shutBase != 0; }
+
+bool Shut() { return CanShut() && CallShut(); }
 
 Hand Chosen() { return Available() ? Call() : Hand::None; }
 }
