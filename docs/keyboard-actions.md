@@ -193,12 +193,19 @@ this repository, under `re/actions/`.
 
 A tester pressed D twice quickly on a town portal and the game closed (client asserts: the control
 unit in town, a warp to an unknown room, no act). The use command goes straight to the game, which
-has no guard against a second warp in flight. `WarpGuard::Busy` keeps the act key (and a walk ending at an exit)
-off any portal, stairs or passage from the use until 3 s after the level or act changes (also after a
+has no guard against a second warp in flight. `WarpGuard::Busy` keeps any portal, stairs or passage
+from being used from the use until 3 s after the level or act changes (also after a
 change triggered without it, such as a waypoint or click), or for 5 s if it never does. "Used", said of stairs that fold
 open, ends the wait at once; "Refused" is not said before the 5 s are over, since it invites another press
-([what came of it](current-target.md#what-came-of-it)). Logged
-`[keyboard] ... a way out is still being taken`. Waypoints are left out: they open a menu.
+([what came of it](current-target.md#what-came-of-it)).
+
+A press of the act key in that time, or a walk that ends at the exit in it, is kept and carried out when it is over (`way_out`, `kept_press`):
+"Waiting, Catacombs Level 2" at once, then the use. Any later order, an arrow, W or S replaces it, and End stops it. If the way out goes, or the player is
+taken elsewhere, "Gone" and its name. Opening a menu ends it with a log line alone. A second press on the same way out while the first
+use still owes its answer is not kept: one answer serves both. Logged `[way-out] ...: kept for N ms`, `the wait is over`, `not taken`, `already being taken`.
+In single player uses 1 to 1.6 s apart worked in four pairs (2026-12-27); the 3 s stay until a guest has tried less.
+
+Waypoints are left out: they open a menu.
 
 ## Skills aimed at a corpse
 

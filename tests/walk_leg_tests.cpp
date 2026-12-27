@@ -73,8 +73,49 @@ void OrdersDroppedMidBlow() {
 	(void)Pass(walk, scene, target, Body::Standing, 9000, 9050, now);
 	Check(orders.size() == 2, "the order is given again as soon as the character is free");
 	Check(Pass(walk, scene, target, Body::Standing, 9050, 20000, now) == Progress::Blocked, "a character free to act that does not move is blocked");
-	Check(now - 9000 >= 3000, "after the full patience");
+	Check(now - 9000 >= 2000 && now - 9000 <= 2400, "after the full patience");
 	Check(walk.Reroute(scene, now) && refusals.size() == 1, "and then the ground is blamed");
+}
+
+// 2026-12-27: a walk to a cow stood at one spot for 13 seconds, was planned again twice, and said nothing.
+void StuckAtOneSpot() {
+	refusals.clear();
+	const auto target = Thing({Left + 120.0, Top + 20.0});
+	const auto scene = At({Left + 20.0, Top + 20.0}), beside = At({Left + 21.0, Top + 21.0}), farther = At({Left + 40.0, Top + 20.0});
+	WalkLeg::Walk walk;
+	walk.Start();
+	uint64_t now = 0;
+	Check(Pass(walk, scene, target, Body::Standing, 1000, 9000, now) == Progress::Blocked && now <= 3400, "stuck, as is known within about two seconds");
+	Check(walk.Reroute(scene, now), "another way is tried");
+	const uint64_t second = now + LookMs;
+	Check(Pass(walk, beside, target, Body::Standing, second, second + 9000, now) == Progress::Blocked && now - second <= 2400, "stuck there again as soon");
+	Check(!walk.Reroute(beside, now) && refusals.size() == 2, "it is given up, and what the ground refused is kept for the next press");
+	walk.Stop();
+	walk.Start();
+	for (const auto& at : {scene, farther, scene}) {
+		(void)Pass(walk, at, target, Body::Standing, now + LookMs, now + 9000, now);
+		Check(walk.Reroute(at, now), "each new spot on the way is worth another try");
+	}
+	(void)Pass(walk, farther, target, Body::Standing, now + LookMs, now + 9000, now);
+	Check(!walk.Reroute(farther, now), "but not without end");
+}
+
+// The step up to a townsperson just out of reach takes a tenth of a second, and the next look came after two.
+void ThereBetweenLooks() {
+	const auto scene = At({Left + 20.0, Top + 20.0});
+	const auto target = Thing({Left + 30.0, Top + 20.0});
+	WalkLeg::Walk walk;
+	walk.Start();
+	Check(!walk.Reached({Left + 29.0, Top + 20.0}), "before the first look nothing is walked to");
+	uint64_t now = 0;
+	(void)Pass(walk, scene, target, Body::Standing, 1000, 1050, now);
+	Check(!walk.Reached({Left + 25.0, Top + 20.0}) && walk.Reached({Left + 28.0, Top + 20.0}), "come within reach, it is worth a look");
+	(void)Pass(walk, scene, target, Body::Busy, 1200, 1250, now);
+	Check(!walk.Reached({Left + 28.0, Top + 20.0}), "but not in the middle of a blow, at every update");
+	(void)Pass(walk, scene, target, Body::Standing, 1400, 1450, now);
+	Check(walk.Reached({Left + 28.0, Top + 20.0}), "free again, it is");
+	walk.Stop();
+	Check(!walk.Reached({Left + 28.0, Top + 20.0}), "and a walk that ended has nowhere to be");
 }
 
 void ArrivedMidBlow() {
@@ -91,6 +132,8 @@ void ArrivedMidBlow() {
 int main() {
 	OrdersDroppedMidBlow();
 	ArrivedMidBlow();
+	StuckAtOneSpot();
+	ThereBetweenLooks();
 	Passed();
 	return 0;
 }

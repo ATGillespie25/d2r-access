@@ -290,6 +290,7 @@ struct Table {
 	// Keyboard play: walking, exploring, retreating and fighting. `keyboard_service.h`
 	const char* walkStopped; // a walk, a retreat or a fight ended by the player
 	const char* walkBlocked; // %s = the target; the character stopped making headway
+	const char* walkGoingRound; // the same, and another way is being tried
 	const char* walkNoRoute; // %s = the target
 	const char* retreatTo; // %s = the way the player came into the level, by name, or retreatEntrance
 	const char* retreatEntrance; // where the player first stood in the level, when nothing they came through stands there
@@ -302,6 +303,7 @@ struct Table {
 	const char* targetDead; // %s = the monster chosen
 	const char* targetMissing;   // a key that needs a target, and none is chosen
 	const char* outcomeRefused;  // %s = the thing; the game shows no sign of the order in time (act_outcome.h)
+	const char* outcomeWaiting;  // %s = the way out: it is taken once the last change of area has settled (way_out.h)
 	const char* auraOff; // "%s": an aura a skill key replaced and that could not be given back
 	const char* slotReplaced; // "%s": what a slot held before another skill was assigned to it
 	const char* outcomeUsed;     // %s = the thing
@@ -767,8 +769,8 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.terrainExplored, t.terrainUnexplored, t.terrainUnexploredFrom, t.terrainPercent, t.terrainUnavailable,
 		t.roomExits, t.roomExitNamed, t.roomNoExits, t.wayUnexplored, t.placeFoundExit, t.placeFound, t.placeFoundQuest, t.roomOutside, t.roomsEnabled, t.roomsDisabled, t.roomsUnavailable, t.mapSidesOn, t.mapSidesOff, 
 		t.automapLogged, t.automapWatchOn, t.automapWatchOff, t.legacyGraphicsOn, t.legacyGraphicsOff, t.legacyGraphicsChanged, t.skillBarSlot,
-		t.walkStopped, t.walkBlocked, t.walkNoRoute, 
-		t.retreatTo, t.retreatEntrance, t.awayBlocked, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.outcomeRefused, t.auraOff, t.slotReplaced, t.outcomeUsed, t.outcomePickedUp, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
+		t.walkStopped, t.walkBlocked, t.walkGoingRound, t.walkNoRoute, 
+		t.retreatTo, t.retreatEntrance, t.awayBlocked, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.outcomeRefused, t.outcomeWaiting, t.auraOff, t.slotReplaced, t.outcomeUsed, t.outcomePickedUp, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
 		t.actionsUnavailable,
 		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.quickCastNamesOn, t.quickCastNamesOff, t.handSpeechOn, t.handSpeechOff,
 		t.skillGridOn, t.skillGridOff, t.explorationSoundsOn, t.explorationSoundsOff, t.discoveriesOn, t.discoveriesOff,

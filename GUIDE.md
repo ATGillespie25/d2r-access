@@ -153,6 +153,8 @@ You hear one of these, usually followed by the name of the thing.
 | Arrived | you are there, and the mod can't tell more |
 | Gone, Dead | someone else took it, it left, or it died |
 | Blocked | something stands in the way |
+| Blocked, going round | something stands in the way, and another way is being tried |
+| Waiting | you have only just changed areas; the stairs or portal is taken in a moment, by itself |
 | No known way | no way there leads over ground you know |
 | Out of reach | it can't be reached from here |
 | Refused | the game didn't do it, for example because your inventory is full or your mana is too low |

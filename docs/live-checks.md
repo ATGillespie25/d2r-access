@@ -84,6 +84,11 @@ The log's `[act]` line after each gives the sign that was read. Report every "Re
 4. Talk to a townsperson, open the stash and take stairs: no outcome is spoken, only the conversation, the panel, the area.
 5. Touch a waypoint not lit before. Does its panel open by itself? If not, you hear "Arrived, Waypoint".
 6. Walk across an area border with F: only the new area's name. Take a teleport pad: "Teleported" alone.
+   Then stairs and back at once: F again as soon as the new area is named. "Waiting" and the name, and within 3 seconds you go, without another
+   press. Again with an arrow, End or a portal that closes meanwhile. The log: `[way-out] ...: kept for N ms`, then `the wait is over`.
+   Hold F down until the new area is named, let go, and press it again: it must work. The log should have `[keys] act went down and the loader
+   reported nothing for 50 ms: taken all the same`. A press that does nothing and leaves no line is a bug. Is there ever such a line for a key you only typed?
+   Walk with F at something behind an animal or a barrel: about two seconds after you stop you hear "Blocked, going round" or "Blocked" and the name.
 7. Strike a monster with F: no "Refused" while blows land. Without mana for the skill: "Refused".
 8. As a guest on a slow connection, repeat 1, 3 and 4. A "Refused" followed by "Used" or "Picked up" means that a second is
    too short there.

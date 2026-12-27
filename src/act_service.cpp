@@ -58,7 +58,10 @@ void Begin(const Play::Lifecycle& state, bool inPlace, uint64_t now) {
 	switch (CurrentTarget::ForUse(target)) {
 	case CurrentTarget::Act::Lost:
 		// Off the ground by the last press, whose answer is still to come and serves for both.
-		if (ActWatch::Owes(target->entity)) break;
+		if (ActWatch::Owes(target->entity)) {
+			ScreenReader::Withhold(Play::NameOf(target->entity), "outcome", "merged");
+			break;
+		}
 		[[fallthrough]];
 	case CurrentTarget::Act::Nowhere: (void)Play::SayAbsent(*target); break;
 	case CurrentTarget::Act::Walk:    MovementService::WalkTo(state, target->entity, true); break;

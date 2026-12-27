@@ -13,11 +13,13 @@
 #include "jump_service.h"
 #include "kill_notice.h"
 #include "key_bindings.h"
+#include "key_watch.h"
 #include "keyboard_console.h"
 #include "keyboard_menu.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "map_survey_service.h"
+#include "menu_keys.h"
 #include "movement_service.h"
 #include "native_actions.h"
 #include "native_belt_fill.h"
@@ -51,6 +53,7 @@
 #include "typing_guard.h"
 #include "walk_leg.h"
 #include "walk_orders.h"
+#include "way_out.h"
 
 #include <D2RLPlugin/context.h>
 #include <D2RLPlugin/input.h>
@@ -233,30 +236,55 @@ void Press(KeyBindings::Menu key) {
 	}
 }
 
-auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void* userData) noexcept
-	-> D2RL::Input::ActionResult {
+// What a key means here and now, done or posted; whether it is kept from the game. Any thread.
+bool Answer(const KeyBindings::Row& row, bool pressed, uint32_t key, D2RL::Input::Modifier modifier) {
 	using KeyBindings::HoldChange;
-	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize)) return D2RL::Input::ActionResult::Ignored;
-	const auto& row = *static_cast<const KeyBindings::Row*>(userData);
-	const bool pressed = event->kind == D2RL::Input::ActionEventKind::Pressed;
-	const auto key = static_cast<uint32_t>(event->binding.key);
 	const auto context = Now();
-	const auto verdict = KeyBindings::Resolve(row, pressed, event->binding.modifier, context);
+	const auto verdict = KeyBindings::Resolve(row, pressed, modifier, context);
 	if (verdict.hold == HoldChange::End) g_requests.Released(verdict.command, KeyDown);
 	if (!pressed) g_requests.Unspend(key, KeyDown);
 	const bool counts = !pressed || g_requests.Takes(key, KeyBindings::Plays(context));
 	if (!verdict.kept) {
-		if (pressed) TypingGuard::Stopped(row.key.id);
-		return D2RL::Input::ActionResult::Ignored;
+		if (pressed) {
+			KeyWatch::Reported(key);
+			TypingGuard::Stopped(row.key.id);
+		}
+		return false;
 	}
-	if (!counts || (verdict.hold != HoldChange::None && !g_requests.Down(verdict.command, key))) return D2RL::Input::ActionResult::Handled;
+	// The repeats of a held key end here. They are no report of its next press.
+	if (!counts || (verdict.hold != HoldChange::None && !g_requests.Down(verdict.command, key))) return true;
+	if (pressed) KeyWatch::Reported(key);
 	if (verdict.hold == HoldChange::Once) g_requests.Spend(key);
 	// The press that shut the list of skills over a menu is not that menu's too.
-	if (verdict.menu != KeyBindings::Menu::None && Play::IsOnce(row.command) && g_requests.Held(row.command)) return D2RL::Input::ActionResult::Handled;
+	if (verdict.menu != KeyBindings::Menu::None && Play::IsOnce(row.command) && g_requests.Held(row.command)) return true;
 	if (verdict.menu != KeyBindings::Menu::None) Press(verdict.menu);
 	else if (verdict.hold == HoldChange::Begin) g_requests.Begin(verdict.command, row.inPlace, DirectionFrame::Heading(Arrows()));
 	else g_requests.Post(verdict.command);
-	return D2RL::Input::ActionResult::Handled;
+	return true;
+}
+
+auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void* userData) noexcept
+	-> D2RL::Input::ActionResult {
+	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize)) return D2RL::Input::ActionResult::Ignored;
+	const bool kept = Answer(*static_cast<const KeyBindings::Row*>(userData), event->kind == D2RL::Input::ActionEventKind::Pressed,
+		static_cast<uint32_t>(event->binding.key), event->binding.modifier);
+	return kept ? D2RL::Input::ActionResult::Handled : D2RL::Input::ActionResult::Ignored;
+}
+
+// A press the loader kept to itself is answered as any other. One that would act on the world and finds the area still
+// loading is answered too; in a menu it means nothing, and leaves a line.
+void WatchKeys(const Lifecycle& state, uint64_t now) {
+	const auto context = Now();
+	for (const auto& press : KeyWatch::Look(g_context, {.ms = now, .plays = KeyBindings::Plays(context), .revision = state.revision})) {
+		if (press.found == MissedPress::Found::Missed) { (void)Answer(*press.row, true, press.key, press.modifier); continue; }
+		const Command command = press.row->command;
+		const bool acts = (OrderTurn::IsOrder(command) && command != Command::Stop) || Play::SkillSlot(command) >= 0;
+		if (!acts || press.row->menu != KeyBindings::Menu::None || !state.ready || !MenuKeys::Foreground() || context.typing || context.editing
+			|| context.menuBox || context.cinematic || context.settings || context.skillList) continue;
+		const bool loading = !state.level || RadarUi::Inspect(true) == RadarUi::State::Unavailable;
+		AsyncLog::InfoF(g_context, "[keys] %s went down out of play: %s", press.row->key.id, loading ? "the area is still loading" : "a menu is up");
+		if (loading) ScreenReader::Speak(Strings::Current().unavailable, true);
+	}
 }
 
 void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
@@ -267,7 +295,7 @@ void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::Gamep
 		g_state.ready = false;
 		g_state.level = g_state.cameFrom = 0;
 		g_state.levelChangedMs = 0;
-		MovementService::ForgetWarp();
+		WayOut::Forget();
 	}
 	else if (event->kind == Kind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; g_state.level = g_state.cameFrom = 0; }
 	else if (event->kind == Kind::ActChanged) { g_state.level = 0; g_state.levelChangedMs = GetTickCount64(); }
@@ -290,6 +318,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	WalkOrders::Register(context);
 	WalkLeg::Register(context);
 	MovementService::Register(context);
+	WayOut::Register(context);
 	SteerService::Register(context);
 	ActWatch::Register(context);
 	CombatService::Register(context);
@@ -360,6 +389,7 @@ void Tick(const D2RL::PluginContext* context) {
 	g_skillList = !inPlay && std::ranges::find(PanelState::OpenPanels(), SkillList) != PanelState::OpenPanels().end();
 	g_playing = inPlay;
 	TypingGuard::Sample(context, inPlay);
+	WatchKeys(state, now);
 	HandNotice::Watch(context, state.session, inPlay, now);
 	ActWatch::Tick(state, inPlay, now);
 	if (const char* button = g_press.exchange(nullptr); button && !KeyboardMenu::Press(context, button))
@@ -408,6 +438,7 @@ void Tick(const D2RL::PluginContext* context) {
 		// A menu or a dialogue has the keyboard now. What was under way ends
 		// without a word, and without a stop the menu did not ask for.
 		SkillKeyService::Rest(state, g_requests, now);
+		(void)WayOut::Tick(state, false, now);
 		DropOrder("player took over");
 		if (OrderTurn::IsOrder(command)) ScreenReader::Withhold(OrderTurn::Name(command), "order", "player took over");
 		if (MovementService::Underway()) MovementService::End("not in play", false);
@@ -429,9 +460,10 @@ void Tick(const D2RL::PluginContext* context) {
 	JumpService::Run(state, command);
 	SkillKeyService::Tick(state, g_requests, DirectionFrame::Heading(arrows), now);
 	KillNotice::Tick(state, now);
-	const bool waited = g_turn.Waiting() != Command::None;
+	const bool waited = g_turn.Waiting() != Command::None || WayOut::Waits();
 	const bool later = SkillKeyService::TookPress() | SteerService::TookPress();
 	command = InTurn(command, later, now);
+	if (later || OrderTurn::IsOrder(command)) WayOut::Drop(command == Command::Stop ? "stopped" : "replaced");
 	if (OrderTurn::IsOrder(command) && command != Command::Stop && Dead()) {
 		ScreenReader::Speak(Strings::Current().unavailable, true);
 		command = Command::None;
@@ -457,6 +489,7 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	default: break;
 	}
+	if (const auto kept = WayOut::Tick(state, true, now)) MovementService::Use(state, *kept, false);
 
 	if (SteerService::Ordered()) g_stepping = false;
 	SteerService::Take(state, SkillKeyService::Busy(), now);
@@ -503,6 +536,7 @@ void CancelAfterFault() noexcept {
 	g_swapAsked = 0;
 	g_stepping = false;
 	(void)g_turn.Drop();
+	WayOut::Reset();
 	TargetService::Reset();
 	JumpService::Reset();
 	CombatService::Clear();
@@ -528,6 +562,7 @@ void Unregister() {
 	g_input = nullptr;
 	g_requests.Clear();
 	TypingGuard::Reset();
+	KeyWatch::Reset();
 	TargetService::Reset();
 	CombatService::Reset();
 	SkillKeyService::Clear();
@@ -541,6 +576,7 @@ void Unregister() {
 	KeyboardConsole::Reset();
 	g_revision = 0;
 	(void)g_turn.Drop();
+	WayOut::Reset();
 	g_stepping = false;
 	g_playing = g_skillList = false;
 }

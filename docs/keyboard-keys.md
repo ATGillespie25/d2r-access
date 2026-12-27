@@ -170,6 +170,16 @@ had that protection. The log settles both:
 - `[typing] the loader passed on <id>; it did nothing`, for the first key of each text that reached the mod all the
   same. Without that line after a sentence was typed, the loader held them back itself.
 
+## A press the loader swallows
+
+SEEN 2026-12-27, six times out of six: a key still held as the level changed, or as a conversation opened, had its next press swallowed, with no word and no
+line. INFERRED: the loader misses the release, and takes the next press for a repeat. So `key_watch.cpp` looks at the keyboard itself once an
+update, for the keys of `KeyBindings::Rows` as they are bound. A press after such a change that the loader has not reported within 50 ms is carried out as if it had:
+`[keys] act went down and the loader reported nothing for 50 ms: taken all the same`. One that nothing explains is only logged, `left alone`, because it might be
+typing we can't see. The keys of the services that answer their own (`service_keys.h`) are not watched.
+
+F, Shift+Home, Ctrl+R and the skill keys pressed while an area loads are "unavailable".
+
 ## Everywhere
 
 | key | what |

@@ -58,7 +58,7 @@ constexpr double MeleeReach = 3;      // a blow lands from this near
 constexpr uint64_t BackMs = 1500;     // how long one fall back may take before the fight goes on
 constexpr double RangedReach = 24;    // a shot or a spell is loosed from this near: see docs/keyboard-actions.md
 constexpr uint64_t ChaseMs = 8000;    // one blow may take this long to be struck, the walk up to it included
-constexpr uint64_t UnseenMs = 1000;   // a tap waits this long for a look at the world
+constexpr uint64_t UnseenMs = 1000;   // a tap or a hold waits this long for a look at the world, and says then that there is none
 
 const D2RL::PluginContext* g_context = nullptr;
 Hand g_hand = Hand::Left;
@@ -87,6 +87,14 @@ bool g_shooting = false;    // a bow or crossbow is in hand
 // One blow, while it is on its way: the act key's `own` one, or that of a skill key only tapped.
 struct Blow { CurrentTarget::Tracked at; bool inPlace = false, own = false, named = false; uint64_t since = 0; };
 std::optional<Blow> g_blow;
+uint64_t g_unseenSince = 0; // the world cannot be read since then; 0 while it can
+bool g_saidUnseen = false;  // and this hold said so
+
+// After a look that failed: whether they have for so long that the player is told.
+bool Unseen(uint64_t now) {
+	if (!g_unseenSince) g_unseenSince = now;
+	return now - g_unseenSince >= UnseenMs;
+}
 
 // Whether the weapon in hand shoots, looked at once a second.
 bool Shooting(const D2RL::PluginContext* context, uint64_t now) {
@@ -244,10 +252,11 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, uint
 	const auto outOfReach = [&](const char* why) { GiveUpBlow(why, Format(strings.targetOutOfReach, name.c_str())); };
 	const bool late = now - g_blow->since >= ChaseMs;
 	Scene scene;
-	if (!LookFor(state, scene, &known)) {
-		if (late) GiveUpBlow("strike: the world cannot be read", strings.terrainUnavailable);
+	if (!LookFor(state, scene, &known) || !scene.read) {
+		if (Unseen(now)) GiveUpBlow("strike: the world cannot be read", strings.terrainUnavailable);
 		return;
 	}
+	g_unseenSince = 0;
 	CurrentTarget::Observe(followed, ReadingOf(state, scene, &known, true));
 	if (followed.loss != CurrentTarget::Loss::None) {
 		const auto loss = followed.loss;
@@ -294,7 +303,8 @@ void Start(Hand hand, uint64_t now) {
 	g_blow.reset();
 	MovementService::StartFight();
 	g_walker.Start();
-	g_closing = g_backing = g_released = false;
+	g_closing = g_backing = g_released = g_saidUnseen = false;
+	g_unseenSince = 0;
 	g_begun = now;
 }
 
@@ -345,9 +355,9 @@ void Release(const Lifecycle& state, uint64_t now) {
 	// The blow under way finishes, a walk toward the monster does not, unless that is all there was yet.
 	if (g_firstStruck || g_saidNone || g_saidOutOfReach) EndHold(state, "skill key released", now);
 	else if (g_meant) OweBlow(*g_meant);
-	else if (now - g_begun >= UnseenMs) {
+	else if (g_unseenSince && Unseen(now)) {
 		MovementService::End("tap: the world cannot be read", false);
-		ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
+		if (!g_saidUnseen) ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
 	} else g_released = true;
 }
 
@@ -358,7 +368,13 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 	const auto stand = [] { if (std::exchange(g_closing, false) | std::exchange(g_backing, false)) (void)NativeActions::Halt(); };
 	const auto* held = TargetService::Held().Get();
 	Scene scene;
-	if (!LookFor(state, scene, held ? &held->entity : nullptr) || !scene.read) return;
+	if (!LookFor(state, scene, held ? &held->entity : nullptr) || !scene.read) {
+		if (!Unseen(now) || std::exchange(g_saidUnseen, true)) return;
+		if (g_released) MovementService::End("tap: the world cannot be read", false);
+		SayOfHold(strings.terrainUnavailable);
+		return;
+	}
+	g_unseenSince = 0;
 	const auto strike = [&](const Entity& enemy) {
 		// The first of a hold is one the player waits for: it is not thrown away on a character who is busy.
 		if (now < g_nextStrike || (!g_firstStruck && BodyBusy())) return false;

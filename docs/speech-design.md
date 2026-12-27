@@ -136,7 +136,7 @@ One word per meaning, everywhere.
 - Directions: the eight `arrowWords`.
 - Rank, only when above ordinary: champion (the game's word) and `monsterUnique`.
 - Quality, only magic, rare, set and unique (`itemQualities`): the colour others see.
-- Outcomes: Arrived, Blocked, No known way, Out of reach, Refused, Gone, Dead, Stopped, Used, Picked up.
+- Outcomes: Arrived, Blocked, No known way, Out of reach, Refused, Waiting, Gone, Dead, Stopped, Used, Picked up.
 - An ordinary enemy's life, on request: unhurt, over half, under half, nearly dead. The game draws a bar without
   a number. Bosses keep a percentage.
 
@@ -270,6 +270,8 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 27. A level gained is said with the points to spend, both counts even when one is zero, and waits its turn.
 28. A skill point spent says the skill, its new level and the choices left. One that isn't spent says "0 Skill Choices Remaining" or
     "unavailable", not what the skill needs, which its description has.
+29. F on a way out too soon after the last is "Waiting" and its name, and is done when the area has settled, rather than "Refused".
+30. A walk that is stuck and tries another way says "Blocked, going round" each time, without the name, which the end has.
 
 ## 10. Phrase book
 
@@ -315,6 +317,8 @@ Outcomes cut in. Of a held attack only the first words that answer its press do;
 - **Done:** "Used, Chest." "Picked up, Ist Rune." "450 gold", summed over 2 seconds.
 - **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over
   ground the player knows. It follows, worded as K does, when it can be told: "Blocked, Den of Evil. Door, up, 4."
+  While another way is still tried: "Blocked, going round."
+- **Waiting**, for a way out used too soon after the last: "Waiting, Catacombs Level 2", then what the use brings.
 - **No known way:** "No known way, Den of Evil", for what walls or unknown ground cut off, whatever the command. If exploring may open one, where to go
   follows, worded as H does: "No known way, Den of Evil. Unexplored, up right, 30." The next H names that place first.
 - **Out of reach**, no line or path for an attack: "Out of reach, Fallen." Once per target per hold.

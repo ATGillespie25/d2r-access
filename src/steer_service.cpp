@@ -175,7 +175,8 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
 	case Progress::Blocked:
-		if (!g_walk.Reroute(scene, now)) Over(Format(strings.walkBlocked, Play::NameOf(goal).c_str()));
+		if (g_walk.Reroute(scene, now)) ScreenReader::Speak(strings.walkGoingRound, true);
+		else Over(Format(strings.walkBlocked, Play::NameOf(goal).c_str()));
 		break;
 	case Progress::NoRoute:    NoWay(state, scene, goal, border); break;
 	case Progress::NotTaken:   Over(strings.actionsUnavailable); break;
