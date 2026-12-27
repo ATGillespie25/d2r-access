@@ -96,7 +96,7 @@ off; that was in the way of the one thing that is danger. A level the player has
 | Life and mana alerts (mercenary and party life, the mercenary's level) | `vitals_service.cpp` `Announce` | when urgent |
 | Boss life | `boss_life_service.cpp` | waits |
 | Enemy names (the HUD target plate) | `world_label_reader.cpp`, said by `interaction_reader.cpp` | waits |
-| Game messages ("X was slain", level-up and other notices) | `game_text_reader.cpp` notices | waits |
+| Game messages ("X was slain", level-up and other notices), and the level you gained | `game_text_reader.cpp` notices, `progress_service.cpp` | waits |
 | Quest updates | `quest_service.cpp` | waits |
 | Places | `place_service.cpp` `Announce` | when urgent |
 | Items on the ground | `ground_item_service.cpp`: drops, gold and nearby items | waits |

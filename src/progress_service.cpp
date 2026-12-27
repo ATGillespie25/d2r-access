@@ -1,0 +1,123 @@
+#include "progress_service.h"
+
+#include "async_log.h"
+#include "character_stats_reader.h"
+#include "keyboard_service.h"
+#include "native_skill_bar.h"
+#include "native_skill_icons.h"
+#include "native_status.h"
+#include "native_ui.h"
+#include "native_widgets.h"
+#include "phrase.h"
+#include "progress_watch.h"
+#include "screen_reader.h"
+#include "speech_priority.h"
+#include "speech_strings.h"
+#include "ui_text.h"
+
+#include <atomic>
+#include <cstdio>
+#include <string>
+
+namespace D2RAccess::ProgressService {
+namespace {
+constexpr std::string_view SkillsTreePanel = "SkillsTreePanel";
+constexpr uint64_t LevelPollMs = 200;  // a level is news, not an answer
+constexpr uint64_t JustSaidMs = 1500;  // the description follows the point within this
+
+Progress::Levels g_levels;
+Progress::Spending g_spending;
+// The skill spent on, by its button's name: a widget is found anew each time.
+std::string g_button, g_name;
+uint64_t g_levelRead = 0, g_saidAt = 0;
+std::atomic<bool> g_levelNews{true};
+
+int ShownLevel(int skill) {
+	const auto panel = NativeWidgets::FindPanel(SkillsTreePanel);
+	const auto button = panel && NativeUi::Visible(panel) ? NativeWidgets::FindChild(panel, g_button) : 0;
+	if (!button || NativeSkillIcons::Skill(button) != skill) return 0;
+	for (const auto child : NativeUi::Children(button))
+		if (NativeUi::Visible(child))
+			if (const int level = Progress::LevelShown(UiText::Clean(NativeWidgets::ReadText(child)))) return level;
+	return 0;
+}
+
+void Note(uintptr_t widget) {
+	g_button = NativeWidgets::ReadName(widget);
+	g_name = NativeSkillIcons::Name(widget);
+}
+
+void WatchLevel(const D2RL::PluginContext* context, uint64_t now) {
+	if (now - g_levelRead < LevelPollMs) return;
+	g_levelRead = now;
+	const auto state = KeyboardService::State();
+	if (!state.ready) return;
+	const auto experience = NativeStatus::PlayerExperience();
+	if (!experience || !g_levels.Update(state.session, experience->level, now)) return;
+	const auto points = NativeStatus::PlayerUnspent().value_or(NativeStatus::Unspent{});
+	char text[200]{};
+	std::snprintf(text, sizeof(text), Strings::Current().levelGained, experience->level, points.attributes, points.skills);
+	AsyncLog::InfoF(context, "[progress] level %d, %d stat and %d skill point(s) to spend", experience->level, points.attributes, points.skills);
+	if (g_levelNews.load()) SpeechPriority::Say(SpeechPriority::Kind::GameNotices, text);
+	else ScreenReader::Withhold(text, "level", "switched off");
+}
+
+void WatchPoint(const D2RL::PluginContext* context, uint64_t now) {
+	const auto skill = g_spending.Skill();
+	if (!skill) return;
+	const auto points = NativeStatus::PlayerUnspent();
+	if (!points) return;
+	const int level = ShownLevel(*skill);
+	const auto answer = g_spending.Update(points->skills, level, now);
+	if (answer == Progress::Spending::Answer::None) return;
+	const bool spent = answer == Progress::Spending::Answer::Spent;
+	std::string text;
+	if (spent) {
+		text = g_name;
+		char words[60]{};
+		if (level) std::snprintf(words, sizeof(words), Strings::Current().characterLevel, level);
+		if (level) text += (text.empty() ? "" : ", ") + std::string(words);
+	}
+	// With nothing to spend that is the reason; else the skill can't be raised yet, and its description says why.
+	if (spent || points->skills == 0) Phrase::Append(text, CharacterStatsReader::SkillChoicesLeft(points->skills));
+	if (text.empty()) text = Strings::Current().unavailable;
+	AsyncLog::InfoF(context, "[progress] skill point %s: skill %d shows %d, %d left -> \"%s\"", spent ? "spent" : "not spent", *skill, level,
+		points->skills, text.c_str());
+	g_spending.Clear();
+	g_saidAt = now;
+	ScreenReader::Speak(text, true);
+}
+}
+
+void Tick(const D2RL::PluginContext* context, uint64_t now) {
+	WatchLevel(context, now);
+	WatchPoint(context, now);
+}
+
+void Clicked(uintptr_t widget, uint64_t now) {
+	const auto skill = NativeSkillIcons::Skill(widget);
+	const auto points = NativeStatus::PlayerUnspent();
+	if (!skill || !points) return;
+	Note(widget);
+	g_spending.Clicked(*skill, points->skills, now);
+}
+
+void Sent(uint64_t now) {
+	const auto focus = NativeUi::CurrentFocus();
+	const auto skill = NativeSkillIcons::InTree(focus.widget) ? NativeSkillIcons::Skill(focus.widget) : std::nullopt;
+	const auto points = NativeStatus::PlayerUnspent();
+	if (!skill || !points) return;
+	Note(focus.widget);
+	g_spending.Sent(*skill, points->skills, now);
+}
+
+bool JustSaid(uint64_t now) { return g_saidAt && now - g_saidAt < JustSaidMs; }
+bool LevelNews() { return g_levelNews.load(); }
+void SetLevelNews(bool enabled) { g_levelNews.store(enabled); }
+
+void Reset() noexcept {
+	g_levels = {};
+	g_spending.Clear();
+	g_saidAt = 0;
+}
+}

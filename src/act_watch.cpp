@@ -1,6 +1,7 @@
 #include "act_watch.h"
 
 #include "async_log.h"
+#include "cast_sign.h"
 #include "current_target.h"
 #include "ground_item_service.h"
 #include "inventory_cursor.h"
@@ -8,6 +9,7 @@
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
+#include "native_status.h"
 #include "panel_state.h"
 #include "play_scene.h"
 #include "screen_reader.h"
@@ -37,6 +39,9 @@ struct Order {
 	uint32_t code = 0; // an item's
 	int gold = -1;     // the player's, before
 	bool jumped = false;
+	uint64_t taken = 0; // NativeActions::Skills, as the order was given
+	bool struck = false;
+	CastSign::Mana mana;
 	ActOutcome::Sight sight; // as last read
 };
 Order g_order;
@@ -72,6 +77,16 @@ bool Ours() {
 	const uint32_t id = g_order.entity.id;
 	if (InventoryCursor::Find(g_context, id) || InventoryCursor::HeldItemId(g_context).value_or(0) == id) return true;
 	return IsGold(g_order.code) && g_order.gold >= 0 && NativeGroundItems::PlayerGold() > g_order.gold;
+}
+
+std::optional<int> ManaNow() {
+	const auto orbs = NativeStatus::PlayerOrbs();
+	return orbs ? std::optional(orbs->mana) : std::nullopt;
+}
+// Any one sign is enough: a wrong "Refused" is worse than none.
+bool Struck() {
+	const bool fell = g_order.mana.Fell(ManaNow());
+	return g_order.struck || NativeActions::Skills().taken != g_order.taken || fell;
 }
 
 bool Differs(const Entity& now, const Entity& before) {
@@ -146,6 +161,11 @@ void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now) {
 		g_order.code = CodeOf(state, entity.id);
 		g_order.gold = NativeGroundItems::PlayerGold();
 	}
+	// The blow has just been given, so the last skill order is its own.
+	const auto orders = NativeActions::Skills();
+	g_order.taken = orders.taken;
+	g_order.struck = orders.last;
+	g_order.mana.Start(ManaNow());
 	g_watch.Start(ActOutcome::KindOf(entity), now);
 }
 
@@ -173,6 +193,7 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	const auto body = NativeActions::ReadMoveState();
 	sight.body = body.read ? ActOutcome::BodyOf(body.mode) : ActOutcome::Body::Unknown;
 	const Kind kind = g_watch.What();
+	sight.struck = kind == Kind::Strike && Struck();
 	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border;
 	sight.fresh = looks && !sight.level && !sight.panel && now >= g_order.nextLook;
 	if (sight.fresh) {

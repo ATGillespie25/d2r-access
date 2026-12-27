@@ -41,6 +41,7 @@
 #include "pad_typing.h"
 #include "percent_steps.h"
 #include "place_service.h"
+#include "progress_service.h"
 #include "quest_service.h"
 #include "radar_config.h"
 #include "radar_readout.h"
@@ -558,6 +559,7 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{[] { return VitalsService::Enabled(); }, [](bool on) { VitalsService::SetEnabled(on); }, phrase(&T::vitalsEnabled, &T::vitalsDisabled), true, "vitals"},
 		ManaAlerts(),
 		{VitalsService::ExperienceReport, VitalsService::SetExperienceReport, phrase(&T::experienceReportOn, &T::experienceReportOff), false, "experience-report"},
+		{ProgressService::LevelNews, ProgressService::SetLevelNews, phrase(&T::levelNewsOn, &T::levelNewsOff), false, "level-news"},
 		{VitalsService::LifeExperience, VitalsService::SetLifeExperience, phrase(&T::lifeExperienceOn, &T::lifeExperienceOff), false, "life-experience"},
 		{VitalsService::StatusAlerts, VitalsService::SetStatusAlerts, phrase(&T::statusAlertsOn, &T::statusAlertsOff), false, "status-alerts"},
 		{VitalsService::StatusEnds, VitalsService::SetStatusEnds, phrase(&T::statusEndsOn, &T::statusEndsOff), false, "status-end-alerts"},

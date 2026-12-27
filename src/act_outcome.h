@@ -18,7 +18,7 @@ enum class Kind : uint8_t {
 	Border,  // an area border walked across: the level changes
 	Pad,     // a teleport pad: the character jumps
 	Corpse,  // it goes
-	Strike,  // the character begins a blow or a cast
+	Strike,  // the character begins a blow or a cast, or another sign of it shows
 	NoSign,  // a lever, a well, a waypoint not lit yet: it may answer with nothing that can be read
 };
 Kind KindOf(const EntityRadar::Entity& entity);
@@ -40,6 +40,7 @@ struct Sight {
 	std::optional<bool> ours;    // the item is the player's now
 	bool alone = false;          // nobody else is in the game to have taken it
 	bool dead = false;           // the enemy struck at
+	bool struck = false;         // another sign than the body that the blow or cast is out (cast_sign.h)
 };
 
 enum class Answer : uint8_t {

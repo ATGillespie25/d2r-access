@@ -52,6 +52,10 @@ struct Played final : Game {
 	unsigned refusals = 0;
 	int mana = 1000;                    // casts it is enough for
 	bool walking = false;
+	// With a length the client shows a cast for one update, or none, though the server takes no other for as long.
+	uint64_t castMs = 0, busyTill = 0, taken = 0;
+	bool shows = true;
+	int lost = 0;
 
 	Played() {
 		slots.fill(NoSkill);
@@ -81,7 +85,10 @@ struct Played final : Game {
 		return true;
 	}
 	void Order(const Cast& cast) {
+		if (castMs && mana <= 0) return; // the client itself refuses it; elsewhere the count can't be read
 		casts.push_back(cast);
+		taken += castMs != 0;
+		if (castMs && shows) actingTill = ms + Step + 1;
 		toServer.push_back({Arrives(), -1, cast.skill, cast.hand});
 	}
 	Went Give(const Cast& cast) override {
@@ -98,6 +105,7 @@ struct Played final : Game {
 	void EndFight(const char*, bool) override { mover = Mover::Nobody; }
 	void Release() override { if (struck) mover = Mover::Nobody; else owed = true; }
 	uint64_t Strikes() override { return strikes; }
+	uint64_t CastMs() override { return castMs; }
 	void Counted() override {}
 	unsigned Refusals() override { return refusals; }
 	bool TakeStill() override { return false; }
@@ -120,7 +128,11 @@ struct Played final : Game {
 				toClient.push_back({back, sent.slot});
 			} else {
 				wrong += !SkillFacts::Same(server.Of(sent.hand), sent.skill);
-				if (mana > 0) { --mana; toClient.push_back({back, -1, true}); }
+				if (castMs) {
+					if (sent.arrives < busyTill) { ++lost; continue; }
+					busyTill = sent.arrives + castMs;
+					--mana;
+				} else if (mana > 0) { --mana; toClient.push_back({back, -1, true}); }
 			}
 		}
 		while (!toClient.empty() && toClient.front().at <= ms) {
@@ -133,7 +145,7 @@ struct Played final : Game {
 	void Update() {
 		ms += Step;
 		Serve();
-		presses.Tick(*this, {.ms = ms, .hands = client, .acting = Acting(), .busy = Acting(), .dead = dead, .still = !Acting() && !walking, .heading = heading}, requests);
+		presses.Tick(*this, {.ms = ms, .hands = client, .acting = Acting(), .busy = Acting(), .dead = dead, .still = !Acting() && !walking, .heading = heading, .taken = taken}, requests);
 		if (mover == Mover::Fight && !Acting() && ms >= nextStrike) {
 			Order(fight);
 			++strikes;
@@ -309,6 +321,31 @@ void TwoTaps() {
 	}
 }
 
+// MEASURED 2026-12-27: the game showed a cast of half a second for 15 to 150 ms, or not at all.
+void HardlyShown() {
+	for (const bool shows : {true, false}) for (const uint64_t apart : {16, 100, 231, 380}) for (const Command second : {Command::Skill1, Command::Skill2}) {
+		Played game;
+		game.delay = 40;
+		game.castMs = 520;
+		game.shows = shows;
+		game.Tap(Command::Skill1, apart);
+		game.Tap(second);
+		Check(game.Settled() && game.casts.size() == 2 && game.lost == 0, "the second of two taps waits until the first cast is over");
+		Check(game.said.empty() && game.server.right == Prayer, "and nothing is refused");
+	}
+	for (const Command key : {Command::Skill1, Command::Skill6}) {
+		Played game;
+		game.castMs = 520;
+		game.shows = false;
+		game.Press(key);
+		game.Run(5000);
+		Check(game.said.empty() && !game.presses.Idle() && game.casts.size() > 5, "a held key goes on casting, though nothing of it shows");
+		game.mana = 0;
+		game.Run(2500);
+		Check(game.said.size() == 1 && game.presses.Idle(), "and is refused once the game takes no more");
+	}
+}
+
 // What the stop key asks before it lets go of the target (keyboard_service.cpp).
 void SomethingToStop() {
 	for (const uint64_t delay : {100, 400}) {
@@ -443,6 +480,7 @@ int main() {
 	OnePress();
 	Directions();
 	TwoTaps();
+	HardlyShown();
 	SomethingToStop();
 	OutOfMana();
 	HeldThroughADeath();

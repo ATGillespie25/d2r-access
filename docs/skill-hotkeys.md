@@ -27,7 +27,7 @@ fighting skills strike every 250 ms, and Teleport, Leap and corpse skills are ca
 
 **Two keys tapped quickly** both cast, in their order (MEASURED 100 ms apart): the second waits while the first has not cast, one deep and 500 ms at most
 (`SkillPress::QueueMs`, as long as a hand is waited for, so the first has its answer by then). After that it takes over, and the first, if only
-tapped, is "Refused". However long a press waited, 2 seconds after it was made nothing is begun for it. **With S or an arrow held a press is an
+tapped, is "Refused". Once the first has cast, the second goes out as that cast is over. However long a press waited, 2 seconds after it was made nothing is begun for it. **With S or an arrow held a press is an
 escape** and takes over at once; only the same key mashed waits its turn.
 
 **Several keys held:** once a key has cast the last pressed wins, and the one before goes on when it comes up (`HoldStack`, `SkillTurns`). A key held through a
@@ -63,21 +63,37 @@ This table gives the choice for each kind of skill (`SkillAim::Choose`); the fir
   then cast at the player's feet; without Shift it is "No enemies" and no mana is spent. Shift counts as the key goes down, so that a
   pad can say the same.
 - **With S or an arrow held** a cast doesn't walk up either: the player is moving themselves. The walk waits until the cast is over, since an order given in the
-  middle of one is lost, or 0.3 seconds when no cast is seen (`CastGate`).
+  middle of one is lost ([how long that is](#how-a-cast-is-known); `CastGate`).
 - **Which skills are ground skills** is a list of ours in `src/skill_facts.h`, INFERRED: the generated tables don't tell them apart. One missing
   from it is sent at the enemy itself.
-- **The first cast of a press waits** while the character is in a blow, blocking or being hit: the game loses an order given then (READ for blows,
-  INFERRED for the rest).
+- **The first cast of a press waits** while an earlier cast is not over, and while the character is in a blow, blocking or being hit: the game loses an order
+  given then (MEASURED 2026-12-27: a cast given 231 to 267 ms after a Fire Bolt was lost, one given 501 or 516 ms after it was not; for being hit one
+  press was lost).
+
+## How a cast is known
+
+The character's mode is a poor witness. MEASURED 2026-12-27: of a cast that lasts half a second the game shows the casting mode for 15 to 185 ms, then
+the standing one, and of five in a row it showed nothing for three, though the mana fell by four. So (`CastSign`, `NativeActions::Skills`):
+
+- **That a cast is out** the game's own count tells. Its command function raises the player's stat `0x148` by one, at `0xFAFF9`, for a skill order it has begun and
+  is about to send, and for none it refuses for want of mana or by another rule. READ, 3.4.95041; not seen live yet.
+  The mode, and mana that falls, are further signs, and any one is enough: "Refused" is said only when none shows for a second.
+- **One the server drops is not told.** The client counts an order the server then ignores, as it does in the middle of a cast. Nothing is said of it,
+  since a wrong "Refused" is worse. That is why an order must not go out before its time.
+- **How long it lasts** is worked out from the animation right after the order: frames at unit+`0x64` less those gone by at `+0x5C`, by the speed at `+0x68`, all with 8 bits
+  of fraction, at 25 steps a second; `+0x40`, `+0x54` and `+0x64` for a sequence. READ, 3.4.95041; that the server keeps the same time is INFERRED. Where it
+  can't be read, the mode ends the wait as before, or 0.3 seconds when it shows no cast.
+- Each order has a line: `[actions] skill order 0x0E: taken=1 count 7 -> 8 mode 1 -> 10, 520 ms long`.
 
 ## What is said
 
 - A cast that works says nothing: the game is heard. An enemy the key took by itself is named.
 - **The first words that answer a press cut in**: the enemy's name, "No enemies" or "Out of reach". What a held key says after that, or after its
   first strike, waits its turn (`FirstAnswer`). Every quick cast is a press, a held key's repeats included, since the game doesn't tell them apart.
-- "Refused", with the enemy's name or for a cast at nobody the skill's, once a press, when the character begins no cast within a second. **Not why:** where the game
+- "Refused", with the enemy's name or for a cast at nobody the skill's, once a press, when [no sign of a cast](#how-a-cast-is-known) shows within a second. **Not why:** where the game
   keeps mana costs and cooldowns isn't recorded, and nothing was guessed. An arrow or S held waits for that second, since a walk would hide the
   sign; pressed after the cast it takes over, and nothing is said.
-- **A key held on** that stops casting, out of mana say, is "Refused" once too, when repeats go out for a second and the character only stands there
+- **A key held on** that stops casting, out of mana say, is "Refused" once too, when repeats go out for a second, the game takes none and the character only stands there
   (`SkillPress::DryMs`). The hold is then over, and the player can walk.
 - "No enemies", "Out of reach, Fallen", "No target", "Blocked, up right", "No open ground toward Akara" and "Teleport did not move you" as elsewhere.
 - **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Dead, Fallen" (`KillWatch`). A

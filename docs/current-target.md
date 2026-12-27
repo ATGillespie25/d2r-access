@@ -97,8 +97,8 @@ kind, what is read as success and what is then said; "nothing" means that the th
 | Area border | the level changes | nothing |
 | Teleport pad | the character jumps | "Teleported" |
 | Player's corpse | it goes | "Picked up, ..." |
-| Enemy, by F or the first strike of a skill key | the character begins a blow or a cast, or the enemy is dead | nothing |
-| A skill cast at nobody, a buff say | the character begins a cast | nothing; else "Refused" and the skill |
+| Enemy, by F or the first strike of a skill key | [any sign of the blow or cast](skill-hotkeys.md#how-a-cast-is-known), or the enemy is dead | nothing |
+| A skill cast at nobody, a buff say | any sign of the cast | nothing; else "Refused" and the skill |
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
 character not walking, 5 for stairs or a portal, 3 for a border and 2 for a pad; however long the character walks, 6

@@ -35,6 +35,9 @@ constexpr int LevelStat = 12;
 constexpr int ExperienceStat = 13, NextExperienceStat = 30;
 // ItemStatCost.txt rows 4 and 5, statpts and newskills: the attribute and skill points to spend.
 constexpr int StatPointsStat = 4, NewSkillsStat = 5;
+// The stat the command function 0xFABE0 raises by one, at 0xFAFF9, for a skill order it has begun and is about to send.
+// READ, 3.4.95041; both sides seed their dice with it. Its row's name is not known to us.
+constexpr int SkillOrdersStat = 0x148;
 constexpr uintptr_t ExperienceThreshold = 0x300920, LevelCap = 0x300C70, UnitClassOf = 0x349860, UnitExpansion = 0x34A0E0;
 struct Evidence { uintptr_t rva; size_t size; uint64_t hash; bool mayBeDetoured = false; };
 constexpr Evidence PoisonChecks[] = {
@@ -184,6 +187,16 @@ std::optional<Orbs> PlayerOrbs() noexcept {
 	int values[std::size(stats)]{};
 	if (!ReadStats(player, stats, values)) return std::nullopt;
 	return Orbs{values[0], values[1], values[2], values[3]};
+}
+
+std::optional<int> SkillOrders() noexcept {
+	if (!g_base || !g_movementSupported) return std::nullopt;
+	uintptr_t player = 0, tables = 0;
+	if (!NativeGroundItems::RuntimeRoots(player, tables) || !player) return std::nullopt;
+	constexpr int stats[] = {SkillOrdersStat};
+	int count = 0;
+	if (!ReadStats(player, stats, &count)) return std::nullopt;
+	return count;
 }
 
 std::optional<Experience> PlayerExperience() noexcept {

@@ -78,6 +78,24 @@ the branch is a class tree (`SkillButtonContainer`) and the count is above zero:
 Auras. 1 Skill Choice Remaining". General Skills (`CommonSkillsContainer`, `ItemSkillsContainer`)
 is named alone. Log: `[skill-tree] branch opened|changed -> "..."`.
 
+The keyboard's cursor lands on a branch tab, not on a skill, so none of this ran and the choices went unsaid (MEASURED
+2026-12-27). Now they are said once for each opening, queued behind the tab or skill it opened on, unless the
+branch brought them. Log: `[skill-tree] choices left on opening -> "..."`.
+
+## A level gained and a point spent
+
+Both are `progress_service`, with its decisions in `progress_watch.h`.
+
+- **A level gained:** "Level 2. Stat points to spend: 5, skill points: 1", queued as a game message. With mouse and keyboard the
+  game shows no text for it (MEASURED 2026-12-27); with a controller its own prompt to press Menu is read too. The points
+  are read 300 ms after the level, because each stat reaches the client by itself (INFERRED). What rises in the first 3
+  seconds of a game is taken as the character's own level. Switch: `level-news`, on. Log: `[progress] level 2, 5 stat and 1 skill point(s) to spend`.
+- **A skill point spent:** "Ice Bolt, level 1. 0 Skill Choices Remaining", once the client's count of points has fallen. The level
+  is the number the icon shows, a child text of digits alone (INFERRED for the tree, MEASURED for the skill list's icons).
+- **One not spent:** the click brought no `UseSkillPoint` from the game within half a second, or no point went within 2 seconds of
+  it. "0 Skill Choices Remaining" if that is why, else "unavailable"; J reads what the skill needs. MEASURED once: the game's
+  message came 148 ms after the click. Both log `[progress] skill point spent|not spent: skill 39 shows 1, 0 left -> "..."`.
+
 ## Skill prerequisites
 
 Ported from bladestorm360's 75e454f, with one change: the tooltip draws a

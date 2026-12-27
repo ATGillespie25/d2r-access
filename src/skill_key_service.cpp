@@ -91,6 +91,7 @@ public:
 	void EndFight(const char* why, bool halt) override { MovementService::End(why, halt); }
 	void Release() override { CombatService::Release(state_, now_); }
 	uint64_t Strikes() override { return CombatService::Strikes(); }
+	uint64_t CastMs() override { return NativeActions::Skills().lengthMs; }
 	void Counted() override { Tutorial::Post(Tutorial::Signal::SkillCast); }
 	unsigned Refusals() override { return ActWatch::Refusals(); }
 	bool TakeStill() override { return TeleportProbe::TakeStill(); }
@@ -124,7 +125,7 @@ SkillPress::Now Look(const Lifecycle& state, Position heading, uint64_t now) {
 	}
 	g_secondSet = NativeWeaponSet::SecondSet().value_or(g_secondSet);
 	SkillPress::Now read{.ms = now, .hands = {NativeActions::SelectedSkill(Hand::Left), NativeActions::SelectedSkill(Hand::Right)},
-		.secondSet = g_secondSet, .heading = heading};
+		.secondSet = g_secondSet, .heading = heading, .taken = NativeActions::Skills().taken};
 	if (const auto body = NativeActions::ReadMoveState(); body.read) {
 		read.acting = GroundItemLayout::Acts(body.mode);
 		read.busy = GroundItemLayout::Busy(body.mode);

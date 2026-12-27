@@ -49,6 +49,7 @@
 #include "skill_navigation.h"
 #include "skill_bar_service.h"
 #include "skill_hotkey_service.h"
+#include "progress_service.h"
 #include "quest_service.h"
 #include "radar_config.h"
 #include "radar_service.h"
@@ -220,6 +221,7 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	const bool uiOwnsSpeech = D2RAccess::GameTextReader::Tick(context); lap("GameTextReader");
 	if (!uiOwnsSpeech) D2RAccess::FocusTracker::Tick(context);
 	lap("FocusTracker");
+	D2RAccess::ProgressService::Tick(context, GetTickCount64()); lap("ProgressService");
 	D2RAccess::MultiplayerReader::Tick(context); lap("MultiplayerReader");
 	// After the focus tracker, so landing on a strip is its announcement and
 	// only a later move along the strip is this one's.
@@ -546,6 +548,7 @@ D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {
 	D2RAccess::RadarService::Unregister();
 	D2RAccess::GameTextReader::Unregister();
 	D2RAccess::MultiplayerReader::Reset();
+	D2RAccess::ProgressService::Reset();
 	D2RAccess::InputDirection::Shutdown();
 	D2RAccess::UiMessageMonitor::Unregister();
 	D2RAccess::Widgets::Shutdown();

@@ -322,6 +322,8 @@ The in-game switches are in the Ctrl+S list (BACK+RB on the controller), in grou
 - **Your own summons** (and other players') are no longer announced as NPCs, and a Warlock's bound demon is no longer taken for an enemy.
 - With **Unsummon** on either controller bar, aim at your own summon to hear its name. Identical summons are numbered. With **Bind Demon** equipped, a Warlock can also identify the bound demon by name.
 - **Status effect and curse alerts** (Alerts, on): "Poisoned", "Frozen", "Chilled", "Stunned", "Slowed" or the name of a curse, as they begin. "Status effect and curse endings" (off) says when they end too ("Ended, poison"). A stamina potion says "Stamina held full"; an antidote or thawing potion "Fortified", with no notice when it wears off.
+- **Levels gained** (Alerts, on): "Level 2. Stat points to spend: 5, skill points: 1".
+- **Skill points:** the skill tree says the choices left when it opens. A point you spend says "Ice Bolt, level 1. 0 Skill Choices Remaining"; if it isn't spent you hear "unavailable", and J reads what the skill needs.
 - **Zero points** (Items and menus, on): opening the character screen or the skill tree with nothing to spend says "0 Stat Points Remaining" or "0 Skill Choices Remaining".
 - **Items moved to the stash named** (Items and menus, on): an item sent from the backpack into the stash says "To the personal stash, Short Sword" or "To the shared stash, ...".
 - **Items in grids say their cell and size** (Items and menus, on): an item in the inventory, the stash, a shop or the Cube says, after its name, the cell it starts on and, if it covers more than one, its size: "Grand Charm of Strength, Row 1, column 3, 1 column by 3 rows". Off, it says only its name.

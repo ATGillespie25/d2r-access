@@ -172,6 +172,7 @@ Full evidence is in [sonar radar](sonar-radar.md) and [collision semantics](coll
 
 ## Units and targeting
 
+- The mode at unit `+0x0C` shows a cast for a moment only, not until it is over. The game's count of skill orders and the animation's frames tell more ([skill keys](skill-hotkeys.md#how-a-cast-is-known)).
 - Unit types: 0 player, 1 monster, 2 object, 3 missile, 4 item, 5 exit tile. Type is at `+0x00`, class `+0x04`, id `+0x08`, mode `+0x0C`, data `+0x10`. `src/entity_layout.h` is the home of all other offsets; [entity units](entity-units-re.md) has the proof.
 - `Align` in the monster table: 0 hostile, 1 friendly, 2 critter. Never speak the name "an evil force"; it is a placeholder shared by helper monsters ([entity units](entity-units-re.md)).
 - Summons come from the client's pet list at `0x2A4DC10`, which holds every player's pets. The unit flag older notes call "player-owned" marks only hirelings on a client ([summons and corpses](summons-and-corpses-re.md)).

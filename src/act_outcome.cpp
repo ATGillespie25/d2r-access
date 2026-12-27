@@ -75,7 +75,7 @@ Answer Watch::Sign(const Sight& sight) {
 	case Kind::Border: return sight.level ? Answer::Quiet : Answer::Waiting;
 	// Stairs that lie folded open at the first use and are taken at the next.
 	case Kind::Way:    return sight.level ? Answer::Quiet : sight.changed ? Answer::Used : Answer::Waiting;
-	case Kind::Strike: return sight.body == Body::Acting || sight.dead ? Answer::Quiet : Answer::Waiting;
+	case Kind::Strike: return sight.body == Body::Acting || sight.struck || sight.dead ? Answer::Quiet : Answer::Waiting;
 	case Kind::Object:
 	case Kind::NoSign: return sight.panel || sight.level ? Answer::Quiet : gone || sight.changed ? Answer::Used : Answer::Waiting;
 	}

@@ -82,6 +82,7 @@ void Succeeds() {
 	Check(Only(Run(Kind::Pad, 5000, when(600, [](Sight& s) { s.jumped = true; })), Answer::Quiet), "a pad's jump has its own word");
 	Check(Only(Run(Kind::Strike, 5000, [](Sight& s, uint64_t after) { if (after == 300) s.body = Body::Acting; }), Answer::Quiet), "a blow begun is heard");
 	Check(Only(Run(Kind::Strike, 5000, when(300, [](Sight& s) { s.dead = true; })), Answer::Quiet), "an enemy that died before it is no refusal");
+	Check(Only(Run(Kind::Strike, 5000, when(300, [](Sight& s) { s.struck = true; })), Answer::Quiet), "nor is a blow the character shows nothing of, when another sign does");
 }
 
 void TimesOut() {

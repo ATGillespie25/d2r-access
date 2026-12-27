@@ -257,6 +257,9 @@ antidote, a stamina potion or a precious Full Rejuvenation potion.
 | Select a skill to learn | Long-press the A button | Long-press the Cross button | A |
 | Assign to skill bar | Long-press the X button | Long-press the Square button | In play, Alt+S or Alt+A opens the right or left skill list. On the skill, press Shift with a skill key |
 
+When you gain a level you hear it with the points to spend. The tree says how many choices are left when it opens, and
+a point you spend says the skill, its new level and what is left. "Unavailable" means the skill can't take one yet; J reads what it needs.
+
 Diablo II Resurrected has a very flexible controller layout — you can freely decide which of your
 buttons fire off which skills. After learning a new active skill, you NEED to assign it to one of the
 available skill bar buttons. Long-pressing X (Square) on an active skill opens a new window and by

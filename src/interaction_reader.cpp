@@ -30,6 +30,7 @@
 #include "panel_state.h"
 #include "party_reader.h"
 #include "phrase.h"
+#include "progress_service.h"
 #include "progression_text.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
@@ -451,7 +452,8 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		} else if (!announcement.text.empty()) Append(announcement.text, CharacterStatsReader::PointsFor(focus.widget, now));
 		g_stat = {focus.widget, progression.value, progression.points};
 	}
-	if (progression.skill && announcement.sameFocus && !announcement.text.empty() && SkillAssignService::JustSaid(now)) {
+	if (progression.skill && announcement.sameFocus && !announcement.text.empty()
+		&& (SkillAssignService::JustSaid(now) || ProgressService::JustSaid(now))) {
 		ScreenReader::Withhold(announcement.text, "readout", "already named");
 		announcement.text.clear();
 	}

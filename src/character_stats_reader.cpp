@@ -5,6 +5,7 @@
 #include "localization.h"
 #include "native_hit_chance.h"
 #include "native_memory.h"
+#include "progress_watch.h"
 #include "native_skill_navigation.h"
 #include "native_widgets.h"
 #include "screen_reader.h"
@@ -77,16 +78,18 @@ bool OnTabStrip(NativeUi::Focus focus) {
 	return kind == UiText::Kind::Tabs || kind == UiText::Kind::TabButton;
 }
 
+// The game's own words for `count` points left.
+std::string PointsLine(std::string_view key, int count) {
+	std::string text = Localization::Text(key);
+	const auto at = text.find("%d");
+	return at == std::string::npos ? std::string{} : text.replace(at, 2, std::to_string(count));
+}
+
 // Nothing to spend: the line the game shows, or its own words with a zero when
 // it shows none.
 void SayNoPoints(const D2RL::PluginContext* context, std::string_view key, const std::string& shown) {
 	if (!g_zeroPoints.load()) return;
-	std::string text = shown;
-	if (text.empty()) {
-		text = Localization::Text(key);
-		if (const auto at = text.find("%d"); at != std::string::npos) text.replace(at, 2, "0");
-		else text.clear();
-	}
+	const std::string text = shown.empty() ? PointsLine(key, 0) : shown;
 	D2RAccess::AsyncLog::InfoF(context, "[stats] nothing to spend, shown \"%s\" -> \"%s\"", shown.c_str(), text.c_str());
 	if (!text.empty()) ScreenReader::Speak(text, false);
 }
@@ -297,6 +300,12 @@ std::string PointsFor(uintptr_t widget, uint64_t now) {
 }
 
 bool FocusPoints() { return g_focusPoints.load(); }
+std::string SkillChoicesLeft(int count) {
+	const auto panel = VisiblePanel(SkillsPanel);
+	auto shown = panel ? CharacterStats::SkillChoices(panel) : std::string{};
+	return Progress::PointsShown(shown) == count ? shown : PointsLine(NoSkillChoicesKey, count);
+}
+
 bool ZeroPoints() { return g_zeroPoints.load(); }
 void SetZeroPoints(bool enabled) { g_zeroPoints.store(enabled); }
 void SetFocusPoints(bool enabled) { g_focusPoints.store(enabled); }

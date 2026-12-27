@@ -4,6 +4,7 @@
 #include "character_stats.h"
 #include "native_widgets.h"
 #include "phrase.h"
+#include "progress_watch.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "ui_text.h"
@@ -26,6 +27,7 @@ uintptr_t g_skillTabPanel = 0;
 uintptr_t g_tabSaid = 0, g_tabSaidPanel = 0;
 std::string g_tabSaidTitle;
 uintptr_t g_branchShown = 0; // the branch the open tree showed last, whatever had focus
+Progress::TreeChoices g_choices;
 
 constexpr std::string_view SkillsTreePanel = "SkillsTreePanel";
 constexpr const char* SkillContainers[] = {"SkillButtonContainer", "CommonSkillsContainer", "ItemSkillsContainer"};
@@ -48,7 +50,13 @@ uintptr_t OpenBranch(uintptr_t panel, bool* classTree = nullptr) {
 
 void Tick(const D2RL::PluginContext* context, uint64_t now, TabTitle::Tracker& tabTitle) {
 	const uintptr_t panel = NativeWidgets::IsAvailable() ? NativeWidgets::FindPanel(SkillsTreePanel) : 0;
-	if (!panel || !NativeUi::Visible(panel)) { g_branchShown = 0; return; }
+	if (!panel || !NativeUi::Visible(panel)) { g_branchShown = 0; g_choices.Closed(); return; }
+	const auto points = UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(panel, SkillCounter)));
+	const bool some = CharacterStats::HasPoints(points);
+	if (g_choices.Due(some, now)) {
+		AsyncLog::InfoF(context, "[skill-tree] choices left on opening -> \"%s\"", points.c_str());
+		ScreenReader::Speak(points, false);
+	}
 	bool classTree = false;
 	const uintptr_t open = OpenBranch(panel, &classTree);
 	if (!open || open == g_branchShown) return;
@@ -57,11 +65,10 @@ void Tick(const D2RL::PluginContext* context, uint64_t now, TabTitle::Tracker& t
 	if (first || open == g_skillTab) return;
 	std::string title = UiText::Clean(NativeUi::TabLabel(open));
 	if (title.empty()) return;
-	const auto points = UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(panel, SkillCounter)));
 	tabTitle.Said(title, now);
 	g_skillTab = open;
 	g_skillTabPanel = panel;
-	if (classTree && CharacterStats::HasPoints(points)) Append(title, points);
+	if (classTree && some) { Append(title, points); g_choices.Said(); }
 	D2RAccess::AsyncLog::InfoF(context, "[skill-tree] branch shown -> \"%s\"", title.c_str());
 	ScreenReader::Speak(title, true);
 }
@@ -74,6 +81,7 @@ void Follow(NativeUi::Focus focus) {
 void NoteTab(NativeUi::Focus focus, const NativeProgression::Details& progression, std::string& text) {
 	if (!progression.skill && focus.widget && NativeWidgets::ReadName(focus.panel) == SkillsTreePanel
 		&& NativeUi::Classify(focus.widget).kind == UiText::Kind::TabButton) {
+		g_choices.Named();
 		g_tabSaid = focus.widget;
 		g_tabSaidPanel = focus.panel;
 		g_tabSaidTitle = text;
@@ -93,6 +101,7 @@ void Lead(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		if (text.starts_with(g_tabSaidTitle + ". ")) text.erase(0, g_tabSaidTitle.size() + 2);
 	}
 	if (progression.skill && progression.tab) {
+		g_choices.Named();
 		// The branch leads, as the tree opens and on each LT/RT change, with the skill
 		// choices left in a class tree (a tester, 2026-10-13: "Defensive Auras, 1 Skill
 		// choice"); General Skills has none of its own. On opening it queues behind the
@@ -101,7 +110,10 @@ void Lead(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 			const bool opened = !g_skillTab;
 			tabTitle.Said(branch, now);
 			std::string title = branch;
-			if (progression.classTree && CharacterStats::HasPoints(progression.points)) Append(title, progression.points);
+			if (progression.classTree && CharacterStats::HasPoints(progression.points)) {
+				Append(title, progression.points);
+				g_choices.Said();
+			}
 			AsyncLog::InfoF(context, "[skill-tree] branch %s -> \"%s\"", opened ? "opened" : "changed", title.c_str());
 			ScreenReader::Speak(title, !opened);
 		}
@@ -115,5 +127,6 @@ void Reset() {
 	g_skillTabPanel = 0;
 	g_tabSaid = g_tabSaidPanel = 0;
 	g_tabSaidTitle.clear();
+	g_choices.Closed();
 }
 }

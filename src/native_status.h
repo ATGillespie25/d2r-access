@@ -35,6 +35,9 @@ std::optional<Stats> PlayerStats(std::span<const int> stats);
 struct Orbs { int life = 0, maxLife = 0, mana = 0, maxMana = 0; };
 std::optional<Orbs> PlayerOrbs() noexcept;
 
+// The game's own count of the skill orders it took from the local player (docs/skill-hotkeys.md#how-a-cast-is-known).
+std::optional<int> SkillOrders() noexcept;
+
 // The local player's experience within its level, as the HUD's bar fills.
 struct Experience {
 	int level = 0, percent = -1;

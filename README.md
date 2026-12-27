@@ -181,6 +181,7 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
   controller binding and the actions available, then its full description, requirements and
   levels ([skill actions](docs/skill-actions.md)), then the skills it needs a point in
   ("Prerequisite: 1 skill point in Howl"). The mod never spends a point by itself.
+  A level you gain, the choices left as the tree opens, and each point you spend are said ([progression](docs/progression.md)).
 - On the keyboard, F1 to F8 say the skill they select when it changes ([skill hotkeys](docs/skill-hotkeys.md)). A
   quick cast doesn't, unless "Quick cast skill names" is on in the settings list.
 - Holding LT reads the six skills on that bar ([skill bar](docs/skill-bar.md)).
