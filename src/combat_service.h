@@ -29,7 +29,10 @@ struct Manner {
 // The key of the skill `hand` holds went down: a fight with the enemy meant, by the rules of
 // CurrentTarget::Attack. It strikes until Release; a key come up before the first strike still gets one.
 void BeginFight(const Lifecycle& state, NativeActions::Hand hand, const Manner& manner, uint64_t now);
-void Fight(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now); // in its mode, when due
+// In its mode, when due. `free`: no earlier cast is under way (CastGate), else an order given now would be lost.
+void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free, uint64_t now);
+// The last look had an order to give and the character was not free for it: the next look is wanted once that is so.
+bool Waits();
 void Attend(SteerHold::Body body, uint64_t now); // what the character is about, at every update (MovementService::Attend)
 // The key came up. May be told so again.
 void Release(const Lifecycle& state, uint64_t now);

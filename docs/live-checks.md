@@ -141,10 +141,10 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
 - **Does the hand change at once, or when the server answers?** Alone it is at once: `waited=15` and `16`, 2026-12-27. As a guest, tap Q for a skill no hand holds. In its `[skill-key]` line `waited=` is
   about one update, 16 ms, if at once, and about the connection's round trip if not. If a hand is seen to change, change back and change again
   ("the hand holds 99 instead of 36"), say so: that needs more work.
-- **Is the length we work out for a cast the server's too?** It takes none in the middle of one (2026-12-27). Tap Q twice, and Q then R, each about 200 ms apart, ten times:
-  the mana must fall for every tap. In the log each has `[actions] skill order ... taken=1 count 7 -> 8 ... 520 ms long`, the second at least
-  that long after the first. If a second one costs no mana, the time is too short; if you hear a gap, too long. If `count` never changes, or the length is 0,
-  the reading is wrong. Then the same with other skills, with a blow, and with gear that casts faster.
+- **Is every order a cast?** The server takes none in the middle of one (2026-12-27). Hold Q at an enemy that lives for ten seconds, then tap Q twice, and Q then R, each about
+  200 ms apart: the mana must fall for every order. In the log each has `[actions] skill order ... taken=1 count 7 -> 8 ... 520 ms long`, and held they are
+  530 to 560 ms apart. If one costs no mana, the time is too short; if you hear a gap, too long. Then the same with other skills, with a blow, with a skill of several blows
+  such as Zeal, and with gear that casts faster, which must shorten both the length and the gaps.
 
 1. **Assigning,** with a new character, whose slots are empty. Press Alt+S: "Right Mouse-Button Skill", then the first skill's name alone, without its damage or
    anything about F1. Walk to a skill and press Shift+Q. You hear "Fire Bolt, Q", once. The log has `[skill-assign] slot=0 skill=36 had=0 taken=1` and
@@ -155,7 +155,7 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
    `[menu-keys] Escape: the list of skills is shut` and `ClosePanel SkillSelect`, and no `OpenPanel` of `PauseLayoutGarden`. Escape once more opens the pause menu.
 2. **A tap.** Tab to an enemy, tap Q. One cast, and no word if you had chosen it. Tap as fast as you can: each tap is one cast. The cast goes out within
    30 ms alone (2026-12-27); is there a delay you would notice in a fight?
-3. **Holding.** Hold Q: it goes on, names the next enemy after a kill, and stops when let go. With after-kill-nearest off it stops at the kill. Hold Q, then E as
+3. **Holding.** Hold Q: it goes on, as fast as the game's own quick cast, names the next enemy after a kill, and stops when let go. With after-kill-nearest off it stops at the kill. Hold Q, then E as
    well, then let go of E: Q goes on.
 4. **Range.** Tap a melee skill at a far enemy: one walk up, one blow, the name heard once. With Shift it swings where you stand.
 5. **The aura comes back.** With an aura on the right hand that is also on a key, cast with another right-hand skill. A second later the

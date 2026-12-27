@@ -21,7 +21,8 @@ Nobody has listened to it or tried it as a guest. `SkillPress` holds the rules, 
 4. **The hand gets back what it held** ([below](#the-hand-gets-its-skill-back)), MEASURED each time, 0.2 seconds after a tap's cast began. A skill of the left hand never touches the right one, so an aura there stays on.
 
 A tap casts once, walking up first if it must, for 8 seconds at most; it casts though the key was down and up between two updates. Held,
-fighting skills strike every 250 ms, and Teleport, Leap and corpse skills are cast again until one can't be. A buff or a summon is cast once a press.
+fighting skills strike again, and Teleport, Leap and corpse skills are cast again, as soon as the cast before [is over](#how-a-cast-is-known), until one can't be. A
+buff or a summon is cast once a press.
 
 **An aura's key** switches to it, says its name, also when it was on already, and leaves it on.
 
@@ -83,13 +84,19 @@ The character's mode is a poor witness. MEASURED 2026-12-27: of a cast that last
 the standing one, and of five in a row it showed nothing for three, though the mana fell by four. So (`CastSign`, `NativeActions::Skills`):
 
 - **That a cast is out** the game's own count tells. Its command function raises the player's stat `0x148` by one, at `0xFAFF9`, for a skill order it has begun and
-  is about to send, and for none it refuses for want of mana or by another rule. READ, 3.4.95041; not seen live yet.
+  is about to send, and for none it refuses for want of mana or by another rule. READ, 3.4.95041; MEASURED 2026-12-27: it goes up by one for each order sent,
+  so **it counts orders, not casts**.
   The mode, and mana that falls, are further signs, and any one is enough: "Refused" is said only when none shows for a second and the count could be read.
-- **One the server drops is not told.** The client counts an order the server then ignores, as it does in the middle of a cast. Nothing is said of it,
-  since a wrong "Refused" is worse. That is why an order must not go out before its time.
+- **One the server drops is not told.** The client counts an order the server then ignores, as it does in the middle of a cast, and takes its mana off until the
+  server sets it right. MEASURED 2026-12-27: Fire Bolt held 1.9 seconds, an order every 400 ms, was five orders, five counted, and mana for three casts. Nothing is said of it,
+  since a wrong "Refused" is worse. That is why an order must not go out before its time, a held key's included.
 - **How long it lasts** is worked out from the animation right after the order: frames at unit+`0x64` less those gone by at `+0x5C`, by the speed at `+0x68`, all with 8 bits
-  of fraction, at 25 steps a second; `+0x40`, `+0x54` and `+0x64` for a sequence. READ, 3.4.95041; that the server keeps the same time is INFERRED. Where it
-  can't be read, the mode ends the wait as before, or 0.3 seconds when it shows no cast.
+  of fraction, at 25 steps a second. The game calls an animation over one step before its last frame is passed (`0x34D650` raises bit 27 of `+0x128`), so 14 frames are
+  13 steps, 520 ms. READ, 3.4.95041. MEASURED 2026-12-27: the game's own held quick cast gives that skill again after 500 to 517 ms, and the mana falls for each.
+  The speed is the character's own at the time, faster cast rate and slowing effects in it (READ, not tried with such gear).
+  A sequence has `+0x40`, `+0x54` and `+0x64`; how it ends isn't known, so it keeps its last step.
+- **The next order goes out** that long after the last did, and 16 ms more, since the clock we read is that coarse (`CastGate`): about 540 ms apart for the cast above. A held
+  fight looks again as soon as the time is over. Where the length can't be read, 0.3 seconds have to do, or more while the character shows a cast.
 - Each order has a line: `[actions] skill order 0x0E: taken=1 count 7 -> 8 mode 1 -> 10, 520 ms long`.
 
 ## What is said

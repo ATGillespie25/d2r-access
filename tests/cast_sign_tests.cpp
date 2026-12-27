@@ -22,10 +22,12 @@ void WhetherTaken() {
 }
 
 void Lengths() {
-	Check(LengthMs({0, 13 << 8, 256}) == 520, "13 frames at one a step");
-	Check(LengthMs({0, 14 << 8, 512}) == 280, "twice as fast takes half as long");
-	Check(LengthMs({2 << 8, 14 << 8, 256}) == 480, "one that begins further on is shorter");
-	Check(LengthMs({0, 10 << 8, 300}) == 360, "a step begun is a whole one");
+	Check(LengthMs({0, 14 << 8, 256}) == 520, "14 frames at one a step: the last is not waited for");
+	Check(LengthMs({0, 14 << 8, 256, true}) == 560, "but in a sequence it is");
+	Check(LengthMs({0, 14 << 8, 512}) == 240, "twice as fast takes half as long");
+	Check(LengthMs({2 << 8, 14 << 8, 256}) == 440, "one that begins further on is shorter");
+	Check(LengthMs({0, 10 << 8, 300}) == 320, "a step begun is a whole one");
+	Check(LengthMs({0, 256, 256}) == 40 && LengthMs({0, 256, 512}) == 40, "and none is shorter than one");
 	Check(LengthMs({0, 0, 256}) == 0 && LengthMs({0, 14 << 8, 0}) == 0 && LengthMs({0, 14 << 8, -1}) == 0 && LengthMs({0, 1 << 24, 1}) == 0,
 		"what makes no sense is not known");
 }
@@ -45,9 +47,9 @@ void Gates() {
 	gate.Tick(true, 1016);
 	gate.Tick(false, 1032);
 	Check(gate.Shut(), "a cast the character shows for one update only is not over");
-	gate.Tick(false, 1504);
-	Check(gate.Shut(), "nor before its time");
-	gate.Tick(false, 1520);
+	gate.Tick(false, 1520 + CastGate::GrainMs - 1);
+	Check(gate.Shut(), "nor before its time, as coarse as the clock is");
+	gate.Tick(false, 1520 + CastGate::GrainMs);
 	Check(!gate.Shut(), "but then");
 	gate.Sent(2000, 520);
 	gate.Tick(true, 2600);
@@ -57,7 +59,11 @@ void Gates() {
 	gate.Sent(3000, 0);
 	gate.Tick(true, 3016);
 	gate.Tick(false, 3032);
-	Check(!gate.Shut(), "of one whose length is not known only the character tells");
+	Check(gate.Shut(), "nor is one whose length is not known");
+	gate.Tick(true, 3000 + CastGate::UnseenMs);
+	Check(gate.Shut(), "which lasts while the character shows it");
+	gate.Tick(false, 3016 + CastGate::UnseenMs);
+	Check(!gate.Shut(), "and no longer");
 	gate.Sent(4000, 0);
 	gate.Tick(false, 4000 + CastGate::UnseenMs - 1);
 	Check(gate.Shut(), "and one never shown");

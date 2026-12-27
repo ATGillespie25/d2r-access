@@ -21,7 +21,7 @@ void Presses::Look(const Now& now, const Play::Requests& requests) {
 
 // `ours`: by the press under way. The act key's blow is no skill key's.
 void Presses::Given(Game& game, bool ours) {
-	gate_.Sent(now_.ms, game.CastMs());
+	gate_.Sent(game.SentAt(), game.CastMs());
 	restore_.Cast(now_.ms);
 	if (!ours) return;
 	game.Counted();

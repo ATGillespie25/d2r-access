@@ -26,7 +26,7 @@ inline constexpr uint64_t FreeMs = 2000;  // a cast waits this long for the char
 // thing wanted. As long as a hand is waited for, so by then the game has answered the first press or refused it.
 inline constexpr uint64_t QueueMs = SkillCastPlan::HandMs;
 inline constexpr uint64_t DryMs = 1000;   // a held key repeats this long with nothing to show for it, as ActOutcome::RefusedMs
-inline constexpr uint64_t SentMs = 500;   // and only while it repeats: twice what lies between two casts or blows
+inline constexpr uint64_t SentMs = 500;   // and only while it repeats: more than lies between two orders the game refuses (CastGate::UnseenMs)
 
 // What an update reads once.
 struct Now {
@@ -78,6 +78,7 @@ public:
 	virtual void Release() = 0;     // the key of the fight came up
 	virtual uint64_t Strikes() = 0; // how many blows and casts were given outside of Give
 	virtual uint64_t CastMs() = 0;  // how long the cast or blow given last takes, 0 when that is not known
+	virtual uint64_t SentAt() = 0;  // and when it went out
 	virtual void Counted() = 0;     // a press has cast
 	virtual unsigned Refusals() = 0; // how many times the player heard "Refused" for a cast that did not show
 	virtual bool TakeStill() = 0;    // the same of a hop, once

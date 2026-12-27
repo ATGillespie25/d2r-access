@@ -494,7 +494,8 @@ void Tick(const D2RL::PluginContext* context) {
 	if (SteerService::Ordered()) g_stepping = false;
 	SteerService::Take(state, SkillKeyService::Busy(), now);
 	MovementService::WalkOn(state, now);
-	if (!MovementService::Due(now)) return;
+	const bool free = !SkillKeyService::Busy();
+	if (!MovementService::Due(now, free && CombatService::Waits())) return;
 	switch (MovementService::CurrentMode()) {
 	case Mode::Walk:
 	case Mode::Interact:
@@ -504,7 +505,7 @@ void Tick(const D2RL::PluginContext* context) {
 	case Mode::Approach: if (const auto enemy = MovementService::Walk(state, now)) CombatService::Strike(*enemy, false, true, now); break;
 	case Mode::Fight:
 		// The act key's blow is of the left hand's own skill.
-		if (!CombatService::StrikingOwn() || !SkillKeyService::Owes(Hand::Left)) CombatService::Fight(context, state, now);
+		if (!CombatService::StrikingOwn() || !SkillKeyService::Owes(Hand::Left)) CombatService::Fight(context, state, free, now);
 		break;
 	case Mode::Steer:   SteerService::Look(state, now); break;
 	case Mode::Idle:    break;

@@ -618,11 +618,11 @@ void Lend(Mode mode) {
 void StartFight() { Lend(Mode::Fight); }
 void StartSteer() { Lend(Mode::Steer); }
 
-bool Due(uint64_t now) {
+bool Due(uint64_t now, bool early) {
 	if (g_mode == Mode::Idle || now + ActMs < g_nextAct + EarlyMs) return false;
 	const auto body = NativeActions::ReadMoveState();
 	// Between two looks one comes early for a walk that has arrived.
-	if (now < g_nextAct && !(body.read && g_walk.Reached(PlaceOf(body)))) return false;
+	if (now < g_nextAct && !early && !(body.read && g_walk.Reached(PlaceOf(body)))) return false;
 	g_nextAct = now + ActMs;
 	// The death screen speaks for a player who died on the way.
 	if (!body.read || ActOutcome::BodyOf(body.mode) != ActOutcome::Body::Down) return true;

@@ -33,8 +33,8 @@ void StartFight();
 void StartSteer(); // the same for a key that walks while held: SteerService's
 // What the character is about, told at every update: an order the game drops mid-blow is none the ground refused.
 void Attend(SteerHold::Body body, uint64_t now);
-// Whether what is under way looks again in this update. Ends it when the player has died.
-bool Due(uint64_t now);
+// Whether what is under way looks again in this update, `early` before its turn. Ends it when the player has died.
+bool Due(uint64_t now, bool early);
 // False, and said, when the game's own commands are not available.
 bool Ready();
 // Whether an arrow pressed after it ends what is under way and steps instead: all but a fight whose key is held. A

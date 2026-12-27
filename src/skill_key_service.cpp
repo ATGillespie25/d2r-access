@@ -94,6 +94,7 @@ public:
 	void Release() override { CombatService::Release(state_, now_); }
 	uint64_t Strikes() override { return CombatService::Strikes(); }
 	uint64_t CastMs() override { return NativeActions::Skills().lengthMs; }
+	uint64_t SentAt() override { return NativeActions::Skills().at; }
 	void Counted() override { Tutorial::Post(Tutorial::Signal::SkillCast); }
 	unsigned Refusals() override { return ActWatch::Refusals(); }
 	bool TakeStill() override { return TeleportProbe::TakeStill(); }

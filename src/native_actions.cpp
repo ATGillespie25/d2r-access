@@ -108,6 +108,7 @@ uint64_t LengthOf(uintptr_t player) noexcept {
 	int16_t speed = 0;
 	if (sequence ? !Peek(player + UnitSequenceSpeed, animation.speed)
 		: !Peek(player + UnitFrame, animation.frame) || !Peek(player + UnitFrameSpeed, speed)) return 0;
+	animation.sequence = sequence != 0;
 	if (!sequence) animation.speed = speed;
 	return CastSign::LengthMs(animation);
 }
@@ -117,6 +118,7 @@ void Judge(uint32_t op, uintptr_t player, const CastSign::Around& before) noexce
 	const CastSign::Around after = LookAt(player);
 	const bool taken = CastSign::Taken(before, after), wasTaken = std::exchange(g_orders.last, taken);
 	g_orders.lengthMs = taken ? LengthOf(player) : 0;
+	g_orders.at = GetTickCount64();
 	g_orders.taken += taken;
 	g_orders.counted = before.count && after.count;
 	if (g_logging.load() && (taken || wasTaken))

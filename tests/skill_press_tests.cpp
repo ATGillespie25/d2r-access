@@ -17,7 +17,7 @@ using SkillCastPlan::NoSkill;
 
 namespace {
 constexpr int Attack = 0, FireBolt = 36, FrozenArmor = 40, CorpseExplosion = 74, Teleport = 54, Prayer = 99, Zeal = 106, Vigor = 115;
-constexpr uint64_t Step = 16, BlowMs = 300, StrikeMs = 400;
+constexpr uint64_t Step = 16, BlowMs = 300, ServerMs = 40;
 
 struct Played final : Game {
 	struct Sent { uint64_t arrives = 0; int slot = -1, skill = NoSkill; Hand hand = Hand::Left; };
@@ -45,7 +45,7 @@ struct Played final : Game {
 	uint64_t jitter = 0, last = 0;      // of the way to the server, whose order stays
 	std::mt19937* random = nullptr;
 	int wrong = 0;                      // casts that reached the server while the hand held another skill
-	uint64_t actingTill = 0, strikes = 0, nextStrike = 0;
+	uint64_t actingTill = 0, strikes = 0, sentAt = 0;
 	Mover mover = Mover::Nobody;
 	bool dead = false, struck = false, owed = false;
 	Cast fight;
@@ -85,6 +85,7 @@ struct Played final : Game {
 		return true;
 	}
 	void Order(const Cast& cast) {
+		sentAt = ms;
 		if (castMs && mana <= 0) return; // the client itself refuses it; elsewhere the count can't be read
 		casts.push_back(cast);
 		taken += castMs != 0;
@@ -106,6 +107,7 @@ struct Played final : Game {
 	void Release() override { if (struck) mover = Mover::Nobody; else owed = true; }
 	uint64_t Strikes() override { return strikes; }
 	uint64_t CastMs() override { return castMs; }
+	uint64_t SentAt() override { return sentAt; }
 	void Counted() override {}
 	unsigned Refusals() override { return refusals; }
 	bool TakeStill() override { return false; }
@@ -129,8 +131,10 @@ struct Played final : Game {
 			} else {
 				wrong += !SkillFacts::Same(server.Of(sent.hand), sent.skill);
 				if (castMs) {
-					if (sent.arrives < busyTill) { ++lost; continue; }
-					busyTill = sent.arrives + castMs;
+					// It acts in its own steps, and drops what comes before the last cast is over.
+					const uint64_t begins = (sent.arrives + ServerMs - 1) / ServerMs * ServerMs;
+					if (begins < busyTill) { ++lost; continue; }
+					busyTill = begins + castMs;
 					--mana;
 				} else if (mana > 0) { --mana; toClient.push_back({back, -1, true}); }
 			}
@@ -146,11 +150,10 @@ struct Played final : Game {
 		ms += Step;
 		Serve();
 		presses.Tick(*this, {.ms = ms, .hands = client, .acting = Acting(), .busy = Acting(), .dead = dead, .still = !Acting() && !walking, .heading = heading, .taken = taken}, requests);
-		if (mover == Mover::Fight && !Acting() && ms >= nextStrike) {
+		if (mover == Mover::Fight && !Acting() && !presses.Busy(strikes)) { // as CombatService::Fight is told
 			Order(fight);
 			++strikes;
 			Check(presses.Busy(strikes), "a blow just given holds the keys that walk, before the next update hears of it");
-			nextStrike = ms + StrikeMs;
 			struck = true;
 			if (owed) mover = Mover::Nobody;
 		}
@@ -346,6 +349,22 @@ void HardlyShown() {
 	}
 }
 
+// 2026-12-27: a held key gave an order every 400 ms for a cast of 520, and the server dropped two in five.
+void HeldCasts() {
+	for (const uint64_t length : {160, 280, 520, 800}) for (const bool shows : {true, false}) for (const Command key : {Command::Skill1, Command::Skill6}) {
+		Played game;
+		game.delay = 40;
+		game.castMs = length;
+		game.shows = shows;
+		game.Press(key);
+		game.Run(10000);
+		Check(game.lost == 0, "each order of a held key is a cast");
+		Check(game.casts.size() > 10000 / (std::max(length, key == Command::Skill1 ? 0 : RepeatMs) + CastGate::GrainMs + 3 * Step), "and they come as fast as the character casts");
+		game.requests.Up(key);
+		Check(game.Settled() && game.lost == 0, "to the last");
+	}
+}
+
 // What the stop key asks before it lets go of the target (keyboard_service.cpp).
 void SomethingToStop() {
 	for (const uint64_t delay : {100, 400}) {
@@ -486,6 +505,7 @@ int main() {
 	Directions();
 	TwoTaps();
 	HardlyShown();
+	HeldCasts();
 	SomethingToStop();
 	OutOfMana();
 	HeldThroughADeath();

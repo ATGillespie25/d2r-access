@@ -21,14 +21,17 @@ constexpr bool Taken(const Around& before, const Around& after) {
 }
 
 // An animation as the game keeps it, with 8 bits of fraction: frames in all, and how many go by in a step.
-struct Animation { int frame = 0, frames = 0, speed = 0; };
+struct Animation { int frame = 0, frames = 0, speed = 0; bool sequence = false; };
 inline constexpr uint64_t StepMs = 40;      // the game's logic runs at 25 steps a second
 inline constexpr uint64_t LongestMs = 1500; // Policy: anything longer is a misreading, and no key waits for it
-// 0 for one that makes no sense.
+// 0 for one that makes no sense. The game calls an animation over one step before its last frame is passed (0x34D650);
+// how it ends a sequence isn't known, so that keeps the step: an order too early is lost, one a step late is not.
 constexpr uint64_t LengthMs(const Animation& animation) {
 	if (animation.speed <= 0 || animation.frames <= animation.frame) return 0;
 	const uint64_t left = static_cast<uint64_t>(animation.frames - animation.frame), speed = static_cast<uint64_t>(animation.speed);
-	const uint64_t length = (left + speed - 1) / speed * StepMs;
+	uint64_t steps = (left + speed - 1) / speed;
+	if (!animation.sequence && steps > 1) --steps;
+	const uint64_t length = steps * StepMs;
 	return length <= LongestMs ? length : 0;
 }
 
