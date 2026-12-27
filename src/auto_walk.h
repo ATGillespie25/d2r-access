@@ -21,17 +21,20 @@ struct Settings {
 	double renew = 6;   // a new order once the player is this near the last one
 	uint64_t orderIntervalMs = 250; // orders are never given faster than this
 	// No ground covered for this long after an order is a stall; the order is
-	// given again, and after `stallOrders` of them in a row the walk is blocked.
+	// given again, and after `stallOrders` of them in a row the walk is blocked: 2 seconds in all, as long as a player
+	// is to wait for word of a walk that goes nowhere. The order given again is what has the markers beside the
+	// character looked for (WalkOrders::StuckMs), so it comes no sooner than that.
 	double stallDistance = 1;
-	uint64_t stallMs = 1200;
-	int stallOrders = 3;
+	uint64_t stallMs = 1000;
+	int stallOrders = 2;
 	// Moving round and round resets that count, so two more end the walk blocked
 	// (docs/keyboard-play.md, barricades):
-	// the player within `wanderRadius` of one spot for `wanderMs`; or the walk's
+	// the player within `wanderRadius` of one spot for `wanderMs`, and no nearer; or the walk's
 	// remaining steps not `headwaySteps` fewer for `headwayMs`, counted again when
 	// the route grows by `regrowSteps` (a wall newly seen). Zero ms turns one off.
 	double wanderRadius = 3;
-	uint64_t wanderMs = 6000;
+	uint64_t wanderMs = 2500;
+	double wanderSteps = 2; // nearer by this many steps of the path it is slow, and does not wander
 	double headwaySteps = 5;
 	uint64_t headwayMs = 8000;
 	double regrowSteps = 25;
@@ -76,6 +79,7 @@ private:
 	uint64_t lostMs_ = 0; // since when the character could not act; 0 while it can
 	int stalls_ = 0;
 	Position wanderFrom_{}; // the spot the player has not left by `wanderRadius` since `wanderMs_`
+	double wanderLeft_ = 0; // what was left to walk then
 	uint64_t wanderMs_ = 0, headwayMs_ = 0;
 	double headwayFrom_ = 0; // the remaining steps headway is counted from, since `headwayMs_`
 };

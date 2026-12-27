@@ -45,6 +45,7 @@ void Presses::Refuse(Game& game, int skill, const char* why) {
 // Two keys tapped quickly are two casts, in their order. A press with a direction is an escape, and waits only behind
 // itself: mashed, it must not begin anew each time.
 void Presses::Pressed(Game& game, const Play::HeldPress& key) {
+	++pressed_;
 	const bool again = press_.key.command == key.command && press_.key.Pointed();
 	if (Uncast() && (!key.Pointed() || again)) {
 		if (waiting_) game.Note(std::format("slot={} gives way to slot {} in the line", Play::SkillSlot(waiting_->key.command), Play::SkillSlot(key.command)));
@@ -141,7 +142,7 @@ bool Presses::LostItsWay() const {
 // Out of mana, say: repeats go out and the character only stands there. Of the first cast ActWatch tells, and of a hop
 // TeleportProbe, by where it landed.
 bool Presses::RunsDry() {
-	if (now_.acting || took_) press_.dry = 0;
+	if (now_.acting || took_ || !now_.counted) press_.dry = 0;
 	else if (now_.still && press_.given > 1 && now_.ms - press_.sent < SentMs) press_.dry += now_.ms - last_;
 	return press_.dry >= DryMs;
 }
@@ -250,7 +251,10 @@ void Presses::Tick(Game& game, const Now& now, Play::Requests& requests, int tri
 	if (now.dead) {
 		// A key held through a death must not begin a fight after it.
 		if (game.Has() == Mover::Fight || game.Has() == Mover::ActBlow) game.EndFight("the player died", false);
-		while (requests.TakeBegun(Play::SkillHolds)) {}
+		bool pressed = false;
+		while (requests.TakeBegun(Play::SkillHolds)) pressed = true;
+		if (pressed) game.Say(Word::Dead, NoSkill);
+		if (const int slot = Pending(); slot >= 0) game.Note(std::format("slot={} is not cast: the player died", slot));
 		Drop();
 		GiveBack(game, false);
 		return;

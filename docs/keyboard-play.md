@@ -721,7 +721,7 @@ keep their existing defaults.
 
 Retreat rejects diagonal corner squeezes and checks the whole native body.
 When a monster blocks an issued destination, the next permitted order can
-choose an open detour without waiting for the 1.2-second stall timeout. The
+choose an open detour without waiting for the one-second stall timeout. The
 250-ms order limit remains; actual game animation/hit recovery still controls
 when movement can occur. A completely surrounded body has no proved route.
 
@@ -1066,18 +1066,22 @@ circling or swinging about ten cells north and south (to the Barricaded Door at 
 - **A refused walk plans again** (`WalkObstacles::Refusals`): blamed are the cells on the line from
   the body to the last order, at most six past the body, only those a unit marks if any do, never
   the body's own; for an order within the body's reach, the two cells past it. They are shut for
-  the walks after, up to three plans before "blocked" is said, and forgotten when the cell's flags
+  the walks after. Each new plan is said, "Blocked, going round"; "Blocked" and the name ends the walk after three of them, or
+  at once when it is stuck a second time within 3 cells of the last (`src/walk_retry.h`). They are forgotten when the cell's flags
   change, after a minute, or in another level or game (48 kept at most).
 - **Stalls that circling does not defeat** (`AutoWalk::Settings`): blocked when the player stays
-  within 3 cells of one spot for 6 s, or when the walk's steps left (the remembered way's, or the
+  within 3 cells of one spot for 2.5 s and comes no 2 steps nearer, or when the walk's steps left (the remembered way's, or the
   route plus the straight line past a room waypoint) are not 5 fewer within 8 s; a route that grows
   by 25 starts that count again. A fight's closing in has no headway count.
+- **Standing still** ends a plan after 2 s: 1 s, the order given again, 1 s more. No shorter, since the markers beside the character
+  are taken off only once an order has gone unanswered for a second (`WalkOrders::StuckMs`). It was 3.6 s, and the spot above 6 s, without a measured
+  reason: on 2026-12-27 a walk to a cow said nothing for 13 s and went nowhere. The 8 s stay, because a way round a wall leads away at first.
 - A walk's logged cell flags (`walk: no move on`, `stuck:`) show the OBJECT bit (`0x0400`) on
   those cells.
 
 Log: `[keyboard] walk: blocked, no ground covered|wandering round one spot|no nearer, at x,y, last
 order x,y, N steps left (...)`, then `[keyboard] walk: refused toward x,y from x,y: N cells newly
-shut (M kept), planning again|nothing new to plan round`. Not tried live yet.
+shut (M kept), planning again|given up|nothing new to plan round`. The shorter times are not tried live yet.
 
 ## An item left in hand, said in play — 2026-12-05
 

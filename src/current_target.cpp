@@ -199,7 +199,8 @@ Aim Attack::Press(Holder& holder, Reading reading, const std::vector<CombatTarge
 			foe_ = *target;
 			aim.at = Find(ranked, target->entity);
 			if (aim.at) return aim;
-			if (ranked.empty()) {
+			// What the player pointed at is never swapped for another; what a key took by itself may be.
+			if (ranked.empty() || Deliberate(target->source)) {
 				aim.away = target->entity.name;
 				aim.awayId = target->entity.id;
 				return aim;

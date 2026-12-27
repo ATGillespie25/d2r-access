@@ -112,7 +112,9 @@ connection may only have been late.
   nothing. A panel, a change or its going is taken as success; else "Arrived, Waypoint" says what is sure.
 - **A scroll, key or quiver** taken with others in the game may have gone into the player's own stack or have been
   taken by another. Nothing is said, and the log says so.
-- **When the reading itself fails**, an item or an object is "Arrived", and a blow is silent.
+- **When the reading itself fails**, an item or an object is "Arrived", and a blow is silent. A blow is silent too when
+  the game's count of skill orders can't be read, since the other signs miss casts.
+- **Telekinesis at such a thing** never says "Arrived", since nobody went there: silent once the cast is out, else "Refused".
 - **With an item in hand** the game takes no click on the world: that hint is said, and nothing else.
 
 One thing can't be told apart: a chest or door another player opens within the same second counts as used.
@@ -126,10 +128,11 @@ answer, and `[speech] silent` lines with kind `outcome` each one held back.
 `CurrentTarget::Attack`, the same for every [skill key](skill-hotkeys.md) that fights and a
 [quick cast](skill-hotkeys.md#quick-cast):
 
-- Going down, the key takes the enemy chosen when it is on screen, without a word. Else it takes the
-  nearest on screen and names it. That one becomes the target unless something that is no enemy is: then the target
-  stays, and further presses at the same enemy don't name it again. With only the chosen one left, off
-  the screen: "Out of reach, Fallen".
+- Going down, the key takes the enemy chosen when it is on screen, without a word. One the player pointed at is never
+  swapped for another while it lives: off the screen it is "Out of reach, Fallen", whoever else is near.
+- With none chosen, or only one that an attack took by itself and that has left the screen, the key takes the nearest on
+  screen and names it. That one becomes the target unless something that is no enemy is: then the target
+  stays, and further presses at the same enemy don't name it again.
 - Held, it stays on its enemy. One that leaves the screen is not swapped for a nearer one: it is said
   once to be out of reach and struck again when it returns.
 - When it dies the death is said, and Ctrl+S `after-kill-nearest` decides the rest. On (as it

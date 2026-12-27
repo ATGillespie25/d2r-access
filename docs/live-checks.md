@@ -84,6 +84,11 @@ The log's `[act]` line after each gives the sign that was read. Report every "Re
 4. Talk to a townsperson, open the stash and take stairs: no outcome is spoken, only the conversation, the panel, the area.
 5. Touch a waypoint not lit before. Does its panel open by itself? If not, you hear "Arrived, Waypoint".
 6. Walk across an area border with F: only the new area's name. Take a teleport pad: "Teleported" alone.
+   Then stairs and back at once: F again as soon as the new area is named. "Waiting" and the name, and within 3 seconds you go, without another
+   press. Again with an arrow, End or a portal that closes meanwhile. The log: `[way-out] ...: kept for N ms`, then `the wait is over`.
+   Hold F down until the new area is named, let go, and press it again: it must work. The log should have `[keys] act went down and the loader
+   reported nothing for 50 ms: taken all the same`. A press that does nothing and leaves no line is a bug. Is there ever such a line for a key you only typed?
+   Walk with F at something behind an animal or a barrel: about two seconds after you stop you hear "Blocked, going round" or "Blocked" and the name.
 7. Strike a monster with F: no "Refused" while blows land. Without mana for the skill: "Refused".
 8. As a guest on a slow connection, repeat 1, 3 and 4. A "Refused" followed by "Used" or "Picked up" means that a second is
    too short there.
@@ -174,8 +179,11 @@ Use a character with an attack spell, and a Paladin with an aura for 5 to 7. Tur
 14. As a guest in a friend's game, repeat 2, 5 and 9. If "Refused" is said though the cast came, the connection is slower than our half second.
 15. **Skills with a target of their own.** Telekinesis at a chest, a potion and an enemy chosen with the scanner; Taunt with nothing chosen; Iron Golem at a
     metal item on the ground; Enchant with a friend chosen, and with none. Each acts on what was chosen, or says why not.
+    Telekinesis says "Picked up", "Used" or "Refused" with the thing's name; a kill by it is "Dead". A ring it can't take is "Refused".
     Telekinesis at a town portal and at stairs: "Refused" and the name, and nobody goes anywhere. At a waypoint its menu opens.
-16. **Click a skill** in Alt+S's list with A, with the command log on (`access-actions log on`): the number of the `game command` line would let us give
+16. **An order after a tap.** Tap a skill and at once F at a chest; then Shift+Home; then Ctrl+R. The first two cast, then go. Ctrl+R goes at once. The log has
+    `[keyboard] act: after the skill key before it`, or `[speech] silent, replaced, skill key: ...` for a tap that gave way.
+17. **Click a skill** in Alt+S's list with A, with the command log on (`access-actions log on`): the number of the `game command` line would let us give
     back a skill that is on no key.
 
 ## Directions are the arrow keys

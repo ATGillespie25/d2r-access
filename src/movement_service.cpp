@@ -24,7 +24,7 @@
 #include "target_service.h"
 #include "walk_leg.h"
 #include "walk_orders.h"
-#include "warp_guard.h"
+#include "way_out.h"
 #include "zone_transitions.h"
 
 #include <windows.h>
@@ -50,7 +50,6 @@ using Play::Look;
 using Play::Margin;
 using Play::ReadingOf;
 using Play::SayAbsent;
-using Play::SayRefused;
 using Play::Scene;
 using Play::Steps;
 using Play::TargetNow;
@@ -62,6 +61,7 @@ using WalkLeg::Progress;
 
 // Policy, not game constants. Distances are collision subtiles.
 constexpr uint64_t ActMs = 200;       // how often a walk, a fight or a retreat looks again
+constexpr uint64_t EarlyMs = 50;      // and at the thing already no sooner than this after the last look
 constexpr uint64_t UnreadMs = 2000;   // a walk that cannot read the world for this long is over
 constexpr double CrossBy = 5;         // how far past an area border's crossing a walk goes on
 
@@ -182,6 +182,7 @@ constexpr uint64_t SentGapMs = 250;     // two reads no farther apart than this.
 constexpr double SentFar = 4;           // ...and farther apart than this are a pad's jump: running covers 1.4 cells in 0.1 s
 struct PadUse { bool active = false; uint64_t session = 0, since = 0, lastAt = 0; int level = 0; LevelRoute::Pad pad; Position last; };
 PadUse g_padUse;
+Position PlaceOf(const NativeActions::MoveState& move) { return {move.x / 65536.0, move.y / 65536.0}; } // 16 bits of fraction
 void WatchPad(const Lifecycle& state, const Entity& pad, Position player, uint64_t now) {
 	g_padUse = {true, state.session, now, now, state.level, LevelMemory::PadOf(pad), player};
 }
@@ -197,7 +198,7 @@ void Sent(const Lifecycle& state, uint64_t now) {
 	}
 	const auto move = NativeActions::ReadMoveState();
 	if (!move.read) return;
-	const Position at{move.x / 65536.0, move.y / 65536.0};
+	const Position at = PlaceOf(move);
 	const bool jumped = now - g_padUse.lastAt <= SentGapMs && Distance(at, g_padUse.last) > SentFar;
 	g_padUse.last = at;
 	g_padUse.lastAt = now;
@@ -385,26 +386,17 @@ void WalkOn(const Lifecycle& state, uint64_t now) {
 }
 
 namespace {
-// When a way out was last used (WarpGuard).
-std::atomic<uint64_t> g_warpUsedMs{0};
-bool WarpBusy(const Lifecycle& state, const Entity& target, uint64_t now) {
-	return CurrentTarget::Warps(target) && WarpGuard::Busy(now, g_warpUsedMs.load(), state.levelChangedMs);
-}
 // The game's use of what was walked to; what comes of it is ActWatch's to tell. A second way out while
-// the first is being taken is not sent.
+// the first is being taken is not sent, but kept.
 void UseTarget(const Lifecycle& state, uint64_t now) {
 	if (!CurrentTarget::Usable(g_target)) return;
-	if (WarpBusy(state, g_target, now)) {
-		AsyncLog::InfoF(g_context, "[keyboard] %s not used: a way out is still being taken", g_target.name.c_str());
-		SayRefused(g_target);
-		return;
-	}
+	if (WayOut::Busy(state, g_target, now)) return WayOut::Keep(state, g_target, now);
 	const bool holding = HandNotice::Holding(g_context);
 	if (!NativeActions::Interact(static_cast<Unit>(g_target.unit), g_target.id)) ScreenReader::Speak(Strings::Current().actionsUnavailable, true);
 	// The game takes no click with an item in hand: that is the answer, and "Refused" would cut it off.
 	else if (holding) HandNotice::Say(g_context, true, "on use");
 	else {
-		if (CurrentTarget::Warps(g_target)) g_warpUsedMs = now;
+		if (CurrentTarget::Warps(g_target)) WayOut::Used(now);
 		ActWatch::Start(state, g_target, now);
 	}
 }
@@ -516,7 +508,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		}
 		break;
 	case Progress::Blocked:
-		if (g_walk.Reroute(scene, now)) break;
+		if (g_walk.Reroute(scene, now)) { ScreenReader::Speak(strings.walkGoingRound, true); break; }
 		if (g_mode == Mode::Explore) {
 			// This room cannot be got into from here; the next ask tries another.
 			g_refused.push_back(g_target.placeId);
@@ -539,10 +531,9 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 // ---- the act key ----
 
 void Use(const Lifecycle& state, const Entity target, bool reachable) {
-	if (WarpBusy(state, target, GetTickCount64())) {
-		AsyncLog::InfoF(g_context, "[keyboard] use: %s left alone, a way out is still being taken", target.name.c_str());
-		if (!ActWatch::Owes()) SayRefused(target); // else the first use's answer is still to come, for both
-		return;
+	if (const uint64_t now = GetTickCount64(); WayOut::Busy(state, target, now)) {
+		if (g_mode != Mode::Idle && g_mode != Mode::Steer) End("a way out is to be taken", true);
+		return WayOut::Keep(state, target, now);
 	}
 	if (reachable) Head(target, Mode::Interact, "use", target);
 	else if (!SetOut(state, target, Mode::Interact, "use target", true)) return;
@@ -628,10 +619,12 @@ void StartFight() { Lend(Mode::Fight); }
 void StartSteer() { Lend(Mode::Steer); }
 
 bool Due(uint64_t now) {
-	if (g_mode == Mode::Idle || now < g_nextAct) return false;
+	if (g_mode == Mode::Idle || now + ActMs < g_nextAct + EarlyMs) return false;
+	const auto body = NativeActions::ReadMoveState();
+	// Between two looks one comes early for a walk that has arrived.
+	if (now < g_nextAct && !(body.read && g_walk.Reached(PlaceOf(body)))) return false;
 	g_nextAct = now + ActMs;
 	// The death screen speaks for a player who died on the way.
-	const auto body = NativeActions::ReadMoveState();
 	if (!body.read || ActOutcome::BodyOf(body.mode) != ActOutcome::Body::Down) return true;
 	End("the player died", false);
 	return false;
@@ -644,8 +637,6 @@ void EnterLevel() {
 	g_nextSweep = 0;
 	g_padUse.active = false;
 }
-
-void ForgetWarp() { g_warpUsedMs = 0; }
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }
 

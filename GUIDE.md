@@ -139,7 +139,7 @@ what it held. Teleport and leaps go the way of the arrow key you hold, or away f
 toward what you chose. What you hold as you press counts, even if you let go at once. With S they land clear of the enemies
 the mod knows of, if there is such a place.
 
-Two skill keys tapped quickly are both cast, one after the other. If a key you hold stops casting, because your mana is gone
+Two skill keys tapped quickly are both cast, one after the other. F or Shift+Home pressed right after a skill key waits for the cast. If a key you hold stops casting, because your mana is gone
 for example, you hear "Refused" once, and pressing it again tries again. Telekinesis is used on what you chose: an enemy, a
 chest, an item or a waypoint. It is "Refused" on a portal or stairs; press F for those.
 
@@ -153,6 +153,8 @@ You hear one of these, usually followed by the name of the thing.
 | Arrived | you are there, and the mod can't tell more |
 | Gone, Dead | someone else took it, it left, or it died |
 | Blocked | something stands in the way |
+| Blocked, going round | something stands in the way, and another way is being tried |
+| Waiting | you have only just changed areas; the stairs or portal is taken in a moment, by itself |
 | No known way | no way there leads over ground you know |
 | Out of reach | it can't be reached from here |
 | Refused | the game didn't do it, for example because your inventory is full or your mana is too low |

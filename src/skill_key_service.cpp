@@ -25,6 +25,7 @@
 #include <atomic>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace D2RAccess::SkillKeyService {
 namespace {
@@ -42,6 +43,7 @@ std::atomic<int> g_try{-1};
 SkillPress::Presses g_presses;
 uint64_t g_session = 0;
 bool g_secondSet = false;
+uint64_t g_told = 0; // the presses TookPress has told of
 
 // The presses' view of the game, for one update.
 class Game final : public SkillPress::Game {
@@ -109,6 +111,7 @@ public:
 			// An aura lost in a fight is one the party stands without.
 			if (SkillFacts::IsAura(skill)) ScreenReader::Tell(Format(strings.auraOff, NativeSkillBar::SkillName(skill).c_str()), {"fight", {0}});
 			break;
+		case Word::Dead: ScreenReader::Speak(strings.unavailable, true); break;
 		}
 	}
 	void Note(const std::string& line) override { AsyncLog::InfoF(g_context, "[skill-key] %s", line.c_str()); }
@@ -124,8 +127,9 @@ SkillPress::Now Look(const Lifecycle& state, Position heading, uint64_t now) {
 		g_session = state.session;
 	}
 	g_secondSet = NativeWeaponSet::SecondSet().value_or(g_secondSet);
+	const auto orders = NativeActions::Skills();
 	SkillPress::Now read{.ms = now, .hands = {NativeActions::SelectedSkill(Hand::Left), NativeActions::SelectedSkill(Hand::Right)},
-		.secondSet = g_secondSet, .heading = heading, .taken = NativeActions::Skills().taken};
+		.secondSet = g_secondSet, .heading = heading, .taken = orders.taken, .counted = orders.counted};
 	if (const auto body = NativeActions::ReadMoveState(); body.read) {
 		read.acting = GroundItemLayout::Acts(body.mode);
 		read.busy = GroundItemLayout::Busy(body.mode);
@@ -143,7 +147,11 @@ void Clear() noexcept {
 	g_presses.Clear();
 }
 
-void Drop() { g_presses.Drop(); }
+void Drop(const char* reason) {
+	if (const int slot = g_presses.Pending(); slot >= 0)
+		ScreenReader::Withhold(NativeSkillBar::SkillName(NativeSkillBar::KeyboardSkill(slot).value_or(NoSkill)), "skill key", reason);
+	g_presses.Drop();
+}
 
 void Tick(const Lifecycle& state, Play::Requests& requests, Position heading, uint64_t now) {
 	Game game(state, now);
@@ -152,8 +160,9 @@ void Tick(const Lifecycle& state, Play::Requests& requests, Position heading, ui
 }
 
 void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
-	while (requests.TakeBegun(Play::SkillHolds)) {}
-	Drop();
+	while (const auto begun = requests.TakeBegun(Play::SkillHolds))
+		AsyncLog::InfoF(g_context, "[skill-key] slot=%d pressed as play ended: not cast", Play::SkillSlot(begun->command));
+	Drop("player took over");
 	if (!state.ready) return;
 	const auto hand = KeyboardService::SkillListOpen() ? NativeSkillHand::Chosen() : NativeSkillHand::Hand::None;
 	std::optional<Hand> listed;
@@ -164,6 +173,11 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 
 bool Busy() { return g_presses.Busy(CombatService::Strikes()); }
 bool Idle() { return g_presses.Idle(); }
+bool Pending() { return g_presses.Pending() >= 0; }
+bool TookPress() {
+	const uint64_t told = std::exchange(g_told, g_presses.Taken());
+	return g_told > told;
+}
 bool Owes(Hand hand) { return NativeSkillHotkeys::CanSelect() && g_presses.Owes(hand); }
 void Chosen(int skill) { g_presses.Chosen(skill); }
 void Try(int slot) { g_try = slot; }

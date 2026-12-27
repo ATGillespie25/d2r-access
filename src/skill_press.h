@@ -37,6 +37,7 @@ struct Now {
 	bool still = false;                              // standing with nothing to do: neither walking nor being hit
 	Position heading{};                              // the world way the held arrows point, zero for none
 	uint64_t taken = 0;                              // how many skill orders the game has taken so far
+	bool counted = true;                             // that could be read: else none taken proves nothing
 };
 
 // Who has the character.
@@ -54,6 +55,7 @@ enum class Word : uint8_t {
 	NotTaken,  // the game's own call is not to be had
 	Aura,      // the aura a key switched to
 	Lost,      // the skill a hand was not given back
+	Dead,      // pressed while the character is dead
 };
 
 struct Cast {
@@ -99,6 +101,13 @@ public:
 	bool Busy(uint64_t strikes) const { return gate_.Shut() || phase_ == Phase::Repeating || seen_.value_or(strikes) != strikes; }
 	// No press is under way, none is waiting its turn: the stop key has nothing of theirs to stop.
 	bool Idle() const { return phase_ == Phase::Idle && !waiting_; }
+	// The slot of a press that has yet to cast and is not walking up to an enemy, one in the line included; -1 for none.
+	int Pending() const {
+		if (waiting_) return Play::SkillSlot(waiting_->key.command);
+		return Uncast() && phase_ != Phase::Fighting ? press_.slot : -1;
+	}
+	// How many presses were taken so far.
+	uint64_t Taken() const { return pressed_; }
 	bool Owes(Hand hand) const { return restore_.Owes(now_.secondSet, hand); }
 	void Chosen(int skill) { restore_.Chosen(now_.secondSet, skill); }
 
@@ -152,6 +161,7 @@ private:
 	Phase phase_ = Phase::Idle;
 	Press press_;
 	std::optional<Waiting> waiting_;
+	uint64_t pressed_ = 0;
 	Now now_;
 	uint64_t last_ = 0;            // the update before this one
 	bool took_ = false;            // the game has taken a skill order since that one

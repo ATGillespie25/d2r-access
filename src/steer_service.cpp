@@ -57,6 +57,7 @@ uint64_t g_tryUntil = 0;
 Hold g_hold; // who has the character, what was said, what is owed
 SteerKeys::ArrowGate g_gate;
 DirectionFrame::Arrows g_arrows;
+bool g_pressed = false; // one of the keys, not told by TookPress yet
 uint64_t g_nextStep = 0, g_nextBeside = 0; // an arrow's next order, and its next look for markers beside the character
 Position g_pushing{};      // the way a held arrow found no step at its last look; zero when it found one
 
@@ -174,7 +175,8 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
 	case Progress::Blocked:
-		if (!g_walk.Reroute(scene, now)) Over(Format(strings.walkBlocked, Play::NameOf(goal).c_str()));
+		if (g_walk.Reroute(scene, now)) ScreenReader::Speak(strings.walkGoingRound, true);
+		else Over(Format(strings.walkBlocked, Play::NameOf(goal).c_str()));
 		break;
 	case Progress::NoRoute:    NoWay(state, scene, goal, border); break;
 	case Progress::NotTaken:   Over(strings.actionsUnavailable); break;
@@ -346,6 +348,7 @@ bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool in
 	SteerKeys::Held::Keys pressed{.toward = requests.TakeBegun(Command::Toward), .away = requests.TakeBegun(Command::Away)};
 	if (!inPlay) {
 		g_arrows = {};
+		g_pressed = false;
 		// Else the character runs on to the last order, blind to what is there, behind the menu.
 		if (g_hold.Leave(MovementService::CurrentMode() == Mode::Steer)) (void)NativeActions::Halt();
 		return false;
@@ -361,6 +364,7 @@ bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool in
 	pressed.arrows = down.arrows && ((arrows.up && !g_arrows.up) || (arrows.right && !g_arrows.right)
 		|| (arrows.down && !g_arrows.down) || (arrows.left && !g_arrows.left));
 	g_arrows = arrows;
+	g_pressed = g_pressed || pressed.toward || pressed.away || pressed.arrows;
 	return g_hold.Update(down, pressed) == Key::Arrows;
 }
 
@@ -373,7 +377,8 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 		.ms = now, .session = state.session, .level = state.level});
 	// Whoever walks: whatever was ordered is lost to a blow, however short.
 	g_walk.Attend(body, now);
-	MovementService::Attend(body, now);
+	// A cast hardly shows on the character (cast_sign.h), and an order given in the middle of one is lost just the same.
+	MovementService::Attend(casting ? SteerHold::Body::Busy : body, now);
 	CombatService::Attend(body, now);
 	if (g_hold.Busy()) {
 		g_walker.Lose(now);
@@ -406,6 +411,8 @@ void Look(const Lifecycle& state, uint64_t now) {
 	if (g_hold.Doing() == Key::Toward) Toward(state, now);
 	else if (g_hold.Doing() == Key::Away) Away(state, now);
 }
+
+bool TookPress() { return std::exchange(g_pressed, false); }
 
 void Drop() {
 	g_hold.Drop();

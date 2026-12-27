@@ -15,8 +15,6 @@ using Play::Margin;
 using Play::Steps;
 using Radar::Position;
 
-constexpr int MaxReroutes = 3; // Policy: how often a refused walk plans again before it is said to be blocked
-
 const D2RL::PluginContext* g_context = nullptr;
 
 // The way to a thing the loaded floor does not reach, over what the game has
@@ -58,6 +56,7 @@ bool Walk::Led(const Lifecycle& state, const Scene& scene, const Entity& target,
 
 Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now) {
+	goal_.reset();
 	if (body_ == SteerHold::Body::Busy) return Progress::Going;
 	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
 	const int margin = Margin(target);
@@ -111,6 +110,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		orderFrom_ = scene.world.player;
 		if (!WalkOrders::Order(state, scene.world, step.order, now)) return Progress::NotTaken;
 	}
+	goal_ = Goal{target.position, reach};
 	return Progress::Going;
 }
 
@@ -133,21 +133,22 @@ bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& target, dou
 }
 
 bool Walk::Reroute(const Scene& scene, uint64_t now) {
-	if (reroutes_ >= MaxReroutes || !walker_.Ordered()) return false;
+	if (!walker_.Ordered()) return false;
 	const auto order = walker_.LastOrder();
 	const size_t added = LevelMemory::NoteRefusal(scene.world, order, now);
+	const bool again = added && retries_.Again(scene.world.player);
 	AsyncLog::InfoF(g_context, "[keyboard] walk: refused toward %.0f,%.0f from %.0f,%.0f: %zu cells newly shut (%zu kept), %s",
 		order.x, order.y, scene.world.player.x, scene.world.player.y, added, LevelMemory::Refusals(),
-		added ? "planning again" : "nothing new to plan round");
-	if (!added) return false;
-	++reroutes_;
+		again ? "planning again" : added ? "given up" : "nothing new to plan round");
+	if (!again) return false;
 	walker_.Start();
 	return true;
 }
 
 void Walk::Stop() noexcept {
 	walker_.Stop();
-	reroutes_ = 0;
+	retries_ = {};
+	goal_.reset();
 }
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }

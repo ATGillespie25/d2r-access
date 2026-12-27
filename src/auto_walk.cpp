@@ -64,8 +64,10 @@ Step Walker::Tick(const Radar::World& world, const std::vector<Position>& path, 
 		anchorMs_ = now;
 	}
 	const double left = remaining >= 0 ? remaining : static_cast<double>(path.size());
-	if (!ordered_ || Distance(world.player, wanderFrom_) > settings.wanderRadius) {
+	if (!ordered_ || Distance(world.player, wanderFrom_) > settings.wanderRadius || left <= wanderLeft_ - settings.wanderSteps
+		|| left >= wanderLeft_ + settings.regrowSteps) {
 		wanderFrom_ = world.player;
+		wanderLeft_ = left;
 		wanderMs_ = now;
 	}
 	if (!ordered_ || left <= headwayFrom_ - settings.headwaySteps || left >= headwayFrom_ + settings.regrowSteps) {

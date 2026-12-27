@@ -128,9 +128,10 @@ namespace {
 // The order is "refused" while it is given again and again from the same
 // cell: a second tap of the same arrow, seconds after the first, is not that.
 // A walk gives a far order again only when it has stalled (AutoWalk stallMs,
-// 1200), so the gap that still counts as "again and again" is longer than that.
+// 1000), so the gap that still counts as "again and again" is longer than that.
 constexpr uint64_t OrderGapMs = 2000;
 static_assert(OrderGapMs > AutoWalk::Settings{}.stallMs, "a stalled walk's repeated order must still count as the same refusal");
+static_assert(AutoWalk::Settings{}.stallMs >= StuckMs, "and comes when the markers beside the character are due to be looked for");
 uint64_t g_moveLast = 0;
 }
 

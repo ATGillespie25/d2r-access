@@ -300,6 +300,7 @@ add_library(d2r-access SHARED
 	src/skill_assign_service.cpp
 	src/skill_list_hand.cpp
 	src/typing_guard.cpp
+	src/key_watch.cpp
 	src/keyboard_console.cpp
 	src/teleport_probe.cpp
 	src/jump_service.cpp
@@ -313,6 +314,7 @@ add_library(d2r-access SHARED
 	src/walk_orders.cpp
 	src/carried_walk.cpp
 	src/movement_service.cpp
+	src/way_out.cpp
 	src/combat_service.cpp
 	src/level_memory.cpp
 	src/play_scene.cpp
@@ -889,6 +891,8 @@ if(BUILD_TESTING)
 	# A way out D used is not used again until the level change has settled.
 	d2r_test(warp-guard-tests tests/warp_guard_tests.cpp)
 	add_test(NAME warp-guard COMMAND warp-guard-tests)
+	d2r_test(kept-press-tests tests/kept_press_tests.cpp)
+	add_test(NAME kept-press COMMAND kept-press-tests)
 	d2r_test(menu-cursor-tests tests/menu_cursor_tests.cpp src/menu_cursor.cpp src/grid_jump.cpp)
 	add_test(NAME menu-cursor COMMAND menu-cursor-tests)
 	d2r_test(ui-canvas-tests tests/ui_canvas_tests.cpp)
@@ -938,6 +942,11 @@ if(BUILD_TESTING)
 	d2r_test(skill-press-tests tests/skill_press_tests.cpp src/skill_press.cpp src/hand_restore.cpp src/skill_cast_plan.cpp src/play_requests.cpp)
 	target_link_libraries(skill-press-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME skill-press COMMAND skill-press-tests)
+	d2r_test(order-turn-tests tests/order_turn_tests.cpp)
+	target_link_libraries(order-turn-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME order-turn COMMAND order-turn-tests)
+	d2r_test(missed-press-tests tests/missed_press_tests.cpp)
+	add_test(NAME missed-press COMMAND missed-press-tests)
 	d2r_test(skill-turns-tests tests/skill_turns_tests.cpp src/play_requests.cpp)
 	add_test(NAME skill-turns COMMAND skill-turns-tests)
 	d2r_test(skill-assign-tests tests/skill_assign_tests.cpp src/skill_assign.cpp)

@@ -252,6 +252,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `service_keys` | The default keys of the services that answer their own, so that a test sees two that clash |
 | `tutorial_keys` | Every key the tutorial names, with the command it stands for; the texts hold tokens, and a test holds the table to the two above ([tutorial](tutorial.md#the-keys-it-names)) |
 | `typing_guard` | Whether the player is typing in play ([while a text is typed](keyboard-keys.md#while-a-text-is-typed)) |
+| `key_watch`, `missed_press` | The state of each key as the keyboard has it, to find a press the loader swallowed ([why](keyboard-keys.md#a-press-the-loader-swallows)); `missed_press` is pure |
 | `keyboard_service` | Carrying out what `Resolve` answers, the tick order of keyboard play, the weapon swap, the game and level the player is in |
 | `current_target`, `target_service` | The one thing chosen, whatever key chose it, and what becomes of it ([the current target](current-target.md)) |
 | `jump` | The jump keys' order: which things a key is for, what was heard, on, back and the ends. Pure |
@@ -260,17 +261,20 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `act_service` | Nothing: what the act key does with the target, by what that is, and the nearest usable thing without one |
 | `act_outcome` | What counts as an order carried out, refused or taken over, for each kind of thing ([what came of it](current-target.md#what-came-of-it)). Pure |
 | `act_watch` | The one order last given to the game, until its outcome is said or it is replaced |
+| `way_out`, `kept_press` | When a way out was last used, and the one press of F kept until the next may be ([twice](keyboard-actions.md#a-way-out-used-twice-2026-12-13)); `kept_press` is pure |
 | `movement_service` | What the character is doing (`Mode`): walking to the target, using, into unexplored ground, retreating, taking pads |
 | `steer_service`, `steer_keys` | The keys that walk while held, the arrows, W and S: which of them has the character, the walk toward the target and the walk away. `steer_keys` is pure |
 | `steer_hold` | What a held W or S keeps between updates: who has the character, what was said, what is owed, and when it resumes. Pure |
 | `back_away` | Where S goes, which enemies count, and what keeps the choice steady ([toward and away](back-away.md)). Pure |
 | `walk_leg` | One walk to a thing, a leg at a time, past the loaded floor too: shared by the walks and by W |
+| `walk_retry` | Whether a walk that is stuck is planned again or given up. Pure |
 | `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
 | `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, the one blow of F or a tap, the quick cast's aim |
 | `skill_key_service` | What the skill key pressed last is at, from choosing its skill to its last cast, and giving the hand back ([skill keys](skill-hotkeys.md)) |
 | `skill_press` | What a press goes through, from its skill into a hand to the hand given back, and the rules between the modules below. Pure: it reaches the game through its `Game` |
 | `hold_stack`, `skill_turns`, `skill_cast_plan`, `cast_gate`, `hand_restore` | Its decisions: which held key is on, when the hand holds the skill, when a cast is over, what goes back into the hand. Pure |
+| `order_turn` | An order pressed right after a tap: waits for its cast, goes, or gives way. Pure |
 | `skill_facts`, `skill_aim` | Which skills are auras, go to the ground or move the player, and where a cast goes. Pure |
 | `cast_service` | Nothing: one cast that needs no fight, a hop, a corpse skill or a buff |
 | `kill_watch`, `kill_notice` | The enemy last struck, until its death is said; `kill_watch` is pure |

@@ -216,7 +216,14 @@ int main() {
 		Press(attack, holder, {Enemy(2, 45, "Zombie")}, p);
 		Check(!p.aim.at && p.aim.away == "Zombie", "a press with only an enemy off the screen says so");
 		Press(attack, holder, {three[0], Enemy(2, 45, "Zombie")}, p);
-		Check(p.aim.at && p.aim.at->entity.id == 1 && p.aim.chosen, "a press with another on screen takes that one, named");
+		Check(!p.aim.at && p.aim.away == "Zombie" && holder.Get()->entity.id == 2, "and with another on screen too: the one chosen is not swapped for it");
+		Hold(attack, holder, {three[0], Enemy(2, 45, "Zombie")}, p);
+		Check(!p.aim.at && p.aim.away == "Zombie", "nor while the key is held");
+		Press(attack, holder, three, p);
+		Check(p.aim.at && p.aim.at->entity.id == 2 && !p.aim.chosen, "back on screen it is the one attacked");
+		auto took = With(three[1], Source::Fight);
+		Press(attack, took, {three[0], Enemy(2, 45, "Zombie")}, p);
+		Check(p.aim.at && p.aim.at->entity.id == 1 && p.aim.chosen, "one an attack took by itself gives way to the nearest, named");
 	}
 	{
 		// What the words of a hold do: the answer to its press cuts in, the rest waits.

@@ -13,6 +13,8 @@ int main() {
 	Check(Busy(2000 + WarpGuard::SettleMs - 1, 1000, 2000), "just arrived: the way back waits for the level to settle");
 	Check(!Busy(2000 + WarpGuard::SettleMs, 1000, 2000), "settled: the way back can be taken");
 	Check(Busy(5200, 5000, 500), "a level change from before the use does not free it");
+	Check(WarpGuard::Left(2500, 1000, 2000) == WarpGuard::SettleMs - 500 && WarpGuard::Left(1300, 1000, 0) == WarpGuard::WaitMs - 300 && WarpGuard::Left(1300, 0, 0) == 0,
+		"how long is left");
 	Passed();
 	return 0;
 }

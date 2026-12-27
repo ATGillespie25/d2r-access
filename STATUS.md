@@ -27,18 +27,13 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 1. **First run:** done 2026-12-27. The licence is validated, the game's code is dumped, PRISM takes under 1 ms a call.
 2. **[The trial of the game's own quick cast and click](docs/native-click-trial.md):** done 2026-12-27. Our skill keys, walk
    and portal lockout stay.
-3. **Live bugs:** ten are fixed here and being checked in the game. The next ones, and the first two known issues, are being
-   fixed on `live-acting` and `live-speech`.
+3. **Live bugs:** all that the first runs found are fixed here. The first ten are being checked in the game, the rest come after.
 4. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
 5. **[Architecture review](docs/architecture-review.md)** and rework, once 4 holds up in real play.
 
 ## Known issues
 
-- A skill tap still waiting to be cast silently cancels a later Ctrl+R, F or Shift+Home, and Telekinesis on an item or
-  enemy never says what came of it. Being fixed.
-- The hook on the game's quick cast lets a C++ exception out (`ObserveQuick`, `src/native_skill_hotkeys.cpp`). Unlikely;
-  needs a catch.
 - The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated.

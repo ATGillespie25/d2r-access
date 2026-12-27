@@ -118,6 +118,7 @@ void Judge(uint32_t op, uintptr_t player, const CastSign::Around& before) noexce
 	const bool taken = CastSign::Taken(before, after), wasTaken = std::exchange(g_orders.last, taken);
 	g_orders.lengthMs = taken ? LengthOf(player) : 0;
 	g_orders.taken += taken;
+	g_orders.counted = before.count && after.count;
 	if (g_logging.load() && (taken || wasTaken))
 		AsyncLog::InfoF(g_context, "[actions] skill order 0x%02X: taken=%d count %d -> %d mode %u -> %u, %llu ms long", op, taken ? 1 : 0,
 			before.count.value_or(-1), after.count.value_or(-1), before.mode, after.mode, static_cast<unsigned long long>(g_orders.lengthMs));

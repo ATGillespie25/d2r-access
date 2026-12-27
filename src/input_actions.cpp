@@ -42,21 +42,6 @@ BindingStore::Keys KeysOf(D2RL::Input::Binding primary, D2RL::Input::Binding sec
 		static_cast<uint32_t>(secondary.key), static_cast<uint32_t>(secondary.modifier)};
 }
 
-std::vector<BindingStore::Action> Current(const D2RL::PluginContext* context) {
-	std::lock_guard lock(g_mutex);
-	std::vector<BindingStore::Action> actions;
-	actions.reserve(g_tracked.size());
-	for (const auto& tracked : g_tracked) {
-		D2RL::Input::Binding primary{}, secondary{};
-		if (!tracked.input->getBinding
-			|| tracked.input->getBinding(context, tracked.handle, D2RL::Input::BindingSlot::Primary, &primary) != D2RL::Input::Result::Success
-			|| tracked.input->getBinding(context, tracked.handle, D2RL::Input::BindingSlot::Secondary, &secondary) != D2RL::Input::Result::Success)
-			continue;
-		actions.push_back({tracked.id, tracked.defaults, KeysOf(primary, secondary)});
-	}
-	return actions;
-}
-
 std::vector<BindingStore::Keys> KeysOnly(const std::vector<BindingStore::Action>& actions) {
 	std::vector<BindingStore::Keys> keys;
 	for (const auto& action : actions) keys.push_back(action.current);
@@ -82,6 +67,21 @@ void WarnIfUnsaved(const D2RL::PluginContext* context) {
 	AsyncLog::InfoF(context, "[keys] Options closed with %zu key change(s) not applied; the loader keeps them until the game closes", unsaved);
 	ScreenReader::Tell(Strings::Current().bindingsNotSaved, {"keys"});
 }
+}
+
+std::vector<BindingStore::Action> Current(const D2RL::PluginContext* context) {
+	std::lock_guard lock(g_mutex);
+	std::vector<BindingStore::Action> actions;
+	actions.reserve(g_tracked.size());
+	for (const auto& tracked : g_tracked) {
+		D2RL::Input::Binding primary{}, secondary{};
+		if (!tracked.input->getBinding
+			|| tracked.input->getBinding(context, tracked.handle, D2RL::Input::BindingSlot::Primary, &primary) != D2RL::Input::Result::Success
+			|| tracked.input->getBinding(context, tracked.handle, D2RL::Input::BindingSlot::Secondary, &secondary) != D2RL::Input::Result::Success)
+			continue;
+		actions.push_back({tracked.id, tracked.defaults, KeysOf(primary, secondary)});
+	}
+	return actions;
 }
 
 D2RL::Input::Result Register(const D2RL::InputService* input, const D2RL::PluginContext* context,

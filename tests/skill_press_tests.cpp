@@ -111,7 +111,7 @@ struct Played final : Game {
 	bool TakeStill() override { return false; }
 	bool GaveBack() override { return false; }
 	void Say(Word word, int skill) override {
-		static constexpr const char* Words[] = {"Refused ", "Empty ", "Not taken ", "", "Off "};
+		static constexpr const char* Words[] = {"Refused ", "Empty ", "Not taken ", "", "Off ", "Dead "};
 		said.push_back(Words[static_cast<size_t>(word)] + std::to_string(skill));
 	}
 	void Note(const std::string&) override {}
@@ -365,13 +365,16 @@ void SomethingToStop() {
 	Played game;
 	game.actingTill = game.ms + 60000;
 	game.Tap(Command::Skill2);
-	Check(!game.presses.Idle(), "a tap still waiting to be cast is something to stop");
+	Check(!game.presses.Idle() && game.presses.Pending() == 1 && game.presses.Taken() == 1, "a tap still waiting to be cast is something to stop");
 	game.Tap(Command::Skill5);
-	Check(!game.presses.Idle(), "and so is one waiting behind it");
+	Check(!game.presses.Idle() && game.presses.Pending() == 4 && game.presses.Taken() == 2, "and so is one waiting behind it");
 	const size_t casts = game.casts.size();
 	game.presses.Drop();
 	game.actingTill = 0;
-	Check(game.presses.Idle() && game.Settled() && game.casts.size() == casts, "stopped, neither is cast");
+	Check(game.presses.Idle() && game.presses.Pending() < 0 && game.Settled() && game.casts.size() == casts, "stopped, neither is cast");
+	game.Press(Command::Skill1);
+	game.Run(1000);
+	Check(!game.casts.empty() && game.presses.Pending() < 0, "a key that has cast and is held on keeps no order waiting");
 }
 
 void OutOfMana() {
@@ -468,7 +471,9 @@ void HeldThroughADeath() {
 	game.Run(1000);
 	game.dead = true;
 	game.Run(100);
-	Check(game.presses.Idle() && game.mover == Mover::Nobody, "a death ends the fight");
+	Check(game.presses.Idle() && game.mover == Mover::Nobody && game.said.empty(), "a death ends the fight");
+	game.Tap(Command::Skill2);
+	Check(game.said.size() == 1 && game.said[0].starts_with("Dead") && game.casts.back().skill == FireBolt, "a key pressed while dead is answered, and casts nothing");
 	game.dead = false;
 	const size_t before = game.casts.size();
 	game.Run(1000);

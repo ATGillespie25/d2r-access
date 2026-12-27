@@ -159,6 +159,7 @@ int main() {
 		Check(last == Event::Blocked, "a walk that covers no ground ends blocked");
 		Check(orders == settings.stallOrders - 1, "the order is given again before the walk gives up");
 		Check(now - 1000 >= settings.stallMs * settings.stallOrders, "giving up takes the full patience");
+		Check(now - 1000 <= 2200, "which is about two seconds: the player hears by then that it goes nowhere");
 	}
 	{
 		// Orders dropped: the character is seen to stand, or known to be unable to act.
@@ -206,7 +207,7 @@ int main() {
 			step = walker.Tick(world, path, now, settings);
 		}
 		Check(step.event == Event::Blocked && step.stall == AutoWalk::Stall::Wander, "a walk circling one spot ends blocked");
-		Check(now - 1000 >= settings.wanderMs, "only after the wander time");
+		Check(now - 1000 >= settings.wanderMs && now - 1000 <= 2800, "only after the wander time, and that is short too");
 	}
 	{
 		// A pendulum: well clear of one spot, the way left never shorter.
