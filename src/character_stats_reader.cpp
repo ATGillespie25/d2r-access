@@ -235,6 +235,7 @@ bool Tick(const D2RL::PluginContext* context, NativeUi::Focus focus) {
 	const uint64_t now = GetTickCount64();
 	if (panel != g_panel) {
 		g_panel = panel; g_cursor = -1; g_named = false;
+		CharacterStats::Headed(0);
 		g_pointsDone = NativeWidgets::ReadName(panel) != CharacterPanel; // a mercenary has no points to spend
 		g_openedAt = now; g_pointsDueAt = 0; g_pendingPoints.clear(); g_pointsWidget = 0; g_pointsAttachedAt = 0;
 		ForgetSpent();
@@ -246,6 +247,7 @@ bool Tick(const D2RL::PluginContext* context, NativeUi::Focus focus) {
 	if (!g_named && !itemFocus) {
 		if (const auto name = CharacterStats::Name(panel); !name.empty()) {
 			g_named = true;
+			CharacterStats::Headed(panel);
 			D2RAccess::AsyncLog::InfoF(context, "[stats] name -> \"%s\"", name.c_str());
 			ScreenReader::Speak(name, false);
 		}
@@ -286,6 +288,7 @@ bool Tick(const D2RL::PluginContext* context, NativeUi::Focus focus) {
 bool Owns(std::string_view panel) { return panel == CharacterPanel || panel == HirelingPanel; }
 
 void Reset() {
+	CharacterStats::Headed(0);
 	g_panel = 0; g_cursor = -1; g_named = false; g_pointsDone = false; g_pointsDueAt = 0; g_pendingPoints.clear();
 	g_pointsWidget = 0; g_pointsAttachedAt = 0;
 	ForgetSpent();

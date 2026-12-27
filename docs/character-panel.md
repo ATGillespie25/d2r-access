@@ -32,7 +32,11 @@ mod said nothing there.
   game's own `strchrlvl` label. Because the reader only speaks the body when the
   context changes, that identity is said **once on entering the panel** and then
   navigation reads one row at a time: the "header, then navigate" the user asked
-  for.
+  for. Where the panel's opening has already said its title and the character's
+  name, the body is the level and class alone (`CharacterStats::Headed`).
+- `StatsPanelTitle` is the sheet's own heading, not a row, though it is named like
+  one (2026-12-27: the keyboard's cursor stood on it, and "Character" was said by the
+  window, by the focus reader and twice by this one).
 - A row whose label has not rendered yet speaks nothing rather than a stale
   value; a missing identity part is skipped, never guessed.
 
