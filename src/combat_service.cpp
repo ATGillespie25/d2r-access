@@ -174,8 +174,12 @@ std::string TextOf(const CurrentTarget::Aim& aim, bool none, bool pressed) {
 // A quick cast goes where the pointer is, and the pointer is parked: the game is given the enemy
 // the pointer would be on, by the rules of the attack keys, and with none it is given no cast.
 NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
+	return SkillCast::AimsAtMonster(skill) ? AimAtEnemy() : NativeSkillHotkeys::QuickAim::Leave;
+}
+
+NativeSkillHotkeys::QuickAim AimAtEnemy() {
 	using NativeSkillHotkeys::QuickAim;
-	if (!KeyboardService::Playing() || !SkillCast::AimsAtMonster(skill)) return QuickAim::Leave;
+	if (!KeyboardService::Playing()) return QuickAim::Leave;
 	const Lifecycle state = KeyboardService::State();
 	Scene scene;
 	const auto* target = TargetService::Held().Get();
@@ -191,6 +195,17 @@ NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 	if (!NativeHover::Hold(enemy.unit, enemy.id)) return QuickAim::Leave;
 	KillNotice::Struck(state, enemy, GetTickCount64());
 	return QuickAim::Aimed;
+}
+
+bool EnemyStands(const Lifecycle& state, const Entity& enemy, uint64_t now) {
+	Scene scene;
+	if (!LookFor(state, scene, &enemy) || !scene.read) return true;
+	CurrentTarget::Tracked followed;
+	followed.entity = enemy;
+	CurrentTarget::Observe(followed, ReadingOf(state, scene, &enemy, true));
+	if (followed.loss != CurrentTarget::Loss::None) return false;
+	KillNotice::Struck(state, enemy, now);
+	return true;
 }
 
 // The game's hover filter refuses a corpse, so that cast is sent as the skill's key sends it,

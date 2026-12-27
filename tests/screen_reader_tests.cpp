@@ -29,6 +29,12 @@ long long Logged(std::string_view line) {
 	std::lock_guard lock(g_logMutex);
 	return std::count(g_log.begin(), g_log.end(), line);
 }
+// How many lines begin with `head`, and how many of those hold `part`.
+size_t Begin(std::string_view head, std::string_view part = {}) {
+	std::lock_guard lock(g_logMutex);
+	return static_cast<size_t>(std::count_if(g_log.begin(), g_log.end(), [&](const std::string& line) {
+		return line.starts_with(head) && line.find(part) != std::string::npos; }));
+}
 
 std::string Calls() {
 	static const auto calls = reinterpret_cast<void(__cdecl*)(char*, size_t)>(GetProcAddress(GetModuleHandleW(L"prism.dll"), "fake_calls"));
@@ -105,6 +111,10 @@ int wmain(int argc, wchar_t** argv) {
 	Quickly([] { ScreenReader::Withhold("Stay awhile and listen", "dialogue", "game voice"); });
 	Check(Within(1000, [] { return Logged("[speech] silent, game voice, dialogue: Stay awhile and listen") == 1; }), "a phrase held back is logged with its reason");
 	Check(Quiet() && Calls() == before, "and never reaches the screen reader");
+
+	// The fake's calls take 300 ms each.
+	Check(Begin("[speech] slow speak call: ") == Count(Calls(), "\n"), "every slow call is timed in the log");
+	Check(Begin("[speech] slow speak call: ", "Life") == 0 && Begin("[speech] slow speak call: ", "key") == 0, "without what was said");
 
 	Check(g_slowest < 250, "no caller waited for the screen reader");
 	ScreenReader::Shutdown();

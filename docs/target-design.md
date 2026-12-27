@@ -94,7 +94,8 @@ Planned 2026-12-25 from code and docs. Nothing here has been tried in the game.
 
 - A skill key selects its slot's skill with the game's own `Select` (0x118D50), waits until the hand holds it, then
   casts through the fight code. If the hand doesn't change within 500 ms it says "Refused" and casts nothing. The
-  game's `QuickCast` is not used: it aims at the parked pointer.
+  game's `QuickCast` is not used, as it aims at the parked pointer. Holding the enemy as the hover gets round that, and is
+  [on trial](native-click-trial.md).
 - A tap casts once, walking up first if needed. A hold repeats.
 - Afterwards the hand gets back what it held, so a Paladin's aura returns by itself, as it does with the game's own
   quick cast. A key whose skill is an aura switches to it and stays. A skill the player has bound to the left hand

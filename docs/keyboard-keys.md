@@ -6,7 +6,7 @@ as `README.html`.
 
 In the code the keys of keyboard play are the table in `src/key_bindings.cpp`, with what each does in play and in a
 menu, and the other services' are in `src/service_keys.h`; `key-bindings-tests` fails when two share a key. At the start
-the log says how many the loader took: `[keyboard] 73 of 73 keys registered`, the first table alone. How the menus work is
+the log says how many the loader took: `[keyboard] 76 of 76 keys registered`, the first table alone. How the menus work is
 in [keyboard play](keyboard-play.md).
 
 The layout is the owner's, decided in [the target design](target-design.md). An action whose key or meaning changes gets a new id, so a binding saved for the
@@ -41,6 +41,9 @@ called comes from the order of the game's key binding screen and was not checked
 | Alt+S | the list of skills for the right hand: open or shut |
 | Alt+A | the list of skills for the left hand: open or shut |
 | Alt+R | run or walk, for every walk the mod makes and the arrows; also in the Ctrl+S list. The game's own switch, which its R turns in a menu, is another: it is for the mouse and the pad |
+| Ctrl+Q | **trial key**, on the branch `native-click` alone: the skill keys go through the game's own quick cast, on or off, off at every start ([trial](native-click-trial.md)) |
+| Ctrl+G | **trial key**, on the same branch alone: F as the game's own click, on or off, off at every start ([trial](native-click-trial.md)) |
+| Alt+G | **trial key**, on the same branch alone: takes away the wait before a second way out for those clicks, and gives it back. **Off it may close the game**; "click off" when Ctrl+G is not on |
 | Shift+Home | walk to the current target. An exit is taken: stairs are used, an area border is walked on across (`9269536`) |
 | Ctrl+R | retreat: walk back to the way you came into the level -- the stairs, waypoint, portal or area border you arrived by, or the place you first stood if none stands there -- and stop beside it (the user, 2026-10-02: "collapse retreat to control+r"). Shift+R and Alt+R retreat no more |
 | End | stop; with nothing under way, let go of the target |
@@ -86,7 +89,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Tab, Shift+Tab | the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#tabs-list-and-the-way-back--2026-12-08)); with `menu-tab-list` off in Ctrl+S, the game's |
 | left, right, on a slider or an option that steps | change its value; the cursor stays |
 | A | left click: choose, pick up, put down. On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
-| Enter | the game's own: on character select it begins the game with the character chosen, which is the one the cursor is on |
+| Enter | the game's own: on character select it begins the game with the character chosen, which is the one the cursor is on. On a button of a dialog, or of D2RLoader's first-start box, that the game leaves alone it clicks, as A does |
 | D | right click: use, read, open, buy, drink |
 | Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills |
 | Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube |

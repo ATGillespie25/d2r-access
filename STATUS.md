@@ -23,8 +23,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Next, in order
 
-1. **First run,** main menu only: gives real PRISM timings and a dump of the game's code. Then correct the 300 to 800 ms
-   in CLAUDE.md.
+1. **First run:** done 2026-12-27, as far as the loader's welcome box. The licence is validated, the game's code is
+   dumped, and PRISM takes under 1 ms a call.
 2. **Skill keys through the game's own quick cast:** part one of `docs/native-click-trial.md` on `native-click`. Needs a
    character with two skills. Decides how much of our casting code goes.
 3. **F as the game's own click:** read the dump, build it, run part two. Also shows whether the portal lockout can go.

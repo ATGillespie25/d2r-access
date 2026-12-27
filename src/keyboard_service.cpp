@@ -3,6 +3,7 @@
 #include "act_service.h"
 #include "act_watch.h"
 #include "async_log.h"
+#include "click_service.h"
 #include "combat_service.h"
 #include "direction_frame.h"
 #include "game_text_reader.h"
@@ -23,6 +24,7 @@
 #include "native_belt_fill.h"
 #include "native_belt_rows.h"
 #include "native_class_choice.h"
+#include "native_click.h"
 #include "native_list_rows.h"
 #include "native_pad_approach.h"
 #include "native_skill_hand.h"
@@ -46,10 +48,12 @@
 #include "steer_service.h"
 #include "target_service.h"
 #include "teleport_probe.h"
+#include "trial_switches.h"
 #include "tutorial.h"
 #include "typing_guard.h"
 #include "walk_leg.h"
 #include "walk_orders.h"
+#include "way_out.h"
 
 #include <D2RLPlugin/context.h>
 #include <D2RLPlugin/input.h>
@@ -243,7 +247,7 @@ void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::Gamep
 		g_state.ready = false;
 		g_state.level = g_state.cameFrom = 0;
 		g_state.levelChangedMs = 0;
-		MovementService::ForgetWarp();
+		WayOut::Forget();
 	}
 	else if (event->kind == Kind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; g_state.level = g_state.cameFrom = 0; }
 	else if (event->kind == Kind::ActChanged) { g_state.level = 0; g_state.levelChangedMs = GetTickCount64(); }
@@ -269,12 +273,14 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	SteerService::Register(context);
 	ActWatch::Register(context);
 	CombatService::Register(context);
+	ClickService::Register(context);
 	SkillKeyService::Register(context);
 	JumpService::Register(context);
 	TeleportProbe::Register(context);
 	SettingsMenu::Register(context);
 	TargetService::Register(context);
 	(void)NativeActions::Initialize(context, nativeHooks);
+	(void)NativeClick::Initialize(context);
 	if (nativeHooks) (void)NativeSort::Initialize(context);
 	if (nativeHooks) (void)NativeSwap::Initialize(context);
 	if (nativeHooks) (void)NativePadApproach::Initialize(context);
@@ -338,6 +344,7 @@ void Tick(const D2RL::PluginContext* context) {
 	TypingGuard::Sample(context, inPlay);
 	HandNotice::Watch(context, state.session, inPlay, now);
 	ActWatch::Tick(state, inPlay, now);
+	ActService::Tick(state, inPlay, now);
 	if (const char* button = g_press.exchange(nullptr); button && !KeyboardMenu::Press(context, button))
 		ScreenReader::Speak(Strings::Current().unavailable, true);
 	if (g_sort.exchange(false) && !KeyboardMenu::Sort(context)) ScreenReader::Speak(Strings::Current().unavailable, true);
@@ -405,6 +412,9 @@ void Tick(const D2RL::PluginContext* context) {
 	Tutorial::Carried(command);
 	SteerService::Pressed(command);
 	switch (command) {
+	case Command::TrialQuick:   TrialSwitches::ToggleQuick(); break;
+	case Command::TrialClick:   TrialSwitches::ToggleClick(); break;
+	case Command::TrialLockout: TrialSwitches::ToggleLockout(); break;
 	case Command::Act:        ActService::Begin(state, false, now); break;
 	case Command::ActInPlace: ActService::Begin(state, true, now); break;
 	case Command::WalkToTarget:   MovementService::BeginWalk(state); break;
@@ -434,12 +444,18 @@ void Tick(const D2RL::PluginContext* context) {
 	case Mode::Explore:
 	case Mode::Retreat: (void)MovementService::Walk(state, now); break;
 	// The enemy has come into view: from there on the blow finds its own way.
-	case Mode::Approach: if (const auto enemy = MovementService::Walk(state, now)) CombatService::Strike(*enemy, false, true, now); break;
+	case Mode::Approach:
+		if (const auto enemy = MovementService::Walk(state, now)) {
+			const auto at = NativeActions::ReadMoveState();
+			ActService::Strike(state, at.read ? at.Cell() : enemy->position, *enemy, false, true, now);
+		}
+		break;
 	case Mode::Fight:
 		// The act key's blow is of the left hand's own skill.
 		if (!CombatService::StrikingOwn() || !SkillKeyService::Owes(Hand::Left)) CombatService::Fight(context, state, now);
 		break;
 	case Mode::Steer:   SteerService::Look(state, now); break;
+	case Mode::Click:   // ActService::Tick
 	case Mode::Idle:    break;
 	}
 }
@@ -461,6 +477,7 @@ void PostInPlay(Command command) { g_requests.PostInPlay(command); }
 void CancelAfterFault() noexcept {
 	const bool moving = MovementService::CurrentMode() != Mode::Idle || g_stepping;
 	MovementService::CancelAfterFault(moving && g_playing.load());
+	ClickService::Reset();
 	ActWatch::Reset();
 	SteerService::Reset();
 	g_requests.Clear();
@@ -479,6 +496,7 @@ void Unregister() {
 	ActWatch::Reset();
 	SteerService::Reset();
 	MovementService::End("unregister", false);
+	ClickService::Reset();
 	g_press = nullptr;
 	g_sort = false;
 	g_fill = false;

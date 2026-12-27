@@ -217,5 +217,7 @@ above); what it does with a spell from too far or behind a wall is not measured.
 they walk up to 3 subtiles for a blow, or within 24 with a clear view for a shot or a spell
 (`MeleeReach`, `RangedReach`).
 
+**Our own skill keys through it** are a trial, off by default: [native click](native-click-trial.md).
+
 **Not run:** a skill that flies, as Miasma Bolt, at a monster. In a log, `aimed=1` means the game took
 the target.

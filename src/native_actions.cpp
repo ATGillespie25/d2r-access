@@ -3,11 +3,13 @@
 #include "async_log.h"
 #include "battle/skill_cast.h"
 #include "cast_sign.h"
+#include "click_watch.h"
 #include "ground_item_layout.h"
 #include "layout_check.h"
 #include "native_ground_items.h"
 #include "native_memory.h"
 #include "native_status.h"
+#include "quick_cast_keys.h"
 
 #include <windows.h>
 #include <intrin.h>
@@ -123,6 +125,21 @@ void Judge(uint32_t op, uintptr_t player, const CastSign::Around& before) noexce
 			before.count.value_or(-1), after.count.value_or(-1), before.mode, after.mode, static_cast<unsigned long long>(g_orders.lengthMs));
 }
 
+std::atomic<uint8_t> g_tracing{0}; // the Tracers that are on
+GameOrder g_lastGame;
+std::atomic<uint64_t> g_gameCasts{0};
+QuickCastKeys::CommandTrace g_trace;
+
+// Which skill a command goes off with is the hand's at that moment: it carries none.
+void Trace(uint32_t op, int32_t a, int32_t b, uintptr_t caller) {
+	const bool cast = ClickWatch::IsCast(op);
+	if (cast) ++g_gameCasts;
+	if (cast || ClickWatch::IsUse(op)) g_lastGame = {op, a, b, g_lastGame.count + 1};
+	if (!g_trace.Due(op, a, b, GetTickCount64())) return;
+	AsyncLog::InfoF(g_context, "[native-click] game command 0x%02X a=%d b=%d from RVA %llX, hands left=%d right=%d", op, a, b,
+		static_cast<unsigned long long>(caller - g_base), SelectedSkill(Hand::Left), SelectedSkill(Hand::Right));
+}
+
 // Our own commands, one line a second for as long as the command stays the
 // same: a walk gives its orders several times a second.
 bool LogOwn(uint32_t op) {
@@ -150,6 +167,7 @@ uintptr_t Observe(uint32_t op, uintptr_t player, int32_t a, int32_t b) {
 		}
 		++g_repeats;
 	}
+	if (g_tracing.load()) Trace(op, a, b, reinterpret_cast<uintptr_t>(_ReturnAddress()));
 	if (!CastSign::IsSkillOrder(op)) return g_original(op, player, a, b);
 	const auto before = LookAt(player);
 	const auto answer = g_original(op, player, a, b);
@@ -292,4 +310,12 @@ int SelectedSkill(Hand hand) {
 
 void SetLogging(bool enabled) { g_logging = enabled; }
 bool Logging() { return g_logging.load(); }
+void SetTracing(Tracer who, bool enabled) {
+	const auto bit = static_cast<uint8_t>(who);
+	if (enabled) g_tracing |= bit;
+	else g_tracing &= static_cast<uint8_t>(~bit);
+}
+GameOrder LastGameOrder() { return g_lastGame; }
+bool SeesGameOrders() { return g_original != nullptr; }
+uint64_t GameCasts() { return g_gameCasts.load(); }
 }

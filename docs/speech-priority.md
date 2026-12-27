@@ -49,7 +49,8 @@ again from the start, the tutorial's words included: they are news said once, he
 tutorial's are also kept for reading back, and its lesson waits, as `Speaking()` stays true while news
 waits. A window's name (`Urge`) is not repeated.
 
-**A call cannot be broken off.** A PRISM call takes 300 to 800 ms (NVDA, 2026-09-15), and PRISM does not
+**A call cannot be broken off.** That costs nothing in practice: a PRISM call takes under 1 ms (MEASURED, NVDA, 2026-12-27; the two
+`speak call` lines below). PRISM does not
 say it may be called from two threads. So an interruption waits for the call under way, and is always the
 very next one made. Callers never wait: they only queue. `tests/screen_reader_tests.cpp` checks both on a
 stand-in for PRISM.
@@ -70,6 +71,8 @@ kind (`[speech] queued, quest: ...`). These lines follow when something becomes 
 | `[speech] silent, switched off, <kind>: ...` | news the player's settings, or a quiet default, leave unsaid |
 | `[speech] silent, game voice, dialogue: ...` | townsfolk's words left to the game's own voice ([native UI](native-ui.md)); never queued |
 | `[speech] cut off, to be said again, <kind>: ...` | news that went back to wait |
+| `[speech] slow speak call: <n> ms, <n> bytes, interrupt=<0 or 1>` | one PRISM speak call that kept the speech thread 100 ms or more |
+| `[speech] speak calls: 25, median <n> ms, maximum <n> ms` | the last 25 such calls, slow or not (`call_timing.h`) |
 
 A follow-on the screen reader already has is out of the plugin's hands: the next `interrupts` line cuts it
 off, and no line says how much of it was heard.

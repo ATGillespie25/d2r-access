@@ -47,6 +47,12 @@ int main() {
 		Check(requests.Down(Command::Skill1, 'A') && !requests.Down(Command::Skill1, 'A'), "a held key goes down once");
 		Check(requests.Held(Command::Skill1) && !requests.Held(Command::Skill2), "each hold is its own");
 		Check(!requests.TakeBegun(Command::Skill1), "going down begins nothing by itself");
+		requests.Begin(Command::Skill2);
+		requests.Begin(Command::Skill3);
+		Check(!requests.FirstBegun({}) && requests.FirstBegun(D2RAccess::Play::SkillHolds)->command == Command::Skill2
+			&& requests.TakeBegun(D2RAccess::Play::SkillHolds)->command == Command::Skill2
+			&& requests.FirstBegun(D2RAccess::Play::SkillHolds)->command == Command::Skill3, "the first begun can be looked at without being taken");
+		(void)requests.TakeBegun(Command::Skill3);
 		requests.Begin(Command::Skill1);
 		requests.Up(Command::Skill1);
 		Check(!requests.Held(Command::Skill1) && requests.TakeBegun(Command::Skill1) && !requests.TakeBegun(Command::Skill1),

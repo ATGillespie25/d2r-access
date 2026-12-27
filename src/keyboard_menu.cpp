@@ -113,7 +113,7 @@ void WatchEnter(const D2RL::PluginContext* context, uint64_t now, bool typing) {
 		return;
 	}
 	if (pressed && !typing && MenuCursorService::Engaged() && !Down(VK_SHIFT) && !Down(VK_CONTROL) && !Down(VK_MENU)
-		&& Menu().find(MenuModel::ModalSuffix) != std::string::npos)
+		&& MenuModel::EnterClicks(Menu()))
 		if (const auto* entry = EntryOf(At().widget); entry && entry->kind == Kind::Button) {
 			g_enter.at = now + EnterWaitMs;
 			g_enter.menu = Menu();

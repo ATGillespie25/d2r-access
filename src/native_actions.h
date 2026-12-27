@@ -50,7 +50,11 @@ bool Halt();
 // The character's own movement state, for the log when it will not move: its
 // animation mode (unit +0xC), its path's type (path +0x50) and its position as
 // the game keeps it, 16 bits of fraction. `read` is false when unreadable.
-struct MoveState { bool read = false; uint32_t mode = 0, pathType = 0, x = 0, y = 0; };
+struct MoveState {
+	bool read = false;
+	uint32_t mode = 0, pathType = 0, x = 0, y = 0;
+	Radar::Position Cell() const { return {x / 65536.0, y / 65536.0}; }
+};
 MoveState ReadMoveState();
 // The skill the player has selected for that hand, by skill id; -1 when it
 // cannot be read. The skill commands above use it: they carry no skill of
@@ -61,4 +65,13 @@ int SelectedSkill(Hand hand);
 // player's own play sends is the evidence these calls are built from.
 void SetLogging(bool enabled);
 bool Logging();
+// While either trial is on, each skill or use the game itself issues has a line, with what the hands held as it left,
+// its skill commands are counted and its last command is kept (docs/native-click-trial.md). Any thread.
+enum class Tracer : uint8_t { QuickCast = 1, Click = 2 };
+void SetTracing(Tracer who, bool enabled);
+uint64_t GameCasts();
+// The last skill or use the game itself issued while traced, and how many there were: `count` tells a new one.
+struct GameOrder { uint32_t op = 0; int32_t a = 0, b = 0; uint64_t count = 0; };
+GameOrder LastGameOrder(); // UI thread
+bool SeesGameOrders(); // the hook they are seen by is in place
 }

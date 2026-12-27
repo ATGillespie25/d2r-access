@@ -12,6 +12,7 @@
 #include "native_skill_hotkeys.h"
 #include "native_weapon_set.h"
 #include "play_scene.h"
+#include "quick_cast_service.h"
 #include "screen_reader.h"
 #include "skill_aim.h"
 #include "skill_facts.h"
@@ -42,6 +43,7 @@ std::atomic<int> g_try{-1};
 SkillPress::Presses g_presses;
 uint64_t g_session = 0;
 bool g_secondSet = false;
+bool g_awaitsQuick = false; // a press for our own way waits for the hands to be back from a quick cast
 
 // The presses' view of the game, for one update.
 class Game final : public SkillPress::Game {
@@ -134,37 +136,95 @@ SkillPress::Now Look(const Lifecycle& state, Position heading, uint64_t now) {
 	}
 	return read;
 }
+
+// Gives the presses to the game's own quick cast while its trial is on (quick_cast_service.h). True while that has
+// the hands: a press for our own way waits then, since it notes what the hands hold.
+bool ByQuickCast(const Lifecycle& state, Play::Requests& requests, const SkillPress::Now& read, int& tried) {
+	if (!QuickCastService::Enabled() && !QuickCastService::Busy()) {
+		g_awaitsQuick = false;
+		return false;
+	}
+	const auto last = requests.Latest();
+	const bool walks = read.heading.x != 0 || read.heading.y != 0 || (last && Play::SkillSlot(last->command) < 0);
+	QuickCastService::Tick(state, requests, read, walks);
+	if (g_awaitsQuick) {
+		g_awaitsQuick = QuickCastService::Busy();
+		if (g_awaitsQuick && tried >= 0) g_try = tried;
+		return g_awaitsQuick;
+	}
+	const auto taken = [&](const Play::HeldPress& key) {
+		if (!QuickCastService::Enabled() || read.dead) return false;
+		if (g_presses.Free()) return QuickCastService::Take(key, read);
+		AsyncLog::InfoF(g_context, "[native-click] slot=%d goes the mod's way: an earlier key of its is not done", Play::SkillSlot(key.command));
+		return false;
+	};
+	bool ours = false;
+	while (!ours) {
+		const auto begun = requests.FirstBegun(Play::SkillHolds);
+		if (!begun) break;
+		if (!taken(*begun)) { ours = true; break; }
+		(void)requests.TakeBegun(Play::SkillHolds);
+		g_presses.Served(Play::SkillSlot(begun->command));
+	}
+	if (!ours && tried >= 0) {
+		if (taken({.command = Play::SkillOf(tried)})) tried = -1;
+		else ours = true;
+	}
+	if (ours && QuickCastService::Busy()) {
+		(void)QuickCastService::LetGo();
+		g_awaitsQuick = true;
+		if (tried >= 0) g_try = tried;
+	}
+	return QuickCastService::Busy();
+}
 }
 
-void Register(const D2RL::PluginContext* context) { g_context = context; }
+void Register(const D2RL::PluginContext* context) {
+	g_context = context;
+	QuickCastService::Register(context);
+}
 
 void Clear() noexcept {
 	g_try = -1;
 	g_presses.Clear();
+	QuickCastService::Clear();
 }
 
-void Drop() { g_presses.Drop(); }
+void Drop() {
+	g_presses.Drop();
+	(void)QuickCastService::LetGo();
+}
 
 void Tick(const Lifecycle& state, Play::Requests& requests, Position heading, uint64_t now) {
 	Game game(state, now);
 	const auto read = Look(state, heading, now);
-	g_presses.Tick(game, read, requests, g_try.exchange(-1));
+	int tried = g_try.exchange(-1);
+	if (ByQuickCast(state, requests, read, tried)) return;
+	g_presses.Tick(game, read, requests, tried);
 }
 
 void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 	while (requests.TakeBegun(Play::SkillHolds)) {}
 	Drop();
-	if (!state.ready) return;
+	if (!state.ready) {
+		QuickCastService::Clear();
+		return;
+	}
 	const auto hand = KeyboardService::SkillListOpen() ? NativeSkillHand::Chosen() : NativeSkillHand::Hand::None;
 	std::optional<Hand> listed;
 	if (hand != NativeSkillHand::Hand::None) listed = hand == NativeSkillHand::Hand::Left ? Hand::Left : Hand::Right;
 	Game game(state, now);
-	g_presses.Rest(game, Look(state, {}, now), requests, listed);
+	const auto read = Look(state, {}, now);
+	if (QuickCastService::Busy()) {
+		QuickCastService::Tick(state, requests, read, false);
+		return;
+	}
+	g_presses.Rest(game, read, requests, listed);
 }
 
-bool Busy() { return g_presses.Busy(CombatService::Strikes()); }
-bool Idle() { return g_presses.Idle(); }
-bool Owes(Hand hand) { return NativeSkillHotkeys::CanSelect() && g_presses.Owes(hand); }
+bool Busy() { return QuickCastService::Down() || g_presses.Busy(CombatService::Strikes()); }
+bool Idle() { return !QuickCastService::Down() && g_presses.Idle(); }
+bool Owes(Hand hand) { return QuickCastService::Busy() || (NativeSkillHotkeys::CanSelect() && g_presses.Owes(hand)); }
 void Chosen(int skill) { g_presses.Chosen(skill); }
 void Try(int slot) { g_try = slot; }
 }

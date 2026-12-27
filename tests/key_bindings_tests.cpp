@@ -97,6 +97,9 @@ constexpr Today Layout[] = {
 	{"skill-list-right", Key::S, Modifier::Alt, Command::RightSkills, Menu::Sort},
 	{"skill-list-left", Key::A, Modifier::Alt, Command::LeftSkills, Menu::ClickLeft},
 	{"run-or-walk", Key::R, Modifier::Alt, Command::RunOrWalk, Menu::None},
+	{"trial-quick-cast", Key::Q, Modifier::Control, Command::TrialQuick, Menu::None},
+	{"trial-click", Key::G, Modifier::Control, Command::TrialClick, Menu::None},
+	{"trial-lockout", Key::G, Modifier::Alt, Command::TrialLockout, Menu::None},
 	{"keyboard-settings", Key::S, Modifier::Control, Command::Settings, Menu::None},
 	{"keyboard-settings-change", Key::Space, Modifier::None, Command::None, Menu::None},
 	{"keyboard-settings-back", Key::Backspace, Modifier::None, Command::None, Menu::None},
@@ -123,7 +126,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 73 + 22, "every key registered today is in the tables");
+	Check(all.size() == 76 + 22, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.
@@ -229,7 +232,9 @@ void ActsAndScreens() {
 	}
 	// Held down they would stop and then let go of the target, or swap back and forth.
 	for (const auto& [id, command] : {std::pair{"keyboard-stop", Command::Stop}, std::pair{"keyboard-retreat", Command::Retreat},
-		std::pair{"keyboard-swap", Command::Swap}, std::pair{"keyboard-walk", Command::WalkToTarget}}) {
+		std::pair{"keyboard-swap", Command::Swap}, std::pair{"keyboard-walk", Command::WalkToTarget},
+		std::pair{"trial-quick-cast", Command::TrialQuick}, std::pair{"trial-click", Command::TrialClick},
+		std::pair{"trial-lockout", Command::TrialLockout}}) {
 		const Verdict pressed = Press(Find(id), InPlay);
 		Check(pressed.command == command && pressed.hold == HoldChange::Once, std::string(id) + " acts once a press");
 	}

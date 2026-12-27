@@ -99,6 +99,10 @@ public:
 	bool Busy(uint64_t strikes) const { return gate_.Shut() || phase_ == Phase::Repeating || seen_.value_or(strikes) != strikes; }
 	// No press is under way, none is waiting its turn: the stop key has nothing of theirs to stop.
 	bool Idle() const { return phase_ == Phase::Idle && !waiting_; }
+	// Nor is a hand owed anything: the game's quick cast may have the hands.
+	bool Free() const { return Idle() && !gate_.Shut() && restore_.Idle(); }
+	// The key of `slot` was answered elsewhere: held on, it does nothing here.
+	void Served(int slot) { turns_.Done(slot); }
 	bool Owes(Hand hand) const { return restore_.Owes(now_.secondSet, hand); }
 	void Chosen(int skill) { restore_.Chosen(now_.secondSet, skill); }
 

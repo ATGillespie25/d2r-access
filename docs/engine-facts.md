@@ -49,7 +49,9 @@ What is known about Diablo II: Resurrected, D2RLoader, the PluginSDK and PRISM t
 - There is no per-frame callback. `runOnUiThread` that queues itself again is the pump (`src/ui_thread_pump.cpp`, `threads.h`). A failure code from it during startup is normal; retry.
 - All widget calls belong on the UI thread. Item changes belong on the game thread, through `runOnGameThread`.
 - **`runOnGameThread` returns Unavailable on a guest in a TCP/IP game** (`threads.h`), so nothing a guest needs can depend on it.
-- PRISM's `speak` blocks for 300 to 800 ms with NVDA (log table, 2026-09-15). All speech runs on its own thread; `Speak` only queues.
+- PRISM's `speak` is a synchronous call and a fast one: median 0.2 ms, longest 0.6 ms over 25 calls (MEASURED, NVDA, main menu, 2026-12-27).
+  Upstream's 300 to 800 ms came from a log of slow game ticks, not from timing it, and was wrong. Speech keeps a thread of its own, since a
+  screen reader that hangs must not hang the game; `Speak` only queues.
 - Game pointers are good for the current read only. Copy through `src/native_memory.cpp`, which catches faults.
 - Load PRISM in `D2RLoaderLoadPlugin`, never in `DllMain`. Forced exit is covered in [stability](stability.md).
 
@@ -165,8 +167,9 @@ Full evidence is in [sonar radar](sonar-radar.md) and [collision semantics](coll
 
 - `PlayerCommand` `0xFABE0` takes the same action numbers as the client's network messages: run to a cell, attack a unit, talk, use an exit. `MoveToPoint` `0x101EF0` is what a mouse click calls, so walking there uses the **game's own pathfinder** ([keyboard actions](keyboard-actions.md#the-command)).
 - That pathfinder is short-range: a straight line that follows walls, a true search only within 18 subtiles, nothing past 100 (inferred: read in D2MOO, the open rebuild of the classic game; [collision semantics](collision-semantics.md#player-path-type-straight)). Longer trips need waypoints fed to it one at a time.
+- While a click's use still waits for the walk to end, `PlayerCommand` ignores walks to a cell. `0xFD930` makes the game forget the use; Halt does not ([click trial](native-click-trial.md#what-the-games-click-does)).
 - Before stopping the player with `0xFE080`, first take them out of the walking mode as the game does, or a client assert fires ([keyboard actions](keyboard-actions.md#the-stop)).
-- The game has no guard against a second exit command while one is in flight. It closed on a tester who sent two (cause inferred), so `src/warp_guard.h` blocks the second ([keyboard actions](keyboard-actions.md#a-way-out-used-twice-2026-12-13)).
+- The game has no full guard against a second exit command while one is in flight; its own click [refuses some](native-click-trial.md#what-the-games-click-does). It closed on a tester who sent two (cause inferred), so `src/warp_guard.h` blocks the second ([keyboard actions](keyboard-actions.md#a-way-out-used-twice-2026-12-13)).
 - Stick movement is a separate path type (17) that tries other directions when blocked, which is why a character slides along walls ([wall sliding](wall-sliding.md)). See also [input commands](input-commands.md).
 - Teleport reaches at most 50 subtiles on either axis, into the player's room or one near it; past that the cast is wasted. Read in classic code, matches live tests ([teleport](teleport.md)).
 
