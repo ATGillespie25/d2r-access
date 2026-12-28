@@ -11,27 +11,26 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Where things stand
 
-- **Ours, run in the live game by an assistant from the log, not yet heard by a player (2026-12-27):** the jump keys, leaving
-  town with L and Shift+Home, the skill keys, F on monsters, items and bodies.
-- **Ours, unit tested only:** the rest of the [key layout](docs/target-design.md#building-the-keys), most of walking over
-  [known ground](docs/exploration.md), the [speech design](docs/speech-design.md) (its top lists what is missing) and
-  [speech priority](docs/speech-priority.md).
-- **Inherited, not verified by us:** menus, dialogue, inventory, quests, vitals; menus and trade over TCP/IP. The
-  controller can scan, but cannot act on what it scanned. Walking and fighting over TCP/IP have no recorded test.
+- **Run in the live game, not yet heard by a player (2026-12-27):** an assistant played five sessions alone, up to level 4,
+  and judged from the log. Jump keys, walking and exploring as far as the Cold Plains, tapped skill keys, assigning skills,
+  F on everything it acts on, levels and skill points, death and the corpse, character creation, chat typing.
+- **Unit tested only:** the newest fixes (step 1), and whatever [live checks](docs/live-checks.md) still lists. The
+  [speech design](docs/speech-design.md) says at its top what isn't built.
+- **Decided:** our own skill keys, walk and portal lockout stay; the game's own quick cast and click
+  [were tried](docs/native-click-trial.md). That code is parked on `native-click`, not merged.
+- **Inherited, not verified by us:** quests, trade, and everything over TCP/IP. The controller can scan, but cannot act on
+  what it scanned.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
 - **Installed in the owner's game (2026-12-27):** bdcebb34 of `fork-foundation`. Upstream's two files are kept in
   `d2r-access-backup` in the owner's user folder.
 
 ## Next, in order
 
-1. **First run:** done 2026-12-27. The licence is validated, the game's code is dumped, PRISM takes under 1 ms a call.
-2. **[The trial of the game's own quick cast and click](docs/native-click-trial.md):** done 2026-12-27. Our skill keys, walk
-   and portal lockout stay.
-3. **[Bugs from live play](docs/live-bugs.md):** 14 open, F lost after stairs first, and four questions for the owner. The fixes to
-   held casts, giving the hand back and Enter in menus are not yet tried in the game: start with those, No on the exit box first.
-4. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
+1. **Try the newest fixes in the game:** Enter in menus, No on the exit box first; held skill keys; the right hand given back.
+2. **[Bugs from live play](docs/live-bugs.md):** 14 open, F lost after stairs first, and four questions for the owner.
+3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
-5. **[Architecture review](docs/architecture-review.md)** and rework, once 4 holds up in real play.
+4. **[Architecture review](docs/architecture-review.md)** and rework, once 3 holds up in real play.
 
 ## Known issues
 
