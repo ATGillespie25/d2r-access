@@ -1,33 +1,18 @@
 # Bugs found by live play
 
-Open bugs from the fifth session, 2026-12-27, build 550bb767, worst first. An assistant played alone and judged from the log; nobody listened.
-Times are 02:MM:SS in that session's log. A bug that is fixed leaves this list. What has been fixed but never tried in the game is in
-[live checks](live-checks.md).
+Open bugs, worst first. An assistant plays alone and judges from the log; nobody has listened. A bug that is fixed leaves this list, and what has
+been fixed but never tried in the game is in [live checks](live-checks.md). The fourteen of 2026-12-27 are fixed. Times are 16:MM:SS in the
+session of 2026-12-29, build f4dcc0c1.
 
 ## To fix
 
-1. **F straight after stairs or a portal is sometimes lost without a word,** about 4 times in 26 (43:38.316, 45:20.317, 46:38.370). The first F was let
-   go within about 35 ms before "Loading". `src/missed_press.h` suspects only a key still down as the level changes; likely fix (INFERRED): suspect
-   keys let go of in the last 100 ms too. The line `left alone` comes at most once in 10 s, so it can hide a loss.
-2. **A shop's "You do not have enough gold for that" is not read,** twice out of twice (39:24.845, 39:41.763), nor is its closing.
-3. **A short Ctrl+A,** 80 ms, clicks and takes the item in hand instead of dropping or selling it (15:01.697, 40:06.462). 120 ms and longer work.
-4. **Dropping and selling have no true outcome.** Thrown with the mouse: "Hand empty" though the item lay there with the same id (14:23.186,
-   14:52.199). Dropped with Ctrl+A: only the empty cell (28:56.938). Sold: only the empty cell, no gold (40:03.530).
-5. **"0 Stat Points Remaining" with 5 left,** once in four openings (22:55.558), read 1 ms after the sheet opened. The points are said sooner since
-   then, so check that it isn't more frequent now.
-6. **"You have died. Press ESC to continue." is cut after 29 ms** by "Continue" (22:09.377); right at two later deaths.
-7. **The townsfolk tap still sounds.** `npcs = true` in the installed `d2rloader/config/d2r-access.toml` and in our own `radar.toml`, line 74, overrides
-   the new default.
-8. **A skill tap that first needs a step is dropped silently** when F follows 250 ms later (34:58.856, one try).
-9. **Things named twice,** the second time as an interruption: a scroll put down (14:20.051), Chronicle (41:08.530).
-10. **The place of death** is last in K's list in the Den (25:18.444), and elsewhere reads "way to where you died, Den of Evil: To The Den of Evil"
-    (24:19.735).
-11. **Changing the skill tree's tab** can read a tooltip from the bottom up (23:35.893).
-12. **A skill key pressed right after a kill** names the new enemy before the death (20:13.737, 20:29.538).
-13. **Enter while the mod's Ctrl+S list is open over a menu** still goes to the game (found by reading the code). In the session Ctrl+S did nothing at
-    the main menu and said nothing (52:39).
-14. Smaller: a waypoint reads its whole panel in one breath (38:07.088); broken gear is named by its slot (49:50.491); H while an area loads gets no word
-    (43:49.606).
+1. **A key pressed on the loading screen that opens a game is lost without a word** (Alt+C, 27:06.8). Between two areas it now says "unavailable".
+2. **F that waited for a skill talks over the death:** "Unexplored" interrupts "Dead, Fallen", which is then said again (32:48.824, 32:52.892). It should
+   line up behind it, as a skill key's words do since today.
+3. **A townsperson's first choice is said twice,** "Akara. talk", then "talk" as an interruption half a second later (28:04.650, 28:29.768).
+4. **D on an empty cell says nothing** (28:12.2, 28:20.883).
+5. Smaller: "Sold, Throwing Knife. Unidentified, 441 gold" has a word too many (29:30.252); a waypoint opens on "I" where changing the tab says "Act 1"
+   (29:43.467); K lists "your corpse" and "where you died" at one spot.
 
 ## Decided by the owner, 2026-12-29
 
