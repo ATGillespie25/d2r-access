@@ -16,7 +16,7 @@
 #include "native_level_areas.h"
 #include "native_rooms.h"
 #include "native_world.h"
-#include "pad_links.h"
+#include "pad_watch.h"
 #include "pass_through.h"
 #include "play_scene.h"
 #include "screen_reader.h"
@@ -24,6 +24,7 @@
 #include "target_service.h"
 #include "walk_leg.h"
 #include "walk_orders.h"
+#include "way_in.h"
 #include "way_out.h"
 #include "zone_transitions.h"
 
@@ -31,8 +32,6 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
-#include <cstdio>
-#include <iterator>
 #include <string>
 #include <utility>
 #include <vector>
@@ -114,113 +113,6 @@ bool Ready() {
 namespace {
 constexpr uint64_t SweepMs = 500; // how often the floor and the markers left on it are looked at in play
 uint64_t g_nextSweep = 0;
-
-// The way the player came into the level, which Ctrl+R walks back to: where
-// they first stood in it, and what they came through -- stairs, a waypoint, a
-// portal, an area border -- which stands beside that. Looked for at the first
-// look in the level, and again while the player is still there and nothing
-// has been found. With nothing found the place itself is the way in, so a
-// retreat always has somewhere to go.
-//
-// A hop within the level, a teleport pad of the Arcane Sanctuary, can put the
-// player on ground the way in cannot be walked to from (2026-10-02 08:44: the
-// waypoint cut off from 25378,5446, past the pads at 25385 and 25396). The
-// way onto that ground is the pad hopped onto, kept the same way.
-constexpr double ArriveNear = 10; // what the player came through stands this near where they first stood
-constexpr double HopNear = 3;     // a pad hopped onto is under the player: a thing no farther off than this
-constexpr double HopFar = 20;     // farther than this between two looks is a hop, not a stride...
-constexpr uint64_t HopMs = 1000;  // ...when the looks are no farther apart than this
-struct Arrival { Position at; Entity way; bool named = false; };
-struct WayIn { uint64_t session = 0; int level = 0; Arrival entered, hopped; bool hop = false; Position last; uint64_t lastAt = 0; };
-WayIn g_wayIn;
-// What the player came through, beside `arrival`: the nearest `kind` within `within`.
-void Name(const Lifecycle& state, Arrival& arrival, EntityRadar::Kind kind, double within, const char* what) {
-	Scene scene;
-	if (!Look(state, scene, true)) return;
-	// The level left beats what merely stands near: the stairs back up, not a waypoint beside them.
-	const auto back = [&](const Entity& entity) { return state.cameFrom && static_cast<int>(entity.destinationLevel) == state.cameFrom; };
-	const Entity* way = nullptr;
-	for (const auto& entity : scene.entities) {
-		if ((entity.kind != kind && entity.kind != EntityRadar::Kind::Exit) || Distance(entity.position, arrival.at) > within) continue;
-		if (!way || back(entity) > back(*way)
-			|| (back(entity) == back(*way) && Distance(entity.position, arrival.at) < Distance(way->position, arrival.at))) way = &entity;
-	}
-	if (!way) return;
-	arrival.way = *way;
-	arrival.named = true;
-	AsyncLog::InfoF(g_context, "[keyboard] %s: %s at %.0f,%.0f, %.0f cells from where the player came in at %.0f,%.0f (level %d, from %d)",
-		what, way->name.c_str(), way->position.x, way->position.y, Distance(way->position, arrival.at), arrival.at.x, arrival.at.y, state.level, state.cameFrom);
-}
-void NoteWayIn(const Lifecycle& state, const Radar::World& world, uint64_t now) {
-	if (world.level != state.level) return;
-	if (g_wayIn.session != state.session || g_wayIn.level != state.level) {
-		g_wayIn = {state.session, state.level, {world.player}};
-	} else if (now - g_wayIn.lastAt <= HopMs && Distance(world.player, g_wayIn.last) > HopFar) {
-		AsyncLog::InfoF(g_context, "[keyboard] hop from %.0f,%.0f to %.0f,%.0f", g_wayIn.last.x, g_wayIn.last.y, world.player.x, world.player.y);
-		g_wayIn.hopped = {world.player};
-		g_wayIn.hop = true;
-		// A pad taken with any control, not only the act key, is learned (Sent).
-		LevelRoute::Pad to;
-		auto* pads = LevelMemory::PadsOf(state);
-		if (const auto from = pads ? pads->Nearest(g_wayIn.last, LevelRoute::LandNear) : std::nullopt; from && pads->Used(*from, world.player, to))
-			AsyncLog::InfoF(g_context, "[keyboard] hop by the pad at %d,%d class %u to the pad at %d,%d", from->x, from->y, from->padClass, to.x, to.y);
-	}
-	g_wayIn.last = world.player;
-	g_wayIn.lastAt = now;
-	if (!g_wayIn.entered.named && Distance(world.player, g_wayIn.entered.at) <= ArriveNear)
-		Name(state, g_wayIn.entered, EntityRadar::Kind::Exit, ArriveNear, "way in");
-	if (g_wayIn.hop && !g_wayIn.hopped.named && Distance(world.player, g_wayIn.hopped.at) <= HopNear)
-		Name(state, g_wayIn.hopped, EntityRadar::Kind::Object, HopNear, "way in, hopped onto");
-}
-
-// A teleport pad the act key used: the player's being sent is said, and where the pad
-// put them is checked against where it was worked out to lead (pad_links.h),
-// which is the measure of that working out. 2026-10-02 a pad sent the player
-// 0.25 to 0.6 s after the key, and the pads of a pair stood 6 cells apart at the
-// least, across a void.
-constexpr uint64_t SentGapMs = 250;     // two reads no farther apart than this...
-constexpr double SentFar = 4;           // ...and farther apart than this are a pad's jump: running covers 1.4 cells in 0.1 s
-struct PadUse { bool active = false; uint64_t session = 0, since = 0, lastAt = 0; int level = 0; LevelRoute::Pad pad; Position last; };
-PadUse g_padUse;
-Position PlaceOf(const NativeActions::MoveState& move) { return {move.x / 65536.0, move.y / 65536.0}; } // 16 bits of fraction
-void WatchPad(const Lifecycle& state, const Entity& pad, Position player, uint64_t now) {
-	g_padUse = {true, state.session, now, now, state.level, LevelMemory::PadOf(pad), player};
-}
-}
-
-void Sent(const Lifecycle& state, uint64_t now) {
-	if (!g_padUse.active) return;
-	const auto& pad = g_padUse.pad;
-	if (state.session != g_padUse.session || state.level != g_padUse.level || now - g_padUse.since > ActOutcome::PadJumpMs) {
-		g_padUse.active = false;
-		AsyncLog::InfoF(g_context, "[keyboard] pad at %d,%d class %u used, and no teleport seen", pad.x, pad.y, pad.padClass);
-		return;
-	}
-	const auto move = NativeActions::ReadMoveState();
-	if (!move.read) return;
-	const Position at = PlaceOf(move);
-	const bool jumped = now - g_padUse.lastAt <= SentGapMs && Distance(at, g_padUse.last) > SentFar;
-	g_padUse.last = at;
-	g_padUse.lastAt = now;
-	if (!jumped) return;
-	g_padUse.active = false;
-	ActWatch::Jumped();
-	ScreenReader::Speak(Strings::Current().teleported, true);
-	auto* pads = LevelMemory::PadsOf(state);
-	const auto* graph = LevelMemory::Rooms(state);
-	std::optional<LevelRoute::Link> expected;
-	LevelRoute::Pad to;
-	bool beside = false;
-	if (pads) {
-		if (graph) expected = pads->Lead(pad, graph->rooms);
-		beside = pads->Used(pad, at, to);
-	}
-	char landed[64] = "beside no pad known", lead[96] = "nowhere known";
-	if (beside) std::snprintf(landed, sizeof landed, "beside the pad at %d,%d", to.x, to.y);
-	if (expected) std::snprintf(lead, sizeof lead, "the pad at %d,%d, %s", expected->to.x, expected->to.y, expected->seen ? "seen before" : "by the rule");
-	AsyncLog::InfoF(g_context, "[keyboard] teleported: pad at %d,%d class %u, landed %.0f,%.0f %s; expected %s: %s",
-		pad.x, pad.y, pad.padClass, at.x, at.y, landed, lead,
-		!expected || !beside ? "nothing to compare" : expected->to == to ? "as expected" : "NOT as expected");
 }
 
 void Sweep(const Lifecycle& state, uint64_t now) {
@@ -228,7 +120,7 @@ void Sweep(const Lifecycle& state, uint64_t now) {
 	g_nextSweep = now + SweepMs;
 	Radar::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
-	NoteWayIn(state, world, now);
+	WayIn::Note(state, world, now);
 	LevelMemory::ExpireRefusals(world, now);
 	// The floor is remembered here too, twice a second in play: what the arrows
 	// walk past is known to a later walk.
@@ -237,7 +129,6 @@ void Sweep(const Lifecycle& state, uint64_t now) {
 		AsyncLog::InfoF(g_context, "[keyboard] pads stood at: level %d, by %.0f,%.0f", state.level, world.player.x, world.player.y);
 	WalkOrders::TakeOffMarkers(state, world, false);
 }
-
 
 namespace {
 // A walk to an area border heads for its crossing as the beacon does, or for the
@@ -470,7 +361,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		if (g_mode == Mode::Interact && CurrentTarget::Usable(g_target)) {
 			AsyncLog::InfoF(g_context, "[keyboard] use id=%u unit=%u name=%s", g_target.id, g_target.unit, name.c_str());
 			End("used", false);
-			if (g_target.padClass) WatchPad(state, g_target, scene.world.player, now);
+			if (g_target.padClass) PadWatch::Start(state, g_target, scene.world.player, now);
 			UseTarget(state, now);
 		} else if (g_mode == Mode::Walk && g_target.kind == EntityRadar::Kind::Exit) {
 			// An exit is taken, not stood beside: stairs or a doorway are used as
@@ -548,7 +439,6 @@ void Approach(const Lifecycle& state, const Entity enemy) {
 	TargetService::SayStart(enemy);
 }
 
-namespace {
 // ---- retreating ----
 
 // Ctrl+R: back to the way the player came into the level, walked as a walk to
@@ -559,50 +449,18 @@ namespace {
 // list, and Alt+R said "Retreating to passage" where the player stood. The
 // user: "collapse retreat to control+r autowalks immediately to the way the
 // player entered from. everything else is dangerous and failure prone."
-constexpr uint32_t PlaceOnly = 0xFFFFFFFF; // the id of a way in that is a place alone: no unit has it
-// An arrival as a place to walk to.
-Entity Target(const Arrival& arrival) {
-	Entity target = arrival.way;
-	if (arrival.named && target.unit == Entity::NoUnit) {
-		// An area border: back to where it was crossed, ground the player has
-		// walked, not to wherever along it the scanner would put it from here.
-		target.id = PlaceOnly;
-		target.placeId = 0;
-	}
-	if (!arrival.named) {
-		target = {};
-		target.id = PlaceOnly;
-		target.kind = EntityRadar::Kind::Exit;
-		target.category = EntityRadar::Category::Exit;
-		target.position = arrival.at;
-		target.name = Strings::Current().retreatEntrance;
-	}
-	return target;
-}
-}
-
 void BeginRetreat(const Lifecycle& state) {
 	const auto& strings = Strings::Current();
 	if (!Ready()) return;
-	if (g_wayIn.session != state.session || g_wayIn.level != state.level) {
+	const auto back = WayIn::Find(state);
+	if (!back) {
 		// Not looked at yet in this level: the world could not be read.
 		ScreenReader::Speak(strings.terrainUnavailable, true);
 		return;
 	}
-	Entity target = Target(g_wayIn.entered);
-	const char* how = g_wayIn.entered.named ? "what the player came in by" : "where the player came in, nothing found there";
-	// Past a hop the way in may be cut off on foot, with no pad known to lead
-	// back: then the way onto this ground is the way back.
-	LevelRoute::Pad pad;
-	if (Scene scene; g_wayIn.hop && Look(state, scene, false) && NoWay(state, scene, target, UseReach + HalfFootprint(target))
-		&& !LevelMemory::PadWay(state, scene.world, target, pad)) {
-		AsyncLog::InfoF(g_context, "[keyboard] retreat: no way on foot from %.0f,%.0f to %s at %.0f,%.0f, the way in; to the way onto this ground",
-			scene.world.player.x, scene.world.player.y, target.name.c_str(), target.position.x, target.position.y);
-		target = Target(g_wayIn.hopped);
-		how = g_wayIn.hopped.named ? "what the player hopped onto" : "where the player hopped onto, nothing found there";
-	}
+	const Entity& target = back->target;
 	if (!SetOut(state, target, Mode::Retreat, "retreat")) return;
-	AsyncLog::InfoF(g_context, "[keyboard] retreat to %s at %.0f,%.0f, %s", target.name.c_str(), target.position.x, target.position.y, how);
+	AsyncLog::InfoF(g_context, "[keyboard] retreat to %s at %.0f,%.0f, %s", target.name.c_str(), target.position.x, target.position.y, back->how);
 	ScreenReader::Speak(Format(strings.retreatTo, Play::NameOf(target).c_str()), true);
 }
 
@@ -622,7 +480,7 @@ bool Due(uint64_t now, bool early) {
 	if (g_mode == Mode::Idle || now + ActMs < g_nextAct + EarlyMs) return false;
 	const auto body = NativeActions::ReadMoveState();
 	// Between two looks one comes early for a walk that has arrived.
-	if (now < g_nextAct && !early && !(body.read && g_walk.Reached(PlaceOf(body)))) return false;
+	if (now < g_nextAct && !early && !(body.read && g_walk.Reached(NativeActions::PlaceOf(body)))) return false;
 	g_nextAct = now + ActMs;
 	// The death screen speaks for a player who died on the way.
 	if (!body.read || ActOutcome::BodyOf(body.mode) != ActOutcome::Body::Down) return true;
@@ -635,19 +493,23 @@ void EnterLevel() {
 	WalkOrders::EnterLevel();
 	// Where a new level is first stood in is the way in: looked at the first moment in play.
 	g_nextSweep = 0;
-	g_padUse.active = false;
+	PadWatch::Cancel();
 }
 
-void Register(const D2RL::PluginContext* context) { g_context = context; }
+void Register(const D2RL::PluginContext* context) {
+	g_context = context;
+	WayIn::Register(context);
+	PadWatch::Register(context);
+}
 
 void CancelAfterFault(bool halt) noexcept {
 	CancelMovement(halt);
-	g_padUse.active = false;
+	PadWatch::Cancel();
 }
 
 void Reset() {
 	g_refused.clear();
-	g_wayIn = {};
+	WayIn::Reset();
 	g_context = nullptr;
 }
 }

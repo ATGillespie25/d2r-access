@@ -316,7 +316,9 @@ add_library(d2r-access SHARED
 	src/walk_orders.cpp
 	src/carried_walk.cpp
 	src/movement_service.cpp
+	src/way_in.cpp
 	src/way_out.cpp
+	src/pad_watch.cpp
 	src/combat_service.cpp
 	src/level_memory.cpp
 	src/play_scene.cpp

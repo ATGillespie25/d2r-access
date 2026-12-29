@@ -266,6 +266,8 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `act_watch` | The one order last given to the game, until its outcome is said or it is replaced |
 | `way_out`, `kept_press` | When a way out was last used, and the one press of F kept until the next may be ([twice](keyboard-actions.md#a-way-out-used-twice-2026-12-13)); `kept_press` is pure |
 | `movement_service` | What the character is doing (`Mode`): walking to the target, using, into unexplored ground, retreating, taking pads |
+| `way_in` | How the player came into the level and the last hop within it, which is where a retreat goes |
+| `pad_watch` | The teleport pad last used, until it has sent the player |
 | `steer_service`, `steer_keys` | The keys that walk while held, the arrows, W and S: which of them has the character, the walk toward the target and the walk away. `steer_keys` is pure |
 | `steer_hold` | What a held W or S keeps between updates: who has the character, what was said, what is owed, and when it resumes. Pure |
 | `back_away` | Where S goes, which enemies count, and what keeps the choice steady ([toward and away](back-away.md)). Pure |

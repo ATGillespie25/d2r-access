@@ -56,7 +56,6 @@ void BeginRetreat(const Lifecycle& state);
 void CarryWalk(const Lifecycle& state, uint64_t now); // at a level change, before EnterLevel: ends what was under way
 void EnterLevel();
 void Sweep(const Lifecycle& state, uint64_t now);
-void Sent(const Lifecycle& state, uint64_t now);
 void WalkOn(const Lifecycle& state, uint64_t now);
 // Every mode but a fight's, when Due. The enemy of an Approach, once it is on screen and can be walked
 // to: the walk is over, and the rest is CombatService::Strike.

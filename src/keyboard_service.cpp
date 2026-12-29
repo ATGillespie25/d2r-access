@@ -37,6 +37,7 @@
 #include "native_value_controls.h"
 #include "native_weapon_set.h"
 #include "order_turn.h"
+#include "pad_watch.h"
 #include "panel_state.h"
 #include "play_reach.h"
 #include "play_requests.h"
@@ -460,7 +461,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (command == Command::TestRun || command == Command::TestPlain || command == Command::TestHalt) KeyboardConsole::Run(state, command);
 	TeleportProbe::Tick(state, now);
 	MovementService::Sweep(state, now);
-	MovementService::Sent(state, now);
+	PadWatch::Tick(state, now);
 
 	if (arrowsTurn) {
 		if (SteerService::Arrows(state, SkillKeyService::Busy(), now)) g_stepping = true;
