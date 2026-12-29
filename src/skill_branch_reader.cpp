@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "character_stats.h"
+#include "control_phrase.h"
 #include "native_widgets.h"
 #include "phrase.h"
 #include "place_speech.h"
@@ -90,7 +91,7 @@ void NoteTab(NativeUi::Focus focus, const NativeProgression::Details& progressio
 		// sounded like the branch changing under the player (a tester, 2026-11-16: "when I
 		// am on one branch, it likes to move to another branch"). It says whether it is shown.
 		if (const uintptr_t open = OpenBranch(focus.panel))
-			Append(text, open == focus.widget ? Strings::Current().selected : Strings::Current().notSelected);
+			text = ControlPhrase::Say({.name = text, .states = {open == focus.widget ? Strings::Current().selected : Strings::Current().notSelected}});
 	}
 }
 
