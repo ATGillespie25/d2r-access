@@ -93,7 +93,7 @@ bool InOrder(const Lifecycle& state, std::vector<Landmark>& found, KnownGround::
 	return true;
 }
 
-// Everything of the kind, nearest first; false when the world could not be read.
+// Everything of the kind, nearest first but for the player's own death; false when the world could not be read.
 bool Gather(const Lifecycle& state, Kind kind, std::vector<Landmark>& found) {
 	if (kind == Kind::Enemy) return Enemies(state, found);
 	std::vector<Landmark> known;
@@ -101,6 +101,7 @@ bool Gather(const Lifecycle& state, Kind kind, std::vector<Landmark>& found) {
 	const bool filter = kind == Kind::Loot && GroundItems::LootFilter::Active();
 	for (auto& landmark : known)
 		if (Jump::Offers(kind, landmark.entity) && !(filter && landmark.entity.filtered)) found.push_back(std::move(landmark));
+	if (kind == Kind::Object) Jump::OwnDeathFirst(found);
 	KnownGround::Ids enterable;
 	return kind != Kind::Unexplored || InOrder(state, found, enterable);
 }

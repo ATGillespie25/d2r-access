@@ -7,7 +7,6 @@
 #include "terrain_service.h"
 
 #include <atomic>
-#include <cstdio>
 #include <windows.h>
 
 namespace D2RAccess::DeathPlaceService {
@@ -53,13 +52,8 @@ std::vector<EntityRadar::Entity> Landmarks(uint32_t seed, int level, Radar::Posi
 	const auto step = DeathPlace::NextStep(level, death->level, known, player);
 	if (!step) return {};
 	auto entity = step->landmark;
-	const auto died = NativeEntities::LevelName(static_cast<uint32_t>(death->level));
-	char name[512]{};
-	if (step->waypoint)
-		std::snprintf(name, sizeof name, strings.deathRouteWaypoint, died.c_str(), entity.name.c_str(),
-			NativeEntities::LevelName(static_cast<uint32_t>(step->next)).c_str());
-	else std::snprintf(name, sizeof name, strings.deathRoute, died.c_str(), entity.name.c_str());
-	entity.name = name;
+	entity.name = DeathPlace::StepName(*step, death->level, NativeEntities::LevelName(static_cast<uint32_t>(death->level)),
+		NativeEntities::LevelName(static_cast<uint32_t>(step->next)), strings);
 	entity.nameKey.clear(); // composed, not a game string
 	entity.category = EntityRadar::Category::Corpse;
 	return {entity};
