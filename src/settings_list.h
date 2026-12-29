@@ -7,7 +7,7 @@
 
 // Every switch of the mod in one spoken list, for a player who cannot type a
 // console command: open it, step to a switch, change it. Stepping says the
-// switch as it stands ("Radar enabled"), which names it and gives its state in
+// switch as it stands ("Crafting on"), which names it and gives its state in
 // the words the switch itself uses when changed. Nothing says where in the
 // list the player is or how long the list is.
 //

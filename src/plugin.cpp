@@ -11,7 +11,6 @@
 #include "tutorial_offer.h"
 #include "tutorial_service.h"
 #include "wall_slide_service.h"
-#include "wall_tone_service.h"
 #include "game_text_reader.h"
 #include "ground_item_service.h"
 #include "beacon_service.h"
@@ -54,7 +53,6 @@
 #include "progress_service.h"
 #include "quest_service.h"
 #include "radar_config.h"
-#include "radar_service.h"
 #include "radar_ui.h"
 #include "room_service.h"
 #include "terrain_service.h"
@@ -246,7 +244,6 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	D2RAccess::NativeWidgets::Tick(context); lap("NativeWidgets");
 	D2RAccess::QuestService::Tick(context, uiOwnsSpeech); lap("QuestService");
 	D2RAccess::TutorialService::Tick(context, uiOwnsSpeech); lap("TutorialService");
-	D2RAccess::RadarService::Tick(context); lap("RadarService");
 	D2RAccess::RoomService::Tick(context, uiOwnsSpeech); lap("RoomService");
 	D2RAccess::PlaceService::Tick(context, uiOwnsSpeech); lap("PlaceService");
 	D2RAccess::TerrainService::Tick(context, uiOwnsSpeech); lap("TerrainService");
@@ -473,8 +470,6 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 		D2RAccess::AsyncLog::Warn(context, "[native] code hooks disabled by config: no tooltip, cursor, footfall or movement hook this session.");
 	}
 	if (!D2RAccess::TradeService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[trade] Trade announcements unavailable.");
-	if (!D2RAccess::RadarService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[radar] Sonar lifecycle unavailable.");
-	if (!D2RAccess::WallTones::Register(context)) D2RAccess::AsyncLog::Warn(context, "[wall-tones] Wall tones unavailable.");
 	if (nativeHooks) D2RAccess::FootstepService::Register(context);
 	D2RAccess::WallSlideService::Register(context, nativeHooks);
 	if (!D2RAccess::GroundItemService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[items] Ground item lifecycle unavailable.");
@@ -556,8 +551,6 @@ D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {
 	D2RAccess::AutomapService::Unregister();
 	D2RAccess::FootstepService::Unregister();
 	D2RAccess::WallSlideService::Unregister();
-	D2RAccess::WallTones::Unregister();
-	D2RAccess::RadarService::Unregister();
 	D2RAccess::GameTextReader::Unregister();
 	D2RAccess::MultiplayerReader::Reset();
 	D2RAccess::ProgressService::Reset();

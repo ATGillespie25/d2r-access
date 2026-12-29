@@ -3,7 +3,7 @@
 
 using namespace D2RAccess::BlockedStep;
 namespace {
-constexpr double Diagonal = D2RAccess::Radar::Diagonal;
+constexpr double Diagonal = 0.70710678118654752;
 constexpr D2RAccess::Radar::Position Up{-1, 0}, UpRight{-Diagonal, Diagonal};
 
 // An arrow held on a level the player has stood on for a while.

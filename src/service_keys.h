@@ -23,7 +23,6 @@ inline constexpr KeyDefault SurveyStickDown{"survey-stick-down", "Scanner: next 
 inline constexpr KeyDefault SurveyStickLeft{"survey-stick-left", "Scanner: previous object", Key::Numpad4, Modifier::Control};
 inline constexpr KeyDefault SurveyStickRight{"survey-stick-right", "Scanner: next object", Key::Numpad6, Modifier::Control};
 inline constexpr KeyDefault SurveyReachFilter{"survey-reach-filter", "Scanner: list only what can be reached", Key::U, Modifier::Control};
-inline constexpr KeyDefault RadarStatus{"radar-status", "Read navigation radar", Key::T, Modifier::Control};
 inline constexpr KeyDefault RoomsToggle{"rooms-toggle", "Toggle room exit announcements", Key::M, Modifier::Control};
 inline constexpr KeyDefault TerrainOverview{"terrain-overview", "Read the terrain overview", Key::O, Modifier::Control};
 inline constexpr KeyDefault ForgetExploration{"forget-exploration", "Forget this area's exploration (press twice)", Key::O, Modifier::Shift};
@@ -36,6 +35,6 @@ inline constexpr KeyDefault VitalsMana{"vitals-mana", "Say mana", Key::X, Modifi
 // Every one above. A key registered from anywhere else escapes the test, which searches src/ for that.
 inline constexpr const KeyDefault* All[] = {&BeaconToggle, &RouteDescribe, &BeaconFollowScan,
 	&NpcToggle, &FootstepsToggle, &ItemSpeech, &ExitSounds, &SurveyRepeat, &SurveyStickUp,
-	&SurveyStickDown, &SurveyStickLeft, &SurveyStickRight, &SurveyReachFilter, &RadarStatus, &RoomsToggle, &TerrainOverview,
+	&SurveyStickDown, &SurveyStickLeft, &SurveyStickRight, &SurveyReachFilter, &RoomsToggle, &TerrainOverview,
 	&ForgetExploration, &TutorialPrevious, &TutorialNext, &TutorialFirst, &VitalsLife, &VitalsMana};
 }

@@ -14,7 +14,7 @@ Implemented 2026-09-15 for installed D2R 3.3.93787 / D2RCore 1.2.1-beta.
 **Current revision (2026-09-16):** live room reads remain confirmed; geometry
 changes now include finite wall recesses/returns, current exits are no longer
 vetoed by a continued-motion forecast, and Ctrl+T reports actual recent movement.
-See [native map fidelity](history/radar-map-fidelity.md). New-version listening validation
+See [native map fidelity](radar-map-fidelity.md). New-version listening validation
 is pending; earlier reaction-model findings below are historical where noted.
 The user's `docs/history/sonar-radar-implementation-spec.md` v2 is the design source.
 Its referenced `RADAR_ANTISPAM_STABILITY_SPEC.md` was not present in this workspace;
@@ -37,51 +37,17 @@ space. A known clear run can establish local passability even if the far end of
 the 150-subtile scan is not loaded. Detailed coverage depends on room streaming.
 Full-act maps, exits, seed derivation and destination beacons remain separate work.
 
-### What exists beyond an active room?
+What exists beyond an active room, and the evidence for every field read, moved to
+[collision semantics](../collision-semantics.md#the-player-and-the-rooms).
 
-The installed engine has two related structures: **logical rooms** describe the
-level's layout; **active rooms** own live collision grids. The following was
-confirmed by static analysis of this build, independently of community offsets:
-
-| Data / lifetime | Native evidence |
-|---|---|
-| Logical room list | `0x3614C0` starts at `Level+0x10`, follows `RoomEx+0x48`, and compares room rectangles at `RoomEx+0x60/+0x64/+0x68/+0x6C` while building neighbor lists. `RoomEx+0x90` is the containing level. |
-| Logical → active room | `0x361290` sets `RoomEx+0x58`; active-room creation `0x2EF340` calls it, then constructs collision with `0x363A90`. The reverse reference is `ActiveRoom+0x18`. |
-| Collision allocation | `0x363A90` allocates the grid from the active room's bounds and populates it from tile data. `0x2F0540` stores its pointer at `ActiveRoom+0x38`. |
-| Room unloading | `0x2F0110` calls `0x361260`, which clears `RoomEx+0x58`, and `0x363A10`, which frees the grid and clears `ActiveRoom+0x38`. |
-
-Thus logical room rectangles are another possible **direct read**, but a room
-rectangle does not describe its internal walls or traversable doorways. The
-unload path proves that collision is not permanently attached to every logical
-room. It does not rule out other engine caches; no complete, persistent detailed
-map has been established. How many logical rooms exist before exploration also
-requires a live snapshot. These additional fields are research findings only;
-the radar continues to read active collision grids without invoking room creation.
-
-The engine automap is a rendering layer (see [map landmarks](history/map-landmarks.md)),
+The engine automap is a rendering layer (see [map landmarks](map-landmarks.md)),
 not a menu tree of traversable cells. The collision grid is the useful source
 for this first radar. No generated-map runtime or extra shipped native dependency
 was added. Audio uses the Windows system waveform API.
 
 ## Evidence from this installation
 
-RVAs below refer to the decrypted D2R `.text` in `re/D2R.rebuilt.exe`; Ghidra
-program `D2R_live.exe` in project `re/ghidra/D2R`. Core RVAs refer to the actual
-installed `D2RCore.dll`. No classic Diablo address is used as a D2R address.
-
-| Finding | Source and interpretation |
-|---|---|
-| Get the local client player | Core SDK `getLocalPlayer` wrapper `0x372AD0`, calls at `0x372C44` and `0x372C4D`: one descriptor resolves the local index getter (D2R `0x8B2D0`), the other player lookup (D2R `0x9A480`, accepting indices 0–7). The SDK handle itself is **not** a unit pointer. Those two descriptors sat at `0x5A8CF8` and `0x5A8D10` in D2RCore 1.2.1-beta and at `0x67DDC0` and `0x67DDF0` in 1.3.0-beta, which is why the reader locates them by the game RVA each one carries rather than by a fixed offset (`src/core_slots.h`). |
-| Path and integer collision position | Unit path `+0x38` (`0x34AE80`). **`0x341A20/0x341A30` use `movzx` to read unsigned 16-bit `Path+0x02/+0x06`**. `0x341A60` passes those same fields directly to collision query `0x364D50`, and `0x22EEB0` uses the getters when preparing the walking query. These are the high words of the fixed-point position at `+0/+4`. The original interpretation of `0x341C10/20` and `Path+8/+0xC` as collision coordinates was incorrect. |
-| Level identity | Core exported `GetLevelIdFromUnit`, `0x69A620`: dynamic path room `+0x20`, active room extended context `+0x18`, extended level `+0x90`, level ID `+0x1F8`. Compare against SDK `LevelChanged` when known; before its initial event, use the verified player's positive native level. Compare unit ID `+0x08` against `LocalPlayerReady.playerId`. |
-| Active room collision grid | D2R `0x2EFB30`: `return *(room + 0x38)`. |
-| Grid indexing | `0x366250`: grid starts with signed 32-bit X/Y/width/height at `+0/+4/+8/+0xC`; cell buffer at `+0x20`. Cell is `uint16_t[(y-originY)*width + x-originX]`. Missing room yields `0x27` before masking. |
-| Neighbor rooms | `0x2EFDE0`: neighbor-pointer array at `Room+0`, count at `Room+0x40`. `0x38DFB0` checks the current room then this array. `0x2F0680` checks active-room subtile bounds at `+0x80/+0x84/+0x88/+0x8C`. |
-| Actual body footprint | `0x341870` reads `Path+0x5C`; `0x364C70` dispatches pattern 0 to one cell, patterns 1/3/5 to `0x366D40`'s centre plus four adjacent cells, patterns 2/4 to a 3x3 box. The prototype obtains this pattern from the player every snapshot. |
-| Native movement-test mask | **Read `Path+0x64` each snapshot.** Wrapper `0x3C5610` passes this field and `Path+0x5C` to movement trace `0x364700`; `0x3AD660` also passes it to `0x364C70`. Setter `0x342740` writes the field. The old fixed `0x1C09` came from a destination query at `0x22F0A3`, not the current player's movement mask. |
-| Movement origin | `0x364700` advances to destination cells before checking the body footprint; it does not retest the starting cell. The snapshot scan likewise skips an initial diagonal sample that rounds back to the player cell, so an existing overlap does not prevent leaving an obstacle. |
-| Local unit presence | `0x341860` reads the unit's footprint mask from `Path+0x60`. Pattern setter `0x363CF0` additionally stamps `0x1000` at the centre for pattern 1 or on a cross for pattern 2 whenever that mask is nonzero. Patterns 3/4 stamp `0x2000` instead; 0/5 add no such marker. `0x3636D0` removes the same shapes. The added `0x1000` intersects the walking mask and must not make the player block its own radar. |
-| Isometric orientation | `0x334DB0`, used by active-room projection `0x2EFC60`: `screenX = 80*(tileX-tileY)-80`, `screenY = 40*(tileX+tileY)+80`. Therefore fixed screen up/left/right/down map to world (-X,-Y)/(-X,+Y)/(+X,-Y)/(+X,+Y), normalized for distance. This directly matches the four stick axes; movement never rotates them. Perceived direction still needs a live headphone check. |
+Moved to [collision semantics](../collision-semantics.md#the-player-and-the-rooms).
 
 The installed code therefore offers both a native collision query and readable
 room grids. The grid path was selected because bounded guarded copies preserve
@@ -113,46 +79,6 @@ Public research was a lead, not build verification:
   research paths; none is linked, bundled or needed by this prototype.
 
 ## Behavior and module responsibilities
-
-### Fractional motion source
-
-In the installed image, `0x382AA0` converts a subtile coordinate to
-`(coordinate << 16) + 0x8000`, and `0x3818E0` stores packed X/Y at `Path+0/+4`.
-The latter projects the values separately into `Path+8/+C`. Both complete
-functions are fingerprinted. Reading the eight position bytes together retains
-their unsigned low words for motion; `>> 16` still supplies the same collision
-cells as `0x341A20/30`. No native setter is invoked.
-
-Discarding those low words caused stationary samples between cell crossings and
-spurious direction changes when X and Y crossed at different times. Motion and
-confirmation travel now include the fractions; geometry still uses the native
-integer cell. Self-presence removal can infer a displaced stamp as described
-below. A Ctrl+T snapshot adds one
-`[radar-motion]` record with the precise coordinates. Tests cover unequal cell
-crossings, subcell movement lasting longer than the stop timeout, a subcell
-reversal, stopping, teleport rebasing and unsigned fixed-point decoding.
-
-### Displaced local presence
-
-Controlled movement reproduced a stopped player at (4463,4614) with its complete
-native cross centered at (4464,4614). The old removal left the center's NO_PATH
-marker behind, giving down/right zero clearance. A 250 ms down input then moved
-to (4466,4617), confirming a false obstruction. The raw cross and movement are
-recorded in [the computer-use checks](history/computer-use-radar-check.md).
-
-If the reported cell contains player footprint `0x80` but lacks its expected
-presence marker, the adapter searches only overlapping native shapes within
-one cell. It shifts removal only for exactly one complete, readable shape with
-all required footprint and presence bits. Unknown cells, missile/water overlap,
-monster overlap, missing cells and multiple matching shapes reject inference.
-Other wall, door, object and no-player bits remain intact. This changes copied
-collision only; the reported position and game memory remain unchanged.
-
-This is an inference from a unique complete shape, not an authoritative ownership
-getter. Bitfields cannot distinguish coincident owners. Path+0x10/+0x12 must not
-be used as stamp coordinates: `0x34120B` copies the last path point into those
-target fields; `0x380A70` compares the current cell with that target.
-Ctrl+T reports `presenceOffset=X,Y`, relative to the integer player cell.
 
 ### Responsibilities
 
@@ -296,8 +222,8 @@ Inspect the latest session in `d2rloader/logs/d2r-access.log`:
 The latest shared-workspace build passes 21 CTest suites / **1038 checks**,
 including concurrent menu work. Radar/footsteps cover **655 checks**: 300
 radar/audio, 141 current-passage/occupancy guidance, 65 native-world/config, 12 radar UI,
-14 playback-timing, 40 [state/delivery](history/radar-state-delivery.md), 46 geometry/readout and 37
-[stalled-footstep](footsteps.md) checks.
+14 playback-timing, 40 [state/delivery](radar-state-delivery.md), 46 geometry/readout and 37
+[stalled-footstep](../footsteps.md) checks.
 Coverage includes all four fixed stick axes at rest and after turns, symmetric
 body and point depths in eight directions, crossroads, narrow shoulder gaps
 beyond the old near sweep, leaving an overlapping obstacle, stationary door
@@ -393,7 +319,7 @@ to navigate reliably in combat. The log contains 538 emitted changes, including
 55 opening-to-blocking pairs under one second. Terrain acquisition continued
 through entry into Blood Moor. Investigation, Kirandur corrections, native actor
 evidence and the implemented response are recorded in
-[history/kirandur-radar-comparison.md](history/kirandur-radar-comparison.md).
+[history/kirandur-radar-comparison.md](kirandur-radar-comparison.md).
 
 The latest reaction/occupancy build needs the controller test above. Future actor
 motion, animation locks, room streaming, every act's collision flags and perceived
@@ -405,6 +331,6 @@ a different patch requires revalidation.
 Generated events now retain an ID and origin through queueing, replacement,
 submission and completion/cancellation. The 20:18 live session verified four
 navigation cue chains, including an opening queued behind a blocking cue.
-See [history/radar-event-log.md](history/radar-event-log.md) for fields, timestamps and limitations.
+See [history/radar-event-log.md](radar-event-log.md) for fields, timestamps and limitations.
 This adds observability; it does not change navigation thresholds or resolve the
-movement discrepancies in [the computer-use check](history/computer-use-radar-check.md).
+movement discrepancies in [the computer-use check](computer-use-radar-check.md).

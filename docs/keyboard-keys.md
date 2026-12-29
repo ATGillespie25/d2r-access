@@ -20,7 +20,7 @@ called comes from the order of the game's key binding screen and was not checked
 
 | key | what |
 |---|---|
-| arrows, held | walk: up toward the top right corner of the screen, along the game's grid; a wall is "Blocked, up", said once; each direction the mod says is the arrow or pair of arrows that walks it ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)) |
+| arrows, held | walk: up toward the top right corner of the screen, along the game's grid; a wall is "Blocked, up", said once; each direction the mod says is the arrow or pair of arrows that walks it ([spoken directions](speech-design.md#spoken-directions)) |
 | Q, E, R, A, D, G, C, V | the skills of the game's slots F1 to F8, cast at the [current target](current-target.md), else the nearest enemy, which is named; walks into range if it must. A tap casts once, held it goes on. An aura is switched to and stays ([skill keys](skill-hotkeys.md)) |
 | W, held | walk toward the [current target](current-target.md), whatever it is, and stop beside it; nothing is used or crossed. Released, the character stops ([toward and away](back-away.md)) |
 | S, held | back away from the enemies on screen, or from the target when there are none; says the direction it takes, or "Blocked" ([how it chooses](back-away.md#s)) |
@@ -59,7 +59,6 @@ called comes from the order of the game's key binding screen and was not checked
 | Ctrl+O | the terrain overview |
 | Shift+O | forget what you explored in this area: twice within 3 seconds; its exits and waypoints stay known ([exploration](exploration.md#forgetting-an-area-2026-11-21)) |
 | Ctrl with Tab, H, J, K, L, semicolon or apostrophe | the nearest of that key's kind as the target, wherever you were in the list; the plain key goes on from it |
-| Ctrl+T | the radar's state |
 | Alt+K, Alt+L | the tutorial: previous message, next message ([tutorial](tutorial.md)) |
 | Alt+J | the tutorial: its first message |
 

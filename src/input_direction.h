@@ -180,9 +180,7 @@ struct TriggerHold { bool held = false, otherButton = false; };
 TriggerHold LeftTrigger();
 
 // Left thumbstick of the first connected pad as sampled by the last Poll(),
-// in screen convention (x right, y down), each axis in [-1, 1]. Diagnostics
-// only: the radar logs it next to each cue so a log can tell where the player
-// was steering when the cue fired. Zero and not connected without a pad.
+// in screen convention (x right, y down), each axis in [-1, 1]. Zero and not connected without a pad.
 struct Stick { float x = 0, y = 0; bool connected = false; };
 Stick LeftStick();
 // Whether a pad was used -- a button pressed, a stick or trigger pushed past

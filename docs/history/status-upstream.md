@@ -70,7 +70,7 @@ the game no order into a wall, so the game refused nothing and the bump's eviden
 arrow with no step that way now counts the push itself (`WallSlideService::CountRefusal`), every tick
 while held; the stick's detector, contact test, repeat setting and pan do the rest
 ([keyboard play](../keyboard-play.md#a-wall-the-arrows-run-into--2026-12-14),
-[radar readings](../radar-readings.md)). 148 tests pass (`wall-slide-service-tests` extended);
+[radar readings](radar-readings.md)). 148 tests pass (`wall-slide-service-tests` extended);
 built and deployed. Live 2026-12-14 (the user, Rogue Encampment): the arrows thud, once per contact
 (`[wall-bump] ... push=0.71,-0.71 attempts=10`, then 141 on the next contact), and the pad still does
 (`push=0.74,-0.67 attempts=2706`). Merged from PR #14 (mojsior); released as 1.0.38 (zip SHA-256
@@ -1866,7 +1866,7 @@ From the tester's chat (no log yet; choices in [decisions](../decisions.md)); ne
 replies) `../tester-news-draft-2026-10-19b.txt`:
 - Every compass point is a way the stick and arrows walk (`SpokenDirection::Bucket`): doorways
   are NE/SE/SW/NW, and the scanner, BACK+RT and the route agree
-  ([spoken directions](../radar-readings.md#spoken-directions-2026-10-13)).
+  ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)).
 - Legs straightened with the body's footprint; a doorway step is no longer folded away
   (`RouteLegs::Fold`); `Radar::InBody` shared by the three footprint tests.
 - Route to what the scanner named re-reads it first; a followed target that walks on is
@@ -2006,7 +2006,7 @@ From `D2R Access Build 2026-10-15, bug-list-with-multiplayer-issues.txt` and `..
   shared pages (`[stash] opened`, `[stash] shared page`).
 - **Loop speeds** group (the user): each pulsing loop kind paced 50-300 % (`LoopPace`), with the drop
   speed, wall knock repeat (from 250 ms) and corpse rattle moved there ([ground items](../ground-items.md));
-  `radar-wall-repeat`: the radar's wall ahead again while heading into it ([radar readings](../radar-readings.md)).
+  `radar-wall-repeat`: the radar's wall ahead again while heading into it ([radar readings](radar-readings.md)).
 
 121/121 CTest; installed by the build. **Unverified live: all of it.** Not done: locked waypoints
 (diagnostic `[waypoint] row` lines), house entrances (needs a live tuning session), Cain's chime
@@ -2113,7 +2113,7 @@ prompts, and focus each Cairn Stone with the pad and the mouse. Logs: `[hover] V
 
 The user's radar requests ([decisions](../decisions.md)):
 - Directions as **compass points** (north = top of the screen) or **clock hours** (`direction-style`,
-  Ctrl+S Navigation); distances in **units**, not steps ([spoken directions](../radar-readings.md#spoken-directions-2026-10-13)).
+  Ctrl+S Navigation); distances in **units**, not steps ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)).
 - **Route description**: BACK + right stick down / Ctrl+E says the way to the beacon's or scanner's
   target as legs with doors; no autowalk ([route description](../route-description.md)).
 
@@ -2177,7 +2177,7 @@ Release: 116/116 CTest, 29 entries, 60,255,237 bytes, SHA-256 `8fb17af8…100c`;
 Thirty items with the user's notes; choices in [decisions](../decisions.md). Done:
 - Movement: walk/run only on L3 ([vitals](../vitals.md)); bump contact off the map and beside
   the line; footsteps muted while a push is refused ([footsteps](../footsteps.md)); radar +3 dB,
-  door +3 dB; **wall tones** (`wall-tones`, off) ([radar readings](../radar-readings.md)).
+  door +3 dB; **wall tones** (`wall-tones`, off) ([radar readings](radar-readings.md)).
 - Beacon on walkable ground only, no straight fallback ([beacon](../beacon.md#walkable-guidance));
   scanner nearest first, fresh after 10 s ([scanner](../entity-scan.md)).
 - Inventory: knock only on grids and between backpack and vendor/stash; shop named by its vendor;
@@ -2240,7 +2240,7 @@ defaults kept for the user are in [decisions](../decisions.md#2026-10-11--a-new-
 - Pickup-range click, inventory edge knock; town NPCs everywhere and the weapon set number are
   switches, on by default (the user, 2026-10-12).
 - Wall bump thud (Last Epoch's design, from the wall-slide hook's refused moves) and a small
-  obstacle knock on the radar ([radar readings](../radar-readings.md)); sound glossary at the
+  obstacle knock on the radar ([radar readings](radar-readings.md)); sound glossary at the
   end of the Ctrl+S list (`src/sound_glossary.cpp`).
 - Tester package docs are English (`packaging/tester/README.txt`, `KEYBOARD.txt`); the published
   release notes were rewritten in English.

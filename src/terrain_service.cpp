@@ -10,7 +10,6 @@
 #include "explored_rooms.h"
 #include "exploration_cue_service.h"
 #include "explored_store.h"
-#include "frontier.h"
 #include "input_direction.h"
 #include "item_audio.h"
 #include "known_ground_service.h"
@@ -52,9 +51,8 @@ namespace D2RAccess::TerrainService {
 namespace {
 using Kind = D2RL::Lifecycle::GameplayEventKind;
 
-// Rooms stream in as the player walks, which is slow: five radar polls is the
-// same cadence the room announcer uses, and far cheaper than the radar's.
-constexpr uint64_t PollMs = 5 * Radar::PollMs;
+// Rooms stream in as the player walks, which is slow: the same cadence the room announcer uses.
+constexpr uint64_t PollMs = 250;
 // Log the explored count again once it has grown by this share of the level.
 constexpr size_t LogGrowthPercent = 10;
 // The memory reaches the disk this often while it changes, and on every level
@@ -81,6 +79,7 @@ const EntityRadar::Settings g_scan;
 ExploredRooms::Memory g_explored;
 uint64_t g_nextPoll = 0, g_nextSave = 0;
 uint32_t g_loggedLevel = 0;
+std::string_view g_worldStage;
 size_t g_loggedRooms = 0;
 uint32_t g_warnedLevel = 0;
 bool g_supported = false, g_roomSounds = false, g_placeAlerts = true;
@@ -106,11 +105,7 @@ std::map<ExploredStore::Key, std::vector<ExploredStore::Place>> g_places;
 // Quest objects seen gone this run: the archive only adds places, so a level loaded again keeps them out.
 std::map<ExploredStore::Key, std::vector<uint64_t>> g_gonePlaces;
 uint32_t g_loadedLevel = 0;
-uint64_t g_nextLoadTry = 0; // the radar asks every poll; the layout is read at most this often
 uint32_t g_checkedLevel = 0; // grid-origin cross-check done for this level
-// The frontier quadrants of the level the radar is qualified against.
-Frontier::FrameMarks g_frontier{};
-int g_frontierLevel = 0;
 
 // The tiles the automap can draw in every room the game has streamed, by level then
 // room identity, kept after the room unloads. Cleared with the exploration memory.
@@ -158,7 +153,6 @@ void SaveAll(const D2RL::PluginContext* context) {
 // take a few polls to become readable, so an unavailable seed retries.
 void LoadLevel(const D2RL::PluginContext* context, const NativeLevelExits::Layout& native) {
 	if (g_loadedLevel == native.level || g_directory.empty()) return;
-	g_nextLoadTry = GetTickCount64() + PollMs;
 	const uint32_t seed = NativeDrlg::MapSeed(NativeWorld::PlayerRoom(), static_cast<int>(native.level));
 	if (!seed) return;
 	const ExploredStore::Key key{seed, native.level, ExploredStore::LayoutDigest(native.rooms)};
@@ -190,10 +184,7 @@ void __cdecl OnGameplay(const D2RL::PluginContext* context, const D2RL::Lifecycl
 	else if (event->kind == Kind::LevelChanged) g_state.level = event->currentValue;
 	SaveAll(context);
 	g_loadedLevel = 0;
-	g_nextLoadTry = 0;
 	g_checkedLevel = 0;
-	g_frontier = {};
-	g_frontierLevel = 0;
 	if (newSession) {
 		g_explored.Forget();
 		g_keys.clear();
@@ -340,18 +331,20 @@ void Overview(const D2RL::PluginContext* context, const Lifecycle& state) {
 		charted ? charted->size() : 0, g_explored.Count(native.level), summary.percent, summary.drawnTiles, summary.drawableTiles, summary.estimatedTiles,
 		summary.byTiles ? "" : ", by rooms", landmarks.size(), legs.c_str(), text.c_str());
 }
-// The rooms never streamed, as subtile rectangles, for the frontier.
-std::vector<NativeRooms::Bounds> Unseen(const NativeLevelExits::Layout& native) {
-	std::vector<NativeRooms::Bounds> unseen;
-	for (const auto& room : native.rooms) {
-		if (g_explored.Explored(native.level, room.rect.x, room.rect.y)) continue;
-		unseen.push_back(NativeRooms::Subtiles({room.rect.x, room.rect.y, room.rect.width, room.rect.height}));
-	}
-	return unseen;
+// Why the world can or cannot be read, on change only: the evidence for a session where nothing answers.
+void LogWorld(const D2RL::PluginContext* context, const Lifecycle& state, const NativeWorld::Diagnostics& read) {
+	if (g_worldStage == read.stage) return;
+	g_worldStage = read.stage;
+	AsyncLog::InfoF(context, "[world] status=%s expectedPlayer=%u actualPlayer=%u expectedLevel=%d actualLevel=%d position=%d,%d movement=%04X",
+		read.stage, state.player, read.playerId, state.level, read.level, read.x, read.y, read.movementMask);
 }
 // One poll: every room the game keeps streamed has been seen, the one under
-// the player stood in, and on open ground the frontier quadrants are current.
+// the player stood in.
 void Track(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
+	Radar::World world;
+	NativeWorld::Diagnostics read;
+	const bool readable = NativeWorld::Read(state.player, state.session, state.level, world, &read);
+	LogWorld(context, state, read);
 	NativeLevelExits::Layout native;
 	if (!NativeEntities::ReadLayout(state.player, false, native)) {
 		ExplorationCueService::Silence();
@@ -360,9 +353,7 @@ void Track(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 	LoadLevel(context, native);
 	for (const auto& room : native.rooms)
 		if (room.active) g_explored.Mark(native.level, room.rect.x, room.rect.y);
-	Radar::World world;
-	const bool located = NativeWorld::Read(state.player, state.session, state.level, world)
-		&& static_cast<uint32_t>(world.level) == native.level;
+	const bool located = readable && static_cast<uint32_t>(world.level) == native.level;
 	// Stored visits must be loaded before a room can be called unexplored.
 	if (located && g_roomSounds && (g_loadedLevel == native.level || g_directory.empty()))
 		ExplorationCueService::Update(context, native, world.player, g_explored, RoomService::Maze(native.level));
@@ -374,7 +365,7 @@ void Track(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 		for (const auto& room : native.rooms) {
 			const auto& r = room.rect;
 			if (tileX < r.x || tileY < r.y || tileX >= r.x + r.width || tileY >= r.y + r.height) continue;
-			// The radar keys rooms by their collision grid origin, the memory by the
+			// The room announcer asks by the collision grid origin, the memory keeps the
 			// logical rect: once per level, check that they are the same tile.
 			const int index = world.RoomAt(static_cast<int>(world.player.x), static_cast<int>(world.player.y));
 			if (index >= 0 && g_checkedLevel != native.level) {
@@ -390,27 +381,14 @@ void Track(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 			break;
 		}
 	}
-	uint64_t frontierMs = 0;
-	if (located && RoomService::Outdoor(state.level)) {
-		const uint64_t started = GetTickCount64();
-		g_frontier = Frontier::Quadrants(world, Unseen(native));
-		g_frontierLevel = state.level;
-		frontierMs = GetTickCount64() - started;
-	} else {
-		g_frontier = {};
-		g_frontierLevel = 0;
-	}
 	if (now >= g_nextSave) { SaveAll(context); g_nextSave = now + SaveIntervalMs; }
 	const size_t explored = g_explored.Count(native.level);
 	const size_t step = std::max<size_t>(1, native.rooms.size() * LogGrowthPercent / 100);
 	if (native.level == g_loggedLevel && explored < g_loggedRooms + step) return;
 	g_loggedLevel = native.level;
 	g_loggedRooms = explored;
-	const auto& cardinal = g_frontier[static_cast<size_t>(Radar::Frame::Cardinal)];
-	const auto& diagonal = g_frontier[static_cast<size_t>(Radar::Frame::Diagonal)];
-	AsyncLog::InfoF(context, "[terrain] explored rooms=%zu/%zu level=%u frontier=%u%u%u%u diagonal=%u%u%u%u frontier_ms=%llu", explored,
-		native.rooms.size(), native.level, cardinal[0] ? 1u : 0u, cardinal[1] ? 1u : 0u, cardinal[2] ? 1u : 0u, cardinal[3] ? 1u : 0u,
-		diagonal[0] ? 1u : 0u, diagonal[1] ? 1u : 0u, diagonal[2] ? 1u : 0u, diagonal[3] ? 1u : 0u, static_cast<unsigned long long>(frontierMs));
+	AsyncLog::InfoF(context, "[terrain] explored rooms=%zu/%zu level=%u", explored,
+		native.rooms.size(), native.level);
 }
 // Caller holds g_mutex. The level's seen and visited rooms, here and on disk, for a
 // player who farms it (a tester, 2026-11-21); its exits and waypoints stay known.
@@ -540,30 +518,6 @@ void Tick(const D2RL::PluginContext* context, bool) {
 	g_nextPoll = now;
 	std::lock_guard lock(g_mutex);
 	Track(context, state, now);
-}
-
-void Qualify(Radar::World& world, Radar::Frame frame) {
-	std::lock_guard lock(g_mutex);
-	const auto level = static_cast<uint32_t>(world.level);
-	// The radar's silent baseline must see the level's memory, so the level is
-	// loaded from here too when the terrain poll has not got to it yet.
-	if (g_loadedLevel != level && g_state.ready && GetTickCount64() >= g_nextLoadTry) {
-		NativeLevelExits::Layout native;
-		if (NativeEntities::ReadLayout(g_state.player, false, native) && native.level == level) LoadLevel(g_context, native);
-		else g_nextLoadTry = GetTickCount64() + PollMs;
-	}
-	if (g_loadedLevel != level) {
-		// The first radar baseline must not call stored paths unexplored before
-		// the worker has loaded their memory. These values are for this copy only.
-		for (auto& room : world.rooms) room.visited = true;
-		for (auto& exit : world.exits) exit.unexplored = false;
-		world.frontier = {};
-		return;
-	}
-	for (auto& room : world.rooms)
-		room.visited = g_explored.Visited(level, room.x / LevelExitLayout::SubtilesPerTile, room.y / LevelExitLayout::SubtilesPerTile);
-	for (auto& exit : world.exits) exit.unexplored = exit.level != 0 && !g_explored.Known(exit.level);
-	world.frontier = g_frontierLevel == world.level ? g_frontier[static_cast<size_t>(frame)] : Radar::Marks{};
 }
 
 bool Visited(int level, int tileX, int tileY) {
@@ -767,8 +721,6 @@ void Unregister() {
 	g_nextPoll = 0;
 	g_nextSave = 0;
 	g_loadedLevel = 0;
-	g_frontier = {};
-	g_frontierLevel = 0;
 	g_loggedLevel = 0;
 	g_loggedRooms = 0;
 	g_warnedLevel = 0;

@@ -1,7 +1,7 @@
 # Directional movement without wall sliding
 
 Requested 2026-09-22: a blocked direction must stop the character rather than
-redirect it along a wall. The radar and footsteps describe actual movement;
+redirect it along a wall. Footsteps describe actual movement;
 silencing them would leave the unexpected travel in place.
 
 ## Classic comparison
@@ -87,8 +87,8 @@ speech. `[movement] blocked_alternatives=` counts rejected candidate probes,
 aggregated at most once per five seconds. Several candidates can be rejected in
 one movement attempt; this counter is not proof of a stationary character.
 The hook also counts the local player's refused attempts with prevention off,
-and passes on the direction of the solver's first probe (return `0x3AB24C`):
-the wall bump's evidence (`docs/radar-readings.md`).
+and passes on the direction of the solver's first probe (return `0x3AB24C`).
+Vitals and the footstep filter read that count.
 
 Build/deploy completed 2026-09-22 with the game closed. All 61 CTest suites in the
 shared workspace pass; the two new suites contain 50 checks. An isolated copy

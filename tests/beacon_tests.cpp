@@ -24,6 +24,8 @@ constexpr uint16_t PlayerPath = 0x1C09; // observed native player walking mask
 constexpr uint16_t Wall = 1;            // a walking-mask bit: real collision
 constexpr uint16_t Blank = 0x20;        // native unknown subtile, as radar_grid.cpp reads it
 const double Sqrt2 = std::numbers::sqrt2;
+constexpr double Diagonal = std::numbers::sqrt2 / 2;
+constexpr uint64_t PollMs = 50;
 const Beacon::Settings Default{};
 
 World Field(Position player, int pattern = 0, uint16_t fill = 0) {
@@ -168,7 +170,7 @@ void OpenField() {
 		for (const auto cell : any.path)
 			shortest &= Chebyshev(open.player, cell) + Chebyshev(cell, goal) == Chebyshev(open.player, goal);
 		Check(shortest, "every route cell lies on a shortest step route to the target");
-		Check(Dot(any.heading, Unit(Minus(goal, open.player))) >= Radar::Diagonal, "the open-field heading holds the bearing of the target");
+		Check(Dot(any.heading, Unit(Minus(goal, open.player))) >= Diagonal, "the open-field heading holds the bearing of the target");
 		CheckWalkable(open, any, "every cell of an open-field route at any bearing is open");
 	}
 
@@ -275,7 +277,7 @@ void Doorway() {
 		CheckWalkable(world, route, "every cell of a route through a doorway is open");
 		Check(route.length >= Octile(world.player, door) + Octile(door, target) - 1e-9,
 			"the route is at least as long as the two legs through the doorway");
-		Check(Dot(route.heading, Unit(Minus(door, world.player))) >= Radar::Diagonal,
+		Check(Dot(route.heading, Unit(Minus(door, world.player))) >= Diagonal,
 			"the heading holds the bearing of the doorway the route has to use");
 		// Shutting that one door disconnects the target again.
 		Put(world, 90, 110 + offset, Wall);
@@ -334,7 +336,7 @@ void SealedTarget() {
 	Beacon::Tracker tracker;
 	tracker.Lock(0);
 	bool silent = true;
-	for (uint64_t now = 0; now <= s.lockDelayMs + 2 * s.routeLossMs; now += Radar::PollMs) {
+	for (uint64_t now = 0; now <= s.lockDelayMs + 2 * s.routeLossMs; now += PollMs) {
 		const auto update = tracker.Tick(trapped, At(150, 110), now, s);
 		silent = silent && update.valid && !update.routed && !update.ping && !update.routeUnavailable
 			&& update.heading.x == 0 && update.heading.y == 0;
@@ -503,7 +505,7 @@ void TrackerLifecycle() {
 	tracker.Lock(1000);
 	Check(tracker.Locked(), "locking a target arms the tracker");
 	bool early = false, valid = true;
-	for (uint64_t now = 1000; now < 1000 + s.lockDelayMs; now += Radar::PollMs) {
+	for (uint64_t now = 1000; now < 1000 + s.lockDelayMs; now += PollMs) {
 		const auto update = tracker.Tick(world, target, now, s);
 		early |= update.ping;
 		valid &= update.valid;
@@ -551,7 +553,7 @@ void TrackerCadence() {
 	tracker.Lock(0);
 	std::vector<uint64_t> pings;
 	std::vector<double> remaining;
-	for (uint64_t now = 0; now <= 40000; now += Radar::PollMs) {
+	for (uint64_t now = 0; now <= 40000; now += PollMs) {
 		world.player = At(std::min(178.0, 110.0 + static_cast<double>(now) / 500.0), 110); // one cell every half second
 		const auto update = tracker.Tick(world, target, now, s);
 		if (!update.ping) continue;
@@ -564,7 +566,7 @@ void TrackerCadence() {
 	for (size_t i = 1; i < pings.size(); ++i) {
 		const uint64_t gap = pings[i] - pings[i - 1], older = i > 1 ? pings[i - 1] - pings[i - 2] : gap;
 		shrinking &= gap <= older;
-		bounded &= gap >= s.nearPingMs && gap <= s.farPingMs + Radar::PollMs;
+		bounded &= gap >= s.nearPingMs && gap <= s.farPingMs + PollMs;
 		closing &= remaining[i] <= remaining[i - 1] + 1e-9;
 	}
 	Check(closing, "the remaining route shortens as the player walks in");
@@ -618,7 +620,7 @@ void TrackerReroute() {
 	const uint64_t start = 1000;
 	Check(!still.Tick(shut, target, start, s).routed || !still.CurrentRoute().reachable, "a walled-off target is not reachable through the wall");
 	Put(shut, 130, 110, 0);
-	(void)still.Tick(shut, target, start + s.routeIntervalMs - Radar::PollMs, s);
+	(void)still.Tick(shut, target, start + s.routeIntervalMs - PollMs, s);
 	Check(!still.CurrentRoute().reachable, "a route is not searched again on every tick of a standing player");
 	(void)still.Tick(shut, target, start + s.routeIntervalMs, s);
 	Check(still.CurrentRoute().reachable, "the route interval picks the opened door up without the player moving");

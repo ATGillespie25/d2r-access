@@ -152,7 +152,7 @@ This table gives the text and value fields that vary by widget class.
 
 ## Coordinates, collision and movement
 
-Full evidence is in [sonar radar](sonar-radar.md) and [collision semantics](collision-semantics.md); offsets are in `src/native_world.cpp`.
+Full evidence is in [collision semantics](collision-semantics.md#the-player-and-the-rooms); offsets are in `src/native_world.cpp`.
 
 - One tile is 5x5 subtiles, and units and collision use subtiles. All levels of an act share one coordinate frame ([detours](detours.md)). A yard in skill text is 1.5 subtiles ([attack reach](attack-reach.md#yards)).
 - The view is rotated 45 degrees. On screen, up is world (-X,-Y), left is (-X,+Y), right is (+X,-Y) and down is (+X,+Y).

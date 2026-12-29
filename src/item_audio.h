@@ -36,7 +36,7 @@ void Update(std::vector<GroundItems::Voice> voices);
 void Silence();
 void UpdateExploration(std::vector<GroundItems::Voice> voices);
 void PlayExplorationArrival(GroundItems::Voice voice);
-// One centered cue for a find the radar has just announced; its own voice, apart from exploration.
+// One centered cue for a find the mod has just announced; its own voice, apart from exploration.
 void PlayDiscovery();
 // One sound of the units walked (Step or StepClick), on its own voice at its own volume (SoundVolume::Family::Steps).
 void PlayStep(GroundItems::Sound sound);

@@ -177,7 +177,6 @@ hear "Blocked".
 | Shift+Home | walk to what you chose without using it; an exit is taken |
 | Ctrl+R | walk back to where you entered the level |
 | Y | swap weapons |
-| Ctrl+T | what the radar knows of your surroundings |
 | Alt+K, Alt+L, Alt+J | the tutorial's previous, next and first message |
 
 ### What the mod says by itself

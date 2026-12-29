@@ -21,7 +21,6 @@
 #include "pass_through.h"
 #include "room_graph.h"
 #include "radar_config.h"
-#include "radar_trace.h"
 #include "radar_ui.h"
 #include "route_follow.h"
 #include "route_legs.h"
@@ -107,8 +106,6 @@ constexpr uint64_t MovedCheckMs = 1000;
 // Policy: its way is planned again once it stands this far from where the way was
 // planned to: past the arrival margin (3 units) and a stride.
 constexpr double MovedUnits = 5;
-// Diagnostics: a described route logs the collision this far around the player (a 49-cell square).
-constexpr int RouteCollisionRadius = 24;
 // `entity` where the way was planned to; `ofLock`: the route leads to the locked
 // target, and ends when the lock does.
 struct Followed { EntityRadar::Entity entity; int level = 0; uint64_t session = 0, nextMs = 0, movedMs = 0; bool ofLock = false; };
@@ -732,8 +729,6 @@ void DescribeRoute(const Lifecycle& state, uint64_t now) {
 	AsyncLog::InfoF(g_context, "[route] from=%.0f,%.0f to=%.0f,%.0f cells=%zu doors=%zu legs=%zu guess=%u restricted=%u -> %s",
 		route.world.player.x, route.world.player.y, route.place.x, route.place.y, route.cells, route.doors, route.legs.size(),
 		route.guess ? 1u : 0u, route.restricted ? 1u : 0u, text.c_str());
-	// The ground the route was laid on, to replay a leg the game would not walk (docs/route-description.md).
-	RadarTrace::Collision(g_context, route.world, RouteCollisionRadius, now);
 	if (!g_routePrompts.load(std::memory_order_relaxed)) return;
 	g_followed = {entity, state.level, state.session, now, now + MovedCheckMs, g_tracker.Locked()};
 	g_follower.Start(route.world.player, route.legs, route.takeAt, StairArrivedUnits);
@@ -866,7 +861,7 @@ bool Register(const D2RL::PluginContext* context) {
 	(void)context->RegisterConsoleCommand("access-beacon", Console,
 		"Target beacon: lock|clear|status|sounds-on|sounds-off|route. BACK+LB or Ctrl+B requests a route.");
 	const auto tuning = RadarConfig::ReadBeacon(context);
-	g_supported = BeaconAudio::Start(context, static_cast<double>(RadarConfig::Read(context).volume) / RadarConfig::MaxVolume,
+	g_supported = BeaconAudio::Start(context, 1.0,
 		RadarConfig::StrengthScale(tuning.panStrength), RadarConfig::StrengthScale(tuning.pitchStrength));
 	AsyncLog::InfoF(context, "[beacon] Registered; audio=%u.", g_supported ? 1u : 0u);
 	return true;

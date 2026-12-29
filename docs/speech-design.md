@@ -122,6 +122,48 @@ open in a live game, danger still cuts in, and enemy cues and the low-life heart
 - Walking distance when a way is known, else a straight line. Underfoot: `scanAdjacent` and no direction.
 - Beacon: none by default. Yards and the bare number are decided, 2026-12-25.
 
+### Spoken directions
+
+Every direction the mod says goes through `SpokenDirection` (`src/spoken_direction.h`): the
+scanner, the NPC announcer, companions, room exits, the terrain overview, the arrows'
+"Blocked", the retreat's way out, the keyboard's target lines and the route description.
+
+**The frame** (2026-12-25, the owner) is square to the game's grid, not to the screen, and the
+arrow keys walk by it. It is one constant, `DirectionFrame::Up` in `src/direction_frame.h`; the
+other ways, the arrow keys and all three vocabularies derive from it. World X is drawn down and
+right, Y down and left (projection `0x334DB0`), so the table gives where each arrow lies on the
+screen: an eighth of a turn clockwise from where a sighted player would point.
+
+| Arrow | World | Screen corner | Compass | Clock |
+|---|---|---|---|---|
+| up | -Y | top right | north | 12 |
+| right | +X | bottom right | east | 3 |
+| down | +Y | bottom left | south | 6 |
+| left | -X | top left | west | 9 |
+
+Straight up the screen is therefore up left. Walls, corridors and doorways run along the world
+axes, so each is one arrow.
+
+`direction-style` (Ctrl+S, Navigation) picks the words. It is saved by number, so a new style goes
+at the end:
+
+- **Arrow keys** (2, default; `arrowWords`): the key, or the pair of keys, that walks that way.
+- **Compass points** (0; `compassPoints`).
+- **Clock hours** (1; `clockHours`): twelve hours, 30 degrees each. Two arrows walk halfway between
+  two hours and are said as the later one: 2, 5, 8 and 11.
+
+A direction is the nearest of the eight ways the arrows walk (`SpokenDirection::Bucket`), measured
+on the ground without the screen's 2:1 squash. Until 2026-10-19 they were cut on the projection,
+and a route leg through a doorway was said as a way that walked into its frame.
+
+**What keeps the screen:** the pan and pitch of every sound, the controller's
+stick, which the game turns itself, and `Radar::ScreenSector` (log names, and the scanner's order
+of unexplored areas). Notes dated before 2026-12-25 quote directions in the old frame, where north
+was the top of the screen.
+
+Per language the hours and the arrow words are written out, so each grammar ("a la 1", "на 2 часа")
+is right. Distances are **units** (one collision subtile): a step of the character covers several.
+
 ### 2.8 Telling same-named things apart
 
 - In the field: position. Two Fallen are "up right, 4" and "down, 9". Never a number or id.

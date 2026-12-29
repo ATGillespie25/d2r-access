@@ -129,7 +129,7 @@ automap; enemies are the one live category.
   sight or in the room underfoot. Whatever is listed can be routed to
   ([exploration mode](beacon.md#exploration-mode)).
   Readouts give straight-line distance in units and a direction as one of the eight ways the
-  arrow keys walk, or as a compass point or clock hour ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)). Full assistance
+  arrow keys walk, or as a compass point or clock hour ([spoken directions](speech-design.md#spoken-directions)). Full assistance
   lists everything loaded with walking steps (`docs/beacon.md#exploration-mode`).
 
 ## Code

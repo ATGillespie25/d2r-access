@@ -38,7 +38,7 @@ service order. Input is sampled first; `KeyboardService` and `KeyboardMenu` post
 gestures before menu/text readers consume them. `GameTextReader::Tick` runs before
 the older `FocusTracker` and returns whether it owns UI speech. That ownership
 also defers ambient and quest announcements. Interaction/tooltips are handled
-within the text-reader path. World, quest, radar, catalogue and combat services
+within the text-reader path. World, quest, catalogue and combat services
 follow in the same update.
 
 `callback_boundary.h` contains C++ exceptions at that SDK `noexcept` callback.
@@ -58,7 +58,7 @@ onto a background worker merely to reduce an update's duration.
 | --- | --- | --- |
 | `screen_reader.cpp` | PRISM backend and synchronous speech calls | `Speak` and `Tell` queue owned text; the pure `speech_queue.cpp` decides the order |
 | `async_log.cpp` | Runtime SDK log delivery, which flushes disk | Callbacks enqueue bounded messages |
-| `item_audio.cpp`, radar/beacon/entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
+| `item_audio.cpp`, beacon and entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
 | `explored_store.cpp` | Exploration archive I/O and migration | `TerrainService` submits room/place snapshots |
 
 All static thread owners, and the terrain service's archive-store owner, use
@@ -188,8 +188,8 @@ World X projects down/right and Y down/left. Screen direction, collision axes,
 UI canvas coordinates and native projection are separate frames; use existing
 projection/direction helpers. Spoken directions and the arrow keys share one frame,
 square to the world axes, whose corner is the constant `DirectionFrame::Up`
-(`direction_frame.h`); sound placement, the radar's rays and the controller stick keep the screen. Distances are spoken in steps, not a claimed
-physical metre conversion. Detailed source offsets: [sonar](sonar-radar.md),
+(`direction_frame.h`); sound placement and the controller stick keep the screen. Distances are spoken in steps, not a claimed
+physical metre conversion. Detailed source offsets:
 [collision semantics](collision-semantics.md), [keyboard actions](keyboard-actions.md).
 
 The act's DRLG retains logical `Level`/`RoomEx` metadata independently of active
@@ -213,7 +213,7 @@ places to resolve their base label in the current language.
 
 | Layer | Responsibility |
 | --- | --- |
-| `radar_grid`, `radar_snapshot`, radar policy modules | Local collision/body, structural scans and audible openings/blocks |
+| `radar.h`, `radar_grid`, `radar_snapshot` | The copied collision, body sweeps and lines of sight |
 | `Navigation::Grid` | Reachable cells and step counts in the current collision window |
 | `NativeRooms`, `RoomGraph` | Logical room identity, connectivity and room exits |
 | `MapSurvey` / `MapSurveyService` | Discovery/catalogue policy, category selection and spoken targets |

@@ -120,27 +120,15 @@ add_library(d2r-access SHARED
 	src/navigation_mode.cpp
 	src/mod_sounds.cpp
 	src/navigation_policy.cpp
-	src/radar.cpp
 	src/navigation_grid.cpp
-	src/radar_passage.cpp
-	src/radar_structure.cpp
 	src/radar_grid.cpp
-	src/radar_audio.cpp
-	src/radar_trace.cpp
-	src/radar_readout.cpp
 	src/spoken_direction.cpp
 	src/route_legs.cpp
 	src/route_follow.cpp
 	src/step_counter.cpp
 	src/crossing_memory.cpp
 	src/pass_through.cpp
-	src/radar_synth.cpp
-	src/radar_service.cpp
-	src/wall_bump.cpp
 	src/teleport_aim.cpp
-	src/wall_tones.cpp
-	src/wall_tone_audio.cpp
-	src/wall_tone_service.cpp
 	src/radar_ui.cpp
 	src/radar_config.cpp
 	src/entity_radar.cpp
@@ -174,7 +162,6 @@ add_library(d2r-access SHARED
 	src/explored_rooms.cpp
 	src/explored_store.cpp
 	src/explored_store_worker.cpp
-	src/frontier.cpp
 	src/exploration_cues.cpp
 	src/exploration_cue_service.cpp
 	src/zone_transitions.cpp
@@ -523,14 +510,14 @@ if(BUILD_TESTING)
 	d2r_test(doorways-tests tests/doorways_tests.cpp src/doorways.cpp src/secret_doors.cpp src/rooms.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	target_link_libraries(doorways-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME doorways COMMAND doorways-tests)
-	# Full-resolution native body connectivity, shared with the reactive radar.
+	# Full-resolution native body connectivity.
 	d2r_test(beacon-tests tests/beacon_tests.cpp src/beacon.cpp src/radar_grid.cpp)
 	add_test(NAME beacon COMMAND beacon-tests)
 	d2r_test(beacon-service-tests tests/beacon_service_tests.cpp src/beacon_service.cpp src/border_crossing.cpp src/crossing_memory.cpp src/pass_through.cpp src/route_legs.cpp src/route_follow.cpp src/spoken_direction.cpp src/beacon.cpp src/beacon_navigation.cpp src/level_route.cpp src/navigation_mode.cpp src/navigation_policy.cpp src/navigation_grid.cpp src/radar_grid.cpp src/room_graph.cpp src/level_areas.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(beacon-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME beacon-service COMMAND beacon-service-tests)
-	# The exploration memory (seen/visited rooms), its disk form and the open-ground frontier.
-	d2r_test(exploration-tests tests/exploration_tests.cpp src/explored_rooms.cpp src/explored_store.cpp src/explored_store_worker.cpp src/frontier.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
+	# The exploration memory (seen/visited rooms) and its disk form.
+	d2r_test(exploration-tests tests/exploration_tests.cpp src/explored_rooms.cpp src/explored_store.cpp src/explored_store_worker.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME exploration COMMAND exploration-tests)
 	d2r_test(exploration-cues-tests tests/exploration_cues_tests.cpp src/exploration_cues.cpp src/explored_rooms.cpp)
 	add_test(NAME exploration-cues COMMAND exploration-cues-tests)
@@ -549,33 +536,11 @@ if(BUILD_TESTING)
 	add_test(NAME room-sides COMMAND room-sides-tests)
 	d2r_test(terrain-overview-tests tests/terrain_overview_tests.cpp src/terrain_overview.cpp src/target_readout.cpp src/spoken_direction.cpp src/explored_rooms.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME terrain-overview COMMAND terrain-overview-tests)
-	# The sonar radar: passage scan, sensor state machine, structural filtering,
-	# the cue synthesizer and the spoken readout.
-	set(RADAR_ENGINE_SOURCES src/radar.cpp src/radar_passage.cpp src/navigation_grid.cpp src/radar_structure.cpp src/radar_grid.cpp src/rooms.cpp)
-	d2r_test(radar-engine-tests tests/radar_engine_tests.cpp ${RADAR_ENGINE_SOURCES})
-	add_test(NAME radar-engine COMMAND radar-engine-tests)
-	d2r_test(radar-passage-tests tests/radar_passage_tests.cpp ${RADAR_ENGINE_SOURCES})
-	add_test(NAME radar-passage COMMAND radar-passage-tests)
-	d2r_test(radar-structure-tests tests/radar_structure_tests.cpp ${RADAR_ENGINE_SOURCES})
-	add_test(NAME radar-structure COMMAND radar-structure-tests)
-	# The snapshot test supplies its own AsyncLog sink, so it must not link the real one.
-	d2r_test(radar-snapshot-tests tests/radar_snapshot_tests.cpp src/radar_trace.cpp src/radar_structure.cpp src/radar_grid.cpp)
-	target_link_libraries(radar-snapshot-tests PRIVATE D2RLPlugin::D2RLPlugin version)
-	add_test(NAME radar-snapshot COMMAND radar-snapshot-tests)
-	d2r_test(radar-audio-tests tests/radar_audio_tests.cpp src/radar_synth.cpp)
-	target_link_libraries(radar-audio-tests PRIVATE D2RLPlugin::D2RLPlugin version)
-	add_test(NAME radar-audio COMMAND radar-audio-tests)
-	d2r_test(radar-readout-tests tests/radar_readout_tests.cpp src/radar_readout.cpp src/spoken_direction.cpp ${RADAR_ENGINE_SOURCES})
-	add_test(NAME radar-readout COMMAND radar-readout-tests)
-	d2r_test(wall-bump-tests tests/wall_bump_tests.cpp src/wall_bump.cpp src/radar_grid.cpp)
-	add_test(NAME wall-bump COMMAND wall-bump-tests)
 	d2r_test(teleport-aim-tests tests/teleport_aim_tests.cpp src/teleport_aim.cpp src/radar_grid.cpp)
 	add_test(NAME teleport-aim COMMAND teleport-aim-tests)
 	d2r_test(cast-service-tests tests/cast_service_tests.cpp src/cast_service.cpp src/current_target.cpp src/teleport_aim.cpp src/skill_aim.cpp src/auto_walk.cpp src/combat_target.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(cast-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME cast-service COMMAND cast-service-tests)
-	d2r_test(wall-tones-tests tests/wall_tones_tests.cpp src/wall_tones.cpp src/radar_grid.cpp)
-	add_test(NAME wall-tones COMMAND wall-tones-tests)
 	d2r_test(controller-help-tests tests/controller_help_tests.cpp src/native_controller_help.cpp src/controller_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(controller-help-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME controller-help COMMAND controller-help-tests)
@@ -622,7 +587,7 @@ if(BUILD_TESTING)
 	add_test(NAME wall-slide-service COMMAND wall-slide-service-tests)
 	d2r_test(entity-cues-tests tests/entity_cues_tests.cpp src/entity_cues.cpp src/combat_target.cpp src/auto_walk.cpp src/navigation_grid.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME entity-cues COMMAND entity-cues-tests)
-	d2r_test(entity-cue-audio-tests tests/entity_cue_audio_tests.cpp src/entity_cue_synth.cpp src/radar_synth.cpp)
+	d2r_test(entity-cue-audio-tests tests/entity_cue_audio_tests.cpp src/entity_cue_synth.cpp)
 	target_link_libraries(entity-cue-audio-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME entity-cue-audio COMMAND entity-cue-audio-tests)
 	d2r_test(entity-cue-service-tests tests/entity_cue_service_tests.cpp src/entity_cue_service.cpp src/attack_reach.cpp src/crosshair.cpp src/entity_cues.cpp src/combat_target.cpp src/auto_walk.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp src/tutorial.cpp)

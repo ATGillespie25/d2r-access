@@ -31,7 +31,7 @@ No way: exploration says "No route through explored areas to X" (as the
 beacon's refusal), full assistance "No known way to X".
 
 A leg's direction is the arrow or pair of arrows that walks it, as every direction the
-mod says ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)): single
+mod says ([spoken directions](speech-design.md#spoken-directions)): single
 arrows walk the world axes, so a doorway is always crossed up, right, down or left. On
 the screen's 2:1 projection, used until 2026-10-19, a leg a little off an axis was said
 as a diagonal of the grid and walked into the door frame (a tester).
@@ -182,7 +182,6 @@ of 1 to 3 cells needs a diagonal leg of exactly that many, so the search detoure
 Navigation, off): `EntityRadar::SetUnitsPerStep` makes `DistancePhrase` and each leg's number count
 steps of that interval, at least 1 ("1 step" for 2 units); "here" is unchanged. It covers
 every distance the mod says through `DistancePhrase` (scanner, tracker, route, NPCs, overview).
-The radar test's "units clear" stays in units.
 
 ## Long legs never fold through a wall (2026-10-25)
 

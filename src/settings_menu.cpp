@@ -45,8 +45,6 @@
 #include "progress_service.h"
 #include "quest_service.h"
 #include "radar_config.h"
-#include "radar_readout.h"
-#include "radar_service.h"
 #include "room_service.h"
 #include "route_legs.h"
 #include "screen_reader.h"
@@ -68,9 +66,7 @@
 #include "vitals.h"
 #include "vitals_service.h"
 #include "walk_orders.h"
-#include "wall_bump.h"
 #include "wall_slide_service.h"
-#include "wall_tone_service.h"
 #include "weapon_swap_service.h"
 
 #include <D2RLPlugin/context.h>
@@ -250,40 +246,6 @@ SettingsList::Entry LoopSpeed(const char* key, LoopPace::Group group) {
 	return entry;
 }
 
-// How often the radar's wall ahead repeats while the player heads into it (a tester, 2026-10-15).
-SettingsList::Entry RadarWallRepeat() {
-	SettingsList::Entry entry;
-	entry.key = "radar-wall-repeat";
-	entry.levels = static_cast<int>(std::size(Radar::WallRepeatMs));
-	entry.level = RadarService::WallRepeatLevel;
-	entry.setLevel = RadarService::SetWallRepeatLevel;
-	entry.sayLevel = [](int level) {
-		const auto ms = Radar::WallRepeatMs[static_cast<size_t>(level)];
-		if (!ms) return std::string(Strings::Current().radarWallOnce);
-		char phrase[160]{};
-		std::snprintf(phrase, sizeof(phrase), Strings::Current().radarWallEvery, static_cast<int>(ms));
-		return std::string(phrase);
-	};
-	return entry;
-}
-
-// How often the wall thud repeats while the stick pushes on (a tester, 2026-10-15).
-SettingsList::Entry WallBumpLoop() {
-	SettingsList::Entry entry;
-	entry.key = "wall-bump-repeat";
-	entry.levels = static_cast<int>(std::size(WallBump::LoopMs));
-	entry.level = RadarService::BumpLoopLevel;
-	entry.setLevel = RadarService::SetBumpLoopLevel;
-	entry.sayLevel = [](int level) {
-		const auto ms = WallBump::LoopMs[static_cast<size_t>(level)];
-		if (!ms) return std::string(Strings::Current().wallBumpOnce);
-		char phrase[160]{};
-		std::snprintf(phrase, sizeof(phrase), Strings::Current().wallBumpEvery, static_cast<int>(ms));
-		return std::string(phrase);
-	};
-	return entry;
-}
-
 // The share of life under which the heartbeat sounds (a tester, 2026-10-15).
 SettingsList::Entry LowLifeThreshold() {
 	SettingsList::Entry entry;
@@ -435,7 +397,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 	}});
 	using F = SoundVolume::Family;
 	groups.push_back({GroupName(G::Volumes), {
-		Volume("radar-volume", &T::radarVolume, F::Radar),
 		Volume("enemy-volume", &T::enemyVolume, F::Enemies),
 		Volume("ordinary-enemy-volume", &T::ordinaryEnemyVolume, F::OrdinaryEnemies),
 		Volume("elite-enemy-volume", &T::eliteEnemyVolume, F::EliteEnemies),
@@ -462,8 +423,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 		LoopSpeed("room-loop-speed", P::Rooms),
 		LoopSpeed("epoch-loop-speed", P::Epoch),
 		DropSoundSpeed(),
-		RadarWallRepeat(),
-		WallBumpLoop(),
 		CorpseRepeat(),
 	}});
 	groups.push_back({GroupName(G::Enemies), {
@@ -486,7 +445,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{EntityCueService::OwnCorpseCue, EntityCueService::SetOwnCorpseCue, phrase(&T::ownCorpseCueOn, &T::ownCorpseCueOff), false, "own-corpse-cue"},
 	}});
 	groups.push_back({GroupName(G::Navigation), {
-		{[] { return RadarService::Enabled(); }, [](bool on) { RadarService::SetEnabled(on); }, phrase(&T::radarEnabled, &T::radarDisabled), true, "radar"},
 		DirectionStyle(),
 		{BeaconService::FollowsScan, BeaconService::SetFollowsScan, phrase(&T::beaconFollowScanOn, &T::beaconFollowScanOff), false, "beacon-follow-scan"},
 		{GroundItemService::DistanceSteps, GroundItemService::SetDistanceSteps, phrase(&T::distanceStepsOn, &T::distanceStepsOff), false, "distance-steps"},
@@ -494,11 +452,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{WalkOrders::Runs, WalkOrders::SetRuns, phrase(&T::gaitRunning, &T::gaitWalking), false, "run"},
 		{KnownGroundService::WalksUnseen, KnownGroundService::SetWalksUnseen, phrase(&T::walkUnseenOn, &T::walkUnseenOff), false, "walk-unseen"},
 		{MovementService::RetreatWay, MovementService::SetRetreatWay, phrase(&T::retreatWayOn, &T::retreatWayOff), false, "retreat-direction"},
-		{RadarService::Diagonal, RadarService::SetDiagonal, [](bool diagonal) {
-			return RadarReadout::RaysPhrase(diagonal ? Radar::Frame::Diagonal : Radar::Frame::Cardinal, Strings::Current()); }, true, "radar-diagonal"},
-		{RadarService::BumpEnabled, RadarService::SetBumpEnabled, phrase(&T::wallBumpEnabled, &T::wallBumpDisabled), false, "wall-bump"},
-		{RadarService::SmallObstaclesEnabled, RadarService::SetSmallObstaclesEnabled, phrase(&T::smallObstaclesEnabled, &T::smallObstaclesDisabled), false, "small-obstacles"},
-		{WallTones::Enabled, WallTones::SetEnabled, phrase(&T::wallTonesOn, &T::wallTonesOff), false, "wall-tones"},
 		{[] { return WallSlideService::Enabled(); }, [](bool on) { WallSlideService::SetEnabled(on); }, phrase(&T::movementEnabled, &T::movementDisabled), true, "wall-slide"},
 		{WallSlideService::NarrowSlide, WallSlideService::SetNarrowSlide, phrase(&T::narrowSlideOn, &T::narrowSlideOff), false, "narrow-slide"},
 		{BeaconService::Sounds, BeaconService::SetSounds, phrase(&T::beaconSoundsOn, &T::beaconSoundsOff), true, "beacon-sounds"},
@@ -649,7 +602,7 @@ SettingsList::Menu BuildSettings() {
 // ---- the switches kept between sessions ----
 
 // The saved switches are put back at start one at a time, each once the one
-// before has taken: two of the radar's share one command. What each says as
+// before has taken: some share one command. What each says as
 // it is put back is not spoken. After that a change of any switch, from the
 // list or from its own key, is written within a second; a switch never
 // changed keeps what the file has, even one that did not take this session.
@@ -682,7 +635,7 @@ void ToQuarters(const char* key, const std::array<int, Old>& old, const std::arr
 
 void SavedToQuarters() {
 	if (g_saved.contains(QuarterStepsKey)) return;
-	for (const char* key : {"radar-volume", "enemy-volume", "item-volume", "guidance-volume"})
+	for (const char* key : {"enemy-volume", "item-volume", "guidance-volume"})
 		ToQuarters(key, OldVolumePercents, SoundVolume::Percents);
 	ToQuarters("drop-sound-speed", OldDropSpeedPercents, ItemAudio::DropSpeedPercents);
 	ToQuarters("footstep-volume", OldFootstepPercents, Footsteps::VolumePercents);

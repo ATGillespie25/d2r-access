@@ -267,7 +267,7 @@ void Tick(const D2RL::PluginContext* context) {
 		Suspend(context, "disabled or unavailable"); return;
 	}
 	if (!RadarUi::InPlay()) { Suspend(context, "UI/focus"); return; }
-	if (Tutorial::QuietWorld()) { Suspend(context, "tutorial: the radar alone"); return; }
+	if (Tutorial::QuietWorld()) { Suspend(context, "tutorial: the lesson alone"); return; }
 	if (now - g_lastPoll < PollMs) return;
 	g_lastPoll = now;
 	Radar::World world;

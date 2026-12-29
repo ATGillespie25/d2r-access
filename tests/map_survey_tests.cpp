@@ -12,7 +12,7 @@ constexpr uint16_t Wall = 0x1; // BLOCK_WALK, the walking mask the sonar tests u
 constexpr int      Size = 40;
 
 // One open room with the player in the middle, same convention as the entity
-// radar tests: screen up is world (-X,-Y).
+// others: screen up is world (-X,-Y).
 Radar::World OpenWorld() {
 	Radar::World world;
 	world.player      = {20, 20};

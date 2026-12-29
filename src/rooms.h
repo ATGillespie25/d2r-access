@@ -7,7 +7,7 @@
 // The native room the player stands in, and the ways out of it. A maze level
 // is built from preset cells, so one streamed room already is one chamber and
 // no segmentation of our own is needed; the caller excludes the level types
-// where that is not true. Pure logic over the collision World the sonar reads.
+// where that is not true. Pure logic over the collision World the terrain reader copies.
 // `docs/rooms.md`
 namespace D2RAccess::Rooms {
 using Radar::Position;

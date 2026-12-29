@@ -276,7 +276,7 @@ Requested 2026-09-25: a door that is still shut loops a cue by what it is made
 of, at its position, through the same mixer (up to `MaxDoorVoices` = 2 nearest,
 claimed after exits and before containers). An opened door is silent: the loop
 is set only while the object is in mode NU (`ObjectNeutral`), so the next unit
-refresh (up to 500 ms) drops it. The radar's passage probe reads the game's own
+refresh (up to 500 ms) drops it. Walking reads the game's own
 DOOR collision bit, which opening clears, so the way through opens there too.
 Switch: `[doors] enabled` in `radar.toml`, `access-items doors-on|doors-off`.
 
@@ -608,8 +608,7 @@ containers (chest, corpse, weapon rack, stash), shrines and wells, quest items, 
 the Last Epoch set -- each 50-300 percent of the recording's own length, through the same
 `ItemWave::Pass` as the drop sounds (cut with a 10 ms fade, or padded with silence); 100 percent
 plays the recording untouched, and a change restarts the playing loops. The **Loop speeds**
-group of the settings list holds them, with `drop-sound-speed`, `wall-bump-repeat` (now from
-250 ms: a repeat keeps its own spacing, a new contact still waits the radar's cue interval) and
+group of the settings list holds them, with `drop-sound-speed` and
 `corpse-interval`. Keys unchanged where a setting moved.
 
 

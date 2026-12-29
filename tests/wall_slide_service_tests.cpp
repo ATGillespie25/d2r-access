@@ -87,7 +87,7 @@ int main() {
 	WallSlideService::Register(&context, true);
 	Check(console && initializeCalls == 1, "supported native movement registers its command and initializes once");
 	Check(WallSlideService::Prevent(0x1234) && directionalCalls == 1, "feature defaults on and checks native attempt identity");
-	Check(WallSlideService::Enabled(), "the radar is told that blocked moves stop instead of sliding");
+	Check(WallSlideService::Enabled(), "blocked moves stop instead of sliding");
 	WallSlideService::Tick();
 	Check(speech.empty(), "blocked movement never speaks automatically");
 	Check(Command("status") == D2RL::ConsoleCommandResult::Handled && speech.back() == Strings::Current().movementEnabled && interrupted,
@@ -100,12 +100,12 @@ int main() {
 	Check(!WallSlideService::Prevent(0x1234, push) && directionalCalls == 1, "disabled prevention passes through");
 	const auto blocked = WallSlideService::LastBlocked();
 	Check(blocked.attempts == before + 1 && blocked.x == 0.6f && blocked.y == 0.8f,
-		"a refused attempt is counted with its push even when sliding is allowed (the wall bump)");
+		"a refused attempt is counted with its push even when sliding is allowed");
 	directional = false;
 	Check(!WallSlideService::Prevent(0x1234) && WallSlideService::LastBlocked().attempts == before + 1,
 		"another unit's attempt is never counted");
 	directional = true;
-	Check(!WallSlideService::Enabled(), "with prevention off the radar is told the game slides again");
+	Check(!WallSlideService::Enabled(), "with prevention off the game slides again");
 	Check(Command("on") == D2RL::ConsoleCommandResult::Handled && WallSlideService::Prevent(0x1234), "on restores supported prevention");
 	Check(Command("bad") == D2RL::ConsoleCommandResult::InvalidArguments, "invalid movement command is rejected");
 	WallSlideService::Unregister(); directionalCalls = 0;
@@ -130,13 +130,6 @@ int main() {
 		"disabled native hooks cannot be enabled by configuration");
 	Command("status");
 	Check(speech.back() == Strings::Current().movementUnavailable, "status reports unavailable without native hooks");
-	// A held arrow with no step that way: the game is given no order, so the mod counts the push.
-	directionalCalls = 0;
-	WallSlideService::CountRefusal(-0.7f, 0.7f);
-	const auto arrow = WallSlideService::LastBlocked();
-	Check(arrow.attempts == 1 && arrow.x == -0.7f && arrow.y == 0.7f && directionalCalls == 0,
-		"an arrow's refused push is counted with its push, with no native hook and no attempt to identify");
-	Check(!WallSlideService::Enabled(), "and it never turns prevention on");
 	Reset();
 	WallSlideService::Register(&context, true);
 	directional = false;
@@ -146,7 +139,7 @@ int main() {
 	// On a stairway along +x+y (way 1), the game's 45-degree retries still move the player
 	// (a tester, 2026-10-23: stuck on the Arcane Sanctuary's stairs).
 	const float diagonal[2]{0.6f, 0.8f};
-	const auto look = [] { Sleep(60); WallSlideService::Tick(); }; // past the service's 50 ms poll
+	const auto look = [] { Sleep(80); WallSlideService::Tick(); }; // past the 50 ms poll, whose clock steps by 16
 	game.ready = true;
 	look();
 	Check(WallSlideService::Prevent(1, diagonal, true), "out in the open a retry is still refused");

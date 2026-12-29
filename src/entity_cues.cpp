@@ -7,7 +7,7 @@
 
 namespace D2RAccess::EntityCues {
 namespace {
-constexpr size_t MaxEnemyClasses = 2; // leave room for combat, speech and the navigation radar
+constexpr size_t MaxEnemyClasses = 2; // leave room for combat and speech
 constexpr std::array Priorities{Kind::Important, Kind::Resurrector, Kind::Ranged};
 constexpr std::array Order{Kind::Important, Kind::Resurrector, Kind::Ranged, Kind::Npc};
 std::optional<Kind> Classify(const EntityRadar::Entity& entity, const Settings& settings) {

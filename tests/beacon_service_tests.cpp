@@ -136,7 +136,6 @@ std::vector<bool> CutOff(const Radar::World&, const std::vector<const EntityRada
 namespace D2RAccess::MapSurveyService { bool TownNpcsEverywhere() { return false; } }
 namespace D2RAccess::TutorialService { void Routed(const EntityRadar::Entity&) {} void Arrived(const EntityRadar::Entity&) {} }
 namespace D2RAccess::RadarConfig {
-Result Read(const D2RL::PluginContext*) { return {}; }
 BeaconSettings ReadBeacon(const D2RL::PluginContext*) { return {}; }
 }
 namespace D2RAccess::NativeAutomap {
@@ -201,7 +200,6 @@ bool Recreated(const Entity&, const Entity&) { return false; }
 std::string DistancePhrase(double, const Settings&, const Strings::Table&) { return {}; }
 int SpokenCount(double units) { return static_cast<int>(units); } }
 namespace D2RAccess::NativeLevelExits { uint64_t Identity(Radar::Position) { return 1; } }
-namespace D2RAccess::RadarTrace { void Collision(const D2RL::PluginContext*, const Radar::World&, int, uint64_t) {} }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { speech.emplace_back(text); } }
 namespace D2RAccess::SpeechPriority { void Say(Kind, std::string_view text, bool, std::vector<uint32_t>) { speech.emplace_back(text); } }
 

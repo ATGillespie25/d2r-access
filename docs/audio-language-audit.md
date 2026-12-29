@@ -6,7 +6,6 @@ phrases follow the text locale through `Localization::DetectSpeechLanguage`.
 
 | Cue | Source of its identity and sound |
 |---|---|
-| Radar wall, floor, door, exit and unexplored tail | Native collision, entity kinds, geometry and exploration state; procedural PCM (`radar_service.cpp`, `radar_synth.cpp`). |
 | Target beacon | Target identity, world position and reachable route; procedural PCM (`beacon_service.cpp`, `beacon_audio.cpp`). |
 | Ground items | Numeric quality, item type ancestry and internal item codes; bundled WAV files (`native_ground_items.cpp`, `ground_items.cpp`, `item_audio.cpp`). |
 | Containers | Object interaction handler and current selectability; bundled `chest.wav` (`native_entities.cpp`, `ground_item_service.cpp`). |

@@ -39,14 +39,13 @@ D2RLoader overwrites `d2rloader/logs/d2r-access.log` at every launch and has no
 retention setting. After anything odd, copy the log before starting the game
 again. In the log:
 
-- A lasting `[radar] status=level-mismatch` or `status=player-identity` points
-  at the mod's lifecycle. `[radar] lifecycle=` now prints `eventPlayer=`, the id
-  the loader's event carried.
-- `[radar-audio] stage=failed reason=stalled` followed by `Output device failed;
-  reopening` is an audio output that kept a buffer. Radar, beacon and entity cue
-  players now give up on a buffer one second after its length and reopen the
-  device (`src/wave_out.h`). Before, the radar stayed mute until a restart.
-- `status=ready`, with a `[beacon] position=` frozen while the character moves,
+- A lasting `[world] status=level-mismatch` or `status=player-identity` points at the mod's lifecycle; the line
+  gives the player and level expected and read. It is written when the status changes (`terrain_service.cpp`).
+- `[entity-audio] stage=failed reason=stalled` followed by `Output device failed;
+  reopening` is an audio output that kept a buffer. The cue
+  players give up on a buffer one second after its length and reopen the
+  device (`src/wave_out.h`).
+- `[world] status=ready`, with the position in the `[steer]` lines frozen while the character moves,
   suggests a network desync rather than the mod.
 
 The mod's speech and audio play locally; no accessibility audio is sent to the

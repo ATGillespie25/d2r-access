@@ -68,7 +68,11 @@ Surveyed 2026-12-25 by reading, not in a live game.
 4. Every action reports its outcome: arrived, blocked, out of reach or target lost. Built for the walks and F
    ([what came of it](current-target.md#what-came-of-it)).
 5. The target survives being out of sight for a moment, and never silently changes to another one.
-6. Cues replace left and right with something one ear can tell apart. The encoding needs listening tests.
+6. Cues replace left and right with something one ear can tell apart. The encoding needs listening tests. Two ideas are kept
+   from the radar and the beacon, which are gone. Neither has had a listening test.
+   - Distance as pace: a ping every 160 ms beside the thing, slowing to one every 1200 ms at 40 units and beyond.
+   - Up and down as a breath of filtered noise, 180 ms long, that rises for up and falls for down. Two short pips after a cue
+     (35 ms each, 30 ms apart, at 900 Hz) mark it without changing the cue itself.
 
 7. Learn a friend's ground from their trail. Built 2026-12-26 ([friends' ground](exploration.md#friends-ground)). The rooms
    that were on a party member's screen count as explored. We can't see where they went before we joined or outside the
@@ -124,4 +128,9 @@ Planned 2026-12-25 from code and docs. Nothing here has been tried in the game.
 
 - What "away from a group" means: which enemies count, and what to do when the way out is blocked.
 - Following a friend continuously, or only walking to where they are.
-- Whether the radar code is removed or just left off once the new model has proved itself.
+
+## Settled
+
+- The radar, the wall sounds and the beacon are removed, not left off (2026-12-29). Our player does not play by them: choosing a
+  target and acting on it does their work. A held arrow against a wall says "Blocked", and the way to a target is still
+  described on request.

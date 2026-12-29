@@ -141,7 +141,7 @@ void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
 }
 int main() {
 	using K = D2RL::Lifecycle::GameplayEventKind;
-	Check(GroundItemService::Register(&context) && listeners.size() == 6, "loot service subscribes to lifecycle independently of radar");
+	Check(GroundItemService::Register(&context) && listeners.size() == 6, "loot service subscribes to lifecycle on its own");
 	Tick(); Check(reads == 0 && voices.empty(), "front end never reads world pointers");
 	Event(K::GameJoined); Tick(); Check(reads == 0, "loading waits for local player ready");
 	Event(K::LocalPlayerReady); Tick();

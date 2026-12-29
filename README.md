@@ -102,7 +102,6 @@ package). The full lists are in the package's `README.html`, and in
 | LB (in play) | — | Audible loot filter on or off |
 | BACK + RB | Ctrl+S | The mod's settings list |
 | BACK + right stick left / right | Alt+K / Alt+L | Tutorial: previous / next message; Alt+J its first |
-| — | Ctrl+T | Radar status (on or off in the settings list) |
 | — | Tab, H, J, K, L, semicolon, apostrophe | Choose the next enemy on screen, unexplored ground, loot, object, way out, player or townsperson, nearest first, and hear where it is. With Shift, back one. With Ctrl, always the nearest. You stay where you are; F goes there. H names the places you can walk into now first |
 | — | F | Act on what you last chose, with the scanner or any key, however far: use it, strike an enemy once, or walk to a friend or unexplored ground. With nothing chosen, walk to the nearest usable thing and use it. Shift+F strikes from where you stand |
 | — | Alt+Q / Alt+C | Quest log / character screen, open or shut |
@@ -190,15 +189,8 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
 
 ### Finding your way
 
-- **Radar** ([readings](docs/radar-readings.md)): four directional cues that match the left stick
-  (or its diagonals, `[radar] diagonals`): a bright *tin* where a passage leads somewhere, a soft
-  breath for open floor, a dull *tock* for a nearby wall, two knocks for a closed door and a short
-  knock for a lone obstacle with a way round it. It follows passages a full body can use,
-  remembers walls as you move, and stays silent while nothing changes. Two short pips mark a way
-  into ground you have not explored yet. It is off by default: the settings list turns it on or off, Ctrl+T describes the surroundings.
 - **No wall sliding:** a stick push into a wall stops instead of letting the game slide you along
-  it; with the wall bump on in the settings list (off by default), a low bump sound is panned to
-  the side you pushed, and a held arrow key against a wall bumps the same way; narrow stairs and
+  it, and a held arrow key against a wall says "Blocked" and its direction, once a wall; narrow stairs and
   passages keep the game's slide ([wall sliding](docs/wall-sliding.md)).
 - **Scanner** ([entity scan](docs/entity-scan.md)): what a sighted player finds on the automap,
   by category, nearest first, with distance and direction: exits, portals, waypoints, NPCs, the
@@ -238,7 +230,7 @@ screen, so push it an eighth of a turn clockwise from what you hear. The setting
 compass points (north is up) or clock hours (twelve is up) instead. The compass words in the game's
 own texts describe its story's geography; don't steer by them. Distances are in yards, as the game's
 skills give their ranges; the screen's edge is about 16 away, and the settings list can say units or steps instead
-([spoken directions](docs/radar-readings.md#spoken-directions-2026-10-13)).
+([spoken directions](docs/speech-design.md#spoken-directions)).
 
 ### Sounds of the world
 
@@ -432,11 +424,10 @@ the game unattended with keyboard input and screenshots.
 ### Console commands
 
 In the developer console (`Ctrl+`` in game): `access-say <text>`, `access-trace on|off`,
-`access-dump-code`, `access-text on|off|repeat|dump`, `access-radar on|off|status|dump|test`,
+`access-dump-code`, `access-text on|off|repeat|dump`, 
 `access-footsteps on|off|status`, `access-items on|off|sound-on|sound-off|status`,
 `access-entity-cues on|off|status`, `access-boss-life on|off|status`, `access-quests on|off|status`,
-`access-places on|off|where`, `access-navigation full|exploration|status`. Radar cues are logged with event IDs
-and timing ([radar event log](docs/history/radar-event-log.md)).
+`access-places on|off|where`, `access-navigation full|exploration|status`.
 
 ### Regenerating the UI catalog after a game patch
 
@@ -461,7 +452,7 @@ python tools\gen_places.py --hd-root <scratch>
 - `src/` — the plugin: `plugin.cpp` (SDK entry points, wiring only), `screen_reader` (PRISM sink),
   `ui_message_monitor` (UI bus listener), `focus_tracker` (front-end focus: indicator matching, labels, values),
   `speech_strings` (all spoken phrases), `native_memory`/`native_ui` (guarded native snapshots),
-  `native_world` (collision snapshots), `radar*` (navigation), `generated/` (catalog headers).
+  `native_world` (collision snapshots), `radar.h`/`radar_grid` (the copied collision and its queries), `generated/` (catalog headers).
 - `data/` — descriptions and cinematic narration per language.
 - `tests/` — reading policy, native memory/tree fixtures and gameplay-service integration.
 - `tools/` — CASC extractor, layout indexer and generators, release scripts, computer-use tools.

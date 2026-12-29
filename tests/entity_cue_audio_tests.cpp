@@ -1,6 +1,5 @@
 #include "entity_cue_audio.h"
 #include "entity_cues.h"
-#include "radar_audio.h"
 #include "sound_volume.h"
 #include "test_support.h"
 
@@ -200,21 +199,6 @@ void NewCues() {
 	Check(Rms(leftSight, 0) > 2 * Rms(leftSight, 1), "the beep is placed toward the target");
 }
 
-void DifferentFromRadarBreath() {
-	D2RAccess::Radar::Events events{};
-	events[0] = D2RAccess::Radar::State::Open;
-	const auto floor = D2RAccess::RadarAudio::Synthesize(events, {}, 1);
-	const size_t floorFrames = floor.size() / Channels;
-	const double floorRate = static_cast<double>(Crossings(floor, floorFrames / 3, floorFrames * 2 / 3)) / floorFrames;
-	for (const auto sound : {Sound::Important, Sound::Resurrector, Sound::Ranged, Sound::Ordinary}) {
-		const auto enemy = Synthesize(sound, {});
-		const size_t frames = enemy.size() / Channels;
-		const double enemyRate = static_cast<double>(Crossings(enemy, frames / 3, frames * 2 / 3)) / frames;
-		Check(enemyRate < 0.5 * floorRate,
-			"enemy resonance occupies a distinctly lower band than the actual radar noise breath");
-	}
-}
-
 void InvalidInputsAndGain() {
 	const auto full = Synthesize(Sound::Important, {});
 	const auto half = Synthesize(Sound::Important, {}, 0.5);
@@ -247,7 +231,6 @@ int main() {
 		&& D2RAccess::SoundVolume::Factor(99) == 2, "a volume level is a factor from silence to double");
 	Strengths();
 	NewCues();
-	DifferentFromRadarBreath();
 	InvalidInputsAndGain();
 	Passed();
 }

@@ -13,8 +13,11 @@ These are the previous maintainer's superseded notes, kept as evidence. Nothing 
 - [radar-connected-passages.md](radar-connected-passages.md): the connected-passage radar implementation.
 - [radar-event-log.md](radar-event-log.md): format of the radar cue delivery log.
 - [radar-map-fidelity.md](radar-map-fidelity.md): native map geometry, Kirandur comparison and diagonal movement.
+- [radar-object-filtering.md](radar-object-filtering.md): which bypassable objects the radar ignored.
 - [radar-opening-memory.md](radar-opening-memory.md): keeping announced opening regions across approaches.
 - [radar-precision.md](radar-precision.md): correction to radar geometry and cue precision.
+- [radar-readings.md](radar-readings.md): the last radar, its wall sounds and wall tones, removed on 2026-12-29.
+- [radar-redesign.md](radar-redesign.md): the radar's confirm-by-travel state machine.
 - [radar-revisits.md](radar-revisits.md): remembering short return visits.
 - [radar-running-timing.md](radar-running-timing.md): playback-aware reaction forecast while running.
 - [radar-sliding.md](radar-sliding.md): investigation of wall contours and wall sliding.
@@ -23,6 +26,7 @@ These are the previous maintainer's superseded notes, kept as evidence. Nothing 
 - [radar-wall-memory.md](radar-wall-memory.md): world-space references for remembered walls.
 - [research-roadmap-chatgpt-extended.md](research-roadmap-chatgpt-extended.md): long ChatGPT-written technical research roadmap, in Spanish.
 - [research-roadmap-chatgpt.md](research-roadmap-chatgpt.md): short version of that roadmap, in Spanish, meant for a coding agent.
+- [sonar-radar.md](sonar-radar.md): the first radar prototype; its native evidence is now in [collision semantics](../collision-semantics.md#the-player-and-the-rooms).
 - [sonar-radar-implementation-spec.md](sonar-radar-implementation-spec.md): version 2 specification for the sonar navigation radar.
 - [status-upstream.md](status-upstream.md): the upstream project's status ledger, with releases, issue work and derived facts.
 - [test-ingame-text.md](test-ingame-text.md): controller and NVDA validation steps for in-game text.

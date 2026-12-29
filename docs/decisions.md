@@ -1038,7 +1038,7 @@ straight-line nearest props, which name a room through its wall. `docs/places.md
 The user could not tell an opening ahead from one behind even with the darker downward breath, and
 preferred the D4 mod's breath. Chosen: copy it unchanged — a band-passed noise sweep that rises for
 up, falls for down and holds for the sides, 180 ms long. Rejected: darkening the downward breath
-further, which already failed once. `docs/radar-readings.md`.
+further, which already failed once. `docs/history/radar-readings.md`.
 
 ## 2026-09-28 — The last death place is kept per map and routed to
 
@@ -1103,7 +1103,7 @@ so walls and exits "sounded up and down" at once and read as an overload of cues
 The cardinals are enough; what matters is that passing an exit sounds, which the
 cardinals do. Default `[radar] diagonals = false`; the diagonal frame stays
 selectable (`access-radar diagonal`). Known limit kept: a corridor along a world
-axis can read as wall in all four directions. `docs/radar-readings.md`.
+axis can read as wall in all four directions. `docs/history/radar-readings.md`.
 
 ## 2026-09-25 — Radar rays along the walls: the stick diagonals
 
@@ -1117,7 +1117,7 @@ axes. Chosen: the radar's four rays follow the stick diagonals by default, still
 four rays with the same sounds, panned to their side, the lower two at down's pitch.
 Kept selectable: `[radar] diagonals = false` or `access-radar cardinal`. Not
 revisited: eight rays (rejected 2026-09-16). Every other feature keeps its screen
-directions. `docs/radar-readings.md`.
+directions. `docs/history/radar-readings.md`.
 
 ## 2026-09-25 — L3 is the only stick button; R3 back to the game
 
@@ -1140,7 +1140,7 @@ lock. A short R3 click is now unbound; the R3 hold and the L3+R3 chord stay.
 For the radar, only the breath (the "wind") got a larger downward drop
 (`BreathDownPitch` 0.55); the tin, tock and knock keep `DownPitch` 0.86, the
 sounds the user chose on 2026-09-16. Rejected: widening `DownPitch` for every
-cue. `docs/beacon.md`, `docs/radar-readings.md`.
+cue. `docs/beacon.md`, `docs/history/radar-readings.md`.
 
 ## 2026-09-24 — Fixed places found on a map stay known on that map
 
@@ -1240,7 +1240,7 @@ información, con 4 ya bastaba"), a new sound palette with pitch glides ("los de
 mucho mejor"), and speed-scaled warning distance. Kept: four screen cardinals, the original 120 ms
 tin/tock cues (1100/260 Hz, Down 14% lower, pan ±0.9, level 0.15), fixed distance thresholds
 (open 10 / close 7 cells after the 18:10 forensic fix). Full rationale and parameters:
-`docs/radar-redesign.md`.
+`docs/history/radar-redesign.md`.
 
 ## 2026-09-16 — Quest tracking: automatic, no hotkey
 

@@ -1,7 +1,7 @@
 # NPC and enemy sounds
 
-Enabled by default. These short synthesized pulses use the same fixed screen
-axes as the radar: stereo gives left/right, and a lower pitch marks screen-down.
+Enabled by default. These short synthesized pulses use the fixed screen
+axes: stereo gives left/right, and a lower pitch marks screen-down.
 Facing or turning the character does not rotate them. No audio assets or new
 runtime dependencies are needed.
 
@@ -31,13 +31,13 @@ closer (100-1000 ms over 12 tiles; `Source/utils/proximity_audio.cpp`). That mod
 shares its three emitters with items and doors and lowers volume with distance;
 here items keep their own loops and distance stays in the tempo. It is a 90 ms band-limited
 buzz falling from 175 to 125 Hz whose loudness flutters at 36 Hz: rougher and
-lower than every swoop, and tonal where the radar breath is noise. The same
+lower than every swoop, and tonal, not noise. The same
 service plays the attack reach ping; see [attack reach](attack-reach.md).
 
 Only loaded, living entities on screen are eligible (`on_screen = true`), using
 `CombatTarget::OnScreen` (the extent the Tab key uses) widened by 3 subtiles for
 ranged enemies, so archers and casters sound as they appear; `on_screen = false`
-restores the `range` circle (15 subtiles). Both use the radar's terrain line-of-sight check. This has the same limitation as the
+restores the `range` circle (15 subtiles). Both use a terrain line-of-sight check. This has the same limitation as the
 entity scan: walk-blocking fences may hide a target. An ordinary target in
 another room behind a wall does not get a cue. These are direct bearings, not
 routes around obstacles.
@@ -52,7 +52,7 @@ not game constants.
 Changing the nearest representative keeps that class's cadence to prevent
 rapid alternating cues; the next pulse uses the newly selected target's position.
 
-The user found the first enemy whoosh too similar to the radar's floor breath
+The user found the first enemy whoosh too similar to a noise breath the radar of that time had
 and requested much faster NPC/enemy repetition. The latest design uses a voiced,
 low descending resonance with inharmonic phase modulation and only a little air
 texture, instead of a noise-dominated swell. Enemy classes keep different sweep
@@ -68,7 +68,7 @@ current output on suspension; there is no queue of stale targets.
 ## Controls
 
 `access-entity-cues on|off|status` controls the feature independently of NPC
-speech (`Ctrl+N`) and the navigation radar (the settings list). The same command accepts
+speech (`Ctrl+N`). The same command accepts
 `npc-on`, `npc-off`, `enemy-on`, `enemy-off`, `ranged-on`, `ranged-off`,
 `ordinary-on`, `ordinary-off`, and the reach controls of [attack reach](attack-reach.md).
 Status and toggle feedback are localized in all 13 game languages.
@@ -103,16 +103,16 @@ Restart after edits. `pan_strength` and `pitch_strength` are percent (0-200, cla
 100 = the compiled sound) of the stereo spread and the rear pitch drop; the cues are
 synthesized live, not samples. `range` is used only with `on_screen = false`;
 `ranged_reach` no longer follows it. Volume is 0–100 percent of the deliberately soft synthesized
-level, independent of radar volume. Range is in collision subtiles, greater than
+level. Range is in collision subtiles, greater than
 zero and at most 100; the upper bound keeps this a local proximity scan.
 Malformed or duplicate recognized keys discard this section and retain defaults.
 
 ## Validation
 
 The original feature passed 67/67 CTest suites. The latest distinct-swoop/faster
-cadence revision passed **4/4 affected suites** (including radar audio), with no
+cadence revision passed **4/4 affected suites** with no
 compiler warnings and matching build/installed DLL hashes. New checks compare
-the enemy's lower resonant band against the actual radar floor synthesis, require
+the enemy's lower resonant band against a noise breath, require
 each cue to fit the faster spacing, and simulate repetition at the service's
 100 ms cadence. This measures signal differences, not perceptual acceptance;
 listening to the latest revision remains pending.
@@ -125,7 +125,7 @@ front/rear differentiation, gain and invalid inputs.
 Live listening remains necessary: approach a town NPC from both sides, then
 find a Fallen shaman and a ranged pack outdoors, and compare against an elite.
 Move closer/farther, kill the enemy, open dialogue/pause, and change areas.
-Confirm cue loudness and identity alongside the radar and game combat audio.
+Confirm cue loudness and identity alongside the game's combat audio.
 `[entity-cues]` logs selection and suspension; `[entity-audio]` logs device state.
 
 ## Enemy classes by layer (2026-10-13)

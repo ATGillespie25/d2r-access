@@ -75,7 +75,7 @@ revealed or written.
 | Landmarks | `TerrainService::KnownPlaces` for the level, the scanner's own store (`docs/history/map-landmarks.md`) |
 
 Explored terrain is tracked by `ExploredRooms::Memory`: every 250 ms
-(`5 * Radar::PollMs`) the rooms the game keeps streamed are recorded per level
+(`PollMs` in `terrain_service.cpp`) the rooms the game keeps streamed are recorded per level
 id, and the set survives leaving and re-entering a level, like the automap. A
 new session forgets it. The count is logged only when it grows by a tenth of
 the level or the level changes; each query logs one `[terrain]` line.

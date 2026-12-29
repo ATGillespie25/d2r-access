@@ -7,7 +7,7 @@
 // The frame every spoken direction and the arrow keys share, in the world's own
 // coordinates and square to its grid, so walls, corridors and doorways run along it.
 // It says nothing of where a sound is placed: pan and pitch follow the screen (radar.h).
-// docs/radar-readings.md#spoken-directions
+// docs/speech-design.md#spoken-directions
 namespace D2RAccess::DirectionFrame {
 using Radar::Position;
 

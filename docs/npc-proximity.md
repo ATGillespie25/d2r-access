@@ -27,7 +27,7 @@ someone's head still plays with it off.
   within 1.5 units `Charsi, here`. Spoken with `interrupt = false`.
 - `line_of_sight = true` by default: the NPC must have the scan's terrain-layer
   line of sight before it counts as seen. Set it to `false` to hear NPCs walls
-  hide (the sonar then handles the wall). Changed 2026-09-18 on player feedback:
+  hide. Changed 2026-09-18 on player feedback:
   a name heard through a wall reads as "he is over there", and the player walks
   into the wall. [The HUD sight gate](target-sight.md) is the same rule for the
   labels the game itself puts on screen.
