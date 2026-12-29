@@ -10,7 +10,7 @@
 #include "native_hover.h"
 #include "native_world.h"
 #include "mod_config.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "tutorial.h"
@@ -225,7 +225,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!g_enabled || !g_supported || !g_audioStarted || !EntityCueAudio::Available() || !state.ready) {
 		Suspend(context, "disabled or unavailable"); return;
 	}
-	if (!RadarUi::InPlay()) { Suspend(context, "UI/focus"); return; }
+	if (!PlayScreen::InPlay()) { Suspend(context, "UI/focus"); return; }
 	if (Tutorial::QuietWorld()) { Suspend(context, "tutorial: the lesson alone"); return; }
 	if (now - g_lastPoll < PollMs) return;
 	g_lastPoll = now;

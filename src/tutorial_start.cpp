@@ -4,7 +4,7 @@
 #include "async_log.h"
 #include "native_entities.h"
 #include "native_status.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
 #include "tutorial_records.h"
@@ -72,7 +72,7 @@ Reply Question(const D2RL::PluginContext* context, uint64_t now) {
 	switch (g_ask) {
 	case Stage::None: return Reply::None;
 	case Stage::Waiting:
-		if (now < g_askDue || !RadarUi::InPlay() || !g_pause.Due(now, ScreenReader::LastSpoken(), nullptr,
+		if (now < g_askDue || !PlayScreen::InPlay() || !g_pause.Due(now, ScreenReader::LastSpoken(), nullptr,
 			ScreenReader::Speaking().value_or(now - ScreenReader::LastSpoken() < UntoldMs))) return Reply::None;
 		g_pause.heldSince = 0;
 		TutorialOffer::Open(Render(Texts().offer));

@@ -7,7 +7,7 @@
 #include "speech_strings.h"
 #include "native_world.h"
 #include "passage_squeeze.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 
 #include <windows.h>
 #include <atomic>
@@ -39,7 +39,7 @@ void LookForPassage(uint64_t now) {
 	uint8_t ways = 0;
 	const auto state = GameSession::Now();
 	CollisionWorld::World world;
-	if (g_readable && state.ready && g_enabled && g_narrowSlide.load(std::memory_order_relaxed) && RadarUi::InPlay()
+	if (g_readable && state.ready && g_enabled && g_narrowSlide.load(std::memory_order_relaxed) && PlayScreen::InPlay()
 		&& NativeWorld::Read(state.player, state.session, state.level, world)) ways = PassageSqueeze::Squeezes(world);
 	g_squeezes.store(ways, std::memory_order_relaxed);
 }

@@ -56,7 +56,7 @@ in the order they registered, while every reader already has the new state; one 
 others are still told. A game left and another entered between two updates reach each subscriber as two games.
 Watch `revision` for another game or level, and `Turns()` where a death starts things afresh too.
 
-`RadarUi::InPlay` is asked of the game once an update (`RadarUi::Update`), and again after the parts that act on
+`PlayScreen::InPlay` is asked of the game once an update (`PlayScreen::Update`), and again after the parts that act on
 the game (`Panels` in the table), so that a panel a key has opened is seen by the readers after it in the same update.
 
 `callback_boundary.h` contains C++ exceptions at that SDK `noexcept` callback.

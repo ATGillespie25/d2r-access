@@ -20,7 +20,7 @@ automap; enemies are the one live category.
   target whichever key the player chose it with, in that thing's category. The target is on the
   list even when exploration has not found it. Ten seconds on, only the paging starts
   over: the target stays.
-- In a menu, dialogue or pause the stick belongs to the menu (`RadarUi::InPlay`).
+- In a menu, dialogue or pause the stick belongs to the menu (`PlayScreen::InPlay`).
   While the settings list is open (BACK+RB) it steps the list instead.
 - L3, R3 and the L3+R3 chord are the game's. BACK+LB and BACK+A are kept from the game and do nothing.
 - **BACK + right stick down**, or **Ctrl+E**, describes the way there as legs

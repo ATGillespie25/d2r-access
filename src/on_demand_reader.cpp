@@ -9,7 +9,7 @@
 #include "native_tooltips.h"
 #include "pad_filter.h"
 #include "phrase.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "waypoint_reader.h"
@@ -224,7 +224,7 @@ void SpeakDetail(const D2RL::PluginContext* context) {
 }
 
 bool ReadHints(const D2RL::PluginContext* context) {
-	if (InputDirection::PeekRightStickPush() != InputDirection::StickPush::Down || RadarUi::InPlay()) return false;
+	if (InputDirection::PeekRightStickPush() != InputDirection::StickPush::Down || PlayScreen::InPlay()) return false;
 	(void)InputDirection::TakeRightStickPushIf(InputDirection::StickPush::Down, "hints");
 	std::string text = WaypointReader::WaypointActsHint();
 	if (!ControlHints::Current().empty()) Append(text, ControlHints::Current());

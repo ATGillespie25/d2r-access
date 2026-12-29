@@ -11,7 +11,7 @@
 #include "native_entities.h"
 #include "native_ground_items.h"
 #include "native_world.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "test_support.h"
 #include "zone_transitions.h"
@@ -25,7 +25,7 @@ D2RL::ConsoleCommandCallback console = nullptr;
 std::vector<std::string> speech;
 bool interrupted = false, supported = true, readable = true;
 int removed = 0, reads = 0;
-RadarUi::State ui = RadarUi::State::Playing;
+PlayScreen::State ui = PlayScreen::State::Playing;
 GroundItems::Snapshot snapshot{1, {}, {{.id = 9, .position = {1, 1}, .name = "Poción", .baseName = "Poción"}}};
 std::vector<GroundItems::Voice> voices;
 std::vector<EntityRadar::Entity> entities{{7, EntityRadar::Kind::Npc, {2, 2}, "Kashya"},
@@ -137,7 +137,7 @@ namespace D2RAccess::LevelMemory {
 LevelRoute::Destination PadLeads(const CollisionWorld::World&, const EntityRadar::Entity&) { return LevelRoute::Destination::Unknown; }
 }
 namespace D2RAccess::Doorways { std::vector<Rooms::Doorway> Find(const CollisionWorld::World&, const std::vector<EntityRadar::Entity>&) { return {}; } }
-namespace D2RAccess::RadarUi { bool InPlay() { return ui == State::Playing; } }
+namespace D2RAccess::PlayScreen { bool InPlay() { return ui == State::Playing; } }
 std::vector<std::string> openPanels;
 namespace D2RAccess::PanelState { const std::vector<std::string>& OpenPanels() { return openPanels; } }
 namespace D2RAccess::ScreenReader {
@@ -183,10 +183,10 @@ int main() {
 	Command("quests-off"); Check(voices.empty(), "quest object switch silences both quest objects");
 	Command("quests-on"); Check(Quests() == 2, "enabling quest object sounds refreshes them without items, exits or containers");
 	Command("sound-on");
-	for (auto state : {RadarUi::State::Dialogue, RadarUi::State::Paused, RadarUi::State::Inactive, RadarUi::State::Unavailable}) {
+	for (auto state : {PlayScreen::State::Dialogue, PlayScreen::State::Paused, PlayScreen::State::Inactive, PlayScreen::State::Unavailable}) {
 		ui = state; Tick(); Check(voices.empty(), "quest sounds obey dialogue, pause, focus and unavailable UI gates");
 	}
-	ui = RadarUi::State::Playing; Tick(true);
+	ui = PlayScreen::State::Playing; Tick(true);
 	Check(Quests() == 2, "nonpausing menus retain quest sounds");
 	Event(K::LevelChanged); Check(voices.empty(), "level transition immediately silences quest audio");
 	entities.pop_back(); entities.pop_back(); Tick();
@@ -195,10 +195,10 @@ int main() {
 	entities.pop_back(); Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); Tick();
 	Check(Quests() == 0, "using a tree removes its sound on the native refresh");
 	Command("exits-on"); Command("chests-on"); speech.clear();
-	for (auto state : {RadarUi::State::Dialogue, RadarUi::State::Paused, RadarUi::State::Inactive, RadarUi::State::Unavailable}) {
+	for (auto state : {PlayScreen::State::Dialogue, PlayScreen::State::Paused, PlayScreen::State::Inactive, PlayScreen::State::Unavailable}) {
 		ui = state; Tick(); Check(voices.empty() && !GroundItemService::OwnsWorldLabel("Poción"), "dialogue, pause, lost focus and missing UI silence loot cues");
 	}
-	ui = RadarUi::State::Playing; Tick(); Check(voices.size() == 2 && speech.empty(), "resume restores audio without repeating stationary loot");
+	ui = PlayScreen::State::Playing; Tick(); Check(voices.size() == 2 && speech.empty(), "resume restores audio without repeating stationary loot");
 	snapshot.items[0].id = 10; Tick(true);
 	Check(voices.size() == 2 && speech.empty(), "nonpausing inventory retains cues but does not compete with menu speech");
 	Sleep(static_cast<DWORD>(GroundItems::SpeechGapMs)); Tick(); Check(speech.size() == 1, "closing nonpausing menu permits newly nearby speech");

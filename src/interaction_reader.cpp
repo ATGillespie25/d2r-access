@@ -32,7 +32,7 @@
 #include "party_reader.h"
 #include "phrase.h"
 #include "progression_text.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "skill_branch_reader.h"
 #include "speech_priority.h"
@@ -301,7 +301,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		}
 		// In a menu what the pointer rests on is no news: the cursor names its own place. A skill tree with nothing
 		// in focus after a change of tab was read here from the last line of its tooltip up (2026-12-27).
-		else if (!focus.panel && !KeyboardService::SkillListOpen() && RadarUi::InPlay()) { readout.context = "World target"; readout.body = GameTextReader::NameSpeaker(description); }
+		else if (!focus.panel && !KeyboardService::SkillListOpen() && PlayScreen::InPlay()) { readout.context = "World target"; readout.body = GameTextReader::NameSpeaker(description); }
 	}
 	if (progression.skill && !renderedDescription && !tableHeadline.empty()) readout.option = tableHeadline;
 	if (!progression.skill) OnDemandReader::OfferSkillLines(0, {});
@@ -395,7 +395,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		if (toModal) {
 			g_modalReturnPanel = InventoryPlace::Panel();
 			g_modalReturnKey = g_lastInventoryKey;
-		} else if (g_inventory && RadarUi::InPlay()) ScreenReader::Stop();
+		} else if (g_inventory && PlayScreen::InPlay()) ScreenReader::Stop();
 		g_reader.Reset();
 	}
 	g_inventory = inventory;

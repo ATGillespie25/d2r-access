@@ -3,7 +3,7 @@
 #include "native_wall_slide.h"
 #include "native_world.h"
 #include "mod_config.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "test_support.h"
@@ -60,7 +60,7 @@ std::optional<bool> ReadEnabled(const D2RL::PluginContext*, std::string_view sec
 }
 }
 namespace D2RAccess::GameSession { Play::Lifecycle Now() { return game; } }
-namespace D2RAccess::RadarUi { bool InPlay() { return playing; } }
+namespace D2RAccess::PlayScreen { bool InPlay() { return playing; } }
 namespace D2RAccess::NativeWorld {
 bool Initialize(const D2RL::PluginContext*) { return true; }
 // The Arcane Sanctuary's stairs: three cells wide in each row, along +x+y (way 1).

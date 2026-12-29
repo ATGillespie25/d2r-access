@@ -351,7 +351,7 @@ bool autoDetail = false;
 bool controlTooltips = true;
 bool inPlay = false;
 namespace D2RAccess::AutoDetail { bool Enabled() { return autoDetail; } bool ControlTooltips() { return controlTooltips; } }
-namespace D2RAccess::RadarUi { bool InPlay() { return inPlay; } }
+namespace D2RAccess::PlayScreen { bool InPlay() { return inPlay; } }
 // The mercenary's level-up line, named by the game text reader's switch.
 namespace D2RAccess::GameTextReader {
 std::string NameSpeaker(std::string text) { return text == "Me siento mucho mas fuerte" ? "Mercenario dice: " + text : text; }

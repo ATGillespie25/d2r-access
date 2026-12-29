@@ -14,7 +14,7 @@ someone's head still plays with it off.
 ## Behaviour
 
 - Polls every `Settings::intervalMs` (500 ms) from the UI tick, only while the
-  local player is ready and `RadarUi` reports `Playing` (no panel, dialogue or
+  local player is ready and `PlayScreen` reports `Playing` (no panel, dialogue or
   pause), and never while the game text reader owns speech. It reuses the same
   unit reader as the scan (`NativeEntities::Read`, kind `Npc`: friendly
   alignment or npc flag; hirelings/minions are already skipped there).

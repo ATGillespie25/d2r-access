@@ -43,7 +43,7 @@
 #include "panel_state.h"
 #include "play_reach.h"
 #include "play_requests.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "settings_menu.h"
 #include "skill_assign_service.h"
@@ -282,7 +282,7 @@ void WatchKeys(const Lifecycle& state, uint64_t now) {
 		// A game being entered has its loading screen up before it has begun.
 		if ((!state.ready && !context.loading) || !MenuKeys::Foreground()) continue;
 		auto where = context;
-		where.loading = context.loading || (!context.menu && (!state.level || RadarUi::Inspect(true) == RadarUi::State::Unavailable));
+		where.loading = context.loading || (!context.menu && (!state.level || PlayScreen::Inspect(true) == PlayScreen::State::Unavailable));
 		if (KeyboardMenu::Off() && KeyBindings::MenuKeyUnanswered(*press.row, context, NativeWidgets::SupportsTree())) {
 			AsyncLog::InfoF(g_context, "[keys] %s went down in a menu, and the keyboard's menus are off", press.row->key.id);
 			ScreenReader::Speak(Strings::Current().unavailable, true);
@@ -364,8 +364,8 @@ void Tick(const D2RL::PluginContext* context) {
 	const uint64_t now = GetTickCount64();
 	InputActions::Tick(context, now);
 	const Lifecycle state = GameSession::Now();
-	const bool inPlay = state.ready && RadarUi::InPlay();
-	g_loading = RadarUi::Loading();
+	const bool inPlay = state.ready && PlayScreen::InPlay();
+	g_loading = PlayScreen::Loading();
 	// What is down as the keys begin to play again was pressed before, and is no press of play.
 	if (inPlay && !KeyBindings::Plays(Now())) g_requests.Spend(KeyDown);
 	// Before g_playing: a key held down across the opening of the list must not find a menu without it.

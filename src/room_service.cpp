@@ -9,7 +9,7 @@
 #include "level_exit_layout.h"
 #include "native_entities.h"
 #include "native_world.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "room_sides.h"
 #include "rooms.h"
 #include "screen_reader.h"
@@ -213,13 +213,13 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const Lifecycle state = GameSession::Now();
 	// An asked-for readout answers even while the UI reader is talking; the
 	// automatic one waits, exactly as the entity scan and its proximity poll do.
-	if (asked && state.ready && RadarUi::InPlay()) {
+	if (asked && state.ready && PlayScreen::InPlay()) {
 		std::lock_guard lock(g_mutex);
 		Layout(state);
 	}
 	if (!g_enabled || uiOwnsSpeech || now - g_nextPoll < PollMs) return;
 	g_nextPoll = now;
-	if (!state.ready || !Maze(state.level) || !RadarUi::InPlay()) return;
+	if (!state.ready || !Maze(state.level) || !PlayScreen::InPlay()) return;
 	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	Rooms::Room room;

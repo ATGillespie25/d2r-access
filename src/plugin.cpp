@@ -58,7 +58,7 @@
 #include "progress_service.h"
 #include "quest_service.h"
 #include "mod_config.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "room_service.h"
 #include "route_description.h"
 #include "terrain_service.h"
@@ -211,7 +211,7 @@ void SampleInput(Update& update) {
 	InputDirection::Poll();
 	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
 	// off: without it no BACK chord is kept from the game.
-	PadFilter::Claim(update.context, GameSession::Now().ready && RadarUi::InPlay());
+	PadFilter::Claim(update.context, GameSession::Now().ready && PlayScreen::InPlay());
 }
 void Navigate(Update& update) { if (!MenuNavigation::Tick(update.context)) SkillNavigation::Tick(update.context); }
 void EndNavigation() { SkillNavigation::Reset(); MenuNavigation::Reset(); }
@@ -384,7 +384,7 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	// 0.3-0.5 microseconds apiece (measured offline 2026-10-01). Every copy is
 	// still guarded, and a fault drops what the pass had remembered.
 	const NativeMemory::ReadScope pages;
-	const RadarUi::Update inPlay;
+	const PlayScreen::Update inPlay;
 	// Speak on a later attempt, after the failed snapshot has unwound. Failure
 	// to allocate this message leaves it pending and is contained by the pump.
 	if (g_notice != CallbackFault::None) {
@@ -394,7 +394,7 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	}
 	Update update{.context = context, .now = GetTickCount64()};
 	ServiceTable::RunUpdate(Services, update, [&](const ServiceTable::Row& row) {
-		if (row.traits & ServiceTable::Panels) RadarUi::AskAgain();
+		if (row.traits & ServiceTable::Panels) PlayScreen::AskAgain();
 		lap(row.name);
 	});
 }

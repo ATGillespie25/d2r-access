@@ -12,7 +12,7 @@
 #include "movement_service.h"
 #include "play_reach.h"
 #include "play_scene.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "route_legs.h"
 #include "screen_reader.h"
 #include "service_keys.h"
@@ -199,7 +199,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const auto stick = InputDirection::TakeBackWithRightStick();
 	const bool shoulder = InputDirection::TakeBackWithLb(), button = InputDirection::TakeBackWith(InputDirection::FaceButton::A);
 	const auto state = GameSession::Now();
-	const bool inPlay = state.ready && RadarUi::InPlay();
+	const bool inPlay = state.ready && PlayScreen::InPlay();
 	// Both stay kept from the game, which would act on LB and A.
 	if (inPlay && (shoulder || button)) AsyncLog::InfoF(context, "[route] BACK+%s: nothing bound", shoulder ? "LB" : "A");
 	if (asked || stick == InputDirection::StickPush::Down) {

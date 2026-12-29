@@ -8,7 +8,7 @@
 #include "native_world.h"
 #include "npc_proximity.h"
 #include "mod_config.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "entity_cue_service.h"
 #include "game_session.h"
@@ -83,7 +83,7 @@ auto Action(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, v
 }
 // Only while the local player is in the world with no panel, dialogue or pause open.
 bool Playing(const Lifecycle& state) {
-	return g_supported && state.ready && RadarUi::InPlay();
+	return g_supported && state.ready && PlayScreen::InPlay();
 }
 // Periodic friendly-NPC poll: names the nearest talk-to NPC once it is in
 // range, without interrupting whatever is being read. Silent whenever the UI

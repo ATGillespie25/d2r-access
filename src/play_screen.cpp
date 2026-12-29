@@ -1,4 +1,4 @@
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "panel_state.h"
@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <string_view>
 
-namespace D2RAccess::RadarUi {
+namespace D2RAccess::PlayScreen {
 namespace {
 UpdateAnswer g_inPlay;
 constexpr std::string_view MenuSwitcher = "UISwitcher";

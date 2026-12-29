@@ -10,7 +10,7 @@
 #include "native_preset_map.h"
 #include "native_world.h"
 #include "places.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "room_service.h"
 #include "rooms.h"
 #include "screen_reader.h"
@@ -373,7 +373,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const uint64_t now = GetTickCount64();
 	if (uiOwnsSpeech || now - g_nextPoll < PollMs) return;
 	g_nextPoll = now;
-	if (!state.ready || !RadarUi::InPlay()) return;
+	if (!state.ready || !PlayScreen::InPlay()) return;
 	Reading reading;
 	if (!Observe(state, reading)) {
 		if (g_lastPiece != "unreadable") AsyncLog::InfoF(context, "[places] world unreadable on level %d", state.level);

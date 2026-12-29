@@ -153,7 +153,7 @@ add_library(d2r-access SHARED
 	src/crossing_memory.cpp
 	src/pass_through.cpp
 	src/teleport_aim.cpp
-	src/radar_ui.cpp
+	src/play_screen.cpp
 	src/game_session.cpp
 	src/mod_config.cpp
 	src/entity_radar.cpp
@@ -653,9 +653,9 @@ if(BUILD_TESTING)
 	d2r_test(entity-scene-tests tests/entity_scene_tests.cpp ${NATIVE_ENTITIES} src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/collision_world.cpp)
 	target_link_libraries(entity-scene-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME entity-scene COMMAND entity-scene-tests)
-	d2r_test(radar-ui-tests tests/radar_ui_tests.cpp src/radar_ui.cpp src/panel_state.cpp)
-	target_link_libraries(radar-ui-tests PRIVATE D2RLPlugin::D2RLPlugin version)
-	add_test(NAME radar-ui COMMAND radar-ui-tests)
+	d2r_test(play-screen-tests tests/play_screen_tests.cpp src/play_screen.cpp src/panel_state.cpp)
+	target_link_libraries(play-screen-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_test(NAME play-screen COMMAND play-screen-tests)
 	d2r_test(game-session-tests tests/game_session_tests.cpp src/game_session.cpp)
 	target_link_libraries(game-session-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME game-session COMMAND game-session-tests)

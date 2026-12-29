@@ -6,7 +6,7 @@
 
 #include "async_log.h"
 #include "native_status.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 
 #include <string_view>
 
@@ -88,7 +88,7 @@ void WatchLevelUp(const Poll& poll) {
 		return;
 	}
 	// Between two menus neither may show for a moment: only play counts as shut.
-	if (g_lesson != Lesson::Following || !RadarUi::InPlay()) return;
+	if (g_lesson != Lesson::Following || !PlayScreen::InPlay()) return;
 	if ((points->attributes > 0 || points->skills > 0) && !g_reminded) {
 		g_reminded = true;
 		g_lesson = Lesson::Told;

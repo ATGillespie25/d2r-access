@@ -16,7 +16,7 @@
 #include "doorways.h"
 #include "panel_state.h"
 #include "mod_config.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "secret_doors.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
@@ -372,7 +372,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (command == Command::None && now - g_lastPoll < GroundItems::PollMs) return;
 	g_lastPoll = now;
 	RefreshLoaderLabels(context, now);
-	const bool playing = RadarUi::InPlay();
+	const bool playing = PlayScreen::InPlay();
 	if (const int gold = g_gold.Update(g_purse.Update(g_supported && state.ready ? NativeGroundItems::PlayerGold() : -1, playing), now)) {
 		char phrase[100]{};
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().goldPickedUp, gold);

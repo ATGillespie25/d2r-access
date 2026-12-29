@@ -50,7 +50,7 @@ the game keeps a focus cursor in every panel and opens a menu switcher
 
 - The readers speak what has focus. With no focused widget there is nothing
   to speak, so a panel opens in silence.
-- `RadarUi::InPlay` (`src/radar_ui.cpp`) then called the game "in play" unless a
+- `PlayScreen::InPlay` (`src/play_screen.cpp`) then called the game "in play" unless a
   `UISwitcher`, a panel that classifies as Menu or Narrative, a `PauseLayout*`
   or `SettingsPanel` was open. `PlayerInventoryExpansionLayout` and
   `SkillsTreePanel` are none of those in keyboard mode, so the play keys stayed
@@ -158,7 +158,7 @@ The user's decisions, 2026-09-27:
 | the menu's keys | `src/menu_keys.*` | which keys went down, and which are kept from the game |
 | the mouse | `src/menu_mouse.*` | the pointer on a rectangle; a click as a press and a release some frames apart (`SendInput`) |
 | the stand-in for focus | `NativeUi::SetCursor` | `CurrentFocus` and `FocusSelection` give the mod's cursor while it is set, so every reader reads it as it reads the controller's focus |
-| the gate | `RadarUi::MenuPanel` | the inventory, skill tree, stash and the rest are menus by name; in keyboard mode no `UISwitcher` opens with them. **A panel that is open in play must never be in its list** (the second test) |
+| the gate | `PlayScreen::MenuPanel` | the inventory, skill tree, stash and the rest are menus by name; in keyboard mode no `UISwitcher` opens with them. **A panel that is open in play must never be in its list** (the second test) |
 | the weapon swap | `src/native_swap.*` | Y runs the handler of the game's own swap key (key action 44, `0x11BF00`); 700 ms later a set that has not changed is said to be unavailable |
 | the belt's rows | `src/native_belt_rows.*` | the slots of the belt worn, whether it is drawn in full, the game's "show belt" turned on while the belt is in the menu, the belt's own hit test for the point to click |
 | the belt's fill | `src/native_belt_fill.*` | Alt+F makes the calls the belt's handler makes when the controller's hold completes |

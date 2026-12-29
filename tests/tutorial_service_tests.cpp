@@ -18,7 +18,7 @@
 #include "native_widgets.h"
 #include "native_world.h"
 #include "panel_state.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "skill_bar_service.h"
 #include "speech_strings.h"
@@ -208,7 +208,7 @@ Type Classify(uintptr_t) { return {"", UiText::Kind::ListItem}; }
 namespace NativeWidgets { std::string ReadName(uintptr_t) { return "NpcDialogPanel"; } }
 namespace NativeWorld { bool Read(uint32_t, uint64_t, int level, CollisionWorld::World& world, Diagnostics*) { world.level = level; world.player = {}; return true; } }
 namespace PanelState { const std::vector<std::string>& OpenPanels() { return game.panels; } }
-namespace RadarUi { bool InPlay() { return game.inPlay; } }
+namespace PlayScreen { bool InPlay() { return game.inPlay; } }
 namespace ScreenReader {
 void Tell(std::string_view text, const News& news) {
 	Note(std::string(news.interrupt ? "cut in: " : "say: ") + Label(text) + (news.holdMs ? ", whole" : ""));

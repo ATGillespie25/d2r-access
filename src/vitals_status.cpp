@@ -5,7 +5,7 @@
 #include "low_life_audio.h"
 #include "native_skill_bar.h"
 #include "native_status.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
 #include "speech_strings.h"
@@ -95,7 +95,7 @@ void CheckBuffs(const D2RL::PluginContext* context, uint64_t now) {
 		return;
 	}
 	const auto change = g_buffs.Update(*active, now);
-	if (change.ended.empty() || !RadarUi::InPlay()) return;
+	if (change.ended.empty() || !PlayScreen::InPlay()) return;
 	if (g_buffEndAlert & BuffChime) LowLifeAudio::PlayBuffEnd();
 	if (!(g_buffEndAlert & BuffSpeech)) return;
 	std::string names;

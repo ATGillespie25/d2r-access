@@ -15,7 +15,7 @@
 #include "native_world.h"
 #include "play_scene.h"
 #include "quest_seals.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_service.h"
@@ -228,7 +228,7 @@ void PollStick() {
 	// Peek before the gate: it walks the panel tree, and the stick is idle on
 	// all but a few of these ticks. A push left unclaimed stays pending for the
 	// reader that does want it -- in a menu, the menu's own.
-	if (InputDirection::PeekRightStickPush() == InputDirection::StickPush::None || !RadarUi::InPlay()) return;
+	if (InputDirection::PeekRightStickPush() == InputDirection::StickPush::None || !PlayScreen::InPlay()) return;
 	// Character select has no menu panel, so out of a game the stick is the front end's (its row's controls).
 	if (!GameSession::Now().ready) return;
 	switch (InputDirection::TakeRightStickPush("scanner")) {
@@ -289,7 +289,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (!CatalogueSupported()) {
 		// The keys and the stick are still answered.
 		PollStick();
-		if (g_request.exchange(Request::None) != Request::None && RadarUi::InPlay()) ScreenReader::Speak(Strings::Current().unavailable, true);
+		if (g_request.exchange(Request::None) != Request::None && PlayScreen::InPlay()) ScreenReader::Speak(Strings::Current().unavailable, true);
 		return;
 	}
 	ApplyMode();
@@ -307,7 +307,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 
 	if (const Request request = g_request.exchange(Request::None); request != Request::None && !uiOwnsSpeech) {
 		// The backslash key goes through the same gate as the stick.
-		if (!RadarUi::InPlay()) {
+		if (!PlayScreen::InPlay()) {
 			AsyncLog::Info(context, "[survey] request ignored: not in play");
 			return;
 		}
@@ -321,7 +321,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	g_nextObserve = now + ObserveIntervalMs;
 
 	const Lifecycle state = GameSession::Now();
-	if (!state.ready || state.level == 0 || !RadarUi::InPlay()) return;
+	if (!state.ready || state.level == 0 || !PlayScreen::InPlay()) return;
 	SayOnward(context, state, now);
 	Keep(state, now);
 }

@@ -6,7 +6,7 @@
 #include "native_entities.h"
 #include "native_status.h"
 #include "mod_config.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
 #include "speech_strings.h"
@@ -91,7 +91,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const auto state = GameSession::Now();
 	if (state.Turns() != g_turns) { g_turns = state.Turns(); g_tracker.Reset(); g_deaths.Reset(); }
 	// A paused game deals no damage; menus keep the last baseline, so nothing repeats on return.
-	if (!g_enabled || !state.ready || !RadarUi::InPlay()) return;
+	if (!g_enabled || !state.ready || !PlayScreen::InPlay()) return;
 	const uint64_t now = GetTickCount64();
 	if (now - g_lastPoll < PollMs) return;
 	g_lastPoll = now;

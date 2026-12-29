@@ -10,7 +10,7 @@
 #include "game_session.h"
 #include "input_actions.h"
 #include "input_direction.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "service_keys.h"
 #include "tutorial.h"
 #include "tutorial_offer.h"
@@ -259,7 +259,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	Tutorial::SetBusy(asking || (g_active && (Queued() || !Spoken(now))));
 	// The in-play gate walks the panel tree: only when there is something to do.
 	if (command == Command::None && !g_active) return;
-	const bool inPlay = RadarUi::InPlay();
+	const bool inPlay = PlayScreen::InPlay();
 	if (command != Command::None && inPlay) {
 		if (auditioning && command != Command::First) Steer(command, now);
 		else if (command == Command::Next) Next(now);

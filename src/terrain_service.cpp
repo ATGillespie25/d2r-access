@@ -14,7 +14,7 @@
 #include "navigation_policy.h"
 #include "place_discovery.h"
 #include "collision_world.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "room_graph.h"
 #include "screen_reader.h"
 #include "service_keys.h"
@@ -80,7 +80,7 @@ void OnSession(const D2RL::PluginContext* context, const GameSession::Event& eve
 	}
 }
 bool Playing() {
-	return RadarUi::InPlay();
+	return PlayScreen::InPlay();
 }
 std::string LevelName(uint32_t level, const Strings::Table& strings) {
 	auto name = NativeEntities::LevelName(level);

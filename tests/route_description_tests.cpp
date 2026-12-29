@@ -11,7 +11,7 @@
 #include "level_memory.h"
 #include "movement_service.h"
 #include "play_scene.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "test_support.h"
@@ -73,7 +73,7 @@ StickPush TakeBackWithRightStick() { return std::exchange(stick, StickPush::None
 bool TakeBackWithLb() { return std::exchange(shoulder, false); }
 bool TakeBackWith(FaceButton which) { return which == FaceButton::A && std::exchange(button, false); }
 }
-namespace D2RAccess::RadarUi { bool InPlay() { return playing; } }
+namespace D2RAccess::PlayScreen { bool InPlay() { return playing; } }
 namespace D2RAccess::GameSession { Play::Lifecycle Now() { return game; } }
 namespace D2RAccess::MovementService { bool Underway() { return underway; } }
 namespace D2RAccess::AreaDescription { void Speak(const D2RL::PluginContext*, int) { ++described; } }
