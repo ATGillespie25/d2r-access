@@ -25,7 +25,7 @@ before touching scanning, movement, combat, input or cues.
 - [Speech design](docs/speech-design.md): what the mod says, in what order, and when it stays quiet. Read it
   before writing or changing any phrase.
 - [Keyboard keys](docs/keyboard-keys.md): the current key map.
-- [Decisions](docs/decisions.md): upstream's design log. Useful evidence, not binding.
+- [Decisions](docs/history/decisions.md): upstream's design log. Useful evidence, not binding.
 
 `docs/history/` holds upstream's superseded notes, and `reference/` is upstream's general accessibility
 library. Both are background. "The user" in inherited docs means the previous maintainer or their testers, so
