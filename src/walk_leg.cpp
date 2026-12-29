@@ -5,7 +5,6 @@
 #include "beacon_navigation.h"
 #include "level_memory.h"
 #include "play_reach.h"
-#include "walk_orders.h"
 
 namespace D2RAccess::WalkLeg {
 namespace {
@@ -108,7 +107,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		ordered_ = true;
 		lastOrder_ = step.order;
 		orderFrom_ = scene.world.player;
-		if (!WalkOrders::Order(state, scene.world, step.order, now)) return Progress::NotTaken;
+		if (!WalkOrders::Order(by_, state, scene.world, step.order, now)) return Progress::NotTaken;
 	}
 	goal_ = Goal{target.position, reach};
 	return Progress::Going;

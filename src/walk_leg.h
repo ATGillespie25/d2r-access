@@ -7,6 +7,7 @@
 #include "play_lifecycle.h"
 #include "play_scene.h"
 #include "radar.h"
+#include "walk_orders.h"
 #include "walk_retry.h"
 
 #include <D2RLPlugin/api.h>
@@ -36,8 +37,8 @@ std::optional<EntityRadar::Entity> FirstPad(const Lifecycle& state, const Scene&
 
 class Walk {
 public:
-	// `chase`: the thing walks off by itself, so coming no nearer to it for a while is no stall.
-	void Start(bool chase = false) { walker_.Start(); chase_ = chase; goal_.reset(); }
+	// `by`: whose walk it is. `chase`: the thing walks off by itself, so coming no nearer to it for a while is no stall.
+	void Start(WalkOrders::By by, bool chase = false) { walker_.Start(); by_ = by; chase_ = chase; goal_.reset(); }
 	bool Active() const { return walker_.Active(); }
 	void Stop() noexcept;
 	// One leg toward `target`, along the route the beacon would ping. `border`: the edge to reach, for a
@@ -62,6 +63,7 @@ private:
 	Retries retries_;
 	struct Goal { Radar::Position at; double reach = 0; };
 	std::optional<Goal> goal_; // of the last look that ordered or went on
+	WalkOrders::By by_ = WalkOrders::By::Nobody;
 	bool chase_ = false;
 	bool busy_ = false, standing_ = false; // the character, as last attended to; kept past Stop: it is not the walk's
 	bool ordered_ = false;

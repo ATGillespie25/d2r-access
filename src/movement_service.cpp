@@ -95,7 +95,7 @@ void CancelMovement(bool halt) noexcept {
 	g_mode = Mode::Idle;
 	g_walk.Stop();
 	g_walkOn.Clear();
-	if (halt) (void)NativeActions::Halt();
+	if (halt) WalkOrders::StandStill();
 }
 }
 
@@ -153,7 +153,7 @@ void Head(const Entity& heading, Mode mode, const char* reason, std::optional<En
 	g_orderedMs = GetTickCount64();
 	g_border.reset();
 	g_mode = mode;
-	g_walk.Start();
+	g_walk.Start(WalkOrders::By::Walk);
 	g_nextAct = 0;
 	g_walkFromSet = false;
 	g_unreadSince = 0;
@@ -285,9 +285,10 @@ void UseTarget(const Lifecycle& state, uint64_t now) {
 	if (!CurrentTarget::Usable(g_target)) return;
 	if (WayOut::Busy(state, g_target, now)) return WayOut::Keep(state, g_target, now);
 	const bool holding = HandNotice::Holding(g_context);
-	if (!NativeActions::Interact(static_cast<Unit>(g_target.unit), g_target.id)) ScreenReader::Speak(Strings::Current().actionsUnavailable, true);
+	if (!NativeActions::Interact(static_cast<Unit>(g_target.unit), g_target.id)) return ScreenReader::Speak(Strings::Current().actionsUnavailable, true);
+	WalkOrders::Overtaken();
 	// The game takes no click with an item in hand: that is the answer, and "Refused" would cut it off.
-	else if (holding) HandNotice::Say(g_context, true, "on use");
+	if (holding) HandNotice::Say(g_context, true, "on use");
 	else {
 		if (CurrentTarget::Warps(g_target)) WayOut::Used(now);
 		ActWatch::Start(state, g_target, now);
@@ -380,7 +381,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 			} else {
 				const Position beyond = Beyond(scene.world.player, g_target.position);
 				AsyncLog::InfoF(g_context, "[keyboard] cross into %s: on to %.0f,%.0f", name.c_str(), beyond.x, beyond.y);
-				if (NativeActions::MoveTo(beyond, WalkOrders::Runs())) ActWatch::Start(state, g_target, now);
+				if (WalkOrders::Order(WalkOrders::By::Walk, state, scene.world, beyond, now)) ActWatch::Start(state, g_target, now);
 				else ScreenReader::Speak(strings.actionsUnavailable, true);
 			}
 		} else if (g_mode == Mode::Retreat && RetreatWay()) {

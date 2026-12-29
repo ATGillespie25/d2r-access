@@ -33,7 +33,7 @@ size_t NoteRefusal(const Radar::World&, Position order, uint64_t) { refusals.pus
 size_t Refusals() { return refusals.size(); }
 }
 namespace D2RAccess::WalkOrders {
-bool Order(const Lifecycle&, const Radar::World&, Position order, uint64_t) { orders.push_back(order); return true; }
+bool Order(By, const Lifecycle&, const Radar::World&, Position order, uint64_t) { orders.push_back(order); return true; }
 void LogStall(const Radar::World&, Position) {}
 }
 
@@ -64,7 +64,7 @@ void OrdersDroppedMidBlow() {
 	const auto scene = At({Left + 20.0, Top + 20.0});
 	const auto target = Thing({Left + 120.0, Top + 20.0});
 	WalkLeg::Walk walk;
-	walk.Start();
+	walk.Start(WalkOrders::By::Walk);
 	uint64_t now = 0;
 	(void)Pass(walk, scene, target, Body::Standing, 1000, 1050, now);
 	Check(orders.size() == 1, "fixture: the walk gives its first order");
@@ -83,7 +83,7 @@ void StuckAtOneSpot() {
 	const auto target = Thing({Left + 120.0, Top + 20.0});
 	const auto scene = At({Left + 20.0, Top + 20.0}), beside = At({Left + 21.0, Top + 21.0}), farther = At({Left + 40.0, Top + 20.0});
 	WalkLeg::Walk walk;
-	walk.Start();
+	walk.Start(WalkOrders::By::Walk);
 	uint64_t now = 0;
 	Check(Pass(walk, scene, target, Body::Standing, 1000, 9000, now) == Progress::Blocked && now <= 3400, "stuck, as is known within about two seconds");
 	Check(walk.Reroute(scene, now), "another way is tried");
@@ -91,7 +91,7 @@ void StuckAtOneSpot() {
 	Check(Pass(walk, beside, target, Body::Standing, second, second + 9000, now) == Progress::Blocked && now - second <= 2400, "stuck there again as soon");
 	Check(!walk.Reroute(beside, now) && refusals.size() == 2, "it is given up, and what the ground refused is kept for the next press");
 	walk.Stop();
-	walk.Start();
+	walk.Start(WalkOrders::By::Walk);
 	for (const auto& at : {scene, farther, scene}) {
 		(void)Pass(walk, at, target, Body::Standing, now + LookMs, now + 9000, now);
 		Check(walk.Reroute(at, now), "each new spot on the way is worth another try");
@@ -105,7 +105,7 @@ void ThereBetweenLooks() {
 	const auto scene = At({Left + 20.0, Top + 20.0});
 	const auto target = Thing({Left + 30.0, Top + 20.0});
 	WalkLeg::Walk walk;
-	walk.Start();
+	walk.Start(WalkOrders::By::Walk);
 	Check(!walk.Reached({Left + 29.0, Top + 20.0}), "before the first look nothing is walked to");
 	uint64_t now = 0;
 	(void)Pass(walk, scene, target, Body::Standing, 1000, 1050, now);
@@ -122,7 +122,7 @@ void ArrivedMidBlow() {
 	const auto scene = At({Left + 20.0, Top + 20.0});
 	const auto target = Thing({Left + 21.0, Top + 20.0});
 	WalkLeg::Walk walk;
-	walk.Start();
+	walk.Start(WalkOrders::By::Walk);
 	uint64_t now = 0;
 	Check(Pass(walk, scene, target, Body::Acting, 1000, 2000, now) == Progress::Going, "at the thing in the middle of a blow, its use would be dropped");
 	Check(Pass(walk, scene, target, Body::Standing, 2000, 3000, now) == Progress::Arrived, "it has arrived once the character is free");

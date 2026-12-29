@@ -22,7 +22,7 @@ struct Play {
 	Hold hold;
 	Keys down, before;
 	Now now{.session = 1, .level = 2};
-	int halts = 0, steps = 0, ended = 0;
+	int steps = 0, ended = 0, stopped = 0; // `stopped`: W's or S's walk, by an arrow
 	bool fightHeld = false;
 
 	Turn Update() {
@@ -32,12 +32,12 @@ struct Play {
 		const auto turn = arrows ? hold.Arrows(now) : Arrow::Wait;
 		if (hold.GaveBack() && fightHeld) now.owner = Owner::Fight;
 		if (turn == Arrow::TakeOver) { // "arrow key", with a stop for W and S
-			++(now.owner == Owner::Hold ? halts : ended);
+			++(now.owner == Owner::Hold ? stopped : ended);
 			now.owner = Owner::Nobody;
 		}
 		if (turn != Arrow::Wait) { ++steps; now.owes = false; }
 		const Turn taken = hold.Take(now);
-		if (taken.what == Do::LetGo) { now.owner = Owner::Nobody; halts += hold.Stand(); }
+		if (taken.what == Do::LetGo) now.owner = Owner::Nobody;
 		if (taken.what == Do::Take) now.owner = Owner::Hold;
 		return taken;
 	}
@@ -54,9 +54,9 @@ void WhoHasIt() {
 		const Turn first = play.Press(&Keys::away);
 		Check(first.what == Do::Take && first.pressed && first.begin && play.hold.Doing() == Key::Away, "a key pressed has the character");
 		Check(play.Update().what == Do::Nothing, "and keeps it");
-		play.hold.Ordered();
-		Check(play.Release(&Keys::away).what == Do::LetGo && play.halts == 1, "come up, the character is stopped");
-		Check(play.Update().what == Do::Nothing && play.halts == 1, "once");
+		Check(!first.claims, "with nothing to stop where nothing walked");
+		Check(play.Release(&Keys::away).what == Do::LetGo, "come up, it lets go of the character");
+		Check(play.Update().what == Do::Nothing, "once");
 	}
 	{
 		Play play;
@@ -75,7 +75,8 @@ void WhoHasIt() {
 		play.Begins(Owner::Other);
 		play.Release(&Keys::away);
 		Check(play.now.owner == Owner::Other, "one that comes up meanwhile disturbs nothing");
-		Check(play.Press(&Keys::away).what == Do::Take && play.hold.Stand(), "pressed again it takes over, and what walked is to be stopped");
+		const Turn over = play.Press(&Keys::away);
+		Check(over.what == Do::Take && over.claims, "pressed again it takes over, and what walked is its own to stop");
 	}
 	{
 		Play play{.fightHeld = true};
@@ -138,7 +139,6 @@ void Acting() {
 	for (const auto key : {&Keys::toward, &Keys::away}) {
 		Play play;
 		play.Press(key);
-		play.hold.Ordered();
 		play.Begins(Owner::Other);
 		play.now.owes = true;
 		play.now.ms = 1000;
@@ -148,7 +148,7 @@ void Acting() {
 		play.now.owes = false;
 		const Turn resumed = play.Update();
 		Check(resumed.what == Do::Take && !resumed.pressed && !resumed.begin, "and resumes once it is known");
-		Check(!play.hold.Stand(), "with no stop for what the other key set going");
+		Check(!resumed.claims, "with no stop for what the other key set going");
 	}
 	{
 		Play play;
@@ -160,7 +160,8 @@ void Acting() {
 		play.now.ms = 5999;
 		Check(play.Update().what == Do::Nothing, "a portal that does not answer");
 		play.now.ms = 6000;
-		Check(play.Update().what == Do::Take && play.hold.Stand(), "holds S up for a second and no longer");
+		const Turn late = play.Update();
+		Check(late.what == Do::Take && late.claims, "holds S up for a second and no longer");
 	}
 	{
 		Play play;
@@ -175,7 +176,7 @@ void Acting() {
 		Play play;
 		play.now.owes = true;
 		const Turn fresh = play.Press(&Keys::away);
-		Check(fresh.what == Do::Take && fresh.pressed && play.hold.Stand(), "pressed afresh S takes over at once, crossing or not");
+		Check(fresh.what == Do::Take && fresh.pressed && fresh.claims, "pressed afresh S takes over at once, crossing or not");
 	}
 }
 
@@ -279,10 +280,9 @@ void ArrowHeld() {
 		Play play;
 		play.Press(&Keys::arrows);
 		play.Press(&Keys::toward);
-		play.hold.Ordered();
 		play.Release(&Keys::toward);
 		play.Update();
-		Check(play.halts == 1 && play.steps >= 2, "W that comes up gives back to the arrow at once");
+		Check(play.stopped == 1 && play.steps >= 2, "W that comes up gives back to the arrow at once");
 		play.Order();
 		play.hold.Drop();
 		play.now.owner = Owner::Nobody;
@@ -297,17 +297,12 @@ void Leaving() {
 	Play play{.fightHeld = true};
 	play.Begins(Owner::Fight);
 	play.Press(&Keys::away);
-	play.hold.Ordered();
-	Check(play.hold.Leave(true) && !play.hold.Leave(true), "the character on its way is stopped, once");
+	play.hold.Leave();
 	play.now.owner = Owner::Nobody;
 	Check(play.Update().what == Do::Nothing && play.Update().what == Do::Nothing && play.now.owner == Owner::Nobody,
 		"back in play neither the key held on nor the fight goes on");
 	play.Release(&Keys::away);
-	play.Press(&Keys::away);
-	Check(!play.hold.Leave(true), "one that stands is not stopped");
-	play.Press(&Keys::away);
-	play.hold.Ordered();
-	Check(!play.hold.Leave(false), "nor one that something else sent on its way");
+	Check(play.Press(&Keys::away).what == Do::Take, "until it is pressed again");
 }
 
 void Struck() {
@@ -328,9 +323,8 @@ void Dying() {
 		play.Begins(Owner::Fight);
 		play.Press(&Keys::toward);
 		play.Press(&Keys::away);
-		play.hold.Ordered();
 		play.now.body = Body::Down;
-		Check(play.Update().what == Do::LetGo && play.halts == 0, "death ends the hold, and nobody is stopped");
+		Check(play.Update().what == Do::LetGo, "death ends the hold");
 		play.now.body = Body::Standing;
 		Check(play.Update().what == Do::Nothing && play.Update().what == Do::Nothing && play.now.owner == Owner::Nobody,
 			"neither key nor the fight they cut short comes back after it");

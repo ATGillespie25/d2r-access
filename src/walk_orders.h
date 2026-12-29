@@ -7,8 +7,9 @@
 
 #include <cstdint>
 
-// Every order to walk, whoever gives it: the walks, a fight's steps and the arrows'. One the character
-// does not move on is noticed here, and what is left of a dead stamp on the game's map is taken off it.
+// Every order to walk, whoever gives it, and every stop: so it is known here, and only here, on whose order the
+// character walks. One the character does not move on is noticed here too, and what is left of a dead stamp on the
+// game's map is taken off it.
 // UI thread only.
 namespace D2RAccess::WalkOrders {
 using Play::Lifecycle;
@@ -17,11 +18,25 @@ using Play::Lifecycle;
 // the markers round it are looked for meanwhile.
 inline constexpr uint64_t StuckMs = 1000;
 
+// Who gave the last order to walk. Walk: the walks, uses and retreats of MovementService. Hold: W and S.
+enum class By : uint8_t { Nobody, Walk, Fight, Hold, Arrows };
+
 void Register(const D2RL::PluginContext* context);
 void Dropped(); // the character cannot act: the last order was lost, not refused by the ground
-void EnterLevel();
-// False when the game did not take the order.
-bool Order(const Lifecycle& state, const Radar::World& world, Radar::Position order, uint64_t now);
+void EnterLevel(); // the order of the level before is nobody's any more, too
+// False when the game did not take the order: then whoever had the character has it still.
+bool Order(By by, const Lifecycle& state, const Radar::World& world, Radar::Position order, uint64_t now);
+// On whose order the character is on its way, as far as is known here: arrived, it is that one's still.
+By Walking() noexcept;
+// The character stands still if it is `by` that has it walking. True when that took a stop.
+bool Stand(By by) noexcept;
+// It stands still whoever had it walking, and though nobody did: a walk has arrived, or the stop key.
+void StandStill() noexcept;
+// `by` has taken the character from something that may still have it on its way, by the game's own walk up to a use
+// too, which is no order of ours: from here it is by's to stop.
+void Claim(By by) noexcept;
+// The last order to walk is over, or nobody's to stop: a blow, a cast or a use was sent, the player died, a menu is up.
+void Overtaken() noexcept;
 // Alt+R and Ctrl+S `run`: whether the orders are to run. The game's own switch is not read here: it
 // tells what a click of the mouse does, and these orders say it for themselves. Any thread.
 bool Runs();

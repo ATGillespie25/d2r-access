@@ -49,6 +49,7 @@ using Play::Monsters;
 using Play::ReadingOf;
 using Play::Scene;
 using Radar::Position;
+using WalkOrders::By;
 
 // Policy, not game constants. Distances are collision subtiles.
 constexpr uint64_t GearMs = 1000;     // how often the weapon in hand is looked at
@@ -68,8 +69,7 @@ bool g_attackBegins = false; // the fighting key went down, and its enemy is sti
 uint32_t g_fighting = 0;     // the enemy last fought: another one is walked up to afresh
 uint64_t g_nextGear = 0;
 bool g_waits = false;      // Waits()
-bool g_closing = false;    // a fight is walking up to its monster
-bool g_backing = false;     // a ranged fight is falling back from one
+bool g_backing = false;     // a ranged fight is falling back from a monster, not walking up to it
 bool g_struck = false;      // a blow was struck since the last fall back
 Position g_backTo;
 uint64_t g_backStart = 0, g_corneredLog = 0;
@@ -131,6 +131,7 @@ bool Send(const Lifecycle& state, Hand hand, const Entity& enemy, bool inPlace, 
 	const bool sent = SkillFacts::OnGround(NativeActions::SelectedSkill(hand)) ? NativeActions::SkillAt(hand, enemy.position)
 		: NativeActions::SkillOn(hand, static_cast<Unit>(enemy.unit), enemy.id, inPlace);
 	if (!sent) return false;
+	WalkOrders::Overtaken();
 	++g_strikes;
 	KillNotice::Struck(state, enemy, now);
 	return true;
@@ -204,7 +205,7 @@ NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 // the skill being in hand by now.
 void QuickCastOnCorpse(int skill) {
 	if (!KeyboardService::Playing() || !Generated::SkillTargetsCorpse(skill)) return;
-	(void)CastService::OnCorpse(KeyboardService::State(), NativeActions::SelectedSkill(Hand::Left) == skill ? Hand::Left : Hand::Right, skill);
+	if (CastService::OnCorpse(KeyboardService::State(), NativeActions::SelectedSkill(Hand::Left) == skill ? Hand::Left : Hand::Right, skill)) WalkOrders::Overtaken();
 }
 
 namespace {
@@ -219,16 +220,21 @@ bool Close(const Lifecycle& state, const Scene& scene, const Entity& enemy, doub
 	const auto step = route.path.empty() ? AutoWalk::Step{AutoWalk::Event::Blocked, {}}
 		: g_walker.Tick(scene.world, route.path, now, closing, -1, BodyState::Now().body == BodyState::Body::Standing);
 	if (step.event == AutoWalk::Event::Order) {
-		g_closing = true;
-		(void)WalkOrders::Order(state, scene.world, step.order, now);
+		(void)WalkOrders::Order(By::Fight, state, scene.world, step.order, now);
 	}
 	return step.event != AutoWalk::Event::Blocked;
+}
+
+// The fight is over, and its walk with it.
+void Finish(const char* reason) {
+	MovementService::End(reason, false);
+	(void)WalkOrders::Stand(By::Fight);
 }
 
 // The one blow is not to be: it ends here, and why is said. An order that waited for it begins at once, and its first
 // words are not to cut this off.
 void GiveUpBlow(const char* reason, const std::string& said) {
-	MovementService::End(reason, std::exchange(g_closing, false));
+	Finish(reason);
 	g_blow.reset();
 	if (KeyboardService::OrderWaits()) ScreenReader::Urge(said, GetTickCount64() + OutcomeMs);
 	else ScreenReader::Speak(said, true);
@@ -242,7 +248,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 		const int skill = NativeActions::SelectedSkill(g_hand);
 		if (skill >= 0 && !SkillFacts::Fights(skill)) {
 			g_blow.reset();
-			MovementService::End("not an attack", std::exchange(g_closing, false));
+			Finish("not an attack");
 			CastOnce(state, skill, SkillAim::Choose(skill, {}, EntityRadar::Kind::Enemy), now);
 			return;
 		}
@@ -285,7 +291,6 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 	const bool sent = Send(state, g_hand, at->entity, g_blow->inPlace, now);
 	AsyncLog::InfoF(context, "[keyboard] strike: id=%u in_place=%u sent=%u name=%s", at->entity.id, g_blow->inPlace ? 1u : 0u, sent ? 1u : 0u, name.c_str());
 	if (!sent) { GiveUpBlow("strike: not taken", strings.actionsUnavailable); return; }
-	g_closing = false;
 	const Entity struck = at->entity;
 	MovementService::End("struck", false);
 	g_blow.reset();
@@ -303,8 +308,9 @@ void Start(Hand hand, uint64_t now) {
 	g_hand = hand;
 	g_blow.reset();
 	MovementService::StartFight();
+	if (WalkOrders::Walking() == By::Fight) WalkOrders::Overtaken(); // the walk of a fight before this one
 	g_walker.Start();
-	g_closing = g_backing = g_released = g_saidUnseen = false;
+	g_backing = g_released = g_saidUnseen = false;
 	g_unseenSince = 0;
 	g_begun = now;
 }
@@ -326,7 +332,7 @@ void Attend(bool casting, uint64_t now) {
 bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool WalkingUp() { return Striking() && !g_blow->inPlace; }
 bool Waits() { return g_waits && MovementService::CurrentMode() == MovementService::Mode::Fight; }
-bool WalksUp() { return g_closing && MovementService::CurrentMode() == MovementService::Mode::Fight; }
+bool WalksUp() { return WalkOrders::Walking() == By::Fight && !g_backing && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool AtChosen() {
 	const auto* held = TargetService::Held().Get();
 	const Entity* at = g_blow ? &g_blow->at.entity : g_meant ? &*g_meant : nullptr;
@@ -356,7 +362,7 @@ void BeginFight(const Lifecycle& state, Hand hand, const Manner& manner, uint64_
 void Release(uint64_t now) {
 	if (g_blow || MovementService::CurrentMode() != MovementService::Mode::Fight) return;
 	// The blow under way finishes, a walk toward the monster does not, unless that is all there was yet.
-	if (g_firstStruck || g_saidNone || g_saidOutOfReach) MovementService::End("skill key released", std::exchange(g_closing, false) | std::exchange(g_backing, false));
+	if (g_firstStruck || g_saidNone || g_saidOutOfReach) Finish("skill key released");
 	else if (g_meant) OweBlow(*g_meant);
 	else if (g_unseenSince && Unseen(now)) {
 		MovementService::End("tap: the world cannot be read", false);
@@ -369,7 +375,10 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	if (g_blow) { StrikeOnce(context, state, free, now); return; }
 	const auto& strings = Strings::Current();
 	const bool stationary = g_manner.inPlace;
-	const auto stand = [] { if (std::exchange(g_closing, false) | std::exchange(g_backing, false)) (void)NativeActions::Halt(); };
+	const auto stand = [] {
+		g_backing = false;
+		(void)WalkOrders::Stand(By::Fight);
+	};
 	const auto* held = TargetService::Held().Get();
 	Scene scene;
 	if (!LookFor(state, scene, held ? &held->entity : nullptr) || !scene.read) {
@@ -412,7 +421,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	SayOfHold(TextOf(aim, none && !std::exchange(g_saidNone, true), begins));
 	if (aim.stop) {
 		ActWatch::Cancel("already named"); // its end was said: a late "Refused" of it would only confuse
-		MovementService::End("its enemy is gone", g_closing || g_backing);
+		Finish("its enemy is gone");
 		return;
 	}
 	if (aim.wait) return;
@@ -436,9 +445,10 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 		// character is free to move, since a shot under way cannot be broken off.
 		if (g_backing) {
 			if (Distance(scene.world.player, g_backTo) > 2 && now - g_backStart < BackMs) {
-				(void)WalkOrders::Order(state, scene.world, g_backTo, now);
+				(void)WalkOrders::Order(By::Fight, state, scene.world, g_backTo, now);
 				return;
 			}
+			WalkOrders::Overtaken(); // far enough: no walk up to the enemy
 			g_backing = false;
 		}
 		std::vector<Position> threats;
@@ -450,11 +460,11 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 				AsyncLog::InfoF(g_context, "[keyboard] fight: falling back to %.0f,%.0f, nearest monster %.1f -> %.1f",
 					ground.cell.x, ground.cell.y, here, ground.clearance);
 				g_backing = true;
-				g_struck = g_closing = false;
+				g_struck = false;
 				g_backTo = ground.cell;
 				g_backStart = now;
 				g_walker.Start();
-				(void)WalkOrders::Order(state, scene.world, g_backTo, now);
+				(void)WalkOrders::Order(By::Fight, state, scene.world, g_backTo, now);
 				return;
 			}
 			if (now - g_corneredLog >= 2000) {
@@ -467,7 +477,10 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	}
 	switch (CombatTarget::Decide(*target, reach)) {
 	case CombatTarget::Move::Strike:
-		if (g_closing) { g_closing = false; g_walker.Start(); }
+		if (WalksUp()) { // it is there: the next walk up is another
+			WalkOrders::Overtaken();
+			g_walker.Start();
+		}
 		if (strike(target->entity)) {
 			g_struck = true;
 			g_saidOutOfReach = 0;

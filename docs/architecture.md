@@ -275,7 +275,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `walk_leg` | One walk to a thing, a leg at a time, past the loaded floor too: shared by the walks and by W |
 | `walk_retry` | Whether a walk that is stuck is planned again or given up. Pure |
 | `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
-| `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
+| `walk_orders` | On whose order the character walks (`By`), and every order to walk and to stop: one it does not move on, and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, the one blow of F or a tap, the quick cast's aim |
 | `skill_key_service` | What the skill key pressed last is at, from choosing its skill to its last cast, and giving the hand back ([skill keys](skill-hotkeys.md)) |
 | `skill_press` | What a press goes through, from its skill into a hand to the hand given back, and the rules between the modules below. Pure: it reaches the game through its `Game` |
@@ -293,7 +293,10 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `free_probe`, `native_free` | A line in the log each time the game's word on whether the character is free differs from ours ([the gate](skill-hotkeys.md)) |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |
 
-A fight, a cast, W and S set the character walking only through `MovementService`, so one thing moves it at a time.
+A fight, W and S have the character through `MovementService`'s `Mode`, so one thing moves it at a time. Every order to walk and
+every stop goes through `WalkOrders`, the arrows' too, which are no `Mode`: each gives its orders in its own name (`By`), and
+`Stand(By)` stops the character only while the last order is that one's. A blow, a cast or a use sent since makes it nobody's
+(`Overtaken`), and so does a new level. The console's `access-actions` tests alone go past it.
 A device adds bindings, not commands: a pad button posts to `KeyboardService::Post` what a key does. The typing
 guard sits with the keys, not in the queue, because a pad does not type.
 

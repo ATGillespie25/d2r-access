@@ -44,6 +44,7 @@ using SteerHold::Hold;
 using SteerHold::Turn;
 using SteerKeys::Key;
 using WalkLeg::Progress;
+using WalkOrders::By;
 
 // Policy, not game constants.
 constexpr uint64_t StepMs = 200;     // how often a held arrow gives its next order
@@ -77,7 +78,7 @@ const char* Name(Key key) { return key == Key::Toward ? "toward" : "away"; }
 void Stand() {
 	g_walk.Stop();
 	g_walker.Stop();
-	if (g_hold.Stand()) (void)NativeActions::Halt();
+	(void)WalkOrders::Stand(By::Hold);
 }
 // How the hold ended, said once.
 void Over(const std::string& text) {
@@ -165,8 +166,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	}
 	if (g_hold.Busy()) { g_hold.Seen(); return; } // an order would be dropped, and the ground blamed for it
 	// One that walks off itself keeps its distance: that is no stall of the walk.
-	if (!g_walk.Active()) g_walk.Start(goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
-	g_hold.Ordered();
+	if (!g_walk.Active()) g_walk.Start(By::Hold, goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
 	const auto progress = g_walk.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now);
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
@@ -266,8 +266,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 		case Hold::Refusal::Stand:    Stand(); break;
 		}
 	} else if (walked.event == AutoWalk::Event::Order) {
-		g_hold.Ordered();
-		if (!WalkOrders::Order(state, scene.world, walked.order, now)) { Over(strings.actionsUnavailable); Drop(); }
+		if (!WalkOrders::Order(By::Hold, state, scene.world, walked.order, now)) { Over(strings.actionsUnavailable); Drop(); }
 	}
 }
 
@@ -277,26 +276,26 @@ void Away(const Lifecycle& state, uint64_t now) {
 // the wall bump and the radar's wall ahead hear it as they hear the stick's.
 void Push(Position heading) { WallSlideService::CountRefusal(static_cast<float>(heading.x), static_cast<float>(heading.y)); }
 
-bool Step(const Lifecycle& state, uint64_t now) {
+void Step(const Lifecycle& state, uint64_t now) {
 	const Position heading = DirectionFrame::Heading(g_arrows);
 	if (now < g_nextStep) {
 		// Between looks the push goes on every tick, as a held stick retries every frame:
 		// one look every StepMs, slowed by a long tick, would outlast the bump's releaseMs
 		// and thud again.
 		if (heading.x == g_pushing.x && heading.y == g_pushing.y) Push(heading);
-		return false;
+		return;
 	}
 	g_nextStep = now + StepMs;
 	g_pushing = {};
-	if (BodyState::Now().body == BodyState::Body::Down) return false; // an arrow still held when the player died
+	if (BodyState::Now().body == BodyState::Body::Down) return; // an arrow still held when the player died
 	Radar::World world;
-	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return false;
+	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	// As far that way as the body walks straight, so a wall stops the walk at the wall.
 	for (double reach = Stride; reach >= 1; reach -= 1) {
 		const Position aim{std::round(world.player.x + heading.x * reach), std::round(world.player.y + heading.y * reach)};
 		if (Distance(aim, world.player) < 1 || !AutoWalk::Straight(world, world.player, aim)) continue;
-		(void)WalkOrders::Order(state, world, aim, now);
-		return true;
+		(void)WalkOrders::Order(By::Arrows, state, world, aim, now);
+		return;
 	}
 	// No step that way at all: a marker left beside the character is one of
 	// the things that does it, and no order is given here for the game to refuse.
@@ -307,7 +306,6 @@ bool Step(const Lifecycle& state, uint64_t now) {
 		g_nextBeside = now + WalkOrders::StuckMs;
 		WalkOrders::TakeOffMarkers(state, world, true);
 	}
-	return false;
 }
 
 // Who has the character, as the arrows see it. A walk carried on past a border has it between two levels too.
@@ -321,13 +319,13 @@ SteerHold::Owner OwnerNow() {
 
 DirectionFrame::Arrows Count(DirectionFrame::Arrows down, bool plays) { return g_gate.Pass(down, plays); }
 
-bool Arrows(const Lifecycle& state, bool casting, uint64_t now) {
-	if (!NativeActions::Available()) return false;
+void Arrows(const Lifecycle& state, bool casting, uint64_t now) {
+	if (!NativeActions::Available()) return;
 	const auto turn = g_hold.Arrows({.owner = OwnerNow(), .owes = ActWatch::Owes(), .casting = casting, .ms = now});
-	if (turn == SteerHold::Arrow::Wait) return false;
+	if (turn == SteerHold::Arrow::Wait) return;
 	ActWatch::Cancel("player took over");
 	if (turn == SteerHold::Arrow::TakeOver) MovementService::End("arrow key", MovementService::CurrentMode() == Mode::Steer);
-	return Step(state, now);
+	Step(state, now);
 }
 
 void Pressed(Command command) {
@@ -337,8 +335,6 @@ void Pressed(Command command) {
 	}
 }
 
-bool Ordered() { return ActWatch::Owes() || OwnerNow() == SteerHold::Owner::Other; }
-
 bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool inPlay, uint64_t now) {
 	SteerKeys::Held::Keys down{.toward = requests.Held(Command::Toward), .away = requests.Held(Command::Away)};
 	SteerKeys::Held::Keys pressed{.toward = requests.TakeBegun(Command::Toward), .away = requests.TakeBegun(Command::Away)};
@@ -346,7 +342,8 @@ bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool in
 		g_arrows = {};
 		g_pressed = false;
 		// Else the character runs on to the last order, blind to what is there, behind the menu.
-		if (g_hold.Leave(MovementService::CurrentMode() == Mode::Steer)) (void)NativeActions::Halt();
+		g_hold.Leave();
+		if (MovementService::CurrentMode() == Mode::Steer) (void)WalkOrders::Stand(By::Hold);
 		return false;
 	}
 	if (const Command hold = g_try.exchange(Command::None); hold != Command::None) {
@@ -375,6 +372,7 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	g_walk.Attend(body, false, now);
 	MovementService::Attend(casting, now);
 	CombatService::Attend(casting, now);
+	if (body == BodyState::Body::Down) WalkOrders::Overtaken(); // nobody is stopped who died on the way
 	if (g_hold.Busy()) {
 		g_walker.Lose(now);
 		WalkOrders::Dropped();
@@ -398,6 +396,7 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	if (turn.pressed) Tutorial::Carried(g_hold.Doing() == Key::Toward ? Command::Toward : Command::Away);
 	MovementService::End("a key that walks", false);
 	MovementService::StartSteer();
+	if (turn.claims || WalkOrders::Walking() != By::Nobody) WalkOrders::Claim(By::Hold);
 	g_walk.Stop();
 	g_walker.Stop();
 	g_pad.reset(); // it may have been used meanwhile
@@ -439,7 +438,7 @@ void Reset() noexcept {
 	g_try = Command::None;
 	g_arrows = {};
 	g_gate = {};
-	(void)g_hold.Leave(false);
+	g_hold.Leave();
 	g_walk.Stop();
 	g_walker.Stop();
 	g_watch.Clear();

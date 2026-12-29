@@ -105,7 +105,6 @@ std::atomic<bool> g_skillList{false};
 constexpr std::string_view SkillList = "SkillSelect"; // one panel for both hands
 
 int g_revision = 0;
-bool g_stepping = false;    // a held arrow is walking the character
 OrderTurn::Turn g_turn;     // an order waiting for the skill key tapped before it
 
 // ---- the arrows ----
@@ -437,7 +436,6 @@ void Tick(const D2RL::PluginContext* context) {
 		SkillKeyService::Drop("stale");
 		DropOrder("stale");
 		MovementService::EnterLevel();
-		g_stepping = false;
 	}
 	const bool typing = TypingGuard::Active();
 	if (typing) g_requests.ReleaseHolds();
@@ -459,7 +457,7 @@ void Tick(const D2RL::PluginContext* context) {
 			ActWatch::Cancel("player took over");
 			MovementService::End("not in play", false);
 		}
-		g_stepping = false;
+		WalkOrders::Overtaken();
 		return;
 	}
 	if (command == Command::TestRun || command == Command::TestPlain || command == Command::TestHalt) KeyboardConsole::Run(state, command);
@@ -467,12 +465,8 @@ void Tick(const D2RL::PluginContext* context) {
 	MovementService::Sweep(state, now);
 	PadWatch::Tick(state, now);
 
-	if (arrowsTurn) {
-		if (SteerService::Arrows(state, SkillKeyService::Busy(), now)) g_stepping = true;
-	} else if (g_stepping) {
-		g_stepping = false;
-		(void)NativeActions::Halt();
-	}
+	if (arrowsTurn) SteerService::Arrows(state, SkillKeyService::Busy(), now);
+	else (void)WalkOrders::Stand(WalkOrders::By::Arrows);
 
 	JumpService::Run(state, command);
 	SkillKeyService::Tick(state, g_requests, DirectionFrame::Heading(arrows), now);
@@ -495,7 +489,7 @@ void Tick(const D2RL::PluginContext* context) {
 	case Command::Retreat:        MovementService::BeginRetreat(state); break;
 	case Command::Stop: {
 		// With nothing under way it lets go of the target.
-		const bool idle = !waited && !MovementService::Underway() && !g_stepping && SkillKeyService::Idle() && !ActWatch::Owes() && TargetService::Held().Get();
+		const bool idle = !waited && !MovementService::Underway() && WalkOrders::Walking() != WalkOrders::By::Arrows && SkillKeyService::Idle() && !ActWatch::Owes() && TargetService::Held().Get();
 		ActWatch::Cancel("stopped");
 		SteerService::Drop();
 		SkillKeyService::Drop("stopped");
@@ -508,7 +502,6 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	if (const auto kept = WayOut::Tick(state, true, now)) MovementService::Use(state, *kept, false);
 
-	if (SteerService::Ordered()) g_stepping = false;
 	SteerService::Take(state, SkillKeyService::Busy(), now);
 	MovementService::WalkOn(state, now);
 	const bool free = !SkillKeyService::Busy();
@@ -546,7 +539,7 @@ void Hold(Command command, bool down) {
 void PostInPlay(Command command) { g_requests.PostInPlay(command); }
 
 void CancelAfterFault() noexcept {
-	const bool moving = MovementService::CurrentMode() != Mode::Idle || g_stepping;
+	const bool moving = MovementService::CurrentMode() != Mode::Idle || WalkOrders::Walking() == WalkOrders::By::Arrows;
 	MovementService::CancelAfterFault(moving && g_playing.load());
 	ActWatch::Reset();
 	SteerService::Reset();
@@ -554,7 +547,7 @@ void CancelAfterFault() noexcept {
 	g_press = nullptr;
 	g_sort = g_fill = false;
 	g_swapAsked = 0;
-	g_stepping = false;
+	WalkOrders::Overtaken();
 	(void)g_turn.Drop();
 	WayOut::Reset();
 	TargetService::Reset();
@@ -597,7 +590,7 @@ void Unregister() {
 	g_revision = 0;
 	(void)g_turn.Drop();
 	WayOut::Reset();
-	g_stepping = false;
+	WalkOrders::Overtaken();
 	g_playing = g_loading = g_skillList = false;
 }
 }

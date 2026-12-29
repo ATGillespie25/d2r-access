@@ -33,6 +33,7 @@ std::atomic<bool> g_runs{true};
 // could not say why (mode, path, or the floor under it).
 Position g_moveOrder{-1, -1}, g_moveFrom{-1, -1}, g_stuckAt{-1, -1};
 uint64_t g_moveSince = 0;
+By g_by = By::Nobody;
 void LogStuck(const Radar::World& world, Position order) {
 	const auto& state = BodyState::Now();
 	std::string rows;
@@ -136,7 +137,7 @@ static_assert(AutoWalk::Settings{}.stallMs >= StuckMs, "and comes when the marke
 uint64_t g_moveLast = 0;
 }
 
-bool Order(const Lifecycle& state, const Radar::World& world, Position order, uint64_t now) {
+bool Order(By by, const Lifecycle& state, const Radar::World& world, Position order, uint64_t now) {
 	if (order.x != g_moveOrder.x || order.y != g_moveOrder.y || Distance(world.player, g_moveFrom) >= 1
 		|| now - g_moveLast > OrderGapMs) {
 		g_moveOrder = order;
@@ -152,8 +153,23 @@ bool Order(const Lifecycle& state, const Radar::World& world, Position order, ui
 		TakeOffMarkers(state, world, true);
 	}
 	g_moveLast = now;
-	return NativeActions::MoveTo(order, Runs());
+	if (!NativeActions::MoveTo(order, Runs())) return false;
+	g_by = by;
+	return true;
 }
+
+By Walking() noexcept { return g_by; }
+bool Stand(By by) noexcept {
+	if (by == By::Nobody || g_by != by) return false;
+	StandStill();
+	return true;
+}
+void StandStill() noexcept {
+	g_by = By::Nobody;
+	(void)NativeActions::Halt();
+}
+void Claim(By by) noexcept { g_by = by; }
+void Overtaken() noexcept { g_by = By::Nobody; }
 
 void LogStall(const Radar::World& world, Position order) {
 	const double length = Distance(world.player, order);
@@ -181,6 +197,7 @@ void Dropped() { g_moveOrder = g_moveFrom = {-1, -1}; }
 void EnterLevel() {
 	// Another level's cells: what would not come off there, and where the character last stuck.
 	g_kept.clear();
+	g_by = By::Nobody;
 	g_moveOrder = g_moveFrom = g_stuckAt = {-1, -1};
 }
 
