@@ -1,7 +1,6 @@
 #include "async_log.h"
 #include "ui_message_monitor.h"
 #include "audio_description.h"
-#include "movie_probe.h"
 
 #include "quest_service.h"
 #include "menu_navigation.h"
@@ -161,12 +160,10 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 		PanelState::MovieStarted();
 		AsyncLog::Info(context, "[ui] cinematic started: cues paused");
 		AudioDescription::MovieStarted(context);
-		MovieProbe::Started();
 	} else if (std::strcmp(event->target, CinematicsTarget) == 0 && std::strcmp(event->command, MovieDoneCommand) == 0) {
 		PanelState::MovieEnded();
 		AsyncLog::Info(context, "[ui] cinematic ended");
 		AudioDescription::MovieEnded(context);
-		MovieProbe::Ended();
 	} else if (std::strcmp(event->target, CinematicsTarget) == 0) {
 		AsyncLog::InfoF(context, "[ui] cinematics: %s text=\"%s\"", event->command, event->text ? event->text : "");
 		if (std::strcmp(event->command, VideosPlayCommand) == 0) AudioDescription::MenuChoice(context, event->text ? event->text : "");

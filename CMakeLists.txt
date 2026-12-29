@@ -304,7 +304,6 @@ add_library(d2r-access SHARED
 	src/descriptions_bundle.cpp
 	src/audio_description.cpp
 	src/audio_description_script.cpp
-	src/movie_probe.cpp
 	src/sealed_text.cpp
 	src/native_buttons.cpp
 	src/native_value_controls.cpp

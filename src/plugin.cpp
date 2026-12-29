@@ -39,7 +39,6 @@
 #include "native_pad_approach.h"
 #include "audio_description.h"
 #include "descriptions.h"
-#include "movie_probe.h"
 #include "native_hit_chance.h"
 #include "native_hover.h"
 #include "native_ui.h"
@@ -282,7 +281,6 @@ constexpr ServiceTable::Row Services[] = {
 		"UI message listener could not be registered.", ServiceTable::Vital},
 	{"LegacyGraphics", Tick<LegacyGraphics::Tick>},
 	{"AudioDescription", Tick<AudioDescription::Tick>, LoadAudioDescription, HoldsNothing},
-	{"MovieProbe", Tick<MovieProbe::Tick>},
 	{"NativeWidgets", Tick<NativeWidgets::Tick>, Start<NativeWidgets::Initialize>, HoldsNothing},
 	{"QuestService", Tick<QuestService::Tick>, Start<QuestService::Register>, QuestService::Unregister, "[quest] Quest lifecycle unavailable."},
 	{"TutorialService", Tick<TutorialService::Tick>, Start<TutorialService::Register>, TutorialService::Unregister, "[tutorial] Tutorial unavailable."},
