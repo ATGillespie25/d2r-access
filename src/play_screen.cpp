@@ -36,11 +36,13 @@ State Inspect(bool foreground) {
 	if (!foreground) return State::Inactive;
 	if (PanelState::MoviePlaying()) return State::Paused;
 	if (!NativeWidgets::SupportsTree()) return State::Unavailable;
-	const auto& open = PanelState::OpenPanels();
+	const auto& open = PanelState::Told();
 	for (const auto panel : NativeUi::Panels()) {
 		const auto name = NativeWidgets::ReadName(panel);
 		// Panels() enumerates loaded panels too. Their widget visibility does
-		// not establish that PanelManager has opened them for gameplay.
+		// not establish that PanelManager has opened them for gameplay. The panel is asked
+		// itself, not PanelState, whose answer is settled once an update: play stops and
+		// goes on in the moment the game shows and hides it.
 		if (std::find(open.begin(), open.end(), name) == open.end() || !NativeUi::Visible(panel)) continue;
 		// The menu switcher across the top of the menu tree. The game opens and
 		// closes it exactly with that tree, so it is the game's own answer to
@@ -69,7 +71,7 @@ void AskAgain() { g_inPlay.AskAgain(); }
 
 // Asked of the panel as well: were its closing ever missed, every key would stay dead.
 bool Loading() {
-	if (std::ranges::find(PanelState::OpenPanels(), LoadScreen) == PanelState::OpenPanels().end()) return false;
+	if (std::ranges::find(PanelState::Told(), LoadScreen) == PanelState::Told().end()) return false;
 	const uintptr_t panel = NativeWidgets::FindPanel(LoadScreen);
 	return panel && NativeUi::Visible(panel);
 }

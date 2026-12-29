@@ -11,8 +11,18 @@ namespace D2RAccess::PanelState {
 
 namespace {
 
-// Open panels, oldest first; the last element is the active one.
-std::vector<std::string> g_open;
+struct Panel {
+	std::string name;
+	bool told = false;   // open by the messages
+	bool open = false;
+	bool shown = false;  // in the game's last list
+	bool shut = false;   // a message closed it, and the game has not hidden it since
+	uint64_t since = 0;  // since when the game's list says other than `open`; 0 while it does not
+};
+// In the order they opened.
+std::vector<Panel>       g_panels;
+// The names of the open ones and of the told ones, kept because they are asked for many times an update.
+std::vector<std::string> g_open, g_told;
 // Runtime titles of open panels, by panel.
 std::vector<std::pair<std::string, std::string>> g_titles;
 // When the cinematic started, in steady-clock ticks; 0 when none plays. Read from the input
@@ -41,18 +51,52 @@ constexpr std::string_view NotMenus[] = {
 // The message log, by the start of its name: it has one layout for each size of the old screen.
 constexpr std::string_view MessageLog = "MessageLogPanel";
 
+constexpr std::string_view LoadScreen = "LoadScreenPanel";
+
 auto Find(std::string_view panel) {
-	return std::find(g_open.begin(), g_open.end(), panel);
+	return std::ranges::find(g_panels, panel, &Panel::name);
+}
+
+void List() {
+	std::erase_if(g_panels, [](const Panel& panel) { return !panel.told && !panel.open && !panel.shown; });
+	g_open.clear();
+	g_told.clear();
+	for (const auto& panel : g_panels) {
+		if (panel.open) g_open.push_back(panel.name);
+		if (panel.told) g_told.push_back(panel.name);
+	}
+}
+
+void ToTop(std::vector<Panel>::iterator panel) {
+	std::rotate(panel, panel + 1, g_panels.end());
+}
+
+// Whether the panel is as the messages have it, or as the game does. True when the game's word has just won.
+bool Overrule(Panel& panel, uint64_t now) {
+	panel.shut = panel.shut && panel.shown;
+	if (panel.told && panel.shown) {
+		panel.open = true;
+		panel.since = 0;
+	} else if (panel.open == panel.shown || panel.shut || NotMenu(panel.name)) panel.since = 0;
+	else if (!panel.since) panel.since = std::max<uint64_t>(now, 1);
+	else if (now - panel.since >= SettleMs) {
+		panel.open = panel.shown;
+		panel.since = 0;
+		return true;
+	}
+	return false;
 }
 
 }
 
 void Opened(std::string_view panel) {
-	const auto it = Find(panel);
-	if (it != g_open.end()) {
-		g_open.erase(it);
-	}
-	g_open.emplace_back(panel);
+	auto it = Find(panel);
+	if (it == g_panels.end()) it = g_panels.insert(it, {.name = std::string(panel)});
+	it->told = it->open = true;
+	it->shut = false;
+	it->since = 0;
+	ToTop(it);
+	List();
 }
 
 bool Hud(std::string_view panel) {
@@ -65,13 +109,32 @@ bool NotMenu(std::string_view panel) {
 
 bool Closed(std::string_view panel) {
 	const auto it = Find(panel);
-	if (it == g_open.end()) {
-		return false;
-	}
-	const bool wasActive = (it + 1 == g_open.end());
-	g_open.erase(it);
+	if (it == g_panels.end()) return false;
+	// Of the told ones: the game may have hidden it already, and its closing is still news.
+	const bool wasTop = !g_told.empty() && g_told.back() == panel;
+	it->told = it->open = false;
+	it->shut = true;
+	it->since = 0;
 	std::erase_if(g_titles, [&](const auto& titled) { return titled.first == panel; });
-	return wasActive;
+	List();
+	return wasTop;
+}
+
+Overruled Sync(const std::vector<std::string>& shown, uint64_t now) {
+	for (auto& panel : g_panels) panel.shown = std::ranges::find(shown, panel.name) != shown.end();
+	for (const auto& name : shown)
+		if (Find(name) == g_panels.end()) g_panels.push_back({.name = name, .shown = true});
+	Overruled result;
+	if (MoviePlaying() || std::ranges::find(g_told, LoadScreen) != g_told.end()) {
+		for (auto& panel : g_panels) panel.since = 0;
+		List();
+		return result;
+	}
+	for (auto& panel : g_panels)
+		if (Overrule(panel, now)) (panel.open ? result.opened : result.closed).push_back(panel.name);
+	for (const auto& name : result.opened) ToTop(Find(name)); // it opened now, as far as anyone was told
+	List();
+	return result;
 }
 
 std::string_view Active() {
@@ -82,9 +145,13 @@ const std::vector<std::string>& OpenPanels() {
 	return g_open;
 }
 
+const std::vector<std::string>& Told() {
+	return g_told;
+}
+
 void Titled(std::string_view panel, std::string_view title) {
 	std::erase_if(g_titles, [&](const auto& titled) { return titled.first == panel; });
-	if (Find(panel) != g_open.end() && !title.empty()) g_titles.emplace_back(panel, title);
+	if (std::ranges::find(g_open, panel) != g_open.end() && !title.empty()) g_titles.emplace_back(panel, title);
 }
 
 std::string TitleOf(std::string_view panel) {
@@ -106,7 +173,8 @@ bool MoviePlaying() {
 }
 
 void Reset() {
-	g_open.clear();
+	g_panels.clear();
+	List();
 	g_titles.clear();
 	g_movieStart = 0;
 }

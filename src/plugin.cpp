@@ -52,6 +52,7 @@
 #include "native_pointer.h"
 #include "pad_filter.h"
 #include "panel_audit_service.h"
+#include "panel_list.h"
 #include "skill_navigation.h"
 #include "skill_bar_service.h"
 #include "skill_hotkey_service.h"
@@ -254,6 +255,9 @@ bool StartWaypoints(const D2RL::PluginContext* context, bool) {
 // order of an update, and StartOrder below is the order of starting; ending goes up that.
 constexpr ServiceTable::Row Services[] = {
 	{"InputDirection", SampleInput, nullptr, InputDirection::Shutdown},
+	// Before every reader, so that all of them see the same panels: the game's, held against the messages.
+	{"PanelList", Tick<PanelList::Tick>},
+	{"PanelAudit", Tick<PanelAuditService::Tick>},
 	// Before every reader: a window is named before what stands in it. UiMessageMonitor records for it and ends it.
 	{"WindowAnnouncer", Tick<WindowAnnouncer::Tick>},
 	// While the tutorial's question is open, this update's input is its own, before any reader's.
@@ -312,8 +316,6 @@ constexpr ServiceTable::Row Services[] = {
 	{"WeaponSwapService", Tick<WeaponSwapService::Tick>, Start<WeaponSwapService::Register>, WeaponSwapService::Unregister,
 		"[weapon-swap] Weapon swap announcements unavailable."},
 	{"TradeService", Tick<TradeService::Tick>, Start<TradeService::Register>, TradeService::Unregister, "[trade] Trade announcements unavailable."},
-	// After the readers: what one of them opens or closes in the record is in this update's comparison.
-	{"PanelAudit", Tick<PanelAuditService::Tick>},
 	{"FocusProbe", Tick<FocusProbe::Tick>},
 	// Once every reader has had its turn at the stick.
 	{"LogRightStickPush", NotePush},
@@ -363,6 +365,7 @@ static_assert(ServiceTable::Before(Services, "KeyboardService", "KeyboardMenu", 
 	"MapSurveyService", "RouteDescription", "SkillHotkeyService"), "a key posts what these take in the same update");
 static_assert(ServiceTable::Before(Services, "GameTextReader", "FocusTracker", "TabHighlight", "QuestService", "TutorialService",
 	"GroundItemService", "MapSurveyService", "NpcService", "SkillHotkeyService"), "these ask whether it has the speech");
+static_assert(ServiceTable::Before(Services, "PanelList", "PanelAudit", "WindowAnnouncer"), "every reader asks which panels are open");
 static_assert(ServiceTable::Before(Services, "WindowAnnouncer", "KeyboardMenu", "GameTextReader", "FocusTracker", "ModalReader", "QuestionReader"),
 	"a window's title comes before what stands in it");
 static_assert(ServiceTable::Before(Services, "FocusTracker", "TabHighlight"), "landing on a strip is the focus tracker's to say");

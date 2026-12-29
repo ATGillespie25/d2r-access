@@ -48,7 +48,8 @@ Window changes, X both ways, Y into the cube and transmute results all heard as 
 - Whether `ItemContainer::Cube` lists the cube's contents while the cube is closed, and whether Y's split
   stacks get new runtime ids. Both paths are handled; the log tells which.
 - Whether a stash cube "shown" (widget `advancedstash_horadriccube` visible) is what the tester calls open.
-- Whether `HoradricCubeLayout` reaches `PanelState` when opened by a held A.
+- Whether a message comes when the cube is opened by a held A. Without one `PanelState` takes it from the game's list,
+  half a second later (`[panels] HoradricCubeLayout is shown and no message opened it: open`), and play is not paused.
 - Recipes that change an item in place give no "New item" (same id).
 
 ## Log lines to send
