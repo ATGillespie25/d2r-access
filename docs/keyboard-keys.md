@@ -99,7 +99,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Ctrl+Left, Ctrl+Right | the first line, the last line, the same way |
 | Shift+Up, Shift+Down | the line before, the line after, as the game draws the tooltip with Shift held, which is the regular one: "+2 to Sacrifice" (the user, 2026-09-29; the game shows ranges only with Ctrl, the user, 2026-09-30). After the compare key reads the equipped item they walk that item's lines instead, until the compare key reads the highlighted one again or the cursor moves |
 | Shift+Left, Shift+Right | the first line, the last line, the same way |
-| PageUp, PageDown | the tab before, the tab after; in a shop a category with no stock is disabled and skipped (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
+| PageUp, PageDown | the tab before, the tab after; an act not reached, in the quest log and at a waypoint, is named with "unavailable"; in a shop a category with no stock is disabled and skipped (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
 | Home, End | the menu before, the menu after: character, inventory, skill tree, quest log, game menu |
 | Delete | on a character of the list, the game's delete button: then A held on Yes ([delete](delete-character-modal.md)) |
 | Ctrl+PageUp | a skill's lines, opened and closed |

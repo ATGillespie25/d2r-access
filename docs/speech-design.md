@@ -462,6 +462,8 @@ for anything but the target, buffs renewing.
   new. The same goes for coming back to it as what covered it closes, and for a changed value ([`place_speech`](architecture.md)).
 - A key that leads to the same place, or asks for it again, always has it named, however lately it was said.
 - What is first read under a tab waits for the tab's name, and does not begin with it again.
+- The quest log opens with its title, the act and the quest: "Quest Log", "Act 1", "Den of Evil. Kill all the monsters in the
+  Den." An act that is not reached is "Act 2, unavailable", there and at a waypoint.
 - A shop's answer in the box beside it ("You do not have enough gold for that") cuts in while the cursor stays on the goods.
   When the box closes, the place the cursor is on is named again.
 - Confirmations: the question once, then the button the cursor is on by the text on it. With a pad, the question and its two buttons.

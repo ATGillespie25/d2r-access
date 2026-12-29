@@ -382,13 +382,20 @@ int TabCount(uintptr_t widget) {
 	return count;
 }
 
-int AdjacentTab(uintptr_t widget, int delta) {
-	if ((delta != -1 && delta != 1) || !IsTabs(widget)) return -1;
+std::vector<bool> TabStates(uintptr_t widget) {
 	int32_t count = 0;
 	std::array<uint8_t, MaxTabs> enabled{};
-	if (!Peek(widget + TabCountOffset, count) || count < 1 || count > MaxTabs
-		|| !NativeMemory::Copy(widget + TabEnabledOffset, enabled.data(), count)) return -1;
-	for (int index = 0; index < count; ++index) if (enabled[index] > 1) return -1;
+	if (!IsTabs(widget) || !Peek(widget + TabCountOffset, count) || count < 1 || count > MaxTabs
+		|| !NativeMemory::Copy(widget + TabEnabledOffset, enabled.data(), count)
+		|| std::any_of(enabled.begin(), enabled.begin() + count, [](uint8_t flag) { return flag > 1; })) return {};
+	return {enabled.begin(), enabled.begin() + count};
+}
+
+int AdjacentTab(uintptr_t widget, int delta) {
+	if (delta != -1 && delta != 1) return -1;
+	const auto enabled = TabStates(widget);
+	const int count = static_cast<int>(enabled.size());
+	if (!count) return -1;
 	const int open = SelectedTab(widget);
 	// The shop keeps every caption but disables empty categories; skip them as the native hit test does.
 	for (int next = open >= 0 && open < count ? open + delta : delta > 0 ? 0 : count - 1;

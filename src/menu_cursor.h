@@ -45,7 +45,7 @@ struct Target {
 	GridJump::Grid grid; // width 0 for a control, which is one place
 	uintptr_t group = 0; // things of one kind that stand together, as the skills of a skill tree
 	Rect frame;          // a row of a list that scrolls: what it is seen through; no size otherwise
-	bool aside = false;  // not where a menu is entered: its way out, a button of the loader's
+	bool aside = false;  // not where a menu is entered: its way out, a button of the loader's, the quest log's acts
 	bool listed = false; // on Tab's list: a control that holds an item or is a skill; a grid's items
 	uintptr_t panel = 0; // the panel it is drawn in, which orders Tab's list
 	bool fromBottom = false; // a grid entered at its bottom row whichever way the step came: the belt, whose keys use that row only

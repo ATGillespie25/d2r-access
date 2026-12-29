@@ -3,6 +3,8 @@
 #include "interaction_reader.h"
 #include "menu_actions.h"
 #include "menu_cursor_service.h"
+#include "menu_mouse.h"
+#include "place_here.h"
 #include "tab_reader.h"
 #include "native_ui.h"
 #include "native_widgets.h"
@@ -33,6 +35,8 @@ std::string questHelp;
 int questHelpReads = 0;
 bool automaticHints = false;
 int namedAgain = 0, cursorNamedAgain = 0;
+int openTab = 0;        // of the bar of tabs in a snapshot
+bool clicking = false;  // the keyboard's click on a place is on its way
 
 auto RegisterListener(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEventListener* listener, D2RL::Lifecycle::ListenerHandle* handle) noexcept -> D2RL::Lifecycle::Result {
 	listeners.push_back(*listener);
@@ -79,8 +83,13 @@ UiText::Snapshot Menu() {
 
 namespace D2RAccess::NativeUi {
 uint64_t FocusSelection(uintptr_t) { return 0; }
+int SelectedTab(uintptr_t) { return openTab; }
+std::string FocusedTabText(uintptr_t) { return {}; }
 Type Classify(uintptr_t widget) {
-	for (const auto& panel : panels) if (panel.panel == widget) return { panel.name, UiText::Kind::Other, panel.surface };
+	for (const auto& panel : panels) {
+		if (panel.panel == widget) return { panel.name, UiText::Kind::Other, panel.surface };
+		for (const auto& node : panel.nodes) if (node.id == widget) return { node.type, node.kind, UiText::Surface::Other };
+	}
 	return {};
 }
 bool Visible(uintptr_t widget) { return widget != 0; }
@@ -120,10 +129,14 @@ void Reset() {}
 void NameAgain() { ++namedAgain; }
 std::string Repeat() { return {}; }
 }
+namespace D2RAccess::MenuMouse { bool Busy() { return clicking; } }
 namespace D2RAccess::MenuActions { uint64_t LastClick() { return 0; } }
 namespace D2RAccess::MenuCursorService { void NameAgain(uint64_t) { ++cursorNamedAgain; } }
 namespace D2RAccess::TabReader {
 std::string Update(std::span<const uintptr_t>, NativeUi::Focus, bool) { return tabChange; }
+std::string Caption(uintptr_t panel, int index, std::string caption) {
+	return NativeWidgets::ReadName(panel).starts_with("QuestLogPanel") && !caption.empty() ? "Act " + std::to_string(index + 1) : caption;
+}
 void Reset() {}
 std::string Detail() { return {}; }
 }
@@ -155,6 +168,62 @@ void ForgetNews() { ++forgotten; }
 void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
 void Withhold(std::string_view text, std::string_view kind, std::string_view reason) {
 	withheld.push_back(std::string(reason) + ", " + std::string(kind) + ": " + std::string(text));
+}
+}
+
+// The live run of 2026-12-29, 17:53:52 to 17:53:58, a new character with one quest: "Quest Log", then "Quest Log, Den of
+// Evil, ..., Close, Play Quest Dialogue" and "Tabs"; and on Close "Quest Log. I. Den of Evil. Kill all ... Close".
+namespace {
+std::vector<std::string> Heard() {
+	std::vector<std::string> words;
+	for (const auto& line : speech) words.push_back(line.text);
+	speech.clear();
+	return words;
+}
+using Words = std::vector<std::string>;
+
+void QuestLog() {
+	auto& book = PlaceSpeech::Shared();
+	enum : uintptr_t { Panel = 200, Tabs, First, Second, Close };
+	const auto land = [&](uintptr_t widget) { focus = {Panel, widget}; book.Landed(PlaceSpeech::PlaceOf(focus), false); };
+	panels = {{Panel, 0, "QuestLogPanelExpansion", UiText::Surface::Menu, {
+		{Panel, -1, UiText::Kind::Other, "Root", "QuestLogPanel", ""},
+		{Tabs, 0, UiText::Kind::Tabs, "Tabs", "TabBarWidget", "I"},
+		{206, 1, UiText::Kind::Text, "Text0", "TextBoxWidget", "I"},
+		{207, 0, UiText::Kind::Text, "Title", "TextBoxWidget", "Quest Log"},
+		{First, 0, UiText::Kind::QuestButton, "Quest0", "QuestLogButtonWidget", "Den of Evil"},
+		{Second, 0, UiText::Kind::QuestButton, "Quest1", "QuestLogButtonWidget", "Sisters' Burial Grounds"},
+		{208, 0, UiText::Kind::Text, "ShortDescription", "TextBoxWidget", ""},
+		{209, 0, UiText::Kind::Text, "LongDescription", "TextBoxWidget", ""},
+		{Close, 0, UiText::Kind::Button, "Cancel", "ButtonWidget", "Close"},
+		{210, 0, UiText::Kind::Button, "Speech", "ButtonWidget", "Play Quest Dialogue"},
+	}}};
+	auto& nodes = panels[0].nodes;
+	questHelp.clear(); speech.clear();
+	book.Window("Quest Log"); // which the window announcer has just said
+	land(First); clicking = true;
+	Settle();
+	Check(Heard().empty(), "with the click on a quest under way its place is not called empty");
+	clicking = false; nodes[6].text = "Den of Evil"; nodes[7].text = "Kill all the monsters in the Den.";
+	Settle();
+	Check(speech.size() == 2 && !speech[1].interrupt, "the quest waits for its act");
+	Check(Heard() == Words{"Act 1", "Den of Evil. Kill all the monsters in the Den."}, "the log opens with the act, then the quest");
+	land(Second); Settle();
+	Check(Heard() == Words{Strings::Current().slotEmpty}, "a quest not given is empty, and the act is not said again");
+	land(Tabs); Settle();
+	Check(Heard() == Words{"Act 1"} && book.Named(PlaceSpeech::Here()), "the bar is called by its act, once: the cursor finds it named");
+	land(Close); Settle();
+	Check(Heard() == Words{"Close"} && book.Named(PlaceSpeech::Here()), "a button there is said alone, without the page");
+	book.Again(PlaceSpeech::Here()); GameTextReader::RequestRepeat(); Settle();
+	Check(Heard() == Words{"Close"} && book.Named(PlaceSpeech::Here()), "asked for again it is said once");
+	land(Second); Settle(); (void)Heard();
+	openTab = 1; nodes[1].text = nodes[2].text = "II"; nodes[5].id = 220;
+	land(220); Settle();
+	Check(Heard() == Words{"Act 2", Strings::Current().slotEmpty}, "another act the pad turned to is named, though its quest's place reads the same");
+	openTab = 2; nodes[1].text = nodes[2].text = "III";
+	book.Tab("Act 3", GetTickCount64()); Settle();
+	Check(Heard() == Words{Strings::Current().slotEmpty}, "one a key turned to and named is not named again");
+	openTab = 0; panels.clear(); focus = {}; Settle(); speech.clear();
 }
 }
 
@@ -368,6 +437,7 @@ int main() {
 		Check(GameTextReader::Tick(&context), "a button that has the focus between two polls is not the focus reader's to name first");
 		panels = keptPanels; focus = keptFocus; Settle(); speech.clear();
 	}
+	QuestLog();
 	Check(!forgotten, "a game keeps its waiting news"); speech.clear(); Event(GameplayEventKind::GameLeft); Check(forgotten == 1, "leaving it drops them");
 	Check(!Settle() && speech.empty(), "leaving the game clears speech context");
 	GameTextReader::Unregister();

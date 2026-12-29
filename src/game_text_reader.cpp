@@ -13,6 +13,7 @@
 #include "localization.h"
 #include "menu_actions.h"
 #include "menu_cursor_service.h"
+#include "menu_mouse.h"
 #include "native_controller_help.h"
 #include "generated/panel_widgets.h"
 #include "native_ui.h"
@@ -110,6 +111,25 @@ int Priority(const UiText::Snapshot& snapshot, const NativeUi::Focus& focus) {
 	if (it != open.end()) score += static_cast<int>(it - open.begin());
 	return score;
 }
+
+// A bar of tabs by the words its tabs are said with: the one in focus, or else the open one.
+void NameTabs(UiText::Snapshot& snapshot) {
+	for (auto& node : snapshot.nodes) {
+		if (node.kind != UiText::Kind::Tabs) continue;
+		int tab = NativeUi::SelectedTab(node.id);
+		std::string caption = node.text;
+		if (node.id == snapshot.focus)
+			if (auto focused = NativeUi::FocusedTabText(node.id); !focused.empty()) {
+				tab = static_cast<int32_t>(NativeUi::FocusSelection(node.id));
+				caption = std::move(focused);
+			}
+		node.text = TabReader::Caption(snapshot.panel, tab, UiText::Clean(caption));
+	}
+}
+
+// A quest is clicked as the keyboard's cursor comes to it: until the click is through, "Empty" is only the pane of the
+// quest before.
+bool QuestUnderWay(const UiText::Readout& readout) { return readout.contentSettleMs && readout.body.empty() && MenuMouse::Busy(); }
 
 void Dump(const D2RL::PluginContext* context, const UiText::Snapshot& snapshot) {
 	D2RAccess::AsyncLog::InfoF(context, "[text-tree] %s panel=%p focus=%p nodes=%zu", snapshot.name.c_str(),
@@ -250,7 +270,8 @@ bool Tick(const D2RL::PluginContext* context) {
 		// A different menu/modal receiving input covers this conversation. An
 		// area banner is passive and may still be announced without taking focus.
 		if (!notification && type.surface != Surface::Area && focus.widget && focus.panel != panel && focusedSurface == Surface::Other) continue;
-		const auto snapshot = NativeUi::Snapshot(panel, panel == focus.panel ? focus.widget : 0);
+		auto snapshot = NativeUi::Snapshot(panel, panel == focus.panel ? focus.widget : 0);
+		if (snapshot.surface == Surface::Menu) NameTabs(snapshot);
 		if (snapshot.nodes.empty()) continue;
 		if (dump) Dump(context, snapshot);
 		if (notification) {
@@ -311,8 +332,14 @@ bool Tick(const D2RL::PluginContext* context) {
 		// On the tick a tab changed, say nothing at all: the name is spoken
 		// below, and the window follows it on the next tick, queued behind it.
 		if (tabChange.empty() && (active.surface != Surface::Menu || !active.option.empty())) {
-			auto announcement = g_reader.Update(active, now);
+			auto announcement = g_reader.Update(QuestUnderWay(active) ? UiText::Readout{} : active, now);
 			const auto place = PlaceSpeech::PlaceOf(focus);
+			// The act over the quests leads the first of them, and so does another one the pad turned to.
+			if (!announcement.text.empty() && !active.heading.empty() && !PlaceSpeech::Shared().HeadingIs(active.heading)) {
+				AsyncLog::InfoF(context, "[text] under \"%s\"", active.heading.c_str());
+				ScreenReader::Speak(active.heading, announcement.interrupt);
+				PlaceSpeech::Shared().Under(active.heading, now);
+			}
 			// What is read right after a tab changed follows the tab's name; it came a poll or two later and cut the
 			// name off mid-word. The first readout only.
 			const bool behindTab = !announcement.text.empty() && PlaceSpeech::Shared().Follows(announcement.text, place, now);
@@ -354,7 +381,11 @@ bool Tick(const D2RL::PluginContext* context) {
 		const auto phrase = shopFocus && !g_shopMessage.Shown().empty() ? g_shopMessage.Shown() : owns ? g_reader.Repeat()
 			: !InteractionReader::Repeat().empty() ? InteractionReader::Repeat()
 			: !g_notices.Repeat().empty() ? g_notices.Repeat() : g_areaReader.Repeat();
-		if (!phrase.empty()) ScreenReader::Speak(phrase, true);
+		if (!phrase.empty()) {
+			ScreenReader::Speak(phrase, true);
+			// Asked for again and answered: the cursor has not to name the place after it ("Close" twice, 2026-12-29).
+			if (owns && g_reader.Said(active) && phrase == g_reader.Repeat()) (void)PlaceSpeech::Shared().Name(PlaceSpeech::By::Text, PlaceSpeech::PlaceOf(focus), phrase, true);
+		}
 	}
 	return owns || g_interactionFocus;
 }

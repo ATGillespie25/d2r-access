@@ -315,7 +315,7 @@ opened in a test.
 | reader | what is known | where |
 |---|---|---|
 | the skill tree | READ: the panel builds a button for each skill in both modes, `Tab<n> > SkillButtonContainer > "SkillButton<page> <column>,<row>"`, so the reader's shape holds. It waits for the game's tooltip to name the skill. INFERRED 0.85: the tooltip of a skill under the pointer is drawn through the path the mod captures. If it is not, the cursor names the skill itself after 450 ms | `src/native_progression.cpp`, `src/native_skill_icons.*` |
-| the quest log | the mod clicks a quest on landing to fill the shared pane; the reader may say "Empty" first if the pane fills after 150 ms (INFERRED) | `src/ui_text.cpp:130-147` |
+| the quest log | the mod clicks a quest on landing to fill the shared pane; "Empty" waits for that click and 150 ms more, which is too short if the pane fills later still (INFERRED) | `src/ui_text.cpp:130-147` |
 | the second skill bar | reads controller-mode state; in keyboard mode the skills bound to F1 to F8 stand in its place | `src/skill_bar_service.cpp` |
 | the tab highlight | runs since 2026-12-29, out of a game only, and is silent for a tab the cursor has just named. Not tried live | `src/tab_highlight.cpp` |
 | the character row's "A: Play, X: Delete" | written for the pad's buttons | `CharacterRowActions` in `src/character_rows.cpp` |

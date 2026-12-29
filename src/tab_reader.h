@@ -6,7 +6,7 @@
 namespace D2RAccess::TabReader {
 // "Page 2" for a tab shown with no caption, by its index in the bar; "" for none.
 std::string PageName(int index);
-// A tab's words as they are said: the act for a waypoint window's bar, else `caption`.
+// A tab's words as they are said: the act for the waypoint window's bar and the quest log's, else `caption`.
 std::string Caption(uintptr_t panel, int index, std::string caption);
 // Observe visible tab bars, including bars outside the panel holding focus.
 // Returns only changed tab labels, never their unselected siblings.

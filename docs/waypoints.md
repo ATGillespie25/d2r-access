@@ -70,4 +70,14 @@ tab actions (`ControllerText::TabRightGlyph` U+E01C, `TabLeftGlyph` U+E01B), the
 A tester: the act tabs are captioned "I" to "V", which the screen reader says as letters. In the
 waypoint window only (a bar of a panel named `WaypointsPanel*`), a tab is said, as the window opens too, by the
 game's own string for its index, levels table `act1` to `act5` ("Act 1", "Acto 1"), and keeps the
-caption when the key is missing. The quest log's tabs stay "I" to "V".
+caption when the key is missing. Since 2026-12-29 so are the quest log's.
+
+## Acts not reached (2026-12-29)
+
+MEASURED: Page Up and Page Down said only "unavailable" to a character who had reached Act I. READ, D2R 3.4.95041:
+SelectTab (`0x1EC820`) and the quest log (`0x1F5D60`, `0x1F5B60`) keep the bar's count (`+0x558`) at all its acts and
+switch the ones not reached off one by one (`0x8790D0`, the flags at `+0x1788`). `TabCount` leaves out switched-off tabs
+at the end, so with one act left the bar was a single place, and the step looked only at bars of several.
+
+`ActTabs` (`src/act_tabs.h`) steps these two bars by their flags: an act not reached is said with "unavailable"
+("Act 2, unavailable") and nothing is clicked; past either end the open act is said. Other bars step as before.
