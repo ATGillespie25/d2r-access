@@ -219,7 +219,15 @@ void InvalidInputsAndGain() {
 }
 }
 
+// No family is turned down or up until the player does it.
+void VolumesNeutral() {
+	using D2RAccess::SoundVolume::Family;
+	for (int family = 0; family < static_cast<int>(Family::Count); ++family)
+		Check(D2RAccess::SoundVolume::Of(static_cast<Family>(family)).Factor() == 1, "every volume is at its own level by default");
+}
+
 int main() {
+	VolumesNeutral();
 	DurationAndLevels();
 	Spatial();
 	Timbres();
