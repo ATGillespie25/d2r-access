@@ -195,10 +195,10 @@ void SayNoWay(const Play::Lifecycle&, const Radar::World&, const Entity& target,
 	said.push_back(Play::Format(Strings::Current().walkNoRoute, target.name.c_str()));
 }
 }
+namespace D2RAccess::GameSession { Play::Lifecycle Now() { return play; } }
 namespace D2RAccess::KeyboardService {
 bool Playing() { return true; }
 bool OrderWaits() { return false; }
-Play::Lifecycle State() { return play; }
 }
 namespace D2RAccess::KillNotice {
 void Register(const D2RL::PluginContext*) {}
