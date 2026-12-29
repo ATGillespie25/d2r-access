@@ -17,7 +17,7 @@
 #include "ground_item_service.h"
 #include "area_description.h"
 #include "navigation_mode_service.h"
-#include "entity_radar_service.h"
+#include "npc_service.h"
 #include "entity_cue_service.h"
 #include "input_direction.h"
 #include "interaction_reader.h"
@@ -295,7 +295,7 @@ constexpr ServiceTable::Row Services[] = {
 		"[items] Ground item lifecycle unavailable."},
 	{"MapSurveyService", Tick<MapSurveyService::Tick>, Start<MapSurveyService::Register>, MapSurveyService::Unregister, "[survey] Map catalogue unavailable."},
 	{"AutomapService", Tick<AutomapService::Tick>, Start<AutomapService::Register>, AutomapService::Unregister, "[automap] Automap reader unavailable."},
-	{"EntityRadarService", Tick<EntityRadarService::Tick>, Start<EntityRadarService::Register>, EntityRadarService::Unregister,
+	{"NpcService", Tick<NpcService::Tick>, Start<NpcService::Register>, NpcService::Unregister,
 		"[scan] Entity scan lifecycle unavailable."},
 	{"EntityCueService", Tick<EntityCueService::Tick>, Start<EntityCueService::Register>, EntityCueService::Unregister,
 		"[entity-cues] Entity cue lifecycle unavailable."},
@@ -349,7 +349,7 @@ constexpr const char* StartOrder[] = {
 	"NativeWidgets", "NativeButtons", "NativeBelt", "MultiplayerReader", "MenuNavigation/SkillNavigation", "NativeHover",
 	"NativeHitChance", "NativeWaypoints", "NativeQuestFlags", "NativeEclipse",
 	"GameSession", "NativeCairn", "NativeTooltips", "NativePointer", "PadFilter",
-	"TradeService", "WallSlideService", "GroundItemService", "AutomapService", "EntityRadarService", "EntityCueService",
+	"TradeService", "WallSlideService", "GroundItemService", "AutomapService", "NpcService", "EntityCueService",
 	"NavigationModeService", "RouteDescription", "RoomService", "DeathPlaceService", "PlaceService", "BossLifeService",
 	"TutorialService", "InventoryArrivalService", "TerrainService", "GameTextReader", "QuestService", "MapSurveyService",
 	"VitalsService", "SkillBarService", "WeaponSwapService", "SkillHotkeyService", "AreaDescription", "KeyboardService", "KeyboardMenu",
@@ -362,13 +362,13 @@ static_assert(ServiceTable::Find(Services, "InputDirection") == 0, "every reader
 static_assert(ServiceTable::Before(Services, "KeyboardService", "KeyboardMenu", "MenuNavigation/SkillNavigation", "GameTextReader",
 	"MapSurveyService", "RouteDescription", "SkillHotkeyService"), "a key posts what these take in the same update");
 static_assert(ServiceTable::Before(Services, "GameTextReader", "FocusTracker", "TabHighlight", "QuestService", "TutorialService",
-	"GroundItemService", "MapSurveyService", "EntityRadarService", "SkillHotkeyService"), "these ask whether it has the speech");
+	"GroundItemService", "MapSurveyService", "NpcService", "SkillHotkeyService"), "these ask whether it has the speech");
 static_assert(ServiceTable::Before(Services, "WindowAnnouncer", "KeyboardMenu", "GameTextReader", "FocusTracker", "ModalReader", "QuestionReader"),
 	"a window's title comes before what stands in it");
 static_assert(ServiceTable::Before(Services, "FocusTracker", "TabHighlight"), "landing on a strip is the focus tracker's to say");
 static_assert(ServiceTable::Before(StartOrder, "ScreenReader", "UiMessageMonitor", "GameSession", "TutorialService", "KeyboardService"),
 	"whatever can speak ends before speech does");
-static_assert(ServiceTable::Before(StartOrder, "GameSession", "NativeCairn", "GroundItemService", "EntityRadarService", "EntityCueService",
+static_assert(ServiceTable::Before(StartOrder, "GameSession", "NativeCairn", "GroundItemService", "NpcService", "EntityCueService",
 	"RoomService", "PlaceService", "BossLifeService", "TutorialService", "TerrainService", "GameTextReader", "QuestService",
 	"MapSurveyService", "VitalsService", "KeyboardService"), "these listen to the game's events");
 static_assert(ServiceTable::Before(StartOrder, "GroundItemService", "AutomapService"), "it finds the player through their verified roots");

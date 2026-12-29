@@ -1,4 +1,4 @@
-#include "entity_radar_service.h"
+#include "npc_service.h"
 #include "input_actions.h"
 #include "service_keys.h"
 #include "entity_radar.h"
@@ -23,7 +23,7 @@
 #include <initializer_list>
 #include <string_view>
 
-namespace D2RAccess::EntityRadarService {
+namespace D2RAccess::NpcService {
 namespace {
 enum class Command { None, NpcOn, NpcOff, NpcToggle, NpcStatus, NpcRange };
 using Play::Lifecycle;

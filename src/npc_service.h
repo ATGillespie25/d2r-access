@@ -10,7 +10,7 @@
 // The friendly NPC announcer and the HUD-label sight check: lifecycle, input
 // and speech plumbing around NpcProximity and TargetSight. The announcer polls
 // on its own interval and stays silent while the UI owns speech.
-namespace D2RAccess::EntityRadarService {
+namespace D2RAccess::NpcService {
 bool Register(const D2RL::PluginContext* context);
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech);
 void Unregister();

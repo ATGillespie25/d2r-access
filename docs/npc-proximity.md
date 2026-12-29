@@ -47,7 +47,7 @@ someone's head still plays with it off.
 
 - `src/npc_proximity.{h,cpp}`: `DirectionOf`, `Tracker::Update`, `Describe`.
   Pure; `tests/npc_proximity_tests.cpp` (34 checks).
-- `src/entity_radar_service.cpp`: `Proximity()` poll, `access-npc`, Ctrl+N,
+- `src/npc_service.cpp`: `Proximity()` poll, `access-npc`, Ctrl+N,
   config read at `Register`. `EntityRadar::DistancePhrase` is the shared
   distance wording. Config checks live in `tests/native_world_tests.cpp`.
 

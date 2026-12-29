@@ -157,7 +157,7 @@ add_library(d2r-access SHARED
 	src/game_session.cpp
 	src/mod_config.cpp
 	src/entity_radar.cpp
-	src/entity_radar_service.cpp
+	src/npc_service.cpp
 	src/entity_cues.cpp
 	src/entity_cue_audio.cpp
 	src/entity_cue_synth.cpp

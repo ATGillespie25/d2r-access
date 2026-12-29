@@ -83,7 +83,7 @@ logged once, as `[interaction] behind a wall, not spoken -> "Zombie. Undead"`.
   nearest bearer in sight with its kind and distance, which the monster plate's
   reach gate uses ([attack reach](attack-reach.md)). Pure; tested by
   `tests/target_sight_tests.cpp`.
-- `src/entity_radar_service.cpp`: `LabelSight` — this service already owns the
+- `src/npc_service.cpp`: `LabelSight` — this service already owns the
   world and unit reads the answer needs, and caches one snapshot for 120 ms so
   asking on every UI poll is cheap. `src/mod_config.cpp` parses `[target]`.
 - `src/world_label_reader.cpp`: the gate itself, beside the existing

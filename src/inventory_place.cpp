@@ -3,7 +3,7 @@
 #include "async_log.h"
 #include "belt_reader.h"
 #include "cube_state.h"
-#include "entity_radar_service.h"
+#include "npc_service.h"
 #include "localization.h"
 #include "native_ground_items.h"
 #include "native_widgets.h"
@@ -135,7 +135,7 @@ std::string Title(uintptr_t panel) {
 	}
 	// A shop has no title of its own (VendorPanelLayoutHD.json): it is named by its vendor.
 	if (NativeWidgets::ReadName(panel).find("Vendor") != std::string::npos) {
-		const auto vendor = EntityRadarService::NearestNpc();
+		const auto vendor = NpcService::NearestNpc();
 		return vendor.empty() ? Strings::Current().shop : vendor;
 	}
 	// The player opened the stash and knows it: its tab and page are the news (a tester, 2026-10-17).
