@@ -43,6 +43,13 @@ void ListOpened(std::vector<Entity>& things, const std::vector<QuestSeals::Opene
 	}
 }
 
+void OwnDeathFirst(std::vector<MapSurvey::Landmark>& listed) {
+	const auto rest = std::stable_partition(listed.begin(), listed.end(), [](const auto& place) { return place.entity.ownCorpse; });
+	// The place has an identity, and the way to it is an exit or a waypoint listed as a corpse. Another player's corpse is neither.
+	std::stable_partition(rest, listed.end(), [](const auto& place) {
+		return place.entity.category == Category::Corpse && (place.entity.placeId || place.entity.kind != EntityRadar::Kind::Corpse); });
+}
+
 Pass::Heard Pass::Hear(const std::vector<const Entity*>& things, size_t index) {
 	Heard heard{*things[index], {}};
 	for (const auto* other : things)

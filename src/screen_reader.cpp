@@ -458,13 +458,18 @@ const char* BackendName() {
 
 std::mutex g_swallowMutex; // of the two below
 std::vector<std::pair<std::string, unsigned long long>> g_swallow;
-SaidOnce::Answer g_lastAnswer;
+SaidOnce::Answer g_lastAnswer, g_lastReadout;
 
 unsigned long long LastSpoken() { return g_lastSpoken.load(); }
 
 SaidOnce::Answer LastAnswer() {
 	std::lock_guard<std::mutex> lock(g_swallowMutex);
 	return g_lastAnswer;
+}
+
+SaidOnce::Answer LastReadout() {
+	std::lock_guard<std::mutex> lock(g_swallowMutex);
+	return g_lastReadout;
 }
 
 std::optional<bool> Speaking() {
@@ -497,7 +502,7 @@ void Deliver(SpeechQueue::Phrase phrase) {
 			if (const auto* log = g_log.load()) AsyncLog::InfoF(log, "[speech] held back: %s", text.c_str());
 			return;
 		}
-		if (phrase.interrupt && !phrase.news) g_lastAnswer = {text, now};
+		if (!phrase.news) (phrase.interrupt ? g_lastAnswer : g_lastReadout) = {text, now};
 	}
 	g_lastSpoken = now;
 	const auto log = [context = g_log.load(), news = phrase.news, kind = phrase.kind, text](bool interrupt) {

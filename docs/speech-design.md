@@ -136,7 +136,7 @@ One word per meaning, everywhere.
 - Directions: the eight `arrowWords`.
 - Rank, only when above ordinary: champion (the game's word) and `monsterUnique`.
 - Quality, only magic, rare, set and unique (`itemQualities`): the colour others see.
-- Outcomes: Arrived, Blocked, No known way, Out of reach, Refused, Waiting, Gone, Dead, Stopped, Used, Picked up.
+- Outcomes: Arrived, Blocked, No known way, Out of reach, Refused, Waiting, Gone, Dead, Stopped, Used, Picked up, Dropped, Sold.
 - An ordinary enemy's life, on request: unhurt, over half, under half, nearly dead. The game draws a bar without
   a number. Bosses keep a percentage.
 
@@ -288,6 +288,12 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 39. A skill key that takes the place of one not cast yet says its own skill's name, "Ice Bolt", cutting in. Naming the dropped one, "Stopped, Fire Bolt", would be longer
     and about what no longer matters.
 
+Chosen 2026-12-29. Unratified.
+
+40. An item dropped or sold says so with its name, "Sold, Buckler, 12 gold", and only once it is seen on the ground or paid for. An item sold
+    with another in the same moment is said without its sum, rather than with a guess.
+41. K gives the player's own corpse, or the way to where they died, before nearer objects. Only by distance it was the last of a long list.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -299,7 +305,7 @@ loudness hints at distance, while one ear has no hint of direction.
 - **Enemy:** "Fallen, up right, 4." "Unique, Bishibosh, up, 12. Magic Resistant, Fire Enchanted." Details:
   enchantments, immunities, minion. Undead or demon, and life, only on read target.
 - **Loot:** "Rare, Ring, left, 3." "Ist Rune, down, 6." "Crystal Sword, right, 5. Sockets: 4."
-- **Object:** "Chest, left, 7." `corpseOwn` comes first in the list. Used chests and shrines aren't listed. An open
+- **Object:** "Chest, left, 7." `corpseOwn` comes first in the list, then where you died, "way to where you died, Den of Evil" from another area. Used chests and shrines aren't listed. An open
   Chaos Sanctuary seal is, because the fight depends on which are left: "Opened, Seal 3, up right, 12."
 - **Exit:** the destination. "Den of Evil, up left, 40." Detail: "unexplored" if nobody has been there. A
   portal is `portalOwned`.
@@ -329,7 +335,7 @@ Outcomes cut in. Of a held attack only the first words that answer its press do;
 
 - **Accepted:** "Akara." Silent if named in the last 2 seconds, that is when a key chose it so lately.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area.
-- **Done:** "Used, Chest." "Picked up, Ist Rune." "450 gold", summed over 2 seconds.
+- **Done:** "Used, Chest." "Picked up, Ist Rune." "450 gold", summed over 2 seconds. "Dropped, Buckler." "Sold, Buckler, 12 gold."
 - **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over
   ground the player knows. It follows, worded as K does, when it can be told: "Blocked, Den of Evil. Door, up, 4."
   While another way is still tried: "Blocked, going round."

@@ -32,7 +32,8 @@ using Phrase::Formatted;
 std::optional<bool> g_wasHolding;
 std::string g_itemUnmet, g_heldUnmet;
 EquipAttempt::Tracker g_equipAttempt;
-uint32_t g_heldId = 0;
+InventoryCursor::ItemState g_held;
+int g_heldGold = -1; // what the player carried when the item was last seen in hand
 bool g_heldFiller = false;
 struct Hovered { ItemHand::Under item; std::string name; bool read = false; };
 Hovered g_hovered;
@@ -40,6 +41,7 @@ struct SocketRead { uint32_t id = 0; std::string state; };
 SocketRead g_socketRead;
 ItemHand::Names g_itemNames;
 ItemHand::Settling g_settling;
+InventoryCursor::ItemState g_settled; // the item g_settling follows
 // "Item in hand" and "Placed in", a switch of the settings list; on unless turned off.
 std::atomic<bool> g_handSpeech{true};
 
@@ -97,7 +99,7 @@ std::string SocketState(const ItemHand::Under& item) {
 constexpr uint64_t BeltWarningHoldMs = 2500;
 
 // What the hand did: picked up, put down, socketed, stacked, swapped or thrown.
-std::string HandNotice(const D2RL::PluginContext* context, const InventoryCursor::ItemState& held, uint32_t heldBefore,
+std::string HandNotice(const D2RL::PluginContext* context, const InventoryCursor::ItemState& held, const InventoryCursor::ItemState& heldBefore,
 	bool wasHolding, bool filler, uint32_t focusedId, uintptr_t focusedUnit, uint64_t now) {
 	const auto& strings = Strings::Current();
 	if (held.id) g_settling.Cancel();
@@ -110,10 +112,10 @@ std::string HandNotice(const D2RL::PluginContext* context, const InventoryCursor
 	if (focusedId && focusedId == g_hovered.item.id)
 		if (const auto item = ReadUnder(context, focusedId, focusedUnit)) after = *item;
 	const bool dropPressed = InputDirection::LastFaceButton(EquipAttempt::AnswerMs) == InputDirection::FaceButton::X;
-	const auto outcome = ItemHand::Resolve(heldBefore, held.id, g_hovered.item, after, filler, dropPressed);
+	const auto outcome = ItemHand::Resolve(heldBefore.id, held.id, g_hovered.item, after, filler, dropPressed);
 	if (outcome != ItemHand::Outcome::Placed && outcome != ItemHand::Outcome::None)
 		AsyncLog::InfoF(context, "[item] hand outcome=%d held=%u->%u filler=%u under=%u sockets=%u/%u->%u/%u quantity=%d->%d name=\"%s\"",
-			static_cast<int>(outcome), heldBefore, held.id, filler ? 1u : 0u, g_hovered.item.id, g_hovered.item.filled,
+			static_cast<int>(outcome), heldBefore.id, held.id, filler ? 1u : 0u, g_hovered.item.id, g_hovered.item.filled,
 			g_hovered.item.sockets, after.filled, after.sockets, g_hovered.item.quantity, after.quantity, g_hovered.name.c_str());
 	switch (outcome) {
 	case ItemHand::Outcome::Swapped: {
@@ -123,13 +125,14 @@ std::string HandNotice(const D2RL::PluginContext* context, const InventoryCursor
 		return text;
 	}
 	case ItemHand::Outcome::Merged: return Formatted(strings.itemAddedTo, g_hovered.name);
-	case ItemHand::Outcome::Thrown: return strings.itemDropped;
 	case ItemHand::Outcome::Socketed: {
 		auto text = Formatted(strings.itemSocketedIn, g_hovered.name);
 		Append(text, SocketState(after));
 		return text;
 	}
-	case ItemHand::Outcome::Placed: g_settling.Start(heldBefore, now); break;
+	// The drop button too: only an item seen on the ground was dropped.
+	case ItemHand::Outcome::Thrown:
+	case ItemHand::Outcome::Placed: g_settled = heldBefore; g_settling.Start(heldBefore.id, now); break;
 	case ItemHand::Outcome::None: break;
 	}
 	return {};
@@ -141,12 +144,16 @@ std::string SettledNotice(const D2RL::PluginContext* context, NativeUi::Focus fo
 	if (!id) return {};
 	const auto& strings = Strings::Current();
 	using Answer = ItemHand::Settling::Answer;
+	const int gold = InventoryPlace::ShopOpen() ? NativeGroundItems::PlayerGold() : -1;
+	const int brought = gold >= 0 && g_heldGold >= 0 ? gold - g_heldGold : 0;
 	const auto answer = g_settling.Tick({.focused = focusedId == id, .carried = InventoryCursor::Find(context, id).has_value(),
-		.grounded = NativeGroundItems::LiesOnGround(id).value_or(false)}, now);
+		.grounded = NativeGroundItems::LiesOnGround(id).value_or(false), .paid = brought > 0}, now);
 	if (answer == Answer::None) return {};
 	AsyncLog::InfoF(context, "[item] id=%u left the hand: %s", id,
-		answer == Answer::Dropped ? "on the ground" : answer == Answer::Placed ? "under the focus" : "not seen where");
-	if (answer == Answer::Dropped) return strings.itemDropped;
+		answer == Answer::Dropped ? "on the ground" : answer == Answer::Sold ? "gone, and paid for" : answer == Answer::Placed ? "under the focus" : "not seen where");
+	const auto name = [&] { return ItemName(id, g_settled.classId, g_settled.quality); };
+	if (answer == Answer::Dropped) return Formatted(strings.itemDropped, name());
+	if (answer == Answer::Sold) return ItemWords::Sold(name(), brought);
 	if (!g_handSpeech) return {};
 	if (answer == Answer::Released) return strings.itemReleased;
 	// Said first and held: the cell's own reading and the keyboard cursor's name for it follow within a second.
@@ -174,9 +181,10 @@ std::string CursorNotice(const D2RL::PluginContext* context, uint64_t now, bool 
 	const auto held = InventoryCursor::Held(context);
 	if (!held) return {};
 	const bool wasHolding = g_wasHolding.value_or(false), wasFiller = g_heldFiller;
-	const uint32_t heldBefore = std::exchange(g_heldId, held->id);
+	const auto heldBefore = std::exchange(g_held, *held);
+	if (held->id) g_heldGold = NativeGroundItems::PlayerGold();
 	g_wasHolding = held->id != 0;
-	if (held->id != heldBefore) {
+	if (held->id != heldBefore.id) {
 		g_heldFiller = held->id && NativeGroundItems::SocketFiller(held->classId);
 		g_socketRead = {};
 	}
@@ -219,7 +227,7 @@ void SetHandSpeech(bool enabled) { g_handSpeech = enabled; }
 void Reset() {
 	g_wasHolding.reset();
 	g_settling.Cancel();
-	g_heldId = 0; g_heldFiller = false; g_hovered = {}; g_socketRead = {}; g_itemNames.Clear();
+	g_held = {}; g_heldGold = -1; g_heldFiller = false; g_hovered = {}; g_socketRead = {}; g_itemNames.Clear();
 	g_itemUnmet.clear();
 	g_heldUnmet.clear();
 	g_equipAttempt.Reset();

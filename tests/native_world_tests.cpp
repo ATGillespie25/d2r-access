@@ -250,6 +250,8 @@ int main() {
 		text << file.rdbuf();
 		const std::string shipped = text.str();
 		Check(!shipped.empty() && RadarConfig::Parse(shipped).valid && !RadarConfig::Parse(shipped).enabled, "the radar ships off");
+		const auto cues = RadarConfig::ParseEntityCues(shipped);
+		Check(cues.valid && cues.npcs == false && !cues.formerNpcs && cues.enemies == true, "townsfolk and other players ship without a sound, enemies with theirs");
 		Check(RadarConfig::ParseEnabled(shipped, "[exploration]") == false, "the unexplored-room cues ship off");
 		Check(RadarConfig::ParseWallTones(shipped).enabled == false && !RadarConfig::ParseWallTones("").enabled.value_or(false),
 			"wall tones ship off and stay off without a key");
@@ -324,12 +326,15 @@ int main() {
 		&& std::string_view(detail.stage) == "footprint" && detail.pattern == 0,
 		"a point body is rejected for the local player, whose native size is hardcoded to the cross");
 	{
-		const auto cues = RadarConfig::ParseEntityCues("[npc]\nenabled = false\n[entity_cues]\nenabled = true\nnpcs = false\nenemies = true\nranged = false\nrange = 22.5\nvolume = 40\n");
-		Check(cues.valid && cues.enabled == true && cues.npcs == false && cues.enemies == true
+		const auto cues = RadarConfig::ParseEntityCues("[npc]\nenabled = false\n[entity_cues]\nenabled = true\ntownsfolk = true\nenemies = true\nranged = false\nrange = 22.5\nvolume = 40\n");
+		Check(cues.valid && cues.enabled == true && cues.npcs == true && cues.enemies == true
 			&& cues.ranged == false && cues.range == 22.5 && cues.volume == 40u, "all entity-cue settings parse independently of NPC speech");
 		const auto absent = RadarConfig::ParseEntityCues("[npc]\nenabled = false\nrange = 1\n");
 		Check(absent.valid && !absent.enabled && !absent.range && !absent.volume && !absent.ranged,
 			"absent entity section keeps compiled defaults");
+		const auto former = RadarConfig::ParseEntityCues("[entity_cues]\nenabled = true\nnpcs = true\nenemies = false\n");
+		Check(former.valid && !former.npcs && former.formerNpcs == true && former.enemies == false,
+			"npcs = true in a file written before the tap went off was never chosen, and the rest of the file stands");
 		Check(RadarConfig::ParseEntityCues("[entity_cues]\nvolume = 0\n").volume == 0u, "entity cues accept explicit silence");
 		const auto tuned = RadarConfig::ParseEntityCues("[entity_cues]\non_screen = false\nmax_voices = 20\npan_strength = 150\npitch_strength = 500\n");
 		Check(tuned.valid && tuned.onScreen == false && tuned.maxVoices == EntityCues::MaxVoices && tuned.panStrength == 150u
@@ -346,7 +351,7 @@ int main() {
 		for (const auto invalid : {"range = 1", "range = 41", "range = nan", "volume = 101", "volume = -1", "enabled = 1", "enabled", "range = 8\nrange = 9"})
 			Check(!RadarConfig::ParseWallTones(std::string("[wall_tones]\n") + invalid + "\n").valid, "invalid wall tone settings are rejected");
 		for (const auto invalid : {"range = nan", "max_voices = -1", "pan_strength = 1.5", "on_screen = 1", "pan_strength = 1\npan_strength = 2", "range = inf", "range = 0", "range = -1", "range = 101",
-			"volume = -1", "volume = 101", "volume = 1.5", "enabled = yes", "npcs = 1", "ranged", "enemies = false\nenemies = true",
+			"volume = -1", "volume = 101", "volume = 1.5", "enabled = yes", "npcs = 1", "townsfolk = 1", "ranged", "enemies = false\nenemies = true",
 			"volume = 0\nvolume = 1", "range = 15\nrange = 15"}) {
 			const auto parsed = RadarConfig::ParseEntityCues(std::string("[entity_cues]\n") + invalid + "\n");
 			Check(!parsed.valid && !parsed.enabled && !parsed.range && !parsed.volume, "invalid entity settings discard the entire section");

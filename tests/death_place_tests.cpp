@@ -120,6 +120,22 @@ void WaypointOnlyWithoutAWalkingRoute() {
 	Check(!NextStep(40, 49, known, {0, 0}), "without a route or a waypoint here there is no step");
 }
 
+void TheWaySaysEachPlaceOnce() {
+	const auto& strings = Strings::For(Strings::Language::enUS);
+	Step step{Exit(1, 8, 0, 0), 8, false};
+	step.landmark.name = "To The Den of Evil";
+	const auto said = [&](const char* next = "") { return StepName(step, 8, "Den of Evil", next, strings); };
+	Check(said() == "way to where you died, Den of Evil", "an exit straight into the level died on names it once");
+	step.landmark.name = "Blood Moor";
+	step.next = 2;
+	Check(said() == "way to where you died, Den of Evil: Blood Moor", "one level further off, the exit to take is said too");
+	step.landmark.name = "Waypoint";
+	step.waypoint = true;
+	Check(said("Cold Plains") == "way to where you died, Den of Evil: Waypoint, choose Cold Plains", "a waypoint says which level to pick");
+	step.next = 8;
+	Check(said("Den of Evil") == "way to where you died, Waypoint, choose Den of Evil", "and names the level died on once when that is the one");
+}
+
 void DeathPlaceIsACorpseLandmark() {
 	const auto entity = Landmark({7, 49, {12, 34}}, "where you died");
 	Check(entity.kind == Kind::Corpse && entity.category == Category::Corpse && entity.placeId == Identity
@@ -135,6 +151,7 @@ int main() {
 	DeathWithNothingWornKeepsTheFormerPlace();
 	StepFollowsKnownExits();
 	WaypointOnlyWithoutAWalkingRoute();
+	TheWaySaysEachPlaceOnce();
 	DeathPlaceIsACorpseLandmark();
 	Passed();
 	return 0;

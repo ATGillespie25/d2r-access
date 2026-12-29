@@ -2,6 +2,7 @@
 
 #include "entity_radar.h"
 #include "radar.h"
+#include "speech_strings.h"
 
 #include <cstdint>
 #include <map>
@@ -67,6 +68,10 @@ struct Step {
 // no such route, the current level's waypoint to the known waypoint nearest to
 // `target` by exits. Nothing when neither is known.
 std::optional<Step> NextStep(int current, int target, const KnownPlaces& known, Radar::Position player);
+
+// What the step is called. `target` is the level died on and `died` its name; `next` is the name of the level to pick
+// at a waypoint. A step straight into that level names it once: the exit's own name would only repeat it.
+std::string StepName(const Step& step, int target, const std::string& died, const std::string& next, const Strings::Table& strings);
 
 // The death place as a scanner landmark in the corpse category.
 EntityRadar::Entity Landmark(const Record& record, std::string name);

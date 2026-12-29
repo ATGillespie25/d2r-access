@@ -54,6 +54,8 @@ void ForgetNews();
 unsigned long long LastSpoken();
 // The last phrase given to Speak or Urge to cut in, for a reader that would only say it again (said_once.h).
 SaidOnce::Answer LastAnswer();
+// The last phrase that waited its turn and was no news: a readout, or a hand's notice.
+SaidOnce::Answer LastReadout();
 // Whether the screen reader is still saying what it was given: true from a Speak until the backend
 // reports silence and no news waits. Empty while the backend cannot tell (PRISM's is_speaking unsupported, as with an
 // NVDA older than its controller's third interface) or before anything was said.

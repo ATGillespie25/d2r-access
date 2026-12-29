@@ -151,6 +151,7 @@ You hear one of these, usually followed by the name of the thing.
 | Words | Meaning |
 |---|---|
 | Used, Picked up | it worked. Gold only says how much |
+| Dropped, Sold | your item is on the ground, or the shop paid for it. Sold also says how much gold it brought, if that can be told |
 | Arrived | you are there, and the mod can't tell more |
 | Gone, Dead | someone else took it, it left, or it died |
 | Blocked | something stands in the way |

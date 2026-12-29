@@ -35,6 +35,14 @@ TooltipText::Body ItemBody(std::string_view raw) {
 	return body;
 }
 
+std::string Sold(const std::string& name, int gold) {
+	const auto& strings = Strings::Current();
+	if (gold <= 0) return Phrase::Formatted(strings.itemSold, name);
+	char text[300]{};
+	std::snprintf(text, sizeof(text), strings.itemSoldFor, name.c_str(), std::to_string(gold).c_str());
+	return text;
+}
+
 std::string Refusal(const std::string& reasons) {
 	if (reasons.empty()) return Strings::Current().equipRefused;
 	char phrase[300]{};

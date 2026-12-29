@@ -20,12 +20,13 @@ Outcome Resolve(uint32_t heldBefore, uint32_t heldNow, const Under& before, cons
 
 Settling::Answer Settling::Tick(const Seen& seen, uint64_t now) {
 	if (!id_) return Answer::None;
-	const bool due = now >= since_ + WaitMs;
+	const bool due = now >= since_ + WaitMs, lost = now >= since_ + LostMs;
 	// A cell may still show the item for a moment after it left, so the focus alone is believed last.
 	// A mercenary's slot is known by the focus only, as the item is no longer the player's.
 	const auto answer = seen.grounded ? Answer::Dropped
 		: seen.focused && (seen.carried || due) ? Answer::Placed
-		: due ? Answer::Released : Answer::None;
+		: seen.paid && !seen.carried ? Answer::Sold
+		: (due && seen.carried) || lost ? Answer::Released : Answer::None;
 	if (answer != Answer::None) id_ = 0;
 	return answer;
 }

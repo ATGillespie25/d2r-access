@@ -6,6 +6,7 @@
 #include "game_text_reader.h"
 #include "hire_stats.h"
 #include "inventory_cursor.h"
+#include "item_hand_reader.h"
 #include "localization.h"
 #include "menu_controls.h"
 #include "menu_model.h"
@@ -13,6 +14,7 @@
 #include "modal_reader.h"
 #include "native_belt_rows.h"
 #include "native_class_choice.h"
+#include "native_ground_items.h"
 #include "native_list_rows.h"
 #include "native_memory.h"
 #include "native_skill_icons.h"
@@ -392,8 +394,11 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	// again, with the value a dropdown left or the slot as it stands now.
 	if (again) FocusTracker::Reannounce();
 	(void)Land(context, now, place);
-	// The game's own focus was there already, and its reader named the place before the cursor came.
-	if (entering && SaidOnce::Covers(ScreenReader::LastAnswer(), g_toSay, now)) {
+	// The focus was there already, and its reader named the place before the cursor came.
+	const auto named = [&](const std::string& name) { return SaidOnce::Named(ScreenReader::LastAnswer(), ScreenReader::LastReadout(), name, now, entering, again); };
+	// The readout calls an item by its tooltip's name, "Magic, Sturdy Buckler", where the cursor knows only "Buckler".
+	const auto* on = again ? EntryOf(place.widget) : nullptr;
+	if (named(g_toSay) || (on && named(ItemHandReader::RecallName(NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(*on, place)))))) {
 		g_landedAt = 0;
 		g_toSay.clear();
 	}

@@ -30,7 +30,7 @@ called comes from the order of the game's key binding screen and was not checked
 | Tab, Shift+Tab | the next monster on screen as the target, back one |
 | H, Shift+H | the next unexplored ground as the target, back one; it no longer walks there: F or Shift+Home does |
 | J, Shift+J | the next item on the ground as the target, back one |
-| K, Shift+K | the next object as the target, back one: chests, urns, shrines, levers, doors, the stash, seals, bodies |
+| K, Shift+K | the next object as the target, back one: chests, urns, shrines, levers, doors, the stash, seals, bodies. Your own corpse, or the way to where you died, comes first |
 | L, Shift+L | the next way out as the target, back one: stairs, area borders, waypoints, portals, by where it leads |
 | semicolon, Shift+semicolon | the next player as the target, back one |
 | apostrophe, Shift+apostrophe | the next townsperson as the target, back one |

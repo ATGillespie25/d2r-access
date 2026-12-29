@@ -73,12 +73,12 @@ std::string LowQualityName(uintptr_t data, const Tables& tables, uint16_t nameId
 	return GroundItemText::BaseName(UiText::Clean(MonsterPlate::Compose(format, parts)));
 }
 bool ReadItem(uintptr_t unit, uintptr_t room, const Tables& tables, GroundItems::Point player, GroundItems::Item& item,
-	bool anyDistance = false) {
+	bool anyDistance = false, bool falling = false) {
 	uint32_t type = 0, mode = 0, classId = 0;
 	uintptr_t path = 0, itemRoom = 0, data = 0;
 	int x = 0, y = 0;
 	if (!Peek(unit + UnitType, type) || type != ItemUnitType || !Peek(unit + UnitMode, mode)
-		|| mode != OnGround || !Peek(unit + UnitPath, path) || !path
+		|| (mode != OnGround && !(falling && mode == Dropping)) || !Peek(unit + UnitPath, path) || !path
 		|| !Peek(path, itemRoom) || itemRoom != room || !Peek(path + StaticX, x) || !Peek(path + StaticY, y)
 		|| x < 0 || y < 0 || x > UINT16_MAX || y > UINT16_MAX) return false;
 	item.position = {static_cast<double>(x), static_cast<double>(y)};
@@ -223,7 +223,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	AsyncLog::Info(context, "[items] Verified native ground item reader.");
 	return true;
 }
-bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, uint64_t session, GroundItems::Snapshot& output) {
+bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, uint64_t session, GroundItems::Snapshot& output, bool falling) {
 	output = {};
 	uint32_t type = 0, id = 0, mode = 0;
 	uintptr_t path = 0, room = 0;
@@ -253,7 +253,7 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 		while (unit) {
 			if (visited.size() >= MaxUnits || !visited.insert(unit).second) return false;
 			GroundItems::Item item;
-			if (ReadItem(unit, candidateRoom, tables, next.player, item)) next.items.push_back(std::move(item));
+			if (ReadItem(unit, candidateRoom, tables, next.player, item, false, falling)) next.items.push_back(std::move(item));
 			if (!Peek(unit + UnitNext, unit)) return false;
 		}
 	}
@@ -269,7 +269,7 @@ std::optional<bool> LiesOnGround(uint32_t id) {
 	uintptr_t player = 0, tables = 0;
 	uint32_t playerId = 0;
 	GroundItems::Snapshot around;
-	if (!g_base || !RuntimeRoots(player, tables) || !Peek(player + UnitId, playerId) || !ReadPlayer(player, tables, playerId, 0, around)) return std::nullopt;
+	if (!g_base || !RuntimeRoots(player, tables) || !Peek(player + UnitId, playerId) || !ReadPlayer(player, tables, playerId, 0, around, true)) return std::nullopt;
 	return std::ranges::find(around.items, id, &GroundItems::Item::id) != around.items.end();
 }
 // The level a room belongs to (the entity reader's RoomLevel); 0 when unreadable.

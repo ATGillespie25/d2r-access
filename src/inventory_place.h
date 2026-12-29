@@ -33,6 +33,8 @@ std::string EmptyStashSlot(const D2RL::PluginContext* context, uintptr_t widget)
 // The stash says its tab as it opens, wherever the first focus lands, and the shared
 // stash's page as RB and LB turn it (a tester, 2026-10-15).
 void TickStash(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focus);
+// A shop's window is open, the only place an item is sold.
+bool ShopOpen();
 // See interaction_reader.h.
 StashCount::GoldTab OpenStashTab(const D2RL::PluginContext* context);
 void Reset();
