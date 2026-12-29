@@ -33,8 +33,15 @@ by querying server quest state.
 ## UI updates and workers
 
 `UiThreadPump` queues one callback through `ThreadService::runOnUiThread`, then
-requeues after each root-widget update. `plugin.cpp::OnUiTick` is the authoritative
-service order. Input is sampled first; `KeyboardService` and `KeyboardMenu` post
+requeues after each root-widget update. The services are the rows of one table, `Services` in `plugin.cpp`, and
+everything done with them runs from it (`service_table.h`): the table is the order of an update and names the
+parts in the `[pump]` lines; `StartOrder` beside it is the order of starting, and unloading goes back up it. A new
+service is one row, and its name in `StartOrder` if it has a start or an end. The plugin does not compile when a
+row starts without ending, when a name is missing or given twice, or when an order that others rely on is broken:
+the `static_assert`s below the table give each with its reason. What a service throws as it starts or ends is
+logged or passed over, and the others still start and end.
+
+Input is sampled first; `KeyboardService` and `KeyboardMenu` post
 gestures before menu/text readers consume them. `GameTextReader::Tick` runs before
 the older `FocusTracker` and returns whether it owns UI speech. That ownership
 also defers ambient and quest announcements. Interaction/tooltips are handled
@@ -50,7 +57,7 @@ others are still told. A game left and another entered between two updates reach
 Watch `revision` for another game or level, and `Turns()` where a death starts things afresh too.
 
 `RadarUi::InPlay` is asked of the game once an update (`RadarUi::Update`), and again after the parts that act on
-the game, so that a panel a key has opened is seen by the readers after it in the same update.
+the game (`Panels` in the table), so that a panel a key has opened is seen by the readers after it in the same update.
 
 `callback_boundary.h` contains C++ exceptions at that SDK `noexcept` callback.
 An allocation failure unwinds the temporary snapshot, cancels keyboard mod
@@ -76,7 +83,8 @@ All static thread owners, and the terrain service's archive-store owner, use
 `ProcessLifetime<T>` (`process_lifetime.h`). Normal service unload still stops
 and joins workers; terrain then resets the owner to release its archive cache.
 The trivially destructible wrapper performs no cleanup under the loader lock
-on forced process exit. Windows reclaims process resources. A normal DLL unload
+on forced process exit. Windows reclaims process resources. A normal DLL unload stops
+the pump, ends every service of the table and stops the log last; it
 still requires `D2RLoaderUnloadPlugin` first; never replace that lifecycle with
 a wait/join in `DllMain`. Local/test `ExploredStore::Store` RAII is unchanged.
 See [stability repair behavior and tests](stability.md).

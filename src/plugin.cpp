@@ -63,6 +63,7 @@
 #include "boss_life_service.h"
 #include "inventory_arrival_service.h"
 #include "screen_reader.h"
+#include "service_table.h"
 #include "speech_strings.h"
 #include "ui_message_monitor.h"
 #include "ui_thread_pump.h"
@@ -122,6 +123,7 @@ void LogRightStickPush(const D2RL::PluginContext* context) {
 // the mod's work runs on the game's own thread, so the game waits for it.
 // One line a second at most (the user, 2026-09-30: "slight lag when
 // navigating any inventory screen"; HANDOFF).
+template<size_t MostParts>
 class Laps {
 public:
 	explicit Laps(const D2RL::PluginContext* context)
@@ -130,7 +132,7 @@ public:
 	Laps& operator=(const Laps&) = delete;
 	void operator()(const char* name) {
 		const auto now = Clock::now();
-		if (count_ < parts_.size()) parts_[count_++] = {name, Ms(last_, now)};
+		if (count_ < MostParts) parts_[count_++] = {name, Ms(last_, now)};
 		last_ = now;
 	}
 	~Laps() {
@@ -180,7 +182,7 @@ private:
 	const D2RL::PluginContext* context_;
 	D2RAccess::NativeMemory::PageChecks checks_;
 	Clock::time_point start_, last_;
-	std::array<Part, 40> parts_{};
+	std::array<Part, MostParts> parts_{};
 	size_t count_ = 0;
 	static inline Clock::time_point reported_{};
 	static inline unsigned slow_ = 0;
@@ -194,80 +196,196 @@ void OnUiFault(const D2RL::PluginContext*, D2RAccess::CallbackFault fault) noexc
 	g_notice = fault;
 }
 
-// One UI update: sample input first so a value message arriving this update
-// can be attributed to the press that caused it, then read focus.
+using namespace D2RAccess;
+using ServiceTable::HoldsNothing;
+using ServiceTable::Start;
+using ServiceTable::Tick;
+using ServiceTable::Update;
+
+// Input is sampled first, so a value message arriving this update can be attributed to the press that caused it.
+void SampleInput(Update& update) {
+	InputDirection::Poll();
+	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
+	// off: without it no BACK chord is kept from the game.
+	PadFilter::Claim(update.context, GameSession::Now().ready && RadarUi::InPlay());
+}
+void Navigate(Update& update) { if (!MenuNavigation::Tick(update.context)) SkillNavigation::Tick(update.context); }
+void EndNavigation() { SkillNavigation::Reset(); MenuNavigation::Reset(); }
+void ReadGameText(Update& update) { update.uiOwnsSpeech = GameTextReader::Tick(update.context); }
+void TrackFocus(Update& update) { if (!update.uiOwnsSpeech) FocusTracker::Tick(update.context); }
+void NotePush(Update& update) { LogRightStickPush(update.context); }
+
+std::string_view SpeechLocale() { return Strings::LocaleCode(Strings::Selected()); }
+bool StartLocalization(const D2RL::PluginContext* context, bool) {
+	const bool there = Localization::Initialize(context);
+	Localization::DetectSpeechLanguage(context);
+	return there;
+}
+bool LoadDescriptions(const D2RL::PluginContext* context, bool) {
+	Descriptions::Load(context, Descriptions::OpenBundled(context), SpeechLocale);
+	return true;
+}
+bool LoadAudioDescription(const D2RL::PluginContext* context, bool) {
+	AudioDescription::Load(context, AudioDescription::OpenBundled(context), SpeechLocale);
+	return true;
+}
+bool g_speaking = false;
+bool StartSpeech(const D2RL::PluginContext* context, bool) {
+	// Before Initialize so its [speech]/[prism] lines are logged (Initialize preserves the
+	// context across its own Shutdown), and again after: a failed attempt's Shutdown clears it.
+	ScreenReader::LogTo(context);
+	g_speaking = ScreenReader::Initialize(context->pluginDirectory);
+	ScreenReader::LogTo(context);
+	if (g_speaking) AsyncLog::InfoF(context, "PRISM ready, backend: %s", ScreenReader::BackendName());
+	else AsyncLog::ErrorF(context, "%s: %s", Strings::Current().screenReaderMissing, ScreenReader::LastError());
+	return g_speaking;
+}
+bool StartWaypoints(const D2RL::PluginContext* context, bool) {
+	if (!NativeWaypoints::Initialize(context)) return false;
+	NativeUi::SetFocusState(&NativeWaypoints::FocusWords);
+	return true;
+}
+
+// Every service: its tick, its start and end, and what the log says when it does not start. The rows stand in the
+// order of an update, and StartOrder below is the order of starting; ending goes up that.
+constexpr ServiceTable::Row Services[] = {
+	{"InputDirection", SampleInput, nullptr, InputDirection::Shutdown},
+	// While the tutorial's question is open, this update's input is its own, before any reader's.
+	{"TutorialOffer", Tick<TutorialOffer::Tick>},
+	// Before every reader: a key posts the gesture a reader takes this same update.
+	{"KeyboardService", Tick<KeyboardService::Tick>, Start<KeyboardService::Register>, KeyboardService::Unregister,
+		"[keyboard] Keyboard play unavailable.", ServiceTable::Panels},
+	{"NativePadApproach", Tick<NativePadApproach::Tick>},
+	{"KeyboardMenu", Tick<KeyboardMenu::Tick>, nullptr, KeyboardMenu::Reset, nullptr, ServiceTable::Panels},
+	{"MenuNavigation/SkillNavigation", Navigate, Start<MenuNavigation::Initialize>, EndNavigation, nullptr, ServiceTable::Panels},
+	{"GameTextReader", ReadGameText, Start<GameTextReader::Register>, GameTextReader::Unregister,
+		"[text] Gameplay lifecycle unavailable; in-game text reading disabled."},
+	{"FocusTracker", TrackFocus},
+	{"ProgressService", Tick<ProgressService::Tick>, nullptr, [] { ProgressService::Reset(); }},
+	{"MultiplayerReader", Tick<MultiplayerReader::Tick>, Start<MultiplayerReader::Initialize>, MultiplayerReader::Reset},
+	// After the focus tracker, so landing on a strip is its announcement and
+	// only a later move along the strip is this one's.
+	{"TabHighlight", Tick<TabHighlight::Tick>},
+	{"TextField", Tick<TextField::Tick>},
+	{"GridEdgeService", Tick<GridEdgeService::Tick>},
+	{"AutoDetail", Tick<AutoDetail::Tick>},
+	{"ModalReader", Tick<ModalReader::Tick>},
+	{"CreditsReader", Tick<CreditsReader::Tick>},
+	{"WidgetProbe", Tick<WidgetProbe::Tick>},
+	{"UiMessageMonitor", Tick<UiMessageMonitor::Tick>, Start<UiMessageMonitor::Register>, UiMessageMonitor::Unregister,
+		"UI message listener could not be registered.", ServiceTable::Vital},
+	{"LegacyGraphics", Tick<LegacyGraphics::Tick>},
+	{"AudioDescription", Tick<AudioDescription::Tick>, LoadAudioDescription, HoldsNothing},
+	{"MovieProbe", Tick<MovieProbe::Tick>},
+	{"NativeWidgets", Tick<NativeWidgets::Tick>, Start<NativeWidgets::Initialize>, HoldsNothing},
+	{"QuestService", Tick<QuestService::Tick>, Start<QuestService::Register>, QuestService::Unregister, "[quest] Quest lifecycle unavailable."},
+	{"TutorialService", Tick<TutorialService::Tick>, Start<TutorialService::Register>, TutorialService::Unregister, "[tutorial] Tutorial unavailable."},
+	{"RoomService", Tick<RoomService::Tick>, Start<RoomService::Register>, RoomService::Unregister, "[room] Room exit announcements unavailable."},
+	{"PlaceService", Tick<PlaceService::Tick>, Start<PlaceService::Register>, PlaceService::Unregister, "[places] Named places unavailable."},
+	{"TerrainService", Tick<TerrainService::Tick>, Start<TerrainService::Register>, TerrainService::Unregister, "[terrain] Terrain overview unavailable."},
+	{"KnownGroundService", Tick<KnownGroundService::Tick>}, // KeyboardService starts and ends it
+	{"WallSlideService", Tick<WallSlideService::Tick>, Start<WallSlideService::Register>, WallSlideService::Unregister},
+	{"GroundItemService", Tick<GroundItemService::Tick>, Start<GroundItemService::Register>, GroundItemService::Unregister,
+		"[items] Ground item lifecycle unavailable."},
+	{"MapSurveyService", Tick<MapSurveyService::Tick>, Start<MapSurveyService::Register>, MapSurveyService::Unregister, "[survey] Map catalogue unavailable."},
+	{"AutomapService", Tick<AutomapService::Tick>, Start<AutomapService::Register>, AutomapService::Unregister, "[automap] Automap reader unavailable."},
+	{"EntityRadarService", Tick<EntityRadarService::Tick>, Start<EntityRadarService::Register>, EntityRadarService::Unregister,
+		"[scan] Entity scan lifecycle unavailable."},
+	{"EntityCueService", Tick<EntityCueService::Tick>, Start<EntityCueService::Register>, EntityCueService::Unregister,
+		"[entity-cues] Entity cue lifecycle unavailable."},
+	{"AreaDescription", Tick<AreaDescription::Tick>, nullptr, AreaDescription::Reset},
+	{"NavigationModeService", Tick<NavigationModeService::Tick>, Start<NavigationModeService::Register>, NavigationModeService::Unregister},
+	{"RouteDescription", Tick<RouteDescription::Tick>, Start<RouteDescription::Register>, RouteDescription::Unregister},
+	{"SkillBarService", Tick<SkillBarService::Tick>, Start<SkillBarService::Register>, SkillBarService::Unregister, "[skill-bar] LT bar reading unavailable."},
+	{"SkillHotkeyService", Tick<SkillHotkeyService::Tick>, Start<SkillHotkeyService::Register>, SkillHotkeyService::Unregister,
+		"[skill-hotkey] Keyboard skill announcements unavailable.", ServiceTable::Hooks},
+	{"VitalsService", Tick<VitalsService::Tick>, Start<VitalsService::Register>, VitalsService::Unregister,
+		"[vitals] Life, mana and equipment announcements unavailable."},
+	{"BossLifeService", Tick<BossLifeService::Tick>, Start<BossLifeService::Register>, BossLifeService::Unregister, "[boss-life] Boss life unavailable."},
+	{"InventoryArrivalService", Tick<InventoryArrivalService::Tick>, Start<InventoryArrivalService::Register>, InventoryArrivalService::Unregister},
+	{"WeaponSwapService", Tick<WeaponSwapService::Tick>, Start<WeaponSwapService::Register>, WeaponSwapService::Unregister,
+		"[weapon-swap] Weapon swap announcements unavailable."},
+	{"TradeService", Tick<TradeService::Tick>, Start<TradeService::Register>, TradeService::Unregister, "[trade] Trade announcements unavailable."},
+	// Once every reader has had its turn at the stick.
+	{"LogRightStickPush", NotePush},
+
+	// Without work of their own in an update.
+	{"Localization", nullptr, StartLocalization, Localization::Shutdown, "Localization service unavailable; panel titles will use internal names."},
+	{"Descriptions", nullptr, LoadDescriptions, HoldsNothing},
+	{"ScreenReader", nullptr, StartSpeech, ScreenReader::Shutdown},
+	{"NativeButtons", nullptr, Start<NativeButtons::Initialize>, HoldsNothing},
+	{"NativeBelt", nullptr, Start<NativeBelt::Initialize>, HoldsNothing},
+	{"NativeHover", nullptr, Start<NativeHover::Initialize>, HoldsNothing},
+	{"NativeHitChance", nullptr, Start<NativeHitChance::Initialize>, HoldsNothing},
+	{"NativeWaypoints", nullptr, StartWaypoints, HoldsNothing},
+	{"NativeQuestFlags", nullptr, Start<NativeQuestFlags::Initialize>, HoldsNothing},
+	{"NativeEclipse", nullptr, Start<NativeEclipse::Initialize>, HoldsNothing},
+	{"GameSession", nullptr, Start<GameSession::Register>, GameSession::Unregister,
+		"[session] The game's events are unavailable: nothing that depends on being in a game will work."},
+	{"NativeCairn", nullptr, Start<NativeCairn::Register>, NativeCairn::Unregister, "[cairn] Scroll order capture unavailable.", ServiceTable::Hooks},
+	// The loader takes their code hooks back itself.
+	{"NativeTooltips", nullptr, Start<NativeTooltips::Initialize>, HoldsNothing, nullptr, ServiceTable::Hooks},
+	{"NativePointer", nullptr, Start<NativePointer::Initialize>, HoldsNothing, nullptr, ServiceTable::Hooks},
+	// Not an inline hook, but it changes what the game reads, so it goes
+	// with them: the face buttons pressed with BACK kept from the game in play.
+	{"PadFilter", nullptr, Start<PadFilter::Install>, PadFilter::Remove, nullptr, ServiceTable::Hooks},
+	{"DeathPlaceService", nullptr, Start<DeathPlaceService::Register>, DeathPlaceService::Unregister},
+	{"Widgets", nullptr, Start<Widgets::Initialize>, Widgets::Shutdown, "Widget service unavailable; focus tracking disabled."},
+};
+
+// Not the order of an update: what others stand on is started first and ended last, and those that listen to the
+// game's events are told of them in this order.
+constexpr const char* StartOrder[] = {
+	"Localization", "Descriptions", "AudioDescription", "ScreenReader", "UiMessageMonitor", "InputDirection", "ProgressService",
+	"NativeWidgets", "NativeButtons", "NativeBelt", "MultiplayerReader", "MenuNavigation/SkillNavigation", "NativeHover",
+	"NativeHitChance", "NativeWaypoints", "NativeQuestFlags", "NativeEclipse",
+	"GameSession", "NativeCairn", "NativeTooltips", "NativePointer", "PadFilter",
+	"TradeService", "WallSlideService", "GroundItemService", "AutomapService", "EntityRadarService", "EntityCueService",
+	"NavigationModeService", "RouteDescription", "RoomService", "DeathPlaceService", "PlaceService", "BossLifeService",
+	"TutorialService", "InventoryArrivalService", "TerrainService", "GameTextReader", "QuestService", "MapSurveyService",
+	"VitalsService", "SkillBarService", "WeaponSwapService", "SkillHotkeyService", "AreaDescription", "KeyboardService", "KeyboardMenu",
+	"Widgets",
+};
+
+static_assert(ServiceTable::EveryStartEnds(Services), "a service is started and never ended");
+static_assert(ServiceTable::Complete(Services, StartOrder), "StartOrder must name every row with a start or an end, once");
+static_assert(ServiceTable::Find(Services, "InputDirection") == 0, "every reader of an update stands on the input it samples");
+static_assert(ServiceTable::Before(Services, "KeyboardService", "KeyboardMenu", "MenuNavigation/SkillNavigation", "GameTextReader",
+	"MapSurveyService", "RouteDescription", "SkillHotkeyService"), "a key posts what these take in the same update");
+static_assert(ServiceTable::Before(Services, "GameTextReader", "FocusTracker", "TabHighlight", "QuestService", "TutorialService",
+	"GroundItemService", "MapSurveyService", "EntityRadarService", "SkillHotkeyService"), "these ask whether it has the speech");
+static_assert(ServiceTable::Before(Services, "FocusTracker", "TabHighlight"), "landing on a strip is the focus tracker's to say");
+static_assert(ServiceTable::Before(StartOrder, "ScreenReader", "UiMessageMonitor", "GameSession", "TutorialService", "KeyboardService"),
+	"whatever can speak ends before speech does");
+static_assert(ServiceTable::Before(StartOrder, "GameSession", "NativeCairn", "GroundItemService", "EntityRadarService", "EntityCueService",
+	"RoomService", "PlaceService", "BossLifeService", "TutorialService", "TerrainService", "GameTextReader", "QuestService",
+	"MapSurveyService", "VitalsService", "KeyboardService"), "these listen to the game's events");
+static_assert(ServiceTable::Before(StartOrder, "GroundItemService", "AutomapService"), "it finds the player through their verified roots");
+static_assert(ServiceTable::Before(StartOrder, "SkillBarService", "SkillHotkeyService"), "it needs the skill bar's reader");
+
+// One UI update.
 void OnUiTick(const D2RL::PluginContext* context) {
-	Laps lap(context);
+	Laps<ServiceTable::Ticking(Services)> lap(context);
 	// One pass for the whole update: a page's permission is asked of Windows
 	// once, not once a read. Half the readers opened no scope of their own
 	// (the play test five services make every update, the ground items, the
 	// world snapshot), and each of their reads was a VirtualQuery of its own,
 	// 0.3-0.5 microseconds apiece (measured offline 2026-10-01). Every copy is
 	// still guarded, and a fault drops what the pass had remembered.
-	const D2RAccess::NativeMemory::ReadScope pages;
-	const D2RAccess::RadarUi::Update inPlay;
+	const NativeMemory::ReadScope pages;
+	const RadarUi::Update inPlay;
 	// Speak on a later attempt, after the failed snapshot has unwound. Failure
 	// to allocate this message leaves it pending and is contained by the pump.
-	if (g_notice != D2RAccess::CallbackFault::None) {
-		const auto& strings = D2RAccess::Strings::Current();
-		D2RAccess::ScreenReader::Tell(g_notice == D2RAccess::CallbackFault::Allocation ? strings.faultMemory : strings.faultAction, {"mod fault"});
-		g_notice = D2RAccess::CallbackFault::None;
+	if (g_notice != CallbackFault::None) {
+		const auto& strings = Strings::Current();
+		ScreenReader::Tell(g_notice == CallbackFault::Allocation ? strings.faultMemory : strings.faultAction, {"mod fault"});
+		g_notice = CallbackFault::None;
 	}
-	D2RAccess::InputDirection::Poll();
-	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
-	// off: without it no BACK chord is kept from the game.
-	D2RAccess::PadFilter::Claim(context, D2RAccess::GameSession::Now().ready && D2RAccess::RadarUi::InPlay());
-	lap("InputDirection");
-	// While the tutorial's question is open, this update's input is its own, before any reader's.
-	D2RAccess::TutorialOffer::Tick(context); lap("TutorialOffer");
-	// Before every reader: a key posts the gesture a reader takes this same update.
-	D2RAccess::KeyboardService::Tick(context); D2RAccess::RadarUi::AskAgain(); lap("KeyboardService");
-	D2RAccess::NativePadApproach::Tick(context); lap("NativePadApproach");
-	D2RAccess::KeyboardMenu::Tick(context); D2RAccess::RadarUi::AskAgain(); lap("KeyboardMenu");
-	if (!D2RAccess::MenuNavigation::Tick(context)) D2RAccess::SkillNavigation::Tick(context);
-	D2RAccess::RadarUi::AskAgain(); lap("MenuNavigation/SkillNavigation");
-	const bool uiOwnsSpeech = D2RAccess::GameTextReader::Tick(context); lap("GameTextReader");
-	if (!uiOwnsSpeech) D2RAccess::FocusTracker::Tick(context);
-	lap("FocusTracker");
-	D2RAccess::ProgressService::Tick(context, GetTickCount64()); lap("ProgressService");
-	D2RAccess::MultiplayerReader::Tick(context); lap("MultiplayerReader");
-	// After the focus tracker, so landing on a strip is its announcement and
-	// only a later move along the strip is this one's.
-	D2RAccess::TabHighlight::Tick(context, uiOwnsSpeech); lap("TabHighlight");
-	D2RAccess::TextField::Tick(context); lap("TextField");
-	D2RAccess::GridEdgeService::Tick(context); lap("GridEdgeService");
-	D2RAccess::AutoDetail::Tick(context); lap("AutoDetail");
-	D2RAccess::ModalReader::Tick(context); lap("ModalReader");
-	D2RAccess::CreditsReader::Tick(context); lap("CreditsReader");
-	D2RAccess::WidgetProbe::Tick(context); lap("WidgetProbe");
-	D2RAccess::UiMessageMonitor::Tick(context); lap("UiMessageMonitor");
-	D2RAccess::LegacyGraphics::Tick(context, GetTickCount64()); lap("LegacyGraphics");
-	D2RAccess::AudioDescription::Tick(context); lap("AudioDescription");
-	D2RAccess::MovieProbe::Tick(context); lap("MovieProbe");
-	D2RAccess::NativeWidgets::Tick(context); lap("NativeWidgets");
-	D2RAccess::QuestService::Tick(context, uiOwnsSpeech); lap("QuestService");
-	D2RAccess::TutorialService::Tick(context, uiOwnsSpeech); lap("TutorialService");
-	D2RAccess::RoomService::Tick(context, uiOwnsSpeech); lap("RoomService");
-	D2RAccess::PlaceService::Tick(context, uiOwnsSpeech); lap("PlaceService");
-	D2RAccess::TerrainService::Tick(context, uiOwnsSpeech); lap("TerrainService");
-	D2RAccess::KnownGroundService::Tick(); lap("KnownGroundService");
-	D2RAccess::WallSlideService::Tick(); lap("WallSlideService");
-	D2RAccess::GroundItemService::Tick(context, uiOwnsSpeech); lap("GroundItemService");
-	D2RAccess::MapSurveyService::Tick(context, uiOwnsSpeech); lap("MapSurveyService");
-	D2RAccess::AutomapService::Tick(context); lap("AutomapService");
-	D2RAccess::EntityRadarService::Tick(context, uiOwnsSpeech); lap("EntityRadarService");
-	D2RAccess::EntityCueService::Tick(context); lap("EntityCueService");
-	D2RAccess::AreaDescription::Tick(context); lap("AreaDescription");
-	D2RAccess::NavigationModeService::Tick(); lap("NavigationModeService");
-	D2RAccess::RouteDescription::Tick(context); lap("RouteDescription");
-	D2RAccess::SkillBarService::Tick(context); lap("SkillBarService");
-	D2RAccess::SkillHotkeyService::Tick(context, uiOwnsSpeech); lap("SkillHotkeyService");
-	D2RAccess::VitalsService::Tick(context); lap("VitalsService");
-	D2RAccess::BossLifeService::Tick(context); lap("BossLifeService");
-	D2RAccess::InventoryArrivalService::Tick(context); lap("InventoryArrivalService");
-	D2RAccess::WeaponSwapService::Tick(context); lap("WeaponSwapService");
-	D2RAccess::TradeService::Tick(context); lap("TradeService");
-	LogRightStickPush(context); lap("LogRightStickPush");
+	Update update{.context = context, .now = GetTickCount64()};
+	ServiceTable::RunUpdate(Services, update, [&](const ServiceTable::Row& row) {
+		if (row.traits & ServiceTable::Panels) RadarUi::AskAgain();
+		lap(row.name);
+	});
 }
 
 auto TextCommand(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
@@ -435,88 +553,23 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 		build != nullptr ? build : "of unknown build", name != nullptr ? " " : "", name != nullptr ? name : "",
 		D2RAccess::CoreSlots::LoaderVersion(), static_cast<unsigned>(PluginInfo.abiVersion));
 
-	if (!D2RAccess::Localization::Initialize(context)) {
-		D2RAccess::AsyncLog::Warn(context, "Localization service unavailable; panel titles will use internal names.");
-	}
-	D2RAccess::Localization::DetectSpeechLanguage(context);
-	D2RAccess::Descriptions::Load(context, D2RAccess::Descriptions::OpenBundled(context),
-		[] { return D2RAccess::Strings::LocaleCode(D2RAccess::Strings::Selected()); });
-	D2RAccess::AudioDescription::Load(context, D2RAccess::AudioDescription::OpenBundled(context),
-		[] { return D2RAccess::Strings::LocaleCode(D2RAccess::Strings::Selected()); });
-
-	// Before Initialize so its [speech]/[prism] lines are logged (Initialize preserves the
-	// context across its own Shutdown), and again after: a failed attempt's Shutdown clears it.
-	D2RAccess::ScreenReader::LogTo(context);
-	const bool speaking = D2RAccess::ScreenReader::Initialize(context->pluginDirectory);
-	D2RAccess::ScreenReader::LogTo(context);
-	if (speaking) {
-		D2RAccess::AsyncLog::InfoF(context, "PRISM ready, backend: %s", D2RAccess::ScreenReader::BackendName());
-	} else {
-		D2RAccess::AsyncLog::ErrorF(context, "%s: %s", D2RAccess::Strings::Current().screenReaderMissing, D2RAccess::ScreenReader::LastError());
-	}
-	if (!D2RAccess::UiMessageMonitor::Register(context)) {
-		D2RAccess::AsyncLog::Error(context, "UI message listener could not be registered.");
-		D2RAccess::ScreenReader::Shutdown();
-		D2RAccess::AsyncLog::Shutdown();
-		return false;
-	}
-
-	(void)D2RAccess::NativeWidgets::Initialize(context);
-	(void)D2RAccess::NativeButtons::Initialize(context);
-	(void)D2RAccess::NativeBelt::Initialize(context);
-	D2RAccess::MultiplayerReader::Initialize(context);
-	D2RAccess::MenuNavigation::Initialize(context);
-	(void)D2RAccess::NativeHover::Initialize(context);
-	(void)D2RAccess::NativeHitChance::Initialize(context);
-	if (D2RAccess::NativeWaypoints::Initialize(context)) D2RAccess::NativeUi::SetFocusState(&D2RAccess::NativeWaypoints::FocusWords);
-	(void)D2RAccess::NativeQuestFlags::Initialize(context);
-	(void)D2RAccess::NativeEclipse::Initialize(context);
-	// Before every service that subscribes to the game's events: they are told in the order they register.
-	if (!D2RAccess::GameSession::Register(context)) D2RAccess::AsyncLog::Warn(context, "[session] The game's events are unavailable: nothing that depends on being in a game will work.");
 	// The native switch disables code hooks and input filtering together;
 	// readers that only inspect memory remain available.
-	const bool nativeHooks = D2RAccess::RadarConfig::ReadEnabled(context, "[native]").value_or(true);
-	if (nativeHooks) {
-		if (!D2RAccess::NativeCairn::Register(context)) D2RAccess::AsyncLog::Warn(context, "[cairn] Scroll order capture unavailable.");
-		(void)D2RAccess::NativeTooltips::Initialize(context);
-		(void)D2RAccess::NativePointer::Initialize(context);
-		// Not an inline hook, but it changes what the game reads, so it goes
-		// with them: the face buttons pressed with BACK kept from the game in play.
-		(void)D2RAccess::PadFilter::Install(context);
-	} else {
-		D2RAccess::AsyncLog::Warn(context, "[native] code hooks disabled by config: no tooltip, cursor or movement hook this session.");
+	const bool nativeHooks = RadarConfig::ReadEnabled(context, "[native]").value_or(true);
+	if (!nativeHooks) AsyncLog::Warn(context, "[native] code hooks disabled by config: no tooltip, cursor or movement hook this session.");
+	if (!ServiceTable::Begin(Services, StartOrder, context, nativeHooks, [&](const ServiceTable::Row& row, bool threw) {
+		if (threw) AsyncLog::ErrorF(context, "[services] %s threw as it was started.", row.name);
+		if (!row.missing) return;
+		((row.traits & ServiceTable::Vital) ? AsyncLog::Error : AsyncLog::Warn)(context, row.missing);
+	})) {
+		AsyncLog::Shutdown();
+		return false;
 	}
-	if (!D2RAccess::TradeService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[trade] Trade announcements unavailable.");
-	D2RAccess::WallSlideService::Register(context, nativeHooks);
-	if (!D2RAccess::GroundItemService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[items] Ground item lifecycle unavailable.");
-	// After the ground items: the automap reader finds the player through their verified roots.
-	if (!D2RAccess::AutomapService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[automap] Automap reader unavailable.");
-	if (!D2RAccess::EntityRadarService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[scan] Entity scan lifecycle unavailable.");
-	if (!D2RAccess::EntityCueService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[entity-cues] Entity cue lifecycle unavailable.");
-	D2RAccess::NavigationModeService::Register(context);
-	D2RAccess::RouteDescription::Register(context);
-	if (!D2RAccess::RoomService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[room] Room exit announcements unavailable.");
-	D2RAccess::DeathPlaceService::Register(context);
-	if (!D2RAccess::PlaceService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[places] Named places unavailable.");
-	if (!D2RAccess::BossLifeService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[boss-life] Boss life unavailable.");
-	if (!D2RAccess::TutorialService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[tutorial] Tutorial unavailable.");
-	D2RAccess::InventoryArrivalService::Register(context);
-	if (!D2RAccess::TerrainService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[terrain] Terrain overview unavailable.");
-	if (!D2RAccess::GameTextReader::Register(context)) D2RAccess::AsyncLog::Warn(context, "[text] Gameplay lifecycle unavailable; in-game text reading disabled.");
-	if (!D2RAccess::QuestService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[quest] Quest lifecycle unavailable.");
-	if (!D2RAccess::MapSurveyService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[survey] Map catalogue unavailable.");
-	if (!D2RAccess::VitalsService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[vitals] Life, mana and equipment announcements unavailable.");
-	if (!D2RAccess::SkillBarService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[skill-bar] LT bar reading unavailable.");
-	if (!D2RAccess::WeaponSwapService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[weapon-swap] Weapon swap announcements unavailable.");
-	if (nativeHooks && !D2RAccess::SkillHotkeyService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[skill-hotkey] Keyboard skill announcements unavailable.");
-	if (!D2RAccess::KeyboardService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[keyboard] Keyboard play unavailable.");
 	// Every check has run by now.
-	if (speaking) AnnounceAtTitle(context);
-	if (!D2RAccess::Widgets::Initialize(context)) {
-		D2RAccess::AsyncLog::Warn(context, "Widget service unavailable; focus tracking disabled.");
-	} else if (!D2RAccess::UiThreadPump::Start(context, OnUiTick, OnUiFault)) {
-		D2RAccess::AsyncLog::Warn(context, "Thread service unavailable; focus tracking disabled.");
-	}
+	if (g_speaking) AnnounceAtTitle(context);
+	AsyncLog::InfoF(context, "[services] %zu started or ready to end, %zu in each update.", std::size(StartOrder), ServiceTable::Ticking(Services));
+	if (Widgets::IsAvailable() && !UiThreadPump::Start(context, OnUiTick, OnUiFault))
+		AsyncLog::Warn(context, "Thread service unavailable; focus tracking disabled.");
 
 	(void)context->RegisterConsoleCommand("access-say", SayCommand, "Speak text through the screen reader.");
 	(void)context->RegisterConsoleCommand("access-trace", TraceCommand, "Toggle logging of every UI message (on|off).");
@@ -545,37 +598,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 }
 
 D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {
-	D2RAccess::UiThreadPump::Stop();
-	D2RAccess::PadFilter::Remove();
-	D2RAccess::KeyboardMenu::Reset();
-	D2RAccess::KeyboardService::Unregister();
-	D2RAccess::VitalsService::Unregister();
-	D2RAccess::QuestService::Unregister();
-	D2RAccess::NativeCairn::Unregister();
-	D2RAccess::SkillNavigation::Reset();
-	D2RAccess::MenuNavigation::Reset();
-	D2RAccess::DeathPlaceService::Unregister();
-	D2RAccess::PlaceService::Unregister();
-	D2RAccess::BossLifeService::Unregister();
-	D2RAccess::TutorialService::Unregister();
-	D2RAccess::TerrainService::Unregister();
-	D2RAccess::RoomService::Unregister();
-	D2RAccess::RouteDescription::Unregister();
-	D2RAccess::NavigationModeService::Unregister();
-	D2RAccess::AreaDescription::Reset();
-	D2RAccess::EntityRadarService::Unregister();
-	D2RAccess::EntityCueService::Unregister();
-	D2RAccess::GroundItemService::Unregister();
-	D2RAccess::AutomapService::Unregister();
-	D2RAccess::WallSlideService::Unregister();
-	D2RAccess::GameTextReader::Unregister();
-	D2RAccess::GameSession::Unregister();
-	D2RAccess::MultiplayerReader::Reset();
-	D2RAccess::ProgressService::Reset();
-	D2RAccess::InputDirection::Shutdown();
-	D2RAccess::UiMessageMonitor::Unregister();
-	D2RAccess::Widgets::Shutdown();
-	D2RAccess::Localization::Shutdown();
-	D2RAccess::ScreenReader::Shutdown();
+	D2RAccess::UiThreadPump::Stop(); // first: no update may find a service ended
+	ServiceTable::End(Services, StartOrder);
 	D2RAccess::AsyncLog::Shutdown();
 }

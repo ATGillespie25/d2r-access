@@ -914,14 +914,24 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	}
 }
 
-void Shutdown() {
+void Unregister() {
+	g_supported = false;
 	if (g_context && g_input) {
 		for (const auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
 	}
 	g_actions.clear();
+	g_input = nullptr;
+	g_context = nullptr;
+	g_request = Request::None;
+	g_reachToggle = false;
 	g_registry.Clear();
 	g_corpses.Clear();
 	g_townNpcs.Clear();
+	g_roomList.clear();
+	g_roomLevel = 0;
+	g_roomSession = g_registrySession = g_observedSession = 0;
+	g_observedLevel = 0;
+	g_observedTime = g_nextObserve = 0;
 }
 
 }

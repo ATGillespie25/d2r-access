@@ -72,4 +72,13 @@ bool QuickCastNames() { return g_quickCastNames.load(); }
 void SetQuickCastNames(bool enabled) { g_quickCastNames = enabled; }
 bool Enabled() { return g_enabled.load(); }
 void SetEnabled(bool enabled) { g_enabled = enabled; }
+
+// The loader takes the hooks back. A key pressed until then is only noted, and the aim it asks for is refused
+// once keyboard play is over (CombatService::AimQuickCast).
+void Unregister() {
+	g_supported = false;
+	(void)NativeSkillHotkeys::Take();
+	g_tracker.Reset();
+	g_player = 0;
+}
 }

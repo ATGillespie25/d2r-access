@@ -261,4 +261,13 @@ void Asked(const D2RL::PluginContext* context, uint32_t id) {
 
 bool StashNotice() { return g_stashNotice.load(); }
 void SetStashNotice(bool on) { g_stashNotice = on; }
+
+void Unregister() {
+	g_baseline.reset();
+	g_baselineStash = g_baselineCube = false;
+	g_heldBefore = 0;
+	g_moves.Reset();
+	g_gold = -1;
+	g_nextSample = 0;
+}
 }
