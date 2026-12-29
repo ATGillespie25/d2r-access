@@ -243,10 +243,51 @@ void Leads() {
 	reader.now += 2500;
 	Check(reader.Push(Key("Amulet")), "its time over, keys cut in again");
 }
+
+// A skill key pressed right after a kill. SEEN: the next enemy's name cut in 250 ms after "Dead, Fallen" was handed over,
+// and the death was then said behind it.
+void TheDeathFirst() {
+	const auto death = [] { auto news = News("Dead, Fallen", "fight"); news.about = {0}; return news; };
+	const auto answer = [](std::string text) { auto phrase = Key(std::move(text)); phrase.after = "fight"; return phrase; };
+	for (const uint64_t later : {0, 200, 400}) {
+		Reader reader;
+		reader.Push(death());
+		reader.Hand();
+		reader.now += later;
+		Check(!reader.Push(answer("Zombie")), "the death is being said: the enemy's name does not cut it off");
+		reader.Finish();
+		Check(reader.said == std::vector<std::string>{"Dead, Fallen", "Zombie"}, "and comes right behind it, each once");
+	}
+	Reader busy;
+	busy.Push(Key("Quest log"));
+	busy.Hand();
+	busy.Push(death());
+	busy.Push(Follow("a hint"));
+	busy.Push(answer("No enemies"));
+	busy.Finish();
+	Check(busy.said == std::vector<std::string>{"+Quest log", "+Dead, Fallen", "No enemies"}, "one that still waits goes ahead of the answer, and nothing else does");
+	Reader again;
+	again.Push(Key("Quest log"));
+	again.Hand();
+	again.Push(death());
+	again.Push(answer("Zombie"));
+	again.Push(answer("Fallen"));
+	again.Finish();
+	Check(again.said == std::vector<std::string>{"+Quest log", "+Dead, Fallen", "Fallen"}, "of two answers the later stands, and the death still goes first");
+	Reader over;
+	over.Push(death());
+	over.Finish();
+	Check(over.Push(answer("Zombie")), "a death heard to its end holds nothing up");
+	Reader other;
+	other.Push(death());
+	other.Hand();
+	Check(other.Push(Key("Ring")), "and any other answer cuts in as before");
+}
 }
 
 int main() {
 	Danger();
+	TheDeathFirst();
 	Interrupted();
 	Replaced();
 	Stale();

@@ -154,11 +154,13 @@ bool LookFor(const Lifecycle& state, Scene& scene, const Entity* meant) {
 	return Look(state, scene, false, true);
 }
 
-// What a hold says: the answer to its press cuts in, news after that waits its turn.
+// What a hold says: the answer to its press cuts in, news after that waits its turn. The death of the last enemy, told a
+// moment ago as news (KillNotice), is not cut off by the name of the next.
+constexpr const char* FightNews = "fight";
 void SayOfHold(const std::string& text) {
 	if (text.empty()) return;
-	if (g_answer.Take()) ScreenReader::Speak(text, true);
-	else ScreenReader::Tell(text, {"fight", {0}});
+	if (g_answer.Take()) ScreenReader::SpeakAfter(text, FightNews);
+	else ScreenReader::Tell(text, {FightNews, {0}});
 }
 
 // What an attack's aim has to tell, in one phrase so no part cuts another off: the enemy lost,
@@ -193,7 +195,7 @@ NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 	const auto aim = g_attack.Press(TargetService::Held(), ReadingOf(state, scene, target ? &target->entity : nullptr, true), ranked,
 		TargetService::NearestAfterKill());
 	TargetService::Log("cast");
-	if (const auto text = TextOf(aim, true, true); !text.empty()) ScreenReader::Speak(text, true);
+	if (const auto text = TextOf(aim, true, true); !text.empty()) ScreenReader::SpeakAfter(text, FightNews);
 	if (!aim.at) return QuickAim::Withhold;
 	const Entity& enemy = aim.at->entity;
 	if (!NativeHover::Hold(enemy.unit, enemy.id)) return QuickAim::Leave;

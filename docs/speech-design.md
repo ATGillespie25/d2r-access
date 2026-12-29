@@ -325,7 +325,7 @@ Pressing again:
 ### 10.2 Actions
 
 The start says the target's name alone; the key already said the verb. Then one outcome: **token, name.**
-Outcomes cut in. Of a held attack only the first words that answer its press do; the rest waits.
+Outcomes cut in, but the first words of an attack let the death of the last enemy be heard first. Of a held attack only the first words that answer its press do; the rest waits.
 
 - **Accepted:** "Akara." Silent if named in the last 2 seconds, that is when a key chose it so lately.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area.
