@@ -1,6 +1,7 @@
 #include "ground_item_service.h"
 #include "input_actions.h"
 #include "doorways.h"
+#include "drops.h"
 #include "entity_cue_audio.h"
 #include "ground_items.h"
 #include "entity_layout.h"
@@ -319,6 +320,22 @@ int main() {
 	Check(voices.size() == 2 && speech.size() == 1, "new session does not inherit speech suppression or stale voices");
 	snapshot.items.clear(); Tick(); Check(voices.size() == 1 && Portals() == 1, "pickup removes its live source on the next snapshot");
 	entities.clear(); Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); Tick(); Check(voices.empty(), "a closed portal stops its loop on the next exit refresh");
+	// Each kind of loop sounds with every other switch off.
+	for (const char* off : {"off", "sound-off", "exits-off", "chests-off", "doors-off", "quests-off", "stash-off"}) Command(off);
+	GroundItemService::SetDropSpeech(static_cast<int>(Drops::Level::Off)); GroundItemService::SetDoorwaySounds(false); GroundItemService::SetSecretDrafts(false);
+	GroundItemService::SetShrineSounds(false);
+	EntityRadar::Entity pad{40, EntityRadar::Kind::Object, {3, 3}, "Portal"};
+	pad.padClass = 192;
+	EntityRadar::Entity blessing{41, EntityRadar::Kind::Object, {3, 4}, "Santuario"};
+	blessing.category = EntityRadar::Category::Shrine;
+	entities = {pad, blessing};
+	Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); Tick();
+	Check(voices.size() == 1 && Count(GroundItems::Sound::PadNew) == 1, "a teleport pad sounds with every other loop off");
+	GroundItemService::SetPadSounds(false); GroundItemService::SetShrineSounds(true);
+	Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); Tick();
+	Check(voices.size() == 1 && Count(GroundItems::Sound::Shrine) == 1, "and so does a shrine");
+	GroundItemService::SetShrineSounds(false); Tick();
+	Check(voices.empty(), "with the last one off it is quiet");
 	GroundItemService::Unregister(); Check(removed == 6 && voices.empty(), "unload detaches all listeners and audio");
 	Passed();
 }

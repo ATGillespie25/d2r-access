@@ -342,7 +342,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	}
 	if (command == Command::DoorsOn || command == Command::DoorsOff) {
 		g_doors = command == Command::DoorsOn;
-		if (!g_doors) g_shutDoors.clear(); g_shrines.clear();
+		if (!g_doors) g_shutDoors.clear();
 		g_entitiesRead = 0;
 		ScreenReader::Speak(GroundItemText::DoorSoundEnabled(g_doors), true);
 	}
@@ -422,7 +422,10 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const uint32_t held = g_supported && state.ready && dropSpeech != Drops::Level::Off ? InventoryCursor::HeldItemId(context).value_or(0) : 0;
 	g_drops.Hold(held);
 	const bool doorways = g_doorwaySounds.load(), steps = g_stepClicks.load(), pads = g_padSounds.load();
-	if (!g_supported || !state.ready || (!g_speech && dropSpeech == Drops::Level::Off && !g_sound && !g_exits && !g_chests && !g_doors && !g_quests && !g_stash && !doorways && !steps && !pads)) {
+	const bool shrines = g_shrineSounds.load(), drafts = g_secretDrafts.load();
+	// Any one of the switches is enough to keep its own loop going.
+	const bool places = g_exits || g_chests || g_doors || g_quests || g_stash || shrines || doorways || pads, loops = g_sound || places;
+	if (!g_supported || !state.ready || (!g_speech && dropSpeech == Drops::Level::Off && !loops && !steps && !drafts)) {
 		Suspend(context, "lifecycle/disabled");
 		return;
 	}
@@ -437,8 +440,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	g_nearbyLabels.clear();
 	g_labelsUpdated = now;
 	// Fixed exits, containers, quest objects and doors share one slower unit read.
-	const bool shrines = g_shrineSounds.load(), drafts = g_secretDrafts.load();
-	if ((g_exits || g_chests || g_quests || g_doors || g_stash || shrines || doorways || drafts || pads) && g_exitsSupported && (!g_entitiesRead || now - g_entitiesRead >= GroundItems::ExitRefreshMs)) {
+	if ((places || drafts) && g_exitsSupported && (!g_entitiesRead || now - g_entitiesRead >= GroundItems::ExitRefreshMs)) {
 		g_entitiesRead = now;
 		std::vector<EntityRadar::Entity> entities;
 		const bool read = NativeEntities::Read(state.player, state.session, entities, false, false, false, false, g_quests);
@@ -508,7 +510,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	}
 	auto update = g_tracker.Tick(snapshot, now, g_speech && !uiOwnsSpeech && command == Command::None, g_sound, g_chests, g_doors, g_quests, shrines);
 	if (Tutorial::QuietWorld()) ItemAudio::Silence();
-	else if (g_sound || g_exits || g_chests || g_doors || g_quests || g_stash || shrines || doorways) ItemAudio::Update(std::move(update.voices));
+	else if (loops) ItemAudio::Update(std::move(update.voices));
 	if (!update.speech.empty()) {
 		AsyncLog::InfoF(context, "[items] nearby: %s", update.speech.c_str());
 		SpeechPriority::Say(SpeechPriority::Kind::NearbyItems, update.speech, false, {0}); // 0 is no unit: apart from the drops
