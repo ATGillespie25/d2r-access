@@ -68,6 +68,6 @@ tab actions (`ControllerText::TabRightGlyph` U+E01C, `TabLeftGlyph` U+E01B), the
 ## The acts by name (2026-10-21)
 
 A tester: the act tabs are captioned "I" to "V", which the screen reader says as letters. In the
-waypoint window only (a bar of a panel named `WaypointsPanel*`), `TabReader` says a tab by the
+waypoint window only (a bar of a panel named `WaypointsPanel*`), a tab is said, as the window opens too, by the
 game's own string for its index, levels table `act1` to `act5` ("Act 1", "Acto 1"), and keeps the
 caption when the key is missing. The quest log's tabs stay "I" to "V".

@@ -38,6 +38,6 @@ void Tick(const Play::Lifecycle& state, uint64_t now) {
 	AsyncLog::InfoF(g_context, "[keyboard] id=%u died after the last strike", killed->id);
 	g_watch.Done(killed->id, now);
 	TargetService::Finish(*killed, "dead, and said so");
-	ScreenReader::Tell(TargetService::LossText(CurrentTarget::Loss::Dead, Play::NameOf(*killed)), {"fight", {0}});
+	ScreenReader::Tell(TargetService::LossText(CurrentTarget::Loss::Dead, Play::NameOf(*killed)), {Kind, {0}});
 }
 }

@@ -1,6 +1,7 @@
 #include "menu_actions.h"
 
 #include "async_log.h"
+#include "click_words.h"
 #include "dialog_answer.h"
 #include "game_text_reader.h"
 #include "hire_stats.h"
@@ -158,6 +159,10 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	if (entry && button == MenuMouse::Button::Left && !shift && !control && !alt && NativeSkillIcons::InList(entry->widget)) SkillListHand::Clicked(context, entry->widget, now);
 	if (entry && button == MenuMouse::Button::Left && NativeSkillIcons::InTree(entry->widget)) ProgressService::Clicked(entry->widget, now);
 	if (twice) MenuMouse::ClickAt(*rect, button);
+	// The game answers nothing to this one.
+	if (entry && ClickWords::OnEmpty(button == MenuMouse::Button::Right,
+		entry->kind == Kind::InventoryGrid || entry->kind == Kind::InventorySlot || entry->belt,
+		MenuModel::ItemAt(*entry, At()) != 0, MenuCursorService::Holding())) ScreenReader::Speak(Strings::Current().slotEmpty, true);
 	MenuCursorService::NoteRowClick(row ? entry->widget : 0, now);
 	RefreshAt(now + AfterClickMs);
 }

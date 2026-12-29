@@ -180,6 +180,7 @@ Command InTurn(Command pressed, bool later, uint64_t now) {
 		if (MovementService::CurrentMode() == Mode::Fight) MovementService::End("an order took its place", true);
 		TargetService::NameNext();
 	}
+	if (turn.waited) TargetService::NameAfterFight();
 	if (pressed != Command::None && g_turn.Waiting() == pressed)
 		AsyncLog::InfoF(g_context, "[keyboard] %s: after the skill key before it", OrderTurn::Name(pressed));
 	return turn.command;
@@ -284,7 +285,8 @@ void WatchKeys(const Lifecycle& state, uint64_t now) {
 	for (const auto& press : KeyWatch::Look(g_context, {.ms = now, .plays = KeyBindings::Plays(context),
 		.noGame = !state.ready && MenuKeys::Foreground(), .settings = context.settings, .revision = state.revision})) {
 		if (press.found == MissedPress::Found::Missed) { (void)Answer(*press.row, true, press.key, press.modifier); continue; }
-		if (!state.ready || !MenuKeys::Foreground()) continue;
+		// A game being entered has its loading screen up before it has begun.
+		if ((!state.ready && !context.loading) || !MenuKeys::Foreground()) continue;
 		auto where = context;
 		where.loading = context.loading || (!context.menu && (!state.level || RadarUi::Inspect(true) == RadarUi::State::Unavailable));
 		const auto unplayed = KeyBindings::OutOfPlay(*press.row, where);

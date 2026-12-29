@@ -27,6 +27,11 @@ int main() {
 	Check(!Named(Arrival::Step, said, said, row, 1120), "a step of the player's always names its place");
 	Check(!Named(Arrival::Returned, said, other, "Create", 1120) && !Named(Arrival::Returned, said, other, row, 1001 + WindowMs),
 		"nor is a place left out that nobody named, or that was named a while ago");
+	const Answer opened{"Akara. talk", 1000};
+	Check(Named(Arrival::Entered, opened, other, "talk", 1116), "a menu's first choice said after its title is not said again");
+	Check(!Named(Arrival::Step, opened, other, "talk", 1116) && !Named(Arrival::Entered, opened, other, "talk", 1001 + WindowMs),
+		"a step to it names it, and so does a later look");
+	Check(!Closes("Akara. small talk", "talk") && !Closes("Dead, Fallen", "Fallen") && !Closes("talk", "talk"), "only a part of its own counts");
 	Check(WithoutHeading("Hardcore\r\n\r\nIf a hardcore character dies", "Hardcore") == "If a hardcore character dies", "a tooltip loses the heading that repeats the name");
 	Check(WithoutHeading("Hardcore characters die", "Hardcore") == "Hardcore characters die", "a sentence that begins with it stays whole");
 	Check(WithoutHeading("Learn More", "Shop") == "Learn More" && WithoutHeading("Shop", "Shop").empty(), "another text stays, a mere repeat goes");
