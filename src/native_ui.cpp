@@ -259,6 +259,12 @@ uintptr_t Parent(uintptr_t widget) {
 	return parent;
 }
 
+std::string ButtonCaption(uintptr_t widget) {
+	const auto kind = Classify(widget).kind;
+	if (kind != Kind::Button && kind != Kind::Toggle && kind != Kind::StatButton) return {};
+	return NativeWidgets::ReadText(widget + ButtonTextOffset);
+}
+
 std::string DropdownText(uintptr_t widget) {
 	if (!NativeWidgets::SupportsTree() || !widget || Classify(widget).name != "DropdownListWidget") return {};
 	return NativeWidgets::ReadText(widget + ButtonTextOffset);

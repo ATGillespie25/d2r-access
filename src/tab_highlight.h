@@ -11,6 +11,10 @@
 // highlight along a strip that already has focus, because the focused widget
 // does not change and no panel opens until the player commits.
 //
+// In a game TabReader and InteractionReader have every strip between them and own the speech while one has
+// focus, so this speaks in the front end: the options and the lobby. There the keyboard's cursor names the
+// tab a key turns to, which is not said again here.
+//
 // Narrow on purpose: it runs only while the controller focus is on a tab
 // strip itself, which is never true while the player is browsing a stash
 // grid. Widening TabReader's suspend rule to reach the same case is what

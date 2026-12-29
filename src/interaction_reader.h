@@ -21,6 +21,8 @@ std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality);
 // The stash tab the open expansion stash shows, Unknown when it is closed or unreadable.
 StashCount::GoldTab OpenStashTab(const D2RL::PluginContext* context);
 std::string Repeat();
+// What has the focus is said again once it can be read: a box that hid its tooltip has closed.
+void NameAgain();
 // Whether picking an item up and putting it down are spoken ("Item in hand",
 // "Placed in Row 1, column 2"). A settings-list switch, on by default.
 bool HandSpeech();

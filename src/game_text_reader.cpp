@@ -3,11 +3,15 @@
 
 #include "control_hints.h"
 #include "controller_text.h"
+#include "covered_message.h"
 #include "descriptions.h"
+#include "dialog_answer.h"
 #include "dialogue_voice.h"
 #include "focus_tracker.h"
 #include "interaction_reader.h"
 #include "localization.h"
+#include "menu_actions.h"
+#include "menu_cursor_service.h"
 #include "native_controller_help.h"
 #include "generated/panel_widgets.h"
 #include "native_ui.h"
@@ -58,6 +62,7 @@ uint64_t g_lastPoll = 0;
 UiText::Reader g_reader, g_areaReader;
 UiNotifications::Reader g_notices;
 DialogueVoice::HeldLines g_heldLines;
+CoveredMessage::Watch g_shopMessage;
 
 void Reset() {
 	if (g_ownedFocus || g_interactionFocus) ScreenReader::Stop();
@@ -65,6 +70,7 @@ void Reset() {
 	g_areaReader.Reset();
 	g_notices.Reset();
 	g_heldLines.Closed();
+	g_shopMessage.Reset();
 	InteractionReader::Reset();
 	TabReader::Reset();
 	g_interactionFocus = false;
@@ -147,6 +153,22 @@ void SpeakDialogue(const D2RL::PluginContext* context, const UiText::Readout& re
 	Speak(context, readout, announcement, interrupt);
 }
 
+// The box a shop refuses in, while the cursor is on the goods.
+void WatchShop(const D2RL::PluginContext* context, bool covered, const UiText::Snapshot& box, uint64_t now) {
+	switch (g_shopMessage.Update(covered, CoveredMessage::Words(box), MenuActions::LastClick(), now)) {
+	case CoveredMessage::Watch::News::None: return;
+	case CoveredMessage::Watch::News::Said:
+		AsyncLog::InfoF(context, "[text] beside the shop -> \"%s\"", g_shopMessage.Shown().c_str());
+		ScreenReader::Speak(g_shopMessage.Shown(), true);
+		return;
+	case CoveredMessage::Watch::News::Closed:
+		// The shop has the player again: what the cursor is on says so.
+		AsyncLog::Info(context, "[text] the box beside the shop closed: the cursor's place is named again");
+		InteractionReader::NameAgain();
+		MenuCursorService::NameAgain(now);
+	}
+}
+
 // The first time an area with hand-written words is entered, how to hear them
 // (a tester, 2026-10-16), after its name.
 void AreaHint(const D2RL::PluginContext* context, std::string_view area) {
@@ -227,6 +249,9 @@ bool Tick(const D2RL::PluginContext* context) {
 	std::vector<UiNotifications::Delivery> deliveries;
 	int best = -1;
 	bool dialogueOpen = false;
+	const bool shopFocus = focus.widget && NativeWidgets::ReadName(focus.panel) != DialogAnswer::Choices
+		&& std::ranges::find(PanelState::OpenPanels(), CoveredMessage::Shop) != PanelState::OpenPanels().end();
+	UiText::Snapshot shopBox;
 	auto panels = NativeUi::Panels();
 	if (focus.panel && std::find(panels.begin(), panels.end(), focus.panel) == panels.end()) panels.push_back(focus.panel);
 	for (uintptr_t panel : panels) {
@@ -234,6 +259,9 @@ bool Tick(const D2RL::PluginContext* context) {
 		if (type.surface == Surface::Target) continue; // shared interaction reader, passive HUD target
 		if (!NativeUi::Visible(panel) || (type.surface == Surface::Other && panel != focus.panel)) continue;
 		dialogueOpen = dialogueOpen || type.surface == Surface::Narrative;
+		if (type.surface == Surface::Menu && NativeWidgets::ReadName(panel) == DialogAnswer::Choices) {
+			shopBox = NativeUi::Snapshot(panel, 0);
+		}
 		// The interaction reader owns this archetype. Avoid a full panel walk that
 		// this loop would immediately discard; keep explicit diagnostic dumps.
 		if (!dump && nativeControlFocus && type.surface == Surface::Other) continue;
@@ -286,6 +314,7 @@ bool Tick(const D2RL::PluginContext* context) {
 		}
 	}
 	if (!dialogueOpen) g_heldLines.Closed();
+	WatchShop(context, shopFocus, shopBox, now);
 	TradeService::NamePrompt(active);
 	const bool owns = !active.Empty();
 	// The tab is detected BEFORE the window behind it is read. A tab change is
@@ -338,7 +367,8 @@ bool Tick(const D2RL::PluginContext* context) {
 		SpeechPriority::Say(SpeechPriority::Kind::GameNotices, text);
 	}
 	if (g_repeat.exchange(false)) {
-		const auto phrase = owns ? g_reader.Repeat() : !InteractionReader::Repeat().empty() ? InteractionReader::Repeat()
+		const auto phrase = shopFocus && !g_shopMessage.Shown().empty() ? g_shopMessage.Shown() : owns ? g_reader.Repeat()
+			: !InteractionReader::Repeat().empty() ? InteractionReader::Repeat()
 			: !g_notices.Repeat().empty() ? g_notices.Repeat() : g_areaReader.Repeat();
 		if (!phrase.empty()) ScreenReader::Speak(phrase, true);
 	}

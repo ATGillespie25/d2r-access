@@ -689,9 +689,9 @@ first look, says the terrain is unavailable.
 
 ## Found on the way
 
-- `TabHighlight::Tick` builds an empty focus (`NativeUi::Focus()`) where it
-  means `NativeUi::CurrentFocus()`, so it has never run (`src/tab_highlight.cpp:20`).
-  Not changed here: it is the controller's reader.
+- `TabHighlight::Tick` built an empty focus where it meant `NativeUi::CurrentFocus()`, so it never
+  ran. Fixed 2026-12-29. It speaks only out of a game, and leaves out a tab the cursor has just named
+  (`SaidOnce`). Not tried live.
 - A compare key was lost about two times in three: a posted left-stick push
   was dropped by the next poll, 11 ms later, and its reader looks every 33 ms.
   A posted push is now kept for 150 ms.

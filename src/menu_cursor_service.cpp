@@ -387,13 +387,15 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	if (now < g_titleUntil) { g_refreshAt = g_titleUntil; return; }
 	g_entered = entering;
 	if (entering && changed) g_moved = false;
-	const bool again = place == g_place || (back.widget && place.widget == back.widget);
+	using SaidOnce::Arrival;
+	const auto arrival = back.widget && place.widget == back.widget ? Arrival::Returned : entering ? Arrival::Entered : Arrival::Step;
+	const auto* entry = EntryOf(place.widget);
+	const bool named = entry && SaidOnce::Named(arrival, ScreenReader::LastAnswer(), Name(*entry, place), now);
 	// The readers say a place once. One come back to, or where an item was taken or put, is said
 	// again, with the value a dropdown left or the slot as it stands now.
-	if (again) FocusTracker::Reannounce();
+	if (!named && (place == g_place || arrival == Arrival::Returned)) FocusTracker::Reannounce();
 	(void)Land(context, now, place);
-	// The game's own focus was there already, and its reader named the place before the cursor came.
-	if (entering && SaidOnce::Covers(ScreenReader::LastAnswer(), g_toSay, now)) {
+	if (named) {
 		g_landedAt = 0;
 		g_toSay.clear();
 	}
@@ -544,6 +546,13 @@ void SayAgain(const D2RL::PluginContext* context, uint64_t now) {
 	GameTextReader::RequestRepeat();
 	// A reader with nothing to say again leaves the place to be named here.
 	if (const auto* entry = g_engaged ? EntryOf(g_place.widget) : nullptr) Expect(now, Name(*entry, g_place));
+}
+
+void NameAgain(uint64_t now) {
+	const auto* entry = g_engaged ? EntryOf(g_place.widget) : nullptr;
+	if (!entry) return;
+	g_said.clear();
+	Expect(now, Name(*entry, g_place));
 }
 
 void NameIfSilent(const D2RL::PluginContext* context, uint64_t now) {

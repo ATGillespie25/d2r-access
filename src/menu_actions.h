@@ -14,6 +14,8 @@
 namespace D2RAccess::MenuActions {
 // The mouse button stays down as long as the key that asked for it, 0 being the button's own, A or D.
 void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button, int key = 0);
+// When the last of those came, 0 before the first.
+uint64_t LastClick();
 // A click on something else of the menu, after which the pointer goes back to the cursor's place.
 void ClickWidget(const D2RL::PluginContext* context, uint64_t now, uintptr_t widget, uint64_t selection, const char* what);
 void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta);

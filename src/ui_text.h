@@ -62,6 +62,8 @@ public:
 	Announcement Update(const Readout& readout, uint64_t now, uint64_t settleMs = 80);
 	void Reset();
 	std::string Repeat() const;
+	// The focus is said again, without the panel around it, the next time it is read.
+	void ForgetFocus();
 private:
 	Readout candidate_, spoken_;
 	uint64_t candidateSince_ = 0;

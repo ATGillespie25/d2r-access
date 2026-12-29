@@ -401,6 +401,9 @@ for anything but the target, buffs renewing.
 - A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`.
 - Moving focus cuts in and speaks only what changed. A changed value speaks alone.
 - Two readers that find the same name at once say it once (`SaidOnce`): the first to come has it, the second adds only what is new.
+- Coming back to a place as what covered it closes names it once, whoever is first (`SaidOnce::Named`).
+- A shop's answer in the box beside it ("You do not have enough gold for that") cuts in while the cursor stays on the goods.
+  When the box closes, the place the cursor is on is named again.
 - Confirmations: the question once, then the button the cursor is on by the text on it. With a pad, the question and its two buttons.
 - Items: quality, name, unmet requirements, comparison. The rest by line, on request.
 - Quests: the objective's new text only.

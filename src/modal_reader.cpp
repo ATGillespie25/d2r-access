@@ -83,7 +83,9 @@ void PassTitle(const D2RL::PluginContext* context, uint64_t now) {
 // HelpButtonPanel is the "Help (H)" label that comes back whenever a menu closes in mouse mode.
 // SkillSelect is the list of skills: the hand and the skill under the cursor say it (skill_list_hand.h), not
 // the numbers on its icons and the F keys ("1, 1, Press F1-F8 to bind a skill", 2026-12-27).
-constexpr std::string_view OwnReaders[] = {"SkillsTreePanel", "HelpButtonPanel", "SkillSelect"};
+// A waypoint's acts and places are the focus's: read here they were the whole panel in one breath, "Waypoint, Close,
+// Rogue Encampment, ..." (2026-12-27).
+constexpr std::string_view OwnReaders[] = {"SkillsTreePanel", "HelpButtonPanel", "SkillSelect", "WaypointsPanelExpansion", "WaypointsPanelOriginal"};
 
 // The game's news and links over the main menu; a tester who owns the expansion asked to silence it (2026-10-20).
 constexpr std::string_view MenuLinksPanel = "MainMenuLinks";
@@ -91,7 +93,7 @@ std::atomic<bool> g_menuNews{true};
 
 // Screens that fill their boxes after they open while their one button holds the
 // focus: read here, not left to the focus reader, and polled like the title prompt
-// until the box filled last has its text. Each sentence's boxes are joined by spaces.
+// until the box filled last has its text. Each sentence's boxes are joined by spaces. The button is the focus reader's.
 struct SelfReadScreen {
 	std::string_view panel;
 	std::string_view filledLast;
@@ -99,11 +101,11 @@ struct SelfReadScreen {
 };
 const SelfReadScreen SelfReadScreens[] = {
 	// YouDiedModalHD.json: "You have died / Press <button> to continue." and "Death takes its toll of N Gold".
-	{"YouDiedModal", "MainText", {{"MainText"}, {"SubText"}, {"ContinueButton"}}},
+	{"YouDiedModal", "MainText", {{"MainText"}, {"SubText"}}},
 	// EndScreenPanelHD.json, after the last boss: "Congratulations! Tank Will Henceforth Be Known
 	// As Slayer Tank" (a tester, 2026-10-30). The expansion's evens out four boxes, no Vanquished.
-	{"EndScreenPanel", "Title", {{"Congratulations"}, {"Vanquished"}, {"Name", "Henceforth", "Title"}, {"Ok"}}},
-	{"EndScreenPanelExpansion", "Title", {{"Congratulations"}, {"Name", "Henceforth", "Title"}, {"Ok"}}},
+	{"EndScreenPanel", "Title", {{"Congratulations"}, {"Vanquished"}, {"Name", "Henceforth", "Title"}}},
+	{"EndScreenPanelExpansion", "Title", {{"Congratulations"}, {"Name", "Henceforth", "Title"}}},
 };
 bool g_selfReadSpoken = false;
 uint64_t g_selfReadPolled = 0;
@@ -142,7 +144,8 @@ void PollSelfRead(const D2RL::PluginContext* context, const SelfReadScreen& scre
 	}
 	g_selfReadSpoken = true;
 	AsyncLog::InfoF(context, "[modal] %s -> \"%s\"", std::string(screen.panel).c_str(), text.c_str());
-	ScreenReader::Speak(text, true);
+	// The button that has the focus is named within the next updates, and cut this off after 29 ms (2026-12-27).
+	ScreenReader::Urge(text, now + DialogAnswer::QuestionHoldMs);
 }
 
 // Deleting a character takes A held while the modal counts down on screen (a tester,
@@ -169,7 +172,7 @@ void PollDeleteHold(const D2RL::PluginContext* context) {
 	if (!g_deleteHeldSince) g_deleteHeldSince = now;
 	const uintptr_t panel = NativeWidgets::FindPanel(DeletePanel);
 	if (const uintptr_t confirm = panel ? NativeWidgets::FindChild(panel, DeleteConfirm) : 0) {
-		if (std::string face = NativeWidgets::ReadText(confirm); face != g_deleteFace) {
+		if (std::string face = NativeUi::ButtonCaption(confirm); face != g_deleteFace) {
 			AsyncLog::InfoF(context, "[modal] delete: Confirm reads \"%s\" after %llu ms held", face.c_str(),
 				static_cast<unsigned long long>(now - g_deleteHeldSince));
 			g_deleteFace = std::move(face);

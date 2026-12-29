@@ -40,6 +40,14 @@ constexpr bool Covers(std::string_view said, uint64_t at, std::string_view name,
 }
 inline bool Covers(const Answer& last, std::string_view name, uint64_t now) { return Covers(last.text, last.at, name, now); }
 
+// How the cursor came to a place: by a step of the player's, as the menu it is in opened, or back to it as what covered
+// it closed. The game's focus can be there first in the last two, and its reader has named the place already: the
+// Chronicle's button, and the character under the exit question, were said twice (2026-12-27).
+enum class Arrival : uint8_t { Step, Entered, Returned };
+inline bool Named(Arrival arrival, const Answer& last, std::string_view name, uint64_t now) {
+	return arrival != Arrival::Step && Covers(last, name, now);
+}
+
 // A tooltip without the heading that only repeats the control's name: "Hardcore", then what it means.
 constexpr std::string_view WithoutHeading(std::string_view tooltip, std::string_view name) {
 	if (name.empty() || !tooltip.starts_with(name)) return tooltip;

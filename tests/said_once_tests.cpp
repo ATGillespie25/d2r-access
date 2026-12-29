@@ -14,6 +14,13 @@ int main() {
 	Check(Covers("Druid", 1000, "Druid", 1000) && Covers("Druid", 1000, "Druid", 1000 + WindowMs), "said just now, it is left out");
 	Check(!Covers("Druid", 1000, "Druid", 1001 + WindowMs), "a while later it is news again");
 	Check(!Covers("", 0, "Druid", 100) && !Covers("Druid", 1000, "Paladin", 1000), "nothing said, or another name, covers nothing");
+	const Answer said{"trialsorc, Level 3 Sorceress", 1000};
+	const char* row = "trialsorc. Level 3 Sorceress";
+	Check(Named(Arrival::Returned, said, row, 1120), "a box closing over a place already named does not name it again");
+	Check(Named(Arrival::Entered, said, row, 1120), "nor does the menu opening on it");
+	Check(!Named(Arrival::Step, said, row, 1120), "a step of the player's always names its place");
+	Check(!Named(Arrival::Returned, said, "Create", 1120) && !Named(Arrival::Returned, said, row, 1001 + WindowMs),
+		"nor is a place left out that nobody named, or that was named a while ago");
 	Check(WithoutHeading("Hardcore\r\n\r\nIf a hardcore character dies", "Hardcore") == "If a hardcore character dies", "a tooltip loses the heading that repeats the name");
 	Check(WithoutHeading("Hardcore characters die", "Hardcore") == "Hardcore characters die", "a sentence that begins with it stays whole");
 	Check(WithoutHeading("Learn More", "Shop") == "Learn More" && WithoutHeading("Shop", "Shop").empty(), "another text stays, a mere repeat goes");

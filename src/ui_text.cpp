@@ -269,6 +269,12 @@ void Reader::Reset() {
 	pending_ = false;
 }
 
+void Reader::ForgetFocus() {
+	spoken_.option.clear();
+	spoken_.focusKey.clear();
+	spoken_.coordinates.clear();
+}
+
 std::string Reader::Repeat() const {
 	std::string phrase = spoken_.body;
 	Append(phrase, spoken_.option);
