@@ -204,8 +204,8 @@ before falling back to `ControlState`. Confirmed live by the user, 2026-10-31.
 
 The user, in the main menu's Videos list (`CinematicsModal`): "Ver vídeos clásicos" said no state,
 and videos not unlocked yet did not say so. A cataloged panel took a checkbox's state from
-`Settings.json` only (`ControlState`), which has no key for `LegacyCheckbox`, and marked a control
-unavailable only by `DisabledWhenRules`. Now, in `focus_tracker.cpp` `Announce`:
+`Settings.json` only (`ControlState`), which has no key for `LegacyCheckbox`, and never asked the game
+whether a control was disabled. Now, in `focus_tracker.cpp` `Announce`:
 - A `ToggleButtonWidget` with no tracked state reads the widget (`NativeUi::Toggled`, the getter
   at +0xB88 the native fallback already used) and says checked or unchecked; while it stays focused
   a change is said alone (`[focus] <id> -> "<state>"`).
@@ -220,8 +220,7 @@ game draws) and dropdowns (`NativeUi::DropdownText`), on arrival and one update 
 message (`[value] <id> -> "<state>" (widget, ...)`). Each reader checks the widget's class and its
 build check, so anything unreadable falls back to `ControlState` (`Settings.json` plus the last
 left/right), logged `(settings, ...)`. A dropdown's change keeps the popup's row, which is exact;
-sliders keep their handle's position. `ControlState` is still updated, since `DisabledWhenRules`
-read it. **Unverified live** in the Options panels.
+sliders keep their handle's position. `ControlState` is still updated, as the fallback. **Unverified live** in the Options panels.
 
 **Locked videos, a dropdown's rows, the values' names (2026-11-01, the user's test).**
 - A locked video is an *enabled* widget: the +0x50 flag stayed 1. A one-off comparison of the

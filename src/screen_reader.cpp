@@ -56,8 +56,8 @@ struct PrismApi {
 };
 
 // Everything PRISM-related is touched only by the speech thread: a speak
-// request to NVDA is a synchronous call, and slow UI ticks of 300-800 ms were
-// put down to it (2026-09-15). The call itself is timed by SpeakTimed.
+// request is a synchronous call, and a reader that hangs must not hang the game.
+// SpeakTimed times it: a fraction of a millisecond with NVDA (docs/engine-facts.md).
 struct State {
 	HMODULE       library = nullptr;
 	PrismApi      api {};

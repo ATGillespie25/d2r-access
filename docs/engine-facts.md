@@ -30,7 +30,7 @@ What is known about Diablo II: Resurrected, D2RLoader, the PluginSDK and PRISM t
 
 ### Widgets through the SDK
 
-- **Older notes are out of date here.** The log and `CLAUDE.md` say the SDK can't read text, focus, visibility or enabled state. SDK 0.4.0 has `getText`, `getInputText`, `getWidgetState` (visible, enabled, focused), `getWidgetScreenRect`, `getToggleState`, `getSliderValue`, `getDropdownSelection` and `focusWidget` (`widgets.h`). `src/` reads native memory instead. Whether `focused` follows the **controller** is untested; the header says "keyboard focus".
+- **Older notes are out of date here.** Upstream's log says the SDK can't read text, focus, visibility or enabled state. SDK 0.4.0 has `getText`, `getInputText`, `getWidgetState` (visible, enabled, focused), `getWidgetScreenRect`, `getToggleState`, `getSliderValue`, `getDropdownSelection` and `focusWidget` (`widgets.h`). `src/` reads native memory instead. Whether `focused` follows the **controller** is untested; the header says "keyboard focus".
 - There is still no way to list a widget's children, so you need a name or the native tree.
 - A `WidgetHandle` is a name path the plugin owns, not a pointer. It survives the panel closing and reopening. The limit is 16,384 handles per plugin, 256 before loader 1.4.0 (`widgets.h`).
 - Each `findWidget` or `getWidgetRect` walks the tree again, up to about 50 ms; re-reading a hundred rectangles froze the UI for a second (log table). Cache handles and re-read rectangles only near the focus.
@@ -49,7 +49,7 @@ What is known about Diablo II: Resurrected, D2RLoader, the PluginSDK and PRISM t
 - There is no per-frame callback. `runOnUiThread` that queues itself again is the pump (`src/ui_thread_pump.cpp`, `threads.h`). A failure code from it during startup is normal; retry.
 - All widget calls belong on the UI thread. Item changes belong on the game thread, through `runOnGameThread`.
 - **`runOnGameThread` returns Unavailable on a guest in a TCP/IP game** (`threads.h`), so nothing a guest needs can depend on it.
-- PRISM's `speak` is a synchronous call and a fast one: median 0.2 ms, longest 0.6 ms over 25 calls (MEASURED, NVDA, main menu, 2026-12-27).
+- PRISM's `speak` is a synchronous call and a fast one: median 0.1 to 0.4 ms, longest 1.7 ms (MEASURED, NVDA, a whole session in batches of 25 calls, 2026-12-28).
   Upstream's 300 to 800 ms came from a log of slow game ticks, not from timing it, and was wrong. Speech keeps a thread of its own, since a
   screen reader that hangs must not hang the game; `Speak` only queues.
 - Game pointers are good for the current read only. Copy through `src/native_memory.cpp`, which catches faults.

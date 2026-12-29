@@ -56,7 +56,6 @@ using FocusIndicator::WidgetId;
 using WidgetValues::DropdownWidgetType;
 using WidgetValues::LiveWidget;
 using WidgetValues::NativeState;
-using WidgetValues::ProbeValueChildren;
 using WidgetValues::SliderPercent;
 using WidgetValues::SliderText;
 using WidgetValues::SliderWidgetType;
@@ -106,19 +105,6 @@ struct PendingValue {
 constexpr const char* MessageAnnouncedTypes[] = { "HDCharacterSelectorWidget" };
 constexpr const char* TextInputWidgetType = "InputTextBoxWidget";
 
-// Controls the game disables depending on another control's state. The SDK
-// cannot read the enabled flag, so the dependency observed in the game is
-// recorded here (indices refer to the controlling widget's `states`).
-struct DisabledWhen {
-	const char* panel;
-	const char* widget;
-	const char* controller; // widget in the same panel whose state decides
-	int         controllerIndex;
-};
-constexpr DisabledWhen DisabledWhenRules[] = {
-	{ "VideoOptionsPanel", "ScreenResolution", "WindowMode", 1 }, // resolution is fixed in Fullscreen
-};
-
 std::optional<Widgets::Rect> g_lastIndicator;
 unsigned long long           g_missSince   = 0;     // first tick the indicator matched nothing (0: matched)
 bool                         g_missRetried = false; // the full re-read for this miss already happened
@@ -142,15 +128,6 @@ std::string                  g_lastNativeValue;
 uintptr_t                    g_lastNativeFallbackFocus = 0;
 unsigned long long           g_lastNativeFallbackPoll = 0;
 PendingValue                 g_pendingValue; // read on the next UI tick, after the layout updated
-
-const Generated::WidgetEntry* FindWidget(const Generated::PanelWidgets& catalog, const char* name) {
-	for (uint32_t i = 0; i < catalog.count; ++i) {
-		if (std::strcmp(catalog.widgets[i].name, name) == 0) {
-			return &catalog.widgets[i];
-		}
-	}
-	return nullptr;
-}
 
 double ElapsedMs(LARGE_INTEGER start) {
 	static LARGE_INTEGER frequency = [] { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return f; }();
@@ -283,18 +260,9 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 		phrase += ", ";
 		phrase += state;
 	}
-	bool unavailable = false;
-	for (const DisabledWhen& rule : DisabledWhenRules) {
-		if (std::strcmp(rule.panel, match.panel->panel) != 0 || std::strcmp(rule.widget, match.widget->name) != 0) {
-			continue;
-		}
-		const Generated::WidgetEntry* controller = FindWidget(*match.panel, rule.controller);
-		if (controller != nullptr && ControlState::Index(*controller, WidgetId(*match.panel, *controller)) == rule.controllerIndex) {
-			unavailable = true;
-		}
-	}
 	// A control the game itself disabled (a video not unlocked yet in the Videos list).
-	if (!unavailable && nativeWidget != 0) {
+	bool unavailable = false;
+	if (nativeWidget != 0) {
 		const NativeMemory::ReadScope scope;
 		unavailable = NativeUi::Enabled(nativeWidget) == false || NativeUi::ButtonDisabled(nativeWidget) == true;
 	}
@@ -378,11 +346,7 @@ void Tick(const D2RL::PluginContext* context) {
 				source = "settings";
 			}
 			D2RAccess::AsyncLog::InfoF(context, "[value] %s -> \"%s\" (%s, last input %d)", id.c_str(), state.c_str(), source, static_cast<int>(InputDirection::LastHorizontal(1000)));
-			if (!state.empty()) {
-				ScreenReader::Speak(state, true);
-			} else {
-				ProbeValueChildren(context, *pending.panel, *pending.widget);
-			}
+			if (!state.empty()) ScreenReader::Speak(state, true);
 		}
 	}
 
