@@ -17,6 +17,7 @@
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace D2RAccess::Play {
 using EntityRadar::Entity;
@@ -59,6 +60,18 @@ bool Look(const Lifecycle& state, Scene& scene, bool exits, bool wholeLevel, con
 		for (auto& entity : scene.entities) ZoneTransitions::MoveToCrossing(entity, crossings);
 	}
 	return true;
+}
+
+std::optional<Scene> Round(const Scene& scene, const Entity& enemy) {
+	auto shut = LevelMemory::Shut(scene.world);
+	if (shut.empty()) return std::nullopt;
+	const auto own = WalkObstacles::Footprint(scene.world, enemy.position);
+	std::erase_if(shut, [&](const auto& cell) { return std::ranges::find(own, cell) != own.end(); });
+	if (shut.empty()) return std::nullopt;
+	std::optional<Scene> round = scene;
+	WalkObstacles::Stamp(round->world, shut);
+	round->grid = Navigation::Build(round->world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+	return Steps(round->grid, enemy.position, Margin(enemy)) >= 0 ? std::move(round) : std::nullopt;
 }
 
 // What `scene` shows of a thing followed; the ground's items are read only for one of them.

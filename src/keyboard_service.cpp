@@ -6,7 +6,6 @@
 #include "body_state.h"
 #include "combat_service.h"
 #include "direction_frame.h"
-#include "free_probe.h"
 #include "game_session.h"
 #include "game_text_reader.h"
 #include "ground_items.h"
@@ -40,7 +39,6 @@
 #include "native_value_controls.h"
 #include "native_weapon_set.h"
 #include "native_widgets.h"
-#include "order_turn.h"
 #include "pad_watch.h"
 #include "panel_state.h"
 #include "play_reach.h"
@@ -100,7 +98,7 @@ std::atomic<bool> g_skillList{false};
 constexpr std::string_view SkillList = "SkillSelect"; // one panel for both hands
 
 int g_revision = 0;
-OrderTurn::Turn g_turn;     // an order waiting for the skill key tapped before it
+WaitingOrder g_waiting;
 
 // ---- the arrows ----
 
@@ -162,15 +160,18 @@ void SwapAnswer(const D2RL::PluginContext* context, uint64_t now) {
 
 // ---- the orders ----
 
-void DropOrder(const char* reason) {
-	if (const Command dropped = g_turn.Drop(); dropped != Command::None) ScreenReader::Withhold(OrderTurn::Name(dropped), "order", reason);
+// An order that waited is not to be carried out any more.
+void Dropped(const WaitingOrder::Order& order, const char* reason) {
+	if (order.behind == WaitingOrder::Behind::Cast) ScreenReader::Withhold(Play::OrderName(order.command), "order", reason);
+	else if (order) WayOut::Dropped(reason);
 }
 
-// The command to carry out now: one that comes after a tap still to be cast waits for that.
+// The command to carry out now: one that comes after a tap still to be cast waits for that. `later`: a skill key or one
+// that walks was pressed.
 Command InTurn(Command pressed, bool later, uint64_t now) {
 	const auto tap = SkillKeyService::Pending();
-	const auto turn = g_turn.Look(pressed, {.ms = now, .uncast = tap.any, .walks = tap.walks, .tapped = tap.pressed, .later = later});
-	if (turn.replaced != Command::None) ScreenReader::Withhold(OrderTurn::Name(turn.replaced), "order", "replaced");
+	const auto turn = g_waiting.Look(pressed, {.ms = now, .uncast = tap.any, .walks = tap.walks, .tapped = tap.pressed, .later = later});
+	Dropped(turn.replaced, pressed == Command::Stop ? "stopped" : "replaced");
 	if (turn.drops) {
 		SkillKeyService::Drop("replaced");
 		// Its walk up too: nobody would end a fight whose key was dropped.
@@ -178,8 +179,8 @@ Command InTurn(Command pressed, bool later, uint64_t now) {
 		TargetService::NameNext();
 	}
 	if (turn.waited) TargetService::NameAfterFight();
-	if (pressed != Command::None && g_turn.Waiting() == pressed)
-		AsyncLog::InfoF(g_context, "[keyboard] %s: after the skill key before it", OrderTurn::Name(pressed));
+	if (Play::IsOrder(pressed) && OrderWaits())
+		AsyncLog::InfoF(g_context, "[keyboard] %s: after the skill key before it", Play::OrderName(pressed));
 	return turn.command;
 }
 
@@ -317,7 +318,6 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	SettingsMenu::Register(context);
 	TargetService::Register(context);
 	(void)NativeActions::Initialize(context, nativeHooks);
-	if (nativeHooks) FreeProbe::Register(context);
 	if (nativeHooks) (void)NativeSort::Initialize(context);
 	if (nativeHooks) (void)NativeSwap::Initialize(context);
 	if (nativeHooks) (void)NativePadApproach::Initialize(context);
@@ -409,7 +409,7 @@ void Tick(const D2RL::PluginContext* context) {
 		TargetService::Log("another level or game");
 		CombatService::Clear();
 		SkillKeyService::Drop("stale");
-		DropOrder("stale");
+		Dropped(g_waiting.Leave(), "stale");
 		MovementService::EnterLevel();
 	}
 	const bool typing = TypingGuard::Active();
@@ -426,8 +426,8 @@ void Tick(const D2RL::PluginContext* context) {
 		// without a word, and without a stop the menu did not ask for.
 		SkillKeyService::Rest(state, g_requests, now);
 		(void)WayOut::Tick(state, false, now);
-		DropOrder("player took over");
-		if (OrderTurn::IsOrder(command)) ScreenReader::Withhold(OrderTurn::Name(command), "order", "player took over");
+		Dropped(g_waiting.Leave(), "player took over");
+		if (Play::IsOrder(command)) ScreenReader::Withhold(Play::OrderName(command), "order", "player took over");
 		if (MovementService::Underway()) {
 			ActWatch::Cancel("player took over");
 			MovementService::End("not in play", false);
@@ -446,11 +446,10 @@ void Tick(const D2RL::PluginContext* context) {
 	JumpService::Run(state, command);
 	SkillKeyService::Tick(state, g_requests, DirectionFrame::Heading(arrows), now);
 	KillNotice::Tick(state, now);
-	const bool waited = g_turn.Waiting() != Command::None || WayOut::Waits();
+	const bool waited = g_waiting.What() != WaitingOrder::Behind::Nothing;
 	const bool later = SkillKeyService::TookPress() | SteerService::TookPress();
 	command = InTurn(command, later, now);
-	if (later || OrderTurn::IsOrder(command)) WayOut::Drop(command == Command::Stop ? "stopped" : "replaced");
-	if (OrderTurn::IsOrder(command) && command != Command::Stop && Dead()) {
+	if (Play::IsOrder(command) && command != Command::Stop && Dead()) {
 		ScreenReader::Speak(Strings::Current().unavailable, true);
 		command = Command::None;
 	}
@@ -480,15 +479,12 @@ void Tick(const D2RL::PluginContext* context) {
 	SteerService::Take(state, SkillKeyService::Busy(), now);
 	MovementService::WalkOn(state, now);
 	const bool free = !SkillKeyService::Busy();
-	FreeProbe::Tick(!free, now);
 	if (!MovementService::Due(now, free && CombatService::Waits())) return;
 	switch (MovementService::CurrentMode()) {
 	case Mode::Walk:
 	case Mode::Interact:
 	case Mode::Explore:
 	case Mode::Retreat: (void)MovementService::Walk(state, now); break;
-	// The enemy has come into view: from there on the blow finds its own way.
-	case Mode::Approach: if (const auto enemy = MovementService::Walk(state, now)) CombatService::Strike(*enemy, false, true, now); break;
 	case Mode::Fight:
 		// The act key's blow is of the left hand's own skill.
 		if (!CombatService::StrikingOwn() || !SkillKeyService::Owes(Hand::Left)) CombatService::Fight(context, state, free, now);
@@ -499,7 +495,8 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 bool Playing() { return g_playing.load(); }
-bool OrderWaits() { return g_turn.Waiting() != Command::None; }
+bool OrderWaits() { return g_waiting.What() == WaitingOrder::Behind::Cast; }
+WaitingOrder& Waiting() { return g_waiting; }
 bool SkillListOpen() { return g_skillList.load(); }
 bool SettingsOpen() { return SettingsMenu::IsOpen(); }
 void Post(Command command) { g_requests.Post(command); }
@@ -519,8 +516,7 @@ void CancelAfterFault() noexcept {
 	g_sort = g_fill = false;
 	g_swapAsked = 0;
 	WalkOrders::Overtaken();
-	(void)g_turn.Drop();
-	WayOut::Reset();
+	(void)g_waiting.Drop();
 	TargetService::Reset();
 	JumpService::Reset();
 	CombatService::Clear();
@@ -556,8 +552,7 @@ void Unregister() {
 	SettingsMenu::Reset();
 	KeyboardConsole::Reset();
 	g_revision = 0;
-	(void)g_turn.Drop();
-	WayOut::Reset();
+	(void)g_waiting.Drop();
 	WalkOrders::Overtaken();
 	g_playing = g_loading = g_skillList = false;
 }

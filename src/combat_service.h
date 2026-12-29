@@ -31,21 +31,21 @@ void BeginFight(const Lifecycle& state, NativeActions::Hand hand, const Manner& 
 void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free, uint64_t now);
 // The last look had an order to give and the character was not free for it: the next look is wanted once that is so.
 bool Waits();
-void Attend(bool casting, uint64_t now); // every update, as MovementService::Attend
 // The key came up. May be told so again.
 void Release(uint64_t now);
 
-// One blow of the left hand's own skill at `enemy`: walked up to first, or with `inPlace` struck at from
-// where the character stands. A skill that is no attack is cast once, at that target or not at all.
-// `named`: the player has just heard its name. Goes on by Fight, and ends by itself.
-void Strike(const EntityRadar::Entity& enemy, bool inPlace, bool named, uint64_t now);
+// One blow of the left hand's own skill at `enemy`: walked up to first, however far when it is not `inView`, or with
+// `inPlace` struck at from where the character stands. A skill that is no attack is cast once, at that target or not at all.
+// Goes on by Fight, and ends by itself.
+void Strike(const Lifecycle& state, const EntityRadar::Entity& enemy, bool inPlace, bool inView, uint64_t now);
 // One blow is on its way, walking up included: an arrow pressed ends it. One struck in place walks nowhere.
 bool WalkingUp();
 // The fight or the blow under way is still walking up to its enemy, and whether that is the enemy chosen now, if one is.
 bool WalksUp();
 bool AtChosen();
-// One blow is on its way; the other, whether it is Strike's.
+// One blow is on its way; the second, whether its enemy was not in view yet; the third, whether it was, and the blow is Strike's.
 bool Striking();
+bool WalkingFar();
 bool StrikingOwn();
 // How many blows and casts the game was given from here.
 uint64_t Strikes();

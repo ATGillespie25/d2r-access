@@ -86,8 +86,7 @@ public:
 	virtual uint64_t CastMs() = 0;  // how long the cast or blow given last takes, 0 when that is not known
 	virtual uint64_t SentAt() = 0;  // and when it went out
 	virtual void Counted() = 0;     // a press has cast
-	virtual unsigned Refusals() = 0; // how many times the player heard "Refused" for a cast that did not show
-	virtual bool TakeStill() = 0;    // the same of a hop, once
+	virtual unsigned Refusals() = 0; // how many times the player heard "Refused" for a cast that did not show, or that a hop moved them nowhere
 	virtual bool GaveBack() = 0;     // a key that walks has given the character back
 	virtual void Say(Word word, int skill) = 0;
 	virtual void SayLost(Hand hand, int skill, int holds) = 0; // `hand` was not given `skill` back, and goes on with `holds`
@@ -140,7 +139,7 @@ private:
 		bool cast = false;    // its first cast is out
 		bool turned = false;  // a direction went with it, and none is held any more
 		uint64_t since = 0, next = 0;
-		unsigned refusals = 0;
+		unsigned refusals = 0; // Game::Refusals before its first cast
 		int given = 0;             // casts and blows so far
 		uint64_t sent = 0, dry = 0; // when the last went out, and how long the character has only stood since one went unseen
 	};
@@ -165,7 +164,7 @@ private:
 	bool LostItsWay() const;
 	bool RunsDry();
 	void Give(Game& game, const Play::Requests& requests, bool first);
-	void GiveBack(Game& game, bool may);
+	void GiveBack(Game& game, bool may); // not before the last cast is over, whatever `may` says
 	void Step(Game& game, const Play::Requests& requests);
 
 	SkillCastPlan::Plan plan_;

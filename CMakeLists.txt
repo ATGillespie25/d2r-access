@@ -295,8 +295,6 @@ add_library(d2r-access SHARED
 	src/jump_service.cpp
 	src/act_service.cpp
 	src/body_state.cpp
-	src/native_free.cpp
-	src/free_probe.cpp
 	src/act_watch.cpp
 	src/act_outcome.cpp
 	src/walk_leg.cpp
@@ -786,6 +784,10 @@ if(BUILD_TESTING)
 	d2r_test(walk-leg-tests tests/walk_leg_tests.cpp src/walk_leg.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/beacon.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_route.cpp src/room_graph.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(walk-leg-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-leg COMMAND walk-leg-tests)
+	# Fights and walks whole, press by press, by the real services over a level in memory.
+	d2r_test(fight-walk-tests tests/fight_walk_tests.cpp src/act_service.cpp src/skill_aim.cpp src/teleport_aim.cpp src/combat_service.cpp src/movement_service.cpp src/steer_service.cpp src/walk_leg.cpp src/walk_orders.cpp src/play_scene.cpp src/target_service.cpp src/target_readout.cpp src/level_memory.cpp src/body_state.cpp src/play_requests.cpp src/current_target.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/steer_hold.cpp src/back_away.cpp src/blocked_step.cpp src/spoken_direction.cpp src/carried_walk.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp src/ground_items.cpp src/auto_walk.cpp src/beacon.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/pad_links.cpp src/room_graph.cpp src/walk_obstacles.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
+	target_link_libraries(fight-walk-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME fight-walk COMMAND fight-walk-tests)
 	d2r_test(walk-obstacles-tests tests/walk_obstacles_tests.cpp src/walk_obstacles.cpp src/radar_grid.cpp)
 	add_test(NAME walk-obstacles COMMAND walk-obstacles-tests)
 	d2r_test(route-legs-tests tests/route_legs_tests.cpp src/route_legs.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
@@ -825,9 +827,6 @@ if(BUILD_TESTING)
 	d2r_test(body-state-tests tests/body_state_tests.cpp src/body_state.cpp)
 	target_link_libraries(body-state-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME body-state COMMAND body-state-tests)
-	d2r_test(free-probe-tests tests/free_probe_tests.cpp)
-	target_link_libraries(free-probe-tests PRIVATE D2RLPlugin::D2RLPlugin)
-	add_test(NAME free-probe COMMAND free-probe-tests)
 	d2r_test(act-outcome-tests tests/act_outcome_tests.cpp src/act_outcome.cpp)
 	add_test(NAME act-outcome COMMAND act-outcome-tests)
 	d2r_test(progress-watch-tests tests/progress_watch_tests.cpp)
@@ -875,8 +874,9 @@ if(BUILD_TESTING)
 	# A way out D used is not used again until the level change has settled.
 	d2r_test(warp-guard-tests tests/warp_guard_tests.cpp)
 	add_test(NAME warp-guard COMMAND warp-guard-tests)
-	d2r_test(kept-press-tests tests/kept_press_tests.cpp)
-	add_test(NAME kept-press COMMAND kept-press-tests)
+	d2r_test(waiting-order-tests tests/waiting_order_tests.cpp)
+	target_link_libraries(waiting-order-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME waiting-order COMMAND waiting-order-tests)
 	d2r_test(menu-cursor-tests tests/menu_cursor_tests.cpp src/menu_cursor.cpp src/grid_jump.cpp)
 	add_test(NAME menu-cursor COMMAND menu-cursor-tests)
 	d2r_test(ui-canvas-tests tests/ui_canvas_tests.cpp)
@@ -926,9 +926,6 @@ if(BUILD_TESTING)
 	d2r_test(skill-press-tests tests/skill_press_tests.cpp src/skill_press.cpp src/hand_restore.cpp src/skill_cast_plan.cpp src/play_requests.cpp)
 	target_link_libraries(skill-press-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME skill-press COMMAND skill-press-tests)
-	d2r_test(order-turn-tests tests/order_turn_tests.cpp)
-	target_link_libraries(order-turn-tests PRIVATE D2RLPlugin::D2RLPlugin)
-	add_test(NAME order-turn COMMAND order-turn-tests)
 	d2r_test(click-modifiers-tests tests/click_modifiers_tests.cpp)
 	add_test(NAME click-modifiers COMMAND click-modifiers-tests)
 	d2r_test(missed-press-tests tests/missed_press_tests.cpp)
