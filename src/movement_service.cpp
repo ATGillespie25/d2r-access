@@ -121,6 +121,7 @@ void Sweep(const Lifecycle& state, uint64_t now) {
 	Radar::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	WayIn::Note(state, world, now);
+	WalkLeg::Watch(world, now);
 	LevelMemory::ExpireRefusals(world, now);
 	// The floor is remembered here too, twice a second in play: what the arrows
 	// walk past is known to a later walk.
@@ -358,10 +359,9 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		noWay();
 		return std::nullopt;
 	}
-	// The scanner keeps terrain reachability. A retreat must also steer round
-	// monsters standing on that route, using the same route finder on live collision.
-	const Progress progress = g_walk.Advance(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, g_border,
-		g_mode == Mode::Retreat ? Radar::Layer::Movement : Radar::Layer::Terrain, now);
+	// On the long way to an enemy whoever stands there is still found out by the stall, which says so: fight_walk_tests holds it to that.
+	const auto round = g_mode == Mode::Retreat ? WalkLeg::Round::Everyone : g_mode == Mode::Fight ? WalkLeg::Round::Nobody : WalkLeg::Round::Standing;
+	const Progress progress = g_walk.Advance(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, g_border, round, now);
 	if (progress != Progress::Unreadable) g_unreadSince = 0;
 	switch (progress) {
 	case Progress::Arrived:

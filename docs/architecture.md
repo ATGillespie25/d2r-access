@@ -300,6 +300,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `steer_hold` | What a held W or S keeps between updates: who has the character, what was said, what is owed, and when it resumes. Pure |
 | `back_away` | Where S goes, which enemies count, and what keeps the choice steady ([toward and away](back-away.md)). Pure |
 | `walk_leg` | The walk to a thing, a leg at a time, past the loaded floor too. There is one, `MovementService::Leg`, for the walks, the fights and W: whoever takes the character starts it |
+| `standing_units` | Who stands still on the loaded floor, by the markers of the collision map, for the walk to go round. Pure |
 | `walk_retry` | Whether a walk that is stuck is planned again or given up. Pure |
 | `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
 | `walk_orders` | On whose order the character walks (`By`), and every order to walk and to stop: one it does not move on, and the markers left on the map |

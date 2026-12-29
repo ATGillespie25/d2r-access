@@ -1,12 +1,14 @@
 #include "walk_leg.h"
 
 #include "async_log.h"
-#include "beacon.h"
 #include "beacon_navigation.h"
 #include "level_memory.h"
 #include "native_actions.h"
 #include "play_reach.h"
+#include "walk_obstacles.h"
 
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 namespace D2RAccess::WalkLeg {
@@ -32,6 +34,57 @@ const D2RL::PluginContext* g_context = nullptr;
 constexpr uint64_t LedLogMs = 3000;     // how often the log says where the map leads
 constexpr uint64_t LedPlaceMs = 1000;   // a thing that moves is led to where it was, this long at most
 constexpr double LedPlaceDrift = 10;    // and no farther off than this: each new place is a search of the level
+constexpr uint64_t RoundLogMs = 1000;   // how often it is worked out, for the log, whom the walk goes round
+
+// Policy: a way round who stands there is taken when it is no more than this longer than through them. A longer one leads
+// so far off that the floor round them is freed, and the shorter one looks open again. Up to them, then: the stall tells
+// the player, and the remembered map learns that it is shut.
+constexpr int RoundSteps = 60;
+constexpr int FightRoundSteps = 10; // in a fight they are gone in a moment, and nobody wants to leave it for the other end of a passage
+
+StandingUnits::Watch g_units;
+
+std::vector<StandingUnits::Marker> Units(const Entity& target, Round round, bool chase) {
+	if (round == Round::Nobody || round == Round::Everyone) return {};
+	// In a chase, ground that one of them has just left is open.
+	auto units = g_units.Standing(chase ? 0 : StandingUnits::LingerMs);
+	const bool living = target.unit <= static_cast<uint8_t>(NativeActions::Unit::Monster);
+	std::erase_if(units, [&](const auto& unit) {
+		if (round == Round::Monsters && !unit.Monster()) return true;
+		// A cell off where it is drawn a unit's marker is its own still, as Radar::LeftMarkers has it.
+		return living && std::max(std::abs(unit.x - target.position.x), std::abs(unit.y - target.position.y)) <= 1;
+	});
+	return units;
+}
+}
+
+void Watch(const Radar::World& world, uint64_t now) { g_units.Note(world, now); }
+
+// Whom the route goes round, by what it would be if they were not there; and whom it leads up to.
+void Walk::LogRound(const Beacon::Route& route, const Radar::World& world, Position destination, Beacon::Settings settings,
+	const std::vector<StandingUnits::Marker>& units, uint64_t now) {
+	if (now >= roundLog_ && now - roundLog_ < RoundLogMs) return;
+	const auto by = [](const std::vector<Position>& path, const StandingUnits::Marker& unit, double within) {
+		return std::ranges::any_of(path, [&](Position at) { return Distance(at, {static_cast<double>(unit.x), static_cast<double>(unit.y)}) <= within; });
+	};
+	constexpr double Beside = 3, On = 1; // the body's arm on the marker
+	std::vector<StandingUnits::Marker> near;
+	for (const auto& unit : units)
+		if (by(route.path, unit, Beside) && std::ranges::none_of(told_, [&](const auto& told) { return told.x == unit.x && told.y == unit.y; })) near.push_back(unit);
+	if (near.empty()) return;
+	roundLog_ = now;
+	settings.held.clear();
+	const auto straight = Beacon::FindRoute(world, destination, settings);
+	for (const auto& unit : near) {
+		const bool through = by(route.path, unit, On);
+		if (!through && !by(straight.path, unit, On)) continue;
+		told_.push_back(unit);
+		const auto stood = static_cast<unsigned long long>(unit.StoodMs());
+		if (through) AsyncLog::InfoF(g_context, "[keyboard] walk: up to who stands at %d,%d (%04X, for %llu ms), no way round within %d steps more: %zu steps",
+			unit.x, unit.y, unit.flags, stood, settings.throughSteps, route.path.size());
+		else AsyncLog::InfoF(g_context, "[keyboard] walk: round who stands at %d,%d (%04X, for %llu ms): %zu steps, %zu through them",
+			unit.x, unit.y, unit.flags, stood, route.path.size(), straight.path.size());
+	}
 }
 
 bool Walk::Led(const Lifecycle& state, const Scene& scene, const Entity& target, int margin, const std::optional<LevelRoute::Area>& border,
@@ -57,14 +110,18 @@ bool Walk::Led(const Lifecycle& state, const Scene& scene, const Entity& target,
 }
 
 Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
-	const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now) {
+	const std::optional<LevelRoute::Area>& border, Round round, uint64_t now) {
+	g_units.Note(scene.world, now);
 	goal_.reset();
 	if (busy_) return Progress::Going;
 	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
 	const int margin = Margin(target);
 	Beacon::Settings settings;
-	settings.arrivalDistance = reach;
-	settings.layer = layer;
+	settings.layer = round == Round::Everyone ? Radar::Layer::Movement : Radar::Layer::Terrain;
+	settings.throughSteps = round == Round::Monsters ? FightRoundSteps : RoundSteps;
+	settings.arrivalDistance = 0; // a place on the way is walked to, not up to
+	const auto units = Units(target, round, chase_);
+	for (const auto& unit : units) settings.held.push_back({unit.x, unit.y});
 	Position destination = target.position;
 	const char* toward = "the thing itself";
 	Beacon::Route route;
@@ -82,6 +139,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 			toward = "the way into the next room";
 		} else {
 			destination = target.position;
+			settings.arrivalDistance = reach;
 		}
 		route = Beacon::FindRoute(guidance.world, destination, settings);
 		if (guidance.hasWaypoint) remaining = static_cast<double>(route.path.size()) + Distance(destination, target.position);
@@ -93,10 +151,24 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 			toward, target.name.c_str(), target.position.x, target.position.y);
 		return Progress::NoRoute;
 	}
+	// The orders keep clear of them too. Come up to those the route leads through, it is as if they were not there: they
+	// may have moved, and if they have not, the stall tells.
+	std::optional<Radar::World> kept;
+	if (!units.empty()) {
+		LogRound(route, scene.world, destination, settings, units, now);
+		std::vector<WalkObstacles::Cell> cells;
+		for (const auto& unit : units) cells.push_back({unit.x, unit.y});
+		kept = scene.world;
+		WalkObstacles::Stamp(*kept, cells);
+		const auto first = route.path.front();
+		if (kept->Body(static_cast<int>(first.x), static_cast<int>(first.y), Radar::Layer::Terrain) != Radar::State::Open) kept.reset();
+		else if (walker_.Ordered() && !AutoWalk::Straight(*kept, scene.world.player, walker_.LastOrder())
+			&& AutoWalk::Straight(scene.world, scene.world.player, walker_.LastOrder())) walker_.Renew();
+	}
 	AutoWalk::Settings walking;
-	walking.layer = layer;
+	walking.layer = settings.layer;
 	if (chase_) walking.headwayMs = 0;
-	const auto step = walker_.Tick(scene.world, route.path, now, walking, remaining, standing_);
+	const auto step = walker_.Tick(kept ? *kept : scene.world, route.path, now, walking, remaining, standing_);
 	if (step.event == AutoWalk::Event::Blocked) {
 		static constexpr const char* Stalls[] = {"", "no ground covered", "wandering round one spot", "no nearer"};
 		AsyncLog::InfoF(g_context, "[keyboard] walk: blocked, %s, at %.0f,%.0f, last order %.0f,%.0f, %.0f steps left (%s)",

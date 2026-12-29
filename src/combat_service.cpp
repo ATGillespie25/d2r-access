@@ -223,7 +223,7 @@ Way Close(const Lifecycle& state, const Scene& scene, const CombatTarget::Candid
 	const auto round = Play::Round(scene, enemy.entity);
 	// Near enough already, it is walked up to until it can be seen.
 	const double range = enemy.distance <= reach.range ? 0 : reach.range;
-	switch (leg.Advance(state, round ? *round : scene, enemy.entity, range, std::nullopt, Radar::Layer::Terrain, now)) {
+	switch (leg.Advance(state, round ? *round : scene, enemy.entity, range, std::nullopt, WalkLeg::Round::Monsters, now)) {
 	case WalkLeg::Progress::Blocked:
 		if (leg.Reroute(scene, now, true)) return Way::Round;
 		leg.Start(By::Fight, true); // a held key goes on trying

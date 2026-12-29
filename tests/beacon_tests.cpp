@@ -455,6 +455,38 @@ void Probe() {
 	std::cout << "probe elbow length=" << bent.length << " steps=" << bent.path.size()
 		<< " octileLegs=" << Octile(elbow.player, elbow.corner) + Octile(elbow.corner, elbow.target) << '\n';
 }
+// Settings::held: gone round while that costs no more than throughSteps, else gone through.
+void Somebody() {
+	auto settings = Default;
+	settings.throughSteps = 20;
+	const Position from{100, 110}, to = At(130, 110);
+	const auto open = Field(from, 1);
+	const auto straight = Beacon::FindRoute(open, to, settings);
+	settings.held = {{115, 110}};
+	const auto beside = Beacon::FindRoute(open, to, settings);
+	Check(beside.reachable && !beside.through && beside.path.size() == straight.path.size(), "on open floor round costs no step");
+	for (const auto at : beside.path) Check(std::abs(at.x - 115) + std::abs(at.y - 110) > 1, "and the body keeps clear");
+	// A wall across with a gap where they stand, and one farther along.
+	for (const int gap : {12, 40}) {
+		auto wall = open;
+		for (int y = 0; y < Size; ++y)
+			if (std::abs(y - 110) > 1 && std::abs(y - 110 - gap) > 1) wall.rooms[0].cells[static_cast<size_t>(y) * Size + 115] = Wall;
+		const auto route = Beacon::FindRoute(wall, to, settings);
+		Check(route.reachable && route.through == (gap == 40), "the gap farther along, when it is not much farther");
+	}
+	// The goal itself, and who stands beside a thing that is come up to and no nearer.
+	settings.held = {{130, 110}};
+	Check(Beacon::FindRoute(open, to, settings).path.back().x == 130, "a place on the way is gone to, though somebody stands on it");
+	auto chest = open;
+	chest.rooms[0].cells[static_cast<size_t>(110) * Size + 130] = Wall;
+	settings.held = {{128, 110}, {130, 108}, {130, 112}, {132, 110}};
+	const auto near = Beacon::FindRoute(chest, to, settings);
+	Check(!near.through && std::hypot(near.path.back().x - 130, near.path.back().y - 110) <= settings.arrivalDistance, "near enough, nobody is gone through to be nearer");
+	// Standing on their arm, the way out is not through them.
+	settings.held = {{101, 110}};
+	const auto off = Beacon::FindRoute(open, to, settings);
+	Check(off.reachable && !off.through && std::abs(off.path.front().x - 101) + std::abs(off.path.front().y - 110) > 1, "from where the body touches them, away from them");
+}
 int main() {
 	Probe();
 	OpenField();
@@ -465,6 +497,7 @@ int main() {
 	UnknownGround();
 	BodyFootprint();
 	WalkStability();
+	Somebody();
 	Cost();
 	Passed();
 }

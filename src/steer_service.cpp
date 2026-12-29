@@ -168,7 +168,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	if (g_hold.Busy()) { g_hold.Seen(); return; } // an order would be dropped, and the ground blamed for it
 	// One that walks off itself keeps its distance: that is no stall of the walk.
 	if (!leg.Active()) leg.Start(By::Hold, goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
-	const auto progress = leg.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now);
+	const auto progress = leg.Advance(state, scene, goal, reach, border, WalkLeg::Round::Standing, now);
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
 	case Progress::Blocked:

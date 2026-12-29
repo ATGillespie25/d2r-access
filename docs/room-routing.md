@@ -21,8 +21,9 @@ A walk never passes a shut door, as the game will not walk through one. The spok
 there is one, else plans past them (`Plan::From(..., doors)`) and says "door" where one has to be opened. The planner's
 cost is in [keyboard play](keyboard-play.md#a-far-walk-the-remembered-map).
 
-`Beacon::FindRoute` (`src/beacon.cpp`, named for the beacon it was written for) reads the terrain layer alone unless told
-otherwise, so a monster in a doorway bends no route. It fits the player's native footprint: patterns 1, 3 and 5 are a
+`Beacon::FindRoute` (`src/beacon.cpp`, named for the beacon it was written for) reads the terrain layer unless told
+otherwise, so a monster in a doorway bends no route, unless the walk names it as one that
+[stands there](exploration.md#who-stands-in-the-way). It fits the player's native footprint: patterns 1, 3 and 5 are a
 five-cell cross, 2 and 4 a 3x3 square, 0 a point. When the target cannot be reached it ends at the reachable cell nearest
 to it, and `Beacon::Reaches` says whether that is near enough. This table gives its settings; none of them is a game constant.
 
@@ -31,6 +32,8 @@ to it, and `Beacon::Reaches` says whether that is near enough. This table gives 
 | `searchRadius` | 158 | half-side of the widest box: the 152-subtile collision window plus the look-ahead |
 | `lookAhead` | 8 | cells ahead on the route that choose the heading |
 | `arrivalDistance` | 3 | distance from the target that counts as there |
+| `held` | nobody | the cells of those the route goes round |
+| `throughSteps` | 0 | how much longer than through them the way round may be; the walks give 60, a fight 10 |
 
 ## A room built after the map began
 
