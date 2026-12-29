@@ -713,7 +713,7 @@ This establishes an engaged retreat and failed movement, not a missed key.
 
 Previously both routing and straight movement legs used terrain collision,
 which deliberately strips transient actors. That kept choosing a line through
-the pack. Retreat now uses the same `Beacon::FindRoute` and `AutoWalk` with
+the pack. Retreat now uses the same `RouteFinder::FindRoute` and `AutoWalk` with
 their additive Movement-layer option. The target is still the remembered
 entrance or first teleport pad. No alternative escape destination or weighted
 retreat planner is introduced. Terrain-only exploration and reach filtering

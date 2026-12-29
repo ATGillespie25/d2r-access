@@ -7,7 +7,7 @@
 // The route a walk takes over the loaded floor, proved on the game's own collision map: a dungeon corridor
 // is followed and corners are turned. Named for the beacon it was written for, which is gone. Pure logic
 // over the collision World the terrain reader copies, so it is unit-tested without the game.
-namespace D2RAccess::Beacon {
+namespace D2RAccess::RouteFinder {
 using CollisionWorld::Position;
 
 // A cell somebody stands on.

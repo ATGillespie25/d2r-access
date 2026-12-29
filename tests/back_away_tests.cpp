@@ -1,6 +1,6 @@
 #include "auto_walk.h"
 #include "back_away.h"
-#include "beacon.h"
+#include "route_finder.h"
 #include "combat_target.h"
 #include "entity_radar.h"
 #include "spoken_direction.h"
@@ -168,11 +168,11 @@ struct Chase {
 			if (beast.immobile || away <= 2) continue;
 			World its = world;
 			its.player = {std::round(beast.foe.at.x), std::round(beast.foe.at.y)};
-			Beacon::Settings settings;
+			RouteFinder::Settings settings;
 			settings.searchRadius = 60;
 			Position to = world.player;
 			if (!AutoWalk::Straight(world, beast.foe.at, world.player)) {
-				const auto route = Beacon::FindRoute(its, world.player, settings);
+				const auto route = RouteFinder::FindRoute(its, world.player, settings);
 				if (route.path.empty()) continue;
 				to = route.path[std::min<size_t>(route.path.size() - 1, 2)];
 			}

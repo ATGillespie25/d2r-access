@@ -62,7 +62,7 @@ std::vector<StandingUnits::Marker> Units(const Entity& target, Round round, bool
 void Watch(const CollisionWorld::World& world, uint64_t now) { g_units.Note(world, now); }
 
 // Whom the route goes round, by what it would be if they were not there; and whom it leads up to.
-void Walk::LogRound(const Beacon::Route& route, const CollisionWorld::World& world, Position destination, Beacon::Settings settings,
+void Walk::LogRound(const RouteFinder::Route& route, const CollisionWorld::World& world, Position destination, RouteFinder::Settings settings,
 	const std::vector<StandingUnits::Marker>& units, uint64_t now) {
 	if (now >= roundLog_ && now - roundLog_ < RoundLogMs) return;
 	const auto by = [](const std::vector<Position>& path, const StandingUnits::Marker& unit, double within) {
@@ -75,7 +75,7 @@ void Walk::LogRound(const Beacon::Route& route, const CollisionWorld::World& wor
 	if (near.empty()) return;
 	roundLog_ = now;
 	settings.held.clear();
-	const auto straight = Beacon::FindRoute(world, destination, settings);
+	const auto straight = RouteFinder::FindRoute(world, destination, settings);
 	for (const auto& unit : near) {
 		const bool through = by(route.path, unit, On);
 		if (!through && !by(straight.path, unit, On)) continue;
@@ -117,7 +117,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	if (busy_) return Progress::Going;
 	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
 	const int margin = Margin(target);
-	Beacon::Settings settings;
+	RouteFinder::Settings settings;
 	settings.layer = round == Round::Everyone ? CollisionWorld::Layer::Movement : CollisionWorld::Layer::Terrain;
 	settings.throughSteps = round == Round::Monsters ? FightRoundSteps : RoundSteps;
 	settings.arrivalDistance = 0; // a place on the way is walked to, not up to
@@ -125,12 +125,12 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	for (const auto& unit : units) settings.held.push_back({unit.x, unit.y});
 	Position destination = target.position;
 	const char* toward = "the thing itself";
-	Beacon::Route route;
+	RouteFinder::Route route;
 	size_t wayCells = 0;
 	double remaining = -1; // the whole walk's steps, for the walker's headway: the route's alone when it gets there
 	if (Steps(scene.grid, target.position, margin) < 0 && Led(state, scene, target, margin, border, now, destination, wayCells)) {
 		toward = "the way over the remembered map";
-		route = Beacon::FindRoute(scene.world, destination, settings);
+		route = RouteFinder::FindRoute(scene.world, destination, settings);
 		remaining = static_cast<double>(wayCells);
 	} else {
 		const auto guidance = BeaconNavigation::Prepare(scene.world, target.position, LevelMemory::Rooms(state, scene.world), nullptr, margin, &scene.grid);
@@ -142,7 +142,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 			destination = target.position;
 			settings.arrivalDistance = reach;
 		}
-		route = Beacon::FindRoute(guidance.world, destination, settings);
+		route = RouteFinder::FindRoute(guidance.world, destination, settings);
 		if (guidance.hasWaypoint) remaining = static_cast<double>(route.path.size()) + Distance(destination, target.position);
 	}
 	if (route.path.empty()) {

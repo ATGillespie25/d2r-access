@@ -1,4 +1,4 @@
-#include "beacon.h"
+#include "route_finder.h"
 #include "level_fixture.h"
 #include "level_detour.h"
 #include "level_route.h"
@@ -271,7 +271,7 @@ int main() {
 		LevelRoute::Memory memory;
 		LevelRoute::Plan plan;
 		Check(memory.Begin(1, 1, level.Rooms()), "fixture: the map begins");
-		const Beacon::Settings settings;
+		const RouteFinder::Settings settings;
 		const int margin = 1;
 		bool arrived = false, led = false;
 		int ticks = 0, entered = 0;
@@ -289,7 +289,7 @@ int main() {
 				Check(cell && cell->steps >= 0, "the walk heads for a cell the loaded floor reaches");
 				led = true;
 			}
-			const auto route = Beacon::FindRoute(world, destination, settings);
+			const auto route = RouteFinder::FindRoute(world, destination, settings);
 			Check(!route.path.empty(), "a route to where the walk heads is found");
 			player = route.path[std::min<size_t>(7, route.path.size() - 1)]; // some way along it before the next look
 			const bool pocket = player.x > Left + 62 && player.x < Left + 138 && player.y > Top + 62 && player.y < Top + 150;

@@ -152,7 +152,7 @@ bool Memory::LearnRooms(const CollisionWorld::World& world, bool own) {
 				const uint16_t raw = room->cells[source];
 				const auto shut = static_cast<uint16_t>(CollisionWorld::TerrainCollisionFlags(raw) & mask);
 				// A blank cell of a loaded room is no floor, and no route here crosses
-				// one (Beacon::FindRoute, Navigation): shut, or a way would be planned through it
+				// one (RouteFinder::FindRoute, Navigation): shut, or a way would be planned through it
 				// for ever. A shut door's cells carry DOOR, which opening it clears
 				// (docs/collision-semantics.md), or OBJECT alone beside a door noted
 				// (NoteDoor); OBJECT alone elsewhere is a chest, a barrel or an urn (Ground::Thing).

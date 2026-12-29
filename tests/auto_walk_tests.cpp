@@ -1,5 +1,5 @@
 #include "auto_walk.h"
-#include "beacon.h"
+#include "route_finder.h"
 #include "retreat_collision.h"
 #include "test_support.h"
 
@@ -35,24 +35,24 @@ double Distance(Position a, Position b) { return std::hypot(a.x - b.x, a.y - b.y
 
 int main() {
 	const AutoWalk::Settings settings;
-	const Beacon::Settings routing;
+	const RouteFinder::Settings routing;
     {
         // A monster arrives on an order already under way: change direction
         // at the order interval instead of waiting for the stall timeout.
         World world = Field({20, 60}, 1);
-        Beacon::Settings retreatRoute;
+        RouteFinder::Settings retreatRoute;
         retreatRoute.layer = CollisionWorld::Layer::Movement;
         AutoWalk::Settings retreatWalk;
         retreatWalk.layer = CollisionWorld::Layer::Movement;
         AutoWalk::Walker walker;
         walker.Start();
         const Position target{80, 60};
-        const auto first = walker.Tick(world, Beacon::FindRoute(world, target, retreatRoute).path, 1000, retreatWalk);
+        const auto first = walker.Tick(world, RouteFinder::FindRoute(world, target, retreatRoute).path, 1000, retreatWalk);
         Check(first.event == Event::Order, "retreat gives its first order immediately");
         Fill(world, 25, 60, 25, 60, 0x1100);
         Check(AutoWalk::Straight(world, world.player, first.order), "ordinary terrain routes ignore a transient monster");
         Check(!AutoWalk::Straight(world, world.player, first.order, CollisionWorld::Layer::Movement), "retreat sees the monster blocking its order");
-        const auto route = Beacon::FindRoute(world, target, retreatRoute);
+        const auto route = RouteFinder::FindRoute(world, target, retreatRoute);
         Check(route.reachable, "retreat finds a detour around the monster");
         const auto changed = walker.Tick(world, route.path, 1300, retreatWalk);
         Check(changed.event == Event::Order && changed.order.y != first.order.y, "retreat changes the blocked order before the stall timeout");
@@ -61,9 +61,9 @@ int main() {
     {
         World world = Field({20, 60}, 1);
         Fill(world, 18, 58, 22, 62, 0x1100);
-        Beacon::Settings retreat;
+        RouteFinder::Settings retreat;
         retreat.layer = CollisionWorld::Layer::Movement;
-        const auto route = Beacon::FindRoute(world, {80, 60}, retreat);
+        const auto route = RouteFinder::FindRoute(world, {80, 60}, retreat);
         Check(!route.known && route.path.empty(), "a completely surrounded player is not promised an escape through monsters");
     }
     {
@@ -75,12 +75,12 @@ int main() {
         for (const auto [flags, count] : RetreatCollision) room.cells.insert(room.cells.end(), count, flags);
         world.rooms.push_back(std::move(room));
         const Position entrance{22722, 14430};
-        const auto terrain = Beacon::FindRoute(world, entrance, routing);
-        Beacon::Settings retreatRoute;
+        const auto terrain = RouteFinder::FindRoute(world, entrance, routing);
+        RouteFinder::Settings retreatRoute;
         retreatRoute.layer = CollisionWorld::Layer::Movement;
         AutoWalk::Settings retreatWalk;
         retreatWalk.layer = CollisionWorld::Layer::Movement;
-        const auto retreat = Beacon::FindRoute(world, entrance, retreatRoute);
+        const auto retreat = RouteFinder::FindRoute(world, entrance, retreatRoute);
         Check(terrain.known && retreat.known, "captured death encounter has a locally usable retreat route");
         for (const auto point : retreat.path)
             Check(world.Body(static_cast<int>(point.x), static_cast<int>(point.y), CollisionWorld::Layer::Movement) == CollisionWorld::State::Open,
@@ -105,7 +105,7 @@ int main() {
 	{
 		// A long straight route: the order is as far as the reach allows, no farther.
 		const World world = Field({20, 60});
-		const auto route = Beacon::FindRoute(world, {100, 60}, routing);
+		const auto route = RouteFinder::FindRoute(world, {100, 60}, routing);
 		Check(route.reachable, "fixture: the far side is reachable");
 		const auto leg = AutoWalk::Leg(world, route.path, settings);
 		Check(Distance(world.player, leg) <= settings.reach, "an order is never given past the reach");
@@ -115,7 +115,7 @@ int main() {
 		// Round a wall: the order stops at the corner, where the straight walk ends.
 		World world = Field({50, 60});
 		Fill(world, 60, 40, 60, 80, Wall);
-		const auto route = Beacon::FindRoute(world, {70, 60}, routing);
+		const auto route = RouteFinder::FindRoute(world, {70, 60}, routing);
 		Check(route.reachable, "fixture: the far side of the wall is reachable");
 		const auto leg = AutoWalk::Leg(world, route.path, settings);
 		Check(AutoWalk::Straight(world, world.player, leg), "the order is a point the body walks straight to");
@@ -126,16 +126,16 @@ int main() {
 		World world = Field({20, 60});
 		const Position target{100, 60};
 		AutoWalk::Walker walker;
-		Check(walker.Tick(world, Beacon::FindRoute(world, target, routing).path, 0, settings).event == Event::None,
+		Check(walker.Tick(world, RouteFinder::FindRoute(world, target, routing).path, 0, settings).event == Event::None,
 			"a walker not started gives no order");
 		walker.Start();
-		const auto first = walker.Tick(world, Beacon::FindRoute(world, target, routing).path, 1000, settings);
+		const auto first = walker.Tick(world, RouteFinder::FindRoute(world, target, routing).path, 1000, settings);
 		Check(first.event == Event::Order, "a started walker gives its first order at once");
 		world.player = {25, 60};
-		Check(walker.Tick(world, Beacon::FindRoute(world, target, routing).path, 1300, settings).event == Event::None,
+		Check(walker.Tick(world, RouteFinder::FindRoute(world, target, routing).path, 1300, settings).event == Event::None,
 			"no new order while the last one is still far ahead");
 		world.player = {first.order.x - 3, 60};
-		const auto second = walker.Tick(world, Beacon::FindRoute(world, target, routing).path, 1600, settings);
+		const auto second = walker.Tick(world, RouteFinder::FindRoute(world, target, routing).path, 1600, settings);
 		Check(second.event == Event::Order, "the next order is given as the last one is neared");
 		Check(second.order.x > first.order.x, "the next order lies farther along the route");
 		walker.Stop();
@@ -144,7 +144,7 @@ int main() {
 	{
 		// Standing still: the order is given again, then the walk is blocked.
 		const World world = Field({20, 60});
-		const auto path = Beacon::FindRoute(world, {100, 60}, routing).path;
+		const auto path = RouteFinder::FindRoute(world, {100, 60}, routing).path;
 		AutoWalk::Walker walker;
 		walker.Start();
 		uint64_t now = 1000;
@@ -164,7 +164,7 @@ int main() {
 	{
 		// Orders dropped: the character is seen to stand, or known to be unable to act.
 		const World world = Field({20, 60});
-		const auto path = Beacon::FindRoute(world, {100, 60}, routing).path;
+		const auto path = RouteFinder::FindRoute(world, {100, 60}, routing).path;
 		AutoWalk::Walker walker;
 		walker.Start();
 		Check(walker.Tick(world, path, 1000, settings, -1, true).event == Event::Order, "fixture: first order");
@@ -189,7 +189,7 @@ int main() {
 		bool blocked = false;
 		for (int i = 0; i < 60; ++i) {
 			world.player.x = 20 + i;
-			const auto step = walker.Tick(world, Beacon::FindRoute(world, target, routing).path, 1000 + i * 1000ULL, settings);
+			const auto step = walker.Tick(world, RouteFinder::FindRoute(world, target, routing).path, 1000 + i * 1000ULL, settings);
 			blocked |= step.event == Event::Blocked;
 		}
 		Check(!blocked, "a slow walk that keeps covering ground is never blocked");
@@ -197,7 +197,7 @@ int main() {
 	{
 		// Round and round one spot: ground is covered, so only the wander check ends it.
 		World world = Field({60, 60});
-		const auto path = Beacon::FindRoute(world, {100, 60}, routing).path;
+		const auto path = RouteFinder::FindRoute(world, {100, 60}, routing).path;
 		AutoWalk::Walker walker;
 		walker.Start();
 		AutoWalk::Step step;
@@ -218,7 +218,7 @@ int main() {
 		uint64_t now = 1000;
 		for (int i = 0; i < 200 && step.event != Event::Blocked; ++i, now += 200) {
 			world.player = {60, (i / 5) % 2 ? 50.0 : 70.0};
-			const auto path = Beacon::FindRoute(world, {100, 60}, routing).path;
+			const auto path = RouteFinder::FindRoute(world, {100, 60}, routing).path;
 			step = walker.Tick(world, path, now, settings, 55 + (i % 2) * 5);
 		}
 		Check(step.event == Event::Blocked && step.stall == AutoWalk::Stall::Headway, "a walk that gets no nearer ends blocked");
@@ -236,7 +236,7 @@ int main() {
 			world.player.x = 20 + (i % 40);
 			if (i == 30) left += settings.regrowSteps + 10;
 			left -= 0.8;
-			const auto step = walker.Tick(world, Beacon::FindRoute(world, target, routing).path, 1000 + i * 1000ULL, settings, left);
+			const auto step = walker.Tick(world, RouteFinder::FindRoute(world, target, routing).path, 1000 + i * 1000ULL, settings, left);
 			blocked |= step.event == Event::Blocked;
 		}
 		Check(!blocked, "a detour that keeps closing in is never blocked");

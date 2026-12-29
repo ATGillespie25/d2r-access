@@ -1,4 +1,4 @@
-#include "beacon.h"
+#include "route_finder.h"
 #include "test_support.h"
 
 #include <algorithm>
@@ -25,7 +25,7 @@ constexpr uint16_t Wall = 1;            // a walking-mask bit: real collision
 constexpr uint16_t Blank = 0x20;        // native unknown subtile, as collision_world.cpp reads it
 const double Sqrt2 = std::numbers::sqrt2;
 constexpr double Diagonal = std::numbers::sqrt2 / 2;
-const Beacon::Settings Default{};
+const RouteFinder::Settings Default{};
 
 World Field(Position player, int pattern = 0, uint16_t fill = 0) {
 	World world;
@@ -65,7 +65,7 @@ State Footprint(const World& world, Position cell) {
 	return world.Body(static_cast<int>(std::lround(cell.x)), static_cast<int>(std::lround(cell.y)), Layer::Terrain);
 }
 // Every route is a chain of single native steps over cells the body fits in.
-void CheckWalkable(const World& world, const Beacon::Route& route, const char* what) {
+void CheckWalkable(const World& world, const RouteFinder::Route& route, const char* what) {
 	Position previous = world.player;
 	bool steps = true, open = true, mapped = true;
 	for (const auto cell : route.path) {
@@ -92,13 +92,13 @@ bool StraightLineBlocked(const World& world, Position target) {
 }
 
 void OpenField() {
-	const Beacon::Settings s;
+	const RouteFinder::Settings s;
 	// A pure world diagonal: every minimum-step route is that diagonal, so the
 	// proved route and its heading are decided by geometry alone.
 	auto world = Field({70, 70});
 	constexpr int Reach = 40;
 	const Position target = At(70 + Reach, 70 + Reach);
-	const auto route = Beacon::FindRoute(world, target, s);
+	const auto route = RouteFinder::FindRoute(world, target, s);
 	Check(route.known && route.reachable, "an open field proves a route to the target itself");
 	Check(Same(route.path.back(), target), "a reachable route ends on the target's own cell");
 	Check(route.path.size() == Reach, "the diagonal route takes one step per cell of displacement");
@@ -119,7 +119,7 @@ void OpenField() {
 	// A pure world axis: each step has to advance one cell along it, so the
 	// proved length is the step count itself.
 	auto axis = Field({70, 70});
-	const auto east = Beacon::FindRoute(axis, At(70 + Reach, 70), s);
+	const auto east = RouteFinder::FindRoute(axis, At(70 + Reach, 70), s);
 	Check(east.reachable && std::abs(east.length - Reach) < 1e-9, "an axis route in the open costs one cell per step");
 	Check(std::abs(Dot(east.heading, {1, 0}) - 1) < 1e-9, "the heading down an open axis is that axis");
 
@@ -129,7 +129,7 @@ void OpenField() {
 	for (int dy = -30; dy <= 30; dy += 5) {
 		auto open = Field({70, 110});
 		const Position goal = At(110, 110 + dy);
-		const auto any = Beacon::FindRoute(open, goal, s);
+		const auto any = RouteFinder::FindRoute(open, goal, s);
 		Check(any.reachable && Same(any.path.back(), goal), "every open-field target is reached whatever its bearing");
 		Check(static_cast<int>(any.path.size()) == Chebyshev(open.player, goal), "the route takes exactly the Chebyshev number of steps");
 		bool shortest = true;
@@ -142,10 +142,10 @@ void OpenField() {
 
 	// The search box is bounded: a target beyond it cannot be proved, and the
 	// route stops on the edge of the box that was searched.
-	Beacon::Settings bounded = s;
+	RouteFinder::Settings bounded = s;
 	bounded.searchRadius = 96; // a box the fixture holds, so its EDGE is what is tested
 	auto distant = Field({110, 110});
-	const auto capped = Beacon::FindRoute(distant, At(110 + bounded.searchRadius + 20, 110), bounded);
+	const auto capped = RouteFinder::FindRoute(distant, At(110 + bounded.searchRadius + 20, 110), bounded);
 	Check(capped.known && !capped.reachable, "a target past the search box is never claimed reachable");
 	Check(Dot(capped.heading, {1, 0}) > 0.9, "an unproved far target is still walked toward");
 	Check(capped.path.back().x == 110 + bounded.searchRadius, "the route stops on the edge of the search box");
@@ -155,14 +155,14 @@ void OpenField() {
 	auto hairpin = Field({110, 110});
 	Column(hairpin, 120, Wall);
 	Put(hairpin, 120, 200, 0);
-	const auto around = Beacon::FindRoute(hairpin, At(130, 110), s);
+	const auto around = RouteFinder::FindRoute(hairpin, At(130, 110), s);
 	Check(around.reachable, "a route that loops far outside the straight-line box is still found");
 	Check(std::any_of(around.path.begin(), around.path.end(), [](Position p) { return p.x == 120 && p.y == 200; }),
 		"and it goes through the only gap");
 
 	// Degenerate: standing on the target leaves the search nothing to improve.
 	auto here = Field({110, 110});
-	const auto none = Beacon::FindRoute(here, {110, 110}, s);
+	const auto none = RouteFinder::FindRoute(here, {110, 110}, s);
 	Check(!none.known && !none.reachable && none.path.empty(), "standing on the target proves no first leg");
 	Check(none.heading.x == 0 && none.heading.y == 0, "an unproved route carries no heading");
 }
@@ -186,7 +186,7 @@ Elbow MakeElbow(int sx, int sy, int legA = 20, int legB = 70, int pattern = 1) {
 	return elbow;
 }
 void Corners() {
-	const Beacon::Settings s;
+	const RouteFinder::Settings s;
 	for (const int sx : {1, -1}) {
 		for (const int sy : {1, -1}) {
 			const auto elbow = MakeElbow(sx, sy);
@@ -194,7 +194,7 @@ void Corners() {
 			const Position bearing = Unit(Minus(elbow.target, world.player));
 			Check(StraightLineBlocked(world, elbow.target), "the straight line to a target around the corner really does cross collision");
 			Check(Dot(elbow.axisA, bearing) < 0.5, "the corridor the player stands in points well away from that bearing");
-			const auto route = Beacon::FindRoute(world, elbow.target, s);
+			const auto route = RouteFinder::FindRoute(world, elbow.target, s);
 			Check(route.known && route.reachable, "a target around a corner is proved reachable through the corridor");
 			Check(Same(route.path.back(), elbow.target), "the proved route ends on the target around the corner");
 			CheckWalkable(world, route, "every cell of a corridor route is open for the native body");
@@ -212,7 +212,7 @@ void Corners() {
 			// the heading already carries the far leg's direction.
 			auto near = elbow;
 			near.world.player = At(elbow.corner.x - 4 * sx, 110);
-			const auto turning = Beacon::FindRoute(near.world, elbow.target, s);
+			const auto turning = RouteFinder::FindRoute(near.world, elbow.target, s);
 			Check(turning.known, "a route is still proved from beside the corner");
 			Check(Dot(turning.heading, elbow.axisB) > 0.4, "the heading turns the corner before the player reaches it");
 			Check(Dot(turning.heading, elbow.axisA) > 0, "turning early never points back down the corridor");
@@ -221,7 +221,7 @@ void Corners() {
 }
 
 void Doorway() {
-	const Beacon::Settings s;
+	const RouteFinder::Settings s;
 	// One wall, one doorway offset sideways from the straight line.
 	for (const int offset : {-15, -8, -3, 0, 3, 8, 15}) {
 		auto world = Field({70, 110});
@@ -230,7 +230,7 @@ void Doorway() {
 		Put(world, 90, 110 + offset, 0);
 		const Position target{110, 110};
 		Check(offset == 0 || StraightLineBlocked(world, target), "an offset doorway leaves the straight line blocked");
-		const auto route = Beacon::FindRoute(world, target, s);
+		const auto route = RouteFinder::FindRoute(world, target, s);
 		Check(route.known && route.reachable, "a doorway anywhere in the wall keeps the target reachable");
 		Check(Same(route.path.back(), target), "the route past a doorway still ends on the target");
 		bool through = false, elsewhere = false;
@@ -247,21 +247,21 @@ void Doorway() {
 			"the heading holds the bearing of the doorway the route has to use");
 		// Shutting that one door disconnects the target again.
 		Put(world, 90, 110 + offset, Wall);
-		const auto shut = Beacon::FindRoute(world, target, s);
+		const auto shut = RouteFinder::FindRoute(world, target, s);
 		Check(shut.known && !shut.reachable, "closing the only doorway leaves a heading but no proved arrival");
 		Check(shut.path.back().x < 90, "with the door shut the route stops on the player's side of the wall");
 	}
 }
 
 void SealedTarget() {
-	const Beacon::Settings s;
+	const RouteFinder::Settings s;
 	// A walled-off room: the target is mapped, open, and has no way in.
 	auto world = Field({70, 110});
 	const Position target{110, 110};
 	Fill(world, 106, 106, 114, 114, Wall);
 	Fill(world, 107, 107, 113, 113, 0);
 	Check(world.Cell(110, 110, Layer::Terrain) == State::Open, "the sealed room's own floor is open collision");
-	const auto route = Beacon::FindRoute(world, target, s);
+	const auto route = RouteFinder::FindRoute(world, target, s);
 	Check(route.known && !route.reachable, "a sealed target is never claimed reachable");
 	Check(!route.path.empty(), "an unreachable target still proves a first leg");
 	const Position bearing = Unit(Minus(target, world.player));
@@ -276,34 +276,34 @@ void SealedTarget() {
 	// A target standing on collision (a chest, a post): the route ends beside it.
 	auto solid = Field({70, 110});
 	Put(solid, 110, 110, Wall);
-	const auto beside = Beacon::FindRoute(solid, target, s);
+	const auto beside = RouteFinder::FindRoute(solid, target, s);
 	Check(beside.known && !beside.reachable, "a target on a blocked cell is not itself reachable");
 	Check(Length(Minus(beside.path.back(), target)) <= Sqrt2 + 1e-9, "the route ends on a cell touching the blocked target");
 	Check(Dot(beside.heading, bearing) > 0.9, "the heading toward a blocked target is still its bearing");
 	// A player who cannot step at all proves nothing.
 	auto trapped = Field({110, 110}, 0, Wall);
 	Put(trapped, 110, 110, 0);
-	const auto nothing = Beacon::FindRoute(trapped, At(150, 110), s);
+	const auto nothing = RouteFinder::FindRoute(trapped, At(150, 110), s);
 	Check(!nothing.known && !nothing.reachable && nothing.path.empty(), "a player with nowhere to step proves no route at all");
 }
 
 // What a route's end is worth: short of a sealed target it does not reach it, beside a blocked one it does.
 void Reached() {
-	const Beacon::Settings s;
+	const RouteFinder::Settings s;
 	const Position target{110, 110};
 	auto sealed = Field({70, 110});
 	Fill(sealed, 106, 106, 114, 114, Wall);
 	Fill(sealed, 107, 107, 113, 113, 0);
-	Check(!Beacon::Reaches(sealed, Beacon::FindRoute(sealed, target, s), target, s),
+	Check(!RouteFinder::Reaches(sealed, RouteFinder::FindRoute(sealed, target, s), target, s),
 		"a route ending at the wall does not reach a sealed target");
 	auto solid = Field({70, 110});
 	Put(solid, 110, 110, Wall);
-	Check(Beacon::Reaches(solid, Beacon::FindRoute(solid, target, s), target, s),
+	Check(RouteFinder::Reaches(solid, RouteFinder::FindRoute(solid, target, s), target, s),
 		"a route ending beside a blocked target reaches it");
 }
 
 void UnknownGround() {
-	const Beacon::Settings s;
+	const RouteFinder::Settings s;
 	// No resident room at all past x = 100: the target's own ground is not
 	// loaded, which is the ordinary case for a level exit across the map.
 	auto edge = Field({60, 110});
@@ -311,7 +311,7 @@ void UnknownGround() {
 	edge.rooms.front().cells.assign(100 * Size, 0);
 	const Position target{140, 110};
 	Check(edge.Cell(120, 110, Layer::Terrain) == State::Unknown, "the ground toward that target really is unloaded");
-	const auto route = Beacon::FindRoute(edge, target, s);
+	const auto route = RouteFinder::FindRoute(edge, target, s);
 	Check(route.known && !route.reachable, "a target on unloaded ground is never claimed reachable");
 	Check(Same(route.path.back(), At(99, 110)), "the route runs to the loaded cell nearest the target");
 	Check(Dot(route.heading, Unit(Minus(target, edge.player))) > 0.9, "the heading still points at the frontier nearest the target");
@@ -323,7 +323,7 @@ void UnknownGround() {
 	Fill(blank, 140, 0, 142, Size - 1, Blank);
 	const Position beyond{170, 110};
 	Check(blank.Cell(141, 110, Layer::Terrain) == State::Unknown, "a blank subtile reads as unknown, not as collision");
-	const auto stopped = Beacon::FindRoute(blank, beyond, s);
+	const auto stopped = RouteFinder::FindRoute(blank, beyond, s);
 	Check(stopped.known && !stopped.reachable, "a band of unknown subtiles is never routed through");
 	Check(Same(stopped.path.back(), At(139, 110)), "the route stops on the last mapped cell before the unknown band");
 	CheckWalkable(blank, stopped, "no route cell lies on an unknown subtile");
@@ -331,7 +331,7 @@ void UnknownGround() {
 	// One mapped, open channel through the same band is used, which proves the
 	// band itself was what stopped the route.
 	Fill(blank, 140, 110, 142, 110, 0);
-	const auto threaded = Beacon::FindRoute(blank, beyond, s);
+	const auto threaded = RouteFinder::FindRoute(blank, beyond, s);
 	Check(threaded.reachable && Same(threaded.path.back(), beyond), "a mapped channel through the unknown band is routed through");
 	bool channel = false;
 	for (const auto cell : threaded.path) channel |= Same(cell, At(141, 110));
@@ -340,31 +340,31 @@ void UnknownGround() {
 
 	// Blanking the whole band back out takes the arrival away again.
 	Fill(blank, 140, 0, 142, Size - 1, Blank);
-	Check(!Beacon::FindRoute(blank, beyond, s).reachable, "unknown ground closing over the channel withdraws the proved arrival");
+	Check(!RouteFinder::FindRoute(blank, beyond, s).reachable, "unknown ground closing over the channel withdraws the proved arrival");
 }
 
 void BodyFootprint() {
-	const Beacon::Settings s;
+	const RouteFinder::Settings s;
 	const Position player{70, 110}, target{110, 110};
 	for (int pattern = 0; pattern <= 5; ++pattern) {
 		const bool square = pattern != 0 && pattern % 2 == 0;
 		auto world = Field(player, pattern);
 		Column(world, 90, Wall);
 		Put(world, 90, 110, 0); // a one-cell hole
-		const auto point = Beacon::FindRoute(world, target, s);
+		const auto point = RouteFinder::FindRoute(world, target, s);
 		Check(point.reachable == (pattern == 0), "only the native point footprint is routed through a one-cell hole");
 		Check((Footprint(world, At(90, 110)) == State::Open) == (pattern == 0),
 			"the route's verdict on that hole is the native footprint's own verdict");
 		Check(point.known, "a body that does not fit still proves a heading toward the hole");
 
 		Fill(world, 90, 109, 90, 111, 0); // three cells tall
-		const auto tall = Beacon::FindRoute(world, target, s);
+		const auto tall = RouteFinder::FindRoute(world, target, s);
 		Check(tall.reachable, "every native footprint is routed through a three-cell hole in a one-cell wall");
 		Check(Footprint(world, At(90, 110)) == State::Open, "the native body fits in the three-cell hole");
 		CheckWalkable(world, tall, "every cell of a route through a hole is open for the native body");
 
 		Put(world, 91, 109, Wall); // a corner bump only the square footprint touches
-		const auto bumped = Beacon::FindRoute(world, target, s);
+		const auto bumped = RouteFinder::FindRoute(world, target, s);
 		Check(bumped.reachable == !square, "the square footprint is stopped by the corner bump the cross ignores");
 		Check((Footprint(world, At(90, 110)) == State::Open) == !square,
 			"that verdict is the native square/cross dispatch, not a rule of the beacon's own");
@@ -372,7 +372,7 @@ void BodyFootprint() {
 }
 
 void WalkStability() {
-	const Beacon::Settings s;
+	const RouteFinder::Settings s;
 	// A straight corridor: the aim point can sit at most one row off the axis,
 	// so the heading can wobble by at most that angle and consecutive headings
 	// by at most twice it.
@@ -385,7 +385,7 @@ void WalkStability() {
 	bool steady = true, aligned = true;
 	for (int x = 50; x <= 120; ++x) {
 		world.player = At(x, 110);
-		const auto route = Beacon::FindRoute(world, target, s);
+		const auto route = RouteFinder::FindRoute(world, target, s);
 		Check(route.known && route.reachable, "the target stays proved from every cell of the corridor");
 		aligned &= Dot(route.heading, {1, 0}) >= std::cos(wobble) - 1e-9;
 		if (x > 50) steady &= Dot(route.heading, previous) >= std::cos(2 * wobble) - 1e-9;
@@ -402,7 +402,7 @@ void WalkStability() {
 	previous = {};
 	for (int x = 110; x <= 128; ++x) { // the corridor's own cells, up to the corner
 		corner.player = At(x, 110);
-		const auto route = Beacon::FindRoute(corner, elbow.target, s);
+		const auto route = RouteFinder::FindRoute(corner, elbow.target, s);
 		Check(route.known, "a route is proved from every cell on the way to the corner");
 		if (x > 110) smooth &= Dot(route.heading, previous) >= std::cos(std::numbers::pi / 4);
 		previous = route.heading;
@@ -411,13 +411,13 @@ void WalkStability() {
 }
 
 void Cost() {
-	const Beacon::Settings s;
+	const RouteFinder::Settings s;
 	auto world = Field({110, 110}, 1);
 	const Position target{190, 110}; // eighty cells of open room: a realistic far target
 	constexpr int Routes = 100;
 	double proved = 0;
 	const auto start = std::chrono::steady_clock::now();
-	for (int i = 0; i < Routes; ++i) proved += Beacon::FindRoute(world, target, s).length;
+	for (int i = 0; i < Routes; ++i) proved += RouteFinder::FindRoute(world, target, s).length;
 	const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / Routes;
 	// Reported for comparison between runs, never asserted: a shared build
 	// machine's wall clock is not a property of the route search.
@@ -427,7 +427,7 @@ void Cost() {
 }
 
 void Probe() {
-	const Beacon::Settings s;
+	const RouteFinder::Settings s;
 	// 1. overlapping rooms: first room blocked, second open
 	World overlap = Field({70, 110});
 	overlap.rooms.front().cells.assign(static_cast<size_t>(Size) * Size, Wall);
@@ -436,22 +436,22 @@ void Probe() {
 	Put(overlap, 90, 110, Wall); // a pillar in the first room
 	overlap.rooms.push_back({85, 105, 10, 10, std::vector<uint16_t>(100, 0)}); // second room says open
 	std::cout << "probe overlap: World::Cell=" << static_cast<int>(overlap.Cell(90, 110, Layer::Terrain))
-		<< " routed=" << Beacon::FindRoute(overlap, At(95, 110), s).reachable << '\n';
+		<< " routed=" << RouteFinder::FindRoute(overlap, At(95, 110), s).reachable << '\n';
 	bool through = false;
-	for (const auto cell : Beacon::FindRoute(overlap, At(95, 110), s).path) through |= Same(cell, At(90, 110));
+	for (const auto cell : RouteFinder::FindRoute(overlap, At(95, 110), s).path) through |= Same(cell, At(90, 110));
 	std::cout << "probe overlap through pillar=" << through << '\n';
 	// 2. length vs octile on general slopes
 	for (int dy = -30; dy <= 30; dy += 5) {
 		auto open = Field({70, 110});
 		const Position goal = At(110, 110 + dy);
-		const auto r = Beacon::FindRoute(open, goal, s);
+		const auto r = RouteFinder::FindRoute(open, goal, s);
 		std::cout << "probe slope dy=" << dy << " length=" << r.length << " octile=" << Octile(open.player, goal)
 			<< " excess=" << r.length - Octile(open.player, goal)
 			<< " headingDot=" << Dot(r.heading, Unit(Minus(goal, open.player))) << '\n';
 	}
 	// 3. route length in a corridor with a bend
 	const auto elbow = MakeElbow(1, -1);
-	const auto bent = Beacon::FindRoute(elbow.world, elbow.target, s);
+	const auto bent = RouteFinder::FindRoute(elbow.world, elbow.target, s);
 	std::cout << "probe elbow length=" << bent.length << " steps=" << bent.path.size()
 		<< " octileLegs=" << Octile(elbow.player, elbow.corner) + Octile(elbow.corner, elbow.target) << '\n';
 }
@@ -461,9 +461,9 @@ void Somebody() {
 	settings.throughSteps = 20;
 	const Position from{100, 110}, to = At(130, 110);
 	const auto open = Field(from, 1);
-	const auto straight = Beacon::FindRoute(open, to, settings);
+	const auto straight = RouteFinder::FindRoute(open, to, settings);
 	settings.held = {{115, 110}};
-	const auto beside = Beacon::FindRoute(open, to, settings);
+	const auto beside = RouteFinder::FindRoute(open, to, settings);
 	Check(beside.reachable && !beside.through && beside.path.size() == straight.path.size(), "on open floor round costs no step");
 	for (const auto at : beside.path) Check(std::abs(at.x - 115) + std::abs(at.y - 110) > 1, "and the body keeps clear");
 	// A wall across with a gap where they stand, and one farther along.
@@ -471,20 +471,20 @@ void Somebody() {
 		auto wall = open;
 		for (int y = 0; y < Size; ++y)
 			if (std::abs(y - 110) > 1 && std::abs(y - 110 - gap) > 1) wall.rooms[0].cells[static_cast<size_t>(y) * Size + 115] = Wall;
-		const auto route = Beacon::FindRoute(wall, to, settings);
+		const auto route = RouteFinder::FindRoute(wall, to, settings);
 		Check(route.reachable && route.through == (gap == 40), "the gap farther along, when it is not much farther");
 	}
 	// The goal itself, and who stands beside a thing that is come up to and no nearer.
 	settings.held = {{130, 110}};
-	Check(Beacon::FindRoute(open, to, settings).path.back().x == 130, "a place on the way is gone to, though somebody stands on it");
+	Check(RouteFinder::FindRoute(open, to, settings).path.back().x == 130, "a place on the way is gone to, though somebody stands on it");
 	auto chest = open;
 	chest.rooms[0].cells[static_cast<size_t>(110) * Size + 130] = Wall;
 	settings.held = {{128, 110}, {130, 108}, {130, 112}, {132, 110}};
-	const auto near = Beacon::FindRoute(chest, to, settings);
+	const auto near = RouteFinder::FindRoute(chest, to, settings);
 	Check(!near.through && std::hypot(near.path.back().x - 130, near.path.back().y - 110) <= settings.arrivalDistance, "near enough, nobody is gone through to be nearer");
 	// Standing on their arm, the way out is not through them.
 	settings.held = {{101, 110}};
-	const auto off = Beacon::FindRoute(open, to, settings);
+	const auto off = RouteFinder::FindRoute(open, to, settings);
 	Check(off.reachable && !off.through && std::abs(off.path.front().x - 101) + std::abs(off.path.front().y - 110) > 1, "from where the body touches them, away from them");
 }
 int main() {

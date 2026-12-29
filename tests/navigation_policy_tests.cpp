@@ -1,5 +1,5 @@
 #include "navigation_policy.h"
-#include "beacon.h"
+#include "route_finder.h"
 #include "beacon_navigation.h"
 #include "test_support.h"
 #include <algorithm>
@@ -51,10 +51,10 @@ int main() {
 	Check(restricted.Body(39, 20, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Unknown,
 		"a larger body cannot fit across an unknown border");
 
-	const Beacon::Position destination{90, 20};
-	const auto unrestrictedRoute = Beacon::FindRoute(world, destination, {});
+	const RouteFinder::Position destination{90, 20};
+	const auto unrestrictedRoute = RouteFinder::FindRoute(world, destination, {});
 	Check(unrestrictedRoute.reachable, "the unmasked fixture has a complete open route");
-	const auto maskedRoute = Beacon::FindRoute(NavigationPolicy::Restrict(world, visited), destination, {});
+	const auto maskedRoute = RouteFinder::FindRoute(NavigationPolicy::Restrict(world, visited), destination, {});
 	Check(!maskedRoute.reachable,
 		"visited rooms separated by an unknown room never produce a complete route");
 	Check(!maskedRoute.path.empty() && maskedRoute.path.back().x < 40,
@@ -62,11 +62,11 @@ int main() {
 	const auto empty = NavigationPolicy::Restrict(world, {});
 	Check(empty.Cell(10, 20) == CollisionWorld::State::Unknown,
 		"unavailable history makes even the loaded player room unknown");
-	Check(!Beacon::FindRoute(empty, destination, {}).reachable,
+	Check(!RouteFinder::FindRoute(empty, destination, {}).reachable,
 		"an empty history cannot produce a complete route");
 
 	const auto united = NavigationPolicy::Restrict(world, {first, middle, last});
-	Check(Beacon::FindRoute(united, destination, {}).reachable,
+	Check(RouteFinder::FindRoute(united, destination, {}).reachable,
 		"adjacent visited rooms permit a complete collision route");
 
 	const auto open = OpenWorld();
@@ -75,7 +75,7 @@ int main() {
 	Check(BeaconNavigation::Prepare(open, far, &graph).available,
 		"full assistance plans through rooms the player never entered");
 	const auto gap = BeaconNavigation::Prepare(open, far, &graph, &visited);
-	Check(!gap.hasWaypoint && !Beacon::Reaches(gap.world, Beacon::FindRoute(gap.world, far, {}), far, {}),
+	Check(!gap.hasWaypoint && !RouteFinder::Reaches(gap.world, RouteFinder::FindRoute(gap.world, far, {}), far, {}),
 		"exploration finds no way across an unvisited room");
 	const std::vector<NativeRooms::Room> start{first};
 	Check(!BeaconNavigation::Prepare(open, far, &graph, &start).available,

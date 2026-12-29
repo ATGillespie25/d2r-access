@@ -1,11 +1,11 @@
-#include "beacon.h"
+#include "route_finder.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
 
-namespace D2RAccess::Beacon {
+namespace D2RAccess::RouteFinder {
 namespace {
 // Native movement trace 0x364700 allows diagonal destination steps.
 struct Step { int x, y; double length; };

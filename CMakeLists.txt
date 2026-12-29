@@ -134,7 +134,7 @@ add_library(d2r-access SHARED
 	src/native_widgets.cpp
 	src/native_memory.cpp
 	src/native_world.cpp
-	src/beacon.cpp
+	src/route_finder.cpp
 	src/border_crossing.cpp
 	src/area_description.cpp
 	src/navigation_mode_service.cpp
@@ -558,8 +558,8 @@ if(BUILD_TESTING)
 	target_link_libraries(doorways-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME doorways COMMAND doorways-tests)
 	# Full-resolution native body connectivity.
-	d2r_test(beacon-tests tests/beacon_tests.cpp src/beacon.cpp src/collision_world.cpp)
-	add_test(NAME beacon COMMAND beacon-tests)
+	d2r_test(route-finder-tests tests/route_finder_tests.cpp src/route_finder.cpp src/collision_world.cpp)
+	add_test(NAME route-finder COMMAND route-finder-tests)
 	# The exploration memory (seen/visited rooms) and its disk form.
 	d2r_test(exploration-tests tests/exploration_tests.cpp src/explored_rooms.cpp src/explored_store.cpp src/explored_store_worker.cpp src/navigation_grid.cpp src/collision_world.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME exploration COMMAND exploration-tests)
@@ -704,7 +704,7 @@ if(BUILD_TESTING)
 	add_test(NAME room-graph COMMAND room-graph-tests)
 	d2r_test(room-catalogue-tests tests/room_catalogue_tests.cpp src/room_catalogue.cpp src/room_graph.cpp src/navigation_grid.cpp src/native_rooms.cpp src/native_memory.cpp src/entity_radar.cpp src/collision_world.cpp src/speech_strings.cpp)
 	add_test(NAME room-catalogue COMMAND room-catalogue-tests)
-	d2r_test(navigation-policy-tests tests/navigation_policy_tests.cpp src/navigation_policy.cpp src/beacon_navigation.cpp src/level_route.cpp src/beacon.cpp src/room_graph.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp)
+	d2r_test(navigation-policy-tests tests/navigation_policy_tests.cpp src/navigation_policy.cpp src/beacon_navigation.cpp src/level_route.cpp src/route_finder.cpp src/room_graph.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp)
 	add_test(NAME navigation-policy COMMAND navigation-policy-tests)
 	d2r_test(native-drlg-tests tests/native_drlg_tests.cpp src/native_drlg.cpp src/native_memory.cpp)
 	add_test(NAME native-drlg COMMAND native-drlg-tests)
@@ -836,16 +836,16 @@ if(BUILD_TESTING)
 	target_link_libraries(pad-filter-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME pad-filter COMMAND pad-filter-tests)
 	# Keyboard play: the routes and choices behind the walking and fighting keys.
-	d2r_test(auto-walk-tests tests/auto_walk_tests.cpp src/auto_walk.cpp src/beacon.cpp src/collision_world.cpp)
+	d2r_test(auto-walk-tests tests/auto_walk_tests.cpp src/auto_walk.cpp src/route_finder.cpp src/collision_world.cpp)
 	add_test(NAME auto-walk COMMAND auto-walk-tests)
 	d2r_test(walk-orders-tests tests/walk_orders_tests.cpp src/walk_orders.cpp src/collision_world.cpp src/async_log.cpp)
 	target_link_libraries(walk-orders-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-orders COMMAND walk-orders-tests)
-	d2r_test(walk-leg-tests tests/walk_leg_tests.cpp src/standing_units.cpp src/walk_obstacles.cpp src/walk_leg.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/beacon.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_route.cpp src/room_graph.cpp src/entity_radar.cpp src/navigation_grid.cpp src/collision_world.cpp src/native_rooms.cpp src/native_memory.cpp src/speech_strings.cpp src/async_log.cpp)
+	d2r_test(walk-leg-tests tests/walk_leg_tests.cpp src/standing_units.cpp src/walk_obstacles.cpp src/walk_leg.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/route_finder.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_route.cpp src/room_graph.cpp src/entity_radar.cpp src/navigation_grid.cpp src/collision_world.cpp src/native_rooms.cpp src/native_memory.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(walk-leg-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-leg COMMAND walk-leg-tests)
 	# Fights and walks whole, press by press, by the real services over a level in memory.
-	d2r_test(fight-walk-tests tests/fight_walk_tests.cpp src/act_service.cpp src/skill_aim.cpp src/teleport_aim.cpp src/combat_service.cpp src/movement_service.cpp src/steer_service.cpp src/standing_units.cpp src/walk_leg.cpp src/walk_orders.cpp src/play_scene.cpp src/target_service.cpp src/target_readout.cpp src/level_memory.cpp src/body_state.cpp src/play_requests.cpp src/current_target.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/steer_hold.cpp src/back_away.cpp src/blocked_step.cpp src/spoken_direction.cpp src/carried_walk.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp src/ground_items.cpp src/auto_walk.cpp src/beacon.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/pad_links.cpp src/room_graph.cpp src/walk_obstacles.cpp src/entity_radar.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
+	d2r_test(fight-walk-tests tests/fight_walk_tests.cpp src/act_service.cpp src/skill_aim.cpp src/teleport_aim.cpp src/combat_service.cpp src/movement_service.cpp src/steer_service.cpp src/standing_units.cpp src/walk_leg.cpp src/walk_orders.cpp src/play_scene.cpp src/target_service.cpp src/target_readout.cpp src/level_memory.cpp src/body_state.cpp src/play_requests.cpp src/current_target.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/steer_hold.cpp src/back_away.cpp src/blocked_step.cpp src/spoken_direction.cpp src/carried_walk.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp src/ground_items.cpp src/auto_walk.cpp src/route_finder.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/pad_links.cpp src/room_graph.cpp src/walk_obstacles.cpp src/entity_radar.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(fight-walk-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME fight-walk COMMAND fight-walk-tests)
 	d2r_test(standing-units-tests tests/standing_units_tests.cpp src/standing_units.cpp src/collision_world.cpp)
@@ -865,7 +865,7 @@ if(BUILD_TESTING)
 	add_test(NAME crossing-memory COMMAND crossing-memory-tests)
 	d2r_test(pass-through-tests tests/pass_through_tests.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp)
 	add_test(NAME pass-through COMMAND pass-through-tests)
-	d2r_test(level-route-tests tests/level_route_tests.cpp src/level_detour.cpp src/level_route.cpp src/walk_obstacles.cpp src/beacon.cpp src/navigation_grid.cpp src/collision_world.cpp src/native_rooms.cpp src/native_memory.cpp)
+	d2r_test(level-route-tests tests/level_route_tests.cpp src/level_detour.cpp src/level_route.cpp src/walk_obstacles.cpp src/route_finder.cpp src/navigation_grid.cpp src/collision_world.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME level-route COMMAND level-route-tests)
 	# Walks held to known ground: which rooms count, and the masked world with its copy of the map.
 	d2r_test(known-ground-tests tests/known_ground_tests.cpp src/known_ground.cpp src/level_view.cpp src/level_route.cpp src/navigation_grid.cpp src/collision_world.cpp src/native_rooms.cpp src/native_memory.cpp)
@@ -912,7 +912,7 @@ if(BUILD_TESTING)
 	d2r_test(steer-hold-tests tests/steer_hold_tests.cpp src/steer_hold.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp)
 	add_test(NAME steer-hold COMMAND steer-hold-tests)
 	# Where S backs away to, and that it holds steady: whole chases on small maps.
-	d2r_test(back-away-tests tests/back_away_tests.cpp src/back_away.cpp src/auto_walk.cpp src/beacon.cpp src/combat_target.cpp src/entity_radar.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/spoken_direction.cpp)
+	d2r_test(back-away-tests tests/back_away_tests.cpp src/back_away.cpp src/auto_walk.cpp src/route_finder.cpp src/combat_target.cpp src/entity_radar.cpp src/native_rooms.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/spoken_direction.cpp)
 	add_test(NAME back-away COMMAND back-away-tests)
 	d2r_test(jump-tests tests/jump_tests.cpp src/jump.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/native_level_exits.cpp src/native_memory.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp)
 	add_test(NAME jump COMMAND jump-tests)

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "auto_walk.h"
-#include "beacon.h"
+#include "route_finder.h"
 #include "body_state.h"
 #include "entity_radar.h"
 #include "level_route.h"
@@ -72,7 +72,7 @@ public:
 private:
 	bool Led(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, int margin,
 		const std::optional<LevelRoute::Area>& border, uint64_t now, CollisionWorld::Position& ahead, size_t& wayCells);
-	void LogRound(const Beacon::Route& route, const CollisionWorld::World& world, CollisionWorld::Position destination, Beacon::Settings settings,
+	void LogRound(const RouteFinder::Route& route, const CollisionWorld::World& world, CollisionWorld::Position destination, RouteFinder::Settings settings,
 		const std::vector<StandingUnits::Marker>& units, uint64_t now);
 	AutoWalk::Walker walker_;
 	Retries retries_;
