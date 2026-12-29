@@ -27,8 +27,7 @@ say, and what the game has no form of. Everything else needs a reason, written n
 - **Inherited claims:** facts in `engine-facts.md` and CLAUDE.md that rest on one log line or an inference. The speech
   timing was one.
 - **Upstream's features we don't play by:** the radar, wall sounds and beacon. Keep, shrink or remove.
-- **Size and ownership:** files over 1,000 lines (`native_entities`, `beacon_service`, `vitals_service`,
-  `tutorial_service`), and state with more than one owner.
+- **Size and ownership:** files over 1,000 lines (all split or removed on 2026-12-29), and state with more than one owner.
 
 ## What comes out of it
 
@@ -69,7 +68,7 @@ Each step leaves the mod playable and passes every test.
 1. The bugs from live play, then a live session. Done 2026-12-29.
 2. Untangle, then delete the radar, the beacon, the footsteps and the room loops. Done 2026-12-29.
 3. One owner of the game session, then the table of services. Done 2026-12-29.
-4. Acting: one body reading, outcomes that outlive a walk, one owner of walking, one walk, reach, one cast clock, one waiting order.
+4. Done 2026-12-29. Acting: one body reading, outcomes that outlive a walk, one owner of walking, one walk, reach, one cast clock, one waiting order.
 5. Reading: "off" said aloud, fingerprints, one owner of titles, of places and of describing a control, the game's open panels.
 6. Splitting the large files, dead code, the launcher, and the docs, with `architecture.md` last.
 

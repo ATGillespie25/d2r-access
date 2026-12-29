@@ -73,7 +73,7 @@ auto Console(const D2RL::ConsoleCommandContext* command, std::initializer_list<W
 	return D2RL::ConsoleCommandResult::InvalidArguments;
 }
 auto NpcConsole(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
-	return Console(command, {Word{"on", Command::NpcOn}, Word{"off", Command::NpcOff}, Word{"status", Command::NpcStatus}}, Command::NpcRange);
+	return Console(command, {Word{"status", Command::NpcStatus}}, Command::NpcRange);
 }
 auto Action(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void* data) noexcept -> D2RL::Input::ActionResult {
 	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize) || event->kind != D2RL::Input::ActionEventKind::Pressed)
@@ -191,7 +191,7 @@ bool Register(const D2RL::PluginContext* context) {
 		if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 	}
 	(void)context->RegisterConsoleCommand("access-npc", NpcConsole,
-		"Friendly NPC announcer: on|off|status|range <subtiles>. Names the nearest NPC in range while playing; Ctrl+N toggles.");
+		"Friendly NPC announcer: status|range <subtiles>. Names the nearest NPC in range while playing; Ctrl+N toggles.");
 	return true;
 }
 

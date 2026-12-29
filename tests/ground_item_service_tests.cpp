@@ -65,9 +65,14 @@ void Tick(bool owns = false) {
 	while (GetTickCount64() < deadline) Sleep(1);
 	GroundItemService::Tick(&context, owns);
 }
-void Command(const char* text) {
-	D2RL::ConsoleCommandContext command{}; command.plugin = &context; command.args = text; command.argsLength = static_cast<uint32_t>(strlen(text));
-	Check(console(nullptr, &command, nullptr) == D2RL::ConsoleCommandResult::Handled, "item command accepted"); Tick();
+// Flips a switch as the settings list does: "on" and "off" are the item speech, "exits-off" the exit loops.
+void Command(const std::string& text) {
+	using Switch = GroundItemService::Switch;
+	const auto dash = text.rfind('-');
+	const std::string name = dash == std::string::npos ? "" : text.substr(0, dash);
+	const Switch which = name == "sound" ? Switch::Sounds : name == "exits" ? Switch::Exits : name == "chests" ? Switch::Chests
+		: name == "doors" ? Switch::Doors : name == "quests" ? Switch::Quests : name == "stash" ? Switch::Stash : Switch::Speech;
+	GroundItemService::SetEnabled(which, text.ends_with("on")); Tick();
 }
 }
 namespace D2RAccess::InputActions {
@@ -83,10 +88,10 @@ int PlayerGold() noexcept { return -1; }
 }
 namespace D2RAccess::NativeEntities {
 bool Initialize(const D2RL::PluginContext*) { return supported; }
-bool Read(uint32_t player, uint64_t session, std::vector<EntityRadar::Entity>& result, bool distantExits, bool levelBearings, bool wholeLevel, bool, bool) {
-	Check(!distantExits, "proximity loops never request unloaded exit presets");
-	Check(!wholeLevel, "proximity loops keep to the rooms around the player");
-	Check(!levelBearings, "proximity loops do not use approximate area bearings");
+bool Read(uint32_t player, uint64_t session, std::vector<EntityRadar::Entity>& result, const Reach& reach) {
+	Check(!reach.distantExits, "proximity loops never request unloaded exit presets");
+	Check(!reach.wholeLevel, "proximity loops keep to the rooms around the player");
+	Check(!reach.levelBearings, "proximity loops do not use approximate area bearings");
 	Check(player == 42 && session == snapshot.session, "exit reader uses active lifecycle identity");
 	result = entities;
 	return readable;
@@ -118,9 +123,8 @@ std::vector<Radar::LevelExit> Find(const Radar::World& world, const NativeLevelE
 	return includeBoundaries ? boundaries : std::vector<Radar::LevelExit>{};
 }
 }
-int pickupClicks = 0;
 namespace D2RAccess::InventoryCursor { std::optional<uint32_t> HeldItemId(const D2RL::PluginContext*) { return 0; } }
-namespace D2RAccess::EntityCueAudio { void Play(Sound sound, Placement) { if (sound == Sound::Pickup) ++pickupClicks; } }
+namespace D2RAccess::EntityCueAudio { void Play(Sound, Placement) {} }
 namespace D2RAccess::ItemAudio {
 bool Start(const D2RL::PluginContext*) { return true; }
 void Update(std::vector<GroundItems::Voice> value) { voices = std::move(value); }
@@ -165,17 +169,6 @@ int main() {
 	Check(speech[0] == "Poción", "exits are never spoken by the proximity reader");
 	Check(GroundItemService::OwnsWorldLabel("Poción"), "nearby world tooltip defers to the proximity announcement");
 	Check(!GroundItemService::OwnsWorldLabel("Charsi"), "NPC labels are not suppressed");
-	GroundItemService::NoteWorldTarget("Poción");
-	Check(pickupClicks == 0, "the pickup click is off until the user's own clicks exist");
-	GroundItemService::SetPickupClick(true);
-	GroundItemService::NoteWorldTarget("Poción");
-	GroundItemService::NoteWorldTarget("Poción");
-	Check(pickupClicks == 1, "the pickup prompt naming a ground item clicks once while it stays up");
-	GroundItemService::NoteWorldTarget("Charsi");
-	GroundItemService::NoteWorldTarget("");
-	Check(pickupClicks == 1, "a target that is no ground item, or none, does not click");
-	GroundItemService::NoteWorldTarget("Poción");
-	Check(pickupClicks == 2, "the prompt coming back clicks again");
 	speech.clear(); Tick(); Check(speech.empty(), "continuous updates do not repeat the item");
 	EntityRadar::Entity tree{70, EntityRadar::Kind::Object, {3, 4}, "Árbol de Inifuss"};
 	tree.questObject = true;

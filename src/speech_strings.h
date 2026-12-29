@@ -30,7 +30,7 @@ inline constexpr std::array<std::string_view, LanguageCount> LocaleCodes{
 inline constexpr std::size_t GlossarySoundCount = 43;
 inline constexpr std::size_t BuffEndAlertWords = 4; // VitalsService::BuffEndAlertLevels
 inline constexpr std::size_t ManaAlertWords = 3; // Vitals::ManaAlertLevels
-inline constexpr std::size_t SettingsGroupCount = 13; // settings_menu.cpp's SettingsGroup
+inline constexpr std::size_t SettingsGroupCount = 13; // settings_rows.h's SettingsGroup
 inline constexpr std::size_t SpeechPriorityKindCount = 12; // SpeechPriority::Kind
 inline constexpr std::size_t SpeechPriorityLevelCount = 4; // SpeechPriority::Level
 inline constexpr std::size_t LoopPaceGroupCount = 6; // loop_pace.h's Group
@@ -304,7 +304,7 @@ struct Table {
 	const char* reachFilterOn; // the scanner lists only what can be got to on foot (map_survey_service.h)
 	const char* reachFilterOff;
 	const char* teleported; // a teleport pad the act key used has sent the player (pad_watch.cpp)
-	const char* padLeadsBeen; // after a teleport pad's name: it leads where the player has stood (map_survey_service.cpp)
+	const char* padLeadsBeen; // after a teleport pad's name: it leads where the player has stood (map_survey_reach.cpp)
 	const char* padLeadsNew;  // ...it leads where the player has not
 	const char* padLeadsOn;
 	const char* padLeadsOff;
@@ -469,8 +469,6 @@ struct Table {
 	const char* stepBeepOff;
 	const char* menuNewsOn; // the main menu's link bar read as it opens
 	const char* menuNewsOff;
-	const char* updateCheckOn; // the launcher looks for a newer release at start (docs/launcher.md)
-	const char* updateCheckOff;
 	const char* enemyClassSoundsOn;
 	const char* enemyClassSoundsOff;
 	const char* experiencePercent;    // %d = how far into the level, as the experience bar
@@ -673,10 +671,6 @@ struct Table {
 	const char* launcherLinkPromptNoCode; // the address; the code could not be read
 	const char* launcherPaused; // the player left the game window during the validation
 	const char* launcherScreenHint; // no date yet with the game in front
-	const char* launcherUpdateTitle; // the launcher's update boxes; %s are release tags
-	const char* launcherUpdateAsk; // new tag, installed tag; the notes follow
-	const char* launcherUpdated;
-	const char* launcherUpdateFailed;
 };
 
 // Visits every phrase of a table, single fields and array entries alike, in
@@ -717,7 +711,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.actionsUnavailable,
 		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.quickCastNamesOn, t.quickCastNamesOff, t.handSpeechOn, t.handSpeechOff,
 		t.featuresOff, t.skillGridOn, t.skillGridOff, t.discoveriesOn, t.discoveriesOff,
-		t.tutorialOn, t.tutorialOff, t.tutorialSoundWaitOn, t.tutorialSoundWaitOff, t.questEclipse, t.doorwaySoundsOn, t.doorwaySoundsOff, t.openDoorSoundsOn, t.openDoorSoundsOff, t.stepClicksOn, t.stepClicksOff, t.stepClickInterval, t.stepBeepOn, t.stepBeepOff, t.menuNewsOn, t.menuNewsOff, t.updateCheckOn, t.updateCheckOff, t.stepVolume, t.doorVolume, t.doorwayVolume, t.hintWaypointActs, t.modSoundsOn, t.modSoundsOff, t.reachFilterOn, t.reachFilterOff, t.teleported, t.padLeadsBeen, t.padLeadsNew, t.padLeadsOn, t.padLeadsOff, t.padStepsOn, t.padStepsOff, t.padSoundsOn, t.padSoundsOff, t.weaponSet, t.weaponSetNumberOn, t.weaponSetNumberOff, t.gaitWalking, t.gaitRunning, t.staminaPercent, t.staminaOut, t.movementAlertsOn, t.movementAlertsOff, t.ammoLeft, t.ammoAlertsOn, t.ammoAlertsOff, t.durabilityAlertsOn, t.durabilityAlertsOff, t.townNpcsEverywhereOn, t.townNpcsEverywhereOff, t.questBossesOn, t.questBossesOff, t.questBossesEverywhereOn, t.questBossesEverywhereOff, t.unexploredSpreadOn, t.unexploredSpreadOff, t.unexploredEverywhereOn, t.unexploredEverywhereOff, t.pickupClickOn, t.pickupClickOff, t.gridEdgeOn, t.gridEdgeOff, t.silverItem, t.silverItemsOn, t.silverItemsOff, t.glossarySound, t.faultMemory, t.faultAction,
+		t.tutorialOn, t.tutorialOff, t.tutorialSoundWaitOn, t.tutorialSoundWaitOff, t.questEclipse, t.doorwaySoundsOn, t.doorwaySoundsOff, t.openDoorSoundsOn, t.openDoorSoundsOff, t.stepClicksOn, t.stepClicksOff, t.stepClickInterval, t.stepBeepOn, t.stepBeepOff, t.menuNewsOn, t.menuNewsOff, t.stepVolume, t.doorVolume, t.doorwayVolume, t.hintWaypointActs, t.modSoundsOn, t.modSoundsOff, t.reachFilterOn, t.reachFilterOff, t.teleported, t.padLeadsBeen, t.padLeadsNew, t.padLeadsOn, t.padLeadsOff, t.padStepsOn, t.padStepsOff, t.padSoundsOn, t.padSoundsOff, t.weaponSet, t.weaponSetNumberOn, t.weaponSetNumberOff, t.gaitWalking, t.gaitRunning, t.staminaPercent, t.staminaOut, t.movementAlertsOn, t.movementAlertsOff, t.ammoLeft, t.ammoAlertsOn, t.ammoAlertsOff, t.durabilityAlertsOn, t.durabilityAlertsOff, t.townNpcsEverywhereOn, t.townNpcsEverywhereOff, t.questBossesOn, t.questBossesOff, t.questBossesEverywhereOn, t.questBossesEverywhereOff, t.unexploredSpreadOn, t.unexploredSpreadOff, t.unexploredEverywhereOn, t.unexploredEverywhereOff, t.pickupClickOn, t.pickupClickOff, t.gridEdgeOn, t.gridEdgeOff, t.silverItem, t.silverItemsOn, t.silverItemsOff, t.glossarySound, t.faultMemory, t.faultAction,
 		t.doorway, t.secretDraft, t.secretDraftsOn, t.secretDraftsOff, t.doorwaysListedOn, t.doorwaysListedOff, t.rememberItemsOn, t.rememberItemsOff, t.countedMonstersOn, t.countedMonstersOff, t.menuArrowRepeatOn, t.menuArrowRepeatOff, t.menuArrowGuardOn, t.menuArrowGuardOff, t.menuArrowReturnOn, t.menuArrowReturnOff, t.menuTabListOn, t.menuTabListOff, t.lifeExperienceOn, t.lifeExperienceOff, t.itemCellsOn, t.itemCellsOff, t.notSelected, t.bindingsApplyHint, t.bindingsNotSaved};
 	for (const char* s : singles) visit(s);
 	const auto each = [&](const auto& list) { for (const char* s : list) visit(s); };
@@ -738,7 +732,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.descriptionsOn, t.descriptionsOff, t.descriptionHintOn, t.descriptionHintOff, t.areaDescriptionHint, t.noAreaDescription, t.portalOwned,
 		t.skillAuraActive, t.skillActive, t.skillReportOn, t.skillReportOff, t.chargesGained, t.chargesLost, t.chargesHeld, t.chargeAlertsOn, t.chargeAlertsOff, t.staminaFrozen, t.staminaNormal, t.fortified, t.typingStarted, t.skillBound, t.hintMoreControls, t.radiantObject, t.rogueFountain, t.characterDeleted, t.deleteHold, t.keyBindPrompt, t.distanceStep, t.distanceSteps, t.distanceStepsOn, t.distanceStepsOff, t.distanceYard, t.distanceYards, t.distanceYardsOn, t.distanceYardsOff, t.retreatWayOn, t.retreatWayOff, t.walkUnseenOn, t.walkUnseenOff, t.teleportClose, t.teleportNoGround, t.teleportStill, t.exploreForgetAsk, t.tutorialAskYes, t.tutorialAskLater, t.tutorialAskNever, t.exploreForgotten, t.narrowSlideOn, t.narrowSlideOff, t.speechPriority,
 		t.padQwertyOn, t.padQwertyOff, t.padApproachOn, t.padApproachOff, t.typingStartedQwerty, t.capsLockKey, t.backspaceKey, t.upperCase, t.lowerCase,
-		t.launcherMissingFiles, t.launcherValidating, t.launcherNeedsSteam, t.launcherNeedsBattleNet, t.launcherStarted, t.launcherOpeningSteam, t.launcherOpeningBattleNet, t.launcherStartingGame, t.launcherValidated, t.launcherFailedStartsAnyway, t.launcherFailedExpired, t.launcherBattleNetNoGame, t.launcherLinkPrompt, t.launcherLinkPromptNoCode, t.launcherPaused, t.launcherScreenHint, t.launcherUpdateTitle, t.launcherUpdateAsk, t.launcherUpdated, t.launcherUpdateFailed}) visit(s);
+		t.launcherMissingFiles, t.launcherValidating, t.launcherNeedsSteam, t.launcherNeedsBattleNet, t.launcherStarted, t.launcherOpeningSteam, t.launcherOpeningBattleNet, t.launcherStartingGame, t.launcherValidated, t.launcherFailedStartsAnyway, t.launcherFailedExpired, t.launcherBattleNetNoGame, t.launcherLinkPrompt, t.launcherLinkPromptNoCode, t.launcherPaused, t.launcherScreenHint}) visit(s);
 	each(t.lootEquipment);
 	each(t.dropSpeech);
 	each(t.manaAlerts);

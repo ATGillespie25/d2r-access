@@ -77,11 +77,11 @@ onto a background worker merely to reduce an update's duration.
 | `screen_reader.cpp` | PRISM backend and synchronous speech calls | `Speak` and `Tell` queue owned text; the pure `speech_queue.cpp` decides the order |
 | `async_log.cpp` | Runtime SDK log delivery, which flushes disk | Callbacks enqueue bounded messages |
 | `item_audio.cpp` and the entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
-| `explored_store.cpp` | Exploration archive I/O and migration | `TerrainService` submits room/place snapshots |
+| `explored_store.cpp` | Exploration archive I/O and migration | `ExplorationStore` submits room/place snapshots |
 
-All static thread owners, and the terrain service's archive-store owner, use
+All static thread owners, and the exploration store's archive-store owner, use
 `ProcessLifetime<T>` (`process_lifetime.h`). Normal service unload still stops
-and joins workers; terrain then resets the owner to release its archive cache.
+and joins workers; the store then resets the owner to release its archive cache.
 The trivially destructible wrapper performs no cleanup under the loader lock
 on forced process exit. Windows reclaims process resources. A normal DLL unload stops
 the pump, ends every service of the table and stops the log last; it
@@ -272,7 +272,7 @@ places to resolve their base label in the current language.
 | `Navigation::Grid` | Reachable cells and step counts in the current collision window |
 | `NativeRooms`, `RoomGraph` | Logical room identity, connectivity and room exits |
 | `MapSurvey` / `MapSurveyService` | Discovery/catalogue policy, category selection and spoken targets |
-| `TerrainService`, `ExploredRooms`, `NavigationPolicy` | Ground visited/charted, exploration mode and fixed places |
+| `TerrainService`, `ExplorationStore`, `PlaceDiscovery`, `ExploredRooms`, `NavigationPolicy` | Ground visited/charted, exploration mode and fixed places |
 | `LevelRoute` | Remembered whole-level ground, walking plans and reachability |
 | `LevelMemory` | Holds what the game has shown of each level walked: the map, its pads, refused cells, searches |
 | `KnownGround`, `KnownGroundService`, `PartyTrail`, `LevelView` | Which rooms a walk may cross, what friends explored, and the map without the rest ([known ground](exploration.md#known-ground)) |
@@ -319,22 +319,23 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `body_state` | What the character is about, by its animation mode, and where: read once an update, for everything that update decides |
 | `act_outcome` | What counts as an order carried out, refused or taken over, for each kind of thing ([what came of it](current-target.md#what-came-of-it)). Pure |
 | `act_watch` | The one order last given to the game, until its outcome is said or it is replaced |
-| `way_out`, `kept_press` | When a way out was last used, and the one press of F kept until the next may be ([twice](keyboard-actions.md#a-way-out-used-twice-2026-12-13)); `kept_press` is pure |
+| `way_out` | When a way out was last used, whether the next may be yet, and which one a use waits for ([twice](keyboard-actions.md#a-way-out-used-twice-2026-12-13)) |
 | `movement_service` | What the character is doing (`Mode`): walking to the target, using, into unexplored ground, retreating, taking pads |
 | `way_in` | How the player came into the level and the last hop within it, which is where a retreat goes |
 | `pad_watch` | The teleport pad last used, until it has sent the player |
 | `steer_service`, `steer_keys` | The keys that walk while held, the arrows, W and S: which of them has the character, the walk toward the target and the walk away. `steer_keys` is pure |
 | `steer_hold` | What a held W or S keeps between updates: who has the character, what was said, what is owed, and when it resumes. Pure |
 | `back_away` | Where S goes, which enemies count, and what keeps the choice steady ([toward and away](back-away.md)). Pure |
-| `walk_leg` | One walk to a thing, a leg at a time, past the loaded floor too: shared by the walks and by W |
+| `walk_leg` | The walk to a thing, a leg at a time, past the loaded floor too. There is one, `MovementService::Leg`, for the walks, the fights and W: whoever takes the character starts it |
 | `walk_retry` | Whether a walk that is stuck is planned again or given up. Pure |
 | `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
 | `walk_orders` | On whose order the character walks (`By`), and every order to walk and to stop: one it does not move on, and the markers left on the map |
-| `combat_service` | The enemy a hand fights, walking up, falling back, the one blow of F or a tap, the quick cast's aim |
+| `melee_rule` | Nothing: the game's rule for how far a blow reaches, for the reach ping and the fights. Pure |
+| `combat_service` | The enemy a hand fights, when to walk up and when to strike, falling back, the one blow of F or a tap, the quick cast's aim |
 | `skill_key_service` | What the skill key pressed last is at, from choosing its skill to its last cast, and giving the hand back ([skill keys](skill-hotkeys.md)) |
 | `skill_press` | What a press goes through, from its skill into a hand to the hand given back, and the rules between the modules below. Pure: it reaches the game through its `Game` |
 | `hold_stack`, `skill_turns`, `skill_cast_plan`, `cast_gate`, `hand_restore` | Its decisions: which held key is on, when the hand holds the skill, when a cast is over, what goes back into the hand. Pure |
-| `order_turn` | An order pressed right after a tap: waits for its cast, goes, or gives way. Pure |
+| `waiting_order` | The one order that can't be carried out yet, `KeyboardService::Waiting`: behind the cast of a tap, or behind a way out not to be used yet. When it goes, and what takes its place. Pure |
 | `skill_facts`, `skill_aim` | Which skills are auras, go to the ground or move the player, and where a cast goes. Pure |
 | `cast_service` | Nothing: one cast that needs no fight, a hop, a corpse skill or a buff |
 | `kill_watch`, `kill_notice` | The enemy last struck, until its death is said; `kill_watch` is pure |
@@ -347,12 +348,13 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `area_description` | Which area the descriptions were last told of; the area's words on request |
 | `route_description` | Nothing: answers Ctrl+E with the way to the target, planned on a walk's ground |
 | `navigation_mode_service` | The switch between exploration and full assistance, kept in `navigation_mode` |
-| `settings_menu` | The Ctrl+S list and `settings.txt` |
-| `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |
+| `settings_menu` | The open Ctrl+S list; its rows are in `settings_groups_*`, `settings.txt` in `settings_persist` |
+| `keyboard_console`, `hop_watch` | `access-actions`; where a Teleport landed, for the log |
 | `free_probe`, `native_free` | A line in the log each time the game's word on whether the character is free differs from ours ([the gate](skill-hotkeys.md)) |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |
 
-A fight, W and S have the character through `MovementService`'s `Mode`, so one thing moves it at a time. Every order to walk and
+A fight, W and S have the character through `MovementService`'s `Mode`, so one thing moves it at a time. Off the screen a strike's walk is
+`MovementService::Walk`'s, as any walk to a thing; once the enemy is in view each look is the fight's. Every order to walk and
 every stop goes through `WalkOrders`, the arrows' too, which are no `Mode`: each gives its orders in its own name (`By`), and
 `Stand(By)` stops the character only while the last order is that one's. A blow, a cast or a use sent since makes it nobody's
 (`Overtaken`), and so does a new level. The console's `access-actions` tests alone go past it.

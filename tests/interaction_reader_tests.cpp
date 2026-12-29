@@ -37,7 +37,6 @@
 namespace D2RAccess::GroundItemService {
 bool ownsLabel = false;
 bool OwnsWorldLabel(std::string_view label) { return ownsLabel && label.starts_with("Poción"); }
-void NoteWorldTarget(std::string_view) {}
 }
 
 namespace D2RAccess::EntityRadarService {

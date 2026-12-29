@@ -67,10 +67,9 @@ current output on suspension; there is no queue of stale targets.
 
 ## Controls
 
-`access-entity-cues on|off|status` controls the feature independently of NPC
-speech (`Ctrl+N`). The same command accepts
-`npc-on`, `npc-off`, `enemy-on`, `enemy-off`, `ranged-on`, `ranged-off`,
-`ordinary-on`, `ordinary-off`, and the reach controls of [attack reach](attack-reach.md).
+The Ctrl+S list switches the cues, all of them or kind by kind, independently of NPC
+speech (`Ctrl+N`). `access-entity-cues status` reports them, and the same command takes
+the attack modes of [attack reach](attack-reach.md).
 Status and toggle feedback are localized in all 13 game languages.
 
 The tap for townsfolk and other players is off by default since 2026-12-27: it ticked every 200 ms beside
@@ -179,7 +178,7 @@ Act V's barricade doors and walls, which must be broken, share that AI, so no ru
 A tester in Act V: the catapults (monstats `catapult1`-`4`, *hcIdx 497-500, AI `Catapult`, MissA1
 `catapultchargedball`) are enemies that shoot from afar, but their `rangedtype` column is empty, so
 the ranged flag (`MonStats+0x3F` bit 4) was never set and they had the plain enemy cue. They are now
-ranged by class (`CatapultClasses` in `native_entities.cpp`), as the shamans are. Their spotters
+ranged by class (`CatapultClasses` in `native_entities_monsters.cpp`), as the shamans are. Their spotters
 (516-519) are not killable and stay out.
 
 ## Who counts as townsfolk (2026-12-27)
@@ -200,7 +199,7 @@ they spawn and could not be told from them. Their MonStats2 rows (SizeX 3, `iner
 stamp MONSTER bits alone (D2MOO `PATH_AllocDynamicPath`), which the terrain layer strips, so their
 own footprint does not hide them from the sight ray. Read from the tables, not heard live.
 
-Every standing spawner now has the raiser's sound (`ShamanClasses` in `native_entities.cpp`), by
+Every standing spawner now has the raiser's sound (`ShamanClasses` in `native_entities_monsters.cpp`), by
 its AI row: `FoulCrowNest` (206-209), `MosquitoNest` (334-337, rows the game leaves disabled),
 `MinionSpawner` (484-491, 710) and `GenericSpawner` (528, the Evil hut), Act V's huts. Left as they
 were: the sand maggots, which fight and lay eggs on the side, and the Den's `evilhole` rows, unnamed

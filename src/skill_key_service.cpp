@@ -19,7 +19,6 @@
 #include "speech_strings.h"
 #include "steer_service.h"
 #include "target_service.h"
-#include "teleport_probe.h"
 #include "tutorial.h"
 
 #include <atomic>
@@ -90,7 +89,10 @@ public:
 		switch (MovementService::CurrentMode()) {
 		case Mode::Idle:  return Mover::Nobody;
 		case Mode::Steer: return Mover::Steering;
-		case Mode::Fight: return CombatService::StrikingOwn() ? Mover::ActBlow : Mover::Fight;
+		case Mode::Fight:
+			// On its way to an enemy not in view yet, the act key's blow is a walk like any other.
+			if (CombatService::WalkingFar()) return Mover::Other;
+			return CombatService::StrikingOwn() ? Mover::ActBlow : Mover::Fight;
 		default:          return Mover::Other;
 		}
 	}
@@ -103,7 +105,6 @@ public:
 	uint64_t SentAt() override { return NativeActions::Skills().at; }
 	void Counted() override { Tutorial::Post(Tutorial::Signal::SkillCast); }
 	unsigned Refusals() override { return ActWatch::Refusals(); }
-	bool TakeStill() override { return TeleportProbe::TakeStill(); }
 	bool GaveBack() override { return SteerService::GaveBack(); }
 
 	void Say(Word word, int skill) override {

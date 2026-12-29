@@ -18,6 +18,26 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/external/PluginSDK" "${CMAKE_BINAR
 
 set(PRISM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/prism")
 
+# The reader of the units around the player, whole in the plugin and in its own tests.
+set(NATIVE_ENTITIES src/native_entities.cpp
+	src/native_entities_support.cpp
+	src/native_entities_reads.cpp
+	src/native_entities_monsters.cpp
+	src/native_entities_town.cpp
+	src/native_entities_bosses.cpp
+	src/native_entities_players.cpp
+	src/native_entities_objects.cpp
+	src/native_entities_exits.cpp)
+
+# The tutorial's guide, messages, watchers and lessons, whole in the plugin and in its own test.
+set(TUTORIAL_SERVICE src/tutorial_service.cpp
+	src/tutorial_player.cpp
+	src/tutorial_words.cpp
+	src/tutorial_start.cpp
+	src/tutorial_watch.cpp
+	src/tutorial_level_up.cpp
+	src/tutorial_inventory.cpp)
+
 # D2RLoader picks up a companion d2rl-<id>.mpq by this file name, so keep the
 # "d2rl-" prefix and the plugin id from src/plugin.cpp in sync.
 add_library(d2r-access SHARED
@@ -28,8 +48,8 @@ add_library(d2r-access SHARED
 	src/tutorial.cpp
 	src/tutorial_offer.cpp
 	src/tutorial_records.cpp
-	src/tutorial_service.cpp
 	src/tutorial_text.cpp
+	${TUTORIAL_SERVICE}
 	src/native_preset_map.cpp
 	src/passages.cpp
 	src/places.cpp
@@ -143,7 +163,7 @@ add_library(d2r-access SHARED
 	src/entity_cue_service.cpp
 	src/npc_proximity.cpp
 	src/target_sight.cpp
-	src/native_entities.cpp
+	${NATIVE_ENTITIES}
 	src/native_pets.cpp
 	src/town_npcs.cpp
 	src/npc_spawn_rules.cpp
@@ -169,7 +189,12 @@ add_library(d2r-access SHARED
 	src/zone_transitions.cpp
 	src/terrain_overview.cpp
 	src/terrain_service.cpp
+	src/exploration_store_service.cpp
+	src/place_discovery.cpp
 	src/map_survey.cpp
+	src/map_survey_catalogue.cpp
+	src/map_survey_log.cpp
+	src/map_survey_reach.cpp
 	src/map_survey_service.cpp
 	src/automap_cells.cpp
 	src/native_automap.cpp
@@ -210,6 +235,13 @@ add_library(d2r-access SHARED
 	src/ui_notifications.cpp
 	src/vitals.cpp
 	src/vitals_service.cpp
+	src/vitals_orbs.cpp
+	src/vitals_status.cpp
+	src/vitals_charges.cpp
+	src/vitals_movement.cpp
+	src/vitals_equipment.cpp
+	src/vitals_party.cpp
+	src/vitals_report.cpp
 	src/vitals_text.cpp
 	src/low_life_audio.cpp
 	src/charge_chord.cpp
@@ -297,12 +329,10 @@ add_library(d2r-access SHARED
 	src/typing_guard.cpp
 	src/key_watch.cpp
 	src/keyboard_console.cpp
-	src/teleport_probe.cpp
+	src/hop_watch.cpp
 	src/jump_service.cpp
 	src/act_service.cpp
 	src/body_state.cpp
-	src/native_free.cpp
-	src/free_probe.cpp
 	src/act_watch.cpp
 	src/act_outcome.cpp
 	src/walk_leg.cpp
@@ -320,6 +350,12 @@ add_library(d2r-access SHARED
 	src/play_scene.cpp
 	src/hand_notice.cpp
 	src/settings_menu.cpp
+	src/settings_rows.cpp
+	src/settings_groups_sound.cpp
+	src/settings_groups_world.cpp
+	src/settings_groups_play.cpp
+	src/settings_groups_input.cpp
+	src/settings_persist.cpp
 	src/input_actions.cpp
 	src/binding_store.cpp
 	src/keyboard_menu.cpp
@@ -379,7 +415,7 @@ set_target_properties(d2r-access PROPERTIES
 	OUTPUT_NAME "d2rl-d2r-access"
 )
 target_compile_definitions(d2r-access PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
-# The test release name spoken at start (tools/test-release.ps1 passes its tag); empty for a local build.
+# The release name spoken at start (build.ps1 -Release); empty for a local build.
 set(D2R_ACCESS_RELEASE "" CACHE STRING "Release name spoken at start; empty for a local build")
 set_property(SOURCE src/plugin.cpp APPEND PROPERTY COMPILE_DEFINITIONS "D2R_ACCESS_RELEASE=\"${D2R_ACCESS_RELEASE}\"")
 # The code dump at the main menu is for local builds; a published release never writes it.
@@ -399,23 +435,17 @@ add_executable(D2RAccess WIN32
 	launcher/link_code.cpp
 	launcher/launcher_speech.cpp
 	launcher/launcher_system.cpp
-	launcher/launcher_update.cpp
-	launcher/launcher_download.cpp
-	launcher/launcher_install.cpp
-	launcher/update_logic.cpp
 	src/speech_strings.cpp
 )
 target_include_directories(D2RAccess PRIVATE launcher src "${PRISM_DIR}/include")
 target_compile_definitions(D2RAccess PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
-target_link_libraries(D2RAccess PRIVATE shell32 ole32 advapi32 user32 winhttp bcrypt gdi32 oleaut32 runtimeobject delayimp)
+target_link_libraries(D2RAccess PRIVATE shell32 ole32 advapi32 user32 gdi32 oleaut32 runtimeobject delayimp)
 # The WinRT libraries of its OCR load only when it runs, so a system without them still starts the launcher.
 set(D2R_ACCESS_WINRT_DLLS api-ms-win-core-winrt-l1-1-0.dll api-ms-win-core-winrt-error-l1-1-1.dll)
 list(TRANSFORM D2R_ACCESS_WINRT_DLLS PREPEND "/DELAYLOAD:" OUTPUT_VARIABLE D2R_ACCESS_WINRT_DELAYLOAD)
 target_link_options(D2RAccess PRIVATE ${D2R_ACCESS_WINRT_DELAYLOAD})
 list(JOIN D2R_ACCESS_WINRT_DLLS "\",\"" D2R_ACCESS_WINRT_NAMES)
 set_property(SOURCE launcher/launcher_ocr.cpp APPEND PROPERTY COMPILE_DEFINITIONS "D2R_ACCESS_WINRT_DLLS=\"${D2R_ACCESS_WINRT_NAMES}\"")
-# The launcher's own release tag; empty in a development build, which never updates itself.
-set_property(SOURCE launcher/launcher_update.cpp APPEND PROPERTY COMPILE_DEFINITIONS "D2R_ACCESS_RELEASE=\"${D2R_ACCESS_RELEASE}\"")
 set_target_properties(D2RAccess PROPERTIES
 	CXX_STANDARD 20
 	CXX_STANDARD_REQUIRED TRUE
@@ -502,6 +532,9 @@ if(BUILD_TESTING)
 	d2r_test(tutorial-tests tests/tutorial_tests.cpp src/tutorial.cpp src/tutorial_text.cpp src/key_bindings.cpp)
 	target_link_libraries(tutorial-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME tutorial COMMAND tutorial-tests)
+	d2r_test(tutorial-service-tests tests/tutorial_service_tests.cpp ${TUTORIAL_SERVICE} src/tutorial.cpp src/tutorial_text.cpp src/speech_priority.cpp src/speech_strings.cpp src/key_bindings.cpp src/async_log.cpp)
+	target_link_libraries(tutorial-service-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_test(NAME tutorial-service COMMAND tutorial-service-tests)
 	d2r_test(inventory-arrivals-tests tests/inventory_arrivals_tests.cpp src/inventory_arrivals.cpp)
 	add_test(NAME inventory-arrivals COMMAND inventory-arrivals-tests)
 	d2r_test(inventory-moves-tests tests/inventory_moves_tests.cpp src/inventory_moves.cpp)
@@ -602,13 +635,19 @@ if(BUILD_TESTING)
 	add_test(NAME quest-bosses COMMAND quest-bosses-tests)
 	d2r_test(map-survey-tests tests/map_survey_tests.cpp src/map_survey.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME map-survey COMMAND map-survey-tests)
+	d2r_test(map-survey-reach-tests tests/map_survey_reach_tests.cpp src/map_survey_reach.cpp src/map_survey.cpp src/room_catalogue.cpp src/room_graph.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/native_rooms.cpp src/native_memory.cpp src/async_log.cpp)
+	target_link_libraries(map-survey-reach-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_test(NAME map-survey-reach COMMAND map-survey-reach-tests)
 	d2r_test(npc-proximity-tests tests/npc_proximity_tests.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME npc-proximity COMMAND npc-proximity-tests)
 	d2r_test(target-sight-tests tests/target_sight_tests.cpp src/target_sight.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME target-sight COMMAND target-sight-tests)
-	d2r_test(native-entities-tests tests/native_entities_tests.cpp src/native_entities.cpp src/native_pets.cpp src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/native_preset_map.cpp src/native_level_areas.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/native_drlg.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/radar_grid.cpp src/native_quest_flags.cpp)
+	d2r_test(native-entities-tests tests/native_entities_tests.cpp ${NATIVE_ENTITIES} src/native_pets.cpp src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/native_preset_map.cpp src/native_level_areas.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/native_drlg.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/radar_grid.cpp src/native_quest_flags.cpp)
 	target_link_libraries(native-entities-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-entities COMMAND native-entities-tests)
+	d2r_test(entity-scene-tests tests/entity_scene_tests.cpp ${NATIVE_ENTITIES} src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/radar_grid.cpp)
+	target_link_libraries(entity-scene-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_test(NAME entity-scene COMMAND entity-scene-tests)
 	d2r_test(radar-ui-tests tests/radar_ui_tests.cpp src/radar_ui.cpp src/panel_state.cpp)
 	target_link_libraries(radar-ui-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME radar-ui COMMAND radar-ui-tests)
@@ -634,13 +673,7 @@ if(BUILD_TESTING)
 	target_include_directories(link-code-tests PRIVATE launcher)
 	add_test(NAME link-code COMMAND link-code-tests)
 
-	d2r_test(launcher-update-tests tests/launcher_update_tests.cpp launcher/update_logic.cpp)
-	target_include_directories(launcher-update-tests PRIVATE launcher)
-	add_test(NAME launcher-update COMMAND launcher-update-tests)
 
-	d2r_test(launcher-install-tests tests/launcher_install_tests.cpp launcher/launcher_install.cpp launcher/launcher_log.cpp launcher/update_logic.cpp)
-	target_include_directories(launcher-install-tests PRIVATE launcher)
-	add_test(NAME launcher-install COMMAND launcher-install-tests)
 
 	d2r_test(lootables-tests tests/lootables_tests.cpp)
 	add_test(NAME lootables COMMAND lootables-tests)
@@ -806,6 +839,10 @@ if(BUILD_TESTING)
 	d2r_test(walk-leg-tests tests/walk_leg_tests.cpp src/walk_leg.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/beacon.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_route.cpp src/room_graph.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(walk-leg-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-leg COMMAND walk-leg-tests)
+	# Fights and walks whole, press by press, by the real services over a level in memory.
+	d2r_test(fight-walk-tests tests/fight_walk_tests.cpp src/act_service.cpp src/skill_aim.cpp src/teleport_aim.cpp src/combat_service.cpp src/movement_service.cpp src/steer_service.cpp src/walk_leg.cpp src/walk_orders.cpp src/play_scene.cpp src/target_service.cpp src/target_readout.cpp src/level_memory.cpp src/body_state.cpp src/play_requests.cpp src/current_target.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/steer_hold.cpp src/back_away.cpp src/blocked_step.cpp src/spoken_direction.cpp src/carried_walk.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp src/ground_items.cpp src/auto_walk.cpp src/beacon.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/pad_links.cpp src/room_graph.cpp src/walk_obstacles.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
+	target_link_libraries(fight-walk-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME fight-walk COMMAND fight-walk-tests)
 	d2r_test(walk-obstacles-tests tests/walk_obstacles_tests.cpp src/walk_obstacles.cpp src/radar_grid.cpp)
 	add_test(NAME walk-obstacles COMMAND walk-obstacles-tests)
 	d2r_test(route-legs-tests tests/route_legs_tests.cpp src/route_legs.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
@@ -845,9 +882,6 @@ if(BUILD_TESTING)
 	d2r_test(body-state-tests tests/body_state_tests.cpp src/body_state.cpp)
 	target_link_libraries(body-state-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME body-state COMMAND body-state-tests)
-	d2r_test(free-probe-tests tests/free_probe_tests.cpp)
-	target_link_libraries(free-probe-tests PRIVATE D2RLPlugin::D2RLPlugin)
-	add_test(NAME free-probe COMMAND free-probe-tests)
 	d2r_test(act-outcome-tests tests/act_outcome_tests.cpp src/act_outcome.cpp)
 	add_test(NAME act-outcome COMMAND act-outcome-tests)
 	d2r_test(progress-watch-tests tests/progress_watch_tests.cpp)
@@ -895,8 +929,9 @@ if(BUILD_TESTING)
 	# A way out D used is not used again until the level change has settled.
 	d2r_test(warp-guard-tests tests/warp_guard_tests.cpp)
 	add_test(NAME warp-guard COMMAND warp-guard-tests)
-	d2r_test(kept-press-tests tests/kept_press_tests.cpp)
-	add_test(NAME kept-press COMMAND kept-press-tests)
+	d2r_test(waiting-order-tests tests/waiting_order_tests.cpp)
+	target_link_libraries(waiting-order-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME waiting-order COMMAND waiting-order-tests)
 	d2r_test(menu-cursor-tests tests/menu_cursor_tests.cpp src/menu_cursor.cpp src/grid_jump.cpp)
 	add_test(NAME menu-cursor COMMAND menu-cursor-tests)
 	d2r_test(ui-canvas-tests tests/ui_canvas_tests.cpp)
@@ -915,6 +950,13 @@ if(BUILD_TESTING)
 	add_test(NAME settings-list COMMAND settings-list-tests)
 	d2r_test(settings-store-tests tests/settings_store_tests.cpp src/settings_store.cpp)
 	add_test(NAME settings-store COMMAND settings-store-tests)
+	# The whole plugin's objects, so the list is built by the code that ships.
+	add_executable(settings-menu-tests tests/settings_menu_tests.cpp $<TARGET_OBJECTS:d2r-access>)
+	target_include_directories(settings-menu-tests PRIVATE src)
+	target_link_libraries(settings-menu-tests PRIVATE D2RLPlugin::D2RLPlugin winmm version bcrypt xaudio2 ole32)
+	target_compile_features(settings-menu-tests PRIVATE cxx_std_20)
+	target_compile_definitions(settings-menu-tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+	add_test(NAME settings-menu COMMAND settings-menu-tests)
 	d2r_test(descriptions-tests tests/descriptions_tests.cpp src/descriptions.cpp src/async_log.cpp)
 	target_link_libraries(descriptions-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	target_compile_definitions(descriptions-tests PRIVATE D2R_DESCRIPTIONS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/descriptions")
@@ -946,9 +988,6 @@ if(BUILD_TESTING)
 	d2r_test(skill-press-tests tests/skill_press_tests.cpp src/skill_press.cpp src/hand_restore.cpp src/skill_cast_plan.cpp src/play_requests.cpp)
 	target_link_libraries(skill-press-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME skill-press COMMAND skill-press-tests)
-	d2r_test(order-turn-tests tests/order_turn_tests.cpp)
-	target_link_libraries(order-turn-tests PRIVATE D2RLPlugin::D2RLPlugin)
-	add_test(NAME order-turn COMMAND order-turn-tests)
 	d2r_test(click-modifiers-tests tests/click_modifiers_tests.cpp)
 	add_test(NAME click-modifiers COMMAND click-modifiers-tests)
 	d2r_test(missed-press-tests tests/missed_press_tests.cpp)
@@ -998,7 +1037,7 @@ endif()
 add_custom_command(TARGET d2r-access POST_BUILD
 	COMMAND "${CMAKE_COMMAND}" -E make_directory "${D2R_PLUGINS_DIR}"
 	COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:d2r-access>" "${D2R_PLUGINS_DIR}/"
-	# prism.dll with its Wine bridges, as shipped (docs/proton.md).
+	# prism.dll with its Wine bridges, as shipped (docs/history/proton.md).
 	COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "${PRISM_DIR}/bin" "${D2R_PLUGINS_DIR}/d2r-access/prism"
 	COMMENT "Deploying d2r-access plugin and PRISM to ${D2R_PLUGINS_DIR}"
 	VERBATIM

@@ -3,7 +3,6 @@
 #include "launcher_ocr.h"
 #include "launcher_speech.h"
 #include "launcher_system.h"
-#include "launcher_update.h"
 #include "speech_strings.h"
 
 #include <windows.h>
@@ -345,7 +344,6 @@ int GiveUp(Verdict verdict, const std::wstring& gameFolder, const std::wstring& 
 int Run() {
 	const std::wstring gameFolder = Sys::ExeFolder();
 	std::wstring arguments        = ArgumentsAfterProgram(Sys::OwnCommandLine());
-	const std::wstring originalArguments = arguments;
 	const auto unforced           = WithoutLeadingFlag(arguments, ValidateFlag);
 	if (unforced) arguments = *unforced;
 	Log::Open(gameFolder + LogRelative);
@@ -360,9 +358,6 @@ int Run() {
 		Speech::Say(text.launcherMissingFiles);
 		return ExitFailed;
 	}
-
-	Update::CleanLeftover(gameFolder);
-	if (Update::Offer(gameFolder, originalArguments)) return ExitOk;
 
 	const Client client = ClientOf(gameFolder);
 	const std::wstring settingsPath = Sys::SettingsJsonPath();
@@ -382,7 +377,7 @@ int Run() {
 	const bool validate = NeedsValidation(verdict);
 	Log::Line(validate ? "validating the license online" : "license is fresh");
 	if (!EnsureClient(client, validate)) {
-		Sys::ShowBox(BoxTitle, client == Client::Steam ? text.launcherNeedsSteam : text.launcherNeedsBattleNet, Sys::BoxKind::Error);
+		Sys::ShowErrorBox(BoxTitle, client == Client::Steam ? text.launcherNeedsSteam : text.launcherNeedsBattleNet);
 		return ExitFailed;
 	}
 	if (!validate) {
@@ -393,7 +388,7 @@ int Run() {
 	if (client == Client::Steam) EnsureSteamAppId(gameFolder);
 	auto game = StartGame(client, gameFolder);
 	if (!game) {
-		if (client == Client::BattleNet) Sys::ShowBox(BoxTitle, text.launcherBattleNetNoGame, Sys::BoxKind::Error);
+		if (client == Client::BattleNet) Sys::ShowErrorBox(BoxTitle, text.launcherBattleNetNoGame);
 		return GiveUp(verdict, gameFolder, arguments);
 	}
 	const Wait wait = WaitForNewDate(*game, settingsPath, before);

@@ -21,13 +21,14 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Inherited, not verified by us:** quests, trade, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-29):** 835448ce of `fork-foundation`. Upstream's two files are kept in
+- **Installed in the owner's game (2026-12-29):** the merge of `rework-walk` into `fork-foundation`. Upstream's two files are kept in
   `d2r-access-backup` in the owner's user folder.
 
 ## Next, in order
 
-1. **[Architecture rework](docs/architecture-review.md#the-order-of-work)**, begun 2026-12-29: the radar, the beacon, the footstep filter and the room loops are out;
-   the walk and the fingerprints are under way. The owner
+1. **[Architecture rework](docs/architecture-review.md#the-order-of-work)**, begun 2026-12-29: the radar, the beacon, the footstep filter and the room loops are
+   out, and the game session has one owner. F, W and the skill keys share one walk. One owner
+   of what menus say, and splitting the large files are under way. The owner
    gave it a free hand and did not want it to wait for 3.
 2. **[Bugs from live play](docs/live-bugs.md):** one suspected, one question for the owner. The newest fixes are first in the live checks.
 3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
@@ -38,7 +39,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
   combat until they are updated; the title screen then says what is off.
-- We can't make a release yet: the script needs a local D2RLoader copy and upstream's private installer. Before
+- We can't make a release yet: upstream's packaging script and its installer are gone, and we have none of our own. Before
   the first one, decide whether to have an installer at all, and check that we may redistribute D2RLoader.
 
 Reported in upstream's notes or found by reading, not reproduced here:

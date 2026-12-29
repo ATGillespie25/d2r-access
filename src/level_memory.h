@@ -98,6 +98,7 @@ LevelRoute::Way PlanWay(const LevelRoute::Memory& memory, Radar::Position from, 
 std::vector<WalkObstacles::Cell> Shut(const Radar::World& world);
 void NoteImmobile(uint64_t session, int level, uint32_t id, Radar::Position at);
 void ExpireRefusals(const Radar::World& world, uint64_t now);
-size_t NoteRefusal(const Radar::World& world, Radar::Position order, uint64_t now); // how many were new
+// How many were new. `living`: WalkObstacles::Refusals::Note.
+size_t NoteRefusal(const Radar::World& world, Radar::Position order, uint64_t now, const std::vector<Radar::Position>* living = nullptr);
 size_t Refusals();
 }

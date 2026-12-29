@@ -7,6 +7,7 @@ uint64_t LimitOf(Kind kind) {
 	case Kind::Way:    return WayMs;
 	case Kind::Border: return BorderMs;
 	case Kind::Pad:    return PadMs;
+	case Kind::Hop:    return TeleportSettleMs;
 	default:           return RefusedMs;
 	}
 }
@@ -35,7 +36,7 @@ Kind KindOf(const EntityRadar::Entity& entity) {
 }
 
 bool DoneWith(Kind kind, Answer answer) {
-	if (kind == Kind::Strike || (kind == Kind::Way && answer == Answer::Used)) return false;
+	if (kind == Kind::Strike || kind == Kind::Hop || (kind == Kind::Way && answer == Answer::Used)) return false;
 	return answer == Answer::Quiet || answer == Answer::Used || answer == Answer::PickedUp || answer == Answer::Gone;
 }
 
@@ -66,6 +67,7 @@ Answer Watch::Sign(const Sight& sight) {
 	case Kind::Corpse: return gone ? Answer::PickedUp : Answer::Waiting;
 	case Kind::Opens:  return sight.panel || sight.level ? Answer::Quiet : Answer::Waiting;
 	case Kind::Pad:    return sight.jumped || sight.level ? Answer::Quiet : Answer::Waiting;
+	case Kind::Hop:    return sight.level || sight.moved.value_or(false) ? Answer::Quiet : Answer::Waiting;
 	case Kind::Border: return sight.level ? Answer::Quiet : Answer::Waiting;
 	// Stairs that lie folded open at the first use and are taken at the next.
 	case Kind::Way:    return sight.level ? Answer::Quiet : sight.changed ? Answer::Used : Answer::Waiting;
@@ -78,10 +80,10 @@ Answer Watch::Sign(const Sight& sight) {
 
 Answer Watch::Tick(const Sight& sight) {
 	if (phase_ == Phase::Idle) return Answer::Waiting;
-	// The game walks up by itself before it acts: what counts is the time not spent walking.
-	if (sight.body != Body::Moving) stood_ += sight.now - last_;
+	// The game walks up by itself before it acts, except for a hop: what counts is the time not spent walking.
+	if (sight.body != Body::Moving || kind_ == Kind::Hop) stood_ += sight.now - last_;
 	last_ = sight.now;
-	read_ = read_ || (kind_ == Kind::Strike ? sight.body != Body::Unknown : sight.there.has_value());
+	read_ = read_ || (kind_ == Kind::Strike ? sight.body != Body::Unknown : kind_ == Kind::Hop ? sight.moved.has_value() : sight.there.has_value());
 	uncounted_ = uncounted_ || !sight.counted;
 	if (sight.fresh && sight.there) misses_ = *sight.there ? 0 : misses_ + 1;
 	if (sight.there.value_or(false)) goneAt_ = 0;
@@ -104,7 +106,8 @@ Answer Watch::Tick(const Sight& sight) {
 		Cancel();
 		return kind == Kind::Strike ? Answer::Quiet : Answer::Reached;
 	}
-	if (kind_ == Kind::Border) { Cancel(); return Answer::Blocked; }
+	if (kind == Kind::Border) { Cancel(); return Answer::Blocked; }
+	if (kind == Kind::Hop) { const bool read = read_; Cancel(); return read ? Answer::Refused : Answer::Quiet; }
 	phase_ = Phase::Late;
 	refusedAt_ = sight.now;
 	return Answer::Refused;

@@ -109,7 +109,7 @@ size_t Containing(const std::vector<Room>& rooms, Position subtile) {
 }
 namespace D2RAccess::NativeEntities {
 bool ReadRosterCorpses(uint32_t, std::vector<CorpseMemory::Owner>& owners) { owners = roster; return true; }
-bool Read(uint32_t, uint64_t, std::vector<Entity>& output, bool, bool, bool, bool, bool) { output = things; return true; }
+bool Read(uint32_t, uint64_t, std::vector<Entity>& output, const Reach&) { output = things; return true; }
 bool ReadPlayersHere(uint32_t, int, std::vector<Entity>& players) { players = loadedPlayers; return true; }
 }
 namespace D2RAccess::TerrainService {

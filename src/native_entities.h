@@ -20,22 +20,27 @@ bool Initialize(const D2RL::PluginContext* context);
 std::optional<std::string> SummonName(uintptr_t unit, const NativePets::Pet& pet);
 // How many gems, runes or jewels sit in an item's sockets; unknown when unverified or unreadable.
 std::optional<uint32_t> FilledSockets(uintptr_t unit);
-// Distant presets are opt-in for the scanner. Proximity speech
-// and spatial loops keep the nearby, live-unit-only snapshot.
-//
-// `levelBearings` is a second, narrower opt-in: the boundaries with the areas
-// of the act that touch this one (native_level_areas.h). Those are LEVEL-WIDE
-// by nature -- the Blood Moor is 77 steps from the middle of the encampment --
-// so they belong to the catalogue and to a target chosen from it, and not
-// to the short-range directional scan, which answers "what is near me".
-//
-// `wholeLevel` reads every loaded room of the player's level, not only the
-// player's room and its neighbours: the scanner's reach, and the reach of what
-// follows a thing the scanner named (the user, 2026-09-28).
-//
-// `questBosses` adds the kill quests' bosses from the level's presets while their
-// switch is on (quest_bosses.h): for the scanner, the target and the quest loops.
-bool Read(uint32_t playerId, uint64_t session, std::vector<EntityRadar::Entity>& output, bool distantExits = false, bool levelBearings = false, bool wholeLevel = false, bool townNpcs = false, bool questBosses = false);
+// How far past the live units around the player a read goes. Distant presets are opt-in for the scanner.
+// Proximity speech and spatial loops keep the nearby, live-unit-only snapshot.
+struct Reach {
+	bool distantExits = false; // the level's exits, from its presets
+	// A second, narrower opt-in: the boundaries with the areas
+	// of the act that touch this one (native_level_areas.h). Those are LEVEL-WIDE
+	// by nature -- the Blood Moor is 77 steps from the middle of the encampment --
+	// so they belong to the catalogue and to a target chosen from it, and not
+	// to the short-range directional scan, which answers "what is near me".
+	bool levelBearings = false;
+	// Every loaded room of the player's level, not only the
+	// player's room and its neighbours: the scanner's reach, and the reach of what
+	// follows a thing the scanner named (the user, 2026-09-28).
+	bool wholeLevel = false;
+	bool townNpcs = false; // a town's NPCs from anywhere in it (docs/entity-scan.md#town-npcs)
+	// The kill quests' bosses from the level's presets while their
+	// switch is on (quest_bosses.h): for the scanner, the target and the quest loops.
+	bool questBosses = false;
+	static constexpr Reach Everything() { return {true, true, true, true, true}; }
+};
+bool Read(uint32_t playerId, uint64_t session, std::vector<EntityRadar::Entity>& output, const Reach& reach = {});
 // The kill quests' bosses listed and marked with the quest sound; on by default (a tester,
 // 2026-12-06). docs/quest-bosses.md
 bool QuestBossesListed();
@@ -64,9 +69,12 @@ UsableCorpses LastUsableCorpses();
 bool CorpseSkillReady(uint32_t playerClass, uint32_t playerId, const std::vector<NativePets::Pet>& pets);
 // The player's charstats.txt row (7 the Warlock) as the last Read found it; nothing before one.
 std::optional<uint32_t> LastPlayerClass();
+// What a read may say of players: their corpses, the living, and the first party roster entry, zero to skip
+// distant party members.
+struct People { bool corpses = true, players = true; uintptr_t roster = 0; };
 // Factored for tests over constructed native memory.
-// `roster` is the first party roster entry; zero skips distant party members.
-bool ReadPlayer(uintptr_t player, uintptr_t tables, uint32_t playerId, uint64_t session, std::vector<EntityRadar::Entity>& output, bool distantExits = false, bool levelBearings = false, bool includeCorpse = true, bool includePlayers = true, uintptr_t roster = 0, bool wholeLevel = false, bool townNpcs = false, bool questBosses = false);
+bool ReadPlayer(uintptr_t player, uintptr_t tables, uint32_t playerId, uint64_t session, std::vector<EntityRadar::Entity>& output,
+	const Reach& reach = {}, const People& people = {});
 // Every party roster entry with the corpse ids the client lists for it; false
 // when unreadable or unverified. The second form is factored for tests.
 bool ReadRosterCorpses(uint32_t playerId, std::vector<CorpseMemory::Owner>& owners);

@@ -407,8 +407,6 @@ inline constexpr Table deDE {
 	.stepBeepOff = "Streckenton: Klick",
 	.menuNewsOn = "Neuigkeiten im Hauptmenü an",
 	.menuNewsOff = "Neuigkeiten im Hauptmenü aus",
-	.updateCheckOn = "Update-Prüfung beim Start an",
-	.updateCheckOff = "Update-Prüfung beim Start aus",
 	.enemyClassSoundsOn = "Gegnerklassen-Klänge: geschichtet",
 	.enemyClassSoundsOff = "Gegnerklassen-Klänge: klassisch",
 	.experiencePercent = "Erfahrung %d Prozent",
@@ -611,10 +609,6 @@ inline constexpr Table deDE {
 	.launcherLinkPromptNoCode = "Das Spiel möchte dein Battle.net-Konto verknüpfen. Öffne in einem Webbrowser %s und gib den Code ein, der im Spiel angezeigt wird; die Texterkennung deines Screenreaders kann ihn lesen. Kehre danach zum Spielfenster zurück.",
 	.launcherPaused = "Überprüfung pausiert, solange du in einem anderen Fenster bist. Wechsle zurück zum Spiel, um fortzufahren.",
 	.launcherScreenHint = "Das Spiel prüft noch. Es zeigt vielleicht einen Bildschirm, den der Launcher nicht lesen kann, etwa die Verknüpfung des Battle.net-Kontos; die Texterkennung deines Screenreaders kann ihn lesen.",
-	.launcherUpdateTitle = "D2R Access Aktualisierung",
-	.launcherUpdateAsk = "Eine neue Version von D2R Access ist erschienen: %s (du hast %s). Jetzt herunterladen und installieren? Das dauert etwa eine Minute ohne Sprachausgabe, danach startet das Spiel.",
-	.launcherUpdated = "D2R Access wurde auf %s aktualisiert. Das Spiel startet jetzt.",
-	.launcherUpdateFailed = "Das Update konnte nicht installiert werden, D2R Access bleibt bei %s. Das Spiel startet jetzt.",
 };
 
 }

@@ -75,6 +75,11 @@ void Wait() {
 auto Command(const char* arg) {
 	D2RL::ConsoleCommandContext command{};
 	command.plugin = &context; command.args = arg; command.argsLength = static_cast<uint32_t>(strlen(arg));
+	// "on" and "off" are the switch of the settings list; the rest is the console's.
+	const std::string_view word(arg);
+	if (word == "on" || word == "off") {
+		QuestService::SetEnabled(word == "on"); Tick(); return D2RL::ConsoleCommandResult::Handled;
+	}
 	const auto result = console(nullptr, &command, nullptr); Tick(); return result;
 }
 }

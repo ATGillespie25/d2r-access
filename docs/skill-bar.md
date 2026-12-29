@@ -8,7 +8,7 @@ a tome, a throwing stack). Empty slots say "Vacío". Releasing LT cuts the
 reading. Pressing any other button during the hold, or while LT is already
 held, makes the hold a combo and it stays silent; a combo pressed while the bar
 is being read cuts the reading. A hold that starts in a menu, dialogue or pause
-(`RadarUi::InPlay`) never reads. `access-skill-bar on|off` toggles it. The
+(`RadarUi::InPlay`) never reads. Ctrl+S `skill-bar` toggles it. The
 feature only reads memory: it binds nothing, casts nothing, changes no HUD.
 
 Code: `skill_bar.*` (hold gate and phrase, tested), `native_skill_bar.*`

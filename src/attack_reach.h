@@ -2,6 +2,7 @@
 
 #include "entity_cues.h"
 #include "entity_radar.h"
+#include "melee_rule.h"
 
 #include <cstdint>
 #include <optional>
@@ -23,6 +24,7 @@ struct Loadout {
 	std::vector<Skill> skills; // every bound skill, both bars
 	bool missileWeapon = false; // a bow or crossbow in the active hands
 	int rangeAdder = 0; // weapons.txt rangeadder of the melee weapon in hand
+	bool handsRead = false; // the two above were read, and are not just the defaults
 };
 struct Settings {
 	Mode mode = Mode::Auto;
@@ -36,18 +38,10 @@ Style Classify(const Loadout& loadout);
 Style Resolve(Mode mode, const Loadout& loadout);
 double Reach(Style style, const Loadout& loadout, const Settings& settings);
 
-// The game's melee rule: 0x348650 (D2MOO UNITS_IsInMeleeRange) without its own
-// collision test, for which a line of sight over the terrain stands in. Distances are
-// half-subtiles. docs/controller-targeting.md#melee-reach
-inline constexpr int PlayerSize = 2;  // every player's SizeX
-inline constexpr int MonsterSize = 2; // MonStats2 SizeX is not read: the Fallen, their shamans and zombies are 2
 inline constexpr uint32_t WarlockClass = 7;
 inline constexpr int WarlockMeleeBonus = 2;
-// 0x325200 (D2Common_10399): how far apart two units' footprints are, `dx` and `dy` in whole subtiles.
-int UnitDistance(int dx, int dy, int sizeA, int sizeB);
-// The player's melee range as 0x34A620 counts it: the weapon's rangeadder, two more for a Warlock.
+// The player's melee range as 0x34A620 counts it: the weapon's rangeadder, two more for a Warlock. For InMeleeRange (melee_rule.h).
 int MeleeRange(const Loadout& loadout, std::optional<uint32_t> playerClass);
-bool InMeleeRange(int distance, int meleeRange, int bonus = 0);
 
 struct Contact {
 	int meleeRange = 0;

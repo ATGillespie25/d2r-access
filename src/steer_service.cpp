@@ -66,7 +66,6 @@ BlockedStep::Watch g_blocked; // what it says then
 
 // ---- toward ----
 std::optional<Entity> g_pad; // the teleport pad that is the first leg of the way to the target
-WalkLeg::Walk g_walk;
 
 // ---- away ----
 BackAway::Watch g_watch;
@@ -77,7 +76,7 @@ const char* Name(Key key) { return key == Key::Toward ? "toward" : "away"; }
 
 // The character stands still; the key may be held on.
 void Stand() {
-	g_walk.Stop();
+	MovementService::Leg().Stop();
 	g_walker.Stop();
 	(void)WalkOrders::Stand(By::Hold);
 }
@@ -108,6 +107,7 @@ void Unread(uint64_t now) {
 
 void Toward(const Lifecycle& state, uint64_t now) {
 	const auto& strings = Strings::Current();
+	auto& leg = MovementService::Leg();
 	const auto* held = TargetService::Held().Get();
 	if (!held) {
 		if (g_hold.Untold()) Over(strings.targetMissing);
@@ -118,7 +118,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	const bool another = g_hold.Follow(held->entity);
 	if (another) {
 		g_pad.reset();
-		g_walk.Stop();
+		leg.Stop();
 	}
 	if (g_hold.Over()) return;
 	Scene scene;
@@ -146,7 +146,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		const auto first = g_pad ? std::nullopt : WalkLeg::FirstPad(state, scene, goal);
 		if (!first) { NoWay(state, scene, goal, border); return; }
 		g_pad = goal = *first;
-		g_walk.Stop();
+		leg.Stop();
 		border.reset();
 		reach = reachOf(goal);
 	}
@@ -167,12 +167,12 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	}
 	if (g_hold.Busy()) { g_hold.Seen(); return; } // an order would be dropped, and the ground blamed for it
 	// One that walks off itself keeps its distance: that is no stall of the walk.
-	if (!g_walk.Active()) g_walk.Start(By::Hold, goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
-	const auto progress = g_walk.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now);
+	if (!leg.Active()) leg.Start(By::Hold, goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
+	const auto progress = leg.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now);
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
 	case Progress::Blocked:
-		if (g_walk.Reroute(scene, now)) ScreenReader::Speak(strings.walkGoingRound, true);
+		if (leg.Reroute(scene, now)) ScreenReader::Speak(strings.walkGoingRound, true);
 		else Over(Format(strings.walkBlocked, Play::NameOf(goal).c_str()));
 		break;
 	case Progress::NoRoute:    NoWay(state, scene, goal, border); break;
@@ -324,7 +324,7 @@ void Arrows(const Lifecycle& state, bool casting, uint64_t now) {
 	if (!NativeActions::Available()) return;
 	const auto turn = g_hold.Arrows({.owner = OwnerNow(), .owes = ActWatch::Owes(), .casting = casting, .ms = now});
 	if (turn == SteerHold::Arrow::Wait) return;
-	ActWatch::Cancel("player took over");
+	ActWatch::CancelForWalk("player took over");
 	if (turn == SteerHold::Arrow::TakeOver) MovementService::End("arrow key", MovementService::CurrentMode() == Mode::Steer);
 	Step(state, now);
 }
@@ -372,9 +372,7 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	const auto turn = g_hold.Take({.owner = owner, .body = body, .owes = ActWatch::Owes(), .casting = casting,
 		.ms = now, .session = state.session, .level = state.level});
 	// Whoever walks: whatever was ordered is lost to a blow, however short.
-	g_walk.Attend(body, false, now);
 	MovementService::Attend(casting, now);
-	CombatService::Attend(casting, now);
 	if (body == BodyState::Body::Down) WalkOrders::Overtaken(); // nobody is stopped who died on the way
 	if (g_hold.Busy()) {
 		g_walker.Lose(now);
@@ -383,7 +381,7 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	switch (turn.what) {
 	case Turn::Do::Nothing: return;
 	case Turn::Do::CutFight:
-		ActWatch::Cancel("player took over");
+		ActWatch::CancelForWalk("player took over");
 		MovementService::End("a key that walks", false);
 		return;
 	case Turn::Do::Look:    MovementService::StartSteer(); return; // due in this update
@@ -395,12 +393,12 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	}
 	if (!MovementService::Ready()) { Drop(); return; }
 	// This walk is the next order: what comes of the one before is no longer waited for.
-	ActWatch::Cancel(turn.pressed ? "player took over" : "replaced");
+	ActWatch::CancelForWalk(turn.pressed ? "player took over" : "replaced");
 	if (turn.pressed) Tutorial::Carried(g_hold.Doing() == Key::Toward ? Command::Toward : Command::Away);
 	MovementService::End("a key that walks", false);
 	MovementService::StartSteer();
 	if (turn.claims || WalkOrders::Walking() != By::Nobody) WalkOrders::Claim(By::Hold);
-	g_walk.Stop();
+	MovementService::Leg().Stop();
 	g_walker.Stop();
 	g_pad.reset(); // it may have been used meanwhile
 	if (turn.begin) Begin(g_hold.Doing());
@@ -443,7 +441,6 @@ void Reset() noexcept {
 	g_blocked = {};
 	g_gate = {};
 	g_hold.Leave();
-	g_walk.Stop();
 	g_walker.Stop();
 	g_watch.Clear();
 	g_course.Start();

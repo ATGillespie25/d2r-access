@@ -103,6 +103,23 @@ int main() {
 		Check(CombatTarget::Decide(near[0], sword) == Move::Strike, "a melee attack strikes a monster beside the player");
 	}
 	{
+		// A blow by the game's rule, once the weapon is known.
+		World world = Field({60, 60});
+		const auto grid = Navigation::Build(world, Radius, Layer::Terrain);
+		const auto decide = [&](double dx, double dy, const CombatTarget::Reach& reach) {
+			return CombatTarget::Decide(CombatTarget::Rank(world, grid, {Monster(1, {60 + dx, 60 + dy})}).at(0), reach);
+		};
+		const CombatTarget::Reach unread{false, 3}, bare{false, 3, 0}, spear{false, 3, 2};
+		for (int dx = -3; dx <= 3; ++dx)
+			for (int dy = -3; dy <= 3; ++dy)
+				if (std::hypot(dx, dy) <= 3) Check(decide(dx, dy, bare) == Move::Strike && decide(dx, dy, unread) == Move::Strike, "whatever was struck at before still is");
+		Check(decide(4, 0, bare) == Move::Close && decide(0, -4, bare) == Move::Close, "four subtiles off is out of a bare hand's reach");
+		Check(decide(4, 0, spear) == Move::Strike && decide(5, 0, spear) == Move::Close, "a weapon's range widens it");
+		Check(decide(4, 0, unread) == Move::Close, "a weapon that can't be read reaches three subtiles");
+		Fill(world, 62, 50, 62, 70, Wall);
+		Check(decide(4, 0, spear) != Move::Strike, "past arm's length nothing is struck through a wall");
+	}
+	{
 		// A monster has closed on open floor: there is ground to fall back to.
 		const World world = Field({60, 60});
 		const auto grid = Navigation::Build(world, Radius, Layer::Terrain);

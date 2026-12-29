@@ -15,12 +15,12 @@ Mephisto, Diablo and the like as it falls, the way the player's own is.
 - Every loaded boss is followed apart; two crossing in one poll form one
   utterance. Polled every 200 ms, only while playing (a pausing menu deals no
   damage; its last baseline is kept).
-- `access-boss-life on|off|status`; `radar.toml` `[boss_life] enabled`.
+- Ctrl+S `boss-life`; `access-boss-life status`; `radar.toml` `[boss_life] enabled`.
   Log: `[boss-life] <text>` per announcement.
 
 ## Which monsters
 
-`EnemyTraits::boss` (`src/native_entities.cpp`):
+`EnemyTraits::boss` (`src/native_entities_monsters.cpp`):
 
 - monstats.txt `boss` or `primeevil` (`MonStats+0x3C`, bits 0x40/0x80, already
   verified for the important-enemy cue, [entity units](entity-units-re.md)):

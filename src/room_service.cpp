@@ -152,9 +152,7 @@ void Layout(const Lifecycle& state) {
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
 	const std::string_view arg(command->args ? command->args : "", command->args ? command->argsLength : 0);
-	if (arg == "on") g_command = Command::On;
-	else if (arg == "off") g_command = Command::Off;
-	else if (arg == "layout") g_asked = true;
+	if (arg == "layout") g_asked = true;
 	else if (arg.empty() || arg == "status") g_command = Command::Status;
 	else return D2RL::ConsoleCommandResult::InvalidArguments;
 	return D2RL::ConsoleCommandResult::Handled;
@@ -178,7 +176,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	g_supported = NativeWorld::Initialize(context) && NativeEntities::Initialize(context);
 	(void)context->RegisterConsoleCommand("access-rooms",
-		Console, "Room ways out: on|off|status, layout to hear the room you are in. Ctrl+M; BACK+Y on the pad.");
+		Console, "Room ways out: status, layout to hear the room you are in. Ctrl+M; BACK+Y on the pad.");
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
 		const auto action = Registration(ServiceKeys::RoomsToggle, Toggle);

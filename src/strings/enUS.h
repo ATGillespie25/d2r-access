@@ -407,8 +407,6 @@ inline constexpr Table enUS {
 	.stepBeepOff = "Walked distance sound: click",
 	.menuNewsOn = "Main menu news on",
 	.menuNewsOff = "Main menu news off",
-	.updateCheckOn = "Update check at start on",
-	.updateCheckOff = "Update check at start off",
 	.enemyClassSoundsOn = "Enemy class sounds: layered",
 	.enemyClassSoundsOff = "Enemy class sounds: classic",
 	.experiencePercent = "Experience %d percent",
@@ -611,10 +609,6 @@ inline constexpr Table enUS {
 	.launcherLinkPromptNoCode = "The game asks to link your Battle.net account. In a web browser, go to %s and enter the code shown on the game screen; your screen reader's OCR can read it. Then come back to the game window.",
 	.launcherPaused = "Validation paused while you are in another window. Switch back to the game to continue.",
 	.launcherScreenHint = "The game is still validating. It may be showing a screen the launcher cannot read, such as Battle.net account linking; your screen reader's OCR can read it.",
-	.launcherUpdateTitle = "D2R Access update",
-	.launcherUpdateAsk = "A new version of D2R Access is out: %s (you have %s). Download and install it now? It takes about a minute with nothing said, and the game starts afterwards.",
-	.launcherUpdated = "D2R Access was updated to %s. The game starts now.",
-	.launcherUpdateFailed = "The update could not be installed, so D2R Access stays on %s. The game starts now.",
 };
 
 }

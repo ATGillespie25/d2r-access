@@ -1,6 +1,7 @@
 #pragma once
 
 #include "play_command.h"
+#include "waiting_order.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -57,6 +58,8 @@ void Unregister();
 bool Playing();
 // An order waits for the skill key tapped before it, and speaks next. UI thread.
 bool OrderWaits();
+// The one order that can't be carried out yet, for WayOut, which knows when a way out may be used. UI thread.
+WaitingOrder& Waiting();
 // The list of the mod's switches is open and steps with PageUp and PageDown.
 bool SettingsOpen();
 // The game's list of skills is open, as of the last update. Any thread.

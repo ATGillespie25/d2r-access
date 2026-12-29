@@ -66,14 +66,11 @@ SecretDoors::Draft g_draft;
 std::vector<std::string> g_nearbyLabels;
 uint64_t g_labelsUpdated = 0;
 // Every loaded ground item's name, for the pickup click, and the target last clicked for.
-std::vector<std::string> g_itemLabels;
-std::string g_pickupLabel;
 GroundItems::Purse g_purse;
 GroundItems::GoldTally g_gold;
 Drops::Watch g_drops;
 std::atomic<Drops::Level> g_dropSpeech{Drops::Level::RareUp};
 std::atomic<bool> g_goldSpeech{true};
-bool g_pickupClick = false; // out of the list until the user's clicks per item type (decisions, 2026-10-13)
 uint64_t g_loaderConfigChecked = 0;
 std::filesystem::file_time_type g_loaderConfigStamp{};
 // d2rloader.toml sits beside the plugin's own config; it is read only when it was saved again.
@@ -97,22 +94,8 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
 	const std::string_view arg(command->args ? command->args : "", command->args ? command->argsLength : 0);
 	Command next = Command::None;
-	if (arg == "on") next = Command::SpeechOn;
-	else if (arg == "off") next = Command::SpeechOff;
-	else if (arg == "sound-on") next = Command::SoundOn;
-	else if (arg == "sound-off") next = Command::SoundOff;
-	else if (arg == "exits-on") next = Command::ExitsOn;
-	else if (arg == "exits-off") next = Command::ExitsOff;
-	else if (arg == "chests-on") next = Command::ChestsOn;
-	else if (arg == "chests-off") next = Command::ChestsOff;
+	if (arg == "status") next = Command::Status;
 	else if (arg == "chests-dump") next = Command::ChestsDump;
-	else if (arg == "doors-on") next = Command::DoorsOn;
-	else if (arg == "doors-off") next = Command::DoorsOff;
-	else if (arg == "quests-on") next = Command::QuestsOn;
-	else if (arg == "quests-off") next = Command::QuestsOff;
-	else if (arg == "stash-on") next = Command::StashOn;
-	else if (arg == "stash-off") next = Command::StashOff;
-	else if (arg == "status") next = Command::Status;
 	else return D2RL::ConsoleCommandResult::InvalidArguments;
 	g_command = next;
 	return D2RL::ConsoleCommandResult::Handled;
@@ -292,7 +275,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_doors = RadarConfig::ReadDoors(context).enabled.value_or(g_doors);
 	AsyncLog::InfoF(context, "[items] containers enabled=%u doors enabled=%u", g_chests, g_doors);
 	(void)context->RegisterConsoleCommand("access-items", Console,
-		"Ground items: on|off|sound-on|sound-off|exits-on|exits-off|chests-on|chests-off|chests-dump|doors-on|doors-off|quests-on|quests-off|stash-on|stash-off|status."
+		"Ground items: status|chests-dump."
 		" Ctrl+I speech, Ctrl+P exit loops.");
 	(void)ItemAudio::Start(context);
 	return true;
@@ -421,7 +404,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if ((places || drafts) && g_exitsSupported && (!g_entitiesRead || now - g_entitiesRead >= GroundItems::ExitRefreshMs)) {
 		g_entitiesRead = now;
 		std::vector<EntityRadar::Entity> entities;
-		const bool read = NativeEntities::Read(state.player, state.session, entities, false, false, false, false, g_quests);
+		const bool read = NativeEntities::Read(state.player, state.session, entities, {.questBosses = g_quests});
 		auto landmarks = read && (g_exits || g_stash) ? Landmarks(entities, g_exits, g_stash) : std::vector<GroundItems::Item>{};
 		const bool borders = g_exits && g_boundariesSupported;
 		Radar::World world;
@@ -473,9 +456,6 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (shrines) snapshot.shrines = g_shrines;
 	if (doorways) snapshot.doorways = g_doorways;
 	if (pads) snapshot.pads = g_pads;
-	g_itemLabels.clear();
-	for (const auto& item : snapshot.items)
-		if (!item.baseName.empty()) g_itemLabels.push_back(item.baseName);
 	if (g_speech && !uiOwnsSpeech) for (const auto& item : snapshot.items)
 		if (!item.name.empty() && std::hypot(item.position.x - snapshot.player.x, item.position.y - snapshot.player.y) <= GroundItems::SpeakRadius)
 			g_nearbyLabels.push_back(item.baseName);
@@ -508,14 +488,8 @@ void Unregister() {
 	g_gold.Reset(); g_drops.Reset(); g_suspended = true; g_stashOpen = false;
 	g_turns = 0;
 	g_lastPoll = g_entitiesRead = 0; g_command = Command::None; g_landmarks.clear(); g_containers.clear(); g_questObjects.clear(); g_shutDoors.clear(); g_shrines.clear();
-	g_nearbyLabels.clear(); g_labelsUpdated = 0; g_itemLabels.clear(); g_pickupLabel.clear();
+	g_nearbyLabels.clear(); g_labelsUpdated = 0;
 	g_loaderConfigChecked = 0; g_loaderConfigStamp = {}; GroundItemText::SetLoaderLabels({});
-}
-void NoteWorldTarget(std::string_view label) {
-	const bool item = g_pickupClick && !g_suspended && !label.empty()
-		&& GetTickCount64() - g_labelsUpdated <= GroundItems::SnapshotExpiryMs && GroundItems::MatchesLabel(label, g_itemLabels);
-	if (item && label != g_pickupLabel) EntityCueAudio::Play(EntityCueAudio::Sound::Pickup, {});
-	g_pickupLabel = item ? std::string(label) : std::string{};
 }
 bool ShrineSounds() { return g_shrineSounds.load(); }
 void SetShrineSounds(bool enabled) { g_shrineSounds = enabled; }
@@ -545,8 +519,6 @@ int DropSpeech() { return static_cast<int>(g_dropSpeech.load()); }
 void SetDropSpeech(int level) { if (level >= 0 && level < static_cast<int>(Drops::Level::Count)) g_dropSpeech = static_cast<Drops::Level>(level); }
 bool GoldSpeech() { return g_goldSpeech.load(); }
 void SetGoldSpeech(bool enabled) { g_goldSpeech = enabled; }
-bool PickupClick() { return g_pickupClick; }
-void SetPickupClick(bool enabled) { g_pickupClick = enabled; }
 
 bool OwnsWorldLabel(std::string_view label) {
 	return g_speech && !g_suspended && GetTickCount64() - g_labelsUpdated <= GroundItems::SnapshotExpiryMs

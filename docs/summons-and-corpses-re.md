@@ -215,9 +215,9 @@ own `demon` pets (PetType 20) below 100 life (`NativeEntities::CorpseSkillReady`
 
 ## 5. Mod integration and existing enumeration
 
-* `native_entities.cpp:692`. Every type-1 unit in the room ring passes through `NoteDead`
-  (`:177`, mode 0/12 ids), which `map_survey_service.cpp:375` drains to forget enemies.
-  `ReadMonster` drops modes 0/12 at `:198`. This walk is where a usable-corpse count belongs.
+* `NativeEntities::ReadPlayer`. Every type-1 unit it walks past goes through `NoteDead`
+  (mode 0/12 ids), whose list the scanner drains to forget enemies. `ReadMonster` drops modes
+  0/12. The same walk counts the usable corpses, in the room ring alone.
 * `corpse_memory.cpp` handles player corpses only (type 0, mode 17).
 
 ## 6. Fingerprints (`LayoutCheck::Hash`)

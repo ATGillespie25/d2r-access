@@ -407,8 +407,6 @@ inline constexpr Table jaJP {
 	.stepBeepOff = "歩いた距離の音: クリック",
 	.menuNewsOn = "メインメニューのお知らせ オン",
 	.menuNewsOff = "メインメニューのお知らせ オフ",
-	.updateCheckOn = "起動時の更新確認 オン",
-	.updateCheckOff = "起動時の更新確認 オフ",
 	.enemyClassSoundsOn = "敵の種類の音 レイヤー",
 	.enemyClassSoundsOff = "敵の種類の音 クラシック",
 	.experiencePercent = "経験値 %d パーセント",
@@ -611,10 +609,6 @@ inline constexpr Table jaJP {
 	.launcherLinkPromptNoCode = "ゲームが Battle.net アカウントの連携を求めています。ウェブブラウザーで %s を開き、ゲーム画面に表示されたコードを入力してください。スクリーンリーダーの OCR で読めます。その後ゲームのウィンドウに戻ってください。",
 	.launcherPaused = "別のウィンドウにいる間は確認を一時停止しています。続けるにはゲームに戻ってください。",
 	.launcherScreenHint = "ゲームはまだ確認中です。Battle.net アカウントの連携など、ランチャーが読めない画面が表示されているかもしれません。スクリーンリーダーの OCR で読めます。",
-	.launcherUpdateTitle = "D2R Access のアップデート",
-	.launcherUpdateAsk = "D2R Access の新しいバージョン %s が公開されています（現在は %s）。今すぐダウンロードしてインストールしますか？音声案内なしで約1分かかり、完了後にゲームが起動します。",
-	.launcherUpdated = "D2R Access を %s に更新しました。ゲームを起動します。",
-	.launcherUpdateFailed = "アップデートをインストールできなかったため、D2R Access は %s のままです。ゲームを起動します。",
 };
 
 }

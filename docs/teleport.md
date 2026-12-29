@@ -26,8 +26,9 @@ The user chose this over a facing direction, which the game does not expose (the
 Leap goes by the same rules, and Whirlwind and Leap Attack while a way is held, but 16 subtiles at most to ground the body fits on (`SkillAim::Spot`, and `Escape` with S);
 a whirl also needs the way there open. That reach is a policy: the game shortens it to the skill's own (INFERRED).
 
-A cast that leaves the player within `MinHop` of where they stood, read 1.5 s later as the probe reads
-a landing, says "Teleport did not move you" (log `[teleport] toward NAME: landed …`).
+A cast that leaves the player within `MinHop` of where they stood for 1.5 s (`ActOutcome::TeleportSettleMs`)
+says "Teleport did not move you" ([what came of it](current-target.md#what-came-of-it); log `[act] id=0 kind=9: no sign in time`). The
+hop watch logs each landing at that time, `[teleport] toward NAME: landed …`, and says nothing.
 
 Said: "No target"; "%s is here" within `MinHop` (3); "No open ground
 toward %s". Log: `[teleport] toward NAME at x,y from x,y: aim|close|no ground x,y (+dx,+dy), L left of D`.
@@ -57,24 +58,12 @@ arrow's hop goes where the arrow points, enemies or none.
 - Skill id 54 (`generated/skill_tree.h`). MEASURED from an item's skill too: the user's item read 54
   in the log (`[skill-hotkey] slot=7 skill=54`).
 
-## The probe
+## The landing log
 
-In the developer console (`Ctrl+`` in game), with Teleport selected in either hand (right first):
-
-- `access-actions teleport up 10 20 40`: one cast per number, that many subtiles in that screen
-  direction (`up`, `down`, `left`, `right`), each sent after the last landing was read.
-- `access-actions teleport <dx> <dy>`: one cast at that subtile offset.
-- `access-actions teleport range 30 40 ...`: one cast per number at open ground that far away (its
-  eight neighbours open too), the first such of 64 headings from screen up; none found is skipped.
-- `access-actions teleport clear`: drop what is queued.
-
-Log lines, `[teleport]`:
-
-- sent: `from x,y at x,y (+dx,+dy), right hand; aim cell open|blocked|unknown|..., walkable straight
-  line|a wall or gap between; handed over 1`
-- 1.5 s later: `landed x,y; moved M of A asked; along L, beside B, D from the aim`
-
-`access-actions log on` also logs the game's own commands, to compare with a cast the game sends.
+Each cast of the player's own logs `[teleport] toward NAME: landed x,y; moved M of A asked; along L,
+beside B, D from the aim; level N` 1.5 s later (`hop_watch.cpp`). `access-actions log on` also logs
+the game's own commands, to compare with a cast the game sends. The console's probe casts that made
+the measurements below are gone.
 
 ## Measured, 2026-11-29 (Cold Plains, level 3, right hand, the user's item)
 

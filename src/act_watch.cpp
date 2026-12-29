@@ -12,9 +12,11 @@
 #include "native_status.h"
 #include "panel_state.h"
 #include "play_scene.h"
+#include "play_reach.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_service.h"
+#include "teleport_aim.h"
 #include "world_label_reader.h"
 #include "way_out.h"
 
@@ -22,6 +24,7 @@
 #include <windows.h>
 #include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace D2RAccess::ActWatch {
@@ -41,6 +44,8 @@ struct Order {
 	uint32_t code = 0; // an item's
 	int gold = -1;     // the player's, before
 	bool jumped = false;
+	Radar::Position from; // of a hop, and what is said when it moved the player nowhere
+	std::string still;
 	bool cast = false; // at the thing from afar, not a use of it
 	uint64_t taken = 0; // NativeActions::Skills, as the order was given
 	bool struck = false;
@@ -112,7 +117,7 @@ void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 	}
 	std::vector<Entity> entities;
 	const bool exits = known.kind == EntityRadar::Kind::Exit;
-	if (!NativeEntities::Read(state.player, state.session, entities, exits, exits)) return;
+	if (!NativeEntities::Read(state.player, state.session, entities, {.distantExits = exits, .levelBearings = exits})) return;
 	const auto found = std::ranges::find_if(entities, [&](const Entity& entity) { return CurrentTarget::Same(entity, known); });
 	sight.there = found != entities.end();
 	sight.changed = *sight.there && Differs(*found, known);
@@ -130,7 +135,10 @@ void Say(Answer answer) {
 		if (g_order.entity.category == EntityRadar::Category::Shrine && WorldLabelReader::GameSaid(name, g_order.at)) ScreenReader::Withhold(name, "outcome", "already named");
 		else said(strings.outcomeUsed);
 		break;
-	case Answer::Refused:  said(strings.outcomeRefused); break;
+	case Answer::Refused:
+		if (g_order.still.empty()) said(strings.outcomeRefused);
+		else ScreenReader::Speak(g_order.still, false);
+		break;
 	case Answer::Blocked:  said(strings.walkBlocked); break;
 	case Answer::Reached:  said(strings.walkArrived); break;
 	case Answer::PickedUp:
@@ -178,6 +186,26 @@ void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now, boo
 	g_watch.Start(ActOutcome::KindOf(entity), now);
 }
 
+void StartHop(const Play::Lifecycle& state, std::string name, std::string still, Radar::Position from, uint64_t now) {
+	if (OwesHop()) {
+		if (Play::Distance(from, g_order.from) < TeleportAim::MinHop) {
+			g_order.entity.name = std::move(name);
+			g_order.still = std::move(still);
+			return;
+		}
+		g_watch.Cancel(); // that one did move the player
+	}
+	Cancel("replaced");
+	g_order = {};
+	g_order.entity.name = std::move(name);
+	g_order.still = std::move(still);
+	g_order.from = from;
+	g_order.session = state.session;
+	g_order.at = now;
+	g_order.level = state.level;
+	g_watch.Start(Kind::Hop, now);
+}
+
 void Cancel(const char* reason) noexcept {
 	if (g_watch.Owes()) {
 		try { ScreenReader::Withhold(Play::NameOf(g_order.entity), "outcome", reason); } catch (...) {}
@@ -185,9 +213,12 @@ void Cancel(const char* reason) noexcept {
 	g_watch.Cancel();
 }
 
-bool Owes() { return g_watch.Owes(); }
+void CancelForWalk(const char* reason) noexcept { if (!OwesHop()) Cancel(reason); }
+
+bool OwesHop() { return g_watch.Owes() && g_watch.What() == Kind::Hop; }
+bool Owes() { return g_watch.Owes() && !OwesHop(); }
 unsigned Refusals() { return g_refusals; }
-bool Owes(const Entity& entity) { return g_watch.Owes() && CurrentTarget::Same(g_order.entity, entity); }
+bool Owes(const Entity& entity) { return Owes() && CurrentTarget::Same(g_order.entity, entity); }
 void Jumped() { g_order.jumped = true; }
 
 void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
@@ -201,10 +232,12 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	sight.jumped = g_order.jumped;
 	sight.body = BodyState::Now().body;
 	const Kind kind = g_watch.What();
+	sight.moved.reset();
+	if (const auto& body = BodyState::Now(); kind == Kind::Hop && body.read) sight.moved = Play::Distance(body.at, g_order.from) >= TeleportAim::MinHop;
 	const bool counted = NativeActions::Skills().counted, out = (kind == Kind::Strike || g_order.cast) && Struck();
 	sight.struck = kind == Kind::Strike && out;
 	sight.counted = kind != Kind::Strike || counted;
-	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border;
+	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border && kind != Kind::Hop;
 	sight.fresh = looks && !sight.level && !sight.panel && now >= g_order.nextLook;
 	if (sight.fresh) {
 		g_order.nextLook = now + LookMs;

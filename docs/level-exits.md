@@ -34,7 +34,7 @@ the NPC announcer ignores them.
 ## Behavior and controls
 
 Exit loops start enabled. **Ctrl+P** toggles them; console
-`access-items exits-on|exits-off|status`. They are independent of the item loops
+`access-items status`. They are independent of the item loops
 (Ctrl+S `item-sounds`) and item speech (**Ctrl+I**); with item loops off the exits still
 sound. Exits are never spoken by the proximity reader.
 
