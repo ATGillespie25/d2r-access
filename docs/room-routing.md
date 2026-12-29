@@ -7,7 +7,7 @@ from, and what is still unmeasured.
 
 A walk and the spoken route plan alike:
 
-1. **The loaded floor.** When it reaches the target (`BeaconNavigation::Prepare`), a walk follows the route
+1. **The loaded floor.** When it reaches the target (`RouteStart::Prepare`), a walk follows the route
    `RouteFinder::FindRoute` proves on it.
 2. **The remembered map.** Otherwise the way is planned over the level's floor as the game has shown it this game
    (`LevelRoute::Memory`, shared through `LevelMemory` and learnt from each look). It crosses ground seen open first,
@@ -255,7 +255,7 @@ a doorway cut the player's region off. The sub-goal then vanished and the
 beacon of the time released (`known-route-unavailable`) mid-combat. This happened twice in
 Dark Wood, 06:54:44 and 06:57:37.
 
-`BeaconNavigation::Prepare` gives the sub-goal as a `waypoint`. Only the
+`RouteStart::Prepare` gives the sub-goal as a `waypoint`. Only the
 route follows it; distance and arrival stay measured against the
 real target. It gives one only when the target is in a
 different room *and* the grid cannot already reach it. For an unexplored room

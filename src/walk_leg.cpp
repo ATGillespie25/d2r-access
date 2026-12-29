@@ -1,7 +1,7 @@
 #include "walk_leg.h"
 
 #include "async_log.h"
-#include "beacon_navigation.h"
+#include "route_start.h"
 #include "level_memory.h"
 #include "native_actions.h"
 #include "play_reach.h"
@@ -133,7 +133,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		route = RouteFinder::FindRoute(scene.world, destination, settings);
 		remaining = static_cast<double>(wayCells);
 	} else {
-		const auto guidance = BeaconNavigation::Prepare(scene.world, target.position, LevelMemory::Rooms(state, scene.world), nullptr, margin, &scene.grid);
+		const auto guidance = RouteStart::Prepare(scene.world, target.position, LevelMemory::Rooms(state, scene.world), nullptr, margin, &scene.grid);
 		if (!guidance.available) return Progress::Unreadable;
 		if (guidance.hasWaypoint) {
 			destination = guidance.waypoint;

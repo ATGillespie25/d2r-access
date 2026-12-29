@@ -1,6 +1,6 @@
 #include "navigation_policy.h"
 #include "route_finder.h"
-#include "beacon_navigation.h"
+#include "route_start.h"
 #include "test_support.h"
 #include <algorithm>
 #include <cmath>
@@ -72,19 +72,19 @@ int main() {
 	const auto open = OpenWorld();
 	const CollisionWorld::Position far{100, 20};
 	const auto graph = RoomGraph::Build({first, middle, last});
-	Check(BeaconNavigation::Prepare(open, far, &graph).available,
+	Check(RouteStart::Prepare(open, far, &graph).available,
 		"full assistance plans through rooms the player never entered");
-	const auto gap = BeaconNavigation::Prepare(open, far, &graph, &visited);
+	const auto gap = RouteStart::Prepare(open, far, &graph, &visited);
 	Check(!gap.hasWaypoint && !RouteFinder::Reaches(gap.world, RouteFinder::FindRoute(gap.world, far, {}), far, {}),
 		"exploration finds no way across an unvisited room");
 	const std::vector<NativeRooms::Room> start{first};
-	Check(!BeaconNavigation::Prepare(open, far, &graph, &start).available,
+	Check(!RouteStart::Prepare(open, far, &graph, &start).available,
 		"exploration refuses a target in a room never entered");
 	const std::vector<NativeRooms::Room> all{first, middle, last};
-	const auto known = BeaconNavigation::Prepare(open, far, &graph, &all);
+	const auto known = RouteStart::Prepare(open, far, &graph, &all);
 	Check(known.available && known.world.Cell(60, 20) == CollisionWorld::State::Open,
 		"exploration plans through visited rooms on their known collision");
-	const auto near = BeaconNavigation::Prepare(open, {30, 20}, &graph, &start);
+	const auto near = RouteStart::Prepare(open, {30, 20}, &graph, &start);
 	Check(near.available && !near.hasWaypoint && near.world.Cell(60, 20) == CollisionWorld::State::Unknown,
 		"a target in the player's own room needs no waypoint and sees no unvisited floor");
 
@@ -100,11 +100,11 @@ int main() {
 	for (int i = 0; i < 5; ++i) row.push_back(Room(i * 8, 0));
 	const auto rowGraph = RoomGraph::Build(row);
 	const CollisionWorld::Position exit{190, 20};
-	const auto fighting = BeaconNavigation::Prepare(fight, exit, &rowGraph, &row);
+	const auto fighting = RouteStart::Prepare(fight, exit, &rowGraph, &row);
 	Check(fighting.available && fighting.hasWaypoint && fighting.waypointRoom.tileX == 24,
 		"monsters in the only doorway do not break the room route");
 	for (int y = 19; y <= 21; ++y) floor[static_cast<size_t>(y) * 160 + 40] = CollisionWorld::Collision::Wall;
-	Check(!BeaconNavigation::Prepare(fight, exit, &rowGraph, &row).hasWaypoint, "a wall in the same doorway does");
+	Check(!RouteStart::Prepare(fight, exit, &rowGraph, &row).hasWaypoint, "a wall in the same doorway does");
 	Check(fighting.target.x == exit.x && fighting.target.y == exit.y, "the guidance keeps the target it was given");
 	Passed();
 }

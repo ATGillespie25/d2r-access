@@ -4,7 +4,7 @@
 
 #include <vector>
 
-namespace D2RAccess::BeaconNavigation {
+namespace D2RAccess::RouteStart {
 struct Guidance {
 	CollisionWorld::World world;
 	CollisionWorld::Position target{}; // what the route leads to, as given to Prepare

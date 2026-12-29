@@ -1,10 +1,10 @@
-#include "beacon_navigation.h"
+#include "route_start.h"
 #include "navigation_policy.h"
 
 #include <cmath>
 #include <utility>
 
-namespace D2RAccess::BeaconNavigation {
+namespace D2RAccess::RouteStart {
 namespace {
 bool ReachableNow(const Navigation::Grid& grid, CollisionWorld::Position position, int margin) {
 	const int x = static_cast<int>(std::lround(position.x)), y = static_cast<int>(std::lround(position.y));
