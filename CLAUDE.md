@@ -95,7 +95,8 @@ Files:
 
 Where to look, under `src/` unless noted:
 
-- Startup and tick order: `plugin.cpp`, `ui_thread_pump`
+- Startup and tick order: the table in `plugin.cpp`, `service_table`, `ui_thread_pump`
+- The player, the game and the level: `game_session`, the only listener to the loader's events
 - The chosen target: `current_target`, `target_service`
 - Scanner: `map_survey`, `map_survey_service`
 - Walking and routes: `movement_service`, `level_memory`, `auto_walk`, `level_route`, `navigation_grid`, `route_*`,
