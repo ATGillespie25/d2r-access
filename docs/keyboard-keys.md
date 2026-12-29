@@ -186,8 +186,8 @@ update, for the keys of `KeyBindings::Rows` as they are bound. A press after suc
 `[keys] act went down and the loader reported nothing for 50 ms: taken all the same`. One that nothing explains is only logged, `left alone`, because it might be
 typing we can't see; the line says how long before the key was let go, and how long ago the last change was. The keys of the services that answer their own (`service_keys.h`) are not watched.
 
-**While an area loads,** which is as long as the loading screen is up, every key of play but End is "unavailable", and is kept from the game, whose H would open its
-help. What the player holds down goes on afterwards: W, S, the arrows.
+**While an area loads,** which is as long as the loading screen is up, every key of play but End, the screens' Alt keys among them, is "unavailable", and is kept from the game, whose H would open its
+help. So it is on the loading screen that opens a game. What the player holds down goes on afterwards: W, S, the arrows.
 
 **Before a game starts** the loader reports no key at all, on the main menu for one, so the settings list's keys are taken from the keyboard there the same way, and
 Space, Backspace, Page Up and Page Down are kept from the game while the list is open.

@@ -102,10 +102,11 @@ bool Plays(const Context& context) { return context.playing && !context.loading 
 
 // The stop key has nothing to stop there.
 Unplayed OutOfPlay(const Row& row, const Context& context) {
-	if (row.where != Where::Play || row.command == Command::None || row.command == Command::Stop) return Unplayed::Nothing;
+	const bool play = row.where == Where::Play;
+	if ((!play && row.where != Where::Screens) || row.command == Command::None || row.command == Command::Stop) return Unplayed::Nothing;
 	if (context.cinematic || context.typing || context.editing || context.menuBox) return Unplayed::Nothing;
 	if (context.loading) return Unplayed::Loading;
-	if (row.menu != Menu::None || context.settings || context.skillList) return Unplayed::Nothing;
+	if (!play || row.menu != Menu::None || context.settings || context.skillList) return Unplayed::Nothing;
 	return OrderTurn::IsOrder(row.command) || Play::SkillSlot(row.command) >= 0 ? Unplayed::InMenu : Unplayed::Nothing;
 }
 
@@ -120,6 +121,8 @@ Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& 
 	if (Types(modifier) && (context.typing || (context.menuBox && !context.settings))) return {};
 	const bool inMenu = !context.playing && context.menu;
 	const bool screen = row.where == Where::Screens;
+	// A screen's key opens nothing under the loading screen: kept, and OutOfPlay has it said.
+	if (screen && context.loading && !context.typing && !context.menuBox && !context.editing) return {.kept = true};
 	// In the list of skills Shift with a slot's key puts the skill under the cursor there.
 	if (inMenu && context.skillList && !context.settings && row.inPlace && Play::SkillSlot(row.command) >= 0)
 		return {.kept = true, .command = Play::AssignOf(Play::SkillSlot(row.command)), .hold = HoldChange::Once};
