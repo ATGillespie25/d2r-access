@@ -27,11 +27,12 @@ they post, and window titles come before what stands in the window.
 | Part | Rows |
 |---|---|
 | Input | `InputDirection`, which also tells `PadFilter` what to keep from the game |
+| Open panels | `PanelList`, `PanelAudit` |
 | Titles | `WindowAnnouncer` |
 | Keys | `TutorialOffer`, `KeyboardService`, `KeyboardMenu`, the pad's menu navigation |
 | Menus and texts | `GameTextReader`, `FocusTracker`, then the readers of single things |
 | The world | quests, rooms, places, terrain, items, the scanner, enemies, life, trade |
-| Checks | `PanelAudit`, `FocusProbe` |
+| Checks for the log | `FocusProbe`, `LogRightStickPush` |
 
 `GameTextReader` says whether it has the speech (`uiOwnsSpeech`). If it has, `FocusTracker` is left out, and quests,
 items, the scanner and others hold back what nobody asked for.
@@ -98,7 +99,9 @@ Each piece of state has one owner, and everyone else asks it. This table names t
 a sound, save a map or forget what it said. Compare `revision` to see another game or level, and `Turns()` where a death
 starts things afresh too.
 
-The list of open panels is the game's own. Its messages only tell that something has changed, and in what order.
+Which panels are open is the game's own list, which `PanelList` reads at the start of the update. The game's messages are
+the events: `PanelState` believes one at once, and the list corrects it
+([open panels](native-ui.md#open-panels-the-games-list-and-its-messages)).
 
 ## From a key to its outcome
 

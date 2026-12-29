@@ -117,6 +117,7 @@ std::vector<std::string> g_seenOpen;
 
 // The top panel, or a menu the same burst opened under overlays: the help screen opens
 // HelpPanelBackground and MiniMenuPanel over itself (log of 2026-11-02), which left it unread.
+// An overlay that opens alone is the one to read, as the wait box is once it has stayed.
 std::string ReadablePanel() {
 	const auto& open = PanelState::OpenPanels();
 	std::string active(PanelState::Active());

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string_view>
 
 namespace D2RL {
@@ -16,6 +17,8 @@ inline constexpr std::string_view Close = "NotificationCloseButton";
 inline constexpr std::string_view Detail[] = {"NotificationDetailSeverity", "NotificationDetailTitle", "NotificationDetailText"};
 inline constexpr std::string_view Empty = "D2RLoaderNotificationEmptyState";
 
+// The loader's own test, whether the center is open: shown and enabled.
+bool Shown(uintptr_t panel);
 // Puts the center among the open panels, or takes it out, before the menu's input is read. True when that changed.
 bool Sync(const D2RL::PluginContext* context);
 void Opened();

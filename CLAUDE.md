@@ -113,6 +113,7 @@ Where to look, under `src/` unless noted:
   `keyboard_menu`, `menu_*`, `act_tabs`, `cursor_voice` (what the cursor says)
 - What menus say: `place_speech` (which heading and place is spoken, and when), `control_phrase` (how a control is worded), `window_announcer` (titles),
   `question_reader` (dialogs), `panel_readers` (the table of both), `title_screen`
+- Which windows are open: `panel_state` (messages, corrected by the game), `panel_list` (the game's list), `panel_audit*`
 - Cues: `entity_cue*`, `item_audio`
 - Settings: `settings_menu`, `settings_rows`, `settings_groups_*` (the rows), `settings_persist`, `mod_config`, `settings_list`, `settings_store`
 - Launcher: `launcher/` at the repository root
