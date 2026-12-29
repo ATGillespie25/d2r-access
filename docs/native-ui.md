@@ -179,6 +179,14 @@ Normal `[text]` logs contain announcements/lifecycle only (SDK log lines cap at
 Inventories, item tooltips, general HUD/combat, full chat history and button-legend glyph
 translation remain separate phases. No radar code is included.
 
+## Open panels: messages against the game's list
+
+`PanelState` keeps the open panels from the PanelManager's messages. `panel_audit_service` holds that record
+against the panels the manager holds and shows (`NativeUi::Panels`) once per UI update, and changes nothing. A
+difference still there on the next update is logged once, as three `[panels]` lines: what only one list has (with
+`not found`, `hidden` or `draws nothing`), then both lists. `the lists agree again` closes it. A difference gone
+by the next update is normal and only counted. Which list should be the state is decided from such a log.
+
 ## Focus on a panel that draws nothing (2026-09-25)
 
 `NativeUi::CurrentFocus` returns no focus when the focus manager names a panel
