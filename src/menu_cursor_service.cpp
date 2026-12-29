@@ -23,7 +23,7 @@
 #include "native_tooltips.h"
 #include "native_widgets.h"
 #include "panel_state.h"
-#include "said_once.h"
+#include "place_here.h"
 #include "screen_reader.h"
 #include "skill_list_hand.h"
 #include "speech_strings.h"
@@ -92,6 +92,8 @@ size_t g_things = 0;        // how many things the menu had when they were last 
 uint64_t g_thingsLogged = 0;
 NativeUi::Cell g_client{0, 0}; // client size last logged in Census
 uint64_t g_landedAt = 0;    // when the cursor came to where it is, 0 once that was named
+bool g_turning = false;     // the wait is for the tab a key turned to, not for a place
+uint32_t g_headings = 0;    // how many headings had been said when it was turned
 std::string g_toSay;        // what to say if no reader does
 std::string g_said;         // what the cursor said of where it is, when no reader did
 bool g_parkOwed = false;    // the cursor put the pointer somewhere, and play has not parked it yet
@@ -115,6 +117,16 @@ std::atomic<bool> g_arrowReturn{false};
 void Expect(uint64_t now, std::string text) {
 	g_landedAt = now;
 	g_toSay = std::move(text);
+	g_turning = false;
+}
+
+PlaceSpeech::Place Here() { return PlaceSpeech::PlaceOf({0, g_place.widget}); }
+
+// The cursor's own name for where it is, less what a reader has said of it.
+void SayPlace(const std::string& words) {
+	const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Cursor, Here(), words, true);
+	if (!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
+	g_said = words;
 }
 
 // The row of the hire list a place is drawn inside: a skill icon is the row's
@@ -130,7 +142,8 @@ const Entry* RowAround(const Entry& entry) {
 	return nullptr;
 }
 
-bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place) {
+// `named`: a reader has named the place already.
+bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place, bool named = false) {
 	const auto* entry = EntryOf(place.widget);
 	if (!entry) return false;
 	// A row out of view is scrolled in first; the pointer goes to it once it is there.
@@ -160,6 +173,7 @@ bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place) 
 	const bool placed = MenuMouse::Place(*rect);
 	NativeTooltips::Discard(now + SettleMs);
 	NativeUi::SetCursor({owner ? owner : entry->panel, entry->widget}, selection);
+	PlaceSpeech::Shared().Landed(Here(), named);
 	POINT pointer{};
 	(void)GetCursorPos(&pointer);
 	// The pointer is where it is put at once (MEASURED 2026-09-27). One that has not moved and is
@@ -189,8 +203,7 @@ bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place) 
 	if (NativeClassChoice::IsFigure(entry->widget) || g_menu.starts_with(DropdownList)
 		|| !HireStats::Said(entry->widget, entry->panel).empty()) {
 		AsyncLog::InfoF(context, "[cursor] said at once \"%s\"", g_toSay.c_str());
-		ScreenReader::Speak(g_toSay, true);
-		g_said = g_toSay;
+		SayPlace(g_toSay);
 		g_landedAt = 0;
 		g_toSay.clear();
 	}
@@ -318,6 +331,7 @@ void Release(const D2RL::PluginContext* context, const char* reason) {
 	g_arrival = {};
 	SkillListHand::Reset();
 	MenuControls::Forget();
+	PlaceSpeech::Shared().Forget();
 	g_rowClicked = {};
 	NativeUi::ClearCursor();
 }
@@ -356,6 +370,7 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 		if (g_place.widget) {
 			g_place = {};
 			NativeUi::ClearCursor();
+			PlaceSpeech::Shared().Forget();
 			// Nor is the place left named late, over the voice of the dialogue that covered it.
 			g_landedAt = 0;
 			g_toSay.clear();
@@ -408,18 +423,26 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	if (now < g_titleUntil) { g_refreshAt = g_titleUntil; return; }
 	g_entered = entering;
 	if (entering && changed) g_moved = false;
-	using SaidOnce::Arrival;
-	const auto arrival = back.widget && place.widget == back.widget ? Arrival::Returned
-		: entering || rebuilt ? Arrival::Entered : place == g_place ? Arrival::Stayed : Arrival::Step;
+	// The game's focus can be there first as a menu opens, as what covered it closes, and where an item was laid down,
+	// and its reader has named the place already: the Chronicle's button and the character under the exit question
+	// were said twice.
+	const bool returned = back.widget && place.widget == back.widget;
+	const bool stayed = !returned && !entering && place == g_place;
 	const auto* entry = EntryOf(place.widget);
-	const auto covered = [&](const std::string& name) { return SaidOnce::Named(arrival, ScreenReader::LastAnswer(), ScreenReader::LastReadout(), name, now); };
-	// The readout calls an item by its tooltip's name, "Magic, Sturdy Buckler", where the cursor knows only "Buckler".
-	const bool named = entry && (covered(Name(*entry, place))
-		|| covered(ItemHandReader::RecallName(NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(*entry, place)))));
+	bool named = false;
+	if (entry && (returned || entering || rebuilt || stayed)) {
+		const auto* target = MenuCursor::Find(Targets(), place.widget);
+		const PlaceSpeech::Place there{0, place.widget, entry->cells ? Selection(*entry, place.anchor, target ? target->grid.height : 1) : 0};
+		const auto& book = PlaceSpeech::Shared();
+		// Where the cursor stayed, what the place holds may have changed. The readout calls an item by its tooltip's
+		// name, "Magic, Sturdy Buckler", where the cursor knows only "Buckler".
+		named = stayed ? book.Named(there, Name(*entry, place))
+			|| book.Named(there, ItemHandReader::RecallName(NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(*entry, place)))) : book.Named(there);
+	}
 	// The readers say a place once. One come back to, or where an item was taken or put, is said
 	// again, with the value a dropdown left or the slot as it stands now.
-	if (!named && (place == g_place || arrival == Arrival::Returned)) FocusTracker::Reannounce();
-	(void)Land(context, now, place);
+	if (!named && (place == g_place || returned)) FocusTracker::Reannounce();
+	(void)Land(context, now, place, named);
 	if (named) {
 		g_landedAt = 0;
 		g_toSay.clear();
@@ -471,7 +494,7 @@ void EdgeTurned(const D2RL::PluginContext* context, uint64_t now) {
 	if (to && to->group == edge.group && next != g_place) (void)Land(context, now, next);
 	else {
 		// The rows stood still and their words moved: the same place says the next one.
-		if (const auto* entry = EntryOf(g_place.widget)) { ScreenReader::Speak(Name(*entry, g_place), true); g_said = Name(*entry, g_place); }
+		if (const auto* entry = EntryOf(g_place.widget)) { PlaceSpeech::Shared().Again(Here()); SayPlace(Name(*entry, g_place)); }
 	}
 }
 
@@ -480,6 +503,7 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction)
 		g_engaged = true;
 		AsyncLog::Info(context, "[cursor] taken by an arrow key");
 		(void)g_arrival.End();
+		PlaceSpeech::Shared().Forget(); // a key asks where it is, whatever was said before
 		Refresh(context, now);
 		g_moved = true;
 		g_entered = false;
@@ -489,6 +513,7 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction)
 	const bool waited = (g_arrival.End() || now < g_titleUntil) && !g_place.widget;
 	g_titleUntil = 0;
 	g_logBuild = true;
+	if (waited) PlaceSpeech::Shared().Forget();
 	Refresh(context, now);
 	g_moved = true;
 	g_entered = false;
@@ -563,14 +588,21 @@ void SayTab(uint64_t now, const std::string& name, bool onTab, bool readerSays) 
 	g_moved = true;
 	g_said = onTab ? name : std::string{};
 	g_titleUntil = now + TitleMs;
-	if (readerSays) { Expect(now, name); return; }
+	if (readerSays) {
+		Expect(now, name);
+		g_turning = true;
+		g_headings = PlaceSpeech::Shared().Headings();
+		return;
+	}
 	ScreenReader::Speak(name, true);
+	PlaceSpeech::Shared().Tab(name, now);
 	g_landedAt = 0;
 	g_toSay.clear();
 }
 
 void SayAgain(const D2RL::PluginContext* context, uint64_t now) {
 	AsyncLog::InfoF(context, "[cursor] say again: %s", g_said.empty() ? "asked of the readers" : "the cursor's own words");
+	if (g_engaged && g_place.widget) PlaceSpeech::Shared().Again(Here());
 	if (!g_said.empty()) { ScreenReader::Speak(g_said, true); return; }
 	GameTextReader::RequestRepeat();
 	// A reader with nothing to say again leaves the place to be named here.
@@ -581,15 +613,18 @@ void NameAgain(uint64_t now) {
 	const auto* entry = g_engaged ? EntryOf(g_place.widget) : nullptr;
 	if (!entry) return;
 	g_said.clear();
+	PlaceSpeech::Shared().Again(Here());
 	Expect(now, Name(*entry, g_place));
 }
 
 void NameIfSilent(const D2RL::PluginContext* context, uint64_t now) {
 	// A place no reader named is named here, so no move passes in silence.
 	if (g_landedAt && now >= g_landedAt && now - g_landedAt >= SilenceMs) {
-		if (ScreenReader::LastSpoken() < g_landedAt && !g_toSay.empty()) {
+		const auto& book = PlaceSpeech::Shared();
+		if (!g_toSay.empty() && (g_turning ? book.Headings() == g_headings : !book.Named(Here()))) {
 			AsyncLog::InfoF(context, "[cursor] no reader named it; said \"%s\"", g_toSay.c_str());
-			ScreenReader::Speak(g_toSay, true);
+			if (g_turning) ScreenReader::Speak(g_toSay, true);
+			else SayPlace(g_toSay);
 			g_said = g_toSay;
 		}
 		g_landedAt = 0;
