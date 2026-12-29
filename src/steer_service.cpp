@@ -48,9 +48,9 @@ using WalkLeg::Progress;
 using WalkOrders::By;
 
 // Policy, not game constants.
-constexpr uint64_t StepMs = 200;     // how often a held arrow gives its next order
-constexpr double Stride = 10;        // how far ahead a held arrow aims, in subtiles
-constexpr uint64_t TryMs = 2000;    // how long the console holds a key
+constexpr uint64_t StepMs = 200;     // GUESS: how often a held arrow gives its next order
+constexpr double Stride = 10;        // GUESS: how far ahead a held arrow aims, in subtiles
+constexpr uint64_t TryMs = 2000;    // GUESS: how long the console holds a key
 
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<Command> g_try{Command::None};
@@ -168,7 +168,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	if (g_hold.Busy()) { g_hold.Seen(); return; } // an order would be dropped, and the ground blamed for it
 	// One that walks off itself keeps its distance: that is no stall of the walk.
 	if (!leg.Active()) leg.Start(By::Hold, goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
-	const auto progress = leg.Advance(state, scene, goal, reach, border, Radar::Layer::Terrain, now);
+	const auto progress = leg.Advance(state, scene, goal, reach, border, WalkLeg::Round::Standing, now);
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
 	case Progress::Blocked:

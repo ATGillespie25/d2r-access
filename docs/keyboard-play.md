@@ -1082,6 +1082,7 @@ circling or swinging about ten cells north and south (to the Barricaded Door at 
 Log: `[keyboard] walk: blocked, no ground covered|wandering round one spot|no nearer, at x,y, last
 order x,y, N steps left (...)`, then `[keyboard] walk: refused toward x,y from x,y: N cells newly
 shut (M kept), planning again|given up|nothing new to plan round`. The shorter times are not tried live yet.
+Since 2026-12-29 a walk goes round [who stands still](exploration.md#who-stands-in-the-way) before it is refused.
 
 ## An item left in hand, said in play — 2026-12-05
 

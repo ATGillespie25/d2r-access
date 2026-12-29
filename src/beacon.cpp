@@ -17,17 +17,20 @@ constexpr int MinRadius = 16;    // always search at least the local neighbourho
 int Cell(double value) { return static_cast<int>(std::lround(value)); }
 double Length(Position p) { return std::hypot(p.x, p.y); }
 
+// Whether the body fits on a cell: not at all, or only if somebody of Settings::held were not there.
+enum Fit : uint8_t { Shut, Free, Taken };
+
 // A flat copy of the collision inside one box. The World keeps a list of
 // rooms and scans it linearly per lookup, which a whole-box search would pay
 // for on every cell; blitting each room's rectangle once costs one pass.
 struct Field {
 	int x = 0, y = 0, width = 0, height = 0;
-	std::vector<uint8_t> open, covered; // a room covering a point owns it, as World::Cell does
+	std::vector<uint8_t> open, covered; // Fit; a room covering a point owns it, as World::Cell does
 	bool Inside(int cx, int cy) const { return cx >= x && cy >= y && cx < x+width && cy < y+height; }
 	size_t Index(int cx, int cy) const { return static_cast<size_t>(cy-y)*width + (cx-x); }
 };
 
-Field Copy(const Radar::World& world, int left, int top, int width, int height, Radar::Layer layer) {
+Field Copy(const Radar::World& world, int left, int top, int width, int height, Radar::Layer layer, const std::vector<Held>& held) {
 	const size_t cells = static_cast<size_t>(width) * height;
 	Field field{left, top, width, height, std::vector<uint8_t>(cells, 0), std::vector<uint8_t>(cells, 0)};
 	for (const auto& room : world.rooms) {
@@ -42,10 +45,8 @@ Field Copy(const Radar::World& world, int left, int top, int width, int height, 
 				field.covered[index] = 1;
 				const uint16_t raw = room.cells[source];
 				if (raw & Blank) continue; // unknown: never routed through, never a wall
-				// Terrain layer: a monster or another player standing in a
-				// doorway must not reroute the walk.
 				const auto flags = layer == Radar::Layer::Terrain ? Radar::TerrainCollisionFlags(raw) : raw;
-				field.open[index] = (flags & world.walkingMask) ? 0 : 1;
+				field.open[index] = (flags & world.walkingMask) ? Shut : Free;
 			}
 		}
 	}
@@ -62,7 +63,7 @@ Field Copy(const Radar::World& world, int left, int top, int width, int height, 
 						const int nx = x+dx, ny = y+dy;
 						// Outside the box the body cannot be proved to fit.
 						if (nx < 0 || ny < 0 || nx >= width || ny >= height || !raw[static_cast<size_t>(ny)*width + nx]) {
-							cell = 0;
+							cell = Shut;
 							break;
 						}
 					}
@@ -70,17 +71,19 @@ Field Copy(const Radar::World& world, int left, int top, int width, int height, 
 			}
 		}
 	}
+	for (const auto at : held)
+		for (int dy = -1; dy <= 1; ++dy)
+			for (int dx = -1; dx <= 1; ++dx)
+				if (((!dx && !dy) || Radar::InBody(world.bodyPattern, dx, dy)) && field.Inside(at.x+dx, at.y+dy))
+					if (auto& cell = field.open[field.Index(at.x+dx, at.y+dy)]; cell == Free) cell = Taken;
 	return field;
 }
-}
 
-
-namespace {
 Route Search(const Radar::World& world, Position target, const Settings& settings, int radius) {
 	Route route;
 	const int startX = Cell(world.player.x), startY = Cell(world.player.y);
 	const int side = 2*radius + 1;
-	const Field field = Copy(world, startX - radius, startY - radius, side, side, settings.layer);
+	Field field = Copy(world, startX - radius, startY - radius, side, side, settings.layer, settings.held);
 	const int goalX = Cell(target.x), goalY = Cell(target.y);
 	const size_t start = field.Index(startX, startY);
 	std::vector<int32_t> parent(field.open.size(), -1);
@@ -89,10 +92,38 @@ Route Search(const Radar::World& world, Position target, const Settings& setting
 	// The native trace never retests the origin: a body overlapping its own
 	// cell must still be able to leave it.
 	parent[start] = static_cast<int32_t>(start);
+	if (field.open[start] == Taken) field.open[start] = Free;
+	// Breadth first, but a step in among those who stand there costs `throughSteps` more: it waits in a line of its
+	// own, and both lines are in the order of their costs. With nobody held neither line is looked at.
+	struct Entry { size_t cell, from; double step; int32_t cost; };
+	std::vector<Entry> entries;
+	size_t entered = 0;
+	std::vector<int32_t> cost(settings.held.empty() ? 0 : field.open.size(), 0);
+	std::vector<uint8_t> through(cost.size(), 0);
 	size_t best = start;
 	double bestDistance = std::hypot(static_cast<double>(startX-goalX), static_cast<double>(startY-goalY));
-	for (size_t head = 0; head < queue.size(); ++head) {
-		const size_t index = queue[head];
+	// Reached for the first time, which is the cheapest. True at the goal.
+	const auto reach = [&](size_t next, size_t from, double step) {
+		const int nx = field.x + static_cast<int>(next % field.width), ny = field.y + static_cast<int>(next / field.width);
+		parent[next] = static_cast<int32_t>(from);
+		length[next] = length[from] + step;
+		if (!cost.empty()) through[next] = through[from] || field.open[next] == Taken;
+		const double distance = std::hypot(static_cast<double>(nx-goalX), static_cast<double>(ny-goalY));
+		const bool among = !cost.empty() && (through[next] || through[best]);
+		if (distance < bestDistance && (!among || bestDistance > settings.arrivalDistance)) { bestDistance = distance; best = next; }
+		if (nx != goalX || ny != goalY) return false;
+		best = next;
+		return route.reachable = true;
+	};
+	for (size_t head = 0; head < queue.size() || entered < entries.size();) {
+		size_t index = 0;
+		if (entered < entries.size() && (head == queue.size() || entries[entered].cost < cost[queue[head]])) {
+			const auto entry = entries[entered++];
+			if (parent[entry.cell] >= 0) continue;
+			cost[entry.cell] = entry.cost;
+			index = entry.cell;
+			if (reach(index, entry.from, entry.step)) break;
+		} else index = queue[head++];
 		const int x = field.x + static_cast<int>(index % field.width);
 		const int y = field.y + static_cast<int>(index / field.width);
 		for (const auto step : Steps) {
@@ -102,11 +133,15 @@ Route Search(const Radar::World& world, Position target, const Settings& setting
 			if (parent[next] >= 0 || !field.open[next]) continue;
 			if (settings.layer == Radar::Layer::Movement && step.x && step.y
 				&& !field.open[field.Index(nx, y)] && !field.open[field.Index(x, ny)]) continue;
-			parent[next] = static_cast<int32_t>(index);
-			length[next] = length[index] + step.length;
-			const double distance = std::hypot(static_cast<double>(nx-goalX), static_cast<double>(ny-goalY));
-			if (distance < bestDistance) { bestDistance = distance; best = next; }
-			if (nx == goalX && ny == goalY) { route.reachable = true; best = next; head = queue.size(); break; }
+			if (!cost.empty()) {
+				const int32_t along = cost[index] + 1;
+				if (field.open[next] == Taken && field.open[index] != Taken) {
+					entries.push_back({next, index, step.length, along + settings.throughSteps});
+					continue;
+				}
+				cost[next] = along;
+			}
+			if (reach(next, index, step.length)) { queue.clear(); entries.clear(); head = entered = 0; break; }
 			queue.push_back(next);
 		}
 	}
@@ -117,6 +152,7 @@ Route Search(const Radar::World& world, Position target, const Settings& setting
 			static_cast<double>(field.y + static_cast<int>(index / field.width))});
 	std::reverse(route.path.begin(), route.path.end());
 	route.length = length[best];
+	route.through = !cost.empty() && through[best];
 	// Aim where the route will be in a few cells, not at the adjacent cell:
 	// that is what turns a corner early instead of hugging it.
 	Position aim = route.path.back();
@@ -141,9 +177,9 @@ Route FindRoute(const Radar::World& world, Position target, const Settings& sett
 	const int radius = static_cast<int>(std::clamp(std::ceil(Length(straight)) + settings.lookAhead,
 		static_cast<double>(MinRadius), settings.searchRadius));
 	const auto route = Search(world, target, settings, radius);
-	// A winding route can leave the box its straight line fits in.
+	// A winding route can leave the box its straight line fits in, and so can one round somebody.
 	const int widest = static_cast<int>(settings.searchRadius);
-	return route.reachable || radius >= widest ? route : Search(world, target, settings, widest);
+	return (route.reachable && !route.through) || radius >= widest ? route : Search(world, target, settings, widest);
 }
 
 namespace {

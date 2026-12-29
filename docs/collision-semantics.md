@@ -66,7 +66,8 @@ WATER is `0x00C0` (MISSILE|PLAYER), not a bit of its own. An out-of-room query r
   bits only a live unit ever writes — MONSTER, NO_PATH, PET — from any cell carrying a unit bit. The
   PLAYER bit itself survives wherever MISSILE marks the cell (WATER shares both bits and is terrain).
   MISSILE is never stripped for the same reason. A unit standing in a doorway must not close it.
-- **Routes** (`src/beacon.cpp`) and **rooms** (`src/rooms.cpp`) read the terrain layer too.
+- **Routes** (`src/beacon.cpp`) and **rooms** (`src/rooms.cpp`) read the terrain layer too. A walk's route goes round those who
+  [stand still](exploration.md#who-stands-in-the-way) all the same.
 - **BLANK is Unknown on every layer**, as are cells outside any streamed room: never a wall, never an
   opening. `0x27` contains BLANK, so an invalid room answers Unknown as well.
 - Self-stamp: `NativeWorld::RemovePlayerPresence` clears the local player's own footprint and marker

@@ -82,8 +82,8 @@ Step Walker::Tick(const Radar::World& world, const std::vector<Position>& path, 
 	}
 	const Position leg = Leg(world, path, settings);
 	const bool due = !ordered_ || now < orderMs_ || now - orderMs_ >= settings.orderIntervalMs;
-	const bool obstructed = ordered_ && settings.layer == Radar::Layer::Movement
-		&& !Straight(world, world.player, order_, settings.layer);
+	const bool obstructed = ordered_ && (std::exchange(renew_, false)
+		|| (settings.layer == Radar::Layer::Movement && !Straight(world, world.player, order_, settings.layer)));
 	const bool stalled = ordered_ && now >= anchorMs_ && now - anchorMs_ >= settings.stallMs;
 	if (stalled) {
 		if (++stalls_ >= settings.stallOrders) {

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "play_command.h"
-#include "skill_cast_plan.h"
+#include "skill_press.h"
 
 #include <cstdint>
 #include <utility>
@@ -12,15 +12,12 @@ namespace D2RAccess {
 //   out ends the tap, so the order waits until the tap has cast, and both are done. While the tap walks up to its enemy that is
 //   so only for an order meant as the next in a row, as it is for a second skill key. docs/skill-hotkeys.md#an-order-after-a-tap
 // - Behind::Way: a use of a way out, for the last change of area to settle (warp_guard.h). docs/keyboard-actions.md
+// It waits as long as a second skill key does: SkillPress::QueueMs, or WalkMs behind a tap that walks up. Past that the last
+// thing asked for goes first.
 // A newer order takes its place, and so does a skill key or one that walks. Pure, unit-tested (tests/waiting_order_tests.cpp).
 class WaitingOrder {
 public:
 	using Command = Play::Command;
-	// As long as a second skill key waits for the first (SkillPress::QueueMs). Past it the last thing asked for goes first.
-	// It is also how far apart two presses are still meant one after the other.
-	static constexpr uint64_t LongestMs = SkillCastPlan::HandMs;
-	static constexpr uint64_t WalkMs = 8000; // Policy: and behind a tap that walks up, as SkillPress::WalkMs
-
 	enum class Behind : uint8_t { Nothing, Cast, Way };
 	struct Order {
 		Behind behind = Behind::Nothing;
@@ -49,7 +46,7 @@ public:
 		if (Play::IsOrder(pressed)) {
 			const uint64_t before = order_.behind == Behind::Cast ? pressed_ : now.tapped;
 			const Order replaced = Drop();
-			const bool rethought = now.walks && now.ms - before >= LongestMs;
+			const bool rethought = now.walks && now.ms - before >= SkillPress::QueueMs;
 			if (Waits(pressed) && now.uncast && !rethought) {
 				order_ = {Behind::Cast, pressed};
 				pressed_ = since_ = now.ms;
@@ -61,7 +58,7 @@ public:
 		if (now.later) return {pressed, Drop()};
 		if (pressed != Command::None || order_.behind != Behind::Cast) return {pressed};
 		if (now.walks) since_ = now.ms;
-		const bool late = now.walks ? now.ms - pressed_ >= WalkMs : now.ms - since_ >= LongestMs;
+		const bool late = now.walks ? now.ms - pressed_ >= SkillPress::WalkMs : now.ms - since_ >= SkillPress::QueueMs;
 		if (now.uncast && !late) return {};
 		return {.command = Drop().command, .drops = now.uncast, .waited = true};
 	}

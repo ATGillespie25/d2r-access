@@ -1,5 +1,6 @@
 #pragma once
 
+#include "act_outcome.h"
 #include "cast_gate.h"
 #include "hand_restore.h"
 #include "play_requests.h"
@@ -19,15 +20,16 @@ using HandRestore::Hand;
 using HandRestore::Hands;
 using Radar::Position;
 
-// Policy, not game constants.
+// Policy, not game constants. A GUESS each, never measured, unless its line says otherwise.
 inline constexpr uint64_t RepeatMs = 250; // how often a held key gives a cast that is no fight again
 inline constexpr uint64_t FreeMs = 2000;  // a cast waits this long for the character to be free for it
 // Presses no farther apart than this are meant one after the other. It is also how long one waits behind a press that has
 // not cast and is not walking up to its enemy either, as long as a hand is waited for: by then the game has answered that or refused it.
-inline constexpr uint64_t QueueMs = SkillCastPlan::HandMs;
-inline constexpr uint64_t WalkMs = 8000;  // and behind one that walks up, as long as a tap may walk (CombatService's ChaseMs)
-inline constexpr uint64_t DryMs = 1000;   // a held key repeats this long with nothing to show for it, as ActOutcome::RefusedMs
-inline constexpr uint64_t SentMs = 500;   // and only while it repeats: more than lies between two orders the game refuses (CastGate::UnseenMs)
+inline constexpr uint64_t QueueMs = 500;
+inline constexpr uint64_t WalkMs = 8000;  // one blow may take this long to be struck, the walk up to it included, and what waits behind it waits as long
+inline constexpr uint64_t DryMs = ActOutcome::RefusedMs; // a held key repeats this long with nothing to show for it
+inline constexpr uint64_t SentMs = 500;   // and only while it repeats
+static_assert(SentMs > CastGate::UnseenMs, "more than lies between two orders the game refuses");
 
 // What an update reads once.
 struct Now {

@@ -33,7 +33,7 @@ using ActOutcome::Answer;
 using ActOutcome::Kind;
 using EntityRadar::Entity;
 
-constexpr uint64_t LookMs = 100; // how often the things around are read; the character's mode is read every update
+constexpr uint64_t LookMs = 100; // GUESS: how often the things around are read; the character's mode is read every update
 
 const D2RL::PluginContext* g_context = nullptr;
 ActOutcome::Watch g_watch;

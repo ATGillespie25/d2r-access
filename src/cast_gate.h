@@ -5,9 +5,9 @@
 // After a cast was given to the game nothing else may be asked of the character until it is over: an
 // order to walk or to cast given before it is lost, or loses the cast. Pure; docs/skill-hotkeys.md.
 namespace D2RAccess::CastGate {
-// Policy: a cast whose length isn't known counts as over by then, unless the character still shows it.
+// GUESS: a cast whose length isn't known counts as over by then, unless the character still shows it.
 inline constexpr uint64_t UnseenMs = 300;
-// GetTickCount64 moves on in steps of up to this much, so a time read as over may be as much short of it.
+// READ in the documentation of Windows: GetTickCount64 moves on in steps of 10 to 16 ms, so a time read as over may be as much short of it.
 inline constexpr uint64_t GrainMs = 16;
 
 class Gate {

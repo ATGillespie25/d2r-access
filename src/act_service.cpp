@@ -19,7 +19,7 @@ namespace D2RAccess::ActService {
 namespace {
 using EntityRadar::Entity;
 
-constexpr double UseRange = 20; // Policy: how far to look for something to use, in walking steps
+constexpr double UseRange = 20; // GUESS: how far to look for something to use, in walking steps
 
 // With no target: the nearest usable thing on screen, which becomes the target and is named.
 void UseNearest(const Play::Lifecycle& state, const Play::Scene& scene) {

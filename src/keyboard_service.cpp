@@ -74,8 +74,7 @@ using MovementService::Mode;
 using Play::Command;
 using Play::Lifecycle;
 
-// Policy, not game constants. Distances are collision subtiles.
-constexpr uint64_t SwapAnswerMs = 700; // a swap the game has not made by then was refused
+constexpr uint64_t SwapAnswerMs = 700; // GUESS: a swap the game has not made by then was refused
 
 const D2RL::PluginContext* g_context = nullptr;
 const D2RL::InputService* g_input = nullptr;

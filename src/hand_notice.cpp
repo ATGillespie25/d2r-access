@@ -11,8 +11,8 @@
 
 namespace D2RAccess::HandNotice {
 namespace {
-constexpr uint64_t HandCheckMs = 500;
-// After the level's name and the difficulty news a new game opens with, which interrupt.
+constexpr uint64_t HandCheckMs = 500; // GUESS: how often an item in hand is looked for
+// GUESS: after the level's name and the difficulty news a new game opens with, which interrupt.
 constexpr uint64_t HandFirstCheckMs = 4000;
 uint64_t g_handCheckAt = 0;
 bool g_handSaid = false;

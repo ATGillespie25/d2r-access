@@ -80,6 +80,35 @@ A target behind a shut door, a barrel or a refused cell is not cut off: explorin
 near as it gets and says "Blocked", then what is in the way and where, if the unit there can be read. K and F open it.
 Rooms hidden from the walk are left out of the room graph too, so it is never led to the edge of unknown ground.
 
+### Who stands in the way
+
+Since 2026-12-29 a walk goes round whoever stands still before it runs into them, and not only after a stall. Tested without
+the game, on the four stuck walks of the log of 2026-12-27 among others; not yet heard live.
+
+- Who stands is read from the presence markers on the collision map (`standing_units`), at every look and twice a second in
+  play. A marker seen at one cell for 0.4 s stands. One that shifts about counts as standing for a second longer, so that it
+  doesn't turn a walk back and forth. Pets put up no marker that blocks. A marker left behind by nobody counts, since the game
+  refuses it all the same.
+- Those who move are not planned round, and who is walked to is never in the way.
+- The way round is taken when it is no more than 60 steps longer. When there is none, or only a longer one, the walk goes up
+  to them. The stall then says "Blocked, going round", as [before](keyboard-play.md#barricades-refused-steps-and-circling-walks--2026-11-29).
+  A much longer way at once would lead off so far that the game frees the floor there, and the short way would look open again.
+- A fight goes round standing monsters alone, and at most 10 steps. The long walk to an enemy not in sight goes
+  round nobody until it stalls. A retreat goes round everyone, moving or not, as it did.
+
+Log: `[keyboard] walk: round who stands at x,y (flags, for N ms): N steps, N through them`, or
+`walk: up to who stands at x,y (...), no way round within 60 steps more`. Each once a walk for each of them.
+
+Timed on 2026-12-29 in a release build, one look of a walk in the middle of 140, on levels of walls with a gap at alternate ends. The
+takeaway is that a look costs at most 0.4 ms more than it did.
+
+| Level, cells | Before | Now, nobody there | Now, 40 standing |
+|---|---|---|---|
+| 200 x 200 | 1.0 to 2.1 ms | 1.1 to 2.3 ms | 0.8 to 1.9 ms |
+| 320 x 320 | 2.0 to 2.8 ms | 2.1 ms | 2.3 ms |
+
+### What it costs
+
 Costs, timed on 2026-12-26 on synthetic open levels in a release build, best of seven. The two that matter are the
 copy, at most once a second, and the search, which takes the place of the one a walk made before.
 

@@ -7,7 +7,9 @@
 
 // How near the character has to be to a thing to use it, for the walks and for the level's map alike.
 namespace D2RAccess::Play {
-inline constexpr double UseReach = 3;        // a thing is used from this near, plus half its footprint
+// A thing is used from this near, plus half its footprint. GUESS, between the game's own: 4 for an item, 2 or 5 for a
+// townsperson (READ, 0x101910; docs/keyboard-actions.md).
+inline constexpr double UseReach = 3;
 inline double Distance(Radar::Position a, Radar::Position b) { return std::hypot(a.x - b.x, a.y - b.y); }
 inline double HalfFootprint(const EntityRadar::Entity& entity) {
 	const auto side = std::max(entity.footprint.width, entity.footprint.height);

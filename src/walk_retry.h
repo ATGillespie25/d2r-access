@@ -1,5 +1,6 @@
 #pragma once
 
+#include "auto_walk.h"
 #include "play_reach.h"
 #include "radar.h"
 
@@ -7,8 +8,8 @@
 namespace D2RAccess::WalkLeg {
 class Retries {
 public:
-	static constexpr int Most = 3;       // Policy: how often in one walk
-	static constexpr double Spot = 3;    // Policy: no farther off than this it is stuck where it was, as AutoWalk's wanderRadius has it
+	static constexpr int Most = 3;       // GUESS: how often in one walk
+	static constexpr double Spot = AutoWalk::Settings{}.wanderRadius; // no farther off than this it is stuck where it was
 	// It is stuck at `at`. Twice at one spot is the end: the player is waiting, and going round did not help. What was
 	// learnt of the ground stays, so the next press plans round more of it.
 	bool Again(Radar::Position at) {

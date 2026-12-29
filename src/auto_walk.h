@@ -14,9 +14,9 @@
 namespace D2RAccess::AutoWalk {
 using Radar::Position;
 
-// Navigation policy, not game constants. Distances are collision subtiles.
+// Navigation policy, not game constants. A GUESS each, never measured. Distances are collision subtiles.
 struct Settings {
-	Radar::Layer layer = Radar::Layer::Terrain; // retreat can test live blockers as well as terrain
+	Radar::Layer layer = Radar::Layer::Terrain; // S and a retreat test live blockers as well as terrain
 	double reach = 20;  // the farthest an order is given from the player
 	double renew = 6;   // a new order once the player is this near the last one
 	uint64_t orderIntervalMs = 250; // orders are never given faster than this
@@ -70,10 +70,12 @@ public:
 	// The character cannot act now, in the middle of a blow say, when the game drops an order. That time
 	// counts for no stall, and the next Tick orders at once. Called for as long as it lasts, in place of Tick.
 	void Lose(uint64_t now);
+	// Somebody has come to stand on the way to the last order: the next Tick may give another at once.
+	void Renew() { renew_ = true; }
 	bool Ordered() const { return ordered_; }
 	Position LastOrder() const { return order_; }
 private:
-	bool active_ = false, ordered_ = false;
+	bool active_ = false, ordered_ = false, renew_ = false;
 	Position order_{}, anchor_{}; // the last order; where the player stood when last seen moving
 	uint64_t orderMs_ = 0, anchorMs_ = 0;
 	uint64_t lostMs_ = 0; // since when the character could not act; 0 while it can

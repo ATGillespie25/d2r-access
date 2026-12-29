@@ -195,7 +195,9 @@ A tester pressed D twice quickly on a town portal and the game closed (client as
 unit in town, a warp to an unknown room, no act). The use command goes straight to the game, which
 has no guard against a second warp in flight. `WarpGuard::Busy` keeps any portal, stairs or passage
 from being used from the use until 3 s after the level or act changes (also after a
-change triggered without it, such as a waypoint or click), or for 5 s if it never does. "Used", said of stairs that fold
+change triggered without it, such as a waypoint or click), or for 5 s if it never does. The 3 s are two
+numbers: for a portal the server's own, which refuses one for 75 frames after each use (`PortalSettleMs`), and for stairs and passages a guess (`StairsSettleMs`), where the
+game's own click waits half a second. What is neither waits the longer of the two. "Used", said of stairs that fold
 open, ends the wait at once; "Refused" is not said before the 5 s are over, since it invites another press
 ([what came of it](current-target.md#what-came-of-it)).
 

@@ -39,7 +39,7 @@ using SkillPress::Word;
 
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<int> g_try{-1};
-constexpr uint64_t InsteadMs = 700; // Policy: about as long as a skill's name takes to say
+constexpr uint64_t InsteadMs = 700; // GUESS: about as long as a skill's name takes to say
 SkillPress::Presses g_presses;
 uint64_t g_session = 0;
 bool g_secondSet = false;

@@ -1,12 +1,14 @@
 #pragma once
 
 #include "auto_walk.h"
+#include "beacon.h"
 #include "body_state.h"
 #include "entity_radar.h"
 #include "level_route.h"
 #include "play_lifecycle.h"
 #include "play_scene.h"
 #include "radar.h"
+#include "standing_units.h"
 #include "walk_orders.h"
 #include "walk_retry.h"
 
@@ -15,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <vector>
 
 // Walking to a thing however far it is on the level, a leg at a time: over the loaded floor, and past
 // it over what the game has shown of the level. There is one, MovementService::Leg, for the walks, the fights and W: whoever
@@ -24,6 +27,13 @@ using Play::Lifecycle;
 using Play::Scene;
 
 void Register(const D2RL::PluginContext* context);
+
+// A look at the level as read, whoever walks: who stands still on it is known before a walk sets out.
+void Watch(const Radar::World& world, uint64_t now);
+
+// Who a walk goes round before it has run into them (StandingUnits). Never the thing walked to. Monsters and Standing are
+// those that stand still; Everyone, who moves as well, and is not gone up to: a retreat.
+enum class Round : uint8_t { Nobody, Monsters, Standing, Everyone };
 
 enum class Progress { Going, Arrived, Blocked, NoRoute, Unreadable, NotTaken };
 
@@ -38,16 +48,16 @@ std::optional<EntityRadar::Entity> FirstPad(const Lifecycle& state, const Scene&
 class Walk {
 public:
 	// `by`: whose walk it is. `chase`: the thing walks off by itself, so coming no nearer to it for a while is no stall.
-	void Start(WalkOrders::By by, bool chase = false) { walker_.Start(); by_ = by; chase_ = chase; goal_.reset(); }
+	void Start(WalkOrders::By by, bool chase = false) { walker_.Start(); by_ = by; chase_ = chase; goal_.reset(); told_.clear(); }
 	bool Active() const { return walker_.Active(); }
 	// The character cannot act, as last attended to: an order would be dropped.
 	bool Busy() const { return busy_; }
 	void Stop() noexcept;
 	// One leg toward `target`, along the route found over known ground. `border`: the edge to reach, for a
-	// border with no crossing known yet. `layer`: whether what stands on the floor is walked round.
+	// border with no crossing known yet. `round`: who is walked round, if that is not much longer than up to them.
 	// While the character is busy it goes on and does nothing, an arrival's use included.
 	Progress Advance(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, double reach,
-		const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now);
+		const std::optional<LevelRoute::Area>& border, Round round, uint64_t now);
 	// What the character is about, told at every update: a look alone could miss a short blow. The game drops
 	// an order given in the middle of one, and the ground is not to be blamed for that. `casting`: a cast is under
 	// way, which `body` hardly shows, and an order is lost to it just the same.
@@ -62,6 +72,8 @@ public:
 private:
 	bool Led(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, int margin,
 		const std::optional<LevelRoute::Area>& border, uint64_t now, Radar::Position& ahead, size_t& wayCells);
+	void LogRound(const Beacon::Route& route, const Radar::World& world, Radar::Position destination, Beacon::Settings settings,
+		const std::vector<StandingUnits::Marker>& units, uint64_t now);
 	AutoWalk::Walker walker_;
 	Retries retries_;
 	struct Goal { Radar::Position at; double reach = 0; };
@@ -74,5 +86,7 @@ private:
 	uint64_t ledLog_ = 0, ledPlaceAt_ = 0;
 	bool ledGuess_ = false;
 	Radar::Position ledPlace_{-1, -1};
+	std::vector<StandingUnits::Marker> told_; // who the log was told of since the start
+	uint64_t roundLog_ = 0;
 };
 }

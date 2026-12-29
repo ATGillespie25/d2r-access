@@ -19,7 +19,7 @@ struct Hands {
 };
 constexpr Hand Other(Hand hand) { return hand == Hand::Left ? Hand::Right : Hand::Left; }
 
-inline constexpr uint64_t HandMs = 500; // Policy: a hand that has not changed by then was refused
+inline constexpr uint64_t HandMs = 500; // GUESS: a hand that has not changed by then was refused. One that did took 15 to 16 ms (MEASURED 2026-12-27, alone in the game)
 
 enum class Step : uint8_t {
 	Idle,

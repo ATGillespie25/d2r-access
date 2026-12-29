@@ -22,6 +22,7 @@
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
+#include "steer_hold.h"
 #include "target_service.h"
 #include "walk_leg.h"
 #include "walk_orders.h"
@@ -59,11 +60,10 @@ using Radar::Position;
 using WalkLeg::NoWay;
 using WalkLeg::Progress;
 
-// Policy, not game constants. Distances are collision subtiles.
+// Policy, not game constants. A GUESS each, never measured, unless its line says otherwise. Distances are collision subtiles.
 constexpr uint64_t ActMs = 200;       // how often a walk, a fight or a retreat looks again
 constexpr uint64_t EarlyMs = 50;      // and at the thing already no sooner than this after the last look
-constexpr uint64_t UnreadMs = 2000;   // a walk that cannot read the world for this long is over
-constexpr double CrossBy = 5;         // how far past an area border's crossing a walk goes on
+constexpr double CrossBy = 5;         // how far past an area border's crossing a walk goes on: two steps changed the level (MEASURED 2026-09-28, see Beyond)
 
 const D2RL::PluginContext* g_context = nullptr;
 
@@ -111,7 +111,7 @@ bool Ready() {
 }
 
 namespace {
-constexpr uint64_t SweepMs = 500; // how often the floor and the markers left on it are looked at in play
+constexpr uint64_t SweepMs = 500; // GUESS: how often the floor and the markers left on it are looked at in play
 uint64_t g_nextSweep = 0;
 }
 
@@ -121,6 +121,7 @@ void Sweep(const Lifecycle& state, uint64_t now) {
 	Radar::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	WayIn::Note(state, world, now);
+	WalkLeg::Watch(world, now);
 	LevelMemory::ExpireRefusals(world, now);
 	// The floor is remembered here too, twice a second in play: what the arrows
 	// walk past is known to a later walk.
@@ -313,7 +314,7 @@ void Settle(bool retreat) {
 // The world cannot be read: for a moment a walk goes on as it was ordered, then it is over.
 void Unread(uint64_t now) {
 	if (!g_unreadSince) g_unreadSince = now;
-	if (now - g_unreadSince < UnreadMs) return;
+	if (now - g_unreadSince < SteerHold::UnreadMs) return;
 	End("the world cannot be read", true);
 	ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
 }
@@ -358,10 +359,9 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		noWay();
 		return std::nullopt;
 	}
-	// The scanner keeps terrain reachability. A retreat must also steer round
-	// monsters standing on that route, using the same route finder on live collision.
-	const Progress progress = g_walk.Advance(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, g_border,
-		g_mode == Mode::Retreat ? Radar::Layer::Movement : Radar::Layer::Terrain, now);
+	// On the long way to an enemy whoever stands there is still found out by the stall, which says so: fight_walk_tests holds it to that.
+	const auto round = g_mode == Mode::Retreat ? WalkLeg::Round::Everyone : g_mode == Mode::Fight ? WalkLeg::Round::Nobody : WalkLeg::Round::Standing;
+	const Progress progress = g_walk.Advance(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, g_border, round, now);
 	if (progress != Progress::Unreadable) g_unreadSince = 0;
 	switch (progress) {
 	case Progress::Arrived:

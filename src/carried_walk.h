@@ -8,7 +8,7 @@
 namespace D2RAccess {
 class CarriedWalk {
 public:
-	// Policy: time for the exit gone through to be read again on the other side.
+	// GUESS: time for the exit gone through to be read again on the other side.
 	static constexpr uint64_t WaitMs = 3000;
 
 	enum class Next {

@@ -22,9 +22,9 @@ using Radar::Position;
 const D2RL::PluginContext* g_context = nullptr;
 
 // Where the pad put the player against where it was worked out to lead is the measure of that working out.
-// 2026-10-02 a pad sent the player 0.25 to 0.6 s after the key, and the pads of a pair stood 6 cells apart
+// MEASURED 2026-10-02: a pad sent the player 0.25 to 0.6 s after the key, and the pads of a pair stood 6 cells apart
 // at the least, across a void.
-constexpr uint64_t SentGapMs = 250; // two reads no farther apart than this...
+constexpr uint64_t SentGapMs = 250; // GUESS: two reads no farther apart than this...
 constexpr double SentFar = 4;       // ...and farther apart than this are a pad's jump: running covers 1.4 cells in 0.1 s
 struct Use { bool active = false; uint64_t session = 0, since = 0, lastAt = 0; int level = 0; LevelRoute::Pad pad; Position last; };
 Use g_use;

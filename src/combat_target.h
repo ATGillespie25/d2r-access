@@ -24,7 +24,7 @@ struct Candidate {
 	int apart = 0;       // AttackReach::MonsterDistance, for a blow
 };
 
-// Navigation policy, not game constants. Distances are collision subtiles.
+// Navigation policy, not a game constant: a GUESS. Distances are collision subtiles.
 struct Settings {
 	double range = 60; // a monster farther off than this is not offered
 };
@@ -63,7 +63,7 @@ Move Decide(const Candidate& target, const Reach& reach);
 // ranged monsters do: when a monster closes, fall back to ground that puts more
 // distance between, shoot from there, and fall back again. Where there is no
 // such ground -- a corner, a dead end, monsters on every side -- the character
-// stands and fights.
+// stands and fights. A GUESS each.
 struct Spacing {
 	double tooClose = 9; // a monster nearer than this is closing on the player
 	double gain = 3;     // ground to fall back to is at least this much farther from every monster

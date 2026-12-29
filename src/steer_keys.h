@@ -65,7 +65,7 @@ private:
 // Slack farther, so that a step of its own doesn't set the character going.
 class Arrival {
 public:
-	static constexpr double Slack = 2; // subtiles
+	static constexpr double Slack = 2; // GUESS, in subtiles
 	enum class Step : uint8_t { Walk, Arrived, Stay }; // Arrived the first time only
 	Step Look(double distance, double reach) {
 		if (distance > reach + (there_ ? Slack : 0)) { there_ = false; return Step::Walk; }

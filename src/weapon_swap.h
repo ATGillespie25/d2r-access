@@ -8,7 +8,7 @@
 namespace D2RAccess::WeaponSwap {
 // Body locations of the weapons in hand (equipmentSlots' right and left weapon).
 inline constexpr int RightHand = 4, LeftHand = 5;
-// The server may move the items and flip the set in separate replies; a set
+// GUESS: the server may move the items and flip the set in separate replies; a set
 // whose hands have not changed by then holds no weapons to move.
 inline constexpr uint64_t ItemMoveGraceMs = 500;
 

@@ -62,7 +62,7 @@ private:
 	std::vector<Kept> kept_;
 };
 
-// Policy, not game constants. Distances are collision subtiles.
+// Policy, not game constants. A GUESS each, never measured. Distances are collision subtiles.
 inline constexpr uint64_t RefusalMs = 60000;  // how long a refused cell stays shut
 inline constexpr size_t MaxRefused = 48;      // the oldest goes first past this
 inline constexpr int RefusedSpan = 6;         // how far along the line to an order cells are blamed

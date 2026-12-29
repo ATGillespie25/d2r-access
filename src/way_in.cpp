@@ -26,6 +26,7 @@ const D2RL::PluginContext* g_context = nullptr;
 // player on ground the way in cannot be walked to from (2026-10-02 08:44: the
 // waypoint cut off from 25378,5446, past the pads at 25385 and 25396). The
 // way onto that ground is the pad hopped onto, kept the same way.
+// GUESS, each of these.
 constexpr double ArriveNear = 10; // what the player came through stands this near where they first stood
 constexpr double HopNear = 3;     // a pad hopped onto is under the player: a thing no farther off than this
 constexpr double HopFar = 20;     // farther than this between two looks is a hop, not a stride...

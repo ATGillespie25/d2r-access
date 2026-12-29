@@ -14,7 +14,7 @@
 
 namespace D2RAccess::WeaponSwapService {
 namespace {
-constexpr uint64_t SampleMs = 100; // a swap answers a button press
+constexpr uint64_t SampleMs = 100; // GUESS: how often the hands are looked at. A swap answers a button press
 std::atomic<bool> g_enabled = true;
 std::atomic<bool> g_setNumber = true;
 bool g_supported = false;
