@@ -67,7 +67,7 @@ Live check: focus each stone and compare the spoken symbol with the scanner's.
 
 ## Configuration
 
-`radar.toml` `[target]`, read once at `Register`:
+`d2r-access.toml` `[target]`, read once at `Register`:
 
 | key | default | meaning |
 |---|---|---|

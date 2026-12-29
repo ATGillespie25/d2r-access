@@ -155,7 +155,7 @@ still say a monster's rank, nature, enchantments and immunities after its name
 `status` ends with the reach ("Alcance a distancia, 15 pasos, automático"), and
 an attack mode command says the new reach. The Ctrl+S settings list holds
 `enemy-growls` and `attack-reach`.
-`radar.toml` `[entity_cues]`: `reach`, and for the plate `attack`, `melee_reach`, `ranged_reach`.
+`d2r-access.toml` `[entity_cues]`: `reach`, and for the plate `attack`, `melee_reach`, `ranged_reach`.
 The game's own target has its beep beside it ([crosshair](crosshair.md)).
 
 ## Validation

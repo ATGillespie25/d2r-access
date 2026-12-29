@@ -139,7 +139,7 @@ before trusting the cue.
 After the reserved quest share, exits claim voices first, then containers up to `MaxContainerVoices` (3), then
 items: a crypt full of caskets must not silence the loot on the floor or the way
 out. Containers are never spoken — they carry no name into the mixer, exactly
-like level exits. `radar.toml` `[chests] enabled` sets the state the mod starts
+like level exits. `d2r-access.toml` `[chests] enabled` sets the state the mod starts
 in; the Ctrl+S list toggles it.
 
 ## Corpse loops
@@ -278,7 +278,7 @@ claimed after exits and before containers). An opened door is silent: the loop
 is set only while the object is in mode NU (`ObjectNeutral`), so the next unit
 refresh (up to 500 ms) drops it. Walking reads the game's own
 DOOR collision bit, which opening clears, so the way through opens there too.
-Switch: `[doors] enabled` in `radar.toml`, Ctrl+S `door-sounds`.
+Switch: `[doors] enabled` in `d2r-access.toml`, Ctrl+S `door-sounds`.
 
 **Opened doors (2026-10-20).** A tester asked for doors that keep sounding once open, to find
 the way through again. `open-door-sounds` (Ctrl+S Sounds, off by default, the earlier choice)

@@ -221,8 +221,8 @@ int main() {
 		Check(!ModConfig::ParseDoors("[doors]\nenabled = 1\n").valid, "a non-TOML [doors] boolean is rejected");
 	}
 	{
-		// The radar.toml the plugin embeds: what a player with no config file of their own gets.
-		std::ifstream file(std::filesystem::path(__FILE__).parent_path().parent_path() / "radar.toml", std::ios::binary);
+		// The d2r-access.toml the plugin embeds: what a player with no config file of their own gets.
+		std::ifstream file(std::filesystem::path(__FILE__).parent_path().parent_path() / "d2r-access.toml", std::ios::binary);
 		std::ostringstream text;
 		text << file.rdbuf();
 		const std::string shipped = text.str();

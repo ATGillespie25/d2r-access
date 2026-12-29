@@ -374,7 +374,7 @@ add_library(d2r-access SHARED
 	plugin.rc
 )
 target_link_libraries(d2r-access PRIVATE D2RLPlugin::D2RLPlugin winmm version bcrypt)
-d2rlplugin_embed_config(TARGET d2r-access FILE "${CMAKE_CURRENT_SOURCE_DIR}/radar.toml")
+d2rlplugin_embed_config(TARGET d2r-access FILE "${CMAKE_CURRENT_SOURCE_DIR}/d2r-access.toml")
 # The descriptions, one file per language, sealed into the plugin at build time (docs/descriptions.md).
 add_executable(seal-descriptions tools/seal-descriptions/seal_descriptions.cpp src/sealed_text.cpp)
 target_include_directories(seal-descriptions PRIVATE src)
