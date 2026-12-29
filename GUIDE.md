@@ -28,7 +28,7 @@ with some audio feedback, like the clink of coins when selling an item for examp
 
 The keyboard has no Mod key and no long presses. In play, each hand stays where it is: the left one fights, and
 the right one chooses what to act on. In menus, A is the mouse's left click and D its right click, with Shift,
-Ctrl or Alt where the game asks for a modified click. Every key is listed in the Keyboard section
+Ctrl or Alt where the game asks for a modified click. D on an empty cell or slot says "Empty". Every key is listed in the Keyboard section
 of the package's `README.html`. The key names here are those of a US keyboard.
 
 ### Directions
