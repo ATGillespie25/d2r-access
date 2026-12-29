@@ -46,7 +46,7 @@
   (`source/optional_library.cpp`), so ship the three placeholders beside `prism.dll`; the `.dll.so` files go in a
   `wine/` folder that must be in **`WINEDLLPATH` when the game process starts** (Wine reads it at start; a mod
   cannot set it from inside). Bridges load only under Wine (`wine_get_version` check), so they are inert on
-  Windows. Upstream manual: `doc/src/wine-bridges.md`. Worked example: the D2R mod's `docs/proton.md`.
+  Windows. Upstream manual: `doc/src/wine-bridges.md`. Worked example: the D2R mod's `docs/history/proton.md`.
   **Seen live under Proton (2026-11-09, D2R mod, PR #6):** `protontricks-launch` does not pass `WINEDLLPATH`
   through, so start the game from a Steam launch option (`sh "<script>" %command%`) whose script exports
   `WINEDLLPATH` and execs the game's `proton` directly. Without the bridges, `acquire_best` takes Wine's SAPI

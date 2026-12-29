@@ -3,10 +3,12 @@
 #include "act_outcome.h"
 #include "entity_radar.h"
 #include "play_lifecycle.h"
+#include "radar.h"
 
 #include <D2RLPlugin/api.h>
 
 #include <cstdint>
+#include <string>
 
 // Watches the one order last given to the game for a sign that it was carried out, by act_outcome.h, and
 // says what came of it. Begins nothing and moves nobody. UI thread only.
@@ -15,12 +17,19 @@ void Register(const D2RL::PluginContext* context);
 // An order to do something with `entity` has just been given. It replaces the one watched before. `cast`: it was a skill
 // cast at it from where the character stands (ActOutcome::OfCast).
 void Start(const Play::Lifecycle& state, const EntityRadar::Entity& entity, uint64_t now, bool cast = false);
+// A Teleport or a leap has just been cast from `from`: `still` is said when it moves the player nowhere. Those cast again from
+// the same spot, by a held key say, are judged together, in the first one's time.
+void StartHop(const Play::Lifecycle& state, std::string name, std::string still, Radar::Position from, uint64_t now);
+// What came of a hop is still to be seen.
+bool OwesHop();
 // Nothing more is said of the order: another is about to be given, or something else has told its end. That a walk or a
 // fight is over is no reason by itself. `reason` is one of those of docs/speech-design.md, section 7, for the log.
 void Cancel(const char* reason) noexcept;
-// An order was given and nothing was said of it yet.
+// The same, for a walk by a held key. A hop goes on being watched: the player who walked off did move, and who could not is told.
+void CancelForWalk(const char* reason) noexcept;
+// An order was given and nothing was said of it yet, and a walk would cut it short or hide its sign: no hop.
 bool Owes();
-// How many times "Refused" was said: a held key that hears one stops.
+// How many times "Refused" was said, or that a hop moved nobody: a held key that hears one stops.
 unsigned Refusals();
 // The same, of an order on this thing.
 bool Owes(const EntityRadar::Entity& entity);

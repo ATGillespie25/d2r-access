@@ -4,7 +4,10 @@
 #include "beacon.h"
 #include "beacon_navigation.h"
 #include "level_memory.h"
+#include "native_actions.h"
 #include "play_reach.h"
+
+#include <vector>
 
 namespace D2RAccess::WalkLeg {
 namespace {
@@ -132,14 +135,17 @@ bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& target, dou
 	return LevelMemory::CutOff(state, scene.world, target, border);
 }
 
-bool Walk::Reroute(const Scene& scene, uint64_t now) {
+bool Walk::Reroute(const Scene& scene, uint64_t now, bool spares) {
 	if (!walker_.Ordered()) return false;
 	const auto order = walker_.LastOrder();
-	const size_t added = LevelMemory::NoteRefusal(scene.world, order, now);
+	std::vector<Position> living;
+	for (const auto& entity : scene.entities)
+		if (spares && entity.unit <= static_cast<uint8_t>(NativeActions::Unit::Monster) && !entity.immobile) living.push_back(entity.position);
+	const size_t added = LevelMemory::NoteRefusal(scene.world, order, now, spares ? &living : nullptr);
 	const bool again = added && retries_.Again(scene.world.player);
 	AsyncLog::InfoF(g_context, "[keyboard] walk: refused toward %.0f,%.0f from %.0f,%.0f: %zu cells newly shut (%zu kept), %s",
 		order.x, order.y, scene.world.player.x, scene.world.player.y, added, LevelMemory::Refusals(),
-		again ? "planning again" : added ? "given up" : "nothing new to plan round");
+		again ? "planning again" : added ? "given up" : spares ? "somebody there, or nothing new to plan round" : "nothing new to plan round");
 	if (!again) return false;
 	walker_.Start();
 	return true;

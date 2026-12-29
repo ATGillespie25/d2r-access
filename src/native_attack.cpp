@@ -21,7 +21,7 @@ std::optional<AttackReach::Loadout> ReadLoadout(const D2RL::PluginContext* conte
 			: kind == Generated::SkillAttack::Melee ? AttackReach::SkillRange::HandToHand : AttackReach::SkillRange::Both, false});
 	}
 	std::vector<Vitals::Breakage::Item> worn;
-	const bool equipment = EquipmentCensus::Read(context, worn) == EquipmentCensus::Result::Read;
+	loadout.handsRead = EquipmentCensus::Read(context, worn) == EquipmentCensus::Result::Read;
 	for (const auto& item : worn) {
 		if (item.bodyLocation != WeaponSwap::RightHand && item.bodyLocation != WeaponSwap::LeftHand) continue;
 		const auto weapon = NativeGroundItems::WeaponOf(item.classId);
@@ -29,7 +29,7 @@ std::optional<AttackReach::Loadout> ReadLoadout(const D2RL::PluginContext* conte
 		loadout.missileWeapon |= weapon->missile;
 		if (!weapon->missile) loadout.rangeAdder = std::max(loadout.rangeAdder, weapon->rangeAdder);
 	}
-	if (!skills && loadout.skills.empty() && !equipment) return std::nullopt;
+	if (!skills && loadout.skills.empty() && !loadout.handsRead) return std::nullopt;
 	return loadout;
 }
 }

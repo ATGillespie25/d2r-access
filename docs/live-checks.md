@@ -26,7 +26,7 @@ The clean start is right in the log (2026-12-29): `[features] Every check passed
 
 ## One owner of the game session, 2026-12-29
 
-Unit tested only. In the log: `[services] 48 started or ready to end, 45 in each update.` at the start; `[session] joined`, `player ready`, `act` and `level`
+Run live that day and right in the log, but for a death; nobody has listened. In the log: `[services] 48 started or ready to end, 45 in each update.` at the start; `[session] joined`, `player ready`, `act` and `level`
 on joining; one `[session] level 2 from 1` for each change; `resurrected` after a death; `left` on leaving; and the joining again with a higher number.
 Never `[services] ... threw` or `[session] ... failed on`. By ear: enemies and loot fall silent while the inventory is open and come back after it.
 

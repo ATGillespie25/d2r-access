@@ -1,8 +1,7 @@
 # Every key, in one place
 
 A new or changed key goes in three places: this file, the README's *Controls at a glance*, and the
-package's manual, `packaging/README.md` (its Controls and Keyboard sections), which ships in the zip
-as `README.html`.
+players' guide, [GUIDE.md](../GUIDE.md).
 
 In the code the keys of keyboard play are the table in `src/key_bindings.cpp`, with what each does in play and in a
 menu, and the other services' are in `src/service_keys.h`; `key-bindings-tests` fails when two share a key. At the start

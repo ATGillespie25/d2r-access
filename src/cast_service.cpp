@@ -68,8 +68,8 @@ std::vector<Position> FoesOf(const Scene& scene) {
 
 // As far that way, or toward the target, as the skill reaches, on ground the player can stand on
 // (docs/teleport.md), and toward a target, as a walk to it, on ground they know. `away`: clear of the enemies, on any
-// ground. Where it landed is TeleportProbe's to say.
-bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Position>& way, bool away = false) {
+// ground. What came of it is ActWatch's to say.
+bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Position>& way, bool away, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
 	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return false; }
@@ -114,8 +114,9 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 		return false;
 	}
 	if (!NativeActions::SkillAt(hand, aim.aim)) return NotTaken();
-	TeleportProbe::Cast(world.player, aim.aim, "toward " + target.name,
-		skill == TeleportAim::Skill ? strings.teleportStill : Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str()));
+	TeleportProbe::Cast(world.player, aim.aim, "toward " + target.name);
+	const std::string cast = NativeSkillBar::SkillName(skill);
+	ActWatch::StartHop(state, cast, skill == TeleportAim::Skill ? strings.teleportStill : Format(strings.outcomeRefused, cast.c_str()), world.player, now);
 	return true;
 }
 }
@@ -171,12 +172,14 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 	}
 	if (!MovementService::Ready()) return false;
 	// A repeat ends no outcome: that of the first may still be owed.
-	if (first) ActWatch::Cancel("replaced");
+	// Nor does a hop that of one before it, which StartHop judges together with it.
+	const bool hops = aim.go == Go::Way || aim.go == Go::Target;
+	if (first && !(hops && ActWatch::OwesHop())) ActWatch::Cancel("replaced");
 	if (first || MovementService::CurrentMode() != MovementService::Mode::Idle) MovementService::End("a cast", true);
 	bool given = false, watched = false; // `watched`: what comes of it is waited for by the way it was given
 	switch (aim.go) {
-	case Go::Way:    given = watched = Hop(state, hand, skill, aim.way, aim.away); break;
-	case Go::Target: given = watched = Hop(state, hand, skill, std::nullopt); break;
+	case Go::Way:    given = watched = Hop(state, hand, skill, aim.way, aim.away, now); break;
+	case Go::Target: given = watched = Hop(state, hand, skill, std::nullopt, false, now); break;
 	case Go::Corpse: given = OnCorpse(state, hand, skill); break;
 	case Go::Unit:   given = watched = OnTarget(state, hand, skill, aim.inPlace, first, now); break;
 	default:

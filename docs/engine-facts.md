@@ -26,7 +26,7 @@ What is known about Diablo II: Resurrected, D2RLoader, the PluginSDK and PRISM t
 - **Each `logInfo` opens, writes, flushes to disk and closes the file**, on the calling thread. Runtime logging goes through a worker (`src/async_log.cpp`, [navigation latency](navigation-latency.md)). Logs are overwritten at each launch, so copy one before restarting ([multiplayer](multiplayer.md)).
 - `BC_ASSERT` lines in `d2rloader.log` appear once per ID per session and rarely name the code at fault ([keyboard actions](keyboard-actions.md#the-stop)).
 - Playing with the loader is offline or TCP/IP only, never Battle.net ([Battle.net and ladder](battle-net-and-ladder.md)).
-- The 30-day licence is renewed only when the **unmodified** `D2R.exe` reaches the online main menu, which writes `User Last Online` to `Settings.json`. `"First Time": 1` there skips the calibration screens and intro ([launcher](launcher.md)). Linux needs more ([Proton](proton.md)).
+- The 30-day licence is renewed only when the **unmodified** `D2R.exe` reaches the online main menu, which writes `User Last Online` to `Settings.json`. `"First Time": 1` there skips the calibration screens and intro ([launcher](launcher.md)). Linux needs more ([Proton](history/proton.md)).
 
 ### Widgets through the SDK
 
@@ -223,7 +223,7 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 
 - PRISM is loaded as a prebuilt DLL; start-up order, exports and what to ship are in [prism-prebuilt](../reference/screen-reader-integration/prism-prebuilt.md).
 - `acquire_best` hands back a backend that is already running, so "already initialized" is success (log, Known issues; PRISM 0.18).
-- `registry_get` returns only what something has already acquired. To probe for a backend, use `registry_acquire` ([Proton](proton.md)).
+- `registry_get` returns only what something has already acquired. To probe for a backend, use `registry_acquire` ([Proton](history/proton.md)).
 - Not every backend can say when it has finished speaking (`src/screen_reader.h`).
 - An audio device can stop returning buffers without an error. Time out and reopen it (`src/wave_out.h`).
 - Footsteps (3.3.93787, static analysis; the mod no longer hooks them, [history](history/footsteps.md)): the animation sound-event dispatcher `0x7D9800` calls `0x7D9390` with the entity id on event value 1, and takes a null sound handle. The entity resolver is `0x769B50`. Player animation mode is Unit+0xC (walk 2, run 3, town walk 6), the path Unit+0x38, the 16.16 position Path+0.

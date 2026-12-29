@@ -82,11 +82,6 @@ void Restore::Unsent() {
 	debts_[ask.secondSet][At(ask.hand)].next = ask.since + RetryMs;
 }
 
-void Restore::Cast(uint64_t now) {
-	castAt_ = now;
-	begun_ = false;
-}
-
 void Restore::Keep(bool secondSet, Hand hand) { debts_[secondSet][At(hand)] = {}; }
 
 void Restore::Chosen(bool secondSet, int skill) {
@@ -104,10 +99,6 @@ bool Restore::Idle() const {
 Answer Restore::Tick(const Look& look) {
 	See(look.now, look.secondSet, look.hands);
 	if (look.hands.left == NoSkill && look.hands.right == NoSkill) return {};
-	if (castAt_) {
-		if (look.acting) begun_ = true;
-		else if (begun_ || look.now - castAt_ >= BeginMs) castAt_ = 0;
-	}
 	auto& debts = debts_[look.secondSet];
 	const bool unanswered = Unanswered();
 	for (const Hand hand : {Hand::Right, Hand::Left}) {
@@ -125,7 +116,7 @@ Answer Restore::Tick(const Look& look) {
 		if (!debt.strange) debt.strange = look.now;
 		else if (look.now - debt.strange >= StrangeMs) { Keep(look.secondSet, hand); return {Step::Kept, hand, holds}; }
 	}
-	if (!look.may || look.acting || castAt_ || unanswered) return {};
+	if (!look.may || look.acting || unanswered) return {};
 	for (const Hand hand : {Hand::Right, Hand::Left}) {
 		Debt& debt = debts[At(hand)];
 		if (debt.want == NoSkill || debt.strange || look.now < debt.next) continue;

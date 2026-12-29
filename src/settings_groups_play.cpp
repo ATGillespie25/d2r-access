@@ -24,15 +24,10 @@
 #include "vitals_service.h"
 #include "weapon_swap_service.h"
 
-#include <atomic>
 #include <string>
 
 // Items and menus, and what is said unasked.
 namespace D2RAccess::SettingsMenu {
-namespace {
-std::atomic<bool> g_updateCheck{true}; // only saved to settings.txt, for the launcher (docs/launcher.md)
-}
-
 SettingsList::Group ItemsGroup() {
 	using T = Strings::Table;
 	const auto phrase = [](const char* T::* on, const char* T::* off) {
@@ -105,7 +100,6 @@ SettingsList::Group AlertsGroup() {
 		{TutorialService::WaitForSounds, TutorialService::SetWaitForSounds, phrase(&T::tutorialSoundWaitOn, &T::tutorialSoundWaitOff), false, "tutorial-sound-wait"},
 		{WeaponSwapService::SetNumber, WeaponSwapService::SetSetNumber, phrase(&T::weaponSetNumberOn, &T::weaponSetNumberOff), false, "weapon-set-number"},
 		{ModalReader::MenuNews, ModalReader::SetMenuNews, phrase(&T::menuNewsOn, &T::menuNewsOff), false, "main-menu-news"},
-		{[] { return g_updateCheck.load(); }, [](bool on) { g_updateCheck = on; }, phrase(&T::updateCheckOn, &T::updateCheckOff), false, "update-check"},
 	}};
 }
 }

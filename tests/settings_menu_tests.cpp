@@ -151,7 +151,6 @@ tutorial 2 1
 tutorial-sound-wait 2 0
 weapon-set-number 2 1
 main-menu-news 2 1
-update-check 2 1
 [Speech priority]
 priority-status-begins 4 0
 priority-status-ends 4 0

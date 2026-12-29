@@ -1,6 +1,7 @@
 #include "combat_target.h"
 
 #include "auto_walk.h"
+#include "melee_rule.h"
 
 #include <algorithm>
 #include <cmath>
@@ -36,6 +37,7 @@ std::vector<Candidate> Rank(const Radar::World& world, const Navigation::Grid& g
 		if (candidate.distance > settings.range) continue;
 		candidate.steps = Steps(grid, entity.position);
 		candidate.sight = EntityRadar::LineOfSight(world, world.player, entity.position);
+		candidate.apart = AttackReach::MonsterDistance(world.player, entity.position);
 		candidate.entity = entity;
 		ranked.push_back(std::move(candidate));
 	}
@@ -49,7 +51,10 @@ std::vector<Candidate> Rank(const Radar::World& world, const Navigation::Grid& g
 }
 
 Move Decide(const Candidate& target, const Reach& reach) {
-	const bool inReach = target.distance <= reach.range && (!reach.ranged || target.sight);
+	const bool near = target.distance <= reach.range;
+	// Of the game's rule, its test of what stands between is not read: past arm's length only what is in sight is struck.
+	const bool inReach = reach.ranged ? near && target.sight
+		: reach.melee ? AttackReach::InMeleeRange(target.apart, *reach.melee) && (near || target.sight) : near;
 	if (inReach) return Move::Strike;
 	return target.steps >= 0 ? Move::Close : Move::Unreachable;
 }
