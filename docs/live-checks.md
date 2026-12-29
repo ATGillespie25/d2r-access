@@ -26,7 +26,7 @@ The clean start is right in the log (2026-12-29): `[features] Every check passed
 
 ## Routes round whoever stands still, 2026-12-29
 
-Unit tested only.
+Seen once in the log that day, on the way to Warriv; the rest of the walks in the camp had nobody in the way.
 
 1. In the Rogue Encampment, F at the waypoint or the way to the Blood Moor with Kashya, Charsi or a scout in line: you arrive without "Blocked, going
    round". In the log: `[keyboard] walk: round who stands at X,Y`.
