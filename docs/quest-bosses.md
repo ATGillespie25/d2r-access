@@ -71,7 +71,7 @@ lists it from the spawn on arrival, as before. The level's maps are walked again
 - Quest rows 2, 13, 25, 35 and 38 are inferred from the save order (`QuestBosses` constants); 13
   agrees with a character past Act II (below).
 - Code: `src/quest_bosses.{h,cpp}` (pure, `quest_bosses_tests`), `NativePresetMap::ReadLevel`,
-  `NativeEntities::AddQuestBosses` and `NoteQuestBoss`; `Read(..., questBosses)` from the scanner,
+  `NativeEntities::AddQuestBosses` and `NoteQuestBoss`; `Read` with `Reach::questBosses` from the scanner,
   the current target and the quest loops only.
 
 **Log**, once per level and game: `[quest-bosses] level 74 (61 maps): Summoner at 25440,5020 (quest

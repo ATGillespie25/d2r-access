@@ -51,7 +51,7 @@
 #include "speech_strings.h"
 #include "steer_service.h"
 #include "target_service.h"
-#include "teleport_probe.h"
+#include "hop_watch.h"
 #include "tutorial.h"
 #include "typing_guard.h"
 #include "walk_leg.h"
@@ -314,7 +314,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	CombatService::Register(context);
 	SkillKeyService::Register(context);
 	JumpService::Register(context);
-	TeleportProbe::Register(context);
+	HopWatch::Register(context);
 	SettingsMenu::Register(context);
 	TargetService::Register(context);
 	(void)NativeActions::Initialize(context, nativeHooks);
@@ -436,7 +436,7 @@ void Tick(const D2RL::PluginContext* context) {
 		return;
 	}
 	if (command == Command::TestRun || command == Command::TestPlain || command == Command::TestHalt) KeyboardConsole::Run(state, command);
-	TeleportProbe::Tick(state, now);
+	HopWatch::Tick(state, now);
 	MovementService::Sweep(state, now);
 	PadWatch::Tick(state, now);
 
@@ -548,7 +548,7 @@ void Unregister() {
 	MovementService::Reset();
 	LevelMemory::Reset();
 	KnownGroundService::Reset();
-	TeleportProbe::Reset();
+	HopWatch::Reset();
 	SettingsMenu::Reset();
 	KeyboardConsole::Reset();
 	g_revision = 0;

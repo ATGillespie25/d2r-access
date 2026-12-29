@@ -74,21 +74,7 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
 	const std::string_view arg(command->args ? command->args : "", command->args ? command->argsLength : 0);
 	Command next = Command::None;
-	if (arg == "on") next = Command::On;
-	else if (arg == "off") next = Command::Off;
-	else if (arg == "status") next = Command::Status;
-	else if (arg == "npc-on") next = Command::NpcOn;
-	else if (arg == "npc-off") next = Command::NpcOff;
-	else if (arg == "enemy-on") next = Command::EnemyOn;
-	else if (arg == "enemy-off") next = Command::EnemyOff;
-	else if (arg == "ranged-on") next = Command::RangedOn;
-	else if (arg == "ranged-off") next = Command::RangedOff;
-	else if (arg == "ordinary-on") next = Command::OrdinaryOn;
-	else if (arg == "ordinary-off") next = Command::OrdinaryOff;
-	else if (arg == "reach-on") next = Command::ReachOn;
-	else if (arg == "reach-off") next = Command::ReachOff;
-	else if (arg == "crosshair-on") next = Command::CrosshairOn;
-	else if (arg == "crosshair-off") next = Command::CrosshairOff;
+	if (arg == "status") next = Command::Status;
 	else if (arg == "attack-auto") next = Command::AttackAuto;
 	else if (arg == "attack-melee") next = Command::AttackMelee;
 	else if (arg == "attack-ranged") next = Command::AttackRanged;
@@ -185,7 +171,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_reachSettings.meleeReach = config.meleeReach.value_or(g_reachSettings.meleeReach);
 	g_reachSettings.rangedReach = config.rangedReach.value_or(g_reachSettings.rangedReach);
 	(void)context->RegisterConsoleCommand("access-entity-cues", Console,
-		"Entity cues: on|off|status|npc-on|npc-off|enemy-on|enemy-off|ranged-on|ranged-off|ordinary-on|ordinary-off|reach-on|reach-off|crosshair-on|crosshair-off|attack-auto|attack-melee|attack-ranged.");
+		"Entity cues: status|attack-auto|attack-melee|attack-ranged.");
 	g_audioStarted = EntityCueAudio::Start(context, static_cast<double>(config.volume.value_or(100)) / 100.0,
 		RadarConfig::StrengthScale(config.panStrength), RadarConfig::StrengthScale(config.pitchStrength));
 	AsyncLog::InfoF(context, "[entity-cues] registered enabled=%u native=%u audio=%u range=%.1f on_screen=%u voices=%zu npc=%u enemy=%u ranged=%u",

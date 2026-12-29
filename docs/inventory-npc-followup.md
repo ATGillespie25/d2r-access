@@ -147,7 +147,7 @@ These are reads, not equipment-stat writes.
 
 `InventoryArrivalService` polls only while the inventory is open, naming a
 bought or unequipped item and its native grid cell or belt destination.
-`access-arrivals on|off` and `[inventory_arrivals] enabled` control it.
+Ctrl+S `stash-notice` and `[inventory_arrivals] enabled` control it.
 Pure outcome and arrival tests run without the game; live feedback is pending.
 
 **Where it went (2026-12-27).** An item the mouse let fall outside the panel was "Placed in Head", the

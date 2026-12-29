@@ -36,9 +36,7 @@ uint64_t g_lastPoll = 0;
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
 	const std::string_view arg(command->args ? command->args : "", command->args ? command->argsLength : 0);
-	if (arg == "on") g_command = Command::On;
-	else if (arg == "off") g_command = Command::Off;
-	else if (arg == "status") g_command = Command::Status;
+	if (arg == "status") g_command = Command::Status;
 	else return D2RL::ConsoleCommandResult::InvalidArguments;
 	return D2RL::ConsoleCommandResult::Handled;
 }
@@ -81,7 +79,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	if (!GameSession::Available()) { Unregister(); return false; }
 	g_enabled = RadarConfig::ReadBossLife(context).enabled.value_or(true);
-	(void)context->RegisterConsoleCommand("access-boss-life", Console, "Boss life announcements: on|off|status.");
+	(void)context->RegisterConsoleCommand("access-boss-life", Console, "Boss life announcements: status.");
 	AsyncLog::InfoF(context, "[boss-life] registered enabled=%u", g_enabled);
 	return true;
 }

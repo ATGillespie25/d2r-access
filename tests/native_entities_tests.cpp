@@ -210,7 +210,7 @@ void TownNpcStandIns() {
 	spawn.At<int>(PresetX, 20); spawn.At<int>(PresetY, 10);
 	town.npc.At<uint32_t>(GroundItemLayout::UnitClass, 1); // Akara's unit is not read
 	const auto read = [&] { return NativeEntities::ReadPlayer(town.player.Address(), town.tables.Address(), 42, 7,
-		entities, false, false, false, false, 0, true, true); };
+		entities, {.wholeLevel = true, .townNpcs = true}, {.corpses = false, .players = false}); };
 	const auto standIn = [&]() -> const EntityRadar::Entity* {
 		const auto found = std::find_if(entities.begin(), entities.end(), [](const auto& npc) { return npc.placeId == 1; });
 		return found == entities.end() ? nullptr : &*found;
@@ -258,7 +258,7 @@ void PlayerCorpseOwnership() {
 	Check(sameIdObject != entities.end() && !EntityRadar::SameTarget(corpse, *sameIdObject),
 		"the corpse cannot alias a world object in target matching");
 	f.casket.At<uint32_t>(GroundItemLayout::UnitId, 17);
-	Check(NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, false, false, false)
+	Check(NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, {}, {.corpses = false})
 		&& !f.Find(entities, 50) && f.Find(entities, 7) && f.Find(entities, 17),
 		"disabling only corpse recognition preserves NPC and ordinary object scanning");
 	inventory.At<uint32_t>(InventoryLinkId, 43);
@@ -271,7 +271,7 @@ void PlayerCorpseOwnership() {
 	std::snprintf(named, sizeof named, Strings::Current().corpseOf, "Ñandú");
 	Check(f.Read(entities) && f.Find(entities, 50) && f.Find(entities, 50)->name == named,
 		"another player's corpse is named after the character in its PlayerData");
-	Check(NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, false, false, true, false)
+	Check(NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, {}, {.players = false})
 		&& f.Find(entities, 50)->name == "Cadáver", "without the verified name reader it keeps the game's word");
 	body.At<uintptr_t>(GroundItemLayout::UnitData, 0);
 	inventory.At<uint32_t>(InventoryLinkId, 0);
@@ -346,7 +346,7 @@ void OtherPlayersAreListed() {
 	allyData.At<uint8_t>(0, 0);
 	Check(f.Read(entities) && !f.Find(entities, 60), "an empty name is not listed");
 	allyData.Text(PlayerName, "Ñandú");
-	Check(NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, false, false, true, false)
+	Check(NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, {}, {.players = false})
 		&& !f.Find(entities, 60) && f.Find(entities, 7), "disabling only player recognition preserves the rest of the scan");
 }
 void RosterCorpseLists() {
@@ -404,7 +404,7 @@ void DistantPartyMembers() {
 		if (i + 1 < rows.size()) roster[i].At(RosterNext, roster[i + 1].Address());
 	}
 	auto read = [&](std::vector<EntityRadar::Entity>& entities, uintptr_t head) {
-		return NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, false, false, true, true, head);
+		return NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, {}, {.roster = head});
 	};
 	std::vector<EntityRadar::Entity> entities;
 	Check(read(entities, roster[0].Address()), "native scan reads a room with a party roster");
@@ -453,7 +453,7 @@ void PlayersLoadedBeyondTheScanRing() {
 	roster[1].Text(RosterName, "Amiga"); roster[1].At<uint32_t>(RosterUnitId, 60); roster[1].At<uint16_t>(RosterParty, 3);
 	roster[1].At<uint32_t>(RosterLevel, 2); roster[1].At<int32_t>(RosterX, 900); roster[1].At<int32_t>(RosterY, 900);
 	auto read = [&](std::vector<EntityRadar::Entity>& entities, uintptr_t head) {
-		return NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, false, false, true, true, head);
+		return NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, {}, {.roster = head});
 	};
 	std::vector<EntityRadar::Entity> entities;
 	Check(read(entities, roster[0].Address()), "native scan reads rooms beyond the ring in a game with others");
@@ -901,19 +901,19 @@ int main() {
 	preset.At<uint32_t>(PresetType, WarpType); preset.At<uint32_t>(PresetClass, 3);
 	preset.At<int>(PresetX, 20); preset.At<int>(PresetY, 0);
 	Check(distant.Read(entities) && entities.size() == 10, "proximity and loop readers retain only native nearby units");
-	Check(NativeEntities::ReadPlayer(distant.player.Address(), distant.tables.Address(), 42, 7, entities, true)
+	Check(NativeEntities::ReadPlayer(distant.player.Address(), distant.tables.Address(), 42, 7, entities, {.distantExits = true})
 		&& entities.size() == 11 && entities.back().name == "A las Llanuras Frías" && entities.back().placeId,
 		"directional scan opts into named distant preset exits");
 	farRoom.At<int>(RoomTileX, 20); farRoom.At<int>(RoomTileY, 20);
-	Check(NativeEntities::ReadPlayer(distant.player.Address(), distant.tables.Address(), 42, 7, entities, true)
+	Check(NativeEntities::ReadPlayer(distant.player.Address(), distant.tables.Address(), 42, 7, entities, {.distantExits = true})
 		&& entities.size() == 10, "loaded warp and same-position preset merge into one target");
 	// Boundaries with the neighbouring areas are level-wide, so they are a
 	// second opt-in of their own: the short-range scan asks for distant warps
 	// without them. Without a DRLG the reader reports none either way, which
 	// is the fail-closed half of the same rule.
-	Check(NativeEntities::ReadPlayer(distant.player.Address(), distant.tables.Address(), 42, 7, entities, true, false)
+	Check(NativeEntities::ReadPlayer(distant.player.Address(), distant.tables.Address(), 42, 7, entities, {.distantExits = true})
 		&& entities.size() == 10, "distant warps do not bring the level boundaries with them");
-	Check(NativeEntities::ReadPlayer(distant.player.Address(), distant.tables.Address(), 42, 7, entities, true, true)
+	Check(NativeEntities::ReadPlayer(distant.player.Address(), distant.tables.Address(), 42, 7, entities, {.distantExits = true, .levelBearings = true})
 		&& entities.size() == 10, "and asking for boundaries adds none when the DRLG cannot be read");
 	// A level passage puts the far side's room in this room's neighbour list.
 	Fixture across;

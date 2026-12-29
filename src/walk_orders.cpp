@@ -92,7 +92,7 @@ void TakeOffMarkers(const Lifecycle& state, const Radar::World& world, bool besi
 	if (left.empty()) return;
 	std::vector<Entity> entities;
 	// Every loaded room of the level: without the units a live one's marker cannot be told from a left one.
-	if (!NativeEntities::Read(state.player, state.session, entities, false, false, true)) return;
+	if (!NativeEntities::Read(state.player, state.session, entities, {.wholeLevel = true})) return;
 	for (const auto& entity : entities)
 		if (entity.unit == static_cast<uint8_t>(Unit::Player) || entity.unit == static_cast<uint8_t>(Unit::Monster)) units.push_back(entity.position);
 	left = Radar::LeftMarkers(world, units, beside);

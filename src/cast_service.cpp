@@ -15,7 +15,7 @@
 #include "speech_strings.h"
 #include "spoken_direction.h"
 #include "teleport_aim.h"
-#include "teleport_probe.h"
+#include "hop_watch.h"
 #include "walk_orders.h"
 #include "zone_transitions.h"
 
@@ -114,7 +114,7 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 		return false;
 	}
 	if (!NativeActions::SkillAt(hand, aim.aim)) return NotTaken();
-	TeleportProbe::Cast(world.player, aim.aim, "toward " + target.name);
+	HopWatch::Cast(world.player, aim.aim, "toward " + target.name);
 	const std::string cast = NativeSkillBar::SkillName(skill);
 	ActWatch::StartHop(state, cast, skill == TeleportAim::Skill ? strings.teleportStill : Format(strings.outcomeRefused, cast.c_str()), world.player, now);
 	return true;

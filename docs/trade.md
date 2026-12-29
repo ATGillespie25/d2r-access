@@ -22,7 +22,7 @@ What a trade says, in order:
 
 Code: `src/native_trade.*` (reads, hook), `src/trade.*` (tracker, phrases; `tests/trade_tests.cpp`),
 `src/trade_service.*` (100 ms sampling, speech), `inventory_place.cpp` (grid names).
-`[trade] enabled` in the settings file, `access-trade on|off` for the run.
+`[trade] enabled` in the settings file, Ctrl+S `trade-alerts`.
 
 ## Live evidence (2026-09-25 log, two clients, partner "canaria")
 

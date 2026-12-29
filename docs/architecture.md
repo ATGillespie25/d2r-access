@@ -77,11 +77,11 @@ onto a background worker merely to reduce an update's duration.
 | `screen_reader.cpp` | PRISM backend and synchronous speech calls | `Speak` and `Tell` queue owned text; the pure `speech_queue.cpp` decides the order |
 | `async_log.cpp` | Runtime SDK log delivery, which flushes disk | Callbacks enqueue bounded messages |
 | `item_audio.cpp` and the entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
-| `explored_store.cpp` | Exploration archive I/O and migration | `TerrainService` submits room/place snapshots |
+| `explored_store.cpp` | Exploration archive I/O and migration | `ExplorationStore` submits room/place snapshots |
 
-All static thread owners, and the terrain service's archive-store owner, use
+All static thread owners, and the exploration store's archive-store owner, use
 `ProcessLifetime<T>` (`process_lifetime.h`). Normal service unload still stops
-and joins workers; terrain then resets the owner to release its archive cache.
+and joins workers; the store then resets the owner to release its archive cache.
 The trivially destructible wrapper performs no cleanup under the loader lock
 on forced process exit. Windows reclaims process resources. A normal DLL unload stops
 the pump, ends every service of the table and stops the log last; it
@@ -245,7 +245,7 @@ places to resolve their base label in the current language.
 | `Navigation::Grid` | Reachable cells and step counts in the current collision window |
 | `NativeRooms`, `RoomGraph` | Logical room identity, connectivity and room exits |
 | `MapSurvey` / `MapSurveyService` | Discovery/catalogue policy, category selection and spoken targets |
-| `TerrainService`, `ExploredRooms`, `NavigationPolicy` | Ground visited/charted, exploration mode and fixed places |
+| `TerrainService`, `ExplorationStore`, `PlaceDiscovery`, `ExploredRooms`, `NavigationPolicy` | Ground visited/charted, exploration mode and fixed places |
 | `LevelRoute` | Remembered whole-level ground, walking plans and reachability |
 | `LevelMemory` | Holds what the game has shown of each level walked: the map, its pads, refused cells, searches |
 | `KnownGround`, `KnownGroundService`, `PartyTrail`, `LevelView` | Which rooms a walk may cross, what friends explored, and the map without the rest ([known ground](exploration.md#known-ground)) |
@@ -322,8 +322,9 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `area_description` | Which area the descriptions were last told of; the area's words on request |
 | `route_description` | Nothing: answers Ctrl+E with the way to the target, planned on a walk's ground |
 | `navigation_mode_service` | The switch between exploration and full assistance, kept in `navigation_mode` |
-| `settings_menu` | The Ctrl+S list and `settings.txt` |
-| `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed, for the log |
+| `settings_menu` | The open Ctrl+S list; its rows are in `settings_groups_*`, `settings.txt` in `settings_persist` |
+| `keyboard_console`, `hop_watch` | `access-actions`; where a Teleport landed, for the log |
+| `free_probe`, `native_free` | A line in the log each time the game's word on whether the character is free differs from ours ([the gate](skill-hotkeys.md)) |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |
 
 A fight, W and S have the character through `MovementService`'s `Mode`, so one thing moves it at a time. Off the screen a strike's walk is

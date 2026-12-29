@@ -30,7 +30,7 @@ inline constexpr std::array<std::string_view, LanguageCount> LocaleCodes{
 inline constexpr std::size_t GlossarySoundCount = 43;
 inline constexpr std::size_t BuffEndAlertWords = 4; // VitalsService::BuffEndAlertLevels
 inline constexpr std::size_t ManaAlertWords = 3; // Vitals::ManaAlertLevels
-inline constexpr std::size_t SettingsGroupCount = 13; // settings_menu.cpp's SettingsGroup
+inline constexpr std::size_t SettingsGroupCount = 13; // settings_rows.h's SettingsGroup
 inline constexpr std::size_t SpeechPriorityKindCount = 12; // SpeechPriority::Kind
 inline constexpr std::size_t SpeechPriorityLevelCount = 4; // SpeechPriority::Level
 inline constexpr std::size_t LoopPaceGroupCount = 6; // loop_pace.h's Group
@@ -304,7 +304,7 @@ struct Table {
 	const char* reachFilterOn; // the scanner lists only what can be got to on foot (map_survey_service.h)
 	const char* reachFilterOff;
 	const char* teleported; // a teleport pad the act key used has sent the player (pad_watch.cpp)
-	const char* padLeadsBeen; // after a teleport pad's name: it leads where the player has stood (map_survey_service.cpp)
+	const char* padLeadsBeen; // after a teleport pad's name: it leads where the player has stood (map_survey_reach.cpp)
 	const char* padLeadsNew;  // ...it leads where the player has not
 	const char* padLeadsOn;
 	const char* padLeadsOff;

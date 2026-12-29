@@ -15,7 +15,7 @@ std::optional<double> CurrentReach();
 // reach. Nothing for a ranged attack, whose shot reaches what the auto-target picks.
 std::optional<double> NamingReach();
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
+// and its change.
 enum class Cue { All, Npcs, Enemies, Ranged, Ordinary, Reach, Crosshair };
 bool Enabled(Cue cue);
 void SetEnabled(Cue cue, bool enabled);
