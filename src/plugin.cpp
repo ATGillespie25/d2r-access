@@ -7,6 +7,7 @@
 #include "code_dump.h"
 #include "core_slots.h"
 #include "feature_report.h"
+#include "focus_probe.h"
 #include "focus_tracker.h"
 #include "game_session.h"
 #include "tutorial_offer.h"
@@ -313,6 +314,7 @@ constexpr ServiceTable::Row Services[] = {
 	{"TradeService", Tick<TradeService::Tick>, Start<TradeService::Register>, TradeService::Unregister, "[trade] Trade announcements unavailable."},
 	// After the readers: what one of them opens or closes in the record is in this update's comparison.
 	{"PanelAudit", Tick<PanelAuditService::Tick>},
+	{"FocusProbe", Tick<FocusProbe::Tick>},
 	// Once every reader has had its turn at the stick.
 	{"LogRightStickPush", NotePush},
 

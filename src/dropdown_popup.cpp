@@ -103,8 +103,8 @@ FocusedRow PopupFocusedRow() {
 }
 FocusedRow g_popupRow; // the last row said
 
-// The popup captures focus while open: the highlighted row is the indicator's
-// distance from the first row (all rows share the template's name and size).
+// Without a focused row: the highlighted one is the indicator's distance from the
+// first row (all rows share the template's name and size).
 void AnnouncePopupRow(const D2RL::PluginContext* context, const Generated::PanelWidgets& popup, const Widgets::Rect& indicator) {
 	const Generated::WidgetEntry* rowTemplate = nullptr;
 	for (uint32_t i = 0; i < popup.count; ++i) {
@@ -124,18 +124,7 @@ void AnnouncePopupRow(const D2RL::PluginContext* context, const Generated::Panel
 		return;
 	}
 	const int index = PopupTrackedOption(visibleRow);
-	// The focused row said once per row and text: the game reports scroll inputs that move
-	// nothing, so the counted index alone repeated a row (the user, DLSS, 2026-11-01).
-	if (FocusedRow focused = PopupFocusedRow(); !focused.text.empty()) {
-		g_dropdown.popupIndex = index;
-		if (focused.widget == g_popupRow.widget && focused.text == g_popupRow.text) return;
-		g_popupRow = std::move(focused);
-		D2RAccess::AsyncLog::InfoF(context, "[focus] popup row -> \"%s\" (counted option %d)", g_popupRow.text.c_str(), index);
-		// The keyboard's cursor names a row as it comes to it.
-		if (const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Focus, PlaceSpeech::PlaceOf({0, g_popupRow.widget}), g_popupRow.text, true);
-			!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
-		return;
-	}
+	FocusIndicator::Answered(context, DropdownPopupPanel, g_dropdown.id);
 	if (g_dropdown.popupIndex && *g_dropdown.popupIndex == index) {
 		return;
 	}
@@ -168,13 +157,42 @@ void AnnouncePopupRow(const D2RL::PluginContext* context, const Generated::Panel
 
 bool Active() { return PanelState::Active() == DropdownPopupPanel; }
 
-bool Tick(const D2RL::PluginContext* context, const Widgets::Rect& indicator) {
+namespace {
+// Notes whether the popup is in front; true when it is.
+bool Note() {
 	const bool popupActive = Active();
 	if (popupActive && !g_popupWasActive) {
 		g_dropdown.popupIndex.reset(); // a fresh popup starts unscrolled
 		g_dropdown.scroll = {};
 	}
 	g_popupWasActive = popupActive;
+	return popupActive;
+}
+}
+
+bool TickFocused(const D2RL::PluginContext* context) {
+	if (!Active()) return false;
+	FocusedRow focused = PopupFocusedRow();
+	if (focused.text.empty()) return false;
+	(void)Note();
+	// Said once per row and text: the game reports scroll inputs that move nothing, so a counted
+	// index alone repeated a row (the user, DLSS, 2026-11-01).
+	const bool moved = focused.widget != g_popupRow.widget || focused.text != g_popupRow.text;
+	if (!moved && g_dropdown.popupIndex) return true;
+	// The option's index, for the dropdown's value when its own text cannot be read. Counted only as the row
+	// or its words change, so presses wait for the list to have scrolled.
+	if (const auto slot = PopupScroll::SlotOf(NativeWidgets::ReadName(focused.widget))) g_dropdown.popupIndex = PopupTrackedOption(*slot);
+	if (!moved) return true;
+	g_popupRow = std::move(focused);
+	D2RAccess::AsyncLog::InfoF(context, "[focus] popup row -> \"%s\" (counted option %d)", g_popupRow.text.c_str(), g_dropdown.popupIndex.value_or(-1));
+	// The keyboard's cursor names a row as it comes to it.
+	if (const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Focus, PlaceSpeech::PlaceOf({0, g_popupRow.widget}), g_popupRow.text, true);
+		!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
+	return true;
+}
+
+bool Tick(const D2RL::PluginContext* context, const Widgets::Rect& indicator) {
+	const bool popupActive = Note();
 	if (popupActive) {
 		if (const Generated::PanelWidgets* popup = Catalog(DropdownPopupPanel); popup != nullptr) {
 			AnnouncePopupRow(context, *popup, indicator);

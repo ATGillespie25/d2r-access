@@ -40,6 +40,8 @@ std::unordered_map<std::string, D2RL::Widgets::WidgetHandle> g_childHandles; // 
 std::unordered_map<D2RL::Widgets::WidgetHandle, Rect> g_placed;
 std::optional<Rect>                                   g_screen;
 PollStats                                             g_stats;
+CallTiming::Spread                                    g_spread;
+std::optional<CallTiming::Summary>                    g_summary;
 
 // Accumulates the wall time of one loader call into the poll stats.
 struct Timed {
@@ -49,7 +51,9 @@ struct Timed {
 		static LARGE_INTEGER frequency = [] { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return f; }();
 		LARGE_INTEGER        end;
 		QueryPerformanceCounter(&end);
-		g_stats.ms += 1000.0 * static_cast<double>(end.QuadPart - start.QuadPart) / static_cast<double>(frequency.QuadPart);
+		const double ms = 1000.0 * static_cast<double>(end.QuadPart - start.QuadPart) / static_cast<double>(frequency.QuadPart);
+		g_stats.ms += ms;
+		if (const auto due = g_spread.Add(static_cast<uint64_t>(ms * 1000.0))) g_summary = due;
 	}
 };
 
@@ -88,6 +92,27 @@ std::optional<D2RL::Widgets::WidgetHandle> FindChild(D2RL::Widgets::WidgetHandle
 	}
 	g_childHandles[key] = child;
 	return child;
+}
+
+std::optional<D2RL::Widgets::WidgetHandle> Follow(std::string_view panel, std::span<const Step> path) {
+	auto handle = FindPanel(panel);
+	for (const Step& step : path) {
+		if (!handle) break;
+		handle = FindChild(*handle, step.name);
+	}
+	return handle;
+}
+
+// One getter of the loader, on the widget at `path`.
+template <typename Value, typename Getter>
+std::optional<Value> Ask(Getter getter, uint32_t fieldEnd, std::string_view panel, std::span<const Step> path) {
+	if (!D2RL::HasWidgetServiceField(g_service, fieldEnd)) return std::nullopt;
+	const auto handle = Follow(panel, path);
+	if (!handle) return std::nullopt;
+	Value value {};
+	const Timed timed;
+	if ((g_service->*getter)(g_context, *handle, &value) != D2RL::Widgets::Result::Success) return std::nullopt;
+	return value;
 }
 
 // Places `local` inside `parent`. Measured behaviour: the SDK's local rect
@@ -249,6 +274,24 @@ std::optional<Rect> AbsoluteRect(std::string_view panel, Step rootAnchor, std::s
 	}
 	g_lastError[0] = '\0';
 	return placed;
+}
+
+std::optional<bool> Toggled(std::string_view panel, std::span<const Step> path) {
+	return Ask<bool>(&D2RL::WidgetService::getToggleState, D2RL::WidgetServiceGetToggleStateFieldEnd, panel, path);
+}
+
+std::optional<uint32_t> DropdownSelection(std::string_view panel, std::span<const Step> path) {
+	return Ask<uint32_t>(&D2RL::WidgetService::getDropdownSelection, D2RL::WidgetServiceDropdownSelectionFieldEnd, panel, path);
+}
+
+std::optional<D2RL::Widgets::State> StateOf(std::string_view panel, std::span<const Step> path) {
+	return Ask<D2RL::Widgets::State>(&D2RL::WidgetService::getWidgetState, D2RL::WidgetServiceGetWidgetStateFieldEnd, panel, path);
+}
+
+std::optional<CallTiming::Summary> TakeCallSummary() {
+	const auto summary = g_summary;
+	g_summary.reset();
+	return summary;
 }
 
 const char* LastError() {

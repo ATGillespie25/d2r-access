@@ -137,12 +137,14 @@ It reads live strings and values into `UiText::Node`; `UiText::Describe` and
 widget pointers are transient. `NativeUi::CurrentFocus` accepts the keyboard's
 plugin-owned cursor where the game supplies no keyboard focus, while `GameFocus`
 still reports the stock focus. Front-end `FocusTracker` additionally uses the
-generated layout catalogue and focus-indicator geometry. It decides which control
+generated layout catalogue, and focus-indicator geometry only where the game's focus
+gives no answer. It decides which control
 the focus is on and says it; these hold the rest:
 
 | File | Job |
 | --- | --- |
 | `focus_indicator` | where the selection border is drawn and which catalogued control it lies on |
+| `focus_probe` | a local build's measurements of the loader's focus and calls |
 | `dropdown_popup` | the list a dropdown opens and its highlighted option (`popup_scroll`, pure, counts the scroll) |
 | `character_rows` | the character list's rows: which, who, and what the buttons do |
 | `front_end_hints` | the character screens' hints, once per visit |

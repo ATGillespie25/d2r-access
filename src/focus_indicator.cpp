@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace D2RAccess::FocusIndicator {
@@ -27,6 +28,7 @@ constexpr int NearbyIndicatorHeights = 3;
 const char*                  g_focusManagerName = nullptr;
 const Generated::PanelWidgets* g_lastMatchedPanel = nullptr; // checked first: focus usually stays in one panel
 std::unordered_map<std::string, std::optional<Widgets::Rect>> g_rectCache; // widget id -> resolved rect (or failure)
+std::unordered_set<std::string> g_answered; // places geometry has been logged for
 
 double Coverage(const Widgets::Rect& indicator, const Widgets::Rect& candidate) {
 	if (candidate.width <= 0 || candidate.height <= 0) {
@@ -180,6 +182,13 @@ Match Resolve(const D2RL::PluginContext* context, const Widgets::Rect& indicator
 	return best;
 }
 
+void Answered(const D2RL::PluginContext* context, std::string_view panel, std::string_view place) {
+	if (!g_answered.insert(std::string(panel) + "|" + std::string(place)).second) return;
+	const auto focus = NativeUi::CurrentFocus();
+	D2RAccess::AsyncLog::InfoF(context, "[focus] geometry answered: panel=\"%.*s\" place=\"%.*s\" (the game's focus: panel \"%s\", widget \"%s\")",
+		static_cast<int>(panel.size()), panel.data(), static_cast<int>(place.size()), place.data(),
+		NativeWidgets::ReadName(focus.panel).c_str(), NativeWidgets::ReadName(focus.widget).c_str());
+}
 void Found(const Generated::PanelWidgets* panel) { g_lastMatchedPanel = panel; }
 void ForgetRects() { g_rectCache.clear(); }
 size_t CachedRects() { return g_rectCache.size(); }

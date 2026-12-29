@@ -179,6 +179,19 @@ Normal `[text]` logs contain announcements/lifecycle only (SDK log lines cap at
 Inventories, item tooltips, general HUD/combat, full chat history and button-legend glyph
 translation remain separate phases. No radar code is included.
 
+## Where geometry still answers the focus
+
+The focus indicator's rect is asked only when the game's own focus has no answer: no catalogued control, no
+readable tree, or an open popup whose focus is no row with words. One more use remains: a character row's place
+in the list on character select. Each place where geometry says where the player is logs `[focus] geometry
+answered` once a session, with what the game's focus held. A controller run without such a line is what lets
+the geometry go. A popup's focused row is said without it, its visible slot taken from its name (`ListItem4`),
+which is INFERRED to be the row's place on screen from the one-clone-per-slot measurement of 2026-09-15.
+
+A local build also logs, when they change: `[focus] SDK against the game's focus` (whether the loader's
+`focused` flag follows the game's focus field), `[sdk] widget calls so far` and `[tooltip] longest gap`
+(`focus_probe`).
+
 ## Open panels: messages against the game's list
 
 `PanelState` keeps the open panels from the PanelManager's messages. `panel_audit_service` holds that record
@@ -248,8 +261,9 @@ for what a control shows is odd. `NativeState` in `widget_values.cpp` now reads 
 checkboxes (`NativeUi::Toggled`), option carousels (`NativeValueControls::Shown`, the text the
 game draws) and dropdowns (`NativeUi::DropdownText`), on arrival and one update after a change
 message (`[value] <id> -> "<state>" (widget, ...)`). Each reader checks the widget's class and its
-build check, so anything unreadable falls back to `ControlState` (`Settings.json` plus the last
-left/right), logged `(settings, ...)`. A dropdown's change keeps the popup's row, which is exact;
+build check. What is unreadable is asked of the loader for checkboxes and fixed-option dropdowns
+(`getToggleState`, `getDropdownSelection`, by name path), logged `sdk`; what it cannot answer falls back to
+`ControlState` (`Settings.json` plus the last left/right), logged `settings`. A dropdown's change keeps the popup's row, which is exact;
 sliders keep their handle's position. `ControlState` is still updated, as the fallback. **Unverified live** in the Options panels.
 
 **Locked videos, a dropdown's rows, the values' names (2026-11-01, the user's test).**

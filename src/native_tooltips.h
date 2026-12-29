@@ -23,6 +23,9 @@ bool Available();
 void Track(uintptr_t panel);
 void Reset();
 Snapshot Latest(uint64_t now);
+// The longest time so far between two draws captured at one place, to judge how long a capture stays good.
+// Gaps of a second or more are a tooltip gone and back, and are left out.
+uint64_t LongestGapMs();
 // The keyboard's cursor has moved and the pointer with it: what the game draws
 // until `until` may still be the tooltip of what the pointer was on before, and
 // is not taken for the new place's. What was captured is dropped.

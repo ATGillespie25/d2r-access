@@ -40,9 +40,10 @@
 #include <string_view>
 #include <utility>
 
-// Follows the focus and says what it is on: the game's focused widget first, then what the
-// indicator covers, then the native tree. The parts it asks own their own state: the indicator's
-// geometry (focus_indicator), an open dropdown (dropdown_popup), the character screens' hints
+// Follows the focus and says what it is on: the game's focused widget, by the catalogue or else
+// by the native tree, and only when that has no answer what the indicator covers. The parts it
+// asks own their own state: the indicator's geometry (focus_indicator), an open dropdown
+// (dropdown_popup), the character screens' hints
 // (front_end_hints). character_rows, widget_words and widget_values hold the words.
 namespace D2RAccess::FocusTracker {
 
@@ -187,6 +188,24 @@ void SayName(std::string phrase, uintptr_t widget = 0) {
 	if (!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
 }
 
+// The widget's own state first, then the loader's; Settings.json only when neither can be read.
+std::string ValueState(const Generated::PanelWidgets& catalog, const Generated::WidgetEntry& widget, uintptr_t live, const std::string& id,
+	const char*& source) {
+	source = "widget";
+	if (std::string state = NativeState(widget, live); !state.empty()) return state;
+	source = "sdk";
+	if (std::string state = WidgetValues::SdkState(catalog, widget); !state.empty()) return state;
+	source = "settings";
+	return ControlState::Describe(widget, id);
+}
+
+// The game's own focus has answered: the indicator is not looked at, and counts as new when it next is.
+void NativeAnswered() {
+	g_forceResolve = false;
+	g_lastIndicator.reset();
+	g_missSince = 0;
+}
+
 void SayValue(const std::string& value) {
 	if (PlaceSpeech::Shared().Value(PlaceSpeech::By::Focus, PlaceSpeech::Here(), value)) ScreenReader::Speak(value, true);
 }
@@ -243,14 +262,9 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 	if (const auto percent = SliderPercent(*match.panel, *match.widget); percent) {
 		control.value = SliderText(*percent, nativeWidget != 0 ? nativeWidget : NativeUi::CurrentFocus().widget);
 	}
-	// The widget's own state first; Settings.json only when it cannot be read.
 	const uintptr_t live = LiveWidget(nativeWidget);
-	std::string state = NativeState(*match.widget, live);
 	const char* stateSource = "widget";
-	if (state.empty()) {
-		state       = ControlState::Describe(*match.widget, g_lastAnnounced);
-		stateSource = "settings";
-	}
+	const std::string state = ValueState(*match.panel, *match.widget, live, g_lastAnnounced, stateSource);
 	// A checkbox the game sends no update message for: its changes are watched here.
 	if (std::strcmp(match.widget->type, ToggleWidgetType) == 0 && match.widget->updateCommand == nullptr) {
 		const NativeMemory::ReadScope scope;
@@ -332,12 +346,8 @@ void Tick(const D2RL::PluginContext* context) {
 			}
 			// The value the widget now shows; the popup's counted row or the last input only when
 			// unreadable.
-			std::string state = NativeState(*pending.widget, NativeUi::CurrentFocus().widget);
 			const char* source = "widget";
-			if (state.empty()) {
-				state  = ControlState::Describe(*pending.widget, id);
-				source = "settings";
-			}
+			const std::string state = ValueState(*pending.panel, *pending.widget, NativeUi::CurrentFocus().widget, id, source);
 			D2RAccess::AsyncLog::InfoF(context, "[value] %s -> \"%s\" (%s, last input %d)", id.c_str(), state.c_str(), source, static_cast<int>(InputDirection::LastHorizontal(1000)));
 			if (!state.empty()) SayValue(state);
 		}
@@ -350,13 +360,15 @@ void Tick(const D2RL::PluginContext* context) {
 	g_lastPollTick = now;
 	Widgets::BeginPoll();
 
-	// When a list scrolls to keep the focused row visible, the indicator can
-	// stay put while the rows move under it, so a scroll forces a re-check.
-	const auto indicator = IndicatorRect();
 	// Native identity is authoritative even when the ribbon moves/resizes or
-	// returning from gameplay changes panel-open order. Keep popup row handling
-	// below: those runtime clones have their own text/value reader.
-	if (!DropdownPopup::Active()) {
+	// returning from gameplay changes panel-open order. A popup's rows are runtime
+	// clones with their own text/value reader.
+	if (DropdownPopup::Active()) {
+		if (DropdownPopup::TickFocused(context)) {
+			NativeAnswered();
+			return;
+		}
+	} else {
 		NativeUi::Focus focused = NativeUi::CurrentFocus();
 		// Typing goes to the game's active editor even after a form refresh moved
 		// focus to its default box (docs/multiplayer.md), so that box is named.
@@ -371,11 +383,12 @@ void Tick(const D2RL::PluginContext* context) {
 			g_lastNativeValueFocus = 0;
 			g_lastNativeValue.clear();
 			g_nativeMissWidget = 0;
-			g_forceResolve = false;
-			g_lastIndicator = indicator;
 			DropdownPopup::Left();
-			g_missSince = 0;
-			Announce(context, {native.panel, native.widget, 1.0}, indicator.value_or(Widgets::Rect{}), native.nativeWidget);
+			NativeAnswered();
+			const Match match{native.panel, native.widget, 1.0};
+			// A character row's place in the list still comes from the indicator.
+			const auto row = CharacterRows::IsCharacterRow(match) ? IndicatorRect() : std::nullopt;
+			Announce(context, match, row.value_or(Widgets::Rect{}), native.nativeWidget);
 			return;
 		}
 		if (focused.panel && focused.widget && NativeWidgets::SupportsTree()
@@ -402,9 +415,7 @@ void Tick(const D2RL::PluginContext* context) {
 				g_lastNativeToggleState = readout.toggled;
 				g_lastNativeValueFocus = readout.value.empty() ? 0 : focused.widget;
 				g_lastNativeValue = readout.value;
-				g_forceResolve = false;
-				g_lastIndicator = indicator;
-				g_missSince = 0;
+				NativeAnswered();
 				const char* state = readout.toggled ? (*readout.toggled ? Strings::Current().checked : Strings::Current().unchecked) : nullptr;
 				std::string phrase;
 				if (contextChanged && Catalog(snapshot.name) == nullptr && !readout.heading.empty()) phrase = readout.heading + ", ";
@@ -425,6 +436,9 @@ void Tick(const D2RL::PluginContext* context) {
 		}
 		LogNativeMiss(context, focused);
 	}
+	// When a list scrolls to keep the focused row visible, the indicator can
+	// stay put while the rows move under it, so a scroll forces a re-check.
+	const auto indicator = IndicatorRect();
 	// A scroll message is settled either by the indicator moving (the
 	// highlight moved: nothing else changed) or by time (the rows moved).
 	bool rowsMoved = false;
@@ -488,6 +502,7 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	g_missSince  = 0;
 	g_missLogged = 0;
+	FocusIndicator::Answered(context, match.panel->panel, match.widget->name);
 	Announce(context, match, *indicator);
 }
 

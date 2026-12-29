@@ -12,6 +12,8 @@
 // buttons do there. UI thread.
 namespace D2RAccess::CharacterRows {
 inline constexpr const char* CharacterSelectPanelName = "CharacterSelectPanel";
+// Whether the control is that list's row template, whose place in the list comes from the indicator.
+bool IsCharacterRow(const FocusIndicator::Match& match);
 // Index of the character list row under the indicator, or -1 when the
 // matched widget is not that list's row template.
 int CharacterRowIndex(const FocusIndicator::Match& match, const Widgets::Rect& indicator);

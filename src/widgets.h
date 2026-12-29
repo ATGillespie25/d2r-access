@@ -1,5 +1,7 @@
 #pragma once
 
+#include "call_timing.h"
+
 #include <D2RLPlugin/api.h>
 
 #include <optional>
@@ -56,6 +58,15 @@ std::optional<Rect> PanelRect(std::string_view panel);
 // Screen-space rect of the widget reached from `panel` (whose root carries
 // `rootAnchor`) by following `path`, outermost step first.
 std::optional<Rect> AbsoluteRect(std::string_view panel, Step rootAnchor, std::span<const Step> path);
+
+// What the loader says of the widget reached from `panel` by `path`; nothing when it is not found or the loader
+// lacks the call. A path is no identity for a cloned row: their names repeat.
+std::optional<bool> Toggled(std::string_view panel, std::span<const Step> path);
+std::optional<uint32_t> DropdownSelection(std::string_view panel, std::span<const Step> path);
+std::optional<D2RL::Widgets::State> StateOf(std::string_view panel, std::span<const Step> path);
+
+// The loader calls' median and longest time so far, when there is something new to say of them.
+std::optional<CallTiming::Summary> TakeCallSummary();
 
 // Why the last FindPanel/PanelRect/AbsoluteRect returned nothing ("panel not
 // found", "widget not found 'X'", "rect failed for 'X'"); empty after a success.

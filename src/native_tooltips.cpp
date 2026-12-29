@@ -22,6 +22,8 @@ constexpr uint8_t DrawTooltipBytes[] = {
 constexpr size_t RecordsOffset = 0x168, FooterOffset = 0x28, RecordStride = 0x2E8;
 constexpr uint64_t MaxRecords = 32; // corruption guard
 constexpr uint64_t CaptureMs = 40, ExpiryMs = 180;
+constexpr uint64_t ReshownMs = 1000; // policy: a longer gap is another showing of the tooltip
+std::atomic<uint64_t> g_longestGap{0};
 std::atomic<uintptr_t> g_panel{0};
 std::mutex g_mutex;
 Snapshot g_latest;
@@ -82,8 +84,10 @@ void Capture(uintptr_t tooltip) noexcept {
 		const auto selection = NativeUi::FocusSelection(focus.widget);
 		std::lock_guard lock(g_mutex);
 		if (g_panel.load() != panel) return;
-		if (g_lastCopy && now - g_lastCopy < CaptureMs && g_latest.panel == focus.panel
-			&& g_latest.widget == focus.widget && g_latest.selection == selection) {
+		const bool samePlace = g_latest.panel == focus.panel && g_latest.widget == focus.widget && g_latest.selection == selection;
+		if (samePlace && g_latest.seenAt && now - g_latest.seenAt < ReshownMs && now - g_latest.seenAt > g_longestGap.load())
+			g_longestGap = now - g_latest.seenAt;
+		if (g_lastCopy && now - g_lastCopy < CaptureMs && samePlace) {
 			g_latest.seenAt = now;
 			return;
 		}
@@ -103,6 +107,8 @@ void Capture(uintptr_t tooltip) noexcept {
 		g_lastCopy = now;
 	} catch (...) { /* An accessibility copy must never prevent stock drawing. */ }
 }
+
+uint64_t LongestGapMs() { return g_longestGap.load(); }
 
 Snapshot Latest(uint64_t now) {
 	std::lock_guard lock(g_mutex);

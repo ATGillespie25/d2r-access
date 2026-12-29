@@ -65,8 +65,12 @@ std::string CharacterRowText(uintptr_t row) {
 }
 }
 
+bool IsCharacterRow(const Match& match) {
+	return std::strcmp(match.panel->panel, CharacterSelectPanelName) == 0 && std::strcmp(match.widget->name, CharacterRowWidget) == 0;
+}
+
 int CharacterRowIndex(const Match& match, const Widgets::Rect& indicator) {
-	if (std::strcmp(match.panel->panel, CharacterSelectPanelName) != 0 || std::strcmp(match.widget->name, CharacterRowWidget) != 0) {
+	if (!IsCharacterRow(match)) {
 		return -1;
 	}
 	const auto row = WidgetRect(*match.panel, *match.widget);
@@ -78,6 +82,8 @@ int CharacterRowIndex(const Match& match, const Widgets::Rect& indicator) {
 
 std::string CharacterRowPhrase(const D2RL::PluginContext* context, int rowIndex, uintptr_t nativeRow) {
 	if (std::string text = CharacterRowText(nativeRow); !text.empty()) return text;
+	// The row has no words of its own to give: which one it is comes from the indicator.
+	FocusIndicator::Answered(context, CharacterSelectPanelName, CharacterRowWidget);
 	char slot[32] {};
 	std::snprintf(slot, sizeof(slot), PopupSlotFormat, rowIndex);
 	const std::string namePath[]   = { CharacterListWidget, slot, CharacterRowName };

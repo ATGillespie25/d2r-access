@@ -11,12 +11,15 @@
 // The list a dropdown opens, and which of its options is highlighted.
 // A dropdown opens a popup panel whose rows are clones of one template, all
 // with the same name (DropdownListContentsHD.json). The highlighted option is
-// the row under the focus indicator: its index is the indicator's distance
-// from the first row in row heights.
+// the row the game focuses; without one, the row under the focus indicator,
+// whose index is its distance from the first row in row heights.
 // UI thread.
 namespace D2RAccess::DropdownPopup {
 // The popup is the panel in front, and holds the focus.
 bool Active();
+// Says the popup row the game focuses, which needs no geometry. False when no popup is in front or the game's
+// focus is no row with words.
+bool TickFocused(const D2RL::PluginContext* context);
 // Reads the row under the indicator. False when no popup is in front.
 bool Tick(const D2RL::PluginContext* context, const Widgets::Rect& indicator);
 // Something else has the focus: the next popup is a fresh one.

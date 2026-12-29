@@ -48,6 +48,10 @@ void RefreshNear(const Widgets::Rect& indicator);
 void ForgetRects();
 size_t CachedRects();
 
+// Logs once a session for each place that geometry, not the game's own focus, said where the player is. A
+// controller run with none of these lines is what lets the geometry go.
+void Answered(const D2RL::PluginContext* context, std::string_view panel, std::string_view place);
+
 // For the log. ScreenRoot is the panel the indicator is drawn in.
 std::string Describe(const std::optional<Widgets::Rect>& rect);
 std::optional<Widgets::Rect> ScreenRoot();

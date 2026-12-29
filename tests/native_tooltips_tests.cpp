@@ -54,8 +54,10 @@ int main() {
 	auto snapshot = NativeTooltips::Latest(GetTickCount64());
 	Check(draws == 2 && snapshot.body == text && snapshot.widget == 0, "draw captures the real highlighted world label");
 	Check(NativeTooltips::Latest(snapshot.seenAt + 181).body.empty(), "a label no longer rendered expires");
+	Sleep(60); hook(first);
+	Check(NativeTooltips::LongestGapMs() >= 50 && NativeTooltips::LongestGapMs() < 1000, "the longest gap between two draws at one place is kept");
 	hook(first + 0x2E8);
-	Check(draws == 3 && NativeTooltips::Latest(GetTickCount64()).body == text, "comparison and button-image records never replace the primary tooltip");
+	Check(draws == 4 && NativeTooltips::Latest(GetTickCount64()).body == text, "comparison and button-image records never replace the primary tooltip");
 	NativeTooltips::Reset(); NativeTooltips::Track(root);
 	focus = {100, 200}; selection = (uint64_t{1} << 32) | 3;
 	text = "Hacha de mano\nDaño: 3–6\nDurabilidad: 28 de 28";
