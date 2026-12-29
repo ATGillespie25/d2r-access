@@ -4,6 +4,7 @@
 #include "body_state.h"
 #include "corpse_memory.h"
 #include "crossing_memory.h"
+#include "game_session.h"
 #include "generated/level_flags.h"
 #include "jump_service.h"
 #include "keyboard_service.h"
@@ -248,7 +249,7 @@ void Tick() {
 	const uint64_t now = GetTickCount64();
 	if (now < g_nextPoll || !KeyboardService::Playing()) return;
 	g_nextPoll = now + PollMs;
-	const auto state = KeyboardService::State();
+	const auto state = GameSession::Now();
 	if (!state.ready || !state.level) return;
 	Enter(state.session);
 	const auto started = std::chrono::steady_clock::now();
@@ -343,7 +344,7 @@ void Forget(int level) {
 
 std::vector<Room> FriendRooms(int level, const std::vector<Room>& rooms) {
 	std::vector<Room> found;
-	if (KeyboardService::State().session != g_session) return found; // another game's
+	if (GameSession::Now().session != g_session) return found; // another game's
 	const auto& touched = g_friends.Touched(level, rooms);
 	if (touched.empty()) return found;
 	std::copy_if(rooms.begin(), rooms.end(), std::back_inserter(found), [&](const Room& room) { return touched.contains(room.id); });

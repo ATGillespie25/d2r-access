@@ -2,20 +2,17 @@
 
 #include "async_log.h"
 #include "cairn_order_cache.h"
+#include "game_session.h"
 #include "layout_check.h"
 #include "native_memory.h"
-
-#include <D2RLPlugin/lifecycle_events.h>
 
 #include <array>
 #include <atomic>
 #include <cstdint>
 #include <cstring>
-#include <vector>
 
 namespace D2RAccess::NativeCairn {
 namespace {
-using Kind = D2RL::Lifecycle::GameplayEventKind;
 
 // D2R 3.3.93787: opcode 0x50 wrapper calls this quest-order dispatcher.
 constexpr uintptr_t PacketHandlerRva = 0x232EA0;
@@ -32,8 +29,6 @@ constexpr CodeCheck NativeChecks[] {
 };
 
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 CairnStones::OrderCache g_order;
 std::atomic<bool> g_active{false};
 void* g_original = nullptr;
@@ -66,39 +61,22 @@ void __cdecl HandlePacket(const uint8_t* packet) noexcept {
 	} catch (...) { /* The stock packet handler must not depend on this capture. */ }
 }
 
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
-	try {
-		switch (event->kind) {
-		case Kind::GameJoined: g_order.Reset(event->sessionGeneration, false); break;
-		case Kind::LocalPlayerReady: g_order.Reset(event->sessionGeneration, true); break;
-		case Kind::GameLeft: g_order.Reset(0, false); break;
-		default: break;
-		}
-	} catch (...) { /* A lifecycle callback must not interrupt the game. */ }
+void OnSession(const D2RL::PluginContext*, const GameSession::Event& event) {
+	if (event.kind == GameSession::Kind::Left) g_order.Reset(0, false);
+	else g_order.Reset(event.session, event.kind == GameSession::Kind::Ready);
 }
 }
 
 bool Register(const D2RL::PluginContext* context) {
-	if (!context || !context->exeBase || context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) {
-		Unregister();
-		return false;
-	}
+	if (!context || !context->exeBase) return false;
 	g_context = context;
 	if (!LayoutCheck::Verify(context, context->exeBase, NativeChecks, "cairn", "scroll order capture disabled")) {
 		Unregister();
 		return false;
 	}
-	for (auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{
-			.structSize = D2RL::Lifecycle::GameplayEventListenerSize, .kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) != D2RL::Lifecycle::Result::Success) {
-			Unregister();
-			return false;
-		}
-		g_listeners.push_back(handle);
+	if (!GameSession::Subscribe("cairn", GameSession::Games, OnSession)) {
+		Unregister();
+		return false;
 	}
 	if (!context->InstallInlineHook(PacketHandlerRva, PacketHandlerPrefix, sizeof(PacketHandlerPrefix),
 		reinterpret_cast<void*>(&HandlePacket), &g_original)) {
@@ -115,12 +93,8 @@ bool Register(const D2RL::PluginContext* context) {
 void Unregister() {
 	g_active.store(false, std::memory_order_release);
 	g_order.Reset(0, false);
-	if (g_context && g_lifecycle) {
-		for (auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
-	}
-	g_listeners.clear();
+	GameSession::Unsubscribe(OnSession);
 	g_context = nullptr;
-	g_lifecycle = nullptr;
 }
 
 std::optional<CairnStones::Order> Read(uint64_t session) {

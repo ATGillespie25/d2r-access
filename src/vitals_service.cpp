@@ -32,13 +32,13 @@
 #include "vitals.h"
 #include "vitals_text.h"
 #include "corpse_memory.h"
+#include "game_session.h"
 #include "low_life_audio.h"
 #include "wall_slide_service.h"
 #include "weapon_swap.h"
 
 #include <D2RLPlugin/context.h>
 #include <D2RLPlugin/input.h>
-#include <D2RLPlugin/lifecycle_events.h>
 
 #include <windows.h>
 #include <algorithm>
@@ -52,7 +52,6 @@
 
 namespace D2RAccess::VitalsService {
 namespace {
-using Kind = D2RL::Lifecycle::GameplayEventKind;
 enum class Command { None, On, Off, Status, Report, Life, Mana };
 
 // The game's own HUD widgets: HUDPanelHD.json declares HealthBall and ManaBall
@@ -73,9 +72,7 @@ constexpr uint64_t PartySampleMs = 500;       // the server sends a friend's lif
 
 const D2RL::PluginContext* g_context = nullptr;
 const D2RL::InputService*  g_input = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
 std::vector<D2RL::Input::ActionHandle> g_actions;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::atomic<Command> g_command{Command::None};
 bool g_enabled = true;
 bool g_movementAlerts = true, g_ammoAlerts = true, g_durabilityAlerts = true, g_experienceReport = true, g_lifeExperience = false, g_statusAlerts = true, g_minionReport = false;
@@ -744,10 +741,8 @@ auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent
 	return D2RL::Input::ActionResult::Handled;
 }
 
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
-	Reset();
-}
+// What was said of life, mana and gear belongs to the game it was said in.
+void OnSession(const D2RL::PluginContext*, const GameSession::Event&) { Reset(); }
 
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
@@ -792,27 +787,13 @@ bool Register(const D2RL::PluginContext* context) {
 			}
 		}
 	}
-	if (context->QueryService(&g_lifecycle) == D2RL::ServiceQueryResult::Success
-		&& D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) {
-		for (const auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady}) {
-			const D2RL::Lifecycle::GameplayEventListener listener{
-				.structSize = D2RL::Lifecycle::GameplayEventListenerSize,
-				.kind = kind, .callback = OnGameplay};
-			D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-			if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) == D2RL::Lifecycle::Result::Success)
-				g_listeners.push_back(handle);
-			else AsyncLog::Warn(context, "[vitals] Gameplay lifecycle baseline reset unavailable.");
-		}
-	} else g_lifecycle = nullptr;
+	if (!GameSession::Subscribe("vitals", GameSession::Games, OnSession)) AsyncLog::Warn(context, "[vitals] Gameplay lifecycle baseline reset unavailable.");
 	AsyncLog::Info(context, "[vitals] Life, mana and equipment announcements registered.");
 	return true;
 }
 
 void Unregister() {
-	if (g_lifecycle && g_context)
-		for (auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
-	g_listeners.clear();
-	g_lifecycle = nullptr;
+	GameSession::Unsubscribe(OnSession);
 	if (g_input && g_context)
 		for (auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
 	g_actions.clear();

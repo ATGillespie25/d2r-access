@@ -7,6 +7,7 @@ namespace D2RAccess::SkillHotkeyService {
 // Installs the observers when `nativeHooks`; false when they are unavailable.
 bool Register(const D2RL::PluginContext* context, bool nativeHooks);
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech);
+void Unregister();
 // For the keyboard's settings list (settings_list.h).
 bool Enabled();
 void SetEnabled(bool enabled);

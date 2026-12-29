@@ -8,6 +8,7 @@
 #include "dialog_answer.h"
 #include "dialogue_voice.h"
 #include "focus_tracker.h"
+#include "game_session.h"
 #include "interaction_reader.h"
 #include "localization.h"
 #include "menu_actions.h"
@@ -40,8 +41,6 @@ namespace {
 using UiText::Surface;
 constexpr uint64_t PollMs = 33; // match the existing 30 Hz controller focus reader
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::atomic<bool> g_enabled{true}, g_repeat{false}, g_dump{false}, g_mercenaryBark{true}, g_voicedDialogue{false};
 // The mercenary's level-up line (ui.json "merclevelup"), drawn over its head.
 constexpr const char* MercenaryLevelUpKey = "merclevelup";
@@ -82,13 +81,11 @@ void Reset() {
 	FocusTracker::Reset();
 }
 
-void __cdecl OnGameplay(const D2RL::PluginContext* context, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
+void OnSession(const D2RL::PluginContext* context, const GameSession::Event& event) {
 	Reset();
-	if (event->kind == D2RL::Lifecycle::GameplayEventKind::GameLeft) ScreenReader::ForgetNews();
-	g_inGame = event->kind == D2RL::Lifecycle::GameplayEventKind::LocalPlayerReady;
-	D2RAccess::AsyncLog::InfoF(context, "[text] gameplay event %u, session %llu, player ready %s",
-		static_cast<unsigned>(event->kind), static_cast<unsigned long long>(event->sessionGeneration), g_inGame ? "yes" : "no");
+	if (event.kind == GameSession::Kind::Left) ScreenReader::ForgetNews();
+	g_inGame = event.now.ready;
+	AsyncLog::InfoF(context, "[text] reader starts afresh, player ready %s", g_inGame ? "yes" : "no");
 }
 
 // The existing catalog remains responsible for options/values and other
@@ -183,30 +180,14 @@ void AreaHint(const D2RL::PluginContext* context, std::string_view area) {
 }
 
 bool Register(const D2RL::PluginContext* context) {
-	if (!context || context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) return false;
+	if (!context || !GameSession::Subscribe("text", GameSession::Games, OnSession)) return false;
 	g_context = context;
-	for (auto kind : { D2RL::Lifecycle::GameplayEventKind::GameJoined, D2RL::Lifecycle::GameplayEventKind::GameLeft, D2RL::Lifecycle::GameplayEventKind::LocalPlayerReady }) {
-		const D2RL::Lifecycle::GameplayEventListener listener{
-			.structSize = D2RL::Lifecycle::GameplayEventListenerSize, .kind = kind, .callback = OnGameplay,
-		};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) != D2RL::Lifecycle::Result::Success) {
-			Unregister();
-			return false;
-		}
-		g_listeners.push_back(handle);
-	}
 	D2RAccess::AsyncLog::Info(context, "[text] In-game text reader registered; waiting for local player.");
 	return true;
 }
 
 void Unregister() {
-	if (g_lifecycle && g_context) {
-		for (auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
-	}
-	g_listeners.clear();
-	g_lifecycle = nullptr;
+	GameSession::Unsubscribe(OnSession);
 	g_context = nullptr;
 	g_inGame = false;
 	Reset();

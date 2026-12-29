@@ -16,7 +16,18 @@ bool MenuPanel(std::string_view name);
 // or pause screen is up. In a menu the stick and its clicks belong to the
 // menu. The user, 2026-09-21: "that will save us a lot of trouble for future
 // context gates." UI thread only.
+// Within an Update it is asked of the game once, so that all of one update act on the same answer.
 bool InPlay();
+// One UI update, from its construction to its end. One at a time.
+class Update {
+public:
+	Update();
+	~Update();
+	Update(const Update&) = delete;
+	Update& operator=(const Update&) = delete;
+};
+// Something in this update may have opened or closed a panel: the next InPlay asks the game again.
+void AskAgain();
 // The game's loading screen is up: another area, or a game being entered. InPlay holds meanwhile. UI thread only.
 bool Loading();
 }

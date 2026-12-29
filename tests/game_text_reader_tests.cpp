@@ -1,4 +1,5 @@
 #include "game_text_reader.h"
+#include "game_session.h"
 #include "interaction_reader.h"
 #include "menu_actions.h"
 #include "menu_cursor_service.h"
@@ -160,7 +161,7 @@ int main() {
 	using namespace D2RAccess;
 	using D2RL::Lifecycle::GameplayEventKind;
 	Strings::Select(Strings::Language::esES);
-	Check(GameTextReader::Register(&context) && listeners.size() == 3, "subscribes to session lifecycle");
+	Check(GameSession::Register(&context) && GameTextReader::Register(&context), "subscribes to the game session");
 	panels = {Menu()}; focus = {1, 2};
 	Check(!Settle() && speech.empty(), "preloaded in-game UI is silent in front end");
 	Event(GameplayEventKind::GameJoined);
@@ -369,6 +370,7 @@ int main() {
 	Check(!forgotten, "a game keeps its waiting news"); speech.clear(); Event(GameplayEventKind::GameLeft); Check(forgotten == 1, "leaving it drops them");
 	Check(!Settle() && speech.empty(), "leaving the game clears speech context");
 	GameTextReader::Unregister();
-	Check(removed == 3, "all lifecycle listeners are removed");
+	GameSession::Unregister();
+	Check(removed == static_cast<int>(listeners.size()), "all lifecycle listeners are removed");
 	Passed();
 }

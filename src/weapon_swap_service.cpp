@@ -83,4 +83,10 @@ bool Enabled() { return g_enabled; }
 void SetEnabled(bool enabled) { g_enabled = enabled; }
 bool SetNumber() { return g_setNumber; }
 void SetSetNumber(bool enabled) { g_setNumber = enabled; }
+
+void Unregister() {
+	g_supported = false;
+	g_tracker.Reset();
+	g_nextSample = 0;
+}
 }

@@ -1,4 +1,5 @@
 #include "known_ground_service.h"
+#include "game_session.h"
 
 #include "body_state.h"
 #include "corpse_memory.h"
@@ -57,8 +58,8 @@ std::vector<MapSurvey::Landmark> places; // what H goes through
 uint64_t suggested = 0;
 }
 
+namespace D2RAccess::GameSession { Play::Lifecycle Now() { return play; } }
 namespace D2RAccess::KeyboardService {
-Play::Lifecycle State() { return play; }
 bool Playing() { return playing; }
 }
 namespace D2RAccess::NativeActions {

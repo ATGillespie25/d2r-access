@@ -1,10 +1,10 @@
 #include "wall_slide_service.h"
 #include "native_wall_slide.h"
 #include "async_log.h"
+#include "game_session.h"
 #include "radar_config.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
-#include "keyboard_service.h"
 #include "native_world.h"
 #include "passage_squeeze.h"
 #include "radar_ui.h"
@@ -37,7 +37,7 @@ void LookForPassage(uint64_t now) {
 	if (now < g_nextSqueeze) return;
 	g_nextSqueeze = now + SqueezePollMs;
 	uint8_t ways = 0;
-	const auto state = KeyboardService::State();
+	const auto state = GameSession::Now();
 	Radar::World world;
 	if (g_readable && state.ready && g_enabled && g_narrowSlide.load(std::memory_order_relaxed) && RadarUi::InPlay()
 		&& NativeWorld::Read(state.player, state.session, state.level, world)) ways = PassageSqueeze::Squeezes(world);

@@ -16,7 +16,7 @@ namespace D2RAccess::MapSurveyService {
 
 bool Register(const D2RL::PluginContext* context);
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech);
-void Shutdown();
+void Unregister();
 // Says the object the scanner stands on again, as the backslash key does.
 void Repeat();
 // For the jump keys (jump_service.h): everything known of the level, nearest first, as it is now --

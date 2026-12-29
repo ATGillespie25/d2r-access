@@ -5,7 +5,7 @@
 #include "border_crossing.h"
 #include "input_actions.h"
 #include "input_direction.h"
-#include "keyboard_service.h"
+#include "game_session.h"
 #include "known_ground_service.h"
 #include "level_fixture.h"
 #include "level_memory.h"
@@ -74,7 +74,7 @@ bool TakeBackWithLb() { return std::exchange(shoulder, false); }
 bool TakeBackWith(FaceButton which) { return which == FaceButton::A && std::exchange(button, false); }
 }
 namespace D2RAccess::RadarUi { bool InPlay() { return playing; } }
-namespace D2RAccess::KeyboardService { Play::Lifecycle State() { return game; } }
+namespace D2RAccess::GameSession { Play::Lifecycle Now() { return game; } }
 namespace D2RAccess::MovementService { bool Underway() { return underway; } }
 namespace D2RAccess::AreaDescription { void Speak(const D2RL::PluginContext*, int) { ++described; } }
 namespace D2RAccess::TutorialService { void Routed(const Entity&) { ++routed; } }

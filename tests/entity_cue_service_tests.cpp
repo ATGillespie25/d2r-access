@@ -1,6 +1,7 @@
 #include "entity_cue_service.h"
 #include "entity_cue_audio.h"
 #include "entity_radar.h"
+#include "game_session.h"
 #include "native_attack.h"
 #include "native_entities.h"
 #include "native_hover.h"
@@ -124,8 +125,10 @@ void Defaults() {
 int main() {
 	Defaults();
 	using Kind = D2RL::Lifecycle::GameplayEventKind;
-	Check(EntityCueService::Register(&context) && listeners.size() == 6 && starts == 1,
-		"service registers lifecycle and starts its audio worker once");
+	Check(!EntityCueService::Register(&context), "without the game's events there is nothing to cue");
+	EntityCueService::Unregister(); starts = stops = silences = 0;
+	Check(GameSession::Register(&context) && EntityCueService::Register(&context) && starts == 1,
+		"service subscribes to the game and starts its audio worker once");
 	EntityCueService::Tick(&context);
 	Check(worldReads == 0 && plays.empty(), "front end never reads native game state");
 	Event(Kind::LocalPlayerReady);
@@ -254,7 +257,7 @@ int main() {
 	EntityCueService::Unregister();
 	Check(stops == 1, "unregister stops the audio worker");
 
-	listeners.clear(); audioReady = true; audioStartSucceeds = false;
+	audioReady = true; audioStartSucceeds = false;
 	Check(EntityCueService::Register(&context), "service remains controllable when audio startup fails");
 	Event(Kind::LocalPlayerReady);
 	const int beforeFailedStart = worldReads;
@@ -263,7 +266,7 @@ int main() {
 		"failed audio startup is reported and avoids native scans");
 	EntityCueService::Unregister();
 
-	listeners.clear(); audioStartSucceeds = true; nativeReady = false;
+	audioStartSucceeds = true; nativeReady = false;
 	Check(EntityCueService::Register(&context), "service exposes status when native reader cannot initialize");
 	Command("status");
 	Check(speech.back().find("reader unavailable") != std::string::npos,
