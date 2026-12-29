@@ -300,7 +300,7 @@ add_library(d2r-access SHARED
 	src/typing_guard.cpp
 	src/key_watch.cpp
 	src/keyboard_console.cpp
-	src/teleport_probe.cpp
+	src/hop_watch.cpp
 	src/jump_service.cpp
 	src/act_service.cpp
 	src/body_state.cpp

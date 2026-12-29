@@ -7,7 +7,6 @@
 #include "native_world.h"
 #include "skill_key_service.h"
 #include "steer_service.h"
-#include "teleport_probe.h"
 
 #include <atomic>
 #include <sstream>
@@ -29,10 +28,6 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 	std::istringstream words(args);
 	std::string word;
 	int x = 0, y = 0, read = 0;
-	if (args.starts_with("teleport ")) {
-		words >> word;
-		return TeleportProbe::Queue(words) ? D2RL::ConsoleCommandResult::Handled : D2RL::ConsoleCommandResult::InvalidArguments;
-	}
 	if (words >> word) ++read;
 	if (read && (words >> x)) ++read;
 	if (read == 2 && (words >> y)) ++read;
@@ -81,7 +76,7 @@ void Run(const Lifecycle& state, Command command) {
 void Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	(void)context->RegisterConsoleCommand("access-actions", Console,
-		"Keyboard actions: run|plain <dx> <dy>, teleport <dx> <dy>|up|down|left|right|range <n>...|clear, halt, status, log on|off, explore, retreat, stop, toward, away (held for 2 seconds).");
+		"Keyboard actions: run|plain <dx> <dy>, halt, status, log on|off, explore, retreat, stop, toward, away (held for 2 seconds).");
 }
 
 void Reset() { g_context = nullptr; }

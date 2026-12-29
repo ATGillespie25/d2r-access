@@ -322,7 +322,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `route_description` | Nothing: answers Ctrl+E with the way to the target, planned on a walk's ground |
 | `navigation_mode_service` | The switch between exploration and full assistance, kept in `navigation_mode` |
 | `settings_menu` | The open Ctrl+S list; its rows are in `settings_groups_*`, `settings.txt` in `settings_persist` |
-| `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed, for the log |
+| `keyboard_console`, `hop_watch` | `access-actions`; where a Teleport landed, for the log |
 | `free_probe`, `native_free` | A line in the log each time the game's word on whether the character is free differs from ours ([the gate](skill-hotkeys.md)) |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |
 
