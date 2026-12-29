@@ -57,6 +57,7 @@ does not reveal unidentified affixes.
 
 Loops begin only once the native item mode is **OnGround (3)**. The falling
 animation (**Dropping, 5**) is excluded; there is no guessed landing timer.
+Only `NativeGroundItems::LiesOnGround`, which answers whether the player's own item was dropped, counts it.
 Up to eight nearest items have independent continuous XAudio2 voices. X3DAudio
 supplies the stereo speaker matrix. Fixed screen axes derive from native
 projection `0x334DB0`: right = `(dx-dy)/sqrt(2)`, front = `-(dx+dy)/sqrt(2)`.

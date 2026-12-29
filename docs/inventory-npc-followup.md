@@ -152,9 +152,30 @@ Pure outcome and arrival tests run without the game; live feedback is pending.
 
 **Where it went (2026-12-27).** An item the mouse let fall outside the panel was "Placed in Head", the
 slot the focus was on. An emptied hand now claims a place only once the item is read under the focus, and
-says "Dropped" once it is read on the ground: an item keeps its id through both (the same low id in the
-bag and on the ground, session of 2026-12-27). After 400 ms with neither, "Hand empty". Log: `[item]
-id=N left the hand: on the ground`, `under the focus` or `not seen where`. `ItemHand::Settling`.
+says "Dropped" and its name once it is read on the ground: an item keeps its id through both (the same low id in the
+bag and on the ground, session of 2026-12-27). An item still in its falling animation counts, since 400 ms after a throw it is
+not yet lying there (INFERRED from the scroll thrown on 2026-12-27, which was only "Hand empty"). With a shop open and more gold than
+while it was in hand, it was sold. One that is still the player's but not under the focus is "Hand empty" after 400 ms; one that is
+nowhere, after 1500. The pad's drop button is judged the same way. Log: `[item]
+id=N left the hand: on the ground`, `gone, and paid for`, `under the focus` or `not seen where`. `ItemHand::Settling`.
+
+## Sold and dropped {#sold-and-dropped}
+
+Ctrl+A (left click with Ctrl), the pad's long presses and Ctrl+click with the mouse sell, drop or send an item away without
+its passing through the hand. `InventoryMoves::Watch` (pure, `tests/inventory_moves_tests.cpp`) follows it, fed by
+`InventoryArrivalService` every 100 ms. It claims only what it sees:
+
+- **Dropped, name:** its id is on the ground, or falling to it.
+- **Sold, name, 12 gold:** it is gone, a shop is open and the gold rose within 500 ms. Two sold in one look share a sum that
+  can't be told apart, so each is only "Sold, name".
+- **Refused, name:** the player pressed Ctrl+A and a second later it lies where it lay.
+- **Gone, name:** Ctrl+A too, and after 1500 ms it is nowhere to be found.
+- **Nothing from here** when it moved to another place or into the hand, which have notices of their own, and when an item nobody
+  sent away disappears, such as a potion drunk.
+
+The outcome of Ctrl+A cuts in; one the mod only noticed leads the queue. `[inventory_arrivals] enabled = false` silences neither. Log:
+`[items] moved id=N asked=1 gold=12: gone, and paid for -> "..."`, the other findings being `on the ground`, `still where it was`,
+`not seen where` and `told elsewhere`.
 
 ## Grid edge knock {#grid-edge}
 

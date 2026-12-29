@@ -47,8 +47,9 @@ bool Read(uint32_t playerId, uint64_t session, GroundItems::Snapshot& output);
 // neighbours and the item sounds' reach (the user, 2026-09-28: items in other
 // rooms dropped out of the scanner).
 bool ReadLevel(uint32_t playerId, uint64_t session, GroundItems::Snapshot& output);
-// Whether this item lies on the ground around the player; nothing when that cannot be read.
+// Whether this item lies on the ground around the player, or is falling to it; nothing when that cannot be read.
 std::optional<bool> LiesOnGround(uint32_t id);
 // Guarded snapshot adapter, also exercised using constructed native memory.
-bool ReadPlayer(uintptr_t player, uintptr_t tables, uint32_t playerId, uint64_t session, GroundItems::Snapshot& output);
+// `falling`: items still in their drop animation too, which the loops leave out.
+bool ReadPlayer(uintptr_t player, uintptr_t tables, uint32_t playerId, uint64_t session, GroundItems::Snapshot& output, bool falling = false);
 }

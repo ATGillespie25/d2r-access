@@ -4,6 +4,7 @@
 #include "dialog_answer.h"
 #include "game_text_reader.h"
 #include "hire_stats.h"
+#include "inventory_arrival_service.h"
 #include "inventory_cursor.h"
 #include "menu_controls.h"
 #include "menu_cursor_service.h"
@@ -11,6 +12,7 @@
 #include "menu_model.h"
 #include "native_belt_fill.h"
 #include "native_class_choice.h"
+#include "native_ground_items.h"
 #include "native_list_rows.h"
 #include "native_skill_icons.h"
 #include "native_skill_navigation.h"
@@ -147,6 +149,9 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	AsyncLog::InfoF(context, "[cursor] %s click%s%s%s%s on %s", button == MenuMouse::Button::Left ? "left" : "right",
 		shift ? " with Shift" : "", control ? " with Ctrl" : "", alt ? " with Alt" : "", twice ? ", twice" : "", entry ? entry->name.c_str() : "where the pointer is");
 	if (entry && entry->name == DeleteButton) MenuCursorService::NoteDeletion();
+	// Ctrl + left click sells, moves or drops the item there, and what came of it is said.
+	if (entry && control && button == MenuMouse::Button::Left)
+		InventoryArrivalService::Asked(context, NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(*entry, At())).id);
 	const int heldBy = twice ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
 	if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy);
 	else MenuMouse::Click(button, heldBy);

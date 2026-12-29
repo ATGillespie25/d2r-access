@@ -468,6 +468,12 @@ std::string TabText(uintptr_t bar, int tab) {
 	return UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(bar, "Text" + std::to_string(tab))));
 }
 
+uintptr_t ItemAt(const Entry& entry, const Place& place) {
+	if (entry.kind == Kind::InventoryGrid) return NativeUi::GridItemAt(entry.widget, {place.anchor.x, place.anchor.y}).item;
+	if (entry.kind == Kind::InventorySlot) return NativeUi::EquipmentItem(entry.widget);
+	return entry.belt ? NativeUi::BeltItem(entry.widget).item : 0;
+}
+
 // What a place is called when no reader has called it anything.
 std::string Name(const Entry& entry, const Place& place) {
 	if (entry.kind == Kind::InventoryGrid) {

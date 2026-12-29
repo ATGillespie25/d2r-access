@@ -37,6 +37,7 @@ add_library(d2r-access SHARED
 	src/doorways.cpp
 	src/secret_doors.cpp
 	src/inventory_arrivals.cpp
+	src/inventory_moves.cpp
 	src/inventory_arrival_service.cpp
 	src/cube_state.cpp
 	src/cube_notice.cpp
@@ -492,7 +493,7 @@ if(BUILD_TESTING)
 	add_test(NAME attack-reach COMMAND attack-reach-tests)
 	d2r_test(crosshair-tests tests/crosshair_tests.cpp src/crosshair.cpp src/entity_cues.cpp src/combat_target.cpp src/auto_walk.cpp src/navigation_grid.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME crosshair COMMAND crosshair-tests)
-	d2r_test(death-place-tests tests/death_place_tests.cpp src/death_place.cpp)
+	d2r_test(death-place-tests tests/death_place_tests.cpp src/death_place.cpp src/speech_strings.cpp)
 	add_test(NAME death-place COMMAND death-place-tests)
 	d2r_test(binding-store-tests tests/binding_store_tests.cpp src/binding_store.cpp)
 	add_test(NAME binding-store COMMAND binding-store-tests)
@@ -503,6 +504,8 @@ if(BUILD_TESTING)
 	add_test(NAME tutorial COMMAND tutorial-tests)
 	d2r_test(inventory-arrivals-tests tests/inventory_arrivals_tests.cpp src/inventory_arrivals.cpp)
 	add_test(NAME inventory-arrivals COMMAND inventory-arrivals-tests)
+	d2r_test(inventory-moves-tests tests/inventory_moves_tests.cpp src/inventory_moves.cpp)
+	add_test(NAME inventory-moves COMMAND inventory-moves-tests)
 	d2r_test(item-hand-tests tests/item_hand_tests.cpp src/item_hand.cpp)
 	add_test(NAME item-hand COMMAND item-hand-tests)
 	d2r_test(phrase-tests tests/phrase_tests.cpp src/phrase.cpp)

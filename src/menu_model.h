@@ -50,6 +50,8 @@ const std::vector<MenuCursor::Link>& Links();
 const std::string& Cover();
 // The dialog that has the menu this moment, by its panel's name, without reading the menu again; "" when none has.
 std::string Dialog();
+// The item unit at a place of a grid, a slot or the belt; 0 for none. The belt's is the slot the cursor is on.
+uintptr_t ItemAt(const Entry& entry, const MenuCursor::Place& place);
 // Whether the menu has places for items, the belt apart: the inventory, the stash, a trade.
 bool HasItems();
 // Whether the menu has a list that scrolls, whose rows the arrows are the cursor's to walk.
