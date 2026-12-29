@@ -100,9 +100,6 @@ struct Table {
 	std::array<const char*, 19> controllerButtons; // U+E000..U+E012, native 0x872E50
 	// InventorySlotWidget location values, verified against live slots and the stock layout.
 	std::array<const char*, 11> equipmentSlots;
-	const char* footstepsEnabled;
-	const char* footstepsDisabled;
-	const char* footstepsUnavailable;
 	const char* movementEnabled;
 	const char* movementDisabled;
 	const char* movementUnavailable;
@@ -476,7 +473,6 @@ struct Table {
 	const char* updateCheckOff;
 	const char* enemyClassSoundsOn;
 	const char* enemyClassSoundsOff;
-	const char* footstepVolume;       // %d = percent of the game's own footstep volume
 	const char* experiencePercent;    // %d = how far into the level, as the experience bar
 	const char* experienceToLevel; // %d = percent into the level, %d = the next level
 	const char* experienceReportOn;
@@ -693,8 +689,8 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.roleList, t.categories, t.expanded, t.collapsed, t.selected, t.checked, t.unchecked, t.optionIndex, t.resolution, t.characterLevel,
 		t.unavailable, t.modalConfirmHint, t.modalDismissHint, t.dialogueMenu, t.gameTextEnabled,
 		t.gameTextDisabled, t.inventory, t.stash, t.equipment, t.slotEmpty, t.slotOccupied,
-		t.belt, t.beltRow, t.beltColumnCount, t.beltAutomatic, t.beltKey, t.beltOutOfReach, t.gridCell, t.detailNone, t.assignedTo, t.skillPrerequisite, t.footstepsEnabled,
-		t.footstepsDisabled, t.footstepsUnavailable, t.movementEnabled, t.movementDisabled, t.movementUnavailable,
+		t.belt, t.beltRow, t.beltColumnCount, t.beltAutomatic, t.beltKey, t.beltOutOfReach, t.gridCell, t.detailNone, t.assignedTo, t.skillPrerequisite,
+		t.movementEnabled, t.movementDisabled, t.movementUnavailable,
 		t.navigationExploration, t.navigationFullAssistance, t.scanStep,
 		t.scanSteps, t.scanAdjacent, t.unexplored, t.routeTo, t.routeLeg, t.routeThen, t.routeDoor, t.routeMore, t.routeUnseen,
 		t.npcEnabled, t.npcDisabled,
@@ -732,7 +728,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.developmentBuild, t.shop, t.goldPickedUp, t.dropsMore, t.goldSpeechOn, t.goldSpeechOff, t.itemMovedToStash, t.stashGems, t.stashRunes, t.stashMaterials, t.stashSlotEmpty, t.mercenarySkills,
 		t.enemyPanStrength, t.enemyPitchStrength, t.itemPanStrength,
 		t.backToModOn, t.backToModOff, t.shrineSoundsOn, t.shrineSoundsOff,
-		t.enemyClassSoundsOn, t.enemyClassSoundsOff, t.footstepVolume, t.experiencePercent, t.experienceToLevel, t.experienceReportOn, t.experienceReportOff, t.levelGained, t.levelNewsOn, t.levelNewsOff,
+		t.enemyClassSoundsOn, t.enemyClassSoundsOff, t.experiencePercent, t.experienceToLevel, t.experienceReportOn, t.experienceReportOff, t.levelGained, t.levelNewsOn, t.levelNewsOff,
 		t.mercenarySays, t.mercenaryBarkOn, t.mercenaryBarkOff, t.voicedDialogueOn, t.voicedDialogueOff, t.npcAlertOn, t.npcAlertOff,
 		t.dropSoundSpeed, t.loopSpeed, t.enemyVolume, t.ordinaryEnemyVolume, t.eliteEnemyVolume, t.rangedEnemyVolume, t.shamanEnemyVolume, t.bossEnemyVolume, t.itemVolume, t.lowLifeVolume, t.chargeChordVolume,
 		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.settingsEndsStop, t.settingsEndsWrap, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.statusEndsOn, t.statusEndsOff, t.partyLifeOn, t.partyLifeOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,

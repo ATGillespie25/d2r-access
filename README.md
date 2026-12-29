@@ -420,7 +420,7 @@ the game unattended with keyboard input and screenshots.
 
 In the developer console (`Ctrl+`` in game): `access-say <text>`, `access-trace on|off`,
 `access-dump-code`, `access-text on|off|repeat|dump`, `access-route`,
-`access-footsteps on|off|status`, `access-items on|off|sound-on|sound-off|status`,
+`access-items on|off|sound-on|sound-off|status`,
 `access-entity-cues on|off|status`, `access-boss-life on|off|status`, `access-quests on|off|status`,
 `access-places on|off|where`, `access-navigation full|exploration|status`.
 

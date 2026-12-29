@@ -51,7 +51,7 @@ again. In the log:
 The mod's speech and audio play locally; no accessibility audio is sent to the
 other client. Navigation uses the local-player position and identity. Vitals
 read this client's HUD and local character; mercenary/corpse readers check
-ownership, and footstep handling compares the entity to the local player.
+ownership.
 Nearby shared items, portals and quest changes can still produce each player's
 own announcements. Quest completion checks player/session identity; packet text
 is correlated with this client's quest alerts. This code audit does not replace

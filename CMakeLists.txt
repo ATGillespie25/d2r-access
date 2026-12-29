@@ -79,9 +79,6 @@ add_library(d2r-access SHARED
 	src/menu_navigation.cpp
 	src/pad_typing.cpp
 	src/menu_navigation_policy.cpp
-	src/footsteps.cpp
-	src/footstep_service.cpp
-	src/native_footsteps.cpp
 	src/wall_slide_service.cpp
 	src/native_wall_slide.cpp
 	src/game_text_reader.cpp
@@ -576,8 +573,6 @@ if(BUILD_TESTING)
 	add_test(NAME progression COMMAND progression-tests)
 	d2r_test(skill-prerequisite-tests tests/skill_prerequisite_tests.cpp)
 	add_test(NAME skill-prerequisites COMMAND skill-prerequisite-tests)
-	d2r_test(footstep-tests tests/footstep_tests.cpp src/footsteps.cpp)
-	add_test(NAME footsteps COMMAND footstep-tests)
 	d2r_test(native-wall-slide-tests tests/native_wall_slide_tests.cpp src/native_wall_slide.cpp src/native_memory.cpp)
 	target_link_libraries(native-wall-slide-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-wall-slide COMMAND native-wall-slide-tests)

@@ -226,7 +226,8 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 - `registry_get` returns only what something has already acquired. To probe for a backend, use `registry_acquire` ([Proton](proton.md)).
 - Not every backend can say when it has finished speaking (`src/screen_reader.h`).
 - An audio device can stop returning buffers without an error. Time out and reopen it (`src/wave_out.h`).
-- Footsteps come from `0x7D9390`, called by `0x7D9800`. They already play at the engine's maximum of 255, so a volume above 100 percent means playing the sound again ([footsteps](footsteps.md)).
+- Footsteps (3.3.93787, static analysis; the mod no longer hooks them, [history](history/footsteps.md)): the animation sound-event dispatcher `0x7D9800` calls `0x7D9390` with the entity id on event value 1, and takes a null sound handle. The entity resolver is `0x769B50`. Player animation mode is Unit+0xC (walk 2, run 3, town walk 6), the path Unit+0x38, the 16.16 position Path+0.
+- A sound instance keeps its volume, 0-255, at +0x24 (`GetSoundVolume` `0x19E9D0`, `SetSoundVolume` `0x19F900`); the game's sliders multiply later. The floor footstep is already at 255 (seen live), so it can only be made louder by playing it again.
 
 ## Multiplayer
 

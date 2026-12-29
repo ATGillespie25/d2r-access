@@ -13,8 +13,6 @@
 #include "entity_radar.h"
 #include "entity_radar_service.h"
 #include "focus_tracker.h"
-#include "footstep_service.h"
-#include "footsteps.h"
 #include "game_text_reader.h"
 #include "grid_edge_service.h"
 #include "drops.h"
@@ -269,20 +267,6 @@ SettingsList::Entry DropSoundSpeed() {
 	return entry;
 }
 
-SettingsList::Entry FootstepVolume() {
-	SettingsList::Entry entry;
-	entry.key = "footstep-volume";
-	entry.levels = static_cast<int>(Footsteps::VolumePercents.size());
-	entry.level = FootstepService::VolumeLevel;
-	entry.setLevel = FootstepService::SetVolumeLevel;
-	entry.sayLevel = [](int level) {
-		char phrase[160]{};
-		std::snprintf(phrase, sizeof(phrase), Strings::Current().footstepVolume, Footsteps::VolumePercents[static_cast<size_t>(level)]);
-		return std::string(phrase);
-	};
-	return entry;
-}
-
 // How often the usable-corpse rattle repeats while corpses stay near (a tester, 2026-10-14).
 SettingsList::Entry CorpseRepeat() {
 	SettingsList::Entry entry;
@@ -387,7 +371,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 		StepClickInterval(),
 		{GroundItemService::StepBeep, GroundItemService::SetStepBeep, phrase(&T::stepBeepOn, &T::stepBeepOff), false, "step-beep"},
 		{TerrainService::RoomSounds, TerrainService::SetRoomSounds, phrase(&T::explorationSoundsOn, &T::explorationSoundsOff), false, "exploration-sounds"},
-		{[] { return FootstepService::Enabled(); }, [](bool on) { FootstepService::SetEnabled(on); }, phrase(&T::footstepsEnabled, &T::footstepsDisabled), true, "footsteps"},
 	}});
 	using F = SoundVolume::Family;
 	groups.push_back({GroupName(G::Volumes), {
@@ -403,7 +386,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 		Volume("low-life-volume", &T::lowLifeVolume, F::LowLife),
 		Volume("charge-chord-volume", &T::chargeChordVolume, F::Charges),
 		Volume("step-volume", &T::stepVolume, F::Steps),
-		FootstepVolume(),
 	}});
 	// Every pulsing loop's pace in one place, next to the volumes (the user, 2026-10-16).
 	using P = LoopPace::Group;
@@ -602,7 +584,6 @@ bool g_settingsLoaded = false;
 // their levels then, so a file saved before keeps each value it had.
 constexpr std::array OldVolumePercents{0, 25, 50, 75, 100, 125, 150, 200};
 constexpr std::array OldDropSpeedPercents{50, 75, 100, 150, 200, 300};
-constexpr std::array OldFootstepPercents{25, 50, 75, 100, 150, 200, 300};
 constexpr const char* QuarterStepsKey = "quarter-steps";
 
 template<size_t Old, size_t New>
@@ -618,7 +599,6 @@ void SavedToQuarters() {
 	for (const char* key : {"enemy-volume", "item-volume"})
 		ToQuarters(key, OldVolumePercents, SoundVolume::Percents);
 	ToQuarters("drop-sound-speed", OldDropSpeedPercents, ItemAudio::DropSpeedPercents);
-	ToQuarters("footstep-volume", OldFootstepPercents, Footsteps::VolumePercents);
 	g_saved[QuarterStepsKey] = 1;
 }
 

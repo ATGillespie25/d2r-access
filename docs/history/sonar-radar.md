@@ -223,7 +223,7 @@ The latest shared-workspace build passes 21 CTest suites / **1038 checks**,
 including concurrent menu work. Radar/footsteps cover **655 checks**: 300
 radar/audio, 141 current-passage/occupancy guidance, 65 native-world/config, 12 radar UI,
 14 playback-timing, 40 [state/delivery](radar-state-delivery.md), 46 geometry/readout and 37
-[stalled-footstep](../footsteps.md) checks.
+[stalled-footstep](footsteps.md) checks.
 Coverage includes all four fixed stick axes at rest and after turns, symmetric
 body and point depths in eight directions, crossroads, narrow shoulder gaps
 beyond the old near sweep, leaving an overlapping obstacle, stationary door

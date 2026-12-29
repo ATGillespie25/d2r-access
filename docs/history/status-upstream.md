@@ -2146,7 +2146,7 @@ Sixteen items; choices in [decisions](../decisions.md). Done, built and unit-tes
   name ([NPC proximity](../npc-proximity.md#the--over-an-npc-2026-10-13)).
 - Experience percent in BACK+X (`experience-report`) and in the controller's mercenary panel
   (stats 13/30, [vitals](../vitals.md#experience-2026-10-13)); "Mercenary says:" (`mercenary-bark`).
-- Footstep volume 25-300 % on the game's own footfall ([footsteps](../footsteps.md#footstep-volume-2026-10-13)).
+- Footstep volume 25-300 % on the game's own footfall ([footsteps](footsteps.md#footstep-volume-2026-10-13)).
 - Inventory (worked in a worktree, branch `report4-inventory` `34de7b1`, applied here): the stash
   notice no longer cut by the cell; the backpack-to-vendor/stash knock judged per crossing; empty
   gem/rune/material slots say "<name>: 0"; gold says personal or shared stash.
@@ -2176,7 +2176,7 @@ Release: 116/116 CTest, 29 entries, 60,255,237 bytes, SHA-256 `8fb17af8…100c`;
 
 Thirty items with the user's notes; choices in [decisions](../decisions.md). Done:
 - Movement: walk/run only on L3 ([vitals](../vitals.md)); bump contact off the map and beside
-  the line; footsteps muted while a push is refused ([footsteps](../footsteps.md)); radar +3 dB,
+  the line; footsteps muted while a push is refused ([footsteps](footsteps.md)); radar +3 dB,
   door +3 dB; **wall tones** (`wall-tones`, off) ([radar readings](radar-readings.md)).
 - Beacon on walkable ground only, no straight fallback ([beacon](beacon.md#walkable-guidance));
   scanner nearest first, fresh after 10 s ([scanner](../entity-scan.md)).
