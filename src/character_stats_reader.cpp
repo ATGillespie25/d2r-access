@@ -7,7 +7,7 @@
 #include "native_hit_chance.h"
 #include "native_memory.h"
 #include "progress_watch.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_status.h"
 #include "native_widgets.h"
 #include "screen_reader.h"
@@ -128,7 +128,7 @@ void OfferPoints(const D2RL::PluginContext* context, uintptr_t panel, uint64_t n
 		return;
 	}
 	const auto button = g_focusPoints.load() ? NativeWidgets::FindChild(panel, StrengthButton) : 0;
-	if (button && NativeSkillNavigation::Select({panel, button})) {
+	if (button && NativePointer::Select({panel, button})) {
 		g_pendingPoints = points;
 		g_pointsWidget = button;
 		g_pointsAttachedAt = 0;

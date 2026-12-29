@@ -290,6 +290,8 @@ inline constexpr Table itIT {
 	.glossarySound = "Suono: %s",
 	.faultMemory = "Mod: memoria scarsa, fermato",
 	.faultAction = "Mod: azione non riuscita, fermato",
+	.featuresOff = "Mod: disattivato, %s",
+	.featureGroups = {"camminata", "combattimento", "scanner", "menu con la tastiera", "lettura dei menu", "suoni", "alcuni dettagli"},
 	.doorway = "varco",
 	.secretDraft = "Senti una corrente d'aria fresca.",
 	.secretDraftsOn = "Correnti d'aria delle porte segrete: attive",

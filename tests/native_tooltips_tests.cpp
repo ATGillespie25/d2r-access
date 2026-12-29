@@ -1,6 +1,7 @@
 #include "native_tooltips.h"
 #include "native_memory.h"
 #include "native_ui.h"
+#include "native_widgets.h"
 #include "test_support.h"
 
 #include <windows.h>
@@ -33,7 +34,7 @@ bool Install(const D2RL::PluginContext*, const D2RL::InlineHookRegistration* reg
 const D2RL::PluginApi api{.apiSize = D2RL::PluginApiSize, .installInlineHook = Install};
 const D2RL::PluginContext context{.contextSize = D2RL::PluginContextSize, .api = &api};
 }
-namespace D2RAccess::NativeWidgets { bool SupportsTree() { return supported; } }
+namespace D2RAccess::NativeWidgets { bool Verified(Part part) { return supported && part == Part::Tooltips; } }
 namespace D2RAccess::NativeUi {
 Focus CurrentFocus() { return focus; }
 uint64_t FocusSelection(uintptr_t) { return selection; }
@@ -85,8 +86,8 @@ int main() {
 	NativeTooltips::Track(1); hook(first);
 	Check(NativeTooltips::Latest(GetTickCount64()).body.empty(), "dead tooltip panel cannot fault the render hook");
 	NativeTooltips::Reset(); installAllowed = false;
-	Check(!NativeTooltips::Initialize(&context), "rejected or mismatched hook is reported unavailable");
+	Check(!NativeTooltips::Initialize(&context), "a rejected hook is reported unavailable");
 	supported = false;
-	Check(!NativeTooltips::Initialize(&context), "unsupported native layout never attempts installation");
+	Check(!NativeTooltips::Initialize(&context), "drawing code that changed never attempts installation");
 	Passed();
 }

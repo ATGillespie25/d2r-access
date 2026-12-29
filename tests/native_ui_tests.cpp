@@ -13,6 +13,7 @@
 namespace {
 uintptr_t managerAddress = 0;
 bool supported = true, tombSupported = true;
+auto unverified = D2RAccess::NativeWidgets::Part::Count; // the one part whose functions changed
 uintptr_t cellItem = 0, queriedWidget = 0;
 D2RAccess::NativeUi::Cell queriedCell;
 bool itemQueryFault = false;
@@ -69,6 +70,7 @@ struct Widget {
 // are the actual production implementation under test.
 namespace D2RAccess::NativeWidgets {
 bool SupportsTree() { return supported; }
+bool Verified(Part part) { return supported && part != unverified; }
 bool SupportsTombSymbols() { return supported && tombSupported; }
 uintptr_t FindChild(uintptr_t parent, std::string_view name) {
 	const auto* widget = reinterpret_cast<Widget*>(parent);
@@ -170,6 +172,11 @@ int main() {
 	row.Put<NativeUi::Rect>(0x70, {7, 11, 120, 40}); supported = false;
 	Check(!NativeUi::LocalRect(row.Address()) && NativeUi::Children(list.Address()).empty(), "native layout access is disabled on an unsupported build");
 	supported = true;
+	unverified = NativeWidgets::Part::Rects;
+	Check(!NativeUi::LocalRect(row.Address()) && NativeUi::CurrentFocus().widget == row.Address(), "a rectangle's code that changed turns off rectangles alone");
+	unverified = NativeWidgets::Part::Focus;
+	Check(NativeUi::CurrentFocus().panel == 0 && !NativeUi::Children(list.Address()).empty(), "the focus manager's code that changed turns off the focus alone");
+	unverified = NativeWidgets::Part::Count;
 	Check(NativeUi::Panels() == std::vector<uintptr_t>{panel.Address()}, "manager children enumerate panels");
 	auto snapshot = NativeUi::Snapshot(panel.Address(), focus.widget);
 	Check(snapshot.surface == UiText::Surface::Menu, "runtime class selects menu archetype");
@@ -178,6 +185,9 @@ int main() {
 	answer.StringAt(0x8A0, yes);
 	Check(NativeUi::ButtonCaption(answer.Address()) == "YES", "a button's words are those drawn on it, not its tooltip");
 	Check(NativeUi::ButtonCaption(header.Address()).empty(), "and no other widget has any");
+	unverified = NativeWidgets::Part::Captions;
+	Check(NativeUi::ButtonCaption(answer.Address()).empty(), "a caption whose place is not certain is not read");
+	unverified = NativeWidgets::Part::Count;
 	Check(snapshot.nodes.size() == 6, "hidden branches and template containers are excluded");
 	Check(UiText::Describe(snapshot).body == "Akara" && UiText::Describe(snapshot).option == "Hablar", "native tree yields NPC title and selected row");
 	snapshot = NativeUi::Snapshot(panel.Address(), button.Address());
@@ -252,6 +262,11 @@ int main() {
 	Check(NativeUi::GridItemPresence(grid.Address()) == NativeUi::ItemPresence::Occupied
 		&& queriedWidget == grid.Address() && queriedCell.x == 2 && queriedCell.y == 3, "grid lookup passes the native owner widget and selected coordinates");
 	Check(NativeUi::GridItem(grid.Address()) == 123, "the grid names the item on the selected cell");
+	unverified = NativeWidgets::Part::Grids;
+	Check(NativeUi::GridItemPresence(grid.Address()) == NativeUi::ItemPresence::Unknown && NativeUi::GridItem(grid.Address()) == 0
+		&& NativeUi::GridSize(grid.Address()).x < 0 && !NativeUi::GridItemAt(grid.Address(), {9, 0}).known && NativeUi::Visible(grid.Address()),
+		"a grid whose code changed is unknown, not empty, and the tree stays");
+	unverified = NativeWidgets::Part::Count;
 	Check(NativeUi::EquipmentItem(grid.Address()) == 0, "and a grid is not an equipment slot");
 	Check(NativeUi::GridSize(grid.Address()).x == 10 && NativeUi::GridSize(grid.Address()).y == 4, "the grid reports its size in cells");
 	Check(NativeUi::GridItemAt(grid.Address(), {9, 0}).known && queriedCell.x == 9 && queriedCell.y == 0, "any cell of the grid can be looked up for the census");
@@ -295,6 +310,11 @@ int main() {
 	tabs.Put<int32_t>(0x544, 0);
 	Check(NativeUi::SelectedTabText(tabs.Address()) == "Comp.", "tab activation index differs from the FocusableWidget hover index");
 	Check(NativeUi::FocusedTabText(tabs.Address()) == "Personal", "the highlighted tab is read from the hover index");
+	unverified = NativeWidgets::Part::Tabs;
+	Check(NativeUi::SelectedTabText(tabs.Address()).empty() && NativeUi::SelectedTab(tabs.Address()) == -1
+		&& NativeUi::AdjacentTab(shopTabs.Address(), 1) == -1 && NativeUi::Classify(tabs.Address()).kind == UiText::Kind::Tabs,
+		"tabs whose code changed are not read, and stay tabs");
+	unverified = NativeWidgets::Part::Count;
 	tabs.Put<int32_t>(0x544, 7);
 	Check(NativeUi::FocusedTabText(tabs.Address()).empty(), "a hover index with no label reads nothing");
 	tabs.Put<int32_t>(0x544, 0);
@@ -342,6 +362,10 @@ int main() {
 	Check(NativeUi::EquipmentItemPresence(slot.Address()) == NativeUi::ItemPresence::Occupied
 		&& queriedWidget == slot.Address(), "equipment query uses its own native owner and getter");
 	Check(NativeUi::EquipmentItem(slot.Address()) == 123, "an equipment slot names the item it holds");
+	unverified = NativeWidgets::Part::Slots;
+	Check(NativeUi::EquipmentItemPresence(slot.Address()) == NativeUi::ItemPresence::Unknown && NativeUi::EquipmentItem(slot.Address()) == 0
+		&& NativeUi::EquipmentLocation(slot.Address()) == 0, "a worn slot whose code changed is unknown");
+	unverified = NativeWidgets::Part::Count;
 	cellItem = 0;
 	Check(NativeUi::EquipmentItemPresence(slot.Address()) == NativeUi::ItemPresence::Empty, "native equipment lookup confirms an empty slot");
 	itemQueryFault = true;

@@ -61,6 +61,8 @@ bool Initialize(const D2RL::PluginContext* context) {
 	return g_verified;
 }
 
+bool Available() { return g_verified; }
+
 Kind Of(uintptr_t widget) {
 	if (!g_verified || !widget) return Kind::None;
 	const auto name = NativeUi::Classify(widget).name;

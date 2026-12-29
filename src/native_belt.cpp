@@ -17,7 +17,6 @@ constexpr GroundItemLayout::Evidence Checks[] = {
 	{SelectionMode, 192, 0xF792A07C71DF5D43ULL},
 	{ControllerMode, 41, 0x290F3F607678EB67ULL},
 };
-uintptr_t g_checkedBase = 0;
 bool g_available = false;
 
 std::optional<uintptr_t> Query(uintptr_t base, uintptr_t widget, int column) noexcept {
@@ -28,13 +27,13 @@ std::optional<uintptr_t> Query(uintptr_t base, uintptr_t widget, int column) noe
 	} __except (EXCEPTION_EXECUTE_HANDLER) { return std::nullopt; }
 }
 }
+bool Initialize(const D2RL::PluginContext* context) {
+	g_available = context && LayoutCheck::Verify(context, context->exeBase, Checks, "belt", "automatic inventory potion unavailable");
+	return g_available;
+}
 std::optional<uintptr_t> AutomaticItem(const D2RL::PluginContext* context, uintptr_t widget, int column) {
 	if (!context || !context->exeBase || column < 0 || column >= Columns
 		|| NativeUi::Classify(widget).name != "BeltWidget" || !NativeUi::Visible(widget)) return std::nullopt;
-	if (g_checkedBase != context->exeBase) {
-		g_checkedBase = context->exeBase;
-		g_available = LayoutCheck::Verify(context, context->exeBase, Checks, "belt", "automatic inventory potion unavailable");
-	}
 	return g_available ? Query(context->exeBase, widget, column) : std::nullopt;
 }
 }

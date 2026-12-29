@@ -5,12 +5,10 @@
 // A diagnostic that dumps the raw bytes of the focused native widget, so an
 // offset can be derived from live evidence instead of guessed.
 //
-// The SDK exposes no widget state at all (WidgetService offers only rect,
-// visible, enabled and dispatch), so the values the reader is missing --
-// whether a checkbox is checked, which row a dropdown has selected, the text
-// typed into a field -- have to come from the widget object itself. Finding
-// where they live means comparing the same widget in two states and looking
-// for what changed, which is what this prints.
+// The SDK reads some state (docs/engine-facts.md), but only of a widget whose name path is
+// known. What it has no call for comes from the widget object itself. Finding where a value
+// lives means comparing the same widget in two states and looking for what changed, which
+// is what this prints.
 //
 // Dumping happens when the focused widget CHANGES, so the player can simply
 // navigate: focus a control, act on it, focus it again, and the log holds both

@@ -44,7 +44,10 @@ bool Initialize(const D2RL::PluginContext* context) {
 	g_base = context->exeBase;
 	const bool installed = context->InstallInlineHook(ProbeRva, Prefix, sizeof(Prefix), &ProbeMovement, &g_original);
 	if (installed) AsyncLog::Info(context, "[movement] Verified directional fallback probe hook installed.");
-	else AsyncLog::Warn(context, "[movement] Hook unavailable; normal movement retained.");
+	else {
+		FeatureReport::Note("movement");
+		AsyncLog::Warn(context, "[movement] Hook unavailable; normal movement retained.");
+	}
 	return installed;
 }
 

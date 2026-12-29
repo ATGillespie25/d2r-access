@@ -1,6 +1,6 @@
 #include "menu_mouse.h"
 
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "ui_canvas.h"
 
 #include <windows.h>
@@ -79,7 +79,7 @@ void Send(Button button, bool down) {
 			if (!down) g_down[static_cast<size_t>(button)] = false;
 			return;
 		}
-		if (NativeSkillNavigation::DispatchMouseButton(window, button == Button::Right, down, g_directPoint))
+		if (NativePointer::DispatchMouseButton(window, button == Button::Right, down, g_directPoint))
 			g_down[static_cast<size_t>(button)] = down;
 		else if (!down)
 			g_down[static_cast<size_t>(button)] = false;
@@ -96,7 +96,7 @@ void Send(Button button, bool down) {
 void Wheel(int notches) {
 	if (g_direct) {
 		if (Foreground() && g_directWindow && IsWindow(g_directWindow))
-			(void)NativeSkillNavigation::DispatchMouseWheel(g_directWindow, notches, g_directPoint);
+			(void)NativePointer::DispatchMouseWheel(g_directWindow, notches, g_directPoint);
 		return;
 	}
 	INPUT input{};
@@ -140,7 +140,7 @@ bool Direct() { return g_direct; }
 
 bool Within(NativeUi::Cell point) {
 	const auto client = ClientSize();
-	const auto bounds = UiCanvas::Bounds({client.x, client.y}, NativeSkillNavigation::CanDispatchMouse());
+	const auto bounds = UiCanvas::Bounds({client.x, client.y}, NativePointer::CanDispatchMouse());
 	return UiCanvas::Contains(bounds, point.x, point.y);
 }
 
@@ -158,16 +158,16 @@ bool At(NativeUi::Cell point) {
 
 bool Answers(NativeUi::Cell point) {
 	POINT beside{}, back{};
-	if (!NativeSkillNavigation::PlacePointer({point.x + ProbeStep, point.y}) || !GetCursorPos(&beside)) return false;
-	if (!NativeSkillNavigation::PlacePointer(point) || !GetCursorPos(&back)) return false;
+	if (!NativePointer::PlacePointer({point.x + ProbeStep, point.y}) || !GetCursorPos(&beside)) return false;
+	if (!NativePointer::PlacePointer(point) || !GetCursorPos(&back)) return false;
 	return beside.x != back.x || beside.y != back.y;
 }
 
 void Nudge() {
 	if (g_direct) {
 		if (!Foreground() || !g_directWindow || !IsWindow(g_directWindow)) return;
-		(void)NativeSkillNavigation::DispatchMouseMove(g_directWindow, {g_directPoint.x + 2, g_directPoint.y});
-		(void)NativeSkillNavigation::DispatchMouseMove(g_directWindow, g_directPoint);
+		(void)NativePointer::DispatchMouseMove(g_directWindow, {g_directPoint.x + 2, g_directPoint.y});
+		(void)NativePointer::DispatchMouseMove(g_directWindow, g_directPoint);
 		return;
 	}
 	POINT at{};
@@ -194,17 +194,17 @@ bool Place(const NativeUi::Rect& rect) {
 	if (const auto point = Shown(rect); point && InClient(*point)) {
 		g_direct = false;
 		g_directWindow = nullptr;
-		NativeSkillNavigation::SetDirectMouseCanvas({});
-		return NativeSkillNavigation::PlacePointer(*point);
+		NativePointer::SetDirectMouseCanvas({});
+		return NativePointer::PlacePointer(*point);
 	}
-	if (!Foreground() || !NativeSkillNavigation::CanDispatchMouse()) return false;
+	if (!Foreground() || !NativePointer::CanDispatchMouse()) return false;
 	const auto client = ClientSize();
 	const auto bounds = UiCanvas::Bounds({client.x, client.y}, true);
 	const NativeUi::Cell middle{rect.x + rect.width / 2, rect.y + rect.height / 2};
 	if (!UiCanvas::Contains(bounds, middle.x, middle.y)) return false;
-	NativeSkillNavigation::SetDirectMouseCanvas({bounds.width, bounds.height});
-	if (!NativeSkillNavigation::DispatchMouseMove(window, middle)) {
-		NativeSkillNavigation::SetDirectMouseCanvas({});
+	NativePointer::SetDirectMouseCanvas({bounds.width, bounds.height});
+	if (!NativePointer::DispatchMouseMove(window, middle)) {
+		NativePointer::SetDirectMouseCanvas({});
 		return false;
 	}
 	g_direct = true;
@@ -269,6 +269,6 @@ void Reset() {
 	SendKeys(g_loan.GiveBack(), false);
 	g_direct = false;
 	g_directWindow = nullptr;
-	NativeSkillNavigation::SetDirectMouseCanvas({});
+	NativePointer::SetDirectMouseCanvas({});
 }
 }

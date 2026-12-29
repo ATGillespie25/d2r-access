@@ -50,8 +50,8 @@ public:
 	// News still unsaid after this is dropped. Long enough that outside a fight, where keys come fast,
 	// the reader falls silent well before it: only a readout of a minute unbroken could use it up.
 	static constexpr uint64_t NewsExpiryMs = 60000;
-	// Cut off sooner than this after it was handed over, a phrase had not begun: a screen reader needs
-	// about that long to start (ScreenReader's SpeakingGraceMs).
+	// Cut off sooner than this after it was handed over, a phrase had not begun. A guess at how long
+	// a screen reader needs to start.
 	static constexpr uint64_t BegunMs = 250;
 	// A reader that tells when it stops, yet still talks this long after even a slow voice would have
 	// finished, is saying something of its own; news stops waiting for it.

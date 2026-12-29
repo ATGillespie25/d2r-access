@@ -1,9 +1,11 @@
 # Native in-game text adapter
 
-Implementation date: 2026-09-15. Target: D2R 3.3.93787, D2RCore 1.2.1-beta.
-This is a read-only adapter; no inline hooks or additional runtime libraries.
-Validated in play: testers finished Acts I to V with it (2026-11-01). Synthetic native-object and
-service tests validate memory guards, classification, speech policy and lifecycle.
+Written 2026-09-15 for D2R 3.3.93787 and D2RCore 1.2.1-beta, and since read again in the code of
+3.4.95041 under loader 1.4.1-beta (2026-12-29): every address below is still the function named,
+though several of the functions changed inside. This is a read-only adapter; no inline hooks or
+additional runtime libraries. Validated in play: testers finished Acts I to V with it (2026-11-01).
+Synthetic native-object and service tests validate memory guards, classification, speech policy and
+lifecycle.
 
 ## Evidence
 
@@ -31,10 +33,30 @@ this document preserves the conclusions needed to maintain the adapter.
 | Notification delivery identity | `0x84DC80`, `0x84D0B0`, `0x850060` | The stock new-entry handler asks list vtable `+0xC8` for the count, then `0x84D0B0(list, count - 1)` for the latest message. Source 1 uses a 19-slot ring (18 usable), entry stride `0x2E8`. Its first engine string is the message body; appending advances the entry address even for identical text |
 | Managed panels | `0x89F760` | Additional panel pointer/count vectors at manager `+0x88/+0x90` and `+0xA0/+0xA8`, alongside root children |
 
-`native_widgets.cpp` enables extended traversal only when the resolved FindChild
-and SetText RVAs match and FindChild's child-vector instructions match at `+0x95`:
-`48 8B 5F 58 48 8B 47 60 48 8D 2C C3`. These are build checks, not signatures for
-searching another version. A changed layout disables the new reader and logs why.
+**What checks them.** `src/widget_layout.h` holds a whole-function fingerprint for the functions the
+offsets rest on, and `NativeWidgets::Initialize` checks them. The loader must also resolve FindPanel,
+FindChild and SetText to the game's own functions. What fails turns off its own part and no more:
+
+| Table | Off when it differs |
+|---|---|
+| Tree | everything read from the widget tree: menus, in-game text |
+| Text, Captions, Legends, Links | the words of text boxes; of buttons; of an icon button's legend; of text with links |
+| Focus | which control the game has in focus |
+| Rects | the place a control has on the screen, read from the widget |
+| Tabs, Grids, Slots, Rows | tab strips; the inventory's and the stash's cells; worn items, belt and stash stacks; the rows of a list |
+| Notices | telling a notice given twice from one that stays |
+| Tooltips | the tooltip hook |
+
+The log's `[text] Verified the widget tree and 12 of 12 parts of it.` means all hold. The toggle's
+(`0x882D40`) and the text input's (`0x889EC0`) getters are reached through the widget's own vtable, so
+`native_ui.cpp` compares the instruction that names the offset at each read instead.
+
+Read again in 3.4.95041 and used as evidence beside the rows above: `0x876160` compares a widget with the
+focus manager's `+0x190`; `0x8562A0` copies the rectangle at `+0x70`; `0x86EFB0` lays out the text box at a
+button's `+0x818`; `0x875CB0` registers the legend at `+0x310`; `0x878D30` and `0x878CA0` read a tab strip's
+`+0x16C4`, `+0x558` and `+0x1788`; `0x2A89C0`, `0x2C5FA0` and `0x2C49F0` a grid's `+0x544`, `+0x628` and item getter;
+`0x2CA060` a worn slot's `+0x5D8`; `0x2CF990` a stash stack's `+0x618`; `0x227440` takes a belt slot from the cell's x;
+`0x885AC0` keeps a list's rows at `+0xD8`.
 
 ## Shared reading pipeline
 
@@ -137,9 +159,8 @@ The user subsequently confirmed the first warning at 10:04:54 but reported that
 further G presses stayed silent. The log contains new `ChatEntryPushed` events at
 10:04:56 and later, while content deduplication suppressed speech until the old
 warning disappeared. `native_widgets.cpp` now reads the latest native delivery
-using the stock count/entry accessors, under SEH. It requires the existing build
-checks, count-vtable target `0x84CC70`, and entry prologue at `0x84D0B0`:
-`48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57`. Counts outside 1–18 fail closed.
+using the stock count/entry accessors, under SEH. It requires the Notices fingerprints
+and the count-vtable target `0x84CC70`. Counts outside 1–18 fail closed.
 Native strings still use guarded copies, and only bodies matching currently
 visible text can rearm speech. If metadata is unavailable or a custom formatted
 body does not match, ordinary visible-text change detection remains available.
@@ -204,8 +225,8 @@ before falling back to `ControlState`. Confirmed live by the user, 2026-10-31.
 
 The user, in the main menu's Videos list (`CinematicsModal`): "Ver vídeos clásicos" said no state,
 and videos not unlocked yet did not say so. A cataloged panel took a checkbox's state from
-`Settings.json` only (`ControlState`), which has no key for `LegacyCheckbox`, and marked a control
-unavailable only by `DisabledWhenRules`. Now, in `focus_tracker.cpp` `Announce`:
+`Settings.json` only (`ControlState`), which has no key for `LegacyCheckbox`, and never asked the game
+whether a control was disabled. Now, in `focus_tracker.cpp` `Announce`:
 - A `ToggleButtonWidget` with no tracked state reads the widget (`NativeUi::Toggled`, the getter
   at +0xB88 the native fallback already used) and says checked or unchecked; while it stays focused
   a change is said alone (`[focus] <id> -> "<state>"`).
@@ -220,8 +241,7 @@ game draws) and dropdowns (`NativeUi::DropdownText`), on arrival and one update 
 message (`[value] <id> -> "<state>" (widget, ...)`). Each reader checks the widget's class and its
 build check, so anything unreadable falls back to `ControlState` (`Settings.json` plus the last
 left/right), logged `(settings, ...)`. A dropdown's change keeps the popup's row, which is exact;
-sliders keep their handle's position. `ControlState` is still updated, since `DisabledWhenRules`
-read it. **Unverified live** in the Options panels.
+sliders keep their handle's position. `ControlState` is still updated, as the fallback. **Unverified live** in the Options panels.
 
 **Locked videos, a dropdown's rows, the values' names (2026-11-01, the user's test).**
 - A locked video is an *enabled* widget: the +0x50 flag stayed 1. A one-off comparison of the

@@ -2,7 +2,7 @@
 
 #include "async_log.h"
 #include "native_memory.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "screen_reader.h"
@@ -81,8 +81,8 @@ void TrackChatPanel(const D2RL::PluginContext* context, NativeUi::Focus& focus) 
 void Tick(const D2RL::PluginContext* context) {
 	NativeUi::Focus focus = NativeUi::CurrentFocus();
 	uintptr_t owner = 0;
-	if (const uintptr_t editor = NativeSkillNavigation::ActiveTextInput(focus.panel)) focus.widget = editor;
-	else if (const uintptr_t any = NativeSkillNavigation::AnyActiveTextInput(owner)) focus = {owner, any};
+	if (const uintptr_t editor = NativePointer::ActiveTextInput(focus.panel)) focus.widget = editor;
+	else if (const uintptr_t any = NativePointer::AnyActiveTextInput(owner)) focus = {owner, any};
 	TrackChatPanel(context, focus);
 	if (focus.widget != g_widget && g_chat) {
 		AsyncLog::InfoF(context, "[field] chat closed panel_shown=%d", g_chatShown ? 1 : 0);

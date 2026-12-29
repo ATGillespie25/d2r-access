@@ -19,18 +19,12 @@
 
 namespace D2RAccess::WidgetValues {
 namespace {
-using FocusIndicator::Describe;
-
 // Value controls declare no children in their layout, but the engine creates
 // some at runtime. Measured 2026-09-14: a SettingsSliderWidget owns a child
 // "Indicator" (the handle) whose x runs from the slider's left edge (0%) to
 // slider.width - indicator.width (100%): Music at 187/417 = 45%, the advanced
 // volumes at 417/417 = 100%. Toggles exposed no child.
 constexpr const char* SliderIndicatorChild = "Indicator";
-
-// Still probed once per control on its first update message, for the types
-// whose state is not readable yet (toggles, dropdowns).
-constexpr const char* ValueChildProbes[] = { "Indicator", "Handle", "Knob", "ValueText", "Value", "Text", "Label", "Toggle", "Checkbox", "Icon", "Image", "Selected", "Current", "Option", "Item", "List" };
 
 constexpr const char* CarouselWidgetType  = "CarouselWidget";
 
@@ -87,28 +81,6 @@ std::string ValueText(const Generated::WidgetEntry& widget, std::string_view raw
 	}
 	const std::string localized = Localization::Text(raw);
 	return localized.empty() ? std::string(raw) : localized;
-}
-
-void ProbeValueChildren(const D2RL::PluginContext* context, const Generated::PanelWidgets& catalog, const Generated::WidgetEntry& widget) {
-	static std::vector<std::string> probed;
-	const std::string               id = std::string(catalog.panel) + "/" + widget.name;
-	if (std::find(probed.begin(), probed.end(), id) != probed.end()) {
-		return;
-	}
-	probed.push_back(id);
-
-	std::vector<Widgets::Step> steps = Steps(widget);
-	const Widgets::Step        root { nullptr, catalog.rootAnchorX, catalog.rootAnchorY };
-	const auto                 own = Widgets::AbsoluteRect(catalog.panel, root, steps);
-	D2RAccess::AsyncLog::InfoF(context, "[probe] %s (%s) rect %s", id.c_str(), widget.type, Describe(own).c_str());
-	for (const char* child : ValueChildProbes) {
-		steps.push_back({ child, 0.0f, 0.0f });
-		const auto rect = Widgets::AbsoluteRect(catalog.panel, root, steps);
-		steps.pop_back();
-		if (rect) {
-			D2RAccess::AsyncLog::InfoF(context, "[probe]   child '%s' at %s", child, Describe(rect).c_str());
-		}
-	}
 }
 
 uintptr_t LiveWidget(uintptr_t nativeWidget) {

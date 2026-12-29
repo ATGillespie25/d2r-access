@@ -1,7 +1,7 @@
 #include "skill_navigation.h"
 #include "skill_grid.h"
 #include "input_direction.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "progression_text.h"
@@ -25,20 +25,20 @@ std::vector<SkillGrid::Node> Nodes(uintptr_t panel) {
 		const auto name = NativeWidgets::ReadName(container);
 		NativeUi::Cell cell;
 		if (name == "SkillButtonContainer") cell = ProgressionText::SkillCell(NativeWidgets::ReadName(button));
-		else if (name == "CommonSkillsContainer" || name == "ItemSkillsContainer") cell = NativeSkillNavigation::Position(button);
+		else if (name == "CommonSkillsContainer" || name == "ItemSkillsContainer") cell = NativePointer::Position(button);
 		else continue;
 		if (cell.x >= 0 && cell.y >= 0) result.push_back({button, cell.x, cell.y});
 	}
 	return result;
 }
 void Reset() {
-	NativeSkillNavigation::HoldCursor(false);
+	NativePointer::HoldCursor(false);
 	g_panel = g_selected = 0;
 	g_gesture = false;
 }
 void SetEnabled(bool enabled) { g_enabled = enabled; }
 void Tick(const D2RL::PluginContext* context) {
-	if (!g_enabled || !NativeSkillNavigation::Available()) { Reset(); return; }
+	if (!g_enabled || !NativePointer::Available()) { Reset(); return; }
 	const auto panel = NativeWidgets::FindPanel("SkillsTreePanel");
 	const auto focus = NativeUi::CurrentFocus();
 	if (!panel || !NativeUi::Visible(panel) || focus.panel != panel) { Reset(); return; }
@@ -52,7 +52,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!contains(g_selected)) g_selected = contains(focus.widget) ? focus.widget : 0;
 	if (!input.held) {
 		g_gesture = false;
-		NativeSkillNavigation::HoldCursor(false);
+		NativePointer::HoldCursor(false);
 		if (contains(focus.widget)) g_selected = focus.widget;
 		return;
 	}
@@ -61,8 +61,8 @@ void Tick(const D2RL::PluginContext* context) {
 	if (input.pressed && !g_gesture) {
 		const auto next = SkillGrid::Move(nodes, g_selected, input.x, input.y);
 		if (next) {
-			NativeSkillNavigation::HoldCursor(true);
-			if (NativeSkillNavigation::Select({panel, next})) {
+			NativePointer::HoldCursor(true);
+			if (NativePointer::Select({panel, next})) {
 				g_selected = next;
 				g_gesture = true;
 				AsyncLog::InfoF(context, "[skill-grid] Selected %s", NativeWidgets::ReadName(next).c_str());
@@ -72,7 +72,7 @@ void Tick(const D2RL::PluginContext* context) {
 			}
 		}
 	}
-	NativeSkillNavigation::HoldCursor(g_gesture);
+	NativePointer::HoldCursor(g_gesture);
 }
 
 // For the keyboard's settings list (settings_list.h): the switch as it stands,

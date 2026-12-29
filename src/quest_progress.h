@@ -10,9 +10,9 @@
 
 namespace D2RAccess::QuestProgress {
 
-// Policy timings: allow the game's deferred text writes to settle, and collect
-// one burst of quest UI events into one announcement. No native offsets.
+// How long the quest log takes to fill the pane its quests share (MEASURED: about 150 ms with the pad).
 inline constexpr uint64_t SettleMs = 150;
+// Policy: collect one burst of quest UI events into one announcement.
 inline constexpr uint64_t AlertDelayMs = 800;
 inline constexpr uint64_t DuplicateWindowMs = 1000;
 inline constexpr uint64_t PacketWindowMs = 500; // Allow a packet burst to finish before selecting one quest row.

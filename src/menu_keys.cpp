@@ -136,6 +136,17 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 }
 
 bool Down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
+bool WentDown(bool arrowsOnly) {
+	static struct { int key; bool arrow; bool down = false; } keys[] = {{VK_UP, true}, {VK_DOWN, true}, {VK_LEFT, true}, {VK_RIGHT, true},
+		{VK_PRIOR, false}, {VK_NEXT, false}, {VK_HOME, false}, {VK_END, false}, {VK_TAB, false}};
+	bool any = false;
+	for (auto& key : keys) {
+		const bool down = Down(key.key);
+		any = any || (down && !key.down && (key.arrow || !arrowsOnly));
+		key.down = down;
+	}
+	return any && !Down(VK_MENU); // Alt+Tab is Windows'
+}
 bool Foreground() {
 	DWORD process = 0;
 	GetWindowThreadProcessId(GetForegroundWindow(), &process);

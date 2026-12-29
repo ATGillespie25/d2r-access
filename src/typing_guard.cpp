@@ -3,7 +3,7 @@
 #include "async_log.h"
 #include "key_bindings.h"
 #include "keyboard_menu.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "panel_state.h"
 #include "text_field.h"
 
@@ -22,7 +22,7 @@ Signs Read() {
 	const auto& open = PanelState::OpenPanels();
 	const auto chat = TextField::ReadChat();
 	return {std::find(open.begin(), open.end(), TextField::ChatPanel) != open.end(), chat.panel != 0, chat.box != 0,
-		NativeSkillNavigation::TextEditing()};
+		NativePointer::TextEditing()};
 }
 }
 

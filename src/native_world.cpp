@@ -46,11 +46,10 @@ uintptr_t g_indexFunction = 0, g_playerFunction = 0;
 // cell. Not in Checks: a build where it differs loses the clearing of left
 // markers, not the terrain.
 constexpr uintptr_t ClearCellRva = 0x366130;
-constexpr size_t ClearCellSize = 141;
-constexpr uint64_t ClearCellHash = 0x273A215C091C1A9DULL;
 uintptr_t g_clearCell = 0;
 
 struct Evidence { uintptr_t rva; size_t size; uint64_t hash; };
+constexpr Evidence ClearCellChecks[] = {{ClearCellRva, 141, 0x273A215C091C1A9DULL}};
 // FNV-1a of complete recovered accessors/readers. Verify before consuming their
 // layout: a new executable must fail quiet until its structures are rechecked.
 constexpr Evidence Checks[] = {
@@ -191,10 +190,8 @@ bool Initialize(const D2RL::PluginContext* context) {
 	if (target < base || target >= end) return false;
 	g_indexFunction = index;
 	g_playerFunction = player;
-	std::array<uint8_t, ClearCellSize> reset{};
-	if (NativeMemory::Copy(base + ClearCellRva, reset.data(), reset.size()) && LayoutCheck::Hash(reset) == ClearCellHash)
+	if (LayoutCheck::Verify(context, base, ClearCellChecks, "left-markers", "markers a unit leaves behind are not taken off"))
 		g_clearCell = base + ClearCellRva;
-	else AsyncLog::Warn(context, "[world] The game's single-cell reset is not the one read; markers a unit leaves behind are not taken off.");
 	AsyncLog::Info(context, "[world] Verified live room collision reader; no map generation required.");
 	return true;
 }

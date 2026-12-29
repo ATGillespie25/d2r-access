@@ -4,7 +4,7 @@
 #include "native_ground_items.h"
 #include "native_skill_bar.h"
 #include "native_skill_hotkeys.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "radar_config.h"
 #include "screen_reader.h"
 #include "skill_hotkey.h"
@@ -51,7 +51,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		g_tracker.Reset();
 	}
 	if (events.empty() || !g_enabled || uiOwnsSpeech || !KeyboardService::Playing() || KeyboardService::SettingsOpen()
-		|| NativeSkillNavigation::TextEditing().value_or(false)) return;
+		|| NativePointer::TextEditing().value_or(false)) return;
 	for (const auto& event : events) {
 		// The cast is its own answer. The tracker must not hear of it, or selecting that skill next is silent.
 		if (event.quickCast && !g_quickCastNames) {

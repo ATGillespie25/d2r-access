@@ -2,7 +2,7 @@
 #include <D2RLPlugin/api.h>
 #include "native_ui.h"
 
-namespace D2RAccess::NativeSkillNavigation {
+namespace D2RAccess::NativePointer {
 bool Initialize(const D2RL::PluginContext* context);
 bool Available();
 // UI thread: move the real cursor to the native focus rectangle, then select.

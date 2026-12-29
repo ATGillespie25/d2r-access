@@ -83,6 +83,7 @@ add_library(d2r-access SHARED
 	src/native_wall_slide.cpp
 	src/game_text_reader.cpp
 	src/input_direction.cpp
+	src/feature_report.cpp
 	src/modal_reader.cpp
 	src/credits_reader.cpp
 	src/interaction_reader.cpp
@@ -173,7 +174,7 @@ add_library(d2r-access SHARED
 	src/message_hold.cpp
 	src/widget_probe.cpp
 	src/native_focus.cpp
-	src/native_skill_navigation.cpp
+	src/native_pointer.cpp
 	src/native_cursor_gesture.cpp
 	src/skill_grid.cpp
 	src/skill_navigation.cpp
@@ -673,6 +674,12 @@ if(BUILD_TESTING)
 	d2r_test(native-ui-tests tests/native_ui_tests.cpp src/native_ui.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/localization.cpp src/quest_log.cpp)
 	target_link_libraries(native-ui-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-ui COMMAND native-ui-tests)
+	d2r_test(layout-check-tests tests/layout_check_tests.cpp src/native_memory.cpp)
+	target_link_libraries(layout-check-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_test(NAME layout-check COMMAND layout-check-tests)
+	d2r_test(feature-report-tests tests/feature_report_tests.cpp src/feature_report.cpp src/speech_strings.cpp)
+	target_compile_definitions(feature-report-tests PRIVATE D2R_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
+	add_test(NAME feature-report COMMAND feature-report-tests)
 	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/game_session.cpp src/async_log.cpp src/game_text_reader.cpp src/covered_message.cpp src/dialogue_voice.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
 	target_link_libraries(game-text-reader-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME game-text-reader COMMAND game-text-reader-tests)

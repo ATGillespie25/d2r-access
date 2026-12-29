@@ -102,6 +102,15 @@ relative call/jump operands because the loader can redirect them. A detour is
 allowed only for an entry explicitly marked as a function the reader calls;
 code whose instructions justify a field offset must still match. Failure
 disables the affected reader rather than guessing a replacement offset.
+`VerifyAny` does the same for a function that lives in the loader's own code. The
+widget tree's checks are in `widget_layout.h`, in parts that fail one by one.
+
+Each check has a tag, its prefix in the log. A failed check or a refused hook
+gives its tag to `FeatureReport::Note`; when every service has registered,
+`plugin.cpp` turns the tags into one phrase by features (`feature_report.cpp`),
+which the title screen says once behind the version. The log has
+`[features] Every check passed; nothing is off.` or the tags and the phrase. A new
+tag needs an entry in that table, or `feature-report-tests` fails.
 
 For offline RE, use workspace `re/D2R_image.exe` or `D2R.image.bin`: file offsets
 equal live RVAs. `tools/image_xref.py` in the **workspace parent of the checkout**

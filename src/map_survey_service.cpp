@@ -810,10 +810,9 @@ bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_context   = context;
 	g_supported = NativeWorld::Initialize(context) && NativeEntities::Initialize(context);
-	if (!g_supported) return false;
 	// The level-area reader and the level bearings walk the act's DRLG
 	// structures; a failed check switches them off and room memory keys on the layout alone.
-	NativeDrlg::SetAvailable(LayoutCheck::Verify(context, context->exeBase, DrlgLayout::Checks, "rooms",
+	NativeDrlg::SetAvailable(g_supported && LayoutCheck::Verify(context, context->exeBase, DrlgLayout::Checks, "rooms",
 		"level areas and level bearings are off; room memory falls back to the room layout alone"));
 
 	if (!GameSession::Available()) return false;
@@ -836,11 +835,16 @@ bool Register(const D2RL::PluginContext* context) {
 			}
 		}
 	}
-	return true;
+	return g_supported;
 }
 
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
-	if (!g_supported) return;
+	if (!g_supported) {
+		// The keys and the stick are still answered.
+		PollStick();
+		if (g_request.exchange(Request::None) != Request::None && RadarUi::InPlay()) ScreenReader::Speak(Strings::Current().unavailable, true);
+		return;
+	}
 	ApplyMode();
 
 	if (g_reachToggle.exchange(false)) {

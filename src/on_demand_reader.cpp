@@ -71,6 +71,8 @@ KeyLines g_keyLines;
 std::string g_compareOwner;
 size_t g_compareAt = 0;
 
+const char* NoDetail() { return NativeTooltips::Available() ? Strings::Current().detailNone : Strings::Current().unavailable; }
+
 // A push up on the right stick, claimed only while a panel is open so the
 // level scanner keeps the stick during play.
 bool ReadDetail(const D2RL::PluginContext* context, NativeUi::Focus focus) {
@@ -85,7 +87,7 @@ bool ReadDetail(const D2RL::PluginContext* context, NativeUi::Focus focus) {
 bool ReadAside(const D2RL::PluginContext* context, NativeUi::Focus focus) {
 	if (!focus.panel || !g_asideWidget || focus.widget != g_asideWidget
 		|| !InputDirection::TakeRightStickPushIf(InputDirection::StickPush::Right, "aside")) return false;
-	const std::string& text = g_aside.empty() ? Strings::Current().detailNone : g_aside;
+	const std::string& text = g_aside.empty() ? NoDetail() : g_aside;
 	D2RAccess::AsyncLog::InfoF(context, "[aside] -> \"%s\"", text.c_str());
 	ScreenReader::Speak(text, true);
 	return true;
@@ -93,6 +95,11 @@ bool ReadAside(const D2RL::PluginContext* context, NativeUi::Focus focus) {
 
 bool ReadLines(const D2RL::PluginContext* context, NativeUi::Focus focus) {
 	using InputDirection::StickPush;
+	if (InputDirection::LineStepPending() && focus.panel && !NativeTooltips::Available() && InventoryPlace::IsInventory(NativeUi::Classify(focus.widget).kind)
+		&& InputDirection::TakeRightStickPushIf(InputDirection::PeekRightStickPush(), "line")) {
+		ScreenReader::Speak(NoDetail(), true);
+		return true;
+	}
 	if (!InputDirection::LineStepPending() || !focus.panel || g_keyLines.lines.empty()
 		|| g_keyLines.owner != LinesOwner(focus.widget, NativeUi::FocusSelection(focus.widget))) return false;
 	const auto push = InputDirection::PeekRightStickPush();
@@ -150,7 +157,7 @@ bool ReadSkillLines(const D2RL::PluginContext* context, NativeUi::Focus focus, u
 	}
 	if (!focus.panel || !g_skillLinesWidget || focus.widget != g_skillLinesWidget
 		|| !InputDirection::TakeRightStickPushIf(StickPush::Left, "lines")) return false;
-	if (g_skillLines.empty()) { ScreenReader::Speak(Strings::Current().detailNone, true); return true; }
+	if (g_skillLines.empty()) { ScreenReader::Speak(NoDetail(), true); return true; }
 	g_lineReader = {focus.widget, g_skillLines, 0};
 	(void)InputDirection::TakeFacePress(InputDirection::FaceButton::B); // an old press is not a new one
 	PadFilter::HoldB(now);
@@ -203,7 +210,7 @@ bool ReadCompare(const D2RL::PluginContext* context, NativeUi::Focus focus, uint
 			g_keyLines.at = 0;
 		}
 	}
-	if (text.empty()) text = Strings::Current().detailNone;
+	if (text.empty()) text = NoDetail();
 	D2RAccess::AsyncLog::InfoF(context, "[compare] %s -> \"%s\"", what, text.c_str());
 	ScreenReader::Speak(text, true);
 	return true;
@@ -211,7 +218,7 @@ bool ReadCompare(const D2RL::PluginContext* context, NativeUi::Focus focus, uint
 }
 
 void SpeakDetail(const D2RL::PluginContext* context) {
-	const std::string& text = g_detail.empty() ? Strings::Current().detailNone : g_detail;
+	const std::string& text = g_detail.empty() ? NoDetail() : g_detail;
 	D2RAccess::AsyncLog::InfoF(context, "[detail] %s -> \"%s\"", g_detailFor.c_str(), text.c_str());
 	ScreenReader::Speak(text, true);
 }

@@ -1,7 +1,7 @@
 #include "menu_navigation.h"
 #include "native_memory.h"
 #include "input_direction.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "radar_config.h"
@@ -55,7 +55,7 @@ namespace D2RAccess::PadTyping {
 void Tick(const D2RL::PluginContext*, NativeUi::Focus, std::optional<bool>, uint64_t) {}
 void Reset() {}
 }
-namespace D2RAccess::NativeSkillNavigation {
+namespace D2RAccess::NativePointer {
 bool Available() { return available; }
 void HoldCursor(bool hold) { cursorHeld = hold; }
 std::optional<NativeUi::Rect> FocusRect(uintptr_t widget) {

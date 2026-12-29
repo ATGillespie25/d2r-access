@@ -6,6 +6,7 @@
 
 #include "code_dump.h"
 #include "core_slots.h"
+#include "feature_report.h"
 #include "focus_tracker.h"
 #include "game_session.h"
 #include "tutorial_offer.h"
@@ -29,6 +30,7 @@
 #include "multiplayer_reader.h"
 #include "menu_navigation.h"
 #include "native_widgets.h"
+#include "native_belt.h"
 #include "native_cairn.h"
 #include "native_memory.h"
 #include "native_pad_approach.h"
@@ -44,7 +46,7 @@
 #include "native_quest_flags.h"
 #include "native_tooltips.h"
 #include "map_survey_service.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "pad_filter.h"
 #include "skill_navigation.h"
 #include "skill_bar_service.h"
@@ -391,6 +393,25 @@ auto TraceCommand(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command
 	return D2RL::ConsoleCommandResult::Handled;
 }
 
+// Said behind the title's announcement, which the game's own window read would cut off here: the release, so a
+// tester knows which build they run (CMake: D2R_ACCESS_RELEASE), and what a failed check switched off.
+void AnnounceAtTitle(const D2RL::PluginContext* context) {
+	const auto& strings = D2RAccess::Strings::Current();
+	const auto failed = D2RAccess::FeatureReport::Noted();
+	std::string tags;
+	for (const auto& tag : failed) {
+		if (!tags.empty()) tags += ", ";
+		tags += tag;
+		if (!D2RAccess::FeatureReport::Find(tag)) D2RAccess::AsyncLog::WarnF(context, "[features] %s has no feature of its own to be said as", tag.c_str());
+	}
+	const auto off = D2RAccess::FeatureReport::Phrase(strings, failed);
+	if (failed.empty()) D2RAccess::AsyncLog::Info(context, "[features] Every check passed; nothing is off.");
+	else D2RAccess::AsyncLog::WarnF(context, "[features] Failed: %s -> \"%s\"", tags.c_str(), off.c_str());
+	char loaded[200]{};
+	std::snprintf(loaded, sizeof(loaded), "%s. %s", strings.pluginLoaded, *D2RAccessRelease ? D2RAccessRelease : strings.developmentBuild);
+	D2RAccess::ModalReader::SetTitleAnnouncement(loaded, off);
+}
+
 }
 
 D2RL_PLUGIN_EXPORT auto D2RLoaderGetPluginInfo() noexcept -> const D2RL::PluginInfo* {
@@ -430,13 +451,6 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	D2RAccess::ScreenReader::LogTo(context);
 	if (speaking) {
 		D2RAccess::AsyncLog::InfoF(context, "PRISM ready, backend: %s", D2RAccess::ScreenReader::BackendName());
-		// The release it is, so a tester knows which build they run (CMake: D2R_ACCESS_RELEASE).
-		const auto& strings = D2RAccess::Strings::Current();
-		char loaded[200]{};
-		std::snprintf(loaded, sizeof(loaded), "%s. %s", strings.pluginLoaded,
-			*D2RAccessRelease ? D2RAccessRelease : strings.developmentBuild);
-		// Said behind the title's announcement, which the game's own window read would cut off here.
-		D2RAccess::ModalReader::SetTitleAnnouncement(loaded);
 	} else {
 		D2RAccess::AsyncLog::ErrorF(context, "%s: %s", D2RAccess::Strings::Current().screenReaderMissing, D2RAccess::ScreenReader::LastError());
 	}
@@ -449,6 +463,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 
 	(void)D2RAccess::NativeWidgets::Initialize(context);
 	(void)D2RAccess::NativeButtons::Initialize(context);
+	(void)D2RAccess::NativeBelt::Initialize(context);
 	D2RAccess::MultiplayerReader::Initialize(context);
 	D2RAccess::MenuNavigation::Initialize(context);
 	(void)D2RAccess::NativeHover::Initialize(context);
@@ -464,7 +479,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	if (nativeHooks) {
 		if (!D2RAccess::NativeCairn::Register(context)) D2RAccess::AsyncLog::Warn(context, "[cairn] Scroll order capture unavailable.");
 		(void)D2RAccess::NativeTooltips::Initialize(context);
-		(void)D2RAccess::NativeSkillNavigation::Initialize(context);
+		(void)D2RAccess::NativePointer::Initialize(context);
 		// Not an inline hook, but it changes what the game reads, so it goes
 		// with them: the face buttons pressed with BACK kept from the game in play.
 		(void)D2RAccess::PadFilter::Install(context);
@@ -495,6 +510,8 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	if (!D2RAccess::WeaponSwapService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[weapon-swap] Weapon swap announcements unavailable.");
 	if (nativeHooks && !D2RAccess::SkillHotkeyService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[skill-hotkey] Keyboard skill announcements unavailable.");
 	if (!D2RAccess::KeyboardService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[keyboard] Keyboard play unavailable.");
+	// Every check has run by now.
+	if (speaking) AnnounceAtTitle(context);
 	if (!D2RAccess::Widgets::Initialize(context)) {
 		D2RAccess::AsyncLog::Warn(context, "Widget service unavailable; focus tracking disabled.");
 	} else if (!D2RAccess::UiThreadPump::Start(context, OnUiTick, OnUiFault)) {

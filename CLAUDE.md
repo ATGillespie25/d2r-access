@@ -104,7 +104,8 @@ Where to look, under `src/` unless noted:
 - Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `typing_guard`,
   `input_actions`, `binding_store`, `pad_*`
 - World reading: `body_state` (what the character is about), `native_world`, `native_entities`, `native_ground_items`, `radar_grid`, `terrain_service`
-- Menus and text: `game_text_reader`, `native_ui`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
+- Checks of the game's code: `layout_check`, `widget_layout`, `feature_report` (what is off, said at the title)
+- Menus and text: `game_text_reader`, `native_ui`, `native_pointer`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
   `keyboard_menu`, `menu_*`
 - Cues: `entity_cue*`, `item_audio`
 - Settings: `settings_menu`, `radar_config`, `settings_list`, `settings_store`

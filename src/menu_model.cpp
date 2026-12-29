@@ -12,7 +12,7 @@
 #include "native_class_choice.h"
 #include "native_ground_items.h"
 #include "native_skill_icons.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_value_controls.h"
 #include "native_widgets.h"
 #include "panel_state.h"
@@ -103,8 +103,8 @@ GridJump::Grid ReadGrid(uintptr_t widget) {
 // A widget of several places, by the rectangles of its first and its last.
 bool AddCells(Entry entry, GridJump::Grid grid) {
 	if (grid.width < 1 || grid.height < 1) return false;
-	const auto first = NativeSkillNavigation::RectAt(entry.widget, Selection(entry, {0, 0}, grid.height));
-	const auto last = NativeSkillNavigation::RectAt(entry.widget, Selection(entry, {grid.width - 1, grid.height - 1}, grid.height));
+	const auto first = NativePointer::RectAt(entry.widget, Selection(entry, {0, 0}, grid.height));
+	const auto last = NativePointer::RectAt(entry.widget, Selection(entry, {grid.width - 1, grid.height - 1}, grid.height));
 	if (!first || !last || (grid.width * grid.height > 1 && *first == *last) || !OnScreen(*first) || !OnScreen(*last)) return false;
 	entry.cells = true;
 	g_targets.push_back({entry.widget, ToRect(Union(*first, *last)), std::move(grid)});
@@ -125,7 +125,7 @@ std::optional<NativeUi::Rect> PlacedRect(uintptr_t widget) {
 	uintptr_t outer = NativeUi::Parent(widget);
 	for (int depth = 0; outer && depth < MaxDepth; ++depth, outer = NativeUi::Parent(outer)) {
 		for (const uintptr_t beside : NativeUi::Children(outer)) {
-			const auto focus = NativeUi::Visible(beside) ? NativeSkillNavigation::RectAt(beside, NativeUi::FocusSelection(beside)) : std::nullopt;
+			const auto focus = NativeUi::Visible(beside) ? NativePointer::RectAt(beside, NativeUi::FocusSelection(beside)) : std::nullopt;
 			const auto own = focus ? NativeUi::LocalRect(beside) : std::nullopt;
 			if (!own) continue;
 			rect->x += focus->x - own->x;
@@ -179,7 +179,7 @@ void Collect(uintptr_t widget, uintptr_t panel, uintptr_t tab, uintptr_t view, i
 		|| label;
 	if (!whole && control && type.name != "BeltWidget") {
 		// A row of a list that scrolls is a place wherever the scroll has drawn it; FrameLists sorts them out.
-		auto rect = NativeSkillNavigation::RectAt(widget, NativeUi::FocusSelection(widget));
+		auto rect = NativePointer::RectAt(widget, NativeUi::FocusSelection(widget));
 		if (const auto figure = rect ? NativeClassChoice::LegacyTarget(widget, *rect) : std::nullopt) rect = figure;
 		// A label is no stop of the game's and has no focus rectangle: its own stands for it.
 		if (label) ++g_labels;
@@ -195,7 +195,7 @@ void Collect(uintptr_t widget, uintptr_t panel, uintptr_t tab, uintptr_t view, i
 				int left = rect->x + rect->width;
 				for (const uintptr_t child : NativeUi::Children(widget)) {
 					if (!NativeUi::Visible(child) || NativeUi::Classify(child).name != "HirelingSkillIconWidget") continue;
-					if (const auto icon = NativeSkillNavigation::RectAt(child, NativeUi::FocusSelection(child))) left = std::min(left, icon->x);
+					if (const auto icon = NativePointer::RectAt(child, NativeUi::FocusSelection(child))) left = std::min(left, icon->x);
 				}
 				if (left - rect->x >= rect->height) rect->width = left - rect->x;
 				entry.point = *rect;
@@ -448,19 +448,19 @@ const Entry* EntryOf(uintptr_t widget) {
 std::optional<NativeUi::Rect> PointerRect(const Entry& entry, const Place& place, bool holding) {
 	if (!entry.cells && entry.point.width > 0) return entry.point;
 	if (!entry.cells) {
-		const auto rect = NativeSkillNavigation::RectAt(entry.widget, NativeUi::FocusSelection(entry.widget));
+		const auto rect = NativePointer::RectAt(entry.widget, NativeUi::FocusSelection(entry.widget));
 		if (const auto figure = rect ? NativeClassChoice::LegacyTarget(entry.widget, *rect) : std::nullopt) return figure;
 		return rect;
 	}
 	const auto* target = MenuCursor::Find(g_targets, entry.widget);
 	const uint64_t selection = Selection(entry, place.anchor, target ? target->grid.height : 1);
-	const auto first = NativeSkillNavigation::RectAt(entry.widget, selection);
+	const auto first = NativePointer::RectAt(entry.widget, selection);
 	if (first && entry.belt) return BeltPoint(entry.widget, static_cast<int>(selection), *first);
 	if (!first || holding) return first;
 	const int item = target ? GridJump::ItemAt(target->grid, place.anchor) : GridJump::Empty;
 	if (item == GridJump::Empty) return first;
 	const auto& found = target->grid.items[static_cast<size_t>(item)];
-	const auto last = NativeSkillNavigation::RectAt(entry.widget, Pack({found.x + found.width - 1, found.y + found.height - 1}));
+	const auto last = NativePointer::RectAt(entry.widget, Pack({found.x + found.width - 1, found.y + found.height - 1}));
 	return last ? Union(*first, *last) : *first;
 }
 

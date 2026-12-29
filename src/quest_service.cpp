@@ -115,18 +115,12 @@ uintptr_t NativeBuilder(uint32_t row, void* output) noexcept {
 
 void InstallNative(const D2RL::PluginContext* context) {
 	if (!context || !context->exeBase) return;
-	for (const auto& check : NativeChecks) {
-		std::vector<uint8_t> bytes(check.size);
-		if (!NativeMemory::Copy(context->exeBase + check.rva, bytes.data(), bytes.size())
-			|| LayoutCheck::Hash(bytes) != check.hash) {
-			AsyncLog::Warn(context, "[quest] Native packet text unavailable: game code mismatch.");
-			return;
-		}
-	}
+	if (!LayoutCheck::Verify(context, context->exeBase, NativeChecks, "quest-text", "a quest's news is read from its journal and the game's alerts only")) return;
 	g_nativeBase.store(context->exeBase, std::memory_order_release);
 	if (!context->InstallInlineHook(BuilderRva, BuilderPrefix, sizeof(BuilderPrefix),
 		reinterpret_cast<void*>(&NativeBuilder), &g_originalBuilder)) {
 		g_nativeBase.store(0, std::memory_order_release);
+		FeatureReport::Note("quest-text");
 		AsyncLog::Warn(context, "[quest] Native packet text hook unavailable; journal and generic alerts retained.");
 		return;
 	}

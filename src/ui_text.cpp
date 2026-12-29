@@ -1,4 +1,5 @@
 #include "ui_text.h"
+#include "quest_progress.h"
 #include "speech_strings.h"
 
 #include <algorithm>
@@ -194,8 +195,7 @@ Readout Describe(const Snapshot& snapshot) {
 			if (node.name == "LongDescription") objective = Clean(node.text);
 		}
 		if (result.option.empty()) return result;
-		// Live controller navigation takes ~150 ms to repopulate the shared pane.
-		result.contentSettleMs = 150;
+		result.contentSettleMs = QuestProgress::SettleMs;
 		// Catalog names also exist for empty sockets. Only the matching live
 		// heading establishes that this quest has details (docs/quests.md).
 		// A status given with no heading at all (a quest closed in this game) is still this quest's.

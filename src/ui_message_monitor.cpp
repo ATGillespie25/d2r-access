@@ -139,34 +139,6 @@ ModalRead g_titleRead;
 // layout name only delayed that (a tester, 2026-10-23).
 constexpr std::string_view SelfReadPanels[] = { "YouDiedModal", "EndScreenPanel", "EndScreenPanelExpansion" };
 
-// Widgets whose runtime text is still being probed natively when their panel
-// opens, to learn where their class keeps it (see native_widgets.h).
-struct TextProbe {
-	const char* panel;
-	const char* path[3];
-};
-constexpr TextProbe TextProbes[] = {
-	{ "ConfirmationModal", { "Frame", "Confirm", nullptr } },
-	{ "ConfirmationModal", { "Frame", "Dismiss", nullptr } },
-	{ "DismissableModal", { "Frame", "Dismiss", nullptr } },
-};
-constexpr unsigned TextProbeDelayMs = 150;
-
-void RequestTextProbes(std::string_view panel) {
-	for (const TextProbe& probe : TextProbes) {
-		if (panel != probe.panel) {
-			continue;
-		}
-		std::vector<std::string> path;
-		for (const char* step : probe.path) {
-			if (step != nullptr) {
-				path.emplace_back(step);
-			}
-		}
-		NativeWidgets::RequestProbe(panel, path, TextProbeDelayMs);
-	}
-}
-
 // Option values are re-read from Settings.json after these, since the game
 // wrote (or reverted) them.
 constexpr const char* OptionsPanelTarget    = "OptionsPanelMessage";
@@ -283,7 +255,6 @@ void AnnouncePanel(const D2RL::SharedEvents::UiMessageEvent& event) {
 
 	if (std::strcmp(event.command, OpenPanelCommand) == 0 || exclusive) {
 		PanelState::Opened(panel);
-		RequestTextProbes(panel);
 		if (IsAnnouncedPanel(panel, exclusive, title)) {
 			if (DialogAnswer::Question(panel)) {
 				AsyncLog::InfoF(g_context, "[window] %s opens with its question", panel.c_str());

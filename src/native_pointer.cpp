@@ -1,14 +1,14 @@
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_memory.h"
 #include "native_cursor_gesture.h"
+#include "layout_check.h"
 #include "native_widgets.h"
 #include "async_log.h"
 #include <windows.h>
 #include <algorithm>
 #include <atomic>
-#include <vector>
 
-namespace D2RAccess::NativeSkillNavigation {
+namespace D2RAccess::NativePointer {
 namespace {
 // D2R 3.3.93787. Native cursor update/reset, cursor positioning, and the
 // FocusableWidget selection contract are derived in docs/controller-navigation.md.
@@ -17,14 +17,10 @@ constexpr uintptr_t CursorPositionRva = 0x14F690, SelectRva = 0x876CA0;
 constexpr uintptr_t RefreshHoverRva = 0x8676E0; // stock cursor commit 0x2346C0 calls this after positioning
 // Native window mouse event queue (0x120A2F0, identical in 1.3.0-beta and 1.3.1-beta 3.4.95041 dumps).
 constexpr uintptr_t WindowEventRva = 0x120A2F0;
-constexpr size_t WindowEventSize = 392;
-constexpr uint64_t WindowEventHash = 0x3DA43F85ADF4A221ULL;
 constexpr uint32_t MouseDownEvent = 0x0A, MouseMoveEvent = 0x0B, MouseWheelEvent = 0x0C, MouseUpEvent = 0x0E;
 // UpdateMousePos (0x14FAE0, identical in 1.3.0-beta and 1.3.1-beta 3.4.95041 dumps) clamps
 // [0x2A886F0]/[0x2A886F4] to the client rect even after 0x7F350 leaves canvas coordinates intact.
 constexpr uintptr_t MousePosUpdateRva = 0x14FAE0;
-constexpr size_t MousePosUpdateSize = 161;
-constexpr uint64_t MousePosUpdateHash = 0xC8469BCED48CB931ULL;
 constexpr uint8_t MousePosUpdatePrefix[] = {
 	0x48, 0x83, 0xEC, 0x28, 0x8B, 0x05, 0x06, 0x8C, 0x93, 0x02,
 	0x44, 0x8B, 0x05, 0x03, 0x8C, 0x93, 0x02
@@ -47,6 +43,10 @@ std::atomic<int> g_directCanvasW{0}, g_directCanvasH{0};
 // Begin-edit, what the game's own A on a focused text box calls (0x88BDC5): it makes the
 // box the active editor and opens the game's text entry panel. docs/multiplayer.md
 constexpr uintptr_t BeginEditRva = 0x88C810, IsEditingRva = 0x88B180;
+// InputTextBoxWidget's edit callback reads the active editor through a RIP-relative load.
+// Evidence: docs/multiplayer.md.
+constexpr uintptr_t EditCallbackRva = 0x88C7C0;
+constexpr size_t EditLoadEnd = 18, EditDisplacement = 14;
 constexpr size_t BeginEditStoreDisplacement = 0x31, BeginEditStoreEnd = 0x35;
 constexpr size_t FocusedWidgetOffset = 0x190; // FocusManager's focused widget (HasFocus 0x876160)
 constexpr size_t InputEnabledOffset = 0x589;  // a text box's input switch, 1 from its constructor (0x886E20)
@@ -54,13 +54,29 @@ uintptr_t g_beginEdit = 0;
 void* g_original = nullptr;
 std::atomic<bool> g_hold{false};
 
-bool Verify(uintptr_t base, uintptr_t rva, size_t size, uint64_t expected) {
-	std::vector<uint8_t> bytes(size);
-	if (!NativeMemory::Copy(base + rva, bytes.data(), bytes.size())) return false;
-	// FNV-1a of each complete function in the analyzed live image.
-	uint64_t hash = 14695981039346656037ULL;
-	for (const auto byte : bytes) hash = (hash ^ byte) * 1099511628211ULL;
-	return hash == expected;
+struct Evidence { uintptr_t rva; size_t size; uint64_t hash; };
+constexpr Evidence Checks[] = {
+	{CursorUpdateRva, 758, 0x42B29489B17C3CC5ULL},
+	{CursorResetRva, 110, 0xCD19FEB69D483348ULL},
+	{CursorPositionRva, 142, 0xE9FC8C409188BA5BULL},
+	{RefreshHoverRva, 2050, 0x820AFAD8A9E746A3ULL},
+	{SelectRva, 209, 0x7FDFB7DE02DC24A4ULL},
+};
+constexpr Evidence MouseChecks[] = {
+	{WindowEventRva, 392, 0xD442B755C17AA88EULL},
+	{MousePosUpdateRva, 161, 0xA526A48381A56E15ULL},
+};
+constexpr Evidence EditorChecks[] = {{EditCallbackRva, 70, 0xDCE157A48E967182ULL}};
+constexpr Evidence BeginEditChecks[] = {
+	{BeginEditRva, 997, 0xE8A892D6A57B9456ULL},
+	{IsEditingRva, 93, 0x7298296C487290B9ULL},
+};
+
+// The game's focus manager, 0 while where it lies is not known.
+uintptr_t FocusManager() noexcept {
+	uintptr_t manager = 0;
+	const auto panels = NativeWidgets::Verified(NativeWidgets::Part::Focus) ? NativeWidgets::PanelManager() : 0;
+	return panels && NativeMemory::Peek(panels + FocusManagerOffset, manager) ? manager : 0;
 }
 
 void UpdateCursor(uintptr_t cursor, uint64_t now) {
@@ -87,9 +103,8 @@ bool ReadRect(uintptr_t widget, Rect& rect) noexcept {
 	} __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 bool SelectNative(uintptr_t widget, const Rect& rect, uint64_t selection) noexcept {
-	uintptr_t manager = 0;
-	const auto panels = NativeWidgets::PanelManager();
-	if (!panels || !NativeMemory::Peek(panels + FocusManagerOffset, manager) || !manager) return false;
+	const uintptr_t manager = FocusManager();
+	if (!manager) return false;
 	__try {
 		const Point center{rect.x + rect.width / 2, rect.y + rect.height / 2};
 		reinterpret_cast<void(*)(Point)>(g_base + CursorPositionRva)(center);
@@ -131,8 +146,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	if (!context || !NativeWidgets::SupportsTree()) return false;
 	const auto base = context->exeBase;
 	int32_t loadXDisp = 0, loadYDisp = 0, storeXDisp = 0, storeYDisp = 0;
-	const bool mouseCodeOk = Verify(base, WindowEventRva, WindowEventSize, WindowEventHash)
-		&& Verify(base, MousePosUpdateRva, MousePosUpdateSize, MousePosUpdateHash)
+	const bool mouseCodeOk = LayoutCheck::Verify(context, base, MouseChecks, "menu-mouse", "controls outside the window stay out of reach")
 		&& NativeMemory::Peek(base + MousePosUpdateRva + MouseLoadXDisp, loadXDisp)
 		&& NativeMemory::Peek(base + MousePosUpdateRva + MouseLoadYDisp, loadYDisp)
 		&& NativeMemory::Peek(base + MousePosUpdateRva + MouseStoreXDisp, storeXDisp)
@@ -159,38 +173,26 @@ bool Initialize(const D2RL::PluginContext* context) {
 		g_mouseX = 0;
 		g_mouseY = 0;
 		g_origMousePos = nullptr;
+		FeatureReport::Note("menu-mouse");
 		AsyncLog::Warn(context, "[menu-mouse] Native window mouse dispatch/unclamping unavailable; off-window controls stay out of reach.");
 	}
-	// D2RLoader 1.4.1-beta sends one call in each of CursorUpdate (+0x1A) and RefreshHover (+0x2B)
-	// to its own D2RCore replacement of the game's 0x14E5C0 (a mode-flag test); nothing else differs
-	// (2026-12-07, live bytes against the 1.3.1 dump). Hashes are those of the shipped loader.
-	if (!Verify(base, CursorUpdateRva, 758, 0x8FACED44F48A9C99ULL)
-		|| !Verify(base, CursorResetRva, 110, 0xC61EB6D7B85C9703ULL)
-		|| !Verify(base, CursorPositionRva, 142, 0x516E55B8938F9F06ULL)
-		|| !Verify(base, RefreshHoverRva, 2050, 0x92FFBAF6AFA0AB6CULL)
-		|| !Verify(base, SelectRva, 209, 0xDBCE05A4C6AE6ED0ULL)) {
-		AsyncLog::Warn(context, "[skill-grid] Native code mismatch; cursor navigation retained.");
-		return false;
-	}
+	if (!LayoutCheck::Verify(context, base, Checks, "skill-grid", "the keyboard's menus and the pad's skill tree are off")) return false;
 	g_base = base;
-	// InputTextBoxWidget's edit callback reads the active editor through this
-	// RIP-relative load. Evidence and full-function fingerprint: docs/multiplayer.md.
-	constexpr uintptr_t EditCallbackRva = 0x88C7C0;
-	constexpr size_t EditLoadEnd = 18, EditDisplacement = 14;
 	int32_t displacement = 0;
-	if (Verify(base, EditCallbackRva, 70, 0xE6E4FE9DF7F4CE48ULL)
+	if (LayoutCheck::Verify(context, base, EditorChecks, "typing", "whether the game takes typed text is not known")
 		&& NativeMemory::Peek(base + EditCallbackRva + EditDisplacement, displacement))
 		g_activeInput = base + EditCallbackRva + EditLoadEnd + displacement;
 	// Begin-edit stores the box into the same global: it must be the one read above.
 	g_beginEdit = 0;
-	if (g_activeInput && Verify(base, BeginEditRva, 997, 0x61E9713CE040AFD3ULL) && Verify(base, IsEditingRva, 93, 0xBB13CB571829536CULL)
+	if (g_activeInput && LayoutCheck::Verify(context, base, BeginEditChecks, "begin-edit", "a text box the game does not open for typing stays shut")
 		&& NativeMemory::Peek(base + BeginEditRva + BeginEditStoreDisplacement, displacement)
 		&& base + BeginEditRva + BeginEditStoreEnd + displacement == g_activeInput)
 		g_beginEdit = base + BeginEditRva;
 	AsyncLog::InfoF(context, "[typing] Begin-edit %s.", g_beginEdit ? "verified" : "unavailable");
 	if (!context->InstallInlineHook(CursorUpdateRva, UpdatePrefix, sizeof(UpdatePrefix), reinterpret_cast<void*>(&UpdateCursor), &g_original)) {
 		g_base = 0;
-		AsyncLog::Warn(context, "[skill-grid] Cursor hook unavailable; cursor navigation retained.");
+		FeatureReport::Note("skill-grid");
+		AsyncLog::Warn(context, "[skill-grid] Cursor hook unavailable; the keyboard's menus and the pad's skill tree are off.");
 		return false;
 	}
 	AsyncLog::Info(context, "[skill-grid] Verified cursor adapter installed.");
@@ -233,9 +235,7 @@ bool PlacePointer(NativeUi::Cell point) noexcept {
 	// without that the game went on showing the tooltip of what the mouse was
 	// last over (MEASURED 2026-09-28 09:08: "Kashya" on the list of skills, and
 	// no skill's own tooltip, name only, the nudge sent every time).
-	uintptr_t manager = 0;
-	const auto panels = NativeWidgets::PanelManager();
-	if (panels) (void)NativeMemory::Peek(panels + FocusManagerOffset, manager);
+	const uintptr_t manager = FocusManager();
 	__try {
 		reinterpret_cast<void(*)(Point)>(g_base + CursorPositionRva)(Point{point.x, point.y});
 		if (manager) reinterpret_cast<void(*)(uintptr_t, bool)>(g_base + RefreshHoverRva)(manager, false);
@@ -287,13 +287,12 @@ bool CallBeginEdit(uintptr_t box) noexcept {
 }
 const char* BeginEdit(uintptr_t box) {
 	if (!Available() || !g_beginEdit) return "begin-edit unavailable";
-	uintptr_t editor = 0, manager = 0, focused = 0;
+	uintptr_t editor = 0, focused = 0;
 	uint8_t enabled = 0;
-	const auto panels = NativeWidgets::PanelManager();
+	const uintptr_t manager = FocusManager();
 	if (!box || !NativeMemory::Peek(g_activeInput, editor)) return "unreadable";
 	if (editor) return "another box is edited";
-	if (!panels || !NativeMemory::Peek(panels + FocusManagerOffset, manager) || !manager
-		|| !NativeMemory::Peek(manager + FocusedWidgetOffset, focused) || focused != box) return "the box does not have the game's focus";
+	if (!manager || !NativeMemory::Peek(manager + FocusedWidgetOffset, focused) || focused != box) return "the box does not have the game's focus";
 	if (!NativeMemory::Peek(box + InputEnabledOffset, enabled) || !enabled) return "the box takes no input";
 	if (!CallBeginEdit(box)) return "begin-edit faulted";
 	return NativeMemory::Peek(g_activeInput, editor) && editor == box ? nullptr : "begin-edit left no editor";

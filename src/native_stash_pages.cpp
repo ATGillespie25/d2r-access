@@ -3,7 +3,6 @@
 #include "layout_check.h"
 #include "native_memory.h"
 #include <windows.h>
-#include <array>
 
 namespace D2RAccess::NativeStashPages {
 namespace {
@@ -21,7 +20,6 @@ constexpr uintptr_t HandlerCallRva = 0x23C2A8;
 // is byte for byte the 1.4.0 body but for its RIP-relative operands (2026-12-07, live read).
 struct Body { size_t size; uint64_t hash; };
 constexpr Body KnownBodies[]{{317, 0x11116ABEB33A3AAAULL}, {332, 0x68230689BFCD8A22ULL}, {332, 0x7F4B1FB6F0DFF5C6ULL}};
-constexpr size_t MaxBodySize = 332;
 // Inside that body: indirect calls to the page-count and season getters.
 constexpr uintptr_t CountCallOffset = 0x2B, SeasonCallOffset = 0x3D;
 // Panel fields: current page per season (0 current, 1 previous), 8 bytes each.
@@ -82,16 +80,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 		if (!slot || !NativeMemory::Peek(slot, target)) return false;
 	}
 	// Refuse an unfamiliar loader body rather than guess its arguments.
-	std::array<uint8_t, MaxBodySize> bytes{};
-	bool known = false;
-	for (const Body& body : KnownBodies) {
-		known = known || (target && NativeMemory::Copy(target, bytes.data(), body.size)
-			&& LayoutCheck::Hash(std::span<const uint8_t>(bytes.data(), body.size)) == body.hash);
-	}
-	if (!known) {
-		AsyncLog::Warn(context, "[stash-pages] Page command replacement differs; shared page keys unavailable.");
-		return false;
-	}
+	if (!LayoutCheck::VerifyAny(context, target, KnownBodies, "stash-pages", "native shared page commands unavailable")) return false;
 	const auto count = Indirect(target + CountCallOffset), season = Indirect(target + SeasonCallOffset);
 	if (!count || !season) return false;
 	g_page = reinterpret_cast<PageFn>(target);

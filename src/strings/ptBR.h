@@ -290,6 +290,8 @@ inline constexpr Table ptBR {
 	.glossarySound = "Som: %s",
 	.faultMemory = "Mod: pouca memória, parado",
 	.faultAction = "Mod: ação falhou, parado",
+	.featuresOff = "Mod: desativado, %s",
+	.featureGroups = {"andar", "combate", "scanner", "menus com o teclado", "leitura dos menus", "sons", "alguns detalhes"},
 	.doorway = "passagem",
 	.secretDraft = "Você sente uma corrente de ar fresco.",
 	.secretDraftsOn = "Correntes de ar das portas secretas: ligadas",

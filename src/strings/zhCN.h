@@ -290,6 +290,8 @@ inline constexpr Table zhCN {
 	.glossarySound = "声音：%s",
 	.faultMemory = "模组：内存不足，已停止",
 	.faultAction = "模组：操作失败，已停止",
+	.featuresOff = "模组：已关闭，%s",
+	.featureGroups = {"行走", "战斗", "扫描器", "键盘菜单操作", "菜单朗读", "音效", "部分细节"},
 	.doorway = "门洞",
 	.secretDraft = "你感到一阵凉风。",
 	.secretDraftsOn = "暗门凉风已开启",

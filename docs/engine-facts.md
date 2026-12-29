@@ -30,7 +30,7 @@ What is known about Diablo II: Resurrected, D2RLoader, the PluginSDK and PRISM t
 
 ### Widgets through the SDK
 
-- **Older notes are out of date here.** The log and `CLAUDE.md` say the SDK can't read text, focus, visibility or enabled state. SDK 0.4.0 has `getText`, `getInputText`, `getWidgetState` (visible, enabled, focused), `getWidgetScreenRect`, `getToggleState`, `getSliderValue`, `getDropdownSelection` and `focusWidget` (`widgets.h`). `src/` reads native memory instead. Whether `focused` follows the **controller** is untested; the header says "keyboard focus".
+- **Older notes are out of date here.** Upstream's log says the SDK can't read text, focus, visibility or enabled state. SDK 0.4.0 has `getText`, `getInputText`, `getWidgetState` (visible, enabled, focused), `getWidgetScreenRect`, `getToggleState`, `getSliderValue`, `getDropdownSelection` and `focusWidget` (`widgets.h`). `src/` reads native memory instead. Whether `focused` follows the **controller** is untested; the header says "keyboard focus".
 - There is still no way to list a widget's children, so you need a name or the native tree.
 - A `WidgetHandle` is a name path the plugin owns, not a pointer. It survives the panel closing and reopening. The limit is 16,384 handles per plugin, 256 before loader 1.4.0 (`widgets.h`).
 - Each `findWidget` or `getWidgetRect` walks the tree again, up to about 50 ms; re-reading a hundred rectangles froze the UI for a second (log table). Cache handles and re-read rectangles only near the focus.
@@ -49,7 +49,7 @@ What is known about Diablo II: Resurrected, D2RLoader, the PluginSDK and PRISM t
 - There is no per-frame callback. `runOnUiThread` that queues itself again is the pump (`src/ui_thread_pump.cpp`, `threads.h`). A failure code from it during startup is normal; retry.
 - All widget calls belong on the UI thread. Item changes belong on the game thread, through `runOnGameThread`.
 - **`runOnGameThread` returns Unavailable on a guest in a TCP/IP game** (`threads.h`), so nothing a guest needs can depend on it.
-- PRISM's `speak` is a synchronous call and a fast one: median 0.2 ms, longest 0.6 ms over 25 calls (MEASURED, NVDA, main menu, 2026-12-27).
+- PRISM's `speak` is a synchronous call and a fast one: median 0.1 to 0.4 ms, longest 1.7 ms (MEASURED, NVDA, a whole session in batches of 25 calls, 2026-12-28).
   Upstream's 300 to 800 ms came from a log of slow game ticks, not from timing it, and was wrong. Speech keeps a thread of its own, since a
   screen reader that hangs must not hang the game; `Speak` only queues.
 - Game pointers are good for the current read only. Copy through `src/native_memory.cpp`, which catches faults.
@@ -75,7 +75,7 @@ This table lists the main entry points the mod takes from there; everything else
 
 ### Fingerprints
 
-- `LayoutCheck` hashes whole functions, ignoring call targets, because the loader redirects calls differently at each launch. A mismatch turns off that one reader. The rules are in [architecture](architecture.md#native-access-and-build-guards).
+- `LayoutCheck` hashes whole functions, ignoring call targets, because the loader redirects calls differently at each launch. A mismatch turns off that one reader. After an update `tools/layout_fingerprints.py` compares every table in `src/` with a fresh code dump. The rules are in [architecture](architecture.md#native-access-and-build-guards).
 - The loader detours some functions we only call; `0x2F5020`, the stat getter, has been one since 1.3.0. Mark those as allowed.
 - Loader 1.4.0 filled several packet handlers with `int3` and runs its own versions, among them `0x12CB50`, `0x12CC30`, `0x12DE30` and `0x12D7E0`. The `loaderCallee` rule accepts these when D2RCore still names the game function they called (log 2026-12-02).
 - Loader 1.4.0 also changed `0x293CC0` (ground items) and `0xD4310` (automap) without moving a field; 1.4.1 moved the stash page routine and changed one call each in `0x234820` and `0x8676E0`. `tools/layout_fingerprints.py` finds such changes (log 2026-12-02, 2026-12-07).
@@ -217,7 +217,7 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 - The game reads pads only through `XInputGetState` in `xinput9_1_0`. It looks at all four slots but obeys one pad, and a simulated pad **took over from the real one** ([controller mode](controller-mode.md)).
 - Leaving controller mode is unsettled. In September, keyboard input didn't bring the keyboard scheme back. In October, a mouse click sent by the mod switched every panel to its mouse layout ([multiplayer](multiplayer.md#the-lobby-regression-measured-live-2026-10-17)). In December the log mentions the first key presses doing the switch (2026-12-02).
 - That mouse switch rebuilds every panel and closes any modal, so don't fake clicks for a controller player.
-- To start editing a text box without a click, call `0x88C810`; `0x88B180` says whether one is being edited (`src/native_skill_navigation.cpp`).
+- To start editing a text box without a click, call `0x88C810`; `0x88B180` says whether one is being edited (`src/native_pointer.cpp`).
 
 ## Audio and speech
 

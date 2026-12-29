@@ -80,6 +80,7 @@ bool Register(const D2RL::PluginContext* context) {
 	}
 	if (!context->InstallInlineHook(PacketHandlerRva, PacketHandlerPrefix, sizeof(PacketHandlerPrefix),
 		reinterpret_cast<void*>(&HandlePacket), &g_original)) {
+		FeatureReport::Note("cairn");
 		AsyncLog::Warn(context, "[cairn] Scroll order packet hook unavailable.");
 		Unregister();
 		return false;
