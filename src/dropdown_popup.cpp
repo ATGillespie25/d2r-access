@@ -9,6 +9,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "panel_state.h"
+#include "place_here.h"
 #include "popup_scroll.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -141,7 +142,9 @@ void AnnouncePopupRow(const D2RL::PluginContext* context, const Generated::Panel
 		if (focused.widget == g_popupRow.widget && focused.text == g_popupRow.text) return;
 		g_popupRow = std::move(focused);
 		D2RAccess::AsyncLog::InfoF(context, "[focus] popup row -> \"%s\" (counted option %d)", g_popupRow.text.c_str(), index);
-		ScreenReader::Speak(g_popupRow.text, true);
+		// The keyboard's cursor names a row as it comes to it.
+		if (const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Focus, PlaceSpeech::PlaceOf({0, g_popupRow.widget}), g_popupRow.text, true);
+			!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
 		return;
 	}
 	if (g_dropdown.popupIndex && *g_dropdown.popupIndex == index) {
