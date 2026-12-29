@@ -110,6 +110,10 @@ the standing one, and of five in a row it showed nothing for three, though the m
 - **The next order goes out** that long after the last did, and 16 ms more, since the clock we read is that coarse (`CastGate`): about 540 ms apart for the cast above. A held
   fight looks again as soon as the time is over. Where the length can't be read, 0.3 seconds have to do, or more while the character shows a cast.
 - Each order has a line: `[actions] skill order 0x0E: taken=1 count 7 -> 8 mode 1 -> 10, 520 ms long`.
+- **The game has a word of its own on it**, and whether that could take the gate's place is not known yet. `0x14B380`, asked before the game's swap key and before it gives a
+  hand back, says free when the mode is no blow, throw or cast, no click's use waits for its walk (`[unit+0x10]+0x1C8`) and no skill slot's key is held (the controller
+  manager's `+0x196C`). READ, 3.4.95041. **Don't call it to ask:** when it says free it also carries out the hand change it was keeping (`0x14A1B0`). `NativeFree` reads the
+  three instead. Each time the two differ for 40 ms or more has a line, `[free] the game said free and we not for 320 ms, ...` (`FreeProbe`); nothing goes by it.
 
 ## What is said
 

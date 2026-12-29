@@ -6,6 +6,7 @@
 #include "body_state.h"
 #include "combat_service.h"
 #include "direction_frame.h"
+#include "free_probe.h"
 #include "game_text_reader.h"
 #include "ground_items.h"
 #include "hand_notice.h"
@@ -335,6 +336,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	SettingsMenu::Register(context);
 	TargetService::Register(context);
 	(void)NativeActions::Initialize(context, nativeHooks);
+	if (nativeHooks) FreeProbe::Register(context);
 	if (nativeHooks) (void)NativeSort::Initialize(context);
 	if (nativeHooks) (void)NativeSwap::Initialize(context);
 	if (nativeHooks) (void)NativePadApproach::Initialize(context);
@@ -507,6 +509,7 @@ void Tick(const D2RL::PluginContext* context) {
 	SteerService::Take(state, SkillKeyService::Busy(), now);
 	MovementService::WalkOn(state, now);
 	const bool free = !SkillKeyService::Busy();
+	FreeProbe::Tick(!free, now);
 	if (!MovementService::Due(now, free && CombatService::Waits())) return;
 	switch (MovementService::CurrentMode()) {
 	case Mode::Walk:

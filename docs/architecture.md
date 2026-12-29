@@ -290,6 +290,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `level_memory` | What was seen of the levels walked, and the searches over it |
 | `settings_menu` | The Ctrl+S list and `settings.txt` |
 | `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |
+| `free_probe`, `native_free` | A line in the log each time the game's word on whether the character is free differs from ours ([the gate](skill-hotkeys.md)) |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |
 
 A fight, a cast, W and S set the character walking only through `MovementService`, so one thing moves it at a time.
