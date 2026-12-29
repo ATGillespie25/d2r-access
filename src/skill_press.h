@@ -165,7 +165,7 @@ private:
 	bool LostItsWay() const;
 	bool RunsDry();
 	void Give(Game& game, const Play::Requests& requests, bool first);
-	void GiveBack(Game& game, bool may);
+	void GiveBack(Game& game, bool may); // not before the last cast is over, whatever `may` says
 	void Step(Game& game, const Play::Requests& requests);
 
 	SkillCastPlan::Plan plan_;

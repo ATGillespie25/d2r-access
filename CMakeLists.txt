@@ -295,8 +295,6 @@ add_library(d2r-access SHARED
 	src/jump_service.cpp
 	src/act_service.cpp
 	src/body_state.cpp
-	src/native_free.cpp
-	src/free_probe.cpp
 	src/act_watch.cpp
 	src/act_outcome.cpp
 	src/walk_leg.cpp
@@ -841,9 +839,6 @@ if(BUILD_TESTING)
 	d2r_test(body-state-tests tests/body_state_tests.cpp src/body_state.cpp)
 	target_link_libraries(body-state-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME body-state COMMAND body-state-tests)
-	d2r_test(free-probe-tests tests/free_probe_tests.cpp)
-	target_link_libraries(free-probe-tests PRIVATE D2RLPlugin::D2RLPlugin)
-	add_test(NAME free-probe COMMAND free-probe-tests)
 	d2r_test(act-outcome-tests tests/act_outcome_tests.cpp src/act_outcome.cpp)
 	add_test(NAME act-outcome COMMAND act-outcome-tests)
 	d2r_test(progress-watch-tests tests/progress_watch_tests.cpp)

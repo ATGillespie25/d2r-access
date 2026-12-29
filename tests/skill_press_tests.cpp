@@ -37,6 +37,7 @@ struct Played final : Game {
 	std::deque<Shown> toClient;
 	std::vector<Cast> casts;
 	std::vector<std::string> said;
+	uint64_t gaveBack = 0; // when the hand was last asked for anything
 	std::vector<bool> refuses;          // one for each Select to come: the server drops it
 	size_t selects = 0;
 	bool bySkill = true;                // the game can be asked for a skill in no slot
@@ -56,7 +57,7 @@ struct Played final : Game {
 	uint64_t far = 0, thereAt = 0;      // how long the walk up to the enemy takes, and when it is over
 	bool same = true;                   // the enemy chosen is still the one walked up to
 	// With a length the client shows a cast for one update, or none, though the server takes no other for as long.
-	uint64_t castMs = 0, busyTill = 0, taken = 0;
+	uint64_t castMs = 0, busyTill = 0, taken = 0, hurtTill = 0;
 	bool shows = true;
 	int lost = 0;
 
@@ -85,6 +86,7 @@ struct Played final : Game {
 	bool Hold(Hand hand, int skill) override {
 		const bool dropped = selects < refuses.size() && refuses[selects];
 		++selects;
+		gaveBack = ms;
 		if (dropped || (local && deaf && Acting())) return true;
 		toServer.push_back({Arrives(), skill, hand, true});
 		if (local) client.Of(hand) = skill;
@@ -159,7 +161,7 @@ struct Played final : Game {
 	void Update() {
 		ms += Step;
 		Serve();
-		presses.Tick(*this, {.ms = ms, .hands = client, .acting = Acting(), .busy = Acting(), .dead = dead, .still = !Acting() && !walking, .heading = heading, .taken = taken}, requests);
+		presses.Tick(*this, {.ms = ms, .hands = client, .acting = Acting(), .busy = Acting() || ms < hurtTill, .dead = dead, .still = !Acting() && !walking, .heading = heading, .taken = taken}, requests);
 		if (mover == Mover::Fight && ms >= thereAt && !Acting() && !presses.Busy(strikes)) { // as CombatService::Fight is told
 			Order(fight);
 			++strikes;
@@ -463,6 +465,38 @@ void HeldCasts() {
 	}
 }
 
+// The hand is given back by the same clock the next cast goes by.
+void HandAfterTheCast() {
+	constexpr uint64_t Late = 3 * Step;
+	const auto back = [](Played& game) { return game.gaveBack - game.sentAt; };
+	for (const uint64_t length : {280, 520, 800}) for (const bool shows : {true, false}) for (const Command key : {Command::Skill1, Command::Skill2}) {
+		Played game;
+		game.castMs = length;
+		game.shows = shows;
+		game.Tap(key);
+		Check(game.Settled() && game.casts.size() == 1 && game.server.right == Prayer, "the hand is given back after a cast");
+		Check(back(game) >= length && back(game) <= length + CastGate::GrainMs + Late, "once the cast is over, however little of it shows");
+	}
+	{
+		// The server never took it, and how long it would have lasted isn't known either.
+		Played game;
+		game.mana = 0;
+		game.Tap(Command::Skill2);
+		Check(game.Settled() && game.server.right == Prayer, "a cast nobody ever saw does not keep the hand");
+		Check(back(game) >= CastGate::UnseenMs && back(game) <= CastGate::UnseenMs + Late, "nor for longer than one of no known length counts");
+	}
+	{
+		// A hit ends the animation early: the character acts no more, and is busy being hit.
+		Played game;
+		game.castMs = 520;
+		game.Tap(Command::Skill2);
+		while (game.casts.empty()) game.Update();
+		game.hurtTill = game.ms + 200;
+		Check(game.Settled() && game.server.right == Prayer && back(game) >= 520 && back(game) <= 520 + CastGate::GrainMs + Late,
+			"a cast cut short by a hit gives the hand back when it would have been over");
+	}
+}
+
 // 2026-12-27: Attack on both hands, and its only key assigned for the left: the right one kept the last spell, in silence.
 void HandOfTheSlot() {
 	for (const uint64_t delay : {40, 100, 400}) for (const bool local : {false, true}) for (const bool bySkill : {false, true}) {
@@ -637,6 +671,7 @@ int main() {
 	WalkingUp();
 	HardlyShown();
 	HeldCasts();
+	HandAfterTheCast();
 	HandOfTheSlot();
 	SomethingToStop();
 	WalkingUpIsStillToCast();

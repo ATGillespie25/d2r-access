@@ -20,7 +20,6 @@ using NativeActions::Hand;
 inline constexpr size_t Slots = 16; // the slot getter's own bound (docs/skill-bar.md)
 
 // Policy, not game constants.
-inline constexpr uint64_t BeginMs = 600;    // a cast whose blow has not begun by then was not taken
 inline constexpr uint64_t AttemptMs = 1500; // nobody waits for this one, so a slow server gets longer
 inline constexpr uint64_t RetryMs = 500;    // between two askings at least: what stood in the way needs a moment to pass
 inline constexpr int Attempts = 3;          // to give one skill back, before it is given up
@@ -32,7 +31,7 @@ struct Look {
 	uint64_t now = 0;
 	Hands hands;
 	bool secondSet = false; // the weapon set in use: each has skills of its own in the hands
-	bool may = false;       // the game may be asked: in play, alive, and no skill key's cast under way
+	bool may = false;       // the game may be asked: in play, alive, no skill key at work, and the last cast over (CastGate)
 	bool acting = false;    // the character is in the middle of a blow or a cast
 	struct Slot { int skill = NoSkill; std::optional<Hand> hand; }; // the hand it was assigned for, none when that cannot be read
 	std::array<Slot, Slots> slots{};
@@ -58,8 +57,6 @@ public:
 	void Asked(uint64_t now, bool secondSet, const Hands& hands, int skill);
 	// The game would not even take what was asked for last, by Asked or by a step. It is asked again later.
 	void Unsent();
-	// The game was given a cast of ours: nothing is put back before its blow is over.
-	void Cast(uint64_t now);
 	// What `hand` holds now is what the player wants there: an aura's key, the list of skills. What was asked for
 	// and has not come yet is owed all the same.
 	void Keep(bool secondSet, Hand hand);
@@ -90,7 +87,5 @@ private:
 	std::vector<Ask> asks_;                      // the oldest first
 	std::array<Hands, 2> last_, before_;         // by weapon set: what the hands held, and what the last look found
 	uint64_t now_ = 0, answer_ = 0;              // the last look, and how long an answer took
-	uint64_t castAt_ = 0;
-	bool begun_ = false; // the blow of the last cast was seen
 };
 }

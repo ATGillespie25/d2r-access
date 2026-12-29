@@ -22,7 +22,6 @@ void Presses::Look(const Now& now, const Play::Requests& requests) {
 // `ours`: by the press under way. The act key's blow is no skill key's.
 void Presses::Given(Game& game, bool ours) {
 	gate_.Sent(game.SentAt(), game.CastMs());
-	restore_.Cast(now_.ms);
 	if (!ours) return;
 	game.Counted();
 	++press_.given;
@@ -182,7 +181,7 @@ void Presses::Give(Game& game, const Play::Requests& requests, bool first) {
 
 void Presses::GiveBack(Game& game, bool may) {
 	if (restore_.Idle()) return;
-	HandRestore::Look look{.now = now_.ms, .hands = now_.hands, .secondSet = now_.secondSet, .may = may && !now_.dead, .acting = now_.acting};
+	HandRestore::Look look{.now = now_.ms, .hands = now_.hands, .secondSet = now_.secondSet, .may = may && !now_.dead && !gate_.Shut(), .acting = now_.acting};
 	for (int slot = 0; slot < static_cast<int>(look.slots.size()); ++slot)
 		if (const int skill = game.SkillIn(slot); skill != NoSkill) look.slots[static_cast<size_t>(slot)] = {skill, game.SlotHand(slot)};
 	look.bySkill = game.CanHold();
