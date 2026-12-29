@@ -44,6 +44,7 @@
 #include "room_service.h"
 #include "route_legs.h"
 #include "screen_reader.h"
+#include "settings_groups.h"
 #include "settings_list.h"
 #include "settings_store.h"
 #include "skill_bar_service.h"
@@ -335,6 +336,8 @@ static_assert(LoopPace::GroupCount == Strings::LoopPaceGroupCount, "a name for e
 
 std::string GroupName(SettingsGroup group) { return Strings::Current().settingsGroups[static_cast<size_t>(group)]; }
 
+} // namespace
+
 // Every switch and setting kept between sessions, by group.
 std::vector<SettingsList::Group> SettingGroups() {
 	using SettingsList::Entry;
@@ -542,6 +545,7 @@ std::vector<SettingsList::Group> SettingGroups() {
 	return groups;
 }
 
+namespace {
 // The same switches as one list, for keeping them between sessions.
 std::vector<SettingsList::Entry> SettingEntries() {
 	std::vector<SettingsList::Entry> entries;
