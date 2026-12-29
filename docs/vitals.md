@@ -2,7 +2,7 @@
 
 What the mod says about the player's own condition: life and mana as they cross
 announcement steps, mercenary and party life, harmful states, and a worn item running low or breaking. Console command
-`access-vitals on|off|status|report`; enabled by default.
+`access-vitals status|report`; enabled by default.
 
 ## Where the numbers come from
 

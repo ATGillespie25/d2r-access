@@ -193,20 +193,11 @@ void AnnounceGoldDeposit(const D2RL::PluginContext* context) {
 	AsyncLog::InfoF(context, "[items] gold deposited %d -> %d tab=%d -> \"%s\"", before, gold, static_cast<int>(tab), text);
 	ScreenReader::Lead(text, GetTickCount64() + GoldLeadMs);
 }
-auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
-	if (!command || !command->plugin) return D2RL::ConsoleCommandResult::Failed;
-	const std::string_view args(command->args ? command->args : "", command->args ? command->argsLength : 0);
-	if (args == "on") g_enabled = true;
-	else if (args == "off") g_enabled = false;
-	else return D2RL::ConsoleCommandResult::InvalidArguments;
-	return D2RL::ConsoleCommandResult::Handled;
-}
 }
 
 bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_enabled = RadarConfig::ReadEnabled(context, "[inventory_arrivals]").value_or(true);
-	(void)context->RegisterConsoleCommand("access-arrivals", Console, "Say where a bought or taken-off item landed: on|off.");
 	return true;
 }
 

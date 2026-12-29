@@ -56,9 +56,7 @@ void OnSession(const D2RL::PluginContext*, const GameSession::Event&) { Reset();
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
 	const std::string_view arg(command->args ? command->args : "", command->args ? command->argsLength : 0);
-	if (arg == "on") g_command = Command::On;
-	else if (arg == "off") g_command = Command::Off;
-	else if (arg == "status") g_command = Command::Status;
+	if (arg == "status") g_command = Command::Status;
 	else if (arg == "report") g_command = Command::Report;
 	else return D2RL::ConsoleCommandResult::InvalidArguments;
 	return D2RL::ConsoleCommandResult::Handled;
@@ -78,7 +76,7 @@ bool Register(const D2RL::PluginContext* context) {
 		const auto mercenary = g_statusSupported ? NativeStatus::MercenaryLife() : std::nullopt;
 		return mercenary ? mercenary->experiencePercent : -1;
 	});
-	(void)context->RegisterConsoleCommand("access-vitals", Console, "Life, mana and broken equipment announcements: on|off|status|report.");
+	(void)context->RegisterConsoleCommand("access-vitals", Console, "Life, mana and broken equipment announcements: status|report.");
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
 		struct Entry { const KeyDefault& key; Command command; };
@@ -204,7 +202,7 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
+// and its change.
 bool Enabled() { return g_enabled; }
 void SetEnabled(bool enabled) { g_command = enabled ? Command::On : Command::Off; }
 }

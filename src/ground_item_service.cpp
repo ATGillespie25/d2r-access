@@ -94,22 +94,8 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
 	const std::string_view arg(command->args ? command->args : "", command->args ? command->argsLength : 0);
 	Command next = Command::None;
-	if (arg == "on") next = Command::SpeechOn;
-	else if (arg == "off") next = Command::SpeechOff;
-	else if (arg == "sound-on") next = Command::SoundOn;
-	else if (arg == "sound-off") next = Command::SoundOff;
-	else if (arg == "exits-on") next = Command::ExitsOn;
-	else if (arg == "exits-off") next = Command::ExitsOff;
-	else if (arg == "chests-on") next = Command::ChestsOn;
-	else if (arg == "chests-off") next = Command::ChestsOff;
+	if (arg == "status") next = Command::Status;
 	else if (arg == "chests-dump") next = Command::ChestsDump;
-	else if (arg == "doors-on") next = Command::DoorsOn;
-	else if (arg == "doors-off") next = Command::DoorsOff;
-	else if (arg == "quests-on") next = Command::QuestsOn;
-	else if (arg == "quests-off") next = Command::QuestsOff;
-	else if (arg == "stash-on") next = Command::StashOn;
-	else if (arg == "stash-off") next = Command::StashOff;
-	else if (arg == "status") next = Command::Status;
 	else return D2RL::ConsoleCommandResult::InvalidArguments;
 	g_command = next;
 	return D2RL::ConsoleCommandResult::Handled;
@@ -289,7 +275,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_doors = RadarConfig::ReadDoors(context).enabled.value_or(g_doors);
 	AsyncLog::InfoF(context, "[items] containers enabled=%u doors enabled=%u", g_chests, g_doors);
 	(void)context->RegisterConsoleCommand("access-items", Console,
-		"Ground items: on|off|sound-on|sound-off|exits-on|exits-off|chests-on|chests-off|chests-dump|doors-on|doors-off|quests-on|quests-off|stash-on|stash-off|status."
+		"Ground items: status|chests-dump."
 		" Ctrl+I speech, Ctrl+P exit loops.");
 	(void)ItemAudio::Start(context);
 	return true;

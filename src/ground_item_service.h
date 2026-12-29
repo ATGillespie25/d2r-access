@@ -42,7 +42,7 @@ void SetDistanceSteps(bool enabled);
 bool StepBeep();
 void SetStepBeep(bool beep);
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
+// and its change.
 enum class Switch { Speech, Sounds, Exits, Chests, Doors, Quests, Stash };
 bool Enabled(Switch which);
 void SetEnabled(Switch which, bool enabled);

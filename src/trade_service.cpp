@@ -20,15 +20,6 @@ bool g_supported = false;
 uint64_t g_nextSample = 0;
 Trade::Tracker g_tracker;
 
-auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
-	if (!command || !command->plugin) return D2RL::ConsoleCommandResult::Failed;
-	const std::string_view args(command->args ? command->args : "", command->args ? command->argsLength : 0);
-	if (args == "on") g_enabled = true;
-	else if (args == "off") g_enabled = false;
-	else return D2RL::ConsoleCommandResult::InvalidArguments;
-	return D2RL::ConsoleCommandResult::Handled;
-}
-
 void Name(std::string& line) {
 	auto named = Trade::NamedPrompt(line, UiText::Clean(Localization::Text(AgreeKey)),
 		UiText::Clean(Localization::Text(AskingKey)), PartnerName());
@@ -41,7 +32,6 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	g_supported = NativeTrade::Initialize(context);
 	if (g_supported && nativeHooks) (void)NativeTrade::InstallCompletionHook(context);
 	g_enabled = RadarConfig::ReadEnabled(context, "[trade]").value_or(true);
-	(void)context->RegisterConsoleCommand("access-trade", Console, "Trade announcements: on|off.");
 	return g_supported;
 }
 
@@ -80,7 +70,7 @@ std::string PartnerName() {
 }
 
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
+// and its change.
 bool Enabled() { return g_enabled; }
 void SetEnabled(bool enabled) { g_enabled = enabled; }
 

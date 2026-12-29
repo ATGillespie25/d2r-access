@@ -6,7 +6,7 @@ hand (arrows, bolts, throwing weapons) says how many it holds. The set number ("
 leads with the `weapon-set-number` switch in Ctrl+S, on by default since 2026-10-12 (a tester
 asked for it; the user had left it out on 2026-09-27). It interrupts, because it answers the button
 just pressed. `[weapon_swap] enabled` in the
-settings file sets the default; `access-weapon-swap on|off` toggles it for the run.
+settings file sets the default; Ctrl+S `weapon-swap-alerts` toggles it.
 
 Code: `src/native_weapon_set.*` (the flag), `src/weapon_swap.*` (when to speak, the phrase,
 tested in `tests/weapon_swap_tests.cpp`), `src/weapon_swap_service.*` (100 ms sampling),

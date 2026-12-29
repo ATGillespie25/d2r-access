@@ -179,9 +179,7 @@ void OnSession(const D2RL::PluginContext* context, const GameSession::Event& eve
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
 	const std::string_view arg(command->args ? command->args : "", command->args ? command->argsLength : 0);
-	if (arg == "on") g_command = Command::On;
-	else if (arg == "off") g_command = Command::Off;
-	else if (arg == "status") g_command = Command::Status;
+	if (arg == "status") g_command = Command::Status;
 	else return D2RL::ConsoleCommandResult::InvalidArguments;
 	return D2RL::ConsoleCommandResult::Handled;
 }
@@ -190,7 +188,7 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	g_context = context;
 	if (!context || !GameSession::Subscribe("quests", GameSession::Games | GameSession::Kind::QuestDone, OnSession)) { Unregister(); return false; }
-	(void)context->RegisterConsoleCommand("access-quests", Console, "Automatic quest announcements: on|off|status.");
+	(void)context->RegisterConsoleCommand("access-quests", Console, "Automatic quest announcements: status.");
 	if (nativeHooks) InstallNative(context);
 	AsyncLog::Info(context, "[quest] Automatic announcements registered.");
 	return true;

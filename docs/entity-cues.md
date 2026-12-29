@@ -67,10 +67,9 @@ current output on suspension; there is no queue of stale targets.
 
 ## Controls
 
-`access-entity-cues on|off|status` controls the feature independently of NPC
-speech (`Ctrl+N`). The same command accepts
-`npc-on`, `npc-off`, `enemy-on`, `enemy-off`, `ranged-on`, `ranged-off`,
-`ordinary-on`, `ordinary-off`, and the reach controls of [attack reach](attack-reach.md).
+The Ctrl+S list switches the cues, all of them or kind by kind, independently of NPC
+speech (`Ctrl+N`). `access-entity-cues status` reports them, and the same command takes
+the attack modes of [attack reach](attack-reach.md).
 Status and toggle feedback are localized in all 13 game languages.
 
 The tap for townsfolk and other players is off by default since 2026-12-27: it ticked every 200 ms beside

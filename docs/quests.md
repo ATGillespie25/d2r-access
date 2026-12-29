@@ -249,7 +249,7 @@ completion, and the row order behind that id is unverified.
 
 ## Automatic announcements (implemented 2026-09-16)
 
-Enabled by default. Console `access-quests on|off|status` controls this feature
+Enabled by default. Ctrl+S `quest-alerts` and console `access-quests status` cover this feature
 independently of journal navigation. No need to open the journal for an alert.
 
 - `QuestLogPanelMessage:SetQuestAlert` / `QuestUpdate` schedule one update

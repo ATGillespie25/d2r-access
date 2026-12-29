@@ -65,9 +65,14 @@ void Tick(bool owns = false) {
 	while (GetTickCount64() < deadline) Sleep(1);
 	GroundItemService::Tick(&context, owns);
 }
-void Command(const char* text) {
-	D2RL::ConsoleCommandContext command{}; command.plugin = &context; command.args = text; command.argsLength = static_cast<uint32_t>(strlen(text));
-	Check(console(nullptr, &command, nullptr) == D2RL::ConsoleCommandResult::Handled, "item command accepted"); Tick();
+// Flips a switch as the settings list does: "on" and "off" are the item speech, "exits-off" the exit loops.
+void Command(const std::string& text) {
+	using Switch = GroundItemService::Switch;
+	const auto dash = text.rfind('-');
+	const std::string name = dash == std::string::npos ? "" : text.substr(0, dash);
+	const Switch which = name == "sound" ? Switch::Sounds : name == "exits" ? Switch::Exits : name == "chests" ? Switch::Chests
+		: name == "doors" ? Switch::Doors : name == "quests" ? Switch::Quests : name == "stash" ? Switch::Stash : Switch::Speech;
+	GroundItemService::SetEnabled(which, text.ends_with("on")); Tick();
 }
 }
 namespace D2RAccess::InputActions {

@@ -151,7 +151,7 @@ still say a monster's rank, nature, enchantments and immunities after its name
 
 ## Controls
 
-`access-entity-cues reach-on|reach-off|attack-auto|attack-melee|attack-ranged`;
+`access-entity-cues attack-auto|attack-melee|attack-ranged`;
 `status` ends with the reach ("Alcance a distancia, 15 pasos, automático"), and
 an attack mode command says the new reach. The Ctrl+S settings list holds
 `enemy-growls` and `attack-reach`.

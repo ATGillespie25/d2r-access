@@ -15,7 +15,7 @@ midpoints used for distant bearings do not qualify as sound locations. Unloaded 
 available. Interactive entrances come from the loaded entity reader and use `portal`, even when their category is the
 generic `Exit`. The native reader skips `NoInteract` warp units and only includes selectable exit objects. If an
 interactive warp coincides with a detected crossing, it keeps one portal cue without a zone duplicate. The exit loop
-toggle, Ctrl+P or `access-items exits-on|exits-off`, controls both.
+toggle, Ctrl+P, controls both.
 
 ## The two memories
 
