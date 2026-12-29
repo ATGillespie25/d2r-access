@@ -45,7 +45,8 @@ void Obstruct(const Lifecycle& state, Scene& scene) {
 }
 bool Look(const Lifecycle& state, Scene& scene, bool exits, bool wholeLevel, const std::optional<Errand>& errand) {
 	if (!NativeWorld::Read(state.player, state.session, state.level, scene.world)) return false;
-	scene.read = NativeEntities::Read(state.player, state.session, scene.entities, exits, exits, wholeLevel);
+	scene.read = NativeEntities::Read(state.player, state.session, scene.entities,
+		{.distantExits = exits, .levelBearings = exits, .wholeLevel = wholeLevel});
 	if (scene.read) scene.dead = NativeEntities::LastDeadMonsters();
 	else scene.entities.clear();
 	if (errand) {

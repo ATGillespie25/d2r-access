@@ -92,9 +92,9 @@ namespace D2RAccess::NativeEntities {
 bool Initialize(const D2RL::PluginContext*) { return nativeReady; }
 UsableCorpses LastUsableCorpses() { return {}; }
 std::optional<uint32_t> LastPlayerClass() { return std::nullopt; }
-bool Read(uint32_t player, uint64_t generation, std::vector<EntityRadar::Entity>& output, bool distantExits, bool levelBearings, bool, bool, bool) {
+bool Read(uint32_t player, uint64_t generation, std::vector<EntityRadar::Entity>& output, const Reach& reach) {
 	++entityReads;
-	Check(player == 42 && generation == session && !distantExits && !levelBearings,
+	Check(player == 42 && generation == session && !reach.distantExits && !reach.levelBearings,
 		"entity cues read live nearby units for the current player");
 	output = entities; return entitiesReadable;
 }

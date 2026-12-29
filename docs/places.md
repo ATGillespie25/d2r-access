@@ -289,7 +289,7 @@ where on the hall's edge the route ends while the guards still bar the way.
 **The palace entrance** was listed only once its hall had been charted, and the hall behind the
 guards never is from outside, so the tester never found it in the scanner. In a town the map's
 landmarks are now listed from anywhere, as its exits and NPCs are (`Discovered` in
-`map_survey_service.cpp`; doorways excepted). Lut Gholein's palace hall is the only one so far.
+`map_survey_catalogue.cpp`; doorways excepted). Lut Gholein's palace hall is the only one so far.
 
 **Dead ends.** The tester heard "dead end" in straight corridors that go on. `Passages::Follow` walks
 the corridor along the player's own line and called any wall cell met there the end. In six logged

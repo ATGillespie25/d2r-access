@@ -160,10 +160,10 @@ size_t Containing(const std::vector<Room>& rooms, Position subtile) {
 }
 }
 namespace D2RAccess::NativeEntities {
-bool Read(uint32_t, uint64_t, std::vector<Entity>& output, bool, bool, bool wholeLevel, bool, bool) {
+bool Read(uint32_t, uint64_t, std::vector<Entity>& output, const Reach& reach) {
 	output.clear();
 	for (const auto& foe : foes)
-		if (wholeLevel || Apart(foe.at, standing) <= RoomCells) output.push_back(EntityOf(foe));
+		if (reach.wholeLevel || Apart(foe.at, standing) <= RoomCells) output.push_back(EntityOf(foe));
 	return true;
 }
 std::vector<uint32_t> LastDeadMonsters() { return dead; }

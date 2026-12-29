@@ -20,7 +20,7 @@ Mephisto, Diablo and the like as it falls, the way the player's own is.
 
 ## Which monsters
 
-`EnemyTraits::boss` (`src/native_entities.cpp`):
+`EnemyTraits::boss` (`src/native_entities_monsters.cpp`):
 
 - monstats.txt `boss` or `primeevil` (`MonStats+0x3C`, bits 0x40/0x80, already
   verified for the important-enemy cue, [entity units](entity-units-re.md)):

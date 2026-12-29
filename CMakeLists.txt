@@ -18,6 +18,26 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/external/PluginSDK" "${CMAKE_BINAR
 
 set(PRISM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/prism")
 
+# The reader of the units around the player, whole in the plugin and in its own tests.
+set(NATIVE_ENTITIES src/native_entities.cpp
+	src/native_entities_support.cpp
+	src/native_entities_reads.cpp
+	src/native_entities_monsters.cpp
+	src/native_entities_town.cpp
+	src/native_entities_bosses.cpp
+	src/native_entities_players.cpp
+	src/native_entities_objects.cpp
+	src/native_entities_exits.cpp)
+
+# The tutorial's guide, messages, watchers and lessons, whole in the plugin and in its own test.
+set(TUTORIAL_SERVICE src/tutorial_service.cpp
+	src/tutorial_player.cpp
+	src/tutorial_words.cpp
+	src/tutorial_start.cpp
+	src/tutorial_watch.cpp
+	src/tutorial_level_up.cpp
+	src/tutorial_inventory.cpp)
+
 # D2RLoader picks up a companion d2rl-<id>.mpq by this file name, so keep the
 # "d2rl-" prefix and the plugin id from src/plugin.cpp in sync.
 add_library(d2r-access SHARED
@@ -28,8 +48,8 @@ add_library(d2r-access SHARED
 	src/tutorial.cpp
 	src/tutorial_offer.cpp
 	src/tutorial_records.cpp
-	src/tutorial_service.cpp
 	src/tutorial_text.cpp
+	${TUTORIAL_SERVICE}
 	src/native_preset_map.cpp
 	src/passages.cpp
 	src/places.cpp
@@ -137,7 +157,7 @@ add_library(d2r-access SHARED
 	src/entity_cue_service.cpp
 	src/npc_proximity.cpp
 	src/target_sight.cpp
-	src/native_entities.cpp
+	${NATIVE_ENTITIES}
 	src/native_pets.cpp
 	src/town_npcs.cpp
 	src/npc_spawn_rules.cpp
@@ -166,6 +186,9 @@ add_library(d2r-access SHARED
 	src/exploration_store_service.cpp
 	src/place_discovery.cpp
 	src/map_survey.cpp
+	src/map_survey_catalogue.cpp
+	src/map_survey_log.cpp
+	src/map_survey_reach.cpp
 	src/map_survey_service.cpp
 	src/automap_cells.cpp
 	src/native_automap.cpp
@@ -502,6 +525,9 @@ if(BUILD_TESTING)
 	d2r_test(tutorial-tests tests/tutorial_tests.cpp src/tutorial.cpp src/tutorial_text.cpp src/key_bindings.cpp)
 	target_link_libraries(tutorial-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME tutorial COMMAND tutorial-tests)
+	d2r_test(tutorial-service-tests tests/tutorial_service_tests.cpp ${TUTORIAL_SERVICE} src/tutorial.cpp src/tutorial_text.cpp src/speech_priority.cpp src/speech_strings.cpp src/key_bindings.cpp src/async_log.cpp)
+	target_link_libraries(tutorial-service-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_test(NAME tutorial-service COMMAND tutorial-service-tests)
 	d2r_test(inventory-arrivals-tests tests/inventory_arrivals_tests.cpp src/inventory_arrivals.cpp)
 	add_test(NAME inventory-arrivals COMMAND inventory-arrivals-tests)
 	d2r_test(inventory-moves-tests tests/inventory_moves_tests.cpp src/inventory_moves.cpp)
@@ -604,13 +630,19 @@ if(BUILD_TESTING)
 	add_test(NAME quest-bosses COMMAND quest-bosses-tests)
 	d2r_test(map-survey-tests tests/map_survey_tests.cpp src/map_survey.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME map-survey COMMAND map-survey-tests)
+	d2r_test(map-survey-reach-tests tests/map_survey_reach_tests.cpp src/map_survey_reach.cpp src/map_survey.cpp src/room_catalogue.cpp src/room_graph.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/native_rooms.cpp src/native_memory.cpp src/async_log.cpp)
+	target_link_libraries(map-survey-reach-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_test(NAME map-survey-reach COMMAND map-survey-reach-tests)
 	d2r_test(npc-proximity-tests tests/npc_proximity_tests.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME npc-proximity COMMAND npc-proximity-tests)
 	d2r_test(target-sight-tests tests/target_sight_tests.cpp src/target_sight.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME target-sight COMMAND target-sight-tests)
-	d2r_test(native-entities-tests tests/native_entities_tests.cpp src/native_entities.cpp src/native_pets.cpp src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/native_preset_map.cpp src/native_level_areas.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/native_drlg.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/radar_grid.cpp src/native_quest_flags.cpp)
+	d2r_test(native-entities-tests tests/native_entities_tests.cpp ${NATIVE_ENTITIES} src/native_pets.cpp src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/native_preset_map.cpp src/native_level_areas.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/native_drlg.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/radar_grid.cpp src/native_quest_flags.cpp)
 	target_link_libraries(native-entities-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-entities COMMAND native-entities-tests)
+	d2r_test(entity-scene-tests tests/entity_scene_tests.cpp ${NATIVE_ENTITIES} src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/radar_grid.cpp)
+	target_link_libraries(entity-scene-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_test(NAME entity-scene COMMAND entity-scene-tests)
 	d2r_test(radar-ui-tests tests/radar_ui_tests.cpp src/radar_ui.cpp src/panel_state.cpp)
 	target_link_libraries(radar-ui-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME radar-ui COMMAND radar-ui-tests)

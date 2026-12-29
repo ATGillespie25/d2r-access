@@ -7,7 +7,7 @@ phrases follow the text locale through `Localization::DetectSpeechLanguage`.
 | Cue | Source of its identity and sound |
 |---|---|
 | Ground items | Numeric quality, item type ancestry and internal item codes; bundled WAV files (`native_ground_items.cpp`, `ground_items.cpp`, `item_audio.cpp`). |
-| Containers | Object interaction handler and current selectability; bundled `chest.wav` (`native_entities.cpp`, `ground_item_service.cpp`). |
+| Containers | Object interaction handler and current selectability; bundled `chest.wav` (`native_entities_objects.cpp`, `ground_item_service.cpp`). |
 | Portals, waypoints and other exits | Object subclass, OpenWarp, internal level keys or native warp records; bundled `portal.wav`. |
 
 `RadarUi` uses native panel identity and foreground state, not translated menu

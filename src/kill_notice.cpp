@@ -31,7 +31,7 @@ void Clear() noexcept { g_watch.Clear(); }
 void Tick(const Play::Lifecycle& state, uint64_t now) {
 	if (!g_watch.Due(state.session, state.level, MovementService::CurrentMode() == MovementService::Mode::Fight, now)) return;
 	std::vector<EntityRadar::Entity> entities;
-	if (!NativeEntities::Read(state.player, state.session, entities, false, false, true)) return;
+	if (!NativeEntities::Read(state.player, state.session, entities, {.wholeLevel = true})) return;
 	const auto dead = NativeEntities::LastDeadMonsters();
 	const auto killed = g_watch.Seen(std::ranges::find(dead, g_watch.Enemy()->id) != dead.end());
 	if (!killed) return;
