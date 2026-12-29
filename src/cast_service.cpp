@@ -2,7 +2,7 @@
 
 #include "act_watch.h"
 #include "async_log.h"
-#include "beacon_service.h"
+#include "border_crossing.h"
 #include "combat_target.h"
 #include "generated/level_flags.h"
 #include "kill_notice.h"
@@ -16,6 +16,7 @@
 #include "spoken_direction.h"
 #include "teleport_aim.h"
 #include "teleport_probe.h"
+#include "walk_orders.h"
 #include "zone_transitions.h"
 
 #include <optional>
@@ -83,7 +84,7 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 		if (Play::SayAbsent(*chosen)) return false;
 		target = chosen->entity;
 		// An area border is aimed at where it is crossed, as a walk heads for it (BorderOf).
-		if (ZoneTransitions::Crosses(target)) (void)BeaconService::PlaceBorder(state.player, state.session, state.level, world, target);
+		if (ZoneTransitions::Crosses(target)) (void)BorderCrossing::Place(state.player, state.session, state.level, world, target);
 		// Judged by itself, as a walk that sets out: an earlier walk that went free is not this hop's.
 		if (target.kind != EntityRadar::Kind::Player) KnownGroundService::Limit(state, world, Play::Errand{&target, &target, false, true});
 	}
@@ -169,14 +170,15 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 		return false;
 	}
 	if (!MovementService::Ready()) return false;
-	// A repeat ends nothing: the outcome of the first may still be owed.
+	// A repeat ends no outcome: that of the first may still be owed.
+	if (first) ActWatch::Cancel("replaced");
 	if (first || MovementService::CurrentMode() != MovementService::Mode::Idle) MovementService::End("a cast", true);
-	bool given = false;
+	bool given = false, watched = false; // `watched`: what comes of it is waited for by the way it was given
 	switch (aim.go) {
-	case Go::Way:    return Hop(state, hand, skill, aim.way, aim.away);
-	case Go::Target: return Hop(state, hand, skill, std::nullopt);
+	case Go::Way:    given = watched = Hop(state, hand, skill, aim.way, aim.away); break;
+	case Go::Target: given = watched = Hop(state, hand, skill, std::nullopt); break;
 	case Go::Corpse: given = OnCorpse(state, hand, skill); break;
-	case Go::Unit:   return OnTarget(state, hand, skill, aim.inPlace, first, now);
+	case Go::Unit:   given = watched = OnTarget(state, hand, skill, aim.inPlace, first, now); break;
 	default:
 		// Not an attack: a cry, an armour, a summons. It needs neither terrain nor an enemy; the game
 		// owns town, mana and form rules.
@@ -184,7 +186,8 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 		given = NativeActions::SkillHere(hand) || NotTaken();
 		break;
 	}
-	if (given && first) WatchCast(state, skill, now);
+	if (given) WalkOrders::Overtaken();
+	if (given && first && !watched) WatchCast(state, skill, now);
 	return given;
 }
 

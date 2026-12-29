@@ -58,13 +58,13 @@ player stands in and keeps the runs of cells that are open **on both sides**:
   `grimdark`'s wall-sliding lesson — the probe has to measure what the body
   measures, not what is convenient.
 - **The terrain layer, not the movement layer.** A monster standing in a
-  doorway does not close the doorway, exactly as the beacon and the radar read
+  doorway does not close the doorway, exactly as the walks read
   it.
 
 ## What is spoken
 
 Directions are the scanner's own: the arrow keys, or compass points or clock hours
-by setting ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)).
+by setting ([spoken directions](speech-design.md#spoken-directions)).
 By default a passage is said by the room's wall it is in; the switch below says its
 bearing from the player instead.
 
@@ -102,7 +102,7 @@ was a third system, and its toggle was a pad combination better spent elsewhere.
 Removed with it: `ExitReview`'s list, sides and cycle (what the room line still needs is
 `RoomSides`), the stick read turned 45 degrees, and the strings `finder*` and `roomOpening`. The
 combination it used (BACK+A, or BACK + right stick down with `pad-route-on-a`) went to guidance
-following the scanner on 2026-11-04 ([beacon](beacon.md)).
+following the scanner on 2026-11-04 ([beacon](history/beacon.md)), and is free since that went.
 
 ## Timing and silence
 
@@ -131,5 +131,5 @@ spoken line.
 - No room name in the exit line. The room's `LvlPrest` row is now known
   (`RoomEx+0x74/+0x40`, `docs/places.md`), and the place service names landmarks
   inside it, but a maze cell's own name (`CaveNE`) only encodes its open sides.
-- Maze levels only, by design. Towns and the open acts keep the radar, the
-  entity scan and the beacon.
+- Maze levels only, by design. Towns and the open acts have the
+  scanner and the overview.

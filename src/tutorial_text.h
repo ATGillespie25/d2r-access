@@ -30,17 +30,13 @@ struct KeyNames {
 	const char* enter;
 	const char* backspace;
 };
-// The radar's sounds in the radar step, the world's in the sounds step and the monsters' before
-// leaving the camp, each after its name.
-inline constexpr size_t CueCount = 7, WorldCueCount = 9, EnemyCueCount = 6;
+// The world's sounds in the sounds step and the monsters' before leaving the camp, each after its name.
+inline constexpr size_t WorldCueCount = 8, EnemyCueCount = 6;
 struct Texts {
 	KeyNames keyNames;
 	Lines welcome;
 	Lines steps[Tutorial::StepCount + 1]; // in the order of Tutorial::Step; Finished's is the farewell
-	Lines radarTask;                      // said after the radar's sounds
-	const char* cues[CueCount];           // passage, unexplored passage, floor, unexplored floor, wall, door, small
-	                                      // obstacle: each name and its meaning
-	const char* worldCues[WorldCueCount]; // NPC, NPC with a "!", stash, stairs or portal, area border, unexplored room,
+	const char* worldCues[WorldCueCount]; // NPC, NPC with a "!", stash, stairs or portal, area border,
 	                                      // gold, a potion, an item to wear: the items in the player's sound set
 	Lines worldTask;                      // said after the world's sounds, as they are let in
 	const char* enemyCues[EnemyCueCount]; // monster, ranged monster, resurrecting shaman, elite, in reach, crosshair
@@ -65,7 +61,6 @@ struct Texts {
 	Lines levelUpDone;                    // back in play from the tree
 	Lines waypointMenu;                   // in a waypoint's menu, at the waypoint step: its rows and travel
 	const char* routeStick;               // the pad's route chord, as {route}
-	const char* routeButton;              // the same with the switch pad-route-on-a
 	const char* firstMessage;
 	const char* lastMessage;
 	// {den}, {moor}, {plains}, {portaltome}, {idtome}, {general} and {trade} when the game's own names cannot be read.
@@ -89,9 +84,7 @@ struct Names { std::string den, moor, plains, portalTome, identifyTome, generalS
 
 // Replaces {den}, {moor}, {plains}, {portaltome}, {idtome}, {general}, {trade} and {portal} with the game's
 // names and the button, a key's token (tutorial_keys.h) with what the language calls it, and {view}, {menu}, {a}, {rs} and the other pad tokens with the button
-// names `button` gives for a controller glyph; {route} first, as its chord can move.
-// A part written [with the radar|without it] keeps the side that `radar` says; [..|] is left out
-// with the radar off.
-std::string Render(std::string_view text, const Texts& texts, bool routeOnA, const Names& names,
-	const std::function<std::string(uint32_t)>& button, bool radar = true);
+// names `button` gives for a controller glyph; {route} first, as its words hold such tokens.
+std::string Render(std::string_view text, const Texts& texts, const Names& names,
+	const std::function<std::string(uint32_t)>& button);
 }

@@ -2,9 +2,9 @@
 
 #include "act_watch.h"
 #include "async_log.h"
+#include "body_state.h"
 #include "cast_service.h"
 #include "combat_service.h"
-#include "ground_item_layout.h"
 #include "keyboard_service.h"
 #include "movement_service.h"
 #include "native_skill_bar.h"
@@ -97,7 +97,7 @@ public:
 	bool WalksUp() override { return CombatService::WalksUp(); }
 	bool SameEnemy() override { return CombatService::AtChosen(); }
 	void EndFight(const char* why, bool halt) override { MovementService::End(why, halt); }
-	void Release() override { CombatService::Release(state_, now_); }
+	void Release() override { CombatService::Release(now_); }
 	uint64_t Strikes() override { return CombatService::Strikes(); }
 	uint64_t CastMs() override { return NativeActions::Skills().lengthMs; }
 	uint64_t SentAt() override { return NativeActions::Skills().at; }
@@ -148,12 +148,12 @@ SkillPress::Now Look(const Lifecycle& state, Position heading, uint64_t now) {
 	const auto orders = NativeActions::Skills();
 	SkillPress::Now read{.ms = now, .hands = {NativeActions::SelectedSkill(Hand::Left), NativeActions::SelectedSkill(Hand::Right)},
 		.secondSet = g_secondSet, .heading = heading, .taken = orders.taken, .counted = orders.counted};
-	if (const auto body = NativeActions::ReadMoveState(); body.read) {
-		read.acting = GroundItemLayout::Acts(body.mode);
-		read.busy = GroundItemLayout::Busy(body.mode);
-		read.still = body.mode == GroundItemLayout::Neutral || body.mode == GroundItemLayout::TownNeutral;
-		read.dead = body.mode == GroundItemLayout::Death || body.mode == GroundItemLayout::Dead;
-	}
+	using BodyState::Body;
+	const Body body = BodyState::Now().body;
+	read.acting = body == Body::Acting;
+	read.busy = BodyState::Busy(body);
+	read.still = body == Body::Standing;
+	read.dead = body == Body::Down;
 	return read;
 }
 }

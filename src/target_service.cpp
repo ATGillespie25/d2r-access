@@ -1,8 +1,8 @@
 #include "target_service.h"
 
 #include "async_log.h"
-#include "beacon_service.h"
 #include "ground_items.h"
+#include "kill_notice.h"
 #include "native_actions.h"
 #include "native_ground_items.h"
 #include "play_scene.h"
@@ -24,6 +24,7 @@ const D2RL::PluginContext* g_context = nullptr;
 CurrentTarget::Holder g_held;
 std::atomic<bool> g_nearestAfterKill{true}, g_keepsDistance{false};
 uint64_t g_nameNext = 0; // until when NameNext holds
+uint64_t g_nameAfterFight = 0; // and NameAfterFight
 // The target as last logged.
 struct Logged {
 	uint32_t id = 0;
@@ -55,11 +56,10 @@ void Log(const char* why) {
 	if (target->namesake) AsyncLog::InfoF(g_context, "[target] an enemy of that name is there under a new id=%u", target->namesake);
 }
 
-void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source, int level) {
+void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source) {
 	const uint64_t now = GetTickCount64();
 	g_held.Choose(entity, source, now);
 	Log("chosen");
-	if (CurrentTarget::Deliberate(source)) BeaconService::Offer(entity, level, now);
 }
 
 void Observe(const CurrentTarget::Reading& reading) {
@@ -85,7 +85,7 @@ std::string LossText(CurrentTarget::Loss loss, const std::string& name) {
 	if (loss == CurrentTarget::Loss::None) return {};
 	const auto& strings = Strings::Current();
 	char text[512]{};
-	std::snprintf(text, sizeof text, loss == CurrentTarget::Loss::Dead ? strings.targetDead : strings.beaconLost, name.c_str());
+	std::snprintf(text, sizeof text, loss == CurrentTarget::Loss::Dead ? strings.targetDead : strings.targetGone, name.c_str());
 	return text;
 }
 
@@ -97,10 +97,12 @@ void SayStart(const EntityRadar::Entity& entity) {
 	const bool must = now < std::exchange(g_nameNext, 0);
 	if (!must && held && g_held.Holds(entity) && held->source != CurrentTarget::Source::Use && now - held->chosenMs < NamedMs)
 		ScreenReader::Withhold(name, "order", "already named");
+	else if (now < std::exchange(g_nameAfterFight, 0)) ScreenReader::SpeakAfter(name, KillNotice::Kind);
 	else ScreenReader::Speak(name, true);
 }
 
 void NameNext() { g_nameNext = GetTickCount64() + NameNextMs; }
+void NameAfterFight() { g_nameAfterFight = GetTickCount64() + NameNextMs; }
 
 std::optional<std::vector<EntityRadar::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel) {
 	GroundItems::Snapshot snapshot;

@@ -552,7 +552,7 @@ player's report on guidance, and the tester's multiplayer notes. Built and unit-
   the write-time check costs nothing and can stay.
 - **Porch cottage** is `Cott5`/`Cott5A`, `Cott1` a plain cottage; **sewer grate** added
   ([places](places.md)).
-- **Guidance at a shut door**: the player's cell is the waypoint, not a refusal ([beacon](beacon.md)).
+- **Guidance at a shut door**: the player's cell is the waypoint, not a refusal ([beacon](history/beacon.md)).
   The other player's "120 units" guess was checked: there is no such limit. Their log is asked for.
 - **Multiplayer**: the mod sends nothing over the network and changes no game state; each copy reads
   its own client. Explained to the tester with the mod's poll rates; a checklist was sent.
@@ -586,7 +586,7 @@ unit-tested only.
   "3 Chipped Topaz" (no plurals across 13 languages, no "×", which readers say as "times")
   ([Horadric Cube](horadric-cube.md)).
 - **Outer Cloister exit** at the corridor's mouth facing the area the player is in
-  ([beacon](beacon.md)).
+  ([beacon](history/beacon.md)).
 
 ## 2026-10-18 — The tester's list on build 2026-10-17
 
@@ -933,7 +933,7 @@ spells it; the pickup click per item type waits; doors sound only while shut. Ch
 - **BACK is kept from the game in play** (`pad-back-to-mod`, on): the game only toggled its
   automap with it. Rejected: injecting the automap on LT+RT, whose triggers are the game's.
 - **The beacon follows walkable ground** or stays silent; the straight-line fallback that pointed
-  through walls is gone (`docs/beacon.md#walkable-guidance`). The scanner keeps straight-line
+  through walls is gone (`docs/history/beacon.md#walkable-guidance`). The scanner keeps straight-line
   distances (2026-09-24), now always nearest first, and a flick after 10 s starts at the nearest.
 - **Settings of several values** in the Ctrl+S list: mana alerts (every change, low only, off)
   and the pan and pitch strengths, saved like the switches.
@@ -1038,7 +1038,7 @@ straight-line nearest props, which name a room through its wall. `docs/places.md
 The user could not tell an opening ahead from one behind even with the darker downward breath, and
 preferred the D4 mod's breath. Chosen: copy it unchanged — a band-passed noise sweep that rises for
 up, falls for down and holds for the sides, 180 ms long. Rejected: darkening the downward breath
-further, which already failed once. `docs/radar-readings.md`.
+further, which already failed once. `docs/history/radar-readings.md`.
 
 ## 2026-09-28 — The last death place is kept per map and routed to
 
@@ -1103,7 +1103,7 @@ so walls and exits "sounded up and down" at once and read as an overload of cues
 The cardinals are enough; what matters is that passing an exit sounds, which the
 cardinals do. Default `[radar] diagonals = false`; the diagonal frame stays
 selectable (`access-radar diagonal`). Known limit kept: a corridor along a world
-axis can read as wall in all four directions. `docs/radar-readings.md`.
+axis can read as wall in all four directions. `docs/history/radar-readings.md`.
 
 ## 2026-09-25 — Radar rays along the walls: the stick diagonals
 
@@ -1117,7 +1117,7 @@ axes. Chosen: the radar's four rays follow the stick diagonals by default, still
 four rays with the same sounds, panned to their side, the lower two at down's pitch.
 Kept selectable: `[radar] diagonals = false` or `access-radar cardinal`. Not
 revisited: eight rays (rejected 2026-09-16). Every other feature keeps its screen
-directions. `docs/radar-readings.md`.
+directions. `docs/history/radar-readings.md`.
 
 ## 2026-09-25 — L3 is the only stick button; R3 back to the game
 
@@ -1140,7 +1140,7 @@ lock. A short R3 click is now unbound; the R3 hold and the L3+R3 chord stay.
 For the radar, only the breath (the "wind") got a larger downward drop
 (`BreathDownPitch` 0.55); the tin, tock and knock keep `DownPitch` 0.86, the
 sounds the user chose on 2026-09-16. Rejected: widening `DownPitch` for every
-cue. `docs/beacon.md`, `docs/radar-readings.md`.
+cue. `docs/history/beacon.md`, `docs/history/radar-readings.md`.
 
 ## 2026-09-24 — Fixed places found on a map stay known on that map
 
@@ -1192,7 +1192,7 @@ orients (straight-line distance and direction to what was discovered), and the
 beacon only routes through visited rooms, so it helps you return rather than
 discover. Full assistance stays as an option, off by default (the user's choice).
 Rejected: removing the pathfinder; a cooldown (one use still skips the
-exploration, and when lost it only makes you wait). `docs/beacon.md#exploration-mode`.
+exploration, and when lost it only makes you wait). `docs/history/beacon.md#exploration-mode`.
 
 ## 2026-09-23 — Potion assignments in inventory; View reserved for settings
 
@@ -1223,7 +1223,7 @@ Navigation follows the Grim Dawn mod (`grimdark`) model: the player learns where
 exits (room name, exit label, distance, clock bearing, reachability), never a dictated step
 sequence ("up 6, right 4"). Rejected: a "route to nearest unexplored space" feature (PR #3);
 removed from the merge, kept alive on branch `feature/sight-explore-containers` if ever wanted.
-Design and ported behavior: `docs/rooms.md`, `docs/beacon.md`,
+Design and ported behavior: `docs/rooms.md`, `docs/history/beacon.md`,
 `reference/audio-navigation/grim-dawn/navigation-spec.md` §8.
 
 ## 2026-09-20 — Radar precision is the priority
@@ -1240,7 +1240,7 @@ información, con 4 ya bastaba"), a new sound palette with pitch glides ("los de
 mucho mejor"), and speed-scaled warning distance. Kept: four screen cardinals, the original 120 ms
 tin/tock cues (1100/260 Hz, Down 14% lower, pan ±0.9, level 0.15), fixed distance thresholds
 (open 10 / close 7 cells after the 18:10 forensic fix). Full rationale and parameters:
-`docs/radar-redesign.md`.
+`docs/history/radar-redesign.md`.
 
 ## 2026-09-16 — Quest tracking: automatic, no hotkey
 

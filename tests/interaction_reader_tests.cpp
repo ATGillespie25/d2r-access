@@ -265,6 +265,7 @@ std::string ForFocus(NativeUi::Focus) { return controllerHelp; }
 void Reset() {}
 }
 namespace D2RAccess::TabReader {
+std::string Caption(uintptr_t, int, std::string caption) { return caption; }
 std::string Selected(uintptr_t) {
 	std::string result;
 	for (const auto& node : inventory.nodes) if (node.kind == UiText::Kind::Tabs) {

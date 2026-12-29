@@ -47,6 +47,7 @@ struct Answer {
 	Command command = Command::None;  // to be carried out now
 	Command replaced = Command::None; // one that waited, and is not to be any more
 	bool drops = false;               // the tap has had its time, and is not to cast any more
+	bool waited = false;              // `command` waited for the tap: what it says queues behind the fight's news
 };
 
 class Turn {
@@ -70,7 +71,7 @@ public:
 		if (now.walks) since_ = now.ms;
 		const bool late = now.walks ? now.ms - pressed_ >= WalkMs : now.ms - since_ >= LongestMs;
 		if (now.uncast && !late) return {};
-		return {.command = Drop(), .drops = now.uncast};
+		return {.command = Drop(), .drops = now.uncast, .waited = true};
 	}
 	Command Waiting() const { return waiting_; }
 	Command Drop() { return std::exchange(waiting_, Command::None); }

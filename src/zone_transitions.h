@@ -28,10 +28,10 @@ bool DoorAt(const Radar::World& world, Radar::Position crossing);
 // along the shared border rather than at the point that names it.
 bool Crosses(const EntityRadar::Entity& entity);
 // Moves such an exit to its crossing among `crossings`, when there is one; the
-// identity stays, so it is still the same place. docs/beacon.md#area-borders
+// identity stays, so it is still the same place. docs/level-exits.md#area-borders
 bool MoveToCrossing(EntityRadar::Entity& entity, const std::vector<Radar::LevelExit>& crossings);
 // The entities `found` keeps, a border also judged at its crossing among
-// `crossings`; each kept entity keeps its own position. docs/beacon.md#area-borders
+// `crossings`; each kept entity keeps its own position. docs/level-exits.md#area-borders
 using Filter = std::function<std::vector<EntityRadar::Entity>(const std::vector<EntityRadar::Entity>&)>;
 std::vector<EntityRadar::Entity> FoundAtCrossings(const std::vector<EntityRadar::Entity>& entities,
 	const std::vector<Radar::LevelExit>& crossings, const Filter& found);

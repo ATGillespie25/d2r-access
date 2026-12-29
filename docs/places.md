@@ -220,8 +220,8 @@ guided to like the desert's cliff stairs. Unverified live: that the fountain is 
 landing's centre, 4395,5529 in the Dry Hills) went "off the route" five times on the stairs' bend,
 with legs of 1 to 6 units, while routes to items dropped by either landing worked. At their
 request a stairway is now one scanner entry, "stairs" (`Places::Listings`): halfway between the
-two landings' centres, with a footprint as wide as the way between them, so the beacon's arrival
-distance (3 plus half the footprint, `BeaconService::SettingsFor`) takes either end and the middle.
+two landings' centres, with a footprint as wide as the way between them, so the arrival
+distance (3 plus half the footprint, `Play::HalfFootprint`) takes either end and the middle.
 The walk-in announcer says either landing as "stairs" (`Places::Spoken`) from two tiles off
 (`Reach`), and still not again when walking from one landing to the other.
 
@@ -251,7 +251,7 @@ covers it. The tester's note (TombPool, ID 118) does not match the tables: objec
 **Tristram's fountain** ("fountain overflowing with blood", `fountain_gore01`) is tracked too: listed
 and routed to, as a way out of the burning houses, whose doorways do not creak (below). Its layout
 entity carries a physics box about 4 subtiles across (`fountain01`, extents 3.77 HD scaled 1.1), so
-the beacon's arrival distance of 3 from its centre is clear of it. Unverified live.
+the arrival distance of 3 from its centre is clear of it. Unverified live.
 
 **Tristram's houses** still do not creak (the tester, build test-2026-10-22-2; the cottages and the
 Tower's ruin do). Tristram's DS1 has no door objects, and its ruined walls are unlikely to be the
@@ -281,7 +281,7 @@ is a quest object in the scanner.
 gate as a place to route to. Its hall is the town's `Palace` interior (`TOWN_2_PALACE`, 23-24 by 25
 subtiles in both layouts, `lutw.ds1` and `lutn.ds1`); `Places::Tracked(PlaceInterior)` lists it whole
 (`Listing::interior`, named by the interior word, "palace entrance"), as wide as the hall, so the
-beacon's arrival distance (3 plus half the footprint) ends a route at its door. Unverified live:
+arrival distance (3 plus half the footprint) ends a route at its door. Unverified live:
 where on the hall's edge the route ends while the guards still bar the way.
 
 ## Town landmarks from anywhere; dead ends that go on (2026-10-25)

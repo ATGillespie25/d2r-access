@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "auto_walk.h"
+#include "body_state.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_world.h"
@@ -32,8 +33,9 @@ std::atomic<bool> g_runs{true};
 // could not say why (mode, path, or the floor under it).
 Position g_moveOrder{-1, -1}, g_moveFrom{-1, -1}, g_stuckAt{-1, -1};
 uint64_t g_moveSince = 0;
+By g_by = By::Nobody;
 void LogStuck(const Radar::World& world, Position order) {
-	const auto state = NativeActions::ReadMoveState();
+	const auto& state = BodyState::Now();
 	std::string rows;
 	const int px = static_cast<int>(world.player.x), py = static_cast<int>(world.player.y);
 	for (int dy = -2; dy <= 2; ++dy) {
@@ -49,7 +51,7 @@ void LogStuck(const Radar::World& world, Position order) {
 	AsyncLog::InfoF(g_context, "[keyboard] stuck: no move for %llu ms at %d,%d, ordered to %.0f,%.0f; read=%u mode=%u path_type=%u"
 		" position_raw=%08X,%08X pattern=%d mask %04X; cells x-2..x+2, rows y-2..y+2:%s",
 		static_cast<unsigned long long>(StuckMs), px, py, order.x, order.y, state.read ? 1u : 0u, state.mode, state.pathType,
-		state.x, state.y, world.bodyPattern, world.walkingMask, rows.c_str());
+		state.rawX, state.rawY, world.bodyPattern, world.walkingMask, rows.c_str());
 }
 // Markers left on the game's own map where no unit stands any more
 // (radar.h LeftMarkers) are taken off it, a cell at a time, with the game's
@@ -135,7 +137,7 @@ static_assert(AutoWalk::Settings{}.stallMs >= StuckMs, "and comes when the marke
 uint64_t g_moveLast = 0;
 }
 
-bool Order(const Lifecycle& state, const Radar::World& world, Position order, uint64_t now) {
+bool Order(By by, const Lifecycle& state, const Radar::World& world, Position order, uint64_t now) {
 	if (order.x != g_moveOrder.x || order.y != g_moveOrder.y || Distance(world.player, g_moveFrom) >= 1
 		|| now - g_moveLast > OrderGapMs) {
 		g_moveOrder = order;
@@ -151,8 +153,23 @@ bool Order(const Lifecycle& state, const Radar::World& world, Position order, ui
 		TakeOffMarkers(state, world, true);
 	}
 	g_moveLast = now;
-	return NativeActions::MoveTo(order, Runs());
+	if (!NativeActions::MoveTo(order, Runs())) return false;
+	g_by = by;
+	return true;
 }
+
+By Walking() noexcept { return g_by; }
+bool Stand(By by) noexcept {
+	if (by == By::Nobody || g_by != by) return false;
+	StandStill();
+	return true;
+}
+void StandStill() noexcept {
+	g_by = By::Nobody;
+	(void)NativeActions::Halt();
+}
+void Claim(By by) noexcept { g_by = by; }
+void Overtaken() noexcept { g_by = By::Nobody; }
 
 void LogStall(const Radar::World& world, Position order) {
 	const double length = Distance(world.player, order);
@@ -180,6 +197,7 @@ void Dropped() { g_moveOrder = g_moveFrom = {-1, -1}; }
 void EnterLevel() {
 	// Another level's cells: what would not come off there, and where the character last stuck.
 	g_kept.clear();
+	g_by = By::Nobody;
 	g_moveOrder = g_moveFrom = g_stuckAt = {-1, -1};
 }
 

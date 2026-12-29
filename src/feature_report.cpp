@@ -22,7 +22,7 @@ constexpr Entry Entries[] = {
 	{"sort", Details}, {"stash-pages", Details}, {"belt", Details}, {"belt-fill", Details}, {"belt-rows", Details},
 	{"skill-hand", Details}, {"skill-icons", Details}, {"skill-bar", Details}, {"skill-assign", Details},
 	// The ground, the monsters, and the player's own place among them, which the item reader finds for both.
-	{"radar", Walking | Fighting | Scanner | Sounds},
+	{"world", Walking | Fighting | Scanner | Sounds},
 	{"scan", Fighting | Scanner | Sounds}, {"items", Fighting | Scanner | Sounds},
 	{"actions", Walking | Fighting}, {"skill-hotkey", Fighting},
 	{"action-skill", Details}, {"action-stop", Details}, {"action-length", Details}, {"skill-return", Details}, {"swap", Details},
@@ -32,7 +32,7 @@ constexpr Entry Entries[] = {
 	{"town-npcs", Details}, {"npc-alerts", Details}, {"portals", Details}, {"pets", Details}, {"low-quality names", Details},
 	{"item levels", Details}, {"cairn", Details}, {"eclipse", Details}, {"quest", Details}, {"quest-text", Details}, {"trade", Details},
 	{"poison", Details}, {"mercenary", Details}, {"boss-life", Details}, {"gait", Details}, {"experience", Details},
-	{"footsteps", Details}, {"footstep-volume", Details},
+	{"free", Details},
 };
 }
 

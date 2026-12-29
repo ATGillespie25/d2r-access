@@ -94,7 +94,7 @@ const LevelRoute::Memory* Remember(const Lifecycle& state, const Radar::World& w
 	auto found = std::find_if(g_remembered.begin(), g_remembered.end(), [&](const Remembered& entry) { return entry.level == world.level; });
 	if (found != g_remembered.end()) {
 		// The game's list as it is now, not the graph cached when the level began:
-		// a room added since would stay outside the map (docs/beacon.md).
+		// a room added since would stay outside the map, and no way crosses that.
 		std::vector<NativeRooms::Room> rooms;
 		if (NativeRooms::Read(NativeWorld::PlayerRoom(), rooms, state.level) && found->memory.Extend(rooms))
 			AsyncLog::InfoF(g_context, "[route] the map grew with the level: %zu rooms, %dx%d from %d,%d",
@@ -414,13 +414,6 @@ std::optional<RoomDetour> DetourBack(const Radar::World& world, int level, const
 		}
 	}
 	return std::nullopt;
-}
-
-const LevelRoute::Memory* RememberedMap(const Radar::World& world) {
-	Lifecycle state;
-	state.session = world.session;
-	state.level = world.level;
-	return Remember(state, world);
 }
 
 void NoteImmobile(uint64_t session, int level, uint32_t id, Radar::Position at) { g_immobile.Note(session, level, id, at); }

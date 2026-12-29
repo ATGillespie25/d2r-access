@@ -48,7 +48,7 @@ int main() {
 	Check(Say({"actions"}) == "Mod: off, walking, fighting", "a changed command of the game: walking and fighting");
 	Check(Say({"skill-hotkey"}) == "Mod: off, fighting", "the skill keys: fighting");
 	Check(Say({"scan"}) == "Mod: off, fighting, scanner, sounds", "monsters that cannot be read: fighting, the scanner and their sounds");
-	Check(Say({"radar"}) == "Mod: off, walking, fighting, scanner, sounds", "ground that cannot be read: all that stands on it");
+	Check(Say({"world"}) == "Mod: off, walking, fighting, scanner, sounds", "ground that cannot be read: all that stands on it");
 	Check(Say({"skill-grid"}) == "Mod: off, menus with the keyboard", "the pointer adapter: the keyboard's menus");
 	Check(Say({"tooltip"}) == "Mod: off, reading in menus", "tooltips: reading in menus");
 	Check(Say({"plate"}) == "Mod: off, some details", "monster ranks: a detail");

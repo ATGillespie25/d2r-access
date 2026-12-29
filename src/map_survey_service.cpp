@@ -5,7 +5,6 @@
 #include "input_direction.h"
 
 #include "async_log.h"
-#include "beacon_service.h"
 #include "combat_target.h"
 #include "corpse_memory.h"
 #include "crossing_memory.h"
@@ -620,8 +619,8 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, int& level, bool
 	AddDetours(world, everywhere, rooms, left, shown.size() * 2 < levelRooms.size());
 	if (auto onward = DetourService::Onward(world)) rooms.push_back(std::move(*onward));
 	catalogued.insert(catalogued.end(), rooms.begin(), rooms.end());
-	// An area border is measured to where it is walked across, where the beacon
-	// leads: the crossing loaded now, else one seen this game; into a level only
+	// An area border is measured to where it is walked across, where a walk
+	// heads: the crossing loaded now, else one seen this game; into a level only
 	// passed through, the one on the way to its gate (docs/level-exits.md#pass-through-levels).
 	if (NativeLevelExits::Layout layout; NativeEntities::ReadLayout(state.player, true, layout)) {
 		std::vector<NativeLevelAreas::Area> areas;
@@ -666,7 +665,7 @@ void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, Radar::Layer::Movement, false);
 	const auto landmarks = MapSurvey::Survey(world, grid, {*onward}, g_fullAssistance);
 	if (landmarks.empty()) return;
-	if (!TargetService::Held().Get()) TargetService::Choose(*onward, CurrentTarget::Source::Route, state.level);
+	if (!TargetService::Held().Get()) TargetService::Choose(*onward, CurrentTarget::Source::Route);
 	const std::string text = Describe(landmarks.front());
 	AsyncLog::InfoF(context, "[survey] detour onward: %s", text.c_str());
 	ScreenReader::Tell(text, {"way on", {0}});
@@ -681,7 +680,7 @@ std::string Said(const MapSurvey::Landmark& landmark) {
 
 // Home and backslash with a target chosen: what it is and where, or that it is lost. False when
 // there is none, and the scanner answers for itself.
-bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::Landmark>& landmarks, int level) {
+bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::Landmark>& landmarks) {
 	const auto* target = TargetService::Held().Get();
 	if (!target) return false;
 	const std::string name = target->entity.name;
@@ -695,7 +694,6 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 		const auto listed = std::find_if(landmarks.begin(), landmarks.end(), [](const auto& landmark) { return TargetService::Held().Holds(landmark.entity); });
 		if (listed == landmarks.end()) text = Format(Strings::Current().targetOutOfReach, name.c_str());
 		else {
-			BeaconService::Offer(listed->entity, level, GetTickCount64());
 			DetourService::Chosen(listed->entity);
 			TutorialService::Scanned(listed->entity);
 			text = Said(*listed);
@@ -712,7 +710,7 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 	std::vector<MapSurvey::Landmark> landmarks;
 	int level = 0;
 	const bool surveyed = CurrentSurvey(landmarks, level);
-	if (surveyed && request == Request::Repeat && SayTarget(context, landmarks, level)) return;
+	if (surveyed && request == Request::Repeat && SayTarget(context, landmarks)) return;
 	if (!surveyed || landmarks.empty()) {
 		ScreenReader::Speak(strings.surveyNothing, true);
 		return;
@@ -750,7 +748,7 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 	// which list they are in before hearing the object itself. The name only:
 	// how many it holds is a count, and counts are not spoken.
 	const bool category = request == Request::PreviousCategory || request == Request::NextCategory;
-	const std::string text = ChooseAndSay(members[index], CurrentTarget::Source::Scanner, level,
+	const std::string text = ChooseAndSay(members[index], CurrentTarget::Source::Scanner,
 		category ? std::string(CategoryName(g_category)) + ". " : std::string{});
 	AsyncLog::InfoF(context, "[survey] category=%s %zu/%zu -> %s",
 		CategoryName(g_category), index + 1, members.size(), text.c_str());
@@ -805,8 +803,8 @@ bool Known(std::vector<MapSurvey::Landmark>& landmarks) {
 	return CurrentSurvey(landmarks, level, true);
 }
 
-std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Source source, int level, const std::string& before) {
-	TargetService::Choose(landmark.entity, source, level);
+std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Source source, const std::string& before) {
+	TargetService::Choose(landmark.entity, source);
 	DetourService::Chosen(landmark.entity);
 	TutorialService::Scanned(landmark.entity);
 	const std::string text = before + Said(landmark);

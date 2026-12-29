@@ -108,7 +108,21 @@ bool Available() { return audioReady; }
 }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { speech.emplace_back(text); } }
 
+// What a player with no settings of their own hears of enemies and corpses, without pressing a key (the owner, 2026-12-29:
+// the sounds for enemies and loot stay). Townsfolk are the only ones off.
+void Defaults() {
+	using EntityCueService::Cue;
+	for (const auto cue : {Cue::All, Cue::Enemies, Cue::Ranged, Cue::Ordinary, Cue::Reach, Cue::Crosshair})
+		Check(EntityCueService::Enabled(cue), "every enemy cue is on by default");
+	Check(!EntityCueService::Enabled(Cue::Npcs), "townsfolk and other players make no sound by default");
+	Check(EntityCueService::CorpseCue() && EntityCueService::OwnCorpseCue() && EntityCueService::NpcAlerts(), "corpses and the quest bell sound by default");
+	Check(EntityCueService::CorpseRepeatLevel() == 3, "corpses repeat as they did");
+	const EntityCues::Settings pace;
+	Check(pace.onScreen && pace.maxVoices == 6 && pace.nearIntervalMs == 150 && pace.farIntervalMs == 600 && pace.gapMs == 100, "with as many voices, as fast");
+}
+
 int main() {
+	Defaults();
 	using Kind = D2RL::Lifecycle::GameplayEventKind;
 	Check(EntityCueService::Register(&context) && listeners.size() == 6 && starts == 1,
 		"service registers lifecycle and starts its audio worker once");

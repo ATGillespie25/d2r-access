@@ -88,7 +88,7 @@ int wmain(int argc, wchar_t** argv) {
 
 	// Life breaks into the tutorial's words, which hold every key back, and they are said again.
 	sayFor(3000);
-	const std::string lesson = "The radar sounds where the way is open, and each direction has its own sound";
+	const std::string lesson = "The scanner lists what is around you, and each category has its own list";
 	Quickly([&] { SpeechPriority::SayWhole(Kind::Tutorial, lesson, true); });
 	Sleep(700);
 	Quickly([] { ScreenReader::Speak("key five", true); });

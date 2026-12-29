@@ -26,11 +26,11 @@ int main() {
 		Check(Filter(0, false, typing) == 0, "release");
 	}
 	Check(Filter(0, true, press) == 0, "release");
-	Check(Filter(L3, true, press) == L3, "L3 is the game's during play (run/walk; the beacon is BACK+LB)");
+	Check(Filter(L3, true, press) == L3, "L3 is the game's during play (run/walk)");
 	Check(Filter(0, true, press) == 0, "release");
 	Check(Filter(Lb, true, press) == Lb, "LB on its own during play is the game's (item labels)");
 	Check(Filter(0, true, press) == 0, "release");
-	Check(Filter(Back | Lb, true, press) == Back, "BACK+LB during play keeps LB from the game: it is the beacon");
+	Check(Filter(Back | Lb, true, press) == Back, "BACK+LB during play keeps LB from the game");
 	Check(Filter(0, true, press) == 0, "release");
 	Check(Filter(Back | Lb, false, press) == (Back | Lb), "in a menu BACK+LB is the game's");
 	Check(Filter(0, true, press) == 0, "release");

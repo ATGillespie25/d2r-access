@@ -73,7 +73,7 @@ than 6 cells or is within 6 of the last one, about every 0.6 s at a run, while i
   the user's rule was given, `1c0fe18`, deployed 13:41, NOT tested in game) replaces the guess
   with the way over every part of the level the game has shown: `keyboard-play.md`, "A far walk".
   The hops themselves are unchanged by it.
-- Does not keep it: the beacon and the scanner still use the room graph and the loaded floor only.
+- Does not keep it: the scanner still uses the room graph and the loaded floor only.
 
 **"As smooth as a sighted player clicking": not yet.** The 8-cell runs and the refusals under 2
 are what is not smooth, and their cause is the thing to measure first.

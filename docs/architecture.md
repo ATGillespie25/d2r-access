@@ -38,7 +38,7 @@ service order. Input is sampled first; `KeyboardService` and `KeyboardMenu` post
 gestures before menu/text readers consume them. `GameTextReader::Tick` runs before
 the older `FocusTracker` and returns whether it owns UI speech. That ownership
 also defers ambient and quest announcements. Interaction/tooltips are handled
-within the text-reader path. World, quest, radar, catalogue and combat services
+within the text-reader path. World, quest, catalogue and combat services
 follow in the same update.
 
 `callback_boundary.h` contains C++ exceptions at that SDK `noexcept` callback.
@@ -58,7 +58,7 @@ onto a background worker merely to reduce an update's duration.
 | --- | --- | --- |
 | `screen_reader.cpp` | PRISM backend and synchronous speech calls | `Speak` and `Tell` queue owned text; the pure `speech_queue.cpp` decides the order |
 | `async_log.cpp` | Runtime SDK log delivery, which flushes disk | Callbacks enqueue bounded messages |
-| `item_audio.cpp`, radar/beacon/entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
+| `item_audio.cpp` and the entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
 | `explored_store.cpp` | Exploration archive I/O and migration | `TerrainService` submits room/place snapshots |
 
 All static thread owners, and the terrain service's archive-store owner, use
@@ -197,8 +197,8 @@ World X projects down/right and Y down/left. Screen direction, collision axes,
 UI canvas coordinates and native projection are separate frames; use existing
 projection/direction helpers. Spoken directions and the arrow keys share one frame,
 square to the world axes, whose corner is the constant `DirectionFrame::Up`
-(`direction_frame.h`); sound placement, the radar's rays and the controller stick keep the screen. Distances are spoken in steps, not a claimed
-physical metre conversion. Detailed source offsets: [sonar](sonar-radar.md),
+(`direction_frame.h`); sound placement and the controller stick keep the screen. Distances are spoken in steps, not a claimed
+physical metre conversion. Detailed source offsets:
 [collision semantics](collision-semantics.md), [keyboard actions](keyboard-actions.md).
 
 The act's DRLG retains logical `Level`/`RoomEx` metadata independently of active
@@ -211,7 +211,7 @@ explicit opt-ins, not an ambient full-map reveal.
 `NativeEntities` names loaded NPCs, enemies, objects, players, corpses and exits
 from unit state and active game tables. `NativeGroundItems` supplies item copies.
 `EntityRadar::Entity` is the common value type used by scans, the catalogue,
-beacon, keyboard walking and cues. `kind` describes the native/logical entity;
+keyboard walking and cues. `kind` describes the native/logical entity;
 `category` describes its navigation role. `placeId` identifies a fixed position
 across unit recreation; `id` and `unit` identify a currently loaded game target.
 `destinationLevel` is an exit's destination, not an object-class identifier.
@@ -222,7 +222,7 @@ places to resolve their base label in the current language.
 
 | Layer | Responsibility |
 | --- | --- |
-| `radar_grid`, `radar_snapshot`, radar policy modules | Local collision/body, structural scans and audible openings/blocks |
+| `radar.h`, `radar_grid`, `radar_snapshot` | The copied collision, body sweeps and lines of sight |
 | `Navigation::Grid` | Reachable cells and step counts in the current collision window |
 | `NativeRooms`, `RoomGraph` | Logical room identity, connectivity and room exits |
 | `MapSurvey` / `MapSurveyService` | Discovery/catalogue policy, category selection and spoken targets |
@@ -237,9 +237,8 @@ The local navigation grid is bounded by `Navigation::MaxRadius` (150 subtiles).
 `LevelRoute::Memory` learns streamed ground inside logical room bounds; unseen,
 open, blocked and door cells remain distinct. `Reach` can pass a door when asking
 whether a destination can eventually be reached; walking plans still treat a
-closed door as blocking, while the beacon's guidance plans past one and leads
-up to it (`LevelMemory::RememberedMap` shares the map; see
-[walkable guidance](beacon.md#walkable-guidance)). A walk's world comes with unknown rooms blanked and is stamped; it must
+closed door as blocking, while the spoken route plans past one where there is no way
+without (see [the way over known ground](room-routing.md#the-way-over-known-ground)). A walk's world comes with unknown rooms blanked and is stamped; it must
 never be learnt. Pad links participate in reachability and planning;
 the player stops at a pad and uses F to take it. Ctrl+U's optional scanner filter
 and the mandatory checks before walking use the same reachability policy.
@@ -271,17 +270,20 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `jump_service` | A jump in the game: gathers the things of one kind, chooses the target and says it. Never moves the character |
 | `target_readout` | How a thing and where it is are said: name, direction, number. Pure; the scanner, the jumps, Home and a retreat's end use it |
 | `act_service` | Nothing: what the act key does with the target, by what that is, and the nearest usable thing without one |
+| `body_state` | What the character is about, by its animation mode, and where: read once an update, for everything that update decides |
 | `act_outcome` | What counts as an order carried out, refused or taken over, for each kind of thing ([what came of it](current-target.md#what-came-of-it)). Pure |
 | `act_watch` | The one order last given to the game, until its outcome is said or it is replaced |
 | `way_out`, `kept_press` | When a way out was last used, and the one press of F kept until the next may be ([twice](keyboard-actions.md#a-way-out-used-twice-2026-12-13)); `kept_press` is pure |
 | `movement_service` | What the character is doing (`Mode`): walking to the target, using, into unexplored ground, retreating, taking pads |
+| `way_in` | How the player came into the level and the last hop within it, which is where a retreat goes |
+| `pad_watch` | The teleport pad last used, until it has sent the player |
 | `steer_service`, `steer_keys` | The keys that walk while held, the arrows, W and S: which of them has the character, the walk toward the target and the walk away. `steer_keys` is pure |
 | `steer_hold` | What a held W or S keeps between updates: who has the character, what was said, what is owed, and when it resumes. Pure |
 | `back_away` | Where S goes, which enemies count, and what keeps the choice steady ([toward and away](back-away.md)). Pure |
 | `walk_leg` | One walk to a thing, a leg at a time, past the loaded floor too: shared by the walks and by W |
 | `walk_retry` | Whether a walk that is stuck is planned again or given up. Pure |
 | `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
-| `walk_orders` | Every order to walk, the walks', a fight's and the arrows': one the character does not move on, and the markers left on the map |
+| `walk_orders` | On whose order the character walks (`By`), and every order to walk and to stop: one it does not move on, and the markers left on the map |
 | `combat_service` | The enemy a hand fights, walking up, falling back, the one blow of F or a tap, the quick cast's aim |
 | `skill_key_service` | What the skill key pressed last is at, from choosing its skill to its last cast, and giving the hand back ([skill keys](skill-hotkeys.md)) |
 | `skill_press` | What a press goes through, from its skill into a hand to the hand given back, and the rules between the modules below. Pure: it reaches the game through its `Game` |
@@ -294,11 +296,20 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `skill_list_hand` | Says whose hand the list of skills is for, as it opens |
 | `escape_key` | Which presses of Escape are kept from the game over the list of skills; pure |
 | `level_memory` | What was seen of the levels walked, and the searches over it |
+| `border_crossing` | Nothing: where an area border is walked across, for every walk, hop and route |
+| `blocked_step` | Which wall a held arrow has already been told of; pure |
+| `area_description` | Which area the descriptions were last told of; the area's words on request |
+| `route_description` | Nothing: answers Ctrl+E with the way to the target, planned on a walk's ground |
+| `navigation_mode_service` | The switch between exploration and full assistance, kept in `navigation_mode` |
 | `settings_menu` | The Ctrl+S list and `settings.txt` |
 | `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |
+| `free_probe`, `native_free` | A line in the log each time the game's word on whether the character is free differs from ours ([the gate](skill-hotkeys.md)) |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |
 
-A fight, a cast, W and S set the character walking only through `MovementService`, so one thing moves it at a time.
+A fight, W and S have the character through `MovementService`'s `Mode`, so one thing moves it at a time. Every order to walk and
+every stop goes through `WalkOrders`, the arrows' too, which are no `Mode`: each gives its orders in its own name (`By`), and
+`Stand(By)` stops the character only while the last order is that one's. A blow, a cast or a use sent since makes it nobody's
+(`Overtaken`), and so does a new level. The console's `access-actions` tests alone go past it.
 A device adds bindings, not commands: a pad button posts to `KeyboardService::Post` what a key does. The typing
 guard sits with the keys, not in the queue, because a pad does not type.
 

@@ -14,8 +14,8 @@
 namespace D2RAccess::TargetService {
 void Register(const D2RL::PluginContext* context);
 CurrentTarget::Holder& Held();
-// Makes `entity` the target. One the player pointed at is also handed to the beacon.
-void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source, int level);
+// Makes `entity` the target.
+void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source);
 void Observe(const CurrentTarget::Reading& reading);
 void Clear(const char* why);
 // What was to be done with `entity` is done: it is the target no longer, if it was.
@@ -30,6 +30,8 @@ void SayStart(const EntityRadar::Entity& entity);
 // The order about to begin takes the place of a skill key that is not to cast any more: SayStart names what it is for
 // though it was named before, so that nobody waits for the cast.
 void NameNext();
+// The order about to begin waited for a skill key: SayStart's name is said behind an unheard death, not over it.
+void NameAfterFight();
 // The items on the ground, near the player or on the whole level; nothing when they could not be read.
 std::optional<std::vector<EntityRadar::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel);
 

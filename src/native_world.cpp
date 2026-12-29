@@ -14,7 +14,7 @@
 namespace D2RAccess::NativeWorld {
 namespace {
 using NativeMemory::Peek;
-// Installed D2R 3.3.93787, docs/sonar-radar.md. The SDK getLocalPlayer wrapper
+// Installed D2R 3.3.93787, docs/collision-semantics.md#the-player-and-the-rooms. The SDK getLocalPlayer wrapper
 // (Core RVA 0x372C44/4D) reaches both through D2RCore descriptors, located by
 // the game RVA they carry rather than by an offset into the loader's own DLL
 // (core_slots.h).
@@ -39,12 +39,12 @@ using EntityLayout::RoomExtended, EntityLayout::ExtendedLevel, EntityLayout::Lev
 constexpr int MaxCoordinate = std::numeric_limits<uint16_t>::max(); // native movzx word getters
 constexpr int MaxRoomSide = 1024, MaxNeighbors = 64, MaxRooms = 256; // corruption/work bounds
 constexpr size_t MaxCopiedCells = 512 * 1024; // <= 1 MiB per local snapshot
-constexpr double SnapshotRadius = 152; // default 150-subtile radar plus footprint
+constexpr double SnapshotRadius = 152; // NavigationGrid::MaxRadius plus the footprint
 uintptr_t g_indexFunction = 0, g_playerFunction = 0;
 // The single-cell reset: (room, x, y, mask) finds the cell's room among the
 // room and its neighbours (0x38DFB0) and clears the mask's bits in that one
 // cell. Not in Checks: a build where it differs loses the clearing of left
-// markers, not the radar.
+// markers, not the terrain.
 constexpr uintptr_t ClearCellRva = 0x366130;
 uintptr_t g_clearCell = 0;
 
@@ -163,10 +163,10 @@ bool Initialize(const D2RL::PluginContext* context) {
 	if (!Peek(base, dos) || dos.e_magic != IMAGE_DOS_SIGNATURE || dos.e_lfanew <= 0
 		|| !Peek(base + dos.e_lfanew, nt) || nt.Signature != IMAGE_NT_SIGNATURE) return false;
 	const uintptr_t end = base + nt.OptionalHeader.SizeOfImage;
-	if (!LayoutCheck::Verify(context, base, Checks, "radar", "sonar disabled")) return false;
+	if (!LayoutCheck::Verify(context, base, Checks, "world", "terrain and walking disabled")) return false;
 	const auto core = reinterpret_cast<uintptr_t>(GetModuleHandleW(CoreSlots::ModuleName));
 	if (core == 0) {
-		AsyncLog::Warn(context, "[radar] D2RCore.dll not found; sonar disabled.");
+		AsyncLog::Warn(context, "[world] D2RCore.dll not found; terrain and walking disabled.");
 		return false;
 	}
 	CoreSlots::Anchor anchors[]{{PlayerIndexRva}, {PlayerLookupRva}};
@@ -175,7 +175,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	if (!CoreSlots::Resolved(anchors) || !Peek(core + anchors[0].slot, index) || !Peek(core + anchors[1].slot, player)
 		|| player != base + PlayerLookupRva || !NativeMemory::Executable(index)) {
 		const char* build = CoreSlots::LoaderVersion();
-		AsyncLog::WarnF(context, "[radar] D2RCore (loader %s) does not resolve the local-player lookup (descriptor matches: index %u, player %u; index %p, player %p); sonar disabled.",
+		AsyncLog::WarnF(context, "[world] D2RCore (loader %s) does not resolve the local-player lookup (descriptor matches: index %u, player %u; index %p, player %p); terrain and walking disabled.",
 			build != nullptr ? build : "unknown", anchors[0].hits, anchors[1].hits,
 			reinterpret_cast<void*>(index), reinterpret_cast<void*>(player));
 		return false;
@@ -192,7 +192,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	g_playerFunction = player;
 	if (LayoutCheck::Verify(context, base, ClearCellChecks, "left-markers", "markers a unit leaves behind are not taken off"))
 		g_clearCell = base + ClearCellRva;
-	AsyncLog::Info(context, "[radar] Verified live room collision reader; no map generation required.");
+	AsyncLog::Info(context, "[world] Verified live room collision reader; no map generation required.");
 	return true;
 }
 

@@ -18,7 +18,7 @@
 #include <vector>
 
 // What the game has shown of the levels walked this game: their floor, their teleport pads, what walks
-// were refused, and the searches made over all that. Walks plan on it, and so do the scanner, the beacon,
+// were refused, and the searches made over all that. Walks plan on it, and so do the scanner, the route description,
 // the detours and the pads' sounds. It moves nothing. UI thread only.
 namespace D2RAccess::LevelMemory {
 using Play::Lifecycle;
@@ -53,10 +53,6 @@ std::vector<std::optional<RoomDetour>> Detours(const Radar::World& world, const 
 // On the way through: from where `world` has the player, the cell to enter `level` by for the room with
 // these bounds (max exclusive), and the steps to it.
 std::optional<RoomDetour> DetourBack(const Radar::World& world, int level, const NativeRooms::Bounds& room);
-// The map of the level `world` is of that the walks plan on (level_route.h),
-// learnt from `world` first, for the beacon to plan on too. Null when it is not
-// kept. Valid until the next call into this module.
-const LevelRoute::Memory* RememberedMap(const Radar::World& world);
 
 // ---- for the walks ----
 

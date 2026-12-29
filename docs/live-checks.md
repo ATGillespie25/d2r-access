@@ -4,7 +4,29 @@ Things proven only by automated tests. Each says what to do and what should be h
 has been heard in the game, and turn a failure into a known issue in [STATUS.md](../STATUS.md).
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
-An install that already existed keeps its old radar setting; turn it off with Ctrl+S, under Navigation.
+
+## The small fixes of 2026-12-29
+
+Unit tested only. The first is best held for 200 ms, and then tapped: a tap that falls wholly into a stall of the loading may still be lost.
+
+1. Alt+C, and H, on the loading screen that opens a game: "unavailable".
+2. A skill key that kills, F right after it: "Dead, Fallen" is heard whole, then what F goes to.
+3. Talk to Akara: "Akara. talk", and "talk" is not said again.
+4. D on an empty cell: "Empty". Sell something unidentified: its name without that word, and the gold.
+5. A waypoint opens with "Act 1". Its other tabs are named once each, by the act.
+6. After a death, K beside the corpse lists it once, without the place of death.
+7. Let a worn item break: "Broken" and its name, not the slot.
+
+## One owner of walking, 2026-12-29
+
+Unit tested only.
+
+1. Hold an arrow, press F at something far off, let go of the arrow: the walk goes on. Hold and let go of an arrow, W and S in turn: each stops the
+   character.
+2. Hold a skill key at an enemy and let go right after the first blow: what became of the blow is still told. One that the game refuses says "Refused"
+   once, about a second after the blow.
+3. Ctrl+R some way into a level: `[keyboard] retreat to`. A border crossed on foot leaves no `[keyboard] stuck` line.
+4. Hold a skill key for a few seconds and look for `[free]` lines in the log. Few or none: the game agrees with our own gate between two casts.
 
 ## One shared target
 
@@ -328,7 +350,7 @@ Set the game's NPC Speech option (Options, Sound) before each part.
 
 ## The tutorial
 
-Use a new level 1 character, alone in the game, with the radar off. For 1 to 9 touch only the keyboard.
+Use a new level 1 character, alone in the game. For 1 to 9 touch only the keyboard.
 
 1. Press Enter at the question: "Start the tutorial? Press again". Press it again within three seconds. The welcome is heard whole, after the area's name. It names Alt+K, Alt+L and Alt+J.
    Listen for whether the key names sound right in your screen reader, such as "Alt plus K" and "semicolon".
@@ -345,7 +367,7 @@ Use a new level 1 character, alone in the game, with the radar off. For 1 to 9 t
 9. In the Den, clear it, take the town portal with L and F, and go on to the end. Every lesson after the reward can be done as it says:
    buy with D, spend the point with A, open the waypoint with L and F.
 10. Leave the game in the middle and come back: the tutorial takes up the same lesson, and Alt+K reads the ones before it.
-11. With the controller, on another new character: the lessons are the scanner's, the route's and the beacon's, and no key is
-    named. It skips the radar. BACK + right stick right on the newest message leaves the step.
+11. With the controller, on another new character: the lessons are the scanner's and the route's, and no key is
+    named. BACK + right stick right on the newest message leaves the step.
 12. Begin with the controller and touch the keyboard, then the other way round. The lesson under way stays on its device, and the
     next is for the one in use.

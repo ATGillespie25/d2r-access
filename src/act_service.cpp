@@ -42,7 +42,7 @@ void UseNearest(const Play::Lifecycle& state, const Play::Scene& scene) {
 		fewest = steps;
 	}
 	if (!nearest) { ScreenReader::Speak(Strings::Current().targetMissing, true); return; }
-	TargetService::Choose(*nearest, CurrentTarget::Source::Use, state.level);
+	TargetService::Choose(*nearest, CurrentTarget::Source::Use);
 	MovementService::Use(state, *nearest, true);
 }
 }

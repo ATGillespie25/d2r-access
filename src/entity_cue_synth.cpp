@@ -8,7 +8,7 @@
 namespace D2RAccess::EntityCueAudio {
 namespace {
 // Listening feedback, 2026-09-22: a voiced metallic swoop separates enemies
-// from the radar's filtered-noise breath. Both fit the faster 100 ms spacing.
+// from noise. Both fit the faster 100 ms spacing.
 constexpr unsigned NpcCueMs = 84, WhooshMs = 90;
 constexpr double RearPitch = 0.80; // a major-third drop makes rear audible without changing the cue identity
 constexpr double MinPitch = 0.25;  // two octaves down: the strongest pitch strength still leaves a tone
@@ -32,7 +32,7 @@ constexpr int GrowlHarmonics = 5;
 // strikes like the NPC tap or the reach ping, at about half the growl's level (RMS) so the
 // growl stays the base. See docs/entity-cues.md.
 constexpr double LayerBaseHz = (GrowlStartHz + GrowlEndHz) / 2;
-// Elite: a raspy snarl, a bright buzz chattering like teeth; tonal, never the radar's noise. 750 Hz and
+// Elite: a raspy snarl, a bright buzz chattering like teeth; tonal, never noise. 750 Hz and
 // harmonic phases spread to keep the crest low (1.8 kHz centroid) so it cuts through six growls; docs/entity-cues.md.
 constexpr double TeethRatio = 5, TeethChatterHz = 62, TeethLevel = 0.28, TeethRolloff = 1, TeethPhaseSpread = 1.3;
 constexpr int TeethHarmonics = 6;

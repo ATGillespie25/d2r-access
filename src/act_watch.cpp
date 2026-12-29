@@ -1,6 +1,7 @@
 #include "act_watch.h"
 
 #include "async_log.h"
+#include "body_state.h"
 #include "cast_sign.h"
 #include "current_target.h"
 #include "ground_item_service.h"
@@ -131,7 +132,7 @@ void Say(Answer answer) {
 		break;
 	case Answer::Refused:  said(strings.outcomeRefused); break;
 	case Answer::Blocked:  said(strings.walkBlocked); break;
-	case Answer::Reached:  said(strings.beaconArrived); break;
+	case Answer::Reached:  said(strings.walkArrived); break;
 	case Answer::PickedUp:
 		// The gold's own phrase names the sum.
 		if (IsGold(g_order.code) && GroundItemService::GoldSpeech()) ScreenReader::Withhold(name, "outcome", "already named");
@@ -140,7 +141,7 @@ void Say(Answer answer) {
 	case Answer::Gone:
 		// With others about, one of these may as well have gone into the player's own stack: neither is said.
 		if (Merges(g_order.code)) ScreenReader::Withhold(name, "outcome", "no change");
-		else said(strings.beaconLost);
+		else said(strings.targetGone);
 		break;
 	case Answer::TookOver: ScreenReader::Withhold(name, "outcome", "player took over"); break;
 	case Answer::Quiet:
@@ -198,8 +199,7 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	sight.level = state.level != g_order.level;
 	sight.panel = !inPlay && !PanelState::MoviePlaying();
 	sight.jumped = g_order.jumped;
-	const auto body = NativeActions::ReadMoveState();
-	sight.body = body.read ? ActOutcome::BodyOf(body.mode) : ActOutcome::Body::Unknown;
+	sight.body = BodyState::Now().body;
 	const Kind kind = g_watch.What();
 	const bool counted = NativeActions::Skills().counted, out = (kind == Kind::Strike || g_order.cast) && Struck();
 	sight.struck = kind == Kind::Strike && out;

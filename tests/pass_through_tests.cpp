@@ -30,7 +30,7 @@ int main() {
 	Check(PassThrough::Toward(Game, Cloister, areas, {15140, 4990}).empty(), "from the Cloister the Gate is an ordinary border");
 	Check(PassThrough::Toward(Game, Gate, areas, {15140, 5080}).empty(), "in the Gate its own borders are ordinary");
 
-	// The east entrance opens into an alcove; the middle one is in front of the gate (docs/beacon.md).
+	// The east entrance opens into an alcove; the middle one is in front of the gate (docs/level-exits.md).
 	CrossingMemory::Note(Game, Tamoe, {{{15265, 5090}, Gate}, {{15150, 5090}, Gate}});
 	const Radar::Position far{15300, 5300};
 	const auto nearest = CrossingMemory::Find(Game, Tamoe, Gate, far);

@@ -96,7 +96,6 @@ bool g_pressedA = false; // A alone, for the pad typing of a text box (pad_typin
 StickPush g_leftStickPush = StickPush::None; // only while Y is held
 StickPush g_backWithRightStick = StickPush::None; // Up or Down only
 StickPush g_backWithRightStickSide = StickPush::None; // Left or Right only
-std::atomic<bool> g_routeOnA{false};          // BACK+A and BACK+down trade places
 ULONGLONG g_leftStickPosted = 0;              // when the keyboard posted one, 0 when it did not
 constexpr ULONGLONG kPostedPushMs = 150;      // several updates of the reader that takes it
 bool g_lineStep = false;                      // the pending right-stick push is the keyboard's line step
@@ -263,8 +262,7 @@ void Poll() {
 			// keeps that press from the game during play).
 			if (UpdateEdge(edges.aHeld, (pad.wButtons & XINPUT_GAMEPAD_A) != 0)) {
 				RecordEdge(FaceButton::A);
-				if (backDown && g_routeOnA.load()) g_backWithRightStick = StickPush::Down;
-				else if (backDown) g_backWithA = true;
+				if (backDown) g_backWithA = true;
 				else g_pressedA = true;
 			}
 			if (UpdateEdge(edges.bHeld, (pad.wButtons & XINPUT_GAMEPAD_B) != 0)) {
@@ -293,8 +291,7 @@ void Poll() {
 				const int absX = std::abs(static_cast<int>(pad.sThumbRX)), absY = std::abs(static_cast<int>(pad.sThumbRY));
 				const StickPush push = absY >= absX ? (pad.sThumbRY > 0 ? StickPush::Up : StickPush::Down)
 					: (pad.sThumbRX > 0 ? StickPush::Right : StickPush::Left);
-				if (backDown && g_routeOnA.load() && push == StickPush::Down) g_backWithA = true;
-				else if (backDown) { // the mod's chord, never a scanner step
+				if (backDown) { // the mod's chord, never a scanner step
 					(push == StickPush::Left || push == StickPush::Right ? g_backWithRightStickSide : g_backWithRightStick) = push;
 				}
 				else {
@@ -397,8 +394,6 @@ bool TakeBackWithTrigger(bool right) {
 	bool& pressed = right ? g_backWithRt : g_backWithLt;
 	return std::exchange(pressed, false);
 }
-bool RouteOnA() { return g_routeOnA.load(); }
-void SetRouteOnA(bool on) { g_routeOnA = on; }
 bool TakeShoulder(bool right) {
 	bool& pressed = right ? g_rbAlone : g_lbAlone;
 	const bool taken = pressed;

@@ -12,7 +12,7 @@ constexpr uint16_t Wall = 0x1; // BLOCK_WALK, the walking mask the sonar tests u
 constexpr int      Size = 40;
 
 // One open room with the player in the middle, same convention as the entity
-// radar tests: screen up is world (-X,-Y).
+// others: screen up is world (-X,-Y).
 Radar::World OpenWorld() {
 	Radar::World world;
 	world.player      = {20, 20};
@@ -640,7 +640,7 @@ void NewPortalOfTheSameOwnerReplacesTheOld() {
 	for (const auto& entity : registry.Entities()) moved |= entity.owner == "Host" && entity.id == 12 && entity.position.x == 70;
 	Check(moved, "the old entry takes the new portal's unit and place");
 	Check(EntityRadar::Recreated(TownPortal(11, "Host", "Host's portal", 20, 20), TownPortal(12, "Host", "Host's portal", 70, 70)),
-		"the beacon following the old one is led to the new one (a tester, 2026-10-22)");
+		"what follows the old one is led to the new one (a tester, 2026-10-22)");
 	Check(!EntityRadar::Recreated(TownPortal(13, "", "Catacombs Level 4", 20, 20), TownPortal(14, "", "Catacombs Level 4", 70, 70)),
 		"portals with no owner, the event and shrine ones, stay apart");
 }

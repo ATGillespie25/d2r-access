@@ -1,6 +1,7 @@
 #include "known_ground_service.h"
 
 #include "async_log.h"
+#include "body_state.h"
 #include "corpse_memory.h"
 #include "crossing_memory.h"
 #include "generated/level_flags.h"
@@ -9,7 +10,6 @@
 #include "known_ground.h"
 #include "level_memory.h"
 #include "map_survey_service.h"
-#include "native_actions.h"
 #include "native_entities.h"
 #include "native_world.h"
 #include "party_trail.h"
@@ -46,7 +46,6 @@ constexpr uint64_t LogMs = 5000;
 constexpr uint64_t RosterLogMs = 1000;
 // A walk under way asks what is explored again this often: the player's screen covers what is new meanwhile.
 constexpr uint64_t ExploredMs = 1000;
-constexpr unsigned PathFraction = 16; // NativeActions::MoveState positions are 16.16 fixed point
 
 const D2RL::PluginContext* g_context = nullptr;
 uint64_t g_session = 0, g_nextPoll = 0, g_nextLog = 0;
@@ -149,7 +148,7 @@ void LogFailure(int level, KnownGround::Verdict verdict) {
 void AddTarget(const Lifecycle& state, const EntityRadar::Entity& target, Position player, const std::vector<Room>& rooms, Ids& known) {
 	const int margin = Play::Margin(target);
 	KnownGround::Add({target.position, margin, target.kind == EntityRadar::Kind::Room ? target.placeId : 0}, rooms, known);
-	// A border is crossed where the walk is led to (BeaconService::PlaceBorder), not at the middle that names it.
+	// A border is crossed where the walk is led to (BorderCrossing::Place), not at the middle that names it.
 	if (!ZoneTransitions::Crosses(target)) return;
 	for (const auto& crossing : CrossingMemory::All(state.session, state.level, target.destinationLevel, player))
 		KnownGround::Add({crossing, margin}, rooms, known);
@@ -203,9 +202,9 @@ std::optional<EntityRadar::Entity> InTheWay(const Lifecycle& state, const Radar:
 }
 
 std::optional<Position> Standing() {
-	const auto state = NativeActions::ReadMoveState();
-	if (!state.read) return std::nullopt;
-	return Position{static_cast<double>(state.x >> PathFraction), static_cast<double>(state.y >> PathFraction)};
+	const auto& body = BodyState::Now();
+	if (!body.read) return std::nullopt;
+	return Position{std::floor(body.at.x), std::floor(body.at.y)};
 }
 
 void FollowFriends(const Lifecycle& state, uint64_t now) {

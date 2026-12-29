@@ -1,42 +1,12 @@
-# Navigation radar. Restart the game after changing these defaults.
-# Off by default. The settings list (Ctrl+S) and access-radar on|off turn it on; no key does.
-[radar]
-enabled = false
-# Cue loudness, 0-100 percent of the compiled level; the beacon ping follows it too.
-volume = 100
-# false = the four rays follow the left stick's up, left, right and down.
-# true = its diagonals, which the game turns into the directions its walls and
-# corridors run in (every ray then sounds from one side, up and down told apart
-# by pitch alone). The console commands access-radar diagonal|cardinal switch
-# for the current run.
-diagonals = false
-
-# Wall tones: one soft continuous sound per screen direction (up, left, right,
-# down), louder as the nearest wall, rock or other obstacle that way comes closer
-# and silent when it is far. An optional companion to the radar. The settings
-# list (Ctrl+S) and access-wall-tones on|off switch it for the current run.
-[wall_tones]
-enabled = false
-# 0-100 percent of the compiled level.
-volume = 100
-# Subtiles (about one metre each); beyond it a wall is silent. 2-40.
-range = 12
-
 # Long-range guidance starts with exploration-first routes through visited
 # areas. Set true to allow the optional full-assistance route through areas
 # the character has not visited. Restart the game after changing this value.
 [navigation]
 full_assistance = false
 
-# Nearest unvisited dungeon room loop and a single cue on first entry; off by
-# default, both together. Area-transition loops use the existing Ctrl+P
-# exit-sound toggle.
-[exploration]
-enabled = false
-
 # Speech and the discovery sound when the scanner lists an exit (dungeon entrances
 # included), waypoint, stash or unused quest object for the first time on a map
-# ("The radar has logged a new exit"). The exit back to the level you came from is
+# ("Found, exit to Cold Plains"). The exit back to the level you came from is
 # never announced.
 [discoveries]
 enabled = true
@@ -66,7 +36,7 @@ range = 15
 # true = only NPCs with a clear terrain line of sight; false = walls do not hide them.
 line_of_sight = true
 
-# Synthesized proximity pulses, using the radar's fixed screen directions.
+# Synthesized proximity pulses, placed by the screen's fixed directions.
 # Separate from NPC speech. Faster nearby; up to `max_voices` enemies, and the
 # nearest of the townsfolk and other players if `townsfolk` is on. Restart after
 # editing; access-entity-cues toggles live.
@@ -87,7 +57,7 @@ max_voices = 6
 # Stereo spread and rear pitch drop of the growls, percent, 0-200 (100 = default sound).
 pan_strength = 100
 pitch_strength = 100
-# 0-100 percent of the soft synthesized level, independent of radar volume.
+# 0-100 percent of the soft synthesized level.
 volume = 100
 # A ping when an enemy in sight comes within melee reach, by the game's own rule.
 reach = true
@@ -99,11 +69,6 @@ attack = "auto"
 # Subtiles, for the plate's names only. Melee is contact (plus the weapon's rangeadder).
 melee_reach = 3
 ranged_reach = 15
-
-# The beacon ping's stereo spread and rear pitch drop, percent, 0-200 (100 = default sound).
-[beacon]
-pan_strength = 100
-pitch_strength = 100
 
 # A boss's life, said as it falls on the same steps as the player's own.
 # access-boss-life on|off changes it for the current run.

@@ -84,7 +84,7 @@ void VisibilityAndPlacement() {
 	auto world = World();
 	const auto npc = Make(1, Kind::Npc, 30, 38);
 	for (int x = 0; x < Size; ++x) world.rooms[0].cells[34 * Size + x] = 1;
-	Check(Select(world, {npc}, Heard).empty(), "known walls hide cues like the directional radar");
+	Check(Select(world, {npc}, Heard).empty(), "known walls hide cues");
 	world = World();
 	Settings circle = Heard; circle.onScreen = false;
 	const auto edge = Select(world, {Make(2, Kind::Npc, 45, 30)}, circle);

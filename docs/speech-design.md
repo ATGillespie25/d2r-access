@@ -120,7 +120,49 @@ open in a live game, danger still cuts in, and enemy cues and the low-life heart
   Languages whose skill text uses metres keep metres, as in `distanceYards`.
 - Units and steps stay as settings. At 5 units a step the whole screen is 5 steps, too coarse for a fight.
 - Walking distance when a way is known, else a straight line. Underfoot: `scanAdjacent` and no direction.
-- Beacon: none by default. Yards and the bare number are decided, 2026-12-25.
+- Yards and the bare number are decided, 2026-12-25.
+
+### Spoken directions
+
+Every direction the mod says goes through `SpokenDirection` (`src/spoken_direction.h`): the
+scanner, the NPC announcer, companions, room exits, the terrain overview, the arrows'
+"Blocked", the retreat's way out, the keyboard's target lines and the route description.
+
+**The frame** (2026-12-25, the owner) is square to the game's grid, not to the screen, and the
+arrow keys walk by it. It is one constant, `DirectionFrame::Up` in `src/direction_frame.h`; the
+other ways, the arrow keys and all three vocabularies derive from it. World X is drawn down and
+right, Y down and left (projection `0x334DB0`), so the table gives where each arrow lies on the
+screen: an eighth of a turn clockwise from where a sighted player would point.
+
+| Arrow | World | Screen corner | Compass | Clock |
+|---|---|---|---|---|
+| up | -Y | top right | north | 12 |
+| right | +X | bottom right | east | 3 |
+| down | +Y | bottom left | south | 6 |
+| left | -X | top left | west | 9 |
+
+Straight up the screen is therefore up left. Walls, corridors and doorways run along the world
+axes, so each is one arrow.
+
+`direction-style` (Ctrl+S, Navigation) picks the words. It is saved by number, so a new style goes
+at the end:
+
+- **Arrow keys** (2, default; `arrowWords`): the key, or the pair of keys, that walks that way.
+- **Compass points** (0; `compassPoints`).
+- **Clock hours** (1; `clockHours`): twelve hours, 30 degrees each. Two arrows walk halfway between
+  two hours and are said as the later one: 2, 5, 8 and 11.
+
+A direction is the nearest of the eight ways the arrows walk (`SpokenDirection::Bucket`), measured
+on the ground without the screen's 2:1 squash. Until 2026-10-19 they were cut on the projection,
+and a route leg through a doorway was said as a way that walked into its frame.
+
+**What keeps the screen:** the pan and pitch of every sound, the controller's
+stick, which the game turns itself, and `Radar::ScreenSector` (log names, and the scanner's order
+of unexplored areas). Notes dated before 2026-12-25 quote directions in the old frame, where north
+was the top of the screen.
+
+Per language the hours and the arrow words are written out, so each grammar ("a la 1", "на 2 часа")
+is right. Distances are **units** (one collision subtile): a step of the character covers several.
 
 ### 2.8 Telling same-named things apart
 
@@ -337,6 +379,7 @@ Pressing again:
 
 The start says the target's name alone; the key already said the verb. Then one outcome: **token, name.**
 Outcomes cut in, but the first words of an attack let the death of the last enemy be heard first. Of a held attack only the first words that answer its press do; the rest waits.
+So does the name said by an order that waited for a skill key's cast.
 
 - **Accepted:** "Akara." Silent if named in the last 2 seconds, that is when a key chose it so lately. Said all the same when the order takes the place of a
   skill key that had yet to cast, so that the player doesn't wait for the cast.
@@ -345,6 +388,7 @@ Outcomes cut in, but the first words of an attack let the death of the last enem
 - **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over
   ground the player knows. It follows, worded as K does, when it can be told: "Blocked, Den of Evil. Door, up, 4."
   While another way is still tried: "Blocked, going round."
+  A held arrow with no step that way: "Blocked, up", once per wall. It cuts in when it answers the press, and waits after a walk.
 - **Waiting**, for a way out used too soon after the last: "Waiting, Catacombs Level 2", then what the use brings.
 - **No known way:** "No known way, Den of Evil", for what walls or unknown ground cut off, whatever the command. If exploring may open one, where to go
   follows, worded as H does: "No known way, Den of Evil. Unexplored, up right, 30." The next H names that place first.
@@ -436,8 +480,6 @@ which are built.
 | Now | Becomes | Why |
 |---|---|---|
 | `surveyEmpty` | one "No ..." string per kind | An inserted noun breaks grammar |
-| `routeNone`, `beaconKnownRouteOnly` | "No known way, Akara" | The walks' wording, for the same fact |
-| `beaconNothing` | "No target" | One shared target |
 | `vitalsLife`, `vitalsMana`, `mercenaryLife` | "Life 23" | Drops "percent" from the most urgent phrase |
 | `conditionsStarted`, `curseStarted` | "Poisoned", the curse's name | "You are" is always true |
 | `itemArrived`: "New in inventory: Ring, Row 1, column 4" | "New, Ring" | The cell can wait for the bag |

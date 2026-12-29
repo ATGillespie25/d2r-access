@@ -38,6 +38,7 @@
 #include "skill_branch_reader.h"
 #include "speech_priority.h"
 #include "speech_strings.h"
+#include "tab_reader.h"
 #include "tab_title.h"
 #include "tooltip_delay.h"
 #include "tooltip_match.h"
@@ -210,7 +211,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		// is the hover index, which a live read found at 2 while the open tab was
 		// 3 (docs/navigation-latency.md). The log line settles it.
 		if (tabBar) {
-			readout.option = UiText::Clean(NativeUi::FocusedTabText(focus.widget));
+			readout.option = TabReader::Caption(focus.panel, static_cast<int32_t>(selection), UiText::Clean(NativeUi::FocusedTabText(focus.widget)));
 			readout.focusKey = std::to_string(focus.widget) + ":" + std::to_string(selection);
 			if (readout.focusKey != g_tabBarLogged) {
 				g_tabBarLogged = readout.focusKey;

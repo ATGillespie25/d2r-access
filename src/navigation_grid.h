@@ -11,7 +11,7 @@ namespace D2RAccess::Navigation {
 // as unreachable. Pin the request to this constant, never to a number of your
 // own.
 inline constexpr int MaxRadius = 150;
-// World-grid axes. These bits are not the radar's fixed screen directions.
+// World-grid axes. These bits are not screen directions.
 enum DirectionBits : uint8_t {
 	MinusX = 1, PlusX = 2, MinusY = 4, PlusY = 8,
 	MinusXMinusY = 16, PlusXMinusY = 32, MinusXPlusY = 64, PlusXPlusY = 128

@@ -20,7 +20,7 @@ called comes from the order of the game's key binding screen and was not checked
 
 | key | what |
 |---|---|
-| arrows, held | walk: up toward the top right corner of the screen, along the game's grid; each direction the mod says is the arrow or pair of arrows that walks it ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)) |
+| arrows, held | walk: up toward the top right corner of the screen, along the game's grid; a wall is "Blocked, up", said once; each direction the mod says is the arrow or pair of arrows that walks it ([spoken directions](speech-design.md#spoken-directions)) |
 | Q, E, R, A, D, G, C, V | the skills of the game's slots F1 to F8, cast at the [current target](current-target.md), else the nearest enemy, which is named; walks into range if it must. A tap casts once, held it goes on. An aura is switched to and stays ([skill keys](skill-hotkeys.md)) |
 | W, held | walk toward the [current target](current-target.md), whatever it is, and stop beside it; nothing is used or crossed. Released, the character stops ([toward and away](back-away.md)) |
 | S, held | back away from the enemies on screen, or from the target when there are none; says the direction it takes, or "Blocked" ([how it chooses](back-away.md#s)) |
@@ -50,16 +50,13 @@ called comes from the order of the game's key binding screen and was not checked
 | Home, backslash | say the current target again and where it is now, or that it is lost; with none, the scanner's nearest |
 | Ctrl+Numpad 4, Ctrl+Numpad 6 | scanner: previous object, next object |
 | Ctrl+Numpad 8, Ctrl+Numpad 2 | scanner: previous category, next category |
-| Ctrl+B | follow or release what the scanner named |
-| Ctrl+E | the route to what the beacon follows or the scanner named (docs/route-description.md) |
-| Alt+B | guidance follows the scanner, or stops following it (docs/beacon.md) |
+| Ctrl+E | the way to the current target, said leg by leg ([route description](route-description.md)) |
 | Ctrl+Y | the ways out of this room |
 | Shift+Y | the description of the area you are in, as BACK + right stick up ([descriptions](descriptions.md); the user, 2026-11-01) |
 | Shift+Z | the next companion -- summons, mercenary, party -- with its life, one per press, as BACK+RT (the user, 2026-11-01) |
 | Ctrl+O | the terrain overview |
 | Shift+O | forget what you explored in this area: twice within 3 seconds; its exits and waypoints stay known ([exploration](exploration.md#forgetting-an-area-2026-11-21)) |
 | Ctrl with Tab, H, J, K, L, semicolon or apostrophe | the nearest of that key's kind as the target, wherever you were in the list; the plain key goes on from it |
-| Ctrl+T | the radar's state |
 | Alt+K, Alt+L | the tutorial: previous message, next message ([tutorial](tutorial.md)) |
 | Alt+J | the tutorial: its first message |
 
@@ -186,8 +183,8 @@ update, for the keys of `KeyBindings::Rows` as they are bound. A press after suc
 `[keys] act went down and the loader reported nothing for 50 ms: taken all the same`. One that nothing explains is only logged, `left alone`, because it might be
 typing we can't see; the line says how long before the key was let go, and how long ago the last change was. The keys of the services that answer their own (`service_keys.h`) are not watched.
 
-**While an area loads,** which is as long as the loading screen is up, every key of play but End is "unavailable", and is kept from the game, whose H would open its
-help. What the player holds down goes on afterwards: W, S, the arrows.
+**While an area loads,** which is as long as the loading screen is up, every key of play but End, the screens' Alt keys among them, is "unavailable", and is kept from the game, whose H would open its
+help. So it is on the loading screen that opens a game. What the player holds down goes on afterwards: W, S, the arrows.
 
 **With the keyboard's menus switched off** by a check that failed at the start ([what is said then](speech-design.md#7-failure-and-silence)), the menu keys do nothing but
 say "unavailable". Before a game starts that is the arrows, Page Up, Page Down, Home, End and Tab only: a letter may be typed into a box we can't see.
@@ -201,8 +198,7 @@ Space, Backspace, Page Up and Page Down are kept from the game while the list is
 |---|---|
 | Ctrl+S | the list of the mod's switches, in groups, open and shut: Page Up/Down step, Space opens a group or changes, Shift+Space lowers, Backspace returns to the groups. Over a menu Enter does what Space does, and the game doesn't get it; in play it is the game's, and opens chat. The pad's is BACK+RB, then the right stick: up and down step, right opens or changes, left returns; LB and RB lower and raise, kept from the game while the list is open (2026-10-13) |
 | PageUp, PageDown, Space | with that list open: previous, next, change. The arrows are not the list's: in play they still walk the character. The user, 2026-09-28, once told PageUp and PageDown step the list: no change wanted |
-| Ctrl+F | footstep filter |
-| Ctrl+U | the scanner's filter for what cannot be reached: on, it lists only what the player can get to on foot from where they stand (the user, 2026-10-02: Ctrl+F if free, else the first Ctrl key that makes sense; Ctrl+F is the footstep filter). Off until switched on; also in the Ctrl+S list |
+| Ctrl+U | the scanner's filter for what cannot be reached: on, it lists only what the player can get to on foot from where they stand (the user, 2026-10-02: Ctrl+F if free, else the first Ctrl key that makes sense; Ctrl+F was the footstep filter's then). Off until switched on; also in the Ctrl+S list |
 | Ctrl+N | NPC announcer |
 | Ctrl+M | room announcements |
 | Ctrl+I | speech for items nearby |

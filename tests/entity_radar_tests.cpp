@@ -115,7 +115,7 @@ void LevelExitIdentity() {
 void CorpseIdentity() {
 	Entity corpse{50, Kind::Corpse, {17, 17}, "Cadáver"};
 	Entity casket{50, Kind::Object, {14, 14}, "Ataúd"};
-	Check(!SameTarget(corpse, casket), "beacon matching cannot follow the same-ID world object in place of the corpse");
+	Check(!SameTarget(corpse, casket), "target matching cannot follow the same-ID world object in place of the corpse");
 }
 
 void TowerQuest() {

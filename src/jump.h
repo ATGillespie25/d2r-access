@@ -26,7 +26,7 @@ bool Offers(Kind kind, const Entity& entity);
 void ListOpened(std::vector<Entity>& things, const std::vector<QuestSeals::Opened>& seals, const Strings::Table& strings);
 
 // Puts what the player left where they died ahead of every other object, however far: their own corpse, then the place
-// or the way to it. `listed` nearest first; the rest keeps its order.
+// or the way to it. The place is left out where the corpse itself lies on it. `listed` nearest first; the rest keeps its order.
 void OwnDeathFirst(std::vector<MapSurvey::Landmark>& listed);
 
 // Policy, from the design: a pass left alone this long is over, and the next press starts at the nearest.
