@@ -38,6 +38,7 @@
 #include "skill_branch_reader.h"
 #include "speech_priority.h"
 #include "speech_strings.h"
+#include "tab_reader.h"
 #include "tab_title.h"
 #include "tooltip_delay.h"
 #include "tooltip_match.h"
@@ -210,7 +211,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		// is the hover index, which a live read found at 2 while the open tab was
 		// 3 (docs/navigation-latency.md). The log line settles it.
 		if (tabBar) {
-			readout.option = UiText::Clean(NativeUi::FocusedTabText(focus.widget));
+			readout.option = TabReader::Caption(focus.panel, static_cast<int32_t>(selection), UiText::Clean(NativeUi::FocusedTabText(focus.widget)));
 			readout.focusKey = std::to_string(focus.widget) + ":" + std::to_string(selection);
 			if (readout.focusKey != g_tabBarLogged) {
 				g_tabBarLogged = readout.focusKey;
@@ -291,8 +292,9 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		else if ((inventory || button) && !goldAmount && (type.kind != UiText::Kind::StatButton || progression.readout.Empty())) {
 			Append(readout.option, description);
 		}
-		// In the list of skills what the pointer rests on is no news: the cursor names its own place.
-		else if (!focus.panel && !KeyboardService::SkillListOpen()) { readout.context = "World target"; readout.body = GameTextReader::NameSpeaker(description); }
+		// In a menu what the pointer rests on is no news: the cursor names its own place. A skill tree with nothing
+		// in focus after a change of tab was read here from the last line of its tooltip up (2026-12-27).
+		else if (!focus.panel && !KeyboardService::SkillListOpen() && RadarUi::InPlay()) { readout.context = "World target"; readout.body = GameTextReader::NameSpeaker(description); }
 	}
 	if (progression.skill && !renderedDescription && !tableHeadline.empty()) readout.option = tableHeadline;
 	if (!progression.skill) OnDemandReader::OfferSkillLines(0, {});
@@ -543,6 +545,8 @@ bool ItemCells() { return g_itemCells; }
 void SetItemCells(bool enabled) { g_itemCells = enabled; }
 void SetItemLogging(bool enabled) { ItemTooltipReader::SetItemLogging(enabled); }
 bool ItemLogging() { return ItemTooltipReader::ItemLogging(); }
+
+void NameAgain() { g_reader.ForgetFocus(); }
 
 std::string Repeat() {
 	std::string text = HandSpeech() && g_inventory && ItemHandReader::Holding() ? Strings::Current().itemInHand : "";

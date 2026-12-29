@@ -71,9 +71,9 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 			ScreenReader::Speak(Strings::Current().textBoxTyping, true);
 			break;
 		}
-		Click(context, now, MenuMouse::Button::Left);
+		Click(context, now, MenuMouse::Button::Left, MenuKeys::PressedWith(act));
 		break;
-	case Act::ClickRight:   Click(context, now, MenuMouse::Button::Right); break;
+	case Act::ClickRight:   Click(context, now, MenuMouse::Button::Right, MenuKeys::PressedWith(act)); break;
 	case Act::TabPrevious:  MenuActions::StepTab(context, now, -1); break;
 	case Act::TabNext:      MenuActions::StepTab(context, now, 1); break;
 	case Act::PagePrevious: MenuActions::StepPage(-1, NativeStashPages::OnePage); break;
@@ -102,7 +102,7 @@ void WatchNotices(const D2RL::PluginContext* context, uint64_t now) {
 	if (MenuKeys::KeepingNoticeKeys()) {
 		if (!action || MenuMouse::Busy()) return;
 		if (action == VK_RETURN && MenuCursorService::Engaged() && Menu().starts_with(LoaderNotifications::Panel) && EntryOf(At().widget)) {
-			Click(context, now, MenuMouse::Button::Left);
+			Click(context, now, MenuMouse::Button::Left, MenuKeys::HeldKeys());
 			return;
 		}
 		const auto panel = NativeWidgets::FindPanel(LoaderNotifications::Panel);
@@ -120,16 +120,17 @@ bool Clickable(const MenuModel::Entry& entry) {
 	}
 }
 
-// Whether Enter is the cursor's to answer with. `editing`: the game says a text is being typed in, which outside a
-// dialog leaves Enter to it. Under the mod's settings list the menu is not what was said last.
+// Whether Enter is ours: the cursor's to answer with, or the mod's settings list's. `editing`: the game says a text is
+// being typed in, which outside a dialog leaves Enter to it.
 bool AnswersEnter(bool inBox, bool editing) {
+	if (KeyboardService::SettingsOpen()) return DialogAnswer::Ours({.list = true});
 	if (!MenuCursorService::Engaged()) return false;
 	const auto* entry = EntryOf(At().widget);
 	return DialogAnswer::Ours({
 		.dialog = !g_dialog.empty(),
 		.choice = entry && entry->kind == Kind::ListItem && NativeWidgets::ReadName(entry->panel) == DialogAnswer::Choices,
 		.box = inBox,
-		.moved = MenuCursorService::Moved() && !editing && !KeyboardService::SettingsOpen(),
+		.moved = MenuCursorService::Moved() && !editing,
 		.button = entry && Clickable(*entry),
 		.items = MenuModel::HasItems(),
 	});
@@ -156,7 +157,7 @@ void Answer(const D2RL::PluginContext* context, uint64_t now, bool stayed) {
 	switch (answer) {
 	case DialogAnswer::Answer::Press:
 		g_enterHolds = true;
-		Click(context, now, MenuMouse::Button::Left, VK_RETURN);
+		Click(context, now, MenuMouse::Button::Left, MenuKeys::HeldKeys(), VK_RETURN);
 		break;
 	case DialogAnswer::Answer::Wait: break;
 	case DialogAnswer::Answer::NoButton: ScreenReader::Speak(Strings::Current().enterNoButton, true); break;
@@ -176,7 +177,7 @@ void SetArrowReturn(bool on) { MenuCursorService::SetArrowReturn(on); }
 bool TabList() { return g_tabList.load(); }
 void SetTabList(bool on) { g_tabList = on; }
 bool Typing() { return MenuKeys::Typing(); }
-void Deliver(Act act) { MenuKeys::Deliver(act); }
+void Deliver(Act act, D2RL::Input::Modifier with) { MenuKeys::Deliver(act, with); }
 
 bool Press(const D2RL::PluginContext* context, std::string_view button) { return g_active.load() && MenuActions::Press(context, button); }
 bool Screen(const D2RL::PluginContext* context, GameScreen screen) { return MenuActions::Screen(context, screen); }
@@ -278,6 +279,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();
 	MenuKeys::KeepAnswer(AnswersEnter(inBox, editing));
+	MenuKeys::KeepListKeys(KeyboardService::SettingsOpen() && !KeyboardService::State().ready);
 	MenuCursorService::RefreshIfDue(context, now);
 	const bool stayed = Menu() == menuBefore && At() == placeBefore;
 
@@ -293,7 +295,13 @@ void Tick(const D2RL::PluginContext* context) {
 
 	MenuKeys::Watch(context, now, typing, Menu());
 	WatchNotices(context, now);
-	if (MenuKeys::TakeAnswer()) Answer(context, now, stayed);
+	if (MenuKeys::TakeAnswer()) {
+		// Enter does what Space does there.
+		if (KeyboardService::SettingsOpen()) {
+			AsyncLog::Info(context, "[menu-keys] Enter over the settings list, kept from the game: opens or changes what it is on");
+			KeyboardService::Post(Play::Command::SettingsChange);
+		} else Answer(context, now, stayed);
+	}
 	const uint32_t pending = MenuKeys::TakePending();
 	for (size_t act = 0; act < MenuKeys::Acts; ++act)
 		if (pending & (1u << act)) Do(context, now, static_cast<Act>(act));

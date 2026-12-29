@@ -1,8 +1,10 @@
 #include "jump.h"
 
+#include "death_place.h"
 #include "native_level_exits.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <utility>
 
@@ -41,6 +43,21 @@ void ListOpened(std::vector<Entity>& things, const std::vector<QuestSeals::Opene
 		std::erase_if(things, [&](const Entity& thing) { return thing.seal == seal.ordinal || CurrentTarget::Same(thing, entity); });
 		things.push_back(std::move(entity));
 	}
+}
+
+void OwnDeathFirst(std::vector<MapSurvey::Landmark>& listed) {
+	// Only the place itself: the way to it is an exit or a waypoint, not a corpse.
+	std::vector<Radar::Position> own;
+	for (const auto& place : listed) if (place.entity.ownCorpse) own.push_back(place.entity.position);
+	std::erase_if(listed, [&](const auto& place) {
+		return place.entity.placeId == DeathPlace::Identity && place.entity.kind == EntityRadar::Kind::Corpse
+			&& std::ranges::any_of(own, [&](const Radar::Position& at) {
+				return std::hypot(at.x - place.entity.position.x, at.y - place.entity.position.y) <= DeathPlace::SameSpot; });
+	});
+	const auto rest = std::stable_partition(listed.begin(), listed.end(), [](const auto& place) { return place.entity.ownCorpse; });
+	// The place has an identity, and the way to it is an exit or a waypoint listed as a corpse. Another player's corpse is neither.
+	std::stable_partition(rest, listed.end(), [](const auto& place) {
+		return place.entity.category == Category::Corpse && (place.entity.placeId || place.entity.kind != EntityRadar::Kind::Corpse); });
 }
 
 Pass::Heard Pass::Hear(const std::vector<const Entity*>& things, size_t index) {

@@ -334,3 +334,19 @@ credits were reported silent too (no log of them open).
   but only the first of a run was said. A row read alone through the text reader's fallback is
   always at index 0 of its own snapshot, and that index was its focus key, so the same words under
   the "same" key were no change. That fallback now keys a row by its widget.
+
+## A shop's answer beside the goods (2026-12-29)
+
+MEASURED 2026-12-27 (session log, 39:24 to 39:43): a refused purchase fills `NpcDialogPanel`, which stays open and
+empty behind `VendorPanelLayout`, with a title and one row to answer with. The game's focus and the cursor stay in the
+shop, so the text reader, which leaves a dialogue alone while another menu has the focus, never read it.
+`CoveredMessage` (`covered_message.*`) watches that box while the focus is in the shop: words with a row to answer
+with are a message, said once they have stood 80 ms, and again if the box still stands 400 ms after another click.
+Its going (`VendorPanelMessage ResetToIdle`) has the cursor's place named again. Log: `[text] beside the shop -> "..."`,
+then `[text] the box beside the shop closed`. INFERRED: that every shop refusal uses this box; only the gold one was seen.
+
+## A button's words (2026-12-29)
+
+`NativeWidgets::ReadText` reads a widget's +0x88, which on a button is its tooltip. The words drawn on it are at
++0x8A0 (the table above): `NativeUi::ButtonCaption`. `WidgetWords::Label` read the first, found it empty, and called
+YES and NO by their layout names, "Confirm" and "Dismiss". Any button with no words in the layouts was named that way.

@@ -132,8 +132,8 @@ less is low (`Vitals::Wear::Low`), and zero is broken. Skipped as the game skips
 since `ItemInfo` has no stackable flag), and the weapon set not in hand (body locations 11, 12).
 Which of the two levels the doll paints yellow or red was not found in the draw code.
 
-An item getting worse while worn is spoken with its slot, "Low durability, Head", "Broken,
-Head", once per level; an item that stays low is silent, a repair re-arms it, an item
+An item getting worse while worn is spoken by its name, "Low durability, Gloves", "Broken,
+Gloves" (by its slot only when the name can't be read), once per level; an item that stays low is silent, a repair re-arms it, an item
 put on already worn says nothing. `durability-alerts` in Ctrl+S switches it; the speech priority
 entry **Durability alerts** waits its turn by default. BACK+X always adds what the doll shows now, right after
 the experience, with the alerts off too; the keyboard's Z and X read life and mana alone, so it has

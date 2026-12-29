@@ -224,7 +224,7 @@ UnitLabel ItemUnitLabel(uintptr_t unit) {
 	if (landed == Landed::UnderFocus) return UnitLabel{.id = 1};
 	return unit == 80 ? UnitLabel{"Lanza", 4} : unit == 81 ? UnitLabel{"Espada corta", 3} : UnitLabel{};
 }
-UnitLabel ClassLabel(uint32_t, uint32_t quality) { return {"", quality}; }
+UnitLabel ClassLabel(uint32_t, uint32_t quality) { return {"Mandoble", quality}; }
 std::optional<uint32_t> ClassOfCode(uint32_t) { return std::nullopt; }
 std::optional<bool> LiesOnGround(uint32_t) { return landed == Landed::Ground; }
 bool SocketFiller(uint32_t) { return false; }
@@ -263,6 +263,7 @@ std::string ForFocus(NativeUi::Focus) { return controllerHelp; }
 void Reset() {}
 }
 namespace D2RAccess::TabReader {
+std::string Caption(uintptr_t, int, std::string caption) { return caption; }
 std::string Selected(uintptr_t) {
 	std::string result;
 	for (const auto& node : inventory.nodes) if (node.kind == UiText::Kind::Tabs) {
@@ -364,6 +365,7 @@ namespace D2RAccess::ProgressService { bool JustSaid(uint64_t) { return false; }
 int main() {
 	using namespace D2RAccess;
 	Strings::Select(Strings::Language::esES);
+	inPlay = true;
 	Tooltip("Tu alijo personal");
 	Check(!Settle() && speech == std::vector<std::string>{"Tu alijo personal"}, "highlighted stash name reads without controller UI focus");
 	ClearSpeech(); Settle();
@@ -460,6 +462,10 @@ int main() {
 	ClearSpeech(); focus = {50, 51}; EntityRadarService::summon->name = "Spirit Wolf"; Settle();
 	Check(speech.empty(), "no summon name through a focused menu");
 	focus = {}; EntityRadarService::summon.reset();
+	// A skill tree with nothing in focus after its tab changed (2026-12-27).
+	inPlay = false; ClearSpeech(); Tooltip("Nivel de habilidad actual: 0\nInferno"); Settle();
+	Check(speech.empty(), "in a menu, what the pointer happens to rest on is not read");
+	tooltip = {};
 	ClearSpeech(); target = {}; EntityRadarService::bearer.reset(); EntityCueService::reach.reset(); Settle();
 	ClearSpeech(); focus = {50, 51}; Settle();
 	Check(speech.empty(), "another focused menu suppresses background target labels");
@@ -951,8 +957,12 @@ int main() {
 	landed = Landed::Nowhere; holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; Tick();
 	Check(speech.empty(), "an item not under the focus is not said to be there");
 	landed = Landed::Ground; Tick(); landed = Landed::Nowhere;
-	Check(said(Strings::Current().itemDropped), "one the mouse let fall on the ground was dropped");
-	holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; for (int i = 0; i < 6; ++i) Tick();
+	Check(said("Tirado al suelo, Mandoble"), "one the mouse let fall on the ground was dropped, by its name");
+	playerGold = 40; PanelState::Opened("VendorPanelLayout");
+	holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; Tick(); playerGold = 52; Tick();
+	Check(said("Vendido, Mandoble, 12 de oro"), "one the shop paid for was sold, for the gold it brought");
+	PanelState::Closed("VendorPanelLayout"); playerGold = -1;
+	holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; for (int i = 0; i < 17; ++i) Tick();
 	Check(speech == std::vector<std::string>{Strings::Current().itemReleased}, "one that is seen nowhere only left the hand, once");
 	InteractionReader::SetHandSpeech(false);
 	InteractionReader::Reset(); ClearSpeech();
@@ -1112,8 +1122,9 @@ int main() {
 	focus = {}; progression = {}; skillList = true;
 	ClearSpeech(); Tooltip("Daño de fuego 3-6 Descarga de fuego"); Settle();
 	Check(speech.empty(), "with the list open, what the pointer happens to rest on is not read");
-	skillList = false; Settle();
+	skillList = false; inPlay = true; Settle();
 	Check(speech.size() == 1, "in play it is");
+	inPlay = false;
 
     progression = {}; InteractionReader::Reset();
     Passed();

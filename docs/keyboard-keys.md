@@ -30,7 +30,7 @@ called comes from the order of the game's key binding screen and was not checked
 | Tab, Shift+Tab | the next monster on screen as the target, back one |
 | H, Shift+H | the next unexplored ground as the target, back one; it no longer walks there: F or Shift+Home does |
 | J, Shift+J | the next item on the ground as the target, back one |
-| K, Shift+K | the next object as the target, back one: chests, urns, shrines, levers, doors, the stash, seals, bodies |
+| K, Shift+K | the next object as the target, back one: chests, urns, shrines, levers, doors, the stash, seals, bodies. Your own corpse, or the way to where you died, comes first |
 | L, Shift+L | the next way out as the target, back one: stairs, area borders, waypoints, portals, by where it leads |
 | semicolon, Shift+semicolon | the next player as the target, back one |
 | apostrophe, Shift+apostrophe | the next townsperson as the target, back one |
@@ -86,7 +86,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Enter | what was just said: on a button, tab, checkbox, option, class or row of a list that a key brought the cursor to, it clicks as A does, and the game doesn't get it. The game's own while nothing has been touched since the menu opened (the main menu then begins the game with the character chosen), on plain text, and in the inventory, stash and trade windows. In a dialog, in D2RLoader's first-start box and on a townsperson's choice it is always the cursor's: on anything there that is no button it does nothing and says "Not on a button" ([why](keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on)) |
 | D | right click: use, read, open, buy, drink |
 | Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills |
-| Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube |
+| Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube. However short the press, Ctrl is held down for the game until the click is over ([below](#a-short-ctrla)) |
 | Alt+A | left click with Alt: the game's offline stat/skill reset shortcut when enabled with `-enablerespec` (bladestorm360, 32eb755) |
 | Shift+D | right click with Shift; not in the list of skills |
 | Alt+D | right click with Alt |
@@ -168,21 +168,32 @@ had that protection. The log settles both:
 - `[typing] the loader passed on <id>; it did nothing`, for the first key of each text that reached the mod all the
   same. Without that line after a sentence was typed, the loader held them back itself.
 
+## A short Ctrl+A
+
+The click goes out some 90 ms after the key, once the game has seen the pointer, and the game asks for Ctrl as the mouse button goes down (READ in a grid's
+mouse handler, 0x2C7540, which asks 0x120A100 for the key). SEEN 2026-12-27: held 80 ms, Ctrl+A was a plain click and took the item in hand; 120 ms worked. So
+`click_modifiers.h` remembers what was held at the press, and `menu_mouse.cpp` presses Ctrl, Shift or Alt again for a player who has let go, until the button is
+up. The same for every click with a modifier. Not run live.
+
 ## A press the loader swallows
 
 SEEN 2026-12-27, six times out of six: a key still held as the level changed, or as a conversation opened, had its next press swallowed, with no word and no
-line. INFERRED: the loader misses the release, and takes the next press for a repeat. So `key_watch.cpp` looks at the keyboard itself once an
+line. So had one let go up to 35 ms before "Loading", three times out of sixteen, so a release within 150 ms or two updates before the change counts too. INFERRED: the loader misses the release, and takes the next press for a repeat. So `key_watch.cpp` looks at the keyboard itself once an
 update, for the keys of `KeyBindings::Rows` as they are bound. A press after such a change that the loader has not reported within 50 ms is carried out as if it had:
 `[keys] act went down and the loader reported nothing for 50 ms: taken all the same`. One that nothing explains is only logged, `left alone`, because it might be
-typing we can't see. The keys of the services that answer their own (`service_keys.h`) are not watched.
+typing we can't see; the line says how long before the key was let go, and how long ago the last change was. The keys of the services that answer their own (`service_keys.h`) are not watched.
 
-F, Shift+Home, Ctrl+R and the skill keys pressed while an area loads are "unavailable".
+**While an area loads,** which is as long as the loading screen is up, every key of play but End, the screens' Alt keys among them, is "unavailable", and is kept from the game, whose H would open its
+help. So it is on the loading screen that opens a game. What the player holds down goes on afterwards: W, S, the arrows.
+
+**Before a game starts** the loader reports no key at all, on the main menu for one, so the settings list's keys are taken from the keyboard there the same way, and
+Space, Backspace, Page Up and Page Down are kept from the game while the list is open.
 
 ## Everywhere
 
 | key | what |
 |---|---|
-| Ctrl+S | the list of the mod's switches, in groups, open and shut: Page Up/Down step, Space opens a group or changes, Shift+Space lowers, Backspace returns to the groups. The pad's is BACK+RB, then the right stick: up and down step, right opens or changes, left returns; LB and RB lower and raise, kept from the game while the list is open (2026-10-13) |
+| Ctrl+S | the list of the mod's switches, in groups, open and shut: Page Up/Down step, Space opens a group or changes, Shift+Space lowers, Backspace returns to the groups. Over a menu Enter does what Space does, and the game doesn't get it; in play it is the game's, and opens chat. The pad's is BACK+RB, then the right stick: up and down step, right opens or changes, left returns; LB and RB lower and raise, kept from the game while the list is open (2026-10-13) |
 | PageUp, PageDown, Space | with that list open: previous, next, change. The arrows are not the list's: in play they still walk the character. The user, 2026-09-28, once told PageUp and PageDown step the list: no change wanted |
 | Ctrl+F | footstep filter |
 | Ctrl+U | the scanner's filter for what cannot be reached: on, it lists only what the player can get to on foot from where they stand (the user, 2026-10-02: Ctrl+F if free, else the first Ctrl key that makes sense; Ctrl+F is the footstep filter). Off until switched on; also in the Ctrl+S list |

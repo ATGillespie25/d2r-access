@@ -27,6 +27,11 @@ void Reset() noexcept;
 std::string LossText(CurrentTarget::Loss loss, const std::string& name);
 // An order that sets out for `entity` says its name alone, unless the key that chose it has just said it.
 void SayStart(const EntityRadar::Entity& entity);
+// The order about to begin takes the place of a skill key that is not to cast any more: SayStart names what it is for
+// though it was named before, so that nobody waits for the cast.
+void NameNext();
+// The order about to begin waited for a skill key: SayStart's name is said behind an unheard death, not over it.
+void NameAfterFight();
 // The items on the ground, near the player or on the whole level; nothing when they could not be read.
 std::optional<std::vector<EntityRadar::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel);
 

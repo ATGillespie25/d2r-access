@@ -190,8 +190,8 @@ struct Table {
 	const char* vitalsOrbTextMissing; // %s, %s = the game's own orb text option labels
 	const char* vitalsOrbTextMissingOne; // %s = missing orb option label
 	const char* mercenaryLife; // %d = current hireling life percentage
-	const char* equipmentBroken;      // %s = equipment slot of the item that broke
-	const char* equipmentLow;         // %s = equipment slot of the item the game warns is nearly worn out
+	const char* equipmentBroken;      // %s = the item that broke, or its equipment slot when its name cannot be read
+	const char* equipmentLow;         // %s = the same for one the game warns is nearly worn out
 	const char* currentOfMaximum;     // %s = current value, %s = maximum
 	const char* equipRefused;         // the game kept the item in hand
 	const char* equipRefusedBecause;  // %s = the requirements drawn red
@@ -400,6 +400,8 @@ struct Table {
 	const char* deathPlace;             // where the player last died, on that level
 	const char* deathRoute;             // %s = level died on, %s = the exit toward it
 	const char* deathRouteWaypoint;     // %s = level died on, %s = waypoint, %s = level to pick
+	const char* deathRouteInto;         // %s = level died on, which the exit leads straight into
+	const char* deathRouteWaypointInto; // %s = waypoint, %s = level died on, which it reaches
 	std::array<const char*, PresetPlaceWords> placePresets; // the first, PresetPlace::None, is never spoken
 	std::array<const char*, PlaceInteriorWords> placeInteriors;
 	std::array<const char*, PlaceFeatureWords> placeFeatures;
@@ -419,7 +421,9 @@ struct Table {
 	const char* itemSocketedIn;       // %s = item the carried gem, rune or jewel went into
 	const char* itemAddedTo;          // %s = stack or tome the carried item joined
 	const char* itemSwapped;          // %s = item the game handed back in exchange
-	const char* itemDropped;          // the carried item went from the hand to the ground
+	const char* itemDropped;          // %s = the player's item, now on the ground
+	const char* itemSold;             // %s = item
+	const char* itemSoldFor;          // %s = item, %s = the gold it brought
 	const char* socketsNone;          // the item under a gem in hand has no sockets
 	const char* socketsCount;         // %d = how many sockets the item under a gem in hand has
 	const char* socketsFree;          // %d = how many of them are empty
@@ -724,7 +728,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 	each(t.jumpNone); visit(t.jumpStart); visit(t.jumpEnd);
 	each(t.itemSize); each(t.controllerButtons); each(t.equipmentSlots);
 	each(t.arrowWords); each(t.compassPoints); each(t.clockHours); each(t.directionStyles); each(t.itemQualities); each(t.cairnSymbols); each(t.tombSymbols);
-	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.deathRoute, t.deathRouteWaypoint, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxLeft, t.enterNoButton,
+	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.deathRoute, t.deathRouteWaypoint, t.deathRouteInto, t.deathRouteWaypointInto, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.itemSold, t.itemSoldFor, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxLeft, t.enterNoButton,
 		t.developmentBuild, t.shop, t.goldPickedUp, t.dropsMore, t.goldSpeechOn, t.goldSpeechOff, t.itemMovedToStash, t.stashGems, t.stashRunes, t.stashMaterials, t.stashSlotEmpty, t.mercenarySkills,
 		t.enemyPanStrength, t.enemyPitchStrength, t.itemPanStrength,
 		t.backToModOn, t.backToModOff, t.shrineSoundsOn, t.shrineSoundsOff,

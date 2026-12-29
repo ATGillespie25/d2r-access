@@ -364,8 +364,11 @@ std::string WearPhrase(const Vitals::Breakage::Warning& warning) {
 	const auto& labels = strings.equipmentSlots;
 	const int location = warning.bodyLocation;
 	const char* slot = location > 0 && static_cast<size_t>(location) < labels.size() ? labels[location] : strings.equipment;
+	// By its name, as ammunition is; by where it is worn only when that can't be read.
+	const std::string name = EquipmentCensus::Name({.classId = warning.classId, .quality = warning.quality});
 	char phrase[200]{};
-	std::snprintf(phrase, sizeof(phrase), warning.wear == Vitals::Wear::Broken ? strings.equipmentBroken : strings.equipmentLow, slot);
+	std::snprintf(phrase, sizeof(phrase), warning.wear == Vitals::Wear::Broken ? strings.equipmentBroken : strings.equipmentLow,
+		name.empty() ? slot : name.c_str());
 	return phrase;
 }
 

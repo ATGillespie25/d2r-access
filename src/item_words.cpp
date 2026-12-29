@@ -9,6 +9,7 @@
 #include "native_ui.h"
 #include "phrase.h"
 #include "speech_strings.h"
+#include "ui_text.h"
 
 #include <cstdio>
 #include <optional>
@@ -33,6 +34,18 @@ TooltipText::Body ItemBody(std::string_view raw) {
 	// A line that names a click names the keyboard's key for it (click_words.h).
 	for (auto& line : body.lines) line = ClickWords::Spoken(GroundItemText::RepairSuffixOnlyName(line, format));
 	return body;
+}
+
+std::string Departed(const std::string& name) {
+	return TooltipText::WithoutStatus(name, UiText::Clean(Localization::Text(TooltipText::UnidentifiedKey)));
+}
+
+std::string Sold(const std::string& name, int gold) {
+	const auto& strings = Strings::Current();
+	if (gold <= 0) return Phrase::Formatted(strings.itemSold, name);
+	char text[300]{};
+	std::snprintf(text, sizeof(text), strings.itemSoldFor, name.c_str(), std::to_string(gold).c_str());
+	return text;
 }
 
 std::string Refusal(const std::string& reasons) {

@@ -57,6 +57,7 @@ constexpr double MeleeReach = 3;      // a blow lands from this near
 constexpr uint64_t BackMs = 1500;     // how long one fall back may take before the fight goes on
 constexpr double RangedReach = 24;    // a shot or a spell is loosed from this near: see docs/keyboard-actions.md
 constexpr uint64_t ChaseMs = 8000;    // one blow may take this long to be struck, the walk up to it included
+constexpr uint64_t OutcomeMs = 1500;  // no longer than an outcome with a name takes to say
 constexpr uint64_t UnseenMs = 1000;   // a tap or a hold waits this long for a look at the world, and says then that there is none
 
 const D2RL::PluginContext* g_context = nullptr;
@@ -154,11 +155,13 @@ bool LookFor(const Lifecycle& state, Scene& scene, const Entity* meant) {
 	return Look(state, scene, false, true);
 }
 
-// What a hold says: the answer to its press cuts in, news after that waits its turn.
+// What a hold says: the answer to its press cuts in, news after that waits its turn. The death of the last enemy, told a
+// moment ago as news (KillNotice), is not cut off by the name of the next.
+constexpr const char* FightNews = KillNotice::Kind;
 void SayOfHold(const std::string& text) {
 	if (text.empty()) return;
-	if (g_answer.Take()) ScreenReader::Speak(text, true);
-	else ScreenReader::Tell(text, {"fight", {0}});
+	if (g_answer.Take()) ScreenReader::SpeakAfter(text, FightNews);
+	else ScreenReader::Tell(text, {FightNews, {0}});
 }
 
 // What an attack's aim has to tell, in one phrase so no part cuts another off: the enemy lost,
@@ -193,7 +196,7 @@ NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 	const auto aim = g_attack.Press(TargetService::Held(), ReadingOf(state, scene, target ? &target->entity : nullptr, true), ranked,
 		TargetService::NearestAfterKill());
 	TargetService::Log("cast");
-	if (const auto text = TextOf(aim, true, true); !text.empty()) ScreenReader::Speak(text, true);
+	if (const auto text = TextOf(aim, true, true); !text.empty()) ScreenReader::SpeakAfter(text, FightNews);
 	if (!aim.at) return QuickAim::Withhold;
 	const Entity& enemy = aim.at->entity;
 	if (!NativeHover::Hold(enemy.unit, enemy.id)) return QuickAim::Leave;
@@ -226,11 +229,13 @@ bool Close(const Lifecycle& state, const Scene& scene, const Entity& enemy, doub
 	return step.event != AutoWalk::Event::Blocked;
 }
 
-// The one blow is not to be: it ends here, and why is said.
+// The one blow is not to be: it ends here, and why is said. An order that waited for it begins at once, and its first
+// words are not to cut this off.
 void GiveUpBlow(const char* reason, const std::string& said) {
 	MovementService::End(reason, std::exchange(g_closing, false));
 	g_blow.reset();
-	ScreenReader::Speak(said, true);
+	if (KeyboardService::OrderWaits()) ScreenReader::Urge(said, GetTickCount64() + OutcomeMs);
+	else ScreenReader::Speak(said, true);
 }
 
 // The blow on its way: up to the enemy, then struck once, as soon as the character is free to.

@@ -173,6 +173,11 @@ int main() {
 	Check(NativeUi::Panels() == std::vector<uintptr_t>{panel.Address()}, "manager children enumerate panels");
 	auto snapshot = NativeUi::Snapshot(panel.Address(), focus.widget);
 	Check(snapshot.surface == UiText::Surface::Menu, "runtime class selects menu archetype");
+	Widget answer("ButtonWidget", "Confirm", "a tooltip");
+	const std::string yes = "YES";
+	answer.StringAt(0x8A0, yes);
+	Check(NativeUi::ButtonCaption(answer.Address()) == "YES", "a button's words are those drawn on it, not its tooltip");
+	Check(NativeUi::ButtonCaption(header.Address()).empty(), "and no other widget has any");
 	Check(snapshot.nodes.size() == 6, "hidden branches and template containers are excluded");
 	Check(UiText::Describe(snapshot).body == "Akara" && UiText::Describe(snapshot).option == "Hablar", "native tree yields NPC title and selected row");
 	snapshot = NativeUi::Snapshot(panel.Address(), button.Address());

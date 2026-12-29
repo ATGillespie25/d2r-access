@@ -29,6 +29,7 @@ public:
 		bool danger = false;     // cuts in even on a held phrase, and other news lets it finish
 		bool first = false;      // cuts in even on a held phrase, but not on danger
 		bool stop = false;       // no text: silence the reader
+		std::string_view after;  // with `interrupt`: news of this kind not heard to its end goes first
 		uint64_t holdMs = 0;     // for how long from its handing over other interruptions line up behind it
 		// What the news is about, as its kind numbers it. Waiting news gives way to newer news of its
 		// kind that is about all the same things; empty is never replaced.
@@ -81,6 +82,7 @@ public:
 
 private:
 	bool Held(uint64_t now) const;
+	bool Follows(Phrase& phrase, uint64_t now);
 	bool BehindDanger(const Phrase& phrase, uint64_t now) const;
 	bool Idle(uint64_t now) const;
 	void ClearLane(Reason reason, const Phrase* by);

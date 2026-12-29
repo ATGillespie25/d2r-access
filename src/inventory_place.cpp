@@ -297,6 +297,11 @@ void TickStash(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus
 	ScreenReader::Speak(page, turned);
 }
 
+bool ShopOpen() {
+	const auto& open = PanelState::OpenPanels();
+	return std::find(open.begin(), open.end(), "VendorPanelLayout") != open.end();
+}
+
 StashCount::GoldTab OpenStashTab(const D2RL::PluginContext* context) {
 	const uintptr_t panel = NativeWidgets::FindPanel(StashPanel);
 	return panel ? StashTab(context, panel) : StashCount::GoldTab::Unknown;

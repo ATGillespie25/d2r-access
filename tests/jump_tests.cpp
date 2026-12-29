@@ -197,6 +197,36 @@ void WhatEachOffers() {
 	Check(offered(Kind::Exit) == "9 ", "only what leads out");
 }
 
+void OwnDeathComesFirst() {
+	const auto listed = [](Entity entity) { MapSurvey::Landmark place; place.entity = std::move(entity); return place; };
+	const auto names = [](const std::vector<MapSurvey::Landmark>& places) {
+		std::string all;
+		for (const auto& place : places) all += place.entity.name + " ";
+		return all;
+	};
+	auto friends = Make(1, "Raine's", Thing::Corpse), own = Make(2, "own", Thing::Corpse), died = Make(3, "died", Thing::Corpse), way = Make(4, "way", Thing::Exit);
+	for (auto* corpse : {&friends, &own, &died, &way}) corpse->category = Category::Corpse;
+	own.ownCorpse = true;
+	died.placeId = UINT64_MAX;
+	died.position = {own.position.x + 30, own.position.y};
+	std::vector places{listed(Make(5, "chest", Thing::Object)), listed(friends), listed(died), listed(Make(6, "urn", Thing::Object)), listed(own)};
+	OwnDeathFirst(places);
+	Check(names(places) == "own died chest Raine's urn ", "the player's own corpse, then where they died, then the rest nearest first");
+	// The corpse on the spot itself is all that is listed for it.
+	places = {listed(died), listed(own)};
+	places[0].entity.position = {100, 100};
+	places[1].entity.position = {103, 104};
+	OwnDeathFirst(places);
+	Check(names(places) == "own ", "the corpse and the place of death at one spot are listed once");
+	places = {listed(died), listed(own)};
+	places[1].entity.position = {places[0].entity.position.x + 30, places[0].entity.position.y};
+	OwnDeathFirst(places);
+	Check(names(places) == "own died ", "a corpse that lies elsewhere leaves the place listed");
+	places = {listed(Make(5, "stash", Thing::Object)), listed(way)};
+	OwnDeathFirst(places);
+	Check(names(places) == "way stash ", "elsewhere the way there comes first");
+}
+
 MapSurvey::Landmark Place(uint64_t id, Thing kind = Thing::Room) {
 	MapSurvey::Landmark place;
 	place.entity.kind = kind;
@@ -273,6 +303,7 @@ int main() {
 	GoesOnFromAnothersChoice();
 	Lookalikes();
 	WhatEachOffers();
+	OwnDeathComesFirst();
 	WhereToExplore();
 	Seals();
 	Passed();

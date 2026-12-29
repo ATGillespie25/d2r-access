@@ -44,6 +44,12 @@ std::string PageName(int index) {
 	return text;
 }
 
+std::string Caption(uintptr_t panel, int index, std::string caption) {
+	if (caption.empty() || !NativeWidgets::ReadName(panel).starts_with(WaypointsPanelPrefix)) return caption;
+	auto act = ActName(index);
+	return act.empty() ? caption : act;
+}
+
 std::string Update(std::span<const uintptr_t> panels, NativeUi::Focus focus, bool suspended) {
 	if (!focus.panel) {
 		Reset();
@@ -64,14 +70,13 @@ std::string Update(std::span<const uintptr_t> panels, NativeUi::Focus focus, boo
 	std::unordered_map<uintptr_t, Selection> next;
 	std::string changed;
 	for (const auto& panel : g_panels) {
-		const bool waypoints = NativeWidgets::ReadName(panel.id).starts_with(WaypointsPanelPrefix);
 		for (uintptr_t tab : panel.tabs) {
 			const std::string caption = NativeUi::SelectedTabText(tab);
 			Selection now { NativeUi::SelectedTab(tab), UiText::Clean(caption) };
 			// A tab with no caption at all (the shared stash's pages; a tester, 2026-10-14) is said
 			// by its number; one whose caption is a controller glyph stays unnamed.
 			if (caption.empty() && NativeUi::Visible(tab)) now.text = PageName(now.index);
-			if (waypoints && !now.text.empty()) if (auto act = ActName(now.index); !act.empty()) now.text = std::move(act);
+			now.text = Caption(panel.id, now.index, std::move(now.text));
 			if (now.text.empty() || next.contains(tab)) continue;
 			const auto prior = g_selected.find(tab);
 			const bool isSwitcher = NativeWidgets::ReadName(tab) == SwitcherTabs;

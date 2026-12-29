@@ -6,14 +6,17 @@
 #include <cstdint>
 #include <utility>
 
-// When an order pressed right after a skill key has its turn. The tap's cast ends what is under way, so an order begun
-// before it goes out would be cancelled by it: the order waits until the tap has cast, and both are done. Pure,
+// When an order pressed right after a skill key has its turn. The tap's cast ends what is under way, and an order begun
+// before it goes out ends the tap: so the order waits until the tap has cast, and both are done. While the tap walks up
+// to its enemy that is so only for an order meant as the next in a row, as it is for a second skill key. Pure,
 // unit-tested (tests/order_turn_tests.cpp). docs/skill-hotkeys.md#an-order-after-a-tap
 namespace D2RAccess::OrderTurn {
 using Play::Command;
 
 // As long as a second skill key waits for the first (SkillPress::QueueMs). Past it the last thing asked for goes first.
+// It is also how far apart two presses are still meant one after the other.
 inline constexpr uint64_t LongestMs = SkillCastPlan::HandMs;
+inline constexpr uint64_t WalkMs = 8000; // Policy: and behind a tap that walks up, as SkillPress::WalkMs
 
 // The orders that move the character. Those that get away from something wait for nothing.
 constexpr bool Waits(Command command) {
@@ -36,12 +39,15 @@ constexpr const char* Name(Command command) {
 struct Now {
 	uint64_t ms = 0;
 	bool uncast = false; // a skill key was tapped and has not cast yet
+	bool walks = false;  // and is on its way to its enemy
+	uint64_t tapped = 0; // when a skill key was last pressed
 	bool later = false;  // a skill key or one that walks was pressed since the last look
 };
 struct Answer {
 	Command command = Command::None;  // to be carried out now
 	Command replaced = Command::None; // one that waited, and is not to be any more
 	bool drops = false;               // the tap has had its time, and is not to cast any more
+	bool waited = false;              // `command` waited for the tap: what it says queues behind the fight's news
 };
 
 class Turn {
@@ -49,10 +55,12 @@ public:
 	// Every update in play, with the command taken in it.
 	Answer Look(Command pressed, const Now& now) {
 		if (IsOrder(pressed)) {
+			const uint64_t before = waiting_ == Command::None ? now.tapped : pressed_;
 			const Command replaced = std::exchange(waiting_, Command::None);
-			if (Waits(pressed) && now.uncast) {
+			const bool rethought = now.walks && now.ms - before >= LongestMs;
+			if (Waits(pressed) && now.uncast && !rethought) {
 				waiting_ = pressed;
-				since_ = now.ms;
+				pressed_ = since_ = now.ms;
 				return {.replaced = replaced};
 			}
 			// The stop key ends the tap itself, and counts it among what it stopped.
@@ -60,14 +68,15 @@ public:
 		}
 		if (pressed != Command::None || waiting_ == Command::None) return {pressed};
 		if (now.later) return {.replaced = Drop()};
-		const bool late = now.ms - since_ >= LongestMs;
+		if (now.walks) since_ = now.ms;
+		const bool late = now.walks ? now.ms - pressed_ >= WalkMs : now.ms - since_ >= LongestMs;
 		if (now.uncast && !late) return {};
-		return {.command = Drop(), .drops = now.uncast};
+		return {.command = Drop(), .drops = now.uncast, .waited = true};
 	}
 	Command Waiting() const { return waiting_; }
 	Command Drop() { return std::exchange(waiting_, Command::None); }
 private:
 	Command waiting_ = Command::None;
-	uint64_t since_ = 0;
+	uint64_t pressed_ = 0, since_ = 0; // `since_`: the tap walks no more
 };
 }

@@ -689,9 +689,9 @@ first look, says the terrain is unavailable.
 
 ## Found on the way
 
-- `TabHighlight::Tick` builds an empty focus (`NativeUi::Focus()`) where it
-  means `NativeUi::CurrentFocus()`, so it has never run (`src/tab_highlight.cpp:20`).
-  Not changed here: it is the controller's reader.
+- `TabHighlight::Tick` built an empty focus where it meant `NativeUi::CurrentFocus()`, so it never
+  ran. Fixed 2026-12-29. It speaks only out of a game, and leaves out a tab the cursor has just named
+  (`SaidOnce`). Not tried live.
 - A compare key was lost about two times in three: a posted left-stick push
   was dropped by the next poll, 11 ms later, and its reader looks every 33 ms.
   A posted push is now kept for 150 ms.
@@ -1259,6 +1259,8 @@ purchase, of hiring and of trading are asked there.
 - A key held since before the dialog opened answers nothing, and one still held as it shuts does nothing to the menu under it.
 - Enter held is the mouse button held, so on Yes in the delete window it counts down as A does.
 - A box being typed in has Enter first: it leaves the box. With a pad in use Enter is the game's.
+- With the mod's settings list open over the menu Enter is the list's before all of these: it does what Space does there. Until 2026-12-29 it went to the
+  game, which could begin a game under the list.
 - In any other menu it is the cursor's too, on a button, tab, checkbox, option, class or row of a list (`Ours`), but only once a key has
   brought the cursor there or turned a tab (`MenuCursorService::Moved`). With nothing touched, on plain text, and in a menu with places for
   items, it is the game's: Enter on the main menu still begins the game for someone who has only just come there. A menu a dialog covered

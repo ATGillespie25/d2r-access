@@ -108,4 +108,9 @@ inline int PointsShown(std::string_view text) {
 	if (first == std::string_view::npos) return -1;
 	return LevelShown(text.substr(first, text.find_first_not_of("0123456789", first) - first));
 }
+
+// Whether the line of points left is this opening's. A sheet opens with what it showed last, "0 Stat Points Remaining"
+// with 5 to spend (2026-12-27), and is filled an update or more later. `unspent`: the character's own count; without
+// it the line is believed.
+inline bool PointsFilled(std::string_view shown, std::optional<int> unspent) { return !unspent || PointsShown(shown) == *unspent; }
 }

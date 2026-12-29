@@ -298,6 +298,7 @@ void Presses::Tick(Game& game, const Now& now, Play::Requests& requests, int tri
 		if (const auto next = turns_.Next(requests.Latest())) Start(game, *next, now.ms, true);
 	}
 	Step(game, requests);
+	walks_ = Walks(game);
 	GiveBack(game, phase_ == Phase::Idle);
 }
 

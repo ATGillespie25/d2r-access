@@ -80,8 +80,8 @@ void SetArrowReturn(bool on);
 // leave the box. Any thread.
 bool Typing();
 // A key of the menu as the loader delivered it. The same keys are watched
-// directly as well, for the screens where the loader delivers none.
-void Deliver(Act act);
+// directly as well, for the screens where the loader delivers none. `with`: the binding's modifier, for a click.
+void Deliver(Act act, D2RL::Input::Modifier with = D2RL::Input::Modifier::None);
 // A click on a button of the open menu by the name its layout gives it, for a
 // key that presses it for the player. False when it is not shown.
 bool Press(const D2RL::PluginContext* context, std::string_view button);

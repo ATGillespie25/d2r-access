@@ -33,6 +33,9 @@ const char* BackendName();
 // The next interrupting phrase drops what has not been said yet: anything the
 // player did not ask for and would miss goes through Tell instead.
 void Speak(std::string_view text, bool interrupt);
+// An answer to a key, but behind news of `kind` that has not been heard to its end: "Dead, Fallen" and then the name
+// of the next enemy, not the other way round. With none it cuts in as Speak does.
+void SpeakAfter(std::string_view text, std::string_view kind);
 // News: something that happened, unasked. It waits until the reader has finished
 // (SpeechQueue), one phrase at a time, and an interruption that comes before it
 // has begun leaves it waiting, SpeechQueue::NewsExpiryMs at most.
@@ -54,6 +57,8 @@ void ForgetNews();
 unsigned long long LastSpoken();
 // The last phrase given to Speak or Urge to cut in, for a reader that would only say it again (said_once.h).
 SaidOnce::Answer LastAnswer();
+// The last phrase that waited its turn and was no news: a readout, or a hand's notice.
+SaidOnce::Answer LastReadout();
 // Whether the screen reader is still saying what it was given: true from a Speak until the backend
 // reports silence and no news waits. Empty while the backend cannot tell (PRISM's is_speaking unsupported, as with an
 // NVDA older than its controller's third interface) or before anything was said.

@@ -30,6 +30,7 @@ void Node(int parent, UiText::Kind kind, std::string name, std::string text = {}
 }
 }
 
+unsigned long long urgedUntil = 0; // when the last urgent phrase stops holding others back
 std::vector<std::string> below; // the panels open under the active one, oldest first
 namespace D2RAccess::PanelState {
 void Opened(std::string_view name) { below.push_back(active); active = name; }
@@ -54,17 +55,18 @@ namespace D2RAccess::NativeUi {
 Focus GameFocus() { return gameFocus; }
 std::optional<bool> Enabled(uintptr_t) { return panelEnabled; }
 bool Visible(uintptr_t) { return promptShown; }
+std::string ButtonCaption(uintptr_t) { return {}; }
 UiText::Snapshot Snapshot(uintptr_t, uintptr_t, uintptr_t) { return tree; }
 }
 namespace D2RAccess::NativeWidgets {
 uintptr_t FindPanel(std::string_view) { return Panel; }
-uintptr_t FindChild(uintptr_t, std::string_view name) { return name == "InputPrompt" ? 7 : 0; }
+uintptr_t FindChild(uintptr_t, std::string_view name) { return name == "InputPrompt" || name == "MainText" ? 7 : 0; }
 std::string ReadText(uintptr_t) { return promptText; }
 }
 namespace D2RAccess::Localization { std::string Text(std::string_view key) { return key == "KeyboardTitleScreenPrompt" ? "Press Any Key to Begin" : ""; } }
 namespace D2RAccess::CharacterStatsReader { bool Owns(std::string_view panel) { return panel == "CharacterStatsPanel"; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); } void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
-void Urge(std::string_view text, unsigned long long) { Speak(text, true); } }
+void Urge(std::string_view text, unsigned long long until) { Speak(text, true); urgedUntil = until; } }
 namespace D2RAccess::AsyncLog { void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {} }
 bool autoDetail = false;
 namespace D2RAccess::AutoDetail { bool Enabled() { return autoDetail; } bool ControlTooltips() { return true; } }
@@ -127,6 +129,16 @@ int main() {
 	active = "SkillsTreePanel";
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 2, "so is the skill tree, whose levels and hotkeys were read as bare letters");
+	for (const char* waypoint : {"WaypointsPanelExpansion", "WaypointsPanelOriginal"}) {
+		active = waypoint;
+		tree = {};
+		Node(-1, Kind::Other, waypoint);
+		Node(0, Kind::Text, "Title", "Waypoint");
+		Node(0, Kind::Button, "Waypoint0", "Rogue Encampment");
+		Node(0, Kind::Button, "Waypoint1", "Cold Plains");
+		ModalReader::Tick(nullptr);
+		Check(speech.size() == 2, "a waypoint's places are named one at a time, as the focus comes to them");
+	}
 
 	// Button legends are control hints: held for right stick down, and spoken
 	// unasked only last, with autodetail and control tooltips on.
@@ -184,6 +196,18 @@ int main() {
 	Sleep(300);
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 2 && speech[1].text == "Press Any Key to Begin", "a plain prompt is spoken as shown");
+
+	// Dying: "Continue" takes the focus and is named 29 ms later, over the message (2026-12-27).
+	speech.clear();
+	active = "YouDiedModal"; tree = {};
+	Node(-1, Kind::Other, active);
+	promptText = "You have died.";
+	const auto died = GetTickCount64();
+	ModalReader::Tick(nullptr);
+	Sleep(300);
+	ModalReader::Tick(nullptr);
+	Check(speech.size() == 1 && speech[0].text == "You have died." && urgedUntil >= died + 500, "the death message holds back what would cut it off");
+	promptText.clear();
 
 	// The main menu's link bar (a tester, 2026-10-20: it is read on every visit to the menu).
 	speech.clear();

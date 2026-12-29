@@ -1,5 +1,6 @@
 #pragma once
 
+#include "click_modifiers.h"
 #include "native_ui.h"
 
 #include <cstdint>
@@ -45,11 +46,12 @@ bool Place(const NativeUi::Rect& rect);
 // Given after every landing of the cursor.
 void Nudge();
 // A click where the pointer is. With a key, the button stays down until that key is let go:
-// the game's press-and-hold buttons see the hold (deleting a character).
-void Click(Button button, int heldBy = 0);
+// the game's press-and-hold buttons see the hold (deleting a character). `with`: the keys the click was asked for with,
+// which the game sees held until the button is up, however soon the player let go.
+void Click(Button button, int heldBy = 0, ClickModifiers::Keys with = {});
 // The pointer on the rectangle, a click there, and the pointer back on
 // `after` when that has any size: a key that presses a button for the player.
-void ClickAt(const NativeUi::Rect& rect, Button button, const NativeUi::Rect& after = {}, int heldBy = 0);
+void ClickAt(const NativeUi::Rect& rect, Button button, const NativeUi::Rect& after = {}, int heldBy = 0, ClickModifiers::Keys with = {});
 // The pointer on the rectangle and the wheel turned there, up for a positive number of notches.
 void WheelAt(const NativeUi::Rect& rect, int notches);
 // The pointer on the rectangle once every step that waits is done.

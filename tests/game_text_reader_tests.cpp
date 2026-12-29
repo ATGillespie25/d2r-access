@@ -1,5 +1,7 @@
 #include "game_text_reader.h"
 #include "interaction_reader.h"
+#include "menu_actions.h"
+#include "menu_cursor_service.h"
 #include "tab_reader.h"
 #include "native_ui.h"
 #include "native_widgets.h"
@@ -29,6 +31,7 @@ std::vector<std::string> withheld;
 std::string questHelp;
 int questHelpReads = 0;
 bool automaticHints = false;
+int namedAgain = 0, cursorNamedAgain = 0;
 
 auto RegisterListener(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEventListener* listener, D2RL::Lifecycle::ListenerHandle* handle) noexcept -> D2RL::Lifecycle::Result {
 	listeners.push_back(*listener);
@@ -112,8 +115,11 @@ bool HandlesFocus(NativeUi::Focus current) { return current.widget == 81 || curr
 bool Tick(const D2RL::PluginContext*, uint64_t, NativeUi::Focus, bool conversation, std::string_view) { ++interactionTicks; return inventoryOwns && !conversation; }
 void TickFrontEnd(const D2RL::PluginContext*) {}
 void Reset() {}
+void NameAgain() { ++namedAgain; }
 std::string Repeat() { return {}; }
 }
+namespace D2RAccess::MenuActions { uint64_t LastClick() { return 0; } }
+namespace D2RAccess::MenuCursorService { void NameAgain(uint64_t) { ++cursorNamedAgain; } }
 namespace D2RAccess::TabReader {
 std::string Update(std::span<const uintptr_t>, NativeUi::Focus, bool) { return tabChange; }
 void Reset() {}
@@ -214,6 +220,22 @@ int main() {
 	Check(!Settle() && speech.empty() && stops > beforeStop, "another modal covers NPC and returns focus to existing reader");
 	panels.pop_back(); focus = {1, 2}; speech.clear();
 	Check(Settle() && speech.size() == 1, "return from a covering modal reannounces the NPC");
+	// The shop refuses in the same box, and the cursor stays on the goods (2026-12-27).
+	const auto townsfolk = panels;
+	panels = {Menu(), {60, 61, "VendorPanelLayout", UiText::Surface::Other, {{61, -1, UiText::Kind::Button, "Repair", "ButtonWidget", "Reparar"}}}};
+	panels[0].nodes.resize(1); // behind an open shop it stands empty
+	openPanels = {"NpcDialogPanel", "VendorPanelLayout"}; focus = {60, 61}; Settle(); speech.clear();
+	panels[0].nodes.push_back({3, 0, UiText::Kind::Text, "Title", "TextBoxWidget", "No tienes suficiente oro"});
+	panels[0].nodes.push_back({4, 0, UiText::Kind::ListItem, "ListItem0", "HoverListItemWidget", ""});
+	Settle();
+	Check(speech.size() == 1 && speech[0].text == "No tienes suficiente oro" && speech[0].interrupt, "a shop's refusal is read while the cursor is on the goods");
+	Settle();
+	Check(speech.size() == 1 && namedAgain == 0, "once");
+	GameTextReader::RequestRepeat(); Settle();
+	Check(speech.size() == 2 && speech[1].text == "No tienes suficiente oro", "and again when asked for");
+	panels[0].nodes.resize(1); Settle();
+	Check(namedAgain == 1 && cursorNamedAgain == 1, "when it closes the cursor's place is named again");
+	panels = townsfolk; openPanels.clear(); focus = {1, 2}; Settle();
 	speech.clear();
 	panels.push_back({30, 0, "HUDLevelNames", UiText::Surface::Area, {{31, -1, UiText::Kind::Text, "NameText", "TextBoxWidget", "Páramo Sangriento"}}});
 	Settle();

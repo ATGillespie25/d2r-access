@@ -199,6 +199,8 @@ bool Register(const D2RL::PluginContext* context) {
 	const auto config = RadarConfig::ReadEntityCues(context);
 	g_enabled = config.enabled.value_or(true);
 	g_settings.npcs = config.npcs.value_or(g_settings.npcs);
+	if (config.formerNpcs == true && !config.npcs)
+		AsyncLog::Info(context, "[entity-cues] npcs = true in the settings file is the former default and is not followed; townsfolk = true turns the tap on");
 	g_settings.enemies = config.enemies.value_or(g_settings.enemies);
 	g_settings.ranged = config.ranged.value_or(g_settings.ranged);
 	g_settings.range = config.range.value_or(g_settings.range);

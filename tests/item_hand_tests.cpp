@@ -54,7 +54,15 @@ int main() {
 	Check(settling.Tick({.carried = true}, 1000 + Limit - 1) == Answer::None, "an item put elsewhere is waited for");
 	Check(settling.Tick({.carried = true}, 1000 + Limit) == Answer::Released, "and no place is claimed for it");
 	settling.Start(Gem, 1000);
-	Check(settling.Tick({}, 1000 + Limit) == Answer::Released, "nor for one that went out of sight");
+	Check(settling.Tick({}, 1000 + Limit) == Answer::None && settling.Tick({}, 1000 + Settling::LostMs) == Answer::Released,
+		"one that is nowhere may still turn up, and then no place is claimed for it either");
+	settling.Start(Gem, 1000);
+	Check(settling.Tick({}, 1000 + Limit) == Answer::None && settling.Tick({.grounded = true}, 1100 + Limit) == Answer::Dropped,
+		"one that takes its time to reach the ground was dropped");
+	settling.Start(Gem, 1000);
+	Check(settling.Tick({.paid = true}, 1050) == Answer::Sold, "gone while a shop paid for it, it was sold");
+	settling.Start(Gem, 1000);
+	Check(settling.Tick({.carried = true, .paid = true}, 1050) == Answer::None, "but not while it is still the player's");
 	settling.Start(Gem, 1000);
 	settling.Cancel();
 	Check(settling.Tick({.grounded = true}, 1001) == Answer::None, "a hand that fills again ends the wait");

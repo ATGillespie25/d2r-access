@@ -17,4 +17,6 @@ bool MenuPanel(std::string_view name);
 // menu. The user, 2026-09-21: "that will save us a lot of trouble for future
 // context gates." UI thread only.
 bool InPlay();
+// The game's loading screen is up: another area, or a game being entered. InPlay holds meanwhile. UI thread only.
+bool Loading();
 }

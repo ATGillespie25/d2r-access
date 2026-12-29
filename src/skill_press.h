@@ -109,11 +109,14 @@ public:
 	bool Busy(uint64_t strikes) const { return gate_.Shut() || phase_ == Phase::Repeating || seen_.value_or(strikes) != strikes; }
 	// No press is under way, none is waiting its turn: the stop key has nothing of theirs to stop.
 	bool Idle() const { return phase_ == Phase::Idle && !waiting_; }
-	// The slot of a press that has yet to cast and is not walking up to an enemy, one in the line included; -1 for none.
+	// The slot of a press that has yet to cast, one in the line included; -1 for none.
 	int Pending() const {
 		if (waiting_) return Play::SkillSlot(waiting_->key.command);
-		return Uncast() && phase_ != Phase::Fighting ? press_.slot : -1;
+		return Uncast() ? press_.slot : -1;
 	}
+	// The press under way was walking up to its enemy at the last update.
+	bool WalkingUp() const { return walks_ && Uncast(); }
+	uint64_t PressedAt() const { return pressedAt_; } // when the last press was
 	// How many presses were taken so far.
 	uint64_t Taken() const { return pressed_; }
 	bool Owes(Hand hand) const { return restore_.Owes(now_.secondSet, hand); }
@@ -175,6 +178,7 @@ private:
 	uint64_t pressed_ = 0, pressedAt_ = 0; // how many presses, and when the last was
 	Now now_;
 	uint64_t last_ = 0;            // the update before this one
+	bool walks_ = false;           // WalkingUp
 	bool took_ = false;            // the game has taken a skill order since that one
 	bool cut_ = false;             // a key that walks took the character from a held one, and has yet to give it back
 	std::optional<uint64_t> seen_; // how many of Game::Strikes the gate has heard of

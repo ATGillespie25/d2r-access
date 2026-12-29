@@ -171,6 +171,13 @@ void Breaking() {
 	const auto broke = breakage.Sweep(damaged);
 	Check(broke.size() == 1 && broke[0].bodyLocation == 4 && broke[0].wear == Vitals::Wear::Broken,
 		"an item reaching zero durability reports its body location");
+	const std::vector<Vitals::Breakage::Item> gloves{{5, 0, 12, 10, 337, 4}};
+	const auto shown = Vitals::Breakage::Warnings(gloves);
+	Vitals::Breakage worse;
+	(void)worse.Sweep({{5, 3, 12, 10, 337, 4}});
+	const auto news = worse.Sweep(gloves);
+	Check(shown.size() == 1 && shown[0].classId == 337 && shown[0].quality == 4 && news.size() == 1 && news[0].classId == 337
+		&& news[0].quality == 4, "a warning carries what names the item");
 	Check(breakage.Sweep(damaged).empty(), "an item that stays broken is announced once");
 	damaged[1].durability = 40;
 	Check(breakage.Sweep(damaged).empty(), "repairing is not a break");

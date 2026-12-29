@@ -280,7 +280,7 @@ language ([audio language audit](docs/audio-language-audit.md)).
 - Running auras and buffs, worn items breaking, walking and running, and low stamina.
 - On the keyboard, a skill key casts its skill at your target and then gives the hand back what it held, so an aura
   returns; a buff or a summon is cast once where you stand ([skill keys](docs/skill-hotkeys.md)).
-- Your corpse and party members' corpses are listed in the scanner
+- Your corpse and party members' corpses are listed in the scanner, and K offers yours, or the way to where you died, first
   ([player corpses](docs/player-corpse-re.md)).
 
 ### Quests, story and guidance

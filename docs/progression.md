@@ -36,6 +36,11 @@ points are said at once, right after the character's name: waiting for a button 
 never heard by a player who shut the sheet within the 2 s (2026-12-27). In the skill tree "0 Skill Choices Remaining"
 waits for the tab the tree opens on, as the choices left do (`SkillBranchReader::OpeningSaid`).
 
+A sheet opens still showing what it showed last: "0 Stat Points Remaining" was read 1 ms after it opened, with 5 to
+spend (2026-12-27). The sign that it has been filled is that its number is the character's own count
+(`NativeStatus::PlayerUnspent`, `Progress::PointsFilled`). Until then nothing is said; if they still differ after 2 s
+the character's count is said in the game's words (`[stats] never filled`). The skill tree waits the same way.
+
 2026-10-13 (tester, still silent): the fix above only covered a value that changes under a
 showing "+". The last point spent hides every `CharacterStatLevelUpButtonWidget` (all four sit in
 `LevelUpInfo` in `Controller/CharacterStatsPanelHD.json`, held with A per `controllerRequireHold`; a sheet with no

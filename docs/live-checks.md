@@ -6,6 +6,18 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 An install that already existed keeps its old radar setting; turn it off with Ctrl+S, under Navigation.
 
+## The small fixes of 2026-12-29
+
+Unit tested only. The first is best held for 200 ms, and then tapped: a tap that falls wholly into a stall of the loading may still be lost.
+
+1. Alt+C, and H, on the loading screen that opens a game: "unavailable".
+2. A skill key that kills, F right after it: "Dead, Fallen" is heard whole, then what F goes to.
+3. Talk to Akara: "Akara. talk", and "talk" is not said again.
+4. D on an empty cell: "Empty". Sell something unidentified: its name without that word, and the gold.
+5. A waypoint opens with "Act 1". Its other tabs are named once each, by the act.
+6. After a death, K beside the corpse lists it once, without the place of death.
+7. Let a worn item break: "Broken" and its name, not the slot.
+
 ## One shared target
 
 1. With several monsters on screen, press Tab until you hear a farther one, then hold A. That one is attacked and
@@ -307,7 +319,7 @@ Set the game's NPC Speech option (Options, Sound) before each part.
 
 ## Dialogs and menus with the keyboard
 
-Not run live, 2026-12-27. The log lines to expect are after each step.
+1 to 3, 9 and 10 were run live on 2026-12-29 and are right in the log; nobody has listened. The log lines to expect are after each step.
 
 1. Main menu, Escape. The question once, then "YES, button", and no "Confirmation Modal". `[window] ConfirmationModal opens with its question`.
 2. Right to NO, Enter. The question shuts and the game stays. `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`,

@@ -27,12 +27,15 @@ class Settling {
 public:
 	// Policy: long enough for the game to put the item somewhere, short enough to answer the press.
 	static constexpr uint64_t WaitMs = 400;
+	// Policy: one that is nowhere yet may still be on its way to the ground or being paid for.
+	static constexpr uint64_t LostMs = 1500;
 	struct Seen {
 		bool focused = false; // the thing under the focus is this item
 		bool carried = false; // among the player's own items
-		bool grounded = false; // on the ground
+		bool grounded = false; // on the ground, or falling to it
+		bool paid = false; // a shop is open and the gold rose since it was in hand
 	};
-	enum class Answer { None, Placed, Dropped, Released };
+	enum class Answer { None, Placed, Dropped, Sold, Released };
 	void Start(uint32_t id, uint64_t now) { id_ = id; since_ = now; }
 	void Cancel() { id_ = 0; }
 	uint32_t Id() const { return id_; }

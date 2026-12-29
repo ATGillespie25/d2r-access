@@ -28,7 +28,7 @@ with some audio feedback, like the clink of coins when selling an item for examp
 
 The keyboard has no Mod key and no long presses. In play, each hand stays where it is: the left one fights, and
 the right one chooses what to act on. In menus, A is the mouse's left click and D its right click, with Shift,
-Ctrl or Alt where the game asks for a modified click. Every key is listed in the Keyboard section
+Ctrl or Alt where the game asks for a modified click. D on an empty cell or slot says "Empty". Every key is listed in the Keyboard section
 of the package's `README.html`. The key names here are those of a US keyboard.
 
 ### Directions
@@ -58,7 +58,7 @@ its story, not on your keys, so don't steer by them.
 | Main mod function key (labeled "Mod" from now on) | View | Create/Share | — |
 | Mod settings | Mod+RB | Mod+R1 | Ctrl+S |
 | Move inside the mod settings menu | Right stick up/down | Right stick up/down | Page Up/Page Down |
-| Enter sub-menu, switch setting | Right stick right | Right stick right | Space |
+| Enter sub-menu, switch setting | Right stick right | Right stick right | Space; over a menu Enter too |
 | Adjust slider | LB/RB | L1/R1 | Shift+Space/Space |
 | Leave a sub-menu | Right stick left | Right stick left | Backspace |
 
@@ -149,6 +149,7 @@ You hear one of these, usually followed by the name of the thing.
 | Words | Meaning |
 |---|---|
 | Used, Picked up | it worked. Gold only says how much |
+| Dropped, Sold | your item is on the ground, or the shop paid for it. Sold also says how much gold it brought, if that can be told |
 | Arrived | you are there, and the mod can't tell more |
 | Gone, Dead | someone else took it, it left, or it died |
 | Blocked | something stands in the way |

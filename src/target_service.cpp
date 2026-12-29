@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "ground_items.h"
+#include "kill_notice.h"
 #include "native_actions.h"
 #include "native_ground_items.h"
 #include "play_scene.h"
@@ -12,14 +13,18 @@
 
 #include <atomic>
 #include <cstdio>
+#include <utility>
 
 namespace D2RAccess::TargetService {
 namespace {
 constexpr uint64_t NamedMs = 2000; // docs/speech-design.md, 10.2
+constexpr uint64_t NameNextMs = 500; // Policy: an order speaks within an update or two of beginning, or not at all
 
 const D2RL::PluginContext* g_context = nullptr;
 CurrentTarget::Holder g_held;
 std::atomic<bool> g_nearestAfterKill{true}, g_keepsDistance{false};
+uint64_t g_nameNext = 0; // until when NameNext holds
+uint64_t g_nameAfterFight = 0; // and NameAfterFight
 // The target as last logged.
 struct Logged {
 	uint32_t id = 0;
@@ -88,10 +93,16 @@ void SayStart(const EntityRadar::Entity& entity) {
 	const std::string name = Play::NameOf(entity);
 	const auto* held = g_held.Get();
 	// What the act key chose by itself was not named yet.
-	if (held && g_held.Holds(entity) && held->source != CurrentTarget::Source::Use && GetTickCount64() - held->chosenMs < NamedMs)
+	const uint64_t now = GetTickCount64();
+	const bool must = now < std::exchange(g_nameNext, 0);
+	if (!must && held && g_held.Holds(entity) && held->source != CurrentTarget::Source::Use && now - held->chosenMs < NamedMs)
 		ScreenReader::Withhold(name, "order", "already named");
+	else if (now < std::exchange(g_nameAfterFight, 0)) ScreenReader::SpeakAfter(name, KillNotice::Kind);
 	else ScreenReader::Speak(name, true);
 }
+
+void NameNext() { g_nameNext = GetTickCount64() + NameNextMs; }
+void NameAfterFight() { g_nameAfterFight = GetTickCount64() + NameNextMs; }
 
 std::optional<std::vector<EntityRadar::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel) {
 	GroundItems::Snapshot snapshot;

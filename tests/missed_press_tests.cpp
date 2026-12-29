@@ -69,6 +69,53 @@ void AfterTheStairs() {
 	Check(level.found == std::vector{Found::Missed}, "a change of level that takes no time does it too, and a press shorter than the wait counts");
 }
 
+// SEEN at the Cave's stairs: down 50 ms, up 35 ms before "Loading", which shows 20 before the level has changed.
+void LetGoBeforeTheChange() {
+	for (const uint64_t before : {uint64_t{0}, uint64_t{35}, uint64_t{70}}) {
+		Watched game;
+		game.Run(100);
+		game.look.down = game.look.reported = true;
+		game.Run(50);
+		game.look.down = false;
+		game.Run(before + Step);
+		game.look.broke = true;
+		game.Run(200);
+		Check(game.found.empty(), "nothing was pressed since");
+		game.Tap(false);
+		Check(game.found == std::vector{Found::Missed}, "a key let go just before the change had its release missed as well, and its next press counts");
+	}
+	Watched slow;
+	slow.look.down = slow.look.reported = true;
+	slow.Run(50);
+	slow.look.down = false;
+	slow.Run(Step);
+	slow.look.ms += 400;
+	slow.look.broke = true;
+	slow.Run(100);
+	slow.Tap(false);
+	Check(slow.found == std::vector{Found::Missed}, "also when the update that loads the level takes long");
+	Watched before;
+	before.Tap(true);
+	before.Run(LetGoMs + 2 * Step);
+	before.look.broke = true;
+	before.Run(100);
+	before.Tap(false);
+	Check(before.found == std::vector{Found::Unreported}, "one let go well before it explains nothing");
+}
+
+// Before a game starts the loader reports no key at all: Ctrl+S on the main menu.
+void Deaf() {
+	Watched menu;
+	menu.look.deaf = true;
+	menu.Run(100);
+	for (size_t press = 1; press <= 2; ++press) {
+		menu.Tap(false);
+		Check(menu.found.size() == press && menu.found.back() == Found::Missed, "every press is found, each once");
+	}
+	menu.Tap(true);
+	Check(menu.found.size() == 2, "and one reported all the same is the loader's");
+}
+
 void Reported() {
 	Watched game;
 	game.Stairs(false);
@@ -105,6 +152,8 @@ void NoPressOfPlay() {
 
 int main() {
 	AfterTheStairs();
+	LetGoBeforeTheChange();
+	Deaf();
 	Reported();
 	NoPressOfPlay();
 	Passed();
