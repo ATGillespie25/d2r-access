@@ -102,7 +102,7 @@ Where to look, under `src/` unless noted:
 - Walking and routes: `movement_service`, `level_memory`, `auto_walk`, `level_route`, `navigation_grid`, `route_*`,
   `explore_goal`, `walk_leg`, `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `beacon`, `beacon_navigation`
 - Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`
-- Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `typing_guard`,
+- Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `waiting_order`, `typing_guard`,
   `input_actions`, `binding_store`, `pad_*`
 - World reading: `body_state` (what the character is about), `native_world`, `native_entities`, `native_ground_items`, `radar_grid`, `terrain_service`
 - Checks of the game's code: `layout_check`, `widget_layout`, `feature_report` (what is off, said at the title)

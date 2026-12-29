@@ -24,6 +24,17 @@ The clean start is right in the log (2026-12-29): `[features] Every check passed
 - In a local build change one digit of the hash at 0x880550 in `TooltipChecks` (`src/widget_layout.h`): "Mod: off, reading in menus" at the title, and J
    on an item in the bag says "unavailable". Then put it back.
 
+## One walk for F, W and the skill keys, 2026-12-29
+
+Run live that day and right in the log: F at an enemy on and off the screen, a held key through several kills, W going on after a tap, an aura given back.
+Not seen yet:
+
+1. Hold a skill key at an enemy behind a barrel or in a crowd: "Blocked, going round" and you get there, or "Out of reach". You never run off the screen
+   or change enemy while the chosen one lives.
+2. Hold Attack with a spear or polearm, then with a short weapon: `[keyboard] fight: melee range N` changes with the weapon, and the blows land.
+3. Tap Teleport at open ground: silence. Hold it where it can't land: "Teleport did not move you", once, and never "Refused" as well.
+4. The hand gets its skill back about half a second after a cast. Is that too late for an aura?
+
 ## One owner of the game session, 2026-12-29
 
 Run live that day and right in the log, but for a death; nobody has listened. In the log: `[services] 48 started or ready to end, 45 in each update.` at the start; `[session] joined`, `player ready`, `act` and `level`
@@ -32,15 +43,13 @@ Never `[services] ... threw` or `[session] ... failed on`. By ear: enemies and l
 
 ## One owner of walking, 2026-12-29
 
-Run live on 2026-12-29 and right in the log, but for 2; nobody has listened. 4 is settled: the game calls the character free in the middle of a swing,
-so our own gate stays.
+Run live on 2026-12-29 and right in the log, but for 2; nobody has listened.
 
 1. Hold an arrow, press F at something far off, let go of the arrow: the walk goes on. Hold and let go of an arrow, W and S in turn: each stops the
    character.
 2. Hold a skill key at an enemy and let go right after the first blow: what became of the blow is still told. One that the game refuses says "Refused"
    once, about a second after the blow.
 3. Ctrl+R some way into a level: `[keyboard] retreat to`. A border crossed on foot leaves no `[keyboard] stuck` line.
-4. Hold a skill key for a few seconds and look for `[free]` lines in the log. Few or none: the game agrees with our own gate between two casts.
 
 ## One shared target
 
