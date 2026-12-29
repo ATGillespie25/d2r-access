@@ -13,6 +13,5 @@ void SetEnabled(bool on) {
 	if (enabled.exchange(on, std::memory_order_relaxed) == on || on) return;
 	EntityCueAudio::Silence();
 	ItemAudio::Silence();
-	ItemAudio::SilenceExploration();
 }
 }

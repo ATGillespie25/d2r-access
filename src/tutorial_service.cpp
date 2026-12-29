@@ -306,7 +306,7 @@ std::vector<Cue> SoundsOf(Step step) {
 	case Step::Sounds:
 		return Named(texts.worldCues, std::array<std::function<void()>, TutorialText::WorldCueCount>{EntityCue(E::Npc),
 			EntityCue(E::NpcAlert), PlaceCue(G::Stash), PlaceCue(G::Portal), PlaceCue(G::ZoneTransition),
-			PlaceCue(G::UnexploredRoom), ItemCue(GoldCode, B::Gold), ItemCue(PotionCode, B::HealthPotion),
+			ItemCue(GoldCode, B::Gold), ItemCue(PotionCode, B::HealthPotion),
 			ItemCue(SwordCode, B::Equipment)});
 	case Step::LeaveTown:
 		return Named(texts.enemyCues, std::array<std::function<void()>, TutorialText::EnemyCueCount>{EntityCue(E::Ordinary),

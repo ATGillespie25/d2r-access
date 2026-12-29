@@ -4,12 +4,6 @@
 [navigation]
 full_assistance = false
 
-# Nearest unvisited dungeon room loop and a single cue on first entry; off by
-# default, both together. Area-transition loops use the existing Ctrl+P
-# exit-sound toggle.
-[exploration]
-enabled = false
-
 # Speech and the discovery sound when the scanner lists an exit (dungeon entrances
 # included), waypoint, stash or unused quest object for the first time on a map
 # ("Found, exit to Cold Plains"). The exit back to the level you came from is

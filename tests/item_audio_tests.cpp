@@ -112,10 +112,8 @@ void LoopPaceTests() {
 }
 int main(int argc, char** argv) {
 	WaveTests(); MatrixTests(); NormalizationTests(); DropPassTests(); LoopPaceTests();
-	Check(ItemAudio::IsOneShot(GroundItems::Sound::InsideUnexploredRoom), "room arrival uses a finite XAudio2 buffer");
 	Check(ItemAudio::IsOneShot(GroundItems::Sound::Discovered), "the discovery cue plays once");
-	Check(!ItemAudio::IsOneShot(GroundItems::Sound::UnexploredRoom)
-		&& !ItemAudio::IsOneShot(GroundItems::Sound::ZoneTransition), "approach and zone cues loop");
+	Check(!ItemAudio::IsOneShot(GroundItems::Sound::ZoneTransition), "zone cues loop");
 	Check(argc == 2, "built plugin DLL supplied by CTest");
 	// The plugin reads the same resources from its own module at run time.
 	const HMODULE plugin = LoadLibraryExA(argv[1], nullptr, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);

@@ -53,7 +53,7 @@ does not reveal unidentified affixes.
 | `exploration/wooden door.ogg`, `metal door.ogg`, `stone door.ogg`, `slime door.ogg` | Shut doors ([below](#door-loops)) |
 | `exploration/doorway.ogg` | Doorways between a crypt's rooms ([below](#doorways-2026-10-20)) |
 | `one shot sounds/movement/step.ogg`, `click.ogg` | The walked distance beep and click ([below](#walked-distance-click-2026-10-20)) |
-| `exploration/unexplored room.ogg`, `zone transition.ogg`, `inside unexplored room.ogg` | Exploration cues ([exploration.md](exploration.md)) |
+| `exploration/zone transition.ogg` | Walkable area crossings ([exploration.md](exploration.md#crossing-and-entrance-sounds)) |
 
 Loops begin only once the native item mode is **OnGround (3)**. The falling
 animation (**Dropping, 5**) is excluded; there is no guessed landing timer.
@@ -605,7 +605,7 @@ The user asked for the pace of the loops that pulse, beside their volume. Measur
 WAVs (`ffmpeg silencedetect`), the steady ones are long textures (gold, equipment, the Diablo IV
 potions, portal, zone transition, slime door: 7-15 s with no silence); the rest are one short
 sound per pass (0.2-1.8 s). `LoopPace` groups those by kind -- doors, scrolls/runes/gems,
-containers (chest, corpse, weapon rack, stash), shrines and wells, quest items, unexplored rooms,
+containers (chest, corpse, weapon rack, stash), shrines and wells, quest items,
 the Last Epoch set -- each 50-300 percent of the recording's own length, through the same
 `ItemWave::Pass` as the drop sounds (cut with a 10 ms fade, or padded with silence); 100 percent
 plays the recording untouched, and a change restarts the playing loops. The **Loop speeds**

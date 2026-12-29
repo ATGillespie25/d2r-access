@@ -27,13 +27,13 @@ inline constexpr std::array<std::string_view, LanguageCount> LocaleCodes{
 
 // Where in the level the player stands: three screen thirds per axis.
 // The sound glossary's entries, in the order sound_glossary.cpp plays them.
-inline constexpr std::size_t GlossarySoundCount = 44;
+inline constexpr std::size_t GlossarySoundCount = 43;
 inline constexpr std::size_t BuffEndAlertWords = 4; // VitalsService::BuffEndAlertLevels
 inline constexpr std::size_t ManaAlertWords = 3; // Vitals::ManaAlertLevels
 inline constexpr std::size_t SettingsGroupCount = 13; // settings_menu.cpp's SettingsGroup
 inline constexpr std::size_t SpeechPriorityKindCount = 12; // SpeechPriority::Kind
 inline constexpr std::size_t SpeechPriorityLevelCount = 4; // SpeechPriority::Level
-inline constexpr std::size_t LoopPaceGroupCount = 7; // loop_pace.h's Group
+inline constexpr std::size_t LoopPaceGroupCount = 6; // loop_pace.h's Group
 inline constexpr std::size_t LootEquipmentCount = 5; // GroundItems::EquipmentLoops
 inline constexpr std::size_t DropSpeechCount = 4; // Drops::Level
 inline constexpr std::size_t ItemSoundSetCount = 3; // GroundItems::SoundSet
@@ -293,8 +293,6 @@ struct Table {
 	const char* handSpeechOff;
 	const char* skillGridOn;
 	const char* skillGridOff;
-	const char* explorationSoundsOn;
-	const char* explorationSoundsOff;
 	const char* discoveriesOn;
 	const char* discoveriesOff;
 	const char* tutorialOn; // the tutorial's messages and cues
@@ -716,7 +714,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.retreatTo, t.retreatEntrance, t.awayBlocked, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.outcomeRefused, t.outcomeWaiting, t.auraOff, t.leftSkillNow, t.rightSkillNow, t.slotReplaced, t.outcomeUsed, t.outcomePickedUp, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
 		t.actionsUnavailable,
 		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.quickCastNamesOn, t.quickCastNamesOff, t.handSpeechOn, t.handSpeechOff,
-		t.skillGridOn, t.skillGridOff, t.explorationSoundsOn, t.explorationSoundsOff, t.discoveriesOn, t.discoveriesOff,
+		t.skillGridOn, t.skillGridOff, t.discoveriesOn, t.discoveriesOff,
 		t.tutorialOn, t.tutorialOff, t.tutorialSoundWaitOn, t.tutorialSoundWaitOff, t.questEclipse, t.doorwaySoundsOn, t.doorwaySoundsOff, t.openDoorSoundsOn, t.openDoorSoundsOff, t.stepClicksOn, t.stepClicksOff, t.stepClickInterval, t.stepBeepOn, t.stepBeepOff, t.menuNewsOn, t.menuNewsOff, t.updateCheckOn, t.updateCheckOff, t.stepVolume, t.doorVolume, t.doorwayVolume, t.hintWaypointActs, t.modSoundsOn, t.modSoundsOff, t.reachFilterOn, t.reachFilterOff, t.teleported, t.padLeadsBeen, t.padLeadsNew, t.padLeadsOn, t.padLeadsOff, t.padStepsOn, t.padStepsOff, t.padSoundsOn, t.padSoundsOff, t.weaponSet, t.weaponSetNumberOn, t.weaponSetNumberOff, t.gaitWalking, t.gaitRunning, t.staminaPercent, t.staminaOut, t.movementAlertsOn, t.movementAlertsOff, t.ammoLeft, t.ammoAlertsOn, t.ammoAlertsOff, t.durabilityAlertsOn, t.durabilityAlertsOff, t.townNpcsEverywhereOn, t.townNpcsEverywhereOff, t.questBossesOn, t.questBossesOff, t.questBossesEverywhereOn, t.questBossesEverywhereOff, t.unexploredSpreadOn, t.unexploredSpreadOff, t.unexploredEverywhereOn, t.unexploredEverywhereOff, t.pickupClickOn, t.pickupClickOff, t.gridEdgeOn, t.gridEdgeOff, t.silverItem, t.silverItemsOn, t.silverItemsOff, t.glossarySound, t.faultMemory, t.faultAction,
 		t.doorway, t.secretDraft, t.secretDraftsOn, t.secretDraftsOff, t.doorwaysListedOn, t.doorwaysListedOff, t.rememberItemsOn, t.rememberItemsOff, t.countedMonstersOn, t.countedMonstersOff, t.menuArrowRepeatOn, t.menuArrowRepeatOff, t.menuArrowGuardOn, t.menuArrowGuardOff, t.menuArrowReturnOn, t.menuArrowReturnOff, t.menuTabListOn, t.menuTabListOff, t.lifeExperienceOn, t.lifeExperienceOff, t.itemCellsOn, t.itemCellsOff, t.notSelected, t.bindingsApplyHint, t.bindingsNotSaved};
 	for (const char* s : singles) visit(s);

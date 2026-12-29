@@ -158,8 +158,6 @@ add_library(d2r-access SHARED
 	src/explored_rooms.cpp
 	src/explored_store.cpp
 	src/explored_store_worker.cpp
-	src/exploration_cues.cpp
-	src/exploration_cue_service.cpp
 	src/zone_transitions.cpp
 	src/terrain_overview.cpp
 	src/terrain_service.cpp
@@ -515,11 +513,6 @@ if(BUILD_TESTING)
 	# The exploration memory (seen/visited rooms) and its disk form.
 	d2r_test(exploration-tests tests/exploration_tests.cpp src/explored_rooms.cpp src/explored_store.cpp src/explored_store_worker.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME exploration COMMAND exploration-tests)
-	d2r_test(exploration-cues-tests tests/exploration_cues_tests.cpp src/exploration_cues.cpp src/explored_rooms.cpp)
-	add_test(NAME exploration-cues COMMAND exploration-cues-tests)
-	d2r_test(exploration-cue-service-tests tests/exploration_cue_service_tests.cpp src/exploration_cue_service.cpp src/exploration_cues.cpp src/explored_rooms.cpp src/ground_items.cpp src/ground_item_text.cpp src/speech_strings.cpp src/tutorial.cpp)
-	target_link_libraries(exploration-cue-service-tests PRIVATE D2RLPlugin::D2RLPlugin version)
-	add_test(NAME exploration-cue-service COMMAND exploration-cue-service-tests)
 	d2r_test(zone-transitions-tests tests/zone_transitions_tests.cpp src/zone_transitions.cpp src/passages.cpp src/rooms.cpp src/radar_grid.cpp)
 	add_test(NAME zone-transitions COMMAND zone-transitions-tests)
 	d2r_test(navigation-grid-tests tests/navigation_grid_tests.cpp src/navigation_grid.cpp src/radar_grid.cpp)

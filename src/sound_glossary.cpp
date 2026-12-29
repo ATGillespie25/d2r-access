@@ -30,7 +30,7 @@ std::vector<std::function<void()>> Players() {
 		Loot(Item::Gold), Loot(Item::Potion), Loot(Item::Scroll), Loot(Item::Rune), Loot(Item::Gem), Loot(Item::Normal),
 		Loot(Item::Magic), Loot(Item::Rare), Loot(Item::Legendary), Loot(Item::Portal), Loot(Item::Chest), Loot(Item::Quest),
 		Loot(Item::Corpse), Loot(Item::WeaponRack), Loot(Item::Stash), Loot(Item::WoodenDoor), Loot(Item::MetalDoor),
-		Loot(Item::StoneDoor), Loot(Item::SlimeDoor), Loot(Item::UnexploredRoom), Loot(Item::ZoneTransition),
+		Loot(Item::StoneDoor), Loot(Item::SlimeDoor), Loot(Item::ZoneTransition),
 		Loot(Item::Discovered),
 		Loot(Item::EpochGold), Loot(Item::EpochHealthPotion), Loot(Item::EpochManaPotion), Loot(Item::EpochRejuvenationPotion),
 		Loot(Item::EpochOtherPotion), Loot(Item::Shrine), Loot(Item::Well), Cue(ES::Corpse),

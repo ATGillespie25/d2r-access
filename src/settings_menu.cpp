@@ -370,7 +370,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{GroundItemService::StepClicks, GroundItemService::SetStepClicks, phrase(&T::stepClicksOn, &T::stepClicksOff), false, "step-clicks"},
 		StepClickInterval(),
 		{GroundItemService::StepBeep, GroundItemService::SetStepBeep, phrase(&T::stepBeepOn, &T::stepBeepOff), false, "step-beep"},
-		{TerrainService::RoomSounds, TerrainService::SetRoomSounds, phrase(&T::explorationSoundsOn, &T::explorationSoundsOff), false, "exploration-sounds"},
 	}});
 	using F = SoundVolume::Family;
 	groups.push_back({GroupName(G::Volumes), {
@@ -395,7 +394,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 		LoopSpeed("container-loop-speed", P::Containers),
 		LoopSpeed("shrine-loop-speed", P::Shrines),
 		LoopSpeed("quest-loop-speed", P::Quest),
-		LoopSpeed("room-loop-speed", P::Rooms),
 		LoopSpeed("epoch-loop-speed", P::Epoch),
 		DropSoundSpeed(),
 		CorpseRepeat(),

@@ -192,7 +192,6 @@ inline constexpr Texts deDE{
 		"Persönliche Truhe, die Truhe, in der du deine Gegenstände aufbewahrst",
 		"Treppe, Eingang oder Portal",
 		"Gebietsgrenze, der Weg in ein anderes Gebiet",
-		"Unerkundetes Gebiet",
 		"Gold am Boden",
 		"Ein Trank am Boden",
 		"Ein Gegenstand am Boden, den du anlegen kannst, etwa eine Waffe"},

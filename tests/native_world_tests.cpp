@@ -233,7 +233,6 @@ int main() {
 			&& cues.maxVoices == 6u && cues.volume == 100u && cues.panStrength == 100u && cues.pitchStrength == 100u && cues.range == 15.0,
 			"every enemy cue ships on, at its own level");
 		Check(RadarConfig::ParseChests(shipped).enabled.value_or(true) && RadarConfig::ParseDoors(shipped).enabled.value_or(true), "so do chests and doors");
-		Check(RadarConfig::ParseEnabled(shipped, "[exploration]") == false, "the unexplored-room cues ship off");
 	}
 	Fixture fixture;
 	Radar::World world;

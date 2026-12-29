@@ -31,12 +31,12 @@ struct KeyNames {
 	const char* backspace;
 };
 // The world's sounds in the sounds step and the monsters' before leaving the camp, each after its name.
-inline constexpr size_t WorldCueCount = 9, EnemyCueCount = 6;
+inline constexpr size_t WorldCueCount = 8, EnemyCueCount = 6;
 struct Texts {
 	KeyNames keyNames;
 	Lines welcome;
 	Lines steps[Tutorial::StepCount + 1]; // in the order of Tutorial::Step; Finished's is the farewell
-	const char* worldCues[WorldCueCount]; // NPC, NPC with a "!", stash, stairs or portal, area border, unexplored room,
+	const char* worldCues[WorldCueCount]; // NPC, NPC with a "!", stash, stairs or portal, area border,
 	                                      // gold, a potion, an item to wear: the items in the player's sound set
 	Lines worldTask;                      // said after the world's sounds, as they are let in
 	const char* enemyCues[EnemyCueCount]; // monster, ranged monster, resurrecting shaman, elite, in reach, crosshair

@@ -242,8 +242,7 @@ pause the game and when the window loses focus. Each family has its own switch a
 - **Doors:** a shut door loops a wooden, metal, stone or slime sound, chosen by the sound the game
   plays when it opens; doorways creak; a secret door in the Jail gives "You feel a cool draft".
 - **Exits:** stairs, cave entrances, portals and waypoints loop one sound, walkable area crossings
-  another, the stash its own. Unexplored rooms in dungeons can loop a sound of their own (off by
-  default).
+  another, the stash its own.
 - **Quest objects** ([quest objects](docs/quest-objects.md)): quest items and mechanisms (the Tree
   of Inifuss, the Cairn Stones, the Horadric Staff orifice, the Compelling Orb, the Hellforge,
   Frozen Anya, the Chaos Sanctuary seals...) loop until used. Shrines and wells loop too.

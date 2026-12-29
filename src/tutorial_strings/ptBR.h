@@ -188,7 +188,6 @@ inline constexpr Texts ptBR{
 		"Baú pessoal, o baú onde você guarda os seus itens",
 		"Escada, entrada ou portal",
 		"Limite da área, o caminho para outra área",
-		"Área inexplorada",
 		"Ouro no chão",
 		"Uma poção no chão",
 		"Um item no chão que você pode vestir, como uma arma"},

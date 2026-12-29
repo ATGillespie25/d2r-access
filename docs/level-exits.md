@@ -13,7 +13,7 @@ axes, distance attenuation to silence at 30 subtiles, rear pitch 0.94.
 Restored on 2026-09-23: all entrances requiring interaction, including dungeon
 stairs and cave entrances, use `portal`. Only actual crossings between loaded
 areas that the player walks across use `zone transition`; see
-[exploration sounds](exploration.md). The generic `Exit` category does not imply
+[crossing and entrance sounds](exploration.md#crossing-and-entrance-sounds). The generic `Exit` category does not imply
 that a transition is walkable.
 
 ## What counts as an exit
