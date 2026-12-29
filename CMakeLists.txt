@@ -175,6 +175,9 @@ add_library(d2r-access SHARED
 	src/terrain_overview.cpp
 	src/terrain_service.cpp
 	src/map_survey.cpp
+	src/map_survey_catalogue.cpp
+	src/map_survey_log.cpp
+	src/map_survey_reach.cpp
 	src/map_survey_service.cpp
 	src/automap_cells.cpp
 	src/native_automap.cpp
@@ -608,6 +611,9 @@ if(BUILD_TESTING)
 	add_test(NAME quest-bosses COMMAND quest-bosses-tests)
 	d2r_test(map-survey-tests tests/map_survey_tests.cpp src/map_survey.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME map-survey COMMAND map-survey-tests)
+	d2r_test(map-survey-reach-tests tests/map_survey_reach_tests.cpp src/map_survey_reach.cpp src/map_survey.cpp src/room_catalogue.cpp src/room_graph.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/native_rooms.cpp src/native_memory.cpp src/async_log.cpp)
+	target_link_libraries(map-survey-reach-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_test(NAME map-survey-reach COMMAND map-survey-reach-tests)
 	d2r_test(npc-proximity-tests tests/npc_proximity_tests.cpp src/npc_proximity.cpp src/target_readout.cpp src/spoken_direction.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME npc-proximity COMMAND npc-proximity-tests)
 	d2r_test(target-sight-tests tests/target_sight_tests.cpp src/target_sight.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)

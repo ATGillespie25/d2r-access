@@ -87,7 +87,7 @@ automap; enemies are the one live category.
   not seen yet. Off restores the user's rule of 2026-09-24,
   the edge only. Percent explored keeps its own edge either way.
   **Either way, and in full assistance, an unexplored room the kept map shows no
-  way into is left out** (`LeaveOutShutRooms` in `map_survey_service.cpp`:
+  way into is left out** (`LeaveOutShutRooms` in `map_survey_reach.cpp`:
   `LevelMemory::CutOff`, the whole-level `LevelRoute::Reach`, unseen ground
   and doors passable, teleport pads too, and objects alone -- chests, barrels,
   urns, `LevelRoute::Ground::Thing` -- since most break). A tester's log, 2026-10-27: in the
@@ -147,8 +147,13 @@ discovers for them.
 
 - `src/map_survey.{h,cpp}`: `Split`, `Discoverable`, `Registry`/`Memory`,
   `Survey`, category order and cycling. Tested by `tests/map_survey_tests.cpp`.
-- `src/map_survey_service.cpp`: input (`PollStick`, keyboard actions), world and
-  unit reads, speech, and the choice of the target. Log prefix `[survey]`.
+- `src/map_survey_service.cpp`: input (`PollStick`, keyboard actions), speech, and
+  the choice of the target. Log prefix `[survey]`, as in the three below.
+- `src/map_survey_catalogue.{h,cpp}`: the world and unit reads, the catalogue they
+  feed (`Keep`) and the list each question gets (`CurrentSurvey`).
+- `src/map_survey_reach.{h,cpp}`: what is left out as cut off on foot, the ways round
+  and the ways through pads. Tested by `tests/map_survey_reach_tests.cpp`.
+- `src/map_survey_log.{h,cpp}`: the areas and town NPCs found, for the log alone.
 - `src/entity_radar.{h,cpp}`: shared entity types, `LineOfSight` and
   `DistancePhrase`. The native unit reader is `src/native_entities.cpp`
   (`docs/entity-units-re.md`): it walks the rooms, and its parts say what a unit is,

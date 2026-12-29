@@ -43,5 +43,5 @@ Log: `[death] recorded level=L at=x,y`, `[death] N forgotten: its corpse is take
   over known exits by level). Pure, tested by `tests/death_place_tests.cpp`.
 - `src/death_place_service.{h,cpp}`: the death signal and the scanner entries. UI thread only, but
   for the signal.
-- Wiring: `ui_message_monitor.cpp` (death screen), `map_survey_service.cpp` (`Track` on every
+- Wiring: `ui_message_monitor.cpp` (death screen), `map_survey_catalogue.cpp` (`Track` on every
   observe, with the roster's corpses; `Landmarks` in the catalogue).
