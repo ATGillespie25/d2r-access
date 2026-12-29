@@ -38,10 +38,10 @@ releases it on its own.
   reach), plus half a large object's footprint. A target that vanishes as it is
   reached (a chest opened, an item picked up, read within the last 2 s) is
   announced as arrived, not lost.
-- Console `access-beacon lock|clear|status|exploration|full` (`lock` also accepts
+- Console `access-beacon lock|clear|status` (`lock` also accepts
   `toggle`, `clear` also accepts `off`); `status` speaks the navigation mode,
-  then whether something is locked and, if so, its name. `exploration` and
-  `full` switch the mode for the session (see [exploration mode](#exploration-mode)).
+  then whether something is locked and, if so, its name. `access-navigation exploration|full`
+  switches the mode for the session (see [exploration mode](#exploration-mode)).
 
 ## The model
 
@@ -317,7 +317,7 @@ helps the player return, but never discovers for them.
 - **Full assistance** restores the earlier behaviour: the whole generated
   catalogue with walking steps and routes through unvisited rooms.
   `[navigation] full_assistance = true` in `d2rloader/config/d2r-access.toml`
-  (read at startup), or `access-beacon full` for the session. Switching mode
+  (read at startup), or `access-navigation full` for the session. Switching mode
   releases any lock and clears the catalogue.
 
 ## Walkable guidance

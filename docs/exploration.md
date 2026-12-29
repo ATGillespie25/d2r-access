@@ -89,7 +89,7 @@ How a walk is held to it:
   copy of the map with those rooms as `Ground::Hidden` (`level_view`), renewed at most once a second.
 - **A stamped world is never learnt into the level's map.** `Memory::LearnRooms` and `LevelMemory` both refuse it. Learnt
   once, hidden ground would stay a wall for the rest of the game.
-- A border with several openings seen is crossed by the nearest one that isn't cut off (`BeaconService::PlaceBorder`).
+- A border with several openings seen is crossed by the nearest one that isn't cut off (`BorderCrossing::Place`).
 - F, Shift+Home, W and the walk up to an enemy off screen are limited alike.
 - A Teleport or a leap toward the target lands on known ground, unless the target is a player. The way of an arrow or of S
   it goes anywhere, as walking that way does (`CastService`).

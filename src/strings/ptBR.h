@@ -150,7 +150,7 @@ inline constexpr Table ptBR {
 	.beaconUnavailable = "Guia indisponível",
 	.beaconNothing = "Nenhum alvo selecionado. Primeiro encontre um alvo com o scanner",
 	.beaconFollowing = "Guiando até %s",
-	.beaconArrived = "Chegou, %s",
+	.walkArrived = "Chegou, %s",
 	.beaconLost = "Sumiu, %s",
 	.beaconKnownRouteOnly = "Não há rota por áreas exploradas até %s",
 	.beaconKnownRouteEnded = "A rota conhecida até %s não está mais disponível",

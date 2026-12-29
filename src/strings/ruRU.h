@@ -150,7 +150,7 @@ inline constexpr Table ruRU {
 	.beaconUnavailable = "Наведение недоступно",
 	.beaconNothing = "Цель не выбрана. Сначала найдите цель сканером",
 	.beaconFollowing = "Направление к цели: %s",
-	.beaconArrived = "На месте, %s",
+	.walkArrived = "На месте, %s",
 	.beaconLost = "Исчезло, %s",
 	.beaconKnownRouteOnly = "Нет пути через исследованные области к %s",
 	.beaconKnownRouteEnded = "Известный путь к %s больше недоступен",

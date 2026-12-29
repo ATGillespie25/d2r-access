@@ -150,7 +150,7 @@ inline constexpr Table zhTW {
 	.beaconUnavailable = "無法使用引導",
 	.beaconNothing = "未選擇目標。請先掃描目標",
 	.beaconFollowing = "正在引導至%s",
-	.beaconArrived = "已抵達，%s",
+	.walkArrived = "已抵達，%s",
 	.beaconLost = "已消失，%s",
 	.beaconKnownRouteOnly = "沒有經過已探索區域通往%s的路線",
 	.beaconKnownRouteEnded = "通往%s的已知路線不再可用",

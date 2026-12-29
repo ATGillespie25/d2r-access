@@ -150,7 +150,7 @@ inline constexpr Table enUS {
 	.beaconUnavailable = "Guidance unavailable",
 	.beaconNothing = "No target selected. Scan a target first",
 	.beaconFollowing = "Guiding to %s",
-	.beaconArrived = "Arrived, %s",
+	.walkArrived = "Arrived, %s",
 	.beaconLost = "Gone, %s",
 	.beaconKnownRouteOnly = "No route through explored areas to %s",
 	.beaconKnownRouteEnded = "The known route to %s is no longer available",

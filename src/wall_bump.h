@@ -22,7 +22,7 @@ struct Sample {
 	uint64_t attempts = 0; // refused stick attempts so far (WallSlideService::LastBlocked)
 	Radar::Position position; // exact, including the 16.16 fraction
 	Radar::Position push; // world direction of the refused push; zero when unknown
-	bool contact = false; // terrain blocks that way (Contact)
+	bool contact = false; // terrain blocks that way (PassageSqueeze::Contact)
 	uint64_t now = 0;
 	uint64_t loopMs = 0; // while the push goes on, a thud this often; 0 is once per contact
 };
@@ -43,23 +43,6 @@ private:
 	uint64_t attempts_ = 0, lastTick_ = 0, lastAttempt_ = 0, lastBump_ = 0;
 	Radar::Position previous_{}, anchor_{}, direction_{};
 };
-// The farthest edge of the widest native footprint (3x3) is one cell from its
-// centre, so the wall it presses against is at most two cells away on either
-// axis: two cells along a straight push, its corner's diagonal along a slanted one.
-inline constexpr int ContactCells = 2;
-// A quarter cell: the walk along the push enters every cell it crosses but a corner clip.
-inline constexpr double ContactStep = 0.25;
-// Whether terrain (never a creature) blocks the push within ContactCells, on
-// either axis, of the player's exact position.
-bool Contact(const Radar::World& world, Radar::Position push);
 // The push's screen-horizontal share, -1 (left) to 1 (right).
 double Pan(Radar::Position push);
-// The eight world ways a push can head, 0 along +x and each next one 45 degrees on toward +y.
-inline int Way(Radar::Position push) {
-	const long turns = std::lround(std::atan2(push.y, push.x) / (std::numbers::pi / 4));
-	return static_cast<int>((turns % 8 + 8) % 8);
-}
-// Bit `Way` for each way the player threads a passage along: terrain in Contact on both sides
-// across it, as on a stairway or in a gap a few cells wide (docs/wall-sliding.md).
-uint8_t Squeezes(const Radar::World& world);
 }

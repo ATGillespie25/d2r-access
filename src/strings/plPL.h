@@ -150,7 +150,7 @@ inline constexpr Table plPL {
 	.beaconUnavailable = "Prowadzenie niedostępne",
 	.beaconNothing = "Nie wybrano celu. Najpierw wyszukaj cel skanerem",
 	.beaconFollowing = "Prowadzenie do: %s",
-	.beaconArrived = "Na miejscu, %s",
+	.walkArrived = "Na miejscu, %s",
 	.beaconLost = "Zniknęło, %s",
 	.beaconKnownRouteOnly = "Brak trasy przez zbadane obszary do %s",
 	.beaconKnownRouteEnded = "Znana trasa do %s nie jest już dostępna",

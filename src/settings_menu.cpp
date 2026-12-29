@@ -37,6 +37,7 @@
 #include "native_entities.h"
 #include "native_pad_approach.h"
 #include "navigation_mode.h"
+#include "navigation_mode_service.h"
 #include "pad_filter.h"
 #include "pad_typing.h"
 #include "percent_steps.h"
@@ -511,7 +512,7 @@ std::vector<SettingsList::Group> SettingGroups() {
 			return std::string(said); }, false, "route-long-legs"},
 		std::move(strengths[2]),
 		std::move(strengths[3]),
-		{NavigationMode::FullAssistance, BeaconService::SetFullAssistance, phrase(&T::navigationFullAssistance, &T::navigationExploration), true, "full-assistance"},
+		{NavigationMode::FullAssistance, NavigationModeService::Set, phrase(&T::navigationFullAssistance, &T::navigationExploration), true, "full-assistance"},
 		{[] { return RoomService::Enabled(); }, [](bool on) { RoomService::SetEnabled(on); }, phrase(&T::roomsEnabled, &T::roomsDisabled), true, "rooms"},
 		{RoomService::MapSides, RoomService::SetMapSides, phrase(&T::mapSidesOn, &T::mapSidesOff), false, "passage-map-sides"},
 		{PlaceService::Enabled, PlaceService::SetEnabled, phrase(&T::placesEnabled, &T::placesDisabled), true, "places"},

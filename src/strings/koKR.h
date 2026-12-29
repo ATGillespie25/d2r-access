@@ -150,7 +150,7 @@ inline constexpr Table koKR {
 	.beaconUnavailable = "안내를 사용할 수 없습니다",
 	.beaconNothing = "선택한 대상이 없습니다. 먼저 대상을 탐색하세요",
 	.beaconFollowing = "%s 위치로 안내합니다",
-	.beaconArrived = "도착, %s",
+	.walkArrived = "도착, %s",
 	.beaconLost = "사라짐, %s",
 	.beaconKnownRouteOnly = "탐험한 지역을 지나는 %s 경로가 없습니다",
 	.beaconKnownRouteEnded = "%s까지의 알려진 경로를 더는 사용할 수 없습니다",

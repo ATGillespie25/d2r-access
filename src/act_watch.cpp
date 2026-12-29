@@ -131,7 +131,7 @@ void Say(Answer answer) {
 		break;
 	case Answer::Refused:  said(strings.outcomeRefused); break;
 	case Answer::Blocked:  said(strings.walkBlocked); break;
-	case Answer::Reached:  said(strings.beaconArrived); break;
+	case Answer::Reached:  said(strings.walkArrived); break;
 	case Answer::PickedUp:
 		// The gold's own phrase names the sum.
 		if (IsGold(g_order.code) && GroundItemService::GoldSpeech()) ScreenReader::Withhold(name, "outcome", "already named");

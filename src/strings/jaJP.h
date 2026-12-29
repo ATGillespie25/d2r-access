@@ -150,7 +150,7 @@ inline constexpr Table jaJP {
 	.beaconUnavailable = "誘導を利用できません",
 	.beaconNothing = "目標が選択されていません。先に目標をスキャンしてください",
 	.beaconFollowing = "%sへ誘導します",
-	.beaconArrived = "到着、%s",
+	.walkArrived = "到着、%s",
 	.beaconLost = "消失、%s",
 	.beaconKnownRouteOnly = "%sへ探索済みのエリア内を通るルートはありません",
 	.beaconKnownRouteEnded = "%sへの既知のルートは利用できなくなりました",

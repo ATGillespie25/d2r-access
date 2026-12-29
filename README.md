@@ -435,7 +435,7 @@ In the developer console (`Ctrl+`` in game): `access-say <text>`, `access-trace 
 `access-dump-code`, `access-text on|off|repeat|dump`, `access-radar on|off|status|dump|test`,
 `access-footsteps on|off|status`, `access-items on|off|sound-on|sound-off|status`,
 `access-entity-cues on|off|status`, `access-boss-life on|off|status`, `access-quests on|off|status`,
-`access-places on|off|where`, `access-beacon full|exploration`. Radar cues are logged with event IDs
+`access-places on|off|where`, `access-navigation full|exploration|status`. Radar cues are logged with event IDs
 and timing ([radar event log](docs/history/radar-event-log.md)).
 
 ### Regenerating the UI catalog after a game patch

@@ -1,30 +1,24 @@
 #include "beacon_service.h"
 #include "input_actions.h"
 #include "service_keys.h"
+#include "area_description.h"
 #include "async_log.h"
 #include "beacon.h"
 #include "death_place.h"
 #include "beacon_audio.h"
 #include "beacon_navigation.h"
-#include "crossing_memory.h"
+#include "border_crossing.h"
 #include "input_direction.h"
 #include "level_memory.h"
-#include "level_areas.h"
 #include "map_survey_service.h"
-#include "audio_description.h"
-#include "descriptions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
 #include "native_level_areas.h"
-#include "native_level_exits.h"
 #include "native_rooms.h"
 #include "native_world.h"
-#include "navigation_grid.h"
 #include "navigation_mode.h"
 #include "navigation_policy.h"
-#include "pad_filter.h"
 #include "pass_through.h"
-#include "quest_service.h"
 #include "room_graph.h"
 #include "radar_config.h"
 #include "radar_trace.h"
@@ -44,7 +38,6 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
-#include <limits>
 #include <mutex>
 #include <numbers>
 #include <optional>
@@ -56,7 +49,9 @@
 namespace D2RAccess::BeaconService {
 namespace {
 using Kind = D2RL::Lifecycle::GameplayEventKind;
-enum class Command { None, Toggle, Clear, Status, Exploration, FullAssistance, SoundsOn, SoundsOff, Route, FollowScan };
+using BorderCrossing::Border;
+using Play::Lifecycle;
+enum class Command { None, Toggle, Clear, Status, SoundsOn, SoundsOff, Route, FollowScan };
 // The locked target is re-read on this cadence: fast enough to follow a
 // walking monster, far cheaper than the 50 ms UI poll.
 constexpr uint64_t UpdateMs = 150;
@@ -69,7 +64,6 @@ constexpr uint64_t LogIntervalMs = 1000;
 // Policy: a target last read this recently counts as reached when it vanishes at arrival.
 constexpr uint64_t VanishedOnArrivalMs = 2000;
 
-struct Lifecycle { bool ready = false; uint32_t player = 0; uint64_t session = 0; int level = 0, revision = 0; };
 std::mutex g_mutex;
 Lifecycle g_state;
 const D2RL::PluginContext* g_context = nullptr;
@@ -91,7 +85,7 @@ constexpr uint64_t RelayWaitMs = 3000;
 std::atomic<bool> g_followScan{false};
 uint64_t g_offers = 0, g_followedOffers = 0; // how many were made, and looked at by FollowScanned
 Lifecycle g_seen;
-bool g_supported = false, g_sounds = true;
+bool g_supported = false, g_sounds = true, g_fullAssistance = false;
 int g_revision = 0;
 uint64_t g_nextUpdate = 0, g_lastLog = 0;
 bool g_wasPlaying = false;
@@ -161,82 +155,6 @@ int ArrivalMargin(const EntityRadar::Entity& entity) {
 	return std::max(1 + static_cast<int>(std::ceil(HalfFootprint(entity))),
 		static_cast<int>(std::ceil(SettingsFor(entity).arrivalDistance)));
 }
-// The crossing from area `level` into `neighbour`, when they share an edge.
-std::optional<LevelAreas::Crossing> SharedEdge(const std::vector<NativeLevelAreas::Area>& areas, int level, int neighbour) {
-	for (const auto& crossing : LevelAreas::Neighbours(areas, static_cast<uint32_t>(level)))
-		if (crossing.level == static_cast<uint32_t>(neighbour)) return crossing;
-	return std::nullopt;
-}
-std::optional<LevelAreas::Crossing> SharedEdge(int level, int neighbour) {
-	std::vector<NativeLevelAreas::Area> areas;
-	if (!NativeLevelAreas::Read(NativeWorld::PlayerRoom(), areas)) return std::nullopt;
-	return SharedEdge(areas, level, neighbour);
-}
-// Whether `to` is an area the player walks into from `from` across their shared edge.
-bool AcrossBorder(int from, int to) { return SharedEdge(to, from).has_value(); }
-// Where an area border is walked across: at a crossing seen, or, before one is,
-// anywhere along the edge both areas share (`edge`, this area's last cells).
-struct Border {
-	enum class Kind { None, Crossing, Unknown } kind = Kind::None;
-	LevelRoute::Area edge;
-	std::optional<Radar::Position> gate; // of the pass-through it leads into
-};
-// When `entity` is a way into a level only passed through, the gates such ways lead to, `areas`
-// read for them (docs/level-exits.md#pass-through-levels); nothing for any other exit.
-std::vector<Radar::LevelExit> Gates(const Lifecycle& state, const EntityRadar::Entity& entity, Radar::Position player,
-	std::vector<NativeLevelAreas::Area>& areas) {
-	if (!ZoneTransitions::Crosses(entity) || !PassThrough::Onward(entity.destinationLevel)
-		|| !NativeLevelAreas::Read(NativeWorld::PlayerRoom(), areas)) return {};
-	return PassThrough::Toward(state.session, state.level, areas, player);
-}
-std::optional<Radar::Position> GateBeyond(const EntityRadar::Entity& entity, const std::vector<Radar::LevelExit>& gates) {
-	for (const auto& gate : gates)
-		if (gate.level == entity.destinationLevel) return gate.position;
-	return std::nullopt;
-}
-// An area border is walked across where both levels' floor meets, rarely at the
-// middle of the shared edge that names it: the crossing loaded now, else one seen
-// this game (CrossingMemory); into a pass-through, the one on the way to its gate.
-// docs/beacon.md#area-borders
-Border ToCrossing(const Lifecycle& state, const Radar::World& world, EntityRadar::Entity& entity) {
-	if (!ZoneTransitions::Crosses(entity)) return {};
-	std::vector<NativeLevelAreas::Area> areas;
-	const auto toward = Gates(state, entity, world.player, areas);
-	const auto gate = GateBeyond(entity, toward);
-	if (NativeLevelExits::Layout layout; NativeEntities::ReadLayout(state.player, true, layout)) {
-		const auto crossings = ZoneTransitions::Find(world, layout, Navigation::MaxRadius, toward);
-		CrossingMemory::Note(state.session, state.level, crossings);
-		if (ZoneTransitions::MoveToCrossing(entity, crossings)) return {Border::Kind::Crossing, {}, gate};
-	}
-	if (const auto known = CrossingMemory::Find(state.session, state.level, entity.destinationLevel, world.player, gate)) {
-		entity.position = *known;
-		return {Border::Kind::Crossing, {}, gate};
-	}
-	// A warp unit is where it is; only an edge between two areas is walked across anywhere along it.
-	if (entity.unit != EntityRadar::Entity::NoUnit) return {};
-	const auto edge = gate ? SharedEdge(areas, state.level, static_cast<int>(entity.destinationLevel))
-		: SharedEdge(state.level, static_cast<int>(entity.destinationLevel));
-	if (!edge) return {};
-	if (gate) entity.position = PassThrough::OnEdge(edge->first, edge->last, *gate);
-	// The middle of the edge can fall just inside the other area: the nearest cell of this one stands for it.
-	const auto* graph = Rooms(state);
-	if (graph && NativeRooms::Containing(graph->rooms, entity.position) == NativeRooms::None) {
-		double best = std::numeric_limits<double>::infinity();
-		const auto from = entity.position;
-		for (const auto& room : graph->rooms) {
-			const auto bounds = NativeRooms::Subtiles(room);
-			const Radar::Position inside{std::clamp(from.x, static_cast<double>(bounds.minX), bounds.maxX - 1.0),
-				std::clamp(from.y, static_cast<double>(bounds.minY), bounds.maxY - 1.0)};
-			if (const double distance = std::hypot(inside.x - from.x, inside.y - from.y); distance < best) {
-				best = distance;
-				entity.position = inside;
-			}
-		}
-	}
-	const auto cell = [](double coordinate) { return static_cast<int>(std::lround(coordinate)); };
-	return {Border::Kind::Unknown, {cell(std::min(edge->first.x, edge->last.x)), cell(std::min(edge->first.y, edge->last.y)),
-		cell(std::max(edge->first.x, edge->last.x)), cell(std::max(edge->first.y, edge->last.y))}};
-}
 // The rooms a way to `entity` may cross in exploration: the explored ones, and
 // the target's own room. Nothing when the player stands in no room of the level.
 // What the scanner lists has been found, so a way to it can be planned even
@@ -256,16 +174,7 @@ std::optional<std::vector<NativeRooms::Room>> ExploredFor(const Lifecycle& state
 // reached at the first step inside since its centre may be in a wall, or the
 // stretch of a border whose crossing is not known yet.
 std::optional<LevelRoute::Area> GoalArea(const Lifecycle& state, const EntityRadar::Entity& entity, const Border& border) {
-	if (border.kind == Border::Kind::Unknown) {
-		// Policy: anywhere a crossing on the shared edge would be reached from. The
-		// gap through the palisade, trees or cliffs lining it is seldom at its middle:
-		// Lut Gholein's gate is 40 subtiles off, past a box round the middle that held
-		// no floor (the user's log, 2026-10-20). Once the crossing loads (the game keeps
-		// two rooms round the player) the target moves to it.
-		const int margin = ArrivalMargin(entity);
-		return LevelRoute::Area{border.edge.minX - margin, border.edge.minY - margin,
-			border.edge.maxX + margin, border.edge.maxY + margin, false};
-	}
+	if (border.kind == Border::Kind::Unknown) return BorderCrossing::Along(border, entity);
 	const auto* graph = entity.kind == EntityRadar::Kind::Room ? Rooms(state) : nullptr;
 	if (!graph) return std::nullopt;
 	const auto room = std::find_if(graph->rooms.begin(), graph->rooms.end(), [&](const auto& known) { return known.id == entity.placeId; });
@@ -279,7 +188,7 @@ std::optional<BeaconNavigation::Guidance> Guidance(const Lifecycle& state, Entit
 	const int margin = 1 + static_cast<int>(std::ceil(HalfFootprint(entity)));
 	Radar::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return std::nullopt;
-	const auto border = ToCrossing(state, world, entity);
+	const auto border = BorderCrossing::Locate(state, world, entity);
 	const Radar::Position target = entity.position;
 	const auto* graph = Rooms(state);
 	// The walks' own map, learnt from the whole world before exploration masks it.
@@ -363,7 +272,7 @@ void OnLifecycle(const Lifecycle& state, uint64_t now) {
 		const uint32_t destination = target.entity.destinationLevel;
 		// Whether the step was across a border matters only on the way back in.
 		const bool back = PassThrough::Onward(from) == destination && to != destination;
-		return PassThrough::Relay(from, to, destination, back && AcrossBorder(before.level, state.level));
+		return PassThrough::Relay(from, to, destination, back && BorderCrossing::Across(before.level, state.level));
 	};
 	if (const uint32_t onward = relay(offered)) g_relay = {state.level, onward, false, true, now};
 	if (const uint32_t onward = g_tracker.Locked() ? relay(g_target) : 0u) {
@@ -387,7 +296,7 @@ void OnLifecycle(const Lifecycle& state, uint64_t now) {
 	}
 	g_parked = {};
 	const bool parks = walked && g_tracker.Locked() && g_target.level == before.level
-		&& g_target.entity.destinationLevel != static_cast<uint32_t>(state.level) && AcrossBorder(before.level, state.level);
+		&& g_target.entity.destinationLevel != static_cast<uint32_t>(state.level) && BorderCrossing::Across(before.level, state.level);
 	if (parks) g_parked = g_target;
 	Release(parks ? "left-area" : "lifecycle");
 }
@@ -397,8 +306,6 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 	if (arg == "lock" || arg == "toggle") g_command = Command::Toggle;
 	else if (arg == "clear" || arg == "off") g_command = Command::Clear;
 	else if (arg == "status") g_command = Command::Status;
-	else if (arg == "exploration") g_command = Command::Exploration;
-	else if (arg == "full") g_command = Command::FullAssistance;
 	else if (arg == "sounds-on") g_command = Command::SoundsOn;
 	else if (arg == "sounds-off") g_command = Command::SoundsOff;
 	else if (arg == "route") g_command = Command::Route;
@@ -419,7 +326,7 @@ std::string Named(const char* format, const std::string& name) {
 void Announce(const char* format, const std::string& name) { ScreenReader::Speak(Named(format, name), true); }
 // "Arrived at X", ahead of what the arrival puts under the cursor: the Cathedral's door (a tester, 2026-10-20).
 void AnnounceArrival(const std::string& name) {
-	SpeechPriority::Say(SpeechPriority::Kind::Arrivals, Named(Strings::Current().beaconArrived, name), true);
+	SpeechPriority::Say(SpeechPriority::Kind::Arrivals, Named(Strings::Current().walkArrived, name), true);
 }
 bool Lockable(const Target& offer, const Lifecycle& state, uint64_t now) {
 	if (!Identified(offer.entity) || offer.level != state.level) return false;
@@ -673,7 +580,7 @@ void Update(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t
 	if (update.arrived) {
 		// At the crossing into a level only passed through: the gate is still ahead, across the border.
 		std::vector<NativeLevelAreas::Area> areas;
-		const auto gate = GateBeyond(g_target.entity, Gates(state, g_target.entity, world.player, areas));
+		const auto gate = BorderCrossing::GateBeyond(g_target.entity, BorderCrossing::Gates(state, g_target.entity, world.player, areas));
 		if (!gate) { arrive(); return; }
 		const Beacon::Position ahead{gate->x - world.player.x, gate->y - world.player.y};
 		if (const double length = std::hypot(ahead.x, ahead.y); update.ping && length > 0)
@@ -734,7 +641,7 @@ PlannedRoute PlanRoute(const Lifecycle& state, EntityRadar::Entity entity, uint6
 	if (!NativeWorld::Read(state.player, state.session, state.level, route.world)) return route;
 	route.read = true;
 	const auto& world = route.world;
-	auto end = WayEnd(state, entity, ToCrossing(state, world, entity));
+	auto end = WayEnd(state, entity, BorderCrossing::Locate(state, world, entity));
 	route.place = end.Centre();
 	const auto* memory = LevelMemory::RememberedMap(world);
 	const auto* graph = Rooms(state);
@@ -905,7 +812,7 @@ void FollowRoute(const Lifecycle& state, uint64_t now) {
 		text = Named(strings.routeOff, name);
 	} else if (step.event == RouteFollow::Event::End && !g_tracker.Locked()) {
 		// A locked beacon says its own arrival.
-		text = Named(strings.beaconArrived, name);
+		text = Named(strings.walkArrived, name);
 	}
 	if (step.event != RouteFollow::Event::None)
 		AsyncLog::InfoF(g_context, "[route] follow %s leg=%zu at=%.0f,%.0f name=%s -> %s",
@@ -930,28 +837,10 @@ bool Offered(EntityRadar::Entity& entity, int level) {
 	return true;
 }
 
-std::optional<LevelRoute::Area> PlaceBorder(uint32_t player, uint64_t session, int level, const Radar::World& world,
-	EntityRadar::Entity& entity) {
-	const Lifecycle state{true, player, session, level};
-	const auto border = ToCrossing(state, world, entity);
-	if (border.kind == Border::Kind::Unknown) return GoalArea(state, entity, border);
-	const auto cutOff = [&](const EntityRadar::Entity& at) { return LevelMemory::CutOff(world, {&at}).front(); };
-	if (border.kind == Border::Kind::None || !cutOff(entity)) return std::nullopt;
-	// The nearest opening may lie past walls or ground not known, and another one not.
-	for (const auto& crossing : CrossingMemory::All(session, level, entity.destinationLevel, world.player, border.gate)) {
-		auto other = entity;
-		other.position = crossing;
-		if (cutOff(other)) continue;
-		entity.position = crossing;
-		break;
-	}
-	return std::nullopt;
-}
-
 bool Register(const D2RL::PluginContext* context) {
 	g_context = context;
-	NavigationMode::SetFullAssistance(RadarConfig::ReadNavigation(context).fullAssistance);
-	g_settings.requireKnownRoute = !NavigationMode::FullAssistance();
+	g_fullAssistance = NavigationMode::FullAssistance();
+	g_settings.requireKnownRoute = !g_fullAssistance;
 	if (!context || context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
 		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) { Unregister(); return false; }
 	for (auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady, Kind::ActChanged, Kind::LevelChanged}) {
@@ -976,36 +865,12 @@ bool Register(const D2RL::PluginContext* context) {
 		if (InputActions::Register(g_input, context, &follow, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 	}
 	(void)context->RegisterConsoleCommand("access-beacon", Console,
-		"Target beacon: lock|clear|status|exploration|full|sounds-on|sounds-off|route. BACK+LB or Ctrl+B requests a route; exploration uses visited areas only.");
+		"Target beacon: lock|clear|status|sounds-on|sounds-off|route. BACK+LB or Ctrl+B requests a route.");
 	const auto tuning = RadarConfig::ReadBeacon(context);
 	g_supported = BeaconAudio::Start(context, static_cast<double>(RadarConfig::Read(context).volume) / RadarConfig::MaxVolume,
 		RadarConfig::StrengthScale(tuning.panStrength), RadarConfig::StrengthScale(tuning.pitchStrength));
-	AsyncLog::InfoF(context, "[beacon] Registered; audio=%u full_assistance=%u.", g_supported ? 1u : 0u,
-		NavigationMode::FullAssistance() ? 1u : 0u);
+	AsyncLog::InfoF(context, "[beacon] Registered; audio=%u.", g_supported ? 1u : 0u);
 	return true;
-}
-
-namespace {
-// BACK + right stick up: the hand-written words of the area the player is in (a tester, 2026-10-16).
-void DescribeArea(const D2RL::PluginContext* context, int level) {
-	const auto name = level > 0 ? NativeEntities::LevelName(static_cast<uint32_t>(level)) : std::string{};
-	std::string text = Descriptions::FindArea(level);
-	if (text.empty()) {
-		char none[300]{};
-		std::snprintf(none, sizeof none, Strings::Current().noAreaDescription, name.c_str());
-		text = none;
-	}
-	// While the Tainted Sun runs, Act II lies in darkness; the words written for its sunlit land
-	// do not say so (a tester, 2026-11-02).
-	const bool eclipsed = QuestService::Eclipsed(level);
-	if (eclipsed) {
-		const char last = text.empty() ? '.' : text.back();
-		text += last == '.' || last == '!' || last == '?' || (last & 0x80) ? " " : ". ";
-		text += Strings::Current().questEclipse;
-	}
-	AsyncLog::InfoF(context, "[descriptions] BACK+up in \"%s\" (level %d)%s", name.c_str(), level, eclipsed ? ", eclipse" : "");
-	ScreenReader::Speak(text, true);
-}
 }
 
 void Tick(const D2RL::PluginContext* context) {
@@ -1024,23 +889,16 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool inPlay = state.ready && playing;
 	if (g_wasPlaying && !playing) BeaconAudio::Silence("ui-blocked");
 	g_wasPlaying = playing;
-	// The mod's BACK combinations are play's alone; in a menu the game has them.
-	PadFilter::Claim(context, inPlay);
 	if (state.revision != g_revision) {
 		g_revision = state.revision;
 		OnLifecycle(state, now);
-		Descriptions::NoteLevel(state.level);
-		AudioDescription::NoteLevel(context, static_cast<int>(state.level));
 	}
 	CarryOn(state, now);
-	if (command == Command::Exploration || command == Command::FullAssistance) {
+	if (g_fullAssistance != NavigationMode::FullAssistance()) {
 		Release("navigation-mode");
 		g_offer = g_parked = {};
-		NavigationMode::SetFullAssistance(command == Command::FullAssistance);
-		g_settings.requireKnownRoute = !NavigationMode::FullAssistance();
-		const auto& strings = Strings::Current();
-		ScreenReader::Speak(NavigationMode::FullAssistance() ? strings.navigationFullAssistance : strings.navigationExploration, true);
-		AsyncLog::InfoF(context, "[beacon] full_assistance=%u", NavigationMode::FullAssistance() ? 1u : 0u);
+		g_fullAssistance = NavigationMode::FullAssistance();
+		g_settings.requireKnownRoute = !g_fullAssistance;
 	}
 	if (command == Command::SoundsOn || command == Command::SoundsOff) {
 		g_sounds = command == Command::SoundsOn;
@@ -1071,7 +929,7 @@ void Tick(const D2RL::PluginContext* context) {
 		if (!inPlay) AsyncLog::InfoF(context, "[route] %s ignored: not in play", chord != InputDirection::StickPush::None ? "BACK+down" : "command");
 		else DescribeRoute(state, now);
 	} else if (chord == InputDirection::StickPush::Up) {
-		if (inPlay) DescribeArea(context, state.level);
+		if (inPlay) AreaDescription::Speak(context, state.level);
 	} else if (chord != InputDirection::StickPush::None) {
 		AsyncLog::InfoF(context, "[route] BACK+right stick %s: nothing bound", InputDirection::PushName(chord));
 	}
@@ -1121,12 +979,9 @@ void Unregister() {
 	g_routeTotal = true;
 	g_routeLegs = true;
 	g_routeLongLegs = true;
-	NavigationMode::SetFullAssistance(false);
+	g_fullAssistance = false;
 }
 
-// For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
-void SetFullAssistance(bool enabled) { g_command = enabled ? Command::FullAssistance : Command::Exploration; }
 bool Sounds() { return g_sounds; }
 bool RoutePrompts() { return g_routePrompts.load(std::memory_order_relaxed); }
 void SetRoutePrompts(bool enabled) { g_routePrompts.store(enabled, std::memory_order_relaxed); }

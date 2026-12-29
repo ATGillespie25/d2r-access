@@ -294,7 +294,7 @@ void TwoOpenings() {
 	at.position = nearest;
 	Check(world.view && LevelMemory::CutOff(play, world, at), "the nearest opening is cut off");
 	at.position = other;
-	Check(!LevelMemory::CutOff(play, world, at), "the other is not, for BeaconService::PlaceBorder to take");
+	Check(!LevelMemory::CutOff(play, world, at), "the other is not, for BorderCrossing::Place to take");
 	const Position third = Middle(1, 3);
 	CrossingMemory::Note(play.session, play.level, {{third, 3}});
 	World later = Loaded(level, Start);

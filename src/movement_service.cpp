@@ -2,7 +2,7 @@
 
 #include "act_watch.h"
 #include "async_log.h"
-#include "beacon_service.h"
+#include "border_crossing.h"
 #include "carried_walk.h"
 #include "combat_target.h"
 #include "current_target.h"
@@ -244,7 +244,7 @@ namespace {
 // shared edge while none is known: the gap in a palisade is seldom at its middle.
 std::optional<LevelRoute::Area> BorderOf(const Lifecycle& state, const Radar::World& world, Entity& target, Mode mode) {
 	if (mode != Mode::Walk || !ZoneTransitions::Crosses(target)) return std::nullopt;
-	return BeaconService::PlaceBorder(state.player, state.session, state.level, world, target);
+	return BorderCrossing::Place(state.player, state.session, state.level, world, target);
 }
 
 // ---- walking to the target, and to the nearest thing to use ----
@@ -449,7 +449,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 	if (g_mode == Mode::Explore && InTargetRoom(state, scene.world.player)) {
 		End("explored", true);
 		TargetService::Finish(g_target, "reached");
-		ScreenReader::Speak(Format(strings.beaconArrived, name.c_str()), true);
+		ScreenReader::Speak(Format(strings.walkArrived, name.c_str()), true);
 		return std::nullopt;
 	}
 	const auto noWay = [&] { End("no way", true); KnownGroundService::SayNoWay(state, scene.world, g_target, g_border); };
@@ -498,12 +498,12 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 			if (way.unit == Entity::NoUnit && ZoneTransitions::Crosses(way)) way.position = Beyond(scene.world.player, way.position);
 			const std::string said = Describe(scene.world, way, -1);
 			AsyncLog::InfoF(g_context, "[keyboard] retreat arrived at %.0f,%.0f: %s", scene.world.player.x, scene.world.player.y, said.c_str());
-			ScreenReader::Speak(Format(strings.beaconArrived, said.c_str()), true);
+			ScreenReader::Speak(Format(strings.walkArrived, said.c_str()), true);
 			Settle(state, true);
 		} else {
 			const bool retreat = g_mode == Mode::Retreat;
 			End("arrived", true);
-			ScreenReader::Speak(Format(strings.beaconArrived, name.c_str()), true);
+			ScreenReader::Speak(Format(strings.walkArrived, name.c_str()), true);
 			Settle(state, retreat);
 		}
 		break;

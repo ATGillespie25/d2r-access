@@ -149,7 +149,7 @@ void LogFailure(int level, KnownGround::Verdict verdict) {
 void AddTarget(const Lifecycle& state, const EntityRadar::Entity& target, Position player, const std::vector<Room>& rooms, Ids& known) {
 	const int margin = Play::Margin(target);
 	KnownGround::Add({target.position, margin, target.kind == EntityRadar::Kind::Room ? target.placeId : 0}, rooms, known);
-	// A border is crossed where the walk is led to (BeaconService::PlaceBorder), not at the middle that names it.
+	// A border is crossed where the walk is led to (BorderCrossing::Place), not at the middle that names it.
 	if (!ZoneTransitions::Crosses(target)) return;
 	for (const auto& crossing : CrossingMemory::All(state.session, state.level, target.destinationLevel, player))
 		KnownGround::Add({crossing, margin}, rooms, known);

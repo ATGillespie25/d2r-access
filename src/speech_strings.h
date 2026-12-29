@@ -199,7 +199,7 @@ struct Table {
 	const char* beaconUnavailable;
 	const char* beaconNothing;
 	const char* beaconFollowing; // %s = target name
-	const char* beaconArrived; // %s = target name
+	const char* walkArrived; // %s = target name
 	const char* beaconLost; // %s = target name
 	const char* beaconKnownRouteOnly; // %s = target name; no explored-area route
 	const char* beaconKnownRouteEnded; // %s = target name; known route no longer available
@@ -765,7 +765,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.doorSoundsEnabled, t.doorSoundsDisabled, t.questSoundsEnabled, t.questSoundsDisabled,
 		t.stashSoundEnabled, t.stashSoundDisabled,
 		t.beaconCleared, t.beaconUnavailable,
-		t.beaconNothing, t.beaconFollowing, t.beaconArrived, t.beaconLost,
+		t.beaconNothing, t.beaconFollowing, t.walkArrived, t.beaconLost,
 		t.beaconKnownRouteOnly, t.beaconKnownRouteEnded, t.corpseOwn, t.corpseOf,
 		t.questUpdated, t.questGoalDone, t.questAlertsEnabled, t.questAlertsDisabled, t.questNoObjective,
 		t.cairnStoneSymbol, t.cairnScrollOrder, t.sealNumbered, t.sealOpened, t.sealsLeft, t.sealsAllOpen,

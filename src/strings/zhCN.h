@@ -150,7 +150,7 @@ inline constexpr Table zhCN {
 	.beaconUnavailable = "引导不可用",
 	.beaconNothing = "未选择目标。请先扫描目标",
 	.beaconFollowing = "正在引导至%s",
-	.beaconArrived = "已到达，%s",
+	.walkArrived = "已到达，%s",
 	.beaconLost = "已消失，%s",
 	.beaconKnownRouteOnly = "没有经过已探索区域通往%s的路线",
 	.beaconKnownRouteEnded = "通往%s的已知路线不再可用",

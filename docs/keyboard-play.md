@@ -1027,7 +1027,7 @@ though Ctrl+R walks out there fine.
   to the edge's middle, on ground the map shows cut off: "No way". The retreat walks to a cell it
   stood on.
 - **Fix:** a walk to an area border is placed as the beacon places it
-  (`BeaconService::PlaceBorder`), at its start and on every tick. With no crossing known, "No way" is
+  (`BorderCrossing::Place`), at its start and on every tick. With no crossing known, "No way" is
   said only when the whole shared edge is cut off, and the remembered-map lead plans to that edge
   (`g_border`). Log: `walk: not begun, no way ... , no crossing known on its edge`.
 - **The retreat's way out:** arriving, a retreat says the way out by distance and direction
@@ -1146,6 +1146,13 @@ the `wall-bump` switch on. The log of that day's session has it: the stick's pus
   held stick retries every frame; one count per look would leave gaps longer than the bump's
   `releaseMs` (300) whenever a tick runs late, and thud again. Everything after is the stick's:
   `WallBump::Detector` and its contact test (terrain only, so a monster in the way stays silent), the repeat setting (`wall-bump-repeat`), the pan, and the radar's wall ahead.
+
+**The word, 2026-12-29:** the thud is off by default, so a held arrow against a wall was silence. It now says "Blocked" and
+the arrow's direction, "Blocked, up", once per wall (`BlockedStep`, called by the same look). Another wall is one met after 3
+units, another direction or another press. A creature in the way is said the same. Nothing is said in the middle of a blow,
+when dead, or at the first look at an area just come into, whose floor is still loading. The word cuts in when it answers the
+press, and waits its turn at the end of a walk. Log: `[steer] arrows: no step at x,y level n -> Blocked, up`. Tested by
+`blocked-step-tests`; not tried live.
 
 Log: `[wall-bump] position=x,y push=x,y ...` with the arrows against a wall. Tested by
 `wall-slide-service-tests`. Live 2026-12-14 (the user, Rogue Encampment): two arrow contacts, one

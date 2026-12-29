@@ -20,7 +20,7 @@ called comes from the order of the game's key binding screen and was not checked
 
 | key | what |
 |---|---|
-| arrows, held | walk: up toward the top right corner of the screen, along the game's grid; each direction the mod says is the arrow or pair of arrows that walks it ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)) |
+| arrows, held | walk: up toward the top right corner of the screen, along the game's grid; a wall is "Blocked, up", said once; each direction the mod says is the arrow or pair of arrows that walks it ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)) |
 | Q, E, R, A, D, G, C, V | the skills of the game's slots F1 to F8, cast at the [current target](current-target.md), else the nearest enemy, which is named; walks into range if it must. A tap casts once, held it goes on. An aura is switched to and stays ([skill keys](skill-hotkeys.md)) |
 | W, held | walk toward the [current target](current-target.md), whatever it is, and stop beside it; nothing is used or crossed. Released, the character stops ([toward and away](back-away.md)) |
 | S, held | back away from the enemies on screen, or from the target when there are none; says the direction it takes, or "Blocked" ([how it chooses](back-away.md#s)) |

@@ -64,8 +64,8 @@ own file keys its four sewer lines that way, and `descriptions-names.txt` lists 
 share once per level with its Id.
 
 The hint after a described area's banner never came: it looked the banner's text ("Entering Lut
-Gholein") up as a name. It now takes the level the player is in (`Descriptions::NoteLevel`, from the
-beacon service's level change) with its name and the banner, as BACK + right stick up does.
+Gholein") up as a name. It now takes the level the player is in (`Descriptions::NoteLevel`, from
+`area_description`) with its name and the banner, as BACK + right stick up does.
 
 ## The area hint off by default; Act III and the Fortress (2026-10-26)
 

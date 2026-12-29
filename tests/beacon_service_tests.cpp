@@ -6,7 +6,8 @@
 #include "input_direction.h"
 #include "level_memory.h"
 #include "level_route.h"
-#include "descriptions.h"
+#include "navigation_mode.h"
+#include "area_description.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
 #include "native_level_areas.h"
@@ -115,6 +116,10 @@ StickPush TakeBackWithRightStick() { return StickPush::None; }
 const char* PushName(StickPush) { return ""; }
 }
 namespace D2RAccess::LevelMemory {
+const RoomGraph::Graph* Rooms(const Lifecycle&) {
+	static const auto graph = RoomGraph::Build(levelRooms);
+	return &graph;
+}
 const LevelRoute::Memory* RememberedMap(const Radar::World& world) {
 	if (!remembering) return nullptr;
 	if (!remembered.Revision()) (void)remembered.Begin(world.session, world.level, levelRooms);
@@ -130,10 +135,8 @@ std::vector<bool> CutOff(const Radar::World&, const std::vector<const EntityRada
 }
 namespace D2RAccess::MapSurveyService { bool TownNpcsEverywhere() { return false; } }
 namespace D2RAccess::TutorialService { void Routed(const EntityRadar::Entity&) {} void Arrived(const EntityRadar::Entity&) {} }
-namespace D2RAccess::PadFilter { void Claim(const D2RL::PluginContext*, bool) {} }
 namespace D2RAccess::RadarConfig {
 Result Read(const D2RL::PluginContext*) { return {}; }
-Navigation ReadNavigation(const D2RL::PluginContext*) { return {.fullAssistance = true}; }
 BeaconSettings ReadBeacon(const D2RL::PluginContext*) { return {}; }
 }
 namespace D2RAccess::NativeAutomap {
@@ -187,16 +190,7 @@ bool Read(uint32_t, uint64_t, std::vector<EntityRadar::Entity>& output, bool, bo
 bool ReadLayout(uint32_t, bool, NativeLevelExits::Layout&) { return false; }
 std::string LevelName(uint32_t) { return {}; }
 }
-namespace D2RAccess::Descriptions {
-std::string FindArea(int) { return {}; }
-void NoteLevel(int) {}
-}
-namespace D2RAccess::AudioDescription {
-void NoteLevel(const D2RL::PluginContext*, int) {}
-}
-namespace D2RAccess::QuestService {
-bool Eclipsed(int) { return false; }
-}
+namespace D2RAccess::AreaDescription { void Speak(const D2RL::PluginContext*, int) {} }
 namespace D2RAccess::ZoneTransitions {
 std::vector<Radar::LevelExit> Find(const Radar::World&, const NativeLevelExits::Layout&, double, const std::vector<Radar::LevelExit>&) { return {}; }
 bool Crosses(const EntityRadar::Entity& entity) { return entity.destinationLevel != 0; }
@@ -213,6 +207,7 @@ namespace D2RAccess::SpeechPriority { void Say(Kind, std::string_view text, bool
 
 int main() {
 	using Kind = D2RL::Lifecycle::GameplayEventKind;
+	NavigationMode::SetFullAssistance(true);
 	Check(BeaconService::Register(&context), "beacon service registers with lifecycle");
 	BeaconService::Tick(&context);
 	Check(silences == 0, "playing baseline does not cancel audio");
@@ -289,9 +284,8 @@ int main() {
 	remembering = false;
 
 	const auto& strings = Strings::Current();
-	Command("exploration");
+	NavigationMode::SetFullAssistance(false);
 	BeaconService::Tick(&context);
-	Check(speech.back() == strings.navigationExploration, "the exploration command releases the lock and names the mode");
 	playerAt = {10, 10};
 	visitedRooms = {levelRooms[0]};
 	const Box border{50, 0, 50, 49}; // a wall all along the border between the two rooms
@@ -422,7 +416,7 @@ int main() {
 	playerAt = {55, 10};
 	Sleep(160);
 	BeaconService::Tick(&context);
-	Check(speech.back() == Format(strings.beaconArrived, "unexplored area 2"),
+	Check(speech.back() == Format(strings.walkArrived, "unexplored area 2"),
 		"stepping into the unexplored room arrives, wherever its centre lies");
 	playerAt = {10, 10};
 	remembering = true;
@@ -433,7 +427,7 @@ int main() {
 	playerAt = {90, 45}; // inside it, far from the way's end
 	Sleep(300);
 	BeaconService::Tick(&context);
-	Check(speech.back() == Format(strings.beaconArrived, "unexplored area 2"),
+	Check(speech.back() == Format(strings.walkArrived, "unexplored area 2"),
 		"the route's room is reached anywhere in it, as the beacon's (a tester, 2026-10-20)");
 	remembering = false;
 	playerAt = {10, 10};
@@ -468,9 +462,8 @@ int main() {
 	Command("sounds-on");
 	BeaconService::Tick(&context);
 	Check(speech.back() == strings.beaconSoundsOn && BeaconService::Sounds(), "the beacon's sounds can be turned back on");
-	Command("full");
+	NavigationMode::SetFullAssistance(true);
 	BeaconService::Tick(&context);
-	Check(speech.back() == strings.navigationFullAssistance, "the full command names full assistance");
 
 	// Monastery Gate, 2026-09-28: the way to the Outer Cloister runs along the border with Tamoe Highland.
 	actAreas = {{26, 3000, 1000, 64, 18}, {7, 3000, 1018, 80, 80}, {8, 1000, 1000, 10, 10}};
@@ -577,22 +570,6 @@ int main() {
 	BeaconService::Tick(&context);
 	Check(speech.back() == strings.beaconNothing, "and no stale target is spoken");
 	remembering = false;
-
-	// A border with three openings seen: a walk goes to the nearest that can be got to.
-	CrossingMemory::Note(1, 50, {{{20, 10}, 51}, {{60, 10}, 51}, {{90, 10}, 51}});
-	Radar::World here;
-	here.player = {10, 10};
-	const auto opening = [&](std::vector<Radar::Position> cut) {
-		cutOffAt = std::move(cut);
-		EntityRadar::Entity border{.id = 51, .kind = EntityRadar::Kind::Exit, .position = {50, 0}, .name = "border"};
-		border.destinationLevel = 51;
-		Check(!BeaconService::PlaceBorder(42, 1, 50, here, border), "a border with an opening is walked to there");
-		return border.position.x;
-	};
-	Check(opening({}) == 20, "the nearest opening is the one to cross by");
-	Check(opening({{20, 10}}) == 60, "cut off, the next one is taken");
-	Check(opening({{20, 10}, {60, 10}}) == 90, "and the last when it alone is left");
-	Check(opening({{20, 10}, {60, 10}, {90, 10}}) == 20, "with all of them cut off it is the nearest again, to be refused");
 
 	BeaconService::Unregister();
 	Passed();

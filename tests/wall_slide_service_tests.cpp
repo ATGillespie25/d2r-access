@@ -1,11 +1,15 @@
 #include "wall_slide_service.h"
+#include "keyboard_service.h"
 #include "native_wall_slide.h"
+#include "native_world.h"
 #include "radar_config.h"
+#include "radar_ui.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "test_support.h"
-#include "wall_bump.h"
 
+#include <windows.h>
+#include <cstdlib>
 #include <optional>
 #include <string>
 #include <vector>
@@ -18,6 +22,9 @@ bool initializeResult = true, directional = true;
 int initializeCalls = 0, directionalCalls = 0;
 std::vector<std::string> speech;
 bool interrupted = false;
+Play::Lifecycle game;
+bool playing = true, stairs = false;
+int worldReads = 0;
 
 bool RegisterCommand(const D2RL::PluginContext*, const D2RL::ConsoleCommandRegistration* registration) noexcept {
 	Check(std::string_view(registration->name) == "access-movement", "movement command uses the documented name");
@@ -50,6 +57,24 @@ namespace D2RAccess::RadarConfig {
 std::optional<bool> ReadEnabled(const D2RL::PluginContext*, std::string_view section) {
 	Check(section == "[movement]", "movement reads its own configuration section");
 	return configured;
+}
+}
+namespace D2RAccess::KeyboardService { Play::Lifecycle State() { return game; } }
+namespace D2RAccess::RadarUi { bool InPlay() { return playing; } }
+namespace D2RAccess::NativeWorld {
+bool Initialize(const D2RL::PluginContext*) { return true; }
+// The Arcane Sanctuary's stairs: three cells wide in each row, along +x+y (way 1).
+bool Read(uint32_t, uint64_t, int, Radar::World& world, Diagnostics*) {
+	++worldReads;
+	world.player = {20, 20};
+	world.subtileFraction = {0.5, 0.5};
+	world.walkingMask = 0x1C09;
+	world.bodyPattern = 1;
+	world.rooms = {{0, 0, 40, 40, std::vector<uint16_t>(40 * 40)}};
+	if (stairs)
+		for (int y = 0; y < 40; ++y)
+			for (int x = 0; x < 40; ++x) world.rooms[0].cells[static_cast<size_t>(y) * 40 + x] = std::abs(x - y) <= 1 ? 0 : 1;
+	return true;
 }
 }
 namespace D2RAccess::ScreenReader {
@@ -121,16 +146,29 @@ int main() {
 	// On a stairway along +x+y (way 1), the game's 45-degree retries still move the player
 	// (a tester, 2026-10-23: stuck on the Arcane Sanctuary's stairs).
 	const float diagonal[2]{0.6f, 0.8f};
-	Check(WallBump::Way({0.6, 0.8}) == 1 && WallBump::Way({-1, 0}) == 4 && WallBump::Way({0.1, -1}) == 6,
-		"a push heads one of eight ways, 45 degrees apart");
+	const auto look = [] { Sleep(60); WallSlideService::Tick(); }; // past the service's 50 ms poll
+	game.ready = true;
+	look();
 	Check(WallSlideService::Prevent(1, diagonal, true), "out in the open a retry is still refused");
-	WallSlideService::SetSqueezes(1u << 1 | 1u << 5);
+	stairs = true;
+	look();
 	Check(!WallSlideService::Prevent(1, diagonal, true), "in a passage along the push the game's retry slides");
 	Check(WallSlideService::Prevent(1, diagonal, false), "while its eight-way fallback is still refused");
 	Check(WallSlideService::Prevent(1, nullptr, true), "a retry with no known push is refused");
 	const float across[2]{0.8f, -0.6f};
 	Check(WallSlideService::Prevent(1, across, true), "a push across the passage, into its wall, stops");
+	playing = false;
+	look();
+	Check(WallSlideService::Prevent(1, diagonal, true), "nothing is kept of the passage while a menu is up");
+	playing = true;
+	look();
+	Check(!WallSlideService::Prevent(1, diagonal, true), "and it is found again after it, with no other part of the mod on");
+	worldReads = 0;
+	for (int i = 0; i < 5; ++i) WallSlideService::Tick();
+	Check(worldReads == 0, "updates closer together than the poll read no terrain");
 	WallSlideService::SetNarrowSlide(false);
+	look();
+	Check(worldReads == 0, "nor does the switch being off");
 	Check(WallSlideService::Prevent(1, diagonal, true), "with the switch off stairs stop too");
 	WallSlideService::Unregister();
 	Check(WallSlideService::NarrowSlide(), "the switch starts on");

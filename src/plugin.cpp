@@ -15,6 +15,8 @@
 #include "game_text_reader.h"
 #include "ground_item_service.h"
 #include "beacon_service.h"
+#include "area_description.h"
+#include "navigation_mode_service.h"
 #include "entity_radar_service.h"
 #include "entity_cue_service.h"
 #include "input_direction.h"
@@ -53,6 +55,7 @@
 #include "quest_service.h"
 #include "radar_config.h"
 #include "radar_service.h"
+#include "radar_ui.h"
 #include "room_service.h"
 #include "terrain_service.h"
 #include "death_place_service.h"
@@ -209,7 +212,11 @@ void OnUiTick(const D2RL::PluginContext* context) {
 		D2RAccess::ScreenReader::Tell(g_notice == D2RAccess::CallbackFault::Allocation ? strings.faultMemory : strings.faultAction, {"mod fault"});
 		g_notice = D2RAccess::CallbackFault::None;
 	}
-	D2RAccess::InputDirection::Poll(); lap("InputDirection");
+	D2RAccess::InputDirection::Poll();
+	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
+	// off: without it no BACK chord is kept from the game.
+	D2RAccess::PadFilter::Claim(context, D2RAccess::KeyboardService::State().ready && D2RAccess::RadarUi::InPlay());
+	lap("InputDirection");
 	// While the tutorial's question is open, this update's input is its own, before any reader's.
 	D2RAccess::TutorialOffer::Tick(context); lap("TutorialOffer");
 	// Before every reader: a key posts the gesture a reader takes this same update.
@@ -251,6 +258,8 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	D2RAccess::AutomapService::Tick(context); lap("AutomapService");
 	D2RAccess::EntityRadarService::Tick(context, uiOwnsSpeech); lap("EntityRadarService");
 	D2RAccess::EntityCueService::Tick(context); lap("EntityCueService");
+	D2RAccess::AreaDescription::Tick(context); lap("AreaDescription");
+	D2RAccess::NavigationModeService::Tick(); lap("NavigationModeService");
 	D2RAccess::BeaconService::Tick(context); lap("BeaconService");
 	D2RAccess::SkillBarService::Tick(context); lap("SkillBarService");
 	D2RAccess::SkillHotkeyService::Tick(context, uiOwnsSpeech); lap("SkillHotkeyService");
@@ -473,6 +482,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	if (!D2RAccess::AutomapService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[automap] Automap reader unavailable.");
 	if (!D2RAccess::EntityRadarService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[scan] Entity scan lifecycle unavailable.");
 	if (!D2RAccess::EntityCueService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[entity-cues] Entity cue lifecycle unavailable.");
+	D2RAccess::NavigationModeService::Register(context);
 	if (!D2RAccess::BeaconService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[beacon] Beacon lifecycle unavailable.");
 	if (!D2RAccess::RoomService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[room] Room exit announcements unavailable.");
 	D2RAccess::DeathPlaceService::Register(context);
@@ -538,6 +548,8 @@ D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {
 	D2RAccess::TerrainService::Unregister();
 	D2RAccess::RoomService::Unregister();
 	D2RAccess::BeaconService::Unregister();
+	D2RAccess::NavigationModeService::Unregister();
+	D2RAccess::AreaDescription::Reset();
 	D2RAccess::EntityRadarService::Unregister();
 	D2RAccess::EntityCueService::Unregister();
 	D2RAccess::GroundItemService::Unregister();

@@ -8,6 +8,7 @@
 #include "room_service.h"
 #include "terrain_service.h"
 #include "native_widgets.h"
+#include "passage_squeeze.h"
 #include "radar_audio.h"
 #include "input_direction.h"
 #include "radar_config.h"
@@ -189,7 +190,7 @@ void TickBump(const Radar::World* world, uint64_t now) {
 	const auto blocked = WallSlideService::LastBlocked();
 	const Radar::Position push{blocked.x, blocked.y};
 	const Radar::Position exact{world->player.x + world->subtileFraction.x, world->player.y + world->subtileFraction.y};
-	const bool contact = WallBump::Contact(*world, push);
+	const bool contact = PassageSqueeze::Contact(*world, push);
 	const bool refused = g_refusedAttempts && blocked.attempts > g_refusedAttempts;
 	const double moved = std::hypot(exact.x - g_refusedAt.x, exact.y - g_refusedAt.y);
 	g_refusedAttempts = blocked.attempts;
@@ -282,10 +283,8 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool gate = g_supported && g_ready && g_enabled;
 	const bool bumping = g_supported && g_ready && g_wallBump; // the bump has its own switch
 	const bool tones = g_supported && g_ready && WallTones::Enabled() && ModSounds::Enabled(); // so do the wall tones
-	// Movement, not sound: the narrow-passage slide needs the terrain with every cue off.
-	const bool squeezing = g_supported && g_ready && WallSlideService::Enabled() && WallSlideService::NarrowSlide();
 	// The widget-tree walk is only worth its cost while something here needs the terrain.
-	const auto ui = gate || bumping || tones || squeezing || command != Command::None ? UiState() : RadarUi::State::Playing;
+	const auto ui = gate || bumping || tones || command != Command::None ? UiState() : RadarUi::State::Playing;
 	const bool blocked = ui != RadarUi::State::Playing;
 	if (g_testStep >= 0 && !blocked) {
 		if (now >= g_testDue) {
@@ -306,7 +305,7 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	Radar::World world;
 	NativeWorld::Diagnostics detail;
-	const bool read = (gate || bumping || tones || squeezing) && !blocked && NativeWorld::Read(g_playerId, g_session, g_level, world, &detail);
+	const bool read = (gate || bumping || tones) && !blocked && NativeWorld::Read(g_playerId, g_session, g_level, world, &detail);
 	const bool available = gate && read;
 	constexpr const char* UiReasons[] = {"playing", "inactive-window", "ui-unavailable", "dialogue", "pause"};
 	const char* reason = !g_supported ? "reader-unavailable" : !g_enabled ? "disabled" : !g_ready ? "waiting-player"
@@ -346,7 +345,6 @@ void Tick(const D2RL::PluginContext* context) {
 			g_lastSnapshot = now;
 		}
 	}
-	WallSlideService::SetSqueezes(squeezing && read ? WallBump::Squeezes(world) : 0);
 	TickBump(bumping && read ? &world : nullptr, now);
 	WallTones::Update(tones && read ? &world : nullptr);
 	if (command == Command::Status || command == Command::Dump) {

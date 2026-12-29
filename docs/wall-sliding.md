@@ -69,9 +69,9 @@ degrees off the diagonal meets a step almost every cell, and only the game's 45-
 walked by route hops (click pathing, untouched) and refused only against flat walls.
 
 So the two 45-degree retries (`SnappedReturn`, `CenteredReturn`) keep their distance when the
-player threads a passage along the push: terrain in `WallBump::Contact` reach on both sides across
-it (`WallBump::Squeezes`, eight ways, read on the UI thread whenever movement prevention and
-`narrow-slide` are on, with every cue off too, and published to the hook as a bitmask, `WallSlideService::SetSqueezes`). The eight-way fallback (`AlternateReturn`)
+player threads a passage along the push: terrain in `PassageSqueeze::Contact` reach on both sides across
+it (`PassageSqueeze::Squeezes`, eight ways). `WallSlideService::Tick` reads the terrain for it twenty times a second in play
+while movement prevention and `narrow-slide` are on, and hands the hook a bitmask. The eight-way fallback (`AlternateReturn`)
 stays refused, and so does a retry in the open, along a wall with open floor beyond, or in a
 corridor six cells wide: a push into an open wall still stops. Switch `narrow-slide` (Ctrl+S
 Navigation, "Slide along stairs and narrow passages", on). `[movement] ... narrow_slides=` counts

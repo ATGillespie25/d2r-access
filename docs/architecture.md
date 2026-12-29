@@ -284,6 +284,10 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `skill_list_hand` | Says whose hand the list of skills is for, as it opens |
 | `escape_key` | Which presses of Escape are kept from the game over the list of skills; pure |
 | `level_memory` | What was seen of the levels walked, and the searches over it |
+| `border_crossing` | Nothing: where an area border is walked across, for every walk, hop and route |
+| `blocked_step` | Which wall a held arrow has already been told of; pure |
+| `area_description` | Which area the descriptions were last told of; the area's words on request |
+| `navigation_mode_service` | The switch between exploration and full assistance, kept in `navigation_mode` |
 | `settings_menu` | The Ctrl+S list and `settings.txt` |
 | `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |

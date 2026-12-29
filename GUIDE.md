@@ -222,7 +222,7 @@ running out of potions and can replenish your stock from the world.
 
 | Action | Xbox | PlayStation | Keyboard | Notes |
 |---|---|---|---|---|
-| Move your character | Left stick | Left stick | Arrows, held | The arrows walk the directions the mod says; the stick moves by the screen (see "Directions"). Many games allow you to use the left stick and directional pad interchangeably. Diablo II does not. It is good practice to think of the D-pad as reserved for menu navigation and potion use while the left stick is your movement input |
+| Move your character | Left stick | Left stick | Arrows, held | The arrows walk the directions the mod says, and say "Blocked" once when there is no step that way; the stick moves by the screen (see "Directions"). Many games allow you to use the left stick and directional pad interchangeably. Diablo II does not. It is good practice to think of the D-pad as reserved for menu navigation and potion use while the left stick is your movement input |
 | Attack/use skills on skill bar 1 | A, B, X, Y, RB and RT | Cross, Circle, Square, Triangle, R1 and R2 | F strikes; Q, E, R, A, D, G, C and V cast | Can be freely rebound through the player menu/skills page, see below. On the keyboard, Shift with the key attacks from where you stand |
 | Use skills on skill bar 2 | Hold LT+A, B, X, Y, RB and RT | Hold L2+Cross, Circle, Square, Triangle, R1 and R2 | — | Can be freely rebound through the player menu/skills page, see below |
 | Interact | A button | Cross button | F | Use this outside of combat to talk to NPCs, pick up items, open chests or perform other interactions with the world |

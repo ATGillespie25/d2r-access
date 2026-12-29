@@ -150,7 +150,7 @@ inline constexpr Table deDE {
 	.beaconUnavailable = "Zielführung nicht verfügbar",
 	.beaconNothing = "Kein Ziel ausgewählt. Zuerst ein Ziel scannen",
 	.beaconFollowing = "Zielführung zu %s",
-	.beaconArrived = "Angekommen, %s",
+	.walkArrived = "Angekommen, %s",
 	.beaconLost = "Weg, %s",
 	.beaconKnownRouteOnly = "Kein Weg durch erkundete Gebiete zu %s",
 	.beaconKnownRouteEnded = "Der bekannte Weg zu %s ist nicht mehr verfügbar",

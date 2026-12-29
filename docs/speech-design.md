@@ -333,6 +333,7 @@ Outcomes cut in. Of a held attack only the first words that answer its press do;
 - **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over
   ground the player knows. It follows, worded as K does, when it can be told: "Blocked, Den of Evil. Door, up, 4."
   While another way is still tried: "Blocked, going round."
+  A held arrow with no step that way: "Blocked, up", once per wall. It cuts in when it answers the press, and waits after a walk.
 - **Waiting**, for a way out used too soon after the last: "Waiting, Catacombs Level 2", then what the use brings.
 - **No known way:** "No known way, Den of Evil", for what walls or unknown ground cut off, whatever the command. If exploring may open one, where to go
   follows, worded as H does: "No known way, Den of Evil. Unexplored, up right, 30." The next H names that place first.

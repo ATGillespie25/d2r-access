@@ -1,11 +1,9 @@
 #pragma once
 
 #include "entity_radar.h"
-#include "level_route.h"
 #include <D2RLPlugin/api.h>
 
-#include <optional>
-#include <string>
+#include <cstdint>
 
 // Wiring around Beacon: the left-stick click locks whatever the level scanner
 // last named, and a ping then leads the player there along a walkable route.
@@ -18,17 +16,11 @@ void Unregister();
 void Offer(const EntityRadar::Entity& entity, int level, uint64_t now);
 // What the scanner named last on this level, for a walk there; false when nothing was.
 bool Offered(EntityRadar::Entity& entity, int level);
-// An area border's target moved to its crossing, loaded or seen this game, as the
-// beacon has it; the stretch of shared edge to reach while no crossing is known. Of several openings
-// seen, the nearest that `world` does not show cut off, if there is one.
-std::optional<LevelRoute::Area> PlaceBorder(uint32_t player, uint64_t session, int level, const Radar::World& world,
-	EntityRadar::Entity& entity);
 // What the scanner names is followed as it is named (the user, 2026-11-04: optional).
 bool FollowsScan();
 void SetFollowsScan(bool enabled);
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
 // and the same change the console command makes.
-void SetFullAssistance(bool enabled);
 bool Sounds();
 void SetSounds(bool enabled);
 // The next leg said at each turn of a route asked for (docs/route-description.md).

@@ -150,7 +150,7 @@ inline constexpr Table itIT {
 	.beaconUnavailable = "Guida non disponibile",
 	.beaconNothing = "Nessun obiettivo selezionato. Scansiona prima un obiettivo",
 	.beaconFollowing = "Guida verso %s",
-	.beaconArrived = "Arrivato, %s",
+	.walkArrived = "Arrivato, %s",
 	.beaconLost = "Sparito, %s",
 	.beaconKnownRouteOnly = "Nessun percorso nelle zone esplorate verso %s",
 	.beaconKnownRouteEnded = "Il percorso noto verso %s non è più disponibile",
