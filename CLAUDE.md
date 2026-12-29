@@ -109,7 +109,7 @@ Where to look, under `src/` unless noted:
 - Menus and text: `game_text_reader`, `native_ui`, `native_pointer`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
   `keyboard_menu`, `menu_*`
 - Cues: `entity_cue*`, `item_audio`
-- Settings: `settings_menu`, `radar_config`, `settings_list`, `settings_store`
+- Settings: `settings_menu`, `settings_rows`, `settings_groups_*` (the rows), `settings_persist`, `radar_config`, `settings_list`, `settings_store`
 - Launcher: `launcher/` at the repository root
 
 The radar and the beacon are gone, but some names remain: `radar_grid` and `radar.h` hold the collision types that pathfinding uses, `radar_config`
