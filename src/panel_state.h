@@ -1,26 +1,42 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
 
-// Centralized record of which game panels are open, in opening order. The
-// announcer asks it what changed instead of echoing raw events: the game opens
-// the next panel before closing the previous one, so a close of a panel that is
-// no longer on top is a background transition the player does not need to hear.
+// Which of the game's panels are open, in opening order. The game's messages are the events: a panel opens or closes
+// here as its message comes, which is before the game has done it. The list of panels the game shows is the state: a
+// menu it has said otherwise of for SettleMs is as the game has it, message or not. Without the game's list (native
+// access off) the messages are all there is. Pure; UI thread, but for MoviePlaying. docs/native-ui.md
 namespace D2RAccess::PanelState {
 
-// Records the panel as open (moving it to the top if already open).
+// A message opened the panel: open from now on, on top of the others.
 void Opened(std::string_view panel);
 
-// Records the panel as closed. Returns true when it was the active (top) panel.
+// A message closed the panel. Returns true when it was the last one opened: the game opens the next panel before it
+// closes the one before, so the close of a panel under another is no news.
 bool Closed(std::string_view panel);
+
+// Guess, with room: in the log this was built from the lists never disagreed for more than one update about a panel
+// that was really there (2026-12-29). Long, because a menu dropped and taken back is read out twice.
+inline constexpr uint64_t SettleMs = 500;
+// The menus the game's list has just overruled the messages about.
+struct Overruled { std::vector<std::string> closed, opened; };
+// Once per update, the names of the panels the game shows, and the time in ms. A closing told by a message is believed
+// until the game has hidden the panel once. While a cinematic or the load screen is up, which hide the rest without
+// closing it, and of panels that are no menu (NotMenu), only the messages count.
+Overruled Sync(const std::vector<std::string>& shown, uint64_t now);
 
 // Name of the active panel, or "" when none is open.
 std::string_view Active();
 
 // Every open panel, oldest first (the active one is last).
 const std::vector<std::string>& OpenPanels();
+
+// The panels open by the messages alone, oldest first. Some never get a closing message: the main menu's stay here
+// for the whole game. For the play gate, which holds them against the game's panels itself, and for PanelAudit.
+const std::vector<std::string>& Told();
 
 // A panel of the in-game HUD, open all game and never a menu, by its layout name. The game
 // gives the paladin's aura panel focus while loading into a game (a tester, 2026-10-22).

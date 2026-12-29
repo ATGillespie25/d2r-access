@@ -72,6 +72,22 @@ int main() {
 	Tick(nullptr);
 	Check(speech.empty(), "each once");
 
+	// The game shows a window an update after its message, and may hide it before the message that closes it.
+	open("CharacterStatsPanel");
+	(void)PanelState::Sync({"HUDPanel"}, 1000);
+	Tick(nullptr);
+	Check(Said() == "Character", "a window is said with its message, whatever the game shows by then");
+	for (const uint64_t now : {1016, 3000, 5000}) {
+		(void)PanelState::Sync({"HUDPanel", "CharacterStatsPanel"}, now);
+		Tick(nullptr);
+	}
+	(void)PanelState::Sync({"HUDPanel"}, 6000);
+	(void)PanelState::Sync({"HUDPanel"}, 7000);
+	close("CharacterStatsPanel");
+	Tick(nullptr);
+	Check(Said() == "Character closed", "once, and so is its closing");
+	PanelState::Reset();
+
 	open("WaypointsPanelExpansion");
 	open("CharacterStatsPanel");
 	close("WaypointsPanelExpansion");

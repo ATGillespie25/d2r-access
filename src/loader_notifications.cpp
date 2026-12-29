@@ -21,14 +21,15 @@ std::string g_notice;
 uint64_t g_poll = 0;
 }
 
+bool Shown(uintptr_t panel) { return panel && NativeUi::Visible(panel) && NativeUi::Enabled(panel).value_or(false); }
+
 bool Sync(const D2RL::PluginContext* context) {
 	// D2RCore 1.4.1-beta RVA 0x3C4A80 handles Toggle without a PanelManager
-	// message. The loader itself checks both visibility and enabled state.
+	// message, so nothing but this look opens it here at once.
 	const auto& open = PanelState::OpenPanels();
 	const bool tracked = std::ranges::find(open, Panel) != open.end();
 	if (!tracked && std::ranges::find(open, "MainMenuPanel") == open.end()) return false;
-	const uintptr_t panel = NativeWidgets::FindPanel(Panel);
-	const bool shown = panel && NativeUi::Visible(panel) && NativeUi::Enabled(panel).value_or(false);
+	const bool shown = Shown(NativeWidgets::FindPanel(Panel));
 	if (shown == tracked) return false;
 	if (shown) PanelState::Opened(Panel);
 	else PanelState::Closed(Panel);

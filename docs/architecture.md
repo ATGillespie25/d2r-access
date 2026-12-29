@@ -41,6 +41,10 @@ row starts without ending, when a name is missing or given twice, or when an ord
 the `static_assert`s below the table give each with its reason. What a service throws as it starts or ends is
 logged or passed over, and the others still start and end.
 
+Which panels are open is read from the game at the start of the update (`panel_list`) and settled in `PanelState`,
+which every reader asks; the messages between updates change it at once
+([open panels](native-ui.md#open-panels-the-games-list-and-its-messages)).
+
 Input is sampled first; `KeyboardService` and `KeyboardMenu` post
 gestures before menu/text readers consume them. `GameTextReader::Tick` runs before
 the older `FocusTracker` and returns whether it owns UI speech. That ownership

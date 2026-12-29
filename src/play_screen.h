@@ -4,7 +4,7 @@
 
 namespace D2RAccess::PlayScreen {
 enum class State { Playing, Inactive, Unavailable, Dialogue, Paused };
-// UI thread only; use the shared open-panel state, not preloaded panel visibility.
+// UI thread only. From the panels the messages opened and the game shows, not from preloaded panels' visibility.
 State Inspect(bool foreground);
 // A panel that is a menu by its name, whether or not the controller's menu
 // switcher came up with it: in keyboard mode the game opens none (MEASURED

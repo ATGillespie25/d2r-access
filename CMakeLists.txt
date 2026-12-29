@@ -222,6 +222,7 @@ add_library(d2r-access SHARED
 	src/tooltip_delay.cpp
 	src/panel_audit.cpp
 	src/panel_audit_service.cpp
+	src/panel_list.cpp
 	src/panel_state.cpp
 	src/quest_log.cpp
 	src/quest_progress.cpp
@@ -548,6 +549,8 @@ if(BUILD_TESTING)
 	add_test(NAME phrase COMMAND phrase-tests)
 	d2r_test(panel-audit-tests tests/panel_audit_tests.cpp src/panel_audit.cpp)
 	add_test(NAME panel-audit COMMAND panel-audit-tests)
+	d2r_test(panel-state-tests tests/panel_state_tests.cpp src/panel_state.cpp)
+	add_test(NAME panel-state COMMAND panel-state-tests)
 	d2r_test(popup-scroll-tests tests/popup_scroll_tests.cpp src/popup_scroll.cpp)
 	add_test(NAME popup-scroll COMMAND popup-scroll-tests)
 	d2r_test(passages-tests tests/passages_tests.cpp src/passages.cpp)

@@ -4,8 +4,7 @@
 #include <string>
 #include <vector>
 
-// Holds the open panels kept from messages (panel_state.h) against the game's own list, to decide from a live log
-// whether the game's list can take its place. Pure.
+// Holds the panels open by the messages (PanelState::Told) against the game's own list, for the log. Pure.
 namespace D2RAccess::PanelAudit {
 // A difference that held for two updates, or the lists agreeing again after one: both empty.
 struct Report {

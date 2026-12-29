@@ -44,7 +44,8 @@ constexpr const char* TogglePanelCommand        = "TogglePanel";
 // Panels opened before the front end is entered (the title screen, and the
 // in-game HUD panels the game preloads then, such as EmoteWheelPanel) are not
 // shown in the front end even though no close message follows, so entering
-// it starts the panel record afresh.
+// it starts the panel record afresh. The game's list would close only the menus
+// among them, and later (PanelState::Sync).
 constexpr const char* FrontEndNavigationTarget = "FrontEndNavigation";
 
 // An act cinematic's start and end, as the game announces them (live, 2026-09-28).

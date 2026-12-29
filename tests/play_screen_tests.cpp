@@ -4,6 +4,10 @@
 #include "panel_state.h"
 #include "test_support.h"
 
+#include <algorithm>
+#include <string>
+#include <vector>
+
 using namespace D2RAccess;
 namespace {
 struct Panel { std::string name; UiText::Surface surface; bool visible = true; };
@@ -61,6 +65,20 @@ int main() {
 	PanelState::Reset();
 	PanelState::Opened("AutoMap");
 	Check(PlayScreen::Inspect(true) == State::Playing, "the automap keeps unpaused sensing active");
+	// PanelState settles where the messages and the game's list differ; play pauses and goes on as before it did.
+	const auto settle = [](const std::vector<std::string>& shown) {
+		(void)PanelState::Sync(shown, 1000);
+		(void)PanelState::Sync(shown, 1000 + PanelState::SettleMs);
+	};
+	settle({"AutoMap", "NpcDialogPanel", "PauseLayoutGarden"});
+	Check(PanelState::Active() == "PauseLayoutGarden" && PlayScreen::Inspect(true) == State::Playing, "a panel no message opened does not pause play");
+	PanelState::Opened("NpcDialogPanel");
+	settle({"AutoMap"});
+	Check(std::ranges::find(PanelState::OpenPanels(), "NpcDialogPanel") == PanelState::OpenPanels().end()
+		&& PlayScreen::Inspect(true) == State::Dialogue, "nor does the settled list let it go on while the game shows one a message opened");
+	PanelState::Closed("NpcDialogPanel");
+	Check(PlayScreen::Inspect(true) == State::Playing, "it goes on with the closing message");
+	PanelState::Reset();
 	// In keyboard mode the game opens no menu switcher with a menu.
 	PanelState::Opened("PlayerInventoryExpansionLayout");
 	Check(PlayScreen::Inspect(true) == State::Dialogue, "an open inventory is a menu with no menu switcher beside it");

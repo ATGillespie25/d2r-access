@@ -192,13 +192,38 @@ A local build also logs, when they change: `[focus] SDK against the game's focus
 `focused` flag follows the game's focus field), `[sdk] widget calls so far` and `[tooltip] longest gap`
 (`focus_probe`).
 
-## Open panels: messages against the game's list
+## Open panels: the game's list and its messages
 
-`PanelState` keeps the open panels from the PanelManager's messages. `panel_audit_service` holds that record
-against the panels the manager holds and shows (`NativeUi::Panels`) once per UI update, and changes nothing. A
-difference still there on the next update is logged once, as three `[panels]` lines: what only one list has (with
-`not found`, `hidden` or `draws nothing`), then both lists. `the lists agree again` closes it. A difference gone
-by the next update is normal and only counted. Which list should be the state is decided from such a log.
+`PanelState` says which panels are open. A message from the PanelManager is the event: the panel is open, or shut,
+from that moment, on top of those that opened before it. What the game shows is the state: `panel_list` reads its
+list (`NativeUi::Panels` and the visible flag) once at the start of each update, and `PanelState::Sync` holds it
+against the messages.
+
+- **A menu that the game's list has said otherwise of for 500 ms** is as the game has it, and the log says so:
+  `[panels] X is not shown and no message closed it: closed`, or `X is shown and no message opened it: open`. The
+  half second is a guess with room: a message comes before the game has acted on it, and a menu dropped and taken back
+  would be read out twice.
+- **A closing told by a message** holds until the game has hidden the panel once. A menu still told open that the game
+  shows again is back at once, in its old place.
+- **The HUD and the overlays** (`PanelState::NotMenu`) go by the messages alone. The game hides and shows some of them
+  without closing them: `HireablesPanel` is hidden while there is no mercenary.
+- **While a cinematic plays or the load screen is up** nothing is settled, since they may hide a menu that stays open.
+- **Without the game's list** (native access off) the messages are all there is, as before.
+
+`PlayScreen::InPlay` and `PlayScreen::Loading` take the panels the messages opened (`PanelState::Told`) and ask each
+whether it is shown at that moment, so the pausing of cues does not wait for any of this.
+
+MEASURED 2026-12-29, through one game: quest log, waypoint, character, inventory, skill tree, skill list, NPC dialog,
+shop, stash, pause menu and options never differed at any update. What did differ: the main menu's four panels, for
+which only `UnloadAll` comes, stayed in the messages' record for the whole game; `HireablesPanel` was told open and
+hidden; `FocusManager` is a panel no message names and draws nothing. Three more differences lasted one update. Two (INFERRED from the messages around them) were the
+messages' record behind the game, as a game was entered and left: `UnloadAll` came, an update ran, and the messages
+that followed changed the difference. The third was in the first update of the game, and the log does not say which panel.
+Reading the list took 0.01 ms, 0.5 ms at most.
+
+`panel_audit_service` still logs where the two differ, for windows not yet compared. A difference still there on the
+next update is logged once: what only one list has (with `not found`, `hidden` or `draws nothing`), both lists, and
+what `PanelState` makes of them. `the lists agree again` closes it.
 
 ## Focus on a panel that draws nothing (2026-09-25)
 
@@ -301,8 +326,7 @@ credits were reported silent too (no log of them open).
   burst, so the modal reader took the empty `MiniMenuPanel` as the active panel. It now reads the
   topmost panel opened in that burst under panels that are no menu (`PanelState::NotMenu`, the list
   moved from `keyboard_menu.cpp`). An overlay alone over an older menu still counts as active, as
-  before: the front-end panels stay in the record all game, so looking further down would read the
-  main menu's news in play. Help lines name keys as controller symbols; the reader decodes them
+  before: it may have words of its own, as the game's wait box has. Help lines name keys as controller symbols; the reader decodes them
   (`ControllerText::Read`).
 - **Chronicle lists (corrected after the user's test, 16:25).** Each list is a
   `FocusableListContainerWidget` the focus stops on whole first: its focus frame is the whole list
