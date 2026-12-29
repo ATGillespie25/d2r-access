@@ -1,7 +1,13 @@
 # Target beacon (2026-09-16)
 
+> The beacon was removed on 2026-12-29: the ping, its lock, following the scanner and the turn prompts. What it left:
+> [area borders](../level-exits.md#area-borders), [the way over known ground](../room-routing.md#the-way-over-known-ground),
+> [the scanner's exploration mode](../entity-scan.md#exploration-mode) and
+> [the spoken route](../route-description.md). Two of its cue ideas are kept as proposals in
+> [the target design](../target-design.md).
+
 Follow-up: the scan also offers distant fixed level exits from existing logical
-room presets, with stable identity across unit unloading. See [distant exits](distant-exits.md)
+room presets, with stable identity across unit unloading. See [distant exits](../distant-exits.md)
 for coverage. Older nearby-only limitations below describe the initial scan;
 complete unexplored routing remains unavailable.
 
@@ -38,10 +44,10 @@ releases it on its own.
   reach), plus half a large object's footprint. A target that vanishes as it is
   reached (a chest opened, an item picked up, read within the last 2 s) is
   announced as arrived, not lost.
-- Console `access-beacon lock|clear|status|exploration|full` (`lock` also accepts
+- Console `access-beacon lock|clear|status` (`lock` also accepts
   `toggle`, `clear` also accepts `off`); `status` speaks the navigation mode,
-  then whether something is locked and, if so, its name. `exploration` and
-  `full` switch the mode for the session (see [exploration mode](#exploration-mode)).
+  then whether something is locked and, if so, its name. `access-navigation exploration|full`
+  switches the mode for the session (see [exploration mode](#exploration-mode)).
 
 ## The model
 
@@ -77,192 +83,9 @@ already use, the per-tick `Refresh` skips it because a passage does not move,
 and arrival is the same `arrivalDistance` as everything else. Nothing else
 about the lock changes.
 
-## Area borders
-
-A way into a neighbouring outdoor area is named by the middle of the edge the
-two levels share (`LevelAreas::Neighbours`), which is often inside the trees or
-cliffs lining the border. While the real crossing is in loaded collision, the
-beacon follows it instead: `ZoneTransitions::Find` (the zone-transition sound's
-source), within `Navigation::MaxRadius`, nearest the player
-(`ZoneTransitions::MoveToCrossing`). Arrival, the route and, since the same
-day, the scanner's distance and direction use that point. The identity keeps
-the midpoint, so it stays one place. In
-exploration mode the room holding the crossing may be entered unexplored, as
-with an unexplored-room target.
-
-Live log, 2026-09-25, Dark Wood → Black Marsh: the midpoint was 15640,5169 and
-the player crossed near 15623,5160. Entering the midpoint's room released the
-lock (`known-route-unavailable`) and later locks were refused (`no-route`).
-
-**Found at the crossing (2026-09-28).** Exploration lists a border once it is
-discovered, and that used to be judged at the midpoint only: in Tamoe Highland
-the Monastery Gate's midpoint (15160,5090) lay in a room the automap had not
-drawn while the player stood at the eastern entrance near 15265,5089, the
-zone-transition loop already playing, so the scanner did not list the gate until
-after the player had walked through and back. `ZoneTransitions::FoundAtCrossings`
-now also judges a border at its walkable crossing; the listed entry keeps the
-midpoint as its position.
-
-**A corridor's mouth, not its inner end (2026-10-18).** A tester: the Outer Cloister notice and entry sat at
-the inner door of the gate corridor. The shared edge of the two areas ends that corridor, so the crossing was
-its far end. `ZoneTransitions::Find` now reads the corridor there (`Passages`) and moves the crossing to the
-mouth facing this area (`CorridorMouth`); inside the corridor it stays the way on. The place is also
-remembered at that point. Unverified live at the Gate, whose corridor must read as one; the Blood Moor's border with
-the Cold Plains does (2026-12-27: mouth at 5344,5688, border at x 5320).
-
-**From the mouth the way goes on to the border (2026-12-27).** There a walk "arrived" at the mouth, was sent the 5 cells
-past it that take one across a border, and stopped 20 short of it: "Blocked, Cold Plains". A second order, given inside the
-corridor, crossed. So the crossing itself is the place again from 6 subtiles before the mouth (`AtMouth`), twice as far as a walk counts as
-there, and the same walk goes through. The mouth still comes first, because the corridor's room may not be known yet. Not run live.
-
-**A shut door at the crossing stays the crossing (2026-10-20).** A tester: the Inner Cloister's
-Cathedral exit sat at an arch of the colonnade, halfway to the Cathedral's double doors. The two
-areas share a border with no warp (Levels.txt: the Inner Cloister's Vis1 is 33, its only warp leads
-to the Jail), and the colonnade walk to the doors reads as a corridor, so `CorridorMouth` moved the
-crossing to the walk's mouth, the arch. A crossing with a DOOR collision bit within 2 cells
-(`ZoneTransitions::DoorAt`) is no longer moved: the door is the way in. Risk: if the Monastery
-Gate's inner door is a door object, its entry goes back there. Unverified live.
-
-**A mouth across the border is not taken (2026-11-10).** A tester's log, Upper Kurast (81) to the
-Kurast Causeway (82): 14 `[route] none name=Kurast Causeway here=0 map=1 restricted=1` in four
-minutes, the area fully explored. The areas meet at y=2440 (`[areas]`: 81 at tile 864,488, 82 at
-880,472 48x16) and the place was remembered at 4512,2420, 20 subtiles inside 82: the Causeway
-itself reads as a corridor running on from the crossing, so `CorridorMouth` gave its far mouth.
-A route ends in this level's rooms only, so none was found; the Bazaar's crossing, on the
-player's own side, routed. `ZoneTransitions::Find` now keeps the crossing unless the mouth lies
-in one of the level's own rooms. INFERRED from the positions; the log dumps no end area.
-Test: `zone_transitions_tests` (the Kurast case). Unverified live.
-
-**Crossings seen are kept for the game (2026-10-14).** A tester crossed from
-the Cold Plains into the Stony Field at 5400,5222, came back by waypoint, and
-the beacon refused the Stony Field eight times from 129 to 334 units away
-(`refused reason=no-route`): with the crossing not loaded, the way was planned
-to the edge's middle, 5400,5240, inside the border's trees. It locked at 97
-units, once the crossing loaded. Every crossing `ZoneTransitions::Find` gives
-(scanner passes, beacon updates) is now kept per area for the game
-(`CrossingMemory`), and the beacon, the route and the scanner's distance use
-the one seen nearest the player when none is loaded. A border never seen
-loaded is led to anywhere along the edge the two areas share, within the
-arrival margin of it (`LevelAreas::Crossing::first`/`last`, a `Recall::area`);
-the crossing loads before the player gets there. Until 2026-10-21 it was
-anywhere within 20 units of the edge's middle, which missed Lut Gholein's gate
-(below).
-
-**Stepping across a border keeps the lock (2026-09-28).** A route can run along
-an area border. Monastery Gate is 18 tiles tall. Its eastern entrance opens into
-an alcove, and the only way on is a strip at y 5080–5089 along the Tamoe
-border (y 5090) back to the central gate. The route to the Outer Cloister was
-right, but one step south crossed into Tamoe, and any lifecycle change released
-the lock. That happened twice in the log. Now, when the level changes to an
-area that shares an edge with the target's level (`LevelAreas::Neighbours`), the
-lock is parked instead (`released reason=left-area`). Walking back into the
-target's level resumes it with the lock sound (`[beacon] resumed`). Guidance is
-silent while outside. These drop the parked lock:
-
-- a third level, or an area that is not a neighbour (a warp);
-- a new lock or a Clear;
-- BACK+LB with nothing offered, which announces the release;
-- a mode change;
-- a new game.
-
-An exit target whose destination is the new level still ends there.
-
-Since 2026-11-28 the Monastery Gate's lock is not parked: the Gate is only passed through, so a step
-onto Tamoe leads back across, and its Tamoe exit leads on to the gate
-([pass-through levels](level-exits.md#pass-through-levels)).
-
-## A room built after the map began was unreachable — 2026-10-20
-
-The player: the first unexplored rooms are led to, and then every further one
-answers *"no route through explored areas"*. The live log named the fault once
-the refusal was made to say what the guidance held:
-
-```
-[survey] niezbadany pokój 5, jednostek: 110, wschód      (110 units, inside the window)
-[beacon] refused reason=no-route lead=no-way waypoint=0 guess=0 way_cells=0 rooms=25 to=7680,5020
-```
-
-An empty way, not even a guess, for a room 110 units away — and `Prepare`
-leads across a synthetic level of the same shape correctly
-(`tests/beacon_guidance_tests.cpp`, `RoomAcrossTheLevel`), so the geometry was
-not it.
-
-`LevelMemory::Remember` bounds a level's map **once**, from the room list as
-it stands when the player first arrives, and afterwards only `Learn`s into it.
-The game builds a level's rooms as the player goes, so every room built later
-fell outside the map, where the ground is `Ground::Outside` — no part of the
-level, and no way crosses it, not even as a guess. Hence an empty way, the
-destination falling back to the room's centre, and a refusal that reads like a
-failure of routing rather than a map that had never heard of the room.
-
-`Memory::Extend` grows the map with the list, keeping every cell already learnt
-and turning ground the bounds now cover from `Outside` into `Unseen`, which a
-way may guess across; `Remember` calls it on every visit and logs
-`[route] the map grew with the level`. Pinned by `tests/level_route_tests.cpp`,
-which asserts the room cannot be planned to before the map grows and can after.
-
-**Unproven, and first wired wrong (same day).** That the list grows mid-level is
-the PR's inference; `native_rooms.h` holds that `Read` returns every room of the
-level, active or not. As merged, `Extend` was fed the room graph cached once per
-level (`Rooms()`), the very list `Begin` used, so it could not grow on a first
-visit. It now gets a fresh `NativeRooms::Read` each time, so a
-`[route] the map grew with the level` line in a log is the proof the list grows.
-If it shows, the other two caches (beacon `Rooms()`, survey `CurrentRooms()`)
-are stale as well, and unifying them needs room numbers keyed on the room `id`:
-`RoomCatalogue` numbers rooms by list position and keys explored flags on the
-layout, so a grown list would renumber "room 5" and reset them. A second
-candidate cause is closed meanwhile: `Read` takes the expected level and fails
-on another level's rooms, so no cache keeps the previous level's list under the
-new level's number, and the survey's cache retries a failed read instead of
-staying empty for the level.
-
-**Refuted live the same day** (the user, build `e280447`, log kept as
-`../logs/d2r-access-2026-10-20-user.log`): no `[route] the map grew` in 45
-minutes over Lut Gholein, Rocky Waste, Dry Hills, Stony Tomb 1–2 and Halls of
-the Dead 1, and the empty way came back three times:
-
-```
-[beacon] route stopped short: lead=no-way waypoint=0 guess=0 way_cells=0 rooms=34 to=5000,5140   (Lut Gholein, exit to Rocky Waste; relocked at 5000,5100 it arrived)
-[beacon] refused reason=no-route lead=no-way waypoint=0 guess=0 way_cells=0 rooms=13 to=15205,5047   (Stony Tomb 1, stairs down; locked 21 s later)
-[beacon] refused reason=no-route lead=no-way waypoint=0 guess=0 way_cells=0 rooms=13 to=15117,5005   (Stony Tomb 1, stairs up, from the stairs down, along a path walked this game)
-```
-
-With no room added, every room was inside the map's bounds, so the cause is
-elsewhere. All three targets are exits: one at a level's edge, two stairs.
-
-**The cause: ways that had to end where no body fits (2026-10-21).** The
-log's collision, decoded, puts both stairs inside the wall: 15117,5005 in the
-wall's last row, 15205,5047 with wall at x ≤ 15205. `Guidance` planned the
-remembered way to within **1** cell of an exit (`1 + ceil(HalfFootprint)`), and
-no cell that near fits the body (`Standing`, the five-cell cross), so the way
-had no cell to end on. Everything else already counted arrival at 3: the
-beacon's own test (`Settings::arrivalDistance`) and the route description
-(`WayEnd`). The way now ends anywhere within that distance (`Recall::around`,
-from `ArrivalMargin`, the same function `WayEnd` uses), on cells walked to from
-the target, so never on the far side of a wall. The loaded floor's own check
-(`ReachableNow`) keeps one cell: at three, a target behind a thin wall would
-count as reached from the wrong side. At the end of the way a corner of its box
-can lie further than the arrival distance (3,3 is 4.2 away), and there the
-loaded floor's route takes the last steps (`lead=direct`) instead of leaving
-the beacon silent. The lock 21 s later came from the fallback search on the
-loaded floor, once the stairs' room had loaded. Pinned by
-`tests/beacon_guidance_tests.cpp`, `StairsInAWall`: with margin 1 the way is
-empty, as in the log; with the arrival margin it leads there, the walk arrives,
-and the corner hands over (that check fails without the hand-over).
-
-Lut Gholein failed in a different way. With its gate not yet seen, the border
-was led to a 41×41 box round the middle of the shared edge (5000,5140). That
-part of the town holds no floor, and the gate is 40 subtiles off, at 5000,5100.
-A border whose crossing is unknown is now led to its whole shared edge, widened
-by the arrival margin, with `walked` off. In a seen town only the gate reaches
-the edge; on ground not seen yet the way guesses toward the nearest stretch,
-and the target moves to the crossing once it loads. Pinned by
-`tests/beacon_service_tests.cpp` (it fails against the old box) and
-`tests/native_level_areas_tests.cpp` for the span. Unverified live. *Superseded 2026-11-01: testers finished the whole game, Acts I to V, with this in place.*
-
 ## Exploration mode
 
-This is the beacon's own rule. Walks have another since 2026-12-26: [known ground](exploration.md#known-ground).
+This is the beacon's own rule. Walks have another since 2026-12-26: [known ground](../exploration.md#known-ground).
 
 The default since 2026-09-24 (`docs/decisions.md`): the pathfinder orients and
 helps the player return, but never discovers for them.
@@ -317,7 +140,7 @@ helps the player return, but never discovers for them.
 - **Full assistance** restores the earlier behaviour: the whole generated
   catalogue with walking steps and routes through unvisited rooms.
   `[navigation] full_assistance = true` in `d2rloader/config/d2r-access.toml`
-  (read at startup), or `access-beacon full` for the session. Switching mode
+  (read at startup), or `access-navigation full` for the session. Switching mode
   releases any lock and clears the catalogue.
 
 ## Walkable guidance
@@ -360,7 +183,7 @@ player opens it. The waypoint is the floor in front of the door. The ping stops
 there, where the radar names the door, and goes on once it is open.
 
 **Cost.** The plan is a search of the whole level (3.6 ms on 400 x 400, see
-[keyboard play](keyboard-play.md#a-far-walk-the-remembered-map)). It runs only
+[keyboard play](../keyboard-play.md#a-far-walk-the-remembered-map)). It runs only
 when the loaded floor does not reach the target. `RememberedWay` plans on a
 copy of the map, refreshed at most every `RefreshMs` (1 s). A moving target is
 planned to where it was until it is 1 s old or `PlaceDrift` (10 cells) away.
@@ -498,7 +321,7 @@ distance limit near 120: the route box is 158, the world window 152, the grid 15
 - Ordinary targets come from nearby loaded units. Fixed level exits additionally
   use the current level's logical-room presets, with no range/visibility cutoff.
   Their room list, rectangles and presets now have whole-function guards.
-  Rooms with no generated preset data remain unknown; see [coverage](distant-exits.md).
+  Rooms with no generated preset data remain unknown; see [coverage](../distant-exits.md).
 - A town NPC whose unit is not loaded is led to as its spawn point; its unit
   takes over the lock when it loads (same identity, `docs/entity-scan.md#town-npcs`).
   If the spawn comes around the player without the NPC, the lock keeps that

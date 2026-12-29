@@ -28,7 +28,7 @@ constexpr int CorridorWidthSlack = 2, CorridorFollowWidths = 6;
 Passages::Ground Ground(const Radar::World& world, int x, int y) {
 	const auto state = world.Cell(x, y, Radar::Layer::Terrain);
 	if (state == Radar::State::Unknown) return Passages::Ground::Unknown;
-	return Radar::Passable(state) || state == Radar::State::Door ? Passages::Ground::Open : Passages::Ground::Blocked;
+	return state == Radar::State::Open ? Passages::Ground::Open : Passages::Ground::Blocked;
 }
 }
 

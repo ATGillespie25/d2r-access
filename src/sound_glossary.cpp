@@ -1,5 +1,4 @@
 #include "sound_glossary.h"
-#include "beacon_audio.h"
 #include "charge_chord.h"
 #include "entity_cue_audio.h"
 #include "ground_item_service.h"
@@ -7,7 +6,6 @@
 #include "item_audio.h"
 #include "low_life_audio.h"
 #include "native_ground_items.h"
-#include "radar_audio.h"
 #include "speech_strings.h"
 
 #include <windows.h>
@@ -20,31 +18,13 @@ namespace D2RAccess::SoundGlossary {
 namespace {
 using Item = GroundItems::Sound;
 
-// One radar reading straight up, as the radar's own sound test plays it.
-std::function<void()> Radar(Radar::State state, bool unexplored = false, bool small = false) {
-	return [=] {
-		Radar::Events events{};
-		Radar::Marks marks{}, smallMarks{};
-		const auto up = static_cast<size_t>(Radar::Direction::Up);
-		events[up] = state;
-		marks[up] = unexplored;
-		smallMarks[up] = small;
-		RadarAudio::Play(events, {.eventMs = GetTickCount64(), .audition = true}, marks, smallMarks);
-	};
-}
-std::function<void()> Beacon(BeaconAudio::Sound sound) { return [=] { BeaconAudio::Play(sound, {}); }; }
 std::function<void()> Cue(EntityCueAudio::Sound sound) { return [=] { EntityCueAudio::Play(sound, {}); }; }
 std::function<void()> Loot(Item sound) { return [=] { ItemAudio::Preview(sound); }; }
 
 // In the order of Strings::Table::glossarySounds.
 std::vector<std::function<void()>> Players() {
-	using RS = Radar::State;
-	using BS = BeaconAudio::Sound;
 	using ES = EntityCueAudio::Sound;
 	return {
-		Radar(RS::Blocked), Radar(RS::Open), Radar(RS::Exit), Radar(RS::Exit, true), Radar(RS::Open, true), Radar(RS::Door),
-		Radar(RS::Blocked, false, true), [] { RadarAudio::Bump(0, {.eventMs = GetTickCount64(), .audition = true}); },
-		Beacon(BS::Locked), Beacon(BS::Ping), Beacon(BS::Arrived), Beacon(BS::Cleared),
 		Cue(ES::Npc), Cue(ES::NpcAlert), Cue(ES::Boss), Cue(ES::Important), Cue(ES::Resurrector), Cue(ES::Ranged),
 		Cue(ES::Ordinary), Cue(ES::Reach), Cue(ES::Sight), Cue(ES::Edge),
 		Loot(Item::Gold), Loot(Item::Potion), Loot(Item::Scroll), Loot(Item::Rune), Loot(Item::Gem), Loot(Item::Normal),

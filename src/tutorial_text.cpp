@@ -62,16 +62,6 @@ void NameKeys(std::string& text, const KeyNames& names) {
 			text.replace(at, end - at + 1, KeyName(*named, names));
 	}
 }
-// Each [with the radar|without it] becomes one of its two sides.
-void ChooseRadarWords(std::string& text, bool radar) {
-	for (size_t at = text.find('['); at != std::string::npos; at = text.find('[', at)) {
-		const size_t bar = text.find('|', at), end = text.find(']', at);
-		if (end == std::string::npos || bar > end) return;
-		const auto kept = radar ? text.substr(at + 1, bar - at - 1) : text.substr(bar + 1, end - bar - 1);
-		text.replace(at, end - at + 1, kept);
-		at += kept.size();
-	}
-}
 }
 
 const Texts& For(Strings::Language language) {
@@ -92,10 +82,9 @@ const Texts& For(Strings::Language language) {
 	}
 }
 
-std::string Render(std::string_view text, const Texts& texts, bool routeOnA, const Names& names,
-	const std::function<std::string(uint32_t)>& button, bool radar) {
+std::string Render(std::string_view text, const Texts& texts, const Names& names,
+	const std::function<std::string(uint32_t)>& button) {
 	std::string result(text);
-	ChooseRadarWords(result, radar);
 	const auto name = [&](std::string_view token, const std::string& game, const char* own) {
 		ReplaceAll(result, token, game.empty() ? std::string_view(own) : std::string_view(game));
 	};
@@ -107,7 +96,7 @@ std::string Render(std::string_view text, const Texts& texts, bool routeOnA, con
 	name("{general}", names.generalSkills, texts.generalSkills);
 	name("{trade}", names.trade, texts.trade);
 	ReplaceAll(result, "{portal}", names.portal);
-	ReplaceAll(result, "{route}", routeOnA ? texts.routeButton : texts.routeStick);
+	ReplaceAll(result, "{route}", texts.routeStick);
 	NameKeys(result, texts.keyNames);
 	for (const auto& [token, glyph] : Tokens)
 		if (result.find(token) != std::string::npos) ReplaceAll(result, token, button(glyph));

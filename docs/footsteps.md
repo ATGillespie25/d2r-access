@@ -100,7 +100,7 @@ positions show sustained displacement along the wall:
 | 23:22:06.394 | 4412.81310,4592.50009 | Position remains exactly unchanged |
 
 Decreasing world X with fixed Y projects up-left on screen (the native projection
-is documented in `sonar-radar.md`). Together with the user's held-up report, this
+is documented in `collision-semantics.md`). Together with the user's held-up report, this
 establishes wall sliding. It is substantial motion, not fractional jitter. The
 radar's straight-up body sweep correctly remained closed throughout.
 

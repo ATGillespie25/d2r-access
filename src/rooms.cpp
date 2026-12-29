@@ -10,7 +10,7 @@
 
 namespace D2RAccess::Rooms {
 namespace {
-// The terrain layer, as the beacon and the radar use it: a monster standing in
+// The terrain layer, as the routes use it: a monster standing in
 // a doorway must not close the doorway.
 bool Open(const Radar::World& world, int x, int y) {
 	return world.Cell(x, y, Radar::Layer::Terrain) == Radar::State::Open;
@@ -223,7 +223,7 @@ bool Chamber(const Radar::World& world, Position position, const std::vector<Doo
 	for (const auto& doorway : doorways)
 		GapCells(doorway, [&](int x, int y) { if (inside(x, y)) shut[index(x, y)] = 1; });
 	const auto walkable = [&](int x, int y) {
-		return inside(x, y) && !shut[index(x, y)] && Radar::Passable(world.Cell(x, y, Radar::Layer::Terrain)); };
+		return inside(x, y) && !shut[index(x, y)] && world.Cell(x, y, Radar::Layer::Terrain) == Radar::State::Open; };
 
 	// Standing in a doorway's gap: the nearest floor beside it.
 	std::optional<std::pair<int, int>> start;

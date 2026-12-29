@@ -11,9 +11,8 @@ writes the `[target]` log lines. UI thread only. Not tried in the game yet.
   by the skill keys, a quick cast and F, which then name the nearest thing they took. An attack that picks its own
   enemy takes the place of an enemy or of none; an item, a way out or a friend stays the target, so a held W walks on
   to it.
-- **Read by** Shift+Home, F, the skill keys, W, S, a quick cast, Home, and the scanner and
-  the jump keys, which go on from it. The beacon is offered what the player pointed at, not what a key took
-  by itself, and keeps its own lock ([beacon](beacon.md)).
+- **Read by** Shift+Home, F, the skill keys, W, S, a quick cast, Home, [the spoken route](route-description.md), and
+  the scanner and the jump keys, which go on from it.
 - **A walk, a use and a retreat** copy it as they set out: choosing something else on the way does
   not turn them. A held attack does follow the target from enemy to enemy; an item looked at
   meanwhile leaves the attack alone.

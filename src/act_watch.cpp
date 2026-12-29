@@ -131,7 +131,7 @@ void Say(Answer answer) {
 		break;
 	case Answer::Refused:  said(strings.outcomeRefused); break;
 	case Answer::Blocked:  said(strings.walkBlocked); break;
-	case Answer::Reached:  said(strings.beaconArrived); break;
+	case Answer::Reached:  said(strings.walkArrived); break;
 	case Answer::PickedUp:
 		// The gold's own phrase names the sum.
 		if (IsGold(g_order.code) && GroundItemService::GoldSpeech()) ScreenReader::Withhold(name, "outcome", "already named");
@@ -140,7 +140,7 @@ void Say(Answer answer) {
 	case Answer::Gone:
 		// With others about, one of these may as well have gone into the player's own stack: neither is said.
 		if (Merges(g_order.code)) ScreenReader::Withhold(name, "outcome", "no change");
-		else said(strings.beaconLost);
+		else said(strings.targetGone);
 		break;
 	case Answer::TookOver: ScreenReader::Withhold(name, "outcome", "player took over"); break;
 	case Answer::Quiet:

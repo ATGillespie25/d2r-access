@@ -5,7 +5,7 @@
 
 // How every direction is said, always in the frame of direction_frame.h: as the arrow
 // key or pair of keys that walks that way, as a compass point (north is up), or as a
-// clock hour (twelve is up). docs/radar-readings.md#spoken-directions
+// clock hour (twelve is up). docs/speech-design.md#spoken-directions
 namespace D2RAccess::SpokenDirection {
 // Saved by number (`direction-style`): append, never reorder.
 enum class Style { Compass, Clock, Arrows, Count };

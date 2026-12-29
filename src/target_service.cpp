@@ -1,7 +1,6 @@
 #include "target_service.h"
 
 #include "async_log.h"
-#include "beacon_service.h"
 #include "ground_items.h"
 #include "kill_notice.h"
 #include "native_actions.h"
@@ -57,11 +56,10 @@ void Log(const char* why) {
 	if (target->namesake) AsyncLog::InfoF(g_context, "[target] an enemy of that name is there under a new id=%u", target->namesake);
 }
 
-void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source, int level) {
+void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source) {
 	const uint64_t now = GetTickCount64();
 	g_held.Choose(entity, source, now);
 	Log("chosen");
-	if (CurrentTarget::Deliberate(source)) BeaconService::Offer(entity, level, now);
 }
 
 void Observe(const CurrentTarget::Reading& reading) {
@@ -87,7 +85,7 @@ std::string LossText(CurrentTarget::Loss loss, const std::string& name) {
 	if (loss == CurrentTarget::Loss::None) return {};
 	const auto& strings = Strings::Current();
 	char text[512]{};
-	std::snprintf(text, sizeof text, loss == CurrentTarget::Loss::Dead ? strings.targetDead : strings.beaconLost, name.c_str());
+	std::snprintf(text, sizeof text, loss == CurrentTarget::Loss::Dead ? strings.targetDead : strings.targetGone, name.c_str());
 	return text;
 }
 

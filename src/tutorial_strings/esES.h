@@ -20,16 +20,10 @@ inline constexpr Texts esES{
 		{
 			"Primer paso: tu estado. Pulsa {view} y {x} para oír tu vida y tu maná.",
 			"Tu estado. {life} dice tu vida, y {mana} tu maná. Pulsa cualquiera de las dos."},
-		// Radar
-		{
-			"El radar suena en cuatro direcciones cuando cambia lo que te rodea; hacia la parte de abajo de la pantalla, más "
-			"grave. Ahora te reproduzco sus sonidos, cada uno después de su nombre y de lo que significa.",
-			""},
 		// Sounds
 		{
-			"[Además del radar, lo que|Lo que] hay cerca suena, más fuerte cuanto más cerca: personas, lugares y lo que hay "
-			"en el suelo, los objetos con los sonidos que elegiste en la lista de ajustes. [Hasta ahora lo tenía callado "
-			"para que oyeras el radar solo. |]Te reproduzco cada sonido después de su nombre.",
+			"Lo que hay cerca suena, más fuerte cuanto más cerca: personas, lugares y lo que hay en el suelo, los objetos con "
+			"los sonidos que elegiste en la lista de ajustes. Te reproduzco cada sonido después de su nombre.",
 			""},
 		// Scanner
 		{
@@ -69,14 +63,10 @@ inline constexpr Texts esES{
 			"La ruta. Te dice el camino hasta lo que nombró el escáner, en direcciones y distancias, como se planea con el "
 			"minimapa; no camina por ti. Con Akara nombrada, pulsa {route}.",
 			""},
-		// Beacon
-		{
-			"La baliza. Pita hacia lo que nombró el escáner y te guía por el camino, pero andas tú. Pulsa {view} y {lb} para "
-			"seguir a Akara y camina hacia los pitidos hasta llegar a ella; otra pulsación la suelta.",
-			""},
 		// Talk
 		{
-			"Habla con Akara: a su lado, pulsa {a}. Tiene una misión para ti. Cuando termine, cierra el diálogo con {b}.",
+			"Ve hasta Akara como te dijo la ruta, y vuelve a pedirla cuando la necesites. A su lado, pulsa {a} para hablar "
+			"con ella. Tiene una misión para ti. Cuando termine, cierra el diálogo con {b}.",
 			"Ahora Akara, la sanadora del campamento: tiene la primera misión. Pulsa {town} hasta oírla, y luego {act}. "
 			"Recorres todo el camino, por lejos que esté, y si no puedes llegar, oyes por qué. {stop} o cualquier flecha te "
 			"detiene. Cuando termine, {escape} cierra el diálogo."},
@@ -134,12 +124,9 @@ inline constexpr Texts esES{
 			"tu objetivo. Mantén {toward} o {away} un momento."},
 		// FindDen
 		{
-			"Busca {den}. El mapa se genera de nuevo en cada partida, así que su entrada puede estar cerca o lejos. [Guíate "
-			"por los sonidos del radar, o por los tonos de las paredes si los tienes activados: los pasajes y el suelo sin "
-			"explorar llevan a terreno nuevo, y el radar avisa cuando registra una salida nueva, que el escáner lista "
-			"después entre sus salidas. Busca ahí {den}|Busca {den} entre las salidas del escáner]: en cuanto aparezca, la "
-			"ruta y la baliza te llevan a su entrada. Si te pierdes, la categoría zona sin explorar del escáner te dice "
-			"adónde ir.",
+			"Busca {den}. El mapa se genera de nuevo en cada partida, así que su entrada puede estar cerca o lejos. Busca "
+			"{den} entre las salidas del escáner: en cuanto aparezca, la ruta te dice cómo llegar a su entrada. Si te "
+			"pierdes, la categoría zona sin explorar del escáner te dice adónde ir.",
 			"Encuentra {den}. Explora con {explore} y {act}, y pulsa {exit} de vez en cuando para oír las salidas que has "
 			"encontrado. Cuando nombre {den}, {act} te lleva dentro. El mapa es nuevo en cada partida, así que puede estar "
 			"cerca o lejos. {questlog} abre el registro de misiones."},
@@ -156,8 +143,8 @@ inline constexpr Texts esES{
 			"{act} te lleva a los demás. El juego dice cuántos quedan."},
 		// ReturnToTown
 		{
-			"Ya no quedan monstruos en {den}. Vuelve al campamento: abre el inventario, usa el pergamino de portal y entra "
-			"en el portal con {a}. También puedes volver andando con la ruta y la baliza.",
+			"Ya no quedan monstruos en {den}. Vuelve al campamento: abre el inventario, usa el pergamino de portal y entra en "
+			"el portal con {a}. También puedes volver andando con la ruta.",
 			"Ya no quedan monstruos en {den}. Vuelve al campamento. {inventory} abre tu inventario; en el pergamino de "
 			"portal, pulsa {rightclick}, y luego cierra el inventario con {escape}. Pulsa {exit} hasta oír el portal, y "
 			"luego {act}. Sin pergamino, vuelve andando por el mismo camino, salida a salida."},
@@ -182,28 +169,18 @@ inline constexpr Texts esES{
 			"Una cosa más que el juego no te cuenta: los puntos de viaje guardan tu camino. Cada vez que vuelves a jugar "
 			"empiezas en el campamento, y a una zona lejana se llega por su punto de viaje, que solo es tuyo cuando lo has "
 			"tocado. El campamento tiene el suyo: búscalo en la categoría de puntos de viaje del escáner, pide la ruta, "
-			"sigue la baliza y pulsa {a} a su lado para abrir su menú.",
+			"síguela y pulsa {a} a su lado para abrir su menú.",
 			"Puntos de viaje. Cada partida empieza en el campamento, y un punto de viaje que has tocado te lleva de vuelta a "
 			"su zona. {exit} también los nombra. Pulsa {exit} hasta oír el punto de viaje del campamento, y luego {act} para "
 			"abrir su menú."},
 		// Finished
 		{
-			"Tutorial completado. [Ya sabes orientarte: escáner, ruta, baliza y radar. |]En la mayoría de los menús, {rs} "
-			"hacia abajo te dice qué hacen allí los botones: pruébalo en cada menú nuevo para ti, como el alijo. En la lista "
-			"de ajustes, con {view} y {rb}, eliges qué dice y qué suena el mod. Desde aquí, el juego es tuyo.",
+			"Tutorial completado. En la mayoría de los menús, {rs} hacia abajo te dice qué hacen allí los botones: pruébalo "
+			"en cada menú nuevo para ti, como el alijo. En la lista de ajustes, con {view} y {rb}, eliges qué dice y qué "
+			"suena el mod. Desde aquí, el juego es tuyo.",
 			"Tutorial completado. {settings} abre la lista de ajustes, donde eliges qué dice y qué suena el mod; su glosario "
 			"de sonidos reproduce cada sonido después de su nombre. {run} cambia entre correr y caminar, para {act} y las "
 			"flechas. Con amigos en la partida, {player} los nombra, y {act} camina hasta el que elegiste."}},
-	.radarTask = {
-		"Ahora camina con {ls} hasta oír una pared.",
-		""},
-	.cues = {"Pasaje: un hueco que lleva a otra sala o a una salida",
-		"Pasaje sin explorar: el pasaje con dos pitidos al final; lleva a terreno que aún no has visto",
-		"Suelo: por ahí puedes andar; más adelante puede haber de todo, también un pasaje",
-		"Suelo sin explorar: el suelo con los dos pitidos; por ahí hay terreno que aún no has visto",
-		"Pared: te corta el paso",
-		"Puerta: se abre para pasar",
-		"Obstáculo pequeño: algo pequeño que te corta el paso y que puedes rodear"},
 	.worldCues = {"PNJ, alguien con quien hablar",
 		"PNJ con una exclamación: tiene algo para ti",
 		"Alijo, el cofre donde guardas tus objetos",
@@ -225,7 +202,7 @@ inline constexpr Texts esES{
 		"Mira: tu ataque apunta a un monstruo que ves"},
 	.leaveTask = {
 		"Ahora sal del campamento tú solo, con lo aprendido: entre las salidas del escáner, busca {moor}, pide la ruta, "
-		"sigue la baliza y cruza la salida.",
+		"síguela y cruza la salida.",
 		"Ahora la salida. {exit} nombra cada salida por el lugar al que lleva. Pulsa {exit} hasta oír {moor}, y luego "
 		"{act}."},
 	.auditionAgain = {
@@ -334,7 +311,6 @@ inline constexpr Texts esES{
 		"descubierta, y {tabprev} y {tabnext} cambian de acto. El punto de viaje siguiente está en {plains}, pasada la "
 		"zona {moor}. {escape} cierra el menú."},
 	.routeStick = "{view} y {rs} hacia abajo",
-	.routeButton = "{view} y {a}",
 	.firstMessage = "Primer mensaje",
 	.lastMessage = "Último mensaje",
 	.den = "Cubil del Mal",

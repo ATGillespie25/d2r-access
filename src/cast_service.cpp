@@ -2,7 +2,7 @@
 
 #include "act_watch.h"
 #include "async_log.h"
-#include "beacon_service.h"
+#include "border_crossing.h"
 #include "combat_target.h"
 #include "generated/level_flags.h"
 #include "kill_notice.h"
@@ -83,7 +83,7 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 		if (Play::SayAbsent(*chosen)) return false;
 		target = chosen->entity;
 		// An area border is aimed at where it is crossed, as a walk heads for it (BorderOf).
-		if (ZoneTransitions::Crosses(target)) (void)BeaconService::PlaceBorder(state.player, state.session, state.level, world, target);
+		if (ZoneTransitions::Crosses(target)) (void)BorderCrossing::Place(state.player, state.session, state.level, world, target);
 		// Judged by itself, as a walk that sets out: an earlier walk that went free is not this hop's.
 		if (target.kind != EntityRadar::Kind::Player) KnownGroundService::Limit(state, world, Play::Errand{&target, &target, false, true});
 	}

@@ -85,7 +85,7 @@ subtiles straight or two diagonally. Two inputs are not the game's:
 - Every monster counts as size 2, as the Fallen, their shamans and zombies are:
   MonStats2 `SizeX` is not read. A size-3 monster is struck half a subtile
   sooner than the ping says, a size-1 one half a subtile later.
-- The radar's line of sight stands in for the game's collision test (mask 0x804).
+- A line of sight over the terrain stands in for the game's collision test (mask 0x804).
 
 `AttackReach::Tracker` pings for the nearest enemy in contact when none was,
 then stays quiet until every enemy is beyond the range plus `release` (2

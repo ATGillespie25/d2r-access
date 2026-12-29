@@ -11,6 +11,7 @@
 #include <windows.h>
 #include <cmath>
 #include <cstdlib>
+#include <iterator>
 #include <mutex>
 #include <numbers>
 #include <string>
@@ -39,12 +40,15 @@ bool g_still = false;
 // How long after a cast the landing is read: the cast and the server's answer take well under this.
 constexpr uint64_t TeleportSettleMs = 1500;
 
+// The screen's cardinals as world directions, up first: the projection makes each a world diagonal.
+constexpr const char* Directions[] = {"up", "left", "right", "down"};
+constexpr double Diagonal = std::numbers::sqrt2 / 2;
+constexpr Position ScreenAxes[]{{-Diagonal, -Diagonal}, {-Diagonal, Diagonal}, {Diagonal, -Diagonal}, {Diagonal, Diagonal}};
+
 const char* TerrainName(Radar::State state) {
 	switch (state) {
 	case Radar::State::Open: return "open";
 	case Radar::State::Blocked: return "blocked";
-	case Radar::State::Exit: return "exit";
-	case Radar::State::Door: return "door";
 	default: return "unknown";
 	}
 }
@@ -98,7 +102,7 @@ void Tick(const Lifecycle& state, uint64_t now) {
 	if (shot.range > 0) {
 		// Open ground `range` away (TeleportAim::OpenAround): 64 headings, screen up first, then
 		// alternating either side of it.
-		const double up = std::atan2(Radar::Axes[0].y, Radar::Axes[0].x);
+		const double up = std::atan2(ScreenAxes[0].y, ScreenAxes[0].x);
 		bool found = false;
 		for (int i = 0; i < 64 && !found; ++i) {
 			const double angle = up + (i % 2 ? -1 : 1) * ((i + 1) / 2) * (std::numbers::pi / 32);
@@ -126,9 +130,8 @@ bool Queue(std::istringstream& words) {
 	std::string first;
 	if (!(words >> first)) return false;
 	std::vector<TeleportShot> shots;
-	const char* directions[] = {"up", "left", "right", "down"}; // Radar::Direction order
-	size_t direction = Radar::DirectionCount;
-	for (size_t i = 0; i < Radar::DirectionCount; ++i) if (first == directions[i]) direction = i;
+	size_t direction = std::size(Directions);
+	for (size_t i = 0; i < std::size(Directions); ++i) if (first == Directions[i]) direction = i;
 	if (first == "clear") {
 		std::lock_guard lock(g_teleportMutex);
 		g_teleportQueue.clear();
@@ -139,10 +142,10 @@ bool Queue(std::istringstream& words) {
 			if (n <= 0 || n > 255) return false;
 			shots.push_back({{}, "range " + std::to_string(n), static_cast<double>(n)});
 		}
-	} else if (direction < Radar::DirectionCount) {
+	} else if (direction < std::size(Directions)) {
 		for (int n = 0; words >> n;) {
 			if (n <= 0 || n > 255) return false;
-			shots.push_back({{Radar::Axes[direction].x * n, Radar::Axes[direction].y * n}, std::string(directions[direction]) + " " + std::to_string(n)});
+			shots.push_back({{ScreenAxes[direction].x * n, ScreenAxes[direction].y * n}, std::string(Directions[direction]) + " " + std::to_string(n)});
 		}
 	} else {
 		char* end = nullptr;

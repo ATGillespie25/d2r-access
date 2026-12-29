@@ -11,7 +11,7 @@ While an object below is still a quest step:
 
 - it loops the quest cue (`quest item.ogg`, 45 subtiles, the two nearest get voices);
 - the scanner lists it in its own **quest** category, after the rooms and
-  before the NPCs, and L3 beacons to it from there;
+  before the NPCs;
 - F takes it before nearer ordinary things in reach, such as the Ancients'
   statues, NPCs and chests (`EntityRadar::UseBefore`). The jump keys
   still choose anything.

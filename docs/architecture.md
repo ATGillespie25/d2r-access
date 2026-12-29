@@ -38,7 +38,7 @@ service order. Input is sampled first; `KeyboardService` and `KeyboardMenu` post
 gestures before menu/text readers consume them. `GameTextReader::Tick` runs before
 the older `FocusTracker` and returns whether it owns UI speech. That ownership
 also defers ambient and quest announcements. Interaction/tooltips are handled
-within the text-reader path. World, quest, radar, catalogue and combat services
+within the text-reader path. World, quest, catalogue and combat services
 follow in the same update.
 
 `callback_boundary.h` contains C++ exceptions at that SDK `noexcept` callback.
@@ -58,7 +58,7 @@ onto a background worker merely to reduce an update's duration.
 | --- | --- | --- |
 | `screen_reader.cpp` | PRISM backend and synchronous speech calls | `Speak` and `Tell` queue owned text; the pure `speech_queue.cpp` decides the order |
 | `async_log.cpp` | Runtime SDK log delivery, which flushes disk | Callbacks enqueue bounded messages |
-| `item_audio.cpp`, radar/beacon/entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
+| `item_audio.cpp` and the entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
 | `explored_store.cpp` | Exploration archive I/O and migration | `TerrainService` submits room/place snapshots |
 
 All static thread owners, and the terrain service's archive-store owner, use
@@ -188,8 +188,8 @@ World X projects down/right and Y down/left. Screen direction, collision axes,
 UI canvas coordinates and native projection are separate frames; use existing
 projection/direction helpers. Spoken directions and the arrow keys share one frame,
 square to the world axes, whose corner is the constant `DirectionFrame::Up`
-(`direction_frame.h`); sound placement, the radar's rays and the controller stick keep the screen. Distances are spoken in steps, not a claimed
-physical metre conversion. Detailed source offsets: [sonar](sonar-radar.md),
+(`direction_frame.h`); sound placement and the controller stick keep the screen. Distances are spoken in steps, not a claimed
+physical metre conversion. Detailed source offsets:
 [collision semantics](collision-semantics.md), [keyboard actions](keyboard-actions.md).
 
 The act's DRLG retains logical `Level`/`RoomEx` metadata independently of active
@@ -202,7 +202,7 @@ explicit opt-ins, not an ambient full-map reveal.
 `NativeEntities` names loaded NPCs, enemies, objects, players, corpses and exits
 from unit state and active game tables. `NativeGroundItems` supplies item copies.
 `EntityRadar::Entity` is the common value type used by scans, the catalogue,
-beacon, keyboard walking and cues. `kind` describes the native/logical entity;
+keyboard walking and cues. `kind` describes the native/logical entity;
 `category` describes its navigation role. `placeId` identifies a fixed position
 across unit recreation; `id` and `unit` identify a currently loaded game target.
 `destinationLevel` is an exit's destination, not an object-class identifier.
@@ -213,7 +213,7 @@ places to resolve their base label in the current language.
 
 | Layer | Responsibility |
 | --- | --- |
-| `radar_grid`, `radar_snapshot`, radar policy modules | Local collision/body, structural scans and audible openings/blocks |
+| `radar.h`, `radar_grid`, `radar_snapshot` | The copied collision, body sweeps and lines of sight |
 | `Navigation::Grid` | Reachable cells and step counts in the current collision window |
 | `NativeRooms`, `RoomGraph` | Logical room identity, connectivity and room exits |
 | `MapSurvey` / `MapSurveyService` | Discovery/catalogue policy, category selection and spoken targets |
@@ -228,9 +228,8 @@ The local navigation grid is bounded by `Navigation::MaxRadius` (150 subtiles).
 `LevelRoute::Memory` learns streamed ground inside logical room bounds; unseen,
 open, blocked and door cells remain distinct. `Reach` can pass a door when asking
 whether a destination can eventually be reached; walking plans still treat a
-closed door as blocking, while the beacon's guidance plans past one and leads
-up to it (`LevelMemory::RememberedMap` shares the map; see
-[walkable guidance](beacon.md#walkable-guidance)). A walk's world comes with unknown rooms blanked and is stamped; it must
+closed door as blocking, while the spoken route plans past one where there is no way
+without (see [the way over known ground](room-routing.md#the-way-over-known-ground)). A walk's world comes with unknown rooms blanked and is stamped; it must
 never be learnt. Pad links participate in reachability and planning;
 the player stops at a pad and uses F to take it. Ctrl+U's optional scanner filter
 and the mandatory checks before walking use the same reachability policy.
@@ -285,6 +284,11 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `skill_list_hand` | Says whose hand the list of skills is for, as it opens |
 | `escape_key` | Which presses of Escape are kept from the game over the list of skills; pure |
 | `level_memory` | What was seen of the levels walked, and the searches over it |
+| `border_crossing` | Nothing: where an area border is walked across, for every walk, hop and route |
+| `blocked_step` | Which wall a held arrow has already been told of; pure |
+| `area_description` | Which area the descriptions were last told of; the area's words on request |
+| `route_description` | Nothing: answers Ctrl+E with the way to the target, planned on a walk's ground |
+| `navigation_mode_service` | The switch between exploration and full assistance, kept in `navigation_mode` |
 | `settings_menu` | The Ctrl+S list and `settings.txt` |
 | `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |

@@ -277,7 +277,7 @@ Requested 2026-09-25: a door that is still shut loops a cue by what it is made
 of, at its position, through the same mixer (up to `MaxDoorVoices` = 2 nearest,
 claimed after exits and before containers). An opened door is silent: the loop
 is set only while the object is in mode NU (`ObjectNeutral`), so the next unit
-refresh (up to 500 ms) drops it. The radar's passage probe reads the game's own
+refresh (up to 500 ms) drops it. Walking reads the game's own
 DOOR collision bit, which opening clears, so the way through opens there too.
 Switch: `[doors] enabled` in `radar.toml`, `access-items doors-on|doors-off`.
 
@@ -438,7 +438,7 @@ attenuation; the shared near gain and pile cap remain in force.
 Cairn Stones (classes 17–21, installed `objects.txt` OperateFn 9) all qualify
 for the cue while neutral, whether or not the scroll has been opened. Activated
 stones stop sounding. As with other quest sources, the two nearest eligible
-sources receive voices. The scan, catalogue and beacon identify the fixed symbol:
+sources receive voices. The scan and the catalogue identify the fixed symbol:
 upward drop, one, downward drop, two, or zero. Original HUD labels remain
 available for visibility matching.
 
@@ -609,8 +609,7 @@ containers (chest, corpse, weapon rack, stash), shrines and wells, quest items, 
 the Last Epoch set -- each 50-300 percent of the recording's own length, through the same
 `ItemWave::Pass` as the drop sounds (cut with a 10 ms fade, or padded with silence); 100 percent
 plays the recording untouched, and a change restarts the playing loops. The **Loop speeds**
-group of the settings list holds them, with `drop-sound-speed`, `wall-bump-repeat` (now from
-250 ms: a repeat keeps its own spacing, a new contact still waits the radar's cue interval) and
+group of the settings list holds them, with `drop-sound-speed` and
 `corpse-interval`. Keys unchanged where a setting moved.
 
 
@@ -621,7 +620,7 @@ scanner; you have to find the location of the item manually to make it register 
 scanner's `Item` category kept loot only while the level stayed current; exploration mode dropped
 it on leaving (`Registry::KeepLandmarks`). Rule now: a discovered item (enemy rule; the loot
 filter does not apply, 2026-11-23) is kept with its level for the whole game, in both modes, and listed on the return with
-name, distance and direction, routable with the beacon. It is forgotten when its place is within
+name, distance and direction, and can be walked to. It is forgotten when its place is within
 reach and the live read shows nothing there (picked up by anyone), and on a new game. An item
 the game loads again under a new unit id out of sight takes the new id instead of being forgotten.
 Switch `remember-items` (Ctrl+S Navigation, on); off drops items on leaving the level. Unverified live.

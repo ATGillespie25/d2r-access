@@ -78,7 +78,7 @@ void MovementMaskTests() {
 	fixture.path.At<uint32_t>(0x64, 0x1D89); // also test actor presence
 	fixture.cells[47] = 0x100;
 	Check(fixture.Read(world) && world.walkingMask == 0x1D89 && world.Cell(107, 104) == Radar::State::Blocked,
-		"radar uses the current native movement mask instead of a fixed skill-target mask");
+		"the grid uses the current native movement mask instead of a fixed skill-target mask");
 	for (size_t cell : {34u, 43u, 44u, 45u, 54u}) fixture.cells[cell] = 0x80;
 	fixture.cells[44] |= 0x1000;
 	Check(fixture.Read(world) && world.Body(105, 104) == Radar::State::Open,
@@ -181,44 +181,23 @@ int main() {
 		Check(!ParseNavigation("[navigation]\nfull_assistance = true\nfull_assistance = false\n").valid
 			&& !ParseNavigation("[navigation]\nfull_assistance = true\nfull_assistance = false\n").fullAssistance,
 			"duplicate navigation setting fails closed");
-		Check(!ParseNavigation("[radar]\nfull_assistance = true\n").fullAssistance,
+		Check(!ParseNavigation("[other]\nfull_assistance = true\n").fullAssistance,
 			"navigation setting outside its section is ignored");
-		Check(ParseNavigation("[navigation]\nfull_assistance = true\n[radar]\nfull_assistance = false\n").fullAssistance,
+		Check(ParseNavigation("[navigation]\nfull_assistance = true\n[other]\nfull_assistance = false\n").fullAssistance,
 			"another section cannot override navigation");
 	}
-	Check(RadarConfig::Parse("[radar]\nenabled = false # quiet default\n").enabled == false, "embedded radar preference can disable startup audio");
-	Check(RadarConfig::Parse("[radar]\nenabled=true\n[other]\nenabled=false\n").enabled, "other features' switches cannot disable the radar");
-	Check(!RadarConfig::Parse("[radar]\nenabled=FALSE\n").valid, "non-TOML boolean is rejected");
-	Check(!RadarConfig::Parse("[radar]\nenabled=false\nenabled=true").valid, "duplicate radar setting is rejected");
-	Check(RadarConfig::Parse("[radar]\r\n enabled = true\r\n").enabled, "Windows newlines and whitespace are accepted");
-	Check(!RadarConfig::Parse("").diagonals, "the rays follow the stick cardinals, the user's choice, unless configured otherwise");
-	Check(RadarConfig::Parse("[radar]\ndiagonals = true\n").diagonals, "the stick diagonals, along the walls, can be chosen instead");
-	Check(!RadarConfig::Parse("[radar]\ndiagonals = maybe\n").valid, "a non-boolean frame is rejected");
-	Check(!RadarConfig::Parse("").enabled && !RadarConfig::Parse("[radar]\nvolume=40\n").enabled, "a missing file or key leaves the radar off");
-	Check(RadarConfig::Parse("[radar]\nvolume = 40 # quieter cues\n").volume == 40,
-		"the documented volume percentage is read from the embedded config");
-	Check(RadarConfig::Parse("").volume == RadarConfig::MaxVolume, "a missing volume keeps the compiled cue level");
-	Check(RadarConfig::Parse("[radar]\nvolume=0\n").valid && RadarConfig::Parse("[radar]\nvolume=0\n").volume == 0,
-		"zero percent is a valid silent preference, not an invalid value");
-	Check(RadarConfig::Parse("[radar]\nvolume=100\n").volume == RadarConfig::MaxVolume,
-		"the maximum documented percentage is accepted");
-	Check(!RadarConfig::Parse("[radar]\nvolume=101\n").valid, "a percentage above the maximum is rejected");
-	Check(!RadarConfig::Parse("[radar]\nvolume=-1\n").valid, "a negative percentage is rejected");
-	Check(!RadarConfig::Parse("[radar]\nvolume=50.5\n").valid, "a fractional percentage is rejected");
-	Check(!RadarConfig::Parse("[radar]\nvolume=loud\n").valid, "a non-numeric volume is rejected");
-	Check(!RadarConfig::Parse("[radar]\nvolume=50\nvolume=60\n").valid, "duplicate radar volume is rejected");
-	Check(RadarConfig::Parse("[radar]\nvolume=101\n").volume == RadarConfig::MaxVolume,
-		"an invalid volume leaves the compiled default in place");
-	Check(RadarConfig::Parse("[other]\nvolume=0\n").volume == RadarConfig::MaxVolume,
-		"other features' volume cannot silence the radar");
+	Check(RadarConfig::ParseChests("[chests]\nenabled = false # quiet default\n").enabled == false, "a comment after a value is no part of it");
+	Check(RadarConfig::ParseChests("[chests]\r\n enabled = true\r\n").enabled == true, "Windows newlines and whitespace are accepted");
 	{
-		const auto both = RadarConfig::Parse("[radar]\r\n enabled = false\r\n volume = 25 \r\n");
-		Check(both.valid && !both.enabled && both.volume == 25, "both documented radar keys can be set together");
+		// A config file from before the radar went: its sections are passed over, broken or not.
+		const std::string old = "[radar]\nenabled = maybe\nvolume = 900\n[wall_tones]\nrange = nan\n[chests]\nenabled = false\n";
+		Check(RadarConfig::ParseChests(old).valid && RadarConfig::ParseChests(old).enabled == false,
+			"the sections of what is gone neither fail nor hide the ones after them");
 	}
 	{
-		const auto npc = RadarConfig::ParseNpc("[radar]\nenabled = false\n[npc]\r\n enabled = false # quiet\r\n range = 22.5\r\n line_of_sight = true\r\n");
+		const auto npc = RadarConfig::ParseNpc("[other]\nenabled = false\n[npc]\r\n enabled = false # quiet\r\n range = 22.5\r\n line_of_sight = true\r\n");
 		Check(npc.valid && npc.enabled == false && npc.range == 22.5 && npc.lineOfSight == true, "all documented [npc] keys parse in their own section");
-		const auto absent = RadarConfig::ParseNpc("[radar]\nenabled = false\nrange = 5\n");
+		const auto absent = RadarConfig::ParseNpc("[other]\nenabled = false\nrange = 5\n");
 		Check(absent.valid && !absent.enabled && !absent.range && !absent.lineOfSight, "keys outside [npc] leave every announcer setting unset");
 		Check(RadarConfig::ParseNpc("[npc]\nvolume = 3\n").valid, "unknown [npc] keys are ignored");
 		Check(RadarConfig::ParseNpc("[npc]\nrange = 15\n").range == 15, "an integer range is accepted");
@@ -226,18 +205,16 @@ int main() {
 		Check(!RadarConfig::ParseNpc("[npc]\nrange = far\n").valid && !RadarConfig::ParseNpc("[npc]\nrange\n").valid, "a non-numeric or valueless range is rejected");
 		Check(!RadarConfig::ParseNpc("[npc]\nenabled = yes\n").valid && !RadarConfig::ParseNpc("[npc]\nline_of_sight = 1\n").valid, "non-TOML booleans are rejected");
 		Check(!RadarConfig::ParseNpc("[npc]\nrange = 5\nrange = 6\n").valid && !RadarConfig::ParseNpc("[npc]\nenabled = true\nenabled = true\n").valid, "duplicate [npc] keys are rejected");
-		Check(RadarConfig::Parse("[radar]\nenabled = true\n[npc]\nenabled = false\n").enabled, "the announcer switch cannot disable the radar");
 	}
 	{
-		const auto chests = RadarConfig::ParseChests("[radar]\nenabled = true\n[chests]\r\n enabled = false # too noisy\r\n");
+		const auto chests = RadarConfig::ParseChests("[other]\nenabled = true\n[chests]\r\n enabled = false # too noisy\r\n");
 		Check(chests.valid && chests.enabled == false, "the documented [chests] key parses in its own section");
-		Check(RadarConfig::ParseChests("[radar]\nenabled = false\n").valid && !RadarConfig::ParseChests("[radar]\nenabled = false\n").enabled,
+		Check(RadarConfig::ParseChests("[other]\nenabled = false\n").valid && !RadarConfig::ParseChests("[other]\nenabled = false\n").enabled,
 			"a key outside [chests] leaves the container loops unset");
 		Check(RadarConfig::ParseChests("[chests]\nrange = 3\n").valid, "unknown [chests] keys are ignored");
 		Check(!RadarConfig::ParseChests("[chests]\nenabled = yes\n").valid && !RadarConfig::ParseChests("[chests]\nenabled\n").valid,
 			"a non-TOML boolean or a valueless key is rejected");
 		Check(!RadarConfig::ParseChests("[chests]\nenabled = true\nenabled = false\n").valid, "a duplicate [chests] key is rejected");
-		Check(RadarConfig::Parse("[radar]\nenabled = true\n[chests]\nenabled = false\n").enabled, "the container switch cannot disable the radar");
 		const auto doors = RadarConfig::ParseDoors("[chests]\nenabled = true\n[doors]\nenabled = false\n");
 		Check(doors.valid && doors.enabled == false, "the documented [doors] key parses in its own section");
 		Check(!RadarConfig::ParseDoors("[chests]\nenabled = false\n").enabled, "the container key leaves the door loops unset");
@@ -249,12 +226,14 @@ int main() {
 		std::ostringstream text;
 		text << file.rdbuf();
 		const std::string shipped = text.str();
-		Check(!shipped.empty() && RadarConfig::Parse(shipped).valid && !RadarConfig::Parse(shipped).enabled, "the radar ships off");
+		Check(!shipped.empty(), "the shipped configuration is found");
 		const auto cues = RadarConfig::ParseEntityCues(shipped);
 		Check(cues.valid && cues.npcs == false && !cues.formerNpcs && cues.enemies == true, "townsfolk and other players ship without a sound, enemies with theirs");
+		Check(cues.enabled == true && cues.ranged == true && cues.ordinary == true && cues.reach == true && cues.crosshair == true && cues.onScreen == true
+			&& cues.maxVoices == 6u && cues.volume == 100u && cues.panStrength == 100u && cues.pitchStrength == 100u && cues.range == 15.0,
+			"every enemy cue ships on, at its own level");
+		Check(RadarConfig::ParseChests(shipped).enabled.value_or(true) && RadarConfig::ParseDoors(shipped).enabled.value_or(true), "so do chests and doors");
 		Check(RadarConfig::ParseEnabled(shipped, "[exploration]") == false, "the unexplored-room cues ship off");
-		Check(RadarConfig::ParseWallTones(shipped).enabled == false && !RadarConfig::ParseWallTones("").enabled.value_or(false),
-			"wall tones ship off and stay off without a key");
 	}
 	Fixture fixture;
 	Radar::World world;
@@ -340,17 +319,7 @@ int main() {
 		Check(tuned.valid && tuned.onScreen == false && tuned.maxVoices == EntityCues::MaxVoices && tuned.panStrength == 150u
 			&& tuned.pitchStrength == RadarConfig::MaxStrengthPercent, "growl voices and strengths parse and clamp");
 		Check(RadarConfig::ParseEntityCues("[entity_cues]\nmax_voices = 0\n").maxVoices == 1u, "at least one voice");
-		const auto beacon = RadarConfig::ParseBeacon("[entity_cues]\npan_strength = 5\n[beacon]\npan_strength = 0\npitch_strength = 900\n");
-		Check(beacon.valid && beacon.panStrength == 0u && beacon.pitchStrength == RadarConfig::MaxStrengthPercent, "beacon strengths parse in their own section");
-		Check(!RadarConfig::ParseBeacon("[beacon]\npan_strength = -1\n").valid && RadarConfig::ParseBeacon("").valid
-			&& !RadarConfig::ParseBeacon("").panStrength, "bad beacon strengths are rejected, absent ones keep defaults");
-		const auto tones = RadarConfig::ParseWallTones("[wall_tones]\nenabled = true\nvolume = 40\nrange = 8.5\n");
-		Check(tones.valid && tones.enabled == true && tones.volume == 40u && tones.range == 8.5, "wall tone settings parse");
-		Check(RadarConfig::ParseWallTones("").valid && !RadarConfig::ParseWallTones("").enabled && !RadarConfig::ParseWallTones("[radar]\nvolume = 5\n").volume,
-			"absent wall tone settings keep defaults");
-		for (const auto invalid : {"range = 1", "range = 41", "range = nan", "volume = 101", "volume = -1", "enabled = 1", "enabled", "range = 8\nrange = 9"})
-			Check(!RadarConfig::ParseWallTones(std::string("[wall_tones]\n") + invalid + "\n").valid, "invalid wall tone settings are rejected");
-		for (const auto invalid : {"range = nan", "max_voices = -1", "pan_strength = 1.5", "on_screen = 1", "pan_strength = 1\npan_strength = 2", "range = inf", "range = 0", "range = -1", "range = 101",
+		for (const auto invalid : {"range = nan", "max_voices = -1", "pan_strength = 1.5", "pan_strength = -1", "on_screen = 1", "pan_strength = 1\npan_strength = 2", "range = inf", "range = 0", "range = -1", "range = 101",
 			"volume = -1", "volume = 101", "volume = 1.5", "enabled = yes", "npcs = 1", "townsfolk = 1", "ranged", "enemies = false\nenemies = true",
 			"volume = 0\nvolume = 1", "range = 15\nrange = 15"}) {
 			const auto parsed = RadarConfig::ParseEntityCues(std::string("[entity_cues]\n") + invalid + "\n");

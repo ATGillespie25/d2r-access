@@ -92,7 +92,7 @@ const std::vector<uint64_t>& GivenUp() { static const std::vector<uint64_t> none
 namespace D2RAccess::GroundItems::LootFilter { bool Active() { return false; } }
 namespace D2RAccess::MapSurveyService {
 bool Known(std::vector<Landmark>& landmarks) { landmarks = listed; return true; }
-std::string ChooseAndSay(const Landmark& landmark, CurrentTarget::Source source, int, const std::string&) {
+std::string ChooseAndSay(const Landmark& landmark, CurrentTarget::Source source, const std::string&) {
 	held.Choose(landmark.entity, source, GetTickCount64());
 	return said = landmark.entity.name;
 }

@@ -9,7 +9,7 @@ using namespace D2RAccess;
 
 namespace {
 struct Switch { const char* name; bool on; bool announces; };
-std::vector<Switch> g_switches{{"Radar", true, true}, {"Trade", true, false}, {"Doors", false, false}};
+std::vector<Switch> g_switches{{"Crafting", true, true}, {"Trade", true, false}, {"Doors", false, false}};
 
 SettingsList::Menu List() {
 	std::vector<SettingsList::Entry> entries;
@@ -30,21 +30,21 @@ int main() {
 	Check(list.Step(1, 0).empty() && list.Change(0).empty(), "a closed list neither steps nor changes anything");
 	Check(g_switches[0].on, "a closed list changed nothing");
 
-	Check(list.Toggle(1000) == "Settings. Radar on", "opening says the list and the first switch as it stands");
+	Check(list.Toggle(1000) == "Settings. Crafting on", "opening says the list and the first switch as it stands");
 	Check(list.Open(), "the list is open");
 	Check(list.Step(1, 1100) == "Trade on", "a step says the next switch as it stands");
 	Check(list.Step(1, 1200) == "Doors off", "and the next");
-	Check(list.Step(1, 1300) == "Radar on", "past the last it wraps to the first");
+	Check(list.Step(1, 1300) == "Crafting on", "past the last it wraps to the first");
 	Check(list.Step(-1, 1400) == "Doors off", "a step back from the first wraps to the last");
 
 	Check(list.Change(1500) == "Doors on" && g_switches[2].on, "a change flips the switch and says its new state");
 	Check(list.Change(1600) == "Doors off" && !g_switches[2].on, "and flips it back");
 	(void)list.Step(1, 1700);
 	Check(list.Change(1800).empty() && !g_switches[0].on, "a switch that says its own change is changed without a second word");
-	Check(list.Step(1, 1900) == "Trade on" && list.Step(-1, 2000) == "Radar off", "the list says a switch as it stands now");
+	Check(list.Step(1, 1900) == "Trade on" && list.Step(-1, 2000) == "Crafting off", "the list says a switch as it stands now");
 
 	Check(list.Toggle(2100) == "Settings closed" && !list.Open(), "closing says so");
-	Check(list.Toggle(2200) == "Settings. Radar off", "opening again returns to the switch the list was left on");
+	Check(list.Toggle(2200) == "Settings. Crafting off", "opening again returns to the switch the list was left on");
 
 	Check(list.Expire(2200 + 29999, 30000).empty() && list.Open(), "a list in use is not closed");
 	Check(list.Expire(2200 + 30000, 30000) == "Settings closed" && !list.Open(), "a list left open and unused closes itself and says so");
@@ -99,20 +99,20 @@ int main() {
 		"without groups Back does nothing and Enter changes the switch");
 
 	// Named groups: the list steps through the groups, Enter opens one, Back returns.
-	g_switches = {{"Radar", true, true}, {"Trade", true, false}, {"Doors", false, false}};
-	SettingsList::Entry radar{[] { return g_switches[0].on; }, [](bool on) { g_switches[0].on = on; },
-		[](bool on) { return std::string(on ? "Radar on" : "Radar off"); }};
+	g_switches = {{"Crafting", true, true}, {"Trade", true, false}, {"Doors", false, false}};
+	SettingsList::Entry crafting{[] { return g_switches[0].on; }, [](bool on) { g_switches[0].on = on; },
+		[](bool on) { return std::string(on ? "Crafting on" : "Crafting off"); }};
 	SettingsList::Entry trade{[] { return g_switches[1].on; }, [](bool on) { g_switches[1].on = on; },
 		[](bool on) { return std::string(on ? "Trade on" : "Trade off"); }};
 	SettingsList::Entry doors{[] { return g_switches[2].on; }, [](bool on) { g_switches[2].on = on; },
 		[](bool on) { return std::string(on ? "Doors on" : "Doors off"); }};
-	SettingsList::Menu grouped({{"Navigation", {radar, doors}}, {"Empty", {}}, {"Alerts", {trade}}}, "Settings", "Settings closed");
+	SettingsList::Menu grouped({{"Navigation", {crafting, doors}}, {"Empty", {}}, {"Alerts", {trade}}}, "Settings", "Settings closed");
 	Check(grouped.Toggle(0) == "Settings. Navigation", "a grouped list opens on its first group");
 	Check(grouped.Change(10).empty() && g_switches[0].on, "a change among the groups changes nothing");
 	Check(grouped.Step(1, 20) == "Alerts" && grouped.Step(1, 30) == "Navigation", "steps go group to group, an empty group left out");
 	Check(grouped.Back(40).empty(), "Back among the groups has nowhere to go");
-	Check(grouped.Enter(50) == "Radar on", "Enter opens the group on its first switch");
-	Check(grouped.Step(1, 60) == "Doors off" && grouped.Step(1, 70) == "Radar on", "steps wrap within the group");
+	Check(grouped.Enter(50) == "Crafting on", "Enter opens the group on its first switch");
+	Check(grouped.Step(1, 60) == "Doors off" && grouped.Step(1, 70) == "Crafting on", "steps wrap within the group");
 	(void)grouped.Step(1, 80);
 	Check(grouped.Enter(90) == "Doors on" && g_switches[2].on, "Enter within a group changes the switch");
 	Check(grouped.Back(100) == "Navigation", "Back returns to the groups and names the group");
@@ -126,11 +126,11 @@ int main() {
 	// A group says it is a sub menu, and the list can start over on opening (a tester, 2026-10-14).
 	static bool wordingOn = true;
 	SettingsList::Entry worded{[] { return wordingOn; }, [](bool on) { wordingOn = on; },
-		[](bool on) { return std::string(on ? "Radar on" : "Radar off"); }};
+		[](bool on) { return std::string(on ? "Crafting on" : "Crafting off"); }};
 	SettingsList::Menu menu({{"Navigation", {worded}}, {"Alerts", {worded}}}, "Settings", "Settings closed");
 	menu.SetGroupFormat("%s sub menu");
 	Check(menu.Toggle(0) == "Settings. Navigation sub menu", "a group says it is a sub menu");
-	Check(menu.Enter(10) == "Radar on" && menu.Back(20) == "Navigation sub menu", "and again on the way back to it");
+	Check(menu.Enter(10) == "Crafting on" && menu.Back(20) == "Navigation sub menu", "and again on the way back to it");
 	(void)menu.Step(1, 30);
 	Check(menu.Toggle(40) == "Settings closed" && menu.Toggle(50) == "Settings. Alerts sub menu", "the list reopens where it was left");
 	menu.SetRestart(true);
@@ -152,7 +152,7 @@ int main() {
 		"Back climbs one group at a time to the top");
 
 	// At either end a list goes round or stays, and says which.
-	g_switches = {{"Radar", true, true}, {"Trade", true, false}, {"Doors", false, false}};
+	g_switches = {{"Crafting", true, true}, {"Trade", true, false}, {"Doors", false, false}};
 	auto ends = List();
 	(void)ends.Toggle(0);
 	Check(ends.Step(1, 10, SettingsList::Ends::Stop) == "Trade on" && ends.LastEdge() == SettingsList::Edge::None,
@@ -160,8 +160,8 @@ int main() {
 	(void)ends.Step(1, 20, SettingsList::Ends::Stop);
 	Check(ends.Step(1, 30, SettingsList::Ends::Stop) == "Doors off" && ends.LastEdge() == SettingsList::Edge::Stopped,
 		"stopping at the last entry says it again");
-	Check(ends.Step(1, 40) == "Radar on" && ends.LastEdge() == SettingsList::Edge::Wrapped, "wrapping goes round and says so");
-	Check(ends.Step(-1, 50, SettingsList::Ends::Stop) == "Radar on" && ends.LastEdge() == SettingsList::Edge::Stopped,
+	Check(ends.Step(1, 40) == "Crafting on" && ends.LastEdge() == SettingsList::Edge::Wrapped, "wrapping goes round and says so");
+	Check(ends.Step(-1, 50, SettingsList::Ends::Stop) == "Crafting on" && ends.LastEdge() == SettingsList::Edge::Stopped,
 		"stopping at the first entry too");
 	Check(ends.Step(-1, 60) == "Doors off" && ends.LastEdge() == SettingsList::Edge::Wrapped, "and wrapping back from it");
 	(void)ends.Toggle(70);

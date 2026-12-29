@@ -10,7 +10,7 @@
 
 // A level of Across x Down rooms whose first tile is not the map's origin, and
 // what the game would have loaded of it round a player: the level-route and
-// beacon-guidance tests' shared fixture.
+// route-description tests' shared fixture.
 namespace LevelFixture {
 constexpr uint16_t PlayerPath = 0x1C09; // observed native player walking mask
 constexpr int RoomTiles = 8, RoomCells = RoomTiles * 5;

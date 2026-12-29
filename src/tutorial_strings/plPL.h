@@ -20,16 +20,10 @@ inline constexpr Texts plPL{
 		{
 			"Pierwszy krok: twój stan. Naciśnij {view} i {x}, aby usłyszeć swoje zdrowie i manę.",
 			"Twój stan. {life} mówi, ile masz zdrowia, a {mana}, ile many. Naciśnij jeden z tych klawiszy."},
-		// Radar
-		{
-			"Radar brzmi w czterech kierunkach, gdy zmienia się otoczenie; w stronę dołu ekranu brzmi niżej. Teraz odtworzę "
-			"jego dźwięki, każdy po jego nazwie i znaczeniu.",
-			""},
 		// Sounds
 		{
-			"[Oprócz radaru rzeczy|Rzeczy] w pobliżu wydają dźwięki, tym głośniej, im są bliżej: ludzie, miejsca i to, co "
-			"leży na ziemi, przedmioty z dźwiękami, które wybrałeś na liście ustawień. [Dotąd trzymałem je cicho, żebyś mógł "
-			"usłyszeć sam radar. |]Odtworzę każdą po jej nazwie.",
+			"Rzeczy w pobliżu wydają dźwięki, tym głośniej, im są bliżej: ludzie, miejsca i to, co leży na ziemi, przedmioty "
+			"z dźwiękami, które wybrałeś na liście ustawień. Odtworzę każdą po jej nazwie.",
 			""},
 		// Scanner
 		{
@@ -68,15 +62,10 @@ inline constexpr Texts plPL{
 			"Trasa. Mówi ci, jak dojść do tego, co wskazał skaner, w kierunkach i odległościach, tak jak zaplanowałbyś to na "
 			"minimapie; nie idzie za ciebie. Gdy Akara jest wskazana, naciśnij {route}.",
 			""},
-		// Beacon
-		{
-			"Prowadzenie. Wysyła sygnały w stronę tego, co wskazał skaner, i prowadzi cię po drodze, ale idziesz ty. "
-			"Naciśnij {view} i {lb}, aby podążać za Akarą, i idź w stronę sygnałów, aż do niej dotrzesz; kolejne naciśnięcie "
-			"puszcza cel.",
-			""},
 		// Talk
 		{
-			"Porozmawiaj z Akarą: obok niej naciśnij {a}. Ma dla ciebie zadanie. Gdy skończy, zamknij dialog przez {b}.",
+			"Idź do Akary tak, jak powiedziała trasa, i pytaj o nią ponownie, kiedy tylko potrzebujesz. Obok Akary naciśnij "
+			"{a}, aby z nią porozmawiać. Ma dla ciebie zadanie. Gdy skończy, zamknij dialog przez {b}.",
 			"Teraz Akara, uzdrowicielka obozu: ma pierwsze zadanie. Naciskaj {town}, aż ją usłyszysz, a potem {act}. "
 			"Przejdziesz całą drogę, choćby najdłuższą, a jeśli nie da się tam dojść, usłyszysz dlaczego. {stop} lub dowolna "
 			"strzałka cię zatrzymuje. Gdy skończy, {escape} zamyka dialog."},
@@ -132,11 +121,9 @@ inline constexpr Texts plPL{
 			"twój cel. Przytrzymaj {toward} lub {away} przez chwilę."},
 		// FindDen
 		{
-			"Znajdź: {den}. Mapa jest tworzona od nowa w każdej grze, więc jej wejście może być blisko lub daleko. [Podążaj "
-			"za dźwiękami radaru albo za tonami ścian, jeśli masz je włączone: niezbadane przejścia i niezbadana podłoga "
-			"prowadzą do nowego terenu, a radar mówi ci, gdy zapisze nowe wyjście, które skaner potem wymienia wśród swoich "
-			"wyjść. Szukaj tam: {den}|Szukaj wśród wyjść skanera: {den}]. Gdy znajdzie się na liście, trasa i prowadzenie "
-			"zaprowadzą cię do wejścia. Jeśli się zgubisz, kategoria niezbadany obszar skanera pokaże ci, dokąd iść.",
+			"Znajdź: {den}. Mapa jest tworzona od nowa w każdej grze, więc jej wejście może być blisko lub daleko. Szukaj "
+			"wśród wyjść skanera: {den}. Gdy znajdzie się na liście, trasa powie ci, jak dojść do wejścia. Jeśli się zgubisz, "
+			"kategoria niezbadany obszar skanera pokaże ci, dokąd iść.",
 			"Znajdź: {den}. Badaj teren przez {explore} i {act}, a co jakiś czas naciśnij {exit}, aby usłyszeć znalezione "
 			"wyjścia. Gdy usłyszysz: {den}, {act} zaprowadzi cię do środka. Mapa jest nowa w każdej grze, więc może to być "
 			"blisko lub daleko. {questlog} otwiera dziennik zadań."},
@@ -154,7 +141,7 @@ inline constexpr Texts plPL{
 		// ReturnToTown
 		{
 			"Brak już potworów w: {den}. Wróć do obozu: otwórz ekwipunek, użyj zwoju miejskiego portalu i wejdź do portalu "
-			"przez {a}. Możesz też wrócić pieszo z trasą i prowadzeniem.",
+			"przez {a}. Możesz też wrócić pieszo z trasą.",
 			"Brak już potworów w: {den}. Wróć do obozu. {inventory} otwiera twój ekwipunek; na zwoju miejskiego portalu "
 			"naciśnij {rightclick}, a potem zamknij ekwipunek przez {escape}. Naciskaj {exit}, aż usłyszysz portal, a potem "
 			"{act}. Bez zwoju wróć pieszo tą samą drogą, od wyjścia do wyjścia."},
@@ -180,31 +167,20 @@ inline constexpr Texts plPL{
 		// Waypoint
 		{
 			"Jeszcze jedno, czego gra ci nie mówi: punkty podróży strzegą twojej drogi. Za każdym razem, gdy wracasz do gry, "
-			"zaczynasz w obozie, a do odległego obszaru dociera się przez jego punkt podróży, który jest twój dopiero, gdy "
-			"go dotkniesz. Obóz ma swój własny: znajdź go w kategorii punktów podróży skanera, poproś o trasę, idź za "
-			"prowadzeniem i naciśnij {a} obok niego, aby otworzyć jego menu.",
+			"zaczynasz w obozie, a do odległego obszaru dociera się przez jego punkt podróży, który jest twój dopiero, gdy go "
+			"dotkniesz. Obóz ma swój własny: znajdź go w kategorii punktów podróży skanera, poproś o trasę, idź za nią i "
+			"naciśnij {a} obok niego, aby otworzyć jego menu.",
 			"Punkty podróży. Każda gra zaczyna się w obozie, a punkt podróży, który został przez ciebie dotknięty, przenosi "
 			"cię z powrotem do swojego obszaru. {exit} podaje także je. Naciskaj {exit}, aż usłyszysz punkt podróży obozu, a "
 			"potem {act}, aby otworzyć jego menu."},
 		// Finished
 		{
-			"Samouczek ukończony. [Wiesz, jak odnajdywać drogę: skaner, trasa, prowadzenie i radar. |]W większości menu {rs} "
-			"w dół mówi, do czego służą tam przyciski: wypróbuj to w każdym menu, które jest dla ciebie nowe, na przykład w "
-			"skrzyni osobistej. Na liście ustawień, przez {view} i {rb}, wybierasz, co mod mówi i odtwarza. Od teraz gra "
-			"należy do ciebie.",
+			"Samouczek ukończony. W większości menu {rs} w dół mówi, do czego służą tam przyciski: wypróbuj to w każdym menu, "
+			"które jest dla ciebie nowe, na przykład w skrzyni osobistej. Na liście ustawień, przez {view} i {rb}, wybierasz, "
+			"co mod mówi i odtwarza. Od teraz gra należy do ciebie.",
 			"Samouczek ukończony. {settings} otwiera listę ustawień, gdzie wybierasz, co mod mówi i odtwarza; słownik "
 			"dźwięków odtwarza każdy dźwięk po jego nazwie. {run} przełącza między bieganiem a chodzeniem, dla {act} i "
 			"strzałek. Gdy w grze są znajomi, {player} podaje ich imiona, a {act} idzie do tego, którego wybierzesz."}},
-	.radarTask = {
-		"Teraz idź przez {ls}, aż usłyszysz ścianę.",
-		""},
-	.cues = {"Przejście: otwór prowadzący do innego pokoju lub do wyjścia",
-		"Niezbadane przejście: przejście z dwoma piskami na końcu; prowadzi do terenu, którego jeszcze nie widziałeś",
-		"Wolna podłoga: możesz iść w tę stronę; dalej może być cokolwiek, także przejście",
-		"Niezbadana podłoga: podłoga z dwoma piskami; w tę stronę leży teren, którego jeszcze nie widziałeś",
-		"Ściana: blokuje ci drogę",
-		"Drzwi: otwierają się, by cię przepuścić",
-		"Mała przeszkoda: coś małego na twojej drodze, co możesz obejść"},
 	.worldCues = {"Postać, ktoś do rozmowy",
 		"Postać z wykrzyknikiem: ma coś dla ciebie",
 		"Skrzynia osobista, skrzynia, w której trzymasz swoje przedmioty",
@@ -225,8 +201,8 @@ inline constexpr Texts plPL{
 		"W zasięgu: potwór wszedł w zasięg twojego ataku",
 		"Celownik: twój atak jest wycelowany w potwora, którego widzisz"},
 	.leaveTask = {
-		"Teraz opuść obóz sam, z tym, czego się nauczyłeś: wśród wyjść skanera znajdź: {moor}, poproś o trasę, podążaj "
-		"za prowadzeniem i przekrocz wyjście.",
+		"Teraz opuść obóz sam, z tym, czego się nauczyłeś: wśród wyjść skanera znajdź: {moor}, poproś o trasę, idź za nią "
+		"i przekrocz wyjście.",
 		"Teraz droga na zewnątrz. {exit} podaje każde wyjście według miejsca, do którego prowadzi. Naciskaj {exit}, aż "
 		"usłyszysz: {moor}, a potem {act}."},
 	.auditionAgain = {
@@ -340,7 +316,6 @@ inline constexpr Texts plPL{
 		"a {tabprev} i {tabnext} zmieniają akt. Następny punkt podróży jest w: {plains}, za: {moor}. {escape} zamyka "
 		"menu."},
 	.routeStick = "{view} i {rs} w dół",
-	.routeButton = "{view} i {a}",
 	.firstMessage = "Pierwszy komunikat",
 	.lastMessage = "Ostatni komunikat",
 	.den = "Siedlisko Zła",

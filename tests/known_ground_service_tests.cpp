@@ -189,9 +189,8 @@ void NothingMaskedIsLearnt() {
 	const auto hidden = Middle(3, 0);
 	const int x = static_cast<int>(hidden.x), y = static_cast<int>(hidden.y);
 	Check(world.Cell(x, y) == Radar::State::Unknown, "fixture: a room not known is masked");
-	// Everything a walk, the scanner or the beacon asks about a world, asked with the masked one.
+	// Everything a walk, the scanner or a described route asks about a world, asked with the masked one.
 	(void)LevelMemory::Remember(play, world);
-	(void)LevelMemory::RememberedMap(world);
 	(void)LevelMemory::Reached(play, world);
 	(void)LevelMemory::PadReached(play, world);
 	(void)LevelMemory::CutOff(world, {&exit});
@@ -201,7 +200,7 @@ void NothingMaskedIsLearnt() {
 	(void)LevelMemory::NoteRefusal(world, {Start.x + 5, Start.y}, 1);
 	KnownGroundService::Limit(play, world, Errand{&exit, &exit});
 	// The rooms have been freed since, all but the player's: what the map has of them is what it learnt then.
-	const auto* map = LevelMemory::RememberedMap(Loaded(level, Start, 0));
+	const auto* map = LevelMemory::Remember(play, Loaded(level, Start, 0));
 	Check(map && map->Revision() < (uint64_t{1} << 63), "a world as read gets the level's own map");
 	for (int row = 0; row < Down; ++row)
 		for (int column = 0; column < Across; ++column) {
@@ -294,7 +293,7 @@ void TwoOpenings() {
 	at.position = nearest;
 	Check(world.view && LevelMemory::CutOff(play, world, at), "the nearest opening is cut off");
 	at.position = other;
-	Check(!LevelMemory::CutOff(play, world, at), "the other is not, for BeaconService::PlaceBorder to take");
+	Check(!LevelMemory::CutOff(play, world, at), "the other is not, for BorderCrossing::Place to take");
 	const Position third = Middle(1, 3);
 	CrossingMemory::Note(play.session, play.level, {{third, 3}});
 	World later = Loaded(level, Start);

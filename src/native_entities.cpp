@@ -547,7 +547,7 @@ bool OthersInGame(uintptr_t head, uint32_t playerId) {
 	}
 	return false;
 }
-// Work bound for the walk below, the same as the radar's collision walk (native_world.cpp).
+// Work bound for the walk below, the same as the collision walk (native_world.cpp).
 constexpr size_t MaxLoadedRooms = 256;
 // Other players anywhere in this level's loaded rooms, beyond the scan ring. The game
 // places a party member from the roster only when its unit is not loaded, and the

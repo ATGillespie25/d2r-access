@@ -108,7 +108,7 @@ off; that was in the way of the one thing that is danger. A level the player has
 | Places | `place_service.cpp` `Announce` | when urgent |
 | Items on the ground | `ground_item_service.cpp`: drops, gold and nearby items | waits |
 | Tutorial | `tutorial_service.cpp`, a message whole (`SayWhole`) | waits; once begun it is held, and the hold ends as the reader goes silent |
-| Arrivals at a target ("Arrived, X": the beacon's and the route's) | `beacon_service.cpp` `AnnounceArrival` | cuts in |
+| Arrivals at a target ("Arrived, X") | `movement_service.cpp`, at a walk's end | cuts in |
 | Durability alerts (low or broken equipment) | `vitals_service.cpp` `SweepDurability` | waits |
 
 Menus, focus and window changes are not in the list: they interrupt because they are context

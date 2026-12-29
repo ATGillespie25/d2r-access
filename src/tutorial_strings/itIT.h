@@ -20,16 +20,10 @@ inline constexpr Texts itIT{
 		{
 			"Primo passo: il tuo stato. Premi {view} e {x} per sentire la tua vita e il tuo mana.",
 			"Il tuo stato. {life} dice la tua vita, e {mana} il tuo mana. Premi uno dei due."},
-		// Radar
-		{
-			"Il radar suona in quattro direzioni mentre cambia ciò che ti circonda; verso il basso dello schermo suona più "
-			"grave. Ora riprodurrò i suoi suoni, ciascuno dopo il suo nome e il suo significato.",
-			""},
 		// Sounds
 		{
-			"[Oltre al radar, le cose|Le cose] vicine emettono suoni, più forte quanto più sono vicine: persone, luoghi e "
-			"ciò che c'è a terra, gli oggetti con i suoni che hai scelto nell'elenco delle impostazioni. [Finora le ho "
-			"tenute basse perché potessi sentire il radar da solo. |]Riprodurrò ciascuna dopo il suo nome.",
+			"Le cose vicine emettono suoni, più forte quanto più sono vicine: persone, luoghi e ciò che c'è a terra, gli "
+			"oggetti con i suoni che hai scelto nell'elenco delle impostazioni. Riprodurrò ciascuna dopo il suo nome.",
 			""},
 		// Scanner
 		{
@@ -69,15 +63,10 @@ inline constexpr Texts itIT{
 			"Il percorso. Ti dice la strada verso ciò che lo scanner ha nominato, con direzioni e distanze, come la "
 			"pianificheresti sulla minimappa; non cammina al posto tuo. Con Akara nominata, premi {route}.",
 			""},
-		// Beacon
-		{
-			"La guida. Emette segnali verso ciò che lo scanner ha nominato e ti accompagna lungo la strada, ma sei tu a "
-			"camminare. Premi {view} e {lb} per seguire Akara, e cammina verso i segnali finché non la raggiungi; un'altra "
-			"pressione la lascia andare.",
-			""},
 		// Talk
 		{
-			"Parla con Akara: accanto a lei, premi {a}. Ha una missione per te. Quando ha finito, chiudi il dialogo con {b}.",
+			"Raggiungi Akara come ti ha detto il percorso, e chiedilo di nuovo ogni volta che ti serve. Accanto a lei, premi "
+			"{a} per parlarle. Ha una missione per te. Quando ha finito, chiudi il dialogo con {b}.",
 			"Ora Akara, la guaritrice del campo: ha la prima missione. Premi {town} finché non la senti, poi {act}. Percorri "
 			"tutta la strada, per quanto lontana, e se non puoi arrivarci, senti il perché. {stop} o qualsiasi tasto freccia "
 			"ti ferma. Quando ha finito, {escape} chiude il dialogo."},
@@ -135,12 +124,9 @@ inline constexpr Texts itIT{
 			"dov'è ora il tuo bersaglio. Tieni premuto {toward} o {away} per un momento."},
 		// FindDen
 		{
-			"Trova {den}. La mappa viene rifatta a ogni partita, quindi il suo ingresso può essere vicino o lontano. [Segui "
-			"i suoni del radar, o i toni dei muri se li hai attivi: i passaggi inesplorati e il pavimento inesplorato "
-			"portano a terreno nuovo, e il radar ti avvisa quando registra una nuova uscita, che lo scanner poi elenca tra "
-			"le sue uscite. Cerca lì {den}|Cerca {den} tra le uscite dello scanner]: una volta in elenco, il percorso e la "
-			"guida ti portano al suo ingresso. Se ti perdi, la categoria area inesplorata dello scanner ti mostra dove "
-			"andare.",
+			"Trova {den}. La mappa viene rifatta a ogni partita, quindi il suo ingresso può essere vicino o lontano. Cerca "
+			"{den} tra le uscite dello scanner: una volta in elenco, il percorso ti dice la strada fino al suo ingresso. Se "
+			"ti perdi, la categoria area inesplorata dello scanner ti mostra dove andare.",
 			"Trova {den}. Esplora con {explore} e {act}, e premi {exit} di tanto in tanto per sentire le uscite che hai "
 			"trovato. Quando nomina {den}, {act} ti porta dentro. La mappa è nuova in ogni partita, quindi può essere vicina "
 			"o lontana. {questlog} apre il registro delle missioni."},
@@ -158,7 +144,7 @@ inline constexpr Texts itIT{
 		// ReturnToTown
 		{
 			"Non ci sono più mostri in {den}. Torna al campo: apri l'inventario, usa la pergamena del Portale Cittadino ed "
-			"entra nel portale con {a}. Puoi anche tornare a piedi con il percorso e la guida.",
+			"entra nel portale con {a}. Puoi anche tornare a piedi con il percorso.",
 			"Non ci sono più mostri in {den}. Torna al campo. {inventory} apre il tuo inventario; sulla pergamena del "
 			"Portale Cittadino premi {rightclick}, poi chiudi l'inventario con {escape}. Premi {exit} finché non senti il "
 			"portale, poi {act}. Senza pergamena, torna a piedi per la stessa strada, uscita dopo uscita."},
@@ -183,31 +169,20 @@ inline constexpr Texts itIT{
 		// Waypoint
 		{
 			"Un'ultima cosa che il gioco non ti dice: i waypoint custodiscono la tua strada. Ogni volta che torni a giocare "
-			"cominci al campo, e un'area lontana si raggiunge attraverso il suo waypoint, che è tuo solo dopo averlo "
-			"toccato. Il campo ha il suo: trovalo nella categoria waypoint dello scanner, chiedi il percorso, segui la guida "
-			"e premi {a} accanto ad esso per aprirne il menu.",
+			"cominci al campo, e un'area lontana si raggiunge attraverso il suo waypoint, che è tuo solo dopo averlo toccato. "
+			"Il campo ha il suo: trovalo nella categoria waypoint dello scanner, chiedi il percorso, seguilo e premi {a} "
+			"accanto ad esso per aprirne il menu.",
 			"Waypoint. Ogni partita comincia al campo, e un waypoint che hai toccato ti riporta nella sua area. Anche questi "
 			"li nomina {exit}. Premi {exit} finché non senti il waypoint del campo, poi {act} per aprirne il menu."},
 		// Finished
 		{
-			"Tutorial completato. [Sai come orientarti: scanner, percorso, guida e radar. |]Nella maggior parte dei menu, "
-			"{rs} in giù dice cosa fanno lì i pulsanti: provalo in ogni menu nuovo per te, come lo scrigno personale. "
-			"Nell'elenco delle impostazioni, con {view} e {rb}, scegli cosa dice e riproduce la mod. Da qui in poi il gioco "
-			"è tuo.",
+			"Tutorial completato. Nella maggior parte dei menu, {rs} in giù dice cosa fanno lì i pulsanti: provalo in ogni "
+			"menu nuovo per te, come lo scrigno personale. Nell'elenco delle impostazioni, con {view} e {rb}, scegli cosa "
+			"dice e riproduce la mod. Da qui in poi il gioco è tuo.",
 			"Tutorial completato. {settings} apre l'elenco delle impostazioni, dove scegli cosa dice e riproduce la mod; il "
 			"suo glossario dei suoni riproduce ogni suono dopo il suo nome. {run} passa dalla corsa al passo e viceversa, "
 			"per {act} e i tasti freccia. Con amici nella partita, {player} li nomina, e {act} cammina fino a quello che hai "
 			"scelto."}},
-	.radarTask = {
-		"Ora cammina con {ls} finché non senti un muro.",
-		""},
-	.cues = {"Passaggio: un'apertura che porta a un'altra stanza o a un'uscita",
-		"Passaggio inesplorato: il passaggio con due beep alla fine; porta a terreno che non hai ancora visto",
-		"Pavimento libero: puoi camminare in quella direzione; più avanti può esserci di tutto, anche un passaggio",
-		"Pavimento inesplorato: il pavimento con i due beep; in quella direzione c'è terreno che non hai ancora visto",
-		"Muro: ti blocca la strada",
-		"Porta: si apre per lasciarti passare",
-		"Piccolo ostacolo: qualcosa di piccolo sulla tua strada che puoi aggirare"},
 	.worldCues = {"PNG, qualcuno con cui parlare",
 		"PNG con punto esclamativo: ha qualcosa per te",
 		"Scrigno personale, il forziere dove tieni i tuoi oggetti",
@@ -229,7 +204,7 @@ inline constexpr Texts itIT{
 		"Mira: il tuo attacco è puntato su un mostro che vedi"},
 	.leaveTask = {
 		"Ora lascia il campo da solo, con ciò che hai imparato: tra le uscite dello scanner, trova {moor}, chiedi il "
-		"percorso, segui la guida e attraversa l'uscita.",
+		"percorso, seguilo e attraversa l'uscita.",
 		"Ora l'uscita. {exit} nomina ogni uscita dal luogo in cui porta. Premi {exit} finché non senti {moor}, poi {act}."},
 	.auditionAgain = {
 		"Arrivano uno dopo l'altro; non devi premere nulla. Per sentire di nuovo un suono, premi {view} e {rs} a "
@@ -337,7 +312,6 @@ inline constexpr Texts itIT{
 		"dire che non l'hai ancora toccato, e sei qui indica questo. {click} ti porta in un'area scoperta, e {tabprev} e "
 		"{tabnext} cambiano atto. Il prossimo waypoint è in {plains}, oltre {moor}. {escape} chiude il menu."},
 	.routeStick = "{view} e {rs} in giù",
-	.routeButton = "{view} e {a}",
 	.firstMessage = "Primo messaggio",
 	.lastMessage = "Ultimo messaggio",
 	.den = "Antro del Male",

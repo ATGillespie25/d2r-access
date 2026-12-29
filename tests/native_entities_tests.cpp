@@ -256,7 +256,7 @@ void PlayerCorpseOwnership() {
 		return entity.id == 50 && entity.kind == EntityRadar::Kind::Object;
 	});
 	Check(sameIdObject != entities.end() && !EntityRadar::SameTarget(corpse, *sameIdObject),
-		"the corpse cannot alias a world object in beacon target matching");
+		"the corpse cannot alias a world object in target matching");
 	f.casket.At<uint32_t>(GroundItemLayout::UnitId, 17);
 	Check(NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, false, false, false)
 		&& !f.Find(entities, 50) && f.Find(entities, 7) && f.Find(entities, 17),

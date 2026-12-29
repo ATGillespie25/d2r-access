@@ -4,8 +4,6 @@ The mod's exploration history, in sound and in a word: which way out has not bee
 taken, where the ground the game has never streamed begins, how much has streamed.
 This is not a verified reading of native automap discovery; see the
 [2026-09-23 investigation](history/automap-discovery-research.md).
-Design conversation of 2026-09-21; the user's rule for the radar still holds (four cardinals, the
-original cues, only changes sound).
 
 ## Supplied exploration sounds (2026-09-22)
 
@@ -38,7 +36,7 @@ warp units and only includes selectable exit objects. If an interactive warp
 coincides with a detected crossing, it keeps one portal cue without a zone duplicate.
 The existing exit loop toggle, Ctrl+P or `access-items exits-on|exits-off`, also
 controls transition sounds. `[exploration] enabled = false` disables both room
-sounds on restart, independently of the radar and exit loops.
+sounds on restart, independently of the exit loops.
 
 Validation: automated selection, memory, service and audio-asset checks; live
 listening remains pending. Approach two new dungeon rooms and hear only the
@@ -55,8 +53,8 @@ room's tile-rect origin (`RoomEx+0x60/0x64`):
 
 | Ring | Meaning | Written | Read by |
 |---|---|---|---|
-| seen | the game streamed the room at least once (`RoomEx+0x58` set) | every 250 ms, `TerrainService::Track` | terrain overview, frontier, level-exit rule, percent |
-| visited | the player stood in the room | same poll, the rect under the player's tile | chamber rule, exit review tags, room entry line |
+| seen | the game streamed the room at least once (`RoomEx+0x58` set) | every 250 ms, `TerrainService::Track` | terrain overview, percent |
+| visited | the player stood in the room | same poll, the rect under the player's tile | exit review tags, room entry line |
 
 Seen means streamed, not verified automap revelation. The earlier claim that
 activation exactly matches what the automap draws was not established. The native
@@ -89,12 +87,12 @@ How a walk is held to it:
   copy of the map with those rooms as `Ground::Hidden` (`level_view`), renewed at most once a second.
 - **A stamped world is never learnt into the level's map.** `Memory::LearnRooms` and `LevelMemory` both refuse it. Learnt
   once, hidden ground would stay a wall for the rest of the game.
-- A border with several openings seen is crossed by the nearest one that isn't cut off (`BeaconService::PlaceBorder`).
-- F, Shift+Home, W and the walk up to an enemy off screen are limited alike.
+- A border with several openings seen is crossed by the nearest one that isn't cut off (`BorderCrossing::Place`).
+- F, Shift+Home, W, the spoken route and the walk up to an enemy off screen are limited alike.
 - A Teleport or a leap toward the target lands on known ground, unless the target is a player. The way of an arrow or of S
   it goes anywhere, as walking that way does (`CastService`).
 - Not limited: a retreat, S, a town, everything with **walk over unexplored ground** on (`walk-unseen`, off by default),
-  and looks without an errand: fights on screen with F or a skill key, the arrows, the beacon.
+  and looks without an errand: fights on screen with F or a skill key, the arrows.
 - A walk to a player crosses unknown ground, in the party or not. There that ground counts as not seen yet, so the route
   is a guess and doesn't bend round walls nobody has seen.
 - The limit is for fairness and must not strand anyone. If the rooms, the automap or the level's map can't be read, the
@@ -143,45 +141,6 @@ seldom, the trail is a row of separate screens and H still names ground between 
 `[known]` log lines: the counts of rooms explored, by friends and on screen, at most every 5 s and only on change, with
 the slowest poll in `ms=`; each walk begun, with the reason when it isn't limited; each refusal, as spoken; and roster moves.
 
-## The unexplored qualifier on the radar
-
-A passable reading (exit, floor) carries a boolean qualifier, `Passage::unexplored`, decided by
-`Radar::Engine::Qualify` from data the terrain service stamps onto the `World`
-(`TerrainService::Qualify`). It is never a state of its own: walls and doors are untouched, every
-`switch` on `State` stays as it was.
-
-| Level type (`Levels.txt DrlgType`) | Reading | Unexplored when |
-|---|---|---|
-| any | exit that arrives at a level exit (`Passage::exit`) | the destination level (`LevelExit::level`, from the warp node / portal / preset) has no room seen |
-| maze (1) | exit that crosses into another chamber (`Passage::crossingRoom`) | that chamber was never stood in (`RoomGrid::visited`) |
-| outdoor (3) | floor | reachable frontier lies in that screen quadrant (`World::frontier`) |
-| preset (2), towns | floor | never |
-
-The frontier (`src/frontier.*`): a walkable cell of the loaded collision, reachable from the player
-(`Navigation::Build` at the full 150-subtile window), whose neighbour is unloaded and lies inside a
-logical room never seen. Each such cell votes for the screen quadrant of its offset from the player
-(dominant screen axis, native projection `0x334DB0`). Recomputed every 250 ms on outdoor levels
-only; the log line `[terrain] explored rooms=… frontier_ms=` says what it costs.
-
-The qualifier is part of the reading for the sensor state machine: a change of the qualifier alone
-is confirmed by the same travel rule and sounds like a change of state, under the same cue interval.
-Since the seen ring only grows, a quadrant can only go from unexplored to explored while the player
-stands still; it never flickers with rooms streaming in and out.
-
-## The sound
-
-The base cue is untouched. A marked exit or floor ends in two 900 Hz pips after a
-30 ms gap. Each pip lasts 35 ms, with 30 ms of silence between them (`radar_synth.cpp`).
-The same tail accompanies both readings so
-it is one thing to learn, lowered for screen-down like the cue itself. `access-radar test` now plays
-exit, exit unexplored, open, open unexplored, blocked, door in each direction. The cue queue keeps
-the mark with the cue (`CueSource::unexplored`) and drops a queued cue whose mark no longer holds.
-
-On 2026-09-22 the user requested a distinct sound rather than a pitch adjustment:
-the former steady 660 Hz tail was confused with the pathfinder's 620 Hz ping.
-The new double pip changes the rhythm; the pathfinder sound is unchanged.
-Directional lowering applies to both pips. Live listening remains pending.
-
 ## Speech
 
 - **Room entry line** (maze levels): each way out never taken gets the tag: `Salidas: izquierda,
@@ -189,8 +148,7 @@ Directional lowering applies to both pips. Live listening remains pending.
 - **Terrain overview** (Ctrl+O): the place is followed by the share of the level's rooms
   seen: `Blood Moor, centro, explorado 22 por ciento. adelante: …`. For maze and outdoor levels every
   logical room exists once the level is generated, so the denominator is the whole level.
-- **Radar readout** (Ctrl+T): `sin explorar` after a marked direction.
-- `Strings::Table::wayUnexplored`, `terrainPercent`; `radarTest` extended. Thirteen languages.
+- `Strings::Table::wayUnexplored`, `terrainPercent`. Thirteen languages.
 - **New place** (2026-09-25): the first time the scanner lists an exit on a map it says
   "Found, Graveyard", as it does for a waypoint; a quest object is "Found, quest, ...". Queued, not interrupting. The gate is `TerrainService::RememberPlaces`: a place whose
   identity is already on the map's list (restored from `explored.dat` or seen before) is known, and
@@ -290,11 +248,8 @@ at a dungeon entrance and a walking area boundary is pending.
 
 - `exploration` suite: both histories, snapshots, layout isolation, queued updates,
   legacy migration including malformed rows, failed writes and retry, archive
-  bounds/corruption, and reachable/walled/distant frontier quadrants.
-- `radar-engine`: qualifier on exit and floor, qualifier-only change confirms and sounds plain,
-  chamber rule, walls never qualified. `radar-passage`: `crossingRoom`, `exit` index.
-- `radar-audio`: tail length, untouched base cue, two identical pips with a silent gap, same tail on floor, none on walls,
-  lowered for down; queue retention by mark. `exit-review`: ordering and tags. `terrain-overview`:
+  bounds/corruption.
+- `exit-review`: ordering and tags. `terrain-overview`:
   percent.
 
 On 2026-09-22, all 61 CTest suites passed and the installed DLL hash matched the
@@ -302,7 +257,7 @@ build. A game-closed migration replaced nine installed text files (3,855 bytes)
 with one 2,846-byte archive. Independent readback against a temporary backup
 matched every room and visited flag across all nine keys: 286 seen, 176 visited.
 No legacy text files remain in that installation. Listening in game is pending.
-- Live: `[radar] … unexplored=1` on generated cues, `[terrain] visited room=`, `[terrain] level=…
+- Live: `[terrain] visited room=`, `[terrain] level=…
   seen=… visited=…` on load, the grid-origin warning must never appear.
 
 ## Discoveries after the banner, by their full name (2026-10-20)

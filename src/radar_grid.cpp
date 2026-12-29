@@ -29,7 +29,7 @@ State World::Cell(int x, int y, Layer layer, uint16_t* rawFlags) const {
 	const auto index = static_cast<size_t>((y - room.y) * room.width + (x - room.x));
 	if (index >= room.cells.size()) return State::Unknown;
 	// D2R 0x366250 returns 0x27 for an absent room. Blank subtiles (0x20)
-	// are unknown to the radar, not evidence of a real wall.
+	// are unknown ground, not evidence of a real wall.
 	if (room.cells[index] & Collision::Blank) return State::Unknown;
 	uint16_t flags = room.cells[index];
 	if (rawFlags) *rawFlags = flags;

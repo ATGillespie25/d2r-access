@@ -55,7 +55,7 @@ void LiveUnitSupersedesItsStandIn() {
 	Check(Count(after, "Akara") == 1 && after.front().id == 77 && after.front().position.x == 304,
 		"once loaded, only the live unit is listed, where it stands");
 	Check(before.size() == 1 && EntityRadar::SameTarget(before.front(), after.front()),
-		"the stand-in and the live unit are one target, so a beacon on one follows the other");
+		"the stand-in and the live unit are one target, so what is chosen as one stays chosen as the other");
 	std::vector<EntityRadar::Entity> wandered{LiveUnit(77, "Akara", {420, 90})};
 	TownNpcs::Merge({{Akara, {300, 260}, true}}, {{0, Akara}}, Name, wandered);
 	Check(wandered.size() == 1 && wandered.front().placeId == TownNpcs::Identity(Akara),

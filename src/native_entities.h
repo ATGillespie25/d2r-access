@@ -20,13 +20,13 @@ bool Initialize(const D2RL::PluginContext* context);
 std::optional<std::string> SummonName(uintptr_t unit, const NativePets::Pet& pet);
 // How many gems, runes or jewels sit in an item's sockets; unknown when unverified or unreadable.
 std::optional<uint32_t> FilledSockets(uintptr_t unit);
-// Distant presets are opt-in for the directional scan/beacon. Proximity speech
+// Distant presets are opt-in for the scanner. Proximity speech
 // and spatial loops keep the nearby, live-unit-only snapshot.
 //
 // `levelBearings` is a second, narrower opt-in: the boundaries with the areas
 // of the act that touch this one (native_level_areas.h). Those are LEVEL-WIDE
 // by nature -- the Blood Moor is 77 steps from the middle of the encampment --
-// so they belong to the catalogue and to a beacon that has locked one, and not
+// so they belong to the catalogue and to a target chosen from it, and not
 // to the short-range directional scan, which answers "what is near me".
 //
 // `wholeLevel` reads every loaded room of the player's level, not only the
@@ -34,7 +34,7 @@ std::optional<uint32_t> FilledSockets(uintptr_t unit);
 // follows a thing the scanner named (the user, 2026-09-28).
 //
 // `questBosses` adds the kill quests' bosses from the level's presets while their
-// switch is on (quest_bosses.h): for the scanner, the beacon and the quest loops.
+// switch is on (quest_bosses.h): for the scanner, the target and the quest loops.
 bool Read(uint32_t playerId, uint64_t session, std::vector<EntityRadar::Entity>& output, bool distantExits = false, bool levelBearings = false, bool wholeLevel = false, bool townNpcs = false, bool questBosses = false);
 // The kill quests' bosses listed and marked with the quest sound; on by default (a tester,
 // 2026-12-06). docs/quest-bosses.md

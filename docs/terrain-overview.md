@@ -55,7 +55,7 @@ layout data, which is not proof that the player has discovered that terrain.
 On the `bladestorm` branch the controller gesture is BACK+B. BACK is the
 branch's modifier (`input_direction.h`); the B pressed with it is kept from the
 game during play (`pad_filter.h`). Upstream removed its L3+R3 chord on
-2026-09-25; here the mod's only stick button is L3, the beacon.
+2026-09-25; here no stick button is the mod's.
 
 Ctrl+M was taken (room exits toggle), hence Ctrl+O.
 
@@ -75,13 +75,13 @@ revealed or written.
 | Landmarks | `TerrainService::KnownPlaces` for the level, the scanner's own store (`docs/history/map-landmarks.md`) |
 
 Explored terrain is tracked by `ExploredRooms::Memory`: every 250 ms
-(`5 * Radar::PollMs`) the rooms the game keeps streamed are recorded per level
+(`PollMs` in `terrain_service.cpp`) the rooms the game keeps streamed are recorded per level
 id, and the set survives leaving and re-entering a level, like the automap. A
 new session forgets it. The count is logged only when it grows by a tenth of
 the level or the level changes; each query logs one `[terrain]` line.
 
 Since 2026-10-17 the overview's percentage and its explored sides count what the
-tracker and the beacon count: rooms stood in or drawn on the automap
+tracker counts: rooms stood in or drawn on the automap
 (`TerrainService::ExploredRooms`, `NativeAutomap::RevealedRooms`). A tester heard
 "100 percent explored" in the Dry Hills with the Halls of the Dead, the waypoint
 and 11 tracker rooms still undiscovered: outdoors the game streams most of the
@@ -100,7 +100,7 @@ drawn on the automap over the level's walkable tiles (`TerrainOverview::Describe
 - Drawn is a walkable tile that has a floor or wall cell (`AutomapCells::DrawnWalkable`).
 - Rooms never streamed are estimated at the known rooms' mean walkable density times their area.
   With no streamed room, or no readable automap, the old room count is spoken.
-- The per-room explored flags (side legs, beacon, scanner) are unchanged. The log line gives
+- The per-room explored flags (side legs, scanner) are unchanged. The log line gives
   `percent=P (drawn D of W walkable tiles, estimated E)`.
 
 Live check: Mod+B on arrival in a maze level reads low, then climbs as the automap fills; in

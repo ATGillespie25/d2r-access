@@ -43,7 +43,7 @@ Field Copy(const Radar::World& world, int left, int top, int width, int height, 
 				const uint16_t raw = room.cells[source];
 				if (raw & Blank) continue; // unknown: never routed through, never a wall
 				// Terrain layer: a monster or another player standing in a
-				// doorway must not reroute the beacon.
+				// doorway must not reroute the walk.
 				const auto flags = layer == Radar::Layer::Terrain ? Radar::TerrainCollisionFlags(raw) : raw;
 				field.open[index] = (flags & world.walkingMask) ? 0 : 1;
 			}
@@ -74,12 +74,6 @@ Field Copy(const Radar::World& world, int left, int top, int width, int height, 
 }
 }
 
-uint64_t PingIntervalMs(double remaining, const Settings& settings) {
-	const double reach = settings.farDistance > 0 ? settings.farDistance : 1;
-	const double part = std::clamp(remaining / reach, 0.0, 1.0);
-	const double near = static_cast<double>(settings.nearPingMs), far = static_cast<double>(settings.farPingMs);
-	return static_cast<uint64_t>(std::llround(near + part * (far - near)));
-}
 
 namespace {
 Route Search(const Radar::World& world, Position target, const Settings& settings, int radius) {
@@ -152,19 +146,6 @@ Route FindRoute(const Radar::World& world, Position target, const Settings& sett
 	return route.reachable || radius >= widest ? route : Search(world, target, settings, widest);
 }
 
-void Tracker::Lock(uint64_t now) {
-	*this = {};
-	locked_ = true;
-	nextPingMs_ = now;
-	first_ = true;
-}
-void Tracker::Clear() { *this = {}; }
-
-bool Tracker::RouteLost(uint64_t now, const Settings& settings) {
-	if (!lost_) { lost_ = true; lostMs_ = now; }
-	return now >= lostMs_ && now - lostMs_ >= settings.routeLossMs;
-}
-
 namespace {
 // Where the player stands, with the fraction of a subtile the collision cell drops.
 Position Exact(const Radar::World& world) {
@@ -178,54 +159,5 @@ bool Reaches(const Radar::World& world, const Route& route, Position target, con
 	if (!route.known || route.path.empty()) return false;
 	const auto end = route.path.back();
 	return Length({target.x - end.x, target.y - end.y}) <= settings.arrivalDistance;
-}
-
-Update Tracker::Tick(const Radar::World& world, Position target, uint64_t now, const Settings& settings,
-	const Position* waypoint) {
-	Update update;
-	if (!locked_) return update;
-	update.valid = true;
-	const auto player = Exact(world);
-	update.distance = Length({target.x - player.x, target.y - player.y});
-	update.arrived = update.distance <= settings.arrivalDistance;
-	if (first_) { first_ = false; nextPingMs_ = now + settings.lockDelayMs; } // room for the spoken name
-	// Work per second stays bounded as the lead gets longer: the search box
-	// grows with the distance, so a level-wide route is recomputed in
-	// proportion less often instead of at the near-target cadence.
-	const double stretch = settings.farDistance > 0
-		? std::max(1.0, update.distance / settings.farDistance) : 1.0;
-	const double rerouteAt = settings.reroute * stretch;
-	const auto intervalMs = static_cast<uint64_t>(std::llround(static_cast<double>(settings.routeIntervalMs) * stretch));
-	const Position destination = waypoint != nullptr ? *waypoint : target;
-	const bool moved = Length({world.player.x - routeOrigin_.x, world.player.y - routeOrigin_.y}) >= rerouteAt
-		|| Length({destination.x - routeTarget_.x, destination.y - routeTarget_.y}) >= rerouteAt;
-	// While exploration's grace runs a lost route is proved again on every
-	// update, so it resumes as soon as it exists; otherwise at the usual cadence.
-	if (!routeMs_ || moved || (lost_ && settings.requireKnownRoute) || now < routeMs_ || now - routeMs_ >= intervalMs) {
-		route_ = FindRoute(world, destination, settings);
-		routeOrigin_ = world.player;
-		routeTarget_ = destination;
-		routeMs_ = std::max<uint64_t>(now, 1);
-	}
-	// Only a route that gets there is followed: the straight line, or a dead
-	// end short of the target, would lead through a wall. docs/beacon.md#walkable-guidance
-	if (!update.arrived && !Reaches(world, route_, destination, settings)) {
-		update.routeUnavailable = RouteLost(now, settings) && settings.requireKnownRoute;
-		return update; // no ping while no walkable route is known
-	}
-	lost_ = false;
-	routed_ = route_.known;
-	update.routed = route_.known;
-	update.heading = route_.known ? route_.heading : Position{};
-	// Reaching a waypoint is not reaching the target, so the cadence keeps
-	// speaking of the whole journey exactly as it does for any target the
-	// collision cannot reach.
-	update.remaining = route_.reachable && waypoint == nullptr ? route_.length : update.distance;
-	// Standing on the waypoint leaves no leg to point along until the next one is proved.
-	if (update.routed && now >= nextPingMs_) {
-		update.ping = true;
-		nextPingMs_ = now + PingIntervalMs(update.remaining, settings);
-	}
-	return update;
 }
 }

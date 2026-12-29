@@ -1,7 +1,7 @@
 #include "cast_service.h"
 
 #include "act_watch.h"
-#include "beacon_service.h"
+#include "border_crossing.h"
 #include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_fixture.h"
@@ -73,8 +73,8 @@ bool SayAbsent(const CurrentTarget::Tracked&) { return false; }
 std::string NameOf(const Entity& entity) { return entity.name; }
 void SayRefused(const Entity& entity) { said = Format(Strings::Current().outcomeRefused, entity.name.c_str()); }
 }
-namespace D2RAccess::BeaconService {
-std::optional<LevelRoute::Area> PlaceBorder(uint32_t, uint64_t, int, const Radar::World&, Entity&) { return std::nullopt; }
+namespace D2RAccess::BorderCrossing {
+std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const Radar::World&, Entity&) { return std::nullopt; }
 }
 namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity&) { return false; } }
 namespace D2RAccess::MovementService {

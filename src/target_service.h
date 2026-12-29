@@ -14,8 +14,8 @@
 namespace D2RAccess::TargetService {
 void Register(const D2RL::PluginContext* context);
 CurrentTarget::Holder& Held();
-// Makes `entity` the target. One the player pointed at is also handed to the beacon.
-void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source, int level);
+// Makes `entity` the target.
+void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source);
 void Observe(const CurrentTarget::Reading& reading);
 void Clear(const char* why);
 // What was to be done with `entity` is done: it is the target no longer, if it was.

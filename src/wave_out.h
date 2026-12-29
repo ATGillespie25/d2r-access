@@ -5,7 +5,7 @@
 
 namespace D2RAccess::WaveOut {
 enum class Wait { Done, Cancelled, Stalled };
-// Buffers come back at about their own length (the radar-audio audio_ms log field); one
+// Buffers come back at about their own length; one
 // held a second longer means the output stalled without an error, so the caller reopens it.
 inline constexpr uint64_t StallMarginMs = 1000;
 // Waits for a written buffer to return; keepWaiting() returning false cancels the wait.

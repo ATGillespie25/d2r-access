@@ -20,16 +20,10 @@ inline constexpr Texts enUS{
 		{
 			"First step: your state. Press {view} and {x} to hear your life and mana.",
 			"Your state. {life} says your life, and {mana} your mana. Press either one."},
-		// Radar
-		{
-			"The radar sounds in four directions as your surroundings change; the ones toward the bottom of the screen sound "
-			"lower. I will now play its sounds, each after its name and what it means.",
-			""},
 		// Sounds
 		{
-			"[Besides the radar, things|Things] nearby make sounds, louder the closer they are: people, places and what lies "
-			"on the ground, the items in the sounds you chose in the settings list. [Until now I kept them quiet so you "
-			"could hear the radar alone. |]I will play each one after its name.",
+			"Things nearby make sounds, louder the closer they are: people, places and what lies on the ground, the items in "
+			"the sounds you chose in the settings list. I will play each one after its name.",
 			""},
 		// Scanner
 		{
@@ -68,14 +62,10 @@ inline constexpr Texts enUS{
 			"The route. It tells you the way to what the scanner named, in directions and distances, as you would plan it on "
 			"the minimap; it does not walk for you. With Akara named, press {route}.",
 			""},
-		// Beacon
-		{
-			"The beacon. It pings toward what the scanner named and leads you along the way, but you do the walking. Press "
-			"{view} and {lb} to follow Akara, and walk toward the pings until you reach her; another press lets go.",
-			""},
 		// Talk
 		{
-			"Talk to Akara: beside her, press {a}. She has a quest for you. When she is done, close the dialogue with {b}.",
+			"Walk to Akara the way the route said, and ask for the route again whenever you need it. Beside her, press {a} to "
+			"talk. She has a quest for you. When she is done, close the dialogue with {b}.",
 			"Now Akara, the camp's healer: she has the first quest. Press {town} until you hear her, then {act}. You walk "
 			"the whole way, however far, and if you cannot get there, you hear why. {stop} or any arrow key stops you. When "
 			"she has finished, {escape} closes the dialogue."},
@@ -131,11 +121,9 @@ inline constexpr Texts enUS{
 			"{toward} or {away} for a moment."},
 		// FindDen
 		{
-			"Find {den}. The map is made anew for each game, so its entrance may be near or far. [Follow the radar's sounds, "
-			"or the wall tones if you have them on: unexplored passages and floor lead to new ground, and the radar tells "
-			"you when it logs a new exit, which the scanner then lists among its exits. Look there for {den}|Look for {den} "
-			"among the scanner's exits]: once it is listed, the route and the beacon take you to its entrance. If you get "
-			"lost, the scanner's unexplored area category shows you where to go.",
+			"Find {den}. The map is made anew for each game, so its entrance may be near or far. Look for {den} among the "
+			"scanner's exits: once it is listed, the route tells you the way to its entrance. If you get lost, the scanner's "
+			"unexplored area category shows you where to go.",
 			"Find {den}. Explore with {explore} and {act}, and press {exit} now and then to hear the ways out you have "
 			"found. When it names {den}, {act} takes you in. The map is new in every game, so it may be near or far. "
 			"{questlog} opens the quest log."},
@@ -153,7 +141,7 @@ inline constexpr Texts enUS{
 		// ReturnToTown
 		{
 			"{den} is clear. Go back to the camp: open the inventory, use the town portal scroll, and step into the portal "
-			"with {a}. You can also walk back with the route and the beacon.",
+			"with {a}. You can also walk back with the route.",
 			"{den} is clear. Go back to the camp. {inventory} opens your inventory; on the town portal scroll, press "
 			"{rightclick}, then close the inventory with {escape}. Press {exit} until you hear the portal, then {act}. "
 			"Without a scroll, walk back the same way, exit by exit."},
@@ -175,30 +163,20 @@ inline constexpr Texts enUS{
 			"keys go through its skills, and {click} spends the point on the one you are on. {escape} closes the tree."},
 		// Waypoint
 		{
-			"One more thing the game does not tell you: waypoints keep your way. Each time you come back to play you start "
-			"in the camp, and a far area is reached through its waypoint, which is yours only once you have touched it. The "
-			"camp has its own: find it in the scanner's waypoint category, ask for the route, follow the beacon and press {a} "
-			"beside it to open its menu.",
+			"One more thing the game does not tell you: waypoints keep your way. Each time you come back to play you start in "
+			"the camp, and a far area is reached through its waypoint, which is yours only once you have touched it. The camp "
+			"has its own: find it in the scanner's waypoint category, ask for the route, follow it and press {a} beside it to "
+			"open its menu.",
 			"Waypoints. Every game starts in the camp, and a waypoint you have touched takes you back to its area. {exit} "
 			"names them too. Press {exit} until you hear the camp's waypoint, then {act} to open its menu."},
 		// Finished
 		{
-			"Tutorial complete. [You know how to find your way: scanner, route, beacon and radar. |]In most menus, {rs} down "
-			"tells you what the buttons do there: try it in every menu new to you, such as the stash. In the settings list, "
-			"with {view} and {rb}, you choose what the mod says and plays. From here on, the game is yours.",
+			"Tutorial complete. In most menus, {rs} down tells you what the buttons do there: try it in every menu new to "
+			"you, such as the stash. In the settings list, with {view} and {rb}, you choose what the mod says and plays. From "
+			"here on, the game is yours.",
 			"Tutorial complete. {settings} opens the settings list, where you choose what the mod says and plays; its sound "
 			"glossary plays each sound after its name. {run} switches between running and walking, for {act} and the arrow "
 			"keys. With friends in the game, {player} names them, and {act} walks to the one you chose."}},
-	.radarTask = {
-		"Now walk with {ls} until you hear a wall.",
-		""},
-	.cues = {"Passage: an opening that leads to another room or to an exit",
-		"Unexplored passage: the passage with two pips at the end; it leads to ground you have not seen yet",
-		"Floor: you can walk that way; further on there may be anything, a passage too",
-		"Unexplored floor: the floor with the two pips; ground you have not seen yet lies that way",
-		"Wall: it blocks your way",
-		"Door: it opens to let you through",
-		"Small obstacle: something small in your way that you can walk around"},
 	.worldCues = {"NPC, someone to talk to",
 		"NPC with an exclamation mark: they have something for you",
 		"Stash, the chest where you keep your items",
@@ -220,7 +198,7 @@ inline constexpr Texts enUS{
 		"Crosshair: your attack is aimed at a monster you can see"},
 	.leaveTask = {
 		"Now leave the camp on your own, with what you have learned: among the scanner's exits, find {moor}, ask for the "
-		"route, follow the beacon and cross the exit.",
+		"route, follow it and cross the exit.",
 		"Now the way out. {exit} names each exit by where it leads. Press {exit} until you hear {moor}, then {act}."},
 	.auditionAgain = {
 		"They come one after another; you do not need to press anything. To hear a sound again, press {view} and {rs} "
@@ -326,7 +304,6 @@ inline constexpr Texts enUS{
 		"have not touched it yet, and you are here marks this one. {click} takes you to a discovered area, and {tabprev} "
 		"and {tabnext} change the act. The next waypoint is in {plains}, past {moor}. {escape} closes the menu."},
 	.routeStick = "{view} and {rs} down",
-	.routeButton = "{view} and {a}",
 	.firstMessage = "First message",
 	.lastMessage = "Last message",
 	.den = "Den of Evil",

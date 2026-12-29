@@ -15,7 +15,7 @@
 // `docs/death-place.md`
 namespace D2RAccess::DeathPlace {
 
-// The death place's identity in the scanner and the beacon; no position identity reaches it.
+// The death place's identity in the scanner; no position identity reaches it.
 inline constexpr uint64_t Identity = UINT64_MAX;
 // Policy, in subtiles: a corpse this near the place of death is what lies there, and is listed once.
 inline constexpr double SameSpot = 5;

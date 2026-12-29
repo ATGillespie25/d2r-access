@@ -80,7 +80,7 @@ int main() {
 	Check(ZoneTransitions::Find(world, layout).empty(), "a crossing outside the audible radius does not create a source");
 	found = ZoneTransitions::Find(world, layout, 100);
 	Check(found.size() == 1 && found[0].position.x == 9 && found[0].position.y == 20,
-		"a wider radius finds the same crossing from afar, for the beacon");
+		"a wider radius finds the same crossing from afar");
 
 	EntityRadar::Entity border{2, EntityRadar::Kind::Exit, {10, 50}, "Blood Moor", 99, false, EntityRadar::Category::Exit, 2};
 	Check(ZoneTransitions::MoveToCrossing(border, found) && border.position.x == 9 && border.position.y == 20 && border.placeId == 99,

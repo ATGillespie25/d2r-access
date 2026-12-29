@@ -12,8 +12,8 @@
 
 // Shared entity types (NPC/enemy/object/item/exit/room/corpse) plus the
 // line-of-sight and spoken-distance helpers used by the level catalogue, NPC
-// proximity, target sight and the beacon. Pure logic over the collision World
-// the sonar already reads, so it is unit-tested without the game.
+// proximity, target sight and routes. Pure logic over the collision World
+// the terrain reader copies, so it is unit-tested without the game.
 namespace D2RAccess::EntityRadar {
 // Exit: anything that takes the player to another area (level exits, portals, waypoints).
 // Corpse is a dead player unit, separate from Object even when numeric IDs overlap.

@@ -1,6 +1,5 @@
 #include "explored_rooms.h"
 #include "explored_store.h"
-#include "frontier.h"
 #include "test_support.h"
 
 #include <filesystem>
@@ -352,49 +351,6 @@ void Places() {
 	std::filesystem::remove_all(directory);
 }
 
-// A 60x60 open field in one streamed room; the level has one more room to the
-// right (world +X) never streamed. Frontier lies to the screen right and down,
-// the two quadrants world +X projects into, and nowhere once it is seen.
-Radar::World Field(int width, int height) {
-	Radar::World world;
-	world.walkingMask = Radar::Collision::Wall;
-	world.bodyPattern = 0;
-	world.rooms.push_back({100, 100, width, height, std::vector<uint16_t>(static_cast<size_t>(width * height), 0)});
-	world.player = {100 + width / 2.0, 100 + height / 2.0};
-	return world;
-}
-void Quadrants() {
-	Check(Frontier::Quadrant(-1, -1) == Radar::Direction::Up && Frontier::Quadrant(1, 1) == Radar::Direction::Down,
-		"world minus/plus both axes is screen up/down");
-	Check(Frontier::Quadrant(-1, 1) == Radar::Direction::Left && Frontier::Quadrant(1, -1) == Radar::Direction::Right,
-		"the other diagonals are screen left/right");
-	constexpr auto Cardinal = static_cast<size_t>(Radar::Frame::Cardinal), Diagonal = static_cast<size_t>(Radar::Frame::Diagonal);
-	const auto empty = [](const Frontier::FrameMarks& marks) {
-		for (const auto& frame : marks) for (const bool mark : frame) if (mark) return false;
-		return true;
-	};
-	auto world = Field(60, 60);
-	const NativeRooms::Bounds east{160, 100, 200, 160}; // the room across the right border, world +X
-	auto marks = Frontier::Quadrants(world, {east});
-	Check(marks[Cardinal][static_cast<size_t>(Radar::Direction::Right)] && marks[Cardinal][static_cast<size_t>(Radar::Direction::Down)],
-		"an unseen room in world +X is frontier to the screen right and down");
-	Check(!marks[Cardinal][static_cast<size_t>(Radar::Direction::Up)] && !marks[Cardinal][static_cast<size_t>(Radar::Direction::Left)],
-		"and nowhere else");
-	for (size_t i = 0; i < Radar::DirectionCount; ++i) {
-		const auto& axis = Radar::RaysOf(Radar::Frame::Diagonal)[i].world;
-		// The room's corners sit exactly between two rays, so only the two ends of the axis are certain.
-		if (axis.x > 0) Check(marks[Diagonal][i], "for the diagonals it is frontier along the ray of world +X");
-		if (axis.x < 0) Check(!marks[Diagonal][i], "and never along the opposite ray");
-		Check(Frontier::Sector(axis.x, axis.y, Radar::Frame::Diagonal) == i, "each diagonal ray is the sector of its own axis");
-	}
-	Check(empty(Frontier::Quadrants(world, {})), "no unseen room, no frontier");
-	// A wall along the whole right border: the unseen room is there but not reachable.
-	for (int y = 0; y < 60; ++y) world.rooms[0].cells[static_cast<size_t>(y * 60 + 59)] = Radar::Collision::Wall;
-	Check(empty(Frontier::Quadrants(world, {east})), "frontier behind a wall is not reachable frontier");
-	// An unseen room whose rect does not touch the loaded ground is not the edge of it.
-	const NativeRooms::Bounds far{400, 400, 440, 440};
-	Check(empty(Frontier::Quadrants(Field(60, 60), {far})), "an unseen room nowhere near the loaded ground is no frontier");
-}
 }
 
 int main() {
@@ -406,7 +362,6 @@ int main() {
 	Migration();
 	FailureAndBounds();
 	Places();
-	Quadrants();
 	Passed();
 	return 0;
 }

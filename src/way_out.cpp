@@ -28,7 +28,7 @@ std::string Name() { return Play::NameOf(g_target.entity); }
 // Unasked by now, and often beside a new area's name: it waits its turn.
 void SayGone(const char* why) {
 	AsyncLog::InfoF(g_context, "[way-out] %s: not taken, %s", g_target.entity.name.c_str(), why);
-	ScreenReader::Tell(Play::Format(Strings::Current().beaconLost, Name().c_str()), {"outcome"});
+	ScreenReader::Tell(Play::Format(Strings::Current().targetGone, Name().c_str()), {"outcome"});
 }
 }
 

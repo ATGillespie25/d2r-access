@@ -6,7 +6,7 @@ How the game takes a Teleport, and how a blind player aims one.
 
 Teleport's [skill key](skill-hotkeys.md), or F with Teleport in the left hand, casts it. With an arrow held it goes that way as far as it reaches, and
 with S held the way S would go. Else it goes toward the
-[current target](current-target.md), what the scanner named last or another key chose since, as Shift+Home walks there (an area border at its crossing, `BeaconService::PlaceBorder`): to
+[current target](current-target.md), what the scanner named last or another key chose since, as Shift+Home walks there (an area border at its crossing, `BorderCrossing::Place`): to
 the cell nearest it within `TeleportAim::AxisReach` (48 on either axis), in the player's room or
 one on its near list, where the player's body fits as the game tests it (`TeleportAim::Lands`: the
 five-cell cross on the live grid, mask 0x1C09, units' NO_PATH included), and in Duriel's Lair with

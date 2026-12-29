@@ -1,7 +1,7 @@
 # Directional movement without wall sliding
 
 Requested 2026-09-22: a blocked direction must stop the character rather than
-redirect it along a wall. The radar and footsteps describe actual movement;
+redirect it along a wall. Footsteps describe actual movement;
 silencing them would leave the unexpected travel in place.
 
 ## Classic comparison
@@ -69,9 +69,9 @@ degrees off the diagonal meets a step almost every cell, and only the game's 45-
 walked by route hops (click pathing, untouched) and refused only against flat walls.
 
 So the two 45-degree retries (`SnappedReturn`, `CenteredReturn`) keep their distance when the
-player threads a passage along the push: terrain in `WallBump::Contact` reach on both sides across
-it (`WallBump::Squeezes`, eight ways, read on the UI thread whenever movement prevention and
-`narrow-slide` are on, with every cue off too, and published to the hook as a bitmask, `WallSlideService::SetSqueezes`). The eight-way fallback (`AlternateReturn`)
+player threads a passage along the push: terrain in `PassageSqueeze::Contact` reach on both sides across
+it (`PassageSqueeze::Squeezes`, eight ways). `WallSlideService::Tick` reads the terrain for it twenty times a second in play
+while movement prevention and `narrow-slide` are on, and hands the hook a bitmask. The eight-way fallback (`AlternateReturn`)
 stays refused, and so does a retry in the open, along a wall with open floor beyond, or in a
 corridor six cells wide: a push into an open wall still stops. Switch `narrow-slide` (Ctrl+S
 Navigation, "Slide along stairs and narrow passages", on). `[movement] ... narrow_slides=` counts
@@ -87,8 +87,8 @@ speech. `[movement] blocked_alternatives=` counts rejected candidate probes,
 aggregated at most once per five seconds. Several candidates can be rejected in
 one movement attempt; this counter is not proof of a stationary character.
 The hook also counts the local player's refused attempts with prevention off,
-and passes on the direction of the solver's first probe (return `0x3AB24C`):
-the wall bump's evidence (`docs/radar-readings.md`).
+and passes on the direction of the solver's first probe (return `0x3AB24C`).
+Vitals and the footstep filter read that count.
 
 Build/deploy completed 2026-09-22 with the game closed. All 61 CTest suites in the
 shared workspace pass; the two new suites contain 50 checks. An isolated copy

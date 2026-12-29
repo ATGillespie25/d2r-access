@@ -37,7 +37,7 @@ Style Resolve(Mode mode, const Loadout& loadout);
 double Reach(Style style, const Loadout& loadout, const Settings& settings);
 
 // The game's melee rule: 0x348650 (D2MOO UNITS_IsInMeleeRange) without its own
-// collision test, for which the radar's line of sight stands in. Distances are
+// collision test, for which a line of sight over the terrain stands in. Distances are
 // half-subtiles. docs/controller-targeting.md#melee-reach
 inline constexpr int PlayerSize = 2;  // every player's SizeX
 inline constexpr int MonsterSize = 2; // MonStats2 SizeX is not read: the Fallen, their shamans and zombies are 2
