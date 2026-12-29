@@ -124,6 +124,7 @@ void InstallNative(const D2RL::PluginContext* context) {
 	if (!context->InstallInlineHook(BuilderRva, BuilderPrefix, sizeof(BuilderPrefix),
 		reinterpret_cast<void*>(&NativeBuilder), &g_originalBuilder)) {
 		g_nativeBase.store(0, std::memory_order_release);
+		FeatureReport::Note("quest-text");
 		AsyncLog::Warn(context, "[quest] Native packet text hook unavailable; journal and generic alerts retained.");
 		return;
 	}

@@ -12,7 +12,7 @@ decides how the game is played; this decides how it sounds.
 - Section 11, and the outcomes of walking and acting.
 
 **Not built:** spacing and staleness of news in a fight and the presets (2.4), the review buffer, repeat last,
-re-orient, input help and last error (6), features switched off by a failed fingerprint said at startup (7),
+re-orient, input help and last error (6),
 a champion or boss coming on screen (10.3), a friend's portal (10.6), a skill's state in its first words (2.1):
 the level comes only with the game's tooltip, so the skill is named first and its state is the first line of detail.
 
@@ -197,7 +197,7 @@ target. It cannot repeat an alert or an outcome. Missing, in order of value:
 - **Help here:** what can be done in this place.
 
 First run only: `pluginLoaded`, then how to reach input help. Later starts say `pluginLoaded` alone, which proves
-the mod is alive. The tutorial never speaks in a fight.
+the mod is alive, and what is switched off, if anything (7). The tutorial never speaks in a fight.
 
 ## 7. Failure and silence
 
@@ -205,7 +205,11 @@ Every change either speaks or logs why it didn't.
 
 - **Mod trouble** is news, unless it answers a key: "Mod:", what failed, then any internal name. "Mod: walking
   unavailable." "Mod: unmapped, TradeScreen." Never just "error".
-- **At startup**, features switched off by a failed fingerprint are spoken once: "Mod: off, combat, walking."
+- **At startup**, what failed checks switched off is said once, behind the mod's version at the title: "Mod: off,
+  walking, fighting" (`featuresOff`). It names features as a player thinks of them (`featureGroups`), not checks:
+  walking, fighting, scanner, menus with the keyboard, reading in menus, sounds. Whatever is smaller is "some
+  details", once. Which check belongs to what is the table in `src/feature_report.cpp`. With nothing off, nothing is said.
+- **A key whose feature is off** says "unavailable" (`unavailable`), or the phrase its feature has for that.
 - **Last error**, on request, with its internal name. Missing today.
 - **A key press is never silent.** If the answer takes over 300 ms, say the target's name at once and the outcome
   when known.
@@ -293,6 +297,7 @@ Chosen 2026-12-29. Unratified.
 40. An item dropped or sold says so with its name, "Sold, Buckler, 12 gold", and only once it is seen on the ground or paid for. An item sold
     with another in the same moment is said without its sum, rather than with a guess.
 41. K gives the player's own corpse, or the way to where they died, before nearer objects. Only by distance it was the last of a long list.
+42. What is switched off at the start is named by feature, and small losses as "some details", rather than by the name of each check: the log has those.
 
 ## 10. Phrase book
 

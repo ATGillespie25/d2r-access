@@ -90,6 +90,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	if (!context || !LayoutCheck::Verify(context, context->exeBase, Checks, "pad-approach", "the pad keeps the game's reach")) return false;
 	if (!context->InstallInlineHook(DockingTest, HookPrefix, sizeof(HookPrefix), &Docks, &g_docks) || !g_docks
 		|| !context->InstallInlineHook(InteractReach, HookPrefix, sizeof(HookPrefix), &InReach, &g_inReach) || !g_inReach) {
+		FeatureReport::Note("pad-approach");
 		AsyncLog::Info(context, "[pad-approach] A hook failed: NPCs keep the game's reach.");
 		return false;
 	}

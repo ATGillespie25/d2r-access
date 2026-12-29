@@ -80,7 +80,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	}
 	const bool installed = context->InstallInlineHook(PlayRva, PlayPrefix, sizeof(PlayPrefix), reinterpret_cast<void*>(&Play), &g_original);
 	if (installed) AsyncLog::Info(context, "[footsteps] Verified HD footfall hook installed; local stalled steps only.");
-	else { g_resolve = g_getVolume = g_setVolume = 0; AsyncLog::Warn(context, "[footsteps] Hook unavailable; normal game sounds retained."); }
+	else { g_resolve = g_getVolume = g_setVolume = 0; FeatureReport::Note("footsteps"); AsyncLog::Warn(context, "[footsteps] Hook unavailable; normal game sounds retained."); }
 	return installed;
 }
 bool VolumeSupported() { return g_getVolume && g_setVolume; }

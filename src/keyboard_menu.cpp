@@ -166,6 +166,7 @@ void Answer(const D2RL::PluginContext* context, uint64_t now, bool stayed) {
 }
 }
 
+bool Off() { return !NativeWidgets::SupportsTree() || !NativePointer::Available(); }
 bool Active() { return g_active.load(); }
 bool Engaged() { return g_active.load() && MenuCursorService::Engaged(); }
 bool ArrowRepeat() { return MenuKeys::ArrowRepeat(); }
@@ -207,12 +208,15 @@ void Tick(const D2RL::PluginContext* context) {
 	// A cinematic hides the menu under it: the Videos list must not step while one plays, and the
 	// keys come back when it ends (the user, 2026-11-01).
 	const bool movie = PanelState::MoviePlaying();
-	const bool menu = MenuKeys::Foreground() && NativeWidgets::SupportsTree() && NativePointer::Available()
+	const bool menu = MenuKeys::Foreground() && !Off()
 		&& !KeyboardService::Playing() && !movie;
 	g_active = menu;
 	const auto& open = PanelState::OpenPanels();
 	MenuKeys::KeepNoticeKeys(menu && !KeyboardService::SettingsOpen() && std::ranges::find(open, LoaderNotifications::Panel) != open.end());
 	if (!menu) {
+		// In a game the other keys are answered with those of play (KeyboardService::WatchKeys).
+		if (Off() && MenuKeys::WentDown(KeyboardService::State().ready) && MenuKeys::Foreground() && !KeyboardService::Playing() && !KeyboardService::SettingsOpen() && !movie
+			&& PanelState::Active() != ModalReader::TitlePanel) ScreenReader::Speak(Strings::Current().unavailable, true);
 		MenuKeys::KeepNothing();
 		g_box = 0;
 		g_boxLeft = false;

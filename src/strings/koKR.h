@@ -341,6 +341,8 @@ inline constexpr Table koKR {
 	.glossarySound = "소리: %s",
 	.faultMemory = "모드: 메모리 부족, 멈춤",
 	.faultAction = "모드: 동작 실패, 멈춤",
+	.featuresOff = "모드: 꺼짐, %s",
+	.featureGroups = {"걷기", "전투", "스캐너", "키보드 메뉴 조작", "메뉴 읽기", "소리", "일부 세부 정보"},
 	.doorway = "출입구",
 	.secretDraft = "서늘한 바람이 느껴집니다.",
 	.secretDraftsOn = "비밀 문 바람 켜짐",

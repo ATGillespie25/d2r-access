@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "core_slots.h"
+#include "feature_report.h"
 #include "native_memory.h"
 
 #include <D2RLPlugin/api.h>
@@ -65,6 +66,7 @@ inline void Append(std::string& list, uintptr_t rva) {
 // Both builds matter and neither implies the other: the game decides what the
 // code should be, the loader decides what it patches on top.
 inline void Refuse(const D2RL::PluginContext* context, const char* tag, const char* consequence, const std::string& detail) {
+	FeatureReport::Note(tag);
 	const char* build = D2RL::GetBuildVersion(context);
 	AsyncLog::WarnF(context, "[%s] Unsupported layout on game %s, loader %s; %s.%s", tag, build != nullptr ? build : "unknown", CoreSlots::LoaderVersion(), consequence, detail.c_str());
 }
@@ -73,8 +75,9 @@ inline void Refuse(const D2RL::PluginContext* context, const char* tag, const ch
 // True when every entry still matches. Otherwise the warning names *every*
 // function that changed, not just the first, together with the loader build —
 // the three things a report from an unfamiliar build otherwise costs a debugger
-// session to establish. `tag` is the log prefix ("scan") and `consequence` what
-// the reader stops doing.
+// session to establish. `tag` is the log prefix ("scan"), `consequence` what the
+// reader stops doing. The title screen says the feature the tag stands for, so a
+// new tag needs an entry in feature_report.cpp.
 // `Evidence` is any table entry with `rva`, `size` and `hash` — each reader
 // keeps its own, next to the offsets it guards.
 template <typename Evidence, size_t Count>

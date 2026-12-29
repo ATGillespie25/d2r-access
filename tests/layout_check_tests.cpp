@@ -64,6 +64,7 @@ int main() {
 	Check(!verify() && warnings.size() == 1 && warnings[0].starts_with("[shop] Unsupported layout on game")
 		&& warnings[0].find("the shop is not read. 2 of 2 checks changed at RVA 10, 40.") != std::string::npos,
 		"the warning names what is off and every function that changed");
+	Check(FeatureReport::Noted() == std::vector<std::string>{"shop"}, "and the feature is noted for the title, once however often it is checked");
 
 	// A function that is only called may be one the loader took over with a jump.
 	Fresh();

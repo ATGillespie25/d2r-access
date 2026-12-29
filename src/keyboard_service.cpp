@@ -36,6 +36,7 @@
 #include "native_swap.h"
 #include "native_value_controls.h"
 #include "native_weapon_set.h"
+#include "native_widgets.h"
 #include "order_turn.h"
 #include "panel_state.h"
 #include "play_reach.h"
@@ -287,6 +288,11 @@ void WatchKeys(const Lifecycle& state, uint64_t now) {
 		if (!state.ready || !MenuKeys::Foreground()) continue;
 		auto where = context;
 		where.loading = context.loading || (!context.menu && (!state.level || RadarUi::Inspect(true) == RadarUi::State::Unavailable));
+		if (KeyboardMenu::Off() && KeyBindings::MenuKeyUnanswered(*press.row, context, NativeWidgets::SupportsTree())) {
+			AsyncLog::InfoF(g_context, "[keys] %s went down in a menu, and the keyboard's menus are off", press.row->key.id);
+			ScreenReader::Speak(Strings::Current().unavailable, true);
+			continue;
+		}
 		const auto unplayed = KeyBindings::OutOfPlay(*press.row, where);
 		if (unplayed == KeyBindings::Unplayed::Nothing) continue;
 		const bool loading = unplayed == KeyBindings::Unplayed::Loading;

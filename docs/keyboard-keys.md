@@ -189,6 +189,9 @@ typing we can't see; the line says how long before the key was let go, and how l
 **While an area loads,** which is as long as the loading screen is up, every key of play but End is "unavailable", and is kept from the game, whose H would open its
 help. What the player holds down goes on afterwards: W, S, the arrows.
 
+**With the keyboard's menus switched off** by a check that failed at the start ([what is said then](speech-design.md#7-failure-and-silence)), the menu keys do nothing but
+say "unavailable". Before a game starts that is the arrows, Page Up, Page Down, Home, End and Tab only: a letter may be typed into a box we can't see.
+
 **Before a game starts** the loader reports no key at all, on the main menu for one, so the settings list's keys are taken from the keyboard there the same way, and
 Space, Backspace, Page Up and Page Down are kept from the game while the list is open.
 

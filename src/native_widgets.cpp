@@ -150,6 +150,13 @@ void RunProbe(const D2RL::PluginContext* context, const PendingProbe& probe) {
 
 }
 
+namespace {
+bool Off() {
+	FeatureReport::Note("text");
+	return false;
+}
+}
+
 bool Initialize(const D2RL::PluginContext* context) {
 	if (context == nullptr) {
 		return false;
@@ -159,7 +166,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	const HMODULE exe  = GetModuleHandleW(nullptr);
 	if (core == nullptr || exe == nullptr) {
 		D2RAccess::AsyncLog::Warn(context, "[native] D2RCore.dll not found; native widget access disabled.");
-		return false;
+		return Off();
 	}
 	const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(exe);
 	const auto* nt  = reinterpret_cast<const IMAGE_NT_HEADERS64*>(reinterpret_cast<const uint8_t*>(exe) + dos->e_lfanew);
@@ -173,12 +180,12 @@ bool Initialize(const D2RL::PluginContext* context) {
 	if (!CoreSlots::Resolved(anchors)) {
 		D2RAccess::AsyncLog::WarnF(context, "[native] D2RCore (loader %s) carries no single descriptor for the game pointers (matches: manager %u, findPanel %u, findChild %u, setText %u); native widget access disabled.",
 			build != nullptr ? build : "unknown", anchors[0].hits, anchors[1].hits, anchors[2].hits, anchors[3].hits);
-		return false;
+		return Off();
 	}
 	uintptr_t managerGlobal = 0, findPanel = 0, findChild = 0, setText = 0;
 	if (!Peek(coreBase + anchors[0].slot, managerGlobal) || !Peek(coreBase + anchors[1].slot, findPanel) || !Peek(coreBase + anchors[2].slot, findChild) || !Peek(coreBase + anchors[3].slot, setText)) {
 		D2RAccess::AsyncLog::Warn(context, "[native] D2RCore slots unreadable; native widget access disabled.");
-		return false;
+		return Off();
 	}
 	// Every slot must point into the game executable. A zero means the loader
 	// had not resolved that descriptor yet; anything else means this D2RCore
@@ -187,7 +194,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 		D2RAccess::AsyncLog::WarnF(context, "[native] D2RCore slots (loader %s) do not point into D2R.exe (manager %p, findPanel %p, findChild %p, setText %p); native widget access disabled.",
 			build != nullptr ? build : "unknown",
 			reinterpret_cast<void*>(managerGlobal), reinterpret_cast<void*>(findPanel), reinterpret_cast<void*>(findChild), reinterpret_cast<void*>(setText));
-		return false;
+		return Off();
 	}
 	D2RAccess::AsyncLog::InfoF(context, "[native] D2RCore descriptors (loader %s): manager 0x%llX, findPanel 0x%llX, findChild 0x%llX, setText 0x%llX",
 		build != nullptr ? build : "unknown",
@@ -199,7 +206,10 @@ bool Initialize(const D2RL::PluginContext* context) {
 	// A descriptor has to lead to the game's own function, undetoured, for that function's code
 	// to say anything of what is called and read.
 	const bool own = findPanel - g_exeBase == FindPanelRva && findChild - g_exeBase == FindChildRva && setText - g_exeBase == SetTextRva;
-	if (!own) D2RAccess::AsyncLog::Warn(context, "[text] The loader resolves the widget functions elsewhere; in-game text traversal disabled.");
+	if (!own) {
+		(void)Off();
+		D2RAccess::AsyncLog::Warn(context, "[text] The loader resolves the widget functions elsewhere; in-game text traversal disabled.");
+	}
 	g_supportsTree = own && LayoutCheck::Verify(context, g_exeBase, WidgetLayout::TreeChecks, "text", "menus and in-game text are not read");
 	g_parts = {};
 	const auto part = [&](Part which, const auto& checks, const char* tag, const char* consequence) {

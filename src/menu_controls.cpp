@@ -44,7 +44,11 @@ Choosing g_choosing;
 }
 
 bool Adjust(const D2RL::PluginContext* context, uint64_t now, const Entry& entry, bool up) {
-	if (NativeValueControls::Of(entry.widget) == NativeValueControls::Kind::None) return false;
+	if (NativeValueControls::Of(entry.widget) == NativeValueControls::Kind::None) {
+		if (NativeValueControls::Available() || entry.kind != UiText::Kind::ValueControl) return false;
+		ScreenReader::Speak(Strings::Current().unavailable, true);
+		return true;
+	}
 	if (g_adjusting.widget) return true; // one step at a time
 	const auto value = NativeValueControls::Value(entry.widget);
 	if (!value) {

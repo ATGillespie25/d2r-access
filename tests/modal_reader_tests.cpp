@@ -181,6 +181,14 @@ int main() {
 	ModalReader::SetTitleAnnouncement("loaded. test");
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 1 && speech[0].text == "loaded. test" && !speech[0].interrupt, "the plugin version is queued behind the title announcement, once");
+	ModalReader::Reset(); speech.clear();
+	ModalReader::SetTitleAnnouncement("loaded. test", "Mod: off, scanner");
+	ModalReader::Tick(nullptr);
+	Check(speech.size() == 2 && speech[0].text == "loaded. test" && speech[1].text == "Mod: off, scanner" && !speech[1].interrupt,
+		"what a failed check switched off is queued behind the version");
+	ModalReader::Reset(); speech.clear();
+	ModalReader::Tick(nullptr);
+	Check(speech.empty(), "once in a session");
 	speech.clear();
 	promptShown = true; promptText = "Press \xEE\x80\x93 to Begin";
 	Sleep(300);

@@ -191,10 +191,10 @@ bool Initialize(const D2RL::PluginContext* context, bool hooks) {
 	if (!context || !LayoutCheck::Verify(context, context->exeBase, Checks, "actions", "keyboard walking and fighting are off")) return false;
 	g_base = context->exeBase;
 	g_command = reinterpret_cast<CommandFn>(g_base + CommandRva);
-	g_skills = LayoutCheck::Verify(context, context->exeBase, SkillChecks, "actions", "the selected skill cannot be read");
-	if (LayoutCheck::Verify(context, context->exeBase, StopChecks, "actions", "a stop goes without the game's step out of the walk"))
+	g_skills = LayoutCheck::Verify(context, context->exeBase, SkillChecks, "action-skill", "the selected skill cannot be read");
+	if (LayoutCheck::Verify(context, context->exeBase, StopChecks, "action-stop", "a stop goes without the game's step out of the walk"))
 		g_playerEvent = reinterpret_cast<PlayerEventFn>(g_base + PlayerEventRva);
-	g_lengths = LayoutCheck::Verify(context, context->exeBase, LengthChecks, "actions", "how long a cast takes is not known");
+	g_lengths = LayoutCheck::Verify(context, context->exeBase, LengthChecks, "action-length", "how long a cast takes is not known");
 	if (hooks && context->InstallInlineHook(CommandRva, CommandPrefix, sizeof(CommandPrefix), &Observe, &g_original) && g_original) {
 		g_command = g_original;
 		AsyncLog::Info(context, "[actions] Verified; the game's own commands are logged.");

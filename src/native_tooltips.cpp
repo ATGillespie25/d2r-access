@@ -1,4 +1,5 @@
 #include "native_tooltips.h"
+#include "feature_report.h"
 #include "native_memory.h"
 #include "native_ui.h"
 #include "native_widgets.h"
@@ -27,6 +28,7 @@ Snapshot g_latest;
 uint64_t g_lastCopy = 0;
 std::atomic<uint64_t> g_discardUntil{0};
 void* g_original = nullptr;
+bool g_installed = false;
 
 void DrawTooltip(uintptr_t tooltip) {
 	Capture(tooltip);
@@ -35,13 +37,20 @@ void DrawTooltip(uintptr_t tooltip) {
 }
 
 bool Initialize(const D2RL::PluginContext* context) {
+	g_installed = false;
 	if (!context || !NativeWidgets::Verified(NativeWidgets::Part::Tooltips)) return false;
 	const bool installed = context->InstallInlineHook(DrawTooltipRva, DrawTooltipBytes,
 		static_cast<uint32_t>(sizeof(DrawTooltipBytes)), reinterpret_cast<void*>(&DrawTooltip), &g_original);
 	if (installed) context->LogInfo("[tooltip] Verified native tooltip draw hook installed.");
-	else context->LogWarn("[tooltip] Native tooltip hook unavailable; tooltips are not read.");
+	else {
+		FeatureReport::Note("tooltip");
+		context->LogWarn("[tooltip] Native tooltip hook unavailable; tooltips are not read.");
+	}
+	g_installed = installed;
 	return installed;
 }
+
+bool Available() { return g_installed; }
 
 void Track(uintptr_t panel) {
 	if (g_panel.exchange(panel) != panel) {

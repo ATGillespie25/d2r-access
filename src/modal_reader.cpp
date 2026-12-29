@@ -36,7 +36,6 @@ PassingScreen::Watch g_passing;
 
 // The title screen shows "Press Any Key to Begin" some time after the panel
 // opens, so it is polled for until it appears or the panel changes.
-constexpr std::string_view TitlePanel = "TitleScreenPanel";
 constexpr std::string_view TitlePrompt = "InputPrompt";
 constexpr const char* TitleKeyboardKey = "KeyboardTitleScreenPrompt";
 constexpr std::string_view ControllerGlyph = "\xEE\x80\x93"; // U+E013, stripped by UiText::Clean
@@ -45,6 +44,8 @@ bool g_titleSpoken = false;
 uint64_t g_titlePolled = 0;
 // Said once, queued right behind the title's own announcement (the plugin's version).
 std::string g_titleAnnouncement;
+// What the mod could not switch on, behind that. A phrase of its own, so that a key pressed over the first leaves it waiting.
+std::string g_titleOff;
 
 // A tester: the title took only the keyboard, never the pad. A pad press the
 // title has not answered within this long (a few frames) gets a key press in
@@ -338,7 +339,10 @@ int HoldCountdown(uint64_t heldMs) {
 
 void Reset() { g_lastPanel.clear(); g_titleSpoken = g_selfReadSpoken = false; }
 
-void SetTitleAnnouncement(std::string text) { g_titleAnnouncement = std::move(text); }
+void SetTitleAnnouncement(std::string loaded, std::string off) {
+	g_titleAnnouncement = std::move(loaded);
+	g_titleOff = std::move(off);
+}
 
 bool MenuNews() { return g_menuNews.load(); }
 void SetMenuNews(bool on) { g_menuNews = on; }
@@ -381,6 +385,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (active == TitlePanel && !g_titleAnnouncement.empty()) {
 		AsyncLog::InfoF(context, "[modal] title: plugin announcement \"%s\"", g_titleAnnouncement.c_str());
 		ScreenReader::Tell(std::exchange(g_titleAnnouncement, {}), {"mod"});
+		if (!g_titleOff.empty()) ScreenReader::Tell(std::exchange(g_titleOff, {}), {"mod"});
 	}
 	if (const auto* screen = SelfRead(active)) {
 		PollSelfRead(context, *screen);

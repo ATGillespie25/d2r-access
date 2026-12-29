@@ -190,6 +190,8 @@ The mod speaks when something changes that you may want to react to:
 - Good drops as they land, with their direction: "unique, Ring, right. 3 more". Rare items and better count at first, and
   runes do too.
 - Gold, added up for a moment: "450 gold".
+- At the title screen, once, any part of the mod that a change to the game switched off: "Mod: off, walking, fighting". The keys of
+  that part then answer "unavailable".
 - A boss's life, the low life of your mercenary and friends, quest progress and new exits.
 
 It doesn't name townsfolk, items or places as you walk past, nor the passages of each room. Each of these is a switch in

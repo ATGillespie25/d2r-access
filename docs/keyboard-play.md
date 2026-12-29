@@ -247,7 +247,7 @@ questions; tests since have measured several. Copy the log before the next launc
 **At load the log has to say** `[keyboard] 73 of 73 keys registered`, and
 `Verified.` after each of `[skill-hand]`, `[skill-icons]`, `[values]`,
 `[classes]` and `[rows]`. An `Unsupported layout` line names what is switched
-off.
+off, and `[features]` sums them up; the title screen says it.
 
 | question | the log line |
 |---|---|

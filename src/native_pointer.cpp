@@ -173,6 +173,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 		g_mouseX = 0;
 		g_mouseY = 0;
 		g_origMousePos = nullptr;
+		FeatureReport::Note("menu-mouse");
 		AsyncLog::Warn(context, "[menu-mouse] Native window mouse dispatch/unclamping unavailable; off-window controls stay out of reach.");
 	}
 	if (!LayoutCheck::Verify(context, base, Checks, "skill-grid", "the keyboard's menus and the pad's skill tree are off")) return false;
@@ -190,6 +191,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	AsyncLog::InfoF(context, "[typing] Begin-edit %s.", g_beginEdit ? "verified" : "unavailable");
 	if (!context->InstallInlineHook(CursorUpdateRva, UpdatePrefix, sizeof(UpdatePrefix), reinterpret_cast<void*>(&UpdateCursor), &g_original)) {
 		g_base = 0;
+		FeatureReport::Note("skill-grid");
 		AsyncLog::Warn(context, "[skill-grid] Cursor hook unavailable; the keyboard's menus and the pad's skill tree are off.");
 		return false;
 	}

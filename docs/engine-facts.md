@@ -75,7 +75,7 @@ This table lists the main entry points the mod takes from there; everything else
 
 ### Fingerprints
 
-- `LayoutCheck` hashes whole functions, ignoring call targets, because the loader redirects calls differently at each launch. A mismatch turns off that one reader. There is no other checker; after an update `tools/layout_fingerprints.py` compares every table in `src/` with a fresh code dump. The rules are in [architecture](architecture.md#native-access-and-build-guards).
+- `LayoutCheck` hashes whole functions, ignoring call targets, because the loader redirects calls differently at each launch. A mismatch turns off that one reader. After an update `tools/layout_fingerprints.py` compares every table in `src/` with a fresh code dump. The rules are in [architecture](architecture.md#native-access-and-build-guards).
 - The loader detours some functions we only call; `0x2F5020`, the stat getter, has been one since 1.3.0. Mark those as allowed.
 - Loader 1.4.0 filled several packet handlers with `int3` and runs its own versions, among them `0x12CB50`, `0x12CC30`, `0x12DE30` and `0x12D7E0`. The `loaderCallee` rule accepts these when D2RCore still names the game function they called (log 2026-12-02).
 - Loader 1.4.0 also changed `0x293CC0` (ground items) and `0xD4310` (automap) without moving a field; 1.4.1 moved the stash page routine and changed one call each in `0x234820` and `0x8676E0`. `tools/layout_fingerprints.py` finds such changes (log 2026-12-02, 2026-12-07).

@@ -53,6 +53,8 @@ enum class Act { ClickLeft, ClickRight, TabPrevious, TabNext, MenuPrevious, Menu
 // where the cursor ends up.
 void Tick(const D2RL::PluginContext* context);
 void Reset();
+// The keys above are switched off: a check of the start failed, or the native hooks are off.
+bool Off();
 // True while a menu is up and the keys above are the menu's.
 bool Active();
 // True while the keyboard's cursor has the menu: no pad is connected, or an

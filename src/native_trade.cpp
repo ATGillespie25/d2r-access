@@ -56,6 +56,7 @@ bool InstallCompletionHook(const D2RL::PluginContext* context) {
 	if (!g_base || g_hooked.load()) return g_hooked.load();
 	if (!context->InstallInlineHook(CompletedHandler, CompletedPrefix, sizeof(CompletedPrefix),
 		reinterpret_cast<void*>(&OnCompleted), &g_original)) {
+		FeatureReport::Note("trade");
 		AsyncLog::Warn(context, "[trade] Completion hook unavailable; a finished trade is reported as ended.");
 		return false;
 	}

@@ -341,6 +341,8 @@ inline constexpr Table zhTW {
 	.glossarySound = "聲音：%s",
 	.faultMemory = "模組：記憶體不足，已停止",
 	.faultAction = "模組：操作失敗，已停止",
+	.featuresOff = "模組：已關閉，%s",
+	.featureGroups = {"行走", "戰鬥", "掃描器", "鍵盤選單操作", "選單朗讀", "音效", "部分細節"},
 	.doorway = "門洞",
 	.secretDraft = "你感到一陣涼風。",
 	.secretDraftsOn = "暗門涼風已開啟",

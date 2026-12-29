@@ -290,7 +290,7 @@ bool SayStatTooltip(const D2RL::PluginContext* context, uint64_t now) {
 	if (At().widget && tooltip.widget == At().widget) text = TooltipText::Prose(tooltip.body);
 	AsyncLog::InfoF(context, "[cursor] stat tooltip of %s: \"%s\"%s", EntryOf(At().widget) ? EntryOf(At().widget)->name.c_str() : "nothing",
 		text.c_str(), tooltip.widget && tooltip.widget != At().widget ? " (the tooltip drawn is another's)" : "");
-	ScreenReader::Speak(text.empty() ? std::string(Strings::Current().detailNone) : text, true);
+	ScreenReader::Speak(text.empty() ? std::string(NativeTooltips::Available() ? Strings::Current().detailNone : Strings::Current().unavailable) : text, true);
 	return true;
 }
 
