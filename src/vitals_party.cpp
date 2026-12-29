@@ -41,9 +41,9 @@ MinionReport::Kind PetKind(int type) {
 	return {static_cast<MinionReport::IconType>(shown->iconType), shown->drawHp, shown->name};
 }
 
-std::optional<Radar::Position> From(std::optional<Radar::Position> player, std::optional<Radar::Position> at) {
+std::optional<CollisionWorld::Position> From(std::optional<CollisionWorld::Position> player, std::optional<CollisionWorld::Position> at) {
 	if (!at || !player) return std::nullopt;
-	return Radar::Position{at->x - player->x, at->y - player->y};
+	return CollisionWorld::Position{at->x - player->x, at->y - player->y};
 }
 
 // The friends in the party, whose life the game shows on their portraits.
@@ -68,7 +68,7 @@ void AnnounceParty(const D2RL::PluginContext* context) {
 }
 
 // Where each party member stands, or the area it is in, and its life.
-std::vector<std::string> PartyMembers(uint32_t id, std::optional<Radar::Position> here) {
+std::vector<std::string> PartyMembers(uint32_t id, std::optional<CollisionWorld::Position> here) {
 	constexpr uint32_t PlayerUnit = GroundItemLayout::PlayerType;
 	std::vector<std::string> entries;
 	std::vector<CorpseMemory::Owner> roster;

@@ -6,7 +6,7 @@
 #include "navigation_grid.h"
 #include "play_lifecycle.h"
 #include "play_reach.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 #include <cstdio>
@@ -26,7 +26,7 @@ std::string Format(const char* format, auto... args) {
 // What is around the player right now. Read fresh for every decision: the
 // monsters move, and so has the player.
 struct Scene {
-	Radar::World world;
+	CollisionWorld::World world;
 	Navigation::Grid grid; // the terrain layer: a monster in a doorway is not a wall
 	std::vector<EntityRadar::Entity> entities;
 	bool read = false; // the entities could be read
@@ -62,14 +62,14 @@ void SayRefused(const EntityRadar::Entity& target);
 std::vector<CombatTarget::Candidate> Monsters(const Scene& scene);
 
 // Walking steps to a thing, to any cell within `margin` of it; -1 when none is reached.
-int Steps(const Navigation::Grid& grid, Radar::Position position, int margin);
+int Steps(const Navigation::Grid& grid, CollisionWorld::Position position, int margin);
 // The steps to where the use key can use a thing from.
 int UseSteps(const Navigation::Grid& grid, const EntityRadar::Entity& entity);
 
 // What a thing is called wherever it is spoken of (TargetReadout::Name).
 std::string NameOf(const EntityRadar::Entity& entity);
 // A thing by name, direction and distance (target_readout.h), `detail` right after its name.
-std::string Describe(const EntityRadar::Entity& entity, Radar::Position offset, double distance, const std::string& detail = {});
+std::string Describe(const EntityRadar::Entity& entity, CollisionWorld::Position offset, double distance, const std::string& detail = {});
 // The same from where `world` has the player; `steps` on foot, -1 when no way is known.
-std::string Describe(const Radar::World& world, const EntityRadar::Entity& entity, int steps);
+std::string Describe(const CollisionWorld::World& world, const EntityRadar::Entity& entity, int steps);
 }

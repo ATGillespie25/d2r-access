@@ -41,14 +41,14 @@ std::string CString(uintptr_t address, size_t maxBytes) {
 	}
 	return {}; // unterminated within the bound: not a name
 }
-bool DynamicPosition(uintptr_t unit, uintptr_t room, Radar::Position& position) {
+bool DynamicPosition(uintptr_t unit, uintptr_t room, CollisionWorld::Position& position) {
 	uintptr_t path = 0, pathRoom = 0;
 	std::array<uint32_t, 2> packed{};
 	if (!Peek(unit + UnitPath, path) || !path || !Peek(path + PathRoom, pathRoom) || pathRoom != room || !Peek(path, packed)) return false;
 	position = {packed[0] / PositionScale, packed[1] / PositionScale};
 	return true;
 }
-bool StaticPosition(uintptr_t unit, uintptr_t room, Radar::Position& position) {
+bool StaticPosition(uintptr_t unit, uintptr_t room, CollisionWorld::Position& position) {
 	uintptr_t path = 0, pathRoom = 0;
 	int x = 0, y = 0;
 	if (!Peek(unit + UnitPath, path) || !path || !Peek(path, pathRoom) || pathRoom != room

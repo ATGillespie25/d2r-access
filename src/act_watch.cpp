@@ -44,7 +44,7 @@ struct Order {
 	uint32_t code = 0; // an item's
 	int gold = -1;     // the player's, before
 	bool jumped = false;
-	Radar::Position from; // of a hop, and what is said when it moved the player nowhere
+	CollisionWorld::Position from; // of a hop, and what is said when it moved the player nowhere
 	std::string still;
 	bool cast = false; // at the thing from afar, not a use of it
 	uint64_t taken = 0; // NativeActions::Skills, as the order was given
@@ -186,7 +186,7 @@ void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now, boo
 	g_watch.Start(ActOutcome::KindOf(entity), now);
 }
 
-void StartHop(const Play::Lifecycle& state, std::string name, std::string still, Radar::Position from, uint64_t now) {
+void StartHop(const Play::Lifecycle& state, std::string name, std::string still, CollisionWorld::Position from, uint64_t now) {
 	if (OwesHop()) {
 		if (Play::Distance(from, g_order.from) < TeleportAim::MinHop) {
 			g_order.entity.name = std::move(name);

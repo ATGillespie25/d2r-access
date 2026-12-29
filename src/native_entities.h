@@ -59,8 +59,8 @@ struct UsableCorpses {
 	bool skillReady = false; // the rattle and the count: a class whose corpse skill can take one now
 	uint32_t playerId = 0;
 	uint64_t readMs = 0; // when, as GetTickCount64 counts: a failed read leaves the last one
-	Radar::Position player;
-	std::vector<Radar::Position> corpses;
+	CollisionWorld::Position player;
+	std::vector<CollisionWorld::Position> corpses;
 	std::vector<uint32_t> ids; // the unit id of each of `corpses`
 };
 UsableCorpses LastUsableCorpses();

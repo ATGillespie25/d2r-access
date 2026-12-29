@@ -7,7 +7,7 @@ namespace {
 constexpr uint32_t MonsterUnit = 1; // the game's unit type, as NativeHover::Target holds it
 }
 
-std::optional<Lock> Tracker::Update(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+std::optional<Lock> Tracker::Update(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
 	std::optional<Aim> aim, uint64_t nowMs, const Settings& settings) {
 	const EntityRadar::Entity* target = nullptr;
 	if (aim && aim->type == MonsterUnit) {

@@ -2,7 +2,7 @@
 
 #include "entity_radar.h"
 #include "play_lifecycle.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -15,7 +15,7 @@ namespace D2RAccess::WayIn {
 void Register(const D2RL::PluginContext* context);
 void Reset();
 // A look at the player's place, a few times a second in play; `world` is read afresh.
-void Note(const Play::Lifecycle& state, const Radar::World& world, uint64_t now);
+void Note(const Play::Lifecycle& state, const CollisionWorld::World& world, uint64_t now);
 
 struct Back {
 	EntityRadar::Entity target; // always a place to walk to, though nothing was found there

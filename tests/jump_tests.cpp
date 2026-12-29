@@ -11,12 +11,12 @@ using EntityRadar::Category;
 using Thing = EntityRadar::Kind;
 
 namespace {
-Entity Make(uint32_t id, const char* name, Thing kind = Thing::Enemy, Radar::Position at = {}) {
+Entity Make(uint32_t id, const char* name, Thing kind = Thing::Enemy, CollisionWorld::Position at = {}) {
 	Entity entity;
 	entity.id = id;
 	entity.kind = kind;
 	entity.name = name;
-	entity.position = at.x || at.y ? at : Radar::Position{id * 100.0, 0};
+	entity.position = at.x || at.y ? at : CollisionWorld::Position{id * 100.0, 0};
 	entity.unit = 1;
 	if (kind == Thing::Item) entity.category = Category::Item;
 	return entity;
@@ -254,7 +254,7 @@ void WhereToExplore() {
 
 void Seals() {
 	const auto& strings = Strings::For(Strings::Language::enUS);
-	const auto seal = [](uint8_t number, Radar::Position at) {
+	const auto seal = [](uint8_t number, CollisionWorld::Position at) {
 		auto entity = Make(100u + number, "", Thing::Object, at);
 		entity.name = "Seal " + std::to_string(number);
 		entity.category = Category::Quest;

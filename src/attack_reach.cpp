@@ -38,7 +38,7 @@ int MeleeRange(const Loadout& loadout, std::optional<uint32_t> playerClass) {
 	return std::max(0, loadout.rangeAdder) + (playerClass == WarlockClass ? WarlockMeleeBonus : 0);
 }
 
-std::optional<Target> Nearest(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+std::optional<Target> Nearest(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
 	const Contact& contact, int extra) {
 	std::optional<Target> nearest;
 	for (const auto& entity : entities) {
@@ -53,7 +53,7 @@ std::optional<Target> Nearest(const Radar::World& world, const std::vector<Entit
 	}
 	return nearest;
 }
-std::optional<Target> Tracker::Update(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+std::optional<Target> Tracker::Update(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
 	const Contact& contact) {
 	const auto inside = Nearest(world, entities, contact);
 	if (inside) {

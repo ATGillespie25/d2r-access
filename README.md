@@ -443,7 +443,7 @@ python tools\gen_places.py --hd-root <scratch>
 - `src/` — the plugin: `plugin.cpp` (SDK entry points, wiring only), `screen_reader` (PRISM sink),
   `ui_message_monitor` (UI bus listener), `window_announcer` (window titles), `focus_tracker` (front-end focus: indicator matching, labels, values),
   `speech_strings` (all spoken phrases), `native_memory`/`native_ui` (guarded native snapshots),
-  `native_world` (collision snapshots), `radar.h`/`radar_grid` (the copied collision and its queries), `generated/` (catalog headers).
+  `native_world` (collision snapshots), `collision_world` (the copied collision and its queries), `generated/` (catalog headers).
 - `data/` — descriptions and cinematic narration per language.
 - `tests/` — reading policy, native memory/tree fixtures and gameplay-service integration.
 - `tools/` — CASC extractor, layout indexer and generators, computer-use tools.

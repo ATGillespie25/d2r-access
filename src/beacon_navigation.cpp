@@ -6,7 +6,7 @@
 
 namespace D2RAccess::BeaconNavigation {
 namespace {
-bool ReachableNow(const Navigation::Grid& grid, Radar::Position position, int margin) {
+bool ReachableNow(const Navigation::Grid& grid, CollisionWorld::Position position, int margin) {
 	const int x = static_cast<int>(std::lround(position.x)), y = static_cast<int>(std::lround(position.y));
 	// Targets occupy their own cells; any cell within the margin reaches them.
 	for (int dy = -margin; dy <= margin; ++dy)
@@ -18,7 +18,7 @@ bool ReachableNow(const Navigation::Grid& grid, Radar::Position position, int ma
 }
 }
 
-Guidance Prepare(Radar::World world, Radar::Position target, const RoomGraph::Graph* graph,
+Guidance Prepare(CollisionWorld::World world, CollisionWorld::Position target, const RoomGraph::Graph* graph,
 	const std::vector<NativeRooms::Room>* visited, int margin, const Navigation::Grid* built) {
 	Guidance result;
 	result.target = target;
@@ -43,7 +43,7 @@ Guidance Prepare(Radar::World world, Radar::Position target, const RoomGraph::Gr
 	// The route's own layer: monsters in a doorway must not break the room route mid-fight.
 	// A restricted world is not the one the caller's grid was built from.
 	Navigation::Grid own;
-	if (!built || visited) own = Navigation::Build(result.world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+	if (!built || visited) own = Navigation::Build(result.world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 	const auto& grid = built && !visited ? *built : own;
 	if (ReachableNow(grid, target, margin)) return result;
 	const auto goal = RoomGraph::ChooseSubGoal(*graph, grid, from, to);

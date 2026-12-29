@@ -14,7 +14,7 @@ using Play::Distance;
 using Play::Lifecycle;
 using Play::Look;
 using Play::Scene;
-using Radar::Position;
+using CollisionWorld::Position;
 
 const D2RL::PluginContext* g_context = nullptr;
 
@@ -76,7 +76,7 @@ Entity Target(const Arrival& arrival) {
 }
 }
 
-void Note(const Lifecycle& state, const Radar::World& world, uint64_t now) {
+void Note(const Lifecycle& state, const CollisionWorld::World& world, uint64_t now) {
 	if (world.level != state.level) return;
 	if (g_came.session != state.session || g_came.level != state.level) {
 		g_came = {state.session, state.level, {world.player}};

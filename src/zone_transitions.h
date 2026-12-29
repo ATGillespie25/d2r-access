@@ -5,7 +5,7 @@
 #include "native_level_exits.h"
 #include "passages.h"
 #include "play_reach.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <functional>
 #include <vector>
@@ -14,25 +14,25 @@ namespace D2RAccess::ZoneTransitions {
 // Passable crossings from this level into a different loaded level, within
 // `radius` of the player: one per level, the nearest, or for a level in `toward` the one on the
 // shortest way to its point (a pass-through's gate, PassThrough::Toward).
-std::vector<Radar::LevelExit> Find(const Radar::World& world, const NativeLevelExits::Layout& layout,
-	double radius = GroundItems::AudibleRadius, const std::vector<Radar::LevelExit>& toward = {});
+std::vector<CollisionWorld::LevelExit> Find(const CollisionWorld::World& world, const NativeLevelExits::Layout& layout,
+	double radius = GroundItems::AudibleRadius, const std::vector<CollisionWorld::LevelExit>& toward = {});
 // A crossing that ends a corridor, moved to the corridor's other end: the mouth
 // a player coming from this area walks into. Unchanged elsewhere, and for one who has come within `AtMouth` of it.
 // Farther than a walk counts as there, so that none ends at the mouth: the border is the corridor's length away.
 inline constexpr double AtMouth = 2 * Play::UseReach;
-Radar::Position MouthOf(const Passages::Reading& reading, Radar::Position crossing, Radar::Position player);
-Radar::Position CorridorMouth(const Radar::World& world, Radar::Position crossing);
+CollisionWorld::Position MouthOf(const Passages::Reading& reading, CollisionWorld::Position crossing, CollisionWorld::Position player);
+CollisionWorld::Position CorridorMouth(const CollisionWorld::World& world, CollisionWorld::Position crossing);
 // A shut door stands at the crossing: the door is the way in, whatever corridor leads to it.
-bool DoorAt(const Radar::World& world, Radar::Position crossing);
+bool DoorAt(const CollisionWorld::World& world, CollisionWorld::Position crossing);
 // An exit that names a neighbouring level: it may be walked across somewhere
 // along the shared border rather than at the point that names it.
 bool Crosses(const EntityRadar::Entity& entity);
 // Moves such an exit to its crossing among `crossings`, when there is one; the
 // identity stays, so it is still the same place. docs/level-exits.md#area-borders
-bool MoveToCrossing(EntityRadar::Entity& entity, const std::vector<Radar::LevelExit>& crossings);
+bool MoveToCrossing(EntityRadar::Entity& entity, const std::vector<CollisionWorld::LevelExit>& crossings);
 // The entities `found` keeps, a border also judged at its crossing among
 // `crossings`; each kept entity keeps its own position. docs/level-exits.md#area-borders
 using Filter = std::function<std::vector<EntityRadar::Entity>(const std::vector<EntityRadar::Entity>&)>;
 std::vector<EntityRadar::Entity> FoundAtCrossings(const std::vector<EntityRadar::Entity>& entities,
-	const std::vector<Radar::LevelExit>& crossings, const Filter& found);
+	const std::vector<CollisionWorld::LevelExit>& crossings, const Filter& found);
 }

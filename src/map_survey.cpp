@@ -57,14 +57,14 @@ int Round(double value) { return static_cast<int>(std::lround(value)); }
 // last known cell is outside the grid, or inside it but still unknown, has not
 // been shown to be gone -- it is simply out of view. So is one further from
 // the player than `within`, where the game may hold the map but not the thing.
-bool Observed(const Navigation::Grid& grid, Radar::Position position, double within) {
+bool Observed(const Navigation::Grid& grid, CollisionWorld::Position position, double within) {
 	const double dx = position.x - grid.playerX, dy = position.y - grid.playerY;
 	if (dx * dx + dy * dy > within * within) return false;
 	const Navigation::Cell* cell = grid.At(Round(position.x), Round(position.y));
-	return cell != nullptr && cell->body != Radar::State::Unknown;
+	return cell != nullptr && cell->body != CollisionWorld::State::Unknown;
 }
 
-double StraightLine(Radar::Position from, Radar::Position to) {
+double StraightLine(CollisionWorld::Position from, CollisionWorld::Position to) {
 	const double dx = to.x - from.x, dy = to.y - from.y;
 	return std::sqrt(dx * dx + dy * dy);
 }
@@ -72,7 +72,7 @@ double StraightLine(Radar::Position from, Radar::Position to) {
 // Steps to the entity's own cell, or to the closest walkable cell touching it:
 // a monster or a chest stands ON a blocked cell, so its own cell often has no
 // route while the tile beside it does.
-int StepsTo(const Navigation::Grid& grid, Radar::Position position) {
+int StepsTo(const Navigation::Grid& grid, CollisionWorld::Position position) {
 	const int x = Round(position.x), y = Round(position.y);
 	int best = -1;
 	for (int dy = -1; dy <= 1; ++dy) {
@@ -269,7 +269,7 @@ void Memory::Clear() {
 	m_level = 0;
 }
 
-std::vector<Landmark> Survey(const Radar::World& world, const Navigation::Grid& grid,
+std::vector<Landmark> Survey(const CollisionWorld::World& world, const Navigation::Grid& grid,
 	const std::vector<EntityRadar::Entity>& entities, bool fullAssistance) {
 	std::vector<Landmark> result;
 	result.reserve(entities.size());
@@ -279,7 +279,7 @@ std::vector<Landmark> Survey(const Radar::World& world, const Navigation::Grid& 
 		landmark.steps        = fullAssistance ? StepsTo(grid, entity.position) : -1;
 		landmark.reachable    = landmark.steps >= 0;
 		// From where the player stands, not the collision cell, which drops up to a subtile on each axis.
-		const Radar::Position player{world.player.x + world.subtileFraction.x, world.player.y + world.subtileFraction.y};
+		const CollisionWorld::Position player{world.player.x + world.subtileFraction.x, world.player.y + world.subtileFraction.y};
 		landmark.offset       = {entity.position.x - player.x, entity.position.y - player.y};
 		// To a room's near edge: walking into it is getting there.
 		landmark.straightLine = std::hypot(std::max(std::abs(landmark.offset.x) - entity.halfSize.x, 0.0),
@@ -299,15 +299,15 @@ void Sort(std::vector<Landmark>& landmarks) {
 	});
 }
 
-bool KnownLine(const Radar::World& world, Radar::Position target, double distance) {
+bool KnownLine(const CollisionWorld::World& world, CollisionWorld::Position target, double distance) {
 	constexpr double SampleStep = 0.5; // match LineOfSight's half-subtile trace
 	for (double depth = 0; depth <= distance; depth += SampleStep) {
 		const double share = distance > 0 ? depth / distance : 0;
 		const int x = Round(world.player.x + (target.x - world.player.x) * share);
 		const int y = Round(world.player.y + (target.y - world.player.y) * share);
-		if (world.Cell(x, y, Radar::Layer::Terrain) == Radar::State::Unknown) return false;
+		if (world.Cell(x, y, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Unknown) return false;
 	}
-	return world.Cell(Round(target.x), Round(target.y), Radar::Layer::Terrain) != Radar::State::Unknown;
+	return world.Cell(Round(target.x), Round(target.y), CollisionWorld::Layer::Terrain) != CollisionWorld::State::Unknown;
 }
 
 Scene Split(std::vector<EntityRadar::Entity> entities) {
@@ -323,13 +323,13 @@ Scene Split(std::vector<EntityRadar::Entity> entities) {
 	return scene;
 }
 
-bool InView(const Radar::World& world, const EntityRadar::Entity& entity, double range) {
+bool InView(const CollisionWorld::World& world, const EntityRadar::Entity& entity, double range) {
 	const double distance = StraightLine(world.player, entity.position);
 	return std::isfinite(distance) && distance <= range && KnownLine(world, entity.position, distance)
 		&& EntityRadar::LineOfSight(world, world.player, entity);
 }
 
-std::vector<EntityRadar::Entity> Discoverable(const Radar::World& world,
+std::vector<EntityRadar::Entity> Discoverable(const CollisionWorld::World& world,
 	const std::vector<EntityRadar::Entity>& entities, double range) {
 	std::vector<EntityRadar::Entity> result;
 	for (const auto& entity : entities)
@@ -351,7 +351,7 @@ bool Fixed(const EntityRadar::Entity& entity) {
 // from afar to a sighted player as the tower itself.
 constexpr double ExitSightFactor = 2;
 
-std::vector<EntityRadar::Entity> Charted(const Radar::World& world,
+std::vector<EntityRadar::Entity> Charted(const CollisionWorld::World& world,
 	const std::vector<EntityRadar::Entity>& entities, const std::vector<NativeRooms::Room>& charted) {
 	std::vector<EntityRadar::Entity> result;
 	const double range = EntityRadar::Settings{}.range;
@@ -415,9 +415,9 @@ std::vector<Landmark> OfCategory(const std::vector<Landmark>& landmarks, EntityR
 
 std::vector<Landmark> SpreadByDirection(const std::vector<Landmark>& landmarks) {
 	std::vector<int> sectors, rank;
-	std::array<int, Radar::ScreenSectors> counts{};
+	std::array<int, CollisionWorld::ScreenSectors> counts{};
 	for (const Landmark& landmark : landmarks) {
-		sectors.push_back(Radar::ScreenSector(landmark.offset));
+		sectors.push_back(CollisionWorld::ScreenSector(landmark.offset));
 		rank.push_back(counts[static_cast<size_t>(sectors.back())]++);
 	}
 	std::vector<Landmark> result;

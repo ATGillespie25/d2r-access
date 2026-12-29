@@ -19,8 +19,8 @@ namespace {
 // Fixture rooms are measured in subtiles: two side by side.
 const std::vector<NativeRooms::Room> levelRooms{{0, 0, 50, 50, 1}, {50, 0, 50, 50, 2}};
 std::vector<NativeLevelAreas::Area> actAreas; // the act's built areas; none when unreadable
-std::vector<Radar::Position> cutOffAt;        // what the walks' map shows cut off
-std::optional<Radar::Position> loadedCrossing; // the crossing on the loaded floor
+std::vector<CollisionWorld::Position> cutOffAt;        // what the walks' map shows cut off
+std::optional<CollisionWorld::Position> loadedCrossing; // the crossing on the loaded floor
 }
 
 namespace D2RAccess::LevelMemory {
@@ -28,10 +28,10 @@ const RoomGraph::Graph* Rooms(const Lifecycle&) {
 	static const auto graph = RoomGraph::Build(levelRooms);
 	return &graph;
 }
-std::vector<bool> CutOff(const Radar::World&, const std::vector<const EntityRadar::Entity*>& things) {
+std::vector<bool> CutOff(const CollisionWorld::World&, const std::vector<const EntityRadar::Entity*>& things) {
 	std::vector<bool> cut;
 	for (const auto* thing : things)
-		cut.push_back(std::any_of(cutOffAt.begin(), cutOffAt.end(), [&](Radar::Position at) { return at.x == thing->position.x && at.y == thing->position.y; }));
+		cut.push_back(std::any_of(cutOffAt.begin(), cutOffAt.end(), [&](CollisionWorld::Position at) { return at.x == thing->position.x && at.y == thing->position.y; }));
 	return cut;
 }
 }
@@ -39,7 +39,7 @@ namespace D2RAccess::NativeWorld { uintptr_t PlayerRoom() noexcept { return 0; }
 namespace D2RAccess::NativeRooms {
 Bounds Subtiles(const Room& room) { return {room.tileX, room.tileY, room.tileX + room.tileWidth, room.tileY + room.tileHeight}; }
 bool Contains(const Bounds& bounds, int x, int y) { return x >= bounds.minX && x < bounds.maxX && y >= bounds.minY && y < bounds.maxY; }
-size_t Containing(const std::vector<Room>& rooms, Radar::Position subtile) {
+size_t Containing(const std::vector<Room>& rooms, CollisionWorld::Position subtile) {
 	for (size_t i = 0; i < rooms.size(); ++i)
 		if (Contains(Subtiles(rooms[i]), static_cast<int>(subtile.x), static_cast<int>(subtile.y))) return i;
 	return None;
@@ -50,11 +50,11 @@ bool Read(uintptr_t, std::vector<Area>& output) { output = actAreas; return !act
 }
 namespace D2RAccess::NativeEntities { bool ReadLayout(uint32_t, bool, NativeLevelExits::Layout&) { return true; } }
 namespace D2RAccess::ZoneTransitions {
-std::vector<Radar::LevelExit> Find(const Radar::World&, const NativeLevelExits::Layout&, double, const std::vector<Radar::LevelExit>&) {
-	return loadedCrossing ? std::vector<Radar::LevelExit>{{*loadedCrossing, 51}} : std::vector<Radar::LevelExit>{};
+std::vector<CollisionWorld::LevelExit> Find(const CollisionWorld::World&, const NativeLevelExits::Layout&, double, const std::vector<CollisionWorld::LevelExit>&) {
+	return loadedCrossing ? std::vector<CollisionWorld::LevelExit>{{*loadedCrossing, 51}} : std::vector<CollisionWorld::LevelExit>{};
 }
 bool Crosses(const EntityRadar::Entity& entity) { return entity.destinationLevel != 0; }
-bool MoveToCrossing(EntityRadar::Entity& entity, const std::vector<Radar::LevelExit>& crossings) {
+bool MoveToCrossing(EntityRadar::Entity& entity, const std::vector<CollisionWorld::LevelExit>& crossings) {
 	if (crossings.empty()) return false;
 	entity.position = crossings.front().position;
 	return true;
@@ -62,7 +62,7 @@ bool MoveToCrossing(EntityRadar::Entity& entity, const std::vector<Radar::LevelE
 }
 
 int main() {
-	Radar::World here;
+	CollisionWorld::World here;
 	here.player = {10, 10};
 	const auto border = [](uint32_t to) {
 		EntityRadar::Entity entity{.id = to, .kind = EntityRadar::Kind::Exit, .position = {50, 0}, .name = "border"};
@@ -75,7 +75,7 @@ int main() {
 
 	// A border with three openings seen: a walk goes to the nearest that can be got to.
 	CrossingMemory::Note(1, 50, {{{20, 10}, 51}, {{60, 10}, 51}, {{90, 10}, 51}});
-	const auto opening = [&](std::vector<Radar::Position> cut) {
+	const auto opening = [&](std::vector<CollisionWorld::Position> cut) {
 		cutOffAt = std::move(cut);
 		auto entity = border(51);
 		Check(!BorderCrossing::Place(42, 1, 50, here, entity), "a border with an opening is walked to there");

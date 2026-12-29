@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -8,7 +8,7 @@
 namespace D2RAccess::SummonTarget {
 struct Target {
 	uint32_t id;
-	Radar::Position position;
+	CollisionWorld::Position position;
 	std::string name;
 };
 

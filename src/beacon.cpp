@@ -30,7 +30,7 @@ struct Field {
 	size_t Index(int cx, int cy) const { return static_cast<size_t>(cy-y)*width + (cx-x); }
 };
 
-Field Copy(const Radar::World& world, int left, int top, int width, int height, Radar::Layer layer, const std::vector<Held>& held) {
+Field Copy(const CollisionWorld::World& world, int left, int top, int width, int height, CollisionWorld::Layer layer, const std::vector<Held>& held) {
 	const size_t cells = static_cast<size_t>(width) * height;
 	Field field{left, top, width, height, std::vector<uint8_t>(cells, 0), std::vector<uint8_t>(cells, 0)};
 	for (const auto& room : world.rooms) {
@@ -45,7 +45,7 @@ Field Copy(const Radar::World& world, int left, int top, int width, int height, 
 				field.covered[index] = 1;
 				const uint16_t raw = room.cells[source];
 				if (raw & Blank) continue; // unknown: never routed through, never a wall
-				const auto flags = layer == Radar::Layer::Terrain ? Radar::TerrainCollisionFlags(raw) : raw;
+				const auto flags = layer == CollisionWorld::Layer::Terrain ? CollisionWorld::TerrainCollisionFlags(raw) : raw;
 				field.open[index] = (flags & world.walkingMask) ? Shut : Free;
 			}
 		}
@@ -59,7 +59,7 @@ Field Copy(const Radar::World& world, int left, int top, int width, int height, 
 				if (!cell) continue;
 				for (int dy = -1; dy <= 1 && cell; ++dy) {
 					for (int dx = -1; dx <= 1; ++dx) {
-						if (!Radar::InBody(world.bodyPattern, dx, dy)) continue;
+						if (!CollisionWorld::InBody(world.bodyPattern, dx, dy)) continue;
 						const int nx = x+dx, ny = y+dy;
 						// Outside the box the body cannot be proved to fit.
 						if (nx < 0 || ny < 0 || nx >= width || ny >= height || !raw[static_cast<size_t>(ny)*width + nx]) {
@@ -74,12 +74,12 @@ Field Copy(const Radar::World& world, int left, int top, int width, int height, 
 	for (const auto at : held)
 		for (int dy = -1; dy <= 1; ++dy)
 			for (int dx = -1; dx <= 1; ++dx)
-				if (((!dx && !dy) || Radar::InBody(world.bodyPattern, dx, dy)) && field.Inside(at.x+dx, at.y+dy))
+				if (((!dx && !dy) || CollisionWorld::InBody(world.bodyPattern, dx, dy)) && field.Inside(at.x+dx, at.y+dy))
 					if (auto& cell = field.open[field.Index(at.x+dx, at.y+dy)]; cell == Free) cell = Taken;
 	return field;
 }
 
-Route Search(const Radar::World& world, Position target, const Settings& settings, int radius) {
+Route Search(const CollisionWorld::World& world, Position target, const Settings& settings, int radius) {
 	Route route;
 	const int startX = Cell(world.player.x), startY = Cell(world.player.y);
 	const int side = 2*radius + 1;
@@ -131,7 +131,7 @@ Route Search(const Radar::World& world, Position target, const Settings& setting
 			if (!field.Inside(nx, ny)) continue;
 			const size_t next = field.Index(nx, ny);
 			if (parent[next] >= 0 || !field.open[next]) continue;
-			if (settings.layer == Radar::Layer::Movement && step.x && step.y
+			if (settings.layer == CollisionWorld::Layer::Movement && step.x && step.y
 				&& !field.open[field.Index(nx, y)] && !field.open[field.Index(x, ny)]) continue;
 			if (!cost.empty()) {
 				const int32_t along = cost[index] + 1;
@@ -172,7 +172,7 @@ Route Search(const Radar::World& world, Position target, const Settings& setting
 }
 }
 
-Route FindRoute(const Radar::World& world, Position target, const Settings& settings) {
+Route FindRoute(const CollisionWorld::World& world, Position target, const Settings& settings) {
 	const Position straight{target.x - world.player.x, target.y - world.player.y};
 	const int radius = static_cast<int>(std::clamp(std::ceil(Length(straight)) + settings.lookAhead,
 		static_cast<double>(MinRadius), settings.searchRadius));
@@ -184,12 +184,12 @@ Route FindRoute(const Radar::World& world, Position target, const Settings& sett
 
 namespace {
 // Where the player stands, with the fraction of a subtile the collision cell drops.
-Position Exact(const Radar::World& world) {
+Position Exact(const CollisionWorld::World& world) {
 	return {world.player.x + world.subtileFraction.x, world.player.y + world.subtileFraction.y};
 }
 }
 
-bool Reaches(const Radar::World& world, const Route& route, Position target, const Settings& settings) {
+bool Reaches(const CollisionWorld::World& world, const Route& route, Position target, const Settings& settings) {
 	const auto player = Exact(world);
 	if (Length({target.x - player.x, target.y - player.y}) <= settings.arrivalDistance) return true;
 	if (!route.known || route.path.empty()) return false;

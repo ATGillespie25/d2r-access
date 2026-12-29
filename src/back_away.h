@@ -2,7 +2,7 @@
 
 #include "native_rooms.h"
 #include "navigation_grid.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,7 +13,7 @@
 // Pure logic over the collision World and the grid a look already builds, so it is unit-tested, by whole
 // chases too, without the game. steer_service.h walks it and speaks. docs/back-away.md
 namespace D2RAccess::BackAway {
-using Radar::Position;
+using CollisionWorld::Position;
 
 // Something to get away from.
 struct Foe {
@@ -43,7 +43,7 @@ struct Settings {
 };
 
 struct Ground {
-	const Radar::World& world;
+	const CollisionWorld::World& world;
 	const Navigation::Grid& grid;                     // its terrain layer: what stands on the floor is no wall
 	const std::vector<NativeRooms::Room>* rooms = nullptr; // this level's: ground outside them is another area's
 };

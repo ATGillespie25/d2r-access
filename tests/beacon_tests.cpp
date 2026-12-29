@@ -8,10 +8,10 @@
 #include <vector>
 
 using namespace D2RAccess;
-using Radar::Layer;
-using Radar::Position;
-using Radar::State;
-using Radar::World;
+using CollisionWorld::Layer;
+using CollisionWorld::Position;
+using CollisionWorld::State;
+using CollisionWorld::World;
 
 namespace {
 // One resident room, large enough that nothing below is decided by the edge of
@@ -22,7 +22,7 @@ namespace {
 constexpr int Size = 240;
 constexpr uint16_t PlayerPath = 0x1C09; // observed native player walking mask
 constexpr uint16_t Wall = 1;            // a walking-mask bit: real collision
-constexpr uint16_t Blank = 0x20;        // native unknown subtile, as radar_grid.cpp reads it
+constexpr uint16_t Blank = 0x20;        // native unknown subtile, as collision_world.cpp reads it
 const double Sqrt2 = std::numbers::sqrt2;
 constexpr double Diagonal = std::numbers::sqrt2 / 2;
 const Beacon::Settings Default{};

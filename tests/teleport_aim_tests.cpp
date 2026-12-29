@@ -11,7 +11,7 @@ constexpr int Size = 120;
 constexpr uint16_t PlayerPath = 0x1C09, Wall = 1;
 
 struct Map {
-	Radar::World world;
+	CollisionWorld::World world;
 	Map() {
 		world.player = {10, 60};
 		world.walkingMask = PlayerPath;
@@ -22,7 +22,7 @@ struct Map {
 	void Column(int x) { for (int y = 0; y < Size; ++y) Put(x, y); }
 };
 
-double From(const Radar::World& world, Radar::Position aim) { return std::hypot(aim.x - world.player.x, aim.y - world.player.y); }
+double From(const CollisionWorld::World& world, CollisionWorld::Position aim) { return std::hypot(aim.x - world.player.x, aim.y - world.player.y); }
 
 void Reach() {
 	Map map;
@@ -55,7 +55,7 @@ void OverWalls() {
 void AroundWater() {
 	Map map;
 	for (int x = 14; x <= 70; ++x) for (int y = 50; y <= 70; ++y) map.Put(x, y);
-	const Radar::Position target{110, 60};
+	const CollisionWorld::Position target{110, 60};
 	auto hop = Toward(map.world, target);
 	Check(hop.outcome == Outcome::Aim, "water across the line still gives an aim");
 	Check(From(map.world, hop.aim) > 40, "a long hop past the water's side, not a step along the bank");

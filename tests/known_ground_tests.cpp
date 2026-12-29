@@ -12,7 +12,7 @@ using KnownGround::Ids;
 using KnownGround::Verdict;
 using LevelRoute::Ground;
 using LevelRoute::Reach;
-using Radar::Position;
+using CollisionWorld::Position;
 
 namespace {
 constexpr uint16_t Wall = 0x0001;

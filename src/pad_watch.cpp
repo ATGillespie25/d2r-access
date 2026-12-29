@@ -17,7 +17,7 @@ namespace D2RAccess::PadWatch {
 namespace {
 using Play::Distance;
 using Play::Lifecycle;
-using Radar::Position;
+using CollisionWorld::Position;
 
 const D2RL::PluginContext* g_context = nullptr;
 

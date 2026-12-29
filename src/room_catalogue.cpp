@@ -8,7 +8,7 @@
 namespace D2RAccess::RoomCatalogue {
 namespace {
 
-Radar::Position Centre(const NativeRooms::Room& room) {
+CollisionWorld::Position Centre(const NativeRooms::Room& room) {
 	const auto bounds = NativeRooms::Subtiles(room);
 	return {static_cast<double>(bounds.minX + bounds.maxX - 1) / 2,
 		static_cast<double>(bounds.minY + bounds.maxY - 1) / 2};
@@ -41,7 +41,7 @@ void Registry::Stash() {
 	m_remembered.push_back({m_key, std::move(explored)});
 }
 
-void Registry::Observe(int level, uint32_t mapSeed, const std::vector<NativeRooms::Room>& rooms, Radar::Position player) {
+void Registry::Observe(int level, uint32_t mapSeed, const std::vector<NativeRooms::Room>& rooms, CollisionWorld::Position player) {
 	const Key key{level, mapSeed, rooms.empty() ? 0 : Layout(rooms)};
 	if (key != m_key) {
 		// Put the level being left where it can be found again, then take back

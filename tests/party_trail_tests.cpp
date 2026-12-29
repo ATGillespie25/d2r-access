@@ -7,7 +7,7 @@ using namespace LevelFixture;
 using KnownGround::Ids;
 using PartyTrail::Ledger;
 using PartyTrail::Sample;
-using Radar::Position;
+using CollisionWorld::Position;
 
 namespace {
 constexpr uint32_t Me = 1, Raine = 2, Bran = 3;

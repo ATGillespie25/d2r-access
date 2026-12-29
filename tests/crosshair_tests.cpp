@@ -6,8 +6,8 @@ using namespace Crosshair;
 namespace {
 constexpr int Size = 60;
 constexpr uint32_t Monster = 1, Object = 2;
-Radar::World World() {
-	Radar::World world;
+CollisionWorld::World World() {
+	CollisionWorld::World world;
 	world.player = {30, 30}; world.walkingMask = 1;
 	world.rooms.push_back({0, 0, Size, Size, std::vector<uint16_t>(Size * Size, 0)});
 	return world;

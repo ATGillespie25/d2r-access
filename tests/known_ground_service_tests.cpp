@@ -38,8 +38,8 @@ using namespace LevelFixture;
 using EntityRadar::Entity;
 using LevelRoute::Ground;
 using Play::Errand;
-using Radar::Position;
-using Radar::World;
+using CollisionWorld::Position;
+using CollisionWorld::World;
 
 namespace {
 constexpr uint16_t Wall = 0x0001;
@@ -190,7 +190,7 @@ void NothingMaskedIsLearnt() {
 	Check(world.view != 0, "fixture: the walk is limited");
 	const auto hidden = Middle(3, 0);
 	const int x = static_cast<int>(hidden.x), y = static_cast<int>(hidden.y);
-	Check(world.Cell(x, y) == Radar::State::Unknown, "fixture: a room not known is masked");
+	Check(world.Cell(x, y) == CollisionWorld::State::Unknown, "fixture: a room not known is masked");
 	// Everything a walk, the scanner or a described route asks about a world, asked with the masked one.
 	(void)LevelMemory::Remember(play, world);
 	(void)LevelMemory::Reached(play, world);
@@ -403,7 +403,7 @@ std::string WalkInto(const Entity& target, int column, int row) {
 		if (NativeRooms::Contains(bounds, static_cast<int>(standing.x), static_cast<int>(standing.y))) return {};
 		Position ahead = standing;
 		const auto* map = LevelMemory::Remember(play, world);
-		const auto grid = Navigation::Build(world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+		const auto grid = Navigation::Build(world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 		if (LevelMemory::CutOff(play, world, target)
 			|| !LevelRoute::Ahead(LevelMemory::PlanWay(*map, standing, target.position, 1, world.bodyPattern).path, grid, ahead)) {
 			said.clear();
@@ -474,7 +474,7 @@ void AShutDoor() {
 	Entity chest = door;
 	chest.name = "Chest";
 	chest.position.x -= 20;
-	shut(Radar::Collision::Door);
+	shut(CollisionWorld::Collision::Door);
 	things = {chest, door};
 	World world = Loaded(level, Start);
 	KnownGroundService::Limit(play, world, Errand{&exit, &exit, false, true});
@@ -482,7 +482,7 @@ void AShutDoor() {
 	const auto text = WalkInto(exit, 3, 0);
 	Check(text == "Blocked, Den. Door there" && !suggested, "the walk is blocked by the door, by name, and is sent to explore nowhere");
 	// The rooms not known do not draw the walk to their edge either.
-	const auto grid = Navigation::Build(world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+	const auto grid = Navigation::Build(world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 	const auto edge = [&](const RoomGraph::Graph& graph) {
 		return RoomGraph::ChooseSubGoal(graph, grid, NativeRooms::Containing(graph.rooms, Start), NativeRooms::Containing(graph.rooms, exit.position)).known;
 	};
@@ -499,7 +499,7 @@ void AShutDoor() {
 	level.Fill(wall, gap - 1, wall, gap + 1, 0);
 	Check(WalkInto(exit, 3, 0).empty(), "once it is open the walk goes through");
 
-	shut(Radar::Collision::Object);
+	shut(CollisionWorld::Collision::Object);
 	Entity barrel = door;
 	barrel.name = "Barrel";
 	barrel.shutDoor = {};

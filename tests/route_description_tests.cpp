@@ -29,7 +29,7 @@
 using namespace D2RAccess;
 using namespace LevelFixture;
 using EntityRadar::Entity;
-using Radar::Position;
+using CollisionWorld::Position;
 
 namespace {
 constexpr uint16_t Wall = 0x0001, Door = 0x0800;
@@ -81,7 +81,7 @@ namespace D2RAccess::TutorialService { void Routed(const Entity&) { ++routed; } 
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { speech.emplace_back(text); } }
 namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity& entity) { return entity.kind == EntityRadar::Kind::Exit && entity.destinationLevel != 0; } }
 namespace D2RAccess::BorderCrossing {
-std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const Radar::World&, Entity& entity) {
+std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const CollisionWorld::World&, Entity& entity) {
 	if (crossing) entity.position = *crossing;
 	return edge;
 }
@@ -101,7 +101,7 @@ bool SayAbsent(const CurrentTarget::Tracked& tracked) {
 std::string NameOf(const Entity& entity) { return entity.name; }
 }
 namespace D2RAccess::LevelMemory {
-const LevelRoute::Memory* Remember(const Lifecycle&, const Radar::World&) { return kept ? &memory : nullptr; }
+const LevelRoute::Memory* Remember(const Lifecycle&, const CollisionWorld::World&) { return kept ? &memory : nullptr; }
 // As the module has it: a room anywhere in it, a thing from as near as a walk counts as there.
 std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle&, const Entity& entity, const std::optional<LevelRoute::Area>&) {
 	if (entity.kind == EntityRadar::Kind::Room) {
@@ -123,7 +123,7 @@ bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& entity, dou
 std::optional<Entity> FirstPad(const Lifecycle&, const Scene&, const Entity&) { return pad; }
 }
 namespace D2RAccess::KnownGroundService {
-void SayNoWay(const Play::Lifecycle&, const Radar::World&, const Entity& entity, const std::optional<LevelRoute::Area>&) {
+void SayNoWay(const Play::Lifecycle&, const CollisionWorld::World&, const Entity& entity, const std::optional<LevelRoute::Area>&) {
 	++refused;
 	speech.push_back("No known way, " + entity.name);
 }

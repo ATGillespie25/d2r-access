@@ -53,7 +53,7 @@ void QuestState() {
 }
 
 void Entries() {
-	const Radar::Position spawn{100, 200}, there{130, 210};
+	const CollisionWorld::Position spawn{100, 200}, there{130, 210};
 	std::vector<EntityRadar::Entity> placed;
 	QuestBosses::Add({{Izual, spawn}}, {}, Flags({}), NoneDefeated, Name, placed);
 	Check(placed.size() == 1, "an open quest's boss is listed from its preset");
@@ -90,7 +90,7 @@ void Entries() {
 }
 
 void Perception() {
-	const Radar::Position spawn{100, 200}, there{130, 210};
+	const CollisionWorld::Position spawn{100, 200}, there{130, 210};
 	const std::vector<QuestBosses::Spawn> spawns{{Shenk, spawn}, {Izual, there}};
 	const auto unseen = [](size_t) { return false; };
 	Check(QuestBosses::Perceived(spawns, {}, unseen, false).empty(), "a boss never loaded is not listed from afar");

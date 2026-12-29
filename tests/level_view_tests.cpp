@@ -16,8 +16,8 @@ using LevelRoute::Ground;
 using LevelRoute::Memory;
 using LevelRoute::Reach;
 using LevelRoute::View;
-using Radar::Position;
-using Radar::World;
+using CollisionWorld::Position;
+using CollisionWorld::World;
 
 namespace {
 constexpr uint16_t Wall = 0x0001;
@@ -56,7 +56,7 @@ void NothingMaskedIsLearnt() {
 	Check(world.view != 0, "a masked world is stamped");
 	const Position hidden = Middle(1, 0);
 	const auto x = static_cast<int>(hidden.x), y = static_cast<int>(hidden.y);
-	Check(world.Cell(x, y) != Radar::State::Open && world.Cell(static_cast<int>(player.x), static_cast<int>(player.y)) == Radar::State::Open,
+	Check(world.Cell(x, y) != CollisionWorld::State::Open && world.Cell(static_cast<int>(player.x), static_cast<int>(player.y)) == CollisionWorld::State::Open,
 		"fixture: the room not known is shut in it, and the known one open");
 	Check(!f.raw.Learn(world) && f.raw.Revision() == revision && f.raw.Cells() == cells, "the level's map learns nothing from it");
 	// Not even what it shows rightly, and not for the map of the level beside.
@@ -168,7 +168,7 @@ void Ways() {
 		auto hidden = f.AllBut({Index(0, 0), Index(1, 0), Index(2, 0)});
 		view.Limit(f.raw, world, {hidden, Ground::Hidden, false, {f.rooms[2]}}, 1000);
 		const auto x = static_cast<int>(exit.x), y = static_cast<int>(exit.y);
-		Check(world.Cell(x, y) == Radar::State::Unknown && view.Of(world)->At(x, y) == Ground::Unseen, "a room asked for is masked, and not hidden");
+		Check(world.Cell(x, y) == CollisionWorld::State::Unknown && view.Of(world)->At(x, y) == Ground::Unseen, "a room asked for is masked, and not hidden");
 		Check(WayTo(*view.Of(world), player, exit).guess && view.Hides(f.rooms[3].id) && !view.Hides(f.rooms[2].id), "a way may head into it, and into no other");
 		const auto before = world.view;
 		World later = f.Look(player);
@@ -198,7 +198,7 @@ void TowardAFriend() {
 	Check(!way.path.empty() && way.guess, "the walk heads for them through ground not known");
 	const auto shut = [&](const Position& cell) { return f.level.At(static_cast<int>(cell.x), static_cast<int>(cell.y)) == Wall; };
 	Check(std::any_of(way.path.begin(), way.path.end(), shut), "and the wall there, loaded but not seen yet, does not steer it");
-	const auto grid = Navigation::Build(world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+	const auto grid = Navigation::Build(world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 	Position ahead;
 	Check(LevelRoute::Ahead(way.path, grid, ahead) && ahead.x < Left + RoomCells && ahead.x > Left + RoomCells - 4,
 		"it is ordered as far as the ground known goes");
@@ -230,7 +230,7 @@ void Neighbours() {
 	const Position across = Middle(4, 0);
 	const auto x = static_cast<int>(across.x), y = static_cast<int>(across.y);
 	Check(raw.At(x, y) == Ground::Open && view.Of(world)->At(x, y) == Ground::Open, "what the map holds of the level beside stays in the view");
-	Check(world.Cell(x, y) == Radar::State::Open && before.Cell(x, y) == Radar::State::Open, "and in the world, where the crossings are looked for");
+	Check(world.Cell(x, y) == CollisionWorld::State::Open && before.Cell(x, y) == CollisionWorld::State::Open, "and in the world, where the crossings are looked for");
 	const Position unknown = Middle(2, 0);
 	Check(view.Of(world)->At(static_cast<int>(unknown.x), static_cast<int>(unknown.y)) == Ground::Hidden, "while this level's unknown rooms are hidden");
 }

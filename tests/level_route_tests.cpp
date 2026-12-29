@@ -12,8 +12,8 @@
 using namespace D2RAccess;
 using namespace LevelFixture;
 using LevelRoute::Ground;
-using Radar::Position;
-using Radar::World;
+using CollisionWorld::Position;
+using CollisionWorld::World;
 
 namespace {
 constexpr uint16_t Wall = 0x0001, Blank = 0x0020, Monster = 0x0100, NoPath = 0x1000;
@@ -279,7 +279,7 @@ int main() {
 		for (; ticks < 400 && !arrived; ++ticks) {
 			const World world = level.Loaded(player, reach);
 			(void)memory.Learn(world);
-			const auto grid = Navigation::Build(world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+			const auto grid = Navigation::Build(world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 			Position destination = place;
 			if (!Reached(grid, place, margin)) {
 				const auto way = plan.From(memory, player, place, margin, world.bodyPattern);
@@ -320,7 +320,7 @@ int main() {
 		const Position player{Left + 20.0, Top + 20.0};
 		const World world = level.Loaded(player, 0);
 		(void)memory.Learn(world);
-		const auto grid = Navigation::Build(world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+		const auto grid = Navigation::Build(world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 		LevelRoute::Plan plan;
 		const auto way = plan.From(memory, player, {Left + 20.0, Top + 150.0}, 1, 1);
 		Position ahead;

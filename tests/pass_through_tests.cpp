@@ -32,7 +32,7 @@ int main() {
 
 	// The east entrance opens into an alcove; the middle one is in front of the gate (docs/level-exits.md).
 	CrossingMemory::Note(Game, Tamoe, {{{15265, 5090}, Gate}, {{15150, 5090}, Gate}});
-	const Radar::Position far{15300, 5300};
+	const CollisionWorld::Position far{15300, 5300};
 	const auto nearest = CrossingMemory::Find(Game, Tamoe, Gate, far);
 	const auto onTheWay = CrossingMemory::Find(Game, Tamoe, Gate, far, *edge);
 	Check(nearest && nearest->x == 15265 && onTheWay && onTheWay->x == 15150, "of the Gate's entrances the one before the gate is led to");

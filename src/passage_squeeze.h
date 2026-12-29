@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cmath>
 #include <cstdint>
@@ -17,13 +17,13 @@ inline constexpr int ContactCells = 2;
 inline constexpr double ContactStep = 0.25;
 // Whether terrain (never a creature) blocks the push within ContactCells, on
 // either axis, of the player's exact position.
-bool Contact(const Radar::World& world, Radar::Position push);
+bool Contact(const CollisionWorld::World& world, CollisionWorld::Position push);
 // The eight world ways a push can head, 0 along +x and each next one 45 degrees on toward +y.
-inline int Way(Radar::Position push) {
+inline int Way(CollisionWorld::Position push) {
 	const long turns = std::lround(std::atan2(push.y, push.x) / (std::numbers::pi / 4));
 	return static_cast<int>((turns % 8 + 8) % 8);
 }
 // Bit `Way` for each way the player threads a passage along: terrain in Contact on both sides
 // across it, as on a stairway or in a gap a few cells wide.
-uint8_t Squeezes(const Radar::World& world);
+uint8_t Squeezes(const CollisionWorld::World& world);
 }

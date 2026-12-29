@@ -1,7 +1,7 @@
 #pragma once
 
 #include "play_command.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <algorithm>
 #include <array>
@@ -18,7 +18,7 @@ struct HeldPress {
 	// The direction held as it was pressed: the key for away, and the world way of the arrows, zero for none.
 	// The cast may go out only after they came up again.
 	bool away = false;
-	Radar::Position arrow{};
+	CollisionWorld::Position arrow{};
 	bool Pointed() const { return away || arrow.x != 0 || arrow.y != 0; }
 	bool operator==(const HeldPress& other) const {
 		return command == other.command && inPlace == other.inPlace && away == other.away && arrow.x == other.arrow.x && arrow.y == other.arrow.y;

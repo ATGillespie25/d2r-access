@@ -26,7 +26,7 @@ struct Settings {
 	uint64_t nearIntervalMs = 150, farIntervalMs = 600, gapMs = 100;
 };
 struct Bearing { double distance = 0, right = 0, front = 1; };
-Bearing BearingOf(Radar::Position player, Radar::Position target);
+Bearing BearingOf(CollisionWorld::Position player, CollisionWorld::Position target);
 struct Cue {
 	uint32_t id = 0;
 	Kind kind = Kind::Npc;
@@ -37,19 +37,19 @@ struct Cue {
 };
 
 // The nearest NPC, when `npcs` is on, plus up to `maxVoices` enemies: specials first, then the nearest ordinary ones.
-std::vector<Cue> Select(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings);
+std::vector<Cue> Select(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings);
 // The town NPCs whose "!" has just appeared, nearest first: each once, again
 // only after it was seen gone (talking to any NPC clears every one).
 class AlertTracker {
 public:
-	std::vector<Cue> Raised(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities);
+	std::vector<Cue> Raised(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities);
 	void Reset() { shown_.clear(); }
 private:
 	std::vector<uint32_t> shown_;
 };
 class Tracker {
 public:
-	std::optional<Cue> Update(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+	std::optional<Cue> Update(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
 		uint64_t now, const Settings& settings);
 	void Reset();
 private:
@@ -72,7 +72,7 @@ inline constexpr uint64_t CorpsesFreshMs = 2000;
 // once as they come near. The mod starts at a drop sound's own pass (ItemAudio::DropPassMs).
 inline constexpr std::array<int, 8> CorpseRepeatMs{0, 500, 750, 1000, 1500, 2000, 3000, 5000};
 inline constexpr int DefaultCorpseRepeatLevel = 3;
-size_t CorpsesWithin(Radar::Position player, const std::vector<Radar::Position>& corpses, double range);
+size_t CorpsesWithin(CollisionWorld::Position player, const std::vector<CollisionWorld::Position>& corpses, double range);
 class CorpseTracker {
 public:
 	struct Result {
@@ -80,7 +80,7 @@ public:
 		std::optional<Bearing> cue;  // toward the nearest, when they have just become available
 	};
 	// `repeatMs` above 0 cues again toward the nearest every so often while some stay within range.
-	Result Update(Radar::Position player, const std::vector<Radar::Position>& corpses, double range,
+	Result Update(CollisionWorld::Position player, const std::vector<CollisionWorld::Position>& corpses, double range,
 		uint64_t now = 0, uint64_t repeatMs = 0);
 	void Reset() { available_ = false; cuedMs_ = 0; }
 private:
@@ -96,7 +96,7 @@ uint64_t OwnCorpseIntervalMs(double distance);
 class OwnCorpseTracker {
 public:
 	// Toward the nearest own corpse among `entities`, when its repeat is due.
-	std::optional<Bearing> Update(Radar::Position player, const std::vector<EntityRadar::Entity>& entities, uint64_t now);
+	std::optional<Bearing> Update(CollisionWorld::Position player, const std::vector<EntityRadar::Entity>& entities, uint64_t now);
 	void Reset() { cuedMs_ = 0; }
 private:
 	uint64_t cuedMs_ = 0;

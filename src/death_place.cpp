@@ -19,7 +19,7 @@ bool IsExit(const Entity& entity) {
 }
 bool IsWaypoint(const Entity& entity) { return entity.category == Category::Waypoint; }
 
-double Distance(Radar::Position a, Radar::Position b) { return std::hypot(b.x - a.x, b.y - a.y); }
+double Distance(CollisionWorld::Position a, CollisionWorld::Position b) { return std::hypot(b.x - a.x, b.y - a.y); }
 
 // Level changes from each known level to `target` over known exits.
 std::map<int, int> HopsTo(int target, const KnownPlaces& known) {
@@ -42,7 +42,7 @@ std::map<int, int> HopsTo(int target, const KnownPlaces& known) {
 }
 
 // The nearest of the current level's places `match` selects, ranked first by `rank` (lower is better).
-template<class Match, class Rank> const Entity* Best(const std::vector<Entity>& places, Radar::Position player, Match match, Rank rank) {
+template<class Match, class Rank> const Entity* Best(const std::vector<Entity>& places, CollisionWorld::Position player, Match match, Rank rank) {
 	const Entity* best = nullptr;
 	int bestRank = INT_MAX;
 	double bestDistance = 0;
@@ -105,7 +105,7 @@ const Record* Memory::Find(uint32_t seed) const {
 	return found == m_places.end() ? nullptr : &found->record;
 }
 
-std::optional<Step> NextStep(int current, int target, const KnownPlaces& known, Radar::Position player) {
+std::optional<Step> NextStep(int current, int target, const KnownPlaces& known, CollisionWorld::Position player) {
 	const auto here = known.find(current);
 	if (current == target || here == known.end()) return std::nullopt;
 	const auto hops = HopsTo(target, known);

@@ -27,7 +27,7 @@ int Steps(const Navigation::Grid& grid, Position position) {
 }
 }
 
-std::vector<Candidate> Rank(const Radar::World& world, const Navigation::Grid& grid,
+std::vector<Candidate> Rank(const CollisionWorld::World& world, const Navigation::Grid& grid,
 	const std::vector<EntityRadar::Entity>& entities, const Settings& settings) {
 	std::vector<Candidate> ranked;
 	for (const auto& entity : entities) {
@@ -99,7 +99,7 @@ bool Away(Position from, Position to, const std::vector<Position>& threats, doub
 }
 }
 
-Ground FallBack(const Radar::World& world, const Navigation::Grid& grid, const std::vector<Position>& threats,
+Ground FallBack(const CollisionWorld::World& world, const Navigation::Grid& grid, const std::vector<Position>& threats,
 	Position target, double range, const Spacing& spacing) {
 	Ground ground;
 	if (threats.empty() || grid.cells.empty()) return ground;

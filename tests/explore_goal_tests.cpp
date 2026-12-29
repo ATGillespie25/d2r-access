@@ -4,7 +4,7 @@
 #include <vector>
 
 using namespace D2RAccess;
-using Radar::Position;
+using CollisionWorld::Position;
 
 namespace {
 NativeRooms::Room Room(int tileX, int tileY, int width = 8, int height = 8) {
@@ -19,7 +19,7 @@ struct GridBuilder {
 		grid.x = x, grid.y = y, grid.width = width, grid.height = height;
 		grid.cells.resize(static_cast<size_t>(width) * height);
 	}
-	void Set(int x0, int y0, int x1, int y1, Radar::State state) { // inclusive
+	void Set(int x0, int y0, int x1, int y1, CollisionWorld::State state) { // inclusive
 		for (int y = y0; y <= y1; ++y)
 			for (int x = x0; x <= x1; ++x)
 				grid.cells[static_cast<size_t>(y - grid.y) * grid.width + (x - grid.x)].body = state;
@@ -70,8 +70,8 @@ int main() {
 		// The border between A and B proved closed: B and everything past it can
 		// only be reached some other way, and here there is none. E is left.
 		GridBuilder builder(0, 0, 90, 80);
-		builder.Set(0, 0, 89, 79, Radar::State::Open);
-		builder.Set(39, 0, 40, 39, Radar::State::Blocked);
+		builder.Set(0, 0, 89, 79, CollisionWorld::State::Open);
+		builder.Set(39, 0, 40, 39, CollisionWorld::State::Blocked);
 		const auto choice = Nearest(graph, builder.grid, {rooms[0]}, player);
 		Check(choice.room == 4, "a border the collision proves closed is not walked through");
 		const auto none = Nearest(graph, builder.grid, {rooms[0], rooms[4]}, player);

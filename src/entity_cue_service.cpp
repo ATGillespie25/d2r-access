@@ -229,7 +229,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (Tutorial::QuietWorld()) { Suspend(context, "tutorial: the lesson alone"); return; }
 	if (now - g_lastPoll < PollMs) return;
 	g_lastPoll = now;
-	Radar::World world;
+	CollisionWorld::World world;
 	std::vector<EntityRadar::Entity> entities;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)
 		|| !NativeEntities::Read(state.player, state.session, entities)) {
@@ -348,7 +348,7 @@ void SetCorpseRepeatLevel(int level) {
 void PlayNpcAlert() {
 	if (g_npcAlerts.load() && g_enabled && !Tutorial::QuietWorld()) EntityCueAudio::Play(EntityCueAudio::Sound::NpcAlert, {});
 }
-std::vector<EntityCues::Cue> RaisedAlerts(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities) {
+std::vector<EntityCues::Cue> RaisedAlerts(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities) {
 	std::lock_guard lock(g_alertMutex);
 	return g_alerts.Raised(world, entities);
 }

@@ -14,7 +14,7 @@ void SetStyle(Style style);
 
 // What a world offset is said as: the nearest of the eight ways the arrows walk,
 // clockwise from up, or one of the twelve hours, 0 being twelve.
-int Bucket(Radar::Position offset, Style style);
+int Bucket(CollisionWorld::Position offset, Style style);
 // A world offset as it is said now.
-const char* Of(Radar::Position offset, const Strings::Table& strings);
+const char* Of(CollisionWorld::Position offset, const Strings::Table& strings);
 }

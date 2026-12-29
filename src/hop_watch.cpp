@@ -13,7 +13,7 @@ namespace D2RAccess::HopWatch {
 namespace {
 using Play::Distance;
 using Play::Lifecycle;
-using Radar::Position;
+using CollisionWorld::Position;
 
 const D2RL::PluginContext* g_context = nullptr;
 struct Sent { bool active = false; uint64_t at = 0; Position from{}, aim{}; std::string label; };
@@ -23,7 +23,7 @@ Sent g_sent;
 void Tick(const Lifecycle& state, uint64_t now) {
 	if (!g_sent.active || now - g_sent.at < ActOutcome::TeleportSettleMs) return;
 	g_sent.active = false;
-	Radar::World world;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) {
 		AsyncLog::Info(g_context, "[teleport] landing: the world could not be read");
 		return;

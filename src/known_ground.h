@@ -4,7 +4,7 @@
 #include "level_route.h"
 #include "native_rooms.h"
 #include "pad_links.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 #include <optional>
@@ -17,7 +17,7 @@
 // Pure logic, unit-tested without the game.
 namespace D2RAccess::KnownGround {
 using NativeRooms::Room;
-using Radar::Position;
+using CollisionWorld::Position;
 
 using Ids = std::set<uint64_t>; // rooms, by NativeRooms::Room::id
 

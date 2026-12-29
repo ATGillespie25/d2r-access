@@ -3,7 +3,7 @@
 #include "back_away.h"
 #include "body_state.h"
 #include "entity_radar.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "steer_keys.h"
 
 #include <cstdint>
@@ -14,7 +14,7 @@
 // carries out what it answers, so the sequences are unit-tested (tests/steer_hold_tests.cpp). docs/back-away.md
 namespace D2RAccess::SteerHold {
 using EntityRadar::Entity;
-using Radar::Position;
+using CollisionWorld::Position;
 using SteerKeys::Key;
 using Keys = SteerKeys::Held::Keys;
 

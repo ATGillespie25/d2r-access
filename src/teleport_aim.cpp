@@ -7,14 +7,14 @@
 #include <optional>
 
 namespace D2RAccess::TeleportAim {
-bool OpenAround(const Radar::World& world, int x, int y) {
+bool OpenAround(const CollisionWorld::World& world, int x, int y) {
 	for (int dy = -1; dy <= 1; ++dy)
 		for (int dx = -1; dx <= 1; ++dx)
-			if (world.Cell(x + dx, y + dy, Radar::Layer::Terrain) != Radar::State::Open) return false;
+			if (world.Cell(x + dx, y + dy, CollisionWorld::Layer::Terrain) != CollisionWorld::State::Open) return false;
 	return true;
 }
 
-bool ClearLine(const Radar::World& world, Radar::Position from, Radar::Position to) {
+bool ClearLine(const CollisionWorld::World& world, CollisionWorld::Position from, CollisionWorld::Position to) {
 	constexpr int Size = 2; // the player's, and the target's as UNITS_TestCollisionByCoordinates passes it
 	int x1 = static_cast<int>(std::lround(from.x)), y1 = static_cast<int>(std::lround(from.y));
 	int x2 = static_cast<int>(std::lround(to.x)), y2 = static_cast<int>(std::lround(to.y));
@@ -25,7 +25,7 @@ bool ClearLine(const Radar::World& world, Radar::Position from, Radar::Position 
 	const auto blocks = [&](int x, int y) {
 		if (world.RoomAt(x, y) < 0) return true; // the trace leaves the rooms: the server stops it
 		uint16_t flags = 0;
-		(void)world.Cell(x, y, Radar::Layer::Movement, &flags);
+		(void)world.Cell(x, y, CollisionWorld::Layer::Movement, &flags);
 		return (flags & FlyingMask) != 0;
 	};
 	// COLLISION_RayTrace: each cell from the start to the end, the longer axis a step at a time.
@@ -48,11 +48,11 @@ bool ClearLine(const Radar::World& world, Radar::Position from, Radar::Position 
 	return true;
 }
 
-bool Lands(const Radar::World& world, int x, int y) {
-	return world.Body(x, y, Radar::Layer::Movement) == Radar::State::Open;
+bool Lands(const CollisionWorld::World& world, int x, int y) {
+	return world.Body(x, y, CollisionWorld::Layer::Movement) == CollisionWorld::State::Open;
 }
 
-Result Toward(const Radar::World& world, Radar::Position target, int levelTeleport) {
+Result Toward(const CollisionWorld::World& world, CollisionWorld::Position target, int levelTeleport) {
 	if (levelTeleport == TeleportRefused) return {Outcome::NoGround, {}};
 	const double px = world.player.x, py = world.player.y; // whole cells: the read drops the fraction
 	const double distance = std::hypot(target.x - px, target.y - py);
@@ -62,7 +62,7 @@ Result Toward(const Radar::World& world, Radar::Position target, int levelTelepo
 	// MinHop nearer.
 	constexpr double None = std::numeric_limits<double>::infinity();
 	std::array<double, 3> best{distance - MinHop, None, None};
-	std::optional<Radar::Position> aim;
+	std::optional<CollisionWorld::Position> aim;
 	const int reach = static_cast<int>(AxisReach), cx = static_cast<int>(px), cy = static_cast<int>(py);
 	for (int y = cy - reach; y <= cy + reach; ++y) {
 		for (int x = cx - reach; x <= cx + reach; ++x) {
@@ -73,7 +73,7 @@ Result Toward(const Radar::World& world, Radar::Position target, int levelTelepo
 			if (hop < MinHop) continue;
 			const std::array score{left, std::abs((x - px) * uy - (y - py) * ux), hop};
 			if (!(score < best) || !Lands(world, x, y)) continue;
-			const Radar::Position cell{static_cast<double>(x), static_cast<double>(y)};
+			const CollisionWorld::Position cell{static_cast<double>(x), static_cast<double>(y)};
 			if (levelTeleport == TeleportInSight && !ClearLine(world, world.player, cell)) continue;
 			best = score;
 			aim = cell;

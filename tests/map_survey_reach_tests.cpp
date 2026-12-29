@@ -24,23 +24,23 @@ std::vector<std::vector<uint32_t>> detourAsked;              // the rooms of eac
 std::vector<Entity> detours;                                 // the answer to a question with rooms in it
 }
 namespace D2RAccess::LevelMemory {
-std::vector<bool> CutOff(const Radar::World&, const std::vector<const Entity*>& things) {
+std::vector<bool> CutOff(const CollisionWorld::World&, const std::vector<const Entity*>& things) {
 	std::vector<bool> result;
 	for (const auto* thing : things) result.push_back(cutOff.contains(thing->id));
 	return result;
 }
-LevelRoute::Destination PadLeads(const Radar::World&, const Entity& pad) {
+LevelRoute::Destination PadLeads(const CollisionWorld::World&, const Entity& pad) {
 	const auto found = pads.find(pad.id);
 	return found == pads.end() ? LevelRoute::Destination::Unknown : found->second;
 }
-std::vector<int> PadSteps(const Radar::World&, const std::vector<const Entity*>& rooms) {
+std::vector<int> PadSteps(const CollisionWorld::World&, const std::vector<const Entity*>& rooms) {
 	std::vector<int> result;
 	for (const auto* room : rooms) result.push_back(padSteps.contains(room->id) ? padSteps[room->id] : -1);
 	return result;
 }
 }
 namespace D2RAccess::DetourService {
-std::vector<Entity> Find(const Radar::World&, const std::vector<Entity>& cut, bool) {
+std::vector<Entity> Find(const CollisionWorld::World&, const std::vector<Entity>& cut, bool) {
 	std::vector<uint32_t> ids;
 	for (const auto& room : cut) ids.push_back(room.id);
 	detourAsked.push_back(ids);
@@ -71,14 +71,14 @@ std::vector<uint32_t> Ids(const std::vector<Entity>& things) {
 }
 using List = std::vector<uint32_t>;
 
-void Filter(const Radar::World& world) {
+void Filter(const CollisionWorld::World& world) {
 	cutOff = {1, 2};
 	std::vector<MapSurvey::Landmark> landmarks{Thing(1, Category::Interactable, 5, 9), Thing(2, Category::Interactable, 6), Thing(3, Category::Interactable, 7)};
 	MapSurveyService::LeaveOutCutOff(nullptr, world, landmarks);
 	Check(Ids(landmarks) == List{1, 3}, "only what has no steps to it and is cut off is left out");
 }
 
-void ShutRooms(const Radar::World& world) {
+void ShutRooms(const CollisionWorld::World& world) {
 	cutOff = {5, 6};
 	Entity explored = Unexplored(6);
 	explored.category = Category::Room;
@@ -87,7 +87,7 @@ void ShutRooms(const Radar::World& world) {
 	Check(Ids(rooms) == List{4, 6} && Ids(left) == List{5}, "an unexplored room with no way in is left out and handed back, an explored one stays");
 }
 
-void Detours(const Radar::World& world) {
+void Detours(const CollisionWorld::World& world) {
 	std::vector<RoomCatalogue::Entry> entries(2);
 	entries[0].number = 7;
 	entries[1].number = 8;
@@ -113,7 +113,7 @@ void Detours(const Radar::World& world) {
 	Check(Ids(rooms) == List{20} && detourAsked == std::vector<List>{{}, {all[0].id}}, "else the nearest way to any unexplored room of the level");
 }
 
-void Pads(const Radar::World& world) {
+void Pads(const CollisionWorld::World& world) {
 	pads = {{30, LevelRoute::Destination::Been}, {31, LevelRoute::Destination::New}};
 	padSteps = {{33, 12}};
 	std::vector<MapSurvey::Landmark> landmarks{Thing(30, Category::Interactable, 1, 1), Thing(31, Category::Interactable, 2, 2),
@@ -135,7 +135,7 @@ void Pads(const Radar::World& world) {
 }
 
 int main() {
-	const Radar::World world;
+	const CollisionWorld::World world;
 	Filter(world);
 	ShutRooms(world);
 	Detours(world);

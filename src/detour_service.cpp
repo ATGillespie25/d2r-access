@@ -24,7 +24,7 @@ int g_level = 0;
 uint64_t g_arrivedAt = 0;
 bool g_handled = false;
 
-EntityRadar::Entity Crossing(const EntityRadar::Entity& room, Radar::Position at, int destination) {
+EntityRadar::Entity Crossing(const EntityRadar::Entity& room, CollisionWorld::Position at, int destination) {
 	EntityRadar::Entity entity = room;
 	entity.kind = EntityRadar::Kind::Exit;
 	entity.category = EntityRadar::Category::UnexploredRoom;
@@ -35,7 +35,7 @@ EntityRadar::Entity Crossing(const EntityRadar::Entity& room, Radar::Position at
 }
 }
 
-std::vector<EntityRadar::Entity> Find(const Radar::World& world, const std::vector<EntityRadar::Entity>& cut, bool mostlyUnseen) {
+std::vector<EntityRadar::Entity> Find(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& cut, bool mostlyUnseen) {
 	g_found.clear();
 	std::vector<EntityRadar::Entity> result;
 	if (cut.empty()) return result;
@@ -70,7 +70,7 @@ void Chosen(const EntityRadar::Entity& entity) {
 		if (found.room.placeId == entity.placeId && found.via == static_cast<int>(entity.destinationLevel)) g_chosen = found;
 }
 
-std::optional<EntityRadar::Entity> Onward(const Radar::World& world) {
+std::optional<EntityRadar::Entity> Onward(const CollisionWorld::World& world) {
 	if (!g_chosen || g_chosen->session != world.session || g_chosen->via != world.level) return std::nullopt;
 	const auto way = LevelMemory::DetourBack(world, g_chosen->level, g_chosen->bounds);
 	if (!way) return std::nullopt;
@@ -91,7 +91,7 @@ bool Due(uint64_t session, int level, uint64_t now) {
 	return true;
 }
 
-void ForgetReached(const Radar::World& world) {
+void ForgetReached(const CollisionWorld::World& world) {
 	if (g_chosen && world.level == g_chosen->level && !LevelMemory::CutOff(world, {&g_chosen->room}).front()) g_chosen.reset();
 }
 }

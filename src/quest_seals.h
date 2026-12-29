@@ -1,7 +1,7 @@
 #pragma once
 
 #include "generated/lootables.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "speech_strings.h"
 
 #include <array>
@@ -18,7 +18,7 @@ inline constexpr size_t Count = Generated::SealObjects.size();
 inline constexpr int Level = 108; // the Chaos Sanctuary's Levels.txt Id
 
 // A seal seen open. The game no longer lets one be targeted, so the object scan does not list it.
-struct Opened { uint8_t ordinal = 0; Radar::Position position; std::string name; };
+struct Opened { uint8_t ordinal = 0; CollisionWorld::Position position; std::string name; };
 
 class Memory {
 public:

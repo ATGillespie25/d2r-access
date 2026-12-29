@@ -64,7 +64,7 @@ namespace D2RAccess::RadarUi { bool InPlay() { return playing; } }
 namespace D2RAccess::NativeWorld {
 bool Initialize(const D2RL::PluginContext*) { return true; }
 // The Arcane Sanctuary's stairs: three cells wide in each row, along +x+y (way 1).
-bool Read(uint32_t, uint64_t, int, Radar::World& world, Diagnostics*) {
+bool Read(uint32_t, uint64_t, int, CollisionWorld::World& world, Diagnostics*) {
 	++worldReads;
 	world.player = {20, 20};
 	world.subtileFraction = {0.5, 0.5};

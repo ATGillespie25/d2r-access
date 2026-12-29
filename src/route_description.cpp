@@ -79,7 +79,7 @@ struct Way {
 	bool here = false, doors = false;
 };
 // A walk goes round shut doors; one that has to be opened on the way is told only when there is no way without.
-Way Find(const LevelRoute::Memory& memory, const Radar::World& world, const std::vector<Area>& ends) {
+Way Find(const LevelRoute::Memory& memory, const CollisionWorld::World& world, const std::vector<Area>& ends) {
 	for (const auto& end : ends) {
 		if (LevelRoute::Arrival(memory, end).Contains(Cell(world.player.x), Cell(world.player.y))) return {{}, end, true};
 		for (const bool doors : {false, true}) {
@@ -91,7 +91,7 @@ Way Find(const LevelRoute::Memory& memory, const Radar::World& world, const std:
 	return {};
 }
 
-std::vector<RouteLegs::Leg> Legs(const LevelRoute::Memory& memory, const Radar::World& world, const Way& found) {
+std::vector<RouteLegs::Leg> Legs(const LevelRoute::Memory& memory, const CollisionWorld::World& world, const Way& found) {
 	std::vector<size_t> doors;
 	for (size_t i = 0; i < found.way.path.size(); ++i)
 		if (memory.At(Cell(found.way.path[i].x), Cell(found.way.path[i].y)) == Ground::Door) doors.push_back(i);
@@ -105,7 +105,7 @@ std::vector<RouteLegs::Leg> Legs(const LevelRoute::Memory& memory, const Radar::
 		if (!crossable(x, y)) return false;
 		for (int dy = -1; dy <= 1; ++dy)
 			for (int dx = -1; dx <= 1; ++dx)
-				if (Radar::InBody(world.bodyPattern, dx, dy) && !crossable(x + dx, y + dy)) return false;
+				if (CollisionWorld::InBody(world.bodyPattern, dx, dy) && !crossable(x + dx, y + dy)) return false;
 		return true;
 	};
 	const LevelRoute::Arrival arrival(memory, found.end);

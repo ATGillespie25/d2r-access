@@ -154,7 +154,7 @@ std::optional<Loaded> Lookup(uint32_t id, uint32_t type) {
 	return Loaded{unit, {packed[0] / GroundItemLayout::PositionScale, packed[1] / GroundItemLayout::PositionScale}};
 }
 
-std::optional<Radar::Position> PositionOf(uint32_t id, uint32_t type) {
+std::optional<CollisionWorld::Position> PositionOf(uint32_t id, uint32_t type) {
 	const auto loaded = Lookup(id, type);
 	return loaded ? std::optional{loaded->position} : std::nullopt;
 }

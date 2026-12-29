@@ -1,7 +1,7 @@
 #pragma once
 
 #include "entity_radar.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -17,7 +17,7 @@
 namespace D2RAccess::TownNpcs {
 // Where the level's presets spawn a MonStats row, and whether that spot lies in
 // a room whose units the client holds around the player.
-struct Spawn { uint32_t monster = 0; Radar::Position position; bool aroundPlayer = false; };
+struct Spawn { uint32_t monster = 0; CollisionWorld::Position position; bool aroundPlayer = false; };
 // A loaded NPC unit: its index among the read entities, and its MonStats row.
 using Live = std::pair<size_t, uint32_t>;
 // The NPC name of a MonStats row; empty for a row that is no NPC.
@@ -27,7 +27,7 @@ using NameOf = std::function<std::string(uint32_t)>;
 uint64_t Identity(uint32_t monster);
 
 // A marker object preset (objects.txt row) and whether its room is around the player.
-struct Marker { uint32_t object = 0; Radar::Position position; bool aroundPlayer = false; };
+struct Marker { uint32_t object = 0; CollisionWorld::Position position; bool aroundPlayer = false; };
 // Whether the game's InitFn of a marker spawns its NPC now; nothing when that cannot be told.
 using SpawnTest = std::function<std::optional<bool>(int initFn)>;
 

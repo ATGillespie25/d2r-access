@@ -30,7 +30,7 @@ struct Lock {
 class Tracker {
 public:
 	// A lock to sound when the target has become an enemy in sight not heard as the target lately.
-	std::optional<Lock> Update(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+	std::optional<Lock> Update(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
 		std::optional<Aim> aim, uint64_t nowMs, const Settings& settings = {});
 	void Reset() { heard_.clear(); lastMs_.reset(); }
 private:

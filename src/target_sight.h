@@ -1,7 +1,7 @@
 #pragma once
 
 #include "entity_radar.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 #include <optional>
@@ -44,12 +44,12 @@ struct Bearer {
 	// game's target, or a bearer clearly nearer than any other. Empty otherwise.
 	std::string name, worldName;
 };
-Bearer Find(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+Bearer Find(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
 	std::string_view label, const Settings& settings = {}, const std::optional<Aim>& aim = std::nullopt);
 // `label` with the bearer's own name in place of the game's: "Cairn Stone, one".
 std::string Spoken(std::string_view label, const Bearer& bearer);
 // Whether `label` names an entity with a clear terrain line of sight.
-Sight Of(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+Sight Of(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
 	std::string_view label, const Settings& settings = {});
 
 // True when `name` appears in `label` as a whole word: the label carries the

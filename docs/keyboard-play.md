@@ -1046,7 +1046,7 @@ by the barricade wall, said "The way to X is blocked" of near things, and some n
 circling or swinging about ten cells north and south (to the Barricaded Door at 2386,4912).
 
 - **Causes, read in the code (no log):** the terrain layer drops every live unit's bits
-  (`Radar::TerrainCollisionFlags`), so a live barricade's cells (`0x1110`) were floor to the routes
+  (`CollisionWorld::TerrainCollisionFlags`), so a live barricade's cells (`0x1110`) were floor to the routes
   and to the remembered map. `TakeOffMarkers` cleared the bare marker a broken barricade leaves on
   its body (`0x9010`) from the client's map only; the game kept refusing it. A refused walk learnt
   nothing, and the walker's stall check counted only standing still, so moving round and round, or

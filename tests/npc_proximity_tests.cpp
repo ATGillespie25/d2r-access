@@ -11,14 +11,14 @@ namespace {
 constexpr uint16_t Wall = 0x1; // BLOCK_WALK, the walking mask used by the sonar tests
 constexpr int Size = 60;
 // One open room with the player in the middle. Screen up is world (-X,-Y).
-Radar::World OpenWorld(double x = 30, double y = 30) {
-	Radar::World world;
+CollisionWorld::World OpenWorld(double x = 30, double y = 30) {
+	CollisionWorld::World world;
 	world.player = {x, y};
 	world.walkingMask = Wall;
 	world.rooms.push_back({0, 0, Size, Size, std::vector<uint16_t>(Size * Size, 0)});
 	return world;
 }
-void Block(Radar::World& world, int x, int y) { world.rooms[0].cells[static_cast<size_t>(y * Size + x)] = Wall; }
+void Block(CollisionWorld::World& world, int x, int y) { world.rooms[0].cells[static_cast<size_t>(y * Size + x)] = Wall; }
 EntityRadar::Entity Make(uint32_t id, double x, double y, std::string name, EntityRadar::Kind kind = EntityRadar::Kind::Npc) {
 	EntityRadar::Entity entity; entity.id = id; entity.kind = kind; entity.position = {x, y}; entity.name = std::move(name); return entity;
 }

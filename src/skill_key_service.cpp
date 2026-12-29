@@ -31,7 +31,7 @@ namespace {
 using MovementService::Mode;
 using NativeActions::Hand;
 using Play::Format;
-using Radar::Position;
+using CollisionWorld::Position;
 using SkillCastPlan::NoSkill;
 using SkillPress::Mover;
 using SkillPress::Went;

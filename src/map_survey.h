@@ -3,7 +3,7 @@
 #include "entity_radar.h"
 #include "native_rooms.h"
 #include "navigation_grid.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "speech_strings.h"
 
 #include <cstdint>
@@ -39,7 +39,7 @@ struct Landmark {
 	EntityRadar::Entity entity;
 	int                 steps        = -1; // -1 when no walkable route is known
 	double              straightLine = 0;  // subtiles; ordering fallback and reporting
-	Radar::Position     offset;           // from the player, for its spoken direction
+	CollisionWorld::Position     offset;           // from the player, for its spoken direction
 	bool                reachable    = false;
 	bool                alongWay     = false; // `steps` is said in either mode: the way through teleport pads
 	std::string         detail;               // said after the name, as where a teleport pad leads
@@ -149,7 +149,7 @@ private:
 // sort after reachable ones, by straight line.
 // Nearest first, by the distance each is spoken with.
 void Sort(std::vector<Landmark>& landmarks);
-std::vector<Landmark> Survey(const Radar::World& world, const Navigation::Grid& grid,
+std::vector<Landmark> Survey(const CollisionWorld::World& world, const Navigation::Grid& grid,
 	const std::vector<EntityRadar::Entity>& entities, bool fullAssistance = true);
 
 // What the scanner lists: map landmarks the registry remembers, chests and
@@ -168,11 +168,11 @@ bool Fixed(const EntityRadar::Entity& entity);
 
 // New discoveries require the scan's ordinary range and an unobstructed view.
 // Fixed exits do not inherit the short scan's through-wall exception.
-std::vector<EntityRadar::Entity> Discoverable(const Radar::World& world,
+std::vector<EntityRadar::Entity> Discoverable(const CollisionWorld::World& world,
 	const std::vector<EntityRadar::Entity>& entities,
 	double range = EntityRadar::Settings{}.range);
 // Discoverable, plus anything standing in `charted` rooms (drawn on the automap).
-std::vector<EntityRadar::Entity> Charted(const Radar::World& world,
+std::vector<EntityRadar::Entity> Charted(const CollisionWorld::World& world,
 	const std::vector<EntityRadar::Entity>& entities, const std::vector<NativeRooms::Room>& charted);
 
 // The nearest `count` of one kind, in Survey order.

@@ -17,7 +17,7 @@ using EntityRadar::Entity;
 using Play::Distance;
 using Play::Margin;
 using Play::Steps;
-using Radar::Position;
+using CollisionWorld::Position;
 
 const D2RL::PluginContext* g_context = nullptr;
 
@@ -52,17 +52,17 @@ std::vector<StandingUnits::Marker> Units(const Entity& target, Round round, bool
 	const bool living = target.unit <= static_cast<uint8_t>(NativeActions::Unit::Monster);
 	std::erase_if(units, [&](const auto& unit) {
 		if (round == Round::Monsters && !unit.Monster()) return true;
-		// A cell off where it is drawn a unit's marker is its own still, as Radar::LeftMarkers has it.
+		// A cell off where it is drawn a unit's marker is its own still, as CollisionWorld::LeftMarkers has it.
 		return living && std::max(std::abs(unit.x - target.position.x), std::abs(unit.y - target.position.y)) <= 1;
 	});
 	return units;
 }
 }
 
-void Watch(const Radar::World& world, uint64_t now) { g_units.Note(world, now); }
+void Watch(const CollisionWorld::World& world, uint64_t now) { g_units.Note(world, now); }
 
 // Whom the route goes round, by what it would be if they were not there; and whom it leads up to.
-void Walk::LogRound(const Beacon::Route& route, const Radar::World& world, Position destination, Beacon::Settings settings,
+void Walk::LogRound(const Beacon::Route& route, const CollisionWorld::World& world, Position destination, Beacon::Settings settings,
 	const std::vector<StandingUnits::Marker>& units, uint64_t now) {
 	if (now >= roundLog_ && now - roundLog_ < RoundLogMs) return;
 	const auto by = [](const std::vector<Position>& path, const StandingUnits::Marker& unit, double within) {
@@ -118,7 +118,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
 	const int margin = Margin(target);
 	Beacon::Settings settings;
-	settings.layer = round == Round::Everyone ? Radar::Layer::Movement : Radar::Layer::Terrain;
+	settings.layer = round == Round::Everyone ? CollisionWorld::Layer::Movement : CollisionWorld::Layer::Terrain;
 	settings.throughSteps = round == Round::Monsters ? FightRoundSteps : RoundSteps;
 	settings.arrivalDistance = 0; // a place on the way is walked to, not up to
 	const auto units = Units(target, round, chase_);
@@ -154,7 +154,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	}
 	// The orders keep clear of them too. Come up to those the route leads through, it is as if they were not there: they
 	// may have moved, and if they have not, the stall tells.
-	std::optional<Radar::World> kept;
+	std::optional<CollisionWorld::World> kept;
 	if (!units.empty()) {
 		LogRound(route, scene.world, destination, settings, units, now);
 		std::vector<WalkObstacles::Cell> cells;
@@ -162,7 +162,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		kept = scene.world;
 		WalkObstacles::Stamp(*kept, cells);
 		const auto first = route.path.front();
-		if (kept->Body(static_cast<int>(first.x), static_cast<int>(first.y), Radar::Layer::Terrain) != Radar::State::Open) kept.reset();
+		if (kept->Body(static_cast<int>(first.x), static_cast<int>(first.y), CollisionWorld::Layer::Terrain) != CollisionWorld::State::Open) kept.reset();
 		else if (walker_.Ordered() && !AutoWalk::Straight(*kept, scene.world.player, walker_.LastOrder())
 			&& AutoWalk::Straight(scene.world, scene.world.player, walker_.LastOrder())) walker_.Renew();
 	}

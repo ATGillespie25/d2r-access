@@ -5,7 +5,7 @@
 #include "level_route.h"
 #include "native_rooms.h"
 #include "play_lifecycle.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -32,20 +32,20 @@ void SetWalksUnseen(bool on);
 // an unknown room into that room: what closes it is met once it is on screen. The world
 // stays as it is when the walk is not limited, or when what is known could not be read, which is logged. A walk
 // that begins so stays free until it ends.
-void Limit(const Play::Lifecycle& state, Radar::World& world, const Play::Errand& errand);
+void Limit(const Play::Lifecycle& state, CollisionWorld::World& world, const Play::Errand& errand);
 // The rooms a walk begun now could enter, explored ones among them, where `world`, as read, has the player.
 // Rooms a walk was refused are left out until another room is known.
 // Nothing when walks are not limited: then every room is as good as another.
-std::optional<KnownGround::Ids> Enterable(const Play::Lifecycle& state, const Radar::World& world);
+std::optional<KnownGround::Ids> Enterable(const Play::Lifecycle& state, const CollisionWorld::World& world);
 // Says that a walk in `world` gets no way to `target`, or to anywhere on `border`. "No known way" is for one
 // cut off in that world; where unknown ground may be all that is in the way, the unexplored place to enter
 // nearest the target follows, and the next H names it (JumpService::Suggest). Else a door or a thing on
 // known ground is in the way: "Blocked", and what it is and where, when it can be told.
-void SayNoWay(const Play::Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target,
+void SayNoWay(const Play::Lifecycle& state, const CollisionWorld::World& world, const EntityRadar::Entity& target,
 	const std::optional<LevelRoute::Area>& border);
 
 // The rooms of `level`, whose rooms are `rooms`, that friends have had on their screens this game.
 std::vector<NativeRooms::Room> FriendRooms(int level, const std::vector<NativeRooms::Room>& rooms);
 // Those of them the player, standing at `player`, has not explored too.
-std::vector<NativeRooms::Room> FriendsOnly(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player);
+std::vector<NativeRooms::Room> FriendsOnly(int level, const std::vector<NativeRooms::Room>& rooms, CollisionWorld::Position player);
 }

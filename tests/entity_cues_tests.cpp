@@ -12,8 +12,8 @@ namespace {
 constexpr int Size = 60;
 // The defaults with the tap for townsfolk and players on, which is off at first.
 const Settings Heard = [] { Settings settings; settings.npcs = true; return settings; }();
-Radar::World World() {
-	Radar::World world;
+CollisionWorld::World World() {
+	CollisionWorld::World world;
 	world.player = {30, 30}; world.walkingMask = 1;
 	world.rooms.push_back({0, 0, Size, Size, std::vector<uint16_t>(Size * Size, 0)});
 	return world;
@@ -180,7 +180,7 @@ void GrowlsOff() {
 		"with growls off, boss and shaman take the two enemy slots, with one nearest NPC independently");
 }
 void ScreenArea() {
-	Radar::World world;
+	CollisionWorld::World world;
 	world.player = {100, 100}; world.walkingMask = 1;
 	world.rooms.push_back({0, 0, 200, 200, std::vector<uint16_t>(200 * 200, 0)});
 	const Settings screen = Heard; // on_screen is the default
@@ -205,7 +205,7 @@ void ScreenArea() {
 		"pacing is scaled over the screen extent, so a far enemy is slower but not at the maximum");
 }
 void BigPack() {
-	Radar::World world;
+	CollisionWorld::World world;
 	world.player = {100, 100}; world.walkingMask = 1;
 	world.rooms.push_back({0, 0, 200, 200, std::vector<uint16_t>(200 * 200, 0)});
 	std::vector<EntityRadar::Entity> pack;
@@ -249,7 +249,7 @@ void NpcAlerts() {
 
 void Corpses() {
 	CorpseTracker corpses;
-	const Radar::Position player{30, 30};
+	const CollisionWorld::Position player{30, 30};
 	constexpr double Range = 20;
 	auto result = corpses.Update(player, {}, Range);
 	Check(result.count == 0 && !result.cue, "no corpse, no cue");
@@ -274,7 +274,7 @@ void Corpses() {
 
 void OwnCorpse() {
 	OwnCorpseTracker own;
-	const Radar::Position player{30, 30};
+	const CollisionWorld::Position player{30, 30};
 	EntityRadar::Entity mine, theirs;
 	mine.kind = theirs.kind = EntityRadar::Kind::Corpse;
 	mine.ownCorpse = true;

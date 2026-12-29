@@ -37,7 +37,7 @@ namespace {
 using KnownGround::Ids;
 using NativeRooms::Room;
 using Play::Lifecycle;
-using Radar::Position;
+using CollisionWorld::Position;
 
 // Policy. A run covers some 6 cells between two looks, a fifth of the way to the screen's edge.
 constexpr uint64_t PollMs = 250;
@@ -158,7 +158,7 @@ void AddTarget(const Lifecycle& state, const EntityRadar::Entity& target, Positi
 // Where to explore for a way to a target that unknown ground may be in the way of; none when no exploring
 // would help, as far as the player can tell, or nothing unexplored can be entered.
 std::optional<MapSurvey::Landmark> Hint(const Lifecycle& state, const EntityRadar::Entity& target, const std::optional<LevelRoute::Area>& border) {
-	Radar::World world;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return std::nullopt;
 	auto ground = Survey(state, world.player, false, true, GetTickCount64());
 	const auto* map = LevelMemory::Remember(state, world);
@@ -187,7 +187,7 @@ void NoteRefused(const Lifecycle& state, Position player, uint64_t room) {
 }
 
 // The door, or what else can be opened or broken, that is in the way of a walk not cut off.
-std::optional<EntityRadar::Entity> InTheWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target,
+std::optional<EntityRadar::Entity> InTheWay(const Lifecycle& state, const CollisionWorld::World& world, const EntityRadar::Entity& target,
 	const std::optional<LevelRoute::Area>& border) {
 	const auto spot = LevelMemory::InTheWay(state, world, target, border);
 	std::vector<EntityRadar::Entity> things;
@@ -265,7 +265,7 @@ void Tick() {
 bool WalksUnseen() { return g_walksUnseen.load(); }
 void SetWalksUnseen(bool on) { g_walksUnseen = on; }
 
-void Limit(const Lifecycle& state, Radar::World& world, const Play::Errand& errand) {
+void Limit(const Lifecycle& state, CollisionWorld::World& world, const Play::Errand& errand) {
 	const uint64_t now = GetTickCount64();
 	Enter(state.session);
 	const bool begins = errand.begins || g_walk.level != state.level;
@@ -301,7 +301,7 @@ void Limit(const Lifecycle& state, Radar::World& world, const Play::Errand& erra
 			KnownGround::Name(ground.verdict), unknown, ground.rooms.size(), ground.explored.size());
 }
 
-std::optional<Ids> Enterable(const Lifecycle& state, const Radar::World& world) {
+std::optional<Ids> Enterable(const Lifecycle& state, const CollisionWorld::World& world) {
 	auto ground = Survey(state, world.player, false, true, GetTickCount64());
 	const auto* map = LevelMemory::Remember(state, world);
 	if (ground.verdict != KnownGround::Verdict::Limited || !map) return std::nullopt;
@@ -315,7 +315,7 @@ std::optional<Ids> Enterable(const Lifecycle& state, const Radar::World& world) 
 	return enterable;
 }
 
-void SayNoWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target, const std::optional<LevelRoute::Area>& border) {
+void SayNoWay(const Lifecycle& state, const CollisionWorld::World& world, const EntityRadar::Entity& target, const std::optional<LevelRoute::Area>& border) {
 	const auto& strings = Strings::Current();
 	const auto* reach = LevelMemory::Reached(state, world);
 	const auto goal = LevelMemory::GoalOf(state, target, border);

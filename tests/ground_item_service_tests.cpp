@@ -31,7 +31,7 @@ std::vector<GroundItems::Voice> voices;
 std::vector<EntityRadar::Entity> entities{{7, EntityRadar::Kind::Npc, {2, 2}, "Kashya"},
 	{20, EntityRadar::Kind::Exit, {3, 3}, "Portal", 0, false, EntityRadar::Category::Portal}};
 bool includeBoundaries = false;
-const std::vector<Radar::LevelExit> boundaries{{{4, 4}, 2}, {{80, 80}, 3}};
+const std::vector<CollisionWorld::LevelExit> boundaries{{{4, 4}, 2}, {{80, 80}, 3}};
 // A casket the predicate flagged, and a shrine it did not.
 const EntityRadar::Entity casket{30, EntityRadar::Kind::Object, {2, 3}, "Ataúd", 0, true};
 const EntityRadar::Entity shrine{31, EntityRadar::Kind::Object, {2, 4}, "Santuario", 0, false};
@@ -109,7 +109,7 @@ bool CountContainerRows(size_t& rows, size_t& total) {
 }
 namespace D2RAccess::NativeWorld {
 bool Initialize(const D2RL::PluginContext*) { return true; }
-bool Read(uint32_t player, uint64_t session, int level, Radar::World& result, Diagnostics*) {
+bool Read(uint32_t player, uint64_t session, int level, CollisionWorld::World& result, Diagnostics*) {
 	Check(player == 42 && session == snapshot.session && level == 0,
 		"boundary reader uses active player and bootstraps the native level");
 	result.level = 1;
@@ -118,9 +118,9 @@ bool Read(uint32_t player, uint64_t session, int level, Radar::World& result, Di
 }
 }
 namespace D2RAccess::ZoneTransitions {
-std::vector<Radar::LevelExit> Find(const Radar::World& world, const NativeLevelExits::Layout& layout, double, const std::vector<Radar::LevelExit>&) {
+std::vector<CollisionWorld::LevelExit> Find(const CollisionWorld::World& world, const NativeLevelExits::Layout& layout, double, const std::vector<CollisionWorld::LevelExit>&) {
 	Check(world.level == static_cast<int>(layout.level), "boundary finder receives matching world and layout");
-	return includeBoundaries ? boundaries : std::vector<Radar::LevelExit>{};
+	return includeBoundaries ? boundaries : std::vector<CollisionWorld::LevelExit>{};
 }
 }
 namespace D2RAccess::InventoryCursor { std::optional<uint32_t> HeldItemId(const D2RL::PluginContext*) { return 0; } }
@@ -134,9 +134,9 @@ bool Available() { return true; }
 void PlayStep(GroundItems::Sound) {}
 }
 namespace D2RAccess::LevelMemory {
-LevelRoute::Destination PadLeads(const Radar::World&, const EntityRadar::Entity&) { return LevelRoute::Destination::Unknown; }
+LevelRoute::Destination PadLeads(const CollisionWorld::World&, const EntityRadar::Entity&) { return LevelRoute::Destination::Unknown; }
 }
-namespace D2RAccess::Doorways { std::vector<Rooms::Doorway> Find(const Radar::World&, const std::vector<EntityRadar::Entity>&) { return {}; } }
+namespace D2RAccess::Doorways { std::vector<Rooms::Doorway> Find(const CollisionWorld::World&, const std::vector<EntityRadar::Entity>&) { return {}; } }
 namespace D2RAccess::RadarUi { bool InPlay() { return ui == State::Playing; } }
 std::vector<std::string> openPanels;
 namespace D2RAccess::PanelState { const std::vector<std::string>& OpenPanels() { return openPanels; } }

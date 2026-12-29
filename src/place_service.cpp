@@ -81,14 +81,14 @@ void OnSession(const D2RL::PluginContext*, const GameSession::Event&) {
 	g_spots.Forget();
 }
 // The terrain the player walks on, doors open: actors and closed doors are not walls of a room.
-Passages::Ground Ground(const Radar::World& world, int x, int y) {
-	const auto state = world.Cell(x, y, Radar::Layer::Terrain);
-	if (state == Radar::State::Unknown) return Passages::Ground::Unknown;
-	return state == Radar::State::Open ? Passages::Ground::Open : Passages::Ground::Blocked;
+Passages::Ground Ground(const CollisionWorld::World& world, int x, int y) {
+	const auto state = world.Cell(x, y, CollisionWorld::Layer::Terrain);
+	if (state == CollisionWorld::State::Unknown) return Passages::Ground::Unknown;
+	return state == CollisionWorld::State::Open ? Passages::Ground::Open : Passages::Ground::Blocked;
 }
 
 struct Reading {
-	Radar::World         world;
+	CollisionWorld::World         world;
 	Places::Spot         spot;
 	NativePresetMap::Map map;
 	Places::Piece        piece;
@@ -100,7 +100,7 @@ struct Reading {
 	bool                 known = false; // the piece has generated places
 };
 
-std::optional<Passages::Settings> CorridorSettings(const Radar::World& world) {
+std::optional<Passages::Settings> CorridorSettings(const CollisionWorld::World& world) {
 	const int typical = Rooms::TypicalOpeningWidth(world);
 	if (typical <= 0) return std::nullopt;
 	return Passages::Settings{.minWidth = typical / 2, .maxWidth = typical + CorridorWidthSlack, .minLength = typical,

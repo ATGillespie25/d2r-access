@@ -32,7 +32,7 @@ using Play::Distance;
 using Play::Format;
 using Play::Look;
 using Play::Scene;
-using Radar::Position;
+using CollisionWorld::Position;
 
 const D2RL::PluginContext* g_context = nullptr;
 

@@ -20,7 +20,7 @@ std::string Name(uint32_t monster) {
 	}
 }
 
-EntityRadar::Entity LiveUnit(uint32_t id, const char* name, Radar::Position position) {
+EntityRadar::Entity LiveUnit(uint32_t id, const char* name, CollisionWorld::Position position) {
 	return {id, EntityRadar::Kind::Npc, position, name, 0, false, EntityRadar::Category::Npc};
 }
 

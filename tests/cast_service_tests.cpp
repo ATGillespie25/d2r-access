@@ -30,7 +30,7 @@ using namespace D2RAccess;
 using namespace LevelFixture;
 using EntityRadar::Entity;
 using NativeActions::Hand;
-using Radar::Position;
+using CollisionWorld::Position;
 using SkillAim::Aim;
 using SkillAim::Go;
 
@@ -57,12 +57,12 @@ int cancelled = 0;              // outcomes of earlier orders given up
 }
 
 namespace D2RAccess::KnownGroundService {
-void Limit(const Play::Lifecycle&, Radar::World& world, const Play::Errand& errand) {
+void Limit(const Play::Lifecycle&, CollisionWorld::World& world, const Play::Errand& errand) {
 	++limits;
 	asLimitedAsAWalkBegun = asLimitedAsAWalkBegun && errand.heading && errand.goal && errand.begins && !errand.retreat;
 	if (!limited) return;
 	for (auto& room : world.rooms)
-		if (room.x >= EdgeOfKnown) std::fill(room.cells.begin(), room.cells.end(), Radar::Collision::Blank);
+		if (room.x >= EdgeOfKnown) std::fill(room.cells.begin(), room.cells.end(), CollisionWorld::Collision::Blank);
 }
 }
 namespace D2RAccess::Play {
@@ -79,7 +79,7 @@ std::string NameOf(const Entity& entity) { return entity.name; }
 void SayRefused(const Entity& entity) { said = Format(Strings::Current().outcomeRefused, entity.name.c_str()); }
 }
 namespace D2RAccess::BorderCrossing {
-std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const Radar::World&, Entity&) { return std::nullopt; }
+std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const CollisionWorld::World&, Entity&) { return std::nullopt; }
 }
 namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity&) { return false; } }
 namespace D2RAccess::MovementService {

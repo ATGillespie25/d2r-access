@@ -166,7 +166,7 @@ void Doorways() {
 		"a doorway is crossed along a world axis, said as one arrow");
 	// A little off a world axis, as a leg straightened through a doorway is.
 	const Position doorway{12, -3};
-	Check(Radar::ScreenSector(doorway) == 2, "on the screen's 2:1 projection it leans to the screen's right");
+	Check(CollisionWorld::ScreenSector(doorway) == 2, "on the screen's 2:1 projection it leans to the screen's right");
 	Check(SpokenDirection::Bucket(doorway, Arrows) == 2 && SpokenDirection::Bucket(doorway, Compass) == 2,
 		"the right arrow walks it, and so it is said");
 	Check(SpokenDirection::Bucket(doorway, Clock) == 3, "at 3 o'clock on the clock");

@@ -10,14 +10,14 @@ namespace {
 constexpr uint16_t Wall = 0x1; // BLOCK_WALK, the walking mask used by the sonar tests
 constexpr int Size = 40;
 // One open room with the player in the middle. Screen up is world (-X,-Y).
-Radar::World OpenWorld() {
-	Radar::World world;
+CollisionWorld::World OpenWorld() {
+	CollisionWorld::World world;
 	world.player = {20, 20};
 	world.walkingMask = Wall;
 	world.rooms.push_back({0, 0, Size, Size, std::vector<uint16_t>(Size * Size, 0)});
 	return world;
 }
-void Block(Radar::World& world, int x, int y) { world.rooms[0].cells[static_cast<size_t>(y * Size + x)] = Wall; }
+void Block(CollisionWorld::World& world, int x, int y) { world.rooms[0].cells[static_cast<size_t>(y * Size + x)] = Wall; }
 Entity Make(uint32_t id, double x, double y, std::string name = "Poción") {
 	Entity entity; entity.id = id; entity.position = {x, y}; entity.name = std::move(name); return entity;
 }
@@ -43,8 +43,8 @@ void Visibility() {
 }
 
 void ObjectFootprints() {
-	constexpr uint16_t Object = Radar::Collision::Object;
-	constexpr uint16_t Door = Radar::Collision::Door;
+	constexpr uint16_t Object = CollisionWorld::Collision::Object;
+	constexpr uint16_t Door = CollisionWorld::Collision::Door;
 	constexpr uint16_t NoPath = 0x1000;
 	for (const auto [x, y] : {std::pair{16, 16}, std::pair{16, 24}, std::pair{24, 16}, std::pair{24, 24}}) {
 		auto world = OpenWorld();

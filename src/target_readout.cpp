@@ -21,7 +21,7 @@ std::string Name(const EntityRadar::Entity& entity, std::string_view destination
 	return EntityRadar::SpokenName(entity, strings.listSeparator);
 }
 
-std::string Say(const std::string& name, Radar::Position offset, double distance, const Strings::Table& strings) {
+std::string Say(const std::string& name, CollisionWorld::Position offset, double distance, const Strings::Table& strings) {
 	const EntityRadar::Settings settings;
 	char text[512]{};
 	if (EntityRadar::UnderPlayer(distance, settings)) {

@@ -3,7 +3,7 @@
 #include "act_outcome.h"
 #include "entity_radar.h"
 #include "play_lifecycle.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -19,7 +19,7 @@ void Register(const D2RL::PluginContext* context);
 void Start(const Play::Lifecycle& state, const EntityRadar::Entity& entity, uint64_t now, bool cast = false);
 // A Teleport or a leap has just been cast from `from`: `still` is said when it moves the player nowhere. Those cast again from
 // the same spot, by a held key say, are judged together, in the first one's time.
-void StartHop(const Play::Lifecycle& state, std::string name, std::string still, Radar::Position from, uint64_t now);
+void StartHop(const Play::Lifecycle& state, std::string name, std::string still, CollisionWorld::Position from, uint64_t now);
 // What came of a hop is still to be seen.
 bool OwesHop();
 // Nothing more is said of the order: another is about to be given, or something else has told its end. That a walk or a

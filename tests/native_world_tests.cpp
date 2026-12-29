@@ -37,58 +37,58 @@ struct Fixture {
 		grid.At<int>(0, 100); grid.At<int>(4, 100); grid.At<int>(8, 10); grid.At<int>(12, 10);
 		grid.At(0x20, reinterpret_cast<uintptr_t>(cells.data()));
 	}
-	bool Read(Radar::World& world) { return NativeWorld::ReadPlayer(unit.Address(), 42, 7, 1, world); }
+	bool Read(CollisionWorld::World& world) { return NativeWorld::ReadPlayer(unit.Address(), 42, 7, 1, world); }
 };
 void PlayerPresenceTests() {
 	Fixture fixture;
-	Radar::World world;
+	CollisionWorld::World world;
 	// The native pattern-1 setter stamps the actor's bit on a cross and adds
 	// NO_PATH to its centre. A body probe overlaps that centre in every direction.
 	for (size_t cell : {34u, 43u, 44u, 45u, 54u}) fixture.cells[cell] = 0x80;
 	fixture.cells[44] |= 0x1000;
-	Check(fixture.Read(world) && world.Body(105, 104) == Radar::State::Open,
+	Check(fixture.Read(world) && world.Body(105, 104) == CollisionWorld::State::Open,
 		"the local player's own presence marker cannot block its body probe");
 	Check(fixture.cells[44] == 0x1080, "removing self presence modifies only the owned snapshot");
 	for (const auto [dx, dy] : std::array<std::pair<int, int>, 4>{{{1, 0}, {0, 1}, {-1, 0}, {0, -1}}})
-		Check(world.Body(104 + 2 * dx, 104 + 2 * dy) == Radar::State::Open, "all body destinations can leave the occupied player cell");
+		Check(world.Body(104 + 2 * dx, 104 + 2 * dy) == CollisionWorld::State::Open, "all body destinations can leave the occupied player cell");
 	fixture.cells[44] |= 1;
-	Check(fixture.Read(world) && world.Cell(104, 104) == Radar::State::Blocked, "a real wall sharing the player cell remains blocked");
+	Check(fixture.Read(world) && world.Cell(104, 104) == CollisionWorld::State::Blocked, "a real wall sharing the player cell remains blocked");
 	fixture.cells[44] = 0x1880;
-	Check(fixture.Read(world) && world.Cell(104, 104) == Radar::State::Blocked, "a door bit sharing the player cell remains blocked");
+	Check(fixture.Read(world) && world.Cell(104, 104) == CollisionWorld::State::Blocked, "a door bit sharing the player cell remains blocked");
 	fixture.cells[44] = 0x1080;
 	fixture.cells[45] = 0x1080;
-	Check(fixture.Read(world) && world.Cell(105, 104) == Radar::State::Blocked, "no-path outside the local presence shape is preserved");
+	Check(fixture.Read(world) && world.Cell(105, 104) == CollisionWorld::State::Blocked, "no-path outside the local presence shape is preserved");
 	fixture.cells[44] = 0x1000;
-	Check(fixture.Read(world) && world.Cell(104, 104) == Radar::State::Blocked, "no-path without the local player's footprint bit is preserved");
+	Check(fixture.Read(world) && world.Cell(104, 104) == CollisionWorld::State::Blocked, "no-path without the local player's footprint bit is preserved");
 	fixture.cells[44] = 0x1080;
 	fixture.path.At<uint32_t>(0x60, 0);
-	Check(fixture.Read(world) && world.Cell(104, 104) == Radar::State::Blocked, "zero footprint mask cannot erase terrain");
+	Check(fixture.Read(world) && world.Cell(104, 104) == CollisionWorld::State::Blocked, "zero footprint mask cannot erase terrain");
 	fixture.path.At<uint32_t>(0x60, 0x80);
 	fixture.path.At<int>(0x5C, 5);
-	Check(fixture.Read(world) && world.Cell(104, 104) == Radar::State::Blocked, "a pattern without presence cannot erase no-path");
+	Check(fixture.Read(world) && world.Cell(104, 104) == CollisionWorld::State::Blocked, "a pattern without presence cannot erase no-path");
 	fixture.path.At<int>(0x5C, 2);
 	for (size_t cell : {34u, 43u, 44u, 45u, 54u, 55u}) fixture.cells[cell] = 0x1080;
-	Check(fixture.Read(world) && world.Cell(104, 104) == Radar::State::Open && world.Cell(105, 104) == Radar::State::Open,
+	Check(fixture.Read(world) && world.Cell(104, 104) == CollisionWorld::State::Open && world.Cell(105, 104) == CollisionWorld::State::Open,
 		"a large unit's native cross-shaped presence is removed");
-	Check(world.Cell(105, 105) == Radar::State::Blocked, "large unit presence removal preserves no-path at square corners");
+	Check(world.Cell(105, 105) == CollisionWorld::State::Blocked, "large unit presence removal preserves no-path at square corners");
 }
 void MovementMaskTests() {
 	Fixture fixture;
-	Radar::World world;
+	CollisionWorld::World world;
 	fixture.path.At<uint32_t>(0x64, 0x1D89); // also test actor presence
 	fixture.cells[47] = 0x100;
-	Check(fixture.Read(world) && world.walkingMask == 0x1D89 && world.Cell(107, 104) == Radar::State::Blocked,
+	Check(fixture.Read(world) && world.walkingMask == 0x1D89 && world.Cell(107, 104) == CollisionWorld::State::Blocked,
 		"the grid uses the current native movement mask instead of a fixed skill-target mask");
 	for (size_t cell : {34u, 43u, 44u, 45u, 54u}) fixture.cells[cell] = 0x80;
 	fixture.cells[44] |= 0x1000;
-	Check(fixture.Read(world) && world.Body(105, 104) == Radar::State::Open,
+	Check(fixture.Read(world) && world.Body(105, 104) == CollisionWorld::State::Open,
 		"the player's full footprint is excluded when the movement mask includes actors");
 	Check(fixture.cells[44] == 0x1080 && fixture.cells[45] == 0x80, "native occupancy remains unchanged");
 	fixture.path.At<uint32_t>(0x64, 0x10000);
 	Check(!fixture.Read(world), "out-of-range native collision mask fails closed");
 }
 void DisplacedPresenceTests() {
-	Fixture fixture; Radar::World world;
+	Fixture fixture; CollisionWorld::World world;
 	// Live camp 20:47:06: player (4463,4614), complete player cross at
 	// (4464,4614). Down/right falsely hit NO_PATH; a down input crossed it.
 	const auto stamp = [&](int x, int y) {
@@ -96,32 +96,32 @@ void DisplacedPresenceTests() {
 		fixture.cells[y * 10 + x] |= 0x1000;
 	};
 	stamp(5, 4);
-	Check(fixture.Read(world) && world.Body(105, 105) == Radar::State::Open,
+	Check(fixture.Read(world) && world.Body(105, 105) == CollisionWorld::State::Open,
 		"a complete displaced player stamp cannot masquerade as a blocked downward step");
-	Check(world.Body(105, 103) == Radar::State::Open, "the same displaced stamp cannot block the rightward step");
+	Check(world.Body(105, 103) == CollisionWorld::State::Open, "the same displaced stamp cannot block the rightward step");
 	Check(fixture.cells[45] == 0x1080, "displaced presence removal never mutates game collision cells");
 	for (const uint16_t solid : std::array<uint16_t, 4>{1, 8, 0x400, 0x800}) {
 		fixture.cells[45] = 0x1080 | solid;
-		Check(fixture.Read(world) && world.Cell(105, 104) == Radar::State::Blocked,
+		Check(fixture.Read(world) && world.Cell(105, 104) == CollisionWorld::State::Blocked,
 			"wall, door, object and no-player bits under a displaced stamp remain blocked");
 	}
 	fixture.cells[45] = 0x1080; fixture.cells[46] = 0;
-	Check(fixture.Read(world) && world.Cell(105, 104) == Radar::State::Blocked,
+	Check(fixture.Read(world) && world.Cell(105, 104) == CollisionWorld::State::Blocked,
 		"an incomplete neighboring footprint cannot authorize clearing NO_PATH");
 	fixture.cells.fill(0); stamp(5, 4); stamp(4, 5);
-	Check(fixture.Read(world) && world.Cell(105, 104) == Radar::State::Blocked && world.Cell(104, 105) == Radar::State::Blocked,
+	Check(fixture.Read(world) && world.Cell(105, 104) == CollisionWorld::State::Blocked && world.Cell(104, 105) == CollisionWorld::State::Blocked,
 		"two complete neighboring stamps are ambiguous and preserve both presence markers");
 	fixture.cells.fill(0); fixture.cells[44] = 0x80; fixture.cells[45] = 0x1000;
-	Check(fixture.Read(world) && world.Cell(105, 104) == Radar::State::Blocked,
+	Check(fixture.Read(world) && world.Cell(105, 104) == CollisionWorld::State::Blocked,
 		"an isolated neighboring NO_PATH bit is never treated as the player");
 	fixture.cells.fill(0); stamp(5, 4); fixture.cells[35] |= 0x40;
-	Check(fixture.Read(world) && world.Cell(105, 104) == Radar::State::Blocked,
+	Check(fixture.Read(world) && world.Cell(105, 104) == CollisionWorld::State::Blocked,
 		"water or missile overlap prevents displaced footprint inference");
 	fixture.cells.fill(0); stamp(5, 4); fixture.cells[35] |= 0x100;
-	Check(fixture.Read(world) && world.Cell(105, 104) == Radar::State::Blocked,
+	Check(fixture.Read(world) && world.Cell(105, 104) == CollisionWorld::State::Blocked,
 		"another actor overlapping the proposed footprint prevents its inference");
 	fixture.cells.fill(0); stamp(5, 4); fixture.cells[35] |= 0x20;
-	Check(fixture.Read(world) && world.Cell(105, 104) == Radar::State::Blocked,
+	Check(fixture.Read(world) && world.Cell(105, 104) == CollisionWorld::State::Blocked,
 		"unloaded footprint cells cannot authorize presence removal");
 	for (const auto offset : std::array<std::array<int, 2>, 4>{{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}}) {
 		fixture.cells.fill(0); stamp(4 + offset[0], 4 + offset[1]);
@@ -136,18 +136,18 @@ void DisplacedPresenceTests() {
 	// orphan NO_PATH barrier that produced the 2026-09-16 false wall cue.
 	for (const uint16_t defeat : std::array<uint16_t, 3>{0x40, 0x100, 0x20}) {
 		fixture.cells.fill(0); stamp(5, 4); fixture.cells[35] |= defeat;
-		Check(fixture.Read(world) && world.Cell(105, 104) == Radar::State::Blocked
-			&& world.Cell(105, 104, Radar::Layer::Terrain) == Radar::State::Open,
+		Check(fixture.Read(world) && world.Cell(105, 104) == CollisionWorld::State::Blocked
+			&& world.Cell(105, 104, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Open,
 			"a displaced stamp that cannot be shifted keeps its footprint bit and never becomes terrain");
 	}
 	fixture.cells.fill(0); stamp(5, 4); stamp(4, 5);
-	Check(fixture.Read(world) && world.Cell(105, 104, Radar::Layer::Terrain) == Radar::State::Open
-		&& world.Cell(104, 105, Radar::Layer::Terrain) == Radar::State::Open,
+	Check(fixture.Read(world) && world.Cell(105, 104, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Open
+		&& world.Cell(104, 105, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Open,
 		"two ambiguous stamps stay actors on the terrain layer instead of becoming two walls");
 	fixture.cells.fill(0); fixture.path.At<int>(0x5C, 2);
 	for (int y = 4; y <= 6; ++y) for (int x = 4; x <= 6; ++x)
 		fixture.cells[y * 10 + x] = 0x80 | ((x == 5 || y == 5) ? 0x1000 : 0);
-	Check(fixture.Read(world) && world.Cell(105, 105) == Radar::State::Open && world.Cell(106, 105) == Radar::State::Open,
+	Check(fixture.Read(world) && world.Cell(105, 105) == CollisionWorld::State::Open && world.Cell(106, 105) == CollisionWorld::State::Open,
 		"a complete large footprint uses its native square and cross-shaped presence");
 }
 }
@@ -235,7 +235,7 @@ int main() {
 		Check(RadarConfig::ParseChests(shipped).enabled.value_or(true) && RadarConfig::ParseDoors(shipped).enabled.value_or(true), "so do chests and doors");
 	}
 	Fixture fixture;
-	Radar::World world;
+	CollisionWorld::World world;
 	Check(fixture.Read(world), "verified-shaped live room snapshot reads successfully");
 	Check(world.player.x == 104 && world.player.y == 104 && world.bodyPattern == 1, "position and actual footprint come from path getters' fields");
 	fixture.path.At<uint16_t>(0, 0xFFFF); fixture.path.At<uint16_t>(4, 0x8000);
@@ -251,7 +251,7 @@ int main() {
 		Fixture distant;
 		distant.path.At<uint16_t>(2, 40004); distant.path.At<uint16_t>(6, 50004);
 		distant.grid.At<int>(0, 40000); distant.grid.At<int>(4, 50000);
-		Radar::World distantWorld;
+		CollisionWorld::World distantWorld;
 		Check(distant.Read(distantWorld) && distantWorld.player.x == 40004 && distantWorld.player.y == 50004,
 			"collision coordinates use unsigned words as the native movzx getters do");
 	}
@@ -267,8 +267,8 @@ int main() {
 	fixture.level.At<int>(0x1F8, 1);
 	Check(fixture.Read(world), "valid native level restores terrain after loading");
 	fixture.cells[44] = 0x800;
-	Check(world.Cell(104, 104) == Radar::State::Open, "snapshot owns its cells after game memory changes");
-	Check(fixture.Read(world) && world.Cell(104, 104) == Radar::State::Blocked, "next snapshot sees dynamic door collision");
+	Check(world.Cell(104, 104) == CollisionWorld::State::Open, "snapshot owns its cells after game memory changes");
+	Check(fixture.Read(world) && world.Cell(104, 104) == CollisionWorld::State::Blocked, "next snapshot sees dynamic door collision");
 	fixture.cells[44] = 0;
 	fixture.neighbors = {fixture.room.Address(), fixture.room.Address()};
 	fixture.room.At(0, reinterpret_cast<uintptr_t>(fixture.neighbors.data()));

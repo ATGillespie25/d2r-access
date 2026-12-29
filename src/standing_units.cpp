@@ -3,7 +3,7 @@
 #include <algorithm>
 
 namespace D2RAccess::StandingUnits {
-std::vector<Marker> Read(const Radar::World& world) {
+std::vector<Marker> Read(const CollisionWorld::World& world) {
 	std::vector<Marker> markers;
 	for (size_t index = 0; index < world.rooms.size(); ++index) {
 		const auto& room = world.rooms[index];
@@ -11,7 +11,7 @@ std::vector<Marker> Read(const Radar::World& world) {
 		for (size_t cell = 0; cell < count; ++cell) {
 			const uint16_t flags = room.cells[cell];
 			// Shut to a walker, and open as soon as whoever is there is not.
-			if (!(flags & world.walkingMask) || (flags & Radar::Collision::Blank) || (Radar::TerrainCollisionFlags(flags) & world.walkingMask)) continue;
+			if (!(flags & world.walkingMask) || (flags & CollisionWorld::Collision::Blank) || (CollisionWorld::TerrainCollisionFlags(flags) & world.walkingMask)) continue;
 			const int x = room.x + static_cast<int>(cell % static_cast<size_t>(room.width));
 			const int y = room.y + static_cast<int>(cell / static_cast<size_t>(room.width));
 			if (world.RoomAt(x, y) == static_cast<int>(index)) markers.push_back({x, y, flags});
@@ -20,7 +20,7 @@ std::vector<Marker> Read(const Radar::World& world) {
 	return markers;
 }
 
-void Watch::Note(const Radar::World& world, uint64_t now) {
+void Watch::Note(const CollisionWorld::World& world, uint64_t now) {
 	if (world.session != session_ || world.level != level_ || now < last_) Clear();
 	session_ = world.session;
 	level_ = world.level;

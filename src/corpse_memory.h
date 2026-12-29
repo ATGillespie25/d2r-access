@@ -20,7 +20,7 @@ namespace D2RAccess::CorpseMemory {
 // room and the rooms touching it (all inside the near list the read walks),
 // where collision is loaded.
 bool Covered(const std::vector<NativeRooms::Room>& rooms, const Navigation::Grid& grid,
-	Radar::Position player, Radar::Position position);
+	CollisionWorld::Position player, CollisionWorld::Position position);
 
 // One party roster entry and the corpse ids the client lists for it.
 struct Owner {
@@ -29,7 +29,7 @@ struct Owner {
 	bool partyMember = false; // the server sends only party members' positions
 	uint32_t level = 0;
 	bool located = false;     // `position` has been received
-	Radar::Position position;
+	CollisionWorld::Position position;
 	uint32_t life = 0;        // percent; zero while dead, before respawning
 	std::vector<uint32_t> corpses;
 };

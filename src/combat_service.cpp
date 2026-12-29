@@ -48,7 +48,7 @@ using Play::Look;
 using Play::Monsters;
 using Play::ReadingOf;
 using Play::Scene;
-using Radar::Position;
+using CollisionWorld::Position;
 using WalkOrders::By;
 
 // Policy, not game constants. A GUESS each, never measured, unless its line says otherwise. Distances are collision subtiles.

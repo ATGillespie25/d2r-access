@@ -5,7 +5,7 @@
 
 int main() {
 	using namespace D2RAccess;
-	Radar::World world;
+	CollisionWorld::World world;
 	world.player = {100, 100};
 	CallbackBoundary boundary;
 	bool moving = true, pending = true, selected = true, unwound = false;
@@ -21,7 +21,7 @@ int main() {
 	const bool finished = boundary.Run(100, [&] {
 		++calls;
 		Scope scope{unwound};
-		const auto grid = Navigation::Build(world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+		const auto grid = Navigation::Build(world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 	}, recover);
 	TestAllocation::fail = false;
 	Check(!finished && fault == CallbackFault::Allocation, "real maximum-radius grid allocation failure is contained");

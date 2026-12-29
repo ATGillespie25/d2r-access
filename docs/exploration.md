@@ -54,7 +54,7 @@ That the game has loaded a room does not count. It loads well past the screen.
 How a walk is held to it:
 
 - `Play::Look` takes an errand, which says what the look is for. With one, `KnownGroundService::Limit` blanks the unknown
-  rooms in that copy of the world and stamps it (`Radar::World::view`). `LevelMemory` answers a stamped world from a
+  rooms in that copy of the world and stamps it (`CollisionWorld::World::view`). `LevelMemory` answers a stamped world from a
   copy of the map with those rooms as `Ground::Hidden` (`level_view`), renewed at most once a second.
 - **A stamped world is never learnt into the level's map.** `Memory::LearnRooms` and `LevelMemory` both refuse it. Learnt
   once, hidden ground would stay a wall for the rest of the game.

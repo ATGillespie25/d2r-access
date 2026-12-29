@@ -1,15 +1,15 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cmath>
 
 // The frame every spoken direction and the arrow keys share, in the world's own
 // coordinates and square to its grid, so walls, corridors and doorways run along it.
-// It says nothing of where a sound is placed: pan and pitch follow the screen (radar.h).
+// It says nothing of where a sound is placed: pan and pitch follow the screen (collision_world.h).
 // docs/speech-design.md#spoken-directions
 namespace D2RAccess::DirectionFrame {
-using Radar::Position;
+using CollisionWorld::Position;
 
 // The world step the up arrow walks: the top right corner of the screen. World X is
 // drawn down and right, Y down and left. This is the one place that picks the corner.

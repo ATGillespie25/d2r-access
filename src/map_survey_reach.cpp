@@ -28,7 +28,7 @@ int                  g_shutRoomsLevel = 0;
 size_t g_detoursLogged = 0;
 }
 
-void LeaveOutCutOff(const D2RL::PluginContext* context, const Radar::World& world, std::vector<MapSurvey::Landmark>& landmarks) {
+void LeaveOutCutOff(const D2RL::PluginContext* context, const CollisionWorld::World& world, std::vector<MapSurvey::Landmark>& landmarks) {
 	std::vector<const EntityRadar::Entity*> things;
 	things.reserve(landmarks.size());
 	for (const auto& landmark : landmarks) things.push_back(&landmark.entity);
@@ -52,7 +52,7 @@ void LeaveOutCutOff(const D2RL::PluginContext* context, const Radar::World& worl
 	landmarks = std::move(listed);
 }
 
-std::vector<EntityRadar::Entity> LeaveOutShutRooms(const D2RL::PluginContext* context, const Radar::World& world,
+std::vector<EntityRadar::Entity> LeaveOutShutRooms(const D2RL::PluginContext* context, const CollisionWorld::World& world,
 	std::vector<EntityRadar::Entity>& rooms) {
 	std::vector<EntityRadar::Entity> left;
 	std::vector<const EntityRadar::Entity*> unexplored;
@@ -75,7 +75,7 @@ std::vector<EntityRadar::Entity> LeaveOutShutRooms(const D2RL::PluginContext* co
 	return left;
 }
 
-void AddDetours(const D2RL::PluginContext* context, const Radar::World& world, const std::vector<RoomCatalogue::Entry>& entries,
+void AddDetours(const D2RL::PluginContext* context, const CollisionWorld::World& world, const std::vector<RoomCatalogue::Entry>& entries,
 	std::vector<EntityRadar::Entity>& rooms, const std::vector<EntityRadar::Entity>& left, bool mostlyUnseen) {
 	auto detours = DetourService::Find(world, left, mostlyUnseen);
 	const auto unexplored = [](const EntityRadar::Entity& room) { return room.category == EntityRadar::Category::UnexploredRoom; };
@@ -99,7 +99,7 @@ void AddDetours(const D2RL::PluginContext* context, const Radar::World& world, c
 	rooms.insert(rooms.end(), detours.begin(), detours.end());
 }
 
-void PadWays(const Radar::World& world, std::vector<MapSurvey::Landmark>& landmarks) {
+void PadWays(const CollisionWorld::World& world, std::vector<MapSurvey::Landmark>& landmarks) {
 	const Strings::Table& strings = Strings::Current();
 	if (g_padLeads)
 		for (auto& landmark : landmarks) {

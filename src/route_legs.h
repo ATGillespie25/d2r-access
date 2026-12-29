@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 #include "speech_strings.h"
 #include "spoken_direction.h"
 
@@ -12,7 +12,7 @@
 // straight legs, each a direction and a length in units, and the shut doors
 // on it. Pure logic, unit-tested without the game. docs/route-description.md
 namespace D2RAccess::RouteLegs {
-using Radar::Position;
+using CollisionWorld::Position;
 // Policy: turns at least this many units apart. A tester,
 // 2026-10-22: the stick does not walk exactly 1 to 3 units, and routes turned that often by doors.
 inline constexpr double MinLegUnits = 5;

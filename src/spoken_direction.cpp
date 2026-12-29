@@ -19,7 +19,7 @@ std::atomic<Style> g_style{Style::Arrows};
 Style CurrentStyle() { return g_style.load(); }
 void SetStyle(Style style) { if (style < Style::Count) g_style = style; }
 
-int Bucket(Radar::Position offset, Style style) {
+int Bucket(CollisionWorld::Position offset, Style style) {
 	const double turn = DirectionFrame::Bearing(offset) / (2 * std::numbers::pi);
 	if (style == Style::Clock) {
 		const int hour = static_cast<int>(std::floor(turn * ClockHours + 0.5 + HalfHourMargin));
@@ -28,7 +28,7 @@ int Bucket(Radar::Position offset, Style style) {
 	return static_cast<int>((std::lround(turn * DirectionFrame::Ways) + DirectionFrame::Ways) % DirectionFrame::Ways);
 }
 
-const char* Of(Radar::Position offset, const Strings::Table& strings) {
+const char* Of(CollisionWorld::Position offset, const Strings::Table& strings) {
 	const Style style = CurrentStyle();
 	const auto bucket = static_cast<size_t>(Bucket(offset, style));
 	switch (style) {

@@ -51,7 +51,7 @@ void NoteQuestBoss(uintptr_t unit, uintptr_t room, uint64_t session, std::vector
 	if (mode == MonsterDeath || mode == MonsterDead) {
 		std::lock_guard lock(g_questBossMutex);
 		g_questDefeated.Note(session, *boss);
-	} else if (Radar::Position at; DynamicPosition(unit, room, at)) {
+	} else if (CollisionWorld::Position at; DynamicPosition(unit, room, at)) {
 		live.push_back({*boss, at});
 		std::lock_guard lock(g_questBossMutex);
 		g_questSeen.Note(session, *boss);

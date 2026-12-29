@@ -1,7 +1,7 @@
 #pragma once
 
 #include "ground_item_layout.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 
@@ -34,7 +34,7 @@ constexpr bool Busy(Body body) { return body == Body::Acting || body == Body::Hi
 struct Reading {
 	bool read = false; // else the rest is empty and `body` Unknown
 	Body body = Body::Unknown;
-	Radar::Position at; // in collision subtiles
+	CollisionWorld::Position at; // in collision subtiles
 	uint32_t mode = 0, pathType = 0, rawX = 0, rawY = 0; // as the game keeps them (NativeActions::MoveState), for the log
 };
 

@@ -2,7 +2,7 @@
 
 #include "native_rooms.h"
 #include "navigation_grid.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstddef>
 #include <vector>
@@ -40,7 +40,7 @@ std::vector<int> Distances(const Graph& graph, size_t to, const Navigation::Grid
 struct SubGoal {
 	bool             known = false;
 	size_t           room = NativeRooms::None; // the room the sub-goal lies in
-	Radar::Position  position;                 // subtile cell, always reachable
+	CollisionWorld::Position  position;                 // subtile cell, always reachable
 	int              steps = -1;
 	bool             inNextRoom = false;       // inside a nearer room; false at the edge of unloaded ground
 };

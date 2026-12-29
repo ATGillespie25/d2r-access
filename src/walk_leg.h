@@ -7,7 +7,7 @@
 #include "level_route.h"
 #include "play_lifecycle.h"
 #include "play_scene.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "standing_units.h"
 #include "walk_orders.h"
 #include "walk_retry.h"
@@ -29,7 +29,7 @@ using Play::Scene;
 void Register(const D2RL::PluginContext* context);
 
 // A look at the level as read, whoever walks: who stands still on it is known before a walk sets out.
-void Watch(const Radar::World& world, uint64_t now);
+void Watch(const CollisionWorld::World& world, uint64_t now);
 
 // Who a walk goes round before it has run into them (StandingUnits). Never the thing walked to. Monsters and Standing are
 // those that stand still; Everyone, who moves as well, and is not gone up to: a retreat.
@@ -64,28 +64,28 @@ public:
 	void Attend(BodyState::Body body, bool casting, uint64_t now);
 	// Whether the character, seen at `player`, has come to what the last look was walking to: worth a look at once. Not
 	// in the middle of a blow, when it would do nothing.
-	bool Reached(Radar::Position player) const { return goal_ && !busy_ && Play::Distance(player, goal_->at) <= goal_->reach; }
+	bool Reached(CollisionWorld::Position player) const { return goal_ && !busy_ && Play::Distance(player, goal_->at) <= goal_->reach; }
 	// After Blocked: plans again round the cells the game's refusal is blamed on (WalkObstacles::Refusals),
 	// a few times (walk_retry.h); false when the walk is to be said blocked. `spares`: in a fight, where who stands in the
 	// way will be gone in a moment, the ground under them is not blamed.
 	bool Reroute(const Scene& scene, uint64_t now, bool spares = false);
 private:
 	bool Led(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, int margin,
-		const std::optional<LevelRoute::Area>& border, uint64_t now, Radar::Position& ahead, size_t& wayCells);
-	void LogRound(const Beacon::Route& route, const Radar::World& world, Radar::Position destination, Beacon::Settings settings,
+		const std::optional<LevelRoute::Area>& border, uint64_t now, CollisionWorld::Position& ahead, size_t& wayCells);
+	void LogRound(const Beacon::Route& route, const CollisionWorld::World& world, CollisionWorld::Position destination, Beacon::Settings settings,
 		const std::vector<StandingUnits::Marker>& units, uint64_t now);
 	AutoWalk::Walker walker_;
 	Retries retries_;
-	struct Goal { Radar::Position at; double reach = 0; };
+	struct Goal { CollisionWorld::Position at; double reach = 0; };
 	std::optional<Goal> goal_; // of the last look that ordered or went on
 	WalkOrders::By by_ = WalkOrders::By::Nobody;
 	bool chase_ = false;
 	bool busy_ = false, standing_ = false; // the character, as last attended to; kept past Stop: it is not the walk's
 	bool ordered_ = false;
-	Radar::Position orderFrom_, lastOrder_; // where the character stood at the last order, for the log of a stall
+	CollisionWorld::Position orderFrom_, lastOrder_; // where the character stood at the last order, for the log of a stall
 	uint64_t ledLog_ = 0, ledPlaceAt_ = 0;
 	bool ledGuess_ = false;
-	Radar::Position ledPlace_{-1, -1};
+	CollisionWorld::Position ledPlace_{-1, -1};
 	std::vector<StandingUnits::Marker> told_; // who the log was told of since the start
 	uint64_t roundLog_ = 0;
 };

@@ -10,12 +10,12 @@
 namespace D2RAccess::CorpseMemory {
 
 bool Covered(const std::vector<NativeRooms::Room>& rooms, const Navigation::Grid& grid,
-	Radar::Position player, Radar::Position position) {
+	CollisionWorld::Position player, CollisionWorld::Position position) {
 	const size_t here = NativeRooms::Containing(rooms, player), there = NativeRooms::Containing(rooms, position);
 	if (here == NativeRooms::None || there == NativeRooms::None) return false;
 	if (there != here && !RoomGraph::Touching(rooms[here], rooms[there])) return false;
 	const auto* cell = grid.At(static_cast<int>(std::lround(position.x)), static_cast<int>(std::lround(position.y)));
-	return cell != nullptr && cell->body != Radar::State::Unknown;
+	return cell != nullptr && cell->body != CollisionWorld::State::Unknown;
 }
 
 bool Memory::Merge(Known& entry, const std::vector<EntityRadar::Entity>& loaded) {

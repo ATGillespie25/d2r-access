@@ -29,8 +29,8 @@ uint32_t Relay(uint32_t from, uint32_t to, uint32_t destination, bool across) {
 	return 0;
 }
 
-std::optional<Radar::Position> Gate(uint64_t session, const std::vector<NativeLevelAreas::Area>& areas, uint32_t through,
-	Radar::Position near) {
+std::optional<CollisionWorld::Position> Gate(uint64_t session, const std::vector<NativeLevelAreas::Area>& areas, uint32_t through,
+	CollisionWorld::Position near) {
 	const uint32_t onward = Onward(through);
 	if (!onward) return std::nullopt;
 	if (const auto seen = CrossingMemory::Find(session, static_cast<int>(through), onward, near)) return seen;
@@ -39,9 +39,9 @@ std::optional<Radar::Position> Gate(uint64_t session, const std::vector<NativeLe
 	return std::nullopt;
 }
 
-std::vector<Radar::LevelExit> Toward(uint64_t session, int level, const std::vector<NativeLevelAreas::Area>& areas,
-	Radar::Position player) {
-	std::vector<Radar::LevelExit> toward;
+std::vector<CollisionWorld::LevelExit> Toward(uint64_t session, int level, const std::vector<NativeLevelAreas::Area>& areas,
+	CollisionWorld::Position player) {
+	std::vector<CollisionWorld::LevelExit> toward;
 	for (const auto& crossing : LevelAreas::Neighbours(areas, static_cast<uint32_t>(level))) {
 		const uint32_t onward = Onward(crossing.level);
 		if (!onward || onward == static_cast<uint32_t>(level)) continue;
@@ -50,7 +50,7 @@ std::vector<Radar::LevelExit> Toward(uint64_t session, int level, const std::vec
 	return toward;
 }
 
-Radar::Position OnEdge(Radar::Position first, Radar::Position last, Radar::Position gate) {
+CollisionWorld::Position OnEdge(CollisionWorld::Position first, CollisionWorld::Position last, CollisionWorld::Position gate) {
 	return {std::clamp(gate.x, std::min(first.x, last.x), std::max(first.x, last.x)),
 		std::clamp(gate.y, std::min(first.y, last.y), std::max(first.y, last.y))};
 }

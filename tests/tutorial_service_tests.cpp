@@ -206,7 +206,7 @@ Focus CurrentFocus() { return game.choices ? Focus{1, 2} : Focus{}; }
 Type Classify(uintptr_t) { return {"", UiText::Kind::ListItem}; }
 }
 namespace NativeWidgets { std::string ReadName(uintptr_t) { return "NpcDialogPanel"; } }
-namespace NativeWorld { bool Read(uint32_t, uint64_t, int level, Radar::World& world, Diagnostics*) { world.level = level; world.player = {}; return true; } }
+namespace NativeWorld { bool Read(uint32_t, uint64_t, int level, CollisionWorld::World& world, Diagnostics*) { world.level = level; world.player = {}; return true; } }
 namespace PanelState { const std::vector<std::string>& OpenPanels() { return game.panels; } }
 namespace RadarUi { bool InPlay() { return game.inPlay; } }
 namespace ScreenReader {

@@ -104,12 +104,12 @@ std::string Describe(const MapSurvey::Landmark& landmark) {
 // Come into the level a detour passes through: the way on is said and offered to guidance and walks.
 void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
 	if (!DetourService::Due(state.session, state.level, now)) return;
-	Radar::World world;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	DetourService::ForgetReached(world);
 	const auto onward = DetourService::Onward(world);
 	if (!onward) return;
-	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, Radar::Layer::Movement, false);
+	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, CollisionWorld::Layer::Movement, false);
 	const auto landmarks = MapSurvey::Survey(world, grid, {*onward}, FullAssistance());
 	if (landmarks.empty()) return;
 	if (!TargetService::Held().Get()) TargetService::Choose(*onward, CurrentTarget::Source::Route);

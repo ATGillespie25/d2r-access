@@ -13,15 +13,15 @@ namespace {
 constexpr double SameOpening = 6;
 constexpr size_t KeptPerBorder = 8;
 
-struct Crossing { int level = 0; uint32_t destination = 0; Radar::Position position; };
+struct Crossing { int level = 0; uint32_t destination = 0; CollisionWorld::Position position; };
 std::mutex g_mutex;
 uint64_t g_session = 0;
 std::vector<Crossing> g_crossings;
 
-double Distance(Radar::Position a, Radar::Position b) { return std::hypot(a.x - b.x, a.y - b.y); }
+double Distance(CollisionWorld::Position a, CollisionWorld::Position b) { return std::hypot(a.x - b.x, a.y - b.y); }
 }
 
-void Note(uint64_t session, int level, const std::vector<Radar::LevelExit>& crossings) {
+void Note(uint64_t session, int level, const std::vector<CollisionWorld::LevelExit>& crossings) {
 	std::lock_guard lock(g_mutex);
 	if (session != g_session) {
 		g_crossings.clear(); // another game: another map
@@ -36,21 +36,21 @@ void Note(uint64_t session, int level, const std::vector<Radar::LevelExit>& cros
 	}
 }
 
-std::optional<Radar::Position> Find(uint64_t session, int level, uint32_t destination, Radar::Position near,
-	std::optional<Radar::Position> toward) {
+std::optional<CollisionWorld::Position> Find(uint64_t session, int level, uint32_t destination, CollisionWorld::Position near,
+	std::optional<CollisionWorld::Position> toward) {
 	const auto all = All(session, level, destination, near, toward);
 	return all.empty() ? std::nullopt : std::optional(all.front());
 }
 
-std::vector<Radar::Position> All(uint64_t session, int level, uint32_t destination, Radar::Position near,
-	std::optional<Radar::Position> toward) {
-	std::vector<Radar::Position> all;
+std::vector<CollisionWorld::Position> All(uint64_t session, int level, uint32_t destination, CollisionWorld::Position near,
+	std::optional<CollisionWorld::Position> toward) {
+	std::vector<CollisionWorld::Position> all;
 	std::lock_guard lock(g_mutex);
 	if (session != g_session) return all;
 	for (const auto& known : g_crossings)
 		if (known.level == level && known.destination == destination) all.push_back(known.position);
-	const auto cost = [&](Radar::Position at) { return toward ? PassThrough::FromGate(at, *toward) : Distance(at, near); };
-	std::stable_sort(all.begin(), all.end(), [&](Radar::Position a, Radar::Position b) { return cost(a) < cost(b); });
+	const auto cost = [&](CollisionWorld::Position at) { return toward ? PassThrough::FromGate(at, *toward) : Distance(at, near); };
+	std::stable_sort(all.begin(), all.end(), [&](CollisionWorld::Position a, CollisionWorld::Position b) { return cost(a) < cost(b); });
 	return all;
 }
 

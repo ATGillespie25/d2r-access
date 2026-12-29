@@ -1,13 +1,13 @@
 #pragma once
-#include "radar.h"
+#include "collision_world.h"
 #include <utility>
 
 // Exact raw collision snapshot from the Rogue Encampment stone alcove,
 // 2026-09-20 07:56:54.774, event 282341687, player 4461.81329,4623.50000.
 // RLE is row-major; this is one static map, not a movement replay. Player
 // presence was already removed by the native reader.
-inline D2RAccess::Radar::World RecordedAlcoveGrid() {
-	D2RAccess::Radar::World world;
+inline D2RAccess::CollisionWorld::World RecordedAlcoveGrid() {
+	D2RAccess::CollisionWorld::World world;
 	world.player={4461,4623}; world.session=2; world.level=1;
 	world.bodyPattern=1; world.walkingMask=0x1C09;
 	struct Run { uint16_t flags; unsigned count; };
@@ -61,7 +61,7 @@ inline D2RAccess::Radar::World RecordedAlcoveGrid() {
 		{0x0001,3},{0x0000,30},{0x0001,1},{0x0000,23},{0x0001,3},
 		{0x0000,12},
 	};
-	D2RAccess::Radar::RoomGrid room{4433,4595,57,57,{}};
+	D2RAccess::CollisionWorld::RoomGrid room{4433,4595,57,57,{}};
 	for (auto [flags,count]:Runs) room.cells.insert(room.cells.end(),count,flags);
 	world.rooms.push_back(std::move(room)); return world;
 }

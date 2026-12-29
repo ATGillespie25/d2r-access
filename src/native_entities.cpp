@@ -145,7 +145,7 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 			if (uint32_t unitId = 0; unitType == GroundItemLayout::PlayerType && Peek(unit + UnitId, unitId)) loadedPlayers.push_back(unitId);
 			EntityRadar::Entity entity;
 			if (unitType == MonsterType) { if (const auto deadId = DeadMonster(unit)) NoteDead(*deadId, dead); NoteQuestBoss(unit, candidateRoom, session, liveBosses); }
-			if (Radar::Position at; readCorpses && !past && unitType == MonsterType
+			if (CollisionWorld::Position at; readCorpses && !past && unitType == MonsterType
 				&& UsableCorpse(unit, tablesAddress, tables) && DynamicPosition(unit, candidateRoom, at))
 				if (uint32_t corpseId = 0; Peek(unit + UnitId, corpseId)) {
 					usable.corpses.push_back(at);

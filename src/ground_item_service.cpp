@@ -138,7 +138,7 @@ std::vector<GroundItems::Item> Landmarks(const std::vector<EntityRadar::Entity>&
 	return result;
 }
 void AddTransitions(std::vector<GroundItems::Item>& landmarks, const std::vector<EntityRadar::Entity>& entities,
-	const std::vector<Radar::LevelExit>& transitions) {
+	const std::vector<CollisionWorld::LevelExit>& transitions) {
 	std::unordered_set<uint32_t> used;
 	for (const auto& landmark : landmarks) used.insert(landmark.id);
 	for (const auto& transition : transitions) {
@@ -191,7 +191,7 @@ std::vector<GroundItems::Item> ShrineSources(const std::vector<EntityRadar::Enti
 }
 // Teleport pads by where each leads (LevelMemory::PadLeads): bright where the
 // player has not stood (docs/keyboard-play.md#where-a-pad-leads-said).
-std::vector<GroundItems::Item> PadSources(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities, size_t& been) {
+std::vector<GroundItems::Item> PadSources(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities, size_t& been) {
 	std::vector<GroundItems::Item> result;
 	been = 0;
 	for (const auto& entity : entities) {
@@ -234,7 +234,7 @@ std::vector<GroundItems::Item> DoorSources(const std::vector<EntityRadar::Entity
 	return result;
 }
 // The doorways in the walls, at their middle (Doorways::Find).
-std::vector<GroundItems::Item> DoorwaySources(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities) {
+std::vector<GroundItems::Item> DoorwaySources(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities) {
 	std::vector<GroundItems::Item> result;
 	for (const auto& doorway : Doorways::Find(world, entities)) {
 		GroundItems::Item source;
@@ -407,7 +407,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		const bool read = NativeEntities::Read(state.player, state.session, entities, {.questBosses = g_quests});
 		auto landmarks = read && (g_exits || g_stash) ? Landmarks(entities, g_exits, g_stash) : std::vector<GroundItems::Item>{};
 		const bool borders = g_exits && g_boundariesSupported;
-		Radar::World world;
+		CollisionWorld::World world;
 		const bool worldRead = (borders || doorways || pads) && NativeWorld::Read(state.player, state.session, 0, world);
 		if (borders && worldRead) {
 			NativeLevelExits::Layout layout;
@@ -435,7 +435,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		if (wells.size() != g_shrines.size()) AsyncLog::InfoF(context, "[items] shrines and wells nearby: %zu", wells.size());
 		g_shrines = std::move(wells);
 		if (read && drafts) {
-			std::vector<Radar::Position> secrets;
+			std::vector<CollisionWorld::Position> secrets;
 			for (const auto& entity : entities) if (entity.secretDoor) secrets.push_back(entity.position);
 			if (g_draft.Felt(secrets, {snapshot.player.x, snapshot.player.y}) && !uiOwnsSpeech) {
 				AsyncLog::InfoF(context, "[items] secret door felt: %zu shut loaded, one at %.0f,%.0f", secrets.size(),

@@ -5,8 +5,8 @@
 #include <vector>
 
 using namespace D2RAccess;
-using Radar::Position;
-using Radar::World;
+using CollisionWorld::Position;
+using CollisionWorld::World;
 using WalkObstacles::Cell;
 
 namespace {
@@ -38,14 +38,14 @@ int main() {
 		World world = Field({10, 20});
 		Cross(world, 20, 20, Barricade);
 		At(world, 25, 20) = Monster; // another monster, out of the footprint's reach
-		Check(world.Cell(20, 20, Radar::Layer::Terrain) == Radar::State::Open, "fixture: the terrain layer reads a barricade as floor");
+		Check(world.Cell(20, 20, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Open, "fixture: the terrain layer reads a barricade as floor");
 		const auto stamp = WalkObstacles::Footprint(world, {20, 20});
 		Check(stamp.size() == 5 && Has(stamp, 19, 20) && Has(stamp, 20, 21), "the footprint is the cells the monster stamps");
 		Check(!Has(stamp, 25, 20), "a monster out of reach is no part of it");
 		WalkObstacles::Stamp(world, stamp);
-		Check(world.Cell(20, 20, Radar::Layer::Terrain) == Radar::State::Blocked
-			&& world.Cell(19, 20, Radar::Layer::Movement) == Radar::State::Blocked, "a stamped footprint is shut on every layer");
-		Check(world.Cell(22, 20, Radar::Layer::Terrain) == Radar::State::Open, "the floor beside it is not");
+		Check(world.Cell(20, 20, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Blocked
+			&& world.Cell(19, 20, CollisionWorld::Layer::Movement) == CollisionWorld::State::Blocked, "a stamped footprint is shut on every layer");
+		Check(world.Cell(22, 20, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Open, "the floor beside it is not");
 	}
 	{
 		// Kept while no read reaches it; forgotten once its stamp is a body.
@@ -93,7 +93,7 @@ int main() {
 		Check(refusals.Note(world, {20, 20}, 1500) == 0, "the same refusal again shuts nothing new");
 		World stamped = world;
 		WalkObstacles::Stamp(stamped, refusals.Cells(world));
-		Check(stamped.Cell(14, 20, Radar::Layer::Terrain) == Radar::State::Blocked, "a refused cell is shut to the walk");
+		Check(stamped.Cell(14, 20, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Blocked, "a refused cell is shut to the walk");
 		refusals.Expire(stamped, 2000);
 		Check(refusals.Size() == 1, "the walk's own stamp is no change of the cell");
 		refusals.Expire(world, 1500 + WalkObstacles::RefusalMs);

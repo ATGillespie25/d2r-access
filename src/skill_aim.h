@@ -2,7 +2,7 @@
 
 #include "back_away.h"
 #include "entity_radar.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "skill_facts.h"
 
 #include <optional>
@@ -11,7 +11,7 @@
 // Where the cast of a skill key goes: into a fight with an enemy, at the target's place, the way an
 // arrow or the key for away points, or where the player stands. Pure; docs/skill-hotkeys.md.
 namespace D2RAccess::SkillAim {
-using Radar::Position;
+using CollisionWorld::Position;
 
 enum class Go {
 	Fight,    // at the enemy the attack rules choose (CurrentTarget::Attack)
@@ -45,7 +45,7 @@ inline constexpr double SpotReach = 16;
 // The farthest spot toward `toward` the body can stand on, no farther off than that nor `reach`.
 // `straight`: the way there has to be open too, for a skill that stays on the ground. None nearer
 // than TeleportAim::MinHop counts.
-std::optional<Position> Spot(const Radar::World& world, Position toward, double reach, bool straight);
+std::optional<Position> Spot(const CollisionWorld::World& world, Position toward, double reach, bool straight);
 
 // An enemy this near a landing makes it a bad one: the distance from which the key for away flees.
 inline constexpr double FoeNear = BackAway::Watch::Near;
@@ -54,5 +54,5 @@ inline constexpr double FoeNear = BackAway::Watch::Near;
 // are thus tried in the order of how little they give up. With an enemy near every one it is the spot farthest from
 // them: the player still gets away from here. `foes`: every enemy known of, seen or not. `levelTeleport` as in
 // TeleportAim::Toward. None when there is no ground on that side.
-std::optional<Position> Escape(const Radar::World& world, int skill, Position way, const std::vector<Position>& foes, int levelTeleport);
+std::optional<Position> Escape(const CollisionWorld::World& world, int skill, Position way, const std::vector<Position>& foes, int levelTeleport);
 }

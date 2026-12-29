@@ -13,21 +13,21 @@ constexpr int      Size = 40;
 
 // One open room with the player in the middle, same convention as the entity
 // others: screen up is world (-X,-Y).
-Radar::World OpenWorld() {
-	Radar::World world;
+CollisionWorld::World OpenWorld() {
+	CollisionWorld::World world;
 	world.player      = {20, 20};
 	world.walkingMask = Wall;
 	world.rooms.push_back({0, 0, Size, Size, std::vector<uint16_t>(Size * Size, 0)});
 	return world;
 }
 
-void Block(Radar::World& world, int x, int y) {
+void Block(CollisionWorld::World& world, int x, int y) {
 	world.rooms[0].cells[static_cast<size_t>(y * Size + x)] = Wall;
 }
 
 // A wall across the whole room except one gap, so a target directly behind it
 // is only reachable the long way round.
-void WallWithGap(Radar::World& world, int y, int gapX) {
+void WallWithGap(CollisionWorld::World& world, int y, int gapX) {
 	for (int x = 0; x < Size; ++x) {
 		if (x != gapX) Block(world, x, y);
 	}
@@ -42,10 +42,10 @@ EntityRadar::Entity Make(uint32_t id, double x, double y, EntityRadar::Kind kind
 	return entity;
 }
 
-Navigation::Grid GridFor(const Radar::World& world) { return Navigation::Build(world, Size); }
+Navigation::Grid GridFor(const CollisionWorld::World& world) { return Navigation::Build(world, Size); }
 
 void StepsGoAroundWalls() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	// Player at (20,20); the target sits four cells straight up the world Y
 	// axis, with a solid wall between them and the only gap far to the left.
 	WallWithGap(world, 18, 4);
@@ -59,7 +59,7 @@ void StepsGoAroundWalls() {
 }
 
 void UnreachableIsReportedAsSuch() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	// Seal a single cell off completely; nothing can walk to it.
 	Block(world, 9, 10);
 	Block(world, 11, 10);
@@ -77,7 +77,7 @@ void UnreachableIsReportedAsSuch() {
 }
 
 void NearestByStepsNotByStraightLine() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	WallWithGap(world, 18, 4);
 	const Navigation::Grid grid = GridFor(world);
 	// Behind the wall: close in a straight line, far on foot.
@@ -89,7 +89,7 @@ void NearestByStepsNotByStraightLine() {
 }
 
 void ReachableSortsAheadOfUnreachable() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	for (int dy = -1; dy <= 1; ++dy) {
 		for (int dx = -1; dx <= 1; ++dx) {
 			if (dx != 0 || dy != 0) Block(world, 10 + dx, 10 + dy);
@@ -102,7 +102,7 @@ void ReachableSortsAheadOfUnreachable() {
 }
 
 void OutOfViewObjectsAreKept() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Registry registry;
 	registry.Observe(1, {Make(1, 30, 30)}, grid);
@@ -114,7 +114,7 @@ void OutOfViewObjectsAreKept() {
 }
 
 void AbsenceOutsideTheMapIsNotForgetting() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	// A grid that knows only a small window around the player leaves the far
 	// corner unknown, so absence there proves nothing.
 	const Navigation::Grid narrow = Navigation::Build(world, 3);
@@ -126,7 +126,7 @@ void AbsenceOutsideTheMapIsNotForgetting() {
 }
 
 void AbsenceBeyondTheScanIsNotForgetting() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	// The grid knows the whole room, but the object stood some 25 subtiles
 	// away: the game may still hold the floor there and not the thing on it.
 	const Navigation::Grid grid = GridFor(world);
@@ -138,7 +138,7 @@ void AbsenceBeyondTheScanIsNotForgetting() {
 }
 
 void RecreatedObjectTakesItsOldPlace() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Registry registry;
 	auto shrine = Make(28, 38, 38, EntityRadar::Kind::Object);
@@ -182,7 +182,7 @@ void RecreatedObjectTakesItsOldPlace() {
 
 // A tester's Den of Evil: a Fallen and a Zombie stayed listed where nothing stood.
 void EnemiesFollowTheirUnitAndDie() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Registry registry;
 	auto fallen = Make(8, 30, 30, EntityRadar::Kind::Enemy);
@@ -212,7 +212,7 @@ void EnemiesFollowTheirUnitAndDie() {
 }
 
 void ChangingLevelClears() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Registry registry;
 	registry.Observe(1, {Make(1, 30, 30)}, grid);
@@ -222,7 +222,7 @@ void ChangingLevelClears() {
 }
 
 void ReobservingRefreshesPosition() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Registry registry;
 	registry.Observe(1, {Make(1, 30, 30)}, grid);
@@ -232,7 +232,7 @@ void ReobservingRefreshesPosition() {
 }
 
 void KindFiltering() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	const auto landmarks = Survey(world, grid, {
 		Make(1, 22, 22, EntityRadar::Kind::Enemy),
@@ -247,7 +247,7 @@ void KindFiltering() {
 }
 
 void CategoryCycling() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	auto with = [](uint32_t id, double x, double y, EntityRadar::Category category) {
 		EntityRadar::Entity entity = Make(id, x, y);
@@ -312,7 +312,7 @@ void CategoryCycling() {
 }
 
 void ExplorationDiscoversOnlyNearbyVisibleTargets() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	auto nearExit = Make(1, 22, 20, EntityRadar::Kind::Exit);
 	nearExit.placeId = 100;
 	auto distantExit = Make(2, 38, 20, EntityRadar::Kind::Exit);
@@ -332,7 +332,7 @@ void ExplorationDiscoversOnlyNearbyVisibleTargets() {
 }
 
 void KnownLandmarkSurvivesLossOfSight() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Registry registry;
 	const auto fixed = Make(1, 24, 20, EntityRadar::Kind::Object);
@@ -349,7 +349,7 @@ void KnownLandmarkSurvivesLossOfSight() {
 }
 
 void ExplorationSurveyUsesOrientation() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	WallWithGap(world, 18, 4);
 	const Navigation::Grid grid = GridFor(world);
 	const auto assisted = Survey(world, grid, {Make(1, 20, 16)}, true);
@@ -358,13 +358,13 @@ void ExplorationSurveyUsesOrientation() {
 	Check(!exploration.front().reachable && exploration.front().steps < 0 && exploration.front().straightLine < 5,
 		"exploration reports only direct distance and direction");
 	// Screen sectors clockwise from up: 1 is up and to the right, 7 up and to the left.
-	Check(Radar::ScreenSector(exploration.front().offset) == 1, "a target up the world Y axis is up and to the right on screen");
+	Check(CollisionWorld::ScreenSector(exploration.front().offset) == 1, "a target up the world Y axis is up and to the right on screen");
 	const auto diagonal = Survey(world, grid, {Make(2, 16, 20)}, false);
-	Check(Radar::ScreenSector(diagonal.front().offset) == 7, "a target up the world X axis is up and to the left on screen");
+	Check(CollisionWorld::ScreenSector(diagonal.front().offset) == 7, "a target up the world X axis is up and to the left on screen");
 }
 
 void EnemiesOfTheCountedLevelAreKeptOnLeaving() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	const auto enemy = Make(2, 25, 20, EntityRadar::Kind::Enemy);
 	const auto count = [](const Memory& memory) {
@@ -391,7 +391,7 @@ void EnemiesOfTheCountedLevelAreKeptOnLeaving() {
 }
 
 void GroundItemsFollowTheRememberItemsSwitch() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	for (const bool exploration : {true, false}) {
 		const char* mode = exploration ? "exploration" : "full assistance";
@@ -414,7 +414,7 @@ void GroundItemsFollowTheRememberItemsSwitch() {
 }
 
 void RememberedItemGoneWhenItsPlaceIsSeenEmpty() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Memory memory;
 	const auto loot = Make(3, 26, 20);
@@ -427,7 +427,7 @@ void RememberedItemGoneWhenItsPlaceIsSeenEmpty() {
 }
 
 void RememberedItemLoadedAgainKeepsItself() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Memory memory;
 	auto loot = Make(3, 26, 20);
@@ -446,7 +446,7 @@ void RememberedItemLoadedAgainKeepsItself() {
 }
 
 void ReturningToLevelRetainsFixedLandmarks() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Memory memory;
 	auto waypoint = Make(1, 24, 20, EntityRadar::Kind::Object);
@@ -465,7 +465,7 @@ void ReturningToLevelRetainsFixedLandmarks() {
 }
 
 void FullAssistanceKeepsEveryLevel() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Memory memory;
 	auto enemy = Make(2, 25, 20, EntityRadar::Kind::Enemy);
@@ -482,7 +482,7 @@ void FullAssistanceKeepsEveryLevel() {
 }
 
 void ChartedRoomsAdmitLandmarksOutOfSight() {
-	Radar::World world = OpenWorld();
+	CollisionWorld::World world = OpenWorld();
 	const auto near = Make(1, 22, 20, EntityRadar::Kind::Object);
 	const auto charted = Make(2, 38, 38, EntityRadar::Kind::Object);
 	const auto uncharted = Make(3, 39, 2, EntityRadar::Kind::Object);
@@ -495,7 +495,7 @@ void ChartedRoomsAdmitLandmarksOutOfSight() {
 
 // A key that names a target does not wait the registry's misses out.
 void GoneThingsAreNotOffered() {
-	const Radar::World world = OpenWorld();
+	const CollisionWorld::World world = OpenWorld();
 	const auto grid = GridFor(world);
 	auto fixed = Make(4, 22, 20, EntityRadar::Kind::Exit);
 	fixed.placeId = 44;

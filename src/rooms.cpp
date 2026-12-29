@@ -12,13 +12,13 @@ namespace D2RAccess::Rooms {
 namespace {
 // The terrain layer, as the routes use it: a monster standing in
 // a doorway must not close the doorway.
-bool Open(const Radar::World& world, int x, int y) {
-	return world.Cell(x, y, Radar::Layer::Terrain) == Radar::State::Open;
+bool Open(const CollisionWorld::World& world, int x, int y) {
+	return world.Cell(x, y, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Open;
 }
 
 // Walks one border of the room and collects the runs of cells that are open on
 // both sides of it. `step` moves along the border, `out` crosses it.
-void Side(const Radar::World& world, int fromX, int fromY, int length,
+void Side(const CollisionWorld::World& world, int fromX, int fromY, int length,
 	int stepX, int stepY, int outX, int outY, int passable, std::vector<Opening>& openings) {
 	int run = 0;
 	for (int i = 0; i <= length; ++i) {
@@ -50,7 +50,7 @@ template <typename Visit> void GapCells(const Doorway& doorway, Visit&& visit) {
 		for (int a = middle - half; a <= middle + half; ++a) doorway.wallAlongY ? visit(r, a) : visit(a, r);
 }
 
-void Openings(const Radar::World& world, const Radar::RoomGrid& room, std::vector<Opening>& out) {
+void Openings(const CollisionWorld::World& world, const CollisionWorld::RoomGrid& room, std::vector<Opening>& out) {
 	const int passable = PassableWidth(world.bodyPattern);
 	const int right = room.x + room.width - 1, bottom = room.y + room.height - 1;
 	Side(world, room.x, room.y, room.width, 1, 0, 0, -1, passable, out);   // top
@@ -99,7 +99,7 @@ bool Hysteresis::Observe(RoomKey observed, long long nowMs) {
 	return true;
 }
 
-bool Describe(const Radar::World& world, Position position, Room& out) {
+bool Describe(const CollisionWorld::World& world, Position position, Room& out) {
 	// A room covering a point owns it, exactly as World::Cell decides.
 	const int index = world.RoomAt(static_cast<int>(std::floor(position.x)), static_cast<int>(std::floor(position.y)));
 	if (index < 0) return false;
@@ -109,7 +109,7 @@ bool Describe(const Radar::World& world, Position position, Room& out) {
 	return true;
 }
 
-std::vector<Doorway> Doorways(const Radar::World& world) {
+std::vector<Doorway> Doorways(const CollisionWorld::World& world) {
 	// A doorway's wall is one wall tile from each side at most, and its gap at most two tiles
 	// wide; a pillar is narrower than a tile, so a gap between pillars has no wall on its flanks
 	// (INFERRED from the crypt tile set's tiles, 2026-10-21).
@@ -126,8 +126,8 @@ std::vector<Doorway> Doorways(const Radar::World& world) {
 	for (const bool columns : {false, true}) {
 		// `along` runs along the wall, `row` across it: rows of x for a wall along x, columns of y for one along y.
 		const auto state = [&](int along, int row) {
-			return columns ? world.Cell(row, along, Radar::Layer::Terrain) : world.Cell(along, row, Radar::Layer::Terrain); };
-		const auto open = [&](int along, int row) { return state(along, row) == Radar::State::Open; };
+			return columns ? world.Cell(row, along, CollisionWorld::Layer::Terrain) : world.Cell(along, row, CollisionWorld::Layer::Terrain); };
+		const auto open = [&](int along, int row) { return state(along, row) == CollisionWorld::State::Open; };
 		// The wall from `edge` outward, `step` at a time: a tile of it, or a corner.
 		const auto flanked = [&](int edge, int step, int row) {
 			int run = 0;
@@ -137,7 +137,7 @@ std::vector<Doorway> Doorways(const Radar::World& world) {
 			const int corner = edge + step * (run - 1);
 			for (const int side : {-1, 1}) {
 				int length = 1;
-				while (length < Flank && state(corner, row + side * length) == Radar::State::Blocked) ++length;
+				while (length < Flank && state(corner, row + side * length) == CollisionWorld::State::Blocked) ++length;
 				if (length == Flank) return true;
 			}
 			return false;
@@ -157,7 +157,7 @@ std::vector<Doorway> Doorways(const Radar::World& world) {
 				if (reach == 0 || cornered) return false;
 				cornered = true;
 				for (int length = 0; length < Flank; ++length)
-					if (state(edge + step * (reach + 1), row + side * (length + 1)) != Radar::State::Blocked) return false;
+					if (state(edge + step * (reach + 1), row + side * (length + 1)) != CollisionWorld::State::Blocked) return false;
 			}
 			return true;
 		};
@@ -173,7 +173,7 @@ std::vector<Doorway> Doorways(const Radar::World& world) {
 					const int from = along;
 					along = to;
 					if (to - from + 1 < passable || to - from + 1 > MaxWidth) continue;
-					if (state(from - 1, row) != Radar::State::Blocked || state(to + 1, row) != Radar::State::Blocked) continue;
+					if (state(from - 1, row) != CollisionWorld::State::Blocked || state(to + 1, row) != CollisionWorld::State::Blocked) continue;
 					if (!flanked(from - 1, -1, row) || !flanked(to + 1, 1, row)) continue;
 					for (const int side : {-1, 1})
 						if (widens(from, to, row, side)) faces.push_back({row, from, to, side});
@@ -208,7 +208,7 @@ std::vector<Doorway> Doorways(const Radar::World& world) {
 	return result;
 }
 
-bool Chamber(const Radar::World& world, Position position, const std::vector<Doorway>& doorways, Room& out) {
+bool Chamber(const CollisionWorld::World& world, Position position, const std::vector<Doorway>& doorways, Room& out) {
 	const int px = static_cast<int>(std::floor(position.x)), py = static_cast<int>(std::floor(position.y));
 	if (world.RoomAt(px, py) < 0) return false;
 	int minX = INT_MAX, minY = INT_MAX, maxX = INT_MIN, maxY = INT_MIN;
@@ -223,7 +223,7 @@ bool Chamber(const Radar::World& world, Position position, const std::vector<Doo
 	for (const auto& doorway : doorways)
 		GapCells(doorway, [&](int x, int y) { if (inside(x, y)) shut[index(x, y)] = 1; });
 	const auto walkable = [&](int x, int y) {
-		return inside(x, y) && !shut[index(x, y)] && world.Cell(x, y, Radar::Layer::Terrain) == Radar::State::Open; };
+		return inside(x, y) && !shut[index(x, y)] && world.Cell(x, y, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Open; };
 
 	// Standing in a doorway's gap: the nearest floor beside it.
 	std::optional<std::pair<int, int>> start;
@@ -284,7 +284,7 @@ bool Chamber(const Radar::World& world, Position position, const std::vector<Doo
 	return true;
 }
 
-int TypicalOpeningWidth(const Radar::World& world) {
+int TypicalOpeningWidth(const CollisionWorld::World& world) {
 	// Every opening is seen from both of its rooms; a median does not mind.
 	std::vector<int> widths;
 	std::vector<Opening> openings;

@@ -16,8 +16,8 @@ EntityRadar::Entity Corpse(uint32_t id, double x, double y) {
 	corpse.name = "cadáver";
 	return corpse;
 }
-const auto Always = [](Radar::Position) { return true; };
-const auto Never = [](Radar::Position) { return false; };
+const auto Always = [](CollisionWorld::Position) { return true; };
+const auto Never = [](CollisionWorld::Position) { return false; };
 }
 
 int main() {
@@ -27,8 +27,8 @@ int main() {
 	grid.width = 120, grid.height = 80;
 	grid.cells.resize(120 * 80);
 	for (int y = 0; y < 80; ++y)
-		for (int x = 0; x < 80; ++x) grid.cells[static_cast<size_t>(y) * 120 + x].body = Radar::State::Open; // C stays unloaded
-	const Radar::Position inA{5, 5}, inB{45, 10};
+		for (int x = 0; x < 80; ++x) grid.cells[static_cast<size_t>(y) * 120 + x].body = CollisionWorld::State::Open; // C stays unloaded
+	const CollisionWorld::Position inA{5, 5}, inB{45, 10};
 	Check(CorpseMemory::Covered(rooms, grid, inA, {10, 10}), "the player's own loaded room is covered");
 	Check(CorpseMemory::Covered(rooms, grid, inA, inB), "a loaded room touching the player's is covered");
 	Check(!CorpseMemory::Covered(rooms, grid, inA, {85, 10}), "a room further off is not read, so absence there proves nothing");

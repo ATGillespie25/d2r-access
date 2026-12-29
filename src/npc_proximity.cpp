@@ -4,7 +4,7 @@
 #include <cmath>
 
 namespace D2RAccess::NpcProximity {
-std::optional<Announcement> Tracker::Update(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings) {
+std::optional<Announcement> Tracker::Update(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings) {
 	std::map<uint32_t, std::pair<const EntityRadar::Entity*, double>> present;
 	for (const auto& entity : entities) {
 		if (entity.kind != EntityRadar::Kind::Npc) continue;

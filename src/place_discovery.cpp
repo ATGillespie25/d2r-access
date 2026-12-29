@@ -169,7 +169,7 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 }
 
 void ForgetGoneQuestPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityRadar::Entity>& present,
-	const std::function<bool(Radar::Position)>& covered) {
+	const std::function<bool(CollisionWorld::Position)>& covered) {
 	ExplorationStore::WithPlaces(level, rooms, [&](std::vector<ExploredStore::Place>& places, std::vector<uint64_t>& gone) {
 		std::erase_if(places, [&](const ExploredStore::Place& place) {
 			if (static_cast<EntityRadar::Kind>(place.kind) != EntityRadar::Kind::Object

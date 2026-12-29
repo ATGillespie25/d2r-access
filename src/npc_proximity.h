@@ -1,7 +1,7 @@
 #pragma once
 
 #include "entity_radar.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "speech_strings.h"
 
 #include <cstdint>
@@ -28,14 +28,14 @@ struct Settings {
 	bool requireLineOfSight = true;
 	uint64_t intervalMs = 500; // poll period; announcements are diff-gated, not periodic
 };
-struct Announcement { EntityRadar::Entity entity; double distance = 0; Radar::Position offset; };
+struct Announcement { EntityRadar::Entity entity; double distance = 0; CollisionWorld::Position offset; };
 
 class Tracker {
 public:
 	// One poll. Every friendly NPC inside range is remembered until it leaves
 	// range plus the margin (or vanishes); the nearest remembered NPC is
 	// announced the first time it is the nearest. Returns that announcement.
-	std::optional<Announcement> Update(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings);
+	std::optional<Announcement> Update(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings);
 	void Reset();
 private:
 	std::map<uint32_t, bool> inRange_; // unit id -> already announced

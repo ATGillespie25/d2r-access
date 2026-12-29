@@ -5,7 +5,7 @@
 
 namespace D2RAccess::LevelRoute {
 namespace {
-Radar::Position At(const Pad& pad) { return {static_cast<double>(pad.x), static_cast<double>(pad.y)}; }
+CollisionWorld::Position At(const Pad& pad) { return {static_cast<double>(pad.x), static_cast<double>(pad.y)}; }
 }
 
 bool Pads::Note(const Pad& pad) {
@@ -15,7 +15,7 @@ bool Pads::Note(const Pad& pad) {
 	return true;
 }
 
-bool Pads::Used(const Pad& from, Radar::Position landing, Pad& to) {
+bool Pads::Used(const Pad& from, CollisionWorld::Position landing, Pad& to) {
 	const Pad* nearest = nullptr;
 	double best = LandNear;
 	for (const auto& pad : pads_) {
@@ -36,7 +36,7 @@ bool Pads::Used(const Pad& from, Radar::Position landing, Pad& to) {
 	return true;
 }
 
-bool Pads::Stood(Radar::Position player) {
+bool Pads::Stood(CollisionWorld::Position player) {
 	bool added = false;
 	for (const auto& pad : pads_) {
 		if (std::hypot(pad.x - player.x, pad.y - player.y) > LandNear || Been(pad)) continue;
@@ -48,7 +48,7 @@ bool Pads::Stood(Radar::Position player) {
 
 bool Pads::Been(const Pad& pad) const { return std::find(been_.begin(), been_.end(), pad) != been_.end(); }
 
-std::optional<Pad> Pads::Nearest(Radar::Position at, double within) const {
+std::optional<Pad> Pads::Nearest(CollisionWorld::Position at, double within) const {
 	std::optional<Pad> nearest;
 	double best = within;
 	for (const auto& pad : pads_) {

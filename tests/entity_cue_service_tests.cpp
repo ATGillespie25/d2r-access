@@ -81,7 +81,7 @@ void Poll() {
 
 namespace D2RAccess::NativeWorld {
 bool Initialize(const D2RL::PluginContext*) { return nativeReady; }
-bool Read(uint32_t player, uint64_t generation, int level, Radar::World& world, Diagnostics*) {
+bool Read(uint32_t player, uint64_t generation, int level, CollisionWorld::World& world, Diagnostics*) {
 	++worldReads;
 	Check(player == 42 && generation == session && level == expectedLevel, "world read uses current lifecycle identity and level");
 	world.player = {0, 0}; world.level = level; world.session = generation;
@@ -100,7 +100,7 @@ bool Read(uint32_t player, uint64_t generation, std::vector<EntityRadar::Entity>
 }
 }
 namespace D2RAccess::EntityRadar {
-bool LineOfSight(const Radar::World&, Radar::Position, Radar::Position) { return true; }
+bool LineOfSight(const CollisionWorld::World&, CollisionWorld::Position, CollisionWorld::Position) { return true; }
 std::string DistancePhrase(double distance, const Settings&, const Strings::Table&) { return std::to_string(static_cast<int>(distance)) + " steps"; }
 }
 int loadoutReads = 0;

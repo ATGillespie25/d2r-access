@@ -38,7 +38,7 @@ void LookForPassage(uint64_t now) {
 	g_nextSqueeze = now + SqueezePollMs;
 	uint8_t ways = 0;
 	const auto state = GameSession::Now();
-	Radar::World world;
+	CollisionWorld::World world;
 	if (g_readable && state.ready && g_enabled && g_narrowSlide.load(std::memory_order_relaxed) && RadarUi::InPlay()
 		&& NativeWorld::Read(state.player, state.session, state.level, world)) ways = PassageSqueeze::Squeezes(world);
 	g_squeezes.store(ways, std::memory_order_relaxed);

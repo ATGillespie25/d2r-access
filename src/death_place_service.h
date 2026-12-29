@@ -1,7 +1,7 @@
 #pragma once
 
 #include "entity_radar.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
 #include <cstdint>
@@ -19,10 +19,10 @@ void Unregister();
 // Called with every fresh world read: records a pending death at the last place
 // the player stood. `corpses` are the ids the roster lists for the player, null
 // when they could not be read.
-void Track(uint64_t session, uint32_t seed, int level, Radar::Position player, const std::vector<uint32_t>* corpses);
+void Track(uint64_t session, uint32_t seed, int level, CollisionWorld::Position player, const std::vector<uint32_t>* corpses);
 // The scanner's entries for the map `seed`, in the corpse category.
 // `here` is the current level's catalogue, whose exits and waypoint are used.
-std::vector<EntityRadar::Entity> Landmarks(uint32_t seed, int level, Radar::Position player,
+std::vector<EntityRadar::Entity> Landmarks(uint32_t seed, int level, CollisionWorld::Position player,
 	const std::vector<EntityRadar::Entity>& here);
 
 }

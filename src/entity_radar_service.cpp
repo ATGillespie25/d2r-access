@@ -48,7 +48,7 @@ struct SightCache {
 	uint64_t taken = 0;
 	int turns = -1;
 	bool valid = false;
-	Radar::World world;
+	CollisionWorld::World world;
 	std::vector<EntityRadar::Entity> entities;
 };
 SightCache g_sight;
@@ -94,7 +94,7 @@ void Proximity(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	if (!g_units || uiOwnsSpeech || Tutorial::Busy() || now < g_npcNextPoll) return;
 	g_npcNextPoll = now + g_npcSettings.intervalMs;
 	if (!Playing(state)) return;
-	Radar::World world;
+	CollisionWorld::World world;
 	std::vector<EntityRadar::Entity> entities;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world) || !NativeEntities::Read(state.player, state.session, entities)) return;
 	const auto announcement = g_npcTracker.Update(world, entities, g_npcSettings);
@@ -120,7 +120,7 @@ TargetSight::Sight LabelSight(std::string_view label) { return LabelTarget(label
 std::string NearestNpc() {
 	if (!g_units) return {};
 	const Lifecycle state = GameSession::Now();
-	Radar::World world;
+	CollisionWorld::World world;
 	std::vector<EntityRadar::Entity> entities;
 	if (!state.ready || !NativeWorld::Read(state.player, state.session, state.level, world)
 		|| !NativeEntities::Read(state.player, state.session, entities)) return {};

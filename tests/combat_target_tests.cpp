@@ -10,9 +10,9 @@ using namespace D2RAccess;
 using CombatTarget::Move;
 using EntityRadar::Entity;
 using EntityRadar::Kind;
-using Radar::Layer;
-using Radar::Position;
-using Radar::World;
+using CollisionWorld::Layer;
+using CollisionWorld::Position;
+using CollisionWorld::World;
 
 namespace {
 constexpr int Size = 120;

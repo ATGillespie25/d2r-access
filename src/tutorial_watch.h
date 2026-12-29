@@ -2,7 +2,7 @@
 
 #include "entity_radar.h"
 #include "play_lifecycle.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "tutorial.h"
 
 #include <D2RLPlugin/api.h>
@@ -20,7 +20,7 @@ struct Poll {
 	Tutorial::Step step = Tutorial::Step::Finished; // the current one
 	Tutorial::Signals states = 0;
 	bool looked = false, seen = false;
-	Radar::World world{};
+	CollisionWorld::World world{};
 	std::vector<EntityRadar::Entity> entities{};
 };
 

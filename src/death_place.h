@@ -1,7 +1,7 @@
 #pragma once
 
 #include "entity_radar.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "speech_strings.h"
 
 #include <cstdint>
@@ -23,7 +23,7 @@ inline constexpr double SameSpot = 5;
 struct Record {
 	uint32_t seed = 0; // NativeDrlg::MapSeed: one map, whatever its level
 	int level = 0;
-	Radar::Position position;
+	CollisionWorld::Position position;
 	bool operator==(const Record& other) const {
 		return seed == other.seed && level == other.level && position.x == other.position.x && position.y == other.position.y;
 	}
@@ -69,7 +69,7 @@ struct Step {
 // level changes over known exits, the nearest to `player` among equals. With
 // no such route, the current level's waypoint to the known waypoint nearest to
 // `target` by exits. Nothing when neither is known.
-std::optional<Step> NextStep(int current, int target, const KnownPlaces& known, Radar::Position player);
+std::optional<Step> NextStep(int current, int target, const KnownPlaces& known, CollisionWorld::Position player);
 
 // What the step is called. `target` is the level died on and `died` its name; `next` is the name of the level to pick
 // at a waypoint. A step straight into that level names it once: the exit's own name would only repeat it.

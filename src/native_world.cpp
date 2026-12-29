@@ -80,7 +80,7 @@ uintptr_t LocalPlayer() noexcept {
 		return index < 8 ? reinterpret_cast<uintptr_t(*)(unsigned)>(g_playerFunction)(index) : 0;
 	} __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
 }
-bool ReadRoom(uintptr_t room, Radar::Position position, Radar::RoomGrid& output) {
+bool ReadRoom(uintptr_t room, CollisionWorld::Position position, CollisionWorld::RoomGrid& output) {
 	uintptr_t grid = 0;
 	struct GridHeader { int x, y, width, height, tileX, tileY, tileWidth, tileHeight; uintptr_t data; } header{};
 	if (!Peek(room + RoomGrid, grid) || !grid || !Peek(grid, header)) return false;
@@ -94,7 +94,7 @@ bool ReadRoom(uintptr_t room, Radar::Position position, Radar::RoomGrid& output)
 	output.cells.resize(count);
 	return NativeMemory::Copy(header.data, output.cells.data(), output.cells.size() * sizeof(uint16_t));
 }
-void RemovePlayerPresence(Radar::World& world, Diagnostics& detail) {
+void RemovePlayerPresence(CollisionWorld::World& world, Diagnostics& detail) {
 	// Native set/reset pattern routines 0x363CF0 / 0x3636D0 add/remove a
 	// separate presence marker: centre for patterns 1/3, cross for 2/4.
 	// Remove the footprint and this local marker in our copies, matching the
@@ -105,7 +105,7 @@ void RemovePlayerPresence(Radar::World& world, Diagnostics& detail) {
 	const uint16_t marker = world.bodyPattern == 1 || world.bodyPattern == 2 ? NoPath
 		: world.bodyPattern == 3 || world.bodyPattern == 4 ? PetPresence : 0;
 	const int playerX = static_cast<int>(world.player.x), playerY = static_cast<int>(world.player.y);
-	(void)world.Cell(playerX, playerY, Radar::Layer::Movement, &detail.rawPlayerCell);
+	(void)world.Cell(playerX, playerY, CollisionWorld::Layer::Movement, &detail.rawPlayerCell);
 	const auto footprint = [&](int dx, int dy) { return world.bodyPattern != 0 && (cross || dx == 0 || dy == 0); };
 	const auto presence = [&](int dx, int dy) { return (dx == 0 && dy == 0) || (cross && (dx == 0 || dy == 0)); };
 	// The live client can stop with its complete stamp displaced from Path's
@@ -124,9 +124,9 @@ void RemovePlayerPresence(Radar::World& world, Diagnostics& detail) {
 			for (int dy = -1; dy <= 1 && complete; ++dy) for (int dx = -1; dx <= 1; ++dx) {
 				if (!footprint(dx, dy)) continue;
 				uint16_t flags = 0;
-				const auto state = world.Cell(playerX + cx + dx, playerY + cy + dy, Radar::Layer::Movement, &flags);
+				const auto state = world.Cell(playerX + cx + dx, playerY + cy + dy, CollisionWorld::Layer::Movement, &flags);
 				const uint16_t required = Player | (presence(dx, dy) ? marker : 0);
-				if (state == Radar::State::Unknown || (flags & required) != required || (flags & (Missile | Monster))) {
+				if (state == CollisionWorld::State::Unknown || (flags & required) != required || (flags & (Missile | Monster))) {
 					complete = false;
 					break;
 				}
@@ -196,7 +196,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	return true;
 }
 
-bool ReadPlayer(uintptr_t player, uint32_t playerId, uint64_t session, int level, Radar::World& output, Diagnostics* diagnostics) {
+bool ReadPlayer(uintptr_t player, uint32_t playerId, uint64_t session, int level, CollisionWorld::World& output, Diagnostics* diagnostics) {
 	output = {};
 	Diagnostics local;
 	auto& detail = diagnostics ? *diagnostics : local;
@@ -238,7 +238,7 @@ bool ReadPlayer(uintptr_t player, uint32_t playerId, uint64_t session, int level
 	size_t copied = 0, nearCount = 1; // the player's room and its near list lead `pending`
 	detail.stage = "collision-grid";
 	for (size_t i = 0; i < pending.size(); ++i) {
-		Radar::RoomGrid grid;
+		CollisionWorld::RoomGrid grid;
 		if (!ReadRoom(pending[i], output.player, grid)) {
 			if (i == 0) { output = {}; return false; }
 			continue;
@@ -259,7 +259,7 @@ bool ReadPlayer(uintptr_t player, uint32_t playerId, uint64_t session, int level
 	}
 	RemovePlayerPresence(output, detail);
 	detail.stage = "player-cell";
-	if (output.Cell(x, y) == Radar::State::Unknown) { output = {}; return false; }
+	if (output.Cell(x, y) == CollisionWorld::State::Unknown) { output = {}; return false; }
 	detail.stage = "ready";
 	return true;
 }
@@ -310,7 +310,7 @@ bool ClearCell(int x, int y, uint16_t mask) noexcept {
 bool IsLocalPlayer(uintptr_t player) noexcept {
 	return player && g_indexFunction && g_playerFunction && player == LocalPlayer();
 }
-bool Read(uint32_t playerId, uint64_t session, int level, Radar::World& output, Diagnostics* diagnostics) {
+bool Read(uint32_t playerId, uint64_t session, int level, CollisionWorld::World& output, Diagnostics* diagnostics) {
 	if (!g_indexFunction || !g_playerFunction) {
 		output = {};
 		if (diagnostics) { *diagnostics = {}; diagnostics->stage = "not-initialized"; }

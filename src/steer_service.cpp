@@ -40,7 +40,7 @@ using Play::Command;
 using Play::Distance;
 using Play::Format;
 using Play::Scene;
-using Radar::Position;
+using CollisionWorld::Position;
 using SteerHold::Hold;
 using SteerHold::Turn;
 using SteerKeys::Key;
@@ -251,7 +251,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 	if (g_hold.Busy()) return; // an order would be dropped, and the ground blamed for it
 	if (!g_walker.Active()) g_walker.Start();
 	AutoWalk::Settings walking;
-	walking.layer = Radar::Layer::Movement;
+	walking.layer = CollisionWorld::Layer::Movement;
 	walking.headwayMs = 0; // there is no end to come nearer to
 	const auto walked = g_walker.Tick(scene.world, step.way->leg, now, walking, -1, g_hold.Standing());
 	g_hold.At(scene.world.player);
@@ -274,7 +274,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 // ---- the arrows ----
 
 // "Blocked, up", once per wall. A creature in the way is said the same.
-void SayBlocked(const Radar::World& world, Position heading, bool step, BodyState::Body body) {
+void SayBlocked(const CollisionWorld::World& world, Position heading, bool step, BodyState::Body body) {
 	const auto say = g_blocked.See({.heading = heading, .player = world.player, .session = world.session, .level = world.level,
 		.step = step, .quiet = BodyState::Busy(body)});
 	if (say == BlockedStep::Say::Nothing) return;
@@ -290,7 +290,7 @@ void Step(const Lifecycle& state, uint64_t now) {
 	g_nextStep = now + StepMs;
 	const auto body = BodyState::Now().body;
 	if (body == BodyState::Body::Down) return; // an arrow still held when the player died
-	Radar::World world;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	// As far that way as the body walks straight, so a wall stops the walk at the wall.
 	for (double reach = Stride; reach >= 1; reach -= 1) {

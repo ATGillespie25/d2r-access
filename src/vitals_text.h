@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 #include "speech_strings.h"
 #include "vitals.h"
 
@@ -24,7 +24,7 @@ std::string Fallen(const Vitals::Alert& alert, const Vitals::MercenaryMeter::Ale
 // Someone beside the player: a friend, the mercenary or a summon.
 struct Companion {
 	std::string name;
-	std::optional<Radar::Position> offset; // from the player, when both are placed
+	std::optional<CollisionWorld::Position> offset; // from the player, when both are placed
 	std::string area; // the name of the area they are in, when it is another one
 	int life = -1;    // percent, 0 once dead, -1 unknown
 	std::string level; // "Level 12", empty when it isn't said

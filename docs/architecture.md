@@ -235,7 +235,7 @@ its existing title match, 150 ms settle and repeat behavior. See
 ## World and coordinate model
 
 `NativeWorld` resolves the local player through the same D2RCore lookup as other
-readers, then copies collision rooms into `Radar::World`. A unit's type determines
+readers, then copies collision rooms into `CollisionWorld::World`. A unit's type determines
 how its `Path` is interpreted: dynamic player/monster paths contain packed 16.16
 positions; static object/item/warp paths use their own coordinate fields.
 Collision coordinates are subtiles, **not** the projected position fields.
@@ -271,7 +271,7 @@ places to resolve their base label in the current language.
 
 | Layer | Responsibility |
 | --- | --- |
-| `radar.h`, `radar_grid`, `radar_snapshot` | The copied collision, body sweeps and lines of sight |
+| `collision_world.h`, `collision_world`, `radar_snapshot` | The copied collision, body sweeps and lines of sight |
 | `Navigation::Grid` | Reachable cells and step counts in the current collision window |
 | `NativeRooms`, `RoomGraph` | Logical room identity, connectivity and room exits |
 | `MapSurvey` / `MapSurveyService` | Discovery/catalogue policy, category selection and spoken targets |

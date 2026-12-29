@@ -11,7 +11,7 @@
 #include <windows.h>
 
 using namespace D2RAccess;
-using Radar::Position;
+using CollisionWorld::Position;
 
 namespace {
 

@@ -100,7 +100,7 @@ int main() {
 	Navigation::Grid walled;
 	walled.width = 80, walled.height = 40;
 	walled.cells.resize(80 * 40);
-	for (int y = 0; y < 40; ++y) walled.cells[static_cast<size_t>(y) * 80 + 39].body = Radar::State::Blocked;
+	for (int y = 0; y < 40; ++y) walled.cells[static_cast<size_t>(y) * 80 + 39].body = CollisionWorld::State::Blocked;
 	RoomCatalogue::Registry pair;
 	pair.Observe(11, Seed, Level, {5, 5});
 	Check(RoomCatalogue::Exploration(pair.Entries(), {}, {}, &walled).size() == 1, "a neighbour behind a known wall is not the edge");

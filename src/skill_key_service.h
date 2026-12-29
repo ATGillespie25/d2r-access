@@ -3,7 +3,7 @@
 #include "native_actions.h"
 #include "play_lifecycle.h"
 #include "play_requests.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -20,7 +20,7 @@ void Clear() noexcept;
 
 // Every update in play, after the target was chosen and before the keys that walk take the character.
 // `heading`: the world way the held arrows point, zero for none.
-void Tick(const Lifecycle& state, Play::Requests& requests, Radar::Position heading, uint64_t now);
+void Tick(const Lifecycle& state, Play::Requests& requests, CollisionWorld::Position heading, uint64_t now);
 // Every update out of play: what is held does nothing more until it is pressed again.
 void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now);
 // The stop key, another level, or an order that waited long enough: the same. A press that has yet to cast never will,

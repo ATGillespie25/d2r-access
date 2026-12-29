@@ -13,7 +13,7 @@
 #include "native_world.h"
 #include "navigation_policy.h"
 #include "place_discovery.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "radar_ui.h"
 #include "room_graph.h"
 #include "screen_reader.h"
@@ -101,7 +101,7 @@ void CheckBounds(const D2RL::PluginContext* context, const NativeLevelExits::Lay
 void Overview(const D2RL::PluginContext* context, const Lifecycle& state) {
 	Tutorial::Post(Tutorial::Signal::Terrain);
 	const auto& strings = Strings::Current();
-	Radar::World world;
+	CollisionWorld::World world;
 	NativeLevelExits::Layout native;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)
 		|| !NativeEntities::ReadLayout(state.player, true, native)) {
@@ -201,7 +201,7 @@ void LogWorld(const D2RL::PluginContext* context, const Lifecycle& state, const 
 // One poll: every room the game keeps streamed has been seen, the one under
 // the player stood in.
 void Track(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
-	Radar::World world;
+	CollisionWorld::World world;
 	NativeWorld::Diagnostics read;
 	const bool readable = NativeWorld::Read(state.player, state.session, state.level, world, &read);
 	LogWorld(context, state, read);

@@ -2,7 +2,7 @@
 
 #include "combat_target.h"
 #include "entity_radar.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -15,7 +15,7 @@
 // without the game; target_service.h holds the instance and speaks.
 namespace D2RAccess::CurrentTarget {
 using EntityRadar::Entity;
-using Radar::Position;
+using CollisionWorld::Position;
 
 enum class Source { Scanner, Step, Pick, Fight, Use, Route };
 const char* Name(Source source); // for the log

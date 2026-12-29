@@ -32,7 +32,7 @@ bool Names(std::string_view label, std::string_view name) {
 	return false;
 }
 
-Bearer Find(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+Bearer Find(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
 	std::string_view label, const Settings& settings, const std::optional<Aim>& aim) {
 	if (!settings.enabled || label.empty()) return {};
 	// A label carrying a level exit's whole name is the exit's, never a monster's that shares a word:
@@ -84,7 +84,7 @@ std::string Spoken(std::string_view label, const Bearer& bearer) {
 	return spoken;
 }
 
-Sight Of(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+Sight Of(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
 	std::string_view label, const Settings& settings) {
 	return Find(world, entities, label, settings).sight;
 }

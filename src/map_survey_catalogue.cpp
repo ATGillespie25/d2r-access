@@ -62,7 +62,7 @@ constexpr double SlowPassMs = 30;
 constexpr uint64_t SlowLogMs = 5000;
 int g_observedLevel = 0;
 uint64_t g_observedSession = 0;
-Radar::Position g_observedAt{};
+CollisionWorld::Position g_observedAt{};
 uint64_t g_observedTime = 0, g_nextSlowLog = 0;
 
 MapSurvey::Memory          g_registry;
@@ -117,7 +117,7 @@ const std::vector<NativeRooms::Room>& CurrentRooms(int level, uint64_t session) 
 	return g_roomList;
 }
 
-bool Collect(const Lifecycle& state, const Radar::World& world, Scene& scene) {
+bool Collect(const Lifecycle& state, const CollisionWorld::World& world, Scene& scene) {
 	std::vector<EntityRadar::Entity> entities;
 	if (!NativeEntities::Read(state.player, state.session, entities, NativeEntities::Reach::Everything())) return false;
 	// The map's own landmarks with no unit: the desert's cliff stairs (a tester, 2026-10-17).
@@ -135,11 +135,11 @@ bool Collect(const Lifecycle& state, const Radar::World& world, Scene& scene) {
 // The rooms whose landmarks exploration has found: those stood in, those the
 // automap has drawn, and the one the player stands in. A sighted player sees a
 // room whole on stepping into it, not only from its middle (the user, 2026-10-14).
-std::vector<NativeRooms::Room> Explored(const Lifecycle& state, const Radar::World& world) {
+std::vector<NativeRooms::Room> Explored(const Lifecycle& state, const CollisionWorld::World& world) {
 	return TerrainService::ExploredRooms(state.level, CurrentRooms(state.level, state.session), world.player);
 }
 // The room the player stands in, whose live contents are all in sight.
-std::vector<NativeRooms::Room> Here(const Lifecycle& state, const Radar::World& world) {
+std::vector<NativeRooms::Room> Here(const Lifecycle& state, const CollisionWorld::World& world) {
 	const auto& rooms = CurrentRooms(state.level, state.session);
 	const size_t room = NativeRooms::Containing(rooms, world.player);
 	return room == NativeRooms::None ? std::vector<NativeRooms::Room>{} : std::vector<NativeRooms::Room>{rooms[room]};
@@ -148,7 +148,7 @@ std::vector<NativeRooms::Room> Here(const Lifecycle& state, const Radar::World& 
 // What exploration counts as found: what came into view and anything in an
 // explored room. An area border also counts where it is walked across, not
 // only at the middle of the edge.
-std::vector<EntityRadar::Entity> Discovered(const Lifecycle& state, const Radar::World& world, const Scene& scene) {
+std::vector<EntityRadar::Entity> Discovered(const Lifecycle& state, const CollisionWorld::World& world, const Scene& scene) {
 	const auto explored = Explored(state, world);
 	// A town is small and safe: its ways out and its map's landmarks are listed from anywhere in
 	// it, as its NPCs are (a tester, 2026-10-14: the camp's exit was missing in a fresh multiplayer
@@ -174,7 +174,7 @@ std::vector<EntityRadar::Entity> Discovered(const Lifecycle& state, const Radar:
 // While the quest log counts monsters left on this level, all loaded enemies too (docs/entity-scan.md#counted-monsters-2026-11-16).
 int CountedLevel() { return g_countedMonsters ? QuestService::CountedLevel() : 0; }
 
-std::vector<EntityRadar::Entity> Enemies(const Radar::World& world, const Scene& scene, const std::vector<NativeRooms::Room>& here, int level) {
+std::vector<EntityRadar::Entity> Enemies(const CollisionWorld::World& world, const Scene& scene, const std::vector<NativeRooms::Room>& here, int level) {
 	const int counted = CountedLevel();
 	static std::atomic<int> logged{0};
 	if (counted && counted == level && logged.exchange(counted) != counted)
@@ -186,7 +186,7 @@ std::vector<EntityRadar::Entity> Enemies(const Radar::World& world, const Scene&
 // The town NPCs found this pass: those on charted ground and, while a town lists all its
 // NPCs, every loaded one wherever it stands, so one no preset places stays listed once it
 // unloads (a tester, 2026-10-25: Jerhyn, loaded on arrival, gone a few steps later).
-std::vector<EntityRadar::Entity> TownNpcsFound(const Lifecycle& state, const Radar::World& world, const Scene& scene) {
+std::vector<EntityRadar::Entity> TownNpcsFound(const Lifecycle& state, const CollisionWorld::World& world, const Scene& scene) {
 	auto found = MapSurvey::Charted(world, scene.townNpcs, Explored(state, world));
 	if (!g_fullAssistance && !g_townNpcsEverywhere) return found;
 	for (const auto& npc : scene.townNpcs)
@@ -195,7 +195,7 @@ std::vector<EntityRadar::Entity> TownNpcsFound(const Lifecycle& state, const Rad
 }
 
 // The current target in what this pass read. `decisive`: the player asks about it now.
-void ObserveTarget(const Lifecycle& state, const Radar::World& world, const Scene& scene,
+void ObserveTarget(const Lifecycle& state, const CollisionWorld::World& world, const Scene& scene,
 	const std::optional<std::vector<EntityRadar::Entity>>& items, bool decisive) {
 	TargetService::Held().Enter(state.session, state.level);
 	if (!TargetService::Held().Get()) return;
@@ -211,7 +211,7 @@ void ObserveTarget(const Lifecycle& state, const Radar::World& world, const Scen
 // 2026-09-28: everything discovered stays), and forgotten the same way: once
 // the map can see where one was and it is not there -- killed, picked up.
 // An enemy is also forgotten the moment the game holds it dead, wherever it lay.
-void Observe(const Lifecycle& state, const Radar::World& world, const Navigation::Grid& grid, const Scene& scene, bool decisive) {
+void Observe(const Lifecycle& state, const CollisionWorld::World& world, const Navigation::Grid& grid, const Scene& scene, bool decisive) {
 	const auto& rooms = CurrentRooms(state.level, state.session);
 	std::vector<CorpseMemory::Owner> owners;
 	const bool rosterRead = NativeEntities::ReadRosterCorpses(state.player, owners);
@@ -254,7 +254,7 @@ void Observe(const Lifecycle& state, const Radar::World& world, const Navigation
 	std::erase_if(remembered, theirs);
 	TerrainService::RememberPlaces(state.level, rooms, remembered);
 	LogTownNpcs(g_context, state, scene.townNpcs, g_townNpcs.Seen(state.level, scene.townNpcs).size());
-	const auto covered = [&](Radar::Position position) { return CorpseMemory::Covered(rooms, grid, world.player, position); };
+	const auto covered = [&](CollisionWorld::Position position) { return CorpseMemory::Covered(rooms, grid, world.player, position); };
 	TerrainService::ForgetGoneQuestPlaces(state.level, rooms, scene.landmarks, covered);
 	g_corpses.Observe(state.level, scene.corpses, covered);
 	if (rosterRead) g_corpses.Track(owners, Strings::Current().corpseOf);
@@ -262,7 +262,7 @@ void Observe(const Lifecycle& state, const Radar::World& world, const Navigation
 
 // What is on the player's screen and not listed yet, for the jump keys: a thing that can be walked to
 // and used is seen by a sighted player before exploration has charted it.
-void AddOnScreen(const Radar::World& world, const Scene& scene, const std::vector<EntityRadar::Entity>& items,
+void AddOnScreen(const CollisionWorld::World& world, const Scene& scene, const std::vector<EntityRadar::Entity>& items,
 	std::vector<EntityRadar::Entity>& listed) {
 	std::vector<const EntityRadar::Entity*> seen;
 	for (const auto* list : {&scene.landmarks, &scene.corpses, &scene.townNpcs, &items})
@@ -270,7 +270,7 @@ void AddOnScreen(const Radar::World& world, const Scene& scene, const std::vecto
 			if (thing.unit != EntityRadar::Entity::NoUnit && thing.kind != EntityRadar::Kind::Exit && CombatTarget::OnScreen(world.player, thing.position)
 				&& std::none_of(listed.begin(), listed.end(), [&](const auto& known) { return CurrentTarget::Same(known, thing); })) seen.push_back(&thing);
 	if (seen.empty()) return;
-	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, Radar::Layer::Terrain, false);
+	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, CollisionWorld::Layer::Terrain, false);
 	for (const auto* thing : seen)
 		if (Play::UseSteps(grid, *thing) >= 0) listed.push_back(*thing);
 }
@@ -317,9 +317,9 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, bool jump) {
 	if (!g_supported || !Playing(state)) return false;
 	ForgetOtherGames(state);
 	g_registry.Select(state.level, !g_fullAssistance, g_rememberItems, CountedLevel());
-	Radar::World world;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return false;
-	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, Radar::Layer::Movement, false);
+	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, CollisionWorld::Layer::Movement, false);
 	Scene scene;
 	if (Collect(state, world, scene)) Observe(state, world, grid, scene, true);
 	else if (jump) return false;
@@ -371,7 +371,7 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, bool jump) {
 	if (NativeLevelExits::Layout layout; NativeEntities::ReadLayout(state.player, true, layout)) {
 		std::vector<NativeLevelAreas::Area> areas;
 		const auto toward = NativeLevelAreas::Read(NativeWorld::PlayerRoom(), areas)
-			? PassThrough::Toward(state.session, state.level, areas, world.player) : std::vector<Radar::LevelExit>{};
+			? PassThrough::Toward(state.session, state.level, areas, world.player) : std::vector<CollisionWorld::LevelExit>{};
 		const auto crossings = ZoneTransitions::Find(world, layout, Navigation::MaxRadius, toward);
 		CrossingMemory::Note(state.session, state.level, crossings);
 		for (auto& entity : catalogued) {
@@ -403,7 +403,7 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, bool jump) {
 void Keep(const Lifecycle& state, uint64_t now) {
 	using Clock = std::chrono::steady_clock;
 	const auto start = Clock::now();
-	Radar::World world;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	const bool still = state.level == g_observedLevel && state.session == g_observedSession
 		&& std::hypot(world.player.x - g_observedAt.x, world.player.y - g_observedAt.y) < StillDistance;
@@ -419,7 +419,7 @@ void Keep(const Lifecycle& state, uint64_t now) {
 	if (!Collect(state, world, scene)) return;
 	LogAreas(g_context, state);
 	const auto collected = Clock::now();
-	const auto grid = Navigation::Build(world, SurveyRadius, Radar::Layer::Movement, false);
+	const auto grid = Navigation::Build(world, SurveyRadius, CollisionWorld::Layer::Movement, false);
 	const auto built = Clock::now();
 	Observe(state, world, grid, scene, false);
 	// Rooms are marked explored by standing in them, so this has to keep up

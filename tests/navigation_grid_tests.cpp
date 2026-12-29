@@ -8,23 +8,23 @@
 
 using namespace D2RAccess;
 namespace {
-Radar::World Field(int body = 0) {
-	Radar::World w; w.session = w.level = 1; w.player = {20,20};
+CollisionWorld::World Field(int body = 0) {
+	CollisionWorld::World w; w.session = w.level = 1; w.player = {20,20};
 	w.bodyPattern = body; w.walkingMask = 0x1C09;
 	w.rooms = {{0,0,50,50,std::vector<uint16_t>(2500)}};
 	return w;
 }
-void Put(Radar::World& w, int x, int y, uint16_t flags = 1) { w.rooms[0].cells[y*50+x] = flags; }
+void Put(CollisionWorld::World& w, int x, int y, uint16_t flags = 1) { w.rooms[0].cells[y*50+x] = flags; }
 bool Reached(const Navigation::Grid& grid, int x, int y) { const auto* c=grid.At(x,y); return c && c->steps >= 0; }
 void WallAndDoorway() {
 	auto w = Field(); for (int x=0; x<50; ++x) Put(w,x,16);
 	auto grid = Navigation::Build(w,12);
-	Check(!Reached(grid,20,12) && grid.At(20,12)->body == Radar::State::Open, "empty space behind a complete wall is not reachable");
+	Check(!Reached(grid,20,12) && grid.At(20,12)->body == CollisionWorld::State::Open, "empty space behind a complete wall is not reachable");
 	Check(grid.At(20,17)->exits & Navigation::PlusY, "the wall still allows travel away from it");
 	for (int x=25; x<=27; ++x) Put(w,x,16,0);
 	grid = Navigation::Build(w,12);
 	Check(Reached(grid,20,12), "an offset doorway connects the region despite central straight-ray obstruction");
-	Check(w.Body(static_cast<int>(w.player.x),16) == Radar::State::Blocked,
+	Check(w.Body(static_cast<int>(w.player.x),16) == CollisionWorld::State::Blocked,
 		"reachability through a side doorway does not change the true straight-line collision");
 	Check(grid.At(20,12)->steps > 8, "the detour's destination-step count exceeds the direct displacement");
 	for (int x=25; x<=27; ++x) Put(w,x,16,0x800);
@@ -47,10 +47,10 @@ void CoarseCellTrap() {
 	// Three 5x5 nodes: the two four-cell seam strips accepted by d2mapapi
 	// are clear, but a wall inside the middle node separates those strips.
 	bool seams=true;
-	for (int x : {11,12,13,14,16,17,18,19}) seams &= w.Cell(x,20) == Radar::State::Open;
+	for (int x : {11,12,13,14,16,17,18,19}) seams &= w.Cell(x,20) == CollisionWorld::State::Open;
 	Check(seams, "both coarse-node seam strips can be clear despite an internal partition");
 	const auto grid=Navigation::Build(w,12);
-	Check(grid.At(20,20)->body == Radar::State::Open && !Reached(grid,20,20),
+	Check(grid.At(20,20)->body == CollisionWorld::State::Open && !Reached(grid,20,20),
 		"native-resolution connectivity rejects a false connection through a divided 5x5 coarse node");
 }
 void BodyAndDiagonals() {
@@ -65,10 +65,10 @@ void BodyAndDiagonals() {
 	for (int pattern=0; pattern<=5; ++pattern) {
 		w=Field(pattern); Put(w,21,20); Put(w,20,21);
 		const auto grid=Navigation::Build(w,5);
-		Check(w.Cell(21,21) == Radar::State::Open && w.Cell(21,20) == Radar::State::Blocked
-			&& w.Cell(20,21) == Radar::State::Blocked, "the corner really is two diagonally touching walls with a clear cell behind");
+		Check(w.Cell(21,21) == CollisionWorld::State::Open && w.Cell(21,20) == CollisionWorld::State::Blocked
+			&& w.Cell(20,21) == CollisionWorld::State::Blocked, "the corner really is two diagonally touching walls with a clear cell behind");
 		Check((grid.At(21,21)->steps == 1) == (pattern == 0), "native diagonal destination rules use the actual body instead of a generic corner-cut rule");
-		Check((grid.At(21,21)->body == Radar::State::Open) == (pattern == 0),
+		Check((grid.At(21,21)->body == CollisionWorld::State::Open) == (pattern == 0),
 			"the destination's own body test is what refuses the corner cut");
 	}
 	w=Field(); Put(w,20,20);
@@ -93,7 +93,7 @@ void ClearanceAndCoverage() {
 void RoomSeamsAndIdentity() {
 	auto w=Field(1); const auto original=w.rooms[0]; w.rooms.clear();
 	for (int left : {0,25}) {
-		Radar::RoomGrid room{left,0,25,50,std::vector<uint16_t>(1250)};
+		CollisionWorld::RoomGrid room{left,0,25,50,std::vector<uint16_t>(1250)};
 		for (int y=0; y<50; ++y) for (int x=0; x<25; ++x) room.cells[y*25+x]=original.cells[y*50+left+x];
 		w.rooms.push_back(std::move(room));
 	}
@@ -114,12 +114,12 @@ void SameAsTheWorld() {
 	uint32_t seed = 12345;
 	const auto next = [&seed] { seed = seed * 1664525u + 1013904223u; return seed >> 8; };
 	for (int pattern = 0; pattern <= 5; ++pattern) {
-		Radar::World w; w.session = w.level = 1; w.player = {60, 60};
+		CollisionWorld::World w; w.session = w.level = 1; w.player = {60, 60};
 		w.bodyPattern = pattern; w.walkingMask = 0x1C09;
 		// Rooms that overlap, leave gaps, and reach past the window on every side.
 		for (const auto& box : {std::array{40, 40, 30, 30}, std::array{55, 35, 40, 20}, std::array{20, 60, 45, 45},
 			std::array{70, 50, 25, 60}, std::array{0, 0, 30, 30}}) {
-			Radar::RoomGrid room{box[0], box[1], box[2], box[3], std::vector<uint16_t>(static_cast<size_t>(box[2]) * box[3])};
+			CollisionWorld::RoomGrid room{box[0], box[1], box[2], box[3], std::vector<uint16_t>(static_cast<size_t>(box[2]) * box[3])};
 			for (auto& cell : room.cells) {
 				static constexpr uint16_t Kinds[] = {0, 0, 0, 0, 0, 0x0007, 0x0020, 0x1080, 0x0080, 0x1100, 0x1000, 0x00C0, 0x0800, 0x2100, 0x8000};
 				cell = Kinds[next() % std::size(Kinds)];
@@ -127,7 +127,7 @@ void SameAsTheWorld() {
 			w.rooms.push_back(std::move(room));
 		}
 		w.rooms[2].cells.resize(w.rooms[2].cells.size() - 100); // a short grid reads as unknown, not past its end
-		for (const auto layer : {Radar::Layer::Movement, Radar::Layer::Terrain}) {
+		for (const auto layer : {CollisionWorld::Layer::Movement, CollisionWorld::Layer::Terrain}) {
 			const auto grid = Navigation::Build(w, 45, layer);
 			bool same = true;
 			for (int y = grid.y; same && y < grid.y + grid.height; ++y) for (int x = grid.x; x < grid.x + grid.width; ++x) {
@@ -150,14 +150,14 @@ void Camp(bool dump) {
 	if (dump) std::cout << "camp player=" << grid.playerX << ',' << grid.playerY << " reachable=" << grid.reachable << '\n' << grid.Dump();
 }
 // What the game's single-cell reset does to the map, for each cell a marker names.
-void TakeOff(Radar::World& w, const Radar::LeftMarker& marker) {
-	for (const auto& cell : Radar::MarkerCells(w, marker)) w.rooms[0].cells[cell.y*50+cell.x] &= static_cast<uint16_t>(~cell.mask);
+void TakeOff(CollisionWorld::World& w, const CollisionWorld::LeftMarker& marker) {
+	for (const auto& cell : CollisionWorld::MarkerCells(w, marker)) w.rooms[0].cells[cell.y*50+cell.x] &= static_cast<uint16_t>(~cell.mask);
 }
-bool Has(const std::vector<Radar::LeftMarker>& left, int x, int y) {
-	return std::any_of(left.begin(), left.end(), [&](const Radar::LeftMarker& m) { return m.x == x && m.y == y; });
+bool Has(const std::vector<CollisionWorld::LeftMarker>& left, int x, int y) {
+	return std::any_of(left.begin(), left.end(), [&](const CollisionWorld::LeftMarker& m) { return m.x == x && m.y == y; });
 }
 void LeftMarkers() {
-	const std::vector<Radar::Position> nobody;
+	const std::vector<CollisionWorld::Position> nobody;
 	// The 2026-09-29 stuck line at 5851,4970, rows y-2..y+2, the player's own
 	// stamp already taken out: two left north and west, the shrine south.
 	const uint16_t boxed[5][5] = {
@@ -166,22 +166,22 @@ void LeftMarkers() {
 		{0x0080, 0x1080, 0x0000, 0x0000, 0x0000},
 		{0x0000, 0x0080, 0x0400, 0x0400, 0x0400},
 		{0x0000, 0x0000, 0x0400, 0x0400, 0x0400}};
-	const auto place = [](Radar::World& w, const uint16_t rows[5][5]) {
+	const auto place = [](CollisionWorld::World& w, const uint16_t rows[5][5]) {
 		for (int dy = -2; dy <= 2; ++dy) for (int dx = -2; dx <= 2; ++dx) Put(w, 20 + dx, 20 + dy, rows[dy + 2][dx + 2]);
 	};
 	auto w = Field(1);
 	place(w, boxed);
-	Check(Radar::LeftMarkers(w, nobody, false).empty(), "a stamp on the cells round the player is left alone until a move is refused");
-	auto left = Radar::LeftMarkers(w, nobody, true);
+	Check(CollisionWorld::LeftMarkers(w, nobody, false).empty(), "a stamp on the cells round the player is left alone until a move is refused");
+	auto left = CollisionWorld::LeftMarkers(w, nobody, true);
 	Check(left.size() == 2 && Has(left, 20, 19) && Has(left, 19, 20), "both stamps left beside the player are found once one is");
 	int open = 0;
-	for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx) open += (dx || dy) && w.Body(20 + dx, 20 + dy) == Radar::State::Open;
+	for (int dy = -1; dy <= 1; ++dy) for (int dx = -1; dx <= 1; ++dx) open += (dx || dy) && w.Body(20 + dx, 20 + dy) == CollisionWorld::State::Open;
 	Check(open == 0, "with them and the shrine no first step is open");
 	for (const auto& marker : left) TakeOff(w, marker);
-	Check(w.Body(20, 19) == Radar::State::Open && w.Body(19, 20) == Radar::State::Open, "taken off, north and west are open");
+	Check(w.Body(20, 19) == CollisionWorld::State::Open && w.Body(19, 20) == CollisionWorld::State::Open, "taken off, north and west are open");
 	Check(w.rooms[0].cells[18*50+20] == 0x8000 && w.rooms[0].cells[19*50+21] == 0x8000, "a corpse under an arm keeps its own bit");
 	Check(w.rooms[0].cells[21*50+20] == 0x0400, "the shrine is not touched");
-	Check(Radar::LeftMarkers(w, nobody, true).empty(), "nothing is found once they are off");
+	Check(CollisionWorld::LeftMarkers(w, nobody, true).empty(), "nothing is found once they are off");
 
 	// 2026-09-30 10:59:04 at 22712,6680: the stamp a cell north, its east arm
 	// already gone. The first remedy wanted a whole cross and took nothing off.
@@ -193,40 +193,40 @@ void LeftMarkers() {
 		{0x0007, 0x0000, 0x0000, 0x0000, 0x0000}};
 	w = Field(1);
 	place(w, partial);
-	Check(w.Body(20, 19) == Radar::State::Blocked, "a stamp with an arm gone still refuses the step onto it");
-	left = Radar::LeftMarkers(w, nobody, true);
+	Check(w.Body(20, 19) == CollisionWorld::State::Blocked, "a stamp with an arm gone still refuses the step onto it");
+	left = CollisionWorld::LeftMarkers(w, nobody, true);
 	Check(left.size() == 1 && Has(left, 20, 19), "a stamp with an arm gone is found");
 	TakeOff(w, left.front());
-	Check(w.Body(20, 19) == Radar::State::Open && w.rooms[0].cells[19*50+19] == 0 && w.rooms[0].cells[18*50+20] == 0
+	Check(w.Body(20, 19) == CollisionWorld::State::Open && w.rooms[0].cells[19*50+19] == 0 && w.rooms[0].cells[18*50+20] == 0
 		&& w.rooms[0].cells[20*50+18] == 0x0007, "it comes off with what is left of its arms, and the wall stays");
 
 	// 2026-09-30 11:33:06: a marker with nothing round it, two cells from the player.
 	w = Field(1);
 	Put(w, 22, 18, 0x1000);
-	Check(w.Cell(22, 18, Radar::Layer::Terrain) == Radar::State::Blocked, "a bare marker is a wall to the routes");
-	left = Radar::LeftMarkers(w, nobody, false);
+	Check(w.Cell(22, 18, CollisionWorld::Layer::Terrain) == CollisionWorld::State::Blocked, "a bare marker is a wall to the routes");
+	left = CollisionWorld::LeftMarkers(w, nobody, false);
 	Check(left.size() == 1 && Has(left, 22, 18), "a bare marker away from the player is found without a refusal");
-	Check(Radar::MarkerCells(w, left.front()).size() == 1 && Radar::MarkerCells(w, left.front()).front().mask == 0x1000,
+	Check(CollisionWorld::MarkerCells(w, left.front()).size() == 1 && CollisionWorld::MarkerCells(w, left.front()).front().mask == 0x1000,
 		"only its own bit is taken off, and no cell beside it");
-	const std::vector<Radar::Position> beside{{23, 19}};
-	Check(Radar::LeftMarkers(w, beside, false).empty(), "a marker within a cell of a unit is that unit's");
+	const std::vector<CollisionWorld::Position> beside{{23, 19}};
+	Check(CollisionWorld::LeftMarkers(w, beside, false).empty(), "a marker within a cell of a unit is that unit's");
 	// A tester's log, 2026-11-29: a broken barricade leaves 0x9010 on its body, and the game keeps refusing it.
 	Put(w, 22, 18, 0x9010);
-	Check(Radar::LeftMarkers(w, nobody, true).empty(), "a bare marker on a body is left alone");
+	Check(CollisionWorld::LeftMarkers(w, nobody, true).empty(), "a bare marker on a body is left alone");
 	Put(w, 22, 18, 0x9080 | 0x1000);
-	Check(Radar::LeftMarkers(w, nobody, false).size() == 1, "a player stamp on a body is still found");
+	Check(CollisionWorld::LeftMarkers(w, nobody, false).size() == 1, "a player stamp on a body is still found");
 
 	// What is never a left marker.
 	w = Field(1);
 	Put(w, 30, 30, 0x1100); Put(w, 32, 30, 0x3000); Put(w, 34, 30, 0x10C0); Put(w, 36, 30, 0x1020);
-	Check(Radar::LeftMarkers(w, nobody, true).empty(), "a monster's marker, a pet's, water and an unknown cell are left alone");
+	Check(CollisionWorld::LeftMarkers(w, nobody, true).empty(), "a monster's marker, a pet's, water and an unknown cell are left alone");
 	Put(w, 20, 20, 0x1000);
-	Check(Radar::LeftMarkers(w, nobody, true).empty(), "the player's own cell is never listed");
+	Check(CollisionWorld::LeftMarkers(w, nobody, true).empty(), "the player's own cell is never listed");
 	w = Field(1);
 	Put(w, 30, 30, 0x1080); Put(w, 29, 30, 0x0080); Put(w, 31, 30, 0x0080); Put(w, 30, 29, 0x0080); Put(w, 30, 31, 0x0080);
-	const std::vector<Radar::Position> other{{30, 30}};
-	Check(Radar::LeftMarkers(w, other, false).empty(), "another player's stamp under that player is left alone");
-	Check(Radar::LeftMarkers(w, nobody, false).size() == 1, "the same stamp with no player on it is a left one");
+	const std::vector<CollisionWorld::Position> other{{30, 30}};
+	Check(CollisionWorld::LeftMarkers(w, other, false).empty(), "another player's stamp under that player is left alone");
+	Check(CollisionWorld::LeftMarkers(w, nobody, false).size() == 1, "the same stamp with no player on it is a left one");
 }
 void BoundsAndCost() {
 	auto w=Field();

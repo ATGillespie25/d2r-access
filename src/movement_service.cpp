@@ -56,7 +56,7 @@ using Play::Steps;
 using Play::TargetNow;
 using Play::UseReach;
 using Play::UseSteps;
-using Radar::Position;
+using CollisionWorld::Position;
 using WalkLeg::NoWay;
 using WalkLeg::Progress;
 
@@ -118,7 +118,7 @@ uint64_t g_nextSweep = 0;
 void Sweep(const Lifecycle& state, uint64_t now) {
 	if (now < g_nextSweep) return;
 	g_nextSweep = now + SweepMs;
-	Radar::World world;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	WayIn::Note(state, world, now);
 	WalkLeg::Watch(world, now);
@@ -134,7 +134,7 @@ void Sweep(const Lifecycle& state, uint64_t now) {
 namespace {
 // A walk to an area border heads for its crossing, or for the
 // shared edge while none is known: the gap in a palisade is seldom at its middle.
-std::optional<LevelRoute::Area> BorderOf(const Lifecycle& state, const Radar::World& world, Entity& target, Mode mode) {
+std::optional<LevelRoute::Area> BorderOf(const Lifecycle& state, const CollisionWorld::World& world, Entity& target, Mode mode) {
 	if (mode != Mode::Walk || !ZoneTransitions::Crosses(target)) return std::nullopt;
 	return BorderCrossing::Place(state.player, state.session, state.level, world, target);
 }

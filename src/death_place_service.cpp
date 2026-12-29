@@ -29,7 +29,7 @@ void Unregister() {
 	g_memory = {}; g_alive = {}; g_diedAt = 0;
 }
 
-void Track(uint64_t session, uint32_t seed, int level, Radar::Position player, const std::vector<uint32_t>* corpses) {
+void Track(uint64_t session, uint32_t seed, int level, CollisionWorld::Position player, const std::vector<uint32_t>* corpses) {
 	g_memory.Enter(session);
 	if (const uint64_t at = g_diedAt.exchange(0); at && g_alive.seed) {
 		g_memory.Died(g_alive, at);
@@ -41,7 +41,7 @@ void Track(uint64_t session, uint32_t seed, int level, Radar::Position player, c
 	if (seed) g_alive = {seed, level, player};
 }
 
-std::vector<EntityRadar::Entity> Landmarks(uint32_t seed, int level, Radar::Position player,
+std::vector<EntityRadar::Entity> Landmarks(uint32_t seed, int level, CollisionWorld::Position player,
 	const std::vector<EntityRadar::Entity>& here) {
 	const auto* death = seed ? g_memory.Find(seed) : nullptr;
 	if (!death) return {};

@@ -16,9 +16,9 @@
 
 using namespace D2RAccess;
 using namespace D2RAccess::BackAway;
-using Radar::Layer;
-using Radar::Position;
-using Radar::World;
+using CollisionWorld::Layer;
+using CollisionWorld::Position;
+using CollisionWorld::World;
 
 namespace {
 const Strings::Table& English = Strings::For(Strings::Language::enUS);
@@ -155,7 +155,7 @@ struct Chase {
 				const Position to{from.x + std::round((order->x - from.x) * (at + 1) / sides), from.y + std::round((order->y - from.y) * (at + 1) / sides)};
 				const double length = Distance(world.player, to);
 				if (length > left) break;
-				if (world.Body(static_cast<int>(to.x), static_cast<int>(to.y), Layer::Movement) != Radar::State::Open) { left = 0; break; }
+				if (world.Body(static_cast<int>(to.x), static_cast<int>(to.y), Layer::Movement) != CollisionWorld::State::Open) { left = 0; break; }
 				++at;
 				left -= length;
 				covered += length;
@@ -256,7 +256,7 @@ void Decisions() {
 		World world = Field({120, 120}, Wall);
 		Fill(world, 118, 118, 122, 122, 0);
 		Check(!From(world, {{1, {118, 120}}}), "with no ground to go to there is nowhere to go");
-		World unread = Field({120, 120}, Radar::Collision::Blank);
+		World unread = Field({120, 120}, CollisionWorld::Collision::Blank);
 		Fill(unread, 100, 100, 122, 140, 0);
 		const auto way = From(unread, {{1, {110, 120}}});
 		Check(!way || way->goal.x <= 121, "ground that was not read is not gone to");

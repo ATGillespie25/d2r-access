@@ -17,7 +17,7 @@
 // `docs/terrain-overview.md`
 namespace D2RAccess::TerrainOverview {
 using NativeLevelExits::TileRect;
-using Radar::Position;
+using CollisionWorld::Position;
 
 // `drawable`: the tiles the automap can draw, once the room has been streamed (`measured`);
 // `drawn`: those it has drawn, or any drawn in an unmeasured room. `frontier`: touches an

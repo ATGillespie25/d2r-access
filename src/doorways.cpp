@@ -17,19 +17,19 @@ constexpr int32_t CryptLevelType = 4, TristramLevelType = 11;
 
 bool Everywhere(int32_t levelType) { return levelType == CryptLevelType || levelType == TristramLevelType; }
 
-bool Inside(const Box& box, Radar::Position at) {
+bool Inside(const Box& box, CollisionWorld::Position at) {
 	return at.x >= box.minX && at.x < box.maxX && at.y >= box.minY && at.y < box.maxY;
 }
 }
 
 std::vector<Rooms::Doorway> Select(const std::vector<Rooms::Doorway>& found, int32_t levelType,
-	const std::vector<Box>& buildings, const std::vector<Radar::Position>& doors) {
+	const std::vector<Box>& buildings, const std::vector<CollisionWorld::Position>& doors) {
 	std::vector<Rooms::Doorway> result;
 	for (const auto& doorway : found) {
 		if (!Everywhere(levelType)
 			&& std::none_of(buildings.begin(), buildings.end(), [&](const Box& box) { return Inside(box, doorway.centre); })) continue;
 		// A door object's own gap has its door's sound.
-		if (std::any_of(doors.begin(), doors.end(), [&](Radar::Position door) {
+		if (std::any_of(doors.begin(), doors.end(), [&](CollisionWorld::Position door) {
 				return std::abs(door.x - doorway.centre.x) + std::abs(door.y - doorway.centre.y) <= LevelExitLayout::SubtilesPerTile; }))
 			continue;
 		result.push_back(doorway);
@@ -37,11 +37,11 @@ std::vector<Rooms::Doorway> Select(const std::vector<Rooms::Doorway>& found, int
 	return result;
 }
 
-std::vector<Rooms::Doorway> Find(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities) {
+std::vector<Rooms::Doorway> Find(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities) {
 	const int32_t levelType = Generated::FindLevelFlags(world.level).levelType;
 	const auto buildings = Everywhere(levelType) ? std::vector<Box>{} : PlaceService::Buildings();
 	if (!Everywhere(levelType) && buildings.empty()) return {};
-	std::vector<Radar::Position> doors;
+	std::vector<CollisionWorld::Position> doors;
 	for (const auto& entity : entities)
 		if (entity.kind == EntityRadar::Kind::Object
 			&& (entity.shutDoor != Generated::DoorSound::None || entity.openedDoor != Generated::DoorSound::None))
