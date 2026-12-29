@@ -121,7 +121,6 @@ struct Played final : Game {
 	uint64_t SentAt() override { return sentAt; }
 	void Counted() override {}
 	unsigned Refusals() override { return refusals; }
-	bool TakeStill() override { return false; }
 	bool GaveBack() override { return false; }
 	void Say(Word word, int skill) override {
 		static constexpr const char* Words[] = {"Refused ", "Empty ", "Not taken ", "", "Instead ", "Dead "};
@@ -497,6 +496,26 @@ void HandAfterTheCast() {
 	}
 }
 
+// A hop that moves nobody ends the hold, and says so of the press it belongs to alone.
+void HopsOfNoUse() {
+	Played game;
+	game.Press(Command::Skill5);
+	game.Run(1000);
+	++game.refusals;
+	game.Run(100);
+	const size_t casts = game.casts.size();
+	Check(casts > 1 && game.presses.Idle(), "told that it did not move, the player's held key hops no more");
+	game.Run(2000);
+	Check(game.casts.size() == casts && game.said.empty(), "and nothing is said on top");
+	game.requests.Up(Command::Skill5);
+	game.Press(Command::Skill1);
+	game.Run(Step);
+	Check(game.casts.size() == casts, "fixture: the next key waits for its hand");
+	++game.refusals;
+	game.Run(2000);
+	Check(game.casts.size() > casts + 2, "a key pressed before that was told goes on");
+}
+
 // 2026-12-27: Attack on both hands, and its only key assigned for the left: the right one kept the last spell, in silence.
 void HandOfTheSlot() {
 	for (const uint64_t delay : {40, 100, 400}) for (const bool local : {false, true}) for (const bool bySkill : {false, true}) {
@@ -672,6 +691,7 @@ int main() {
 	HardlyShown();
 	HeldCasts();
 	HandAfterTheCast();
+	HopsOfNoUse();
 	HandOfTheSlot();
 	SomethingToStop();
 	WalkingUpIsStillToCast();

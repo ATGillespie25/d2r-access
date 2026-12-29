@@ -21,6 +21,7 @@ enum class Kind : uint8_t {
 	Corpse,  // it goes
 	Strike,  // the character begins a blow or a cast, or another sign of it shows
 	NoSign,  // a lever, a well, a waypoint not lit yet: it may answer with nothing that can be read
+	Hop,     // a Teleport or a leap: the character is elsewhere. Of no thing, so not from KindOf
 };
 Kind KindOf(const EntityRadar::Entity& entity);
 
@@ -33,6 +34,7 @@ struct Sight {
 	bool level = false;  // another level than the order was given in
 	bool panel = false;  // a panel is open over play
 	bool jumped = false; // the character was elsewhere from one look to the next
+	std::optional<bool> moved;   // since a hop was cast
 	bool fresh = true;           // the things around were read anew for this look, not kept from the last
 	std::optional<bool> there;   // the game still offers it to be used
 	bool changed = false;        // it is offered, and is not as it was: a door the other way
@@ -71,6 +73,9 @@ inline constexpr uint64_t RefusedMs = 1000; // no sign for this long, the charac
 inline constexpr uint64_t WayMs = WarpGuard::WaitMs;
 inline constexpr uint64_t BorderMs = 3000;  // nothing to guard: walked across, no use is sent
 inline constexpr uint64_t PadMs = 2000;     // 2026-10-02: a pad sent the player 0.25 to 0.6 s after the order
+// A hop and the server's answer take well under this. Judged by where the character is, not by the count of skill orders,
+// which goes up as the client sends one, before the server refuses the landing (INFERRED for hops).
+inline constexpr uint64_t TeleportSettleMs = 1500;
 inline constexpr uint64_t LongestMs = 6000; // however long the character is still walking up to it
 inline constexpr uint64_t LateMs = 2000;    // after "Refused" a slow connection may still deliver
 // From an item's leaving the ground to its being called gone. A guest hears of the two apart, and a late "Gone" does

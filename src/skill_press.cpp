@@ -92,12 +92,11 @@ void Presses::Start(Game& game, const Play::HeldPress& key, uint64_t since, bool
 	waiting_.reset();
 	// Whatever a key before it had going must not go on with a hand that is about to change.
 	if (game.Has() == Mover::Fight || game.Has() == Mover::ActBlow) game.EndFight("another skill key", true);
-	press_ = {.key = key, .slot = Play::SkillSlot(key.command), .resumed = resumed, .since = since, .refusals = game.Refusals()};
+	press_ = {.key = key, .slot = Play::SkillSlot(key.command), .resumed = resumed, .since = since};
 	if (!resumed) turns_.Pressed(press_.slot);
 	cut_ = false;
 	phase_ = Phase::Selecting;
 	plan_.Begin(now_.ms);
-	(void)game.TakeStill();
 }
 
 void Presses::Select(Game& game) {
@@ -160,8 +159,8 @@ bool Presses::LostItsWay() const {
 	return press_.turned && (press_.cast || press_.resumed) && SkillFacts::GoesAWay(press_.skill);
 }
 
-// Out of mana, say: repeats go out and the character only stands there. Of the first cast ActWatch tells, and of a hop
-// TeleportProbe, by where it landed.
+// Out of mana, say: repeats go out and the character only stands there. Of the first cast ActWatch tells, and of every
+// hop, by where it landed.
 bool Presses::RunsDry() {
 	if (now_.acting || took_ || !now_.counted) press_.dry = 0;
 	else if (now_.still && press_.given > 1 && now_.ms - press_.sent < SentMs) press_.dry += now_.ms - last_;
@@ -169,6 +168,7 @@ bool Presses::RunsDry() {
 }
 
 void Presses::Give(Game& game, const Play::Requests& requests, bool first) {
+	if (first) press_.refusals = game.Refusals(); // one that came since the key went down was of a cast before it
 	const Went went = game.Give({.skill = press_.skill, .hand = press_.hand, .inPlace = press_.key.inPlace, .first = first,
 		.away = press_.key.away, .arrow = press_.key.arrow});
 	press_.cast = true;
@@ -255,7 +255,7 @@ void Presses::Step(Game& game, const Play::Requests& requests) {
 		return;
 	case Phase::Repeating:
 		if (const Mover has = game.Has(); has != Mover::Nobody && has != Mover::Steering) { Finish(); return; }
-		if (!held || LostItsWay() || game.Refusals() != press_.refusals || game.TakeStill()) { Finish(); return; }
+		if (!held || LostItsWay() || game.Refusals() != press_.refusals) { Finish(); return; }
 		if (!SkillFacts::GoesAWay(press_.skill) && RunsDry()) { Refuse(game, press_.skill, "no repeat of it shows"); return; }
 		if (now_.ms < press_.next || gate_.Shut() || now_.busy || !Holds(game)) return;
 		Give(game, requests, false);

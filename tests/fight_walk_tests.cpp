@@ -210,6 +210,7 @@ namespace D2RAccess::ActWatch {
 void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool) { watched.push_back(entity); }
 void Cancel(const char*) noexcept { ++cancelled; }
 bool Owes() { return false; }
+void CancelForWalk(const char*) noexcept {}
 bool Owes(const Entity&) { return false; }
 }
 namespace D2RAccess::CastService {

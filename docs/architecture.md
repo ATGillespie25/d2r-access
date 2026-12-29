@@ -322,7 +322,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `route_description` | Nothing: answers Ctrl+E with the way to the target, planned on a walk's ground |
 | `navigation_mode_service` | The switch between exploration and full assistance, kept in `navigation_mode` |
 | `settings_menu` | The Ctrl+S list and `settings.txt` |
-| `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |
+| `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed, for the log |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |
 
 A fight, W and S have the character through `MovementService`'s `Mode`, so one thing moves it at a time. Off the screen a strike's walk is

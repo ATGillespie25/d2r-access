@@ -324,7 +324,7 @@ void Arrows(const Lifecycle& state, bool casting, uint64_t now) {
 	if (!NativeActions::Available()) return;
 	const auto turn = g_hold.Arrows({.owner = OwnerNow(), .owes = ActWatch::Owes(), .casting = casting, .ms = now});
 	if (turn == SteerHold::Arrow::Wait) return;
-	ActWatch::Cancel("player took over");
+	ActWatch::CancelForWalk("player took over");
 	if (turn == SteerHold::Arrow::TakeOver) MovementService::End("arrow key", MovementService::CurrentMode() == Mode::Steer);
 	Step(state, now);
 }
@@ -381,7 +381,7 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	switch (turn.what) {
 	case Turn::Do::Nothing: return;
 	case Turn::Do::CutFight:
-		ActWatch::Cancel("player took over");
+		ActWatch::CancelForWalk("player took over");
 		MovementService::End("a key that walks", false);
 		return;
 	case Turn::Do::Look:    MovementService::StartSteer(); return; // due in this update
@@ -393,7 +393,7 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	}
 	if (!MovementService::Ready()) { Drop(); return; }
 	// This walk is the next order: what comes of the one before is no longer waited for.
-	ActWatch::Cancel(turn.pressed ? "player took over" : "replaced");
+	ActWatch::CancelForWalk(turn.pressed ? "player took over" : "replaced");
 	if (turn.pressed) Tutorial::Carried(g_hold.Doing() == Key::Toward ? Command::Toward : Command::Away);
 	MovementService::End("a key that walks", false);
 	MovementService::StartSteer();

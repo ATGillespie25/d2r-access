@@ -98,6 +98,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 | Teleport pad | the character jumps | "Teleported" |
 | Player's corpse | it goes | "Picked up, ..." |
 | Enemy, by F or the first strike of a skill key | [any sign of the blow or cast](skill-hotkeys.md#how-a-cast-is-known), or the enemy is dead | nothing |
+| A Teleport or a leap | the character is 3 subtiles or more from where it was cast, or in another level | nothing; else, after 1.5 s, "Teleport did not move you" or "Refused, Leap" |
 | A skill cast at nobody, a buff say | any sign of the cast | nothing; else "Refused" and the skill |
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
@@ -118,7 +119,12 @@ connection may only have been late.
 
 One thing can't be told apart: a chest or door another player opens within the same second counts as used.
 
-Another order, an arrow pressed after it, the stop key or a menu ends the watch without a word. So does the player's death, which also
+A hop is judged by where the character is and by nothing else, since the client counts an order
+as it sends it, before the server refuses the landing (INFERRED for hops).
+Hops from one spot, a held key's too, are judged together. A held key that is told of one hops no more.
+
+Another order, an arrow pressed after it, the stop key or a menu ends the watch without a word. A hop's goes on under an arrow, W or S:
+the player who walks off has moved, and one who runs at a wall is told. So does the player's death, which also
 ends a walk or a fight: the death screen is read instead. That the walk or the fight which gave the order is over does not end
 the watch: whoever gives the next order does, not `MovementService::End`. The log's `[act]` lines give each
 answer, and `[speech] silent` lines with kind `outcome` each one held back.

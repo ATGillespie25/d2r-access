@@ -19,7 +19,6 @@
 #include "speech_strings.h"
 #include "steer_service.h"
 #include "target_service.h"
-#include "teleport_probe.h"
 #include "tutorial.h"
 
 #include <atomic>
@@ -106,7 +105,6 @@ public:
 	uint64_t SentAt() override { return NativeActions::Skills().at; }
 	void Counted() override { Tutorial::Post(Tutorial::Signal::SkillCast); }
 	unsigned Refusals() override { return ActWatch::Refusals(); }
-	bool TakeStill() override { return TeleportProbe::TakeStill(); }
 	bool GaveBack() override { return SteerService::GaveBack(); }
 
 	void Say(Word word, int skill) override {
