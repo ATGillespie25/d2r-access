@@ -21,14 +21,14 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Inherited, not verified by us:** quests, trade, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-29):** a2215265 of `fork-foundation`, not run live yet. Upstream's two files are kept in
+- **Installed in the owner's game (2026-12-29):** 90359be5 of `fork-foundation`; its walking round units is not run live yet. Upstream's two files are kept in
   `d2r-access-backup` in the owner's user folder.
 
 ## Next, in order
 
 1. **[Architecture rework](docs/architecture-review.md#the-order-of-work)**, begun 2026-12-29: the radar, the beacon, the footstep filter and the room loops are
    out, and the game session has one owner. F, W and the skill keys share one walk. The large
-   files are split. What menus say has one owner. Routes round standing units are under way. The owner
+   files are split. What menus say has one owner. Routes go round whoever stands still. The owner
    gave it a free hand and did not want it to wait for 3.
 2. **[Bugs from live play](docs/live-bugs.md):** one suspected, one question for the owner. The newest fixes are first in the live checks.
 3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from

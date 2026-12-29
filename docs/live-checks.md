@@ -24,6 +24,15 @@ The clean start is right in the log (2026-12-29): `[features] Every check passed
 - In a local build change one digit of the hash at 0x880550 in `TooltipChecks` (`src/widget_layout.h`): "Mod: off, reading in menus" at the title, and J
    on an item in the bag says "unavailable". Then put it back.
 
+## Routes round whoever stands still, 2026-12-29
+
+Unit tested only.
+
+1. In the Rogue Encampment, F at the waypoint or the way to the Blood Moor with Kashya, Charsi or a scout in line: you arrive without "Blocked, going
+   round". In the log: `[keyboard] walk: round who stands at X,Y`.
+2. In the Den of Evil, F at something past a Fallen that stands still in a passage: the same, or `up to who stands at X,Y ... no way round`, and then the
+   words of a stall.
+
 ## The large files split, 2026-12-29
 
 Nothing should sound or read differently. Unit tested only. What would show a mistake:
@@ -142,7 +151,7 @@ The log's `[act]` line after each gives the sign that was read. Report every "Re
    press. Again with an arrow, End or a portal that closes meanwhile. The log: `[way-out] ...: kept for N ms`, then `the wait is over`.
    Hold F down until the new area is named, let go, and press it again: it must work. The log should have `[keys] act went down and the loader
    reported nothing for 50 ms: taken all the same`. A press that does nothing and leaves no line is a bug. Is there ever such a line for a key you only typed?
-   Walk with F at something behind an animal or a barrel: about two seconds after you stop you hear "Blocked, going round" or "Blocked" and the name.
+   Walk with F at something behind a barrel or an animal that moves (one that stands still is now gone round): about two seconds after you stop you hear "Blocked, going round" or "Blocked" and the name.
 7. Strike a monster with F: no "Refused" while blows land. Without mana for the skill: "Refused".
 8. As a guest on a slow connection, repeat 1, 3 and 4. A "Refused" followed by "Used" or "Picked up" means that a second is
    too short there.
