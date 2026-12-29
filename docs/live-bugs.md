@@ -29,9 +29,12 @@ Times are 02:MM:SS in that session's log. A bug that is fixed leaves this list. 
 14. Smaller: a waypoint reads its whole panel in one breath (38:07.088); broken gear is named by its slot (49:50.491); H while an area loads gets no word
     (43:49.606).
 
-## To decide
+## Decided by the owner, 2026-12-29
 
-- Should other players keep a sound of their own? They shared the townsfolk tap, which is now meant to be off.
-- Should the place of death be kept after leaving the game? It isn't since 2026-12-27; the game moves the body to town.
-- When the chosen enemy is out of reach, a skill key says so and doesn't strike another that is hitting the player. Tab chooses that one first.
-- Is half a second the right line between two skills in a row and a change of mind (`SkillPress::QueueMs`)?
+- Other players get no sound of their own; semicolon finds them.
+- The place of death is forgotten on leaving the game, since the game moves the body to town.
+- When the chosen enemy is out of reach, a skill key says so and never switches to another that is hitting the player. Tab does that.
+
+## Still open
+
+- Is half a second the right line between two skills in a row and a change of mind (`SkillPress::QueueMs`)? Only the owner's hands can tell.

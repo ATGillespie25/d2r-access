@@ -27,10 +27,10 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 ## Next, in order
 
 1. **Try the newest fixes in the game:** Enter in menus, No on the exit box first; held skill keys; the right hand given back.
-2. **[Bugs from live play](docs/live-bugs.md):** 14 open, F lost after stairs first, and four questions for the owner.
+2. **[Bugs from live play](docs/live-bugs.md):** 14 open, F lost after stairs first, and one question for the owner.
 3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
-4. **[Architecture review](docs/architecture-review.md)** and rework, once 3 holds up in real play.
+4. **[Architecture review](docs/architecture-review.md)** and rework, begun 2026-12-29. The owner gave it a free hand and did not want it to wait for 3.
 
 ## Known issues
 

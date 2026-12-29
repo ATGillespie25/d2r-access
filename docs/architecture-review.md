@@ -1,7 +1,7 @@
 # Architecture review
 
-Planned, not begun. It comes after the redesign works in real play ([status](../STATUS.md)), so that it judges what we
-know the game does and not what we suppose.
+Begun 2026-12-29. It was to wait for real play, but the owner can't play for a while, so it judges from the logs of the
+assistant's sessions instead.
 
 ## Why
 
@@ -32,5 +32,5 @@ say, and what the game has no form of. Everything else needs a reason, written n
 
 ## What comes out of it
 
-A list of parts to keep, hand to the game, merge or delete, agreed with the owner before any rework. Then the rework in
+A list of parts to keep, hand to the game, merge or delete, which the owner has left to us (2026-12-29). Then the rework in
 steps that each leave the mod playable, and `architecture.md` rewritten to match.
