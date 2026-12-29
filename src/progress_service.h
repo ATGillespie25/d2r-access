@@ -12,9 +12,6 @@ void Tick(const D2RL::PluginContext* context, uint64_t now);
 void Clicked(uintptr_t widget, uint64_t now);
 // The game is about to ask the server for a point in the skill that has the focus (UseSkillPoint).
 void Sent(uint64_t now);
-// Whether an outcome was said just now: the skill's description changes with it, and reading that
-// again would cut it off.
-bool JustSaid(uint64_t now);
 bool LevelNews();
 void SetLevelNews(bool enabled);
 void Reset() noexcept;

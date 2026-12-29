@@ -9,6 +9,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "phrase.h"
+#include "place_here.h"
 #include "progress_watch.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
@@ -23,13 +24,12 @@ namespace D2RAccess::ProgressService {
 namespace {
 constexpr std::string_view SkillsTreePanel = "SkillsTreePanel";
 constexpr uint64_t LevelPollMs = 200;  // a level is news, not an answer
-constexpr uint64_t JustSaidMs = 1500;  // the description follows the point within this
 
 Progress::Levels g_levels;
 Progress::Spending g_spending;
 // The skill spent on, by its button's name: a widget is found anew each time.
 std::string g_button, g_name;
-uint64_t g_levelRead = 0, g_saidAt = 0;
+uint64_t g_levelRead = 0;
 std::atomic<bool> g_levelNews{true};
 
 int ShownLevel(int skill) {
@@ -84,8 +84,8 @@ void WatchPoint(const D2RL::PluginContext* context, uint64_t now) {
 	AsyncLog::InfoF(context, "[progress] skill point %s: skill %d shows %d, %d left -> \"%s\"", spent ? "spent" : "not spent", *skill, level,
 		points->skills, text.c_str());
 	g_spending.Clear();
-	g_saidAt = now;
 	ScreenReader::Speak(text, true);
+	PlaceSpeech::Shared().SpokenFor(PlaceSpeech::Here()); // the skill's description changes with it, and would cut it off
 }
 }
 
@@ -111,13 +111,11 @@ void Sent(uint64_t now) {
 	g_spending.Sent(*skill, points->skills, now);
 }
 
-bool JustSaid(uint64_t now) { return g_saidAt && now - g_saidAt < JustSaidMs; }
 bool LevelNews() { return g_levelNews.load(); }
 void SetLevelNews(bool enabled) { g_levelNews.store(enabled); }
 
 void Reset() noexcept {
 	g_levels = {};
 	g_spending.Clear();
-	g_saidAt = 0;
 }
 }

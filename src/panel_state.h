@@ -30,15 +30,6 @@ bool Hud(std::string_view panel);
 // open or opens beside a menu (MiniMenuPanel and HelpPanelBackground come up over the help screen).
 bool NotMenu(std::string_view panel);
 
-// The title the window announcer has just spoken for a panel it opened. The
-// controller's menu switcher then reports the same panel as a tab change, and
-// saying that name a second time -- with interrupt -- cut off whatever had
-// been queued behind the first.
-void Announced(std::string_view title);
-
-// True, once, when a tab change names exactly the title just announced.
-bool TakeAnnounced(std::string_view tab);
-
 // The title the game gave an open panel as it opened, when it is not the layout's: the
 // Imbue panel is also the Orifice and Larzuk's sockets. "" once the panel closes.
 void Titled(std::string_view panel, std::string_view title);

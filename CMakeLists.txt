@@ -103,7 +103,6 @@ add_library(d2r-access SHARED
 	src/world_label_reader.cpp
 	src/mercenary_reader.cpp
 	src/waypoint_reader.cpp
-	src/tab_title.cpp
 	src/place_speech.cpp
 	src/phrase.cpp
 	src/hire_stats.cpp
@@ -510,8 +509,6 @@ if(BUILD_TESTING)
 	add_test(NAME item-hand COMMAND item-hand-tests)
 	d2r_test(phrase-tests tests/phrase_tests.cpp src/phrase.cpp)
 	add_test(NAME phrase COMMAND phrase-tests)
-	d2r_test(tab-title-tests tests/tab_title_tests.cpp src/tab_title.cpp)
-	add_test(NAME tab-title COMMAND tab-title-tests)
 	d2r_test(popup-scroll-tests tests/popup_scroll_tests.cpp src/popup_scroll.cpp)
 	add_test(NAME popup-scroll COMMAND popup-scroll-tests)
 	d2r_test(passages-tests tests/passages_tests.cpp src/passages.cpp)
@@ -689,7 +686,7 @@ if(BUILD_TESTING)
 	d2r_test(feature-report-tests tests/feature_report_tests.cpp src/feature_report.cpp src/speech_strings.cpp)
 	target_compile_definitions(feature-report-tests PRIVATE D2R_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
 	add_test(NAME feature-report COMMAND feature-report-tests)
-	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/game_session.cpp src/async_log.cpp src/game_text_reader.cpp src/covered_message.cpp src/dialogue_voice.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
+	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/game_session.cpp src/async_log.cpp src/game_text_reader.cpp src/place_speech.cpp src/covered_message.cpp src/dialogue_voice.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
 	target_link_libraries(game-text-reader-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME game-text-reader COMMAND game-text-reader-tests)
 	d2r_test(dialogue-voice-tests tests/dialogue_voice_tests.cpp src/dialogue_voice.cpp src/npc_speech.cpp src/ui_text.cpp src/speech_strings.cpp)
@@ -711,7 +708,7 @@ if(BUILD_TESTING)
 	d2r_test(hire-stats-tests tests/hire_stats_tests.cpp src/hire_stats.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(hire-stats-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME hire-stats COMMAND hire-stats-tests)
-	d2r_test(interaction-reader-tests tests/interaction_reader_tests.cpp src/async_log.cpp src/interaction_reader.cpp src/on_demand_reader.cpp src/inventory_place.cpp src/item_words.cpp src/item_tooltip_reader.cpp src/item_hand_reader.cpp src/tooltip_match.cpp src/skill_branch_reader.cpp src/world_label_reader.cpp src/mercenary_reader.cpp src/waypoint_reader.cpp src/tab_title.cpp src/phrase.cpp src/speech_priority.cpp src/cube_state.cpp src/monster_names.cpp src/item_hand.cpp src/click_words.cpp src/equip_attempt.cpp src/ground_item_text.cpp src/panel_state.cpp src/control_hints.cpp src/progression_text.cpp src/tooltip_text.cpp src/ui_text.cpp src/speech_strings.cpp src/belt_reader.cpp src/controller_text.cpp src/stash_count.cpp)
+	d2r_test(interaction-reader-tests tests/interaction_reader_tests.cpp src/async_log.cpp src/interaction_reader.cpp src/on_demand_reader.cpp src/inventory_place.cpp src/item_words.cpp src/item_tooltip_reader.cpp src/item_hand_reader.cpp src/tooltip_match.cpp src/skill_branch_reader.cpp src/world_label_reader.cpp src/mercenary_reader.cpp src/waypoint_reader.cpp src/place_speech.cpp src/phrase.cpp src/speech_priority.cpp src/cube_state.cpp src/monster_names.cpp src/item_hand.cpp src/click_words.cpp src/equip_attempt.cpp src/ground_item_text.cpp src/panel_state.cpp src/control_hints.cpp src/progression_text.cpp src/tooltip_text.cpp src/ui_text.cpp src/speech_strings.cpp src/belt_reader.cpp src/controller_text.cpp src/stash_count.cpp)
 	target_link_libraries(interaction-reader-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME interaction-reader COMMAND interaction-reader-tests)
 	d2r_test(inventory-cursor-tests tests/inventory_cursor_tests.cpp src/inventory_cursor.cpp)
@@ -793,7 +790,7 @@ if(BUILD_TESTING)
 	d2r_test(modal-reader-tests tests/modal_reader_tests.cpp src/modal_reader.cpp src/delete_countdown.cpp src/loader_notifications.cpp src/panel_text.cpp src/question_reader.cpp src/title_screen.cpp src/control_hints.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(modal-reader-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME modal-reader COMMAND modal-reader-tests)
-	d2r_test(window-announcer-tests tests/window_announcer_tests.cpp src/window_announcer.cpp src/panel_state.cpp src/panel_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
+	d2r_test(window-announcer-tests tests/window_announcer_tests.cpp src/window_announcer.cpp src/place_speech.cpp src/panel_state.cpp src/panel_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(window-announcer-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME window-announcer COMMAND window-announcer-tests)
 	d2r_test(pad-filter-tests tests/pad_filter_tests.cpp src/pad_filter.cpp)

@@ -8,6 +8,7 @@
 #include "native_skill_hotkeys.h"
 #include "native_skill_icons.h"
 #include "native_weapon_set.h"
+#include "place_here.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "skill_assign.h"
@@ -22,7 +23,6 @@ namespace {
 const D2RL::PluginContext* g_context = nullptr;
 SkillAssign::Watch g_watch;
 SkillAssign::Request g_request;
-uint64_t g_saidAt = 0; // when a change was last said
 bool g_had = false; // the slot held the skill when it was asked for
 
 // Nothing in controller mode, where the game has no keyboard slots to read.
@@ -91,15 +91,12 @@ void Tick(const D2RL::PluginContext* context, bool open, Play::Command command, 
 	}
 	if (said.empty()) return;
 	ScreenReader::Speak(said, true);
-	g_saidAt = now;
+	PlaceSpeech::Shared().SpokenFor(PlaceSpeech::Here()); // the skill's own words follow, and would cut it off
 }
-
-bool JustSaid(uint64_t now) { return SkillAssign::Told(g_saidAt, now); }
 
 void Reset() noexcept {
 	g_watch.Clear();
 	g_request.Clear();
-	g_saidAt = 0;
 }
 
 std::string KeyFor(int skill) {

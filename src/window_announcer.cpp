@@ -8,6 +8,7 @@
 #include "panel_readers.h"
 #include "panel_state.h"
 #include "panel_text.h"
+#include "place_speech.h"
 #include "question_reader.h"
 #include "said_once.h"
 #include "screen_reader.h"
@@ -105,7 +106,7 @@ void SayTitle(const D2RL::PluginContext* context, const std::string& title) {
 	AsyncLog::InfoF(context, "[window] \"%s\" (interrupts)", phrase.c_str());
 	ScreenReader::Urge(phrase, GetTickCount64() + PanelTitleHoldMs);
 	// Cleaned as the tab reader cleans a tab's text, so the switcher's report of this same panel compares equal.
-	PanelState::Announced(UiText::Clean(title));
+	PlaceSpeech::Shared().Window(UiText::Clean(title));
 }
 
 void Say(const D2RL::PluginContext* context, const Word& word) {

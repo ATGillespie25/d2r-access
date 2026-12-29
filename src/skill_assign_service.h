@@ -14,9 +14,6 @@ namespace D2RAccess::SkillAssignService {
 // Every update. `open`: the list of skills is; `command`: what was asked for.
 void Tick(const D2RL::PluginContext* context, bool open, Play::Command command, uint64_t now);
 void Reset() noexcept;
-// Whether a change was said just now: the list's own "Fire Bolt. Assigned to Q", which changes with the
-// slot, then repeats it and would cut it off.
-bool JustSaid(uint64_t now);
 // The key that casts `skill` now, as the player has it bound; "" when no slot of the eight holds it.
 std::string KeyFor(int skill);
 }

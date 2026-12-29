@@ -17,6 +17,7 @@
 #include "native_waypoints.h"
 #include "native_widgets.h"
 #include "panel_state.h"
+#include "place_here.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "test_support.h"
@@ -24,7 +25,6 @@
 #include "tooltip_text.h"
 #include "input_direction.h"
 #include "keyboard_service.h"
-#include "skill_assign_service.h"
 #include "native_belt.h"
 #include "world_label_reader.h"
 
@@ -123,6 +123,7 @@ Type Classify(uintptr_t widget) {
 	if (widget && widget == focus.widget) return widgetType;
 	return {};
 }
+Focus CurrentFocus() { return focus; }
 Cell GridCell(uintptr_t) { return cell; }
 ItemPresence GridItemPresence(uintptr_t) { return itemPresence; }
 uintptr_t GridItem(uintptr_t) { return gridItem; }
@@ -359,10 +360,8 @@ void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt)
 void Stop() { ++stops; }
 void Withhold(std::string_view, std::string_view, std::string_view) {}
 }
-bool skillList = false, assignmentSaid = false;
+bool skillList = false;
 namespace D2RAccess::KeyboardService { bool SkillListOpen() { return skillList; } }
-namespace D2RAccess::SkillAssignService { bool JustSaid(uint64_t) { return assignmentSaid; } }
-namespace D2RAccess::ProgressService { bool JustSaid(uint64_t) { return false; } }
 
 int main() {
 	using namespace D2RAccess;
@@ -574,7 +573,7 @@ int main() {
 	ClearSpeech();
 	// The window announcer has just said "Personaje" for the panel it opened; the
 	// menu switcher then reports that same panel as a tab change.
-	PanelState::Announced("Personaje");
+	PlaceSpeech::Shared().Window("Personaje");
 	Check(InteractionReader::Tick(&context, now + 150, focus, false, "Personaje") && speech.empty(),
 		"a tab naming the panel the window has just announced is not said a second time");
 	Check(InteractionReader::Tick(&context, now + 160, focus, false, "Personaje")
@@ -1120,10 +1119,10 @@ int main() {
 	progression = {}; progression.skill = true; progression.name = "Descarga de fuego";
 	ClearSpeech(); Settle();
 	Check(speech.size() == 1, "a skill of the list is read");
-	assignmentSaid = true; progression.help = "Asignada a Q";
+	PlaceSpeech::Shared().SpokenFor(PlaceSpeech::PlaceOf(focus)); progression.help = "Asignada a Q";
 	ClearSpeech(); Settle();
 	Check(speech.empty(), "a key given to it is not told again behind the assignment's own words");
-	assignmentSaid = false; progression.help = "Asignada a E";
+	PlaceSpeech::Shared().Forget(); progression.help = "Asignada a E";
 	Settle();
 	Check(speech.size() == 1 && speech[0].find("Asignada a E") != std::string::npos, "a change nobody told is said");
 	focus = {}; progression = {}; skillList = true;

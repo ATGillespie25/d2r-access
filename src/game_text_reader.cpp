@@ -20,6 +20,7 @@
 #include "native_widgets.h"
 #include "npc_speech.h"
 #include "panel_state.h"
+#include "place_here.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
 #include "speech_strings.h"
@@ -49,12 +50,6 @@ bool g_interactionFocus = false;
 // Row shapes (their nodes' names) already described in the log this session; a few dozen at most.
 constexpr size_t MaxRowShapes = 32;
 std::unordered_set<std::string> g_rowShapes;
-// A tab switch is announced at the END of a tick, but the panel readout is
-// spoken at the START of one. The switch changes what the panel holds, so the
-// readout that follows it a poll or two later used to arrive with interrupt
-// set and cut the tab's own name off mid-word. One shot: the next
-// announcement after a tab switch queues behind that name instead.
-bool g_tabQueuesNext = false;
 // The quest footer last offered, so a changed one is spoken once (ControlHints).
 std::string g_spokenHelp;
 uint64_t g_lastPoll = 0;
@@ -74,7 +69,7 @@ void Reset() {
 	TabReader::Reset();
 	g_interactionFocus = false;
 	g_ownedFocus = false;
-	g_tabQueuesNext = false;
+	PlaceSpeech::Shared().Reset();
 	g_spokenHelp.clear();
 	g_lastPoll = 0;
 	g_repeat.store(false);
@@ -126,15 +121,20 @@ void Dump(const D2RL::PluginContext* context, const UiText::Snapshot& snapshot) 
 	}
 }
 
-void Speak(const D2RL::PluginContext* context, const UiText::Readout& readout, const UiText::Announcement& announcement, bool interrupt) {
+// `place`: what is in focus, named by the end of the words; none when they name no control.
+void Speak(const D2RL::PluginContext* context, const UiText::Readout& readout, const UiText::Announcement& announcement, bool interrupt,
+	const PlaceSpeech::Place& place = {}) {
 	if (announcement.text.empty()) return;
 	D2RAccess::AsyncLog::InfoF(context, "[text] %s -> \"%s\"", readout.context.c_str(), announcement.text.c_str());
-	ScreenReader::Speak(announcement.text, interrupt);
+	const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Text, announcement.focus.empty() ? PlaceSpeech::Place{} : place,
+		announcement.text, interrupt, announcement.focus);
+	if (!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
 }
 
 // A dialogue's words, unless the game's own voice says them. Held back they stay the reader's last
 // words, so the repeat key says them for as long as the dialogue is open.
-void SpeakDialogue(const D2RL::PluginContext* context, const UiText::Readout& readout, UiText::Announcement announcement, bool interrupt) {
+void SpeakDialogue(const D2RL::PluginContext* context, const UiText::Readout& readout, UiText::Announcement announcement, bool interrupt,
+	const PlaceSpeech::Place& place) {
 	if (announcement.text.empty()) return;
 	const auto option = NpcSpeech::Current();
 	auto part = DialogueVoice::Part(readout, announcement, option, g_voicedDialogue.load());
@@ -147,7 +147,7 @@ void SpeakDialogue(const D2RL::PluginContext* context, const UiText::Readout& re
 		D2RAccess::AsyncLog::InfoF(context, "[text] dialogue read: NPC Speech is %.*s", static_cast<int>(name.size()), name.data());
 	}
 	announcement.text = std::move(part.say);
-	Speak(context, readout, announcement, interrupt);
+	Speak(context, readout, announcement, interrupt, place);
 }
 
 // The box a shop refuses in, while the cursor is on the goods.
@@ -305,18 +305,21 @@ bool Tick(const D2RL::PluginContext* context) {
 	const auto tabChange = TabReader::Update(panels, focus, owns);
 	if (!tabChange.empty()) {
 		D2RAccess::AsyncLog::InfoF(context, "[tabs] %s: %s", tabChange.c_str(), TabReader::Detail().c_str());
-		g_tabQueuesNext = true;
 	}
 	if (owns) {
 		// Menu creation may precede initial focus. Wait for the actual option.
 		// On the tick a tab changed, say nothing at all: the name is spoken
 		// below, and the window follows it on the next tick, queued behind it.
 		if (tabChange.empty() && (active.surface != Surface::Menu || !active.option.empty())) {
-			const auto announcement = g_reader.Update(active, now);
-			const bool interrupt = announcement.interrupt && !g_tabQueuesNext;
-			if (active.surface == Surface::Narrative) SpeakDialogue(context, active, announcement, interrupt);
-			else Speak(context, active, announcement, interrupt);
-			if (!announcement.text.empty()) g_tabQueuesNext = false;
+			auto announcement = g_reader.Update(active, now);
+			const auto place = PlaceSpeech::PlaceOf(focus);
+			// What is read right after a tab changed follows the tab's name; it came a poll or two later and cut the
+			// name off mid-word. The first readout only.
+			const bool behindTab = !announcement.text.empty() && PlaceSpeech::Shared().Follows(announcement.text, place, now);
+			if (behindTab) PlaceSpeech::Shared().HeadingHeard();
+			const bool interrupt = announcement.interrupt && !behindTab;
+			if (active.surface == Surface::Narrative) SpeakDialogue(context, active, announcement, interrupt, place);
+			else Speak(context, active, announcement, interrupt, place);
 			// The selected quest's footer ("Y: Play Quest Dialogue") is a control
 			// hint: spoken unasked only last, with autodetail and control tooltips on.
 			if (active.help != g_spokenHelp) {

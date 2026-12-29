@@ -3,6 +3,7 @@
 #include "native_widgets.h"
 #include "panel_readers.h"
 #include "panel_state.h"
+#include "place_speech.h"
 #include "question_reader.h"
 #include "screen_reader.h"
 #include "test_support.h"
@@ -56,7 +57,7 @@ int main() {
 	open("CharacterStatsPanel");
 	Check(speech.empty() && PanelState::Active() == "CharacterStatsPanel", "the message is recorded: the panel is open at once, and nothing is said outside the update");
 	Tick(nullptr);
-	Check(speech.size() == 1 && speech[0].held && PanelState::TakeAnnounced("Character") && Said() == "Character", "the update names it, before what stands in it, and a tab of that name is not said again");
+	Check(speech.size() == 1 && speech[0].held && PlaceSpeech::Shared().TabNews("Character").text.empty() && Said() == "Character", "the update names it, before what stands in it, and a tab of that name is not said again");
 	close("CharacterStatsPanel");
 	Tick(nullptr);
 	Check(speech.size() == 1 && !speech[0].interrupt && Said() == "Character closed", "its close is queued");
