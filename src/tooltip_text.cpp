@@ -51,6 +51,16 @@ void Append(std::string& text, std::string_view part) {
 
 }
 
+std::string WithoutStatus(std::string name, std::string_view label) {
+	if (label.empty()) return name;
+	const std::string part = ". " + std::string(label);
+	for (size_t at = name.find(part); at != std::string::npos; at = name.find(part, at + 1)) {
+		const size_t end = at + part.size();
+		if (end == name.size() || name[end] == '.' || name[end] == ',') return name.erase(at, part.size());
+	}
+	return name;
+}
+
 std::string Markup(std::string_view body) {
 	constexpr size_t Preview = 24; // enough of the line to recognise it in the log
 	std::string result;

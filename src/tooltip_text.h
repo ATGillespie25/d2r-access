@@ -118,6 +118,8 @@ inline constexpr const char* QuantityKeys[] = {"ItemStats1i", "scrollbooktext"};
 
 // Verified in local/lng/strings/item-modifiers.json for all game locales.
 inline constexpr const char* UnidentifiedKey = "ItemStats1b";
+// An item's spoken name without the status Split put after it: for what has left the player, where it no longer matters.
+std::string WithoutStatus(std::string name, std::string_view label);
 
 // Requirements a tooltip draws red when this character does not meet them,
 // from local/lng/strings/item-modifiers.json: strength, dexterity, level, class.
