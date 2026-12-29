@@ -98,9 +98,9 @@ off; that was in the way of the one thing that is danger. A level the player has
 
 | Kind | Where it is spoken | Default |
 |---|---|---|
-| Status effects beginning | `vitals_service.cpp` `AnnounceEffects` | waits |
+| Status effects beginning | `vitals_status.cpp` `AnnounceEffects` | waits |
 | Status effects ending (and the shrine's end) | same, and the shrine check; harmful effects' only with `status-end-alerts` on | waits |
-| Life and mana alerts (mercenary and party life, the mercenary's level) | `vitals_service.cpp` `Announce` | when urgent |
+| Life and mana alerts (mercenary and party life, the mercenary's level) | `vitals_orbs.cpp` `Announce` | when urgent |
 | Boss life | `boss_life_service.cpp` | waits |
 | Enemy names (the HUD target plate) | `world_label_reader.cpp`, said by `interaction_reader.cpp` | waits |
 | Game messages ("X was slain", level-up and other notices), and the level you gained | `game_text_reader.cpp` notices, `progress_service.cpp` | waits |
@@ -109,7 +109,7 @@ off; that was in the way of the one thing that is danger. A level the player has
 | Items on the ground | `ground_item_service.cpp`: drops, gold and nearby items | waits |
 | Tutorial | `tutorial_service.cpp`, a message whole (`SayWhole`) | waits; once begun it is held, and the hold ends as the reader goes silent |
 | Arrivals at a target ("Arrived, X") | `movement_service.cpp`, at a walk's end | cuts in |
-| Durability alerts (low or broken equipment) | `vitals_service.cpp` `SweepDurability` | waits |
+| Durability alerts (low or broken equipment) | `vitals_equipment.cpp` `Sweep` | waits |
 
 Menus, focus and window changes are not in the list: they interrupt because they are context
 changes (§9 of the playbook).

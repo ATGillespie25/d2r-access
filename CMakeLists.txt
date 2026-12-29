@@ -204,6 +204,13 @@ add_library(d2r-access SHARED
 	src/ui_notifications.cpp
 	src/vitals.cpp
 	src/vitals_service.cpp
+	src/vitals_orbs.cpp
+	src/vitals_status.cpp
+	src/vitals_charges.cpp
+	src/vitals_movement.cpp
+	src/vitals_equipment.cpp
+	src/vitals_party.cpp
+	src/vitals_report.cpp
 	src/vitals_text.cpp
 	src/low_life_audio.cpp
 	src/charge_chord.cpp

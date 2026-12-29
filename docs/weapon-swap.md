@@ -10,7 +10,7 @@ settings file sets the default; `access-weapon-swap on|off` toggles it for the r
 
 Code: `src/native_weapon_set.*` (the flag), `src/weapon_swap.*` (when to speak, the phrase,
 tested in `tests/weapon_swap_tests.cpp`), `src/weapon_swap_service.*` (100 ms sampling),
-`src/equipment_census.*` (the worn-item census shared with `vitals_service.cpp`).
+`src/equipment_census.*` (the worn-item census shared with `vitals_equipment.cpp`).
 
 ## When it speaks
 
