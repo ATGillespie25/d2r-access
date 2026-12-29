@@ -100,13 +100,13 @@ Where to look, under `src/` unless noted:
 - The chosen target: `current_target`, `target_service`
 - Scanner: `map_survey`, `map_survey_service` (commands and speech), `map_survey_catalogue`, `map_survey_reach`, `map_survey_log`
 - Walking and routes: `movement_service`, `level_memory`, `auto_walk`, `level_route`, `navigation_grid`, `route_*`,
-  `explore_goal`, `walk_leg`, `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `beacon`, `beacon_navigation`,
+  `explore_goal`, `walk_leg`, `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `route_finder`, `route_start`,
   `standing_units` (who is in the way), `warp_guard`
 - Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`
 - Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `waiting_order`, `typing_guard`,
   `input_actions`, `binding_store`, `pad_*`
 - World reading: `body_state` (what the character is about), `native_world`, `native_entities*` (one file for each kind of thing), `native_ground_items`,
-  `radar_grid`, `terrain_service`, `exploration_store_service`, `place_discovery`
+  `collision_world`, `terrain_service`, `exploration_store_service`, `place_discovery`
 - Tutorial: `tutorial_service`, `tutorial_*`
 - Checks of the game's code: `layout_check`, `widget_layout`, `feature_report` (what is off, said at the title)
 - Menus and text: `game_text_reader`, `native_ui`, `native_pointer`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
@@ -114,11 +114,8 @@ Where to look, under `src/` unless noted:
 - What menus say: `place_speech` (which heading and place is spoken, and when), `control_phrase` (how a control is worded), `window_announcer` (titles),
   `question_reader` (dialogs), `panel_readers` (the table of both), `title_screen`
 - Cues: `entity_cue*`, `item_audio`
-- Settings: `settings_menu`, `settings_rows`, `settings_groups_*` (the rows), `settings_persist`, `radar_config`, `settings_list`, `settings_store`
+- Settings: `settings_menu`, `settings_rows`, `settings_groups_*` (the rows), `settings_persist`, `mod_config`, `settings_list`, `settings_store`
 - Launcher: `launcher/` at the repository root
-
-The radar and the beacon are gone, but some names remain: `radar_grid` and `radar.h` hold the collision types that pathfinding uses, `radar_config`
-reads the settings file, and `beacon` and `beacon_navigation` hold the route search.
 
 ## Git and releases
 
