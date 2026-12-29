@@ -37,7 +37,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 - The chat guard rests on three signs read from the game's panels. Whether they all appear is a live check.
 - Every native call depends on fingerprints of the current game build. A game patch can switch off walking and
-  combat until they are updated.
+  combat until they are updated; the title screen then says what is off.
 - We can't make a release yet: the script needs a local D2RLoader copy and upstream's private installer. Before
   the first one, decide whether to have an installer at all, and check that we may redistribute D2RLoader.
 

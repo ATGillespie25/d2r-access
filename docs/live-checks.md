@@ -17,9 +17,18 @@ Unit tested only. The first is best held for 200 ms, and then tapped: a tap that
 6. After a death, K beside the corpse lists it once, without the place of death.
 7. Let a worn item break: "Broken" and its name, not the slot.
 
-## One owner of walking, 2026-12-29
+## What a game patch has switched off
 
 Unit tested only.
+
+1. A clean start says nothing after the version, and the log has `[features] Every check passed; nothing is off.`
+2. In a local build change one digit of the hash at 0x880550 in `TooltipChecks` (`src/widget_layout.h`): "Mod: off, reading in menus" at the title, and J
+   on an item in the bag says "unavailable". Then put it back.
+
+## One owner of walking, 2026-12-29
+
+Run live on 2026-12-29 and right in the log, but for 2; nobody has listened. 4 is settled: the game calls the character free in the middle of a swing,
+so our own gate stays.
 
 1. Hold an arrow, press F at something far off, let go of the arrow: the walk goes on. Hold and let go of an arrow, W and S in turn: each stops the
    character.
