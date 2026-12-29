@@ -99,8 +99,7 @@ Where to look, under `src/` unless noted:
 - The chosen target: `current_target`, `target_service`
 - Scanner: `map_survey`, `map_survey_service`
 - Walking and routes: `movement_service`, `level_memory`, `auto_walk`, `level_route`, `navigation_grid`, `route_*`,
-  `explore_goal`,
-  `walk_leg`, `border_crossing`, `beacon`, `beacon_navigation`, `route_description`
+  `explore_goal`, `walk_leg`, `border_crossing`, `beacon`, `beacon_navigation`
 - Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`
 - Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `typing_guard`,
   `input_actions`, `binding_store`, `pad_*`

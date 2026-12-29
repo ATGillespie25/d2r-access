@@ -11,7 +11,8 @@ been agreed. Dates are when a decision was made.
 - Walking uses known ground: explored, or what would be on screen. A setting, off by default, allows routes
   through ground nobody has seen. Built 2026-12-26, not yet tried in the game ([known ground](exploration.md#known-ground)).
 - The player hears with one ear, so stereo position carries nothing on its own.
-- Ambient cues are for enemies, loot and similar. Radar, wall sounds and beacons were not needed for play and are gone.
+- Ambient cues are for enemies, loot and similar, and stay on by default: they tell the player what is around without a key press (confirmed
+  2026-12-29). Radar, wall sounds and beacons are not needed for play, and were removed that day.
 - Quick jumps to the nearest thing of a kind: player, enemy, loot, area transition and perhaps unexplored
   space.
 - Multiplayer means D2RLoader's TCP/IP mode, with friends running the same versions.
