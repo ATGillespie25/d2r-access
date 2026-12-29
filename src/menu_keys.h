@@ -1,5 +1,6 @@
 #pragma once
 
+#include "click_modifiers.h"
 #include "grid_jump.h"
 #include "input_direction.h"
 #include "keyboard_menu.h"
@@ -48,8 +49,11 @@ bool Typing();
 // Enter or Escape pressed in the box since this was last asked.
 bool TakeLeaveBox();
 
-// A key as the loader delivered it. Any thread.
-void Deliver(KeyboardMenu::Act act);
+// A key as the loader delivered it, with its binding's modifier. Any thread.
+void Deliver(KeyboardMenu::Act act, D2RL::Input::Modifier with = D2RL::Input::Modifier::None);
+// Shift, Ctrl and Alt as they are down now, and as they were when `act` was pressed: a click must not wait to ask.
+ClickModifiers::Keys HeldKeys();
+ClickModifiers::Keys PressedWith(KeyboardMenu::Act act);
 // The keys of the menu seen directly. One the loader delivers is the loader's;
 // one it does not, on a screen where it delivers none, is acted on from here.
 // `menu` names the open panels, for the log.

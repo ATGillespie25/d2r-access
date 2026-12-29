@@ -217,12 +217,12 @@ KeyBindings::Context Now() {
 		.editing = NativeSkillNavigation::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
 }
 
-void Press(KeyBindings::Menu key) {
+void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {
 	using KeyBindings::Menu;
 	using KeyboardMenu::Act;
 	switch (key) {
-	case Menu::ClickLeft:    KeyboardMenu::Deliver(Act::ClickLeft); break;
-	case Menu::ClickRight:   KeyboardMenu::Deliver(Act::ClickRight); break;
+	case Menu::ClickLeft:    KeyboardMenu::Deliver(Act::ClickLeft, modifier); break;
+	case Menu::ClickRight:   KeyboardMenu::Deliver(Act::ClickRight, modifier); break;
 	case Menu::TabPrevious:  KeyboardMenu::Deliver(Act::TabPrevious); break;
 	case Menu::TabNext:      KeyboardMenu::Deliver(Act::TabNext); break;
 	case Menu::MenuPrevious: KeyboardMenu::Deliver(Act::MenuPrevious); break;
@@ -263,7 +263,7 @@ bool Answer(const KeyBindings::Row& row, bool pressed, uint32_t key, D2RL::Input
 	if (verdict.hold == HoldChange::Once) g_requests.Spend(key);
 	// The press that shut the list of skills over a menu is not that menu's too.
 	if (verdict.menu != KeyBindings::Menu::None && Play::IsOnce(row.command) && g_requests.Held(row.command)) return true;
-	if (verdict.menu != KeyBindings::Menu::None) Press(verdict.menu);
+	if (verdict.menu != KeyBindings::Menu::None) Press(verdict.menu, modifier);
 	else if (verdict.hold == HoldChange::Begin) g_requests.Begin(verdict.command, row.inPlace, DirectionFrame::Heading(Arrows()));
 	else g_requests.Post(verdict.command);
 	return true;

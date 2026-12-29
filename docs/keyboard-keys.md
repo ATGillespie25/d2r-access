@@ -171,6 +171,13 @@ had that protection. The log settles both:
 - `[typing] the loader passed on <id>; it did nothing`, for the first key of each text that reached the mod all the
   same. Without that line after a sentence was typed, the loader held them back itself.
 
+## A short Ctrl+A
+
+The click goes out some 90 ms after the key, once the game has seen the pointer, and the game asks for Ctrl as the mouse button goes down (READ in a grid's
+mouse handler, 0x2C7540, which asks 0x120A100 for the key). SEEN 2026-12-27: held 80 ms, Ctrl+A was a plain click and took the item in hand; 120 ms worked. So
+`click_modifiers.h` remembers what was held at the press, and `menu_mouse.cpp` presses Ctrl, Shift or Alt again for a player who has let go, until the button is
+up. The same for every click with a modifier. Not run live.
+
 ## A press the loader swallows
 
 SEEN 2026-12-27, six times out of six: a key still held as the level changed, or as a conversation opened, had its next press swallowed, with no word and no

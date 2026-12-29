@@ -29,7 +29,7 @@ Arrow g_arrows[] = {
 // The keys of the menu, watched directly beside the loader's delivery of them,
 // and what may be held with each for it still to be the menu's key.
 enum class With { Nothing, Shift, ClickModifiers };
-struct Watched { int key; Act act; With with; bool down = false, waiting = false, logged = false; uint64_t since = 0; };
+struct Watched { int key; Act act; With with; bool down = false, waiting = false, logged = false; uint64_t since = 0; ClickModifiers::Keys held{}; };
 Watched g_watched[] = {
 	{'A', Act::ClickLeft, With::ClickModifiers}, {'D', Act::ClickRight, With::ClickModifiers}, {VK_PRIOR, Act::TabPrevious, With::Nothing},
 	{VK_NEXT, Act::TabNext, With::Nothing}, {VK_HOME, Act::MenuPrevious, With::Nothing}, {VK_END, Act::MenuNext, With::Nothing},
@@ -40,6 +40,7 @@ constexpr const char* ActNames[Acts] = {"left click", "right click", "previous t
 	"previous on the list", "next on the list"};
 std::atomic<uint64_t> g_delivered[Acts]{};
 std::atomic<uint32_t> g_pending{0};
+std::atomic<ClickModifiers::Keys> g_pressedWith[Acts]{};
 
 // Ctrl+Shift+PageUp/PageDown: the loader's bindings hold one modifier, so these are seen here.
 struct PageJump { int key; Act act; bool down = false; };
@@ -169,6 +170,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 		if (!key.waiting) continue;
 		const size_t act = static_cast<size_t>(key.act);
 		const uint64_t delivered = g_delivered[act].load();
+			key.held = {shift, control, alt};
 		if (delivered && delivered + DeliveredMs >= key.since) { key.waiting = false; continue; }
 		if (now - key.since < GraceMs) continue;
 		key.waiting = false;
@@ -181,6 +183,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 	}
 	for (auto& jump : g_jumps) {
 		const bool down = Down(jump.key);
+		g_pressedWith[act] = key.held;
 		if (down && !jump.down && !typing && shift && control && !alt) g_pending |= 1u << static_cast<size_t>(jump.act);
 		jump.down = down;
 	}
@@ -225,12 +228,17 @@ void Arrows(const D2RL::PluginContext* context, uint64_t now, const std::functio
 	}
 }
 
-void Deliver(Act act) {
+ClickModifiers::Keys HeldKeys() { return {Down(VK_SHIFT), Down(VK_CONTROL), Down(VK_MENU)}; }
+ClickModifiers::Keys PressedWith(Act act) { return g_pressedWith[static_cast<size_t>(act)]; }
+
+void Deliver(Act act, D2RL::Input::Modifier with) {
+	using D2RL::Input::Modifier;
 	const size_t index = static_cast<size_t>(act);
 	g_delivered[index] = GetTickCount64();
 	g_pending |= 1u << index;
 }
 
+	g_pressedWith[index] = ClickModifiers::Both(HeldKeys(), {.shift = with == Modifier::Shift, .control = with == Modifier::Control, .alt = with == Modifier::Alt});
 uint32_t TakePending() { return g_pending.exchange(0); }
 
 void KeepLetters(bool keep) { g_keepLetters = keep; }

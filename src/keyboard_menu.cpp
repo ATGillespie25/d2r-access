@@ -71,9 +71,9 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 			ScreenReader::Speak(Strings::Current().textBoxTyping, true);
 			break;
 		}
-		Click(context, now, MenuMouse::Button::Left);
+		Click(context, now, MenuMouse::Button::Left, MenuKeys::PressedWith(act));
 		break;
-	case Act::ClickRight:   Click(context, now, MenuMouse::Button::Right); break;
+	case Act::ClickRight:   Click(context, now, MenuMouse::Button::Right, MenuKeys::PressedWith(act)); break;
 	case Act::TabPrevious:  MenuActions::StepTab(context, now, -1); break;
 	case Act::TabNext:      MenuActions::StepTab(context, now, 1); break;
 	case Act::PagePrevious: MenuActions::StepPage(-1, NativeStashPages::OnePage); break;
@@ -102,7 +102,7 @@ void WatchNotices(const D2RL::PluginContext* context, uint64_t now) {
 	if (MenuKeys::KeepingNoticeKeys()) {
 		if (!action || MenuMouse::Busy()) return;
 		if (action == VK_RETURN && MenuCursorService::Engaged() && Menu().starts_with(LoaderNotifications::Panel) && EntryOf(At().widget)) {
-			Click(context, now, MenuMouse::Button::Left);
+			Click(context, now, MenuMouse::Button::Left, MenuKeys::HeldKeys());
 			return;
 		}
 		const auto panel = NativeWidgets::FindPanel(LoaderNotifications::Panel);
@@ -156,7 +156,7 @@ void Answer(const D2RL::PluginContext* context, uint64_t now, bool stayed) {
 	switch (answer) {
 	case DialogAnswer::Answer::Press:
 		g_enterHolds = true;
-		Click(context, now, MenuMouse::Button::Left, VK_RETURN);
+		Click(context, now, MenuMouse::Button::Left, MenuKeys::HeldKeys(), VK_RETURN);
 		break;
 	case DialogAnswer::Answer::Wait: break;
 	case DialogAnswer::Answer::NoButton: ScreenReader::Speak(Strings::Current().enterNoButton, true); break;
@@ -176,7 +176,7 @@ void SetArrowReturn(bool on) { MenuCursorService::SetArrowReturn(on); }
 bool TabList() { return g_tabList.load(); }
 void SetTabList(bool on) { g_tabList = on; }
 bool Typing() { return MenuKeys::Typing(); }
-void Deliver(Act act) { MenuKeys::Deliver(act); }
+void Deliver(Act act, D2RL::Input::Modifier with) { MenuKeys::Deliver(act, with); }
 
 bool Press(const D2RL::PluginContext* context, std::string_view button) { return g_active.load() && MenuActions::Press(context, button); }
 bool Screen(const D2RL::PluginContext* context, GameScreen screen) { return MenuActions::Screen(context, screen); }
