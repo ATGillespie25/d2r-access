@@ -16,7 +16,7 @@ using BodyState::Body;
 using WalkLeg::Progress;
 
 namespace {
-std::vector<Position> orders, refusals;
+std::vector<Position> orders, refusals, spared;
 constexpr uint64_t UpdateMs = 50, LookMs = 200;
 }
 
@@ -29,7 +29,11 @@ LevelRoute::Way PlanWay(const LevelRoute::Memory&, Position, const LevelRoute::A
 LevelRoute::Way PlanWay(const LevelRoute::Memory&, Position, Position, int, int) { return {}; }
 bool PadWay(const Lifecycle&, const Radar::World&, const EntityRadar::Entity&, LevelRoute::Pad&) { return false; }
 std::optional<EntityRadar::Entity> PadThing(const Lifecycle&, const std::vector<EntityRadar::Entity>&, const LevelRoute::Pad&) { return std::nullopt; }
-size_t NoteRefusal(const Radar::World&, Position order, uint64_t) { refusals.push_back(order); return 1; }
+size_t NoteRefusal(const Radar::World&, Position order, uint64_t, const std::vector<Position>* living) {
+	spared = living ? *living : std::vector<Position>{};
+	refusals.push_back(order);
+	return 1;
+}
 size_t Refusals() { return refusals.size(); }
 }
 namespace D2RAccess::WalkOrders {
@@ -118,6 +122,40 @@ void ThereBetweenLooks() {
 	Check(!walk.Reached({Left + 28.0, Top + 20.0}), "and a walk that ended has nowhere to be");
 }
 
+// After an enemy that backs off as fast as the character comes: a walk to a place would be given up as getting no nearer.
+void Chased() {
+	for (const bool chase : {true, false}) {
+		WalkLeg::Walk walk;
+		walk.Start(WalkOrders::By::Fight, chase);
+		auto progress = Progress::Going;
+		uint64_t now = 1000;
+		for (double x = Left + 20.0; x < Left + 120.0 && progress == Progress::Going; x += 2, now += LookMs) {
+			walk.Attend(Body::Moving, false, now);
+			progress = walk.Advance({}, At({x, Top + 20.0}), Thing({x + 30.0, Top + 20.0}), 3, std::nullopt, Radar::Layer::Terrain, now);
+		}
+		Check(progress == (chase ? Progress::Going : Progress::Blocked), "an enemy that keeps its distance is no stall of a chase, and one of any other walk");
+	}
+}
+
+// Who is told of to LevelMemory as gone in a moment.
+void WhoIsSpared() {
+	auto scene = At({Left + 20.0, Top + 20.0});
+	auto monster = Thing({Left + 24.0, Top + 20.0}), barricade = Thing({Left + 26.0, Top + 20.0}), chest = Thing({Left + 28.0, Top + 20.0});
+	monster.unit = barricade.unit = 1;
+	barricade.immobile = true;
+	chest.unit = 2;
+	scene.entities = {monster, barricade, chest};
+	const auto target = Thing({Left + 60.0, Top + 20.0});
+	for (const bool fight : {true, false}) {
+		WalkLeg::Walk walk;
+		walk.Start(WalkOrders::By::Fight, true);
+		uint64_t now = 0;
+		(void)Pass(walk, scene, target, Body::Standing, 1000, 9000, now);
+		(void)walk.Reroute(scene, now, fight);
+		Check(fight ? spared.size() == 1 && spared[0].x == monster.position.x : spared.empty(), "a fight spares the ground under who walks, and nobody else's");
+	}
+}
+
 void ArrivedMidBlow() {
 	const auto scene = At({Left + 20.0, Top + 20.0});
 	const auto target = Thing({Left + 21.0, Top + 20.0});
@@ -134,6 +172,8 @@ int main() {
 	ArrivedMidBlow();
 	StuckAtOneSpot();
 	ThereBetweenLooks();
+	Chased();
+	WhoIsSpared();
 	Passed();
 	return 0;
 }

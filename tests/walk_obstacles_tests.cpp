@@ -114,6 +114,22 @@ int main() {
 		}
 		Check(refusals.Size() == WalkObstacles::MaxRefused, "the refusals kept are capped");
 	}
+	{
+		// In a fight: who walks and stands in the way is gone in a moment, and the ground is not to be blamed.
+		World world = Field({10, 20});
+		At(world, 14, 20) = Monster | 0x1000;
+		WalkObstacles::Refusals refusals;
+		const std::vector<Position> there{{14, 20}}, elsewhere{{30, 20}};
+		Check(refusals.Note(world, {20, 20}, 1000, &there) == 0 && refusals.Size() == 0, "ground a monster stands on is not shut");
+		Check(refusals.Note(world, {20, 20}, 1000, &elsewhere) == 1, "a stamp nobody is at is");
+		At(world, 14, 20) = 0;
+		At(world, 14, 21) = Monster | 0x1000;
+		WalkObstacles::Refusals beside;
+		const std::vector<Position> near{{14, 21}};
+		Check(beside.Note(world, {20, 20}, 1000, &near) == 0, "nor where the body only brushes it");
+		At(world, 14, 21) = 0;
+		Check(beside.Note(world, {20, 20}, 1000, &near) > 0, "open ground beside somebody was not refused for them");
+	}
 	Passed();
 	return 0;
 }

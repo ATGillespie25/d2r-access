@@ -49,8 +49,9 @@ std::vector<Cell> Blamed(const Radar::World& world, Position order);
 // changes, `RefusalMs` passes, or the level or game does.
 class Refusals {
 public:
-	// Notes the cells blamed for `order`; how many were not noted already.
-	size_t Note(const Radar::World& world, Position order, uint64_t now);
+	// Notes the cells blamed for `order`; how many were not noted already. None when one of `living`, the units that walk,
+	// stands in the way: the ground is open again once it has gone on.
+	size_t Note(const Radar::World& world, Position order, uint64_t now, const std::vector<Position>* living = nullptr);
 	void Expire(const Radar::World& world, uint64_t now);
 	std::vector<Cell> Cells(const Radar::World& world) const; // none of another level or game
 	size_t Size() const { return kept_.size(); }

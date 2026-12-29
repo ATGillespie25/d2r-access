@@ -280,11 +280,11 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `steer_service`, `steer_keys` | The keys that walk while held, the arrows, W and S: which of them has the character, the walk toward the target and the walk away. `steer_keys` is pure |
 | `steer_hold` | What a held W or S keeps between updates: who has the character, what was said, what is owed, and when it resumes. Pure |
 | `back_away` | Where S goes, which enemies count, and what keeps the choice steady ([toward and away](back-away.md)). Pure |
-| `walk_leg` | One walk to a thing, a leg at a time, past the loaded floor too: shared by the walks and by W |
+| `walk_leg` | The walk to a thing, a leg at a time, past the loaded floor too. There is one, `MovementService::Leg`, for the walks, the fights and W: whoever takes the character starts it |
 | `walk_retry` | Whether a walk that is stuck is planned again or given up. Pure |
 | `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
 | `walk_orders` | On whose order the character walks (`By`), and every order to walk and to stop: one it does not move on, and the markers left on the map |
-| `combat_service` | The enemy a hand fights, walking up, falling back, the one blow of F or a tap, the quick cast's aim |
+| `combat_service` | The enemy a hand fights, when to walk up and when to strike, falling back, the one blow of F or a tap, the quick cast's aim |
 | `skill_key_service` | What the skill key pressed last is at, from choosing its skill to its last cast, and giving the hand back ([skill keys](skill-hotkeys.md)) |
 | `skill_press` | What a press goes through, from its skill into a hand to the hand given back, and the rules between the modules below. Pure: it reaches the game through its `Game` |
 | `hold_stack`, `skill_turns`, `skill_cast_plan`, `cast_gate`, `hand_restore` | Its decisions: which held key is on, when the hand holds the skill, when a cast is over, what goes back into the hand. Pure |
@@ -306,7 +306,8 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `free_probe`, `native_free` | A line in the log each time the game's word on whether the character is free differs from ours ([the gate](skill-hotkeys.md)) |
 | `play_scene`, `play_reach` | Nothing: one fresh look at the world, the monsters on screen, and how near counts as there |
 
-A fight, W and S have the character through `MovementService`'s `Mode`, so one thing moves it at a time. Every order to walk and
+A fight, W and S have the character through `MovementService`'s `Mode`, so one thing moves it at a time. Off the screen a strike's walk is
+`MovementService::Walk`'s, as any walk to a thing; once the enemy is in view each look is the fight's. Every order to walk and
 every stop goes through `WalkOrders`, the arrows' too, which are no `Mode`: each gives its orders in its own name (`By`), and
 `Stand(By)` stops the character only while the last order is that one's. A blow, a cast or a use sent since makes it nobody's
 (`Overtaken`), and so does a new level. The console's `access-actions` tests alone go past it.

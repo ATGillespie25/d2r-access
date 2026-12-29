@@ -520,8 +520,6 @@ void Tick(const D2RL::PluginContext* context) {
 	case Mode::Interact:
 	case Mode::Explore:
 	case Mode::Retreat: (void)MovementService::Walk(state, now); break;
-	// The enemy has come into view: from there on the blow finds its own way.
-	case Mode::Approach: if (const auto enemy = MovementService::Walk(state, now)) CombatService::Strike(*enemy, false, true, now); break;
 	case Mode::Fight:
 		// The act key's blow is of the left hand's own skill.
 		if (!CombatService::StrikingOwn() || !SkillKeyService::Owes(Hand::Left)) CombatService::Fight(context, state, free, now);

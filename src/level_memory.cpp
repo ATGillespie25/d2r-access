@@ -418,8 +418,8 @@ std::optional<RoomDetour> DetourBack(const Radar::World& world, int level, const
 
 void NoteImmobile(uint64_t session, int level, uint32_t id, Radar::Position at) { g_immobile.Note(session, level, id, at); }
 void ExpireRefusals(const Radar::World& world, uint64_t now) { g_refusals.Expire(world, now); }
-size_t NoteRefusal(const Radar::World& world, Radar::Position order, uint64_t now) {
-	const size_t added = g_refusals.Note(world, order, now);
+size_t NoteRefusal(const Radar::World& world, Radar::Position order, uint64_t now, const std::vector<Radar::Position>* living) {
+	const size_t added = g_refusals.Note(world, order, now, living);
 	if (added) g_view.Expire();
 	return added;
 }

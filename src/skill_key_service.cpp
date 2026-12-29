@@ -90,7 +90,10 @@ public:
 		switch (MovementService::CurrentMode()) {
 		case Mode::Idle:  return Mover::Nobody;
 		case Mode::Steer: return Mover::Steering;
-		case Mode::Fight: return CombatService::StrikingOwn() ? Mover::ActBlow : Mover::Fight;
+		case Mode::Fight:
+			// On its way to an enemy not in view yet, the act key's blow is a walk like any other.
+			if (CombatService::WalkingFar()) return Mover::Other;
+			return CombatService::StrikingOwn() ? Mover::ActBlow : Mover::Fight;
 		default:          return Mover::Other;
 		}
 	}

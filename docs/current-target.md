@@ -69,9 +69,9 @@ crossed. A friend or a place on the map is walked up to. Unexplored ground is wa
 to use an enemy or a living player (`CurrentTarget::Usable`). Only with no target does F take the nearest usable
 thing on screen, within 20 steps, and name it.
 
-**An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, then
-walked up to as the held key does. The order is given when the character is free, since one given in the middle of a
-blow, or while being hit, is lost. It is given up after 8 seconds, or at once when an arrow is pressed. It never backs away first, whatever `keep-distance` says. A skill that
+**An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, as
+anything else is and however long that takes, then walked up to as the held key does. The order is given when the character is free, since one given in the middle of a
+blow, or while being hit, is lost. It is given up 8 seconds after the enemy was in view, or at once when an arrow is pressed. It never backs away first, whatever `keep-distance` says. A skill that
 is no attack is cast once, as its key would cast it: at this target or not at all. Shift+F gives the game's stand-still order instead: no walking, and an
 enemy off the screen is out of reach. For anything but an enemy Shift+F is F.
 

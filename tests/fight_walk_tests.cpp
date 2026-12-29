@@ -57,7 +57,7 @@ constexpr uint32_t Me = 42;
 constexpr uint64_t UpdateMs = 25, BlowMs = 400;
 constexpr double Pace = 0.225; // subtiles an update: nine a second, as a character runs
 constexpr uint16_t Wall = 0x0001, Stamp = 0x1100; // a monster's presence marker, which the terrain layer leaves out
-constexpr uint16_t Refusing = 0x1000; // a marker nobody stands on: open to the terrain layer, and the game walks through none
+constexpr uint16_t Refusing = 0x1080; // a player's stamp left behind: open to the terrain layer, and the game walks through none
 
 struct Foe {
 	uint32_t id = 0;
@@ -67,7 +67,7 @@ struct Foe {
 	Position drift{}; // how it walks, an update
 	bool friendly = false;
 };
-struct Strike { uint32_t id = 0; bool inPlace = false; Position from; double distance = 0; uint64_t at = 0; };
+struct Strike { uint32_t id = 0; bool inPlace = false; Position from; double distance = 0; uint64_t at = 0; uint64_t waited = 0; }; // `waited`: beside it
 
 uint64_t now = 1'000'000;
 Play::Lifecycle play{true, Me, 1, 0, 2, 0, 0};
@@ -75,7 +75,8 @@ Level level;
 Position standing;
 std::optional<Position> heading; // where the character was last ordered
 bool moving = false;
-uint64_t actingUntil = 0;
+uint64_t actingUntil = 0, besideSince = 0;
+int loadedRooms = Down; // round the character's own
 bool letGo = false; // the skill key is up: said again at every update, as SkillPress does
 int halts = 0, dropped = 0, orders = 0, skill = 0, cancelled = 0;
 std::vector<Foe> foes;
@@ -91,7 +92,7 @@ double Apart(Position a, Position b) { return std::hypot(a.x - b.x, a.y - b.y); 
 Radar::World Loaded() {
 	Level shown = level;
 	for (const auto& foe : foes) shown.At(static_cast<int>(foe.at.x), static_cast<int>(foe.at.y)) |= Stamp;
-	auto world = shown.Loaded(CellOf(standing), Down);
+	auto world = shown.Loaded(CellOf(standing), loadedRooms);
 	world.session = play.session;
 	world.level = play.level;
 	return world;
@@ -125,7 +126,7 @@ bool SkillOn(Hand, Unit, uint32_t id, bool inPlace) {
 	if (now < actingUntil) { ++dropped; return true; }
 	const auto foe = std::ranges::find(foes, id, &Foe::id);
 	Check(foe != foes.end(), "only an enemy that is there is struck");
-	strikes.push_back({id, inPlace, standing, Apart(CellOf(standing), CellOf(foe->at)), now});
+	strikes.push_back({id, inPlace, standing, Apart(CellOf(standing), CellOf(foe->at)), now, besideSince ? now - besideSince : 0});
 	actingUntil = now + BlowMs;
 	heading.reset();
 	--foe->life;
@@ -262,7 +263,8 @@ void NewGame() {
 	standing = Start;
 	heading.reset();
 	moving = letGo = false;
-	actingUntil = 0;
+	actingUntil = besideSince = 0;
+	loadedRooms = Down;
 	halts = dropped = orders = skill = cancelled = 0;
 	foes.clear();
 	dead.clear();
@@ -302,6 +304,8 @@ void Live() {
 			heading.reset();
 		}
 	}
+	if (std::ranges::none_of(foes, [](const Foe& foe) { return Apart(CellOf(standing), CellOf(foe.at)) <= 3; })) besideSince = 0;
+	else if (!besideSince) besideSince = now;
 	for (auto& foe : foes) { foe.at.x += foe.drift.x; foe.at.y += foe.drift.y; }
 	if (now >= actingUntil)
 		std::erase_if(foes, [](const Foe& foe) {
@@ -323,9 +327,7 @@ void Update() {
 	case Mode::Idle: break;
 	case Mode::Fight: CombatService::Fight(nullptr, play, !casting, now); break;
 	case Mode::Steer: SteerService::Look(play, now); break;
-	default:
-		if (const auto enemy = MovementService::Walk(play, now)) CombatService::Strike(*enemy, false, true, now);
-		break;
+	default: (void)MovementService::Walk(play, now); break;
 	}
 }
 void Run(uint64_t ms) { for (const uint64_t until = now + ms; now < until;) Update(); }
@@ -363,6 +365,7 @@ void ATap() {
 	Tap();
 	Check(RunOut(4000), "a tap is over once its blow is struck");
 	Check(strikes.size() == 1 && strikes[0].id == 1 && strikes[0].distance <= 3 && !strikes[0].inPlace, "one blow, from beside the enemy");
+	Check(strikes[0].waited <= 75, "and it goes out as soon as the character is there");
 	Check(said == std::vector<std::string>{"Fallen"}, "its name is said, once");
 	Check(watched.size() == 1 && watched[0].id == 1 && dropped == 0, "what comes of it is watched for");
 	const auto struck = orders;
@@ -536,10 +539,73 @@ void SomebodyInTheWay() {
 	Press();
 	Run(4000);
 	Check(strikes.empty() && Times("Out of reach, Shaman") == 1, "somebody in the only way leaves the enemy out of reach");
+	Check(LevelMemory::Refusals() == 0, "and the ground is not blamed for them");
 	foes[1].at.y += 30;
 	Run(3000);
 	Check(!strikes.empty() && strikes[0].id == 1, "gone from there, the held key gets to it after all");
 	Release();
+}
+
+// The game walks through none of it, and our map does not show it: known only once an order got nowhere.
+void GroundTheGameRefuses() {
+	const char* const round = Strings::Current().walkGoingRound;
+	for (const bool held : {true, false}) {
+		NewGame();
+		AddFoe(1, "Fallen", {14, 0}, 50);
+		Fence(6, 0, 6, 0, Refusing);
+		Press();
+		if (!held) Release();
+		Run(6000);
+		Check(!strikes.empty() && strikes[0].distance <= 3 && Times(round) == 1 && Times("Out of reach, Fallen") == 0, "a fight goes round what the game refused");
+		Check(held ? strikes.size() > 1 : strikes.size() == 1, "and strikes as ever");
+		Release();
+		Run(500);
+		strikes.clear();
+		standing = Start;
+		Tap();
+		Check(RunOut(6000) && strikes.size() == 1 && Times(round) == 1, "the next fight knows of it from the start");
+	}
+	// The enemy stands on refused ground itself: that is no reason not to go at it.
+	NewGame();
+	AddFoe(1, "Fallen", {14, 0}, 50);
+	(void)LevelMemory::NoteRefusal(Loaded(), {Start.x + 14, Start.y}, now);
+	Check(LevelMemory::Refusals() > 0, "fixture: some of the way was refused before");
+	Tap();
+	Check(RunOut(6000) && strikes.size() == 1, "ground refused before does not put an enemy out of reach");
+	// On the long way to an enemy not in sight, one who stands there is gone round as on any walk.
+	NewGame();
+	AddFoe(1, "Fallen", {80, 0}, 5);
+	AddFoe(2, "Guard", {20, 0}, 5).friendly = true;
+	Choose(1);
+	Act();
+	Check(RunOut(20000) && strikes.size() == 1 && strikes[0].id == 1 && Times(round) == 1, "somebody on a long way is gone round");
+}
+
+// A way there is, known from before, and it leads off the screen.
+void NoLongWayRoundToAnEnemyInSight() {
+	NewGame();
+	loadedRooms = 1;
+	Fence(6, -60, 6, 90);
+	standing = {Start.x, Start.y + 80};
+	now += 1000;
+	MovementService::Sweep(play, now);
+	standing = {Start.x + 12, Start.y + 80};
+	now += 1000;
+	MovementService::Sweep(play, now);
+	standing = Start;
+	AddFoe(1, "Fallen", {12, 0}, 5);
+	Choose(1);
+	Press();
+	Run(2000);
+	Check(orders == 0 && said == std::vector<std::string>{"Out of reach, Fallen"}, "a fight is not led round by the map");
+	Release();
+	Run(200);
+	Act();
+	Check(RunOut(500) && orders == 0 && Times("Out of reach, Fallen") == 2, "nor is the act key's blow");
+	(void)requests.Down(Command::Toward, 0);
+	requests.Begin(Command::Toward);
+	Run(500);
+	Check(orders > 0 && moving, "W is, as any walk");
 }
 
 void W() {
@@ -573,6 +639,17 @@ void W() {
 	requests.Up(Command::Toward);
 	Run(100);
 	Check(!moving && halts > 0, "W let go on the way stops the character");
+	(void)requests.Down(Command::Toward, 0);
+	requests.Begin(Command::Toward);
+	Run(200);
+	AddFoe(2, "Zombie", {15, 5}, 50);
+	Choose(2);
+	Tap();
+	Run(4500);
+	Check(strikes.size() == 1 && strikes[0].id == 2, "a blow on the way of W has the character till it is struck");
+	Choose(1);
+	Run(4000);
+	Check(Apart(CellOf(standing), CellOf(foes[0].at)) <= 3, "then W goes on, to what is chosen now");
 }
 }
 
@@ -587,6 +664,8 @@ int main() {
 	ItWalksOff();
 	OffTheScreen();
 	SomebodyInTheWay();
+	GroundTheGameRefuses();
+	NoLongWayRoundToAnEnemyInSight();
 	W();
 	Passed();
 	return 0;

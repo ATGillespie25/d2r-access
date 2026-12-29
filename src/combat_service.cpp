@@ -2,9 +2,7 @@
 
 #include "act_watch.h"
 #include "async_log.h"
-#include "auto_walk.h"
 #include "battle/skill_cast.h"
-#include "beacon.h"
 #include "body_state.h"
 #include "cast_service.h"
 #include "combat_target.h"
@@ -24,6 +22,7 @@
 #include "speech_strings.h"
 #include "target_service.h"
 #include "vitals.h"
+#include "walk_leg.h"
 #include "walk_orders.h"
 #include "weapon_swap.h"
 
@@ -62,8 +61,6 @@ constexpr uint64_t UnseenMs = 1000;   // a tap or a hold waits this long for a l
 
 const D2RL::PluginContext* g_context = nullptr;
 Hand g_hand = Hand::Left;
-AutoWalk::Walker g_walker; // walks up to the enemy fought
-bool g_casting = false;    // a cast is under way, as of this update
 CurrentTarget::Attack g_attack;
 bool g_attackBegins = false; // the fighting key went down, and its enemy is still to be settled
 uint32_t g_fighting = 0;     // the enemy last fought: another one is walked up to afresh
@@ -85,7 +82,8 @@ bool g_named = false;       // and its name was said
 uint32_t g_saidOutOfReach = 0; // the monster last said to be out of reach
 bool g_shooting = false;    // a bow or crossbow is in hand
 // One blow, while it is on its way: the act key's `own` one, or that of a skill key only tapped.
-struct Blow { CurrentTarget::Tracked at; bool inPlace = false, own = false, named = false; uint64_t since = 0; };
+// `seen`: the enemy has been in view; until then MovementService walks there, and no clock runs.
+struct Blow { CurrentTarget::Tracked at; bool inPlace = false, own = false, named = false, seen = true; uint64_t since = 0; };
 std::optional<Blow> g_blow;
 uint64_t g_unseenSince = 0; // the world cannot be read since then; 0 while it can
 bool g_saidUnseen = false;  // and this hold said so
@@ -209,20 +207,29 @@ void QuickCastOnCorpse(int skill) {
 }
 
 namespace {
-// One step of the walk up to an enemy; false when there is no way to come nearer.
-bool Close(const Lifecycle& state, const Scene& scene, const Entity& enemy, double range, uint64_t now) {
-	if (g_casting || BodyBusy()) return g_waits = true; // an order would be dropped, and count as one not carried out
-	Beacon::Settings settings;
-	settings.arrivalDistance = range;
-	const auto route = Beacon::FindRoute(scene.world, enemy.position, settings);
-	AutoWalk::Settings closing;
-	closing.headwayMs = 0; // a monster backing off keeps its distance: no stall of the walk
-	const auto step = route.path.empty() ? AutoWalk::Step{AutoWalk::Event::Blocked, {}}
-		: g_walker.Tick(scene.world, route.path, now, closing, -1, BodyState::Now().body == BodyState::Body::Standing);
-	if (step.event == AutoWalk::Event::Order) {
-		(void)WalkOrders::Order(By::Fight, state, scene.world, step.order, now);
+// The walk up to an enemy in view begins anew. A monster backing off keeps its distance: no stall of the walk.
+void WalkAnew() {
+	MovementService::Leg().Stop();
+	MovementService::Leg().Start(By::Fight, true);
+}
+
+// One step of that walk. The enemy is on the loaded floor (Decide), so the remembered map does not lead it anywhere.
+enum class Way { Nearer, Round, None };
+Way Close(const Lifecycle& state, const Scene& scene, const CombatTarget::Candidate& enemy, const CombatTarget::Reach& reach, uint64_t now) {
+	auto& leg = MovementService::Leg();
+	// An order would be dropped, and count as one not carried out.
+	if (leg.Busy()) { g_waits = true; return Way::Nearer; }
+	const auto round = Play::Round(scene, enemy.entity);
+	// Near enough already, it is walked up to until it can be seen.
+	const double range = enemy.distance <= reach.range ? 0 : reach.range;
+	switch (leg.Advance(state, round ? *round : scene, enemy.entity, range, std::nullopt, Radar::Layer::Terrain, now)) {
+	case WalkLeg::Progress::Blocked:
+		if (leg.Reroute(scene, now, true)) return Way::Round;
+		leg.Start(By::Fight, true); // a held key goes on trying
+		return Way::None;
+	case WalkLeg::Progress::NoRoute: return Way::None;
+	default: return Way::Nearer;
 	}
-	return step.event != AutoWalk::Event::Blocked;
 }
 
 // The fight is over, and its walk with it.
@@ -243,6 +250,19 @@ void GiveUpBlow(const char* reason, const std::string& said) {
 // The blow on its way: up to the enemy, then struck once, as soon as the character is free to.
 void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool free, uint64_t now) {
 	const auto& strings = Strings::Current();
+	if (!g_blow->seen) {
+		const auto enemy = MovementService::Walk(state, now);
+		if (!enemy) {
+			if (MovementService::CurrentMode() != MovementService::Mode::Fight) g_blow.reset();
+			return;
+		}
+		AsyncLog::InfoF(context, "[keyboard] strike: id=%u is in view", enemy->id);
+		g_blow->at = {};
+		g_blow->at.entity = *enemy;
+		g_blow->seen = true;
+		g_blow->since = now;
+		WalkAnew();
+	}
 	if (g_blow->own) {
 		// The hand may just have been given back its own skill, so it is asked about here.
 		const int skill = NativeActions::SelectedSkill(g_hand);
@@ -283,7 +303,11 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 		case CombatTarget::Move::Strike: break;
 		case CombatTarget::Move::Close:
 			if (!std::exchange(g_blow->named, true)) TargetService::SayStart(at->entity); // the blow is a while off: heard at once what it is for
-			if (!Close(state, scene, at->entity, reach.range, now)) outOfReach("strike: no way nearer");
+			switch (Close(state, scene, *at, reach, now)) {
+			case Way::Nearer: break;
+			case Way::Round:  ScreenReader::Speak(strings.walkGoingRound, true); break;
+			case Way::None:   outOfReach("strike: no way nearer"); break;
+			}
 			return;
 		case CombatTarget::Move::Unreachable: outOfReach("strike: no way"); return;
 		}
@@ -304,12 +328,13 @@ void OweBlow(const Entity& enemy) {
 	g_backing = g_released = false;
 }
 
-void Start(Hand hand, uint64_t now) {
+// `distant`: SetOutToStrike has begun the walk.
+void Start(Hand hand, uint64_t now, bool distant = false) {
 	g_hand = hand;
 	g_blow.reset();
 	MovementService::StartFight();
 	if (WalkOrders::Walking() == By::Fight) WalkOrders::Overtaken(); // the walk of a fight before this one
-	g_walker.Start();
+	if (!distant) WalkAnew();
 	g_backing = g_released = g_saidUnseen = false;
 	g_unseenSince = 0;
 	g_begun = now;
@@ -317,17 +342,18 @@ void Start(Hand hand, uint64_t now) {
 
 }
 
-void Strike(const Entity& enemy, bool inPlace, bool named, uint64_t now) {
+void Strike(const Lifecycle& state, const Entity& enemy, bool inPlace, bool inView, uint64_t now) {
 	if (!MovementService::Ready()) return;
-	ActWatch::Cancel("replaced");
-	MovementService::End("strike", false);
-	Start(Hand::Left, now);
-	g_blow = Blow{.inPlace = inPlace, .own = true, .named = named, .since = now};
+	const bool distant = !inPlace && !inView;
+	if (distant) {
+		if (!MovementService::SetOutToStrike(state, enemy)) return;
+	} else {
+		ActWatch::Cancel("replaced");
+		MovementService::End("strike", false);
+	}
+	Start(Hand::Left, now, distant);
+	g_blow = Blow{.inPlace = inPlace, .own = true, .named = distant, .seen = !distant, .since = now};
 	g_blow->at.entity = enemy;
-}
-void Attend(bool casting, uint64_t now) {
-	g_casting = casting;
-	if (casting || BodyBusy()) g_walker.Lose(now);
 }
 bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool WalkingUp() { return Striking() && !g_blow->inPlace; }
@@ -338,7 +364,8 @@ bool AtChosen() {
 	const Entity* at = g_blow ? &g_blow->at.entity : g_meant ? &*g_meant : nullptr;
 	return !held || held->entity.kind != EntityRadar::Kind::Enemy || !at || CurrentTarget::Same(held->entity, *at);
 }
-bool StrikingOwn() { return Striking() && g_blow->own; }
+bool WalkingFar() { return Striking() && !g_blow->seen; }
+bool StrikingOwn() { return Striking() && g_blow->own && g_blow->seen; }
 uint64_t Strikes() { return g_strikes; }
 
 void BeginFight(const Lifecycle& state, Hand hand, const Manner& manner, uint64_t now) {
@@ -431,13 +458,17 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	g_meant = target->entity;
 	g_named = g_named || aim.chosen;
 	if (g_released) { OweBlow(*g_meant); return; }
-	if (std::exchange(g_fighting, target->entity.id) != target->entity.id) g_walker.Start();
+	if (std::exchange(g_fighting, target->entity.id) != target->entity.id) WalkAnew();
 	if (stationary) {
 		// Before chase and retreat; the stand-still command does not walk up either.
 		stand();
 		(void)strike(target->entity);
 		return;
 	}
+	const auto outOfReach = [&] {
+		if (std::exchange(g_saidOutOfReach, target->entity.id) != target->entity.id)
+			SayOfHold(Format(strings.targetOutOfReach, target->entity.name.c_str()));
+	};
 	const auto reach = ReachOf(context, g_hand, now);
 	if (reach.ranged && TargetService::KeepsDistance()) {
 		// A ranged fight keeps its distance (Ctrl+S keep-distance): a shot, a fall back when a monster
@@ -463,7 +494,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 				g_struck = false;
 				g_backTo = ground.cell;
 				g_backStart = now;
-				g_walker.Start();
+				WalkAnew();
 				(void)WalkOrders::Order(By::Fight, state, scene.world, g_backTo, now);
 				return;
 			}
@@ -479,7 +510,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	case CombatTarget::Move::Strike:
 		if (WalksUp()) { // it is there: the next walk up is another
 			WalkOrders::Overtaken();
-			g_walker.Start();
+			WalkAnew();
 		}
 		if (strike(target->entity)) {
 			g_struck = true;
@@ -487,18 +518,13 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 		}
 		break;
 	case CombatTarget::Move::Close:
-		if (!Close(state, scene, target->entity, reach.range, now) && g_saidOutOfReach != target->entity.id) {
-			g_saidOutOfReach = target->entity.id;
-			SayOfHold(Format(strings.targetOutOfReach, target->entity.name.c_str()));
-			g_walker.Start();
+		switch (Close(state, scene, *target, reach, now)) {
+		case Way::Nearer: break;
+		case Way::Round:  SayOfHold(strings.walkGoingRound); break;
+		case Way::None:   outOfReach(); break;
 		}
 		break;
-	case CombatTarget::Move::Unreachable:
-		if (g_saidOutOfReach != target->entity.id) {
-			g_saidOutOfReach = target->entity.id;
-			SayOfHold(Format(strings.targetOutOfReach, target->entity.name.c_str()));
-		}
-		break;
+	case CombatTarget::Move::Unreachable: outOfReach(); break;
 	}
 }
 
