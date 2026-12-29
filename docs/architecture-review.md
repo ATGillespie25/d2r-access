@@ -66,8 +66,8 @@ and probes, the launcher's self-update and upstream's release scripts. `radar_gr
 
 Each step leaves the mod playable and passes every test.
 
-1. The bugs from live play, then a live session.
-2. Untangle, then delete the radar, the beacon, the footsteps and the room loops.
+1. The bugs from live play, then a live session. Done 2026-12-29.
+2. Untangle, then delete the radar, the beacon, the footsteps and the room loops. Done 2026-12-29.
 3. One owner of the game session, then the table of services.
 4. Acting: one body reading, outcomes that outlive a walk, one owner of walking, one walk, reach, one cast clock, one waiting order.
 5. Reading: "off" said aloud, fingerprints, one owner of titles, of places and of describing a control, the game's open panels.
