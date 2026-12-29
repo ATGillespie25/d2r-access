@@ -4,6 +4,7 @@
 #include "auto_detail.h"
 #include "character_rows.h"
 #include "control_hints.h"
+#include "control_phrase.h"
 #include "control_state.h"
 #include "dropdown_popup.h"
 #include "focus_indicator.h"
@@ -22,7 +23,6 @@
 #include "panel_readers.h"
 #include "panel_state.h"
 #include "place_here.h"
-#include "said_once.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "ui_text.h"
@@ -228,26 +228,20 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 	}
 
 	const std::string label  = Label(*match.widget, nativeWidget, match.panel ? match.panel->panel : "");
-	std::string       phrase = label;
-	if (const char* role = Role(*match.widget); role != nullptr) {
-		phrase += phrase.empty() ? "" : ", ";
-		phrase += role;
-	}
-	if (phrase.empty()) {
+	ControlPhrase::Control control;
+	control.name = label;
+	if (const char* role = Role(*match.widget); role != nullptr) control.role = role;
+	if (control.name.empty() && control.role.empty()) {
 		return;
 	}
 	// A text box is named, then its role, then what it holds, in one phrase.
 	if (std::strcmp(match.widget->type, TextInputWidgetType) == 0) {
 		const NativeMemory::ReadScope scope;
 		const uintptr_t field = nativeWidget != 0 ? nativeWidget : NativeUi::CurrentFocus().widget;
-		if (const std::string contents = UiText::Clean(NativeUi::InputText(field)); !contents.empty()) {
-			phrase += ", ";
-			phrase += contents;
-		}
+		control.value = UiText::Clean(NativeUi::InputText(field));
 	}
 	if (const auto percent = SliderPercent(*match.panel, *match.widget); percent) {
-		phrase += ", ";
-		phrase += SliderText(*percent, nativeWidget != 0 ? nativeWidget : NativeUi::CurrentFocus().widget);
+		control.value = SliderText(*percent, nativeWidget != 0 ? nativeWidget : NativeUi::CurrentFocus().widget);
 	}
 	// The widget's own state first; Settings.json only when it cannot be read.
 	const uintptr_t live = LiveWidget(nativeWidget);
@@ -262,28 +256,21 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 		const NativeMemory::ReadScope scope;
 		if (const auto toggled = NativeUi::Toggled(live)) g_catalogToggle = { live, *toggled };
 	}
-	if (!state.empty()) {
-		phrase += ", ";
-		phrase += state;
-	}
+	control.states.push_back(state);
 	// A control the game itself disabled (a video not unlocked yet in the Videos list).
-	bool unavailable = false;
 	if (nativeWidget != 0) {
 		const NativeMemory::ReadScope scope;
-		unavailable = NativeUi::Enabled(nativeWidget) == false || NativeUi::ButtonDisabled(nativeWidget) == true;
-	}
-	if (unavailable) {
-		phrase += ", ";
-		phrase += Strings::Current().unavailable;
+		control.enabled = NativeUi::Enabled(nativeWidget) != false && NativeUi::ButtonDisabled(nativeWidget) != true;
 	}
 	// A control of the game's own class (a Chronicle reward's entry) draws words its layout leaves
 	// empty, such as how complete it is: they follow its name.
 	if (nativeWidget != 0 && !std::string_view(match.widget->type).ends_with("Widget")) {
 		const NativeMemory::ReadScope scope;
 		const std::string drawn = FrontendNativeFallback::DescribeRow(NativeUi::Snapshot(nativeWidget, nativeWidget)).text;
-		if (!drawn.empty() && drawn != label) phrase += ", " + drawn;
+		if (drawn != label) control.value = drawn;
 	}
-	const std::string tooltip(SaidOnce::WithoutHeading(Formatted(TextForKey(match.widget->tooltipKey), nativeWidget), label));
+	const std::string phrase = ControlPhrase::Say(control);
+	const std::string tooltip(ControlPhrase::WithoutHeading(Formatted(TextForKey(match.widget->tooltipKey), nativeWidget), label));
 	// An options row explains itself in a paragraph. Spoken on arrival it is
 	// heard on every move down the list, so on an options panel it waits to be
 	// asked for -- right stick up, the gesture an item's properties already
@@ -422,23 +409,7 @@ void Tick(const D2RL::PluginContext* context) {
 				std::string phrase;
 				if (contextChanged && Catalog(snapshot.name) == nullptr && !readout.heading.empty()) phrase = readout.heading + ", ";
 				const auto localizedLabel = Localization::Text(readout.labelKey);
-				phrase += localizedLabel.empty() ? readout.text : localizedLabel;
-				const char* role = nullptr;
-				switch (readout.kind) {
-				case UiText::Kind::Button: role = Strings::Current().roleButton; break;
-				case UiText::Kind::Toggle: role = Strings::Current().roleCheckbox; break;
-				case UiText::Kind::TextInput: role = Strings::Current().roleTextField; break;
-				case UiText::Kind::ValueControl:
-					if (readout.slider) role = Strings::Current().roleSlider;
-					else if (!readout.value.empty()) role = Strings::Current().roleDropdown;
-					break;
-				default: break;
-				}
-				if (role) phrase += ", " + std::string(role);
-				if (readout.slider && !readout.value.empty()) phrase += ", " + readout.value;
-				if (!readout.contents.empty()) phrase += ", " + readout.contents;
-				if (state) phrase += ", " + std::string(state);
-				if (!readout.enabled) phrase += ", " + std::string(Strings::Current().unavailable);
+				phrase += FrontendNativeFallback::Phrase(readout, localizedLabel);
 				const std::string id = "native/" + readout.identity;
 				if (g_lastAnnounced != id) {
 					g_lastAnnounced = id;

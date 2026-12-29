@@ -26,5 +26,7 @@ Readout Describe(const UiText::Snapshot& snapshot);
 // Describe a control snapshotted on its own (a Chronicle reward's entry): every word it draws, its
 // own buttons' captions included.
 Readout DescribeRow(const UiText::Snapshot& row);
+// What is said of it, called `label` when that is not empty.
+std::string Phrase(const Readout& readout, const std::string& label);
 
 }

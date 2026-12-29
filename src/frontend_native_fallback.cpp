@@ -1,5 +1,7 @@
 #include "frontend_native_fallback.h"
+#include "control_phrase.h"
 #include "loader_notifications.h"
+#include "speech_strings.h"
 
 #include <algorithm>
 
@@ -241,6 +243,26 @@ Readout Describe(const UiText::Snapshot& snapshot) {
 	if (result.toggled) result.identity += *result.toggled ? "/1" : "/0";
 	result.identity += result.enabled ? "/enabled" : "/disabled";
 	return result;
+}
+
+std::string Phrase(const Readout& readout, const std::string& label) {
+	const auto& words = Strings::Current();
+	ControlPhrase::Control control;
+	control.name = label.empty() ? readout.text : label;
+	control.enabled = readout.enabled;
+	switch (readout.kind) {
+	case UiText::Kind::Button: control.role = words.roleButton; break;
+	case UiText::Kind::Toggle: control.role = words.roleCheckbox; break;
+	case UiText::Kind::TextInput: control.role = words.roleTextField; break;
+	case UiText::Kind::ValueControl:
+		if (readout.slider) control.role = words.roleSlider;
+		else if (!readout.value.empty()) control.role = words.roleDropdown;
+		break;
+	default: break;
+	}
+	control.value = readout.slider ? readout.value : readout.contents;
+	if (readout.toggled) control.states.push_back(*readout.toggled ? words.checked : words.unchecked);
+	return ControlPhrase::Say(control);
 }
 
 }

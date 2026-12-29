@@ -94,6 +94,7 @@ add_library(d2r-access SHARED
 	src/character_rows.cpp
 	src/front_end_hints.cpp
 	src/frontend_native_fallback.cpp
+	src/control_phrase.cpp
 	src/multiplayer_reader.cpp
 	src/multiplayer_status.cpp
 	src/menu_navigation.cpp
@@ -586,7 +587,7 @@ if(BUILD_TESTING)
 	target_link_libraries(skill-navigation-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME skill-navigation COMMAND skill-navigation-tests)
 	d2r_test(native-focus-tests tests/native_focus_tests.cpp src/native_focus.cpp)
-	d2r_test(frontend-native-fallback-tests tests/frontend_native_fallback_tests.cpp src/frontend_native_fallback.cpp src/ui_text.cpp src/speech_strings.cpp)
+	d2r_test(frontend-native-fallback-tests tests/frontend_native_fallback_tests.cpp src/frontend_native_fallback.cpp src/control_phrase.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_include_directories(frontend-native-fallback-tests PRIVATE src tests)
 	add_test(NAME frontend-native-fallback-tests COMMAND frontend-native-fallback-tests)
 	d2r_test(multiplayer-status-tests tests/multiplayer_status_tests.cpp src/multiplayer_status.cpp)
@@ -1013,8 +1014,8 @@ if(BUILD_TESTING)
 	d2r_test(widget-words-tests tests/widget_words_tests.cpp src/widget_words.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(widget-words-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME widget-words COMMAND widget-words-tests)
-	d2r_test(said-once-tests tests/said_once_tests.cpp)
-	add_test(NAME said-once COMMAND said-once-tests)
+	d2r_test(control-phrase-tests tests/control_phrase_tests.cpp src/control_phrase.cpp src/frontend_native_fallback.cpp src/ui_text.cpp src/speech_strings.cpp)
+	add_test(NAME control-phrase COMMAND control-phrase-tests)
 	d2r_test(passing-screen-tests tests/passing_screen_tests.cpp)
 	add_test(NAME passing-screen COMMAND passing-screen-tests)
 	d2r_test(game-word-tests tests/game_word_tests.cpp)
