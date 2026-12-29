@@ -24,7 +24,8 @@ void CancelAfterFault(bool halt) noexcept;
 Mode CurrentMode();
 // Something has the character, or a walk is about to go on past a level only passed through.
 bool Underway();
-// Ends what is under way; `halt` also stops the character where it stands.
+// Ends what is under way; `halt` also stops the character where it stands. What came of an order already given to the
+// game is still told: whoever gives the next one, or knows better, cancels that (ActWatch::Cancel).
 void End(const char* reason, bool halt);
 // A fight has the character from here on: its steps are CombatService's, in the mode's turn (Due).
 void StartFight();

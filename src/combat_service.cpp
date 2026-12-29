@@ -309,16 +309,11 @@ void Start(Hand hand, uint64_t now) {
 	g_begun = now;
 }
 
-// A hold that ends keeps what is owed about its first strike: MovementService::End forgets it.
-void EndHold(const Lifecycle& state, const char* reason, uint64_t now) {
-	const bool owed = g_firstStruck && g_meant && ActWatch::Owes();
-	MovementService::End(reason, std::exchange(g_closing, false) | std::exchange(g_backing, false));
-	if (owed) ActWatch::Start(state, *g_meant, now);
-}
 }
 
 void Strike(const Entity& enemy, bool inPlace, bool named, uint64_t now) {
 	if (!MovementService::Ready()) return;
+	ActWatch::Cancel("replaced");
 	MovementService::End("strike", false);
 	Start(Hand::Left, now);
 	g_blow = Blow{.inPlace = inPlace, .own = true, .named = named, .since = now};
@@ -342,6 +337,7 @@ uint64_t Strikes() { return g_strikes; }
 
 void BeginFight(const Lifecycle& state, Hand hand, const Manner& manner, uint64_t now) {
 	if (!MovementService::Ready()) return;
+	ActWatch::Cancel("replaced");
 	MovementService::End("fight", false);
 	Start(hand, now);
 	g_manner = manner;
@@ -357,10 +353,10 @@ void BeginFight(const Lifecycle& state, Hand hand, const Manner& manner, uint64_
 		NativeActions::SelectedSkill(hand), manner.inPlace ? 1u : 0u);
 }
 
-void Release(const Lifecycle& state, uint64_t now) {
+void Release(uint64_t now) {
 	if (g_blow || MovementService::CurrentMode() != MovementService::Mode::Fight) return;
 	// The blow under way finishes, a walk toward the monster does not, unless that is all there was yet.
-	if (g_firstStruck || g_saidNone || g_saidOutOfReach) EndHold(state, "skill key released", now);
+	if (g_firstStruck || g_saidNone || g_saidOutOfReach) MovementService::End("skill key released", std::exchange(g_closing, false) | std::exchange(g_backing, false));
 	else if (g_meant) OweBlow(*g_meant);
 	else if (g_unseenSince && Unseen(now)) {
 		MovementService::End("tap: the world cannot be read", false);
@@ -414,7 +410,11 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 		return;
 	}
 	SayOfHold(TextOf(aim, none && !std::exchange(g_saidNone, true), begins));
-	if (aim.stop) { MovementService::End("its enemy is gone", g_closing || g_backing); return; }
+	if (aim.stop) {
+		ActWatch::Cancel("already named"); // its end was said: a late "Refused" of it would only confuse
+		MovementService::End("its enemy is gone", g_closing || g_backing);
+		return;
+	}
 	if (aim.wait) return;
 	const auto* target = aim.at;
 	if (!target) { stand(); return; }

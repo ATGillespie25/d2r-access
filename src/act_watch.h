@@ -15,7 +15,8 @@ void Register(const D2RL::PluginContext* context);
 // An order to do something with `entity` has just been given. It replaces the one watched before. `cast`: it was a skill
 // cast at it from where the character stands (ActOutcome::OfCast).
 void Start(const Play::Lifecycle& state, const EntityRadar::Entity& entity, uint64_t now, bool cast = false);
-// Nothing more is said of the order. `reason` is one of those of docs/speech-design.md, section 7, for the log.
+// Nothing more is said of the order: another is about to be given, or something else has told its end. That a walk or a
+// fight is over is no reason by itself. `reason` is one of those of docs/speech-design.md, section 7, for the log.
 void Cancel(const char* reason) noexcept;
 // An order was given and nothing was said of it yet.
 bool Owes();

@@ -101,7 +101,6 @@ void CancelMovement(bool halt) noexcept {
 
 void End(const char* reason, bool halt) {
 	if (g_mode != Mode::Idle) AsyncLog::InfoF(g_context, "[keyboard] ended: %s", reason);
-	ActWatch::Cancel("replaced");
 	CancelMovement(halt);
 }
 
@@ -143,6 +142,7 @@ std::optional<LevelRoute::Area> BorderOf(const Lifecycle& state, const Radar::Wo
 
 // The character sets out for `heading`, on the way to `goal`.
 void Head(const Entity& heading, Mode mode, const char* reason, std::optional<Entity> goal = std::nullopt) {
+	ActWatch::Cancel("replaced");
 	End(reason, false);
 	const auto* target = TargetService::Held().Get();
 	CurrentTarget::Tracked order;
@@ -178,6 +178,7 @@ bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char*
 	if (seen && NoWay(state, scene, leg, UseReach + HalfFootprint(leg), border)) {
 		const auto first = WalkLeg::FirstPad(state, scene, leg);
 		if (!first) {
+			ActWatch::Cancel("replaced"); // the stop cuts short what was ordered before, a border crossing say
 			End("no way", true);
 			AsyncLog::InfoF(g_context, "[keyboard] walk: not begun, no way on foot from %.0f,%.0f to %s at %.0f,%.0f%s",
 				scene.world.player.x, scene.world.player.y, target.name.c_str(), leg.position.x, leg.position.y,
@@ -424,7 +425,10 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 
 void Use(const Lifecycle& state, const Entity target, bool reachable) {
 	if (const uint64_t now = GetTickCount64(); WayOut::Busy(state, target, now)) {
-		if (g_mode != Mode::Idle && g_mode != Mode::Steer) End("a way out is to be taken", true);
+		if (g_mode != Mode::Idle && g_mode != Mode::Steer) {
+			ActWatch::Cancel("replaced");
+			End("a way out is to be taken", true);
+		}
 		return WayOut::Keep(state, target, now);
 	}
 	if (reachable) Head(target, Mode::Interact, "use", target);
@@ -485,6 +489,7 @@ bool Due(uint64_t now, bool early) {
 	g_nextAct = now + ActMs;
 	// The death screen speaks for a player who died on the way.
 	if (body.body != BodyState::Body::Down) return true;
+	ActWatch::Cancel("player took over");
 	End("the player died", false);
 	return false;
 }

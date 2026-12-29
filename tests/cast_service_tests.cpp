@@ -49,6 +49,7 @@ std::optional<std::pair<NativeActions::Unit, uint32_t>> on; // the unit the last
 struct Watched { Entity entity; bool cast = false; };
 std::optional<Watched> watched; // what the last cast's outcome is looked for on
 int struck = 0;                 // enemies whose death is waited for
+int cancelled = 0;              // outcomes of earlier orders given up
 }
 
 namespace D2RAccess::KnownGroundService {
@@ -89,7 +90,10 @@ bool SkillOn(Hand, Unit type, uint32_t id, bool) { on = {type, id}; return true;
 }
 namespace D2RAccess::NativeEntities { UsableCorpses LastUsableCorpses() { return {}; } }
 namespace D2RAccess::NativeSkillBar { std::string SkillName(int) { return "Leap"; } }
-namespace D2RAccess::ActWatch { void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool cast) { watched = {entity, cast}; } }
+namespace D2RAccess::ActWatch {
+void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool cast) { watched = {entity, cast}; }
+void Cancel(const char*) noexcept { ++cancelled; }
+}
 namespace D2RAccess::KillNotice { void Struck(const Play::Lifecycle&, const Entity&, uint64_t) { ++struck; } }
 namespace D2RAccess::TeleportProbe { void Cast(Position, Position, std::string, std::string) {} }
 namespace D2RAccess::SpokenDirection { const char* Of(Position, const Strings::Table&) { return "right"; } }
@@ -204,11 +208,25 @@ void OnTheTarget() {
 }
 }
 
+// A held key's repeats must not hush what became of its first cast.
+void Repeats() {
+	constexpr int Telekinesis = 43;
+	const Play::Lifecycle play{true, 42, 1, 0, Wilds, 0, 0};
+	Toward({Left + 24.0, Top + 20.0}, EntityRadar::Kind::Enemy);
+	target.entity.unit = 1;
+	watched.reset();
+	cancelled = 0;
+	Check(CastService::Cast(play, Hand::Right, Telekinesis, {Go::Unit}, true, 1000) && cancelled == 1 && watched, "a cast takes the place of the order before it");
+	watched.reset();
+	Check(CastService::Cast(play, Hand::Right, Telekinesis, {Go::Unit}, false, 1500) && cancelled == 1 && !watched, "its repeat leaves the first one's outcome to come");
+}
+
 int main() {
 	TowardTheTarget();
 	NotLimited();
 	AmongEnemies();
 	OnTheTarget();
+	Repeats();
 	Passed();
 	return 0;
 }

@@ -97,7 +97,7 @@ public:
 	bool WalksUp() override { return CombatService::WalksUp(); }
 	bool SameEnemy() override { return CombatService::AtChosen(); }
 	void EndFight(const char* why, bool halt) override { MovementService::End(why, halt); }
-	void Release() override { CombatService::Release(state_, now_); }
+	void Release() override { CombatService::Release(now_); }
 	uint64_t Strikes() override { return CombatService::Strikes(); }
 	uint64_t CastMs() override { return NativeActions::Skills().lengthMs; }
 	uint64_t SentAt() override { return NativeActions::Skills().at; }

@@ -169,7 +169,8 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 		return false;
 	}
 	if (!MovementService::Ready()) return false;
-	// A repeat ends nothing: the outcome of the first may still be owed.
+	// A repeat ends no outcome: that of the first may still be owed.
+	if (first) ActWatch::Cancel("replaced");
 	if (first || MovementService::CurrentMode() != MovementService::Mode::Idle) MovementService::End("a cast", true);
 	bool given = false;
 	switch (aim.go) {

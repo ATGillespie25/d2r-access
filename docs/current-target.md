@@ -119,7 +119,8 @@ connection may only have been late.
 
 One thing can't be told apart: a chest or door another player opens within the same second counts as used.
 
-Another order, an arrow pressed after it, the stop key or a menu ends the watch without a word. So does the player's death, which also
+Another order, an arrow pressed after it, the stop key or a menu ends the watch without a word. That the walk or the fight
+which gave the order is over does not: whoever gives the next order cancels the watch, not `MovementService::End`. So does the player's death, which also
 ends a walk or a fight: the death screen is read instead. The log's `[act]` lines give each
 answer, and `[speech] silent` lines with kind `outcome` each one held back.
 

@@ -381,7 +381,10 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	}
 	switch (turn.what) {
 	case Turn::Do::Nothing: return;
-	case Turn::Do::CutFight: MovementService::End("a key that walks", false); return;
+	case Turn::Do::CutFight:
+		ActWatch::Cancel("player took over");
+		MovementService::End("a key that walks", false);
+		return;
 	case Turn::Do::Look:    MovementService::StartSteer(); return; // due in this update
 	case Turn::Do::LetGo:
 		MovementService::End(body == BodyState::Body::Down ? "the player died" : "the key that walks came up", false);
@@ -390,10 +393,9 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	case Turn::Do::Take: break;
 	}
 	if (!MovementService::Ready()) { Drop(); return; }
-	if (turn.pressed) {
-		ActWatch::Cancel("player took over");
-		Tutorial::Carried(g_hold.Doing() == Key::Toward ? Command::Toward : Command::Away);
-	}
+	// This walk is the next order: what comes of the one before is no longer waited for.
+	ActWatch::Cancel(turn.pressed ? "player took over" : "replaced");
+	if (turn.pressed) Tutorial::Carried(g_hold.Doing() == Key::Toward ? Command::Toward : Command::Away);
 	MovementService::End("a key that walks", false);
 	MovementService::StartSteer();
 	g_walk.Stop();

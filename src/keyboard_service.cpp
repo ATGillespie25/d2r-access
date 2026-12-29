@@ -455,7 +455,10 @@ void Tick(const D2RL::PluginContext* context) {
 		(void)WayOut::Tick(state, false, now);
 		DropOrder("player took over");
 		if (OrderTurn::IsOrder(command)) ScreenReader::Withhold(OrderTurn::Name(command), "order", "player took over");
-		if (MovementService::Underway()) MovementService::End("not in play", false);
+		if (MovementService::Underway()) {
+			ActWatch::Cancel("player took over");
+			MovementService::End("not in play", false);
+		}
 		g_stepping = false;
 		return;
 	}

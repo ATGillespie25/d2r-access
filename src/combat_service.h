@@ -33,7 +33,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 bool Waits();
 void Attend(bool casting, uint64_t now); // every update, as MovementService::Attend
 // The key came up. May be told so again.
-void Release(const Lifecycle& state, uint64_t now);
+void Release(uint64_t now);
 
 // One blow of the left hand's own skill at `enemy`: walked up to first, or with `inPlace` struck at from
 // where the character stands. A skill that is no attack is cast once, at that target or not at all.
