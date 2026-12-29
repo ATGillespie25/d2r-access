@@ -271,7 +271,7 @@ places to resolve their base label in the current language.
 
 | Layer | Responsibility |
 | --- | --- |
-| `collision_world.h`, `collision_world`, `radar_snapshot` | The copied collision, body sweeps and lines of sight |
+| `collision_world` | The copied collision, body sweeps and lines of sight |
 | `Navigation::Grid` | Reachable cells and step counts in the current collision window |
 | `NativeRooms`, `RoomGraph` | Logical room identity, connectivity and room exits |
 | `MapSurvey` / `MapSurveyService` | Discovery/catalogue policy, category selection and spoken targets |

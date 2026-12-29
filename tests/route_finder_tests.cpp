@@ -367,7 +367,7 @@ void BodyFootprint() {
 		const auto bumped = RouteFinder::FindRoute(world, target, s);
 		Check(bumped.reachable == !square, "the square footprint is stopped by the corner bump the cross ignores");
 		Check((Footprint(world, At(90, 110)) == State::Open) == !square,
-			"that verdict is the native square/cross dispatch, not a rule of the beacon's own");
+			"that verdict is the native square/cross dispatch, not a rule of the route finder's own");
 	}
 }
 

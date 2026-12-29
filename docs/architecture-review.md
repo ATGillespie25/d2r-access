@@ -57,7 +57,7 @@ From three reviews of the code and the logs of the assistant's sessions. Nothing
 - The fingerprint checks into `LayoutCheck`, over whole functions. The game session into one owner, and the plugin's lists of services into one table.
 
 **Deleted:** the radar with wall sounds and frontier, the beacon's sound and turn prompts, the footstep filter, the room loops for exploring, dead code
-and probes, the launcher's self-update and upstream's release scripts. `collision_world` and the collision types stay for the routes.
+and probes, the launcher's self-update and upstream's release scripts. The collision types (`collision_world`) stay for the routes.
 
 **New:** what a game patch has switched off is said once at the title, and a key for it answers. An arrow held into a wall says "Blocked" once.
 
