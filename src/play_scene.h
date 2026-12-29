@@ -43,6 +43,9 @@ struct Errand {
 // shut is one no blow reaches. Ground the player does not know is masked out of it too
 // (known_ground_service.h), so nothing but the walk may go by that scene. Without one, the world as read.
 bool Look(const Lifecycle& state, Scene& scene, bool exits, bool wholeLevel = false, const std::optional<Errand>& errand = std::nullopt);
+// A fight's look with what walks were refused shut in it, but for the ground `enemy` stands on, to walk up to it by. Nothing
+// when no such ground is about, or when there is no way to it so: then it is walked up to over the world as read.
+std::optional<Scene> Round(const Scene& scene, const EntityRadar::Entity& enemy);
 
 // What `scene` shows of a thing followed; the ground's items are read only for one of them.
 CurrentTarget::Reading ReadingOf(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity* thing, bool decisive);

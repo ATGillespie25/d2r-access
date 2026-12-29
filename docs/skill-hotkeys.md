@@ -18,7 +18,7 @@ Nobody has listened to it or tried it as a guest. `SkillPress` holds the rules, 
    it, and nothing is cast before both answers are there or the older is overdue. That is three times as long as the last answers took, at least
    200 ms and 1500 at most, so a request the game drops costs a fast connection 200 ms. With nothing outstanding there is no wait.
 3. **It casts**, where the next section says.
-4. **The hand gets back what it held** ([below](#the-hand-gets-its-skill-back)), MEASURED each time, 0.2 seconds after a tap's cast began. A skill of the left hand never touches the right one, so an aura there stays on.
+4. **The hand gets back what it held** ([below](#the-hand-gets-its-skill-back)) once the cast [is over](#how-a-cast-is-known), about half a second after it began. A skill of the left hand never touches the right one, so an aura there stays on.
 
 A tap casts once, walking up first if it must, for 8 seconds at most; it casts though the key was down and up between two updates. Held,
 fighting skills strike again, and Teleport, Leap and corpse skills are cast again, as soon as the cast before [is over](#how-a-cast-is-known), until one can't be. A
@@ -41,7 +41,7 @@ buff or a summon is cast once a press.
 Why time decides: two keys played as a pair come within a tenth of a second or two, before anything could have been heard, while a player who changes their mind has heard the
 walk go on, and must not have to wait it out. 500 ms is a policy, and the first thing to change if pairs come apart.
 
-<a id="an-order-after-a-tap"></a>**F, Shift+F or Shift+Home right after a tap** wait the same way until it has cast, 500 ms at most, and then go; past that the tap gives way (`OrderTurn`).
+<a id="an-order-after-a-tap"></a>**F, Shift+F or Shift+Home right after a tap** wait the same way until it has cast, 500 ms at most, and then go; past that the tap gives way (`WaitingOrder`).
 While the tap walks up to its enemy the order follows the rule of a second skill key: within 500 ms of the last press it waits for the blow, 8 seconds at most, and then both
 are done. Later it is a change of mind: it goes at once, the tap is not cast, and the order names what it goes to even if that was just named. Should the walk
 up end without a blow, "Out of reach, Fallen" is said whole before the order's own words. A cast ends whatever is under way, so without this the tap would cancel the order pressed after it. Ctrl+R and End wait for nothing.
@@ -110,10 +110,11 @@ the standing one, and of five in a row it showed nothing for three, though the m
 - **The next order goes out** that long after the last did, and 16 ms more, since the clock we read is that coarse (`CastGate`): about 540 ms apart for the cast above. A held
   fight looks again as soon as the time is over. Where the length can't be read, 0.3 seconds have to do, or more while the character shows a cast.
 - Each order has a line: `[actions] skill order 0x0E: taken=1 count 7 -> 8 mode 1 -> 10, 520 ms long`.
-- **The game has a word of its own on it**, and whether that could take the gate's place is not known yet. `0x14B380`, asked before the game's swap key and before it gives a
+- **The game has a word of its own on it, and it can't take the gate's place.** `0x14B380`, asked before the game's swap key and before it gives a
   hand back, says free when the mode is no blow, throw or cast, no click's use waits for its walk (`[unit+0x10]+0x1C8`) and no skill slot's key is held (the controller
-  manager's `+0x196C`). READ, 3.4.95041. **Don't call it to ask:** when it says free it also carries out the hand change it was keeping (`0x14A1B0`). `NativeFree` reads the
-  three instead. Each time the two differ for 40 ms or more has a line, `[free] the game said free and we not for 320 ms, ...` (`FreeProbe`); nothing goes by it.
+  manager's `+0x196C`). READ, 3.4.95041. **Don't call it to ask:** when it says free it also carries out the hand change it was keeping (`0x14A1B0`).
+  MEASURED 2026-12-29, by reading the three: in every blow of a held Attack 520 ms long it said free from 16 to 234 ms after the order on, in the middle of the swing,
+  since the mode it goes by is standing again by then. An order given at its word would be lost, so the mod's own clock stays.
 
 ## What is said
 
@@ -133,7 +134,7 @@ the standing one, and of five in a row it showed nothing for three, though the m
 
 ## The hand gets its skill back
 
-`HandRestore` notes what a hand held when a key's skill came into it, and once the cast is over asks the game for it again, in the two ways the game's own quick cast
+`HandRestore` notes what a hand held when a key's skill came into it, and once the cast is over, by the same clock the next order waits for (`CastGate`), asks the game for it again, in the two ways the game's own quick cast
 does (`0x14A1B0`):
 
 - **By a slot of that hand.** Each of the game's 16 slots carries the hand its skill was assigned for, the byte at `+8` of its record (stride `0x1C`, the keyboard's from
@@ -147,7 +148,7 @@ does (`0x14A1B0`):
 - With several keys in a row the first one's note stands: the hand gets back what the player had there, not the key before.
 - The player goes first: a skill they choose meanwhile, by a list, an F key or the mouse, stays. Opening a list ends the debt of its hand.
 - Notes are kept for each weapon set, and paid when that set is in use. Nothing is asked for in a menu, in a cast or while dead; it is
-  paid after. A new game forgets them.
+  paid after. A cast cut short by a hit counts to its end, and one the server never took no longer than that, or 0.3 seconds where its length isn't known. A new game forgets them.
 - What was asked for is kept as a list, answered in its order (INFERRED: one connection keeps it). A hand that changes to a skill of the list is
   known to be our doing up to 3 seconds later. The game changes its own hand at once, before the server has heard of it (READ in `Select`, MEASURED alone). **If the server's answer then changes it again**, the hand flickers
   and this is not enough; the first of the two questions in the [live checks](live-checks.md#the-skill-keys) tells.
@@ -198,7 +199,7 @@ different skill than the last one named. A quick cast says it too only with `qui
 the settings list; it is off by default, since the cast is its own answer. Repeats stay silent; switching back
 announces again. Mouse picks, the game restoring a skill after a quick cast, releases and
 controller buttons are silent. Settings list (Ctrl+S): `skill-hotkeys`, on by default;
-`[skill_hotkey] enabled` in `radar.toml` and `access-skill-hotkeys on|off`. Needs `[native]` on.
+`[skill_hotkey] enabled` in `radar.toml`. Needs `[native]` on.
 
 Credit: bladestorm360, branch `bladestorm`, commits 6ddca2e (announce native hotkeys) and ced5352
 (only when the skill changes), with 4c1ce8a's notes. Ported by hand, not merged.
@@ -256,7 +257,7 @@ tick share a thread (`thread=14132 ui_thread=14132`), so reading the world from 
 **Range.** The mod gives the game any enemy on screen, up to about 26 subtiles off, 35 in a corner,
 and checks neither the skill's range nor what stands between. The game walks up for a blow (measured
 above); what it does with a spell from too far or behind a wall is not measured. The skill keys differ:
-they walk up to 3 subtiles for a blow, or within 24 with a clear view for a shot or a spell
+they walk up to 3 subtiles for a blow, from farther with a [long weapon](attack-reach.md#the-blow-of-the-fighting-keys), or within 24 with a clear view for a shot or a spell
 (`MeleeReach`, `RangedReach`).
 
 **Not run:** a skill that flies, as Miasma Bolt, at a monster. In a log, `aimed=1` means the game took

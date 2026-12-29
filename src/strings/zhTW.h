@@ -407,8 +407,6 @@ inline constexpr Table zhTW {
 	.stepBeepOff = "行走距離提示音：喀噠",
 	.menuNewsOn = "主選單新聞已開啟",
 	.menuNewsOff = "主選單新聞已關閉",
-	.updateCheckOn = "啟動時檢查更新 開",
-	.updateCheckOff = "啟動時檢查更新 關",
 	.enemyClassSoundsOn = "敵人類別音效：分層",
 	.enemyClassSoundsOff = "敵人類別音效：經典",
 	.experiencePercent = "經驗值 %d 百分比",
@@ -611,10 +609,6 @@ inline constexpr Table zhTW {
 	.launcherLinkPromptNoCode = "遊戲要求連結你的 Battle.net 帳號。請在網頁瀏覽器中開啟 %s 並輸入遊戲畫面上顯示的代碼；螢幕報讀軟體的 OCR 可以讀出它。然後回到遊戲視窗。",
 	.launcherPaused = "你在其他視窗時驗證已暫停。切回遊戲即可繼續。",
 	.launcherScreenHint = "遊戲仍在驗證。它可能顯示了啟動器無法讀取的畫面，例如 Battle.net 帳號連結；螢幕報讀軟體的 OCR 可以讀出它。",
-	.launcherUpdateTitle = "D2R Access 更新",
-	.launcherUpdateAsk = "D2R Access 有新版本 %s（目前為 %s）。要現在下載並安裝嗎？大約需要一分鐘，期間沒有語音提示，完成後遊戲將啟動。",
-	.launcherUpdated = "D2R Access 已更新至 %s。遊戲現在啟動。",
-	.launcherUpdateFailed = "無法安裝更新，D2R Access 維持在 %s。遊戲現在啟動。",
 };
 
 }

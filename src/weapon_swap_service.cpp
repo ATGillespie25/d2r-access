@@ -21,21 +21,12 @@ bool g_supported = false;
 uint64_t g_nextSample = 0;
 WeaponSwap::Tracker g_tracker;
 
-auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
-	if (!command || !command->plugin) return D2RL::ConsoleCommandResult::Failed;
-	const std::string_view args(command->args ? command->args : "", command->args ? command->argsLength : 0);
-	if (args == "on") g_enabled = true;
-	else if (args == "off") g_enabled = false;
-	else return D2RL::ConsoleCommandResult::InvalidArguments;
-	return D2RL::ConsoleCommandResult::Handled;
-}
 }
 
 bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_supported = NativeWeaponSet::Initialize(context);
 	g_enabled = RadarConfig::ReadEnabled(context, "[weapon_swap]").value_or(true);
-	(void)context->RegisterConsoleCommand("access-weapon-swap", Console, "Name the weapons in hand after a weapon swap: on|off.");
 	return g_supported;
 }
 
@@ -78,7 +69,7 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
+// and its change.
 bool Enabled() { return g_enabled; }
 void SetEnabled(bool enabled) { g_enabled = enabled; }
 bool SetNumber() { return g_setNumber; }

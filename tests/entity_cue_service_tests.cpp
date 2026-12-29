@@ -55,10 +55,21 @@ void Event(D2RL::Lifecycle::GameplayEventKind kind, int level = 0) {
 		.playerId = 42, .sessionGeneration = session, .currentValue = level};
 	for (const auto& listener : listeners) if (listener.kind == kind) listener.callback(&context, &event, nullptr);
 }
+// "status" and the attack modes are the console's; "npc-on" and the like flip a switch as the settings list does.
 void Command(const char* word) {
-	D2RL::ConsoleCommandContext command{}; command.plugin = &context; command.args = word;
-	command.argsLength = static_cast<uint32_t>(std::strlen(word));
-	Check(console(nullptr, &command, nullptr) == D2RL::ConsoleCommandResult::Handled, "entity cue command accepted");
+	using Cue = EntityCueService::Cue;
+	const std::string_view text(word);
+	if (text == "status" || text.starts_with("attack-")) {
+		D2RL::ConsoleCommandContext command{}; command.plugin = &context; command.args = word;
+		command.argsLength = static_cast<uint32_t>(std::strlen(word));
+		Check(console(nullptr, &command, nullptr) == D2RL::ConsoleCommandResult::Handled, "entity cue command accepted");
+	} else {
+		const auto dash = text.rfind('-');
+		const auto name = dash == std::string_view::npos ? std::string_view{} : text.substr(0, dash);
+		EntityCueService::SetEnabled(name == "npc" ? Cue::Npcs : name == "enemy" ? Cue::Enemies : name == "ranged" ? Cue::Ranged
+			: name == "ordinary" ? Cue::Ordinary : name == "reach" ? Cue::Reach : name == "crosshair" ? Cue::Crosshair : Cue::All,
+			text.ends_with("on"));
+	}
 	EntityCueService::Tick(&context);
 }
 void Poll() {

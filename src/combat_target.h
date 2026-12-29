@@ -21,6 +21,7 @@ struct Candidate {
 	double distance = 0; // straight line, in subtiles
 	int steps = -1;      // walking steps; -1 when no way to it is known
 	bool sight = false;  // nothing stands between the player and it
+	int apart = 0;       // AttackReach::MonsterDistance, for a blow
 };
 
 // Navigation policy, not game constants. Distances are collision subtiles.
@@ -51,7 +52,9 @@ std::optional<size_t> NearestOnScreen(Position player, const std::vector<Positio
 // Rangefinding: whether to strike from here or close the distance first.
 struct Reach {
 	bool ranged = false;
-	double range = 0; // how far the attack carries, in subtiles; a ranged attack also needs sight
+	double range = 0; // how far the attack carries, in subtiles, and how near is walked up to; a ranged attack also needs sight
+	// AttackReach::MeleeRange, when the weapon could be read: then a blow lands by the game's rule, not from `range`.
+	std::optional<int> melee{};
 };
 enum class Move { Strike, Close, Unreachable };
 Move Decide(const Candidate& target, const Reach& reach);

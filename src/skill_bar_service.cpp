@@ -103,20 +103,11 @@ void WatchBinding(const D2RL::PluginContext* context) {
 	if (!phrase.empty()) ScreenReader::Speak(phrase, true);
 }
 
-auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
-	if (!command || !command->plugin) return D2RL::ConsoleCommandResult::Failed;
-	const std::string_view args(command->args ? command->args : "", command->args ? command->argsLength : 0);
-	if (args == "on") g_enabled = true;
-	else if (args == "off") g_enabled = false;
-	else return D2RL::ConsoleCommandResult::InvalidArguments;
-	return D2RL::ConsoleCommandResult::Handled;
-}
 }
 
 bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_supported = NativeSkillBar::Initialize(context);
-	(void)context->RegisterConsoleCommand("access-skill-bar", Console, "Hold LT alone to hear the LT skill bar: on|off.");
 	return g_supported;
 }
 
@@ -136,7 +127,7 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
+// and its change.
 bool Enabled() { return g_enabled; }
 void SetEnabled(bool enabled) { g_enabled = enabled; }
 

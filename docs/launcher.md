@@ -3,10 +3,11 @@
 Why: D2RLoader runs the game offline, and Blizzard blocks offline play 30 days after the account
 last reached the main menu online. Measured live: starting the unmodded `D2R.exe` and reaching the main
 menu writes `"User Last Online"` in `Saved Games\Diablo II Resurrected\Settings.json`
-([release-launch.md](release-launch.md), "Asked again, 2026-11-01"). The launcher does that
-automatically, without sight, then starts `D2RLoader.exe`. It also offers newer releases ("Self-update" below).
+([release launch](history/release-launch.md), "Asked again, 2026-11-01"). The launcher does that
+automatically, without sight, then starts `D2RLoader.exe`. It contacts no server of its own and does not
+update itself or the mod.
 
-Shipped in the game folder next to `D2R.exe` and `D2RLoader.exe`. Sources: `launcher/` (pure logic in
+It sits in the game folder next to `D2R.exe` and `D2RLoader.exe`. Sources: `launcher/` (pure logic in
 `launcher_logic.*`, tested by `tests/launcher_logic_tests.cpp`; Win32 in `launcher_system.*`; flow in
 `launcher_main.cpp`). Sentences: the `launcher*` fields of `src/speech_strings.h`, all 13 languages.
 
@@ -167,8 +168,7 @@ sentence, the result. Nothing per poll.
 ## Build
 
 `D2RAccess.exe` is a CMake target; the build copies it to `D2R_GAME_DIR` best effort
-(`cmake/BestEffortCopy.cmake`, warns if the folder or file is unavailable). `tools/test-release.ps1`
-stages it at the zip root. The installer's desktop shortcut is the installer repo's job.
+(`cmake/BestEffortCopy.cmake`, warns if the folder or file is unavailable).
 
 ## Verified live (2026-11-01, the user, Steam copy, `--validate`)
 
@@ -204,69 +204,6 @@ and Escape holds work through Wine), `License validated`, loader started, `exit 
   (<https://github.com/shupershuff/d2r-multiboxing-without-a-script>); `-username -password` needs the
   player's credentials.
 - With the date missing from `Settings.json` a failed validation counts as past the limit.
-
-## Self-update
-
-Port of the Path of Exile 2 launcher's updater. Sources: `launcher_update.*` (flow), `launcher_download.*`
-(WinHTTP, BCrypt SHA-256), `launcher_install.*` (copy with rollback), `update_logic.*` (pure, tested by
-`tests/launcher_update_tests.cpp`). Boxes: the `launcherUpdate*` fields of `src/speech_strings.h`.
-
-Updates come only from this fork's releases (`ATGillespie25/d2r-access`), never upstream's. While it
-has none, the check gets HTTP 404, logs it and starts the game without a box or speech.
-
-Flow, at each start before the license step:
-
-1. Skipped, logged, when the launcher has no tag (a dev build: `D2R_ACCESS_RELEASE` empty, set by
-   `build.ps1 -Release` and `tools/test-release.ps1`), when `update-check=0` is in
-   `d2rloader\plugins\d2r-access\settings.txt` (the plugin's Ctrl+S switch "update-check", on by
-   default and so absent until changed), or when `D2R.exe` is running.
-2. Download `releases/latest/download/release.json` (no API, no rate limit; 5 s): `tag`, `asset`,
-   `sha256`, `notes`. Tags `test-YYYY-MM-DD[-N]` and `vYYYY.MM.DD[-N]` compare as (y, m, d, n);
-   numbered tags `MAJOR.MINOR[.PATCH]` (from 1.0, 2026-11-02) compare part by part and are newer
-   than every dated one; only a strictly newer tag is offered. A launcher from before 1.0 cannot read
-   a numbered tag, so testers on a `test-` build get 1.0 from the installer or the zip, not offered. Any failure (offline, 404, bad JSON) is logged and the launcher goes on.
-3. A Yes/No `MessageBox` (topmost) in the game's language: new and installed tag, the first 1500
-   characters of the notes (only the release's news since 2026-11-02, none without a news file), and that it takes about a minute without speech. No: go on to the game.
-4. Download `releases/download/<tag>/<asset>` (pinned to the tag; 10 min; the asset is `D2RAccess.zip` again, below) to `%TEMP%\D2RAccessUpdate\<tag>\`,
-   check the SHA-256, extract with `System32	ar.exe -xf` (exit code checked).
-5. Copy every file over the game folder. Never overwritten when they exist: any `*.toml`, and the plugin's
-   `settings.txt`, `tutorial.txt` and `explored\`. Each replaced file is backed up first; the two files
-   the launcher holds open, `D2RAccess.exe` and `prism.dll`, are renamed to `<name>.old`. Any failure
-   restores the backups, deletes created files, moves those two back, shows a failure box and goes on
-   to the game with the old version.
-6. Success: an "updated" box, the new `D2RAccess.exe` starts with the same arguments, this one exits.
-   At start each leftover `.old` is deleted (10 tries, 300 ms apart).
-
-Constants: `launcher/update_logic.h`. Log lines: `update check ...` (skipped and why, installed and
-latest tag), `update declined`/`accepted`, `download:`, `update: checksum`, `tar.exe exit`, `install:`,
-`updated to <tag>`. Release side: `tools/test-release.ps1` writes `release.json` and uploads it with the zip.
-
-**No launcher from 1.0.1 to 1.0.4 could install an update (found 2026-11-03).** From 1.0.1 the launcher
-says "started" before `Update::Offer`, so `prism.dll` is loaded while it installs, and Windows refuses to
-overwrite a loaded library: `install: cannot copy to ...prism.dll: ... being used by another process`,
-then the rollback and the failure box, on every try. 1.0 said nothing before the offer. Reproduced with
-the published 1.0.3 launcher in a throwaway folder; with `prism.dll` removed from it, the same launcher
-installed 1.0.4 whole. A launcher built from the fix with the tag 1.0.3 installed the real 1.0.4, with
-`prism.dll` in the zip (`install: 24 replaced, 0 created`, `prism.dll.old` left for the next start).
-`tests/launcher_install_tests.cpp` loads a library and covers the install and the rollback.
-
-**`D2RUpdate.zip`.** The fix cannot reach an installed launcher through itself, so `release.json` names
-`D2RUpdate.zip`: the release's zip without `prism.dll`, which those launchers then never touch.
-`D2RAccess.zip` stays whole for the installer and the always-latest link. The name is outside the
-installer's `D2RAccess*.zip`, whose first match would otherwise be a package without PRISM. PRISM has
-not changed since 1.0, and `tools/test-release.ps1` stops if it does: a new `prism.dll` must be shipped
-knowingly, and reaches 1.0.1 to 1.0.4 only through the installer or the zip. Those players still go
-through this zip once; from then on their launcher could install a whole one.
-
-Verified on the published 1.0.5: the 1.0.1 and 1.0.4 launchers installed it through `D2RUpdate.zip`
-(`install: 23 replaced, 0 created`). Not verified live: the boxes read by a screen reader.
-
-**PRISM in its own folder (2026-11-08).** PRISM 0.18.3 had to ship for [Proton](proton.md). It now
-lives in `d2rloader\plugins\d2r-access\prism\`, a folder no launcher up to 1.0.10 holds anything in,
-so every launcher installs it as new files, and `release.json` names the whole `D2RAccess.zip` again
-(`D2RUpdate.zip` is no longer made). Launchers from this change hold `prism\prism.dll` and rename it
-as above. The old `d2r-access\prism.dll` stays in installed games, unused; `tools/test-release.ps1`
-refuses a package with a file at that path. Not yet run: an old launcher installing this layout.
 
 ## Forcing a validation
 

@@ -325,9 +325,7 @@ void Dump(const D2RL::PluginContext* context, const Lifecycle& state) {
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
 	const std::string_view arg(command->args ? command->args : "", command->args ? command->argsLength : 0);
-	if (arg == "on") g_command = Command::On;
-	else if (arg == "off") g_command = Command::Off;
-	else if (arg == "where") g_command = Command::Where;
+	if (arg == "where") g_command = Command::Where;
 	else if (arg == "dump") g_command = Command::Dump;
 	else if (arg.empty() || arg == "status") g_command = Command::Status;
 	else return D2RL::ConsoleCommandResult::InvalidArguments;
@@ -346,7 +344,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	g_supported = NativeWorld::Initialize(context) && NativePresetMap::Initialize(context);
 	(void)context->RegisterConsoleCommand("access-places", Console,
-		"Named places and corridors: on|off|status, where to hear the current one, dump to log the ground around you.");
+		"Named places and corridors: status, where to hear the current one, dump to log the ground around you.");
 	if (!GameSession::Subscribe("places", GameSession::Places, OnSession)) return false;
 	AsyncLog::InfoF(context, "[places] supported=%u pieces=%zu", g_supported ? 1u : 0u, std::size(Generated::PresetPlacesTable));
 	return g_supported;

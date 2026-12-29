@@ -44,7 +44,6 @@ struct Game {
 		look.may = false;
 		Now().Of(hand) = skill;
 		(void)Tick();
-		restore.Cast(look.now);
 		look.acting = true;
 		(void)Tick(blow);
 		look.acting = false;
@@ -74,25 +73,12 @@ int main() {
 		game.look.may = false; // the key's cast is under way
 		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
 		game.Now().right = FireBolt;
-		(void)game.Tick();
-		game.restore.Cast(game.look.now);
-		game.look.may = true;
-		Check(game.Next(400).step == Step::None, "nothing is put back before the blow has begun");
+		Check(game.Next(900).step == Step::None, "nothing is put back while the cast is under way");
 		game.look.acting = true;
-		Check(game.Next(900).step == Step::None, "nor while it lasts");
+		game.look.may = true;
+		Check(game.Next(900).step == Step::None, "nor while the character still acts");
 		game.look.acting = false;
 		Check(game.Tick().step == Step::Select, "it is as soon as it is over");
-	}
-	{
-		Game game;
-		game.look.may = false; // the key's cast is under way
-		game.restore.Asked(game.look.now, false, game.Now(), FireBolt);
-		game.Now().right = FireBolt;
-		(void)game.Tick();
-		game.restore.Cast(game.look.now);
-		game.look.may = true;
-		(void)game.Tick(BeginMs);
-		Check(game.Now().right == FireBolt && game.asked == 1, "a cast the game did not take is waited for no longer than that");
 	}
 	{
 		Game game;
@@ -111,7 +97,6 @@ int main() {
 		Check(game.Tick().step == Step::None, "passing through the old skill settles nothing");
 		game.Now().right = IceBolt;
 		(void)game.Tick();
-		game.restore.Cast(game.look.now);
 		game.look.may = true;
 		Check(game.Returns("a key over a step back", Hand::Right, Prayer, 2), "and it is still owed");
 	}

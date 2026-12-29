@@ -407,8 +407,6 @@ inline constexpr Table zhCN {
 	.stepBeepOff = "行走距离提示音：咔嗒",
 	.menuNewsOn = "主菜单新闻已开启",
 	.menuNewsOff = "主菜单新闻已关闭",
-	.updateCheckOn = "启动时检查更新 开",
-	.updateCheckOff = "启动时检查更新 关",
 	.enemyClassSoundsOn = "敌人类别音效：分层",
 	.enemyClassSoundsOff = "敌人类别音效：经典",
 	.experiencePercent = "经验百分之%d",
@@ -611,10 +609,6 @@ inline constexpr Table zhCN {
 	.launcherLinkPromptNoCode = "游戏要求关联你的 Battle.net 账号。请在网页浏览器中打开 %s 并输入游戏画面上显示的代码；读屏软件的 OCR 可以读出它。然后回到游戏窗口。",
 	.launcherPaused = "你在其他窗口时验证已暂停。切回游戏即可继续。",
 	.launcherScreenHint = "游戏仍在验证。它可能显示了启动器无法读取的画面，例如 Battle.net 账号关联；读屏软件的 OCR 可以读出它。",
-	.launcherUpdateTitle = "D2R Access 更新",
-	.launcherUpdateAsk = "D2R Access 有新版本 %s（当前为 %s）。现在下载并安装吗？大约需要一分钟，期间没有语音提示，完成后游戏将启动。",
-	.launcherUpdated = "D2R Access 已更新到 %s。游戏现在启动。",
-	.launcherUpdateFailed = "无法安装更新，D2R Access 保持在 %s。游戏现在启动。",
 };
 
 }

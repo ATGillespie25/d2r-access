@@ -13,7 +13,7 @@
 #include "speech_strings.h"
 #include "spoken_direction.h"
 #include "teleport_aim.h"
-#include "teleport_probe.h"
+#include "hop_watch.h"
 #include "test_support.h"
 #include "walk_orders.h"
 #include "zone_transitions.h"
@@ -48,6 +48,8 @@ bool limited = true, asLimitedAsAWalkBegun = true;
 std::vector<Entity> enemies;
 std::optional<std::pair<NativeActions::Unit, uint32_t>> on; // the unit the last cast went at
 struct Watched { Entity entity; bool cast = false; };
+struct Hopped { std::string name, still; Position from; };
+std::optional<Hopped> hopped;   // the same of the last hop
 std::optional<Watched> watched; // what the last cast's outcome is looked for on
 int struck = 0;                 // enemies whose death is waited for
 int overtaken = 0;              // walks a cast has taken the place of
@@ -95,10 +97,12 @@ namespace D2RAccess::NativeSkillBar { std::string SkillName(int) { return "Leap"
 namespace D2RAccess::ActWatch {
 void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool cast) { watched = {entity, cast}; }
 void Cancel(const char*) noexcept { ++cancelled; }
+void StartHop(const Play::Lifecycle&, std::string name, std::string still, Position from, uint64_t) { hopped = Hopped{name, still, from}; }
+bool OwesHop() { return hopped.has_value(); }
 }
 namespace D2RAccess::WalkOrders { void Overtaken() noexcept { ++overtaken; } }
 namespace D2RAccess::KillNotice { void Struck(const Play::Lifecycle&, const Entity&, uint64_t) { ++struck; } }
-namespace D2RAccess::TeleportProbe { void Cast(Position, Position, std::string, std::string) {} }
+namespace D2RAccess::HopWatch { void Cast(Position, Position, std::string) {} }
 namespace D2RAccess::SpokenDirection { const char* Of(Position, const Strings::Table&) { return "right"; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
 
@@ -223,6 +227,19 @@ void Repeats() {
 	watched.reset();
 	Check(CastService::Cast(play, Hand::Right, Telekinesis, {Go::Unit}, false, 1500) && cancelled == 1 && !watched, "its repeat leaves the first one's outcome to come");
 	Check(overtaken == 2, "each has the character from the walk before it");
+
+	// What came of a hop is seen by where the player is, and by nothing else.
+	standing = {EdgeOfKnown - 10.0, Top + 20.0};
+	watched.reset();
+	hopped.reset();
+	cancelled = 0;
+	for (const int skill : {TeleportAim::Skill, Leap}) {
+		Check(CastService::Cast(play, Hand::Right, skill, {Go::Way, {1, 0}}, true, 2000) && hopped && !watched, "a hop has one outcome, and is not looked for as a cast too");
+		Check(hopped->from.x == standing.x && hopped->still == (skill == Leap ? Play::Format(Strings::Current().outcomeRefused, "Leap") : Strings::Current().teleportStill),
+			"with its own words when it moves nobody");
+	}
+	Check(cancelled == 1, "the first gives up the order before it, the second not the hop before it");
+	Check(CastService::Cast(play, Hand::Right, Telekinesis, {Go::Unit}, true, 2500) && cancelled == 2, "another cast does");
 }
 
 int main() {

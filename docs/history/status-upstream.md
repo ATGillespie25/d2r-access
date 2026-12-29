@@ -371,7 +371,7 @@ Both builds compile (local and `-Release`); not run live.
 | Report | State | Where |
 |---|---|---|
 | End "stops responding" after a long session | not reproduced; no End-only path in the mod (`keyboard_service.cpp` Stop, `keyboard_menu.cpp` MenuNext). Waiting on the tester: in play or menu, other mod keys alive, the loader log | — |
-| "What is D2R.text.bin?" | the automatic code dump is now local builds only (`CodeDump::DumpInLocalBuild`) | [test releases](../test-releases.md#package-contents) |
+| "What is D2R.text.bin?" | the automatic code dump is now local builds only (`CodeDump::DumpInLocalBuild`) | [test releases](test-releases.md#package-contents) |
 
 **Next step:** the tester's answers and log on End.
 
@@ -443,7 +443,7 @@ take the live measurement in `docs/server-units-re.md`. The Ally's cursor jumps 
 |---|---|---|
 | Numbers beside D2RLoader's sliders (extra stash pages) not read | fixed, heard live by keyboard: caption, "slider", number, and each step's number once. Not run with a pad nor in legacy graphics | [keyboard play](../keyboard-play.md#sliders-outside-the-catalog-say-their-caption-and-number-2026-11-11-1016) |
 | The portal after Baal has no portal sound | fixed: an object drawn as a portal is an exit. Not heard live | [portals](../portals.md#the-portal-after-baal-is-an-exit-2026-11-11-1016) |
-| Installer asks about the desktop shortcut at every update | "Do not ask again" box, remembered per user. Not seen with a screen reader | [release launch](../release-launch.md) |
+| Installer asks about the desktop shortcut at every update | "Do not ask again" box, remembered per user. Not seen with a screen reader | [release launch](release-launch.md) |
 
 Seen on the way, not changed: the loader's checkbox rows say their tooltip, not their caption
 ("Show item levels on equipment." for "Display item levels").
@@ -476,7 +476,7 @@ right after `protontts.dll` loads). Now a shipped wrapper, `d2r-access-proton.sh
 launcher through Proton directly with `WINEDLLPATH` set, and under Wine the plugin accepts only the
 bridged backends (PRISM's priority among Speech Dispatcher/Orca/Spiel), logging a `[speech]`
 backend enumeration and PRISM's own lines as `[prism]` instead of silently taking SAPI
-([Proton](../proton.md)).
+([Proton](proton.md)).
 
 Seen on the reporter's box (Arch, Proton Experimental, Cthulhu) with the shipped 1.0.11 DLL:
 direct-Proton launch → `PRISM ready, backend: Orca`, `prism_orca_bridge.dll` loaded as a Wine
@@ -503,7 +503,7 @@ menu and character select, no modal (plugin log 01:42). A forced `--validate` th
 (02:23, temporary flag in the installed wrapper copy) renewed the date with Steam as parent and
 the modded start right after reached character select the same way. Which part of Steam's
 launch environment the check needs was not isolated. So the wrapper is a Steam launch option,
-not a shell command ([Proton](../proton.md#starting-the-game)).
+not a shell command ([Proton](proton.md#starting-the-game)).
 
 Heard, 2026-11-09: the reporter played in the menus from that start and confirms Cthulhu speaks
 the mod under Proton (they also turned some graphics settings down in the options, by ear).
@@ -514,7 +514,7 @@ sentence — direct to speechd, bypassing Cthulhu, in the same espeak-ng voice b
 probes it — upstream ties Speech Dispatcher and SAPI at priority 97 and SAPI wins (Orca is 100);
 seen with the Orca bridge renamed away: `backend: SAPI`, no load attempt in `+loaddll`. Inside
 Steam's runtime `libspeechd.so.2` is also absent (SteamLinuxRuntime_4). Orca/Cthulhu is the
-supported path ([Proton](../proton.md)).
+supported path ([Proton](proton.md)).
 
 On Windows (2026-11-09, merging PR #6): `build.ps1` builds it with MSVC and CTest passes 141/141.
 A ctypes probe of the deployed `prism.dll` with the plugin's log setup lists PRISM's priorities
@@ -682,7 +682,7 @@ deleted, BACK+X silent until the options were opened. Driven live, fullscreen an
 bfbeast's notes (dual-claw Assassin log) and a player stuck below 1.0.4. Built, 140/140 CTest.
 - **Launcher update fixed.** 1.0.1 to 1.0.4 could never install an update: `prism.dll`, loaded to speak,
   cannot be overwritten. It is now moved aside like the exe; `release.json` will name `D2RUpdate.zip`
-  (no `prism.dll`) so installed launchers get through too ([launcher](../launcher.md#self-update)).
+  (no `prism.dll`) so installed launchers get through too ([launcher](../launcher.md)).
   **Verified live:** failure reproduced on the published 1.0.3; a fixed launcher tagged 1.0.3 installed
   the real 1.0.4; the published 1.0.1 and 1.0.4 launchers installed the published 1.0.5 through
   `D2RUpdate.zip` (plugin and launcher hashes match it, `prism.dll` kept).
@@ -827,7 +827,7 @@ the routes to Ladder were researched in [battle-net-and-ladder](../battle-net-an
 
 bfbeast, and the user agreed: Update should take the latest release, not list thirty test builds;
 the installer's long text about downloading zips is not needed
-([installer](../release-launch.md#the-installer-the-users-mod-installer-adapted-2026-11-01)).
+([installer](release-launch.md#the-installer-the-users-mod-installer-adapted-2026-11-01)).
 (His third point, the guide and README buttons, was a misreading; left as they are.)
 - Install / Update / Reinstall installs the newest release; "Modify..." next to it has the picker.
 - The install question shows only the notes' "What's new" (`notes_section`); the launcher's update
@@ -846,7 +846,7 @@ The user: make the repo public and release 1.0, said in game at start; test the 
 the public repo, then announce it.
 - Numbered tags: the launcher reads `MAJOR.MINOR[.PATCH]`, newer than every dated build
   ([launcher](../launcher.md)); `test-release.ps1 -Version 1.0`
-  ([test releases](../test-releases.md)). Launchers from `test-` builds cannot read `1.0`: no
+  ([test releases](test-releases.md)). Launchers from `test-` builds cannot read `1.0`: no
   update offer there, testers update with the installer or the zip.
 - `Ali-Bueno/d2r-access` is public (anonymous API 200). Release `1.0` is latest: 139/139 CTest,
   28 entries, 64,554,840 bytes, SHA-256 `30241a2b…de85f1` (zip since rebuilt with the cube guide, above); assets zip, installer, `release.json`,
@@ -864,7 +864,7 @@ the public repo, then announce it.
 
 The user, before the release: the installer's combo box said only "cuadro combinado Spanish
 (es-ES)"; and Install on the latest version should say so
-([installer](../release-launch.md#the-installer-the-users-mod-installer-adapted-2026-11-01)).
+([installer](release-launch.md#the-installer-the-users-mod-installer-adapted-2026-11-01)).
 - nwg labels jump to the top of the z-order when resized, so the combo's label was no longer the
   control before it: `restore_z_order` after each layout. MSAA dump: the combo is now named "Game
   language:", also after a resize.
@@ -964,7 +964,7 @@ Probabilidad media de golpear a:"). `CharacterStats::HoverWords` now reads it to
 
 The user: D2RLoader also runs on Battle.net copies (its download page: "Battle.net or Steam"), and
 some players start every game from Steam, without desktop shortcuts
-([installer](../release-launch.md#the-installer-the-users-mod-installer-adapted-2026-11-01)).
+([installer](release-launch.md#the-installer-the-users-mod-installer-adapted-2026-11-01)).
 - After an install it **asks** whether Steam's Play button should start the mod (launch option
   `"<game>\D2RAccess.exe" %command%`, no question if already set), then **asks** about the desktop
   shortcut (an existing one is refreshed). Uninstall now removes `D2RAccess.exe` and clears the
@@ -1274,7 +1274,7 @@ The user asked for it for both editions ([plan and guide](../cinematics-audio-de
 ## Descriptions in 13 languages, sealed; the installer adapted — 2026-11-01 (not released)
 
 The user asked four things ([descriptions](../descriptions.md#in-every-language-sealed-from-the-source-only-2026-11-01),
-[cinematics](../cinematics-audio-description.md), [launch and installer](../release-launch.md#the-installer-the-users-mod-installer-adapted-2026-11-01)).
+[cinematics](../cinematics-audio-description.md), [launch and installer](release-launch.md#the-installer-the-users-mod-installer-adapted-2026-11-01)).
 - Descriptions: `data/descriptions/<locale>.txt`, areas keyed by level Id, 12 languages
   machine-translated (esMX proofread), sealed with AES-256-GCM by `tools/seal-descriptions` and
   opened in memory (`Descriptions::OpenBundled`). The player's `descriptions.txt`,
@@ -1294,7 +1294,7 @@ The user asked four things ([descriptions](../descriptions.md#in-every-language-
   loader's `text_locale` keeps the text in Spanish.
 - The loader cannot log in (Blizzard's 30-day re-authentication). Tested live with the user: the
   date (`User Last Online`) is written on reaching the main menu online, ~20 s after starting
-  `D2R.exe`, not at exit; staying on "Press any key" does not refresh it ([launch](../release-launch.md#asked-again-2026-11-01-can-the-loader-log-in-with-the-account)).
+  `D2R.exe`, not at exit; staying on "Press any key" does not refresh it ([launch](release-launch.md#asked-again-2026-11-01-can-the-loader-log-in-with-the-account)).
   The launcher `D2RAccess.exe` (validates online when the date is 20+ days old, then starts the
   loader) is **confirmed live** on the user's Steam copy with `--validate`: date written 16 s after
   start, game closed, loader started ([launcher](../launcher.md)). Battle.net copies untested.
@@ -1359,7 +1359,7 @@ Release: 129/129 CTest, 27 entries, 63,013,786 bytes, SHA-256 `cd199f47…d2f580
 `../tester-news-draft-2026-10-31b.txt`.
 A tester: every update reset D2RLoader's extra shared stash pages. The zip carried
 `d2rloader.toml` and `d2r-access.toml`; both are now left out, and the loader writes each when
-missing ([test releases](../test-releases.md#package-contents)). `test-release.ps1` refuses any
+missing ([test releases](test-releases.md#package-contents)). `test-release.ps1` refuses any
 staged `*.toml`; the tester README no longer says to redo the language after an update.
 
 **Next step:** live: a fresh install without `d2rloader.toml`
@@ -2260,7 +2260,7 @@ a pack, the title prompt and the text echo. Committed as `f6c7431` and released 
 `tools\test-release.ps1` builds `HEAD` in a separate tree (the install is untouched), runs CTest,
 packages the complete tester ZIP and publishes it as the latest GitHub release. First one:
 `test-2026-10-11` from `df45422` (106/106 CTest, 29 entries verified). Always-latest link and
-details: [test releases](../test-releases.md). The installed plugin is still the
+details: [test releases](test-releases.md). The installed plugin is still the
 `port/bladestorm-npcs` build, which is not in that release. Second: `test-2026-10-12` from
 `f6c7431` (112/112 CTest, 29 entries verified, English package and news). Third:
 `test-2026-10-12-2` from `fe4d171` (114/114 CTest, 29 entries verified).
@@ -4085,7 +4085,7 @@ controller movement. Read
 - Widget rect resolution is expensive (name walk per call); rects are cached per widget until a panel opens/closes or a list scrolls.
 
 - ~~Does `UiMessageListener` fire pre-game?~~ **Yes** (run 1, 2026-09-14): title/logo screens emit `PanelManager` `OpenPanel`/`OpenExclusivePanel`/`ClosePanel` with names `LogoMenuPanel`, `TitleScreenPanel`, `TooltipsPanel`, `GammaCalibrationPanel`. Keyboard navigation inside a menu does NOT produce messages (only raw `InputMessage:KeyDown/KeyUp`), so focus tracking still needs phase 2.
-- `MonsterHealth:ClearInfo` fires every frame (filtered from the trace). A DLL placed directly in `d2rloader/plugins` is treated as a plugin and rejected → PRISM lives in `plugins/d2r-access/prism/` (its own folder since 2026-11-08, [launcher](../launcher.md#self-update)).
+- `MonsterHealth:ClearInfo` fires every frame (filtered from the trace). A DLL placed directly in `d2rloader/plugins` is treated as a plugin and rejected → PRISM lives in `plugins/d2r-access/prism/` (its own folder since 2026-11-08, [launcher](../launcher.md)).
 - PRISM v0.18.x: `acquire_best` returns an already-initialized backend (`ALREADY_INITIALIZED` on `initialize` = OK). Fixed in `screen_reader.cpp`.
 - ~~API version match?~~ **Yes**: loader 1.2.1-beta accepted API v4 (`d2rloader.log`).
 - Reported "built-in TTS" in D2R is unverified (likely a forum request, not a feature) — check in Options once installed.

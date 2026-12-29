@@ -2,6 +2,7 @@
 
 #include "entity_radar.h"
 #include "play_lifecycle.h"
+#include "walk_leg.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -14,7 +15,7 @@
 namespace D2RAccess::MovementService {
 using Play::Lifecycle;
 
-enum class Mode { Idle, Walk, Interact, Explore, Retreat, Approach, Fight, Steer }; // Approach: to an enemy, to strike it; Steer: W or S is held
+enum class Mode { Idle, Walk, Interact, Explore, Retreat, Fight, Steer }; // Fight: the walk up to the enemy too; Steer: W or S is held
 
 void Register(const D2RL::PluginContext* context);
 void Reset();
@@ -30,9 +31,12 @@ void End(const char* reason, bool halt);
 // A fight has the character from here on: its steps are CombatService's, in the mode's turn (Due).
 void StartFight();
 void StartSteer(); // the same for a key that walks while held: SteerService's
+// The one walk to a thing. Who takes the character Starts it, so that nothing is left of the last one's; End stops it.
+WalkLeg::Walk& Leg();
 // Every update: an order the game drops in the middle of a blow (BodyState), or of a cast, is none the ground refused.
 void Attend(bool casting, uint64_t now);
-// Whether what is under way looks again in this update, `early` before its turn. Ends it when the player has died.
+// Whether what is under way looks again in this update, `early` before its turn, as once the walk has got there. Ends it when
+// the player has died.
 bool Due(uint64_t now, bool early);
 // False, and said, when the game's own commands are not available.
 bool Ready();
@@ -48,7 +52,9 @@ void BeginWalk(const Lifecycle& state);
 void WalkTo(const Lifecycle& state, const EntityRadar::Entity target, bool usePad);
 // Walks up to a thing and uses it. `reachable`: a way to it on the loaded floor is known already.
 void Use(const Lifecycle& state, const EntityRadar::Entity target, bool reachable);
-void Approach(const Lifecycle& state, const EntityRadar::Entity enemy);
+// To an enemy off the screen, to strike it: true when the fight has the character, and Walk takes it there. Else it can't be
+// got to on foot: it goes to the teleport pad that leads there, or says that there is no way.
+bool SetOutToStrike(const Lifecycle& state, const EntityRadar::Entity enemy);
 void BeginRetreat(const Lifecycle& state);
 
 // ---- every update, in this order ----
@@ -56,8 +62,8 @@ void CarryWalk(const Lifecycle& state, uint64_t now); // at a level change, befo
 void EnterLevel();
 void Sweep(const Lifecycle& state, uint64_t now);
 void WalkOn(const Lifecycle& state, uint64_t now);
-// Every mode but a fight's, when Due. The enemy of an Approach, once it is on screen and can be walked
-// to: the walk is over, and the rest is CombatService::Strike.
+// Every mode but W's and S's, when Due, and of a fight what SetOutToStrike began: its enemy, once that is on screen and can be
+// walked to. From there on the way is CombatService's.
 std::optional<EntityRadar::Entity> Walk(const Lifecycle& state, uint64_t now);
 
 // Settings, any thread.

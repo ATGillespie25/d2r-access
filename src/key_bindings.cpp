@@ -1,6 +1,5 @@
 #include "key_bindings.h"
 
-#include "order_turn.h"
 
 namespace D2RAccess::KeyBindings {
 namespace {
@@ -107,7 +106,7 @@ Unplayed OutOfPlay(const Row& row, const Context& context) {
 	if (context.cinematic || context.typing || context.editing || context.menuBox) return Unplayed::Nothing;
 	if (context.loading) return Unplayed::Loading;
 	if (!play || row.menu != Menu::None || context.settings || context.skillList) return Unplayed::Nothing;
-	return OrderTurn::IsOrder(row.command) || Play::SkillSlot(row.command) >= 0 ? Unplayed::InMenu : Unplayed::Nothing;
+	return Play::IsOrder(row.command) || Play::SkillSlot(row.command) >= 0 ? Unplayed::InMenu : Unplayed::Nothing;
 }
 
 bool MenuKeyUnanswered(const Row& row, const Context& context, bool reading) {

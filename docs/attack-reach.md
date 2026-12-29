@@ -75,7 +75,7 @@ is 20-22 subtiles ([controller targeting](controller-targeting.md)). So the ping
 is now **melee contact for every attack**: an enemy the player could strike in
 melee from where both stand.
 
-The rule is the game's (`0x348650`, `AttackReach::InMeleeRange`): the distance
+The rule is the game's (`0x348650`, `AttackReach::InMeleeRange` in `src/melee_rule.h`): the distance
 between the two footprints (`UnitDistance`, half-subtiles from the game's table)
 is at most the player's melee range plus one. Melee range is the weapon's
 `rangeadder`, plus two for a Warlock (`MeleeRange`; the class from
@@ -99,6 +99,18 @@ distance=… game=… melee=…` per ping.
 
 Not yet: how many enemies are in contact. The tester asked for it (2026-10-22);
 the burst that would say it is a sound design still to be settled.
+
+## The blow of the fighting keys
+
+A melee blow of F or a skill key is sent by the same rule since 2026-12-29 (`CombatTarget::Decide`, the rule itself in
+`src/melee_rule.h`): a weapon with a `rangeadder`, and a Warlock's two more, strike from farther off than the 3 subtiles that
+counted for all before. `CombatService` looks at the weapon once a second (`NativeAttack::ReadLoadout`).
+
+- Every offset within 3 subtiles is in reach with a bare hand too, so nothing struck at before is now walked up to.
+- The walk up still aims at 3 subtiles, and is over as soon as the rule holds.
+- Farther than 3 subtiles off, only an enemy in sight is struck, since the game's collision test is not read.
+- Until the hands have been read once, 3 subtiles count, as before. Later the last reading stays.
+- Log: `[keyboard] fight: melee range 2`, each time it changes.
 
 ## The monster plate
 
@@ -139,7 +151,7 @@ still say a monster's rank, nature, enchantments and immunities after its name
 
 ## Controls
 
-`access-entity-cues reach-on|reach-off|attack-auto|attack-melee|attack-ranged`;
+`access-entity-cues attack-auto|attack-melee|attack-ranged`;
 `status` ends with the reach ("Alcance a distancia, 15 pasos, automático"), and
 an attack mode command says the new reach. The Ctrl+S settings list holds
 `enemy-growls` and `attack-reach`.

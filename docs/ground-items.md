@@ -10,7 +10,7 @@ radar geometry or radar playback.
 Item loops start enabled; proximity speech starts off, since the jumps and [drops](#drops) replace it.
 **Ctrl+I** toggles proximity speech; **Ctrl+P** level exit loops; the Ctrl+S list the item loops and the container loops
 ([below](#container-loops)). Console:
-`access-items on|off|sound-on|sound-off|exits-on|exits-off|chests-on|chests-off|chests-dump|status`.
+`access-items status|chests-dump`.
 Preferences last for the current process. Ordinary item speech queues through
 PRISM without interrupting the current announcement.
 
@@ -170,8 +170,7 @@ OperateFn 20: WeaponRack1/2/Left/Right, classes 106, 107, 548, 549) loop
 (same share, `[chests]` switch, `chest-sounds`). `tools/gen_lootables.py`
 (`WEAPON_RACK_FNS`) emits `Generated::WeaponRackObject`. Armor stands
 (OperateFn 19) keep the chest loop. The stash (`Category::Stash`) loops
-`loot/stash.ogg` as a landmark beside the exits, under their switch (Ctrl+P,
-`access-items exits-on|off`). Neither recording needed a build-time boost
+`loot/stash.ogg` as a landmark beside the exits, under their switch (Ctrl+P). Neither recording needed a build-time boost
 (-11.6 and -13.1 dB).
 
 Follow-up the same day, measured as heard: each built loop repeated for 12 s,
@@ -279,7 +278,7 @@ claimed after exits and before containers). An opened door is silent: the loop
 is set only while the object is in mode NU (`ObjectNeutral`), so the next unit
 refresh (up to 500 ms) drops it. Walking reads the game's own
 DOOR collision bit, which opening clears, so the way through opens there too.
-Switch: `[doors] enabled` in `radar.toml`, `access-items doors-on|doors-off`.
+Switch: `[doors] enabled` in `radar.toml`, Ctrl+S `door-sounds`.
 
 **Opened doors (2026-10-20).** A tester asked for doors that keep sounding once open, to find
 the way through again. `open-door-sounds` (Ctrl+S Sounds, off by default, the earlier choice)
@@ -452,7 +451,7 @@ There is no next-stone cue or solution rank in world labels. The live scroll
 numbers, packet consumer and server interaction were cross-checked in D2R
 3.3.93787; see [native evidence](cairn-stones-re.md).
 
-These cues share the `item-sounds` setting and `access-items sound-on|sound-off` with item audio.
+These cues share the `item-sounds` setting with item audio.
 Disabling chest or exit sounds does not suppress quest sources. The nearest
 two quest sources reserve voices before exits, containers and ordinary loot;
 the eight-voice and summed-gain limits still apply. Object and item identities

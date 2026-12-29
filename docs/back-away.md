@@ -38,7 +38,7 @@ The same holds for every other walk the mod gives orders for: Shift+Home, F's, a
 
 ## W
 
-It walks as Shift+Home does, over the remembered map too, but takes, opens and crosses nothing.
+It walks by the same walk as Shift+Home and F (`MovementService::Leg`), over the remembered map too, but takes, opens and crosses nothing.
 
 - **Where it stops:** 3 subtiles from a thing plus half its footprint, an enemy included; at an area border short of the
   crossing; inside the room for unexplored ground. A place reached is done with, as after a walk.

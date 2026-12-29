@@ -88,10 +88,26 @@ std::vector<Cell> Blamed(const Radar::World& world, Position order) {
 	return line;
 }
 
-size_t Refusals::Note(const Radar::World& world, Position order, uint64_t now) {
+namespace {
+// Whether it is a unit that shuts one of the cells to the body, and one of `living` or a pet, which are not read.
+bool Occupied(const Radar::World& world, const std::vector<Cell>& cells, const std::vector<Position>& living) {
+	return std::ranges::any_of(cells, [&](const Cell& cell) {
+		uint16_t flags = 0;
+		if (world.Body(cell.x, cell.y, Radar::Layer::Terrain) != Radar::State::Open
+			|| world.Body(cell.x, cell.y, Radar::Layer::Movement, &flags) == Radar::State::Open) return false;
+		// The body's arm may touch the stamp a cell off its centre.
+		return (flags & Pet) || std::ranges::any_of(living, [&](Position at) {
+			return std::max(std::abs(at.x - cell.x), std::abs(at.y - cell.y)) <= FootprintReach + 1; });
+	});
+}
+}
+
+size_t Refusals::Note(const Radar::World& world, Position order, uint64_t now, const std::vector<Position>* living) {
 	if (world.session != session_ || world.level != level_) { kept_.clear(); session_ = world.session; level_ = world.level; }
 	size_t added = 0;
-	for (const auto cell : Blamed(world, order)) {
+	const auto blamed = Blamed(world, order);
+	if (living && Occupied(world, blamed, *living)) return 0;
+	for (const auto cell : blamed) {
 		uint16_t flags = 0;
 		(void)Loaded(world, cell.x, cell.y, flags);
 		// OBJECT is left out: the walk's own Stamp writes it.

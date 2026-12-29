@@ -1,7 +1,7 @@
 # Named places (2026-10-02)
 
 Walking into a named part of the map speaks it, without interrupting. Off by default (`places` in the settings
-list, `access-places on`): inside an area it is atmosphere, and an area's own name is always said.
+list): inside an area it is atmosphere, and an area's own name is always said.
 
 > *"taberna, barra"* … *"cocina"* … *"fuera, puestos"* … *"puente"*
 
@@ -22,7 +22,7 @@ is outside. The room service's hysteresis gate (`Rooms::BasicHysteresis`) keeps 
 chattering. The service polls every 250 ms. It is silent in menus and dialogue, and waits while
 the UI reader is speaking.
 
-The keyboard settings list toggles it. Ctrl+U retains the reachability filter on this branch. `access-places on|off|status` does the same; `access-places where` speaks
+The keyboard settings list toggles it. Ctrl+U retains the reachability filter on this branch. `access-places status` reports it; `access-places where` speaks
 the whole place at once. Each spoken line logs one `[places]` line: the DS1 path, Def, origin,
 interior, landmark and seed.
 

@@ -181,6 +181,29 @@ void Casts() {
 	Check(OfCast(Answer::Reached, false, false) == Answer::Quiet, "unless that could not be read");
 }
 
+// A Teleport: heard when it lands, so only one that moved nobody is told.
+void Hops() {
+	const auto hop = [](const std::function<void(Sight&, uint64_t)>& at) {
+		return Run(Kind::Hop, 9000, [&](Sight& s, uint64_t after) { s.there.reset(); s.moved = false; at(s, after); });
+	};
+	const auto moved = hop([](Sight& s, uint64_t after) { s.moved = after >= 300; });
+	Check(Only(moved, Answer::Quiet) && moved[0].second == 300, "a hop that moved the player says nothing, and is over at once");
+	const auto still = hop(Nothing);
+	Check(Only(still, Answer::Refused) && still[0].second == TeleportSettleMs, "one that did not is told, once");
+	const auto taken = hop([](Sight& s, uint64_t after) { s.struck = after >= 100; s.counted = true; s.body = after < 500 ? Body::Acting : Body::Standing; });
+	Check(Only(taken, Answer::Refused) && taken[0].second == TeleportSettleMs, "that the game took the order makes no difference");
+	const auto uncounted = hop([](Sight& s, uint64_t) { s.counted = false; });
+	Check(Only(uncounted, Answer::Refused), "nor that its count can't be read");
+	Check(Only(hop([](Sight& s, uint64_t after) { s.level = after >= 300; }), Answer::Quiet), "in another level meanwhile, nothing is said");
+	Check(Only(hop([](Sight& s, uint64_t after) { if (after >= 300) s.body = Body::Down; }), Answer::TookOver), "nor to a player who died");
+	Check(Only(hop([](Sight& s, uint64_t after) { s.panel = after >= 300; }), Answer::TookOver), "nor over a menu they opened");
+	const auto walking = hop([](Sight& s, uint64_t) { s.body = Body::Moving; });
+	Check(Only(walking, Answer::Refused) && walking[0].second == TeleportSettleMs, "running at a wall meanwhile does not put it off");
+	Check(Only(hop([](Sight& s, uint64_t after) { s.moved = after > TeleportSettleMs; }), Answer::Refused), "a walk after it was told mends nothing");
+	Check(Only(hop([](Sight& s, uint64_t) { s.moved.reset(); }), Answer::Quiet), "where the player can't be read, nothing false is said");
+	Check(!DoneWith(Kind::Hop, Answer::Quiet), "and no target is done with by it");
+}
+
 void Ends() {
 	Watch watch;
 	const auto look = [&](uint64_t after, bool there = true) { return watch.Tick({.now = Ordered + after, .body = Body::Standing, .there = there}); };
@@ -210,6 +233,7 @@ int main() {
 	Unread();
 	After();
 	Casts();
+	Hops();
 	Ends();
 	Passed();
 }

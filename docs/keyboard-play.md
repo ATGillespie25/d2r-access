@@ -1056,7 +1056,9 @@ circling or swinging about ten cells north and south (to the Barricaded Door at 
   MONSTER bit within two cells of the unit) get OBJECT in a walk's world (`Obstruct` in
   `Play::Look`) and in what the remembered map learns (`Remember`): no route crosses
   them, and the map files them as a thing, which cuts nothing off, as a barricade breaks. The
-  footprint is the stamp, so the walk stops beside it. Fights read the world unchanged. One is
+  footprint is the stamp, so the walk stops beside it. A fight reads the world unchanged,
+  since a barricade shut is one no blow reaches, and only plans its walk up on a copy with them shut, the enemy's own
+  ground left open (`Play::Round`). Where that leaves no way it walks as if they were not there. One is
   forgotten when its loaded cells show no stamp.
 - **A body's marker stays:** `LeftMarkers` lists no bare marker on a CORPSE cell; a player stamp
   on a body still is.
@@ -1065,7 +1067,8 @@ circling or swinging about ten cells north and south (to the Barricaded Door at 
   the body's own; for an order within the body's reach, the two cells past it. They are shut for
   the walks after. Each new plan is said, "Blocked, going round"; "Blocked" and the name ends the walk after three of them, or
   at once when it is stuck a second time within 3 cells of the last (`src/walk_retry.h`). They are forgotten when the cell's flags
-  change, after a minute, or in another level or game (48 kept at most).
+  change, after a minute, or in another level or game (48 kept at most). In a fight nothing is blamed while a monster or a
+  player that walks stands in the way: they will be gone in a moment, and the ground with them. Then the enemy is "Out of reach", and a held key goes on trying.
 - **Stalls that circling does not defeat** (`AutoWalk::Settings`): blocked when the player stays
   within 3 cells of one spot for 2.5 s and comes no 2 steps nearer, or when the walk's steps left (the remembered way's, or the
   route plus the straight line past a room waypoint) are not 5 fewer within 8 s; a route that grows

@@ -21,20 +21,11 @@ bool g_supported = false;
 SkillHotkey::Tracker g_tracker;
 uintptr_t g_player = 0;
 
-auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
-	if (!command || !command->plugin) return D2RL::ConsoleCommandResult::Failed;
-	const std::string_view args(command->args ? command->args : "", command->args ? command->argsLength : 0);
-	if (args == "on") g_enabled = true;
-	else if (args == "off") g_enabled = false;
-	else return D2RL::ConsoleCommandResult::InvalidArguments;
-	return D2RL::ConsoleCommandResult::Handled;
-}
 }
 
 bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	if (!context) return false;
 	g_enabled = RadarConfig::ReadEnabled(context, "[skill_hotkey]").value_or(true);
-	(void)context->RegisterConsoleCommand("access-skill-hotkeys", Console, "Name the skill a keyboard skill hotkey selects: on|off.");
 	g_supported = nativeHooks && NativeSkillHotkeys::Initialize(context);
 	return g_supported;
 }

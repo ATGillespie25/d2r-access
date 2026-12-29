@@ -79,7 +79,7 @@ std::optional<LevelRoute::Area> g_border; // a walk to an area border with no cr
 std::atomic<bool> g_retreatWay{true};      // Ctrl+S retreat-direction: a retreat's arrival says which way the way out is
 Position g_walkFrom;        // where a walk to the target began
 bool g_walkFromSet = false;
-WalkLeg::Walk g_walk;
+WalkLeg::Walk g_walk; // Leg()
 std::vector<uint64_t> g_refused; // rooms an exploring walk gave up on, this level
 uint64_t g_nextAct = 0;
 uint64_t g_unreadSince = 0; // 0 while the world can be read
@@ -153,13 +153,13 @@ void Head(const Entity& heading, Mode mode, const char* reason, std::optional<En
 	g_orderedMs = GetTickCount64();
 	g_border.reset();
 	g_mode = mode;
-	g_walk.Start(WalkOrders::By::Walk);
+	g_walk.Start(mode == Mode::Fight ? WalkOrders::By::Fight : WalkOrders::By::Walk);
 	g_nextAct = 0;
 	g_walkFromSet = false;
 	g_unreadSince = 0;
 }
 
-// A walk to `target`, a retreat's too: false when it is not begun. The whole
+// Where the way to `target` begins; nothing, and said, when there is none. The whole
 // way is looked for before the first step. 2026-10-02, the Arcane Sanctuary: a
 // walk to a teleport pad across the void ran for four seconds, to eight cells
 // from it, and said "No way" there (07:10:06 to 07:10:10).
@@ -169,9 +169,10 @@ void Head(const Entity& heading, Mode mode, const char* reason, std::optional<En
 // interact with it with d. but it's fine if the route has to split into legs
 // accounting for each pad" (the user, 2026-10-02). The walk key again goes on
 // from where the pad put the player. `usePad`: the act key, which beside that pad uses it.
-bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char* reason, bool usePad = false) {
-	Entity leg = target;
-	std::optional<LevelRoute::Area> border;
+struct Beginning { Entity leg; Mode mode = Mode::Walk; std::optional<LevelRoute::Area> border; };
+std::optional<Beginning> WayTo(const Lifecycle& state, const Entity& target, Mode mode, bool usePad) {
+	Beginning way{target, mode};
+	auto& [leg, by, border] = way;
 	Scene scene;
 	const bool seen = Look(state, scene, false, false, Play::Errand{&target, &target, mode == Mode::Retreat, true});
 	if (seen) border = BorderOf(state, scene.world, leg, mode);
@@ -184,17 +185,23 @@ bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char*
 				scene.world.player.x, scene.world.player.y, target.name.c_str(), leg.position.x, leg.position.y,
 				border ? ", no crossing known on its edge" : "");
 			KnownGroundService::SayNoWay(state, scene.world, leg, border);
-			return false;
+			return std::nullopt;
 		}
 		leg = *first;
 		border.reset();
-		if (mode == Mode::Explore) mode = Mode::Walk; // to the pad, not into a room
-		if (usePad) mode = Distance(scene.world.player, leg.position) <= UseReach + HalfFootprint(leg) ? Mode::Interact : Mode::Walk;
+		if (mode == Mode::Explore) by = Mode::Walk; // to the pad, not into a room
+		if (usePad) by = Distance(scene.world.player, leg.position) <= UseReach + HalfFootprint(leg) ? Mode::Interact : Mode::Walk;
 		AsyncLog::InfoF(g_context, "[keyboard] walk: by teleport pad at %.0f,%.0f, the first of the way to %s at %.0f,%.0f",
 			leg.position.x, leg.position.y, target.name.c_str(), target.position.x, target.position.y);
 	}
-	Head(leg, mode, reason, target);
-	g_border = border;
+	return way;
+}
+// A walk to `target`, a retreat's too: false when it is not begun.
+bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char* reason, bool usePad = false) {
+	const auto way = WayTo(state, target, mode, usePad);
+	if (!way) return false;
+	Head(way->leg, way->mode, reason, target);
+	g_border = way->border;
 	return true;
 }
 
@@ -332,11 +339,8 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 		g_target.unit = Entity::NoUnit;
 		g_order.loss = CurrentTarget::Loss::None;
 	}
-	if (g_mode == Mode::Approach && CombatTarget::OnScreen(scene.world.player, g_target.position)
-		&& Steps(scene.grid, g_target.position, Margin(g_target)) >= 0) {
-		End("the enemy is in view", false);
-		return g_target;
-	}
+	if (g_mode == Mode::Fight && CombatTarget::OnScreen(scene.world.player, g_target.position)
+		&& Steps(scene.grid, g_target.position, Margin(g_target)) >= 0) return g_target;
 	g_border = BorderOf(state, scene.world, g_target, g_mode);
 	if (!g_walkFromSet) { g_walkFrom = scene.world.player; g_walkFromSet = true; }
 	const double reach = UseReach + HalfFootprint(g_target);
@@ -439,10 +443,11 @@ void Use(const Lifecycle& state, const Entity target, bool reachable) {
 	TargetService::SayStart(target);
 }
 
-void Approach(const Lifecycle& state, const Entity enemy) {
-	if (!SetOut(state, enemy, Mode::Approach, "enemy to strike", true)) return;
+bool SetOutToStrike(const Lifecycle& state, const Entity enemy) {
+	if (!SetOut(state, enemy, Mode::Fight, "enemy to strike", true)) return false;
 	AsyncLog::InfoF(g_context, "[keyboard] strike: walking to id=%u at=%.0f,%.0f name=%s", enemy.id, enemy.position.x, enemy.position.y, enemy.name.c_str());
 	TargetService::SayStart(enemy);
+	return g_mode == Mode::Fight;
 }
 
 // ---- retreating ----
@@ -481,6 +486,7 @@ void Lend(Mode mode) {
 }
 void StartFight() { Lend(Mode::Fight); }
 void StartSteer() { Lend(Mode::Steer); }
+WalkLeg::Walk& Leg() { return g_walk; }
 
 bool Due(uint64_t now, bool early) {
 	if (g_mode == Mode::Idle || now + ActMs < g_nextAct + EarlyMs) return false;
