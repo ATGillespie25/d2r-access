@@ -14,7 +14,7 @@
 // speed does (ItemAudio::DropSpeedPercents). The steady loops -- gold, equipment,
 // the portal's hum, the slime door -- have no beat to pace.
 namespace D2RAccess::LoopPace {
-enum class Group { Doors, SmallItems, Containers, Shrines, Quest, Rooms, Epoch, Count };
+enum class Group { Doors, SmallItems, Containers, Shrines, Quest, Epoch, Count };
 inline constexpr size_t GroupCount = static_cast<size_t>(Group::Count);
 inline constexpr auto Percents = PercentSteps::Quarters<50, 300>();
 inline constexpr int NeutralLevel = PercentSteps::LevelOf(Percents, 100);
@@ -28,7 +28,6 @@ constexpr std::optional<Group> Of(GroundItems::Sound sound) {
 	case S::Chest: case S::Corpse: case S::WeaponRack: case S::Stash: return Group::Containers;
 	case S::Shrine: case S::Well: return Group::Shrines;
 	case S::Quest: return Group::Quest;
-	case S::UnexploredRoom: return Group::Rooms;
 	case S::EpochGold: case S::EpochHealthPotion: case S::EpochManaPotion: case S::EpochRejuvenationPotion:
 	case S::EpochOtherPotion: return Group::Epoch;
 	default: return std::nullopt;

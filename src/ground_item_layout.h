@@ -27,7 +27,7 @@ inline constexpr uint32_t OnGround = 3, Dropping = 5;
 inline constexpr int GoldStat = 14; // ItemStatCost.txt 'gold'; also native 0x370C90
 inline constexpr int StashGoldStat = 15; // ItemStatCost.txt 'goldbank', the row after 'gold'
 inline constexpr uint32_t Death = 0, Dead = 17; // native player modes
-// D2C_PlayerModes (D2MOO Units/Player.h); native 0x7D96D0 tests run == 3 (docs/footsteps.md).
+// D2C_PlayerModes (D2MOO Units/Player.h); native 0x7D96D0 tests run == 3 (docs/engine-facts.md).
 inline constexpr uint32_t Walk = 2, Run = 3, TownWalk = 6;
 // The swings (A1 A2, TH KK, S1-S4, SQ): attacks, kicks, throws and the skill sequences.
 inline constexpr uint32_t Attack1 = 7, Attack2 = 8, Throw = 11, Kick = 12, Special1 = 13, Special4 = 16, Sequence = 18;

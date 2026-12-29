@@ -196,7 +196,6 @@ inline constexpr Texts frFR{
 		"Coffre personnel, le coffre où vous gardez vos objets",
 		"Escalier, entrée ou portail",
 		"Bord de la zone, le passage vers une autre zone",
-		"Zone inexplorée",
 		"De l'or au sol",
 		"Une potion au sol",
 		"Un objet au sol que vous pouvez porter, comme une arme"},

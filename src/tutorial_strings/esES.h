@@ -186,7 +186,6 @@ inline constexpr Texts esES{
 		"Alijo, el cofre donde guardas tus objetos",
 		"Escaleras, entrada o portal",
 		"Borde de zona, el paso a otra zona",
-		"Zona sin explorar",
 		"Oro en el suelo",
 		"Una poción en el suelo",
 		"Un objeto en el suelo que te puedes poner, como un arma"},

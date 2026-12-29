@@ -186,7 +186,6 @@ inline constexpr Texts plPL{
 		"Skrzynia osobista, skrzynia, w której trzymasz swoje przedmioty",
 		"Schody, wejście lub portal",
 		"Krawędź obszaru, droga do innego obszaru",
-		"Niezbadany obszar",
 		"Złoto na ziemi",
 		"Mikstura na ziemi",
 		"Przedmiot na ziemi, który możesz założyć, na przykład broń"},

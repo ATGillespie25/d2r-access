@@ -1,5 +1,8 @@
 # Stalled local footsteps
 
+Removed on 2026-12-29 with the footstep volume: the game's footsteps now sound as the game makes them. The engine facts
+worth keeping are in [engine facts](../engine-facts.md#audio-and-speech).
+
 Requested after the user reported that footsteps continued while trying to
 move into an obstacle. This feature filters the native HD footfall event when
 the local walking/running character repeatedly produces footsteps without any
@@ -100,7 +103,7 @@ positions show sustained displacement along the wall:
 | 23:22:06.394 | 4412.81310,4592.50009 | Position remains exactly unchanged |
 
 Decreasing world X with fixed Y projects up-left on screen (the native projection
-is documented in `collision-semantics.md`). Together with the user's held-up report, this
+is documented in `../collision-semantics.md`). Together with the user's held-up report, this
 establishes wall sliding. It is substantial motion, not fractional jitter. The
 radar's straight-up body sweep correctly remained closed throughout.
 
@@ -133,7 +136,7 @@ The `[footsteps] summary` counts it as `pushing=`. Unverified live.
 
 Thirty-seven pure policy checks cover a sustained stall, immediate subcell resumption, slow
 movement, NPC interleaving, action animations, missing data, identity changes,
-long gaps and reset. Build and live verification are recorded in `docs/history/status-upstream.md`.
+long gaps and reset. Build and live verification are recorded in `status-upstream.md`.
 The native hook targets the HD sound event; classic graphics/audio coverage is
 not established. It detects stationary walking footfalls, not the identity of
 the obstacle. It does not provide a map landmark or route to a destination.
@@ -148,7 +151,7 @@ intervals, with no stalled decisions. This establishes real boundary-parallel
 motion, not repeated stationary footsteps. The exact analog stick angle was not
 recorded. The filter remains unchanged; Ctrl+T now describes actual recent
 screen movement before its straight-ray readings. See [the map analysis and
-replayed regression](history/radar-map-fidelity.md). Live stationary suppression remains
+replayed regression](radar-map-fidelity.md). Live stationary suppression remains
 unverified.
 
 ## Footstep volume (2026-10-13)

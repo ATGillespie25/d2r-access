@@ -1,50 +1,21 @@
 # Exploration: the unexplored mark, the two memories and their disk form
 
-The mod's exploration history, in sound and in a word: which way out has not been
+The mod's exploration history: which way out has not been
 taken, where the ground the game has never streamed begins, how much has streamed.
 This is not a verified reading of native automap discovery; see the
 [2026-09-23 investigation](history/automap-discovery-research.md).
 
-## Supplied exploration sounds (2026-09-22)
+## Crossing and entrance sounds
 
-`sounds/item loop sounds/exploration` supplies three OGG recordings, converted to mono PCM
-at build time and embedded in the plugin DLL with the other loop sounds
-(`sounds/one shot sounds/exploration/discovered` joins them for [discoveries](#speech)):
+Unexplored rooms have no sound of their own: the room loop and its arrival cue were removed on 2026-12-29.
 
-| Recording | Playback |
-|---|---|
-| `unexplored room` | One spatial loop for the nearest active, unvisited maze room within the existing 30-subtile audio radius. The current room is excluded. |
-| `inside unexplored room` | A centered, finite cue when the player first enters an unvisited maze room. Persistent visited memory prevents standing, returning or reloading from replaying it. |
-| `zone transition` | Spatial loops only at loaded crossings traversed by walking. Entrances requiring interaction, including dungeon stairs, cave entrances, portals and waypoints, use the portal sound. |
-
-`ExplorationCues::Select` uses the nearest point inside each native room's
-rectangle, with coordinate-based tie breaking. Only `Levels.txt DrlgType = 1`
-has meaningful chamber partitions; open terrain and towns do not emit room cues.
-The terrain service checks exploration before marking the occupied room visited,
-and waits for stored memory before enabling room sounds. Its 250 ms poll feeds
-an independent mixer channel, so loot updates cannot overwrite the room loop or
-restart the arrival recording. Dialogue, blocked UI, focus loss, world-read
-failure and lifecycle transitions silence this channel.
-
-Outdoor transition sounds use `ZoneTransitions::Find`: openings with loaded
-walkable collision on both sides of a native room border, mapped to the actual
-neighbouring level. Rectangle midpoints used for distant bearings do not qualify
-as sound locations. Unloaded crossings remain silent until collision is available.
-Interactive entrances come from the loaded entity reader and use `portal`, even
-when their category is the generic `Exit`. The native reader skips `NoInteract`
-warp units and only includes selectable exit objects. If an interactive warp
-coincides with a detected crossing, it keeps one portal cue without a zone duplicate.
-The existing exit loop toggle, Ctrl+P or `access-items exits-on|exits-off`, also
-controls transition sounds. `[exploration] enabled = false` disables both room
-sounds on restart, independently of the exit loops.
-
-Validation: automated selection, memory, service and audio-asset checks; live
-listening remains pending. Approach two new dungeon rooms and hear only the
-nearer one, enter one and hear a single arrival, then return and reload to check
-silence. At the camp's Blood Moor gate, approach the actual gap and compare it
-with the palisade. Open dialogue and move focus away to verify silence.
-`[exploration-audio]` logs target changes and first entries; `[item-audio]` logs
-source start/progress/completion without logging every frame.
+Outdoor transition sounds (`sounds/item loop sounds/exploration/zone transition`) use `ZoneTransitions::Find`: openings with
+loaded walkable collision on both sides of a native room border, mapped to the actual neighbouring level. Rectangle
+midpoints used for distant bearings do not qualify as sound locations. Unloaded crossings remain silent until collision is
+available. Interactive entrances come from the loaded entity reader and use `portal`, even when their category is the
+generic `Exit`. The native reader skips `NoInteract` warp units and only includes selectable exit objects. If an
+interactive warp coincides with a detected crossing, it keeps one portal cue without a zone duplicate. The exit loop
+toggle, Ctrl+P or `access-items exits-on|exits-off`, controls both.
 
 ## The two memories
 

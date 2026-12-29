@@ -8,7 +8,6 @@
 #include "generated/level_flags.h"
 #include "entity_radar.h"
 #include "explored_rooms.h"
-#include "exploration_cue_service.h"
 #include "explored_store.h"
 #include "input_direction.h"
 #include "item_audio.h"
@@ -27,7 +26,6 @@
 #include "radar_config.h"
 #include "radar_ui.h"
 #include "room_graph.h"
-#include "room_service.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "terrain_overview.h"
@@ -82,7 +80,7 @@ uint32_t g_loggedLevel = 0;
 std::string_view g_worldStage;
 size_t g_loggedRooms = 0;
 uint32_t g_warnedLevel = 0;
-bool g_supported = false, g_roomSounds = false, g_placeAlerts = true;
+bool g_supported = false, g_placeAlerts = true;
 // The level being surveyed and the one before it: the way back is not a find.
 int g_surveyedLevel = 0, g_cameFrom = 0;
 // Finds made just after arriving wait behind the area's banner, which interrupts (a tester,
@@ -174,7 +172,6 @@ void __cdecl OnGameplay(const D2RL::PluginContext* context, const D2RL::Lifecycl
 	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
 	std::lock_guard lock(g_mutex);
 	// A new session is a new map: what was walked in the old one is on disk.
-	ExplorationCueService::Silence();
 	const bool newSession = event->sessionGeneration != g_state.session
 		|| event->kind == Kind::GameJoined || event->kind == Kind::GameLeft;
 	g_state.session = event->sessionGeneration;
@@ -346,18 +343,11 @@ void Track(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 	const bool readable = NativeWorld::Read(state.player, state.session, state.level, world, &read);
 	LogWorld(context, state, read);
 	NativeLevelExits::Layout native;
-	if (!NativeEntities::ReadLayout(state.player, false, native)) {
-		ExplorationCueService::Silence();
-		return;
-	}
+	if (!NativeEntities::ReadLayout(state.player, false, native)) return;
 	LoadLevel(context, native);
 	for (const auto& room : native.rooms)
 		if (room.active) g_explored.Mark(native.level, room.rect.x, room.rect.y);
 	const bool located = readable && static_cast<uint32_t>(world.level) == native.level;
-	// Stored visits must be loaded before a room can be called unexplored.
-	if (located && g_roomSounds && (g_loadedLevel == native.level || g_directory.empty()))
-		ExplorationCueService::Update(context, native, world.player, g_explored, RoomService::Maze(native.level));
-	else ExplorationCueService::Silence();
 	if (located) {
 		RecordDrawable();
 		const int tileX = static_cast<int>(std::floor(world.player.x / LevelExitLayout::SubtilesPerTile));
@@ -451,7 +441,6 @@ bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_context = context;
 	g_supported = NativeWorld::Initialize(context) && NativeEntities::Initialize(context);
-	g_roomSounds = RadarConfig::ReadEnabled(context, "[exploration]").value_or(false);
 	g_placeAlerts = RadarConfig::ReadEnabled(context, "[discoveries]").value_or(true);
 	// Next to the plugin, like the code dump and the sounds: `d2r-access\explored`.
 	if (context->pluginDirectory != nullptr) {
@@ -480,8 +469,8 @@ bool Register(const D2RL::PluginContext* context) {
 			!= D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
 		g_listeners.push_back(handle);
 	}
-	AsyncLog::InfoF(context, "[terrain] supported=%u room_sounds=%u store=%s", g_supported ? 1u : 0u,
-		g_roomSounds ? 1u : 0u, g_directory.string().c_str());
+	AsyncLog::InfoF(context, "[terrain] supported=%u store=%s", g_supported ? 1u : 0u,
+		g_directory.string().c_str());
 	return g_supported;
 }
 
@@ -492,7 +481,6 @@ void Tick(const D2RL::PluginContext* context, bool) {
 	const bool requested = asked || clicked;
 	const bool forget = g_forgetAsked.exchange(false);
 	if (!g_supported) {
-		ExplorationCueService::Silence();
 		if (requested) ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
 		return;
 	}
@@ -511,7 +499,6 @@ void Tick(const D2RL::PluginContext* context, bool) {
 	}
 	if (!playing) {
 		std::lock_guard lock(g_mutex);
-		ExplorationCueService::Silence();
 		return;
 	}
 	if (now - g_nextPoll < PollMs) return;
@@ -697,7 +684,6 @@ void Unregister() {
 	g_actions.clear();
 	{
 		std::lock_guard lock(g_mutex);
-		ExplorationCueService::Silence();
 		SaveAll(g_context);
 	}
 	g_store.Stop(); // final worker write before the plugin context goes away
@@ -713,7 +699,6 @@ void Unregister() {
 	g_asked = g_forgetAsked = false;
 	g_forgetLevel = 0;
 	g_supported = false;
-	g_roomSounds = false;
 	g_placeAlerts = true;
 	g_surveyedLevel = g_cameFrom = 0;
 	g_heldFinds.clear();
@@ -729,8 +714,6 @@ void Unregister() {
 
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
 // and the same change the console command makes.
-bool RoomSounds() { return g_roomSounds; }
-void SetRoomSounds(bool enabled) { g_roomSounds = enabled; }
 bool PlaceAlerts() { return g_placeAlerts; }
 void SetPlaceAlerts(bool enabled) { g_placeAlerts = enabled; }
 }

@@ -7,7 +7,6 @@
 #include "code_dump.h"
 #include "core_slots.h"
 #include "focus_tracker.h"
-#include "footstep_service.h"
 #include "tutorial_offer.h"
 #include "tutorial_service.h"
 #include "wall_slide_service.h"
@@ -248,7 +247,6 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	D2RAccess::PlaceService::Tick(context, uiOwnsSpeech); lap("PlaceService");
 	D2RAccess::TerrainService::Tick(context, uiOwnsSpeech); lap("TerrainService");
 	D2RAccess::KnownGroundService::Tick(); lap("KnownGroundService");
-	D2RAccess::FootstepService::Tick(); lap("FootstepService");
 	D2RAccess::WallSlideService::Tick(); lap("WallSlideService");
 	D2RAccess::GroundItemService::Tick(context, uiOwnsSpeech); lap("GroundItemService");
 	D2RAccess::MapSurveyService::Tick(context, uiOwnsSpeech); lap("MapSurveyService");
@@ -467,10 +465,9 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 		// with them: the face buttons pressed with BACK kept from the game in play.
 		(void)D2RAccess::PadFilter::Install(context);
 	} else {
-		D2RAccess::AsyncLog::Warn(context, "[native] code hooks disabled by config: no tooltip, cursor, footfall or movement hook this session.");
+		D2RAccess::AsyncLog::Warn(context, "[native] code hooks disabled by config: no tooltip, cursor or movement hook this session.");
 	}
 	if (!D2RAccess::TradeService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[trade] Trade announcements unavailable.");
-	if (nativeHooks) D2RAccess::FootstepService::Register(context);
 	D2RAccess::WallSlideService::Register(context, nativeHooks);
 	if (!D2RAccess::GroundItemService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[items] Ground item lifecycle unavailable.");
 	// After the ground items: the automap reader finds the player through their verified roots.
@@ -549,7 +546,6 @@ D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {
 	D2RAccess::EntityCueService::Unregister();
 	D2RAccess::GroundItemService::Unregister();
 	D2RAccess::AutomapService::Unregister();
-	D2RAccess::FootstepService::Unregister();
 	D2RAccess::WallSlideService::Unregister();
 	D2RAccess::GameTextReader::Unregister();
 	D2RAccess::MultiplayerReader::Reset();

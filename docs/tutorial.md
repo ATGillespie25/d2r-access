@@ -168,7 +168,7 @@ before leaving it. The step's message ends with how to steer them (`auditionAgai
   the new places followed at 4.5 s. Queued behind such news, the message is no longer cut.
 - **The world quiet until its lesson:** for the controller, until the world's sounds have had their own lesson (Sounds) or it
   was left, they keep quiet: NPC loops and the "!" (`EntityCueService`), the stash, exits and other ground-item loops
-  (`GroundItemService`), unexplored areas (`ExplorationCueService`), all through `Tutorial::QuietWorld`. The user,
+  (`GroundItemService`), all through `Tutorial::QuietWorld`. The user,
   2026-10-21: "people have to hear well what each sound means". Speech (the NPC announcer) is not silenced; the tutorial's
   own one-shot sounds are a separate channel. The lesson plays each sound after its name (`ItemAudio::Preview`,
   `EntityCueAudio::Play`, the sound glossary's players), then lets the world in.

@@ -27,7 +27,6 @@ using namespace GroundItems;
 constexpr DWORD UpdateMs = 20; // audio-only updates; never block the game's UI thread
 constexpr float GainSmoothing = 0.25f; // approximately 80 ms fade-in/position changes
 constexpr DWORD PlaybackCheckMs = 250; // one progress record per source, after fade-in
-constexpr DWORD ExplorationExpiryMs = 2 * SnapshotExpiryMs; // terrain publishes every 250 ms
 std::mutex g_mutex;
 std::condition_variable g_wake;
 ProcessLifetime<std::thread> g_threadOwner;
@@ -37,12 +36,10 @@ std::atomic<int> g_dropSpeed{NeutralDropSpeedLevel};
 std::atomic<double> g_panScale{1};
 std::vector<Voice> g_pending;
 uint64_t g_updated = 0;
-std::vector<Voice> g_explorationPending;
-uint64_t g_explorationUpdated = 0;
 struct OneShotRequest { Voice voice; uint64_t generation; };
 // A finite cue on its own voice; a newer request replaces the one still playing.
 struct OneShotChannel { std::optional<OneShotRequest> pending; std::atomic<uint64_t> generation{0}; };
-OneShotChannel g_arrival, g_discovery, g_step, g_tutorialMessage, g_tutorialStep;
+OneShotChannel g_discovery, g_step, g_tutorialMessage, g_tutorialStep;
 using Samples = std::array<std::vector<int16_t>, static_cast<size_t>(Sound::Count)>;
 struct Playing {
 	uint32_t id = 0;
@@ -165,7 +162,7 @@ void Worker(const D2RL::PluginContext* context) {
 	IXAudio2MasteringVoice* master = nullptr;
 	Samples samples;
 	std::array<Playing, MaxVoices> playing{};
-	Playing exploration, arrival, discovery, step, tutorialMessage, tutorialStep;
+	Playing discovery, step, tutorialMessage, tutorialStep;
 	try {
 		// Keep all sample memory alive until its source voices have been destroyed.
 		const auto module = reinterpret_cast<HMODULE>(&__ImageBase);
@@ -191,23 +188,17 @@ void Worker(const D2RL::PluginContext* context) {
 			g_available = true;
 			AsyncLog::InfoF(context, "[item-audio] %zu sounds loaded; X3DAudio screen axes, rear pitch %.2f.", loaded, RearPitch);
 			while (g_running) {
-				std::vector<Voice> targets, explorationTargets;
-				std::optional<OneShotRequest> requestedArrival, requestedDiscovery, requestedStep, requestedTutorialMessage, requestedTutorialStep;
+				std::vector<Voice> targets;
+				std::optional<OneShotRequest> requestedDiscovery, requestedStep, requestedTutorialMessage, requestedTutorialStep;
 				{
 					std::unique_lock lock(g_mutex);
 					g_wake.wait_for(lock, std::chrono::milliseconds(UpdateMs));
 					if (g_running && GetTickCount64() - g_updated <= SnapshotExpiryMs) targets = g_pending;
-					if (g_running && GetTickCount64() - g_explorationUpdated <= ExplorationExpiryMs)
-						explorationTargets = g_explorationPending;
-					requestedArrival = std::exchange(g_arrival.pending, std::nullopt);
 					requestedDiscovery = std::exchange(g_discovery.pending, std::nullopt);
 					requestedStep = std::exchange(g_step.pending, std::nullopt);
 					requestedTutorialMessage = std::exchange(g_tutorialMessage.pending, std::nullopt);
 					requestedTutorialStep = std::exchange(g_tutorialStep.pending, std::nullopt);
 				}
-				const Voice* room = nullptr;
-				for (const auto& target : explorationTargets)
-					if (target.sound == Sound::UnexploredRoom) { room = &target; break; }
 				float totalGain = 0;
 				for (const auto& target : targets) {
 					const auto active = std::find_if(playing.begin(), playing.end(), [&](const Playing& p) {
@@ -215,9 +206,8 @@ void Worker(const D2RL::PluginContext* context) {
 					});
 					totalGain += std::max(target.gain, active == playing.end() ? 0.0f : active->gain);
 				}
-				if (room) totalGain += std::max(room->gain, exploration.source ? exploration.gain : 0.0f);
 				// Not the walked distance sound: counted, its 30 ms turned every loop down at each step.
-				totalGain += OneShotGain(arrival, requestedArrival, g_arrival) + OneShotGain(discovery, requestedDiscovery, g_discovery)
+				totalGain += OneShotGain(discovery, requestedDiscovery, g_discovery)
 					+ OneShotGain(tutorialMessage, requestedTutorialMessage, g_tutorialMessage)
 					+ OneShotGain(tutorialStep, requestedTutorialStep, g_tutorialStep);
 				const float mixVolume = totalGain > MixGainLimit ? MixGainLimit / totalGain : 1.0f;
@@ -247,20 +237,6 @@ void Worker(const D2RL::PluginContext* context) {
 					if (!g_running) break;
 				}
 				if (!g_running) break;
-				if (exploration.source && (!room || exploration.id != room->id || exploration.sound != room->sound
-						|| exploration.passSamples != PassFor(room->sound, samples, dropPass))) {
-					AsyncLog::InfoF(context, "[item-audio] stopped exploration id=%u", exploration.id);
-					exploration.Stop();
-				}
-				if (room && !samples[static_cast<size_t>(room->sound)].empty()) {
-					if (!exploration.source)
-						(void)StartVoice(exploration, *room, samples[static_cast<size_t>(room->sound)], 0,
-							engine, format, context, false, PassFor(room->sound, samples, dropPass));
-					if (exploration.source) { exploration.target = *room; ApplySpatial(exploration, master, context); }
-				}
-				if (!g_running) break;
-				ServeOneShot(arrival, requestedArrival, g_arrival, samples, engine, format, master, context);
-				if (!g_running) break;
 				ServeOneShot(discovery, requestedDiscovery, g_discovery, samples, engine, format, master, context);
 				if (!g_running) break;
 				ServeOneShot(step, requestedStep, g_step, samples, engine, format, master, context);
@@ -273,7 +249,7 @@ void Worker(const D2RL::PluginContext* context) {
 	} catch (...) { AsyncLog::Warn(context, "[item-audio] Worker stopped after an audio initialization/playback error."); }
 	g_available = false;
 	for (auto& voice : playing) voice.Stop();
-	exploration.Stop(); arrival.Stop(); discovery.Stop(); step.Stop(); tutorialMessage.Stop(); tutorialStep.Stop();
+	discovery.Stop(); step.Stop(); tutorialMessage.Stop(); tutorialStep.Stop();
 	if (master) master->DestroyVoice();
 	if (engine) engine->Release();
 	if (SUCCEEDED(com)) CoUninitialize();
@@ -297,19 +273,9 @@ int DropSpeedLevel() { return g_dropSpeed.load(); }
 void SetDropSpeedLevel(int level) { g_dropSpeed = std::clamp(level, 0, static_cast<int>(DropSpeedPercents.size()) - 1); }
 double PanScale() { return g_panScale.load(); }
 void SetPanScale(double scale) { g_panScale = std::max(0.0, scale); }
-void UpdateExploration(std::vector<Voice> voices) {
-	if (!ModSounds::Enabled()) voices.clear();
-	std::lock_guard lock(g_mutex);
-	g_explorationPending = std::move(voices); g_explorationUpdated = GetTickCount64();
-	g_wake.notify_one();
-}
-void PlayExplorationArrival(Voice voice) {
-	voice.sound = Sound::InsideUnexploredRoom;
-	Request(g_arrival, voice);
-}
 void PlayDiscovery() {
 	Voice voice{0, Sound::Discovered};
-	voice.gain = LoopVolume; // centered and as near as a source can be, like the room arrival
+	voice.gain = LoopVolume; // centered and as near as a source can be
 	Request(g_discovery, voice);
 }
 void PlayStep(Sound sound) {
@@ -333,17 +299,11 @@ void Preview(Sound sound) {
 	voice.gain = LoopVolume;
 	Request(g_discovery, voice);
 }
-void SilenceExploration() {
-	std::lock_guard lock(g_mutex);
-	g_explorationPending.clear(); g_explorationUpdated = GetTickCount64();
-	g_arrival.pending.reset(); ++g_arrival.generation;
-	g_wake.notify_one();
-}
 void Stop() {
 	g_running = false;
 	g_wake.notify_one();
 	if (g_thread.joinable()) g_thread.join();
-	Silence(); SilenceExploration();
+	Silence();
 }
 bool Available() { return g_available; }
 }

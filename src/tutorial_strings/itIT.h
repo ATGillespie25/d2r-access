@@ -188,7 +188,6 @@ inline constexpr Texts itIT{
 		"Scrigno personale, il forziere dove tieni i tuoi oggetti",
 		"Scale, ingresso o portale",
 		"Bordo dell'area, la via verso un'altra area",
-		"Area inesplorata",
 		"Oro a terra",
 		"Una pozione a terra",
 		"Un oggetto a terra che puoi indossare, come un'arma"},

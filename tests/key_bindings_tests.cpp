@@ -123,7 +123,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 73 + 19, "every key registered today is in the tables");
+	Check(all.size() == 73 + 18, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.

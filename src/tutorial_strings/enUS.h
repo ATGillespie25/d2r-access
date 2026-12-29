@@ -182,7 +182,6 @@ inline constexpr Texts enUS{
 		"Stash, the chest where you keep your items",
 		"Stairs, entrance or portal",
 		"Area border, the way into another area",
-		"Unexplored area",
 		"Gold on the ground",
 		"A potion on the ground",
 		"An item on the ground that you can wear, such as a weapon"},
