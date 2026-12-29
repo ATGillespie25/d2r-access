@@ -24,6 +24,15 @@ The clean start is right in the log (2026-12-29): `[features] Every check passed
 - In a local build change one digit of the hash at 0x880550 in `TooltipChecks` (`src/widget_layout.h`): "Mod: off, reading in menus" at the title, and J
    on an item in the bag says "unavailable". Then put it back.
 
+## The large files split, 2026-12-29
+
+Nothing should sound or read differently. Unit tested only. What would show a mistake:
+
+1. Ctrl+S: the same settings in the same order, and in the log no "did not take" after `[settings] N saved, M to put back`.
+2. The scanner lists every kind of thing it did: enemies, townsfolk, players, chests, doors, exits, portals and items, each once and by its right name.
+3. Leave a level and come back: `[terrain] level=N ... loaded:` with counts above zero, and known places are not announced again.
+4. Z, X and low life speak as before. In the tutorial, no message is repeated or skipped.
+
 ## One walk for F, W and the skill keys, 2026-12-29
 
 Run live that day and right in the log: F at an enemy on and off the screen, a held key through several kills, W going on after a tap, an aura given back.
