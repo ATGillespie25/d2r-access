@@ -375,7 +375,7 @@ Set the game's NPC Speech option (Options, Sound) before each part.
 9. Back to the main menu: the character is named once.
 10. Alt+C with points to spend: "Character", the name, "10 Stat Points Remaining".
 11. The skill tree with no points: the tab, then "0 Skill Choices Remaining". Down from each tab is a skill of row 1.
-12. Main menu, touching nothing, Enter: the game begins with the character chosen, and there is no `[menu-keys] Enter over` line. Again, with the
+12. Main menu, touching nothing, Enter: the game begins with the character chosen: `[menu-keys] Enter over a menu, kept from the game: ListItem0, clicked`. Again, with the
     arrows to another button first, Settings say: Enter opens it, and `[menu-keys] Enter over a menu, kept from the game:` ends with the button's layout name and `clicked`.
 13. In the inventory Enter does what it did before, and in play it opens the chat, also right after a menu was shut with Enter.
 14. The name box of a new character: "Character Name, text field" and how to leave it, without "press Y".
