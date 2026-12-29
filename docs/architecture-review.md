@@ -34,3 +34,43 @@ say, and what the game has no form of. Everything else needs a reason, written n
 
 A list of parts to keep, hand to the game, merge or delete, which the owner has left to us (2026-12-29). Then the rework in
 steps that each leave the mod playable, and `architecture.md` rewritten to match.
+
+## Verdicts, 2026-12-29
+
+From three reviews of the code and the logs of the assistant's sessions. Nothing here was heard by a player.
+
+**Handed to the game:** melee reach, by its own rule (`AttackReach`), and which panels are open, with messages as the fallback.
+
+**Kept, with the reason:**
+
+- Our walk and our order at its end. In reach the game's click sends the same command, and none of the 257 outcomes in the log was a failure it would cure.
+- Repeating blows: the game repeats only for its own mouse and pad. The lockout at ways out: 3 s matches the server's own 75 frames for portals.
+- Our focus and widget reading: the SDK can't say which widget is focused or list children.
+- The speech thread, queue and priorities, the keyboard cursor, Ctrl+R and S, and the automatic keeping of distance, a setting the owner wanted, off by default.
+- The cues for enemies, corpses and loot, as the base for one-ear cues. The spoken route, on request only.
+- The hook for sliding along walls with the stick, until a session with a controller can judge it.
+
+**Merged, so that each has one owner:**
+
+- Four walkers into one, for walks, fights and W. S keeps its own, since it follows a line and not a thing.
+- Two clocks for "the cast is over", two waiting orders, two readings of the character's body, and what became of a Teleport into `act_watch`.
+- Thirteen guards against saying a thing twice into one that knows panel, widget and row. Four describers of a control into one. Titles and questions into one.
+- The fingerprint checks into `LayoutCheck`, over whole functions. The game session into one owner, and the plugin's lists of services into one table.
+
+**Deleted:** the radar with wall sounds and frontier, the beacon's sound and turn prompts, the footstep filter, the room loops for exploring, dead code
+and probes, the launcher's self-update and upstream's release scripts. `radar_grid` and the collision types stay for the routes.
+
+**New:** what a game patch has switched off is said once at the title, and a key for it answers. An arrow held into a wall says "Blocked" once.
+
+## The order of work
+
+Each step leaves the mod playable and passes every test.
+
+1. The bugs from live play, then a live session.
+2. Untangle, then delete the radar, the beacon, the footsteps and the room loops.
+3. One owner of the game session, then the table of services.
+4. Acting: one body reading, outcomes that outlive a walk, one owner of walking, one walk, reach, one cast clock, one waiting order.
+5. Reading: "off" said aloud, fingerprints, one owner of titles, of places and of describing a control, the game's open panels.
+6. Splitting the large files, dead code, the launcher, and the docs, with `architecture.md` last.
+
+A live session follows 2, 4 and 5. Two things wait for a controller: deleting the reading of focus by geometry, and the stick on stairs.
