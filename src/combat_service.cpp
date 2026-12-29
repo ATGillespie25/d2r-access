@@ -57,6 +57,7 @@ constexpr double MeleeReach = 3;      // a blow lands from this near
 constexpr uint64_t BackMs = 1500;     // how long one fall back may take before the fight goes on
 constexpr double RangedReach = 24;    // a shot or a spell is loosed from this near: see docs/keyboard-actions.md
 constexpr uint64_t ChaseMs = 8000;    // one blow may take this long to be struck, the walk up to it included
+constexpr uint64_t OutcomeMs = 1500;  // no longer than an outcome with a name takes to say
 constexpr uint64_t UnseenMs = 1000;   // a tap or a hold waits this long for a look at the world, and says then that there is none
 
 const D2RL::PluginContext* g_context = nullptr;
@@ -228,11 +229,13 @@ bool Close(const Lifecycle& state, const Scene& scene, const Entity& enemy, doub
 	return step.event != AutoWalk::Event::Blocked;
 }
 
-// The one blow is not to be: it ends here, and why is said.
+// The one blow is not to be: it ends here, and why is said. An order that waited for it begins at once, and its first
+// words are not to cut this off.
 void GiveUpBlow(const char* reason, const std::string& said) {
 	MovementService::End(reason, std::exchange(g_closing, false));
 	g_blow.reset();
-	ScreenReader::Speak(said, true);
+	if (KeyboardService::OrderWaits()) ScreenReader::Urge(said, GetTickCount64() + OutcomeMs);
+	else ScreenReader::Speak(said, true);
 }
 
 // The blow on its way: up to the enemy, then struck once, as soon as the character is free to.

@@ -327,7 +327,8 @@ Pressing again:
 The start says the target's name alone; the key already said the verb. Then one outcome: **token, name.**
 Outcomes cut in, but the first words of an attack let the death of the last enemy be heard first. Of a held attack only the first words that answer its press do; the rest waits.
 
-- **Accepted:** "Akara." Silent if named in the last 2 seconds, that is when a key chose it so lately.
+- **Accepted:** "Akara." Silent if named in the last 2 seconds, that is when a key chose it so lately. Said all the same when the order takes the place of a
+  skill key that had yet to cast, so that the player doesn't wait for the cast.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area.
 - **Done:** "Used, Chest." "Picked up, Ist Rune." "450 gold", summed over 2 seconds.
 - **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over

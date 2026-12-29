@@ -171,9 +171,15 @@ void DropOrder(const char* reason) {
 
 // The command to carry out now: one that comes after a tap still to be cast waits for that.
 Command InTurn(Command pressed, bool later, uint64_t now) {
-	const auto turn = g_turn.Look(pressed, {.ms = now, .uncast = SkillKeyService::Pending(), .later = later});
+	const auto tap = SkillKeyService::Pending();
+	const auto turn = g_turn.Look(pressed, {.ms = now, .uncast = tap.any, .walks = tap.walks, .tapped = tap.pressed, .later = later});
 	if (turn.replaced != Command::None) ScreenReader::Withhold(OrderTurn::Name(turn.replaced), "order", "replaced");
-	if (turn.drops) SkillKeyService::Drop("replaced");
+	if (turn.drops) {
+		SkillKeyService::Drop("replaced");
+		// Its walk up too: nobody would end a fight whose key was dropped.
+		if (MovementService::CurrentMode() == Mode::Fight) MovementService::End("an order took its place", true);
+		TargetService::NameNext();
+	}
 	if (pressed != Command::None && g_turn.Waiting() == pressed)
 		AsyncLog::InfoF(g_context, "[keyboard] %s: after the skill key before it", OrderTurn::Name(pressed));
 	return turn.command;
@@ -519,6 +525,7 @@ Lifecycle State() {
 	std::lock_guard lock(g_mutex);
 	return g_state;
 }
+bool OrderWaits() { return g_turn.Waiting() != Command::None; }
 void Post(Command command) { g_requests.Post(command); }
 void Hold(Command command, bool down) {
 	if (!down) g_requests.Up(command);
