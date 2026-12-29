@@ -19,11 +19,16 @@ Unit tested only. The first is best held for 200 ms, and then tapped: a tap that
 
 ## What a game patch has switched off
 
-Unit tested only.
+The clean start is right in the log (2026-12-29): `[features] Every check passed; nothing is off.` The rest is unit tested only.
 
-1. A clean start says nothing after the version, and the log has `[features] Every check passed; nothing is off.`
-2. In a local build change one digit of the hash at 0x880550 in `TooltipChecks` (`src/widget_layout.h`): "Mod: off, reading in menus" at the title, and J
+- In a local build change one digit of the hash at 0x880550 in `TooltipChecks` (`src/widget_layout.h`): "Mod: off, reading in menus" at the title, and J
    on an item in the bag says "unavailable". Then put it back.
+
+## One owner of the game session, 2026-12-29
+
+Unit tested only. In the log: `[services] 48 started or ready to end, 45 in each update.` at the start; `[session] joined`, `player ready`, `act` and `level`
+on joining; one `[session] level 2 from 1` for each change; `resurrected` after a death; `left` on leaving; and the joining again with a higher number.
+Never `[services] ... threw` or `[session] ... failed on`. By ear: enemies and loot fall silent while the inventory is open and come back after it.
 
 ## One owner of walking, 2026-12-29
 

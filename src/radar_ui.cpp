@@ -2,6 +2,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "panel_state.h"
+#include "update_answer.h"
 
 #include <windows.h>
 
@@ -10,6 +11,7 @@
 
 namespace D2RAccess::RadarUi {
 namespace {
+UpdateAnswer g_inPlay;
 constexpr std::string_view MenuSwitcher = "UISwitcher";
 constexpr const char* LoadScreen = "LoadScreenPanel"; // SEEN 2026-12-27: opened and unloaded with each change of area
 // The panels the player works in, by the names the layouts give them. The HUD,
@@ -55,10 +57,15 @@ State Inspect(bool foreground) {
 }
 
 bool InPlay() {
-	DWORD process = 0;
-	GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	return Inspect(process == GetCurrentProcessId()) == State::Playing;
+	return g_inPlay.Get([] {
+		DWORD process = 0;
+		GetWindowThreadProcessId(GetForegroundWindow(), &process);
+		return Inspect(process == GetCurrentProcessId()) == State::Playing;
+	});
 }
+Update::Update() { g_inPlay.Begin(); }
+Update::~Update() { g_inPlay.End(); }
+void AskAgain() { g_inPlay.AskAgain(); }
 
 // Asked of the panel as well: were its closing ever missed, every key would stay dead.
 bool Loading() {

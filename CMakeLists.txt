@@ -127,6 +127,7 @@ add_library(d2r-access SHARED
 	src/pass_through.cpp
 	src/teleport_aim.cpp
 	src/radar_ui.cpp
+	src/game_session.cpp
 	src/radar_config.cpp
 	src/entity_radar.cpp
 	src/entity_radar_service.cpp
@@ -583,7 +584,7 @@ if(BUILD_TESTING)
 	d2r_test(entity-cue-audio-tests tests/entity_cue_audio_tests.cpp src/entity_cue_synth.cpp)
 	target_link_libraries(entity-cue-audio-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME entity-cue-audio COMMAND entity-cue-audio-tests)
-	d2r_test(entity-cue-service-tests tests/entity_cue_service_tests.cpp src/entity_cue_service.cpp src/attack_reach.cpp src/crosshair.cpp src/entity_cues.cpp src/combat_target.cpp src/auto_walk.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp src/tutorial.cpp)
+	d2r_test(entity-cue-service-tests tests/entity_cue_service_tests.cpp src/game_session.cpp src/entity_cue_service.cpp src/attack_reach.cpp src/crosshair.cpp src/entity_cues.cpp src/combat_target.cpp src/auto_walk.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp src/tutorial.cpp)
 	target_link_libraries(entity-cue-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME entity-cue-service COMMAND entity-cue-service-tests)
 	d2r_test(entity-radar-tests tests/entity_radar_tests.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
@@ -606,6 +607,13 @@ if(BUILD_TESTING)
 	d2r_test(radar-ui-tests tests/radar_ui_tests.cpp src/radar_ui.cpp src/panel_state.cpp)
 	target_link_libraries(radar-ui-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME radar-ui COMMAND radar-ui-tests)
+	d2r_test(game-session-tests tests/game_session_tests.cpp src/game_session.cpp)
+	target_link_libraries(game-session-tests PRIVATE D2RLPlugin::D2RLPlugin version)
+	add_test(NAME game-session COMMAND game-session-tests)
+	d2r_test(service-table-tests tests/service_table_tests.cpp)
+	add_test(NAME service-table COMMAND service-table-tests)
+	d2r_test(update-answer-tests tests/update_answer_tests.cpp)
+	add_test(NAME update-answer COMMAND update-answer-tests)
 	d2r_test(native-world-tests tests/native_world_tests.cpp src/native_world.cpp src/native_memory.cpp src/radar_grid.cpp src/radar_config.cpp src/async_log.cpp)
 	target_link_libraries(native-world-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-world COMMAND native-world-tests)
@@ -674,7 +682,7 @@ if(BUILD_TESTING)
 	d2r_test(feature-report-tests tests/feature_report_tests.cpp src/feature_report.cpp src/speech_strings.cpp)
 	target_compile_definitions(feature-report-tests PRIVATE D2R_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
 	add_test(NAME feature-report COMMAND feature-report-tests)
-	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/async_log.cpp src/game_text_reader.cpp src/covered_message.cpp src/dialogue_voice.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
+	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/game_session.cpp src/async_log.cpp src/game_text_reader.cpp src/covered_message.cpp src/dialogue_voice.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
 	target_link_libraries(game-text-reader-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME game-text-reader COMMAND game-text-reader-tests)
 	d2r_test(dialogue-voice-tests tests/dialogue_voice_tests.cpp src/dialogue_voice.cpp src/npc_speech.cpp src/ui_text.cpp src/speech_strings.cpp)
@@ -769,7 +777,7 @@ if(BUILD_TESTING)
 	add_test(NAME skill-hotkey COMMAND skill-hotkey-tests)
 	d2r_test(trade-tests tests/trade_tests.cpp src/trade.cpp src/speech_strings.cpp)
 	add_test(NAME trade COMMAND trade-tests)
-	d2r_test(quest-service-tests tests/quest_service_tests.cpp src/quest_service.cpp src/speech_priority.cpp src/quest_seals.cpp src/quest_progress.cpp src/quest_log.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp)
+	d2r_test(quest-service-tests tests/quest_service_tests.cpp src/game_session.cpp src/quest_service.cpp src/speech_priority.cpp src/quest_seals.cpp src/quest_progress.cpp src/quest_log.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(quest-service-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	# One test per scene, so their real waits overlap. The names match Scenes[] in the source.
 	foreach(scene registration fallback navigation completion journal toggle seals eclipse eclipse-timing leaving)

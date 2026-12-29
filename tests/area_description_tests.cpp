@@ -1,7 +1,7 @@
 #include "area_description.h"
 #include "audio_description.h"
 #include "descriptions.h"
-#include "keyboard_service.h"
+#include "game_session.h"
 #include "native_entities.h"
 #include "quest_service.h"
 #include "screen_reader.h"
@@ -20,7 +20,7 @@ std::string words;
 bool eclipse = false;
 std::vector<std::string> speech;
 }
-namespace D2RAccess::KeyboardService { Play::Lifecycle State() { return game; } }
+namespace D2RAccess::GameSession { Play::Lifecycle Now() { return game; } }
 namespace D2RAccess::Descriptions {
 void NoteLevel(int level) { described.push_back(level); }
 std::string FindArea(int) { return words; }

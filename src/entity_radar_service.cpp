@@ -11,6 +11,7 @@
 #include "radar_ui.h"
 #include "screen_reader.h"
 #include "entity_cue_service.h"
+#include "game_session.h"
 #include "speech_strings.h"
 #include "tutorial.h"
 
@@ -18,22 +19,16 @@
 #include <atomic>
 #include <charconv>
 #include <cmath>
-#include <mutex>
 #include <string>
 #include <initializer_list>
 #include <string_view>
 
 namespace D2RAccess::EntityRadarService {
 namespace {
-using Kind = D2RL::Lifecycle::GameplayEventKind;
 enum class Command { None, NpcOn, NpcOff, NpcToggle, NpcStatus, NpcRange };
-struct Lifecycle { bool ready = false; uint32_t player = 0; uint64_t session = 0; int level = 0, revision = 0; };
-std::mutex g_mutex;
-Lifecycle g_state;
+using Play::Lifecycle;
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
 const D2RL::InputService* g_input = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<Command> g_command{Command::None};
 std::atomic<double> g_requestedRange{0};
@@ -43,7 +38,7 @@ NpcProximity::Tracker g_npcTracker;
 TargetSight::Settings g_sightSettings;
 // Naming whoever comes near is off: the jump to townsfolk says it when it is wanted.
 bool g_supported = false, g_units = false, g_npcEnabled = false;
-int g_revision = 0;
+int g_turns = 0;
 uint64_t g_npcNextPoll = 0;
 // One world + unit read serves every label asked about in the same handful of
 // frames. The player moves at most about one subtile in that window, which no
@@ -51,23 +46,13 @@ uint64_t g_npcNextPoll = 0;
 constexpr uint64_t SightCacheMs = 120;
 struct SightCache {
 	uint64_t taken = 0;
-	int revision = -1;
+	int turns = -1;
 	bool valid = false;
 	Radar::World world;
 	std::vector<EntityRadar::Entity> entities;
 };
 SightCache g_sight;
 
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
-	std::lock_guard lock(g_mutex);
-	g_state.session = event->sessionGeneration;
-	if (event->kind == Kind::GameJoined || event->kind == Kind::GameLeft) { g_state.ready = false; g_state.level = 0; }
-	else if (event->kind == Kind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; g_state.level = 0; }
-	else if (event->kind == Kind::ActChanged) g_state.level = 0;
-	else if (event->kind == Kind::LevelChanged) g_state.level = event->currentValue;
-	++g_state.revision;
-}
 struct Word { std::string_view text; Command command; };
 // A bare word, or "range <subtiles>".
 auto Console(const D2RL::ConsoleCommandContext* command, std::initializer_list<Word> words, Command range) noexcept -> D2RL::ConsoleCommandResult {
@@ -134,8 +119,7 @@ TargetSight::Sight LabelSight(std::string_view label) { return LabelTarget(label
 
 std::string NearestNpc() {
 	if (!g_units) return {};
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_state; }
+	const Lifecycle state = GameSession::Now();
 	Radar::World world;
 	std::vector<EntityRadar::Entity> entities;
 	if (!state.ready || !NativeWorld::Read(state.player, state.session, state.level, world)
@@ -155,9 +139,9 @@ bool RefreshSight(const Lifecycle& state) {
 	const auto now = GetTickCount64();
 	// A failed read is cached like a good one: without that, `valid` being false
 	// bypassed the interval and every UI poll re-copied the collision rooms.
-	if (state.revision != g_sight.revision || now - g_sight.taken >= SightCacheMs) {
+	if (state.Turns() != g_sight.turns || now - g_sight.taken >= SightCacheMs) {
 		g_sight.taken = now;
-		g_sight.revision = state.revision;
+		g_sight.turns = state.Turns();
 		g_sight.entities.clear();
 		g_sight.valid = NativeWorld::Read(state.player, state.session, state.level, g_sight.world)
 			&& NativeEntities::Read(state.player, state.session, g_sight.entities);
@@ -167,8 +151,7 @@ bool RefreshSight(const Lifecycle& state) {
 }
 
 std::optional<SummonTarget::Target> AimedSummon() {
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_state; }
+	const Lifecycle state = GameSession::Now();
 	if (!g_units || !state.ready) return std::nullopt;
 	auto target = SummonTarget::Read(state.player);
 	if (!target || !Playing(state)) return std::nullopt;
@@ -179,8 +162,7 @@ std::optional<SummonTarget::Target> AimedSummon() {
 
 TargetSight::Bearer LabelTarget(std::string_view label) {
 	if (!g_sightSettings.enabled || !g_units || label.empty()) return {};
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_state; }
+	const Lifecycle state = GameSession::Now();
 	if (!state.ready || !RefreshSight(state)) return {};
 	std::optional<TargetSight::Aim> aim;
 	if (const auto hovered = NativeHover::Read()) aim = TargetSight::Aim{static_cast<uint8_t>(hovered->type), hovered->id};
@@ -201,14 +183,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_sightSettings.enabled = target.lineOfSight.value_or(g_sightSettings.enabled);
 	g_sightSettings.reach = target.reach.value_or(g_sightSettings.reach);
 	AsyncLog::InfoF(context, "[target] lineOfSight=%u reach=%.1f", g_sightSettings.enabled, g_sightSettings.reach);
-	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) return false;
-	for (auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady, Kind::ActChanged, Kind::LevelChanged, Kind::PlayerResurrected}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{.structSize = D2RL::Lifecycle::GameplayEventListenerSize, .kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) != D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
-		g_listeners.push_back(handle);
-	}
+	if (!GameSession::Available()) return false;
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
 		const auto action = Registration(ServiceKeys::NpcToggle, Action, reinterpret_cast<void*>(Command::NpcToggle));
@@ -224,9 +199,8 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const auto command = g_command.exchange(Command::None);
 	const auto now = GetTickCount64();
 	const auto& strings = Strings::Current();
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_state; }
-	if (state.revision != g_revision) { g_revision = state.revision; g_npcTracker.Reset(); }
+	const Lifecycle state = GameSession::Now();
+	if (state.Turns() != g_turns) { g_turns = state.Turns(); g_npcTracker.Reset(); }
 	if (command == Command::NpcOn || command == Command::NpcOff || command == Command::NpcToggle) {
 		g_npcEnabled = command == Command::NpcOn || (command == Command::NpcToggle && !g_npcEnabled);
 		g_npcTracker.Reset();
@@ -245,16 +219,13 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 }
 
 void Unregister() {
-	if (g_lifecycle && g_context)
-		for (auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
 	if (g_input && g_context)
 		for (auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
-	g_listeners.clear(); g_actions.clear();
+	g_actions.clear();
 	g_npcTracker.Reset();
-	{ std::lock_guard lock(g_mutex); g_state = {}; }
-	g_lifecycle = nullptr; g_input = nullptr; g_context = nullptr;
+	g_input = nullptr; g_context = nullptr;
 	g_supported = g_units = g_npcEnabled = false;
-	g_revision = 0; g_command = Command::None; g_npcNextPoll = 0;
+	g_turns = 0; g_command = Command::None; g_npcNextPoll = 0;
 	g_settings = {}; g_npcSettings = {}; g_sightSettings = {}; g_sight = {};
 }
 
