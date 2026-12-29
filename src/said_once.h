@@ -40,11 +40,16 @@ constexpr bool Covers(std::string_view said, uint64_t at, std::string_view name,
 }
 inline bool Covers(const Answer& last, std::string_view name, uint64_t now) { return Covers(last.text, last.at, name, now); }
 
-// Whether the place the cursor has just been put at was named already. `entering` a menu, the game's own focus was there
-// and its reader answered; where the cursor stays put (`stays`) while an item is laid down, the focus's readout is queued
-// and never an answer (MEASURED 2026-12-27: 100 ms before the cursor was placed again).
-inline bool Named(const Answer& answer, const Answer& readout, std::string_view name, uint64_t now, bool entering, bool stays) {
-	return (entering && Covers(answer, name, now)) || (stays && Covers(readout, name, now));
+// How the cursor came to a place: by a step of the player's, as the menu it is in opened, back to it as what covered it
+// closed, or by staying put while an item was laid down there. The game's focus can be there first in the last three, and
+// its reader has named the place already: the Chronicle's button and the character under the exit question were said twice.
+enum class Arrival : uint8_t { Step, Entered, Returned, Stayed };
+// An item laid down is named by the focus's readout, which is queued and never an answer (MEASURED 2026-12-27: 100 ms
+// before the cursor was placed again).
+inline bool Named(Arrival arrival, const Answer& answer, const Answer& readout, std::string_view name, uint64_t now) {
+	const bool answered = arrival == Arrival::Entered || arrival == Arrival::Returned;
+	const bool readOut = arrival == Arrival::Stayed || arrival == Arrival::Returned;
+	return (answered && Covers(answer, name, now)) || (readOut && Covers(readout, name, now));
 }
 
 // A tooltip without the heading that only repeats the control's name: "Hardcore", then what it means.

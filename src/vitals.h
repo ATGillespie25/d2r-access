@@ -198,6 +198,7 @@ public:
 	struct Warning {
 		int bodyLocation = 0;
 		Wear wear = Wear::Fine;
+		uint32_t classId = 0, quality = 0; // the item's, for naming it
 	};
 	static Wear WearOf(const Item& item);
 	// What the doll shows now: the worn items that are low or broken, the swap set left out.

@@ -209,6 +209,7 @@ add_library(d2r-access SHARED
 	src/screen_reader.cpp
 	src/settings_file.cpp
 	src/speech_strings.cpp
+	src/covered_message.cpp
 	src/tab_highlight.cpp
 	src/ui_message_monitor.cpp
 	src/ui_thread_pump.cpp
@@ -708,7 +709,7 @@ if(BUILD_TESTING)
 	d2r_test(native-ui-tests tests/native_ui_tests.cpp src/native_ui.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/localization.cpp src/quest_log.cpp)
 	target_link_libraries(native-ui-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-ui COMMAND native-ui-tests)
-	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/async_log.cpp src/game_text_reader.cpp src/dialogue_voice.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
+	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/async_log.cpp src/game_text_reader.cpp src/covered_message.cpp src/dialogue_voice.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
 	target_link_libraries(game-text-reader-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME game-text-reader COMMAND game-text-reader-tests)
 	d2r_test(dialogue-voice-tests tests/dialogue_voice_tests.cpp src/dialogue_voice.cpp src/npc_speech.cpp src/ui_text.cpp src/speech_strings.cpp)
@@ -965,6 +966,14 @@ if(BUILD_TESTING)
 	add_test(NAME class-choice COMMAND class-choice-tests)
 	d2r_test(dialog-answer-tests tests/dialog_answer_tests.cpp)
 	add_test(NAME dialog-answer COMMAND dialog-answer-tests)
+	d2r_test(covered-message-tests tests/covered_message_tests.cpp src/covered_message.cpp src/ui_text.cpp src/speech_strings.cpp)
+	add_test(NAME covered-message COMMAND covered-message-tests)
+	d2r_test(tab-highlight-tests tests/tab_highlight_tests.cpp src/tab_highlight.cpp src/ui_text.cpp src/speech_strings.cpp)
+	target_link_libraries(tab-highlight-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME tab-highlight COMMAND tab-highlight-tests)
+	d2r_test(widget-words-tests tests/widget_words_tests.cpp src/widget_words.cpp src/ui_text.cpp src/speech_strings.cpp)
+	target_link_libraries(widget-words-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME widget-words COMMAND widget-words-tests)
 	d2r_test(said-once-tests tests/said_once_tests.cpp)
 	add_test(NAME said-once COMMAND said-once-tests)
 	d2r_test(passing-screen-tests tests/passing_screen_tests.cpp)

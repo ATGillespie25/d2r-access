@@ -162,6 +162,8 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	RefreshAt(now + AfterClickMs);
 }
 
+uint64_t LastClick() { return g_lastClick; }
+
 void ClickWidget(const D2RL::PluginContext* context, uint64_t now, uintptr_t widget, uint64_t selection, const char* what) {
 	const auto rect = NativeSkillNavigation::RectAt(widget, selection);
 	if (!rect) {

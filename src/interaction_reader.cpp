@@ -291,8 +291,9 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		else if ((inventory || button) && !goldAmount && (type.kind != UiText::Kind::StatButton || progression.readout.Empty())) {
 			Append(readout.option, description);
 		}
-		// In the list of skills what the pointer rests on is no news: the cursor names its own place.
-		else if (!focus.panel && !KeyboardService::SkillListOpen()) { readout.context = "World target"; readout.body = GameTextReader::NameSpeaker(description); }
+		// In a menu what the pointer rests on is no news: the cursor names its own place. A skill tree with nothing
+		// in focus after a change of tab was read here from the last line of its tooltip up (2026-12-27).
+		else if (!focus.panel && !KeyboardService::SkillListOpen() && RadarUi::InPlay()) { readout.context = "World target"; readout.body = GameTextReader::NameSpeaker(description); }
 	}
 	if (progression.skill && !renderedDescription && !tableHeadline.empty()) readout.option = tableHeadline;
 	if (!progression.skill) OnDemandReader::OfferSkillLines(0, {});
@@ -543,6 +544,8 @@ bool ItemCells() { return g_itemCells; }
 void SetItemCells(bool enabled) { g_itemCells = enabled; }
 void SetItemLogging(bool enabled) { ItemTooltipReader::SetItemLogging(enabled); }
 bool ItemLogging() { return ItemTooltipReader::ItemLogging(); }
+
+void NameAgain() { g_reader.ForgetFocus(); }
 
 std::string Repeat() {
 	std::string text = HandSpeech() && g_inventory && ItemHandReader::Holding() ? Strings::Current().itemInHand : "";

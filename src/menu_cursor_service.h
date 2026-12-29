@@ -56,6 +56,8 @@ void NameIfSilent(const D2RL::PluginContext* context, uint64_t now);
 // What was said of where the cursor is, again: by the reader that said it, or
 // by the cursor when it named the place itself.
 void SayAgain(const D2RL::PluginContext* context, uint64_t now);
+// The place is named here too unless a reader names it first: for the readers when they are told to say it again.
+void NameAgain(uint64_t now);
 // A tab is named as it opens, and heard out before the cursor names the first place of its page.
 // `readerSays`: a reader says the page shown, so the name is said here only if none has by
 // SilenceMs (the skill tree's branch and its points, InteractionReader).
