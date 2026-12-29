@@ -26,7 +26,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Next, in order
 
-1. **[Architecture rework](docs/architecture-review.md#the-order-of-work)**, begun 2026-12-29: the radar, the beacon, the footstep filter and the room loops are
+1. **[Architecture rework](docs/architecture-review.md#the-order-of-work)**, built 2026-12-29: the radar, the beacon, the footstep filter and the room loops are
    out, and the game session has one owner. F, W and the skill keys share one walk. The large
    files are split. What menus say has one owner. Routes go round whoever stands still. The owner
    gave it a free hand and did not want it to wait for 3.

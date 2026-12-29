@@ -1,7 +1,6 @@
 # Every key, in one place
 
-A new or changed key goes in three places: this file, the README's *Controls at a glance*, and the
-players' guide, [GUIDE.md](../GUIDE.md).
+A new or changed key goes here, and in the players' guide, [GUIDE.md](../GUIDE.md), if it is one of the keys to start with.
 
 In the code the keys of keyboard play are the table in `src/key_bindings.cpp`, with what each does in play and in a
 menu, and the other services' are in `src/service_keys.h`; `key-bindings-tests` fails when two share a key. At the start
@@ -207,7 +206,7 @@ Every switch that has no key of its own is in the Ctrl+S list, since 2026-12-26 
 sounds for items and those for chests, which had Ctrl+H, L and K. The automap's diagnostic watch, once Ctrl+J, is the
 console's `access-automap watch`.
 
-## The game's own keys, from `Gordan.key`
+## The game's own keys, from a character's key file
 
 | key | the game's action | reaches the game? |
 |---|---|---|

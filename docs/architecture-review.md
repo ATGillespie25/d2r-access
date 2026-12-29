@@ -69,7 +69,7 @@ Each step leaves the mod playable and passes every test.
 2. Untangle, then delete the radar, the beacon, the footsteps and the room loops. Done 2026-12-29.
 3. One owner of the game session, then the table of services. Done 2026-12-29.
 4. Done 2026-12-29. Acting: one body reading, outcomes that outlive a walk, one owner of walking, one walk, reach, one cast clock, one waiting order.
-5. Reading: "off" said aloud, fingerprints, one owner of titles, of places and of describing a control, the game's open panels.
-6. Splitting the large files, dead code, the launcher, and the docs, with `architecture.md` last.
+5. Done 2026-12-29. Reading: "off" said aloud, fingerprints, one owner of titles, of places and of describing a control, the game's open panels.
+6. Done 2026-12-29. Splitting the large files, dead code, the launcher, and the docs, with `architecture.md` last.
 
 A live session follows 2, 4 and 5. Two things wait for a controller: deleting the reading of focus by geometry, and the stick on stairs.
