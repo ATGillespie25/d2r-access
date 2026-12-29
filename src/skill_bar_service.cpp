@@ -149,4 +149,12 @@ std::string ButtonOf(std::initializer_list<int> skills) {
 	}
 	return {};
 }
+
+void Unregister() {
+	g_supported = false;
+	g_gate = {};
+	g_binding = false;
+	g_beforeMain.reset();
+	g_beforeLt.reset();
+}
 }

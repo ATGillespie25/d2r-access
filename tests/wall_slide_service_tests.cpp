@@ -1,5 +1,5 @@
 #include "wall_slide_service.h"
-#include "keyboard_service.h"
+#include "game_session.h"
 #include "native_wall_slide.h"
 #include "native_world.h"
 #include "radar_config.h"
@@ -59,7 +59,7 @@ std::optional<bool> ReadEnabled(const D2RL::PluginContext*, std::string_view sec
 	return configured;
 }
 }
-namespace D2RAccess::KeyboardService { Play::Lifecycle State() { return game; } }
+namespace D2RAccess::GameSession { Play::Lifecycle Now() { return game; } }
 namespace D2RAccess::RadarUi { bool InPlay() { return playing; } }
 namespace D2RAccess::NativeWorld {
 bool Initialize(const D2RL::PluginContext*) { return true; }

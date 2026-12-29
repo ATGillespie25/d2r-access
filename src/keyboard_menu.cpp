@@ -4,6 +4,7 @@
 #include "click_words.h"
 #include "dialog_answer.h"
 #include "focus_tracker.h"
+#include "game_session.h"
 #include "input_direction.h"
 #include "keyboard_service.h"
 #include "loader_notifications.h"
@@ -215,7 +216,7 @@ void Tick(const D2RL::PluginContext* context) {
 	MenuKeys::KeepNoticeKeys(menu && !KeyboardService::SettingsOpen() && std::ranges::find(open, LoaderNotifications::Panel) != open.end());
 	if (!menu) {
 		// In a game the other keys are answered with those of play (KeyboardService::WatchKeys).
-		if (Off() && MenuKeys::WentDown(KeyboardService::State().ready) && MenuKeys::Foreground() && !KeyboardService::Playing() && !KeyboardService::SettingsOpen() && !movie
+		if (Off() && MenuKeys::WentDown(GameSession::Now().ready) && MenuKeys::Foreground() && !KeyboardService::Playing() && !KeyboardService::SettingsOpen() && !movie
 			&& PanelState::Active() != ModalReader::TitlePanel) ScreenReader::Speak(Strings::Current().unavailable, true);
 		MenuKeys::KeepNothing();
 		g_box = 0;
@@ -283,7 +284,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();
 	MenuKeys::KeepAnswer(AnswersEnter(inBox, editing));
-	MenuKeys::KeepListKeys(KeyboardService::SettingsOpen() && !KeyboardService::State().ready);
+	MenuKeys::KeepListKeys(KeyboardService::SettingsOpen() && !GameSession::Now().ready);
 	MenuCursorService::RefreshIfDue(context, now);
 	const bool stayed = Menu() == menuBefore && At() == placeBefore;
 

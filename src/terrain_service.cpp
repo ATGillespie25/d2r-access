@@ -9,6 +9,7 @@
 #include "entity_radar.h"
 #include "explored_rooms.h"
 #include "explored_store.h"
+#include "game_session.h"
 #include "input_direction.h"
 #include "item_audio.h"
 #include "known_ground_service.h"
@@ -47,7 +48,7 @@
 
 namespace D2RAccess::TerrainService {
 namespace {
-using Kind = D2RL::Lifecycle::GameplayEventKind;
+using Play::Lifecycle;
 
 // Rooms stream in as the player walks, which is slow: the same cadence the room announcer uses.
 constexpr uint64_t PollMs = 250;
@@ -57,13 +58,9 @@ constexpr size_t LogGrowthPercent = 10;
 // change and shutdown; a crash loses at most this much walking.
 constexpr uint64_t SaveIntervalMs = 30000;
 
-struct Lifecycle { bool ready = false; uint32_t player = 0; uint64_t session = 0; int level = 0; };
 std::mutex g_mutex;
-Lifecycle g_state;
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
 const D2RL::InputService* g_input = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<bool> g_asked{false};
 std::atomic<bool> g_forgetAsked{false};
@@ -168,17 +165,11 @@ void LoadLevel(const D2RL::PluginContext* context, const NativeLevelExits::Layou
 		native.rooms.size(), loaded ? "loaded" : "new", ExploredStore::ArchiveFile(g_directory).filename().string().c_str(),
 		g_explored.Count(native.level), g_explored.VisitedCount(native.level), places.size());
 }
-void __cdecl OnGameplay(const D2RL::PluginContext* context, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
+void OnSession(const D2RL::PluginContext* context, const GameSession::Event& event) {
 	std::lock_guard lock(g_mutex);
 	// A new session is a new map: what was walked in the old one is on disk.
-	const bool newSession = event->sessionGeneration != g_state.session
-		|| event->kind == Kind::GameJoined || event->kind == Kind::GameLeft;
-	g_state.session = event->sessionGeneration;
-	if (event->kind == Kind::GameJoined || event->kind == Kind::GameLeft) { g_state.ready = false; g_state.level = 0; }
-	else if (event->kind == Kind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; g_state.level = 0; }
-	else if (event->kind == Kind::ActChanged) g_state.level = 0;
-	else if (event->kind == Kind::LevelChanged) g_state.level = event->currentValue;
+	const bool newSession = event.now.session != event.before.session
+		|| event.kind == GameSession::Kind::Joined || event.kind == GameSession::Kind::Left;
 	SaveAll(context);
 	g_loadedLevel = 0;
 	g_checkedLevel = 0;
@@ -216,7 +207,7 @@ void CheckBounds(const D2RL::PluginContext* context, const NativeLevelExits::Lay
 // Caller holds g_mutex. The key of the loaded record for `level`, when the
 // player is there and `rooms` are that record's layout.
 const ExploredStore::Key* LoadedKey(int level, const std::vector<NativeRooms::Room>& rooms) {
-	if (level <= 0 || g_loadedLevel != static_cast<uint32_t>(level) || g_state.level != level || rooms.empty()) return nullptr;
+	if (level <= 0 || g_loadedLevel != static_cast<uint32_t>(level) || GameSession::Now().level != level || rooms.empty()) return nullptr;
 	const auto key = g_keys.find(static_cast<uint32_t>(level));
 	if (key == g_keys.end()) return nullptr;
 	std::vector<NativeLevelExits::LevelRoom> layout;
@@ -459,16 +450,7 @@ bool Register(const D2RL::PluginContext* context) {
 		handle = D2RL::Input::InvalidHandle;
 		if (InputActions::Register(g_input, context, &forget, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 	}
-	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) return false;
-	for (auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady, Kind::ActChanged, Kind::LevelChanged}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{
-			.structSize = D2RL::Lifecycle::GameplayEventListenerSize, .kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle)
-			!= D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
-		g_listeners.push_back(handle);
-	}
+	if (!GameSession::Subscribe("terrain", GameSession::Places, OnSession)) return false;
 	AsyncLog::InfoF(context, "[terrain] supported=%u store=%s", g_supported ? 1u : 0u,
 		g_directory.string().c_str());
 	return g_supported;
@@ -485,8 +467,7 @@ void Tick(const D2RL::PluginContext* context, bool) {
 		return;
 	}
 	const uint64_t now = GetTickCount64();
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_state; }
+	const Lifecycle state = GameSession::Now();
 	const bool playing = state.ready && Playing();
 	// An asked-for readout answers even while the UI reader is talking.
 	if (requested && playing) {
@@ -678,8 +659,7 @@ bool Known(int level) {
 }
 
 void Unregister() {
-	if (g_lifecycle) for (auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
-	g_listeners.clear();
+	GameSession::Unsubscribe(OnSession);
 	if (g_input) for (const auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
 	g_actions.clear();
 	{
@@ -695,7 +675,6 @@ void Unregister() {
 	g_places.clear();
 	g_drawable.clear();
 	g_unchartedByForget.clear();
-	g_state = {};
 	g_asked = g_forgetAsked = false;
 	g_forgetLevel = 0;
 	g_supported = false;
@@ -709,7 +688,7 @@ void Unregister() {
 	g_loggedLevel = 0;
 	g_loggedRooms = 0;
 	g_warnedLevel = 0;
-	g_lifecycle = nullptr; g_input = nullptr; g_context = nullptr;
+	g_input = nullptr; g_context = nullptr;
 }
 
 // For the keyboard's settings list (settings_list.h): the switch as it stands,

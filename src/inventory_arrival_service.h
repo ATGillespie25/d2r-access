@@ -9,6 +9,7 @@ namespace D2RL { struct PluginContext; }
 namespace D2RAccess::InventoryArrivalService {
 bool Register(const D2RL::PluginContext* context);
 void Tick(const D2RL::PluginContext* context);
+void Unregister();
 // The player pressed the key that sells, moves or drops this item, so it gets an outcome. Nothing for an item not theirs.
 void Asked(const D2RL::PluginContext* context, uint32_t id);
 // "<item> moved to the personal stash" for an item sent there straight from the backpack.

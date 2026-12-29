@@ -5,6 +5,8 @@ been fixed but never tried in the game is in [live checks](live-checks.md).
 
 ## To fix
 
+- **Enter at the main menu sometimes does nothing** (17:05:45.9 on 2026-12-29, one start in four). When the links arrive before the character list, the
+  cursor stays on "Learn More" though the character was named last. Being fixed on `rework-speech`.
 - INFERRED from the code: changing a waypoint's tab with the arrows may say "II" before "Act 2".
 
 ## Decided by the owner, 2026-12-29

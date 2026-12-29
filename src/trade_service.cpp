@@ -83,4 +83,11 @@ std::string PartnerName() {
 // and the same change the console command makes.
 bool Enabled() { return g_enabled; }
 void SetEnabled(bool enabled) { g_enabled = enabled; }
+
+void Unregister() {
+	g_supported = false; // first: the text readers ask for names until they are gone themselves
+	(void)NativeTrade::TakeCompleted();
+	g_tracker.Reset();
+	g_nextSample = 0;
+}
 }

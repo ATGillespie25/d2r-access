@@ -3,6 +3,7 @@
 #include "service_keys.h"
 #include "async_log.h"
 #include "entity_radar.h"
+#include "game_session.h"
 #include "generated/level_flags.h"
 #include "input_direction.h"
 #include "level_exit_layout.h"
@@ -28,7 +29,7 @@
 
 namespace D2RAccess::RoomService {
 namespace {
-using Kind = D2RL::Lifecycle::GameplayEventKind;
+using Play::Lifecycle;
 
 enum class Command { None, On, Off, Toggle, Status };
 
@@ -39,13 +40,9 @@ constexpr int32_t MazeDrlgType = 1, OutdoorDrlgType = 3;
 // Walking into a room is slow; nothing here needs the 50 ms UI poll.
 constexpr uint64_t PollMs = 250;
 
-struct Lifecycle { bool ready = false; uint32_t player = 0; uint64_t session = 0; int level = 0; };
 std::mutex g_mutex;
-Lifecycle g_state;
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
 const D2RL::InputService* g_input = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<Command> g_command{Command::None};
 // Off unless asked for: the key that describes the room answers all the same.
@@ -60,14 +57,8 @@ uint64_t g_nextPoll = 0;
 
 void Forget() { g_rooms.Forget(); }
 
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
+void OnSession(const D2RL::PluginContext*, const GameSession::Event&) {
 	std::lock_guard lock(g_mutex);
-	g_state.session = event->sessionGeneration;
-	if (event->kind == Kind::GameJoined || event->kind == Kind::GameLeft) { g_state.ready = false; g_state.level = 0; }
-	else if (event->kind == Kind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; g_state.level = 0; }
-	else if (event->kind == Kind::ActChanged) g_state.level = 0;
-	else if (event->kind == Kind::LevelChanged) g_state.level = event->currentValue;
 	Forget();
 }
 const char* Where(Radar::Position player, Radar::Position target) {
@@ -194,16 +185,7 @@ bool Register(const D2RL::PluginContext* context) {
 		D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;
 		if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 	}
-	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) return false;
-	for (auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady, Kind::ActChanged, Kind::LevelChanged}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{
-			.structSize = D2RL::Lifecycle::GameplayEventListenerSize, .kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle)
-			!= D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
-		g_listeners.push_back(handle);
-	}
+	if (!GameSession::Subscribe("rooms", GameSession::Places, OnSession)) return false;
 	AsyncLog::InfoF(context, "[room] supported=%u", g_supported ? 1u : 0u);
 	return g_supported;
 }
@@ -230,8 +212,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		return;
 	}
 	const uint64_t now = GetTickCount64();
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_state; }
+	const Lifecycle state = GameSession::Now();
 	// An asked-for readout answers even while the UI reader is talking; the
 	// automatic one waits, exactly as the entity scan and its proximity poll do.
 	if (asked && state.ready && RadarUi::InPlay()) {
@@ -253,15 +234,13 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 }
 
 void Unregister() {
-	if (g_lifecycle) for (auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
-	g_listeners.clear();
+	GameSession::Unsubscribe(OnSession);
 	if (g_input) for (const auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
 	g_actions.clear();
 	std::lock_guard lock(g_mutex);
 	Forget();
-	g_state = {};
 	g_enabled = false; g_asked = false; g_mapSides = true; g_supported = false; g_nextPoll = 0;
-	g_lifecycle = nullptr; g_input = nullptr; g_context = nullptr;
+	g_input = nullptr; g_context = nullptr;
 }
 
 // For the keyboard's settings list (settings_list.h): the switch as it stands,

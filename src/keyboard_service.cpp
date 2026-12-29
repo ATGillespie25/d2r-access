@@ -7,6 +7,7 @@
 #include "combat_service.h"
 #include "direction_frame.h"
 #include "free_probe.h"
+#include "game_session.h"
 #include "game_text_reader.h"
 #include "ground_items.h"
 #include "hand_notice.h"
@@ -61,18 +62,15 @@
 
 #include <D2RLPlugin/context.h>
 #include <D2RLPlugin/input.h>
-#include <D2RLPlugin/lifecycle_events.h>
 
 #include <windows.h>
 #include <algorithm>
 #include <atomic>
-#include <mutex>
 #include <string_view>
 #include <vector>
 
 namespace D2RAccess::KeyboardService {
 namespace {
-using Kind = D2RL::Lifecycle::GameplayEventKind;
 using NativeActions::Hand;
 using MovementService::Mode;
 using Play::Command;
@@ -81,12 +79,8 @@ using Play::Lifecycle;
 // Policy, not game constants. Distances are collision subtiles.
 constexpr uint64_t SwapAnswerMs = 700; // a swap the game has not made by then was refused
 
-std::mutex g_mutex;
-Lifecycle g_state;
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
 const D2RL::InputService* g_input = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 Play::Requests g_requests;
 // A key that presses a button of the open menu, by the button's name in the layout.
@@ -302,27 +296,7 @@ void WatchKeys(const Lifecycle& state, uint64_t now) {
 	}
 }
 
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
-	std::lock_guard lock(g_mutex);
-	g_state.session = event->sessionGeneration;
-	if (event->kind == Kind::GameJoined || event->kind == Kind::GameLeft) {
-		g_state.ready = false;
-		g_state.level = g_state.cameFrom = 0;
-		g_state.levelChangedMs = 0;
-		WayOut::Forget();
-	}
-	else if (event->kind == Kind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; g_state.level = g_state.cameFrom = 0; }
-	else if (event->kind == Kind::ActChanged) { g_state.level = 0; g_state.levelChangedMs = GetTickCount64(); }
-	else if (event->kind == Kind::LevelChanged) {
-		// The level left is the way back; the first level of a game has none.
-		g_state.cameFrom = event->previousValue > 0 ? event->previousValue : 0;
-		g_state.level = event->currentValue;
-		g_state.levelChangedMs = GetTickCount64();
-	}
-	++g_state.revision;
-}
-
+void OnSession(const D2RL::PluginContext*, const GameSession::Event&) { WayOut::Forget(); }
 }
 
 bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
@@ -356,14 +330,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	if (nativeHooks) (void)NativeListRows::Initialize(context);
 	if (nativeHooks) (void)NativeStashPages::Initialize(context);
 	NativeSkillHotkeys::SetQuickAim(CombatService::AimQuickCast, CombatService::QuickCastOnCorpse);
-	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) { Unregister(); return false; }
-	for (auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady, Kind::ActChanged, Kind::LevelChanged}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{.structSize = D2RL::Lifecycle::GameplayEventListenerSize, .kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) != D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
-		g_listeners.push_back(handle);
-	}
+	if (!GameSession::Subscribe("keyboard", GameSession::Kind::Joined | GameSession::Kind::Left, OnSession)) { Unregister(); return false; }
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
 		size_t registered = 0, offered = 0;
@@ -397,7 +364,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!g_context) return;
 	const uint64_t now = GetTickCount64();
 	InputActions::Tick(context, now);
-	const Lifecycle state = State();
+	const Lifecycle state = GameSession::Now();
 	const bool inPlay = state.ready && RadarUi::InPlay();
 	g_loading = RadarUi::Loading();
 	// What is down as the keys begin to play again was pressed before, and is no press of play.
@@ -533,10 +500,6 @@ bool Playing() { return g_playing.load(); }
 bool OrderWaits() { return g_turn.Waiting() != Command::None; }
 bool SkillListOpen() { return g_skillList.load(); }
 bool SettingsOpen() { return SettingsMenu::IsOpen(); }
-Lifecycle State() {
-	std::lock_guard lock(g_mutex);
-	return g_state;
-}
 void Post(Command command) { g_requests.Post(command); }
 void Hold(Command command, bool down) {
 	if (!down) g_requests.Up(command);
@@ -571,13 +534,10 @@ void Unregister() {
 	g_sort = false;
 	g_fill = false;
 	g_swapAsked = 0;
-	if (g_context && g_lifecycle) for (const auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
+	GameSession::Unsubscribe(OnSession);
 	if (g_context && g_input) for (const auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
-	g_listeners.clear();
 	g_actions.clear();
-	{ std::lock_guard lock(g_mutex); g_state = {}; }
 	g_context = nullptr;
-	g_lifecycle = nullptr;
 	g_input = nullptr;
 	g_requests.Clear();
 	TypingGuard::Reset();

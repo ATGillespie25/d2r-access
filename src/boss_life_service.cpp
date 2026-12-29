@@ -1,6 +1,7 @@
 #include "boss_life_service.h"
 #include "async_log.h"
 #include "boss_life.h"
+#include "game_session.h"
 #include "kill_notice.h"
 #include "native_entities.h"
 #include "native_status.h"
@@ -13,7 +14,6 @@
 #include <windows.h>
 #include <algorithm>
 #include <atomic>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -21,31 +21,17 @@
 
 namespace D2RAccess::BossLifeService {
 namespace {
-using EventKind = D2RL::Lifecycle::GameplayEventKind;
 enum class Command { None, On, Off, Status };
-struct Lifecycle { bool ready = false; uint32_t player = 0; uint64_t session = 0, revision = 0; };
 // A blow lands in a fraction of a second; a step is spoken within one more poll.
 constexpr uint64_t PollMs = 200;
 
-std::mutex g_mutex;
-Lifecycle g_state;
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::atomic<Command> g_command{Command::None};
 BossLife::Tracker g_tracker;
 BossLife::Deaths g_deaths;
 bool g_enabled = true;
-uint64_t g_revision = 0, g_lastPoll = 0;
-
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
-	std::lock_guard lock(g_mutex);
-	g_state.session = event->sessionGeneration;
-	if (event->kind == EventKind::GameJoined || event->kind == EventKind::GameLeft) g_state.ready = false;
-	if (event->kind == EventKind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; }
-	++g_state.revision;
-}
+int g_turns = 0;
+uint64_t g_lastPoll = 0;
 
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
@@ -58,7 +44,7 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 }
 
 // Nothing when the units cannot be read, so a failed read never drops a baseline.
-std::optional<std::vector<BossLife::Reading>> Read(const Lifecycle& state) {
+std::optional<std::vector<BossLife::Reading>> Read(const Play::Lifecycle& state) {
 	std::vector<EntityRadar::Entity> entities;
 	if (!NativeEntities::Read(state.player, state.session, entities)) return std::nullopt;
 	std::vector<BossLife::Reading> readings;
@@ -93,16 +79,7 @@ void Announce(const D2RL::PluginContext* context, const std::vector<BossLife::Al
 bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_context = context;
-	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) { Unregister(); return false; }
-	for (auto kind : {EventKind::GameJoined, EventKind::GameLeft, EventKind::LocalPlayerReady,
-		EventKind::ActChanged, EventKind::LevelChanged, EventKind::PlayerResurrected}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{.structSize = D2RL::Lifecycle::GameplayEventListenerSize,
-			.kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) != D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
-		g_listeners.push_back(handle);
-	}
+	if (!GameSession::Available()) { Unregister(); return false; }
 	g_enabled = RadarConfig::ReadBossLife(context).enabled.value_or(true);
 	(void)context->RegisterConsoleCommand("access-boss-life", Console, "Boss life announcements: on|off|status.");
 	AsyncLog::InfoF(context, "[boss-life] registered enabled=%u", g_enabled);
@@ -113,9 +90,8 @@ void Tick(const D2RL::PluginContext* context) {
 	const auto command = g_command.exchange(Command::None);
 	if (command == Command::On || command == Command::Off) { g_enabled = command == Command::On; g_tracker.Reset(); g_deaths.Reset(); }
 	if (command != Command::None) ScreenReader::Speak(g_enabled ? Strings::Current().bossLifeEnabled : Strings::Current().bossLifeDisabled, true);
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_state; }
-	if (state.revision != g_revision) { g_revision = state.revision; g_tracker.Reset(); g_deaths.Reset(); }
+	const auto state = GameSession::Now();
+	if (state.Turns() != g_turns) { g_turns = state.Turns(); g_tracker.Reset(); g_deaths.Reset(); }
 	// A paused game deals no damage; menus keep the last baseline, so nothing repeats on return.
 	if (!g_enabled || !state.ready || !RadarUi::InPlay()) return;
 	const uint64_t now = GetTickCount64();
@@ -129,15 +105,12 @@ bool Enabled() { return g_enabled; }
 void SetEnabled(bool on) { g_command = on ? Command::On : Command::Off; }
 
 void Unregister() {
-	if (g_lifecycle && g_context) for (auto handle : g_listeners)
-		(void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
-	g_listeners.clear();
 	g_tracker.Reset();
 	g_deaths.Reset();
-	{ std::lock_guard lock(g_mutex); g_state = {}; }
-	g_context = nullptr; g_lifecycle = nullptr;
+	g_context = nullptr;
 	g_command = Command::None;
 	g_enabled = true;
-	g_revision = g_lastPoll = 0;
+	g_turns = 0;
+	g_lastPoll = 0;
 }
 }

@@ -33,13 +33,31 @@ by querying server quest state.
 ## UI updates and workers
 
 `UiThreadPump` queues one callback through `ThreadService::runOnUiThread`, then
-requeues after each root-widget update. `plugin.cpp::OnUiTick` is the authoritative
-service order. Input is sampled first; `KeyboardService` and `KeyboardMenu` post
+requeues after each root-widget update. The services are the rows of one table, `Services` in `plugin.cpp`, and
+everything done with them runs from it (`service_table.h`): the table is the order of an update and names the
+parts in the `[pump]` lines; `StartOrder` beside it is the order of starting, and unloading goes back up it. A new
+service is one row, and its name in `StartOrder` if it has a start or an end. The plugin does not compile when a
+row starts without ending, when a name is missing or given twice, or when an order that others rely on is broken:
+the `static_assert`s below the table give each with its reason. What a service throws as it starts or ends is
+logged or passed over, and the others still start and end.
+
+Input is sampled first; `KeyboardService` and `KeyboardMenu` post
 gestures before menu/text readers consume them. `GameTextReader::Tick` runs before
 the older `FocusTracker` and returns whether it owns UI speech. That ownership
 also defers ambient and quest announcements. Interaction/tooltips are handled
 within the text-reader path. World, quest, catalogue and combat services
 follow in the same update.
+
+`GameSession` (`game_session.h`) is the only listener to the loader's gameplay events and the one owner of who
+the player is, which game and which level. A service asks `GameSession::Now()`, from any thread, or subscribes
+to what it must do at the event itself: silence a sound, save a map, forget what it said. The loader tells of
+events on the UI thread between two updates, so `Now()` cannot change within one. Subscribers are told at once,
+in the order they registered, while every reader already has the new state; one that throws is logged and the
+others are still told. A game left and another entered between two updates reach each subscriber as two games.
+Watch `revision` for another game or level, and `Turns()` where a death starts things afresh too.
+
+`RadarUi::InPlay` is asked of the game once an update (`RadarUi::Update`), and again after the parts that act on
+the game (`Panels` in the table), so that a panel a key has opened is seen by the readers after it in the same update.
 
 `callback_boundary.h` contains C++ exceptions at that SDK `noexcept` callback.
 An allocation failure unwinds the temporary snapshot, cancels keyboard mod
@@ -65,7 +83,8 @@ All static thread owners, and the terrain service's archive-store owner, use
 `ProcessLifetime<T>` (`process_lifetime.h`). Normal service unload still stops
 and joins workers; terrain then resets the owner to release its archive cache.
 The trivially destructible wrapper performs no cleanup under the loader lock
-on forced process exit. Windows reclaims process resources. A normal DLL unload
+on forced process exit. Windows reclaims process resources. A normal DLL unload stops
+the pump, ends every service of the table and stops the log last; it
 still requires `D2RLoaderUnloadPlugin` first; never replace that lifecycle with
 a wait/join in `DllMain`. Local/test `ExploredStore::Store` RAII is unchanged.
 See [stability repair behavior and tests](stability.md).
@@ -264,7 +283,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `typing_guard` | Whether the player is typing in play ([while a text is typed](keyboard-keys.md#while-a-text-is-typed)) |
 | `key_watch`, `missed_press` | The state of each key as the keyboard has it, to find a press the loader swallowed ([why](keyboard-keys.md#a-press-the-loader-swallows)); `missed_press` is pure. Before a game starts it finds the settings list's keys, which the loader doesn't report there |
 | `click_modifiers` | Ctrl, Shift and Alt held for the game until a click is over, though the player let go sooner ([why](keyboard-keys.md#a-short-ctrla)). Pure; `menu_mouse` presses the keys |
-| `keyboard_service` | Carrying out what `Resolve` answers, the tick order of keyboard play, the weapon swap, the game and level the player is in |
+| `keyboard_service` | Carrying out what `Resolve` answers, the tick order of keyboard play, the weapon swap |
 | `current_target`, `target_service` | The one thing chosen, whatever key chose it, and what becomes of it ([the current target](current-target.md)) |
 | `jump` | The jump keys' order: which things a key is for, what was heard, on, back and the ends. Pure |
 | `jump_service` | A jump in the game: gathers the things of one kind, chooses the target and says it. Never moves the character |
