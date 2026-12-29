@@ -244,7 +244,7 @@ void BoundsAndCost() {
 	for (int i=0; i<Iterations; ++i) (void)Navigation::Build(w,20);
 	const auto ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()/Iterations;
 	std::cout << "local navigation build ms=" << ms << '\n';
-	Check(ms < Radar::PollMs, "the local graph experiment fits the existing radar poll budget");
+	Check(ms < 50, "the local graph fits one look at the terrain, every 50 ms");
 }
 }
 int main(int argc, char** argv) {

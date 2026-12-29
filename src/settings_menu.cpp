@@ -3,8 +3,6 @@
 #include "async_log.h"
 #include "audio_description.h"
 #include "auto_detail.h"
-#include "beacon_audio.h"
-#include "beacon_service.h"
 #include "boss_life_service.h"
 #include "character_stats_reader.h"
 #include "charge_chord.h"
@@ -15,8 +13,6 @@
 #include "entity_radar.h"
 #include "entity_radar_service.h"
 #include "focus_tracker.h"
-#include "footstep_service.h"
-#include "footsteps.h"
 #include "game_text_reader.h"
 #include "grid_edge_service.h"
 #include "drops.h"
@@ -37,6 +33,7 @@
 #include "native_entities.h"
 #include "native_pad_approach.h"
 #include "navigation_mode.h"
+#include "navigation_mode_service.h"
 #include "pad_filter.h"
 #include "pad_typing.h"
 #include "percent_steps.h"
@@ -44,8 +41,6 @@
 #include "progress_service.h"
 #include "quest_service.h"
 #include "radar_config.h"
-#include "radar_readout.h"
-#include "radar_service.h"
 #include "room_service.h"
 #include "route_legs.h"
 #include "screen_reader.h"
@@ -67,9 +62,7 @@
 #include "vitals.h"
 #include "vitals_service.h"
 #include "walk_orders.h"
-#include "wall_bump.h"
 #include "wall_slide_service.h"
-#include "wall_tone_service.h"
 #include "weapon_swap_service.h"
 
 #include <D2RLPlugin/context.h>
@@ -139,10 +132,6 @@ std::vector<SettingsList::Entry> Strengths() {
 			[](double scale) { EntityCueAudio::SetStrength(scale, EntityCueAudio::PitchScale()); }),
 		Strength("enemy-pitch-25", &Strings::Table::enemyPitchStrength, EntityCueAudio::PitchScale,
 			[](double scale) { EntityCueAudio::SetStrength(EntityCueAudio::PanScale(), scale); }),
-		Strength("beacon-pan-25", &Strings::Table::beaconPanStrength, BeaconAudio::PanScale,
-			[](double scale) { BeaconAudio::SetStrength(scale, BeaconAudio::PitchScale()); }),
-		Strength("beacon-pitch-25", &Strings::Table::beaconPitchStrength, BeaconAudio::PitchScale,
-			[](double scale) { BeaconAudio::SetStrength(BeaconAudio::PanScale(), scale); }),
 		// "-half": 100 became half the old spread, so an old step is not read as one of these.
 		Strength("item-pan-half-25", &Strings::Table::itemPanStrength, ItemAudio::PanScale, ItemAudio::SetPanScale),
 	};
@@ -249,40 +238,6 @@ SettingsList::Entry LoopSpeed(const char* key, LoopPace::Group group) {
 	return entry;
 }
 
-// How often the radar's wall ahead repeats while the player heads into it (a tester, 2026-10-15).
-SettingsList::Entry RadarWallRepeat() {
-	SettingsList::Entry entry;
-	entry.key = "radar-wall-repeat";
-	entry.levels = static_cast<int>(std::size(Radar::WallRepeatMs));
-	entry.level = RadarService::WallRepeatLevel;
-	entry.setLevel = RadarService::SetWallRepeatLevel;
-	entry.sayLevel = [](int level) {
-		const auto ms = Radar::WallRepeatMs[static_cast<size_t>(level)];
-		if (!ms) return std::string(Strings::Current().radarWallOnce);
-		char phrase[160]{};
-		std::snprintf(phrase, sizeof(phrase), Strings::Current().radarWallEvery, static_cast<int>(ms));
-		return std::string(phrase);
-	};
-	return entry;
-}
-
-// How often the wall thud repeats while the stick pushes on (a tester, 2026-10-15).
-SettingsList::Entry WallBumpLoop() {
-	SettingsList::Entry entry;
-	entry.key = "wall-bump-repeat";
-	entry.levels = static_cast<int>(std::size(WallBump::LoopMs));
-	entry.level = RadarService::BumpLoopLevel;
-	entry.setLevel = RadarService::SetBumpLoopLevel;
-	entry.sayLevel = [](int level) {
-		const auto ms = WallBump::LoopMs[static_cast<size_t>(level)];
-		if (!ms) return std::string(Strings::Current().wallBumpOnce);
-		char phrase[160]{};
-		std::snprintf(phrase, sizeof(phrase), Strings::Current().wallBumpEvery, static_cast<int>(ms));
-		return std::string(phrase);
-	};
-	return entry;
-}
-
 // The share of life under which the heartbeat sounds (a tester, 2026-10-15).
 SettingsList::Entry LowLifeThreshold() {
 	SettingsList::Entry entry;
@@ -307,20 +262,6 @@ SettingsList::Entry DropSoundSpeed() {
 	entry.sayLevel = [](int level) {
 		char phrase[160]{};
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().dropSoundSpeed, ItemAudio::DropSpeedPercents[static_cast<size_t>(level)]);
-		return std::string(phrase);
-	};
-	return entry;
-}
-
-SettingsList::Entry FootstepVolume() {
-	SettingsList::Entry entry;
-	entry.key = "footstep-volume";
-	entry.levels = static_cast<int>(Footsteps::VolumePercents.size());
-	entry.level = FootstepService::VolumeLevel;
-	entry.setLevel = FootstepService::SetVolumeLevel;
-	entry.sayLevel = [](int level) {
-		char phrase[160]{};
-		std::snprintf(phrase, sizeof(phrase), Strings::Current().footstepVolume, Footsteps::VolumePercents[static_cast<size_t>(level)]);
 		return std::string(phrase);
 	};
 	return entry;
@@ -408,13 +349,13 @@ std::vector<SettingsList::Group> SettingGroups() {
 	const auto setCue = [](Cue which) { return [which](bool on) { EntityCueService::SetEnabled(which, on); }; };
 	const auto item = [](Item which) { return [which] { return GroundItemService::Enabled(which); }; };
 	const auto setItem = [](Item which) { return [which](bool on) { GroundItemService::SetEnabled(which, on); }; };
-	auto strengths = Strengths(); // enemy pan, enemy pitch, beacon pan, beacon pitch, item pan
+	auto strengths = Strengths(); // enemy pan, enemy pitch, item pan
 	std::vector<SettingsList::Group> groups;
 	groups.push_back({GroupName(G::Sounds), {
 		{ModSounds::Enabled, ModSounds::SetEnabled, phrase(&T::modSoundsOn, &T::modSoundsOff), false, "mod-sounds"},
 		{item(Item::Sounds), setItem(Item::Sounds), [](bool on) { return std::string(GroundItemText::SoundEnabled(on)); }, true, "item-sounds"},
 		ItemSoundSet(),
-		std::move(strengths[4]),
+		std::move(strengths[2]),
 		{GroundItems::PotionsLast, GroundItems::SetPotionsLast, phrase(&T::potionsLastOn, &T::potionsLastOff), false, "potions-last"},
 		{GroundItemService::ShrineSounds, GroundItemService::SetShrineSounds, phrase(&T::shrineSoundsOn, &T::shrineSoundsOff), false, "shrine-sounds"},
 		{item(Item::Quests), setItem(Item::Quests), [](bool on) { return std::string(GroundItemText::QuestSoundEnabled(on)); }, true, "quest-sounds"},
@@ -429,12 +370,9 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{GroundItemService::StepClicks, GroundItemService::SetStepClicks, phrase(&T::stepClicksOn, &T::stepClicksOff), false, "step-clicks"},
 		StepClickInterval(),
 		{GroundItemService::StepBeep, GroundItemService::SetStepBeep, phrase(&T::stepBeepOn, &T::stepBeepOff), false, "step-beep"},
-		{TerrainService::RoomSounds, TerrainService::SetRoomSounds, phrase(&T::explorationSoundsOn, &T::explorationSoundsOff), false, "exploration-sounds"},
-		{[] { return FootstepService::Enabled(); }, [](bool on) { FootstepService::SetEnabled(on); }, phrase(&T::footstepsEnabled, &T::footstepsDisabled), true, "footsteps"},
 	}});
 	using F = SoundVolume::Family;
 	groups.push_back({GroupName(G::Volumes), {
-		Volume("radar-volume", &T::radarVolume, F::Radar),
 		Volume("enemy-volume", &T::enemyVolume, F::Enemies),
 		Volume("ordinary-enemy-volume", &T::ordinaryEnemyVolume, F::OrdinaryEnemies),
 		Volume("elite-enemy-volume", &T::eliteEnemyVolume, F::EliteEnemies),
@@ -444,11 +382,9 @@ std::vector<SettingsList::Group> SettingGroups() {
 		Volume("item-volume", &T::itemVolume, F::Items),
 		Volume("door-volume", &T::doorVolume, F::Doors),
 		Volume("doorway-volume", &T::doorwayVolume, F::Doorways),
-		Volume("guidance-volume", &T::guidanceVolume, F::Guidance),
 		Volume("low-life-volume", &T::lowLifeVolume, F::LowLife),
 		Volume("charge-chord-volume", &T::chargeChordVolume, F::Charges),
 		Volume("step-volume", &T::stepVolume, F::Steps),
-		FootstepVolume(),
 	}});
 	// Every pulsing loop's pace in one place, next to the volumes (the user, 2026-10-16).
 	using P = LoopPace::Group;
@@ -458,11 +394,8 @@ std::vector<SettingsList::Group> SettingGroups() {
 		LoopSpeed("container-loop-speed", P::Containers),
 		LoopSpeed("shrine-loop-speed", P::Shrines),
 		LoopSpeed("quest-loop-speed", P::Quest),
-		LoopSpeed("room-loop-speed", P::Rooms),
 		LoopSpeed("epoch-loop-speed", P::Epoch),
 		DropSoundSpeed(),
-		RadarWallRepeat(),
-		WallBumpLoop(),
 		CorpseRepeat(),
 	}});
 	groups.push_back({GroupName(G::Enemies), {
@@ -485,33 +418,15 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{EntityCueService::OwnCorpseCue, EntityCueService::SetOwnCorpseCue, phrase(&T::ownCorpseCueOn, &T::ownCorpseCueOff), false, "own-corpse-cue"},
 	}});
 	groups.push_back({GroupName(G::Navigation), {
-		{[] { return RadarService::Enabled(); }, [](bool on) { RadarService::SetEnabled(on); }, phrase(&T::radarEnabled, &T::radarDisabled), true, "radar"},
 		DirectionStyle(),
-		{BeaconService::FollowsScan, BeaconService::SetFollowsScan, phrase(&T::beaconFollowScanOn, &T::beaconFollowScanOff), false, "beacon-follow-scan"},
 		{GroundItemService::DistanceSteps, GroundItemService::SetDistanceSteps, phrase(&T::distanceStepsOn, &T::distanceStepsOff), false, "distance-steps"},
 		{EntityRadar::Yards, EntityRadar::SetYards, phrase(&T::distanceYardsOn, &T::distanceYardsOff), false, "distance-yards"},
 		{WalkOrders::Runs, WalkOrders::SetRuns, phrase(&T::gaitRunning, &T::gaitWalking), false, "run"},
 		{KnownGroundService::WalksUnseen, KnownGroundService::SetWalksUnseen, phrase(&T::walkUnseenOn, &T::walkUnseenOff), false, "walk-unseen"},
 		{MovementService::RetreatWay, MovementService::SetRetreatWay, phrase(&T::retreatWayOn, &T::retreatWayOff), false, "retreat-direction"},
-		{RadarService::Diagonal, RadarService::SetDiagonal, [](bool diagonal) {
-			return RadarReadout::RaysPhrase(diagonal ? Radar::Frame::Diagonal : Radar::Frame::Cardinal, Strings::Current()); }, true, "radar-diagonal"},
-		{RadarService::BumpEnabled, RadarService::SetBumpEnabled, phrase(&T::wallBumpEnabled, &T::wallBumpDisabled), false, "wall-bump"},
-		{RadarService::SmallObstaclesEnabled, RadarService::SetSmallObstaclesEnabled, phrase(&T::smallObstaclesEnabled, &T::smallObstaclesDisabled), false, "small-obstacles"},
-		{WallTones::Enabled, WallTones::SetEnabled, phrase(&T::wallTonesOn, &T::wallTonesOff), false, "wall-tones"},
 		{[] { return WallSlideService::Enabled(); }, [](bool on) { WallSlideService::SetEnabled(on); }, phrase(&T::movementEnabled, &T::movementDisabled), true, "wall-slide"},
 		{WallSlideService::NarrowSlide, WallSlideService::SetNarrowSlide, phrase(&T::narrowSlideOn, &T::narrowSlideOff), false, "narrow-slide"},
-		{BeaconService::Sounds, BeaconService::SetSounds, phrase(&T::beaconSoundsOn, &T::beaconSoundsOff), true, "beacon-sounds"},
-		{BeaconService::RoutePrompts, BeaconService::SetRoutePrompts, phrase(&T::routePromptsOn, &T::routePromptsOff), false, "route-prompts"},
-		{BeaconService::RouteTotal, BeaconService::SetRouteTotal, phrase(&T::routeTotalOn, &T::routeTotalOff), false, "route-total"},
-		{BeaconService::RouteLegsSaid, BeaconService::SetRouteLegsSaid, phrase(&T::routeLegsOn, &T::routeLegsOff), false, "route-legs"},
-		{BeaconService::RouteLongLegs, BeaconService::SetRouteLongLegs, [](bool on) {
-			char said[160]{};
-			std::snprintf(said, sizeof(said), on ? Strings::Current().routeLongLegsOn : Strings::Current().routeLongLegsOff,
-				static_cast<int>(RouteLegs::MinLegUnits));
-			return std::string(said); }, false, "route-long-legs"},
-		std::move(strengths[2]),
-		std::move(strengths[3]),
-		{NavigationMode::FullAssistance, BeaconService::SetFullAssistance, phrase(&T::navigationFullAssistance, &T::navigationExploration), true, "full-assistance"},
+		{NavigationMode::FullAssistance, NavigationModeService::Set, phrase(&T::navigationFullAssistance, &T::navigationExploration), true, "full-assistance"},
 		{[] { return RoomService::Enabled(); }, [](bool on) { RoomService::SetEnabled(on); }, phrase(&T::roomsEnabled, &T::roomsDisabled), true, "rooms"},
 		{RoomService::MapSides, RoomService::SetMapSides, phrase(&T::mapSidesOn, &T::mapSidesOff), false, "passage-map-sides"},
 		{PlaceService::Enabled, PlaceService::SetEnabled, phrase(&T::placesEnabled, &T::placesDisabled), true, "places"},
@@ -607,7 +522,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 	}});
 	groups.push_back({GroupName(G::Controller), {
 		{PadFilter::KeepBack, PadFilter::SetKeepBack, phrase(&T::backToModOn, &T::backToModOff), false, "pad-back-to-mod"},
-		{InputDirection::RouteOnA, InputDirection::SetRouteOnA, phrase(&T::routeOnAOn, &T::routeOnAOff), false, "pad-route-on-a"},
 		{PadTyping::Enabled, PadTyping::SetEnabled, phrase(&T::padTypingOn, &T::padTypingOff), false, "pad-typing"},
 		{PadTyping::Qwerty, PadTyping::SetQwerty, phrase(&T::padQwertyOn, &T::padQwertyOff), false, "pad-typing-qwerty"},
 		{NativePadApproach::Enabled, NativePadApproach::SetEnabled, phrase(&T::padApproachOn, &T::padApproachOff), false, "pad-approach"},
@@ -648,7 +562,7 @@ SettingsList::Menu BuildSettings() {
 // ---- the switches kept between sessions ----
 
 // The saved switches are put back at start one at a time, each once the one
-// before has taken: two of the radar's share one command. What each says as
+// before has taken: some share one command. What each says as
 // it is put back is not spoken. After that a change of any switch, from the
 // list or from its own key, is written within a second; a switch never
 // changed keeps what the file has, even one that did not take this session.
@@ -668,7 +582,6 @@ bool g_settingsLoaded = false;
 // their levels then, so a file saved before keeps each value it had.
 constexpr std::array OldVolumePercents{0, 25, 50, 75, 100, 125, 150, 200};
 constexpr std::array OldDropSpeedPercents{50, 75, 100, 150, 200, 300};
-constexpr std::array OldFootstepPercents{25, 50, 75, 100, 150, 200, 300};
 constexpr const char* QuarterStepsKey = "quarter-steps";
 
 template<size_t Old, size_t New>
@@ -681,10 +594,9 @@ void ToQuarters(const char* key, const std::array<int, Old>& old, const std::arr
 
 void SavedToQuarters() {
 	if (g_saved.contains(QuarterStepsKey)) return;
-	for (const char* key : {"radar-volume", "enemy-volume", "item-volume", "guidance-volume"})
+	for (const char* key : {"enemy-volume", "item-volume"})
 		ToQuarters(key, OldVolumePercents, SoundVolume::Percents);
 	ToQuarters("drop-sound-speed", OldDropSpeedPercents, ItemAudio::DropSpeedPercents);
-	ToQuarters("footstep-volume", OldFootstepPercents, Footsteps::VolumePercents);
 	g_saved[QuarterStepsKey] = 1;
 }
 

@@ -35,6 +35,12 @@ constexpr bool Leads(std::string_view words, std::string_view name) {
 	}
 	return at == words.size() || Ends.find(words[at]) != std::string_view::npos;
 }
+// Whether `words` end with `name` as a part of its own: "Akara. talk" says "talk".
+constexpr bool Closes(std::string_view words, std::string_view name) {
+	if (name.empty() || words.size() <= name.size() || !words.ends_with(name)) return false;
+	const std::string_view before = words.substr(0, words.size() - name.size());
+	return before.ends_with(". ") || before.ends_with('\n');
+}
 constexpr bool Covers(std::string_view said, uint64_t at, std::string_view name, uint64_t now) {
 	return at && now - at <= WindowMs && Leads(said, name);
 }
@@ -49,7 +55,9 @@ enum class Arrival : uint8_t { Step, Entered, Returned, Stayed };
 inline bool Named(Arrival arrival, const Answer& answer, const Answer& readout, std::string_view name, uint64_t now) {
 	const bool answered = arrival == Arrival::Entered || arrival == Arrival::Returned;
 	const bool readOut = arrival == Arrival::Stayed || arrival == Arrival::Returned;
-	return (answered && Covers(answer, name, now)) || (readOut && Covers(readout, name, now));
+	// A menu that opens has its title and first choice said as one phrase.
+	const bool closed = arrival == Arrival::Entered && answer.at && now - answer.at <= WindowMs && Closes(answer.text, name);
+	return closed || (answered && Covers(answer, name, now)) || (readOut && Covers(readout, name, now));
 }
 
 // A tooltip without the heading that only repeats the control's name: "Hardcore", then what it means.

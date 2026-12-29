@@ -77,7 +77,7 @@ public:
 	bool NoteDoor(Position at, int reach);
 	// Grows the map to rooms added to the level's list since Begin, keeping every
 	// cell already learnt: no way crosses ground outside the bounds, not even as
-	// a guess (docs/beacon.md, 2026-10-20). True when it grew.
+	// a guess (docs/room-routing.md#a-room-built-after-the-map-began, 2026-10-20). True when it grew.
 	bool Extend(const std::vector<NativeRooms::Room>& rooms);
 	// A copy to plan on while this map goes on learning, with only the ground
 	// inside `rooms` known when given: the rest of the level is ground not seen

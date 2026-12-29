@@ -24,7 +24,7 @@ void SetDropSpeedLevel(int level);
 double PanScale();
 void SetPanScale(double scale);
 constexpr bool IsOneShot(GroundItems::Sound sound) {
-	return sound == GroundItems::Sound::InsideUnexploredRoom || sound == GroundItems::Sound::Discovered
+	return sound == GroundItems::Sound::Discovered
 		|| sound == GroundItems::Sound::Step || sound == GroundItems::Sound::StepClick || sound == GroundItems::Sound::TutorialMessage
 		|| sound == GroundItems::Sound::TutorialStepDone;
 }
@@ -34,9 +34,7 @@ constexpr bool SameSource(const GroundItems::Voice& a, const GroundItems::Voice&
 bool Start(const D2RL::PluginContext* context);
 void Update(std::vector<GroundItems::Voice> voices);
 void Silence();
-void UpdateExploration(std::vector<GroundItems::Voice> voices);
-void PlayExplorationArrival(GroundItems::Voice voice);
-// One centered cue for a find the radar has just announced; its own voice, apart from exploration.
+// One centered cue for a find the mod has just announced; on its own voice.
 void PlayDiscovery();
 // One sound of the units walked (Step or StepClick), on its own voice at its own volume (SoundVolume::Family::Steps).
 void PlayStep(GroundItems::Sound sound);
@@ -45,7 +43,6 @@ void PlayTutorialMessage();
 void PlayTutorialStep();
 // One sound, centred and played once, for the sound glossary.
 void Preview(GroundItems::Sound sound);
-void SilenceExploration();
 void Stop();
 bool Available();
 }

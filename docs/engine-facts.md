@@ -152,7 +152,7 @@ This table gives the text and value fields that vary by widget class.
 
 ## Coordinates, collision and movement
 
-Full evidence is in [sonar radar](sonar-radar.md) and [collision semantics](collision-semantics.md); offsets are in `src/native_world.cpp`.
+Full evidence is in [collision semantics](collision-semantics.md#the-player-and-the-rooms); offsets are in `src/native_world.cpp`.
 
 - One tile is 5x5 subtiles, and units and collision use subtiles. All levels of an act share one coordinate frame ([detours](detours.md)). A yard in skill text is 1.5 subtiles ([attack reach](attack-reach.md#yards)).
 - The view is rotated 45 degrees. On screen, up is world (-X,-Y), left is (-X,+Y), right is (+X,-Y) and down is (+X,+Y).
@@ -191,7 +191,7 @@ Full evidence is in [sonar radar](sonar-radar.md) and [collision semantics](coll
 Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layout.h`, `src/level_exit_layout.h` and `src/preset_map_layout.h`.
 
 - There are two kinds of room. The logical room (`RoomEx`) exists for the whole level once it is generated: first at `Level+0x10`, next at `+0x48`, tile rectangle at `+0x60` to `+0x6C`, level at `+0x90`. The active room, with units and collision, hangs off `+0x58` only while the player is near.
-- So the level's shape, its exits and its room graph are known on arrival, even though walls and units aren't. [Distant exits](distant-exits.md) uses this. The list doesn't grow while you explore ([beacon](beacon.md)).
+- So the level's shape, its exits and its room graph are known on arrival, even though walls and units aren't. [Distant exits](distant-exits.md) uses this. The list doesn't grow while you explore ([room routing](room-routing.md#a-room-built-after-the-map-began)).
 - Outdoor and other fixed levels get their position when the act is created, most dungeons on demand. Rooms come only when a level is first entered.
 - Outdoor borders have no exit unit; they are inferred from rooms that touch. Stairs and caves do have one.
 - Rooms next door can belong to another level. Filter by level before listing anything.
@@ -226,7 +226,8 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 - `registry_get` returns only what something has already acquired. To probe for a backend, use `registry_acquire` ([Proton](proton.md)).
 - Not every backend can say when it has finished speaking (`src/screen_reader.h`).
 - An audio device can stop returning buffers without an error. Time out and reopen it (`src/wave_out.h`).
-- Footsteps come from `0x7D9390`, called by `0x7D9800`. They already play at the engine's maximum of 255, so a volume above 100 percent means playing the sound again ([footsteps](footsteps.md)).
+- Footsteps (3.3.93787, static analysis; the mod no longer hooks them, [history](history/footsteps.md)): the animation sound-event dispatcher `0x7D9800` calls `0x7D9390` with the entity id on event value 1, and takes a null sound handle. The entity resolver is `0x769B50`. Player animation mode is Unit+0xC (walk 2, run 3, town walk 6), the path Unit+0x38, the 16.16 position Path+0.
+- A sound instance keeps its volume, 0-255, at +0x24 (`GetSoundVolume` `0x19E9D0`, `SetSoundVolume` `0x19F900`); the game's sliders multiply later. The floor footstep is already at 255 (seen live), so it can only be made louder by playing it again.
 
 ## Multiplayer
 

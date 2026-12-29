@@ -16,10 +16,6 @@ namespace D2RAccess::TerrainService {
 bool Register(const D2RL::PluginContext* context);
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech);
 void Unregister();
-// Stamps the radar's world with what the memory knows: the rooms stood in,
-// the exits into levels never seen, the frontier of open ground by the rays
-// of the radar's frame.
-void Qualify(Radar::World& world, Radar::Frame frame);
 // True when the player has stood in the room whose rect origin is given, in
 // tiles, on this level. The room announcer tags its ways out with it.
 bool Visited(int level, int tileX, int tileY);
@@ -50,8 +46,6 @@ OwnGround OwnExploredRooms(int level, const std::vector<NativeRooms::Room>& room
 std::vector<NativeRooms::Room> ExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player);
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
 // and the same change the console command makes.
-bool RoomSounds();
-void SetRoomSounds(bool enabled);
 bool PlaceAlerts();
 void SetPlaceAlerts(bool enabled);
 }

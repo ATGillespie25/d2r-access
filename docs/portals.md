@@ -66,7 +66,7 @@ At the tester's request the scanner now names an owned portal by its owner alone
 portal": where it leads is read off the portal itself on reaching it (the game's own label, through
 the target reader). A portal with no owner (Andariel's, a Portal shrine's, the red ones) keeps its
 destination as its name. `EntityRadar::Recreated` takes another portal of the same owner for the
-same one, so the registry's entry and the beacon's lock move to the new unit as soon as the client
+same one, so the registry's entry and the current target move to the new unit as soon as the client
 loads it. Not changed: whether the client can know of the new portal before loading it.
 
 ## A portal stays where it stands; Tyrael's portal is a portal (2026-10-27)

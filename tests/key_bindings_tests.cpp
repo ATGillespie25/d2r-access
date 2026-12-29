@@ -123,7 +123,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 73 + 22, "every key registered today is in the tables");
+	Check(all.size() == 73 + 18, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.
@@ -291,6 +291,14 @@ void WhileAnAreaLoads() {
 	Check(!Plays(loading), "the loading screen is no play");
 	for (const Row& row : Rows()) {
 		const std::string id = row.key.id;
+		if (row.where == Where::Screens) {
+			const Verdict pressed = Press(row, loading);
+			Check(pressed.kept && pressed.command == Command::None && pressed.menu == Menu::None, id + " opens no screen under the loading screen");
+			Check(OutOfPlay(row, loading) == Unplayed::Loading && OutOfPlay(row, {.loading = true, .menu = true}) == Unplayed::Loading,
+				id + " is said to be unavailable, on the screen that opens a game too");
+			Check(OutOfPlay(row, InMenu) == Unplayed::Nothing, id + " is at home in a menu");
+			continue;
+		}
 		if (row.where != Where::Play || row.command == Command::None) {
 			Check(OutOfPlay(row, loading) == Unplayed::Nothing, id + " has its meaning there too, or none in play");
 			continue;

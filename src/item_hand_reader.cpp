@@ -152,8 +152,8 @@ std::string SettledNotice(const D2RL::PluginContext* context, NativeUi::Focus fo
 	AsyncLog::InfoF(context, "[item] id=%u left the hand: %s", id,
 		answer == Answer::Dropped ? "on the ground" : answer == Answer::Sold ? "gone, and paid for" : answer == Answer::Placed ? "under the focus" : "not seen where");
 	const auto name = [&] { return ItemName(id, g_settled.classId, g_settled.quality); };
-	if (answer == Answer::Dropped) return Formatted(strings.itemDropped, name());
-	if (answer == Answer::Sold) return ItemWords::Sold(name(), brought);
+	if (answer == Answer::Dropped) return Formatted(strings.itemDropped, ItemWords::Departed(name()));
+	if (answer == Answer::Sold) return ItemWords::Sold(ItemWords::Departed(name()), brought);
 	if (!g_handSpeech) return {};
 	if (answer == Answer::Released) return strings.itemReleased;
 	// Said first and held: the cell's own reading and the keyboard cursor's name for it follow within a second.

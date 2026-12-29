@@ -90,7 +90,7 @@ position. Collision still uses the native integer cells. Complete fingerprints
 for the fixed-point constructor/setter increased the reader checks to 19.
 The 20:43:49 load succeeded; Ctrl+T recorded fractional positions and navigation
 events. Thirteen suites / 818 checks passed at that revision. The detailed
-derivation is in [the sonar document](../sonar-radar.md#fractional-motion-source).
+derivation is in [the sonar document](../collision-semantics.md#fractional-motion).
 
 ### False wall from the player's displaced stamp
 

@@ -168,6 +168,7 @@ its passing through the hand. `InventoryMoves::Watch` (pure, `tests/inventory_mo
 - **Dropped, name:** its id is on the ground, or falling to it.
 - **Sold, name, 12 gold:** it is gone, a shop is open and the gold rose within 500 ms. Two sold in one look share a sum that
   can't be told apart, so each is only "Sold, name".
+  A dropped or sold item is named without "Unidentified" (`ItemWords::Departed`).
 - **Refused, name:** the player pressed Ctrl+A and a second later it lies where it lay.
 - **Gone, name:** Ctrl+A too, and after 1500 ms it is nowhere to be found.
 - **Nothing from here** when it moved to another place or into the hand, which have notices of their own, and when an item nobody

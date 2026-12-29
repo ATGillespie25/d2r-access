@@ -134,6 +134,10 @@ int main() {
 	Check(buying.name == "Cap" && buying.price == "Cost: 30", "the name and the price are also kept apart, so an item's size can go between them");
 	// "Unidentified" is the name's status: said right after it, and not again in the detail.
 	const auto unknown = TooltipText::Split(TooltipText::Read("Unidentified\nDefense: 8\nCap\nCost: 30"), BaseStats, Prices, "Unidentified");
+	Check(TooltipText::WithoutStatus(unknown.name, "Unidentified") == "Cap"
+		&& TooltipText::WithoutStatus("Throwing Knife. Unidentified. 1 column by 2 rows", "Unidentified") == "Throwing Knife. 1 column by 2 rows"
+		&& TooltipText::WithoutStatus("Cap. Unidentified Ring", "Unidentified") == "Cap. Unidentified Ring"
+		&& TooltipText::WithoutStatus("Cap", "").size() == 3, "an item that has left is named without its status");
 	Check(unknown.unidentified && unknown.name == "Cap. Unidentified" && unknown.headline == "Cap. Unidentified. Cost: 30",
 		"an unidentified item says so after its name, ahead of the price");
 	Check(unknown.detail == "Defense: 8", "and the detail no longer carries it");

@@ -1,5 +1,6 @@
 #pragma once
 #include "radar.h"
+#include <array>
 #include <string_view>
 
 // Exact Ctrl+T capture, 2026-09-15 21:06:53 at (4472,4622). Only terrain

@@ -3,8 +3,7 @@
 The directional scan includes fixed stairs and level passages regardless of its
 ordinary 15-subtile range or intervening walls. Enemies, NPCs, loot and temporary
 portals retain their existing local scan rules. Pick one in the
-right-stick scanner's exit category (`docs/entity-scan.md`), then click the
-stick / Ctrl+B to follow it.
+right-stick scanner's exit category (`docs/entity-scan.md`), or with L, then walk there with F.
 
 The adapter walks the current level's existing logical rooms, including inactive
 rooms. Type-5 presets are matched to room warp nodes for their actual destination
@@ -13,9 +12,9 @@ is involved. Same-level rooms are outside the requested scope. Noninteractive
 proxy tiles are skipped; loaded OpenWarp stairs/trapdoor objects remain targets.
 
 Coordinate identity survives unloading and recreation of a native warp unit.
-Loaded and preset representations merge into one target. Beacon refresh uses
-this identity so another entity with the same numeric unit ID cannot take over
-the lock. Guidance still routes through available local collision; a distant
+Loaded and preset representations merge into one target. The target is read again by
+this identity, so another entity with the same numeric unit ID cannot take its
+place. A walk still routes through available local collision; a distant
 destination does not provide a complete route through unexplored collision.
 
 Outdoor and town levels are also left by walking across a shared border with no
@@ -46,7 +45,7 @@ Existing destination-Level and Levels-table guards supply localized captions.
 Walks have shared budgets, cycle detection, owner checks and coordinate bounds.
 Malformed traversal discards distant results while nearby targets remain usable.
 Permission caching is scoped to one synchronous read. No pointers survive a scan.
-Only the directional scan and a fixed-exit beacon request this broader snapshot;
+Only the directional scan and the current target request this broader snapshot;
 NPC proximity and ambient exit loops continue reading nearby native units.
 
 A 2026-09-16 session logged the scan offering a Den of Evil exit thousands of subtiles from the

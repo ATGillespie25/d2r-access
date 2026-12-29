@@ -7,14 +7,13 @@
 #include "code_dump.h"
 #include "core_slots.h"
 #include "focus_tracker.h"
-#include "footstep_service.h"
 #include "tutorial_offer.h"
 #include "tutorial_service.h"
 #include "wall_slide_service.h"
-#include "wall_tone_service.h"
 #include "game_text_reader.h"
 #include "ground_item_service.h"
-#include "beacon_service.h"
+#include "area_description.h"
+#include "navigation_mode_service.h"
 #include "entity_radar_service.h"
 #include "entity_cue_service.h"
 #include "input_direction.h"
@@ -52,8 +51,9 @@
 #include "progress_service.h"
 #include "quest_service.h"
 #include "radar_config.h"
-#include "radar_service.h"
+#include "radar_ui.h"
 #include "room_service.h"
+#include "route_description.h"
 #include "terrain_service.h"
 #include "death_place_service.h"
 #include "place_service.h"
@@ -209,7 +209,11 @@ void OnUiTick(const D2RL::PluginContext* context) {
 		D2RAccess::ScreenReader::Tell(g_notice == D2RAccess::CallbackFault::Allocation ? strings.faultMemory : strings.faultAction, {"mod fault"});
 		g_notice = D2RAccess::CallbackFault::None;
 	}
-	D2RAccess::InputDirection::Poll(); lap("InputDirection");
+	D2RAccess::InputDirection::Poll();
+	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
+	// off: without it no BACK chord is kept from the game.
+	D2RAccess::PadFilter::Claim(context, D2RAccess::KeyboardService::State().ready && D2RAccess::RadarUi::InPlay());
+	lap("InputDirection");
 	// While the tutorial's question is open, this update's input is its own, before any reader's.
 	D2RAccess::TutorialOffer::Tick(context); lap("TutorialOffer");
 	// Before every reader: a key posts the gesture a reader takes this same update.
@@ -239,19 +243,19 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	D2RAccess::NativeWidgets::Tick(context); lap("NativeWidgets");
 	D2RAccess::QuestService::Tick(context, uiOwnsSpeech); lap("QuestService");
 	D2RAccess::TutorialService::Tick(context, uiOwnsSpeech); lap("TutorialService");
-	D2RAccess::RadarService::Tick(context); lap("RadarService");
 	D2RAccess::RoomService::Tick(context, uiOwnsSpeech); lap("RoomService");
 	D2RAccess::PlaceService::Tick(context, uiOwnsSpeech); lap("PlaceService");
 	D2RAccess::TerrainService::Tick(context, uiOwnsSpeech); lap("TerrainService");
 	D2RAccess::KnownGroundService::Tick(); lap("KnownGroundService");
-	D2RAccess::FootstepService::Tick(); lap("FootstepService");
 	D2RAccess::WallSlideService::Tick(); lap("WallSlideService");
 	D2RAccess::GroundItemService::Tick(context, uiOwnsSpeech); lap("GroundItemService");
 	D2RAccess::MapSurveyService::Tick(context, uiOwnsSpeech); lap("MapSurveyService");
 	D2RAccess::AutomapService::Tick(context); lap("AutomapService");
 	D2RAccess::EntityRadarService::Tick(context, uiOwnsSpeech); lap("EntityRadarService");
 	D2RAccess::EntityCueService::Tick(context); lap("EntityCueService");
-	D2RAccess::BeaconService::Tick(context); lap("BeaconService");
+	D2RAccess::AreaDescription::Tick(context); lap("AreaDescription");
+	D2RAccess::NavigationModeService::Tick(); lap("NavigationModeService");
+	D2RAccess::RouteDescription::Tick(context); lap("RouteDescription");
 	D2RAccess::SkillBarService::Tick(context); lap("SkillBarService");
 	D2RAccess::SkillHotkeyService::Tick(context, uiOwnsSpeech); lap("SkillHotkeyService");
 	D2RAccess::VitalsService::Tick(context); lap("VitalsService");
@@ -461,19 +465,17 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 		// with them: the face buttons pressed with BACK kept from the game in play.
 		(void)D2RAccess::PadFilter::Install(context);
 	} else {
-		D2RAccess::AsyncLog::Warn(context, "[native] code hooks disabled by config: no tooltip, cursor, footfall or movement hook this session.");
+		D2RAccess::AsyncLog::Warn(context, "[native] code hooks disabled by config: no tooltip, cursor or movement hook this session.");
 	}
 	if (!D2RAccess::TradeService::Register(context, nativeHooks)) D2RAccess::AsyncLog::Warn(context, "[trade] Trade announcements unavailable.");
-	if (!D2RAccess::RadarService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[radar] Sonar lifecycle unavailable.");
-	if (!D2RAccess::WallTones::Register(context)) D2RAccess::AsyncLog::Warn(context, "[wall-tones] Wall tones unavailable.");
-	if (nativeHooks) D2RAccess::FootstepService::Register(context);
 	D2RAccess::WallSlideService::Register(context, nativeHooks);
 	if (!D2RAccess::GroundItemService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[items] Ground item lifecycle unavailable.");
 	// After the ground items: the automap reader finds the player through their verified roots.
 	if (!D2RAccess::AutomapService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[automap] Automap reader unavailable.");
 	if (!D2RAccess::EntityRadarService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[scan] Entity scan lifecycle unavailable.");
 	if (!D2RAccess::EntityCueService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[entity-cues] Entity cue lifecycle unavailable.");
-	if (!D2RAccess::BeaconService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[beacon] Beacon lifecycle unavailable.");
+	D2RAccess::NavigationModeService::Register(context);
+	D2RAccess::RouteDescription::Register(context);
 	if (!D2RAccess::RoomService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[room] Room exit announcements unavailable.");
 	D2RAccess::DeathPlaceService::Register(context);
 	if (!D2RAccess::PlaceService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[places] Named places unavailable.");
@@ -537,15 +539,14 @@ D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {
 	D2RAccess::TutorialService::Unregister();
 	D2RAccess::TerrainService::Unregister();
 	D2RAccess::RoomService::Unregister();
-	D2RAccess::BeaconService::Unregister();
+	D2RAccess::RouteDescription::Unregister();
+	D2RAccess::NavigationModeService::Unregister();
+	D2RAccess::AreaDescription::Reset();
 	D2RAccess::EntityRadarService::Unregister();
 	D2RAccess::EntityCueService::Unregister();
 	D2RAccess::GroundItemService::Unregister();
 	D2RAccess::AutomapService::Unregister();
-	D2RAccess::FootstepService::Unregister();
 	D2RAccess::WallSlideService::Unregister();
-	D2RAccess::WallTones::Unregister();
-	D2RAccess::RadarService::Unregister();
 	D2RAccess::GameTextReader::Unregister();
 	D2RAccess::MultiplayerReader::Reset();
 	D2RAccess::ProgressService::Reset();

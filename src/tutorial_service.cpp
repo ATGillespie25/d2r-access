@@ -20,9 +20,6 @@
 #include "native_widgets.h"
 #include "native_world.h"
 #include "panel_state.h"
-#include "radar.h"
-#include "radar_audio.h"
-#include "radar_service.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
 #include "skill_bar_service.h"
@@ -80,7 +77,6 @@ struct Action {
 	std::vector<Cue> cues;
 	bool afterWords = false;
 	bool (*holds)() = nullptr;
-	bool radar = false; // the radar step's own, dropped if the radar is turned off on it
 };
 
 // Levels.txt rows (src/generated/level_flags.h): Act 1 - Town; Act 1 - Wilderness 1, the
@@ -139,11 +135,9 @@ using Tutorial::ChimeMs;
 // After the question's answer and its sound, what comes next -- the welcome, or the words that
 // close it and then the game's news -- waits a moment, so neither is cut (the user, 2026-11-02).
 constexpr uint64_t AnsweredMs = 1000;
-// After the wall that ends the radar step, the radar's sounds die down before the world's
-// lesson begins, so the two are not mixed (the user, 2026-10-21); then the world's sounds
-// play around the player this long before the scanner's step.
-constexpr uint64_t SettleMs = 4000, ListenMs = 8000;
-// The game's arrival news -- the area's name, an NPC near, the radar's new places -- came
+// After their lesson the world's sounds play around the player this long before the scanner's step.
+constexpr uint64_t ListenMs = 8000;
+// The game's arrival news -- the area's name, an NPC near, the new places -- came
 // 0.5 to 4.5 s after the player was ready, and the area's name cut the welcome off
 // (MEASURED 2026-10-21). The first message waits past most of it, and every message
 // waits for other speech to pause, so it is queued behind what is said, not cut by it.
@@ -157,8 +151,8 @@ using SpeechPriority::QuietMs, SpeechPriority::PatienceMs, SpeechPriority::MsPer
 // What the tutorial says lasts until the screen reader says it is over (ScreenReader::Speaking:
 // NVDA's controller tells, through PRISM); a reader that cannot tell is guessed at MsPerCharacter,
 // which news waits out. A lesson's sounds wait for the words before them guessed a little faster (the
-// user, 2026-10-21: the wait before the radar's sounds was long), at least CueAfterNameMs; then
-// CueGapMs to the next. The guess alone made the radar's wait some 20 s and more (the user,
+// user, 2026-10-21: the wait before the sounds was long), at least CueAfterNameMs; then
+// CueGapMs to the next. The guess alone made the wait some 20 s and more (the user,
 // 2026-11-02: "30 seconds or more"), as a blind player's reader runs far faster.
 constexpr uint64_t ReadMsPerCharacter = 45, CueAfterNameMs = 1200, CueGapMs = 1400;
 uint64_t ReadMs(std::string_view text) { return std::max<uint64_t>(CueAfterNameMs, text.size() * ReadMsPerCharacter); }
@@ -265,12 +259,11 @@ std::string RenderFor(bool pad, const TutorialText::Lines& lines) {
 		NativeEntities::LevelName(ColdPlains), Localization::Text(PortalTomeKey), Localization::Text(IdentifyTomeKey),
 		Localization::Text(GeneralSkillsKey), {}, Localization::Text(TradeKey)};
 	if (text.find("{portal}") != std::string_view::npos) names.portal = PortalButton();
-	return TutorialText::Render(text, Texts(), InputDirection::RouteOnA(), names,
-		[](uint32_t glyph) { return std::string(ControllerText::Button(glyph)); }, RadarService::Enabled());
+	return TutorialText::Render(text, Texts(), names,
+		[](uint32_t glyph) { return std::string(ControllerText::Button(glyph)); });
 }
 std::string Render(const TutorialText::Lines& lines) { return RenderFor(Pad(), lines); }
 const TutorialText::Lines& StepLines(Step step) { return Texts().steps[static_cast<size_t>(step)]; }
-Tutorial::Audience Audience() { return {g_pad, RadarService::Enabled()}; }
 
 void Push(Action action) {
 	if (g_queue.empty()) g_due = GetTickCount64() + action.delay;
@@ -290,18 +283,6 @@ void Message(std::string text, uint64_t delay, bool chime = true, bool (*holds)(
 	Push({chime ? ActionKind::Chime : ActionKind::Keep, delay, text, {}, false, {}, false, holds});
 	Push({ActionKind::Say, chime ? ChimeMs : 0, std::move(text), {}, false, {}, false, holds});
 }
-// One radar reading straight up, as the sound glossary plays it; `unexplored` adds the double pip.
-std::function<void()> RadarCue(Radar::State state, bool unexplored = false, bool small = false) {
-	return [=] {
-		Radar::Events events{};
-		Radar::Marks marks{}, smallMarks{};
-		const auto up = static_cast<size_t>(Radar::Direction::Up);
-		events[up] = state;
-		marks[up] = unexplored;
-		smallMarks[up] = small;
-		RadarAudio::Play(events, {.eventMs = GetTickCount64(), .audition = true}, marks, smallMarks);
-	};
-}
 std::function<void()> EntityCue(EntityCueAudio::Sound sound) { return [=] { EntityCueAudio::Play(sound, {}); }; }
 std::function<void()> PlaceCue(GroundItems::Sound sound) { return [=] { ItemAudio::Preview(sound); }; }
 // An item as it sounds in the item sounds chosen when it plays (a tester, 2026-10-21).
@@ -315,22 +296,17 @@ std::vector<Cue> Named(const char* const (&names)[N], std::array<std::function<v
 	for (size_t at = 0; at < N; ++at) cues.push_back({names[at], std::move(sounds[at])});
 	return cues;
 }
-// The sounds a step teaches, in the order of TutorialText::Texts::cues, worldCues and enemyCues.
+// The sounds a step teaches, in the order of TutorialText::Texts::worldCues and enemyCues.
 std::vector<Cue> SoundsOf(Step step) {
-	using S = Radar::State;
 	using E = EntityCueAudio::Sound;
 	using G = GroundItems::Sound;
 	using B = GroundItems::Base;
 	const auto& texts = Texts();
 	switch (step) {
-	case Step::Radar:
-		return Named(texts.cues, std::array<std::function<void()>, TutorialText::CueCount>{RadarCue(S::Exit),
-			RadarCue(S::Exit, true), RadarCue(S::Open), RadarCue(S::Open, true), RadarCue(S::Blocked), RadarCue(S::Door),
-			RadarCue(S::Blocked, false, true)});
 	case Step::Sounds:
 		return Named(texts.worldCues, std::array<std::function<void()>, TutorialText::WorldCueCount>{EntityCue(E::Npc),
 			EntityCue(E::NpcAlert), PlaceCue(G::Stash), PlaceCue(G::Portal), PlaceCue(G::ZoneTransition),
-			PlaceCue(G::UnexploredRoom), ItemCue(GoldCode, B::Gold), ItemCue(PotionCode, B::HealthPotion),
+			ItemCue(GoldCode, B::Gold), ItemCue(PotionCode, B::HealthPotion),
 			ItemCue(SwordCode, B::Equipment)});
 	case Step::LeaveTown:
 		return Named(texts.enemyCues, std::array<std::function<void()>, TutorialText::EnemyCueCount>{EntityCue(E::Ordinary),
@@ -338,11 +314,11 @@ std::vector<Cue> SoundsOf(Step step) {
 	default: return {};
 	}
 }
-bool HasSounds(Step step) { return step == Step::Radar || step == Step::Sounds || step == Step::LeaveTown; }
+bool HasSounds(Step step) { return step == Step::Sounds || step == Step::LeaveTown; }
 // What to do once a step's sounds are heard.
 const TutorialText::Lines* TaskAfterSounds(Step step) {
 	const auto& texts = Texts();
-	return step == Step::Radar ? &texts.radarTask : step == Step::Sounds ? &texts.worldTask
+	return step == Step::Sounds ? &texts.worldTask
 		: step == Step::LeaveTown ? &texts.leaveTask : nullptr;
 }
 // A step's words; one that plays sounds also says how to hear them again.
@@ -366,7 +342,6 @@ void KeepStep(Step step) {
 // world's then lets the sounds around the player in and, after a while, ends its step.
 void QueueStep(Step step, uint64_t delay, bool chime = true) {
 	const auto text = StepText(step);
-	const size_t queued = g_queue.size();
 	Message(text, delay, chime);
 	// The shop's step says the shop's lesson in the next shop, even if a shop had it before.
 	if (step == Step::Shop) g_shopGiven = false;
@@ -381,7 +356,6 @@ void QueueStep(Step step, uint64_t delay, bool chime = true) {
 	}
 	// The quick way back, on the button the game bound it to (a tester, 2026-10-21).
 	if (step == Step::ReturnToTown && g_pad && !PortalButton().empty()) Message(RenderFor(true, Texts().portalButton), 0, false);
-	for (size_t at = queued; step == Step::Radar && at < g_queue.size(); ++at) g_queue[at].radar = true;
 }
 
 // The front action's sounds at their own pace, each name kept for reading back; true once all are heard.
@@ -457,7 +431,7 @@ void Begin(Step step, uint64_t arrival = ArrivalMs) {
 	g_hurry = false;
 	g_did = 0;
 	// Only the pad has a lesson on the world's sounds to keep them for.
-	g_worldQuiet = step <= Step::Sounds && Tutorial::Offered(Step::Sounds, Audience());
+	g_worldQuiet = step <= Step::Sounds && Tutorial::Offered(Step::Sounds, g_pad);
 	g_lesson = TutorialRecords::Given(g_key, LevelUpSuffix) ? Lesson::Given : Lesson::Waiting;
 	g_calmSince = 0;
 	g_toldSheet = g_toldTree = g_toldSwitch = g_toldToSheet = g_toldBind = false;
@@ -470,8 +444,8 @@ void Begin(Step step, uint64_t arrival = ArrivalMs) {
 	g_shopGiven = TutorialRecords::Given(g_key, ShopSuffix);
 	g_shopped = g_toldWaypoint = false;
 	g_guide.Start(step);
-	// Saved on a step not given now: the radar's with the radar off, or the other device's.
-	g_guide.Skip(Audience());
+	// Saved on the other device's step.
+	g_guide.Skip(g_pad);
 	step = g_guide.Current();
 	ClearHistory();
 	g_queue.clear();
@@ -486,7 +460,7 @@ void Begin(Step step, uint64_t arrival = ArrivalMs) {
 	else {
 		g_history.Add(RenderFor(g_pad, texts.welcome));
 		for (size_t done = 0; done < static_cast<size_t>(step); ++done)
-			if (Tutorial::Offered(static_cast<Step>(done), Audience())) KeepStep(static_cast<Step>(done));
+			if (Tutorial::Offered(static_cast<Step>(done), g_pad)) KeepStep(static_cast<Step>(done));
 	}
 	QueueStep(step, fresh ? 0 : arrival, !fresh);
 	Save();
@@ -897,12 +871,12 @@ void TellLesson() {
 void Advance(bool done) {
 	g_pad = Pad();
 	g_guide.Advance();
-	g_guide.Skip(Audience());
+	g_guide.Skip(g_pad);
 	// A step the player is already past is kept for reading back, not said (Tutorial::PassedBy).
 	while (g_guide.Passed(g_states)) {
 		KeepStep(g_guide.Current());
 		g_guide.Advance();
-		g_guide.Skip(Audience());
+		g_guide.Skip(g_pad);
 	}
 	Save();
 	const auto step = g_guide.Current();
@@ -911,8 +885,7 @@ void Advance(bool done) {
 	AsyncLog::InfoF(g_context, "[tutorial] step %u reached%s", static_cast<unsigned>(step), done ? "" : ", the one before left");
 	const uint64_t delay = done ? AfterStepMs : 0;
 	if (g_guide.Finished()) Message(RenderFor(g_pad, StepLines(step)), delay);
-	// The longer pause is for the radar's sounds to die down.
-	else QueueStep(step, done && step == Step::Sounds && Audience().radar ? SettleMs : delay);
+	else QueueStep(step, delay);
 	g_hurry = !done;
 }
 
@@ -1029,14 +1002,6 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		g_guide.Notice(posted);
 		g_did |= posted & (Bit(Signal::SkillAssigned) | Bit(Signal::SkillCast));
 	}
-	// The radar turned off on its own step: its words and sounds go, and the next step comes.
-	if (g_active && g_guide.Skip(Audience())) {
-		std::erase_if(g_queue, [](const Action& action) { return action.radar; });
-		g_audition.Reset();
-		if (!g_queue.empty()) g_due = now + g_queue.front().delay;
-		Save();
-		QueueStep(g_guide.Current(), AfterStepMs);
-	}
 	// While a lesson's sounds play, the world's keep quiet so they are heard alone, and previous and
 	// next steer them; otherwise those browse the messages.
 	const bool auditioning = g_active && !g_queue.empty() && g_queue.front().kind == ActionKind::Audition && !g_audition.Idle();
@@ -1113,10 +1078,6 @@ void Scanned(const EntityRadar::Entity& entity) {
 
 void Routed(const EntityRadar::Entity& entity) {
 	if (entity.kind == EntityRadar::Kind::Npc && entity.placeId == TownNpcs::Identity(AkaraMonStats)) Tutorial::Post(Signal::RouteToAkara);
-}
-
-void Arrived(const EntityRadar::Entity& entity) {
-	if (entity.kind == EntityRadar::Kind::Npc && entity.placeId == TownNpcs::Identity(AkaraMonStats)) Tutorial::Post(Signal::AtAkara);
 }
 
 void Unregister() {

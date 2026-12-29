@@ -12,8 +12,7 @@ std::atomic<bool> g_quietWorld{false}, g_busy{false};
 
 Device GivenTo(Step step) {
 	switch (step) {
-	case Step::Radar: case Step::Sounds: case Step::Scanner: case Step::FindAkara: case Step::Route: case Step::Beacon:
-	case Step::Surroundings: case Step::DenRooms: return Device::Pad;
+	case Step::Sounds: case Step::Scanner: case Step::FindAkara: case Step::Route: case Step::Surroundings: case Step::DenRooms: return Device::Pad;
 	case Step::Choose: case Step::Objects: case Step::Explore: case Step::Loot: case Step::AssignSkill: case Step::CastSkill:
 	case Step::Steer: return Device::Keyboard;
 	default: return Device::Both;
@@ -23,14 +22,12 @@ Device GivenTo(Step step) {
 Signals Needs(Step step) {
 	switch (step) {
 	case Step::Vitals: return Bit(Signal::Vitals);
-	case Step::Radar: return Bit(Signal::Wall);
 	case Step::Sounds: return Bit(Signal::HeardSounds);
 	case Step::Scanner: case Step::Choose: return Bit(Signal::ScannedWarriv);
 	case Step::MeetWarriv: return Bit(Signal::TalkedToWarriv);
 	case Step::Objects: return Bit(Signal::ChoseObject);
 	case Step::FindAkara: return Bit(Signal::ScannedAkara);
 	case Step::Route: return Bit(Signal::RouteToAkara);
-	case Step::Beacon: return Bit(Signal::AtAkara);
 	case Step::Talk: return Bit(Signal::TalkedToAkara);
 	case Step::LeaveTown: return Bit(Signal::InBloodMoor);
 	case Step::Surroundings: return Bit(Signal::Terrain);
@@ -72,10 +69,9 @@ Signals PassedBy(Step step) {
 	}
 }
 
-bool Offered(Step step, Audience audience) {
+bool Offered(Step step, bool pad) {
 	const Device device = GivenTo(step);
-	if (device != Device::Both && (device == Device::Pad) != audience.pad) return false;
-	return audience.radar || step != Step::Radar;
+	return device == Device::Both || (device == Device::Pad) == pad;
 }
 
 Signals Practised(Play::Command command) {
@@ -105,12 +101,17 @@ Step FromVersion(int version, int step) {
 		if (step >= OldWaypoint) step += 2;
 	}
 	if (version < 4) {
-		// Version 3's steps, by the number each had. A place the keyboard has no lesson for is skipped to
-		// the one that follows it.
-		constexpr Step Third[]{Step::Vitals, Step::Radar, Step::Sounds, Step::Scanner, Step::MeetWarriv, Step::FindAkara, Step::Route,
-			Step::Beacon, Step::Talk, Step::LeaveTown, Step::Surroundings, Step::Fight, Step::FindDen, Step::DenRooms, Step::ClearDen,
+		// Version 3's steps, by the number each had. Its radar's (1) and beacon's (7) go on at the lesson after them, and
+		// a place the keyboard has no lesson for is skipped to the one that follows it.
+		constexpr Step Third[]{Step::Vitals, Step::Sounds, Step::Sounds, Step::Scanner, Step::MeetWarriv, Step::FindAkara, Step::Route,
+			Step::Talk, Step::Talk, Step::LeaveTown, Step::Surroundings, Step::Fight, Step::FindDen, Step::DenRooms, Step::ClearDen,
 			Step::ReturnToTown, Step::Reward, Step::Shop, Step::SpendSkill, Step::Waypoint};
 		return step < static_cast<int>(std::size(Third)) ? Third[step] : Step::Finished;
+	}
+	if (version < 5) {
+		// The steps after version 4's radar (1) and beacon (9) are one and two back; those two go on at the lesson after them.
+		constexpr int OldRadar = 1, OldBeacon = 9;
+		step -= (step > OldRadar) + (step > OldBeacon);
 	}
 	return step >= static_cast<int>(Step::Finished) ? Step::Finished : static_cast<Step>(step);
 }
@@ -145,9 +146,9 @@ void Guide::Advance() {
 	m_seen = 0;
 }
 
-bool Guide::Skip(Audience audience) {
+bool Guide::Skip(bool pad) {
 	bool moved = false;
-	for (; !Finished() && !Offered(m_step, audience); moved = true) Advance();
+	for (; !Finished() && !Offered(m_step, pad); moved = true) Advance();
 	return moved;
 }
 

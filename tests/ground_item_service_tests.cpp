@@ -140,9 +140,21 @@ void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); i
 void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
 void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
 }
+// What a player with no settings of their own hears of what lies about, without pressing a key (the owner, 2026-12-29:
+// the sounds for enemies and loot stay).
+void Defaults() {
+	using GroundItemService::Switch;
+	for (const auto which : {Switch::Sounds, Switch::Exits, Switch::Chests, Switch::Doors, Switch::Quests, Switch::Stash})
+		Check(GroundItemService::Enabled(which), "loot, exits, chests, doors, quest objects and the stash sound by default");
+	Check(!GroundItemService::Enabled(Switch::Speech), "and items walked past are not said");
+	Check(GroundItemService::ShrineSounds() && GroundItemService::PadSounds() && GroundItemService::DoorwaySounds() && GroundItemService::SecretDrafts(),
+		"so do shrines, teleport pads, doorways and secret doors");
+}
+
 int main() {
+	Defaults();
 	using K = D2RL::Lifecycle::GameplayEventKind;
-	Check(GroundItemService::Register(&context) && listeners.size() == 6, "loot service subscribes to lifecycle independently of radar");
+	Check(GroundItemService::Register(&context) && listeners.size() == 6, "loot service subscribes to lifecycle on its own");
 	Tick(); Check(reads == 0 && voices.empty(), "front end never reads world pointers");
 	Event(K::GameJoined); Tick(); Check(reads == 0, "loading waits for local player ready");
 	Event(K::LocalPlayerReady); Tick();

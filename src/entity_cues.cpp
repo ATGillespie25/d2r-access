@@ -7,7 +7,7 @@
 
 namespace D2RAccess::EntityCues {
 namespace {
-constexpr size_t MaxEnemyClasses = 2; // leave room for combat, speech and the navigation radar
+constexpr size_t MaxEnemyClasses = 2; // leave room for combat and speech
 constexpr std::array Priorities{Kind::Important, Kind::Resurrector, Kind::Ranged};
 constexpr std::array Order{Kind::Important, Kind::Resurrector, Kind::Ranged, Kind::Npc};
 std::optional<Kind> Classify(const EntityRadar::Entity& entity, const Settings& settings) {
@@ -46,7 +46,7 @@ Bearing BearingOf(Radar::Position player, Radar::Position target) {
 	const double dx = target.x - player.x, dy = target.y - player.y;
 	Bearing bearing{std::hypot(dx, dy)};
 	if (bearing.distance > 0 && std::isfinite(bearing.distance)) {
-		// Native isometric projection, shared with beacon and ground-item audio.
+		// Native isometric projection, shared with ground-item audio.
 		bearing.right = (dx / bearing.distance - dy / bearing.distance) * std::numbers::sqrt2 / 2;
 		bearing.front = -(dx / bearing.distance + dy / bearing.distance) * std::numbers::sqrt2 / 2;
 	}
@@ -69,7 +69,7 @@ static std::vector<Cue> LegacySelect(const Radar::World& world, const std::vecto
 		Cue cue{entity.id, *kind, entity.enemy.boss, distance};
 		cue.slot = static_cast<size_t>(*kind);
 		if (distance > 0) {
-			// Native isometric projection, shared with beacon and ground-item audio.
+			// Native isometric projection, shared with ground-item audio.
 			cue.right = (dx / distance - dy / distance) * std::numbers::sqrt2 / 2;
 			cue.front = -(dx / distance + dy / distance) * std::numbers::sqrt2 / 2;
 		}

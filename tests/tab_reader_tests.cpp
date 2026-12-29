@@ -36,6 +36,9 @@ std::string Text(std::string_view key) { return key == "act2" ? "Act 2" : ""; }
 
 int main() {
 	using namespace D2RAccess;
+	Check(TabReader::Caption(60, 1, "II") == "Act 2", "a waypoint's act tab is called by its act as the window opens too");
+	Check(TabReader::Caption(10, 1, "II") == "II" && TabReader::Caption(60, 4, "V") == "V" && TabReader::Caption(60, 1, "").empty(),
+		"another bar keeps its words, as does an act with no name");
 	Check(Tick().empty(), "initial tabs establish a baseline without repeating the menu title");
 	Check(TabReader::Selected(10) == "Personal" && TabReader::Selected(20).empty(), "stash context belongs to the stash, not the focused player inventory");
 	labels[100] = "Comp.";

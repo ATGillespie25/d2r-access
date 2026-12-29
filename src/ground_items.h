@@ -18,7 +18,7 @@ enum class Sound { Gold, Potion, Scroll, Rune, Gem, Normal, Magic, Rare, Legenda
 	// The Last Epoch mod's gold and potions, one glass sound per kind of potion (a tester's choice, behind a switch).
 	EpochGold, EpochHealthPotion, EpochManaPotion, EpochRejuvenationPotion, EpochOtherPotion,
 	Shrine, Well,
-	UnexploredRoom, ZoneTransition, InsideUnexploredRoom, Discovered,
+	ZoneTransition, Discovered,
 	// A doorway's creak (a tester's recording, 2026-10-20) and the sound of the units walked:
 	// a beep, or a click (a tester, 2026-10-21: less beep, more click).
 	Doorway, Step, StepClick,
@@ -133,7 +133,7 @@ inline constexpr SoundFile BaseSoundFiles[] = {{"loot", "gold.wav"}, {"loot", "p
 	{"last epoch", "gold.wav"}, {"last epoch", "health potion.wav"}, {"last epoch", "mana potion.wav"},
 	{"last epoch", "rejuvenation potion.wav"}, {"last epoch", "other potion.wav"},
 	{"exploration", "shrine.wav"}, {"exploration", "well.wav"},
-	{"exploration", "unexplored room.wav"}, {"exploration", "zone transition.wav"}, {"exploration", "inside unexplored room.wav"},
+	{"exploration", "zone transition.wav"},
 	{"exploration", "discovered.wav"}, {"exploration", "doorway.wav"}, {"movement", "step.wav"}, {"movement", "click.wav", StepClickLevelDb},
 	{"tutorial", "message.wav"}, {"tutorial", "step done.wav"},
 	{"exploration", "pad new.wav"}, {"exploration", "pad been.wav"}};
@@ -147,7 +147,7 @@ inline constexpr auto SoundFiles = [] {
 	for (const char* name : Generated::DropSoundFiles) files[at++] = {DropFolder.data(), name};
 	return files;
 }();
-inline constexpr size_t ItemSoundCount = static_cast<size_t>(Sound::UnexploredRoom);
+inline constexpr size_t ItemSoundCount = static_cast<size_t>(Sound::ZoneTransition);
 
 // The gold carried, to say what a pile brought in once it is picked up (a tester:
 // the amount on the ground was heard on every pass). Only a rise in play counts:

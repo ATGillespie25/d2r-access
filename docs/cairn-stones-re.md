@@ -18,7 +18,7 @@ and zero; they stay the same when the random activation order changes.
 The user activated the stones using the pathfinder, but the directional scan
 did not list them. The 06:27 session log shows four empty directional scans at
 player position (5113,5104), followed by catalogue entries for all five symbols;
-the beacon later identifies stone 69 at (5109,5104). The log establishes the
+the beacon of the time later identifies stone 69 at (5109,5104). The log establishes the
 scan/catalogue discrepancy, although it does not record each rejected ray cell.
 
 All five installed stone rows have SizeX=3, SizeY=3 and HasCollision0/2=1. The

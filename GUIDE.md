@@ -28,7 +28,7 @@ with some audio feedback, like the clink of coins when selling an item for examp
 
 The keyboard has no Mod key and no long presses. In play, each hand stays where it is: the left one fights, and
 the right one chooses what to act on. In menus, A is the mouse's left click and D its right click, with Shift,
-Ctrl or Alt where the game asks for a modified click. Every key is listed in the Keyboard section
+Ctrl or Alt where the game asks for a modified click. D on an empty cell or slot says "Empty". Every key is listed in the Keyboard section
 of the package's `README.html`. The key names here are those of a US keyboard.
 
 ### Directions
@@ -75,9 +75,7 @@ its story, not on your keys, so don't steer by them.
 | Area descriptions | Mod+RS up | Mod+RS up | Shift+Y | Reads a short description of the current area |
 | Forget explored areas | — | — | Shift+O, twice | Forgets what you explored in the current area, so every room is unexplored again; the exits and waypoints found stay known. Press twice within three seconds |
 | Scanner | Right stick | Right stick | Page Up/Page Down, Ctrl+Page Up/Page Down | RS up/down (Ctrl+Page Up/Page Down) cycles categories (doors, items, enemies), RS left/right (Page Up/Page Down) cycles entries in each category. The scanner is updated with things you encounter. On the keyboard, F then acts on the entry, and Home says it again |
-| Set beacon | Mod+LB | Mod+L1 | Ctrl+B | Places an audio beacon on the currently selected scanner target |
-| Beacon follows the scanner | Mod+A | Mod+Cross | Alt+B | Turns on or off: each thing the scanner names gets the beacon at once, and scanning something else moves it. Also in the settings, Navigation group. With "Route on BACK+A" turned on, this is Mod+RS down |
-| Route finder | Mod+RS down | Mod+RS down | Ctrl+E | Speaks the route to the current scanner target. With "Route on BACK+A" turned on (mod settings/Controller), it moves to Mod+A (Mod+Cross) |
+| Route finder | Mod+RS down | Mod+RS down | Ctrl+E | Speaks the way to the current target, leg by leg. Press it again on the way for the rest of it |
 | Toggle audio loot filter | LB when not in a menu | L1 when not in a menu | Ctrl+S, then "Loot filter" in the Loot filter group | Engages/disengages the audio loot filter. It does not "hide" items, it just keeps them from repeating their drop sounds. See "The audio loot filter" below for a more detailed explanation and how to set it. |
 
 ### Playing with the keyboard
@@ -178,7 +176,6 @@ hear "Blocked".
 | Shift+Home | walk to what you chose without using it; an exit is taken |
 | Ctrl+R | walk back to where you entered the level |
 | Y | swap weapons |
-| Ctrl+T | what the radar knows of your surroundings |
 | Alt+K, Alt+L, Alt+J | the tutorial's previous, next and first message |
 
 ### What the mod says by itself
@@ -223,7 +220,7 @@ running out of potions and can replenish your stock from the world.
 
 | Action | Xbox | PlayStation | Keyboard | Notes |
 |---|---|---|---|---|
-| Move your character | Left stick | Left stick | Arrows, held | The arrows walk the directions the mod says; the stick moves by the screen (see "Directions"). Many games allow you to use the left stick and directional pad interchangeably. Diablo II does not. It is good practice to think of the D-pad as reserved for menu navigation and potion use while the left stick is your movement input |
+| Move your character | Left stick | Left stick | Arrows, held | The arrows walk the directions the mod says, and say "Blocked" once when there is no step that way; the stick moves by the screen (see "Directions"). Many games allow you to use the left stick and directional pad interchangeably. Diablo II does not. It is good practice to think of the D-pad as reserved for menu navigation and potion use while the left stick is your movement input |
 | Attack/use skills on skill bar 1 | A, B, X, Y, RB and RT | Cross, Circle, Square, Triangle, R1 and R2 | F strikes; Q, E, R, A, D, G, C and V cast | Can be freely rebound through the player menu/skills page, see below. On the keyboard, Shift with the key attacks from where you stand |
 | Use skills on skill bar 2 | Hold LT+A, B, X, Y, RB and RT | Hold L2+Cross, Circle, Square, Triangle, R1 and R2 | — | Can be freely rebound through the player menu/skills page, see below |
 | Interact | A button | Cross button | F | Use this outside of combat to talk to NPCs, pick up items, open chests or perform other interactions with the world |

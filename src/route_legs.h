@@ -13,7 +13,7 @@
 // on it. Pure logic, unit-tested without the game. docs/route-description.md
 namespace D2RAccess::RouteLegs {
 using Radar::Position;
-// Policy: with the `route-long-legs` switch, turns at least this many units apart. A tester,
+// Policy: turns at least this many units apart. A tester,
 // 2026-10-22: the stick does not walk exactly 1 to 3 units, and routes turned that often by doors.
 inline constexpr double MinLegUnits = 5;
 
@@ -48,10 +48,7 @@ std::vector<Leg> Describe(Position from, const std::vector<Position>& path, cons
 double Length(const std::vector<Leg>& legs);
 // One leg: "up, 20", or "door".
 std::string Say(const Leg& leg, const Strings::Table& strings);
-// What a route asked for says besides its target: its whole length, its legs (both switches).
-struct Wording { bool total = true, legs = true; };
-// "Route to Akara, 85 units: up, 20; then door; then right, 30", or as much of it as `wording`
-// keeps: "Route to Akara: up, 20; ...", "Route to Akara, 85 units", "Route to Akara".
+// "Route to Akara, 85 units: up, 20; then door; then right, 30".
 // `unseen`: part of the way crosses ground not seen yet.
-std::string Speak(const std::string& name, const std::vector<Leg>& legs, bool unseen, Wording wording, const Strings::Table& strings);
+std::string Speak(const std::string& name, const std::vector<Leg>& legs, bool unseen, const Strings::Table& strings);
 }

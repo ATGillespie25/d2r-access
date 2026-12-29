@@ -30,8 +30,8 @@ named (`docs/entity-scan.md`). To be found from afar, both players must be in
 the same party (the party panel's invite button). A friend anywhere in the rooms
 the game has loaded is placed at their actual position. The party roster only
 places a friend who is farther away (`docs/entity-units-re.md`). Following a
-friend also works through rooms this player has not explored, even in
-exploration mode (`docs/beacon.md#exploration-mode`, 2026-09-26).
+friend also works through rooms this player has not explored
+([known ground](exploration.md#known-ground)).
 
 ### Diagnosing a multiplayer problem (2026-09-26)
 
@@ -39,20 +39,19 @@ D2RLoader overwrites `d2rloader/logs/d2r-access.log` at every launch and has no
 retention setting. After anything odd, copy the log before starting the game
 again. In the log:
 
-- A lasting `[radar] status=level-mismatch` or `status=player-identity` points
-  at the mod's lifecycle. `[radar] lifecycle=` now prints `eventPlayer=`, the id
-  the loader's event carried.
-- `[radar-audio] stage=failed reason=stalled` followed by `Output device failed;
-  reopening` is an audio output that kept a buffer. Radar, beacon and entity cue
-  players now give up on a buffer one second after its length and reopen the
-  device (`src/wave_out.h`). Before, the radar stayed mute until a restart.
-- `status=ready`, with a `[beacon] position=` frozen while the character moves,
+- A lasting `[world] status=level-mismatch` or `status=player-identity` points at the mod's lifecycle; the line
+  gives the player and level expected and read. It is written when the status changes (`terrain_service.cpp`).
+- `[entity-audio] stage=failed reason=stalled` followed by `Output device failed;
+  reopening` is an audio output that kept a buffer. The cue
+  players give up on a buffer one second after its length and reopen the
+  device (`src/wave_out.h`).
+- `[world] status=ready`, with the position in the `[steer]` lines frozen while the character moves,
   suggests a network desync rather than the mod.
 
 The mod's speech and audio play locally; no accessibility audio is sent to the
 other client. Navigation uses the local-player position and identity. Vitals
 read this client's HUD and local character; mercenary/corpse readers check
-ownership, and footstep handling compares the entity to the local player.
+ownership.
 Nearby shared items, portals and quest changes can still produce each player's
 own announcements. Quest completion checks player/session identity; packet text
 is correlated with this client's quest alerts. This code audit does not replace
@@ -237,9 +236,9 @@ next session, log `[field]`/`[focus]` while pressing A on the password box.
 ## Things another player takes (2026-10-15)
 
 The host kept tracking a potion the other player had picked up (about 10 s) and Cain after the
-other player freed him (about 30 s). The beacon kept leading to the last place of a target it
+other player freed him (about 30 s). The beacon of the time kept leading to the last place of a target it
 could no longer read. Now a target read absent from the player's room or one touching it (the
-game keeps those loaded) for more than 2 s is lost at once ("[beacon] gone"); exits are left to
+game keeps those loaded) for more than 2 s is lost at once (`CurrentTarget`, "[target] missing"); exits are left to
 arrival, as not all are units. The host's log also showed "Cain's Gibbet" listed from the
 remembered places for 12 minutes after the rescue: a remembered quest object whose spot the map
 can see without it is forgotten for the run ("[terrain] quest place gone").

@@ -161,11 +161,11 @@ void AnnounceMoves(const D2RL::PluginContext* context, const std::vector<Item>& 
 		const auto name = InteractionReader::ItemName(item.id, item.classId, item.quality);
 		std::string text;
 		switch (result.outcome) {
-		case Outcome::Dropped: text = Phrase::Formatted(strings.itemDropped, name); break;
-		case Outcome::Sold:    text = ItemWords::Sold(name, result.gold); break;
+		case Outcome::Dropped: text = Phrase::Formatted(strings.itemDropped, ItemWords::Departed(name)); break;
+		case Outcome::Sold:    text = ItemWords::Sold(ItemWords::Departed(name), result.gold); break;
 		case Outcome::Refused: text = Phrase::Formatted(strings.outcomeRefused, name); break;
 		// Nobody asked: a potion drunk or a scroll read, whose effect is the answer.
-		case Outcome::Gone:    if (result.asked) text = Phrase::Formatted(strings.beaconLost, name); break;
+		case Outcome::Gone:    if (result.asked) text = Phrase::Formatted(strings.targetGone, name); break;
 		case Outcome::Quiet:   break;
 		}
 		AsyncLog::InfoF(context, "[items] moved id=%u asked=%u gold=%d: %s -> \"%s\"", item.id, result.asked ? 1u : 0u, result.gold,

@@ -79,9 +79,6 @@ add_library(d2r-access SHARED
 	src/menu_navigation.cpp
 	src/pad_typing.cpp
 	src/menu_navigation_policy.cpp
-	src/footsteps.cpp
-	src/footstep_service.cpp
-	src/native_footsteps.cpp
 	src/wall_slide_service.cpp
 	src/native_wall_slide.cpp
 	src/game_text_reader.cpp
@@ -110,33 +107,24 @@ add_library(d2r-access SHARED
 	src/native_memory.cpp
 	src/native_world.cpp
 	src/beacon.cpp
-	src/beacon_audio.cpp
-	src/beacon_service.cpp
+	src/border_crossing.cpp
+	src/area_description.cpp
+	src/navigation_mode_service.cpp
+	src/passage_squeeze.cpp
+	src/blocked_step.cpp
+	src/route_description.cpp
 	src/beacon_navigation.cpp
 	src/navigation_mode.cpp
 	src/mod_sounds.cpp
 	src/navigation_policy.cpp
-	src/radar.cpp
 	src/navigation_grid.cpp
-	src/radar_passage.cpp
-	src/radar_structure.cpp
 	src/radar_grid.cpp
-	src/radar_audio.cpp
-	src/radar_trace.cpp
-	src/radar_readout.cpp
 	src/spoken_direction.cpp
 	src/route_legs.cpp
-	src/route_follow.cpp
 	src/step_counter.cpp
 	src/crossing_memory.cpp
 	src/pass_through.cpp
-	src/radar_synth.cpp
-	src/radar_service.cpp
-	src/wall_bump.cpp
 	src/teleport_aim.cpp
-	src/wall_tones.cpp
-	src/wall_tone_audio.cpp
-	src/wall_tone_service.cpp
 	src/radar_ui.cpp
 	src/radar_config.cpp
 	src/entity_radar.cpp
@@ -170,9 +158,6 @@ add_library(d2r-access SHARED
 	src/explored_rooms.cpp
 	src/explored_store.cpp
 	src/explored_store_worker.cpp
-	src/frontier.cpp
-	src/exploration_cues.cpp
-	src/exploration_cue_service.cpp
 	src/zone_transitions.cpp
 	src/terrain_overview.cpp
 	src/terrain_service.cpp
@@ -527,20 +512,12 @@ if(BUILD_TESTING)
 	d2r_test(doorways-tests tests/doorways_tests.cpp src/doorways.cpp src/secret_doors.cpp src/rooms.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	target_link_libraries(doorways-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME doorways COMMAND doorways-tests)
-	# Full-resolution native body connectivity, shared with the reactive radar.
+	# Full-resolution native body connectivity.
 	d2r_test(beacon-tests tests/beacon_tests.cpp src/beacon.cpp src/radar_grid.cpp)
 	add_test(NAME beacon COMMAND beacon-tests)
-	d2r_test(beacon-service-tests tests/beacon_service_tests.cpp src/beacon_service.cpp src/crossing_memory.cpp src/pass_through.cpp src/route_legs.cpp src/route_follow.cpp src/spoken_direction.cpp src/beacon.cpp src/beacon_navigation.cpp src/level_route.cpp src/navigation_mode.cpp src/navigation_policy.cpp src/navigation_grid.cpp src/radar_grid.cpp src/room_graph.cpp src/level_areas.cpp src/speech_strings.cpp src/async_log.cpp)
-	target_link_libraries(beacon-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
-	add_test(NAME beacon-service COMMAND beacon-service-tests)
-	# The exploration memory (seen/visited rooms), its disk form and the open-ground frontier.
-	d2r_test(exploration-tests tests/exploration_tests.cpp src/explored_rooms.cpp src/explored_store.cpp src/explored_store_worker.cpp src/frontier.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
+	# The exploration memory (seen/visited rooms) and its disk form.
+	d2r_test(exploration-tests tests/exploration_tests.cpp src/explored_rooms.cpp src/explored_store.cpp src/explored_store_worker.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME exploration COMMAND exploration-tests)
-	d2r_test(exploration-cues-tests tests/exploration_cues_tests.cpp src/exploration_cues.cpp src/explored_rooms.cpp)
-	add_test(NAME exploration-cues COMMAND exploration-cues-tests)
-	d2r_test(exploration-cue-service-tests tests/exploration_cue_service_tests.cpp src/exploration_cue_service.cpp src/exploration_cues.cpp src/explored_rooms.cpp src/ground_items.cpp src/ground_item_text.cpp src/speech_strings.cpp src/tutorial.cpp)
-	target_link_libraries(exploration-cue-service-tests PRIVATE D2RLPlugin::D2RLPlugin version)
-	add_test(NAME exploration-cue-service COMMAND exploration-cue-service-tests)
 	d2r_test(zone-transitions-tests tests/zone_transitions_tests.cpp src/zone_transitions.cpp src/passages.cpp src/rooms.cpp src/radar_grid.cpp)
 	add_test(NAME zone-transitions COMMAND zone-transitions-tests)
 	d2r_test(navigation-grid-tests tests/navigation_grid_tests.cpp src/navigation_grid.cpp src/radar_grid.cpp)
@@ -553,33 +530,11 @@ if(BUILD_TESTING)
 	add_test(NAME room-sides COMMAND room-sides-tests)
 	d2r_test(terrain-overview-tests tests/terrain_overview_tests.cpp src/terrain_overview.cpp src/target_readout.cpp src/spoken_direction.cpp src/explored_rooms.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME terrain-overview COMMAND terrain-overview-tests)
-	# The sonar radar: passage scan, sensor state machine, structural filtering,
-	# the cue synthesizer and the spoken readout.
-	set(RADAR_ENGINE_SOURCES src/radar.cpp src/radar_passage.cpp src/navigation_grid.cpp src/radar_structure.cpp src/radar_grid.cpp src/rooms.cpp)
-	d2r_test(radar-engine-tests tests/radar_engine_tests.cpp ${RADAR_ENGINE_SOURCES})
-	add_test(NAME radar-engine COMMAND radar-engine-tests)
-	d2r_test(radar-passage-tests tests/radar_passage_tests.cpp ${RADAR_ENGINE_SOURCES})
-	add_test(NAME radar-passage COMMAND radar-passage-tests)
-	d2r_test(radar-structure-tests tests/radar_structure_tests.cpp ${RADAR_ENGINE_SOURCES})
-	add_test(NAME radar-structure COMMAND radar-structure-tests)
-	# The snapshot test supplies its own AsyncLog sink, so it must not link the real one.
-	d2r_test(radar-snapshot-tests tests/radar_snapshot_tests.cpp src/radar_trace.cpp src/radar_structure.cpp src/radar_grid.cpp)
-	target_link_libraries(radar-snapshot-tests PRIVATE D2RLPlugin::D2RLPlugin version)
-	add_test(NAME radar-snapshot COMMAND radar-snapshot-tests)
-	d2r_test(radar-audio-tests tests/radar_audio_tests.cpp src/radar_synth.cpp)
-	target_link_libraries(radar-audio-tests PRIVATE D2RLPlugin::D2RLPlugin version)
-	add_test(NAME radar-audio COMMAND radar-audio-tests)
-	d2r_test(radar-readout-tests tests/radar_readout_tests.cpp src/radar_readout.cpp src/spoken_direction.cpp ${RADAR_ENGINE_SOURCES})
-	add_test(NAME radar-readout COMMAND radar-readout-tests)
-	d2r_test(wall-bump-tests tests/wall_bump_tests.cpp src/wall_bump.cpp src/radar_grid.cpp)
-	add_test(NAME wall-bump COMMAND wall-bump-tests)
 	d2r_test(teleport-aim-tests tests/teleport_aim_tests.cpp src/teleport_aim.cpp src/radar_grid.cpp)
 	add_test(NAME teleport-aim COMMAND teleport-aim-tests)
 	d2r_test(cast-service-tests tests/cast_service_tests.cpp src/cast_service.cpp src/current_target.cpp src/teleport_aim.cpp src/skill_aim.cpp src/auto_walk.cpp src/combat_target.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(cast-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME cast-service COMMAND cast-service-tests)
-	d2r_test(wall-tones-tests tests/wall_tones_tests.cpp src/wall_tones.cpp src/radar_grid.cpp)
-	add_test(NAME wall-tones COMMAND wall-tones-tests)
 	d2r_test(controller-help-tests tests/controller_help_tests.cpp src/native_controller_help.cpp src/controller_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(controller-help-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME controller-help COMMAND controller-help-tests)
@@ -616,17 +571,15 @@ if(BUILD_TESTING)
 	add_test(NAME progression COMMAND progression-tests)
 	d2r_test(skill-prerequisite-tests tests/skill_prerequisite_tests.cpp)
 	add_test(NAME skill-prerequisites COMMAND skill-prerequisite-tests)
-	d2r_test(footstep-tests tests/footstep_tests.cpp src/footsteps.cpp)
-	add_test(NAME footsteps COMMAND footstep-tests)
 	d2r_test(native-wall-slide-tests tests/native_wall_slide_tests.cpp src/native_wall_slide.cpp src/native_memory.cpp)
 	target_link_libraries(native-wall-slide-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-wall-slide COMMAND native-wall-slide-tests)
-	d2r_test(wall-slide-service-tests tests/wall_slide_service_tests.cpp src/wall_slide_service.cpp src/speech_strings.cpp)
+	d2r_test(wall-slide-service-tests tests/wall_slide_service_tests.cpp src/wall_slide_service.cpp src/passage_squeeze.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	target_link_libraries(wall-slide-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME wall-slide-service COMMAND wall-slide-service-tests)
 	d2r_test(entity-cues-tests tests/entity_cues_tests.cpp src/entity_cues.cpp src/combat_target.cpp src/auto_walk.cpp src/navigation_grid.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME entity-cues COMMAND entity-cues-tests)
-	d2r_test(entity-cue-audio-tests tests/entity_cue_audio_tests.cpp src/entity_cue_synth.cpp src/radar_synth.cpp)
+	d2r_test(entity-cue-audio-tests tests/entity_cue_audio_tests.cpp src/entity_cue_synth.cpp)
 	target_link_libraries(entity-cue-audio-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME entity-cue-audio COMMAND entity-cue-audio-tests)
 	d2r_test(entity-cue-service-tests tests/entity_cue_service_tests.cpp src/entity_cue_service.cpp src/attack_reach.cpp src/crosshair.cpp src/entity_cues.cpp src/combat_target.cpp src/auto_walk.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp src/tutorial.cpp)
@@ -838,8 +791,9 @@ if(BUILD_TESTING)
 	add_test(NAME pad-approach COMMAND pad-approach-tests)
 	d2r_test(step-counter-tests tests/step_counter_tests.cpp src/step_counter.cpp)
 	add_test(NAME step-counter COMMAND step-counter-tests)
-	d2r_test(route-follow-tests tests/route_follow_tests.cpp src/route_follow.cpp)
-	add_test(NAME route-follow COMMAND route-follow-tests)
+	d2r_test(route-description-tests tests/route_description_tests.cpp src/route_description.cpp src/route_legs.cpp src/level_route.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/spoken_direction.cpp src/navigation_grid.cpp src/radar_grid.cpp src/room_graph.cpp src/native_rooms.cpp src/native_memory.cpp src/speech_strings.cpp src/async_log.cpp)
+	target_link_libraries(route-description-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME route-description COMMAND route-description-tests)
 	d2r_test(crossing-memory-tests tests/crossing_memory_tests.cpp src/crossing_memory.cpp)
 	add_test(NAME crossing-memory COMMAND crossing-memory-tests)
 	d2r_test(pass-through-tests tests/pass_through_tests.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp)
@@ -857,9 +811,6 @@ if(BUILD_TESTING)
 	d2r_test(known-ground-service-tests tests/known_ground_service_tests.cpp src/known_ground_service.cpp src/body_state.cpp src/level_memory.cpp src/known_ground.cpp src/party_trail.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/level_areas.cpp src/pad_links.cpp src/room_graph.cpp src/crossing_memory.cpp src/pass_through.cpp src/walk_obstacles.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(known-ground-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME known-ground-service COMMAND known-ground-service-tests)
-	# The beacon's guidance over walkable ground: the window's route, the remembered map's way, or none.
-	d2r_test(beacon-guidance-tests tests/beacon_guidance_tests.cpp src/beacon_navigation.cpp src/level_route.cpp src/beacon.cpp src/navigation_policy.cpp src/room_graph.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
-	add_test(NAME beacon-guidance COMMAND beacon-guidance-tests)
 	d2r_test(pad-links-tests tests/pad_links_tests.cpp src/pad_links.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME pad-links COMMAND pad-links-tests)
 	d2r_test(combat-target-tests tests/combat_target_tests.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp)
@@ -880,6 +831,17 @@ if(BUILD_TESTING)
 	add_test(NAME progress-watch COMMAND progress-watch-tests)
 	d2r_test(cast-sign-tests tests/cast_sign_tests.cpp)
 	add_test(NAME cast-sign COMMAND cast-sign-tests)
+	d2r_test(blocked-step-tests tests/blocked_step_tests.cpp src/blocked_step.cpp)
+	add_test(NAME blocked-step COMMAND blocked-step-tests)
+	# The way through a narrow passage, for the stick's slide.
+	d2r_test(passage-squeeze-tests tests/passage_squeeze_tests.cpp src/passage_squeeze.cpp src/radar_grid.cpp)
+	add_test(NAME passage-squeeze COMMAND passage-squeeze-tests)
+	d2r_test(border-crossing-tests tests/border_crossing_tests.cpp src/border_crossing.cpp src/crossing_memory.cpp src/pass_through.cpp src/level_areas.cpp src/room_graph.cpp src/navigation_grid.cpp src/radar_grid.cpp)
+	target_link_libraries(border-crossing-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME border-crossing COMMAND border-crossing-tests)
+	d2r_test(area-description-tests tests/area_description_tests.cpp src/area_description.cpp src/speech_strings.cpp)
+	target_link_libraries(area-description-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME area-description COMMAND area-description-tests)
 	d2r_test(steer-keys-tests tests/steer_keys_tests.cpp)
 	add_test(NAME steer-keys COMMAND steer-keys-tests)
 	# What a held W or S keeps between updates, sequence by sequence.

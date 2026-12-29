@@ -265,8 +265,8 @@ bool Halt() {
 
 MoveState ReadMoveState() {
 	using NativeMemory::Peek;
-	// The same offsets the footstep reader (unit +0xC, +0x38, path +0) and the
-	// movement hook (path +0x50) read.
+	// Unit mode +0xC, path +0x38 and position +0 of the path (docs/engine-facts.md);
+	// the path type +0x50 is the movement hook's.
 	constexpr size_t UnitMode = 0xC, UnitPath = 0x38, PathPosition = 0, PathType = 0x50;
 	MoveState state;
 	uintptr_t player = 0, tables = 0, path = 0;

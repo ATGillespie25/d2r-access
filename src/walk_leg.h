@@ -41,7 +41,7 @@ public:
 	void Start(WalkOrders::By by, bool chase = false) { walker_.Start(); by_ = by; chase_ = chase; goal_.reset(); }
 	bool Active() const { return walker_.Active(); }
 	void Stop() noexcept;
-	// One leg toward `target`, along the route the beacon would ping. `border`: the edge to reach, for a
+	// One leg toward `target`, along the route found over known ground. `border`: the edge to reach, for a
 	// border with no crossing known yet. `layer`: whether what stands on the floor is walked round.
 	// While the character is busy it goes on and does nothing, an arrival's use included.
 	Progress Advance(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, double reach,

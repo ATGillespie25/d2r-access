@@ -70,7 +70,7 @@ the game no order into a wall, so the game refused nothing and the bump's eviden
 arrow with no step that way now counts the push itself (`WallSlideService::CountRefusal`), every tick
 while held; the stick's detector, contact test, repeat setting and pan do the rest
 ([keyboard play](../keyboard-play.md#a-wall-the-arrows-run-into--2026-12-14),
-[radar readings](../radar-readings.md)). 148 tests pass (`wall-slide-service-tests` extended);
+[radar readings](radar-readings.md)). 148 tests pass (`wall-slide-service-tests` extended);
 built and deployed. Live 2026-12-14 (the user, Rogue Encampment): the arrows thud, once per contact
 (`[wall-bump] ... push=0.71,-0.71 attempts=10`, then 141 on the next contact), and the pad still does
 (`push=0.74,-0.67 attempts=2706`). Merged from PR #14 (mojsior); released as 1.0.38 (zip SHA-256
@@ -456,7 +456,7 @@ Test characters for legacy graphics: `pruebaclasico` (classic) and `pruebalod` (
 
 | Report | State | Where |
 |---|---|---|
-| "No route through explored areas" to the Kurast Causeway | fixed: a corridor mouth across the border is no crossing | [beacon](../beacon.md#area-borders) |
+| "No route through explored areas" to the Kurast Causeway | fixed: a corridor mouth across the border is no crossing | [beacon](../level-exits.md#area-borders) |
 | Nihlathak listed in Harrogath after Anya's rescue | fixed: the player's own walk answers in a shared game; a sighting is forgotten once gone | [entity scan](../entity-scan.md#npcs-at-marker-objects-2026-10-25) |
 | Flesh Spawner family without the raiser's sound | done: monstats AI `VileMother` | [entity cues](../entity-cues.md) |
 | A landmark at Travincal's centre | done: `CouncilAltar`, a tracker entry. Moved in 1.0.14 (2026-11-11) from the temple's hall to the central square, 91 units southwest, on the tester's screenshot; not heard live | [places](../places.md) |
@@ -651,7 +651,7 @@ the NPC's reach and lets aim count ([input commands](../input-commands.md#pad-ap
 mod 1345 turned out unrelated: the stick skips its 280 ms gate.
 
 Also: `beacon-follow-scan` (Ctrl+S, Navigation, off; BACK+A, Alt+B) locks guidance on what the
-scanner names and moves it with the scanner ([beacon](../beacon.md)).
+scanner names and moves it with the scanner ([beacon](beacon.md)).
 
 Seen live with the user's pad on 3.3.94995, 141/141: the NPC's values 4.0 and 1.00 replaced, the stash
 keeping A beside it, A on Kashya from 14.5 subtiles walking and talking, BACK+A then eleven scans
@@ -1724,7 +1724,7 @@ Release: 125/125 CTest, 29 entries, 62,930,893 bytes, SHA-256 `f60bca7d…3bc708
 From `d2r access test build 2026-10-20 notes, feedback and logs.7z` ([decisions](../decisions.md)):
 - Grave doorway (Tower Cellar 4) and Den props: the routes went round them; the follower said a
   turn at once after a first leg of 3 units or less, cutting the route off. A turn now waits for
-  half its leg ([route](../route-description.md#following-it)).
+  half its leg ([route](../route-description.md)).
 - Unexplored rooms: the route's "Arrived" only at its end cell; now anywhere in the room (`InRoom`).
 - Arrivals hold 1.5 s (speech kind Arrivals): the Cathedral door's name had cut them off.
 - Walked distance: own volume past the mix headroom (above 125 % did nothing), a click as the
@@ -1782,7 +1782,7 @@ welcome through Akara's quest and sends the log (`[tutorial]`, including `quest 
 Release: 124/124 CTest, 29 entries, 62,815,997 bytes, SHA-256 `d179e0f2…6209a9`; news
 `../tester-news-draft-2026-10-21.txt`.
 
-The cause of the user's three `lead=no-way way_cells=0` failures ([beacon](../beacon.md)):
+The cause of the user's three `lead=no-way way_cells=0` failures ([beacon](beacon.md)):
 - Stairs set in the wall: `Guidance` planned the remembered way to within 1 cell, where no body
   fits. The way may now end within the arrival distance (3) that the beacon's own test and
   `WayEnd` already used (`Recall::around`, `ArrivalMargin`); the loaded floor's check keeps 1 so
@@ -1801,7 +1801,7 @@ The cause of the user's three `lead=no-way way_cells=0` failures ([beacon](../be
 Log kept outside the repo: `../logs/d2r-access-2026-10-20-user.log` (the game overwrites its own).
 - **Beacon "no route through explored areas" still happens**, 3 times, `lead=no-way way_cells=0`:
   town exit to Rocky Waste and both Stony Tomb 1 stairs. No `[route] the map grew` in 45 minutes
-  over 6 levels: the room list does not grow, so PR #4 is not the cause ([beacon](../beacon.md)).
+  over 6 levels: the room list does not grow, so PR #4 is not the cause ([beacon](beacon.md)).
 - Identify: not a bug. The user tried it on items Cain had just identified; it works by holding A
   on the tome ([character panel](../character-panel.md)).
 **Next step:** done 2026-10-21 (section above).
@@ -1814,7 +1814,7 @@ PR #4 (mojsior): `Memory::Extend` and fuller `[beacon]` refusal/release logs for
 explored areas". As merged, `Extend` got the per-level cached room graph and could not grow; it now
 gets a fresh `NativeRooms::Read`. `Read` takes the expected level and fails on another level's rooms;
 the survey's room cache retries a failed read. Whether the list grows mid-level is unproven
-([beacon](../beacon.md)). 124/124 CTest. **Unverified live.**
+([beacon](beacon.md)). 124/124 CTest. **Unverified live.**
 **Next step:** superseded: the user's log refutes the growth (section above).
 
 ## The tester's list on builds 2026-10-19 and 19-3 — 2026-10-20 (released as test-2026-10-20 from e280447)
@@ -1826,7 +1826,7 @@ screenshots, `creak_wook.mp3`; no logs). Choices in [decisions](../decisions.md)
   `step-click-interval`, `step-volume`) ([ground items](../ground-items.md)).
 - Route: whole length and legs optional (`route-total`, `route-legs`, on); each route logs the
   collision around the player ([route description](../route-description.md)). Grave doorway: awaiting a log.
-- Cathedral exit kept at its door, not the colonnade arch (`ZoneTransitions::DoorAt`, [beacon](../beacon.md)).
+- Cathedral exit kept at its door, not the colonnade arch (`ZoneTransitions::DoorAt`, [beacon](beacon.md)).
 - Discoveries: held behind the arrival banner, said with the scanner's name (tomb symbol)
   ([exploration](../exploration.md)).
 - Tainted Sun eclipse line (`questEclipse`, row 11, Lost City) ([quests](../quests.md)).
@@ -1866,7 +1866,7 @@ From the tester's chat (no log yet; choices in [decisions](../decisions.md)); ne
 replies) `../tester-news-draft-2026-10-19b.txt`:
 - Every compass point is a way the stick and arrows walk (`SpokenDirection::Bucket`): doorways
   are NE/SE/SW/NW, and the scanner, BACK+RT and the route agree
-  ([spoken directions](../radar-readings.md#spoken-directions-2026-10-13)).
+  ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)).
 - Legs straightened with the body's footprint; a doorway step is no longer folded away
   (`RouteLegs::Fold`); `Radar::InBody` shared by the three footprint tests.
 - Route to what the scanner named re-reads it first; a followed target that walks on is
@@ -1894,7 +1894,7 @@ news (with replies and a multiplayer checklist) `../tester-news-draft-2026-10-19
 - Porch cottage is `Cott5`/`Cott5A`; sewer grate (`manhole01`) ([places](../places.md)).
 - descriptions.txt read again on save, `descriptions-names.txt`, banner form "The Cave Level 1"
   ([descriptions](../descriptions.md)).
-- Guidance at a shut door keeps the target ([beacon](../beacon.md)).
+- Guidance at a shut door keeps the target ([beacon](beacon.md)).
 
 123/123 CTest; installed by the build. **Unverified live: all of it.**
 **Next step:** the tester tries it; logs: `[detail]` at character select,
@@ -1918,7 +1918,7 @@ screenshots, `rc_`/`stairs_`/`stable_cottage_`/`hidden_cottage_` logs). Choices 
   ([entity cues](../entity-cues.md)); stone door loop re-cut ([ground items](../ground-items.md)).
 - Horadric Cube notices: opened, grid name, moves, Y, transmute (`CubeState`, `CubeNotice`,
   `InventoryArrivals::Moves`; [Horadric Cube](../horadric-cube.md)).
-- Border exits at the corridor mouth facing the player (`ZoneTransitions::CorridorMouth`; [beacon](../beacon.md)).
+- Border exits at the corridor mouth facing the player (`ZoneTransitions::CorridorMouth`; [beacon](beacon.md)).
 - Scanner order unchanged (explained to the tester).
 
 122/122 CTest; installed by the build. **Unverified live: all of it.**
@@ -2006,7 +2006,7 @@ From `D2R Access Build 2026-10-15, bug-list-with-multiplayer-issues.txt` and `..
   shared pages (`[stash] opened`, `[stash] shared page`).
 - **Loop speeds** group (the user): each pulsing loop kind paced 50-300 % (`LoopPace`), with the drop
   speed, wall knock repeat (from 250 ms) and corpse rattle moved there ([ground items](../ground-items.md));
-  `radar-wall-repeat`: the radar's wall ahead again while heading into it ([radar readings](../radar-readings.md)).
+  `radar-wall-repeat`: the radar's wall ahead again while heading into it ([radar readings](radar-readings.md)).
 
 121/121 CTest; installed by the build. **Unverified live: all of it.** Not done: locked waypoints
 (diagnostic `[waypoint] row` lines), house entrances (needs a live tuning session), Cain's chime
@@ -2097,7 +2097,7 @@ entry (`NativeHover`, RVA 0x2A41630, READ not measured) or a clearly nearest sto
 Tester's log of 2026-10-14 ("the beacon loses the route"): the Stony Field was refused eight times
 in the Cold Plains, 129 to 334 units away, after the tester had walked across it: the way went to the
 border's middle, in its trees. Crossings seen are now kept for the game (`CrossingMemory`); an unseen
-border is led to within 20 units of its middle ([area borders](../beacon.md#area-borders); since
+border is led to within 20 units of its middle ([area borders](../level-exits.md#area-borders); since
 2026-10-21, to its whole shared edge).
 
 Tester's finder request: `passage-map-sides` (on, the user's choice) turns the finder's
@@ -2113,7 +2113,7 @@ prompts, and focus each Cairn Stone with the pad and the mouse. Logs: `[hover] V
 
 The user's radar requests ([decisions](../decisions.md)):
 - Directions as **compass points** (north = top of the screen) or **clock hours** (`direction-style`,
-  Ctrl+S Navigation); distances in **units**, not steps ([spoken directions](../radar-readings.md#spoken-directions-2026-10-13)).
+  Ctrl+S Navigation); distances in **units**, not steps ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)).
 - **Route description**: BACK + right stick down / Ctrl+E says the way to the beacon's or scanner's
   target as legs with doors; no autowalk ([route description](../route-description.md)).
 
@@ -2146,7 +2146,7 @@ Sixteen items; choices in [decisions](../decisions.md). Done, built and unit-tes
   name ([NPC proximity](../npc-proximity.md#the--over-an-npc-2026-10-13)).
 - Experience percent in BACK+X (`experience-report`) and in the controller's mercenary panel
   (stats 13/30, [vitals](../vitals.md#experience-2026-10-13)); "Mercenary says:" (`mercenary-bark`).
-- Footstep volume 25-300 % on the game's own footfall ([footsteps](../footsteps.md#footstep-volume-2026-10-13)).
+- Footstep volume 25-300 % on the game's own footfall ([footsteps](footsteps.md#footstep-volume-2026-10-13)).
 - Inventory (worked in a worktree, branch `report4-inventory` `34de7b1`, applied here): the stash
   notice no longer cut by the cell; the backpack-to-vendor/stash knock judged per crossing; empty
   gem/rune/material slots say "<name>: 0"; gold says personal or shared stash.
@@ -2176,9 +2176,9 @@ Release: 116/116 CTest, 29 entries, 60,255,237 bytes, SHA-256 `8fb17af8…100c`;
 
 Thirty items with the user's notes; choices in [decisions](../decisions.md). Done:
 - Movement: walk/run only on L3 ([vitals](../vitals.md)); bump contact off the map and beside
-  the line; footsteps muted while a push is refused ([footsteps](../footsteps.md)); radar +3 dB,
-  door +3 dB; **wall tones** (`wall-tones`, off) ([radar readings](../radar-readings.md)).
-- Beacon on walkable ground only, no straight fallback ([beacon](../beacon.md#walkable-guidance));
+  the line; footsteps muted while a push is refused ([footsteps](footsteps.md)); radar +3 dB,
+  door +3 dB; **wall tones** (`wall-tones`, off) ([radar readings](radar-readings.md)).
+- Beacon on walkable ground only, no straight fallback ([beacon](beacon.md#walkable-guidance));
   scanner nearest first, fresh after 10 s ([scanner](../entity-scan.md)).
 - Inventory: knock only on grids and between backpack and vendor/stash; shop named by its vendor;
   Y-sort says the stash tab; Strangling Gas name; gold amount on pickup; merc skills on Y and in
@@ -2240,7 +2240,7 @@ defaults kept for the user are in [decisions](../decisions.md#2026-10-11--a-new-
 - Pickup-range click, inventory edge knock; town NPCs everywhere and the weapon set number are
   switches, on by default (the user, 2026-10-12).
 - Wall bump thud (Last Epoch's design, from the wall-slide hook's refused moves) and a small
-  obstacle knock on the radar ([radar readings](../radar-readings.md)); sound glossary at the
+  obstacle knock on the radar ([radar readings](radar-readings.md)); sound glossary at the
   end of the Ctrl+S list (`src/sound_glossary.cpp`).
 - Tester package docs are English (`packaging/tester/README.txt`, `KEYBOARD.txt`); the published
   release notes were rewritten in English.

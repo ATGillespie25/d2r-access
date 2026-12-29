@@ -3,21 +3,12 @@
 #include "attack_reach.h"
 #include "entity_cues.h"
 #include "ground_item_text.h"
-#include "wall_tones.h"
 #include <D2RLPlugin/api.h>
 #include <optional>
 #include <string_view>
 
 namespace D2RAccess::RadarConfig {
-// The documented [radar] keys: enabled (boolean), volume (0-100 percent of
-// the compiled cue level) and diagonals (rays along the stick diagonals, which
-// follow the walls, instead of its cardinals; off by the user's choice after
-// listening). The radar is off unless enabled. Other keys belong to other features. Invalid or duplicate radar
-// values retain the compiled defaults.
-struct Result { bool enabled = false; unsigned volume = 100; bool diagonals = false; bool valid = true; };
-inline constexpr unsigned MaxVolume = 100;
-Result Parse(std::string_view config);
-Result Read(const D2RL::PluginContext* context);
+inline constexpr unsigned MaxVolume = 100; // percent of a compiled level
 
 // Full guidance across unexplored rooms is an explicit opt-in. Missing or
 // malformed [navigation] settings keep exploration-first routing.
@@ -97,23 +88,6 @@ inline constexpr unsigned NeutralStrengthPercent = 100, MaxStrengthPercent = 400
 inline double StrengthScale(std::optional<unsigned> percent) {
 	return static_cast<double>(percent.value_or(NeutralStrengthPercent)) / NeutralStrengthPercent;
 }
-// [beacon]: how strongly the beacon ping is panned and pitched toward its target.
-struct BeaconSettings {
-	std::optional<unsigned> panStrength, pitchStrength;
-	bool valid = true;
-};
-BeaconSettings ParseBeacon(std::string_view config);
-BeaconSettings ReadBeacon(const D2RL::PluginContext* context);
-// [wall_tones]: the continuous wall sounds. volume is 0-100 percent of the compiled level,
-// range in collision subtiles within WallTones::MinRange..MaxRange.
-struct WallToneSettings {
-	std::optional<bool> enabled;
-	std::optional<unsigned> volume;
-	std::optional<double> range;
-	bool valid = true;
-};
-WallToneSettings ParseWallTones(std::string_view config);
-WallToneSettings ReadWallTones(const D2RL::PluginContext* context);
 // Local proximity only; bound configured scans to avoid long terrain rays.
 inline constexpr double MaxEntityCueRange = 100;
 EntityCueSettings ParseEntityCues(std::string_view config);

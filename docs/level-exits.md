@@ -13,7 +13,7 @@ axes, distance attenuation to silence at 30 subtiles, rear pitch 0.94.
 Restored on 2026-09-23: all entrances requiring interaction, including dungeon
 stairs and cave entrances, use `portal`. Only actual crossings between loaded
 areas that the player walks across use `zone transition`; see
-[exploration sounds](exploration.md). The generic `Exit` category does not imply
+[crossing and entrance sounds](exploration.md#crossing-and-entrance-sounds). The generic `Exit` category does not imply
 that a transition is walkable.
 
 ## What counts as an exit
@@ -70,7 +70,7 @@ destination room, so the plugin never calls it; every read above is a guarded
 ## Foreign-level leakage (fixed 2026-09-16)
 
 Live-session evidence: inside the Den of Evil the scan offered "To The Den of Evil" at two points
-thousands of subtiles from the player, and the beacon locked one, clamped the unreachable goal to the
+thousands of subtiles from the player, and the beacon of the time locked one, clamped the unreachable goal to the
 nearest reachable cell in its search box, and walked the player into a wall, pinging forever. The
 offending unit ids changed between visits (4, 11, 2) — only a live `ReadWarp` unit does that, a
 preset-derived exit keeps a stable id — which places the bug in the ordinary native walk below, not the
@@ -83,7 +83,7 @@ distance never filtered them either. Fix: `src/native_entities.cpp` now resolves
 `Level` (`Room1 -> RoomEx +0x18 -> Level +0x90`) and keeps a neighbour room only when it belongs to the
 player's level, leaving the walk unchanged when the level can't be read. This also stops foreign
 monsters/objects leaking into the proximity reader and the exit loop above. No store needed clearing:
-the entity list is rebuilt per read and the beacon already releases its lock on a level change. Covered
+the entity list is rebuilt per read. Covered
 by two new `tests/native_entities_tests.cpp` checks (a neighbour room in another level contributes no
 entity; one in the same level is still walked).
 
@@ -130,15 +130,14 @@ than 5.1 and was never offered it. The walls on three sides matter only because 
 outside the 4 units there; the unit stands near the stairs' open top.
 
 **What was wrong.** A route ended in a square of ±3 round the stair (`ArrivalMargin`), whose corners
-are 4.24 away, and "Arrived" came within 3 units of the way's last cell (`RouteFollow::EndUnits`),
+are 4.24 away, and "Arrived" came within 3 units of the way's last cell,
 so up to about 6 from the stair: every failed try in the log heard "Arrived" at 4 or more.
 
-**Now.** For an exit taken with the game's own command (`TakenWithinReach` in `beacon_service.cpp`:
+**Now.** For an exit taken with the game's own command (`Stair` in `route_description.cpp`:
 Kind::Exit, no area border, no object footprint, not a pad or doorway), the way ends on cells whose
 centre is within 4 − √2/2 of the stair (`LevelRoute::Area::reach`), so any point of the cell is within
-reach, and the follower says "Arrived" only within 3.5 of the stair (`RouteFollow` goal). With no
-known floor within reach the way falls back to the square. The beacon's own arrival (3 units) was
-already inside the reach.
+reach. With no known floor within reach the way falls back to the square. A walk's arrival (3 units) is
+inside the reach.
 
 **The name that was not said.** At 5372,3170 the game targeted the stair and the mod logged
 `behind a wall, not spoken -> "To The Flayer Dungeon Level 1"`: a Flayer behind a wall bore the
@@ -181,6 +180,82 @@ OpenWarp object now looks for that warp in the rooms beside its own when its roo
 Hate Level 1". Log: `[exit] unit=U object=386 opened: to=100 ...`; `to=0` still means no linked warp
 in reach.
 
+## Area borders
+
+A way into a neighbouring outdoor area is named by the middle of the edge the
+two levels share (`LevelAreas::Neighbours`), which is often inside the trees or
+cliffs lining the border. While the real crossing is in loaded collision, it is
+used instead: `ZoneTransitions::Find` (the zone-transition sound's
+source), within `Navigation::MaxRadius`, nearest the player
+(`ZoneTransitions::MoveToCrossing`). The walk, the spoken route and the scanner's
+distance and direction use that point, placed by `BorderCrossing::Place`. The identity keeps
+the midpoint, so it stays one place. The rooms at the crossing may be walked though
+unexplored ([known ground](exploration.md#known-ground)).
+
+What follows was first seen with the beacon, which is gone; the rules are the walk's and the route's now.
+
+Live log, 2026-09-25, Dark Wood → Black Marsh: the midpoint was 15640,5169 and
+the player crossed near 15623,5160. Entering the midpoint's room released the
+lock (`known-route-unavailable`) and later locks were refused (`no-route`).
+
+**Found at the crossing (2026-09-28).** Exploration lists a border once it is
+discovered, and that used to be judged at the midpoint only: in Tamoe Highland
+the Monastery Gate's midpoint (15160,5090) lay in a room the automap had not
+drawn while the player stood at the eastern entrance near 15265,5089, the
+zone-transition loop already playing, so the scanner did not list the gate until
+after the player had walked through and back. `ZoneTransitions::FoundAtCrossings`
+now also judges a border at its walkable crossing; the listed entry keeps the
+midpoint as its position.
+
+**A corridor's mouth, not its inner end (2026-10-18).** A tester: the Outer Cloister notice and entry sat at
+the inner door of the gate corridor. The shared edge of the two areas ends that corridor, so the crossing was
+its far end. `ZoneTransitions::Find` now reads the corridor there (`Passages`) and moves the crossing to the
+mouth facing this area (`CorridorMouth`); inside the corridor it stays the way on. The place is also
+remembered at that point. Unverified live at the Gate, whose corridor must read as one; the Blood Moor's border with
+the Cold Plains does (2026-12-27: mouth at 5344,5688, border at x 5320).
+
+**From the mouth the way goes on to the border (2026-12-27).** There a walk "arrived" at the mouth, was sent the 5 cells
+past it that take one across a border, and stopped 20 short of it: "Blocked, Cold Plains". A second order, given inside the
+corridor, crossed. So the crossing itself is the place again from 6 subtiles before the mouth (`AtMouth`), twice as far as a walk counts as
+there, and the same walk goes through. The mouth still comes first, because the corridor's room may not be known yet. Not run live.
+
+**A shut door at the crossing stays the crossing (2026-10-20).** A tester: the Inner Cloister's
+Cathedral exit sat at an arch of the colonnade, halfway to the Cathedral's double doors. The two
+areas share a border with no warp (Levels.txt: the Inner Cloister's Vis1 is 33, its only warp leads
+to the Jail), and the colonnade walk to the doors reads as a corridor, so `CorridorMouth` moved the
+crossing to the walk's mouth, the arch. A crossing with a DOOR collision bit within 2 cells
+(`ZoneTransitions::DoorAt`) is no longer moved: the door is the way in. Risk: if the Monastery
+Gate's inner door is a door object, its entry goes back there. Unverified live.
+
+**A mouth across the border is not taken (2026-11-10).** A tester's log, Upper Kurast (81) to the
+Kurast Causeway (82): 14 `[route] none name=Kurast Causeway here=0 map=1 restricted=1` in four
+minutes, the area fully explored. The areas meet at y=2440 (`[areas]`: 81 at tile 864,488, 82 at
+880,472 48x16) and the place was remembered at 4512,2420, 20 subtiles inside 82: the Causeway
+itself reads as a corridor running on from the crossing, so `CorridorMouth` gave its far mouth.
+A route ends in this level's rooms only, so none was found; the Bazaar's crossing, on the
+player's own side, routed. `ZoneTransitions::Find` now keeps the crossing unless the mouth lies
+in one of the level's own rooms. INFERRED from the positions; the log dumps no end area.
+Test: `zone_transitions_tests` (the Kurast case). Unverified live.
+
+**Crossings seen are kept for the game (2026-10-14).** A tester crossed from
+the Cold Plains into the Stony Field at 5400,5222, came back by waypoint, and
+the beacon refused the Stony Field eight times from 129 to 334 units away
+(`refused reason=no-route`): with the crossing not loaded, the way was planned
+to the edge's middle, 5400,5240, inside the border's trees. It locked at 97
+units, once the crossing loaded. Every crossing `ZoneTransitions::Find` gives
+(scanner passes, walks, routes) is now kept per area for the game
+(`CrossingMemory`), and the walk, the route and the scanner's distance use
+the one seen nearest the player when none is loaded. A border never seen
+loaded is led to anywhere along the edge the two areas share, within the
+arrival margin of it (`LevelAreas::Crossing::first`/`last`);
+the crossing loads before the player gets there. Until 2026-10-21 it was
+anywhere within 20 units of the edge's middle, which missed Lut Gholein's gate
+(below).
+
+A route can run along an area border: Monastery Gate's eastern entrance opens into an alcove, and the only way on is a
+strip at y 5080-5089 along the Tamoe border (y 5090) back to the central gate
+([pass-through levels](#pass-through-levels)).
+
 ## Pass-through levels
 
 2026-11-28, tester bfbeast: in Tamoe Highland the "Monastery Gate" exit led to the border of the two areas, and
@@ -202,11 +277,6 @@ gate, the way on:
   the gate (`OnEdge`); the way may still end anywhere along the edge until a crossing loads. The gate
   is the Gate's crossing into the Cloister seen this game, else the middle of the edge those two share
   (Levels.txt: the Cloister lies 40 tiles north of the Gate's origin, OffsetY -40).
-- **Guidance.** The crossing is not arrived at: within reach of it the beacon pings toward the gate.
-  Stepping into the Gate, the lock and the offer go on as the Gate's exit into the Cloister (`[beacon]
-  carried`, then `[beacon] goes on to`), which `ZoneTransitions::Find` places at the corridor's mouth.
-  Stepping out onto Tamoe again, as the strip along the border invites, they go on as Tamoe's way
-  back in: neither ended nor parked. Through the gate, or arrived at it, guidance ends.
 - **Shift+Home.** A walk across into the Gate says no "arrived" and goes on to the gate once its exit
   is read (`[keyboard] walk on to`, "Outer Cloister"); a walk stepping out onto Tamoe goes
   on to the way back in. Stopping, the arrows, a menu, another order or a border not got across ends it: a crossing
@@ -220,8 +290,7 @@ gate, the way on:
 (Tamoe's Vis0-7 name only the Pit) and the Gate's Vis1 names the Cloister as every walked join does.
 So the levels are named, Id and Levels.txt Name, in `pass_through.cpp`.
 
-Tests: `pass-through-tests`, `carried-walk-tests`, `zone-transitions-tests`, `beacon-service-tests` (into the Gate and back
-out, through the gate). **Unverified live:** the two placements of the monastery in Tamoe, which
+Tests: `pass-through-tests`, `carried-walk-tests`, `zone-transitions-tests`, `border-crossing-tests`. **Unverified live:** the two placements of the monastery in Tamoe, which
 crossing loads first coming from either side, whether the Gate's strip and Tamoe's ground meet along
 the border, and the gate's inner door (if it is a door object, the Cloister exit stays at the door,
-see [beacon](beacon.md#area-borders)).
+see [area borders](#area-borders)).

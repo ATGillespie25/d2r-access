@@ -8,7 +8,7 @@
 namespace D2RAccess {
 class CarriedWalk {
 public:
-	// Policy: as long as the beacon waits for the same exit to be read.
+	// Policy: time for the exit gone through to be read again on the other side.
 	static constexpr uint64_t WaitMs = 3000;
 
 	enum class Next {

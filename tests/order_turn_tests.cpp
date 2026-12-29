@@ -16,6 +16,7 @@ void WaitsForTheTap() {
 		Check(turn.Look(Command::None, {.ms = Pressed + Step, .uncast = true}).command == Command::None, "as long as that takes");
 		const auto went = turn.Look(Command::None, {.ms = Pressed + 2 * Step});
 		Check(went.command == order && !went.drops && turn.Waiting() == Command::None, "and goes once the tap has cast");
+		Check(went.waited && !turn.Look(order, {.ms = Pressed + 2 * Step}).waited, "as one that waited, unlike one pressed with nothing before it");
 		Check(turn.Look(Command::None, {.ms = Pressed + 3 * Step}).command == Command::None, "once");
 	}
 }

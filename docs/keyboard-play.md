@@ -413,8 +413,8 @@ Cost, MEASURED OFFLINE: learning 25 loaded rooms 0.17 ms; one search of a
 400 x 400 level (the Far Oasis) 3.6 ms, made when the map or the place
 changes, not on every look.
 
-The beacon plans on this same map since 2026-10-12
-([walkable guidance](beacon.md#walkable-guidance)). Not done: the scanner's
+The spoken route plans on this same map
+([the way over known ground](room-routing.md#the-way-over-known-ground)). Not done: the scanner's
 distances still know only the loaded floor, so the scanner says the straight
 line to a thing whose surroundings are not loaded, and that number jumps when
 they load (100 steps, then 250, in the walk above). Nothing is kept from one
@@ -1020,14 +1020,13 @@ which 1.0.19's Windows repeat settings and `menu-arrow-repeat` cover):
 A tester, in the Rogue Encampment: Shift+Home to the Blood Moor "often says there's no way",
 though Ctrl+R walks out there fine.
 
-- **Cause (read in the code, no log):** the beacon already finds an area border's crossing loaded,
+- **Cause (read in the code, no log):** the beacon of the time already found an area border's crossing loaded,
   else one seen this game (`CrossingMemory`), else heads for anywhere along the shared edge; the gap
-  in a palisade is seldom at its middle ([beacon](beacon.md#area-borders), Lut Gholein 2026-10-20).
+  in a palisade is seldom at its middle ([area borders](level-exits.md#area-borders), Lut Gholein 2026-10-20).
   The walk re-read the exit every tick with the loaded crossing only, so off it the target fell back
   to the edge's middle, on ground the map shows cut off: "No way". The retreat walks to a cell it
   stood on.
-- **Fix:** a walk to an area border is placed as the beacon places it
-  (`BeaconService::PlaceBorder`), at its start and on every tick. With no crossing known, "No way" is
+- **Fix:** a walk to an area border is placed by `BorderCrossing::Place`, at its start and on every tick. With no crossing known, "No way" is
   said only when the whole shared edge is cut off, and the remembered-map lead plans to that edge
   (`g_border`). Log: `walk: not begun, no way ... , no crossing known on its edge`.
 - **The retreat's way out:** arriving, a retreat says the way out by distance and direction
@@ -1132,25 +1131,15 @@ where I was" in the stat and skill points, the shop and the inventory.
 
 ## A wall the arrows run into — 2026-12-14
 
-The user: walking into a wall with the arrow keys gave no wall bump; with the controller it did,
-the `wall-bump` switch on. The log of that day's session has it: the stick's pushes logged
-`[wall-bump] position=...`, the arrows only `[actions] run to: x,y` and nothing at the wall.
+The arrows order a walk to a point no farther than the body walks straight, and with no step that way they order nothing, so
+the game refuses nothing and is silent. Until 2026-12-29 a thud, off by default, filled that in. Now a held arrow says "Blocked" and
+the arrow's direction, "Blocked, up", once per wall (`BlockedStep`, called by the same look). Another wall is one met after 3
+units, another direction or another press. A creature in the way is said the same. Nothing is said in the middle of a blow,
+when dead, or at the first look at an area just come into, whose floor is still loading. The word cuts in when it answers the
+press, and waits its turn at the end of a walk. Log: `[steer] arrows: no step at x,y level n -> Blocked, up`. Tested by
+`blocked-step-tests`; not tried live.
 
-- **Cause, read in the code:** the bump's evidence is the game refusing a move
-  (`WallSlideService::LastBlocked`), counted by the hook on the stick's directional solver. The
-  arrows never reach that solver: each look (`Step`, every `StepMs`) orders a walk to a point no
-  farther than the body walks straight, and with no step that way it orders nothing, so the game
-  refuses nothing.
-- **Now:** that look counts the push itself (`WallSlideService::CountRefusal`, with the arrows'
-  world heading), and until the next look every tick of the same held arrows counts it again, as a
-  held stick retries every frame; one count per look would leave gaps longer than the bump's
-  `releaseMs` (300) whenever a tick runs late, and thud again. Everything after is the stick's:
-  `WallBump::Detector` and its contact test (terrain only, so a monster in the way stays silent), the repeat setting (`wall-bump-repeat`), the pan, and the radar's wall ahead.
 
-Log: `[wall-bump] position=x,y push=x,y ...` with the arrows against a wall. Tested by
-`wall-slide-service-tests`. Live 2026-12-14 (the user, Rogue Encampment): two arrow contacts, one
-thud each (`push=0.71,-0.71`, the arrows' exact diagonal), and the pad's bump unchanged
-(`push=0.74,-0.67`). Not tried: a monster in the way.
 
 ## Potions no key could drink — 2026-12-16
 
