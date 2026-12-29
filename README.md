@@ -1,457 +1,125 @@
-# d2r-access — screen reader accessibility for Diablo II: Resurrected
+# d2r-access
 
-A [D2RLoader](https://d2rloader.net) plugin that makes Diablo II: Resurrected playable by blind
-players. Everything the game shows is spoken through the player's screen reader (NVDA, JAWS, or
-the Windows voice) via [PRISM](https://github.com/ethindp/prism), and spatial sounds give what text
-cannot: walls and passages, loot, exits, chests, doors, monsters. It is played with a controller or
-the keyboard, in any of the game's thirteen languages.
+A [D2RLoader](https://d2rloader.net) plugin that makes Diablo II: Resurrected playable with a screen reader. You choose
+a target from what the mod names around you, then act on it, the way a mouse player clicks on things. Menus, items,
+skills and conversations are spoken, and sounds mark the enemies and loot near you.
 
-This is an independent fork of [Ali Bueno's mod](https://github.com/Ali-Bueno/d2r-access), with
-thanks for the work it builds on. It is headed toward scanner-driven play and has no releases of
-its own yet.
+It is made for a blind player who uses NVDA, plays the game in English, hears with one ear, and plays with sighted
+friends over D2RLoader's TCP/IP mode. Others are welcome to it, and it speaks all thirteen of the game's languages. The
+loader runs the game offline, so there is
+[no Battle.net, no Ladder and no online character](docs/battle-net-and-ladder.md).
 
-## Status: the whole game is playable
+This is an independent fork of [Ali Bueno's d2r-access](https://github.com/Ali-Bueno/d2r-access), whose work it is built
+on. It goes its own way, so please don't report its problems there.
 
-Several testers playing by screen reader have taken characters through the complete game with this
-mod, from the first quest of Act I to the end of Act V, and finished it with no blocking problems:
-menus, character creation, towns and shops, every act's dungeons and quest puzzles, the act bosses
-and the end screen, with the controller and with the keyboard, alone and together (see
-[Thanks](#thanks)).
+- [The player's guide](GUIDE.md): how to play, and the keys to start with.
+- [Every key](docs/keyboard-keys.md).
+- [Status](STATUS.md): where things stand and what is next.
 
-Development continues through frequent test builds shaped by the testers' reports. The newest
-addition, the audio description of the act cinematics, is confirmed from the main menu's Videos
-list; the videos the game plays between acts are being heard in play for the first time. Reports
-on anything that sounds wrong are welcome.
+## Install
 
-## Getting started
+There is no release and nothing to download yet. You build the mod yourself, on the PC you play on.
 
-### Requirements
+You need:
 
-- Diablo II: Resurrected 3.3.x or 3.4.x from Steam or Battle.net, on 64-bit Windows 10 or 11.
-- **D2RLoader 1.4.1-beta**, the build `d2rloader.net` distributes (1.4.0-beta and 1.3.1-beta also
-  run the plugin, without the skill tree's cursor). The complete package below includes it.
-- NVDA or JAWS running before the game starts; without either, PRISM uses the Windows voice (SAPI).
-- Linux with Proton is not supported today: upstream's launch script is no longer here
-  ([what was learnt](docs/history/proton.md)).
+- Diablo II: Resurrected on 64-bit Windows. We run it on 3.4.95041 from Steam, and have not tried a Battle.net copy.
+- [D2RLoader](https://d2rloader.net), installed into the game folder first. We run 1.4.1-beta.
+- NVDA, running before the game starts. Speech goes through [PRISM](https://github.com/ethindp/prism), which can use
+  other screen readers and the Windows voice too; we have run only NVDA.
+- Visual Studio 2022 or newer, or its Build Tools, with the C++ desktop workload and its CMake tools.
+- FFmpeg on `PATH`. Only the build uses it.
 
-### Install and update
+Linux with Proton is not supported.
 
-1. Close the game.
-2. Download upstream's [complete package](https://github.com/Ali-Bueno/d2r-access/releases/latest/download/D2RAccess.zip)
-   (Ali Bueno's build of the mod, not this fork's, with D2RLoader and the Visual C++ runtime).
-3. Extract everything into the game folder, the one that has `D2R.exe`, replacing files if asked.
-   Do not rename or replace `D2R.exe`.
-
-[The players' guide](GUIDE.md) explains the controls and settings. To update, extract a newer
-package on top: it carries no settings files, so the loader's options and the mod's settings stay
-as they are.
-
-### Start the game
-
-Start it with **`D2RAccess.exe`** in the game folder ([launcher](docs/launcher.md)). It renews the
-online license before Blizzard's 30-day offline limit is reached and starts the game through
-D2RLoader. It does not update the mod. The mod says
-"Diablo 2 accessibility loaded" when it is running. If the game changed and some of the mod had to be switched off, it then says
-which part once, such as "Mod: off, walking, fighting"; the keys of that part answer "unavailable". The launcher opens Steam or the Battle.net app, whichever
-your copy came from, when it is closed; if that fails it shows a message and does not start the game.
-
-To use Steam's Play button instead (the installer offers to set it), set the game's launch options
-(Properties → General → Launch Options) to the launcher's path followed by `%command%`:
-
-```
-"C:\Program Files (x86)\Steam\steamapps\common\Diablo II Resurrected\D2RAccess.exe" %command%
-```
-
-### Language
-
-The mod speaks in the game's text language, in all thirteen D2R locales. D2RLoader starts the
-game in English unless its configuration names a language, so set both lines in
-`d2rloader/config/d2rloader.toml`, for example:
-
-```toml
-text_locale = "esES"
-audio_locale = "esES"
-```
-
-Codes: `enUS`, `deDE`, `frFR`, `itIT`, `esES`, `esMX`, `plPL`, `ptBR`, `ruRU`, `jaJP`, `koKR`,
-`zhCN`, `zhTW`. With `text_locale` empty, the game's own *Text language* option rules the text and
-the mod follows it at once.
-
-## Controls at a glance
-
-The game keeps its whole controller layout; the mod adds these (keyboard equivalents in brackets).
-Every control for the Xbox and PlayStation pads and the keyboard, with how the menus, the belt, the
-skills and the stash work, is in BFBeast666's [commands and tutorial](GUIDE.md). The full lists of keys are in
-[keyboard keys](docs/keyboard-keys.md) and [keyboard play](docs/keyboard-play.md).
-
-| Controller | Keyboard | What it does |
-|---|---|---|
-| Right stick up / down | Ctrl+Page Up / Down | Scanner: previous / next category |
-| Right stick left / right | Page Up / Down | Scanner: previous / next thing, nearest first |
-| BACK + right stick down | Ctrl+E | The way to the current target, leg by leg |
-| BACK + right stick up | Shift+Y | Description of the area you are in |
-| BACK + Y | Ctrl+Y | The ways out of the room you are in |
-| BACK + B | Ctrl+O | Area overview |
-| — | Shift+O, twice | Forget what you explored in this area |
-| BACK + X | Z / X | Life, mana, stamina, states on you |
-| BACK + RT | Shift+Z | Mercenary, summons and party members, one at a time |
-| Hold LT / BACK + LT | — | The skills on each skill bar |
-| LB (in play) | — | Audible loot filter on or off |
-| BACK + RB | Ctrl+S | The mod's settings list |
-| BACK + right stick left / right | Alt+K / Alt+L | Tutorial: previous / next message; Alt+J its first |
-| — | Tab, H, J, K, L, semicolon, apostrophe | Choose the next enemy on screen, unexplored ground, loot, object, way out, player or townsperson, nearest first, and hear where it is. With Shift, back one. With Ctrl, always the nearest. You stay where you are; F goes there. H names the places you can walk into now first |
-| — | F | Act on what you last chose, with the scanner or any key, however far: use it, strike an enemy once, or walk to a friend or unexplored ground. With nothing chosen, walk to the nearest usable thing and use it. Shift+F strikes from where you stand |
-| — | Alt+Q / Alt+C | Quest log / character screen, open or shut |
-| — | Alt+S / Alt+A | The list of skills for the right / left hand, open or shut; Escape shuts it too. In a menu, sort / left click with Alt |
-| — | Alt+R | Run or walk, for the mod's walking and the arrows |
-| — | W, held | Walk toward what you last chose, and stop beside it without using it. Let go to stop |
-| — | S, held | Back away from the enemies on screen, or from what you last chose when there are none; you hear the direction, or "Blocked" when there is no way. Let go to stop |
-| — | Q, E, R, A, D, G, C, V | Cast your eight skills at the enemy you chose, else the nearest, walking into range if they must; a buff or a summon is cast once where you stand. With Shift, no walking |
-| — | Shift with a skill key, in a list of skills | Put the skill under the cursor on that key |
-| — | F1 to F8 | The game's own skill keys, which only choose the skill; the mod says it when it changes |
-| LB / RB in the shared stash | Alt+Page Up / Down, Ctrl+Shift+Page Up / Down | Shared stash: previous / next page; ten pages back / forward |
-
-Every mod key can be changed in the game's Options, Controls tab. Press **Apply** before leaving
-Options: a key changed and left with Escape lasts only until the game closes. The mod says so
-([changing a key](docs/keyboard-keys.md#changing-a-key)).
-
-In menus, right stick up reads the detail of what has focus (an item's full description, a
-skill's text) and right stick down the buttons the screen offers.
-
-## What the mod makes accessible
-
-### Menus and screens
-
-- **Every menu with the controller:** the focused button, checkbox, dropdown, carousel, slider or
-  text field is spoken with its label, its state or value (sliders as a percentage), its role and
-  the game's own tooltip. Controls the game locks are said to be unavailable.
-- Screen and panel changes are announced with the game's own localized titles: title screen, main
-  menu (with its news), character select and creation, difficulty, options, confirmation prompts.
-- Character rows say the title the game shows above the name ("Slayer Tank, Level 39 Paladin");
-  class names are read while creating a character.
-- The death screen and the end screen after the last boss read themselves whole.
-- NPC menus and topic lists are read. Dialogue the game speaks aloud is left to its voice; backslash
-  reads the text while the dialogue is open. It is read at once with the game's *NPC Speech* option on
-  *Text Only*, or with "Voiced dialogue reading" on in the settings list (Items and menus).
-- Notices, the HUD notification feed, area-name banners and the game's own hints are read, queued
-  without cutting into a conversation.
-- **View your active notifications** reads the selected message or the empty state.
-  Use the arrows inside the dialog, Enter on Close or Escape to return to the menu.
-- The waypoint panel says each row's state ("Dark Wood, you are here", "Jail Level 1,
-  undiscovered", "Terror Zone") and its act tabs ([waypoints](docs/waypoints.md)).
-
-See [native UI](docs/native-ui.md) and [in-game text](docs/history/test-ingame-text.md).
-
-### Items, inventory, shops and trading
-
-- Inventory, stash, equipment and shop grids name each item after its quality (`magic, Crimson
-  Spear`), with the game's full name for magic, set, rare, unique and crafted items, as soon as
-  the cursor lands: the game's tooltip delay is removed. Right stick up reads prices and
-  properties, or `autodetail` reads them automatically.
-- **Comparing:** hold Y on an item and move the left stick: right reads the equipped item it is
-  compared with, left the item again, up its detail. Keyboard: Shift+Page Up / Shift+Page Down.
-  See [native tooltips](docs/native-tooltips.md).
-- Equipment slots say their body location and whether they are empty. Items whose requirements the
-  character does not meet say so, and a refused attempt to equip one says why.
-- Picking up an item says "In hand"; placing it names the destination. While you hold an item in play you can
-  neither talk nor use anything: the mod says "Holding" and its name. Open the inventory to put it down.
-- The belt names each cell's D-pad direction (its key, 1 to 4, on the keyboard), row and potion, and
-  warns when a potion is put above an empty bottom cell, where nothing drinks it ([belt](docs/belt.md)).
-- Stash tabs, LT/RT tab changes, the stash's gold, and shop, repair and other NPC service buttons
-  with the game's own labels. Nothing is bought, sold or repaired automatically. Set items are
-  said by their set name, a shop's empty categories are skipped, and the shared stash's pages are
-  said as they change ([stash pages](docs/stash-pages.md)).
-- The Horadric Cube says what moves in and out and what Transmute made ([Horadric Cube](docs/horadric-cube.md)).
-- A weapon swap names the set and the weapons now in hand ([weapon swap](docs/weapon-swap.md)).
-- Trading with another player names the partner, both offers, both acceptances and the outcome
-  ([trade](docs/trade.md)).
-
-See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
-
-### Character, skills and mercenary
-
-- The character sheet reads each statistic as you move through it, and the point buttons name
-  Strength, Dexterity, Vitality or Energy with the value and the points left
-  ([character panel](docs/character-panel.md), [progression](docs/progression.md)).
-- Skill trees move one skill at a time with the D-pad. Each skill says its name, position, points,
-  controller binding and the actions available, then its full description, requirements and
-  levels ([skill actions](docs/skill-actions.md)), then the skills it needs a point in
-  ("Prerequisite: 1 skill point in Howl"). The mod never spends a point by itself.
-  A level you gain, the choices left as the tree opens, and each point you spend are said ([progression](docs/progression.md)).
-- On the keyboard, F1 to F8 say the skill they select when it changes ([skill hotkeys](docs/skill-hotkeys.md)). A
-  quick cast doesn't, unless "Quick cast skill names" is on in the settings list.
-- Holding LT reads the six skills on that bar ([skill bar](docs/skill-bar.md)).
-- The mercenary panel, the advanced statistics panel and hiring rows (with each candidate's
-  skills) are read row by row.
-
-### Finding your way
-
-- **No wall sliding:** a stick push into a wall stops instead of letting the game slide you along
-  it, and a held arrow key against a wall says "Blocked" and its direction, once a wall; narrow stairs and
-  passages keep the game's slide ([wall sliding](docs/wall-sliding.md)).
-- **Scanner** ([entity scan](docs/entity-scan.md)): what a sighted player finds on the automap,
-  by category, nearest first, with distance and direction: exits, portals, waypoints, NPCs, the
-  stash, shrines, objects, quest objects, explored and unexplored areas, enemies in sight, other
-  players, and corpses. Exits, waypoints and the stash you have found stay listed in later games
-  on the same map.
-- **Route description** ([route description](docs/route-description.md)): the way to the target as
-  a sighted player plans it off the minimap ("Route to Akara, 85 units: up, 20; then door; then
-  right, 30"). Asked again on the way, it says the rest from where you stand.
-- **Room exits** ([rooms](docs/rooms.md)): entering a room in a maze level (the Crypt, the
-  Catacombs, the Den of Evil...) can speak its ways out (off by default), and BACK+Y or Ctrl+Y
-  says them any time; in hand-made levels such as the Throne of
-  Destruction, BACK+Y gives the ways out of the chamber you stand in.
-- **Named places** ([places](docs/places.md)): bridges, camps, graveyards, taverns, palace
-  entrances, and corridors, bends, junctions and dead ends in mazes, all from the game's own map
-  layouts. Off by default; an area's own name is always said.
-- **Area overview** ([terrain overview](docs/terrain-overview.md)): where you stand in the area,
-  how much you have seen, how far each side reaches and what lies beyond it.
-- **Area and landmark descriptions** ([descriptions](docs/descriptions.md)): hand-written words for
-  every area and its landmarks (the Hangman's Tree, the Hellforge), in the game's language.
-- **Exploration mode** (default): the scanner lists what you have explored or seen, as a sighted
-  player's automap would, and routes guess across rooms never entered and say so. *Full
-  assistance* in the settings list lists everything the game has loaded
-  ([exploration mode](docs/entity-scan.md#exploration-mode), [exploration](docs/exploration.md)).
-- A new exit, waypoint or quest object found on the map plays a discovery sound and is named: "Found,
-  Crypt". What every town has is not.
-- Town portals are listed by owner ("TankMan's portal") and say where they lead ([portals](docs/portals.md)).
-
-Directions are the arrow keys: "Akara, up right, 12" is where the up and right arrows held together
-walk. They run along the game's grid, so rooms and corridors are square to them, and up is the top
-right corner of the screen. A sighted friend sees the world turned an eighth of a turn from this:
-their "top right" is your up, and their "straight up" is your up left. The left stick moves by the
-screen, so push it an eighth of a turn clockwise from what you hear. The settings list can say
-compass points (north is up) or clock hours (twelve is up) instead. The compass words in the game's
-own texts describe its story's geography; don't steer by them. Distances are in yards, as the game's
-skills give their ranges; the screen's edge is about 16 away, and the settings list can say units or steps instead
-([spoken directions](docs/speech-design.md#spoken-directions)).
-
-### Sounds of the world
-
-All spatial sounds follow the screen and fade with distance; they pause in dialogue, menus that
-pause the game and when the window loses focus. Each family has its own switch and volume.
-
-- **Loot** ([ground items](docs/ground-items.md)): good drops are said as they land, the best first
-  ("unique, Ring, right. 3 more"), from rare up unless you choose otherwise, and gold is summed as
-  you pick it up. Reading every item you come near is off by default. Gold, equipment, potions,
-  scrolls, runes and gems each loop their own sound. LB turns on the **audible loot filter**, which keeps only the drops you chose in the
-  settings list (potions, gems and runes, equipment from a chosen quality up).
-- **Containers:** chests, urns, barrels, corpses and weapon racks loop until opened, recognised by
-  the game's own interaction rule, so it holds in every language.
-- **Doors:** a shut door loops a wooden, metal, stone or slime sound, chosen by the sound the game
-  plays when it opens; doorways creak; a secret door in the Jail gives "You feel a cool draft".
-- **Exits:** stairs, cave entrances, portals and waypoints loop one sound, walkable area crossings
-  another, the stash its own.
-- **Quest objects** ([quest objects](docs/quest-objects.md)): quest items and mechanisms (the Tree
-  of Inifuss, the Cairn Stones, the Horadric Staff orifice, the Compelling Orb, the Hellforge,
-  Frozen Anya, the Chaos Sanctuary seals...) loop until used. Shrines and wells loop too.
-- **NPCs and enemies** ([entity cues](docs/entity-cues.md)): soft pulses locate up to six
-  enemies, with bosses, elites and ranged enemies given priority. The nearest townsperson or other player can
-  have one too, off by default. A rising ping
-  says an enemy is within melee reach by the game's own rule ([attack reach](docs/attack-reach.md)),
-  and a short beep says the game's target landed on an enemy ([crosshair](docs/crosshair.md)).
-- A Necromancer hears a bone rattle toward usable corpses; so does a Warlock while one of their summoned demons is hurt, for Engorge.
-
-Navigation and loot sounds come from game state, never from the text, so they work in every
-language ([audio language audit](docs/audio-language-audit.md)).
-
-### Combat and survival
-
-- **Life and mana:** life is said as it falls through 50, 25 and 10 percent, and the last two cut in on
-  everything; mana when it falls through 20. A heartbeat loops while life is low
-  ([vitals](docs/vitals.md)). The life and mana keys give the numbers whenever you ask. The game's *Show
-  life orb text* and *Show mana orb text* options are read when on; without them the mod reads the values directly.
-- **States:** poison, freezing, chill, stun, slowing and curses are named as they begin, and a
-  shrine's blessing as it wears off. The life key says which harmful ones are still on you; "Status effect and
-  curse endings" in the settings list says it as each ends ([status effects](docs/status-effects.md)).
-- **Buff expiration** plays a falling chime when a tracked skill wears off or its shield breaks.
-  Choose speech, chime, both or off under Alerts (Ctrl+S or BACK+RB). The sound glossary lets you
-  preview it. [Tracked skills and exceptions](docs/status-effects.md#buff-expiration).
-- **Boss life** is said as it falls through 75, 50, 25 and 10 percent, for act bosses, quest bosses and superuniques
-  ([boss life](docs/boss-life.md)). Monster names are spoken as they come within reach, bosses and
-  elites from first sight, with ranks, enchantments and immunities in the scanner.
-- The mercenary's life and level, summons grouped as the game's portraits show them, and party
-  members' life and whereabouts; the mercenary or a party member falling under a quarter of
-  their life is said unasked ([summons and corpses](docs/summons-and-corpses-re.md)).
-- **Unsummon** on either controller bar names the summon you target. Matching summons get
-  numbers. **Bind Demon** also lets you identify your bound demon by its own name.
-- Running auras and buffs, worn items breaking, walking and running, and low stamina.
-- On the keyboard, a skill key casts its skill at your target and then gives the hand back what it held, so an aura
-  returns; a buff or a summon is cast once where you stand ([skill keys](docs/skill-hotkeys.md)).
-- Your corpse and party members' corpses are listed in the scanner, and K offers yours, or the way to where you died, first
-  ([player corpses](docs/player-corpse-re.md)).
-
-### Quests, story and guidance
-
-- **Quest log** ([quests](docs/quests.md)): every quest by name, with its current objective and the
-  game's own counters. Progress is announced as it happens, even with the journal closed.
-- **Quest puzzles:** the Scroll of Inifuss reads the Cairn Stone sequence and each stone names its
-  symbol ([Cairn Stones](docs/cairn-stones-re.md)); the Canyon of the Magi's true tomb symbol and
-  each tomb entrance's marking are read ([Tal Rasha symbols](docs/tal-rasha-symbols.md)); the Chaos
-  Sanctuary seals are numbered and the mod says how many are left.
-- **Audio description of the cinematics** ([cinematics](docs/cinematics-audio-description.md)): the
-  seven act cinematics, in both the 2021 and the classic 2000 versions, are narrated between their
-  spoken lines in every language the mod speaks. Switch `audio-description`.
-- **Tutorial** ([tutorial](docs/tutorial.md)): a new level 1 character playing alone is first asked
-  whether to take it (press A / cross or Enter twice for yes, B / circle or Escape twice for not now,
-  Y / triangle or Backspace twice to never be asked again; the game takes no input until then). On the
-  keyboard it teaches choosing and then acting, a few keys at a time; with the controller, the scanner and the
-  route. It goes on up to the Den of Evil's reward, buying tomes from Akara, spending
-  the skill point and the camp's waypoint, with short lessons on levelling up, the inventory, gold
-  and shops. Any lesson can be left with Alt+L or BACK + right stick right. Its waits follow the screen reader when
-  it can tell that it has stopped talking (NVDA).
-
-### Playing with others
-
-D2RLoader's host, game browser and direct-join forms are read as a list, and a controller can type
-into their text boxes with a QWERTY keyboard on the right stick. Other players and their corpses
-appear in the scanner, party members in the life report, and trades are read in full
-([multiplayer](docs/multiplayer.md)).
-
-### Settings
-
-**Ctrl+S** (BACK+RB) opens the mod's settings list, in groups (Sounds, Volumes, Enemies and NPCs,
-Navigation, Items and menus, Alerts, Controller, Loot filter...), remembered between sessions. It
-includes **speech priority** for each kind of news ([speech priority](docs/speech-priority.md)),
-the pace of every pulsing loop, and a **sound glossary** that names and plays each of the mod's
-sounds. The rest of the configuration lives in `d2rloader/config/d2r-access.toml`.
-
-Walks cross only ground that you or your party have explored or that has been on your screen. When the way leads through
-anything else you stay put and hear "No known way", with the unexplored place to try first if exploring may help; H names
-it next. Walking to another player is the exception. "Walk over unexplored ground", under Navigation, lifts the limit.
-
-## Known limitations
-
-- No Battle.net: D2RLoader runs the game offline, so there is no Ladder, no Seasons and no online
-  characters. Offline characters can still play together over D2RLoader's TCP/IP multiplayer
-  ([Battle.net, Ladder and Seasons](docs/battle-net-and-ladder.md)).
-- Native readers are tied to the supported game and loader builds. A game patch may silence some
-  readings until the mod is updated, and the mod says which at the title screen (see
-  [regenerating the UI catalog](#regenerating-the-ui-catalog-after-a-game-patch)).
-- D2RLoader starts the game in English unless its configuration names a language (see
-  [Language](#language)); it ignores Steam's language setting.
-- Area descriptions and cinematic narration are written in English and machine-translated into
-  the other twelve languages; the Spanish ones have been proofread.
-- The scanner's line of sight uses walkable terrain, so a see-through fence hides what is behind
-  it until you go round.
-- Quest object sounds reach the rooms the game has loaded around you; the scanner
-  finds the rest.
-- The chat history cannot be reviewed yet.
-
-Known issues and the work in progress are tracked in [`STATUS.md`](STATUS.md).
-
-## Thanks
-
-This mod reached the end of the game thanks to its testers, who played build after build, said
-what went wrong and what they needed, and kept going until the credits rolled.
-
-- **mojsior**, for testing.
-- **bladestorm360**, for testing and for implementing keyboard play, and then finishing the whole
-  game with it.
-- And a special thanks to **BFBeast666** and **Raine**, a couple who reported a huge number of bugs,
-  contributed area descriptions and ideas, finished the game together, and told me about their
-  progress every step of the way.
-
-## ❤️ Support this project
-
-I'm a blind developer from Brazil. I build these accessibility mods so that blind players can enjoy games that were never designed for us. Every mod takes many hours of reverse engineering, testing, and fixing things after each game update.
-
-If this mod is useful to you, you can support my work with a one-time tip on Ko-fi. There's no subscription and no obligation; any amount helps me keep the mods updated and make new ones.
-
-**[Support me on Ko-fi](https://ko-fi.com/alibueno)**
-
-- **Español:** si este mod te resulta útil, puedes apoyarme con una donación única en [Ko-fi](https://ko-fi.com/alibueno), sin suscripción.
-- **Português:** se este mod é útil para você, pode me apoiar com uma doação única no [Ko-fi](https://ko-fi.com/alibueno), sem assinatura.
-
-## For developers
-
-### How it works
-
-- The plugin listens to the game's UI message bus through the D2RLoader SDK (`PanelManager`,
-  `FrontEndNavigation`, `OptionsPanelMessage`…).
-- The game's **FocusManager** panel owns a `FocusIndicator` widget; its screen rectangle is matched
-  against a catalog of focusable widgets generated offline from the game's UI layout JSON
-  (`tools/`). Labels, tooltips and option lists come from the same layouts and are resolved
-  through the game's localization tables at runtime.
-- In-game text uses a guarded native widget adapter (focused widget, visible children, class
-  ancestry, runtime strings), polled on the UI thread; all speech runs on a dedicated PRISM thread
-  ([native UI](docs/native-ui.md)).
-- World labels and item descriptions come from native tooltip render hooks; a native ground-item
-  reader and collision-grid snapshots feed the spatial sound services.
-- Speech goes through PRISM, loaded dynamically from `d2rloader/plugins/d2r-access/prism/prism.dll`,
-  next to its Wine bridges ([Proton](docs/history/proton.md)).
-  Sounds are embedded in the plugin DLL.
-
-The full map of services and hooks is in the [architecture guide](docs/architecture.md); design
-decisions and what was rejected are in [decisions](docs/decisions.md).
-
-### Build
-
-Requirements: any Visual Studio (or its Build Tools) with the C++ desktop workload, including its
-CMake tools, and FFmpeg on `PATH` (it converts the OGG sources at build time; it is not needed to
-run the plugin). CMake and Ninja need not be on `PATH`. The D2RLoader PluginSDK is a git
-submodule (`external/PluginSDK`); PRISM 0.18.3's prebuilt DLL, Wine bridges and header are
-vendored in `third_party/prism/`.
-
-Build with the game closed:
+With the game closed, in PowerShell:
 
 ```powershell
 git clone --recurse-submodules https://github.com/ATGillespie25/d2r-access.git
 cd d2r-access
-.\build.ps1        # configures, builds and copies the plugin into the game's d2rloader\plugins
-.\test.ps1         # runs the tests of what build.ps1 built
+.\build.ps1
 ```
 
-The build finds the game in Steam's libraries; `-GameDir <folder>` or the `D2R_GAME_DIR`
-environment variable overrides that, and any folder will do to stage a build without touching the
-install. The build runs at below-normal priority and leaves two logical processors free.
+`build.ps1` finds the game in Steam's libraries, builds, and copies the plugin, PRISM and the starter `D2RAccess.exe`
+into the game folder. `-GameDir <folder>` names the game folder yourself; an empty folder will do if you only want to
+see what is built. To update, pull and build again. Your settings and explored maps are kept.
 
-### Testing
+Start the game with `D2RAccess.exe` in the game folder. It also renews the offline licence in time
+([what the starter does](docs/launcher.md)). When the mod runs, it says "Diablo 2 accessibility loaded", then
+"development build".
 
-[Building and testing](docs/testing.md) covers the build, the test suites and how to write them,
-the plugin's log (`d2rloader/logs/d2r-access.log`) and how a live check is run. The [desktop test tools](tools/computer_use/README.md) can drive
-the game unattended with keyboard input and screenshots.
+The mod speaks the game's text language. D2RLoader starts the game in English unless `text_locale` in
+`d2rloader\config\d2rloader.toml` says otherwise, for example `"esES"`.
+
+## What works
+
+- **Tried in the live game:** the target keys, walking and exploring as far as the Cold Plains, fighting with the skill
+  keys, using and picking up things, levelling, death and the corpse, character creation, chat, dropping, selling and
+  menus. An assistant played this, up to level 4, and judged it from the log. No player has listened to it yet.
+- **Carried over from the original, not checked by us:** quests, trade, the controller and everything over TCP/IP.
+- **Controller:** it can step through the scanner, but can't act on what the scanner chose. This fork is played with the
+  keyboard.
+- **Hearing with one ear:** directions are spoken, but the sounds still tell left from right by stereo alone.
+- **After a game patch,** some of the mod may be off until it is updated. It says so at the title screen, for example
+  "Mod: off, walking, fighting".
+
+What only the game can prove is listed in [live checks](docs/live-checks.md).
+
+## Off by default
+
+These are switches in the mod's settings list, which Ctrl+S opens:
+
+- names of places and the ways out of each room, said as you walk
+- names of items on the ground as you come near them
+- the tap that marks the nearest townsperson or player
+- an item's full description without asking for it
+- the text of conversations that the game speaks aloud
+- walking over ground nobody has explored yet
+- hiding from the scanner what can't be reached
+- the end of poison, chill and curses
+- the loot filter, and the sounds of doors you have opened
+
+## Reporting a problem
+
+The fork's issue tracker is not open yet. If you are in touch with us, send what you were doing and
+`d2rloader\logs\d2r-access.log`. Copy the log before you start the game again, because each start overwrites it. If the
+game closed by itself, add what is in `d2rloader\crashes`.
+
+## Working on it
+
+`.\test.ps1` runs the tests of what `build.ps1` built. [Building and testing](docs/testing.md) has the details, the
+[architecture](docs/architecture.md) says how the mod is put together, and [CLAUDE.md](CLAUDE.md) holds the rules.
 
 ### Console commands
 
-In the developer console (`Ctrl+`` in game): `access-say <text>`, `access-trace on|off`,
-`access-dump-code`, `access-text on|off|repeat|dump`, `access-route`,
-`access-items status|chests-dump`,
-`access-entity-cues status|attack-auto|attack-melee|attack-ranged`, `access-boss-life status`,
-`access-quests status`, `access-places status|where|dump`, `access-navigation full|exploration|status`.
+Ctrl+grave opens the loader's developer console in the game, if `enable_console` is on in
+`d2rloader\config\d2rloader.toml`. Most answers go to the log.
 
-### Regenerating the UI catalog after a game patch
+- `access-actions run|plain <dx> <dy>`: walk to a spot that many subtiles away. Also `cast <1 to 8>`, `explore`,
+  `retreat`, `toward`, `away`, `stop`, `halt`, `status`, and `log on|off` for the game's own commands.
+- `access-automap status|dump|watch`
+- `access-boss-life status`
+- `access-bytes on|off|once|again`: the bytes of the widget in focus.
+- `access-dump-code text|image`: the game's code as it is in memory, written to a file. Never commit or share it.
+- `access-entity-cues status|attack-auto|attack-melee|attack-ranged`
+- `access-itemlog on|off`: each item tooltip in the log.
+- `access-items status|chests-dump`
+- `access-movement on|off|status`: the guard against sliding along walls.
+- `access-navigation exploration|full|status`: what the scanner may list.
+- `access-npc status|range <subtiles>`
+- `access-places status|where|dump`
+- `access-probe <panel>/<child>`: the texts inside a widget.
+- `access-quests status`
+- `access-rooms status|layout`
+- `access-route`: the way to the target, as Ctrl+E says it.
+- `access-say <text>`
+- `access-skill-grid on|off`
+- `access-terrain`: the area overview, as Ctrl+O says it.
+- `access-text on|off|repeat|dump`: the reading of the game's texts.
+- `access-trace on|off`: every message of the game's interface in the log.
+- `access-vitals status|report`
 
-```powershell
-cmake -S tools\casc-extract -B build\casc-extract -G Ninja && cmake --build build\casc-extract
-build\casc-extract\casc_extract.exe extract "<game folder>" game-data "global\ui\layouts\" "local\lng\strings\"
-python tools\layout_index.py
-python tools\gen_panel_titles.py
-python tools\gen_panel_widgets.py
-```
+## Licence
 
-Named places come from the HD map layouts:
-
-```powershell
-build\casc-extract\casc_extract.exe extract "<game folder>" <scratch> "hd\env\preset\"
-build\casc-extract\casc_extract.exe extract "<game folder>" <scratch> "\pf_"
-python tools\gen_places.py --hd-root <scratch>
-```
-
-### Layout
-
-- `src/` — the plugin: `plugin.cpp` (SDK entry points, wiring only), `screen_reader` (PRISM sink),
-  `ui_message_monitor` (UI bus listener), `window_announcer` (window titles), `focus_tracker` (front-end focus: indicator matching, labels, values),
-  `speech_strings` (all spoken phrases), `native_memory`/`native_ui` (guarded native snapshots),
-  `native_world` (collision snapshots), `collision_world` (the copied collision and its queries), `generated/` (catalog headers).
-- `data/` — descriptions and cinematic narration per language.
-- `tests/` — reading policy, native memory/tree fixtures and gameplay-service integration.
-- `tools/` — CASC extractor, layout indexer and generators, computer-use tools.
-- `docs/` — feature notes and research. `STATUS.md` — where the mod is and what comes next.
-- `GUIDE.md` — the players' commands, settings and tutorial.
-- `launcher/` — `D2RAccess.exe`, which starts the game and renews the license ([launcher](docs/launcher.md)).
-
-## License
-
-Code: MIT. PRISM is MPL-2.0 (see `third_party/prism/LICENSES`). Diablo II: Resurrected is a
-trademark of Blizzard Entertainment; this project is not affiliated with or endorsed by Blizzard.
+The code is under the [MIT licence](LICENSE). PRISM is under MPL-2.0. Its licence and those of the libraries in it are in
+[third_party/prism/LICENSES](third_party/prism/LICENSES). Diablo II: Resurrected is a trademark of Blizzard
+Entertainment. This project is not affiliated with or endorsed by Blizzard.
