@@ -28,7 +28,8 @@ int SelectedTab(uintptr_t widget) { return indices[widget]; }
 std::string SelectedTabText(uintptr_t widget) { return Visible(widget) ? labels[widget] : ""; }
 }
 namespace D2RAccess::NativeWidgets {
-std::string ReadName(uintptr_t widget) { return widget == 300 ? "UISwitcherTabs" : widget == 60 ? "WaypointsPanelExpansion" : "TabBar"; }
+std::string ReadName(uintptr_t widget) { return widget == 300 ? "UISwitcherTabs" : widget == 60 ? "WaypointsPanelExpansion" : widget == 61 ? "QuestLogPanelExpansion"
+	: widget == 62 ? "BankExpansionLayout" : widget == 63 ? "VendorPanelLayout" : widget == 64 ? "SettingsPanel" : widget == 65 ? "SkillsTreePanel" : "TabBar"; }
 }
 namespace D2RAccess::Localization {
 std::string Text(std::string_view key) { return key == "act2" ? "Act 2" : ""; }
@@ -39,6 +40,9 @@ int main() {
 	Check(TabReader::Caption(60, 1, "II") == "Act 2", "a waypoint's act tab is called by its act as the window opens too");
 	Check(TabReader::Caption(10, 1, "II") == "II" && TabReader::Caption(60, 4, "V") == "V" && TabReader::Caption(60, 1, "").empty(),
 		"another bar keeps its words, as does an act with no name");
+	Check(TabReader::Caption(61, 1, "II") == "Act 2", "and so is the quest log's");
+	for (const uintptr_t other : {62, 63, 64, 65})
+		Check(TabReader::Caption(other, 1, "II") == "II" && TabReader::Caption(other, 1, "Shared") == "Shared", "the stash, a shop, the options and the skill tree keep their words");
 	Check(Tick().empty(), "initial tabs establish a baseline without repeating the menu title");
 	Check(TabReader::Selected(10) == "Personal" && TabReader::Selected(20).empty(), "stash context belongs to the stash, not the focused player inventory");
 	labels[100] = "Comp.";

@@ -16,6 +16,7 @@ enum class Title : uint8_t {
 enum class Body : uint8_t {
 	Whole,     // ModalReader, from the live tree
 	Own,       // a reader of the panel's own
+	Focus,     // the readers of the focus; ModalReader keeps the pad's button legends and says nothing else
 	Sentences, // ModalReader, whole sentences once their boxes are filled (SelfReadScreens)
 	Question,  // QuestionReader: the question, then the keyboard's cursor on its first answer
 };
@@ -35,6 +36,10 @@ inline constexpr Panel Panels[] = {
 	// in one breath (2026-12-27).
 	{"WaypointsPanelExpansion", Title::Layout, Body::Own},
 	{"WaypointsPanelOriginal", Title::Layout, Body::Own},
+	// The act and the quest are said as the cursor or the pad's focus comes to them (GameTextReader): read whole it was
+	// the title again and two buttons, "Quest Log, Close, Play Quest Dialogue" (2026-12-29).
+	{"QuestLogPanelExpansion", Title::Layout, Body::Focus},
+	{"QuestLogPanelOriginal", Title::Layout, Body::Focus},
 	// The death and end screens say themselves, "You have died" first; the layout name only delayed that (a tester,
 	// 2026-10-23).
 	{"YouDiedModal", Title::None, Body::Sentences},

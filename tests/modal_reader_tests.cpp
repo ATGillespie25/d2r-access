@@ -201,6 +201,21 @@ int main() {
 	Node(1, Kind::Text, "Text1", "II");
 	Tick();
 	Check(speech.size() == 1, "tab captions are left to the tab reader instead of being read as a list");
+	// Heard live behind the title: "Quest Log, Den of Evil, Kill all ..., Close, Play Quest Dialogue" (2026-12-29).
+	for (const char* log : {"QuestLogPanelExpansion", "QuestLogPanelOriginal"}) {
+		active.clear(); Tick();
+		active = log;
+		tree = {};
+		Node(-1, Kind::Other, log);
+		Node(0, Kind::Text, "Title", "Quest Log");
+		Node(0, Kind::Text, "ShortDescription", "Den of Evil");
+		Node(0, Kind::Button, "Cancel", "Close");
+		Node(0, Kind::Button, "Speech", "Play Quest Dialogue");
+		Node(0, Kind::Legend, "BackLegend", "B: Close");
+		Tick();
+		Check(speech.size() == 1, "the quest log is not read whole: neither its title again nor its buttons");
+		Check(ControlHints::Current() == "B: Close", "the pad's buttons are still there to be asked for");
+	}
 	active = "DeleteCharacterModal";
 	tree = {};
 	Node(-1, Kind::Other, "DeleteCharacterModal");

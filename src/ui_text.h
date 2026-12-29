@@ -37,6 +37,7 @@ struct Readout {
 	std::string coordinates;
 	Surface surface = Surface::Other;
 	uint64_t contentSettleMs = 0; // dependent detail panes populate after focus moves
+	std::string heading; // what the page is under, such as the quest log's act: said once ahead of the rest, by whoever keeps headings
 	std::string help; // the game's action footer: a control hint, never part of the spoken phrase
 	bool operator==(const Readout&) const = default;
 	bool Empty() const { return body.empty() && option.empty() && coordinates.empty(); }
@@ -62,6 +63,8 @@ public:
 	Announcement Update(const Readout& readout, uint64_t now, uint64_t settleMs = 80);
 	void Reset();
 	std::string Repeat() const;
+	// Whether that is what Repeat says.
+	bool Said(const Readout& readout) const { return !readout.Empty() && readout == spoken_; }
 	// The focus is said again, without the panel around it, the next time it is read.
 	void ForgetFocus();
 private:

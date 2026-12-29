@@ -1,5 +1,6 @@
 #include "menu_actions.h"
 
+#include "act_tabs.h"
 #include "async_log.h"
 #include "click_words.h"
 #include "dialog_answer.h"
@@ -189,11 +190,22 @@ void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 	Refresh(context, now);
 	// A bar of tabs first: the stash, the shop, the quest log, the waypoints, the options.
 	for (const auto& entry : Entries()) {
-		if (entry.kind != Kind::Tabs || !entry.cells) continue;
+		if (entry.kind != Kind::Tabs) continue;
+		// The acts first: with one act reached the bar is a single place, and what can't be opened is named.
+		const auto acts = ActTabs::On(NativeWidgets::ReadName(entry.panel)) ? NativeUi::TabStates(entry.widget) : std::vector<bool>{};
+		if (!entry.cells && acts.empty()) continue;
 		const int open = NativeUi::SelectedTab(entry.widget);
 		// A bar whose enabled flags cannot be read steps by its captions, as before.
 		int next = NativeUi::AdjacentTab(entry.widget, delta);
 		if (next < 0) next = std::clamp((open < 0 ? 0 : open) + delta, 0, NativeUi::TabCount(entry.widget) - 1);
+		if (!acts.empty()) {
+			const auto step = ActTabs::To(acts, open, delta);
+			if (step.outcome != ActTabs::Outcome::Turn) {
+				ScreenReader::Speak(ActTabs::Answer(step, TabText(entry, step.tab)), true);
+				return;
+			}
+			next = step.tab;
+		}
 		if (next == open) { ScreenReader::Speak(TabText(entry, next), true); return; }
 		// A cursor on the bar goes along with the tab. One on a control of the panel the bar is in,
 		// that stands whichever tab is open (the options' Apply), goes to the new page; in a grid
@@ -201,7 +213,7 @@ void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 		const auto* on = EntryOf(At().widget);
 		const bool bar = At().widget == entry.widget;
 		const bool page = on && !bar && !on->cells && on->panel == entry.panel;
-		if (bar) MenuCursorService::Follow({entry.widget, {next, 0}, {next, 0}});
+		if (bar && entry.cells) MenuCursorService::Follow({entry.widget, {next, 0}, {next, 0}});
 		ClickWidget(context, now, entry.widget, Pack({next, 0}), "tab");
 		SayTab(now, TabText(entry, next), bar);
 		if (page) MenuCursorService::Leave();

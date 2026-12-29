@@ -1,4 +1,5 @@
 #include "tab_reader.h"
+#include "act_tabs.h"
 #include "localization.h"
 #include "native_widgets.h"
 #include "speech_strings.h"
@@ -23,9 +24,8 @@ std::unordered_map<uintptr_t, Selection> g_dialogueTab;
 bool g_observing = false;
 std::string g_detail;
 constexpr std::string_view SwitcherTabs = "UISwitcherTabs";
-// The waypoint window's act tabs are captioned I to V; there they are said as the game's own
-// "Act 1" to "Act 5" (levels table, "act1"; a tester, 2026-10-20).
-constexpr std::string_view WaypointsPanelPrefix = "WaypointsPanel";
+// The act tabs of the waypoint window and the quest log are captioned I to V; there they are said
+// as the game's own "Act 1" to "Act 5" (levels table, "act1"; a tester, 2026-10-20).
 std::string ActName(int index) {
 	return index < 0 ? std::string{} : UiText::Clean(Localization::Text("act" + std::to_string(index + 1)));
 }
@@ -45,7 +45,7 @@ std::string PageName(int index) {
 }
 
 std::string Caption(uintptr_t panel, int index, std::string caption) {
-	if (caption.empty() || !NativeWidgets::ReadName(panel).starts_with(WaypointsPanelPrefix)) return caption;
+	if (caption.empty() || !ActTabs::On(NativeWidgets::ReadName(panel))) return caption;
 	auto act = ActName(index);
 	return act.empty() ? caption : act;
 }

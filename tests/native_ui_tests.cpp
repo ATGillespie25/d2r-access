@@ -295,11 +295,13 @@ int main() {
 	Check(NativeUi::AdjacentTab(shopTabs.Address(), 1) == 2, "an enabled second Weapons slot stays reachable");
 	shopTabs.Put<uint8_t>(0x178A, 0);
 	Check(NativeUi::AdjacentTab(shopTabs.Address(), 1) == 3, "a disabled tab is skipped going forward");
+	Check(NativeUi::TabStates(shopTabs.Address()) == std::vector<bool>{true, true, false, true}, "every tab is told with whether it opens");
 	shopTabs.Put<int32_t>(0x16C4, 3);
 	Check(NativeUi::AdjacentTab(shopTabs.Address(), -1) == 1, "a disabled tab is skipped going back");
 	Check(NativeUi::AdjacentTab(shopTabs.Address(), 1) == 3, "the last tab is the edge");
 	shopTabs.Put<int32_t>(0x558, 9);
 	Check(NativeUi::AdjacentTab(shopTabs.Address(), 1) == -1, "the tab count is bounded before reading flags");
+	Check(NativeUi::TabStates(shopTabs.Address()).empty(), "nor is any state told of such a bar");
 	shopTabs.Put<int32_t>(0x558, 4); shopTabs.Put<uint8_t>(0x1788, 9);
 	Check(NativeUi::AdjacentTab(shopTabs.Address(), -1) == -1, "an invalid flag byte fails closed");
 	shopTabs.Put<uint8_t>(0x1788, 1);

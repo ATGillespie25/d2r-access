@@ -1,5 +1,6 @@
 #include "menu_model.h"
 
+#include "act_tabs.h"
 #include "async_log.h"
 #include "character_stats.h"
 #include "control_phrase.h"
@@ -102,6 +103,9 @@ GridJump::Grid ReadGrid(uintptr_t widget) {
 	return grid;
 }
 
+// The quest log is entered on a quest: its act is said as that is read.
+bool ActBar(const Entry& entry) { return entry.kind == Kind::Tabs && ActTabs::QuestLog(NativeWidgets::ReadName(entry.panel)); }
+
 // A widget of several places, by the rectangles of its first and its last.
 bool AddCells(Entry entry, GridJump::Grid grid) {
 	if (grid.width < 1 || grid.height < 1) return false;
@@ -113,6 +117,7 @@ bool AddCells(Entry entry, GridJump::Grid grid) {
 	g_targets.back().listed = entry.kind == Kind::InventoryGrid;
 	g_targets.back().panel = entry.panel;
 	g_targets.back().fromBottom = entry.belt;
+	g_targets.back().aside = ActBar(entry);
 	g_entries.push_back(std::move(entry));
 	return true;
 }
@@ -211,7 +216,7 @@ void Collect(uintptr_t widget, uintptr_t panel, uintptr_t tab, uintptr_t view, i
 			g_targets.back().listed = skill || type.kind == Kind::InventoryItem
 				|| (type.kind == Kind::InventorySlot && NativeUi::EquipmentItemPresence(widget) == NativeUi::ItemPresence::Occupied);
 			g_targets.back().panel = panel;
-			g_targets.back().aside = WayOut(entry.name) || entry.name.starts_with(LoaderPrefix) || entry.name.starts_with(SwapPrefix);
+			g_targets.back().aside = WayOut(entry.name) || entry.name.starts_with(LoaderPrefix) || entry.name.starts_with(SwapPrefix) || ActBar(entry);
 			g_targets.back().scrollBar = barPart;
 			g_entries.push_back(entry);
 		}
@@ -469,7 +474,7 @@ std::optional<NativeUi::Rect> PointerRect(const Entry& entry, const Place& place
 // As the tab's own reader says it, so that turning to it and landing on it name one tab.
 std::string TabText(const Entry& bar, int tab) {
 	const std::string caption = NativeWidgets::ReadText(NativeWidgets::FindChild(bar.widget, "Text" + std::to_string(tab)));
-	return caption.empty() ? TabReader::PageName(tab) : TabReader::Caption(bar.panel, tab, UiText::Clean(caption));
+	return TabReader::Caption(bar.panel, tab, caption.empty() ? TabReader::PageName(tab) : UiText::Clean(caption));
 }
 
 uintptr_t ItemAt(const Entry& entry, const Place& place) {
@@ -487,7 +492,15 @@ std::string Name(const Entry& entry, const Place& place) {
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().gridCell, place.anchor.y + 1, place.anchor.x + 1);
 		return phrase;
 	}
-	if (entry.kind == Kind::Tabs && entry.cells) return TabText(entry, place.anchor.x);
+	if (entry.kind == Kind::Tabs) {
+		const int tab = entry.cells ? place.anchor.x : NativeUi::SelectedTab(entry.widget);
+		if (tab >= 0) return TabText(entry, tab);
+	}
+	// By the pane, which names only the quests the player has: the icon's own name is there for all of them.
+	if (entry.kind == Kind::QuestButton) {
+		const auto quest = UiText::Describe(NativeUi::Snapshot(entry.panel, entry.widget));
+		return ControlPhrase::Say({.name = quest.body.empty() ? quest.option : quest.body, .detail = quest.body.empty() ? "" : quest.option});
+	}
 	if (entry.kind == Kind::InventorySlot) {
 		const uintptr_t item = NativeUi::EquipmentItem(entry.widget);
 		return item ? NativeGroundItems::ItemBaseName(item) : std::string(Strings::Current().slotEmpty);

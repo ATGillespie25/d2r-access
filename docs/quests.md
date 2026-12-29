@@ -2,6 +2,22 @@
 
 How the mod names quests and reads objectives, and what is still open.
 
+## Opening the log, and its acts — 2026-12-29
+
+A live run with a new character heard "Quest Log", then the title again with "Close, Play Quest Dialogue", then "I" or
+"Tabs"; and on the Close button the whole page. Now:
+
+- The log opens with its title, the act, and the quest the cursor is on. The keyboard's cursor starts on the first quest
+  (`Target::aside` keeps it off the bar of acts), and the pad's focus is read the same way.
+- The act is the quests' heading (`UiText::Readout::heading`), said ahead of the first quest read under it unless a key
+  that turned to it has just named it. It is called "Act 1", as in [the waypoint window](waypoints.md).
+- The bar of acts and the buttons are said alone. Page Up and Page Down name an act not reached: "Act 2, unavailable".
+- `modal_reader` keeps the pad's button legends for right stick down and says nothing of the panel (`Body::Focus`).
+- A quest not given is "Empty". SEEN in the log: a click on its place sends no `SelectQuest`, and the pane keeps the quest
+  before, so the game gives neither a name nor a state for it. Its name is in the string table, and is
+  [left out on purpose](#only-the-quests-the-player-actually-has--2026-09-19).
+- "Empty" waits until the cursor's click on the quest is through, because until then the pane is the last quest's.
+
 ## Quest objects — 2026-10-03
 
 The objects a quest needs used (the Compelling Orb, the Chaos Sanctuary seals,

@@ -214,7 +214,8 @@ void Tick(const D2RL::PluginContext* context) {
 	// The cursor names a dialog's answers as it comes to them, and a link beside the main menu's news is not said while
 	// the cursor waits for the character list.
 	const bool buttons = !(g_keyMenu && DialogAnswer::Is(active)) && !(active == MenuLinksPanel && !InputDirection::PadPlayed());
-	const auto [phrase, legends, text] = PanelText::Whole(context, active, snapshot, buttons);
+	auto [phrase, legends, text] = PanelText::Whole(context, active, snapshot, buttons);
+	if (body == PanelReaders::Body::Focus) phrase.clear();
 	ControlHints::Offer(legends);
 	if (phrase.empty() && legends.empty()) {
 		AsyncLog::InfoF(context, "[modal] %s: %zu nodes, none with speakable text", active.c_str(), snapshot.nodes.size());

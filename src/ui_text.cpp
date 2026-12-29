@@ -47,6 +47,11 @@ bool InsideControl(const Snapshot& snapshot, size_t index, bool includeTabs = fa
 	return false;
 }
 
+const Node* FirstOf(const Snapshot& snapshot, Kind kind) {
+	const auto found = std::ranges::find(snapshot.nodes, kind, &Node::kind);
+	return found == snapshot.nodes.end() ? nullptr : &*found;
+}
+
 int FocusIndex(const Snapshot& snapshot) {
 	for (size_t i = 0; i < snapshot.nodes.size(); ++i) {
 		if (snapshot.nodes[i].id == snapshot.focus && snapshot.focus != 0) return static_cast<int>(i);
@@ -198,6 +203,7 @@ Readout Describe(const Snapshot& snapshot) {
 			if (node.name == "LongDescription") objective = Clean(node.text);
 		}
 		if (result.option.empty()) return result;
+		if (const Node* act = FirstOf(snapshot, Kind::Tabs)) result.heading = Clean(act->text);
 		result.contentSettleMs = QuestProgress::SettleMs;
 		// Catalog names also exist for empty sockets. Only the matching live
 		// heading establishes that this quest has details (docs/quests.md).
@@ -224,6 +230,15 @@ Readout Describe(const Snapshot& snapshot) {
 			Append(result.option, text);
 		}
 		return result;
+	}
+	// Beside the quests the log's text is the last quest's, so an act or a button there is said alone.
+	if (focus >= 0 && FirstOf(snapshot, Kind::QuestButton)) {
+		const Node& node = snapshot.nodes[static_cast<size_t>(focus)];
+		if (node.kind == Kind::Tabs) {
+			result.option = Clean(node.text);
+			result.focusKey = std::to_string(focus);
+		}
+		if (!result.option.empty()) return result;
 	}
 	std::vector<std::string> seen;
 	for (size_t i = 0; i < snapshot.nodes.size(); ++i) {
@@ -252,7 +267,9 @@ Announcement Reader::Update(const Readout& readout, uint64_t now, uint64_t settl
 		pending_ = true;
 	}
 	if (now - candidateSince_ < settleMs || readout == spoken_) return {};
-	const bool contextChanged = readout.context != spoken_.context || readout.body != spoken_.body;
+	// Two acts can hold the same words in the same place, "Empty"; a heading not read for a moment is no other page.
+	const bool turned = !readout.heading.empty() && !spoken_.heading.empty() && readout.heading != spoken_.heading;
+	const bool contextChanged = turned || readout.context != spoken_.context || readout.body != spoken_.body;
 	std::string phrase, focus;
 	if (contextChanged) Append(phrase, readout.body);
 	if (contextChanged || readout.option != spoken_.option || readout.focusKey != spoken_.focusKey) Append(focus, readout.option);

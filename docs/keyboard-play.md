@@ -833,12 +833,13 @@ from the title screen through every menu listed below. Saves were copied first a
   as in the user's log of 2026-11-03, was simulated with `SetWindowPos`: the character rows take the
   pointer at `x=2559`. How that window got there was not reproduced: Alt+Enter goes to 0,0.
 - **Where a menu is entered** (`Entrance`): the game's focus, else the first thing of the panel opened
-  last, its way out, the loader's buttons and the weapon tabs only if nothing else (`Target::aside`). The
+  last, its way out, the loader's buttons, the weapon tabs and the quest log's acts only if nothing else (`Target::aside`). The
   way out is called Close, close, CloseButton, Cancel or CancelButton, depending on the panel.
 - **Tabs:** PageUp and PageDown say the tab, then the first row of the new page after `TitleMs`. A
   cursor on the bar goes along, one in a grid or in another panel stays (the stash, the inventory
   beside it), and a bar is come to on the open tab. `TabCount` leaves out a trailing tab the game does
   not offer: the options' Controls exists only in a game, and the main menu's bar kept its caption.
+  The acts of a waypoint and of the quest log step by their own rule ([acts not reached](waypoints.md#acts-not-reached-2026-12-29)).
 - **Keys:** the arrows are kept from the game on any menu with a list, which scrolled the key list under
   the cursor's own step. A press is taken from the window's messages as well (`g_arrowTaps`), since
   polling lost a short one inside the 50 ms the key list takes to read, and one made while the wheel
