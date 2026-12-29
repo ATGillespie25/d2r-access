@@ -95,7 +95,7 @@ void PollSelfRead(const D2RL::PluginContext* context, const SelfReadScreen& scre
 	g_selfReadSpoken = true;
 	AsyncLog::InfoF(context, "[modal] %s -> \"%s\"", std::string(screen.panel).c_str(), text.c_str());
 	// The button that has the focus is named within the next updates, and cut this off after 29 ms (2026-12-27).
-	ScreenReader::Urge(text, now + DialogAnswer::QuestionHoldMs);
+	ScreenReader::Urge(text, now + ScreenReader::HeadingHoldMs);
 }
 
 // Rows of options, or of anything else to step through: more than a message to be read out.

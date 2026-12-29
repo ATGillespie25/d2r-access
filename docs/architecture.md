@@ -180,9 +180,25 @@ puts together comes from these, each the owner of its own state:
 | `waypoint_reader` | how a waypoint's acts are reached |
 | `on_demand_reader` | detail, controls, size, comparison and lines, held until a stick or key asks |
 
-`item_words` holds an item's words any of them needs. `said_once` tells a reader that another has just said
-the name, and `screen_change` what a change of the game's screen is worth saying; both are pure. `tab_title` (what queues behind
-a tab's name) and `phrase` (joining parts) are pure.
+`item_words` holds an item's words any of them needs. `screen_change` (what a change of the game's screen is worth
+saying) and `phrase` (joining parts) are pure.
+
+Several readers can find the same thing out, in no fixed order. `place_speech` is the one record of what was said of
+where the player is: the heading (a window's title, a tab, a branch of skills) and the place, by its widget and cell
+(`place_here.h`), with its name and value. It is pure and does not speak. A reader hands it what it found and gives
+`ScreenReader` what comes back:
+
+- **A heading:** `Window`, `Tab` or `Under`. The first place read under a tab follows it and drops the title it begins
+  with (`Follows`), and the game's own report of the same tab is left out (`TabNews`).
+- **A name:** `Name`. While the keyboard's cursor is on the place, words another reader has said of it are left out, and
+  of longer ones only the rest is said. Without the cursor nothing is left out, so a controller hears each reader as
+  before. The cursor asks `Named` before it names a place itself; other words in the same widget are a new name.
+- **A key press:** `Landed` and `Again` ask for the name anew, however lately it was said.
+- **A value:** `Step` as a key turns it, `Value` when somebody sees what came of it, and `Owed` until then.
+- **Something done to the place** and said in full, a skill point or a skill's key: `SpokenFor`. What the place's own
+  words then change to is not read.
+
+A reader that speaks of a place has to hand it over, or the cursor will name the place after it.
 
 The keyboard's menu is `keyboard_menu` (whether a menu is up and whose it is, and
 the order of each update) over five parts, each the owner of its own state:

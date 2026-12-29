@@ -24,9 +24,6 @@
 
 namespace D2RAccess::WindowAnnouncer {
 namespace {
-// A panel's title is not cut off by the first focus the game gives it a moment later
-// (a tester, 2026-10-15: "Main Menu" cut off by the character it lands on).
-constexpr uint64_t PanelTitleHoldMs = 700;
 // The layout's own title is there first: the one the game sets is read this long after the panel opened. Guess.
 constexpr uint64_t RuntimeTitleDelayMs = 120;
 const std::string RuntimeTitlePath[] = {"Title"};
@@ -107,7 +104,9 @@ void SaySelection(const std::string& item) {
 void SayTitle(const D2RL::PluginContext* context, const std::string& title) {
 	const std::string phrase = Phrase(Strings::Current().panelOpened, title);
 	AsyncLog::InfoF(context, "[window] \"%s\" (interrupts)", phrase.c_str());
-	ScreenReader::Urge(phrase, GetTickCount64() + PanelTitleHoldMs);
+	// Held: the first focus the game gives the panel a moment later cut it off (a tester, 2026-10-15: "Main Menu" cut
+	// off by the character it lands on).
+	ScreenReader::Urge(phrase, GetTickCount64() + ScreenReader::HeadingHoldMs);
 	// Cleaned as the tab reader cleans a tab's text, so the switcher's report of this same panel compares equal.
 	PlaceSpeech::Shared().Window(UiText::Clean(title));
 }
@@ -120,7 +119,7 @@ void Say(const D2RL::PluginContext* context, const Word& word) {
 	}
 	// The window path's own line: the log then shows which path said a name.
 	AsyncLog::InfoF(context, "[window] \"%s\"%s", word.text.c_str(), word.how == How::Cut ? " (interrupts)" : "");
-	if (word.how == How::Heading) ScreenReader::Urge(word.text, GetTickCount64() + PanelTitleHoldMs);
+	if (word.how == How::Heading) ScreenReader::Urge(word.text, GetTickCount64() + ScreenReader::HeadingHoldMs);
 	else ScreenReader::Speak(word.text, word.how == How::Cut);
 }
 

@@ -456,8 +456,10 @@ for anything but the target, buffs renewing.
 
 - A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`.
 - Moving focus cuts in and speaks only what changed. A changed value speaks alone.
-- Two readers that find the same name at once say it once (`SaidOnce`): the first to come has it, the second adds only what is new.
-- Coming back to a place as what covered it closes names it once, whoever is first (`SaidOnce::Named`).
+- A place is named once for each time the player comes to it, whichever reader finds it first; a later one adds only what is
+  new. The same goes for coming back to it as what covered it closes, and for a changed value ([`place_speech`](architecture.md)).
+- A key that leads to the same place, or asks for it again, always has it named, however lately it was said.
+- What is first read under a tab waits for the tab's name, and does not begin with it again.
 - A shop's answer in the box beside it ("You do not have enough gold for that") cuts in while the cursor stays on the goods.
   When the box closes, the place the cursor is on is named again.
 - Confirmations: the question once, then the button the cursor is on by the text on it. With a pad, the question and its two buttons.

@@ -690,8 +690,8 @@ first look, says the terrain is unavailable.
 ## Found on the way
 
 - `TabHighlight::Tick` built an empty focus where it meant `NativeUi::CurrentFocus()`, so it never
-  ran. Fixed 2026-12-29. It speaks only out of a game, and leaves out a tab the cursor has just named
-  (`SaidOnce`). Not tried live.
+  ran. Fixed 2026-12-29. It speaks only out of a game, and leaves out the tab the cursor has named
+  (`PlaceSpeech::Book::HeadingIs`). Not tried live.
 - A compare key was lost about two times in three: a posted left-stick push
   was dropped by the next poll, 11 ms later, and its reader looks every 33 ms.
   A posted push is now kept for 150 ms.
@@ -900,7 +900,7 @@ matches and the native fallback reads them. It said `FloorItemDisplayLimitSlider
   `NativeValueControls::Shown` into the focused node before `Describe`, which carries it as the value.
 - Said as the catalog's sliders are: caption, "slider", number; a step says the new number alone.
 - By keyboard the cursor and the fallback's 100 ms poll both noticed a step, and now and then the
-  number was said twice: the cursor's saying swallows the echo (`EchoMs`).
+  number was said twice: whoever sees it first says it (`PlaceSpeech::Book::Value`).
 - Seen after: `Additional shared tabs, deslizador, 0`, then `1`, `0`; eight steps on the item limit,
   each number once. Not run: a pad; the legacy graphics option sliders, which take the same path
   (unit test only).
@@ -1155,7 +1155,7 @@ The user, after two deaths in the Barracks: potions were put on the belt, and 1 
 - **Now:** a grid can be entered at its bottom row whichever way the step came
   (`MenuCursor::Target::fromBottom`), and the belt is. The rows above are a step up, and up from the
   top one leaves the belt.
-- A potion put above an empty bottom cell is warned of, held for `BeltWarningHoldMs` so that name
+- A potion put above an empty bottom cell is warned of, held for `ScreenReader::LeadHoldMs` so that name
   queues behind it. The pad hears it as well: its D-pad drinks from the same row.
 - While the keyboard has the menu a cell names its key, not the D-pad's button ([belt](belt.md)).
 

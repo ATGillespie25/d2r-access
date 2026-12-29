@@ -18,10 +18,6 @@ inline constexpr std::string_view Choices = "NpcDialogPanel";
 
 constexpr bool Is(std::string_view panel) { return panel.ends_with(ModalSuffix) || panel == LoaderTutorial; }
 
-// Policy: the button the cursor lands on waits this long behind the question instead of cutting it off, as a first
-// focus waits for a title (WindowAnnouncer's PanelTitleHoldMs).
-inline constexpr uint64_t QuestionHoldMs = 700;
-
 // Policy: from a dialog's opening to the cursor's landing on it, so that its title and its texts are said first, and
 // what is drawn stands where it stays.
 inline constexpr uint64_t LandMs = 150;

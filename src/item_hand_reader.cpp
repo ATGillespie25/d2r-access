@@ -94,10 +94,6 @@ std::string SocketState(const ItemHand::Under& item) {
 	return text;
 }
 
-// How long nothing cuts off the warning of a potion put where no key reaches it, as long as the cube's
-// notice (cube_notice.cpp): the keyboard cursor names the item about 600 ms after the click (MEASURED 2026-12-16).
-constexpr uint64_t BeltWarningHoldMs = 2500;
-
 // What the hand did: picked up, put down, socketed, stacked, swapped or thrown.
 std::string HandNotice(const D2RL::PluginContext* context, const InventoryCursor::ItemState& held, const InventoryCursor::ItemState& heldBefore,
 	bool wasHolding, bool filler, uint32_t focusedId, uintptr_t focusedUnit, uint64_t now) {
@@ -156,10 +152,10 @@ std::string SettledNotice(const D2RL::PluginContext* context, NativeUi::Focus fo
 	if (answer == Answer::Sold) return ItemWords::Sold(ItemWords::Departed(name()), brought);
 	if (!g_handSpeech) return {};
 	if (answer == Answer::Released) return strings.itemReleased;
-	// Said first and held: the cell's own reading and the keyboard cursor's name for it follow within a second.
+	// Said first and held: the cell's own reading follows within a second.
 	if (const auto warning = type.name == "BeltWidget" ? BeltReader::OutOfReach(focus.widget) : std::string{}; !warning.empty()) {
 		AsyncLog::InfoF(context, "[belt] put out of reach -> \"%s\"", warning.c_str());
-		ScreenReader::Tell(warning, {.kind = "belt", .interrupt = true, .holdMs = BeltWarningHoldMs});
+		ScreenReader::Tell(warning, {.kind = "belt", .interrupt = true, .holdMs = ScreenReader::LeadHoldMs});
 	}
 	const auto destination = Destination(context, focus, type);
 	return destination.empty() ? std::string(strings.itemReleased) : Formatted(strings.itemPlacedIn, destination);

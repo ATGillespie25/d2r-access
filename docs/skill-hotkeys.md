@@ -171,7 +171,7 @@ Every change of the eight slots made there is said, F1 to F8 included: "Fire Bol
   icon and the hand from the list, writes the slot at once, an empty one too, tells the server, and clears the skill's other slot for that hand. The
   pointer plays no part in it. READ, not tried.
 - Nothing is assumed all the same: a slot that has not changed after 500 ms is "Refused, Fire Bolt".
-- The skill's own words change with its key 33 to 50 ms later, "Fire Bolt. Assigned to Q", and are not said on top of it (`SkillAssign::Told`).
+- The skill's own words change with its key 33 to 50 ms later, "Fire Bolt. Assigned to Q", and are not said on top of it (`PlaceSpeech::Book::SpokenFor`).
 - **As the list opens** the hand is said first, in the game's words, then the skill under the cursor and its key; what the skill does waits for J
   (`SkillListHand`). The game's "Press F1-F8 to bind a skill" is said only when our own keys can't assign.
 - **Escape shuts the list.** The game's own Escape opens the pause menu over it (MEASURED 2026-12-27; READ: the handler, `0x11B490`, opens it when

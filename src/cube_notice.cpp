@@ -14,9 +14,6 @@
 namespace D2RAccess::CubeNotice {
 namespace {
 using namespace InventoryArrivals;
-// How long the notice keeps interrupting speech behind it: the length of the sentence.
-constexpr uint64_t NoticeLeadMs = 2500;
-constexpr uint64_t OpenedLeadMs = 1500;
 bool g_wasOpen = false;
 
 void Say(const D2RL::PluginContext* context, const std::vector<Item>& items, const char* format, const char* kind) {
@@ -28,7 +25,7 @@ void Say(const D2RL::PluginContext* context, const std::vector<Item>& items, con
 		std::snprintf(text, sizeof(text), format, name.c_str());
 		AsyncLog::InfoF(context, "[cube] %s id=%u class=%u x%d -> \"%s\"", kind, item.id, item.classId, group.count, text);
 		// The focus re-reads the cell the item left; the news goes first.
-		ScreenReader::Lead(text, GetTickCount64() + NoticeLeadMs);
+		ScreenReader::Lead(text, GetTickCount64() + ScreenReader::LeadHoldMs);
 	}
 }
 }
@@ -39,7 +36,7 @@ void Tick(const D2RL::PluginContext* context) {
 	g_wasOpen = open;
 	if (!open) return;
 	AsyncLog::Info(context, "[cube] window opened");
-	ScreenReader::Urge(Strings::Current().cubeOpened, GetTickCount64() + OpenedLeadMs);
+	ScreenReader::Urge(Strings::Current().cubeOpened, GetTickCount64() + ScreenReader::LeadHoldMs);
 }
 
 void Announce(const D2RL::PluginContext* context, const std::vector<Item>& before, const std::vector<Item>& now,
