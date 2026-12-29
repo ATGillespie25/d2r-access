@@ -61,6 +61,13 @@ inline void Append(std::string& list, uintptr_t rva) {
 	if (!list.empty()) list += ", ";
 	list += text;
 }
+
+// Both builds matter and neither implies the other: the game decides what the
+// code should be, the loader decides what it patches on top.
+inline void Refuse(const D2RL::PluginContext* context, const char* tag, const char* consequence, const std::string& detail) {
+	const char* build = D2RL::GetBuildVersion(context);
+	AsyncLog::WarnF(context, "[%s] Unsupported layout on game %s, loader %s; %s.%s", tag, build != nullptr ? build : "unknown", CoreSlots::LoaderVersion(), consequence, detail.c_str());
+}
 }
 
 // True when every entry still matches. Otherwise the warning names *every*
@@ -110,10 +117,7 @@ bool Verify(const D2RL::PluginContext* context, uintptr_t base, const Evidence (
 	if (changedCount == 0 && unreadableCount == 0) return true;
 
 	char        counts[96]{};
-	const char* build = D2RL::GetBuildVersion(context);
 	std::string detail;
-	// Both builds matter and neither implies the other: the game decides what the
-	// code should be, the loader decides what it patches on top.
 	if (changedCount != 0) {
 		std::snprintf(counts, sizeof(counts), " %zu of %zu checks changed at RVA ", changedCount, Count);
 		detail += counts;
@@ -126,7 +130,22 @@ bool Verify(const D2RL::PluginContext* context, uintptr_t base, const Evidence (
 		detail += unreadable;
 		detail += '.';
 	}
-	AsyncLog::WarnF(context, "[%s] Unsupported layout on game %s, loader %s; %s.%s", tag, build != nullptr ? build : "unknown", CoreSlots::LoaderVersion(), consequence, detail.c_str());
+	Detail::Refuse(context, tag, consequence, detail);
+	return false;
+}
+
+// The same for a function the loader keeps in its own code: it has no place in the game, and each
+// loader build may have a body of its own. True when `address` holds one of the known ones.
+// `Body` is any entry with `size` and `hash`.
+template <typename Body, size_t Count>
+bool VerifyAny(const D2RL::PluginContext* context, uintptr_t address, const Body (&bodies)[Count], const char* tag, const char* consequence) {
+	for (const Body& body : bodies) {
+		std::vector<uint8_t> bytes(body.size);
+		if (address != 0 && NativeMemory::Copy(address, bytes.data(), bytes.size()) && Hash(bytes) == body.hash) return true;
+	}
+	char detail[96]{};
+	std::snprintf(detail, sizeof(detail), " The loader's code at %p is none of the %zu known.", reinterpret_cast<void*>(address), Count);
+	Detail::Refuse(context, tag, consequence, detail);
 	return false;
 }
 

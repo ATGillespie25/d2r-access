@@ -3,9 +3,12 @@
 #include "core_slots.h"
 #include "native_memory.h"
 #include "layout_check.h"
+#include "widget_layout.h"
 
 #include <windows.h>
 
+#include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstring>
 #include <deque>
@@ -43,7 +46,7 @@ void**      g_managerGlobal = nullptr; // the game's PanelManager* global
 FindPanelFn g_findPanel  = nullptr;
 FindChildFn g_findChild  = nullptr;
 bool g_supportsTree = false;
-bool g_supportsNotifications = false;
+std::array<bool, static_cast<size_t>(Part::Count)> g_parts{};
 bool g_supportsTombSymbols = false;
 constexpr uintptr_t NotificationCountRva = 0x84CC70;
 constexpr uintptr_t NotificationEntryRva = 0x84D0B0;
@@ -193,25 +196,31 @@ bool Initialize(const D2RL::PluginContext* context) {
 	g_managerGlobal = reinterpret_cast<void**>(managerGlobal);
 	g_findPanel     = reinterpret_cast<FindPanelFn>(findPanel);
 	g_findChild     = reinterpret_cast<FindChildFn>(findChild);
-	// The child-vector instructions were recovered from this install's live code
-	// (docs/native-ui.md). Requiring the loader to have resolved each descriptor
-	// to the game's own code, undetoured, keeps tree/focus traversal failing
-	// closed on a different build while the name-based readers carry on.
-	constexpr size_t ChildVectorCodeOffset = 0x95;
-	constexpr unsigned char ChildVectorCode[] = { 0x48, 0x8B, 0x5F, 0x58, 0x48, 0x8B, 0x47, 0x60, 0x48, 0x8D, 0x2C, 0xC3 };
-	unsigned char actual[sizeof(ChildVectorCode)]{};
-	g_supportsTree = findChild - g_exeBase == FindChildRva && setText - g_exeBase == SetTextRva
-		&& NativeMemory::Copy(findChild + ChildVectorCodeOffset, actual, sizeof(actual))
-		&& std::memcmp(actual, ChildVectorCode, sizeof(actual)) == 0;
-	if (!g_supportsTree) D2RAccess::AsyncLog::Warn(context, "[text] Unrecognized native layout; in-game text traversal disabled.");
+	// A descriptor has to lead to the game's own function, undetoured, for that function's code
+	// to say anything of what is called and read.
+	const bool own = findPanel - g_exeBase == FindPanelRva && findChild - g_exeBase == FindChildRva && setText - g_exeBase == SetTextRva;
+	if (!own) D2RAccess::AsyncLog::Warn(context, "[text] The loader resolves the widget functions elsewhere; in-game text traversal disabled.");
+	g_supportsTree = own && LayoutCheck::Verify(context, g_exeBase, WidgetLayout::TreeChecks, "text", "menus and in-game text are not read");
+	g_parts = {};
+	const auto part = [&](Part which, const auto& checks, const char* tag, const char* consequence) {
+		g_parts[static_cast<size_t>(which)] = LayoutCheck::Verify(context, g_exeBase, checks, tag, consequence);
+	};
+	part(Part::Text, WidgetLayout::TextChecks, "text-box", "the words in text boxes are not read");
+	part(Part::Captions, WidgetLayout::CaptionChecks, "captions", "the words on buttons are not read");
+	part(Part::Legends, WidgetLayout::LegendChecks, "legends", "an icon button's legend is not read");
+	part(Part::Links, WidgetLayout::LinkChecks, "links", "text with links is not read");
+	part(Part::Focus, WidgetLayout::FocusChecks, "native-focus", "the control the game has in focus is not read");
+	part(Part::Rects, WidgetLayout::RectChecks, "rects", "where a control lies is not read from it");
+	part(Part::Tabs, WidgetLayout::TabChecks, "tabs", "tabs are not read");
+	part(Part::Grids, WidgetLayout::GridChecks, "grids", "the cells of the inventory and the stash are not read");
+	part(Part::Slots, WidgetLayout::SlotChecks, "slots", "worn items, the belt and stacks in the stash are not read");
+	part(Part::Rows, WidgetLayout::RowChecks, "list-rows", "the rows of a list are not read one by one");
+	part(Part::Notices, WidgetLayout::NoticeChecks, "notice", "the same notice given twice is said once");
+	part(Part::Tooltips, WidgetLayout::TooltipChecks, "tooltip", "tooltips are not read");
+	if (g_supportsTree) D2RAccess::AsyncLog::InfoF(context, "[text] Verified the widget tree and %zu of %zu parts of it.",
+		static_cast<size_t>(std::count(g_parts.begin(), g_parts.end(), true)), g_parts.size());
 	D2RAccess::AsyncLog::InfoF(context, "[native] D2R live RVAs: PanelManager global 0x%llX, FindPanel 0x%llX, FindChildWidget 0x%llX, TextBoxWidget::SetText 0x%llX",
 		static_cast<unsigned long long>(managerGlobal - g_exeBase), static_cast<unsigned long long>(findPanel - g_exeBase), static_cast<unsigned long long>(findChild - g_exeBase), static_cast<unsigned long long>(setText - g_exeBase));
-	constexpr unsigned char EntryCode[] = { 0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x6C, 0x24, 0x18, 0x48, 0x89, 0x74, 0x24, 0x20, 0x57 };
-	unsigned char entryCode[sizeof(EntryCode)]{};
-	g_supportsNotifications = g_supportsTree
-		&& NativeMemory::Copy(g_exeBase + NotificationEntryRva, entryCode, sizeof(entryCode))
-		&& std::memcmp(entryCode, EntryCode, sizeof(entryCode)) == 0;
-	if (g_supportsTree && !g_supportsNotifications) D2RAccess::AsyncLog::Warn(context, "[notice] Unrecognized message accessor; repeated-delivery detection disabled.");
 	// ImageWidget::SetFrame and the journal population routine prove +0x90
 	// and the visible TalRashaSymbol semantics. See docs/tal-rasha-symbols.md.
 	struct SymbolCheck { uintptr_t rva; size_t size; uint64_t hash; };
@@ -230,11 +239,12 @@ bool IsAvailable() {
 }
 
 bool SupportsTree() { return IsAvailable() && g_supportsTree; }
+bool Verified(Part part) { return SupportsTree() && g_parts[static_cast<size_t>(part)]; }
 bool SupportsTombSymbols() { return SupportsTree() && g_supportsTombSymbols; }
 
 Notification ReadLatestNotification(uintptr_t list) {
 	uintptr_t vtable = 0, count = 0;
-	if (!g_supportsNotifications || !Peek(list, vtable) || !Peek(vtable + NotificationCountSlot, count)
+	if (!Verified(Part::Notices) || !Peek(list, vtable) || !Peek(vtable + NotificationCountSlot, count)
 		|| count != g_exeBase + NotificationCountRva) return {};
 	const uintptr_t entry = CallLatestNotification(list, count, g_exeBase + NotificationEntryRva);
 	std::string text;
@@ -292,12 +302,12 @@ std::vector<FoundString> ScanStrings(uintptr_t widget, size_t span) {
 
 std::string ReadName(uintptr_t widget) {
 	std::string text;
-	return widget != 0 && ReadEngineString(widget + NameOffset, text) ? text : std::string {};
+	return widget != 0 && g_supportsTree && ReadEngineString(widget + NameOffset, text) ? text : std::string {};
 }
 
 std::string ReadText(uintptr_t widget) {
 	std::string text;
-	return widget != 0 && ReadEngineString(widget + TextBoxTextOffset, text) && LooksLikeText(text) ? text : std::string {};
+	return widget != 0 && g_parts[static_cast<size_t>(Part::Text)] && ReadEngineString(widget + TextBoxTextOffset, text) && LooksLikeText(text) ? text : std::string {};
 }
 
 std::string TextAt(std::string_view panel, std::span<const std::string> path) {

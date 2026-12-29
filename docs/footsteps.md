@@ -18,15 +18,9 @@ Read-only inspection of the running game and its recovered code established:
 | `0x7D96D0` | Reads player animation mode at Unit+0xC; mode 3 selects the running footstep variant. |
 | `0x3818E0`, `0x382AA0` | Previously verified native 16.16 position at Path+0, reached through Unit+0x38. The filter compares the entire packed X/Y value, preserving subcell motion. |
 
-Complete function fingerprints, checked before hook installation:
+`LayoutCheck` checks the first three whole before the hook is installed (`Checks` in `native_footsteps.cpp`).
 
-| Function | Bytes | FNV-1a |
-|---|---:|---|
-| HD footfall `0x7D9390` | 926 | `23C50C43C505B306` |
-| Entity resolver `0x769B50` | 90 | `E8700C4429FA18D7` |
-| Event caller `0x7D9800` | 297 | `ECB8CBDF6CE9625A` |
-
-All three code ranges matched the running image during this investigation.
+All three matched the running image during this investigation.
 The current game's string `footstep_foley` is at RVA `0x1D66E70`. The historical
 rebuilt file's `.rdata` is not reliable for this session: at the old inferred
 address, live memory contains unrelated renderer text. Current read-only data

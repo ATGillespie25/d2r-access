@@ -1,6 +1,7 @@
 #include "native_sort.h"
 
 #include "async_log.h"
+#include "layout_check.h"
 #include "native_memory.h"
 #include "native_ui.h"
 #include "native_widgets.h"
@@ -8,7 +9,6 @@
 
 #include <windows.h>
 #include <algorithm>
-#include <vector>
 
 namespace D2RAccess::NativeSort {
 namespace {
@@ -28,14 +28,12 @@ constexpr uint8_t EquippedPage = 1, LastPage = 4; // the server takes pages unde
 constexpr const char* TradePanel = "TradeLayout";
 uintptr_t g_base = 0;
 
-bool Verify(uintptr_t base, uintptr_t rva, size_t size, uint64_t expected) {
-	std::vector<uint8_t> bytes(size);
-	if (!NativeMemory::Copy(base + rva, bytes.data(), bytes.size())) return false;
-	// FNV-1a of each complete function in the analyzed live image.
-	uint64_t hash = 14695981039346656037ULL;
-	for (const auto byte : bytes) hash = (hash ^ byte) * 1099511628211ULL;
-	return hash == expected;
-}
+struct Evidence { uintptr_t rva; size_t size; uint64_t hash; };
+constexpr Evidence Checks[] = {
+	{SortPageRva, 1410, 0x81EE91800870B2DDULL},
+	{CanSortPageRva, 244, 0x3DFC1D780CC71F92ULL},
+	{GetOwnerRva, 92, 0xA9B7A64D3EDBDE8BULL},
+};
 
 Result Call(uintptr_t grid, uint32_t id, uint8_t page) noexcept {
 	__try {
@@ -50,14 +48,8 @@ Result Call(uintptr_t grid, uint32_t id, uint8_t page) noexcept {
 bool Initialize(const D2RL::PluginContext* context) {
 	g_base = 0;
 	if (!context || !NativeWidgets::SupportsTree()) return false;
-	const auto base = context->exeBase;
-	if (!Verify(base, SortPageRva, 1410, 0xB07CBBE119BDD898ULL)
-		|| !Verify(base, CanSortPageRva, 244, 0xBC9A4B4A8B98E948ULL)
-		|| !Verify(base, GetOwnerRva, 92, 0x480CF1F27271F67EULL)) {
-		AsyncLog::Warn(context, "[sort] Native code mismatch; sorting unavailable.");
-		return false;
-	}
-	g_base = base;
+	if (!LayoutCheck::Verify(context, context->exeBase, Checks, "sort", "sorting is off")) return false;
+	g_base = context->exeBase;
 	AsyncLog::Info(context, "[sort] Verified.");
 	return true;
 }
