@@ -17,6 +17,7 @@
 #include "native_widgets.h"
 #include "panel_state.h"
 #include "speech_strings.h"
+#include "tab_reader.h"
 #include "ui_canvas.h"
 
 #include <algorithm>
@@ -464,8 +465,10 @@ std::optional<NativeUi::Rect> PointerRect(const Entry& entry, const Place& place
 	return last ? Union(*first, *last) : *first;
 }
 
-std::string TabText(uintptr_t bar, int tab) {
-	return UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(bar, "Text" + std::to_string(tab))));
+// As the tab's own reader says it, so that turning to it and landing on it name one tab.
+std::string TabText(const Entry& bar, int tab) {
+	const std::string caption = NativeWidgets::ReadText(NativeWidgets::FindChild(bar.widget, "Text" + std::to_string(tab)));
+	return caption.empty() ? TabReader::PageName(tab) : TabReader::Caption(bar.panel, tab, UiText::Clean(caption));
 }
 
 uintptr_t ItemAt(const Entry& entry, const Place& place) {
@@ -483,7 +486,7 @@ std::string Name(const Entry& entry, const Place& place) {
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().gridCell, place.anchor.y + 1, place.anchor.x + 1);
 		return phrase;
 	}
-	if (entry.kind == Kind::Tabs && entry.cells) return TabText(entry.widget, place.anchor.x);
+	if (entry.kind == Kind::Tabs && entry.cells) return TabText(entry, place.anchor.x);
 	if (entry.kind == Kind::InventorySlot) {
 		const uintptr_t item = NativeUi::EquipmentItem(entry.widget);
 		return item ? NativeGroundItems::ItemBaseName(item) : std::string(Strings::Current().slotEmpty);
