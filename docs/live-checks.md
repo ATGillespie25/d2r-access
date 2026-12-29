@@ -307,7 +307,7 @@ Set the game's NPC Speech option (Options, Sound) before each part.
 
 ## Dialogs and menus with the keyboard
 
-Not run live, 2026-12-27. The log lines to expect are after each step.
+1 to 3, 9 and 10 were run live on 2026-12-29 and are right in the log; nobody has listened. The log lines to expect are after each step.
 
 1. Main menu, Escape. The question once, then "YES, button", and no "Confirmation Modal". `[window] ConfirmationModal opens with its question`.
 2. Right to NO, Enter. The question shuts and the game stays. `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`,

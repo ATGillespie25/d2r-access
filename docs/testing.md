@@ -16,7 +16,8 @@ To build without touching the install, stage into any other folder:
 .\build.ps1 -GameDir C:\temp\d2r-stage
 ```
 
-The next build without `-GameDir` goes back to the real game folder.
+The next build without `-GameDir` goes back to the real game folder. Changing the folder rebuilds nearly everything, so give each worktree one stage
+folder and keep it. `-Jobs 10` caps the compilers when several trees build at once.
 
 ## Run the tests
 

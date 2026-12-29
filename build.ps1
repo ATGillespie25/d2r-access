@@ -2,7 +2,8 @@
 # into the game's d2rloader/plugins folder. The game folder is -GameDir, else the D2R_GAME_DIR
 # environment variable, else found in Steam's libraries. -GameDir may be any folder, to stage a
 # build without touching the install. -Release names the build the plugin speaks at start.
-param([string]$Config = "Release", [string]$BuildDir, [string]$GameDir, [string]$Release)
+# -Jobs caps the compilers run at once, for several builds side by side.
+param([string]$Config = "Release", [string]$BuildDir, [string]$GameDir, [string]$Release, [int]$Jobs)
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "tools\find-tools.ps1")
 $vcvars = Join-Path (Find-VisualStudio) "VC\Auxiliary\Build\vcvars64.bat"
@@ -26,11 +27,11 @@ $releaseArg = if ($Release) { "-DD2R_ACCESS_RELEASE=$Release" } else { "" }
 # OEM code page the accented Spanish prefix differs and Ninja tracks no headers.
 # Be gentle on the PC: child processes inherit the lower priority and a capped job count.
 (Get-Process -Id $PID).PriorityClass = [System.Diagnostics.ProcessPriorityClass]::BelowNormal
-$jobs = [Math]::Max(1, [Environment]::ProcessorCount - 2)
+$most = if ($Jobs) { $Jobs } else { [Math]::Max(1, [Environment]::ProcessorCount - 2) }
 # vcvars64.bat calls vswhere by bare name and prints an error when it is not on PATH.
 $path = $env:PATH
 $env:PATH += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
-cmd /c "chcp 65001 >nul && `"$vcvars`" && cmake -S `"$root`" -B `"$build`" -G Ninja -DCMAKE_BUILD_TYPE=$Config $gameArg $releaseArg && cmake --build `"$build`" --parallel $jobs"
+cmd /c "chcp 65001 >nul && `"$vcvars`" && cmake -S `"$root`" -B `"$build`" -G Ninja -DCMAKE_BUILD_TYPE=$Config $gameArg $releaseArg && cmake --build `"$build`" --parallel $most"
 $code = $LASTEXITCODE
 $env:PATH = $path
 exit $code
