@@ -9,7 +9,8 @@ int main() {
 	for (const auto panel : {"MainMenuPanel", "CharacterSelectPanel", "NpcDialogPanel", "DropdownListContents", ""})
 		Check(!Is(panel), std::string(panel) + " is not");
 
-	Check(Question("ConfirmationModal") && !Question("CharacterDifficultyModal"), "a question opens itself; a window with a title is named by it");
+	Check(!Lands(LandMs - 1, true, true) && Lands(LandMs, true, true) && !Lands(LandMs, true, false), "the cursor lands on a question's answer once the question was said");
+	Check(Lands(LandMs, false, false) && Lands(LandAnywayMs, true, false), "on a dialog with a title at once, and on one nobody read in the end");
 
 	Check(Ours({.moved = true, .button = true}), "on a button the arrows went to, Enter is that button");
 	Check(!Ours({.button = true}), "in a game, with nothing touched it is the game's");

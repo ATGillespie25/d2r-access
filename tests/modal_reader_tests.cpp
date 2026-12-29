@@ -2,14 +2,19 @@
 
 #include "character_stats_reader.h"
 #include "control_hints.h"
+#include "delete_countdown.h"
 #include "loader_notifications.h"
 #include "modal_reader.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "panel_readers.h"
 #include "panel_state.h"
+#include "question_reader.h"
 #include "screen_reader.h"
 #include "test_support.h"
+#include "title_screen.h"
 
+#include <span>
 #include <string>
 #include <vector>
 
@@ -24,6 +29,7 @@ bool promptShown = false;
 bool panelEnabled = true;
 NativeUi::Focus gameFocus;
 std::string promptText;
+bool treeKnown = true;
 
 void Node(int parent, UiText::Kind kind, std::string name, std::string text = {}) {
 	tree.nodes.push_back({static_cast<uintptr_t>(tree.nodes.size() + 1), parent, kind, std::move(name), {}, std::move(text)});
@@ -62,25 +68,107 @@ namespace D2RAccess::NativeWidgets {
 uintptr_t FindPanel(std::string_view) { return Panel; }
 uintptr_t FindChild(uintptr_t, std::string_view name) { return name == "InputPrompt" || name == "MainText" ? 7 : 0; }
 std::string ReadText(uintptr_t) { return promptText; }
+bool SupportsTree() { return treeKnown; }
+std::string TextAt(std::string_view, std::span<const std::string>) { return promptText; }
 }
 namespace D2RAccess::Localization { std::string Text(std::string_view key) { return key == "KeyboardTitleScreenPrompt" ? "Press Any Key to Begin" : ""; } }
 namespace D2RAccess::CharacterStatsReader { bool Owns(std::string_view panel) { return panel == "CharacterStatsPanel"; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); } void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
 void Urge(std::string_view text, unsigned long long until) { Speak(text, true); urgedUntil = until; } }
-namespace D2RAccess::AsyncLog { void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {} }
+namespace D2RAccess::AsyncLog { void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {} void WarnF(const D2RL::PluginContext*, const char*, ...) noexcept {} }
 bool autoDetail = false;
 namespace D2RAccess::AutoDetail { bool Enabled() { return autoDetail; } bool ControlTooltips() { return true; } }
 
+namespace {
+std::string lastActive;
+// An update: the message that opened a question comes before it.
+void Tick() {
+	if (active != lastActive && PanelReaders::Question(active)) QuestionReader::Opened(active);
+	lastActive = active;
+	ModalReader::Tick(nullptr);
+	QuestionReader::Tick(nullptr, ModalReader::KeyMenu());
+}
+void Reset() { ModalReader::Reset(); lastActive.clear(); }
+
+void Questions() {
+	using UiText::Kind;
+	const auto ask = [](std::string panel) {
+		speech.clear();
+		active = panel;
+		tree = {};
+		Node(-1, Kind::Other, std::move(panel));
+		QuestionReader::Opened(active);
+		QuestionReader::Tick(nullptr, true);
+	};
+	ModalReader::SetKeyMenu(true);
+	ask("ConfirmationModal");
+	Node(0, Kind::Button, "Confirm", "YES");
+	QuestionReader::Tick(nullptr, true);
+	Check(speech.empty() && !QuestionReader::Said(active), "a question whose text has not come is waited for, and its answers do not stand for it");
+	Node(0, Kind::Text, "Prompt", "Leave the game?");
+	QuestionReader::Tick(nullptr, true);
+	Check(speech.size() == 1 && speech[0].text == "Leave the game?" && speech[0].interrupt && QuestionReader::Said(active), "it is said in the update that finds it");
+	QuestionReader::Tick(nullptr, true);
+	Check(speech.size() == 1, "once");
+	ask("ConfirmationModal");
+	Node(0, Kind::Text, "Prompt", "Leave the game?");
+	QuestionReader::Tick(nullptr, true);
+	Check(speech.size() == 1, "and again when the same dialog opens again at once");
+
+	ask("ConfirmationModal");
+	ask("DismissableModal");
+	Node(0, Kind::Text, "Prompt", "Not enough gold.");
+	QuestionReader::Tick(nullptr, true);
+	Check(speech.size() == 1 && speech[0].text == "Not enough gold." && !QuestionReader::Said("ConfirmationModal"), "a dialog replaced before its text came is dropped for the one that replaced it");
+
+	ask("ConfirmationModal");
+	active = "MainMenuPanel";
+	Node(0, Kind::Text, "Prompt", "Leave the game?");
+	QuestionReader::Tick(nullptr, true);
+	active = "ConfirmationModal";
+	QuestionReader::Tick(nullptr, true);
+	Check(speech.empty(), "one that closed before its text came says nothing");
+
+	ask("ConfirmationModal");
+	Sleep(static_cast<DWORD>(QuestionReader::LimitMs) + 50);
+	QuestionReader::Tick(nullptr, true);
+	Check(speech.size() == 1 && speech[0].text == "Confirmation Modal" && QuestionReader::Said(active), "one that never gets a text is named, so that no window opens in silence");
+	treeKnown = false;
+	ask("ConfirmationModal");
+	Sleep(150);
+	QuestionReader::Tick(nullptr, true);
+	Check(speech.size() == 1, "and soon, when no text can be read at all");
+	treeKnown = true;
+
+	// The pad on a button: the button is named first, the question and the hint are queued behind it.
+	ModalReader::SetKeyMenu(false);
+	gameFocus = {Panel, 2};
+	promptText = "Leave the game?";
+	ask("ConfirmationModal");
+	QuestionReader::Tick(nullptr, false);
+	Check(speech.empty(), "with the pad on a button the button has its turn first");
+	Sleep(150);
+	QuestionReader::Tick(nullptr, false);
+	Check(speech.size() == 1 && speech[0].text == "Leave the game?" && !speech[0].interrupt && !ControlHints::Current().empty(), "then the question, queued, and what the buttons do held apart");
+	gameFocus = {};
+	promptText.clear();
+	speech.clear();
+	active.clear();
+	QuestionReader::Reset();
+}
+}
+
 int main() {
+	Questions();
 	using UiText::Kind;
 	// The delete-character modal: a prompt the player answers with a button.
 	active = "DeleteCharacterModal";
 	Node(-1, Kind::Other, "DeleteCharacterModal");
 	Node(0, Kind::Text, "Prompt", "Delete this character?");
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1 && speech[0].text == "Delete this character?", "a focusless panel reads what it shows");
-	Check(speech[0].interrupt && ModalReader::Question() == "Delete this character?", "a question cuts in, having no title before it");
-	ModalReader::Tick(nullptr);
+	Check(speech[0].interrupt, "a question cuts in, having no title before it");
+	Tick();
 	Check(speech.size() == 1, "the same panel is read once, not on every tick");
 
 	active = "LoaderWelcome";
@@ -91,15 +179,15 @@ int main() {
 	Node(0, Kind::Text, "Hint", "Use the button");
 	Node(0, Kind::Text, "Lowest", "10");
 	Node(0, Kind::Text, "Highest", "10");
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 2 && speech.back().text == "D2RLoader, Use the button, 10, 10", "the same words twice running are said once, two equal numbers twice");
-	Check(!speech.back().interrupt && ModalReader::Question().empty(), "a window with a title is queued behind it");
+	Check(!speech.back().interrupt, "a window with a title is queued behind it");
 	speech.pop_back();
 	active = "BlockingPanel";
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1, "the game's own wait box is not read as it opens");
 	active = "SkillSelect";
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1, "the list of skills is the hand's and the cursor's to say");
 
 	// The quest log opens with nothing focused too, and the only text on it is
@@ -111,7 +199,7 @@ int main() {
 	Node(0, Kind::Tabs, "Tabs", "I");
 	Node(1, Kind::Text, "Text0", "I");
 	Node(1, Kind::Text, "Text1", "II");
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1, "tab captions are left to the tab reader instead of being read as a list");
 	active = "DeleteCharacterModal";
 	tree = {};
@@ -120,14 +208,14 @@ int main() {
 	Node(1, Kind::Other, "Tab0");
 	Node(2, Kind::Text, "Text0", "I");
 	Node(0, Kind::Text, "Prompt", "Delete this character?");
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 2 && speech.back().text == "Delete this character?",
 		"only what sits under a tab bar is skipped, however deep, and the rest of the panel still reads");
 	active = "CharacterStatsPanel";
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 2, "the character panel is left to its own reader");
 	active = "SkillsTreePanel";
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 2, "so is the skill tree, whose levels and hotkeys were read as bare letters");
 	for (const char* waypoint : {"WaypointsPanelExpansion", "WaypointsPanelOriginal"}) {
 		active = waypoint;
@@ -136,7 +224,7 @@ int main() {
 		Node(0, Kind::Text, "Title", "Waypoint");
 		Node(0, Kind::Button, "Waypoint0", "Rogue Encampment");
 		Node(0, Kind::Button, "Waypoint1", "Cold Plains");
-		ModalReader::Tick(nullptr);
+		Tick();
 		Check(speech.size() == 2, "a waypoint's places are named one at a time, as the focus comes to them");
 	}
 
@@ -147,23 +235,23 @@ int main() {
 	Node(-1, Kind::Other, "ConfirmationModal");
 	Node(0, Kind::Text, "Prompt", "Leave the game?");
 	Node(0, Kind::Legend, "ConfirmLegend", "A: Confirm");
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 3 && speech.back().text == "Leave the game?", "with autodetail off the prompt is read without its buttons");
 	Check(ControlHints::Current() == "A: Confirm", "and the buttons wait for right stick down");
 	autoDetail = true;
 	active = "DeleteCharacterModal";
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 5 && speech[3].text == "Leave the game?" && speech[4].text == "A: Confirm" && !speech[4].interrupt,
 		"with autodetail and control tooltips on the buttons follow the prompt, last and queued");
 	for (const auto kind : {Kind::InventoryGrid, Kind::InventorySlot, Kind::InventoryItem}) {
-		ModalReader::Reset(); active = "UncataloguedInventoryPanel"; tree = {};
+		Reset(); active = "UncataloguedInventoryPanel"; tree = {};
 		Node(-1, Kind::Other, active);
 		Node(0, kind, "Items");
 		Node(0, Kind::Text, "text_i_left", "I");
 		Node(0, Kind::Text, "gold_amount", "5470");
 		Node(0, Kind::Button, "gold_button", "Drop Gold");
 		Node(0, Kind::Text, "HotkeyLabel0", "\xEE\x80\x83");
-		ModalReader::Tick(nullptr);
+		Tick();
 		Check(speech.size() == 5, "a transient focusless inventory never narrates its unrelated labels or actions");
 	}
 	active = "DeleteCharacterModal"; tree = {};
@@ -171,38 +259,38 @@ int main() {
 	Node(0, Kind::Text, "Prompt", "Delete this character?");
 	Node(0, Kind::Legend, "GlyphOnly", "\xEE\x80\x83");
 	Node(0, Kind::Legend, "Confirm", "\xEE\x80\x81 Confirm");
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 7 && speech[5].text == "Delete this character?" && speech[6].text == "Confirm"
 		&& ControlHints::Current() == "Confirm", "modal prompts retain their words while controller font glyphs are stripped");
 	// The title screen's prompt appears after the panel does and is read once.
 	active = "TitleScreenPanel"; tree = {};
 	Node(-1, Kind::Other, active);
 	speech.clear();
-	ModalReader::SetTitleAnnouncement("loaded. test");
-	ModalReader::Tick(nullptr);
+	TitleScreen::SetAnnouncement("loaded. test");
+	Tick();
 	Check(speech.size() == 1 && speech[0].text == "loaded. test" && !speech[0].interrupt, "the plugin version is queued behind the title announcement, once");
-	ModalReader::Reset(); speech.clear();
-	ModalReader::SetTitleAnnouncement("loaded. test", "Mod: off, scanner");
-	ModalReader::Tick(nullptr);
+	Reset(); speech.clear();
+	TitleScreen::SetAnnouncement("loaded. test", "Mod: off, scanner");
+	Tick();
 	Check(speech.size() == 2 && speech[0].text == "loaded. test" && speech[1].text == "Mod: off, scanner" && !speech[1].interrupt,
 		"what a failed check switched off is queued behind the version");
-	ModalReader::Reset(); speech.clear();
-	ModalReader::Tick(nullptr);
+	Reset(); speech.clear();
+	Tick();
 	Check(speech.empty(), "once in a session");
 	speech.clear();
 	promptShown = true; promptText = "Press \xEE\x80\x93 to Begin";
 	Sleep(300);
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1 && speech[0].text == "Press Any Key to Begin" && !speech[0].interrupt,
 		"a controller prompt whose button is a glyph reads the whole keyboard string, queued");
 	Sleep(300);
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1, "and only once");
-	ModalReader::Reset();
-	ModalReader::Tick(nullptr);
+	Reset();
+	Tick();
 	promptText = "Press Any Key to Begin";
 	Sleep(300);
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 2 && speech[1].text == "Press Any Key to Begin", "a plain prompt is spoken as shown");
 
 	// Dying: "Continue" takes the focus and is named 29 ms later, over the message (2026-12-27).
@@ -211,9 +299,9 @@ int main() {
 	Node(-1, Kind::Other, active);
 	promptText = "You have died.";
 	const auto died = GetTickCount64();
-	ModalReader::Tick(nullptr);
+	Tick();
 	Sleep(300);
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1 && speech[0].text == "You have died." && urgedUntil >= died + 500, "the death message holds back what would cut it off");
 	promptText.clear();
 
@@ -224,39 +312,39 @@ int main() {
 	Node(-1, Kind::Other, "MainMenuLinks");
 	Node(0, Kind::Text, "RotwBodyText", "Reign of the Warlock available now!");
 	Node(0, Kind::Button, "RotwButton", "Learn More");
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1 && speech[0].text == "Reign of the Warlock available now!", "the menu's news is read by default, and not the link under it");
 	ModalReader::SetMenuNews(false);
 	active.clear(); // the menu closes and opens again
-	ModalReader::Tick(nullptr);
+	Tick();
 	active = "MainMenuLinks";
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1, "and not with its switch off");
 	ModalReader::SetMenuNews(true);
 	InputDirection::padPlayed = true;
 	active.clear();
-	ModalReader::Tick(nullptr);
+	Tick();
 	active = "MainMenuLinks";
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.back().text == "Reign of the Warlock available now!, Learn More", "with a pad the link is read with it, as before");
 	InputDirection::padPlayed = false;
 
 	// Deleting a character: A held, the modal counts down from five (a tester, 2026-10-22).
-	Check(ModalReader::HoldCountdown(0) == 5 && ModalReader::HoldCountdown(999) == 5 && ModalReader::HoldCountdown(1000) == 4
-		&& ModalReader::HoldCountdown(4999) == 1 && ModalReader::HoldCountdown(5000) == 0, "the count runs from five to one over the hold");
+	Check(DeleteCountdown::HoldCountdown(0) == 5 && DeleteCountdown::HoldCountdown(999) == 5 && DeleteCountdown::HoldCountdown(1000) == 4
+		&& DeleteCountdown::HoldCountdown(4999) == 1 && DeleteCountdown::HoldCountdown(5000) == 0, "the count runs from five to one over the hold");
 	speech.clear();
 	active = "DeleteCharacterModal"; tree = {};
 	Node(-1, Kind::Other, active);
-	ModalReader::Tick(nullptr);
+	Tick();
 	aHeld = true;
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1 && speech[0].text == "5" && speech[0].interrupt, "holding A says five at once");
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1, "and nothing more within that second");
 	aHeld = false;
-	ModalReader::Tick(nullptr);
+	Tick();
 	aHeld = true;
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 2 && speech[1].text == "5", "letting go and holding again starts the count over");
 	aHeld = false;
 
@@ -267,12 +355,12 @@ int main() {
 	Node(0, Kind::Text, "Prompt", "Are you sure you want to exit?");
 	Node(0, Kind::Button, "Confirm", "YES");
 	Node(0, Kind::Button, "Dismiss", "NO");
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1 && speech[0].text == "Are you sure you want to exit?, YES, NO", "with the pad the answers are read with the question");
 	speech.clear();
-	ModalReader::Reset();
+	Reset();
 	ModalReader::SetKeyMenu(true);
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1 && speech[0].text == "Are you sure you want to exit?", "the keyboard's cursor names the answers itself");
 	ModalReader::SetKeyMenu(false);
 	speech.clear();
@@ -283,7 +371,7 @@ int main() {
 	tree = {};
 	below = {"PauseLayoutGarden"};
 	active = "PauseLayoutGarden";
-	ModalReader::Tick(nullptr);
+	Tick();
 	speech.clear();
 	below = {"HelpPanel", "HelpPanelBackground"};
 	active = "MiniMenuPanel";
@@ -291,20 +379,20 @@ int main() {
 	Node(-1, Kind::Other, "HelpPanel");
 	Node(0, Kind::Text, "Title", "Diablo II Help");
 	Node(0, Kind::Text, "HelpRun", "Ã¿c4[Shift]Ã¿c0 Hold to run");
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(!speech.empty() && speech.back().text.find("Hold to run") != std::string::npos, "a menu opened under overlays in the same burst is read");
 	// An overlay coming up alone over a menu read earlier is the active panel, as before: the menu
 	// under it is not read again.
 	below = {};
 	active = "PauseLayoutGarden";
-	ModalReader::Tick(nullptr);
+	Tick();
 	speech.clear();
 	tree = {};
 	Node(-1, Kind::Other, "MiniMenuPanel");
 	Node(0, Kind::Text, "Caption", "Mini menu");
 	below = {"PauseLayoutGarden"};
 	active = "MiniMenuPanel";
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1 && speech[0].text == "Mini menu", "an overlay over a menu opened earlier does not reread that menu");
 	below.clear();
 	active = "MainMenuPanel";
@@ -318,30 +406,30 @@ int main() {
 	Node(0, Kind::Text, "NotificationDetailText", "You're all caught up.");
 	tree.nodes.back().enabled = false;
 	promptShown = false;
-	Check(!ModalReader::SyncLoaderNotifications(nullptr), "a hidden notification center does not take focus");
+	Check(!LoaderNotifications::Sync(nullptr), "a hidden notification center does not take focus");
 	promptShown = true;
 	panelEnabled = false;
-	Check(!ModalReader::SyncLoaderNotifications(nullptr), "a disabled notification center does not take focus");
+	Check(!LoaderNotifications::Sync(nullptr), "a disabled notification center does not take focus");
 	panelEnabled = true;
-	Check(ModalReader::SyncLoaderNotifications(nullptr) && active == LoaderNotifications::Panel,
+	Check(LoaderNotifications::Sync(nullptr) && active == LoaderNotifications::Panel,
 		"a direct loader toggle adds its panel over the menu without an OpenPanel event");
-	Check(!ModalReader::SyncLoaderNotifications(nullptr) && below.size() == 1, "the open panel is recorded only once");
-	ModalReader::Tick(nullptr);
+	Check(!LoaderNotifications::Sync(nullptr) && below.size() == 1, "the open panel is recorded only once");
+	Tick();
 	Sleep(300);
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1 && speech.back().text == "No notifications, You're all caught up." && !speech.back().interrupt,
 		"disabled visible detail text follows the focused button, excluding other rows");
 	Sleep(300);
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 1, "unchanged notification details stay quiet");
 	tree.nodes[3].text = "Update";
 	tree.nodes[4].text = "New data available";
 	Node(0, Kind::Text, "NotificationDetailSeverity", "Info");
 	Sleep(300);
-	ModalReader::Tick(nullptr);
+	Tick();
 	Check(speech.size() == 2 && speech.back().text == "Info, Update, New data available", "new selection reads severity, title and details");
 	promptShown = false;
-	Check(ModalReader::SyncLoaderNotifications(nullptr) && active == "MainMenuPanel" && below.empty(),
+	Check(LoaderNotifications::Sync(nullptr) && active == "MainMenuPanel" && below.empty(),
 		"closing the loader's dialog restores the menu");
 	Passed();
 }

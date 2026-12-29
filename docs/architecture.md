@@ -155,6 +155,16 @@ occupancy, equipment location, tabs and the game's action help. A focused occupi
 cell waiting for a tooltip is different from an empty cell. See
 [native tooltips](native-tooltips.md) and [keyboard menus](keyboard-play.md).
 
+Windows are said before what stands in them. The game's messages arrive between two updates; `ui_message_monitor` only
+passes them on, and these hold the rest. `panel_readers.h` is the one table of who says which panel:
+
+| module | what it holds |
+|---|---|
+| `window_announcer` | titles as windows open and close, and the class the creation screen is on: recorded as the message comes, said early in the next update. "Loading" is said at once, since the updates stop while a game loads |
+| `question_reader` | the question of a confirmation, looked for every update until its text is there; the keyboard's cursor lands on the first answer after it |
+| `modal_reader` | a panel nothing of which has the focus, read whole (`panel_text`), and the death and end screens |
+| `title_screen`, `delete_countdown`, `loader_notifications` | the title's own words and its pad press, the count while deleting a character, the loader's notification center |
+
 `interaction_reader` decides what is said of the focus and in what order. What it
 puts together comes from these, each the owner of its own state:
 

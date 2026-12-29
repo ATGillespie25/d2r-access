@@ -81,8 +81,8 @@ hold, so "press and hold" is unactionable even for a sighted player using a pad.
 
 ## The fix (implemented)
 
-`src/modal_reader.cpp`. On the active panel changing to one that has **no
-focused widget**, read it from what it shows:
+`src/question_reader.cpp` (`panel_text.cpp` puts the words together). When the dialog opens with **no focused
+widget**, read it from what it shows, as soon as its text is there:
 
 1. Its `TextBoxWidget` prompt -- what is being asked.
 2. Its `ButtonLegendWidget` legends, through the existing
@@ -124,14 +124,14 @@ MEASURED 2026-10-21 (Spanish, pad): the prompt and the buttons' faces are read,
 delete a character. Since then the reader names a `Confirm` or `Dismiss`
 button whose `ConfirmLegend` / `DismissLegend` child is empty by its action's
 pad button, A for select and B for back (`LegendGlyph` in
-`src/modal_reader.cpp`): "A: SÍ, B: NO". That is the default binding, not read
+`src/panel_text.cpp`): "A: SÍ, B: NO". That is the default binding, not read
 from the game; the hold's length is not measured.
 
 ## The hold's count (2026-10-22)
 
 A tester: holding A to delete counts down from five on screen, and nothing said it. While the
 modal is active and A is held, the mod says 5, 4, 3, 2, 1, one a second from the press, each
-cutting the last (`ModalReader::HoldCountdown`, `DeleteHoldSeconds`); letting go starts it over.
+cutting the last (`DeleteCountdown::HoldCountdown`, `DeleteHoldSeconds`); letting go starts it over.
 The five seconds are the tester's count, not measured. Whether the game writes the count into the
 Confirm button is unknown: its text is logged while A is held, `[modal] delete: Confirm reads
 "..." after N ms held`, and `[modal] delete: A let go after N ms`. A keyboard's A or Enter held on Confirm counts too.
@@ -159,6 +159,6 @@ A player: a character cannot be deleted. Two faults, both measured with a throwa
 
 The modal says neither whose deletion it is nor which key to hold, so the cursor adds it, queued after
 the game's prompt: "Deleting borrame. Hechicera de niv. 1. Hold A on Yes until the count ends"
-(`deleteHold`). The count runs from the hold (`ModalReader::SetKeyHold`), only on Confirm. MEASURED: the
+(`deleteHold`). The count runs from the hold (`DeleteCountdown::SetKeyHold`), only on Confirm. MEASURED: the
 game deleted 5.1 s after the press; let go at 2.2 s nothing happened; No closes it and the cursor is back
 on the row. Only the throwaway's files went, the other six characters compared equal byte for byte.

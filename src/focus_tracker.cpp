@@ -19,6 +19,7 @@
 #include "native_ui.h"
 #include "native_value_controls.h"
 #include "native_widgets.h"
+#include "panel_readers.h"
 #include "panel_state.h"
 #include "said_once.h"
 #include "screen_reader.h"
@@ -99,10 +100,6 @@ struct PendingValue {
 	std::optional<int>             before; // state index when the message arrived
 };
 
-// Widgets the game announces itself through a UI message that carries the
-// selection (CharacterCreate:Hover <ClassKey>), so the focus tracker stays
-// quiet on them instead of speaking their panel's title.
-constexpr const char* MessageAnnouncedTypes[] = { "HDCharacterSelectorWidget" };
 constexpr const char* TextInputWidgetType = "InputTextBoxWidget";
 
 std::optional<Widgets::Rect> g_lastIndicator;
@@ -202,11 +199,7 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 	FocusIndicator::Found(match.panel);
 	ControlHints::Offer({}); // a new focus: the last one's controls no longer apply
 	InteractionReader::OfferDetail(g_lastAnnounced, {}); // nor its detail
-	for (const char* type : MessageAnnouncedTypes) {
-		if (std::strcmp(match.widget->type, type) == 0) {
-			return;
-		}
-	}
+	if (PanelReaders::FocusQuiet(match.widget->type)) return;
 	if (characterRow >= 0) {
 		D2RAccess::AsyncLog::InfoF(context, "[focus] %s row %d -> \"%s\"", g_lastAnnounced.c_str(), characterRow, characterPhrase.c_str());
 		FrontEndHints::CharacterRead();

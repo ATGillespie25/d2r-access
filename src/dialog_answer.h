@@ -18,14 +18,17 @@ inline constexpr std::string_view Choices = "NpcDialogPanel";
 
 constexpr bool Is(std::string_view panel) { return panel.ends_with(ModalSuffix) || panel == LoaderTutorial; }
 
-// A question and its answers, with no title of its own on screen: the question opens it, not the panel's name.
-constexpr bool Question(std::string_view panel) {
-	return panel == "ConfirmationModal" || panel == "DismissableModal" || panel == "DeleteCharacterModal";
-}
-
 // Policy: the button the cursor lands on waits this long behind the question instead of cutting it off, as a first
-// focus waits for a title (UiMessageMonitor's PanelTitleHoldMs).
+// focus waits for a title (WindowAnnouncer's PanelTitleHoldMs).
 inline constexpr uint64_t QuestionHoldMs = 700;
+
+// Policy: from a dialog's opening to the cursor's landing on it, so that its title and its texts are said first, and
+// what is drawn stands where it stays.
+inline constexpr uint64_t LandMs = 150;
+// Policy: a question no reader has said by then is not waited for any longer.
+inline constexpr uint64_t LandAnywayMs = 1500;
+// `question`: the dialog opens with a question, and `said` whether that was said.
+constexpr bool Lands(uint64_t openMs, bool question, bool said) { return openMs >= LandMs && (!question || said || openMs >= LandAnywayMs); }
 
 // Where the cursor stands, to tell whose Enter is.
 struct Standing {

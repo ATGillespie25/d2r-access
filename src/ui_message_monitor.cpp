@@ -6,36 +6,26 @@
 #include "quest_service.h"
 #include "menu_navigation.h"
 
-#include "generated/panel_titles.h"
 #include "localization.h"
 #include "panel_state.h"
+#include "question_reader.h"
 #include "progress_service.h"
 #include "death_place_service.h"
-#include "said_once.h"
 #include "screen_change.h"
-#include "screen_reader.h"
 #include "code_dump.h"
-#include "control_hints.h"
 #include "control_state.h"
-#include "dialog_answer.h"
 #include "focus_tracker.h"
 #include "legacy_graphics.h"
-#include "modal_reader.h"
 #include "native_class_choice.h"
-#include "native_ui.h"
-#include "native_widgets.h"
-#include "speech_strings.h"
-#include "ui_text.h"
 #include "ui_thread_pump.h"
+#include "window_announcer.h"
 
 #include <windows.h>
 
-#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <string_view>
-#include <utility>
 
 namespace D2RAccess::UiMessageMonitor {
 
@@ -49,10 +39,6 @@ constexpr const char* OpenPanelCommand          = "OpenPanel";
 constexpr const char* OpenExclusivePanelCommand = "OpenExclusivePanel";
 constexpr const char* ClosePanelCommand         = "ClosePanel";
 constexpr const char* UnloadPanelCommand        = "UnloadPanel";
-// A panel's title is not cut off by the first focus the game gives it a moment later
-// (a tester, 2026-10-15: "Main Menu" cut off by the character it lands on).
-constexpr unsigned long long PanelTitleHoldMs = 700;
-constexpr std::string_view MainMenuPanel = "MainMenuPanel";
 constexpr const char* TogglePanelCommand        = "TogglePanel";
 
 // Front-end screen transitions ("FrontEndNavigation:ToExit", "To<Screen>").
@@ -74,70 +60,14 @@ constexpr const char* VideosPlayCommand = "Play"; // the Videos list, its index 
 constexpr const char* HoverCommand  = "Hover";
 constexpr const char* SelectCommand = "Select";
 
-// CharacterCreatePanelHD.json fills its "ClassDescription" text box at
-// runtime; the texts are these string-table records (local/lng/strings/ui.json),
-// keyed here by the class key the Hover message carries.
-struct ClassDescription {
-	const char* classKey;
-	const char* descriptionKey;
-};
-constexpr ClassDescription ClassDescriptions[] = {
-	{ "Amazon", "strAmazonDesc" },
-	{ "Assassin", "strAssDesc" },
-	{ "Barbarian", "strBarbDesc" },
-	{ "Druid", "strDruDesc" },
-	{ "Necromancer", "strNecroDesc" },
-	{ "Paladin", "strPalDesc" },
-	{ "Sorceress", "strSorcDesc" },
-	{ "Warlock", "strWarlockDesc" },
-};
-
-// Modal panels have no static title but always deserve an announcement. A plain question opens with its own words,
-// which ModalReader says; the others with their name. ConfirmationModal has Confirm/Dismiss buttons
-// (ModalMessage:Confirm / ModalMessage:Dismiss), DismissableModal only Dismiss.
-constexpr const char* ModalNameSuffix        = "Modal";
-constexpr const char* ConfirmationModalPanel = "ConfirmationModal";
-constexpr std::string_view RebindPanel       = "ButtonBindingModal";
-// Character select's order to delete comes just before its modal closes (a tester, 2026-10-22).
-constexpr std::string_view DeleteModalPanel       = "DeleteCharacterModal";
-constexpr const char*      CharacterSelectTarget  = "CharacterSelect";
-constexpr const char*      DeleteCharacterCommand = "DeleteCharacter";
-constexpr const char*      KeyBindingTarget       = "KeyBindingPanelMessage";
-constexpr const char*      StartBindingCommand    = "StartBinding";
-bool g_characterDeleted = false;
-// A confirmed gold window closes as the gold moves; the move is the news, not the close (a tester, 2026-10-23).
-constexpr std::string_view GoldModalPanel     = "DropGoldModal";
-constexpr const char*      GoldPanelTarget    = "GoldPanelMessage";
-constexpr const char*      GoldConfirmCommand = "DropGold";
-bool g_goldConfirmed = false;
-// Character select's difficulty window has no title widget; the game's own
-// "Select Difficulty" names it, not its layout name (a tester, 2026-10-30).
-constexpr std::string_view DifficultyModalPanel = "CharacterDifficultyModal";
-constexpr std::string_view SelectDifficultyKey  = "strselectdiff";
-// The credits have no title widget either: the main menu's "Credits" button names them, not
-// "Credits Modal" (a tester, 2026-11-02).
-constexpr std::string_view CreditsModalPanel = "CreditsModal";
-constexpr std::string_view CreditsKey        = "strGameCredits";
-
-// A modal's prompt (ConfirmationModalHD.json: Frame/Prompt) is set at
-// runtime; it is read again a few updates after the modal opens, in case it was
-// empty when ModalReader looked, then the controller hint follows it.
-const std::string  ModalPromptPath[] = { "Frame", "Prompt" };
-constexpr unsigned ModalTextDelayMs  = 120;
-struct ModalRead {
-	std::string        panel;
-	unsigned long long dueTick = 0;
-};
-ModalRead g_modalRead;
-// The gold window's title is set as it opens: Drop Gold, Deposit, Withdraw or Offer by
-// what else is open; the layout's own is always Drop Gold (a tester, 2026-10-20). The Imbue
-// panel is also the Orifice of Tal Rasha's Chamber and Larzuk's sockets (a tester, 2026-11-29).
-constexpr std::string_view RuntimeTitlePanels[] = { "DropGoldModal", "ImbueItemsPanel" };
-const std::string  RuntimeTitlePath[] = { "Title" };
-ModalRead g_titleRead;
-// The death and end screens say themselves, "You have died" first (ModalReader); the
-// layout name only delayed that (a tester, 2026-10-23).
-constexpr std::string_view SelfReadPanels[] = { "YouDiedModal", "EndScreenPanel", "EndScreenPanelExpansion" };
+// Character select's order to delete, a control's wait for its new key and the gold window's confirmation: each is
+// what the window's closing is then said as.
+constexpr const char* CharacterSelectTarget  = "CharacterSelect";
+constexpr const char* DeleteCharacterCommand = "DeleteCharacter";
+constexpr const char* KeyBindingTarget       = "KeyBindingPanelMessage";
+constexpr const char* StartBindingCommand    = "StartBinding";
+constexpr const char* GoldPanelTarget        = "GoldPanelMessage";
+constexpr const char* GoldConfirmCommand     = "DropGold";
 
 // Option values are re-read from Settings.json after these, since the game
 // wrote (or reverted) them.
@@ -169,15 +99,10 @@ const D2RL::SharedEventService*  g_events  = nullptr;
 const D2RL::PluginContext*         g_context = nullptr;
 D2RL::SharedEvents::ListenerHandle g_handle  = D2RL::SharedEvents::InvalidHandle;
 bool                               g_trace   = true;
-std::string                        g_lastSelection;
 ScreenChange::Watch                g_screenChange;
 
 const char* Safe(const char* text) {
 	return text != nullptr ? text : "";
-}
-
-bool EndsWith(std::string_view text, std::string_view suffix) {
-	return text.size() >= suffix.size() && text.substr(text.size() - suffix.size()) == suffix;
 }
 
 bool IsTraceNoise(const char* target, const char* command) {
@@ -197,124 +122,17 @@ void Trace(const D2RL::PluginContext* context, const D2RL::SharedEvents::UiMessa
 	D2RAccess::AsyncLog::Info(context, line);
 }
 
-void Say(const char* format, const std::string& subject, bool interrupt, unsigned long long holdMs = 0) {
-	char phrase[256] {};
-	std::snprintf(phrase, sizeof(phrase), format, subject.c_str());
-	// The window path's own line, in the words the player actually hears.
-	// [tabs] already records what the tab reader said; without this pair the
-	// log cannot show whether the same name was spoken twice, once by each
-	// path, which is what the "tabs read twice" report needs to settle.
-	D2RAccess::AsyncLog::InfoF(g_context, "[window] \"%s\"%s", phrase, interrupt ? " (interrupts)" : "");
-	if (holdMs) ScreenReader::Urge(phrase, GetTickCount64() + holdMs);
-	else ScreenReader::Speak(phrase, interrupt);
-}
-
-// Localized title from the generated layout table, or empty when the panel has none.
-std::string PanelTitle(std::string_view panel) {
-	for (const auto& entry : Generated::PanelTitles) {
-		if (panel == entry.panel) {
-			return Localization::Text(entry.stringKey);
-		}
-	}
-	// The game's strings have no plain "Main Menu" (only "Return to Main Menu").
-	if (panel == MainMenuPanel) return Strings::Current().mainMenu;
-	if (panel == DifficultyModalPanel) return Localization::Text(SelectDifficultyKey);
-	if (panel == CreditsModalPanel) return Localization::Text(CreditsKey);
-	return {};
-}
-
-// An untitled panel's layout name in words, "TitleScreenPanel" as "Title Screen".
-std::string PanelWords(std::string_view panel) {
-	constexpr std::string_view Suffix = "Panel";
-	if (panel.size() > Suffix.size() && panel.ends_with(Suffix)) panel.remove_suffix(Suffix.size());
-	std::string words;
-	for (size_t i = 0; i < panel.size(); ++i) {
-		const bool upper = panel[i] >= 'A' && panel[i] <= 'Z';
-		if (i && upper && panel[i - 1] >= 'a' && panel[i - 1] <= 'z') words += ' ';
-		words += panel[i];
-	}
-	return words;
-}
-
-// Helper panels (tooltips layer, link bars, loading overlays) open and close
-// constantly; only screens, titled panels and modals are worth hearing.
-bool IsAnnouncedPanel(std::string_view panel, bool exclusive, const std::string& title) {
-	if (std::ranges::find(SelfReadPanels, panel) != std::end(SelfReadPanels)) return false;
-	return exclusive || !title.empty() || EndsWith(panel, ModalNameSuffix);
-}
-
-// Opening a panel is a context change: interrupt. Closing one is only worth
-// hearing when it was the active panel, and it never interrupts, so an open
-// that follows immediately wins.
-void AnnouncePanel(const D2RL::SharedEvents::UiMessageEvent& event) {
-	const std::string panel     = Safe(event.text);
-	const bool        exclusive = std::strcmp(event.command, OpenExclusivePanelCommand) == 0;
-	const std::string title     = PanelTitle(panel);
-	const std::string given     = PanelState::TitleOf(panel); // set as it opened, read before its close clears it
-	const std::string spoken    = !given.empty() ? given : title.empty() ? PanelWords(panel) : title;
-
-	if (std::strcmp(event.command, OpenPanelCommand) == 0 || exclusive) {
-		PanelState::Opened(panel);
-		if (IsAnnouncedPanel(panel, exclusive, title)) {
-			if (DialogAnswer::Question(panel)) {
-				AsyncLog::InfoF(g_context, "[window] %s opens with its question", panel.c_str());
-				g_modalRead = { panel, GetTickCount64() + ModalTextDelayMs };
-			} else if (std::ranges::find(RuntimeTitlePanels, panel) != std::end(RuntimeTitlePanels)) {
-				g_titleRead = { panel, GetTickCount64() + ModalTextDelayMs };
-			} else {
-				Say(Strings::Current().panelOpened, spoken, true, PanelTitleHoldMs);
-				// Cleaned as the tab reader cleans a tab's text, so the switcher's
-				// report of this same panel compares equal.
-				PanelState::Announced(UiText::Clean(spoken));
-			}
-		}
-	} else if (std::strcmp(event.command, ClosePanelCommand) == 0 || std::strcmp(event.command, UnloadPanelCommand) == 0) {
-		// The rebinding window's close is said as what it bound (SkillBarService).
-		if (panel == DeleteModalPanel && std::exchange(g_characterDeleted, false)) {
-			PanelState::Closed(panel);
-			Say("%s", Strings::Current().characterDeleted, false, PanelTitleHoldMs);
-		} else if (panel == GoldModalPanel && std::exchange(g_goldConfirmed, false)) {
-			PanelState::Closed(panel);
-		} else if (PanelState::Closed(panel) && IsAnnouncedPanel(panel, false, title) && panel != RebindPanel) {
-			// What was asked is answered, and the menu under it names itself.
-			if (DialogAnswer::Question(panel)) AsyncLog::InfoF(g_context, "[window] %s closed", panel.c_str());
-			else Say(Strings::Current().panelClosed, spoken, false);
-		}
-		if (panel == SettingsPanelName) {
-			ControlState::Invalidate();
-		}
-	} else if (std::strcmp(event.command, TogglePanelCommand) == 0) {
-		Say(Strings::Current().panelToggled, spoken, true);
-	}
+void NotePanel(const D2RL::PluginContext* context, const D2RL::SharedEvents::UiMessageEvent& event) {
+	const std::string_view command = event.command, panel = Safe(event.text);
+	if (command == OpenPanelCommand || command == OpenExclusivePanelCommand)
+		WindowAnnouncer::Opened(context, panel, command == OpenExclusivePanelCommand);
+	else if (command == ClosePanelCommand || command == UnloadPanelCommand) {
+		WindowAnnouncer::Closed(context, panel);
+		if (panel == SettingsPanelName) ControlState::Invalidate();
+	} else if (command == TogglePanelCommand) WindowAnnouncer::Toggled(panel);
 }
 
 constexpr const char* FrontEndReadyCommand = "ToFrontEnd";
-
-void AnnounceNavigation(const D2RL::SharedEvents::UiMessageEvent& event) {
-	if (g_screenChange.Note(event.command, GetTickCount64()) == ScreenChange::Word::Loading) Say("%s", Strings::Current().loading, true);
-}
-
-// Hover/Select messages name the hovered item; speak it once per change.
-void AnnounceSelection(const D2RL::SharedEvents::UiMessageEvent& event) {
-	const std::string item = Safe(event.text);
-	if (item.empty() || item == g_lastSelection) {
-		return;
-	}
-	g_lastSelection = item;
-	std::string label = Localization::Text(item);
-	if (label.empty()) {
-		label = item;
-	}
-	// The keyboard's cursor names the class it lands on, and the game's message for it comes right behind.
-	if (!SaidOnce::Covers(ScreenReader::LastAnswer(), label, GetTickCount64())) ScreenReader::Speak(label, true);
-	for (const ClassDescription& entry : ClassDescriptions) {
-		if (item == entry.classKey) {
-			if (const std::string description = Localization::Text(entry.descriptionKey); !description.empty()) {
-				ScreenReader::Speak(description, false);
-			}
-		}
-	}
-}
 
 auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedEvents::UiMessageEvent* event, void*) noexcept -> D2RL::SharedEvents::UiMessageAction {
 	using D2RL::SharedEvents::UiMessageAction;
@@ -330,7 +148,7 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 	// UI messages arrive on the UI thread: a safe place to (re)arm the focus pump.
 	MenuNavigation::NoteAction(event->target, event->command);
 	NativeClassChoice::Note(event->target, event->command, Safe(event->text));
-	UiThreadPump::Kick(context);
+	const bool update = UiThreadPump::Kick(context);
 
 	if (g_trace && !IsTraceNoise(event->target, event->command)) {
 		Trace(context, *event);
@@ -338,7 +156,7 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 	if (std::strcmp(event->target, PanelManagerTarget) == 0) {
 		FocusTracker::PanelsChanged();
 		Localization::DetectSpeechLanguage(context); // no-op once detected
-		AnnouncePanel(*event);
+		NotePanel(context, *event);
 	} else if (std::strcmp(event->target, MoviePlayerTarget) == 0 && std::strcmp(event->command, MoviePlayCommand) == 0) {
 		PanelState::MovieStarted();
 		AsyncLog::Info(context, "[ui] cinematic started: cues paused");
@@ -353,11 +171,11 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 		AsyncLog::InfoF(context, "[ui] cinematics: %s text=\"%s\"", event->command, event->text ? event->text : "");
 		if (std::strcmp(event->command, VideosPlayCommand) == 0) AudioDescription::MenuChoice(context, event->text ? event->text : "");
 	} else if (std::strcmp(event->target, CharacterSelectTarget) == 0 && std::strcmp(event->command, DeleteCharacterCommand) == 0) {
-		g_characterDeleted = true;
+		WindowAnnouncer::CharacterDeleted();
 	} else if (std::strcmp(event->target, KeyBindingTarget) == 0 && std::strcmp(event->command, StartBindingCommand) == 0) {
-		ScreenReader::Speak(Strings::Current().keyBindPrompt, true);
+		WindowAnnouncer::Binding();
 	} else if (std::strcmp(event->target, GoldPanelTarget) == 0 && std::strcmp(event->command, GoldConfirmCommand) == 0) {
-		g_goldConfirmed = true;
+		WindowAnnouncer::GoldMoved();
 	} else if (std::strcmp(event->target, ScrollControllerTarget) == 0) {
 		FocusTracker::NoteScrollInput();
 	} else if (std::strcmp(event->target, QuestLogTarget) == 0) {
@@ -367,7 +185,7 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 	} else if (std::strcmp(event->target, SystemTarget) == 0 && std::strcmp(event->command, RendererChangedCommand) == 0) {
 		LegacyGraphics::Changed(GetTickCount64());
 	} else if (std::strcmp(event->target, FrontEndNavigationTarget) == 0) {
-		AnnounceNavigation(*event);
+		if (g_screenChange.Note(event->command, GetTickCount64()) == ScreenChange::Word::Loading) WindowAnnouncer::Loading(context);
 		if (std::strcmp(event->command, FrontEndReadyCommand) == 0) {
 			PanelState::Reset();
 			FocusTracker::Reset();
@@ -375,7 +193,7 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 			CodeDump::DumpInLocalBuild(context);
 		}
 	} else if (std::strcmp(event->command, HoverCommand) == 0 || std::strcmp(event->command, SelectCommand) == 0) {
-		AnnounceSelection(*event);
+		WindowAnnouncer::Selected(Safe(event->text));
 	} else {
 		if (std::strcmp(event->target, OptionsPanelTarget) == 0) {
 			for (const char* commit : OptionsCommitCommands) {
@@ -390,6 +208,8 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 		// Value controls report changes through their layout update message.
 		(void)FocusTracker::AnnounceValue(context, event->target, event->command, Safe(event->text));
 	}
+	// No update is coming to say it: the titles are what still speaks when the rest is off.
+	if (!update) WindowAnnouncer::Tick(context);
 	return UiMessageAction::Continue;
 }
 
@@ -424,52 +244,9 @@ void Unregister() {
 	g_handle  = D2RL::SharedEvents::InvalidHandle;
 	g_context = nullptr;
 	g_events  = nullptr;
-	g_lastSelection.clear();
-	g_titleRead = {};
+	WindowAnnouncer::Reset();
+	QuestionReader::Reset();
 	PanelState::Reset();
-}
-
-// A runtime title is read natively a few updates after its panel opened.
-void TickRuntimeTitle(const D2RL::PluginContext* context) {
-	if (g_titleRead.panel.empty() || GetTickCount64() < g_titleRead.dueTick) return;
-	const std::string panel = std::move(g_titleRead.panel);
-	g_titleRead = {};
-	const auto& open = PanelState::OpenPanels();
-	if (std::ranges::find(open, panel) == open.end()) return;
-	std::string title = UiText::Clean(NativeWidgets::TextAt(panel, RuntimeTitlePath));
-	D2RAccess::AsyncLog::InfoF(context, "[modal] %s title: \"%s\"", panel.c_str(), title.c_str());
-	if (title.empty()) title = PanelTitle(panel);
-	else PanelState::Titled(panel, title);
-	Say(Strings::Current().panelOpened, title, true, PanelTitleHoldMs);
-	PanelState::Announced(UiText::Clean(title));
-}
-
-void Tick(const D2RL::PluginContext* context) {
-	TickRuntimeTitle(context);
-	if (g_modalRead.panel.empty() || GetTickCount64() < g_modalRead.dueTick) {
-		return;
-	}
-	const std::string panel = std::move(g_modalRead.panel);
-	g_modalRead             = {};
-	const std::string prompt = NativeWidgets::TextAt(panel, ModalPromptPath);
-	D2RAccess::AsyncLog::InfoF(context, "[modal] %s prompt: \"%s\"", panel.c_str(), prompt.c_str());
-	const auto& open = PanelState::OpenPanels();
-	if (std::ranges::find(open, panel) == open.end()) return;
-	if (ModalReader::Question().empty()) {
-		// Its layout name is the last resort: a window must not open in silence.
-		const std::string text = prompt.empty() ? PanelWords(panel) : prompt;
-		// With the pad on a button that button was named already, and is not cut off.
-		if (NativeUi::GameFocus().widget) ScreenReader::Speak(text, false);
-		else ScreenReader::Urge(text, GetTickCount64() + DialogAnswer::QuestionHoldMs);
-	}
-	// The buttons are the pad's; deleting tells its own.
-	if (ModalReader::KeyMenu() || panel == DeleteModalPanel) return;
-	// Which button confirms is a control hint like any other: held for right
-	// stick down, and spoken unasked only last, with autodetail and control
-	// tooltips on.
-	const char* hint = panel == ConfirmationModalPanel ? Strings::Current().modalConfirmHint : Strings::Current().modalDismissHint;
-	ControlHints::Offer(hint);
-	ControlHints::SpeakAfter(context, hint);
 }
 
 void SetTraceEnabled(bool enabled) {

@@ -1,0 +1,134 @@
+#include "async_log.h"
+#include "localization.h"
+#include "native_widgets.h"
+#include "panel_readers.h"
+#include "panel_state.h"
+#include "question_reader.h"
+#include "screen_reader.h"
+#include "test_support.h"
+#include "window_announcer.h"
+
+#include <windows.h>
+
+#include <span>
+#include <string>
+#include <vector>
+
+namespace {
+using namespace D2RAccess;
+struct Spoken { std::string text; bool interrupt = false, held = false; };
+std::vector<Spoken> speech;
+std::string asked, runtimeTitle, lastAnswer;
+std::string Said() {
+	std::string all;
+	for (const auto& phrase : speech) all += (all.empty() ? "" : " | ") + phrase.text;
+	speech.clear();
+	return all;
+}
+}
+
+namespace D2RAccess::ScreenReader {
+void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); }
+void Urge(std::string_view text, unsigned long long) { speech.push_back({std::string(text), true, true}); }
+SaidOnce::Answer LastAnswer() { return {lastAnswer, GetTickCount64()}; }
+}
+namespace D2RAccess::Localization {
+std::string Text(std::string_view key) {
+	if (key == "minipanelchar") return "Character";
+	if (key == "Waypoint") return "Waypoint";
+	if (key == "strselectdiff") return "Select Difficulty";
+	if (key == "strDropGoldInfo") return "Drop Gold";
+	if (key == "Druid") return "Druid";
+	if (key == "strDruDesc") return "Shape shifter.";
+	return {};
+}
+}
+namespace D2RAccess::NativeWidgets { std::string TextAt(std::string_view, std::span<const std::string>) { return runtimeTitle; } }
+namespace D2RAccess::QuestionReader { void Opened(std::string_view panel) { asked = panel; } }
+namespace D2RAccess::AsyncLog { void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {} }
+
+int main() {
+	using namespace WindowAnnouncer;
+	const auto open = [](const char* panel) { Opened(nullptr, panel, false); };
+	const auto close = [](const char* panel) { Closed(nullptr, panel); };
+
+	// session5: the character sheet opened and closed.
+	open("CharacterStatsPanel");
+	Check(speech.empty() && PanelState::Active() == "CharacterStatsPanel", "the message is recorded: the panel is open at once, and nothing is said outside the update");
+	Tick(nullptr);
+	Check(speech.size() == 1 && speech[0].held && PanelState::TakeAnnounced("Character") && Said() == "Character", "the update names it, before what stands in it, and a tab of that name is not said again");
+	close("CharacterStatsPanel");
+	Tick(nullptr);
+	Check(speech.size() == 1 && !speech[0].interrupt && Said() == "Character closed", "its close is queued");
+	Tick(nullptr);
+	Check(speech.empty(), "each once");
+
+	open("WaypointsPanelExpansion");
+	open("CharacterStatsPanel");
+	close("WaypointsPanelExpansion");
+	Tick(nullptr);
+	Check(Said() == "Waypoint | Character", "in the order the messages came, and a close under another panel is not news");
+	PanelState::Reset();
+
+	for (const char* panel : {"MainMenuLinks", "HelpButtonPanel", "SkillSelect", "YouDiedModal", "EndScreenPanel"}) { open(panel); close(panel); }
+	Tick(nullptr);
+	Check(speech.empty() && asked.empty(), "helper panels and the screens that say themselves have no title");
+	open("ConfirmationModal");
+	Tick(nullptr);
+	Check(speech.empty() && asked == "ConfirmationModal", "a question is its reader's");
+	close("ConfirmationModal");
+	Tick(nullptr);
+	Check(speech.empty(), "and its close is not said: the menu under it names itself");
+	open("CharacterDifficultyModal");
+	open("CreditsModal");
+	Tick(nullptr);
+	Check(Said() == "Select Difficulty | Credits Modal", "a dialog without a title widget has the game's own words, or its layout's name");
+	PanelState::Reset();
+
+	// The gold window's title is set as it opens.
+	runtimeTitle = "Deposit";
+	open("DropGoldModal");
+	Tick(nullptr);
+	Check(speech.empty(), "a title the game sets is not read while the layout's still stands there");
+	Sleep(150);
+	Tick(nullptr);
+	Check(Said() == "Deposit", "and then as it was set");
+	close("DropGoldModal");
+	Tick(nullptr);
+	Check(Said() == "Deposit closed", "which its close keeps");
+	open("DropGoldModal");
+	GoldMoved();
+	close("DropGoldModal");
+	Sleep(150);
+	Tick(nullptr);
+	Check(speech.empty(), "closed as the gold moved, and before its title was read, it says nothing");
+
+	open("DeleteCharacterModal");
+	CharacterDeleted();
+	close("DeleteCharacterModal");
+	Tick(nullptr);
+	Check(speech.size() == 1 && speech[0].held && !Said().empty(), "a character deleted is what the window's close says");
+
+	// Entering a game stops the updates for up to 1.5 s.
+	open("CharacterStatsPanel");
+	Loading(nullptr);
+	Check(speech.size() == 1 && speech[0].interrupt, "loading is said from the message itself");
+	speech.clear();
+	Tick(nullptr);
+	Check(speech.empty(), "and what it cut off does not come after it");
+
+	Selected("Druid");
+	Selected("Druid");
+	Tick(nullptr);
+	Check(Said() == "Druid | Shape shifter.", "a class is named once, with what it is");
+	lastAnswer = "Barbarian";
+	Selected("Barbarian");
+	Tick(nullptr);
+	Check(speech.empty(), "and not when the cursor has just named it");
+
+	for (const auto& panel : PanelReaders::Panels) Check(PanelReaders::Of(panel.name).body == panel.body, std::string(panel.name) + " is listed once");
+	Check(PanelReaders::Of("InventoryPanel").title == PanelReaders::Title::Layout && PanelReaders::Of("InventoryPanel").body == PanelReaders::Body::Whole,
+		"a panel not listed has its title and its texts said");
+	Reset();
+	Passed();
+}

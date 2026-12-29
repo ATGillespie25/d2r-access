@@ -84,7 +84,13 @@ add_library(d2r-access SHARED
 	src/game_text_reader.cpp
 	src/input_direction.cpp
 	src/feature_report.cpp
+	src/delete_countdown.cpp
+	src/loader_notifications.cpp
 	src/modal_reader.cpp
+	src/panel_text.cpp
+	src/question_reader.cpp
+	src/title_screen.cpp
+	src/window_announcer.cpp
 	src/credits_reader.cpp
 	src/interaction_reader.cpp
 	src/on_demand_reader.cpp
@@ -783,9 +789,12 @@ if(BUILD_TESTING)
 	foreach(scene registration fallback navigation completion journal toggle seals eclipse eclipse-timing leaving)
 		add_test(NAME quest-service-${scene} COMMAND quest-service-tests ${scene})
 	endforeach()
-	d2r_test(modal-reader-tests tests/modal_reader_tests.cpp src/modal_reader.cpp src/control_hints.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
+	d2r_test(modal-reader-tests tests/modal_reader_tests.cpp src/modal_reader.cpp src/delete_countdown.cpp src/loader_notifications.cpp src/panel_text.cpp src/question_reader.cpp src/title_screen.cpp src/control_hints.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(modal-reader-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME modal-reader COMMAND modal-reader-tests)
+	d2r_test(window-announcer-tests tests/window_announcer_tests.cpp src/window_announcer.cpp src/panel_state.cpp src/panel_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
+	target_link_libraries(window-announcer-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME window-announcer COMMAND window-announcer-tests)
 	d2r_test(pad-filter-tests tests/pad_filter_tests.cpp src/pad_filter.cpp)
 	target_link_libraries(pad-filter-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME pad-filter COMMAND pad-filter-tests)

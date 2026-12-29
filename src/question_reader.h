@@ -1,0 +1,22 @@
+#pragma once
+
+#include <cstdint>
+#include <string_view>
+
+namespace D2RL {
+struct PluginContext;
+}
+
+// The one reader of a dialog that opens with its question (PanelReaders::Body::Question): the game fills the text in
+// after the panel opens, so it is looked for every update until it is there. UI thread.
+namespace D2RAccess::QuestionReader {
+// Guess: past this a dialog without words is named by its layout, so that no window opens in silence.
+inline constexpr uint64_t LimitMs = 1000;
+
+void Opened(std::string_view panel);
+// `keyMenu`: the keyboard's cursor has the menu and names the answers itself.
+void Tick(const D2RL::PluginContext* context, bool keyMenu);
+// Whether what `panel` asks was said since it opened: the cursor lands on its first answer then.
+bool Said(std::string_view panel);
+void Reset();
+}

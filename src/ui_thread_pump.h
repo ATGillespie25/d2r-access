@@ -17,8 +17,8 @@ using RecoveryFn = void (*)(const D2RL::PluginContext*, CallbackFault) noexcept;
 bool Start(const D2RL::PluginContext* context, TickFn tick, RecoveryFn recover = nullptr);
 
 // Re-arms the pump if a queue attempt failed (call from any UI-thread
-// callback, e.g. the UI message listener). Cheap when already queued.
-void Kick(const D2RL::PluginContext* context);
+// callback, e.g. the UI message listener). Cheap when already queued. False when no update will come of it.
+bool Kick(const D2RL::PluginContext* context);
 
 // Stops re-queueing; the in-flight callback (if any) becomes a no-op.
 void Stop();
