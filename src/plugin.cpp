@@ -44,7 +44,7 @@
 #include "native_quest_flags.h"
 #include "native_tooltips.h"
 #include "map_survey_service.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "pad_filter.h"
 #include "skill_navigation.h"
 #include "skill_bar_service.h"
@@ -456,7 +456,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	if (nativeHooks) {
 		if (!D2RAccess::NativeCairn::Register(context)) D2RAccess::AsyncLog::Warn(context, "[cairn] Scroll order capture unavailable.");
 		(void)D2RAccess::NativeTooltips::Initialize(context);
-		(void)D2RAccess::NativeSkillNavigation::Initialize(context);
+		(void)D2RAccess::NativePointer::Initialize(context);
 		// Not an inline hook, but it changes what the game reads, so it goes
 		// with them: the face buttons pressed with BACK kept from the game in play.
 		(void)D2RAccess::PadFilter::Install(context);

@@ -1,4 +1,4 @@
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_memory.h"
 #include "native_cursor_gesture.h"
 #include "native_widgets.h"
@@ -8,7 +8,7 @@
 #include <atomic>
 #include <vector>
 
-namespace D2RAccess::NativeSkillNavigation {
+namespace D2RAccess::NativePointer {
 namespace {
 // D2R 3.3.93787. Native cursor update/reset, cursor positioning, and the
 // FocusableWidget selection contract are derived in docs/controller-navigation.md.

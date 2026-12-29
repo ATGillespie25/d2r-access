@@ -16,7 +16,7 @@
 #include "modal_reader.h"
 #include "native_class_choice.h"
 #include "native_skill_hand.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_stash_pages.h"
 #include "native_widgets.h"
 #include "panel_state.h"
@@ -207,7 +207,7 @@ void Tick(const D2RL::PluginContext* context) {
 	// A cinematic hides the menu under it: the Videos list must not step while one plays, and the
 	// keys come back when it ends (the user, 2026-11-01).
 	const bool movie = PanelState::MoviePlaying();
-	const bool menu = MenuKeys::Foreground() && NativeWidgets::SupportsTree() && NativeSkillNavigation::Available()
+	const bool menu = MenuKeys::Foreground() && NativeWidgets::SupportsTree() && NativePointer::Available()
 		&& !KeyboardService::Playing() && !movie;
 	g_active = menu;
 	const auto& open = PanelState::OpenPanels();
@@ -233,7 +233,7 @@ void Tick(const D2RL::PluginContext* context) {
 	// is on has the keys that type and the left and right arrows, whatever the
 	// game says: out of controller mode it says nothing (READ), and the name box
 	// of character creation takes what is typed at any time.
-	const bool editing = NativeSkillNavigation::TextEditing().value_or(false);
+	const bool editing = NativePointer::TextEditing().value_or(false);
 	const auto* on = MenuCursorService::Engaged() ? EntryOf(At().widget) : nullptr;
 	const bool field = on && on->kind == Kind::TextInput;
 	g_enterHolds = g_enterHolds && Down(VK_RETURN);

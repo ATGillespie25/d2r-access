@@ -4,7 +4,7 @@
 #include "class_choice.h"
 #include "menu_mouse.h"
 #include "native_class_choice.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_value_controls.h"
 #include "play_scene.h"
 #include "screen_reader.h"
@@ -70,7 +70,7 @@ void Adjusted(const D2RL::PluginContext* context, uint64_t now, const MenuCursor
 	if (!value) { step = {}; return; }
 	if (*value == step.before && !step.clicked) {
 		const uintptr_t arrow = NativeValueControls::Arrow(step.widget, step.up);
-		const auto rect = arrow ? NativeSkillNavigation::RectAt(arrow, NativeUi::FocusSelection(arrow)) : std::nullopt;
+		const auto rect = arrow ? NativePointer::RectAt(arrow, NativeUi::FocusSelection(arrow)) : std::nullopt;
 		if (rect && OnScreen(*rect)) {
 			AsyncLog::InfoF(context, "[cursor] value of %s: the key left it at %d; click on its arrow %s", entry->name.c_str(), *value,
 				step.up ? "up" : "down");

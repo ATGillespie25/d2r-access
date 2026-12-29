@@ -184,7 +184,7 @@ could not be entered. Two things, `src/pad_typing.cpp`, switch `pad-typing`
 (Controller group, on):
 
 - **A on a text box** that does not start the game's own editing within 250 ms
-  (`NativeSkillNavigation::TextEditing` stays false) gets a mouse click on its
+  (`NativePointer::TextEditing` stays false) gets a mouse click on its
   focus rectangle (`MenuMouse::ClickAt`), the keyboard mode's own way into a
   box, so a keyboard then types there. Log: `[typing] A did not start editing`.
 - **While a box is being edited**, the right stick picks characters: up and
@@ -225,7 +225,7 @@ contents cut off by its own label. D2RCore 1.3.0-beta's form refresh
 under LAN Only, else `HostPasswordInput` when Unlisted, else `HostGameNameInput`
 (flags `0x687F3A` / `0x687F39`), and can run while a box is edited. Typing still
 goes to the active editor (`0x3440C48`, stored by begin-edit `0x88C810`), so
-`NativeSkillNavigation::ActiveTextInput` names that box whenever it belongs to
+`NativePointer::ActiveTextInput` names that box whenever it belongs to
 the focused panel, in `FocusTracker` and `TextField`. A box is now spoken as one
 phrase, label, role, then contents (`Readout::contents`; masked boxes expose
 none): `TextField` used to speak the contents on arrival, and the tracker's
@@ -265,7 +265,7 @@ password box sending the player back to the main multiplayer window. The user re
   column by column), wrapping at the ends (`MenuNavigationPolicy::Step`); left and right keep the
   nearest control within a row (difficulties, player count).
 - **Begin-edit instead of the click.** When A leaves a box unedited for 250 ms, `PadTyping` calls
-  the game's begin-edit `0x88C810(box)` (`NativeSkillNavigation::BeginEdit`, verified with
+  the game's begin-edit `0x88C810(box)` (`NativePointer::BeginEdit`, verified with
   `IsEditing` `0x88B180` and the active-editor global it stores; `[typing] Begin-edit verified.`),
   only when no box is edited, the box holds the game's focus (FocusManager+0x190) and takes input
   (+0x589). Log: `[typing] A did not start editing <box>: <reason or "begun by the mod">`. While

@@ -2,7 +2,7 @@
 #include "menu_navigation_policy.h"
 #include "input_direction.h"
 #include "native_memory.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "pad_typing.h"
@@ -60,7 +60,7 @@ std::vector<MenuNavigationPolicy::Node> Nodes(const UiText::Snapshot& snapshot) 
 		// List rows too: the browser's games (a tester, 2026-10-15: the pad could not reach them).
 		if (node.kind != Kind::Button && node.kind != Kind::Toggle && node.kind != Kind::ListItem
 			&& node.kind != Kind::TextInput && node.kind != Kind::ValueControl) continue;
-		if (const auto rect = NativeSkillNavigation::FocusRect(node.id))
+		if (const auto rect = NativePointer::FocusRect(node.id))
 			nodes.push_back({node.id, rect->x, rect->y, rect->width, rect->height});
 	}
 	return nodes;
@@ -87,7 +87,7 @@ InputDirection::DpadInput ListInput() {
 namespace {
 void LogBoxes(const D2RL::PluginContext* context, NativeUi::Focus focus, uint64_t now) {
 	uintptr_t owner = 0;
-	if (const uintptr_t editor = NativeSkillNavigation::AnyActiveTextInput(owner); editor != g_editor) {
+	if (const uintptr_t editor = NativePointer::AnyActiveTextInput(owner); editor != g_editor) {
 		g_editor = editor;
 		AsyncLog::InfoF(context, "[menu-navigation] editing %s (focus %s)", editor ? NativeWidgets::ReadName(editor).c_str() : "nothing",
 			NativeWidgets::ReadName(focus.widget).c_str());
@@ -101,7 +101,7 @@ void LogBoxes(const D2RL::PluginContext* context, NativeUi::Focus focus, uint64_
 	for (const auto& node : snapshot.nodes) {
 		if (node.kind != UiText::Kind::TextInput) continue;
 		const bool stop = std::any_of(reachable.begin(), reachable.end(), [&](const auto& n) { return n.widget == node.id; });
-		text += " " + node.name + (stop ? "" : !node.enabled ? "(disabled)" : !NativeSkillNavigation::FocusRect(node.id) ? "(no rect)" : "(outside the modal)");
+		text += " " + node.name + (stop ? "" : !node.enabled ? "(disabled)" : !NativePointer::FocusRect(node.id) ? "(no rect)" : "(outside the modal)");
 	}
 	char counts[64]{};
 	std::snprintf(counts, sizeof counts, " | %zu stops of %zu nodes, list:", reachable.size(), snapshot.nodes.size());
@@ -115,7 +115,7 @@ void LogBoxes(const D2RL::PluginContext* context, NativeUi::Focus focus, uint64_
 }
 
 void Reset() {
-	if (g_panel) NativeSkillNavigation::HoldCursor(false);
+	if (g_panel) NativePointer::HoldCursor(false);
 	PadTyping::Reset();
 	g_panel = g_selected = g_restore = g_editor = 0;
 	g_stickX = g_stickY = 0;
@@ -131,15 +131,15 @@ void Initialize(const D2RL::PluginContext* context) {
 // has the focus (the D-pad stays the game's own navigation). False when neither.
 static std::optional<bool> TypeName(const D2RL::PluginContext* context, const NativeUi::Focus& focus, uint64_t now) {
 	uintptr_t owner = 0;
-	const uintptr_t editor = NativeSkillNavigation::AnyActiveTextInput(owner);
+	const uintptr_t editor = NativePointer::AnyActiveTextInput(owner);
 	if (editor && owner && focus.panel != owner && NativeWidgets::ReadName(owner) == CharacterCreatePanel) {
 		PadTyping::Tick(context, {owner, editor}, true, now);
 		return true;
 	}
 	if (!focus.widget || !focus.panel || NativeWidgets::ReadName(focus.panel) != CharacterCreatePanel
 		|| NativeUi::Classify(focus.widget).kind != UiText::Kind::TextInput) return std::nullopt;
-	auto editing = NativeSkillNavigation::TextEditing();
-	if (editing && *editing) editing = NativeSkillNavigation::ActiveTextInput(focus.panel) == focus.widget;
+	auto editing = NativePointer::TextEditing();
+	if (editing && *editing) editing = NativePointer::ActiveTextInput(focus.panel) == focus.widget;
 	PadTyping::Tick(context, focus, editing, now);
 	return false;
 }
@@ -155,16 +155,16 @@ bool Tick(const D2RL::PluginContext* context) {
 	// While a lobby box is edited, the game's text entry panel holds the focus: the
 	// right stick still types into the box, and the D-pad is the game's.
 	uintptr_t owner = 0;
-	if (const uintptr_t editor = NativeSkillNavigation::AnyActiveTextInput(owner); g_enabled && editor && owner == g_panel
+	if (const uintptr_t editor = NativePointer::AnyActiveTextInput(owner); g_enabled && editor && owner == g_panel
 		&& g_panel && focus.panel != g_panel) {
 		LogBoxes(context, {owner, editor}, GetTickCount64());
 		PadTyping::Tick(context, {owner, editor}, true, GetTickCount64());
-		NativeSkillNavigation::HoldCursor(false);
+		NativePointer::HoldCursor(false);
 		return true;
 	}
 	// Loader-created forms use the stock travelling cursor: short D-pad presses
 	// may not cross the gaps between fields. Other menus keep their native policy.
-	if (!g_enabled || !NativeSkillNavigation::Available() || !focus.panel
+	if (!g_enabled || !NativePointer::Available() || !focus.panel
 		|| NativeWidgets::ReadName(focus.panel) != "D2RLoaderMultiplayerPanel") {
 		Reset();
 		return false;
@@ -178,8 +178,8 @@ bool Tick(const D2RL::PluginContext* context) {
 	// The game keeps a box's editor after the focus leaves it: only the focused box counts
 	// as typed in, or the D-pad is left to the stock cursor, which skips the boxes.
 	LogBoxes(context, focus, GetTickCount64());
-	auto editing = NativeSkillNavigation::TextEditing();
-	if (editing && *editing) editing = NativeSkillNavigation::ActiveTextInput(focus.panel) == focus.widget;
+	auto editing = NativePointer::TextEditing();
+	if (editing && *editing) editing = NativePointer::ActiveTextInput(focus.panel) == focus.widget;
 	PadTyping::Tick(context, focus, editing, GetTickCount64());
 	const auto input = ListInput();
 	if (const auto restore = g_restore) {
@@ -191,7 +191,7 @@ bool Tick(const D2RL::PluginContext* context) {
 			const NativeMemory::ReadScope scope;
 			const auto nodes = Nodes(NativeUi::Snapshot(focus.panel, focus.widget));
 			if (std::any_of(nodes.begin(), nodes.end(), [restore](const auto& node) { return node.widget == restore; })
-				&& NativeSkillNavigation::Select({focus.panel, restore})) {
+				&& NativePointer::Select({focus.panel, restore})) {
 				focus.widget = g_selected = restore;
 				AsyncLog::InfoF(context, "[menu-navigation] Retained %s after value update", NativeWidgets::ReadName(restore).c_str());
 			}
@@ -201,7 +201,7 @@ bool Tick(const D2RL::PluginContext* context) {
 	if (!editing || (*editing && input.x) || !input.held) {
 		g_press = Press::None;
 		g_selected = focus.widget;
-		NativeSkillNavigation::HoldCursor(false);
+		NativePointer::HoldCursor(false);
 		return true;
 	}
 	// Let dropdowns handle their own horizontal value changes.
@@ -217,8 +217,8 @@ bool Tick(const D2RL::PluginContext* context) {
 			: MenuNavigationPolicy::Beside(nodes, g_selected, input.x);
 		if (!next) g_press = Press::Game;
 		else if (next != g_selected) {
-			NativeSkillNavigation::HoldCursor(true);
-			if (NativeSkillNavigation::Select({focus.panel, next})) {
+			NativePointer::HoldCursor(true);
+			if (NativePointer::Select({focus.panel, next})) {
 				g_selected = next;
 				AsyncLog::InfoF(context, "[menu-navigation] Selected %s", NativeWidgets::ReadName(next).c_str());
 			} else {
@@ -229,7 +229,7 @@ bool Tick(const D2RL::PluginContext* context) {
 	}
 	// Even a press that moved nothing, or a stick not yet pushed far enough, keeps the stock
 	// cursor still: it would travel off the list.
-	NativeSkillNavigation::HoldCursor(g_press != Press::Game);
+	NativePointer::HoldCursor(g_press != Press::Game);
 	return true;
 }
 void NoteAction(std::string_view target, std::string_view command) {

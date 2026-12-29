@@ -30,7 +30,7 @@
 #include "native_skill_hand.h"
 #include "native_skill_hotkeys.h"
 #include "native_skill_icons.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_sort.h"
 #include "native_stash_pages.h"
 #include "native_swap.h"
@@ -214,7 +214,7 @@ KeyBindings::Context Now() {
 	return {.cinematic = PanelState::MoviePlaying(), .playing = g_playing.load(), .loading = g_loading.load(), .typing = TypingGuard::Active(),
 		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList(), .skillList = g_skillList.load(),
 		.settings = SettingsMenu::IsOpen(),
-		.editing = NativeSkillNavigation::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
+		.editing = NativePointer::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
 }
 
 void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {

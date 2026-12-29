@@ -1,6 +1,6 @@
 #include "async_log.h"
 #include "keyboard_menu.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "panel_state.h"
 #include "test_support.h"
 #include "text_field.h"
@@ -23,7 +23,7 @@ bool g_menuTyping = false;
 namespace D2RAccess {
 namespace PanelState { const std::vector<std::string>& OpenPanels() { return g_open; } }
 namespace TextField { Chat ReadChat() { return g_chat; } }
-namespace NativeSkillNavigation { std::optional<bool> TextEditing() { return g_editing; } }
+namespace NativePointer { std::optional<bool> TextEditing() { return g_editing; } }
 namespace KeyboardMenu { bool Typing() { return g_menuTyping; } }
 namespace AsyncLog {
 void InfoF(const D2RL::PluginContext*, const char* format, ...) noexcept {

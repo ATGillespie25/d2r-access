@@ -15,7 +15,7 @@
 #include "localization.h"
 #include "native_focus.h"
 #include "native_memory.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_ui.h"
 #include "native_value_controls.h"
 #include "native_widgets.h"
@@ -367,7 +367,7 @@ void Tick(const D2RL::PluginContext* context) {
 		NativeUi::Focus focused = NativeUi::CurrentFocus();
 		// Typing goes to the game's active editor even after a form refresh moved
 		// focus to its default box (docs/multiplayer.md), so that box is named.
-		if (const uintptr_t editor = NativeSkillNavigation::ActiveTextInput(focused.panel)) focused.widget = editor;
+		if (const uintptr_t editor = NativePointer::ActiveTextInput(focused.panel)) focused.widget = editor;
 		const auto native = NativeFocus::Resolve(focused, Generated::PanelCatalog);
 		if (native.widget) {
 			g_lastNativeFallbackContext.clear();

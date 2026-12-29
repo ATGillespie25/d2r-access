@@ -187,7 +187,7 @@ add_library(d2r-access SHARED
 	src/message_hold.cpp
 	src/widget_probe.cpp
 	src/native_focus.cpp
-	src/native_skill_navigation.cpp
+	src/native_pointer.cpp
 	src/native_cursor_gesture.cpp
 	src/skill_grid.cpp
 	src/skill_navigation.cpp

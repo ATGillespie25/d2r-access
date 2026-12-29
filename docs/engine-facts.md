@@ -217,7 +217,7 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 - The game reads pads only through `XInputGetState` in `xinput9_1_0`. It looks at all four slots but obeys one pad, and a simulated pad **took over from the real one** ([controller mode](controller-mode.md)).
 - Leaving controller mode is unsettled. In September, keyboard input didn't bring the keyboard scheme back. In October, a mouse click sent by the mod switched every panel to its mouse layout ([multiplayer](multiplayer.md#the-lobby-regression-measured-live-2026-10-17)). In December the log mentions the first key presses doing the switch (2026-12-02).
 - That mouse switch rebuilds every panel and closes any modal, so don't fake clicks for a controller player.
-- To start editing a text box without a click, call `0x88C810`; `0x88B180` says whether one is being edited (`src/native_skill_navigation.cpp`).
+- To start editing a text box without a click, call `0x88C810`; `0x88B180` says whether one is being edited (`src/native_pointer.cpp`).
 
 ## Audio and speech
 
