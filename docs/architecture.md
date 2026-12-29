@@ -113,7 +113,8 @@ The list of open panels is the game's own. Its messages only tell that something
 4. **The choice.** The jump keys (`JumpService`) and the scanner only set the target. F (`ActService`), the skill keys
    and W read it. A target is kept by unit type and id, never by pointer.
 5. **The walk.** `MovementService` walks a leg at a time over `LevelMemory`'s map, limited to known ground, round whoever
-   stands still. A step refused by the game is planned round a few times before "Blocked" is said.
+   stands still. A step refused by the game is planned round a few times before "Blocked" is said. What the game does with an
+   order to walk is partly unknown ([walking](keyboard-play.md#walking)).
 6. **The order.** `native_actions.cpp` calls the function that a click calls, so the server judges the order as it would
    a mouse player's. The game drops one given in the middle of a blow, so orders wait for the body to be free.
 7. **The outcome.** The game answers no order. `ActWatch` looks for a sign that it was carried out, and `ActOutcome`,
@@ -147,6 +148,8 @@ over them, `MenuActions` clicks, and `CursorVoice` names a place that no reader 
 Several readers can find out the same thing, in no fixed order. So each hands `PlaceSpeech` what it found and says what
 comes back. The book knows the headings said and the place said, and leaves out what the player has already heard. A
 reader that speaks of a place without handing it over makes the cursor say it twice.
+
+[Keyboard play](keyboard-play.md) describes how the arrows find the next place, and how Enter, lists and dialogs work.
 
 The game's own texts come through `Localization::Text`. Ours are in `src/strings/`, one table for each of the thirteen
 languages, and an incomplete table doesn't compile.

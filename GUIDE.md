@@ -58,7 +58,7 @@ These keys act on what you chose, however far away it is on the level.
 |---|---|
 | F | walks there and uses it: opens, picks up, talks, takes the way out. Strikes an enemy once |
 | Q, E, R, A, D, G, C, V | cast your eight skills at it, walking into range first. Hold the key to go on |
-| Shift with F or a skill key | the same from where you stand |
+| Shift with F or a skill key | the same, but an enemy is fought from where you stand |
 | W, held | walks toward it and stops beside it, using nothing |
 | S, held | backs away from the enemies on screen, or from what you chose if there are none |
 | 1 to 4 | drink from your belt |
@@ -115,7 +115,7 @@ it, and what is in it then joins the lists. L names the ways out found so far, a
 
 You are walked only over ground that you or your party have explored or that has been on your screen. When the way leads
 through anything else, you stay put and hear "No known way", often with the unexplored place to try first. H chooses
-that place. Walking to another player isn't limited, and neither are the arrows or S.
+that place. Walking to another player or back with Ctrl+R isn't limited, and neither are the arrows or S.
 
 | Key | What it does |
 |---|---|
@@ -213,8 +213,8 @@ It speaks when something changes that you may want to react to: your life and ma
 drops ("unique, Ring, right"), gold you pick up, a new way out, quest progress, worn equipment, and a trade someone
 offers.
 
-It can also name a townsperson as you come near them. Ctrl+N turns that on and off, Ctrl+I does the same for items on
-the ground, and Ctrl+M for the ways out of each room.
+It also names a townsperson as you come near them; Ctrl+N turns that off and on. Ctrl+I does the same for items on the
+ground, and Ctrl+M for the ways out of each room. Those two are off at first.
 
 ## Settings
 
