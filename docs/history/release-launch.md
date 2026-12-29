@@ -68,7 +68,7 @@ polled `Settings.json` and the process every second):
   the game as soon as the date changes. The logo and intro videos play first and need skipping.
 - A Steam copy refreshes from `D2R.exe` started directly while Steam runs; Battle.net copies untested.
 
-The launcher built on this finding is described in [launcher.md](launcher.md).
+The launcher built on this finding is described in [launcher.md](../launcher.md).
 
 ## The installer: the user's mod-installer, adapted (2026-11-01)
 
@@ -98,7 +98,7 @@ controls), one `configs/<mod>.toml` per mod. `configs/d2r.toml` and the code it 
   (`[language] text_follows_game` exists in the installer, off for this mod).
 - On Steam it **asks** (the user, 2026-11-02: some players start every game from Steam) whether
   Steam's Play button should start the mod, showing the resulting option
-  `"<game>\D2RAccess.exe" %command%` (the [launcher](launcher.md)); on Yes it writes
+  `"<game>\D2RAccess.exe" %command%` (the [launcher](../launcher.md)); on Yes it writes
   `localconfig.vdf`, replacing an older `"<game>\D2RLoader.exe"` one, closing Steam first (said in
   the same question) and keeping a backup. Already set: no question. On No it says what to type.
 - Then it **asks** whether to create the desktop shortcut `Diablo II Resurrected Access.url` to

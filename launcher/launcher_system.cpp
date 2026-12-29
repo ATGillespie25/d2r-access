@@ -272,30 +272,8 @@ std::wstring Widen(std::string_view utf8) {
 	return result;
 }
 
-bool ShowBox(std::string_view title, std::string_view text, BoxKind kind) {
-	const UINT icon = kind == BoxKind::YesNo ? MB_YESNO | MB_ICONQUESTION : kind == BoxKind::Info ? MB_OK | MB_ICONINFORMATION : MB_OK | MB_ICONERROR;
-	const int  answer = MessageBoxW(nullptr, Widen(text).c_str(), Widen(title).c_str(), icon | MB_TOPMOST | MB_SETFOREGROUND);
-	return answer == IDYES || answer == IDOK;
-}
-
-std::optional<DWORD> RunHidden(const std::wstring& exe, const std::wstring& arguments, const std::wstring& workingFolder, std::uint64_t timeoutMs) {
-	std::wstring commandLine = L"\"" + exe + L"\" " + arguments;
-	STARTUPINFOW        startup{};
-	startup.cb = sizeof(startup);
-	PROCESS_INFORMATION info{};
-	if (!CreateProcessW(exe.c_str(), commandLine.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, workingFolder.c_str(), &startup, &info)) {
-		return std::nullopt;
-	}
-	CloseHandle(info.hThread);
-	std::optional<DWORD> code;
-	if (WaitForSingleObject(info.hProcess, static_cast<DWORD>(timeoutMs)) == WAIT_OBJECT_0) {
-		DWORD exitCode = 0;
-		if (GetExitCodeProcess(info.hProcess, &exitCode)) code = exitCode;
-	} else {
-		TerminateProcess(info.hProcess, 1);
-	}
-	CloseHandle(info.hProcess);
-	return code;
+void ShowErrorBox(std::string_view title, std::string_view text) {
+	MessageBoxW(nullptr, Widen(text).c_str(), Widen(title).c_str(), MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
 }
 
 }

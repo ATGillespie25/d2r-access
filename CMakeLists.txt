@@ -372,7 +372,7 @@ set_target_properties(d2r-access PROPERTIES
 	OUTPUT_NAME "d2rl-d2r-access"
 )
 target_compile_definitions(d2r-access PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
-# The test release name spoken at start (tools/test-release.ps1 passes its tag); empty for a local build.
+# The release name spoken at start (build.ps1 -Release); empty for a local build.
 set(D2R_ACCESS_RELEASE "" CACHE STRING "Release name spoken at start; empty for a local build")
 set_property(SOURCE src/plugin.cpp APPEND PROPERTY COMPILE_DEFINITIONS "D2R_ACCESS_RELEASE=\"${D2R_ACCESS_RELEASE}\"")
 # The code dump at the main menu is for local builds; a published release never writes it.
@@ -392,23 +392,17 @@ add_executable(D2RAccess WIN32
 	launcher/link_code.cpp
 	launcher/launcher_speech.cpp
 	launcher/launcher_system.cpp
-	launcher/launcher_update.cpp
-	launcher/launcher_download.cpp
-	launcher/launcher_install.cpp
-	launcher/update_logic.cpp
 	src/speech_strings.cpp
 )
 target_include_directories(D2RAccess PRIVATE launcher src "${PRISM_DIR}/include")
 target_compile_definitions(D2RAccess PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE)
-target_link_libraries(D2RAccess PRIVATE shell32 ole32 advapi32 user32 winhttp bcrypt gdi32 oleaut32 runtimeobject delayimp)
+target_link_libraries(D2RAccess PRIVATE shell32 ole32 advapi32 user32 gdi32 oleaut32 runtimeobject delayimp)
 # The WinRT libraries of its OCR load only when it runs, so a system without them still starts the launcher.
 set(D2R_ACCESS_WINRT_DLLS api-ms-win-core-winrt-l1-1-0.dll api-ms-win-core-winrt-error-l1-1-1.dll)
 list(TRANSFORM D2R_ACCESS_WINRT_DLLS PREPEND "/DELAYLOAD:" OUTPUT_VARIABLE D2R_ACCESS_WINRT_DELAYLOAD)
 target_link_options(D2RAccess PRIVATE ${D2R_ACCESS_WINRT_DELAYLOAD})
 list(JOIN D2R_ACCESS_WINRT_DLLS "\",\"" D2R_ACCESS_WINRT_NAMES)
 set_property(SOURCE launcher/launcher_ocr.cpp APPEND PROPERTY COMPILE_DEFINITIONS "D2R_ACCESS_WINRT_DLLS=\"${D2R_ACCESS_WINRT_NAMES}\"")
-# The launcher's own release tag; empty in a development build, which never updates itself.
-set_property(SOURCE launcher/launcher_update.cpp APPEND PROPERTY COMPILE_DEFINITIONS "D2R_ACCESS_RELEASE=\"${D2R_ACCESS_RELEASE}\"")
 set_target_properties(D2RAccess PROPERTIES
 	CXX_STANDARD 20
 	CXX_STANDARD_REQUIRED TRUE
@@ -629,13 +623,7 @@ if(BUILD_TESTING)
 	target_include_directories(link-code-tests PRIVATE launcher)
 	add_test(NAME link-code COMMAND link-code-tests)
 
-	d2r_test(launcher-update-tests tests/launcher_update_tests.cpp launcher/update_logic.cpp)
-	target_include_directories(launcher-update-tests PRIVATE launcher)
-	add_test(NAME launcher-update COMMAND launcher-update-tests)
 
-	d2r_test(launcher-install-tests tests/launcher_install_tests.cpp launcher/launcher_install.cpp launcher/launcher_log.cpp launcher/update_logic.cpp)
-	target_include_directories(launcher-install-tests PRIVATE launcher)
-	add_test(NAME launcher-install COMMAND launcher-install-tests)
 
 	d2r_test(lootables-tests tests/lootables_tests.cpp)
 	add_test(NAME lootables COMMAND lootables-tests)
@@ -983,7 +971,7 @@ endif()
 add_custom_command(TARGET d2r-access POST_BUILD
 	COMMAND "${CMAKE_COMMAND}" -E make_directory "${D2R_PLUGINS_DIR}"
 	COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:d2r-access>" "${D2R_PLUGINS_DIR}/"
-	# prism.dll with its Wine bridges, as shipped (docs/proton.md).
+	# prism.dll with its Wine bridges, as shipped (docs/history/proton.md).
 	COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "${PRISM_DIR}/bin" "${D2R_PLUGINS_DIR}/d2r-access/prism"
 	COMMENT "Deploying d2r-access plugin and PRISM to ${D2R_PLUGINS_DIR}"
 	VERBATIM

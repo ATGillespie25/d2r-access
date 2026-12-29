@@ -4,6 +4,17 @@
 
 ### Mod by Alisson, documentation written by BFBeast666
 
+### Starting the game
+
+Start the game with `D2RAccess.exe` in the game folder. It starts the game with the mod and, when the last online
+sign-in is about 20 days old, first renews the online license by itself (about half a minute, and it says so), so
+Blizzard's 30-day offline limit never reaches you. It does not update the mod. When the mod is running it says
+"Diablo 2 accessibility loaded".
+
+If the loader warns that there was no sign-in for 30 days and starts without mods, that is a Blizzard check the loader
+keeps on purpose. If `D2RAccess.exe` says it could not validate, check the internet connection and start it again.
+`D2RLoader.exe` still works on its own.
+
 ### Conventions
 
 Every table gives the button on a standard Xbox One/Series pad, the button on a PlayStation 4/5 pad,
@@ -28,8 +39,8 @@ with some audio feedback, like the clink of coins when selling an item for examp
 
 The keyboard has no Mod key and no long presses. In play, each hand stays where it is: the left one fights, and
 the right one chooses what to act on. In menus, A is the mouse's left click and D its right click, with Shift,
-Ctrl or Alt where the game asks for a modified click. D on an empty cell or slot says "Empty". Every key is listed in the Keyboard section
-of the package's `README.html`. The key names here are those of a US keyboard.
+Ctrl or Alt where the game asks for a modified click. D on an empty cell or slot says "Empty". Every key, those of the menus
+included, is listed in [keyboard keys](docs/keyboard-keys.md). The key names here are those of a US keyboard.
 
 ### Directions
 
@@ -47,6 +58,24 @@ right on the stick.
 The settings list (Ctrl+S, Navigation) can say compass points instead, north being up, or clock hours,
 twelve being up. It can also give distances in other measures than yards. The compass words in the game's own texts, and in quests, describe where things lie in
 its story, not on your keys, so don't steer by them.
+
+In the settings list (Navigation), "Distances in yards" turned off gives units, the game's smallest map cells, three
+of which are two yards, and "Distances in steps" gives steps. Distances are straight lines from your character to
+the thing's position, so a large object can be a few yards away while you stand at its edge.
+
+### How the mod describes the map
+
+A room counts as explored as soon as you step into it, and everything in it joins the scanner, as a sighted player
+sees a whole room on arriving. A route to something across rooms you have not explored says "Part of it crosses
+ground not seen yet".
+
+The scanner lists a monster once it has been near you with nothing blocking the view, or once you are in its room.
+It stays listed after it leaves the screen, follows the monster while the game has it loaded, and is dropped when it
+dies. Monsters you never came near are not listed, unless the settings list is set to "Full assistance": then every
+monster the game has loaded around you is listed, which helps to find the last ones when an area must be cleared.
+
+Exits are the ways out of an area: stairs, cave entrances, area borders, portals. Passages are the openings between
+rooms inside one area, such as doorways and cave necks.
 
 ### General menu navigation
 
@@ -443,3 +472,50 @@ runes.
 |---|---|---|---|---|
 | Quick-move one | Press Y button | Press Triangle button | — | Moves a gem, material or rune into or out of the cube; out of the cube, it is sorted back into its tab |
 | Quick-move three | Long-press Y button | Long-press Triangle button | — | Moves three of the same gem, material or rune into the cube only |
+
+### Settings
+
+The mod's switches are in the settings list (Ctrl+S, or Mod+RB), in groups such as Sounds, Volumes, Navigation,
+Items and menus and Alerts, and they are remembered between sessions. Its last group, the sound glossary, names and
+plays each of the mod's sounds. The ones worth knowing that are not covered above:
+
+- **Item sounds** (Sounds): Diablo II drop sounds (the default), where every item on the ground repeats the sound the
+  game makes when it lands, or one of two other sets, Diablo IV or Last Epoch. The drop sound speed sets how often
+  they repeat.
+- **Health and mana potions after other loot** (Sounds): when more items lie near than can sound at once, the potions
+  sound only once the rest of the loot has.
+- **Opened door sounds** (Sounds, off): doors keep their sound after you open them.
+- **Walked distance clicks** (Sounds, off): a click every so many units you walk; its volume is in Volumes.
+- **Volumes:** each kind of enemy, items and places, doors, the low life heartbeat and the charge chord.
+- **NPC exclamation mark chime** (Enemies and NPCs): a small bell when the "!" appears over a townsperson.
+- **Usable corpse rattle** (Enemies and NPCs, Necromancer only): a bone rattle toward the nearest corpse you can raise
+  or explode.
+- **Walk over unexplored ground** (Navigation, off): walks cross ground nobody has explored yet.
+- **Town NPCs and exits listed from anywhere in town** (Navigation): they can be chosen before you have seen them.
+- **Quest bosses** (Navigation): quest bosses are in the scanner from anywhere in their level until their quest is done.
+- **Drops spoken** (Items and menus): magic and better, rare and better (the default), set and unique, or off.
+- **Items in grids say their cell and size** (Items and menus): "Grand Charm of Strength, Row 1, column 3, 1 column
+  by 3 rows".
+- **Items moved to the stash named** and **Zero points** (Items and menus): an item sent to the stash is named, and
+  the character and skill screens say when there is nothing to spend.
+- **Held arrow keys repeat in menus** and **Accidental arrow presses in menus ignored** (Items and menus): the second,
+  off at first, is for a hand that bounces on a key or brushes the next one.
+- **Minions** and **mercenary in the life report** (Alerts, off): the life report also lists them.
+- **Settings list ends** and **opens at its first entry** (Settings list): wrap with a click or stop with a knock, and
+  where the list opens.
+
+D2RLoader has options of its own for items on the ground: with Show Ground Sockets and Display Item Levels on (the gear
+below Play, the Game tab), an item says its sockets and level after its name.
+
+The numbers behind the sounds are in `d2rloader\config\d2r-access.toml`. Edit it with Notepad; changes apply the next
+time you start the game, and a pan or pitch strength changed in the settings list wins over the file.
+
+### Playing online with someone else
+
+Both players need the same version of D2RLoader and of the mod.
+
+### If something goes wrong
+
+Copy `d2rloader\logs\d2r-access.log` right after the problem happens, before starting the game again, and send it with
+what you were doing. If the game closed by itself, also send what is in the `d2rloader\crashes` folder. The launcher's
+own log is `d2rloader\logs\d2r-access-launcher.log`.
