@@ -60,7 +60,7 @@ void SayAgain(const D2RL::PluginContext* context, uint64_t now);
 void NameAgain(uint64_t now);
 // A tab is named as it opens, and heard out before the cursor names the first place of its page.
 // `readerSays`: a reader says the page shown, so the name is said here only if none has by
-// SilenceMs (the skill tree's branch and its points, InteractionReader).
+// CursorVoice's SilenceMs (the skill tree's branch and its points, InteractionReader).
 void SayTab(uint64_t now, const std::string& name, bool onTab, bool readerSays = false);
 // The character the delete button acts on: the row the list has chosen, the row the cursor last
 // walked over when it came to the button by the arrows.

@@ -326,6 +326,7 @@ add_library(d2r-access SHARED
 	src/menu_links.cpp
 	src/menu_model.cpp
 	src/menu_cursor_service.cpp
+	src/cursor_voice.cpp
 	src/menu_controls.cpp
 	src/menu_actions.cpp
 	src/menu_keys.cpp
@@ -984,6 +985,9 @@ if(BUILD_TESTING)
 	add_test(NAME place-news COMMAND place-news-tests)
 	d2r_test(place-speech-tests tests/place_speech_tests.cpp src/place_speech.cpp)
 	add_test(NAME place-speech COMMAND place-speech-tests)
+	d2r_test(cursor-voice-tests tests/cursor_voice_tests.cpp src/cursor_voice.cpp src/place_speech.cpp)
+	target_link_libraries(cursor-voice-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME cursor-voice COMMAND cursor-voice-tests)
 	d2r_test(screen-change-tests tests/screen_change_tests.cpp)
 	add_test(NAME screen-change COMMAND screen-change-tests)
 	d2r_test(typing-guard-tests tests/typing_guard_tests.cpp src/typing_guard.cpp src/key_bindings.cpp)

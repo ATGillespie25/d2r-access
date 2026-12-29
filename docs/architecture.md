@@ -201,14 +201,15 @@ where the player is: the heading (a window's title, a tab, a branch of skills) a
 A reader that speaks of a place has to hand it over, or the cursor will name the place after it.
 
 The keyboard's menu is `keyboard_menu` (whether a menu is up and whose it is, and
-the order of each update) over five parts, each the owner of its own state:
+the order of each update) over eight parts, each the owner of its own state:
 
 | File | Job |
 | --- | --- |
 | `menu_model` | reads the open menu into places, where each is drawn and what it is called |
 | `dialog_answer` | whether Enter over a dialog is the cursor's, and what it answers with |
 | `menu_links` | the steps of the arrows laid down for one screen: character creation, the skill tree's tabs |
-| `menu_cursor_service` | the cursor on it: stepping, landing, scrolling to a row, saying a place no reader said |
+| `menu_cursor_service` | the cursor on it: stepping, landing, scrolling to a row |
+| `cursor_voice` | names a place or a tab the cursor came to when no reader has |
 | `menu_controls` | sees a value's step and a class's choice through over later updates |
 | `menu_actions` | what the keys do where the cursor is: clicks, tabs, pages, menus, sorting |
 | `menu_keys` | which keys of the menu went down, and which are kept from the game |
