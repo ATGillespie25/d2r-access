@@ -90,6 +90,7 @@ std::array<uintptr_t, NativeUi::BeltSlots> beltItems{};
 int unreadableBeltSlot = -1;
 uintptr_t automaticPotion = 0;
 std::string stashTabLabel; // the selected label of the stash's tab bar, widget 900
+uintptr_t shownBranch = 0; // the skill tree's tab whose branch is drawn
 std::string stashGoldText; // the stash's gold_amount box, at widget 60
 std::string controllerHelp;
 NativeUi::ItemPresence equipmentPresence = NativeUi::ItemPresence::Unknown;
@@ -149,10 +150,13 @@ UiText::Snapshot Snapshot(uintptr_t panel, uintptr_t, uintptr_t) {
 	++inventoryWalks;
 	return inventory;
 }
-std::vector<uintptr_t> FindControls(uintptr_t, UiText::Kind) { return stashTabLabel.empty() ? std::vector<uintptr_t>{} : std::vector<uintptr_t>{900}; }
+std::vector<uintptr_t> FindControls(uintptr_t, UiText::Kind kind) {
+	if (kind == UiText::Kind::TabButton && shownBranch) return {shownBranch};
+	return stashTabLabel.empty() ? std::vector<uintptr_t>{} : std::vector<uintptr_t>{900};
+}
 // The skill tree's branch poll finds no tree in these fixtures.
 bool Visible(uintptr_t widget) { return widget != 0; }
-std::vector<uintptr_t> Children(uintptr_t) { return {}; }
+std::vector<uintptr_t> Children(uintptr_t widget) { return shownBranch && widget == shownBranch ? std::vector<uintptr_t>{951} : std::vector<uintptr_t>{}; }
 std::string TabLabel(uintptr_t) { return {}; }
 std::string SelectedTabText(uintptr_t widget) {
 	if (widget == 900) return stashTabLabel;
@@ -173,6 +177,8 @@ uintptr_t FindPanel(std::string_view name) { return name == "TooltipsPanel" ? 30
 std::string ReadName(uintptr_t id) {
 	if (id == 10) return "BankExpansionLayout";
 	if (id == 20) return "PlayerInventoryExpansionLayout";
+	if (id == 25) return "SkillsTreePanel";
+	if (id == 951) return "SkillButtonContainer";
 	if (id == 26 || id == 29) return "gold_button";
 	if (id >= 31 && id <= 33) return "gold_withdraw";
 	return "widget" + std::to_string(id);
@@ -879,6 +885,9 @@ int main() {
 	ClearSpeech(); progression = {}; widgetType = {"TabWidget", UiText::Kind::TabButton}; focus.widget = 73;
 	buttonSnapshot = {73, 73, "Tab1", UiText::Surface::Other, {{73, -1, UiText::Kind::TabButton, "Tab1", "", "Dominio del combate"}}};
 	Check(InteractionReader::HandlesFocus(focus) && Tick() && speech == std::vector<std::string>{"Dominio del combate"}, "focused branch tabs are readable through the shared interaction pipeline");
+	InteractionReader::Reset(); ClearSpeech(); focus = {25, 73}; shownBranch = 73; Tick();
+	Check(speech == std::vector<std::string>{std::string("Dominio del combate, ") + Strings::Current().selected}, "the tree's shown branch is said as selected, joined as any control's state");
+	shownBranch = 0;
 	InteractionReader::Reset(); ClearSpeech(); progression = {}; tooltip = {}; controllerHelp.clear();
 	focus = {20, 81}; widgetType = {"InventorySlotWidget", UiText::Kind::InventorySlot};
 	cell = {}; equipmentLocation = 1; equipmentPresence = NativeUi::ItemPresence::Empty;

@@ -7,6 +7,7 @@
 #include "code_dump.h"
 #include "core_slots.h"
 #include "feature_report.h"
+#include "focus_probe.h"
 #include "focus_tracker.h"
 #include "game_session.h"
 #include "tutorial_offer.h"
@@ -50,6 +51,7 @@
 #include "map_survey_service.h"
 #include "native_pointer.h"
 #include "pad_filter.h"
+#include "panel_audit_service.h"
 #include "skill_navigation.h"
 #include "skill_bar_service.h"
 #include "skill_hotkey_service.h"
@@ -310,6 +312,9 @@ constexpr ServiceTable::Row Services[] = {
 	{"WeaponSwapService", Tick<WeaponSwapService::Tick>, Start<WeaponSwapService::Register>, WeaponSwapService::Unregister,
 		"[weapon-swap] Weapon swap announcements unavailable."},
 	{"TradeService", Tick<TradeService::Tick>, Start<TradeService::Register>, TradeService::Unregister, "[trade] Trade announcements unavailable."},
+	// After the readers: what one of them opens or closes in the record is in this update's comparison.
+	{"PanelAudit", Tick<PanelAuditService::Tick>},
+	{"FocusProbe", Tick<FocusProbe::Tick>},
 	// Once every reader has had its turn at the stick.
 	{"LogRightStickPush", NotePush},
 

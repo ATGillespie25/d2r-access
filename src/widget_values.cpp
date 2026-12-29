@@ -84,6 +84,21 @@ std::string ValueText(const Generated::WidgetEntry& widget, std::string_view raw
 	return localized.empty() ? ControlPhrase::Spoken(std::string(raw)) : localized;
 }
 
+std::string SdkState(const Generated::PanelWidgets& catalog, const Generated::WidgetEntry& widget) {
+	const std::vector<Widgets::Step> steps = Steps(widget);
+	if (std::strcmp(widget.type, ToggleWidgetType) == 0) {
+		const auto toggled = Widgets::Toggled(catalog.panel, steps);
+		return !toggled ? std::string{} : *toggled ? Strings::Current().checked : Strings::Current().unchecked;
+	}
+	if (std::strcmp(widget.type, DropdownWidgetType) == 0 && widget.states != nullptr) {
+		// A list built at runtime declares "?", and its index names nothing here.
+		const auto index = Widgets::DropdownSelection(catalog.panel, steps);
+		if (index && *index < widget.stateCount && std::strcmp(widget.states[*index], "?") != 0)
+			return ValueText(widget, std::to_string(*index));
+	}
+	return {};
+}
+
 uintptr_t LiveWidget(uintptr_t nativeWidget) {
 	return nativeWidget != 0 ? nativeWidget : NativeUi::CurrentFocus().widget;
 }

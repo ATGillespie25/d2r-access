@@ -5,6 +5,9 @@ using D2RAccess::InputDirection::Vertical;
 using D2RAccess::PopupScroll::Tracker;
 
 int main() {
+	using D2RAccess::PopupScroll::SlotOf;
+	Check(SlotOf("ListItem0") == 0 && SlotOf("ListItem12") == 12, "a row's name carries its slot");
+	Check(!SlotOf("ListItem") && !SlotOf("ListItem-1") && !SlotOf("ListItem3b") && !SlotOf("ItemTemplate"), "any other name carries none");
 	{
 		Tracker list;
 		Check(list.Option(2, 20, Vertical::None, 5) == 2, "a popup opens unscrolled, whatever was pressed before it");

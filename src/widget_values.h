@@ -28,6 +28,9 @@ std::string ValueText(const Generated::WidgetEntry& widget, std::string_view raw
 // The focused widget itself: the resolved one, else the game's focus.
 uintptr_t LiveWidget(uintptr_t nativeWidget);
 // The state a value control shows, read from the widget; each reader checks the widget's class,
-// so a mismatch or a changed build gives "" and Settings.json answers instead (docs/native-ui.md).
+// so a mismatch or a changed build gives "" and SdkState is asked instead (docs/native-ui.md).
 std::string NativeState(const Generated::WidgetEntry& widget, uintptr_t live);
+// The same from the loader, by the control's name path, for a checkbox or a dropdown with fixed options; ""
+// otherwise, and Settings.json answers last.
+std::string SdkState(const Generated::PanelWidgets& catalog, const Generated::WidgetEntry& widget);
 }
