@@ -225,7 +225,7 @@ std::vector<Breakage::Warning> Breakage::Warnings(const std::vector<Item>& worn)
 	std::vector<Warning> warnings;
 	for (const auto& item : worn)
 		if (const Wear wear = WearOf(item); wear != Wear::Fine && !InSwapSet(item))
-			warnings.push_back({item.bodyLocation, wear});
+			warnings.push_back({item.bodyLocation, wear, item.classId, item.quality});
 	return warnings;
 }
 
@@ -239,7 +239,7 @@ std::vector<Breakage::Warning> Breakage::Sweep(const std::vector<Item>& worn) {
 		const auto previous = std::find_if(known_.begin(), known_.end(),
 			[&item](const Known& known) { return known.id == item.id; });
 		// An item put on already worn was not worn down by the player just now.
-		if (previous != known_.end() && wear > previous->wear) worse.push_back({item.bodyLocation, wear});
+		if (previous != known_.end() && wear > previous->wear) worse.push_back({item.bodyLocation, wear, item.classId, item.quality});
 		current.push_back({item.id, wear});
 	}
 	known_ = std::move(current);

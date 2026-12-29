@@ -227,8 +227,8 @@ struct Table {
 	const char* vitalsOrbTextMissing; // %s, %s = the game's own orb text option labels
 	const char* vitalsOrbTextMissingOne; // %s = missing orb option label
 	const char* mercenaryLife; // %d = current hireling life percentage
-	const char* equipmentBroken;      // %s = equipment slot of the item that broke
-	const char* equipmentLow;         // %s = equipment slot of the item the game warns is nearly worn out
+	const char* equipmentBroken;      // %s = the item that broke, or its equipment slot when its name cannot be read
+	const char* equipmentLow;         // %s = the same for one the game warns is nearly worn out
 	const char* currentOfMaximum;     // %s = current value, %s = maximum
 	const char* equipRefused;         // the game kept the item in hand
 	const char* equipRefusedBecause;  // %s = the requirements drawn red
