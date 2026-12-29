@@ -112,7 +112,7 @@ void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 	}
 	std::vector<Entity> entities;
 	const bool exits = known.kind == EntityRadar::Kind::Exit;
-	if (!NativeEntities::Read(state.player, state.session, entities, exits, exits)) return;
+	if (!NativeEntities::Read(state.player, state.session, entities, {.distantExits = exits, .levelBearings = exits})) return;
 	const auto found = std::ranges::find_if(entities, [&](const Entity& entity) { return CurrentTarget::Same(entity, known); });
 	sight.there = found != entities.end();
 	sight.changed = *sight.there && Differs(*found, known);

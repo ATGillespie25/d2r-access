@@ -421,7 +421,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if ((places || drafts) && g_exitsSupported && (!g_entitiesRead || now - g_entitiesRead >= GroundItems::ExitRefreshMs)) {
 		g_entitiesRead = now;
 		std::vector<EntityRadar::Entity> entities;
-		const bool read = NativeEntities::Read(state.player, state.session, entities, false, false, false, false, g_quests);
+		const bool read = NativeEntities::Read(state.player, state.session, entities, {.questBosses = g_quests});
 		auto landmarks = read && (g_exits || g_stash) ? Landmarks(entities, g_exits, g_stash) : std::vector<GroundItems::Item>{};
 		const bool borders = g_exits && g_boundariesSupported;
 		Radar::World world;

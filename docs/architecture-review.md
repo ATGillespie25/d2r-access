@@ -27,8 +27,7 @@ say, and what the game has no form of. Everything else needs a reason, written n
 - **Inherited claims:** facts in `engine-facts.md` and CLAUDE.md that rest on one log line or an inference. The speech
   timing was one.
 - **Upstream's features we don't play by:** the radar, wall sounds and beacon. Keep, shrink or remove.
-- **Size and ownership:** files over 1,000 lines (`native_entities`, `beacon_service`, `vitals_service`,
-  `tutorial_service`), and state with more than one owner.
+- **Size and ownership:** files over 1,000 lines (`beacon_service`, `vitals_service`, `tutorial_service`), and state with more than one owner.
 
 ## What comes out of it
 

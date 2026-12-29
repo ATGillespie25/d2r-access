@@ -1,12 +1,30 @@
 // What the native reader makes of two whole scenes, pinned entry by entry: which things are listed, in what
 // order, under which names, kinds and ids. Built over synthetic memory with every optional part of the reader on.
-#include "native_entities.cpp"
+#include "native_entities.h"
 
+#include "entity_layout.h"
+#include "generated/lootables.h"
+#include "ground_item_layout.h"
 #include "level_exit_layout.h"
+#include "localization.h"
+#include "native_drlg.h"
+#include "native_entities_support.h"
+#include "native_level_areas.h"
+#include "native_preset_map.h"
+#include "native_quest_flags.h"
+#include "quest_seals.h"
+#include "speech_strings.h"
 #include "test_support.h"
+#include "town_npcs.h"
 
+#include <windows.h>
+#include <array>
+#include <cstdio>
 #include <cstring>
+#include <map>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace D2RAccess {
 namespace {
@@ -244,13 +262,12 @@ void Same(const std::vector<EntityRadar::Entity>& entities, const std::vector<st
 
 // Every check of the game's code passed: the state the reader is in where all its parts work.
 void AllVerified() {
-	using namespace NativeEntities;
-	g_base = Image();
-	g_corpsesSupported = g_rosterCorpsesSupported = g_playersSupported = g_rosterSupported = g_socketsSupported = g_unbuiltSupported
-		= g_npcAlertsSupported = g_usableCorpsesSupported = g_portalOwnersSupported = g_widePortalLevel = g_immunities = true;
-	g_plate.emplace();
-	g_plate->enchantments[9] = FireEnchanted;
-	g_plate->champions[0] = {36, FanaticWord};
+	NativeEntities::Support all{.base = Image(), .plate = MonsterPlate::Tables{}, .immunities = true, .corpses = true, .rosterCorpses = true,
+		.players = true, .roster = true, .sockets = true, .unbuilt = true, .npcAlerts = true, .usableCorpses = true, .portalOwners = true,
+		.widePortalLevel = true};
+	all.plate->enchantments[9] = FireEnchanted;
+	all.plate->champions[0] = {36, FanaticWord};
+	NativeEntities::Assume(all);
 }
 
 // The Black Marsh, with something of every kind around a Necromancer.
@@ -399,8 +416,8 @@ void Wilderness() {
 
 	std::vector<EntityRadar::Entity> entities;
 	const auto read = [&](bool scanner) {
-		return NativeEntities::ReadPlayer(s.player.Address(), s.tables.Address(), Me, Session, entities, scanner, scanner, true, true, roster,
-			scanner, scanner, scanner);
+		return NativeEntities::ReadPlayer(s.player.Address(), s.tables.Address(), Me, Session, entities,
+			scanner ? NativeEntities::Reach::Everything() : NativeEntities::Reach{}, {.roster = roster});
 	};
 	(void)NativeEntities::TakeDeadMonsters();
 	Check(read(true), "the scanner reads the marsh");
@@ -580,7 +597,8 @@ void Town() {
 	s.Preset(beyond, ObjectType, 459, 9, 9);          // Anya's marker
 	s.Preset(beyond, ObjectType, 461, 10, 10);        // Nihlathak's
 	std::vector<EntityRadar::Entity> entities;
-	Check(NativeEntities::ReadPlayer(s.player.Address(), s.tables.Address(), Me, Session, entities, true, true, true, true, 0, true, true, true), "the scanner reads the town");
+	Check(NativeEntities::ReadPlayer(s.player.Address(), s.tables.Address(), Me, Session, entities,
+		NativeEntities::Reach::Everything()), "the scanner reads the town");
 	Same(entities, {
 		R"(id=30 kind=0 cat=2 at=111,110 "#2511" unit=1 place=512)",
 		R"(id=31 kind=0 cat=2 at=112,110 "#2520" unit=1 place=521)",

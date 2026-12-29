@@ -18,6 +18,17 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/external/PluginSDK" "${CMAKE_BINAR
 
 set(PRISM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/prism")
 
+# The reader of the units around the player, whole in the plugin and in its own tests.
+set(NATIVE_ENTITIES src/native_entities.cpp
+	src/native_entities_support.cpp
+	src/native_entities_reads.cpp
+	src/native_entities_monsters.cpp
+	src/native_entities_town.cpp
+	src/native_entities_bosses.cpp
+	src/native_entities_players.cpp
+	src/native_entities_objects.cpp
+	src/native_entities_exits.cpp)
+
 # D2RLoader picks up a companion d2rl-<id>.mpq by this file name, so keep the
 # "d2rl-" prefix and the plugin id from src/plugin.cpp in sync.
 add_library(d2r-access SHARED
@@ -137,7 +148,7 @@ add_library(d2r-access SHARED
 	src/entity_cue_service.cpp
 	src/npc_proximity.cpp
 	src/target_sight.cpp
-	src/native_entities.cpp
+	${NATIVE_ENTITIES}
 	src/native_pets.cpp
 	src/town_npcs.cpp
 	src/npc_spawn_rules.cpp
@@ -601,11 +612,10 @@ if(BUILD_TESTING)
 	add_test(NAME npc-proximity COMMAND npc-proximity-tests)
 	d2r_test(target-sight-tests tests/target_sight_tests.cpp src/target_sight.cpp src/entity_radar.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME target-sight COMMAND target-sight-tests)
-	d2r_test(native-entities-tests tests/native_entities_tests.cpp src/native_entities.cpp src/native_pets.cpp src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/native_preset_map.cpp src/native_level_areas.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/native_drlg.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/radar_grid.cpp src/native_quest_flags.cpp)
+	d2r_test(native-entities-tests tests/native_entities_tests.cpp ${NATIVE_ENTITIES} src/native_pets.cpp src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/native_preset_map.cpp src/native_level_areas.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/native_drlg.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/radar_grid.cpp src/native_quest_flags.cpp)
 	target_link_libraries(native-entities-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-entities COMMAND native-entities-tests)
-	# The reader is part of this test, which turns on what the game's code would otherwise have to vouch for.
-	d2r_test(entity-scene-tests tests/entity_scene_tests.cpp src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/radar_grid.cpp)
+	d2r_test(entity-scene-tests tests/entity_scene_tests.cpp ${NATIVE_ENTITIES} src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_radar.cpp src/radar_grid.cpp)
 	target_link_libraries(entity-scene-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME entity-scene COMMAND entity-scene-tests)
 	d2r_test(radar-ui-tests tests/radar_ui_tests.cpp src/radar_ui.cpp src/panel_state.cpp)

@@ -588,7 +588,7 @@ void WatchDialogue(const Lifecycle& state) {
 	Radar::World world;
 	std::vector<EntityRadar::Entity> entities;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)
-		|| !NativeEntities::Read(state.player, state.session, entities, false, false, false, true)) return;
+		|| !NativeEntities::Read(state.player, state.session, entities, {.townNpcs = true})) return;
 	const EntityRadar::Entity* nearest = nullptr;
 	double best = 0;
 	for (const auto& entity : entities) {

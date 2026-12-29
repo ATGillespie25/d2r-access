@@ -151,7 +151,8 @@ discovers for them.
   unit reads, speech, and the choice of the target. Log prefix `[survey]`.
 - `src/entity_radar.{h,cpp}`: shared entity types, `LineOfSight` and
   `DistancePhrase`. The native unit reader is `src/native_entities.cpp`
-  (`docs/entity-units-re.md`). Unnamed placeholder units (`"dummy"`, "una
+  (`docs/entity-units-re.md`): it walks the rooms, and its parts say what a unit is,
+  `native_entities_monsters`, `_town`, `_bosses`, `_players`, `_objects` and `_exits`. Unnamed placeholder units (`"dummy"`, "una
   fuerza maligna") are dropped there, before any reader sees them.
 
 ## Town NPCs
