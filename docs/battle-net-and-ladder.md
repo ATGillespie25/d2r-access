@@ -2,7 +2,7 @@
 
 The mod cannot be played on Battle.net, so Ladder and Seasons are out of reach. This is a property of
 D2RLoader, which runs the game offline and switches Battle.net online play off on purpose
-([release-launch.md](release-launch.md)). With the mod a player has no Ladder or Season, no ladder
+([release launch](history/release-launch.md)). With the mod a player has no Ladder or Season, no ladder
 rankings, no online (server-stored) characters, and no public Battle.net games or trading. What
 remains: offline characters, alone or with friends through D2RLoader's TCP/IP multiplayer
 ([multiplayer.md](multiplayer.md)). The only online step is the 30-day license check, run by the

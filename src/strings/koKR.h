@@ -407,8 +407,6 @@ inline constexpr Table koKR {
 	.stepBeepOff = "이동 거리 소리: 클릭",
 	.menuNewsOn = "메인 메뉴 소식 켜짐",
 	.menuNewsOff = "메인 메뉴 소식 꺼짐",
-	.updateCheckOn = "시작 시 업데이트 확인 켬",
-	.updateCheckOff = "시작 시 업데이트 확인 끔",
 	.enemyClassSoundsOn = "적 등급 소리: 레이어",
 	.enemyClassSoundsOff = "적 등급 소리: 클래식",
 	.experiencePercent = "경험치 %d퍼센트",
@@ -611,10 +609,6 @@ inline constexpr Table koKR {
 	.launcherLinkPromptNoCode = "게임이 Battle.net 계정 연결을 요청합니다. 웹 브라우저에서 %s 에 접속해 게임 화면에 표시된 코드를 입력하세요. 화면 낭독기의 OCR로 읽을 수 있습니다. 그런 다음 게임 창으로 돌아오세요.",
 	.launcherPaused = "다른 창에 있는 동안 확인을 일시 중지합니다. 계속하려면 게임으로 돌아오세요.",
 	.launcherScreenHint = "게임이 아직 확인 중입니다. Battle.net 계정 연결처럼 런처가 읽을 수 없는 화면이 표시되어 있을 수 있습니다. 화면 낭독기의 OCR로 읽을 수 있습니다.",
-	.launcherUpdateTitle = "D2R Access 업데이트",
-	.launcherUpdateAsk = "D2R Access 새 버전 %s이(가) 나왔습니다(현재 %s). 지금 다운로드하여 설치할까요? 음성 안내 없이 약 1분 걸리며, 끝나면 게임이 시작됩니다.",
-	.launcherUpdated = "D2R Access가 %s(으)로 업데이트되었습니다. 이제 게임을 시작합니다.",
-	.launcherUpdateFailed = "업데이트를 설치하지 못해 D2R Access는 %s 버전을 유지합니다. 이제 게임을 시작합니다.",
 };
 
 }

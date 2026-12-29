@@ -11,6 +11,7 @@ These are the previous maintainer's superseded notes, kept as evidence. Nothing 
 - [kirandur-radar-comparison.md](kirandur-radar-comparison.md): comparison with the Kirandur reference and a reaction-aware radar design.
 - [map-landmarks.md](map-landmarks.md): initial findings on named places inside towns.
 - [navigation-radar-research.md](navigation-radar-research.md): long brief, in Spanish, on building a reliable radar from the collision map.
+- [proton.md](proton.md): playing under Linux with Proton and PRISM's Wine bridges; the launch script it names was removed on 2026-12-29.
 - [radar-connected-passages.md](radar-connected-passages.md): the connected-passage radar implementation.
 - [radar-event-log.md](radar-event-log.md): format of the radar cue delivery log.
 - [radar-map-fidelity.md](radar-map-fidelity.md): native map geometry, Kirandur comparison and diagonal movement.
@@ -25,10 +26,12 @@ These are the previous maintainer's superseded notes, kept as evidence. Nothing 
 - [radar-state-delivery.md](radar-state-delivery.md): revision of radar state changes and cue delivery.
 - [radar-surface-tracking.md](radar-surface-tracking.md): surface tracking after feedback on running.
 - [radar-wall-memory.md](radar-wall-memory.md): world-space references for remembered walls.
+- [release-launch.md](release-launch.md): the plan for a public release and an installer, with the measurements on the 30-day limit; upstream's, not ours.
 - [research-roadmap-chatgpt-extended.md](research-roadmap-chatgpt-extended.md): long ChatGPT-written technical research roadmap, in Spanish.
 - [research-roadmap-chatgpt.md](research-roadmap-chatgpt.md): short version of that roadmap, in Spanish, meant for a coding agent.
 - [sonar-radar.md](sonar-radar.md): the first radar prototype; its native evidence is now in [collision semantics](../collision-semantics.md#the-player-and-the-rooms).
 - [sonar-radar-implementation-spec.md](sonar-radar-implementation-spec.md): version 2 specification for the sonar navigation radar.
 - [status-upstream.md](status-upstream.md): the upstream project's status ledger, with releases, issue work and derived facts.
+- [test-releases.md](test-releases.md): how test builds were packaged and published; the script was removed on 2026-12-29.
 - [test-ingame-text.md](test-ingame-text.md): controller and NVDA validation steps for in-game text.
 - [upstream-2026-10-03.md](upstream-2026-10-03.md): hand merge of upstream and the retreat/repair investigation.

@@ -110,7 +110,7 @@ Where to look, under `src/` unless noted:
   `keyboard_menu`, `menu_*`
 - Cues: `entity_cue*`, `item_audio`
 - Settings: `settings_menu`, `radar_config`, `settings_list`, `settings_store`
-- Launcher and updater: `launcher/` at the repository root
+- Launcher: `launcher/` at the repository root
 
 The radar and the beacon are gone, but some names remain: `radar_grid` and `radar.h` hold the collision types that pathfinding uses, `radar_config`
 reads the settings file, and `beacon` and `beacon_navigation` hold the route search.

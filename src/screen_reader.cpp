@@ -28,7 +28,7 @@ namespace {
 // every DLL directly inside d2rloader/plugins as a plugin and rejects it.
 // Its own folder, not d2r-access\, which launchers up to 1.0.10 hold open (docs/launcher.md).
 constexpr const wchar_t* PrismRelativePath = L"d2r-access\\prism\\prism.dll";
-// Beside prism.dll: the Unix half of PRISM's Wine bridges, found through WINEDLLPATH (docs/proton.md).
+// Beside prism.dll: the Unix half of PRISM's Wine bridges, found through WINEDLLPATH (docs/history/proton.md).
 constexpr const wchar_t* WineBridgeFolder = L"wine";
 
 // Function-pointer types taken from prism.h so a signature change in a new

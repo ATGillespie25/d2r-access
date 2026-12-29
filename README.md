@@ -31,9 +31,8 @@ on anything that sounds wrong are welcome.
 - **D2RLoader 1.4.1-beta**, the build `d2rloader.net` distributes (1.4.0-beta and 1.3.1-beta also
   run the plugin, without the skill tree's cursor). The complete package below includes it.
 - NVDA or JAWS running before the game starts; without either, PRISM uses the Windows voice (SAPI).
-- On Linux with Proton, speech goes to Orca or Cthulhu on the host (Speech Dispatcher and Spiel
-  are not yet tried in game), with the shipped `d2r-access-proton.sh` set as the game's Steam
-  launch option, run through `sh` ([Proton](docs/proton.md)).
+- Linux with Proton is not supported today: upstream's launch script is no longer here
+  ([what was learnt](docs/history/proton.md)).
 
 ### Install and update
 
@@ -43,15 +42,15 @@ on anything that sounds wrong are welcome.
 3. Extract everything into the game folder, the one that has `D2R.exe`, replacing files if asked.
    Do not rename or replace `D2R.exe`.
 
-The package's manual, `README.html`, explains every step, control and setting in detail. To update, extract a newer
+[The players' guide](GUIDE.md) explains the controls and settings. To update, extract a newer
 package on top: it carries no settings files, so the loader's options and the mod's settings stay
 as they are.
 
 ### Start the game
 
 Start it with **`D2RAccess.exe`** in the game folder ([launcher](docs/launcher.md)). It renews the
-online license before Blizzard's 30-day offline limit is reached, offers a newer version of the mod
-when there is one (switch `update-check`), and starts the game through D2RLoader. The mod says
+online license before Blizzard's 30-day offline limit is reached and starts the game through
+D2RLoader. It does not update the mod. The mod says
 "Diablo 2 accessibility loaded" when it is running. If the game changed and some of the mod had to be switched off, it then says
 which part once, such as "Mod: off, walking, fighting"; the keys of that part answer "unavailable". The launcher opens Steam or the Battle.net app, whichever
 your copy came from, when it is closed; if that fails it shows a message and does not start the game.
@@ -82,8 +81,7 @@ the mod follows it at once.
 
 The game keeps its whole controller layout; the mod adds these (keyboard equivalents in brackets).
 Every control for the Xbox and PlayStation pads and the keyboard, with how the menus, the belt, the
-skills and the stash work, is in BFBeast666's [commands and tutorial](GUIDE.md) (`GUIDE.html` in the
-package). The full lists are in the package's `README.html`, and in
+skills and the stash work, is in BFBeast666's [commands and tutorial](GUIDE.md). The full lists of keys are in
 [keyboard keys](docs/keyboard-keys.md) and [keyboard play](docs/keyboard-play.md).
 
 | Controller | Keyboard | What it does |
@@ -381,7 +379,7 @@ If this mod is useful to you, you can support my work with a one-time tip on Ko-
 - World labels and item descriptions come from native tooltip render hooks; a native ground-item
   reader and collision-grid snapshots feed the spatial sound services.
 - Speech goes through PRISM, loaded dynamically from `d2rloader/plugins/d2r-access/prism/prism.dll`,
-  next to its Wine bridges ([Proton](docs/proton.md)).
+  next to its Wine bridges ([Proton](docs/history/proton.md)).
   Sounds are embedded in the plugin DLL.
 
 The full map of services and hooks is in the [architecture guide](docs/architecture.md); design
@@ -407,8 +405,6 @@ cd d2r-access
 The build finds the game in Steam's libraries; `-GameDir <folder>` or the `D2R_GAME_DIR`
 environment variable overrides that, and any folder will do to stage a build without touching the
 install. The build runs at below-normal priority and leaves two logical processors free.
-`tools\test-release.ps1` packages a release and publishes it only with `-Publish`
-([test releases](docs/test-releases.md)).
 
 ### Testing
 
@@ -450,9 +446,10 @@ python tools\gen_places.py --hd-root <scratch>
   `native_world` (collision snapshots), `radar.h`/`radar_grid` (the copied collision and its queries), `generated/` (catalog headers).
 - `data/` — descriptions and cinematic narration per language.
 - `tests/` — reading policy, native memory/tree fixtures and gameplay-service integration.
-- `tools/` — CASC extractor, layout indexer and generators, release scripts, computer-use tools.
+- `tools/` — CASC extractor, layout indexer and generators, computer-use tools.
 - `docs/` — feature notes and research. `STATUS.md` — where the mod is and what comes next.
-- `GUIDE.md` — the players' commands and tutorial; `packaging/README.md` — the package's manual (`README.html`).
+- `GUIDE.md` — the players' commands, settings and tutorial.
+- `launcher/` — `D2RAccess.exe`, which starts the game and renews the license ([launcher](docs/launcher.md)).
 
 ## License
 
