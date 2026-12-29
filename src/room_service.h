@@ -15,7 +15,7 @@ bool Maze(int level);
 // terrain is what "unexplored" means.
 bool Outdoor(int level);
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
+// and its change.
 bool Enabled();
 void SetEnabled(bool enabled);
 // Ways out told by the map's sides (the room's walls: up, right, down, left) instead

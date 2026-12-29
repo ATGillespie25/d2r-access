@@ -40,7 +40,6 @@ bool Read(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		const auto target = NativeUi::Snapshot(NativeWidgets::FindPanel(MonsterPlate), 0);
 		if (target.surface == UiText::Surface::Target) readout = UiText::Describe(target);
 	}
-	if (!focus.panel) GroundItemService::NoteWorldTarget(readout.body);
 	if (!focus.panel && GroundItemService::OwnsWorldLabel(readout.body)) {
 		readout = {};
 		renderedDescription = false;

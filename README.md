@@ -416,9 +416,9 @@ the game unattended with keyboard input and screenshots.
 
 In the developer console (`Ctrl+`` in game): `access-say <text>`, `access-trace on|off`,
 `access-dump-code`, `access-text on|off|repeat|dump`, `access-route`,
-`access-items on|off|sound-on|sound-off|status`,
-`access-entity-cues on|off|status`, `access-boss-life on|off|status`, `access-quests on|off|status`,
-`access-places on|off|where`, `access-navigation full|exploration|status`.
+`access-items status|chests-dump`,
+`access-entity-cues status|attack-auto|attack-melee|attack-ranged`, `access-boss-life status`,
+`access-quests status`, `access-places status|where|dump`, `access-navigation full|exploration|status`.
 
 ### Regenerating the UI catalog after a game patch
 

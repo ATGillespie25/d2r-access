@@ -163,6 +163,8 @@ add_library(d2r-access SHARED
 	src/zone_transitions.cpp
 	src/terrain_overview.cpp
 	src/terrain_service.cpp
+	src/exploration_store_service.cpp
+	src/place_discovery.cpp
 	src/map_survey.cpp
 	src/map_survey_service.cpp
 	src/automap_cells.cpp
@@ -204,6 +206,13 @@ add_library(d2r-access SHARED
 	src/ui_notifications.cpp
 	src/vitals.cpp
 	src/vitals_service.cpp
+	src/vitals_orbs.cpp
+	src/vitals_status.cpp
+	src/vitals_charges.cpp
+	src/vitals_movement.cpp
+	src/vitals_equipment.cpp
+	src/vitals_party.cpp
+	src/vitals_report.cpp
 	src/vitals_text.cpp
 	src/low_life_audio.cpp
 	src/charge_chord.cpp
@@ -291,7 +300,7 @@ add_library(d2r-access SHARED
 	src/typing_guard.cpp
 	src/key_watch.cpp
 	src/keyboard_console.cpp
-	src/teleport_probe.cpp
+	src/hop_watch.cpp
 	src/jump_service.cpp
 	src/act_service.cpp
 	src/body_state.cpp
@@ -312,6 +321,12 @@ add_library(d2r-access SHARED
 	src/play_scene.cpp
 	src/hand_notice.cpp
 	src/settings_menu.cpp
+	src/settings_rows.cpp
+	src/settings_groups_sound.cpp
+	src/settings_groups_world.cpp
+	src/settings_groups_play.cpp
+	src/settings_groups_input.cpp
+	src/settings_persist.cpp
 	src/input_actions.cpp
 	src/binding_store.cpp
 	src/keyboard_menu.cpp
@@ -895,6 +910,13 @@ if(BUILD_TESTING)
 	add_test(NAME settings-list COMMAND settings-list-tests)
 	d2r_test(settings-store-tests tests/settings_store_tests.cpp src/settings_store.cpp)
 	add_test(NAME settings-store COMMAND settings-store-tests)
+	# The whole plugin's objects, so the list is built by the code that ships.
+	add_executable(settings-menu-tests tests/settings_menu_tests.cpp $<TARGET_OBJECTS:d2r-access>)
+	target_include_directories(settings-menu-tests PRIVATE src)
+	target_link_libraries(settings-menu-tests PRIVATE D2RLPlugin::D2RLPlugin winmm version bcrypt xaudio2 ole32)
+	target_compile_features(settings-menu-tests PRIVATE cxx_std_20)
+	target_compile_definitions(settings-menu-tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+	add_test(NAME settings-menu COMMAND settings-menu-tests)
 	d2r_test(descriptions-tests tests/descriptions_tests.cpp src/descriptions.cpp src/async_log.cpp)
 	target_link_libraries(descriptions-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	target_compile_definitions(descriptions-tests PRIVATE D2R_DESCRIPTIONS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/descriptions")

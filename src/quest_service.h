@@ -14,7 +14,7 @@ void Note(const char* command);
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech);
 void Reset();
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
+// and its change.
 bool Enabled();
 void SetEnabled(bool enabled);
 // The Tainted Sun's eclipse lies over Act II until its altar falls; an area's description there

@@ -12,17 +12,17 @@ full_assistance = false
 enabled = true
 
 # Speech after a weapon swap (R3, W): the set and the weapons now in hand.
-# access-weapon-swap on|off toggles it for the current run.
+# Ctrl+S weapon-swap-alerts toggles it for the current run.
 [weapon_swap]
 enabled = true
 
 # Says the skill's name when a keyboard skill hotkey (F1 to F8, quick cast) selects another skill.
-# access-skill-hotkeys on|off toggles it for the current run.
+# Ctrl+S skill-hotkeys toggles it for the current run.
 [skill_hotkey]
 enabled = true
 
 # Player-to-player trade: who asks, what the other player offers, accepts or
-# withdraws, and whether the trade completed. access-trade on|off toggles it.
+# withdraws, and whether the trade completed. Ctrl+S trade-alerts toggles it.
 [trade]
 enabled = true
 
@@ -39,7 +39,7 @@ line_of_sight = true
 # Synthesized proximity pulses, placed by the screen's fixed directions.
 # Separate from NPC speech. Faster nearby; up to `max_voices` enemies, and the
 # nearest of the townsfolk and other players if `townsfolk` is on. Restart after
-# editing; access-entity-cues toggles live.
+# editing; the Ctrl+S list toggles live.
 [entity_cues]
 enabled = true
 townsfolk = false
@@ -71,7 +71,7 @@ melee_reach = 3
 ranged_reach = 15
 
 # A boss's life, said as it falls on the same steps as the player's own.
-# access-boss-life on|off changes it for the current run.
+# Ctrl+S boss-life changes it for the current run.
 [boss_life]
 enabled = true
 
@@ -110,7 +110,7 @@ reach = 40
 enabled = true
 
 # Shut doors loop a wooden, metal, stone or slime cue, whichever the door is made of;
-# an opened door falls silent. access-items doors-on|doors-off changes this for
+# an opened door falls silent. Ctrl+S door-sounds changes this for
 # the current run.
 [doors]
 enabled = true

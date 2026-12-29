@@ -27,7 +27,7 @@ std::optional<SummonTarget::Target> AimedSummon();
 // to, since the game opens one only beside its NPC.
 std::string NearestNpc();
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
+// and its change.
 bool NpcEnabled();
 void SetNpcEnabled(bool enabled);
 }

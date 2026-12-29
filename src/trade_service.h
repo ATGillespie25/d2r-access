@@ -4,7 +4,7 @@
 #include <string>
 
 // Wiring around Trade: what the other player offers, accepts or withdraws, and
-// how the trade ends. `access-trade on|off`. See docs/trade.md.
+// how the trade ends. See docs/trade.md.
 namespace D2RAccess::TradeService {
 bool Register(const D2RL::PluginContext* context, bool nativeHooks);
 void Tick(const D2RL::PluginContext* context);
@@ -16,7 +16,7 @@ std::string FixNotice(std::string notice);
 // The partner's name while a trade is pending or active, "" otherwise.
 std::string PartnerName();
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
-// and the same change the console command makes.
+// and its change.
 bool Enabled();
 void SetEnabled(bool enabled);
 }

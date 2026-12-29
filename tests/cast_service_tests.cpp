@@ -13,7 +13,7 @@
 #include "speech_strings.h"
 #include "spoken_direction.h"
 #include "teleport_aim.h"
-#include "teleport_probe.h"
+#include "hop_watch.h"
 #include "test_support.h"
 #include "walk_orders.h"
 #include "zone_transitions.h"
@@ -102,7 +102,7 @@ bool OwesHop() { return hopped.has_value(); }
 }
 namespace D2RAccess::WalkOrders { void Overtaken() noexcept { ++overtaken; } }
 namespace D2RAccess::KillNotice { void Struck(const Play::Lifecycle&, const Entity&, uint64_t) { ++struck; } }
-namespace D2RAccess::TeleportProbe { void Cast(Position, Position, std::string) {} }
+namespace D2RAccess::HopWatch { void Cast(Position, Position, std::string) {} }
 namespace D2RAccess::SpokenDirection { const char* Of(Position, const Strings::Table&) { return "right"; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
 
