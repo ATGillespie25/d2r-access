@@ -102,10 +102,10 @@ void WatchDialogue(Poll& poll) {
 	const auto& panels = PanelState::OpenPanels();
 	if (std::find(panels.begin(), panels.end(), NpcDialogPanel) == panels.end()) return;
 	if (!Look(poll, {.townNpcs = true})) return;
-	const EntityRadar::Entity* nearest = nullptr;
+	const EntityModel::Entity* nearest = nullptr;
 	double best = 0;
 	for (const auto& entity : poll.entities) {
-		if (entity.kind != EntityRadar::Kind::Npc || !entity.placeId) continue;
+		if (entity.kind != EntityModel::Kind::Npc || !entity.placeId) continue;
 		const double distance = std::hypot(entity.position.x - poll.world.player.x, entity.position.y - poll.world.player.y);
 		if (!nearest || distance < best) { nearest = &entity; best = distance; }
 	}
@@ -181,10 +181,10 @@ Tutorial::Signals States(const D2RL::PluginContext* context, const Lifecycle& st
 		states |= Bit(Signal::TalkedToAkara) | Bit(Signal::TalkedToWarriv);
 	if (flags) {
 		// Akara's quest given is past Warriv too.
-		if (EntityRadar::QuestRunning(*flags) || (*flags & EntityRadar::QuestDoneBits))
+		if (EntityModel::QuestRunning(*flags) || (*flags & EntityModel::QuestDoneBits))
 			states |= Bit(Signal::TalkedToAkara) | Bit(Signal::TalkedToWarriv);
-		if (*flags & (RewardPendingBit | PrimaryGoalBit | EntityRadar::QuestDoneBits)) states |= Bit(Signal::DenCleared);
-		if (*flags & EntityRadar::QuestDoneBits) states |= Bit(Signal::DenDone);
+		if (*flags & (RewardPendingBit | PrimaryGoalBit | EntityModel::QuestDoneBits)) states |= Bit(Signal::DenCleared);
+		if (*flags & EntityModel::QuestDoneBits) states |= Bit(Signal::DenDone);
 	}
 	if (g_shopped) states |= Bit(Signal::Shopped);
 	// No skill point left. Not tied to the quest's flag: the game marked the Den done only at a later
@@ -206,7 +206,7 @@ void WatchWorld(Poll& poll) {
 bool EnemyNear(Poll& poll) {
 	if (!Look(poll)) return true;
 	return std::any_of(poll.entities.begin(), poll.entities.end(), [&](const auto& entity) {
-		return entity.kind == EntityRadar::Kind::Enemy
+		return entity.kind == EntityModel::Kind::Enemy
 			&& std::hypot(entity.position.x - poll.world.player.x, entity.position.y - poll.world.player.y) <= CalmRadius;
 	});
 }
@@ -236,13 +236,13 @@ void ResetWorld() {
 }
 void ForgetQuestLog() { g_questLog.clear(); }
 
-void Scanned(const EntityRadar::Entity& entity) {
-	if (entity.kind != EntityRadar::Kind::Npc) return;
+void Scanned(const EntityModel::Entity& entity) {
+	if (entity.kind != EntityModel::Kind::Npc) return;
 	if (entity.placeId == TownNpcs::Identity(WarrivMonStats)) Tutorial::Post(Signal::ScannedWarriv);
 	if (entity.placeId == TownNpcs::Identity(AkaraMonStats)) Tutorial::Post(Signal::ScannedAkara);
 }
 
-void Routed(const EntityRadar::Entity& entity) {
-	if (entity.kind == EntityRadar::Kind::Npc && entity.placeId == TownNpcs::Identity(AkaraMonStats)) Tutorial::Post(Signal::RouteToAkara);
+void Routed(const EntityModel::Entity& entity) {
+	if (entity.kind == EntityModel::Kind::Npc && entity.placeId == TownNpcs::Identity(AkaraMonStats)) Tutorial::Post(Signal::RouteToAkara);
 }
 }

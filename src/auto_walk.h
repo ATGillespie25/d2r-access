@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 #include <vector>
@@ -12,11 +12,11 @@
 // collision World, unit-tested without the game; what carries the order to the
 // game is the caller's business.
 namespace D2RAccess::AutoWalk {
-using Radar::Position;
+using CollisionWorld::Position;
 
 // Navigation policy, not game constants. A GUESS each, never measured. Distances are collision subtiles.
 struct Settings {
-	Radar::Layer layer = Radar::Layer::Terrain; // S and a retreat test live blockers as well as terrain
+	CollisionWorld::Layer layer = CollisionWorld::Layer::Terrain; // S and a retreat test live blockers as well as terrain
 	double reach = 20;  // the farthest an order is given from the player
 	double renew = 6;   // a new order once the player is this near the last one
 	uint64_t orderIntervalMs = 250; // orders are never given faster than this
@@ -41,11 +41,11 @@ struct Settings {
 };
 
 // Whether the body walks from one cell to the other in a straight line.
-bool Straight(const Radar::World& world, Position from, Position to, Radar::Layer layer = Radar::Layer::Terrain);
+bool Straight(const CollisionWorld::World& world, Position from, Position to, CollisionWorld::Layer layer = CollisionWorld::Layer::Terrain);
 // The farthest point of `path` within reach that the body walks straight to
 // from the player; the first cell when not even that one is, so a walk always
 // has somewhere to start. `path` must not be empty.
-Position Leg(const Radar::World& world, const std::vector<Position>& path, const Settings& settings);
+Position Leg(const CollisionWorld::World& world, const std::vector<Position>& path, const Settings& settings);
 
 enum class Event { None, Order, Blocked };
 enum class Stall { None, Still, Wander, Headway }; // which check found a walk blocked, or had its order given again
@@ -65,7 +65,7 @@ public:
 	// is the whole walk's length in steps when `path` is only its first leg.
 	// `standing`: the character is seen to stand, free to act, so the last order was dropped or is carried
 	// out: it is given again as soon as orders may be, not only after a stall.
-	Step Tick(const Radar::World& world, const std::vector<Position>& path, uint64_t now, const Settings& settings,
+	Step Tick(const CollisionWorld::World& world, const std::vector<Position>& path, uint64_t now, const Settings& settings,
 		double remaining = -1, bool standing = false);
 	// The character cannot act now, in the middle of a blow say, when the game drops an order. That time
 	// counts for no stall, and the next Tick orders at once. Called for as long as it lasts, in place of Tick.

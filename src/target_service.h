@@ -15,25 +15,25 @@ namespace D2RAccess::TargetService {
 void Register(const D2RL::PluginContext* context);
 CurrentTarget::Holder& Held();
 // Makes `entity` the target.
-void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source);
+void Choose(const EntityModel::Entity& entity, CurrentTarget::Source source);
 void Observe(const CurrentTarget::Reading& reading);
 void Clear(const char* why);
 // What was to be done with `entity` is done: it is the target no longer, if it was.
-void Finish(const EntityRadar::Entity& entity, const char* why);
+void Finish(const EntityModel::Entity& entity, const char* why);
 // Logs the target when it changed since the last line; for what changes it by way of Held().
 void Log(const char* why);
 void Reset() noexcept;
 // "Dead, Fallen", "Gone, Small Charm".
 std::string LossText(CurrentTarget::Loss loss, const std::string& name);
 // An order that sets out for `entity` says its name alone, unless the key that chose it has just said it.
-void SayStart(const EntityRadar::Entity& entity);
+void SayStart(const EntityModel::Entity& entity);
 // The order about to begin takes the place of a skill key that is not to cast any more: SayStart names what it is for
 // though it was named before, so that nobody waits for the cast.
 void NameNext();
 // The order about to begin waited for a skill key: SayStart's name is said behind an unheard death, not over it.
 void NameAfterFight();
 // The items on the ground, near the player or on the whole level; nothing when they could not be read.
-std::optional<std::vector<EntityRadar::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel);
+std::optional<std::vector<EntityModel::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel);
 
 // Ctrl+S after-kill-nearest: a held attack whose target died goes on to the nearest enemy, or stops.
 bool NearestAfterKill();

@@ -1,9 +1,9 @@
-#include "radar.h"
+#include "collision_world.h"
 
 #include <algorithm>
 #include <cstdlib>
 
-namespace D2RAccess::Radar {
+namespace D2RAccess::CollisionWorld {
 uint16_t TerrainCollisionFlags(uint16_t flags) {
 	// 0x341D70 restores MONSTER; 0x363CF0 stamps NO_PATH/PET alongside actors.
 	// Only a live unit writes those three, so any cell with a unit bit loses them

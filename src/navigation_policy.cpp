@@ -4,7 +4,7 @@
 
 namespace D2RAccess::NavigationPolicy {
 
-bool Contains(const std::vector<NativeRooms::Room>& visited, Radar::Position position) {
+bool Contains(const std::vector<NativeRooms::Room>& visited, CollisionWorld::Position position) {
 	if (!std::isfinite(position.x) || !std::isfinite(position.y)) return false;
 	const int x = static_cast<int>(std::lround(position.x));
 	const int y = static_cast<int>(std::lround(position.y));
@@ -13,10 +13,10 @@ bool Contains(const std::vector<NativeRooms::Room>& visited, Radar::Position pos
 	return false;
 }
 
-Radar::World Restrict(const Radar::World& world, const std::vector<NativeRooms::Room>& visited) {
-	Radar::World restricted = world;
+CollisionWorld::World Restrict(const CollisionWorld::World& world, const std::vector<NativeRooms::Room>& visited) {
+	CollisionWorld::World restricted = world;
 	for (auto& grid : restricted.rooms)
-		for (auto& cell : grid.cells) cell |= Radar::Collision::Blank;
+		for (auto& cell : grid.cells) cell |= CollisionWorld::Collision::Blank;
 	for (const auto& room : visited) {
 		const auto bounds = NativeRooms::Subtiles(room);
 		for (size_t i = 0; i < world.rooms.size(); ++i) {
@@ -37,7 +37,7 @@ Radar::World Restrict(const Radar::World& world, const std::vector<NativeRooms::
 }
 
 std::vector<NativeRooms::Room> Explored(std::vector<NativeRooms::Room> visited,
-	const std::vector<NativeRooms::Room>* charted, const std::vector<NativeRooms::Room>& rooms, Radar::Position player) {
+	const std::vector<NativeRooms::Room>* charted, const std::vector<NativeRooms::Room>& rooms, CollisionWorld::Position player) {
 	const auto add = [&visited](const NativeRooms::Room& room) {
 		if (std::none_of(visited.begin(), visited.end(), [&](const NativeRooms::Room& known) { return known.id == room.id; }))
 			visited.push_back(room);

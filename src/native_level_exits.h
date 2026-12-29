@@ -1,10 +1,10 @@
 #pragma once
-#include "radar.h"
+#include "collision_world.h"
 #include <cstdint>
 #include <vector>
 
 namespace D2RAccess::NativeLevelExits {
-struct Exit { uint32_t warp = 0, destination = 0, source = 0; Radar::Position position; };
+struct Exit { uint32_t warp = 0, destination = 0, source = 0; CollisionWorld::Position position; };
 // Walk existing logical rooms in the current level, including inactive rooms.
 // No native generator, room loader, map reveal or memory write is involved.
 // Empty/unavailable presets are skipped. A malformed traversal returns no exits.
@@ -14,13 +14,13 @@ bool Read(uintptr_t activeRoom, std::vector<Exit>& output);
 // presets the level's maps still hold for rooms the game has not built; a
 // malformed map list adds none of them and fails nothing else.
 // `objects`, when given, takes the object presets (objects.txt rows) of the same walk.
-struct MonsterPreset { uint32_t monster = 0; Radar::Position position; uintptr_t room = 0; };
-struct ObjectPreset { uint32_t object = 0; Radar::Position position; uintptr_t room = 0; };
+struct MonsterPreset { uint32_t monster = 0; CollisionWorld::Position position; uintptr_t room = 0; };
+struct ObjectPreset { uint32_t object = 0; CollisionWorld::Position position; uintptr_t room = 0; };
 bool ReadMonsters(uintptr_t activeRoom, std::vector<MonsterPreset>& output, bool unbuilt = false,
 	std::vector<ObjectPreset>* objects = nullptr);
 // Coordinate identity survives native warp-unit unloading/recreation. Zero is
 // reserved for entities that are not fixed level exits.
-uint64_t Identity(Radar::Position position);
+uint64_t Identity(CollisionWorld::Position position);
 
 // A logical room's tile rectangle (RoomEx +0x60..+0x6C).
 struct TileRect { int x = 0, y = 0, width = 0, height = 0; };

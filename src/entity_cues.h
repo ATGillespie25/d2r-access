@@ -1,7 +1,7 @@
 #pragma once
 
 #include "combat_target.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 
 #include <array>
 #include <optional>
@@ -16,7 +16,7 @@ inline constexpr double RangedMargin = 3;
 struct Settings {
 	bool npcs = false; // townsfolk and other players: the owner wants ambient sound for enemies and loot (2026-12-27)
 	bool enemies = true, ranged = true, ordinary = true;
-	double range = EntityRadar::Settings{}.range; // the cue radius when onScreen is off
+	double range = EntityModel::Settings{}.range; // the cue radius when onScreen is off
 	// Enemies sound once they are on the sighted player's screen, not within `range`.
 	bool onScreen = true;
 	CombatTarget::Screen screen;
@@ -26,7 +26,7 @@ struct Settings {
 	uint64_t nearIntervalMs = 150, farIntervalMs = 600, gapMs = 100;
 };
 struct Bearing { double distance = 0, right = 0, front = 1; };
-Bearing BearingOf(Radar::Position player, Radar::Position target);
+Bearing BearingOf(CollisionWorld::Position player, CollisionWorld::Position target);
 struct Cue {
 	uint32_t id = 0;
 	Kind kind = Kind::Npc;
@@ -37,19 +37,19 @@ struct Cue {
 };
 
 // The nearest NPC, when `npcs` is on, plus up to `maxVoices` enemies: specials first, then the nearest ordinary ones.
-std::vector<Cue> Select(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings);
+std::vector<Cue> Select(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities, const Settings& settings);
 // The town NPCs whose "!" has just appeared, nearest first: each once, again
 // only after it was seen gone (talking to any NPC clears every one).
 class AlertTracker {
 public:
-	std::vector<Cue> Raised(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities);
+	std::vector<Cue> Raised(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities);
 	void Reset() { shown_.clear(); }
 private:
 	std::vector<uint32_t> shown_;
 };
 class Tracker {
 public:
-	std::optional<Cue> Update(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+	std::optional<Cue> Update(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities,
 		uint64_t now, const Settings& settings);
 	void Reset();
 private:
@@ -72,7 +72,7 @@ inline constexpr uint64_t CorpsesFreshMs = 2000;
 // once as they come near. The mod starts at a drop sound's own pass (ItemAudio::DropPassMs).
 inline constexpr std::array<int, 8> CorpseRepeatMs{0, 500, 750, 1000, 1500, 2000, 3000, 5000};
 inline constexpr int DefaultCorpseRepeatLevel = 3;
-size_t CorpsesWithin(Radar::Position player, const std::vector<Radar::Position>& corpses, double range);
+size_t CorpsesWithin(CollisionWorld::Position player, const std::vector<CollisionWorld::Position>& corpses, double range);
 class CorpseTracker {
 public:
 	struct Result {
@@ -80,7 +80,7 @@ public:
 		std::optional<Bearing> cue;  // toward the nearest, when they have just become available
 	};
 	// `repeatMs` above 0 cues again toward the nearest every so often while some stay within range.
-	Result Update(Radar::Position player, const std::vector<Radar::Position>& corpses, double range,
+	Result Update(CollisionWorld::Position player, const std::vector<CollisionWorld::Position>& corpses, double range,
 		uint64_t now = 0, uint64_t repeatMs = 0);
 	void Reset() { available_ = false; cuedMs_ = 0; }
 private:
@@ -91,12 +91,12 @@ private:
 // the nearest one loaded, repeating faster as it nears. Near is reaching
 // distance; far is about a screen away (twice the scan range), past which it keeps the slowest pace.
 inline constexpr uint64_t OwnCorpseNearMs = 400, OwnCorpseFarMs = 1500;
-inline constexpr double OwnCorpseNearDistance = 2, OwnCorpseFarDistance = 2 * EntityRadar::Settings{}.range;
+inline constexpr double OwnCorpseNearDistance = 2, OwnCorpseFarDistance = 2 * EntityModel::Settings{}.range;
 uint64_t OwnCorpseIntervalMs(double distance);
 class OwnCorpseTracker {
 public:
 	// Toward the nearest own corpse among `entities`, when its repeat is due.
-	std::optional<Bearing> Update(Radar::Position player, const std::vector<EntityRadar::Entity>& entities, uint64_t now);
+	std::optional<Bearing> Update(CollisionWorld::Position player, const std::vector<EntityModel::Entity>& entities, uint64_t now);
 	void Reset() { cuedMs_ = 0; }
 private:
 	uint64_t cuedMs_ = 0;

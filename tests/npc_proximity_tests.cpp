@@ -11,16 +11,16 @@ namespace {
 constexpr uint16_t Wall = 0x1; // BLOCK_WALK, the walking mask used by the sonar tests
 constexpr int Size = 60;
 // One open room with the player in the middle. Screen up is world (-X,-Y).
-Radar::World OpenWorld(double x = 30, double y = 30) {
-	Radar::World world;
+CollisionWorld::World OpenWorld(double x = 30, double y = 30) {
+	CollisionWorld::World world;
 	world.player = {x, y};
 	world.walkingMask = Wall;
 	world.rooms.push_back({0, 0, Size, Size, std::vector<uint16_t>(Size * Size, 0)});
 	return world;
 }
-void Block(Radar::World& world, int x, int y) { world.rooms[0].cells[static_cast<size_t>(y * Size + x)] = Wall; }
-EntityRadar::Entity Make(uint32_t id, double x, double y, std::string name, EntityRadar::Kind kind = EntityRadar::Kind::Npc) {
-	EntityRadar::Entity entity; entity.id = id; entity.kind = kind; entity.position = {x, y}; entity.name = std::move(name); return entity;
+void Block(CollisionWorld::World& world, int x, int y) { world.rooms[0].cells[static_cast<size_t>(y * Size + x)] = Wall; }
+EntityModel::Entity Make(uint32_t id, double x, double y, std::string name, EntityModel::Kind kind = EntityModel::Kind::Npc) {
+	EntityModel::Entity entity; entity.id = id; entity.kind = kind; entity.position = {x, y}; entity.name = std::move(name); return entity;
 }
 bool Says(const std::optional<Announcement>& announcement, uint32_t id) { return announcement && announcement->entity.id == id; }
 
@@ -28,8 +28,8 @@ void OnlyFriendlyNpcs() {
 	Tracker tracker;
 	Settings settings;
 	const auto world = OpenWorld();
-	const std::vector<EntityRadar::Entity> others{Make(1, 32, 30, "Zombi", EntityRadar::Kind::Enemy),
-		Make(2, 31, 30, "Cofre", EntityRadar::Kind::Object), Make(3, 30, 31, "Poción", EntityRadar::Kind::Item)};
+	const std::vector<EntityModel::Entity> others{Make(1, 32, 30, "Zombi", EntityModel::Kind::Enemy),
+		Make(2, 31, 30, "Cofre", EntityModel::Kind::Object), Make(3, 30, 31, "Poción", EntityModel::Kind::Item)};
 	Check(!tracker.Update(world, others, settings), "enemies, objects and items are never announced");
 	const auto kashya = tracker.Update(world, {Make(4, 36, 30, "Kashya")}, settings);
 	Check(Says(kashya, 4) && kashya->distance == 6 && kashya->offset.x == 6 && kashya->offset.y == 0, "a friendly NPC in range is announced with its distance and direction");
@@ -40,7 +40,7 @@ void AnnounceOnceUntilGone() {
 	Settings settings;
 	settings.range = 10;
 	settings.releaseMargin = 3;
-	const std::vector<EntityRadar::Entity> npcs{Make(1, 30, 38, "Akara")};
+	const std::vector<EntityModel::Entity> npcs{Make(1, 30, 38, "Akara")};
 	Check(Says(tracker.Update(OpenWorld(), npcs, settings), 1), "first poll inside range announces");
 	Check(!tracker.Update(OpenWorld(), npcs, settings), "the same poll state repeats nothing");
 	Check(!tracker.Update(OpenWorld(30, 34), npcs, settings), "walking closer repeats nothing");
@@ -58,7 +58,7 @@ void NearestFirst() {
 	Tracker tracker;
 	Settings settings;
 	settings.range = 10;
-	const std::vector<EntityRadar::Entity> camp{Make(1, 30, 38, "Akara"), Make(2, 35, 30, "Kashya"), Make(3, 30, 22, "Charsi")};
+	const std::vector<EntityModel::Entity> camp{Make(1, 30, 38, "Akara"), Make(2, 35, 30, "Kashya"), Make(3, 30, 22, "Charsi")};
 	Check(Says(tracker.Update(OpenWorld(), camp, settings), 2), "the nearest of several NPCs in range speaks first");
 	Check(!tracker.Update(OpenWorld(), camp, settings), "the farther ones wait");
 	Check(Says(tracker.Update(OpenWorld(30, 34), camp, settings), 1), "the one that becomes nearest speaks next");
@@ -74,7 +74,7 @@ void NearestFirst() {
 void LineOfSightOption() {
 	auto world = OpenWorld();
 	for (int x = 0; x < Size; ++x) Block(world, x, 34);
-	const std::vector<EntityRadar::Entity> npcs{Make(1, 30, 38, "Akara")};
+	const std::vector<EntityModel::Entity> npcs{Make(1, 30, 38, "Akara")};
 	Settings seen;
 	seen.range = 10;
 	Tracker b;
@@ -105,7 +105,7 @@ void Wording() {
 }
 
 int main() {
-	EntityRadar::SetYards(false); // the phrases below are in units and steps
+	EntityModel::SetYards(false); // the phrases below are in units and steps
 	OnlyFriendlyNpcs();
 	AnnounceOnceUntilGone();
 	NearestFirst();

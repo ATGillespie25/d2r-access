@@ -10,7 +10,7 @@
 #include <iterator>
 
 namespace D2RAccess::SkillAim {
-Aim Choose(int skill, const Pointed& pointed, std::optional<EntityRadar::Kind> target) {
+Aim Choose(int skill, const Pointed& pointed, std::optional<EntityModel::Kind> target) {
 	if (SkillFacts::GoesAWay(skill)) {
 		if (pointed.arrow) return {Go::Way, *pointed.arrow};
 		if (pointed.back) return {Go::Way, *pointed.back, true};
@@ -21,8 +21,8 @@ Aim Choose(int skill, const Pointed& pointed, std::optional<EntityRadar::Kind> t
 	using SkillFacts::Needs;
 	switch (SkillFacts::NeedsOf(skill)) {
 	case Needs::Target: return {target ? Go::Unit : Go::NoTarget};
-	case Needs::Item:   return {target == EntityRadar::Kind::Item ? Go::Unit : Go::NoTarget};
-	case Needs::Friend: return {target == EntityRadar::Kind::Player ? Go::Unit : Go::Here};
+	case Needs::Item:   return {target == EntityModel::Kind::Item ? Go::Unit : Go::NoTarget};
+	case Needs::Friend: return {target == EntityModel::Kind::Player ? Go::Unit : Go::Here};
 	case Needs::Own:    return {Go::NoTarget};
 	case Needs::Enemy:
 	case Needs::Nothing: break;
@@ -30,7 +30,7 @@ Aim Choose(int skill, const Pointed& pointed, std::optional<EntityRadar::Kind> t
 	return {SkillFacts::Fights(skill) ? Go::Fight : Go::Here};
 }
 
-std::optional<Position> Spot(const Radar::World& world, Position toward, double reach, bool straight) {
+std::optional<Position> Spot(const CollisionWorld::World& world, Position toward, double reach, bool straight) {
 	const Position from = world.player, way{toward.x - from.x, toward.y - from.y};
 	const double length = std::hypot(way.x, way.y);
 	if (length < TeleportAim::MinHop) return std::nullopt;
@@ -43,7 +43,7 @@ std::optional<Position> Spot(const Radar::World& world, Position toward, double 
 
 static_assert(FoeNear == BackAway::Watch::Near);
 
-std::optional<Position> Escape(const Radar::World& world, int skill, Position way, const std::vector<Position>& foes, int levelTeleport) {
+std::optional<Position> Escape(const CollisionWorld::World& world, int skill, Position way, const std::vector<Position>& foes, int levelTeleport) {
 	const bool teleport = skill == TeleportAim::Skill;
 	if (teleport && levelTeleport == TeleportAim::TeleportRefused) return std::nullopt;
 	const Position from = world.player;

@@ -11,8 +11,8 @@
 using namespace D2RAccess;
 using namespace D2RAccess::CurrentTarget;
 using CombatTarget::Candidate;
-using EntityRadar::Category;
-using EntityRadar::Kind;
+using EntityModel::Category;
+using EntityModel::Kind;
 
 namespace {
 constexpr uint64_t Session = 7;
@@ -237,9 +237,9 @@ int main() {
 	}
 	{
 		// Which way out a cast that names its target must not be sent at (cast_service.cpp).
-		const auto exit = [](EntityRadar::Category category) { Entity way = Thing(Kind::Exit, 5, {110, 100}, "Way", ObjectUnit); way.category = category; return way; };
-		Check(Warps(exit(EntityRadar::Category::Portal)) && Warps(exit(EntityRadar::Category::Exit)), "a portal and stairs take the player elsewhere");
-		Check(!Warps(exit(EntityRadar::Category::Waypoint)), "a waypoint opens its menu");
+		const auto exit = [](EntityModel::Category category) { Entity way = Thing(Kind::Exit, 5, {110, 100}, "Way", ObjectUnit); way.category = category; return way; };
+		Check(Warps(exit(EntityModel::Category::Portal)) && Warps(exit(EntityModel::Category::Exit)), "a portal and stairs take the player elsewhere");
+		Check(!Warps(exit(EntityModel::Category::Waypoint)), "a waypoint opens its menu");
 		Check(!Warps(Thing(Kind::Object, 5, {110, 100}, "Chest", ObjectUnit)) && !Warps(Enemy(5, 10)) && !Warps(Thing(Kind::Item, 5, {110, 100}, "Ring", ItemUnit)),
 			"and nothing else does");
 	}

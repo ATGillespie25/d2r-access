@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 
 #include <array>
 #include <cstdint>
@@ -15,7 +15,7 @@ inline constexpr uint64_t LongestMs = 10000; // GUESS: after the last strike; po
 
 class Watch {
 public:
-	void Struck(const EntityRadar::Entity& enemy, uint64_t session, int level, uint64_t now);
+	void Struck(const EntityModel::Entity& enemy, uint64_t session, int level, uint64_t now);
 	// What became of it has been said, here or by another part.
 	void Done(uint32_t id, uint64_t now);
 	// Whether that was within LongestMs. One struck again since is alive: a shaman raises its dead.
@@ -23,12 +23,12 @@ public:
 	// Whether to look now. False while a fight is running: that one says its own.
 	bool Due(uint64_t session, int level, bool fighting, uint64_t now);
 	// What the look showed. The enemy when it is dead, once.
-	std::optional<EntityRadar::Entity> Seen(bool dead);
+	std::optional<EntityModel::Entity> Seen(bool dead);
 	bool Armed() const { return enemy_.has_value(); }
 	void Clear() noexcept { enemy_.reset(); told_ = {}; }
-	const std::optional<EntityRadar::Entity>& Enemy() const { return enemy_; }
+	const std::optional<EntityModel::Entity>& Enemy() const { return enemy_; }
 private:
-	std::optional<EntityRadar::Entity> enemy_;
+	std::optional<EntityModel::Entity> enemy_;
 	uint64_t session_ = 0, struck_ = 0, look_ = 0;
 	int level_ = 0;
 	struct Ended { uint32_t id = 0; uint64_t at = 0; };

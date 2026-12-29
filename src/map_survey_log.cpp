@@ -44,7 +44,7 @@ void LogAreas(const D2RL::PluginContext* context, const Lifecycle& state) {
 			crossing.level, crossing.position.x, crossing.position.y, crossing.gapTiles);
 }
 
-void LogTownNpcs(const D2RL::PluginContext* context, const Lifecycle& state, const std::vector<EntityRadar::Entity>& townNpcs, size_t seen) {
+void LogTownNpcs(const D2RL::PluginContext* context, const Lifecycle& state, const std::vector<EntityModel::Entity>& townNpcs, size_t seen) {
 	if (state.level == g_townNpcLevel && state.session == g_townNpcSession && townNpcs.size() == g_townNpcCount
 		&& seen == g_townNpcSeen) return;
 	g_townNpcLevel = state.level; g_townNpcSession = state.session; g_townNpcCount = townNpcs.size(); g_townNpcSeen = seen;

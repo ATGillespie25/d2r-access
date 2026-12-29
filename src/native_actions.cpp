@@ -206,7 +206,7 @@ bool Initialize(const D2RL::PluginContext* context, bool hooks) {
 
 bool Available() { return g_command != nullptr; }
 
-bool MoveTo(Radar::Position cell, bool run, bool plain) {
+bool MoveTo(CollisionWorld::Position cell, bool run, bool plain) {
 	if (plain) return Call(run ? Run : Walk, Cell(cell.x), Cell(cell.y), run ? "run to (plain)" : "walk to (plain)");
 	if (!g_command) return false;
 	g_uiThread = GetCurrentThreadId();
@@ -224,7 +224,7 @@ bool MoveTo(Radar::Position cell, bool run, bool plain) {
 	if (LogOwn(op)) AsyncLog::InfoF(g_context, "[actions] %s: %d,%d", run ? "run to" : "walk to", Cell(cell.x), Cell(cell.y));
 	return true;
 }
-bool SkillAt(Hand hand, Radar::Position cell) {
+bool SkillAt(Hand hand, CollisionWorld::Position cell) {
 	return Call(hand == Hand::Left ? LeftAt : RightAt, Cell(cell.x), Cell(cell.y), hand == Hand::Left ? "left skill at" : "right skill at");
 }
 bool SkillHere(Hand hand) {

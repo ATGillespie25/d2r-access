@@ -9,9 +9,9 @@
 #include <vector>
 
 using namespace D2RAccess::ActOutcome;
-using D2RAccess::EntityRadar::Category;
-using D2RAccess::EntityRadar::Entity;
-using Thing = D2RAccess::EntityRadar::Kind;
+using D2RAccess::EntityModel::Category;
+using D2RAccess::EntityModel::Entity;
+using Thing = D2RAccess::EntityModel::Kind;
 
 namespace {
 constexpr uint64_t Step = 50, Ordered = 10'000;

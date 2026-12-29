@@ -5,15 +5,15 @@ using namespace D2RAccess;
 using namespace AttackReach;
 namespace {
 constexpr int Size = 60;
-Radar::World World() {
-	Radar::World world;
+CollisionWorld::World World() {
+	CollisionWorld::World world;
 	world.player = {30, 30}; world.walkingMask = 1;
 	world.rooms.push_back({0, 0, Size, Size, std::vector<uint16_t>(Size * Size, 0)});
 	return world;
 }
-EntityRadar::Entity Enemy(uint32_t id, double x, double y) {
-	EntityRadar::Entity entity;
-	entity.id = id; entity.kind = EntityRadar::Kind::Enemy; entity.position = {x, y};
+EntityModel::Entity Enemy(uint32_t id, double x, double y) {
+	EntityModel::Entity entity;
+	entity.id = id; entity.kind = EntityModel::Kind::Enemy; entity.position = {x, y};
 	return entity;
 }
 Skill Of(SkillRange range, bool damage = false) { return {range, damage}; }
@@ -74,7 +74,7 @@ void Nearest() {
 	const auto near = AttackReach::Nearest(world, {Enemy(1, 33.5, 30), Enemy(2, 32.2, 30)}, bare);
 	Check(near && near->id == 2 && near->distance == 0, "the nearest enemy in contact is reported");
 	Check(AttackReach::Nearest(world, {Enemy(1, 34.5, 30)}, Contact{2}).has_value(), "a polearm reaches the next subtile");
-	EntityRadar::Entity npc = Enemy(3, 31, 30); npc.kind = EntityRadar::Kind::Npc;
+	EntityModel::Entity npc = Enemy(3, 31, 30); npc.kind = EntityModel::Kind::Npc;
 	Check(!AttackReach::Nearest(world, {npc}, bare), "a friendly NPC is never a target");
 	for (int x = 0; x < Size; ++x) world.rooms[0].cells[32 * Size + x] = 1;
 	Check(!AttackReach::Nearest(world, {Enemy(4, 30, 33)}, bare), "an enemy behind a wall is not in contact");

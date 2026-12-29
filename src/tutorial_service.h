@@ -2,7 +2,7 @@
 
 #include <D2RLPlugin/api.h>
 
-namespace D2RAccess::EntityRadar { struct Entity; }
+namespace D2RAccess::EntityModel { struct Entity; }
 
 // The new character's tutorial: lifecycle, signals, speech and its message history (docs/tutorial.md).
 namespace D2RAccess::TutorialService {
@@ -16,6 +16,6 @@ bool WaitForSounds();
 void SetWaitForSounds(bool on);
 
 // What the scanner or a jump key named and the route described, from the UI thread.
-void Scanned(const EntityRadar::Entity& entity);
-void Routed(const EntityRadar::Entity& entity);
+void Scanned(const EntityModel::Entity& entity);
+void Routed(const EntityModel::Entity& entity);
 }

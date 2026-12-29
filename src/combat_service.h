@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "native_actions.h"
 #include "native_skill_hotkeys.h"
 #include "play_lifecycle.h"
@@ -37,7 +37,7 @@ void Release(uint64_t now);
 // One blow of the left hand's own skill at `enemy`: walked up to first, however far when it is not `inView`, or with
 // `inPlace` struck at from where the character stands. A skill that is no attack is cast once, at that target or not at all.
 // Goes on by Fight, and ends by itself.
-void Strike(const Lifecycle& state, const EntityRadar::Entity& enemy, bool inPlace, bool inView, uint64_t now);
+void Strike(const Lifecycle& state, const EntityModel::Entity& enemy, bool inPlace, bool inView, uint64_t now);
 // One blow is on its way, walking up included: an arrow pressed ends it. One struck in place walks nowhere.
 bool WalkingUp();
 // The fight or the blow under way is still walking up to its enemy, and whether that is the enemy chosen now, if one is.

@@ -5,9 +5,9 @@ using namespace D2RAccess;
 using namespace D2RAccess::KillWatch;
 
 namespace {
-EntityRadar::Entity Enemy(uint32_t id) {
-	EntityRadar::Entity enemy;
-	enemy.kind = EntityRadar::Kind::Enemy;
+EntityModel::Entity Enemy(uint32_t id) {
+	EntityModel::Entity enemy;
+	enemy.kind = EntityModel::Kind::Enemy;
 	enemy.id = id;
 	return enemy;
 }

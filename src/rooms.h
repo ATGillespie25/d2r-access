@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <vector>
 
@@ -10,7 +10,7 @@
 // where that is not true. Pure logic over the collision World the terrain reader copies.
 // `docs/rooms.md`
 namespace D2RAccess::Rooms {
-using Radar::Position;
+using CollisionWorld::Position;
 
 // A gap in the room's border that leads into another streamed room.
 struct Opening {
@@ -42,7 +42,7 @@ struct Doorway {
 	bool wallAlongY = false; // the wall runs along y, so the gap is crossed along x
 };
 // Every doorway the streamed rooms show, once.
-std::vector<Doorway> Doorways(const Radar::World& world);
+std::vector<Doorway> Doorways(const CollisionWorld::World& world);
 
 // A room as the announcer keys it: the origin of its own rectangle. Invalid
 // means off-grid, which is not a room change.
@@ -93,12 +93,12 @@ struct Hysteresis {
 
 // The streamed room covering `position` and every passable gap on its border.
 // False when no resident room covers the point.
-bool Describe(const Radar::World& world, Position position, Room& out);
+bool Describe(const CollisionWorld::World& world, Position position, Room& out);
 // On a level built as one map, where streamed rooms mean nothing on the ground: the floor
 // reached from `position` without crossing one of `doorways`, and each of them that leads out.
 // False when no resident room covers the point.
-bool Chamber(const Radar::World& world, Position position, const std::vector<Doorway>& doorways, Room& out);
+bool Chamber(const CollisionWorld::World& world, Position position, const std::vector<Doorway>& doorways, Room& out);
 // The level's own doorway width: the median width of every opening of every
 // streamed room, in cells. Zero when no room has an opening loaded.
-int TypicalOpeningWidth(const Radar::World& world);
+int TypicalOpeningWidth(const CollisionWorld::World& world);
 }

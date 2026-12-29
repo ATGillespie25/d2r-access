@@ -24,8 +24,8 @@ std::atomic<uint64_t> g_usedMs{0};
 CurrentTarget::Tracked g_target; // what the use that waits is of, whatever is chosen meanwhile
 uint64_t g_nextLook = 0;
 
-WarpGuard::Way WayOf(const EntityRadar::Entity& target) {
-	if (target.category == EntityRadar::Category::Portal) return WarpGuard::Way::Portal;
+WarpGuard::Way WayOf(const EntityModel::Entity& target) {
+	if (target.category == EntityModel::Category::Portal) return WarpGuard::Way::Portal;
 	return target.unit == static_cast<uint8_t>(NativeActions::Unit::Tile) ? WarpGuard::Way::Stairs : WarpGuard::Way::Unknown;
 }
 
@@ -42,11 +42,11 @@ void Register(const D2RL::PluginContext* context) { g_context = context; }
 void Used(uint64_t now) { g_usedMs = now; }
 void Forget() { g_usedMs = 0; }
 
-bool Busy(const Play::Lifecycle& state, const EntityRadar::Entity& target, uint64_t now) {
+bool Busy(const Play::Lifecycle& state, const EntityModel::Entity& target, uint64_t now) {
 	return CurrentTarget::Warps(target) && WarpGuard::Busy(WayOf(target), now, g_usedMs.load(), state.levelChangedMs);
 }
 
-void Keep(const Play::Lifecycle& state, const EntityRadar::Entity& target, uint64_t now) {
+void Keep(const Play::Lifecycle& state, const EntityModel::Entity& target, uint64_t now) {
 	if (ActWatch::Owes(target)) {
 		AsyncLog::InfoF(g_context, "[way-out] %s: already being taken, one answer serves both presses", target.name.c_str());
 		return;
@@ -67,7 +67,7 @@ void Keep(const Play::Lifecycle& state, const EntityRadar::Entity& target, uint6
 
 void Dropped(const char* reason) { ScreenReader::Withhold(Name(), "outcome", reason); }
 
-std::optional<EntityRadar::Entity> Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
+std::optional<EntityModel::Entity> Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	auto& waiting = KeyboardService::Waiting();
 	if (waiting.What() != WaitingOrder::Behind::Way) return std::nullopt;
 	if (inPlay && now >= g_nextLook) {

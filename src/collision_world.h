@@ -7,7 +7,7 @@
 #include <span>
 #include <vector>
 
-namespace D2RAccess::Radar {
+namespace D2RAccess::CollisionWorld {
 struct Position { double x = 0, y = 0; };
 // What a cell is to the body; Unknown where the game has no ground loaded.
 enum class State { Unknown, Open, Blocked };

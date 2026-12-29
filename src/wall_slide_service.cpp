@@ -2,12 +2,12 @@
 #include "native_wall_slide.h"
 #include "async_log.h"
 #include "game_session.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "native_world.h"
 #include "passage_squeeze.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 
 #include <windows.h>
 #include <atomic>
@@ -38,8 +38,8 @@ void LookForPassage(uint64_t now) {
 	g_nextSqueeze = now + SqueezePollMs;
 	uint8_t ways = 0;
 	const auto state = GameSession::Now();
-	Radar::World world;
-	if (g_readable && state.ready && g_enabled && g_narrowSlide.load(std::memory_order_relaxed) && RadarUi::InPlay()
+	CollisionWorld::World world;
+	if (g_readable && state.ready && g_enabled && g_narrowSlide.load(std::memory_order_relaxed) && PlayScreen::InPlay()
 		&& NativeWorld::Read(state.player, state.session, state.level, world)) ways = PassageSqueeze::Squeezes(world);
 	g_squeezes.store(ways, std::memory_order_relaxed);
 }
@@ -59,7 +59,7 @@ void Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	g_context = context;
 	g_supported = nativeHooks && NativeWallSlide::Initialize(context);
 	g_readable = g_supported && NativeWorld::Initialize(context);
-	g_enabled = g_supported && RadarConfig::ReadEnabled(context, "[movement]").value_or(true);
+	g_enabled = g_supported && ModConfig::ReadEnabled(context, "[movement]").value_or(true);
 	(void)context->RegisterConsoleCommand("access-movement", Console, "Prevent directional wall sliding: on|off|status.");
 	AsyncLog::InfoF(context, "[movement] prevention enabled=%u supported=%u", g_enabled ? 1u : 0u, g_supported ? 1u : 0u);
 }

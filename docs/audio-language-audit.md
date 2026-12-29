@@ -10,7 +10,7 @@ phrases follow the text locale through `Localization::DetectSpeechLanguage`.
 | Containers | Object interaction handler and current selectability; bundled `chest.wav` (`native_entities_objects.cpp`, `ground_item_service.cpp`). |
 | Portals, waypoints and other exits | Object subclass, OpenWarp, internal level keys or native warp records; bundled `portal.wav`. |
 
-`RadarUi` uses native panel identity and foreground state, not translated menu
+`PlayScreen` uses native panel identity and foreground state, not translated menu
 captions. The mod's WAV paths are fixed and do not use the game's voice packs.
 Changing voice locale can change the game's own audio, including any native
 assets; it does not change the mod's cue classification or synthesis.

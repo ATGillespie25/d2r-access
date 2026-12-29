@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 
@@ -18,8 +18,8 @@ enum class Say {
 };
 // One look of a held arrow at the ground ahead.
 struct Look {
-	Radar::Position heading; // the way the arrows ask for, a unit vector
-	Radar::Position player;
+	CollisionWorld::Position heading; // the way the arrows ask for, a unit vector
+	CollisionWorld::Position player;
 	uint64_t session = 0;
 	int level = 0;
 	bool step = false;  // there is one, and it was ordered
@@ -32,7 +32,7 @@ public:
 	void Release();
 private:
 	bool said_ = false, stepped_ = false;
-	Radar::Position heading_{}, at_{}; // of the last look, and where the last wall was said
+	CollisionWorld::Position heading_{}, at_{}; // of the last look, and where the last wall was said
 	uint64_t session_ = 0;
 	int level_ = -1; // of the last look; kept past Release
 };

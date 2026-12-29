@@ -22,8 +22,8 @@ Window Overlap(const Navigation::Grid& grid, const NativeRooms::Bounds& bounds) 
 		(std::min)(bounds.maxX, grid.x + grid.width), (std::min)(bounds.maxY, grid.y + grid.height)};
 }
 
-bool Known(const Navigation::Cell* cell) { return cell != nullptr && cell->body != Radar::State::Unknown; }
-bool Open(const Navigation::Cell* cell) { return cell != nullptr && cell->body == Radar::State::Open; }
+bool Known(const Navigation::Cell* cell) { return cell != nullptr && cell->body != CollisionWorld::State::Unknown; }
+bool Open(const Navigation::Cell* cell) { return cell != nullptr && cell->body == CollisionWorld::State::Open; }
 
 // Squared distance from a cell to a rectangle, zero inside it. Integer, so
 // ordering is exact and there is no tolerance to tune.

@@ -7,7 +7,7 @@
 #include <vector>
 
 using namespace D2RAccess;
-using Radar::Position;
+using CollisionWorld::Position;
 
 namespace {
 const Strings::Table& English = Strings::For(Strings::Language::enUS);

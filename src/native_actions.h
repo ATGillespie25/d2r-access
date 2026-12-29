@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -29,8 +29,8 @@ bool Available();
 // A move goes the way a click on the ground does: the game works out its own
 // path to the cell first. `plain` hands the cell over as given instead, as the
 // game's tests do; kept to tell the two apart in a live test.
-bool MoveTo(Radar::Position cell, bool run = true, bool plain = false);
-bool SkillAt(Hand hand, Radar::Position cell);
+bool MoveTo(CollisionWorld::Position cell, bool run = true, bool plain = false);
+bool SkillAt(Hand hand, CollisionWorld::Position cell);
 // A cast where the player stands: reads only the player's position, no terrain
 // or enemies. The game decides town, mana and form restrictions.
 bool SkillHere(Hand hand);

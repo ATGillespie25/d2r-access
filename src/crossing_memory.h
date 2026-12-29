@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 #include <optional>
@@ -15,13 +15,13 @@
 // way was planned to the middle of the edge. docs/level-exits.md#area-borders
 namespace D2RAccess::CrossingMemory {
 // The crossings ZoneTransitions::Find gave on `level` of game `session`.
-void Note(uint64_t session, int level, const std::vector<Radar::LevelExit>& crossings);
+void Note(uint64_t session, int level, const std::vector<CollisionWorld::LevelExit>& crossings);
 // The crossing into `destination` seen nearest `near`, in this game; with `toward`, the one nearest
 // that point (a pass-through's gate).
-std::optional<Radar::Position> Find(uint64_t session, int level, uint32_t destination, Radar::Position near,
-	std::optional<Radar::Position> toward = std::nullopt);
+std::optional<CollisionWorld::Position> Find(uint64_t session, int level, uint32_t destination, CollisionWorld::Position near,
+	std::optional<CollisionWorld::Position> toward = std::nullopt);
 // All of them, in that order.
-std::vector<Radar::Position> All(uint64_t session, int level, uint32_t destination, Radar::Position near,
-	std::optional<Radar::Position> toward = std::nullopt);
+std::vector<CollisionWorld::Position> All(uint64_t session, int level, uint32_t destination, CollisionWorld::Position near,
+	std::optional<CollisionWorld::Position> toward = std::nullopt);
 void Clear();
 }

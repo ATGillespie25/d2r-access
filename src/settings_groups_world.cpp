@@ -6,8 +6,8 @@
 #include "descriptions.h"
 #include "entity_cue_audio.h"
 #include "entity_cue_service.h"
-#include "entity_radar.h"
-#include "entity_radar_service.h"
+#include "entity_model.h"
+#include "npc_service.h"
 #include "ground_item_service.h"
 #include "known_ground_service.h"
 #include "map_survey_service.h"
@@ -47,7 +47,7 @@ SettingsList::Group EnemiesGroup() {
 		{cue(Cue::Crosshair), setCue(Cue::Crosshair), phrase(&T::crosshairOn, &T::crosshairOff), true, "crosshair"},
 		{BossLifeService::Enabled, BossLifeService::SetEnabled, phrase(&T::bossLifeEnabled, &T::bossLifeDisabled), true, "boss-life"},
 		{cue(Cue::Npcs), setCue(Cue::Npcs), phrase(&T::entityCueNpcsEnabled, &T::entityCueNpcsDisabled), true, "entity-cues-npcs"},
-		{EntityRadarService::NpcEnabled, EntityRadarService::SetNpcEnabled, phrase(&T::npcEnabled, &T::npcDisabled), true, "npc-announcer"},
+		{NpcService::NpcEnabled, NpcService::SetNpcEnabled, phrase(&T::npcEnabled, &T::npcDisabled), true, "npc-announcer"},
 		{EntityCueService::NpcAlerts, EntityCueService::SetNpcAlerts, phrase(&T::npcAlertOn, &T::npcAlertOff), false, "npc-alerts"},
 		{EntityCueService::CorpseCue, EntityCueService::SetCorpseCue, phrase(&T::corpseCueOn, &T::corpseCueOff), false, "corpse-cue"},
 		{EntityCueService::OwnCorpseCue, EntityCueService::SetOwnCorpseCue, phrase(&T::ownCorpseCueOn, &T::ownCorpseCueOff), false, "own-corpse-cue"},
@@ -62,7 +62,7 @@ SettingsList::Group NavigationGroup() {
 	return {GroupName(SettingsGroup::Navigation), {
 		DirectionStyle(),
 		{GroundItemService::DistanceSteps, GroundItemService::SetDistanceSteps, phrase(&T::distanceStepsOn, &T::distanceStepsOff), false, "distance-steps"},
-		{EntityRadar::Yards, EntityRadar::SetYards, phrase(&T::distanceYardsOn, &T::distanceYardsOff), false, "distance-yards"},
+		{EntityModel::Yards, EntityModel::SetYards, phrase(&T::distanceYardsOn, &T::distanceYardsOff), false, "distance-yards"},
 		{WalkOrders::Runs, WalkOrders::SetRuns, phrase(&T::gaitRunning, &T::gaitWalking), false, "run"},
 		{KnownGroundService::WalksUnseen, KnownGroundService::SetWalksUnseen, phrase(&T::walkUnseenOn, &T::walkUnseenOff), false, "walk-unseen"},
 		{MovementService::RetreatWay, MovementService::SetRetreatWay, phrase(&T::retreatWayOn, &T::retreatWayOff), false, "retreat-direction"},

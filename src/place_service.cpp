@@ -2,7 +2,7 @@
 #include "input_actions.h"
 #include "async_log.h"
 #include "descriptions.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "game_session.h"
 #include "level_exit_layout.h"
 #include "native_entities.h"
@@ -10,7 +10,7 @@
 #include "native_preset_map.h"
 #include "native_world.h"
 #include "places.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "room_service.h"
 #include "rooms.h"
 #include "screen_reader.h"
@@ -81,14 +81,14 @@ void OnSession(const D2RL::PluginContext*, const GameSession::Event&) {
 	g_spots.Forget();
 }
 // The terrain the player walks on, doors open: actors and closed doors are not walls of a room.
-Passages::Ground Ground(const Radar::World& world, int x, int y) {
-	const auto state = world.Cell(x, y, Radar::Layer::Terrain);
-	if (state == Radar::State::Unknown) return Passages::Ground::Unknown;
-	return state == Radar::State::Open ? Passages::Ground::Open : Passages::Ground::Blocked;
+Passages::Ground Ground(const CollisionWorld::World& world, int x, int y) {
+	const auto state = world.Cell(x, y, CollisionWorld::Layer::Terrain);
+	if (state == CollisionWorld::State::Unknown) return Passages::Ground::Unknown;
+	return state == CollisionWorld::State::Open ? Passages::Ground::Open : Passages::Ground::Blocked;
 }
 
 struct Reading {
-	Radar::World         world;
+	CollisionWorld::World         world;
 	Places::Spot         spot;
 	NativePresetMap::Map map;
 	Places::Piece        piece;
@@ -100,7 +100,7 @@ struct Reading {
 	bool                 known = false; // the piece has generated places
 };
 
-std::optional<Passages::Settings> CorridorSettings(const Radar::World& world) {
+std::optional<Passages::Settings> CorridorSettings(const CollisionWorld::World& world) {
 	const int typical = Rooms::TypicalOpeningWidth(world);
 	if (typical <= 0) return std::nullopt;
 	return Passages::Settings{.minWidth = typical / 2, .maxWidth = typical + CorridorWidthSlack, .minLength = typical,
@@ -203,17 +203,17 @@ bool Observe(const Lifecycle& state, Reading& out) {
 std::vector<std::string> Towards(const Lifecycle& state, const Reading& reading) {
 	std::vector<std::string> targets;
 	if (reading.passage.shape != Shape::Corridor) return targets;
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	(void)NativeEntities::Read(state.player, state.session, entities);
 	const double around = reading.corridor.maxWidth * 2.0;
 	const auto& strings = Strings::Current();
 	const auto open = [&world = reading.world](int cx, int cy) { return Ground(world, cx, cy) == Passages::Ground::Open; };
 	for (const auto& end : reading.passage.ends) {
 		if (end.end == Passages::End::Closed) continue;
-		const EntityRadar::Entity* exit = nullptr;
+		const EntityModel::Entity* exit = nullptr;
 		double best = around;
 		for (const auto& entity : entities) {
-			if (entity.kind != EntityRadar::Kind::Exit || entity.name.empty()) continue;
+			if (entity.kind != EntityModel::Kind::Exit || entity.name.empty()) continue;
 			const double distance = std::hypot(entity.position.x - end.x, entity.position.y - end.y);
 			if (distance <= best) { best = distance; exit = &entity; }
 		}
@@ -373,7 +373,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const uint64_t now = GetTickCount64();
 	if (uiOwnsSpeech || now - g_nextPoll < PollMs) return;
 	g_nextPoll = now;
-	if (!state.ready || !RadarUi::InPlay()) return;
+	if (!state.ready || !PlayScreen::InPlay()) return;
 	Reading reading;
 	if (!Observe(state, reading)) {
 		if (g_lastPiece != "unreadable") AsyncLog::InfoF(context, "[places] world unreadable on level %d", state.level);
@@ -406,8 +406,8 @@ void Unregister() {
 	g_input = nullptr; g_context = nullptr;
 }
 
-std::vector<EntityRadar::Entity> MapLandmarks() {
-	std::vector<EntityRadar::Entity> found;
+std::vector<EntityModel::Entity> MapLandmarks() {
+	std::vector<EntityModel::Entity> found;
 	if (!g_supported) return found;
 	std::vector<uint64_t> maps;
 	for (const uintptr_t room : NativeWorld::LoadedRooms()) {
@@ -421,9 +421,9 @@ std::vector<EntityRadar::Entity> MapLandmarks() {
 		if (!places) continue;
 		const int originX = map.tileX * LevelExitLayout::SubtilesPerTile, originY = map.tileY * LevelExitLayout::SubtilesPerTile;
 		for (const auto& listing : Places::Listings(Places::PieceOf(*places))) {
-			EntityRadar::Entity entity;
-			entity.kind = EntityRadar::Kind::Object;
-			entity.category = EntityRadar::Category::Interactable;
+			EntityModel::Entity entity;
+			entity.kind = EntityModel::Kind::Object;
+			entity.category = EntityModel::Category::Interactable;
 			entity.position = {originX + listing.x, originY + listing.y};
 			entity.placeId = NativeLevelExits::Identity(entity.position);
 			const auto& words = Strings::Current();

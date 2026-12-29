@@ -52,7 +52,7 @@ public:
 	// Asks the update to begin what the hold does, and takes that request, once. From Begin until it
 	// comes up the hold is one of those Latest chooses from.
 	// `arrow`: the way the arrows held with it point. Whether the key for away is held is known here.
-	void Begin(Command hold, bool inPlace = false, Radar::Position arrow = {});
+	void Begin(Command hold, bool inPlace = false, CollisionWorld::Position arrow = {});
 	bool TakeBegun(Command hold);
 	// The one of them begun first, so asked until there is none every press is taken, in order. One let go
 	// again before the look counts too.

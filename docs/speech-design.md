@@ -157,7 +157,7 @@ on the ground without the screen's 2:1 squash. Until 2026-10-19 they were cut on
 and a route leg through a doorway was said as a way that walked into its frame.
 
 **What keeps the screen:** the pan and pitch of every sound, the controller's
-stick, which the game turns itself, and `Radar::ScreenSector` (log names, and the scanner's order
+stick, which the game turns itself, and `CollisionWorld::ScreenSector` (log names, and the scanner's order
 of unexplored areas). Notes dated before 2026-12-25 quote directions in the old frame, where north
 was the top of the screen.
 

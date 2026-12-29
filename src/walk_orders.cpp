@@ -17,10 +17,10 @@
 
 namespace D2RAccess::WalkOrders {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using NativeActions::Unit;
 using Play::Distance;
-using Radar::Position;
+using CollisionWorld::Position;
 
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<bool> g_runs{true};
@@ -34,7 +34,7 @@ std::atomic<bool> g_runs{true};
 Position g_moveOrder{-1, -1}, g_moveFrom{-1, -1}, g_stuckAt{-1, -1};
 uint64_t g_moveSince = 0;
 By g_by = By::Nobody;
-void LogStuck(const Radar::World& world, Position order) {
+void LogStuck(const CollisionWorld::World& world, Position order) {
 	const auto& state = BodyState::Now();
 	std::string rows;
 	const int px = static_cast<int>(world.player.x), py = static_cast<int>(world.player.y);
@@ -42,7 +42,7 @@ void LogStuck(const Radar::World& world, Position order) {
 		if (dy > -2) rows += " |";
 		for (int dx = -2; dx <= 2; ++dx) {
 			uint16_t flags = 0;
-			const auto cell = world.Cell(px + dx, py + dy, Radar::Layer::Movement, &flags);
+			const auto cell = world.Cell(px + dx, py + dy, CollisionWorld::Layer::Movement, &flags);
 			char text[16];
 			std::snprintf(text, sizeof(text), " %04X/%d", flags, static_cast<int>(cell));
 			rows += text;
@@ -54,7 +54,7 @@ void LogStuck(const Radar::World& world, Position order) {
 		state.rawX, state.rawY, world.bodyPattern, world.walkingMask, rows.c_str());
 }
 // Markers left on the game's own map where no unit stands any more
-// (radar.h LeftMarkers) are taken off it, a cell at a time, with the game's
+// (collision_world.h LeftMarkers) are taken off it, a cell at a time, with the game's
 // own single-cell reset. 2026-09-29, the Blood Moor: two player stamps beside
 // the character and a shrine on the third side refused every first step until
 // Save and Exit. 2026-09-30, the Catacombs: three more a cell ahead of the
@@ -76,18 +76,18 @@ struct Kept { int x = 0, y = 0; Position from; }; // would not come off, tried f
 std::vector<Kept> g_kept;
 }
 
-void TakeOffMarkers(const Lifecycle& state, const Radar::World& world, bool beside) {
-	const auto known = [](const Radar::LeftMarker& marker) {
+void TakeOffMarkers(const Lifecycle& state, const CollisionWorld::World& world, bool beside) {
+	const auto known = [](const CollisionWorld::LeftMarker& marker) {
 		return std::find_if(g_kept.begin(), g_kept.end(), [&](const Kept& other) { return other.x == marker.x && other.y == marker.y; });
 	};
-	const auto kept = [&](const Radar::LeftMarker& marker) {
+	const auto kept = [&](const CollisionWorld::LeftMarker& marker) {
 		const auto found = known(marker);
 		return found != g_kept.end() && Distance(world.player, found->from) < RetryAfter;
 	};
 	// The cells are looked at first, with no unit known: nearly always there is
 	// nothing, and the units of the whole level are not read for nothing.
 	std::vector<Position> units;
-	auto left = Radar::LeftMarkers(world, units, beside);
+	auto left = CollisionWorld::LeftMarkers(world, units, beside);
 	std::erase_if(left, kept);
 	if (left.empty()) return;
 	std::vector<Entity> entities;
@@ -95,7 +95,7 @@ void TakeOffMarkers(const Lifecycle& state, const Radar::World& world, bool besi
 	if (!NativeEntities::Read(state.player, state.session, entities, {.wholeLevel = true})) return;
 	for (const auto& entity : entities)
 		if (entity.unit == static_cast<uint8_t>(Unit::Player) || entity.unit == static_cast<uint8_t>(Unit::Monster)) units.push_back(entity.position);
-	left = Radar::LeftMarkers(world, units, beside);
+	left = CollisionWorld::LeftMarkers(world, units, beside);
 	std::erase_if(left, kept);
 	// With other players in the game, or a roster that cannot be read, a
 	// stamp away from the character may be a player's whose unit was not read:
@@ -103,16 +103,16 @@ void TakeOffMarkers(const Lifecycle& state, const Radar::World& world, bool besi
 	std::vector<CorpseMemory::Owner> roster;
 	const bool alone = NativeEntities::ReadRosterCorpses(state.player, roster)
 		&& std::none_of(roster.begin(), roster.end(), [&](const CorpseMemory::Owner& owner) { return owner.id != state.player; });
-	if (!alone && !beside) std::erase_if(left, [](const Radar::LeftMarker& marker) { return (marker.flags & 0x80) != 0; });
+	if (!alone && !beside) std::erase_if(left, [](const CollisionWorld::LeftMarker& marker) { return (marker.flags & 0x80) != 0; });
 	if (left.empty()) return;
 	for (const auto& marker : left)
-		for (const auto& cell : Radar::MarkerCells(world, marker)) (void)NativeWorld::ClearCell(cell.x, cell.y, cell.mask);
+		for (const auto& cell : CollisionWorld::MarkerCells(world, marker)) (void)NativeWorld::ClearCell(cell.x, cell.y, cell.mask);
 	// The map is read again: only that shows what came off.
-	Radar::World after;
+	CollisionWorld::World after;
 	const bool read = NativeWorld::Read(state.player, state.session, state.level, after);
 	for (const auto& marker : left) {
 		uint16_t now = marker.flags;
-		const bool gone = read && after.Cell(marker.x, marker.y, Radar::Layer::Movement, &now) != Radar::State::Unknown && !(now & 0x1000);
+		const bool gone = read && after.Cell(marker.x, marker.y, CollisionWorld::Layer::Movement, &now) != CollisionWorld::State::Unknown && !(now & 0x1000);
 		const auto before = known(marker);
 		// One that stayed is said once; when it comes off at a later try, that is said too.
 		if (gone || before == g_kept.end())
@@ -137,7 +137,7 @@ static_assert(AutoWalk::Settings{}.stallMs >= StuckMs, "and comes when the marke
 uint64_t g_moveLast = 0;
 }
 
-bool Order(By by, const Lifecycle& state, const Radar::World& world, Position order, uint64_t now) {
+bool Order(By by, const Lifecycle& state, const CollisionWorld::World& world, Position order, uint64_t now) {
 	if (order.x != g_moveOrder.x || order.y != g_moveOrder.y || Distance(world.player, g_moveFrom) >= 1
 		|| now - g_moveLast > OrderGapMs) {
 		g_moveOrder = order;
@@ -171,7 +171,7 @@ void StandStill() noexcept {
 void Claim(By by) noexcept { g_by = by; }
 void Overtaken() noexcept { g_by = By::Nobody; }
 
-void LogStall(const Radar::World& world, Position order) {
+void LogStall(const CollisionWorld::World& world, Position order) {
 	const double length = Distance(world.player, order);
 	std::string cells;
 	int lastX = 0, lastY = 0, listed = 0;
@@ -183,7 +183,7 @@ void LogStall(const Radar::World& world, Position order) {
 		lastY = y;
 		++listed;
 		uint16_t flags = 0;
-		const auto state = world.Cell(x, y, Radar::Layer::Movement, &flags);
+		const auto state = world.Cell(x, y, CollisionWorld::Layer::Movement, &flags);
 		char cell[40];
 		std::snprintf(cell, sizeof(cell), " %d,%d=%04X/%d", x, y, flags, static_cast<int>(state));
 		cells += cell;

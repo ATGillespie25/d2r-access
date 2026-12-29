@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "native_level_exits.h"
 #include "direction_frame.h"
 #include "speech_strings.h"
@@ -17,7 +17,7 @@
 // `docs/terrain-overview.md`
 namespace D2RAccess::TerrainOverview {
 using NativeLevelExits::TileRect;
-using Radar::Position;
+using CollisionWorld::Position;
 
 // `drawable`: the tiles the automap can draw, once the room has been streamed (`measured`);
 // `drawn`: those it has drawn, or any drawn in an unmeasured room. `frontier`: touches an
@@ -68,5 +68,5 @@ Summary Describe(const Layout& layout, Position player);
 // One spoken line: the level, the place and share seen, each side, then the
 // landmarks found, nearest first, with their distance and direction.
 std::string Speak(const Summary& summary, const std::string& levelName,
-	const EntityRadar::Settings& scan, const Strings::Table& strings, std::vector<Landmark> landmarks = {});
+	const EntityModel::Settings& scan, const Strings::Table& strings, std::vector<Landmark> landmarks = {});
 }

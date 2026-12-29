@@ -12,7 +12,7 @@ std::vector<Doorways::Box> buildings;
 }
 namespace D2RAccess::PlaceService { std::vector<Doorways::Box> Buildings() { return buildings; } }
 namespace D2RAccess::NativeLevelExits {
-uint64_t Identity(Radar::Position position) { return (static_cast<uint64_t>(position.x) << 16 | static_cast<uint64_t>(position.y)) + 1; }
+uint64_t Identity(CollisionWorld::Position position) { return (static_cast<uint64_t>(position.x) << 16 | static_cast<uint64_t>(position.y)) + 1; }
 }
 
 namespace {
@@ -34,7 +34,7 @@ void WhereDoorwaysAre() {
 
 void ListedLikeADoor() {
 	const auto entity = Doorways::Listed(At(20.5, 30.5));
-	Check(entity.kind == EntityRadar::Kind::Object && entity.category == EntityRadar::Category::Interactable,
+	Check(entity.kind == EntityModel::Kind::Object && entity.category == EntityModel::Category::Interactable,
 		"a doorway is listed with the doors");
 	Check(entity.mapLandmark && entity.doorway && entity.placeId != 0, "as a place with no unit, known by where it is");
 	Check(entity.name == Strings::Current().doorway, "named a doorway");
@@ -42,7 +42,7 @@ void ListedLikeADoor() {
 
 void DraftFeltOnce() {
 	SecretDoors::Draft draft;
-	const std::vector<Radar::Position> doors{{100, 100}};
+	const std::vector<CollisionWorld::Position> doors{{100, 100}};
 	Check(!draft.Felt(doors, {100 + SecretDoors::FeltWithin + 1, 100}), "nothing is felt from afar");
 	Check(draft.Felt(doors, {100 + SecretDoors::FeltWithin - 1, 100}), "a draft is felt walking past a shut secret door");
 	Check(!draft.Felt(doors, {100, 101}), "once, not on every step beside it");

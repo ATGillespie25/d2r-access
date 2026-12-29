@@ -31,10 +31,10 @@ void SetOwnCorpseCue(bool on);
 // How often it repeats while they stay near: a level of EntityCues::CorpseRepeatMs.
 int CorpseRepeatLevel();
 void SetCorpseRepeatLevel(int level);
-// The cue radius radar.toml sets, the one the corpse count uses too.
+// The cue radius d2r-access.toml sets, the one the corpse count uses too.
 double Range();
 void PlayNpcAlert();
 // The town NPCs whose "!" has just appeared, nearest first, each once whoever asks; RingAlert rings one, panned to it.
-std::vector<EntityCues::Cue> RaisedAlerts(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities);
+std::vector<EntityCues::Cue> RaisedAlerts(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities);
 void RingAlert(const EntityCues::Cue& cue);
 }

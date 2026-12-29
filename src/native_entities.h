@@ -1,6 +1,6 @@
 #pragma once
 #include "corpse_memory.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "native_level_exits.h"
 #include "native_pets.h"
 #include <D2RLPlugin/api.h>
@@ -40,7 +40,7 @@ struct Reach {
 	bool questBosses = false;
 	static constexpr Reach Everything() { return {true, true, true, true, true}; }
 };
-bool Read(uint32_t playerId, uint64_t session, std::vector<EntityRadar::Entity>& output, const Reach& reach = {});
+bool Read(uint32_t playerId, uint64_t session, std::vector<EntityModel::Entity>& output, const Reach& reach = {});
 // The kill quests' bosses listed and marked with the quest sound; on by default (a tester,
 // 2026-12-06). docs/quest-bosses.md
 bool QuestBossesListed();
@@ -59,8 +59,8 @@ struct UsableCorpses {
 	bool skillReady = false; // the rattle and the count: a class whose corpse skill can take one now
 	uint32_t playerId = 0;
 	uint64_t readMs = 0; // when, as GetTickCount64 counts: a failed read leaves the last one
-	Radar::Position player;
-	std::vector<Radar::Position> corpses;
+	CollisionWorld::Position player;
+	std::vector<CollisionWorld::Position> corpses;
 	std::vector<uint32_t> ids; // the unit id of each of `corpses`
 };
 UsableCorpses LastUsableCorpses();
@@ -73,7 +73,7 @@ std::optional<uint32_t> LastPlayerClass();
 // distant party members.
 struct People { bool corpses = true, players = true; uintptr_t roster = 0; };
 // Factored for tests over constructed native memory.
-bool ReadPlayer(uintptr_t player, uintptr_t tables, uint32_t playerId, uint64_t session, std::vector<EntityRadar::Entity>& output,
+bool ReadPlayer(uintptr_t player, uintptr_t tables, uint32_t playerId, uint64_t session, std::vector<EntityModel::Entity>& output,
 	const Reach& reach = {}, const People& people = {});
 // Every party roster entry with the corpse ids the client lists for it; false
 // when unreadable or unverified. The second form is factored for tests.
@@ -82,11 +82,11 @@ bool ReadRosterCorpses(uintptr_t head, uint32_t playerId, std::vector<CorpseMemo
 // The other living players whose units are loaded anywhere on `level`, where the player is: where each
 // stands now, which the roster knows only past 50 subtiles. False when the player is not there or
 // cannot be read. The second form is factored for tests.
-bool ReadPlayersHere(uint32_t playerId, int level, std::vector<EntityRadar::Entity>& players);
-bool ReadPlayersHere(uintptr_t player, uint32_t playerId, int level, std::vector<EntityRadar::Entity>& players);
+bool ReadPlayersHere(uint32_t playerId, int level, std::vector<EntityModel::Entity>& players);
+bool ReadPlayersHere(uintptr_t player, uint32_t playerId, int level, std::vector<EntityModel::Entity>& players);
 // Every roster entry's town portal ids, readable ones only; false when none or unverified (docs/portals.md).
-bool ReadRosterPortals(std::vector<EntityRadar::RosterPortals>& roster);
-bool ReadRosterPortals(uintptr_t head, std::vector<EntityRadar::RosterPortals>& roster);
+bool ReadRosterPortals(std::vector<EntityModel::RosterPortals>& roster);
+bool ReadRosterPortals(uintptr_t head, std::vector<EntityModel::RosterPortals>& roster);
 // The current level's room layout around the verified local player, for the
 // terrain overview; `neighbours` also reads the bordering rooms of other levels.
 bool ReadLayout(uint32_t playerId, bool neighbours, NativeLevelExits::Layout& layout);

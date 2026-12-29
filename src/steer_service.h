@@ -4,7 +4,7 @@
 #include "play_lifecycle.h"
 #include "play_requests.h"
 #include "play_scene.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -51,5 +51,5 @@ void Try(Play::Command hold);
 // The way S would go now, as a unit world vector, for a Teleport while it is held: along the ground when
 // there is ground, else straight over what shuts the player in. Nothing when there is nothing to back
 // away from. Orders nothing, says nothing, remembers nothing; `scene` is any fresh look.
-std::optional<Radar::Position> AwayWay(const Lifecycle& state, const Play::Scene& scene);
+std::optional<CollisionWorld::Position> AwayWay(const Lifecycle& state, const Play::Scene& scene);
 }

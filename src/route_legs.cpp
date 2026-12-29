@@ -1,6 +1,6 @@
 #include "route_legs.h"
 
-#include "entity_radar.h"
+#include "entity_model.h"
 
 #include <algorithm>
 #include <array>
@@ -372,7 +372,7 @@ double Length(const std::vector<Leg>& legs) {
 std::string Say(const Leg& leg, const Strings::Table& strings) {
 	if (leg.door) return strings.routeDoor;
 	char text[160]{};
-	std::snprintf(text, sizeof text, strings.routeLeg, SpokenDirection::Of(leg.delta, strings), EntityRadar::SpokenCount(leg.length));
+	std::snprintf(text, sizeof text, strings.routeLeg, SpokenDirection::Of(leg.delta, strings), EntityModel::SpokenCount(leg.length));
 	return text;
 }
 
@@ -389,7 +389,7 @@ std::string Speak(const std::string& name, const std::vector<Leg>& legs, bool un
 		said += strings.routeThen;
 		said += more;
 	}
-	const auto length = EntityRadar::DistancePhrase(Length(legs), EntityRadar::Settings{}, strings);
+	const auto length = EntityModel::DistancePhrase(Length(legs), EntityModel::Settings{}, strings);
 	std::string text(name.size() + length.size() + said.size() + 128, '\0');
 	const int written = std::snprintf(text.data(), text.size(), strings.routeTo, name.c_str(), length.c_str(), said.c_str());
 	text.resize(written > 0 ? std::min(static_cast<size_t>(written), text.size() - 1) : 0);

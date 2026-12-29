@@ -1,5 +1,5 @@
 #pragma once
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "quest_bosses.h"
 #include <cstdint>
 #include <vector>
@@ -12,5 +12,5 @@ namespace D2RAccess::NativeEntities {
 void NoteQuestBoss(uintptr_t unit, uintptr_t room, uint64_t session, std::vector<QuestBosses::Live>& live);
 // The kill quests' bosses this level's maps place, their rooms built or not (docs/quest-bosses.md).
 void AddQuestBosses(uintptr_t room, uintptr_t level, const std::vector<QuestBosses::Live>& live, uint64_t session,
-	std::vector<EntityRadar::Entity>& entities);
+	std::vector<EntityModel::Entity>& entities);
 }

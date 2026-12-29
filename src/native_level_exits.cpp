@@ -48,7 +48,7 @@ bool Destination(uintptr_t room, uint32_t warp, uint32_t currentLevel, uint32_t&
 
 namespace {
 // A preset's level subtile position; false when it lies outside its own room.
-bool InRoom(uintptr_t preset, const TileRect& rect, Radar::Position& position) {
+bool InRoom(uintptr_t preset, const TileRect& rect, CollisionWorld::Position& position) {
 	int px = 0, py = 0;
 	if (!Peek(preset + PresetX, px) || !Peek(preset + PresetY, py) || px < 0 || py < 0
 		|| px >= rect.width * SubtilesPerTile || py >= rect.height * SubtilesPerTile) return false;
@@ -113,7 +113,7 @@ bool ReadUnbuilt(uintptr_t map, const std::vector<Room>& rooms, std::vector<Mons
 			for (const auto& [room, rect] : rooms)
 				if (x >= rect.x * SubtilesPerTile && y >= rect.y * SubtilesPerTile
 					&& x < (rect.x + rect.width) * SubtilesPerTile && y < (rect.y + rect.height) * SubtilesPerTile) {
-					const Radar::Position position{static_cast<double>(x), static_cast<double>(y)};
+					const CollisionWorld::Position position{static_cast<double>(x), static_cast<double>(y)};
 					if (type == MonsterType) output.push_back({row, position, room});
 					else objects->push_back({row, position, room});
 					break;
@@ -125,7 +125,7 @@ bool ReadUnbuilt(uintptr_t map, const std::vector<Room>& rooms, std::vector<Mons
 }
 }
 
-uint64_t Identity(Radar::Position position) {
+uint64_t Identity(CollisionWorld::Position position) {
 	if (!std::isfinite(position.x) || !std::isfinite(position.y)
 		|| position.x < 0 || position.y < 0 || position.x > UINT16_MAX || position.y > UINT16_MAX) return 0;
 	return (static_cast<uint64_t>(position.x) << 16 | static_cast<uint64_t>(position.y)) + 1;

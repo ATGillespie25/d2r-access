@@ -1,6 +1,6 @@
 #include "terrain_service.h"
 #include "async_log.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "exploration_store_service.h"
 #include "game_session.h"
 #include "input_actions.h"
@@ -13,8 +13,8 @@
 #include "native_world.h"
 #include "navigation_policy.h"
 #include "place_discovery.h"
-#include "radar.h"
-#include "radar_ui.h"
+#include "collision_world.h"
+#include "play_screen.h"
 #include "room_graph.h"
 #include "screen_reader.h"
 #include "service_keys.h"
@@ -56,7 +56,7 @@ constexpr uint64_t ForgetConfirmMs = 3000;
 uint64_t g_forgetAskedAt = 0;
 int g_forgetLevel = 0;
 // Distances are spoken by the same rule as the entity scan and the exit review.
-const EntityRadar::Settings g_scan;
+const EntityModel::Settings g_scan;
 uint64_t g_nextPoll = 0, g_nextSave = 0;
 uint32_t g_loggedLevel = 0;
 std::string_view g_worldStage;
@@ -80,7 +80,7 @@ void OnSession(const D2RL::PluginContext* context, const GameSession::Event& eve
 	}
 }
 bool Playing() {
-	return RadarUi::InPlay();
+	return PlayScreen::InPlay();
 }
 std::string LevelName(uint32_t level, const Strings::Table& strings) {
 	auto name = NativeEntities::LevelName(level);
@@ -101,7 +101,7 @@ void CheckBounds(const D2RL::PluginContext* context, const NativeLevelExits::Lay
 void Overview(const D2RL::PluginContext* context, const Lifecycle& state) {
 	Tutorial::Post(Tutorial::Signal::Terrain);
 	const auto& strings = Strings::Current();
-	Radar::World world;
+	CollisionWorld::World world;
 	NativeLevelExits::Layout native;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)
 		|| !NativeEntities::ReadLayout(state.player, true, native)) {
@@ -201,7 +201,7 @@ void LogWorld(const D2RL::PluginContext* context, const Lifecycle& state, const 
 // One poll: every room the game keeps streamed has been seen, the one under
 // the player stood in.
 void Track(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
-	Radar::World world;
+	CollisionWorld::World world;
 	NativeWorld::Diagnostics read;
 	const bool readable = NativeWorld::Read(state.player, state.session, state.level, world, &read);
 	LogWorld(context, state, read);

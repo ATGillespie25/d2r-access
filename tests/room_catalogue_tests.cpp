@@ -63,18 +63,18 @@ int main() {
 	Check(entities.size() == 2, "one catalogue entity per room");
 	Check(entities[0].name == "area 1", "an explored room is named by its number");
 	Check(entities[1].name == "unexplored area 2", "a room never entered says so, and still says where it is");
-	Check(entities[0].category == EntityRadar::Category::Room && entities[0].kind == EntityRadar::Kind::Room, "rooms are their own kind and category");
+	Check(entities[0].category == EntityModel::Category::Room && entities[0].kind == EntityModel::Kind::Room, "rooms are their own kind and category");
 	Check(entities[0].placeId == Level[0].id && entities[0].placeId != entities[1].placeId, "identity is the room's rectangle, so it survives a rebuilt list");
 	Check(entities[0].position.x == 19.5, "the entity sits at the room centre for bearing and ordering");
-	Check(!EntityRadar::SameTarget(entities[0], entities[1]), "two rooms are never the same target");
+	Check(!EntityModel::SameTarget(entities[0], entities[1]), "two rooms are never the same target");
 
 	// A monster and a room can share a numeric id without ever colliding.
-	EntityRadar::Entity monster;
+	EntityModel::Entity monster;
 	monster.id = entities[0].id;
-	monster.kind = EntityRadar::Kind::Enemy;
-	Check(!EntityRadar::SameTarget(entities[0], monster), "a room lock cannot follow a unit that happens to share its number");
+	monster.kind = EntityModel::Kind::Enemy;
+	Check(!EntityModel::SameTarget(entities[0], monster), "a room lock cannot follow a unit that happens to share its number");
 
-	Check(entities[1].category == EntityRadar::Category::UnexploredRoom, "a room never entered has its own category");
+	Check(entities[1].category == EntityModel::Category::UnexploredRoom, "a room never entered has its own category");
 
 	// Exploration lists the rooms stood in and the unexplored ones at the edge of known ground.
 	const std::vector<NativeRooms::Room> Row{Room(0, 0), Room(8, 0), Room(16, 0), Room(24, 0)};
@@ -90,7 +90,7 @@ int main() {
 	Check(listed.size() == 3 && listed[1].number == 2 && listed[2].number == 4,
 		"a room the automap drew is known ground: its neighbours are the edge, it is not unexplored");
 	const auto edge = RoomCatalogue::Entities(listed, "area %d", "unexplored area %d");
-	Check(edge[0].category == EntityRadar::Category::Room && edge[2].category == EntityRadar::Category::UnexploredRoom
+	Check(edge[0].category == EntityModel::Category::Room && edge[2].category == EntityModel::Category::UnexploredRoom
 		&& edge[2].name == "unexplored area 4", "the edge rooms keep their level-wide numbers");
 	// Only a shared edge leads into a room, and not one the collision shows walled off.
 	RoomCatalogue::Registry corner;
@@ -100,7 +100,7 @@ int main() {
 	Navigation::Grid walled;
 	walled.width = 80, walled.height = 40;
 	walled.cells.resize(80 * 40);
-	for (int y = 0; y < 40; ++y) walled.cells[static_cast<size_t>(y) * 80 + 39].body = Radar::State::Blocked;
+	for (int y = 0; y < 40; ++y) walled.cells[static_cast<size_t>(y) * 80 + 39].body = CollisionWorld::State::Blocked;
 	RoomCatalogue::Registry pair;
 	pair.Observe(11, Seed, Level, {5, 5});
 	Check(RoomCatalogue::Exploration(pair.Entries(), {}, {}, &walled).size() == 1, "a neighbour behind a known wall is not the edge");

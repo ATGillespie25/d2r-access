@@ -1,5 +1,5 @@
 #pragma once
-#include "radar.h"
+#include "collision_world.h"
 #include <string>
 
 namespace D2RAccess::Navigation {
@@ -17,7 +17,7 @@ enum DirectionBits : uint8_t {
 	MinusXMinusY = 16, PlusXMinusY = 32, MinusXPlusY = 64, PlusXPlusY = 128
 };
 struct Cell {
-	Radar::State body = Radar::State::Unknown;
+	CollisionWorld::State body = CollisionWorld::State::Unknown;
 	uint16_t flags = 0; // original centre-cell flags, not a semantic object ID
 	uint16_t blocker = 0; // flags of the cell that blocks the body here (the centre when clear)
 	int room = -1; // streamed room index, see LabelRooms
@@ -42,8 +42,8 @@ struct Grid {
 // The terrain layer ignores the units standing on the floor.
 // `clearance` false leaves Cell::clearance at zero: nothing in the mod reads
 // it off a full-radius grid, and it is a pass over every cell of the window.
-Grid Build(const Radar::World& world, int radius, Radar::Layer layer = Radar::Layer::Movement, bool clearance = true);
+Grid Build(const CollisionWorld::World& world, int radius, CollisionWorld::Layer layer = CollisionWorld::Layer::Movement, bool clearance = true);
 // Stamps each cell with the index of the room covering it in `rooms`, which
 // may be the physical world behind a structural (single-room) snapshot.
-void LabelRooms(Grid& grid, const Radar::World& rooms);
+void LabelRooms(Grid& grid, const CollisionWorld::World& rooms);
 }

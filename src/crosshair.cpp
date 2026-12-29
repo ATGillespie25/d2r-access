@@ -7,15 +7,15 @@ namespace {
 constexpr uint32_t MonsterUnit = 1; // the game's unit type, as NativeHover::Target holds it
 }
 
-std::optional<Lock> Tracker::Update(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+std::optional<Lock> Tracker::Update(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities,
 	std::optional<Aim> aim, uint64_t nowMs, const Settings& settings) {
-	const EntityRadar::Entity* target = nullptr;
+	const EntityModel::Entity* target = nullptr;
 	if (aim && aim->type == MonsterUnit) {
-		const auto found = std::find_if(entities.begin(), entities.end(), [&](const EntityRadar::Entity& entity) {
-			return entity.kind == EntityRadar::Kind::Enemy && entity.id == aim->id;
+		const auto found = std::find_if(entities.begin(), entities.end(), [&](const EntityModel::Entity& entity) {
+			return entity.kind == EntityModel::Kind::Enemy && entity.id == aim->id;
 		});
 		// The game aims through walls; like every automatic cue, this one keeps to what is in sight (docs/target-sight.md).
-		if (found != entities.end() && EntityRadar::LineOfSight(world, world.player, found->position)) target = &*found;
+		if (found != entities.end() && EntityModel::LineOfSight(world, world.player, found->position)) target = &*found;
 	}
 	std::erase_if(heard_, [&](const Heard& heard) { return nowMs - heard.ms >= settings.repeatMs; });
 	if (!target) return std::nullopt;

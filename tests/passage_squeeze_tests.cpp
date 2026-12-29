@@ -12,7 +12,7 @@ constexpr int Size = 40;
 constexpr uint16_t PlayerPath = 0x1C09, Wall = 1, Monster = 0x100, NoPath = 0x1000;
 
 void Touching() {
-	Radar::World world;
+	CollisionWorld::World world;
 	world.player = {10, 10};
 	world.subtileFraction = {0.5, 0.5};
 	world.walkingMask = PlayerPath;
@@ -50,7 +50,7 @@ void Touching() {
 // The Arcane Sanctuary's stairs run along a world diagonal, three cells wide in each row (a
 // tester, 2026-10-23: stuck on them with wall sliding refused).
 void Squeezed() {
-	Radar::World world;
+	CollisionWorld::World world;
 	world.player = {20, 20};
 	world.subtileFraction = {0.5, 0.5};
 	world.walkingMask = PlayerPath;

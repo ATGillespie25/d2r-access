@@ -5,8 +5,8 @@
 #include "kill_notice.h"
 #include "native_entities.h"
 #include "native_status.h"
-#include "radar_config.h"
-#include "radar_ui.h"
+#include "mod_config.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
 #include "speech_strings.h"
@@ -43,11 +43,11 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 
 // Nothing when the units cannot be read, so a failed read never drops a baseline.
 std::optional<std::vector<BossLife::Reading>> Read(const Play::Lifecycle& state) {
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	if (!NativeEntities::Read(state.player, state.session, entities)) return std::nullopt;
 	std::vector<BossLife::Reading> readings;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Enemy || !entity.enemy.boss) continue;
+		if (entity.kind != EntityModel::Kind::Enemy || !entity.enemy.boss) continue;
 		if (const auto life = NativeStatus::MonsterLife(entity.id)) readings.push_back({entity.id, entity.name, *life});
 	}
 	// The living units no longer list a boss that has just died; its own unit says so.
@@ -78,7 +78,7 @@ bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_context = context;
 	if (!GameSession::Available()) { Unregister(); return false; }
-	g_enabled = RadarConfig::ReadBossLife(context).enabled.value_or(true);
+	g_enabled = ModConfig::ReadBossLife(context).enabled.value_or(true);
 	(void)context->RegisterConsoleCommand("access-boss-life", Console, "Boss life announcements: status.");
 	AsyncLog::InfoF(context, "[boss-life] registered enabled=%u", g_enabled);
 	return true;
@@ -91,7 +91,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const auto state = GameSession::Now();
 	if (state.Turns() != g_turns) { g_turns = state.Turns(); g_tracker.Reset(); g_deaths.Reset(); }
 	// A paused game deals no damage; menus keep the last baseline, so nothing repeats on return.
-	if (!g_enabled || !state.ready || !RadarUi::InPlay()) return;
+	if (!g_enabled || !state.ready || !PlayScreen::InPlay()) return;
 	const uint64_t now = GetTickCount64();
 	if (now - g_lastPoll < PollMs) return;
 	g_lastPoll = now;

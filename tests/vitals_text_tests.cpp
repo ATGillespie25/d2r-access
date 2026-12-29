@@ -1,5 +1,5 @@
 #include "vitals_text.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "test_support.h"
 
 #include <string>
@@ -34,15 +34,15 @@ void Asked() {
 }
 
 void Companions() {
-	EntityRadar::SetYards(true);
-	const Radar::Position below{0, 30}; // world Y increasing is the down arrow's way
+	EntityModel::SetYards(true);
+	const CollisionWorld::Position below{0, 30}; // world Y increasing is the down arrow's way
 	Check(VitalsText::Say({.name = "Raine", .offset = below, .life = 40}, English) == "Raine, down, 20. Life 40", "name, direction, number, then life");
 	Check(VitalsText::Say({.name = "Raine", .area = "Lut Gholein", .life = 40}, English) == "Raine, in Lut Gholein. Life 40", "in another area, its name");
 	Check(VitalsText::Say({.name = "Raine", .offset = below, .life = 0}, English) == Named(English.targetDead, "Raine") + ", down, 20",
 		"a dead friend is said to be dead before where they lie");
 	Check(VitalsText::Say({.name = "Mercenary", .life = 62, .level = "Level 12"}, English) == "Mercenary. Life 62. Level 12", "nobody placed is given no place");
 	Check(VitalsText::Say({.name = "Oak Sage"}, English) == "Oak Sage", "nothing known but the name");
-	Check(VitalsText::Say({.name = "Oak Sage", .offset = Radar::Position{}, .life = 35}, English) == "Oak Sage, here. Life 35", "underfoot has no direction");
+	Check(VitalsText::Say({.name = "Oak Sage", .offset = CollisionWorld::Position{}, .life = 35}, English) == "Oak Sage, here. Life 35", "underfoot has no direction");
 }
 }
 

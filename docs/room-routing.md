@@ -7,8 +7,8 @@ from, and what is still unmeasured.
 
 A walk and the spoken route plan alike:
 
-1. **The loaded floor.** When it reaches the target (`BeaconNavigation::Prepare`), a walk follows the route
-   `Beacon::FindRoute` proves on it.
+1. **The loaded floor.** When it reaches the target (`RouteStart::Prepare`), a walk follows the route
+   `RouteFinder::FindRoute` proves on it.
 2. **The remembered map.** Otherwise the way is planned over the level's floor as the game has shown it this game
    (`LevelRoute::Memory`, shared through `LevelMemory` and learnt from each look). It crosses ground seen open first,
    then ground not seen yet, never ground seen shut. A walk heads for the last cell of that way still on the loaded
@@ -21,11 +21,11 @@ A walk never passes a shut door, as the game will not walk through one. The spok
 there is one, else plans past them (`Plan::From(..., doors)`) and says "door" where one has to be opened. The planner's
 cost is in [keyboard play](keyboard-play.md#a-far-walk-the-remembered-map).
 
-`Beacon::FindRoute` (`src/beacon.cpp`, named for the beacon it was written for) reads the terrain layer unless told
+`RouteFinder::FindRoute` (`src/route_finder.cpp`) reads the terrain layer unless told
 otherwise, so a monster in a doorway bends no route, unless the walk names it as one that
 [stands there](exploration.md#who-stands-in-the-way). It fits the player's native footprint: patterns 1, 3 and 5 are a
 five-cell cross, 2 and 4 a 3x3 square, 0 a point. When the target cannot be reached it ends at the reachable cell nearest
-to it, and `Beacon::Reaches` says whether that is near enough. This table gives its settings; none of them is a game constant.
+to it, and `RouteFinder::Reaches` says whether that is near enough. This table gives its settings; none of them is a game constant.
 
 | Name | Value | Meaning |
 |---|---|---|
@@ -127,7 +127,7 @@ and the target moves to the crossing once it loads. Pinned by
 the game allocates collision (`Room1`) near the player and frees it again, so
 there is nothing further out to read. `Navigation::Build` therefore cannot see
 past ~150 subtiles however it is asked, every catalogued object beyond that
-has `steps == -1`, and `Beacon::FindRoute` falls back to the reachable cell
+has `steps == -1`, and `RouteFinder::FindRoute` falls back to the reachable cell
 nearest the target — a straight line with local avoidance. In a winding
 dungeon that heading can point confidently through a wall into the back of the
 right room.
@@ -255,14 +255,14 @@ a doorway cut the player's region off. The sub-goal then vanished and the
 beacon of the time released (`known-route-unavailable`) mid-combat. This happened twice in
 Dark Wood, 06:54:44 and 06:57:37.
 
-`BeaconNavigation::Prepare` gives the sub-goal as a `waypoint`. Only the
+`RouteStart::Prepare` gives the sub-goal as a `waypoint`. Only the
 route follows it; distance and arrival stay measured against the
 real target. It gives one only when the target is in a
 different room *and* the grid cannot already reach it. For an unexplored room
 the target is the room's centre, which may be rock; step 1 then leads to the
 room's doorway, and arrival is stepping inside.
 
-`Beacon::FindRoute` first searches a box sized by the straight-line distance.
+`RouteFinder::FindRoute` first searches a box sized by the straight-line distance.
 A winding route leaves that box, so when it finds no complete route it
 searches again in the widest box (`searchRadius`).
 

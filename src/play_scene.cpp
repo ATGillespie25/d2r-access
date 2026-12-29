@@ -20,9 +20,9 @@
 #include <utility>
 
 namespace D2RAccess::Play {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using NativeActions::Unit;
-using Radar::Position;
+using CollisionWorld::Position;
 
 namespace {
 // A walk's world: the immobile monsters and the refused cells shut (Shut), and
@@ -53,7 +53,7 @@ bool Look(const Lifecycle& state, Scene& scene, bool exits, bool wholeLevel, con
 		Obstruct(state, scene);
 		KnownGroundService::Limit(state, scene.world, *errand);
 	}
-	scene.grid = Navigation::Build(scene.world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+	scene.grid = Navigation::Build(scene.world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 	LevelMemory::NotePads(state, scene.entities);
 	// An area border is walked across where both levels' floor meets.
 	if (NativeLevelExits::Layout layout; exits && NativeEntities::ReadLayout(state.player, true, layout)) {
@@ -71,7 +71,7 @@ std::optional<Scene> Round(const Scene& scene, const Entity& enemy) {
 	if (shut.empty()) return std::nullopt;
 	std::optional<Scene> round = scene;
 	WalkObstacles::Stamp(round->world, shut);
-	round->grid = Navigation::Build(round->world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+	round->grid = Navigation::Build(round->world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 	return Steps(round->grid, enemy.position, Margin(enemy)) >= 0 ? std::move(round) : std::nullopt;
 }
 
@@ -81,7 +81,7 @@ CurrentTarget::Reading ReadingOf(const Lifecycle& state, const Scene& scene, con
 	reading.now = GetTickCount64();
 	reading.player = scene.world.player;
 	if (scene.read) reading.things = &scene.entities;
-	if (thing && thing->kind == EntityRadar::Kind::Item) reading.items = TargetService::Items(state.player, state.session, true);
+	if (thing && thing->kind == EntityModel::Kind::Item) reading.items = TargetService::Items(state.player, state.session, true);
 	reading.dead = scene.dead;
 	reading.decisive = decisive;
 	return reading;
@@ -107,7 +107,7 @@ bool SayAbsent(const CurrentTarget::Tracked& target) {
 }
 void SayLost(const CurrentTarget::Tracked& target, bool asked) {
 	const std::string name = NameOf(target.entity);
-	const bool lost = target.loss != CurrentTarget::Loss::None, enemy = lost && target.entity.kind == EntityRadar::Kind::Enemy;
+	const bool lost = target.loss != CurrentTarget::Loss::None, enemy = lost && target.entity.kind == EntityModel::Kind::Enemy;
 	const bool told = enemy && KillNotice::Told(target.entity.id);
 	if (enemy) KillNotice::Said(target.entity.id);
 	if (told && !asked) ScreenReader::Withhold(name, "outcome", "already named");
@@ -160,7 +160,7 @@ std::string Describe(const Entity& entity, Position offset, double distance, con
 	if (!detail.empty()) name += strings.listSeparator + detail;
 	return TargetReadout::Say(name, offset, distance, strings);
 }
-std::string Describe(const Radar::World& world, const Entity& entity, int steps) {
+std::string Describe(const CollisionWorld::World& world, const Entity& entity, int steps) {
 	return Describe(entity, {entity.position.x - world.player.x, entity.position.y - world.player.y},
 		steps >= 0 ? static_cast<double>(steps) : Distance(world.player, entity.position));
 }

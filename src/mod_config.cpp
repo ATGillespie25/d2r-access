@@ -1,4 +1,4 @@
-#include "radar_config.h"
+#include "mod_config.h"
 #include "async_log.h"
 
 #include <algorithm>
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <string>
 
-namespace D2RAccess::RadarConfig {
+namespace D2RAccess::ModConfig {
 namespace {
 std::string_view Trim(std::string_view text) {
 	constexpr std::string_view Whitespace = " \t\r\n";

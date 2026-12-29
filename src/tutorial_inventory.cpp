@@ -7,7 +7,7 @@
 #include "async_log.h"
 #include "native_ground_items.h"
 #include "panel_state.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 
 #include <D2RLPlugin/inventory.h>
 #include <D2RLPlugin/item.h>
@@ -87,7 +87,7 @@ void WatchKit(const Poll& poll) {
 	if (g_kit == Kit::Given) return;
 	using D2RL::Items::ItemContainer;
 	if (g_kit == Kit::Waiting) {
-		if (g_newItem || !RadarUi::InPlay()) return;
+		if (g_newItem || !PlayScreen::InPlay()) return;
 		const auto items = ReadHeld(poll.context);
 		if (!items) return;
 		for (const auto& item : *items) {
@@ -107,7 +107,7 @@ void WatchKit(const Poll& poll) {
 		if (worn) { g_toldWorn = true; MenuMessage(Render(Texts().kitWorn), InventoryShown); }
 		return;
 	}
-	if (g_kit != Kit::Open || !RadarUi::InPlay()) return;
+	if (g_kit != Kit::Open || !PlayScreen::InPlay()) return;
 	g_kit = Kit::Given;
 	TutorialRecords::Give(Who().key, InventorySuffix);
 	Message(Render(Texts().kitDone), AfterStepMs);

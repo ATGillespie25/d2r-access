@@ -8,7 +8,7 @@
 
 // On whose order the character walks, and what stops it.
 using namespace D2RAccess;
-using Radar::Position;
+using CollisionWorld::Position;
 using WalkOrders::By;
 
 namespace {
@@ -24,11 +24,11 @@ namespace D2RAccess::BodyState {
 const Reading& Now() { static const Reading standing{}; return standing; }
 }
 namespace D2RAccess::NativeEntities {
-bool Read(uint32_t, uint64_t, std::vector<EntityRadar::Entity>&, const Reach&) { return false; }
+bool Read(uint32_t, uint64_t, std::vector<EntityModel::Entity>&, const Reach&) { return false; }
 bool ReadRosterCorpses(uint32_t, std::vector<CorpseMemory::Owner>&) { return false; }
 }
 namespace D2RAccess::NativeWorld {
-bool Read(uint32_t, uint64_t, int, Radar::World&, Diagnostics*) { return false; }
+bool Read(uint32_t, uint64_t, int, CollisionWorld::World&, Diagnostics*) { return false; }
 bool ClearCell(int, int, uint16_t) noexcept { return false; }
 }
 

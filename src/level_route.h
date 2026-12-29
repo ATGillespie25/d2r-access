@@ -3,7 +3,7 @@
 #include "native_rooms.h"
 #include "navigation_grid.h"
 #include "pad_links.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 #include <optional>
@@ -26,7 +26,7 @@
 // stays seen, so a look can only rule ways out, and a walk cannot go back and
 // forth between two of them. Pure logic, unit-tested without the game.
 namespace D2RAccess::LevelRoute {
-using Radar::Position;
+using CollisionWorld::Position;
 
 // Door: a shut door, and nothing else in the cell that stops a walk. No way is
 // planned through one, since the game will not walk through it; but a door can
@@ -68,9 +68,9 @@ public:
 	// False, and nothing kept, when the rooms are none or too many cells.
 	bool Begin(uint64_t session, int level, const std::vector<NativeRooms::Room>& rooms);
 	// Copies in the rooms the game has loaded now. True when a cell changed. A world with ground
-	// masked out of it (Radar::World::view) teaches nothing: what was hidden from the player would be
+	// masked out of it (CollisionWorld::World::view) teaches nothing: what was hidden from the player would be
 	// learnt as shut, and stay so.
-	bool Learn(const Radar::World& world);
+	bool Learn(const CollisionWorld::World& world);
 	// A shut door whose cells the game marks OBJECT alone, not DOOR (the Jail's: a tester's
 	// log, 2026-10-22): a cell shut by OBJECT alone within `reach` of `at` is learnt as the
 	// door's from now on. Kept for the map; true when the door is new to it.
@@ -93,7 +93,7 @@ public:
 	// when together they are too many cells.
 	bool Join(const Memory& a, const Memory& b, bool unseenA, bool unseenB);
 	// Ground of this level loaded while the player stands in `world`'s, a neighbour of the same act.
-	bool LearnBeside(const Radar::World& world);
+	bool LearnBeside(const CollisionWorld::World& world);
 	Ground At(int x, int y) const;
 	const std::vector<Ground>& Cells() const { return cells_; } // Width() to a row, from X(), Y()
 	uint64_t Session() const { return session_; }
@@ -106,7 +106,7 @@ public:
 private:
 	struct NotedDoor { int x = 0, y = 0, reach = 0; };
 	bool NearDoor(int x, int y) const;
-	bool LearnRooms(const Radar::World& world, bool own);
+	bool LearnRooms(const CollisionWorld::World& world, bool own);
 	uint64_t session_ = 0, revision_ = 0;
 	int level_ = 0, x_ = 0, y_ = 0, width_ = 0, height_ = 0;
 	std::vector<Ground> cells_;

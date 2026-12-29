@@ -4,7 +4,7 @@
 #include "native_pointer.h"
 #include "native_ui.h"
 #include "native_widgets.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "skill_navigation.h"
 #include "test_support.h"
 #include "async_log.h"
@@ -91,7 +91,7 @@ namespace D2RAccess::NativeMemory {
 ReadScope::ReadScope() noexcept = default;
 ReadScope::~ReadScope() = default;
 }
-namespace D2RAccess::RadarConfig {
+namespace D2RAccess::ModConfig {
 std::optional<bool> ReadEnabled(const D2RL::PluginContext*, std::string_view) { return true; }
 }
 namespace D2RAccess::SkillNavigation { void Reset() { ++skillResets; } }

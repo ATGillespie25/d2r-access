@@ -1,11 +1,11 @@
 #pragma once
-#include "radar.h"
+#include "collision_world.h"
 #include <array>
 #include <string_view>
 
 // Exact Ctrl+T capture, 2026-09-15 21:06:53 at (4472,4622). Only terrain
 // classification was logged; original collision bits are unavailable.
-inline D2RAccess::Radar::World RecordedCampGrid() {
+inline D2RAccess::CollisionWorld::World RecordedCampGrid() {
 	constexpr std::array<std::string_view,25> rows{
 		"...........##############", "............#############", "............#############",
 		"...............##########", "...............##########", "............#############",
@@ -16,7 +16,7 @@ inline D2RAccess::Radar::World RecordedCampGrid() {
 		"####.....................", "......#..................", ".........................",
 		".........................", ".........................", ".........................",
 		"........................."};
-	D2RAccess::Radar::World world;
+	D2RAccess::CollisionWorld::World world;
 	world.player = {4472,4622}; world.session = world.level = 1;
 	world.bodyPattern = 1; world.walkingMask = 0x1C09; // recorded native pattern and mask
 	world.rooms = {{4460,4610,25,25,std::vector<uint16_t>(625)}};

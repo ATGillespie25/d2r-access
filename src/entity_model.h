@@ -1,7 +1,7 @@
 #pragma once
 
 #include "generated/door_sounds.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "speech_strings.h"
 
 #include <algorithm>
@@ -14,7 +14,7 @@
 // line-of-sight and spoken-distance helpers used by the level catalogue, NPC
 // proximity, target sight and routes. Pure logic over the collision World
 // the terrain reader copies, so it is unit-tested without the game.
-namespace D2RAccess::EntityRadar {
+namespace D2RAccess::EntityModel {
 // Exit: anything that takes the player to another area (level exits, portals, waypoints).
 // Corpse is a dead player unit, separate from Object even when numeric IDs overlap.
 // Room is not a game unit: a fixed place in the level's rooms, such as a
@@ -52,7 +52,7 @@ struct EnemyTraits {
 struct Entity {
 	uint32_t id = 0;
 	Kind kind = Kind::Item;
-	Radar::Position position; // collision subtiles, same frame as World::player
+	CollisionWorld::Position position; // collision subtiles, same frame as World::player
 	std::string name; // already localized by the game's own string tables
 	// A fixed place -- stairs, level passage, waypoint, stash -- identified by
 	// where it is (NativeLevelExits::Identity), independent of the loaded unit
@@ -98,7 +98,7 @@ struct Entity {
 	bool immobile = false; // a monster that never moves (Generated::ImmobileMonster): the auto-walk's wall
 	bool questBoss = false; // a kill quest's boss listed from the level's presets (docs/quest-bosses.md)
 	bool filtered = false; // an item the audible loot filter keeps quiet, as it stood when read
-	Radar::Position halfSize{}; // a room's, from `position`, its middle: how far it is, is to its near edge
+	CollisionWorld::Position halfSize{}; // a room's, from `position`, its middle: how far it is, is to its near edge
 };
 // A party roster entry's town portal unit ids (EntityLayout::RosterPortal / RosterRemotePortal).
 struct RosterPortals { std::string owner; uint32_t local = 0, remote = 0; };
@@ -159,9 +159,9 @@ struct Settings {
 // Terrain-layer point ray between cell centres. The origin and destination
 // cells are excluded: the destination may carry the entity's own collision.
 // Unknown cells never block; only positive wall evidence hides an entity.
-bool LineOfSight(const Radar::World& world, Radar::Position from, Radar::Position to);
+bool LineOfSight(const CollisionWorld::World& world, CollisionWorld::Position from, CollisionWorld::Position to);
 // An object's own OBJECT bits within its footprint do not hide it; other barriers still do.
-bool LineOfSight(const Radar::World& world, Radar::Position from, const Entity& target);
+bool LineOfSight(const CollisionWorld::World& world, CollisionWorld::Position from, const Entity& target);
 // "8 units" / "1 unit" / "here" for a distance in subtiles; shared
 // with every feature that speaks an entity distance.
 std::string DistancePhrase(double distance, const Settings& settings, const Strings::Table& strings);

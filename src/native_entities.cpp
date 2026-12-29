@@ -66,7 +66,7 @@ std::optional<uint32_t> FilledSockets(uintptr_t unit) {
 		|| !Peek(inventory + InventoryItemCount, count) || count > MaxSockets) return std::nullopt;
 	return count;
 }
-bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, uint64_t session, std::vector<EntityRadar::Entity>& output,
+bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, uint64_t session, std::vector<EntityModel::Entity>& output,
 	const Reach& reach, const People& people) {
 	const NativeMemory::ReadScope scope;
 	output.clear();
@@ -116,7 +116,7 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 				&& std::find(rooms.begin(), rooms.end(), next[n]) == rooms.end()) rooms.push_back(next[n]);
 	}
 	std::unordered_set<uintptr_t> visited;
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	const auto pierce = PlayerPierce(player);
 	std::vector<TownNpcs::Live> liveNpcs;
 	std::vector<QuestBosses::Live> liveBosses;
@@ -143,9 +143,9 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 			uint32_t unitType = 0;
 			if (!Peek(unit + UnitType, unitType)) { if (past) break; return false; }
 			if (uint32_t unitId = 0; unitType == GroundItemLayout::PlayerType && Peek(unit + UnitId, unitId)) loadedPlayers.push_back(unitId);
-			EntityRadar::Entity entity;
+			EntityModel::Entity entity;
 			if (unitType == MonsterType) { if (const auto deadId = DeadMonster(unit)) NoteDead(*deadId, dead); NoteQuestBoss(unit, candidateRoom, session, liveBosses); }
-			if (Radar::Position at; readCorpses && !past && unitType == MonsterType
+			if (CollisionWorld::Position at; readCorpses && !past && unitType == MonsterType
 				&& UsableCorpse(unit, tablesAddress, tables) && DynamicPosition(unit, candidateRoom, at))
 				if (uint32_t corpseId = 0; Peek(unit + UnitId, corpseId)) {
 					usable.corpses.push_back(at);
@@ -156,7 +156,7 @@ bool ReadPlayer(uintptr_t player, uintptr_t tablesAddress, uint32_t playerId, ui
 				|| (unitType == MonsterType && ReadMonster(unit, candidateRoom, tables, pierce, pets, entity))
 				|| (unitType == ObjectType && ReadObject(unit, candidateRoom, tables, session, entity))
 				|| (unitType == WarpType && ReadWarp(unit, candidateRoom, tables, entity))) {
-				if (unitType == MonsterType && entity.kind == EntityRadar::Kind::Npc) {
+				if (unitType == MonsterType && entity.kind == EntityModel::Kind::Npc) {
 					uint32_t classId = 0;
 					if (Peek(unit + UnitClass, classId)) liveNpcs.push_back({entities.size(), classId});
 				}
@@ -200,7 +200,7 @@ std::optional<uint32_t> LastPlayerClass() {
 	return playerClass == NoClass ? std::nullopt : std::optional<uint32_t>(playerClass);
 }
 
-bool Read(uint32_t playerId, uint64_t session, std::vector<EntityRadar::Entity>& output, const Reach& reach) {
+bool Read(uint32_t playerId, uint64_t session, std::vector<EntityModel::Entity>& output, const Reach& reach) {
 	uintptr_t player = 0, tables = 0;
 	if (!Verified().base || !NativeGroundItems::RuntimeRoots(player, tables)) { output.clear(); return false; }
 	uintptr_t roster = 0;

@@ -137,11 +137,11 @@ Summary Describe(const Layout& layout, Position player) {
 }
 
 std::string Speak(const Summary& summary, const std::string& levelName,
-	const EntityRadar::Settings& scan, const Strings::Table& strings, std::vector<Landmark> landmarks) {
+	const EntityModel::Settings& scan, const Strings::Table& strings, std::vector<Landmark> landmarks) {
 	std::string directions;
 	for (size_t d = 0; d < SideCount; ++d) {
 		const Leg& leg = summary.legs[d];
-		const std::string distance = EntityRadar::DistancePhrase(leg.edge, scan, strings);
+		const std::string distance = EntityModel::DistancePhrase(leg.edge, scan, strings);
 		char reach[192]{};
 		if (leg.border.empty()) std::snprintf(reach, sizeof reach, strings.terrainEdge, distance.c_str());
 		else std::snprintf(reach, sizeof reach, strings.terrainBorder, leg.border.c_str(), distance.c_str());
@@ -150,7 +150,7 @@ std::string Speak(const Summary& summary, const std::string& levelName,
 		else if (leg.hasUnexplored && leg.unexplored >= NearStart) {
 			char text[96]{};
 			std::snprintf(text, sizeof text, strings.terrainUnexploredFrom,
-				EntityRadar::DistancePhrase(leg.unexplored, scan, strings).c_str());
+				EntityModel::DistancePhrase(leg.unexplored, scan, strings).c_str());
 			state = text;
 		} else if (leg.hasUnexplored) state = strings.terrainUnexplored;
 		if (!state.empty()) state.insert(0, strings.listSeparator);

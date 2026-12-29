@@ -17,7 +17,7 @@
 
 namespace D2RAccess::ActService {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 
 constexpr double UseRange = 20; // GUESS: how far to look for something to use, in walking steps
 
@@ -25,7 +25,7 @@ constexpr double UseRange = 20; // GUESS: how far to look for something to use, 
 void UseNearest(const Play::Lifecycle& state, const Play::Scene& scene) {
 	std::vector<Entity> things;
 	for (const auto& entity : scene.entities) {
-		using EntityRadar::Kind;
+		using EntityModel::Kind;
 		if (entity.unit == Entity::NoUnit) continue;
 		if (entity.kind == Kind::Npc || entity.kind == Kind::Object || entity.kind == Kind::Exit || entity.kind == Kind::Corpse)
 			things.push_back(entity);
@@ -36,7 +36,7 @@ void UseNearest(const Play::Lifecycle& state, const Play::Scene& scene) {
 	int fewest = 0;
 	for (const auto& thing : things) {
 		const int steps = Play::UseSteps(scene.grid, thing);
-		if (steps < 0 || steps > UseRange || (nearest && !EntityRadar::UseBefore(thing, steps, *nearest, fewest))) continue;
+		if (steps < 0 || steps > UseRange || (nearest && !EntityModel::UseBefore(thing, steps, *nearest, fewest))) continue;
 		if (!CombatTarget::OnScreen(scene.world.player, thing.position)) continue; // only what could be clicked
 		nearest = &thing;
 		fewest = steps;

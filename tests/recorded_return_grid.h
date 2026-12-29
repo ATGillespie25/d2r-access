@@ -1,12 +1,12 @@
 #pragma once
-#include "radar.h"
+#include "collision_world.h"
 #include <utility>
 
 // Exact raw collision snapshot from Blood Moor, 2026-09-16 12:03:41.987,
 // event 435716875. RLE is row-major; this is one static map, not a full
 // movement replay. Player presence was already removed by the native reader.
-inline D2RAccess::Radar::World RecordedReturnGrid() {
-	D2RAccess::Radar::World world;
+inline D2RAccess::CollisionWorld::World RecordedReturnGrid() {
+	D2RAccess::CollisionWorld::World world;
 	world.player={4784,4582}; world.session=2; world.level=2;
 	world.bodyPattern=1; world.walkingMask=0x1C09;
 	struct Run { uint16_t flags; unsigned count; };
@@ -123,7 +123,7 @@ inline D2RAccess::Radar::World RecordedReturnGrid() {
 		{0x0000,5},{0x0010,8},{0x0011,4},{0x0010,3},{0x0000,28},
 		{0x0001,5},
 	};
-	D2RAccess::Radar::RoomGrid room{4741,4539,87,87,{}};
+	D2RAccess::CollisionWorld::RoomGrid room{4741,4539,87,87,{}};
 	for (auto [flags,count]:Runs) room.cells.insert(room.cells.end(),count,flags);
 	world.rooms.push_back(std::move(room)); return world;
 }

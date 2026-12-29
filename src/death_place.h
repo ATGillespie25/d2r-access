@@ -1,7 +1,7 @@
 #pragma once
 
-#include "entity_radar.h"
-#include "radar.h"
+#include "entity_model.h"
+#include "collision_world.h"
 #include "speech_strings.h"
 
 #include <cstdint>
@@ -23,7 +23,7 @@ inline constexpr double SameSpot = 5;
 struct Record {
 	uint32_t seed = 0; // NativeDrlg::MapSeed: one map, whatever its level
 	int level = 0;
-	Radar::Position position;
+	CollisionWorld::Position position;
 	bool operator==(const Record& other) const {
 		return seed == other.seed && level == other.level && position.x == other.position.x && position.y == other.position.y;
 	}
@@ -57,10 +57,10 @@ private:
 };
 
 // Each level's known ways out: exits with their destination level, and waypoints.
-using KnownPlaces = std::map<int, std::vector<EntityRadar::Entity>>;
+using KnownPlaces = std::map<int, std::vector<EntityModel::Entity>>;
 
 struct Step {
-	EntityRadar::Entity landmark; // on the current level: an exit, or its waypoint
+	EntityModel::Entity landmark; // on the current level: an exit, or its waypoint
 	int next = 0;                 // the level it leads to; for a waypoint, the one to pick
 	bool waypoint = false;
 };
@@ -69,13 +69,13 @@ struct Step {
 // level changes over known exits, the nearest to `player` among equals. With
 // no such route, the current level's waypoint to the known waypoint nearest to
 // `target` by exits. Nothing when neither is known.
-std::optional<Step> NextStep(int current, int target, const KnownPlaces& known, Radar::Position player);
+std::optional<Step> NextStep(int current, int target, const KnownPlaces& known, CollisionWorld::Position player);
 
 // What the step is called. `target` is the level died on and `died` its name; `next` is the name of the level to pick
 // at a waypoint. A step straight into that level names it once: the exit's own name would only repeat it.
 std::string StepName(const Step& step, int target, const std::string& died, const std::string& next, const Strings::Table& strings);
 
 // The death place as a scanner landmark in the corpse category.
-EntityRadar::Entity Landmark(const Record& record, std::string name);
+EntityModel::Entity Landmark(const Record& record, std::string name);
 
 }

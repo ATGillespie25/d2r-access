@@ -1,9 +1,9 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "native_rooms.h"
 #include "navigation_grid.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "speech_strings.h"
 
 #include <cstdint>
@@ -14,7 +14,7 @@
 // A level-wide catalogue of what is on the map, with the WALKING distance to
 // each thing rather than its straight line.
 //
-// The directional scan (entity_radar.h) answers "what is to my left, within
+// The directional scan (entity_model.h) answers "what is to my left, within
 // fifteen subtiles, that I can see". That leaves the player stranded whenever
 // nothing is in range or everything in range is behind a wall: the scan is
 // silent and there is no way to learn where to go. This answers the other
@@ -32,14 +32,14 @@
 namespace D2RAccess::MapSurvey {
 
 // What is said when a category has nothing left in it, the jumps' own phrase where they have one.
-const char* NoneOf(EntityRadar::Category category, const Strings::Table& strings);
+const char* NoneOf(EntityModel::Category category, const Strings::Table& strings);
 
 // One catalogued object, placed relative to the player.
 struct Landmark {
-	EntityRadar::Entity entity;
+	EntityModel::Entity entity;
 	int                 steps        = -1; // -1 when no walkable route is known
 	double              straightLine = 0;  // subtiles; ordering fallback and reporting
-	Radar::Position     offset;           // from the player, for its spoken direction
+	CollisionWorld::Position     offset;           // from the player, for its spoken direction
 	bool                reachable    = false;
 	bool                alongWay     = false; // `steps` is said in either mode: the way through teleport pads
 	std::string         detail;               // said after the name, as where a teleport pad leads
@@ -53,7 +53,7 @@ struct Settings {
 	// further than the things standing on it: MEASURED 2026-09-28, Charsi and
 	// Gheed left the list from across the camp, their places still on the map,
 	// and came back when walked toward. Close by, a missing thing is gone.
-	double forgetWithin = EntityRadar::Settings{}.range;
+	double forgetWithin = EntityModel::Settings{}.range;
 };
 
 struct DroppedPortal { std::string owner; uint32_t id = 0, local = 0, remote = 0; };
@@ -66,16 +66,16 @@ class Registry {
 public:
 	// `visible` is what the world reports right now; `grid` says which cells
 	// the map currently knows, so absence can be told from ignorance.
-	void Observe(int level, const std::vector<EntityRadar::Entity>& visible,
+	void Observe(int level, const std::vector<EntityModel::Entity>& visible,
 		const Navigation::Grid& grid, const Settings& settings = {},
-		const std::vector<EntityRadar::Entity>* present = nullptr);
+		const std::vector<EntityModel::Entity>* present = nullptr);
 
 	// Enemies the game now holds dead, wherever they lay.
 	void ForgetEnemies(const std::vector<uint32_t>& dead);
 	// Drops each remembered portal not in `present` whose owner's roster ids name another
 	// portal; returns the dropped ones (docs/portals.md).
-	std::vector<DroppedPortal> DropStalePortals(const std::vector<EntityRadar::RosterPortals>& roster,
-		const std::vector<EntityRadar::Entity>& present);
+	std::vector<DroppedPortal> DropStalePortals(const std::vector<EntityModel::RosterPortals>& roster,
+		const std::vector<EntityModel::Entity>& present);
 	void Clear();
 	// A return visit retains fixed places; enemies are transient unless `keepEnemies`. Loot stays with `keepItems`.
 	void KeepLandmarks(bool keepItems = false, bool keepEnemies = false);
@@ -83,22 +83,22 @@ public:
 	void ForgetItems();
 
 	int                                     Level() const { return m_level; }
-	const std::vector<EntityRadar::Entity>& Entities() const { return m_entities; }
+	const std::vector<EntityModel::Entity>& Entities() const { return m_entities; }
 
 private:
 	struct Tracked {
-		EntityRadar::Entity entity;
+		EntityModel::Entity entity;
 		int                 misses = 0;
 	};
 	int                  m_level = 0;
 	std::vector<Tracked> m_tracked;
 	// Rebuilt with m_tracked so callers get a plain list.
-	std::vector<EntityRadar::Entity> m_entities;
+	std::vector<EntityModel::Entity> m_entities;
 };
 
 // Drops what stood near the player and is not in `present`, a read made just now. The registry waits out
 // a few misses first; what a key names as the target has to be there. Fixed places and people stay.
-void DropGone(std::vector<EntityRadar::Entity>& known, const std::vector<EntityRadar::Entity>& present,
+void DropGone(std::vector<EntityModel::Entity>& known, const std::vector<EntityModel::Entity>& present,
 	const Navigation::Grid& grid, const Settings& settings = {});
 
 // Session-scoped memory of everything discovered, one registry a level. Full
@@ -109,15 +109,15 @@ class Memory {
 public:
 	// `keepEnemiesOf` is a level whose enemies are kept on leaving it in exploration mode (0: none).
 	void Select(int level, bool exploration, bool rememberItems = true, int keepEnemiesOf = 0);
-	void Observe(int level, const std::vector<EntityRadar::Entity>& visible,
+	void Observe(int level, const std::vector<EntityModel::Entity>& visible,
 		const Navigation::Grid& grid, bool exploration, const Settings& settings = {},
-		const std::vector<EntityRadar::Entity>* present = nullptr, bool rememberItems = true, int keepEnemiesOf = 0);
-	const std::vector<EntityRadar::Entity>& Entities() const;
+		const std::vector<EntityModel::Entity>* present = nullptr, bool rememberItems = true, int keepEnemiesOf = 0);
+	const std::vector<EntityModel::Entity>& Entities() const;
 	// Enemies the game now holds dead, on every level kept.
 	void ForgetEnemies(const std::vector<uint32_t>& dead);
 	// Registry::DropStalePortals on the current level.
-	std::vector<DroppedPortal> DropStalePortals(const std::vector<EntityRadar::RosterPortals>& roster,
-		const std::vector<EntityRadar::Entity>& present);
+	std::vector<DroppedPortal> DropStalePortals(const std::vector<EntityModel::RosterPortals>& roster,
+		const std::vector<EntityModel::Entity>& present);
 	bool HasPortals() const;
 	void Clear();
 private:
@@ -129,19 +129,19 @@ private:
 // seen: once found, one is listed from anywhere in its town for the rest of the game.
 class TownNpcSightings {
 public:
-	void Found(int level, const std::vector<EntityRadar::Entity>& found);
+	void Found(int level, const std::vector<EntityModel::Entity>& found);
 	// Drops the sightings `townNpcs` lacks that are among `gone` (taken from town by the
 	// game), or whose last place the map sees within the scan's reach: nobody is there.
-	void Forget(int level, const std::vector<EntityRadar::Entity>& townNpcs, const std::vector<uint64_t>& gone,
+	void Forget(int level, const std::vector<EntityModel::Entity>& townNpcs, const std::vector<uint64_t>& gone,
 		const Navigation::Grid& grid, const Settings& settings = {});
 	// The seen NPCs of this level: the ones of `townNpcs` that were, and a stand-in at
 	// the last known place for each seen one `townNpcs` lacks (no preset, not loaded).
-	std::vector<EntityRadar::Entity> Seen(int level, const std::vector<EntityRadar::Entity>& townNpcs) const;
+	std::vector<EntityModel::Entity> Seen(int level, const std::vector<EntityModel::Entity>& townNpcs) const;
 	// What the scanner lists: all of `townNpcs` when `everywhere` (plus those remembered), else the seen ones.
-	std::vector<EntityRadar::Entity> Listed(int level, const std::vector<EntityRadar::Entity>& townNpcs, bool everywhere) const;
+	std::vector<EntityModel::Entity> Listed(int level, const std::vector<EntityModel::Entity>& townNpcs, bool everywhere) const;
 	void Clear() { m_seen.clear(); }
 private:
-	std::map<int, std::map<uint64_t, EntityRadar::Entity>> m_seen;
+	std::map<int, std::map<uint64_t, EntityModel::Entity>> m_seen;
 };
 
 // Distance and direction for everything known, nearest first: walking steps
@@ -149,47 +149,47 @@ private:
 // sort after reachable ones, by straight line.
 // Nearest first, by the distance each is spoken with.
 void Sort(std::vector<Landmark>& landmarks);
-std::vector<Landmark> Survey(const Radar::World& world, const Navigation::Grid& grid,
-	const std::vector<EntityRadar::Entity>& entities, bool fullAssistance = true);
+std::vector<Landmark> Survey(const CollisionWorld::World& world, const Navigation::Grid& grid,
+	const std::vector<EntityModel::Entity>& entities, bool fullAssistance = true);
 
 // What the scanner lists: map landmarks the registry remembers, chests and
 // every other container among them (the user, 2026-09-28), enemies and other
 // players read live because they move, and player corpses, which the corpse
 // memory keeps level-wide. Items on the ground are read on their own.
-struct Scene { std::vector<EntityRadar::Entity> landmarks, enemies, players, corpses, townNpcs, questBosses; };
-Scene Split(std::vector<EntityRadar::Entity> entities);
+struct Scene { std::vector<EntityModel::Entity> landmarks, enemies, players, corpses, townNpcs, questBosses; };
+Scene Split(std::vector<EntityModel::Entity> entities);
 
 // A landmark the level's layout puts in the same place in every game on the
 // same map: exits (stairs, level passages, area borders), waypoints and the
 // stash, each with a place identity. Shrines, chests, quest objects and
 // portals are left out: what they are, or whether they are there, changes
 // between games. These are kept with the map (TerrainService::RememberPlaces).
-bool Fixed(const EntityRadar::Entity& entity);
+bool Fixed(const EntityModel::Entity& entity);
 
 // New discoveries require the scan's ordinary range and an unobstructed view.
 // Fixed exits do not inherit the short scan's through-wall exception.
-std::vector<EntityRadar::Entity> Discoverable(const Radar::World& world,
-	const std::vector<EntityRadar::Entity>& entities,
-	double range = EntityRadar::Settings{}.range);
+std::vector<EntityModel::Entity> Discoverable(const CollisionWorld::World& world,
+	const std::vector<EntityModel::Entity>& entities,
+	double range = EntityModel::Settings{}.range);
 // Discoverable, plus anything standing in `charted` rooms (drawn on the automap).
-std::vector<EntityRadar::Entity> Charted(const Radar::World& world,
-	const std::vector<EntityRadar::Entity>& entities, const std::vector<NativeRooms::Room>& charted);
+std::vector<EntityModel::Entity> Charted(const CollisionWorld::World& world,
+	const std::vector<EntityModel::Entity>& entities, const std::vector<NativeRooms::Room>& charted);
 
 // The nearest `count` of one kind, in Survey order.
-std::vector<Landmark> OfKind(const std::vector<Landmark>& landmarks, EntityRadar::Kind kind, size_t count);
+std::vector<Landmark> OfKind(const std::vector<Landmark>& landmarks, EntityModel::Kind kind, size_t count);
 
 // Everything of one category, in Survey order (nearest on foot first).
-std::vector<Landmark> OfCategory(const std::vector<Landmark>& landmarks, EntityRadar::Category category);
+std::vector<Landmark> OfCategory(const std::vector<Landmark>& landmarks, EntityModel::Category category);
 // The same places, one per screen direction in turn, nearest first within each round: a player
 // picks a way to explore, not three neighbours one way (a tester, 2026-10-21). `landmarks` nearest first.
 std::vector<Landmark> SpreadByDirection(const std::vector<Landmark>& landmarks);
 
 // The categories actually present, in a fixed order that puts what a stranded
 // player most needs -- a way out, then a way onward -- before the scenery.
-std::vector<EntityRadar::Category> Categories(const std::vector<Landmark>& landmarks);
+std::vector<EntityModel::Category> Categories(const std::vector<Landmark>& landmarks);
 
 // Step from `category` to the next or previous one that has anything in it,
 // wrapping. Returns the first present category when `category` has none.
-EntityRadar::Category StepCategory(const std::vector<Landmark>& landmarks, EntityRadar::Category category, int delta);
+EntityModel::Category StepCategory(const std::vector<Landmark>& landmarks, EntityModel::Category category, int delta);
 
 }

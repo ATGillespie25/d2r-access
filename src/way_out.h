@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "play_lifecycle.h"
 
 #include <D2RLPlugin/api.h>
@@ -18,12 +18,12 @@ void Used(uint64_t now);
 // The one used is not being taken after all: another game, or ActWatch had an answer to it. Any thread.
 void Forget();
 // `target` is a way out, and must not be used yet.
-bool Busy(const Play::Lifecycle& state, const EntityRadar::Entity& target, uint64_t now);
+bool Busy(const Play::Lifecycle& state, const EntityModel::Entity& target, uint64_t now);
 
 // Has a use of `target` wait until it may be, and says so. Takes the place of one that waited before.
-void Keep(const Play::Lifecycle& state, const EntityRadar::Entity& target, uint64_t now);
+void Keep(const Play::Lifecycle& state, const EntityModel::Entity& target, uint64_t now);
 // The one that waited was dropped: a line for the log. `reason` is one of those of docs/speech-design.md, section 7.
 void Dropped(const char* reason);
 // Every update, out of play too. The way out waited for, when it is to be used now.
-std::optional<EntityRadar::Entity> Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now);
+std::optional<EntityModel::Entity> Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now);
 }

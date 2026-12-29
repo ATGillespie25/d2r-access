@@ -53,25 +53,25 @@ void QuestState() {
 }
 
 void Entries() {
-	const Radar::Position spawn{100, 200}, there{130, 210};
-	std::vector<EntityRadar::Entity> placed;
+	const CollisionWorld::Position spawn{100, 200}, there{130, 210};
+	std::vector<EntityModel::Entity> placed;
 	QuestBosses::Add({{Izual, spawn}}, {}, Flags({}), NoneDefeated, Name, placed);
 	Check(placed.size() == 1, "an open quest's boss is listed from its preset");
 	const auto& entry = placed.front();
-	Check(entry.kind == EntityRadar::Kind::Object && entry.category == EntityRadar::Category::Quest && entry.questBoss
+	Check(entry.kind == EntityModel::Kind::Object && entry.category == EntityModel::Category::Quest && entry.questBoss
 		&& entry.name == "Izual" && entry.position.x == spawn.x && entry.position.y == spawn.y, "in the Quest category, at its spawn");
-	Check(EntityRadar::QuestSource(entry), "with the quest loop while only the preset is known");
-	Check(entry.unit == EntityRadar::Entity::NoUnit, "never a unit to use");
+	Check(EntityModel::QuestSource(entry), "with the quest loop while only the preset is known");
+	Check(entry.unit == EntityModel::Entity::NoUnit, "never a unit to use");
 	Check(entry.placeId > (uint64_t{UINT16_MAX} << 16 | UINT16_MAX) + 1, "apart from every place identity");
 
-	std::vector<EntityRadar::Entity> loaded;
+	std::vector<EntityModel::Entity> loaded;
 	QuestBosses::Add({{Izual, spawn}}, {{Izual, there}}, Flags({}), NoneDefeated, Name, loaded);
 	Check(loaded.size() == 1 && loaded.front().position.x == there.x && loaded.front().position.y == there.y,
 		"its loaded unit leads the entry");
-	Check(!EntityRadar::QuestSource(loaded.front()), "silent then: the enemy cue sounds");
-	Check(EntityRadar::SameTarget(entry, loaded.front()), "the same target either way");
+	Check(!EntityModel::QuestSource(loaded.front()), "silent then: the enemy cue sounds");
+	Check(EntityModel::SameTarget(entry, loaded.front()), "the same target either way");
 
-	std::vector<EntityRadar::Entity> none;
+	std::vector<EntityModel::Entity> none;
 	QuestBosses::Add({{Izual, spawn}}, {}, Flags({{QuestBosses::IzualRow, Goal}}), NoneDefeated, Name, none);
 	Check(none.empty(), "not once the quest's goal is met");
 	QuestBosses::Add({{Izual, spawn}}, {}, Flags({}), [](size_t boss) { return boss == Izual; }, Name, none);
@@ -81,16 +81,16 @@ void Entries() {
 	QuestBosses::Add({{Izual, spawn}}, {}, [](int) { return std::optional<uint16_t>{}; }, NoneDefeated, Name, none);
 	Check(none.size() == 1, "unreadable flags list it");
 
-	std::vector<EntityRadar::Entity> two;
+	std::vector<EntityModel::Entity> two;
 	QuestBosses::Add({{Countess, spawn}, {Countess, there}, {Summoner, there}}, {}, Flags({}), NoneDefeated, Name, two);
 	Check(two.size() == 2 && two[0].placeId != two[1].placeId && two[0].id != two[1].id, "one entry per boss, each its own identity");
-	std::vector<EntityRadar::Entity> unplaced;
+	std::vector<EntityModel::Entity> unplaced;
 	QuestBosses::Add({}, {{Izual, there}}, Flags({}), NoneDefeated, Name, unplaced);
 	Check(unplaced.empty(), "a boss this level does not place is not listed");
 }
 
 void Perception() {
-	const Radar::Position spawn{100, 200}, there{130, 210};
+	const CollisionWorld::Position spawn{100, 200}, there{130, 210};
 	const std::vector<QuestBosses::Spawn> spawns{{Shenk, spawn}, {Izual, there}};
 	const auto unseen = [](size_t) { return false; };
 	Check(QuestBosses::Perceived(spawns, {}, unseen, false).empty(), "a boss never loaded is not listed from afar");

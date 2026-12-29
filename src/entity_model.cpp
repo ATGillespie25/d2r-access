@@ -1,27 +1,27 @@
-#include "entity_radar.h"
+#include "entity_model.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
 
-namespace D2RAccess::EntityRadar {
+namespace D2RAccess::EntityModel {
 namespace {
 int Cell(double coordinate) { return static_cast<int>(std::lround(coordinate)); }
 std::atomic<int> g_unitsPerStep{0};
 std::atomic<bool> g_yards{true};
-bool SightBlocked(const Radar::World& world, int x, int y, Radar::Position centre,
+bool SightBlocked(const CollisionWorld::World& world, int x, int y, CollisionWorld::Position centre,
 	const Entity::ObjectFootprint& footprint) {
 	uint16_t flags = 0;
-	const auto state = world.Cell(x, y, Radar::Layer::Terrain, &flags);
-	if (state != Radar::State::Blocked) return false;
+	const auto state = world.Cell(x, y, CollisionWorld::Layer::Terrain, &flags);
+	if (state != CollisionWorld::State::Blocked) return false;
 	const int64_t left = static_cast<int64_t>(Cell(centre.x)) - footprint.width / 2;
 	const int64_t top = static_cast<int64_t>(Cell(centre.y)) - footprint.height / 2;
 	if (static_cast<int64_t>(x) < left || static_cast<int64_t>(x) >= left + footprint.width
 		|| static_cast<int64_t>(y) < top || static_cast<int64_t>(y) >= top + footprint.height) return true;
-	return (Radar::TerrainCollisionFlags(flags) & ~Radar::Collision::Object & world.walkingMask) != 0;
+	return (CollisionWorld::TerrainCollisionFlags(flags) & ~CollisionWorld::Collision::Object & world.walkingMask) != 0;
 }
-bool TraceSight(const Radar::World& world, Radar::Position from, Radar::Position to,
+bool TraceSight(const CollisionWorld::World& world, CollisionWorld::Position from, CollisionWorld::Position to,
 	const Entity::ObjectFootprint& footprint) {
 	const double dx = to.x - from.x, dy = to.y - from.y;
 	const double length = std::hypot(dx, dy);
@@ -67,10 +67,10 @@ bool Recreated(const Entity& known, const Entity& loaded) {
 	return std::abs(known.position.x - loaded.position.x) <= within && std::abs(known.position.y - loaded.position.y) <= within;
 }
 
-bool LineOfSight(const Radar::World& world, Radar::Position from, Radar::Position to) {
+bool LineOfSight(const CollisionWorld::World& world, CollisionWorld::Position from, CollisionWorld::Position to) {
 	return TraceSight(world, from, to, {});
 }
-bool LineOfSight(const Radar::World& world, Radar::Position from, const Entity& target) {
+bool LineOfSight(const CollisionWorld::World& world, CollisionWorld::Position from, const Entity& target) {
 	return TraceSight(world, from, target.position, target.kind == Kind::Object ? target.footprint : Entity::ObjectFootprint{});
 }
 

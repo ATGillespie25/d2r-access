@@ -11,7 +11,7 @@
 #include "native_entities.h"
 #include "native_ground_items.h"
 #include "native_world.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "test_support.h"
 #include "zone_transitions.h"
@@ -25,16 +25,16 @@ D2RL::ConsoleCommandCallback console = nullptr;
 std::vector<std::string> speech;
 bool interrupted = false, supported = true, readable = true;
 int removed = 0, reads = 0;
-RadarUi::State ui = RadarUi::State::Playing;
+PlayScreen::State ui = PlayScreen::State::Playing;
 GroundItems::Snapshot snapshot{1, {}, {{.id = 9, .position = {1, 1}, .name = "Poción", .baseName = "Poción"}}};
 std::vector<GroundItems::Voice> voices;
-std::vector<EntityRadar::Entity> entities{{7, EntityRadar::Kind::Npc, {2, 2}, "Kashya"},
-	{20, EntityRadar::Kind::Exit, {3, 3}, "Portal", 0, false, EntityRadar::Category::Portal}};
+std::vector<EntityModel::Entity> entities{{7, EntityModel::Kind::Npc, {2, 2}, "Kashya"},
+	{20, EntityModel::Kind::Exit, {3, 3}, "Portal", 0, false, EntityModel::Category::Portal}};
 bool includeBoundaries = false;
-const std::vector<Radar::LevelExit> boundaries{{{4, 4}, 2}, {{80, 80}, 3}};
+const std::vector<CollisionWorld::LevelExit> boundaries{{{4, 4}, 2}, {{80, 80}, 3}};
 // A casket the predicate flagged, and a shrine it did not.
-const EntityRadar::Entity casket{30, EntityRadar::Kind::Object, {2, 3}, "Ataúd", 0, true};
-const EntityRadar::Entity shrine{31, EntityRadar::Kind::Object, {2, 4}, "Santuario", 0, false};
+const EntityModel::Entity casket{30, EntityModel::Kind::Object, {2, 3}, "Ataúd", 0, true};
+const EntityModel::Entity shrine{31, EntityModel::Kind::Object, {2, 4}, "Santuario", 0, false};
 size_t Portals() { size_t n = 0; for (const auto& v : voices) n += v.sound == GroundItems::Sound::Portal; return n; }
 size_t Zones() { size_t n = 0; for (const auto& v : voices) n += v.sound == GroundItems::Sound::ZoneTransition; return n; }
 size_t Chests() { size_t n = 0; for (const auto& v : voices) n += v.sound == GroundItems::Sound::Chest; return n; }
@@ -88,7 +88,7 @@ int PlayerGold() noexcept { return -1; }
 }
 namespace D2RAccess::NativeEntities {
 bool Initialize(const D2RL::PluginContext*) { return supported; }
-bool Read(uint32_t player, uint64_t session, std::vector<EntityRadar::Entity>& result, const Reach& reach) {
+bool Read(uint32_t player, uint64_t session, std::vector<EntityModel::Entity>& result, const Reach& reach) {
 	Check(!reach.distantExits, "proximity loops never request unloaded exit presets");
 	Check(!reach.wholeLevel, "proximity loops keep to the rooms around the player");
 	Check(!reach.levelBearings, "proximity loops do not use approximate area bearings");
@@ -109,7 +109,7 @@ bool CountContainerRows(size_t& rows, size_t& total) {
 }
 namespace D2RAccess::NativeWorld {
 bool Initialize(const D2RL::PluginContext*) { return true; }
-bool Read(uint32_t player, uint64_t session, int level, Radar::World& result, Diagnostics*) {
+bool Read(uint32_t player, uint64_t session, int level, CollisionWorld::World& result, Diagnostics*) {
 	Check(player == 42 && session == snapshot.session && level == 0,
 		"boundary reader uses active player and bootstraps the native level");
 	result.level = 1;
@@ -118,9 +118,9 @@ bool Read(uint32_t player, uint64_t session, int level, Radar::World& result, Di
 }
 }
 namespace D2RAccess::ZoneTransitions {
-std::vector<Radar::LevelExit> Find(const Radar::World& world, const NativeLevelExits::Layout& layout, double, const std::vector<Radar::LevelExit>&) {
+std::vector<CollisionWorld::LevelExit> Find(const CollisionWorld::World& world, const NativeLevelExits::Layout& layout, double, const std::vector<CollisionWorld::LevelExit>&) {
 	Check(world.level == static_cast<int>(layout.level), "boundary finder receives matching world and layout");
-	return includeBoundaries ? boundaries : std::vector<Radar::LevelExit>{};
+	return includeBoundaries ? boundaries : std::vector<CollisionWorld::LevelExit>{};
 }
 }
 namespace D2RAccess::InventoryCursor { std::optional<uint32_t> HeldItemId(const D2RL::PluginContext*) { return 0; } }
@@ -134,10 +134,10 @@ bool Available() { return true; }
 void PlayStep(GroundItems::Sound) {}
 }
 namespace D2RAccess::LevelMemory {
-LevelRoute::Destination PadLeads(const Radar::World&, const EntityRadar::Entity&) { return LevelRoute::Destination::Unknown; }
+LevelRoute::Destination PadLeads(const CollisionWorld::World&, const EntityModel::Entity&) { return LevelRoute::Destination::Unknown; }
 }
-namespace D2RAccess::Doorways { std::vector<Rooms::Doorway> Find(const Radar::World&, const std::vector<EntityRadar::Entity>&) { return {}; } }
-namespace D2RAccess::RadarUi { bool InPlay() { return ui == State::Playing; } }
+namespace D2RAccess::Doorways { std::vector<Rooms::Doorway> Find(const CollisionWorld::World&, const std::vector<EntityModel::Entity>&) { return {}; } }
+namespace D2RAccess::PlayScreen { bool InPlay() { return ui == State::Playing; } }
 std::vector<std::string> openPanels;
 namespace D2RAccess::PanelState { const std::vector<std::string>& OpenPanels() { return openPanels; } }
 namespace D2RAccess::ScreenReader {
@@ -170,9 +170,9 @@ int main() {
 	Check(GroundItemService::OwnsWorldLabel("Poción"), "nearby world tooltip defers to the proximity announcement");
 	Check(!GroundItemService::OwnsWorldLabel("Charsi"), "NPC labels are not suppressed");
 	speech.clear(); Tick(); Check(speech.empty(), "continuous updates do not repeat the item");
-	EntityRadar::Entity tree{70, EntityRadar::Kind::Object, {3, 4}, "Árbol de Inifuss"};
+	EntityModel::Entity tree{70, EntityModel::Kind::Object, {3, 4}, "Árbol de Inifuss"};
 	tree.questObject = true;
-	EntityRadar::Entity questChest{71, EntityRadar::Kind::Object, {4, 4}, "Cofre", 0, true};
+	EntityModel::Entity questChest{71, EntityModel::Kind::Object, {4, 4}, "Cofre", 0, true};
 	questChest.questObject = true;
 	entities.push_back(tree); entities.push_back(questChest);
 	Command("sound-on"); speech.clear(); Tick();
@@ -183,10 +183,10 @@ int main() {
 	Command("quests-off"); Check(voices.empty(), "quest object switch silences both quest objects");
 	Command("quests-on"); Check(Quests() == 2, "enabling quest object sounds refreshes them without items, exits or containers");
 	Command("sound-on");
-	for (auto state : {RadarUi::State::Dialogue, RadarUi::State::Paused, RadarUi::State::Inactive, RadarUi::State::Unavailable}) {
+	for (auto state : {PlayScreen::State::Dialogue, PlayScreen::State::Paused, PlayScreen::State::Inactive, PlayScreen::State::Unavailable}) {
 		ui = state; Tick(); Check(voices.empty(), "quest sounds obey dialogue, pause, focus and unavailable UI gates");
 	}
-	ui = RadarUi::State::Playing; Tick(true);
+	ui = PlayScreen::State::Playing; Tick(true);
 	Check(Quests() == 2, "nonpausing menus retain quest sounds");
 	Event(K::LevelChanged); Check(voices.empty(), "level transition immediately silences quest audio");
 	entities.pop_back(); entities.pop_back(); Tick();
@@ -195,10 +195,10 @@ int main() {
 	entities.pop_back(); Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); Tick();
 	Check(Quests() == 0, "using a tree removes its sound on the native refresh");
 	Command("exits-on"); Command("chests-on"); speech.clear();
-	for (auto state : {RadarUi::State::Dialogue, RadarUi::State::Paused, RadarUi::State::Inactive, RadarUi::State::Unavailable}) {
+	for (auto state : {PlayScreen::State::Dialogue, PlayScreen::State::Paused, PlayScreen::State::Inactive, PlayScreen::State::Unavailable}) {
 		ui = state; Tick(); Check(voices.empty() && !GroundItemService::OwnsWorldLabel("Poción"), "dialogue, pause, lost focus and missing UI silence loot cues");
 	}
-	ui = RadarUi::State::Playing; Tick(); Check(voices.size() == 2 && speech.empty(), "resume restores audio without repeating stationary loot");
+	ui = PlayScreen::State::Playing; Tick(); Check(voices.size() == 2 && speech.empty(), "resume restores audio without repeating stationary loot");
 	snapshot.items[0].id = 10; Tick(true);
 	Check(voices.size() == 2 && speech.empty(), "nonpausing inventory retains cues but does not compete with menu speech");
 	Sleep(static_cast<DWORD>(GroundItems::SpeechGapMs)); Tick(); Check(speech.size() == 1, "closing nonpausing menu permits newly nearby speech");
@@ -231,15 +231,15 @@ int main() {
 	Check(Chests() == 0, "an opened container disappears from the unit read and its loop stops");
 	// Shut doors loop by the sound the game gives them, under their own switch;
 	// a dead body the player can loot uses the corpse loop, not the chest one.
-	EntityRadar::Entity gate{34, EntityRadar::Kind::Object, {3, 2}, "Puerta"};
+	EntityModel::Entity gate{34, EntityModel::Kind::Object, {3, 2}, "Puerta"};
 	gate.shutDoor = Generated::DoorSound::Metal;
-	EntityRadar::Entity rogue{35, EntityRadar::Kind::Object, {3, 4}, "Arpía muerta", 0, true};
+	EntityModel::Entity rogue{35, EntityModel::Kind::Object, {3, 4}, "Arpía muerta", 0, true};
 	rogue.corpse = true;
 	entities.push_back(gate); entities.push_back(rogue);
 	Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); speech.clear(); Tick();
 	Check(Count(GroundItems::Sound::MetalDoor) == 1 && Count(GroundItems::Sound::Corpse) == 1 && Chests() == 0 && speech.empty(),
 		"a shut iron gate loops the metal door sound and a dead rogue the corpse sound, neither spoken");
-	EntityRadar::Entity rack{36, EntityRadar::Kind::Object, {4, 3}, "Estante de armas", 0, true};
+	EntityModel::Entity rack{36, EntityModel::Kind::Object, {4, 3}, "Estante de armas", 0, true};
 	rack.weaponRack = true;
 	entities.push_back(rack);
 	Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); Tick();
@@ -249,7 +249,7 @@ int main() {
 	Command("chests-on");
 	entities.pop_back();
 	// The stash is a fixed place: it loops its own sound with the exits, under a switch of its own.
-	entities.push_back({37, EntityRadar::Kind::Object, {4, 4}, "Alijo", 703, false, EntityRadar::Category::Stash});
+	entities.push_back({37, EntityModel::Kind::Object, {4, 4}, "Alijo", 703, false, EntityModel::Category::Stash});
 	Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); speech.clear(); Tick();
 	Check(Count(GroundItems::Sound::Stash) == 1 && Chests() == 0 && speech.empty(), "the stash loops its own sound, unspoken");
 	const size_t beforeStash = voices.size();
@@ -283,7 +283,7 @@ int main() {
 	Check(Count(GroundItems::Sound::MetalDoor) == 0, "an opened door falls silent");
 	entities.pop_back(); entities.pop_back();
 	// An unread quest tome loops the scroll cue with the quest objects; reading it silences it.
-	EntityRadar::Entity tome{36, EntityRadar::Kind::Object, {3, 3}, "El tomo mohoso"};
+	EntityModel::Entity tome{36, EntityModel::Kind::Object, {3, 3}, "El tomo mohoso"};
 	tome.unreadTome = true;
 	entities.push_back(tome);
 	Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); speech.clear(); Tick();
@@ -294,14 +294,14 @@ int main() {
 	Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); Tick();
 	Check(Count(GroundItems::Sound::Scroll) == 0, "a read tome falls silent");
 	entities.pop_back();
-	entities.push_back({21, EntityRadar::Kind::Exit, {4, 3}, "Waypoint", 0, false, EntityRadar::Category::Waypoint});
-	entities.push_back({22, EntityRadar::Kind::Exit, {5, 4}, "Stairs", 701, false, EntityRadar::Category::Exit});
+	entities.push_back({21, EntityModel::Kind::Exit, {4, 3}, "Waypoint", 0, false, EntityModel::Category::Waypoint});
+	entities.push_back({22, EntityModel::Kind::Exit, {5, 4}, "Stairs", 701, false, EntityModel::Category::Exit});
 	includeBoundaries = true;
 	Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); Tick();
 	Check(voices.size() == 5 && Portals() == 3 && Zones() == 1,
 		"interactive dungeon stairs, portals and waypoints use portal audio; only the walkable crossing uses zone audio");
-	entities.push_back({26, EntityRadar::Kind::Exit, {4, 4}, "Blood Moor warp", 702,
-		false, EntityRadar::Category::Exit, 2});
+	entities.push_back({26, EntityModel::Kind::Exit, {4, 4}, "Blood Moor warp", 702,
+		false, EntityModel::Category::Exit, 2});
 	Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); Tick();
 	Check(voices.size() == 5 && Portals() == 4 && Zones() == 0,
 		"an interactive warp replaces the coincident synthetic boundary with one portal cue");
@@ -330,10 +330,10 @@ int main() {
 	for (const char* off : {"off", "sound-off", "exits-off", "chests-off", "doors-off", "quests-off", "stash-off"}) Command(off);
 	GroundItemService::SetDropSpeech(static_cast<int>(Drops::Level::Off)); GroundItemService::SetDoorwaySounds(false); GroundItemService::SetSecretDrafts(false);
 	GroundItemService::SetShrineSounds(false);
-	EntityRadar::Entity pad{40, EntityRadar::Kind::Object, {3, 3}, "Portal"};
+	EntityModel::Entity pad{40, EntityModel::Kind::Object, {3, 3}, "Portal"};
 	pad.padClass = 192;
-	EntityRadar::Entity blessing{41, EntityRadar::Kind::Object, {3, 4}, "Santuario"};
-	blessing.category = EntityRadar::Category::Shrine;
+	EntityModel::Entity blessing{41, EntityModel::Kind::Object, {3, 4}, "Santuario"};
+	blessing.category = EntityModel::Category::Shrine;
 	entities = {pad, blessing};
 	Sleep(static_cast<DWORD>(GroundItems::ExitRefreshMs)); Tick();
 	Check(voices.size() == 1 && Count(GroundItems::Sound::PadNew) == 1, "a teleport pad sounds with every other loop off");

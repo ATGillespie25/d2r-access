@@ -33,7 +33,7 @@ attack takes.
 ## Controls
 
 Ctrl+S `crosshair` (on by default);
-`radar.toml` `[entity_cues] crosshair = true`. `status` says it. The glossary plays it
+`d2r-access.toml` `[entity_cues] crosshair = true`. `status` says it. The glossary plays it
 after the melee reach ping, and the tutorial teaches it ([tutorial](tutorial.md#the-crosshair-2026-10-22)).
 
 ## Logs

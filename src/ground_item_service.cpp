@@ -9,14 +9,14 @@
 #include "native_ground_items.h"
 #include "native_world.h"
 #include "entity_cue_audio.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "inventory_cursor.h"
 #include "item_audio.h"
 #include "level_memory.h"
 #include "doorways.h"
 #include "panel_state.h"
-#include "radar_config.h"
-#include "radar_ui.h"
+#include "mod_config.h"
+#include "play_screen.h"
 #include "secret_doors.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
@@ -84,7 +84,7 @@ void RefreshLoaderLabels(const D2RL::PluginContext* context, uint64_t now) {
 	g_loaderConfigStamp = stamp;
 	std::ifstream in(file, std::ios::binary);
 	const std::string config{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-	const auto labels = RadarConfig::ParseLoaderLabels(config);
+	const auto labels = ModConfig::ParseLoaderLabels(config);
 	GroundItemText::SetLoaderLabels(labels);
 	AsyncLog::InfoF(context, "[items] loader labels: sockets=%d levels=%d", labels.sockets ? 1 : 0, labels.levels ? 1 : 0);
 }
@@ -116,13 +116,13 @@ bool StashOpen() {
 }
 // Level exits, portals, waypoints and the stash as loop-only landmarks for the item mixer.
 // The stash has its own switch; exits share one.
-std::vector<GroundItems::Item> Landmarks(const std::vector<EntityRadar::Entity>& entities, bool exits, bool stashes) {
+std::vector<GroundItems::Item> Landmarks(const std::vector<EntityModel::Entity>& entities, bool exits, bool stashes) {
 	std::vector<GroundItems::Item> result;
 	std::unordered_set<uint64_t> fixedExits;
 	std::unordered_set<uint32_t> unitExits;
 	for (const auto& entity : entities) {
-		const bool stash = entity.category == EntityRadar::Category::Stash;
-		if (stash ? !stashes : (entity.kind != EntityRadar::Kind::Exit || !exits)) continue;
+		const bool stash = entity.category == EntityModel::Category::Stash;
+		if (stash ? !stashes : (entity.kind != EntityModel::Kind::Exit || !exits)) continue;
 		if (entity.placeId) {
 			if (!fixedExits.insert(entity.placeId).second) continue;
 		} else if (!unitExits.insert(entity.id).second) continue;
@@ -131,19 +131,19 @@ std::vector<GroundItems::Item> Landmarks(const std::vector<EntityRadar::Entity>&
 		// Loaded exit units require interaction, including dungeon stairs.
 		// Walkable crossings come separately from ZoneTransitions::Find.
 		landmark.sound = stash ? GroundItems::Sound::Stash
-			: entity.category == EntityRadar::Category::Quest ? GroundItems::Sound::Quest : GroundItems::Sound::Portal;
+			: entity.category == EntityModel::Category::Quest ? GroundItems::Sound::Quest : GroundItems::Sound::Portal;
 		landmark.source = GroundItems::SourceKind::Object;
 		result.push_back(std::move(landmark));
 	}
 	return result;
 }
-void AddTransitions(std::vector<GroundItems::Item>& landmarks, const std::vector<EntityRadar::Entity>& entities,
-	const std::vector<Radar::LevelExit>& transitions) {
+void AddTransitions(std::vector<GroundItems::Item>& landmarks, const std::vector<EntityModel::Entity>& entities,
+	const std::vector<CollisionWorld::LevelExit>& transitions) {
 	std::unordered_set<uint32_t> used;
 	for (const auto& landmark : landmarks) used.insert(landmark.id);
 	for (const auto& transition : transitions) {
 		const bool knownWarp = std::any_of(entities.begin(), entities.end(), [&](const auto& entity) {
-			return entity.kind == EntityRadar::Kind::Exit && entity.category == EntityRadar::Category::Exit
+			return entity.kind == EntityModel::Kind::Exit && entity.category == EntityModel::Category::Exit
 				&& entity.destinationLevel == transition.level
 				&& entity.position.x == transition.position.x && entity.position.y == transition.position.y;
 		});
@@ -160,11 +160,11 @@ void AddTransitions(std::vector<GroundItems::Item>& landmarks, const std::vector
 }
 // Native selection state removes used quest objects and opened containers; a read tome
 // leaves its unread mode. Quest tomes join the quest share with the scroll cue.
-std::vector<GroundItems::Item> ObjectSources(const std::vector<EntityRadar::Entity>& entities, bool quests) {
+std::vector<GroundItems::Item> ObjectSources(const std::vector<EntityModel::Entity>& entities, bool quests) {
 	std::vector<GroundItems::Item> result;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Object) continue;
-		if (quests ? !EntityRadar::QuestSource(entity) : (!entity.container || entity.questObject)) continue;
+		if (entity.kind != EntityModel::Kind::Object) continue;
+		if (quests ? !EntityModel::QuestSource(entity) : (!entity.container || entity.questObject)) continue;
 		GroundItems::Item source;
 		source.id = entity.id; source.position = {entity.position.x, entity.position.y};
 		using GroundItems::Sound;
@@ -177,10 +177,10 @@ std::vector<GroundItems::Item> ObjectSources(const std::vector<EntityRadar::Enti
 }
 // Shrines and wells the player can still use: a used one is no longer selectable
 // and leaves the entity read (a tester: noticed only through the scanner).
-std::vector<GroundItems::Item> ShrineSources(const std::vector<EntityRadar::Entity>& entities) {
+std::vector<GroundItems::Item> ShrineSources(const std::vector<EntityModel::Entity>& entities) {
 	std::vector<GroundItems::Item> result;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Object || entity.category != EntityRadar::Category::Shrine) continue;
+		if (entity.kind != EntityModel::Kind::Object || entity.category != EntityModel::Category::Shrine) continue;
 		GroundItems::Item source;
 		source.id = entity.id; source.position = {entity.position.x, entity.position.y};
 		source.sound = entity.well ? GroundItems::Sound::Well : GroundItems::Sound::Shrine;
@@ -191,11 +191,11 @@ std::vector<GroundItems::Item> ShrineSources(const std::vector<EntityRadar::Enti
 }
 // Teleport pads by where each leads (LevelMemory::PadLeads): bright where the
 // player has not stood (docs/keyboard-play.md#where-a-pad-leads-said).
-std::vector<GroundItems::Item> PadSources(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities, size_t& been) {
+std::vector<GroundItems::Item> PadSources(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities, size_t& been) {
 	std::vector<GroundItems::Item> result;
 	been = 0;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Object || !entity.padClass) continue;
+		if (entity.kind != EntityModel::Kind::Object || !entity.padClass) continue;
 		GroundItems::Item source;
 		source.id = entity.id; source.position = {entity.position.x, entity.position.y};
 		const bool back = LevelMemory::PadLeads(world, entity) == LevelRoute::Destination::Been;
@@ -219,11 +219,11 @@ std::optional<GroundItems::Sound> DoorLoop(Generated::DoorSound sound) {
 	return std::nullopt;
 }
 // Shut doors loop; one the player opens falls silent unless `opened` keeps it.
-std::vector<GroundItems::Item> DoorSources(const std::vector<EntityRadar::Entity>& entities, bool opened) {
+std::vector<GroundItems::Item> DoorSources(const std::vector<EntityModel::Entity>& entities, bool opened) {
 	std::vector<GroundItems::Item> result;
 	for (const auto& entity : entities) {
 		const auto door = opened && entity.shutDoor == Generated::DoorSound::None ? entity.openedDoor : entity.shutDoor;
-		const auto sound = entity.kind == EntityRadar::Kind::Object ? DoorLoop(door) : std::nullopt;
+		const auto sound = entity.kind == EntityModel::Kind::Object ? DoorLoop(door) : std::nullopt;
 		if (!sound) continue;
 		GroundItems::Item source;
 		source.id = entity.id; source.position = {entity.position.x, entity.position.y};
@@ -234,7 +234,7 @@ std::vector<GroundItems::Item> DoorSources(const std::vector<EntityRadar::Entity
 	return result;
 }
 // The doorways in the walls, at their middle (Doorways::Find).
-std::vector<GroundItems::Item> DoorwaySources(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities) {
+std::vector<GroundItems::Item> DoorwaySources(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities) {
 	std::vector<GroundItems::Item> result;
 	for (const auto& doorway : Doorways::Find(world, entities)) {
 		GroundItems::Item source;
@@ -271,8 +271,8 @@ bool Register(const D2RL::PluginContext* context) {
 			if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 		}
 	}
-	g_chests = RadarConfig::ReadChests(context).enabled.value_or(g_chests);
-	g_doors = RadarConfig::ReadDoors(context).enabled.value_or(g_doors);
+	g_chests = ModConfig::ReadChests(context).enabled.value_or(g_chests);
+	g_doors = ModConfig::ReadDoors(context).enabled.value_or(g_doors);
 	AsyncLog::InfoF(context, "[items] containers enabled=%u doors enabled=%u", g_chests, g_doors);
 	(void)context->RegisterConsoleCommand("access-items", Console,
 		"Ground items: status|chests-dump."
@@ -343,13 +343,13 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	// the player can currently see, so the offline derivation can be checked
 	// against a room whose contents are known.
 	if (command == Command::ChestsDump) {
-		std::vector<EntityRadar::Entity> entities;
+		std::vector<EntityModel::Entity> entities;
 		if (!g_exitsSupported || !state.ready || !NativeEntities::Read(state.player, state.session, entities))
 			AsyncLog::Info(context, "[items] chests-dump unavailable");
 		else {
 			size_t objects = 0, containers = 0;
 			for (const auto& entity : entities) {
-				if (entity.kind != EntityRadar::Kind::Object) continue;
+				if (entity.kind != EntityModel::Kind::Object) continue;
 				++objects;
 				containers += entity.container;
 				AsyncLog::InfoF(context, "[items] object id=%u at=%.0f,%.0f container=%u corpse=%u quest=%u shut_door=%u name=%s",
@@ -372,7 +372,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (command == Command::None && now - g_lastPoll < GroundItems::PollMs) return;
 	g_lastPoll = now;
 	RefreshLoaderLabels(context, now);
-	const bool playing = RadarUi::InPlay();
+	const bool playing = PlayScreen::InPlay();
 	if (const int gold = g_gold.Update(g_purse.Update(g_supported && state.ready ? NativeGroundItems::PlayerGold() : -1, playing), now)) {
 		char phrase[100]{};
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().goldPickedUp, gold);
@@ -403,11 +403,11 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	// Fixed exits, containers, quest objects and doors share one slower unit read.
 	if ((places || drafts) && g_exitsSupported && (!g_entitiesRead || now - g_entitiesRead >= GroundItems::ExitRefreshMs)) {
 		g_entitiesRead = now;
-		std::vector<EntityRadar::Entity> entities;
+		std::vector<EntityModel::Entity> entities;
 		const bool read = NativeEntities::Read(state.player, state.session, entities, {.questBosses = g_quests});
 		auto landmarks = read && (g_exits || g_stash) ? Landmarks(entities, g_exits, g_stash) : std::vector<GroundItems::Item>{};
 		const bool borders = g_exits && g_boundariesSupported;
-		Radar::World world;
+		CollisionWorld::World world;
 		const bool worldRead = (borders || doorways || pads) && NativeWorld::Read(state.player, state.session, 0, world);
 		if (borders && worldRead) {
 			NativeLevelExits::Layout layout;
@@ -435,7 +435,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		if (wells.size() != g_shrines.size()) AsyncLog::InfoF(context, "[items] shrines and wells nearby: %zu", wells.size());
 		g_shrines = std::move(wells);
 		if (read && drafts) {
-			std::vector<Radar::Position> secrets;
+			std::vector<CollisionWorld::Position> secrets;
 			for (const auto& entity : entities) if (entity.secretDoor) secrets.push_back(entity.position);
 			if (g_draft.Felt(secrets, {snapshot.player.x, snapshot.player.y}) && !uiOwnsSpeech) {
 				AsyncLog::InfoF(context, "[items] secret door felt: %zu shut loaded, one at %.0f,%.0f", secrets.size(),
@@ -508,7 +508,7 @@ void SetStepBeep(bool beep) { g_stepBeep = beep; }
 int StepInterval() { return g_stepInterval.load(); }
 void SetStepInterval(int interval) {
 	g_stepInterval = std::clamp(interval, 0, static_cast<int>(std::size(StepCounter::Intervals)) - 1);
-	EntityRadar::SetUnitsPerStep(g_distanceSteps ? StepCounter::Intervals[static_cast<size_t>(g_stepInterval.load())] : 0);
+	EntityModel::SetUnitsPerStep(g_distanceSteps ? StepCounter::Intervals[static_cast<size_t>(g_stepInterval.load())] : 0);
 }
 bool DistanceSteps() { return g_distanceSteps.load(); }
 void SetDistanceSteps(bool enabled) {

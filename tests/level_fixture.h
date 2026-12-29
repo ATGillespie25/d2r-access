@@ -1,7 +1,7 @@
 #pragma once
 
 #include "native_rooms.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -34,8 +34,8 @@ struct Level {
 		return rooms;
 	}
 	// What the game would have loaded: the rooms within `reach` rooms of the player's.
-	D2RAccess::Radar::World Loaded(D2RAccess::Radar::Position player, int reach, int pattern = 1) const {
-		D2RAccess::Radar::World world;
+	D2RAccess::CollisionWorld::World Loaded(D2RAccess::CollisionWorld::Position player, int reach, int pattern = 1) const {
+		D2RAccess::CollisionWorld::World world;
 		world.session = world.level = 1;
 		world.player = player;
 		world.bodyPattern = pattern;
@@ -43,7 +43,7 @@ struct Level {
 		const int column = (static_cast<int>(player.x) - Left) / RoomCells, row = (static_cast<int>(player.y) - Top) / RoomCells;
 		for (int r = std::max(0, row - reach); r <= std::min(Down - 1, row + reach); ++r)
 			for (int c = std::max(0, column - reach); c <= std::min(Across - 1, column + reach); ++c) {
-				D2RAccess::Radar::RoomGrid room{Left + c * RoomCells, Top + r * RoomCells, RoomCells, RoomCells, {}};
+				D2RAccess::CollisionWorld::RoomGrid room{Left + c * RoomCells, Top + r * RoomCells, RoomCells, RoomCells, {}};
 				for (int y = 0; y < RoomCells; ++y)
 					for (int x = 0; x < RoomCells; ++x)
 						room.cells.push_back(cells[static_cast<size_t>(room.y - Top + y) * Width + (room.x - Left + x)]);

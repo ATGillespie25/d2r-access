@@ -8,7 +8,7 @@
 namespace D2RAccess::RoomCatalogue {
 namespace {
 
-Radar::Position Centre(const NativeRooms::Room& room) {
+CollisionWorld::Position Centre(const NativeRooms::Room& room) {
 	const auto bounds = NativeRooms::Subtiles(room);
 	return {static_cast<double>(bounds.minX + bounds.maxX - 1) / 2,
 		static_cast<double>(bounds.minY + bounds.maxY - 1) / 2};
@@ -41,7 +41,7 @@ void Registry::Stash() {
 	m_remembered.push_back({m_key, std::move(explored)});
 }
 
-void Registry::Observe(int level, uint32_t mapSeed, const std::vector<NativeRooms::Room>& rooms, Radar::Position player) {
+void Registry::Observe(int level, uint32_t mapSeed, const std::vector<NativeRooms::Room>& rooms, CollisionWorld::Position player) {
 	const Key key{level, mapSeed, rooms.empty() ? 0 : Layout(rooms)};
 	if (key != m_key) {
 		// Put the level being left where it can be found again, then take back
@@ -105,17 +105,17 @@ std::vector<Entry> Exploration(const std::vector<Entry>& entries,
 	return result;
 }
 
-std::vector<EntityRadar::Entity> Entities(const std::vector<Entry>& entries,
+std::vector<EntityModel::Entity> Entities(const std::vector<Entry>& entries,
 	const char* explored, const char* unexplored) {
-	std::vector<EntityRadar::Entity> result;
+	std::vector<EntityModel::Entity> result;
 	result.reserve(entries.size());
 	for (const Entry& entry : entries) {
 		const char* format = entry.explored ? explored : unexplored;
 		char        name[64]{};
 		if (format != nullptr) std::snprintf(name, sizeof(name), format, entry.number);
-		EntityRadar::Entity entity;
+		EntityModel::Entity entity;
 		entity.id = static_cast<uint32_t>(entry.number);
-		entity.kind = EntityRadar::Kind::Room;
+		entity.kind = EntityModel::Kind::Room;
 		entity.position = entry.centre;
 		const auto bounds = NativeRooms::Subtiles(entry.room);
 		entity.halfSize = {(bounds.maxX - bounds.minX) / 2.0, (bounds.maxY - bounds.minY) / 2.0};
@@ -124,7 +124,7 @@ std::vector<EntityRadar::Entity> Entities(const std::vector<Entry>& entries,
 		// the room is. SameTarget compares this before anything else, which
 		// keeps a lock on room 7 from following a monster with id 7.
 		entity.placeId = entry.room.id;
-		entity.category = entry.explored ? EntityRadar::Category::Room : EntityRadar::Category::UnexploredRoom;
+		entity.category = entry.explored ? EntityModel::Category::Room : EntityModel::Category::UnexploredRoom;
 		result.push_back(std::move(entity));
 	}
 	return result;

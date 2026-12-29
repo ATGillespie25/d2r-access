@@ -46,11 +46,11 @@
 // level in memory, stopped by walls and by whoever stands there, and enemies that stand, walk off and die.
 using namespace D2RAccess;
 using namespace LevelFixture;
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using MovementService::Mode;
 using NativeActions::Hand;
 using Play::Command;
-using Radar::Position;
+using CollisionWorld::Position;
 
 namespace {
 constexpr uint32_t Me = 42;
@@ -90,7 +90,7 @@ Play::Requests requests;
 Position CellOf(Position at) { return {std::floor(at.x), std::floor(at.y)}; }
 double Apart(Position a, Position b) { return std::hypot(a.x - b.x, a.y - b.y); }
 
-Radar::World Loaded() {
+CollisionWorld::World Loaded() {
 	Level shown = level;
 	for (const auto& foe : foes) shown.At(static_cast<int>(foe.at.x), static_cast<int>(foe.at.y)) |= Stamp;
 	auto world = shown.Loaded(CellOf(standing), loadedRooms);
@@ -101,7 +101,7 @@ Radar::World Loaded() {
 Entity EntityOf(const Foe& foe) {
 	Entity entity;
 	entity.id = foe.id;
-	entity.kind = foe.friendly ? EntityRadar::Kind::Npc : EntityRadar::Kind::Enemy;
+	entity.kind = foe.friendly ? EntityModel::Kind::Npc : EntityModel::Kind::Enemy;
 	entity.name = foe.name;
 	entity.position = CellOf(foe.at);
 	entity.unit = static_cast<uint8_t>(NativeActions::Unit::Monster);
@@ -145,7 +145,7 @@ MoveState ReadMoveState() {
 }
 namespace D2RAccess::NativeWorld {
 uintptr_t PlayerRoom() noexcept { return 1; }
-bool Read(uint32_t, uint64_t, int, Radar::World& world, Diagnostics*) { world = Loaded(); return true; }
+bool Read(uint32_t, uint64_t, int, CollisionWorld::World& world, Diagnostics*) { world = Loaded(); return true; }
 bool ClearCell(int, int, uint16_t) noexcept { return false; }
 }
 namespace D2RAccess::NativeRooms {
@@ -181,16 +181,16 @@ bool ReadLevel(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
 namespace D2RAccess::NativeHover { bool Hold(uint32_t, uint32_t) noexcept { return false; } }
 namespace D2RAccess::NativeAttack { std::optional<AttackReach::Loadout> ReadLoadout(const D2RL::PluginContext*) { return inHand; } }
 namespace D2RAccess::BorderCrossing {
-std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const Radar::World&, Entity&) { return std::nullopt; }
+std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const CollisionWorld::World&, Entity&) { return std::nullopt; }
 }
 namespace D2RAccess::ZoneTransitions {
 bool Crosses(const Entity&) { return false; }
-bool MoveToCrossing(Entity&, const std::vector<Radar::LevelExit>&) { return false; }
-std::vector<Radar::LevelExit> Find(const Radar::World&, const NativeLevelExits::Layout&, double, const std::vector<Radar::LevelExit>&) { return {}; }
+bool MoveToCrossing(Entity&, const std::vector<CollisionWorld::LevelExit>&) { return false; }
+std::vector<CollisionWorld::LevelExit> Find(const CollisionWorld::World&, const NativeLevelExits::Layout&, double, const std::vector<CollisionWorld::LevelExit>&) { return {}; }
 }
 namespace D2RAccess::KnownGroundService {
-void Limit(const Play::Lifecycle&, Radar::World&, const Play::Errand&) {}
-void SayNoWay(const Play::Lifecycle&, const Radar::World&, const Entity& target, const std::optional<LevelRoute::Area>&) {
+void Limit(const Play::Lifecycle&, CollisionWorld::World&, const Play::Errand&) {}
+void SayNoWay(const Play::Lifecycle&, const CollisionWorld::World&, const Entity& target, const std::optional<LevelRoute::Area>&) {
 	said.push_back(Play::Format(Strings::Current().walkNoRoute, target.name.c_str()));
 }
 }
@@ -230,7 +230,7 @@ void Keep(const Play::Lifecycle&, const Entity&, uint64_t) {}
 namespace D2RAccess::WayIn {
 void Register(const D2RL::PluginContext*) {}
 void Reset() {}
-void Note(const Play::Lifecycle&, const Radar::World&, uint64_t) {}
+void Note(const Play::Lifecycle&, const CollisionWorld::World&, uint64_t) {}
 std::optional<Back> Find(const Play::Lifecycle&) { return std::nullopt; }
 }
 namespace D2RAccess::PadWatch {
@@ -294,7 +294,7 @@ void Live() {
 				const Position next{standing.x + step.x, standing.y + step.y};
 				const auto cell = CellOf(next), from = CellOf(standing);
 				const bool same = cell.x == from.x && cell.y == from.y;
-				if (Apart(next, standing) < Pace / 4 || (!same && world.Body(static_cast<int>(cell.x), static_cast<int>(cell.y)) != Radar::State::Open)) continue;
+				if (Apart(next, standing) < Pace / 4 || (!same && world.Body(static_cast<int>(cell.x), static_cast<int>(cell.y)) != CollisionWorld::State::Open)) continue;
 				standing = next;
 				moving = true;
 				break;

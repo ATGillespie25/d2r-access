@@ -21,9 +21,9 @@
 
 namespace D2RAccess::BorderCrossing {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using Play::Lifecycle;
-using Radar::Position;
+using CollisionWorld::Position;
 
 // The crossing from area `level` into `neighbour`, when they share an edge.
 std::optional<LevelAreas::Crossing> SharedEdge(const std::vector<NativeLevelAreas::Area>& areas, int level, int neighbour) {
@@ -47,13 +47,13 @@ struct Border {
 
 // When `entity` leads into a level only passed through, the gates such ways lead to, `areas` read for them
 // (docs/level-exits.md#pass-through-levels); nothing for any other exit.
-std::vector<Radar::LevelExit> Gates(const Lifecycle& state, const Entity& entity, Position player,
+std::vector<CollisionWorld::LevelExit> Gates(const Lifecycle& state, const Entity& entity, Position player,
 	std::vector<NativeLevelAreas::Area>& areas) {
 	if (!ZoneTransitions::Crosses(entity) || !PassThrough::Onward(entity.destinationLevel)
 		|| !NativeLevelAreas::Read(NativeWorld::PlayerRoom(), areas)) return {};
 	return PassThrough::Toward(state.session, state.level, areas, player);
 }
-std::optional<Position> GateBeyond(const Entity& entity, const std::vector<Radar::LevelExit>& gates) {
+std::optional<Position> GateBeyond(const Entity& entity, const std::vector<CollisionWorld::LevelExit>& gates) {
 	for (const auto& gate : gates)
 		if (gate.level == entity.destinationLevel) return gate.position;
 	return std::nullopt;
@@ -61,7 +61,7 @@ std::optional<Position> GateBeyond(const Entity& entity, const std::vector<Radar
 
 // The crossing loaded now, else one seen this game (CrossingMemory); into a pass-through, the one on the way
 // to its gate.
-Border Locate(const Lifecycle& state, const Radar::World& world, Entity& entity) {
+Border Locate(const Lifecycle& state, const CollisionWorld::World& world, Entity& entity) {
 	if (!ZoneTransitions::Crosses(entity)) return {};
 	std::vector<NativeLevelAreas::Area> areas;
 	const auto toward = Gates(state, entity, world.player, areas);
@@ -110,7 +110,7 @@ LevelRoute::Area Along(const Border& border, const Entity& entity) {
 }
 }
 
-std::optional<LevelRoute::Area> Place(uint32_t player, uint64_t session, int level, const Radar::World& world, Entity& entity) {
+std::optional<LevelRoute::Area> Place(uint32_t player, uint64_t session, int level, const CollisionWorld::World& world, Entity& entity) {
 	Lifecycle state;
 	state.ready = true;
 	state.player = player;

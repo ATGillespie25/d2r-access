@@ -1,20 +1,20 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <vector>
 
 // The route a walk takes over the loaded floor, proved on the game's own collision map: a dungeon corridor
-// is followed and corners are turned. Named for the beacon it was written for, which is gone. Pure logic
-// over the collision World the terrain reader copies, so it is unit-tested without the game.
-namespace D2RAccess::Beacon {
-using Radar::Position;
+// is followed and corners are turned. Pure logic over the collision World the terrain reader copies, so it
+// is unit-tested without the game.
+namespace D2RAccess::RouteFinder {
+using CollisionWorld::Position;
 
 // A cell somebody stands on.
 struct Held { int x = 0, y = 0; };
 
 struct Settings {
-	Radar::Layer layer = Radar::Layer::Terrain; // Movement: a retreat, which goes through nobody, standing or not
+	CollisionWorld::Layer layer = CollisionWorld::Layer::Terrain; // Movement: a retreat, which goes through nobody, standing or not
 	// Who the route goes round. Where that is more than `throughSteps` longer than straight through them, it goes
 	// through: up to them, that is, and nobody shuts the only way.
 	std::vector<Held> held;
@@ -47,8 +47,8 @@ struct Route {
 // Bounded route search. The terrain layer leaves out whoever stands on the
 // floor, but for Settings::held. When the target is unreachable or its
 // room is not loaded, the route heads for the reachable cell nearest to it.
-Route FindRoute(const Radar::World& world, Position target, const Settings& settings);
+Route FindRoute(const CollisionWorld::World& world, Position target, const Settings& settings);
 // Whether the player or the route's end gets within interaction distance of `target`;
 // an object can occupy its own destination cell.
-bool Reaches(const Radar::World& world, const Route& route, Position target, const Settings& settings);
+bool Reaches(const CollisionWorld::World& world, const Route& route, Position target, const Settings& settings);
 }

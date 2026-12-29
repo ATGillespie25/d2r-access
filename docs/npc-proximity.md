@@ -14,7 +14,7 @@ someone's head still plays with it off.
 ## Behaviour
 
 - Polls every `Settings::intervalMs` (500 ms) from the UI tick, only while the
-  local player is ready and `RadarUi` reports `Playing` (no panel, dialogue or
+  local player is ready and `PlayScreen` reports `Playing` (no panel, dialogue or
   pause), and never while the game text reader owns speech. It reuses the same
   unit reader as the scan (`NativeEntities::Read`, kind `Npc`: friendly
   alignment or npc flag; hirelings/minions are already skipped there).
@@ -36,8 +36,8 @@ someone's head still plays with it off.
 
 - Ctrl+N toggles for the current run (`npc-toggle` action, rebindable).
 - Console `access-npc status|range <subtiles>`.
-- `radar.toml` `[npc]`: `enabled`, `range` (subtiles, default the scan's 15),
-  `line_of_sight`. Parsed by `RadarConfig::ParseNpc`; absent keys keep the
+- `d2r-access.toml` `[npc]`: `enabled`, `range` (subtiles, default the scan's 15),
+  `line_of_sight`. Parsed by `ModConfig::ParseNpc`; absent keys keep the
   compiled defaults in `NpcProximity::Settings`, invalid values log
   `[npc] Invalid [npc] settings` and keep the defaults.
 - Log prefix `[npc]`: startup settings, every announcement with player and NPC
@@ -47,8 +47,8 @@ someone's head still plays with it off.
 
 - `src/npc_proximity.{h,cpp}`: `DirectionOf`, `Tracker::Update`, `Describe`.
   Pure; `tests/npc_proximity_tests.cpp` (34 checks).
-- `src/entity_radar_service.cpp`: `Proximity()` poll, `access-npc`, Ctrl+N,
-  config read at `Register`. `EntityRadar::DistancePhrase` is the shared
+- `src/npc_service.cpp`: `Proximity()` poll, `access-npc`, Ctrl+N,
+  config read at `Register`. `EntityModel::DistancePhrase` is the shared
   distance wording. Config checks live in `tests/native_world_tests.cpp`.
 
 ## Live check (controller)

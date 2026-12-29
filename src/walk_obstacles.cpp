@@ -8,25 +8,25 @@ namespace D2RAccess::WalkObstacles {
 namespace {
 // Collision bits (docs/collision-semantics.md).
 constexpr uint16_t Missile = 0x40, Player = 0x80, Monster = 0x100, NoPath = 0x1000, Pet = 0x2000, Corpse = 0x8000;
-// The game's footprint patterns span a cell round the centre (radar.h InBody),
-// and a live stamp can sit a cell off where its unit is drawn (radar.h LeftMarkers).
+// The game's footprint patterns span a cell round the centre (collision_world.h InBody),
+// and a live stamp can sit a cell off where its unit is drawn (collision_world.h LeftMarkers).
 constexpr int FootprintReach = 2;
 
 int Round(double value) { return static_cast<int>(std::lround(value)); }
-bool Loaded(const Radar::World& world, int x, int y, uint16_t& flags) {
-	return world.Cell(x, y, Radar::Layer::Movement, &flags) != Radar::State::Unknown;
+bool Loaded(const CollisionWorld::World& world, int x, int y, uint16_t& flags) {
+	return world.Cell(x, y, CollisionWorld::Layer::Movement, &flags) != CollisionWorld::State::Unknown;
 }
 bool UnitMarked(uint16_t flags) {
 	// 0xC0 is water, not a player.
 	return (flags & (Monster | NoPath | Pet | Corpse)) || ((flags & Player) && !(flags & Missile));
 }
-bool InBodyAt(const Radar::World& world, int x, int y) {
+bool InBodyAt(const CollisionWorld::World& world, int x, int y) {
 	const int dx = x - Round(world.player.x), dy = y - Round(world.player.y);
-	return (dx == 0 && dy == 0) || Radar::InBody(world.bodyPattern, dx, dy);
+	return (dx == 0 && dy == 0) || CollisionWorld::InBody(world.bodyPattern, dx, dy);
 }
 }
 
-std::vector<Cell> Footprint(const Radar::World& world, Position at) {
+std::vector<Cell> Footprint(const CollisionWorld::World& world, Position at) {
 	std::vector<Cell> cells;
 	const int cx = Round(at.x), cy = Round(at.y);
 	for (int y = cy - FootprintReach; y <= cy + FootprintReach; ++y)
@@ -35,13 +35,13 @@ std::vector<Cell> Footprint(const Radar::World& world, Position at) {
 	return cells;
 }
 
-void Stamp(Radar::World& world, std::span<const Cell> cells) {
+void Stamp(CollisionWorld::World& world, std::span<const Cell> cells) {
 	for (const auto cell : cells) {
 		const int index = world.RoomAt(cell.x, cell.y);
 		if (index < 0) continue;
 		auto& room = world.rooms[static_cast<size_t>(index)];
 		const auto offset = static_cast<size_t>(cell.y - room.y) * room.width + static_cast<size_t>(cell.x - room.x);
-		if (offset < room.cells.size() && !(room.cells[offset] & Radar::Collision::Blank)) room.cells[offset] |= Radar::Collision::Object;
+		if (offset < room.cells.size() && !(room.cells[offset] & CollisionWorld::Collision::Blank)) room.cells[offset] |= CollisionWorld::Collision::Object;
 	}
 }
 
@@ -53,7 +53,7 @@ void Immobile::Note(uint64_t session, int level, uint32_t id, Position at) {
 	if (units_.size() > MaxImmobile) units_.erase(units_.begin());
 }
 
-std::vector<Cell> Immobile::Cells(const Radar::World& world) {
+std::vector<Cell> Immobile::Cells(const CollisionWorld::World& world) {
 	std::vector<Cell> cells;
 	if (world.session != session_ || world.level != level_) { units_.clear(); return cells; }
 	std::erase_if(units_, [&](const Unit& unit) {
@@ -65,7 +65,7 @@ std::vector<Cell> Immobile::Cells(const Radar::World& world) {
 	return cells;
 }
 
-std::vector<Cell> Blamed(const Radar::World& world, Position order) {
+std::vector<Cell> Blamed(const CollisionWorld::World& world, Position order) {
 	std::vector<Cell> line, marked;
 	const int x0 = Round(world.player.x), y0 = Round(world.player.y), x1 = Round(order.x), y1 = Round(order.y);
 	const int steps = std::max(std::abs(x1 - x0), std::abs(y1 - y0));
@@ -90,11 +90,11 @@ std::vector<Cell> Blamed(const Radar::World& world, Position order) {
 
 namespace {
 // Whether it is a unit that shuts one of the cells to the body, and one of `living` or a pet, which are not read.
-bool Occupied(const Radar::World& world, const std::vector<Cell>& cells, const std::vector<Position>& living) {
+bool Occupied(const CollisionWorld::World& world, const std::vector<Cell>& cells, const std::vector<Position>& living) {
 	return std::ranges::any_of(cells, [&](const Cell& cell) {
 		uint16_t flags = 0;
-		if (world.Body(cell.x, cell.y, Radar::Layer::Terrain) != Radar::State::Open
-			|| world.Body(cell.x, cell.y, Radar::Layer::Movement, &flags) == Radar::State::Open) return false;
+		if (world.Body(cell.x, cell.y, CollisionWorld::Layer::Terrain) != CollisionWorld::State::Open
+			|| world.Body(cell.x, cell.y, CollisionWorld::Layer::Movement, &flags) == CollisionWorld::State::Open) return false;
 		// The body's arm may touch the stamp a cell off its centre.
 		return (flags & Pet) || std::ranges::any_of(living, [&](Position at) {
 			return std::max(std::abs(at.x - cell.x), std::abs(at.y - cell.y)) <= FootprintReach + 1; });
@@ -102,7 +102,7 @@ bool Occupied(const Radar::World& world, const std::vector<Cell>& cells, const s
 }
 }
 
-size_t Refusals::Note(const Radar::World& world, Position order, uint64_t now, const std::vector<Position>* living) {
+size_t Refusals::Note(const CollisionWorld::World& world, Position order, uint64_t now, const std::vector<Position>* living) {
 	if (world.session != session_ || world.level != level_) { kept_.clear(); session_ = world.session; level_ = world.level; }
 	size_t added = 0;
 	const auto blamed = Blamed(world, order);
@@ -111,7 +111,7 @@ size_t Refusals::Note(const Radar::World& world, Position order, uint64_t now, c
 		uint16_t flags = 0;
 		(void)Loaded(world, cell.x, cell.y, flags);
 		// OBJECT is left out: the walk's own Stamp writes it.
-		flags = static_cast<uint16_t>(flags & ~Radar::Collision::Object);
+		flags = static_cast<uint16_t>(flags & ~CollisionWorld::Collision::Object);
 		const auto known = std::find_if(kept_.begin(), kept_.end(), [&](const Kept& kept) { return kept.cell == cell; });
 		if (known != kept_.end()) { *known = {cell, flags, now}; continue; }
 		kept_.push_back({cell, flags, now});
@@ -121,16 +121,16 @@ size_t Refusals::Note(const Radar::World& world, Position order, uint64_t now, c
 	return added;
 }
 
-void Refusals::Expire(const Radar::World& world, uint64_t now) {
+void Refusals::Expire(const CollisionWorld::World& world, uint64_t now) {
 	if (world.session != session_ || world.level != level_) { kept_.clear(); return; }
 	std::erase_if(kept_, [&](const Kept& kept) {
 		if (now < kept.at || now - kept.at >= RefusalMs) return true;
 		uint16_t flags = 0;
-		return Loaded(world, kept.cell.x, kept.cell.y, flags) && static_cast<uint16_t>(flags & ~Radar::Collision::Object) != kept.flags;
+		return Loaded(world, kept.cell.x, kept.cell.y, flags) && static_cast<uint16_t>(flags & ~CollisionWorld::Collision::Object) != kept.flags;
 	});
 }
 
-std::vector<Cell> Refusals::Cells(const Radar::World& world) const {
+std::vector<Cell> Refusals::Cells(const CollisionWorld::World& world) const {
 	std::vector<Cell> cells;
 	if (world.session != session_ || world.level != level_) return cells;
 	for (const auto& kept : kept_) cells.push_back(kept.cell);

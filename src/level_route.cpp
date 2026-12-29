@@ -11,10 +11,10 @@ namespace {
 // The widest level is 200x200 tiles (Levels.txt SizeX/SizeY), a million cells.
 constexpr int64_t MaxCells = 1024 * 1024;
 // A unit's own centre marker. A live unit's is taken off with the unit's bits
-// (Radar::TerrainCollisionFlags); a bare one is a marker left behind
-// (radar.h LeftMarkers), and neither is floor to remember.
+// (CollisionWorld::TerrainCollisionFlags); a bare one is a marker left behind
+// (collision_world.h LeftMarkers), and neither is floor to remember.
 constexpr uint16_t NoPath = 0x1000;
-constexpr uint16_t DoorBits = Radar::Collision::Door | Radar::Collision::Object;
+constexpr uint16_t DoorBits = CollisionWorld::Collision::Door | CollisionWorld::Collision::Object;
 struct Step { int x, y; };
 // Straight steps first, so a way runs straight where it can.
 constexpr std::array<Step, 8> Steps8{{{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}}};
@@ -43,7 +43,7 @@ Floor Standing(const Memory& memory, int bodyPattern, bool unseen, bool doors, b
 	std::vector<int64_t> body;
 	for (int dy = -1; dy <= 1; ++dy)
 		for (int dx = -1; dx <= 1; ++dx)
-			if (Radar::InBody(bodyPattern, dx, dy)) body.push_back(dy * row + dx);
+			if (CollisionWorld::InBody(bodyPattern, dx, dy)) body.push_back(dy * row + dx);
 	const auto open = [doors, things](Ground ground) {
 		return ground == Ground::Open || (doors && ground == Ground::Door) || (things && ground == Ground::Thing);
 	};
@@ -131,17 +131,17 @@ bool Memory::Extend(const std::vector<NativeRooms::Room>& rooms) {
 	return grew;
 }
 
-bool Memory::Learn(const Radar::World& world) {
+bool Memory::Learn(const CollisionWorld::World& world) {
 	return world.level == level_ && LearnRooms(world, true);
 }
 
-bool Memory::LearnBeside(const Radar::World& world) { return world.level != level_ && LearnRooms(world, false); }
+bool Memory::LearnBeside(const CollisionWorld::World& world) { return world.level != level_ && LearnRooms(world, false); }
 
-bool Memory::LearnRooms(const Radar::World& world, bool own) {
+bool Memory::LearnRooms(const CollisionWorld::World& world, bool own) {
 	if (cells_.empty() || world.session != session_ || world.view) return false;
 	const uint16_t mask = static_cast<uint16_t>(world.walkingMask & ~NoPath);
 	bool changed = false;
-	// The first room covering a cell owns it (Radar::World::RoomAt): written last here.
+	// The first room covering a cell owns it (CollisionWorld::World::RoomAt): written last here.
 	for (auto room = world.rooms.rbegin(); room != world.rooms.rend(); ++room) {
 		const int x0 = std::max(x_, room->x), x1 = std::min(x_ + width_, room->x + room->width);
 		const int y0 = std::max(y_, room->y), y1 = std::min(y_ + height_, room->y + room->height);
@@ -150,15 +150,15 @@ bool Memory::LearnRooms(const Radar::World& world, bool own) {
 				const size_t source = static_cast<size_t>(y - room->y) * room->width + (x - room->x);
 				if (source >= room->cells.size()) continue;
 				const uint16_t raw = room->cells[source];
-				const auto shut = static_cast<uint16_t>(Radar::TerrainCollisionFlags(raw) & mask);
+				const auto shut = static_cast<uint16_t>(CollisionWorld::TerrainCollisionFlags(raw) & mask);
 				// A blank cell of a loaded room is no floor, and no route here crosses
-				// one (Beacon::FindRoute, Navigation): shut, or a way would be planned through it
+				// one (RouteFinder::FindRoute, Navigation): shut, or a way would be planned through it
 				// for ever. A shut door's cells carry DOOR, which opening it clears
 				// (docs/collision-semantics.md), or OBJECT alone beside a door noted
 				// (NoteDoor); OBJECT alone elsewhere is a chest, a barrel or an urn (Ground::Thing).
-				const bool door = (shut & Radar::Collision::Door) || (shut == Radar::Collision::Object && NearDoor(x, y));
-				const Ground ground = (raw & Radar::Collision::Blank) || (shut & ~DoorBits) ? Ground::Blocked
-					: door ? Ground::Door : shut == Radar::Collision::Object ? Ground::Thing : shut ? Ground::Blocked : Ground::Open;
+				const bool door = (shut & CollisionWorld::Collision::Door) || (shut == CollisionWorld::Collision::Object && NearDoor(x, y));
+				const Ground ground = (raw & CollisionWorld::Collision::Blank) || (shut & ~DoorBits) ? Ground::Blocked
+					: door ? Ground::Door : shut == CollisionWorld::Collision::Object ? Ground::Thing : shut ? Ground::Blocked : Ground::Open;
 				auto& cell = cells_[static_cast<size_t>(y - y_) * width_ + (x - x_)];
 				if (cell == ground || (!own && cell == Ground::Outside)) continue;
 				cell = ground;
@@ -593,7 +593,7 @@ std::optional<Position> InTheWay(const Memory& memory, Position from, const Area
 	for (size_t i = past; i < path.size(); ++i)
 		for (int dy = -1; dy <= 1; ++dy)
 			for (int dx = -1; dx <= 1; ++dx) {
-				if ((dx || dy) && !Radar::InBody(bodyPattern, dx, dy)) continue;
+				if ((dx || dy) && !CollisionWorld::InBody(bodyPattern, dx, dy)) continue;
 				const Position cell{path[i].x + dx, path[i].y + dy};
 				if (const auto ground = memory.At(Cell(cell.x), Cell(cell.y)); ground == Ground::Door || ground == Ground::Thing) return cell;
 			}

@@ -40,7 +40,7 @@
 
 namespace D2RAccess::MovementService {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using NativeActions::Unit;
 using Play::Describe;
 using Play::Distance;
@@ -56,7 +56,7 @@ using Play::Steps;
 using Play::TargetNow;
 using Play::UseReach;
 using Play::UseSteps;
-using Radar::Position;
+using CollisionWorld::Position;
 using WalkLeg::NoWay;
 using WalkLeg::Progress;
 
@@ -118,7 +118,7 @@ uint64_t g_nextSweep = 0;
 void Sweep(const Lifecycle& state, uint64_t now) {
 	if (now < g_nextSweep) return;
 	g_nextSweep = now + SweepMs;
-	Radar::World world;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	WayIn::Note(state, world, now);
 	WalkLeg::Watch(world, now);
@@ -134,7 +134,7 @@ void Sweep(const Lifecycle& state, uint64_t now) {
 namespace {
 // A walk to an area border heads for its crossing, or for the
 // shared edge while none is known: the gap in a palisade is seldom at its middle.
-std::optional<LevelRoute::Area> BorderOf(const Lifecycle& state, const Radar::World& world, Entity& target, Mode mode) {
+std::optional<LevelRoute::Area> BorderOf(const Lifecycle& state, const CollisionWorld::World& world, Entity& target, Mode mode) {
 	if (mode != Mode::Walk || !ZoneTransitions::Crosses(target)) return std::nullopt;
 	return BorderCrossing::Place(state.player, state.session, state.level, world, target);
 }
@@ -210,7 +210,7 @@ bool SetOut(const Lifecycle& state, const Entity& target, Mode mode, const char*
 
 // Unexplored ground is reached by standing in the room, anything else by coming up to it.
 void WalkTo(const Lifecycle& state, const Entity target, bool usePad) {
-	const bool explore = target.kind == EntityRadar::Kind::Room && target.category == EntityRadar::Category::UnexploredRoom;
+	const bool explore = target.kind == EntityModel::Kind::Room && target.category == EntityModel::Category::UnexploredRoom;
 	if (!SetOut(state, target, explore ? Mode::Explore : Mode::Walk, "walk to target", usePad)) return;
 	AsyncLog::InfoF(g_context, "[keyboard] walk to id=%u at=%.0f,%.0f name=%s", target.id, target.position.x, target.position.y, target.name.c_str());
 	TargetService::SayStart(target);
@@ -248,7 +248,7 @@ Position Beyond(Position player, Position crossing) {
 // At a level change: a walk to an exit, or one that just crossed into it, goes on across a
 // pass-through's border as PassThrough::Relay says; whatever else was under way is over.
 void CarryWalk(const Lifecycle& state, uint64_t now) {
-	const bool walking = g_mode == Mode::Walk && g_target.kind == EntityRadar::Kind::Exit;
+	const bool walking = g_mode == Mode::Walk && g_target.kind == EntityModel::Kind::Exit;
 	const uint32_t destination = walking ? g_target.destinationLevel : g_walkOn.Crossed(state.session, state.cameFrom);
 	End("lifecycle", false);
 	if (!destination || !state.cameFrom || !state.level) return;
@@ -274,7 +274,7 @@ void WalkOn(const Lifecycle& state, uint64_t now) {
 	Scene scene;
 	if (!Look(state, scene, true, true)) return;
 	const auto way = std::find_if(scene.entities.begin(), scene.entities.end(), [&](const Entity& entity) {
-		return entity.kind == EntityRadar::Kind::Exit && entity.category == EntityRadar::Category::Exit
+		return entity.kind == EntityModel::Kind::Exit && entity.category == EntityModel::Category::Exit
 			&& entity.unit == Entity::NoUnit && entity.destinationLevel == destination; });
 	if (way == scene.entities.end()) return;
 	const Entity target = *way;
@@ -324,7 +324,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
 	// All but exploring look as far as the scanner does.
-	if (!Look(state, scene, g_target.kind == EntityRadar::Kind::Exit, g_mode != Mode::Explore,
+	if (!Look(state, scene, g_target.kind == EntityModel::Kind::Exit, g_mode != Mode::Explore,
 		Play::Errand{&g_target, g_goal ? &*g_goal : nullptr, g_mode == Mode::Retreat})) { Unread(now); return std::nullopt; }
 	const std::string name = Play::NameOf(g_target);
 	CurrentTarget::Observe(g_order, ReadingOf(state, scene, &g_target, true));
@@ -370,7 +370,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 			End("used", false);
 			if (g_target.padClass) PadWatch::Start(state, g_target, scene.world.player, now);
 			UseTarget(state, now);
-		} else if (g_mode == Mode::Walk && g_target.kind == EntityRadar::Kind::Exit) {
+		} else if (g_mode == Mode::Walk && g_target.kind == EntityModel::Kind::Exit) {
 			// An exit is taken, not stood beside: stairs or a doorway are used as
 			// the act key uses them; an area border is walked on across. The area's name
 			// is the arrival, so none is said here.

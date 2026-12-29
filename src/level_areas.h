@@ -1,7 +1,7 @@
 #pragma once
 
 #include "native_level_areas.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 #include <vector>
@@ -30,8 +30,8 @@ namespace D2RAccess::LevelAreas {
 
 struct Crossing {
 	uint32_t        level = 0;
-	Radar::Position position;   // subtiles, this area's last step toward the neighbour
-	Radar::Position first, last; // subtiles, the ends of that last step along the span both share
+	CollisionWorld::Position position;   // subtiles, this area's last step toward the neighbour
+	CollisionWorld::Position first, last; // subtiles, the ends of that last step along the span both share
 	int             gapTiles = 0; // 0 when the areas touch or overlap
 };
 

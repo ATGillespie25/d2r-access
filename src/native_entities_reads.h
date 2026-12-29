@@ -1,6 +1,6 @@
 #pragma once
 #include "ground_item_layout.h"
-#include "radar.h"
+#include "collision_world.h"
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -23,8 +23,8 @@ bool InventoryOf(uintptr_t unit, uintptr_t& inventory);
 // A bounded, printable C string at `address`; empty when unreadable or garbage.
 std::string CString(uintptr_t address, size_t maxBytes);
 // Where a unit stands, by a player's or a monster's path or by an object's; false when it is not in `room`.
-bool DynamicPosition(uintptr_t unit, uintptr_t room, Radar::Position& position);
-bool StaticPosition(uintptr_t unit, uintptr_t room, Radar::Position& position);
+bool DynamicPosition(uintptr_t unit, uintptr_t room, CollisionWorld::Position& position);
+bool StaticPosition(uintptr_t unit, uintptr_t room, CollisionWorld::Position& position);
 // The Level a room belongs to (Room1 -> RoomEx -> Level); null when unreadable.
 uintptr_t RoomLevel(uintptr_t room);
 // The Levels table is static game data: its key set is rebuilt only when the table moves.

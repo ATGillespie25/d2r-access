@@ -2,8 +2,8 @@
 #include "game_session.h"
 #include "native_wall_slide.h"
 #include "native_world.h"
-#include "radar_config.h"
-#include "radar_ui.h"
+#include "mod_config.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "test_support.h"
@@ -53,18 +53,18 @@ namespace D2RAccess::NativeWallSlide {
 bool Initialize(const D2RL::PluginContext*) { ++initializeCalls; return initializeResult; }
 bool IsLocalDirectionalAttempt(uintptr_t) noexcept { ++directionalCalls; return directional; }
 }
-namespace D2RAccess::RadarConfig {
+namespace D2RAccess::ModConfig {
 std::optional<bool> ReadEnabled(const D2RL::PluginContext*, std::string_view section) {
 	Check(section == "[movement]", "movement reads its own configuration section");
 	return configured;
 }
 }
 namespace D2RAccess::GameSession { Play::Lifecycle Now() { return game; } }
-namespace D2RAccess::RadarUi { bool InPlay() { return playing; } }
+namespace D2RAccess::PlayScreen { bool InPlay() { return playing; } }
 namespace D2RAccess::NativeWorld {
 bool Initialize(const D2RL::PluginContext*) { return true; }
 // The Arcane Sanctuary's stairs: three cells wide in each row, along +x+y (way 1).
-bool Read(uint32_t, uint64_t, int, Radar::World& world, Diagnostics*) {
+bool Read(uint32_t, uint64_t, int, CollisionWorld::World& world, Diagnostics*) {
 	++worldReads;
 	world.player = {20, 20};
 	world.subtileFraction = {0.5, 0.5};

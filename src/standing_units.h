@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 #include <vector>
@@ -19,7 +19,7 @@ struct Marker {
 };
 
 // Every marker on the loaded floor now, whoever's it is.
-std::vector<Marker> Read(const Radar::World& world);
+std::vector<Marker> Read(const CollisionWorld::World& world);
 
 // Policy, not game constants.
 inline constexpr uint64_t StandMs = 400;   // GUESS: a cell takes a walking monster less than this
@@ -28,7 +28,7 @@ inline constexpr uint64_t LingerMs = 1000; // GUESS: who stood is taken to be th
 class Watch {
 public:
 	// What a look shows. To be told of often: one that walks is known by not being where it was.
-	void Note(const Radar::World& world, uint64_t now);
+	void Note(const CollisionWorld::World& world, uint64_t now);
 	// Those that stand still, and those that did until up to `linger` ms ago: one that shifts its feet in a doorway is
 	// not to turn a walk round each time.
 	std::vector<Marker> Standing(uint64_t linger = LingerMs) const;

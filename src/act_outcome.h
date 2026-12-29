@@ -1,7 +1,7 @@
 #pragma once
 
 #include "body_state.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "warp_guard.h"
 
 #include <cstdint>
@@ -23,7 +23,7 @@ enum class Kind : uint8_t {
 	NoSign,  // a lever, a well, a waypoint not lit yet: it may answer with nothing that can be read
 	Hop,     // a Teleport or a leap: the character is elsewhere. Of no thing, so not from KindOf
 };
-Kind KindOf(const EntityRadar::Entity& entity);
+Kind KindOf(const EntityModel::Entity& entity);
 
 using BodyState::Body;
 

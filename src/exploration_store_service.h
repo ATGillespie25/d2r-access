@@ -4,7 +4,7 @@
 #include "explored_store.h"
 #include "native_level_exits.h"
 #include "native_rooms.h"
-#include "radar.h"
+#include "collision_world.h"
 #include <D2RLPlugin/api.h>
 
 #include <cstdint>

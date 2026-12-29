@@ -27,16 +27,16 @@ int Steps(const Navigation::Grid& grid, Position position) {
 }
 }
 
-std::vector<Candidate> Rank(const Radar::World& world, const Navigation::Grid& grid,
-	const std::vector<EntityRadar::Entity>& entities, const Settings& settings) {
+std::vector<Candidate> Rank(const CollisionWorld::World& world, const Navigation::Grid& grid,
+	const std::vector<EntityModel::Entity>& entities, const Settings& settings) {
 	std::vector<Candidate> ranked;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Enemy || !entity.id) continue;
+		if (entity.kind != EntityModel::Kind::Enemy || !entity.id) continue;
 		Candidate candidate;
 		candidate.distance = std::hypot(entity.position.x - world.player.x, entity.position.y - world.player.y);
 		if (candidate.distance > settings.range) continue;
 		candidate.steps = Steps(grid, entity.position);
-		candidate.sight = EntityRadar::LineOfSight(world, world.player, entity.position);
+		candidate.sight = EntityModel::LineOfSight(world, world.player, entity.position);
 		candidate.apart = AttackReach::MonsterDistance(world.player, entity.position);
 		candidate.entity = entity;
 		ranked.push_back(std::move(candidate));
@@ -99,7 +99,7 @@ bool Away(Position from, Position to, const std::vector<Position>& threats, doub
 }
 }
 
-Ground FallBack(const Radar::World& world, const Navigation::Grid& grid, const std::vector<Position>& threats,
+Ground FallBack(const CollisionWorld::World& world, const Navigation::Grid& grid, const std::vector<Position>& threats,
 	Position target, double range, const Spacing& spacing) {
 	Ground ground;
 	if (threats.empty() || grid.cells.empty()) return ground;
@@ -130,7 +130,7 @@ Ground FallBack(const Radar::World& world, const Navigation::Grid& grid, const s
 		// The cheap tests first; only a place that passes them is worth a look at the view.
 		if (!Away(world.player, place.cell, threats, here) || !AutoWalk::Straight(world, world.player, place.cell)) continue;
 		if (viewed++ >= spacing.views) break;
-		if (!EntityRadar::LineOfSight(world, place.cell, target)) continue;
+		if (!EntityModel::LineOfSight(world, place.cell, target)) continue;
 		ground.found = true;
 		ground.cell = place.cell;
 		ground.clearance = place.clearance;

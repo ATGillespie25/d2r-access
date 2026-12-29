@@ -1,9 +1,9 @@
 #pragma once
 
 #include "act_outcome.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "play_lifecycle.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -16,10 +16,10 @@ namespace D2RAccess::ActWatch {
 void Register(const D2RL::PluginContext* context);
 // An order to do something with `entity` has just been given. It replaces the one watched before. `cast`: it was a skill
 // cast at it from where the character stands (ActOutcome::OfCast).
-void Start(const Play::Lifecycle& state, const EntityRadar::Entity& entity, uint64_t now, bool cast = false);
+void Start(const Play::Lifecycle& state, const EntityModel::Entity& entity, uint64_t now, bool cast = false);
 // A Teleport or a leap has just been cast from `from`: `still` is said when it moves the player nowhere. Those cast again from
 // the same spot, by a held key say, are judged together, in the first one's time.
-void StartHop(const Play::Lifecycle& state, std::string name, std::string still, Radar::Position from, uint64_t now);
+void StartHop(const Play::Lifecycle& state, std::string name, std::string still, CollisionWorld::Position from, uint64_t now);
 // What came of a hop is still to be seen.
 bool OwesHop();
 // Nothing more is said of the order: another is about to be given, or something else has told its end. That a walk or a
@@ -32,7 +32,7 @@ bool Owes();
 // How many times "Refused" was said, or that a hop moved nobody: a held key that hears one stops.
 unsigned Refusals();
 // The same, of an order on this thing.
-bool Owes(const EntityRadar::Entity& entity);
+bool Owes(const EntityModel::Entity& entity);
 // A teleport pad has sent the character.
 void Jumped();
 // Every update, before what a change of level puts an end to.

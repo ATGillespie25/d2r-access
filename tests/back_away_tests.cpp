@@ -1,8 +1,8 @@
 #include "auto_walk.h"
 #include "back_away.h"
-#include "beacon.h"
+#include "route_finder.h"
 #include "combat_target.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "spoken_direction.h"
 #include "test_support.h"
 
@@ -16,9 +16,9 @@
 
 using namespace D2RAccess;
 using namespace D2RAccess::BackAway;
-using Radar::Layer;
-using Radar::Position;
-using Radar::World;
+using CollisionWorld::Layer;
+using CollisionWorld::Position;
+using CollisionWorld::World;
 
 namespace {
 const Strings::Table& English = Strings::For(Strings::Language::enUS);
@@ -93,7 +93,7 @@ struct Chase {
 			alive.push_back(beast.foe.id);
 			if (!CombatTarget::OnScreen(world.player, beast.foe.at)) continue;
 			const auto* cell = grid.At(static_cast<int>(std::lround(beast.foe.at.x)), static_cast<int>(std::lround(beast.foe.at.y)));
-			if ((cell && cell->steps >= 0) || EntityRadar::LineOfSight(world, world.player, beast.foe.at)) seen.push_back(beast.foe);
+			if ((cell && cell->steps >= 0) || EntityModel::LineOfSight(world, world.player, beast.foe.at)) seen.push_back(beast.foe);
 		}
 		watch.Look(world.player, seen, alive, now);
 		if (watch.Foes().empty()) { Halt(); return; }
@@ -105,7 +105,7 @@ struct Chase {
 		heading = turn.way->heading;
 		for (const auto cell : turn.way->leg)
 			for (const auto& foe : watch.Foes())
-				if (Distance(cell, foe.at) < Distance(world.player, foe.at) - 1.8 && EntityRadar::LineOfSight(world, cell, foe.at)) closer = true;
+				if (Distance(cell, foe.at) < Distance(world.player, foe.at) - 1.8 && EntityModel::LineOfSight(world, cell, foe.at)) closer = true;
 		AutoWalk::Settings settings;
 		settings.layer = Layer::Movement;
 		settings.headwayMs = 0;
@@ -155,7 +155,7 @@ struct Chase {
 				const Position to{from.x + std::round((order->x - from.x) * (at + 1) / sides), from.y + std::round((order->y - from.y) * (at + 1) / sides)};
 				const double length = Distance(world.player, to);
 				if (length > left) break;
-				if (world.Body(static_cast<int>(to.x), static_cast<int>(to.y), Layer::Movement) != Radar::State::Open) { left = 0; break; }
+				if (world.Body(static_cast<int>(to.x), static_cast<int>(to.y), Layer::Movement) != CollisionWorld::State::Open) { left = 0; break; }
 				++at;
 				left -= length;
 				covered += length;
@@ -168,11 +168,11 @@ struct Chase {
 			if (beast.immobile || away <= 2) continue;
 			World its = world;
 			its.player = {std::round(beast.foe.at.x), std::round(beast.foe.at.y)};
-			Beacon::Settings settings;
+			RouteFinder::Settings settings;
 			settings.searchRadius = 60;
 			Position to = world.player;
 			if (!AutoWalk::Straight(world, beast.foe.at, world.player)) {
-				const auto route = Beacon::FindRoute(its, world.player, settings);
+				const auto route = RouteFinder::FindRoute(its, world.player, settings);
 				if (route.path.empty()) continue;
 				to = route.path[std::min<size_t>(route.path.size() - 1, 2)];
 			}
@@ -256,7 +256,7 @@ void Decisions() {
 		World world = Field({120, 120}, Wall);
 		Fill(world, 118, 118, 122, 122, 0);
 		Check(!From(world, {{1, {118, 120}}}), "with no ground to go to there is nowhere to go");
-		World unread = Field({120, 120}, Radar::Collision::Blank);
+		World unread = Field({120, 120}, CollisionWorld::Collision::Blank);
 		Fill(unread, 100, 100, 122, 140, 0);
 		const auto way = From(unread, {{1, {110, 120}}});
 		Check(!way || way->goal.x <= 121, "ground that was not read is not gone to");
@@ -482,7 +482,7 @@ void Anywhere() {
 				const double away = Distance(at.world.player, foe.at);
 				auto& first = counted[foe.id - 1];
 				if (!first) first = away;
-				if (EntityRadar::LineOfSight(at.world, at.world.player, foe.at)) worn = std::max(worn, first - away);
+				if (EntityModel::LineOfSight(at.world, at.world.player, foe.at)) worn = std::max(worn, first - away);
 			}
 		};
 		chase.Run(4);

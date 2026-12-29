@@ -33,7 +33,7 @@ std::vector<uint64_t> MarkersGone(const std::vector<Marker>& markers, const Spaw
 }
 
 void Merge(const std::vector<Spawn>& spawns, const std::vector<Live>& live, const NameOf& name,
-	std::vector<EntityRadar::Entity>& entities) {
+	std::vector<EntityModel::Entity>& entities) {
 	for (const auto& spawn : spawns) {
 		// Several presets of one row (guards) have no single place to name.
 		if (std::count_if(spawns.begin(), spawns.end(), [&](const Spawn& other) { return other.monster == spawn.monster; }) != 1) continue;
@@ -44,8 +44,8 @@ void Merge(const std::vector<Spawn>& spawns, const std::vector<Live>& live, cons
 		for (const auto& [index, monster] : live)
 			if (monster == spawn.monster && index < entities.size()) entities[index].placeId = identity, loaded = true;
 		if (loaded || spawn.aroundPlayer) continue;
-		entities.push_back({static_cast<uint32_t>(identity), EntityRadar::Kind::Npc, spawn.position, std::move(npcName), identity,
-			false, EntityRadar::Category::Npc});
+		entities.push_back({static_cast<uint32_t>(identity), EntityModel::Kind::Npc, spawn.position, std::move(npcName), identity,
+			false, EntityModel::Category::Npc});
 	}
 	// A loaded NPC the presets never place (Jerhyn) is identified by its row when it is the only one.
 	for (const auto& [index, monster] : live) {

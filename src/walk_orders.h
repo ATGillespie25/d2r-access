@@ -1,7 +1,7 @@
 #pragma once
 
 #include "play_lifecycle.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -25,7 +25,7 @@ void Register(const D2RL::PluginContext* context);
 void Dropped(); // the character cannot act: the last order was lost, not refused by the ground
 void EnterLevel(); // the order of the level before is nobody's any more, too
 // False when the game did not take the order: then whoever had the character has it still.
-bool Order(By by, const Lifecycle& state, const Radar::World& world, Radar::Position order, uint64_t now);
+bool Order(By by, const Lifecycle& state, const CollisionWorld::World& world, CollisionWorld::Position order, uint64_t now);
 // On whose order the character is on its way, as far as is known here: arrived, it is that one's still.
 By Walking() noexcept;
 // The character stands still if it is `by` that has it walking. True when that took a stop.
@@ -42,10 +42,10 @@ void Overtaken() noexcept;
 bool Runs();
 void SetRuns(bool on);
 // Takes markers no unit stands on any more off the game's map; `beside`: those round the character.
-void TakeOffMarkers(const Lifecycle& state, const Radar::World& world, bool beside);
+void TakeOffMarkers(const Lifecycle& state, const CollisionWorld::World& world, bool beside);
 // Log only, no change to the walk: an order the character did not move on is
 // given again unchanged, and the game's own flags of each cell on the straight
 // line to it are logged, to find what the game will not walk that our map
 // calls open (2026-09-28: 5791,4784 refused three times from 5807,4783 in the camp).
-void LogStall(const Radar::World& world, Radar::Position order);
+void LogStall(const CollisionWorld::World& world, CollisionWorld::Position order);
 }

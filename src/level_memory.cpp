@@ -18,7 +18,7 @@
 
 namespace D2RAccess::LevelMemory {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using Play::HalfFootprint;
 using Play::Margin;
 using Play::UseReach;
@@ -61,7 +61,7 @@ LevelRoute::View g_view;
 RoomGraph::Graph g_viewGraph; // the rooms not hidden in it
 uint64_t g_viewGraphOf = 0;   // the view, by its stamp
 }
-const RoomGraph::Graph* Rooms(const Lifecycle& state, const Radar::World& world) {
+const RoomGraph::Graph* Rooms(const Lifecycle& state, const CollisionWorld::World& world) {
 	const auto* all = Rooms(state);
 	if (!all || !g_view.Of(world)) return all;
 	if (g_viewGraphOf != world.view) {
@@ -74,13 +74,13 @@ const RoomGraph::Graph* Rooms(const Lifecycle& state, const Radar::World& world)
 }
 // The cells a walk takes for shut that the world as read does not: kept, so the
 // remembered map learns them as such whoever read the world.
-std::vector<WalkObstacles::Cell> Shut(const Radar::World& world) {
+std::vector<WalkObstacles::Cell> Shut(const CollisionWorld::World& world) {
 	auto cells = g_immobile.Cells(world);
 	const auto refused = g_refusals.Cells(world);
 	cells.insert(cells.end(), refused.begin(), refused.end());
 	return cells;
 }
-const LevelRoute::Memory* Remember(const Lifecycle& state, const Radar::World& world) {
+const LevelRoute::Memory* Remember(const Lifecycle& state, const CollisionWorld::World& world) {
 	if (!state.level || world.level != state.level) return nullptr;
 	// Masked for a walk: it goes with its view, and teaches the level's map nothing.
 	if (world.view) return g_view.Of(world);
@@ -113,14 +113,14 @@ const LevelRoute::Memory* Remember(const Lifecycle& state, const Radar::World& w
 	found->used = ++g_rememberedClock;
 	if (const auto shut = Shut(world); shut.empty()) (void)found->memory.Learn(world);
 	else {
-		Radar::World stamped = world;
+		CollisionWorld::World stamped = world;
 		WalkObstacles::Stamp(stamped, shut);
 		(void)found->memory.Learn(stamped);
 	}
 	return &found->memory;
 }
 
-bool Limit(const Lifecycle& state, Radar::World& world, const LevelRoute::View::Limits& limits, uint64_t now) {
+bool Limit(const Lifecycle& state, CollisionWorld::World& world, const LevelRoute::View::Limits& limits, uint64_t now) {
 	// The whole world is learnt first: masked, it could never be.
 	const auto* memory = world.view ? nullptr : Remember(state, world);
 	if (memory) g_view.Limit(*memory, world, limits, now);
@@ -129,7 +129,7 @@ bool Limit(const Lifecycle& state, Radar::World& world, const LevelRoute::View::
 
 namespace {
 // The maps kept of the levels the act has beside the one stood in, with what of them is loaded now.
-std::vector<Remembered*> Beside(const Radar::World& world) {
+std::vector<Remembered*> Beside(const CollisionWorld::World& world) {
 	std::vector<Remembered*> beside;
 	std::vector<NativeLevelAreas::Area> areas;
 	if (g_rememberedSession != world.session || !NativeDrlg::Available()
@@ -154,7 +154,7 @@ struct Searched {
 };
 std::vector<std::pair<Searched, LevelRoute::Detours>> g_searched;
 const LevelRoute::Detours& WaysThrough(const LevelRoute::Memory& memory, const LevelRoute::Memory& neighbour,
-	LevelRoute::Detours::Goal goal, const Radar::World& world, bool guess) {
+	LevelRoute::Detours::Goal goal, const CollisionWorld::World& world, bool guess) {
 	const Searched key{memory.Session(), memory.Revision(), neighbour.Revision(), memory.Level(), neighbour.Level(),
 		static_cast<int>(std::lround(world.player.x)), static_cast<int>(std::lround(world.player.y)), world.bodyPattern, goal, guess};
 	std::erase_if(g_searched, [&](const auto& entry) {
@@ -216,7 +216,7 @@ namespace {
 LevelRoute::Reach g_reach;
 LevelRoute::Reach g_viewReach; // the same for a walk's view: the scanner goes on asking for the whole map's
 }
-const LevelRoute::Reach* Reached(const Lifecycle& state, const Radar::World& world) {
+const LevelRoute::Reach* Reached(const Lifecycle& state, const CollisionWorld::World& world) {
 	const auto* memory = Remember(state, world);
 	if (!memory) return nullptr;
 	auto& reach = world.view ? g_viewReach : g_reach;
@@ -233,7 +233,7 @@ bool CutOff(const LevelRoute::Reach& reach, const Lifecycle& state, const Entity
 }
 std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const Entity& target, const std::optional<LevelRoute::Area>& border) {
 	if (border) return NativeRooms::Bounds{border->minX, border->minY, border->maxX + 1, border->maxY + 1};
-	if (target.kind == EntityRadar::Kind::Room) {
+	if (target.kind == EntityModel::Kind::Room) {
 		// A room is walked into, not up to: any of its ground will do.
 		const auto* graph = Rooms(state);
 		if (!graph) return std::nullopt;
@@ -247,11 +247,11 @@ std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const Entity& 
 	const int x = static_cast<int>(std::lround(target.position.x)), y = static_cast<int>(std::lround(target.position.y));
 	return NativeRooms::Bounds{x - within, y - within, x + within + 1, y + within + 1};
 }
-bool CutOff(const Lifecycle& state, const Radar::World& world, const Entity& target, const std::optional<LevelRoute::Area>& border) {
+bool CutOff(const Lifecycle& state, const CollisionWorld::World& world, const Entity& target, const std::optional<LevelRoute::Area>& border) {
 	const auto* reach = Reached(state, world);
 	return reach && CutOff(*reach, state, target, border);
 }
-std::optional<Radar::Position> InTheWay(const Lifecycle& state, const Radar::World& world, const Entity& target,
+std::optional<CollisionWorld::Position> InTheWay(const Lifecycle& state, const CollisionWorld::World& world, const Entity& target,
 	const std::optional<LevelRoute::Area>& border) {
 	const auto* map = Remember(state, world);
 	const auto goal = GoalOf(state, target, border);
@@ -269,7 +269,7 @@ const int PadWithin = static_cast<int>(std::ceil(UseReach));
 // rooms not explored, every one of them past a pad.
 LevelRoute::Reach g_padReach, g_viewPadReach;
 }
-const LevelRoute::Reach* PadReached(const Lifecycle& state, const Radar::World& world) {
+const LevelRoute::Reach* PadReached(const Lifecycle& state, const CollisionWorld::World& world) {
 	const auto* memory = Remember(state, world);
 	auto* pads = PadsOf(state);
 	if (!memory || !pads || pads->All().empty()) return nullptr;
@@ -281,7 +281,7 @@ const LevelRoute::Reach* PadReached(const Lifecycle& state, const Radar::World& 
 	}
 	return &reach;
 }
-LevelRoute::Reach ReachOn(const Lifecycle& state, const LevelRoute::Memory& map, const Radar::World& world) {
+LevelRoute::Reach ReachOn(const Lifecycle& state, const LevelRoute::Memory& map, const CollisionWorld::World& world) {
 	const auto* pads = PadsOf(state);
 	return LevelRoute::Reach(map, world.player, world.bodyPattern, Links(state), PadWithin, pads ? pads->Revision() : 0);
 }
@@ -290,7 +290,7 @@ namespace {
 // A thing got to through the pads, and the pad to use first on the way. False
 // as well when walking alone gets to it: then no pad is wanted.
 bool PadWayFrom(const LevelRoute::Reach& reach, const Lifecycle& state, const Entity& target, LevelRoute::Pad& pad) {
-	if (target.kind == EntityRadar::Kind::Room) {
+	if (target.kind == EntityModel::Kind::Room) {
 		const auto* graph = Rooms(state);
 		if (!graph) return false;
 		const auto room = std::find_if(graph->rooms.begin(), graph->rooms.end(), [&](const auto& known) { return known.id == target.placeId; });
@@ -301,7 +301,7 @@ bool PadWayFrom(const LevelRoute::Reach& reach, const Lifecycle& state, const En
 	return reach.Via(target.position, within, pad);
 }
 }
-bool PadWay(const Lifecycle& state, const Radar::World& world, const Entity& target, LevelRoute::Pad& pad) {
+bool PadWay(const Lifecycle& state, const CollisionWorld::World& world, const Entity& target, LevelRoute::Pad& pad) {
 	const auto* reach = PadReached(state, world);
 	return reach && PadWayFrom(*reach, state, target, pad);
 }
@@ -315,7 +315,7 @@ std::optional<Entity> PadThing(const Lifecycle& state, const std::vector<Entity>
 	return std::nullopt;
 }
 
-std::vector<bool> CutOff(const Radar::World& world, const std::vector<const EntityRadar::Entity*>& things) {
+std::vector<bool> CutOff(const CollisionWorld::World& world, const std::vector<const EntityModel::Entity*>& things) {
 	std::vector<bool> cut(things.size(), false);
 	Lifecycle state;
 	state.session = world.session;
@@ -335,14 +335,14 @@ std::vector<bool> CutOff(const Radar::World& world, const std::vector<const Enti
 	return cut;
 }
 
-void NotePads(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities) {
+void NotePads(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities) {
 	Lifecycle state;
 	state.session = world.session;
 	state.level = world.level;
 	NotePads(state, entities);
 }
 
-LevelRoute::Destination PadLeads(const Radar::World& world, const EntityRadar::Entity& pad) {
+LevelRoute::Destination PadLeads(const CollisionWorld::World& world, const EntityModel::Entity& pad) {
 	Lifecycle state;
 	state.session = world.session;
 	state.level = world.level;
@@ -351,7 +351,7 @@ LevelRoute::Destination PadLeads(const Radar::World& world, const EntityRadar::E
 	return graph ? pads->Leads(PadOf(pad), graph->rooms) : LevelRoute::Destination::Unknown;
 }
 
-std::vector<int> PadSteps(const Radar::World& world, const std::vector<const EntityRadar::Entity*>& rooms) {
+std::vector<int> PadSteps(const CollisionWorld::World& world, const std::vector<const EntityModel::Entity*>& rooms) {
 	std::vector<int> steps(rooms.size(), -1);
 	Lifecycle state;
 	state.session = world.session;
@@ -366,7 +366,7 @@ std::vector<int> PadSteps(const Radar::World& world, const std::vector<const Ent
 	return steps;
 }
 
-void NoteDoors(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities) {
+void NoteDoors(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities) {
 	Lifecycle state;
 	state.session = world.session;
 	state.level = world.level;
@@ -374,12 +374,12 @@ void NoteDoors(const Radar::World& world, const std::vector<EntityRadar::Entity>
 	if (!kept) return;
 	size_t noted = 0;
 	for (const auto& entity : entities)
-		if (entity.kind == EntityRadar::Kind::Object && entity.shutDoor != Generated::DoorSound::None
+		if (entity.kind == EntityModel::Kind::Object && entity.shutDoor != Generated::DoorSound::None
 			&& kept->memory.NoteDoor(entity.position, std::max<int>(1, static_cast<int>(entity.doorSpan)))) ++noted;
 	if (noted) AsyncLog::InfoF(g_context, "[route] shut doors noted on level %d: %zu", state.level, noted);
 }
 
-std::vector<std::optional<RoomDetour>> Detours(const Radar::World& world, const std::vector<const EntityRadar::Entity*>& things, bool guess) {
+std::vector<std::optional<RoomDetour>> Detours(const CollisionWorld::World& world, const std::vector<const EntityModel::Entity*>& things, bool guess) {
 	std::vector<std::optional<RoomDetour>> found(things.size());
 	Lifecycle state;
 	state.session = world.session;
@@ -399,7 +399,7 @@ std::vector<std::optional<RoomDetour>> Detours(const Radar::World& world, const 
 	return found;
 }
 
-std::optional<RoomDetour> DetourBack(const Radar::World& world, int level, const NativeRooms::Bounds& room) {
+std::optional<RoomDetour> DetourBack(const CollisionWorld::World& world, int level, const NativeRooms::Bounds& room) {
 	Lifecycle state;
 	state.session = world.session;
 	state.level = world.level;
@@ -416,19 +416,19 @@ std::optional<RoomDetour> DetourBack(const Radar::World& world, int level, const
 	return std::nullopt;
 }
 
-void NoteImmobile(uint64_t session, int level, uint32_t id, Radar::Position at) { g_immobile.Note(session, level, id, at); }
-void ExpireRefusals(const Radar::World& world, uint64_t now) { g_refusals.Expire(world, now); }
-size_t NoteRefusal(const Radar::World& world, Radar::Position order, uint64_t now, const std::vector<Radar::Position>* living) {
+void NoteImmobile(uint64_t session, int level, uint32_t id, CollisionWorld::Position at) { g_immobile.Note(session, level, id, at); }
+void ExpireRefusals(const CollisionWorld::World& world, uint64_t now) { g_refusals.Expire(world, now); }
+size_t NoteRefusal(const CollisionWorld::World& world, CollisionWorld::Position order, uint64_t now, const std::vector<CollisionWorld::Position>* living) {
 	const size_t added = g_refusals.Note(world, order, now, living);
 	if (added) g_view.Expire();
 	return added;
 }
 size_t Refusals() { return g_refusals.Size(); }
 
-LevelRoute::Way PlanWay(const LevelRoute::Memory& memory, Radar::Position from, const LevelRoute::Area& goal, int bodyPattern) {
+LevelRoute::Way PlanWay(const LevelRoute::Memory& memory, CollisionWorld::Position from, const LevelRoute::Area& goal, int bodyPattern) {
 	return g_plan.From(memory, from, goal, bodyPattern);
 }
-LevelRoute::Way PlanWay(const LevelRoute::Memory& memory, Radar::Position from, Radar::Position place, int margin, int bodyPattern) {
+LevelRoute::Way PlanWay(const LevelRoute::Memory& memory, CollisionWorld::Position from, CollisionWorld::Position place, int margin, int bodyPattern) {
 	return g_plan.From(memory, from, place, margin, bodyPattern);
 }
 

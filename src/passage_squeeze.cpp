@@ -3,7 +3,7 @@
 #include <algorithm>
 
 namespace D2RAccess::PassageSqueeze {
-bool Contact(const Radar::World& world, Radar::Position push) {
+bool Contact(const CollisionWorld::World& world, CollisionWorld::Position push) {
 	const double length = std::hypot(push.x, push.y);
 	if (!(length > 0)) return false;
 	const double ux = push.x / length, uy = push.y / length;
@@ -13,22 +13,22 @@ bool Contact(const Radar::World& world, Radar::Position push) {
 	const double x = world.player.x + world.subtileFraction.x, y = world.player.y + world.subtileFraction.y;
 	// Off the map is a wall too: the game reads a cell outside every room as 0x27,
 	// WALL included (docs/collision-semantics.md), the borders of the outdoor areas.
-	const auto blocks = [](Radar::State state) { return state != Radar::State::Open; };
+	const auto blocks = [](CollisionWorld::State state) { return state != CollisionWorld::State::Open; };
 	for (double along = ContactStep; along <= reach; along += ContactStep) {
 		const int cellX = static_cast<int>(std::floor(x + along * ux));
 		const int cellY = static_cast<int>(std::floor(y + along * uy));
-		if (blocks(world.Cell(cellX, cellY, Radar::Layer::Terrain))) return true;
+		if (blocks(world.Cell(cellX, cellY, CollisionWorld::Layer::Terrain))) return true;
 		// The body one step on, a cell narrower: a ragged border can refuse it beside the line.
-		if (along >= 1 && along <= reach - 1 && blocks(world.Body(cellX, cellY, Radar::Layer::Terrain))) return true;
+		if (along >= 1 && along <= reach - 1 && blocks(world.Body(cellX, cellY, CollisionWorld::Layer::Terrain))) return true;
 	}
 	return false;
 }
 
-uint8_t Squeezes(const Radar::World& world) {
+uint8_t Squeezes(const CollisionWorld::World& world) {
 	uint8_t ways = 0;
 	for (int way = 0; way < 4; ++way) {
 		const double angle = way * std::numbers::pi / 4;
-		const Radar::Position across{-std::sin(angle), std::cos(angle)};
+		const CollisionWorld::Position across{-std::sin(angle), std::cos(angle)};
 		if (Contact(world, across) && Contact(world, {-across.x, -across.y})) ways |= static_cast<uint8_t>((1u << way) | (1u << (way + 4)));
 	}
 	return ways;

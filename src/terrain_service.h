@@ -1,7 +1,7 @@
 #pragma once
 
-#include "entity_radar.h"
-#include "radar.h"
+#include "entity_model.h"
+#include "collision_world.h"
 #include "native_rooms.h"
 #include <D2RLPlugin/api.h>
 #include <functional>
@@ -28,23 +28,23 @@ std::vector<NativeRooms::Room> VisitedRooms(int level, const std::vector<NativeR
 // anywhere, before the game streams their rooms again. Empty until the
 // level's record is loaded, and when `rooms` (NativeRooms::Read) are not that
 // record's layout: a regenerated map starts with none. `docs/exploration.md`
-std::vector<EntityRadar::Entity> KnownPlaces(int level, const std::vector<NativeRooms::Room>& rooms);
+std::vector<EntityModel::Entity> KnownPlaces(int level, const std::vector<NativeRooms::Room>& rooms);
 // Keeps the fixed places among `found` (what the scanner counts as
 // discovered) with the record of the map `rooms` belong to.
-std::map<int, std::vector<EntityRadar::Entity>> MapPlaces(uint32_t seed);
-void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityRadar::Entity>& found);
+std::map<int, std::vector<EntityModel::Entity>> MapPlaces(uint32_t seed);
+void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& found);
 // Drops the quest objects kept here whose spot `covered` says is in view while no quest
 // object of `present` stands on it: used, or freed by another player.
-void ForgetGoneQuestPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityRadar::Entity>& present,
-	const std::function<bool(Radar::Position)>& covered);
+void ForgetGoneQuestPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& present,
+	const std::function<bool(CollisionWorld::Position)>& covered);
 // The player's own exploration: rooms stood in, rooms the automap has drawn in, and the room holding
 // `player`. `read` is false when the automap or the level's record could not be read, so that rooms are
 // missing from it. Game thread only (NativeAutomap::RevealedRooms).
 struct OwnGround { std::vector<NativeRooms::Room> rooms; bool read = false; };
-OwnGround OwnExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player);
+OwnGround OwnExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, CollisionWorld::Position player);
 // Exploration's known ground: the player's own, and what their friends explored this game
 // (docs/exploration.md#friends-ground). Game thread only.
-std::vector<NativeRooms::Room> ExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player);
+std::vector<NativeRooms::Room> ExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, CollisionWorld::Position player);
 // For the keyboard's settings list (settings_list.h): the switch as it stands,
 // and its change.
 bool PlaceAlerts();

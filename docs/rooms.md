@@ -111,7 +111,7 @@ following the scanner on 2026-11-04 ([beacon](history/beacon.md)), and is free s
 | Poll | 250 ms; walking into a room is slow |
 | Settle / dwell | 1000 / 400 ms, ported from grimdark `core::rooms::Hysteresis` |
 | Repeat | never for the same room; forgotten on level or game change |
-| Silent | menus and dialogue (`RadarUi::Inspect`), outside maze levels, and on **Ctrl+M**; the automatic line also waits while the UI reader is speaking (`uiOwnsSpeech`), the asked-for review does not |
+| Silent | menus and dialogue (`PlayScreen::Inspect`), outside maze levels, and on **Ctrl+M**; the automatic line also waits while the UI reader is speaking (`uiOwnsSpeech`), the asked-for review does not |
 
 `Rooms::Hysteresis` inverts what a settle normally means, which is what makes it
 feel right: the dwell applies **only inside the first second after a change**.

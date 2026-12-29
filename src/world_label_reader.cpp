@@ -2,7 +2,7 @@
 
 #include "async_log.h"
 #include "entity_cue_service.h"
-#include "entity_radar_service.h"
+#include "npc_service.h"
 #include "game_word.h"
 #include "ground_item_service.h"
 #include "monster_names.h"
@@ -32,7 +32,7 @@ bool Read(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	bool& renderedDescription, UiText::Reader& reader) {
 	// The health plate also shows friendly summons. Use identity before the enemy
 	// reach/repeat rules, including when the plate still shows the previous unit.
-	const auto summon = !focus.panel ? EntityRadarService::AimedSummon() : std::nullopt;
+	const auto summon = !focus.panel ? NpcService::AimedSummon() : std::nullopt;
 	if (summon) {
 		readout = {"Summon target", {}, summon->name, std::to_string(summon->id)};
 		renderedDescription = false;
@@ -49,12 +49,12 @@ bool Read(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	// which the right-stick scan would never list. Those are dropped and the
 	// reader is left with nothing to say, so the same entity announces itself as
 	// soon as it is really in sight.
-	const auto bearer = !focus.panel && !summon && !readout.Empty() ? EntityRadarService::LabelTarget(readout.body) : TargetSight::Bearer{};
+	const auto bearer = !focus.panel && !summon && !readout.Empty() ? NpcService::LabelTarget(readout.body) : TargetSight::Bearer{};
 	// A monster the plate names is said once it is within melee reach (a ranged
 	// attack reaches what the auto-target picks), and not again while the
 	// auto-target keeps trading it with the rest of its pack.
 	const bool monsterLabel = !focus.panel && !readout.Empty() && bearer.sight != TargetSight::Sight::Hidden
-		&& (bearer.sight == TargetSight::Sight::Visible ? bearer.kind == EntityRadar::Kind::Enemy : readout.context == MonsterPlate);
+		&& (bearer.sight == TargetSight::Sight::Visible ? bearer.kind == EntityModel::Kind::Enemy : readout.context == MonsterPlate);
 	if (bearer.sight == TargetSight::Sight::Hidden) {
 		if (g_hiddenLabel != readout.body) {
 			g_hiddenLabel = readout.body;

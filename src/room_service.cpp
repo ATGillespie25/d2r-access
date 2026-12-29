@@ -2,14 +2,14 @@
 #include "input_actions.h"
 #include "service_keys.h"
 #include "async_log.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "game_session.h"
 #include "generated/level_flags.h"
 #include "input_direction.h"
 #include "level_exit_layout.h"
 #include "native_entities.h"
 #include "native_world.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "room_sides.h"
 #include "rooms.h"
 #include "screen_reader.h"
@@ -61,12 +61,12 @@ void OnSession(const D2RL::PluginContext*, const GameSession::Event&) {
 	std::lock_guard lock(g_mutex);
 	Forget();
 }
-const char* Where(Radar::Position player, Radar::Position target) {
-	const Radar::Position offset{target.x - player.x, target.y - player.y};
+const char* Where(CollisionWorld::Position player, CollisionWorld::Position target) {
+	const CollisionWorld::Position offset{target.x - player.x, target.y - player.y};
 	return SpokenDirection::Of(MapSidesOn() ? RoomSides::MapSide(offset) : offset, Strings::Current());
 }
 // A passage is said by its wall on the map's sides, else by its bearing.
-const char* Where(Radar::Position player, const Rooms::Opening& opening) {
+const char* Where(CollisionWorld::Position player, const Rooms::Opening& opening) {
 	return MapSidesOn() ? SpokenDirection::Of(RoomSides::Wall(opening), Strings::Current()) : Where(player, opening.centre);
 }
 // A way out never taken is tagged: an opening into a chamber never stood in,
@@ -77,10 +77,10 @@ std::string Tagged(const std::string& label, bool unexplored) {
 	std::snprintf(text, sizeof text, Strings::Current().wayUnexplored, label.c_str());
 	return text;
 }
-bool UnexploredExit(const EntityRadar::Entity& exit) {
+bool UnexploredExit(const EntityModel::Entity& exit) {
 	return exit.destinationLevel != 0 && !TerrainService::Known(static_cast<int>(exit.destinationLevel));
 }
-void TagOpenings(const Radar::World& world, int level, Rooms::Room& room) {
+void TagOpenings(const CollisionWorld::World& world, int level, Rooms::Room& room) {
 	for (auto& opening : room.openings) {
 		const int index = world.RoomAt(static_cast<int>(opening.across.x), static_cast<int>(opening.across.y));
 		if (index < 0) continue;
@@ -91,12 +91,12 @@ void TagOpenings(const Radar::World& world, int level, Rooms::Room& room) {
 }
 // The level exits standing inside this room keep their own names; every other
 // way out is spoken as a direction alone.
-void AppendWarps(const Lifecycle& state, const Rooms::Room& room, Radar::Position player, std::string& line) {
+void AppendWarps(const Lifecycle& state, const Rooms::Room& room, CollisionWorld::Position player, std::string& line) {
 	const auto& strings = Strings::Current();
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	if (!NativeEntities::Read(state.player, state.session, entities)) return;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Exit || !room.Contains(entity.position)) continue;
+		if (entity.kind != EntityModel::Kind::Exit || !room.Contains(entity.position)) continue;
 		char text[192]{};
 		std::snprintf(text, sizeof text, strings.roomExitNamed, Tagged(entity.name, UnexploredExit(entity)).c_str(), Where(player, entity.position));
 		if (!line.empty()) line += strings.listSeparator;
@@ -105,7 +105,7 @@ void AppendWarps(const Lifecycle& state, const Rooms::Room& room, Radar::Positio
 }
 // "Exits: to the left, ahead, Den of Evil to the right" -- every way out of
 // the room, the plain openings by direction and the level exits by name.
-void Announce(const Lifecycle& state, const Radar::World& world, const Rooms::Room& room, const char* why) {
+void Announce(const Lifecycle& state, const CollisionWorld::World& world, const Rooms::Room& room, const char* why) {
 	const auto& strings = Strings::Current();
 	std::string line;
 	for (const auto& opening : room.openings) {
@@ -125,7 +125,7 @@ void Announce(const Lifecycle& state, const Radar::World& world, const Rooms::Ro
 void Layout(const Lifecycle& state) {
 	Tutorial::Post(Tutorial::Signal::RoomWays);
 	const auto& strings = Strings::Current();
-	Radar::World world;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) {
 		ScreenReader::Speak(strings.roomsUnavailable, true);
 		AsyncLog::InfoF(g_context, "[room] layout asked: world unavailable level=%d", state.level);
@@ -213,14 +213,14 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const Lifecycle state = GameSession::Now();
 	// An asked-for readout answers even while the UI reader is talking; the
 	// automatic one waits, exactly as the entity scan and its proximity poll do.
-	if (asked && state.ready && RadarUi::InPlay()) {
+	if (asked && state.ready && PlayScreen::InPlay()) {
 		std::lock_guard lock(g_mutex);
 		Layout(state);
 	}
 	if (!g_enabled || uiOwnsSpeech || now - g_nextPoll < PollMs) return;
 	g_nextPoll = now;
-	if (!state.ready || !Maze(state.level) || !RadarUi::InPlay()) return;
-	Radar::World world;
+	if (!state.ready || !Maze(state.level) || !PlayScreen::InPlay()) return;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	Rooms::Room room;
 	const bool inRoom = Rooms::Describe(world, world.player, room);

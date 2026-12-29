@@ -2,7 +2,7 @@
 
 #include "async_log.h"
 #include "navigation_mode.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 
@@ -28,7 +28,7 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 
 void Register(const D2RL::PluginContext* context) {
 	g_context = context;
-	NavigationMode::SetFullAssistance(RadarConfig::ReadNavigation(context).fullAssistance);
+	NavigationMode::SetFullAssistance(ModConfig::ReadNavigation(context).fullAssistance);
 	(void)context->RegisterConsoleCommand("access-navigation", Console, "What guidance and the scanner may use: exploration|full|status.");
 	AsyncLog::InfoF(context, "[navigation] full_assistance=%u", NavigationMode::FullAssistance() ? 1u : 0u);
 }

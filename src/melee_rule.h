@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <algorithm>
 #include <cmath>
@@ -38,7 +38,7 @@ constexpr int UnitDistance(int dx, int dy, int sizeA, int sizeB) {
 }
 
 // The same between the player at `from` and a monster at `at`.
-inline int MonsterDistance(Radar::Position from, Radar::Position at) {
+inline int MonsterDistance(CollisionWorld::Position from, CollisionWorld::Position at) {
 	const auto cell = [](double value) { return static_cast<int>(std::floor(value)); };
 	return UnitDistance(cell(at.x) - cell(from.x), cell(at.y) - cell(from.y), PlayerSize, MonsterSize);
 }

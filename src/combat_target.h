@@ -1,8 +1,8 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "navigation_grid.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -14,10 +14,10 @@
 // Pure logic over the entities and the reachability grid the scanner already
 // reads, so it is unit-tested without the game.
 namespace D2RAccess::CombatTarget {
-using Radar::Position;
+using CollisionWorld::Position;
 
 struct Candidate {
-	EntityRadar::Entity entity;
+	EntityModel::Entity entity;
 	double distance = 0; // straight line, in subtiles
 	int steps = -1;      // walking steps; -1 when no way to it is known
 	bool sight = false;  // nothing stands between the player and it
@@ -32,8 +32,8 @@ struct Settings {
 // The living enemies among `entities` within range, nearest first: by walking
 // steps, so a monster behind a wall counts as far as the way round to it, and
 // the ones with no known way to them last, by straight line.
-std::vector<Candidate> Rank(const Radar::World& world, const Navigation::Grid& grid,
-	const std::vector<EntityRadar::Entity>& entities, const Settings& settings = {});
+std::vector<Candidate> Rank(const CollisionWorld::World& world, const Navigation::Grid& grid,
+	const std::vector<EntityModel::Entity>& entities, const Settings& settings = {});
 
 // The part of the world a sighted player sees, the character at its middle.
 // Policy, not read from the game: a 16:9 screen (the user's is 1920x1080)
@@ -85,6 +85,6 @@ struct Ground {
 // monster than the player stands now, still within `range` of `target` and
 // with a clear view of it, so the next shot is loosed from there. Nothing is
 // found when no cell is all of that: the character is cornered.
-Ground FallBack(const Radar::World& world, const Navigation::Grid& grid, const std::vector<Position>& threats,
+Ground FallBack(const CollisionWorld::World& world, const Navigation::Grid& grid, const std::vector<Position>& threats,
 	Position target, double range, const Spacing& spacing = {});
 }

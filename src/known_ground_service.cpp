@@ -37,7 +37,7 @@ namespace {
 using KnownGround::Ids;
 using NativeRooms::Room;
 using Play::Lifecycle;
-using Radar::Position;
+using CollisionWorld::Position;
 
 // Policy. A run covers some 6 cells between two looks, a fifth of the way to the screen's edge.
 constexpr uint64_t PollMs = 250;
@@ -146,9 +146,9 @@ void LogFailure(int level, KnownGround::Verdict verdict) {
 	AsyncLog::WarnF(g_context, "[known] walks on level %d are not limited: %s", level, KnownGround::Name(verdict));
 }
 
-void AddTarget(const Lifecycle& state, const EntityRadar::Entity& target, Position player, const std::vector<Room>& rooms, Ids& known) {
+void AddTarget(const Lifecycle& state, const EntityModel::Entity& target, Position player, const std::vector<Room>& rooms, Ids& known) {
 	const int margin = Play::Margin(target);
-	KnownGround::Add({target.position, margin, target.kind == EntityRadar::Kind::Room ? target.placeId : 0}, rooms, known);
+	KnownGround::Add({target.position, margin, target.kind == EntityModel::Kind::Room ? target.placeId : 0}, rooms, known);
 	// A border is crossed where the walk is led to (BorderCrossing::Place), not at the middle that names it.
 	if (!ZoneTransitions::Crosses(target)) return;
 	for (const auto& crossing : CrossingMemory::All(state.session, state.level, target.destinationLevel, player))
@@ -157,8 +157,8 @@ void AddTarget(const Lifecycle& state, const EntityRadar::Entity& target, Positi
 
 // Where to explore for a way to a target that unknown ground may be in the way of; none when no exploring
 // would help, as far as the player can tell, or nothing unexplored can be entered.
-std::optional<MapSurvey::Landmark> Hint(const Lifecycle& state, const EntityRadar::Entity& target, const std::optional<LevelRoute::Area>& border) {
-	Radar::World world;
+std::optional<MapSurvey::Landmark> Hint(const Lifecycle& state, const EntityModel::Entity& target, const std::optional<LevelRoute::Area>& border) {
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return std::nullopt;
 	auto ground = Survey(state, world.player, false, true, GetTickCount64());
 	const auto* map = LevelMemory::Remember(state, world);
@@ -187,15 +187,15 @@ void NoteRefused(const Lifecycle& state, Position player, uint64_t room) {
 }
 
 // The door, or what else can be opened or broken, that is in the way of a walk not cut off.
-std::optional<EntityRadar::Entity> InTheWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target,
+std::optional<EntityModel::Entity> InTheWay(const Lifecycle& state, const CollisionWorld::World& world, const EntityModel::Entity& target,
 	const std::optional<LevelRoute::Area>& border) {
 	const auto spot = LevelMemory::InTheWay(state, world, target, border);
-	std::vector<EntityRadar::Entity> things;
+	std::vector<EntityModel::Entity> things;
 	if (!spot || !NativeEntities::Read(state.player, state.session, things)) return std::nullopt;
-	const auto away = [&](const EntityRadar::Entity& thing) { return std::max(std::abs(thing.position.x - spot->x), std::abs(thing.position.y - spot->y)); };
-	std::erase_if(things, [&](const EntityRadar::Entity& thing) {
+	const auto away = [&](const EntityModel::Entity& thing) { return std::max(std::abs(thing.position.x - spot->x), std::abs(thing.position.y - spot->y)); };
+	std::erase_if(things, [&](const EntityModel::Entity& thing) {
 		// What the scanner never lists is not given away here either.
-		const bool stands = thing.immobile || (thing.kind == EntityRadar::Kind::Object && !thing.doorway && !thing.secretDoor);
+		const bool stands = thing.immobile || (thing.kind == EntityModel::Kind::Object && !thing.doorway && !thing.secretDoor);
 		return !stands || away(thing) > Play::Margin(thing);
 	});
 	const auto nearest = std::min_element(things.begin(), things.end(), [&](const auto& a, const auto& b) { return away(a) < away(b); });
@@ -215,7 +215,7 @@ void FollowFriends(const Lifecycle& state, uint64_t now) {
 	std::vector<PartyTrail::Sample> samples;
 	for (const auto& owner : owners)
 		samples.push_back({owner.id, static_cast<int>(owner.level), owner.located ? owner.position : Position{}, false, owner.partyMember});
-	std::vector<EntityRadar::Entity> loaded;
+	std::vector<EntityModel::Entity> loaded;
 	if (NativeEntities::ReadPlayersHere(state.player, state.level, loaded))
 		for (const auto& unit : loaded)
 			samples.push_back({unit.id, state.level, unit.position, true, std::any_of(owners.begin(), owners.end(),
@@ -265,7 +265,7 @@ void Tick() {
 bool WalksUnseen() { return g_walksUnseen.load(); }
 void SetWalksUnseen(bool on) { g_walksUnseen = on; }
 
-void Limit(const Lifecycle& state, Radar::World& world, const Play::Errand& errand) {
+void Limit(const Lifecycle& state, CollisionWorld::World& world, const Play::Errand& errand) {
 	const uint64_t now = GetTickCount64();
 	Enter(state.session);
 	const bool begins = errand.begins || g_walk.level != state.level;
@@ -276,13 +276,13 @@ void Limit(const Lifecycle& state, Radar::World& world, const Play::Errand& erra
 		LevelRoute::View::Limits limits;
 		limits.begins = begins;
 		for (const auto* target : {errand.heading, errand.goal})
-			if (target && target->kind == EntityRadar::Kind::Player) limits.as = LevelRoute::Ground::Unseen;
+			if (target && target->kind == EntityModel::Kind::Player) limits.as = LevelRoute::Ground::Unseen;
 		// Where another player stands is no ground of its own: the walk meets it as it comes on screen.
 		// Nor is a room walked to for itself: of its ground, and what closes it, nothing was told.
 		Ids asked;
 		for (const auto* target : {errand.heading, errand.goal}) {
 			if (!target || limits.as != LevelRoute::Ground::Hidden) continue;
-			if (target->kind == EntityRadar::Kind::Room) asked.insert(target->placeId);
+			if (target->kind == EntityModel::Kind::Room) asked.insert(target->placeId);
 			else AddTarget(state, *target, world.player, ground.rooms, ground.known);
 		}
 		KnownGround::AddLandings(LevelMemory::Links(state), ground.rooms, ground.known);
@@ -301,7 +301,7 @@ void Limit(const Lifecycle& state, Radar::World& world, const Play::Errand& erra
 			KnownGround::Name(ground.verdict), unknown, ground.rooms.size(), ground.explored.size());
 }
 
-std::optional<Ids> Enterable(const Lifecycle& state, const Radar::World& world) {
+std::optional<Ids> Enterable(const Lifecycle& state, const CollisionWorld::World& world) {
 	auto ground = Survey(state, world.player, false, true, GetTickCount64());
 	const auto* map = LevelMemory::Remember(state, world);
 	if (ground.verdict != KnownGround::Verdict::Limited || !map) return std::nullopt;
@@ -315,7 +315,7 @@ std::optional<Ids> Enterable(const Lifecycle& state, const Radar::World& world) 
 	return enterable;
 }
 
-void SayNoWay(const Lifecycle& state, const Radar::World& world, const EntityRadar::Entity& target, const std::optional<LevelRoute::Area>& border) {
+void SayNoWay(const Lifecycle& state, const CollisionWorld::World& world, const EntityModel::Entity& target, const std::optional<LevelRoute::Area>& border) {
 	const auto& strings = Strings::Current();
 	const auto* reach = LevelMemory::Reached(state, world);
 	const auto goal = LevelMemory::GoalOf(state, target, border);
@@ -324,9 +324,9 @@ void SayNoWay(const Lifecycle& state, const Radar::World& world, const EntityRad
 	const auto thing = blocked ? InTheWay(state, world, target, border) : std::nullopt;
 	if (thing) text += ". " + Play::Describe(world, *thing, -1);
 	// A door can be opened, and the room behind it gone to after all.
-	else if (target.kind == EntityRadar::Kind::Room) NoteRefused(state, world.player, target.placeId);
+	else if (target.kind == EntityModel::Kind::Room) NoteRefused(state, world.player, target.placeId);
 	// Only a walk that was held to known ground is helped by knowing more of it.
-	const auto hint = !blocked && world.view && target.kind != EntityRadar::Kind::Player ? Hint(state, target, border) : std::nullopt;
+	const auto hint = !blocked && world.view && target.kind != EntityModel::Kind::Player ? Hint(state, target, border) : std::nullopt;
 	if (hint) {
 		text += ". " + MapSurveyService::Worded(*hint);
 		JumpService::Suggest(state, hint->entity.placeId);

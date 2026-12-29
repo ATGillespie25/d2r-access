@@ -1,7 +1,7 @@
 #pragma once
 
 #include "native_rooms.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 #include <optional>
@@ -20,7 +20,7 @@ namespace D2RAccess::LevelRoute {
 
 struct Pad {
 	int x = 0, y = 0;
-	uint16_t padClass = 0; // objects.txt class (EntityRadar::Entity::padClass)
+	uint16_t padClass = 0; // objects.txt class (EntityModel::Entity::padClass)
 	bool operator==(const Pad&) const = default;
 };
 
@@ -50,13 +50,13 @@ public:
 	// landing, `from` aside, is where it leads, when it is near enough to be the
 	// one the player was put beside. False, and nothing learned, otherwise.
 	// The player has stood at both.
-	bool Used(const Pad& from, Radar::Position landing, Pad& to);
+	bool Used(const Pad& from, CollisionWorld::Position landing, Pad& to);
 	// The player stands at `player`: every known pad within LandNear has been
 	// stood at. True when one was not before.
-	bool Stood(Radar::Position player);
+	bool Stood(CollisionWorld::Position player);
 	bool Been(const Pad& pad) const;
 	// The known pad nearest `at`, no farther than `within`.
-	std::optional<Pad> Nearest(Radar::Position at, double within) const;
+	std::optional<Pad> Nearest(CollisionWorld::Position at, double within) const;
 	// Where `from` leads: where it was seen to, else the only other pad of its
 	// class in its room.
 	std::optional<Link> Lead(const Pad& from, const std::vector<NativeRooms::Room>& rooms) const;

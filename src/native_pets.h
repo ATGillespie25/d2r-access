@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -45,9 +45,9 @@ std::string ClassName(uint16_t classId);
 
 // Where a loaded unit stands, in subtiles, by the game's own lookup by id (0x9A5D0):
 // `type` 0 for a player, 1 for a monster. Absent when it is not loaded. UI thread only.
-std::optional<Radar::Position> PositionOf(uint32_t id, uint32_t type);
+std::optional<CollisionWorld::Position> PositionOf(uint32_t id, uint32_t type);
 // The returned native address is valid only during the current UI tick.
-struct Loaded { uintptr_t unit; Radar::Position position; };
+struct Loaded { uintptr_t unit; CollisionWorld::Position position; };
 std::optional<Loaded> Lookup(uint32_t id, uint32_t type);
 
 }

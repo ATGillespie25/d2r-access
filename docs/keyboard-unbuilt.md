@@ -23,7 +23,7 @@ player can move to and it should calculate the path to the objective in on-scree
 it's not, don't rewrite it this session. document anything that doesn't work that way and we'll
 fix it later."
 
-How the walk works (READ, `movement_service.cpp`, `auto_walk.cpp`, `beacon.cpp`,
+How the walk works (READ, `movement_service.cpp`, `auto_walk.cpp`, `route_finder.cpp`,
 `native_actions.cpp`): the whole route is found first, over the floor the game has loaded (up to
 150 cells round the character). It is then walked in hops. Each hop is one call of the game's own
 click-to-move (`MoveToPoint`) on the farthest cell of the route, at most 20 cells off, that the
@@ -94,7 +94,7 @@ The evidence is in the workspace's `HANDOFF.md`, top section.
 
 **The user:** "the player can become stuck against a wall if the mod can't find a clear route and will simply hop in place. ... this happens most often when there is a closed door and the mod doesn't account for that along the path but simply tries to path straight to the objective. It never stops until a manual movement key is pressed. the mod should account for closed doors and just alert the player that a door is in the way that needs to be opened instead of trying to path through a wall when the closed door path is rejected."
 **Wanted:** a walk whose way is shut by a closed door stops and says a door is in the way and has to be opened; it never walks at a wall and never goes on until a key stops it.
-**Where to start (READ, not a diagnosis):** `Beacon::FindRoute` returns the way to the reachable cell nearest the place when the place cannot be reached, which is a cell against the wall; a shut door's cells carry the DOOR bit, a wall to the router; `Advance` never asks whether the wall is a door; the room graph joins rooms by nearness. HANDOFF.md, top section of 2026-10-01, has the rest. Find the hopping in a log first.
+**Where to start (READ, not a diagnosis):** `RouteFinder::FindRoute` returns the way to the reachable cell nearest the place when the place cannot be reached, which is a cell against the wall; a shut door's cells carry the DOOR bit, a wall to the router; `Advance` never asks whether the wall is a door; the room graph joins rooms by nearness. HANDOFF.md, top section of 2026-10-01, has the rest. Find the hopping in a log first.
 
 ## Hire mercenary screen in keyboard mode - 2026-09-30, REBUILT 2026-10-01, BEING TESTED BY THE USER
 

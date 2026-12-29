@@ -2,7 +2,7 @@
 #include "character_stats.h"
 #include "click_words.h"
 #include "entity_cue_service.h"
-#include "entity_radar_service.h"
+#include "npc_service.h"
 #include "generated/item_sizes.h"
 #include "ground_item_text.h"
 #include "interaction_reader.h"
@@ -39,7 +39,7 @@ bool ownsLabel = false;
 bool OwnsWorldLabel(std::string_view label) { return ownsLabel && label.starts_with("Poción"); }
 }
 
-namespace D2RAccess::EntityRadarService {
+namespace D2RAccess::NpcService {
 std::string NearestNpc() { return "Charsi"; }
 std::string hiddenLabel;
 std::optional<TargetSight::Bearer> bearer; // what every other label names, when set
@@ -351,7 +351,7 @@ bool autoDetail = false;
 bool controlTooltips = true;
 bool inPlay = false;
 namespace D2RAccess::AutoDetail { bool Enabled() { return autoDetail; } bool ControlTooltips() { return controlTooltips; } }
-namespace D2RAccess::RadarUi { bool InPlay() { return inPlay; } }
+namespace D2RAccess::PlayScreen { bool InPlay() { return inPlay; } }
 // The mercenary's level-up line, named by the game text reader's switch.
 namespace D2RAccess::GameTextReader {
 std::string NameSpeaker(std::string text) { return text == "Me siento mucho mas fuerte" ? "Mercenario dice: " + text : text; }
@@ -402,28 +402,28 @@ int main() {
 	Check(speech == std::vector<std::string>{"Mercenario dice: Me siento mucho mas fuerte"},
 		"the mercenary's level-up line, drawn as the world target, says who speaks");
 	ClearSpeech();
-	EntityRadarService::hiddenLabel = "Zombi"; Tooltip("Zombi"); Settle();
+	NpcService::hiddenLabel = "Zombi"; Tooltip("Zombi"); Settle();
 	Check(speech.empty(), "a world target the walls hide is not spoken");
-	EntityRadarService::hiddenLabel.clear(); Settle();
+	NpcService::hiddenLabel.clear(); Settle();
 	Check(speech == std::vector<std::string>{"Zombi"}, "the same target speaks once it comes into sight");
 	ClearSpeech(); tooltip = {};
 	target = {40, 0, "HUDMonsterHealth", UiText::Surface::Target, {
 		{41, -1, UiText::Kind::Text, "Name", "TextBoxWidget", "Charsi"},
 	}};
-	EntityRadarService::hiddenLabel = "Charsi"; Settle();
+	NpcService::hiddenLabel = "Charsi"; Settle();
 	Check(speech.empty(), "the monster health plate obeys the same gate");
-	EntityRadarService::hiddenLabel.clear();
+	NpcService::hiddenLabel.clear();
 	Settle();
 	Check(speech == std::vector<std::string>{"Charsi"}, "HUD target-name text covers targets without a tooltip");
 	// The auto-target trading a pack's names out of reach (log, 2026-09-29).
 	ClearSpeech(); EntityCueService::reach = 3.0;
-	EntityRadarService::bearer = TargetSight::Bearer{TargetSight::Sight::Visible, EntityRadar::Kind::Enemy, false, 12};
+	NpcService::bearer = TargetSight::Bearer{TargetSight::Sight::Visible, EntityModel::Kind::Enemy, false, 12};
 	target = {40, 0, "HUDMonsterHealth", UiText::Surface::Target, {
 		{41, -1, UiText::Kind::Text, "Name", "TextBoxWidget", "Trinchante. Demonio"},
 	}};
 	Settle();
 	Check(speech.empty(), "a monster beyond attack reach is not named");
-	EntityRadarService::bearer->distance = 2; Settle();
+	NpcService::bearer->distance = 2; Settle();
 	Check(speech == std::vector<std::string>{"Trinchante. Demonio"} && !interrupts.back(),
 		"within reach it is named without cutting other speech off");
 	ClearSpeech();
@@ -443,36 +443,36 @@ int main() {
 	target.nodes[0].text = "Trinchante. Demonio"; Tick();
 	Check(speech == std::vector<std::string>{"Caído. Demonio"}, "a new name on the plate for one poll is still said");
 	ClearSpeech();
-	EntityRadarService::bearer = TargetSight::Bearer{TargetSight::Sight::Visible, EntityRadar::Kind::Enemy, true, 12};
+	NpcService::bearer = TargetSight::Bearer{TargetSight::Sight::Visible, EntityModel::Kind::Enemy, true, 12};
 	target.nodes[0].text = "Rakanishu. Demonio"; Settle();
 	Check(speech == std::vector<std::string>{"Rakanishu. Demonio"}, "a boss is named from first sight");
 	// BFBeast's Warlock log: a pet plate went silent on every return within ten seconds.
 	ClearSpeech();
 	target.nodes[0].text = "Goatman. Demon";
-	EntityRadarService::summon = SummonTarget::Target{10, {}, "Goatman 1"};
+	NpcService::summon = SummonTarget::Target{10, {}, "Goatman 1"};
 	Settle(); Settle();
-	EntityRadarService::summon = SummonTarget::Target{11, {}, "Goatman 2"};
+	NpcService::summon = SummonTarget::Target{11, {}, "Goatman 2"};
 	Settle();
-	EntityRadarService::summon = SummonTarget::Target{10, {}, "Goatman 1"};
+	NpcService::summon = SummonTarget::Target{10, {}, "Goatman 1"};
 	Settle();
 	Check(speech == std::vector<std::string>{"Goatman 1", "Goatman 2", "Goatman 1"},
 		"the exact summon speaks on each change, without a second enemy announcement");
-	ClearSpeech(); EntityRadarService::summon->name.clear(); Settle();
+	ClearSpeech(); NpcService::summon->name.clear(); Settle();
 	Check(speech.empty(), "a hidden summon suppresses its plate too");
 	target = {};
-	EntityRadarService::summon = SummonTarget::Target{12, {}, "Skeletal Mage"};
+	NpcService::summon = SummonTarget::Target{12, {}, "Skeletal Mage"};
 	Settle();
-	EntityRadarService::summon->id = 13; Settle();
+	NpcService::summon->id = 13; Settle();
 	Check(speech == std::vector<std::string>{"Skeletal Mage", "Skeletal Mage"},
 		"the hovered unit can change while the name stays the same and no plate appears");
-	ClearSpeech(); focus = {50, 51}; EntityRadarService::summon->name = "Spirit Wolf"; Settle();
+	ClearSpeech(); focus = {50, 51}; NpcService::summon->name = "Spirit Wolf"; Settle();
 	Check(speech.empty(), "no summon name through a focused menu");
-	focus = {}; EntityRadarService::summon.reset();
+	focus = {}; NpcService::summon.reset();
 	// A skill tree with nothing in focus after its tab changed (2026-12-27).
 	inPlay = false; ClearSpeech(); Tooltip("Nivel de habilidad actual: 0\nInferno"); Settle();
 	Check(speech.empty(), "in a menu, what the pointer happens to rest on is not read");
 	tooltip = {};
-	ClearSpeech(); target = {}; EntityRadarService::bearer.reset(); EntityCueService::reach.reset(); Settle();
+	ClearSpeech(); target = {}; NpcService::bearer.reset(); EntityCueService::reach.reset(); Settle();
 	ClearSpeech(); focus = {50, 51}; Settle();
 	Check(speech.empty(), "another focused menu suppresses background target labels");
 	target = {}; focus = {10, 11}; widgetType = {"InventoryGridWidget", UiText::Kind::InventoryGrid};

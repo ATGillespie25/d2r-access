@@ -9,8 +9,8 @@
 #include "native_entities.h"
 #include "native_hover.h"
 #include "native_world.h"
-#include "radar_config.h"
-#include "radar_ui.h"
+#include "mod_config.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "tutorial.h"
@@ -108,7 +108,7 @@ std::string ReachText() {
 	const auto& strings = Strings::Current();
 	char reach[160]{};
 	std::snprintf(reach, sizeof reach, *g_style == AttackReach::Style::Melee ? strings.attackReachMelee : strings.attackReachRanged,
-		EntityRadar::DistancePhrase(*g_reach, {}, strings).c_str());
+		EntityModel::DistancePhrase(*g_reach, {}, strings).c_str());
 	std::string result = reach;
 	result += ", "; result += g_reachSettings.mode == AttackReach::Mode::Auto ? strings.attackModeAuto : strings.attackModeFixed;
 	return result;
@@ -154,7 +154,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	g_supported = NativeWorld::Initialize(context) && NativeEntities::Initialize(context);
 	if (!GameSession::Subscribe("entity cues", GameSession::PlacesAndLives, OnSession)) { Unregister(); return false; }
-	const auto config = RadarConfig::ReadEntityCues(context);
+	const auto config = ModConfig::ReadEntityCues(context);
 	g_enabled = config.enabled.value_or(true);
 	g_settings.npcs = config.npcs.value_or(g_settings.npcs);
 	if (config.formerNpcs == true && !config.npcs)
@@ -173,7 +173,7 @@ bool Register(const D2RL::PluginContext* context) {
 	(void)context->RegisterConsoleCommand("access-entity-cues", Console,
 		"Entity cues: status|attack-auto|attack-melee|attack-ranged.");
 	g_audioStarted = EntityCueAudio::Start(context, static_cast<double>(config.volume.value_or(100)) / 100.0,
-		RadarConfig::StrengthScale(config.panStrength), RadarConfig::StrengthScale(config.pitchStrength));
+		ModConfig::StrengthScale(config.panStrength), ModConfig::StrengthScale(config.pitchStrength));
 	AsyncLog::InfoF(context, "[entity-cues] registered enabled=%u native=%u audio=%u range=%.1f on_screen=%u voices=%zu npc=%u enemy=%u ranged=%u",
 		g_enabled, g_supported, g_audioStarted && EntityCueAudio::Available(), g_settings.range,
 		g_settings.onScreen, g_settings.maxVoices, g_settings.npcs, g_settings.enemies, g_settings.ranged);
@@ -225,12 +225,12 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!g_enabled || !g_supported || !g_audioStarted || !EntityCueAudio::Available() || !state.ready) {
 		Suspend(context, "disabled or unavailable"); return;
 	}
-	if (!RadarUi::InPlay()) { Suspend(context, "UI/focus"); return; }
+	if (!PlayScreen::InPlay()) { Suspend(context, "UI/focus"); return; }
 	if (Tutorial::QuietWorld()) { Suspend(context, "tutorial: the lesson alone"); return; }
 	if (now - g_lastPoll < PollMs) return;
 	g_lastPoll = now;
-	Radar::World world;
-	std::vector<EntityRadar::Entity> entities;
+	CollisionWorld::World world;
+	std::vector<EntityModel::Entity> entities;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)
 		|| !NativeEntities::Read(state.player, state.session, entities)) {
 		Suspend(context, "world unavailable"); return;
@@ -348,7 +348,7 @@ void SetCorpseRepeatLevel(int level) {
 void PlayNpcAlert() {
 	if (g_npcAlerts.load() && g_enabled && !Tutorial::QuietWorld()) EntityCueAudio::Play(EntityCueAudio::Sound::NpcAlert, {});
 }
-std::vector<EntityCues::Cue> RaisedAlerts(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities) {
+std::vector<EntityCues::Cue> RaisedAlerts(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities) {
 	std::lock_guard lock(g_alertMutex);
 	return g_alerts.Raised(world, entities);
 }

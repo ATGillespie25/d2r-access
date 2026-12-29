@@ -4,10 +4,10 @@
 #include <cmath>
 
 namespace D2RAccess::NpcProximity {
-std::optional<Announcement> Tracker::Update(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings) {
-	std::map<uint32_t, std::pair<const EntityRadar::Entity*, double>> present;
+std::optional<Announcement> Tracker::Update(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities, const Settings& settings) {
+	std::map<uint32_t, std::pair<const EntityModel::Entity*, double>> present;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Npc) continue;
+		if (entity.kind != EntityModel::Kind::Npc) continue;
 		const double distance = std::hypot(entity.position.x - world.player.x, entity.position.y - world.player.y);
 		if (std::isfinite(distance)) present.emplace(entity.id, std::make_pair(&entity, distance));
 	}
@@ -19,11 +19,11 @@ std::optional<Announcement> Tracker::Update(const Radar::World& world, const std
 	}
 	for (const auto& [id, candidate] : present) {
 		if (inRange_.contains(id) || candidate.second > settings.range) continue;
-		if (settings.requireLineOfSight && !EntityRadar::LineOfSight(world, world.player, candidate.first->position)) continue;
+		if (settings.requireLineOfSight && !EntityModel::LineOfSight(world, world.player, candidate.first->position)) continue;
 		inRange_.emplace(id, false);
 	}
 	// The nearest remembered NPC speaks once; ties by id like the scan.
-	const std::pair<const EntityRadar::Entity*, double>* nearest = nullptr;
+	const std::pair<const EntityModel::Entity*, double>* nearest = nullptr;
 	uint32_t nearestId = 0;
 	for (const auto& [id, announced] : inRange_) {
 		const auto& candidate = present.at(id);

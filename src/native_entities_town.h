@@ -1,5 +1,5 @@
 #pragma once
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "native_entities_reads.h"
 #include "town_npcs.h"
 #include <cstdint>
@@ -15,5 +15,5 @@ void NoteGameLevel(uint64_t session, uint32_t level);
 // neighbours: other loaded rooms may lack units still there (docs/entity-scan.md#town-npcs).
 // `shared`: other players are in the game.
 void AddTownNpcs(uintptr_t room, uintptr_t level, const std::vector<uintptr_t>& around, const Tables& tables,
-	const std::vector<TownNpcs::Live>& liveNpcs, uint64_t session, bool shared, std::vector<EntityRadar::Entity>& entities);
+	const std::vector<TownNpcs::Live>& liveNpcs, uint64_t session, bool shared, std::vector<EntityModel::Entity>& entities);
 }

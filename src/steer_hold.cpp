@@ -153,7 +153,7 @@ Hold::From Hold::Flee(bool enemies, const Entity* target) {
 	if (over_) return From::Nothing;
 	// It backs away from the target, whatever that is. One that began by getting away from enemies ends when
 	// they are gone, unless the target is the enemy that was left behind.
-	return target && (!fled_ || target->kind == EntityRadar::Kind::Enemy) ? From::Target : From::NoEnemies;
+	return target && (!fled_ || target->kind == EntityModel::Kind::Enemy) ? From::Target : From::NoEnemies;
 }
 
 bool Hold::Answers() { return !std::exchange(answered_, true); }

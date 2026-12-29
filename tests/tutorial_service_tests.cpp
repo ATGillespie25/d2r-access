@@ -3,7 +3,7 @@
 
 #include "controller_text.h"
 #include "entity_cue_audio.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "game_session.h"
 #include "ground_items.h"
 #include "input_actions.h"
@@ -18,7 +18,7 @@
 #include "native_widgets.h"
 #include "native_world.h"
 #include "panel_state.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "skill_bar_service.h"
 #include "speech_strings.h"
@@ -54,7 +54,7 @@ struct Game {
 	std::string name = "Ana";
 	bool friends = false, inPlay = true, uiSpeaks = false, pad = true, choices = false;
 	std::vector<std::string> panels;
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	std::map<int, uint16_t> quests;
 	NativeStatus::Experience experience{.level = 1};
 	NativeStatus::Unspent unspent{.attributes = 0, .skills = 1};
@@ -112,15 +112,15 @@ std::string Label(std::string_view text) {
 	return before + best;
 }
 
-EntityRadar::Entity Unit(uint32_t id, EntityRadar::Kind kind, double x, uint64_t place = 0) {
-	EntityRadar::Entity entity;
+EntityModel::Entity Unit(uint32_t id, EntityModel::Kind kind, double x, uint64_t place = 0) {
+	EntityModel::Entity entity;
 	entity.id = id;
 	entity.kind = kind;
 	entity.position = {x, 0};
 	entity.placeId = place;
 	return entity;
 }
-EntityRadar::Entity Npc(uint32_t row, double x) { return Unit(row, EntityRadar::Kind::Npc, x, TownNpcs::Identity(row)); }
+EntityModel::Entity Npc(uint32_t row, double x) { return Unit(row, EntityModel::Kind::Npc, x, TownNpcs::Identity(row)); }
 
 auto LocalPlayer(const D2RL::PluginContext*, D2RL::PlayerHandle* player) noexcept -> D2RL::Inventory::Result {
 	*player = 1;
@@ -180,7 +180,7 @@ bool PadPlayed() { return game.pad; }
 }
 namespace Localization { std::string Text(std::string_view key) { return std::string(key); } }
 namespace NativeEntities {
-bool Read(uint32_t, uint64_t, std::vector<EntityRadar::Entity>& output, const Reach&) { ++entityReads; output = game.entities; return true; }
+bool Read(uint32_t, uint64_t, std::vector<EntityModel::Entity>& output, const Reach&) { ++entityReads; output = game.entities; return true; }
 bool ReadRosterCorpses(uint32_t, std::vector<CorpseMemory::Owner>& roster) {
 	roster.resize(1);
 	roster[0].id = Player;
@@ -206,9 +206,9 @@ Focus CurrentFocus() { return game.choices ? Focus{1, 2} : Focus{}; }
 Type Classify(uintptr_t) { return {"", UiText::Kind::ListItem}; }
 }
 namespace NativeWidgets { std::string ReadName(uintptr_t) { return "NpcDialogPanel"; } }
-namespace NativeWorld { bool Read(uint32_t, uint64_t, int level, Radar::World& world, Diagnostics*) { world.level = level; world.player = {}; return true; } }
+namespace NativeWorld { bool Read(uint32_t, uint64_t, int level, CollisionWorld::World& world, Diagnostics*) { world.level = level; world.player = {}; return true; } }
 namespace PanelState { const std::vector<std::string>& OpenPanels() { return game.panels; } }
-namespace RadarUi { bool InPlay() { return game.inPlay; } }
+namespace PlayScreen { bool InPlay() { return game.inPlay; } }
 namespace ScreenReader {
 void Tell(std::string_view text, const News& news) {
 	Note(std::string(news.interrupt ? "cut in: " : "say: ") + Label(text) + (news.holdMs ? ", whole" : ""));
@@ -315,14 +315,14 @@ void WholeTutorial() {
 	Menu({"NpcDialogPanel"}, 3000);
 	Run(90000);
 	game.state.level = Moor;
-	game.entities = {Unit(9, EntityRadar::Kind::Enemy, 10)};
+	game.entities = {Unit(9, EntityModel::Kind::Enemy, 10)};
 	Run(20000);
 	Tutorial::Post(Signal::Terrain);
 	Run(20000);
 	game.experience.total = 50;
 	game.gold = 12;
 	Run(20000);
-	game.entities = {Unit(9, EntityRadar::Kind::Enemy, 16)}; // far enough to be calm: the gold's lesson
+	game.entities = {Unit(9, EntityModel::Kind::Enemy, 16)}; // far enough to be calm: the gold's lesson
 	Run(20000);
 	game.items = {{70, D2RL::Items::ItemContainer::Inventory}};
 	Run(20000);

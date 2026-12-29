@@ -1,4 +1,4 @@
-#include "beacon.h"
+#include "route_finder.h"
 #include "level_fixture.h"
 #include "level_detour.h"
 #include "level_route.h"
@@ -12,8 +12,8 @@
 using namespace D2RAccess;
 using namespace LevelFixture;
 using LevelRoute::Ground;
-using Radar::Position;
-using Radar::World;
+using CollisionWorld::Position;
+using CollisionWorld::World;
 
 namespace {
 constexpr uint16_t Wall = 0x0001, Blank = 0x0020, Monster = 0x0100, NoPath = 0x1000;
@@ -271,7 +271,7 @@ int main() {
 		LevelRoute::Memory memory;
 		LevelRoute::Plan plan;
 		Check(memory.Begin(1, 1, level.Rooms()), "fixture: the map begins");
-		const Beacon::Settings settings;
+		const RouteFinder::Settings settings;
 		const int margin = 1;
 		bool arrived = false, led = false;
 		int ticks = 0, entered = 0;
@@ -279,7 +279,7 @@ int main() {
 		for (; ticks < 400 && !arrived; ++ticks) {
 			const World world = level.Loaded(player, reach);
 			(void)memory.Learn(world);
-			const auto grid = Navigation::Build(world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+			const auto grid = Navigation::Build(world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 			Position destination = place;
 			if (!Reached(grid, place, margin)) {
 				const auto way = plan.From(memory, player, place, margin, world.bodyPattern);
@@ -289,7 +289,7 @@ int main() {
 				Check(cell && cell->steps >= 0, "the walk heads for a cell the loaded floor reaches");
 				led = true;
 			}
-			const auto route = Beacon::FindRoute(world, destination, settings);
+			const auto route = RouteFinder::FindRoute(world, destination, settings);
 			Check(!route.path.empty(), "a route to where the walk heads is found");
 			player = route.path[std::min<size_t>(7, route.path.size() - 1)]; // some way along it before the next look
 			const bool pocket = player.x > Left + 62 && player.x < Left + 138 && player.y > Top + 62 && player.y < Top + 150;
@@ -320,7 +320,7 @@ int main() {
 		const Position player{Left + 20.0, Top + 20.0};
 		const World world = level.Loaded(player, 0);
 		(void)memory.Learn(world);
-		const auto grid = Navigation::Build(world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+		const auto grid = Navigation::Build(world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 		LevelRoute::Plan plan;
 		const auto way = plan.From(memory, player, {Left + 20.0, Top + 150.0}, 1, 1);
 		Position ahead;

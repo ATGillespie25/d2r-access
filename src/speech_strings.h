@@ -618,11 +618,11 @@ struct Table {
 	const char* characterDeleted; // the delete modal closed after the game deleted the character
 	const char* deleteHold;       // %s = the character the delete modal is for, on the keyboard
 	const char* keyBindPrompt;    // the options' key list waits for the key to assign
-	const char* distanceStep;  // a distance said in steps: one step, a walked click's units (EntityRadar::UnitsPerStep)
+	const char* distanceStep;  // a distance said in steps: one step, a walked click's units (EntityModel::UnitsPerStep)
 	const char* distanceSteps; // %d = steps
 	const char* distanceStepsOn;
 	const char* distanceStepsOff;
-	const char* distanceYard;  // a distance in the game's own skill unit (EntityRadar::YardsPerSubtile)
+	const char* distanceYard;  // a distance in the game's own skill unit (EntityModel::YardsPerSubtile)
 	const char* distanceYards; // %d = yards, or the metres the game's skills say in this language
 	const char* distanceYardsOn;
 	const char* distanceYardsOff;

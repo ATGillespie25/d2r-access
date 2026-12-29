@@ -9,7 +9,7 @@
 using namespace D2RAccess;
 using DirectionFrame::Arrows;
 using DirectionFrame::Heading;
-using Radar::Position;
+using CollisionWorld::Position;
 using SpokenDirection::Style;
 
 namespace {
@@ -22,10 +22,10 @@ std::string Said(Position offset, Style style) {
 	return said;
 }
 
-// The frame against the game's projection (Radar::ScreenOffset, x right and y down).
+// The frame against the game's projection (CollisionWorld::ScreenOffset, x right and y down).
 void Corner() {
-	const auto up = Radar::ScreenOffset(DirectionFrame::Up), right = Radar::ScreenOffset(DirectionFrame::Right);
-	const auto down = Radar::ScreenOffset(DirectionFrame::Down), left = Radar::ScreenOffset(DirectionFrame::Left);
+	const auto up = CollisionWorld::ScreenOffset(DirectionFrame::Up), right = CollisionWorld::ScreenOffset(DirectionFrame::Right);
+	const auto down = CollisionWorld::ScreenOffset(DirectionFrame::Down), left = CollisionWorld::ScreenOffset(DirectionFrame::Left);
 	Check(up.x > 0 && up.y < 0, "up is the top right corner of the screen");
 	Check(right.x > 0 && right.y > 0, "right is the bottom right");
 	Check(down.x < 0 && down.y > 0, "down is the bottom left");

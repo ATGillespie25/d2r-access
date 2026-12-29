@@ -251,7 +251,7 @@ std::vector<NativeRooms::Room> VisitedRooms(int level, const std::vector<NativeR
 	return VisitedRoomsLocked(level, rooms);
 }
 
-OwnGround OwnExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player) {
+OwnGround OwnExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, CollisionWorld::Position player) {
 	auto charted = NativeAutomap::RevealedRooms(rooms);
 	std::lock_guard lock(g_mutex);
 	if (charted) HideForgottenLocked(static_cast<uint32_t>(level), *charted);
@@ -259,7 +259,7 @@ OwnGround OwnExploredRooms(int level, const std::vector<NativeRooms::Room>& room
 		charted && LoadedKey(level, rooms)};
 }
 
-std::vector<NativeRooms::Room> ExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, Radar::Position player) {
+std::vector<NativeRooms::Room> ExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, CollisionWorld::Position player) {
 	const auto friends = KnownGroundService::FriendRooms(level, rooms);
 	return NavigationPolicy::Explored(OwnExploredRooms(level, rooms, player).rooms, &friends, rooms, player);
 }

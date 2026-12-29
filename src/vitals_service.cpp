@@ -10,7 +10,7 @@
 #include "native_memory.h"
 #include "native_status.h"
 #include "native_widgets.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "service_keys.h"
 #include "speech_strings.h"
@@ -134,7 +134,7 @@ namespace {
 bool BackRequested() {
 	// Always taken, so a press made in a menu cannot be heard later.
 	const bool pressed = InputDirection::TakeBackWith(InputDirection::FaceButton::X);
-	return pressed && RadarUi::InPlay();
+	return pressed && PlayScreen::InPlay();
 }
 }
 
@@ -142,8 +142,8 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!g_context) return;
 	const auto command = g_command.exchange(Command::None);
 	// Always taken, so a press made in a menu is never heard later.
-	if (InputDirection::TakeLeftStickClick() && RadarUi::InPlay()) Movement::Toggled();
-	if (InputDirection::TakeBackWithTrigger(true) && RadarUi::InPlay()) Party::StepCompanions(context);
+	if (InputDirection::TakeLeftStickClick() && PlayScreen::InPlay()) Movement::Toggled();
+	if (InputDirection::TakeBackWithTrigger(true) && PlayScreen::InPlay()) Party::StepCompanions(context);
 	if (command == Command::Life) Report(context, Asked::Life);
 	else if (command == Command::Mana) Report(context, Asked::Mana);
 	else if (command == Command::Report || BackRequested()) Report(context);
@@ -185,8 +185,8 @@ void Tick(const D2RL::PluginContext* context) {
 			const auto playerAlert = Orbs::Update(life, mana);
 			Orbs::HintUnavailable(context, life, mana);
 			// Quiet in a pause, a dialogue or with the game in the background, as every cue is.
-			const auto ui = RadarUi::Inspect(true);
-			const bool cuesHeard = ui != RadarUi::State::Paused && ui != RadarUi::State::Dialogue;
+			const auto ui = PlayScreen::Inspect(true);
+			const bool cuesHeard = ui != PlayScreen::State::Paused && ui != PlayScreen::State::Dialogue;
 			Status::CheckBuffs(context, now);
 			Orbs::SoundLowLife(context, life, cuesHeard);
 			const auto mercenaryAlert = Party::WatchMercenary(context);

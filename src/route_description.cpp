@@ -12,7 +12,7 @@
 #include "movement_service.h"
 #include "play_reach.h"
 #include "play_scene.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "route_legs.h"
 #include "screen_reader.h"
 #include "service_keys.h"
@@ -32,7 +32,7 @@
 
 namespace D2RAccess::RouteDescription {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using LevelRoute::Area;
 using LevelRoute::Ground;
 
@@ -53,7 +53,7 @@ int Cell(double coordinate) { return static_cast<int>(std::lround(coordinate)); 
 // not an area border walked across, nor an object with a footprint, a pad or a doorway.
 // The Flayer Dungeon's stairs have walls on three sides (a tester, 2026-10-25).
 bool Stair(const Entity& entity) {
-	return entity.kind == EntityRadar::Kind::Exit && !ZoneTransitions::Crosses(entity) && !entity.footprint.width
+	return entity.kind == EntityModel::Kind::Exit && !ZoneTransitions::Crosses(entity) && !entity.footprint.width
 		&& !entity.footprint.height && !entity.padClass && !entity.doorway && !entity.mapLandmark;
 }
 
@@ -64,7 +64,7 @@ std::vector<Area> Ends(const Play::Lifecycle& state, const Entity& target, const
 	const auto goal = LevelMemory::GoalOf(state, target);
 	if (!goal) return {};
 	const Area any{goal->minX, goal->minY, goal->maxX - 1, goal->maxY - 1};
-	if (target.kind == EntityRadar::Kind::Room) return {any};
+	if (target.kind == EntityModel::Kind::Room) return {any};
 	std::vector<Area> ends;
 	const int margin = (any.maxX - any.minX) / 2;
 	if (Stair(target)) ends.push_back(Area::Around(target.position, margin, StairEndCellUnits));
@@ -79,7 +79,7 @@ struct Way {
 	bool here = false, doors = false;
 };
 // A walk goes round shut doors; one that has to be opened on the way is told only when there is no way without.
-Way Find(const LevelRoute::Memory& memory, const Radar::World& world, const std::vector<Area>& ends) {
+Way Find(const LevelRoute::Memory& memory, const CollisionWorld::World& world, const std::vector<Area>& ends) {
 	for (const auto& end : ends) {
 		if (LevelRoute::Arrival(memory, end).Contains(Cell(world.player.x), Cell(world.player.y))) return {{}, end, true};
 		for (const bool doors : {false, true}) {
@@ -91,7 +91,7 @@ Way Find(const LevelRoute::Memory& memory, const Radar::World& world, const std:
 	return {};
 }
 
-std::vector<RouteLegs::Leg> Legs(const LevelRoute::Memory& memory, const Radar::World& world, const Way& found) {
+std::vector<RouteLegs::Leg> Legs(const LevelRoute::Memory& memory, const CollisionWorld::World& world, const Way& found) {
 	std::vector<size_t> doors;
 	for (size_t i = 0; i < found.way.path.size(); ++i)
 		if (memory.At(Cell(found.way.path[i].x), Cell(found.way.path[i].y)) == Ground::Door) doors.push_back(i);
@@ -105,7 +105,7 @@ std::vector<RouteLegs::Leg> Legs(const LevelRoute::Memory& memory, const Radar::
 		if (!crossable(x, y)) return false;
 		for (int dy = -1; dy <= 1; ++dy)
 			for (int dx = -1; dx <= 1; ++dx)
-				if (Radar::InBody(world.bodyPattern, dx, dy) && !crossable(x + dx, y + dy)) return false;
+				if (CollisionWorld::InBody(world.bodyPattern, dx, dy) && !crossable(x + dx, y + dy)) return false;
 		return true;
 	};
 	const LevelRoute::Arrival arrival(memory, found.end);
@@ -199,7 +199,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const auto stick = InputDirection::TakeBackWithRightStick();
 	const bool shoulder = InputDirection::TakeBackWithLb(), button = InputDirection::TakeBackWith(InputDirection::FaceButton::A);
 	const auto state = GameSession::Now();
-	const bool inPlay = state.ready && RadarUi::InPlay();
+	const bool inPlay = state.ready && PlayScreen::InPlay();
 	// Both stay kept from the game, which would act on LB and A.
 	if (inPlay && (shoulder || button)) AsyncLog::InfoF(context, "[route] BACK+%s: nothing bound", shoulder ? "LB" : "A");
 	if (asked || stick == InputDirection::StickPush::Down) {

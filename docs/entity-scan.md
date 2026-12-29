@@ -20,7 +20,7 @@ automap; enemies are the one live category.
   target whichever key the player chose it with, in that thing's category. The target is on the
   list even when exploration has not found it. Ten seconds on, only the paging starts
   over: the target stays.
-- In a menu, dialogue or pause the stick belongs to the menu (`RadarUi::InPlay`).
+- In a menu, dialogue or pause the stick belongs to the menu (`PlayScreen::InPlay`).
   While the settings list is open (BACK+RB) it steps the list instead.
 - L3, R3 and the L3+R3 chord are the game's. BACK+LB and BACK+A are kept from the game and do nothing.
 - **BACK + right stick down**, or **Ctrl+E**, describes the way there as legs
@@ -154,7 +154,7 @@ discovers for them.
 - `src/map_survey_reach.{h,cpp}`: what is left out as cut off on foot, the ways round
   and the ways through pads. Tested by `tests/map_survey_reach_tests.cpp`.
 - `src/map_survey_log.{h,cpp}`: the areas and town NPCs found, for the log alone.
-- `src/entity_radar.{h,cpp}`: shared entity types, `LineOfSight` and
+- `src/entity_model.{h,cpp}`: shared entity types, `LineOfSight` and
   `DistancePhrase`. The native unit reader is `src/native_entities.cpp`
   (`docs/entity-units-re.md`): it walks the rooms, and its parts say what a unit is,
   `native_entities_monsters`, `_town`, `_bosses`, `_players`, `_objects` and `_exits`. Unnamed placeholder units (`"dummy"`, "una

@@ -17,7 +17,7 @@ namespace {
 using NativeActions::Hand;
 using Play::Command;
 using Play::Lifecycle;
-using Radar::Position;
+using CollisionWorld::Position;
 
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<int> g_testX{0}, g_testY{0};
@@ -62,7 +62,7 @@ void Run(const Lifecycle& state, Command command) {
 		return;
 	}
 	if (command == Command::TestHalt) { (void)NativeActions::Halt(); return; }
-	Radar::World world;
+	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) {
 		AsyncLog::Info(g_context, "[keyboard] test: the world could not be read");
 		return;

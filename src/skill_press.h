@@ -4,7 +4,7 @@
 #include "cast_gate.h"
 #include "hand_restore.h"
 #include "play_requests.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "skill_cast_plan.h"
 #include "skill_turns.h"
 
@@ -18,7 +18,7 @@
 namespace D2RAccess::SkillPress {
 using HandRestore::Hand;
 using HandRestore::Hands;
-using Radar::Position;
+using CollisionWorld::Position;
 
 // Policy, not game constants. A GUESS each, never measured, unless its line says otherwise.
 inline constexpr uint64_t RepeatMs = 250; // how often a held key gives a cast that is no fight again

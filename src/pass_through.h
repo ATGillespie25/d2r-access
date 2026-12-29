@@ -1,7 +1,7 @@
 #pragma once
 
 #include "native_level_areas.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cmath>
 #include <cstdint>
@@ -20,16 +20,16 @@ uint32_t Onward(uint32_t level);
 uint32_t Relay(uint32_t from, uint32_t to, uint32_t destination, bool across);
 // Where the way on from pass-through `through` is: its crossing seen this game nearest `near`
 // (CrossingMemory), else the middle of the edge it shares with the level beyond.
-std::optional<Radar::Position> Gate(uint64_t session, const std::vector<NativeLevelAreas::Area>& areas, uint32_t through,
-	Radar::Position near);
+std::optional<CollisionWorld::Position> Gate(uint64_t session, const std::vector<NativeLevelAreas::Area>& areas, uint32_t through,
+	CollisionWorld::Position near);
 // The gates of the pass-throughs beside `level`, each as the point the crossing into it is chosen toward.
-std::vector<Radar::LevelExit> Toward(uint64_t session, int level, const std::vector<NativeLevelAreas::Area>& areas,
-	Radar::Position player);
+std::vector<CollisionWorld::LevelExit> Toward(uint64_t session, int level, const std::vector<NativeLevelAreas::Area>& areas,
+	CollisionWorld::Position player);
 // The cell of the axis-aligned stretch `first`..`last` nearest `gate`.
-Radar::Position OnEdge(Radar::Position first, Radar::Position last, Radar::Position gate);
+CollisionWorld::Position OnEdge(CollisionWorld::Position first, CollisionWorld::Position last, CollisionWorld::Position gate);
 // How far crossing `at` stands from `gate`: the crossing into a pass-through is the one nearest its gate,
 // wherever along the border the player stands (docs/level-exits.md#pass-through-levels).
-inline double FromGate(Radar::Position at, Radar::Position gate) {
+inline double FromGate(CollisionWorld::Position at, CollisionWorld::Position gate) {
 	return std::hypot(gate.x - at.x, gate.y - at.y);
 }
 }

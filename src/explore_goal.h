@@ -1,7 +1,7 @@
 #pragma once
 
 #include "navigation_grid.h"
-#include "radar.h"
+#include "collision_world.h"
 #include "room_graph.h"
 
 #include <cstdint>
@@ -12,7 +12,7 @@
 // dark edge. Pure logic over the level's room graph and the exploration
 // memory, unit-tested without the game.
 namespace D2RAccess::ExploreGoal {
-using Radar::Position;
+using CollisionWorld::Position;
 
 struct Choice {
 	size_t room = NativeRooms::None; // index into the graph's rooms

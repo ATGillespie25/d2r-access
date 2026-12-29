@@ -9,12 +9,12 @@
 
 namespace D2RAccess::WayIn {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using Play::Distance;
 using Play::Lifecycle;
 using Play::Look;
 using Play::Scene;
-using Radar::Position;
+using CollisionWorld::Position;
 
 const D2RL::PluginContext* g_context = nullptr;
 
@@ -37,14 +37,14 @@ struct Came { uint64_t session = 0; int level = 0; Arrival entered, hopped; bool
 Came g_came;
 
 // What the player came through, beside `arrival`: the nearest `kind` within `within`.
-void Name(const Lifecycle& state, Arrival& arrival, EntityRadar::Kind kind, double within, const char* what) {
+void Name(const Lifecycle& state, Arrival& arrival, EntityModel::Kind kind, double within, const char* what) {
 	Scene scene;
 	if (!Look(state, scene, true)) return;
 	// The level left beats what merely stands near: the stairs back up, not a waypoint beside them.
 	const auto back = [&](const Entity& entity) { return state.cameFrom && static_cast<int>(entity.destinationLevel) == state.cameFrom; };
 	const Entity* way = nullptr;
 	for (const auto& entity : scene.entities) {
-		if ((entity.kind != kind && entity.kind != EntityRadar::Kind::Exit) || Distance(entity.position, arrival.at) > within) continue;
+		if ((entity.kind != kind && entity.kind != EntityModel::Kind::Exit) || Distance(entity.position, arrival.at) > within) continue;
 		if (!way || back(entity) > back(*way)
 			|| (back(entity) == back(*way) && Distance(entity.position, arrival.at) < Distance(way->position, arrival.at))) way = &entity;
 	}
@@ -67,8 +67,8 @@ Entity Target(const Arrival& arrival) {
 	if (!arrival.named) {
 		target = {};
 		target.id = PlaceOnly;
-		target.kind = EntityRadar::Kind::Exit;
-		target.category = EntityRadar::Category::Exit;
+		target.kind = EntityModel::Kind::Exit;
+		target.category = EntityModel::Category::Exit;
 		target.position = arrival.at;
 		target.name = Strings::Current().retreatEntrance;
 	}
@@ -76,7 +76,7 @@ Entity Target(const Arrival& arrival) {
 }
 }
 
-void Note(const Lifecycle& state, const Radar::World& world, uint64_t now) {
+void Note(const Lifecycle& state, const CollisionWorld::World& world, uint64_t now) {
 	if (world.level != state.level) return;
 	if (g_came.session != state.session || g_came.level != state.level) {
 		g_came = {state.session, state.level, {world.player}};
@@ -93,9 +93,9 @@ void Note(const Lifecycle& state, const Radar::World& world, uint64_t now) {
 	g_came.last = world.player;
 	g_came.lastAt = now;
 	if (!g_came.entered.named && Distance(world.player, g_came.entered.at) <= ArriveNear)
-		Name(state, g_came.entered, EntityRadar::Kind::Exit, ArriveNear, "way in");
+		Name(state, g_came.entered, EntityModel::Kind::Exit, ArriveNear, "way in");
 	if (g_came.hop && !g_came.hopped.named && Distance(world.player, g_came.hopped.at) <= HopNear)
-		Name(state, g_came.hopped, EntityRadar::Kind::Object, HopNear, "way in, hopped onto");
+		Name(state, g_came.hopped, EntityModel::Kind::Object, HopNear, "way in, hopped onto");
 }
 
 std::optional<Back> Find(const Lifecycle& state) {

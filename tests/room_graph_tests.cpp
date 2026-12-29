@@ -19,7 +19,7 @@ struct GridBuilder {
 	}
 	void Open(int x, int y, int steps) {
 		const size_t at = static_cast<size_t>(y - grid.y) * grid.width + (x - grid.x);
-		grid.cells[at].body = Radar::State::Open;
+		grid.cells[at].body = CollisionWorld::State::Open;
 		grid.cells[at].steps = steps;
 	}
 };
@@ -64,7 +64,7 @@ int main() {
 	// -- what the collision says about a shared edge ---------------------------
 	// Room 0 spans subtiles [0,40), room 1 spans [40,80); the edge is x = 39|40.
 	const auto wall = [](GridBuilder& builder, int x) {
-		for (int y = 0; y < 40; ++y) builder.grid.cells[static_cast<size_t>(y) * builder.grid.width + x].body = Radar::State::Blocked;
+		for (int y = 0; y < 40; ++y) builder.grid.cells[static_cast<size_t>(y) * builder.grid.width + x].body = CollisionWorld::State::Blocked;
 	};
 	{
 		GridBuilder builder(0, 0, 90, 40);
@@ -127,7 +127,7 @@ int main() {
 	{
 		GridBuilder builder(0, 0, 90, 40);
 		builder.Open(38, 20, 8);
-		builder.grid.cells[20 * 90 + 60].body = Radar::State::Blocked; // room 1 has collision
+		builder.grid.cells[20 * 90 + 60].body = CollisionWorld::State::Blocked; // room 1 has collision
 		Check(!RoomGraph::ChooseSubGoal(graph, builder.grid, 0, 2).known,
 			"never lead to the edge of a loaded room the grid cannot reach");
 	}

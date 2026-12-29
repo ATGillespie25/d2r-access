@@ -38,7 +38,7 @@
 
 namespace D2RAccess::CombatService {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using NativeActions::Hand;
 using NativeActions::Unit;
 using Play::Distance;
@@ -48,7 +48,7 @@ using Play::Look;
 using Play::Monsters;
 using Play::ReadingOf;
 using Play::Scene;
-using Radar::Position;
+using CollisionWorld::Position;
 using WalkOrders::By;
 
 // Policy, not game constants. A GUESS each, never measured, unless its line says otherwise. Distances are collision subtiles.
@@ -145,7 +145,7 @@ void CastOnce(const Lifecycle& state, int skill, const SkillAim::Aim& aim, uint6
 // small: the enemy meant is looked for on the whole level before it is said to be gone.
 bool LookFor(const Lifecycle& state, Scene& scene, const Entity* meant) {
 	if (!Look(state, scene, false)) return false;
-	if (!meant || meant->kind != EntityRadar::Kind::Enemy || !scene.read) return true;
+	if (!meant || meant->kind != EntityModel::Kind::Enemy || !scene.read) return true;
 	if (std::ranges::any_of(scene.entities, [&](const Entity& entity) { return CurrentTarget::Same(entity, *meant); })
 		|| std::ranges::find(scene.dead, meant->id) != scene.dead.end()) return true;
 	return Look(state, scene, false, true);
@@ -270,7 +270,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 		if (skill >= 0 && !SkillFacts::Fights(skill)) {
 			g_blow.reset();
 			Finish("not an attack");
-			CastOnce(state, skill, SkillAim::Choose(skill, {}, EntityRadar::Kind::Enemy), now);
+			CastOnce(state, skill, SkillAim::Choose(skill, {}, EntityModel::Kind::Enemy), now);
 			return;
 		}
 	}
@@ -363,7 +363,7 @@ bool WalksUp() { return WalkOrders::Walking() == By::Fight && !g_backing && Move
 bool AtChosen() {
 	const auto* held = TargetService::Held().Get();
 	const Entity* at = g_blow ? &g_blow->at.entity : g_meant ? &*g_meant : nullptr;
-	return !held || held->entity.kind != EntityRadar::Kind::Enemy || !at || CurrentTarget::Same(held->entity, *at);
+	return !held || held->entity.kind != EntityModel::Kind::Enemy || !at || CurrentTarget::Same(held->entity, *at);
 }
 bool WalkingFar() { return Striking() && !g_blow->seen; }
 bool StrikingOwn() { return Striking() && g_blow->own && g_blow->seen; }

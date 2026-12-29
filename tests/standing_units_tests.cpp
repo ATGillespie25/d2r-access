@@ -8,8 +8,8 @@ using StandingUnits::StandMs;
 // Who stands still on the floor, told from who walks by looks alone.
 namespace {
 constexpr uint16_t Monster = 0x1100, Player = 0x1080, Pet = 0x2100;
-Radar::World Floor(int level = 1) {
-	Radar::World world;
+CollisionWorld::World Floor(int level = 1) {
+	CollisionWorld::World world;
 	world.session = 1;
 	world.level = level;
 	world.walkingMask = 0x1C09;
@@ -17,11 +17,11 @@ Radar::World Floor(int level = 1) {
 	world.rooms.push_back({140, 200, 40, 40, std::vector<uint16_t>(1600, 0)});
 	return world;
 }
-void Put(Radar::World& world, int x, int y, uint16_t flags) {
+void Put(CollisionWorld::World& world, int x, int y, uint16_t flags) {
 	auto& room = world.rooms[static_cast<size_t>(world.RoomAt(x, y))];
 	room.cells[static_cast<size_t>(y - room.y) * room.width + (x - room.x)] = flags;
 }
-Radar::World With(int x, int y, uint16_t flags) {
+CollisionWorld::World With(int x, int y, uint16_t flags) {
 	auto world = Floor();
 	Put(world, x, y, flags);
 	return world;

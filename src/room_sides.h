@@ -7,7 +7,7 @@
 // the wall up, +X right, +Y down, -X left. Engine-free.
 // `docs/rooms.md`
 namespace D2RAccess::RoomSides {
-using Radar::Position;
+using CollisionWorld::Position;
 
 // A world offset as the map's side it points to most: one of the four world axes.
 Position MapSide(Position offset);

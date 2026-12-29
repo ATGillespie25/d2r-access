@@ -354,7 +354,7 @@ the server's `[playerData + 0x40 + difficulty*8]`; before it arrives every word 
 Bits: 0 completed, 1 reward pending, 2-6 the steps since the quest began (the server's status
 function `0x5E1441` maps 2, 3, 4, 5, 6), 13 primary goal done, 15 done. The Forgotten Tower is row
 5 (the server sets 5:13 and 5:0 at `0x5E1726`, after `cmp eax, 0x19`, Tower Cellar 5); its ways are
-quest ways only while `QuestRunning` (`EntityRadar`), and always when the flags cannot be read.
+quest ways only while `QuestRunning` (`EntityModel`), and always when the flags cannot be read.
 Log: `[quest] flags row=5 word=XXXX` when the word changes; `[quest] Flag bit order verified.`
 To confirm live: a new character's word before the tome (0), after it (bit 2), in the cellars,
 after the Countess (0x2001); an in-progress character right after joining.
@@ -366,7 +366,7 @@ A tester: the eclipse that falls as the Tainted Sun begins is only seen. `QuestS
 record row 11 (Act II's intro is row 8, then Radament, the Horadric Staff, the Tainted Sun: the
 save's order, in which the Tower is 5) and says "An unnatural darkness blankets the land"
 (`questEclipse`, at the quest alerts' priority) once, when the row turns running
-(`EntityRadar::QuestRunning`) while the player is in the Lost City (Levels.txt 44, from
+(`EntityModel::QuestRunning`) while the player is in the Lost City (Levels.txt 44, from
 `LevelChanged`). A game joined while the quest runs starts in a town: no line. Log:
 `[quest] Tainted Sun began: flags=XXXX`; `[quest] flags row=11` shows the word. The row is
 inferred from the order, not measured yet.
@@ -375,7 +375,7 @@ inferred from the order, not measured yet.
 when it needs to"; while the quest runs, Act II is dark and a player should hear it whenever they
 ask for an area's description. BACK + right stick up in Act II (Levels.txt 40, Lut Gholein, to 74,
 the Arcane Sanctuary) ends the description, or "No description for ...", with `questEclipse` while
-row 11 runs (`QuestService::Eclipsed`: `EntityRadar::QuestRunning` and bit 1, the goal met, clear).
+row 11 runs (`QuestService::Eclipsed`: `EntityModel::QuestRunning` and bit 1, the goal met, clear).
 Bit 1 as "altar destroyed, sun back, Drognan not told yet" is read from the other quests' words, not
 measured. Log: `[descriptions] BACK+up in "<area>" (level N), eclipse`, and `[quest] flags row=11
 word=XXXX` on the first read.

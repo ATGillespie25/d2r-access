@@ -8,7 +8,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "panel_state.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
 #include "speech_strings.h"
@@ -30,7 +30,7 @@ int removed = 0;
 uintptr_t act = 0; // the act the client holds, none outside a game
 bool dark = false; // the client's eclipse flag
 uintptr_t panel = 0;
-RadarUi::State ui = RadarUi::State::Playing;
+PlayScreen::State ui = PlayScreen::State::Playing;
 std::string title = "Misiones", shortText = "El Cubil del Mal", longText = "Monstruos restantes: 3";
 const std::map<std::string, std::string, std::less<>> strings{
 	{"qstsa1q1", "El Cubil del Mal"}, {"qstsa1q14", "Monstruos restantes: %d"}};
@@ -98,7 +98,7 @@ namespace D2RAccess::Localization {
 std::string Text(std::string_view key) { const auto found = strings.find(key); return found == strings.end() ? std::string() : found->second; }
 std::string Text(uint32_t id) { return id == 3714 ? "El Cubil del Mal" : std::string(); }
 }
-namespace D2RAccess::RadarUi { bool InPlay() { return ui == State::Playing; } }
+namespace D2RAccess::PlayScreen { bool InPlay() { return ui == State::Playing; } }
 namespace D2RAccess::NativeEclipse {
 std::optional<Sky> Read() { return act ? std::optional<Sky>(Sky{act, dark}) : std::nullopt; }
 }
@@ -130,7 +130,7 @@ void Fresh() {
 	interrupted = ownsSpeech = visible = dark = false;
 	available = serviceAvailable = true;
 	heldUntil = 0; removed = 0; act = 0; panel = 0;
-	ui = RadarUi::State::Playing;
+	ui = PlayScreen::State::Playing;
 	longText = "Monstruos restantes: 3";
 	Strings::Select(Strings::Language::esES);
 }
@@ -156,8 +156,8 @@ void Registration() {
 void Fallback() {
 	InGame();
 	QuestService::Note("SetQuestAlert"); QuestService::Note("QuestUpdate");
-	ui = RadarUi::State::Dialogue; Wait(); Check(speech.empty(), "dialogue holds a real quest update");
-	ui = RadarUi::State::Playing; Tick();
+	ui = PlayScreen::State::Dialogue; Wait(); Check(speech.empty(), "dialogue holds a real quest update");
+	ui = PlayScreen::State::Playing; Tick();
 	Check(speech.size() == 1 && speech.back() == Strings::Current().questUpdated && !interrupted, "one localized fallback is spoken without interrupt when no panel exists");
 }
 void Navigation() {

@@ -32,7 +32,7 @@ using MapSurvey::Landmark;
 namespace {
 const std::vector<NativeRooms::Room> levelRooms = Level{}.Rooms();
 const RoomGraph::Graph graph = RoomGraph::Build(levelRooms);
-const Radar::Position Start{Left + RoomCells / 2.0, Top + RoomCells / 2.0};
+const CollisionWorld::Position Start{Left + RoomCells / 2.0, Top + RoomCells / 2.0};
 Play::Lifecycle play{true, 42, 1, 0, 2, 0, 0};
 std::vector<Landmark> listed;
 std::optional<Ids> enterable; // nothing: walks are not limited
@@ -44,8 +44,8 @@ std::string NameOf(int column, int row) { return std::to_string(column) + "," + 
 Landmark Place(int column, int row) {
 	const auto bounds = NativeRooms::Subtiles(RoomAt(column, row));
 	Landmark place;
-	place.entity.kind = EntityRadar::Kind::Room;
-	place.entity.category = EntityRadar::Category::UnexploredRoom;
+	place.entity.kind = EntityModel::Kind::Room;
+	place.entity.category = EntityModel::Category::UnexploredRoom;
 	place.entity.placeId = RoomAt(column, row).id;
 	place.entity.id = static_cast<uint32_t>(row * Across + column + 1);
 	place.entity.position = {(bounds.minX + bounds.maxX) / 2.0, (bounds.minY + bounds.maxY) / 2.0};
@@ -71,20 +71,20 @@ bool Look(const Lifecycle& state, Scene& scene, bool, bool, const std::optional<
 	scene.world = Level{}.Loaded(Start, Down);
 	scene.world.session = state.session;
 	scene.world.level = state.level;
-	scene.grid = Navigation::Build(scene.world, Navigation::MaxRadius, Radar::Layer::Terrain, false);
+	scene.grid = Navigation::Build(scene.world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
 	return scene.read = true;
 }
 std::vector<CombatTarget::Candidate> Monsters(const Scene&) { return {}; }
 }
 namespace D2RAccess::LevelMemory {
 const RoomGraph::Graph* Rooms(const Lifecycle&) { return &graph; }
-const LevelRoute::Reach* Reached(const Lifecycle&, const Radar::World&) { return nullptr; }
+const LevelRoute::Reach* Reached(const Lifecycle&, const CollisionWorld::World&) { return nullptr; }
 }
 namespace D2RAccess::KnownGroundService {
-std::optional<Ids> Enterable(const Play::Lifecycle&, const Radar::World&) { return enterable; }
+std::optional<Ids> Enterable(const Play::Lifecycle&, const CollisionWorld::World&) { return enterable; }
 }
 namespace D2RAccess::TerrainService {
-std::vector<NativeRooms::Room> ExploredRooms(int, const std::vector<NativeRooms::Room>&, Radar::Position) { return {RoomAt(0, 0)}; }
+std::vector<NativeRooms::Room> ExploredRooms(int, const std::vector<NativeRooms::Room>&, CollisionWorld::Position) { return {RoomAt(0, 0)}; }
 }
 namespace D2RAccess::MovementService {
 const std::vector<uint64_t>& GivenUp() { static const std::vector<uint64_t> none; return none; }

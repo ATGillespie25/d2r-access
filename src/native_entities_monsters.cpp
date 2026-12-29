@@ -19,7 +19,7 @@ using namespace EntityLayout;
 using GroundItemLayout::UnitType, GroundItemLayout::UnitClass, GroundItemLayout::UnitId, GroundItemLayout::UnitMode,
 	GroundItemLayout::UnitData;
 using NativeMemory::Peek;
-static_assert(std::tuple_size_v<decltype(EntityRadar::EnemyTraits::enchantments)> == MonsterPlate::Slots);
+static_assert(std::tuple_size_v<decltype(EntityModel::EnemyTraits::enchantments)> == MonsterPlate::Slots);
 // A corpse that has been raised, exploded or otherwise used carries a udead state.
 bool UsedCorpse(uintptr_t unit, uintptr_t tablesAddress) {
 	uintptr_t stats = 0, mask = 0;
@@ -102,7 +102,7 @@ std::optional<uint32_t> DeadMonster(uintptr_t unit) {
 // enemy: every summon is Align 1, a bound demon keeps its hostile class, and the
 // hireling's own flag marks no summon (docs/summons-and-corpses-re.md §3).
 bool ReadMonster(uintptr_t unit, uintptr_t room, const Tables& tables, const std::optional<Pierce>& pierce,
-	const std::unordered_set<uint32_t>& pets, EntityRadar::Entity& entity) {
+	const std::unordered_set<uint32_t>& pets, EntityModel::Entity& entity) {
 	uint32_t mode = 0, classId = 0, flags = 0;
 	uintptr_t data = 0;
 	if (!Peek(unit + UnitMode, mode) || mode == MonsterDeath || mode == MonsterDead
@@ -123,8 +123,8 @@ bool ReadMonster(uintptr_t unit, uintptr_t room, const Tables& tables, const std
 	if (hostile && !(flagsA & FlagKillable)) return false;
 	if (!hostile && !Talks(flagsA)) return false;
 	MonsterPlate::Plate plate;
-	entity.kind = hostile ? EntityRadar::Kind::Enemy : EntityRadar::Kind::Npc;
-	entity.category = hostile ? EntityRadar::Category::Enemy : EntityRadar::Category::Npc;
+	entity.kind = hostile ? EntityModel::Kind::Enemy : EntityModel::Kind::Npc;
+	entity.category = hostile ? EntityModel::Category::Enemy : EntityModel::Category::Npc;
 	if (!hostile && (flagsA & FlagNpc) && Verified().npcAlerts) entity.npcAlert = HasOverlay(unit, NpcAlertOverlay);
 	if (hostile && Verified().plate && Peek(unit + UnitData, data) && data && Peek(data + MonRarityFlags, entity.enemy.flags)
 		&& NativeMemory::Copy(data + MonEnchantments, entity.enemy.enchantments.data(), entity.enemy.enchantments.size()))

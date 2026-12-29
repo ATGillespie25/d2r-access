@@ -2,7 +2,7 @@
 
 #include "auto_walk.h"
 #include "combat_target.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 
 #include <algorithm>
 #include <array>
@@ -50,7 +50,7 @@ struct Window {
 
 bool Floor(const Navigation::Grid& grid, int x, int y) {
 	const auto* cell = grid.At(x, y);
-	return cell && cell->body == Radar::State::Open;
+	return cell && cell->body == CollisionWorld::State::Open;
 }
 
 // The least cost from `starts` to each cell `enter` lets in, cells in the order they are got to.
@@ -103,11 +103,11 @@ struct Threat {
 	// Whether the player would be nearer to it there than now, by more than `slack`: in a straight
 	// line, and on foot as well unless it would see them. With a wall between, a way that turns back
 	// beside itself comes no nearer.
-	bool Nearer(const Radar::World& world, const Window& window, size_t index, double slack) const {
+	bool Nearer(const CollisionWorld::World& world, const Window& window, size_t index, double slack) const {
 		const Position place = window.At(index);
 		if (Distance(place, at) >= here - slack) return false;
 		if (footHere == Unreached || foot[index] == Unreached) return true;
-		return foot[index] < footHere - slack * Straight || EntityRadar::LineOfSight(world, at, place);
+		return foot[index] < footHere - slack * Straight || EntityModel::LineOfSight(world, at, place);
 	}
 };
 
@@ -212,7 +212,7 @@ std::optional<Way> Choose(const Ground& ground, const std::vector<Foe>& foes, co
 	std::vector<uint8_t> asked(Cells, NotAsked);
 	const auto reached = Spread(window, {origin}, [&](size_t index) {
 		if (asked[index] != NotAsked) return asked[index] == May;
-		const bool may = window.floor[index] && world.Body(window.X(index), window.Y(index), Radar::Layer::Movement) == Radar::State::Open
+		const bool may = window.floor[index] && world.Body(window.X(index), window.Y(index), CollisionWorld::Layer::Movement) == CollisionWorld::State::Open
 			&& std::none_of(threats.begin(), threats.end(), [&](const Threat& threat) { return threat.Nearer(world, window, index, settings.slack); });
 		asked[index] = may ? May : MayNot;
 		return may;
@@ -267,7 +267,7 @@ std::optional<Way> Choose(const Ground& ground, const std::vector<Foe>& foes, co
 		const int steps = static_cast<int>(std::max(std::abs(to.x - player.x), std::abs(to.y - player.y)));
 		for (int i = 1; i <= steps; ++i)
 			if (reached.cost[window.Index(Cell(player.x + (to.x - player.x) * i / steps), Cell(player.y + (to.y - player.y) * i / steps))] == Unreached) return false;
-		return AutoWalk::Straight(world, player, to, Radar::Layer::Movement);
+		return AutoWalk::Straight(world, player, to, CollisionWorld::Layer::Movement);
 	};
 	size_t along = 1;
 	for (size_t i = 1; i < path.size() && Distance(player, path[i]) <= settings.order; ++i) if (open(path[i])) along = i + 1;

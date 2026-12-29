@@ -17,7 +17,7 @@
 #include "ground_item_service.h"
 #include "area_description.h"
 #include "navigation_mode_service.h"
-#include "entity_radar_service.h"
+#include "npc_service.h"
 #include "entity_cue_service.h"
 #include "input_direction.h"
 #include "interaction_reader.h"
@@ -57,8 +57,8 @@
 #include "skill_hotkey_service.h"
 #include "progress_service.h"
 #include "quest_service.h"
-#include "radar_config.h"
-#include "radar_ui.h"
+#include "mod_config.h"
+#include "play_screen.h"
 #include "room_service.h"
 #include "route_description.h"
 #include "terrain_service.h"
@@ -211,7 +211,7 @@ void SampleInput(Update& update) {
 	InputDirection::Poll();
 	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
 	// off: without it no BACK chord is kept from the game.
-	PadFilter::Claim(update.context, GameSession::Now().ready && RadarUi::InPlay());
+	PadFilter::Claim(update.context, GameSession::Now().ready && PlayScreen::InPlay());
 }
 void Navigate(Update& update) { if (!MenuNavigation::Tick(update.context)) SkillNavigation::Tick(update.context); }
 void EndNavigation() { SkillNavigation::Reset(); MenuNavigation::Reset(); }
@@ -295,7 +295,7 @@ constexpr ServiceTable::Row Services[] = {
 		"[items] Ground item lifecycle unavailable."},
 	{"MapSurveyService", Tick<MapSurveyService::Tick>, Start<MapSurveyService::Register>, MapSurveyService::Unregister, "[survey] Map catalogue unavailable."},
 	{"AutomapService", Tick<AutomapService::Tick>, Start<AutomapService::Register>, AutomapService::Unregister, "[automap] Automap reader unavailable."},
-	{"EntityRadarService", Tick<EntityRadarService::Tick>, Start<EntityRadarService::Register>, EntityRadarService::Unregister,
+	{"NpcService", Tick<NpcService::Tick>, Start<NpcService::Register>, NpcService::Unregister,
 		"[scan] Entity scan lifecycle unavailable."},
 	{"EntityCueService", Tick<EntityCueService::Tick>, Start<EntityCueService::Register>, EntityCueService::Unregister,
 		"[entity-cues] Entity cue lifecycle unavailable."},
@@ -349,7 +349,7 @@ constexpr const char* StartOrder[] = {
 	"NativeWidgets", "NativeButtons", "NativeBelt", "MultiplayerReader", "MenuNavigation/SkillNavigation", "NativeHover",
 	"NativeHitChance", "NativeWaypoints", "NativeQuestFlags", "NativeEclipse",
 	"GameSession", "NativeCairn", "NativeTooltips", "NativePointer", "PadFilter",
-	"TradeService", "WallSlideService", "GroundItemService", "AutomapService", "EntityRadarService", "EntityCueService",
+	"TradeService", "WallSlideService", "GroundItemService", "AutomapService", "NpcService", "EntityCueService",
 	"NavigationModeService", "RouteDescription", "RoomService", "DeathPlaceService", "PlaceService", "BossLifeService",
 	"TutorialService", "InventoryArrivalService", "TerrainService", "GameTextReader", "QuestService", "MapSurveyService",
 	"VitalsService", "SkillBarService", "WeaponSwapService", "SkillHotkeyService", "AreaDescription", "KeyboardService", "KeyboardMenu",
@@ -362,13 +362,13 @@ static_assert(ServiceTable::Find(Services, "InputDirection") == 0, "every reader
 static_assert(ServiceTable::Before(Services, "KeyboardService", "KeyboardMenu", "MenuNavigation/SkillNavigation", "GameTextReader",
 	"MapSurveyService", "RouteDescription", "SkillHotkeyService"), "a key posts what these take in the same update");
 static_assert(ServiceTable::Before(Services, "GameTextReader", "FocusTracker", "TabHighlight", "QuestService", "TutorialService",
-	"GroundItemService", "MapSurveyService", "EntityRadarService", "SkillHotkeyService"), "these ask whether it has the speech");
+	"GroundItemService", "MapSurveyService", "NpcService", "SkillHotkeyService"), "these ask whether it has the speech");
 static_assert(ServiceTable::Before(Services, "WindowAnnouncer", "KeyboardMenu", "GameTextReader", "FocusTracker", "ModalReader", "QuestionReader"),
 	"a window's title comes before what stands in it");
 static_assert(ServiceTable::Before(Services, "FocusTracker", "TabHighlight"), "landing on a strip is the focus tracker's to say");
 static_assert(ServiceTable::Before(StartOrder, "ScreenReader", "UiMessageMonitor", "GameSession", "TutorialService", "KeyboardService"),
 	"whatever can speak ends before speech does");
-static_assert(ServiceTable::Before(StartOrder, "GameSession", "NativeCairn", "GroundItemService", "EntityRadarService", "EntityCueService",
+static_assert(ServiceTable::Before(StartOrder, "GameSession", "NativeCairn", "GroundItemService", "NpcService", "EntityCueService",
 	"RoomService", "PlaceService", "BossLifeService", "TutorialService", "TerrainService", "GameTextReader", "QuestService",
 	"MapSurveyService", "VitalsService", "KeyboardService"), "these listen to the game's events");
 static_assert(ServiceTable::Before(StartOrder, "GroundItemService", "AutomapService"), "it finds the player through their verified roots");
@@ -384,7 +384,7 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	// 0.3-0.5 microseconds apiece (measured offline 2026-10-01). Every copy is
 	// still guarded, and a fault drops what the pass had remembered.
 	const NativeMemory::ReadScope pages;
-	const RadarUi::Update inPlay;
+	const PlayScreen::Update inPlay;
 	// Speak on a later attempt, after the failed snapshot has unwound. Failure
 	// to allocate this message leaves it pending and is contained by the pump.
 	if (g_notice != CallbackFault::None) {
@@ -394,7 +394,7 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	}
 	Update update{.context = context, .now = GetTickCount64()};
 	ServiceTable::RunUpdate(Services, update, [&](const ServiceTable::Row& row) {
-		if (row.traits & ServiceTable::Panels) RadarUi::AskAgain();
+		if (row.traits & ServiceTable::Panels) PlayScreen::AskAgain();
 		lap(row.name);
 	});
 }
@@ -566,7 +566,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 
 	// The native switch disables code hooks and input filtering together;
 	// readers that only inspect memory remain available.
-	const bool nativeHooks = RadarConfig::ReadEnabled(context, "[native]").value_or(true);
+	const bool nativeHooks = ModConfig::ReadEnabled(context, "[native]").value_or(true);
 	if (!nativeHooks) AsyncLog::Warn(context, "[native] code hooks disabled by config: no tooltip, cursor or movement hook this session.");
 	if (!ServiceTable::Begin(Services, StartOrder, context, nativeHooks, [&](const ServiceTable::Row& row, bool threw) {
 		if (threw) AsyncLog::ErrorF(context, "[services] %s threw as it was started.", row.name);
@@ -593,14 +593,14 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	// Armed from the config file because the developer console cannot be opened
 	// outside a loaded game, and the screens worth dumping are the ones where it
 	// cannot: character select and character create.
-	if (D2RAccess::RadarConfig::ReadEnabled(context, "[dump]").value_or(false)) {
+	if (D2RAccess::ModConfig::ReadEnabled(context, "[dump]").value_or(false)) {
 		if (D2RAccess::CodeDump::EnsureImageDumped(context)) {
 			D2RAccess::AsyncLog::Info(context, "[dump] whole-image dump present next to the plugin.");
 		} else {
 			D2RAccess::AsyncLog::Warn(context, "[dump] whole-image dump failed; see the error above.");
 		}
 	}
-	if (D2RAccess::RadarConfig::ReadEnabled(context, "[probe]").value_or(false)) {
+	if (D2RAccess::ModConfig::ReadEnabled(context, "[probe]").value_or(false)) {
 		D2RAccess::WidgetProbe::SetEnabled(true);
 		D2RAccess::AsyncLog::Info(context, "[probe] armed from config.");
 	}

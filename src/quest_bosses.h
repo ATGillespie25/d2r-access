@@ -1,8 +1,8 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "generated/quest_bosses.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <array>
 #include <cstddef>
@@ -22,7 +22,7 @@ inline constexpr int SistersBurialRow = 2, RadamentRow = 9, SummonerRow = 13, Iz
 struct Boss { const Generated::QuestBossRows* rows; int questRow; };
 inline constexpr std::array<Boss, 7> Bosses{{
 	{&Generated::QuestBossBloodRaven, SistersBurialRow},
-	{&Generated::QuestBossTheCountess, EntityRadar::TowerQuestRow},
+	{&Generated::QuestBossTheCountess, EntityModel::TowerQuestRow},
 	{&Generated::QuestBossRadament, RadamentRow},
 	{&Generated::QuestBossSummoner, SummonerRow},
 	{&Generated::QuestBossIzual, IzualRow},
@@ -35,7 +35,7 @@ std::optional<size_t> LiveUnit(uint32_t monster, bool superUnique);
 
 // A map (DS1 file) the level is cut from, as the game names it, and its origin in level tiles.
 struct MapPiece { std::string path; int tileX = 0, tileY = 0; };
-struct Spawn { size_t boss = 0; Radar::Position position; }; // a boss's spawn on this level
+struct Spawn { size_t boss = 0; CollisionWorld::Position position; }; // a boss's spawn on this level
 // The spawns the level's maps hold (Generated::QuestBossPlacements), in level subtiles.
 std::vector<Spawn> Spawns(const std::vector<MapPiece>& maps);
 
@@ -57,7 +57,7 @@ private:
 using Defeated = Noted;
 using Seen = Noted;
 
-struct Live { size_t boss = 0; Radar::Position position; };  // a boss's loaded unit, alive
+struct Live { size_t boss = 0; CollisionWorld::Position position; };  // a boss's loaded unit, alive
 // The spawns of the bosses the player has perceived: the boss's unit loaded now or once this
 // game, the range at which any monster is listed. `everywhere` keeps every spawn, seen or not
 // (Ctrl+S quest-bosses-everywhere).
@@ -70,5 +70,5 @@ using NameOf = std::function<std::string(size_t boss)>;
 // Appends one Quest entry for each boss the maps place whose quest is open and that is not
 // defeated: at its loaded unit, silent (its enemy cue sounds), else at its spawn with the quest loop.
 void Add(const std::vector<Spawn>& spawns, const std::vector<Live>& live, const QuestFlags& flags,
-	const std::function<bool(size_t boss)>& defeated, const NameOf& name, std::vector<EntityRadar::Entity>& entities);
+	const std::function<bool(size_t boss)>& defeated, const NameOf& name, std::vector<EntityModel::Entity>& entities);
 }

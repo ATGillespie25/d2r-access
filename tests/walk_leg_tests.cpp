@@ -14,7 +14,7 @@
 // A walk as the walks and W share it, over a loaded floor, with orders the game takes or drops.
 using namespace D2RAccess;
 using namespace LevelFixture;
-using Radar::Position;
+using CollisionWorld::Position;
 using BodyState::Body;
 using WalkLeg::Progress;
 
@@ -25,14 +25,14 @@ constexpr uint64_t UpdateMs = 50, LookMs = 200;
 
 namespace D2RAccess::Play { int Steps(const Navigation::Grid&, Position, int) { return 0; } }
 namespace D2RAccess::LevelMemory {
-const LevelRoute::Memory* Remember(const Lifecycle&, const Radar::World&) { return nullptr; }
-const RoomGraph::Graph* Rooms(const Lifecycle&, const Radar::World&) { return nullptr; }
-bool CutOff(const Lifecycle&, const Radar::World&, const EntityRadar::Entity&, const std::optional<LevelRoute::Area>&) { return false; }
+const LevelRoute::Memory* Remember(const Lifecycle&, const CollisionWorld::World&) { return nullptr; }
+const RoomGraph::Graph* Rooms(const Lifecycle&, const CollisionWorld::World&) { return nullptr; }
+bool CutOff(const Lifecycle&, const CollisionWorld::World&, const EntityModel::Entity&, const std::optional<LevelRoute::Area>&) { return false; }
 LevelRoute::Way PlanWay(const LevelRoute::Memory&, Position, const LevelRoute::Area&, int) { return {}; }
 LevelRoute::Way PlanWay(const LevelRoute::Memory&, Position, Position, int, int) { return {}; }
-bool PadWay(const Lifecycle&, const Radar::World&, const EntityRadar::Entity&, LevelRoute::Pad&) { return false; }
-std::optional<EntityRadar::Entity> PadThing(const Lifecycle&, const std::vector<EntityRadar::Entity>&, const LevelRoute::Pad&) { return std::nullopt; }
-size_t NoteRefusal(const Radar::World&, Position order, uint64_t, const std::vector<Position>* living) {
+bool PadWay(const Lifecycle&, const CollisionWorld::World&, const EntityModel::Entity&, LevelRoute::Pad&) { return false; }
+std::optional<EntityModel::Entity> PadThing(const Lifecycle&, const std::vector<EntityModel::Entity>&, const LevelRoute::Pad&) { return std::nullopt; }
+size_t NoteRefusal(const CollisionWorld::World&, Position order, uint64_t, const std::vector<Position>* living) {
 	spared = living ? *living : std::vector<Position>{};
 	refusals.push_back(order);
 	return 1;
@@ -40,8 +40,8 @@ size_t NoteRefusal(const Radar::World&, Position order, uint64_t, const std::vec
 size_t Refusals() { return refusals.size(); }
 }
 namespace D2RAccess::WalkOrders {
-bool Order(By, const Lifecycle&, const Radar::World&, Position order, uint64_t) { orders.push_back(order); return true; }
-void LogStall(const Radar::World&, Position) {}
+bool Order(By, const Lifecycle&, const CollisionWorld::World&, Position order, uint64_t) { orders.push_back(order); return true; }
+void LogStall(const CollisionWorld::World&, Position) {}
 }
 
 namespace {
@@ -50,15 +50,15 @@ Play::Scene At(Position player) {
 	scene.world = Level{}.Loaded(player, Down);
 	return scene;
 }
-EntityRadar::Entity Thing(Position at) {
-	EntityRadar::Entity thing;
+EntityModel::Entity Thing(Position at) {
+	EntityModel::Entity thing;
 	thing.id = 7;
-	thing.kind = EntityRadar::Kind::Object;
+	thing.kind = EntityModel::Kind::Object;
 	thing.position = at;
 	return thing;
 }
 // Updates from `from` on with the character about `body`, standing where it is; stops at the first answer but Going.
-Progress Pass(WalkLeg::Walk& walk, const Play::Scene& scene, const EntityRadar::Entity& target, Body body, uint64_t from, uint64_t until, uint64_t& now) {
+Progress Pass(WalkLeg::Walk& walk, const Play::Scene& scene, const EntityModel::Entity& target, Body body, uint64_t from, uint64_t until, uint64_t& now) {
 	for (now = from; now < until; now += UpdateMs) {
 		walk.Attend(body, false, now);
 		if (now % LookMs) continue;
@@ -179,14 +179,14 @@ struct Ground {
 	Position middle;
 	std::vector<Cell> cells;
 	int half = 100;
-	Radar::World World(Position player) const {
-		Radar::World world;
+	CollisionWorld::World World(Position player) const {
+		CollisionWorld::World world;
 		world.session = world.level = 9;
 		world.player = player;
 		world.bodyPattern = 1;
 		world.walkingMask = PlayerPath;
 		const int x = static_cast<int>(middle.x) - half, y = static_cast<int>(middle.y) - half, side = 2 * half + 1;
-		Radar::RoomGrid room{x, y, side, side, std::vector<uint16_t>(static_cast<size_t>(side) * side, 0)};
+		CollisionWorld::RoomGrid room{x, y, side, side, std::vector<uint16_t>(static_cast<size_t>(side) * side, 0)};
 		const auto stamp = [&](int cx, int cy, int flags) {
 			auto& cell = room.cells[static_cast<size_t>(cy - y) * side + (cx - x)];
 			cell = static_cast<uint16_t>(cell | flags);
@@ -216,7 +216,7 @@ constexpr auto Standing = WalkLeg::Round::Standing;
 
 // Runs where it is ordered, and stands where the game would not let it on. `live` moves the others, once an update.
 template <class Live>
-Walked Go(Ground& ground, Position from, const EntityRadar::Entity& target, WalkLeg::Round round, Live live) {
+Walked Go(Ground& ground, Position from, const EntityModel::Entity& target, WalkLeg::Round round, Live live) {
 	ticks += 100'000;
 	Walked walked{.at = from};
 	for (int i = 0; i < 3; ++i) WalkLeg::Watch(ground.World(from), ticks += 500); // as in play, before the key
@@ -236,7 +236,7 @@ Walked Go(Ground& ground, Position from, const EntityRadar::Entity& target, Walk
 			const double along = std::round(cells * next / way) / cells;
 			const Position cell{begin.x + std::round((to.x - begin.x) * along), begin.y + std::round((to.y - begin.y) * along)};
 			const bool same = cell.x == walked.at.x && cell.y == walked.at.y;
-			if (same || world.Body(static_cast<int>(cell.x), static_cast<int>(cell.y)) == Radar::State::Open) {
+			if (same || world.Body(static_cast<int>(cell.x), static_cast<int>(cell.y)) == CollisionWorld::State::Open) {
 				walked.steps += next - run;
 				run = next;
 				walked.at = cell;
@@ -257,8 +257,8 @@ Walked Go(Ground& ground, Position from, const EntityRadar::Entity& target, Walk
 		run = 0;
 		// A single step between two corners the game takes: only its end counts (docs/collision-semantics.md).
 		const bool step = std::max(std::abs(to.x - begin.x), std::abs(to.y - begin.y)) <= 1;
-		if (step ? scene.world.Body(static_cast<int>(to.x), static_cast<int>(to.y)) != Radar::State::Open
-			: !AutoWalk::Straight(scene.world, begin, to, Radar::Layer::Movement)) ++walked.into;
+		if (step ? scene.world.Body(static_cast<int>(to.x), static_cast<int>(to.y)) != CollisionWorld::State::Open
+			: !AutoWalk::Straight(scene.world, begin, to, CollisionWorld::Layer::Movement)) ++walked.into;
 	}
 	return walked;
 }

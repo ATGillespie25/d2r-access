@@ -1,7 +1,7 @@
 #include "place_news.h"
 #include "test_support.h"
 
-using D2RAccess::EntityRadar::Category;
+using D2RAccess::EntityModel::Category;
 using D2RAccess::PlaceNews::Worth;
 
 int main() {

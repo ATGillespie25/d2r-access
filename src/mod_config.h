@@ -7,7 +7,7 @@
 #include <optional>
 #include <string_view>
 
-namespace D2RAccess::RadarConfig {
+namespace D2RAccess::ModConfig {
 inline constexpr unsigned MaxVolume = 100; // percent of a compiled level
 
 // Full guidance across unexplored rooms is an explicit opt-in. Missing or

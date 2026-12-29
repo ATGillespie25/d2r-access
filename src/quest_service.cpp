@@ -12,7 +12,7 @@
 #include "panel_state.h"
 #include "quest_progress.h"
 #include "quest_seals.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "ui_text.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
@@ -256,7 +256,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		}
 	if (!game.ready || !g_enabled) return;
 	if (g_language != Strings::Selected()) Reset(); // Never announce a locale change as progress.
-	const bool canSpeak = !uiOwnsSpeech && RadarUi::InPlay();
+	const bool canSpeak = !uiOwnsSpeech && PlayScreen::InPlay();
 	TickEclipse(context, game.level, canSpeak);
 	const uint64_t now = GetTickCount64();
 	if (now >= g_nextWatch) {

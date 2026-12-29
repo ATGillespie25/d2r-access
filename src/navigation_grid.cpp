@@ -27,7 +27,7 @@ void Clearance(Grid& grid) {
 	std::vector<size_t> queue;
 	for (size_t i=0; i<grid.cells.size(); ++i) {
 		auto& cell = grid.cells[i];
-		cell.clearance = cell.body == Radar::State::Open ? grid.width+grid.height : 0;
+		cell.clearance = cell.body == CollisionWorld::State::Open ? grid.width+grid.height : 0;
 		if (cell.clearance == 0) queue.push_back(i);
 	}
 	// The analysis window is a coverage limit, not evidence of a wall. Its
@@ -50,7 +50,7 @@ void Clearance(Grid& grid) {
 	}
 }
 void Reachability(Grid& grid, size_t origin) {
-	grid.originKnown = grid.cells[origin].body != Radar::State::Unknown;
+	grid.originKnown = grid.cells[origin].body != CollisionWorld::State::Unknown;
 	if (!grid.originKnown) return;
 	std::vector<size_t> queue{origin};
 	grid.cells[origin].steps = 0;
@@ -62,7 +62,7 @@ void Reachability(Grid& grid, size_t origin) {
 			const int next = around[d];
 			if (next < 0) { grid.touchesWindow = true; continue; }
 			auto& cell = grid.cells[next];
-			if (cell.body == Radar::State::Unknown) grid.touchesUnknown = true;
+			if (cell.body == CollisionWorld::State::Unknown) grid.touchesUnknown = true;
 			if (!(current.exits & (1u<<d))) continue;
 			const auto first = index == origin ? static_cast<uint8_t>(1u<<d) : current.firstSteps;
 			if (cell.steps < 0) {
@@ -83,7 +83,7 @@ const Cell* Grid::At(int worldX, int worldY) const {
 	if (dx < 0 || dy < 0 || dx >= width || dy >= height) return nullptr;
 	return &cells[static_cast<size_t>(dy*width+dx)];
 }
-Grid Build(const Radar::World& world, int radius, Radar::Layer layer, bool clearance) {
+Grid Build(const CollisionWorld::World& world, int radius, CollisionWorld::Layer layer, bool clearance) {
 	Grid grid;
 	// Native positions are unsigned 16-bit cells, validated by ReadPlayer.
 	constexpr int MaxPosition = std::numeric_limits<uint16_t>::max();
@@ -105,7 +105,7 @@ Grid Build(const Radar::World& world, int radius, Radar::Layer layer, bool clear
 	const int fieldX = grid.x-1, fieldY = grid.y-1, fieldWidth = grid.width+2, fieldHeight = grid.height+2;
 	const size_t fieldCells = static_cast<size_t>(fieldWidth)*fieldHeight;
 	std::vector<uint16_t> raw(fieldCells, 0);
-	std::vector<Radar::State> state(fieldCells, Radar::State::Unknown);
+	std::vector<CollisionWorld::State> state(fieldCells, CollisionWorld::State::Unknown);
 	std::vector<uint8_t> covered(fieldCells, 0); // the first room covering a cell owns it, as World::RoomAt has it
 	for (const auto& room : world.rooms) {
 		const int x0 = std::max(fieldX, room.x), x1 = std::min(fieldX+fieldWidth, room.x+room.width);
@@ -115,11 +115,11 @@ Grid Build(const Radar::World& world, int radius, Radar::Layer layer, bool clear
 			if (covered[index]) continue;
 			covered[index] = 1;
 			const size_t source = static_cast<size_t>(y-room.y)*room.width+(x-room.x);
-			if (source >= room.cells.size() || (room.cells[source] & Radar::Collision::Blank)) continue;
+			if (source >= room.cells.size() || (room.cells[source] & CollisionWorld::Collision::Blank)) continue;
 			const uint16_t flags = room.cells[source];
 			raw[index] = flags;
-			const uint16_t tested = layer == Radar::Layer::Terrain ? Radar::TerrainCollisionFlags(flags) : flags;
-			state[index] = tested & world.walkingMask ? Radar::State::Blocked : Radar::State::Open;
+			const uint16_t tested = layer == CollisionWorld::Layer::Terrain ? CollisionWorld::TerrainCollisionFlags(flags) : flags;
+			state[index] = tested & world.walkingMask ? CollisionWorld::State::Blocked : CollisionWorld::State::Open;
 		}
 	}
 	for (int y=0; y<grid.height; ++y) for (int x=0; x<grid.width; ++x) {
@@ -129,12 +129,12 @@ Grid Build(const Radar::World& world, int radius, Radar::Layer layer, bool clear
 		cell.body = state[centre];
 		// World::Body's own order: the first blocked cell of the footprint
 		// names the blocker, an unknown one leaves the body unknown.
-		for (int dy=-1; dy<=1 && cell.body != Radar::State::Blocked; ++dy) for (int dx=-1; dx<=1; ++dx) {
+		for (int dy=-1; dy<=1 && cell.body != CollisionWorld::State::Blocked; ++dy) for (int dx=-1; dx<=1; ++dx) {
 			if (world.bodyPattern == 0 || (dx == 0 && dy == 0)) continue;
 			if ((world.bodyPattern % 2) != 0 && dx != 0 && dy != 0) continue;
 			const size_t next = static_cast<size_t>(y+1+dy)*fieldWidth+(x+1+dx);
-			if (state[next] == Radar::State::Blocked) { cell.blocker = raw[next]; cell.body = Radar::State::Blocked; break; }
-			if (state[next] == Radar::State::Unknown) cell.body = Radar::State::Unknown;
+			if (state[next] == CollisionWorld::State::Blocked) { cell.blocker = raw[next]; cell.body = CollisionWorld::State::Blocked; break; }
+			if (state[next] == CollisionWorld::State::Unknown) cell.body = CollisionWorld::State::Unknown;
 		}
 	}
 	const size_t origin = static_cast<size_t>(radius)*grid.width+radius;
@@ -142,18 +142,18 @@ Grid Build(const Radar::World& world, int radius, Radar::Layer layer, bool clear
 		auto& cell = grid.cells[i];
 		// Native trace skips the origin: permit escape from a known overlap,
 		// but never traverse another blocked centre or return into this one.
-		if (cell.body != Radar::State::Open && !(i == origin && cell.body == Radar::State::Blocked)) continue;
+		if (cell.body != CollisionWorld::State::Open && !(i == origin && cell.body == CollisionWorld::State::Blocked)) continue;
 		const auto around = Around(grid,i);
 		for (size_t d=0; d<Steps.size(); ++d) {
 			const int next = around[d];
-			if (next >= 0 && grid.cells[next].body == Radar::State::Open) cell.exits |= static_cast<uint8_t>(1u<<d);
+			if (next >= 0 && grid.cells[next].body == CollisionWorld::State::Open) cell.exits |= static_cast<uint8_t>(1u<<d);
 		}
 	}
 	if (clearance) Clearance(grid);
 	Reachability(grid,origin);
 	return grid;
 }
-void LabelRooms(Grid& grid, const Radar::World& rooms) {
+void LabelRooms(Grid& grid, const CollisionWorld::World& rooms) {
 	for (int y=0; y<grid.height; ++y) for (int x=0; x<grid.width; ++x)
 		grid.cells[static_cast<size_t>(y)*grid.width+x].room = rooms.RoomAt(grid.x+x, grid.y+y);
 }
@@ -162,8 +162,8 @@ std::string Grid::Dump() const {
 	for (int row=0; row<height; ++row) {
 		for (int column=0; column<width; ++column) {
 			const auto& cell = cells[static_cast<size_t>(row)*width+column];
-			result += x+column == playerX && y+row == playerY ? 'P' : cell.body == Radar::State::Unknown ? '?'
-				: cell.body == Radar::State::Blocked ? '#' : cell.steps < 0 ? 'o' : '.';
+			result += x+column == playerX && y+row == playerY ? 'P' : cell.body == CollisionWorld::State::Unknown ? '?'
+				: cell.body == CollisionWorld::State::Blocked ? '#' : cell.steps < 0 ? 'o' : '.';
 		}
 		result += '\n';
 	}

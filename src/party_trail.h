@@ -2,7 +2,7 @@
 
 #include "known_ground.h"
 #include "native_rooms.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -16,7 +16,7 @@
 // Pure logic, unit-tested without the game.
 namespace D2RAccess::PartyTrail {
 using NativeRooms::Room;
-using Radar::Position;
+using CollisionWorld::Position;
 
 // Policy. Points are kept on a coarse grid, once each: the screen round one is some 35 cells to a side.
 inline constexpr int PointCells = 8;

@@ -28,8 +28,8 @@ std::mutex g_warpsMutex;
 std::unordered_set<uint64_t> g_warpsLogged;
 // Unread flags keep the tower's ways quest ways, as before the flags were known.
 bool TowerQuestRunning() {
-	const auto flags = NativeQuestFlags::Read(EntityRadar::TowerQuestRow);
-	return !flags || EntityRadar::QuestRunning(*flags);
+	const auto flags = NativeQuestFlags::Read(EntityModel::TowerQuestRow);
+	return !flags || EntityModel::QuestRunning(*flags);
 }
 // The other level a room's walk-through (NoInteract) warp leads to, once the game has linked it;
 // zero otherwise. The OpenWarp stairs and trapdoors take the player through that warp.
@@ -52,7 +52,7 @@ uint32_t WalkThroughDestination(uintptr_t room) {
 }
 // The stair's row as the game uses it, once per unit: its ExitWalk, Offset and select box, so the
 // side a stair is taken from can be matched to its row (the `0x40 a=5 b=<unit>` action line).
-void LogWarp(const EntityRadar::Entity& entity, uint32_t warpId, uintptr_t row) {
+void LogWarp(const EntityModel::Entity& entity, uint32_t warpId, uintptr_t row) {
 	{
 		std::lock_guard lock(g_warpsMutex);
 		if (!Verified().log || !g_warpsLogged.insert(entity.placeId ^ (static_cast<uint64_t>(entity.id) << 40)).second) return;
@@ -80,7 +80,7 @@ uint32_t OpenedWarpDestination(uintptr_t room) {
 			if (const uint32_t levelId = WalkThroughDestination(adjacent[n])) return levelId;
 	return 0;
 }
-void LogUnfolded(const EntityRadar::Entity& entity, uint32_t classId) {
+void LogUnfolded(const EntityModel::Entity& entity, uint32_t classId) {
 	{
 		std::lock_guard lock(g_warpsMutex);
 		if (!Verified().log || !g_warpsLogged.insert(entity.placeId ^ (static_cast<uint64_t>(entity.id) << 40)).second) return;
@@ -88,7 +88,7 @@ void LogUnfolded(const EntityRadar::Entity& entity, uint32_t classId) {
 	AsyncLog::InfoF(Verified().log, "[exit] unit=%u object=%u opened: to=%u \"%s\" at=%.0f,%.0f",
 		entity.id, classId, entity.destinationLevel, entity.name.c_str(), entity.position.x, entity.position.y);
 }
-bool ReadWarp(uintptr_t unit, uintptr_t room, const Tables& tables, EntityRadar::Entity& entity) {
+bool ReadWarp(uintptr_t unit, uintptr_t room, const Tables& tables, EntityModel::Entity& entity) {
 	uint32_t classId = 0;
 	uintptr_t roomEx = 0, node = 0, row = 0;
 	if (!Peek(unit + UnitClass, classId) || !Peek(unit + UnitId, entity.id) || !StaticPosition(unit, room, entity.position)
@@ -104,8 +104,8 @@ bool ReadWarp(uintptr_t unit, uintptr_t room, const Tables& tables, EntityRadar:
 	int32_t active = 0;
 	uint32_t noInteract = 0;
 	if (!row || !Peek(node + WarpNodeActive, active) || !active || !Peek(row + LvlWarpNoInteract, noInteract) || noInteract) return false;
-	entity.kind = EntityRadar::Kind::Exit;
-	entity.category = EntityRadar::Category::Exit;
+	entity.kind = EntityModel::Kind::Exit;
+	entity.category = EntityModel::Category::Exit;
 	entity.placeId = NativeLevelExits::Identity(entity.position);
 	uintptr_t destination = 0, level = 0;
 	uint32_t levelId = 0;
@@ -118,40 +118,40 @@ bool ReadWarp(uintptr_t unit, uintptr_t room, const Tables& tables, EntityRadar:
 		uintptr_t here = 0;
 		uint32_t from = 0;
 		if (Peek(roomEx + ExtendedLevel, here) && here) (void)Peek(here + LevelId, from);
-		if (EntityRadar::QuestWay(from, levelId) && TowerQuestRunning()) entity.category = EntityRadar::Category::Quest;
+		if (EntityModel::QuestWay(from, levelId) && TowerQuestRunning()) entity.category = EntityModel::Category::Quest;
 	}
 	if (entity.name.empty()) entity.name = Strings::Current().exitUnnamed;
 	TombSymbols::Mark(entity, Strings::Current());
 	LogWarp(entity, warpId, row);
 	return true;
 }
-void AddDistantExits(uintptr_t room, const Tables& tables, std::vector<EntityRadar::Entity>& entities) {
+void AddDistantExits(uintptr_t room, const Tables& tables, std::vector<EntityModel::Entity>& entities) {
 	std::vector<NativeLevelExits::Exit> exits;
 	if (NativeLevelExits::Read(room, exits)) for (const auto& exit : exits) {
-		EntityRadar::Entity entity{exit.warp + 1, EntityRadar::Kind::Exit, exit.position,
+		EntityModel::Entity entity{exit.warp + 1, EntityModel::Kind::Exit, exit.position,
 			LevelText(tables, exit.destination, LevelWarpKey), NativeLevelExits::Identity(exit.position),
-			false, EntityRadar::Category::Exit, exit.destination};
+			false, EntityModel::Category::Exit, exit.destination};
 		entity.nameKey = LevelKey(tables, exit.destination, LevelWarpKey);
 		if (entity.name.empty()) entity.name = Strings::Current().exitUnnamed;
-		if (EntityRadar::QuestWay(exit.source, exit.destination) && TowerQuestRunning()) entity.category = EntityRadar::Category::Quest;
+		if (EntityModel::QuestWay(exit.source, exit.destination) && TowerQuestRunning()) entity.category = EntityModel::Category::Quest;
 		TombSymbols::Mark(entity, Strings::Current());
-		if (std::none_of(entities.begin(), entities.end(), [&](const auto& existing) { return EntityRadar::SameTarget(existing, entity); }))
+		if (std::none_of(entities.begin(), entities.end(), [&](const auto& existing) { return EntityModel::SameTarget(existing, entity); }))
 			entities.push_back(std::move(entity));
 	}
 }
-void AddLevelBearings(uintptr_t room, const Tables& tables, std::vector<EntityRadar::Entity>& entities) {
+void AddLevelBearings(uintptr_t room, const Tables& tables, std::vector<EntityModel::Entity>& entities) {
 	std::vector<NativeLevelAreas::Area> areas;
 	const uintptr_t levelStruct = RoomLevel(room);
 	uint32_t here = 0;
 	if (NativeDrlg::Available() && levelStruct && Peek(levelStruct + LevelId, here)
 		&& NativeLevelAreas::Read(room, areas)) {
 		for (const auto& crossing : LevelAreas::Neighbours(areas, here)) {
-			EntityRadar::Entity entity{crossing.level, EntityRadar::Kind::Exit, crossing.position,
+			EntityModel::Entity entity{crossing.level, EntityModel::Kind::Exit, crossing.position,
 				LevelText(tables, crossing.level, LevelNameKey), NativeLevelExits::Identity(crossing.position),
-				false, EntityRadar::Category::Exit, crossing.level};
+				false, EntityModel::Category::Exit, crossing.level};
 			entity.nameKey = LevelKey(tables, crossing.level, LevelNameKey);
 			if (entity.name.empty()) entity.name = Strings::Current().exitUnnamed;
-			if (std::none_of(entities.begin(), entities.end(), [&](const auto& existing) { return EntityRadar::SameTarget(existing, entity); }))
+			if (std::none_of(entities.begin(), entities.end(), [&](const auto& existing) { return EntityModel::SameTarget(existing, entity); }))
 				entities.push_back(std::move(entity));
 		}
 	}

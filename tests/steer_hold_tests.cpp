@@ -7,10 +7,10 @@ using Do = Turn::Do;
 using Step = SteerKeys::Arrival::Step;
 
 namespace {
-Entity Thing(uint32_t id, EntityRadar::Kind kind = EntityRadar::Kind::Enemy, Position at = {100, 100}) {
+Entity Thing(uint32_t id, EntityModel::Kind kind = EntityModel::Kind::Enemy, Position at = {100, 100}) {
 	Entity entity;
 	entity.kind = kind;
-	entity.unit = kind == EntityRadar::Kind::Enemy ? 1 : 2;
+	entity.unit = kind == EntityModel::Kind::Enemy ? 1 : 2;
 	entity.id = id;
 	entity.position = at;
 	return entity;
@@ -432,7 +432,7 @@ void Toward() {
 	Hold hold;
 	Check(hold.Untold(), "with nothing chosen that is told");
 	Check(hold.Follow(Thing(1)) && hold.Names() && !hold.Names(), "a target is named once");
-	Check(!hold.Follow(Thing(1, EntityRadar::Kind::Enemy, {90, 90})), "wherever it goes");
+	Check(!hold.Follow(Thing(1, EntityModel::Kind::Enemy, {90, 90})), "wherever it goes");
 	Check(!hold.Untold(), "one used up on the way was spoken for");
 	Check(hold.Near(Thing(1), 2, 3) == Step::Arrived && hold.Near(Thing(1), 2, 3) == Step::Stay, "its arrival is told once");
 	hold.End();
@@ -440,7 +440,7 @@ void Toward() {
 	Check(hold.Near(Thing(2), 2, 3) == Step::Arrived, "and arrived at");
 	// A teleport pad first, taken with the act key, W held all the while.
 	Hold across;
-	const auto pad = Thing(7, EntityRadar::Kind::Object, {60, 60});
+	const auto pad = Thing(7, EntityModel::Kind::Object, {60, 60});
 	across.Follow(Thing(3));
 	Check(across.Near(pad, 2, 3) == Step::Arrived && across.Near(pad, 2, 3) == Step::Stay, "the pad is arrived at");
 	Check(!across.Follow(Thing(3)) && across.Near(Thing(3), 30, 3) == Step::Walk && across.Near(Thing(3), 2, 3) == Step::Arrived,
@@ -451,7 +451,7 @@ void Toward() {
 void Away() {
 	using From = Hold::From;
 	using Refusal = Hold::Refusal;
-	const auto chest = Thing(9, EntityRadar::Kind::Object), beast = Thing(1);
+	const auto chest = Thing(9, EntityModel::Kind::Object), beast = Thing(1);
 	{
 		Hold hold;
 		Check(hold.Answers() && !hold.Answers(), "the first thing said answers the key");

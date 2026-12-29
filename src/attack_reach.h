@@ -1,7 +1,7 @@
 #pragma once
 
 #include "entity_cues.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "melee_rule.h"
 
 #include <cstdint>
@@ -31,7 +31,7 @@ struct Settings {
 	// Sound-design defaults, not game constants, for how far a monster the HUD
 	// plate names may stand; the contact ping uses the game's own rule below.
 	double meleeReach = 3;
-	double rangedReach = EntityRadar::Settings{}.range;
+	double rangedReach = EntityModel::Settings{}.range;
 };
 
 Style Classify(const Loadout& loadout);
@@ -54,13 +54,13 @@ struct Target {
 	int distance = 0; // UnitDistance
 };
 // The nearest living enemy in sight the player could strike in melee now, `extra` widening the range.
-std::optional<Target> Nearest(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+std::optional<Target> Nearest(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities,
 	const Contact& contact, int extra = 0);
 
 // The first enemy to come within melee range while none was; nothing again until every enemy is out of it.
 class Tracker {
 public:
-	std::optional<Target> Update(const Radar::World& world, const std::vector<EntityRadar::Entity>& entities,
+	std::optional<Target> Update(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities,
 		const Contact& contact);
 	void Reset() { inReach_ = false; }
 private:

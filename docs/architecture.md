@@ -56,7 +56,7 @@ in the order they registered, while every reader already has the new state; one 
 others are still told. A game left and another entered between two updates reach each subscriber as two games.
 Watch `revision` for another game or level, and `Turns()` where a death starts things afresh too.
 
-`RadarUi::InPlay` is asked of the game once an update (`RadarUi::Update`), and again after the parts that act on
+`PlayScreen::InPlay` is asked of the game once an update (`PlayScreen::Update`), and again after the parts that act on
 the game (`Panels` in the table), so that a panel a key has opened is seen by the readers after it in the same update.
 
 `callback_boundary.h` contains C++ exceptions at that SDK `noexcept` callback.
@@ -235,7 +235,7 @@ its existing title match, 150 ms settle and repeat behavior. See
 ## World and coordinate model
 
 `NativeWorld` resolves the local player through the same D2RCore lookup as other
-readers, then copies collision rooms into `Radar::World`. A unit's type determines
+readers, then copies collision rooms into `CollisionWorld::World`. A unit's type determines
 how its `Path` is interpreted: dynamic player/monster paths contain packed 16.16
 positions; static object/item/warp paths use their own coordinate fields.
 Collision coordinates are subtiles, **not** the projected position fields.
@@ -259,7 +259,7 @@ explicit opt-ins, not an ambient full-map reveal.
 
 `NativeEntities` names loaded NPCs, enemies, objects, players, corpses and exits
 from unit state and active game tables. `NativeGroundItems` supplies item copies.
-`EntityRadar::Entity` is the common value type used by scans, the catalogue,
+`EntityModel::Entity` is the common value type used by scans, the catalogue,
 keyboard walking and cues. `kind` describes the native/logical entity;
 `category` describes its navigation role. `placeId` identifies a fixed position
 across unit recreation; `id` and `unit` identify a currently loaded game target.
@@ -271,7 +271,7 @@ places to resolve their base label in the current language.
 
 | Layer | Responsibility |
 | --- | --- |
-| `radar.h`, `radar_grid`, `radar_snapshot` | The copied collision, body sweeps and lines of sight |
+| `collision_world` | The copied collision, body sweeps and lines of sight |
 | `Navigation::Grid` | Reachable cells and step counts in the current collision window |
 | `NativeRooms`, `RoomGraph` | Logical room identity, connectivity and room exits |
 | `MapSurvey` / `MapSurveyService` | Discovery/catalogue policy, category selection and spoken targets |

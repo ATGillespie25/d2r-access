@@ -6,21 +6,21 @@ using namespace Crosshair;
 namespace {
 constexpr int Size = 60;
 constexpr uint32_t Monster = 1, Object = 2;
-Radar::World World() {
-	Radar::World world;
+CollisionWorld::World World() {
+	CollisionWorld::World world;
 	world.player = {30, 30}; world.walkingMask = 1;
 	world.rooms.push_back({0, 0, Size, Size, std::vector<uint16_t>(Size * Size, 0)});
 	return world;
 }
-EntityRadar::Entity Unit(uint32_t id, double x, double y, EntityRadar::Kind kind = EntityRadar::Kind::Enemy) {
-	EntityRadar::Entity entity;
+EntityModel::Entity Unit(uint32_t id, double x, double y, EntityModel::Kind kind = EntityModel::Kind::Enemy) {
+	EntityModel::Entity entity;
 	entity.id = id; entity.kind = kind; entity.position = {x, y};
 	return entity;
 }
 
 void Locks() {
 	const auto world = World();
-	const std::vector entities{Unit(1, 36, 30), Unit(2, 30, 24), Unit(3, 33, 30, EntityRadar::Kind::Npc)};
+	const std::vector entities{Unit(1, 36, 30), Unit(2, 30, 24), Unit(3, 33, 30, EntityModel::Kind::Npc)};
 	Tracker tracker;
 	Check(!tracker.Update(world, entities, std::nullopt, 0), "no target, no beep");
 	const auto first = tracker.Update(world, entities, Aim{Monster, 1}, 0);

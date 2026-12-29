@@ -1,9 +1,9 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "native_rooms.h"
 #include "navigation_grid.h"
-#include "radar.h"
+#include "collision_world.h"
 
 #include <cstdint>
 #include <vector>
@@ -44,7 +44,7 @@ struct Entry {
 	NativeRooms::Room room;
 	int               number = 0;     // 1-based, stable for the layout
 	bool              explored = false;
-	Radar::Position   centre;         // subtiles, for bearing and ordering
+	CollisionWorld::Position   centre;         // subtiles, for bearing and ordering
 };
 
 // How many levels keep their exploration while the player is somewhere else.
@@ -58,7 +58,7 @@ public:
 	// same on every visit. `mapSeed` is NativeDrlg::MapSeed, or 0 when it
 	// could not be read: it sharpens the identity but is never required, and
 	// 0 is not treated as "forget everything".
-	void Observe(int level, uint32_t mapSeed, const std::vector<NativeRooms::Room>& rooms, Radar::Position player);
+	void Observe(int level, uint32_t mapSeed, const std::vector<NativeRooms::Room>& rooms, CollisionWorld::Position player);
 	// Forgets the current level *and* everything remembered about the others.
 	void Clear();
 
@@ -100,7 +100,7 @@ std::vector<Entry> Exploration(const std::vector<Entry>& entries,
 // formats taking the room number; unexplored rooms get their own category.
 // Identity is the room's rectangle origin, so a selection survives the list
 // being rebuilt.
-std::vector<EntityRadar::Entity> Entities(const std::vector<Entry>& entries,
+std::vector<EntityModel::Entity> Entities(const std::vector<Entry>& entries,
 	const char* explored, const char* unexplored);
 
 }

@@ -28,7 +28,7 @@ uint64_t g_nameAfterFight = 0; // and NameAfterFight
 // The target as last logged.
 struct Logged {
 	uint32_t id = 0;
-	EntityRadar::Kind kind{};
+	EntityModel::Kind kind{};
 	uint64_t placeId = 0;
 	CurrentTarget::Loss loss = CurrentTarget::Loss::None;
 	bool held = false;
@@ -56,7 +56,7 @@ void Log(const char* why) {
 	if (target->namesake) AsyncLog::InfoF(g_context, "[target] an enemy of that name is there under a new id=%u", target->namesake);
 }
 
-void Choose(const EntityRadar::Entity& entity, CurrentTarget::Source source) {
+void Choose(const EntityModel::Entity& entity, CurrentTarget::Source source) {
 	const uint64_t now = GetTickCount64();
 	g_held.Choose(entity, source, now);
 	Log("chosen");
@@ -72,7 +72,7 @@ void Clear(const char* why) {
 	Log(why);
 }
 
-void Finish(const EntityRadar::Entity& entity, const char* why) {
+void Finish(const EntityModel::Entity& entity, const char* why) {
 	if (g_held.Holds(entity)) Clear(why);
 }
 
@@ -89,7 +89,7 @@ std::string LossText(CurrentTarget::Loss loss, const std::string& name) {
 	return text;
 }
 
-void SayStart(const EntityRadar::Entity& entity) {
+void SayStart(const EntityModel::Entity& entity) {
 	const std::string name = Play::NameOf(entity);
 	const auto* held = g_held.Get();
 	// What the act key chose by itself was not named yet.
@@ -104,17 +104,17 @@ void SayStart(const EntityRadar::Entity& entity) {
 void NameNext() { g_nameNext = GetTickCount64() + NameNextMs; }
 void NameAfterFight() { g_nameAfterFight = GetTickCount64() + NameNextMs; }
 
-std::optional<std::vector<EntityRadar::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel) {
+std::optional<std::vector<EntityModel::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel) {
 	GroundItems::Snapshot snapshot;
 	if (!(wholeLevel ? NativeGroundItems::ReadLevel(player, session, snapshot) : NativeGroundItems::Read(player, session, snapshot)))
 		return std::nullopt;
-	std::vector<EntityRadar::Entity> items;
+	std::vector<EntityModel::Entity> items;
 	for (const auto& item : snapshot.items) {
 		if (item.source != GroundItems::SourceKind::Item || item.name.empty()) continue;
-		EntityRadar::Entity entity;
+		EntityModel::Entity entity;
 		entity.id = item.id;
-		entity.kind = EntityRadar::Kind::Item;
-		entity.category = EntityRadar::Category::Item;
+		entity.kind = EntityModel::Kind::Item;
+		entity.category = EntityModel::Category::Item;
 		entity.position = {item.position.x, item.position.y};
 		entity.name = item.name;
 		entity.unit = static_cast<uint8_t>(NativeActions::Unit::Item);

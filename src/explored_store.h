@@ -24,15 +24,15 @@ struct Key {
 // A fixed place found on one map: an exit, a waypoint, the stash
 // (MapSurvey::Fixed). Kept with that map's rooms, so a later game on the same
 // map knows it from anywhere, and a regenerated map never does. Quest objects
-// are kept too (EntityRadar::QuestSource): announced once, listed again later.
+// are kept too (EntityModel::QuestSource): announced once, listed again later.
 // `docs/exploration.md`
 struct Place {
 	uint32_t id = 0;          // the scanner's selection id
-	uint64_t identity = 0;    // EntityRadar::Entity::placeId; one position is one place
+	uint64_t identity = 0;    // EntityModel::Entity::placeId; one position is one place
 	double x = 0, y = 0;      // subtiles
 	uint32_t destination = 0; // level id for an exit, 0 when unknown
 	std::string name;         // as the game named it when found, in that game's language
-	uint8_t kind = 0, category = 0; // EntityRadar::Kind and Category, checked on use
+	uint8_t kind = 0, category = 0; // EntityModel::Kind and Category, checked on use
 	std::string nameKey;      // the game string key of `name`, read again in the language being played
 	bool operator==(const Place&) const = default;
 };

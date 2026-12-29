@@ -1,6 +1,6 @@
 #pragma once
 
-#include "radar.h"
+#include "collision_world.h"
 
 #include <vector>
 
@@ -18,11 +18,11 @@ class Draft {
 public:
 	// The shut secret doors loaded this tick; true when the player has just come within
 	// reach of one not felt since they last went away from it.
-	bool Felt(const std::vector<Radar::Position>& doors, Radar::Position player);
+	bool Felt(const std::vector<CollisionWorld::Position>& doors, CollisionWorld::Position player);
 	void Reset() { m_felt.clear(); }
 
 private:
-	std::vector<Radar::Position> m_felt;
+	std::vector<CollisionWorld::Position> m_felt;
 };
 
 }

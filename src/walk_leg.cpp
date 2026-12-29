@@ -1,7 +1,7 @@
 #include "walk_leg.h"
 
 #include "async_log.h"
-#include "beacon_navigation.h"
+#include "route_start.h"
 #include "level_memory.h"
 #include "native_actions.h"
 #include "play_reach.h"
@@ -13,11 +13,11 @@
 
 namespace D2RAccess::WalkLeg {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using Play::Distance;
 using Play::Margin;
 using Play::Steps;
-using Radar::Position;
+using CollisionWorld::Position;
 
 const D2RL::PluginContext* g_context = nullptr;
 
@@ -52,17 +52,17 @@ std::vector<StandingUnits::Marker> Units(const Entity& target, Round round, bool
 	const bool living = target.unit <= static_cast<uint8_t>(NativeActions::Unit::Monster);
 	std::erase_if(units, [&](const auto& unit) {
 		if (round == Round::Monsters && !unit.Monster()) return true;
-		// A cell off where it is drawn a unit's marker is its own still, as Radar::LeftMarkers has it.
+		// A cell off where it is drawn a unit's marker is its own still, as CollisionWorld::LeftMarkers has it.
 		return living && std::max(std::abs(unit.x - target.position.x), std::abs(unit.y - target.position.y)) <= 1;
 	});
 	return units;
 }
 }
 
-void Watch(const Radar::World& world, uint64_t now) { g_units.Note(world, now); }
+void Watch(const CollisionWorld::World& world, uint64_t now) { g_units.Note(world, now); }
 
 // Whom the route goes round, by what it would be if they were not there; and whom it leads up to.
-void Walk::LogRound(const Beacon::Route& route, const Radar::World& world, Position destination, Beacon::Settings settings,
+void Walk::LogRound(const RouteFinder::Route& route, const CollisionWorld::World& world, Position destination, RouteFinder::Settings settings,
 	const std::vector<StandingUnits::Marker>& units, uint64_t now) {
 	if (now >= roundLog_ && now - roundLog_ < RoundLogMs) return;
 	const auto by = [](const std::vector<Position>& path, const StandingUnits::Marker& unit, double within) {
@@ -75,7 +75,7 @@ void Walk::LogRound(const Beacon::Route& route, const Radar::World& world, Posit
 	if (near.empty()) return;
 	roundLog_ = now;
 	settings.held.clear();
-	const auto straight = Beacon::FindRoute(world, destination, settings);
+	const auto straight = RouteFinder::FindRoute(world, destination, settings);
 	for (const auto& unit : near) {
 		const bool through = by(route.path, unit, On);
 		if (!through && !by(straight.path, unit, On)) continue;
@@ -117,23 +117,23 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	if (busy_) return Progress::Going;
 	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
 	const int margin = Margin(target);
-	Beacon::Settings settings;
-	settings.layer = round == Round::Everyone ? Radar::Layer::Movement : Radar::Layer::Terrain;
+	RouteFinder::Settings settings;
+	settings.layer = round == Round::Everyone ? CollisionWorld::Layer::Movement : CollisionWorld::Layer::Terrain;
 	settings.throughSteps = round == Round::Monsters ? FightRoundSteps : RoundSteps;
 	settings.arrivalDistance = 0; // a place on the way is walked to, not up to
 	const auto units = Units(target, round, chase_);
 	for (const auto& unit : units) settings.held.push_back({unit.x, unit.y});
 	Position destination = target.position;
 	const char* toward = "the thing itself";
-	Beacon::Route route;
+	RouteFinder::Route route;
 	size_t wayCells = 0;
 	double remaining = -1; // the whole walk's steps, for the walker's headway: the route's alone when it gets there
 	if (Steps(scene.grid, target.position, margin) < 0 && Led(state, scene, target, margin, border, now, destination, wayCells)) {
 		toward = "the way over the remembered map";
-		route = Beacon::FindRoute(scene.world, destination, settings);
+		route = RouteFinder::FindRoute(scene.world, destination, settings);
 		remaining = static_cast<double>(wayCells);
 	} else {
-		const auto guidance = BeaconNavigation::Prepare(scene.world, target.position, LevelMemory::Rooms(state, scene.world), nullptr, margin, &scene.grid);
+		const auto guidance = RouteStart::Prepare(scene.world, target.position, LevelMemory::Rooms(state, scene.world), nullptr, margin, &scene.grid);
 		if (!guidance.available) return Progress::Unreadable;
 		if (guidance.hasWaypoint) {
 			destination = guidance.waypoint;
@@ -142,7 +142,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 			destination = target.position;
 			settings.arrivalDistance = reach;
 		}
-		route = Beacon::FindRoute(guidance.world, destination, settings);
+		route = RouteFinder::FindRoute(guidance.world, destination, settings);
 		if (guidance.hasWaypoint) remaining = static_cast<double>(route.path.size()) + Distance(destination, target.position);
 	}
 	if (route.path.empty()) {
@@ -154,7 +154,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	}
 	// The orders keep clear of them too. Come up to those the route leads through, it is as if they were not there: they
 	// may have moved, and if they have not, the stall tells.
-	std::optional<Radar::World> kept;
+	std::optional<CollisionWorld::World> kept;
 	if (!units.empty()) {
 		LogRound(route, scene.world, destination, settings, units, now);
 		std::vector<WalkObstacles::Cell> cells;
@@ -162,7 +162,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		kept = scene.world;
 		WalkObstacles::Stamp(*kept, cells);
 		const auto first = route.path.front();
-		if (kept->Body(static_cast<int>(first.x), static_cast<int>(first.y), Radar::Layer::Terrain) != Radar::State::Open) kept.reset();
+		if (kept->Body(static_cast<int>(first.x), static_cast<int>(first.y), CollisionWorld::Layer::Terrain) != CollisionWorld::State::Open) kept.reset();
 		else if (walker_.Ordered() && !AutoWalk::Straight(*kept, scene.world.player, walker_.LastOrder())
 			&& AutoWalk::Straight(scene.world, scene.world.player, walker_.LastOrder())) walker_.Renew();
 	}
@@ -189,7 +189,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	return Progress::Going;
 }
 
-std::optional<EntityRadar::Entity> FirstPad(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target) {
+std::optional<EntityModel::Entity> FirstPad(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target) {
 	LevelRoute::Pad pad;
 	if (!LevelMemory::PadWay(state, scene.world, target, pad)) return std::nullopt;
 	return LevelMemory::PadThing(state, scene.entities, pad);
@@ -204,7 +204,7 @@ void Walk::Attend(BodyState::Body body, bool casting, uint64_t now) {
 bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border) {
 	if (Distance(scene.world.player, target.position) <= reach) return false;
-	if (!border && target.kind != EntityRadar::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
+	if (!border && target.kind != EntityModel::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
 	return LevelMemory::CutOff(state, scene.world, target, border);
 }
 

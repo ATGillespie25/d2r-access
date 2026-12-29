@@ -61,7 +61,7 @@ bool Read(uintptr_t activeRoom, std::vector<Room>& output, int expectedLevel) {
 	return true;
 }
 
-size_t Containing(const std::vector<Room>& rooms, Radar::Position subtile) {
+size_t Containing(const std::vector<Room>& rooms, CollisionWorld::Position subtile) {
 	if (!std::isfinite(subtile.x) || !std::isfinite(subtile.y)) return None;
 	const int x = static_cast<int>(std::lround(subtile.x)), y = static_cast<int>(std::lround(subtile.y));
 	for (size_t i = 0; i < rooms.size(); ++i)

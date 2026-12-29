@@ -51,14 +51,14 @@ void NoteQuestBoss(uintptr_t unit, uintptr_t room, uint64_t session, std::vector
 	if (mode == MonsterDeath || mode == MonsterDead) {
 		std::lock_guard lock(g_questBossMutex);
 		g_questDefeated.Note(session, *boss);
-	} else if (Radar::Position at; DynamicPosition(unit, room, at)) {
+	} else if (CollisionWorld::Position at; DynamicPosition(unit, room, at)) {
 		live.push_back({*boss, at});
 		std::lock_guard lock(g_questBossMutex);
 		g_questSeen.Note(session, *boss);
 	}
 }
 void AddQuestBosses(uintptr_t room, uintptr_t level, const std::vector<QuestBosses::Live>& live, uint64_t session,
-	std::vector<EntityRadar::Entity>& entities) {
+	std::vector<EntityModel::Entity>& entities) {
 	const auto name = [](size_t boss) { return UiText::Clean(Localization::Text(QuestBosses::Bosses[boss].rows->nameKey)); };
 	const auto defeated = [session](size_t boss) { return g_questDefeated.Has(session, boss); };
 	const uint64_t now = GetTickCount64();

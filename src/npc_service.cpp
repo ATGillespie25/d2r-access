@@ -1,14 +1,14 @@
-#include "entity_radar_service.h"
+#include "npc_service.h"
 #include "input_actions.h"
 #include "service_keys.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "async_log.h"
 #include "native_entities.h"
 #include "native_hover.h"
 #include "native_world.h"
 #include "npc_proximity.h"
-#include "radar_config.h"
-#include "radar_ui.h"
+#include "mod_config.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "entity_cue_service.h"
 #include "game_session.h"
@@ -23,7 +23,7 @@
 #include <initializer_list>
 #include <string_view>
 
-namespace D2RAccess::EntityRadarService {
+namespace D2RAccess::NpcService {
 namespace {
 enum class Command { None, NpcOn, NpcOff, NpcToggle, NpcStatus, NpcRange };
 using Play::Lifecycle;
@@ -32,7 +32,7 @@ const D2RL::InputService* g_input = nullptr;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<Command> g_command{Command::None};
 std::atomic<double> g_requestedRange{0};
-EntityRadar::Settings g_settings;
+EntityModel::Settings g_settings;
 NpcProximity::Settings g_npcSettings;
 NpcProximity::Tracker g_npcTracker;
 TargetSight::Settings g_sightSettings;
@@ -48,8 +48,8 @@ struct SightCache {
 	uint64_t taken = 0;
 	int turns = -1;
 	bool valid = false;
-	Radar::World world;
-	std::vector<EntityRadar::Entity> entities;
+	CollisionWorld::World world;
+	std::vector<EntityModel::Entity> entities;
 };
 SightCache g_sight;
 
@@ -83,7 +83,7 @@ auto Action(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, v
 }
 // Only while the local player is in the world with no panel, dialogue or pause open.
 bool Playing(const Lifecycle& state) {
-	return g_supported && state.ready && RadarUi::InPlay();
+	return g_supported && state.ready && PlayScreen::InPlay();
 }
 // Periodic friendly-NPC poll: names the nearest talk-to NPC once it is in
 // range, without interrupting whatever is being read. Silent whenever the UI
@@ -94,8 +94,8 @@ void Proximity(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	if (!g_units || uiOwnsSpeech || Tutorial::Busy() || now < g_npcNextPoll) return;
 	g_npcNextPoll = now + g_npcSettings.intervalMs;
 	if (!Playing(state)) return;
-	Radar::World world;
-	std::vector<EntityRadar::Entity> entities;
+	CollisionWorld::World world;
+	std::vector<EntityModel::Entity> entities;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world) || !NativeEntities::Read(state.player, state.session, entities)) return;
 	const auto announcement = g_npcTracker.Update(world, entities, g_npcSettings);
 	// A "!" appearing over an NPC already named rings here too; the cue service reads the
@@ -120,14 +120,14 @@ TargetSight::Sight LabelSight(std::string_view label) { return LabelTarget(label
 std::string NearestNpc() {
 	if (!g_units) return {};
 	const Lifecycle state = GameSession::Now();
-	Radar::World world;
-	std::vector<EntityRadar::Entity> entities;
+	CollisionWorld::World world;
+	std::vector<EntityModel::Entity> entities;
 	if (!state.ready || !NativeWorld::Read(state.player, state.session, state.level, world)
 		|| !NativeEntities::Read(state.player, state.session, entities)) return {};
-	const EntityRadar::Entity* nearest = nullptr;
+	const EntityModel::Entity* nearest = nullptr;
 	double best = 0;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Npc || entity.name.empty()) continue;
+		if (entity.kind != EntityModel::Kind::Npc || entity.name.empty()) continue;
 		const double distance = std::hypot(entity.position.x - world.player.x, entity.position.y - world.player.y);
 		if (!nearest || distance < best) { nearest = &entity; best = distance; }
 	}
@@ -156,7 +156,7 @@ std::optional<SummonTarget::Target> AimedSummon() {
 	auto target = SummonTarget::Read(state.player);
 	if (!target || !Playing(state)) return std::nullopt;
 	if (g_sightSettings.enabled && RefreshSight(state)
-		&& !EntityRadar::LineOfSight(g_sight.world, g_sight.world.player, target->position)) target->name.clear();
+		&& !EntityModel::LineOfSight(g_sight.world, g_sight.world.player, target->position)) target->name.clear();
 	return target;
 }
 
@@ -174,12 +174,12 @@ bool Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	g_supported = NativeWorld::Initialize(context);
 	g_units = g_supported && NativeEntities::Initialize(context);
-	const auto npc = RadarConfig::ReadNpc(context);
+	const auto npc = ModConfig::ReadNpc(context);
 	g_npcEnabled = npc.enabled.value_or(g_npcEnabled);
 	g_npcSettings.range = npc.range.value_or(g_npcSettings.range);
 	g_npcSettings.requireLineOfSight = npc.lineOfSight.value_or(g_npcSettings.requireLineOfSight);
 	AsyncLog::InfoF(context, "[npc] enabled=%u range=%.1f lineOfSight=%u units=%u", g_npcEnabled, g_npcSettings.range, g_npcSettings.requireLineOfSight, g_units);
-	const auto target = RadarConfig::ReadTarget(context);
+	const auto target = ModConfig::ReadTarget(context);
 	g_sightSettings.enabled = target.lineOfSight.value_or(g_sightSettings.enabled);
 	g_sightSettings.reach = target.reach.value_or(g_sightSettings.reach);
 	AsyncLog::InfoF(context, "[target] lineOfSight=%u reach=%.1f", g_sightSettings.enabled, g_sightSettings.reach);

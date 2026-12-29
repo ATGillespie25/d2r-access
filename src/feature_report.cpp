@@ -12,7 +12,7 @@ constexpr Groups Walking = Of(Group::Walking), Fighting = Of(Group::Fighting), S
 
 // A feature is named only when what it is there for is gone; the rest is a detail.
 constexpr Entry Entries[] = {
-	// Whether a menu is up is read from the widget tree, and without that answer no key plays and no cue sounds (radar_ui.cpp).
+	// Whether a menu is up is read from the widget tree, and without that answer no key plays and no cue sounds (play_screen.cpp).
 	{"text", Walking | Fighting | Scanner | KeyboardMenus | Reading | Sounds},
 	{"text-box", Reading}, {"captions", Reading}, {"native-focus", Reading}, {"grids", Reading}, {"tooltip", Reading},
 	{"legends", Details}, {"links", Details}, {"rects", Details}, {"tabs", Details}, {"slots", Details}, {"list-rows", Details},

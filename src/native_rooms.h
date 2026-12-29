@@ -1,5 +1,5 @@
 #pragma once
-#include "radar.h"
+#include "collision_world.h"
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -40,6 +40,6 @@ bool Read(uintptr_t activeRoom, std::vector<Room>& output, int level = 0);
 
 // Index of the room holding this subtile position, or None. Rooms do not
 // overlap, so the first match is the only one.
-size_t Containing(const std::vector<Room>& rooms, Radar::Position subtile);
+size_t Containing(const std::vector<Room>& rooms, CollisionWorld::Position subtile);
 
 }

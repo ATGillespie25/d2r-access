@@ -97,7 +97,7 @@ bool Requests::Held(Command command) const {
 	return state && state->held;
 }
 
-void Requests::Begin(Command hold, bool inPlace, Radar::Position arrow) {
+void Requests::Begin(Command hold, bool inPlace, CollisionWorld::Position arrow) {
 	std::lock_guard lock(mutex_);
 	Hold* const state = Of(hold);
 	if (!state) return;

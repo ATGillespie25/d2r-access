@@ -5,18 +5,18 @@
 #include <vector>
 
 using namespace D2RAccess;
-using Radar::Position;
-using Radar::World;
+using CollisionWorld::Position;
+using CollisionWorld::World;
 
 namespace {
 constexpr uint16_t PlayerPath = 0x1C09; // observed native player walking mask
 constexpr uint16_t Wall = 1;            // a walking-mask bit: real collision
-constexpr uint16_t Blank = 0x20;        // native unknown subtile, as radar_grid.cpp reads it
+constexpr uint16_t Blank = 0x20;        // native unknown subtile, as collision_world.cpp reads it
 
 // One native room: a rectangle of open floor inside a one-cell wall ring, the
 // shape a maze preset has before its openings are cut.
-Radar::RoomGrid Cell(int x, int y, int side) {
-	Radar::RoomGrid room{x, y, side, side, std::vector<uint16_t>(static_cast<size_t>(side) * side, 0)};
+CollisionWorld::RoomGrid Cell(int x, int y, int side) {
+	CollisionWorld::RoomGrid room{x, y, side, side, std::vector<uint16_t>(static_cast<size_t>(side) * side, 0)};
 	for (int i = 0; i < side; ++i) {
 		room.cells[static_cast<size_t>(i)] = Wall;                                              // top
 		room.cells[static_cast<size_t>(side - 1) * side + i] = Wall;                            // bottom
@@ -25,10 +25,10 @@ Radar::RoomGrid Cell(int x, int y, int side) {
 	}
 	return room;
 }
-void Carve(Radar::RoomGrid& room, int x, int y) {
+void Carve(CollisionWorld::RoomGrid& room, int x, int y) {
 	room.cells[static_cast<size_t>(y - room.y) * room.width + (x - room.x)] = 0;
 }
-World Level(std::vector<Radar::RoomGrid> rooms, Position player, int pattern = 0) {
+World Level(std::vector<CollisionWorld::RoomGrid> rooms, Position player, int pattern = 0) {
 	World world;
 	world.session = world.level = 1;
 	world.player = player;
@@ -85,7 +85,7 @@ void GapToNowhere() {
 void UnknownGround() {
 	auto room = Cell(0, 0, 12);
 	for (int y = 5; y <= 7; ++y) Carve(room, 11, y);
-	Radar::RoomGrid unmapped{12, 0, 12, 12, std::vector<uint16_t>(144, Blank)};
+	CollisionWorld::RoomGrid unmapped{12, 0, 12, 12, std::vector<uint16_t>(144, Blank)};
 	const auto world = Level({room, unmapped}, {5, 6});
 	Rooms::Room described;
 	Check(Rooms::Describe(world, world.player, described), "the room is described beside unmapped ground");
@@ -115,7 +115,7 @@ void BodyFits() {
 // Four ways out, one per side, are reported in border order.
 void Junction() {
 	auto centre = Cell(12, 12, 12);
-	std::vector<Radar::RoomGrid> rooms{centre, Cell(12, 0, 12), Cell(12, 24, 12), Cell(0, 12, 12), Cell(24, 12, 12)};
+	std::vector<CollisionWorld::RoomGrid> rooms{centre, Cell(12, 0, 12), Cell(12, 24, 12), Cell(0, 12, 12), Cell(24, 12, 12)};
 	const auto carve = [&](int index, int x, int y) { Carve(rooms[static_cast<size_t>(index)], x, y); };
 	for (int i = -1; i <= 1; ++i) {
 		carve(0, 17 + i, 12); carve(1, 17 + i, 11); // up
@@ -182,10 +182,10 @@ void TypicalWidth() {
 }
 
 // Doorways as a sighted player sees them: gaps in a wall, wherever the streamed rooms' borders run.
-Radar::RoomGrid Floor(int x, int y, int width, int height) {
+CollisionWorld::RoomGrid Floor(int x, int y, int width, int height) {
 	return {x, y, width, height, std::vector<uint16_t>(static_cast<size_t>(width) * height, 0)};
 }
-void Block(Radar::RoomGrid& room, int x0, int y0, int x1, int y1) { // inclusive, world cells
+void Block(CollisionWorld::RoomGrid& room, int x0, int y0, int x1, int y1) { // inclusive, world cells
 	for (int y = y0; y <= y1; ++y)
 		for (int x = x0; x <= x1; ++x) room.cells[static_cast<size_t>(y - room.y) * room.width + (x - room.x)] = Wall;
 }

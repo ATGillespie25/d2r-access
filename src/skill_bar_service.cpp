@@ -7,7 +7,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "panel_state.h"
-#include "radar_ui.h"
+#include "play_screen.h"
 #include "screen_reader.h"
 #include "skill_bar.h"
 #include "speech_strings.h"
@@ -115,10 +115,10 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool mainBar = InputDirection::TakeBackWithTrigger(false); // taken every tick, so an old press is never read
 	if (g_supported) WatchBinding(context);
 	if (!g_supported || !g_enabled) return;
-	if (mainBar && RadarUi::InPlay()) Read(context, true);
+	if (mainBar && PlayScreen::InPlay()) Read(context, true);
 	const auto trigger = InputDirection::LeftTrigger();
 	// InPlay walks the open panels, so it is only asked while LT is down.
-	const bool playing = trigger.held && RadarUi::InPlay();
+	const bool playing = trigger.held && PlayScreen::InPlay();
 	switch (g_gate.Update(GetTickCount64(), playing, trigger.held, trigger.otherButton)) {
 	case SkillBar::Action::Speak: Read(context); break;
 	case SkillBar::Action::Stop: ScreenReader::Stop(); break;

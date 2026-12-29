@@ -1,6 +1,6 @@
 #include "npc_spawn_rules.h"
 
-#include "entity_radar.h"
+#include "entity_model.h"
 
 #include <algorithm>
 #include <array>
@@ -19,7 +19,7 @@ constexpr uint16_t PrimaryGoalBit = 0x2000;
 constexpr std::array<int, 7> NihlathakGoneLevels{112, 113, 114, 121, 122, 123, 124};
 
 // The game tests bit 13; a quest completed in an earlier game carries bit 0 or 15 as well.
-bool Done(uint16_t flags) { return flags & (PrimaryGoalBit | EntityRadar::QuestDoneBits); }
+bool Done(uint16_t flags) { return flags & (PrimaryGoalBit | EntityModel::QuestDoneBits); }
 
 // Jerhyn stands at his first place until Act II's intro, Radament and the Arcane Sanctuary
 // are done and the Seven Tombs has begun nowhere; then the second place has him.
@@ -28,7 +28,7 @@ std::optional<bool> JerhynFirst(const QuestFlags& flags) {
 	const auto sanctuary = flags(ArcaneSanctuaryRow), tombs = flags(SevenTombsRow);
 	if (!intro || !radament || !sanctuary || !tombs) return std::nullopt;
 	return !Done(*intro) && !Done(*radament) && !Done(*sanctuary)
-		&& !Done(*tombs) && !(*tombs & EntityRadar::QuestStartedBits);
+		&& !Done(*tombs) && !(*tombs & EntityModel::QuestStartedBits);
 }
 
 // Nihlathak's InitFn (0x548EE0) tests the Prison of Ice's game data (+0xA8), reset each game and set
@@ -41,7 +41,7 @@ std::optional<bool> NihlathakHome(const QuestFlags& flags, const ThisGame& game)
 	if (game.shared) return std::nullopt;
 	const auto prison = flags(PrisonOfIceRow);
 	if (!prison) return std::nullopt;
-	return !(*prison & EntityRadar::QuestDoneBits);
+	return !(*prison & EntityModel::QuestDoneBits);
 }
 }
 
@@ -62,7 +62,7 @@ std::optional<bool> Spawns(int initFn, const QuestFlags& flags, const ThisGame& 
 	case HratliEnd: if (const auto intro = flags(ActThreeIntroRow)) return Done(*intro); return std::nullopt;
 	case NatalyaStart: if (const auto guardian = flags(GuardianRow)) return !Done(*guardian); return std::nullopt;
 	// Anya comes to town once her rescue is rewarded: bit 0 or 15, not the thaw's bit 13 alone.
-	case DrehyaInTown: if (const auto prison = flags(PrisonOfIceRow)) return (*prison & EntityRadar::QuestDoneBits) != 0; return std::nullopt;
+	case DrehyaInTown: if (const auto prison = flags(PrisonOfIceRow)) return (*prison & EntityModel::QuestDoneBits) != 0; return std::nullopt;
 	case NihlathakInTown: return NihlathakHome(flags, game);
 	default: return std::nullopt;
 	}
