@@ -28,8 +28,8 @@ The clean start is right in the log (2026-12-29): `[features] Every check passed
 
 For the log, not the ear. The next step deletes old code, and these lines say whether it may go.
 
-1. Keyboard: go through the front end, Options and the windows of a game. Lines with `[panels] differ` are the cases to explain. An open dropdown says each
-   row once.
+1. Keyboard, run 2026-12-29: quest log, waypoint, character, inventory, skill tree, trade, stash and options never differed. Only the panels of the main menu
+   stay in our record after a game begins. Not opened yet: the cube, the Chronicle, the loot filter, a cinematic. An open dropdown says each row once.
 2. Controller: the same, above all open dropdowns, the character list, the Chronicle, the loot filter and the belt. `[focus] geometry answered` names each
    place where the game's own focus was not enough.
 

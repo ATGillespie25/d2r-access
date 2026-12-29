@@ -5,9 +5,7 @@ been fixed but never tried in the game is in [live checks](live-checks.md).
 
 ## To fix
 
-- **Changing tabs says only "unavailable"** in the waypoint window and the quest log (17:54:41 and 17:52:50 on 2026-12-29), and the quest log opens with
-  its buttons' names and calls its tabs "I" or "Tabs". Being fixed on `fix-tabs`.
-- INFERRED from the code: changing a waypoint's tab with the arrows may say "II" before "Act 2". Fixed on 2026-12-29, not seen live.
+None open. The quest log and the tab keys at an act not reached were fixed and heard right in the log on 2026-12-29.
 
 ## Decided by the owner, 2026-12-29
 

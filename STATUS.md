@@ -21,7 +21,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Inherited, not verified by us:** quests, trade, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-29):** ea03f621 of `fork-foundation`. Upstream's two files are kept in
+- **Installed in the owner's game (2026-12-29):** 8f8463ac of `fork-foundation`. Upstream's two files are kept in
   `d2r-access-backup` in the owner's user folder.
 
 ## Next, in order
@@ -30,7 +30,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
    out, and the game session has one owner. F, W and the skill keys share one walk. The large
    files are split. What menus say has one owner. Routes go round whoever stands still. The owner
    gave it a free hand and did not want it to wait for 3.
-2. **[Bugs from live play](docs/live-bugs.md):** one suspected, one question for the owner. The newest fixes are first in the live checks.
+2. **[Bugs from live play](docs/live-bugs.md):** none open, one question for the owner. The newest fixes are first in the live checks.
 3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
 
