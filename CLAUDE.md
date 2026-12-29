@@ -88,7 +88,7 @@ Files:
 - Commands are independent of the device that triggers them. Keyboard and pad are bindings onto the same
   command.
 - One owner per piece of state, and files under about 600 lines. `keyboard_service` only registers keys and
-  dispatches commands; new behaviour gets its own file. `movement_service` is at its limit, so don't add to it.
+  dispatches commands; new behaviour gets its own file.
 - Named constants with a source, no magic numbers. Every feature can be switched off.
 - Comments give a reason the code can't show, in a line or two. Longer explanations go in `docs/`.
 - No new runtime dependency without asking.
@@ -99,11 +99,11 @@ Where to look, under `src/` unless noted:
 - The chosen target: `current_target`, `target_service`
 - Scanner: `map_survey`, `map_survey_service`
 - Walking and routes: `movement_service`, `level_memory`, `auto_walk`, `level_route`, `navigation_grid`, `route_*`,
-  `explore_goal`, `walk_leg`, `border_crossing`, `beacon`, `beacon_navigation`
+  `explore_goal`, `walk_leg`, `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `beacon`, `beacon_navigation`
 - Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`
 - Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `typing_guard`,
   `input_actions`, `binding_store`, `pad_*`
-- World reading: `native_world`, `native_entities`, `native_ground_items`, `radar_grid`, `terrain_service`
+- World reading: `body_state` (what the character is about), `native_world`, `native_entities`, `native_ground_items`, `radar_grid`, `terrain_service`
 - Menus and text: `game_text_reader`, `native_ui`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
   `keyboard_menu`, `menu_*`
 - Cues: `entity_cue*`, `item_audio`

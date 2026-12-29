@@ -17,6 +17,17 @@ Unit tested only. The first is best held for 200 ms, and then tapped: a tap that
 6. After a death, K beside the corpse lists it once, without the place of death.
 7. Let a worn item break: "Broken" and its name, not the slot.
 
+## One owner of walking, 2026-12-29
+
+Unit tested only.
+
+1. Hold an arrow, press F at something far off, let go of the arrow: the walk goes on. Hold and let go of an arrow, W and S in turn: each stops the
+   character.
+2. Hold a skill key at an enemy and let go right after the first blow: what became of the blow is still told. One that the game refuses says "Refused"
+   once, about a second after the blow.
+3. Ctrl+R some way into a level: `[keyboard] retreat to`. A border crossed on foot leaves no `[keyboard] stuck` line.
+4. Hold a skill key for a few seconds and look for `[free]` lines in the log. Few or none: the game agrees with our own gate between two casts.
+
 ## One shared target
 
 1. With several monsters on screen, press Tab until you hear a farther one, then hold A. That one is attacked and
