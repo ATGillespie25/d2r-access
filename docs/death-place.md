@@ -22,14 +22,14 @@ A `deaths.txt` beside the exploration archive is a leftover of that and is no lo
 - **Several corpses:** each keeps its place. The latest is offered, then the one before it.
 - **Without the roster reader** (its fingerprint failed) no place is offered.
 - **On the death level** the scanner's corpse category lists "where you died" from anywhere. The beacon
-  treats it as a fixed place. Your corpse, once seen, is listed beside it.
+  treats it as a fixed place. Your corpse, once seen, is listed beside it by the scanner; the jump keys list one of the two where they are at one spot (below).
 - **On any other level of the map** the corpse category lists one step: the known exit starting the
   fewest level changes toward the death level, the nearest among equals. It is named "way to where
   you died, *level*: *exit*", or "way to where you died, *exit*" when the exit leads straight to that
   level and so has its name already (`DeathPlace::StepName`). The waypoint fallback does the same. The route uses only places the exploration memory has kept: exits and
   waypoints found on this map (`TerrainService::MapPlaces`), plus the current level's catalogue.
 - **K offers it first,** before the nearer objects: your corpse, then where you died or the way there, then the
-  rest (`Jump::OwnDeathFirst`). Next to the corpse both are listed, as two things.
+  rest (`Jump::OwnDeathFirst`). Where your corpse lies within 5 subtiles of the place (`DeathPlace::SameSpot`), only the corpse is listed.
 - **Waypoint fallback.** With no walking route known, the step is this level's waypoint. It names the
   known waypoint level nearest the death level ("…, choose *level*"). The mod cannot read which
   waypoints are activated, so a walking route always wins.

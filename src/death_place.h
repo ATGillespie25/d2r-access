@@ -17,6 +17,8 @@ namespace D2RAccess::DeathPlace {
 
 // The death place's identity in the scanner and the beacon; no position identity reaches it.
 inline constexpr uint64_t Identity = UINT64_MAX;
+// Policy, in subtiles: a corpse this near the place of death is what lies there, and is listed once.
+inline constexpr double SameSpot = 5;
 
 struct Record {
 	uint32_t seed = 0; // NativeDrlg::MapSeed: one map, whatever its level
