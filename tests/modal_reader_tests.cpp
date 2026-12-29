@@ -50,7 +50,7 @@ const std::vector<std::string>& OpenPanels() {
 bool NotMenu(std::string_view panel) { return panel == "MiniMenuPanel" || panel == "HelpPanelBackground"; }
 }
 bool aHeld = false;
-namespace D2RAccess::InputDirection { bool FaceButtonHeld(FaceButton button) { return button == FaceButton::A && aHeld; } }
+namespace D2RAccess::InputDirection { bool FaceButtonHeld(FaceButton button) { return button == FaceButton::A && aHeld; } bool padPlayed = false; bool PadPlayed() { return padPlayed; } }
 namespace D2RAccess::NativeUi {
 Focus GameFocus() { return gameFocus; }
 std::optional<bool> Enabled(uintptr_t) { return panelEnabled; }
@@ -223,8 +223,9 @@ int main() {
 	tree = {};
 	Node(-1, Kind::Other, "MainMenuLinks");
 	Node(0, Kind::Text, "RotwBodyText", "Reign of the Warlock available now!");
+	Node(0, Kind::Button, "RotwButton", "Learn More");
 	ModalReader::Tick(nullptr);
-	Check(speech.size() == 1 && speech[0].text == "Reign of the Warlock available now!", "the menu's news is read by default");
+	Check(speech.size() == 1 && speech[0].text == "Reign of the Warlock available now!", "the menu's news is read by default, and not the link under it");
 	ModalReader::SetMenuNews(false);
 	active.clear(); // the menu closes and opens again
 	ModalReader::Tick(nullptr);
@@ -232,6 +233,13 @@ int main() {
 	ModalReader::Tick(nullptr);
 	Check(speech.size() == 1, "and not with its switch off");
 	ModalReader::SetMenuNews(true);
+	InputDirection::padPlayed = true;
+	active.clear();
+	ModalReader::Tick(nullptr);
+	active = "MainMenuLinks";
+	ModalReader::Tick(nullptr);
+	Check(speech.back().text == "Reign of the Warlock available now!, Learn More", "with a pad the link is read with it, as before");
+	InputDirection::padPlayed = false;
 
 	// Deleting a character: A held, the modal counts down from five (a tester, 2026-10-22).
 	Check(ModalReader::HoldCountdown(0) == 5 && ModalReader::HoldCountdown(999) == 5 && ModalReader::HoldCountdown(1000) == 4

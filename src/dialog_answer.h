@@ -5,8 +5,8 @@
 #include <utility>
 
 // Enter in a menu does what was just said. Over a dialog the game gives it to the dialog's own "yes" whatever the
-// cursor is on, and Enter on NO left the game (2026-12-27); on the main menu it begins the game. So when it is the
-// cursor's, the whole press is kept from the game, and answers with the thing the cursor was on when it came, or
+// cursor is on, and Enter on NO left the game (2026-12-27); on the main menu it begins the game or, the pointer having been on a link, does nothing
+// (2026-12-29). So when it is the cursor's, the whole press is kept from the game, and answers with the thing the cursor was on when it came, or
 // with nothing. Pure. docs/keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on
 namespace D2RAccess::DialogAnswer {
 inline constexpr std::string_view ModalSuffix = "Modal"; // the game's name for a dialog's panel, CharacterDifficultyModal
@@ -35,15 +35,17 @@ struct Standing {
 	bool box = false;    // a text is being typed in
 	bool moved = false;  // a key of the player's brought it there, or turned the tab; not left where the menu was entered
 	bool button = false; // on something a click answers with, and not on a text
+	bool frontEnd = false; // no game is under way: no chat for Enter to open, and no point it could spend
 	bool items = false;  // the menu has places for items, where a click picks things up
 };
 constexpr bool Ours(const Standing& at) {
 	if (at.list) return true;
 	if (at.box) return false;
-	return at.dialog || at.choice || (at.moved && at.button && !at.items);
+	return at.dialog || at.choice || ((at.moved || at.frontEnd) && at.button && !at.items);
 }
 
-struct Verdict { bool keep = false, pressed = false; };
+// `left`: a new press that is the game's.
+struct Verdict { bool keep = false, pressed = false, left = false; };
 
 // The key's messages, one at a time, on the thread that reads them.
 class Keeper {
@@ -54,7 +56,7 @@ public:
 		// A key held since before the dialog opened must not answer it, nor one still held as it shuts what is under it.
 		if (repeat) return {kept_ || ours, false};
 		kept_ = ours;
-		return {ours, ours};
+		return {ours, ours, !ours};
 	}
 private:
 	bool kept_ = false; // the press under way was kept from the game

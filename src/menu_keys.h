@@ -46,6 +46,8 @@ void KeepAnswer(bool keep);
 void KeepListKeys(bool keep);
 // Enter pressed over it since this was last asked.
 bool TakeAnswer();
+// Enter pressed and left to the game since this was last asked.
+bool TakeLeftEnter();
 // A box of text is typed in, which has the keys that type. Typing: any thread.
 void SetTyping(bool typing);
 bool Typing();

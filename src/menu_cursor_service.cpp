@@ -8,6 +8,7 @@
 #include "inventory_cursor.h"
 #include "item_hand_reader.h"
 #include "localization.h"
+#include "menu_arrival.h"
 #include "menu_controls.h"
 #include "menu_model.h"
 #include "menu_mouse.h"
@@ -20,6 +21,7 @@
 #include "native_skill_icons.h"
 #include "native_pointer.h"
 #include "native_tooltips.h"
+#include "native_widgets.h"
 #include "panel_state.h"
 #include "said_once.h"
 #include "screen_reader.h"
@@ -99,6 +101,8 @@ int g_beltRows = 0;         // the rows of the belt when the menu was last read,
 // The last click that went to a row of a list that tells choosing from acting.
 struct RowClick { uintptr_t widget = 0; uint64_t at = 0; };
 RowClick g_rowClicked;
+MenuArrival::Wait g_arrival; // the main menu is still coming in, and the cursor waits for the character list
+std::string g_name, g_panel; // the control the cursor is on and its panel, by name
 uint64_t g_titleUntil = 0;  // until then the cursor waits to land: what the menu is called is being said
 
 Clock::time_point g_tickStart;     // when this tick of the menu began
@@ -147,6 +151,8 @@ bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place) 
 		: NativeUi::FocusSelection(entry->widget);
 	const uintptr_t owner = NativePointer::Owner(entry->widget);
 	g_place = place;
+	g_name = entry->name;
+	g_panel = NativeWidgets::ReadName(entry->panel);
 	g_holding = holding;
 	g_said.clear();
 	POINT before{};
@@ -265,6 +271,14 @@ void SayDeletion(const D2RL::PluginContext* context) {
 	g_deleting.clear();
 }
 
+// The main menu's links are opened again as the character list comes: the control a key brought the cursor to, by name.
+Place MovedTo() {
+	if (!g_moved || !MenuArrival::InShell(g_panel)) return {};
+	for (const auto& entry : Entries())
+		if (!entry.cells && entry.name == g_name && NativeWidgets::ReadName(entry.panel) == g_panel) return {entry.widget, {}, {}};
+	return {};
+}
+
 // What a list's rows say now, to tell a list the wheel moved from one that is at its end.
 std::string RowWords(uintptr_t group) {
 	std::string words;
@@ -301,6 +315,7 @@ void Release(const D2RL::PluginContext* context, const char* reason) {
 	g_toSay.clear();
 	g_said.clear();
 	g_titleUntil = 0;
+	g_arrival = {};
 	SkillListHand::Reset();
 	MenuControls::Forget();
 	g_rowClicked = {};
@@ -379,11 +394,15 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	if (!place.widget && !(changed && g_entered)) place = MenuCursor::Settle(Targets(), g_place, holding);
 	// The last point spent takes every "+" with it: the cursor stays on that attribute's row.
 	if (!place.widget && !changed && g_statButton) place = MenuCursor::OnRow(Targets(), *g_statButton);
+	const bool arriving = g_arrival.Feed(now, menu, g_moved);
+	bool rebuilt = false; // the same control in a new widget: not a step
+	if (!place.widget) rebuilt = (place = MovedTo()).widget != 0;
 	const bool entering = !place.widget;
 	if (entering) {
 		if (!MenuCursor::Find(Targets(), g_place.widget)) { g_place = {}; NativeUi::ClearCursor(); }
 		place = Entrance();
 	}
+	if (arriving && entering) { g_refreshAt = now + MenuArrival::LookMs; return; }
 	if (place == g_place && holding == g_holding && !redrawn) return;
 	// What the menu is called is heard out first, unless an arrow asks sooner.
 	if (now < g_titleUntil) { g_refreshAt = g_titleUntil; return; }
@@ -391,7 +410,7 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	if (entering && changed) g_moved = false;
 	using SaidOnce::Arrival;
 	const auto arrival = back.widget && place.widget == back.widget ? Arrival::Returned
-		: entering ? Arrival::Entered : place == g_place ? Arrival::Stayed : Arrival::Step;
+		: entering || rebuilt ? Arrival::Entered : place == g_place ? Arrival::Stayed : Arrival::Step;
 	const auto* entry = EntryOf(place.widget);
 	const auto covered = [&](const std::string& name) { return SaidOnce::Named(arrival, ScreenReader::LastAnswer(), ScreenReader::LastReadout(), name, now); };
 	// The readout calls an item by its tooltip's name, "Magic, Sturdy Buckler", where the cursor knows only "Buckler".
@@ -460,16 +479,19 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction)
 	if (!g_engaged) {
 		g_engaged = true;
 		AsyncLog::Info(context, "[cursor] taken by an arrow key");
+		(void)g_arrival.End();
 		Refresh(context, now);
 		g_moved = true;
+		g_entered = false;
 		return; // the first press says where the cursor is
 	}
 	g_entered = false;
-	const bool waited = now < g_titleUntil && !g_place.widget;
+	const bool waited = (g_arrival.End() || now < g_titleUntil) && !g_place.widget;
 	g_titleUntil = 0;
 	g_logBuild = true;
 	Refresh(context, now);
 	g_moved = true;
+	g_entered = false;
 	if (waited) return; // the press ends the wait, and says where the cursor is
 	if (!g_place.widget) return;
 	if (direction == Direction::Left || direction == Direction::Right)
@@ -516,11 +538,12 @@ void StepList(const D2RL::PluginContext* context, uint64_t now, int delta) {
 		AsyncLog::Info(context, "[cursor] taken by Tab");
 		Refresh(context, now);
 	}
-	g_entered = false;
+	(void)g_arrival.End();
 	g_titleUntil = 0;
 	g_logBuild = true;
 	Refresh(context, now);
 	g_moved = true;
+	g_entered = false;
 	g_path.clear();
 	const auto next = MenuCursor::ListStep(Targets(), g_place, delta);
 	AsyncLog::InfoF(context, "[cursor] %s on the list: %zu listed", delta > 0 ? "next" : "previous", MenuCursor::List(Targets()).size());

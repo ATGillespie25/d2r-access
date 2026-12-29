@@ -132,6 +132,7 @@ bool AnswersEnter(bool inBox, bool editing) {
 		.box = inBox,
 		.moved = MenuCursorService::Moved() && !editing,
 		.button = entry && Clickable(*entry),
+		.frontEnd = !KeyboardService::State().ready && !editing,
 		.items = MenuModel::HasItems(),
 	});
 }
@@ -306,6 +307,9 @@ void Tick(const D2RL::PluginContext* context) {
 			KeyboardService::Post(Play::Command::SettingsChange);
 		} else Answer(context, now, stayed);
 	}
+	if (MenuKeys::TakeLeftEnter())
+		AsyncLog::InfoF(context, "[menu-keys] Enter left to the game: the cursor is on %s, %s", EntryOf(At().widget) ? EntryOf(At().widget)->name.c_str() : "nothing",
+			MenuCursorService::Moved() ? "which it does not answer with" : "where the menu was entered");
 	const uint32_t pending = MenuKeys::TakePending();
 	for (size_t act = 0; act < MenuKeys::Acts; ++act)
 		if (pending & (1u << act)) Do(context, now, static_cast<Act>(act));

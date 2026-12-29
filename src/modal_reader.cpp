@@ -438,6 +438,8 @@ void Tick(const D2RL::PluginContext* context) {
 		AsyncLog::InfoF(context, "[modal] %s/%s (%s) -> \"%s\"", active.c_str(), node.name.c_str(), node.type.c_str(), text.c_str());
 		// The cursor names the answers as it comes to them.
 		if (node.kind == UiText::Kind::Button && g_keyMenu && DialogAnswer::Is(active)) continue;
+		// Nor is a link said beside the news while the cursor waits for the character list.
+		if (node.kind == UiText::Kind::Button && active == MenuLinksPanel && !InputDirection::PadPlayed()) continue;
 		// A window's title and the button it is about can be the same words ("D2RLoader, D2RLoader", 2026-12-27).
 		if (text == before && !IsNumber(text)) continue;
 		before = text;
