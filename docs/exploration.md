@@ -234,7 +234,7 @@ No legacy text files remain in that installation. Listening in game is pending.
 ## Discoveries after the banner, by their full name (2026-10-20)
 
 A tester: arriving in the Canyon of the Magi, the waypoint beside the arrival was never said. A place
-found in the first 2.5 s of a level (`TerrainService` `ArrivalHoldMs`) was said at once and cut by
+found in the first 2.5 s of a level (`ArrivalHoldMs` in `place_discovery.cpp`) was said at once and cut by
 the area's banner, which interrupts; such finds now wait and are said after that window. A find
 is said by the scanner's own name, so a tomb carries its symbol ("Tomb of Tal Rasha: Double
 Chevron"); it is still stored by its plain name. Unverified live. *Superseded 2026-11-01: testers finished the whole game, Acts I to V, with this in place.*
@@ -260,7 +260,7 @@ the second forgot, and Ctrl+O then said 1% explored.
 **The automap's rooms too (2026-12-02, PR #12).** A tester (2026-11-30) found the scanner kept its
 explored list and `h` found nothing unexplored after a forget: rooms the game's automap had drawn
 still counted as charted, and the automap cannot be undrawn. The forget now records the level's
-drawn rooms (`g_unchartedByForget` in `terrain_service.cpp`); `HideForgotten` drops them from the
+drawn rooms (`g_unchartedByForget` in `exploration_store_service.cpp`); `HideForgotten` drops them from the
 charted list until the player stands in them again, so the scanner, `h`, the walk planner and
 Ctrl+O's percentage follow. The record clears with a new game, when the automap starts blank. Not
 run live yet.

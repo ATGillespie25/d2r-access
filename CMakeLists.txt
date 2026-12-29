@@ -163,6 +163,8 @@ add_library(d2r-access SHARED
 	src/zone_transitions.cpp
 	src/terrain_overview.cpp
 	src/terrain_service.cpp
+	src/exploration_store_service.cpp
+	src/place_discovery.cpp
 	src/map_survey.cpp
 	src/map_survey_service.cpp
 	src/automap_cells.cpp

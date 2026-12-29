@@ -8,9 +8,10 @@
 #include <map>
 #include <vector>
 
-// Speaks the terrain overview on demand and keeps the exploration memory: the
-// rooms the game has streamed, the rooms the player stood in, on disk across
-// sessions. Lifecycle and speech plumbing around TerrainOverview::Describe.
+// Speaks the terrain overview on demand and records what the player walks:
+// lifecycle and speech plumbing around TerrainOverview::Describe. The rooms
+// seen and stood in are kept by exploration_store_service and the news of
+// places by place_discovery, which define the readers declared below.
 // `docs/terrain-overview.md`, `docs/exploration.md`
 namespace D2RAccess::TerrainService {
 bool Register(const D2RL::PluginContext* context);
