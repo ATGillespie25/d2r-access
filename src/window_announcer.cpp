@@ -8,9 +8,8 @@
 #include "panel_readers.h"
 #include "panel_state.h"
 #include "panel_text.h"
-#include "place_speech.h"
+#include "place_here.h"
 #include "question_reader.h"
-#include "said_once.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "ui_text.h"
@@ -95,8 +94,12 @@ void SaySelection(const std::string& item) {
 	g_lastSelection = item;
 	std::string label = Localization::Text(item);
 	if (label.empty()) label = item;
-	// The keyboard's cursor names the class it lands on, and the game's message for it comes right behind.
-	if (!SaidOnce::Covers(ScreenReader::LastAnswer(), label, GetTickCount64())) ScreenReader::Speak(label, true);
+	// The keyboard's cursor names the class it lands on, and the game's message for it comes right behind. A figure
+	// has its class's key for a name; the message can be of one the cursor has left.
+	auto here = PlaceSpeech::Here();
+	if (here && NativeWidgets::ReadName(here.widget) != item) here = {};
+	if (const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Message, here, label, true); !line.text.empty())
+		ScreenReader::Speak(line.text, line.interrupt);
 	if (const auto entry = std::ranges::find(ClassDescriptions, item, &ClassDescription::key); entry != std::end(ClassDescriptions))
 		if (const std::string text = Localization::Text(entry->description); !text.empty()) ScreenReader::Speak(text, false);
 }

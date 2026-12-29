@@ -3,7 +3,7 @@
 #include "native_widgets.h"
 #include "panel_readers.h"
 #include "panel_state.h"
-#include "place_speech.h"
+#include "place_here.h"
 #include "question_reader.h"
 #include "screen_reader.h"
 #include "test_support.h"
@@ -19,7 +19,8 @@ namespace {
 using namespace D2RAccess;
 struct Spoken { std::string text; bool interrupt = false, held = false; };
 std::vector<Spoken> speech;
-std::string asked, runtimeTitle, lastAnswer;
+std::string asked, runtimeTitle;
+std::string figure; // the name of the widget in focus
 std::string Said() {
 	std::string all;
 	for (const auto& phrase : speech) all += (all.empty() ? "" : " | ") + phrase.text;
@@ -31,7 +32,6 @@ std::string Said() {
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); }
 void Urge(std::string_view text, unsigned long long) { speech.push_back({std::string(text), true, true}); }
-SaidOnce::Answer LastAnswer() { return {lastAnswer, GetTickCount64()}; }
 }
 namespace D2RAccess::Localization {
 std::string Text(std::string_view key) {
@@ -44,7 +44,15 @@ std::string Text(std::string_view key) {
 	return {};
 }
 }
-namespace D2RAccess::NativeWidgets { std::string TextAt(std::string_view, std::span<const std::string>) { return runtimeTitle; } }
+namespace D2RAccess::NativeWidgets {
+std::string TextAt(std::string_view, std::span<const std::string>) { return runtimeTitle; }
+std::string ReadName(uintptr_t) { return figure; }
+}
+namespace D2RAccess::NativeUi {
+Focus CurrentFocus() { return {1, figure.empty() ? 0u : 2u}; }
+Type Classify(uintptr_t) { return {}; }
+uint64_t FocusSelection(uintptr_t) { return 0; }
+}
 namespace D2RAccess::QuestionReader { void Opened(std::string_view panel) { asked = panel; } }
 namespace D2RAccess::AsyncLog { void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {} }
 
@@ -122,10 +130,15 @@ int main() {
 	Selected("Druid");
 	Tick(nullptr);
 	Check(Said() == "Druid | Shape shifter.", "a class is named once, with what it is");
-	lastAnswer = "Barbarian";
+	figure = "Barbarian";
+	PlaceSpeech::Shared().Landed(PlaceSpeech::Here(), false);
+	(void)PlaceSpeech::Shared().Name(PlaceSpeech::By::Cursor, PlaceSpeech::Here(), "Barbarian", true);
 	Selected("Barbarian");
 	Tick(nullptr);
-	Check(speech.empty(), "and not when the cursor has just named it");
+	Check(speech.empty(), "and not when the cursor has named it");
+	Selected("Druid");
+	Tick(nullptr);
+	Check(Said() == "Druid | Shape shifter.", "but one the cursor is not on is news");
 
 	for (const auto& panel : PanelReaders::Panels) Check(PanelReaders::Of(panel.name).body == panel.body, std::string(panel.name) + " is listed once");
 	Check(PanelReaders::Of("InventoryPanel").title == PanelReaders::Title::Layout && PanelReaders::Of("InventoryPanel").body == PanelReaders::Body::Whole,
