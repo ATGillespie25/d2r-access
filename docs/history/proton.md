@@ -54,7 +54,7 @@ Wine, speech therefore comes from the bridges alone, until PRISM accepts an unim
 
 PRISM's [Wine bridges](https://github.com/ethindp/prism/blob/v0.18.3/doc/src/wine-bridges.md)
 manual requires both halves from the same release and never renamed. The folder is new in this
-change; why PRISM moved out of `d2r-access/` is in [the launcher](launcher.md#self-update).
+change; why PRISM moved out of `d2r-access/` is in [the launcher](../launcher.md).
 
 ## How PRISM finds them
 
