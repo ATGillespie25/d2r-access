@@ -2,6 +2,7 @@
 #include "mercenary_stats.h"
 #include "native_hit_chance.h"
 #include "native_memory.h"
+#include "native_status.h"
 #include "speech_strings.h"
 #include "test_support.h"
 
@@ -154,6 +155,7 @@ std::string Text(std::string_view key) {
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool) { speech.emplace_back(text); }
 }
+namespace D2RAccess::NativeStatus { std::optional<Unspent> PlayerUnspent() noexcept { return std::nullopt; } }
 namespace D2RAccess::SkillBranchReader { bool OpeningSaid(uint64_t) { return true; } }
 namespace D2RAccess::AsyncLog {
 void Info(const D2RL::PluginContext*, const char*) noexcept {}

@@ -8,6 +8,7 @@
 #include "native_memory.h"
 #include "progress_watch.h"
 #include "native_skill_navigation.h"
+#include "native_status.h"
 #include "native_widgets.h"
 #include "screen_reader.h"
 #include "skill_branch_reader.h"
@@ -96,15 +97,24 @@ void SayNoPoints(const D2RL::PluginContext* context, std::string_view key, const
 	if (!text.empty()) ScreenReader::Speak(text, false);
 }
 
+// What to say of the points left; nothing while the sheet has yet to be filled. One that hasn't caught up with the
+// character's own count (progress_watch.h) by PointsWaitMs gives way to it.
+std::optional<std::string> PointsLeft(const D2RL::PluginContext* context, std::string_view key, std::string shown, std::optional<int> unspent, bool late) {
+	if (!shown.empty() && Progress::PointsFilled(shown, unspent)) return shown;
+	if (!late) return std::nullopt;
+	std::string own = unspent ? PointsLine(key, *unspent) : std::string{};
+	AsyncLog::InfoF(context, "[stats] never filled: shown \"%s\", the character has \"%s\"", shown.c_str(), own.c_str());
+	return own.empty() ? shown : own;
+}
+
 // Once per opening: the focus onto the first "+" button, then the points left.
 // A line still missing after PointsWaitMs is a sheet with nothing to spend.
 void OfferPoints(const D2RL::PluginContext* context, uintptr_t panel, uint64_t now) {
-	const auto points = CharacterStats::Points(panel);
-	if (points.empty()) { // not rendered yet
-		g_pointsDone = now - g_openedAt >= PointsWaitMs;
-		if (g_pointsDone) SayNoPoints(context, NoStatPointsKey, points);
-		return;
-	}
+	const auto unspent = NativeStatus::PlayerUnspent();
+	const auto left = PointsLeft(context, NoStatPointsKey, CharacterStats::Points(panel),
+		unspent ? std::optional(unspent->attributes) : std::nullopt, now - g_openedAt >= PointsWaitMs);
+	if (!left) return;
+	const std::string& points = *left;
 	g_pointsDone = true;
 	if (!CharacterStats::HasPoints(points)) {
 		SayNoPoints(context, NoStatPointsKey, points);
@@ -201,10 +211,12 @@ void WatchSkillTree(const D2RL::PluginContext* context, uint64_t now) {
 		g_skillsDone = !panel;
 	}
 	if (g_skillsDone || !SkillBranchReader::OpeningSaid(now)) return; // the tab leads (44:22.894, 2026-12-27)
-	const auto choices = CharacterStats::SkillChoices(panel);
-	if (choices.empty() && now - g_skillsOpenedAt < PointsWaitMs) return;
+	const auto unspent = NativeStatus::PlayerUnspent();
+	const auto choices = PointsLeft(context, NoSkillChoicesKey, CharacterStats::SkillChoices(panel),
+		unspent ? std::optional(unspent->skills) : std::nullopt, now - g_skillsOpenedAt >= PointsWaitMs);
+	if (!choices) return;
 	g_skillsDone = true;
-	if (!CharacterStats::HasPoints(choices)) SayNoPoints(context, NoSkillChoicesKey, choices);
+	if (!CharacterStats::HasPoints(*choices)) SayNoPoints(context, NoSkillChoicesKey, *choices);
 }
 
 bool Tick(const D2RL::PluginContext* context, NativeUi::Focus focus) {

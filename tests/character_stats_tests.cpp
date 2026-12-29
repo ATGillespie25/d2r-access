@@ -2,6 +2,7 @@
 #include "click_words.h"
 #include "character_stats_reader.h"
 #include "native_hit_chance.h"
+#include "native_status.h"
 #include "speech_strings.h"
 #include "test_support.h"
 
@@ -82,6 +83,8 @@ namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); interrupts.push_back(interrupt); }
 }
 bool treeNamed = true;
+std::optional<D2RAccess::NativeStatus::Unspent> unspent; // the character's own count, unknown for the older checks
+namespace D2RAccess::NativeStatus { std::optional<Unspent> PlayerUnspent() noexcept { return unspent; } }
 namespace D2RAccess::SkillBranchReader { bool OpeningSaid(uint64_t) { return treeNamed; } }
 namespace D2RAccess::AsyncLog {
 void Info(const D2RL::PluginContext*, const char*) noexcept {}
@@ -335,12 +338,25 @@ int main() {
 	Check(speech == std::vector<std::string>{"Ulfr", "5 puntos de estadísticas restantes"} && !interrupts.back(), "with the keyboard the points left are said as the sheet opens");
 	CharacterStatsReader::Tick(nullptr, On(11));
 	Check(speech.size() == 2 && CharacterStatsReader::PointsFor(91, 0).empty(), "once, and not again with the button");
+	// The sheet opens with what it showed last, "0 Stat Points Remaining", and is filled later (2026-12-27).
+	const auto pointsLine = std::ranges::find_if(widgets, [](const auto& entry) { return entry.second.text == "5 puntos de estadísticas restantes"; })->first;
+	widgets[pointsLine].text = "0 puntos de estadísticas restantes";
+	unspent = NativeStatus::Unspent{5, 1};
+	CharacterStatsReader::Reset(); speech.clear();
+	CharacterStatsReader::Tick(nullptr, On(11));
+	Check(speech == std::vector<std::string>{"Ulfr"}, "a count that is not the character's own is not said");
+	widgets[pointsLine].text = "5 puntos de estadísticas restantes";
+	CharacterStatsReader::Tick(nullptr, On(11));
+	Check(speech == std::vector<std::string>{"Ulfr", "5 puntos de estadísticas restantes"}, "it is once the sheet has caught up");
 	ClickWords::SetKeyboard(false);
 
 	// The skill tree's choices follow its tab, none left included.
 	Add(200, "SkillsTreePanel", "", 0);
 	Add(201, "SkillCounter", "0 Skill Choices Remaining", 200);
-	speech.clear(); treeNamed = false;
+	speech.clear(); CharacterStatsReader::Tick(nullptr, On(11));
+	Check(speech.empty(), "nor are the tree's choices left while the character has one");
+	unspent.reset();
+	treeNamed = false;
 	CharacterStatsReader::Tick(nullptr, On(11));
 	Check(speech.empty(), "no choices left waits for the tab");
 	treeNamed = true;
