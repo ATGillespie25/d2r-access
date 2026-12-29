@@ -41,7 +41,7 @@ buff or a summon is cast once a press.
 Why time decides: two keys played as a pair come within a tenth of a second or two, before anything could have been heard, while a player who changes their mind has heard the
 walk go on, and must not have to wait it out. 500 ms is a policy, and the first thing to change if pairs come apart.
 
-<a id="an-order-after-a-tap"></a>**F, Shift+F or Shift+Home right after a tap** wait the same way until it has cast, 500 ms at most, and then go; past that the tap gives way (`OrderTurn`).
+<a id="an-order-after-a-tap"></a>**F, Shift+F or Shift+Home right after a tap** wait the same way until it has cast, 500 ms at most, and then go; past that the tap gives way (`WaitingOrder`).
 While the tap walks up to its enemy the order follows the rule of a second skill key: within 500 ms of the last press it waits for the blow, 8 seconds at most, and then both
 are done. Later it is a change of mind: it goes at once, the tap is not cast, and the order names what it goes to even if that was just named. Should the walk
 up end without a blow, "Out of reach, Fallen" is said whole before the order's own words. A cast ends whatever is under way, so without this the tap would cancel the order pressed after it. Ctrl+R and End wait for nothing.

@@ -60,6 +60,24 @@ constexpr bool IsOnce(Command command) {
 	return false;
 }
 
+// The orders that take the character, or stop it.
+constexpr bool IsOrder(Command command) {
+	return command == Command::Act || command == Command::ActInPlace || command == Command::WalkToTarget || command == Command::Explore
+		|| command == Command::Retreat || command == Command::Stop;
+}
+// For the log.
+constexpr const char* OrderName(Command command) {
+	switch (command) {
+	case Command::Act:          return "act";
+	case Command::ActInPlace:   return "act in place";
+	case Command::WalkToTarget: return "walk to the target";
+	case Command::Explore:      return "explore";
+	case Command::Retreat:      return "retreat";
+	case Command::Stop:         return "stop";
+	default:                    return "no order";
+	}
+}
+
 // The slot of a skill key or of an assignment, 0 to 7, and back; -1 and None for anything else.
 inline constexpr int SkillSlots = 8;
 constexpr int SkillSlot(Command command) {

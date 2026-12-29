@@ -292,7 +292,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `body_state` | What the character is about, by its animation mode, and where: read once an update, for everything that update decides |
 | `act_outcome` | What counts as an order carried out, refused or taken over, for each kind of thing ([what came of it](current-target.md#what-came-of-it)). Pure |
 | `act_watch` | The one order last given to the game, until its outcome is said or it is replaced |
-| `way_out`, `kept_press` | When a way out was last used, and the one press of F kept until the next may be ([twice](keyboard-actions.md#a-way-out-used-twice-2026-12-13)); `kept_press` is pure |
+| `way_out` | When a way out was last used, whether the next may be yet, and which one a use waits for ([twice](keyboard-actions.md#a-way-out-used-twice-2026-12-13)) |
 | `movement_service` | What the character is doing (`Mode`): walking to the target, using, into unexplored ground, retreating, taking pads |
 | `way_in` | How the player came into the level and the last hop within it, which is where a retreat goes |
 | `pad_watch` | The teleport pad last used, until it has sent the player |
@@ -308,7 +308,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `skill_key_service` | What the skill key pressed last is at, from choosing its skill to its last cast, and giving the hand back ([skill keys](skill-hotkeys.md)) |
 | `skill_press` | What a press goes through, from its skill into a hand to the hand given back, and the rules between the modules below. Pure: it reaches the game through its `Game` |
 | `hold_stack`, `skill_turns`, `skill_cast_plan`, `cast_gate`, `hand_restore` | Its decisions: which held key is on, when the hand holds the skill, when a cast is over, what goes back into the hand. Pure |
-| `order_turn` | An order pressed right after a tap: waits for its cast, goes, or gives way. Pure |
+| `waiting_order` | The one order that can't be carried out yet, `KeyboardService::Waiting`: behind the cast of a tap, or behind a way out not to be used yet. When it goes, and what takes its place. Pure |
 | `skill_facts`, `skill_aim` | Which skills are auras, go to the ground or move the player, and where a cast goes. Pure |
 | `cast_service` | Nothing: one cast that needs no fight, a hop, a corpse skill or a buff |
 | `kill_watch`, `kill_notice` | The enemy last struck, until its death is said; `kill_watch` is pure |

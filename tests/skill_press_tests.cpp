@@ -564,7 +564,7 @@ void SomethingToStop() {
 	Check(!game.casts.empty() && game.presses.Pending() < 0, "a key that has cast and is held on keeps no order waiting");
 }
 
-// An order pressed after a tap asks this to know whether it may begin (order_turn.h).
+// An order pressed after a tap asks this to know whether it may begin (waiting_order.h).
 void WalkingUpIsStillToCast() {
 	Played game;
 	game.far = 1000;
