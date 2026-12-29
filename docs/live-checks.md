@@ -24,6 +24,15 @@ The clean start is right in the log (2026-12-29): `[features] Every check passed
 - In a local build change one digit of the hash at 0x880550 in `TooltipChecks` (`src/widget_layout.h`): "Mod: off, reading in menus" at the title, and J
    on an item in the bag says "unavailable". Then put it back.
 
+## Open panels and focus, compared with the game, 2026-12-29
+
+For the log, not the ear. The next step deletes old code, and these lines say whether it may go.
+
+1. Keyboard: go through the front end, Options and the windows of a game. Lines with `[panels] differ` are the cases to explain. An open dropdown says each
+   row once.
+2. Controller: the same, above all open dropdowns, the character list, the Chronicle, the loot filter and the belt. `[focus] geometry answered` names each
+   place where the game's own focus was not enough.
+
 ## Routes round whoever stands still, 2026-12-29
 
 Seen once in the log that day, on the way to Warriv; the rest of the walks in the camp had nobody in the way.
