@@ -3,7 +3,7 @@
 #include "async_log.h"
 #include "audio_description.h"
 #include "descriptions.h"
-#include "keyboard_service.h"
+#include "game_session.h"
 #include "native_entities.h"
 #include "quest_service.h"
 #include "screen_reader.h"
@@ -16,7 +16,7 @@ namespace D2RAccess::AreaDescription {
 namespace { int g_revision = 0; }
 
 void Tick(const D2RL::PluginContext* context) {
-	const auto state = KeyboardService::State();
+	const auto state = GameSession::Now();
 	if (state.revision == g_revision) return;
 	g_revision = state.revision;
 	Descriptions::NoteLevel(state.level);

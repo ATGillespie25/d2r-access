@@ -2,6 +2,7 @@
 #include "async_log.h"
 #include "cairn_scroll_service.h"
 #include "eclipse_watch.h"
+#include "game_session.h"
 #include "localization.h"
 #include "layout_check.h"
 #include "native_memory.h"
@@ -30,7 +31,6 @@
 
 namespace D2RAccess::QuestService {
 namespace {
-using Kind = D2RL::Lifecycle::GameplayEventKind;
 enum class Command { None, On, Off, Status };
 // Stock layout names and child paths; both game modes share QuestLogPanel.
 constexpr const char* PanelNames[] = {"QuestLogPanelExpansion", "QuestLogPanelOriginal"};
@@ -58,15 +58,12 @@ struct Reading {
 	bool operator==(const Reading&) const = default;
 };
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::atomic<Command> g_command{Command::None};
-bool g_ready = false, g_enabled = true, g_seen = false;
+bool g_enabled = true, g_seen = false;
 // Act II's areas by Levels.txt Id: Lut Gholein is 40, the Arcane Sanctuary 74; Act III begins with
 // the Kurast Docks, 75.
 constexpr int ActTwoFirstLevel = 40, ActThreeFirstLevel = 75;
 constexpr bool InActTwo(int level) { return level >= ActTwoFirstLevel && level < ActThreeFirstLevel; }
-std::atomic<int> g_level{0};
 // The quest whose log line counts monsters left on a level (Levels.txt Id 8, "Act 1 - Cave 1": Den of Evil).
 struct MonsterCount { const char* widget; int level; };
 constexpr MonsterCount MonsterCounts[] = {{"Quest0", 8}};
@@ -78,8 +75,7 @@ EclipseWatch::Watch g_eclipse;
 // (a tester, 2026-10-21). Then nothing may cut it off: in a fight the enemies' names did (2026-10-28).
 bool g_eclipsePending = false;
 SpeechPriority::Pause g_eclipsePause;
-uint64_t g_session = 0, g_nextWatch = 0;
-uint32_t g_player = 0;
+uint64_t g_nextWatch = 0;
 Strings::Language g_language = Strings::Language::enUS;
 Reading g_last;
 QuestProgress::Reading g_sample;
@@ -171,23 +167,19 @@ void NoteCounter(const D2RL::PluginContext* context, const QuestProgress::Readin
 	}
 }
 
-void __cdecl OnGameplay(const D2RL::PluginContext* context, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
-	if (event->kind == Kind::LevelChanged) { g_level.store(event->currentValue); return; }
-	if (event->kind == Kind::QuestCompleted) {
-		if (!g_ready || !g_enabled || event->sessionGeneration != g_session || event->playerId != g_player) return;
-		g_reader.Completed(event->questRecordId, event->difficulty, GetTickCount64());
-		AsyncLog::InfoF(context, "[quest] primary goal done: row=%u difficulty=%u", event->questRecordId, event->difficulty);
+bool Ready() { return g_context && GameSession::Now().ready; }
+
+void OnSession(const D2RL::PluginContext* context, const GameSession::Event& event) {
+	if (event.kind == GameSession::Kind::QuestDone) {
+		// Another player's quest is told too, and one of a game already left.
+		if (!event.now.ready || !g_enabled || event.session != event.now.session || event.player != event.now.player) return;
+		g_reader.Completed(event.quest, event.difficulty, GetTickCount64());
+		AsyncLog::InfoF(context, "[quest] primary goal done: row=%u difficulty=%u", event.quest, event.difficulty);
 		return;
 	}
-	g_ready = false;
 	Reset();
 	g_countedLevel = 0;
 	g_countedLeft = 0;
-	g_session = event->sessionGeneration;
-	g_player = event->playerId;
-	g_ready = event->kind == Kind::LocalPlayerReady;
-	g_nativeReady.store(g_ready && g_enabled, std::memory_order_release);
 }
 
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
@@ -203,15 +195,7 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 
 bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	g_context = context;
-	if (!context || context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) { Unregister(); return false; }
-	for (auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady, Kind::QuestCompleted, Kind::LevelChanged}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{.structSize = D2RL::Lifecycle::GameplayEventListenerSize,
-			.kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) != D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
-		g_listeners.push_back(handle);
-	}
+	if (!context || !GameSession::Subscribe("quests", GameSession::Games | GameSession::Kind::QuestDone, OnSession)) { Unregister(); return false; }
 	(void)context->RegisterConsoleCommand("access-quests", Console, "Automatic quest announcements: on|off|status.");
 	if (nativeHooks) InstallNative(context);
 	AsyncLog::Info(context, "[quest] Automatic announcements registered.");
@@ -220,18 +204,15 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 
 void Unregister() {
 	g_nativeBase.store(0, std::memory_order_release);
-	if (g_context && g_lifecycle) for (auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
-	g_listeners.clear();
+	GameSession::Unsubscribe(OnSession);
 	g_context = nullptr;
-	g_lifecycle = nullptr;
-	g_ready = false;
 	g_command = Command::None;
 	CairnScrollService::Reset();
 	Reset();
 }
 
 void Note(const char* command) {
-	if (!g_ready || !g_enabled || !command) return;
+	if (!Ready() || !g_enabled || !command) return;
 	const std::string_view name(command);
 	const uint64_t now = GetTickCount64();
 	if (name == "SetQuestAlert" || name == "QuestUpdate") {
@@ -248,9 +229,9 @@ void Note(const char* command) {
 }
 
 // The eclipse is said once, as the land goes dark, after a pause in speech.
-void TickEclipse(const D2RL::PluginContext* context, bool canSpeak) {
-	if (const auto sky = NativeEclipse::Read(); sky && g_eclipse.Update(GetTickCount64(), sky->act, sky->dark) && InActTwo(g_level.load())) {
-		AsyncLog::InfoF(context, "[quest] the eclipse fell at level %d", g_level.load());
+void TickEclipse(const D2RL::PluginContext* context, int level, bool canSpeak) {
+	if (const auto sky = NativeEclipse::Read(); sky && g_eclipse.Update(GetTickCount64(), sky->act, sky->dark) && InActTwo(level)) {
+		AsyncLog::InfoF(context, "[quest] the eclipse fell at level %d", level);
 		g_eclipsePending = true;
 	}
 	uint64_t waited = 0;
@@ -272,18 +253,19 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	DWORD process = 0;
 	GetWindowThreadProcessId(GetForegroundWindow(), &process);
 	const bool foreground = process == GetCurrentProcessId();
-	CairnScrollService::Tick(context, g_session, g_ready, foreground);
+	const auto game = GameSession::Now();
+	CairnScrollService::Tick(context, game.session, game.ready, foreground);
 	// An opened seal says how many are left; it waits while a menu has the speech.
-	if (g_ready && !uiOwnsSpeech)
-		if (const auto left = QuestSeals::TakeOpening(g_session)) {
+	if (game.ready && !uiOwnsSpeech)
+		if (const auto left = QuestSeals::TakeOpening(game.session)) {
 			const std::string text = QuestSeals::LeftText(*left, Strings::Current());
 			AsyncLog::InfoF(context, "[quest] seal opened: %s", text.c_str());
 			ScreenReader::Tell(text, {"quest seal", {0}});
 		}
-	if (!g_ready || !g_enabled) return;
+	if (!game.ready || !g_enabled) return;
 	if (g_language != Strings::Selected()) Reset(); // Never announce a locale change as progress.
-	const bool canSpeak = !uiOwnsSpeech && RadarUi::Inspect(foreground) == RadarUi::State::Playing;
-	TickEclipse(context, canSpeak);
+	const bool canSpeak = !uiOwnsSpeech && RadarUi::InPlay();
+	TickEclipse(context, game.level, canSpeak);
 	const uint64_t now = GetTickCount64();
 	if (now >= g_nextWatch) {
 		g_nextWatch = now + WatchMs;
@@ -340,7 +322,7 @@ void Reset() {
 	g_eclipsePause = {};
 	g_nextWatch = 0;
 	g_language = Strings::Selected();
-	g_nativeReady.store(g_ready && g_enabled, std::memory_order_release);
+	g_nativeReady.store(Ready() && g_enabled, std::memory_order_release);
 }
 
 int CountedLevel() { return g_countedLevel.load(); }

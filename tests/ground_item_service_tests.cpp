@@ -5,6 +5,7 @@
 #include "entity_cue_audio.h"
 #include "ground_items.h"
 #include "entity_layout.h"
+#include "game_session.h"
 #include "item_audio.h"
 #include "level_memory.h"
 #include "native_entities.h"
@@ -132,7 +133,7 @@ namespace D2RAccess::LevelMemory {
 LevelRoute::Destination PadLeads(const Radar::World&, const EntityRadar::Entity&) { return LevelRoute::Destination::Unknown; }
 }
 namespace D2RAccess::Doorways { std::vector<Rooms::Doorway> Find(const Radar::World&, const std::vector<EntityRadar::Entity>&) { return {}; } }
-namespace D2RAccess::RadarUi { State Inspect(bool) { return ui; } }
+namespace D2RAccess::RadarUi { bool InPlay() { return ui == State::Playing; } }
 std::vector<std::string> openPanels;
 namespace D2RAccess::PanelState { const std::vector<std::string>& OpenPanels() { return openPanels; } }
 namespace D2RAccess::ScreenReader {
@@ -154,7 +155,7 @@ void Defaults() {
 int main() {
 	Defaults();
 	using K = D2RL::Lifecycle::GameplayEventKind;
-	Check(GroundItemService::Register(&context) && listeners.size() == 6, "loot service subscribes to lifecycle on its own");
+	Check(GameSession::Register(&context) && GroundItemService::Register(&context), "loot service subscribes to the game session");
 	Tick(); Check(reads == 0 && voices.empty(), "front end never reads world pointers");
 	Event(K::GameJoined); Tick(); Check(reads == 0, "loading waits for local player ready");
 	Event(K::LocalPlayerReady); Tick();
@@ -348,6 +349,6 @@ int main() {
 	Check(voices.size() == 1 && Count(GroundItems::Sound::Shrine) == 1, "and so does a shrine");
 	GroundItemService::SetShrineSounds(false); Tick();
 	Check(voices.empty(), "with the last one off it is quiet");
-	GroundItemService::Unregister(); Check(removed == 6 && voices.empty(), "unload detaches all listeners and audio");
+	GroundItemService::Unregister(); Check(voices.empty(), "unload ends the audio");
 	Passed();
 }

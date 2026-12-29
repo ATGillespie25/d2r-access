@@ -1,4 +1,5 @@
 #include "eclipse_watch.h"
+#include "game_session.h"
 #include "native_eclipse.h"
 #include "quest_service.h"
 #include "quest_progress.h"
@@ -25,7 +26,7 @@ std::vector<std::string> speech, panels;
 bool interrupted = false, ownsSpeech = false, available = true, visible = false;
 unsigned long long heldUntil = 0;
 bool serviceAvailable = true;
-int removed = 0, failRegistration = -1;
+int removed = 0;
 uintptr_t act = 0; // the act the client holds, none outside a game
 bool dark = false; // the client's eclipse flag
 uintptr_t panel = 0;
@@ -35,7 +36,6 @@ const std::map<std::string, std::string, std::less<>> strings{
 	{"qstsa1q1", "El Cubil del Mal"}, {"qstsa1q14", "Monstruos restantes: %d"}};
 
 auto RegisterListener(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEventListener* listener, D2RL::Lifecycle::ListenerHandle* handle) noexcept -> D2RL::Lifecycle::Result {
-	if (static_cast<int>(listeners.size()) == failRegistration) return D2RL::Lifecycle::Result::Unavailable;
 	listeners.push_back(*listener); *handle = listeners.size(); return D2RL::Lifecycle::Result::Success;
 }
 auto UnregisterListener(const D2RL::PluginContext*, D2RL::Lifecycle::ListenerHandle) noexcept -> D2RL::Lifecycle::Result {
@@ -93,7 +93,7 @@ namespace D2RAccess::Localization {
 std::string Text(std::string_view key) { const auto found = strings.find(key); return found == strings.end() ? std::string() : found->second; }
 std::string Text(uint32_t id) { return id == 3714 ? "El Cubil del Mal" : std::string(); }
 }
-namespace D2RAccess::RadarUi { State Inspect(bool) { return ui; } }
+namespace D2RAccess::RadarUi { bool InPlay() { return ui == State::Playing; } }
 namespace D2RAccess::NativeEclipse {
 std::optional<Sky> Read() { return act ? std::optional<Sky>(Sky{act, dark}) : std::nullopt; }
 }
@@ -111,6 +111,8 @@ namespace D2RAccess::AsyncLog {
 void Info(const D2RL::PluginContext*, const char*) noexcept {}
 void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {}
 void Warn(const D2RL::PluginContext*, const char*) noexcept {}
+void WarnF(const D2RL::PluginContext*, const char*, ...) noexcept {}
+void ErrorF(const D2RL::PluginContext*, const char*, ...) noexcept {}
 }
 
 // Each scene sets up its own state and CMakeLists.txt runs each as its own test, in parallel;
@@ -118,18 +120,18 @@ void Warn(const D2RL::PluginContext*, const char*) noexcept {}
 namespace {
 // Puts the fakes and the service's switches back as a fresh process has them.
 void Fresh() {
-	QuestService::Unregister();
+	QuestService::Unregister(); GameSession::Unregister();
 	listeners.clear(); speech.clear(); panels.clear();
 	interrupted = ownsSpeech = visible = dark = false;
 	available = serviceAvailable = true;
-	heldUntil = 0; removed = 0; failRegistration = -1; act = 0; panel = 0;
+	heldUntil = 0; removed = 0; act = 0; panel = 0;
 	ui = RadarUi::State::Playing;
 	longText = "Monstruos restantes: 3";
 	Strings::Select(Strings::Language::esES);
 }
 void InGame() {
 	Fresh();
-	if (!QuestService::Register(&context)) { std::cerr << "FAIL: scene setup cannot register\n"; std::exit(1); }
+	if (!GameSession::Register(&context) || !QuestService::Register(&context)) { std::cerr << "FAIL: scene setup cannot register\n"; std::exit(1); }
 	Event(K::GameJoined); Event(K::LocalPlayerReady);
 }
 // In a game whose journal panel has been read once, silently. The first tick samples the game
@@ -141,14 +143,10 @@ void WithJournal() {
 
 void Registration() {
 	Fresh();
-	Check(QuestService::Register(&context) && listeners.size() == 5, "quest service registers game lifecycle, level and completion events");
+	Check(GameSession::Register(&context) && QuestService::Register(&context), "quest service subscribes to the game session");
 	QuestService::Note("SetQuestAlert"); Wait(); Check(speech.empty(), "front-end quest traffic stays silent");
-	QuestService::Unregister(); Check(removed == 5, "all lifecycle subscriptions are released");
-	// The count of releases carries on from above.
-	listeners.clear(); failRegistration = 2;
-	Check(!QuestService::Register(&context) && removed == 7, "partial registration cleans up successful subscriptions");
-	listeners.clear(); failRegistration = -1; serviceAvailable = false;
-	Check(!QuestService::Register(&context), "missing lifecycle service fails gracefully");
+	QuestService::Unregister(); GameSession::Unregister(); serviceAvailable = false;
+	Check(!GameSession::Register(&context) && !QuestService::Register(&context), "missing lifecycle service fails gracefully");
 }
 void Fallback() {
 	InGame();

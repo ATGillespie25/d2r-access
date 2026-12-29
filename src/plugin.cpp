@@ -7,6 +7,7 @@
 #include "code_dump.h"
 #include "core_slots.h"
 #include "focus_tracker.h"
+#include "game_session.h"
 #include "tutorial_offer.h"
 #include "tutorial_service.h"
 #include "wall_slide_service.h"
@@ -202,6 +203,7 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	// 0.3-0.5 microseconds apiece (measured offline 2026-10-01). Every copy is
 	// still guarded, and a fault drops what the pass had remembered.
 	const D2RAccess::NativeMemory::ReadScope pages;
+	const D2RAccess::RadarUi::Update inPlay;
 	// Speak on a later attempt, after the failed snapshot has unwound. Failure
 	// to allocate this message leaves it pending and is contained by the pump.
 	if (g_notice != D2RAccess::CallbackFault::None) {
@@ -212,16 +214,16 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	D2RAccess::InputDirection::Poll();
 	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
 	// off: without it no BACK chord is kept from the game.
-	D2RAccess::PadFilter::Claim(context, D2RAccess::KeyboardService::State().ready && D2RAccess::RadarUi::InPlay());
+	D2RAccess::PadFilter::Claim(context, D2RAccess::GameSession::Now().ready && D2RAccess::RadarUi::InPlay());
 	lap("InputDirection");
 	// While the tutorial's question is open, this update's input is its own, before any reader's.
 	D2RAccess::TutorialOffer::Tick(context); lap("TutorialOffer");
 	// Before every reader: a key posts the gesture a reader takes this same update.
-	D2RAccess::KeyboardService::Tick(context); lap("KeyboardService");
+	D2RAccess::KeyboardService::Tick(context); D2RAccess::RadarUi::AskAgain(); lap("KeyboardService");
 	D2RAccess::NativePadApproach::Tick(context); lap("NativePadApproach");
-	D2RAccess::KeyboardMenu::Tick(context); lap("KeyboardMenu");
+	D2RAccess::KeyboardMenu::Tick(context); D2RAccess::RadarUi::AskAgain(); lap("KeyboardMenu");
 	if (!D2RAccess::MenuNavigation::Tick(context)) D2RAccess::SkillNavigation::Tick(context);
-	lap("MenuNavigation/SkillNavigation");
+	D2RAccess::RadarUi::AskAgain(); lap("MenuNavigation/SkillNavigation");
 	const bool uiOwnsSpeech = D2RAccess::GameTextReader::Tick(context); lap("GameTextReader");
 	if (!uiOwnsSpeech) D2RAccess::FocusTracker::Tick(context);
 	lap("FocusTracker");
@@ -454,6 +456,8 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	if (D2RAccess::NativeWaypoints::Initialize(context)) D2RAccess::NativeUi::SetFocusState(&D2RAccess::NativeWaypoints::FocusWords);
 	(void)D2RAccess::NativeQuestFlags::Initialize(context);
 	(void)D2RAccess::NativeEclipse::Initialize(context);
+	// Before every service that subscribes to the game's events: they are told in the order they register.
+	if (!D2RAccess::GameSession::Register(context)) D2RAccess::AsyncLog::Warn(context, "[session] The game's events are unavailable: nothing that depends on being in a game will work.");
 	// The native switch disables code hooks and input filtering together;
 	// readers that only inspect memory remain available.
 	const bool nativeHooks = D2RAccess::RadarConfig::ReadEnabled(context, "[native]").value_or(true);
@@ -548,6 +552,7 @@ D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {
 	D2RAccess::AutomapService::Unregister();
 	D2RAccess::WallSlideService::Unregister();
 	D2RAccess::GameTextReader::Unregister();
+	D2RAccess::GameSession::Unregister();
 	D2RAccess::MultiplayerReader::Reset();
 	D2RAccess::ProgressService::Reset();
 	D2RAccess::InputDirection::Shutdown();

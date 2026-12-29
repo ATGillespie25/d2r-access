@@ -8,6 +8,7 @@
 #include "corpse_memory.h"
 #include "entity_cue_audio.h"
 #include "entity_radar.h"
+#include "game_session.h"
 #include "ground_items.h"
 #include "input_direction.h"
 #include "item_audio.h"
@@ -44,7 +45,6 @@
 #include <filesystem>
 #include <functional>
 #include <map>
-#include <mutex>
 #include <optional>
 #include <set>
 #include <string>
@@ -54,12 +54,11 @@
 
 namespace D2RAccess::TutorialService {
 namespace {
-using EventKind = D2RL::Lifecycle::GameplayEventKind;
 using Tutorial::Bit;
 using Tutorial::Signal;
 using Tutorial::Step;
 enum class Command { None, On, Off, Previous, Next, First };
-struct Lifecycle { bool ready = false; uint32_t player = 0; uint64_t session = 0; int level = -1; };
+using Play::Lifecycle;
 // Chime plays the message sound and keeps the text, Keep only keeps it; Say speaks it; Do runs `run`:
 // the world's sounds let in, a step's own signal. Audition plays a lesson's `cues`, each after its name.
 enum class ActionKind { Chime, Keep, Say, Do, StepDone, Audition };
@@ -164,12 +163,8 @@ bool Silent() {
 // Words given with `due` as their guessed end are over.
 bool Said(uint64_t now, uint64_t due) { return now >= due || Silent(); }
 
-std::mutex g_mutex;
-Lifecycle g_state;
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
 const D2RL::InputService* g_input = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<Command> g_command{Command::None};
 std::atomic<bool> g_enabled{true};
@@ -228,15 +223,6 @@ Tutorial::Signals g_states = 0;
 int g_gold = -1;
 std::optional<uint64_t> g_experience;
 std::string g_questLog; // Act I's quest rows last logged
-
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
-	std::lock_guard lock(g_mutex);
-	g_state.session = event->sessionGeneration;
-	if (event->kind == EventKind::GameJoined || event->kind == EventKind::GameLeft) { g_state = {.session = event->sessionGeneration}; }
-	if (event->kind == EventKind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; }
-	if (event->kind == EventKind::LevelChanged) g_state.level = event->currentValue;
-}
 
 auto OnKey(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, void* data) noexcept -> D2RL::Input::ActionResult {
 	if (!D2RL::Input::HasActionEventField(event, D2RL::Input::ActionEventRequiredSize)
@@ -929,15 +915,7 @@ void Toggle(bool on) {
 bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_context = context;
-	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) { Unregister(); return false; }
-	for (auto kind : {EventKind::GameJoined, EventKind::GameLeft, EventKind::LocalPlayerReady, EventKind::LevelChanged}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{.structSize = D2RL::Lifecycle::GameplayEventListenerSize,
-			.kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) != D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
-		g_listeners.push_back(handle);
-	}
+	if (!GameSession::Available()) { Unregister(); return false; }
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
 		const auto data = [](Command command) { return reinterpret_cast<void*>(static_cast<uintptr_t>(command)); };
@@ -967,8 +945,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	else if (first) command = Command::First;
 	const auto posted = Tutorial::TakePosted();
 
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_state; }
+	const Lifecycle state = GameSession::Now();
 	// Each game decides again, and the history belongs to the game it was said in.
 	if (!state.ready || state.session != g_session) {
 		Stop();
@@ -1081,17 +1058,13 @@ void Routed(const EntityRadar::Entity& entity) {
 }
 
 void Unregister() {
-	if (g_lifecycle && g_context) for (auto handle : g_listeners)
-		(void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
 	if (g_input && g_context) for (auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
-	g_listeners.clear();
 	g_actions.clear();
-	{ std::lock_guard lock(g_mutex); g_state = {}; }
 	Stop();
 	TutorialOffer::Remove();
 	ClearHistory();
 	TutorialRecords::Clear();
-	g_context = nullptr; g_lifecycle = nullptr; g_input = nullptr;
+	g_context = nullptr; g_input = nullptr;
 	g_command = Command::None;
 	g_enabled = true;
 	g_session = g_lastPoll = g_due = 0;

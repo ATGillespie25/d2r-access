@@ -11,6 +11,7 @@
 #include "current_target.h"
 #include "equipment_census.h"
 #include "first_answer.h"
+#include "game_session.h"
 #include "generated/skill_attacks.h"
 #include "keyboard_service.h"
 #include "kill_notice.h"
@@ -184,7 +185,7 @@ std::string TextOf(const CurrentTarget::Aim& aim, bool none, bool pressed) {
 NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 	using NativeSkillHotkeys::QuickAim;
 	if (!KeyboardService::Playing() || !SkillCast::AimsAtMonster(skill)) return QuickAim::Leave;
-	const Lifecycle state = KeyboardService::State();
+	const Lifecycle state = GameSession::Now();
 	Scene scene;
 	const auto* target = TargetService::Held().Get();
 	// A world that cannot be read says nothing about enemies.
@@ -205,7 +206,7 @@ NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 // the skill being in hand by now.
 void QuickCastOnCorpse(int skill) {
 	if (!KeyboardService::Playing() || !Generated::SkillTargetsCorpse(skill)) return;
-	if (CastService::OnCorpse(KeyboardService::State(), NativeActions::SelectedSkill(Hand::Left) == skill ? Hand::Left : Hand::Right, skill)) WalkOrders::Overtaken();
+	if (CastService::OnCorpse(GameSession::Now(), NativeActions::SelectedSkill(Hand::Left) == skill ? Hand::Left : Hand::Right, skill)) WalkOrders::Overtaken();
 }
 
 namespace {

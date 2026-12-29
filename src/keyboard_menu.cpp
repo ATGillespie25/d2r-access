@@ -4,6 +4,7 @@
 #include "click_words.h"
 #include "dialog_answer.h"
 #include "focus_tracker.h"
+#include "game_session.h"
 #include "input_direction.h"
 #include "keyboard_service.h"
 #include "loader_notifications.h"
@@ -279,7 +280,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();
 	MenuKeys::KeepAnswer(AnswersEnter(inBox, editing));
-	MenuKeys::KeepListKeys(KeyboardService::SettingsOpen() && !KeyboardService::State().ready);
+	MenuKeys::KeepListKeys(KeyboardService::SettingsOpen() && !GameSession::Now().ready);
 	MenuCursorService::RefreshIfDue(context, now);
 	const bool stayed = Menu() == menuBefore && At() == placeBefore;
 

@@ -1,4 +1,5 @@
 #include "map_survey_service.h"
+#include "game_session.h"
 #include "input_actions.h"
 #include "service_keys.h"
 #include "generated/level_flags.h"
@@ -58,7 +59,6 @@
 #include <cmath>
 #include <cstdio>
 #include <iterator>
-#include <mutex>
 #include <string>
 #include <vector>
 
@@ -66,7 +66,7 @@ namespace D2RAccess::MapSurveyService {
 
 namespace {
 
-using Kind = D2RL::Lifecycle::GameplayEventKind;
+using Play::Lifecycle;
 
 // As wide as the graph can be built, which is as wide as the game keeps
 // collision around the player. Taken from the cap rather than written out: a
@@ -87,15 +87,6 @@ uint64_t g_observedSession = 0;
 Radar::Position g_observedAt{};
 uint64_t g_observedTime = 0, g_nextSlowLog = 0;
 
-struct Lifecycle {
-	uint32_t player = 0;
-	uint64_t session = 0;
-	int      level = 0;
-	bool     ready = false;
-};
-
-std::mutex                 g_mutex;
-Lifecycle                  g_state;
 MapSurvey::Memory          g_registry;
 CorpseMemory::Memory       g_corpses;
 RoomCatalogue::Registry    g_rooms;
@@ -106,8 +97,6 @@ int                        g_roomLevel = 0;
 uint64_t                   g_roomSession = 0;
 const D2RL::PluginContext* g_context = nullptr;
 const D2RL::InputService*  g_input = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 bool                       g_supported = false;
 uint64_t                   g_nextObserve = 0;
@@ -173,16 +162,6 @@ void ApplyMode() {
 	g_registry.Clear();
 	g_observedTime = 0; // refill the cleared catalogue at once, standing still or not
 	g_category = EntityRadar::Category::Unknown;
-}
-
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
-	std::lock_guard lock(g_mutex);
-	g_state.session = event->sessionGeneration;
-	if (event->kind == Kind::GameJoined || event->kind == Kind::GameLeft) { g_state.ready = false; g_state.level = 0; }
-	else if (event->kind == Kind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; g_state.level = 0; }
-	else if (event->kind == Kind::ActChanged) g_state.level = 0;
-	else if (event->kind == Kind::LevelChanged) g_state.level = event->currentValue;
 }
 
 const char* CategoryName(EntityRadar::Category category) {
@@ -562,11 +541,7 @@ void AddOnScreen(const Radar::World& world, const Scene& scene, const std::vecto
 // seals, and false when the things round the player could not be read.
 bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, int& level, bool jump = false) {
 	ApplyMode();
-	Lifecycle state;
-	{
-		std::lock_guard lock(g_mutex);
-		state = g_state;
-	}
+	const Lifecycle state = GameSession::Now();
 	level = state.level;
 	if (!g_supported || !Playing(state)) return false;
 	ForgetOtherGames(state);
@@ -674,7 +649,7 @@ void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 // A listed thing as it is said; a seal with how many are left to open, the count the quest waits on.
 std::string Said(const MapSurvey::Landmark& landmark) {
 	std::string text = Describe(landmark);
-	if (landmark.entity.seal) text += ". " + QuestSeals::LeftText(QuestSeals::Left(g_state.session), Strings::Current());
+	if (landmark.entity.seal) text += ". " + QuestSeals::LeftText(QuestSeals::Left(GameSession::Now().session), Strings::Current());
 	return text;
 }
 
@@ -783,10 +758,7 @@ void PollStick() {
 	// reader that does want it -- in a menu, the menu's own.
 	if (InputDirection::PeekRightStickPush() == InputDirection::StickPush::None || !RadarUi::InPlay()) return;
 	// Character select has no menu panel, so out of a game the stick is the front end's (its row's controls).
-	{
-		std::lock_guard lock(g_mutex);
-		if (!g_state.ready) return;
-	}
+	if (!GameSession::Now().ready) return;
 	switch (InputDirection::TakeRightStickPush("scanner")) {
 	case InputDirection::StickPush::Left:  g_request.store(Request::PreviousObject); break;
 	case InputDirection::StickPush::Right: g_request.store(Request::NextObject); break;
@@ -844,16 +816,7 @@ bool Register(const D2RL::PluginContext* context) {
 	NativeDrlg::SetAvailable(LayoutCheck::Verify(context, context->exeBase, DrlgLayout::Checks, "rooms",
 		"level areas and level bearings are off; room memory falls back to the room layout alone"));
 
-	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) return false;
-	for (auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady, Kind::ActChanged, Kind::LevelChanged}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{.structSize = D2RL::Lifecycle::GameplayEventListenerSize,
-			.kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) != D2RL::Lifecycle::Result::Success) return false;
-		g_listeners.push_back(handle);
-	}
-
+	if (!GameSession::Available()) return false;
 
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
@@ -909,11 +872,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (now < g_nextObserve) return;
 	g_nextObserve = now + ObserveIntervalMs;
 
-	Lifecycle state;
-	{
-		std::lock_guard lock(g_mutex);
-		state = g_state;
-	}
+	const Lifecycle state = GameSession::Now();
 	if (!Playing(state) || !RadarUi::InPlay()) return;
 	SayOnward(context, state, now);
 	using Clock = std::chrono::steady_clock;
@@ -955,10 +914,6 @@ void Shutdown() {
 	if (g_context && g_input) {
 		for (const auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
 	}
-	if (g_context && g_lifecycle) {
-		for (const auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
-	}
-	g_listeners.clear();
 	g_actions.clear();
 	g_registry.Clear();
 	g_corpses.Clear();

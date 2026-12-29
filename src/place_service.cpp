@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "descriptions.h"
 #include "entity_radar.h"
+#include "game_session.h"
 #include "level_exit_layout.h"
 #include "native_entities.h"
 #include "native_level_exits.h"
@@ -29,7 +30,7 @@
 
 namespace D2RAccess::PlaceService {
 namespace {
-using Kind = D2RL::Lifecycle::GameplayEventKind;
+using Play::Lifecycle;
 using Generated::PlaceFeature;
 using Generated::PlaceInterior;
 using Generated::PresetPlace;
@@ -53,13 +54,9 @@ constexpr int CorridorWidthSlack = 2, CorridorFollowWidths = 6;
 // Half a screen each way of the live grid, written by `access-places dump`.
 constexpr int DumpRadius = 40;
 
-struct Lifecycle { bool ready = false; uint32_t player = 0; uint64_t session = 0; int level = 0; };
 std::mutex g_mutex;
-Lifecycle g_state;
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
 const D2RL::InputService* g_input = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<Command> g_command{Command::None};
 std::atomic<bool> g_enabled{false}; // off unless asked for; the area's own name is the game's and always said
@@ -79,20 +76,9 @@ int g_paddedLevel = -1;
 uint64_t g_paddedAt = 0;
 constexpr uint64_t PaddedRescanMs = 2000;
 
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
+void OnSession(const D2RL::PluginContext*, const GameSession::Event&) {
 	std::lock_guard lock(g_mutex);
-	g_state.session = event->sessionGeneration;
-	if (event->kind == Kind::GameJoined || event->kind == Kind::GameLeft) { g_state.ready = false; g_state.level = 0; }
-	else if (event->kind == Kind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; g_state.level = 0; }
-	else if (event->kind == Kind::ActChanged) g_state.level = 0;
-	else if (event->kind == Kind::LevelChanged) g_state.level = event->currentValue;
 	g_spots.Forget();
-}
-bool Playing() {
-	DWORD process = 0;
-	GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	return RadarUi::Inspect(process == GetCurrentProcessId()) == RadarUi::State::Playing;
 }
 // The terrain the player walks on, doors open: actors and closed doors are not walls of a room.
 Passages::Ground Ground(const Radar::World& world, int x, int y) {
@@ -361,24 +347,14 @@ bool Register(const D2RL::PluginContext* context) {
 	g_supported = NativeWorld::Initialize(context) && NativePresetMap::Initialize(context);
 	(void)context->RegisterConsoleCommand("access-places", Console,
 		"Named places and corridors: on|off|status, where to hear the current one, dump to log the ground around you.");
-	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) return false;
-	for (auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady, Kind::ActChanged, Kind::LevelChanged}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{
-			.structSize = D2RL::Lifecycle::GameplayEventListenerSize, .kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle)
-			!= D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
-		g_listeners.push_back(handle);
-	}
+	if (!GameSession::Subscribe("places", GameSession::Places, OnSession)) return false;
 	AsyncLog::InfoF(context, "[places] supported=%u pieces=%zu", g_supported ? 1u : 0u, std::size(Generated::PresetPlacesTable));
 	return g_supported;
 }
 
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const auto command = g_command.exchange(Command::None);
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_state; }
+	const Lifecycle state = GameSession::Now();
 	if (command == Command::Where || command == Command::Dump) {
 		if (g_supported && state.ready) (command == Command::Where ? Where : Dump)(context, state);
 		return;
@@ -399,7 +375,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const uint64_t now = GetTickCount64();
 	if (uiOwnsSpeech || now - g_nextPoll < PollMs) return;
 	g_nextPoll = now;
-	if (!state.ready || !Playing()) return;
+	if (!state.ready || !RadarUi::InPlay()) return;
 	Reading reading;
 	if (!Observe(state, reading)) {
 		if (g_lastPiece != "unreadable") AsyncLog::InfoF(context, "[places] world unreadable on level %d", state.level);
@@ -419,19 +395,17 @@ bool Enabled() { return g_enabled.load(); }
 void SetEnabled(bool on) { g_command = on ? Command::On : Command::Off; }
 
 void Unregister() {
-	if (g_lifecycle) for (auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
-	g_listeners.clear();
+	GameSession::Unsubscribe(OnSession);
 	if (g_input) for (const auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
 	g_actions.clear();
 	std::lock_guard lock(g_mutex);
 	g_spots.Forget();
-	g_state = {};
 	g_enabled = false; g_supported = false; g_nextPoll = 0;
 	g_lastPiece.clear();
 	g_named = {};
 	g_padded.clear();
 	g_paddedLevel = -1;
-	g_lifecycle = nullptr; g_input = nullptr; g_context = nullptr;
+	g_input = nullptr; g_context = nullptr;
 }
 
 std::vector<EntityRadar::Entity> MapLandmarks() {

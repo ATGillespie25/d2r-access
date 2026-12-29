@@ -3,9 +3,9 @@
 #include "area_description.h"
 #include "async_log.h"
 #include "border_crossing.h"
+#include "game_session.h"
 #include "input_actions.h"
 #include "input_direction.h"
-#include "keyboard_service.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "level_route.h"
@@ -198,7 +198,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool asked = g_asked.exchange(false);
 	const auto stick = InputDirection::TakeBackWithRightStick();
 	const bool shoulder = InputDirection::TakeBackWithLb(), button = InputDirection::TakeBackWith(InputDirection::FaceButton::A);
-	const auto state = KeyboardService::State();
+	const auto state = GameSession::Now();
 	const bool inPlay = state.ready && RadarUi::InPlay();
 	// Both stay kept from the game, which would act on LB and A.
 	if (inPlay && (shoulder || button)) AsyncLog::InfoF(context, "[route] BACK+%s: nothing bound", shoulder ? "LB" : "A");

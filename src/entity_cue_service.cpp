@@ -4,6 +4,7 @@
 #include "entity_cues.h"
 #include "attack_reach.h"
 #include "crosshair.h"
+#include "game_session.h"
 #include "native_attack.h"
 #include "native_entities.h"
 #include "native_hover.h"
@@ -25,16 +26,10 @@
 
 namespace D2RAccess::EntityCueService {
 namespace {
-using EventKind = D2RL::Lifecycle::GameplayEventKind;
 enum class Command { None, On, Off, Status, NpcOn, NpcOff, EnemyOn, EnemyOff, RangedOn, RangedOff, OrdinaryOn, OrdinaryOff, ReachOn, ReachOff, CrosshairOn, CrosshairOff, AttackAuto, AttackMelee, AttackRanged };
-struct Lifecycle { bool ready = false; uint32_t player = 0; uint64_t session = 0, revision = 0; int level = 0; };
 constexpr uint64_t PollMs = 100;
 
-std::mutex g_mutex;
-Lifecycle g_lifecycleState;
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::atomic<Command> g_command{Command::None};
 EntityCues::Tracker g_tracker;
 EntityCues::Settings g_settings;
@@ -59,7 +54,8 @@ std::atomic<int> g_corpseRepeat{EntityCues::DefaultCorpseRepeatLevel};
 EntityCues::CorpseTracker g_corpses;
 EntityCues::AlertTracker g_alerts;
 std::mutex g_alertMutex; // the announcer reads the tracker too
-uint64_t g_revision = 0, g_lastPoll = 0;
+int g_turns = 0;
+uint64_t g_lastPoll = 0;
 
 void Suspend(const D2RL::PluginContext* context, const char* reason) {
 	if (g_suspended) return;
@@ -71,23 +67,8 @@ void Suspend(const D2RL::PluginContext* context, const char* reason) {
 	g_suspended = true;
 }
 
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
-	std::lock_guard lock(g_mutex);
-	g_lifecycleState.session = event->sessionGeneration;
-	if (event->kind == EventKind::GameJoined || event->kind == EventKind::GameLeft) {
-		g_lifecycleState.ready = false; g_lifecycleState.level = 0;
-	}
-	if (event->kind == EventKind::LocalPlayerReady) {
-		g_lifecycleState.ready = true;
-		g_lifecycleState.player = event->playerId;
-		g_lifecycleState.level = 0;
-	}
-	if (event->kind == EventKind::ActChanged) g_lifecycleState.level = 0;
-	if (event->kind == EventKind::LevelChanged) g_lifecycleState.level = event->currentValue;
-	++g_lifecycleState.revision;
-	EntityCueAudio::Silence();
-}
+// At once, not with the next update: a sound of the place left behind must not outlast it.
+void OnSession(const D2RL::PluginContext*, const GameSession::Event&) { EntityCueAudio::Silence(); }
 
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
@@ -186,16 +167,7 @@ bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_context = context;
 	g_supported = NativeWorld::Initialize(context) && NativeEntities::Initialize(context);
-	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) { Unregister(); return false; }
-	for (auto kind : {EventKind::GameJoined, EventKind::GameLeft, EventKind::LocalPlayerReady,
-		EventKind::ActChanged, EventKind::LevelChanged, EventKind::PlayerResurrected}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{.structSize = D2RL::Lifecycle::GameplayEventListenerSize,
-			.kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) != D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
-		g_listeners.push_back(handle);
-	}
+	if (!GameSession::Subscribe("entity cues", GameSession::PlacesAndLives, OnSession)) { Unregister(); return false; }
 	const auto config = RadarConfig::ReadEntityCues(context);
 	g_enabled = config.enabled.value_or(true);
 	g_settings.npcs = config.npcs.value_or(g_settings.npcs);
@@ -247,10 +219,9 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	if (command >= Command::AttackAuto) g_lastLoadout = 0;
 	if (changed) Suspend(context, "settings changed");
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_lifecycleState; }
-	if (state.revision != g_revision) {
-		g_revision = state.revision;
+	const auto state = GameSession::Now();
+	if (state.Turns() != g_turns) {
+		g_turns = state.Turns();
 		g_tracker.Reset(); g_corpses.Reset(); g_ownCorpse.Reset(); { std::lock_guard lock(g_alertMutex); g_alerts.Reset(); }
 		Suspend(context, "lifecycle changed");
 		g_lastPoll = g_lastLoadout = 0; g_reachTracker.Reset(); g_style.reset(); g_reach.reset(); g_contact.reset();
@@ -344,18 +315,16 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 void Unregister() {
-	if (g_lifecycle && g_context) for (auto handle : g_listeners)
-		(void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
-	g_listeners.clear();
+	GameSession::Unsubscribe(OnSession);
 	EntityCueAudio::Stop();
 	g_tracker.Reset();
-	{ std::lock_guard lock(g_mutex); g_lifecycleState = {}; }
-	g_context = nullptr; g_lifecycle = nullptr;
+	g_context = nullptr;
 	g_command = Command::None;
 	g_reachTracker.Reset(); g_reachSettings = {}; g_style.reset(); g_reach.reset(); g_contact.reset(); g_reachLogged.clear(); g_reachCue = true; g_lastLoadout = 0;
 	g_crosshair.Reset(); g_crosshairCue = true; g_hoverSeen = false;
 	g_settings = {}; g_enabled = true; g_supported = g_audioStarted = false; g_suspended = true;
-	g_revision = g_lastPoll = 0;
+	g_turns = 0;
+	g_lastPoll = 0;
 }
 
 std::optional<double> CurrentReach() { return g_reach; }

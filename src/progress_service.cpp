@@ -2,7 +2,7 @@
 
 #include "async_log.h"
 #include "character_stats_reader.h"
-#include "keyboard_service.h"
+#include "game_session.h"
 #include "native_skill_bar.h"
 #include "native_skill_icons.h"
 #include "native_status.h"
@@ -50,7 +50,7 @@ void Note(uintptr_t widget) {
 void WatchLevel(const D2RL::PluginContext* context, uint64_t now) {
 	if (now - g_levelRead < LevelPollMs) return;
 	g_levelRead = now;
-	const auto state = KeyboardService::State();
+	const auto state = GameSession::Now();
 	if (!state.ready) return;
 	const auto experience = NativeStatus::PlayerExperience();
 	if (!experience || !g_levels.Update(state.session, experience->level, now)) return;

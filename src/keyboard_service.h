@@ -1,7 +1,6 @@
 #pragma once
 
 #include "play_command.h"
-#include "play_lifecycle.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -62,8 +61,6 @@ bool OrderWaits();
 bool SettingsOpen();
 // The game's list of skills is open, as of the last update. Any thread.
 bool SkillListOpen();
-// The game and level the player is in, as the loader last told it. Any thread.
-Play::Lifecycle State();
 // A command for the next update, whatever asked for it. Any thread.
 void Post(Play::Command command);
 // Holds a command (Play::Holds) or lets go of it, for a device that has no key. Any thread.

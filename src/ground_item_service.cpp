@@ -24,6 +24,7 @@
 #include "step_counter.h"
 #include "tutorial.h"
 #include "async_log.h"
+#include "game_session.h"
 #include "zone_transitions.h"
 #include <windows.h>
 #include <algorithm>
@@ -34,30 +35,24 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
-#include <mutex>
 #include <optional>
 #include <string_view>
 #include <unordered_set>
 
 namespace D2RAccess::GroundItemService {
 namespace {
-using Kind = D2RL::Lifecycle::GameplayEventKind;
 enum class Command { None, SpeechOn, SpeechOff, SpeechToggle, SoundOn, SoundOff, ExitsOn, ExitsOff, ExitsToggle,
 	ChestsOn, ChestsOff, ChestsDump, DoorsOn, DoorsOff, QuestsOn, QuestsOff, StashOn, StashOff, Status };
-struct Lifecycle { bool ready = false; uint32_t player = 0; uint64_t session = 0, revision = 0; };
-std::mutex g_mutex;
-Lifecycle g_state;
 const D2RL::PluginContext* g_context = nullptr;
-const D2RL::LifecycleService* g_lifecycle = nullptr;
 const D2RL::InputService* g_input = nullptr;
-std::vector<D2RL::Lifecycle::ListenerHandle> g_listeners;
 std::vector<D2RL::Input::ActionHandle> g_actions;
 std::atomic<Command> g_command{Command::None};
 GroundItems::Tracker g_tracker;
 bool g_supported = false, g_exitsSupported = false, g_boundariesSupported = false;
 // Speech for items walked past is off: the drop is said as it lands, and the jumps say what lies about.
 bool g_speech = false, g_sound = true, g_exits = true, g_chests = true, g_doors = true, g_quests = true, g_stash = true, g_suspended = true, g_stashOpen = false;
-uint64_t g_revision = 0, g_lastPoll = 0, g_entitiesRead = 0;
+int g_turns = 0;
+uint64_t g_lastPoll = 0, g_entitiesRead = 0;
 // Fixed sources share a slow unit read; the tracker updates listener-relative audio.
 std::vector<GroundItems::Item> g_landmarks, g_containers, g_questObjects, g_shutDoors, g_shrines, g_doorways, g_pads;
 std::atomic<bool> g_shrineSounds{true}, g_doorwaySounds{true}, g_openDoorSounds{false}, g_stepClicks{false}, g_stepBeep{false}, g_padSounds{true};
@@ -96,15 +91,8 @@ void RefreshLoaderLabels(const D2RL::PluginContext* context, uint64_t now) {
 	GroundItemText::SetLoaderLabels(labels);
 	AsyncLog::InfoF(context, "[items] loader labels: sockets=%d levels=%d", labels.sockets ? 1 : 0, labels.levels ? 1 : 0);
 }
-void __cdecl OnGameplay(const D2RL::PluginContext*, const D2RL::Lifecycle::GameplayEvent* event, void*) noexcept {
-	if (!D2RL::Lifecycle::HasGameplayEventField(event, D2RL::Lifecycle::GameplayEventRequiredSize)) return;
-	std::lock_guard lock(g_mutex);
-	g_state.session = event->sessionGeneration;
-	if (event->kind == Kind::GameJoined || event->kind == Kind::GameLeft) g_state.ready = false;
-	if (event->kind == Kind::LocalPlayerReady) { g_state.ready = true; g_state.player = event->playerId; }
-	++g_state.revision;
-	ItemAudio::Silence();
-}
+// At once, not with the next update: a loop of the place left behind must not outlast it.
+void OnSession(const D2RL::PluginContext*, const GameSession::Event&) { ItemAudio::Silence(); }
 auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, void*) noexcept -> D2RL::ConsoleCommandResult {
 	if (!command) return D2RL::ConsoleCommandResult::Failed;
 	const std::string_view arg(command->args ? command->args : "", command->args ? command->argsLength : 0);
@@ -290,14 +278,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_supported = NativeGroundItems::Initialize(context);
 	g_exitsSupported = g_supported && NativeEntities::Initialize(context);
 	g_boundariesSupported = g_exitsSupported && NativeWorld::Initialize(context);
-	if (context->QueryService(&g_lifecycle) != D2RL::ServiceQueryResult::Success
-		|| !D2RL::HasLifecycleServiceField(g_lifecycle, D2RL::LifecycleServiceRequiredSize)) return false;
-	for (auto kind : {Kind::GameJoined, Kind::GameLeft, Kind::LocalPlayerReady, Kind::ActChanged, Kind::LevelChanged, Kind::PlayerResurrected}) {
-		const D2RL::Lifecycle::GameplayEventListener listener{.structSize = D2RL::Lifecycle::GameplayEventListenerSize, .kind = kind, .callback = OnGameplay};
-		D2RL::Lifecycle::ListenerHandle handle = D2RL::Lifecycle::InvalidHandle;
-		if (g_lifecycle->registerGameplayEventListener(context, &listener, &handle) != D2RL::Lifecycle::Result::Success) { Unregister(); return false; }
-		g_listeners.push_back(handle);
-	}
+	if (!GameSession::Subscribe("ground items", GameSession::PlacesAndLives, OnSession)) return false;
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
 		struct Shortcut { const KeyDefault& key; Command command; };
@@ -357,10 +338,9 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		g_entitiesRead = 0;
 		ScreenReader::Speak(GroundItemText::StashSoundEnabled(g_stash), true);
 	}
-	Lifecycle state;
-	{ std::lock_guard lock(g_mutex); state = g_state; }
-	if (state.revision != g_revision) {
-		g_revision = state.revision;
+	const auto state = GameSession::Now();
+	if (state.Turns() != g_turns) {
+		g_turns = state.Turns();
 		g_purse.Reset();
 		g_gold.Reset();
 		g_drops.Reset();
@@ -409,9 +389,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (command == Command::None && now - g_lastPoll < GroundItems::PollMs) return;
 	g_lastPoll = now;
 	RefreshLoaderLabels(context, now);
-	DWORD process = 0;
-	GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	const bool playing = RadarUi::Inspect(process == GetCurrentProcessId()) == RadarUi::State::Playing;
+	const bool playing = RadarUi::InPlay();
 	if (const int gold = g_gold.Update(g_purse.Update(g_supported && state.ready ? NativeGroundItems::PlayerGold() : -1, playing), now)) {
 		char phrase[100]{};
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().goldPickedUp, gold);
@@ -517,20 +495,19 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	}
 }
 void Unregister() {
-	if (g_lifecycle && g_context)
-		for (auto handle : g_listeners) (void)g_lifecycle->unregisterGameplayEventListener(g_context, handle);
+	GameSession::Unsubscribe(OnSession);
 	if (g_input && g_context)
 		for (auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
-	g_listeners.clear(); g_actions.clear();
+	g_actions.clear();
 	ItemAudio::Stop();
 	g_tracker.Reset();
 	g_draft.Reset();
-	{ std::lock_guard lock(g_mutex); g_state = {}; }
-	g_lifecycle = nullptr; g_input = nullptr; g_context = nullptr;
+	g_input = nullptr; g_context = nullptr;
 	g_supported = g_exitsSupported = g_boundariesSupported = false;
 	g_speech = false; g_sound = g_exits = g_chests = g_quests = g_stash = true;
 	g_gold.Reset(); g_drops.Reset(); g_suspended = true; g_stashOpen = false;
-	g_revision = g_lastPoll = g_entitiesRead = 0; g_command = Command::None; g_landmarks.clear(); g_containers.clear(); g_questObjects.clear(); g_shutDoors.clear(); g_shrines.clear();
+	g_turns = 0;
+	g_lastPoll = g_entitiesRead = 0; g_command = Command::None; g_landmarks.clear(); g_containers.clear(); g_questObjects.clear(); g_shutDoors.clear(); g_shrines.clear();
 	g_nearbyLabels.clear(); g_labelsUpdated = 0; g_itemLabels.clear(); g_pickupLabel.clear();
 	g_loaderConfigChecked = 0; g_loaderConfigStamp = {}; GroundItemText::SetLoaderLabels({});
 }
