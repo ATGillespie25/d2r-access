@@ -43,8 +43,10 @@ bool KeyMenu();
 // The question of the dialog read last, "" when it showed none as it opened (UiMessageMonitor looks again).
 const std::string& Question();
 
-// Text said once, queued behind the title screen's own announcement.
-void SetTitleAnnouncement(std::string text);
+inline constexpr std::string_view TitlePanel = "TitleScreenPanel";
+// Said once, queued behind the title screen's own announcement, as two phrases: `off` is what failed
+// checks switched off (feature_report.h), empty for nothing. Needs no native reads.
+void SetTitleAnnouncement(std::string loaded, std::string off = {});
 
 // The main menu's link bar ("Reign of the Warlock available now!") read as it opens, on by default.
 bool MenuNews();

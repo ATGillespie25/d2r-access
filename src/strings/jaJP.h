@@ -290,6 +290,8 @@ inline constexpr Table jaJP {
 	.glossarySound = "効果音：%s",
 	.faultMemory = "MOD: メモリ不足、停止",
 	.faultAction = "MOD: 操作失敗、停止",
+	.featuresOff = "MOD: オフ、%s",
+	.featureGroups = {"歩行", "戦闘", "スキャナー", "キーボードでのメニュー操作", "メニューの読み上げ", "サウンド", "一部の詳細"},
 	.doorway = "出入口",
 	.secretDraft = "ひんやりとした隙間風を感じる。",
 	.secretDraftsOn = "隠し扉の隙間風 オン",

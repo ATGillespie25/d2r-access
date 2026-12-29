@@ -16,6 +16,7 @@ namespace D2RAccess::NativeValueControls {
 enum class Kind { None, Slider, Carousel };
 
 bool Initialize(const D2RL::PluginContext* context);
+bool Available();
 
 Kind Of(uintptr_t widget);
 // A slider's value, or the place of a carousel's state among its states.

@@ -52,6 +52,10 @@ bool Typing();
 // Enter or Escape pressed in the box since this was last asked.
 bool TakeLeaveBox();
 
+// Whether a key of the menu that types nothing went down since this was last asked: an arrow, or
+// also PageUp, PageDown, Home, End and Tab. For when the menus' own watch does not run.
+bool WentDown(bool arrowsOnly);
+
 // A key as the loader delivered it, with its binding's modifier. Any thread.
 void Deliver(KeyboardMenu::Act act, D2RL::Input::Modifier with = D2RL::Input::Modifier::None);
 // Shift, Ctrl and Alt as they are down now, and as they were when `act` was pressed: a click must not wait to ask.

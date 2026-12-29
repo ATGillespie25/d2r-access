@@ -2,13 +2,23 @@
 
 #include <D2RLPlugin/api.h>
 
+#include <string>
+#include <string_view>
+
 // Writes the game's executable code section as it exists in memory. D2R.exe's
 // .text is encrypted on disk (Arxan), so offline analysis needs this in-process
-// image; .pdata/.rdata on disk stay valid for it. Written once next to the
-// plugin (d2r-access/D2R.text.bin + D2R.text.json with base/RVA/size).
+// image; .pdata/.rdata on disk stay valid for it. Written next to the plugin
+// (d2r-access/D2R.text.bin + D2R.text.json with base, RVA, size, game and
+// loader version), and again when the game or the loader is another one: both
+// change the code in memory.
 namespace D2RAccess::CodeDump {
 
-// Dumps if no dump exists yet. Safe to call repeatedly; returns true when a
+// The part of the .json that says which game and which loader the code is of.
+inline std::string Stamp(std::string_view build, std::string_view loader) {
+	return "\"build\": \"" + std::string(build) + "\", \"loader\": \"" + std::string(loader) + "\"";
+}
+
+// Dumps if there is no dump of this game and loader yet. Safe to call repeatedly; returns true when a
 // dump file is present afterwards.
 bool EnsureDumped(const D2RL::PluginContext* context);
 

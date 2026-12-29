@@ -2,7 +2,7 @@
 
 #include "async_log.h"
 #include "input_direction.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_widgets.h"
 #include "pad_filter.h"
 #include "screen_reader.h"
@@ -88,7 +88,7 @@ void Tick(const D2RL::PluginContext* context, NativeUi::Focus focus, std::option
 	}
 	if (g_box && (!idle || focus.widget != g_box)) g_box = 0;
 	if (g_box && now - g_pressedAt >= EditWaitMs) {
-		const char* failed = NativeSkillNavigation::BeginEdit(g_box);
+		const char* failed = NativePointer::BeginEdit(g_box);
 		AsyncLog::InfoF(context, "[typing] A did not start editing %s: %s", NativeWidgets::ReadName(g_box).c_str(),
 			failed ? failed : "begun by the mod");
 		g_box = 0;

@@ -17,6 +17,8 @@ struct Snapshot {
 	std::vector<std::string> extras;
 };
 bool Initialize(const D2RL::PluginContext* context);
+// Whether tooltips are read at all.
+bool Available();
 // UI thread: choose the live tooltip panel, or zero to suspend capture.
 void Track(uintptr_t panel);
 void Reset();

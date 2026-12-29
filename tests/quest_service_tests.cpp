@@ -111,6 +111,7 @@ namespace D2RAccess::AsyncLog {
 void Info(const D2RL::PluginContext*, const char*) noexcept {}
 void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {}
 void Warn(const D2RL::PluginContext*, const char*) noexcept {}
+void WarnF(const D2RL::PluginContext*, const char*, ...) noexcept {}
 }
 
 // Each scene sets up its own state and CMakeLists.txt runs each as its own test, in parallel;

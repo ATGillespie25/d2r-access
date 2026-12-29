@@ -36,6 +36,10 @@ bool Initialize(const D2RL::PluginContext* context);
 bool IsAvailable();
 // Extended traversal is enabled only for the code layout verified in docs/native-ui.md.
 bool SupportsTree();
+// What is read of a widget beyond the tree itself. Each rests on game functions of its own
+// (widget_layout.h), so one that changed turns off its part and no other.
+enum class Part { Text, Captions, Legends, Links, Focus, Rects, Tabs, Grids, Slots, Rows, Notices, Tooltips, Count };
+bool Verified(Part part);
 // Journal image-frame reading verified against complete stock game functions.
 bool SupportsTombSymbols();
 uintptr_t PanelManager();

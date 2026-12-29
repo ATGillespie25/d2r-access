@@ -1,7 +1,7 @@
 #include "skill_grid.h"
 #include <set>
 #include "skill_navigation.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_widgets.h"
 #include "input_direction.h"
 #include "test_support.h"
@@ -18,7 +18,7 @@ bool available = true, selectWorks = true, held = false;
 int selections = 0;
 }
 namespace D2RAccess::InputDirection { DpadInput Dpad() { return input; } }
-namespace D2RAccess::NativeSkillNavigation {
+namespace D2RAccess::NativePointer {
 bool Available() { return available; }
 void HoldCursor(bool hold) { held = hold; }
 bool Select(NativeUi::Focus next) { ++selections; if (selectWorks) focus = next; return selectWorks; }

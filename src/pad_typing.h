@@ -43,7 +43,7 @@ bool Qwerty();
 void SetQwerty(bool on);
 
 // UI thread, every update the loader's form holds focus: `editing` is the game's
-// own text-editing state (NativeSkillNavigation::TextEditing).
+// own text-editing state (NativePointer::TextEditing).
 void Tick(const D2RL::PluginContext* context, NativeUi::Focus focus, std::optional<bool> editing, uint64_t now);
 void Reset();
 }

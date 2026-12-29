@@ -13,7 +13,7 @@ a Reign of the Warlock character cannot switch, and every older character here i
   180 ms later (MEASURED, five switches). The message has no argument saying which way.
 - `Settings.json`'s `Legacy Graphics Mode` is not written on a switch (stayed 0 through all five).
 - Legacy draws 800x600 pillarboxed; widget rectangles are then in that space (`rect 0,183 800x50`),
-  and `NativeSkillNavigation::PlacePointer` still puts the pointer on the right pixel (the game
+  and `NativePointer::PlacePointer` still puts the pointer on the right pixel (the game
   converts: 400,208 went to 1280,499 on a 2560x1440 window).
 
 `LegacyGraphics` (`src/legacy_graphics.*`) says "legacy graphics on / off" (13 languages) after

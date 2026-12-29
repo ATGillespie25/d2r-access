@@ -30,6 +30,4 @@ uintptr_t LiveWidget(uintptr_t nativeWidget);
 // The state a value control shows, read from the widget; each reader checks the widget's class,
 // so a mismatch or a changed build gives "" and Settings.json answers instead (docs/native-ui.md).
 std::string NativeState(const Generated::WidgetEntry& widget, uintptr_t live);
-// Logs once per control which child widgets a value control has.
-void ProbeValueChildren(const D2RL::PluginContext* context, const Generated::PanelWidgets& catalog, const Generated::WidgetEntry& widget);
 }

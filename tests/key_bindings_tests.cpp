@@ -312,6 +312,18 @@ void WhileAnAreaLoads() {
 	Check(OutOfPlay(Find("act"), InMenu) == Unplayed::InMenu && OutOfPlay(Find("jump-unexplored-next"), InMenu) == Unplayed::Nothing, "one that acts leaves a line in a menu");
 }
 
+// With the keyboard's menus switched off by a check of the start, the menu keys are answered all the same.
+void WithTheMenusOff() {
+	const Context menu{};
+	Check(MenuKeyUnanswered(Find("skill-four"), menu, true) && MenuKeyUnanswered(Find("jump-loot-next"), menu, true), "a click and a description have nobody else");
+	Check(!MenuKeyUnanswered(Find("keyboard-read-next"), menu, true) && MenuKeyUnanswered(Find("keyboard-read-next"), menu, false),
+		"a key that stands for the right stick still reads, unless no menu can be read");
+	Check(!MenuKeyUnanswered(Find("act"), menu, false), "a key with nothing to do in a menu is not one of its keys");
+	Check(!MenuKeyUnanswered(Find("screen-character"), menu, false) && !MenuKeyUnanswered(Find("keyboard-settings"), menu, false), "the screens and the settings answer themselves");
+	for (const auto& context : {Context{.playing = true}, Context{.cinematic = true}, Context{.loading = true}, Context{.typing = true}, Context{.settings = true}})
+		Check(!MenuKeyUnanswered(Find("skill-four"), context, false), "in play, in a cinematic, while loading, typing or in the settings list it has its meaning there");
+}
+
 void ReleasesEndHolds() {
 	for (int bits = 0; bits < 1 << 11; ++bits) {
 		const auto on = [bits](int bit) { return (bits >> bit & 1) != 0; };
@@ -338,6 +350,7 @@ int main(int count, char** arguments) {
 	SkillKeys();
 	WhereTheKeysPlay();
 	WhileAnAreaLoads();
+	WithTheMenusOff();
 	ReleasesEndHolds();
 	Passed();
 }

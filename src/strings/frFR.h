@@ -290,6 +290,8 @@ inline constexpr Table frFR {
 	.glossarySound = "Son : %s",
 	.faultMemory = "Mod : mémoire insuffisante, arrêté",
 	.faultAction = "Mod : échec de l’action, arrêté",
+	.featuresOff = "Mod : désactivé, %s",
+	.featureGroups = {"marche", "combat", "scanner", "menus au clavier", "lecture des menus", "sons", "quelques détails"},
 	.doorway = "passage",
 	.secretDraft = "Vous sentez un courant d'air frais.",
 	.secretDraftsOn = "Courants d'air des portes secrètes : activés",

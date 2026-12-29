@@ -59,8 +59,8 @@ Failed native guards/selection preserve stock input.
 | Focus rectangle virtual `+0x80` | Stock cursor target search `0x2338B0` calls it with the widget's packed selection and compares its integer rectangle against cursor coordinates |
 | Selection virtual `+0xA0`, owning panel `+0x550` | `0x876C80` dispatches selection; `0x868230` reads the owner. Adapter requires the verified base selection function and correct owner before selecting |
 
-All four called/hooked functions are checked with complete-function FNV-1a
-fingerprints from the analyzed live image. Extended traversal also requires the
+All called and hooked functions are checked whole by `LayoutCheck` (`Checks` in
+`native_pointer.cpp`). Extended traversal also requires the
 existing NativeWidgets build checks. Native calls/writes are exception guarded;
 the hook itself contains only delegation. No new runtime dependency is added.
 

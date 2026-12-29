@@ -1,10 +1,12 @@
 #include "code_dump.h"
+#include "core_slots.h"
 
 #include <windows.h>
 
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -45,8 +47,17 @@ std::wstring DumpDirectory(const D2RL::PluginContext* context) {
 	return dir + DumpRelativeDir;
 }
 
-bool Exists(const std::wstring& path) {
-	return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES;
+std::string LiveStamp(const D2RL::PluginContext* context) {
+	return Stamp(context->buildVersion != nullptr ? context->buildVersion : "", CoreSlots::LoaderVersion());
+}
+
+// A dump whose .json names the running game and loader. The .json is written last, so one that
+// does stands for a dump that was finished.
+bool UpToDate(const D2RL::PluginContext* context, const std::wstring& binary, const std::wstring& info) {
+	if (GetFileAttributesW(binary.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+	std::ifstream in(info, std::ios::binary);
+	const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+	return text.find(LiveStamp(context)) != std::string::npos;
 }
 
 // Copies [address, address+size) page by page, zero-filling unreadable pages.
@@ -110,7 +121,7 @@ bool EnsureDumped(const D2RL::PluginContext* context) {
 	}
 	const std::wstring dir    = DumpDirectory(context);
 	const std::wstring binary = dir + DumpBinaryName;
-	if (Exists(binary)) {
+	if (UpToDate(context, binary, dir + DumpInfoName)) {
 		return true;
 	}
 
@@ -154,7 +165,7 @@ bool EnsureDumped(const D2RL::PluginContext* context) {
 	{
 		std::ofstream info(dir + DumpInfoName);
 		info << "{ \"imageBase\": " << context->exeBase << ", \"textRva\": " << code->VirtualAddress << ", \"textSize\": " << code->Misc.VirtualSize
-			 << ", \"unreadablePages\": " << unreadable << ", \"build\": \"" << (context->buildVersion != nullptr ? context->buildVersion : "") << "\" }\n";
+			 << ", \"unreadablePages\": " << unreadable << ", " << LiveStamp(context) << " }\n";
 	}
 	D2RL::LogInfoF(context, "code dump: wrote %zu bytes of .text (RVA 0x%lX, %zu unreadable pages)", bytes.size(), static_cast<unsigned long>(code->VirtualAddress), unreadable);
 	return true;
@@ -172,7 +183,7 @@ bool EnsureImageDumped(const D2RL::PluginContext* context) {
 	if (context == nullptr || context->exeBase == 0) return false;
 	const std::wstring dir    = DumpDirectory(context);
 	const std::wstring binary = dir + ImageBinaryName;
-	if (Exists(binary)) return true;
+	if (UpToDate(context, binary, dir + ImageInfoName)) return true;
 
 	const auto* base = reinterpret_cast<const uint8_t*>(context->exeBase);
 	const auto* dos  = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
@@ -230,7 +241,7 @@ bool EnsureImageDumped(const D2RL::PluginContext* context) {
 			 << ", \"dumpedBytes\": " << bytes.size()
 			 << ", \"capturedBytes\": " << captured
 			 << ", \"unreadablePages\": " << unreadable
-			 << ", \"build\": \"" << (context->buildVersion != nullptr ? context->buildVersion : "") << "\""
+			 << ", " << LiveStamp(context)
 			 << ", \"regions\": [";
 		for (size_t i = 0; i < regions.size(); ++i) {
 			const Region& region = regions[i];

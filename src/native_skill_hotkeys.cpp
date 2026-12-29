@@ -215,9 +215,9 @@ bool Initialize(const D2RL::PluginContext* context) {
 		return false;
 	}
 	g_context = context;
-	if (LayoutCheck::Verify(context, context->exeBase, AssignChecks, "skill-hotkey", "assigning a skill to a key is off"))
+	if (LayoutCheck::Verify(context, context->exeBase, AssignChecks, "skill-assign", "assigning a skill to a key is off"))
 		g_assign = reinterpret_cast<AssignFn>(context->exeBase + Assign);
-	if (LayoutCheck::Verify(context, context->exeBase, HandChecks, "skill-hotkey", "a hand is not given back what it held before a skill key")) {
+	if (LayoutCheck::Verify(context, context->exeBase, HandChecks, "skill-return", "a hand is not given back what it held before a skill key")) {
 		g_slotIsLeft = reinterpret_cast<SlotIsLeftFn>(context->exeBase + SlotIsLeft);
 		g_hold = reinterpret_cast<HoldFn>(context->exeBase + HoldSkill);
 	}
@@ -225,6 +225,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	g_base = context->exeBase;
 	const bool select = context->InstallInlineHook(Select, SelectPrefix, sizeof(SelectPrefix), &ObserveSelect, &g_select) && g_select;
 	const bool quick = context->InstallInlineHook(QuickCast, QuickPrefix, sizeof(QuickPrefix), &ObserveQuick, &g_quick) && g_quick;
+	if (!select) FeatureReport::Note("skill-hotkey");
 	AsyncLog::InfoF(context, "[skill-hotkey] Observers installed: selection=%d quick-cast=%d.", select ? 1 : 0, quick ? 1 : 0);
 	return select || quick;
 }

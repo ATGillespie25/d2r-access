@@ -136,7 +136,7 @@ of stairs was not found: neither was read. So the click makes the crash less lik
 (`0x102B70`); the right button is action 3, its release 5. From the pointer the game gets the cell with `0x8F3D0(int* x, int* y)`, which turns window
 pixels into a cell in place (249 bytes, hash `0x83F2C4BE641BB424`); the pointer is at `0x14F1F0` and `0x14F200`. How a skill picks a corpse under the pointer (`0xF1610`) was not read.
 
-**The dump.** Its first start at the main menu writes `D2R.text.bin` and `D2R.text.json` into `<game>\d2rloader\plugins\d2r-access\` unless they are there; without the line
+**The dump.** Its first start at the main menu writes `D2R.text.bin` and `D2R.text.json` into `<game>\d2rloader\plugins\d2r-access\` unless a dump of this game and loader version is there; without the line
 `code dump: wrote ... bytes of .text`, `access-dump-code` does it. File offset is RVA minus `textRva`. Our hooks overwrite the beginnings of `0x149550`, `0x118D50` and `0xFABE0` in
 it; the original bytes are the `...Prefix` arrays in `native_skill_hotkeys.cpp` and `native_actions.cpp`. Never commit either file.
 

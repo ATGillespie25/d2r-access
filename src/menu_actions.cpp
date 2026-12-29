@@ -16,7 +16,7 @@
 #include "native_ground_items.h"
 #include "native_list_rows.h"
 #include "native_skill_icons.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "progress_service.h"
 #include "native_sort.h"
 #include "native_tooltips.h"
@@ -170,7 +170,7 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 uint64_t LastClick() { return g_lastClick; }
 
 void ClickWidget(const D2RL::PluginContext* context, uint64_t now, uintptr_t widget, uint64_t selection, const char* what) {
-	const auto rect = NativeSkillNavigation::RectAt(widget, selection);
+	const auto rect = NativePointer::RectAt(widget, selection);
 	if (!rect) {
 		AsyncLog::WarnF(context, "[cursor] %s: no rectangle for %s", what, NativeWidgets::ReadName(widget).c_str());
 		ScreenReader::Speak(Strings::Current().unavailable, true);
@@ -249,7 +249,7 @@ void StepMenu(const D2RL::PluginContext* context, uint64_t now, int delta) {
 	const int next = open < 0 ? (delta > 0 ? 0 : count - 1) : ((open + delta) % count + count) % count;
 	const uintptr_t hud = NativeWidgets::FindPanel(Hud);
 	const uintptr_t button = FindNamed(hud, Menus[next].button, false, 0);
-	const auto to = button ? NativeSkillNavigation::RectAt(button, NativeUi::FocusSelection(button)) : std::nullopt;
+	const auto to = button ? NativePointer::RectAt(button, NativeUi::FocusSelection(button)) : std::nullopt;
 	AsyncLog::InfoF(context, "[cursor] menus: open %d, to %d (%.*s), button %s", open, next,
 		static_cast<int>(Menus[next].button.size()), Menus[next].button.data(), !button ? "not shown" : to ? "found" : "has no rectangle");
 	if (!to) { ScreenReader::Speak(Strings::Current().unavailable, true); return; }
@@ -259,7 +259,7 @@ void StepMenu(const D2RL::PluginContext* context, uint64_t now, int delta) {
 		const bool paused = Menus[open].button == Menus[std::size(Menus) - 1].button;
 		uintptr_t shut = paused ? 0 : FindNamed(hud, Menus[open].button, false, 0);
 		if (paused) for (const auto& entry : Entries()) if (entry.name == ReturnToGame) shut = entry.widget;
-		if (const auto from = shut ? NativeSkillNavigation::RectAt(shut, NativeUi::FocusSelection(shut)) : std::nullopt)
+		if (const auto from = shut ? NativePointer::RectAt(shut, NativeUi::FocusSelection(shut)) : std::nullopt)
 			MenuMouse::ClickAt(*from, MenuMouse::Button::Left);
 	}
 	MenuMouse::ClickAt(*to, MenuMouse::Button::Left);
@@ -295,7 +295,7 @@ bool SayStatTooltip(const D2RL::PluginContext* context, uint64_t now) {
 	if (At().widget && tooltip.widget == At().widget) text = TooltipText::Prose(tooltip.body);
 	AsyncLog::InfoF(context, "[cursor] stat tooltip of %s: \"%s\"%s", EntryOf(At().widget) ? EntryOf(At().widget)->name.c_str() : "nothing",
 		text.c_str(), tooltip.widget && tooltip.widget != At().widget ? " (the tooltip drawn is another's)" : "");
-	ScreenReader::Speak(text.empty() ? std::string(Strings::Current().detailNone) : text, true);
+	ScreenReader::Speak(text.empty() ? std::string(NativeTooltips::Available() ? Strings::Current().detailNone : Strings::Current().unavailable) : text, true);
 	return true;
 }
 
@@ -316,7 +316,7 @@ bool Screen(const D2RL::PluginContext* context, KeyboardMenu::GameScreen screen)
 	const std::string_view name = ButtonOf(screen);
 	const uintptr_t hud = MenuKeys::Foreground() && !Covered() ? NativeWidgets::FindPanel(Hud) : 0;
 	const uintptr_t button = hud && NativeUi::Visible(hud) ? FindNamed(hud, name, false, 0) : 0;
-	const auto rect = button ? NativeSkillNavigation::RectAt(button, NativeUi::FocusSelection(button)) : std::nullopt;
+	const auto rect = button ? NativePointer::RectAt(button, NativeUi::FocusSelection(button)) : std::nullopt;
 	const bool there = rect && MenuModel::OnScreen(*rect);
 	AsyncLog::InfoF(context, "[cursor] screen: the HUD's %.*s %s", static_cast<int>(name.size()), name.data(), !button ? "is not shown" : !rect ? "has no rectangle"
 		: there ? "is clicked" : "is off the screen");

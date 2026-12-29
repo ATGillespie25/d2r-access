@@ -18,7 +18,7 @@
 #include "native_list_rows.h"
 #include "native_memory.h"
 #include "native_skill_icons.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_tooltips.h"
 #include "panel_state.h"
 #include "said_once.h"
@@ -57,7 +57,7 @@ constexpr uint64_t SettleMs = 90;       // from a move of the pointer to a toolt
 constexpr uint64_t RefreshMs = 250;     // how often the open menu is looked at again
 constexpr uint64_t SilenceMs = 450;     // a place no reader has named by then is named here
 constexpr uint64_t TitleMs = 1200;      // what a tab is called is heard before the cursor names its first place
-constexpr uint64_t RowPairMs = 400;     // a click on a row this soon after another is the second of the two that act on it
+constexpr uint64_t RowPairMs = 400;     // guess: a click on a row this soon after another is the second of the two that act on it
 constexpr int ScrollStuck = 3;          // wheels that move nothing before a row is given up on
 constexpr int MaxNotches = 12;          // the most the wheel is turned at once
 constexpr uint64_t RefreshShare = 6;    // a long menu is looked at again less often: never more than a sixth of the time
@@ -145,7 +145,7 @@ bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place) 
 	g_statButton = target && NativeUi::Classify(entry->widget).kind == Kind::StatButton ? std::optional(target->rect) : std::nullopt;
 	const uint64_t selection = entry->cells ? Selection(*entry, place.anchor, target ? target->grid.height : 1)
 		: NativeUi::FocusSelection(entry->widget);
-	const uintptr_t owner = NativeSkillNavigation::Owner(entry->widget);
+	const uintptr_t owner = NativePointer::Owner(entry->widget);
 	g_place = place;
 	g_holding = holding;
 	g_said.clear();

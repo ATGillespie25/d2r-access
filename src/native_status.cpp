@@ -79,15 +79,15 @@ bool Initialize(const D2RL::PluginContext* context) {
 	g_poisonSupported = g_mercenarySupported = g_monsterSupported = g_movementSupported = g_experienceSupported = false;
 	if (!context) return false;
 	g_poisonSupported = LayoutCheck::Verify(context, context->exeBase, PoisonChecks,
-		"status", "poison condition disabled");
+		"poison", "poison condition disabled");
 	g_mercenarySupported = LayoutCheck::Verify(context, context->exeBase, MercenaryChecks,
-		"status", "mercenary condition disabled");
+		"mercenary", "mercenary condition disabled");
 	g_monsterSupported = LayoutCheck::Verify(context, context->exeBase, MonsterChecks,
-		"status", "boss life disabled");
+		"boss-life", "boss life disabled");
 	g_movementSupported = LayoutCheck::Verify(context, context->exeBase, MovementChecks,
-		"status", "gait and stamina disabled");
+		"gait", "gait and stamina disabled");
 	g_experienceSupported = LayoutCheck::Verify(context, context->exeBase, ExperienceChecks,
-		"status", "experience disabled");
+		"experience", "experience disabled");
 	g_base = context->exeBase;
 	AsyncLog::InfoF(context, "[status] Native condition readers: poison=%d mercenary=%d monster=%d movement=%d experience=%d.",
 		g_poisonSupported, g_mercenarySupported, g_monsterSupported, g_movementSupported, g_experienceSupported);

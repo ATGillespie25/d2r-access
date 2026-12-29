@@ -110,6 +110,11 @@ Unplayed OutOfPlay(const Row& row, const Context& context) {
 	return OrderTurn::IsOrder(row.command) || Play::SkillSlot(row.command) >= 0 ? Unplayed::InMenu : Unplayed::Nothing;
 }
 
+bool MenuKeyUnanswered(const Row& row, const Context& context, bool reading) {
+	if (context.playing || context.cinematic || context.loading || context.typing || context.settings || row.menu == Menu::None) return false;
+	return row.where == Where::Play || (row.where == Where::Anywhere && !reading);
+}
+
 Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& context) {
 	const bool hold = Play::IsHold(row.command), once = Play::IsOnce(row.command);
 	// A release is always the game's too, and ends the hold wherever the player has got to since.

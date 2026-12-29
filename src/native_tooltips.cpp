@@ -1,4 +1,5 @@
 #include "native_tooltips.h"
+#include "feature_report.h"
 #include "native_memory.h"
 #include "native_ui.h"
 #include "native_widgets.h"
@@ -12,7 +13,7 @@ namespace {
 // D2R 3.3.93787: TooltipsPanel::Draw (0x880550) draws 0x2E8-byte
 // records, then destroys their strings and clears the count every frame.
 // The primary record is always index zero; comparisons and button glyphs
-// follow it. See docs/native-tooltips.md for live stash verification.
+// follow it. See docs/native-tooltips.md for live stash verification, widget_layout.h for the code.
 constexpr uintptr_t DrawTooltipRva = 0x8DA7E0;
 constexpr uint8_t DrawTooltipBytes[] = {
 	0x40, 0x56, 0x48, 0x81, 0xEC, 0x10, 0x01, 0x00, 0x00,
@@ -27,6 +28,7 @@ Snapshot g_latest;
 uint64_t g_lastCopy = 0;
 std::atomic<uint64_t> g_discardUntil{0};
 void* g_original = nullptr;
+bool g_installed = false;
 
 void DrawTooltip(uintptr_t tooltip) {
 	Capture(tooltip);
@@ -35,13 +37,20 @@ void DrawTooltip(uintptr_t tooltip) {
 }
 
 bool Initialize(const D2RL::PluginContext* context) {
-	if (!context || !NativeWidgets::SupportsTree()) return false;
+	g_installed = false;
+	if (!context || !NativeWidgets::Verified(NativeWidgets::Part::Tooltips)) return false;
 	const bool installed = context->InstallInlineHook(DrawTooltipRva, DrawTooltipBytes,
 		static_cast<uint32_t>(sizeof(DrawTooltipBytes)), reinterpret_cast<void*>(&DrawTooltip), &g_original);
 	if (installed) context->LogInfo("[tooltip] Verified native tooltip draw hook installed.");
-	else context->LogWarn("[tooltip] Native tooltip hook unavailable or build mismatch; capture disabled.");
+	else {
+		FeatureReport::Note("tooltip");
+		context->LogWarn("[tooltip] Native tooltip hook unavailable; tooltips are not read.");
+	}
+	g_installed = installed;
 	return installed;
 }
+
+bool Available() { return g_installed; }
 
 void Track(uintptr_t panel) {
 	if (g_panel.exchange(panel) != panel) {

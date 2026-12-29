@@ -216,7 +216,7 @@ hundred menus strewn at random, mended where the arrows alone fall short.
 - **Every focusable class uses the base select.** 51 widget vtables hold
   `0x876CA0` at +0xA0 and none overrides it, the inventory grid (`0x1CF3800`),
   the equipment slot and the belt among them. So the rectangle read
-  (`NativeSkillNavigation::RectAt`) accepts them all.
+  (`NativePointer::RectAt`) accepts them all.
 - **A grid cell's rectangle** (`0x2C47B0`) is one cell's. With an item in hand
   it is moved by the item's size, to where the pointer has to be for the item
   to begin on that cell. An item of several cells gets the pointer in its
@@ -247,7 +247,7 @@ questions; tests since have measured several. Copy the log before the next launc
 **At load the log has to say** `[keyboard] 73 of 73 keys registered`, and
 `Verified.` after each of `[skill-hand]`, `[skill-icons]`, `[values]`,
 `[classes]` and `[rows]`. An `Unsupported layout` line names what is switched
-off.
+off, and `[features]` sums them up; the title screen says it.
 
 | question | the log line |
 |---|---|
@@ -1213,7 +1213,7 @@ to a physical `1024x768` client area (DPI 144): all 8 rects matched the reporter
   - `src/ui_canvas.h` computes the addressable canvas bounds (`max(client, 1280x720)` only when direct
     dispatch is verified; otherwise the physical client rect) and reports whether the client is smaller
     than `1280x720`.
-  - `src/native_skill_navigation.{h,cpp}` verifies both D2R's native window mouse event queue
+  - `src/native_pointer.{h,cpp}` verifies both D2R's native window mouse event queue
     (`0x120A2F0`, 392 bytes, FNV-1a `0x3DA43F85ADF4A221ULL`) and `UpdateMousePos` (`0x14FAE0`, 161
     bytes, FNV-1a `0xC8469BCED48CB931ULL`, identical in `1.3.0-beta` and `1.3.1-beta 3.4.95041`
     dumps) independently of the cursor-adapter hook, installs an inline hook on `0x14FAE0` to preserve

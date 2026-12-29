@@ -181,6 +181,8 @@ uintptr_t FindChild(uintptr_t parent, std::string_view name) { return parent == 
 std::string ReadText(uintptr_t id) { return id == 60 ? stashGoldText : std::string{}; }
 }
 namespace D2RAccess::NativeTooltips {
+bool tooltipsRead = true;
+bool Available() { return tooltipsRead; }
 void Track(uintptr_t panel) { tracked = panel; }
 void Reset() { tracked = 0; tooltip = {}; }
 Snapshot Latest(uint64_t) { return tracked ? tooltip : Snapshot{}; }
@@ -666,6 +668,11 @@ int main() {
 	pendingPush = InputDirection::StickPush::Up;
 	Check(Tick() && speech == std::vector<std::string>{"Shows a clock on the HUD."},
 		"an options row explains itself when asked, not on arrival");
+	NativeTooltips::tooltipsRead = false;
+	ClearSpeech(); InteractionReader::OfferDetail("GameplayOptionsPanel/AutoGold", {});
+	pendingPush = InputDirection::StickPush::Up;
+	Check(Tick() && speech == std::vector<std::string>{Strings::Current().unavailable}, "with tooltips switched off a detail is unavailable, not absent");
+	NativeTooltips::tooltipsRead = true;
 	ClearSpeech(); InteractionReader::OfferDetail("GameplayOptionsPanel/AutoGold", {});
 	pendingPush = InputDirection::StickPush::Up;
 	Check(Tick() && speech == std::vector<std::string>{Strings::Current().detailNone},

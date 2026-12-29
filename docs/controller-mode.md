@@ -26,7 +26,7 @@ Why it was withdrawn, and what the second attempt must do instead:
 | Failure (live) | Cause | Second attempt |
 | --- | --- | --- |
 | A real controller stopped working at startup | D2R uses one pad and picked the synthetic one, even idle on another slot | Inject only while no physical pad is connected (asked of the trampoline, which never sees our pad); stop the moment one appears |
-| Typing a character name failed | Keys were read with `GetAsyncKeyState` and the arrows were consumed as D-pad | Pass every key through while text is edited (`NativeSkillNavigation::TextEditing`, focused `TextInput`), as `keyboard_menu.cpp` already does |
+| Typing a character name failed | Keys were read with `GetAsyncKeyState` and the arrows were consumed as D-pad | Pass every key through while text is edited (`NativePointer::TextEditing`, focused `TextInput`), as `keyboard_menu.cpp` already does |
 | Movement never reached the game (OPEN) | Unknown: the `[pad] frame` log (`28e07db`) came the day before removal | First live check: the `[pad] frame` line and the per-slot poll census |
 | The key scheme | Rejected by the user | New scheme, to be chosen with the user |
 

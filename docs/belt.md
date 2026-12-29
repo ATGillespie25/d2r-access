@@ -55,8 +55,8 @@ title screen. All addresses below are RVAs, image base `0x140000000`.
 ## Validation
 
 The 2026-09-23 build passed all 67 CTest suites and was installed with its DLL
-hash verified. Game startup completed with NVDA; the automatic-potion guards
-initialize on first use, so startup alone does not validate that native call.
+hash verified. Game startup completed with NVDA. The automatic-potion checks run at
+startup; the call itself is made only with a controller and an empty belt cell.
 
 Native UI tests check explicit reserve reads (`NativeUi::BeltItemAt`), invalid
 indices, failure as unknown and unchanged native selection. Interaction tests

@@ -18,8 +18,9 @@ namespace {
 using NativeMemory::Peek;
 using UiText::Kind;
 using UiText::Surface;
-// All offsets are from the verified live D2R 3.3.93787 functions, not SDK handles.
+// The functions these offsets are read from are checked by NativeWidgets (widget_layout.h).
 // Full evidence and call sites: docs/native-ui.md.
+using NativeWidgets::Part, NativeWidgets::Verified;
 constexpr size_t ParentOffset = 0x30;
 constexpr size_t EnabledOffset = 0x50;
 constexpr size_t VisibleOffset = 0x51;
@@ -57,6 +58,11 @@ std::unordered_map<uintptr_t, Type> g_types;
 // Read from the tooltip draw as well as from the UI update.
 std::atomic<uintptr_t> g_cursorPanel{0}, g_cursorWidget{0};
 std::atomic<uint64_t> g_cursorSelection{UINT64_MAX};
+
+// The text of a box embedded in another widget, such as a button's caption.
+std::string EmbeddedText(uintptr_t widget, size_t offset, Part part) {
+	return Verified(part) ? NativeWidgets::ReadText(widget + offset) : std::string{};
+}
 
 uintptr_t CallType(uintptr_t function, uintptr_t widget) noexcept {
 	__try {
@@ -177,19 +183,19 @@ void Walk(uintptr_t widget, int parent, size_t depth, UiText::Snapshot& snapshot
 	if (type.name == "ToggleButtonWidget") node.toggled = ToggleState(widget);
 	if (type.kind == Kind::Text) node.text = NativeWidgets::ReadText(widget);
 	else if (type.kind == Kind::TextInput) node.text = InputText(widget);
-	else if (type.kind == Kind::LinkedText) node.text = NativeWidgets::ReadText(widget + LinkedTextOffset);
+	else if (type.kind == Kind::LinkedText) node.text = EmbeddedText(widget, LinkedTextOffset, Part::Links);
 	else if (type.name == "DropdownListWidget") {
-		node.text = NativeWidgets::ReadText(widget + ButtonTextOffset);
+		node.text = EmbeddedText(widget, ButtonTextOffset, Part::Captions);
 		node.hint = NativeWidgets::ReadText(widget);
 	}
 	else if (type.kind == Kind::Button || type.kind == Kind::Toggle || type.kind == Kind::StatButton) {
-		node.text = NativeWidgets::ReadText(widget + ButtonTextOffset);
+		node.text = EmbeddedText(widget, ButtonTextOffset, Part::Captions);
 		// A button's +0x88 string is FocusableWidget::tooltipString, not its
 		// embedded caption. Icon buttons such as gold_button have only this text.
 		const auto hint = NativeWidgets::ReadText(widget);
 		if (node.text.empty()) node.text = hint;
 		else if (!hint.empty() && UiText::Clean(hint) != UiText::Clean(node.text)) node.text += ". " + hint;
-		if (node.text.empty()) (void)NativeMemory::ReadEngineString(widget + ButtonLegendOffset, node.text);
+		if (node.text.empty() && Verified(Part::Legends)) (void)NativeMemory::ReadEngineString(widget + ButtonLegendOffset, node.text);
 	}
 	else if (type.kind == Kind::QuestButton) {
 		// A quest button is an icon with no caption, so the reader would land on a
@@ -262,12 +268,12 @@ uintptr_t Parent(uintptr_t widget) {
 std::string ButtonCaption(uintptr_t widget) {
 	const auto kind = Classify(widget).kind;
 	if (kind != Kind::Button && kind != Kind::Toggle && kind != Kind::StatButton) return {};
-	return NativeWidgets::ReadText(widget + ButtonTextOffset);
+	return EmbeddedText(widget, ButtonTextOffset, Part::Captions);
 }
 
 std::string DropdownText(uintptr_t widget) {
 	if (!NativeWidgets::SupportsTree() || !widget || Classify(widget).name != "DropdownListWidget") return {};
-	return NativeWidgets::ReadText(widget + ButtonTextOffset);
+	return EmbeddedText(widget, ButtonTextOffset, Part::Captions);
 }
 
 std::string InputText(uintptr_t widget) {
@@ -288,7 +294,7 @@ std::string InputText(uintptr_t widget) {
 
 std::optional<Rect> LocalRect(uintptr_t widget) {
 	Rect result;
-	if (!NativeWidgets::SupportsTree() || !widget || !Peek(widget + RectOffset, result)
+	if (!Verified(Part::Rects) || !widget || !Peek(widget + RectOffset, result)
 		|| result.width < 0 || result.height < 0) return std::nullopt;
 	return result;
 }
@@ -316,7 +322,7 @@ Focus CurrentFocus() {
 }
 
 Focus GameFocus() {
-	if (!NativeWidgets::SupportsTree()) return {};
+	if (!Verified(Part::Focus)) return {};
 	uintptr_t manager = 0;
 	Focus result;
 	const uintptr_t panels = NativeWidgets::PanelManager();
@@ -339,12 +345,16 @@ bool DrawsNothing(uintptr_t panel) {
 uint64_t FocusSelection(uintptr_t widget) {
 	if (widget && widget == g_cursorWidget.load()) return g_cursorSelection.load();
 	uint64_t result = UINT64_MAX;
-	if (NativeWidgets::SupportsTree() && widget) (void)Peek(widget + SelectionOffset, result);
+	if (Verified(Part::Grids) && widget) (void)Peek(widget + SelectionOffset, result);
 	return result;
 }
 
+namespace {
+bool IsTabs(uintptr_t widget) { return Verified(Part::Tabs) && Visible(widget) && Classify(widget).kind == Kind::Tabs; }
+}
+
 std::string SelectedTabText(uintptr_t widget) {
-	if (!Visible(widget) || Classify(widget).kind != Kind::Tabs) return {};
+	if (!IsTabs(widget)) return {};
 	int32_t selected = -1;
 	if (!Peek(widget + SelectedTabOffset, selected) || selected < 0 || selected >= 8) return {};
 	return NativeWidgets::ReadText(NativeWidgets::FindChild(widget, "Text" + std::to_string(selected)));
@@ -352,13 +362,13 @@ std::string SelectedTabText(uintptr_t widget) {
 
 int SelectedTab(uintptr_t widget) {
 	int32_t selected = -1;
-	if (!Visible(widget) || Classify(widget).kind != Kind::Tabs
+	if (!IsTabs(widget)
 		|| !Peek(widget + SelectedTabOffset, selected) || selected < 0 || selected >= 8) return -1;
 	return selected;
 }
 
 int TabCount(uintptr_t widget) {
-	if (!Visible(widget) || Classify(widget).kind != Kind::Tabs) return 0;
+	if (!IsTabs(widget)) return 0;
 	int count = 0;
 	// A bar names its tabs Text0 onward; one it does not show has no caption.
 	while (count < 8 && !NativeWidgets::ReadText(NativeWidgets::FindChild(widget, "Text" + std::to_string(count))).empty()) ++count;
@@ -373,7 +383,7 @@ int TabCount(uintptr_t widget) {
 }
 
 int AdjacentTab(uintptr_t widget, int delta) {
-	if ((delta != -1 && delta != 1) || !Visible(widget) || Classify(widget).kind != Kind::Tabs) return -1;
+	if ((delta != -1 && delta != 1) || !IsTabs(widget)) return -1;
 	int32_t count = 0;
 	std::array<uint8_t, MaxTabs> enabled{};
 	if (!Peek(widget + TabCountOffset, count) || count < 1 || count > MaxTabs
@@ -403,7 +413,7 @@ std::string TabLabel(uintptr_t widget) {
 }
 
 std::string FocusedTabText(uintptr_t widget) {
-	if (!Visible(widget) || Classify(widget).kind != Kind::Tabs) return {};
+	if (!IsTabs(widget)) return {};
 	const auto x = static_cast<int32_t>(FocusSelection(widget));
 	if (x < 0 || x >= 8) return {};
 	return NativeWidgets::ReadText(NativeWidgets::FindChild(widget, "Text" + std::to_string(x)));
@@ -411,7 +421,7 @@ std::string FocusedTabText(uintptr_t widget) {
 
 Cell GridCell(uintptr_t widget) {
 	Cell cell;
-	if (Classify(widget).kind != Kind::InventoryGrid) return cell;
+	if (!Verified(Part::Grids) || Classify(widget).kind != Kind::InventoryGrid) return cell;
 	struct { int32_t width, height; } dimensions{};
 	const uint64_t selection = FocusSelection(widget);
 	const auto x = static_cast<int32_t>(selection), y = static_cast<int32_t>(selection >> 32);
@@ -423,7 +433,7 @@ Cell GridCell(uintptr_t widget) {
 
 int EquipmentLocation(uintptr_t widget) {
 	int32_t location = 0;
-	if (Classify(widget).kind != Kind::InventorySlot || !Visible(widget)
+	if (!Verified(Part::Slots) || Classify(widget).kind != Kind::InventorySlot || !Visible(widget)
 		|| !Peek(widget + EquipmentLocationOffset, location)) return 0;
 	return location; // caller maps only the verified body locations
 }
@@ -445,7 +455,7 @@ uintptr_t GridItem(uintptr_t widget) {
 
 Cell GridSize(uintptr_t widget) {
 	struct { int32_t width, height; } dimensions{};
-	if (Classify(widget).kind != Kind::InventoryGrid || !Peek(widget + GridDimensionsOffset, dimensions)
+	if (!Verified(Part::Grids) || Classify(widget).kind != Kind::InventoryGrid || !Peek(widget + GridDimensionsOffset, dimensions)
 		|| dimensions.width < 1 || dimensions.height < 1 || dimensions.width > 64 || dimensions.height > 64) return {};
 	return {dimensions.width, dimensions.height};
 }
@@ -462,13 +472,13 @@ GridSlot GridItemAt(uintptr_t widget, Cell cell) {
 }
 
 StashSlotCount StashSlotStackCount(uintptr_t widget) {
-	if (!widget || !Visible(widget) || Classify(widget).name != "AdvancedStashSlotWidget") return {};
+	if (!Verified(Part::Slots) || !widget || !Visible(widget) || Classify(widget).name != "AdvancedStashSlotWidget") return {};
 	const uintptr_t count = widget + StashCountTextOffset;
 	return {NativeWidgets::ReadText(count), Visible(count), true}; // update 0x2CF990 hides it at zero
 }
 
 uintptr_t EquipmentItem(uintptr_t widget) {
-	if (Classify(widget).kind != Kind::InventorySlot || !Visible(widget)) return 0;
+	if (!Verified(Part::Slots) || Classify(widget).kind != Kind::InventorySlot || !Visible(widget)) return 0;
 	uintptr_t vtable = 0, getter = 0, item = 0;
 	if (!Peek(widget, vtable) || !Peek(vtable + ItemAtCellSlot, getter)
 		|| !NativeMemory::Executable(getter) || !CallItemPointer(getter, widget, {}, item)) return 0;
@@ -476,7 +486,7 @@ uintptr_t EquipmentItem(uintptr_t widget) {
 }
 
 ItemPresence EquipmentItemPresence(uintptr_t widget) {
-	if (Classify(widget).kind != Kind::InventorySlot || !Visible(widget)) return ItemPresence::Unknown;
+	if (!Verified(Part::Slots) || Classify(widget).kind != Kind::InventorySlot || !Visible(widget)) return ItemPresence::Unknown;
 	uintptr_t vtable = 0, getter = 0;
 	if (!Peek(widget, vtable) || !Peek(vtable + ItemAtCellSlot, getter)
 		|| !NativeMemory::Executable(getter)) return ItemPresence::Unknown;
@@ -489,7 +499,7 @@ ItemPresence EquipmentItemPresence(uintptr_t widget) {
 namespace {
 BeltSlot QueryBelt(uintptr_t widget, Cell cell) {
 	BeltSlot result;
-	if (cell.x < 0 || cell.x >= BeltSlots || !NativeWidgets::SupportsTree() || !Visible(widget)
+	if (cell.x < 0 || cell.x >= BeltSlots || !Verified(Part::Slots) || !Visible(widget)
 		|| Classify(widget).name != "BeltWidget") return result;
 	uintptr_t vtable = 0, getter = 0;
 	if (!Peek(widget, vtable) || !vtable || !Peek(vtable + ItemAtCellSlot, getter)
@@ -533,7 +543,7 @@ uintptr_t ListContainer(uintptr_t list) {
 	// name is the check that `list` really has one.
 	constexpr size_t ListContainerOffset = 0xD8;
 	uintptr_t container = 0;
-	if (!NativeWidgets::SupportsTree() || !list || !Peek(list + ListContainerOffset, container) || !container
+	if (!Verified(Part::Rows) || !list || !Peek(list + ListContainerOffset, container) || !container
 		|| NativeWidgets::ReadName(container) != "Container") return 0;
 	return container;
 }

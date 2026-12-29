@@ -63,6 +63,9 @@ enum class Unplayed : uint8_t {
 	InMenu,  // it would act on the world, and means nothing in the menu that is up: only logged
 };
 Unplayed OutOfPlay(const Row& row, const Context& context);
+// Whether a key of the menus that went down there has nobody to answer it while those keys are switched off.
+// `reading`: menus can still be read, so the keys that stand for the pad's right stick have an answer.
+bool MenuKeyUnanswered(const Row& row, const Context& context, bool reading);
 
 enum class HoldChange : uint8_t { None, Track, Begin, Once, End };
 

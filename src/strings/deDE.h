@@ -290,6 +290,8 @@ inline constexpr Table deDE {
 	.glossarySound = "Klang: %s",
 	.faultMemory = "Mod: Speicher knapp, gestoppt",
 	.faultAction = "Mod: Aktion fehlgeschlagen, gestoppt",
+	.featuresOff = "Mod: aus, %s",
+	.featureGroups = {"Gehen", "Kämpfen", "Scanner", "Menüs mit der Tastatur", "Vorlesen in Menüs", "Klänge", "einige Einzelheiten"},
 	.doorway = "Durchgang",
 	.secretDraft = "Du spürst einen kühlen Luftzug.",
 	.secretDraftsOn = "Luftzug geheimer Türen an",

@@ -32,12 +32,13 @@
 #include "native_skill_hand.h"
 #include "native_skill_hotkeys.h"
 #include "native_skill_icons.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_sort.h"
 #include "native_stash_pages.h"
 #include "native_swap.h"
 #include "native_value_controls.h"
 #include "native_weapon_set.h"
+#include "native_widgets.h"
 #include "order_turn.h"
 #include "pad_watch.h"
 #include "panel_state.h"
@@ -214,7 +215,7 @@ KeyBindings::Context Now() {
 	return {.cinematic = PanelState::MoviePlaying(), .playing = g_playing.load(), .loading = g_loading.load(), .typing = TypingGuard::Active(),
 		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList(), .skillList = g_skillList.load(),
 		.settings = SettingsMenu::IsOpen(),
-		.editing = NativeSkillNavigation::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
+		.editing = NativePointer::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
 }
 
 void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {
@@ -288,6 +289,11 @@ void WatchKeys(const Lifecycle& state, uint64_t now) {
 		if ((!state.ready && !context.loading) || !MenuKeys::Foreground()) continue;
 		auto where = context;
 		where.loading = context.loading || (!context.menu && (!state.level || RadarUi::Inspect(true) == RadarUi::State::Unavailable));
+		if (KeyboardMenu::Off() && KeyBindings::MenuKeyUnanswered(*press.row, context, NativeWidgets::SupportsTree())) {
+			AsyncLog::InfoF(g_context, "[keys] %s went down in a menu, and the keyboard's menus are off", press.row->key.id);
+			ScreenReader::Speak(Strings::Current().unavailable, true);
+			continue;
+		}
 		const auto unplayed = KeyBindings::OutOfPlay(*press.row, where);
 		if (unplayed == KeyBindings::Unplayed::Nothing) continue;
 		const bool loading = unplayed == KeyBindings::Unplayed::Loading;

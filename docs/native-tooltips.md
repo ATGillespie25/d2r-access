@@ -23,7 +23,7 @@ That draw function walks a contiguous vector:
 
 Every frame destroys both strings and clears the count after rendering. A UI
 poll can miss the entire lifetime. `native_tooltips.cpp` hooks the single-record
-renderer after verifying its first 16 bytes. The verified panel-draw wrapper
+renderer after `LayoutCheck` has verified it and `0x880550` whole. The verified panel-draw wrapper
 collects the records actually rendered and publishes them together when drawing
 finishes. It does not change the strings or the game's comparison selection.
 
@@ -202,7 +202,7 @@ Verified in `re/D2R.rebuilt.exe` and the installed loader's cached `D2R.text.bin
 | `0x88069C`, `0x8806A3` | Read that member and multiply milliseconds by 1,000,000 |
 | `0x8806B2`, `0x880B90` | Compare elapsed time since `+0xA48` against the delay |
 | `0x880BC7` | Call the existing record renderer after the delay check |
-| `0x880550..0x880CE6` | Complete draw function, 1943 bytes; `LayoutCheck::Hash` = `B3C9FE1D88CB4C5C` in both images |
+| `0x880550..0x880CE6` | Complete draw function, 1943 bytes; `LayoutCheck::Hash` = `B3C9FE1D88CB4C5C` in both images; 3.4.95041 changed it, see `src/widget_layout.h` |
 
 The new hook requires that whole-function fingerprint before changing the field.
 If verification or installation fails, the original capture hook remains usable

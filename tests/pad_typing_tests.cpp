@@ -1,7 +1,7 @@
 #include "pad_typing.h"
 #include "async_log.h"
 #include "input_direction.h"
-#include "native_skill_navigation.h"
+#include "native_pointer.h"
 #include "native_widgets.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -37,7 +37,7 @@ bool TakeFacePress(FaceButton button) {
 StickPush PeekRightStickPush() { return push; }
 StickPush TakeRightStickPush(const char*) { return std::exchange(push, StickPush::None); }
 }
-namespace D2RAccess::NativeSkillNavigation { const char* BeginEdit(uintptr_t) { return nullptr; } }
+namespace D2RAccess::NativePointer { const char* BeginEdit(uintptr_t) { return nullptr; } }
 namespace D2RAccess::NativeWidgets { std::string ReadName(uintptr_t) { return "HostGameNameInput"; } }
 namespace D2RAccess::NativeUi { Type Classify(uintptr_t) { return {"", UiText::Kind::TextInput, UiText::Surface::Other}; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { spoken.emplace_back(text); } }
