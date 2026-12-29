@@ -9,10 +9,13 @@ int main() {
 	for (const auto panel : {"MainMenuPanel", "CharacterSelectPanel", "NpcDialogPanel", "DropdownListContents", ""})
 		Check(!Is(panel), std::string(panel) + " is not");
 
-	Check(Question("ConfirmationModal") && !Question("CharacterDifficultyModal"), "a question opens itself; a window with a title is named by it");
+	Check(!Lands(LandMs - 1, true, true) && Lands(LandMs, true, true) && !Lands(LandMs, true, false), "the cursor lands on a question's answer once the question was said");
+	Check(Lands(LandMs, false, false) && Lands(LandAnywayMs, true, false), "on a dialog with a title at once, and on one nobody read in the end");
 
 	Check(Ours({.moved = true, .button = true}), "on a button the arrows went to, Enter is that button");
-	Check(!Ours({.button = true}), "with nothing touched it is the game's, which begins the game from the main menu");
+	Check(!Ours({.button = true}), "in a game, with nothing touched it is the game's");
+	Check(Ours({.button = true, .frontEnd = true}), "on the main menu it begins with the character just named, touched or not (2026-12-29)");
+	Check(!Ours({.frontEnd = true}) && !Ours({.box = true, .button = true, .frontEnd = true}), "but with the cursor nowhere, on a text or in a box it is the game's there too");
 	Check(!Ours({.moved = true}), "and on a plain text too");
 	Check(!Ours({.moved = true, .button = true, .items = true}), "in the inventory, the stash or a trade nothing changes");
 	Check(!Ours({.box = true, .moved = true, .button = true}) && !Ours({.dialog = true, .box = true}), "a box being typed in has it first, in a dialog too");
@@ -29,7 +32,7 @@ int main() {
 	Check(keeper.Feed(false, true, true).keep, "held on after the dialog has shut, it does nothing to the menu under it");
 	Check(keeper.Feed(false, false, false).keep, "its coming up is kept too");
 	verdict = keeper.Feed(false, true, false);
-	Check(!verdict.keep && !verdict.pressed, "with no dialog Enter is the game's");
+	Check(!verdict.keep && !verdict.pressed && verdict.left, "with no dialog Enter is the game's, and noted");
 	verdict = keeper.Feed(true, true, true);
 	Check(verdict.keep && !verdict.pressed, "a key held as a dialog opens answers nothing, and does not reach it");
 	Check(!keeper.Feed(true, false, false).keep, "but the game hears it come up, as it heard it go down");

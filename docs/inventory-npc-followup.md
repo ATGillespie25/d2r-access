@@ -201,7 +201,7 @@ against the grid's edge (`grid_edge.*` detector, `grid_edge_service.*`).
 
 - Gold that leaves the backpack while the expansion stash is open says "N gold to the
   personal/shared stash" (`InventoryArrivalService`, the tab from `InteractionReader::OpenStashTab`). It
-  leads (`ScreenReader::Lead`, 2 s), so the gold row's re-read of what is left, spoken as the focus
+  leads (`ScreenReader::Lead`), so the gold row's re-read of what is left, spoken as the focus
   returns to it, queues behind instead of cutting it off. Log: `[items] gold deposited A -> B tab=`.
   No such sentence existed before: the nearest was "N gold in personal stash" on the stash's gold button.
 - The crossing knock (`grid_edge_service`) counts a focused equipment slot as part of the backpack's

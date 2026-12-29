@@ -690,8 +690,8 @@ first look, says the terrain is unavailable.
 ## Found on the way
 
 - `TabHighlight::Tick` built an empty focus where it meant `NativeUi::CurrentFocus()`, so it never
-  ran. Fixed 2026-12-29. It speaks only out of a game, and leaves out a tab the cursor has just named
-  (`SaidOnce`). Not tried live.
+  ran. Fixed 2026-12-29. It speaks only out of a game, and leaves out the tab the cursor has named
+  (`PlaceSpeech::Book::HeadingIs`). Not tried live.
 - A compare key was lost about two times in three: a posted left-stick push
   was dropped by the next poll, 11 ms later, and its reader looks every 33 ms.
   A posted push is now kept for 150 ms.
@@ -900,7 +900,7 @@ matches and the native fallback reads them. It said `FloorItemDisplayLimitSlider
   `NativeValueControls::Shown` into the focused node before `Describe`, which carries it as the value.
 - Said as the catalog's sliders are: caption, "slider", number; a step says the new number alone.
 - By keyboard the cursor and the fallback's 100 ms poll both noticed a step, and now and then the
-  number was said twice: the cursor's saying swallows the echo (`EchoMs`).
+  number was said twice: whoever sees it first says it (`PlaceSpeech::Book::Value`).
 - Seen after: `Additional shared tabs, deslizador, 0`, then `1`, `0`; eight steps on the item limit,
   each number once. Not run: a pad; the legacy graphics option sliders, which take the same path
   (unit test only).
@@ -1158,7 +1158,7 @@ The user, after two deaths in the Barracks: potions were put on the belt, and 1 
 - **Now:** a grid can be entered at its bottom row whichever way the step came
   (`MenuCursor::Target::fromBottom`), and the belt is. The rows above are a step up, and up from the
   top one leaves the belt.
-- A potion put above an empty bottom cell is warned of, held for `BeltWarningHoldMs` so that name
+- A potion put above an empty bottom cell is warned of, held for `ScreenReader::LeadHoldMs` so that name
   queues behind it. The pad hears it as well: its D-pad drinks from the same row.
 - While the keyboard has the menu a cell names its key, not the D-pad's button ([belt](belt.md)).
 
@@ -1245,6 +1245,13 @@ to a physical `1024x768` client area (DPI 144): all 8 rects matched the reporter
   - Saves were never touched; `Settings.json` was restored and verified unchanged (SHA-256
     `81710EB8FB3951FC7BD9C8B186F3960306B0F083FB540A195BF6E64F99BC40B9`).
 
+## The main menu arrives in parts
+
+The links (`MainMenuLinks`) can be up before the character list: 50 ms at some starts, 1.25 s after every game, while
+`MainMenuLoadingPanel` is open (MEASURED 2026-12-29). The cursor used to land on Learn More in that time and say it.
+Now it waits for the list, or for the screen that makes a character, up to 3 s (`src/menu_arrival.h`). An arrow ends the
+wait: the cursor lands on what there is and stays on that control when the list comes, also when its panel is built again.
+
 ## Enter answers with the button the cursor is on
 
 2026-12-27, from play: main menu, Escape, Right to NO, Enter, and the game closed. The log has no click of ours and
@@ -1264,10 +1271,13 @@ purchase, of hiring and of trading are asked there.
 - A box being typed in has Enter first: it leaves the box. With a pad in use Enter is the game's.
 - With the mod's settings list open over the menu Enter is the list's before all of these: it does what Space does there. Until 2026-12-29 it went to the
   game, which could begin a game under the list.
-- In any other menu it is the cursor's too, on a button, tab, checkbox, option, class or row of a list (`Ours`), but only once a key has
-  brought the cursor there or turned a tab (`MenuCursorService::Moved`). With nothing touched, on plain text, and in a menu with places for
-  items, it is the game's: Enter on the main menu still begins the game for someone who has only just come there. A menu a dialog covered
-  gets back what it had.
+- Before a game it is the cursor's on every button, tab, checkbox, option, class or row of a list (`Ours`), a key having brought it there or
+  not. Until 2026-12-29 a cursor nobody had moved left it to the game, which began the game in one start and did nothing in another
+  (17:05:45, "trialpal, Level 2 Paladin" and then silence). INFERRED: the pointer had been on Learn More first.
+- In a game's menus it is the cursor's on the same things, but only once a key has brought the cursor there or turned a tab
+  (`MenuCursorService::Moved`): the game may open its chat, and a skill just come to must not cost a point.
+- With the cursor on plain text or nowhere, and in a menu with places for items, it is the game's. The log says so:
+  `[menu-keys] Enter left to the game`. A menu a dialog covered gets back what it had.
 
 Log: `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`, then `[cursor] left click on Dismiss`.
 Not run live.

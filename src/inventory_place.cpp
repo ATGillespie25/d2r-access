@@ -37,7 +37,6 @@ constexpr std::string_view NpcDialogPanel = "NpcDialogPanel";
 struct KnownSlot { std::string name; int location = 0; bool reported = false; };
 std::vector<KnownSlot> g_slotLocations;
 
-constexpr uint64_t StashOpenHoldMs = 1200;
 // The focus lands about 500 ms after the panel shows; until then the stash panel is
 // focused with no widget, which is no readout (a tester, 2026-10-17: nothing said).
 constexpr uint64_t StashFocusWaitMs = 1000;
@@ -285,7 +284,7 @@ void TickStash(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus
 			Append(text, UiText::Clean(NativeUi::SelectedTabText(bar)));
 		Append(text, page);
 		D2RAccess::AsyncLog::InfoF(context, "[stash] opened -> \"%s\"", text.c_str());
-		ScreenReader::Lead(text, now + StashOpenHoldMs);
+		ScreenReader::Lead(text, now + ScreenReader::LeadHoldMs);
 		return;
 	}
 	if (page == g_sharedPage) return;

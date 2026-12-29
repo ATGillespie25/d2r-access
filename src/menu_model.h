@@ -72,7 +72,7 @@ bool OnScreen(const NativeUi::Rect& rect);
 uint64_t Pack(GridJump::Cell cell);
 uint64_t Selection(const Entry& entry, GridJump::Cell cell, int rows);
 std::optional<NativeUi::Rect> PointerRect(const Entry& entry, const MenuCursor::Place& place, bool holding);
-std::string TabText(uintptr_t bar, int tab);
+std::string TabText(const Entry& bar, int tab);
 std::string Name(const Entry& entry, const MenuCursor::Place& place);
 
 // Diagnostics: what reading the menu again costs, by part (the user,

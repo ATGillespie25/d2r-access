@@ -94,7 +94,8 @@ connected); they stay listed for keyboard play.
    layout also reruns `MenuCursor::Mend`, superlinear in the cell count.
    Each key logs `[cursor] read the menu again for a key in X ms`.
 2. Item speech waits for the game's tooltip: `Land` discards tooltips for
-   `SettleMs` (90 ms), and the fallback name comes at `SilenceMs` (450 ms).
+   `SettleMs` (90 ms), and the cursor names a place no reader has named by
+   `SilenceMs` (450 ms).
    Empty cells speak at once.
 3. Periodic inventory walks: arrivals (100 ms, while the inventory is open),
    weapon swap (100 ms), vitals (1 s); `HandNotice` walks every container

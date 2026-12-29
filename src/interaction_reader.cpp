@@ -28,18 +28,16 @@
 #include "native_widgets.h"
 #include "on_demand_reader.h"
 #include "panel_state.h"
+#include "place_here.h"
 #include "party_reader.h"
 #include "phrase.h"
-#include "progress_service.h"
 #include "progression_text.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
-#include "skill_assign_service.h"
 #include "skill_branch_reader.h"
 #include "speech_priority.h"
 #include "speech_strings.h"
 #include "tab_reader.h"
-#include "tab_title.h"
 #include "tooltip_delay.h"
 #include "tooltip_match.h"
 #include "ui_text.h"
@@ -78,7 +76,6 @@ std::string g_help, g_spokenHelp, g_helpContext;
 // to say here" from "nothing said about here yet".
 std::string g_describedFocus;
 std::string g_skillHeadline, g_skillMismatch;
-TabTitle::Tracker g_tabTitle;
 // The panel the last readout was about, to tell a tab change that moved focus
 // to another panel from one that left it where it was.
 uintptr_t g_readPanel = 0;
@@ -87,6 +84,16 @@ std::string g_tabBarLogged;
 std::atomic<bool> g_itemCells{true};      // see ItemCells
 // The belt slot last logged, so [belt] is written once per move, not per poll.
 int g_beltSlot = -2;
+}
+
+// A tab changed. The menu switcher's is the panel the window announcer has just named. MEASURED 2026-09-21: "Character"
+// was said twice, the second time with interrupt, which cut off what was queued behind the first.
+PlaceSpeech::Line TabNews(const D2RL::PluginContext* context, std::string_view tab, uint64_t now) {
+	if (tab.empty()) return {};
+	auto news = PlaceSpeech::Shared().TabNews(tab);
+	PlaceSpeech::Shared().Under(std::string(tab), now);
+	if (!news.interrupt) AsyncLog::InfoF(context, "[tabs] %s is named already, still to say \"%s\"", std::string(tab).c_str(), news.text.c_str());
+	return news;
 }
 
 std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality) { return ItemHandReader::ItemName(id, classId, quality); }
@@ -108,7 +115,7 @@ void TickFrontEnd(const D2RL::PluginContext* context) {
 }
 
 bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focus, bool conversation, std::string_view tabChange) {
-	SkillBranchReader::Tick(context, now, g_tabTitle);
+	SkillBranchReader::Tick(context, now);
 	InventoryPlace::TickStash(context, now, focus);
 	WaypointReader::LogWaypointRow(context, focus);
 	// The Advanced Stats list has nothing the controller can focus, and a menu
@@ -126,7 +133,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	if (conversation) {
 		if (!hire) Reset();
 		// A vendor's LT/RT before the cursor reaches a grid: the trade menu behind still reads (a tester, 2026-10-18).
-		if (!tabChange.empty() && !PanelState::TakeAnnounced(tabChange)) ScreenReader::Speak(std::string(tabChange), true);
+		if (const auto news = TabNews(context, tabChange, now); !news.text.empty()) ScreenReader::Speak(news.text, news.interrupt);
 		return false;
 	}
 	if (hire) return true;
@@ -401,15 +408,9 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		// player's inventory -- is taken as the baseline and not read again.
 		if (readout.Empty() || focus.panel != g_readPanel) g_reader.Reset();
 		else (void)g_reader.Update(readout, now, 0);
-		// The menu switcher's tab is the panel the window announcer has just
-		// named. MEASURED 2026-09-21: "Character" was said twice, the second
-		// time with interrupt, which cut off what was queued behind the first.
-		g_tabTitle.Said(UiText::Clean(tabChange), now);
-		const bool named = PanelState::TakeAnnounced(tabChange);
-		if (named) D2RAccess::AsyncLog::InfoF(context, "[tabs] %s already named by the window, not repeated", std::string(tabChange).c_str());
-		std::string text(named ? std::string_view{} : tabChange);
-		Append(text, cursorNotice);
-		if (!text.empty()) ScreenReader::Speak(text, !named);
+		auto news = TabNews(context, tabChange, now);
+		Append(news.text, cursorNotice);
+		if (!news.text.empty()) ScreenReader::Speak(news.text, news.interrupt);
 		return true;
 	}
 	// An occupied grid cell or equipment slot waits for the game's tooltip to
@@ -439,6 +440,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		: button || monsterLabel ? g_reader.Update(readout, now, 0)
 		: inventory ? g_reader.Update(readout, now, renderedDescription || type.kind == UiText::Kind::InventorySlot ? 0 : InventorySettleMs)
 		: g_reader.Update(readout, now);
+	const auto here = PlaceSpeech::PlaceOf(focus);
 	if (type.kind == UiText::Kind::StatButton && !progression.readout.Empty()) {
 		std::string changed;
 		if (g_stat.widget == focus.widget) {
@@ -455,7 +457,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		g_stat = {focus.widget, progression.value, progression.points};
 	}
 	if (progression.skill && announcement.sameFocus && !announcement.text.empty()
-		&& (SkillAssignService::JustSaid(now) || ProgressService::JustSaid(now))) {
+		&& PlaceSpeech::Shared().IsSpokenFor(here)) {
 		ScreenReader::Withhold(announcement.text, "readout", "already named");
 		announcement.text.clear();
 	}
@@ -484,14 +486,16 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	if (!announcement.text.empty()) {
 		SkillBranchReader::NoteTab(focus, progression, announcement.text);
 		D2RAccess::AsyncLog::InfoF(context, "[interaction] %s -> \"%s\"", readout.context.c_str(), announcement.text.c_str());
-		SkillBranchReader::Lead(context, now, focus, progression, readout.body, announcement.text, g_tabTitle);
+		SkillBranchReader::Lead(context, now, focus, progression, readout.body, announcement.text);
 		WorldLabelReader::Said(announcement.text, now);
-		const bool behindTitle = g_tabTitle.Behind(announcement.text, readout.focusKey, now);
+		const bool behindTitle = PlaceSpeech::Shared().Follows(announcement.text, here, now);
 		g_readPanel = focus.panel;
 		// A monster name is incremental combat news, never a context change; so is an
 		// inventory cell whose item left under the cursor (Y's stash notice goes first).
 		if (monsterLabel) SpeechPriority::Say(SpeechPriority::Kind::EnemyNames, announcement.text);
-		else ScreenReader::Speak(announcement.text, !behindTitle && !skillDetailFollows && !(inventory && announcement.sameFocus));
+		else if (const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Readout, here, announcement.text,
+			!behindTitle && !skillDetailFollows && !(inventory && announcement.sameFocus), announcement.focus); !line.text.empty())
+			ScreenReader::Speak(line.text, line.interrupt);
 	}
 	if (!comparisonNow.empty()) {
 		D2RAccess::AsyncLog::InfoF(context, "[compare] aloud -> \"%s\"", comparisonNow.c_str());
@@ -519,7 +523,6 @@ void Reset() {
 	g_skillHeadline.clear();
 	g_skillMismatch.clear();
 	g_helpContext.clear();
-	g_tabTitle.Reset();
 	g_readPanel = 0;
 	WorldLabelReader::Reset();
 	SkillBranchReader::Reset();

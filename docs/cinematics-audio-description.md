@@ -264,12 +264,6 @@ never says what is happening there". The model is the Witcher 3 mod
   `ScreenReader::Stop()`. A fast voice is never cut; a slow one loses a cue's tail rather than talk over
   the voices. Log `[audiodesc] cut at <clock>: dialogue starts`; the end line counts the cuts.
 - **Switch:** `audio-description` (Ctrl+S, Alerts group), on by default.
-- **Probe** (`movie_probe.cpp`, diagnostic): 0.5 s and 2.5 s into every movie it snapshots the
-  `MoviePlayer` widget (0x1000 bytes) and every object its fields point to (0x400 bytes each), logs the
-  strings that name a video file and every field that advanced like a clock; in play it also dumps
-  `ProgressionHelper`'s first 0x100 bytes. **Live 2026-11-01 (four menu videos):** no video name and
-  no clock at those depths (strings only at +0x8 name, +0x208 `Subtitle`, +0x438 `HoldToSkip`,
-  +0x4B8 the hold-to-skip text; two junk clock hits inside the text's heap block).
 
 ## What the game does (RE of the 3.3.93787 dump, 2026-11-01)
 

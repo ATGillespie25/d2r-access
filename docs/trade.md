@@ -82,7 +82,7 @@ items read in `grid_them`.
 A tester at the stash heard "Drop Gold - Deposit". One window (`DropGoldModal`) drops, deposits,
 withdraws and offers gold; its layout's title is always Drop Gold (`strDropGoldInfo`) and the game
 sets the shown one as it opens. The announcer now reads the live `Title` 120 ms after the window
-opens (`UiMessageMonitor`, `RuntimeTitlePanels`) and says that, the layout's only when it reads
+opens (`WindowAnnouncer`, `PanelReaders::Title::Runtime`) and says that, the layout's only when it reads
 empty. Log: `[modal] DropGoldModal title: "..."`. Unverified live: what said "Deposit" the
 first time is unknown, so the title may be heard twice.
 

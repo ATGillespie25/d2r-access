@@ -52,6 +52,7 @@ std::atomic<bool> g_listEscape{false}, g_shutList{false}; // the list of skills 
 EscapeKey::Keeper g_escape; // the hook's thread only
 std::atomic<bool> g_keepAnswer{false}, g_answer{false}; // Enter is the cursor's, over a dialog; Enter pressed over it
 DialogAnswer::Keeper g_enter; // the hook's thread only
+std::atomic<bool> g_leftEnter{false}; // Enter pressed and left to the game, for the log
 std::atomic<bool> g_keepListKeys{false};
 std::atomic<bool> g_keepLetters{false};
 std::atomic<bool> g_keepArrows{false};
@@ -100,6 +101,7 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 			const auto verdict = g_enter.Feed(g_keepAnswer || typing, message->message == WM_KEYDOWN, (message->lParam & (1 << 30)) != 0);
 			// Over a box the cursor never answers; the settings list opened over one does.
 			if (verdict.pressed) (g_keepAnswer ? g_answer : g_leaveBox) = true;
+			if (verdict.left) g_leftEnter = true;
 			if (verdict.keep) message->message = WM_NULL;
 		}
 		if (g_keepListKeys && (message->message == WM_KEYDOWN || message->message == WM_KEYUP) && (message->wParam == VK_SPACE
@@ -269,12 +271,13 @@ bool TakeShutList() { return g_shutList.exchange(false); }
 void KeepAnswer(bool keep) { g_keepAnswer = keep; }
 void KeepListKeys(bool keep) { g_keepListKeys = keep; }
 bool TakeAnswer() { return g_answer.exchange(false); }
+bool TakeLeftEnter() { return g_leftEnter.exchange(false); }
 
 void KeepNothing() {
 	g_noticeAction = 0;
 	g_keepListKeys = false;
 	g_listEscape = g_shutList = false;
-	g_keepAnswer = g_answer = false;
+	g_keepAnswer = g_answer = g_leftEnter = false;
 	g_typing = false;
 	g_leaveBox = false;
 	g_keepLetters = false;
@@ -291,7 +294,7 @@ void Idle() {
 void Reset() {
 	g_listEscape = g_shutList = false;
 	g_keepListKeys = false;
-	g_keepAnswer = g_answer = false;
+	g_keepAnswer = g_answer = g_leftEnter = false;
 	g_keepLetters = false;
 	g_keepArrows = false;
 	g_noticeKeys = false;

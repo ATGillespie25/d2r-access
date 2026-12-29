@@ -104,7 +104,13 @@ add_library(d2r-access SHARED
 	src/game_text_reader.cpp
 	src/input_direction.cpp
 	src/feature_report.cpp
+	src/delete_countdown.cpp
+	src/loader_notifications.cpp
 	src/modal_reader.cpp
+	src/panel_text.cpp
+	src/question_reader.cpp
+	src/title_screen.cpp
+	src/window_announcer.cpp
 	src/credits_reader.cpp
 	src/interaction_reader.cpp
 	src/on_demand_reader.cpp
@@ -117,7 +123,7 @@ add_library(d2r-access SHARED
 	src/world_label_reader.cpp
 	src/mercenary_reader.cpp
 	src/waypoint_reader.cpp
-	src/tab_title.cpp
+	src/place_speech.cpp
 	src/phrase.cpp
 	src/hire_stats.cpp
 	src/inventory_census.cpp
@@ -298,7 +304,6 @@ add_library(d2r-access SHARED
 	src/descriptions_bundle.cpp
 	src/audio_description.cpp
 	src/audio_description_script.cpp
-	src/movie_probe.cpp
 	src/sealed_text.cpp
 	src/native_buttons.cpp
 	src/native_value_controls.cpp
@@ -356,6 +361,7 @@ add_library(d2r-access SHARED
 	src/menu_links.cpp
 	src/menu_model.cpp
 	src/menu_cursor_service.cpp
+	src/cursor_voice.cpp
 	src/menu_controls.cpp
 	src/menu_actions.cpp
 	src/menu_keys.cpp
@@ -536,8 +542,6 @@ if(BUILD_TESTING)
 	add_test(NAME item-hand COMMAND item-hand-tests)
 	d2r_test(phrase-tests tests/phrase_tests.cpp src/phrase.cpp)
 	add_test(NAME phrase COMMAND phrase-tests)
-	d2r_test(tab-title-tests tests/tab_title_tests.cpp src/tab_title.cpp)
-	add_test(NAME tab-title COMMAND tab-title-tests)
 	d2r_test(popup-scroll-tests tests/popup_scroll_tests.cpp src/popup_scroll.cpp)
 	add_test(NAME popup-scroll COMMAND popup-scroll-tests)
 	d2r_test(passages-tests tests/passages_tests.cpp src/passages.cpp)
@@ -715,7 +719,7 @@ if(BUILD_TESTING)
 	d2r_test(feature-report-tests tests/feature_report_tests.cpp src/feature_report.cpp src/speech_strings.cpp)
 	target_compile_definitions(feature-report-tests PRIVATE D2R_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/src")
 	add_test(NAME feature-report COMMAND feature-report-tests)
-	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/game_session.cpp src/async_log.cpp src/game_text_reader.cpp src/covered_message.cpp src/dialogue_voice.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
+	d2r_test(game-text-reader-tests tests/game_text_reader_tests.cpp src/game_session.cpp src/async_log.cpp src/game_text_reader.cpp src/place_speech.cpp src/covered_message.cpp src/dialogue_voice.cpp src/speech_priority.cpp src/native_memory.cpp src/ui_text.cpp src/ui_notifications.cpp src/speech_strings.cpp src/descriptions.cpp src/controller_text.cpp)
 	target_link_libraries(game-text-reader-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME game-text-reader COMMAND game-text-reader-tests)
 	d2r_test(dialogue-voice-tests tests/dialogue_voice_tests.cpp src/dialogue_voice.cpp src/npc_speech.cpp src/ui_text.cpp src/speech_strings.cpp)
@@ -737,7 +741,7 @@ if(BUILD_TESTING)
 	d2r_test(hire-stats-tests tests/hire_stats_tests.cpp src/hire_stats.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(hire-stats-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME hire-stats COMMAND hire-stats-tests)
-	d2r_test(interaction-reader-tests tests/interaction_reader_tests.cpp src/async_log.cpp src/interaction_reader.cpp src/on_demand_reader.cpp src/inventory_place.cpp src/item_words.cpp src/item_tooltip_reader.cpp src/item_hand_reader.cpp src/tooltip_match.cpp src/skill_branch_reader.cpp src/world_label_reader.cpp src/mercenary_reader.cpp src/waypoint_reader.cpp src/tab_title.cpp src/phrase.cpp src/speech_priority.cpp src/cube_state.cpp src/monster_names.cpp src/item_hand.cpp src/click_words.cpp src/equip_attempt.cpp src/ground_item_text.cpp src/panel_state.cpp src/control_hints.cpp src/progression_text.cpp src/tooltip_text.cpp src/ui_text.cpp src/speech_strings.cpp src/belt_reader.cpp src/controller_text.cpp src/stash_count.cpp)
+	d2r_test(interaction-reader-tests tests/interaction_reader_tests.cpp src/async_log.cpp src/interaction_reader.cpp src/on_demand_reader.cpp src/inventory_place.cpp src/item_words.cpp src/item_tooltip_reader.cpp src/item_hand_reader.cpp src/tooltip_match.cpp src/skill_branch_reader.cpp src/world_label_reader.cpp src/mercenary_reader.cpp src/waypoint_reader.cpp src/place_speech.cpp src/phrase.cpp src/speech_priority.cpp src/cube_state.cpp src/monster_names.cpp src/item_hand.cpp src/click_words.cpp src/equip_attempt.cpp src/ground_item_text.cpp src/panel_state.cpp src/control_hints.cpp src/progression_text.cpp src/tooltip_text.cpp src/ui_text.cpp src/speech_strings.cpp src/belt_reader.cpp src/controller_text.cpp src/stash_count.cpp)
 	target_link_libraries(interaction-reader-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME interaction-reader COMMAND interaction-reader-tests)
 	d2r_test(inventory-cursor-tests tests/inventory_cursor_tests.cpp src/inventory_cursor.cpp)
@@ -816,9 +820,12 @@ if(BUILD_TESTING)
 	foreach(scene registration fallback navigation completion journal toggle seals eclipse eclipse-timing leaving)
 		add_test(NAME quest-service-${scene} COMMAND quest-service-tests ${scene})
 	endforeach()
-	d2r_test(modal-reader-tests tests/modal_reader_tests.cpp src/modal_reader.cpp src/control_hints.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
+	d2r_test(modal-reader-tests tests/modal_reader_tests.cpp src/modal_reader.cpp src/delete_countdown.cpp src/loader_notifications.cpp src/panel_text.cpp src/question_reader.cpp src/title_screen.cpp src/control_hints.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(modal-reader-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME modal-reader COMMAND modal-reader-tests)
+	d2r_test(window-announcer-tests tests/window_announcer_tests.cpp src/window_announcer.cpp src/place_speech.cpp src/panel_state.cpp src/panel_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
+	target_link_libraries(window-announcer-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME window-announcer COMMAND window-announcer-tests)
 	d2r_test(pad-filter-tests tests/pad_filter_tests.cpp src/pad_filter.cpp)
 	target_link_libraries(pad-filter-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME pad-filter COMMAND pad-filter-tests)
@@ -996,22 +1003,29 @@ if(BUILD_TESTING)
 	add_test(NAME class-choice COMMAND class-choice-tests)
 	d2r_test(dialog-answer-tests tests/dialog_answer_tests.cpp)
 	add_test(NAME dialog-answer COMMAND dialog-answer-tests)
+	d2r_test(menu-arrival-tests tests/menu_arrival_tests.cpp)
+	add_test(NAME menu-arrival COMMAND menu-arrival-tests)
 	d2r_test(covered-message-tests tests/covered_message_tests.cpp src/covered_message.cpp src/ui_text.cpp src/speech_strings.cpp)
 	add_test(NAME covered-message COMMAND covered-message-tests)
-	d2r_test(tab-highlight-tests tests/tab_highlight_tests.cpp src/tab_highlight.cpp src/ui_text.cpp src/speech_strings.cpp)
+	d2r_test(tab-highlight-tests tests/tab_highlight_tests.cpp src/tab_highlight.cpp src/place_speech.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(tab-highlight-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME tab-highlight COMMAND tab-highlight-tests)
 	d2r_test(widget-words-tests tests/widget_words_tests.cpp src/widget_words.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(widget-words-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME widget-words COMMAND widget-words-tests)
-	d2r_test(said-once-tests tests/said_once_tests.cpp)
-	add_test(NAME said-once COMMAND said-once-tests)
+	d2r_test(control-phrase-tests tests/control_phrase_tests.cpp src/frontend_native_fallback.cpp src/ui_text.cpp src/speech_strings.cpp)
+	add_test(NAME control-phrase COMMAND control-phrase-tests)
 	d2r_test(passing-screen-tests tests/passing_screen_tests.cpp)
 	add_test(NAME passing-screen COMMAND passing-screen-tests)
 	d2r_test(game-word-tests tests/game_word_tests.cpp)
 	add_test(NAME game-word COMMAND game-word-tests)
 	d2r_test(place-news-tests tests/place_news_tests.cpp)
 	add_test(NAME place-news COMMAND place-news-tests)
+	d2r_test(place-speech-tests tests/place_speech_tests.cpp src/place_speech.cpp)
+	add_test(NAME place-speech COMMAND place-speech-tests)
+	d2r_test(cursor-voice-tests tests/cursor_voice_tests.cpp src/cursor_voice.cpp src/place_speech.cpp)
+	target_link_libraries(cursor-voice-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME cursor-voice COMMAND cursor-voice-tests)
 	d2r_test(screen-change-tests tests/screen_change_tests.cpp)
 	add_test(NAME screen-change COMMAND screen-change-tests)
 	d2r_test(typing-guard-tests tests/typing_guard_tests.cpp src/typing_guard.cpp src/key_bindings.cpp)

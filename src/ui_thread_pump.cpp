@@ -117,10 +117,8 @@ bool Start(const D2RL::PluginContext* context, TickFn tick, RecoveryFn recover) 
 	return true;
 }
 
-void Kick(const D2RL::PluginContext* context) {
-	if (g_enabled.load() && context != nullptr) {
-		(void)Queue(context);
-	}
+bool Kick(const D2RL::PluginContext* context) {
+	return g_enabled.load() && context != nullptr && Queue(context);
 }
 
 void Stop() {

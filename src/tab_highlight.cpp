@@ -3,7 +3,7 @@
 #include "async_log.h"
 #include "native_memory.h"
 #include "native_ui.h"
-#include "said_once.h"
+#include "place_speech.h"
 #include "screen_reader.h"
 #include "tab_reader.h"
 #include "ui_text.h"
@@ -46,7 +46,9 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	g_text = text;
 	if (text.empty()) return;
 	// The keyboard's cursor names a tab before it clicks it, and a page with a title of its own is named as it opens.
-	if (SaidOnce::Covers(ScreenReader::LastAnswer(), text, GetTickCount64())) return;
+	auto& book = PlaceSpeech::Shared();
+	if (book.HeadingIs(text)) return;
+	book.Tab(text, GetTickCount64());
 	// A highlight move is a context change and the player is waiting on it.
 	ScreenReader::Speak(text, true);
 }

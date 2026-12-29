@@ -4,6 +4,7 @@
 #include "auto_detail.h"
 #include "character_rows.h"
 #include "control_hints.h"
+#include "control_phrase.h"
 #include "control_state.h"
 #include "dropdown_popup.h"
 #include "focus_indicator.h"
@@ -19,8 +20,9 @@
 #include "native_ui.h"
 #include "native_value_controls.h"
 #include "native_widgets.h"
+#include "panel_readers.h"
 #include "panel_state.h"
-#include "said_once.h"
+#include "place_here.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "ui_text.h"
@@ -99,10 +101,6 @@ struct PendingValue {
 	std::optional<int>             before; // state index when the message arrived
 };
 
-// Widgets the game announces itself through a UI message that carries the
-// selection (CharacterCreate:Hover <ClassKey>), so the focus tracker stays
-// quiet on them instead of speaking their panel's title.
-constexpr const char* MessageAnnouncedTypes[] = { "HDCharacterSelectorWidget" };
 constexpr const char* TextInputWidgetType = "InputTextBoxWidget";
 
 std::optional<Widgets::Rect> g_lastIndicator;
@@ -178,7 +176,19 @@ void SpeakCatalogToggleChange(const D2RL::PluginContext* context, uintptr_t nati
 	g_catalogToggle.toggled = *toggled;
 	const char* state = *toggled ? Strings::Current().checked : Strings::Current().unchecked;
 	D2RAccess::AsyncLog::InfoF(context, "[focus] %s -> \"%s\"", g_lastAnnounced.c_str(), state);
-	ScreenReader::Speak(state, false);
+	if (PlaceSpeech::Shared().Value(PlaceSpeech::By::Focus, PlaceSpeech::Here(), state)) ScreenReader::Speak(state, false);
+}
+
+// The control in focus, or the row `widget`, less what another reader has said of it.
+void SayName(std::string phrase, uintptr_t widget = 0) {
+	auto place = PlaceSpeech::Here();
+	if (widget) place.widget = widget;
+	const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Focus, place, std::move(phrase), true);
+	if (!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
+}
+
+void SayValue(const std::string& value) {
+	if (PlaceSpeech::Shared().Value(PlaceSpeech::By::Focus, PlaceSpeech::Here(), value)) ScreenReader::Speak(value, true);
 }
 
 void Announce(const D2RL::PluginContext* context, const Match& match, const Widgets::Rect& indicator, uintptr_t nativeWidget = 0) {
@@ -202,15 +212,11 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 	FocusIndicator::Found(match.panel);
 	ControlHints::Offer({}); // a new focus: the last one's controls no longer apply
 	InteractionReader::OfferDetail(g_lastAnnounced, {}); // nor its detail
-	for (const char* type : MessageAnnouncedTypes) {
-		if (std::strcmp(match.widget->type, type) == 0) {
-			return;
-		}
-	}
+	if (PanelReaders::FocusQuiet(match.widget->type)) return;
 	if (characterRow >= 0) {
 		D2RAccess::AsyncLog::InfoF(context, "[focus] %s row %d -> \"%s\"", g_lastAnnounced.c_str(), characterRow, characterPhrase.c_str());
 		FrontEndHints::CharacterRead();
-		ScreenReader::Speak(characterPhrase, true);
+		SayName(characterPhrase, nativeWidget); // the row chosen, which can be another than the one in focus
 		InteractionReader::OfferDetail(g_lastAnnounced, FrontEndHints::SelectControls(false)); // a row: a character exists
 		const std::string legend = CharacterRows::Legend();
 		ControlHints::Offer(legend);
@@ -222,26 +228,20 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 	}
 
 	const std::string label  = Label(*match.widget, nativeWidget, match.panel ? match.panel->panel : "");
-	std::string       phrase = label;
-	if (const char* role = Role(*match.widget); role != nullptr) {
-		phrase += phrase.empty() ? "" : ", ";
-		phrase += role;
-	}
-	if (phrase.empty()) {
+	ControlPhrase::Control control;
+	control.name = label;
+	if (const char* role = Role(*match.widget); role != nullptr) control.role = role;
+	if (control.name.empty() && control.role.empty()) {
 		return;
 	}
 	// A text box is named, then its role, then what it holds, in one phrase.
 	if (std::strcmp(match.widget->type, TextInputWidgetType) == 0) {
 		const NativeMemory::ReadScope scope;
 		const uintptr_t field = nativeWidget != 0 ? nativeWidget : NativeUi::CurrentFocus().widget;
-		if (const std::string contents = UiText::Clean(NativeUi::InputText(field)); !contents.empty()) {
-			phrase += ", ";
-			phrase += contents;
-		}
+		control.value = UiText::Clean(NativeUi::InputText(field));
 	}
 	if (const auto percent = SliderPercent(*match.panel, *match.widget); percent) {
-		phrase += ", ";
-		phrase += SliderText(*percent, nativeWidget != 0 ? nativeWidget : NativeUi::CurrentFocus().widget);
+		control.value = SliderText(*percent, nativeWidget != 0 ? nativeWidget : NativeUi::CurrentFocus().widget);
 	}
 	// The widget's own state first; Settings.json only when it cannot be read.
 	const uintptr_t live = LiveWidget(nativeWidget);
@@ -256,28 +256,21 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 		const NativeMemory::ReadScope scope;
 		if (const auto toggled = NativeUi::Toggled(live)) g_catalogToggle = { live, *toggled };
 	}
-	if (!state.empty()) {
-		phrase += ", ";
-		phrase += state;
-	}
+	control.states.push_back(state);
 	// A control the game itself disabled (a video not unlocked yet in the Videos list).
-	bool unavailable = false;
 	if (nativeWidget != 0) {
 		const NativeMemory::ReadScope scope;
-		unavailable = NativeUi::Enabled(nativeWidget) == false || NativeUi::ButtonDisabled(nativeWidget) == true;
-	}
-	if (unavailable) {
-		phrase += ", ";
-		phrase += Strings::Current().unavailable;
+		control.enabled = NativeUi::Enabled(nativeWidget) != false && NativeUi::ButtonDisabled(nativeWidget) != true;
 	}
 	// A control of the game's own class (a Chronicle reward's entry) draws words its layout leaves
 	// empty, such as how complete it is: they follow its name.
 	if (nativeWidget != 0 && !std::string_view(match.widget->type).ends_with("Widget")) {
 		const NativeMemory::ReadScope scope;
 		const std::string drawn = FrontendNativeFallback::DescribeRow(NativeUi::Snapshot(nativeWidget, nativeWidget)).text;
-		if (!drawn.empty() && drawn != label) phrase += ", " + drawn;
+		if (drawn != label) control.value = drawn;
 	}
-	const std::string tooltip(SaidOnce::WithoutHeading(Formatted(TextForKey(match.widget->tooltipKey), nativeWidget), label));
+	const std::string phrase = ControlPhrase::Say(control);
+	const std::string tooltip(ControlPhrase::WithoutHeading(Formatted(TextForKey(match.widget->tooltipKey), nativeWidget), label));
 	// An options row explains itself in a paragraph. Spoken on arrival it is
 	// heard on every move down the list, so on an options panel it waits to be
 	// asked for -- right stick up, the gesture an item's properties already
@@ -288,7 +281,7 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 
 	D2RAccess::AsyncLog::InfoF(context, "[focus] %s/%s (%s) -> \"%s\"%s coverage=%.2f%s%s", match.panel->panel, match.widget->name, match.widget->type, phrase.c_str(), extra ? (options ? " +detail" : " +tooltip") : "", match.score,
 		state.empty() ? "" : " state=", state.empty() ? "" : stateSource);
-	ScreenReader::Speak(phrase, true);
+	SayName(phrase);
 	if (std::strcmp(match.widget->type, TextInputWidgetType) == 0) FrontEndHints::NameFieldHint(context, match.panel->panel);
 	if (options) {
 		InteractionReader::OfferDetail(WidgetId(*match.panel, *match.widget), extra ? tooltip : std::string {});
@@ -326,7 +319,7 @@ void Tick(const D2RL::PluginContext* context) {
 		if (std::strcmp(pending.widget->type, SliderWidgetType) == 0) {
 			if (const auto percent = SliderPercent(*pending.panel, *pending.widget); percent) {
 				D2RAccess::AsyncLog::InfoF(context, "[value] %s -> %d%%", id.c_str(), *percent);
-				ScreenReader::Speak(SliderText(*percent, NativeUi::CurrentFocus().widget), true);
+				SayValue(SliderText(*percent, NativeUi::CurrentFocus().widget));
 			}
 		} else {
 			// A dropdown takes the row picked in its popup; toggles and
@@ -346,7 +339,7 @@ void Tick(const D2RL::PluginContext* context) {
 				source = "settings";
 			}
 			D2RAccess::AsyncLog::InfoF(context, "[value] %s -> \"%s\" (%s, last input %d)", id.c_str(), state.c_str(), source, static_cast<int>(InputDirection::LastHorizontal(1000)));
-			if (!state.empty()) ScreenReader::Speak(state, true);
+			if (!state.empty()) SayValue(state);
 		}
 	}
 
@@ -416,30 +409,16 @@ void Tick(const D2RL::PluginContext* context) {
 				std::string phrase;
 				if (contextChanged && Catalog(snapshot.name) == nullptr && !readout.heading.empty()) phrase = readout.heading + ", ";
 				const auto localizedLabel = Localization::Text(readout.labelKey);
-				phrase += localizedLabel.empty() ? readout.text : localizedLabel;
-				const char* role = nullptr;
-				switch (readout.kind) {
-				case UiText::Kind::Button: role = Strings::Current().roleButton; break;
-				case UiText::Kind::Toggle: role = Strings::Current().roleCheckbox; break;
-				case UiText::Kind::TextInput: role = Strings::Current().roleTextField; break;
-				case UiText::Kind::ValueControl:
-					if (readout.slider) role = Strings::Current().roleSlider;
-					else if (!readout.value.empty()) role = Strings::Current().roleDropdown;
-					break;
-				default: break;
-				}
-				if (role) phrase += ", " + std::string(role);
-				if (readout.slider && !readout.value.empty()) phrase += ", " + readout.value;
-				if (!readout.contents.empty()) phrase += ", " + readout.contents;
-				if (state) phrase += ", " + std::string(state);
-				if (!readout.enabled) phrase += ", " + std::string(Strings::Current().unavailable);
+				phrase += FrontendNativeFallback::Phrase(readout, localizedLabel);
 				const std::string id = "native/" + readout.identity;
 				if (g_lastAnnounced != id) {
 					g_lastAnnounced = id;
 					D2RAccess::AsyncLog::InfoF(context, "[focus] native fallback %s/%s (%s) -> \"%s\"",
 						snapshot.name.c_str(), NativeWidgets::ReadName(focused.widget).c_str(), NativeUi::Classify(focused.widget).name.c_str(), phrase.c_str());
-					const bool incremental = toggleChanged || valueChanged;
-					ScreenReader::Speak(toggleChanged ? std::string(state) : valueChanged ? readout.value : phrase, !incremental);
+					// A value that changed is said behind what goes on; a control come to cuts in.
+					if (!toggleChanged && !valueChanged) SayName(phrase, focused.widget);
+					else if (const std::string value = toggleChanged ? std::string(state) : readout.value;
+						PlaceSpeech::Shared().Value(PlaceSpeech::By::Focus, PlaceSpeech::Here(), value)) ScreenReader::Speak(value, false);
 				}
 				return;
 			}
@@ -535,7 +514,7 @@ bool AnnounceValue(const D2RL::PluginContext* context, std::string_view target, 
 				char              phrase[512] {};
 				std::snprintf(phrase, sizeof(phrase), Strings::Current().valueChanged, label.c_str(), text.c_str());
 				D2RAccess::AsyncLog::InfoF(context, "[value] %s <- \"%.*s\" -> \"%s\"", WidgetId(*catalog, widget).c_str(), static_cast<int>(value.size()), value.data(), phrase);
-				ScreenReader::Speak(phrase, true);
+				SayValue(phrase);
 			} else {
 				g_pendingValue = { catalog, &widget, ControlState::Index(widget, g_lastAnnounced) };
 			}

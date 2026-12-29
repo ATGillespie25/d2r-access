@@ -13,7 +13,6 @@ namespace {
 
 // Open panels, oldest first; the last element is the active one.
 std::vector<std::string> g_open;
-std::string              g_announced;
 // Runtime titles of open panels, by panel.
 std::vector<std::pair<std::string, std::string>> g_titles;
 // When the cinematic started, in steady-clock ticks; 0 when none plays. Read from the input
@@ -83,10 +82,6 @@ const std::vector<std::string>& OpenPanels() {
 	return g_open;
 }
 
-void Announced(std::string_view title) {
-	g_announced = title;
-}
-
 void Titled(std::string_view panel, std::string_view title) {
 	std::erase_if(g_titles, [&](const auto& titled) { return titled.first == panel; });
 	if (Find(panel) != g_open.end() && !title.empty()) g_titles.emplace_back(panel, title);
@@ -95,14 +90,6 @@ void Titled(std::string_view panel, std::string_view title) {
 std::string TitleOf(std::string_view panel) {
 	const auto it = std::ranges::find_if(g_titles, [&](const auto& titled) { return titled.first == panel; });
 	return it == g_titles.end() ? std::string {} : it->second;
-}
-
-bool TakeAnnounced(std::string_view tab) {
-	if (tab.empty() || tab != g_announced) {
-		return false;
-	}
-	g_announced.clear();
-	return true;
 }
 
 void MovieStarted() {
@@ -120,7 +107,6 @@ bool MoviePlaying() {
 
 void Reset() {
 	g_open.clear();
-	g_announced.clear();
 	g_titles.clear();
 	g_movieStart = 0;
 }

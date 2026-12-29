@@ -4,6 +4,7 @@
 #include "character_stats.h"
 #include "native_widgets.h"
 #include "phrase.h"
+#include "place_speech.h"
 #include "progress_watch.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -48,7 +49,7 @@ uintptr_t OpenBranch(uintptr_t panel, bool* classTree = nullptr) {
 }
 }
 
-void Tick(const D2RL::PluginContext* context, uint64_t now, TabTitle::Tracker& tabTitle) {
+void Tick(const D2RL::PluginContext* context, uint64_t now) {
 	const uintptr_t panel = NativeWidgets::IsAvailable() ? NativeWidgets::FindPanel(SkillsTreePanel) : 0;
 	if (!panel || !NativeUi::Visible(panel)) { g_branchShown = 0; g_choices.Closed(); return; }
 	const auto points = UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(panel, SkillCounter)));
@@ -65,7 +66,7 @@ void Tick(const D2RL::PluginContext* context, uint64_t now, TabTitle::Tracker& t
 	if (first || open == g_skillTab) return;
 	std::string title = UiText::Clean(NativeUi::TabLabel(open));
 	if (title.empty()) return;
-	tabTitle.Said(title, now);
+	PlaceSpeech::Shared().Under(title, now);
 	g_skillTab = open;
 	g_skillTabPanel = panel;
 	if (classTree && some) { Append(title, points); g_choices.Said(); }
@@ -94,7 +95,7 @@ void NoteTab(NativeUi::Focus focus, const NativeProgression::Details& progressio
 }
 
 void Lead(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focus, const NativeProgression::Details& progression,
-	const std::string& branch, std::string& text, TabTitle::Tracker& tabTitle) {
+	const std::string& branch, std::string& text) {
 	if (progression.skill && progression.tab && progression.tab != g_skillTab && progression.tab == g_tabSaid) {
 		g_skillTab = progression.tab;
 		g_skillTabPanel = focus.panel;
@@ -108,7 +109,7 @@ void Lead(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		// window's title; a change interrupts.
 		if (g_skillTab != progression.tab && !branch.empty()) {
 			const bool opened = !g_skillTab;
-			tabTitle.Said(branch, now);
+			PlaceSpeech::Shared().Under(branch, now);
 			std::string title = branch;
 			if (progression.classTree && CharacterStats::HasPoints(progression.points)) {
 				Append(title, progression.points);

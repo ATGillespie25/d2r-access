@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "click_words.h"
+#include "delete_countdown.h"
 #include "dialog_answer.h"
 #include "focus_tracker.h"
 #include "game_session.h"
@@ -20,11 +21,14 @@
 #include "native_pointer.h"
 #include "native_stash_pages.h"
 #include "native_widgets.h"
+#include "panel_readers.h"
 #include "panel_state.h"
+#include "question_reader.h"
 #include "screen_reader.h"
 #include "skill_list_hand.h"
 #include "speech_strings.h"
 #include "text_field.h"
+#include "title_screen.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -48,9 +52,6 @@ using MenuKeys::Down;
 using MenuModel::EntryOf;
 using UiText::Kind;
 
-// Policy: from a dialog's opening to the cursor's landing on it, so that its question is said first. The
-// question is read again after 120 ms when the box was still empty (UiMessageMonitor).
-constexpr uint64_t DialogLandMs = 150;
 constexpr std::string_view ConfirmButton = "Confirm";
 
 std::atomic<bool> g_active{false};
@@ -59,6 +60,7 @@ std::atomic<bool> g_active{false};
 uintptr_t g_box = 0;
 bool g_boxLeft = false;
 std::string g_dialog;       // the dialog that has the menu, "" when none has
+uint64_t g_dialogAt = 0;    // since when the cursor waits to land on it, 0 once it may
 bool g_enterHolds = false;  // Enter pressed a button and is still down, as A holds one
 // Ctrl+S `menu-tab-list`, on: Tab and Shift+Tab walk the items and skills as a list (a tester, 2026-12-06).
 std::atomic<bool> g_tabList{true};
@@ -133,6 +135,7 @@ bool AnswersEnter(bool inBox, bool editing) {
 		.box = inBox,
 		.moved = MenuCursorService::Moved() && !editing,
 		.button = entry && Clickable(*entry),
+		.frontEnd = !GameSession::Now().ready && !editing,
 		.items = MenuModel::HasItems(),
 	});
 }
@@ -192,6 +195,7 @@ void Reset() {
 	MenuModel::Clear();
 	g_active = false;
 	g_dialog.clear();
+	g_dialogAt = 0;
 	g_enterHolds = false;
 	MenuKeys::Reset();
 }
@@ -201,7 +205,7 @@ void Tick(const D2RL::PluginContext* context) {
 	MenuCursorService::BeginTick();
 	MenuMouse::Tick(now);
 	SkillListHand::Tick(context, now);
-	if (!KeyboardService::Playing() && ModalReader::SyncLoaderNotifications(context)) {
+	if (!KeyboardService::Playing() && LoaderNotifications::Sync(context)) {
 		FocusTracker::PanelsChanged();
 		MenuCursorService::RefreshAt(0);
 	}
@@ -217,7 +221,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!menu) {
 		// In a game the other keys are answered with those of play (KeyboardService::WatchKeys).
 		if (Off() && MenuKeys::WentDown(GameSession::Now().ready) && MenuKeys::Foreground() && !KeyboardService::Playing() && !KeyboardService::SettingsOpen() && !movie
-			&& PanelState::Active() != ModalReader::TitlePanel) ScreenReader::Speak(Strings::Current().unavailable, true);
+			&& PanelState::Active() != TitleScreen::Panel) ScreenReader::Speak(Strings::Current().unavailable, true);
 		MenuKeys::KeepNothing();
 		g_box = 0;
 		g_boxLeft = false;
@@ -228,6 +232,7 @@ void Tick(const D2RL::PluginContext* context) {
 		if (MenuCursorService::ParkOwed() && MenuKeys::Foreground() && KeyboardService::Playing()) (void)MenuCursorService::Park(context);
 		MenuKeys::Idle();
 		g_dialog.clear();
+		g_dialogAt = 0;
 		g_enterHolds = false;
 		return;
 	}
@@ -242,7 +247,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const auto* on = MenuCursorService::Engaged() ? EntryOf(At().widget) : nullptr;
 	const bool field = on && on->kind == Kind::TextInput;
 	g_enterHolds = g_enterHolds && Down(VK_RETURN);
-	ModalReader::SetKeyHold(on && on->name == ConfirmButton && (Down('A') || g_enterHolds));
+	DeleteCountdown::SetKeyHold(on && on->name == ConfirmButton && (Down('A') || g_enterHolds));
 	// The box typed in: the one the cursor is on, or with the pad's focus on one, that one, whose
 	// keys a watched A clicked as a name was typed (the user, 2026-11-02).
 	const uintptr_t box = MenuCursorService::Engaged() ? (field ? At().widget : 0) : TextField::EditedWidget();
@@ -279,7 +284,13 @@ void Tick(const D2RL::PluginContext* context) {
 	ModalReader::SetKeyMenu(MenuCursorService::Engaged());
 	if (auto dialog = MenuModel::Dialog(); dialog != g_dialog) {
 		g_dialog = std::move(dialog);
-		if (!g_dialog.empty()) MenuCursorService::RefreshAt(now + DialogLandMs);
+		g_dialogAt = g_dialog.empty() ? 0 : now;
+	}
+	if (g_dialogAt) {
+		if (DialogAnswer::Lands(now - g_dialogAt, PanelReaders::Question(g_dialog), QuestionReader::Said(g_dialog))) {
+			g_dialogAt = 0;
+			MenuCursorService::RefreshAt(0);
+		} else MenuCursorService::RefreshAt(now + 1); // looked at again in the next update, not before
 	}
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();
@@ -307,6 +318,9 @@ void Tick(const D2RL::PluginContext* context) {
 			KeyboardService::Post(Play::Command::SettingsChange);
 		} else Answer(context, now, stayed);
 	}
+	if (MenuKeys::TakeLeftEnter())
+		AsyncLog::InfoF(context, "[menu-keys] Enter left to the game: the cursor is on %s, %s", EntryOf(At().widget) ? EntryOf(At().widget)->name.c_str() : "nothing",
+			MenuCursorService::Moved() ? "which it does not answer with" : "where the menu was entered");
 	const uint32_t pending = MenuKeys::TakePending();
 	for (size_t act = 0; act < MenuKeys::Acts; ++act)
 		if (pending & (1u << act)) Do(context, now, static_cast<Act>(act));

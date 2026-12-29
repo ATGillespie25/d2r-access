@@ -5,8 +5,8 @@
 #include <utility>
 
 // Enter in a menu does what was just said. Over a dialog the game gives it to the dialog's own "yes" whatever the
-// cursor is on, and Enter on NO left the game (2026-12-27); on the main menu it begins the game. So when it is the
-// cursor's, the whole press is kept from the game, and answers with the thing the cursor was on when it came, or
+// cursor is on, and Enter on NO left the game (2026-12-27); on the main menu it begins the game or, the pointer having been on a link, does nothing
+// (2026-12-29). So when it is the cursor's, the whole press is kept from the game, and answers with the thing the cursor was on when it came, or
 // with nothing. Pure. docs/keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on
 namespace D2RAccess::DialogAnswer {
 inline constexpr std::string_view ModalSuffix = "Modal"; // the game's name for a dialog's panel, CharacterDifficultyModal
@@ -18,14 +18,13 @@ inline constexpr std::string_view Choices = "NpcDialogPanel";
 
 constexpr bool Is(std::string_view panel) { return panel.ends_with(ModalSuffix) || panel == LoaderTutorial; }
 
-// A question and its answers, with no title of its own on screen: the question opens it, not the panel's name.
-constexpr bool Question(std::string_view panel) {
-	return panel == "ConfirmationModal" || panel == "DismissableModal" || panel == "DeleteCharacterModal";
-}
-
-// Policy: the button the cursor lands on waits this long behind the question instead of cutting it off, as a first
-// focus waits for a title (UiMessageMonitor's PanelTitleHoldMs).
-inline constexpr uint64_t QuestionHoldMs = 700;
+// Policy: from a dialog's opening to the cursor's landing on it, so that its title and its texts are said first, and
+// what is drawn stands where it stays.
+inline constexpr uint64_t LandMs = 150;
+// Policy: a question no reader has said by then is not waited for any longer.
+inline constexpr uint64_t LandAnywayMs = 1500;
+// `question`: the dialog opens with a question, and `said` whether that was said.
+constexpr bool Lands(uint64_t openMs, bool question, bool said) { return openMs >= LandMs && (!question || said || openMs >= LandAnywayMs); }
 
 // Where the cursor stands, to tell whose Enter is.
 struct Standing {
@@ -35,15 +34,17 @@ struct Standing {
 	bool box = false;    // a text is being typed in
 	bool moved = false;  // a key of the player's brought it there, or turned the tab; not left where the menu was entered
 	bool button = false; // on something a click answers with, and not on a text
+	bool frontEnd = false; // no game is under way: no chat for Enter to open, and no point it could spend
 	bool items = false;  // the menu has places for items, where a click picks things up
 };
 constexpr bool Ours(const Standing& at) {
 	if (at.list) return true;
 	if (at.box) return false;
-	return at.dialog || at.choice || (at.moved && at.button && !at.items);
+	return at.dialog || at.choice || ((at.moved || at.frontEnd) && at.button && !at.items);
 }
 
-struct Verdict { bool keep = false, pressed = false; };
+// `left`: a new press that is the game's.
+struct Verdict { bool keep = false, pressed = false, left = false; };
 
 // The key's messages, one at a time, on the thread that reads them.
 class Keeper {
@@ -54,7 +55,7 @@ public:
 		// A key held since before the dialog opened must not answer it, nor one still held as it shuts what is under it.
 		if (repeat) return {kept_ || ours, false};
 		kept_ = ours;
-		return {ours, ours};
+		return {ours, ours, !ours};
 	}
 private:
 	bool kept_ = false; // the press under way was kept from the game

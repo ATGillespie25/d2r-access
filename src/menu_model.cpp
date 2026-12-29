@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "character_stats.h"
+#include "control_phrase.h"
 #include "dialog_answer.h"
 #include "hire_stats.h"
 #include "loader_notifications.h"
@@ -17,6 +18,7 @@
 #include "native_widgets.h"
 #include "panel_state.h"
 #include "speech_strings.h"
+#include "tab_reader.h"
 #include "ui_canvas.h"
 
 #include <algorithm>
@@ -464,8 +466,10 @@ std::optional<NativeUi::Rect> PointerRect(const Entry& entry, const Place& place
 	return last ? Union(*first, *last) : *first;
 }
 
-std::string TabText(uintptr_t bar, int tab) {
-	return UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(bar, "Text" + std::to_string(tab))));
+// As the tab's own reader says it, so that turning to it and landing on it name one tab.
+std::string TabText(const Entry& bar, int tab) {
+	const std::string caption = NativeWidgets::ReadText(NativeWidgets::FindChild(bar.widget, "Text" + std::to_string(tab)));
+	return caption.empty() ? TabReader::PageName(tab) : TabReader::Caption(bar.panel, tab, UiText::Clean(caption));
 }
 
 uintptr_t ItemAt(const Entry& entry, const Place& place) {
@@ -483,7 +487,7 @@ std::string Name(const Entry& entry, const Place& place) {
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().gridCell, place.anchor.y + 1, place.anchor.x + 1);
 		return phrase;
 	}
-	if (entry.kind == Kind::Tabs && entry.cells) return TabText(entry.widget, place.anchor.x);
+	if (entry.kind == Kind::Tabs && entry.cells) return TabText(entry, place.anchor.x);
 	if (entry.kind == Kind::InventorySlot) {
 		const uintptr_t item = NativeUi::EquipmentItem(entry.widget);
 		return item ? NativeGroundItems::ItemBaseName(item) : std::string(Strings::Current().slotEmpty);
@@ -501,13 +505,13 @@ std::string Name(const Entry& entry, const Place& place) {
 	if (NativeClassChoice::IsFigure(entry.widget)) {
 		std::string name = UiText::Clean(Localization::Text(entry.name));
 		if (name.empty()) name = entry.name;
-		if (NativeClassChoice::Taken(NativeClassChoice::Of(entry.widget))) name += ", " + std::string(Strings::Current().checked);
-		return name;
+		const bool taken = NativeClassChoice::Taken(NativeClassChoice::Of(entry.widget));
+		return ControlPhrase::Say({std::move(name), {}, {}, {taken ? Strings::Current().checked : ""}});
 	}
 	const auto readout = UiText::Describe(NativeUi::Snapshot(entry.widget, entry.widget));
 	std::string text = !readout.option.empty() ? readout.option : readout.body;
 	if (text.empty()) text = UiText::Clean(NativeWidgets::ReadText(entry.widget));
-	return text.empty() ? entry.name : text;
+	return text.empty() ? entry.name : ControlPhrase::Spoken(text);
 }
 
 void Census(const D2RL::PluginContext* context, const std::string& menu) {

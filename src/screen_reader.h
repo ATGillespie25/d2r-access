@@ -1,6 +1,5 @@
 #pragma once
 
-#include "said_once.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -55,10 +54,6 @@ void ForgetNews();
 // When anything was last given to Speak, as GetTickCount64 counts; 0 before
 // the first. For a reader of last resort that speaks only if no other did.
 unsigned long long LastSpoken();
-// The last phrase given to Speak or Urge to cut in, for a reader that would only say it again (said_once.h).
-SaidOnce::Answer LastAnswer();
-// The last phrase that waited its turn and was no news: a readout, or a hand's notice.
-SaidOnce::Answer LastReadout();
 // Whether the screen reader is still saying what it was given: true from a Speak until the backend
 // reports silence and no news waits. Empty while the backend cannot tell (PRISM's is_speaking unsupported, as with an
 // NVDA older than its controller's third interface) or before anything was said.
@@ -69,6 +64,10 @@ int TellsSpeaking();
 // a switch put back at start as it was saved says its own change, which is
 // not news to the player.
 void Swallow(std::string_view text, unsigned long long untilMs);
+// How long Urge and Lead hold off what follows, at most: the hold ends as the reader falls silent, so they count in full
+// only where it cannot tell. Guesses: a heading, a window's title or a question, for long enough to be known by, and a
+// sentence of news for about its length.
+inline constexpr unsigned long long HeadingHoldMs = 700, LeadHoldMs = 2500;
 // Speaks `text` queued and keeps it from being cut off: until `untilMs`
 // (GetTickCount64) an interrupting phrase queues behind it and Stop does nothing;
 // only danger cuts in, and then it is said again. Unlike Tell's news it does not

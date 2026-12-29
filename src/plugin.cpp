@@ -26,6 +26,9 @@
 #include "legacy_graphics.h"
 #include "localization.h"
 #include "modal_reader.h"
+#include "title_screen.h"
+#include "question_reader.h"
+#include "window_announcer.h"
 #include "credits_reader.h"
 #include "multiplayer_reader.h"
 #include "menu_navigation.h"
@@ -36,7 +39,6 @@
 #include "native_pad_approach.h"
 #include "audio_description.h"
 #include "descriptions.h"
-#include "movie_probe.h"
 #include "native_hit_chance.h"
 #include "native_hover.h"
 #include "native_ui.h"
@@ -250,6 +252,8 @@ bool StartWaypoints(const D2RL::PluginContext* context, bool) {
 // order of an update, and StartOrder below is the order of starting; ending goes up that.
 constexpr ServiceTable::Row Services[] = {
 	{"InputDirection", SampleInput, nullptr, InputDirection::Shutdown},
+	// Before every reader: a window is named before what stands in it. UiMessageMonitor records for it and ends it.
+	{"WindowAnnouncer", Tick<WindowAnnouncer::Tick>},
 	// While the tutorial's question is open, this update's input is its own, before any reader's.
 	{"TutorialOffer", Tick<TutorialOffer::Tick>},
 	// Before every reader: a key posts the gesture a reader takes this same update.
@@ -270,13 +274,13 @@ constexpr ServiceTable::Row Services[] = {
 	{"GridEdgeService", Tick<GridEdgeService::Tick>},
 	{"AutoDetail", Tick<AutoDetail::Tick>},
 	{"ModalReader", Tick<ModalReader::Tick>},
+	{"QuestionReader", [](ServiceTable::Update& update) { QuestionReader::Tick(update.context, ModalReader::KeyMenu()); }},
 	{"CreditsReader", Tick<CreditsReader::Tick>},
 	{"WidgetProbe", Tick<WidgetProbe::Tick>},
-	{"UiMessageMonitor", Tick<UiMessageMonitor::Tick>, Start<UiMessageMonitor::Register>, UiMessageMonitor::Unregister,
+	{"UiMessageMonitor", nullptr, Start<UiMessageMonitor::Register>, UiMessageMonitor::Unregister,
 		"UI message listener could not be registered.", ServiceTable::Vital},
 	{"LegacyGraphics", Tick<LegacyGraphics::Tick>},
 	{"AudioDescription", Tick<AudioDescription::Tick>, LoadAudioDescription, HoldsNothing},
-	{"MovieProbe", Tick<MovieProbe::Tick>},
 	{"NativeWidgets", Tick<NativeWidgets::Tick>, Start<NativeWidgets::Initialize>, HoldsNothing},
 	{"QuestService", Tick<QuestService::Tick>, Start<QuestService::Register>, QuestService::Unregister, "[quest] Quest lifecycle unavailable."},
 	{"TutorialService", Tick<TutorialService::Tick>, Start<TutorialService::Register>, TutorialService::Unregister, "[tutorial] Tutorial unavailable."},
@@ -354,6 +358,8 @@ static_assert(ServiceTable::Before(Services, "KeyboardService", "KeyboardMenu", 
 	"MapSurveyService", "RouteDescription", "SkillHotkeyService"), "a key posts what these take in the same update");
 static_assert(ServiceTable::Before(Services, "GameTextReader", "FocusTracker", "TabHighlight", "QuestService", "TutorialService",
 	"GroundItemService", "MapSurveyService", "EntityRadarService", "SkillHotkeyService"), "these ask whether it has the speech");
+static_assert(ServiceTable::Before(Services, "WindowAnnouncer", "KeyboardMenu", "GameTextReader", "FocusTracker", "ModalReader", "QuestionReader"),
+	"a window's title comes before what stands in it");
 static_assert(ServiceTable::Before(Services, "FocusTracker", "TabHighlight"), "landing on a strip is the focus tracker's to say");
 static_assert(ServiceTable::Before(StartOrder, "ScreenReader", "UiMessageMonitor", "GameSession", "TutorialService", "KeyboardService"),
 	"whatever can speak ends before speech does");
@@ -527,7 +533,7 @@ void AnnounceAtTitle(const D2RL::PluginContext* context) {
 	else D2RAccess::AsyncLog::WarnF(context, "[features] Failed: %s -> \"%s\"", tags.c_str(), off.c_str());
 	char loaded[200]{};
 	std::snprintf(loaded, sizeof(loaded), "%s. %s", strings.pluginLoaded, *D2RAccessRelease ? D2RAccessRelease : strings.developmentBuild);
-	D2RAccess::ModalReader::SetTitleAnnouncement(loaded, off);
+	D2RAccess::TitleScreen::SetAnnouncement(loaded, off);
 }
 
 }

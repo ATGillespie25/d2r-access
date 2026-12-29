@@ -29,7 +29,6 @@ constexpr const char* LeftHandKey = "StrHDHelpLeftMouse";
 constexpr const char* RightHandKey = "StrHDHelpRightMouse";
 constexpr std::string_view Panel = "SkillSelect";
 constexpr std::string_view BindHint = "SkillBindText"; // "Press F1-F8 to bind a skill"
-constexpr uint64_t HoldMs = 700; // Policy, as for a panel's title: the first skill waits behind the hand this long
 
 Hand g_said = Hand::None;
 SkillChoice::Request g_choice;
@@ -47,7 +46,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, const std::string& 
 	if (hand == Hand::None) return;
 	const std::string words = Words(hand);
 	AsyncLog::InfoF(context, "[cursor] the list of skills is open for the %s hand; said \"%s\"", hand == Hand::Left ? "left" : "right", words.c_str());
-	if (!words.empty()) ScreenReader::Urge(words, now + HoldMs);
+	if (!words.empty()) ScreenReader::Urge(words, now + ScreenReader::HeadingHoldMs); // the first skill waits behind the hand
 	if (NativeSkillHotkeys::CanAssign()) return;
 	// Our own keys can't assign: the game's are the only way left, and only its hint names them.
 	const uintptr_t panel = NativeWidgets::FindPanel(Panel);

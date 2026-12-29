@@ -6,6 +6,7 @@
 #include "native_class_choice.h"
 #include "native_pointer.h"
 #include "native_value_controls.h"
+#include "place_speech.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -23,7 +24,6 @@ using MenuModel::OnScreen;
 using MenuModel::PointerRect;
 
 constexpr uint64_t OwnStepMs = 120;     // by then the game has stepped a value on the arrow key itself, if it does
-constexpr uint64_t EchoMs = 250;        // a value the cursor said is not said again by a reader polling the same control
 
 // A step of a value that is under way. The game itself steps a slider the pointer
 // is over as the arrow key goes down, before the key comes here (MEASURED), so
@@ -33,7 +33,7 @@ struct Adjusting {
 	uintptr_t widget = 0;
 	int before = 0;
 	bool up = false, clicked = false;
-	uint64_t since = 0, look = 0;
+	uint64_t look = 0;
 };
 Adjusting g_adjusting;
 struct SeenValue { uintptr_t widget = 0; int value = 0; };
@@ -57,7 +57,8 @@ bool Adjust(const D2RL::PluginContext* context, uint64_t now, const Entry& entry
 		return true;
 	}
 	const int before = g_seenValue.widget == entry.widget ? g_seenValue.value : *value;
-	g_adjusting = {entry.widget, before, up, false, now, now + OwnStepMs};
+	g_adjusting = {entry.widget, before, up, false, now + OwnStepMs};
+	PlaceSpeech::Shared().Step({0, entry.widget});
 	return true;
 }
 
@@ -90,10 +91,9 @@ void Adjusted(const D2RL::PluginContext* context, uint64_t now, const MenuCursor
 	AsyncLog::InfoF(context, "[cursor] value of %s: %d -> %d %s, shown \"%s\"", entry->name.c_str(), step.before, *value,
 		*value == step.before ? "unchanged" : step.clicked ? "by a click on its arrow" : "by the game on the key", shown.c_str());
 	// A reader that heard the game say the value changed has said it already.
-	if (ScreenReader::LastSpoken() < step.since && !shown.empty()) {
+	const PlaceSpeech::Place control{0, step.widget};
+	if (auto& book = PlaceSpeech::Shared(); !shown.empty() && book.Owed(control) && book.Value(PlaceSpeech::By::Cursor, control, shown))
 		ScreenReader::Speak(shown, true);
-		ScreenReader::Swallow(shown, now + EchoMs); // a reader that sees the same change a moment later
-	}
 	g_seenValue = {step.widget, *value};
 	step = {};
 }

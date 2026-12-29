@@ -214,7 +214,7 @@ int main() {
 		"a panel showing content keeps focus with nothing focused");
 	focusManager.Put(0x190, row.Address());
 	row.Put<uint8_t>(0x50, 0);
-	Check(UiText::Describe(NativeUi::Snapshot(panel.Address(), row.Address())).option == "Hablar. no disponible", "disabled rows remain readable");
+	Check(UiText::Describe(NativeUi::Snapshot(panel.Address(), row.Address())).option == "Hablar, no disponible", "disabled rows remain readable");
 	label.Put(0x30, label.Address());
 	Check(!NativeUi::Visible(label.Address()), "parent cycles fail closed");
 	label.Put(0x30, row.Address());
@@ -340,7 +340,7 @@ int main() {
 	actionButton.StringAt(0x88, caption);
 	Check(UiText::Describe(NativeUi::Snapshot(actionButton.Address(), actionButton.Address())).option == caption, "identical caption and tooltip are not duplicated");
 	actionButton.Put<uint8_t>(0x50, 0);
-	Check(UiText::Describe(NativeUi::Snapshot(actionButton.Address(), actionButton.Address())).option == caption + ". no disponible", "native action help retains unavailable state");
+	Check(UiText::Describe(NativeUi::Snapshot(actionButton.Address(), actionButton.Address())).option == caption + ", no disponible", "native action help retains unavailable state");
 	Widget toggle("ToggleButtonWidget", "AnyToggle"); Metadata buttonBase{0, "ButtonWidget", &focusBase}; toggle.metadata.base = &buttonBase;
 	Check(NativeUi::Classify(toggle.Address()).kind == UiText::Kind::Toggle, "toggle archetype is preserved before walking its ButtonWidget base");
 	Widget dropdown("DropdownListWidget", "WindowMode"); dropdown.metadata.base = &buttonBase;

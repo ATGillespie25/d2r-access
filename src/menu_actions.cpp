@@ -194,7 +194,7 @@ void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 		// A bar whose enabled flags cannot be read steps by its captions, as before.
 		int next = NativeUi::AdjacentTab(entry.widget, delta);
 		if (next < 0) next = std::clamp((open < 0 ? 0 : open) + delta, 0, NativeUi::TabCount(entry.widget) - 1);
-		if (next == open) { ScreenReader::Speak(TabText(entry.widget, next), true); return; }
+		if (next == open) { ScreenReader::Speak(TabText(entry, next), true); return; }
 		// A cursor on the bar goes along with the tab. One on a control of the panel the bar is in,
 		// that stands whichever tab is open (the options' Apply), goes to the new page; in a grid
 		// or in another panel, the stash's or the inventory beside it, it stays where it was.
@@ -203,7 +203,7 @@ void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 		const bool page = on && !bar && !on->cells && on->panel == entry.panel;
 		if (bar) MenuCursorService::Follow({entry.widget, {next, 0}, {next, 0}});
 		ClickWidget(context, now, entry.widget, Pack({next, 0}), "tab");
-		SayTab(now, TabText(entry.widget, next), bar);
+		SayTab(now, TabText(entry, next), bar);
 		if (page) MenuCursorService::Leave();
 		return;
 	}

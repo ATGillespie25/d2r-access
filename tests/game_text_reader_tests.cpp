@@ -78,6 +78,7 @@ UiText::Snapshot Menu() {
 }
 
 namespace D2RAccess::NativeUi {
+uint64_t FocusSelection(uintptr_t) { return 0; }
 Type Classify(uintptr_t widget) {
 	for (const auto& panel : panels) if (panel.panel == widget) return { panel.name, UiText::Kind::Other, panel.surface };
 	return {};

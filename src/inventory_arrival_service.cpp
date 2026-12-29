@@ -100,10 +100,6 @@ bool InventoryOpen() {
 constexpr std::string_view ExpansionStash = "BankExpansionLayout";
 // A Y press this recent explains an item leaving the backpack: the poll is SampleMs.
 constexpr unsigned SortPressMs = 4 * SampleMs;
-// How long the gold deposit notice keeps interrupting speech behind it: the length of the sentence.
-constexpr uint64_t GoldLeadMs = 2000;
-// The same for an item sent into the stash, sold or dropped, whose name comes with it.
-constexpr uint64_t MovedLeadMs = 2500;
 bool StashOpen() {
 	const auto& open = PanelState::OpenPanels();
 	return std::find(open.begin(), open.end(), ExpansionStash) != open.end();
@@ -142,7 +138,7 @@ void AnnounceStashed(const D2RL::PluginContext* context, const std::vector<Item>
 		std::snprintf(text, sizeof(text), item.place == Place::SharedStash ? strings.itemMovedToSharedStash
 			: strings.itemMovedToPersonalStash, name.c_str());
 		AsyncLog::InfoF(context, "[items] stashed id=%u place=%d -> \"%s\"", item.id, static_cast<int>(item.place), text);
-		ScreenReader::Lead(text, GetTickCount64() + MovedLeadMs);
+		ScreenReader::Lead(text, GetTickCount64() + ScreenReader::LeadHoldMs);
 	}
 }
 // What was sold, dropped or refused, told from the world. The focus re-reads the emptied cell, so it leads; asked for
@@ -171,8 +167,8 @@ void AnnounceMoves(const D2RL::PluginContext* context, const std::vector<Item>& 
 		AsyncLog::InfoF(context, "[items] moved id=%u asked=%u gold=%d: %s -> \"%s\"", item.id, result.asked ? 1u : 0u, result.gold,
 			Words[static_cast<size_t>(result.outcome)], text.c_str());
 		if (text.empty()) continue;
-		if (result.asked) ScreenReader::Urge(text, at + MovedLeadMs);
-		else ScreenReader::Lead(text, at + MovedLeadMs);
+		if (result.asked) ScreenReader::Urge(text, at + ScreenReader::LeadHoldMs);
+		else ScreenReader::Lead(text, at + ScreenReader::LeadHoldMs);
 	}
 }
 // Gold that leaves the backpack while the stash is open went into it. The notice leads, so the gold row's
@@ -191,7 +187,7 @@ void AnnounceGoldDeposit(const D2RL::PluginContext* context) {
 	char text[160]{};
 	std::snprintf(text, sizeof(text), format, std::to_string(before - gold).c_str());
 	AsyncLog::InfoF(context, "[items] gold deposited %d -> %d tab=%d -> \"%s\"", before, gold, static_cast<int>(tab), text);
-	ScreenReader::Lead(text, GetTickCount64() + GoldLeadMs);
+	ScreenReader::Lead(text, GetTickCount64() + ScreenReader::LeadHoldMs);
 }
 }
 

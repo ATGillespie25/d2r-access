@@ -1,6 +1,7 @@
 #include "dropdown_popup.h"
 
 #include "async_log.h"
+#include "control_phrase.h"
 #include "display_modes.h"
 #include "focus_indicator.h"
 #include "input_direction.h"
@@ -9,6 +10,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "panel_state.h"
+#include "place_here.h"
 #include "popup_scroll.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -82,24 +84,12 @@ int PopupTrackedOption(int visibleRow) {
 	return g_dropdown.scroll.Option(visibleRow, count, direction, inputs);
 }
 
-// A popup row's text, spoken as "W by H" when it is a resolution.
-std::string SpokenRowText(const std::string& text) {
-	unsigned          width = 0, height = 0;
-	char              trailing = '\0';
-	if (sscanf_s(text.c_str(), "%ux%u%c", &width, &height, &trailing, 1) == 2) {
-		char spoken[64] {};
-		std::snprintf(spoken, sizeof(spoken), Strings::Current().resolution, width, height);
-		return spoken;
-	}
-	return text;
-}
-
 // Displayed text of the popup slot `visibleRow`; "" when native access is unavailable.
 std::string PopupSlotText(int visibleRow) {
 	char slot[32] {};
 	std::snprintf(slot, sizeof(slot), PopupSlotFormat, visibleRow);
 	const std::string path[] = { PopupSlotItems, slot, PopupSlotTextBox };
-	return SpokenRowText(NativeWidgets::TextAt(DropdownPopupPanel, path));
+	return ControlPhrase::Spoken(NativeWidgets::TextAt(DropdownPopupPanel, path));
 }
 
 // The row the game focuses in the popup and its text; empty when it is not a popup row. Exact
@@ -109,7 +99,7 @@ FocusedRow PopupFocusedRow() {
 	const NativeMemory::ReadScope scope;
 	const uintptr_t row = NativeUi::CurrentFocus().widget;
 	if (row == 0 || !NativeWidgets::ReadName(row).starts_with("ListItem")) return {};
-	return { row, SpokenRowText(UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(row, PopupSlotTextBox)))) };
+	return { row, ControlPhrase::Spoken(UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(row, PopupSlotTextBox)))) };
 }
 FocusedRow g_popupRow; // the last row said
 
@@ -141,7 +131,9 @@ void AnnouncePopupRow(const D2RL::PluginContext* context, const Generated::Panel
 		if (focused.widget == g_popupRow.widget && focused.text == g_popupRow.text) return;
 		g_popupRow = std::move(focused);
 		D2RAccess::AsyncLog::InfoF(context, "[focus] popup row -> \"%s\" (counted option %d)", g_popupRow.text.c_str(), index);
-		ScreenReader::Speak(g_popupRow.text, true);
+		// The keyboard's cursor names a row as it comes to it.
+		if (const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Focus, PlaceSpeech::PlaceOf({0, g_popupRow.widget}), g_popupRow.text, true);
+			!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
 		return;
 	}
 	if (g_dropdown.popupIndex && *g_dropdown.popupIndex == index) {

@@ -359,7 +359,6 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 bool Enabled() { return g_enabled; }
-bool VideoClockRead() { return g_videoLive; }
 void SetEnabled(bool on) { g_enabled = on; }
 
 }
