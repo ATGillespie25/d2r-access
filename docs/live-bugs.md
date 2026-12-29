@@ -1,18 +1,11 @@
 # Bugs found by live play
 
 Open bugs, worst first. An assistant plays alone and judges from the log; nobody has listened. A bug that is fixed leaves this list, and what has
-been fixed but never tried in the game is in [live checks](live-checks.md). The fourteen of 2026-12-27 are fixed. Times are 16:MM:SS in the
-session of 2026-12-29, build f4dcc0c1.
+been fixed but never tried in the game is in [live checks](live-checks.md).
 
 ## To fix
 
-1. **A key pressed on the loading screen that opens a game is lost without a word** (Alt+C, 27:06.8). Between two areas it now says "unavailable".
-2. **F that waited for a skill talks over the death:** "Unexplored" interrupts "Dead, Fallen", which is then said again (32:48.824, 32:52.892). It should
-   line up behind it, as a skill key's words do since today.
-3. **A townsperson's first choice is said twice,** "Akara. talk", then "talk" as an interruption half a second later (28:04.650, 28:29.768).
-4. **D on an empty cell says nothing** (28:12.2, 28:20.883).
-5. Smaller: "Sold, Throwing Knife. Unidentified, 441 gold" has a word too many (29:30.252); a waypoint opens on "I" where changing the tab says "Act 1"
-   (29:43.467); K lists "your corpse" and "where you died" at one spot.
+- INFERRED from the code: changing a waypoint's tab with the arrows may say "II" before "Act 2".
 
 ## Decided by the owner, 2026-12-29
 
