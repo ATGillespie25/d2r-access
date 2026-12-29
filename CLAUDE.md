@@ -110,7 +110,7 @@ Where to look, under `src/` unless noted:
 - Tutorial: `tutorial_service`, `tutorial_*`
 - Checks of the game's code: `layout_check`, `widget_layout`, `feature_report` (what is off, said at the title)
 - Menus and text: `game_text_reader`, `native_ui`, `native_pointer`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
-  `keyboard_menu`, `menu_*`, `cursor_voice` (what the cursor says)
+  `keyboard_menu`, `menu_*`, `act_tabs`, `cursor_voice` (what the cursor says)
 - What menus say: `place_speech` (which heading and place is spoken, and when), `control_phrase` (how a control is worded), `window_announcer` (titles),
   `question_reader` (dialogs), `panel_readers` (the table of both), `title_screen`
 - Cues: `entity_cue*`, `item_audio`
