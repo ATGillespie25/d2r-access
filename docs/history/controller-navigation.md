@@ -24,7 +24,7 @@ selected value. No options or game configuration are changed.
 `input_direction.cpp` exposes D-pad-only press/held state independently of sticks
 and keyboard arrows. `skill_navigation.cpp` discovers visible class-skill buttons
 under the native SkillButtonContainer. The actual generated cell names supply
-row/column, as documented in [progression.md](progression.md).
+row/column, as documented in [progression.md](../progression.md).
 
 General and item-granted skills use their native focus rectangle centres because
 their names do not encode cells. One cardinal press selects one skill. Movement prefers the same row/column,

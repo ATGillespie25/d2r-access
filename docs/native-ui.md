@@ -393,3 +393,62 @@ then `[text] the box beside the shop closed`. INFERRED: that every shop refusal 
 `NativeWidgets::ReadText` reads a widget's +0x88, which on a button is its tooltip. The words drawn on it are at
 +0x8A0 (the table above): `NativeUi::ButtonCaption`. `WidgetWords::Label` read the first, found it empty, and called
 YES and NO by their layout names, "Confirm" and "Dismiss". Any button with no words in the layouts was named that way.
+
+## Menu focus and value controls
+
+`native_focus.cpp` resolves the native focused object's name and complete parent path against the generated layout
+catalogue, and rejects hidden objects and wrong ancestors, including another instance of a panel. Geometry is the
+fallback; dropdown popup rows have their own reader. `DropdownListWidget`, `CarouselWidget` and the slider classes are
+value controls even when their native base is `ButtonWidget`: the generic action reader leaves them to the value
+reader, which would otherwise be replaced by their caption and help.
+
+With a controller the options have three tabs, and that is stock behaviour. The layout lists Video, Audio, Gameplay and
+Controls, but `SettingsPanel` setup `0x147CBC0` adds `Controls` only when controller mode (`0x077E10`) is false and
+`0x847140` is false. The controller's own options (cursor speed, separate weapon-swap bindings, thumbstick swap) are
+under Gameplay.
+
+## Accessible control help
+
+`ButtonLegendWidget` is a shared archetype, including `ButtonLegendScrollWidget`. `native_controller_help.cpp` reads its
+active entries in native order, including the shared footer in `ControllerOverlay` outside the focused panel. It
+requires current focus ownership and visible legends; removed actions stay absent. The inventory, button and skill
+readers use it; unchanged actions are not repeated on moving between items, and repeat includes them.
+
+| Native fact | Evidence |
+|---|---|
+| Legend vector `+0x88`, count `+0x90`, entry stride `0x40` | `0x874270` adds actions, `0x873B00` removes them; `0x87B080` renders them |
+| Entry glyphs `+0/+4`, glyph count `+8`, caption string `+0x10` | Same renderer, bounded chords of at most two controls |
+| U+E000…U+E012 controller symbols | `0x872E50` registers physical controls; `0x1441F0` maps XInput masks; live Xbox footer validates face labels |
+| Binding modifier | `0x14D4A0` formats alternate assignments as LT + the bound button |
+| Spend/bind visibility and hold wording | `0x14C73C0` adds/removes action 0/1 using `ControllerPromptAssignSkillPoint`, `ControllerPromptHoldFormatStringStandalone` and `ControllerPromptBindSkillButton` |
+| Current assignment | `0x14C72C0` updates the selected skill's `HotkeyText`; the reader copies that text |
+
+`controller_text.cpp` decodes control symbols for help and bindings; ordinary text cleaning still removes decorative
+glyphs. Hidden labels, invalid records and unknown button codes do not invent bindings.
+
+The addresses above were established for `ButtonLegendWidget`, and `ButtonLegendScrollWidget` is a different class.
+When the vector read gives nothing, the reader takes the widget's declared sub-text slots instead: children named after
+the legend plus an index (`Legend1`, `Legend2`, ...), walked until one is missing. That is where a controller's per-item
+vendor actions are: `Controller/VendorPanelLayoutHD.json` drops the mouse panel's buy, sell and repair buttons, and the
+`ControllerOverlayHD.json` footer (`Legend`, eight slots) takes their place. Availability stays the NPC's, quest's and
+game state's; nothing hardcodes a repair button. Not confirmed live at a smith.
+
+## Tabs outside controller focus
+
+`TabReader` finds the shared `TabBarWidget` archetype across the visible panels, including controls hidden when the
+panel opened, so the stash's tabs are said while focus is still in the player's inventory. It reads each control's
+visibility and selected text on later polls and announces changed labels only; a tab change takes the current cell as
+the new baseline, so delayed coordinate speech does not replace the tab name. Dialogues, switching the feature off and
+session changes reset it. On the controller the top tabs are under
+`ControllerOverlay/TopTabsContainer/D2RLoaderControllerTabViewport/UISwitcherTabs`. The selected tab is `+0x16C4`; the
+inherited `FocusableWidget` selection `+0x544` is only the cursor (original tab input handler `0x878D30`).
+
+## The title and the pad
+
+A tester (2026-10-13): a pad press did not pass "Press Any Key to Begin". Static reading found no cause in our pad
+path: the XInput filter (`pad_filter.cpp`) changes nothing outside play, and the mod's own poll uses xinput1_4 while the
+game reads xinput9_1_0. So when the game has not answered a pad press at the title within 400 ms, `title_screen.cpp`
+sends a Space, and logs `[modal] title: pad press seen` or `the game took the pad press in N ms`.
+`[pad] the game polled slot N with buttons 0x... outside play` tells the two failures apart: without that line the game
+never saw the button (slot or device); with it, the game saw it and ignored it. The version announcement is queued
+behind the title's own (`TitleScreen::SetAnnouncement`).

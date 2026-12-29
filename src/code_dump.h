@@ -36,7 +36,7 @@ void DumpInLocalBuild(const D2RL::PluginContext* context);
 // literal and no RTTI in 138 MB -- which is why no function can be found by
 // name. Capturing the mapping whole is what makes the strings and the type
 // descriptors land under the addresses the code actually points at.
-// Full evidence: docs/decompile.md.
+// Full evidence: docs/history/decompile.md.
 //
 // The .json beside it carries the region map, so which bytes came from the
 // exe's own allocation is a fact recorded at dump time rather than a guess

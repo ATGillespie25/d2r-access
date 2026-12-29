@@ -4,13 +4,22 @@ These are the previous maintainer's superseded notes, kept as evidence. Nothing 
 
 - [CurrentRadarAnalysis.md](CurrentRadarAnalysis.md): audit of the radar at commit `a4e54b8` (2026-09-16), before the navigation-grid proof of concept.
 - [D2RNavigationResearch.md](D2RNavigationResearch.md): navigation research and a proposed local-graph experiment over collision snapshots.
+- [audio-language-audit.md](audio-language-audit.md): 2026-09-22 check that no sound is picked by a translated name.
 - [automap-discovery-research.md](automap-discovery-research.md): 2026-09-23 investigation into restricting navigation to the revealed automap.
 - [beacon.md](beacon.md): the target beacon, its following of the scanner and the ways it was led, removed on 2026-12-29.
+- [combat-status-evidence.md](combat-status-evidence.md): the dated record behind poison and mercenary life.
 - [computer-use-radar-check.md](computer-use-radar-check.md): radar movement checks driven by desktop tools, 2026-09-15.
+- [controller-mode.md](controller-mode.md): keyboard play as a simulated pad, built and withdrawn, and what it measured.
+- [controller-navigation.md](controller-navigation.md): the record of the controller's menu and skill-tree navigation.
+- [decisions.md](decisions.md): upstream's dated log of design decisions and rejected alternatives.
+- [decompile.md](decompile.md): why the first decompile had no names, and the whole-image dump.
 - [discovery-run-controller.md](discovery-run-controller.md): blind controller script for tracing the front-end menus.
+- [inventory-npc-followup.md](inventory-npc-followup.md): dated reports and changes on the inventory, shops and the hand.
+- [keyboard-play.md](keyboard-play.md): the log of building keyboard play, its live tests and reports.
+- [keyboard-unbuilt.md](keyboard-unbuilt.md): what was not built or not measured on 2026-09-27 to 10-01, with the walking audit.
 - [kirandur-radar-comparison.md](kirandur-radar-comparison.md): comparison with the Kirandur reference and a reaction-aware radar design.
 - [map-landmarks.md](map-landmarks.md): initial findings on named places inside towns.
-- [navigation-radar-research.md](navigation-radar-research.md): long brief, in Spanish, on building a reliable radar from the collision map.
+- [navigation-latency.md](navigation-latency.md): slow updates, the log flush, tabs outside focus and two testers' lag.
 - [proton.md](proton.md): playing under Linux with Proton and PRISM's Wine bridges; the launch script it names was removed on 2026-12-29.
 - [radar-connected-passages.md](radar-connected-passages.md): the connected-passage radar implementation.
 - [radar-event-log.md](radar-event-log.md): format of the radar cue delivery log.
@@ -27,8 +36,8 @@ These are the previous maintainer's superseded notes, kept as evidence. Nothing 
 - [radar-surface-tracking.md](radar-surface-tracking.md): surface tracking after feedback on running.
 - [radar-wall-memory.md](radar-wall-memory.md): world-space references for remembered walls.
 - [release-launch.md](release-launch.md): the plan for a public release and an installer, with the measurements on the 30-day limit; upstream's, not ours.
-- [research-roadmap-chatgpt-extended.md](research-roadmap-chatgpt-extended.md): long ChatGPT-written technical research roadmap, in Spanish.
-- [research-roadmap-chatgpt.md](research-roadmap-chatgpt.md): short version of that roadmap, in Spanish, meant for a coding agent.
+- [server-units-re.md](server-units-re.md): the server's game, rooms and monster counts, read statically; host only.
+- [skill-actions.md](skill-actions.md): the record of controller skill descriptions and control help.
 - [sonar-radar.md](sonar-radar.md): the first radar prototype; its native evidence is now in [collision semantics](../collision-semantics.md#the-player-and-the-rooms).
 - [sonar-radar-implementation-spec.md](sonar-radar-implementation-spec.md): version 2 specification for the sonar navigation radar.
 - [status-upstream.md](status-upstream.md): the upstream project's status ledger, with releases, issue work and derived facts.

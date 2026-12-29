@@ -22,7 +22,7 @@ constexpr const wchar_t* ImageInfoName   = L"D2R.image.json";
 constexpr const char*    CodeSectionName = ".text";
 // The mapped image runs past what the on-disk headers describe. The highest
 // data reference measured in .text lands at image+0x3E2C27F, about 62 MB,
-// against the 39.5 MB the file's own SizeOfImage declares (docs/decompile.md).
+// against the 39.5 MB the file's own SizeOfImage declares (docs/history/decompile.md).
 // This bounds a corrupt walk without cutting the real mapping short.
 constexpr size_t MaxImageBytes = 128u * 1024 * 1024;
 constexpr size_t MaxRegions    = 4096;

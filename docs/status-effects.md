@@ -5,8 +5,13 @@ they begin. They are said as "Poisoned", "Frozen", and a curse as its name alone
 
 ## Reading
 
-The verified state checker `0x3351B0(unit, state)` (`docs/combat-status-evidence.md`: the health
-orb's poison colour calls it with state 2) takes any `states.txt` row. `NativeStatus::PlayerStates`
+The verified state checker `0x3351B0(unit, state)` takes any `states.txt` row. It checks the state index against the
+active table bank and tail-calls `0x2F6220`, which tests the bit in the unit's active state list at `statlist+0xAF0`.
+That it is what the screen shows is proved for poison (mapped image of 3.3.93787, 2026-09-23): `AttributeBallWidget`
+colours the health orb with `poisonHsvTransform` (`+0x620`) when its colour method (`0x14C9D5A`) gets true from the
+checker with state 2 for the local player (`0x14C9E25`). Tie any further state to the game's own rendered effect or
+`states.txt` row before speaking it; the loader's `DataTables::States` describes states but not which are active. The
+dated record is [in history](history/combat-status-evidence.md). `NativeStatus::PlayerStates`
 asks it for each listed state on the live local player, under the same fingerprints; a fault or a
 dead or absent player reads nothing, which changes nothing.
 

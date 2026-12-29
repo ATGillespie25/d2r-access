@@ -20,7 +20,7 @@ Both the keys and the D-pad drink from row one only. Putting an item into a
 higher row while row one of that column is empty is therefore warned of, first
 and uncut (`BeltReader::OutOfReach`, `[belt] put out of reach`): "Row 1 of this
 column is empty. Potions are drunk only from row 1"
-([why](keyboard-play.md#potions-no-key-could-drink--2026-12-16)).
+([why](keyboard-play.md#potions-no-key-could-drink)).
 
 An empty bottom cell can display a translucent potion from the inventory.
 The reader uses the game's own selection query and identifies this as an

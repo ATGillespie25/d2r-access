@@ -13,7 +13,7 @@ namespace D2RAccess::NativeStatus {
 namespace {
 // D2R 3.3.93787: AttributeBallWidget's poison-HSV branch at 0x14C9E25
 // calls this state checker with id 2 (poison) for the local player's health
-// orb; it takes any states.txt row (docs/combat-status-evidence.md).
+// orb; it takes any states.txt row (docs/status-effects.md).
 constexpr uintptr_t StateChecker = 0x3351B0;
 // HirelingInventoryPanel resolves relation 7 from player to a monster unit
 // before drawing its equipment, experience and life statistics.

@@ -142,7 +142,7 @@ void AnnounceStashed(const D2RL::PluginContext* context, const std::vector<Item>
 	}
 }
 // What was sold, dropped or refused, told from the world. The focus re-reads the emptied cell, so it leads; asked for
-// with a key it also cuts in. docs/inventory-npc-followup.md#sold-and-dropped
+// with a key it also cuts in. docs/inventory.md#sold-and-dropped
 void AnnounceMoves(const D2RL::PluginContext* context, const std::vector<Item>& now, uint32_t held, uint64_t at) {
 	using InventoryMoves::Outcome;
 	const auto& strings = Strings::Current();

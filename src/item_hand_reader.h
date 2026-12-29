@@ -10,7 +10,7 @@
 
 // The item in hand: what the hand did with it (item_hand.h decides), whether the game
 // refused to equip it (equip_attempt.h), and the names its tooltips gave, which are all there is
-// to call an item by while the game draws none. docs/inventory-npc-followup.md#socketing. UI thread.
+// to call an item by while the game draws none. docs/inventory.md#socketing. UI thread.
 namespace D2RAccess::ItemHandReader {
 // What the hand did since the last tick, empty for nothing. `focusedName` is what the thing
 // under the focus is called, kept for when it changes hands.

@@ -59,7 +59,7 @@ std::string HeldName(const InventoryCursor::ItemState& held) {
 ItemHand::Under UnderOf(const InventoryCursor::ItemState& item) { return {item.id, item.sockets, item.filled, item.quantity}; }
 
 // An item's sockets: the total from the SDK, the filled ones from the item's own
-// inventory, because the SDK read 0 for a filled socket. docs/inventory-npc-followup.md#socket-contents
+// inventory, because the SDK read 0 for a filled socket. docs/inventory.md#socket-contents
 std::optional<ItemHand::Under> ReadUnder(const D2RL::PluginContext* context, uint32_t id, uintptr_t unit) {
 	const auto state = id ? InventoryCursor::Find(context, id) : std::nullopt;
 	if (!state) return std::nullopt;

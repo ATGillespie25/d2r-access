@@ -3,7 +3,7 @@
 One scanner on the right stick lists what is on the level, grouped in
 categories. It replaces both the directional entity scan and the L3
 long-range pathfinder, which were merged on 2026-09-24 at the user's request
-(`docs/decisions.md`). Its goal is to read what a sighted player finds on the
+([decisions](history/decisions.md)). Its goal is to read what a sighted player finds on the
 automap; enemies are the one live category.
 
 ## Controls
@@ -130,7 +130,7 @@ automap; enemies are the one live category.
 
 ## Exploration mode
 
-The default since 2026-09-24 ([decisions](decisions.md)): the mod helps the player find the way and return, but never
+The default since 2026-09-24 ([decisions](history/decisions.md)): the mod helps the player find the way and return, but never
 discovers for them.
 
 - The scanner lists what stands in an explored room, or has been seen within range with a clear line of sight
@@ -292,4 +292,4 @@ Log lines: `[quest] counting monsters on level 8: N left` (on change) and
 `[survey] quest counter on level 8: listing all loaded enemies` (once).
 
 Limit: a monster the client never loaded is not listed. The server-side read in
-[server-units-re.md](server-units-re.md) would be needed for those.
+[server-units-re.md](history/server-units-re.md) would be needed for those.

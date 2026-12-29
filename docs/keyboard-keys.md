@@ -79,7 +79,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | key | what |
 |---|---|
 | arrows | move the cursor to the nearest thing that way, by item inside a grid; a held arrow repeats |
-| Tab, Shift+Tab | the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#tabs-list-and-the-way-back--2026-12-08)); with `menu-tab-list` off in Ctrl+S, the game's |
+| Tab, Shift+Tab | the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#held-arrows-tabs-list-and-the-way-back)); with `menu-tab-list` off in Ctrl+S, the game's |
 | left, right, on a slider or an option that steps | change its value; the cursor stays |
 | A | left click: choose, pick up, put down. On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
 | Enter | what was just said: on a button, tab, checkbox, option, class or row of a list it clicks as A does, and the game doesn't get it; on a character it begins the game. The game's own in a game's menu nothing has been touched in since it opened, on plain text, and in the inventory, stash and trade windows. In a dialog, in D2RLoader's first-start box and on a townsperson's choice it is always the cursor's: on anything there that is no button it does nothing and says "Not on a button" ([why](keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on)) |

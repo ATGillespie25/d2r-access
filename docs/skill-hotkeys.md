@@ -257,7 +257,7 @@ tick share a thread (`thread=14132 ui_thread=14132`), so reading the world from 
 **Range.** The mod gives the game any enemy on screen, up to about 26 subtiles off, 35 in a corner,
 and checks neither the skill's range nor what stands between. The game walks up for a blow (measured
 above); what it does with a spell from too far or behind a wall is not measured. The skill keys differ:
-they walk up to 3 subtiles for a blow, from farther with a [long weapon](attack-reach.md#the-blow-of-the-fighting-keys), or within 24 with a clear view for a shot or a spell
+they walk up to 3 subtiles for a blow, from farther with a [long weapon](entity-cues.md#the-blow-of-the-fighting-keys), or within 24 with a clear view for a shot or a spell
 (`MeleeReach`, `RangedReach`).
 
 **Not run:** a skill that flies, as Miasma Bolt, at a monster. In a log, `aimed=1` means the game took

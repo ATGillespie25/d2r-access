@@ -170,7 +170,7 @@ std::string DistancePhrase(double distance, const Settings& settings, const Stri
 void SetUnitsPerStep(int units);
 int UnitsPerStep();
 // The game's skills give ranges in yards of two thirds of a subtile: skilldesc.txt
-// says a radius as `ln12*2/3` (Static Field, Lower Resist). docs/attack-reach.md#yards
+// says a radius as `ln12*2/3` (Static Field, Lower Resist). docs/entity-cues.md#yards
 inline constexpr double YardsPerSubtile = 2.0 / 3.0;
 // Distances said in yards, before steps, as they start: they compare with a skill's range. From any thread.
 void SetYards(bool yards);

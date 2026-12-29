@@ -29,7 +29,7 @@ inline constexpr size_t InventoryRefCount = 8, InventoryLinkId = 0x48;
 inline constexpr uint32_t InventoryMagic = 0x01020304;
 // An item's socketed gems and runes are its own inventory's items. Owner unit at
 // +8 (0x3856E0), item count at +0x4C (0x3856E0 increments it, 0x38BA30 decrements).
-// Live 2026-09-28: a sword with one filled socket read 1. docs/inventory-npc-followup.md#socket-contents
+// Live 2026-09-28: a sword with one filled socket read 1. docs/inventory.md#socket-contents
 inline constexpr size_t InventoryOwner = 8, InventoryItemCount = 0x4C;
 inline constexpr uint32_t MaxSockets = 6; // ItemsTxt gemsockets tops out at 6
 inline constexpr size_t UnitFlags1 = 0x124, UnitFlags2 = 0x128;

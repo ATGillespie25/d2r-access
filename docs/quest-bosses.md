@@ -7,7 +7,7 @@ player comes near its room, so the client cannot follow it from afar.
 
 ## What does not work
 
-- **The server-side read.** [Server units](server-units-re.md) sees the units in the level's live
+- **The server-side read.** [Server units](history/server-units-re.md) sees the units in the level's live
   rooms and the saved records of rooms already freed. A boss whose room was never populated is in
   neither.
 - **The level's presets (`NativeLevelExits::ReadMonsters`).** A map's presets are copied onto the map
@@ -60,7 +60,8 @@ Nihlathak's town marker).
 every monster is listed (`QuestBosses::Perceived`, `QuestBosses::Seen` by session). After that the
 entry stays at the spawn while the unit is unloaded, as a seen quest object is kept. Before, the boss
 was listed on arriving in the level: bfbeast heard Shenk at 191 steps from just outside Harrogath, on a
-map never visited ([decisions](decisions.md)). Ctrl+S, Navigation, `quest-bosses-everywhere` (off)
+map never visited (a tester's log). A distance radius was turned down, a number with no counterpart in the game, and so were the
+explored rooms, since an outdoor boss's spawn is often in a room revealed before the boss is in sight. Ctrl+S, Navigation, `quest-bosses-everywhere` (off)
 lists it from the spawn on arrival, as before. The level's maps are walked again at most every 2 s
 (`QuestBossSpawnRefreshMs`). Switch: Ctrl+S, Navigation, `quest-bosses` (on by default).
 

@@ -1,7 +1,7 @@
 # Local computer use for D2R
 
 An assistant or developer can inspect the running game, send one short input,
-and compare the next screenshot with the plugin's native radar diagnostics.
+and compare the next screenshot with the plugin's log.
 This is a local command-line runtime, using Python's standard library and the
 Windows desktop APIs. It needs no packages, API key, server, controller driver,
 or additional DLL. Tested with Windows, Python 3.13 and D2RLoader 1.2.1-beta.
@@ -84,10 +84,8 @@ configuration files are never edited by the tool.
   Windows focus. Let each action finish before taking over the mouse/controller.
 - Capture uses visible screen pixels, including overlays. It cannot inspect a
   hidden/minimized game. It does not capture audio or emulate analog stick values.
-- Read `Ctrl+T` results in `d2rloader/logs/d2r-access.log`; a successful SendInput
+- Read the results in `d2rloader/logs/d2r-access.log`; a successful SendInput
   call alone is not proof that the game moved. Match screenshots and positions.
-  Allow the player to stop before taking a stationary diagnostic. A zero-velocity
-  dump does not validate the moving reaction forecast or audible cue timing.
 
 ## Verification
 
@@ -98,7 +96,7 @@ python -B tests/computer_use_tests.py
 Tests mock all input calls. They cover target/focus guards, duration limits,
 release after failures, held modifiers, scroll limits and PNG pixels/checksums.
 The live smoke test covered capture, mouse menus/scrolling, all four movement
-bindings and Ctrl+T: [measurements](../../docs/history/computer-use-radar-check.md).
+bindings and Ctrl+T, a status key of the radar, both since removed: [measurements](../../docs/history/computer-use-radar-check.md).
 
 Implementation references: Windows [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput)
 and [BitBlt](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-bitblt).

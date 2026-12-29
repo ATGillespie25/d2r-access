@@ -81,7 +81,7 @@ logged once, as `[interaction] behind a wall, not spoken -> "Zombie. Undead"`.
 
 - `src/target_sight.{h,cpp}`: `Names`, `Of`, `Settings`, and `Find`, the
   nearest bearer in sight with its kind and distance, which the monster plate's
-  reach gate uses ([attack reach](attack-reach.md)). Pure; tested by
+  reach gate uses ([attack reach](entity-cues.md#attack-reach-and-the-monster-plate)). Pure; tested by
   `tests/target_sight_tests.cpp`.
 - `src/npc_service.cpp`: `LabelSight` — this service already owns the
   world and unit reads the answer needs, and caches one snapshot for 120 ms so

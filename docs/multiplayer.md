@@ -160,7 +160,7 @@ or an active editor leaves text interaction to the game.
 
 Menu navigation reuses the verified cursor positioning, hover refresh,
 FocusableWidget selection and gesture cancellation documented in
-[controller-navigation.md](controller-navigation.md). Only the skill grid or
+[controller-navigation.md](native-ui.md#menu-focus-and-value-controls). Only the skill grid or
 the loader form owns that adapter during one UI tick. Geometry comes from the
 native focus-rectangle virtual, and candidates must use the verified selection
 function at vtable +0xA0. Full press/release gating prevents stock cursor travel

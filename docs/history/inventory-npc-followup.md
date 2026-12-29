@@ -64,7 +64,7 @@ location at `+0x5D8`, obtains the inventory through `0x34A360`, and tail-calls
 `0x3886D0` with that location. It ignores the selection argument. The existing
 grid override uses that same virtual slot with explicit cell coordinates.
 The query is UI-thread only, archetype/visibility/executable checked and SEH
-guarded; a failure is unknown, never empty. See [prior tooltip evidence](native-tooltips.md).
+guarded; a failure is unknown, never empty. See [prior tooltip evidence](../native-tooltips.md).
 
 NPC review used the extracted stock `VendorPanelLayout.json`: native actions
 include Buy, Sell, Repair, RepairAll and RefreshAll, each with its own tooltip

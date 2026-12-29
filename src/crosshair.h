@@ -9,7 +9,7 @@
 
 // The game's own target as a sound: a beep when the auto-target lands on an
 // enemy in sight, the moment a sighted player sees it outlined. Pure; the
-// rules are in docs/crosshair.md.
+// rules are in docs/entity-cues.md.
 namespace D2RAccess::Crosshair {
 // The hover entry as NativeHover reads it, kept apart so the rule is testable.
 struct Aim { uint32_t type = 0, id = 0; };
