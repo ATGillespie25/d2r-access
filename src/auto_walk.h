@@ -14,7 +14,7 @@
 namespace D2RAccess::AutoWalk {
 using Radar::Position;
 
-// Navigation policy, not game constants. Distances are collision subtiles.
+// Navigation policy, not game constants. A GUESS each, never measured. Distances are collision subtiles.
 struct Settings {
 	Radar::Layer layer = Radar::Layer::Terrain; // S and a retreat test live blockers as well as terrain
 	double reach = 20;  // the farthest an order is given from the player

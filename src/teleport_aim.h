@@ -15,7 +15,7 @@ inline constexpr int Skill = 54;
 // out) and 44,33 landed, -65,+27 and -8,-54 were refused. Two under the cap, for the player's
 // position as the server has it.
 inline constexpr double AxisReach = 48;
-// A hop shorter than this is not worth a cast: the place is already within reach.
+// GUESS: a hop shorter than this is not worth a cast: the place is already within reach.
 inline constexpr double MinHop = 3;
 
 enum class Outcome { Aim, Close, NoGround };

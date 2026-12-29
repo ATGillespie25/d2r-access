@@ -66,13 +66,14 @@ bool FreesWay(Kind kind, Answer answer);
 // cast tells: heard when it is `out`, refused when it is not and the game's count (`counted`) shows that.
 Answer OfCast(Answer answer, bool out, bool counted);
 
-// Policy, not game constants.
-inline constexpr uint64_t RefusedMs = 1000; // no sign for this long, the character standing at it
+// Policy, not game constants. A GUESS each, never measured, unless its line says otherwise.
+// No sign for this long, the character standing at it. Signs came after 13 to 251 ms (MEASURED 2026-12-27, alone in the game); a guest may wait longer.
+inline constexpr uint64_t RefusedMs = 1000;
 // Not before the guard lets go: "Refused" invites another press, and a second warp while a slow level still
 // loads closes the game.
 inline constexpr uint64_t WayMs = WarpGuard::WaitMs;
-inline constexpr uint64_t BorderMs = 3000;  // nothing to guard: walked across, no use is sent
-inline constexpr uint64_t PadMs = 2000;     // 2026-10-02: a pad sent the player 0.25 to 0.6 s after the order
+inline constexpr uint64_t BorderMs = 3000;  // nothing to guard: walked across, no use is sent. The change took 226 ms (MEASURED 2026-12-27, alone in the game)
+inline constexpr uint64_t PadMs = 2000;     // MEASURED 2026-10-02: a pad sent the player 0.25 to 0.6 s after the order
 // A hop and the server's answer take well under this. Judged by where the character is, not by the count of skill orders,
 // which goes up as the client sends one, before the server refuses the landing (INFERRED for hops).
 inline constexpr uint64_t TeleportSettleMs = 1500;

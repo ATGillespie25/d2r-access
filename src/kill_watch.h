@@ -10,8 +10,8 @@
 // the air, poison, the game's own quick cast. And whose end was told a moment ago, by whatever part, so that no
 // other tells it again. Pure; kill_notice.h looks and speaks.
 namespace D2RAccess::KillWatch {
-inline constexpr uint64_t LookMs = 200;    // Policy: how often it is looked at
-inline constexpr uint64_t LongestMs = 10000; // Policy: after the last strike; poison and fire kill late
+inline constexpr uint64_t LookMs = 200;    // GUESS: how often it is looked at
+inline constexpr uint64_t LongestMs = 10000; // GUESS: after the last strike; poison and fire kill late
 
 class Watch {
 public:

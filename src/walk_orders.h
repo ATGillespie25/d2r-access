@@ -14,8 +14,8 @@
 namespace D2RAccess::WalkOrders {
 using Play::Lifecycle;
 
-// How long an order the character does not move on is given before it counts as stuck, and how often
-// the markers round it are looked for meanwhile.
+// GUESS: how long an order the character does not move on is given before it counts as stuck, and how often
+// the markers round it are looked for meanwhile. A walk gives the order again after as long (AutoWalk's stallMs, held to it in walk_orders.cpp).
 inline constexpr uint64_t StuckMs = 1000;
 
 // Who gave the last order to walk. Walk: the walks, uses and retreats of MovementService. Hold: W and S.

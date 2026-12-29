@@ -11,7 +11,8 @@ using Step = WaitingOrder::Step;
 using Way = WaitingOrder::Way;
 
 namespace {
-constexpr uint64_t LongestMs = WaitingOrder::LongestMs, WalkMs = WaitingOrder::WalkMs;
+using SkillPress::QueueMs;
+using SkillPress::WalkMs;
 
 bool Waiting(const WaitingOrder& order) { return order.What() != Behind::Nothing; }
 // That it is this one shows as it is dropped.
@@ -41,8 +42,8 @@ void WaitsForTheTap() {
 void NoLongerThanThat() {
 	WaitingOrder turn;
 	(void)turn.Look(Command::Act, {.ms = Pressed, .uncast = true});
-	Check(turn.Look(Command::None, {.ms = Pressed + LongestMs - 1, .uncast = true}).command == Command::None, "it has not had its time");
-	const auto went = turn.Look(Command::None, {.ms = Pressed + LongestMs, .uncast = true});
+	Check(turn.Look(Command::None, {.ms = Pressed + QueueMs - 1, .uncast = true}).command == Command::None, "it has not had its time");
+	const auto went = turn.Look(Command::None, {.ms = Pressed + QueueMs, .uncast = true});
 	Check(went.command == Command::Act && went.drops, "a tap that can't cast gives way to the order after it");
 }
 
@@ -65,12 +66,12 @@ void WhileTheTapWalksUp() {
 	Check(over.command == Command::Act && over.drops, "but not for ever");
 
 	WaitingOrder mind;
-	const auto changed = mind.Look(Command::Act, {.ms = Pressed, .uncast = true, .walks = true, .tapped = Pressed - LongestMs});
+	const auto changed = mind.Look(Command::Act, {.ms = Pressed, .uncast = true, .walks = true, .tapped = Pressed - QueueMs});
 	Check(changed.command == Command::Act && changed.drops, "pressed later it is a change of mind, which goes at once and says so");
 	WaitingOrder again;
 	(void)again.Look(Command::Act, {.ms = Pressed, .uncast = true, .walks = true, .tapped = tapped});
 	Check(again.Look(Command::Act, {.ms = Pressed + 300, .uncast = true, .walks = true, .tapped = tapped}).command == Command::None, "mashed, it waits on");
-	const auto later = again.Look(Command::Act, {.ms = Pressed + 300 + LongestMs, .uncast = true, .walks = true, .tapped = tapped});
+	const auto later = again.Look(Command::Act, {.ms = Pressed + 300 + QueueMs, .uncast = true, .walks = true, .tapped = tapped});
 	Check(later.command == Command::Act && later.drops && later.replaced.command == Command::Act, "asked for again after a while, it is wanted now");
 }
 
@@ -113,8 +114,8 @@ void CarriedOut() {
 	KeepWay(kept);
 	uint64_t went = 0;
 	for (uint64_t now = Asked; now < Changed + 10'000 && !went; now += 16)
-		if (kept.LookAtWay(With(Settling, [&](Way& look) { look.busy = WarpGuard::Busy(now, 0, Changed); })) == Step::Go) went = now;
-	Check(went >= Changed + WarpGuard::SettleMs && went < Changed + WarpGuard::SettleMs + 16, "it goes as soon as the guard is over, and not before");
+		if (kept.LookAtWay(With(Settling, [&](Way& look) { look.busy = WarpGuard::Busy(WarpGuard::Way::Stairs, now, 0, Changed); })) == Step::Go) went = now;
+	Check(went >= Changed + WarpGuard::StairsSettleMs && went < Changed + WarpGuard::StairsSettleMs + 16, "it goes as soon as the guard is over, and not before");
 	Check(!Waiting(kept) && kept.LookAtWay(With(Settling, [](Way& look) { look.busy = false; })) == Step::Wait, "once");
 }
 

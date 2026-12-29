@@ -21,6 +21,7 @@
 #include "screen_reader.h"
 #include "skill_aim.h"
 #include "skill_facts.h"
+#include "skill_press.h"
 #include "speech_strings.h"
 #include "target_service.h"
 #include "walk_leg.h"
@@ -50,12 +51,11 @@ using Play::Scene;
 using Radar::Position;
 using WalkOrders::By;
 
-// Policy, not game constants. Distances are collision subtiles.
+// Policy, not game constants. A GUESS each, never measured, unless its line says otherwise. Distances are collision subtiles.
 constexpr uint64_t GearMs = 1000;     // how often the weapon in hand is looked at
-constexpr double MeleeReach = 3;      // walked up to for a blow, and struck from while the weapon can't be read
+constexpr double MeleeReach = 3;      // READ: any weapon and a bare hand reach that far (0x348650, docs/attack-reach.md). Walked up to for a blow, and struck from while the weapon can't be read
 constexpr uint64_t BackMs = 1500;     // how long one fall back may take before the fight goes on
-constexpr double RangedReach = 24;    // a shot or a spell is loosed from this near: see docs/keyboard-actions.md
-constexpr uint64_t ChaseMs = 8000;    // one blow may take this long to be struck, the walk up to it included
+constexpr double RangedReach = 24;    // a shot or a spell is loosed from this near; what the game does from farther off is not measured
 constexpr uint64_t OutcomeMs = 1500;  // no longer than an outcome with a name takes to say
 constexpr uint64_t UnseenMs = 1000;   // a tap or a hold waits this long for a look at the world, and says then that there is none
 
@@ -278,7 +278,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 	const Entity known = followed.entity;
 	const std::string name = Play::NameOf(known);
 	const auto outOfReach = [&](const char* why) { GiveUpBlow(why, Format(strings.targetOutOfReach, name.c_str())); };
-	const bool late = now - g_blow->since >= ChaseMs;
+	const bool late = now - g_blow->since >= SkillPress::WalkMs;
 	Scene scene;
 	if (!LookFor(state, scene, &known) || !scene.read) {
 		if (Unseen(now)) GiveUpBlow("strike: the world cannot be read", strings.terrainUnavailable);

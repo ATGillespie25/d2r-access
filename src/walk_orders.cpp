@@ -71,7 +71,7 @@ void LogStuck(const Radar::World& world, Position order) {
 // through the character's room and the rooms beside it, so a marker farther
 // off does not come off yet: that is said once, and it is tried again when the
 // character has come some way from where it was tried.
-constexpr double RetryAfter = 20; // cells walked before a marker that stayed is tried again
+constexpr double RetryAfter = 20; // GUESS: cells walked before a marker that stayed is tried again
 struct Kept { int x = 0, y = 0; Position from; }; // would not come off, tried from there
 std::vector<Kept> g_kept;
 }
@@ -130,7 +130,7 @@ namespace {
 // The order is "refused" while it is given again and again from the same
 // cell: a second tap of the same arrow, seconds after the first, is not that.
 // A walk gives a far order again only when it has stalled (AutoWalk stallMs,
-// 1000), so the gap that still counts as "again and again" is longer than that.
+// 1000), so the gap that still counts as "again and again" is longer than that. GUESS.
 constexpr uint64_t OrderGapMs = 2000;
 static_assert(OrderGapMs > AutoWalk::Settings{}.stallMs, "a stalled walk's repeated order must still count as the same refusal");
 static_assert(AutoWalk::Settings{}.stallMs >= StuckMs, "and comes when the markers beside the character are due to be looked for");

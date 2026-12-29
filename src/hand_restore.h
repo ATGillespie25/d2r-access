@@ -19,7 +19,7 @@ using NativeActions::Hand;
 
 inline constexpr size_t Slots = 16; // the slot getter's own bound (docs/skill-bar.md)
 
-// Policy, not game constants.
+// Policy, not game constants. A GUESS each, never measured, unless its line says otherwise.
 inline constexpr uint64_t AttemptMs = 1500; // nobody waits for this one, so a slow server gets longer
 inline constexpr uint64_t RetryMs = 500;    // between two askings at least: what stood in the way needs a moment to pass
 inline constexpr int Attempts = 3;          // to give one skill back, before it is given up

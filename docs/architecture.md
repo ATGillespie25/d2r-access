@@ -309,6 +309,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `skill_key_service` | What the skill key pressed last is at, from choosing its skill to its last cast, and giving the hand back ([skill keys](skill-hotkeys.md)) |
 | `skill_press` | What a press goes through, from its skill into a hand to the hand given back, and the rules between the modules below. Pure: it reaches the game through its `Game` |
 | `hold_stack`, `skill_turns`, `skill_cast_plan`, `cast_gate`, `hand_restore` | Its decisions: which held key is on, when the hand holds the skill, when a cast is over, what goes back into the hand. Pure |
+| `warp_guard` | How long after a change of area, or an untaken use, no way out is taken: one time for portals, one for stairs. Pure |
 | `waiting_order` | The one order that can't be carried out yet, `KeyboardService::Waiting`: behind the cast of a tap, or behind a way out not to be used yet. When it goes, and what takes its place. Pure |
 | `skill_facts`, `skill_aim` | Which skills are auras, go to the ground or move the player, and where a cast goes. Pure |
 | `cast_service` | Nothing: one cast that needs no fight, a hop, a corpse skill or a buff |

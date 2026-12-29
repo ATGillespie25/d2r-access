@@ -7,7 +7,7 @@
 // What a held arrow key says when there is no step its way, which gives the game no order and so would be
 // silence: once per wall. Pure policy, unit-tested. docs/keyboard-play.md#a-wall-the-arrows-run-into--2026-12-14
 namespace D2RAccess::BlockedStep {
-// Policy: a held arrow met another wall once the character stands this far from where it said the last, in
+// GUESS: a held arrow met another wall once the character stands this far from where it said the last, in
 // subtiles: more than the cell or two it shuffles along a ragged wall or is pushed by a crowd.
 inline constexpr double AnotherWall = 3;
 

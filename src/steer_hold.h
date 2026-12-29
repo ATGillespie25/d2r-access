@@ -147,8 +147,8 @@ private:
 	uint64_t waitUntil_ = 0;
 };
 
-// Policy, not game constants.
-inline constexpr uint64_t UnreadMs = 2000;  // the world unread for this long is told, as a walk tells it
+// Policy, not game constants. A GUESS each, never measured, unless its line says otherwise.
+inline constexpr uint64_t UnreadMs = 2000;  // the world unread for this long is told, and ends a walk too (MovementService)
 // S waits no longer than this for an order's outcome: a way out may take five seconds to be refused, too long to
 // stand among enemies. Things that answer at all do so sooner.
 inline constexpr uint64_t OutcomeMs = 1000;

@@ -4,6 +4,7 @@
 #include "async_log.h"
 #include "current_target.h"
 #include "keyboard_service.h"
+#include "native_actions.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -16,12 +17,17 @@ namespace D2RAccess::WayOut {
 namespace {
 using Step = WaitingOrder::Step;
 
-constexpr uint64_t LookMs = 500; // Policy: how often the way out waited for is looked for
+constexpr uint64_t LookMs = 500; // GUESS: how often the way out waited for is looked for
 
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<uint64_t> g_usedMs{0};
 CurrentTarget::Tracked g_target; // what the use that waits is of, whatever is chosen meanwhile
 uint64_t g_nextLook = 0;
+
+WarpGuard::Way WayOf(const EntityRadar::Entity& target) {
+	if (target.category == EntityRadar::Category::Portal) return WarpGuard::Way::Portal;
+	return target.unit == static_cast<uint8_t>(NativeActions::Unit::Tile) ? WarpGuard::Way::Stairs : WarpGuard::Way::Unknown;
+}
 
 std::string Name() { return Play::NameOf(g_target.entity); }
 // Unasked by now, and often beside a new area's name: it waits its turn.
@@ -37,7 +43,7 @@ void Used(uint64_t now) { g_usedMs = now; }
 void Forget() { g_usedMs = 0; }
 
 bool Busy(const Play::Lifecycle& state, const EntityRadar::Entity& target, uint64_t now) {
-	return CurrentTarget::Warps(target) && WarpGuard::Busy(now, g_usedMs.load(), state.levelChangedMs);
+	return CurrentTarget::Warps(target) && WarpGuard::Busy(WayOf(target), now, g_usedMs.load(), state.levelChangedMs);
 }
 
 void Keep(const Play::Lifecycle& state, const EntityRadar::Entity& target, uint64_t now) {
@@ -55,7 +61,7 @@ void Keep(const Play::Lifecycle& state, const EntityRadar::Entity& target, uint6
 	g_target.entity = target;
 	g_nextLook = now + LookMs;
 	AsyncLog::InfoF(g_context, "[way-out] %s: kept for %llu ms, a change of area settles", target.name.c_str(),
-		static_cast<unsigned long long>(WarpGuard::Left(now, g_usedMs.load(), state.levelChangedMs)));
+		static_cast<unsigned long long>(WarpGuard::Left(WayOf(target), now, g_usedMs.load(), state.levelChangedMs)));
 	ScreenReader::Speak(Play::Format(Strings::Current().outcomeWaiting, Name().c_str()), true);
 }
 

@@ -20,7 +20,7 @@ struct Settings {
 	std::vector<Held> held;
 	int throughSteps = 0;
 	// Distances are collision subtiles, the unit the scanner speaks as
-	// steps. Navigation policy, not game constants.
+	// steps. Navigation policy, not game constants: a GUESS each, but for searchRadius.
 	//
 	// The search box is half-sided by searchRadius: as wide as the game keeps
 	// collision around the player (native_world.cpp holds a 152-subtile

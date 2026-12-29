@@ -31,16 +31,17 @@ const D2RL::PluginContext* g_context = nullptr;
 // were freed, the room graph's guess led north again, into the dead end under
 // the dune, and so on from 13:03 to 13:07 (orders north to y 4355, then south
 // to y 4402, over and over). The room graph still leads when the map has no way.
+// GUESS, each of these.
 constexpr uint64_t LedLogMs = 3000;     // how often the log says where the map leads
 constexpr uint64_t LedPlaceMs = 1000;   // a thing that moves is led to where it was, this long at most
 constexpr double LedPlaceDrift = 10;    // and no farther off than this: each new place is a search of the level
 constexpr uint64_t RoundLogMs = 1000;   // how often it is worked out, for the log, whom the walk goes round
 
-// Policy: a way round who stands there is taken when it is no more than this longer than through them. A longer one leads
+// GUESS: a way round who stands there is taken when it is no more than this longer than through them. A longer one leads
 // so far off that the floor round them is freed, and the shorter one looks open again. Up to them, then: the stall tells
 // the player, and the remembered map learns that it is shut.
 constexpr int RoundSteps = 60;
-constexpr int FightRoundSteps = 10; // in a fight they are gone in a moment, and nobody wants to leave it for the other end of a passage
+constexpr int FightRoundSteps = 10; // GUESS: in a fight they are gone in a moment, and nobody wants to leave it for the other end of a passage
 
 StandingUnits::Watch g_units;
 

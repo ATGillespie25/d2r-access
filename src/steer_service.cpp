@@ -48,9 +48,9 @@ using WalkLeg::Progress;
 using WalkOrders::By;
 
 // Policy, not game constants.
-constexpr uint64_t StepMs = 200;     // how often a held arrow gives its next order
-constexpr double Stride = 10;        // how far ahead a held arrow aims, in subtiles
-constexpr uint64_t TryMs = 2000;    // how long the console holds a key
+constexpr uint64_t StepMs = 200;     // GUESS: how often a held arrow gives its next order
+constexpr double Stride = 10;        // GUESS: how far ahead a held arrow aims, in subtiles
+constexpr uint64_t TryMs = 2000;    // GUESS: how long the console holds a key
 
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<Command> g_try{Command::None};
