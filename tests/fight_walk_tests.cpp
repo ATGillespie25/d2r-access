@@ -5,7 +5,7 @@
 #include "cast_service.h"
 #include "combat_service.h"
 #include "current_target.h"
-#include "equipment_census.h"
+#include "native_attack.h"
 #include "hand_notice.h"
 #include "keyboard_service.h"
 #include "kill_notice.h"
@@ -71,6 +71,7 @@ struct Strike { uint32_t id = 0; bool inPlace = false; Position from; double dis
 
 uint64_t now = 1'000'000;
 Play::Lifecycle play{true, Me, 1, 0, 2, 0, 0};
+std::optional<AttackReach::Loadout> inHand;
 Level level;
 Position standing;
 std::optional<Position> heading; // where the character was last ordered
@@ -166,6 +167,7 @@ bool Read(uint32_t, uint64_t, std::vector<Entity>& output, bool, bool, bool whol
 	return true;
 }
 std::vector<uint32_t> LastDeadMonsters() { return dead; }
+std::optional<uint32_t> LastPlayerClass() { return std::nullopt; }
 bool ReadRosterCorpses(uint32_t, std::vector<CorpseMemory::Owner>&) { return false; }
 bool ReadLayout(uint32_t, bool, NativeLevelExits::Layout&) { return false; }
 std::string LevelName(uint32_t) { return "somewhere"; }
@@ -175,12 +177,9 @@ namespace D2RAccess::NativeLevelAreas { bool Read(uintptr_t, std::vector<Area>&)
 namespace D2RAccess::NativeGroundItems {
 bool Read(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
 bool ReadLevel(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
-uint32_t ClassCode(uint32_t) { return 0; }
 }
 namespace D2RAccess::NativeHover { bool Hold(uint32_t, uint32_t) noexcept { return false; } }
-namespace D2RAccess::EquipmentCensus {
-Result Read(const D2RL::PluginContext*, std::vector<Vitals::Breakage::Item>&) { return Result::NoPlayer; }
-}
+namespace D2RAccess::NativeAttack { std::optional<AttackReach::Loadout> ReadLoadout(const D2RL::PluginContext*) { return inHand; } }
 namespace D2RAccess::BorderCrossing {
 std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const Radar::World&, Entity&) { return std::nullopt; }
 }
@@ -581,6 +580,24 @@ void GroundTheGameRefuses() {
 	Check(RunOut(20000) && strikes.size() == 1 && strikes[0].id == 1 && Times(round) == 1, "somebody on a long way is gone round");
 }
 
+// The enemy is struck from as far as the weapon in hand carries, by the game's own rule.
+void TheWeaponsReach() {
+	const auto from = [](std::optional<AttackReach::Loadout> weapon) {
+		NewGame();
+		inHand = std::move(weapon);
+		now += 5000; // the weapon is looked at once a second
+		AddFoe(1, "Fallen", {14, 0}, 50);
+		Tap();
+		Check(RunOut(6000) && strikes.size() == 1, "one blow with any weapon");
+		inHand.reset();
+		return strikes[0].distance;
+	};
+	const double sword = from(AttackReach::Loadout{.handsRead = true}), spear = from(AttackReach::Loadout{.rangeAdder = 3, .handsRead = true});
+	Check(sword <= 3 && spear > 3 && spear < 6, "a long weapon strikes from farther off");
+	Check(from(AttackReach::Loadout{.rangeAdder = 0}) == spear, "hands that can't be read leave the reach as it was");
+	Check(from(AttackReach::Loadout{.handsRead = true}) <= 3, "and the next weapon has its own");
+}
+
 // A way there is, known from before, and it leads off the screen.
 void NoLongWayRoundToAnEnemyInSight() {
 	NewGame();
@@ -666,6 +683,7 @@ int main() {
 	SomebodyInTheWay();
 	GroundTheGameRefuses();
 	NoLongWayRoundToAnEnemyInSight();
+	TheWeaponsReach();
 	W();
 	Passed();
 	return 0;

@@ -303,6 +303,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `walk_retry` | Whether a walk that is stuck is planned again or given up. Pure |
 | `carried_walk` | What a walk goes on to past a level only passed through, and when that is over. Pure |
 | `walk_orders` | On whose order the character walks (`By`), and every order to walk and to stop: one it does not move on, and the markers left on the map |
+| `melee_rule` | Nothing: the game's rule for how far a blow reaches, for the reach ping and the fights. Pure |
 | `combat_service` | The enemy a hand fights, when to walk up and when to strike, falling back, the one blow of F or a tap, the quick cast's aim |
 | `skill_key_service` | What the skill key pressed last is at, from choosing its skill to its last cast, and giving the hand back ([skill keys](skill-hotkeys.md)) |
 | `skill_press` | What a press goes through, from its skill into a hand to the hand given back, and the rules between the modules below. Pure: it reaches the game through its `Game` |

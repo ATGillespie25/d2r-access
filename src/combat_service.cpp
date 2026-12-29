@@ -2,19 +2,20 @@
 
 #include "act_watch.h"
 #include "async_log.h"
+#include "attack_reach.h"
 #include "battle/skill_cast.h"
 #include "body_state.h"
 #include "cast_service.h"
 #include "combat_target.h"
 #include "current_target.h"
-#include "equipment_census.h"
 #include "first_answer.h"
 #include "game_session.h"
 #include "generated/skill_attacks.h"
 #include "keyboard_service.h"
 #include "kill_notice.h"
 #include "movement_service.h"
-#include "native_ground_items.h"
+#include "native_attack.h"
+#include "native_entities.h"
 #include "native_hover.h"
 #include "play_scene.h"
 #include "screen_reader.h"
@@ -22,10 +23,8 @@
 #include "skill_facts.h"
 #include "speech_strings.h"
 #include "target_service.h"
-#include "vitals.h"
 #include "walk_leg.h"
 #include "walk_orders.h"
-#include "weapon_swap.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -53,7 +52,7 @@ using WalkOrders::By;
 
 // Policy, not game constants. Distances are collision subtiles.
 constexpr uint64_t GearMs = 1000;     // how often the weapon in hand is looked at
-constexpr double MeleeReach = 3;      // a blow lands from this near
+constexpr double MeleeReach = 3;      // walked up to for a blow, and struck from while the weapon can't be read
 constexpr uint64_t BackMs = 1500;     // how long one fall back may take before the fight goes on
 constexpr double RangedReach = 24;    // a shot or a spell is loosed from this near: see docs/keyboard-actions.md
 constexpr uint64_t ChaseMs = 8000;    // one blow may take this long to be struck, the walk up to it included
@@ -82,6 +81,7 @@ std::optional<Entity> g_meant; // the enemy this hold goes at
 bool g_named = false;       // and its name was said
 uint32_t g_saidOutOfReach = 0; // the monster last said to be out of reach
 bool g_shooting = false;    // a bow or crossbow is in hand
+std::optional<int> g_melee; // CombatTarget::Reach::melee, with the weapon in hand
 // One blow, while it is on its way: the act key's `own` one, or that of a skill key only tapped.
 // `seen`: the enemy has been in view; until then MovementService walks there, and no clock runs.
 struct Blow { CurrentTarget::Tracked at; bool inPlace = false, own = false, named = false, seen = true; uint64_t since = 0; };
@@ -95,17 +95,16 @@ bool Unseen(uint64_t now) {
 	return now - g_unseenSince >= UnseenMs;
 }
 
-// Whether the weapon in hand shoots, looked at once a second.
-bool Shooting(const D2RL::PluginContext* context, uint64_t now) {
-	if (now < g_nextGear) return g_shooting;
+// The weapon in hand, looked at once a second. What can't be read stays as it was.
+void LookAtGear(const D2RL::PluginContext* context, uint64_t now) {
+	if (now < g_nextGear) return;
 	g_nextGear = now + GearMs;
-	std::vector<Vitals::Breakage::Item> worn;
-	if (EquipmentCensus::Read(context, worn) != EquipmentCensus::Result::Read) return g_shooting;
-	g_shooting = false;
-	for (const auto& item : worn)
-		if ((item.bodyLocation == WeaponSwap::RightHand || item.bodyLocation == WeaponSwap::LeftHand)
-			&& Generated::ShootingWeapon(NativeGroundItems::ClassCode(item.classId))) g_shooting = true;
-	return g_shooting;
+	const auto loadout = NativeAttack::ReadLoadout(context);
+	if (!loadout || !loadout->handsRead) return;
+	g_shooting = loadout->missileWeapon;
+	const int melee = AttackReach::MeleeRange(*loadout, NativeEntities::LastPlayerClass());
+	if (g_melee != melee) AsyncLog::InfoF(context, "[keyboard] fight: melee range %d", melee);
+	g_melee = melee;
 }
 
 Generated::SkillAttack KindOf(Hand hand) {
@@ -115,11 +114,12 @@ Generated::SkillAttack KindOf(Hand hand) {
 }
 
 CombatTarget::Reach ReachOf(const D2RL::PluginContext* context, Hand hand, uint64_t now) {
+	LookAtGear(context, now);
 	const auto kind = KindOf(hand);
 	// What fights without being an attack, a curse or a wall of fire, is cast from afar.
 	const bool ranged = kind == Generated::SkillAttack::Ranged || kind == Generated::SkillAttack::None
-		|| (kind == Generated::SkillAttack::Weapon && Shooting(context, now));
-	return {ranged, ranged ? RangedReach : MeleeReach};
+		|| (kind == Generated::SkillAttack::Weapon && g_shooting);
+	return {ranged, ranged ? RangedReach : MeleeReach, g_melee};
 }
 
 // Whether an order to act given now would be lost.
