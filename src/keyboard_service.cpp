@@ -97,7 +97,7 @@ constexpr const char* TransmuteButton = "convert";
 // Whether the game was in play at the last update. Out of play the keys that
 // act on the world are left to the game, so A still opens the character screen
 // from a menu and Tab is the game's own there.
-std::atomic<bool> g_playing{false};
+std::atomic<bool> g_playing{false}, g_loading{false};
 std::atomic<bool> g_skillList{false};
 constexpr std::string_view SkillList = "SkillSelect"; // one panel for both hands
 
@@ -211,7 +211,7 @@ void RunOrWalk(const D2RL::PluginContext* context) {
 
 KeyBindings::Context Now() {
 	const bool menu = KeyboardMenu::Active();
-	return {.cinematic = PanelState::MoviePlaying(), .playing = g_playing.load(), .typing = TypingGuard::Active(),
+	return {.cinematic = PanelState::MoviePlaying(), .playing = g_playing.load(), .loading = g_loading.load(), .typing = TypingGuard::Active(),
 		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList(), .skillList = g_skillList.load(),
 		.settings = SettingsMenu::IsOpen(),
 		.editing = NativeSkillNavigation::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
@@ -277,17 +277,19 @@ auto __cdecl OnAction(const D2RL::PluginContext*, const D2RL::Input::ActionEvent
 	return kept ? D2RL::Input::ActionResult::Handled : D2RL::Input::ActionResult::Ignored;
 }
 
-// A press the loader kept to itself is answered as any other. One that would act on the world and finds the area still
-// loading is answered too; in a menu it means nothing, and leaves a line.
+// A press the loader kept to itself is answered as any other. One that is for play and finds the area still loading is
+// answered too; in a menu one that would act on the world means nothing, and leaves a line.
 void WatchKeys(const Lifecycle& state, uint64_t now) {
 	const auto context = Now();
-	for (const auto& press : KeyWatch::Look(g_context, {.ms = now, .plays = KeyBindings::Plays(context), .revision = state.revision})) {
+	for (const auto& press : KeyWatch::Look(g_context, {.ms = now, .plays = KeyBindings::Plays(context),
+		.noGame = !state.ready && MenuKeys::Foreground(), .settings = context.settings, .revision = state.revision})) {
 		if (press.found == MissedPress::Found::Missed) { (void)Answer(*press.row, true, press.key, press.modifier); continue; }
-		const Command command = press.row->command;
-		const bool acts = (OrderTurn::IsOrder(command) && command != Command::Stop) || Play::SkillSlot(command) >= 0;
-		if (!acts || press.row->menu != KeyBindings::Menu::None || !state.ready || !MenuKeys::Foreground() || context.typing || context.editing
-			|| context.menuBox || context.cinematic || context.settings || context.skillList) continue;
-		const bool loading = !state.level || RadarUi::Inspect(true) == RadarUi::State::Unavailable;
+		if (!state.ready || !MenuKeys::Foreground()) continue;
+		auto where = context;
+		where.loading = context.loading || (!context.menu && (!state.level || RadarUi::Inspect(true) == RadarUi::State::Unavailable));
+		const auto unplayed = KeyBindings::OutOfPlay(*press.row, where);
+		if (unplayed == KeyBindings::Unplayed::Nothing) continue;
+		const bool loading = unplayed == KeyBindings::Unplayed::Loading;
 		AsyncLog::InfoF(g_context, "[keys] %s went down out of play: %s", press.row->key.id, loading ? "the area is still loading" : "a menu is up");
 		if (loading) ScreenReader::Speak(Strings::Current().unavailable, true);
 	}
@@ -389,6 +391,7 @@ void Tick(const D2RL::PluginContext* context) {
 	InputActions::Tick(context, now);
 	const Lifecycle state = State();
 	const bool inPlay = state.ready && RadarUi::InPlay();
+	g_loading = RadarUi::Loading();
 	// What is down as the keys begin to play again was pressed before, and is no press of play.
 	if (inPlay && !KeyBindings::Plays(Now())) g_requests.Spend(KeyDown);
 	// Before g_playing: a key held down across the opening of the list must not find a menu without it.
@@ -437,7 +440,10 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool typing = TypingGuard::Active();
 	if (typing) g_requests.ReleaseHolds();
 	else g_requests.ReleaseLost(KeyDown);
-	const auto arrows = SteerService::Count(Arrows(), KeyBindings::Plays(Now()));
+	// An arrow held through a change of area walks on after it, so the loading screen is no menu to them.
+	auto arrowKeys = Now();
+	arrowKeys.loading = false;
+	const auto arrows = SteerService::Count(Arrows(), KeyBindings::Plays(arrowKeys));
 	const bool arrowsTurn = SteerService::ArrowsTurn(arrows, g_requests, inPlay, now);
 	if (command == Command::LogOn || command == Command::LogOff || command == Command::TestStatus) KeyboardConsole::Run(state, command);
 	if (!inPlay) {
@@ -519,13 +525,13 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 bool Playing() { return g_playing.load(); }
+bool OrderWaits() { return g_turn.Waiting() != Command::None; }
 bool SkillListOpen() { return g_skillList.load(); }
 bool SettingsOpen() { return SettingsMenu::IsOpen(); }
 Lifecycle State() {
 	std::lock_guard lock(g_mutex);
 	return g_state;
 }
-bool OrderWaits() { return g_turn.Waiting() != Command::None; }
 void Post(Command command) { g_requests.Post(command); }
 void Hold(Command command, bool down) {
 	if (!down) g_requests.Up(command);
@@ -586,6 +592,6 @@ void Unregister() {
 	(void)g_turn.Drop();
 	WayOut::Reset();
 	g_stepping = false;
-	g_playing = g_skillList = false;
+	g_playing = g_loading = g_skillList = false;
 }
 }

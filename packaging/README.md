@@ -245,7 +245,7 @@ Walks only cross ground that you or your party have explored, or that has been o
 
 | Key | What it does |
 |---|---|
-| Ctrl+S | list of the mod's switches, open and close (BACK+RB on the controller). With that list open: Page Up / Page Down previous / next, Space opens a group or changes the value, Shift+Space lowers it, Backspace goes back to the groups. |
+| Ctrl+S | list of the mod's switches, open and close (BACK+RB on the controller). With that list open: Page Up / Page Down previous / next, Space opens a group or changes the value (over a menu Enter does the same), Shift+Space lowers it, Backspace goes back to the groups. |
 | Ctrl+F | footstep filter. |
 | Ctrl+U | scanner filter: only list what can be reached on foot. |
 | Ctrl+N | names townsfolk as you pass them, on or off (off at first). |

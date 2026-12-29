@@ -1,5 +1,7 @@
 #include "key_bindings.h"
 
+#include "order_turn.h"
+
 namespace D2RAccess::KeyBindings {
 namespace {
 using D2RL::Input::Key;
@@ -96,7 +98,16 @@ std::span<const Row> Rows() { return Table; }
 
 bool Types(Modifier modifier) { return modifier == Modifier::None || modifier == Modifier::Shift; }
 
-bool Plays(const Context& context) { return context.playing && !context.typing && !context.cinematic; }
+bool Plays(const Context& context) { return context.playing && !context.loading && !context.typing && !context.cinematic; }
+
+// The stop key has nothing to stop there.
+Unplayed OutOfPlay(const Row& row, const Context& context) {
+	if (row.where != Where::Play || row.command == Command::None || row.command == Command::Stop) return Unplayed::Nothing;
+	if (context.cinematic || context.typing || context.editing || context.menuBox) return Unplayed::Nothing;
+	if (context.loading) return Unplayed::Loading;
+	if (row.menu != Menu::None || context.settings || context.skillList) return Unplayed::Nothing;
+	return OrderTurn::IsOrder(row.command) || Play::SkillSlot(row.command) >= 0 ? Unplayed::InMenu : Unplayed::Nothing;
+}
 
 Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& context) {
 	const bool hold = Play::IsHold(row.command), once = Play::IsOnce(row.command);
@@ -127,6 +138,8 @@ Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& 
 		if (inMenu && row.menu != Menu::None && (context.settings || !context.skillList)) return {.kept = true};
 	}
 	if (row.where == Where::Play && (!context.playing || context.typing)) return {};
+	// Kept, or the game's own H would open its help over the new area; the player is told that it can't be done now.
+	if (row.where == Where::Play && context.loading) return {.kept = true};
 	return {.kept = true, .command = row.command, .hold = hold ? HoldChange::Begin : once ? HoldChange::Once : HoldChange::None};
 }
 }

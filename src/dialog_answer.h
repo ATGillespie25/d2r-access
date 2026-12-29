@@ -29,6 +29,7 @@ inline constexpr uint64_t QuestionHoldMs = 700;
 
 // Where the cursor stands, to tell whose Enter is.
 struct Standing {
+	bool list = false;   // the mod's settings list is open over the menu: it is what was said last, a box under it or not
 	bool dialog = false; // a dialog has the menu
 	bool choice = false; // on a townsperson's choice, which can be the "yes" of a purchase
 	bool box = false;    // a text is being typed in
@@ -37,6 +38,7 @@ struct Standing {
 	bool items = false;  // the menu has places for items, where a click picks things up
 };
 constexpr bool Ours(const Standing& at) {
+	if (at.list) return true;
 	if (at.box) return false;
 	return at.dialog || at.choice || (at.moved && at.button && !at.items);
 }

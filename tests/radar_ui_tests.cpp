@@ -22,9 +22,25 @@ Type Classify(uintptr_t panel) { return {.surface = panels.at(panel - 1).surface
 namespace D2RAccess::NativeWidgets {
 bool SupportsTree() { return supported; }
 std::string ReadName(uintptr_t panel) { return panels.at(panel - 1).name; }
+uintptr_t FindPanel(std::string_view name) {
+	for (size_t i = 0; i < panels.size(); ++i) if (panels[i].name == name) return i + 1;
+	return 0;
+}
+}
+void Loading() {
+	panels = {{"LoadScreenPanel", UiText::Surface::Other}};
+	Check(!RadarUi::Loading(), "a loading screen that was never opened is none");
+	PanelState::Opened("LoadScreenPanel");
+	Check(RadarUi::Loading(), "it is up while the area loads");
+	panels[0].visible = false;
+	Check(!RadarUi::Loading(), "one no longer shown is over, though its closing was missed");
+	panels.clear();
+	Check(!RadarUi::Loading(), "and so is one that is gone");
+	PanelState::Closed("LoadScreenPanel");
 }
 int main() {
 	using State = RadarUi::State;
+	Loading();
 	using Surface = UiText::Surface;
 	Check(RadarUi::Inspect(false) == State::Inactive, "inactive window has its own suspension reason");
 	supported = false;

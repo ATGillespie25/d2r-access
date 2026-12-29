@@ -52,6 +52,7 @@ std::atomic<bool> g_listEscape{false}, g_shutList{false}; // the list of skills 
 EscapeKey::Keeper g_escape; // the hook's thread only
 std::atomic<bool> g_keepAnswer{false}, g_answer{false}; // Enter is the cursor's, over a dialog; Enter pressed over it
 DialogAnswer::Keeper g_enter; // the hook's thread only
+std::atomic<bool> g_keepListKeys{false};
 std::atomic<bool> g_keepLetters{false};
 std::atomic<bool> g_keepArrows{false};
 std::atomic<bool> g_noticeKeys{false};
@@ -97,9 +98,12 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 			// Typed in a box it leaves the box, and its coming up is kept too: over a dialog the game must hear none of it.
 			const bool typing = g_typing;
 			const auto verdict = g_enter.Feed(g_keepAnswer || typing, message->message == WM_KEYDOWN, (message->lParam & (1 << 30)) != 0);
-			if (verdict.pressed) (typing ? g_leaveBox : g_answer) = true;
+			// Over a box the cursor never answers; the settings list opened over one does.
+			if (verdict.pressed) (g_keepAnswer ? g_answer : g_leaveBox) = true;
 			if (verdict.keep) message->message = WM_NULL;
 		}
+		if (g_keepListKeys && (message->message == WM_KEYDOWN || message->message == WM_KEYUP) && (message->wParam == VK_SPACE
+			|| message->wParam == VK_BACK || message->wParam == VK_PRIOR || message->wParam == VK_NEXT)) message->message = WM_NULL;
 	}
 	// Enter and Escape leave a box being typed in, and only that: the game would create the
 	// character or go back a screen.
@@ -166,11 +170,11 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 		if (pressed && !typing && !list && (!alt || key.with == With::ClickModifiers) && mine) {
 			key.waiting = true;
 			key.since = now;
+			key.held = {shift, control, alt};
 		}
 		if (!key.waiting) continue;
 		const size_t act = static_cast<size_t>(key.act);
 		const uint64_t delivered = g_delivered[act].load();
-			key.held = {shift, control, alt};
 		if (delivered && delivered + DeliveredMs >= key.since) { key.waiting = false; continue; }
 		if (now - key.since < GraceMs) continue;
 		key.waiting = false;
@@ -179,11 +183,11 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 			AsyncLog::InfoF(context, "[menu-keys] %s came by watching the key: the loader did not deliver it here (menu: %s)",
 				ActNames[act], menu.c_str());
 		}
+		g_pressedWith[act] = key.held;
 		g_pending |= 1u << act;
 	}
 	for (auto& jump : g_jumps) {
 		const bool down = Down(jump.key);
-		g_pressedWith[act] = key.held;
 		if (down && !jump.down && !typing && shift && control && !alt) g_pending |= 1u << static_cast<size_t>(jump.act);
 		jump.down = down;
 	}
@@ -234,11 +238,11 @@ ClickModifiers::Keys PressedWith(Act act) { return g_pressedWith[static_cast<siz
 void Deliver(Act act, D2RL::Input::Modifier with) {
 	using D2RL::Input::Modifier;
 	const size_t index = static_cast<size_t>(act);
+	g_pressedWith[index] = ClickModifiers::Both(HeldKeys(), {.shift = with == Modifier::Shift, .control = with == Modifier::Control, .alt = with == Modifier::Alt});
 	g_delivered[index] = GetTickCount64();
 	g_pending |= 1u << index;
 }
 
-	g_pressedWith[index] = ClickModifiers::Both(HeldKeys(), {.shift = with == Modifier::Shift, .control = with == Modifier::Control, .alt = with == Modifier::Alt});
 uint32_t TakePending() { return g_pending.exchange(0); }
 
 void KeepLetters(bool keep) { g_keepLetters = keep; }
@@ -252,10 +256,12 @@ bool TakeLeaveBox() { return g_leaveBox.exchange(false); }
 void KeepListEscape(bool keep) { g_listEscape = keep; }
 bool TakeShutList() { return g_shutList.exchange(false); }
 void KeepAnswer(bool keep) { g_keepAnswer = keep; }
+void KeepListKeys(bool keep) { g_keepListKeys = keep; }
 bool TakeAnswer() { return g_answer.exchange(false); }
 
 void KeepNothing() {
 	g_noticeAction = 0;
+	g_keepListKeys = false;
 	g_listEscape = g_shutList = false;
 	g_keepAnswer = g_answer = false;
 	g_typing = false;
@@ -273,6 +279,7 @@ void Idle() {
 
 void Reset() {
 	g_listEscape = g_shutList = false;
+	g_keepListKeys = false;
 	g_keepAnswer = g_answer = false;
 	g_keepLetters = false;
 	g_keepArrows = false;

@@ -120,16 +120,17 @@ bool Clickable(const MenuModel::Entry& entry) {
 	}
 }
 
-// Whether Enter is the cursor's to answer with. `editing`: the game says a text is being typed in, which outside a
-// dialog leaves Enter to it. Under the mod's settings list the menu is not what was said last.
+// Whether Enter is ours: the cursor's to answer with, or the mod's settings list's. `editing`: the game says a text is
+// being typed in, which outside a dialog leaves Enter to it.
 bool AnswersEnter(bool inBox, bool editing) {
+	if (KeyboardService::SettingsOpen()) return DialogAnswer::Ours({.list = true});
 	if (!MenuCursorService::Engaged()) return false;
 	const auto* entry = EntryOf(At().widget);
 	return DialogAnswer::Ours({
 		.dialog = !g_dialog.empty(),
 		.choice = entry && entry->kind == Kind::ListItem && NativeWidgets::ReadName(entry->panel) == DialogAnswer::Choices,
 		.box = inBox,
-		.moved = MenuCursorService::Moved() && !editing && !KeyboardService::SettingsOpen(),
+		.moved = MenuCursorService::Moved() && !editing,
 		.button = entry && Clickable(*entry),
 		.items = MenuModel::HasItems(),
 	});
@@ -278,6 +279,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();
 	MenuKeys::KeepAnswer(AnswersEnter(inBox, editing));
+	MenuKeys::KeepListKeys(KeyboardService::SettingsOpen() && !KeyboardService::State().ready);
 	MenuCursorService::RefreshIfDue(context, now);
 	const bool stayed = Menu() == menuBefore && At() == placeBefore;
 
@@ -293,7 +295,13 @@ void Tick(const D2RL::PluginContext* context) {
 
 	MenuKeys::Watch(context, now, typing, Menu());
 	WatchNotices(context, now);
-	if (MenuKeys::TakeAnswer()) Answer(context, now, stayed);
+	if (MenuKeys::TakeAnswer()) {
+		// Enter does what Space does there.
+		if (KeyboardService::SettingsOpen()) {
+			AsyncLog::Info(context, "[menu-keys] Enter over the settings list, kept from the game: opens or changes what it is on");
+			KeyboardService::Post(Play::Command::SettingsChange);
+		} else Answer(context, now, stayed);
+	}
 	const uint32_t pending = MenuKeys::TakePending();
 	for (size_t act = 0; act < MenuKeys::Acts; ++act)
 		if (pending & (1u << act)) Do(context, now, static_cast<Act>(act));

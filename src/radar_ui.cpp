@@ -11,6 +11,7 @@
 namespace D2RAccess::RadarUi {
 namespace {
 constexpr std::string_view MenuSwitcher = "UISwitcher";
+constexpr const char* LoadScreen = "LoadScreenPanel"; // SEEN 2026-12-27: opened and unloaded with each change of area
 // The panels the player works in, by the names the layouts give them. The HUD,
 // the mini menu, the automap and the tooltips are open in play and are not here,
 // and neither is HireablesPanel: it is the mercenary's portrait on the HUD, open
@@ -57,5 +58,12 @@ bool InPlay() {
 	DWORD process = 0;
 	GetWindowThreadProcessId(GetForegroundWindow(), &process);
 	return Inspect(process == GetCurrentProcessId()) == State::Playing;
+}
+
+// Asked of the panel as well: were its closing ever missed, every key would stay dead.
+bool Loading() {
+	if (std::ranges::find(PanelState::OpenPanels(), LoadScreen) == PanelState::OpenPanels().end()) return false;
+	const uintptr_t panel = NativeWidgets::FindPanel(LoadScreen);
+	return panel && NativeUi::Visible(panel);
 }
 }

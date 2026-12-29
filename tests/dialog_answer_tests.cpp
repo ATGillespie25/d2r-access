@@ -18,6 +18,8 @@ int main() {
 	Check(!Ours({.box = true, .moved = true, .button = true}) && !Ours({.dialog = true, .box = true}), "a box being typed in has it first, in a dialog too");
 	Check(Ours({.dialog = true}) && Ours({.dialog = true, .items = true}), "a dialog's is never the game's, whatever the cursor is on");
 	Check(Ours({.choice = true, .items = true}), "nor is a choice of townsfolk, over a shop as well");
+	for (const bool dialog : {false, true}) for (const bool box : {false, true}) for (const bool items : {false, true})
+		Check(Ours({.list = true, .dialog = dialog, .box = box, .items = items}), "under the mod's own settings list the game hears no Enter, whatever the menu is");
 
 	Keeper keeper;
 	auto verdict = keeper.Feed(true, true, false);

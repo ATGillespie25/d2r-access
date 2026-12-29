@@ -39,8 +39,11 @@ unsigned TakeNoticeAction();
 void KeepListEscape(bool keep);
 // Escape pressed over the list since this was last asked.
 bool TakeShutList();
-// Enter is kept while the cursor answers with it: the game would say a dialog's "yes" or begin a game (dialog_answer.h).
+// Enter is kept while the cursor or the mod's settings list answers with it: the game would say a dialog's "yes" or begin
+// a game (dialog_answer.h).
 void KeepAnswer(bool keep);
+// Space, Backspace, PageUp and PageDown are the settings list's before a game starts, when the loader doesn't keep them.
+void KeepListKeys(bool keep);
 // Enter pressed over it since this was last asked.
 bool TakeAnswer();
 // A box of text is typed in, which has the keys that type. Typing: any thread.
