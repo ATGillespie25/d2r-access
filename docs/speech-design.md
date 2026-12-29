@@ -332,6 +332,7 @@ Pressing again:
 
 The start says the target's name alone; the key already said the verb. Then one outcome: **token, name.**
 Outcomes cut in, but the first words of an attack let the death of the last enemy be heard first. Of a held attack only the first words that answer its press do; the rest waits.
+So does the name said by an order that waited for a skill key's cast.
 
 - **Accepted:** "Akara." Silent if named in the last 2 seconds, that is when a key chose it so lately. Said all the same when the order takes the place of a
   skill key that had yet to cast, so that the player doesn't wait for the cast.

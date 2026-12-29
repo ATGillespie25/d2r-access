@@ -157,7 +157,7 @@ bool LookFor(const Lifecycle& state, Scene& scene, const Entity* meant) {
 
 // What a hold says: the answer to its press cuts in, news after that waits its turn. The death of the last enemy, told a
 // moment ago as news (KillNotice), is not cut off by the name of the next.
-constexpr const char* FightNews = "fight";
+constexpr const char* FightNews = KillNotice::Kind;
 void SayOfHold(const std::string& text) {
 	if (text.empty()) return;
 	if (g_answer.Take()) ScreenReader::SpeakAfter(text, FightNews);

@@ -10,6 +10,7 @@
 // Says the death of the enemy last struck at when no fight is running to say it (kill_watch.h).
 // UI thread only.
 namespace D2RAccess::KillNotice {
+inline constexpr const char* Kind = "fight"; // the news of a death, for what queues behind it
 void Register(const D2RL::PluginContext* context);
 // The game was given a strike at `enemy`, by any key.
 void Struck(const Play::Lifecycle& state, const EntityRadar::Entity& enemy, uint64_t now);
