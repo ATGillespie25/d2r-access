@@ -20,16 +20,10 @@ inline constexpr Texts frFR{
 		{
 			"Première étape : votre état. Appuyez sur {view} et {x} pour entendre votre vie et votre mana.",
 			"Votre état. {life} dit votre vie, et {mana} votre mana. Appuyez sur l'une des deux touches."},
-		// Radar
-		{
-			"Le radar sonne dans quatre directions quand votre environnement change ; vers le bas de l'écran, il sonne plus "
-			"grave. Je vais maintenant jouer ses sons, chacun après son nom et sa signification.",
-			""},
 		// Sounds
 		{
-			"[En plus du radar, les éléments|Les éléments] proches émettent des sons, plus fort quand ils sont plus près : "
-			"les personnes, les lieux et ce qui se trouve au sol, les objets avec les sons que vous avez choisis dans la "
-			"liste des réglages. [Jusqu'ici je les ai gardés discrets pour que vous entendiez le radar seul. |]Je vais jouer "
+			"Les éléments proches émettent des sons, plus fort quand ils sont plus près : les personnes, les lieux et ce qui "
+			"se trouve au sol, les objets avec les sons que vous avez choisis dans la liste des réglages. Je vais jouer "
 			"chacun après son nom.",
 			""},
 		// Scanner
@@ -71,16 +65,10 @@ inline constexpr Texts frFR{
 			"vous le planifieriez sur la minicarte ; il ne marche pas à votre place. Une fois Akara nommée, appuyez sur "
 			"{route}.",
 			""},
-		// Beacon
-		{
-			"Le guidage. Il émet des signaux vers ce que le scanner a nommé et vous conduit sur le chemin, mais c'est vous "
-			"qui marchez. Appuyez sur {view} et {lb} pour suivre Akara, et marchez vers les signaux jusqu'à l'atteindre ; un "
-			"nouvel appui le relâche.",
-			""},
 		// Talk
 		{
-			"Parlez à Akara : à côté d'elle, appuyez sur {a}. Elle a une quête pour vous. Quand elle a fini, fermez le "
-			"dialogue avec {b}.",
+			"Rejoignez Akara en suivant l'itinéraire, et redemandez-le chaque fois que vous en avez besoin. À côté d'elle, "
+			"appuyez sur {a} pour lui parler. Elle a une quête pour vous. Quand elle a fini, fermez le dialogue avec {b}.",
 			"Maintenant Akara, la guérisseuse du camp : elle a la première quête. Appuyez sur {town} jusqu'à l'entendre, "
 			"puis sur {act}. Vous faites tout le chemin, quelle que soit la distance, et si vous ne pouvez pas y arriver, "
 			"vous entendez pourquoi. {stop} ou n'importe quelle touche fléchée vous arrête. Quand elle a fini, {escape} "
@@ -140,12 +128,9 @@ inline constexpr Texts frFR{
 			"arrêter. {where} dit où est votre cible maintenant. Maintenez {toward} ou {away} un moment."},
 		// FindDen
 		{
-			"Trouvez {den}. La carte est refaite à chaque partie, donc son entrée peut être proche ou lointaine. [Suivez les "
-			"sons du radar, ou les tons des murs si vous les avez activés : les passages inexplorés et le sol inexploré "
-			"mènent à du terrain nouveau, et le radar vous prévient quand il note une nouvelle sortie, que le scanner liste "
-			"alors parmi ses sorties. Cherchez-y {den}|Cherchez {den} parmi les sorties du scanner] : une fois dans la "
-			"liste, l'itinéraire et le guidage vous mènent à son entrée. Si vous vous perdez, la catégorie des zones "
-			"inexplorées du scanner vous montre où aller.",
+			"Trouvez {den}. La carte est refaite à chaque partie, donc son entrée peut être proche ou lointaine. Cherchez "
+			"{den} parmi les sorties du scanner : une fois dans la liste, l'itinéraire vous indique le chemin vers son "
+			"entrée. Si vous vous perdez, la catégorie des zones inexplorées du scanner vous montre où aller.",
 			"Trouvez {den}. Explorez avec {explore} et {act}, et appuyez de temps en temps sur {exit} pour entendre les "
 			"sorties que vous avez trouvées. Quand vous entendez {den}, {act} vous y fait entrer. La carte est nouvelle à "
 			"chaque partie, l'entrée peut donc être proche ou lointaine. {questlog} ouvre le journal de quêtes."},
@@ -163,8 +148,7 @@ inline constexpr Texts frFR{
 		// ReturnToTown
 		{
 			"Plus aucun monstre dans {den}. Retournez au camp : ouvrez l'inventaire, utilisez le parchemin de portail de "
-			"retour en ville, et entrez dans le portail avec {a}. Vous pouvez aussi revenir à pied avec l'itinéraire et le "
-			"guidage.",
+			"retour en ville, et entrez dans le portail avec {a}. Vous pouvez aussi revenir à pied avec l'itinéraire.",
 			"Plus aucun monstre dans {den}. Retournez au camp. {inventory} ouvre votre inventaire ; sur le parchemin de "
 			"portail de retour en ville, appuyez sur {rightclick}, puis fermez l'inventaire avec {escape}. Appuyez sur {exit} "
 			"jusqu'à entendre le portail, puis sur {act}. Sans parchemin, revenez à pied par le même chemin, sortie après "
@@ -194,32 +178,19 @@ inline constexpr Texts frFR{
 			"Encore une chose que le jeu ne vous dit pas : les points de passage gardent votre chemin. Chaque fois que vous "
 			"revenez jouer, vous commencez au camp, et une zone lointaine s'atteint par son point de passage, qui n'est à "
 			"vous qu'une fois touché. Le camp a le sien : trouvez-le dans la catégorie des points de passage du scanner, "
-			"demandez l'itinéraire, suivez le guidage et appuyez sur {a} à côté pour ouvrir son menu.",
+			"demandez l'itinéraire, suivez-le et appuyez sur {a} à côté pour ouvrir son menu.",
 			"Points de passage. Chaque partie commence au camp, et un point de passage que vous avez touché vous ramène dans "
 			"sa zone. {exit} les nomme aussi. Appuyez sur {exit} jusqu'à entendre le point de passage du camp, puis sur {act} "
 			"pour ouvrir son menu."},
 		// Finished
 		{
-			"Tutoriel terminé. [Vous savez vous repérer : scanner, itinéraire, guidage et radar. |]Dans la plupart des "
-			"menus, {rs} vers le bas dit ce que font les boutons : essayez-le dans chaque menu nouveau pour vous, comme le "
-			"coffre personnel. Dans la liste des réglages, avec {view} et {rb}, vous choisissez ce que le mod dit et joue. À "
-			"partir de maintenant, le jeu est à vous.",
+			"Tutoriel terminé. Dans la plupart des menus, {rs} vers le bas dit ce que font les boutons : essayez-le dans "
+			"chaque menu nouveau pour vous, comme le coffre personnel. Dans la liste des réglages, avec {view} et {rb}, vous "
+			"choisissez ce que le mod dit et joue. À partir de maintenant, le jeu est à vous.",
 			"Tutoriel terminé. {settings} ouvre la liste des réglages, où vous choisissez ce que le mod dit et joue ; son "
 			"glossaire des sons joue chaque son après son nom. {run} passe de la course à la marche et inversement, pour "
 			"{act} et les touches fléchées. Avec des amis dans la partie, {player} les nomme, et {act} marche jusqu'à celui "
 			"que vous avez choisi."}},
-	.radarTask = {
-		"Marchez maintenant avec {ls} jusqu'à entendre un mur.",
-		""},
-	.cues = {"Passage : une ouverture qui mène à une autre salle ou à une sortie",
-		"Passage inexploré : le passage avec deux bips à la fin ; il mène à un terrain que vous n'avez pas encore vu",
-		"Sol libre : vous pouvez marcher dans cette direction ; plus loin il peut y avoir n'importe quoi, un passage "
-		"aussi",
-		"Sol inexploré : le sol avec les deux bips ; un terrain que vous n'avez pas encore vu se trouve dans cette "
-		"direction",
-		"Mur : il vous barre la route",
-		"Porte : elle s'ouvre pour vous laisser passer",
-		"Petit obstacle : quelque chose de petit sur votre chemin que vous pouvez contourner"},
 	.worldCues = {"PNJ, quelqu'un à qui parler",
 		"PNJ avec un point d'exclamation : il a quelque chose pour vous",
 		"Coffre personnel, le coffre où vous gardez vos objets",
@@ -241,7 +212,7 @@ inline constexpr Texts frFR{
 		"Visée : votre attaque est dirigée vers un monstre que vous voyez"},
 	.leaveTask = {
 		"Maintenant quittez le camp par vous-même, avec ce que vous avez appris : parmi les sorties du scanner, trouvez "
-		"{moor}, demandez l'itinéraire, suivez le guidage et franchissez la sortie.",
+		"{moor}, demandez l'itinéraire, suivez-le et franchissez la sortie.",
 		"Maintenant la sortie. {exit} nomme chaque sortie par le lieu où elle mène. Appuyez sur {exit} jusqu'à entendre "
 		"{moor}, puis sur {act}."},
 	.auditionAgain = {

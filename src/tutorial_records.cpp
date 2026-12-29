@@ -17,10 +17,11 @@ constexpr uint64_t FileTimeTicksPerSecond = 10'000'000, FileTimeUnixEpochSeconds
 // Outside a game, how often a recorded character's save is looked for.
 constexpr uint64_t DeletedPollMs = 1000;
 // Version 2 gave the Den's rooms and the waypoint steps of their own, version 3 the shop and the
-// skill point, version 4 the keyboard's own lessons (Tutorial::FromVersion); a file without this
+// skill point, version 4 the keyboard's own lessons, version 5
+// took out the radar's and the beacon's (Tutorial::FromVersion); a file without this
 // record is version 1. No character name can be empty.
 constexpr std::string_view VersionKey = "#version";
-constexpr int CurrentVersion = 4;
+constexpr int CurrentVersion = 5;
 
 const D2RL::PluginContext* g_context = nullptr;
 std::filesystem::path g_file;

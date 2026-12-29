@@ -20,17 +20,11 @@ inline constexpr Texts deDE{
 		{
 			"Erster Schritt: dein Zustand. Drücke {view} und {x}, um dein Leben und dein Mana zu hören.",
 			"Dein Zustand. {life} sagt dein Leben an und {mana} dein Mana. Drücke eine der beiden Tasten."},
-		// Radar
-		{
-			"Das Radar klingt in vier Richtungen, während sich deine Umgebung ändert; zum unteren Bildschirmrand hin klingt "
-			"es tiefer. Ich spiele jetzt seine Klänge ab, jeden nach seinem Namen und seiner Bedeutung.",
-			""},
 		// Sounds
 		{
-			"[Neben dem Radar klingen Dinge in deiner Nähe|Dinge in deiner Nähe klingen], und zwar lauter, je näher sie "
-			"sind: Personen, Orte und was am Boden liegt, die Gegenstände mit den Klängen, die du in der Einstellungsliste "
-			"gewählt hast. [Bisher habe ich sie leise gehalten, damit du das Radar allein hören konntest. |]Ich spiele jeden "
-			"nach seinem Namen ab.",
+			"Dinge in deiner Nähe klingen, und zwar lauter, je näher sie sind: Personen, Orte und was am Boden liegt, die "
+			"Gegenstände mit den Klängen, die du in der Einstellungsliste gewählt hast. Ich spiele jeden nach seinem Namen "
+			"ab.",
 			""},
 		// Scanner
 		{
@@ -70,16 +64,10 @@ inline constexpr Texts deDE{
 			"Der Weg. Er beschreibt dir den Weg zu dem, was der Scanner genannt hat, in Richtungen und Entfernungen, so wie "
 			"du ihn auf der Minikarte planen würdest; er läuft nicht für dich. Drücke {route}, wenn Akara genannt ist.",
 			""},
-		// Beacon
-		{
-			"Die Zielführung. Sie sendet Signale in Richtung dessen, was der Scanner genannt hat, und führt dich den Weg "
-			"entlang, aber du läufst selbst. Drücke {view} und {lb}, um Akara zu folgen, und lauf auf die Signale zu, bis du "
-			"sie erreichst; ein weiterer Druck lässt los.",
-			""},
 		// Talk
 		{
-			"Sprich mit Akara: Drücke neben ihr {a}. Sie hat eine Quest für dich. Wenn sie fertig ist, schließe den Dialog "
-			"mit {b}.",
+			"Geh zu Akara, wie der Weg es gesagt hat, und frag erneut nach dem Weg, wann immer du ihn brauchst. Drücke neben "
+			"ihr {a}, um mit ihr zu sprechen. Sie hat eine Quest für dich. Wenn sie fertig ist, schließe den Dialog mit {b}.",
 			"Jetzt Akara, die Heilerin des Lagers: Sie hat die erste Quest. Drücke {town}, bis du sie hörst, dann {act}. Du "
 			"läufst den ganzen Weg, egal wie weit, und wenn du nicht hinkommst, hörst du, warum. {stop} oder eine Pfeiltaste "
 			"hält dich an. Wenn sie fertig ist, schließt {escape} den Dialog."},
@@ -138,12 +126,9 @@ inline constexpr Texts deDE{
 			"sagt, wo dein Ziel jetzt ist. Halte {toward} oder {away} einen Moment lang."},
 		// FindDen
 		{
-			"Finde {den}. Die Karte wird für jedes Spiel neu erzeugt, also kann ihr Eingang nah oder fern sein. [Folge den "
-			"Klängen des Radars oder den Wandtönen, wenn du sie an hast: Unerkundete Durchgänge und unerkundeter Boden "
-			"führen zu neuem Gebiet, und das Radar sagt dir, wenn es einen neuen Ausgang verzeichnet, den der Scanner dann "
-			"unter seinen Ausgängen listet. Suche dort nach {den}|Suche unter den Ausgängen des Scanners nach {den}]: Sobald "
-			"sie gelistet ist, bringen dich der Weg und die Zielführung zu ihrem Eingang. Wenn du dich verirrst, zeigt dir "
-			"die Kategorie unerkundetes Gebiet des Scanners, wohin du gehen sollst.",
+			"Finde {den}. Die Karte wird für jedes Spiel neu erzeugt, also kann ihr Eingang nah oder fern sein. Suche unter "
+			"den Ausgängen des Scanners nach {den}: Sobald sie gelistet ist, beschreibt dir der Weg, wie du zu ihrem Eingang "
+			"kommst. Wenn du dich verirrst, zeigt dir die Kategorie unerkundetes Gebiet des Scanners, wohin du gehen sollst.",
 			"Finde {den}. Erkunde mit {explore} und {act}, und drücke ab und zu {exit}, um die Ausgänge zu hören, die du "
 			"gefunden hast. Wird dabei {den} genannt, bringt dich {act} hinein. Die Karte ist in jedem Spiel neu, also kann "
 			"es nah oder weit sein. {questlog} öffnet das Questlog."},
@@ -161,7 +146,7 @@ inline constexpr Texts deDE{
 		// ReturnToTown
 		{
 			"{den} ist leer. Geh zurück ins Lager: Öffne das Inventar, benutze die Schriftrolle des Stadtportals und tritt "
-			"mit {a} in das Portal. Du kannst auch mit dem Weg und der Zielführung zurücklaufen.",
+			"mit {a} in das Portal. Du kannst auch mit dem Weg zurücklaufen.",
 			"{den} ist leer. Geh zurück ins Lager. {inventory} öffnet dein Inventar; drücke auf der Schriftrolle des "
 			"Stadtportals {rightclick} und schließe dann das Inventar mit {escape}. Drücke {exit}, bis du das Portal hörst, "
 			"dann {act}. Ohne Schriftrolle lauf denselben Weg zurück, Ausgang für Ausgang."},
@@ -189,32 +174,19 @@ inline constexpr Texts deDE{
 			"Noch etwas, das dir das Spiel nicht sagt: Wegpunkte bewahren deinen Weg. Jedes Mal, wenn du zurückkommst, "
 			"beginnst du im Lager, und ein fernes Gebiet erreichst du über seinen Wegpunkt, der erst dir gehört, wenn du ihn "
 			"berührt hast. Das Lager hat seinen eigenen: Finde ihn in der Kategorie Wegpunkte des Scanners, lass dir den Weg "
-			"beschreiben, folge der Zielführung und drücke {a} neben ihm, um sein Menü zu öffnen.",
+			"beschreiben, folge ihm und drücke {a} neben ihm, um sein Menü zu öffnen.",
 			"Wegpunkte. Jedes Spiel beginnt im Lager, und ein Wegpunkt, den du berührt hast, bringt dich zurück in sein "
 			"Gebiet. Auch sie nennt {exit}. Drücke {exit}, bis du den Wegpunkt des Lagers hörst, dann {act}, um sein Menü zu "
 			"öffnen."},
 		// Finished
 		{
-			"Tutorial abgeschlossen. [Du weißt, wie du dich zurechtfindest: Scanner, Weg, Zielführung und Radar. |]In den "
-			"meisten Menüs sagt dir {rs} nach unten, was die Tasten dort tun: Probiere es in jedem Menü, das dir neu ist, "
-			"etwa in der Persönlichen Truhe. In der Einstellungsliste, mit {view} und {rb}, wählst du, was die Mod sagt und "
-			"abspielt. Ab jetzt gehört das Spiel dir.",
+			"Tutorial abgeschlossen. In den meisten Menüs sagt dir {rs} nach unten, was die Tasten dort tun: Probiere es in "
+			"jedem Menü, das dir neu ist, etwa in der Persönlichen Truhe. In der Einstellungsliste, mit {view} und {rb}, "
+			"wählst du, was die Mod sagt und abspielt. Ab jetzt gehört das Spiel dir.",
 			"Tutorial abgeschlossen. {settings} öffnet die Einstellungsliste, in der du wählst, was die Mod sagt und "
 			"abspielt; ihr Klangglossar spielt jeden Klang nach seinem Namen ab. {run} wechselt zwischen Laufen und Gehen, "
 			"für {act} und die Pfeiltasten. Sind Freunde im Spiel, nennt sie {player}, und {act} geht zu dem, den du "
 			"ausgewählt hast."}},
-	.radarTask = {
-		"Geh jetzt mit {ls}, bis du eine Wand hörst.",
-		""},
-	.cues = {"Durchgang: eine Öffnung, die zu einem anderen Raum oder zu einem Ausgang führt",
-		"Unerkundeter Durchgang: der Durchgang mit zwei Pieptönen am Ende; er führt zu Gebiet, das du noch nicht gesehen "
-		"hast",
-		"Freier Boden: Du kannst in diese Richtung gehen; weiter vorn kann alles sein, auch ein Durchgang",
-		"Unerkundeter freier Boden: der Boden mit den zwei Pieptönen; in dieser Richtung liegt Gebiet, das du noch nicht "
-		"gesehen hast",
-		"Wand: Sie versperrt dir den Weg",
-		"Tür: Sie öffnet sich, um dich durchzulassen",
-		"Kleines Hindernis: etwas Kleines in deinem Weg, um das du herumgehen kannst"},
 	.worldCues = {"NPC, jemand zum Reden",
 		"NPC mit Ausrufezeichen: Er hat etwas für dich",
 		"Persönliche Truhe, die Truhe, in der du deine Gegenstände aufbewahrst",
@@ -236,7 +208,7 @@ inline constexpr Texts deDE{
 		"Zielsignal: Dein Angriff ist auf ein Monster gerichtet, das du siehst"},
 	.leaveTask = {
 		"Verlasse jetzt das Lager allein, mit dem, was du gelernt hast: Finde unter den Ausgängen des Scanners {moor}, "
-		"frag nach dem Weg, folge der Zielführung und überquere den Ausgang.",
+		"frag nach dem Weg, folge ihm und überquere den Ausgang.",
 		"Jetzt der Weg hinaus. {exit} nennt jeden Ausgang danach, wohin er führt. Drücke {exit}, bis du {moor} hörst, "
 		"dann {act}."},
 	.auditionAgain = {

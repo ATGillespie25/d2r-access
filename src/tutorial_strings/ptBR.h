@@ -20,16 +20,10 @@ inline constexpr Texts ptBR{
 		{
 			"Primeiro passo: o seu estado. Pressione {view} e {x} para ouvir a sua vida e a sua mana.",
 			"O seu estado. {life} diz a sua vida, e {mana} a sua mana. Pressione qualquer uma das duas."},
-		// Radar
-		{
-			"O radar soa em quatro direções conforme o que está ao redor muda; para a parte de baixo da tela, soa mais "
-			"grave. Agora vou tocar os sons dele, cada um depois do seu nome e do que significa.",
-			""},
 		// Sounds
 		{
-			"[Além do radar, as coisas|As coisas] por perto emitem sons, mais alto quanto mais perto: pessoas, lugares e o "
-			"que está no chão, os itens com os sons que você escolheu na lista de ajustes. [Até agora eu os mantive baixos "
-			"para você ouvir só o radar. |]Vou tocar cada um depois do seu nome.",
+			"As coisas por perto emitem sons, mais alto quanto mais perto: pessoas, lugares e o que está no chão, os itens "
+			"com os sons que você escolheu na lista de ajustes. Vou tocar cada um depois do seu nome.",
 			""},
 		// Scanner
 		{
@@ -69,15 +63,10 @@ inline constexpr Texts ptBR{
 			"A rota. Ela diz o caminho até o que o scanner nomeou, em direções e distâncias, como você planejaria no "
 			"minimapa; ela não anda por você. Com Akara nomeada, pressione {route}.",
 			""},
-		// Beacon
-		{
-			"A guia. Ela emite sinais na direção do que o scanner nomeou e conduz você pelo caminho, mas quem anda é você. "
-			"Pressione {view} e {lb} para seguir Akara, e ande em direção aos sinais até chegar nela; outro toque a solta.",
-			""},
 		// Talk
 		{
-			"Fale com Akara: ao lado dela, pressione {a}. Ela tem uma missão para você. Quando ela terminar, feche o diálogo "
-			"com {b}.",
+			"Vá até Akara como a rota disse, e peça a rota de novo sempre que precisar. Ao lado dela, pressione {a} para "
+			"falar. Ela tem uma missão para você. Quando ela terminar, feche o diálogo com {b}.",
 			"Agora Akara, a curandeira do acampamento: ela tem a primeira missão. Pressione {town} até ouvi-la, depois {act}. "
 			"Você anda o caminho todo, por mais longe que seja, e se não puder chegar lá, ouve o porquê. {stop} ou qualquer "
 			"seta faz você parar. Quando ela terminar, {escape} fecha o diálogo."},
@@ -135,11 +124,9 @@ inline constexpr Texts ptBR{
 			"Segure {toward} ou {away} por um momento."},
 		// FindDen
 		{
-			"Encontre {den}. O mapa é refeito a cada jogo, então a entrada pode estar perto ou longe. [Siga os sons do "
-			"radar, ou os tons das paredes se você os ligou: passagens inexploradas e chão inexplorado levam a terreno novo, "
-			"e o radar avisa quando registra uma nova saída, que o scanner então lista entre as suas saídas. Procure ali "
-			"{den}|Procure {den} entre as saídas do scanner]: quando ela aparecer na lista, a rota e a guia levam você até a "
-			"entrada. Se você se perder, a categoria área inexplorada do scanner mostra para onde ir.",
+			"Encontre {den}. O mapa é refeito a cada jogo, então a entrada pode estar perto ou longe. Procure {den} entre as "
+			"saídas do scanner: quando ela aparecer na lista, a rota diz o caminho até a entrada. Se você se perder, a "
+			"categoria área inexplorada do scanner mostra para onde ir.",
 			"Encontre {den}. Explore com {explore} e {act}, e pressione {exit} de vez em quando para ouvir as saídas que "
 			"você encontrou. Quando ouvir {den}, {act} leva você para dentro. O mapa é novo a cada jogo, então pode estar "
 			"perto ou longe. {questlog} abre o registro de missões."},
@@ -157,7 +144,7 @@ inline constexpr Texts ptBR{
 		// ReturnToTown
 		{
 			"Não restam monstros em {den}. Volte ao acampamento: abra o inventário, use o pergaminho do Portal da Cidade e "
-			"entre no portal com {a}. Você também pode voltar andando com a rota e a guia.",
+			"entre no portal com {a}. Você também pode voltar andando com a rota.",
 			"Não restam monstros em {den}. Volte ao acampamento. {inventory} abre o seu inventário; no pergaminho do Portal "
 			"da Cidade, pressione {rightclick}, depois feche o inventário com {escape}. Pressione {exit} até ouvir o portal, "
 			"depois {act}. Sem pergaminho, volte andando pelo mesmo caminho, saída por saída."},
@@ -184,28 +171,18 @@ inline constexpr Texts ptBR{
 			"Mais uma coisa que o jogo não conta: os pontos de passagem guardam o seu caminho. Toda vez que você volta a "
 			"jogar, começa no acampamento, e uma área distante se alcança pelo seu ponto de passagem, que só é seu depois de "
 			"você tocá-lo. O acampamento tem o dele: encontre-o na categoria de pontos de passagem do scanner, peça a rota, "
-			"siga a guia e pressione {a} ao lado dele para abrir o menu.",
+			"siga-a e pressione {a} ao lado dele para abrir o menu.",
 			"Pontos de passagem. Todo jogo começa no acampamento, e um ponto de passagem que você tocou leva você de volta à "
 			"área dele. {exit} também os diz. Pressione {exit} até ouvir o ponto de passagem do acampamento, depois {act} "
 			"para abrir o menu dele."},
 		// Finished
 		{
-			"Tutorial concluído. [Você sabe se orientar: scanner, rota, guia e radar. |]Na maioria dos menus, {rs} para "
-			"baixo diz o que os botões fazem ali: experimente em todo menu novo para você, como o baú pessoal. Na lista de "
-			"ajustes, com {view} e {rb}, você escolhe o que o mod diz e toca. A partir daqui, o jogo é seu.",
+			"Tutorial concluído. Na maioria dos menus, {rs} para baixo diz o que os botões fazem ali: experimente em todo "
+			"menu novo para você, como o baú pessoal. Na lista de ajustes, com {view} e {rb}, você escolhe o que o mod diz e "
+			"toca. A partir daqui, o jogo é seu.",
 			"Tutorial concluído. {settings} abre a lista de ajustes, onde você escolhe o que o mod diz e toca; o glossário "
 			"de sons toca cada som depois do seu nome. {run} alterna entre correr e andar, para {act} e as setas. Com amigos "
 			"no jogo, {player} diz os nomes deles, e {act} anda até aquele que você escolheu."}},
-	.radarTask = {
-		"Agora ande com {ls} até ouvir uma parede.",
-		""},
-	.cues = {"Passagem: uma abertura que leva a outra sala ou a uma saída",
-		"Passagem inexplorada: a passagem com dois bipes no final; ela leva a terreno que você ainda não viu",
-		"Chão livre: você pode andar nessa direção; mais adiante pode haver qualquer coisa, até uma passagem",
-		"Chão inexplorado: o chão com os dois bipes; nessa direção há terreno que você ainda não viu",
-		"Parede: ela bloqueia o seu caminho",
-		"Porta: ela abre para deixar você passar",
-		"Obstáculo pequeno: algo pequeno no seu caminho que você pode contornar"},
 	.worldCues = {"NPC, alguém para conversar",
 		"NPC com ponto de exclamação: ele tem algo para você",
 		"Baú pessoal, o baú onde você guarda os seus itens",
@@ -227,7 +204,7 @@ inline constexpr Texts ptBR{
 		"Mira: o seu ataque está apontado para um monstro que você vê"},
 	.leaveTask = {
 		"Agora saia do acampamento por conta própria, com o que aprendeu: entre as saídas do scanner, encontre {moor}, "
-		"peça a rota, siga a guia e atravesse a saída.",
+		"peça a rota, siga-a e atravesse a saída.",
 		"Agora a saída. {exit} diz cada saída pelo lugar aonde ela leva. Pressione {exit} até ouvir {moor}, depois {act}."},
 	.auditionAgain = {
 		"Eles vêm um depois do outro; você não precisa pressionar nada. Para ouvir um som de novo, pressione {view} e "

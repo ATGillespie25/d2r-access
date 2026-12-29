@@ -556,7 +556,6 @@ void Update(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t
 	// picked up) was reached; one gone for longer was lost before the player came.
 	const bool reached = seen || (g_target.seenMs && now - g_target.seenMs <= VanishedOnArrivalMs);
 	const auto arrive = [reached] {
-		if (reached) TutorialService::Arrived(g_target.entity);
 		const auto name = g_target.entity.name;
 		Release("arrived");
 		Cue(BeaconAudio::Sound::Arrived);
