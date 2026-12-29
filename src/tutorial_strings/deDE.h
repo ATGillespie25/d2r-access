@@ -326,7 +326,6 @@ inline constexpr Texts deDE{
 		"bringt dich in ein entdecktes Gebiet, und {tabprev} und {tabnext} wechseln den Akt. Der nächste Wegpunkt ist in "
 		"{plains}, hinter {moor}. {escape} schließt das Menü."},
 	.routeStick = "{view} und {rs} nach unten",
-	.routeButton = "{view} und {a}",
 	.firstMessage = "Erste Meldung",
 	.lastMessage = "Letzte Meldung",
 	.den = "Höhle des Bösen",

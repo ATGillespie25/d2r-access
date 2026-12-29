@@ -19,7 +19,7 @@ struct PluginContext;
 // The pad is never reported absent, idle or on another slot, and no slot is
 // ever occupied: every other button, stick and trigger passes through byte for
 // byte (CRITICAL RULE 3). R3 and L3 are the game's (weapon swap, run/walk):
-// the beacon is BACK+LB since 2026-10-11, so LB with BACK is kept too, and
+// LB with BACK is kept too since 2026-10-11, though free since the beacon went, and
 // RB with BACK since 2026-10-12 (the settings list).
 namespace D2RAccess::PadFilter {
 

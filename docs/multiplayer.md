@@ -30,8 +30,8 @@ named (`docs/entity-scan.md`). To be found from afar, both players must be in
 the same party (the party panel's invite button). A friend anywhere in the rooms
 the game has loaded is placed at their actual position. The party roster only
 places a friend who is farther away (`docs/entity-units-re.md`). Following a
-friend also works through rooms this player has not explored, even in
-exploration mode (`docs/beacon.md#exploration-mode`, 2026-09-26).
+friend also works through rooms this player has not explored
+([known ground](exploration.md#known-ground)).
 
 ### Diagnosing a multiplayer problem (2026-09-26)
 
@@ -236,9 +236,9 @@ next session, log `[field]`/`[focus]` while pressing A on the password box.
 ## Things another player takes (2026-10-15)
 
 The host kept tracking a potion the other player had picked up (about 10 s) and Cain after the
-other player freed him (about 30 s). The beacon kept leading to the last place of a target it
+other player freed him (about 30 s). The beacon of the time kept leading to the last place of a target it
 could no longer read. Now a target read absent from the player's room or one touching it (the
-game keeps those loaded) for more than 2 s is lost at once ("[beacon] gone"); exits are left to
+game keeps those loaded) for more than 2 s is lost at once (`CurrentTarget`, "[target] missing"); exits are left to
 arrival, as not all are units. The host's log also showed "Cain's Gibbet" listed from the
 remembered places for 12 minutes after the rescue: a remembered quest object whose spot the map
 can see without it is forgotten for the run ("[terrain] quest place gone").

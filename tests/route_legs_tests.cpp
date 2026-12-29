@@ -58,14 +58,8 @@ void Corners() {
 	Check(legs.size() == 2, "a corridor that turns once is two legs");
 	Check(Bucket(legs[0]) == 7 && Bucket(legs[1]) == 1, "up left, then up right");
 	Check(std::abs(legs[0].length - 20 * std::sqrt(2.0)) < 1e-6, "a leg's length is the straight line it covers, in units");
-	Check(RouteLegs::Speak("Akara", legs, false, {}, English) == "Route to Akara, 49 units: up left, 28; then up right, 21",
+	Check(RouteLegs::Speak("Akara", legs, false, English) == "Route to Akara, 49 units: up left, 28; then up right, 21",
 		"the route says its whole length, then each leg");
-	Check(RouteLegs::Speak("Akara", legs, false, {.total = false}, English) == "Route to Akara: up left, 28; then up right, 21",
-		"without the whole length the route says only its legs");
-	Check(RouteLegs::Speak("Akara", legs, false, {.legs = false}, English) == "Route to Akara, 49 units",
-		"without its legs the route says only its whole length");
-	Check(RouteLegs::Speak("Akara", legs, true, {.total = false, .legs = false}, English) == "Route to Akara. Part of it crosses ground not seen yet",
-		"with neither, the route names its target and still warns of unseen ground");
 }
 
 // Whether `legs` walk from `from` one cell at a time over `passable` ground, each
@@ -116,7 +110,7 @@ void Doors() {
 	walk.Go(UpLeft, 10).Go(UpLeft, 2).Go(UpLeft, 10);
 	const auto legs = Legs(walk, walk.Corridor(), {10, 11});
 	Check(legs.size() == 3 && !legs[0].door && legs[1].door && !legs[2].door, "a shut door on the way is a leg of its own");
-	Check(RouteLegs::Speak("Cain", legs, false, {}, English).find("up left, 14; then door; then up left, 17") != std::string::npos,
+	Check(RouteLegs::Speak("Cain", legs, false, English).find("up left, 14; then door; then up left, 17") != std::string::npos,
 		"a door is opened from the cell before it, and its two cells are said once");
 }
 
@@ -167,7 +161,7 @@ void Doorways() {
 	walk.Go(Up, 10).Go(Right, 2).Go(Up, 10);
 	const auto legs = Legs(walk, walk.Corridor());
 	Check(legs.size() == 3, "the step through a doorway is not folded into the walk along the wall");
-	Check(RouteLegs::Speak("Kashya", legs, false, {}, English)
+	Check(RouteLegs::Speak("Kashya", legs, false, English)
 		== "Route to Kashya, 22 units: up, 10; then right, 2; then up, 10",
 		"a doorway is crossed along a world axis, said as one arrow");
 	// A little off a world axis, as a leg straightened through a doorway is.
@@ -183,18 +177,18 @@ void Wording() {
 	walk.Go(UpLeft, 20).Go(UpRight, 15);
 	SpokenDirection::SetStyle(SpokenDirection::Style::Clock);
 	const auto legs = Legs(walk, walk.Corridor(), {}, SpokenDirection::Style::Clock);
-	Check(RouteLegs::Speak("Akara", legs, false, {}, English) == "Route to Akara, 49 units: 11 o'clock, 28; then 2 o'clock, 21",
+	Check(RouteLegs::Speak("Akara", legs, false, English) == "Route to Akara, 49 units: 11 o'clock, 28; then 2 o'clock, 21",
 		"the clock style names legs by their hours");
 	SpokenDirection::SetStyle(SpokenDirection::Style::Arrows);
-	Check(RouteLegs::Speak("Akara", legs, true, {}, English).ends_with(". Part of it crosses ground not seen yet"),
+	Check(RouteLegs::Speak("Akara", legs, true, English).ends_with(". Part of it crosses ground not seen yet"),
 		"a way over ground not seen yet says so");
-	Check(RouteLegs::Speak("Akara", legs, false, {}, Strings::For(Strings::Language::esES))
+	Check(RouteLegs::Speak("Akara", legs, false, Strings::For(Strings::Language::esES))
 		== "Ruta hasta Akara, 49 unidades: arriba izquierda, 28; luego arriba derecha, 21", "Spanish wording");
 	Walk winding;
 	for (int i = 0; i < 4; ++i) winding.Go(UpLeft, 5).Go(UpRight, 5);
 	const auto many = Legs(winding, winding.Corridor());
 	Check(many.size() == 8, "a winding corridor keeps every turn");
-	Check(RouteLegs::Speak("Rakanishu", many, false, {}, English).ends_with("; then up left, 7; then up right, 7; then 2 more legs"),
+	Check(RouteLegs::Speak("Rakanishu", many, false, English).ends_with("; then up left, 7; then up right, 7; then 2 more legs"),
 		"past six legs the rest is counted");
 	Check(RouteLegs::Describe({0, 0}, {}, {}, Everywhere(), SpokenDirection::Style::Arrows).empty(), "no way, no legs");
 	Walk back;
@@ -208,7 +202,7 @@ Position EndOf(const std::vector<Leg>& legs) {
 	return end;
 }
 
-// With route-long-legs, turns at least MinLegUnits apart (a tester, 2026-10-22): a short leg
+// With a least leg, turns at least MinLegUnits apart (a tester, 2026-10-22): a short leg
 // is folded into its neighbour, never across a door.
 void LongLegs() {
 	// A wall across the way with a doorway one cell wide, a cell to the side of the start.
@@ -216,10 +210,10 @@ void LongLegs() {
 	walk.Go(Left, 1).Go(Up, 7).Go(UpRight, 8);
 	const RouteLegs::Passable wall = [](int x, int y) { return y != -6 || x == -1; };
 	const auto exact = RouteLegs::Describe({0, 0}, walk.path, {}, wall, Arrows);
-	Check(RouteLegs::Speak("X", exact, false, {}, English) == "Route to X, 19 units: up left, 1; then up, 6; then up right, 11",
+	Check(RouteLegs::Speak("X", exact, false, English) == "Route to X, 19 units: up left, 1; then up, 6; then up right, 11",
 		"without it the way lines up with the doorway");
 	const auto folded = RouteLegs::Describe({0, 0}, walk.path, {}, wall, Arrows, nullptr, RouteLegs::MinLegUnits);
-	Check(RouteLegs::Speak("X", folded, false, {}, English) == "Route to X, 18 units: up, 7; then up right, 11",
+	Check(RouteLegs::Speak("X", folded, false, English) == "Route to X, 18 units: up, 7; then up right, 11",
 		"with it the step into line goes into the leg heading most its way");
 	const auto [ex, ey] = EndOf(exact);
 	const auto [fx, fy] = EndOf(folded);
@@ -261,7 +255,7 @@ void LongLegs() {
 	Walk corner;
 	corner.Go(UpLeft, 20).Go(UpRight, 15);
 	EntityRadar::SetUnitsPerStep(5);
-	Check(RouteLegs::Speak("Akara", Legs(corner, corner.Corridor()), false, {}, English) == "Route to Akara, 10 steps: up left, 6; then up right, 4",
+	Check(RouteLegs::Speak("Akara", Legs(corner, corner.Corridor()), false, English) == "Route to Akara, 10 steps: up left, 6; then up right, 4",
 		"in steps the whole length and each leg are counted in steps");
 	Check(EntityRadar::DistancePhrase(2, {}, English) == "1 step", "a thing nearer than a step is a step away");
 	Check(EntityRadar::DistancePhrase(1, {}, English) == English.scanAdjacent, "under the player it is still here");

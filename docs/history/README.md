@@ -5,6 +5,7 @@ These are the previous maintainer's superseded notes, kept as evidence. Nothing 
 - [CurrentRadarAnalysis.md](CurrentRadarAnalysis.md): audit of the radar at commit `a4e54b8` (2026-09-16), before the navigation-grid proof of concept.
 - [D2RNavigationResearch.md](D2RNavigationResearch.md): navigation research and a proposed local-graph experiment over collision snapshots.
 - [automap-discovery-research.md](automap-discovery-research.md): 2026-09-23 investigation into restricting navigation to the revealed automap.
+- [beacon.md](beacon.md): the target beacon, its following of the scanner and the ways it was led, removed on 2026-12-29.
 - [computer-use-radar-check.md](computer-use-radar-check.md): radar movement checks driven by desktop tools, 2026-09-15.
 - [discovery-run-controller.md](discovery-run-controller.md): blind controller script for tracing the front-end menus.
 - [kirandur-radar-comparison.md](kirandur-radar-comparison.md): comparison with the Kirandur reference and a reaction-aware radar design.

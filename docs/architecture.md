@@ -58,7 +58,7 @@ onto a background worker merely to reduce an update's duration.
 | --- | --- | --- |
 | `screen_reader.cpp` | PRISM backend and synchronous speech calls | `Speak` and `Tell` queue owned text; the pure `speech_queue.cpp` decides the order |
 | `async_log.cpp` | Runtime SDK log delivery, which flushes disk | Callbacks enqueue bounded messages |
-| `item_audio.cpp`, beacon and entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
+| `item_audio.cpp` and the entity audio modules | Audio rendering and buffer/device management | Services submit copied sound state |
 | `explored_store.cpp` | Exploration archive I/O and migration | `TerrainService` submits room/place snapshots |
 
 All static thread owners, and the terrain service's archive-store owner, use
@@ -202,7 +202,7 @@ explicit opt-ins, not an ambient full-map reveal.
 `NativeEntities` names loaded NPCs, enemies, objects, players, corpses and exits
 from unit state and active game tables. `NativeGroundItems` supplies item copies.
 `EntityRadar::Entity` is the common value type used by scans, the catalogue,
-beacon, keyboard walking and cues. `kind` describes the native/logical entity;
+keyboard walking and cues. `kind` describes the native/logical entity;
 `category` describes its navigation role. `placeId` identifies a fixed position
 across unit recreation; `id` and `unit` identify a currently loaded game target.
 `destinationLevel` is an exit's destination, not an object-class identifier.
@@ -228,9 +228,8 @@ The local navigation grid is bounded by `Navigation::MaxRadius` (150 subtiles).
 `LevelRoute::Memory` learns streamed ground inside logical room bounds; unseen,
 open, blocked and door cells remain distinct. `Reach` can pass a door when asking
 whether a destination can eventually be reached; walking plans still treat a
-closed door as blocking, while the beacon's guidance plans past one and leads
-up to it (`LevelMemory::RememberedMap` shares the map; see
-[walkable guidance](beacon.md#walkable-guidance)). A walk's world comes with unknown rooms blanked and is stamped; it must
+closed door as blocking, while the spoken route plans past one where there is no way
+without (see [the way over known ground](room-routing.md#the-way-over-known-ground)). A walk's world comes with unknown rooms blanked and is stamped; it must
 never be learnt. Pad links participate in reachability and planning;
 the player stops at a pad and uses F to take it. Ctrl+U's optional scanner filter
 and the mandatory checks before walking use the same reachability policy.
@@ -287,6 +286,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `border_crossing` | Nothing: where an area border is walked across, for every walk, hop and route |
 | `blocked_step` | Which wall a held arrow has already been told of; pure |
 | `area_description` | Which area the descriptions were last told of; the area's words on request |
+| `route_description` | Nothing: answers Ctrl+E with the way to the target, planned on a walk's ground |
 | `navigation_mode_service` | The switch between exploration and full assistance, kept in `navigation_mode` |
 | `settings_menu` | The Ctrl+S list and `settings.txt` |
 | `keyboard_console`, `teleport_probe` | `access-actions`; where a Teleport landed |

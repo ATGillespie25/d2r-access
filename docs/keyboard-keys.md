@@ -50,9 +50,7 @@ called comes from the order of the game's key binding screen and was not checked
 | Home, backslash | say the current target again and where it is now, or that it is lost; with none, the scanner's nearest |
 | Ctrl+Numpad 4, Ctrl+Numpad 6 | scanner: previous object, next object |
 | Ctrl+Numpad 8, Ctrl+Numpad 2 | scanner: previous category, next category |
-| Ctrl+B | follow or release what the scanner named |
-| Ctrl+E | the route to what the beacon follows or the scanner named (docs/route-description.md) |
-| Alt+B | guidance follows the scanner, or stops following it (docs/beacon.md) |
+| Ctrl+E | the way to the current target, said leg by leg ([route description](route-description.md)) |
 | Ctrl+Y | the ways out of this room |
 | Shift+Y | the description of the area you are in, as BACK + right stick up ([descriptions](descriptions.md); the user, 2026-11-01) |
 | Shift+Z | the next companion -- summons, mercenary, party -- with its life, one per press, as BACK+RT (the user, 2026-11-01) |

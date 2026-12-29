@@ -88,11 +88,11 @@ How a walk is held to it:
 - **A stamped world is never learnt into the level's map.** `Memory::LearnRooms` and `LevelMemory` both refuse it. Learnt
   once, hidden ground would stay a wall for the rest of the game.
 - A border with several openings seen is crossed by the nearest one that isn't cut off (`BorderCrossing::Place`).
-- F, Shift+Home, W and the walk up to an enemy off screen are limited alike.
+- F, Shift+Home, W, the spoken route and the walk up to an enemy off screen are limited alike.
 - A Teleport or a leap toward the target lands on known ground, unless the target is a player. The way of an arrow or of S
   it goes anywhere, as walking that way does (`CastService`).
 - Not limited: a retreat, S, a town, everything with **walk over unexplored ground** on (`walk-unseen`, off by default),
-  and looks without an errand: fights on screen with F or a skill key, the arrows, the beacon.
+  and looks without an errand: fights on screen with F or a skill key, the arrows.
 - A walk to a player crosses unknown ground, in the party or not. There that ground counts as not seen yet, so the route
   is a guess and doesn't bend round walls nobody has seen.
 - The limit is for fairness and must not strand anyone. If the rooms, the automap or the level's map can't be read, the

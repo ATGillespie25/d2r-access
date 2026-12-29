@@ -85,13 +85,6 @@ inline constexpr unsigned NeutralStrengthPercent = 100, MaxStrengthPercent = 400
 inline double StrengthScale(std::optional<unsigned> percent) {
 	return static_cast<double>(percent.value_or(NeutralStrengthPercent)) / NeutralStrengthPercent;
 }
-// [beacon]: how strongly the beacon ping is panned and pitched toward its target.
-struct BeaconSettings {
-	std::optional<unsigned> panStrength, pitchStrength;
-	bool valid = true;
-};
-BeaconSettings ParseBeacon(std::string_view config);
-BeaconSettings ReadBeacon(const D2RL::PluginContext* context);
 // Local proximity only; bound configured scans to avoid long terrain rays.
 inline constexpr double MaxEntityCueRange = 100;
 EntityCueSettings ParseEntityCues(std::string_view config);

@@ -300,7 +300,6 @@ inline constexpr Texts jaJP{
 		"だ触れていないもの、現在地は今いるここです。{click}で発見済みのエリアへ移動し、{tabprev}と{tabnext}でアクトを変"
 		"えます。次のウェイポイントは{moor}の先の{plains}にあります。{escape}でメニューを閉じます。"},
 	.routeStick = "{view}と{rs}の下",
-	.routeButton = "{view}と{a}",
 	.firstMessage = "最初のメッセージ",
 	.lastMessage = "最後のメッセージ",
 	.den = "邪悪の巣窟",

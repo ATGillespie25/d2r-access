@@ -394,7 +394,7 @@ progress) counts while it holds, so a quest already further on passes its steps 
 | SkillCast | `SkillKeyService`, as a skill key's cast is given to the game |
 | SkillAssigned | `SkillAssignService`, once one of the eight slots holds a skill put there in the list of skills |
 | Vitals, RoomWays, Terrain | `Tutorial::Post` at the top of `VitalsService` `Report`, `RoomService` `Layout`, `TerrainService` `Overview` |
-| ScannedWarriv (the jump keys count), ScannedAkara, RouteToAkara | `TutorialService::Scanned` (after `BeaconService::Offer` in the scanner), `Routed` (the description of the way); an NPC is known by its `placeId`, `TownNpcs::Identity(row)`: Akara's row is 148 and Act I's Warriv's 155 in `game-data/global/excel/monstats.txt` |
+| ScannedWarriv (the jump keys count), ScannedAkara, RouteToAkara | `TutorialService::Scanned` (by `MapSurveyService::ChooseAndSay`), `Routed` (the description of the way); an NPC is known by its `placeId`, `TownNpcs::Identity(row)`: Akara's row is 148 and Act I's Warriv's 155 in `game-data/global/excel/monstats.txt` |
 | TalkedToWarriv, TalkedToAkara | `NpcDialogPanel` open with that NPC the nearest town NPC (`NativeEntities::Read` with town NPCs, which gives their identity), or the Den's quest running or done |
 | InTown, InBloodMoor, InDen | `LevelChanged`: Levels.txt rows 1, 2 and 8 (`src/generated/level_flags.h`) |
 | DenCleared, DenDone | `NativeQuestFlags::Read(1)`: row 1 inferred from the save's order (the Tower is 5, Act II begins at 8); bits 1 and 13, and `QuestDoneBits` |

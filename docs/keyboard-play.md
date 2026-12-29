@@ -413,8 +413,8 @@ Cost, MEASURED OFFLINE: learning 25 loaded rooms 0.17 ms; one search of a
 400 x 400 level (the Far Oasis) 3.6 ms, made when the map or the place
 changes, not on every look.
 
-The beacon plans on this same map since 2026-10-12
-([walkable guidance](beacon.md#walkable-guidance)). Not done: the scanner's
+The spoken route plans on this same map
+([the way over known ground](room-routing.md#the-way-over-known-ground)). Not done: the scanner's
 distances still know only the loaded floor, so the scanner says the straight
 line to a thing whose surroundings are not loaded, and that number jumps when
 they load (100 steps, then 250, in the walk above). Nothing is kept from one
@@ -1020,14 +1020,13 @@ which 1.0.19's Windows repeat settings and `menu-arrow-repeat` cover):
 A tester, in the Rogue Encampment: Shift+Home to the Blood Moor "often says there's no way",
 though Ctrl+R walks out there fine.
 
-- **Cause (read in the code, no log):** the beacon already finds an area border's crossing loaded,
+- **Cause (read in the code, no log):** the beacon of the time already found an area border's crossing loaded,
   else one seen this game (`CrossingMemory`), else heads for anywhere along the shared edge; the gap
-  in a palisade is seldom at its middle ([beacon](beacon.md#area-borders), Lut Gholein 2026-10-20).
+  in a palisade is seldom at its middle ([area borders](level-exits.md#area-borders), Lut Gholein 2026-10-20).
   The walk re-read the exit every tick with the loaded crossing only, so off it the target fell back
   to the edge's middle, on ground the map shows cut off: "No way". The retreat walks to a cell it
   stood on.
-- **Fix:** a walk to an area border is placed as the beacon places it
-  (`BorderCrossing::Place`), at its start and on every tick. With no crossing known, "No way" is
+- **Fix:** a walk to an area border is placed by `BorderCrossing::Place`, at its start and on every tick. With no crossing known, "No way" is
   said only when the whole shared edge is cut off, and the remembered-map lead plans to that edge
   (`g_border`). Log: `walk: not begun, no way ... , no crossing known on its edge`.
 - **The retreat's way out:** arriving, a retreat says the way out by distance and direction

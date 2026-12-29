@@ -109,13 +109,12 @@ add_library(d2r-access SHARED
 	src/native_memory.cpp
 	src/native_world.cpp
 	src/beacon.cpp
-	src/beacon_audio.cpp
 	src/border_crossing.cpp
 	src/area_description.cpp
 	src/navigation_mode_service.cpp
 	src/passage_squeeze.cpp
 	src/blocked_step.cpp
-	src/beacon_service.cpp
+	src/route_description.cpp
 	src/beacon_navigation.cpp
 	src/navigation_mode.cpp
 	src/mod_sounds.cpp
@@ -124,7 +123,6 @@ add_library(d2r-access SHARED
 	src/radar_grid.cpp
 	src/spoken_direction.cpp
 	src/route_legs.cpp
-	src/route_follow.cpp
 	src/step_counter.cpp
 	src/crossing_memory.cpp
 	src/pass_through.cpp
@@ -513,9 +511,6 @@ if(BUILD_TESTING)
 	# Full-resolution native body connectivity.
 	d2r_test(beacon-tests tests/beacon_tests.cpp src/beacon.cpp src/radar_grid.cpp)
 	add_test(NAME beacon COMMAND beacon-tests)
-	d2r_test(beacon-service-tests tests/beacon_service_tests.cpp src/beacon_service.cpp src/border_crossing.cpp src/crossing_memory.cpp src/pass_through.cpp src/route_legs.cpp src/route_follow.cpp src/spoken_direction.cpp src/beacon.cpp src/beacon_navigation.cpp src/level_route.cpp src/navigation_mode.cpp src/navigation_policy.cpp src/navigation_grid.cpp src/radar_grid.cpp src/room_graph.cpp src/level_areas.cpp src/speech_strings.cpp src/async_log.cpp)
-	target_link_libraries(beacon-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
-	add_test(NAME beacon-service COMMAND beacon-service-tests)
 	# The exploration memory (seen/visited rooms) and its disk form.
 	d2r_test(exploration-tests tests/exploration_tests.cpp src/explored_rooms.cpp src/explored_store.cpp src/explored_store_worker.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME exploration COMMAND exploration-tests)
@@ -796,8 +791,9 @@ if(BUILD_TESTING)
 	add_test(NAME pad-approach COMMAND pad-approach-tests)
 	d2r_test(step-counter-tests tests/step_counter_tests.cpp src/step_counter.cpp)
 	add_test(NAME step-counter COMMAND step-counter-tests)
-	d2r_test(route-follow-tests tests/route_follow_tests.cpp src/route_follow.cpp)
-	add_test(NAME route-follow COMMAND route-follow-tests)
+	d2r_test(route-description-tests tests/route_description_tests.cpp src/route_description.cpp src/route_legs.cpp src/level_route.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/spoken_direction.cpp src/navigation_grid.cpp src/radar_grid.cpp src/room_graph.cpp src/native_rooms.cpp src/native_memory.cpp src/speech_strings.cpp src/async_log.cpp)
+	target_link_libraries(route-description-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME route-description COMMAND route-description-tests)
 	d2r_test(crossing-memory-tests tests/crossing_memory_tests.cpp src/crossing_memory.cpp)
 	add_test(NAME crossing-memory COMMAND crossing-memory-tests)
 	d2r_test(pass-through-tests tests/pass_through_tests.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp)
@@ -815,9 +811,6 @@ if(BUILD_TESTING)
 	d2r_test(known-ground-service-tests tests/known_ground_service_tests.cpp src/known_ground_service.cpp src/level_memory.cpp src/known_ground.cpp src/party_trail.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/level_areas.cpp src/pad_links.cpp src/room_graph.cpp src/crossing_memory.cpp src/pass_through.cpp src/walk_obstacles.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(known-ground-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME known-ground-service COMMAND known-ground-service-tests)
-	# The beacon's guidance over walkable ground: the window's route, the remembered map's way, or none.
-	d2r_test(beacon-guidance-tests tests/beacon_guidance_tests.cpp src/beacon_navigation.cpp src/level_route.cpp src/beacon.cpp src/navigation_policy.cpp src/room_graph.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
-	add_test(NAME beacon-guidance COMMAND beacon-guidance-tests)
 	d2r_test(pad-links-tests tests/pad_links_tests.cpp src/pad_links.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME pad-links COMMAND pad-links-tests)
 	d2r_test(combat-target-tests tests/combat_target_tests.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp)

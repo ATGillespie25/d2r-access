@@ -304,7 +304,6 @@ inline constexpr Texts enUS{
 		"have not touched it yet, and you are here marks this one. {click} takes you to a discovered area, and {tabprev} "
 		"and {tabnext} change the act. The next waypoint is in {plains}, past {moor}. {escape} closes the menu."},
 	.routeStick = "{view} and {rs} down",
-	.routeButton = "{view} and {a}",
 	.firstMessage = "First message",
 	.lastMessage = "Last message",
 	.den = "Den of Evil",

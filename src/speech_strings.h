@@ -27,7 +27,7 @@ inline constexpr std::array<std::string_view, LanguageCount> LocaleCodes{
 
 // Where in the level the player stands: three screen thirds per axis.
 // The sound glossary's entries, in the order sound_glossary.cpp plays them.
-inline constexpr std::size_t GlossarySoundCount = 48;
+inline constexpr std::size_t GlossarySoundCount = 44;
 inline constexpr std::size_t BuffEndAlertWords = 4; // VitalsService::BuffEndAlertLevels
 inline constexpr std::size_t ManaAlertWords = 3; // Vitals::ManaAlertLevels
 inline constexpr std::size_t SettingsGroupCount = 13; // settings_menu.cpp's SettingsGroup
@@ -110,25 +110,19 @@ struct Table {
 	// said after a name and before a number: "Fallen, up right, 4".
 	std::array<const char*, ArrowWordCount> arrowWords;
 	std::array<const char*, CompassPointCount> compassPoints; // clockwise from north, which is the up arrow's way
-	const char* navigationExploration; // mode status: guidance uses explored areas
-	const char* navigationFullAssistance; // mode status: guidance includes unexplored areas
+	const char* navigationExploration; // mode status: only explored areas are used
+	const char* navigationFullAssistance; // mode status: unexplored areas are used too
 	std::array<const char*, ClockHourCount> clockHours; // twelve o'clock (the up arrow's way) first, then one to eleven
 	std::array<const char*, DirectionStyleCount> directionStyles; // the setting: compass points, clock hours, arrow keys (SpokenDirection::Style order)
 	const char* scanStep; // exactly one unit (a collision subtile)
 	const char* scanSteps; // %d = whole units
 	const char* scanAdjacent; // under one unit away
 	const char* routeTo;     // %s = name, %s = whole length, %s = the legs joined by routeThen
-	const char* routeToLegs; // routeTo without the whole length: %s = name, %s = the legs
-	const char* routeToLength; // without the legs: %s = name, %s = whole length
-	const char* routeToName;   // neither the length nor the legs: %s = name
 	const char* routeLeg;    // %s = direction, %d = units
 	const char* routeThen;   // joins two legs
 	const char* routeDoor;   // a shut door on the way, said as a leg
 	const char* routeMore;   // %d = legs left unsaid
 	const char* routeUnseen; // the way crosses ground not seen yet
-	const char* routeNone;   // %s = name: no way to it is known
-	const char* routeNow;    // %s = the leg to walk at a turn of a route followed (routeLeg, or routeDoor + routeThen + routeLeg)
-	const char* routeOff;    // %s = name: the player left the route followed
 	const char* npcEnabled; // friendly NPC announcer toggles
 	const char* npcDisabled;
 	const char* entityCuesEnabled;
@@ -170,14 +164,8 @@ struct Table {
 	const char* questSoundsDisabled;
 	const char* stashSoundEnabled; // the stash's loop toggle
 	const char* stashSoundDisabled;
-	const char* beaconCleared;
-	const char* beaconUnavailable;
-	const char* beaconNothing;
-	const char* beaconFollowing; // %s = target name
 	const char* walkArrived; // %s = target name
-	const char* beaconLost; // %s = target name
-	const char* beaconKnownRouteOnly; // %s = target name; no explored-area route
-	const char* beaconKnownRouteEnded; // %s = target name; known route no longer available
+	const char* targetGone; // %s = target name
 	const char* placeFoundExit; // %s = an exit the scanner lists for the first time on this map
 	const char* placeFound;     // %s = a waypoint or stash the scanner lists for the first time
 	const char* placeFoundQuest; // %s = a quest object the scanner lists for the first time
@@ -312,18 +300,10 @@ struct Table {
 	const char* explorationSoundsOff;
 	const char* discoveriesOn;
 	const char* discoveriesOff;
-	const char* beaconSoundsOn; // the beacon's pings and its lock, release and arrival tones
-	const char* beaconSoundsOff;
-	const char* routePromptsOn; // the next leg of a route said at each turn
-	const char* routePromptsOff;
 	const char* tutorialOn; // the tutorial's messages and cues
 	const char* tutorialOff;
 	const char* tutorialSoundWaitOn; // a lesson's sounds wait for the player after each one
 	const char* tutorialSoundWaitOff;
-	const char* routeTotalOn; // a route asked for says its whole length before its legs
-	const char* routeTotalOff;
-	const char* routeLegsOn; // a route asked for says its legs
-	const char* routeLegsOff;
 	const char* modSoundsOn; // one switch over every sound the mod makes (mod_sounds.h)
 	const char* modSoundsOff;
 	const char* reachFilterOn; // the scanner lists only what can be got to on foot (map_survey_service.h)
@@ -472,8 +452,6 @@ struct Table {
 	const char* mercenarySkills;      // %s = the mercenary's skills, as a list
 	const char* enemyPanStrength;     // %d = percent of the compiled stereo spread
 	const char* enemyPitchStrength;   // %d = percent of the compiled rear pitch drop
-	const char* beaconPanStrength;
-	const char* beaconPitchStrength;
 	const char* itemPanStrength;      // %d = percent of the X3DAudio stereo spread
 	const char* backToModOn;
 	const char* backToModOff;
@@ -518,7 +496,6 @@ struct Table {
 	const char* shamanEnemyVolume;
 	const char* bossEnemyVolume;
 	const char* itemVolume;
-	const char* guidanceVolume;
 	const char* lowLifeVolume; // %d = percent of the heartbeat's level
 	const char* chargeChordVolume; // %d = percent of the charge chord's level
 	const char* stepVolume; // %d = percent of the walked distance click's level
@@ -540,10 +517,6 @@ struct Table {
 	const char* audioDescriptionOff;
 	const char* settingsEndsStop; // a step past the settings list's end stays, with a knock
 	const char* settingsEndsWrap; // it goes round to the other end, with a click
-	const char* beaconFollowScanOn; // the switch, BACK+A and Alt+B (BeaconService::FollowsScan)
-	const char* beaconFollowScanOff;
-	const char* routeOnAOn; // BACK+A and BACK+down traded (InputDirection::RouteOnA)
-	const char* routeOnAOff;
 	const char* zeroPointsOn; // the character and skill screens say when nothing is left to spend
 	const char* zeroPointsOff;
 	const char* stashNoticeOn; // an item sent from the backpack into a stash is named with the stash
@@ -670,8 +643,6 @@ struct Table {
 	const char* tutorialAskLater; // the same, of not now
 	const char* tutorialAskNever; // the same, of never
 	const char* exploreForgotten; // %s = the level whose exploration was forgotten
-	const char* routeLongLegsOn; // %d = the shortest leg before a turn, units (RouteLegs::MinLegUnits)
-	const char* routeLongLegsOff;
 	const char* narrowSlideOn; // stairs and narrow passages keep the game's slide (WallSlideService::NarrowSlide)
 	const char* narrowSlideOff;
 	const char* speechPriority; // %s = a speechPriorityKinds entry, %s = a speechPriorityLevels entry
@@ -722,7 +693,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.footstepsDisabled, t.footstepsUnavailable, t.movementEnabled, t.movementDisabled, t.movementUnavailable,
 		t.navigationExploration, t.navigationFullAssistance, t.scanStep,
 		t.scanSteps, t.scanAdjacent, t.unexplored, t.routeTo, t.routeLeg, t.routeThen, t.routeDoor, t.routeMore, t.routeUnseen,
-		t.routeNone, t.routeNow, t.routeOff, t.npcEnabled, t.npcDisabled,
+		t.npcEnabled, t.npcDisabled,
 		t.entityCuesEnabled, t.entityCuesDisabled, t.entityCueNpcsEnabled, t.entityCueNpcsDisabled,
 		t.entityCueEnemiesEnabled, t.entityCueEnemiesDisabled, t.entityCueRangedEnabled,
 		t.entityCueRangedDisabled, t.entityCueAudioUnavailable, t.entityCueReaderUnavailable,
@@ -731,9 +702,8 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.exitSoundsEnabled, t.exitSoundsDisabled, t.chestSoundsEnabled, t.chestSoundsDisabled,
 		t.doorSoundsEnabled, t.doorSoundsDisabled, t.questSoundsEnabled, t.questSoundsDisabled,
 		t.stashSoundEnabled, t.stashSoundDisabled,
-		t.beaconCleared, t.beaconUnavailable,
-		t.beaconNothing, t.beaconFollowing, t.walkArrived, t.beaconLost,
-		t.beaconKnownRouteOnly, t.beaconKnownRouteEnded, t.corpseOwn, t.corpseOf,
+		t.walkArrived, t.targetGone,
+		t.corpseOwn, t.corpseOf,
 		t.questUpdated, t.questGoalDone, t.questAlertsEnabled, t.questAlertsDisabled, t.questNoObjective,
 		t.cairnStoneSymbol, t.cairnScrollOrder, t.sealNumbered, t.sealOpened, t.sealsLeft, t.sealsAllOpen,
 		t.vitalsLife, t.vitalsMana, t.vitalsEnabled, t.vitalsDisabled, t.vitalsOrbTextMissing,
@@ -747,7 +717,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.actionsUnavailable,
 		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.quickCastNamesOn, t.quickCastNamesOff, t.handSpeechOn, t.handSpeechOff,
 		t.skillGridOn, t.skillGridOff, t.explorationSoundsOn, t.explorationSoundsOff, t.discoveriesOn, t.discoveriesOff,
-		t.beaconSoundsOn, t.beaconSoundsOff, t.beaconFollowScanOn, t.beaconFollowScanOff, t.routePromptsOn, t.routePromptsOff, t.tutorialOn, t.tutorialOff, t.tutorialSoundWaitOn, t.tutorialSoundWaitOff, t.routeToLegs, t.routeTotalOn, t.routeTotalOff, t.routeToLength, t.routeToName, t.routeLegsOn, t.routeLegsOff, t.questEclipse, t.doorwaySoundsOn, t.doorwaySoundsOff, t.openDoorSoundsOn, t.openDoorSoundsOff, t.stepClicksOn, t.stepClicksOff, t.stepClickInterval, t.stepBeepOn, t.stepBeepOff, t.menuNewsOn, t.menuNewsOff, t.updateCheckOn, t.updateCheckOff, t.stepVolume, t.doorVolume, t.doorwayVolume, t.hintWaypointActs, t.modSoundsOn, t.modSoundsOff, t.reachFilterOn, t.reachFilterOff, t.teleported, t.padLeadsBeen, t.padLeadsNew, t.padLeadsOn, t.padLeadsOff, t.padStepsOn, t.padStepsOff, t.padSoundsOn, t.padSoundsOff, t.weaponSet, t.weaponSetNumberOn, t.weaponSetNumberOff, t.gaitWalking, t.gaitRunning, t.staminaPercent, t.staminaOut, t.movementAlertsOn, t.movementAlertsOff, t.ammoLeft, t.ammoAlertsOn, t.ammoAlertsOff, t.durabilityAlertsOn, t.durabilityAlertsOff, t.townNpcsEverywhereOn, t.townNpcsEverywhereOff, t.questBossesOn, t.questBossesOff, t.questBossesEverywhereOn, t.questBossesEverywhereOff, t.unexploredSpreadOn, t.unexploredSpreadOff, t.unexploredEverywhereOn, t.unexploredEverywhereOff, t.pickupClickOn, t.pickupClickOff, t.gridEdgeOn, t.gridEdgeOff, t.silverItem, t.silverItemsOn, t.silverItemsOff, t.glossarySound, t.faultMemory, t.faultAction,
+		t.tutorialOn, t.tutorialOff, t.tutorialSoundWaitOn, t.tutorialSoundWaitOff, t.questEclipse, t.doorwaySoundsOn, t.doorwaySoundsOff, t.openDoorSoundsOn, t.openDoorSoundsOff, t.stepClicksOn, t.stepClicksOff, t.stepClickInterval, t.stepBeepOn, t.stepBeepOff, t.menuNewsOn, t.menuNewsOff, t.updateCheckOn, t.updateCheckOff, t.stepVolume, t.doorVolume, t.doorwayVolume, t.hintWaypointActs, t.modSoundsOn, t.modSoundsOff, t.reachFilterOn, t.reachFilterOff, t.teleported, t.padLeadsBeen, t.padLeadsNew, t.padLeadsOn, t.padLeadsOff, t.padStepsOn, t.padStepsOff, t.padSoundsOn, t.padSoundsOff, t.weaponSet, t.weaponSetNumberOn, t.weaponSetNumberOff, t.gaitWalking, t.gaitRunning, t.staminaPercent, t.staminaOut, t.movementAlertsOn, t.movementAlertsOff, t.ammoLeft, t.ammoAlertsOn, t.ammoAlertsOff, t.durabilityAlertsOn, t.durabilityAlertsOff, t.townNpcsEverywhereOn, t.townNpcsEverywhereOff, t.questBossesOn, t.questBossesOff, t.questBossesEverywhereOn, t.questBossesEverywhereOff, t.unexploredSpreadOn, t.unexploredSpreadOff, t.unexploredEverywhereOn, t.unexploredEverywhereOff, t.pickupClickOn, t.pickupClickOff, t.gridEdgeOn, t.gridEdgeOff, t.silverItem, t.silverItemsOn, t.silverItemsOff, t.glossarySound, t.faultMemory, t.faultAction,
 		t.doorway, t.secretDraft, t.secretDraftsOn, t.secretDraftsOff, t.doorwaysListedOn, t.doorwaysListedOff, t.rememberItemsOn, t.rememberItemsOff, t.countedMonstersOn, t.countedMonstersOff, t.menuArrowRepeatOn, t.menuArrowRepeatOff, t.menuArrowGuardOn, t.menuArrowGuardOff, t.menuArrowReturnOn, t.menuArrowReturnOff, t.menuTabListOn, t.menuTabListOff, t.lifeExperienceOn, t.lifeExperienceOff, t.itemCellsOn, t.itemCellsOff, t.notSelected, t.bindingsApplyHint, t.bindingsNotSaved};
 	for (const char* s : singles) visit(s);
 	const auto each = [&](const auto& list) { for (const char* s : list) visit(s); };
@@ -756,17 +726,17 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 	each(t.arrowWords); each(t.compassPoints); each(t.clockHours); each(t.directionStyles); each(t.itemQualities); each(t.cairnSymbols); each(t.tombSymbols);
 	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.deathRoute, t.deathRouteWaypoint, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxLeft, t.enterNoButton,
 		t.developmentBuild, t.shop, t.goldPickedUp, t.dropsMore, t.goldSpeechOn, t.goldSpeechOff, t.itemMovedToStash, t.stashGems, t.stashRunes, t.stashMaterials, t.stashSlotEmpty, t.mercenarySkills,
-		t.enemyPanStrength, t.enemyPitchStrength, t.beaconPanStrength, t.beaconPitchStrength, t.itemPanStrength,
+		t.enemyPanStrength, t.enemyPitchStrength, t.itemPanStrength,
 		t.backToModOn, t.backToModOff, t.shrineSoundsOn, t.shrineSoundsOff,
 		t.enemyClassSoundsOn, t.enemyClassSoundsOff, t.footstepVolume, t.experiencePercent, t.experienceToLevel, t.experienceReportOn, t.experienceReportOff, t.levelGained, t.levelNewsOn, t.levelNewsOff,
 		t.mercenarySays, t.mercenaryBarkOn, t.mercenaryBarkOff, t.voicedDialogueOn, t.voicedDialogueOff, t.npcAlertOn, t.npcAlertOff,
-		t.dropSoundSpeed, t.loopSpeed, t.enemyVolume, t.ordinaryEnemyVolume, t.eliteEnemyVolume, t.rangedEnemyVolume, t.shamanEnemyVolume, t.bossEnemyVolume, t.itemVolume, t.guidanceVolume, t.lowLifeVolume, t.chargeChordVolume,
-		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.settingsEndsStop, t.settingsEndsWrap, t.routeOnAOn, t.routeOnAOff, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.statusEndsOn, t.statusEndsOff, t.partyLifeOn, t.partyLifeOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,
+		t.dropSoundSpeed, t.loopSpeed, t.enemyVolume, t.ordinaryEnemyVolume, t.eliteEnemyVolume, t.rangedEnemyVolume, t.shamanEnemyVolume, t.bossEnemyVolume, t.itemVolume, t.lowLifeVolume, t.chargeChordVolume,
+		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.settingsEndsStop, t.settingsEndsWrap, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.statusEndsOn, t.statusEndsOff, t.partyLifeOn, t.partyLifeOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,
 		t.settingsSubmenu, t.settingsRestartOn, t.settingsRestartOff, t.mercenaryReportOn, t.mercenaryReportOff, t.partyFirstOn, t.partyFirstOff, t.corpseRepeatOnce, t.corpseRepeatEvery,
 		t.lootFilterOn, t.lootFilterOff, t.lootPotionsOn, t.lootPotionsOff, t.lootGemsOn, t.lootGemsOff, t.tabPage, t.undiscovered, t.waypointHere, t.terrorZone,
 		t.hintDeleteCharacter, t.hintNoCharacters, t.hintPlayCharacter, t.mainMenu, t.padTypingOn, t.padTypingOff,
 		t.descriptionsOn, t.descriptionsOff, t.descriptionHintOn, t.descriptionHintOff, t.areaDescriptionHint, t.noAreaDescription, t.portalOwned,
-		t.skillAuraActive, t.skillActive, t.skillReportOn, t.skillReportOff, t.chargesGained, t.chargesLost, t.chargesHeld, t.chargeAlertsOn, t.chargeAlertsOff, t.staminaFrozen, t.staminaNormal, t.fortified, t.typingStarted, t.skillBound, t.hintMoreControls, t.radiantObject, t.rogueFountain, t.characterDeleted, t.deleteHold, t.keyBindPrompt, t.distanceStep, t.distanceSteps, t.distanceStepsOn, t.distanceStepsOff, t.distanceYard, t.distanceYards, t.distanceYardsOn, t.distanceYardsOff, t.retreatWayOn, t.retreatWayOff, t.walkUnseenOn, t.walkUnseenOff, t.teleportClose, t.teleportNoGround, t.teleportStill, t.exploreForgetAsk, t.tutorialAskYes, t.tutorialAskLater, t.tutorialAskNever, t.exploreForgotten, t.routeLongLegsOn, t.routeLongLegsOff, t.narrowSlideOn, t.narrowSlideOff, t.speechPriority,
+		t.skillAuraActive, t.skillActive, t.skillReportOn, t.skillReportOff, t.chargesGained, t.chargesLost, t.chargesHeld, t.chargeAlertsOn, t.chargeAlertsOff, t.staminaFrozen, t.staminaNormal, t.fortified, t.typingStarted, t.skillBound, t.hintMoreControls, t.radiantObject, t.rogueFountain, t.characterDeleted, t.deleteHold, t.keyBindPrompt, t.distanceStep, t.distanceSteps, t.distanceStepsOn, t.distanceStepsOff, t.distanceYard, t.distanceYards, t.distanceYardsOn, t.distanceYardsOff, t.retreatWayOn, t.retreatWayOff, t.walkUnseenOn, t.walkUnseenOff, t.teleportClose, t.teleportNoGround, t.teleportStill, t.exploreForgetAsk, t.tutorialAskYes, t.tutorialAskLater, t.tutorialAskNever, t.exploreForgotten, t.narrowSlideOn, t.narrowSlideOff, t.speechPriority,
 		t.padQwertyOn, t.padQwertyOff, t.padApproachOn, t.padApproachOff, t.typingStartedQwerty, t.capsLockKey, t.backspaceKey, t.upperCase, t.lowerCase,
 		t.launcherMissingFiles, t.launcherValidating, t.launcherNeedsSteam, t.launcherNeedsBattleNet, t.launcherStarted, t.launcherOpeningSteam, t.launcherOpeningBattleNet, t.launcherStartingGame, t.launcherValidated, t.launcherFailedStartsAnyway, t.launcherFailedExpired, t.launcherBattleNetNoGame, t.launcherLinkPrompt, t.launcherLinkPromptNoCode, t.launcherPaused, t.launcherScreenHint, t.launcherUpdateTitle, t.launcherUpdateAsk, t.launcherUpdated, t.launcherUpdateFailed}) visit(s);
 	each(t.lootEquipment);

@@ -1,5 +1,4 @@
 #include "sound_glossary.h"
-#include "beacon_audio.h"
 #include "charge_chord.h"
 #include "entity_cue_audio.h"
 #include "ground_item_service.h"
@@ -19,16 +18,13 @@ namespace D2RAccess::SoundGlossary {
 namespace {
 using Item = GroundItems::Sound;
 
-std::function<void()> Beacon(BeaconAudio::Sound sound) { return [=] { BeaconAudio::Play(sound, {}); }; }
 std::function<void()> Cue(EntityCueAudio::Sound sound) { return [=] { EntityCueAudio::Play(sound, {}); }; }
 std::function<void()> Loot(Item sound) { return [=] { ItemAudio::Preview(sound); }; }
 
 // In the order of Strings::Table::glossarySounds.
 std::vector<std::function<void()>> Players() {
-	using BS = BeaconAudio::Sound;
 	using ES = EntityCueAudio::Sound;
 	return {
-		Beacon(BS::Locked), Beacon(BS::Ping), Beacon(BS::Arrived), Beacon(BS::Cleared),
 		Cue(ES::Npc), Cue(ES::NpcAlert), Cue(ES::Boss), Cue(ES::Important), Cue(ES::Resurrector), Cue(ES::Ranged),
 		Cue(ES::Ordinary), Cue(ES::Reach), Cue(ES::Sight), Cue(ES::Edge),
 		Loot(Item::Gold), Loot(Item::Potion), Loot(Item::Scroll), Loot(Item::Rune), Loot(Item::Gem), Loot(Item::Normal),

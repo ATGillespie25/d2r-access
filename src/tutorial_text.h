@@ -61,7 +61,6 @@ struct Texts {
 	Lines levelUpDone;                    // back in play from the tree
 	Lines waypointMenu;                   // in a waypoint's menu, at the waypoint step: its rows and travel
 	const char* routeStick;               // the pad's route chord, as {route}
-	const char* routeButton;              // the same with the switch pad-route-on-a
 	const char* firstMessage;
 	const char* lastMessage;
 	// {den}, {moor}, {plains}, {portaltome}, {idtome}, {general} and {trade} when the game's own names cannot be read.
@@ -85,7 +84,7 @@ struct Names { std::string den, moor, plains, portalTome, identifyTome, generalS
 
 // Replaces {den}, {moor}, {plains}, {portaltome}, {idtome}, {general}, {trade} and {portal} with the game's
 // names and the button, a key's token (tutorial_keys.h) with what the language calls it, and {view}, {menu}, {a}, {rs} and the other pad tokens with the button
-// names `button` gives for a controller glyph; {route} first, as its chord can move.
-std::string Render(std::string_view text, const Texts& texts, bool routeOnA, const Names& names,
+// names `button` gives for a controller glyph; {route} first, as its words hold such tokens.
+std::string Render(std::string_view text, const Texts& texts, const Names& names,
 	const std::function<std::string(uint32_t)>& button);
 }

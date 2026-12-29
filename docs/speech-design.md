@@ -120,7 +120,7 @@ open in a live game, danger still cuts in, and enemy cues and the low-life heart
   Languages whose skill text uses metres keep metres, as in `distanceYards`.
 - Units and steps stay as settings. At 5 units a step the whole screen is 5 steps, too coarse for a fight.
 - Walking distance when a way is known, else a straight line. Underfoot: `scanAdjacent` and no direction.
-- Beacon: none by default. Yards and the bare number are decided, 2026-12-25.
+- Yards and the bare number are decided, 2026-12-25.
 
 ### Spoken directions
 
@@ -464,8 +464,6 @@ which are built.
 | Now | Becomes | Why |
 |---|---|---|
 | `surveyEmpty` | one "No ..." string per kind | An inserted noun breaks grammar |
-| `routeNone`, `beaconKnownRouteOnly` | "No known way, Akara" | The walks' wording, for the same fact |
-| `beaconNothing` | "No target" | One shared target |
 | `vitalsLife`, `vitalsMana`, `mercenaryLife` | "Life 23" | Drops "percent" from the most urgent phrase |
 | `conditionsStarted`, `curseStarted` | "Poisoned", the curse's name | "You are" is always true |
 | `itemArrived`: "New in inventory: Ring, Row 1, column 4" | "New, Ring" | The cell can wait for the bag |

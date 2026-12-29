@@ -32,11 +32,11 @@ leave, and where to come back in.
 ## What the player gets
 
 1. The room is listed as "unexplored area 179, through Spider Forest", at the crossing to leave by.
-   Guidance, the route and Shift+Home lead there; Shift+Home walks across. H names it
+   The route and Shift+Home lead there; Shift+Home walks across. H names it
    after the rooms that can be walked to without leaving the area.
 2. 2.5 s after arriving on the other side (past the banner) the way on is said: "unexplored area
-   179, Flayer Jungle, down, 9". It is offered to guidance and walks unless the player
-   scanned something first, and is listed with the unexplored areas there.
+   179, Flayer Jungle, down, 9". It becomes the target unless the player
+   chose something first, and is listed with the unexplored areas there.
 3. Once its room is got to on foot the choice is forgotten.
 
 A detour's crossing is an exit of category `UnexploredRoom` (`DetourService::IsDetour`), which

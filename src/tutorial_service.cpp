@@ -259,7 +259,7 @@ std::string RenderFor(bool pad, const TutorialText::Lines& lines) {
 		NativeEntities::LevelName(ColdPlains), Localization::Text(PortalTomeKey), Localization::Text(IdentifyTomeKey),
 		Localization::Text(GeneralSkillsKey), {}, Localization::Text(TradeKey)};
 	if (text.find("{portal}") != std::string_view::npos) names.portal = PortalButton();
-	return TutorialText::Render(text, Texts(), InputDirection::RouteOnA(), names,
+	return TutorialText::Render(text, Texts(), names,
 		[](uint32_t glyph) { return std::string(ControllerText::Button(glyph)); });
 }
 std::string Render(const TutorialText::Lines& lines) { return RenderFor(Pad(), lines); }

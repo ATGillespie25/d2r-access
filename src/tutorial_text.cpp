@@ -82,7 +82,7 @@ const Texts& For(Strings::Language language) {
 	}
 }
 
-std::string Render(std::string_view text, const Texts& texts, bool routeOnA, const Names& names,
+std::string Render(std::string_view text, const Texts& texts, const Names& names,
 	const std::function<std::string(uint32_t)>& button) {
 	std::string result(text);
 	const auto name = [&](std::string_view token, const std::string& game, const char* own) {
@@ -96,7 +96,7 @@ std::string Render(std::string_view text, const Texts& texts, bool routeOnA, con
 	name("{general}", names.generalSkills, texts.generalSkills);
 	name("{trade}", names.trade, texts.trade);
 	ReplaceAll(result, "{portal}", names.portal);
-	ReplaceAll(result, "{route}", routeOnA ? texts.routeButton : texts.routeStick);
+	ReplaceAll(result, "{route}", texts.routeStick);
 	NameKeys(result, texts.keyNames);
 	for (const auto& [token, glyph] : Tokens)
 		if (result.find(token) != std::string::npos) ReplaceAll(result, token, button(glyph));

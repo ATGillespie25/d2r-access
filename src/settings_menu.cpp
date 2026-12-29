@@ -3,8 +3,6 @@
 #include "async_log.h"
 #include "audio_description.h"
 #include "auto_detail.h"
-#include "beacon_audio.h"
-#include "beacon_service.h"
 #include "boss_life_service.h"
 #include "character_stats_reader.h"
 #include "charge_chord.h"
@@ -136,10 +134,6 @@ std::vector<SettingsList::Entry> Strengths() {
 			[](double scale) { EntityCueAudio::SetStrength(scale, EntityCueAudio::PitchScale()); }),
 		Strength("enemy-pitch-25", &Strings::Table::enemyPitchStrength, EntityCueAudio::PitchScale,
 			[](double scale) { EntityCueAudio::SetStrength(EntityCueAudio::PanScale(), scale); }),
-		Strength("beacon-pan-25", &Strings::Table::beaconPanStrength, BeaconAudio::PanScale,
-			[](double scale) { BeaconAudio::SetStrength(scale, BeaconAudio::PitchScale()); }),
-		Strength("beacon-pitch-25", &Strings::Table::beaconPitchStrength, BeaconAudio::PitchScale,
-			[](double scale) { BeaconAudio::SetStrength(BeaconAudio::PanScale(), scale); }),
 		// "-half": 100 became half the old spread, so an old step is not read as one of these.
 		Strength("item-pan-half-25", &Strings::Table::itemPanStrength, ItemAudio::PanScale, ItemAudio::SetPanScale),
 	};
@@ -371,13 +365,13 @@ std::vector<SettingsList::Group> SettingGroups() {
 	const auto setCue = [](Cue which) { return [which](bool on) { EntityCueService::SetEnabled(which, on); }; };
 	const auto item = [](Item which) { return [which] { return GroundItemService::Enabled(which); }; };
 	const auto setItem = [](Item which) { return [which](bool on) { GroundItemService::SetEnabled(which, on); }; };
-	auto strengths = Strengths(); // enemy pan, enemy pitch, beacon pan, beacon pitch, item pan
+	auto strengths = Strengths(); // enemy pan, enemy pitch, item pan
 	std::vector<SettingsList::Group> groups;
 	groups.push_back({GroupName(G::Sounds), {
 		{ModSounds::Enabled, ModSounds::SetEnabled, phrase(&T::modSoundsOn, &T::modSoundsOff), false, "mod-sounds"},
 		{item(Item::Sounds), setItem(Item::Sounds), [](bool on) { return std::string(GroundItemText::SoundEnabled(on)); }, true, "item-sounds"},
 		ItemSoundSet(),
-		std::move(strengths[4]),
+		std::move(strengths[2]),
 		{GroundItems::PotionsLast, GroundItems::SetPotionsLast, phrase(&T::potionsLastOn, &T::potionsLastOff), false, "potions-last"},
 		{GroundItemService::ShrineSounds, GroundItemService::SetShrineSounds, phrase(&T::shrineSoundsOn, &T::shrineSoundsOff), false, "shrine-sounds"},
 		{item(Item::Quests), setItem(Item::Quests), [](bool on) { return std::string(GroundItemText::QuestSoundEnabled(on)); }, true, "quest-sounds"},
@@ -406,7 +400,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 		Volume("item-volume", &T::itemVolume, F::Items),
 		Volume("door-volume", &T::doorVolume, F::Doors),
 		Volume("doorway-volume", &T::doorwayVolume, F::Doorways),
-		Volume("guidance-volume", &T::guidanceVolume, F::Guidance),
 		Volume("low-life-volume", &T::lowLifeVolume, F::LowLife),
 		Volume("charge-chord-volume", &T::chargeChordVolume, F::Charges),
 		Volume("step-volume", &T::stepVolume, F::Steps),
@@ -446,7 +439,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 	}});
 	groups.push_back({GroupName(G::Navigation), {
 		DirectionStyle(),
-		{BeaconService::FollowsScan, BeaconService::SetFollowsScan, phrase(&T::beaconFollowScanOn, &T::beaconFollowScanOff), false, "beacon-follow-scan"},
 		{GroundItemService::DistanceSteps, GroundItemService::SetDistanceSteps, phrase(&T::distanceStepsOn, &T::distanceStepsOff), false, "distance-steps"},
 		{EntityRadar::Yards, EntityRadar::SetYards, phrase(&T::distanceYardsOn, &T::distanceYardsOff), false, "distance-yards"},
 		{WalkOrders::Runs, WalkOrders::SetRuns, phrase(&T::gaitRunning, &T::gaitWalking), false, "run"},
@@ -454,17 +446,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 		{MovementService::RetreatWay, MovementService::SetRetreatWay, phrase(&T::retreatWayOn, &T::retreatWayOff), false, "retreat-direction"},
 		{[] { return WallSlideService::Enabled(); }, [](bool on) { WallSlideService::SetEnabled(on); }, phrase(&T::movementEnabled, &T::movementDisabled), true, "wall-slide"},
 		{WallSlideService::NarrowSlide, WallSlideService::SetNarrowSlide, phrase(&T::narrowSlideOn, &T::narrowSlideOff), false, "narrow-slide"},
-		{BeaconService::Sounds, BeaconService::SetSounds, phrase(&T::beaconSoundsOn, &T::beaconSoundsOff), true, "beacon-sounds"},
-		{BeaconService::RoutePrompts, BeaconService::SetRoutePrompts, phrase(&T::routePromptsOn, &T::routePromptsOff), false, "route-prompts"},
-		{BeaconService::RouteTotal, BeaconService::SetRouteTotal, phrase(&T::routeTotalOn, &T::routeTotalOff), false, "route-total"},
-		{BeaconService::RouteLegsSaid, BeaconService::SetRouteLegsSaid, phrase(&T::routeLegsOn, &T::routeLegsOff), false, "route-legs"},
-		{BeaconService::RouteLongLegs, BeaconService::SetRouteLongLegs, [](bool on) {
-			char said[160]{};
-			std::snprintf(said, sizeof(said), on ? Strings::Current().routeLongLegsOn : Strings::Current().routeLongLegsOff,
-				static_cast<int>(RouteLegs::MinLegUnits));
-			return std::string(said); }, false, "route-long-legs"},
-		std::move(strengths[2]),
-		std::move(strengths[3]),
 		{NavigationMode::FullAssistance, NavigationModeService::Set, phrase(&T::navigationFullAssistance, &T::navigationExploration), true, "full-assistance"},
 		{[] { return RoomService::Enabled(); }, [](bool on) { RoomService::SetEnabled(on); }, phrase(&T::roomsEnabled, &T::roomsDisabled), true, "rooms"},
 		{RoomService::MapSides, RoomService::SetMapSides, phrase(&T::mapSidesOn, &T::mapSidesOff), false, "passage-map-sides"},
@@ -561,7 +542,6 @@ std::vector<SettingsList::Group> SettingGroups() {
 	}});
 	groups.push_back({GroupName(G::Controller), {
 		{PadFilter::KeepBack, PadFilter::SetKeepBack, phrase(&T::backToModOn, &T::backToModOff), false, "pad-back-to-mod"},
-		{InputDirection::RouteOnA, InputDirection::SetRouteOnA, phrase(&T::routeOnAOn, &T::routeOnAOff), false, "pad-route-on-a"},
 		{PadTyping::Enabled, PadTyping::SetEnabled, phrase(&T::padTypingOn, &T::padTypingOff), false, "pad-typing"},
 		{PadTyping::Qwerty, PadTyping::SetQwerty, phrase(&T::padQwertyOn, &T::padQwertyOff), false, "pad-typing-qwerty"},
 		{NativePadApproach::Enabled, NativePadApproach::SetEnabled, phrase(&T::padApproachOn, &T::padApproachOff), false, "pad-approach"},
@@ -635,7 +615,7 @@ void ToQuarters(const char* key, const std::array<int, Old>& old, const std::arr
 
 void SavedToQuarters() {
 	if (g_saved.contains(QuarterStepsKey)) return;
-	for (const char* key : {"enemy-volume", "item-volume", "guidance-volume"})
+	for (const char* key : {"enemy-volume", "item-volume"})
 		ToQuarters(key, OldVolumePercents, SoundVolume::Percents);
 	ToQuarters("drop-sound-speed", OldDropSpeedPercents, ItemAudio::DropSpeedPercents);
 	ToQuarters("footstep-volume", OldFootstepPercents, Footsteps::VolumePercents);

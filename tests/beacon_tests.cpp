@@ -25,7 +25,6 @@ constexpr uint16_t Wall = 1;            // a walking-mask bit: real collision
 constexpr uint16_t Blank = 0x20;        // native unknown subtile, as radar_grid.cpp reads it
 const double Sqrt2 = std::numbers::sqrt2;
 constexpr double Diagonal = std::numbers::sqrt2 / 2;
-constexpr uint64_t PollMs = 50;
 const Beacon::Settings Default{};
 
 World Field(Position player, int pattern = 0, uint16_t fill = 0) {
@@ -90,39 +89,6 @@ bool StraightLineBlocked(const World& world, Position target) {
 		if (Footprint(world, point) == State::Blocked) return true;
 	}
 	return false;
-}
-
-void PingCadence() {
-	const Beacon::Settings s;
-	Check(Beacon::PingIntervalMs(0, s) == s.nearPingMs, "a reached target pings at the near cadence");
-	Check(Beacon::PingIntervalMs(-5, s) == s.nearPingMs, "a negative remaining never pings faster than the near cadence");
-	Check(Beacon::PingIntervalMs(s.farDistance, s) == s.farPingMs, "the far distance pings at the far cadence");
-	Check(Beacon::PingIntervalMs(s.farDistance * 4, s) == s.farPingMs, "past the far distance the cadence stops slowing");
-	const double near = static_cast<double>(s.nearPingMs), far = static_cast<double>(s.farPingMs);
-	Check(Beacon::PingIntervalMs(s.farDistance / 2, s) == static_cast<uint64_t>(std::llround((near + far) / 2)),
-		"half the far distance pings at the arithmetic mean of the two bounds");
-	uint64_t previous = 0;
-	bool monotone = true, slowed = false;
-	for (int step = 0; step <= 200; ++step) {
-		const double remaining = step * s.farDistance / 100.0; // 0 .. twice the far distance
-		const uint64_t interval = Beacon::PingIntervalMs(remaining, s);
-		monotone &= interval >= previous;
-		slowed |= interval > previous;
-		previous = interval;
-		const double part = std::min(remaining / s.farDistance, 1.0);
-		Check(interval == static_cast<uint64_t>(std::llround(near + part * (far - near))),
-			"the cadence is the linear interpolation between its own two bounds");
-		Check(interval >= s.nearPingMs && interval <= s.farPingMs, "no cadence leaves the configured bounds");
-	}
-	Check(monotone && slowed, "the cadence never speeds up as the remaining route grows");
-	Beacon::Settings degenerate;
-	degenerate.farDistance = 0;
-	Check(Beacon::PingIntervalMs(0, degenerate) == degenerate.nearPingMs
-		&& Beacon::PingIntervalMs(1, degenerate) == degenerate.farPingMs,
-		"a zero far distance degenerates to the two bounds instead of dividing by zero");
-	Beacon::Settings flat;
-	flat.nearPingMs = flat.farPingMs = 250;
-	Check(Beacon::PingIntervalMs(7, flat) == 250, "equal bounds give one fixed cadence at every distance");
 }
 
 void OpenField() {
@@ -314,76 +280,26 @@ void SealedTarget() {
 	Check(beside.known && !beside.reachable, "a target on a blocked cell is not itself reachable");
 	Check(Length(Minus(beside.path.back(), target)) <= Sqrt2 + 1e-9, "the route ends on a cell touching the blocked target");
 	Check(Dot(beside.heading, bearing) > 0.9, "the heading toward a blocked target is still its bearing");
-	Beacon::Tracker toSolid;
-	toSolid.Lock(0);
-	(void)toSolid.Tick(solid, target, 0, s);
-	const auto followed = toSolid.Tick(solid, target, s.lockDelayMs, s);
-	Check(followed.routed && followed.ping && Dot(followed.heading, bearing) > 0.9, "a route that ends beside a blocked target is followed");
-
-	// Guidance never follows the dead end at the sealed room's wall.
-	Beacon::Tracker toSealed;
-	toSealed.Lock(0);
-	(void)toSealed.Tick(world, target, 0, s);
-	const auto walled = toSealed.Tick(world, target, s.lockDelayMs, s);
-	Check(walled.valid && !walled.routed && !walled.ping && !walled.routeUnavailable,
-		"a route stopping at the wall short of the target is not followed, and the lock waits in silence");
-
-	// A player who cannot step at all proves nothing, and the tracker says so.
+	// A player who cannot step at all proves nothing.
 	auto trapped = Field({110, 110}, 0, Wall);
 	Put(trapped, 110, 110, 0);
 	const auto nothing = Beacon::FindRoute(trapped, At(150, 110), s);
 	Check(!nothing.known && !nothing.reachable && nothing.path.empty(), "a player with nowhere to step proves no route at all");
-	Beacon::Tracker tracker;
-	tracker.Lock(0);
-	bool silent = true;
-	for (uint64_t now = 0; now <= s.lockDelayMs + 2 * s.routeLossMs; now += PollMs) {
-		const auto update = tracker.Tick(trapped, At(150, 110), now, s);
-		silent = silent && update.valid && !update.routed && !update.ping && !update.routeUnavailable
-			&& update.heading.x == 0 && update.heading.y == 0;
-	}
-	Check(silent, "with no route nothing is played, never the straight line, and the lock is kept");
 }
 
-void KnownRouteOnly() {
-	Beacon::Settings s;
-	s.requireKnownRoute = true;
+// What a route's end is worth: short of a sealed target it does not reach it, beside a blocked one it does.
+void Reached() {
+	const Beacon::Settings s;
 	const Position target{110, 110};
-	// A sealed target: the route stops at the wall, so there is no proved way in.
 	auto sealed = Field({70, 110});
 	Fill(sealed, 106, 106, 114, 114, Wall);
 	Fill(sealed, 107, 107, 113, 113, 0);
 	Check(!Beacon::Reaches(sealed, Beacon::FindRoute(sealed, target, s), target, s),
 		"a route ending at the wall does not reach a sealed target");
-	Beacon::Tracker tracker;
-	tracker.Lock(0);
-	const auto first = tracker.Tick(sealed, target, 0, s);
-	Check(first.valid && !first.routeUnavailable && !first.ping, "one unproved update is waited out in silence");
-	const auto update = tracker.Tick(sealed, target, s.routeLossMs, s);
-	Check(update.valid && update.routeUnavailable, "a known-route tracker reports a route unproved for the whole grace as unavailable");
-	const auto open = Field({70, 110});
-	Beacon::Tracker recovered;
-	recovered.Lock(0);
-	(void)recovered.Tick(sealed, target, 0, s);
-	Check(!recovered.Tick(open, target, s.routeLossMs / 2, s).routeUnavailable, "a route proved again inside the grace is followed");
-	Check(!recovered.Tick(sealed, target, s.routeLossMs, s).routeUnavailable, "losing it again starts a new grace");
-	Check(!recovered.RouteLost(s.routeLossMs + s.routeLossMs / 2, s), "the new grace is counted from the new loss");
-	Check(recovered.RouteLost(2 * s.routeLossMs, s), "and runs out like the first");
-
-	// A target on a blocked cell is reached from beside it.
 	auto solid = Field({70, 110});
 	Put(solid, 110, 110, Wall);
 	Check(Beacon::Reaches(solid, Beacon::FindRoute(solid, target, s), target, s),
 		"a route ending beside a blocked target reaches it");
-	Beacon::Tracker beside;
-	beside.Lock(0);
-	Check(!beside.Tick(solid, target, 0, s).routeUnavailable, "a known-route tracker follows a route that ends beside its target");
-
-	// Standing on the waypoint leaves no route step, yet the way on is still known.
-	const auto onWaypoint = Field({110, 110});
-	const Position waypoint{110, 110};
-	Beacon::Tracker hop;
-	hop.Lock(0);
-	Check(!hop.Tick(onWaypoint, At(200, 110), 0, s, &waypoint).routeUnavailable, "standing on the waypoint keeps the known route");
 }
 
 void UnknownGround() {
@@ -494,182 +410,10 @@ void WalkStability() {
 	Check(smooth, "the heading swings round a corner by less than a right angle per cell walked");
 }
 
-void TrackerLifecycle() {
-	const Beacon::Settings s;
-	auto world = Field({110, 110});
-	const Position target{160, 110};
-	Beacon::Tracker tracker;
-	Check(!tracker.Locked(), "a fresh tracker is not locked");
-	Check(!tracker.Tick(world, target, 1000, s).valid, "an unlocked tracker reports nothing to play");
-	Check(!tracker.Tick(world, target, 1000, s).ping, "an unlocked tracker never pings");
-	tracker.Lock(1000);
-	Check(tracker.Locked(), "locking a target arms the tracker");
-	bool early = false, valid = true;
-	for (uint64_t now = 1000; now < 1000 + s.lockDelayMs; now += PollMs) {
-		const auto update = tracker.Tick(world, target, now, s);
-		early |= update.ping;
-		valid &= update.valid;
-	}
-	Check(valid, "every tick of a locked target is a valid update");
-	Check(!early, "no ping sounds while the spoken target name is still being read");
-	const auto first = tracker.Tick(world, target, 1000 + s.lockDelayMs, s);
-	Check(first.ping, "the first ping sounds as soon as the lock delay has passed");
-	Check(first.routed && first.remaining > 0, "the first ping already follows a proved route");
-	Check(std::abs(first.distance - 50) < 1e-9, "the update reports the straight-line distance to the target");
-	Check(first.remaining >= first.distance - 1e-9, "a proved route is never shorter than the straight line");
-	tracker.Clear();
-	Check(!tracker.Locked(), "clearing the lock disarms the tracker");
-	Check(!tracker.Tick(world, target, 2000, s).valid, "a cleared tracker reports nothing to play");
-	Check(tracker.CurrentRoute().path.empty() && !tracker.CurrentRoute().known, "clearing forgets the proved route as well");
-
-	// Arrival is the straight-line distance against the configured threshold.
-	Beacon::Tracker arriving;
-	arriving.Lock(0);
-	bool arrival = true;
-	for (int step = 32; step >= 0; --step) {
-		auto near = Field({110, 110});
-		const double gap = step * 0.25;
-		near.player = At(target.x - gap, target.y);
-		arrival &= arriving.Tick(near, target, 10000 + static_cast<uint64_t>(step), s).arrived == (gap <= s.arrivalDistance);
-	}
-	Check(arrival, "arrival is announced inside the arrival distance and never before it");
-
-	// A tester stood beside Akara and on a chest's edge without "reached".
-	Beacon::Tracker beside;
-	beside.Lock(0);
-	auto side = Field({102, 101});
-	Check(beside.Tick(side, At(100, 100), 20000, s).arrived, "a target standing beside the player's body is reached");
-	auto edge = Field({103, 100});
-	edge.subtileFraction = At(0.9, 0.9);
-	Check(!beside.Tick(edge, At(100, 100), 20100, s).arrived,
-		"arrival is measured from the exact position (4 away), not the collision cell (3 away)");
-}
-
-void TrackerCadence() {
-	const Beacon::Settings s;
-	auto world = Field({110, 110});
-	const Position target{180, 110};
-	Beacon::Tracker tracker;
-	tracker.Lock(0);
-	std::vector<uint64_t> pings;
-	std::vector<double> remaining;
-	for (uint64_t now = 0; now <= 40000; now += PollMs) {
-		world.player = At(std::min(178.0, 110.0 + static_cast<double>(now) / 500.0), 110); // one cell every half second
-		const auto update = tracker.Tick(world, target, now, s);
-		if (!update.ping) continue;
-		pings.push_back(now);
-		remaining.push_back(update.remaining);
-	}
-	Check(pings.size() >= 4, "walking a long way in produces a whole sequence of pings");
-	Check(pings.front() >= s.lockDelayMs, "the sequence still starts after the lock delay");
-	bool shrinking = true, bounded = true, closing = true;
-	for (size_t i = 1; i < pings.size(); ++i) {
-		const uint64_t gap = pings[i] - pings[i - 1], older = i > 1 ? pings[i - 1] - pings[i - 2] : gap;
-		shrinking &= gap <= older;
-		bounded &= gap >= s.nearPingMs && gap <= s.farPingMs + PollMs;
-		closing &= remaining[i] <= remaining[i - 1] + 1e-9;
-	}
-	Check(closing, "the remaining route shortens as the player walks in");
-	Check(shrinking, "consecutive ping gaps shrink as the target gets closer");
-	Check(bounded, "every ping gap stays inside the configured cadence bounds");
-	Check(pings.back() - pings[pings.size() - 2] < pings[1] - pings[0], "the last gap is faster than the first");
-
-	// Remaining is the proved route when there is one, the straight line when
-	// there is not: a detour is spoken as the longer distance it really is.
-	auto bent = MakeElbow(1, -1).world;
-	const Position around = MakeElbow(1, -1).target;
-	bent.player = At(110, 110);
-	Beacon::Tracker corner;
-	corner.Lock(0);
-	const auto routed = corner.Tick(bent, around, s.lockDelayMs, s);
-	Check(routed.routed && routed.remaining > routed.distance, "a corner route pings the route length, not the bearing distance");
-	Check(Beacon::PingIntervalMs(routed.remaining, s) >= Beacon::PingIntervalMs(routed.distance, s),
-		"the longer route slows the cadence instead of hurrying a player round a corner");
-}
-
-void TrackerReroute() {
-	const Beacon::Settings s;
-	auto world = Field({110, 110});
-	// Inside farDistance, so this measures the base thresholds themselves;
-	// TrackerFarCadence covers what happens to them further out.
-	const Position target{140, 110};
-	Beacon::Tracker tracker;
-	tracker.Lock(0);
-	const uint64_t frozen = 5000; // one instant: only movement can force a new search
-	(void)tracker.Tick(world, target, frozen, s);
-	const Position first = tracker.CurrentRoute().path.front();
-	Check(Chebyshev(world.player, first) == 1, "the route starts on a cell the player can step onto");
-	world.player.x += s.reroute - 1;
-	(void)tracker.Tick(world, target, frozen, s);
-	Check(Same(tracker.CurrentRoute().path.front(), first), "a step shorter than the reroute distance keeps the proved route");
-	world.player.x += 1;
-	(void)tracker.Tick(world, target, frozen, s);
-	const Position second = tracker.CurrentRoute().path.front();
-	Check(!Same(second, first) && Chebyshev(world.player, second) == 1,
-		"moving the reroute distance proves a new route from where the player now stands");
-	const Position moved = At(target.x, target.y + s.reroute);
-	(void)tracker.Tick(world, moved, frozen, s);
-	Check(Same(tracker.CurrentRoute().path.back(), moved), "a target that moves the reroute distance is routed to afresh");
-
-	// Standing still, the route is refreshed on its own interval: a door that
-	// opens is picked up on the next interval, not on the next tick.
-	auto shut = Field({110, 110});
-	Column(shut, 130, Wall);
-	Beacon::Tracker still;
-	still.Lock(0);
-	const uint64_t start = 1000;
-	Check(!still.Tick(shut, target, start, s).routed || !still.CurrentRoute().reachable, "a walled-off target is not reachable through the wall");
-	Put(shut, 130, 110, 0);
-	(void)still.Tick(shut, target, start + s.routeIntervalMs - PollMs, s);
-	Check(!still.CurrentRoute().reachable, "a route is not searched again on every tick of a standing player");
-	(void)still.Tick(shut, target, start + s.routeIntervalMs, s);
-	Check(still.CurrentRoute().reachable, "the route interval picks the opened door up without the player moving");
-	Column(shut, 130, Wall);
-	(void)still.Tick(shut, target, 1, s); // a clock that went backwards
-	Check(!still.CurrentRoute().reachable, "a clock that jumps backwards forces a fresh search instead of freezing the route");
-}
-
-// Past farDistance both the movement threshold and the interval stretch in
-// proportion, because the search box grows with the distance while the route
-// it proves changes more slowly. Without it the widest search would run at the
-// cadence tuned for a target fifteen steps away.
-void TrackerFarCadence() {
-	const Beacon::Settings s;
-	const Position far = At(110 + static_cast<int>(s.farDistance) * 3, 110);
-
-	auto world = Field({110, 110});
-	Beacon::Tracker tracker;
-	tracker.Lock(0);
-	const uint64_t frozen = 5000; // one instant: only movement can force a new search
-	(void)tracker.Tick(world, far, frozen, s);
-	const Position first = tracker.CurrentRoute().path.front();
-	world.player.x += s.reroute;
-	(void)tracker.Tick(world, far, frozen, s);
-	Check(Same(tracker.CurrentRoute().path.front(), first),
-		"a step that would reroute a near target leaves a distant route alone");
-	world.player.x += s.reroute * 3;
-	(void)tracker.Tick(world, far, frozen, s);
-	Check(!Same(tracker.CurrentRoute().path.front(), first),
-		"a proportionally larger step still proves the distant route afresh");
-
-	auto shut = Field({110, 110});
-	Column(shut, 130, Wall);
-	Beacon::Tracker still;
-	still.Lock(0);
-	const uint64_t start = 1000;
-	(void)still.Tick(shut, far, start, s);
-	Check(!still.CurrentRoute().reachable, "a walled-off distant target is not reachable through the wall");
-	Put(shut, 130, 110, 0);
-	(void)still.Tick(shut, far, start + s.routeIntervalMs, s);
-	Check(!still.CurrentRoute().reachable, "the near-target interval does not re-search a distant route");
-	(void)still.Tick(shut, far, start + s.routeIntervalMs * 3, s);
-	Check(still.CurrentRoute().reachable, "the stretched interval picks the opened door up");
-}
-
 void Cost() {
 	const Beacon::Settings s;
 	auto world = Field({110, 110}, 1);
-	const Position target{190, 110}; // eighty cells of open room: a realistic far lock
+	const Position target{190, 110}; // eighty cells of open room: a realistic far target
 	constexpr int Routes = 100;
 	double proved = 0;
 	const auto start = std::chrono::steady_clock::now();
@@ -705,12 +449,7 @@ void Probe() {
 			<< " excess=" << r.length - Octile(open.player, goal)
 			<< " headingDot=" << Dot(r.heading, Unit(Minus(goal, open.player))) << '\n';
 	}
-	// 3. a first update that arrives later than the lock delay
-	auto world = Field({110, 110});
-	Beacon::Tracker late;
-	late.Lock(1000);
-	std::cout << "probe late first tick ping=" << late.Tick(world, At(160, 110), 1000 + s.lockDelayMs + 500, s).ping << '\n';
-	// 4. route length in a corridor with a bend
+	// 3. route length in a corridor with a bend
 	const auto elbow = MakeElbow(1, -1);
 	const auto bent = Beacon::FindRoute(elbow.world, elbow.target, s);
 	std::cout << "probe elbow length=" << bent.length << " steps=" << bent.path.size()
@@ -718,19 +457,14 @@ void Probe() {
 }
 int main() {
 	Probe();
-	PingCadence();
 	OpenField();
 	Corners();
 	Doorway();
 	SealedTarget();
-	KnownRouteOnly();
+	Reached();
 	UnknownGround();
 	BodyFootprint();
 	WalkStability();
-	TrackerLifecycle();
-	TrackerCadence();
-	TrackerReroute();
-	TrackerFarCadence();
 	Cost();
 	Passed();
 }

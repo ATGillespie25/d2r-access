@@ -89,9 +89,7 @@ package). The full lists are in the package's `README.html`, and in
 |---|---|---|
 | Right stick up / down | Ctrl+Page Up / Down | Scanner: previous / next category |
 | Right stick left / right | Page Up / Down | Scanner: previous / next thing, nearest first |
-| BACK + LB | Ctrl+B | Beacon: follow or release what the scanner named |
-| BACK + A | Alt+B | Beacon follows the scanner: each thing named is followed at once (off by default) |
-| BACK + right stick down | Ctrl+E | The route to the beacon's or scanner's target |
+| BACK + right stick down | Ctrl+E | The way to the current target, leg by leg |
 | BACK + right stick up | Shift+Y | Description of the area you are in |
 | BACK + Y | Ctrl+Y | The ways out of the room you are in |
 | BACK + B | Ctrl+O | Area overview |
@@ -197,12 +195,9 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
   stash, shrines, objects, quest objects, explored and unexplored areas, enemies in sight, other
   players, and corpses. Exits, waypoints and the stash you have found stay listed in later games
   on the same map.
-- **Beacon** ([target guidance](docs/beacon.md)): directional pings lead along a real route to what
-  the scanner named, and the mod says when you arrive.
 - **Route description** ([route description](docs/route-description.md)): the way to the target as
   a sighted player plans it off the minimap ("Route to Akara, 85 units: up, 20; then door; then
-  right, 30"), then each turn as you reach it, and "Off the route" if you leave it. Nothing walks
-  for you.
+  right, 30"). Asked again on the way, it says the rest from where you stand.
 - **Room exits** ([rooms](docs/rooms.md)): entering a room in a maze level (the Crypt, the
   Catacombs, the Den of Evil...) can speak its ways out (off by default), and BACK+Y or Ctrl+Y
   says them any time; in hand-made levels such as the Throne of
@@ -217,7 +212,7 @@ See [inventory and NPC follow-up](docs/inventory-npc-followup.md).
 - **Exploration mode** (default): the scanner lists what you have explored or seen, as a sighted
   player's automap would, and routes guess across rooms never entered and say so. *Full
   assistance* in the settings list lists everything the game has loaded
-  ([exploration mode](docs/beacon.md#exploration-mode), [exploration](docs/exploration.md)).
+  ([exploration mode](docs/entity-scan.md#exploration-mode), [exploration](docs/exploration.md)).
 - A new exit, waypoint or quest object found on the map plays a discovery sound and is named: "Found,
   Crypt". What every town has is not.
 - Town portals are listed by owner ("TankMan's portal") and say where they lead ([portals](docs/portals.md)).
@@ -302,8 +297,8 @@ language ([audio language audit](docs/audio-language-audit.md)).
 - **Tutorial** ([tutorial](docs/tutorial.md)): a new level 1 character playing alone is first asked
   whether to take it (press A / cross or Enter twice for yes, B / circle or Escape twice for not now,
   Y / triangle or Backspace twice to never be asked again; the game takes no input until then). On the
-  keyboard it teaches choosing and then acting, a few keys at a time; with the controller, the scanner, the
-  route and the beacon. It goes on up to the Den of Evil's reward, buying tomes from Akara, spending
+  keyboard it teaches choosing and then acting, a few keys at a time; with the controller, the scanner and the
+  route. It goes on up to the Den of Evil's reward, buying tomes from Akara, spending
   the skill point and the camp's waypoint, with short lessons on levelling up, the inventory, gold
   and shops. Any lesson can be left with Alt+L or BACK + right stick right. Its waits follow the screen reader when
   it can tell that it has stopped talking (NVDA).
@@ -341,8 +336,8 @@ it next. Walking to another player is the exception. "Walk over unexplored groun
   the other twelve languages; the Spanish ones have been proofread.
 - The scanner's line of sight uses walkable terrain, so a see-through fence hides what is behind
   it until you go round.
-- Quest object sounds reach the rooms the game has loaded around you; the scanner and the beacon
-  find the rest.
+- Quest object sounds reach the rooms the game has loaded around you; the scanner
+  finds the rest.
 - The chat history cannot be reviewed yet.
 
 Known issues and the work in progress are tracked in [`STATUS.md`](STATUS.md).
@@ -424,7 +419,7 @@ the game unattended with keyboard input and screenshots.
 ### Console commands
 
 In the developer console (`Ctrl+`` in game): `access-say <text>`, `access-trace on|off`,
-`access-dump-code`, `access-text on|off|repeat|dump`, 
+`access-dump-code`, `access-text on|off|repeat|dump`, `access-route`,
 `access-footsteps on|off|status`, `access-items on|off|sound-on|sound-off|status`,
 `access-entity-cues on|off|status`, `access-boss-life on|off|status`, `access-quests on|off|status`,
 `access-places on|off|where`, `access-navigation full|exploration|status`.

@@ -359,7 +359,7 @@ std::vector<const char*> All(const Text::Texts& t) {
 	for (const auto* lines : Lessons(t)) add(*lines);
 	all.insert(all.end(), std::begin(t.worldCues), std::end(t.worldCues));
 	all.insert(all.end(), std::begin(t.enemyCues), std::end(t.enemyCues));
-	all.insert(all.end(), {t.routeStick, t.routeButton, t.firstMessage, t.lastMessage, t.den, t.moor, t.plains, t.portalTome,
+	all.insert(all.end(), {t.routeStick, t.firstMessage, t.lastMessage, t.den, t.moor, t.plains, t.portalTome,
 		t.identifyTome, t.generalSkills, t.trade});
 	return all;
 }
@@ -425,37 +425,35 @@ void Words() {
 
 	const auto names = [](uint32_t glyph) { return "<" + std::to_string(glyph - 0xE000) + ">"; };
 	const Text::Names none;
-	Check(Text::Render("{view} and {x}", english, false, none, names) == "<6> and <17>", "pad tokens become the glyphs' names");
-	Check(Text::Render("press {route}", english, false, none, names) == "press <6> and <9> down",
+	Check(Text::Render("{view} and {x}", english, none, names) == "<6> and <17>", "pad tokens become the glyphs' names");
+	Check(Text::Render("press {route}", english, none, names) == "press <6> and <9> down",
 		"the route's chord is BACK and right stick down");
-	Check(Text::Render("press {route}", english, true, none, names) == "press <6> and <15>",
-		"with the route on A, the chord follows the switch");
-	Check(Text::Render("{a}{a} K", english, false, none, names) == "<15><15> K", "every occurrence is replaced, plain text kept");
+	Check(Text::Render("{a}{a} K", english, none, names) == "<15><15> K", "every occurrence is replaced, plain text kept");
 	const Text::Names mexico{"Guarida del Mal", "Páramo Sangriento", "Llanuras Heladas", "Tomo de portal al poblado"};
-	Check(Text::Render("{den}, {moor}", spanish, false, mexico, names) == "Guarida del Mal, Páramo Sangriento",
+	Check(Text::Render("{den}, {moor}", spanish, mexico, names) == "Guarida del Mal, Páramo Sangriento",
 		"the places take the game's own names, which differ between Spain and Mexico");
-	Check(Text::Render("{den}, {moor}", spanish, false, none, names) == "Cubil del Mal, Landa de Sangre",
+	Check(Text::Render("{den}, {moor}", spanish, none, names) == "Cubil del Mal, Landa de Sangre",
 		"unread, they take the text's own");
-	Check(Text::Render("{plains}: {portaltome}, {idtome}", spanish, false, mexico, names)
+	Check(Text::Render("{plains}: {portaltome}, {idtome}", spanish, mexico, names)
 			== "Llanuras Heladas: Tomo de portal al poblado, Tomo de identificación",
 		"the tomes and the next area by the game's names, the text's own where unread");
-	Check(Text::Render("{trade}", english, false, none, names) == "trade", "the shop's entry, unread, is the text's own");
+	Check(Text::Render("{trade}", english, none, names) == "trade", "the shop's entry, unread, is the text's own");
 	const Text::Names negociar{.trade = "Negociar"};
-	Check(Text::Render("{trade}", spanish, false, negociar, names) == "Negociar", "read, the game's own, Mexico's here");
+	Check(Text::Render("{trade}", spanish, negociar, names) == "Negociar", "read, the game's own, Mexico's here");
 	const Text::Names bound{.portal = "LT X"};
-	Check(Text::Render("{portal}", english, false, bound, names) == "LT X", "the town portal's button as the bar has it");
-	Check(Text::Render("{menu}", english, false, none, names) == "<5>", "the Menu button is the level-up prompt's");
+	Check(Text::Render("{portal}", english, bound, names) == "LT X", "the town portal's button as the bar has it");
+	Check(Text::Render("{menu}", english, none, names) == "<5>", "the Menu button is the level-up prompt's");
 	for (const auto* texts : {&english, &spanish})
 		for (const auto& lines : texts->steps) {
-			const auto pad = Text::Render(lines.pad, *texts, false, mexico, names);
-			const auto keys = Text::Render(lines.keys, *texts, false, mexico, names);
+			const auto pad = Text::Render(lines.pad, *texts, mexico, names);
+			const auto keys = Text::Render(lines.keys, *texts, mexico, names);
 			Check(pad.find('{') == std::string::npos && keys.find('{') == std::string::npos, "no step leaves a token unreplaced");
 			Check(keys.find('<') == std::string::npos, "the keyboard's words carry no pad buttons");
 		}
 	for (const auto* texts : {&english, &spanish})
 		for (const auto* lines : Lessons(*texts))
 			for (const auto* text : {lines->pad, lines->keys})
-				Check(Text::Render(text, *texts, false, mexico, names).find('{') == std::string::npos,
+				Check(Text::Render(text, *texts, mexico, names).find('{') == std::string::npos,
 					"no lesson leaves a token unreplaced");
 }
 
@@ -565,13 +563,13 @@ void KeysComeFromTheTable() {
 			Check((waits & taught) == waits, "a lesson names the keys of what it waits for");
 		}
 		for (const auto& named : Keys::Built)
-			Check(Text::Render(named.token, texts, false, {}, [](uint32_t) { return std::string(); }).find_first_of("{}") == std::string::npos,
+			Check(Text::Render(named.token, texts, {}, [](uint32_t) { return std::string(); }).find_first_of("{}") == std::string::npos,
 				"every key has a name in every language");
 	}
 	for (const auto& named : Keys::Built)
 		Check(std::find(used.begin(), used.end(), named.token) != used.end(), "the table holds no key the tutorial does not name: " + std::string(named.token));
 	const auto say = [](const char* text, Language language) {
-		return Text::Render(text, Text::For(language), false, {}, [](uint32_t) { return std::string(); });
+		return Text::Render(text, Text::For(language), {}, [](uint32_t) { return std::string(); });
 	};
 	Check(say("{enemyback}{townback}, {town}, {potion1}", Language::enUS) == "{enemyback}Shift plus apostrophe, apostrophe, 1", "a key is said by its name");
 	Check(say("{skills}", Language::enUS) == "Q, E, R, A, D, G, C, V", "the skill keys in one row");

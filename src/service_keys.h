@@ -10,9 +10,7 @@ namespace D2RAccess::ServiceKeys {
 using D2RL::Input::Key;
 using D2RL::Input::Modifier;
 
-inline constexpr KeyDefault BeaconToggle{"beacon-toggle", "Follow or release the scanned target", Key::B, Modifier::Control};
-inline constexpr KeyDefault RouteDescribe{"route-describe", "Describe the route to the scanned target", Key::E, Modifier::Control};
-inline constexpr KeyDefault BeaconFollowScan{"beacon-follow-scan", "Guidance follows the scanner, or stops following it", Key::B, Modifier::Alt};
+inline constexpr KeyDefault RouteDescribe{"route-describe", "Describe the route to the current target", Key::E, Modifier::Control};
 inline constexpr KeyDefault NpcToggle{"npc-toggle", "Toggle NPC announcer", Key::N, Modifier::Control};
 inline constexpr KeyDefault FootstepsToggle{"footsteps-toggle", "Toggle stalled footstep filter", Key::F, Modifier::Control};
 inline constexpr KeyDefault ItemSpeech{"item-speech", "Toggle nearby item speech", Key::I, Modifier::Control};
@@ -33,8 +31,7 @@ inline constexpr KeyDefault VitalsLife{"vitals-life", "Say life", Key::Z, Modifi
 inline constexpr KeyDefault VitalsMana{"vitals-mana", "Say mana", Key::X, Modifier::None};
 
 // Every one above. A key registered from anywhere else escapes the test, which searches src/ for that.
-inline constexpr const KeyDefault* All[] = {&BeaconToggle, &RouteDescribe, &BeaconFollowScan,
-	&NpcToggle, &FootstepsToggle, &ItemSpeech, &ExitSounds, &SurveyRepeat, &SurveyStickUp,
+inline constexpr const KeyDefault* All[] = {&RouteDescribe, &NpcToggle, &FootstepsToggle, &ItemSpeech, &ExitSounds, &SurveyRepeat, &SurveyStickUp,
 	&SurveyStickDown, &SurveyStickLeft, &SurveyStickRight, &SurveyReachFilter, &RoomsToggle, &TerrainOverview,
 	&ForgetExploration, &TutorialPrevious, &TutorialNext, &TutorialFirst, &VitalsLife, &VitalsMana};
 }

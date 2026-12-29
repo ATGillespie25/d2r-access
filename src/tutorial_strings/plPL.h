@@ -316,7 +316,6 @@ inline constexpr Texts plPL{
 		"a {tabprev} i {tabnext} zmieniają akt. Następny punkt podróży jest w: {plains}, za: {moor}. {escape} zamyka "
 		"menu."},
 	.routeStick = "{view} i {rs} w dół",
-	.routeButton = "{view} i {a}",
 	.firstMessage = "Pierwszy komunikat",
 	.lastMessage = "Ostatni komunikat",
 	.den = "Siedlisko Zła",

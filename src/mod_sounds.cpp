@@ -1,5 +1,4 @@
 #include "mod_sounds.h"
-#include "beacon_audio.h"
 #include "entity_cue_audio.h"
 #include "item_audio.h"
 
@@ -12,7 +11,6 @@ namespace { std::atomic<bool> enabled{true}; }
 bool Enabled() { return enabled.load(std::memory_order_relaxed); }
 void SetEnabled(bool on) {
 	if (enabled.exchange(on, std::memory_order_relaxed) == on || on) return;
-	BeaconAudio::Silence("mod-sounds-off");
 	EntityCueAudio::Silence();
 	ItemAudio::Silence();
 	ItemAudio::SilenceExploration();

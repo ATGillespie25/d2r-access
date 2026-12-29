@@ -253,7 +253,7 @@ void Overview(const D2RL::PluginContext* context, const Lifecycle& state) {
 	rooms.reserve(native.rooms.size());
 	for (const auto& room : native.rooms)
 		rooms.push_back({room.rect.x, room.rect.y, room.rect.width, room.rect.height, NativeRooms::Identity(room.rect.x, room.rect.y)});
-	// Explored as the tracker and the beacon count it: stood in or drawn on the automap.
+	// Explored as the tracker counts it: stood in or drawn on the automap.
 	// Not every room the game streamed: outdoors that is most of the level, and the
 	// overview said 100 percent with a dozen rooms still blank (a tester, 2026-10-17).
 	auto charted = NativeAutomap::RevealedRooms(rooms);

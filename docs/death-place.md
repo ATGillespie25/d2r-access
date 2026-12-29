@@ -21,8 +21,8 @@ A `deaths.txt` beside the exploration archive is a leftover of that and is no lo
   game, as every corpse then lies in town.
 - **Several corpses:** each keeps its place. The latest is offered, then the one before it.
 - **Without the roster reader** (its fingerprint failed) no place is offered.
-- **On the death level** the scanner's corpse category lists "where you died" from anywhere. The beacon
-  treats it as a fixed place. Your corpse, once seen, is listed beside it.
+- **On the death level** the scanner's corpse category lists "where you died" from anywhere,
+  as a fixed place. Your corpse, once seen, is listed beside it.
 - **On any other level of the map** the corpse category lists one step: the known exit starting the
   fewest level changes toward the death level, the nearest among equals. It is named "way to where
   you died, *level*: *exit*". The route uses only places the exploration memory has kept: exits and
@@ -40,5 +40,4 @@ Log: `[death] recorded level=L at=x,y`, `[death] N forgotten: its corpse is take
 - `src/death_place_service.{h,cpp}`: the death signal and the scanner entries. UI thread only, but
   for the signal.
 - Wiring: `ui_message_monitor.cpp` (death screen), `map_survey_service.cpp` (`Track` on every
-  observe, with the roster's corpses; `Landmarks` in the catalogue), `beacon_service.cpp` (the place
-  does not move).
+  observe, with the roster's corpses; `Landmarks` in the catalogue).

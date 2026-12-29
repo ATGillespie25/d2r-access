@@ -11,12 +11,12 @@ been agreed. Dates are when a decision was made.
 - Walking uses known ground: explored, or what would be on screen. A setting, off by default, allows routes
   through ground nobody has seen. Built 2026-12-26, not yet tried in the game ([known ground](exploration.md#known-ground)).
 - The player hears with one ear, so stereo position carries nothing on its own.
-- Ambient cues are for enemies, loot and similar. Radar, wall sounds and beacons are not needed for play.
+- Ambient cues are for enemies, loot and similar. Radar, wall sounds and beacons were not needed for play and are gone.
 - Quick jumps to the nearest thing of a kind: player, enemy, loot, area transition and perhaps unexplored
   space.
 - Multiplayer means D2RLoader's TCP/IP mode, with friends running the same versions.
 - Keyboard first. Commands do not know which device triggered them, so the pad can reuse them, on the buttons
-  that radar and beacon give up.
+  that the beacon gave up, BACK+LB and BACK+A.
 - Ground that other players explore counts as explored for us too. "Explored" is the mod's own idea, so it
   should never be what keeps the player from reaching their friends.
 - Walking to a friend is the one exception to known ground. It heads toward them without using the hidden

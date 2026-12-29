@@ -257,7 +257,6 @@ inline constexpr Texts zhCN{
 		"传送点菜单。上下方向键浏览本幕中有传送点的区域。未发现表示你还没碰过它，你在这里表示当前这个。{click} 带你前往已"
 		"发现的区域，{tabprev} 和 {tabnext} 切换幕。下一个传送点在{moor}之后的{plains}。{escape} 关闭菜单。"},
 	.routeStick = "{view}加{rs}向下",
-	.routeButton = "{view}加{a}",
 	.firstMessage = "第一条消息",
 	.lastMessage = "最后一条消息",
 	.den = "邪恶洞穴",

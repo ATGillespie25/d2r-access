@@ -310,7 +310,6 @@ inline constexpr Texts ruRU{
 		"{tabnext} меняют акт. Следующий путевой камень — в области «{plains}», за областью «{moor}». {escape} закрывает "
 		"меню."},
 	.routeStick = "{view} и {rs} вниз",
-	.routeButton = "{view} и {a}",
 	.firstMessage = "Первое сообщение",
 	.lastMessage = "Последнее сообщение",
 	.den = "Логово зла",

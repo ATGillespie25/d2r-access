@@ -294,7 +294,6 @@ inline constexpr Texts koKR{
 		"이고, 현재 위치는 지금 있는 이곳이에요. {click}로 발견한 지역에 가고, {tabprev}과 {tabnext}으로 막을 바꿔요. 다"
 		"음 경유지는 {moor} 너머의 {plains}에 있어요. {escape}로 메뉴를 닫아요."},
 	.routeStick = "{view}와 {rs} 아래",
-	.routeButton = "{view}와 {a}",
 	.firstMessage = "첫 번째 메시지",
 	.lastMessage = "마지막 메시지",
 	.den = "악의 소굴",

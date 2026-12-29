@@ -240,7 +240,7 @@ void Sweep(const Lifecycle& state, uint64_t now) {
 
 
 namespace {
-// A walk to an area border heads for its crossing as the beacon does, or for the
+// A walk to an area border heads for its crossing, or for the
 // shared edge while none is known: the gap in a palisade is seldom at its middle.
 std::optional<LevelRoute::Area> BorderOf(const Lifecycle& state, const Radar::World& world, Entity& target, Mode mode) {
 	if (mode != Mode::Walk || !ZoneTransitions::Crosses(target)) return std::nullopt;
@@ -378,7 +378,7 @@ void WalkOn(const Lifecycle& state, uint64_t now) {
 	if (way == scene.entities.end()) return;
 	const Entity target = *way;
 	g_walkOn.Clear();
-	if (!TargetService::Held().Get()) TargetService::Choose(target, CurrentTarget::Source::Route, state.level);
+	if (!TargetService::Held().Get()) TargetService::Choose(target, CurrentTarget::Source::Route);
 	if (!SetOut(state, target, Mode::Walk, "walk on")) return;
 	AsyncLog::InfoF(g_context, "[keyboard] walk on to id=%u at=%.0f,%.0f name=%s", target.id, target.position.x, target.position.y,
 		target.name.c_str());
@@ -403,10 +403,10 @@ void UseTarget(const Lifecycle& state, uint64_t now) {
 
 // What a walk come to its end leaves for the act key: a place reached is done with, and a teleport pad or
 // the way out a retreat went to is there to be taken, in place of what was chosen before it.
-void Settle(const Lifecycle& state, bool retreat) {
+void Settle(bool retreat) {
 	const bool takes = g_target.padClass || (retreat && (CurrentTarget::Usable(g_target) || ZoneTransitions::Crosses(g_target)));
 	if (takes && CurrentTarget::ArrivalTakesOver(TargetService::Held().Get(), g_goal, g_orderedMs))
-		TargetService::Choose(g_target, CurrentTarget::Source::Use, state.level);
+		TargetService::Choose(g_target, CurrentTarget::Source::Use);
 	else if (!retreat && CurrentTarget::DoneOnArrival(g_target)) TargetService::Finish(g_target, "reached");
 }
 // The world cannot be read: for a moment a walk goes on as it was ordered, then it is over.
@@ -499,12 +499,12 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 			const std::string said = Describe(scene.world, way, -1);
 			AsyncLog::InfoF(g_context, "[keyboard] retreat arrived at %.0f,%.0f: %s", scene.world.player.x, scene.world.player.y, said.c_str());
 			ScreenReader::Speak(Format(strings.walkArrived, said.c_str()), true);
-			Settle(state, true);
+			Settle(true);
 		} else {
 			const bool retreat = g_mode == Mode::Retreat;
 			End("arrived", true);
 			ScreenReader::Speak(Format(strings.walkArrived, name.c_str()), true);
-			Settle(state, retreat);
+			Settle(retreat);
 		}
 		break;
 	case Progress::Blocked:

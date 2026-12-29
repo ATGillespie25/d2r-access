@@ -257,7 +257,6 @@ inline constexpr Texts zhTW{
 		"傳送點選單。上下方向鍵瀏覽本幕中有傳送點的區域。未發現表示你還沒碰過它，你在這裡表示目前這個。{click} 帶你前往已"
 		"發現的區域，{tabprev} 和 {tabnext} 切換幕。下一個傳送點在{moor}之後的{plains}。{escape} 關閉選單。"},
 	.routeStick = "{view}加{rs}向下",
-	.routeButton = "{view}加{a}",
 	.firstMessage = "第一則訊息",
 	.lastMessage = "最後一則訊息",
 	.den = "邪惡洞窟",

@@ -22,10 +22,7 @@ automap; enemies are the one live category.
   over: the target stays.
 - In a menu, dialogue or pause the stick belongs to the menu (`RadarUi::InPlay`).
   While the settings list is open (BACK+RB) it steps the list instead.
-- **BACK+A**, or **Alt+B**, makes guidance follow each thing as it is named ([beacon](beacon.md)).
-- **BACK+LB**, or **Ctrl+B**, follows what the scanner last named
-  (`docs/beacon.md`); on a newly named target it switches in one press.
-  L3, R3 and the L3+R3 chord are the game's.
+- L3, R3 and the L3+R3 chord are the game's. BACK+LB and BACK+A are kept from the game and do nothing.
 - **BACK + right stick down**, or **Ctrl+E**, describes the way there as legs
   ([route description](route-description.md)). With BACK held the stick never
   steps the scanner.
@@ -57,7 +54,7 @@ automap; enemies are the one live category.
   Zombie in the Den of Evil (2026-10-11).
 - **Players** (multiplayer) are the other living characters in the game, read
   live like enemies but not filtered by sight, by name, nearest first, so a
-  teammate can be found and followed with the beacon. Anyone standing in the
+  teammate can be found and walked to. Anyone standing in the
   player's room or a loaded neighbour is read from their unit. A **party
   member** elsewhere on the same level is placed where the game's party roster
   says, the same position the automap marks. The server only sends that
@@ -87,7 +84,7 @@ automap; enemies are the one live category.
   `unexplored-everywhere` (Ctrl+S, Navigation, on; a tester, 2026-10-25, made
   the default by the user, 2026-10-26) lists every unexplored room of the level
   in exploration mode, far ones included; a route to one guesses across ground
-  not seen yet (`docs/beacon.md`). Off restores the user's rule of 2026-09-24,
+  not seen yet. Off restores the user's rule of 2026-09-24,
   the edge only. Percent explored keeps its own edge either way.
   **Either way, and in full assistance, an unexplored room the kept map shows no
   way into is left out** (`LeaveOutShutRooms` in `map_survey_service.cpp`:
@@ -96,7 +93,7 @@ automap; enemies are the one live category.
   urns, `LevelRoute::Ground::Thing` -- since most break). A tester's log, 2026-10-27: in the
   Outer Cloister eight of the listed areas, rows 0-1 of its 7x5 grid of rooms,
   were the monastery's roofed blocks, every cell wall (`0x0005`), so each answered
-  "No route through explored areas" and none could ever be explored. What the
+  with no way to it and none could ever be explored. What the
   map cannot tell, a room past ground not seen yet, stays listed. Since 2026-11-24 a room left out
   that a neighbouring level leads into is listed as the way through it ([detours](detours.md)). Log, on a
   change: `[survey] level L: N unexplored rooms with no way in from x,y left out: ...`.
@@ -126,18 +123,32 @@ automap; enemies are the one live category.
   saved with the character, so these landmarks are listed from the start of a
   later game. A landmark that has been in range and in sight
   (`MapSurvey::Discoverable`) is listed too. Enemies and loot are listed in
-  sight or in the room underfoot. Whatever is listed can be routed to
-  ([exploration mode](beacon.md#exploration-mode)).
+  sight or in the room underfoot. Whatever is listed can be routed to.
   Readouts give straight-line distance in units and a direction as one of the eight ways the
   arrow keys walk, or as a compass point or clock hour ([spoken directions](speech-design.md#spoken-directions)). Full assistance
-  lists everything loaded with walking steps (`docs/beacon.md#exploration-mode`).
+  lists everything loaded with walking steps ([exploration mode](#exploration-mode)).
+
+## Exploration mode
+
+The default since 2026-09-24 ([decisions](decisions.md)): the mod helps the player find the way and return, but never
+discovers for them.
+
+- The scanner lists what stands in an explored room, or has been seen within range with a clear line of sight
+  (`MapSurvey::Discoverable`), and gives straight-line distances. Exits and objects are kept per level for the whole
+  game. Enemies are never remembered.
+- Explored is room-level: one cell drawn on the automap or one step inside a room counts for all of it.
+- **Full assistance** lists the whole generated level with walking steps: `[navigation] full_assistance = true` in
+  `d2rloader/config/d2r-access.toml`, read at startup, or `access-navigation full` for the session. A switch clears
+  the catalogue and says the mode.
+- Walks and the spoken route have their own limit in both modes, [known ground](exploration.md#known-ground), and
+  their own switch, **walk over unexplored ground**.
 
 ## Code
 
 - `src/map_survey.{h,cpp}`: `Split`, `Discoverable`, `Registry`/`Memory`,
   `Survey`, category order and cycling. Tested by `tests/map_survey_tests.cpp`.
 - `src/map_survey_service.cpp`: input (`PollStick`, keyboard actions), world and
-  unit reads, speech, and the beacon offer. Log prefix `[survey]`.
+  unit reads, speech, and the choice of the target. Log prefix `[survey]`.
 - `src/entity_radar.{h,cpp}`: shared entity types, `LineOfSight` and
   `DistancePhrase`. The native unit reader is `src/native_entities.cpp`
   (`docs/entity-units-re.md`). Unnamed placeholder units (`"dummy"`, "una

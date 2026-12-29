@@ -75,9 +75,7 @@ its story, not on your keys, so don't steer by them.
 | Area descriptions | Mod+RS up | Mod+RS up | Shift+Y | Reads a short description of the current area |
 | Forget explored areas | — | — | Shift+O, twice | Forgets what you explored in the current area, so every room is unexplored again; the exits and waypoints found stay known. Press twice within three seconds |
 | Scanner | Right stick | Right stick | Page Up/Page Down, Ctrl+Page Up/Page Down | RS up/down (Ctrl+Page Up/Page Down) cycles categories (doors, items, enemies), RS left/right (Page Up/Page Down) cycles entries in each category. The scanner is updated with things you encounter. On the keyboard, F then acts on the entry, and Home says it again |
-| Set beacon | Mod+LB | Mod+L1 | Ctrl+B | Places an audio beacon on the currently selected scanner target |
-| Beacon follows the scanner | Mod+A | Mod+Cross | Alt+B | Turns on or off: each thing the scanner names gets the beacon at once, and scanning something else moves it. Also in the settings, Navigation group. With "Route on BACK+A" turned on, this is Mod+RS down |
-| Route finder | Mod+RS down | Mod+RS down | Ctrl+E | Speaks the route to the current scanner target. With "Route on BACK+A" turned on (mod settings/Controller), it moves to Mod+A (Mod+Cross) |
+| Route finder | Mod+RS down | Mod+RS down | Ctrl+E | Speaks the way to the current target, leg by leg. Press it again on the way for the rest of it |
 | Toggle audio loot filter | LB when not in a menu | L1 when not in a menu | Ctrl+S, then "Loot filter" in the Loot filter group | Engages/disengages the audio loot filter. It does not "hide" items, it just keeps them from repeating their drop sounds. See "The audio loot filter" below for a more detailed explanation and how to set it. |
 
 ### Playing with the keyboard

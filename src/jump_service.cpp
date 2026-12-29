@@ -145,7 +145,7 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	const auto& chosen = found[pick->index];
 	const std::string edge = pick->edge == Jump::Edge::Start ? strings.jumpStart : pick->edge == Jump::Edge::End ? strings.jumpEnd : "";
 	const std::string said = MapSurveyService::ChooseAndSay(chosen, kind == Kind::Enemy ? CurrentTarget::Source::Step : CurrentTarget::Source::Pick,
-		state.level, edge.empty() ? edge : edge + ". ");
+		edge.empty() ? edge : edge + ". ");
 	AsyncLog::InfoF(g_context, "[jump] kind %d by %+d: %zu of %zu, id=%u -> %s", static_cast<int>(kind), delta, pick->index + 1, found.size(),
 		chosen.entity.id, said.c_str());
 	if (kind == Kind::Enemy) LogEnemy(chosen.entity);

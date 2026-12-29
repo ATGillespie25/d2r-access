@@ -316,7 +316,6 @@ inline constexpr Texts ptBR{
 		"descoberta, e {tabprev} e {tabnext} mudam o ato. O próximo ponto de passagem fica em {plains}, depois de {moor}. "
 		"{escape} fecha o menu."},
 	.routeStick = "{view} e {rs} para baixo",
-	.routeButton = "{view} e {a}",
 	.firstMessage = "Primeira mensagem",
 	.lastMessage = "Última mensagem",
 	.den = "Covil do Mal",

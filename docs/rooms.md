@@ -102,7 +102,7 @@ was a third system, and its toggle was a pad combination better spent elsewhere.
 Removed with it: `ExitReview`'s list, sides and cycle (what the room line still needs is
 `RoomSides`), the stick read turned 45 degrees, and the strings `finder*` and `roomOpening`. The
 combination it used (BACK+A, or BACK + right stick down with `pad-route-on-a`) went to guidance
-following the scanner on 2026-11-04 ([beacon](beacon.md)).
+following the scanner on 2026-11-04 ([beacon](history/beacon.md)), and is free since that went.
 
 ## Timing and silence
 

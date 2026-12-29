@@ -332,7 +332,6 @@ inline constexpr Texts frFR{
 		"dans une zone découverte, et {tabprev} et {tabnext} changent d'acte. Le point de passage suivant est dans "
 		"{plains}, après {moor}. {escape} ferme le menu."},
 	.routeStick = "{view} et {rs} vers le bas",
-	.routeButton = "{view} et {a}",
 	.firstMessage = "Premier message",
 	.lastMessage = "Dernier message",
 	.den = "Le Repaire du Mal",

@@ -11,8 +11,8 @@ State Inspect(bool foreground);
 // 2026-09-27, docs/keyboard-play.md).
 bool MenuPanel(std::string_view name);
 
-// The one gate for the controls that act on the world -- guidance and the
-// level scanner: the game has focus and no menu, dialogue
+// The one gate for the controls that act on the world -- the walks, the
+// route and the level scanner: the game has focus and no menu, dialogue
 // or pause screen is up. In a menu the stick and its clicks belong to the
 // menu. The user, 2026-09-21: "that will save us a lot of trouble for future
 // context gates." UI thread only.

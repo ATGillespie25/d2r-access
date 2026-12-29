@@ -237,17 +237,4 @@ EntityCueSettings ParseEntityCues(std::string_view config) {
 EntityCueSettings ReadEntityCues(const D2RL::PluginContext* context) {
 	return ReadSection<EntityCueSettings>(context, ParseEntityCues, "[entity-cues] Invalid [entity_cues] settings; using compiled defaults.");
 }
-
-BeaconSettings ParseBeacon(std::string_view config) {
-	BeaconSettings result;
-	const bool valid = ForEachKey(config, "[beacon]", [&](std::string_view key, std::optional<std::string_view> value) {
-		if (key != "pan_strength" && key != "pitch_strength") return Line::Ignored;
-		return value && ParseStrength(*value, key == "pan_strength" ? result.panStrength : result.pitchStrength)
-			? Line::Accepted : Line::Invalid;
-	});
-	return valid ? result : BeaconSettings{.valid = false};
-}
-BeaconSettings ReadBeacon(const D2RL::PluginContext* context) {
-	return ReadSection<BeaconSettings>(context, ParseBeacon, "[beacon] Invalid [beacon] settings; using compiled defaults.");
-}
 }

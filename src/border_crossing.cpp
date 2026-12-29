@@ -4,17 +4,20 @@
 #include "level_areas.h"
 #include "level_memory.h"
 #include "native_entities.h"
+#include "native_level_areas.h"
 #include "native_level_exits.h"
 #include "native_rooms.h"
 #include "native_world.h"
 #include "navigation_grid.h"
 #include "pass_through.h"
+#include "play_lifecycle.h"
 #include "play_reach.h"
 #include "zone_transitions.h"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <vector>
 
 namespace D2RAccess::BorderCrossing {
 namespace {
@@ -35,10 +38,15 @@ std::optional<LevelAreas::Crossing> SharedEdge(int level, int neighbour) {
 }
 
 int Cell(double coordinate) { return static_cast<int>(std::lround(coordinate)); }
-}
 
-bool Across(int from, int to) { return SharedEdge(to, from).has_value(); }
+struct Border {
+	enum class Kind { None, Crossing, Unknown } kind = Kind::None;
+	LevelRoute::Area edge; // of an unknown crossing: this area's last cells along the shared edge
+	std::optional<Position> gate; // of the pass-through it leads into
+};
 
+// When `entity` leads into a level only passed through, the gates such ways lead to, `areas` read for them
+// (docs/level-exits.md#pass-through-levels); nothing for any other exit.
 std::vector<Radar::LevelExit> Gates(const Lifecycle& state, const Entity& entity, Position player,
 	std::vector<NativeLevelAreas::Area>& areas) {
 	if (!ZoneTransitions::Crosses(entity) || !PassThrough::Onward(entity.destinationLevel)
@@ -99,6 +107,7 @@ Border Locate(const Lifecycle& state, const Radar::World& world, Entity& entity)
 LevelRoute::Area Along(const Border& border, const Entity& entity) {
 	const int margin = std::max(Play::Margin(entity), static_cast<int>(std::ceil(Play::UseReach + Play::HalfFootprint(entity))));
 	return {border.edge.minX - margin, border.edge.minY - margin, border.edge.maxX + margin, border.edge.maxY + margin, false};
+}
 }
 
 std::optional<LevelRoute::Area> Place(uint32_t player, uint64_t session, int level, const Radar::World& world, Entity& entity) {

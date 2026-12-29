@@ -75,11 +75,6 @@ attack = "auto"
 melee_reach = 3
 ranged_reach = 15
 
-# The beacon ping's stereo spread and rear pitch drop, percent, 0-200 (100 = default sound).
-[beacon]
-pan_strength = 100
-pitch_strength = 100
-
 # A boss's life, said as it falls on the same steps as the player's own.
 # access-boss-life on|off changes it for the current run.
 [boss_life]

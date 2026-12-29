@@ -312,7 +312,6 @@ inline constexpr Texts itIT{
 		"dire che non l'hai ancora toccato, e sei qui indica questo. {click} ti porta in un'area scoperta, e {tabprev} e "
 		"{tabnext} cambiano atto. Il prossimo waypoint è in {plains}, oltre {moor}. {escape} chiude il menu."},
 	.routeStick = "{view} e {rs} in giù",
-	.routeButton = "{view} e {a}",
 	.firstMessage = "Primo messaggio",
 	.lastMessage = "Ultimo messaggio",
 	.den = "Antro del Male",

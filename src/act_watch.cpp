@@ -140,7 +140,7 @@ void Say(Answer answer) {
 	case Answer::Gone:
 		// With others about, one of these may as well have gone into the player's own stack: neither is said.
 		if (Merges(g_order.code)) ScreenReader::Withhold(name, "outcome", "no change");
-		else said(strings.beaconLost);
+		else said(strings.targetGone);
 		break;
 	case Answer::TookOver: ScreenReader::Withhold(name, "outcome", "player took over"); break;
 	case Answer::Quiet:

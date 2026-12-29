@@ -69,7 +69,7 @@ void Entries() {
 	Check(loaded.size() == 1 && loaded.front().position.x == there.x && loaded.front().position.y == there.y,
 		"its loaded unit leads the entry");
 	Check(!EntityRadar::QuestSource(loaded.front()), "silent then: the enemy cue sounds");
-	Check(EntityRadar::SameTarget(entry, loaded.front()), "the same target either way, for the beacon");
+	Check(EntityRadar::SameTarget(entry, loaded.front()), "the same target either way");
 
 	std::vector<EntityRadar::Entity> none;
 	QuestBosses::Add({{Izual, spawn}}, {}, Flags({{QuestBosses::IzualRow, Goal}}), NoneDefeated, Name, none);

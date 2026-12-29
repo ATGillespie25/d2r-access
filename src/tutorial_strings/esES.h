@@ -311,7 +311,6 @@ inline constexpr Texts esES{
 		"descubierta, y {tabprev} y {tabnext} cambian de acto. El punto de viaje siguiente está en {plains}, pasada la "
 		"zona {moor}. {escape} cierra el menú."},
 	.routeStick = "{view} y {rs} hacia abajo",
-	.routeButton = "{view} y {a}",
 	.firstMessage = "Primer mensaje",
 	.lastMessage = "Último mensaje",
 	.den = "Cubil del Mal",

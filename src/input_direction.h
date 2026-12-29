@@ -123,7 +123,7 @@ const char* PushName(StickPush push);
 
 // BACK (Select/View) held as a modifier: a face button pressed while it is
 // down (the user, 2026-09-21): BACK+X life and mana, BACK+Y the room layout,
-// BACK+A guidance following the scanner, BACK+B the terrain overview. BACK alone does nothing
+// BACK+B the terrain overview. BACK alone does nothing
 // for the mod and still reaches the game, which does nothing with it in play.
 // The face button's press is kept from the game during play by pad_filter.h,
 // so no attack or skill fires with it. Take() returns whether one happened
@@ -131,14 +131,14 @@ const char* PushName(StickPush push);
 // tick, in a menu too.
 bool TakeBackWith(FaceButton button);
 
-// BACK+LB: follows or releases the scanned target (beacon). L3 and R3 are the
+// BACK+LB: free since the beacon went (route_description.cpp logs it). L3 and R3 are the
 // game's (run/walk, weapon swap); pad_filter.h keeps this LB press from the
 // game during play, as it does the face buttons. Take() returns whether a
 // press happened since the previous Take() and clears it.
 bool TakeBackWithLb();
 
 // A right-stick push up or down made with BACK held, which no scanner or menu reader ever
-// sees: BACK+down describes the route to the scanned target (beacon_service.cpp).
+// sees: BACK+down describes the route to the current target (route_description.cpp).
 // Same Take() rules as BACK+LB.
 StickPush TakeBackWithRightStick();
 // The same for a push left or right: the tutorial's previous and next message.
@@ -151,12 +151,6 @@ bool TakeBackWithDpadUp();
 // summons and party members (a tester, 2026-10-14). pad_filter.h keeps that
 // trigger from the game during play. Same Take() rules as BACK+LB.
 bool TakeBackWithTrigger(bool right);
-
-// BACK+A and BACK+down trade places (a tester, 2026-10-14, switch `pad-route-on-a`):
-// BACK+A then gives the route; the other of the two is free since the passage finder
-// went (2026-10-22), so nothing takes it.
-bool RouteOnA();
-void SetRouteOnA(bool on);
 
 // BACK+RB: opens and closes the mod's settings list, the pad's Ctrl+S
 // (settings_menu.cpp). pad_filter.h keeps this RB press from the game

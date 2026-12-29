@@ -13,7 +13,6 @@
 #include "wall_slide_service.h"
 #include "game_text_reader.h"
 #include "ground_item_service.h"
-#include "beacon_service.h"
 #include "area_description.h"
 #include "navigation_mode_service.h"
 #include "entity_radar_service.h"
@@ -55,6 +54,7 @@
 #include "radar_config.h"
 #include "radar_ui.h"
 #include "room_service.h"
+#include "route_description.h"
 #include "terrain_service.h"
 #include "death_place_service.h"
 #include "place_service.h"
@@ -257,7 +257,7 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	D2RAccess::EntityCueService::Tick(context); lap("EntityCueService");
 	D2RAccess::AreaDescription::Tick(context); lap("AreaDescription");
 	D2RAccess::NavigationModeService::Tick(); lap("NavigationModeService");
-	D2RAccess::BeaconService::Tick(context); lap("BeaconService");
+	D2RAccess::RouteDescription::Tick(context); lap("RouteDescription");
 	D2RAccess::SkillBarService::Tick(context); lap("SkillBarService");
 	D2RAccess::SkillHotkeyService::Tick(context, uiOwnsSpeech); lap("SkillHotkeyService");
 	D2RAccess::VitalsService::Tick(context); lap("VitalsService");
@@ -478,7 +478,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	if (!D2RAccess::EntityRadarService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[scan] Entity scan lifecycle unavailable.");
 	if (!D2RAccess::EntityCueService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[entity-cues] Entity cue lifecycle unavailable.");
 	D2RAccess::NavigationModeService::Register(context);
-	if (!D2RAccess::BeaconService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[beacon] Beacon lifecycle unavailable.");
+	D2RAccess::RouteDescription::Register(context);
 	if (!D2RAccess::RoomService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[room] Room exit announcements unavailable.");
 	D2RAccess::DeathPlaceService::Register(context);
 	if (!D2RAccess::PlaceService::Register(context)) D2RAccess::AsyncLog::Warn(context, "[places] Named places unavailable.");
@@ -542,7 +542,7 @@ D2RL_PLUGIN_EXPORT void D2RLoaderUnloadPlugin() noexcept {
 	D2RAccess::TutorialService::Unregister();
 	D2RAccess::TerrainService::Unregister();
 	D2RAccess::RoomService::Unregister();
-	D2RAccess::BeaconService::Unregister();
+	D2RAccess::RouteDescription::Unregister();
 	D2RAccess::NavigationModeService::Unregister();
 	D2RAccess::AreaDescription::Reset();
 	D2RAccess::EntityRadarService::Unregister();
