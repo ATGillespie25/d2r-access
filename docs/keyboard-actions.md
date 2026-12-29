@@ -207,7 +207,7 @@ taken elsewhere, "Gone" and its name. Opening a menu ends it with a log line alo
 use still owes its answer is not kept: one answer serves both. Logged `[way-out] ...: kept for N ms`, `the wait is over`, `not taken`, `already being taken`.
 In single player uses 1 to 1.6 s apart worked in four pairs (2026-12-27); the 3 s stay until a guest has tried less.
 
-Waypoints are left out: they open a menu.
+Waypoints are left out: they open a menu. No debounce on the use key in general: a chest or an item used twice is harmless and wanted.
 
 ## Skills aimed at a corpse
 

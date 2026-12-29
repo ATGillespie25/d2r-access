@@ -5,7 +5,7 @@
 
 // Items that came into the backpack or the belt without passing through the
 // hand: bought, taken off, handed over. Nothing on screen says where they went.
-// Pure state. docs/inventory-npc-followup.md#arrivals
+// Pure state. docs/inventory.md#arrivals
 namespace D2RAccess::InventoryArrivals {
 
 // The stashes are known only while the stash is open; the cube's items, while the player carries it.

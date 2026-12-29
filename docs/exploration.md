@@ -91,7 +91,7 @@ the game, on the four stuck walks of the log of 2026-12-27 among others; not yet
   refuses it all the same.
 - Those who move are not planned round, and who is walked to is never in the way.
 - The way round is taken when it is no more than 60 steps longer. When there is none, or only a longer one, the walk goes up
-  to them. The stall then says "Blocked, going round", as [before](keyboard-play.md#barricades-refused-steps-and-circling-walks--2026-11-29).
+  to them. The stall then says "Blocked, going round", as [before](keyboard-play.md#barricades-refused-steps-and-circling-walks).
   A much longer way at once would lead off so far that the game frees the floor there, and the short way would look open again.
 - A fight goes round standing monsters alone, and at most 10 steps. The long walk to an enemy not in sight goes
   round nobody until it stalls. A retreat goes round everyone, moving or not, as it did.
@@ -164,8 +164,7 @@ the slowest poll in `ms=`; each walk begun, with the reason when it isn't limite
   name=Al nivel 1 del Pasadizo Subterráneo`.
 - **Quest objects** (2026-09-26, user request): an unused quest object (`EntityModel::QuestSource`:
   the sources of the quest and tome loops -- Tree of Inifuss, Malus, the quest chests, neutral Cairn
-  Stones, the Moldy Tome, Horazon's journal) says `El radar ha registrado un objeto de misión nuevo:
-  Árbol de Inifuss`. It has no place identity of its own, so it is kept with the map's places under
+  Stones, the Moldy Tome, Horazon's journal) says `Nuevo objeto de misión, Árbol de Inifuss`. It has no place identity of its own, so it is kept with the map's places under
   `NativeLevelExits::Identity` of its position. Since 2026-10-14 (a tester: the Cairn Stones were
   gone from the scanner after a restart while the automap still showed them) `KnownPlaces` offers
   them again, as quest objects; a loaded object standing on the same spot replaces it. A Cairn

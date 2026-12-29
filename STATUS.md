@@ -21,7 +21,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Inherited, not verified by us:** quests, trade, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-29):** 8f8463ac of `fork-foundation`. Upstream's two files are kept in
+- **Installed in the owner's game (2026-12-29):** afb15023 of `fork-foundation`. Upstream's two files are kept in
   `d2r-access-backup` in the owner's user folder.
 
 ## Next, in order

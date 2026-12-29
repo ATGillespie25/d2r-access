@@ -110,7 +110,7 @@ generated unique/rare name. Placing an item by hand still says "Colocado en
 **Poison:** the health orb's own native color branch checks player state id 2.
 The mod calls that same verified checker, for this and [the other states](status-effects.md).
 An unreadable or dead player does not count as poison ending. See
-`docs/combat-status-evidence.md` for the native call path and its build guard.
+[the states](status-effects.md#reading) for the native call path.
 
 **Mercenary:** the hireling panel's native relation identifies its unit. The
 panel's own percentage getter supplies its life reading; raw current and
@@ -120,8 +120,15 @@ mercenary changes form one utterance, player first. The panel's level stat
 supplies a diff-gated level-up announcement. Each unit id takes fresh life
 and level baselines; game lifecycle events reset them even if the HUD panel
 persists between sessions. An unloaded unit is unknown, not a death. The report key
-includes current mercenary life and level when available. Native evidence is
-in `docs/combat-status-evidence.md`.
+includes current mercenary life and level when available.
+
+Native evidence for the mercenary (mapped image of 3.3.93787): `HirelingInventoryPanel` method `0x14F2A60` takes the
+local player, calls `0x13ABC0(player, 7, 0)` for the hireling relation, then `0x9A5D0(id, 1)` for its monster unit, and
+`0x2F5020(unit, 12, 0)` for the level. The panel's stat render `0x14F3400` computes life from the maximum and
+`0x13AA50(mercenaryId)`, the relation's percentage at `+0x1C`, which `0x13B1E0` updates from incoming status. Read live
+2026-09-23: percentage 100 while the raw life stat was `0x8000` and the maximum `0x6300`, so those two are no fraction.
+`native_status.cpp` follows the panel's getter, under whole-function fingerprints of the getter and its consumer. An
+absent unit is unknown; monster death modes 0 and 12 are zero life.
 
 **Durability** (a tester, 2026-11-03: the game's paper doll at the top right is seen only). The
 mod follows the doll's own rule, read in `DurabilityWidget`'s update (`0x14E1A90`, slot rule at

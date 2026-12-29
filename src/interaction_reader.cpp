@@ -216,7 +216,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		// tab the bar's own text gives (the user, 2026-09-21: the list of tabs at
 		// the top "is still not reading"). INFERRED, not measured: the highlight
 		// is the hover index, which a live read found at 2 while the open tab was
-		// 3 (docs/navigation-latency.md). The log line settles it.
+		// 3 (docs/history/navigation-latency.md). The log line settles it.
 		if (tabBar) {
 			readout.option = TabReader::Caption(focus.panel, static_cast<int32_t>(selection), UiText::Clean(NativeUi::FocusedTabText(focus.widget)));
 			readout.focusKey = std::to_string(focus.widget) + ":" + std::to_string(selection);

@@ -5,7 +5,7 @@
 namespace D2RL { struct PluginContext; }
 
 // Says where a bought or taken-off item landed while the inventory is open, and that one was sold or dropped.
-// docs/inventory-npc-followup.md#arrivals and #sold-and-dropped
+// docs/inventory.md#arrivals and #sold-and-dropped
 namespace D2RAccess::InventoryArrivalService {
 bool Register(const D2RL::PluginContext* context);
 void Tick(const D2RL::PluginContext* context);

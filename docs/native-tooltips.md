@@ -171,7 +171,7 @@ The inventory title is cached per panel entry. Shared tab discovery now lives in
 `TabReader`, covering visible panels outside controller focus as well. It includes
 initially hidden sub-tabs, then rechecks visibility and selection without full
 walks; close, overlays, toggles and session changes clear the relevant cache.
-See [latency and tab evidence](navigation-latency.md). The conversation
+See [latency and tab evidence](native-ui.md#tabs-outside-controller-focus). The conversation
 reader skips item grids instead of walking and discarding their full panel trees.
 An explicit `access-text dump` still walks the inventory for diagnostics. Tests
 verify scan counts and delivery timing. `[pump] slow accessibility tick` reports
@@ -244,7 +244,7 @@ it remains silent. The user confirmed the new behavior on 2026-09-15:
 
 Since 2026-11-17 a described item's cell and size come back after its description, in the same
 announcement (Ctrl+S `item-cells`, on): the early coordinate-only announcement stays gone
-([keyboard play](keyboard-play.md#bfbeasts-keyboard-session-1018-no-pad--2026-11-17)).
+([keyboard play](keyboard-play.md)).
 
 ## Stash gold (2026-09-25)
 

@@ -8,7 +8,7 @@
 
 // When the HUD's monster plate may speak. The game's auto-target hops between
 // the monsters of a pack several times a second, naming each one far beyond
-// the player's reach (log, 2026-09-29). Pure; docs/attack-reach.md.
+// the player's reach (log, 2026-09-29). Pure; docs/entity-cues.md.
 namespace D2RAccess::MonsterNames {
 struct Settings {
 	// A name back on the plate this soon after it was last there stays silent.

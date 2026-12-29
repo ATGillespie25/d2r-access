@@ -1,7 +1,7 @@
 # Shared stash pages
 
 The shared stash's pages are not a tab bar: the game draws the current page as text between two arrows
-(`StashNavigation`, `decisions.md`), so PageUp/PageDown (the tab before/after) never reach them. D2RLoader can
+(`StashNavigation`, [decisions](history/decisions.md)), so PageUp/PageDown (the tab before/after) never reach them. D2RLoader can
 add up to 995 extra pages (`[d2rcore.stash] add_shared_tabs`, `d2rloader.toml`), which the controller walks with
 RB/LB and a keyboard player could only reach with the mouse.
 

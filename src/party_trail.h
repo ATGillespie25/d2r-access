@@ -26,7 +26,7 @@ inline constexpr size_t MaxPoints = 4096;
 // round them meet anyway; further than this a line may cross ground nobody walked.
 inline constexpr double JoinWithin = 80;
 // The fastest a member is taken to run, in cells a second; anything faster was a teleport or a portal.
-// MEASURED on a run without faster-run items: 12 to 14 (docs/keyboard-unbuilt.md, 2026-10-01). The rest is
+// MEASURED on a run without faster-run items: 12 to 14 (docs/keyboard-play.md, 2026-10-01). The rest is
 // room for faster run and Vigor. INFERRED, not measured.
 inline constexpr double RunPace = 25;
 

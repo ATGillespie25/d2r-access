@@ -3,7 +3,7 @@
 #include <cstdint>
 
 // D2R 3.3.93787. Read-only level-room/preset traversal, independently recovered
-// from the native functions below. See docs/distant-exits.md for evidence.
+// from the native functions below. See docs/level-exits.md for evidence.
 namespace D2RAccess::LevelExitLayout {
 inline constexpr size_t LevelFirstRoom = 0x10, RoomNext = 0x48;
 // The level's own tile rect, which the game builds as the union of its rooms'

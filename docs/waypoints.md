@@ -32,6 +32,8 @@ The player's level is read the radar's way (player room → RoomEx+0x90 → Leve
 Also found: the client's 16-byte waypoint flags behind the pointer at 0x2A969C8 (copied from the
 open-panel packet, `0x1EC1A0`), and the panel's colours at +0x18C/+0x19C/+0x1AC/+0x1BC. Not used.
 
+The row's text colour (`+0x8D4`) is not read for its state: a terror zone overwrites it, and focus may.
+
 ## Terror zones
 
 The `TerrorZone` child is shown (visible byte +0x51) only for a level in the active terror zone

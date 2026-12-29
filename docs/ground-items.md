@@ -2,8 +2,7 @@
 
 Implemented 2026-09-16 for the installed D2R 3.3.93787 executable. The user chose
 fixed screen orientation: screen up is ahead and screen down is behind. This
-feature has its own native snapshot, tracker and audio worker; it does not change
-radar geometry or radar playback.
+feature has its own native snapshot, tracker and audio worker.
 
 ## Behavior and controls
 

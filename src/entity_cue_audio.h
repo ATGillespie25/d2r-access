@@ -11,7 +11,7 @@ inline constexpr unsigned SampleRate = 48000, Channels = 2;
 // inventory cursor pushed against the grid's edge. Important is an elite enemy;
 // a boss shares its sound only with the class layers off.
 // NpcAlert: the "!" over a town NPC, a small bell. Corpse: usable corpses near a Necromancer.
-// Sight: the game's own target has landed on an enemy (docs/crosshair.md). OwnCorpse: the player's own body.
+// Sight: the game's own target has landed on an enemy (docs/entity-cues.md). OwnCorpse: the player's own body.
 enum class Sound { Npc, Important, Resurrector, Ranged, Ordinary, Reach, Pickup, Edge, Boss, NpcAlert, Corpse, Sight, OwnCorpse };
 
 // Screen coordinates: -1 right is left, +1 right is right; +1 front is

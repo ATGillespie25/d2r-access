@@ -152,7 +152,7 @@ disabled buttons, exact duplicate suppression, rendered help, stale focus reject
 toggle ownership, equipment locations and dialogue priority.
 Grid occupancy tests cover guarded native queries and occupied/empty/unknown
 results; delayed-tooltip tests verify that item speech never acquires a coordinate prefix.
-See [the controller retest](../navigation-latency.md#validation). When checking responsiveness in game,
+See [the controller retest](navigation-latency.md#validation). When checking responsiveness in game,
 compare `[pump] slow accessibility tick` with the existing longest-gap reports;
 the latter include time spent outside the mod's UI callback.
 Tests do not launch D2R or speak through NVDA. Test executables stay in `build/`;

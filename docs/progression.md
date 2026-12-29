@@ -68,7 +68,7 @@ The controller layout declares six `skillRow` positions and three `skillColumn`
 positions. The reader announces the actual cell with one-based row/column;
 the reader initially followed the existing free cursor. The user subsequently
 confirmed that both stick and D-pad still moved the hand freely; discrete D-pad
-navigation is implemented in the [controller follow-up](controller-navigation.md).
+navigation is implemented in the [controller follow-up](#the-controllers-skill-tree-one-press-one-skill).
 
 `CommonSkillsContainer` and `ItemSkillsContainer` contain granted/general skills
 (`SkillSelectButtonWidget`, also derived from `ButtonWidget`). These use the
@@ -156,3 +156,50 @@ without reading a prior skill or prematurely speaking just coordinates.
   its SHA-256 matched the installed artifact.
 - User navigation established the original failure and data sources. A live
   controller/screen-reader confirmation of the corrected build is still pending. *Superseded 2026-11-01: testers finished the whole game, Acts I to V, with this in place.*
+
+## The controller's skill tree: one press, one skill
+
+D2R 3.3.93787. In the controller's skill tree the stock cursor moves freely under both the D-pad and the stick, so the
+mod takes the D-pad over (`skill_navigation.cpp`, `native_cursor_gesture.cpp`; `access-skill-grid on|off`).
+
+- The generated cell names supply row and column. One cardinal press selects one skill: the same row or column first,
+  gaps skipped, the closest perpendicular alignment when the line has ended, stopping at the outer boundary. The first
+  press from between skills enters at the first visible cell. A stick selection is where the next D-pad press starts.
+- General and item-granted skills have no cell in their names; their native focus rectangles are used.
+- Navigation never clicks a skill. `input_direction.cpp` reports the D-pad apart from the sticks and the arrows.
+- The real cursor is put at the middle of the native focus rectangle, then the game's own selection is called. While the
+  D-pad is held, the hooked cursor update cancels both the interpolation and the latched directional snap; each cursor
+  gets one last cleanup after release. Closing or covering the panel, or switching the feature off, releases it the same
+  way. A failed guard leaves the stock input alone.
+
+| Native operation | Derived evidence |
+|---|---|
+| Cursor update `0x234820`, 758 bytes | Caller `0x13E5E0` updates controller cursor objects; update uses free-cursor mode, velocities and snap interpolation |
+| Cursor reset `0x2347B0`, 110 bytes | Copies `0x846150()` cursor coordinates into floats at `+0x18/+0x1C`, clears velocity/direction at `+0x20/+0x24/+0xA0/+0xA4` |
+| Pending interpolation flag `+0x68` | `0x234820` interpolates the previous start/end positions while set; `0x235330` starts it; clear before the stock reset so release cannot resume an old snap |
+| Held-direction flag `+0xB0` | `0x234820` compares current direction activity from `0x234480` with this byte. A held-to-released transition calls `0x235330` using the saved direction at `+0xC0`. Stock reset does not clear it; clear it with interpolation to prevent a second release-triggered move |
+| Native cursor capacity | `0x13E5E0` walks eight cursor objects (`0x1C8 / 0x39` qwords); each needs independent release cleanup |
+| Cursor position `0x14F690`, 142 bytes | Receives packed two-int coordinates, clamps to current controller bounds, updates the native cursor and OS position; used by stock cursor commit `0x2346C0` |
+| FocusableWidget selection `0x876CA0`, 209 bytes | Checks virtual `+0x90`, updates selection at `+0x544`, then sets native panel/widget focus through `0x868230`/`0x868350`; no click/purchase |
+| Focus rectangle virtual `+0x80` | Stock cursor target search `0x2338B0` calls it with the widget's packed selection and compares its integer rectangle against cursor coordinates |
+| Selection virtual `+0xA0`, owning panel `+0x550` | `0x876C80` dispatches selection; `0x868230` reads the owner. Adapter requires the verified base selection function and correct owner before selecting |
+
+All called and hooked functions are checked whole by `LayoutCheck` (`Checks` in `native_pointer.cpp`).
+
+### The description follows the cursor
+
+Setting the position and the focus alone leaves another skill's tooltip up until the next stock hover refresh. The
+stock cursor commit `0x2346C0` calls position setter `0x14F690`, then `0x8676E0(FocusManager, true)` to recompute hover,
+dispatch its messages and update focus, so the adapter makes the same hover refresh before selecting. It passes false
+for the movement sound and never dispatches a click. `FocusManager` is read from `PanelManager+0xD0` as in `0x846020`.
+The call is guarded by the whole 2,050-byte function's fingerprint: `0x3933341E0BAB49A8` (loader up to 1.4.0),
+`0x92FFBAF6AFA0AB6C` on 1.4.1-beta, whose D2RCore takes over one call inside it (to the game's `0x14E5C0`); the cursor
+update at `0x234820` changed the same way. Checking that a captured tooltip's focus pointer matches is not enough: the
+stock tooltip can stay stale.
+
+### What a skill says
+
+The name, cell and position and count, remaining points, current assignment, the available actions
+([control help](native-ui.md#accessible-control-help)), then the full native description. Unlearned skills are read
+too. The skill-tree footer has no reset-points action: the game's separate `respec` action is elsewhere, and Akara's
+reset is outside this screen.

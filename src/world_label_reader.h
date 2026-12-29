@@ -10,7 +10,7 @@
 
 // The game's names for what is aimed at in the world, its target's label and the monster health
 // plate: which of them is said. A summon by who it is, nothing behind a wall, a monster once it is
-// in reach. docs/target-sight.md, docs/attack-reach.md. UI thread.
+// in reach. docs/target-sight.md, docs/entity-cues.md. UI thread.
 namespace D2RAccess::WorldLabelReader {
 // Every tick, `focus` in a panel included, which ends what was on the plate. `readout` is the label
 // found so far, and becomes what is to be said, or empty. `reader` is reset when the same label

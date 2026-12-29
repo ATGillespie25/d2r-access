@@ -18,7 +18,7 @@ std::atomic<bool> g_stopped{false}; // a key was stopped since the player began 
 Signs g_signs;
 
 Signs Read() {
-	// MEASURED: Enter opens and closes the panel by name (docs/keyboard-unbuilt.md).
+	// MEASURED: Enter opens and closes the panel by name (docs/history/keyboard-unbuilt.md).
 	const auto& open = PanelState::OpenPanels();
 	const auto chat = TextField::ReadChat();
 	return {std::find(open.begin(), open.end(), TextField::ChatPanel) != open.end(), chat.panel != 0, chat.box != 0,

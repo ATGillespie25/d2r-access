@@ -3,7 +3,7 @@
 Research of 2026-10-22, after the tester's report on the reach ping: it fired from mid-screen
 for a Warlock and a Sorceress alike, ignored how many enemies were near, and the pad's
 auto-target "locks onto the closest thing and ignores anything behind it". Goal: replace the
-mod's sound-design distances ([attack reach](attack-reach.md)) with the game's own rules.
+mod's sound-design distances ([attack reach](entity-cues.md#attack-reach-and-the-monster-plate)) with the game's own rules.
 
 Evidence: D2R 3.3.93787, Ghidra on `re/D2R.rebuilt.exe` (`D2R_live` project); D2MOO
 (github.com/ThePhrozenKeep/D2MOO, a 1.10 reconstruction) to recognise shapes; the tables
@@ -58,7 +58,7 @@ and 3 subtiles (0.71) beats one dead ahead at 10 (0.65): melee classes are pulle
 
 **No stickiness in pad mode (READ).** Slots are rebuilt every frame; the keep-the-current-hover
 code and `0x144AC0`'s lock (`0xF1A60`) run only outside controller mode. Hence the plate's
-trading between a pack's members ([attack reach](attack-reach.md#the-monster-plate)).
+trading between a pack's members ([attack reach](entity-cues.md#the-monster-plate)).
 Free-target mode (`+0x199C` = 1) takes the unit nearest the reticle (`+0x184C/+0x1850`).
 
 **A skill press (READ).** `0x144AC0` -> `0x18DD60` -> `0x18DDE0` takes the best per-category
