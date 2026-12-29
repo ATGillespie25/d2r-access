@@ -148,6 +148,7 @@ the focus is on and says it; these hold the rest:
 | `front_end_hints` | the character screens' hints, once per visit |
 | `widget_words` | what a catalogued control is called and its kind |
 | `widget_values` | what a slider, checkbox, dropdown or carousel is set to |
+| `control_phrase` | the words of any control in their order, for the tracker, `UiText::Describe` and the cursor's own name; pure |
 
 `native_tooltips.cpp` observes the verified draw path, copying rendered primary
 and comparison descriptions. `interaction_reader` combines those with grid

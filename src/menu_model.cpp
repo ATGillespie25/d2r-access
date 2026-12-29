@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "character_stats.h"
+#include "control_phrase.h"
 #include "dialog_answer.h"
 #include "hire_stats.h"
 #include "loader_notifications.h"
@@ -504,13 +505,13 @@ std::string Name(const Entry& entry, const Place& place) {
 	if (NativeClassChoice::IsFigure(entry.widget)) {
 		std::string name = UiText::Clean(Localization::Text(entry.name));
 		if (name.empty()) name = entry.name;
-		if (NativeClassChoice::Taken(NativeClassChoice::Of(entry.widget))) name += ", " + std::string(Strings::Current().checked);
-		return name;
+		const bool taken = NativeClassChoice::Taken(NativeClassChoice::Of(entry.widget));
+		return ControlPhrase::Say({std::move(name), {}, {}, {taken ? Strings::Current().checked : ""}});
 	}
 	const auto readout = UiText::Describe(NativeUi::Snapshot(entry.widget, entry.widget));
 	std::string text = !readout.option.empty() ? readout.option : readout.body;
 	if (text.empty()) text = UiText::Clean(NativeWidgets::ReadText(entry.widget));
-	return text.empty() ? entry.name : text;
+	return text.empty() ? entry.name : ControlPhrase::Spoken(text);
 }
 
 void Census(const D2RL::PluginContext* context, const std::string& menu) {

@@ -8,7 +8,7 @@
 namespace D2RAccess::FrontendNativeFallback {
 
 struct Readout {
-	std::string text;
+	std::string text; // what it is called
 	std::string heading;
 	std::string context;
 	std::string identity;
@@ -16,7 +16,8 @@ struct Readout {
 	bool enabled = true;
 	std::optional<bool> toggled;
 	std::string value;
-	bool slider = false; // the value is a slider's number, said after its role
+	std::string detail; // what explains it: a filter's tooltip
+	bool slider = false; // the value is a slider's number
 	std::string labelKey;
 	std::string contents; // a text box's text; masked boxes never expose theirs
 };

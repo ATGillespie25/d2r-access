@@ -4,6 +4,7 @@
 #include "speech_strings.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace D2RAccess::FrontendNativeFallback {
 namespace {
@@ -100,6 +101,13 @@ std::string TextNamed(const UiText::Snapshot& snapshot, std::string_view name) {
 	return {};
 }
 
+// A value control with no caption is called by what it is set to, or else by its tooltip.
+std::string NameOf(const std::string& label, Readout& readout, const std::string& widget) {
+	if (!label.empty()) return label;
+	if (!readout.value.empty()) return readout.value;
+	return !readout.detail.empty() ? std::exchange(readout.detail, {}) : UiText::Clean(widget);
+}
+
 }
 
 Readout DescribeRow(const UiText::Snapshot& row) {
@@ -169,11 +177,9 @@ Readout Describe(const UiText::Snapshot& snapshot) {
 	} else if (const std::string prefix = CounterPrefix(node.name); !prefix.empty()) {
 		std::string label = TextNamed(snapshot, prefix + "Label");
 		if (label.empty()) label = TextNamed(snapshot, prefix + "HostLabel");
-		Append(controlText, label);
 		result.value = TextNamed(snapshot, prefix + "Value");
-		Append(controlText, result.value);
-		Append(controlText, node.text);
-		if (controlText.empty()) Append(controlText, node.name);
+		result.detail = UiText::Clean(node.text);
+		controlText = NameOf(label, result, node.name);
 	} else if (node.type == SliderType) {
 		// Captioned as a legacy option row (XText), else by the caption beside it in its row.
 		std::string label = node.name.empty() ? std::string{} : TextNamed(snapshot, node.name + "Text");
@@ -183,11 +189,9 @@ Readout Describe(const UiText::Snapshot& snapshot) {
 		result.value = UiText::Clean(node.text);
 		result.slider = true;
 	} else if (node.type == "DropdownListWidget") {
-		Append(controlText, LabelBefore(snapshot, focus));
-		result.value = UiText::Clean(node.text);
-		Append(controlText, result.value);
-		Append(controlText, node.hint);
-		if (controlText.empty()) Append(controlText, node.name);
+		result.value = ControlPhrase::Spoken(UiText::Clean(node.text));
+		result.detail = UiText::Clean(node.hint);
+		controlText = NameOf(LabelBefore(snapshot, focus), result, node.name);
 	} else {
 		std::string childText;
 		for (size_t i = focus + 1; i < snapshot.nodes.size() && Under(snapshot, i, focus); ++i) {
@@ -239,7 +243,8 @@ Readout Describe(const UiText::Snapshot& snapshot) {
 	}
 	result.text = controlText;
 	result.identity = result.context + "/" + std::to_string(node.id) + "/" + controlText;
-	if (result.slider) result.identity += "/" + result.value;
+	if (!result.value.empty()) result.identity += "/" + result.value;
+	if (!result.detail.empty()) result.identity += "/" + result.detail;
 	if (result.toggled) result.identity += *result.toggled ? "/1" : "/0";
 	result.identity += result.enabled ? "/enabled" : "/disabled";
 	return result;
@@ -260,7 +265,8 @@ std::string Phrase(const Readout& readout, const std::string& label) {
 		break;
 	default: break;
 	}
-	control.value = readout.slider ? readout.value : readout.contents;
+	control.value = !readout.contents.empty() ? readout.contents : readout.value != readout.text ? readout.value : std::string{};
+	control.detail = readout.detail;
 	if (readout.toggled) control.states.push_back(*readout.toggled ? words.checked : words.unchecked);
 	return ControlPhrase::Say(control);
 }

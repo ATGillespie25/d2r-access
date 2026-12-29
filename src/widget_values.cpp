@@ -1,6 +1,7 @@
 #include "widget_values.h"
 
 #include "async_log.h"
+#include "control_phrase.h"
 #include "focus_indicator.h"
 #include "localization.h"
 #include "native_memory.h"
@@ -80,7 +81,7 @@ std::string ValueText(const Generated::WidgetEntry& widget, std::string_view raw
 		}
 	}
 	const std::string localized = Localization::Text(raw);
-	return localized.empty() ? std::string(raw) : localized;
+	return localized.empty() ? ControlPhrase::Spoken(std::string(raw)) : localized;
 }
 
 uintptr_t LiveWidget(uintptr_t nativeWidget) {
@@ -92,7 +93,7 @@ std::string NativeState(const Generated::WidgetEntry& widget, uintptr_t live) {
 	const NativeMemory::ReadScope scope;
 	// A message can name a control other than the focused one: never read a neighbour's value.
 	if (NativeWidgets::ReadName(live) != widget.name) return {};
-	if (std::strcmp(widget.type, DropdownWidgetType) == 0) return UiText::Clean(NativeUi::DropdownText(live));
+	if (std::strcmp(widget.type, DropdownWidgetType) == 0) return ControlPhrase::Spoken(UiText::Clean(NativeUi::DropdownText(live)));
 	if (std::strcmp(widget.type, ToggleWidgetType) == 0) {
 		const auto toggled = NativeUi::Toggled(live);
 		return !toggled ? std::string{} : *toggled ? Strings::Current().checked : Strings::Current().unchecked;

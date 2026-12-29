@@ -1,6 +1,7 @@
 #include "dropdown_popup.h"
 
 #include "async_log.h"
+#include "control_phrase.h"
 #include "display_modes.h"
 #include "focus_indicator.h"
 #include "input_direction.h"
@@ -83,24 +84,12 @@ int PopupTrackedOption(int visibleRow) {
 	return g_dropdown.scroll.Option(visibleRow, count, direction, inputs);
 }
 
-// A popup row's text, spoken as "W by H" when it is a resolution.
-std::string SpokenRowText(const std::string& text) {
-	unsigned          width = 0, height = 0;
-	char              trailing = '\0';
-	if (sscanf_s(text.c_str(), "%ux%u%c", &width, &height, &trailing, 1) == 2) {
-		char spoken[64] {};
-		std::snprintf(spoken, sizeof(spoken), Strings::Current().resolution, width, height);
-		return spoken;
-	}
-	return text;
-}
-
 // Displayed text of the popup slot `visibleRow`; "" when native access is unavailable.
 std::string PopupSlotText(int visibleRow) {
 	char slot[32] {};
 	std::snprintf(slot, sizeof(slot), PopupSlotFormat, visibleRow);
 	const std::string path[] = { PopupSlotItems, slot, PopupSlotTextBox };
-	return SpokenRowText(NativeWidgets::TextAt(DropdownPopupPanel, path));
+	return ControlPhrase::Spoken(NativeWidgets::TextAt(DropdownPopupPanel, path));
 }
 
 // The row the game focuses in the popup and its text; empty when it is not a popup row. Exact
@@ -110,7 +99,7 @@ FocusedRow PopupFocusedRow() {
 	const NativeMemory::ReadScope scope;
 	const uintptr_t row = NativeUi::CurrentFocus().widget;
 	if (row == 0 || !NativeWidgets::ReadName(row).starts_with("ListItem")) return {};
-	return { row, SpokenRowText(UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(row, PopupSlotTextBox)))) };
+	return { row, ControlPhrase::Spoken(UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(row, PopupSlotTextBox)))) };
 }
 FocusedRow g_popupRow; // the last row said
 

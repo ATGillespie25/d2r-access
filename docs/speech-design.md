@@ -456,6 +456,8 @@ for anything but the target, buffs renewing.
 
 - A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`.
 - Moving focus cuts in and speaks only what changed. A changed value speaks alone.
+- A control, whichever reader finds it: name, role, value, states, "unavailable", with commas, then a full stop and what explains it.
+  "Difficulty, dropdown, Normal. Filter by difficulty." In a game most have no role: "Stony Field, undiscovered."
 - A place is named once for each time the player comes to it, whichever reader finds it first; a later one adds only what is
   new. The same goes for coming back to it as what covered it closes, and for a changed value ([`place_speech`](architecture.md)).
 - A key that leads to the same place, or asks for it again, always has it named, however lately it was said.

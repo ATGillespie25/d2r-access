@@ -119,8 +119,8 @@ int main() {
 		{42, 0, Kind::ValueControl, "BrowseDifficultyFilterDropdown", "DropdownListWidget", "Normal", true, 0, std::nullopt, "Filter by difficulty"},
 	};
 	readout = FrontendNativeFallback::Describe(filter);
-	Check(readout.text == "Dificultad de la partida, Normal, Filter by difficulty" && readout.value == "Normal",
-		"dropdown reads label, selected caption, then tooltip");
+	Check(readout.text == "Dificultad de la partida" && readout.value == "Normal" && readout.detail == "Filter by difficulty",
+		"a dropdown is its label, the selected caption and its tooltip");
 	const auto oldFilterIdentity = readout.identity;
 	filter.nodes.back().text = "Pesadilla";
 	Check(FrontendNativeFallback::Describe(filter).identity != oldFilterIdentity,
@@ -138,7 +138,7 @@ int main() {
 		{55, 1, Kind::Button, "MaxPlayersDecrementButton", "ButtonWidget", "Controla el máximo de jugadores"},
 	};
 	readout = FrontendNativeFallback::Describe(counter);
-	Check(readout.text == "Máximo de jugadores, 8, Controla el máximo de jugadores" && readout.value == "8",
+	Check(readout.text == "Máximo de jugadores" && readout.value == "8" && readout.detail == "Controla el máximo de jugadores",
 		"increment button reads its sibling label and current value");
 	const auto eightIdentity = readout.identity;
 	counter.nodes[3].text = "7";
@@ -151,7 +151,8 @@ int main() {
 	counter.nodes.push_back({57, 6, Kind::Text, "LevelDifferenceHostLabel", "TextBoxWidget", "Diferencia de nivel"});
 	counter.nodes.push_back({58, 0, Kind::Text, "LevelDifferenceValue", "TextBoxWidget", "10"});
 	counter.nodes.push_back({59, 0, Kind::Button, "LevelDifferenceIncrementButton", "ButtonWidget", "Controla la diferencia"});
-	Check(FrontendNativeFallback::Describe(counter).text.starts_with("Diferencia de nivel, 10"),
+	readout = FrontendNativeFallback::Describe(counter);
+	Check(readout.text == "Diferencia de nivel" && readout.value == "10",
 		"counter label can live inside a related toggle subtree");
 	UiText::Snapshot icons;
 	icons.name = "D2RLoaderMultiplayerPanel";

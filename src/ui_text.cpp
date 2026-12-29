@@ -1,4 +1,5 @@
 #include "ui_text.h"
+#include "control_phrase.h"
 #include "quest_progress.h"
 #include "speech_strings.h"
 
@@ -130,7 +131,7 @@ bool TerrorZone(const Snapshot& snapshot, int focus) {
 // a face only what is on is said, unfolded or selected, so a list of categories is not a list of
 // "folded" (a tester, 2026-11-02: pressing selected and the reading never changed).
 constexpr std::string_view ExpanderWord = "Expand";
-void AppendRowToggles(std::string& option, const Snapshot& snapshot, int row) {
+void AddRowToggles(std::vector<std::string>& states, const Snapshot& snapshot, int row) {
 	if (snapshot.nodes[static_cast<size_t>(row)].kind != Kind::ListItem) return;
 	const Node* bare = nullptr;
 	const Node* face = nullptr;
@@ -145,11 +146,11 @@ void AppendRowToggles(std::string& option, const Snapshot& snapshot, int row) {
 	}
 	const auto& words = Strings::Current();
 	if (bareCount == 1 && bare->toggled) {
-		if (bare->name.find(ExpanderWord) == std::string::npos) Append(option, *bare->toggled ? words.checked : words.unchecked);
-		else if (*bare->toggled) Append(option, words.expanded);
-		else if (!face) Append(option, words.collapsed);
+		if (bare->name.find(ExpanderWord) == std::string::npos) states.push_back(*bare->toggled ? words.checked : words.unchecked);
+		else if (*bare->toggled) states.push_back(words.expanded);
+		else if (!face) states.push_back(words.collapsed);
 	}
-	if (face && face->toggled && *face->toggled) Append(option, words.selected);
+	if (face && face->toggled && *face->toggled) states.push_back(words.selected);
 }
 
 // ChronicleBaseListPanelHD.json draws an entry not found yet on ItemSlotBackground_Locked (greyed
@@ -172,16 +173,18 @@ Readout Describe(const Snapshot& snapshot) {
 		if (parent >= 0 && parent < focus && Interactive(snapshot.nodes[static_cast<size_t>(parent)].kind)) focus = parent;
 	}
 	if (focus >= 0 && Interactive(snapshot.nodes[static_cast<size_t>(focus)].kind)) {
-		result.option = TextUnder(snapshot, focus);
-		if (!result.option.empty()) {
+		ControlPhrase::Control control;
+		control.name = TextUnder(snapshot, focus);
+		if (!control.name.empty()) {
 			const Node& node = snapshot.nodes[static_cast<size_t>(focus)];
 			// Tree position survives recreation of the same row at a new address.
 			result.focusKey = std::to_string(focus);
-			if (!node.enabled) Append(result.option, Strings::Current().unavailable);
-			Append(result.option, node.state);
-			AppendRowToggles(result.option, snapshot, focus);
-			if (DrawnLocked(snapshot, focus)) Append(result.option, Strings::Current().undiscovered);
-			if (TerrorZone(snapshot, focus)) Append(result.option, Strings::Current().terrorZone);
+			control.enabled = node.enabled;
+			control.states.push_back(node.state);
+			AddRowToggles(control.states, snapshot, focus);
+			if (DrawnLocked(snapshot, focus)) control.states.push_back(Strings::Current().undiscovered);
+			if (TerrorZone(snapshot, focus)) control.states.push_back(Strings::Current().terrorZone);
+			result.option = ControlPhrase::Say(control);
 		}
 	}
 	if (snapshot.surface == Surface::Other) return result;
