@@ -3,6 +3,7 @@
 #include "act_service.h"
 #include "act_watch.h"
 #include "async_log.h"
+#include "body_state.h"
 #include "combat_service.h"
 #include "direction_frame.h"
 #include "game_text_reader.h"
@@ -187,10 +188,7 @@ Command InTurn(Command pressed, bool later, uint64_t now) {
 }
 
 // The death screen has the keys' answers, but not for one that asks the character to act.
-bool Dead() {
-	const auto body = NativeActions::ReadMoveState();
-	return body.read && ActOutcome::BodyOf(body.mode) == ActOutcome::Body::Down;
-}
+bool Dead() { return BodyState::Now().body == BodyState::Body::Down; }
 
 // ---- the game's screens, and running ----
 
@@ -401,6 +399,7 @@ void Tick(const D2RL::PluginContext* context) {
 	TypingGuard::Sample(context, inPlay);
 	WatchKeys(state, now);
 	HandNotice::Watch(context, state.session, inPlay, now);
+	BodyState::Sample();
 	ActWatch::Tick(state, inPlay, now);
 	if (const char* button = g_press.exchange(nullptr); button && !KeyboardMenu::Press(context, button))
 		ScreenReader::Speak(Strings::Current().unavailable, true);

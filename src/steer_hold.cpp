@@ -1,7 +1,6 @@
 #include "steer_hold.h"
 
 #include "current_target.h"
-#include "ground_item_layout.h"
 
 #include <cmath>
 #include <utility>
@@ -9,14 +8,6 @@
 namespace D2RAccess::SteerHold {
 namespace {
 bool Walks(Key key) { return key == Key::Toward || key == Key::Away; }
-}
-
-Body BodyOf(uint32_t mode) {
-	using namespace GroundItemLayout;
-	if (mode == Death || mode == Dead) return Body::Down;
-	if (Busy(mode)) return Body::Busy;
-	if (mode == Walk || mode == Run || mode == TownWalk) return Body::Walking;
-	return mode == Neutral || mode == TownNeutral ? Body::Standing : Body::Unknown;
 }
 
 // ---- who has the character ----
@@ -66,7 +57,7 @@ Arrow Hold::Arrows(const Now& now) {
 Turn Hold::Take(const Now& now) {
 	Enter(now.session, now.level);
 	const bool ours = now.owner == Owner::Hold;
-	const bool freed = std::exchange(body_, now.body) == Body::Busy && now.body != Body::Busy;
+	const bool freed = BodyState::Busy(std::exchange(body_, now.body)) && !BodyState::Busy(now.body);
 	if (now.body == Body::Down) {
 		// The death screen speaks for a player who died. What was held or owed does not come back after it.
 		keys_.Drop(Key::Toward);
@@ -93,7 +84,7 @@ Turn Hold::Take(const Now& now) {
 	owedSince_ = 0;
 	if (now.owner == Owner::Fight) cutFight_ = true;
 	// Pressed in the middle of a held fight's blow it answers at once: no order goes out before the end of it.
-	const bool seen = pressed && now.owner == Owner::Fight && now.body == Body::Busy;
+	const bool seen = pressed && now.owner == Owner::Fight && BodyState::Busy(now.body);
 	if (now.casting && !ours && !seen) {
 		if (pressed) late_ = key;
 		return {now.owner == Owner::Fight ? Turn::Do::CutFight : Turn::Do::Nothing};

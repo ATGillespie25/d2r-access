@@ -1,4 +1,3 @@
-#include "ground_item_layout.h"
 #include "steer_hold.h"
 #include "test_support.h"
 
@@ -313,7 +312,7 @@ void Leaving() {
 
 void Struck() {
 	Play play;
-	play.now.body = Body::Busy;
+	play.now.body = Body::Acting;
 	Check(play.Press(&Keys::away).what == Do::Take && play.hold.Busy(), "a key pressed in the middle of a blow is taken at once");
 	Check(play.Update().what == Do::Nothing, "it waits for the end of it");
 	play.now.body = Body::Standing;
@@ -324,13 +323,6 @@ void Struck() {
 }
 
 void Dying() {
-	{
-		using namespace GroundItemLayout;
-		Check(BodyOf(Death) == Body::Down && BodyOf(Dead) == Body::Down, "dying and dead are down");
-		for (const uint32_t mode : {Attack1, Cast, Kick, Sequence, HitRecovery, Block, KnockedBack}) Check(BodyOf(mode) == Body::Busy, "a blow given or taken is busy");
-		Check(BodyOf(GroundItemLayout::Run) == Body::Walking && BodyOf(TownWalk) == Body::Walking && BodyOf(Neutral) == Body::Standing && BodyOf(99) == Body::Unknown,
-			"walking, standing and what is no mode");
-	}
 	{
 		Play play{.fightHeld = true};
 		play.Begins(Owner::Fight);
@@ -378,7 +370,7 @@ void Casting() {
 		Play play{.fightHeld = true};
 		play.Begins(Owner::Fight);
 		play.now.casting = true;
-		play.now.body = Body::Busy;
+		play.now.body = Body::Acting;
 		const Turn turn = play.Press(&Keys::away);
 		Check(turn.what == Do::Take && turn.pressed && play.hold.Busy(), "with the cast seen under way it answers at once");
 		play.now.casting = false;

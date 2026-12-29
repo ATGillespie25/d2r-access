@@ -1,5 +1,6 @@
 #pragma once
 
+#include "body_state.h"
 #include "entity_radar.h"
 #include "warp_guard.h"
 
@@ -23,9 +24,7 @@ enum class Kind : uint8_t {
 };
 Kind KindOf(const EntityRadar::Entity& entity);
 
-// What the character's animation mode says it is doing.
-enum class Body : uint8_t { Unknown, Still, Moving, Acting, Down };
-Body BodyOf(uint32_t playerMode);
+using BodyState::Body;
 
 // One look at the signs. What could not be read is absent, and says nothing.
 struct Sight {

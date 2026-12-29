@@ -1,12 +1,12 @@
 #pragma once
 
 #include "auto_walk.h"
+#include "body_state.h"
 #include "entity_radar.h"
 #include "level_route.h"
 #include "play_lifecycle.h"
 #include "play_scene.h"
 #include "radar.h"
-#include "steer_hold.h"
 #include "walk_retry.h"
 
 #include <D2RLPlugin/api.h>
@@ -46,8 +46,9 @@ public:
 	Progress Advance(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, double reach,
 		const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now);
 	// What the character is about, told at every update: a look alone could miss a short blow. The game drops
-	// an order given in the middle of one, and the ground is not to be blamed for that.
-	void Attend(SteerHold::Body body, uint64_t now);
+	// an order given in the middle of one, and the ground is not to be blamed for that. `casting`: a cast is under
+	// way, which `body` hardly shows, and an order is lost to it just the same.
+	void Attend(BodyState::Body body, bool casting, uint64_t now);
 	// Whether the character, seen at `player`, has come to what the last look was walking to: worth a look at once. Not
 	// in the middle of a blow, when it would do nothing.
 	bool Reached(Radar::Position player) const { return goal_ && Play::Distance(player, goal_->at) <= goal_->reach; }
@@ -62,7 +63,7 @@ private:
 	struct Goal { Radar::Position at; double reach = 0; };
 	std::optional<Goal> goal_; // of the last look that ordered or went on
 	bool chase_ = false;
-	SteerHold::Body body_ = SteerHold::Body::Unknown; // kept past Stop: it is the character's, not the walk's
+	bool busy_ = false, standing_ = false; // the character, as last attended to; kept past Stop: it is not the walk's
 	bool ordered_ = false;
 	Radar::Position orderFrom_, lastOrder_; // where the character stood at the last order, for the log of a stall
 	uint64_t ledLog_ = 0, ledPlaceAt_ = 0;

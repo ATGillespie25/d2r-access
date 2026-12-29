@@ -3,6 +3,7 @@
 #include "act_watch.h"
 #include "async_log.h"
 #include "beacon_service.h"
+#include "body_state.h"
 #include "carried_walk.h"
 #include "combat_target.h"
 #include "current_target.h"
@@ -87,7 +88,7 @@ uint64_t g_unreadSince = 0; // 0 while the world can be read
 const std::vector<uint64_t>& GivenUp() { return g_refused; }
 bool RetreatWay() { return g_retreatWay.load(); }
 void SetRetreatWay(bool on) { g_retreatWay = on; }
-void Attend(SteerHold::Body body, uint64_t now) { g_walk.Attend(body, now); }
+void Attend(bool casting, uint64_t now) { g_walk.Attend(BodyState::Now().body, casting, now); }
 
 namespace {
 void CancelMovement(bool halt) noexcept {
@@ -478,12 +479,12 @@ void StartSteer() { Lend(Mode::Steer); }
 
 bool Due(uint64_t now, bool early) {
 	if (g_mode == Mode::Idle || now + ActMs < g_nextAct + EarlyMs) return false;
-	const auto body = NativeActions::ReadMoveState();
+	const auto& body = BodyState::Now();
 	// Between two looks one comes early for a walk that has arrived.
-	if (now < g_nextAct && !early && !(body.read && g_walk.Reached(NativeActions::PlaceOf(body)))) return false;
+	if (now < g_nextAct && !early && !(body.read && g_walk.Reached(body.at))) return false;
 	g_nextAct = now + ActMs;
 	// The death screen speaks for a player who died on the way.
-	if (!body.read || ActOutcome::BodyOf(body.mode) != ActOutcome::Body::Down) return true;
+	if (body.body != BodyState::Body::Down) return true;
 	End("the player died", false);
 	return false;
 }

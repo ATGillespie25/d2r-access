@@ -24,7 +24,7 @@ Given Run(Kind kind, uint64_t until, const std::function<void(Sight&, uint64_t)>
 	watch.Start(kind, Ordered);
 	Given given;
 	for (uint64_t after = Step; after <= until; after += Step) {
-		Sight sight{.now = Ordered + after, .body = Body::Still, .there = true};
+		Sight sight{.now = Ordered + after, .body = Body::Standing, .there = true};
 		at(sight, after);
 		if (const Answer answer = watch.Tick(sight); answer != Answer::Waiting) given.emplace_back(answer, after);
 	}
@@ -60,10 +60,6 @@ void Kinds() {
 		"a chest, a door, a seal and a shrine change when used");
 	well.well = true;
 	Check(KindOf(well) == Kind::NoSign && KindOf(Of(Thing::Object)) == Kind::NoSign, "a well and what is not known need not");
-	using namespace D2RAccess::GroundItemLayout;
-	Check(BodyOf(Attack1) == Body::Acting && BodyOf(Cast) == Body::Acting && BodyOf(Sequence) == Body::Acting, "blows and casts");
-	Check(BodyOf(D2RAccess::GroundItemLayout::Run) == Body::Moving && BodyOf(TownWalk) == Body::Moving && BodyOf(Neutral) == Body::Still && BodyOf(HitRecovery) == Body::Still
-		&& BodyOf(Death) == Body::Down && BodyOf(Dead) == Body::Down && BodyOf(99) == Body::Unknown, "walking, standing, down and what is no mode");
 }
 
 void Succeeds() {
@@ -82,6 +78,7 @@ void Succeeds() {
 	Check(Only(Run(Kind::Border, 5000, when(300, [](Sight& s) { s.level = true; })), Answer::Quiet), "a border crossed");
 	Check(Only(Run(Kind::Pad, 5000, when(600, [](Sight& s) { s.jumped = true; })), Answer::Quiet), "a pad's jump has its own word");
 	Check(Only(Run(Kind::Strike, 5000, [](Sight& s, uint64_t after) { if (after == 300) s.body = Body::Acting; }), Answer::Quiet), "a blow begun is heard");
+	Check(Only(Run(Kind::Strike, 5000, [](Sight& s, uint64_t after) { if (after == 300) s.body = Body::Hit; }), Answer::Refused), "a blow taken is none given");
 	Check(Only(Run(Kind::Strike, 5000, when(300, [](Sight& s) { s.dead = true; })), Answer::Quiet), "an enemy that died before it is no refusal");
 	Check(Only(Run(Kind::Strike, 5000, when(300, [](Sight& s) { s.struck = true; })), Answer::Quiet), "nor is a blow the character shows nothing of, when another sign does");
 }
@@ -186,7 +183,7 @@ void Casts() {
 
 void Ends() {
 	Watch watch;
-	const auto look = [&](uint64_t after, bool there = true) { return watch.Tick({.now = Ordered + after, .body = Body::Still, .there = there}); };
+	const auto look = [&](uint64_t after, bool there = true) { return watch.Tick({.now = Ordered + after, .body = Body::Standing, .there = there}); };
 	Check(!watch.Active() && look(100) == Answer::Waiting, "nothing ordered, nothing answered");
 	watch.Start(Kind::Object, Ordered);
 	Check(watch.Owes() && look(900) == Answer::Waiting, "an answer is owed");

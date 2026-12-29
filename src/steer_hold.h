@@ -1,6 +1,7 @@
 #pragma once
 
 #include "back_away.h"
+#include "body_state.h"
 #include "entity_radar.h"
 #include "radar.h"
 #include "steer_keys.h"
@@ -20,10 +21,7 @@ using Keys = SteerKeys::Held::Keys;
 // Who has the character as the update stands. Fight: one whose key is held, not a single blow.
 enum class Owner : uint8_t { Nobody, Hold, Fight, Other };
 
-// What the character's animation mode means for an order to walk. Busy: in the middle of a blow or a cast, in
-// hit recovery, blocking or knocked back, when the game drops one.
-enum class Body : uint8_t { Unknown, Standing, Walking, Busy, Down };
-Body BodyOf(uint32_t playerMode);
+using BodyState::Body;
 
 struct Now {
 	Owner owner = Owner::Nobody;
@@ -72,7 +70,7 @@ public:
 	void Drop();
 	Key Doing() const { return doing_; }
 	// What the character was about at the last Take.
-	bool Busy() const { return body_ == Body::Busy; }
+	bool Busy() const { return BodyState::Busy(body_); }
 	bool Standing() const { return body_ == Body::Standing; }
 	// Once after a hold ended that had cut a held fight short.
 	bool GaveBack();

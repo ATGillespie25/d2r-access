@@ -1,7 +1,5 @@
 #include "act_outcome.h"
 
-#include "ground_item_layout.h"
-
 namespace D2RAccess::ActOutcome {
 namespace {
 uint64_t LimitOf(Kind kind) {
@@ -34,14 +32,6 @@ Kind KindOf(const EntityRadar::Entity& entity) {
 	const bool door = entity.shutDoor != DoorSound::None || entity.openedDoor != DoorSound::None || entity.secretDoor;
 	return entity.container || door || entity.seal || entity.cairnStone || entity.unreadTome || entity.category == Category::Shrine
 		? Kind::Object : Kind::NoSign;
-}
-
-Body BodyOf(uint32_t playerMode) {
-	using namespace GroundItemLayout;
-	if (Acts(playerMode)) return Body::Acting;
-	if (playerMode == Walk || playerMode == Run || playerMode == TownWalk) return Body::Moving;
-	if (playerMode == Death || playerMode == Dead) return Body::Down;
-	return playerMode <= KnockedBack ? Body::Still : Body::Unknown;
 }
 
 bool DoneWith(Kind kind, Answer answer) {

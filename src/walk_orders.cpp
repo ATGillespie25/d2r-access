@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "auto_walk.h"
+#include "body_state.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_world.h"
@@ -33,7 +34,7 @@ std::atomic<bool> g_runs{true};
 Position g_moveOrder{-1, -1}, g_moveFrom{-1, -1}, g_stuckAt{-1, -1};
 uint64_t g_moveSince = 0;
 void LogStuck(const Radar::World& world, Position order) {
-	const auto state = NativeActions::ReadMoveState();
+	const auto& state = BodyState::Now();
 	std::string rows;
 	const int px = static_cast<int>(world.player.x), py = static_cast<int>(world.player.y);
 	for (int dy = -2; dy <= 2; ++dy) {
@@ -49,7 +50,7 @@ void LogStuck(const Radar::World& world, Position order) {
 	AsyncLog::InfoF(g_context, "[keyboard] stuck: no move for %llu ms at %d,%d, ordered to %.0f,%.0f; read=%u mode=%u path_type=%u"
 		" position_raw=%08X,%08X pattern=%d mask %04X; cells x-2..x+2, rows y-2..y+2:%s",
 		static_cast<unsigned long long>(StuckMs), px, py, order.x, order.y, state.read ? 1u : 0u, state.mode, state.pathType,
-		state.x, state.y, world.bodyPattern, world.walkingMask, rows.c_str());
+		state.rawX, state.rawY, world.bodyPattern, world.walkingMask, rows.c_str());
 }
 // Markers left on the game's own map where no unit stands any more
 // (radar.h LeftMarkers) are taken off it, a cell at a time, with the game's

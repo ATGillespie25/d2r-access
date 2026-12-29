@@ -1,5 +1,6 @@
 #include "known_ground_service.h"
 
+#include "body_state.h"
 #include "corpse_memory.h"
 #include "crossing_memory.h"
 #include "jump_service.h"
@@ -524,6 +525,7 @@ void Screens() {
 	const Entity exit = Thing(Middle(4, 0));
 	// Walked by the arrows, with no walk to look: the poll keeps what came on screen.
 	standing = Middle(2, 0);
+	BodyState::Sample();
 	KnownGroundService::Tick();
 	standing = Start;
 	World world = Loaded(level, Start);
@@ -547,6 +549,7 @@ void Friends() {
 	roster = {raine};
 	standing = Start;
 	Sleep(300); // the poll's own pace
+	BodyState::Sample();
 	KnownGroundService::Tick();
 	const auto rooms = KnownGroundService::FriendRooms(play.level, levelRooms);
 	Check(rooms.size() == 4, "the rooms round a friend are theirs");

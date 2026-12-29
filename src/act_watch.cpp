@@ -1,6 +1,7 @@
 #include "act_watch.h"
 
 #include "async_log.h"
+#include "body_state.h"
 #include "cast_sign.h"
 #include "current_target.h"
 #include "ground_item_service.h"
@@ -198,8 +199,7 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	sight.level = state.level != g_order.level;
 	sight.panel = !inPlay && !PanelState::MoviePlaying();
 	sight.jumped = g_order.jumped;
-	const auto body = NativeActions::ReadMoveState();
-	sight.body = body.read ? ActOutcome::BodyOf(body.mode) : ActOutcome::Body::Unknown;
+	sight.body = BodyState::Now().body;
 	const Kind kind = g_watch.What();
 	const bool counted = NativeActions::Skills().counted, out = (kind == Kind::Strike || g_order.cast) && Struck();
 	sight.struck = kind == Kind::Strike && out;

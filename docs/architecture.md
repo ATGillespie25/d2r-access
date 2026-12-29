@@ -262,6 +262,7 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `jump_service` | A jump in the game: gathers the things of one kind, chooses the target and says it. Never moves the character |
 | `target_readout` | How a thing and where it is are said: name, direction, number. Pure; the scanner, the jumps, Home and a retreat's end use it |
 | `act_service` | Nothing: what the act key does with the target, by what that is, and the nearest usable thing without one |
+| `body_state` | What the character is about, by its animation mode, and where: read once an update, for everything that update decides |
 | `act_outcome` | What counts as an order carried out, refused or taken over, for each kind of thing ([what came of it](current-target.md#what-came-of-it)). Pure |
 | `act_watch` | The one order last given to the game, until its outcome is said or it is replaced |
 | `way_out`, `kept_press` | When a way out was last used, and the one press of F kept until the next may be ([twice](keyboard-actions.md#a-way-out-used-twice-2026-12-13)); `kept_press` is pure |

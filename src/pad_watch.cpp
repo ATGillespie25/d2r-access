@@ -3,9 +3,9 @@
 #include "act_outcome.h"
 #include "act_watch.h"
 #include "async_log.h"
+#include "body_state.h"
 #include "level_memory.h"
 #include "level_route.h"
-#include "native_actions.h"
 #include "play_reach.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -42,9 +42,9 @@ void Tick(const Lifecycle& state, uint64_t now) {
 		AsyncLog::InfoF(g_context, "[keyboard] pad at %d,%d class %u used, and no teleport seen", pad.x, pad.y, pad.padClass);
 		return;
 	}
-	const auto move = NativeActions::ReadMoveState();
-	if (!move.read) return;
-	const Position at = NativeActions::PlaceOf(move);
+	const auto& body = BodyState::Now();
+	if (!body.read) return;
+	const Position at = body.at;
 	const bool jumped = now - g_use.lastAt <= SentGapMs && Distance(at, g_use.last) > SentFar;
 	g_use.last = at;
 	g_use.lastAt = now;

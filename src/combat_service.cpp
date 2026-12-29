@@ -5,13 +5,13 @@
 #include "auto_walk.h"
 #include "battle/skill_cast.h"
 #include "beacon.h"
+#include "body_state.h"
 #include "cast_service.h"
 #include "combat_target.h"
 #include "current_target.h"
 #include "equipment_census.h"
 #include "first_answer.h"
 #include "generated/skill_attacks.h"
-#include "ground_item_layout.h"
 #include "keyboard_service.h"
 #include "kill_notice.h"
 #include "movement_service.h"
@@ -22,7 +22,6 @@
 #include "skill_aim.h"
 #include "skill_facts.h"
 #include "speech_strings.h"
-#include "steer_hold.h"
 #include "target_service.h"
 #include "vitals.h"
 #include "walk_orders.h"
@@ -63,7 +62,7 @@ constexpr uint64_t UnseenMs = 1000;   // a tap or a hold waits this long for a l
 const D2RL::PluginContext* g_context = nullptr;
 Hand g_hand = Hand::Left;
 AutoWalk::Walker g_walker; // walks up to the enemy fought
-SteerHold::Body g_body = SteerHold::Body::Unknown; // the character's, at the last update
+bool g_casting = false;    // a cast is under way, as of this update
 CurrentTarget::Attack g_attack;
 bool g_attackBegins = false; // the fighting key went down, and its enemy is still to be settled
 uint32_t g_fighting = 0;     // the enemy last fought: another one is walked up to afresh
@@ -125,10 +124,7 @@ CombatTarget::Reach ReachOf(const D2RL::PluginContext* context, Hand hand, uint6
 }
 
 // Whether an order to act given now would be lost.
-bool BodyBusy() {
-	const auto body = NativeActions::ReadMoveState();
-	return body.read && GroundItemLayout::Busy(body.mode);
-}
+bool BodyBusy() { return BodyState::Busy(BodyState::Now().body); }
 
 // The hand's skill at an enemy, or on the ground it stands on. Whether the game was given it.
 bool Send(const Lifecycle& state, Hand hand, const Entity& enemy, bool inPlace, uint64_t now) {
@@ -214,14 +210,14 @@ void QuickCastOnCorpse(int skill) {
 namespace {
 // One step of the walk up to an enemy; false when there is no way to come nearer.
 bool Close(const Lifecycle& state, const Scene& scene, const Entity& enemy, double range, uint64_t now) {
-	if (g_body == SteerHold::Body::Busy) return g_waits = true; // an order would be dropped, and count as one not carried out
+	if (g_casting || BodyBusy()) return g_waits = true; // an order would be dropped, and count as one not carried out
 	Beacon::Settings settings;
 	settings.arrivalDistance = range;
 	const auto route = Beacon::FindRoute(scene.world, enemy.position, settings);
 	AutoWalk::Settings closing;
 	closing.headwayMs = 0; // a monster backing off keeps its distance: no stall of the walk
 	const auto step = route.path.empty() ? AutoWalk::Step{AutoWalk::Event::Blocked, {}}
-		: g_walker.Tick(scene.world, route.path, now, closing, -1, g_body == SteerHold::Body::Standing);
+		: g_walker.Tick(scene.world, route.path, now, closing, -1, BodyState::Now().body == BodyState::Body::Standing);
 	if (step.event == AutoWalk::Event::Order) {
 		g_closing = true;
 		(void)WalkOrders::Order(state, scene.world, step.order, now);
@@ -328,9 +324,9 @@ void Strike(const Entity& enemy, bool inPlace, bool named, uint64_t now) {
 	g_blow = Blow{.inPlace = inPlace, .own = true, .named = named, .since = now};
 	g_blow->at.entity = enemy;
 }
-void Attend(SteerHold::Body body, uint64_t now) {
-	g_body = body;
-	if (body == SteerHold::Body::Busy) g_walker.Lose(now);
+void Attend(bool casting, uint64_t now) {
+	g_casting = casting;
+	if (casting || BodyBusy()) g_walker.Lose(now);
 }
 bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool WalkingUp() { return Striking() && !g_blow->inPlace; }

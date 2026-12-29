@@ -54,8 +54,6 @@ bool Halt();
 // the game keeps it, 16 bits of fraction. `read` is false when unreadable.
 struct MoveState { bool read = false; uint32_t mode = 0, pathType = 0, x = 0, y = 0; };
 MoveState ReadMoveState();
-// Where that is, in collision subtiles.
-inline Radar::Position PlaceOf(const MoveState& state) { return {state.x / 65536.0, state.y / 65536.0}; }
 // The skill the player has selected for that hand, by skill id; -1 when it
 // cannot be read. The skill commands above use it: they carry no skill of
 // their own.

@@ -9,8 +9,6 @@
 
 #include <cstdint>
 
-namespace D2RAccess::SteerHold { enum class Body : uint8_t; }
-
 // Fighting: which enemy a hand goes at, walking up to it, falling back from it, striking. The character
 // itself is MovementService's; a fight asks it for every step. UI thread only.
 namespace D2RAccess::CombatService {
@@ -33,7 +31,7 @@ void BeginFight(const Lifecycle& state, NativeActions::Hand hand, const Manner& 
 void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free, uint64_t now);
 // The last look had an order to give and the character was not free for it: the next look is wanted once that is so.
 bool Waits();
-void Attend(SteerHold::Body body, uint64_t now); // what the character is about, at every update (MovementService::Attend)
+void Attend(bool casting, uint64_t now); // every update, as MovementService::Attend
 // The key came up. May be told so again.
 void Release(const Lifecycle& state, uint64_t now);
 

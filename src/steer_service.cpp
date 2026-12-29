@@ -5,6 +5,7 @@
 #include "auto_walk.h"
 #include "back_away.h"
 #include "beacon_service.h"
+#include "body_state.h"
 #include "combat_service.h"
 #include "current_target.h"
 #include "known_ground_service.h"
@@ -69,11 +70,6 @@ WalkLeg::Walk g_walk;
 BackAway::Watch g_watch;
 BackAway::Course g_course;
 AutoWalk::Walker g_walker;
-
-SteerHold::Body BodyNow() {
-	const auto move = NativeActions::ReadMoveState();
-	return move.read ? SteerHold::BodyOf(move.mode) : SteerHold::Body::Unknown;
-}
 
 const char* Name(Key key) { return key == Key::Toward ? "toward" : "away"; }
 
@@ -292,7 +288,7 @@ bool Step(const Lifecycle& state, uint64_t now) {
 	}
 	g_nextStep = now + StepMs;
 	g_pushing = {};
-	if (BodyNow() == SteerHold::Body::Down) return false; // an arrow still held when the player died
+	if (BodyState::Now().body == BodyState::Body::Down) return false; // an arrow still held when the player died
 	Radar::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return false;
 	// As far that way as the body walks straight, so a wall stops the walk at the wall.
@@ -372,14 +368,13 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	const Mode mode = MovementService::CurrentMode();
 	const auto owner = mode == Mode::Idle ? SteerHold::Owner::Nobody : mode == Mode::Steer ? SteerHold::Owner::Hold
 		: mode == Mode::Fight && !CombatService::Striking() ? SteerHold::Owner::Fight : SteerHold::Owner::Other;
-	const auto body = BodyNow();
+	const auto body = BodyState::Now().body;
 	const auto turn = g_hold.Take({.owner = owner, .body = body, .owes = ActWatch::Owes(), .casting = casting,
 		.ms = now, .session = state.session, .level = state.level});
 	// Whoever walks: whatever was ordered is lost to a blow, however short.
-	g_walk.Attend(body, now);
-	// A cast hardly shows on the character (cast_sign.h), and an order given in the middle of one is lost just the same.
-	MovementService::Attend(casting ? SteerHold::Body::Busy : body, now);
-	CombatService::Attend(casting ? SteerHold::Body::Busy : body, now);
+	g_walk.Attend(body, false, now);
+	MovementService::Attend(casting, now);
+	CombatService::Attend(casting, now);
 	if (g_hold.Busy()) {
 		g_walker.Lose(now);
 		WalkOrders::Dropped();
@@ -389,7 +384,7 @@ void Take(const Lifecycle& state, bool casting, uint64_t now) {
 	case Turn::Do::CutFight: MovementService::End("a key that walks", false); return;
 	case Turn::Do::Look:    MovementService::StartSteer(); return; // due in this update
 	case Turn::Do::LetGo:
-		MovementService::End(body == SteerHold::Body::Down ? "the player died" : "the key that walks came up", false);
+		MovementService::End(body == BodyState::Body::Down ? "the player died" : "the key that walks came up", false);
 		Stand();
 		return;
 	case Turn::Do::Take: break;

@@ -12,7 +12,7 @@
 using namespace D2RAccess;
 using namespace LevelFixture;
 using Radar::Position;
-using SteerHold::Body;
+using BodyState::Body;
 using WalkLeg::Progress;
 
 namespace {
@@ -53,7 +53,7 @@ EntityRadar::Entity Thing(Position at) {
 // Updates from `from` on with the character about `body`, standing where it is; stops at the first answer but Going.
 Progress Pass(WalkLeg::Walk& walk, const Play::Scene& scene, const EntityRadar::Entity& target, Body body, uint64_t from, uint64_t until, uint64_t& now) {
 	for (now = from; now < until; now += UpdateMs) {
-		walk.Attend(body, now);
+		walk.Attend(body, false, now);
 		if (now % LookMs) continue;
 		if (const auto progress = walk.Advance({}, scene, target, 3, std::nullopt, Radar::Layer::Terrain, now); progress != Progress::Going) return progress;
 	}
@@ -68,7 +68,7 @@ void OrdersDroppedMidBlow() {
 	uint64_t now = 0;
 	(void)Pass(walk, scene, target, Body::Standing, 1000, 1050, now);
 	Check(orders.size() == 1, "fixture: the walk gives its first order");
-	Check(Pass(walk, scene, target, Body::Busy, 1050, 9000, now) == Progress::Going, "eight seconds of blows do not block a walk");
+	Check(Pass(walk, scene, target, Body::Acting, 1050, 9000, now) == Progress::Going, "eight seconds of blows do not block a walk");
 	Check(orders.size() == 1 && refusals.empty(), "no order is given in the middle of one, and no ground is blamed");
 	(void)Pass(walk, scene, target, Body::Standing, 9000, 9050, now);
 	Check(orders.size() == 2, "the order is given again as soon as the character is free");
@@ -110,7 +110,7 @@ void ThereBetweenLooks() {
 	uint64_t now = 0;
 	(void)Pass(walk, scene, target, Body::Standing, 1000, 1050, now);
 	Check(!walk.Reached({Left + 25.0, Top + 20.0}) && walk.Reached({Left + 28.0, Top + 20.0}), "come within reach, it is worth a look");
-	(void)Pass(walk, scene, target, Body::Busy, 1200, 1250, now);
+	(void)Pass(walk, scene, target, Body::Acting, 1200, 1250, now);
 	Check(!walk.Reached({Left + 28.0, Top + 20.0}), "but not in the middle of a blow, at every update");
 	(void)Pass(walk, scene, target, Body::Standing, 1400, 1450, now);
 	Check(walk.Reached({Left + 28.0, Top + 20.0}), "free again, it is");
@@ -124,7 +124,7 @@ void ArrivedMidBlow() {
 	WalkLeg::Walk walk;
 	walk.Start();
 	uint64_t now = 0;
-	Check(Pass(walk, scene, target, Body::Busy, 1000, 2000, now) == Progress::Going, "at the thing in the middle of a blow, its use would be dropped");
+	Check(Pass(walk, scene, target, Body::Acting, 1000, 2000, now) == Progress::Going, "at the thing in the middle of a blow, its use would be dropped");
 	Check(Pass(walk, scene, target, Body::Standing, 2000, 3000, now) == Progress::Arrived, "it has arrived once the character is free");
 }
 }
