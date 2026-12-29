@@ -20,7 +20,7 @@ namespace D2RAccess::LevelRoute {
 
 struct Pad {
 	int x = 0, y = 0;
-	uint16_t padClass = 0; // objects.txt class (EntityRadar::Entity::padClass)
+	uint16_t padClass = 0; // objects.txt class (EntityModel::Entity::padClass)
 	bool operator==(const Pad&) const = default;
 };
 

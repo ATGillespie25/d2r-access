@@ -28,7 +28,7 @@ const RoomGraph::Graph* Rooms(const Lifecycle&) {
 	static const auto graph = RoomGraph::Build(levelRooms);
 	return &graph;
 }
-std::vector<bool> CutOff(const CollisionWorld::World&, const std::vector<const EntityRadar::Entity*>& things) {
+std::vector<bool> CutOff(const CollisionWorld::World&, const std::vector<const EntityModel::Entity*>& things) {
 	std::vector<bool> cut;
 	for (const auto* thing : things)
 		cut.push_back(std::any_of(cutOffAt.begin(), cutOffAt.end(), [&](CollisionWorld::Position at) { return at.x == thing->position.x && at.y == thing->position.y; }));
@@ -53,8 +53,8 @@ namespace D2RAccess::ZoneTransitions {
 std::vector<CollisionWorld::LevelExit> Find(const CollisionWorld::World&, const NativeLevelExits::Layout&, double, const std::vector<CollisionWorld::LevelExit>&) {
 	return loadedCrossing ? std::vector<CollisionWorld::LevelExit>{{*loadedCrossing, 51}} : std::vector<CollisionWorld::LevelExit>{};
 }
-bool Crosses(const EntityRadar::Entity& entity) { return entity.destinationLevel != 0; }
-bool MoveToCrossing(EntityRadar::Entity& entity, const std::vector<CollisionWorld::LevelExit>& crossings) {
+bool Crosses(const EntityModel::Entity& entity) { return entity.destinationLevel != 0; }
+bool MoveToCrossing(EntityModel::Entity& entity, const std::vector<CollisionWorld::LevelExit>& crossings) {
 	if (crossings.empty()) return false;
 	entity.position = crossings.front().position;
 	return true;
@@ -65,12 +65,12 @@ int main() {
 	CollisionWorld::World here;
 	here.player = {10, 10};
 	const auto border = [](uint32_t to) {
-		EntityRadar::Entity entity{.id = to, .kind = EntityRadar::Kind::Exit, .position = {50, 0}, .name = "border"};
+		EntityModel::Entity entity{.id = to, .kind = EntityModel::Kind::Exit, .position = {50, 0}, .name = "border"};
 		entity.destinationLevel = to;
 		return entity;
 	};
 
-	EntityRadar::Entity chest{.id = 3, .kind = EntityRadar::Kind::Object, .position = {30, 30}, .name = "chest"};
+	EntityModel::Entity chest{.id = 3, .kind = EntityModel::Kind::Object, .position = {30, 30}, .name = "chest"};
 	Check(!BorderCrossing::Place(42, 1, 50, here, chest) && chest.position.x == 30, "what is no border stays where it is");
 
 	// A border with three openings seen: a walk goes to the nearest that can be got to.

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "ground_items.h"
 #include "native_level_exits.h"
 #include "passages.h"
@@ -26,13 +26,13 @@ CollisionWorld::Position CorridorMouth(const CollisionWorld::World& world, Colli
 bool DoorAt(const CollisionWorld::World& world, CollisionWorld::Position crossing);
 // An exit that names a neighbouring level: it may be walked across somewhere
 // along the shared border rather than at the point that names it.
-bool Crosses(const EntityRadar::Entity& entity);
+bool Crosses(const EntityModel::Entity& entity);
 // Moves such an exit to its crossing among `crossings`, when there is one; the
 // identity stays, so it is still the same place. docs/level-exits.md#area-borders
-bool MoveToCrossing(EntityRadar::Entity& entity, const std::vector<CollisionWorld::LevelExit>& crossings);
+bool MoveToCrossing(EntityModel::Entity& entity, const std::vector<CollisionWorld::LevelExit>& crossings);
 // The entities `found` keeps, a border also judged at its crossing among
 // `crossings`; each kept entity keeps its own position. docs/level-exits.md#area-borders
-using Filter = std::function<std::vector<EntityRadar::Entity>(const std::vector<EntityRadar::Entity>&)>;
-std::vector<EntityRadar::Entity> FoundAtCrossings(const std::vector<EntityRadar::Entity>& entities,
+using Filter = std::function<std::vector<EntityModel::Entity>(const std::vector<EntityModel::Entity>&)>;
+std::vector<EntityModel::Entity> FoundAtCrossings(const std::vector<EntityModel::Entity>& entities,
 	const std::vector<CollisionWorld::LevelExit>& crossings, const Filter& found);
 }

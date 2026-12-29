@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "native_rooms.h"
 #include "navigation_grid.h"
 #include "collision_world.h"
@@ -100,7 +100,7 @@ std::vector<Entry> Exploration(const std::vector<Entry>& entries,
 // formats taking the room number; unexplored rooms get their own category.
 // Identity is the room's rectangle origin, so a selection survives the list
 // being rebuilt.
-std::vector<EntityRadar::Entity> Entities(const std::vector<Entry>& entries,
+std::vector<EntityModel::Entity> Entities(const std::vector<Entry>& entries,
 	const char* explored, const char* unexplored);
 
 }

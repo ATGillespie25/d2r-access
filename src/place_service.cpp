@@ -2,7 +2,7 @@
 #include "input_actions.h"
 #include "async_log.h"
 #include "descriptions.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "game_session.h"
 #include "level_exit_layout.h"
 #include "native_entities.h"
@@ -203,17 +203,17 @@ bool Observe(const Lifecycle& state, Reading& out) {
 std::vector<std::string> Towards(const Lifecycle& state, const Reading& reading) {
 	std::vector<std::string> targets;
 	if (reading.passage.shape != Shape::Corridor) return targets;
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	(void)NativeEntities::Read(state.player, state.session, entities);
 	const double around = reading.corridor.maxWidth * 2.0;
 	const auto& strings = Strings::Current();
 	const auto open = [&world = reading.world](int cx, int cy) { return Ground(world, cx, cy) == Passages::Ground::Open; };
 	for (const auto& end : reading.passage.ends) {
 		if (end.end == Passages::End::Closed) continue;
-		const EntityRadar::Entity* exit = nullptr;
+		const EntityModel::Entity* exit = nullptr;
 		double best = around;
 		for (const auto& entity : entities) {
-			if (entity.kind != EntityRadar::Kind::Exit || entity.name.empty()) continue;
+			if (entity.kind != EntityModel::Kind::Exit || entity.name.empty()) continue;
 			const double distance = std::hypot(entity.position.x - end.x, entity.position.y - end.y);
 			if (distance <= best) { best = distance; exit = &entity; }
 		}
@@ -406,8 +406,8 @@ void Unregister() {
 	g_input = nullptr; g_context = nullptr;
 }
 
-std::vector<EntityRadar::Entity> MapLandmarks() {
-	std::vector<EntityRadar::Entity> found;
+std::vector<EntityModel::Entity> MapLandmarks() {
+	std::vector<EntityModel::Entity> found;
 	if (!g_supported) return found;
 	std::vector<uint64_t> maps;
 	for (const uintptr_t room : NativeWorld::LoadedRooms()) {
@@ -421,9 +421,9 @@ std::vector<EntityRadar::Entity> MapLandmarks() {
 		if (!places) continue;
 		const int originX = map.tileX * LevelExitLayout::SubtilesPerTile, originY = map.tileY * LevelExitLayout::SubtilesPerTile;
 		for (const auto& listing : Places::Listings(Places::PieceOf(*places))) {
-			EntityRadar::Entity entity;
-			entity.kind = EntityRadar::Kind::Object;
-			entity.category = EntityRadar::Category::Interactable;
+			EntityModel::Entity entity;
+			entity.kind = EntityModel::Kind::Object;
+			entity.category = EntityModel::Category::Interactable;
 			entity.position = {originX + listing.x, originY + listing.y};
 			entity.placeId = NativeLevelExits::Identity(entity.position);
 			const auto& words = Strings::Current();

@@ -35,6 +35,6 @@ void SetCorpseRepeatLevel(int level);
 double Range();
 void PlayNpcAlert();
 // The town NPCs whose "!" has just appeared, nearest first, each once whoever asks; RingAlert rings one, panned to it.
-std::vector<EntityCues::Cue> RaisedAlerts(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities);
+std::vector<EntityCues::Cue> RaisedAlerts(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities);
 void RingAlert(const EntityCues::Cue& cue);
 }

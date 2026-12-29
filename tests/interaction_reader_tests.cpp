@@ -417,7 +417,7 @@ int main() {
 	Check(speech == std::vector<std::string>{"Charsi"}, "HUD target-name text covers targets without a tooltip");
 	// The auto-target trading a pack's names out of reach (log, 2026-09-29).
 	ClearSpeech(); EntityCueService::reach = 3.0;
-	NpcService::bearer = TargetSight::Bearer{TargetSight::Sight::Visible, EntityRadar::Kind::Enemy, false, 12};
+	NpcService::bearer = TargetSight::Bearer{TargetSight::Sight::Visible, EntityModel::Kind::Enemy, false, 12};
 	target = {40, 0, "HUDMonsterHealth", UiText::Surface::Target, {
 		{41, -1, UiText::Kind::Text, "Name", "TextBoxWidget", "Trinchante. Demonio"},
 	}};
@@ -443,7 +443,7 @@ int main() {
 	target.nodes[0].text = "Trinchante. Demonio"; Tick();
 	Check(speech == std::vector<std::string>{"Caído. Demonio"}, "a new name on the plate for one poll is still said");
 	ClearSpeech();
-	NpcService::bearer = TargetSight::Bearer{TargetSight::Sight::Visible, EntityRadar::Kind::Enemy, true, 12};
+	NpcService::bearer = TargetSight::Bearer{TargetSight::Sight::Visible, EntityModel::Kind::Enemy, true, 12};
 	target.nodes[0].text = "Rakanishu. Demonio"; Settle();
 	Check(speech == std::vector<std::string>{"Rakanishu. Demonio"}, "a boss is named from first sight");
 	// BFBeast's Warlock log: a pet plate went silent on every return within ten seconds.

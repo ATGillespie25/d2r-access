@@ -4,7 +4,7 @@
 #include <utility>
 
 namespace D2RAccess::KillWatch {
-void Watch::Struck(const EntityRadar::Entity& enemy, uint64_t session, int level, uint64_t now) {
+void Watch::Struck(const EntityModel::Entity& enemy, uint64_t session, int level, uint64_t now) {
 	if (!enemy_ || enemy_->id != enemy.id) look_ = now + LookMs;
 	enemy_ = enemy;
 	session_ = session;
@@ -32,7 +32,7 @@ bool Watch::Due(uint64_t session, int level, bool fighting, uint64_t now) {
 	return true;
 }
 
-std::optional<EntityRadar::Entity> Watch::Seen(bool dead) {
+std::optional<EntityModel::Entity> Watch::Seen(bool dead) {
 	return dead ? std::exchange(enemy_, std::nullopt) : std::nullopt;
 }
 }

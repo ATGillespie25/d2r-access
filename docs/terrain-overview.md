@@ -42,7 +42,7 @@ layout data, which is not proof that the player has discovered that terrain.
   level, that level is named instead of "edge". This is a data-availability rule,
   not a discovered-level filter.
 - Distances are the collision subtiles the rest of the mod speaks as metres
-  (`EntityRadar::DistancePhrase`), rounded the same way.
+  (`EntityModel::DistancePhrase`), rounded the same way.
 
 ## Bindings
 

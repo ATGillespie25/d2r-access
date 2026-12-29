@@ -35,7 +35,7 @@
 // level in memory in place of the game.
 using namespace D2RAccess;
 using namespace LevelFixture;
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using LevelRoute::Ground;
 using Play::Errand;
 using CollisionWorld::Position;
@@ -122,7 +122,7 @@ namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity& entity) { retu
 namespace {
 Position Middle(int column, int row) { return {Left + column * RoomCells + RoomCells / 2.0, Top + row * RoomCells + RoomCells / 2.0}; }
 const NativeRooms::Room& RoomAt(int column, int row) { return levelRooms[static_cast<size_t>(row) * Across + column]; }
-Entity Thing(Position at, EntityRadar::Kind kind = EntityRadar::Kind::Exit) {
+Entity Thing(Position at, EntityModel::Kind kind = EntityModel::Kind::Exit) {
 	Entity entity;
 	entity.id = 5;
 	entity.kind = kind;
@@ -307,14 +307,14 @@ void TwoOpenings() {
 void TowardAPlayer() {
 	NewGame({});
 	level.Fill(Left + 2 * RoomCells + 5, Top, Left + 2 * RoomCells + 5, Top + Height - 1, Wall);
-	const Entity friendly = Thing(Middle(4, 0), EntityRadar::Kind::Player);
+	const Entity friendly = Thing(Middle(4, 0), EntityModel::Kind::Player);
 	World world = Loaded(level, Start);
 	KnownGroundService::Limit(play, world, Errand{&friendly, &friendly, false, true});
 	const auto* view = LevelMemory::Remember(play, world);
 	Check(world.view != 0 && view, "a walk to a player goes by a view as well");
 	const auto way = LevelMemory::PlanWay(*view, Start, friendly.position, 1, 1);
 	Check(!LevelMemory::CutOff(play, world, friendly) && !way.path.empty() && way.guess, "it heads through ground not known, whatever closes it");
-	const Entity pad = Thing(Middle(1, 0), EntityRadar::Kind::Object);
+	const Entity pad = Thing(Middle(1, 0), EntityModel::Kind::Object);
 	World leg = Loaded(level, Start);
 	KnownGroundService::Limit(play, leg, Errand{&pad, &friendly});
 	const auto at = Middle(3, 0);
@@ -323,7 +323,7 @@ void TowardAPlayer() {
 
 MapSurvey::Landmark Unexplored(int column, int row) {
 	MapSurvey::Landmark place;
-	place.entity = Thing(Middle(column, row), EntityRadar::Kind::Room);
+	place.entity = Thing(Middle(column, row), EntityModel::Kind::Room);
 	place.entity.placeId = RoomAt(column, row).id;
 	place.entity.name = "unexplored " + std::to_string(column) + "," + std::to_string(row);
 	return place;
@@ -466,7 +466,7 @@ void AShutDoor() {
 		level.Fill(wall, Top, wall, Top + Height - 1, Wall);
 		level.Fill(wall, gap - 1, wall, gap + 1, with);
 	};
-	Entity exit = Thing(Middle(3, 0)), door = Thing({static_cast<double>(wall), static_cast<double>(gap)}, EntityRadar::Kind::Object);
+	Entity exit = Thing(Middle(3, 0)), door = Thing({static_cast<double>(wall), static_cast<double>(gap)}, EntityModel::Kind::Object);
 	exit.name = "Den";
 	door.name = "Door";
 	door.shutDoor = Generated::DoorSound::Wood;

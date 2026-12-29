@@ -28,7 +28,7 @@
 // The way to the current target, asked for by the key's command, the pad and the console, over a level's kept map.
 using namespace D2RAccess;
 using namespace LevelFixture;
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using CollisionWorld::Position;
 
 namespace {
@@ -79,7 +79,7 @@ namespace D2RAccess::MovementService { bool Underway() { return underway; } }
 namespace D2RAccess::AreaDescription { void Speak(const D2RL::PluginContext*, int) { ++described; } }
 namespace D2RAccess::TutorialService { void Routed(const Entity&) { ++routed; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { speech.emplace_back(text); } }
-namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity& entity) { return entity.kind == EntityRadar::Kind::Exit && entity.destinationLevel != 0; } }
+namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity& entity) { return entity.kind == EntityModel::Kind::Exit && entity.destinationLevel != 0; } }
 namespace D2RAccess::BorderCrossing {
 std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const CollisionWorld::World&, Entity& entity) {
 	if (crossing) entity.position = *crossing;
@@ -104,7 +104,7 @@ namespace D2RAccess::LevelMemory {
 const LevelRoute::Memory* Remember(const Lifecycle&, const CollisionWorld::World&) { return kept ? &memory : nullptr; }
 // As the module has it: a room anywhere in it, a thing from as near as a walk counts as there.
 std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle&, const Entity& entity, const std::optional<LevelRoute::Area>&) {
-	if (entity.kind == EntityRadar::Kind::Room) {
+	if (entity.kind == EntityModel::Kind::Room) {
 		for (const auto& room : level.Rooms())
 			if (room.id == entity.placeId) return NativeRooms::Subtiles(room);
 		return std::nullopt;
@@ -137,7 +137,7 @@ void Learn() {
 		for (int column = 0; column < Across; ++column)
 			(void)memory.Learn(level.Loaded({Left + column * RoomCells + 5.0, Top + row * RoomCells + 5.0}, 0));
 }
-void Choose(EntityRadar::Kind kind, Position at, const char* name) {
+void Choose(EntityModel::Kind kind, Position at, const char* name) {
 	target.emplace();
 	target->entity.kind = kind;
 	target->entity.position = at;
@@ -183,7 +183,7 @@ std::string Underfoot(const char* name) {
 void NothingToTell() {
 	Fresh();
 	Check(Asked() == English().targetMissing, "with no target it says so");
-	Choose(EntityRadar::Kind::Object, {Left + 120.0, Top + 20.0}, "Chest");
+	Choose(EntityModel::Kind::Object, {Left + 120.0, Top + 20.0}, "Chest");
 	target->loss = CurrentTarget::Loss::Missing;
 	Check(Asked() == "Gone, Chest", "a target that is gone is said to be gone");
 	target->loss = CurrentTarget::Loss::None;
@@ -198,7 +198,7 @@ void NothingToTell() {
 void TheWay() {
 	Fresh();
 	routed = 0;
-	Choose(EntityRadar::Kind::Object, {Left + 20.0, Top + 20.0}, "Chest");
+	Choose(EntityModel::Kind::Object, {Left + 20.0, Top + 20.0}, "Chest");
 	const auto straight = Asked();
 	Check(straight.starts_with("Route to Chest, ") && straight.find("; then ") == std::string::npos, "over open ground the way is one leg");
 	Check(routed == 1, "the tutorial hears of it");
@@ -208,7 +208,7 @@ void TheWay() {
 	Check(begun == std::vector<bool>{false}, "and a walk under way keeps what it was begun with");
 
 	Fresh([](Level& map) { map.Fill(Left, Top + 100, Left + 159, Top + 102, Wall); });
-	Choose(EntityRadar::Kind::Object, {Left + 20.0, Top + 20.0}, "Chest");
+	Choose(EntityModel::Kind::Object, {Left + 20.0, Top + 20.0}, "Chest");
 	const auto round = Asked();
 	Check(round.starts_with("Route to Chest, ") && round.find("; then ") != std::string::npos, "round a wall it has a leg for each turn");
 
@@ -218,7 +218,7 @@ void TheWay() {
 
 void NoWay() {
 	Fresh([](Level& map) { map.Fill(Left, Top + 100, Left + Width - 1, Top + 102, Wall); });
-	Choose(EntityRadar::Kind::Object, {Left + 20.0, Top + 20.0}, "Chest");
+	Choose(EntityModel::Kind::Object, {Left + 20.0, Top + 20.0}, "Chest");
 	refused = 0;
 	Check(Asked() == "No known way, Chest" && refused == 1, "a place shut off is answered as a walk there would be");
 	pad.emplace();
@@ -233,7 +233,7 @@ void PastADoor() {
 		map.Fill(Left, Top + 100, Left + Width - 1, Top + 102, Wall);
 		map.Fill(Left + 19, Top + 100, Left + 21, Top + 102, Door);
 	});
-	Choose(EntityRadar::Kind::Object, {Left + 20.0, Top + 20.0}, "Chest");
+	Choose(EntityModel::Kind::Object, {Left + 20.0, Top + 20.0}, "Chest");
 	Check(Asked().find(std::string("; then ") + English().routeDoor + "; then ") != std::string::npos, "a shut door that is the only way is a leg to open");
 	level.Fill(Left + 60, Top + 100, Left + 65, Top + 102, 0);
 	Learn();
@@ -243,7 +243,7 @@ void PastADoor() {
 // The Flayer Dungeon's stairs, and the Stony Tomb's (testers, 2026-10-20 and 25): no place for the body beside them.
 void StairInAWall() {
 	Fresh([](Level& map) { map.Fill(Left, Top, Left + Width - 1, Top + 20, Wall); });
-	Choose(EntityRadar::Kind::Exit, {Left + 100.0, Top + 20.0}, "stairs down");
+	Choose(EntityModel::Kind::Exit, {Left + 100.0, Top + 20.0}, "stairs down");
 	Check(Asked().starts_with("Route to stairs down, "), "stairs set in a wall have a way to them");
 }
 
@@ -254,7 +254,7 @@ void RoomWithAWalledMiddle() {
 		map.Fill(bounds.minX + 10, bounds.minY + 10, bounds.maxX - 11, bounds.maxY - 11, Wall);
 	});
 	const auto room = level.Rooms()[Across];
-	Choose(EntityRadar::Kind::Room, {Left + 20.0, Top + 60.0}, "unexplored area");
+	Choose(EntityModel::Kind::Room, {Left + 20.0, Top + 60.0}, "unexplored area");
 	target->entity.placeId = room.id;
 	Check(Asked().starts_with("Route to unexplored area, 101 units"), "the way to a room ends at its first step inside");
 	player = {Left + 2.0, Top + 78.0};
@@ -267,7 +267,7 @@ void Borders() {
 		map.Fill(Left, Top, Left + Width - 1, Top + 2, Wall);
 		map.Fill(Left + 180, Top, Left + 185, Top + 2, 0);
 	});
-	Choose(EntityRadar::Kind::Exit, {Left + 100.0, Top + 0.0}, "Rocky Waste");
+	Choose(EntityModel::Kind::Exit, {Left + 100.0, Top + 0.0}, "Rocky Waste");
 	target->entity.destinationLevel = 41;
 	edge = LevelRoute::Area{Left - 3, Top - 3, Left + Width + 2, Top + 3};
 	Check(Asked().starts_with("Route to Rocky Waste, "), "a border with no crossing known is led to anywhere along its edge");
@@ -279,7 +279,7 @@ void Borders() {
 
 void Chords() {
 	Fresh();
-	Choose(EntityRadar::Kind::Object, {Left + 20.0, Top + 20.0}, "Chest");
+	Choose(EntityModel::Kind::Object, {Left + 20.0, Top + 20.0}, "Chest");
 	speech.clear();
 	stick = InputDirection::StickPush::Down;
 	RouteDescription::Tick(&context);
@@ -303,7 +303,7 @@ void Chords() {
 
 int main() {
 	Strings::Select(Strings::Language::enUS);
-	EntityRadar::SetYards(false); // the lengths below are in units
+	EntityModel::SetYards(false); // the lengths below are in units
 	RouteDescription::Register(&context);
 	NothingToTell();
 	TheWay();

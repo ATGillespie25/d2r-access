@@ -17,7 +17,7 @@
 
 namespace D2RAccess::WalkOrders {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using NativeActions::Unit;
 using Play::Distance;
 using CollisionWorld::Position;

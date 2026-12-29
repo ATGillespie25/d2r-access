@@ -54,7 +54,7 @@ bool Read(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	// attack reaches what the auto-target picks), and not again while the
 	// auto-target keeps trading it with the rest of its pack.
 	const bool monsterLabel = !focus.panel && !readout.Empty() && bearer.sight != TargetSight::Sight::Hidden
-		&& (bearer.sight == TargetSight::Sight::Visible ? bearer.kind == EntityRadar::Kind::Enemy : readout.context == MonsterPlate);
+		&& (bearer.sight == TargetSight::Sight::Visible ? bearer.kind == EntityModel::Kind::Enemy : readout.context == MonsterPlate);
 	if (bearer.sight == TargetSight::Sight::Hidden) {
 		if (g_hiddenLabel != readout.body) {
 			g_hiddenLabel = readout.body;

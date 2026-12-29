@@ -20,7 +20,7 @@
 #include <utility>
 
 namespace D2RAccess::Play {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using NativeActions::Unit;
 using CollisionWorld::Position;
 
@@ -81,7 +81,7 @@ CurrentTarget::Reading ReadingOf(const Lifecycle& state, const Scene& scene, con
 	reading.now = GetTickCount64();
 	reading.player = scene.world.player;
 	if (scene.read) reading.things = &scene.entities;
-	if (thing && thing->kind == EntityRadar::Kind::Item) reading.items = TargetService::Items(state.player, state.session, true);
+	if (thing && thing->kind == EntityModel::Kind::Item) reading.items = TargetService::Items(state.player, state.session, true);
 	reading.dead = scene.dead;
 	reading.decisive = decisive;
 	return reading;
@@ -107,7 +107,7 @@ bool SayAbsent(const CurrentTarget::Tracked& target) {
 }
 void SayLost(const CurrentTarget::Tracked& target, bool asked) {
 	const std::string name = NameOf(target.entity);
-	const bool lost = target.loss != CurrentTarget::Loss::None, enemy = lost && target.entity.kind == EntityRadar::Kind::Enemy;
+	const bool lost = target.loss != CurrentTarget::Loss::None, enemy = lost && target.entity.kind == EntityModel::Kind::Enemy;
 	const bool told = enemy && KillNotice::Told(target.entity.id);
 	if (enemy) KillNotice::Said(target.entity.id);
 	if (told && !asked) ScreenReader::Withhold(name, "outcome", "already named");

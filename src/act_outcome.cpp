@@ -13,19 +13,19 @@ uint64_t LimitOf(Kind kind) {
 }
 }
 
-Kind KindOf(const EntityRadar::Entity& entity) {
-	using EntityRadar::Category;
+Kind KindOf(const EntityModel::Entity& entity) {
+	using EntityModel::Category;
 	using Generated::DoorSound;
 	if (entity.padClass) return Kind::Pad;
 	if (entity.category == Category::Stash) return Kind::Opens;
 	// Whether the first touch, which lights it, also opens its panel is not measured.
 	if (entity.category == Category::Waypoint) return Kind::NoSign;
 	switch (entity.kind) {
-	case EntityRadar::Kind::Enemy:  return Kind::Strike;
-	case EntityRadar::Kind::Npc:    return Kind::Opens;
-	case EntityRadar::Kind::Item:   return Kind::Item;
-	case EntityRadar::Kind::Corpse: return Kind::Corpse;
-	case EntityRadar::Kind::Exit:   return entity.unit == EntityRadar::Entity::NoUnit ? Kind::Border : Kind::Way;
+	case EntityModel::Kind::Enemy:  return Kind::Strike;
+	case EntityModel::Kind::Npc:    return Kind::Opens;
+	case EntityModel::Kind::Item:   return Kind::Item;
+	case EntityModel::Kind::Corpse: return Kind::Corpse;
+	case EntityModel::Kind::Exit:   return entity.unit == EntityModel::Entity::NoUnit ? Kind::Border : Kind::Way;
 	default: break;
 	}
 	// A well may be drunk from again, and looks no different for it.

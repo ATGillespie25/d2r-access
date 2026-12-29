@@ -1,5 +1,5 @@
 #include "vitals_text.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "test_support.h"
 
 #include <string>
@@ -34,7 +34,7 @@ void Asked() {
 }
 
 void Companions() {
-	EntityRadar::SetYards(true);
+	EntityModel::SetYards(true);
 	const CollisionWorld::Position below{0, 30}; // world Y increasing is the down arrow's way
 	Check(VitalsText::Say({.name = "Raine", .offset = below, .life = 40}, English) == "Raine, down, 20. Life 40", "name, direction, number, then life");
 	Check(VitalsText::Say({.name = "Raine", .area = "Lut Gholein", .life = 40}, English) == "Raine, in Lut Gholein. Life 40", "in another area, its name");

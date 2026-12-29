@@ -33,8 +33,8 @@ void WallWithGap(CollisionWorld::World& world, int y, int gapX) {
 	}
 }
 
-EntityRadar::Entity Make(uint32_t id, double x, double y, EntityRadar::Kind kind = EntityRadar::Kind::Item) {
-	EntityRadar::Entity entity;
+EntityModel::Entity Make(uint32_t id, double x, double y, EntityModel::Kind kind = EntityModel::Kind::Item) {
+	EntityModel::Entity entity;
 	entity.id       = id;
 	entity.kind     = kind;
 	entity.position = {x, y};
@@ -141,12 +141,12 @@ void RecreatedObjectTakesItsOldPlace() {
 	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Registry registry;
-	auto shrine = Make(28, 38, 38, EntityRadar::Kind::Object);
+	auto shrine = Make(28, 38, 38, EntityModel::Kind::Object);
 	shrine.name = "Refilling Shrine";
 	registry.Observe(1, {shrine}, grid);
 	auto again = shrine;
 	again.id = 61;
-	const std::vector<EntityRadar::Entity> present{again};
+	const std::vector<EntityModel::Entity> present{again};
 	registry.Observe(1, present, grid, {}, &present);
 	Check(registry.Entities().size() == 1 && registry.Entities().front().id == 61,
 		"an object loaded again under a new id is one entry, with the id it has now");
@@ -156,25 +156,25 @@ void RecreatedObjectTakesItsOldPlace() {
 	potion.name = "Minor Healing Potion";
 	auto other = potion;
 	other.id = 5;
-	const std::vector<EntityRadar::Entity> first{potion, other};
+	const std::vector<EntityModel::Entity> first{potion, other};
 	items.Observe(1, first, grid, {}, &first);
 	Check(items.Entities().size() == 2, "two items of one name on one spot are two: an item may lie on another");
 	auto potionAgain = potion, otherAgain = other;
 	potionAgain.id = 6;
 	otherAgain.id = 7;
-	const std::vector<EntityRadar::Entity> again2{potionAgain, otherAgain};
+	const std::vector<EntityModel::Entity> again2{potionAgain, otherAgain};
 	items.Observe(1, again2, grid, {}, &again2);
 	Check(items.Entities().size() == 2 && items.Entities().front().id != 4 && items.Entities().back().id != 5,
 		"loaded again under new ids, they are still two, not four");
 
 	Registry monsters;
-	auto fallen = Make(9, 38, 30, EntityRadar::Kind::Enemy);
+	auto fallen = Make(9, 38, 30, EntityModel::Kind::Enemy);
 	fallen.name = "Fallen";
 	monsters.Observe(1, {fallen}, grid);
 	auto moved = fallen;
 	moved.id = 90;
 	moved.position = {36, 33};
-	const std::vector<EntityRadar::Entity> pack{moved};
+	const std::vector<EntityModel::Entity> pack{moved};
 	monsters.Observe(1, pack, grid, {}, &pack);
 	Check(monsters.Entities().size() == 1 && monsters.Entities().front().id == 90,
 		"a monster of the same name near where one was lost from the loaded rooms takes its entry");
@@ -185,19 +185,19 @@ void EnemiesFollowTheirUnitAndDie() {
 	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Registry registry;
-	auto fallen = Make(8, 30, 30, EntityRadar::Kind::Enemy);
-	const std::vector<EntityRadar::Entity> first{fallen};
+	auto fallen = Make(8, 30, 30, EntityModel::Kind::Enemy);
+	const std::vector<EntityModel::Entity> first{fallen};
 	registry.Observe(1, first, grid, {}, &first);
 	auto fled = fallen;
 	fled.position = {38, 38};
-	const std::vector<EntityRadar::Entity> loaded{fled};
+	const std::vector<EntityModel::Entity> loaded{fled};
 	registry.Observe(1, {}, grid, {}, &loaded);
 	Check(registry.Entities().size() == 1 && registry.Entities().front().position.x == 38,
 		"a discovered enemy out of sight but still loaded is listed where it stands now");
-	const std::vector<EntityRadar::Entity> nothing;
+	const std::vector<EntityModel::Entity> nothing;
 	auto near = fallen;
 	near.id = 9;
-	const std::vector<EntityRadar::Entity> second{near};
+	const std::vector<EntityModel::Entity> second{near};
 	Registry dying;
 	dying.Observe(1, second, grid, {}, &second);
 	dying.Observe(1, {}, grid, {}, &nothing);
@@ -205,7 +205,7 @@ void EnemiesFollowTheirUnitAndDie() {
 	registry.ForgetEnemies({8});
 	Check(registry.Entities().empty(), "an enemy the game holds dead is forgotten wherever it lay");
 	Registry items;
-	const std::vector<EntityRadar::Entity> potion{Make(8, 38, 38)};
+	const std::vector<EntityModel::Entity> potion{Make(8, 38, 38)};
 	items.Observe(1, potion, grid, {}, &potion);
 	items.ForgetEnemies({8});
 	Check(items.Entities().size() == 1, "a dead monster's id never removes an item that shares it");
@@ -235,87 +235,87 @@ void KindFiltering() {
 	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	const auto landmarks = Survey(world, grid, {
-		Make(1, 22, 22, EntityRadar::Kind::Enemy),
-		Make(2, 24, 24, EntityRadar::Kind::Exit),
-		Make(3, 26, 26, EntityRadar::Kind::Enemy),
+		Make(1, 22, 22, EntityModel::Kind::Enemy),
+		Make(2, 24, 24, EntityModel::Kind::Exit),
+		Make(3, 26, 26, EntityModel::Kind::Enemy),
 	});
-	const auto enemies = OfKind(landmarks, EntityRadar::Kind::Enemy, 5);
+	const auto enemies = OfKind(landmarks, EntityModel::Kind::Enemy, 5);
 	Check(enemies.size() == 2, "only the requested kind comes back");
 	Check(enemies.front().entity.id == 1, "nearest first within the kind");
-	Check(OfKind(landmarks, EntityRadar::Kind::Enemy, 1).size() == 1, "the count caps the list");
-	Check(OfKind(landmarks, EntityRadar::Kind::Npc, 5).empty(), "an absent kind yields nothing");
+	Check(OfKind(landmarks, EntityModel::Kind::Enemy, 1).size() == 1, "the count caps the list");
+	Check(OfKind(landmarks, EntityModel::Kind::Npc, 5).empty(), "an absent kind yields nothing");
 }
 
 void CategoryCycling() {
 	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
-	auto with = [](uint32_t id, double x, double y, EntityRadar::Category category) {
-		EntityRadar::Entity entity = Make(id, x, y);
+	auto with = [](uint32_t id, double x, double y, EntityModel::Category category) {
+		EntityModel::Entity entity = Make(id, x, y);
 		entity.category = category;
 		return entity;
 	};
 	const auto landmarks = Survey(world, grid, {
-		with(1, 22, 22, EntityRadar::Category::Treasure),
-		with(2, 30, 30, EntityRadar::Category::Exit),
-		with(3, 24, 24, EntityRadar::Category::Treasure),
-		with(4, 26, 26, EntityRadar::Category::Shrine),
+		with(1, 22, 22, EntityModel::Category::Treasure),
+		with(2, 30, 30, EntityModel::Category::Exit),
+		with(3, 24, 24, EntityModel::Category::Treasure),
+		with(4, 26, 26, EntityModel::Category::Shrine),
 	});
 
 	const auto present = Categories(landmarks);
 	Check(present.size() == 3, "only categories that have something in them are offered");
-	Check(present.front() == EntityRadar::Category::Exit, "the way out comes first for a stranded player");
+	Check(present.front() == EntityModel::Category::Exit, "the way out comes first for a stranded player");
 
-	const auto treasure = OfCategory(landmarks, EntityRadar::Category::Treasure);
+	const auto treasure = OfCategory(landmarks, EntityModel::Category::Treasure);
 	Check(treasure.size() == 2, "a category returns all of its members");
 	Check(treasure.front().entity.id == 1, "nearest on foot first inside the category");
-	Check(OfCategory(landmarks, EntityRadar::Category::Npc).empty(), "an absent category is empty");
+	Check(OfCategory(landmarks, EntityModel::Category::Npc).empty(), "an absent category is empty");
 
-	const auto next = StepCategory(landmarks, EntityRadar::Category::Exit, 1);
-	Check(next == EntityRadar::Category::Treasure, "stepping forward skips categories with nothing in them");
-	Check(StepCategory(landmarks, EntityRadar::Category::Exit, -1) == EntityRadar::Category::Shrine,
+	const auto next = StepCategory(landmarks, EntityModel::Category::Exit, 1);
+	Check(next == EntityModel::Category::Treasure, "stepping forward skips categories with nothing in them");
+	Check(StepCategory(landmarks, EntityModel::Category::Exit, -1) == EntityModel::Category::Shrine,
 		"stepping back from the first wraps to the last");
-	Check(StepCategory(landmarks, EntityRadar::Category::Shrine, 1) == EntityRadar::Category::Exit,
+	Check(StepCategory(landmarks, EntityModel::Category::Shrine, 1) == EntityModel::Category::Exit,
 		"stepping forward from the last wraps to the first");
-	Check(StepCategory(landmarks, EntityRadar::Category::Npc, 1) == EntityRadar::Category::Exit,
+	Check(StepCategory(landmarks, EntityModel::Category::Npc, 1) == EntityModel::Category::Exit,
 		"stepping from a category that is not present starts at the first");
-	Check(StepCategory({}, EntityRadar::Category::Exit, 1) == EntityRadar::Category::Unknown,
+	Check(StepCategory({}, EntityModel::Category::Exit, 1) == EntityModel::Category::Unknown,
 		"an empty map offers no category at all");
 
 	const auto people = Survey(world, grid, {
-		with(5, 22, 22, EntityRadar::Category::Enemy),
-		with(6, 24, 24, EntityRadar::Category::Player),
-		with(7, 26, 26, EntityRadar::Category::Npc),
+		with(5, 22, 22, EntityModel::Category::Enemy),
+		with(6, 24, 24, EntityModel::Category::Player),
+		with(7, 26, 26, EntityModel::Category::Npc),
 	});
 	const auto order = Categories(people);
-	Check(order.size() == 3 && order[0] == EntityRadar::Category::Npc && order[1] == EntityRadar::Category::Player
-		&& order[2] == EntityRadar::Category::Enemy, "other players are their own category, between NPCs and enemies");
+	Check(order.size() == 3 && order[0] == EntityModel::Category::Npc && order[1] == EntityModel::Category::Player
+		&& order[2] == EntityModel::Category::Enemy, "other players are their own category, between NPCs and enemies");
 
 	const auto rooms = Survey(world, grid, {
-		with(8, 22, 22, EntityRadar::Category::Room),
-		with(9, 24, 24, EntityRadar::Category::UnexploredRoom),
-		with(10, 26, 26, EntityRadar::Category::Exit),
+		with(8, 22, 22, EntityModel::Category::Room),
+		with(9, 24, 24, EntityModel::Category::UnexploredRoom),
+		with(10, 26, 26, EntityModel::Category::Exit),
 	});
 	const auto roomOrder = Categories(rooms);
-	Check(roomOrder.size() == 3 && roomOrder[0] == EntityRadar::Category::Exit
-		&& roomOrder[1] == EntityRadar::Category::UnexploredRoom && roomOrder[2] == EntityRadar::Category::Room,
+	Check(roomOrder.size() == 3 && roomOrder[0] == EntityModel::Category::Exit
+		&& roomOrder[1] == EntityModel::Category::UnexploredRoom && roomOrder[2] == EntityModel::Category::Room,
 		"where is left to explore follows the ways out, before the rooms already walked");
 
 	const auto quest = Survey(world, grid, {
-		with(11, 22, 22, EntityRadar::Category::Interactable),
-		with(12, 24, 24, EntityRadar::Category::Npc),
-		with(13, 26, 26, EntityRadar::Category::Quest),
+		with(11, 22, 22, EntityModel::Category::Interactable),
+		with(12, 24, 24, EntityModel::Category::Npc),
+		with(13, 26, 26, EntityModel::Category::Quest),
 	});
 	const auto questOrder = Categories(quest);
-	Check(questOrder.size() == 3 && questOrder[0] == EntityRadar::Category::Quest
-		&& questOrder[1] == EntityRadar::Category::Npc && questOrder[2] == EntityRadar::Category::Interactable,
+	Check(questOrder.size() == 3 && questOrder[0] == EntityModel::Category::Quest
+		&& questOrder[1] == EntityModel::Category::Npc && questOrder[2] == EntityModel::Category::Interactable,
 		"quest objects are their own category, ahead of the people and objects around them");
 }
 
 void ExplorationDiscoversOnlyNearbyVisibleTargets() {
 	CollisionWorld::World world = OpenWorld();
-	auto nearExit = Make(1, 22, 20, EntityRadar::Kind::Exit);
+	auto nearExit = Make(1, 22, 20, EntityModel::Kind::Exit);
 	nearExit.placeId = 100;
-	auto distantExit = Make(2, 38, 20, EntityRadar::Kind::Exit);
+	auto distantExit = Make(2, 38, 20, EntityModel::Kind::Exit);
 	distantExit.placeId = 200;
 	const auto found = Discoverable(world, {nearExit, distantExit, Make(3, 39, 39)});
 	Check(found.size() == 1 && found.front().id == 1,
@@ -335,13 +335,13 @@ void KnownLandmarkSurvivesLossOfSight() {
 	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Registry registry;
-	const auto fixed = Make(1, 24, 20, EntityRadar::Kind::Object);
-	const std::vector<EntityRadar::Entity> firstPresent{fixed};
+	const auto fixed = Make(1, 24, 20, EntityModel::Kind::Object);
+	const std::vector<EntityModel::Entity> firstPresent{fixed};
 	registry.Observe(1, Discoverable(world, firstPresent), grid, {}, &firstPresent);
 	Check(registry.Entities().size() == 1, "visible landmark enters the catalogue");
 	Block(world, 22, 20);
-	const auto hidden = Make(1, 28, 20, EntityRadar::Kind::Object);
-	const std::vector<EntityRadar::Entity> present{hidden};
+	const auto hidden = Make(1, 28, 20, EntityModel::Kind::Object);
+	const std::vector<EntityModel::Entity> present{hidden};
 	for (int i = 0; i < 5; ++i)
 		registry.Observe(1, Discoverable(world, present), grid, {}, &present);
 	Check(registry.Entities().size() == 1 && registry.Entities().front().position.x == 24,
@@ -366,11 +366,11 @@ void ExplorationSurveyUsesOrientation() {
 void EnemiesOfTheCountedLevelAreKeptOnLeaving() {
 	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
-	const auto enemy = Make(2, 25, 20, EntityRadar::Kind::Enemy);
+	const auto enemy = Make(2, 25, 20, EntityModel::Kind::Enemy);
 	const auto count = [](const Memory& memory) {
-		return std::count_if(memory.Entities().begin(), memory.Entities().end(), [](const auto& e) { return e.kind == EntityRadar::Kind::Enemy; });
+		return std::count_if(memory.Entities().begin(), memory.Entities().end(), [](const auto& e) { return e.kind == EntityModel::Kind::Enemy; });
 	};
-	const std::vector<EntityRadar::Entity> present{enemy};
+	const std::vector<EntityModel::Entity> present{enemy};
 	Memory counted;
 	counted.Observe(1, {enemy}, grid, true, {}, &present, true, 1);
 	counted.Select(2, true, true, 1);
@@ -396,19 +396,19 @@ void GroundItemsFollowTheRememberItemsSwitch() {
 	for (const bool exploration : {true, false}) {
 		const char* mode = exploration ? "exploration" : "full assistance";
 		auto loot = Make(3, 26, 20);
-		loot.category = EntityRadar::Category::Item;
-		auto enemy = Make(2, 25, 20, EntityRadar::Kind::Enemy);
+		loot.category = EntityModel::Category::Item;
+		auto enemy = Make(2, 25, 20, EntityModel::Kind::Enemy);
 		Memory kept;
 		kept.Observe(1, {enemy, loot}, grid, exploration, {}, nullptr, true);
 		kept.Select(2, exploration, true);
 		kept.Select(1, exploration, true);
-		const bool item = std::any_of(kept.Entities().begin(), kept.Entities().end(), [](const auto& e) { return e.kind == EntityRadar::Kind::Item; });
+		const bool item = std::any_of(kept.Entities().begin(), kept.Entities().end(), [](const auto& e) { return e.kind == EntityModel::Kind::Item; });
 		Check(item, std::string("a ground item survives leaving and re-entering the level in ") + mode + " with the switch on");
 		Memory dropped;
 		dropped.Observe(1, {enemy, loot}, grid, exploration, {}, nullptr, false);
 		dropped.Select(2, exploration, false);
 		dropped.Select(1, exploration, false);
-		const bool none = std::none_of(dropped.Entities().begin(), dropped.Entities().end(), [](const auto& e) { return e.kind == EntityRadar::Kind::Item; });
+		const bool none = std::none_of(dropped.Entities().begin(), dropped.Entities().end(), [](const auto& e) { return e.kind == EntityModel::Kind::Item; });
 		Check(none, std::string("a ground item is dropped on leaving the level in ") + mode + " with the switch off");
 	}
 }
@@ -421,7 +421,7 @@ void RememberedItemGoneWhenItsPlaceIsSeenEmpty() {
 	memory.Observe(1, {loot}, grid, true, {}, nullptr, true);
 	memory.Select(2, true, true);
 	memory.Select(1, true, true);
-	const std::vector<EntityRadar::Entity> none;
+	const std::vector<EntityModel::Entity> none;
 	for (int i = 0; i < 3; ++i) memory.Observe(1, {}, grid, true, {}, &none, true);
 	Check(memory.Entities().empty(), "a remembered item whose place is within reach and empty is forgotten");
 }
@@ -437,7 +437,7 @@ void RememberedItemLoadedAgainKeepsItself() {
 	memory.Select(1, true, true);
 	auto again = loot;
 	again.id = 77; // the game gave it a new unit id when the room loaded again
-	const std::vector<EntityRadar::Entity> present{again};
+	const std::vector<EntityModel::Entity> present{again};
 	for (int i = 0; i < 5; ++i) memory.Observe(1, {}, grid, true, {}, &present, true);
 	Check(memory.Entities().size() == 1 && memory.Entities().front().id == 77,
 		"an item loaded again under a new id out of sight stays listed and follows the new id");
@@ -449,10 +449,10 @@ void ReturningToLevelRetainsFixedLandmarks() {
 	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Memory memory;
-	auto waypoint = Make(1, 24, 20, EntityRadar::Kind::Object);
-	waypoint.category = EntityRadar::Category::Waypoint;
-	const auto enemy = Make(2, 25, 20, EntityRadar::Kind::Enemy);
-	const auto loot = Make(3, 26, 20, EntityRadar::Kind::Item);
+	auto waypoint = Make(1, 24, 20, EntityModel::Kind::Object);
+	waypoint.category = EntityModel::Category::Waypoint;
+	const auto enemy = Make(2, 25, 20, EntityModel::Kind::Enemy);
+	const auto loot = Make(3, 26, 20, EntityModel::Kind::Item);
 	memory.Observe(1, {waypoint, enemy, loot}, grid, true, {}, nullptr, false);
 	memory.Observe(2, {}, grid, true, {}, nullptr, false);
 	Check(memory.Entities().empty(), "other level does not show the previous level's entries");
@@ -468,11 +468,11 @@ void FullAssistanceKeepsEveryLevel() {
 	CollisionWorld::World world = OpenWorld();
 	const Navigation::Grid grid = GridFor(world);
 	Memory memory;
-	auto enemy = Make(2, 25, 20, EntityRadar::Kind::Enemy);
-	enemy.category = EntityRadar::Category::Enemy;
+	auto enemy = Make(2, 25, 20, EntityModel::Kind::Enemy);
+	enemy.category = EntityModel::Category::Enemy;
 	auto loot = Make(3, 26, 20);
-	loot.category = EntityRadar::Category::Item;
-	memory.Observe(1, {Make(1, 24, 20, EntityRadar::Kind::Object), enemy, loot}, grid, false);
+	loot.category = EntityModel::Category::Item;
+	memory.Observe(1, {Make(1, 24, 20, EntityModel::Kind::Object), enemy, loot}, grid, false);
 	memory.Select(2, false);
 	Check(memory.Entities().empty(), "another level shows none of this one's");
 	memory.Select(1, false);
@@ -483,9 +483,9 @@ void FullAssistanceKeepsEveryLevel() {
 
 void ChartedRoomsAdmitLandmarksOutOfSight() {
 	CollisionWorld::World world = OpenWorld();
-	const auto near = Make(1, 22, 20, EntityRadar::Kind::Object);
-	const auto charted = Make(2, 38, 38, EntityRadar::Kind::Object);
-	const auto uncharted = Make(3, 39, 2, EntityRadar::Kind::Object);
+	const auto near = Make(1, 22, 20, EntityModel::Kind::Object);
+	const auto charted = Make(2, 38, 38, EntityModel::Kind::Object);
+	const auto uncharted = Make(3, 39, 2, EntityModel::Kind::Object);
 	// One 2x2-tile room (10 subtiles) in the far corner; the rest of the map is not drawn.
 	const std::vector<NativeRooms::Room> rooms{{6, 6, 2, 2, 1}};
 	const auto listed = Charted(world, {near, charted, uncharted}, rooms);
@@ -497,11 +497,11 @@ void ChartedRoomsAdmitLandmarksOutOfSight() {
 void GoneThingsAreNotOffered() {
 	const CollisionWorld::World world = OpenWorld();
 	const auto grid = GridFor(world);
-	auto fixed = Make(4, 22, 20, EntityRadar::Kind::Exit);
+	auto fixed = Make(4, 22, 20, EntityModel::Kind::Exit);
 	fixed.placeId = 44;
-	auto friendly = Make(5, 23, 20, EntityRadar::Kind::Npc);
-	const auto far = Make(6, 38, 38), chest = Make(1, 25, 20, EntityRadar::Kind::Object), item = Make(2, 21, 21);
-	std::vector<EntityRadar::Entity> known{chest, item, fixed, friendly, far};
+	auto friendly = Make(5, 23, 20, EntityModel::Kind::Npc);
+	const auto far = Make(6, 38, 38), chest = Make(1, 25, 20, EntityModel::Kind::Object), item = Make(2, 21, 21);
+	std::vector<EntityModel::Entity> known{chest, item, fixed, friendly, far};
 	DropGone(known, {item}, grid);
 	Check(known.size() == 4 && known[0].id == 2, "a chest that can no longer be used is dropped at the first look");
 	Check(known[1].id == 4 && known[2].id == 5 && known[3].id == 6, "a fixed place, a person and what is out of reach stay");
@@ -513,19 +513,19 @@ void GoneThingsAreNotOffered() {
 }
 
 void ScannerSplitsLandmarksFromLiveEnemies() {
-	auto enemy = Make(1, 20, 20, EntityRadar::Kind::Enemy);
-	enemy.category = EntityRadar::Category::Enemy;
-	auto chest = Make(2, 21, 20, EntityRadar::Kind::Object);
-	chest.category = EntityRadar::Category::Treasure;
-	auto questChest = Make(3, 22, 20, EntityRadar::Kind::Object);
-	questChest.category = EntityRadar::Category::Treasure;
+	auto enemy = Make(1, 20, 20, EntityModel::Kind::Enemy);
+	enemy.category = EntityModel::Category::Enemy;
+	auto chest = Make(2, 21, 20, EntityModel::Kind::Object);
+	chest.category = EntityModel::Category::Treasure;
+	auto questChest = Make(3, 22, 20, EntityModel::Kind::Object);
+	questChest.category = EntityModel::Category::Treasure;
 	questChest.questObject = true;
 	auto loot = Make(4, 23, 20);
-	loot.category = EntityRadar::Category::Item;
-	auto waypoint = Make(5, 24, 20, EntityRadar::Kind::Object);
-	waypoint.category = EntityRadar::Category::Waypoint;
-	auto ally = Make(6, 25, 20, EntityRadar::Kind::Player);
-	ally.category = EntityRadar::Category::Player;
+	loot.category = EntityModel::Category::Item;
+	auto waypoint = Make(5, 24, 20, EntityModel::Kind::Object);
+	waypoint.category = EntityModel::Category::Waypoint;
+	auto ally = Make(6, 25, 20, EntityModel::Kind::Player);
+	ally.category = EntityModel::Category::Player;
 	const auto scene = Split({enemy, chest, questChest, loot, waypoint, ally});
 	Check(scene.enemies.size() == 1 && scene.enemies.front().id == 1, "enemies are kept apart to be read live");
 	Check(scene.players.size() == 1 && scene.players.front().id == 6, "other players are kept apart to be read live, never remembered");
@@ -535,8 +535,8 @@ void ScannerSplitsLandmarksFromLiveEnemies() {
 
 // What a later game on the same map may be told about: only what the layout places.
 void FixedPlacesAreTheLayoutsOwn() {
-	using EntityRadar::Category;
-	using EntityRadar::Kind;
+	using EntityModel::Category;
+	using EntityModel::Kind;
 	const auto place = [](Kind kind, Category category, uint64_t id) {
 		auto entity = Make(1, 10, 10, kind);
 		entity.category = category;
@@ -555,10 +555,10 @@ void FixedPlacesAreTheLayoutsOwn() {
 }
 
 void TownNpcsListedOnceSeen() {
-	auto fara = Make(1, 30, 30, EntityRadar::Kind::Npc);
-	fara.category = EntityRadar::Category::Npc; fara.placeId = 200;
-	auto atma = Make(2, 90, 90, EntityRadar::Kind::Npc);
-	atma.category = EntityRadar::Category::Npc; atma.placeId = 177;
+	auto fara = Make(1, 30, 30, EntityModel::Kind::Npc);
+	fara.category = EntityModel::Category::Npc; fara.placeId = 200;
+	auto atma = Make(2, 90, 90, EntityModel::Kind::Npc);
+	atma.category = EntityModel::Category::Npc; atma.placeId = 177;
 	TownNpcSightings sightings;
 	Check(sightings.Seen(40, {fara, atma}).empty(), "no town NPC is listed before it is seen");
 	sightings.Found(40, {fara});
@@ -574,8 +574,8 @@ void TownNpcsListedOnceSeen() {
 
 void SeenNpcWithoutPresetIsRemembered() {
 	constexpr double Far = 900;
-	auto jerhyn = Make(1156, 40, 40, EntityRadar::Kind::Npc);
-	jerhyn.category = EntityRadar::Category::Npc; jerhyn.placeId = 202; jerhyn.name = "Jerhyn"; jerhyn.unit = 1;
+	auto jerhyn = Make(1156, 40, 40, EntityModel::Kind::Npc);
+	jerhyn.category = EntityModel::Category::Npc; jerhyn.placeId = 202; jerhyn.name = "Jerhyn"; jerhyn.unit = 1;
 	TownNpcSightings sightings;
 	Check(sightings.Listed(40, {}, true).empty(), "an NPC never seen and not listed is not there");
 	sightings.Found(40, {jerhyn});
@@ -584,7 +584,7 @@ void SeenNpcWithoutPresetIsRemembered() {
 	sightings.Found(40, {moved});
 	const auto gone = sightings.Listed(40, {}, true);
 	Check(gone.size() == 1 && gone.front().name == "Jerhyn" && gone.front().position.x == Far
-		&& gone.front().unit == EntityRadar::Entity::NoUnit && gone.front().placeId == 202,
+		&& gone.front().unit == EntityModel::Entity::NoUnit && gone.front().placeId == 202,
 		"a seen NPC out of the loaded rooms stays, at its last place, with no unit to command");
 	Check(sightings.Listed(40, {}, false).size() == 1 && sightings.Listed(1, {}, true).empty(),
 		"it is listed with the switch off too, and only in its own town");
@@ -600,8 +600,8 @@ void SeenNpcWithoutPresetIsRemembered() {
 void GoneNpcIsForgotten() {
 	constexpr uint64_t Nihlathak = 515, Larzuk = 512, Malah = 513;
 	const auto npc = [](uint64_t place, double x, double y) {
-		auto entity = Make(static_cast<uint32_t>(place), x, y, EntityRadar::Kind::Npc);
-		entity.category = EntityRadar::Category::Npc; entity.placeId = place;
+		auto entity = Make(static_cast<uint32_t>(place), x, y, EntityModel::Kind::Npc);
+		entity.category = EntityModel::Category::Npc; entity.placeId = place;
 		return entity;
 	};
 	const auto grid = GridFor(OpenWorld());
@@ -617,9 +617,9 @@ void GoneNpcIsForgotten() {
 	Check(sightings.Listed(109, {}, false).size() == 2, "one still listed is never forgotten");
 }
 
-EntityRadar::Entity TownPortal(uint32_t id, const char* owner, const char* level, double x = 38, double y = 38) {
-	auto portal = Make(id, x, y, EntityRadar::Kind::Object);
-	portal.category = EntityRadar::Category::Portal; portal.owner = owner; portal.name = level;
+EntityModel::Entity TownPortal(uint32_t id, const char* owner, const char* level, double x = 38, double y = 38) {
+	auto portal = Make(id, x, y, EntityModel::Kind::Object);
+	portal.category = EntityModel::Category::Portal; portal.owner = owner; portal.name = level;
 	return portal;
 }
 
@@ -628,7 +628,7 @@ void NewPortalOfTheSameOwnerReplacesTheOld() {
 	Registry registry;
 	registry.Observe(1, {TownPortal(10, "Raine", "Maggot Lair"), TownPortal(11, "Host", "Lost City", 20, 20)}, grid);
 	Check(registry.Entities().size() == 2, "two owners, two portals");
-	const std::vector<EntityRadar::Entity> now{TownPortal(12, "Host", "Tower", 70, 70)};
+	const std::vector<EntityModel::Entity> now{TownPortal(12, "Host", "Tower", 70, 70)};
 	registry.Observe(1, now, grid, {}, &now);
 	int host = 0;
 	for (const auto& entity : registry.Entities()) host += entity.owner == "Host";
@@ -639,9 +639,9 @@ void NewPortalOfTheSameOwnerReplacesTheOld() {
 	bool moved = false;
 	for (const auto& entity : registry.Entities()) moved |= entity.owner == "Host" && entity.id == 12 && entity.position.x == 70;
 	Check(moved, "the old entry takes the new portal's unit and place");
-	Check(EntityRadar::Recreated(TownPortal(11, "Host", "Host's portal", 20, 20), TownPortal(12, "Host", "Host's portal", 70, 70)),
+	Check(EntityModel::Recreated(TownPortal(11, "Host", "Host's portal", 20, 20), TownPortal(12, "Host", "Host's portal", 70, 70)),
 		"what follows the old one is led to the new one (a tester, 2026-10-22)");
-	Check(!EntityRadar::Recreated(TownPortal(13, "", "Catacombs Level 4", 20, 20), TownPortal(14, "", "Catacombs Level 4", 70, 70)),
+	Check(!EntityModel::Recreated(TownPortal(13, "", "Catacombs Level 4", 20, 20), TownPortal(14, "", "Catacombs Level 4", 70, 70)),
 		"portals with no owner, the event and shrine ones, stay apart");
 }
 
@@ -649,12 +649,12 @@ void RosterDropsAPortalItNoLongerNames() {
 	const Navigation::Grid grid = GridFor(OpenWorld());
 	Registry registry;
 	registry.Observe(1, {TownPortal(10, "Host", "Lost City")}, grid);
-	const std::vector<EntityRadar::Entity> none;
+	const std::vector<EntityModel::Entity> none;
 	Check(registry.DropStalePortals({{"Host", 10, 0}}, none).empty(), "the roster's local id names it: kept");
 	Check(registry.DropStalePortals({{"Host", 0, 10}}, none).empty(), "the roster's remote id names it: kept");
 	Check(registry.DropStalePortals({{"Host", 0, 0}}, none).empty(), "no ids at all says nothing: kept");
 	Check(registry.DropStalePortals({{"Other", 5, 6}}, none).empty(), "another member's ids say nothing: kept");
-	const std::vector<EntityRadar::Entity> loaded{TownPortal(10, "Host", "Lost City")};
+	const std::vector<EntityModel::Entity> loaded{TownPortal(10, "Host", "Lost City")};
 	Check(registry.DropStalePortals({{"Host", 20, 21}}, loaded).empty(), "a portal the game has loaded is never dropped");
 	const auto dropped = registry.DropStalePortals({{"Host", 20, 21}}, none);
 	Check(dropped.size() == 1 && dropped.front().id == 10 && dropped.front().local == 20 && dropped.front().remote == 21
@@ -663,10 +663,10 @@ void RosterDropsAPortalItNoLongerNames() {
 }
 
 void TownNpcSwitchListsEveryoneOrTheSeen() {
-	auto fara = Make(1, 30, 30, EntityRadar::Kind::Npc);
-	fara.category = EntityRadar::Category::Npc; fara.placeId = 200;
-	auto standIn = Make(178, 900, 900, EntityRadar::Kind::Npc); // an unloaded NPC at its spawn point
-	standIn.category = EntityRadar::Category::Npc; standIn.placeId = 178;
+	auto fara = Make(1, 30, 30, EntityModel::Kind::Npc);
+	fara.category = EntityModel::Category::Npc; fara.placeId = 200;
+	auto standIn = Make(178, 900, 900, EntityModel::Kind::Npc); // an unloaded NPC at its spawn point
+	standIn.category = EntityModel::Category::Npc; standIn.placeId = 178;
 	TownNpcSightings sightings;
 	sightings.Found(40, {fara});
 	Check(sightings.Listed(40, {fara, standIn}, true).size() == 2, "switch on: every town NPC is listed, unseen stand-ins included");
@@ -699,7 +699,7 @@ void SpreadTakesOneWayAtATime() {
 }
 
 void EmptyKindsHaveTheirOwnPhrase() {
-	using Category = EntityRadar::Category;
+	using Category = EntityModel::Category;
 	const auto& english = Strings::For(Strings::Language::enUS);
 	const auto none = [&](Category category) { return std::string(MapSurvey::NoneOf(category, english)); };
 	Check(none(Category::Enemy) == "No enemies" && none(Category::Item) == "No loot" && none(Category::Interactable) == "No objects"

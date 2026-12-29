@@ -49,7 +49,7 @@ people that already have it.
 
 In a level whose maps place one of these bosses, the scanner lists the boss in the **quest**
 category under the game's own name once the player has perceived it, while the quest is open: its record
-row has none of bits 0, 1, 13 and 15 (`EntityRadar::QuestGoalMetBits`); unreadable flags count as
+row has none of bits 0, 1, 13 and 15 (`EntityModel::QuestGoalMetBits`); unreadable flags count as
 open, and the quest need not have begun. At the spawn it loops the quest cue. Once the boss's unit is
 loaded the entry follows it and goes quiet, since its enemy cue sounds; the entry keeps one identity
 (`QuestBosses::Identity`), so the target stays on it. Seen dying or dead, it is dropped for the rest of the game

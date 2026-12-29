@@ -5,9 +5,9 @@
 #include <string>
 
 using namespace D2RAccess;
-using EntityRadar::Category;
-using EntityRadar::Entity;
-using EntityRadar::Kind;
+using EntityModel::Category;
+using EntityModel::Entity;
+using EntityModel::Kind;
 
 namespace {
 const Strings::Table& English = Strings::For(Strings::Language::enUS);
@@ -23,14 +23,14 @@ Entity Exit(const char* name, Category category = Category::Exit) {
 std::string Name(const Entity& entity, const char* destination = "") { return TargetReadout::Name(entity, destination, English); }
 
 void DirectionThenNumber() {
-	Check(EntityRadar::Yards(), "distances start in yards");
+	Check(EntityModel::Yards(), "distances start in yards");
 	// Up walks toward falling Y, right toward rising X.
 	Check(TargetReadout::Say("Fallen", {6, -6}, 6, English) == "Fallen, up right, 4", "name, direction, bare yards");
 	Check(TargetReadout::Say("Chest", {-18, 0}, 18, English) == "Chest, left, 12", "a single arrow");
 	Check(TargetReadout::Say("Chest", {1, 0}, 1, English) == "Chest, here", "underfoot has no direction");
-	EntityRadar::SetYards(false);
+	EntityModel::SetYards(false);
 	Check(TargetReadout::Say("Chest", {-18, 0}, 18, English) == "Chest, left, 18 units", "a number that is not yards says what it is");
-	EntityRadar::SetYards(true);
+	EntityModel::SetYards(true);
 	SpokenDirection::SetStyle(SpokenDirection::Style::Compass);
 	Check(TargetReadout::Say("Chest", {-18, 0}, 18, English) == std::string("Chest, ") + English.compassPoints[6] + ", 12", "the chosen kind of direction");
 	SpokenDirection::SetStyle(SpokenDirection::Style::Arrows);

@@ -9,10 +9,10 @@
 #include <utility>
 
 namespace D2RAccess::Jump {
-using EntityRadar::Category;
+using EntityModel::Category;
 
 bool Offers(Kind kind, const Entity& entity) {
-	using Thing = EntityRadar::Kind;
+	using Thing = EntityModel::Kind;
 	// The way back to where the player died is listed as a corpse, whatever leads there.
 	const bool corpse = entity.kind == Thing::Corpse || entity.category == Category::Corpse;
 	switch (kind) {
@@ -30,7 +30,7 @@ bool Offers(Kind kind, const Entity& entity) {
 void ListOpened(std::vector<Entity>& things, const std::vector<QuestSeals::Opened>& seals, const Strings::Table& strings) {
 	for (const auto& seal : seals) {
 		Entity entity;
-		entity.kind = EntityRadar::Kind::Object;
+		entity.kind = EntityModel::Kind::Object;
 		entity.category = Category::Interactable;
 		entity.position = seal.position;
 		entity.placeId = NativeLevelExits::Identity(seal.position);
@@ -50,20 +50,20 @@ void OwnDeathFirst(std::vector<MapSurvey::Landmark>& listed) {
 	std::vector<CollisionWorld::Position> own;
 	for (const auto& place : listed) if (place.entity.ownCorpse) own.push_back(place.entity.position);
 	std::erase_if(listed, [&](const auto& place) {
-		return place.entity.placeId == DeathPlace::Identity && place.entity.kind == EntityRadar::Kind::Corpse
+		return place.entity.placeId == DeathPlace::Identity && place.entity.kind == EntityModel::Kind::Corpse
 			&& std::ranges::any_of(own, [&](const CollisionWorld::Position& at) {
 				return std::hypot(at.x - place.entity.position.x, at.y - place.entity.position.y) <= DeathPlace::SameSpot; });
 	});
 	const auto rest = std::stable_partition(listed.begin(), listed.end(), [](const auto& place) { return place.entity.ownCorpse; });
 	// The place has an identity, and the way to it is an exit or a waypoint listed as a corpse. Another player's corpse is neither.
 	std::stable_partition(rest, listed.end(), [](const auto& place) {
-		return place.entity.category == Category::Corpse && (place.entity.placeId || place.entity.kind != EntityRadar::Kind::Corpse); });
+		return place.entity.category == Category::Corpse && (place.entity.placeId || place.entity.kind != EntityModel::Kind::Corpse); });
 }
 
 Pass::Heard Pass::Hear(const std::vector<const Entity*>& things, size_t index) {
 	Heard heard{*things[index], {}};
 	for (const auto* other : things)
-		if (other->id != heard.entity.id && EntityRadar::Recreated(heard.entity, *other)) heard.beside.push_back(other->id);
+		if (other->id != heard.entity.id && EntityModel::Recreated(heard.entity, *other)) heard.beside.push_back(other->id);
 	return heard;
 }
 
@@ -71,9 +71,9 @@ std::optional<size_t> Pass::Find(const Heard& heard, const std::vector<const Ent
 	for (size_t i = 0; i < things.size(); ++i)
 		if (CurrentTarget::Same(heard.entity, *things[i])) return i;
 	// An enemy of the same name is another enemy.
-	if (heard.entity.kind == EntityRadar::Kind::Enemy) return std::nullopt;
+	if (heard.entity.kind == EntityModel::Kind::Enemy) return std::nullopt;
 	for (size_t i = 0; i < things.size(); ++i)
-		if (EntityRadar::Recreated(heard.entity, *things[i])
+		if (EntityModel::Recreated(heard.entity, *things[i])
 			&& std::find(heard.beside.begin(), heard.beside.end(), things[i]->id) == heard.beside.end()) return i;
 	return std::nullopt;
 }
@@ -138,7 +138,7 @@ std::vector<MapSurvey::Landmark> InOrderToExplore(std::vector<MapSurvey::Landmar
 		if (!Offers(Kind::Unexplored, place.entity) || position(leaveOut, id) < leaveOut.size()) continue;
 		const size_t walked = roomsAway ? roomsAway->size() : 0;
 		size_t rank = roomsAway ? position(*roomsAway, id) : 0;
-		if (place.entity.kind != EntityRadar::Kind::Room) rank = walked + 1;
+		if (place.entity.kind != EntityModel::Kind::Room) rank = walked + 1;
 		else if (position(pastPads, id) < pastPads.size()) rank = walked;
 		else if (roomsAway && rank == walked) continue;
 		ranked.emplace_back(rank, std::move(place));

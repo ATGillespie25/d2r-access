@@ -25,7 +25,7 @@
 
 namespace D2RAccess::CastService {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using NativeActions::Hand;
 using NativeActions::Unit;
 using Play::Distance;
@@ -53,7 +53,7 @@ bool NotTaken() {
 // A cast that names nobody is watched for by the character's own motion, and refused by the skill's name.
 void WatchCast(const Lifecycle& state, int skill, uint64_t now) {
 	Entity itself;
-	itself.kind = EntityRadar::Kind::Enemy; // watched as a blow is (ActOutcome::Kind::Strike)
+	itself.kind = EntityModel::Kind::Enemy; // watched as a blow is (ActOutcome::Kind::Strike)
 	itself.name = NativeSkillBar::SkillName(skill);
 	ActWatch::Start(state, itself, now);
 }
@@ -62,7 +62,7 @@ void WatchCast(const Lifecycle& state, int skill, uint64_t now) {
 std::vector<Position> FoesOf(const Scene& scene) {
 	std::vector<Position> foes;
 	for (const auto& entity : scene.entities)
-		if (entity.kind == EntityRadar::Kind::Enemy && (!entity.immobile || entity.enemy.ranged)) foes.push_back(entity.position);
+		if (entity.kind == EntityModel::Kind::Enemy && (!entity.immobile || entity.enemy.ranged)) foes.push_back(entity.position);
 	return foes;
 }
 
@@ -86,7 +86,7 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 		// An area border is aimed at where it is crossed, as a walk heads for it (BorderOf).
 		if (ZoneTransitions::Crosses(target)) (void)BorderCrossing::Place(state.player, state.session, state.level, world, target);
 		// Judged by itself, as a walk that sets out: an earlier walk that went free is not this hop's.
-		if (target.kind != EntityRadar::Kind::Player) KnownGroundService::Limit(state, world, Play::Errand{&target, &target, false, true});
+		if (target.kind != EntityModel::Kind::Player) KnownGroundService::Limit(state, world, Play::Errand{&target, &target, false, true});
 	}
 	using TeleportAim::Outcome;
 	TeleportAim::Result aim;
@@ -155,8 +155,8 @@ bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace, bool f
 	}
 	if (!NativeActions::SkillOn(hand, static_cast<Unit>(target.unit), target.id, inPlace)) return NotTaken();
 	// Telekinesis does to a thing what F would, so the thing shows what came of it. Of the others only the cast is known.
-	const bool does = SkillFacts::NeedsOf(skill) == SkillFacts::Needs::Target && target.kind != EntityRadar::Kind::Player;
-	if (does && target.kind == EntityRadar::Kind::Enemy) KillNotice::Struck(state, target, now);
+	const bool does = SkillFacts::NeedsOf(skill) == SkillFacts::Needs::Target && target.kind != EntityModel::Kind::Player;
+	if (does && target.kind == EntityModel::Kind::Enemy) KillNotice::Struck(state, target, now);
 	if (first && does) ActWatch::Start(state, target, now, true);
 	else if (first) WatchCast(state, skill, now);
 	return true;

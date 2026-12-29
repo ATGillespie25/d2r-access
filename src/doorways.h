@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "rooms.h"
 
 #include <cstdint>
@@ -20,9 +20,9 @@ std::vector<Rooms::Doorway> Select(const std::vector<Rooms::Doorway>& found, int
 	const std::vector<Box>& buildings, const std::vector<CollisionWorld::Position>& doors);
 
 // The doorways in the loaded walls of the world's level; `entities` as NativeEntities reads them.
-std::vector<Rooms::Doorway> Find(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities);
+std::vector<Rooms::Doorway> Find(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities);
 
 // A doorway as a scanner entry: a place with no unit, routed to like a door.
-EntityRadar::Entity Listed(const Rooms::Doorway& doorway);
+EntityModel::Entity Listed(const Rooms::Doorway& doorway);
 
 }

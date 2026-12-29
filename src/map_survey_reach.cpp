@@ -29,7 +29,7 @@ size_t g_detoursLogged = 0;
 }
 
 void LeaveOutCutOff(const D2RL::PluginContext* context, const CollisionWorld::World& world, std::vector<MapSurvey::Landmark>& landmarks) {
-	std::vector<const EntityRadar::Entity*> things;
+	std::vector<const EntityModel::Entity*> things;
 	things.reserve(landmarks.size());
 	for (const auto& landmark : landmarks) things.push_back(&landmark.entity);
 	const auto cut = LevelMemory::CutOff(world, things);
@@ -52,19 +52,19 @@ void LeaveOutCutOff(const D2RL::PluginContext* context, const CollisionWorld::Wo
 	landmarks = std::move(listed);
 }
 
-std::vector<EntityRadar::Entity> LeaveOutShutRooms(const D2RL::PluginContext* context, const CollisionWorld::World& world,
-	std::vector<EntityRadar::Entity>& rooms) {
-	std::vector<EntityRadar::Entity> left;
-	std::vector<const EntityRadar::Entity*> unexplored;
+std::vector<EntityModel::Entity> LeaveOutShutRooms(const D2RL::PluginContext* context, const CollisionWorld::World& world,
+	std::vector<EntityModel::Entity>& rooms) {
+	std::vector<EntityModel::Entity> left;
+	std::vector<const EntityModel::Entity*> unexplored;
 	for (const auto& room : rooms)
-		if (room.category == EntityRadar::Category::UnexploredRoom) unexplored.push_back(&room);
+		if (room.category == EntityModel::Category::UnexploredRoom) unexplored.push_back(&room);
 	if (unexplored.empty()) return left;
 	const auto cut = LevelMemory::CutOff(world, unexplored);
 	std::vector<uint32_t> shut;
 	for (size_t i = 0; i < unexplored.size(); ++i)
 		if (cut[i]) { shut.push_back(unexplored[i]->id); left.push_back(*unexplored[i]); }
-	std::erase_if(rooms, [&](const EntityRadar::Entity& room) {
-		return room.category == EntityRadar::Category::UnexploredRoom && std::find(shut.begin(), shut.end(), room.id) != shut.end(); });
+	std::erase_if(rooms, [&](const EntityModel::Entity& room) {
+		return room.category == EntityModel::Category::UnexploredRoom && std::find(shut.begin(), shut.end(), room.id) != shut.end(); });
 	if (shut == g_shutRooms && world.level == g_shutRoomsLevel) return left;
 	g_shutRooms = shut;
 	g_shutRoomsLevel = world.level;
@@ -76,17 +76,17 @@ std::vector<EntityRadar::Entity> LeaveOutShutRooms(const D2RL::PluginContext* co
 }
 
 void AddDetours(const D2RL::PluginContext* context, const CollisionWorld::World& world, const std::vector<RoomCatalogue::Entry>& entries,
-	std::vector<EntityRadar::Entity>& rooms, const std::vector<EntityRadar::Entity>& left, bool mostlyUnseen) {
+	std::vector<EntityModel::Entity>& rooms, const std::vector<EntityModel::Entity>& left, bool mostlyUnseen) {
 	auto detours = DetourService::Find(world, left, mostlyUnseen);
-	const auto unexplored = [](const EntityRadar::Entity& room) { return room.category == EntityRadar::Category::UnexploredRoom; };
+	const auto unexplored = [](const EntityModel::Entity& room) { return room.category == EntityModel::Category::UnexploredRoom; };
 	if (detours.empty() && mostlyUnseen && std::none_of(rooms.begin(), rooms.end(), unexplored)) {
 		const Strings::Table& strings = Strings::Current();
 		auto all = RoomCatalogue::Entities(entries, strings.surveyRoom, strings.surveyRoomUnexplored);
-		std::erase_if(all, [&](const EntityRadar::Entity& room) { return !unexplored(room); });
-		std::vector<const EntityRadar::Entity*> things;
+		std::erase_if(all, [&](const EntityModel::Entity& room) { return !unexplored(room); });
+		std::vector<const EntityModel::Entity*> things;
 		for (const auto& room : all) things.push_back(&room);
 		const auto cut = LevelMemory::CutOff(world, things);
-		std::vector<EntityRadar::Entity> beyond;
+		std::vector<EntityModel::Entity> beyond;
 		for (size_t i = 0; i < all.size(); ++i) if (cut[i]) beyond.push_back(all[i]);
 		detours = DetourService::Find(world, beyond, true);
 		if (detours.size() > 1) detours.resize(1);
@@ -108,9 +108,9 @@ void PadWays(const CollisionWorld::World& world, std::vector<MapSurvey::Landmark
 		}
 	if (!g_padSteps) return;
 	std::vector<MapSurvey::Landmark*> unexplored;
-	std::vector<const EntityRadar::Entity*> rooms;
+	std::vector<const EntityModel::Entity*> rooms;
 	for (auto& landmark : landmarks)
-		if (landmark.entity.kind == EntityRadar::Kind::Room && landmark.entity.category == EntityRadar::Category::UnexploredRoom) {
+		if (landmark.entity.kind == EntityModel::Kind::Room && landmark.entity.category == EntityModel::Category::UnexploredRoom) {
 			unexplored.push_back(&landmark);
 			rooms.push_back(&landmark.entity);
 		}

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "collision_world.h"
 #include "speech_strings.h"
 
@@ -57,10 +57,10 @@ private:
 };
 
 // Each level's known ways out: exits with their destination level, and waypoints.
-using KnownPlaces = std::map<int, std::vector<EntityRadar::Entity>>;
+using KnownPlaces = std::map<int, std::vector<EntityModel::Entity>>;
 
 struct Step {
-	EntityRadar::Entity landmark; // on the current level: an exit, or its waypoint
+	EntityModel::Entity landmark; // on the current level: an exit, or its waypoint
 	int next = 0;                 // the level it leads to; for a waypoint, the one to pick
 	bool waypoint = false;
 };
@@ -76,6 +76,6 @@ std::optional<Step> NextStep(int current, int target, const KnownPlaces& known, 
 std::string StepName(const Step& step, int target, const std::string& died, const std::string& next, const Strings::Table& strings);
 
 // The death place as a scanner landmark in the corpse category.
-EntityRadar::Entity Landmark(const Record& record, std::string name);
+EntityModel::Entity Landmark(const Record& record, std::string name);
 
 }

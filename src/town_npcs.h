@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "collision_world.h"
 
 #include <cstddef>
@@ -42,5 +42,5 @@ std::vector<uint64_t> MarkersGone(const std::vector<Marker>& markers, const Spaw
 // for each placed row with no live unit. A spawn around the player without its unit
 // has none: the NPC is not there.
 void Merge(const std::vector<Spawn>& spawns, const std::vector<Live>& live, const NameOf& name,
-	std::vector<EntityRadar::Entity>& entities);
+	std::vector<EntityModel::Entity>& entities);
 }

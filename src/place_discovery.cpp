@@ -57,16 +57,16 @@ void NewGame() {
 namespace D2RAccess::TerrainService {
 using namespace PlaceDiscovery;
 
-std::vector<EntityRadar::Entity> KnownPlaces(int level, const std::vector<NativeRooms::Room>& rooms) {
-	std::vector<EntityRadar::Entity> result;
+std::vector<EntityModel::Entity> KnownPlaces(int level, const std::vector<NativeRooms::Room>& rooms) {
+	std::vector<EntityModel::Entity> result;
 	std::vector<ExploredStore::Place> places;
 	ExplorationStore::WithPlaces(level, rooms, [&](const auto& stored, auto&) { places = stored; });
 	for (const auto& place : places) {
-		EntityRadar::Entity entity{place.id, static_cast<EntityRadar::Kind>(place.kind), {place.x, place.y}, place.name,
-			place.identity, false, static_cast<EntityRadar::Category>(place.category), place.destination};
+		EntityModel::Entity entity{place.id, static_cast<EntityModel::Kind>(place.kind), {place.x, place.y}, place.name,
+			place.identity, false, static_cast<EntityModel::Category>(place.category), place.destination};
 		// A quest object found in an earlier game is listed again, as the automap still shows
 		// it (a tester, 2026-10-14); it was kept only to be announced once before.
-		entity.questObject = entity.kind == EntityRadar::Kind::Object && entity.category == EntityRadar::Category::Quest;
+		entity.questObject = entity.kind == EntityModel::Kind::Object && entity.category == EntityModel::Category::Quest;
 		if (!entity.questObject && !MapSurvey::Fixed(entity)) continue; // written by a build that kept something else
 		// The name in the language being played, whichever one it was found in.
 		entity.nameKey = place.nameKey;
@@ -78,12 +78,12 @@ std::vector<EntityRadar::Entity> KnownPlaces(int level, const std::vector<Native
 	return result;
 }
 
-std::map<int, std::vector<EntityRadar::Entity>> MapPlaces(uint32_t seed) {
+std::map<int, std::vector<EntityModel::Entity>> MapPlaces(uint32_t seed) {
 	const auto stored = ExplorationStore::AllPlaces(seed);
-	std::map<int, std::vector<EntityRadar::Entity>> result;
+	std::map<int, std::vector<EntityModel::Entity>> result;
 	for (const auto& [level, places] : stored) for (const auto& place : places) {
-		EntityRadar::Entity entity{place.id, static_cast<EntityRadar::Kind>(place.kind), {place.x, place.y}, place.name,
-			place.identity, false, static_cast<EntityRadar::Category>(place.category), place.destination};
+		EntityModel::Entity entity{place.id, static_cast<EntityModel::Kind>(place.kind), {place.x, place.y}, place.name,
+			place.identity, false, static_cast<EntityModel::Category>(place.category), place.destination};
 		if (!MapSurvey::Fixed(entity)) continue;
 		entity.nameKey = place.nameKey;
 		if (auto name = NativeEntities::KeyText(place.nameKey); !name.empty()) entity.name = std::move(name);
@@ -93,21 +93,21 @@ std::map<int, std::vector<EntityRadar::Entity>> MapPlaces(uint32_t seed) {
 	return result;
 }
 
-void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityRadar::Entity>& found) {
+void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& found) {
 	// Stored by its plain name, said by the scanner's (a tomb with its symbol: a tester, 2026-10-20), a way out
 	// by the area it leads to: "Den of Evil", not the sign's "To The Den of Evil".
 	struct Found { ExploredStore::Place place; bool quest; std::string label; };
-	const auto label = [](const EntityRadar::Entity& entity) {
-		return entity.kind == EntityRadar::Kind::Exit && entity.destinationLevel
+	const auto label = [](const EntityModel::Entity& entity) {
+		return entity.kind == EntityModel::Kind::Exit && entity.destinationLevel
 			? TargetReadout::Name(entity, NativeEntities::LevelName(entity.destinationLevel), Strings::Current()) : entity.name;
 	};
 	const bool town = Generated::FindLevelFlags(level).town;
 	std::vector<Found> fixed;
 	std::vector<std::pair<uint64_t, std::string>> opened; // revealed exits with no place: identity, label
 	for (const auto& entity : found) {
-		const bool quest = EntityRadar::QuestSource(entity);
+		const bool quest = EntityModel::QuestSource(entity);
 		if (!quest && !MapSurvey::Fixed(entity)) {
-			if (entity.kind == EntityRadar::Kind::Exit && entity.category == EntityRadar::Category::Exit && !entity.placeId
+			if (entity.kind == EntityModel::Kind::Exit && entity.category == EntityModel::Category::Exit && !entity.placeId
 				&& entity.unit == static_cast<uint8_t>(NativeActions::Unit::Object))
 				opened.emplace_back(NativeLevelExits::Identity(entity.position), label(entity));
 			continue;
@@ -136,12 +136,12 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 				place.x, place.y, place.category, place.destination, known.size(), place.name.c_str(),
 				wayBack ? " (way back)" : namesake ? " (quest, namesake)" : quest ? " (quest)" : "");
 			if (wayBack || namesake || !g_placeAlerts) continue;
-			if (!PlaceNews::Worth(town, static_cast<EntityRadar::Category>(place.category), quest, onArrival)) {
+			if (!PlaceNews::Worth(town, static_cast<EntityModel::Category>(place.category), quest, onArrival)) {
 				ScreenReader::Withhold(name, "place found", onArrival ? "settling in" : "no change");
 				continue;
 			}
 			const auto& strings = Strings::Current();
-			const bool exit = static_cast<EntityRadar::Category>(place.category) == EntityRadar::Category::Exit;
+			const bool exit = static_cast<EntityModel::Category>(place.category) == EntityModel::Category::Exit;
 			char phrase[200]{};
 			std::snprintf(phrase, sizeof(phrase), quest ? strings.placeFoundQuest : exit ? strings.placeFoundExit : strings.placeFound,
 				name.c_str());
@@ -168,14 +168,14 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 	if (!finds.empty()) ItemAudio::PlayDiscovery();
 }
 
-void ForgetGoneQuestPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityRadar::Entity>& present,
+void ForgetGoneQuestPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& present,
 	const std::function<bool(CollisionWorld::Position)>& covered) {
 	ExplorationStore::WithPlaces(level, rooms, [&](std::vector<ExploredStore::Place>& places, std::vector<uint64_t>& gone) {
 		std::erase_if(places, [&](const ExploredStore::Place& place) {
-			if (static_cast<EntityRadar::Kind>(place.kind) != EntityRadar::Kind::Object
-				|| static_cast<EntityRadar::Category>(place.category) != EntityRadar::Category::Quest || !covered({place.x, place.y})) return false;
-			if (std::any_of(present.begin(), present.end(), [&](const EntityRadar::Entity& entity) {
-					return entity.kind == EntityRadar::Kind::Object && EntityRadar::QuestSource(entity)
+			if (static_cast<EntityModel::Kind>(place.kind) != EntityModel::Kind::Object
+				|| static_cast<EntityModel::Category>(place.category) != EntityModel::Category::Quest || !covered({place.x, place.y})) return false;
+			if (std::any_of(present.begin(), present.end(), [&](const EntityModel::Entity& entity) {
+					return entity.kind == EntityModel::Kind::Object && EntityModel::QuestSource(entity)
 						&& NativeLevelExits::Identity(entity.position) == place.identity; })) return false;
 			gone.push_back(place.identity);
 			AsyncLog::InfoF(g_context, "[terrain] quest place gone level=%d at=%.0f,%.0f name=%s", level, place.x, place.y, place.name.c_str());

@@ -2,7 +2,7 @@
 
 #include "auto_walk.h"
 #include "combat_target.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 
 #include <algorithm>
 #include <array>
@@ -107,7 +107,7 @@ struct Threat {
 		const Position place = window.At(index);
 		if (Distance(place, at) >= here - slack) return false;
 		if (footHere == Unreached || foot[index] == Unreached) return true;
-		return foot[index] < footHere - slack * Straight || EntityRadar::LineOfSight(world, at, place);
+		return foot[index] < footHere - slack * Straight || EntityModel::LineOfSight(world, at, place);
 	}
 };
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "play_lifecycle.h"
 #include "collision_world.h"
 
@@ -18,7 +18,7 @@ void Reset();
 void Note(const Play::Lifecycle& state, const CollisionWorld::World& world, uint64_t now);
 
 struct Back {
-	EntityRadar::Entity target; // always a place to walk to, though nothing was found there
+	EntityModel::Entity target; // always a place to walk to, though nothing was found there
 	const char* how = "";       // which of the ways it is, for the log
 };
 // Where a retreat goes from here; nothing when this level was not looked at yet.

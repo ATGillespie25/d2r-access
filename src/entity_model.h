@@ -14,7 +14,7 @@
 // line-of-sight and spoken-distance helpers used by the level catalogue, NPC
 // proximity, target sight and routes. Pure logic over the collision World
 // the terrain reader copies, so it is unit-tested without the game.
-namespace D2RAccess::EntityRadar {
+namespace D2RAccess::EntityModel {
 // Exit: anything that takes the player to another area (level exits, portals, waypoints).
 // Corpse is a dead player unit, separate from Object even when numeric IDs overlap.
 // Room is not a game unit: a fixed place in the level's rooms, such as a

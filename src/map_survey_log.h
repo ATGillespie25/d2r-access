@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "play_lifecycle.h"
 
 #include <D2RLPlugin/api.h>
@@ -18,5 +18,5 @@ namespace D2RAccess::MapSurveyService {
 void LogAreas(const D2RL::PluginContext* context, const Play::Lifecycle& state);
 // The town NPCs listed from afar and how many of them were seen, whenever either number changes: whether every
 // NPC of the town has a spawn point the reader finds (docs/entity-scan.md).
-void LogTownNpcs(const D2RL::PluginContext* context, const Play::Lifecycle& state, const std::vector<EntityRadar::Entity>& townNpcs, size_t seen);
+void LogTownNpcs(const D2RL::PluginContext* context, const Play::Lifecycle& state, const std::vector<EntityModel::Entity>& townNpcs, size_t seen);
 }

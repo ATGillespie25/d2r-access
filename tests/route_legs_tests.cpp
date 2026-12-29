@@ -1,4 +1,4 @@
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "route_legs.h"
 #include "test_support.h"
 
@@ -254,22 +254,22 @@ void LongLegs() {
 	// Distances in steps of five units, a click each.
 	Walk corner;
 	corner.Go(UpLeft, 20).Go(UpRight, 15);
-	EntityRadar::SetUnitsPerStep(5);
+	EntityModel::SetUnitsPerStep(5);
 	Check(RouteLegs::Speak("Akara", Legs(corner, corner.Corridor()), false, English) == "Route to Akara, 10 steps: up left, 6; then up right, 4",
 		"in steps the whole length and each leg are counted in steps");
-	Check(EntityRadar::DistancePhrase(2, {}, English) == "1 step", "a thing nearer than a step is a step away");
-	Check(EntityRadar::DistancePhrase(1, {}, English) == English.scanAdjacent, "under the player it is still here");
-	EntityRadar::SetYards(true);
-	Check(EntityRadar::DistancePhrase(27, {}, English) == "18 yards", "yards before steps: two thirds of a subtile each");
-	Check(EntityRadar::DistancePhrase(2, {}, English) == "1 yard", "a thing nearer than a yard is a yard away");
-	EntityRadar::SetYards(false);
-	EntityRadar::SetUnitsPerStep(0);
-	Check(EntityRadar::DistancePhrase(50, {}, English) == "50 units", "back in units");
+	Check(EntityModel::DistancePhrase(2, {}, English) == "1 step", "a thing nearer than a step is a step away");
+	Check(EntityModel::DistancePhrase(1, {}, English) == English.scanAdjacent, "under the player it is still here");
+	EntityModel::SetYards(true);
+	Check(EntityModel::DistancePhrase(27, {}, English) == "18 yards", "yards before steps: two thirds of a subtile each");
+	Check(EntityModel::DistancePhrase(2, {}, English) == "1 yard", "a thing nearer than a yard is a yard away");
+	EntityModel::SetYards(false);
+	EntityModel::SetUnitsPerStep(0);
+	Check(EntityModel::DistancePhrase(50, {}, English) == "50 units", "back in units");
 }
 }
 
 int main() {
-	EntityRadar::SetYards(false); // the phrases below are in units and steps
+	EntityModel::SetYards(false); // the phrases below are in units and steps
 	LongLegs();
 	Corners();
 	OpenGround();

@@ -51,7 +51,7 @@ std::vector<Spawn> Spawns(const std::vector<MapPiece>& maps) {
 	return spawns;
 }
 
-bool Open(std::optional<uint16_t> flags) { return !flags || !(*flags & EntityRadar::QuestGoalMetBits); }
+bool Open(std::optional<uint16_t> flags) { return !flags || !(*flags & EntityModel::QuestGoalMetBits); }
 
 uint64_t Identity(size_t boss) { return IdentityBase + boss; }
 
@@ -75,7 +75,7 @@ std::vector<Spawn> Perceived(const std::vector<Spawn>& spawns, const std::vector
 }
 
 void Add(const std::vector<Spawn>& spawns, const std::vector<Live>& live, const QuestFlags& flags,
-	const std::function<bool(size_t boss)>& defeated, const NameOf& name, std::vector<EntityRadar::Entity>& entities) {
+	const std::function<bool(size_t boss)>& defeated, const NameOf& name, std::vector<EntityModel::Entity>& entities) {
 	std::vector<size_t> added;
 	for (const auto& spawn : spawns) {
 		if (spawn.boss >= Bosses.size() || std::find(added.begin(), added.end(), spawn.boss) != added.end()
@@ -84,9 +84,9 @@ void Add(const std::vector<Spawn>& spawns, const std::vector<Live>& live, const 
 		if (bossName.empty()) continue;
 		added.push_back(spawn.boss);
 		const auto unit = std::find_if(live.begin(), live.end(), [&](const Live& loaded) { return loaded.boss == spawn.boss; });
-		EntityRadar::Entity entity{EntryIdTop - static_cast<uint32_t>(spawn.boss), EntityRadar::Kind::Object,
+		EntityModel::Entity entity{EntryIdTop - static_cast<uint32_t>(spawn.boss), EntityModel::Kind::Object,
 			unit == live.end() ? spawn.position : unit->position, std::move(bossName), Identity(spawn.boss),
-			false, EntityRadar::Category::Quest};
+			false, EntityModel::Category::Quest};
 		entity.questObject = unit == live.end();
 		entity.questBoss = true;
 		entities.push_back(std::move(entity));

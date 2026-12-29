@@ -38,22 +38,22 @@ int MeleeRange(const Loadout& loadout, std::optional<uint32_t> playerClass) {
 	return std::max(0, loadout.rangeAdder) + (playerClass == WarlockClass ? WarlockMeleeBonus : 0);
 }
 
-std::optional<Target> Nearest(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
+std::optional<Target> Nearest(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities,
 	const Contact& contact, int extra) {
 	std::optional<Target> nearest;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Enemy) continue;
+		if (entity.kind != EntityModel::Kind::Enemy) continue;
 		const int distance = MonsterDistance(world.player, entity.position);
 		if (!InMeleeRange(distance, contact.meleeRange + extra)) continue;
 		const auto bearing = EntityCues::BearingOf(world.player, entity.position);
 		if (nearest && std::tie(distance, bearing.distance, entity.id)
 			>= std::tie(nearest->distance, nearest->bearing.distance, nearest->id)) continue;
-		if (!EntityRadar::LineOfSight(world, world.player, entity.position)) continue;
+		if (!EntityModel::LineOfSight(world, world.player, entity.position)) continue;
 		nearest = Target{entity.id, bearing, distance};
 	}
 	return nearest;
 }
-std::optional<Target> Tracker::Update(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
+std::optional<Target> Tracker::Update(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities,
 	const Contact& contact) {
 	const auto inside = Nearest(world, entities, contact);
 	if (inside) {

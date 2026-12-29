@@ -154,7 +154,7 @@ discovers for them.
 - `src/map_survey_reach.{h,cpp}`: what is left out as cut off on foot, the ways round
   and the ways through pads. Tested by `tests/map_survey_reach_tests.cpp`.
 - `src/map_survey_log.{h,cpp}`: the areas and town NPCs found, for the log alone.
-- `src/entity_radar.{h,cpp}`: shared entity types, `LineOfSight` and
+- `src/entity_model.{h,cpp}`: shared entity types, `LineOfSight` and
   `DistancePhrase`. The native unit reader is `src/native_entities.cpp`
   (`docs/entity-units-re.md`): it walks the rooms, and its parts say what a unit is,
   `native_entities_monsters`, `_town`, `_bosses`, `_players`, `_objects` and `_exits`. Unnamed placeholder units (`"dummy"`, "una

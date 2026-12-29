@@ -117,13 +117,13 @@ std::vector<CollisionWorld::LevelExit> Find(const CollisionWorld::World& world, 
 
 // A portal stands where it is, though it may lead where the area's border does:
 // Harrogath's town portals open on the Bloody Foothills (a tester, 2026-10-27).
-bool Crosses(const EntityRadar::Entity& entity) {
+bool Crosses(const EntityModel::Entity& entity) {
 	// A detour's crossing is the one on its way, not the nearest (docs/detours.md).
-	return entity.kind == EntityRadar::Kind::Exit && entity.destinationLevel != 0 && entity.category != EntityRadar::Category::Portal
-		&& entity.category != EntityRadar::Category::UnexploredRoom;
+	return entity.kind == EntityModel::Kind::Exit && entity.destinationLevel != 0 && entity.category != EntityModel::Category::Portal
+		&& entity.category != EntityModel::Category::UnexploredRoom;
 }
 
-bool MoveToCrossing(EntityRadar::Entity& entity, const std::vector<CollisionWorld::LevelExit>& crossings) {
+bool MoveToCrossing(EntityModel::Entity& entity, const std::vector<CollisionWorld::LevelExit>& crossings) {
 	if (!Crosses(entity)) return false;
 	const auto found = std::find_if(crossings.begin(), crossings.end(),
 		[&](const auto& crossing) { return crossing.level == entity.destinationLevel; });
@@ -132,9 +132,9 @@ bool MoveToCrossing(EntityRadar::Entity& entity, const std::vector<CollisionWorl
 	return true;
 }
 
-std::vector<EntityRadar::Entity> FoundAtCrossings(const std::vector<EntityRadar::Entity>& entities,
+std::vector<EntityModel::Entity> FoundAtCrossings(const std::vector<EntityModel::Entity>& entities,
 	const std::vector<CollisionWorld::LevelExit>& crossings, const Filter& found) {
-	std::vector<EntityRadar::Entity> result;
+	std::vector<EntityModel::Entity> result;
 	for (const auto& entity : entities) {
 		auto atCrossing = entity;
 		if (!found({entity}).empty() || (MoveToCrossing(atCrossing, crossings) && !found({atCrossing}).empty()))

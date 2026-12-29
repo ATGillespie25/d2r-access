@@ -118,7 +118,7 @@ const std::vector<NativeRooms::Room>& CurrentRooms(int level, uint64_t session) 
 }
 
 bool Collect(const Lifecycle& state, const CollisionWorld::World& world, Scene& scene) {
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	if (!NativeEntities::Read(state.player, state.session, entities, NativeEntities::Reach::Everything())) return false;
 	// The map's own landmarks with no unit: the desert's cliff stairs (a tester, 2026-10-17).
 	const auto mapLandmarks = PlaceService::MapLandmarks();
@@ -127,7 +127,7 @@ bool Collect(const Lifecycle& state, const CollisionWorld::World& world, Scene& 
 	if (g_doorwaysListed.load())
 		for (const auto& doorway : Doorways::Find(world, entities)) entities.push_back(Doorways::Listed(doorway));
 	// A shut secret door is a wall to the eye: felt as a draft, never listed (docs/secret-doors.md).
-	std::erase_if(entities, [](const EntityRadar::Entity& entity) { return entity.secretDoor; });
+	std::erase_if(entities, [](const EntityModel::Entity& entity) { return entity.secretDoor; });
 	scene = MapSurvey::Split(std::move(entities));
 	return true;
 }
@@ -148,17 +148,17 @@ std::vector<NativeRooms::Room> Here(const Lifecycle& state, const CollisionWorld
 // What exploration counts as found: what came into view and anything in an
 // explored room. An area border also counts where it is walked across, not
 // only at the middle of the edge.
-std::vector<EntityRadar::Entity> Discovered(const Lifecycle& state, const CollisionWorld::World& world, const Scene& scene) {
+std::vector<EntityModel::Entity> Discovered(const Lifecycle& state, const CollisionWorld::World& world, const Scene& scene) {
 	const auto explored = Explored(state, world);
 	// A town is small and safe: its ways out and its map's landmarks are listed from anywhere in
 	// it, as its NPCs are (a tester, 2026-10-14: the camp's exit was missing in a fresh multiplayer
 	// game; 2026-10-24: Lut Gholein's palace entrance, whose hall is never charted from outside).
 	const bool town = g_townNpcsEverywhere.load() && Generated::FindLevelFlags(state.level).town;
-	const ZoneTransitions::Filter found = [&](const std::vector<EntityRadar::Entity>& entities) {
+	const ZoneTransitions::Filter found = [&](const std::vector<EntityModel::Entity>& entities) {
 		auto result = MapSurvey::Charted(world, entities, explored);
 		if (town) for (const auto& entity : entities)
-			if ((entity.kind == EntityRadar::Kind::Exit || (entity.mapLandmark && !entity.doorway)) && std::none_of(result.begin(), result.end(),
-					[&](const auto& known) { return EntityRadar::SameTarget(known, entity); })) result.push_back(entity);
+			if ((entity.kind == EntityModel::Kind::Exit || (entity.mapLandmark && !entity.doorway)) && std::none_of(result.begin(), result.end(),
+					[&](const auto& known) { return EntityModel::SameTarget(known, entity); })) result.push_back(entity);
 		return result;
 	};
 	NativeLevelExits::Layout layout;
@@ -174,7 +174,7 @@ std::vector<EntityRadar::Entity> Discovered(const Lifecycle& state, const Collis
 // While the quest log counts monsters left on this level, all loaded enemies too (docs/entity-scan.md#counted-monsters-2026-11-16).
 int CountedLevel() { return g_countedMonsters ? QuestService::CountedLevel() : 0; }
 
-std::vector<EntityRadar::Entity> Enemies(const CollisionWorld::World& world, const Scene& scene, const std::vector<NativeRooms::Room>& here, int level) {
+std::vector<EntityModel::Entity> Enemies(const CollisionWorld::World& world, const Scene& scene, const std::vector<NativeRooms::Room>& here, int level) {
 	const int counted = CountedLevel();
 	static std::atomic<int> logged{0};
 	if (counted && counted == level && logged.exchange(counted) != counted)
@@ -186,7 +186,7 @@ std::vector<EntityRadar::Entity> Enemies(const CollisionWorld::World& world, con
 // The town NPCs found this pass: those on charted ground and, while a town lists all its
 // NPCs, every loaded one wherever it stands, so one no preset places stays listed once it
 // unloads (a tester, 2026-10-25: Jerhyn, loaded on arrival, gone a few steps later).
-std::vector<EntityRadar::Entity> TownNpcsFound(const Lifecycle& state, const CollisionWorld::World& world, const Scene& scene) {
+std::vector<EntityModel::Entity> TownNpcsFound(const Lifecycle& state, const CollisionWorld::World& world, const Scene& scene) {
 	auto found = MapSurvey::Charted(world, scene.townNpcs, Explored(state, world));
 	if (!g_fullAssistance && !g_townNpcsEverywhere) return found;
 	for (const auto& npc : scene.townNpcs)
@@ -196,10 +196,10 @@ std::vector<EntityRadar::Entity> TownNpcsFound(const Lifecycle& state, const Col
 
 // The current target in what this pass read. `decisive`: the player asks about it now.
 void ObserveTarget(const Lifecycle& state, const CollisionWorld::World& world, const Scene& scene,
-	const std::optional<std::vector<EntityRadar::Entity>>& items, bool decisive) {
+	const std::optional<std::vector<EntityModel::Entity>>& items, bool decisive) {
 	TargetService::Held().Enter(state.session, state.level);
 	if (!TargetService::Held().Get()) return;
-	std::vector<EntityRadar::Entity> things;
+	std::vector<EntityModel::Entity> things;
 	for (const auto* list : {&scene.landmarks, &scene.enemies, &scene.players, &scene.corpses, &scene.townNpcs, &scene.questBosses})
 		things.insert(things.end(), list->begin(), list->end());
 	TargetService::Observe({GetTickCount64(), world.player, &things, items, NativeEntities::LastDeadMonsters(), decisive});
@@ -224,20 +224,20 @@ void Observe(const Lifecycle& state, const CollisionWorld::World& world, const N
 	// Items in every loaded room, however far. The audible loot filter quiets loops only: a filtered
 	// item is still listed (a tester, 2026-11-23).
 	const auto itemsRead = TargetService::Items(state.player, state.session, true);
-	const auto items = itemsRead.value_or(std::vector<EntityRadar::Entity>{});
-	std::vector<EntityRadar::Entity> seen = g_fullAssistance ? scene.landmarks : discovered;
+	const auto items = itemsRead.value_or(std::vector<EntityModel::Entity>{});
+	std::vector<EntityModel::Entity> seen = g_fullAssistance ? scene.landmarks : discovered;
 	const auto here = Here(state, world);
 	const auto enemies = Enemies(world, scene, here, state.level);
 	seen.insert(seen.end(), enemies.begin(), enemies.end());
 	const auto found = g_fullAssistance ? items : MapSurvey::Charted(world, items, here);
 	seen.insert(seen.end(), found.begin(), found.end());
-	std::vector<EntityRadar::Entity> present = scene.landmarks;
+	std::vector<EntityModel::Entity> present = scene.landmarks;
 	present.insert(present.end(), scene.enemies.begin(), scene.enemies.end());
 	present.insert(present.end(), items.begin(), items.end());
 	g_registry.Observe(state.level, seen, grid, !g_fullAssistance, {}, &present, g_rememberItems, CountedLevel());
 	g_registry.ForgetEnemies(NativeEntities::TakeDeadMonsters());
 	ObserveTarget(state, world, scene, itemsRead, decisive);
-	if (std::vector<EntityRadar::RosterPortals> roster; g_registry.HasPortals() && NativeEntities::ReadRosterPortals(roster))
+	if (std::vector<EntityModel::RosterPortals> roster; g_registry.HasPortals() && NativeEntities::ReadRosterPortals(roster))
 		for (const auto& drop : g_registry.DropStalePortals(roster, present))
 			AsyncLog::InfoF(g_context, "[scan] portal dropped: owner=%s tracked=%u roster=%u/%u", drop.owner.c_str(), drop.id, drop.local, drop.remote);
 	LevelMemory::NotePads(world, scene.landmarks);
@@ -246,7 +246,7 @@ void Observe(const Lifecycle& state, const CollisionWorld::World& world, const N
 	// What only a friend's exploring showed is theirs: listed while this game lasts, never written down.
 	auto remembered = discovered;
 	const auto friends = KnownGroundService::FriendsOnly(state.level, rooms, world.player);
-	const auto theirs = [&](const EntityRadar::Entity& entity) { return NavigationPolicy::Contains(friends, entity.position); };
+	const auto theirs = [&](const EntityModel::Entity& entity) { return NavigationPolicy::Contains(friends, entity.position); };
 	std::erase_if(remembered, theirs);
 	for (auto& entity : remembered)
 		if (ZoneTransitions::Crosses(entity))
@@ -262,12 +262,12 @@ void Observe(const Lifecycle& state, const CollisionWorld::World& world, const N
 
 // What is on the player's screen and not listed yet, for the jump keys: a thing that can be walked to
 // and used is seen by a sighted player before exploration has charted it.
-void AddOnScreen(const CollisionWorld::World& world, const Scene& scene, const std::vector<EntityRadar::Entity>& items,
-	std::vector<EntityRadar::Entity>& listed) {
-	std::vector<const EntityRadar::Entity*> seen;
+void AddOnScreen(const CollisionWorld::World& world, const Scene& scene, const std::vector<EntityModel::Entity>& items,
+	std::vector<EntityModel::Entity>& listed) {
+	std::vector<const EntityModel::Entity*> seen;
 	for (const auto* list : {&scene.landmarks, &scene.corpses, &scene.townNpcs, &items})
 		for (const auto& thing : *list)
-			if (thing.unit != EntityRadar::Entity::NoUnit && thing.kind != EntityRadar::Kind::Exit && CombatTarget::OnScreen(world.player, thing.position)
+			if (thing.unit != EntityModel::Entity::NoUnit && thing.kind != EntityModel::Kind::Exit && CombatTarget::OnScreen(world.player, thing.position)
 				&& std::none_of(listed.begin(), listed.end(), [&](const auto& known) { return CurrentTarget::Same(known, thing); })) seen.push_back(&thing);
 	if (seen.empty()) return;
 	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, CollisionWorld::Layer::Terrain, false);
@@ -325,11 +325,11 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, bool jump) {
 	else if (jump) return false;
 	g_rooms.Observe(state.level, NativeDrlg::MapSeed(NativeWorld::PlayerRoom(), state.level),
 		CurrentRooms(state.level, state.session), world.player);
-	std::vector<EntityRadar::Entity> catalogued = g_registry.Entities(), items;
+	std::vector<EntityModel::Entity> catalogued = g_registry.Entities(), items;
 	if (jump) {
 		auto present = scene.landmarks;
 		if (auto read = TargetService::Items(state.player, state.session, true)) items = std::move(*read);
-		else std::copy_if(catalogued.begin(), catalogued.end(), std::back_inserter(present), [](const auto& known) { return known.kind == EntityRadar::Kind::Item; });
+		else std::copy_if(catalogued.begin(), catalogued.end(), std::back_inserter(present), [](const auto& known) { return known.kind == EntityModel::Kind::Item; });
 		present.insert(present.end(), items.begin(), items.end());
 		MapSurvey::DropGone(catalogued, present, grid);
 	}
@@ -338,7 +338,7 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, bool jump) {
 	// A live object has no place id: a kept quest object is it when it stands on its spot.
 	for (auto& place : TerrainService::KnownPlaces(state.level, CurrentRooms(state.level, state.session)))
 		if (std::none_of(catalogued.begin(), catalogued.end(), [&](const auto& known) {
-				return EntityRadar::SameTarget(known, place) || (place.questObject && known.kind == place.kind
+				return EntityModel::SameTarget(known, place) || (place.questObject && known.kind == place.kind
 					&& NativeLevelExits::Identity(known.position) == place.placeId); }))
 			catalogued.push_back(std::move(place));
 	// Other players are listed whenever loaded, in sight or not: finding a teammate is the point.

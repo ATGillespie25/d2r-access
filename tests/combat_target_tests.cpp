@@ -8,8 +8,8 @@
 
 using namespace D2RAccess;
 using CombatTarget::Move;
-using EntityRadar::Entity;
-using EntityRadar::Kind;
+using EntityModel::Entity;
+using EntityModel::Kind;
 using CollisionWorld::Layer;
 using CollisionWorld::Position;
 using CollisionWorld::World;
@@ -37,7 +37,7 @@ Entity Monster(uint32_t id, Position position, const char* name = "Fallen") {
 	Entity entity;
 	entity.id = id;
 	entity.kind = Kind::Enemy;
-	entity.category = EntityRadar::Category::Enemy;
+	entity.category = EntityModel::Category::Enemy;
 	entity.position = position;
 	entity.name = name;
 	return entity;
@@ -133,7 +133,7 @@ int main() {
 		Check(ground.cell.x < 60, "the ground lies away from the monster");
 		Check(ground.clearance >= 6 + spacing.gain, "it is farther from the monster than the player stood");
 		Check(std::hypot(ground.cell.x - 66, ground.cell.y - 60) <= 24, "and still within range of it");
-		Check(EntityRadar::LineOfSight(world, ground.cell, pack[0]), "with a clear view of it");
+		Check(EntityModel::LineOfSight(world, ground.cell, pack[0]), "with a clear view of it");
 	}
 	{
 		// Monsters on two sides: the ground lies between them, to the side.
@@ -179,7 +179,7 @@ int main() {
 		const std::vector<Position> pack{{66, 60}};
 		const auto ground = CombatTarget::FallBack(world, grid, pack, pack[0], 24);
 		Check(!ground.found || ground.cell.x > 58, "the far side of a wall is not fallen back to");
-		Check(!ground.found || EntityRadar::LineOfSight(world, ground.cell, pack[0]), "whatever is chosen has a view of the monster");
+		Check(!ground.found || EntityModel::LineOfSight(world, ground.cell, pack[0]), "whatever is chosen has a view of the monster");
 	}
 	{
 		// Only what is on screen is fought: the view is wider than it is tall.

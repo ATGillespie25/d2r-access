@@ -18,7 +18,7 @@
 
 namespace D2RAccess::LevelMemory {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using Play::HalfFootprint;
 using Play::Margin;
 using Play::UseReach;
@@ -233,7 +233,7 @@ bool CutOff(const LevelRoute::Reach& reach, const Lifecycle& state, const Entity
 }
 std::optional<NativeRooms::Bounds> GoalOf(const Lifecycle& state, const Entity& target, const std::optional<LevelRoute::Area>& border) {
 	if (border) return NativeRooms::Bounds{border->minX, border->minY, border->maxX + 1, border->maxY + 1};
-	if (target.kind == EntityRadar::Kind::Room) {
+	if (target.kind == EntityModel::Kind::Room) {
 		// A room is walked into, not up to: any of its ground will do.
 		const auto* graph = Rooms(state);
 		if (!graph) return std::nullopt;
@@ -290,7 +290,7 @@ namespace {
 // A thing got to through the pads, and the pad to use first on the way. False
 // as well when walking alone gets to it: then no pad is wanted.
 bool PadWayFrom(const LevelRoute::Reach& reach, const Lifecycle& state, const Entity& target, LevelRoute::Pad& pad) {
-	if (target.kind == EntityRadar::Kind::Room) {
+	if (target.kind == EntityModel::Kind::Room) {
 		const auto* graph = Rooms(state);
 		if (!graph) return false;
 		const auto room = std::find_if(graph->rooms.begin(), graph->rooms.end(), [&](const auto& known) { return known.id == target.placeId; });
@@ -315,7 +315,7 @@ std::optional<Entity> PadThing(const Lifecycle& state, const std::vector<Entity>
 	return std::nullopt;
 }
 
-std::vector<bool> CutOff(const CollisionWorld::World& world, const std::vector<const EntityRadar::Entity*>& things) {
+std::vector<bool> CutOff(const CollisionWorld::World& world, const std::vector<const EntityModel::Entity*>& things) {
 	std::vector<bool> cut(things.size(), false);
 	Lifecycle state;
 	state.session = world.session;
@@ -335,14 +335,14 @@ std::vector<bool> CutOff(const CollisionWorld::World& world, const std::vector<c
 	return cut;
 }
 
-void NotePads(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities) {
+void NotePads(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities) {
 	Lifecycle state;
 	state.session = world.session;
 	state.level = world.level;
 	NotePads(state, entities);
 }
 
-LevelRoute::Destination PadLeads(const CollisionWorld::World& world, const EntityRadar::Entity& pad) {
+LevelRoute::Destination PadLeads(const CollisionWorld::World& world, const EntityModel::Entity& pad) {
 	Lifecycle state;
 	state.session = world.session;
 	state.level = world.level;
@@ -351,7 +351,7 @@ LevelRoute::Destination PadLeads(const CollisionWorld::World& world, const Entit
 	return graph ? pads->Leads(PadOf(pad), graph->rooms) : LevelRoute::Destination::Unknown;
 }
 
-std::vector<int> PadSteps(const CollisionWorld::World& world, const std::vector<const EntityRadar::Entity*>& rooms) {
+std::vector<int> PadSteps(const CollisionWorld::World& world, const std::vector<const EntityModel::Entity*>& rooms) {
 	std::vector<int> steps(rooms.size(), -1);
 	Lifecycle state;
 	state.session = world.session;
@@ -366,7 +366,7 @@ std::vector<int> PadSteps(const CollisionWorld::World& world, const std::vector<
 	return steps;
 }
 
-void NoteDoors(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities) {
+void NoteDoors(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities) {
 	Lifecycle state;
 	state.session = world.session;
 	state.level = world.level;
@@ -374,12 +374,12 @@ void NoteDoors(const CollisionWorld::World& world, const std::vector<EntityRadar
 	if (!kept) return;
 	size_t noted = 0;
 	for (const auto& entity : entities)
-		if (entity.kind == EntityRadar::Kind::Object && entity.shutDoor != Generated::DoorSound::None
+		if (entity.kind == EntityModel::Kind::Object && entity.shutDoor != Generated::DoorSound::None
 			&& kept->memory.NoteDoor(entity.position, std::max<int>(1, static_cast<int>(entity.doorSpan)))) ++noted;
 	if (noted) AsyncLog::InfoF(g_context, "[route] shut doors noted on level %d: %zu", state.level, noted);
 }
 
-std::vector<std::optional<RoomDetour>> Detours(const CollisionWorld::World& world, const std::vector<const EntityRadar::Entity*>& things, bool guess) {
+std::vector<std::optional<RoomDetour>> Detours(const CollisionWorld::World& world, const std::vector<const EntityModel::Entity*>& things, bool guess) {
 	std::vector<std::optional<RoomDetour>> found(things.size());
 	Lifecycle state;
 	state.session = world.session;

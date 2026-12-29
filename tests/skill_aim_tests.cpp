@@ -10,7 +10,7 @@ using namespace D2RAccess;
 using namespace D2RAccess::SkillAim;
 
 namespace {
-using EntityRadar::Kind;
+using EntityModel::Kind;
 constexpr auto Foe = Kind::Enemy;
 constexpr int Size = 60;
 constexpr int Attack = 0, FireBolt = 36, Teleport = TeleportAim::Skill, FrozenArmor = 40, Blizzard = 59, AmplifyDamage = 66, CorpseExplosion = 74, BloodOath = 378;

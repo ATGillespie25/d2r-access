@@ -18,17 +18,17 @@ bool Covered(const std::vector<NativeRooms::Room>& rooms, const Navigation::Grid
 	return cell != nullptr && cell->body != CollisionWorld::State::Unknown;
 }
 
-bool Memory::Merge(Known& entry, const std::vector<EntityRadar::Entity>& loaded) {
+bool Memory::Merge(Known& entry, const std::vector<EntityModel::Entity>& loaded) {
 	const auto found = std::find_if(loaded.begin(), loaded.end(),
-		[&entry](const EntityRadar::Entity& corpse) { return EntityRadar::SameTarget(corpse, entry.entity); });
+		[&entry](const EntityModel::Entity& corpse) { return EntityModel::SameTarget(corpse, entry.entity); });
 	if (found == loaded.end()) return false;
 	entry.entity = *found;
 	return true;
 }
 
-void Memory::Add(std::vector<Known>& known, const std::vector<EntityRadar::Entity>& loaded) {
+void Memory::Add(std::vector<Known>& known, const std::vector<EntityModel::Entity>& loaded) {
 	for (const auto& corpse : loaded)
-		if (std::none_of(known.begin(), known.end(), [&corpse](const Known& entry) { return EntityRadar::SameTarget(entry.entity, corpse); }))
+		if (std::none_of(known.begin(), known.end(), [&corpse](const Known& entry) { return EntityModel::SameTarget(entry.entity, corpse); }))
 			known.push_back({corpse, 0});
 }
 
@@ -46,10 +46,10 @@ void Memory::Track(const std::vector<Owner>& owners, const char* nameFormat) {
 		if (!m_tracking || !owner.partyMember || owner.life != 0 || !owner.level || !owner.located || owner.name.empty()) continue;
 		for (const uint32_t id : owner.corpses) {
 			if (m_listed.contains(id)) continue;
-			EntityRadar::Entity corpse;
+			EntityModel::Entity corpse;
 			corpse.id = id;
-			corpse.kind = EntityRadar::Kind::Corpse;
-			corpse.category = EntityRadar::Category::Corpse;
+			corpse.kind = EntityModel::Kind::Corpse;
+			corpse.category = EntityModel::Category::Corpse;
 			corpse.position = owner.position;
 			char name[128]{};
 			std::snprintf(name, sizeof name, nameFormat, owner.name.c_str());
@@ -63,8 +63,8 @@ void Memory::Track(const std::vector<Owner>& owners, const char* nameFormat) {
 	m_tracking = true;
 }
 
-std::vector<EntityRadar::Entity> Memory::Entities(int level) const {
-	std::vector<EntityRadar::Entity> result;
+std::vector<EntityModel::Entity> Memory::Entities(int level) const {
+	std::vector<EntityModel::Entity> result;
 	if (const auto found = m_levels.find(level); found != m_levels.end())
 		for (const auto& entry : found->second) result.push_back(entry.entity);
 	return result;

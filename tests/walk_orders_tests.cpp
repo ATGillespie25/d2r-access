@@ -24,7 +24,7 @@ namespace D2RAccess::BodyState {
 const Reading& Now() { static const Reading standing{}; return standing; }
 }
 namespace D2RAccess::NativeEntities {
-bool Read(uint32_t, uint64_t, std::vector<EntityRadar::Entity>&, const Reach&) { return false; }
+bool Read(uint32_t, uint64_t, std::vector<EntityModel::Entity>&, const Reach&) { return false; }
 bool ReadRosterCorpses(uint32_t, std::vector<CorpseMemory::Owner>&) { return false; }
 }
 namespace D2RAccess::NativeWorld {

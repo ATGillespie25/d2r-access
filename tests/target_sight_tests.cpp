@@ -20,9 +20,9 @@ CollisionWorld::World OpenWorld(double x = 30, double y = 30) {
 void BlockRow(CollisionWorld::World& world, int y) {
 	for (int x = 0; x < Size; ++x) world.rooms[0].cells[static_cast<size_t>(y * Size + x)] = Wall;
 }
-EntityRadar::Entity Make(uint32_t id, double x, double y, std::string name,
-	EntityRadar::Kind kind = EntityRadar::Kind::Enemy) {
-	EntityRadar::Entity entity;
+EntityModel::Entity Make(uint32_t id, double x, double y, std::string name,
+	EntityModel::Kind kind = EntityModel::Kind::Enemy) {
+	EntityModel::Entity entity;
 	entity.id = id;
 	entity.kind = kind;
 	entity.position = {x, y};
@@ -34,7 +34,7 @@ EntityRadar::Entity Make(uint32_t id, double x, double y, std::string name,
 void SharedLabels() {
 	const auto world = OpenWorld();
 	auto stone = [](uint32_t id, double x, double y, const char* name) {
-		auto entity = Make(id, x, y, name, EntityRadar::Kind::Object);
+		auto entity = Make(id, x, y, name, EntityModel::Kind::Object);
 		entity.worldName = "Cairn Stone";
 		entity.unit = 2;
 		return entity;
@@ -48,7 +48,7 @@ void SharedLabels() {
 	const auto close = Find(world, {one, stone(2, 30, 33, "Cairn Stone, two")}, "Cairn Stone");
 	Check(close.sight == Sight::Visible && close.name.empty(), "with two stones about as near no symbol is guessed");
 	Check(Spoken("Cairn Stone", close) == "Cairn Stone", "and the label is said as the game has it");
-	Check(Find(world, {Make(3, 31, 30, "Barrel", EntityRadar::Kind::Object)}, "Barrel").name.empty(),
+	Check(Find(world, {Make(3, 31, 30, "Barrel", EntityModel::Kind::Object)}, "Barrel").name.empty(),
 		"a label the scan says no more of is left alone");
 	Check(Spoken("Cairn Stoneware", aimed) == "Cairn Stoneware", "only the whole label is replaced");
 }
@@ -68,9 +68,9 @@ void LabelNaming() {
 void SightAcrossAWall() {
 	auto world = OpenWorld();
 	BlockRow(world, 34);
-	const std::vector<EntityRadar::Entity> behind{Make(1, 30, 38, "Zombie")};
+	const std::vector<EntityModel::Entity> behind{Make(1, 30, 38, "Zombie")};
 	Check(Of(world, behind, "Zombie. Undead") == Sight::Hidden, "the only bearer of the name is behind the wall");
-	const std::vector<EntityRadar::Entity> both{Make(1, 30, 38, "Zombie"), Make(2, 30, 32, "Zombie")};
+	const std::vector<EntityModel::Entity> both{Make(1, 30, 38, "Zombie"), Make(2, 30, 32, "Zombie")};
 	Check(Of(world, both, "Zombie. Undead") == Sight::Visible, "another one of the same name is in sight");
 	Check(Of(world, both, "Fallen. Demon") == Sight::Unknown, "a name no entity carries stays unknown");
 	Check(Of(world, {}, "Zombie. Undead") == Sight::Unknown, "no units read means no evidence");
@@ -83,37 +83,37 @@ void ReachAndKinds() {
 	Settings settings;
 	// The second one stands 46 subtiles away, past the room the snapshot covers;
 	// the ray to it crosses only unknown cells, which never block.
-	const std::vector<EntityRadar::Entity> far{Make(1, 30, 38, "Zombie"), Make(2, 30, -16, "Zombie")};
+	const std::vector<EntityModel::Entity> far{Make(1, 30, 38, "Zombie"), Make(2, 30, -16, "Zombie")};
 	Check(Of(world, far, "Zombie. Undead") == Sight::Hidden, "a bearer beyond reach cannot be the one meant");
 	settings.reach = 80;
 	Check(Of(world, far, "Zombie. Undead", settings) == Sight::Visible, "a longer reach admits the distant one");
-	const std::vector<EntityRadar::Entity> item{Make(1, 30, 38, "Gold", EntityRadar::Kind::Item)};
+	const std::vector<EntityModel::Entity> item{Make(1, 30, 38, "Gold", EntityModel::Kind::Item)};
 	Check(Of(world, item, "Gold") == Sight::Unknown, "ground items keep their own proximity rules");
-	const std::vector<EntityRadar::Entity> exit{Make(1, 30, 38, "Cold Plains", EntityRadar::Kind::Exit)};
+	const std::vector<EntityModel::Entity> exit{Make(1, 30, 38, "Cold Plains", EntityModel::Kind::Exit)};
 	Check(Of(world, exit, "Cold Plains") == Sight::Unknown, "level exits are landmarks walls never hide");
-	const std::vector<EntityRadar::Entity> stairs{Make(1, 30, 38, "Flayer"),
-		Make(2, 31, 38, "To The Flayer Dungeon Level 1", EntityRadar::Kind::Exit)};
+	const std::vector<EntityModel::Entity> stairs{Make(1, 30, 38, "Flayer"),
+		Make(2, 31, 38, "To The Flayer Dungeon Level 1", EntityModel::Kind::Exit)};
 	Check(Of(world, stairs, "To The Flayer Dungeon Level 1") == Sight::Unknown,
 		"a monster sharing a word with the stairs' label does not hide the stairs");
 	Check(Of(world, stairs, "Flayer. Demon") == Sight::Hidden, "the monster's own label is still hidden behind the wall");
 	Settings off;
 	off.enabled = false;
-	const std::vector<EntityRadar::Entity> behind{Make(1, 30, 38, "Zombie")};
+	const std::vector<EntityModel::Entity> behind{Make(1, 30, 38, "Zombie")};
 	Check(Of(world, behind, "Zombie. Undead", off) == Sight::Unknown, "the gate can be turned off");
 }
 
 void ObjectsAndNpcs() {
 	auto world = OpenWorld();
 	BlockRow(world, 34);
-	const std::vector<EntityRadar::Entity> chest{Make(1, 30, 38, "Chest", EntityRadar::Kind::Object)};
+	const std::vector<EntityModel::Entity> chest{Make(1, 30, 38, "Chest", EntityModel::Kind::Object)};
 	Check(Of(world, chest, "Chest") == Sight::Hidden, "a world object behind the wall is hidden too");
-	const std::vector<EntityRadar::Entity> akara{Make(1, 30, 38, "Akara", EntityRadar::Kind::Npc)};
+	const std::vector<EntityModel::Entity> akara{Make(1, 30, 38, "Akara", EntityModel::Kind::Npc)};
 	Check(Of(world, akara, "Akara") == Sight::Hidden, "so is an NPC");
 	// The ray excludes the target's own cell, so something standing in the wall
 	// (a door, a chest set into it) is still its own bearer.
-	const std::vector<EntityRadar::Entity> door{Make(1, 30, 34, "Door", EntityRadar::Kind::Object)};
+	const std::vector<EntityModel::Entity> door{Make(1, 30, 34, "Door", EntityModel::Kind::Object)};
 	Check(Of(world, door, "Door") == Sight::Visible, "a door in the wall is not hidden by itself");
-	auto stone = Make(2, 30, 38, "Piedra de Cairn, gota hacia arriba", EntityRadar::Kind::Object);
+	auto stone = Make(2, 30, 38, "Piedra de Cairn, gota hacia arriba", EntityModel::Kind::Object);
 	stone.worldName = "Piedra de Cairn";
 	Check(Of(world, {stone}, "Piedra de Cairn") == Sight::Hidden,
 		"the original HUD name still identifies a Cairn Stone with a symbol behind a wall");
@@ -124,7 +124,7 @@ void ObjectsAndNpcs() {
 void FootprintSight() {
 	auto world = OpenWorld();
 	world.walkingMask = Wall | CollisionWorld::Collision::Object | CollisionWorld::Collision::Door;
-	auto stone = Make(69, 30, 38, "Piedras de Cairn, gota hacia abajo", EntityRadar::Kind::Object);
+	auto stone = Make(69, 30, 38, "Piedras de Cairn, gota hacia abajo", EntityModel::Kind::Object);
 	stone.worldName = "Piedras de Cairn";
 	stone.footprint = {3, 3};
 	world.rooms[0].cells[37 * Size + 30] = CollisionWorld::Collision::Object;
@@ -146,7 +146,7 @@ void NearestBearer() {
 	auto boss = Make(3, 30, 38, "Rakanishu"); boss.enemy.boss = true;
 	const std::vector entities{Make(1, 30, 36, "Zombi"), Make(2, 30, 33, "Zombi"), boss};
 	const auto zombie = Find(world, entities, "Zombi. Muerto viviente");
-	Check(zombie.sight == Sight::Visible && zombie.kind == EntityRadar::Kind::Enemy && zombie.distance == 3 && !zombie.important,
+	Check(zombie.sight == Sight::Visible && zombie.kind == EntityModel::Kind::Enemy && zombie.distance == 3 && !zombie.important,
 		"the nearest bearer of a pack's name is reported with its distance");
 	Check(Find(world, entities, "Rakanishu").important, "a superunique counts as important");
 	BlockRow(world, 32);

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "navigation_grid.h"
 #include "collision_world.h"
 
@@ -17,7 +17,7 @@ namespace D2RAccess::CombatTarget {
 using CollisionWorld::Position;
 
 struct Candidate {
-	EntityRadar::Entity entity;
+	EntityModel::Entity entity;
 	double distance = 0; // straight line, in subtiles
 	int steps = -1;      // walking steps; -1 when no way to it is known
 	bool sight = false;  // nothing stands between the player and it
@@ -33,7 +33,7 @@ struct Settings {
 // steps, so a monster behind a wall counts as far as the way round to it, and
 // the ones with no known way to them last, by straight line.
 std::vector<Candidate> Rank(const CollisionWorld::World& world, const Navigation::Grid& grid,
-	const std::vector<EntityRadar::Entity>& entities, const Settings& settings = {});
+	const std::vector<EntityModel::Entity>& entities, const Settings& settings = {});
 
 // The part of the world a sighted player sees, the character at its middle.
 // Policy, not read from the game: a 16:9 screen (the user's is 1920x1080)

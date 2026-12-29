@@ -7,8 +7,8 @@
 
 namespace D2RAccess::MapSurvey {
 
-const char* NoneOf(EntityRadar::Category category, const Strings::Table& strings) {
-	using EntityRadar::Category;
+const char* NoneOf(EntityModel::Category category, const Strings::Table& strings) {
+	using EntityModel::Category;
 	enum { Unexplored, Loot, Objects, Exits, Players, Townsfolk }; // the order of jumpNone
 	const auto none = [&](size_t kind) { return strings.jumpNone[kind]; };
 	switch (category) {
@@ -29,26 +29,26 @@ namespace {
 // ways out come first; then what the level is for, then its scenery. Items sit
 // after enemies and scenery: loot is an errand, not a way to go, and the
 // ground-item loops already cover what is underfoot.
-constexpr EntityRadar::Category CategoryOrder[] = {
-	EntityRadar::Category::Exit,
-	EntityRadar::Category::Portal,
-	EntityRadar::Category::Waypoint,
+constexpr EntityModel::Category CategoryOrder[] = {
+	EntityModel::Category::Exit,
+	EntityModel::Category::Portal,
+	EntityModel::Category::Waypoint,
 	// Where there is left to go, before who and what is there: a player with
 	// no map needs the shape of the level before its contents.
-	EntityRadar::Category::UnexploredRoom,
-	EntityRadar::Category::Room,
+	EntityModel::Category::UnexploredRoom,
+	EntityModel::Category::Room,
 	// What the level is for: the quest's objects, ahead of who and what else is there.
-	EntityRadar::Category::Quest,
-	EntityRadar::Category::Npc,
-	EntityRadar::Category::Player,
-	EntityRadar::Category::Corpse,
-	EntityRadar::Category::Stash,
-	EntityRadar::Category::Enemy,
-	EntityRadar::Category::Treasure,
-	EntityRadar::Category::Shrine,
-	EntityRadar::Category::Interactable,
-	EntityRadar::Category::Item,
-	EntityRadar::Category::Unknown,
+	EntityModel::Category::Quest,
+	EntityModel::Category::Npc,
+	EntityModel::Category::Player,
+	EntityModel::Category::Corpse,
+	EntityModel::Category::Stash,
+	EntityModel::Category::Enemy,
+	EntityModel::Category::Treasure,
+	EntityModel::Category::Shrine,
+	EntityModel::Category::Interactable,
+	EntityModel::Category::Item,
+	EntityModel::Category::Unknown,
 };
 
 int Round(double value) { return static_cast<int>(std::lround(value)); }
@@ -87,36 +87,36 @@ int StepsTo(const Navigation::Grid& grid, CollisionWorld::Position position) {
 
 }
 
-void Registry::Observe(int level, const std::vector<EntityRadar::Entity>& visible,
+void Registry::Observe(int level, const std::vector<EntityModel::Entity>& visible,
 	const Navigation::Grid& grid, const Settings& settings,
-	const std::vector<EntityRadar::Entity>* present) {
+	const std::vector<EntityModel::Entity>* present) {
 	if (level != m_level) {
 		Clear();
 		m_level = level;
 	}
 
 	const auto& currentlyPresent = present ? *present : visible;
-	const auto loaded = [&currentlyPresent](const EntityRadar::Entity& known) {
-		return std::any_of(currentlyPresent.begin(), currentlyPresent.end(), [&known](const EntityRadar::Entity& entity) {
-			return EntityRadar::SameTarget(known, entity);
+	const auto loaded = [&currentlyPresent](const EntityModel::Entity& known) {
+		return std::any_of(currentlyPresent.begin(), currentlyPresent.end(), [&known](const EntityModel::Entity& entity) {
+			return EntityModel::SameTarget(known, entity);
 		});
 	};
-	for (const EntityRadar::Entity& entity : visible) {
+	for (const EntityModel::Entity& entity : visible) {
 		auto found = std::find_if(m_tracked.begin(), m_tracked.end(), [&entity](const Tracked& tracked) {
-			return EntityRadar::SameTarget(tracked.entity, entity);
+			return EntityModel::SameTarget(tracked.entity, entity);
 		});
 		// A thing made again under a new id takes its old entry's place, rather
 		// than being listed twice with the old one unreachable. One not loaded
 		// is taken at most once, so two things alike stay two.
 		if (found == m_tracked.end())
 			found = std::find_if(m_tracked.begin(), m_tracked.end(), [&entity, &loaded](const Tracked& tracked) {
-				return EntityRadar::Recreated(tracked.entity, entity) && !loaded(tracked.entity);
+				return EntityModel::Recreated(tracked.entity, entity) && !loaded(tracked.entity);
 			});
 		// A player has one town portal: a new one of the same owner replaces an old one no longer loaded.
 		const bool isNew = found == m_tracked.end();
-		if (isNew && entity.category == EntityRadar::Category::Portal && !entity.owner.empty())
+		if (isNew && entity.category == EntityModel::Category::Portal && !entity.owner.empty())
 			std::erase_if(m_tracked, [&](const Tracked& tracked) {
-				return tracked.entity.category == EntityRadar::Category::Portal && tracked.entity.owner == entity.owner
+				return tracked.entity.category == EntityModel::Category::Portal && tracked.entity.owner == entity.owner
 					&& tracked.entity.id != entity.id && !loaded(tracked.entity);
 			});
 		if (isNew) {
@@ -133,9 +133,9 @@ void Registry::Observe(int level, const std::vector<EntityRadar::Entity>& visibl
 	for (Tracked& tracked : m_tracked) {
 		// A discovered enemy follows its live unit while the game has it loaded, so
 		// it is never listed where it no longer stands; missing within reach, it is gone.
-		if (present && tracked.entity.kind == EntityRadar::Kind::Enemy) {
-			const auto live = std::find_if(present->begin(), present->end(), [&tracked](const EntityRadar::Entity& entity) {
-				return EntityRadar::SameTarget(tracked.entity, entity);
+		if (present && tracked.entity.kind == EntityModel::Kind::Enemy) {
+			const auto live = std::find_if(present->begin(), present->end(), [&tracked](const EntityModel::Entity& entity) {
+				return EntityModel::SameTarget(tracked.entity, entity);
 			});
 			if (live != present->end()) tracked.entity.position = live->position;
 			else if (Observed(grid, tracked.entity.position, settings.forgetWithin)) tracked.misses = settings.missesBeforeForgetting;
@@ -143,10 +143,10 @@ void Registry::Observe(int level, const std::vector<EntityRadar::Entity>& visibl
 		}
 		bool stillPresent = loaded(tracked.entity);
 		// An item loaded again under a new id, out of sight, is still there: it takes the new id.
-		if (!stillPresent && present && tracked.entity.kind == EntityRadar::Kind::Item) {
-			const auto again = std::find_if(present->begin(), present->end(), [&](const EntityRadar::Entity& entity) {
-				return EntityRadar::Recreated(tracked.entity, entity) && std::none_of(m_tracked.begin(), m_tracked.end(), [&](const Tracked& other) {
-					return EntityRadar::SameTarget(other.entity, entity); });
+		if (!stillPresent && present && tracked.entity.kind == EntityModel::Kind::Item) {
+			const auto again = std::find_if(present->begin(), present->end(), [&](const EntityModel::Entity& entity) {
+				return EntityModel::Recreated(tracked.entity, entity) && std::none_of(m_tracked.begin(), m_tracked.end(), [&](const Tracked& other) {
+					return EntityModel::SameTarget(other.entity, entity); });
 			});
 			if (again != present->end()) { tracked.entity.id = again->id; stillPresent = true; }
 		}
@@ -161,33 +161,33 @@ void Registry::Observe(int level, const std::vector<EntityRadar::Entity>& visibl
 	for (const Tracked& tracked : m_tracked) m_entities.push_back(tracked.entity);
 }
 
-void DropGone(std::vector<EntityRadar::Entity>& known, const std::vector<EntityRadar::Entity>& present,
+void DropGone(std::vector<EntityModel::Entity>& known, const std::vector<EntityModel::Entity>& present,
 	const Navigation::Grid& grid, const Settings& settings) {
-	using EntityRadar::Kind;
-	std::erase_if(known, [&](const EntityRadar::Entity& entity) {
+	using EntityModel::Kind;
+	std::erase_if(known, [&](const EntityModel::Entity& entity) {
 		if (entity.placeId || entity.mapLandmark || (entity.kind != Kind::Object && entity.kind != Kind::Item && entity.kind != Kind::Exit)) return false;
 		return Observed(grid, entity.position, settings.forgetWithin) && std::none_of(present.begin(), present.end(), [&](const auto& there) {
-			return EntityRadar::SameTarget(entity, there) || EntityRadar::Recreated(entity, there); });
+			return EntityModel::SameTarget(entity, there) || EntityModel::Recreated(entity, there); });
 	});
 }
 
 void Registry::ForgetEnemies(const std::vector<uint32_t>& dead) {
 	if (dead.empty()) return;
 	std::erase_if(m_tracked, [&dead](const Tracked& tracked) {
-		return tracked.entity.kind == EntityRadar::Kind::Enemy
+		return tracked.entity.kind == EntityModel::Kind::Enemy
 			&& std::find(dead.begin(), dead.end(), tracked.entity.id) != dead.end();
 	});
 	m_entities.clear();
 	for (const Tracked& tracked : m_tracked) m_entities.push_back(tracked.entity);
 }
 
-std::vector<DroppedPortal> Registry::DropStalePortals(const std::vector<EntityRadar::RosterPortals>& roster,
-	const std::vector<EntityRadar::Entity>& present) {
+std::vector<DroppedPortal> Registry::DropStalePortals(const std::vector<EntityModel::RosterPortals>& roster,
+	const std::vector<EntityModel::Entity>& present) {
 	std::vector<DroppedPortal> dropped;
 	for (const Tracked& tracked : m_tracked) {
 		const auto& portal = tracked.entity;
-		if (portal.category != EntityRadar::Category::Portal || portal.owner.empty()) continue;
-		if (std::any_of(present.begin(), present.end(), [&](const auto& entity) { return EntityRadar::SameTarget(portal, entity); })) continue;
+		if (portal.category != EntityModel::Category::Portal || portal.owner.empty()) continue;
+		if (std::any_of(present.begin(), present.end(), [&](const auto& entity) { return EntityModel::SameTarget(portal, entity); })) continue;
 		const auto member = std::find_if(roster.begin(), roster.end(), [&](const auto& entry) { return entry.owner == portal.owner; });
 		// Both ids zero says nothing: the member may have no portal, or the client may not have it.
 		if (member == roster.end() || (!member->local && !member->remote)) continue;
@@ -196,22 +196,22 @@ std::vector<DroppedPortal> Registry::DropStalePortals(const std::vector<EntityRa
 	if (dropped.empty()) return dropped;
 	std::erase_if(m_tracked, [&](const Tracked& tracked) {
 		return std::any_of(dropped.begin(), dropped.end(), [&](const auto& drop) {
-			return tracked.entity.category == EntityRadar::Category::Portal && tracked.entity.id == drop.id; });
+			return tracked.entity.category == EntityModel::Category::Portal && tracked.entity.id == drop.id; });
 	});
 	m_entities.clear();
 	for (const Tracked& tracked : m_tracked) m_entities.push_back(tracked.entity);
 	return dropped;
 }
 
-std::vector<DroppedPortal> Memory::DropStalePortals(const std::vector<EntityRadar::RosterPortals>& roster,
-	const std::vector<EntityRadar::Entity>& present) {
+std::vector<DroppedPortal> Memory::DropStalePortals(const std::vector<EntityModel::RosterPortals>& roster,
+	const std::vector<EntityModel::Entity>& present) {
 	const auto found = m_levels.find(m_level);
 	return found == m_levels.end() ? std::vector<DroppedPortal>{} : found->second.DropStalePortals(roster, present);
 }
 
 bool Memory::HasPortals() const {
 	const auto& entities = Entities();
-	return std::any_of(entities.begin(), entities.end(), [](const auto& entity) { return entity.category == EntityRadar::Category::Portal && !entity.owner.empty(); });
+	return std::any_of(entities.begin(), entities.end(), [](const auto& entity) { return entity.category == EntityModel::Category::Portal && !entity.owner.empty(); });
 }
 
 void Memory::ForgetEnemies(const std::vector<uint32_t>& dead) {
@@ -226,15 +226,15 @@ void Registry::Clear() {
 void Registry::KeepLandmarks(bool keepItems, bool keepEnemies) {
 	std::erase_if(m_tracked, [keepItems, keepEnemies](const Tracked& tracked) {
 		const auto kind = tracked.entity.kind;
-		return kind != EntityRadar::Kind::Object && kind != EntityRadar::Kind::Exit
-			&& !(keepItems && kind == EntityRadar::Kind::Item) && !(keepEnemies && kind == EntityRadar::Kind::Enemy);
+		return kind != EntityModel::Kind::Object && kind != EntityModel::Kind::Exit
+			&& !(keepItems && kind == EntityModel::Kind::Item) && !(keepEnemies && kind == EntityModel::Kind::Enemy);
 	});
 	m_entities.clear();
 	for (const Tracked& tracked : m_tracked) m_entities.push_back(tracked.entity);
 }
 
 void Registry::ForgetItems() {
-	std::erase_if(m_tracked, [](const Tracked& tracked) { return tracked.entity.kind == EntityRadar::Kind::Item; });
+	std::erase_if(m_tracked, [](const Tracked& tracked) { return tracked.entity.kind == EntityModel::Kind::Item; });
 	m_entities.clear();
 	for (const Tracked& tracked : m_tracked) m_entities.push_back(tracked.entity);
 }
@@ -251,15 +251,15 @@ void Memory::Select(int level, bool exploration, bool rememberItems, int keepEne
 	m_level = level;
 }
 
-void Memory::Observe(int level, const std::vector<EntityRadar::Entity>& visible,
+void Memory::Observe(int level, const std::vector<EntityModel::Entity>& visible,
 	const Navigation::Grid& grid, bool exploration, const Settings& settings,
-	const std::vector<EntityRadar::Entity>* present, bool rememberItems, int keepEnemiesOf) {
+	const std::vector<EntityModel::Entity>* present, bool rememberItems, int keepEnemiesOf) {
 	Select(level, exploration, rememberItems, keepEnemiesOf);
 	m_levels[level].Observe(level, visible, grid, settings, present);
 }
 
-const std::vector<EntityRadar::Entity>& Memory::Entities() const {
-	static const std::vector<EntityRadar::Entity> Empty;
+const std::vector<EntityModel::Entity>& Memory::Entities() const {
+	static const std::vector<EntityModel::Entity> Empty;
 	const auto found = m_levels.find(m_level);
 	return found == m_levels.end() ? Empty : found->second.Entities();
 }
@@ -270,10 +270,10 @@ void Memory::Clear() {
 }
 
 std::vector<Landmark> Survey(const CollisionWorld::World& world, const Navigation::Grid& grid,
-	const std::vector<EntityRadar::Entity>& entities, bool fullAssistance) {
+	const std::vector<EntityModel::Entity>& entities, bool fullAssistance) {
 	std::vector<Landmark> result;
 	result.reserve(entities.size());
-	for (const EntityRadar::Entity& entity : entities) {
+	for (const EntityModel::Entity& entity : entities) {
 		Landmark landmark;
 		landmark.entity       = entity;
 		landmark.steps        = fullAssistance ? StepsTo(grid, entity.position) : -1;
@@ -310,36 +310,36 @@ bool KnownLine(const CollisionWorld::World& world, CollisionWorld::Position targ
 	return world.Cell(Round(target.x), Round(target.y), CollisionWorld::Layer::Terrain) != CollisionWorld::State::Unknown;
 }
 
-Scene Split(std::vector<EntityRadar::Entity> entities) {
+Scene Split(std::vector<EntityModel::Entity> entities) {
 	Scene scene;
 	for (auto& entity : entities) {
 		if (entity.questBoss) scene.questBosses.push_back(std::move(entity));
-		else if (entity.category == EntityRadar::Category::Enemy) scene.enemies.push_back(std::move(entity));
-		else if (entity.category == EntityRadar::Category::Player) scene.players.push_back(std::move(entity));
-		else if (entity.category == EntityRadar::Category::Corpse) scene.corpses.push_back(std::move(entity));
-		else if (entity.kind == EntityRadar::Kind::Npc && entity.placeId) scene.townNpcs.push_back(std::move(entity));
-		else if (entity.category != EntityRadar::Category::Item) scene.landmarks.push_back(std::move(entity));
+		else if (entity.category == EntityModel::Category::Enemy) scene.enemies.push_back(std::move(entity));
+		else if (entity.category == EntityModel::Category::Player) scene.players.push_back(std::move(entity));
+		else if (entity.category == EntityModel::Category::Corpse) scene.corpses.push_back(std::move(entity));
+		else if (entity.kind == EntityModel::Kind::Npc && entity.placeId) scene.townNpcs.push_back(std::move(entity));
+		else if (entity.category != EntityModel::Category::Item) scene.landmarks.push_back(std::move(entity));
 	}
 	return scene;
 }
 
-bool InView(const CollisionWorld::World& world, const EntityRadar::Entity& entity, double range) {
+bool InView(const CollisionWorld::World& world, const EntityModel::Entity& entity, double range) {
 	const double distance = StraightLine(world.player, entity.position);
 	return std::isfinite(distance) && distance <= range && KnownLine(world, entity.position, distance)
-		&& EntityRadar::LineOfSight(world, world.player, entity);
+		&& EntityModel::LineOfSight(world, world.player, entity);
 }
 
-std::vector<EntityRadar::Entity> Discoverable(const CollisionWorld::World& world,
-	const std::vector<EntityRadar::Entity>& entities, double range) {
-	std::vector<EntityRadar::Entity> result;
+std::vector<EntityModel::Entity> Discoverable(const CollisionWorld::World& world,
+	const std::vector<EntityModel::Entity>& entities, double range) {
+	std::vector<EntityModel::Entity> result;
 	for (const auto& entity : entities)
 		if (InView(world, entity, range)) result.push_back(entity);
 	return result;
 }
 
-bool Fixed(const EntityRadar::Entity& entity) {
-	using EntityRadar::Category;
-	using EntityRadar::Kind;
+bool Fixed(const EntityModel::Entity& entity) {
+	using EntityModel::Category;
+	using EntityModel::Kind;
 	if (!entity.placeId) return false;
 	return (entity.kind == Kind::Exit && (entity.category == Category::Exit || entity.category == Category::Waypoint
 			|| entity.category == Category::Quest))
@@ -351,25 +351,25 @@ bool Fixed(const EntityRadar::Entity& entity) {
 // from afar to a sighted player as the tower itself.
 constexpr double ExitSightFactor = 2;
 
-std::vector<EntityRadar::Entity> Charted(const CollisionWorld::World& world,
-	const std::vector<EntityRadar::Entity>& entities, const std::vector<NativeRooms::Room>& charted) {
-	std::vector<EntityRadar::Entity> result;
-	const double range = EntityRadar::Settings{}.range;
+std::vector<EntityModel::Entity> Charted(const CollisionWorld::World& world,
+	const std::vector<EntityModel::Entity>& entities, const std::vector<NativeRooms::Room>& charted) {
+	std::vector<EntityModel::Entity> result;
+	const double range = EntityModel::Settings{}.range;
 	for (const auto& entity : entities) {
-		const double straight = entity.kind == EntityRadar::Kind::Exit ? StraightLine(world.player, entity.position) : 0;
+		const double straight = entity.kind == EntityModel::Kind::Exit ? StraightLine(world.player, entity.position) : 0;
 		if (NativeRooms::Containing(charted, entity.position) != NativeRooms::None || InView(world, entity, range)
-			|| (entity.kind == EntityRadar::Kind::Exit && std::isfinite(straight) && straight <= range * ExitSightFactor))
+			|| (entity.kind == EntityModel::Kind::Exit && std::isfinite(straight) && straight <= range * ExitSightFactor))
 			result.push_back(entity);
 	}
 	return result;
 }
 
-void TownNpcSightings::Found(int level, const std::vector<EntityRadar::Entity>& found) {
+void TownNpcSightings::Found(int level, const std::vector<EntityModel::Entity>& found) {
 	for (const auto& npc : found)
 		if (npc.placeId) m_seen[level][npc.placeId] = npc;
 }
 
-void TownNpcSightings::Forget(int level, const std::vector<EntityRadar::Entity>& townNpcs, const std::vector<uint64_t>& gone,
+void TownNpcSightings::Forget(int level, const std::vector<EntityModel::Entity>& townNpcs, const std::vector<uint64_t>& gone,
 	const Navigation::Grid& grid, const Settings& settings) {
 	const auto seen = m_seen.find(level);
 	if (seen == m_seen.end()) return;
@@ -380,8 +380,8 @@ void TownNpcSightings::Forget(int level, const std::vector<EntityRadar::Entity>&
 	});
 }
 
-std::vector<EntityRadar::Entity> TownNpcSightings::Seen(int level, const std::vector<EntityRadar::Entity>& townNpcs) const {
-	std::vector<EntityRadar::Entity> result;
+std::vector<EntityModel::Entity> TownNpcSightings::Seen(int level, const std::vector<EntityModel::Entity>& townNpcs) const {
+	std::vector<EntityModel::Entity> result;
 	const auto seen = m_seen.find(level);
 	if (seen == m_seen.end()) return result;
 	for (const auto& npc : townNpcs)
@@ -390,14 +390,14 @@ std::vector<EntityRadar::Entity> TownNpcSightings::Seen(int level, const std::ve
 		const bool listed = std::any_of(townNpcs.begin(), townNpcs.end(), [&](const auto& other) { return other.placeId == placeId; });
 		if (listed) continue;
 		auto standIn = npc;
-		standIn.unit = EntityRadar::Entity::NoUnit;
+		standIn.unit = EntityModel::Entity::NoUnit;
 		standIn.id = static_cast<uint32_t>(placeId);
 		result.push_back(std::move(standIn));
 	}
 	return result;
 }
 
-std::vector<EntityRadar::Entity> TownNpcSightings::Listed(int level, const std::vector<EntityRadar::Entity>& townNpcs, bool everywhere) const {
+std::vector<EntityModel::Entity> TownNpcSightings::Listed(int level, const std::vector<EntityModel::Entity>& townNpcs, bool everywhere) const {
 	auto result = Seen(level, townNpcs);
 	if (!everywhere) return result;
 	for (const auto& npc : townNpcs)
@@ -405,7 +405,7 @@ std::vector<EntityRadar::Entity> TownNpcSightings::Listed(int level, const std::
 	return result;
 }
 
-std::vector<Landmark> OfCategory(const std::vector<Landmark>& landmarks, EntityRadar::Category category) {
+std::vector<Landmark> OfCategory(const std::vector<Landmark>& landmarks, EntityModel::Category category) {
 	std::vector<Landmark> result;
 	for (const Landmark& landmark : landmarks) {
 		if (landmark.entity.category == category) result.push_back(landmark);
@@ -428,9 +428,9 @@ std::vector<Landmark> SpreadByDirection(const std::vector<Landmark>& landmarks) 
 	return result;
 }
 
-std::vector<EntityRadar::Category> Categories(const std::vector<Landmark>& landmarks) {
-	std::vector<EntityRadar::Category> result;
-	for (EntityRadar::Category category : CategoryOrder) {
+std::vector<EntityModel::Category> Categories(const std::vector<Landmark>& landmarks) {
+	std::vector<EntityModel::Category> result;
+	for (EntityModel::Category category : CategoryOrder) {
 		if (std::any_of(landmarks.begin(), landmarks.end(), [category](const Landmark& landmark) {
 				return landmark.entity.category == category;
 			})) {
@@ -440,9 +440,9 @@ std::vector<EntityRadar::Category> Categories(const std::vector<Landmark>& landm
 	return result;
 }
 
-EntityRadar::Category StepCategory(const std::vector<Landmark>& landmarks, EntityRadar::Category category, int delta) {
-	const std::vector<EntityRadar::Category> present = Categories(landmarks);
-	if (present.empty()) return EntityRadar::Category::Unknown;
+EntityModel::Category StepCategory(const std::vector<Landmark>& landmarks, EntityModel::Category category, int delta) {
+	const std::vector<EntityModel::Category> present = Categories(landmarks);
+	if (present.empty()) return EntityModel::Category::Unknown;
 	const auto found = std::find(present.begin(), present.end(), category);
 	if (found == present.end()) return present.front();
 	const auto size  = static_cast<int>(present.size());
@@ -451,7 +451,7 @@ EntityRadar::Category StepCategory(const std::vector<Landmark>& landmarks, Entit
 	return present[static_cast<size_t>(((index + delta) % size + size) % size)];
 }
 
-std::vector<Landmark> OfKind(const std::vector<Landmark>& landmarks, EntityRadar::Kind kind, size_t count) {
+std::vector<Landmark> OfKind(const std::vector<Landmark>& landmarks, EntityModel::Kind kind, size_t count) {
 	std::vector<Landmark> result;
 	for (const Landmark& landmark : landmarks) {
 		if (result.size() >= count) break;

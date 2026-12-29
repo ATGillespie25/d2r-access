@@ -7,8 +7,8 @@
 
 using namespace D2RAccess;
 using namespace D2RAccess::Jump;
-using EntityRadar::Category;
-using Thing = EntityRadar::Kind;
+using EntityModel::Category;
+using Thing = EntityModel::Kind;
 
 namespace {
 Entity Make(uint32_t id, const char* name, Thing kind = Thing::Enemy, CollisionWorld::Position at = {}) {

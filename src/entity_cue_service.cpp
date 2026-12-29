@@ -108,7 +108,7 @@ std::string ReachText() {
 	const auto& strings = Strings::Current();
 	char reach[160]{};
 	std::snprintf(reach, sizeof reach, *g_style == AttackReach::Style::Melee ? strings.attackReachMelee : strings.attackReachRanged,
-		EntityRadar::DistancePhrase(*g_reach, {}, strings).c_str());
+		EntityModel::DistancePhrase(*g_reach, {}, strings).c_str());
 	std::string result = reach;
 	result += ", "; result += g_reachSettings.mode == AttackReach::Mode::Auto ? strings.attackModeAuto : strings.attackModeFixed;
 	return result;
@@ -230,7 +230,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (now - g_lastPoll < PollMs) return;
 	g_lastPoll = now;
 	CollisionWorld::World world;
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)
 		|| !NativeEntities::Read(state.player, state.session, entities)) {
 		Suspend(context, "world unavailable"); return;
@@ -348,7 +348,7 @@ void SetCorpseRepeatLevel(int level) {
 void PlayNpcAlert() {
 	if (g_npcAlerts.load() && g_enabled && !Tutorial::QuietWorld()) EntityCueAudio::Play(EntityCueAudio::Sound::NpcAlert, {});
 }
-std::vector<EntityCues::Cue> RaisedAlerts(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities) {
+std::vector<EntityCues::Cue> RaisedAlerts(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities) {
 	std::lock_guard lock(g_alertMutex);
 	return g_alerts.Raised(world, entities);
 }

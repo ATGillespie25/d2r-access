@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "play_lifecycle.h"
 #include "collision_world.h"
 
@@ -13,7 +13,7 @@
 namespace D2RAccess::PadWatch {
 void Register(const D2RL::PluginContext* context);
 // `pad` is about to be used by a character at `player`. Replaces the one watched before.
-void Start(const Play::Lifecycle& state, const EntityRadar::Entity& pad, CollisionWorld::Position player, uint64_t now);
+void Start(const Play::Lifecycle& state, const EntityModel::Entity& pad, CollisionWorld::Position player, uint64_t now);
 void Tick(const Play::Lifecycle& state, uint64_t now); // every update in play
 void Cancel() noexcept;
 }

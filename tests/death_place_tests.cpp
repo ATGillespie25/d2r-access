@@ -3,9 +3,9 @@
 
 using namespace D2RAccess;
 using namespace D2RAccess::DeathPlace;
-using EntityRadar::Category;
-using EntityRadar::Entity;
-using EntityRadar::Kind;
+using EntityModel::Category;
+using EntityModel::Entity;
+using EntityModel::Kind;
 
 namespace {
 

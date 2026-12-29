@@ -2,7 +2,7 @@
 
 #include "back_away.h"
 #include "body_state.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "collision_world.h"
 #include "steer_keys.h"
 
@@ -13,7 +13,7 @@
 // and what is owed. It decides, and reads and orders nothing: steer_service.h brings it plain facts and
 // carries out what it answers, so the sequences are unit-tested (tests/steer_hold_tests.cpp). docs/back-away.md
 namespace D2RAccess::SteerHold {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using CollisionWorld::Position;
 using SteerKeys::Key;
 using Keys = SteerKeys::Held::Keys;

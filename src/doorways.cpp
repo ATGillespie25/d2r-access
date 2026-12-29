@@ -37,22 +37,22 @@ std::vector<Rooms::Doorway> Select(const std::vector<Rooms::Doorway>& found, int
 	return result;
 }
 
-std::vector<Rooms::Doorway> Find(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities) {
+std::vector<Rooms::Doorway> Find(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities) {
 	const int32_t levelType = Generated::FindLevelFlags(world.level).levelType;
 	const auto buildings = Everywhere(levelType) ? std::vector<Box>{} : PlaceService::Buildings();
 	if (!Everywhere(levelType) && buildings.empty()) return {};
 	std::vector<CollisionWorld::Position> doors;
 	for (const auto& entity : entities)
-		if (entity.kind == EntityRadar::Kind::Object
+		if (entity.kind == EntityModel::Kind::Object
 			&& (entity.shutDoor != Generated::DoorSound::None || entity.openedDoor != Generated::DoorSound::None))
 			doors.push_back(entity.position);
 	return Select(Rooms::Doorways(world), levelType, buildings, doors);
 }
 
-EntityRadar::Entity Listed(const Rooms::Doorway& doorway) {
-	EntityRadar::Entity entity;
-	entity.kind = EntityRadar::Kind::Object;
-	entity.category = EntityRadar::Category::Interactable;
+EntityModel::Entity Listed(const Rooms::Doorway& doorway) {
+	EntityModel::Entity entity;
+	entity.kind = EntityModel::Kind::Object;
+	entity.category = EntityModel::Category::Interactable;
 	entity.position = doorway.centre;
 	entity.placeId = NativeLevelExits::Identity(entity.position);
 	entity.name = Strings::Current().doorway;

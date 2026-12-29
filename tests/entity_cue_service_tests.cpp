@@ -1,6 +1,6 @@
 #include "entity_cue_service.h"
 #include "entity_cue_audio.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "game_session.h"
 #include "native_attack.h"
 #include "native_entities.h"
@@ -21,7 +21,7 @@ namespace {
 std::vector<D2RL::Lifecycle::GameplayEventListener> listeners;
 D2RL::ConsoleCommandCallback console = nullptr;
 std::vector<std::string> speech;
-std::vector<EntityRadar::Entity> entities{{.id = 7, .kind = EntityRadar::Kind::Npc, .position = {1, -1}, .name = "Kashya"}};
+std::vector<EntityModel::Entity> entities{{.id = 7, .kind = EntityModel::Kind::Npc, .position = {1, -1}, .name = "Kashya"}};
 bool playing = true, worldReadable = true, entitiesReadable = true, nativeReady = true;
 bool audioStartSucceeds = true, audioReady = true;
 int worldReads = 0, entityReads = 0, starts = 0, stops = 0, silences = 0;
@@ -92,14 +92,14 @@ namespace D2RAccess::NativeEntities {
 bool Initialize(const D2RL::PluginContext*) { return nativeReady; }
 UsableCorpses LastUsableCorpses() { return {}; }
 std::optional<uint32_t> LastPlayerClass() { return std::nullopt; }
-bool Read(uint32_t player, uint64_t generation, std::vector<EntityRadar::Entity>& output, const Reach& reach) {
+bool Read(uint32_t player, uint64_t generation, std::vector<EntityModel::Entity>& output, const Reach& reach) {
 	++entityReads;
 	Check(player == 42 && generation == session && !reach.distantExits && !reach.levelBearings,
 		"entity cues read live nearby units for the current player");
 	output = entities; return entitiesReadable;
 }
 }
-namespace D2RAccess::EntityRadar {
+namespace D2RAccess::EntityModel {
 bool LineOfSight(const CollisionWorld::World&, CollisionWorld::Position, CollisionWorld::Position) { return true; }
 std::string DistancePhrase(double distance, const Settings&, const Strings::Table&) { return std::to_string(static_cast<int>(distance)) + " steps"; }
 }
@@ -216,7 +216,7 @@ int main() {
 	const int loadouts = loadoutReads;
 	EntityCueService::Tick(&context);
 	Check(loadoutReads == loadouts, "the loadout is not reread on every tick");
-	entities = {{.id = 9, .kind = EntityRadar::Kind::Enemy, .position = {1, 1}, .name = "Zombi"}};
+	entities = {{.id = 9, .kind = EntityModel::Kind::Enemy, .position = {1, 1}, .name = "Zombi"}};
 	Poll();
 	Check(plays.back().sound == EntityCueAudio::Sound::Reach && plays.back().place.right == 0,
 		"an enemy coming within reach pings once, toward it");
@@ -256,7 +256,7 @@ int main() {
 	Check(plays.size() == locked, "with the beep off a new lock is silent");
 	Command("crosshair-on"); hovered.reset();
 	Command("attack-auto"); Command("reach-on"); Command("ordinary-on");
-	entities = {{.id = 7, .kind = EntityRadar::Kind::Npc, .position = {1, -1}, .name = "Kashya"}};
+	entities = {{.id = 7, .kind = EntityModel::Kind::Npc, .position = {1, -1}, .name = "Kashya"}};
 	Poll();
 	Check(plays.back().sound == EntityCueAudio::Sound::Npc, "restored settings return to the town NPC cue");
 

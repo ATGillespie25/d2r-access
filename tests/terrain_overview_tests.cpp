@@ -16,7 +16,7 @@ using TerrainOverview::Summary;
 namespace {
 const Strings::Table& English = Strings::For(Strings::Language::enUS);
 const Strings::Table& Spanish = Strings::For(Strings::Language::esES);
-const EntityRadar::Settings Scan{};
+const EntityModel::Settings Scan{};
 constexpr int Tile = LevelExitLayout::SubtilesPerTile;
 constexpr int RoomTiles = 4, Origin = 100, Rooms = 3;
 
@@ -205,7 +205,7 @@ void Tiles() {
 }
 
 int main() {
-	EntityRadar::SetYards(false); // the phrases below are in units and steps
+	EntityModel::SetYards(false); // the phrases below are in units and steps
 	Tiles();
 	Extent();
 	Places();

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "generated/quest_bosses.h"
 #include "collision_world.h"
 
@@ -22,7 +22,7 @@ inline constexpr int SistersBurialRow = 2, RadamentRow = 9, SummonerRow = 13, Iz
 struct Boss { const Generated::QuestBossRows* rows; int questRow; };
 inline constexpr std::array<Boss, 7> Bosses{{
 	{&Generated::QuestBossBloodRaven, SistersBurialRow},
-	{&Generated::QuestBossTheCountess, EntityRadar::TowerQuestRow},
+	{&Generated::QuestBossTheCountess, EntityModel::TowerQuestRow},
 	{&Generated::QuestBossRadament, RadamentRow},
 	{&Generated::QuestBossSummoner, SummonerRow},
 	{&Generated::QuestBossIzual, IzualRow},
@@ -70,5 +70,5 @@ using NameOf = std::function<std::string(size_t boss)>;
 // Appends one Quest entry for each boss the maps place whose quest is open and that is not
 // defeated: at its loaded unit, silent (its enemy cue sounds), else at its spawn with the quest loop.
 void Add(const std::vector<Spawn>& spawns, const std::vector<Live>& live, const QuestFlags& flags,
-	const std::function<bool(size_t boss)>& defeated, const NameOf& name, std::vector<EntityRadar::Entity>& entities);
+	const std::function<bool(size_t boss)>& defeated, const NameOf& name, std::vector<EntityModel::Entity>& entities);
 }

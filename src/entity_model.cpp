@@ -1,11 +1,11 @@
-#include "entity_radar.h"
+#include "entity_model.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
 
-namespace D2RAccess::EntityRadar {
+namespace D2RAccess::EntityModel {
 namespace {
 int Cell(double coordinate) { return static_cast<int>(std::lround(coordinate)); }
 std::atomic<int> g_unitsPerStep{0};

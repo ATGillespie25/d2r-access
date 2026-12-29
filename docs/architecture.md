@@ -259,7 +259,7 @@ explicit opt-ins, not an ambient full-map reveal.
 
 `NativeEntities` names loaded NPCs, enemies, objects, players, corpses and exits
 from unit state and active game tables. `NativeGroundItems` supplies item copies.
-`EntityRadar::Entity` is the common value type used by scans, the catalogue,
+`EntityModel::Entity` is the common value type used by scans, the catalogue,
 keyboard walking and cues. `kind` describes the native/logical entity;
 `category` describes its navigation role. `placeId` identifies a fixed position
 across unit recreation; `id` and `unit` identify a currently loaded game target.

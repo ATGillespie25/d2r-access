@@ -82,25 +82,25 @@ int main() {
 	Check(found.size() == 1 && found[0].position.x == 9 && found[0].position.y == 20,
 		"a wider radius finds the same crossing from afar");
 
-	EntityRadar::Entity border{2, EntityRadar::Kind::Exit, {10, 50}, "Blood Moor", 99, false, EntityRadar::Category::Exit, 2};
+	EntityModel::Entity border{2, EntityModel::Kind::Exit, {10, 50}, "Blood Moor", 99, false, EntityModel::Category::Exit, 2};
 	Check(ZoneTransitions::MoveToCrossing(border, found) && border.position.x == 9 && border.position.y == 20 && border.placeId == 99,
 		"an area border is placed at its walkable crossing and keeps its identity");
-	EntityRadar::Entity stairs{3, EntityRadar::Kind::Exit, {10, 50}, "Cave", 98, false, EntityRadar::Category::Exit, 9};
+	EntityModel::Entity stairs{3, EntityModel::Kind::Exit, {10, 50}, "Cave", 98, false, EntityModel::Category::Exit, 9};
 	Check(!ZoneTransitions::MoveToCrossing(stairs, found) && stairs.position.y == 50, "an exit to a level with no crossing stays put");
-	EntityRadar::Entity portal{5, EntityRadar::Kind::Exit, {10, 50}, "Blood Moor", 97, false, EntityRadar::Category::Portal, 2};
+	EntityModel::Entity portal{5, EntityModel::Kind::Exit, {10, 50}, "Blood Moor", 97, false, EntityModel::Category::Portal, 2};
 	Check(!ZoneTransitions::MoveToCrossing(portal, found) && portal.position.y == 50,
 		"a portal to the level across the border stays where it stands");
-	EntityRadar::Entity chest{4, EntityRadar::Kind::Object, {10, 50}, "Chest"};
+	EntityModel::Entity chest{4, EntityModel::Kind::Object, {10, 50}, "Chest"};
 	Check(!ZoneTransitions::MoveToCrossing(chest, found) && chest.position.y == 50, "anything but an exit stays put");
 
 	// Tamoe Highland, 2026-09-28: the Monastery Gate was walked into before its edge's middle was ever seen.
-	const ZoneTransitions::Filter nearPlayer = [](const std::vector<EntityRadar::Entity>& entities) {
-		std::vector<EntityRadar::Entity> kept;
+	const ZoneTransitions::Filter nearPlayer = [](const std::vector<EntityModel::Entity>& entities) {
+		std::vector<EntityModel::Entity> kept;
 		for (const auto& entity : entities) if (entity.position.y <= 25) kept.push_back(entity);
 		return kept;
 	};
-	const EntityRadar::Entity unseenBorder{2, EntityRadar::Kind::Exit, {10, 50}, "Blood Moor", 99, false, EntityRadar::Category::Exit, 2};
-	const EntityRadar::Entity nearChest{5, EntityRadar::Kind::Object, {5, 10}, "Chest"};
+	const EntityModel::Entity unseenBorder{2, EntityModel::Kind::Exit, {10, 50}, "Blood Moor", 99, false, EntityModel::Category::Exit, 2};
+	const EntityModel::Entity nearChest{5, EntityModel::Kind::Object, {5, 10}, "Chest"};
 	const auto kept = ZoneTransitions::FoundAtCrossings({unseenBorder, stairs, nearChest}, found, nearPlayer);
 	Check(kept.size() == 2 && kept[0].placeId == 99 && kept[0].position.y == 50 && kept[1].id == 5,
 		"a border is found where it is walked across and keeps the point that names it");

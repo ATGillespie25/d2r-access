@@ -1,11 +1,11 @@
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "speech_strings.h"
 #include "test_support.h"
 
 #include <string>
 
 using namespace D2RAccess;
-using namespace EntityRadar;
+using namespace EntityModel;
 namespace {
 constexpr uint16_t Wall = 0x1; // BLOCK_WALK, the walking mask used by the sonar tests
 constexpr int Size = 40;
@@ -119,12 +119,12 @@ void CorpseIdentity() {
 }
 
 void TowerQuest() {
-	Check(EntityRadar::QuestWay(6, 20) && EntityRadar::QuestWay(20, 21) && !EntityRadar::QuestWay(21, 20),
+	Check(EntityModel::QuestWay(6, 20) && EntityModel::QuestWay(20, 21) && !EntityModel::QuestWay(21, 20),
 		"the Black Marsh's door and every step down the tower are quest ways, the way back up is not");
-	Check(!EntityRadar::QuestRunning(0), "before the Moldy Tome the tower is no quest");
-	Check(EntityRadar::QuestRunning(0x0004) && EntityRadar::QuestRunning(0x0048), "from the tome to the Countess it is");
-	Check(!EntityRadar::QuestRunning(0x2001) && !EntityRadar::QuestRunning(0x8010), "completed, or done, it is no more");
-	Check(!EntityRadar::QuestRunning(0x1000), "a flag of its own outside the steps is not a start");
+	Check(!EntityModel::QuestRunning(0), "before the Moldy Tome the tower is no quest");
+	Check(EntityModel::QuestRunning(0x0004) && EntityModel::QuestRunning(0x0048), "from the tome to the Countess it is");
+	Check(!EntityModel::QuestRunning(0x2001) && !EntityModel::QuestRunning(0x8010), "completed, or done, it is no more");
+	Check(!EntityModel::QuestRunning(0x1000), "a flag of its own outside the steps is not a start");
 }
 
 void QuestSources() {
@@ -171,7 +171,7 @@ void Wording() {
 }
 
 int main() {
-	EntityRadar::SetYards(false); // the phrases below are in units and steps
+	EntityModel::SetYards(false); // the phrases below are in units and steps
 	Visibility();
 	ObjectFootprints();
 	LevelExitIdentity();

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 
 #include <optional>
 
@@ -21,9 +21,9 @@ inline std::optional<size_t> Index(uint32_t destination) {
 // Both loaded warp units and remembered/preset entrances use this name.
 // Portals and waypoints have no carving of their own. Keep the underlying
 // localized HUD name and its string key for sight matching and disk memory.
-inline void Mark(EntityRadar::Entity& entity, const Strings::Table& strings) {
+inline void Mark(EntityModel::Entity& entity, const Strings::Table& strings) {
 	const auto index = Index(entity.destinationLevel);
-	if (!index || entity.kind != EntityRadar::Kind::Exit || entity.category != EntityRadar::Category::Exit) return;
+	if (!index || entity.kind != EntityModel::Kind::Exit || entity.category != EntityModel::Category::Exit) return;
 	if (entity.worldName.empty()) entity.worldName = entity.name;
 	entity.name = entity.worldName + ": " + strings.tombSymbols[*index];
 }

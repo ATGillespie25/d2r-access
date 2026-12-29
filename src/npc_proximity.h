@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "collision_world.h"
 #include "speech_strings.h"
 
@@ -17,8 +17,8 @@
 // list as the level scanner; unit-tested without the game.
 namespace D2RAccess::NpcProximity {
 struct Settings {
-	// Subtiles, same unit and default reach as the scanner's discovery (EntityRadar::Settings).
-	double range = EntityRadar::Settings{}.range;
+	// Subtiles, same unit and default reach as the scanner's discovery (EntityModel::Settings).
+	double range = EntityModel::Settings{}.range;
 	// An announced NPC only counts as gone once it is this far beyond range,
 	// so pacing on the boundary never repeats it.
 	double releaseMargin = 3;
@@ -28,14 +28,14 @@ struct Settings {
 	bool requireLineOfSight = true;
 	uint64_t intervalMs = 500; // poll period; announcements are diff-gated, not periodic
 };
-struct Announcement { EntityRadar::Entity entity; double distance = 0; CollisionWorld::Position offset; };
+struct Announcement { EntityModel::Entity entity; double distance = 0; CollisionWorld::Position offset; };
 
 class Tracker {
 public:
 	// One poll. Every friendly NPC inside range is remembered until it leaves
 	// range plus the margin (or vanishes); the nearest remembered NPC is
 	// announced the first time it is the nearest. Returns that announcement.
-	std::optional<Announcement> Update(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings);
+	std::optional<Announcement> Update(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities, const Settings& settings);
 	void Reset();
 private:
 	std::map<uint32_t, bool> inRange_; // unit id -> already announced

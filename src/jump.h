@@ -1,7 +1,7 @@
 #pragma once
 
 #include "current_target.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "map_survey.h"
 #include "quest_seals.h"
 #include "speech_strings.h"
@@ -15,7 +15,7 @@
 // the next one not heard yet. Pure logic; jump_service.h gathers the things, chooses and speaks.
 // docs/speech-design.md#101-jumps-scan-and-read-target
 namespace D2RAccess::Jump {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 
 enum class Kind : uint8_t { Enemy, Unexplored, Loot, Object, Exit, Player, Townsfolk };
 inline constexpr size_t KindCount = 7;

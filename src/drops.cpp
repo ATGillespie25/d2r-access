@@ -1,6 +1,6 @@
 #include "drops.h"
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "ground_item_text.h"
 #include "spoken_direction.h"
 
@@ -64,7 +64,7 @@ std::string Say(const std::vector<Item>& drops, GroundItems::Point player, const
 	std::string text = equipment ? GroundItemText::WithQuality(best.baseName, best.quality, strings) : best.baseName;
 	const CollisionWorld::Position offset{best.position.x - player.x, best.position.y - player.y};
 	if (!text.empty()) text += strings.listSeparator;
-	text += EntityRadar::UnderPlayer(std::hypot(offset.x, offset.y), {}) ? strings.scanAdjacent : SpokenDirection::Of(offset, strings);
+	text += EntityModel::UnderPlayer(std::hypot(offset.x, offset.y), {}) ? strings.scanAdjacent : SpokenDirection::Of(offset, strings);
 	if (drops.size() > 1) {
 		char more[80]{};
 		std::snprintf(more, sizeof more, strings.dropsMore, static_cast<int>(drops.size() - 1));

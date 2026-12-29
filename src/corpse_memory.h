@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "native_rooms.h"
 #include "navigation_grid.h"
 
@@ -38,7 +38,7 @@ class Memory {
 public:
 	// `loaded` are the corpses read now; `covered` marks each remembered one the read could have seen.
 	template <typename Covers>
-	void Observe(int level, const std::vector<EntityRadar::Entity>& loaded, Covers covered) {
+	void Observe(int level, const std::vector<EntityModel::Entity>& loaded, Covers covered) {
 		auto& known = m_levels[level];
 		for (auto& entry : known) {
 			const bool present = Merge(entry, loaded);
@@ -51,13 +51,13 @@ public:
 	// dead member; a corpse that leaves every list has been taken back.
 	// `nameFormat` takes the owner's name.
 	void Track(const std::vector<Owner>& owners, const char* nameFormat);
-	std::vector<EntityRadar::Entity> Entities(int level) const;
+	std::vector<EntityModel::Entity> Entities(int level) const;
 	void Clear() { *this = {}; }
 
 private:
-	struct Known { EntityRadar::Entity entity; int misses = 0; };
-	static bool Merge(Known& entry, const std::vector<EntityRadar::Entity>& loaded);
-	static void Add(std::vector<Known>& known, const std::vector<EntityRadar::Entity>& loaded);
+	struct Known { EntityModel::Entity entity; int misses = 0; };
+	static bool Merge(Known& entry, const std::vector<EntityModel::Entity>& loaded);
+	static void Add(std::vector<Known>& known, const std::vector<EntityModel::Entity>& loaded);
 	static void Forget(std::vector<Known>& known);
 	std::map<int, std::vector<Known>> m_levels;
 	std::set<uint32_t> m_listed; // corpse ids in the roster at the last Track

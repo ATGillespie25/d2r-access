@@ -58,7 +58,7 @@ void NoteQuestBoss(uintptr_t unit, uintptr_t room, uint64_t session, std::vector
 	}
 }
 void AddQuestBosses(uintptr_t room, uintptr_t level, const std::vector<QuestBosses::Live>& live, uint64_t session,
-	std::vector<EntityRadar::Entity>& entities) {
+	std::vector<EntityModel::Entity>& entities) {
 	const auto name = [](size_t boss) { return UiText::Clean(Localization::Text(QuestBosses::Bosses[boss].rows->nameKey)); };
 	const auto defeated = [session](size_t boss) { return g_questDefeated.Has(session, boss); };
 	const uint64_t now = GetTickCount64();

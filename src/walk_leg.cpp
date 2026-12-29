@@ -13,7 +13,7 @@
 
 namespace D2RAccess::WalkLeg {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using Play::Distance;
 using Play::Margin;
 using Play::Steps;
@@ -189,7 +189,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	return Progress::Going;
 }
 
-std::optional<EntityRadar::Entity> FirstPad(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target) {
+std::optional<EntityModel::Entity> FirstPad(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target) {
 	LevelRoute::Pad pad;
 	if (!LevelMemory::PadWay(state, scene.world, target, pad)) return std::nullopt;
 	return LevelMemory::PadThing(state, scene.entities, pad);
@@ -204,7 +204,7 @@ void Walk::Attend(BodyState::Body body, bool casting, uint64_t now) {
 bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border) {
 	if (Distance(scene.world.player, target.position) <= reach) return false;
-	if (!border && target.kind != EntityRadar::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
+	if (!border && target.kind != EntityModel::Kind::Room && Steps(scene.grid, target.position, Margin(target)) >= 0) return false;
 	return LevelMemory::CutOff(state, scene.world, target, border);
 }
 

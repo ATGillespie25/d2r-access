@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@ namespace D2RAccess::Play {
 // townsperson (READ, 0x101910; docs/keyboard-actions.md).
 inline constexpr double UseReach = 3;
 inline double Distance(CollisionWorld::Position a, CollisionWorld::Position b) { return std::hypot(a.x - b.x, a.y - b.y); }
-inline double HalfFootprint(const EntityRadar::Entity& entity) {
+inline double HalfFootprint(const EntityModel::Entity& entity) {
 	const auto side = std::max(entity.footprint.width, entity.footprint.height);
 	return side > 1 ? (side - 1) / 2.0 : 0;
 }
@@ -19,7 +19,7 @@ inline double HalfFootprint(const EntityRadar::Entity& entity) {
 // is its own DOOR bit, not a footprint, and covers the cell beside its anchor:
 // 2026-09-29 D said "Nothing to use here" two cells from one, and comma and
 // full stop never listed one. It is reached from within its own length.
-inline int Margin(const EntityRadar::Entity& entity) {
+inline int Margin(const EntityModel::Entity& entity) {
 	const double door = entity.doorSpan > 1 ? (entity.doorSpan - 1) / 2.0 : 0;
 	return 1 + static_cast<int>(std::ceil(std::max(HalfFootprint(entity), door)));
 }

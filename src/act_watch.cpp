@@ -31,7 +31,7 @@ namespace D2RAccess::ActWatch {
 namespace {
 using ActOutcome::Answer;
 using ActOutcome::Kind;
-using EntityRadar::Entity;
+using EntityModel::Entity;
 
 constexpr uint64_t LookMs = 100; // GUESS: how often the things around are read; the character's mode is read every update
 
@@ -106,7 +106,7 @@ bool Differs(const Entity& now, const Entity& before) {
 void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 	const Entity& known = g_order.entity;
 	sight.there.reset();
-	if (known.kind == EntityRadar::Kind::Item) {
+	if (known.kind == EntityModel::Kind::Item) {
 		const auto items = TargetService::Items(state.player, state.session, true);
 		if (!items) return;
 		sight.there = std::ranges::find(*items, known.id, &Entity::id) != items->end();
@@ -116,7 +116,7 @@ void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 		return;
 	}
 	std::vector<Entity> entities;
-	const bool exits = known.kind == EntityRadar::Kind::Exit;
+	const bool exits = known.kind == EntityModel::Kind::Exit;
 	if (!NativeEntities::Read(state.player, state.session, entities, {.distantExits = exits, .levelBearings = exits})) return;
 	const auto found = std::ranges::find_if(entities, [&](const Entity& entity) { return CurrentTarget::Same(entity, known); });
 	sight.there = found != entities.end();
@@ -132,7 +132,7 @@ void Say(Answer answer) {
 	switch (answer) {
 	case Answer::Used:
 		// A shrine's own line says what it gave.
-		if (g_order.entity.category == EntityRadar::Category::Shrine && WorldLabelReader::GameSaid(name, g_order.at)) ScreenReader::Withhold(name, "outcome", "already named");
+		if (g_order.entity.category == EntityModel::Category::Shrine && WorldLabelReader::GameSaid(name, g_order.at)) ScreenReader::Withhold(name, "outcome", "already named");
 		else said(strings.outcomeUsed);
 		break;
 	case Answer::Refused:
@@ -174,7 +174,7 @@ void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now, boo
 	g_order.session = state.session;
 	g_order.at = now;
 	g_order.level = state.level;
-	if (entity.kind == EntityRadar::Kind::Item) {
+	if (entity.kind == EntityModel::Kind::Item) {
 		g_order.code = CodeOf(state, entity.id);
 		g_order.gold = NativeGroundItems::PlayerGold();
 	}

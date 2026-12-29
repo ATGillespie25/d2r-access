@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "play_lifecycle.h"
 #include "collision_world.h"
 #include "tutorial.h"
@@ -21,7 +21,7 @@ struct Poll {
 	Tutorial::Signals states = 0;
 	bool looked = false, seen = false;
 	CollisionWorld::World world{};
-	std::vector<EntityRadar::Entity> entities{};
+	std::vector<EntityModel::Entity> entities{};
 };
 
 // What holds now: where the player is and how far the Den of Evil's quest has come.

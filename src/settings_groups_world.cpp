@@ -6,7 +6,7 @@
 #include "descriptions.h"
 #include "entity_cue_audio.h"
 #include "entity_cue_service.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "npc_service.h"
 #include "ground_item_service.h"
 #include "known_ground_service.h"
@@ -62,7 +62,7 @@ SettingsList::Group NavigationGroup() {
 	return {GroupName(SettingsGroup::Navigation), {
 		DirectionStyle(),
 		{GroundItemService::DistanceSteps, GroundItemService::SetDistanceSteps, phrase(&T::distanceStepsOn, &T::distanceStepsOff), false, "distance-steps"},
-		{EntityRadar::Yards, EntityRadar::SetYards, phrase(&T::distanceYardsOn, &T::distanceYardsOff), false, "distance-yards"},
+		{EntityModel::Yards, EntityModel::SetYards, phrase(&T::distanceYardsOn, &T::distanceYardsOff), false, "distance-yards"},
 		{WalkOrders::Runs, WalkOrders::SetRuns, phrase(&T::gaitRunning, &T::gaitWalking), false, "run"},
 		{KnownGroundService::WalksUnseen, KnownGroundService::SetWalksUnseen, phrase(&T::walkUnseenOn, &T::walkUnseenOff), false, "walk-unseen"},
 		{MovementService::RetreatWay, MovementService::SetRetreatWay, phrase(&T::retreatWayOn, &T::retreatWayOff), false, "retreat-direction"},

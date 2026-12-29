@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "play_lifecycle.h"
 #include "walk_leg.h"
 
@@ -49,12 +49,12 @@ const std::vector<uint64_t>& GivenUp();
 // ---- what a command begins ----
 void BeginWalk(const Lifecycle& state);
 // `usePad`: a teleport pad on the way is used when the character already stands beside it.
-void WalkTo(const Lifecycle& state, const EntityRadar::Entity target, bool usePad);
+void WalkTo(const Lifecycle& state, const EntityModel::Entity target, bool usePad);
 // Walks up to a thing and uses it. `reachable`: a way to it on the loaded floor is known already.
-void Use(const Lifecycle& state, const EntityRadar::Entity target, bool reachable);
+void Use(const Lifecycle& state, const EntityModel::Entity target, bool reachable);
 // To an enemy off the screen, to strike it: true when the fight has the character, and Walk takes it there. Else it can't be
 // got to on foot: it goes to the teleport pad that leads there, or says that there is no way.
-bool SetOutToStrike(const Lifecycle& state, const EntityRadar::Entity enemy);
+bool SetOutToStrike(const Lifecycle& state, const EntityModel::Entity enemy);
 void BeginRetreat(const Lifecycle& state);
 
 // ---- every update, in this order ----
@@ -64,7 +64,7 @@ void Sweep(const Lifecycle& state, uint64_t now);
 void WalkOn(const Lifecycle& state, uint64_t now);
 // Every mode but W's and S's, when Due, and of a fight what SetOutToStrike began: its enemy, once that is on screen and can be
 // walked to. From there on the way is CombatService's.
-std::optional<EntityRadar::Entity> Walk(const Lifecycle& state, uint64_t now);
+std::optional<EntityModel::Entity> Walk(const Lifecycle& state, uint64_t now);
 
 // Settings, any thread.
 bool RetreatWay(); // Ctrl+S retreat-direction

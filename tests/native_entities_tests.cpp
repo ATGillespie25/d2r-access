@@ -160,8 +160,8 @@ struct Fixture {
 		unit.At(GroundItemLayout::UnitId, id); unit.At(GroundItemLayout::UnitPath, path.Address());
 		path.At(0, room.Address()); path.At(GroundItemLayout::StaticX, x); path.At(GroundItemLayout::StaticY, y);
 	}
-	bool Read(std::vector<EntityRadar::Entity>& result) { return NativeEntities::ReadPlayer(player.Address(), tables.Address(), 42, 7, result); }
-	const EntityRadar::Entity* Find(const std::vector<EntityRadar::Entity>& entities, uint32_t id) {
+	bool Read(std::vector<EntityModel::Entity>& result) { return NativeEntities::ReadPlayer(player.Address(), tables.Address(), 42, 7, result); }
+	const EntityModel::Entity* Find(const std::vector<EntityModel::Entity>& entities, uint32_t id) {
 		for (const auto& entity : entities) if (entity.id == id) return &entity;
 		return nullptr;
 	}
@@ -189,7 +189,7 @@ void TownNpcStandIns() {
 	Memory<0x100> nearEx, farEx;
 	Memory<RoomSize> nearRoom, farRoom;
 	Memory<0x30> spawn;
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	town.roomEx.At(ExtendedLevel, townLevel.Address()); town.roomEx.At(RoomNext, nearEx.Address()); nearEx.At(RoomNext, farEx.Address());
 	townLevel.At<uint32_t>(LevelId, 40); townLevel.At(LevelFirstRoom, town.roomEx.Address());
 	int tileX = 20;
@@ -211,7 +211,7 @@ void TownNpcStandIns() {
 	town.npc.At<uint32_t>(GroundItemLayout::UnitClass, 1); // Akara's unit is not read
 	const auto read = [&] { return NativeEntities::ReadPlayer(town.player.Address(), town.tables.Address(), 42, 7,
 		entities, {.wholeLevel = true, .townNpcs = true}, {.corpses = false, .players = false}); };
-	const auto standIn = [&]() -> const EntityRadar::Entity* {
+	const auto standIn = [&]() -> const EntityModel::Entity* {
 		const auto found = std::find_if(entities.begin(), entities.end(), [](const auto& npc) { return npc.placeId == 1; });
 		return found == entities.end() ? nullptr : &*found;
 	};
@@ -240,10 +240,10 @@ void PlayerCorpseOwnership() {
 	inventory.At<uint32_t>(0, InventoryMagic);
 	inventory.At<uint32_t>(InventoryLinkId, 42);
 	f.casket.At(GroundItemLayout::UnitNext, body.Address());
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(f.Read(entities), "native scan reads a room containing the player's corpse");
 	const auto* own = f.Find(entities, 50);
-	Check(own && own->kind == EntityRadar::Kind::Corpse && own->category == EntityRadar::Category::Corpse
+	Check(own && own->kind == EntityModel::Kind::Corpse && own->category == EntityModel::Category::Corpse
 		&& own->name == Strings::Current().corpseOwn && !own->container && own->position.x == 105 && own->position.y == 110,
 		"the local player's body becomes a named, positioned corpse target without container audio");
 	Check(f.Find(entities, 17) && f.Find(entities, 17)->container,
@@ -253,9 +253,9 @@ void PlayerCorpseOwnership() {
 	Check(f.Read(entities) && std::count_if(entities.begin(), entities.end(), [](const auto& entity) { return entity.id == 50; }) == 2,
 		"a player corpse and scenery object with the same numeric unit ID both remain in the scan");
 	const auto sameIdObject = std::find_if(entities.begin(), entities.end(), [](const auto& entity) {
-		return entity.id == 50 && entity.kind == EntityRadar::Kind::Object;
+		return entity.id == 50 && entity.kind == EntityModel::Kind::Object;
 	});
-	Check(sameIdObject != entities.end() && !EntityRadar::SameTarget(corpse, *sameIdObject),
+	Check(sameIdObject != entities.end() && !EntityModel::SameTarget(corpse, *sameIdObject),
 		"the corpse cannot alias a world object in target matching");
 	f.casket.At<uint32_t>(GroundItemLayout::UnitId, 17);
 	Check(NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, {}, {.corpses = false})
@@ -317,20 +317,20 @@ void OtherPlayersAreListed() {
 	allyPath.At<uint32_t>(0, 108u << 16); allyPath.At<uint32_t>(4, 96u << 16); allyPath.At(PathRoom, f.room.Address());
 	f.casket.At(GroundItemLayout::UnitNext, self.Address());
 	self.At(GroundItemLayout::UnitNext, ally.Address());
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(f.Read(entities), "native scan reads a room shared with another player");
 	const auto* other = f.Find(entities, 60);
-	Check(other && other->kind == EntityRadar::Kind::Player && other->category == EntityRadar::Category::Player
+	Check(other && other->kind == EntityModel::Kind::Player && other->category == EntityModel::Category::Player
 		&& other->name == "Ñandú" && other->position.x == 108 && other->position.y == 96,
 		"another living player is listed by the UTF-8 character name in its PlayerData");
 	Check(!f.Find(entities, 42), "the local player never lists itself");
 	f.casket.At<uint32_t>(GroundItemLayout::UnitId, 60);
 	Check(f.Read(entities), "native scan reads a player and an object sharing a unit ID");
-	const auto ofKind = [&](EntityRadar::Kind kind) {
+	const auto ofKind = [&](EntityModel::Kind kind) {
 		return std::find_if(entities.begin(), entities.end(), [kind](const auto& entity) { return entity.id == 60 && entity.kind == kind; });
 	};
-	const auto player = ofKind(EntityRadar::Kind::Player), object = ofKind(EntityRadar::Kind::Object);
-	Check(player != entities.end() && object != entities.end() && !EntityRadar::SameTarget(*player, *object),
+	const auto player = ofKind(EntityModel::Kind::Player), object = ofKind(EntityModel::Kind::Object);
+	Check(player != entities.end() && object != entities.end() && !EntityModel::SameTarget(*player, *object),
 		"a player cannot alias a world object with the same numeric unit ID");
 	f.casket.At<uint32_t>(GroundItemLayout::UnitId, 17);
 	for (const uint32_t mode : {PlayerDeathMode, PlayerCorpseMode}) {
@@ -403,13 +403,13 @@ void DistantPartyMembers() {
 		roster[i].At(RosterLevel, rows[i].level); roster[i].At(RosterX, rows[i].x); roster[i].At(RosterY, rows[i].y);
 		if (i + 1 < rows.size()) roster[i].At(RosterNext, roster[i + 1].Address());
 	}
-	auto read = [&](std::vector<EntityRadar::Entity>& entities, uintptr_t head) {
+	auto read = [&](std::vector<EntityModel::Entity>& entities, uintptr_t head) {
 		return NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, {}, {.roster = head});
 	};
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(read(entities, roster[0].Address()), "native scan reads a room with a party roster");
 	const auto* far = f.Find(entities, 70);
-	Check(far && far->kind == EntityRadar::Kind::Player && far->category == EntityRadar::Category::Player
+	Check(far && far->kind == EntityModel::Kind::Player && far->category == EntityModel::Category::Player
 		&& far->name == "Lejos" && far->position.x == 300 && far->position.y == 400,
 		"a party member outside the loaded rooms is placed where the roster says, by name");
 	const auto* loaded = f.Find(entities, 60);
@@ -452,17 +452,17 @@ void PlayersLoadedBeyondTheScanRing() {
 	roster[0].At(RosterNext, roster[1].Address());
 	roster[1].Text(RosterName, "Amiga"); roster[1].At<uint32_t>(RosterUnitId, 60); roster[1].At<uint16_t>(RosterParty, 3);
 	roster[1].At<uint32_t>(RosterLevel, 2); roster[1].At<int32_t>(RosterX, 900); roster[1].At<int32_t>(RosterY, 900);
-	auto read = [&](std::vector<EntityRadar::Entity>& entities, uintptr_t head) {
+	auto read = [&](std::vector<EntityModel::Entity>& entities, uintptr_t head) {
 		return NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, {}, {.roster = head});
 	};
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(read(entities, roster[0].Address()), "native scan reads rooms beyond the ring in a game with others");
 	const auto* found = f.Find(entities, 60);
 	Check(found && found->name == "Amiga" && found->position.x == 140 && found->position.y == 100
 		&& std::count_if(entities.begin(), entities.end(), [](const auto& entity) { return entity.id == 60; }) == 1,
 		"a party member loaded beyond the scan ring is placed at her unit, not at the stale roster point");
 	// The same units alone, for the friends' trail: the ring's rooms are read as well.
-	std::vector<EntityRadar::Entity> players;
+	std::vector<EntityModel::Entity> players;
 	Check(NativeEntities::ReadPlayersHere(f.player.Address(), 42, 2, players) && players.size() == 1 && players[0].id == 60 && players[0].position.x == 140,
 		"the other players loaded on the level are read by themselves, and not the player");
 	far.At<uintptr_t>(GroundItemLayout::RoomFirstUnit, 0);
@@ -492,11 +492,11 @@ void QuestObjectModes() {
 	f.objects.At<uint8_t>(tree + ObjSelectable + ObjectNeutral, 1);
 	f.objects.At<uint8_t>(tree + ObjOperateFn, 12);
 	f.casket.At<uint32_t>(GroundItemLayout::UnitClass, 30);
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(f.Read(entities) && f.Find(entities, 17) && f.Find(entities, 17)->questObject
 		&& f.Find(entities, 17)->name == "Árbol de Inifuss",
 		"selectable Inifuss tree is a localized quest audio source");
-	Check(f.Find(entities, 17)->category == EntityRadar::Category::Quest, "a quest item source is listed with the quest objects");
+	Check(f.Find(entities, 17)->category == EntityModel::Category::Quest, "a quest item source is listed with the quest objects");
 	Localization::available = false;
 	Check(f.Read(entities) && f.Find(entities, 17) && f.Find(entities, 17)->questObject
 		&& f.Find(entities, 17)->name == Strings::Current().containerUnnamed,
@@ -513,14 +513,14 @@ void QuestMechanismModes() {
 	f.objects.Text(row + ObjNameKey, "Gibbet");
 	f.objects.At<uint8_t>(row + ObjSelectable + ObjectNeutral, 1);
 	f.casket.At<uint32_t>(GroundItemLayout::UnitClass, gibbet);
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(f.Read(entities) && f.Find(entities, 17) && f.Find(entities, 17)->questObject && !f.Find(entities, 17)->container
-		&& f.Find(entities, 17)->category == EntityRadar::Category::Quest && f.Find(entities, 17)->name == "Jaula de Cain",
+		&& f.Find(entities, 17)->category == EntityModel::Category::Quest && f.Find(entities, 17)->name == "Jaula de Cain",
 		"an unused quest mechanism is a named quest object");
 	f.objects.At<uint8_t>(row + ObjSelectable + ObjectOpened, 1);
 	f.casket.At<uint32_t>(GroundItemLayout::UnitMode, ObjectOpened);
 	Check(f.Read(entities) && f.Find(entities, 17) && !f.Find(entities, 17)->questObject
-		&& f.Find(entities, 17)->category == EntityRadar::Category::Interactable,
+		&& f.Find(entities, 17)->category == EntityModel::Category::Interactable,
 		"one used but still selectable is an ordinary object again");
 	f.objects.At<uint8_t>(row + ObjSelectable + ObjectOpened, 0);
 	Check(f.Read(entities) && !f.Find(entities, 17), "one the game no longer lets be targeted is gone");
@@ -539,9 +539,9 @@ void SealNumbersAndCount() {
 	}
 	f.tables.At(Objects, reinterpret_cast<uintptr_t>(objects.data())); f.tables.At<uint64_t>(ObjectCount, rows);
 	f.casket.At<uint32_t>(GroundItemLayout::UnitClass, Generated::SealObjects[2]);
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(f.Read(entities) && f.Find(entities, 17) && f.Find(entities, 17)->seal == 3 && f.Find(entities, 17)->name == "Sello 3"
-		&& f.Find(entities, 17)->worldName == "Sello" && f.Find(entities, 17)->category == EntityRadar::Category::Quest,
+		&& f.Find(entities, 17)->worldName == "Sello" && f.Find(entities, 17)->category == EntityModel::Category::Quest,
 		"a shut seal is a quest object named with its number");
 	Check(QuestSeals::Left(session) == QuestSeals::Count && !QuestSeals::TakeOpening(session), "a shut seal leaves all five to open");
 	f.casket.At<uint32_t>(GroundItemLayout::UnitMode, ObjectOpened);
@@ -563,11 +563,11 @@ void SewerStairs() {
 	f.objects.At<uint8_t>(stairs + ObjSelectable + ObjectOpened, 1);
 	f.objects.At<uint8_t>(stairs + ObjOperateFn, RoomWarpOperateFn);
 	f.casket.At<uint32_t>(GroundItemLayout::UnitClass, plainClass);
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(f.Read(entities) && !f.Find(entities, 17), "shut stairs are not offered");
 	f.casket.At<uint32_t>(GroundItemLayout::UnitMode, ObjectOpened);
-	Check(f.Read(entities) && f.Find(entities, 17) && f.Find(entities, 17)->kind == EntityRadar::Kind::Exit
-		&& f.Find(entities, 17)->category == EntityRadar::Category::Exit && f.Find(entities, 17)->name == "Escaleras de la cloaca"
+	Check(f.Read(entities) && f.Find(entities, 17) && f.Find(entities, 17)->kind == EntityModel::Kind::Exit
+		&& f.Find(entities, 17)->category == EntityModel::Category::Exit && f.Find(entities, 17)->name == "Escaleras de la cloaca"
 		&& !f.Find(entities, 17)->placeId, "open stairs are an exit, kept to this game since a new one starts them shut");
 }
 void PortalAfterBaal() {
@@ -580,15 +580,15 @@ void PortalAfterBaal() {
 	f.tables.At(Objects, reinterpret_cast<uintptr_t>(objects.data())); f.tables.At<uint64_t>(ObjectCount, lastPortal + 1);
 	f.casket.At<uint32_t>(GroundItemLayout::UnitClass, lastPortal);
 	f.casket.At<uint32_t>(GroundItemLayout::UnitMode, ObjectOpened);
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	const auto* portal = f.Read(entities) ? f.Find(entities, 17) : nullptr;
-	Check(portal && portal->kind == EntityRadar::Kind::Exit && portal->category == EntityRadar::Category::Portal
+	Check(portal && portal->kind == EntityModel::Kind::Exit && portal->category == EntityModel::Category::Portal
 		&& portal->name == "Fin de la Destrucción" && !portal->destinationLevel && !portal->placeId,
 		"the portal to the closing cinematic is an exit under the game's own label, leading to no level");
 }
 void TeleportPadClass() {
 	Fixture f;
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(f.Read(entities) && f.Find(entities, 17) && f.Find(entities, 17)->padClass == 0
 		&& f.Find(entities, 9) && f.Find(entities, 9)->padClass == 0,
 		"an object on any other handler is no teleport pad");
@@ -598,7 +598,7 @@ void TeleportPadClass() {
 	f.objects.At<uint8_t>(pad + ObjOperateFn, TeleportPadOperateFn);
 	f.casket.At<uint32_t>(GroundItemLayout::UnitClass, 30);
 	Check(f.Read(entities) && f.Find(entities, 17) && f.Find(entities, 17)->padClass == 30
-		&& f.Find(entities, 17)->kind == EntityRadar::Kind::Object && !f.Find(entities, 17)->container,
+		&& f.Find(entities, 17)->kind == EntityModel::Kind::Object && !f.Find(entities, 17)->container,
 		"a teleport pad keeps its class, the only thing that tells which pad it leads to");
 }
 void CairnStoneModes() {
@@ -606,7 +606,7 @@ void CairnStoneModes() {
 	constexpr const char* names[] = {"StoneAlpha", "StoneBeta", "StoneGamma", "StoneDelta", "StoneLambda"};
 	std::array<Memory<UnitSize>, CairnStones::Count> stones;
 	std::array<Memory<PathSize>, CairnStones::Count> paths;
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	for (uint32_t classId = 17; classId <= 21; ++classId) {
 		const size_t row = ObjectStride * classId;
 		f.objects.Text(row + ObjNameKey, names[classId - 17]);
@@ -665,7 +665,7 @@ void TombEntranceSymbols() {
 	Fixture f;
 	Memory<LevelStride * 73> levels;
 	f.tables.At(Levels, levels.Address()); f.tables.At<uint64_t>(LevelCount, 73);
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	const char* labels[] = {"four-pointed star", "square", "crescent", "circle", "double chevron with a diamond", "triangle", "circle above a crescent"};
 	for (uint32_t i = 0; i < 7; ++i) {
 		const uint32_t level = 66 + i;
@@ -683,8 +683,8 @@ void TombEntranceSymbols() {
 			"a town portal to a tomb is not given an entrance carving");
 	}
 	Check(!TombSymbols::Index(65) && !TombSymbols::Index(73), "adjacent levels are not tomb symbols");
-	EntityRadar::Entity remembered{0, EntityRadar::Kind::Exit, {10, 20}, "Tal Rasha's Tomb", 1,
-		false, EntityRadar::Category::Exit, 69};
+	EntityModel::Entity remembered{0, EntityModel::Kind::Exit, {10, 20}, "Tal Rasha's Tomb", 1,
+		false, EntityModel::Category::Exit, 69};
 	remembered.nameKey = "Tal Rasha's Tomb";
 	TombSymbols::Mark(remembered, Strings::Current());
 	TombSymbols::Mark(remembered, Strings::Current());
@@ -712,22 +712,22 @@ int main() {
 	TeleportPadClass();
 	CairnStoneModes();
 	Fixture f;
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(f.Read(entities) && entities.size() == 10, "npc, enemy, four objects, one exit warp and three exit objects are copied");
 	const auto* warp = f.Find(entities, 12);
-	Check(warp && warp->kind == EntityRadar::Kind::Exit && warp->name == "A las Llanuras Frías", "a level exit is named after its destination like the hover label");
+	Check(warp && warp->kind == EntityModel::Kind::Exit && warp->name == "A las Llanuras Frías", "a level exit is named after its destination like the hover label");
 	Check(warp->position.x == 120 && warp->position.y == 100, "warp position comes from the static path");
 	Check(!f.Find(entities, 13), "walk-through warps the game marks NoInteract are left to their object");
 	const auto* portal = f.Find(entities, 14);
-	Check(portal && portal->kind == EntityRadar::Kind::Exit && portal->name == "Llanuras Frías", "an open town portal is an exit named after its destination level");
+	Check(portal && portal->kind == EntityModel::Kind::Exit && portal->name == "Llanuras Frías", "an open town portal is an exit named after its destination level");
 	const auto* waypoint = f.Find(entities, 15);
-	Check(waypoint && waypoint->kind == EntityRadar::Kind::Exit && waypoint->name == "Punto de ruta", "a waypoint is an exit by its SubClass bit");
+	Check(waypoint && waypoint->kind == EntityModel::Kind::Exit && waypoint->name == "Punto de ruta", "a waypoint is an exit by its SubClass bit");
 	Check(waypoint->placeId == NativeLevelExits::Identity(waypoint->position),
 		"a waypoint is identified by where it stands, so a later game can match it");
 	Check(!portal->placeId && !f.Find(entities, 11)->placeId, "a portal or a shrine is not a fixed place");
 	const auto* lair = f.Find(entities, 16);
-	Check(lair && lair->kind == EntityRadar::Kind::Exit && lair->name == "Guarida de Duriel", "an object named after a level is an exit");
-	Check(f.Find(entities, 9)->kind == EntityRadar::Kind::Object, "ordinary objects keep their kind");
+	Check(lair && lair->kind == EntityModel::Kind::Exit && lair->name == "Guarida de Duriel", "an object named after a level is an exit");
+	Check(f.Find(entities, 9)->kind == EntityModel::Kind::Object, "ordinary objects keep their kind");
 	f.warpNode.At<int32_t>(WarpNodeActive, 0);
 	Check(f.Read(entities) && !f.Find(entities, 12), "a warp the game would not label yet is skipped");
 	f.warpNode.At<int32_t>(WarpNodeActive, 1);
@@ -738,14 +738,14 @@ int main() {
 	Check(f.Read(entities) && !f.Find(entities, 14), "a portal that is not yet open is not targetable");
 	f.portal.At<uint32_t>(GroundItemLayout::UnitMode, ObjectOpened);
 	const auto* akara = f.Find(entities, 7);
-	Check(akara && akara->kind == EntityRadar::Kind::Npc && akara->name == "Akara", "friendly npc keeps its localized base name");
+	Check(akara && akara->kind == EntityModel::Kind::Npc && akara->name == "Akara", "friendly npc keeps its localized base name");
 	Check(akara->position.x == 103 && akara->position.y == 100, "monster position comes from the dynamic 16.16 path");
 	f.npc.At<uint32_t>(GroundItemLayout::UnitClass, 2);
-	std::vector<EntityRadar::Entity> withAnimal;
+	std::vector<EntityModel::Entity> withAnimal;
 	Check(f.Read(withAnimal) && !f.Find(withAnimal, 7), "an animal that can't be talked to is no townsperson, whatever its name");
 	f.npc.At<uint32_t>(GroundItemLayout::UnitClass, 0);
 	const auto* zombie = f.Find(entities, 8);
-	Check(zombie && zombie->kind == EntityRadar::Kind::Enemy && zombie->name == "Zombi", "hostile killable monster is an enemy");
+	Check(zombie && zombie->kind == EntityModel::Kind::Enemy && zombie->name == "Zombi", "hostile killable monster is an enemy");
 	Check(zombie && !zombie->enemy.important && !zombie->enemy.resurrector && !zombie->enemy.ranged,
 		"an ordinary melee enemy has no cue traits");
 	f.monsters.At<uint8_t>(MonStatStride + MonFlagsBoss, FlagBoss);
@@ -775,7 +775,7 @@ int main() {
 	Check(f.Read(entities) && !f.Find(entities, 7)->enemy.important && !f.Find(entities, 7)->enemy.ranged,
 		"a friendly NPC has no enemy cue traits");
 	const auto* chest = f.Find(entities, 9);
-	Check(chest && chest->kind == EntityRadar::Kind::Object && chest->name == "Alijo", "object name resolves through its objects.txt key");
+	Check(chest && chest->kind == EntityModel::Kind::Object && chest->name == "Alijo", "object name resolves through its objects.txt key");
 	Check(chest->position.x == 100 && chest->position.y == 104, "object position comes from the static path");
 	Check(f.Find(entities, 10) && f.Find(entities, 10)->name == "Puerta cerrada", "closed door uses the door caption");
 	Check(f.Find(entities, 11) && f.Find(entities, 11)->name == "Santuario", "shrine name comes from the linked shrines row");
@@ -800,7 +800,7 @@ int main() {
 	Check(f.Read(entities) && f.Find(entities, 8)->name == "Zombi", "an ordinary monster keeps its base name");
 
 	const auto* casket = f.Find(entities, 17);
-	Check(casket && casket->container && casket->kind == EntityRadar::Kind::Object,
+	Check(casket && casket->container && casket->kind == EntityModel::Kind::Object,
 		"a container is flagged for the chest loop and stays an ordinary object for everything else");
 	for (uint32_t id : {9u, 10u, 11u, 14u, 15u, 16u})
 		Check(f.Find(entities, id) && !f.Find(entities, id)->container,
@@ -871,7 +871,7 @@ int main() {
 		Check(f.Read(entities), "entities remain readable while localization is unavailable");
 		for (uint32_t id : {12u, 14u, 15u, 16u}) {
 			const auto* exit = f.Find(entities, id);
-			Check(exit && exit->kind == EntityRadar::Kind::Exit && exit->name == Strings::Current().exitUnnamed,
+			Check(exit && exit->kind == EntityModel::Kind::Exit && exit->name == Strings::Current().exitUnnamed,
 				"classified exits use the selected language's generic name without game localization");
 		}
 		const auto* silentContainer = f.Find(entities, 17);

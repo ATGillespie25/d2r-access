@@ -117,7 +117,7 @@ void PutSuggested(const Lifecycle& state, std::vector<Landmark>& found, const Cu
 	held = nullptr;
 }
 
-void LogEnemy(const EntityRadar::Entity& entity) {
+void LogEnemy(const EntityModel::Entity& entity) {
 	const auto& enemy = entity.enemy;
 	char slots[3 * std::tuple_size_v<decltype(enemy.enchantments)> + 1]{};
 	for (size_t i = 0; i < enemy.enchantments.size(); ++i)
@@ -135,7 +135,7 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	}
 	const auto* held = fromTarget ? TargetService::Held().Get() : nullptr; // after the look, which can let go of it
 	if (kind == Kind::Unexplored) PutSuggested(state, found, held);
-	std::vector<const EntityRadar::Entity*> things;
+	std::vector<const EntityModel::Entity*> things;
 	for (const auto& landmark : found) things.push_back(&landmark.entity);
 	const auto pick = g_pass.Step(kind, state.session, state.level, things, held, delta, GetTickCount64());
 	if (!pick) {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "collision_world.h"
 
 #include <cstdint>
@@ -27,7 +27,7 @@ struct Settings {
 // The unit the game itself targets (NativeHover), when it can be read: of the
 // bearers of a label it is the one meant, not the nearest.
 struct Aim {
-	uint8_t unit = EntityRadar::Entity::NoUnit; // the game's unit type
+	uint8_t unit = EntityModel::Entity::NoUnit; // the game's unit type
 	uint32_t id = 0;
 };
 
@@ -35,7 +35,7 @@ struct Aim {
 // Ground items are ignored: the item proximity service owns their labels.
 struct Bearer {
 	Sight sight = Sight::Unknown;
-	EntityRadar::Kind kind = EntityRadar::Kind::Item; // meaningful only when Visible
+	EntityModel::Kind kind = EntityModel::Kind::Item; // meaningful only when Visible
 	bool important = false; // a boss or an elite
 	double distance = 0;
 	uint32_t id = 0; // the unit, when Visible: two barrels share a label but not an id
@@ -44,12 +44,12 @@ struct Bearer {
 	// game's target, or a bearer clearly nearer than any other. Empty otherwise.
 	std::string name, worldName;
 };
-Bearer Find(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
+Bearer Find(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities,
 	std::string_view label, const Settings& settings = {}, const std::optional<Aim>& aim = std::nullopt);
 // `label` with the bearer's own name in place of the game's: "Cairn Stone, one".
 std::string Spoken(std::string_view label, const Bearer& bearer);
 // Whether `label` names an entity with a clear terrain line of sight.
-Sight Of(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
+Sight Of(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities,
 	std::string_view label, const Settings& settings = {});
 
 // True when `name` appears in `label` as a whole word: the label carries the

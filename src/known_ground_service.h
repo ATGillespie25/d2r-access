@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "known_ground.h"
 #include "level_route.h"
 #include "native_rooms.h"
@@ -41,7 +41,7 @@ std::optional<KnownGround::Ids> Enterable(const Play::Lifecycle& state, const Co
 // cut off in that world; where unknown ground may be all that is in the way, the unexplored place to enter
 // nearest the target follows, and the next H names it (JumpService::Suggest). Else a door or a thing on
 // known ground is in the way: "Blocked", and what it is and where, when it can be told.
-void SayNoWay(const Play::Lifecycle& state, const CollisionWorld::World& world, const EntityRadar::Entity& target,
+void SayNoWay(const Play::Lifecycle& state, const CollisionWorld::World& world, const EntityModel::Entity& target,
 	const std::optional<LevelRoute::Area>& border);
 
 // The rooms of `level`, whose rooms are `rooms`, that friends have had on their screens this game.

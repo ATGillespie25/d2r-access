@@ -147,7 +147,7 @@ that carries the label's name ([target sight](target-sight.md)).
 
 The gate governs only the HUD plate. The scanner and the keyboard's target keys
 still say a monster's rank, nature, enchantments and immunities after its name
-(`MonsterPlate`, `EntityRadar::SpokenName`).
+(`MonsterPlate`, `EntityModel::SpokenName`).
 
 ## Controls
 
@@ -176,6 +176,6 @@ Static Field's and Lower Resist's radius as `ln12*2` over `3` (`desccalca`/`desc
 `step-click-interval` 1 (at 5, about 5 steps).
 
 Ctrl+S `distance-yards` (Navigation, on since 2026-12-26) says every distance in yards
-(`EntityRadar::YardsPerSubtile`), over `distance-steps`. The word is the one the game's skill
+(`EntityModel::YardsPerSubtile`), over `distance-steps`. The word is the one the game's skill
 text uses in that language (`StrSkill18`, `StrSkill56`): yards in English, Latin American
 Spanish, Japanese and Chinese; metres in the others. Tested: `route-legs-tests`.

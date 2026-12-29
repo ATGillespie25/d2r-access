@@ -46,7 +46,7 @@
 // level in memory, stopped by walls and by whoever stands there, and enemies that stand, walk off and die.
 using namespace D2RAccess;
 using namespace LevelFixture;
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using MovementService::Mode;
 using NativeActions::Hand;
 using Play::Command;
@@ -101,7 +101,7 @@ CollisionWorld::World Loaded() {
 Entity EntityOf(const Foe& foe) {
 	Entity entity;
 	entity.id = foe.id;
-	entity.kind = foe.friendly ? EntityRadar::Kind::Npc : EntityRadar::Kind::Enemy;
+	entity.kind = foe.friendly ? EntityModel::Kind::Npc : EntityModel::Kind::Enemy;
 	entity.name = foe.name;
 	entity.position = CellOf(foe.at);
 	entity.unit = static_cast<uint8_t>(NativeActions::Unit::Monster);

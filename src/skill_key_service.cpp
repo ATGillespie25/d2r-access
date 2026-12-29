@@ -69,7 +69,7 @@ public:
 			}
 			pointed.back = SteerService::AwayWay(state_, scene);
 		}
-		std::optional<EntityRadar::Kind> target;
+		std::optional<EntityModel::Kind> target;
 		if (const auto* chosen = TargetService::Held().Get()) target = chosen->entity.kind;
 		auto aim = SkillAim::Choose(cast.skill, pointed, target);
 		aim.inPlace = cast.inPlace || cast.away || pointed.arrow;
@@ -81,7 +81,7 @@ public:
 		}
 		if (!CastService::Cast(state_, cast.hand, cast.skill, aim, cast.first, now_)) return Went::Nowhere;
 		// A chest or an item is used once; only an enemy is worth more of the same.
-		const bool once = aim.go == SkillAim::Go::Here || (aim.go == SkillAim::Go::Unit && target != EntityRadar::Kind::Enemy);
+		const bool once = aim.go == SkillAim::Go::Here || (aim.go == SkillAim::Go::Unit && target != EntityModel::Kind::Enemy);
 		return once ? Went::Once : Went::Again;
 	}
 

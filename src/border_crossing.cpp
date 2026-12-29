@@ -21,7 +21,7 @@
 
 namespace D2RAccess::BorderCrossing {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using Play::Lifecycle;
 using CollisionWorld::Position;
 

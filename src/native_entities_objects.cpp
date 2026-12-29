@@ -27,12 +27,12 @@ using NativeMemory::Peek;
 // Order matters: a waypoint and a portal are both exits, but a player asking
 // for a waypoint does not want the town portal, so the specific categories
 // are tested before the general one.
-EntityRadar::Category ObjectCategory(uint32_t classId, uint8_t subClass, bool openWarp, const std::string& key) {
-	if (subClass & SubClassWaypoint) return EntityRadar::Category::Waypoint;
-	if ((subClass & (SubClassPortal | SubClassGate)) || Generated::PortalArtObject(classId)) return EntityRadar::Category::Portal;
+EntityModel::Category ObjectCategory(uint32_t classId, uint8_t subClass, bool openWarp, const std::string& key) {
+	if (subClass & SubClassWaypoint) return EntityModel::Category::Waypoint;
+	if ((subClass & (SubClassPortal | SubClassGate)) || Generated::PortalArtObject(classId)) return EntityModel::Category::Portal;
 	// Wells and obelisks restore or alter the player the way shrines do, and a
 	// player looking for "a shrine" means any of them.
-	if (subClass & (SubClassShrine | SubClassWell | SubClassObelisk)) return EntityRadar::Category::Shrine;
+	if (subClass & (SubClassShrine | SubClassWell | SubClassObelisk)) return EntityModel::Category::Shrine;
 	// Everything that gives the player loot, from the game's own objects.txt
 	// by way of src/generated/lootables.h. The SubClass container bit is NOT
 	// that set and never was: every Act 1 rogue corpse has SubClass 0, and so
@@ -42,11 +42,11 @@ EntityRadar::Category ObjectCategory(uint32_t classId, uint8_t subClass, bool op
 	// all. OperateFn is the real signal; the generated header lists its whole
 	// membership. The bit still counts, so a row the generator has not seen
 	// classifies exactly as it did before.
-	if (Generated::LootableObject(classId) || (subClass & SubClassContainer)) return EntityRadar::Category::Treasure;
-	if (openWarp) return EntityRadar::Category::Exit;
-	if (key == BankNameKey) return EntityRadar::Category::Stash;
+	if (Generated::LootableObject(classId) || (subClass & SubClassContainer)) return EntityModel::Category::Treasure;
+	if (openWarp) return EntityModel::Category::Exit;
+	if (key == BankNameKey) return EntityModel::Category::Stash;
 	// Levers, statues and doors carry no SubClass bit of their own.
-	return EntityRadar::Category::Interactable;
+	return EntityModel::Category::Interactable;
 }
 
 // A world object the player opens for loot. The game's own interaction handler
@@ -69,7 +69,7 @@ std::string SealName(const std::string& label, uint8_t seal) {
 }
 }
 
-bool ReadObject(uintptr_t unit, uintptr_t room, const Tables& tables, uint64_t session, EntityRadar::Entity& entity) {
+bool ReadObject(uintptr_t unit, uintptr_t room, const Tables& tables, uint64_t session, EntityModel::Entity& entity) {
 	uint32_t mode = 0, classId = 0;
 	if (!Peek(unit + UnitMode, mode) || mode >= ObjectModeCount || !Peek(unit + UnitClass, classId) || classId >= tables.objectCount
 		|| !Peek(unit + UnitId, entity.id) || !StaticPosition(unit, room, entity.position)) return false;
@@ -80,8 +80,8 @@ bool ReadObject(uintptr_t unit, uintptr_t room, const Tables& tables, uint64_t s
 		QuestSeals::ObserveOpened(session, {seal, entity.position, SealName(UiText::Clean(Localization::Text(CString(row + ObjNameKey, MaxKeyBytes))), seal)});
 	else if (seal) QuestSeals::Observe(session, seal, false);
 	if (classId == RogueFountainClass) {
-		entity.kind = EntityRadar::Kind::Object;
-		entity.category = EntityRadar::Category::Interactable;
+		entity.kind = EntityModel::Kind::Object;
+		entity.category = EntityModel::Category::Interactable;
 		entity.placeId = NativeLevelExits::Identity(entity.position);
 		entity.name = Strings::Current().rogueFountain;
 		entity.mapLandmark = true;
@@ -126,12 +126,12 @@ bool ReadObject(uintptr_t unit, uintptr_t room, const Tables& tables, uint64_t s
 	const bool namedExit = tables.levelKeys && tables.levelKeys->contains(key);
 	// Drawn as a portal and named after no level: the way out after Baal, to the closing cinematic.
 	const bool exit = (subClass & SubClassExit) || warp || namedExit || Generated::PortalArtObject(classId);
-	entity.kind = exit ? EntityRadar::Kind::Exit : EntityRadar::Kind::Object;
+	entity.kind = exit ? EntityModel::Kind::Exit : EntityModel::Kind::Object;
 	entity.category = ObjectCategory(classId, subClass, warp || namedExit, key);
 	if (namedExit) entity.destinationLevel = LevelNamed(tables, key);
-	if (EntityRadar::QuestSource(entity)) entity.category = EntityRadar::Category::Quest;
+	if (EntityModel::QuestSource(entity)) entity.category = EntityModel::Category::Quest;
 	// Stairs, waypoints and the stash stand where the level's layout put them.
-	if (openWarp || namedExit || entity.category == EntityRadar::Category::Waypoint || entity.category == EntityRadar::Category::Stash)
+	if (openWarp || namedExit || entity.category == EntityModel::Category::Waypoint || entity.category == EntityModel::Category::Stash)
 		entity.placeId = NativeLevelExits::Identity(entity.position);
 	uintptr_t data = 0;
 	if (door) entity.name = UiText::Clean(Localization::Text(mode == ObjectOpened ? DoorOpenText : DoorClosedText));
@@ -185,7 +185,7 @@ bool ReadObject(uintptr_t unit, uintptr_t room, const Tables& tables, uint64_t s
 	}
 	// Spatial cues are derived from the object row, not its translated label.
 	// Keep those cues alive while string tables are unavailable or reloading.
-	if (entity.name.empty() && entity.kind == EntityRadar::Kind::Exit) entity.name = Strings::Current().exitUnnamed;
+	if (entity.name.empty() && entity.kind == EntityModel::Kind::Exit) entity.name = Strings::Current().exitUnnamed;
 	if (entity.name.empty() && (entity.container || entity.questObject || entity.cairnStone)) entity.name = Strings::Current().containerUnnamed;
 	if (entity.cairnStone) {
 		entity.worldName = entity.name;

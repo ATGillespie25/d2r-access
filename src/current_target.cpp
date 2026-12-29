@@ -8,7 +8,7 @@
 
 namespace D2RAccess::CurrentTarget {
 namespace {
-using EntityRadar::Kind;
+using EntityModel::Kind;
 
 double Apart(Position a, Position b) { return std::hypot(a.x - b.x, a.y - b.y); }
 // Things that never move lie on the same spot when they differ by no more than this on an axis.
@@ -30,7 +30,7 @@ const Entity* Find(const Tracked& target, const std::vector<Entity>& list) {
 	// An enemy of the same name is another enemy.
 	if (target.entity.kind == Kind::Enemy) return nullptr;
 	for (const auto& entity : list)
-		if (EntityRadar::Recreated(target.entity, entity)
+		if (EntityModel::Recreated(target.entity, entity)
 			&& std::find(target.beside.begin(), target.beside.end(), entity.id) == target.beside.end()) return &entity;
 	return nullptr;
 }
@@ -58,7 +58,7 @@ const char* Name(Source source) {
 bool Deliberate(Source source) { return source != Source::Fight && source != Source::Use; }
 
 bool Same(const Entity& a, const Entity& b) {
-	if (EntityRadar::SameTarget(a, b)) return true;
+	if (EntityModel::SameTarget(a, b)) return true;
 	if (a.kind != b.kind) return false;
 	// An exit's id is not its own: it is known by its place alone.
 	if (a.kind != Kind::Exit && a.unit != Entity::NoUnit && a.unit == b.unit && a.id == b.id) return true;
@@ -159,7 +159,7 @@ bool Usable(const Entity& entity) {
 	return entity.unit != Entity::NoUnit && entity.kind != Kind::Enemy && entity.kind != Kind::Player && entity.kind != Kind::Room;
 }
 
-bool Warps(const Entity& entity) { return entity.kind == Kind::Exit && entity.category != EntityRadar::Category::Waypoint; }
+bool Warps(const Entity& entity) { return entity.kind == Kind::Exit && entity.category != EntityModel::Category::Waypoint; }
 
 bool DoneOnArrival(const Entity& entity) {
 	return entity.unit == Entity::NoUnit && !entity.questBoss && entity.kind != Kind::Player && entity.kind != Kind::Enemy;

@@ -28,7 +28,7 @@ that a transition is walkable.
 | Duriel's portal, the Ancients' gateway, summit door, final portals | The object's name key equals a Levels `LevelName` / `LevelWarp` key | objects.txt key |
 
 Ordinary objects (chests, shrines, doors) keep `Kind::Object`; exits are
-`EntityRadar::Kind::Exit`, so the right-stick scan names them with distance and
+`EntityModel::Kind::Exit`, so the right-stick scan names them with distance and
 the NPC announcer ignores them.
 
 ## Behavior and controls

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "combat_target.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "collision_world.h"
 
 #include <cstddef>
@@ -14,7 +14,7 @@
 // cast and the act key all set it and read it. Pure logic over what was just read of the world, unit-tested
 // without the game; target_service.h holds the instance and speaks.
 namespace D2RAccess::CurrentTarget {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using CollisionWorld::Position;
 
 enum class Source { Scanner, Step, Pick, Fight, Use, Route };

@@ -30,7 +30,7 @@ void NoteGameLevel(uint64_t session, uint32_t level) {
 	g_gameLevels.Note(session, static_cast<int>(level));
 }
 void AddTownNpcs(uintptr_t room, uintptr_t level, const std::vector<uintptr_t>& around, const Tables& tables,
-	const std::vector<TownNpcs::Live>& liveNpcs, uint64_t session, bool shared, std::vector<EntityRadar::Entity>& entities) {
+	const std::vector<TownNpcs::Live>& liveNpcs, uint64_t session, bool shared, std::vector<EntityModel::Entity>& entities) {
 	uint32_t levelId = 0;
 	std::vector<NativeLevelExits::MonsterPreset> presets;
 	std::vector<NativeLevelExits::ObjectPreset> objects;

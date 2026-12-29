@@ -48,7 +48,7 @@ std::vector<D2RL::Input::ActionHandle> g_actions;
 uint64_t                   g_nextObserve = 0;
 
 // The category the scanner pages through. Where it stands in it is the current target.
-EntityRadar::Category g_category = EntityRadar::Category::Unknown;
+EntityModel::Category g_category = EntityModel::Category::Unknown;
 // The mode the category was chosen in: the other one has another list.
 bool g_categoryAssisted = true;
 // Design value: after this long without a scanner answer or a choice, paging starts again at the nearest.
@@ -64,29 +64,29 @@ std::atomic<bool>    g_reachToggle{ false };
 void KeepCategoryToMode() {
 	if (g_categoryAssisted == FullAssistance()) return;
 	g_categoryAssisted = FullAssistance();
-	g_category = EntityRadar::Category::Unknown;
+	g_category = EntityModel::Category::Unknown;
 }
 
-const char* CategoryName(EntityRadar::Category category) {
+const char* CategoryName(EntityModel::Category category) {
 	const auto& names = Strings::Current().surveyCategories;
 	// MapSurvey::Categories only ever yields real categories; the table is
 	// indexed by this switch, so a new category appends to the table.
 	switch (category) {
-	case EntityRadar::Category::Exit:         return names[0];
-	case EntityRadar::Category::Portal:       return names[1];
-	case EntityRadar::Category::Waypoint:     return names[2];
-	case EntityRadar::Category::Npc:          return names[3];
-	case EntityRadar::Category::Stash:        return names[4];
-	case EntityRadar::Category::Enemy:        return names[5];
-	case EntityRadar::Category::Treasure:     return names[6];
-	case EntityRadar::Category::Shrine:       return names[7];
-	case EntityRadar::Category::Interactable: return names[8];
-	case EntityRadar::Category::Item:         return names[9];
-	case EntityRadar::Category::Room:         return names[10];
-	case EntityRadar::Category::Player:       return names[11];
-	case EntityRadar::Category::UnexploredRoom: return names[12];
-	case EntityRadar::Category::Corpse:       return names[13];
-	case EntityRadar::Category::Quest:        return names[14];
+	case EntityModel::Category::Exit:         return names[0];
+	case EntityModel::Category::Portal:       return names[1];
+	case EntityModel::Category::Waypoint:     return names[2];
+	case EntityModel::Category::Npc:          return names[3];
+	case EntityModel::Category::Stash:        return names[4];
+	case EntityModel::Category::Enemy:        return names[5];
+	case EntityModel::Category::Treasure:     return names[6];
+	case EntityModel::Category::Shrine:       return names[7];
+	case EntityModel::Category::Interactable: return names[8];
+	case EntityModel::Category::Item:         return names[9];
+	case EntityModel::Category::Room:         return names[10];
+	case EntityModel::Category::Player:       return names[11];
+	case EntityModel::Category::UnexploredRoom: return names[12];
+	case EntityModel::Category::Corpse:       return names[13];
+	case EntityModel::Category::Quest:        return names[14];
 	default:                                  return names[8];
 	}
 }
@@ -135,7 +135,7 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 	std::string text;
 	if (loss != CurrentTarget::Loss::None) {
 		text = TargetService::LossText(loss, name);
-		if (target->entity.kind == EntityRadar::Kind::Enemy) KillNotice::Said(target->entity.id);
+		if (target->entity.kind == EntityModel::Kind::Enemy) KillNotice::Said(target->entity.id);
 		TargetService::Clear("lost, and said so");
 	} else {
 		const auto listed = std::find_if(landmarks.begin(), landmarks.end(), [](const auto& landmark) { return TargetService::Held().Holds(landmark.entity); });
@@ -170,12 +170,12 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 
 	if (request == Request::PreviousCategory || request == Request::NextCategory) {
 		g_category = MapSurvey::StepCategory(landmarks, g_category, request == Request::NextCategory ? 1 : -1);
-	} else if (g_category == EntityRadar::Category::Unknown) {
+	} else if (g_category == EntityModel::Category::Unknown) {
 		g_category = MapSurvey::StepCategory(landmarks, g_category, 0);
 	}
 
 	auto members = MapSurvey::OfCategory(landmarks, g_category);
-	if (g_category == EntityRadar::Category::UnexploredRoom && g_unexploredSpread) members = MapSurvey::SpreadByDirection(members);
+	if (g_category == EntityModel::Category::UnexploredRoom && g_unexploredSpread) members = MapSurvey::SpreadByDirection(members);
 	if (members.empty()) {
 		ScreenReader::Speak(MapSurvey::NoneOf(g_category, strings), true);
 		return;
@@ -188,7 +188,7 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 	const uint64_t last = std::max(g_answeredAt, target ? target->chosenMs : 0);
 	const bool stale = last && now - last >= StaleSelectionMs;
 	g_answeredAt = now;
-	std::vector<const EntityRadar::Entity*> things;
+	std::vector<const EntityModel::Entity*> things;
 	for (const auto& member : members) things.push_back(&member.entity);
 	const size_t index = !flick ? 0 : CurrentTarget::Step(things, stale ? nullptr : target, request == Request::NextObject ? 1 : -1);
 	// The category name first when the category changed, so the player knows

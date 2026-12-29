@@ -2,7 +2,7 @@
 #include "input_actions.h"
 #include "service_keys.h"
 #include "async_log.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "game_session.h"
 #include "generated/level_flags.h"
 #include "input_direction.h"
@@ -77,7 +77,7 @@ std::string Tagged(const std::string& label, bool unexplored) {
 	std::snprintf(text, sizeof text, Strings::Current().wayUnexplored, label.c_str());
 	return text;
 }
-bool UnexploredExit(const EntityRadar::Entity& exit) {
+bool UnexploredExit(const EntityModel::Entity& exit) {
 	return exit.destinationLevel != 0 && !TerrainService::Known(static_cast<int>(exit.destinationLevel));
 }
 void TagOpenings(const CollisionWorld::World& world, int level, Rooms::Room& room) {
@@ -93,10 +93,10 @@ void TagOpenings(const CollisionWorld::World& world, int level, Rooms::Room& roo
 // way out is spoken as a direction alone.
 void AppendWarps(const Lifecycle& state, const Rooms::Room& room, CollisionWorld::Position player, std::string& line) {
 	const auto& strings = Strings::Current();
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	if (!NativeEntities::Read(state.player, state.session, entities)) return;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Exit || !room.Contains(entity.position)) continue;
+		if (entity.kind != EntityModel::Kind::Exit || !room.Contains(entity.position)) continue;
 		char text[192]{};
 		std::snprintf(text, sizeof text, strings.roomExitNamed, Tagged(entity.name, UnexploredExit(entity)).c_str(), Where(player, entity.position));
 		if (!line.empty()) line += strings.listSeparator;

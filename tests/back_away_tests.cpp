@@ -2,7 +2,7 @@
 #include "back_away.h"
 #include "route_finder.h"
 #include "combat_target.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "spoken_direction.h"
 #include "test_support.h"
 
@@ -93,7 +93,7 @@ struct Chase {
 			alive.push_back(beast.foe.id);
 			if (!CombatTarget::OnScreen(world.player, beast.foe.at)) continue;
 			const auto* cell = grid.At(static_cast<int>(std::lround(beast.foe.at.x)), static_cast<int>(std::lround(beast.foe.at.y)));
-			if ((cell && cell->steps >= 0) || EntityRadar::LineOfSight(world, world.player, beast.foe.at)) seen.push_back(beast.foe);
+			if ((cell && cell->steps >= 0) || EntityModel::LineOfSight(world, world.player, beast.foe.at)) seen.push_back(beast.foe);
 		}
 		watch.Look(world.player, seen, alive, now);
 		if (watch.Foes().empty()) { Halt(); return; }
@@ -105,7 +105,7 @@ struct Chase {
 		heading = turn.way->heading;
 		for (const auto cell : turn.way->leg)
 			for (const auto& foe : watch.Foes())
-				if (Distance(cell, foe.at) < Distance(world.player, foe.at) - 1.8 && EntityRadar::LineOfSight(world, cell, foe.at)) closer = true;
+				if (Distance(cell, foe.at) < Distance(world.player, foe.at) - 1.8 && EntityModel::LineOfSight(world, cell, foe.at)) closer = true;
 		AutoWalk::Settings settings;
 		settings.layer = Layer::Movement;
 		settings.headwayMs = 0;
@@ -482,7 +482,7 @@ void Anywhere() {
 				const double away = Distance(at.world.player, foe.at);
 				auto& first = counted[foe.id - 1];
 				if (!first) first = away;
-				if (EntityRadar::LineOfSight(at.world, at.world.player, foe.at)) worn = std::max(worn, first - away);
+				if (EntityModel::LineOfSight(at.world, at.world.player, foe.at)) worn = std::max(worn, first - away);
 			}
 		};
 		chase.Run(4);

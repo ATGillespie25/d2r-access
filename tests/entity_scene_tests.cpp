@@ -232,12 +232,12 @@ std::string Number(double value) {
 	return text;
 }
 // Every field an entry has set, so that a changed one cannot hide.
-std::string Describe(const EntityRadar::Entity& e) {
+std::string Describe(const EntityModel::Entity& e) {
 	std::string text = "id=" + std::to_string(e.id) + " kind=" + std::to_string(static_cast<int>(e.kind)) + " cat="
 		+ std::to_string(static_cast<int>(e.category)) + " at=" + Number(e.position.x) + "," + Number(e.position.y) + " \"" + e.name + '"';
 	const auto number = [&](const char* name, uint64_t value) { if (value) text += std::string(" ") + name + "=" + std::to_string(value); };
 	const auto words = [&](const char* name, const std::string& value) { if (!value.empty()) text += std::string(" ") + name + "=\"" + value + '"'; };
-	if (e.unit != EntityRadar::Entity::NoUnit) text += " unit=" + std::to_string(e.unit);
+	if (e.unit != EntityModel::Entity::NoUnit) text += " unit=" + std::to_string(e.unit);
 	number("place", e.placeId); number("to", e.destinationLevel); words("key", e.nameKey); words("world", e.worldName); words("owner", e.owner);
 	number("container", e.container); number("corpse", e.corpse); number("rack", e.weaponRack); number("quest", e.questObject);
 	number("cairn", e.cairnStone); number("seal", e.seal); number("pad", e.padClass); number("well", e.well); number("tome", e.unreadTome);
@@ -250,7 +250,7 @@ std::string Describe(const EntityRadar::Entity& e) {
 	for (const auto enchantment : e.enemy.enchantments) number("enchantment", enchantment);
 	return text;
 }
-void Same(const std::vector<EntityRadar::Entity>& entities, const std::vector<std::string>& expected, const char* what) {
+void Same(const std::vector<EntityModel::Entity>& entities, const std::vector<std::string>& expected, const char* what) {
 	std::vector<std::string> found;
 	for (const auto& entity : entities) found.push_back(Describe(entity));
 	if (found != expected) {
@@ -412,9 +412,9 @@ void Wilderness() {
 	maps = {{.path = "data\\global\\tiles\\act1\\crypt\\cryptcountess1.ds1", .tileX = 20, .tileY = 20},
 		{.path = "data\\global\\tiles\\act1\\graveyard\\gravey.ds1", .tileX = 28, .tileY = 20},
 		{.path = "data\\global\\tiles\\act2\\sewer\\sewerad.ds1", .tileX = 36, .tileY = 20}};
-	questFlags = {{EntityRadar::TowerQuestRow, uint16_t{0x0004}}};
+	questFlags = {{EntityModel::TowerQuestRow, uint16_t{0x0004}}};
 
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	const auto read = [&](bool scanner) {
 		return NativeEntities::ReadPlayer(s.player.Address(), s.tables.Address(), Me, Session, entities,
 			scanner ? NativeEntities::Reach::Everything() : NativeEntities::Reach{}, {.roster = roster});
@@ -537,7 +537,7 @@ void Wilderness() {
 	looped.At<uintptr_t>(G::UnitNext, 0);
 	countess.At<uint32_t>(G::UnitMode, 1).At<uint32_t>(G::UnitClass, 1);
 	const auto bosses = [&] {
-		std::vector<EntityRadar::Entity> found;
+		std::vector<EntityModel::Entity> found;
 		Check(read(true), "the bosses are read");
 		for (const auto& entity : entities) if (entity.questBoss) found.push_back(entity);
 		return found;
@@ -554,11 +554,11 @@ void Wilderness() {
 	NativeEntities::SetQuestBossesListed(true);
 
 	// The roster on its own.
-	std::vector<EntityRadar::RosterPortals> portals;
+	std::vector<EntityModel::RosterPortals> portals;
 	Check(NativeEntities::ReadRosterPortals(portals) && portals.size() == party.size() && portals[1].owner == "Friend" && portals[1].local == 91, "the roster's portals");
 	std::vector<CorpseMemory::Owner> owners;
 	Check(NativeEntities::ReadRosterCorpses(Me, owners) && owners.size() == party.size() && owners[1].partyMember && !owners[5].partyMember, "the roster's owners");
-	std::vector<EntityRadar::Entity> others;
+	std::vector<EntityModel::Entity> others;
 	Check(NativeEntities::ReadPlayersHere(s.player.Address(), Me, 6, others), "the others here are read");
 	Same(others, {R"(id=60 kind=7 cat=12 at=105,112 "Friend")", R"(id=62 kind=7 cat=12 at=190,110 "Scout")"}, "the others here");
 	const auto item = [&](uint32_t magic) {
@@ -596,7 +596,7 @@ void Town() {
 	s.Preset(beyond, MonsterType, 516, 8, 8);         // nobody to talk to
 	s.Preset(beyond, ObjectType, 459, 9, 9);          // Anya's marker
 	s.Preset(beyond, ObjectType, 461, 10, 10);        // Nihlathak's
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	Check(NativeEntities::ReadPlayer(s.player.Address(), s.tables.Address(), Me, Session, entities,
 		NativeEntities::Reach::Everything()), "the scanner reads the town");
 	Same(entities, {

@@ -30,7 +30,7 @@ struct Use { bool active = false; uint64_t session = 0, since = 0, lastAt = 0; i
 Use g_use;
 }
 
-void Start(const Lifecycle& state, const EntityRadar::Entity& pad, Position player, uint64_t now) {
+void Start(const Lifecycle& state, const EntityModel::Entity& pad, Position player, uint64_t now) {
 	g_use = {true, state.session, now, now, state.level, LevelMemory::PadOf(pad), player};
 }
 

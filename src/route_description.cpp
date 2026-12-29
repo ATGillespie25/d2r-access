@@ -32,7 +32,7 @@
 
 namespace D2RAccess::RouteDescription {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using LevelRoute::Area;
 using LevelRoute::Ground;
 
@@ -53,7 +53,7 @@ int Cell(double coordinate) { return static_cast<int>(std::lround(coordinate)); 
 // not an area border walked across, nor an object with a footprint, a pad or a doorway.
 // The Flayer Dungeon's stairs have walls on three sides (a tester, 2026-10-25).
 bool Stair(const Entity& entity) {
-	return entity.kind == EntityRadar::Kind::Exit && !ZoneTransitions::Crosses(entity) && !entity.footprint.width
+	return entity.kind == EntityModel::Kind::Exit && !ZoneTransitions::Crosses(entity) && !entity.footprint.width
 		&& !entity.footprint.height && !entity.padClass && !entity.doorway && !entity.mapLandmark;
 }
 
@@ -64,7 +64,7 @@ std::vector<Area> Ends(const Play::Lifecycle& state, const Entity& target, const
 	const auto goal = LevelMemory::GoalOf(state, target);
 	if (!goal) return {};
 	const Area any{goal->minX, goal->minY, goal->maxX - 1, goal->maxY - 1};
-	if (target.kind == EntityRadar::Kind::Room) return {any};
+	if (target.kind == EntityModel::Kind::Room) return {any};
 	std::vector<Area> ends;
 	const int margin = (any.maxX - any.minX) / 2;
 	if (Stair(target)) ends.push_back(Area::Around(target.position, margin, StairEndCellUnits));

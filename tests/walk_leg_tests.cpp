@@ -27,11 +27,11 @@ namespace D2RAccess::Play { int Steps(const Navigation::Grid&, Position, int) { 
 namespace D2RAccess::LevelMemory {
 const LevelRoute::Memory* Remember(const Lifecycle&, const CollisionWorld::World&) { return nullptr; }
 const RoomGraph::Graph* Rooms(const Lifecycle&, const CollisionWorld::World&) { return nullptr; }
-bool CutOff(const Lifecycle&, const CollisionWorld::World&, const EntityRadar::Entity&, const std::optional<LevelRoute::Area>&) { return false; }
+bool CutOff(const Lifecycle&, const CollisionWorld::World&, const EntityModel::Entity&, const std::optional<LevelRoute::Area>&) { return false; }
 LevelRoute::Way PlanWay(const LevelRoute::Memory&, Position, const LevelRoute::Area&, int) { return {}; }
 LevelRoute::Way PlanWay(const LevelRoute::Memory&, Position, Position, int, int) { return {}; }
-bool PadWay(const Lifecycle&, const CollisionWorld::World&, const EntityRadar::Entity&, LevelRoute::Pad&) { return false; }
-std::optional<EntityRadar::Entity> PadThing(const Lifecycle&, const std::vector<EntityRadar::Entity>&, const LevelRoute::Pad&) { return std::nullopt; }
+bool PadWay(const Lifecycle&, const CollisionWorld::World&, const EntityModel::Entity&, LevelRoute::Pad&) { return false; }
+std::optional<EntityModel::Entity> PadThing(const Lifecycle&, const std::vector<EntityModel::Entity>&, const LevelRoute::Pad&) { return std::nullopt; }
 size_t NoteRefusal(const CollisionWorld::World&, Position order, uint64_t, const std::vector<Position>* living) {
 	spared = living ? *living : std::vector<Position>{};
 	refusals.push_back(order);
@@ -50,15 +50,15 @@ Play::Scene At(Position player) {
 	scene.world = Level{}.Loaded(player, Down);
 	return scene;
 }
-EntityRadar::Entity Thing(Position at) {
-	EntityRadar::Entity thing;
+EntityModel::Entity Thing(Position at) {
+	EntityModel::Entity thing;
 	thing.id = 7;
-	thing.kind = EntityRadar::Kind::Object;
+	thing.kind = EntityModel::Kind::Object;
 	thing.position = at;
 	return thing;
 }
 // Updates from `from` on with the character about `body`, standing where it is; stops at the first answer but Going.
-Progress Pass(WalkLeg::Walk& walk, const Play::Scene& scene, const EntityRadar::Entity& target, Body body, uint64_t from, uint64_t until, uint64_t& now) {
+Progress Pass(WalkLeg::Walk& walk, const Play::Scene& scene, const EntityModel::Entity& target, Body body, uint64_t from, uint64_t until, uint64_t& now) {
 	for (now = from; now < until; now += UpdateMs) {
 		walk.Attend(body, false, now);
 		if (now % LookMs) continue;
@@ -216,7 +216,7 @@ constexpr auto Standing = WalkLeg::Round::Standing;
 
 // Runs where it is ordered, and stands where the game would not let it on. `live` moves the others, once an update.
 template <class Live>
-Walked Go(Ground& ground, Position from, const EntityRadar::Entity& target, WalkLeg::Round round, Live live) {
+Walked Go(Ground& ground, Position from, const EntityModel::Entity& target, WalkLeg::Round round, Live live) {
 	ticks += 100'000;
 	Walked walked{.at = from};
 	for (int i = 0; i < 3; ++i) WalkLeg::Watch(ground.World(from), ticks += 500); // as in play, before the key

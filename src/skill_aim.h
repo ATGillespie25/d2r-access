@@ -1,7 +1,7 @@
 #pragma once
 
 #include "back_away.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "collision_world.h"
 #include "skill_facts.h"
 
@@ -37,7 +37,7 @@ struct Pointed {
 	bool away = false;
 };
 // `target`: what is chosen, if anything is. The arrow is the plainer wish, so it goes first. With away held nothing goes toward an enemy or the target.
-Aim Choose(int skill, const Pointed& pointed, std::optional<EntityRadar::Kind> target);
+Aim Choose(int skill, const Pointed& pointed, std::optional<EntityModel::Kind> target);
 
 // GUESS: how far a leap or a whirl is asked to go, in subtiles. The game shortens it to the skill's
 // own reach (INFERRED from the classic game).

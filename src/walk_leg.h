@@ -3,7 +3,7 @@
 #include "auto_walk.h"
 #include "route_finder.h"
 #include "body_state.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "level_route.h"
 #include "play_lifecycle.h"
 #include "play_scene.h"
@@ -39,11 +39,11 @@ enum class Progress { Going, Arrived, Blocked, NoRoute, Unreadable, NotTaken };
 
 // No way on foot to a thing further off than `reach`: the loaded floor does not
 // get to it, and the remembered map shows it cut off.
-bool NoWay(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, double reach,
+bool NoWay(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border = std::nullopt);
 
 // Where only teleport pads get to `target`: the first of the way, as a thing to walk to.
-std::optional<EntityRadar::Entity> FirstPad(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target);
+std::optional<EntityModel::Entity> FirstPad(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target);
 
 class Walk {
 public:
@@ -56,7 +56,7 @@ public:
 	// One leg toward `target`, along the route found over known ground. `border`: the edge to reach, for a
 	// border with no crossing known yet. `round`: who is walked round, if that is not much longer than up to them.
 	// While the character is busy it goes on and does nothing, an arrival's use included.
-	Progress Advance(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, double reach,
+	Progress Advance(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target, double reach,
 		const std::optional<LevelRoute::Area>& border, Round round, uint64_t now);
 	// What the character is about, told at every update: a look alone could miss a short blow. The game drops
 	// an order given in the middle of one, and the ground is not to be blamed for that. `casting`: a cast is under
@@ -70,7 +70,7 @@ public:
 	// way will be gone in a moment, the ground under them is not blamed.
 	bool Reroute(const Scene& scene, uint64_t now, bool spares = false);
 private:
-	bool Led(const Lifecycle& state, const Scene& scene, const EntityRadar::Entity& target, int margin,
+	bool Led(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target, int margin,
 		const std::optional<LevelRoute::Area>& border, uint64_t now, CollisionWorld::Position& ahead, size_t& wayCells);
 	void LogRound(const RouteFinder::Route& route, const CollisionWorld::World& world, CollisionWorld::Position destination, RouteFinder::Settings settings,
 		const std::vector<StandingUnits::Marker>& units, uint64_t now);

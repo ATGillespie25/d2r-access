@@ -10,7 +10,7 @@
 #include <iterator>
 
 namespace D2RAccess::SkillAim {
-Aim Choose(int skill, const Pointed& pointed, std::optional<EntityRadar::Kind> target) {
+Aim Choose(int skill, const Pointed& pointed, std::optional<EntityModel::Kind> target) {
 	if (SkillFacts::GoesAWay(skill)) {
 		if (pointed.arrow) return {Go::Way, *pointed.arrow};
 		if (pointed.back) return {Go::Way, *pointed.back, true};
@@ -21,8 +21,8 @@ Aim Choose(int skill, const Pointed& pointed, std::optional<EntityRadar::Kind> t
 	using SkillFacts::Needs;
 	switch (SkillFacts::NeedsOf(skill)) {
 	case Needs::Target: return {target ? Go::Unit : Go::NoTarget};
-	case Needs::Item:   return {target == EntityRadar::Kind::Item ? Go::Unit : Go::NoTarget};
-	case Needs::Friend: return {target == EntityRadar::Kind::Player ? Go::Unit : Go::Here};
+	case Needs::Item:   return {target == EntityModel::Kind::Item ? Go::Unit : Go::NoTarget};
+	case Needs::Friend: return {target == EntityModel::Kind::Player ? Go::Unit : Go::Here};
 	case Needs::Own:    return {Go::NoTarget};
 	case Needs::Enemy:
 	case Needs::Nothing: break;

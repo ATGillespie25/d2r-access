@@ -34,7 +34,7 @@
 
 namespace D2RAccess::SteerService {
 namespace {
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using MovementService::Mode;
 using Play::Command;
 using Play::Distance;
@@ -122,7 +122,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	}
 	if (g_hold.Over()) return;
 	Scene scene;
-	if (!Play::Look(state, scene, held->entity.kind == EntityRadar::Kind::Exit, true,
+	if (!Play::Look(state, scene, held->entity.kind == EntityModel::Kind::Exit, true,
 		Play::Errand{g_pad ? &*g_pad : &held->entity, &held->entity, false, another})) { Unread(now); return; }
 	const auto* target = Play::TargetNow(state, scene);
 	if (!target) return;
@@ -139,7 +139,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	std::optional<LevelRoute::Area> border;
 	if (!g_pad && ZoneTransitions::Crosses(goal)) border = BorderCrossing::Place(state.player, state.session, state.level, scene.world, goal);
 	// Unexplored ground is reached by standing in the room, anything else by coming up to it.
-	const bool room = goal.category == EntityRadar::Category::UnexploredRoom;
+	const bool room = goal.category == EntityModel::Category::UnexploredRoom;
 	const auto reachOf = [](const Entity& entity) { return Play::UseReach + Play::HalfFootprint(entity); };
 	double reach = room ? 0 : reachOf(goal);
 	if (WalkLeg::NoWay(state, scene, goal, reach, border)) {
@@ -167,7 +167,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	}
 	if (g_hold.Busy()) { g_hold.Seen(); return; } // an order would be dropped, and the ground blamed for it
 	// One that walks off itself keeps its distance: that is no stall of the walk.
-	if (!leg.Active()) leg.Start(By::Hold, goal.kind == EntityRadar::Kind::Enemy || goal.kind == EntityRadar::Kind::Player);
+	if (!leg.Active()) leg.Start(By::Hold, goal.kind == EntityModel::Kind::Enemy || goal.kind == EntityModel::Kind::Player);
 	const auto progress = leg.Advance(state, scene, goal, reach, border, WalkLeg::Round::Standing, now);
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
@@ -198,7 +198,7 @@ void Threats(const Scene& scene, BackAway::Watch& watch, uint64_t now) {
 		seen.push_back({monster.entity.id, monster.entity.position, held && CurrentTarget::Same(held->entity, monster.entity)});
 	}
 	std::vector<uint32_t> alive;
-	for (const auto& entity : scene.entities) if (entity.kind == EntityRadar::Kind::Enemy) alive.push_back(entity.id);
+	for (const auto& entity : scene.entities) if (entity.kind == EntityModel::Kind::Enemy) alive.push_back(entity.id);
 	watch.Look(scene.world.player, seen, alive, now);
 }
 
@@ -230,7 +230,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 	case Hold::From::Nothing:   return;
 	case Hold::From::NoEnemies: Over(strings.targetNone); return;
 	case Hold::From::Target:
-		if (!Play::Look(state, scene, target->entity.kind == EntityRadar::Kind::Exit, true, Fleeing) || !scene.read) { Unread(now); return; }
+		if (!Play::Look(state, scene, target->entity.kind == EntityModel::Kind::Exit, true, Fleeing) || !scene.read) { Unread(now); return; }
 		g_hold.Seen();
 		target = Play::TargetNow(state, scene);
 		if (!target) return;

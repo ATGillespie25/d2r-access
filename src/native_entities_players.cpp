@@ -36,7 +36,7 @@ uint16_t LocalParty(uintptr_t head, uint32_t playerId) {
 }
 }
 
-bool ReadPlayerCorpse(uintptr_t unit, uintptr_t room, uint32_t playerId, bool names, EntityRadar::Entity& entity) {
+bool ReadPlayerCorpse(uintptr_t unit, uintptr_t room, uint32_t playerId, bool names, EntityModel::Entity& entity) {
 	uint32_t mode = 0, owner = 0, magic = 0;
 	uintptr_t inventory = 0, data = 0;
 	if (!Peek(unit + UnitMode, mode) || mode != PlayerCorpseMode
@@ -45,8 +45,8 @@ bool ReadPlayerCorpse(uintptr_t unit, uintptr_t room, uint32_t playerId, bool na
 	if (!inventory || !Peek(inventory, magic) || magic != InventoryMagic
 		|| !Peek(inventory + InventoryLinkId, owner) || !owner || owner == entity.id
 		|| !DynamicPosition(unit, room, entity.position)) return false;
-	entity.kind = EntityRadar::Kind::Corpse;
-	entity.category = EntityRadar::Category::Corpse;
+	entity.kind = EntityModel::Kind::Corpse;
+	entity.category = EntityModel::Category::Corpse;
 	entity.ownCorpse = owner == playerId;
 	const auto& strings = Strings::Current();
 	if (entity.ownCorpse) entity.name = strings.corpseOwn;
@@ -60,7 +60,7 @@ bool ReadPlayerCorpse(uintptr_t unit, uintptr_t room, uint32_t playerId, bool na
 	if (entity.name.empty()) entity.name = UiText::Clean(Localization::Text(PlayerCorpseNameKey));
 	return !entity.name.empty();
 }
-bool ReadOtherPlayer(uintptr_t unit, uintptr_t room, uint32_t playerId, EntityRadar::Entity& entity) {
+bool ReadOtherPlayer(uintptr_t unit, uintptr_t room, uint32_t playerId, EntityModel::Entity& entity) {
 	uint32_t mode = 0, flags = 0;
 	uintptr_t data = 0;
 	if (!Peek(unit + UnitMode, mode) || mode == PlayerDeathMode || mode == PlayerCorpseMode
@@ -68,17 +68,17 @@ bool ReadOtherPlayer(uintptr_t unit, uintptr_t room, uint32_t playerId, EntityRa
 		|| !Peek(unit + UnitId, entity.id) || !entity.id || entity.id == playerId
 		|| !Peek(unit + UnitData, data) || !data || !DynamicPosition(unit, room, entity.position)) return false;
 	entity.name = UiText::Clean(CString(data + PlayerName, PlayerNameBytes));
-	entity.kind = EntityRadar::Kind::Player;
-	entity.category = EntityRadar::Category::Player;
+	entity.kind = EntityModel::Kind::Player;
+	entity.category = EntityModel::Category::Player;
 	return !entity.name.empty();
 }
 void ReadRoster(uintptr_t head, uint32_t playerId, uint32_t level, const std::vector<uint32_t>& loaded,
-	std::vector<EntityRadar::Entity>& entities) {
+	std::vector<EntityModel::Entity>& entities) {
 	const uint16_t party = LocalParty(head, playerId);
 	if (party == NoParty || !level) return;
 	uintptr_t entry = head;
 	for (size_t i = 0; entry && i < MaxRosterEntries; ++i) {
-		EntityRadar::Entity entity;
+		EntityModel::Entity entity;
 		uint16_t memberParty = NoParty;
 		uint32_t memberLevel = 0;
 		int32_t x = 0, y = 0;
@@ -89,8 +89,8 @@ void ReadRoster(uintptr_t head, uint32_t playerId, uint32_t level, const std::ve
 			&& Peek(entry + RosterX, x) && Peek(entry + RosterY, y)
 			&& x > 0 && y > 0 && x <= UINT16_MAX && y <= UINT16_MAX) {
 			entity.name = UiText::Clean(CString(entry + RosterName, PlayerNameBytes));
-			entity.kind = EntityRadar::Kind::Player;
-			entity.category = EntityRadar::Category::Player;
+			entity.kind = EntityModel::Kind::Player;
+			entity.category = EntityModel::Category::Player;
 			entity.position = {static_cast<double>(x), static_cast<double>(y)};
 			if (!entity.name.empty()) entities.push_back(std::move(entity));
 		}
@@ -108,7 +108,7 @@ bool OthersInGame(uintptr_t head, uint32_t playerId) {
 	return false;
 }
 void ReadLoadedPlayers(std::vector<uintptr_t> rooms, size_t ring, uintptr_t level, uint32_t playerId,
-	std::vector<uint32_t>& loaded, std::vector<EntityRadar::Entity>& entities) {
+	std::vector<uint32_t>& loaded, std::vector<EntityModel::Entity>& entities) {
 	std::unordered_set<uintptr_t> units;
 	for (size_t i = 0; i < rooms.size(); ++i) {
 		uintptr_t neighbors = 0, unit = 0;
@@ -126,7 +126,7 @@ void ReadLoadedPlayers(std::vector<uintptr_t> rooms, size_t ring, uintptr_t leve
 			if (type == GroundItemLayout::PlayerType && Peek(unit + UnitId, id) && id != playerId
 				&& std::find(loaded.begin(), loaded.end(), id) == loaded.end()) {
 				loaded.push_back(id);
-				EntityRadar::Entity entity;
+				EntityModel::Entity entity;
 				if (ReadOtherPlayer(unit, rooms[i], playerId, entity)) entities.push_back(std::move(entity));
 			}
 			if (!Peek(unit + UnitNext, unit)) break;
@@ -173,7 +173,7 @@ bool ReadRosterCorpses(uintptr_t head, uint32_t playerId, std::vector<CorpseMemo
 	}
 	return true;
 }
-bool ReadPlayersHere(uintptr_t player, uint32_t playerId, int level, std::vector<EntityRadar::Entity>& players) {
+bool ReadPlayersHere(uintptr_t player, uint32_t playerId, int level, std::vector<EntityModel::Entity>& players) {
 	const NativeMemory::ReadScope scope;
 	players.clear();
 	uint32_t type = 0, id = 0, levelId = 0;
@@ -186,17 +186,17 @@ bool ReadPlayersHere(uintptr_t player, uint32_t playerId, int level, std::vector
 	ReadLoadedPlayers({room}, 0, structure, playerId, loaded, players);
 	return true;
 }
-bool ReadPlayersHere(uint32_t playerId, int level, std::vector<EntityRadar::Entity>& players) {
+bool ReadPlayersHere(uint32_t playerId, int level, std::vector<EntityModel::Entity>& players) {
 	uintptr_t player = 0, tables = 0;
 	players.clear();
 	return Verified().base && Verified().players && NativeGroundItems::RuntimeRoots(player, tables) && ReadPlayersHere(player, playerId, level, players);
 }
-bool ReadRosterPortals(uintptr_t head, std::vector<EntityRadar::RosterPortals>& roster) {
+bool ReadRosterPortals(uintptr_t head, std::vector<EntityModel::RosterPortals>& roster) {
 	const NativeMemory::ReadScope scope;
 	roster.clear();
 	uintptr_t entry = head;
 	for (size_t i = 0; entry && i < MaxRosterEntries; ++i) {
-		EntityRadar::RosterPortals member;
+		EntityModel::RosterPortals member;
 		if (Peek(entry + RosterPortal, member.local) && Peek(entry + RosterRemotePortal, member.remote)) {
 			member.owner = UiText::Clean(CString(entry + RosterName, PlayerNameBytes));
 			if (!member.owner.empty()) roster.push_back(std::move(member));
@@ -205,7 +205,7 @@ bool ReadRosterPortals(uintptr_t head, std::vector<EntityRadar::RosterPortals>& 
 	}
 	return !roster.empty();
 }
-bool ReadRosterPortals(std::vector<EntityRadar::RosterPortals>& roster) {
+bool ReadRosterPortals(std::vector<EntityModel::RosterPortals>& roster) {
 	uintptr_t head = 0;
 	roster.clear();
 	return Verified().base && Verified().portalOwners && Verified().roster && Peek(Verified().base + RosterHead, head) && head && ReadRosterPortals(head, roster);

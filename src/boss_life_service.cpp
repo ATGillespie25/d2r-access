@@ -43,11 +43,11 @@ auto Console(D2R::Game::Client*, const D2RL::ConsoleCommandContext* command, voi
 
 // Nothing when the units cannot be read, so a failed read never drops a baseline.
 std::optional<std::vector<BossLife::Reading>> Read(const Play::Lifecycle& state) {
-	std::vector<EntityRadar::Entity> entities;
+	std::vector<EntityModel::Entity> entities;
 	if (!NativeEntities::Read(state.player, state.session, entities)) return std::nullopt;
 	std::vector<BossLife::Reading> readings;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Enemy || !entity.enemy.boss) continue;
+		if (entity.kind != EntityModel::Kind::Enemy || !entity.enemy.boss) continue;
 		if (const auto life = NativeStatus::MonsterLife(entity.id)) readings.push_back({entity.id, entity.name, *life});
 	}
 	// The living units no longer list a boss that has just died; its own unit says so.

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "collision_world.h"
 
 #include <D2RLPlugin/api.h>
@@ -22,7 +22,7 @@ void Unregister();
 void Track(uint64_t session, uint32_t seed, int level, CollisionWorld::Position player, const std::vector<uint32_t>* corpses);
 // The scanner's entries for the map `seed`, in the corpse category.
 // `here` is the current level's catalogue, whose exits and waypoint are used.
-std::vector<EntityRadar::Entity> Landmarks(uint32_t seed, int level, CollisionWorld::Position player,
-	const std::vector<EntityRadar::Entity>& here);
+std::vector<EntityModel::Entity> Landmarks(uint32_t seed, int level, CollisionWorld::Position player,
+	const std::vector<EntityModel::Entity>& here);
 
 }

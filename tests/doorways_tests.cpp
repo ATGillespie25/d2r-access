@@ -34,7 +34,7 @@ void WhereDoorwaysAre() {
 
 void ListedLikeADoor() {
 	const auto entity = Doorways::Listed(At(20.5, 30.5));
-	Check(entity.kind == EntityRadar::Kind::Object && entity.category == EntityRadar::Category::Interactable,
+	Check(entity.kind == EntityModel::Kind::Object && entity.category == EntityModel::Category::Interactable,
 		"a doorway is listed with the doors");
 	Check(entity.mapLandmark && entity.doorway && entity.placeId != 0, "as a place with no unit, known by where it is");
 	Check(entity.name == Strings::Current().doorway, "named a doorway");

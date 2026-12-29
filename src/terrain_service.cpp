@@ -1,6 +1,6 @@
 #include "terrain_service.h"
 #include "async_log.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "exploration_store_service.h"
 #include "game_session.h"
 #include "input_actions.h"
@@ -56,7 +56,7 @@ constexpr uint64_t ForgetConfirmMs = 3000;
 uint64_t g_forgetAskedAt = 0;
 int g_forgetLevel = 0;
 // Distances are spoken by the same rule as the entity scan and the exit review.
-const EntityRadar::Settings g_scan;
+const EntityModel::Settings g_scan;
 uint64_t g_nextPoll = 0, g_nextSave = 0;
 uint32_t g_loggedLevel = 0;
 std::string_view g_worldStage;

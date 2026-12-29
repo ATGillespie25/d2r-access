@@ -162,7 +162,7 @@ the slowest poll in `ms=`; each walk begun, with the reason when it isn't limite
   OpenWarp object or a level preset, all `Kind::Exit`/`Category::Exit` with a place identity
   (`MapSurvey::Fixed`). Live log 2026-09-25, Dark Wood: `place remembered level=5 … to=10
   name=Al nivel 1 del Pasadizo Subterráneo`.
-- **Quest objects** (2026-09-26, user request): an unused quest object (`EntityRadar::QuestSource`:
+- **Quest objects** (2026-09-26, user request): an unused quest object (`EntityModel::QuestSource`:
   the sources of the quest and tome loops -- Tree of Inifuss, Malus, the quest chests, neutral Cairn
   Stones, the Moldy Tome, Horazon's journal) says `El radar ha registrado un objeto de misión nuevo:
   Árbol de Inifuss`. It has no place identity of its own, so it is kept with the map's places under

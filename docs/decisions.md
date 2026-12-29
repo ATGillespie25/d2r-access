@@ -640,7 +640,7 @@ a log with every Act I row focused). Built and unit-tested only.
   for the high byte; now +8 plus the loader's +0x78. The owner is added, roster first.
 - **Forgotten Tower**: the quest loop belongs on the Black Marsh's door (Levels.txt 20, the tower),
   not only the tower's stairs (21). Every step down the chain 20-25 is a quest way; the way back
-  up is not (`EntityRadar::QuestWay`).
+  up is not (`EntityModel::QuestWay`).
 - **Heartbeat** twice as fast: the recording's ten beats (52 a minute) each cut to their lub-dub
   and 0.58 s, so 103 a minute with the beats' own variation. Rejected: a faster playback rate
   (an octave higher) and a pace setting (one asked-for speed).
@@ -742,7 +742,7 @@ features). Built and unit-tested only.
   is the game's and untouched. It quiets loops only: every item stays on the scanner's Item list
   (the tester, 2026-11-23: "should only squelch the noise made by the items, not hide them").
 - **The Forgotten Tower's entrance is a quest place**: an exit to Tower Cellar Level 1 (Levels.txt
-  Id 21, `EntityRadar::QuestDestinations`) gets the quest loop, the scanner's quest category and
+  Id 21, `EntityModel::QuestDestinations`) gets the quest loop, the scanner's quest category and
   "a new quest object" wording, before and after the quest. **Exits are found from twice the scan
   range**, seen or not (`MapSurvey::ExitSightFactor`): the tower's door stands inside ruin walls.
 - **Chat box**: the panel's own visibility says "Text chat" and "Text chat closed", and its InputBox

@@ -10,9 +10,9 @@ namespace D2RAccess::DeathPlace {
 
 namespace {
 
-using EntityRadar::Category;
-using EntityRadar::Entity;
-using EntityRadar::Kind;
+using EntityModel::Category;
+using EntityModel::Entity;
+using EntityModel::Kind;
 
 bool IsExit(const Entity& entity) {
 	return entity.kind == Kind::Exit && entity.category == Category::Exit && entity.destinationLevel != 0;
@@ -140,7 +140,7 @@ std::string StepName(const Step& step, int target, const std::string& died, cons
 	return name;
 }
 
-EntityRadar::Entity Landmark(const Record& record, std::string name) {
+EntityModel::Entity Landmark(const Record& record, std::string name) {
 	return {static_cast<uint32_t>(Identity), Kind::Corpse, record.position, std::move(name), Identity, false, Category::Corpse};
 }
 

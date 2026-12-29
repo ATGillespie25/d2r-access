@@ -7,11 +7,11 @@ namespace {
 NativeRooms::Room Room(int tileX, int tileY) {
 	return {tileX, tileY, 8, 8, NativeRooms::Identity(tileX, tileY)};
 }
-EntityRadar::Entity Corpse(uint32_t id, double x, double y) {
-	EntityRadar::Entity corpse;
+EntityModel::Entity Corpse(uint32_t id, double x, double y) {
+	EntityModel::Entity corpse;
 	corpse.id = id;
-	corpse.kind = EntityRadar::Kind::Corpse;
-	corpse.category = EntityRadar::Category::Corpse;
+	corpse.kind = EntityModel::Kind::Corpse;
+	corpse.category = EntityModel::Category::Corpse;
 	corpse.position = {x, y};
 	corpse.name = "cadáver";
 	return corpse;
@@ -64,7 +64,7 @@ int main() {
 	roster.Track({member}, "cadáver de %s");
 	const auto placed = roster.Entities(5);
 	Check(placed.size() == 1 && placed[0].id == 91 && placed[0].position.x == 300 && placed[0].position.y == 400
-		&& placed[0].name == "cadáver de Ñandú" && placed[0].category == EntityRadar::Category::Corpse,
+		&& placed[0].name == "cadáver de Ñandú" && placed[0].category == EntityModel::Category::Corpse,
 		"a party member's new corpse is placed on another level where the dead member lies");
 	CorpseMemory::Owner respawned = member, stranger{80, "Otro", false, 5, true, {10, 10}, 0, {93}};
 	respawned.life = 100;

@@ -44,8 +44,8 @@ std::string NameOf(int column, int row) { return std::to_string(column) + "," + 
 Landmark Place(int column, int row) {
 	const auto bounds = NativeRooms::Subtiles(RoomAt(column, row));
 	Landmark place;
-	place.entity.kind = EntityRadar::Kind::Room;
-	place.entity.category = EntityRadar::Category::UnexploredRoom;
+	place.entity.kind = EntityModel::Kind::Room;
+	place.entity.category = EntityModel::Category::UnexploredRoom;
 	place.entity.placeId = RoomAt(column, row).id;
 	place.entity.id = static_cast<uint32_t>(row * Across + column + 1);
 	place.entity.position = {(bounds.minX + bounds.maxX) / 2.0, (bounds.minY + bounds.maxY) / 2.0};

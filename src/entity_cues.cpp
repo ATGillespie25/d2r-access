@@ -10,11 +10,11 @@ namespace {
 constexpr size_t MaxEnemyClasses = 2; // leave room for combat and speech
 constexpr std::array Priorities{Kind::Important, Kind::Resurrector, Kind::Ranged};
 constexpr std::array Order{Kind::Important, Kind::Resurrector, Kind::Ranged, Kind::Npc};
-std::optional<Kind> Classify(const EntityRadar::Entity& entity, const Settings& settings) {
+std::optional<Kind> Classify(const EntityModel::Entity& entity, const Settings& settings) {
 	// Another player sounds as an NPC, to be found by ear (a tester, 2026-10-16).
-	if (entity.kind == EntityRadar::Kind::Npc || entity.kind == EntityRadar::Kind::Player)
+	if (entity.kind == EntityModel::Kind::Npc || entity.kind == EntityModel::Kind::Player)
 		return settings.npcs ? std::optional{Kind::Npc} : std::nullopt;
-	if (entity.kind != EntityRadar::Kind::Enemy || !settings.enemies) return std::nullopt;
+	if (entity.kind != EntityModel::Kind::Enemy || !settings.enemies) return std::nullopt;
 	if (entity.enemy.boss) return Kind::Important;
 	// A raiser of the dead keeps its sound as a champion or unique too (a tester, 2026-10-16).
 	if (entity.enemy.resurrector) return Kind::Resurrector;
@@ -53,7 +53,7 @@ Bearing BearingOf(CollisionWorld::Position player, CollisionWorld::Position targ
 	return bearing;
 }
 
-static std::vector<Cue> LegacySelect(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings) {
+static std::vector<Cue> LegacySelect(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities, const Settings& settings) {
 	if (!std::isfinite(world.player.x) || !std::isfinite(world.player.y)
 		|| !std::isfinite(settings.range) || settings.range <= 0) return {};
 	std::array<std::optional<Cue>, 4> nearest;
@@ -65,7 +65,7 @@ static std::vector<Cue> LegacySelect(const CollisionWorld::World& world, const s
 		if (!std::isfinite(distance) || !InArea(world.player, entity.position, distance, *kind, settings)) continue;
 		auto& slot = nearest[static_cast<size_t>(*kind)];
 		if (slot && (distance > slot->distance || (distance == slot->distance && entity.id >= slot->id))) continue;
-		if (!EntityRadar::LineOfSight(world, world.player, entity.position)) continue;
+		if (!EntityModel::LineOfSight(world, world.player, entity.position)) continue;
 		Cue cue{entity.id, *kind, entity.enemy.boss, distance};
 		cue.slot = static_cast<size_t>(*kind);
 		if (distance > 0) {
@@ -87,7 +87,7 @@ static std::vector<Cue> LegacySelect(const CollisionWorld::World& world, const s
 	return selected;
 }
 
-std::vector<Cue> Select(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities, const Settings& settings) {
+std::vector<Cue> Select(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities, const Settings& settings) {
 	if (!std::isfinite(world.player.x) || !std::isfinite(world.player.y)
 		|| !std::isfinite(settings.range) || settings.range <= 0) return {};
 	if (!settings.ordinary) return LegacySelect(world, entities, settings);
@@ -108,7 +108,7 @@ std::vector<Cue> Select(const CollisionWorld::World& world, const std::vector<En
 		if (*kind == Kind::Ordinary) { ordinary.push_back({cue, entity.position}); continue; }
 		auto& slot = nearest[cue.slot];
 		if (slot && !Nearer(cue, *slot)) continue;
-		if (!EntityRadar::LineOfSight(world, world.player, entity.position)) continue;
+		if (!EntityModel::LineOfSight(world, world.player, entity.position)) continue;
 		slot = cue;
 	}
 	std::vector<Cue> selected;
@@ -119,7 +119,7 @@ std::vector<Cue> Select(const CollisionWorld::World& world, const std::vector<En
 	size_t rank = 0;
 	for (auto& candidate : ordinary) {
 		if (selected.size() >= maxVoices || rank >= MaxOrdinary) break;
-		if (!EntityRadar::LineOfSight(world, world.player, candidate.position)) continue;
+		if (!EntityModel::LineOfSight(world, world.player, candidate.position)) continue;
 		candidate.cue.slot = static_cast<size_t>(Kind::Ordinary) + rank++;
 		selected.push_back(candidate.cue);
 	}
@@ -127,7 +127,7 @@ std::vector<Cue> Select(const CollisionWorld::World& world, const std::vector<En
 	return selected;
 }
 
-std::optional<Cue> Tracker::Update(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities,
+std::optional<Cue> Tracker::Update(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities,
 	uint64_t now, const Settings& settings) {
 	if (played_ && now < last_) Reset();
 	const auto selected = Select(world, entities, settings);
@@ -158,10 +158,10 @@ std::optional<Cue> Tracker::Update(const CollisionWorld::World& world, const std
 }
 void Tracker::Reset() { slots_ = {}; played_ = false; last_ = 0; }
 
-std::vector<Cue> AlertTracker::Raised(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& entities) {
+std::vector<Cue> AlertTracker::Raised(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& entities) {
 	std::vector<Cue> raised;
 	for (const auto& entity : entities) {
-		if (entity.kind != EntityRadar::Kind::Npc) continue;
+		if (entity.kind != EntityModel::Kind::Npc) continue;
 		const auto known = std::find(shown_.begin(), shown_.end(), entity.id);
 		// An NPC out of this read keeps its place: only one seen without the mark is forgotten.
 		if (!entity.npcAlert) { if (known != shown_.end()) shown_.erase(known); continue; }
@@ -205,7 +205,7 @@ uint64_t OwnCorpseIntervalMs(double distance) {
 	return OwnCorpseNearMs + static_cast<uint64_t>(t * static_cast<double>(OwnCorpseFarMs - OwnCorpseNearMs));
 }
 
-std::optional<Bearing> OwnCorpseTracker::Update(CollisionWorld::Position player, const std::vector<EntityRadar::Entity>& entities, uint64_t now) {
+std::optional<Bearing> OwnCorpseTracker::Update(CollisionWorld::Position player, const std::vector<EntityModel::Entity>& entities, uint64_t now) {
 	std::optional<Bearing> nearest;
 	for (const auto& entity : entities)
 		if (entity.ownCorpse)

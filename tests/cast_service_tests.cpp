@@ -28,7 +28,7 @@
 // Where a hop lands, with the ground the player does not know masked out of the world.
 using namespace D2RAccess;
 using namespace LevelFixture;
-using EntityRadar::Entity;
+using EntityModel::Entity;
 using NativeActions::Hand;
 using CollisionWorld::Position;
 using SkillAim::Aim;
@@ -113,7 +113,7 @@ bool Hop(int skill, const SkillAim::Aim& aim) {
 	limits = 0;
 	return CastService::Cast({true, 42, 1, 0, Wilds, 0, 0}, Hand::Right, skill, aim, true, 1000);
 }
-void Toward(Position at, EntityRadar::Kind kind = EntityRadar::Kind::Exit) {
+void Toward(Position at, EntityModel::Kind kind = EntityModel::Kind::Exit) {
 	target = {};
 	target.entity.id = 5;
 	target.entity.kind = kind;
@@ -141,7 +141,7 @@ void TowardTheTarget() {
 void NotLimited() {
 	standing = {EdgeOfKnown - 10.0, Top + 20.0};
 	Check(Hop(TeleportAim::Skill, {Go::Way, {1, 0}}) && aimed && aimed->x > EdgeOfKnown && limits == 0, "a hop the way of an arrow or of S goes where walking that way would");
-	Toward({Left + 180.0, Top + 20.0}, EntityRadar::Kind::Player);
+	Toward({Left + 180.0, Top + 20.0}, EntityModel::Kind::Player);
 	Check(Hop(TeleportAim::Skill, {Go::Target}) && aimed && aimed->x > EdgeOfKnown && limits == 0, "a friend is hopped to over any ground");
 }
 
@@ -159,7 +159,7 @@ void AmongEnemies() {
 	Check(Hop(TeleportAim::Skill, away) && aimed, "with nobody ahead");
 	const Position farthest = *aimed;
 	Entity pack;
-	pack.kind = EntityRadar::Kind::Enemy;
+	pack.kind = EntityModel::Kind::Enemy;
 	pack.position = farthest;
 	enemies = {pack};
 	Check(Hop(TeleportAim::Skill, away) && aimed && Clear(*aimed) >= SkillAim::FoeNear, "a hop away lands clear of a pack where it would have landed");
@@ -184,14 +184,14 @@ void AmongEnemies() {
 // Telekinesis and its like go at the target itself.
 void OnTheTarget() {
 	constexpr int Telekinesis = 43;
-	Toward({Left + 24.0, Top + 20.0}, EntityRadar::Kind::Item);
+	Toward({Left + 24.0, Top + 20.0}, EntityModel::Kind::Item);
 	target.entity.unit = 4;
 	on.reset();
 	Check(Hop(Telekinesis, {.go = Go::Unit, .inPlace = true}) && on && on->first == NativeActions::Unit::Item && on->second == 5, "the skill is used on the item chosen");
 	// At a way out it would be taken past the guard against a second one, which can close the game.
-	for (const auto category : {EntityRadar::Category::Portal, EntityRadar::Category::Exit, EntityRadar::Category::Waypoint}) {
-		const bool takes = category != EntityRadar::Category::Waypoint;
-		target.entity.kind = EntityRadar::Kind::Exit;
+	for (const auto category : {EntityModel::Category::Portal, EntityModel::Category::Exit, EntityModel::Category::Waypoint}) {
+		const bool takes = category != EntityModel::Category::Waypoint;
+		target.entity.kind = EntityModel::Kind::Exit;
 		target.entity.category = category;
 		target.entity.unit = 2;
 		on.reset();
@@ -200,11 +200,11 @@ void OnTheTarget() {
 	}
 	// What came of it shows on the thing itself, for the skills that do to it what F would.
 	constexpr int IronGolem = 90;
-	Toward({Left + 24.0, Top + 20.0}, EntityRadar::Kind::Item);
+	Toward({Left + 24.0, Top + 20.0}, EntityModel::Kind::Item);
 	target.entity.unit = 4;
 	Check(Hop(Telekinesis, {Go::Unit}) && watched && watched->entity.id == 5 && watched->cast && !struck, "the item is watched, to be picked up or refused by its name");
 	Check(Hop(IronGolem, {Go::Unit}) && watched && watched->entity.id != 5 && !watched->cast, "of a golem only the cast is known");
-	target.entity.kind = EntityRadar::Kind::Enemy;
+	target.entity.kind = EntityModel::Kind::Enemy;
 	target.entity.unit = 1;
 	Check(Hop(Telekinesis, {Go::Unit}) && watched->entity.id == 5 && struck == 1, "an enemy's death by it is told too");
 	target.entity.unit = Entity::NoUnit;
@@ -219,7 +219,7 @@ void OnTheTarget() {
 void Repeats() {
 	constexpr int Telekinesis = 43;
 	const Play::Lifecycle play{true, 42, 1, 0, Wilds, 0, 0};
-	Toward({Left + 24.0, Top + 20.0}, EntityRadar::Kind::Enemy);
+	Toward({Left + 24.0, Top + 20.0}, EntityModel::Kind::Enemy);
 	target.entity.unit = 1;
 	watched.reset();
 	cancelled = overtaken = 0;

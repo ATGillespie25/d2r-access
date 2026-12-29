@@ -15,7 +15,7 @@
 #include <vector>
 
 using namespace D2RAccess;
-using EntityRadar::Category, EntityRadar::Entity, EntityRadar::Kind;
+using EntityModel::Category, EntityModel::Entity, EntityModel::Kind;
 namespace {
 std::set<uint32_t> cutOff;                                   // ids with no way on foot
 std::map<uint32_t, LevelRoute::Destination> pads;            // where a pad leads

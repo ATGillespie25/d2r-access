@@ -1,5 +1,5 @@
 #include "drops.h"
-#include "entity_radar.h"
+#include "entity_model.h"
 #include "test_support.h"
 
 #include <D2RLPlugin/item.h>

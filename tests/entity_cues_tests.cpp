@@ -18,10 +18,10 @@ CollisionWorld::World World() {
 	world.rooms.push_back({0, 0, Size, Size, std::vector<uint16_t>(Size * Size, 0)});
 	return world;
 }
-EntityRadar::Entity Make(uint32_t id, Kind kind, double x, double y) {
-	EntityRadar::Entity e;
+EntityModel::Entity Make(uint32_t id, Kind kind, double x, double y) {
+	EntityModel::Entity e;
 	e.id = id; e.position = {x, y};
-	e.kind = kind == Kind::Npc ? EntityRadar::Kind::Npc : EntityRadar::Kind::Enemy;
+	e.kind = kind == Kind::Npc ? EntityModel::Kind::Npc : EntityModel::Kind::Enemy;
 	e.enemy.important = kind == Kind::Important;
 	e.enemy.resurrector = kind == Kind::Resurrector;
 	e.enemy.ranged = kind == Kind::Ranged;
@@ -31,7 +31,7 @@ bool Is(const std::optional<Cue>& cue, uint32_t id) { return cue && cue->id == i
 void FilteringAndPriority() {
 	const auto world = World();
 	auto melee = Make(1, Kind::Ranged, 31, 30); melee.enemy = {};
-	auto object = Make(2, Kind::Important, 31, 30); object.kind = EntityRadar::Kind::Object;
+	auto object = Make(2, Kind::Important, 31, 30); object.kind = EntityModel::Kind::Object;
 	Check(Select(world, {object}, Heard).empty(), "objects have no cue even with hostile-looking flags");
 	Settings threeVoices = Heard; threeVoices.maxVoices = 3;
 	const auto ordinary = Select(world, {Make(9, Kind::Ordinary, 35, 30), melee, Make(10, Kind::Ordinary, 30, 34),
@@ -72,7 +72,7 @@ void FilteringAndPriority() {
 	Check(Select(world, {entities[0]}, Settings{}).empty() && Select(world, {entities[5]}, Settings{}).size() == 1, "townsfolk make no sound until it is turned on, enemies do");
 	const auto ties = Select(world, {Make(20, Kind::Npc, 30, 32), Make(10, Kind::Npc, 32, 30)}, Heard);
 	Check(ties.size() == 1 && ties[0].id == 10, "distance ties use stable identity independent of list order");
-	auto friendPlayer = Make(30, Kind::Npc, 32, 30); friendPlayer.kind = EntityRadar::Kind::Player;
+	auto friendPlayer = Make(30, Kind::Npc, 32, 30); friendPlayer.kind = EntityModel::Kind::Player;
 	const auto heard = Select(world, {friendPlayer}, Heard);
 	Check(heard.size() == 1 && heard[0].kind == Kind::Npc, "another player sounds as an NPC");
 	auto uniqueRaiser = Make(31, Kind::Resurrector, 32, 30); uniqueRaiser.enemy.important = true;
@@ -208,7 +208,7 @@ void BigPack() {
 	CollisionWorld::World world;
 	world.player = {100, 100}; world.walkingMask = 1;
 	world.rooms.push_back({0, 0, 200, 200, std::vector<uint16_t>(200 * 200, 0)});
-	std::vector<EntityRadar::Entity> pack;
+	std::vector<EntityModel::Entity> pack;
 	for (uint32_t i = 0; i < 20; ++i) pack.push_back(Make(100 + i, Kind::Ordinary, 100 + 2 + static_cast<double>(i), 100));
 	pack.push_back(Make(1, Kind::Important, 100, 118));
 	for (const size_t voices : {size_t{1}, size_t{3}, size_t{6}, MaxVoices}) {
@@ -275,8 +275,8 @@ void Corpses() {
 void OwnCorpse() {
 	OwnCorpseTracker own;
 	const CollisionWorld::Position player{30, 30};
-	EntityRadar::Entity mine, theirs;
-	mine.kind = theirs.kind = EntityRadar::Kind::Corpse;
+	EntityModel::Entity mine, theirs;
+	mine.kind = theirs.kind = EntityModel::Kind::Corpse;
 	mine.ownCorpse = true;
 	mine.position = {30 + OwnCorpseFarDistance * 2, 30};
 	theirs.position = {31, 30};

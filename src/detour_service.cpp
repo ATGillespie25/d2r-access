@@ -15,7 +15,7 @@ constexpr uint64_t ArrivalHoldMs = 2500;
 struct Choice {
 	uint64_t session = 0;
 	int level = 0, via = 0; // the room's level, the level passed through
-	EntityRadar::Entity room;
+	EntityModel::Entity room;
 	NativeRooms::Bounds bounds;
 };
 std::vector<Choice> g_found;
@@ -24,10 +24,10 @@ int g_level = 0;
 uint64_t g_arrivedAt = 0;
 bool g_handled = false;
 
-EntityRadar::Entity Crossing(const EntityRadar::Entity& room, CollisionWorld::Position at, int destination) {
-	EntityRadar::Entity entity = room;
-	entity.kind = EntityRadar::Kind::Exit;
-	entity.category = EntityRadar::Category::UnexploredRoom;
+EntityModel::Entity Crossing(const EntityModel::Entity& room, CollisionWorld::Position at, int destination) {
+	EntityModel::Entity entity = room;
+	entity.kind = EntityModel::Kind::Exit;
+	entity.category = EntityModel::Category::UnexploredRoom;
 	entity.position = at;
 	entity.destinationLevel = static_cast<uint32_t>(destination);
 	entity.mapLandmark = true; // a place of the map: nothing to read again
@@ -35,11 +35,11 @@ EntityRadar::Entity Crossing(const EntityRadar::Entity& room, CollisionWorld::Po
 }
 }
 
-std::vector<EntityRadar::Entity> Find(const CollisionWorld::World& world, const std::vector<EntityRadar::Entity>& cut, bool mostlyUnseen) {
+std::vector<EntityModel::Entity> Find(const CollisionWorld::World& world, const std::vector<EntityModel::Entity>& cut, bool mostlyUnseen) {
 	g_found.clear();
-	std::vector<EntityRadar::Entity> result;
+	std::vector<EntityModel::Entity> result;
 	if (cut.empty()) return result;
-	std::vector<const EntityRadar::Entity*> rooms;
+	std::vector<const EntityModel::Entity*> rooms;
 	for (const auto& room : cut) rooms.push_back(&room);
 	const auto any = [](const auto& ways) { return std::any_of(ways.begin(), ways.end(), [](const auto& way) { return way.has_value(); }); };
 	auto ways = LevelMemory::Detours(world, rooms, false);
@@ -60,17 +60,17 @@ std::vector<EntityRadar::Entity> Find(const CollisionWorld::World& world, const 
 	return result;
 }
 
-bool IsDetour(const EntityRadar::Entity& entity) {
-	return entity.kind == EntityRadar::Kind::Exit && entity.category == EntityRadar::Category::UnexploredRoom;
+bool IsDetour(const EntityModel::Entity& entity) {
+	return entity.kind == EntityModel::Kind::Exit && entity.category == EntityModel::Category::UnexploredRoom;
 }
 
-void Chosen(const EntityRadar::Entity& entity) {
+void Chosen(const EntityModel::Entity& entity) {
 	if (!IsDetour(entity)) return;
 	for (const auto& found : g_found)
 		if (found.room.placeId == entity.placeId && found.via == static_cast<int>(entity.destinationLevel)) g_chosen = found;
 }
 
-std::optional<EntityRadar::Entity> Onward(const CollisionWorld::World& world) {
+std::optional<EntityModel::Entity> Onward(const CollisionWorld::World& world) {
 	if (!g_chosen || g_chosen->session != world.session || g_chosen->via != world.level) return std::nullopt;
 	const auto way = LevelMemory::DetourBack(world, g_chosen->level, g_chosen->bounds);
 	if (!way) return std::nullopt;
