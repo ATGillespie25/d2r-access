@@ -58,7 +58,7 @@ its story, not on your keys, so don't steer by them.
 | Main mod function key (labeled "Mod" from now on) | View | Create/Share | — |
 | Mod settings | Mod+RB | Mod+R1 | Ctrl+S |
 | Move inside the mod settings menu | Right stick up/down | Right stick up/down | Page Up/Page Down |
-| Enter sub-menu, switch setting | Right stick right | Right stick right | Space |
+| Enter sub-menu, switch setting | Right stick right | Right stick right | Space; over a menu Enter too |
 | Adjust slider | LB/RB | L1/R1 | Shift+Space/Space |
 | Leave a sub-menu | Right stick left | Right stick left | Backspace |
 

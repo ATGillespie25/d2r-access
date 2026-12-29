@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <deque>
 #include <optional>
+#include <utility>
 
 namespace D2RAccess::MenuMouse {
 namespace {
@@ -26,8 +27,10 @@ struct Step {
 	uint64_t wait = 0; // after the step before it
 	int key = 0;       // a release waits for this key to be let go
 	int notches = 0;
+	ClickModifiers::Keys with; // held for the game from the click's first step to its release
 };
 std::deque<Step> g_steps;
+ClickModifiers::Loan g_loan;
 uint64_t g_last = 0;   // when the last step was done
 bool g_down[2]{};          // a press of ours still waits for its release
 bool g_direct = false;     // the last Place used D2R's native window mouse event queue
@@ -45,6 +48,26 @@ bool InClient(NativeUi::Cell point) {
 	RECT client{};
 	if (!Foreground() || !GetClientRect(window, &client)) return false;
 	return point.x >= client.left && point.y >= client.top && point.x < client.right && point.y < client.bottom;
+}
+
+void SendKeys(const ClickModifiers::Keys& keys, bool down) {
+	INPUT inputs[3]{};
+	UINT count = 0;
+	for (const auto& [wanted, key] : {std::pair{keys.shift, VK_SHIFT}, std::pair{keys.control, VK_CONTROL}, std::pair{keys.alt, VK_MENU}}) {
+		if (!wanted) continue;
+		auto& input = inputs[count++];
+		input.type = INPUT_KEYBOARD;
+		input.ki.wVk = static_cast<WORD>(key);
+		input.ki.wScan = static_cast<WORD>(MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_VSC));
+		input.ki.dwFlags = down ? 0 : KEYEVENTF_KEYUP;
+	}
+	if (count) (void)SendInput(count, inputs, sizeof(INPUT));
+}
+
+void Hold(const ClickModifiers::Keys& with) {
+	if (!with.Any()) return;
+	const auto down = [](int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; };
+	SendKeys(g_loan.Press(with, {.shift = down(VK_SHIFT), .control = down(VK_CONTROL), .alt = down(VK_MENU)}), true);
 }
 
 void Send(Button button, bool down) {
@@ -83,9 +106,9 @@ void Wheel(int notches) {
 	(void)SendInput(1, &input, sizeof(input));
 }
 
-void Press(Button button, uint64_t settle, int heldBy) {
-	g_steps.push_back({Act::Down, button, {}, settle});
-	g_steps.push_back({Act::Up, button, {}, HoldMs, heldBy});
+void Press(Button button, uint64_t settle, int heldBy, ClickModifiers::Keys with) {
+	g_steps.push_back({.act = Act::Down, .button = button, .wait = settle, .with = with});
+	g_steps.push_back({.act = Act::Up, .button = button, .wait = HoldMs, .key = heldBy, .with = with});
 }
 }
 
@@ -190,11 +213,11 @@ bool Place(const NativeUi::Rect& rect) {
 	return true;
 }
 
-void Click(Button button, int heldBy) { Press(button, g_steps.empty() ? 0 : SettleMs, heldBy); }
+void Click(Button button, int heldBy, ClickModifiers::Keys with) { Press(button, g_steps.empty() ? 0 : SettleMs, heldBy, with); }
 
-void ClickAt(const NativeUi::Rect& rect, Button button, const NativeUi::Rect& after, int heldBy) {
-	g_steps.push_back({Act::Place, button, rect, g_steps.empty() ? 0 : SettleMs});
-	Press(button, SettleMs, heldBy);
+void ClickAt(const NativeUi::Rect& rect, Button button, const NativeUi::Rect& after, int heldBy, ClickModifiers::Keys with) {
+	g_steps.push_back({.act = Act::Place, .button = button, .rect = rect, .wait = g_steps.empty() ? 0 : SettleMs, .with = with});
+	Press(button, SettleMs, heldBy, with);
 	if (after.width > 0 && after.height > 0) g_steps.push_back({Act::Place, button, after, SettleMs});
 }
 
@@ -220,6 +243,7 @@ void Tick(uint64_t now) {
 		return;
 	}
 	const Step step = g_steps.front();
+	Hold(step.with);
 	if (now - g_last < step.wait) return;
 	if (step.act == Act::Up && step.key && (GetAsyncKeyState(step.key) & 0x8000)) return;
 	g_steps.pop_front();
@@ -230,7 +254,10 @@ void Tick(uint64_t now) {
 		if (!Place(step.rect)) Reset();
 		break;
 	case Act::Down:  Send(step.button, true); break;
-	case Act::Up:    Send(step.button, false); break;
+	case Act::Up:
+		Send(step.button, false);
+		SendKeys(g_loan.GiveBack(), false);
+		break;
 	case Act::Wheel: Wheel(step.notches); break;
 	}
 }
@@ -239,6 +266,7 @@ void Reset() {
 	g_steps.clear();
 	for (const auto button : {Button::Left, Button::Right})
 		if (g_down[static_cast<size_t>(button)]) Send(button, false);
+	SendKeys(g_loan.GiveBack(), false);
 	g_direct = false;
 	g_directWindow = nullptr;
 	NativeSkillNavigation::SetDirectMouseCanvas({});

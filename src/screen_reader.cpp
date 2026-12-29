@@ -534,6 +534,10 @@ void Speak(std::string_view text, bool interrupt) {
 	Deliver({.text = std::string(text), .kind = interrupt ? "answer" : "readout", .interrupt = interrupt});
 }
 
+void SpeakAfter(std::string_view text, std::string_view kind) {
+	Deliver({.text = std::string(text), .kind = "answer", .interrupt = true, .after = kind});
+}
+
 void Tell(std::string_view text, const News& news) {
 	Deliver({.text = std::string(text), .kind = news.kind, .interrupt = news.interrupt, .news = true, .danger = news.danger,
 		.first = news.first, .holdMs = news.holdMs, .about = news.about});

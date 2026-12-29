@@ -45,11 +45,34 @@ bool SpeechQueue::Push(Phrase phrase, uint64_t now) {
 				return true;
 			});
 	if (phrase.interrupt && !phrase.danger && (BehindDanger(phrase, now) || (!phrase.first && Held(now)))) phrase.interrupt = false;
+	if (phrase.interrupt && !phrase.after.empty() && Follows(phrase, now)) return false;
 	const bool cutsIn = phrase.interrupt;
 	if (cutsIn) ClearLane(Reason::Interrupted, &phrase);
 	auto& line = cutsIn || !phrase.news || phrase.lead ? lane_ : waiting_;
 	line.push_back(std::move(phrase));
 	return cutsIn;
+}
+
+// An answer that would come before older news it goes with, the death before the next enemy's name. What is being said is
+// finished first, and the answer comes right behind it: then true. What still waits is given the answer's place, and cuts
+// in with the answer behind it.
+bool SpeechQueue::Follows(Phrase& phrase, uint64_t now) {
+	const auto is = [&](const Phrase& news) { return news.news && news.kind == phrase.after; };
+	ClearLane(Reason::Interrupted, &phrase);
+	if ((handing_ && is(*handing_)) || (said_ && is(*said_) && now < saidEnd_)) {
+		phrase.interrupt = false;
+		lane_.push_back(std::move(phrase));
+		return true;
+	}
+	const auto waits = std::ranges::find_if(waiting_, is);
+	if (waits == waiting_.end()) return false;
+	Phrase first = std::move(*waits);
+	waiting_.erase(waits);
+	first.interrupt = true;
+	lane_.push_back(std::move(first));
+	phrase.interrupt = false;
+	lane_.push_back(std::move(phrase));
+	return true;
 }
 
 bool SpeechQueue::Stop(uint64_t now) {

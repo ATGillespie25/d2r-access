@@ -28,6 +28,34 @@ void NoLongerThanThat() {
 	Check(went.command == Command::Act && went.drops, "a tap that can't cast gives way to the order after it");
 }
 
+// SEEN: E at a Fallen eight steps off, J 127 ms later, F 125 ms after that. The tap was dropped without a word.
+void WhileTheTapWalksUp() {
+	const uint64_t tapped = Pressed - 252;
+	Turn turn;
+	Check(turn.Look(Command::Act, {.ms = Pressed, .uncast = true, .walks = true, .tapped = tapped}).command == Command::None && turn.Waiting() == Command::Act,
+		"pressed right after the tap, the order waits for its blow");
+	uint64_t ms = Pressed;
+	for (; ms < Pressed + 3000; ms += Step)
+		Check(turn.Look(Command::None, {.ms = ms, .uncast = true, .walks = true, .tapped = tapped}).command == Command::None, "for as long as the walk up takes");
+	Check(turn.Look(Command::None, {.ms = ms, .uncast = true, .tapped = tapped}).command == Command::None, "and while the blow waits for the character");
+	const auto went = turn.Look(Command::None, {.ms = ms + Step, .tapped = tapped});
+	Check(went.command == Command::Act && !went.drops, "then both are done, in their order");
+
+	Turn endless;
+	(void)endless.Look(Command::Act, {.ms = Pressed, .uncast = true, .walks = true, .tapped = tapped});
+	const auto over = endless.Look(Command::None, {.ms = Pressed + WalkMs, .uncast = true, .walks = true, .tapped = tapped});
+	Check(over.command == Command::Act && over.drops, "but not for ever");
+
+	Turn mind;
+	const auto changed = mind.Look(Command::Act, {.ms = Pressed, .uncast = true, .walks = true, .tapped = Pressed - LongestMs});
+	Check(changed.command == Command::Act && changed.drops, "pressed later it is a change of mind, which goes at once and says so");
+	Turn again;
+	(void)again.Look(Command::Act, {.ms = Pressed, .uncast = true, .walks = true, .tapped = tapped});
+	Check(again.Look(Command::Act, {.ms = Pressed + 300, .uncast = true, .walks = true, .tapped = tapped}).command == Command::None, "mashed, it waits on");
+	const auto later = again.Look(Command::Act, {.ms = Pressed + 300 + LongestMs, .uncast = true, .walks = true, .tapped = tapped});
+	Check(later.command == Command::Act && later.drops && later.replaced == Command::Act, "asked for again after a while, it is wanted now");
+}
+
 void GettingAway() {
 	Turn turn;
 	const auto went = turn.Look(Command::Retreat, {.ms = Pressed, .uncast = true});
@@ -51,6 +79,7 @@ void Replaced() {
 int main() {
 	WaitsForTheTap();
 	NoLongerThanThat();
+	WhileTheTapWalksUp();
 	GettingAway();
 	Replaced();
 	Passed();

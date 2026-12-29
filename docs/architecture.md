@@ -254,7 +254,8 @@ Keyboard play is split by who owns what. Each keeps its own state and offers fun
 | `service_keys` | The default keys of the services that answer their own, so that a test sees two that clash |
 | `tutorial_keys` | Every key the tutorial names, with the command it stands for; the texts hold tokens, and a test holds the table to the two above ([tutorial](tutorial.md#the-keys-it-names)) |
 | `typing_guard` | Whether the player is typing in play ([while a text is typed](keyboard-keys.md#while-a-text-is-typed)) |
-| `key_watch`, `missed_press` | The state of each key as the keyboard has it, to find a press the loader swallowed ([why](keyboard-keys.md#a-press-the-loader-swallows)); `missed_press` is pure |
+| `key_watch`, `missed_press` | The state of each key as the keyboard has it, to find a press the loader swallowed ([why](keyboard-keys.md#a-press-the-loader-swallows)); `missed_press` is pure. Before a game starts it finds the settings list's keys, which the loader doesn't report there |
+| `click_modifiers` | Ctrl, Shift and Alt held for the game until a click is over, though the player let go sooner ([why](keyboard-keys.md#a-short-ctrla)). Pure; `menu_mouse` presses the keys |
 | `keyboard_service` | Carrying out what `Resolve` answers, the tick order of keyboard play, the weapon swap, the game and level the player is in |
 | `current_target`, `target_service` | The one thing chosen, whatever key chose it, and what becomes of it ([the current target](current-target.md)) |
 | `jump` | The jump keys' order: which things a key is for, what was heard, on, back and the ends. Pure |

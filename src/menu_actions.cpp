@@ -94,12 +94,12 @@ uint64_t g_lastClick = 0;
 uint64_t g_lastFill = 0;
 }
 
-void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button, int key) {
+void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button button, ClickModifiers::Keys with, int key) {
 	// Counted from the last press that came, so a key held down clicks once.
 	const bool repeated = now - g_lastClick < ClickGapMs;
 	g_lastClick = now;
 	if (repeated) return;
-	const bool shift = Down(VK_SHIFT), control = Down(VK_CONTROL), alt = Down(VK_MENU);
+	const auto [shift, control, alt] = with;
 	const auto* entry = Engaged() ? EntryOf(At().widget) : nullptr;
 	if (entry && !MenuCursorService::Landed()) {
 		// Never a click on whatever the pointer happens to be over.
@@ -153,8 +153,8 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	if (entry && control && button == MenuMouse::Button::Left)
 		InventoryArrivalService::Asked(context, NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(*entry, At())).id);
 	const int heldBy = twice ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
-	if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy);
-	else MenuMouse::Click(button, heldBy);
+	if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy, with);
+	else MenuMouse::Click(button, heldBy, with);
 	if (entry && button == MenuMouse::Button::Left && !shift && !control && !alt && NativeSkillIcons::InList(entry->widget)) SkillListHand::Clicked(context, entry->widget, now);
 	if (entry && button == MenuMouse::Button::Left && NativeSkillIcons::InTree(entry->widget)) ProgressService::Clicked(entry->widget, now);
 	if (twice) MenuMouse::ClickAt(*rect, button);

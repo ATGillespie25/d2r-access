@@ -33,6 +33,9 @@ const char* BackendName();
 // The next interrupting phrase drops what has not been said yet: anything the
 // player did not ask for and would miss goes through Tell instead.
 void Speak(std::string_view text, bool interrupt);
+// An answer to a key, but behind news of `kind` that has not been heard to its end: "Dead, Fallen" and then the name
+// of the next enemy, not the other way round. With none it cuts in as Speak does.
+void SpeakAfter(std::string_view text, std::string_view kind);
 // News: something that happened, unasked. It waits until the reader has finished
 // (SpeechQueue), one phrase at a time, and an interruption that comes before it
 // has begun leaves it waiting, SpeechQueue::NewsExpiryMs at most.

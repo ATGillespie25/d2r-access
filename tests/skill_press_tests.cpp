@@ -511,6 +511,18 @@ void SomethingToStop() {
 	Check(!game.casts.empty() && game.presses.Pending() < 0, "a key that has cast and is held on keeps no order waiting");
 }
 
+// An order pressed after a tap asks this to know whether it may begin (order_turn.h).
+void WalkingUpIsStillToCast() {
+	Played game;
+	game.far = 1000;
+	game.Tap(Command::Skill7);
+	game.Run(300);
+	Check(game.presses.Pending() == 6 && game.presses.WalkingUp(), "a tap that walks up to its enemy has yet to strike");
+	Check(game.ms - game.presses.PressedAt() >= 300, "and since when is known");
+	game.Run(3000);
+	Check(game.strikes == 1 && game.presses.Pending() < 0 && !game.presses.WalkingUp(), "once it has struck nothing waits for it");
+}
+
 void OutOfMana() {
 	for (const uint64_t delay : {100, 400, 700}) for (const Command key : {Command::Skill1, Command::Skill6}) {
 		Played game;
@@ -627,6 +639,7 @@ int main() {
 	HeldCasts();
 	HandOfTheSlot();
 	SomethingToStop();
+	WalkingUpIsStillToCast();
 	OutOfMana();
 	HeldThroughADeath();
 	AnyPlay();

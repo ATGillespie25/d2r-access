@@ -41,6 +41,7 @@ bool Types(D2RL::Input::Modifier modifier);
 struct Context {
 	bool cinematic = false;    // one is playing: every key is the game's
 	bool playing = false;      // in play, as of the last update
+	bool loading = false;      // the loading screen is up, which is over the world and no menu
 	bool typing = false;       // in play, and the player is typing (typing_guard.h)
 	bool menu = false;         // a menu is up
 	bool menuBox = false;      // the menu's cursor is on a box of text
@@ -51,9 +52,17 @@ struct Context {
 	bool controlShift = false; // Ctrl and Shift are both down, which no binding can say
 };
 
-// Whether the keys play: no menu, no text being typed, no cinematic. A key pressed while they do not is no press
+// Whether the keys play: no menu, no loading screen, no text being typed, no cinematic. A key pressed while they do not is no press
 // of play when they do again (Play::Requests::Takes).
 bool Plays(const Context& context);
+
+// What becomes of a key that went down while the keys did not play.
+enum class Unplayed : uint8_t {
+	Nothing, // it has a meaning there, or is typed
+	Loading, // it is for play, and the area is still loading: said
+	InMenu,  // it would act on the world, and means nothing in the menu that is up: only logged
+};
+Unplayed OutOfPlay(const Row& row, const Context& context);
 
 enum class HoldChange : uint8_t { None, Track, Begin, Once, End };
 

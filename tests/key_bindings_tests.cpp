@@ -285,10 +285,29 @@ void WhereTheKeysPlay() {
 		Check(!Plays(context), "not in a menu, a dialogue, the list of skills, a chat or a cinematic");
 }
 
+// H 100 ms before the new area was there had no word at all.
+void WhileAnAreaLoads() {
+	const Context loading{.playing = true, .loading = true};
+	Check(!Plays(loading), "the loading screen is no play");
+	for (const Row& row : Rows()) {
+		const std::string id = row.key.id;
+		if (row.where != Where::Play || row.command == Command::None) {
+			Check(OutOfPlay(row, loading) == Unplayed::Nothing, id + " has its meaning there too, or none in play");
+			continue;
+		}
+		const Verdict pressed = Press(row, loading);
+		Check(pressed.kept && pressed.command == Command::None && pressed.hold == HoldChange::None, id + " does nothing, and opens nothing of the game's");
+		Check((OutOfPlay(row, loading) == Unplayed::Loading) == (row.command != Command::Stop), id + " is said to be unavailable; only the stop key has nothing to say");
+		Check(OutOfPlay(row, {.playing = true, .loading = true, .typing = true}) == Unplayed::Nothing, id + " may be a letter");
+		Check(OutOfPlay(row, InMenu) != Unplayed::Loading, id + " in a menu is no key pressed too early");
+	}
+	Check(OutOfPlay(Find("act"), InMenu) == Unplayed::InMenu && OutOfPlay(Find("jump-unexplored-next"), InMenu) == Unplayed::Nothing, "one that acts leaves a line in a menu");
+}
+
 void ReleasesEndHolds() {
-	for (int bits = 0; bits < 1 << 10; ++bits) {
+	for (int bits = 0; bits < 1 << 11; ++bits) {
 		const auto on = [bits](int bit) { return (bits >> bit & 1) != 0; };
-		const Context context{on(0), on(1), on(2), on(3), on(4), on(5), on(6), on(7), on(8), on(9)};
+		const Context context{on(0), on(1), on(2), on(3), on(4), on(5), on(6), on(7), on(8), on(9), on(10)};
 		for (const Row& row : Rows()) {
 			const Verdict up = Resolve(row, false, row.key.modifier, context);
 			Check(!up.kept && up.menu == Menu::None, "a release is never kept from the game");
@@ -310,6 +329,7 @@ int main(int count, char** arguments) {
 	TheNearestOfAKind();
 	SkillKeys();
 	WhereTheKeysPlay();
+	WhileAnAreaLoads();
 	ReleasesEndHolds();
 	Passed();
 }

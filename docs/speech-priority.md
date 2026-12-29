@@ -33,6 +33,10 @@ The reader's silence comes from PRISM's `is_speaking`. For a reader that cannot 
 phrase is guessed at 60 ms a character. One that never stops talking (it is reading something else) is
 waited for `OverrunMs` (5 s) past that guess.
 
+**An answer behind older news.** `SpeakAfter` is an answer that cuts in, but not on unheard news of the kind it names. The first words of a skill key use it for
+the fight's news: after a kill it is "Dead, Fallen", then "Zombie". A death being said is finished, and the name follows at once; one that still waits is said first,
+in the answer's place. Until 2026-12-29 the name cut the death off, which was then said behind it.
+
 **Held phrases.** Some phrases keep later interruptions lined up behind them for a time: the level "cannot
 be cut off", `SayWhole`, `ScreenReader::Lead` and `Urge`. The reader's silence ends the hold early. A held
 phrase that comes while another holds waits its turn, and its own hold starts when it is said.

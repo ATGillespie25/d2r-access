@@ -1,5 +1,6 @@
 #pragma once
 
+#include "click_modifiers.h"
 #include "grid_jump.h"
 #include "input_direction.h"
 #include "keyboard_menu.h"
@@ -38,8 +39,11 @@ unsigned TakeNoticeAction();
 void KeepListEscape(bool keep);
 // Escape pressed over the list since this was last asked.
 bool TakeShutList();
-// Enter is kept while the cursor answers with it: the game would say a dialog's "yes" or begin a game (dialog_answer.h).
+// Enter is kept while the cursor or the mod's settings list answers with it: the game would say a dialog's "yes" or begin
+// a game (dialog_answer.h).
 void KeepAnswer(bool keep);
+// Space, Backspace, PageUp and PageDown are the settings list's before a game starts, when the loader doesn't keep them.
+void KeepListKeys(bool keep);
 // Enter pressed over it since this was last asked.
 bool TakeAnswer();
 // A box of text is typed in, which has the keys that type. Typing: any thread.
@@ -48,8 +52,11 @@ bool Typing();
 // Enter or Escape pressed in the box since this was last asked.
 bool TakeLeaveBox();
 
-// A key as the loader delivered it. Any thread.
-void Deliver(KeyboardMenu::Act act);
+// A key as the loader delivered it, with its binding's modifier. Any thread.
+void Deliver(KeyboardMenu::Act act, D2RL::Input::Modifier with = D2RL::Input::Modifier::None);
+// Shift, Ctrl and Alt as they are down now, and as they were when `act` was pressed: a click must not wait to ask.
+ClickModifiers::Keys HeldKeys();
+ClickModifiers::Keys PressedWith(KeyboardMenu::Act act);
 // The keys of the menu seen directly. One the loader delivers is the loader's;
 // one it does not, on a screen where it delivers none, is acted on from here.
 // `menu` names the open panels, for the log.

@@ -109,7 +109,13 @@ public:
 	void Say(Word word, int skill) override {
 		const auto& strings = Strings::Current();
 		switch (word) {
-		case Word::Refused: ScreenReader::Speak(Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str()), true); break;
+		case Word::Refused: {
+			const auto said = Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str());
+			// An order that waited for the cast begins now, and its first words are not to cut this off.
+			if (KeyboardService::OrderWaits()) ScreenReader::Urge(said, now_ + InsteadMs);
+			else ScreenReader::Speak(said, true);
+			break;
+		}
 		// With a pad in use the game has no keyboard slots to read.
 		case Word::Empty: ScreenReader::Speak(NativeSkillBar::ControllerSkills() ? strings.unavailable : strings.slotEmpty, true); break;
 		case Word::NotTaken: ScreenReader::Speak(strings.actionsUnavailable, true); break;
@@ -185,7 +191,7 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 
 bool Busy() { return g_presses.Busy(CombatService::Strikes()); }
 bool Idle() { return g_presses.Idle(); }
-bool Pending() { return g_presses.Pending() >= 0; }
+Uncast Pending() { return {g_presses.Pending() >= 0, g_presses.WalkingUp(), g_presses.PressedAt()}; }
 bool TookPress() {
 	const uint64_t told = std::exchange(g_told, g_presses.Taken());
 	return g_told > told;
