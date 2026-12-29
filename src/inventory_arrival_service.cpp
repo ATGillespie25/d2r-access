@@ -12,7 +12,7 @@
 #include "native_ground_items.h"
 #include "panel_state.h"
 #include "phrase.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "stash_count.h"
@@ -193,7 +193,7 @@ void AnnounceGoldDeposit(const D2RL::PluginContext* context) {
 
 bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
-	g_enabled = RadarConfig::ReadEnabled(context, "[inventory_arrivals]").value_or(true);
+	g_enabled = ModConfig::ReadEnabled(context, "[inventory_arrivals]").value_or(true);
 	return true;
 }
 

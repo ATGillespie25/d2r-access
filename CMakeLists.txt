@@ -155,7 +155,7 @@ add_library(d2r-access SHARED
 	src/teleport_aim.cpp
 	src/radar_ui.cpp
 	src/game_session.cpp
-	src/radar_config.cpp
+	src/mod_config.cpp
 	src/entity_radar.cpp
 	src/entity_radar_service.cpp
 	src/entity_cues.cpp
@@ -663,7 +663,7 @@ if(BUILD_TESTING)
 	add_test(NAME service-table COMMAND service-table-tests)
 	d2r_test(update-answer-tests tests/update_answer_tests.cpp)
 	add_test(NAME update-answer COMMAND update-answer-tests)
-	d2r_test(native-world-tests tests/native_world_tests.cpp src/native_world.cpp src/native_memory.cpp src/collision_world.cpp src/radar_config.cpp src/async_log.cpp)
+	d2r_test(native-world-tests tests/native_world_tests.cpp src/native_world.cpp src/native_memory.cpp src/collision_world.cpp src/mod_config.cpp src/async_log.cpp)
 	target_link_libraries(native-world-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME native-world COMMAND native-world-tests)
 	# The speech tables: one per game locale, matched against English.

@@ -2,7 +2,7 @@
 #include "async_log.h"
 #include "equipment_census.h"
 #include "native_weapon_set.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "weapon_swap.h"
@@ -26,7 +26,7 @@ WeaponSwap::Tracker g_tracker;
 bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_supported = NativeWeaponSet::Initialize(context);
-	g_enabled = RadarConfig::ReadEnabled(context, "[weapon_swap]").value_or(true);
+	g_enabled = ModConfig::ReadEnabled(context, "[weapon_swap]").value_or(true);
 	return g_supported;
 }
 

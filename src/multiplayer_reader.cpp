@@ -5,7 +5,7 @@
 #include "native_memory.h"
 #include "native_ui.h"
 #include "native_widgets.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "screen_reader.h"
 #include "ui_text.h"
 
@@ -68,7 +68,7 @@ std::vector<std::string> SelectedDetails(uintptr_t container) {
 
 void Initialize(const D2RL::PluginContext* context) {
 	Reset();
-	g_enabled = RadarConfig::ReadEnabled(context, "[multiplayer]").value_or(true);
+	g_enabled = ModConfig::ReadEnabled(context, "[multiplayer]").value_or(true);
 }
 
 void Tick(const D2RL::PluginContext* context) {

@@ -7,7 +7,7 @@
 #include "native_hover.h"
 #include "native_world.h"
 #include "npc_proximity.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
 #include "entity_cue_service.h"
@@ -174,12 +174,12 @@ bool Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	g_supported = NativeWorld::Initialize(context);
 	g_units = g_supported && NativeEntities::Initialize(context);
-	const auto npc = RadarConfig::ReadNpc(context);
+	const auto npc = ModConfig::ReadNpc(context);
 	g_npcEnabled = npc.enabled.value_or(g_npcEnabled);
 	g_npcSettings.range = npc.range.value_or(g_npcSettings.range);
 	g_npcSettings.requireLineOfSight = npc.lineOfSight.value_or(g_npcSettings.requireLineOfSight);
 	AsyncLog::InfoF(context, "[npc] enabled=%u range=%.1f lineOfSight=%u units=%u", g_npcEnabled, g_npcSettings.range, g_npcSettings.requireLineOfSight, g_units);
-	const auto target = RadarConfig::ReadTarget(context);
+	const auto target = ModConfig::ReadTarget(context);
 	g_sightSettings.enabled = target.lineOfSight.value_or(g_sightSettings.enabled);
 	g_sightSettings.reach = target.reach.value_or(g_sightSettings.reach);
 	AsyncLog::InfoF(context, "[target] lineOfSight=%u reach=%.1f", g_sightSettings.enabled, g_sightSettings.reach);

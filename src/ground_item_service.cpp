@@ -15,7 +15,7 @@
 #include "level_memory.h"
 #include "doorways.h"
 #include "panel_state.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "radar_ui.h"
 #include "secret_doors.h"
 #include "screen_reader.h"
@@ -84,7 +84,7 @@ void RefreshLoaderLabels(const D2RL::PluginContext* context, uint64_t now) {
 	g_loaderConfigStamp = stamp;
 	std::ifstream in(file, std::ios::binary);
 	const std::string config{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-	const auto labels = RadarConfig::ParseLoaderLabels(config);
+	const auto labels = ModConfig::ParseLoaderLabels(config);
 	GroundItemText::SetLoaderLabels(labels);
 	AsyncLog::InfoF(context, "[items] loader labels: sockets=%d levels=%d", labels.sockets ? 1 : 0, labels.levels ? 1 : 0);
 }
@@ -271,8 +271,8 @@ bool Register(const D2RL::PluginContext* context) {
 			if (InputActions::Register(g_input, context, &action, &handle) == D2RL::Input::Result::Success) g_actions.push_back(handle);
 		}
 	}
-	g_chests = RadarConfig::ReadChests(context).enabled.value_or(g_chests);
-	g_doors = RadarConfig::ReadDoors(context).enabled.value_or(g_doors);
+	g_chests = ModConfig::ReadChests(context).enabled.value_or(g_chests);
+	g_doors = ModConfig::ReadDoors(context).enabled.value_or(g_doors);
 	AsyncLog::InfoF(context, "[items] containers enabled=%u doors enabled=%u", g_chests, g_doors);
 	(void)context->RegisterConsoleCommand("access-items", Console,
 		"Ground items: status|chests-dump."

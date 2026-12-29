@@ -6,7 +6,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "pad_typing.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "skill_navigation.h"
 #include "async_log.h"
 #include <windows.h>
@@ -124,7 +124,7 @@ void Reset() {
 }
 void Initialize(const D2RL::PluginContext* context) {
 	Reset();
-	g_enabled = RadarConfig::ReadEnabled(context, "[menu_navigation]").value_or(true);
+	g_enabled = ModConfig::ReadEnabled(context, "[menu_navigation]").value_or(true);
 }
 // The character's name box typed with the right stick, as the loader's boxes are: while the game's
 // text entry panel holds the focus for it (true: the D-pad is the game's), or while the box itself

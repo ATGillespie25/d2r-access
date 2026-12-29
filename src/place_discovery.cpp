@@ -10,7 +10,7 @@
 #include "native_entities.h"
 #include "native_level_exits.h"
 #include "place_news.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_readout.h"
@@ -43,7 +43,7 @@ std::set<std::pair<int, uint64_t>> g_revealedExits;
 
 void Start(const D2RL::PluginContext* context) {
 	g_context = context;
-	g_placeAlerts = context ? RadarConfig::ReadEnabled(context, "[discoveries]").value_or(true) : true;
+	g_placeAlerts = context ? ModConfig::ReadEnabled(context, "[discoveries]").value_or(true) : true;
 }
 
 void NewGame() {

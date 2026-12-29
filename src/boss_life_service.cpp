@@ -5,7 +5,7 @@
 #include "kill_notice.h"
 #include "native_entities.h"
 #include "native_status.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
 #include "speech_priority.h"
@@ -78,7 +78,7 @@ bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_context = context;
 	if (!GameSession::Available()) { Unregister(); return false; }
-	g_enabled = RadarConfig::ReadBossLife(context).enabled.value_or(true);
+	g_enabled = ModConfig::ReadBossLife(context).enabled.value_or(true);
 	(void)context->RegisterConsoleCommand("access-boss-life", Console, "Boss life announcements: status.");
 	AsyncLog::InfoF(context, "[boss-life] registered enabled=%u", g_enabled);
 	return true;

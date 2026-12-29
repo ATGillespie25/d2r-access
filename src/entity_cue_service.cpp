@@ -9,7 +9,7 @@
 #include "native_entities.h"
 #include "native_hover.h"
 #include "native_world.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -154,7 +154,7 @@ bool Register(const D2RL::PluginContext* context) {
 	g_context = context;
 	g_supported = NativeWorld::Initialize(context) && NativeEntities::Initialize(context);
 	if (!GameSession::Subscribe("entity cues", GameSession::PlacesAndLives, OnSession)) { Unregister(); return false; }
-	const auto config = RadarConfig::ReadEntityCues(context);
+	const auto config = ModConfig::ReadEntityCues(context);
 	g_enabled = config.enabled.value_or(true);
 	g_settings.npcs = config.npcs.value_or(g_settings.npcs);
 	if (config.formerNpcs == true && !config.npcs)
@@ -173,7 +173,7 @@ bool Register(const D2RL::PluginContext* context) {
 	(void)context->RegisterConsoleCommand("access-entity-cues", Console,
 		"Entity cues: status|attack-auto|attack-melee|attack-ranged.");
 	g_audioStarted = EntityCueAudio::Start(context, static_cast<double>(config.volume.value_or(100)) / 100.0,
-		RadarConfig::StrengthScale(config.panStrength), RadarConfig::StrengthScale(config.pitchStrength));
+		ModConfig::StrengthScale(config.panStrength), ModConfig::StrengthScale(config.pitchStrength));
 	AsyncLog::InfoF(context, "[entity-cues] registered enabled=%u native=%u audio=%u range=%.1f on_screen=%u voices=%zu npc=%u enemy=%u ranged=%u",
 		g_enabled, g_supported, g_audioStarted && EntityCueAudio::Available(), g_settings.range,
 		g_settings.onScreen, g_settings.maxVoices, g_settings.npcs, g_settings.enemies, g_settings.ranged);

@@ -2,7 +2,7 @@
 #include "game_session.h"
 #include "native_wall_slide.h"
 #include "native_world.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -53,7 +53,7 @@ namespace D2RAccess::NativeWallSlide {
 bool Initialize(const D2RL::PluginContext*) { ++initializeCalls; return initializeResult; }
 bool IsLocalDirectionalAttempt(uintptr_t) noexcept { ++directionalCalls; return directional; }
 }
-namespace D2RAccess::RadarConfig {
+namespace D2RAccess::ModConfig {
 std::optional<bool> ReadEnabled(const D2RL::PluginContext*, std::string_view section) {
 	Check(section == "[movement]", "movement reads its own configuration section");
 	return configured;

@@ -9,7 +9,7 @@
 #include "ground_items.h"
 #include "item_audio.h"
 #include "percent_steps.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "speech_strings.h"
 #include "spoken_direction.h"
 #include "step_counter.h"
@@ -25,11 +25,11 @@
 namespace D2RAccess::SettingsMenu {
 namespace {
 // Pan and pitch strength steps: a quarter of the compiled 100 from none to
-// RadarConfig::MaxStrengthPercent (the tester's request, 2026-10-13).
+// ModConfig::MaxStrengthPercent (the tester's request, 2026-10-13).
 constexpr int StrengthStepPercent = PercentSteps::Step;
-constexpr int StrengthLevels = static_cast<int>(RadarConfig::MaxStrengthPercent) / StrengthStepPercent + 1;
+constexpr int StrengthLevels = static_cast<int>(ModConfig::MaxStrengthPercent) / StrengthStepPercent + 1;
 constexpr int StrengthPercent(int level) { return std::clamp(level, 0, StrengthLevels - 1) * StrengthStepPercent; }
-static_assert(RadarConfig::MaxStrengthPercent % StrengthStepPercent == 0);
+static_assert(ModConfig::MaxStrengthPercent % StrengthStepPercent == 0);
 
 // A strength of a sound family as a setting of several values: `get` and `set`
 // trade the scale the audio module uses (1 = as compiled).
@@ -39,10 +39,10 @@ SettingsList::Entry Strength(const char* key, const char* Strings::Table::* form
 	entry.key = key;
 	entry.levels = StrengthLevels;
 	entry.level = [get] {
-		const double percent = get() * RadarConfig::NeutralStrengthPercent;
+		const double percent = get() * ModConfig::NeutralStrengthPercent;
 		return std::clamp(static_cast<int>(std::lround(percent / StrengthStepPercent)), 0, StrengthLevels - 1);
 	};
-	entry.setLevel = [set](int level) { set(static_cast<double>(StrengthPercent(level)) / RadarConfig::NeutralStrengthPercent); };
+	entry.setLevel = [set](int level) { set(static_cast<double>(StrengthPercent(level)) / ModConfig::NeutralStrengthPercent); };
 	entry.sayLevel = [format](int level) {
 		char phrase[160]{};
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().*format, StrengthPercent(level));

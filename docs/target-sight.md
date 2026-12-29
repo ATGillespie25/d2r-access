@@ -85,6 +85,6 @@ logged once, as `[interaction] behind a wall, not spoken -> "Zombie. Undead"`.
   `tests/target_sight_tests.cpp`.
 - `src/entity_radar_service.cpp`: `LabelSight` — this service already owns the
   world and unit reads the answer needs, and caches one snapshot for 120 ms so
-  asking on every UI poll is cheap. `src/radar_config.cpp` parses `[target]`.
+  asking on every UI poll is cheap. `src/mod_config.cpp` parses `[target]`.
 - `src/world_label_reader.cpp`: the gate itself, beside the existing
   ground-item deferral.

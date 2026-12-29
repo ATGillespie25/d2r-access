@@ -57,7 +57,7 @@
 #include "skill_hotkey_service.h"
 #include "progress_service.h"
 #include "quest_service.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "radar_ui.h"
 #include "room_service.h"
 #include "route_description.h"
@@ -566,7 +566,7 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 
 	// The native switch disables code hooks and input filtering together;
 	// readers that only inspect memory remain available.
-	const bool nativeHooks = RadarConfig::ReadEnabled(context, "[native]").value_or(true);
+	const bool nativeHooks = ModConfig::ReadEnabled(context, "[native]").value_or(true);
 	if (!nativeHooks) AsyncLog::Warn(context, "[native] code hooks disabled by config: no tooltip, cursor or movement hook this session.");
 	if (!ServiceTable::Begin(Services, StartOrder, context, nativeHooks, [&](const ServiceTable::Row& row, bool threw) {
 		if (threw) AsyncLog::ErrorF(context, "[services] %s threw as it was started.", row.name);
@@ -593,14 +593,14 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 	// Armed from the config file because the developer console cannot be opened
 	// outside a loaded game, and the screens worth dumping are the ones where it
 	// cannot: character select and character create.
-	if (D2RAccess::RadarConfig::ReadEnabled(context, "[dump]").value_or(false)) {
+	if (D2RAccess::ModConfig::ReadEnabled(context, "[dump]").value_or(false)) {
 		if (D2RAccess::CodeDump::EnsureImageDumped(context)) {
 			D2RAccess::AsyncLog::Info(context, "[dump] whole-image dump present next to the plugin.");
 		} else {
 			D2RAccess::AsyncLog::Warn(context, "[dump] whole-image dump failed; see the error above.");
 		}
 	}
-	if (D2RAccess::RadarConfig::ReadEnabled(context, "[probe]").value_or(false)) {
+	if (D2RAccess::ModConfig::ReadEnabled(context, "[probe]").value_or(false)) {
 		D2RAccess::WidgetProbe::SetEnabled(true);
 		D2RAccess::AsyncLog::Info(context, "[probe] armed from config.");
 	}

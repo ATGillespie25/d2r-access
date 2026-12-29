@@ -6,7 +6,7 @@
 #include "native_entities.h"
 #include "native_hover.h"
 #include "native_world.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "radar_ui.h"
 #include "screen_reader.h"
 #include "test_support.h"
@@ -107,7 +107,7 @@ int loadoutReads = 0;
 namespace D2RAccess::NativeAttack {
 std::optional<AttackReach::Loadout> ReadLoadout(const D2RL::PluginContext*) { ++loadoutReads; return AttackReach::Loadout{}; }
 }
-namespace D2RAccess::RadarConfig { EntityCueSettings ReadEntityCues(const D2RL::PluginContext*) { return {}; } }
+namespace D2RAccess::ModConfig { EntityCueSettings ReadEntityCues(const D2RL::PluginContext*) { return {}; } }
 namespace D2RAccess::RadarUi { bool InPlay() { return playing; } }
 std::optional<NativeHover::Target> hovered;
 namespace D2RAccess::NativeHover { std::optional<Target> Read() noexcept { return hovered; } }

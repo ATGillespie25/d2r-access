@@ -2,7 +2,7 @@
 #include "async_log.h"
 #include "localization.h"
 #include "native_trade.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "screen_reader.h"
 #include "trade.h"
 #include <windows.h>
@@ -31,7 +31,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	if (!context) return false;
 	g_supported = NativeTrade::Initialize(context);
 	if (g_supported && nativeHooks) (void)NativeTrade::InstallCompletionHook(context);
-	g_enabled = RadarConfig::ReadEnabled(context, "[trade]").value_or(true);
+	g_enabled = ModConfig::ReadEnabled(context, "[trade]").value_or(true);
 	return g_supported;
 }
 

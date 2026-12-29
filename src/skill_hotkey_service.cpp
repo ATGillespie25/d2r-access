@@ -5,7 +5,7 @@
 #include "native_skill_bar.h"
 #include "native_skill_hotkeys.h"
 #include "native_pointer.h"
-#include "radar_config.h"
+#include "mod_config.h"
 #include "screen_reader.h"
 #include "skill_hotkey.h"
 #include "skill_key_service.h"
@@ -25,7 +25,7 @@ uintptr_t g_player = 0;
 
 bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 	if (!context) return false;
-	g_enabled = RadarConfig::ReadEnabled(context, "[skill_hotkey]").value_or(true);
+	g_enabled = ModConfig::ReadEnabled(context, "[skill_hotkey]").value_or(true);
 	g_supported = nativeHooks && NativeSkillHotkeys::Initialize(context);
 	return g_supported;
 }

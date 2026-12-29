@@ -37,7 +37,7 @@ someone's head still plays with it off.
 - Ctrl+N toggles for the current run (`npc-toggle` action, rebindable).
 - Console `access-npc status|range <subtiles>`.
 - `radar.toml` `[npc]`: `enabled`, `range` (subtiles, default the scan's 15),
-  `line_of_sight`. Parsed by `RadarConfig::ParseNpc`; absent keys keep the
+  `line_of_sight`. Parsed by `ModConfig::ParseNpc`; absent keys keep the
   compiled defaults in `NpcProximity::Settings`, invalid values log
   `[npc] Invalid [npc] settings` and keep the defaults.
 - Log prefix `[npc]`: startup settings, every announcement with player and NPC
