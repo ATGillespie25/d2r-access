@@ -292,6 +292,9 @@ add_library(d2r-access SHARED
 	src/teleport_probe.cpp
 	src/jump_service.cpp
 	src/act_service.cpp
+	src/body_state.cpp
+	src/native_free.cpp
+	src/free_probe.cpp
 	src/act_watch.cpp
 	src/act_outcome.cpp
 	src/walk_leg.cpp
@@ -301,7 +304,9 @@ add_library(d2r-access SHARED
 	src/walk_orders.cpp
 	src/carried_walk.cpp
 	src/movement_service.cpp
+	src/way_in.cpp
 	src/way_out.cpp
+	src/pad_watch.cpp
 	src/combat_service.cpp
 	src/level_memory.cpp
 	src/play_scene.cpp
@@ -772,7 +777,10 @@ if(BUILD_TESTING)
 	# Keyboard play: the routes and choices behind the walking and fighting keys.
 	d2r_test(auto-walk-tests tests/auto_walk_tests.cpp src/auto_walk.cpp src/beacon.cpp src/radar_grid.cpp)
 	add_test(NAME auto-walk COMMAND auto-walk-tests)
-	d2r_test(walk-leg-tests tests/walk_leg_tests.cpp src/walk_leg.cpp src/steer_hold.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/beacon.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_route.cpp src/room_graph.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp src/speech_strings.cpp src/async_log.cpp)
+	d2r_test(walk-orders-tests tests/walk_orders_tests.cpp src/walk_orders.cpp src/radar_grid.cpp src/async_log.cpp)
+	target_link_libraries(walk-orders-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME walk-orders COMMAND walk-orders-tests)
+	d2r_test(walk-leg-tests tests/walk_leg_tests.cpp src/walk_leg.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/beacon.cpp src/beacon_navigation.cpp src/navigation_policy.cpp src/level_route.cpp src/room_graph.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(walk-leg-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-leg COMMAND walk-leg-tests)
 	d2r_test(walk-obstacles-tests tests/walk_obstacles_tests.cpp src/walk_obstacles.cpp src/radar_grid.cpp)
@@ -800,7 +808,7 @@ if(BUILD_TESTING)
 	d2r_test(level-view-tests tests/level_view_tests.cpp src/known_ground.cpp src/level_view.cpp src/level_route.cpp src/navigation_grid.cpp src/radar_grid.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME level-view COMMAND level-view-tests)
 	# The same through the live glue: the real service and level memory over a level in memory.
-	d2r_test(known-ground-service-tests tests/known_ground_service_tests.cpp src/known_ground_service.cpp src/level_memory.cpp src/known_ground.cpp src/party_trail.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/level_areas.cpp src/pad_links.cpp src/room_graph.cpp src/crossing_memory.cpp src/pass_through.cpp src/walk_obstacles.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
+	d2r_test(known-ground-service-tests tests/known_ground_service_tests.cpp src/known_ground_service.cpp src/body_state.cpp src/level_memory.cpp src/known_ground.cpp src/party_trail.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/level_areas.cpp src/pad_links.cpp src/room_graph.cpp src/crossing_memory.cpp src/pass_through.cpp src/walk_obstacles.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(known-ground-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME known-ground-service COMMAND known-ground-service-tests)
 	d2r_test(pad-links-tests tests/pad_links_tests.cpp src/pad_links.cpp src/native_rooms.cpp src/native_memory.cpp)
@@ -811,6 +819,12 @@ if(BUILD_TESTING)
 	d2r_test(current-target-tests tests/current_target_tests.cpp src/current_target.cpp src/combat_target.cpp src/auto_walk.cpp src/entity_radar.cpp src/navigation_grid.cpp src/radar_grid.cpp src/speech_strings.cpp)
 	add_test(NAME current-target COMMAND current-target-tests)
 	# What came of an order given to the game, by the signs read of it.
+	d2r_test(body-state-tests tests/body_state_tests.cpp src/body_state.cpp)
+	target_link_libraries(body-state-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME body-state COMMAND body-state-tests)
+	d2r_test(free-probe-tests tests/free_probe_tests.cpp)
+	target_link_libraries(free-probe-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME free-probe COMMAND free-probe-tests)
 	d2r_test(act-outcome-tests tests/act_outcome_tests.cpp src/act_outcome.cpp)
 	add_test(NAME act-outcome COMMAND act-outcome-tests)
 	d2r_test(progress-watch-tests tests/progress_watch_tests.cpp)

@@ -1,7 +1,6 @@
 #include "steer_hold.h"
 
 #include "current_target.h"
-#include "ground_item_layout.h"
 
 #include <cmath>
 #include <utility>
@@ -9,14 +8,6 @@
 namespace D2RAccess::SteerHold {
 namespace {
 bool Walks(Key key) { return key == Key::Toward || key == Key::Away; }
-}
-
-Body BodyOf(uint32_t mode) {
-	using namespace GroundItemLayout;
-	if (mode == Death || mode == Dead) return Body::Down;
-	if (Busy(mode)) return Body::Busy;
-	if (mode == Walk || mode == Run || mode == TownWalk) return Body::Walking;
-	return mode == Neutral || mode == TownNeutral ? Body::Standing : Body::Unknown;
 }
 
 // ---- who has the character ----
@@ -28,11 +19,10 @@ Key Hold::Update(Keys down, Keys pressed) {
 	return keys_.Current();
 }
 
-bool Hold::Leave(bool ours) {
+void Hold::Leave() {
 	keys_.Drop();
 	doing_ = late_ = Key::None;
 	arrow_ = cutFight_ = gaveBack_ = false;
-	return std::exchange(moving_, false) && ours;
 }
 
 // W's target stayed behind: held on, the key would answer for a place nobody asked about, over the new area's
@@ -66,19 +56,18 @@ Arrow Hold::Arrows(const Now& now) {
 Turn Hold::Take(const Now& now) {
 	Enter(now.session, now.level);
 	const bool ours = now.owner == Owner::Hold;
-	const bool freed = std::exchange(body_, now.body) == Body::Busy && now.body != Body::Busy;
+	const bool freed = BodyState::Busy(std::exchange(body_, now.body)) && !BodyState::Busy(now.body);
 	if (now.body == Body::Down) {
 		// The death screen speaks for a player who died. What was held or owed does not come back after it.
 		keys_.Drop(Key::Toward);
 		keys_.Drop(Key::Away);
 		doing_ = late_ = Key::None;
-		cutFight_ = moving_ = false;
+		cutFight_ = false;
 		return {ours ? Turn::Do::LetGo : Turn::Do::Nothing};
 	}
 	const Key key = keys_.Current();
 	if (!Walks(key)) {
 		late_ = Key::None;
-		if (!ours) moving_ = false; // what walks now is not the hold's to stop
 		if (key == Key::None) {
 			doing_ = Key::None;
 			// Whatever came in between: an arrow, or the act key, which is let finish first.
@@ -89,32 +78,29 @@ Turn Hold::Take(const Now& now) {
 	}
 	const bool pressed = (key == Key::Toward ? pressed_.toward : pressed_.away) || late_ == key;
 	if (ours && !pressed && key == doing_) return {freed ? Turn::Do::Look : Turn::Do::Nothing};
-	if (!pressed && !ours && Awaits(key, now)) { moving_ = false; return {}; }
+	if (!pressed && !ours && Awaits(key, now)) return {};
 	owedSince_ = 0;
 	if (now.owner == Owner::Fight) cutFight_ = true;
 	// Pressed in the middle of a held fight's blow it answers at once: no order goes out before the end of it.
-	const bool seen = pressed && now.owner == Owner::Fight && now.body == Body::Busy;
+	const bool seen = pressed && now.owner == Owner::Fight && BodyState::Busy(now.body);
 	if (now.casting && !ours && !seen) {
 		if (pressed) late_ = key;
 		return {now.owner == Owner::Fight ? Turn::Do::CutFight : Turn::Do::Nothing};
 	}
 	late_ = Key::None;
-	// What was walking is still on its last order: standing still means stopping it.
-	moving_ = moving_ || now.owes || (now.owner != Owner::Nobody && !ours);
 	const bool begin = pressed || key != doing_;
 	if (begin) Begin();
 	doing_ = key;
-	return {Turn::Do::Take, pressed, begin};
+	return {Turn::Do::Take, pressed, begin, now.owes || (now.owner != Owner::Nobody && !ours)};
 }
 
 void Hold::Drop() {
 	keys_.Drop();
 	late_ = Key::None;
-	arrow_ = cutFight_ = moving_ = false; // who drops it has stopped the character
+	arrow_ = cutFight_ = false;
 }
 
 bool Hold::GaveBack() { return std::exchange(gaveBack_, false); }
-bool Hold::Stand() { return std::exchange(moving_, false); }
 
 void Hold::Begin() {
 	over_ = false;

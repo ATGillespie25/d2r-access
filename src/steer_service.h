@@ -29,12 +29,10 @@ DirectionFrame::Arrows Count(DirectionFrame::Arrows down, bool plays);
 // and a character that W or S had on its way is stopped.
 bool ArrowsTurn(DirectionFrame::Arrows arrows, Play::Requests& requests, bool inPlay, uint64_t now);
 // The arrows' turn: what they were pressed after ends, what was pressed after them is waited for, and else a step the
-// way they point, when one is due. True when the character was sent. `casting`: as for Take.
-bool Arrows(const Lifecycle& state, bool casting, uint64_t now);
+// way they point, when one is due. `casting`: as for Take.
+void Arrows(const Lifecycle& state, bool casting, uint64_t now);
 // The command taken in this update, before it is carried out: an order goes before the arrows already held.
 void Pressed(Play::Command command);
-// Whether the character is about such an order: an arrow that comes up stops nothing then.
-bool Ordered();
 // After what the other keys began: W or S takes the character, gets it back once something else is done
 // with it, or lets go of it.
 // `casting`: a cast is under way, and an order to walk would be lost.

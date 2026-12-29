@@ -1,6 +1,7 @@
 #pragma once
 
 #include "back_away.h"
+#include "body_state.h"
 #include "entity_radar.h"
 #include "radar.h"
 #include "steer_keys.h"
@@ -20,10 +21,7 @@ using Keys = SteerKeys::Held::Keys;
 // Who has the character as the update stands. Fight: one whose key is held, not a single blow.
 enum class Owner : uint8_t { Nobody, Hold, Fight, Other };
 
-// What the character's animation mode means for an order to walk. Busy: in the middle of a blow or a cast, in
-// hit recovery, blocking or knocked back, when the game drops one.
-enum class Body : uint8_t { Unknown, Standing, Walking, Busy, Down };
-Body BodyOf(uint32_t playerMode);
+using BodyState::Body;
 
 struct Now {
 	Owner owner = Owner::Nobody;
@@ -46,6 +44,7 @@ struct Turn {
 	Do what = Do::Nothing;
 	bool pressed = false; // Take: the key has just gone down, so it answers for itself
 	bool begin = false;   // Take: a hold from the start, not one that resumes
+	bool claims = false;  // Take: what had the character may still have it on its way, which is now the hold's to stop
 };
 
 // What a held arrow does in this update.
@@ -60,9 +59,8 @@ public:
 	// ---- who has the character ----
 	// The keys down, and those pressed since the last update. The one that has the character now.
 	Key Update(Keys down, Keys pressed);
-	// Out of play every key is let go of until it is pressed again. True when the hold had the character on its
-	// way, which is then to be stopped.
-	bool Leave(bool ours);
+	// Out of play every key is let go of until it is pressed again.
+	void Leave();
 	// While the arrows have it, before what the other keys begin. `owner` Fight: what an arrow does not end.
 	Arrow Arrows(const Now& now);
 	// A key that gives an order was pressed: it comes after any arrow already held.
@@ -72,14 +70,10 @@ public:
 	void Drop();
 	Key Doing() const { return doing_; }
 	// What the character was about at the last Take.
-	bool Busy() const { return body_ == Body::Busy; }
+	bool Busy() const { return BodyState::Busy(body_); }
 	bool Standing() const { return body_ == Body::Standing; }
 	// Once after a hold ended that had cut a held fight short.
 	bool GaveBack();
-	// The character may be walking on an order of the hold's. Stand: it is to stand still; true when that
-	// takes stopping it.
-	void Ordered() { moving_ = true; }
-	bool Stand();
 
 	// ---- what was said ----
 	// The hold has said how it ended: nothing more until something changes.
@@ -136,7 +130,6 @@ private:
 	uint64_t session_ = 0;
 	int level_ = 0;
 	Body body_ = Body::Unknown;
-	bool moving_ = false;
 	uint64_t owedSince_ = 0; // since when nothing but the outcome of an order is waited for
 	bool cutFight_ = false, gaveBack_ = false;
 	bool over_ = false;

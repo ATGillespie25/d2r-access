@@ -5,7 +5,6 @@
 #include "beacon_navigation.h"
 #include "level_memory.h"
 #include "play_reach.h"
-#include "walk_orders.h"
 
 namespace D2RAccess::WalkLeg {
 namespace {
@@ -57,7 +56,7 @@ bool Walk::Led(const Lifecycle& state, const Scene& scene, const Entity& target,
 Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
 	const std::optional<LevelRoute::Area>& border, Radar::Layer layer, uint64_t now) {
 	goal_.reset();
-	if (body_ == SteerHold::Body::Busy) return Progress::Going;
+	if (busy_) return Progress::Going;
 	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
 	const int margin = Margin(target);
 	Beacon::Settings settings;
@@ -94,7 +93,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	AutoWalk::Settings walking;
 	walking.layer = layer;
 	if (chase_) walking.headwayMs = 0;
-	const auto step = walker_.Tick(scene.world, route.path, now, walking, remaining, body_ == SteerHold::Body::Standing);
+	const auto step = walker_.Tick(scene.world, route.path, now, walking, remaining, standing_);
 	if (step.event == AutoWalk::Event::Blocked) {
 		static constexpr const char* Stalls[] = {"", "no ground covered", "wandering round one spot", "no nearer"};
 		AsyncLog::InfoF(g_context, "[keyboard] walk: blocked, %s, at %.0f,%.0f, last order %.0f,%.0f, %.0f steps left (%s)",
@@ -108,7 +107,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		ordered_ = true;
 		lastOrder_ = step.order;
 		orderFrom_ = scene.world.player;
-		if (!WalkOrders::Order(state, scene.world, step.order, now)) return Progress::NotTaken;
+		if (!WalkOrders::Order(by_, state, scene.world, step.order, now)) return Progress::NotTaken;
 	}
 	goal_ = Goal{target.position, reach};
 	return Progress::Going;
@@ -120,9 +119,10 @@ std::optional<EntityRadar::Entity> FirstPad(const Lifecycle& state, const Scene&
 	return LevelMemory::PadThing(state, scene.entities, pad);
 }
 
-void Walk::Attend(SteerHold::Body body, uint64_t now) {
-	body_ = body;
-	if (body == SteerHold::Body::Busy) walker_.Lose(now);
+void Walk::Attend(BodyState::Body body, bool casting, uint64_t now) {
+	busy_ = casting || BodyState::Busy(body);
+	standing_ = !busy_ && body == BodyState::Body::Standing;
+	if (busy_) walker_.Lose(now);
 }
 
 bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& target, double reach,
