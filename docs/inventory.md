@@ -1,0 +1,88 @@
+# Inventory: the item in hand, selling, arrivals and the grid's edge
+
+What happens to items, as the mod tells it. What a cell or slot says is in [native tooltips](native-tooltips.md).
+Offsets and addresses are D2R 3.3.93787. The dated record of how this was arrived at is
+[in history](history/inventory-npc-followup.md).
+
+## The item in hand
+
+`InventoryCursor` reads the SDK inventory service on the UI thread (`getLocalPlayer`, `getCursorItem`), re-acquiring
+handles each poll. A missing service or a transient error is unknown, which never announces a release. While an item is
+held a readout says "In hand"; out of the inventory, `hand_notice.cpp` says "Holding" and the item's name, since the
+game lets you neither talk nor use things until it is put down ([keyboard play](keyboard-play.md#an-item-left-in-hand)).
+
+The game draws no tooltip while an item is in hand, so names learned from earlier tooltips are reused (`ItemHand::Names`,
+trusted only while the table name and quality still match).
+
+## Where it went
+
+An item that leaves the hand is not assumed to be where the focus is: the mouse may have let it fall outside the panel.
+It is "Placed in" a slot only once it is read under the focus, and "Dropped" with its name once it is read on the ground
+(an item keeps its id through both, measured 2026-12-27). One still falling counts as on the ground, since 400 ms after a
+throw it may not be lying there yet (INFERRED from one thrown scroll). With a shop open and more gold than while it was
+in hand, it was sold. One still the player's but not under the focus is "Hand empty" after 400 ms; one that is nowhere,
+after 1500 ms. The pad's drop button is judged the same way. Log: `[item] id=N left the hand: on the ground`,
+`gone, and paid for`, `under the focus` or `not seen where`.
+
+## Sold and dropped
+
+Ctrl+A (left click with Ctrl), the pad's long presses and Ctrl+click with the mouse sell, drop or send an item away
+without its passing through the hand. `InventoryMoves::Watch` (pure, `tests/inventory_moves_tests.cpp`) follows it, fed
+by `InventoryArrivalService` every 100 ms. It claims only what it sees:
+
+- **Dropped, name:** its id is on the ground, or falling to it.
+- **Sold, name, 12 gold:** it is gone, a shop is open and the gold rose within 500 ms. Two sold in one look share a sum
+  that can't be told apart, so each is only "Sold, name". A dropped or sold item is named without "Unidentified".
+- **Refused, name:** the player pressed Ctrl+A and a second later it lies where it lay.
+- **Gone, name:** Ctrl+A too, and after 1500 ms it is nowhere to be found.
+- **Nothing** when it moved to another place or into the hand, which have notices of their own, and when an item nobody
+  sent away disappears, such as a potion drunk.
+
+The outcome of Ctrl+A cuts in; one the mod only noticed leads the queue. `[inventory_arrivals] enabled = false` silences
+neither. Log: `[items] moved id=N asked=1 gold=12: ... -> "..."`.
+
+## Arrivals
+
+`InventoryArrivalService` polls only while the inventory is open, naming a bought or taken-off item and its grid cell or
+belt destination. Ctrl+S `stash-notice` and `[inventory_arrivals] enabled` control it.
+
+Gold that leaves the backpack while the expansion stash is open says how much went to the personal or shared stash (the
+tab from `InteractionReader::OpenStashTab`). It leads the queue, so the gold row's re-read of what is left queues behind
+it. Log: `[items] gold deposited A -> B tab=`.
+
+## Socketing
+
+Stack and tome merges, swaps, drops and confirmed socketing are queued after the focus speech; plain pickup and release
+stay silent. Socketing is claimed only on a one-socket increase on the same item with unchanged total sockets. Keyboard
+and pad are treated alike.
+
+## Socket contents
+
+Socket totals come from the SDK. The SDK's `socketedItemCount` was reported as zero for filled sockets, so filled
+counts come from the item's own inventory, after its ownership is verified (`UnderOf`, `ReadUnder` in
+`item_hand_reader.cpp`; offsets in `entity_layout.h`). An invalid owner or count is unknown and never claims a socket.
+
+## Equipment slots
+
+Whether a slot holds something comes from the slot's own inventory getter, not from a missing tooltip. A confirmed empty
+slot rejects a leftover rendered description; an occupied one says so while its description is awaited.
+`InventorySlotWidget` vtable `0x1CF3F20 + 0xC8` is `0x2CA060`; at `0x2CA060-0x2CA0A2` it resolves the owner
+(`0x2A7810`), loads its location at `+0x5D8`, obtains the inventory (`0x34A360`) and tail-calls `0x3886D0` with that
+location, ignoring the selection argument. UI thread only, archetype, visibility and code checked, SEH guarded; a failure
+is unknown, never empty.
+
+## Grid edge knock
+
+Switch `inventory-edge` (Ctrl+S): a knock, panned to the side, when the inventory cursor is pushed against its grid's
+edge (`grid_edge.*` decides, `grid_edge_service.*`).
+
+- A press on the edge cell is judged 100 ms later even if released, since a D-pad tap is short; the arrow keys without
+  Ctrl or Shift count as a push beside the D-pad and left stick.
+- A press that moves the cursor is no edge. If focus leaves the grid instead there is no knock: the controller layout
+  sends the grid's left to `panelBoundary` (stash, vendor, cube), up to `slot_belt` and down to `gold_button`, and the
+  focus tracker speaks that move.
+- A button or slot in the panel of the grid last focused counts as a one-cell grid. Tabs, toggles and value controls do
+  not, since a push changes them in place.
+- A focused equipment slot counts as part of the backpack's panel, so pushing left from the gloves or the right-weapon
+  slot into the stash or vendor knocks like a cell does.
+- Log: `[grid-edge] push dx,dy from cell x,y of WxH: ...`, and `[grid-edge] crossed`.

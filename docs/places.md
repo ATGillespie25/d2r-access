@@ -211,7 +211,7 @@ grate, left for later. The "tables" heard there is `bench01_03` in a pile of bro
 plaza model (only walls, walkways, bushes and 26-29 `act1_courtyard_water/water_plane` tiles spread
 over the whole level). It is an object placed at runtime, a target in no mode, so the generator
 cannot name it. `NativeEntities` reads it anyway as a map landmark (`EntityLayout::RogueFountainClass`,
-"Rogue fountain"): it is listed in the scanner, found ("The radar has located a new place") and
+"Rogue fountain"): it is listed in the scanner, found ("Found, ...") and
 guided to like the desert's cliff stairs. Unverified live: that the fountain is that object.
 
 ## One stairway, and the Countess's cistern (2026-10-22)

@@ -8,7 +8,7 @@
 
 // What became of an item that was sold, dropped or sent away without passing through the hand, judged only from what
 // the world shows: the item on the ground, or gone while the gold rose. Pure state; the service reads and speaks.
-// docs/inventory-npc-followup.md#sold-and-dropped
+// docs/inventory.md#sold-and-dropped
 namespace D2RAccess::InventoryMoves {
 using InventoryArrivals::Item;
 

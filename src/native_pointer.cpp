@@ -11,7 +11,7 @@
 namespace D2RAccess::NativePointer {
 namespace {
 // D2R 3.3.93787. Native cursor update/reset, cursor positioning, and the
-// FocusableWidget selection contract are derived in docs/controller-navigation.md.
+// FocusableWidget selection contract are derived in docs/progression.md.
 constexpr uintptr_t CursorUpdateRva = 0x234820, CursorResetRva = 0x2347B0;
 constexpr uintptr_t CursorPositionRva = 0x14F690, SelectRva = 0x876CA0;
 constexpr uintptr_t RefreshHoverRva = 0x8676E0; // stock cursor commit 0x2346C0 calls this after positioning

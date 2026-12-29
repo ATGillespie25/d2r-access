@@ -4,13 +4,13 @@
 
 ## Clipped controls on windows smaller than 1280x720 — release 1.0.43 (2026-12-22)
 
-Issue #17 follow-up: reporter logs showed a `1024x768` window where D2R's `1280x720` minimum UI canvas (`0x846230`) placed `CharacterSelectPanel` off the right edge (`CreateCharacter` center `1137,666`), so `MenuMouse::Within` dropped every character-select control. Added `UiCanvas` bounds (`src/ui_canvas.h`), verified D2R's native window mouse event queue (`0x120A2F0`) and `UpdateMousePos` (`0x14FAE0`, hooked to preserve coordinates within the active direct canvas), wired direct fallback into `MenuMouse`, and logged client dimensions and resize censuses in `keyboard_menu.cpp` ([keyboard play](../keyboard-play.md#clipped-controls-on-windows-smaller-than-1280x720--2026-12-21)). 151 tests pass (`ui-canvas` added). Verified live at physical `1024x768` on D2R `3.4.95041` + `D2RLoader 1.4.1-beta`: `22 places, 0 not reached`, navigated to `CreateCharacter` (`placed=1 direct=1`), `A` opened `CharacterCreatePanel` (`15 places, 0 not reached`), `Escape` returned cleanly, and `Settings.json` SHA-256 verified unchanged. Released as 1.0.43 (zip SHA-256 `1bc60b17…`, news `../tester-news-1.0.43.txt`).
+Issue #17 follow-up: reporter logs showed a `1024x768` window where D2R's `1280x720` minimum UI canvas (`0x846230`) placed `CharacterSelectPanel` off the right edge (`CreateCharacter` center `1137,666`), so `MenuMouse::Within` dropped every character-select control. Added `UiCanvas` bounds (`src/ui_canvas.h`), verified D2R's native window mouse event queue (`0x120A2F0`) and `UpdateMousePos` (`0x14FAE0`, hooked to preserve coordinates within the active direct canvas), wired direct fallback into `MenuMouse`, and logged client dimensions and resize censuses in `keyboard_menu.cpp` ([keyboard play](keyboard-play.md#clipped-controls-on-windows-smaller-than-1280x720--2026-12-21)). 151 tests pass (`ui-canvas` added). Verified live at physical `1024x768` on D2R `3.4.95041` + `D2RLoader 1.4.1-beta`: `22 places, 0 not reached`, navigated to `CreateCharacter` (`placed=1 direct=1`), `A` opened `CharacterCreatePanel` (`15 places, 0 not reached`), `Escape` returned cleanly, and `Settings.json` SHA-256 verified unchanged. Released as 1.0.43 (zip SHA-256 `1bc60b17…`, news `../tester-news-1.0.43.txt`).
 
 **Next step:** watch for confirmation on issue #17 and any reply on issue #18.
 
 ## Empty character list scrollbar and keyboard hint — release 1.0.42 (2026-12-20)
 
-Issue #17: reproduced live with 0 characters on D2R 3.4.95041 + D2RLoader 1.4.1-beta. With no rows in `CharacterList`, `FrameLists()` kept `CharacterSelectPanel`'s idle `ScrollBar`, `UpArrow`, and `DownArrow`, so the cursor landed on `UpArrow` and arrow navigation skipped `CreateCharacter`; at +5 s, `TickScreenHints` also spoke the controller-only `"Press Menu"` hint. `MenuCursor::IdleScrollBars` now drops scrollbars on panels with other drawn non-aside controls (keeping `AdvancedStatsPanel`'s bar), and `FocusTracker::TickScreenHints` skips controller hints in keyboard mode ([keyboard play](../keyboard-play.md#create-new-character-on-an-empty-character-list--2026-12-20)). 150 tests pass (`menu-cursor` extended). Live with 0 characters: `11 things`, `0 not reached`, lands on `CreateCharacter` (`"Crear nuevo, botón"`), no controller hint; all 21 save/stash/settings SHA-256 hashes verified unchanged after restoring. Released as 1.0.42 (zip SHA-256 `1d1c00e5…`, news `../tester-news-1.0.42.txt`).
+Issue #17: reproduced live with 0 characters on D2R 3.4.95041 + D2RLoader 1.4.1-beta. With no rows in `CharacterList`, `FrameLists()` kept `CharacterSelectPanel`'s idle `ScrollBar`, `UpArrow`, and `DownArrow`, so the cursor landed on `UpArrow` and arrow navigation skipped `CreateCharacter`; at +5 s, `TickScreenHints` also spoke the controller-only `"Press Menu"` hint. `MenuCursor::IdleScrollBars` now drops scrollbars on panels with other drawn non-aside controls (keeping `AdvancedStatsPanel`'s bar), and `FocusTracker::TickScreenHints` skips controller hints in keyboard mode ([keyboard play](keyboard-play.md#create-new-character-on-an-empty-character-list--2026-12-20)). 150 tests pass (`menu-cursor` extended). Live with 0 characters: `11 things`, `0 not reached`, lands on `CreateCharacter` (`"Crear nuevo, botón"`), no controller hint; all 21 save/stash/settings SHA-256 hashes verified unchanged after restoring. Released as 1.0.42 (zip SHA-256 `1d1c00e5…`, news `../tester-news-1.0.42.txt`).
 
 **Next step:** live: confirm `A` on `CreateCharacter` opens character creation with 0 characters (focus was lost 66 ms after the click in the verification run), and check the reporter's reply on issue #17.
 
@@ -33,7 +33,7 @@ Not checked: other resolutions in the game, non-English recognizers.
 | Area | State |
 |---|---|
 | [Summon targets](../summons-and-corpses-re.md#aiming-at-a-summon) | Implemented in `summon_target.cpp` and `interaction_reader.cpp`. Both bars covered by fixtures. |
-| [Notifications](../keyboard-play.md#every-menu-walked--2026-11-04) | Empty dialog, focus and return to Options verified live with NVDA logs. Populated rows tested offline. |
+| [Notifications](keyboard-play.md#every-menu-walked--2026-11-04) | Empty dialog, focus and return to Options verified live with NVDA logs. Populated rows tested offline. |
 | [Buff expiration](../status-effects.md#buff-expiration) | All 30 names checked. No potion overlap. BFBeast confirmed chime and speech for Sorceress, Paladin and Assassin. |
 
 Next live check with a controller: switch between matching summons on both bars as a Warlock,
@@ -52,7 +52,7 @@ The user died twice: the keyboard cursor entered the belt at its top row, the po
 over an empty row 1, and the keys 1 to 4 drink from row 1 only. Now the belt is entered at its bottom
 row from every side (`MenuCursor::Target::fromBottom`), a potion put over an empty bottom cell is
 warned of (`BeltReader::OutOfReach`, 13 locales), and with the keyboard a cell names its key instead
-of the D-pad's button ([keyboard play](../keyboard-play.md#potions-no-key-could-drink--2026-12-16),
+of the D-pad's button ([keyboard play](keyboard-play.md#potions-no-key-could-drink--2026-12-16),
 [belt](../belt.md)). 148 tests pass (`menu-cursor` and `interaction-reader` extended); built and deployed here.
 Live 2026-12-16 (the user, two-row belt, no pad): Down from the backpack lands on slot 3, "key 4. Row 1",
 every time; Up says row 2; a potion put down from there went into slot 0, "key 1. Row 1".
@@ -69,7 +69,7 @@ The user: the wall bump played with the controller but never with the arrow keys
 the game no order into a wall, so the game refused nothing and the bump's evidence never came. A held
 arrow with no step that way now counts the push itself (`WallSlideService::CountRefusal`), every tick
 while held; the stick's detector, contact test, repeat setting and pan do the rest
-([keyboard play](../keyboard-play.md#a-wall-the-arrows-run-into--2026-12-14),
+([keyboard play](keyboard-play.md#a-wall-the-arrows-run-into--2026-12-14),
 [radar readings](radar-readings.md)). 148 tests pass (`wall-slide-service-tests` extended);
 built and deployed. Live 2026-12-14 (the user, Rogue Encampment): the arrows thud, once per contact
 (`[wall-bump] ... push=0.71,-0.71 attempts=10`, then 141 on the next contact), and the pad still does
@@ -82,7 +82,7 @@ built and deployed. Live 2026-12-14 (the user, Rogue Encampment): the arrows thu
 
 - bfbeast: a Warlock's Engorge got no corpse rattle. Now a Warlock hears it (and BACK+X counts) while
   one of their own summoned demons is hurt, when the game offers the corpse
-  ([decisions](../decisions.md), [RE](../summons-and-corpses-re.md#4-usable-corpses)). Druid: no
+  ([decisions](decisions.md), [RE](../summons-and-corpses-re.md#4-usable-corpses)). Druid: no
   corpse skill to aim (Carrion Vine eats by itself).
 - A tester: D pressed twice on a town portal closed the game. A way out D used is not used again until
   the level change settles (`WarpGuard`, [keyboard actions](../keyboard-actions.md#a-way-out-used-twice-2026-12-13)).
@@ -106,8 +106,8 @@ with a hurt demon near corpses.
 bfbeast (2026-12-11, logs `long-range-Shenk.7z`): on a fresh Act V map Shenk was listed at 191 steps
 from just outside Harrogath. Not a bug in the read: 1.0.33 listed a kill quest's boss from its spawn on
 arrival. Now listed once its unit has been loaded this game (any monster's range), then kept at its spawn;
-Ctrl+S `quest-bosses-everywhere` (off) for the old way ([quest bosses](../quest-bosses.md#behaviour),
-[decisions](../decisions.md)). 147 tests pass (`Perception` added); built and deployed. Not heard live.
+Ctrl+S `quest-bosses-everywhere` (off) for the old way ([quest bosses](../quest-bosses.md#behaviour-built-2026-12-06),
+[decisions](decisions.md)). 147 tests pass (`Perception` added); built and deployed. Not heard live.
 Released as 1.0.36 (147 tests pass, zip SHA-256 `5ce3e402…`, news
 `../tester-news-1.0.36.txt`); reply to bfbeast ready in `../reply-bfbeast-2026-12-12.txt`.
 
@@ -120,10 +120,10 @@ A keyboard-only tester's two emails (2026-12-06, 2026-12-08). Tab / Shift+Tab in
 items (empty cells skipped), worn equipment and skills as a list (Ctrl+S `menu-tab-list`, on); the
 opposite arrow returns where the step came from (`menu-arrow-return`, off: the nearest rule stays the
 default); Z adds the experience after the life (`life-experience`, off)
-([Tab's list](../keyboard-play.md#tabs-list-and-the-way-back--2026-12-08), [vitals](../vitals.md)).
+([Tab's list](keyboard-play.md#tabs-list-and-the-way-back--2026-12-08), [vitals](../vitals.md)).
 147 tests pass (list order tested). Live after release (yarkey): Tab in the inventory and the skill tree,
 the way back in the skill tree, Z with the experience; not run: stash, shop, a worn item on the list
-([details](../keyboard-play.md#tabs-list-and-the-way-back--2026-12-08)). Released as 1.0.35 (zip SHA-256
+([details](keyboard-play.md#tabs-list-and-the-way-back--2026-12-08)). Released as 1.0.35 (zip SHA-256
 `1de89376…`, news `../tester-news-1.0.35.txt`); the tester was answered by email the same day.
 
 **Next step:** the tester's report; Tab beside the stash and in a shop, with a character who wears items.
@@ -144,7 +144,7 @@ bfbeast ready in `../reply-bfbeast-2026-12-07.txt`).
 Recommended by bfbeast. GitHub `D2RLoader/D2RLoader` `v1.4.1-beta`, published 2026-12-07, zip
 SHA-256 `7c7bae39…` (matches GitHub's digest). Kept in `../loader-backups/1.4.1-beta/`, installed;
 saves backed up to `../save-backups/2026-12-07-before-loader-1.4.1`. SDK 0.5.0, ABI still 5: the
-plugin stays on SDK 0.4.0 ([decisions](../decisions.md)). Live run 2026-12-07 09:22-09:28, two
+plugin stays on SDK 0.4.0 ([decisions](decisions.md)). Live run 2026-12-07 09:22-09:28, two
 checks failed and were re-measured from the running game:
 
 | Check | 1.4.1 change | State |
@@ -175,7 +175,7 @@ boss loads, dropped after the kill.
 A tester's email: A on items and D on NPCs stopped mid-session, through restarts; an item was in hand,
 and the game keeps it through Save and Exit (measured live). Now said in play on entering a game and
 on closing the inventory with it, and again when D reaches its target
-([keyboard play](../keyboard-play.md#an-item-left-in-hand-said-in-play--2026-12-05)). 146 tests pass;
+([keyboard play](keyboard-play.md#an-item-left-in-hand-said-in-play--2026-12-05)). 146 tests pass;
 built, deployed, heard in the log live. Reply sent to the tester (asked for logs; they confirmed the
 item in hand; they most likely quit holding it). Also run live: issue #9's tutorial panel (below) and a
 `--validate` run (#8). Released as 1.0.32 (146 tests pass, zip SHA-256 `8827e590…`, news
@@ -217,7 +217,7 @@ river bank, and casts with Teleport's sound that left the player in place (aim t
 | Item | State | Where |
 |---|---|---|
 | The server's rule | READ in D2MOO: the packet drops a cast past 50 on either axis; the target's room is the caster's or one on its near list (`DUNGEON_GetRoomAtPosition`), else the cast goes off and the player stays; the landing is the body's cross with 0x1C09, else a ring search up to 50; Levels.txt Teleport 0 refuses, 2 wants a clear trace | [teleport](../teleport.md#the-servers-rule-read-in-d2moo-2026-12-02) |
-| A or W with Teleport in that hand | done: the cell nearest the scanner's thing in the whole square of 48 on either axis, in a near room (`RoomGrid::nearPlayer`), where the body lands (`TeleportAim::Lands`), with the server's trace in Duriel's Lair (`TeleportAim::ClearLine`, `LevelFlags::teleport`); an area border aimed at its crossing, as the walk does | [teleport](../teleport.md#toward-the-scanners-thing-2026-11-29) |
+| A or W with Teleport in that hand | done: the cell nearest the scanner's thing in the whole square of 48 on either axis, in a near room (`RoomGrid::nearPlayer`), where the body lands (`TeleportAim::Lands`), with the server's trace in Duriel's Lair (`TeleportAim::ClearLine`, `LevelFlags::teleport`); an area border aimed at its crossing, as the walk does | [teleport](../teleport.md#toward-the-current-target-2026-11-29) |
 | A cast that does not move the player | done: read 1.5 s later, "Teleport did not move you" | same |
 | `level_flags.h` | regenerated with Levels.txt Teleport: identical but for the new column (1 everywhere but Null 0, Duriel's Lair 2) | `tools/gen_level_flags.py` |
 | An F key with Quick Cast on | todo: still the corner; the pointer's ground cell has to be found and held | same |
@@ -271,7 +271,7 @@ started on the last aim exactly; the long one went the full 55 (44,33).
 | Item | State | Where |
 |---|---|---|
 | How the game takes Teleport, without the pointer | MEASURED with `access-actions teleport`: `SkillAt` lands on an open aim, crosses walls, moves a blocked aim to open ground near; 60 subtiles landed, 70 refused | [teleport](../teleport.md) |
-| A or W with Teleport in that hand | done: one hop toward the scanner's thing, at most 55 out, on open ground (`TeleportAim`); was a cast on the player's own cell | [teleport](../teleport.md#toward-the-scanners-thing-2026-11-29) |
+| A or W with Teleport in that hand | done: one hop toward the scanner's thing, at most 55 out, on open ground (`TeleportAim`); was a cast on the player's own cell | [teleport](../teleport.md#toward-the-current-target-2026-11-29) |
 | An F key with Quick Cast on | todo: still the corner; the pointer's ground cell has to be found and held | same |
 | Charges spent by a refused cast | not measured (a bug in the way, the user) | same |
 
@@ -285,7 +285,7 @@ started on the last aim exactly; the long one went the full 55 (44,33).
 |---|---|---|
 | Tamoe's "Monastery Gate" exit, chosen walking along the border away from the gate, still leads to the border beside the player | fixed in code: the crossing into a pass-through is the one nearest its gate (`PassThrough::FromGate`), not the one on the shortest straight way from the player | [level exits](../level-exits.md#pass-through-levels) |
 | The Orifice (Horadric Staff) said "Imbue" | fixed in code: the Imbue panel's live title is read and kept (`PanelState::Titled`); its widgets say it; the Orifice's button says "Insert the staff" (`orificeInsert`) | [quest objects](../quest-objects.md#the-orifices-panel-2026-11-29) |
-| Arreat Plateau: walks into dead ends at the barricades, "blocked" near targets, walks circling or swinging for good | fixed in code: monsters that never move (monstats Velocity and Run 0) are shut for walks and the remembered map; a corpse's bare marker is left alone; a refused walk shuts the cells blamed and plans again (3 times); wander and headway checks end circling and pendulum walks | [keyboard play](../keyboard-play.md#barricades-refused-steps-and-circling-walks--2026-11-29) |
+| Arreat Plateau: walks into dead ends at the barricades, "blocked" near targets, walks circling or swinging for good | fixed in code: monsters that never move (monstats Velocity and Run 0) are shut for walks and the remembered map; a corpse's bare marker is left alone; a refused walk shuts the cells blamed and plans again (3 times); wander and headway checks end circling and pendulum walks | [keyboard play](keyboard-play.md#barricades-refused-steps-and-circling-walks--2026-11-29) |
 
 **Next step:** a live run: the Gate exit chosen from the border's east end (log `[beacon]` target at the
 entrance before the gate); the Orifice heard; a walk past the plateau's barricades (`[keyboard] walk:
@@ -298,7 +298,7 @@ refused`, `walk: blocked, …`).
 | Report | State | Where |
 |---|---|---|
 | bfbeast: Tamoe's "Monastery Gate" exit leads to the strip's border, not the gate | fixed in code: the Gate is a pass-through (`PassThrough`); leg 1 to the crossing on the way to the gate, then the lock, offer and Shift+Home walk go on as the Gate's exit into the Outer Cloister, both ways across the strip's border | [level exits](../level-exits.md#pass-through-levels) |
-| Exits known on entering Arcane Sanctuary, Lost City, Maggot Lair; new map data cleared it | not a bug (the user): places found on a map stay known in later games on that map (2026-09-24), like the game's `.ma0`; each difficulty has its own seed (`.map` holds three). No log; `[terrain] level=N seed=… loaded … places=N` would show it | [exploration](../exploration.md), [decisions](../decisions.md) |
+| Exits known on entering Arcane Sanctuary, Lost City, Maggot Lair; new map data cleared it | not a bug (the user): places found on a map stay known in later games on that map (2026-09-24), like the game's `.ma0`; each difficulty has its own seed (`.map` holds three). No log; `[terrain] level=N seed=… loaded … places=N` would show it | [exploration](../exploration.md), [decisions](decisions.md) |
 | A sound on the player's own corpse, as an option | a low two-note toll toward it, faster as it nears; Ctrl+S `own-corpse-cue` (on) | [entity cues](../entity-cues.md#the-players-own-corpse-tolls-2026-11-28) |
 
 **Next step:** a live run: Tamoe to the Outer Cloister on both monastery placements (log
@@ -343,7 +343,7 @@ entries in finished areas); Shift with comma and full stop heard.
 | Report | State | Where |
 |---|---|---|
 | Maggot Lair Level 1: only "area 1" listed, stuck in the first room (log on 1.0.17; a new map fixed it) | fixed in code: two objects (`0x0400`, urns most likely) in the one 4-cell corridor out left no place for the body's cross, so `LeaveOutShutRooms` dropped the only edge room (`left out: 4`). A lone object is now `LevelRoute::Ground::Thing`: it cuts nothing off; routes still go round it | [entity scan](../entity-scan.md) (no way in) |
-| Loot filter on: filtered items gone from the scanner's Item heading | regression of 1.0.18 (`e04f6e2`): `LoadedItems` took `LootFilter::Loops`. Removed: the filter quiets loops only | [entity scan](../entity-scan.md) (ground items), [decisions](../decisions.md) |
+| Loot filter on: filtered items gone from the scanner's Item heading | regression of 1.0.18 (`e04f6e2`): `LoadedItems` took `LootFilter::Loops`. Removed: the filter quiets loops only | [entity scan](../entity-scan.md) (ground items), [decisions](decisions.md) |
 
 **Next step:** the testers' run: potions with the filter on are listed; in a level whose way out
 is blocked by urns the next room is listed. Possible follow-up: a route that says the urn in
@@ -355,9 +355,9 @@ the way instead of "No route".
 
 | Report | State | Where |
 |---|---|---|
-| Shift+Home in the camp: "No way to Blood Moor", Ctrl+R walks there | fixed in code: a walk to an area border is placed as the beacon places it (crossing, else one seen, else the whole shared edge); live from beside Warriv: walked and crossed | [keyboard play](../keyboard-play.md#shifthome-to-an-area-border-the-retreats-way-out--2026-11-21) |
+| Shift+Home in the camp: "No way to Blood Moor", Ctrl+R walks there | fixed in code: a walk to an area border is placed as the beacon places it (crossing, else one seen, else the whole shared edge); live from beside Warriv: walked and crossed | [keyboard play](keyboard-play.md#shifthome-to-an-area-border-the-retreats-way-out--2026-11-21) |
 | A retreat's end does not say where the exit is | says the way out's distance and direction; Ctrl+S `retreat-direction` (on); live: "Has llegado a Campamento de las Arpías, 6 unidades, a las 2" | same |
-| Skill ranges in yards against the mod's steps | 1 yard = 1.5 units (skilldesc.txt); Ctrl+S `distance-yards` (off), the game's own word per language | [attack reach](../attack-reach.md#yards) |
+| Skill ranges in yards against the mod's steps | 1 yard = 1.5 units (skilldesc.txt); Ctrl+S `distance-yards` (off), the game's own word per language | [attack reach](../entity-cues.md#yards) |
 | A key to wipe the area's exploration when farming | Shift+O twice; rooms forgotten in memory and on disk, places kept; live in the Blood Moor (1% explored after) | [exploration](../exploration.md#forgetting-an-area-2026-11-21) |
 | Legacy graphics: A on a class does nothing | fixed and verified live: pointer and arrows use where the figure is drawn (measured); chosen state from the game's Select/Unselect, as in HD | [legacy graphics](../legacy-graphics.md#class-figures-do-not-take-the-keyboards-click--2026-11-21) |
 
@@ -381,7 +381,7 @@ Both builds compile (local and `-Release`); not run live.
 
 | Report | State | Where |
 |---|---|---|
-| Inventory with an item in hand: the cursor moves by itself to the item's top-left after each arrow; can't step down past a tall item | fixed: `MenuCursor::Settle` keeps the cell while an item is in hand (`byCell`); tested | [keyboard play](../keyboard-play.md#a-warlock-players-keyboard-session-1018-no-pad--2026-11-17) |
+| Inventory with an item in hand: the cursor moves by itself to the item's top-left after each arrow; can't step down past a tall item | fixed: `MenuCursor::Settle` keeps the cell while an item is in hand (`byCell`); tested | [keyboard play](keyboard-play.md#a-warlock-players-keyboard-session-1018-no-pad--2026-11-17) |
 | Skill tree: "moves to another branch" — the arrows reach the tabs, said by name like a branch change | a branch tab says "selected" / "not selected" from the tree (`OpenBranch`); not heard live | same |
 
 **Next step:** the testers' run of 1.0.20: hear the held item's cell kept and the tabs' state.
@@ -392,9 +392,9 @@ Both builds compile (local and `-Release`); not run live.
 
 | Report | State | Where |
 |---|---|---|
-| A tester with cerebral palsy, keyboard with a pad connected: arrows "jump around" in the main menu, inventory and skill tree (leaves the branch chosen with Page Up/Down) | keyboard accidents only (the user: the pad stays as it is). Held arrows follow Windows' repeat and FilterKeys; Ctrl+S `menu-arrow-repeat` (on) and `menu-arrow-guard` (off: a bounce or a brushed neighbour does nothing). The pad's release line now says what was used | [keyboard play](../keyboard-play.md#arrows-a-hand-did-not-mean--2026-11-17) |
+| A tester with cerebral palsy, keyboard with a pad connected: arrows "jump around" in the main menu, inventory and skill tree (leaves the branch chosen with Page Up/Down) | keyboard accidents only (the user: the pad stays as it is). Held arrows follow Windows' repeat and FilterKeys; Ctrl+S `menu-arrow-repeat` (on) and `menu-arrow-guard` (off: a bounce or a brushed neighbour does nothing). The pad's release line now says what was used | [keyboard play](keyboard-play.md#arrows-a-hand-did-not-mean--2026-11-17) |
 
-| bfbeast (keyboard, no pad): skill tree tabs heard as double presses ("Po-Poison and Bone") | speech, not steps: the tab's click and the skill tree's reader both said the branch; now only the reader (with the points left) | [keyboard play](../keyboard-play.md#bfbeasts-keyboard-session-1018-no-pad--2026-11-17) |
+| bfbeast (keyboard, no pad): skill tree tabs heard as double presses ("Po-Poison and Bone") | speech, not steps: the tab's click and the skill tree's reader both said the branch; now only the reader (with the points left) | [keyboard play](keyboard-play.md#bfbeasts-keyboard-session-1018-no-pad--2026-11-17) |
 | bfbeast: Enter does nothing on the difficulty after Enter chose the character; A does | Enter on a modal's button clicks it as A, when the game left the modal alone for 250 ms | same |
 | bfbeast: the inventory's pointer sits in an item's middle, not the cell; orientation lost in the stash and shops | an item now says its first cell and size after its words, from the grid (Ctrl+S `item-cells`, on); tested, not heard live | same |
 
@@ -409,7 +409,7 @@ name live.
 
 | Report | State | Where |
 |---|---|---|
-| #9: A does nothing in the main menu; arrows leave `D2RLoaderTutorialPanel` for buttons under it | fixed: the tutorial is the whole keyboard menu until Got It, like a modal. Run live 2026-12-05 19:34-19:35 (`tutorialSeen` reset in `d2rloader/data/state.json`): the arrows kept to its 3 buttons, A on Got It closed it, the cursor went back to the main menu, A on Create New opened class selection | [keyboard play](../keyboard-play.md#every-menu-walked--2026-11-04) |
+| #9: A does nothing in the main menu; arrows leave `D2RLoaderTutorialPanel` for buttons under it | fixed: the tutorial is the whole keyboard menu until Got It, like a modal. Run live 2026-12-05 19:34-19:35 (`tutorialSeen` reset in `d2rloader/data/state.json`): the arrows kept to its 3 buttons, A on Got It closed it, the cursor went back to the main menu, A on Create New opened class selection | [keyboard play](keyboard-play.md#every-menu-walked--2026-11-04) |
 | #8: 30-day modal on every start, though the launcher validated | after the new date the validation now presses on past the title screen and waits for the online main menu before closing; logs when Windows will not bring the game forward. Verified live with `--validate` (again on 1.0.31, 2026-12-05 19:36: date changed, title passed in 4 presses, game closed, exit 0); the modal itself does not reproduce here | [launcher](../launcher.md#flow) |
 
 Later the same day, a ROG Ally tester's keyboard report and a Den of Evil report (in 1.0.18; 141 tests pass):
@@ -418,9 +418,9 @@ Later the same day, a ROG Ally tester's keyboard report and a Den of Evil report
 |---|---|---|
 | Down twice "lists the same thing twice" on the character sheet | measured live: the two hands' attack rows (both Attack at level 1). Each row now says its hand in the game's words. Heard in the log, not by ear | [character panel](../character-panel.md#each-hands-attack-rows-say-their-hand-2026-11-16) |
 | Skill tree: the branch said again on the first skill after the tab | fixed and seen in the log: the tab the cursor read counts as the branch said | `interaction_reader.cpp` `g_tabSaid` |
-| "The cursor jumps" on character, inventory and skills | not reproduced by keyboard here (one step per press; diagonal moves only past empty skill slots). Suspect on the Ally: an idle XInput device releasing the cursor; needs the tester's log (`[cursor] released: a pad was used`) | [keyboard play](../keyboard-play.md) |
+| "The cursor jumps" on character, inventory and skills | not reproduced by keyboard here (one step per press; diagonal moves only past empty skill slots). Suspect on the Ally: an idle XInput device releasing the cursor; needs the tester's log (`[cursor] released: a pad was used`) | [keyboard play](keyboard-play.md) |
 | Items left in a level drop off the scanner after leaving it | fixed: items remembered per level for the game, Ctrl+S `remember-items` (on). Not heard live | [ground items](../ground-items.md) |
-| Den of Evil "4 remaining", none on the scanner | built, not heard live: once the Den counter shows, the scanner lists all loaded enemies there and keeps them on return (Ctrl+S `counted-monsters`). Fallback if the last ones are still missing: server-side read (RE'd on 3.3, needs 3.4 fingerprints and a live measurement) | [entity scan](../entity-scan.md#counted-monsters-2026-11-16), [server units RE](../server-units-re.md) |
+| Den of Evil "4 remaining", none on the scanner | built, not heard live: once the Den counter shows, the scanner lists all loaded enemies there and keeps them on return (Ctrl+S `counted-monsters`). Fallback if the last ones are still missing: server-side read (RE'd on 3.3, needs 3.4 fingerprints and a live measurement) | [entity scan](../entity-scan.md#counted-monsters-2026-11-16), [server units RE](server-units-re.md) |
 
 **Next step:** the testers' run of 1.0.18. If the modal stays, their launcher log says whether
 presses reached the game (`title screen passed` or `Windows did not bring the game forward`). If the
@@ -441,7 +441,7 @@ take the live measurement in `docs/server-units-re.md`. The Ally's cursor jumps 
 
 | Report | State | Where |
 |---|---|---|
-| Numbers beside D2RLoader's sliders (extra stash pages) not read | fixed, heard live by keyboard: caption, "slider", number, and each step's number once. Not run with a pad nor in legacy graphics | [keyboard play](../keyboard-play.md#sliders-outside-the-catalog-say-their-caption-and-number-2026-11-11-1016) |
+| Numbers beside D2RLoader's sliders (extra stash pages) not read | fixed, heard live by keyboard: caption, "slider", number, and each step's number once. Not run with a pad nor in legacy graphics | [keyboard play](keyboard-play.md#sliders-outside-the-catalog-say-their-caption-and-number-2026-11-11-1016) |
 | The portal after Baal has no portal sound | fixed: an object drawn as a portal is an exit. Not heard live | [portals](../portals.md#the-portal-after-baal-is-an-exit-2026-11-11-1016) |
 | Installer asks about the desktop shortcut at every update | "Do not ask again" box, remembered per user. Not seen with a screen reader | [release launch](release-launch.md) |
 
@@ -626,10 +626,10 @@ Players' keyboard reports, each reproduced live on 3.3.94995 first. 141/141.
   go on the nearest usable corpse, any class; none near says so ([actions](../keyboard-actions.md#skills-aimed-at-a-corpse)).
   Seen: `Skeleton: 1`.
 - **Sliders** stepped twice and said the number before: the game had already stepped when the mod
-  looked. Seen `8 -> 7 -> 6 -> 7 -> 8` ([keyboard play](../keyboard-play.md#sliders-one-step-and-the-number-said-is-the-value)).
+  looked. Seen `8 -> 7 -> 6 -> 7 -> 8` ([keyboard play](keyboard-play.md#sliders-one-step-and-the-number-said-is-the-value)).
   The stale number was the pad's too; that half is shared, not run with a pad.
 - **Attributes:** J read tooltips with their lines turned over; the "+" jumped columns; the last point
-  threw the cursor to the top; the heading repeated ([same](../keyboard-play.md#the-attributes)).
+  threw the cursor to the top; the heading repeated ([same](keyboard-play.md#the-attributes)).
 - **Quick Cast** on: skill keys did nothing, as the parked pointer sat on the HUD, which took the press.
   The pointer rests in the bottom corner now, and a quick cast is aimed ([skill hotkeys](../skill-hotkeys.md#quick-cast)).
   Seen on a corpse, and with Attack at a Zombie: the game walks up and strikes that unit, as a click.
@@ -667,7 +667,7 @@ The user: the keyboard leaves the window, the options cannot be walked; players:
 deleted, BACK+X silent until the options were opened. Driven live, fullscreen and in a window. 140/140.
 - **Menus:** lists scroll by the wheel, the pointer stays in the window, a covering panel is the whole
   menu and gives the cursor back, tabs say their name then the first row
-  ([keyboard play](../keyboard-play.md#every-menu-walked--2026-11-04)).
+  ([keyboard play](keyboard-play.md#every-menu-walked--2026-11-04)).
 - **Delete:** Delete on a character, A held on Yes; it says whose ([delete](../delete-character-modal.md)).
 - **Orbs:** life and mana fall back to the player's stats; verified with both options off
   ([vitals](../vitals.md)). Why that player's game hid the text is still unknown: no log.
@@ -710,7 +710,7 @@ update through the launcher.
 
 Players: the keyboard "does not work"; H says no unexplored areas. Tested live, no pad, rorgan
 (paladin 11): menus, Play, scanner, Z/X, Ctrl+Y, arrows, Shift+Home, D, H x5 in the Blood Moor, Tab,
-A, I, pause menu ([keyboard play](../keyboard-play.md#keyboard-only-tested-end-to-end--2026-11-03)).
+A, I, pause menu ([keyboard play](keyboard-play.md#keyboard-only-tested-end-to-end--2026-11-03)).
 - Fixed: Play left the pointer over the world, so the game's hover target ("Deckard Cain") was
   spoken about once a second, cutting every other line, H's included. A park is now owed whenever
   the cursor moves the pointer and done once the HUD is drawn. Verified: silent standing and walking.
@@ -766,7 +766,7 @@ hung there ([first run](../launcher.md#first-run)).
 
 The user looped over the same pads for 21 minutes (20 hops, 7 pairs; log 05:29-05:50) and asked
 to know which were used and how near the closest unexplored area is, keeping the place's chaos
-([where a pad leads](../keyboard-play.md#where-a-pad-leads-said), [decision](../decisions.md)).
+([where a pad leads](keyboard-play.md#where-a-pad-leads-said), [decision](decisions.md)).
 - A pad is "stood at" within 5 cells (any control); a hop of any control teaches its pair.
 - Scanner: a pad says "leads where you have been" / "leads somewhere new" (`pad-leads`); a loop at
   each pad, bright or muted (`pad-sounds`, synthesized placeholders); unexplored areas past pads
@@ -1039,7 +1039,7 @@ the rest.
 - To check: `[speech] the screen reader tells when it stops talking` (else the old guesses stand);
   the sounds right after the words; the level-up lesson in the sheet; the shop step's lesson in
   Akara's shop (LT/RT change its tabs: confirmed by the user); step 18 passing once the point is spent; the waypoint menu's
-  words; the name box with pad focus and keyboard typing, then Enter/Escape. [tutorial](../tutorial.md#steps),
+  words; the name box with pad focus and keyboard typing, then Enter/Escape. [tutorial](../tutorial.md),
   [keys](../keyboard-keys.md)
 
 ## The question before the tutorial — 2026-11-02
@@ -1323,7 +1323,7 @@ Release: 129/129 CTest, 27 entries, 63,014,798 bytes, SHA-256 `672e7002…7e74d0
 `../tester-news-draft-2026-11-01.txt`.
 The user asked for a word when Y (triangle) is held: "Comparing. Left stick: right, the equipped
 item; left, this item", in the 13 languages, once per comparison, only for a pad's Y and with
-`compare-aloud` off. Switch `compare-hint`, on ([decisions](../decisions.md),
+`compare-aloud` off. Switch `compare-hint`, on ([decisions](decisions.md),
 [native tooltips](../native-tooltips.md)). 129/129 CTest; installed by the build. **Unverified live.**
 
 **Next step:** live: hold triangle on an inventory item (`[compare] hint ->`).
@@ -1342,9 +1342,9 @@ held + the left stick. `README.md` and the tester README now say so (triangle, l
 Release: 129/129 CTest, 27 entries, 63,013,469 bytes, SHA-256 `49fedb1e…bb4dd3372`; news
 `../tester-news-draft-2026-10-31c.txt`.
 The user: a controller connected with the game running read nothing, and character creation's
-game-version dropdown said no version without being opened ([decisions](../decisions.md)).
+game-version dropdown said no version without being opened ([decisions](decisions.md)).
 - Any pad press releases the keyboard's menu cursor (`InputDirection::TakePadUse`,
-  `[cursor] released: a pad was used`) ([keyboard play](../keyboard-play.md#a-pad-used-takes-the-menu-back--2026-10-31)).
+  `[cursor] released: a pad was used`) ([keyboard play](keyboard-play.md#a-pad-used-takes-the-menu-back--2026-10-31)).
 - A dropdown says the option drawn on it (`NativeUi::DropdownText`) ([native UI](../native-ui.md#a-closed-dropdowns-option-2026-10-31)).
 
 129/129 CTest. **Both confirmed live by the user** (2026-10-31, `[cursor] released: a pad was used`).
@@ -1370,7 +1370,7 @@ staged `*.toml`; the tester README no longer says to redo the language after an 
 Release: 129/129 CTest, 29 entries, 63,020,648 bytes, SHA-256 `1d0e291b…f430c847`; news
 `../tester-news-draft-2026-10-31.txt`.
 From `D2R Access test build 2026-10-30-2 notes.txt` and a new `descriptions.txt`
-([decisions](../decisions.md)). 129/129 CTest; installed by the build. **Unverified live.**
+([decisions](decisions.md)). 129/129 CTest; installed by the build. **Unverified live.**
 - Difficulty window said as the game's "Select Difficulty" (`strselectdiff`, `PanelTitle` in
   `ui_message_monitor.cpp`).
 - Descriptions: the cows and placeholders for Pandemonium x3, Uber Tristram, Colossal Summit; every
@@ -1385,7 +1385,7 @@ From `D2R Access test build 2026-10-30-2 notes.txt` and a new `descriptions.txt`
 Release: 129/129 CTest, 29 entries, 63,021,084 bytes, SHA-256 `feb0ee47…ef944a58a2`; news
 `../tester-news-draft-2026-10-30b.txt` (sent).
 
-From `D2R access-2026-10-30.7z` ([decisions](../decisions.md)). 129/129 CTest; installed by the
+From `D2R access-2026-10-30.7z` ([decisions](decisions.md)). 129/129 CTest; installed by the
 build. **Unverified live.**
 - BACK+RT: party members first, switch `party-first` (on) (`VitalsService::PartyMembers`).
 - Act V wells loop: OperateFn 22 is a well (`WellOperateFn`) ([ground items](../ground-items.md)).
@@ -1404,7 +1404,7 @@ character select over a Slayer, BACK+RT in a party with summons.
 ## The tester's notes on build test-2026-10-28 — 2026-10-30 (released as test-2026-10-30 from e81a47a)
 
 Release: 129/129 CTest, 29 entries, 63,016,422 bytes, SHA-256 `25ad6d3b…52ecff6e6`.
-From `D2R Access 2026-10-28 notes.txt` and a new `descriptions.txt` ([decisions](../decisions.md)).
+From `D2R Access 2026-10-28 notes.txt` and a new `descriptions.txt` ([decisions](decisions.md)).
 129/129 CTest; installed by the build. **Unverified live.** News draft
 `../tester-news-draft-2026-10-30.txt`. Confirmed by the tester: the Fortress's inside/outside, the
 Harrogath town portal, Nihlathak from anywhere in town, "Barbarian", Terror Zones in the waypoint menu.
@@ -1437,7 +1437,7 @@ Release: 128/128 CTest, 29 entries, 63,013,800 bytes, SHA-256 `e83e11d6…2570f8
 `../tester-news-draft-2026-10-28.txt`.
 
 From `no route_d2r-access.log` and `D2R Access 2026-10-26-3 notes, descriptions and Act V fix
-requests.7z` ([decisions](../decisions.md)). Tests pass; installed by the build. **Unverified live.**
+requests.7z` ([decisions](decisions.md)). Tests pass; installed by the build. **Unverified live.**
 Confirmed by the tester: the hit-chance comma (NVDA, SAPI 5 Zira), the Cott4 creak.
 - Unexplored areas with no way in (Outer Cloister's roofed blocks) left out: `LeaveOutShutRooms`
   ([entity scan](../entity-scan.md)).
@@ -1463,7 +1463,7 @@ Release: 128/128 CTest, 29 entries, 63,007,156 bytes, SHA-256 `a181d76c…5dc50e
 `../tester-news-draft-2026-10-26c.txt`.
 
 From `D2R access test build 2026-10-25-2 notes.txt` and a new `descriptions.txt`, no logs
-([decisions](../decisions.md)). 128/128 CTest; installed by the build. **Unverified live.** Confirmed by the tester: Jerhyn and Natalya from anywhere in town, far unexplored areas, the
+([decisions](decisions.md)). 128/128 CTest; installed by the build. **Unverified live.** Confirmed by the tester: Jerhyn and Natalya from anywhere in town, far unexplored areas, the
 speech priority menu, routes in Act III's jungles.
 - Area hint: switch `description-hint`, off; `descriptions` now the landmark words only; BACK + right
   stick up unchanged ([descriptions](../descriptions.md#the-area-hint-off-by-default-act-iii-and-the-fortress-2026-10-26)).
@@ -1482,7 +1482,7 @@ Release: 128/128 CTest, 29 entries, 63,002,084 bytes, SHA-256 `486e44ea…f0ac6b
 `../tester-news-draft-2026-10-26.txt`. test-2026-10-26-2: 128/128 CTest, 29 entries, 63,002,005 bytes,
 SHA-256 `71027ae5…a8d64322`; news `../tester-news-draft-2026-10-26b.txt` (the one to send).
 
-From `D2R Access, older issues revisited.7z` ([decisions](../decisions.md)). 128/128 CTest;
+From `D2R Access, older issues revisited.7z` ([decisions](decisions.md)). 128/128 CTest;
 installed by the build. **Unverified live.** Closed by the tester: the walked-distance click, the
 low-life alert, the Forgotten Tower's exits, the trade gold window, the tower ruin, stables, the Lut
 Gholein sewer grate.
@@ -1505,7 +1505,7 @@ stash (Jerhyn/Natalya `/spawn`, `201x1`, `297x1`), a route to a far unexplored a
 Release: 127/127 CTest, 29 entries, 63,000,828 bytes, SHA-256 `43d48f45…cc90b44fe`; news
 `../tester-news-draft-2026-10-25b.txt`.
 
-From `d2r access test build 2026-10-25 notes.7z` ([decisions](../decisions.md)). 127/127 CTest; installed by the build. **Unverified live.**
+From `d2r access test build 2026-10-25 notes.7z` ([decisions](decisions.md)). 127/127 CTest; installed by the build. **Unverified live.**
 Closed by the tester: the black square (the game's "chat background" option), sewer descriptions,
 the palace entrance, "Open sockets".
 - Stairs: the pad takes a warp within 4 subtiles, any side (`controllersettings.json` RoomTile);
@@ -1529,7 +1529,7 @@ Marsh after a reload; the sewer lever; a trade with Raine.
 Release: 127/127 CTest, 29 entries, 62,999,158 bytes, SHA-256 `a974bc93…aad4e75f1bf`; news
 `../tester-news-draft-2026-10-25.txt`.
 
-From `d2r-access test build 2026-10-24 notes.7z` and its addendum ([decisions](../decisions.md)).
+From `d2r-access test build 2026-10-24 notes.7z` and its addendum ([decisions](decisions.md)).
 127/127 CTest; installed by the build. **Unverified live.** Closed by the tester: the black square
 (the loader's; it shows with the plugin removed).
 - Percent explored: drawn cells over the cells the game's AutoMap table can draw
@@ -1554,13 +1554,13 @@ Cott4's creak; the tester: a log at the Flayer stairs with A tried from each sid
 Release: 127/127 CTest, 29 entries, 62,980,665 bytes, SHA-256 `e2e0b0c4…905814a2f88`; news
 `../tester-news-draft-2026-10-24.txt`.
 
-From `D2R Access test build 2026-10-23-2 notes and bug list.7z` ([decisions](../decisions.md)).
+From `D2R Access test build 2026-10-23-2 notes and bug list.7z` ([decisions](decisions.md)).
 127/127 CTest; installed by the build. **Unverified live.** Closed by the tester: NPC "!" chimes,
 the vitals readout, the Cube, the stone tombs, status effects; the Sanctuary's stairs much better.
 - Death screen: "You Died Modal" no longer said on open or close; "You have died…" interrupts
   (`SelfReadPanels` in `ui_message_monitor.cpp`).
 - The tester's Act I and II descriptions come with the mod: `data/descriptions.txt`, embedded,
-  under the player's file ([descriptions](../descriptions.md#words-that-come-with-the-mod-2026-10-24)).
+  under the player's file ([descriptions](../descriptions.md#words-that-come-with-the-mod-2026-10-24-per-language-since-2026-11-01-below)).
 - "Black square": the HUD notice list with 13 empty rows; one empty entry per loading screen,
   not written by the mod. Diagnostic `[notice] row without text` added
   ([native UI](../native-ui.md#hud-notice-rows-without-text-2026-10-24)).
@@ -1574,7 +1574,7 @@ live: a death, BACK + right stick up in an Act II area.
 Release: 127/127 CTest, 29 entries, 62,976,543 bytes, SHA-256 `c82af1f5…b482a8a4e`; news
 `../tester-news-draft-2026-10-23b.txt`.
 
-From `D2R Access test build 2026-10-23 notes.7z` ([decisions](../decisions.md)). 127/127 CTest;
+From `D2R Access test build 2026-10-23 notes.7z` ([decisions](decisions.md)). 127/127 CTest;
 installed by the build. **Unverified live.** Heard working by the tester: distances in steps, the
 stash pages and gold, the Countess's cistern in both layouts.
 - Stuck on the Arcane Sanctuary's stairs (multiplayer): the wall-slide hook refused the game's
@@ -1596,7 +1596,7 @@ bridge, a route to the palace entrance, Cott3's creak, a number password with th
 Release: 127/127 CTest, 29 entries, 62,972,811 bytes, SHA-256 `58dab81d…19afa0542`; news
 `../tester-news-draft-2026-10-23.txt`.
 
-From `D2R Access test build 2026-10-22-2 notes.7z` ([decisions](../decisions.md)). 127/127 CTest;
+From `D2R Access test build 2026-10-22-2 notes.7z` ([decisions](decisions.md)). 127/127 CTest;
 installed by the build. **Unverified live.** Heard working by the tester: the aura fix, the Dry
 Hills stairs, secret drafts, cottage creaks, the crosshair, the delete count, waypoints, skill
 binding, the main menu.
@@ -1624,13 +1624,13 @@ many are near; the pad's auto-target takes the nearest, never the shaman behind.
 something is in the crosshairs. RE of the game's rules ([controller targeting](../controller-targeting.md));
 tables in `game-data/hd/global/excel/`. 127/127 CTest; installed by the build.
 - Crosshair beep: the game's own target (hover entry `0x2A41630`) landing on an enemy in sight,
-  switch `crosshair` ([crosshair](../crosshair.md)). A monster that was the target within 3 s
+  switch `crosshair` ([crosshair](../entity-cues.md#crosshair-beep)). A monster that was the target within 3 s
   does not beep again (`Settings::repeatMs`).
 - Live 2026-10-22 (user, barbarian, pad, 2 h): the target read in every game, the beep on the
   plate's monster, contact pings all by the rule. Without the repeat rule: 2077 beeps, 26 in
   10 s at peak (target trading); replayed with it, 1166. The rule itself is not heard yet.
 - Reach ping: melee contact by the game's rule for every attack, Warlock +2; monsters assumed
-  size 2 ([attack reach](../attack-reach.md#the-reach-ping)).
+  size 2 ([attack reach](../entity-cues.md#the-reach-ping)).
 - Not done: the contact count (tester), the quick enemy list on RS down, the selected-enemy beep.
 - First install crashed (13:04): the DLL's `speech_strings.cpp.obj` was from 08:12 and Ninja had
   no header deps for it, so the new `Strings::Table` fields shifted every string read elsewhere.
@@ -1642,7 +1642,7 @@ a Warlock; then the quick enemy list.
 
 ## The tester's list on build test-2026-10-22 — 2026-10-22 (released in test-2026-10-22-2)
 
-From `d2r access test build 2026-10-22 notes.7z` ([decisions](../decisions.md)). 126/126 CTest;
+From `d2r access test build 2026-10-22 notes.7z` ([decisions](decisions.md)). 126/126 CTest;
 installed by the build. **Unverified live.**
 - "Paladin Aura" at loading: the focus fallback read the HUD's aura widget; HUD panels are skipped
   (`PanelState::Hud`).
@@ -1674,7 +1674,7 @@ Hills stairs route, a cottage and Tristram (`[items] doorways nearby`), Jail 2's
 Release: 125/125 CTest, 29 entries, 62,969,716 bytes, SHA-256 `c72439ae…1cf1808`; news
 `../tester-news-draft-2026-10-21d.txt`. **Unverified live.**
 
-From `tutorial and builds -20 and -20-2 feedback.7z` ([decisions](../decisions.md)):
+From `tutorial and builds -20 and -20-2 feedback.7z` ([decisions](decisions.md)):
 - Doorways from the walls' gaps (`Rooms::Doorways`), not the streamed rooms' seams; gaps at door
   objects left to the doors ([ground items](../ground-items.md#doorways-2026-10-20)).
 - Mod+B: drawn walkable tiles over walkable tiles (`AutomapCells::DrawnWalkable`, per-room walkable
@@ -1721,7 +1721,7 @@ Ctrl+Y in the Den, the portal's button, the waypoint step; send the log (`[tutor
 Release: 125/125 CTest, 29 entries, 62,930,893 bytes, SHA-256 `f60bca7d…3bc708`; news
 `../tester-news-draft-2026-10-21b.txt` (the tutorial and this list).
 
-From `d2r access test build 2026-10-20 notes, feedback and logs.7z` ([decisions](../decisions.md)):
+From `d2r access test build 2026-10-20 notes, feedback and logs.7z` ([decisions](decisions.md)):
 - Grave doorway (Tower Cellar 4) and Den props: the routes went round them; the follower said a
   turn at once after a first leg of 3 units or less, cutting the route off. A turn now waits for
   half its leg ([route](../route-description.md)).
@@ -1820,7 +1820,7 @@ the survey's room cache retries a failed read. Whether the list grows mid-level 
 ## The tester's list on builds 2026-10-19 and 19-3 — 2026-10-20 (released as test-2026-10-20 from e280447)
 
 From `D2R Access build 2026-10-19 and 19-3 feedback and bug list.7z` (the user's Downloads: list,
-screenshots, `creak_wook.mp3`; no logs). Choices in [decisions](../decisions.md).
+screenshots, `creak_wook.mp3`; no logs). Choices in [decisions](decisions.md).
 - Doorway creak in crypt-type levels (`doorway-sounds`, on), opened doors' loops
   (`open-door-sounds`, off), a click every 1/5/10 units walked (`step-clicks`, off;
   `step-click-interval`, `step-volume`) ([ground items](../ground-items.md)).
@@ -1845,7 +1845,7 @@ Release: 123/123 CTest, 29 entries, 62,665,603 bytes, SHA-256 `b89c2a63…d881`.
 
 From the tester's "Fundamentals: Route finder (Mod+A)" (text, painted screenshots, `wf_` logs on
 `test-2026-10-19`) and the earlier multiplayer and single-player logs of BFBeast666 and Raine; choices in
-[decisions](../decisions.md); news (with replies) `../tester-news-draft-2026-10-19c.txt`:
+[decisions](decisions.md); news (with replies) `../tester-news-draft-2026-10-19c.txt`:
 - Every leg is one of the eight ways, a doorway crossed along its axis (`RouteLegs::Search`:
   turns charged 3 units, diagonals need room on both sides; stretches of 96 cells); the route ends
   anywhere in the arrival area, and only a cell walked to from the place counts as there
@@ -1862,7 +1862,7 @@ room, Crypt doorway) with the stick's eight ways; logs: `[route] from=`, `[route
 
 Release: 123/123 CTest, 29 entries, 62,657,868 bytes, SHA-256 `8157c9a0…2b70`.
 
-From the tester's chat (no log yet; choices in [decisions](../decisions.md)); news (with
+From the tester's chat (no log yet; choices in [decisions](decisions.md)); news (with
 replies) `../tester-news-draft-2026-10-19b.txt`:
 - Every compass point is a way the stick and arrows walk (`SpokenDirection::Bucket`): doorways
   are NE/SE/SW/NW, and the scanner, BACK+RT and the route agree
@@ -1883,7 +1883,7 @@ scanner's and BACK+RT's words with the way the stick walks, and item panning at 
 Release: 123/123 CTest, 29 entries, 62,660,001 bytes, SHA-256 `7a02e52e…2adf`.
 
 From `D2R Access test build 2026-10-18-2 bug list and feedback` (the user's Downloads: list with the
-user's notes, `menu_walk_`/`death_`/`sewer_`/`wrong_house_` logs). Choices in [decisions](../decisions.md);
+user's notes, `menu_walk_`/`death_`/`sewer_`/`wrong_house_` logs). Choices in [decisions](decisions.md);
 news (with replies and a multiplayer checklist) `../tester-news-draft-2026-10-19.txt`.
 - Character select right stick up: out of a game nobody claimed it (`InteractionReader::TickFrontEnd`).
 - Controller glyphs U+E013..E02A are UI actions (death "Press Menu", "Hold A to Open", level-up
@@ -1907,7 +1907,7 @@ Release: 122/122 CTest, 29 entries, 62,645,285 bytes, SHA-256 `4a7f71aa…e08d`.
 
 From `D2R Access build 2026-10-18 bug list and extras.7z` (the user's Downloads: list, porch cottage
 screenshots, `rc_`/`stairs_`/`stable_cottage_`/`hidden_cottage_` logs). Choices in
-[decisions](../decisions.md); news (with replies) `../tester-news-draft-2026-10-18b.txt`.
+[decisions](decisions.md); news (with replies) `../tester-news-draft-2026-10-18b.txt`.
 - Character select: right stick up was the scanner's out of a game (`MapSurvey` now waits for
   `LocalPlayerReady`); the hint re-arms per character row.
 - Vendor LT/RT under the trade menu said (`InteractionReader` conversation branch, `TabReader` baseline).
@@ -1930,7 +1930,7 @@ began`, `[stick]`, `[terrain] place remembered` at the Monastery Gate.
 Release: 122/122 CTest, 29 entries, 62,634,562 bytes, SHA-256 `2719634c…f411`.
 
 From `D2R Access test build 2026-10-17,bug list, screenshots and logs.7z` (the user's Downloads:
-list, 19 screenshots, waypoint and lobby logs). Choices in [decisions](../decisions.md); news
+list, 19 screenshots, waypoint and lobby logs). Choices in [decisions](decisions.md); news
 (with replies) `../tester-news-draft-2026-10-18.txt`; settings tree `../settings-tree-2026-10-18.txt`.
 - Waypoint words reach the speech (`NativeUi::Snapshot(..., named)`); emote wheel no longer
   matched (`NativeUi::DrawsNothing`) ([waypoints](../waypoints.md)).
@@ -1960,7 +1960,7 @@ Release: 122/122 CTest, 29 entries, 62,622,193 bytes, SHA-256 `1ad554f8…6fc2`.
 tester's questions): `../tester-news-draft-2026-10-17.txt`.
 
 From `D2R Access build 2026-10-16 Bug list.txt` and `D2R access -fast travel menu accessibility
-issues.7z` (the user's Downloads). Choices in [decisions](../decisions.md).
+issues.7z` (the user's Downloads). Choices in [decisions](decisions.md).
 - Waypoint rows from the game's row table: "undiscovered", "you are here", "Terror Zone"
   ([waypoints](../waypoints.md), `NativeWaypoints`, `[waypoint] row ... -> open (tab= rows= level= open= player=)`).
 - Town portals: level byte +8 (+0x78 high byte under the loader), not the +9 state flags; owner
@@ -1994,7 +1994,7 @@ descriptions.
 Release: 121/121 CTest, 29 entries, 63,090,945 bytes, SHA-256 `882f62e3…e0bd`. News: `../tester-news-draft-2026-10-16.txt`.
 
 From `D2R Access Build 2026-10-15, bug-list-with-multiplayer-issues.txt` and `... bug list IV.txt`
-(the user's Downloads) and the host's log of a two-player game. Choices in [decisions](../decisions.md).
+(the user's Downloads) and the host's log of a two-player game. Choices in [decisions](decisions.md).
 - Lobby D-pad reaches the text boxes again (`MenuNavigation`: only the focused box counts as typed in).
 - BACK+B: a border is not repeated as a landmark; corner-to-corner areas are no crossing (`LevelAreas`).
 - Forgotten Tower warp keeps the quest category when loaded. Gone targets: the beacon says lost at
@@ -2019,7 +2019,7 @@ grey row focused) and, if Cain chimes again, that moment's `[npc] exclamation ma
 Release: 121/121 CTest, 29 entries, 61,820,481 bytes, SHA-256 `a0017cd6…f9e2`.
 Eighteen items from `../D2R Access test build 2026-10-14-2 bug list and improvements.txt` and
 `../d2r Access Build 2026-10-15 bug list part II.txt`, worked alone (weekly limit; no agents, no
-live run). Choices in [decisions](../decisions.md); news draft `../tester-news-draft-2026-10-15.txt`.
+live run). Choices in [decisions](decisions.md); news draft `../tester-news-draft-2026-10-15.txt`.
 - BACK+B: the level's own sides (NE/SE/SW/NW), place by world thirds, logged landmarks listed
   ([terrain overview](../terrain-overview.md)).
 - BACK+X without the mercenary (`mercenary-report`, off); BACK+RT's mercenary entry adds its level.
@@ -2051,7 +2051,7 @@ seventh lists below. News: `../tester-news-draft-2026-10-14b.txt`.
 BACK+RT steps through mercenary, summons and party (life, place); BACK+LT reads the main skill
 bar (triggers kept from the game with BACK in play); party panel and mercenary sheet on the
 right stick; chat box read; town exits listed from anywhere in town; potions after other loot;
-burning bodies named; `minion-report` now off. Choices in [decisions](../decisions.md).
+burning bodies named; `minion-report` now off. Choices in [decisions](decisions.md).
 121/121 CTest, installed. Unverified live: all of it. **Open:** the joiner's missing camp exit
 may also be an unbuilt next area (needs that player's log); the crypt pentagram needs the
 `[scan] fire` lines from a Tower Cellar run. Logs: `[vitals] BACK+RT`, `[skill-bar] main bar`,
@@ -2059,7 +2059,7 @@ may also be an unbuilt next area (needs that player's log); the crypt pentagram 
 
 ## The tester's sixth and seventh lists — 2026-10-14 (released in test-2026-10-14-2)
 
-Fifteen items, worked through while the user was away; choices in [decisions](../decisions.md),
+Fifteen items, worked through while the user was away; choices in [decisions](decisions.md),
 news draft `../tester-news-draft-2026-10-14b.txt`.
 - Settings list: groups within groups (drop sounds inside the glossary), ends wrap with a click or
   stop with a knock (`settings-list-stops`), every percent setting in quarters (saved levels kept).
@@ -2086,7 +2086,7 @@ the stash`, `[stats] nothing to spend`, `[hire] Y ->`.
 Release: 119/119 CTest, 29 entries, 61,770,968 bytes, SHA-256 `b3e1a48b…2b9c`; also carries the 2026-10-13
 section below. News: `../tester-news-draft-2026-10-14.txt`.
 
-The user's rules ([decisions](../decisions.md)): a room is explored on stepping into it and the
+The user's rules ([decisions](decisions.md)): a room is explored on stepping into it and the
 scanner lists everything in it; what the scanner lists can be routed to (the target's room always
 admitted, a guess across rooms never stood in when explored ones hold no way). A room target ends at
 its first step inside (the way to a walled centre failed). Route **turn prompts** ("Now east, 21",
@@ -2111,7 +2111,7 @@ prompts, and focus each Cairn Stone with the pad and the mouse. Logs: `[hover] V
 
 ## Radar wording, route description and the tester's fifth report — 2026-10-13 (released in test-2026-10-14)
 
-The user's radar requests ([decisions](../decisions.md)):
+The user's radar requests ([decisions](decisions.md)):
 - Directions as **compass points** (north = top of the screen) or **clock hours** (`direction-style`,
   Ctrl+S Navigation); distances in **units**, not steps ([spoken directions](radar-readings.md#spoken-directions-2026-10-13)).
 - **Route description**: BACK + right stick down / Ctrl+E says the way to the beacon's or scanner's
@@ -2136,7 +2136,7 @@ button went`, `[hire] list entered, pad`, `[compare] aloud`.
 Release: 116/116 CTest, 29 entries, 61,745,440 bytes, SHA-256 `ac816e15…efeb`; the plugin says
 "test-2026-10-13" at start.
 
-Sixteen items; choices in [decisions](../decisions.md). Done, built and unit-tested only:
+Sixteen items; choices in [decisions](decisions.md). Done, built and unit-tested only:
 - Sounds: shrine/well swapped (well = the game's drink sound); enemy classes as layers over one
   growl, boss apart from elite (`enemy-class-sounds`, on) ([entity cues](../entity-cues.md));
   pan/pitch strengths 0-400 % (new keys, so a strength saved in the old steps starts over from
@@ -2174,7 +2174,7 @@ Release: 116/116 CTest, 29 entries, 60,255,237 bytes, SHA-256 `8fb17af8…100c`;
 "test-2026-10-12-3" at start.
 
 
-Thirty items with the user's notes; choices in [decisions](../decisions.md). Done:
+Thirty items with the user's notes; choices in [decisions](decisions.md). Done:
 - Movement: walk/run only on L3 ([vitals](../vitals.md)); bump contact off the map and beside
   the line; footsteps muted while a push is refused ([footsteps](footsteps.md)); radar +3 dB,
   door +3 dB; **wall tones** (`wall-tones`, off) ([radar readings](radar-readings.md)).
@@ -2196,7 +2196,7 @@ Thirty items with the user's notes; choices in [decisions](../decisions.md). Don
   said it over "Character". That stale caption is now adopted in silence (`TabReader`). Her log
   also showed 3651 slow updates in 70 min (VirtualQuery 0.2-0.3 ms there): page permissions are
   now kept for 1 s, empty pad slots asked every 2 s, and the scanner's pass skips menus and slows
-  when standing ([latency](../navigation-latency.md)); `[survey] slow pass` names its parts.
+  when standing ([latency](navigation-latency.md)); `[survey] slow pass` names its parts.
 - Low-quality ground items named as the game does ("Crude Short Sword"): ItemData+0x34 row,
   table bank +0x1688, fingerprinted and matched against the live dump ([ground items](../ground-items.md#low-quality-names-2026-10-12)).
 
@@ -2228,7 +2228,7 @@ tome headline in `[item]`.
 ## New tester's report — 2026-10-11 (released as test-2026-10-12)
 
 A new collaborator's list (controller, English game) was worked through; what changed and the
-defaults kept for the user are in [decisions](../decisions.md#2026-10-11--a-new-testers-report-what-changed-and-what-stays-the-users-choice).
+defaults kept for the user are in [decisions](decisions.md#2026-10-11--a-new-testers-report-what-changed-and-what-stays-the-users-choice).
 - Pad: beacon moved to **BACK+LB** (L3 is the game's walk/run toggle). Walk/run, stamina and
   ammunition announcements ([vitals](../vitals.md)); weapon set number as a switch.
 - Beacon arrival at 3 subtiles from the exact position; a target that vanishes on arrival is
@@ -2245,7 +2245,7 @@ defaults kept for the user are in [decisions](../decisions.md#2026-10-11--a-new-
 - Tester package docs are English (`packaging/tester/README.txt`, `KEYBOARD.txt`); the published
   release notes were rewritten in English.
 - The settings list (and its sound glossary) on the pad: **BACK+RB**, then the right stick
-  (up/down step, left/right change); see [decisions](../decisions.md) 2026-10-12.
+  (up/down step, left/right change); see [decisions](decisions.md) 2026-10-12.
 - bladestorm360's stability fix (`4c88812`, allocation containment and worker teardown) is
   applied on main ([stability](../stability.md)).
 
@@ -2271,7 +2271,7 @@ The user is not satisfied with the keyboard cursor and plans to replace it with 
 drive the game's own controller mode. Viable: a first version (2026-09-19) measured the hook
 point (`xinput9_1_0!XInputGetState`, all four slots polled) and that controller mode is one-way.
 It was withdrawn for displacing a real pad and breaking name typing; both have known fixes.
-Code recoverable from `85aac6c^`. [controller mode](../controller-mode.md)
+Code recoverable from `85aac6c^`. [controller mode](controller-mode.md)
 **Next step (own session):** restore the detour, inject only with no physical pad, and check
 that movement reaches the game.
 
@@ -2291,7 +2291,7 @@ A tester reports lag in the inventory and shops with the controller, worse on ce
 with items. The grid census (a diagnostic) now runs only with `access-itemlog on`, and
 `[pump] worst update` logs stalls from 8 ms. Built and deployed; **106/106 CTest
 pass**; not committed. Suspects in
-[navigation latency](../navigation-latency.md#keyboard-build-lag-report-2026-10-05).
+[navigation latency](navigation-latency.md#keyboard-build-lag-report-2026-10-05).
 The user felt no lag in their own inventory (2026-10-05 16:42; no shop opened): no tooltip held
 back, no update of 30 ms, worst updates 9-15 ms (`InputDirection`, `KeyboardService`, `MapSurveyService`).
 **Next step:** the tester tries a shop with the new zip; if it still lags, their `d2r-access.log`.
@@ -2300,7 +2300,7 @@ back, no update of 30 ms, worst updates 9-15 ms (`InputDirection`, `KeyboardServ
 
 The collaborator's controller and keyboard schemes are adopted. The keyboard has ~60 bindings.
 Planned: one menu with every mod action, rebindable or unbound, reachable from the pad too.
-Toggles and duplicates go unbound by default. See [decisions](../decisions.md).
+Toggles and duplicates go unbound by default. See [decisions](decisions.md).
 **Next step:** after the integration's live checks, design it.
 
 ## Quest objects — 2026-10-03

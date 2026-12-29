@@ -440,7 +440,7 @@ The guide in `src/tutorial_service.cpp` holds the current step and each tick run
 
 ## The crosshair (2026-10-22)
 
-A tester asked for the crosshair beep ([crosshair](crosshair.md)) in the fight after the camp. Its
+A tester asked for the crosshair beep ([crosshair](entity-cues.md#crosshair-beep)) in the fight after the camp. Its
 sound is the sixth of the monsters' sounds ("Crosshair: your attack is aimed at a monster you
 can see"), and the fight says what it means: attack when it beeps; with a pad, turn toward the growl
 until it does. The ten machine-translated languages got the new sentences the same way, with each

@@ -60,7 +60,7 @@ which go eight ways only:
    became "up right, 6; then left, 5; then up, 3".
 
 A leg was once any straight line clear of walls, said as its nearest direction: 22 units walked that way ran past the Den of
-Evil's mouth (a tester, 2026-10-19, [decisions](decisions.md)). A leg walked with two arrows covers 1.41 units a cell.
+Evil's mouth (a tester, 2026-10-19, [decisions](history/decisions.md)). A leg walked with two arrows covers 1.41 units a cell.
 
 ## Doors that read as objects (2026-10-22)
 

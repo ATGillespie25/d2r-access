@@ -421,3 +421,27 @@ Use a new level 1 character, alone in the game. For 1 to 9 touch only the keyboa
     named. BACK + right stick right on the newest message leaves the step.
 12. Begin with the controller and touch the keyboard, then the other way round. The lesson under way stays on its device, and the
     next is for the one in use.
+
+## Keyboard menus, carried over from upstream's notes
+
+Upstream recorded these as built and not tried in the game, or not measured. How each works is in [keyboard play](keyboard-play.md).
+
+1. The hire list: each row says the mercenary's name and level; Right goes over its skills and price; Shift or Ctrl
+   with an arrow reads a skill's lines; Shift+PageUp and Shift+PageDown compare. A hires, and the question before a
+   mercenary is replaced is said and answered. The log: `[hire] record` lines.
+2. Alt+S sorts the inventory and a stash tab: the next readings show the new order. The log: `[sort] grid ... sorted`.
+3. Alt+F fills the belt; then 1 drinks from it. A potion put above an empty bottom cell is warned of.
+4. Shift+arrows on a jewel reads it without ranges; only Ctrl shows ranges.
+5. Ctrl+A with Shift as well, where an item has two places to go: does the game take it? The log: `[menu-keys] left
+   click came by watching the key`.
+6. Tab and Shift+Tab go through the stash, a shop and a worn item.
+7. With `menu-arrow-guard` on, a bounced arrow does nothing. An item says its cell and size. A skill tree's branch tab
+   says "selected" or not.
+
+## Walking, carried over from upstream's notes
+
+1. A held arrow into a wall: "Blocked" and the direction, once.
+2. A walk past a barricade goes round it, and one the game refuses ends in "Blocked" and the name without circling.
+3. In the Arcane Sanctuary, F on a pad at a walkway's end, from the walkway: it takes you across.
+4. Use a townsperson with an item in hand: you hear "Holding" and its name.
+

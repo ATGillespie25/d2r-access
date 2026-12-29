@@ -30,7 +30,7 @@ kept at its spawn after that, with the quest sound, as a seen quest object is ke
 listing a tester asked for on 2026-12-06 stays as an opt-in (`quest-bosses-everywhere`, off).
 Rejected: a distance radius (a number with no counterpart in the game) and the explored rooms (the
 spawn of an outdoor level's boss is often in a room revealed before the boss is in sight).
-[Quest bosses](quest-bosses.md#behaviour).
+[Quest bosses](../quest-bosses.md#behaviour-built-2026-12-06).
 
 ## 2026-12-07 — Loader 1.4.1-beta adopted, SDK kept at 0.4.0
 
@@ -50,7 +50,7 @@ bfbeast: Tamoe's "Monastery Gate" exit should lead to the gate into the Outer Cl
 alone; the border is Tamoe's outer edge. Built as two legs joined at the border, as each level
 routes over its own rooms: Tamoe's exit leads to the crossing on the way to the gate, and across
 it the lock, the offer and a walk go on as the Gate's exit into the Cloister, both ways along the
-strip ([level exits](level-exits.md#pass-through-levels)).
+strip ([level exits](../level-exits.md#pass-through-levels)).
 Turned down: routing over both levels' rooms at once (every route, walk and room graph is one
 level's); the detour machinery (it needs the Gate's map kept, so not on a first visit); measuring the
 scanner entry to the gate itself (outside Tamoe, the reach filter drops it). The level is named in a
@@ -78,7 +78,7 @@ semicolon and apostrophe, whose codes are other keys outside the US layout.
 ## 2026-11-24 — Cut-off ground is sought through the neighbouring level
 
 Through one neighbouring level, over ground shown this game: unseen ground anywhere would list
-every walled-in room ([detours](detours.md)).
+every walled-in room ([detours](../detours.md)).
 
 ## 2026-11-04 — Guidance can follow the scanner
 
@@ -94,7 +94,7 @@ to what the player has just moved on from.
 The user wanted an attack to walk to the enemy, as in a modern ARPG, and asked whether Nexus mod
 1345 could be adapted. It could not: its 280 ms gate is not on the stick's path. The cause was the
 game's own rule, a stand-still attack unless the target is within reach plus the docking distance
-([input commands](input-commands.md#why-a-pad-attack-stands-still)). The user then asked for the
+([input commands](../input-commands.md#why-a-pad-attack-stands-still)). The user then asked for the
 same with NPCs, "more or less according to the mouse", as something a player turns on.
 
 Chosen: `pad-approach`, **off**. Hooks on the docking test and on Interaction's reach test, and an
@@ -126,7 +126,7 @@ key of its own is. Ctrl+T still says its status; `access-radar on|off` stays for
 
 The user pressed Y and used the right stick, as a tester did on 2026-10-13. Built and unit-tested.
 - **Holding Y says "Comparing" and how the left stick reads it** (`compare-hint`, on by default)
-  ([native tooltips](native-tooltips.md)). Compare stays on demand, the user's choice of
+  ([native tooltips](../native-tooltips.md)). Compare stays on demand, the user's choice of
   2026-10-03. Rejected: reading the comparison on Y alone (that is `compare-aloud`, off), and
   the hint for the keyboard, which compares with Shift+Page Up/Down.
 
@@ -137,7 +137,7 @@ Two bugs the user found. Built and unit-tested only.
   any press on a pad releases the keyboard's cursor. Rejected: releasing on the pad's connection
   alone (a pad lying on the desk would take the menu from a keyboard player while the game stays
   in keyboard mode), and the game's `InputMethodChanged`, which fires both ways and says neither.
-- **A dropdown says the option it shows** ([native UI](native-ui.md#a-closed-dropdowns-option-2026-10-31)),
+- **A dropdown says the option it shows** ([native UI](../native-ui.md#a-closed-dropdowns-option-2026-10-31)),
   read from the widget before the `Settings.json` state. Rejected: a per-screen table for
   character creation's game version.
 
@@ -149,7 +149,7 @@ tester: character titles in the main menu. Built and unit-tested only.
   name ("Character Difficulty Modal"). Rejected: the mod's own words, which the game's string
   already gives in every language.
 - **The endgame areas' words are the tester's placeholders**, kept until they have seen them; the
-  cows' text gets one comma fixed ([descriptions](descriptions.md)).
+  cows' text gets one comma fixed ([descriptions](../descriptions.md)).
 - **BACK+Y in hand-made maps: nothing new**; the note predates test-2026-10-30-3, which answers in
   every inside level. Left out: the Chaos Sanctuary, which the game marks outside and open ground,
   until the throne's logs show the chambers right.
@@ -162,7 +162,7 @@ Cow Level's portal in the scanner as it opens. Built and unit-tested only.
   multiplayer. Alone it changes nothing. Rejected: a separate key for the party.
 - **Act V's wells loop** (`WellOperateFn`): the well handler, OperateFn 22, marks all 14 wells; the
   SubClass bit only five. Rejected: matching the Name column "well".
-- **The Throne of Destruction's passages** ([rooms](rooms.md)): a preset level's streamed rooms
+- **The Throne of Destruction's passages** ([rooms](../rooms.md)): a preset level's streamed rooms
   are the generator's chunks and cut across open floor, so BACK+Y splits an inside preset level
   into chambers at the gaps in its walls (`Rooms::Chamber`). First released as a sentence saying
   the area is one hand-made map; the tester: the missing passages were the problem, not the
@@ -171,7 +171,7 @@ Cow Level's portal in the scanner as it opens. Built and unit-tested only.
 - **The end screen reads itself** like the death screen (`SelfReadScreens` in `modal_reader.cpp`),
   its boxes in order; the expansion's has no "Vanquished". **Character rows say their title**
   (the row's `Title` box, "Slayer Tank"). Neither seen live: the log never reached the end screen.
-- **"The Arreat Summit" answering too is by design** (the banner's form, [descriptions](descriptions.md)).
+- **"The Arreat Summit" answering too is by design** (the banner's form, [descriptions](../descriptions.md)).
   Five areas have no words yet; the live reading of `descriptions.txt` stays until the user says.
 
 From `D2R Access 2026-10-28 notes.txt` and a new `descriptions.txt`. Confirmed by the tester: the
@@ -328,7 +328,7 @@ screenshots, the tester's Act I and II descriptions). Built and unit-tested only
   the game's English names. Rejected for now: moving them into the strings layer (68 long texts
   times 13 languages); a loose shipped file (an update would overwrite a player's edits to it).
 - **The "black square" is the HUD notice list** with empty rows (see
-  [native UI](native-ui.md#hud-notice-rows-without-text-2026-10-24)). The mod only reads that list,
+  [native UI](../native-ui.md#hud-notice-rows-without-text-2026-10-24)). The mod only reads that list,
   so nothing is hidden yet: the next build logs what the empty entries hold, and the tester is
   asked whether it appears with the plugin removed. Rejected: hiding the list's background (alters
   the game's UI before the cause is known).
@@ -485,7 +485,7 @@ walked at 45 degrees, and a route of any-angle legs cannot be. In the logs, "eas
 Den of Evil was a leg of (15,-22) walked as the stick's east (1,-1), past the cave mouth; the
 Crypt's "north, 18" a leg of (-16,-9) that the stick's north (-1,-1) walks into the wall beside
 the doorway, where the tester's line is northeast, then northwest. Built and unit-tested only.
-[Route description](route-description.md).
+[Route description](../route-description.md).
 - **Each leg one of the eight ways**, found by a search that charges a turn 3 units, within 8
   cells of the planner's way; a diagonal step needs the body to fit on both cells beside it, so a
   doorway is crossed along its axis. Rejected: splitting each straightened leg into a diagonal
@@ -514,7 +514,7 @@ the doorway, where the tester's line is northeast, then northwest. Built and uni
 The tester and a second player, in chat (no log yet): BACK+A "leads into walls but not through
 openings", says east or west where doorways are always crossed NE/SE/SW/NW, and in multiplayer
 said "TankMan, 19 units west" with the ping at "11 units northeast" until the scanner named him
-again. Built and unit-tested only. [Route description](route-description.md).
+again. Built and unit-tested only. [Route description](../route-description.md).
 - **Compass points as walked**, everywhere (the user, so the ping and the scanner agree with the
   route): the stick's and the arrows' eight ways (measured 2026-09-25: the game turns them 45
   degrees into the world), not the screen's 2:1 projection. This ends the 2026-09-25 rule that
@@ -538,21 +538,21 @@ player's report on guidance, and the tester's multiplayer notes. Built and unit-
   GitHub). The tester's four logs all say `test-2026-10-18-2`; the build is said at start.
 - **Speech priority menu** (the user): one level per kind of news, four levels, defaults equal to
   the old behaviour except status endings, which cut in as the tester asked; introduced gradually,
-  menus and focus left out ([speech priority](speech-priority.md)). A status end waits 500 ms, not 1 s.
+  menus and focus left out ([speech priority](../speech-priority.md)). A status end waits 500 ms, not 1 s.
 - **Phonetic name replacements not made** (the user): the names are the game's own text; a voice that
   says them wrong is fixed in the screen reader's speech dictionary, which then works everywhere.
 - **Controller glyphs from U+E013 are UI actions** with fixed PC bindings: decoded by a fixed table,
-  not a runtime call ([controller glyphs](controller-glyphs.md)). Item tooltip lines keep their
+  not a runtime call ([controller glyphs](../controller-glyphs.md)). Item tooltip lines keep their
   buttons; glyph-only lines stay silent. Not the Steam controller: the code was unknown to the mod.
 - **Front-end right stick** read by a reader of its own out of a game (`InteractionReader::TickFrontEnd`):
   the in-game readers never run there, so the character row's controls were offered and never read.
 - **Descriptions** read again on save (checked at most once a second, on request), a names list
   written per run, and the banner's form of an area name accepted only when it ends with the
-  level's name ([descriptions](descriptions.md)). The tester asked for a temporary on-demand load;
+  level's name ([descriptions](../descriptions.md)). The tester asked for a temporary on-demand load;
   the write-time check costs nothing and can stay.
 - **Porch cottage** is `Cott5`/`Cott5A`, `Cott1` a plain cottage; **sewer grate** added
-  ([places](places.md)).
-- **Guidance at a shut door**: the player's cell is the waypoint, not a refusal ([beacon](history/beacon.md)).
+  ([places](../places.md)).
+- **Guidance at a shut door**: the player's cell is the waypoint, not a refusal ([beacon](beacon.md)).
   The other player's "120 units" guess was checked: there is no such limit. Their log is asked for.
 - **Multiplayer**: the mod sends nothing over the network and changes no game state; each copy reads
   its own client. Explained to the tester with the mod's poll rates; a checklist was sent.
@@ -571,31 +571,31 @@ unit-tested only.
   lands in a grid; tab changes TabReader reports there are now said (it already holds the menu
   switcher under a dialogue). A bar that first appears under the menu is a silent baseline.
 - **Fortifying potions** (antidote, thawing): "You are fortified" after any pending effect end,
-  once per potion kind running, no end notice, as the tester specified ([status effects](status-effects.md)).
+  once per potion kind running, no end notice, as the tester specified ([status effects](../status-effects.md)).
 - **`skill-report` on by default** (the tester: it costs nothing until a running skill is used).
 - **Other players** take the NPC cue, party or not: the tester asked for party members; a hostile
   player is rare and still listed by name in the scanner.
 - **Greater Mummies** (and Radament, who keeps his boss cue) are raisers: monstats `GreaterMummy` AI.
   A raiser outranks the elite cue (the tester named the champion and unique mummies), not a boss.
 - **Stone door** re-cut from the same recording instead of a new sample (none to hand): saturated
-  and brightened, [ground items](ground-items.md#door-loops).
+  and brightened, [ground items](../ground-items.md#door-loops).
 - **Cliff stairs** landings span the stairway's width; a stairway left 15 s holds no more
-  ([places](places.md)). **Buildings** are named per piece; porch cottage, tower range, sewer
-  "tables" removed ([places](places.md)).
+  ([places](../places.md)). **Buildings** are named per piece; porch cottage, tower range, sewer
+  "tables" removed ([places](../places.md)).
 - **Horadric Cube**: one move diff names the destination whatever the button; counts as
   "3 Chipped Topaz" (no plurals across 13 languages, no "×", which readers say as "times")
-  ([Horadric Cube](horadric-cube.md)).
+  ([Horadric Cube](../horadric-cube.md)).
 - **Outer Cloister exit** at the corridor's mouth facing the area the player is in
-  ([beacon](history/beacon.md)).
+  ([beacon](beacon.md)).
 
 ## 2026-10-18 — The tester's list on build 2026-10-17
 
 From `D2R Access test build 2026-10-17, bug list, screenshots and logs.7z` (the user's Downloads).
 Built and unit-tested only.
 - **Waypoint words** were computed but never said: the row's button was snapshotted alone, so the
-  hook saw the button's name ([waypoints](waypoints.md)). The emote wheel's words after a row came
+  hook saw the button's name ([waypoints](../waypoints.md)). The emote wheel's words after a row came
   from a panel that draws nothing; such panels no longer match the highlight.
-- **Places by piece file** ([places](places.md)): cottage, stable, cottage on fire, tower ruin;
+- **Places by piece file** ([places](../places.md)): cottage, stable, cottage on fire, tower ruin;
   blood fountain and burning buildings (Tristram, Act V ruins), the crypt's burning star, the
   Hangman's Tree padded one tile. **Cliff stairs** from their collision mesh: a landing at each
   end, "stairs up" at the bottom and "stairs down" at the top, as the tester asked. Rejected: one
@@ -618,7 +618,7 @@ Built and unit-tested only.
 - **Radiant chests**: objects.txt rows named "chest" with a `Lit0` light (seven: the Horadric
   Cube, Scroll and Staff chests, Khalim's three, the reward "sparkly" chest), "Radiant <name>".
 - **Forgotten Tower** quest ways only while its quest runs, by the client's own quest flags
-  (found in the image this session, [quests](quests.md)), not by what happened this session (the
+  (found in the image this session, [quests](../quests.md)), not by what happened this session (the
   tester's condition). Unreadable flags keep the old rule. Rejected: a switch for the chime (the
   tester asked for the quest state) and calling the game's quest-text builder (a game call).
   The tower piece itself is the landmark "tower ruin".
@@ -632,11 +632,11 @@ Built and unit-tested only.
 
 From `D2R Access build 2026-10-16 Bug list.txt` and the tester's waypoint folder (screenshots and
 a log with every Act I row focused). Built and unit-tested only.
-- **Waypoint rows** from the game's own row table (`NativeWaypoints`, [waypoints](waypoints.md)),
+- **Waypoint rows** from the game's own row table (`NativeWaypoints`, [waypoints](../waypoints.md)),
   not from the widgets: the rows are identical clones, and the old heuristic called every row
   locked. Words: "undiscovered" (the tester's) and "you are here"; "Terror Zone" from the row's
   skull. Rejected: reading the text colour (+0x8D4), which a terror zone overwrites and focus may.
-- **Town portals** ([portals](portals.md)): the 16-bit level read took the portal's state flags
+- **Town portals** ([portals](../portals.md)): the 16-bit level read took the portal's state flags
   for the high byte; now +8 plus the loader's +0x78. The owner is added, roster first.
 - **Forgotten Tower**: the quest loop belongs on the Black Marsh's door (Levels.txt 20, the tower),
   not only the tower's stairs (21). Every step down the chain 20-25 is a quest way; the way back
@@ -646,13 +646,13 @@ a log with every Act I row focused). Built and unit-tested only.
   (an octave higher) and a pace setting (one asked-for speed).
 - BACK+RT alone: "You are all alone" (the tester's words). Character select hint: A, Start, X in
   the tester's order.
-- **Descriptions** (the user approved, with a switch; [descriptions](descriptions.md)): the
+- **Descriptions** (the user approved, with a switch; [descriptions](../descriptions.md)): the
   Hangman's Tree as a landmark whose words replace its name the first time; areas described by
   hand in the player's `descriptions.txt`, never shipped so updates keep it; BACK + right stick
   up reads them; a hint once per described area. Rejected: the hint on every area (long speech
   for little gain, the tester's own worry) and shipping the file (an update would erase the
   tester's writing).
-- **Lobby typing** ([multiplayer](multiplayer.md)): the mouse click on a box the game did not edit
+- **Lobby typing** ([multiplayer](../multiplayer.md)): the mouse click on a box the game did not edit
   is removed, since a real mouse event switches every panel to its mouse layout and closes modals
   (Direct Join). The mod calls the game's begin-edit instead. Up/down walk the form's own order
   rather than the nearest rectangle. Rejected: keeping the click with a layout guard (the reload

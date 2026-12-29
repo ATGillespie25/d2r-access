@@ -6,7 +6,7 @@
 
 // What became of the item in hand, and the names the game's tooltips gave:
 // the game shows no tooltip while an item is in hand. Pure state.
-// docs/inventory-npc-followup.md#socketing
+// docs/inventory.md#socketing
 namespace D2RAccess::ItemHand {
 
 // An item the focus rests on: its runtime id (0 for none), sockets and stack size.

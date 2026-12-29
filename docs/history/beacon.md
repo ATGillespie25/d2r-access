@@ -7,7 +7,7 @@
 > [the target design](../target-design.md).
 
 Follow-up: the scan also offers distant fixed level exits from existing logical
-room presets, with stable identity across unit unloading. See [distant exits](../distant-exits.md)
+room presets, with stable identity across unit unloading. See [distant exits](../level-exits.md#distant-dungeon-transitions)
 for coverage. Older nearby-only limitations below describe the initial scan;
 complete unexplored routing remains unavailable.
 
@@ -183,7 +183,7 @@ player opens it. The waypoint is the floor in front of the door. The ping stops
 there, where the radar names the door, and goes on once it is open.
 
 **Cost.** The plan is a search of the whole level (3.6 ms on 400 x 400, see
-[keyboard play](../keyboard-play.md#a-far-walk-the-remembered-map)). It runs only
+[keyboard play](keyboard-play.md#a-far-walk-the-remembered-map)). It runs only
 when the loaded floor does not reach the target. `RememberedWay` plans on a
 copy of the map, refreshed at most every `RefreshMs` (1 s). A moving target is
 planned to where it was until it is 1 s old or `PlaceDrift` (10 cells) away.
@@ -321,7 +321,7 @@ distance limit near 120: the route box is 158, the world window 152, the grid 15
 - Ordinary targets come from nearby loaded units. Fixed level exits additionally
   use the current level's logical-room presets, with no range/visibility cutoff.
   Their room list, rectangles and presets now have whole-function guards.
-  Rooms with no generated preset data remain unknown; see [coverage](../distant-exits.md).
+  Rooms with no generated preset data remain unknown; see [coverage](../level-exits.md#distant-dungeon-transitions).
 - A town NPC whose unit is not loaded is led to as its spawn point; its unit
   takes over the lock when it loads (same identity, `docs/entity-scan.md#town-npcs`).
   If the spawn comes around the player without the NPC, the lock keeps that

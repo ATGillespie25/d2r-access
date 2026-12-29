@@ -157,7 +157,7 @@ named Goatman and Tainted. Later switches hit the enemy repeat gate with
 `distance=-1.0` because the scanner excludes pets. Mercenaries used the world
 tooltip. The log did not identify individual units or demonstrate a Bind Demon cast.
 
-`SummonTarget::Read` matches the game's [hover entry](crosshair.md) to an owned
+`SummonTarget::Read` matches the game's [hover entry](entity-cues.md#crosshair-beep) to an owned
 pet by unit ID. It checks both controller bars (or the selected keyboard skills),
 the PetType unsummon flag and the loaded unit's identity and life mode. Unsummon
 (skills.txt 3) covers every class. Bind Demon (382) alone covers the owned

@@ -53,7 +53,7 @@ using WalkOrders::By;
 
 // Policy, not game constants. A GUESS each, never measured, unless its line says otherwise. Distances are collision subtiles.
 constexpr uint64_t GearMs = 1000;     // how often the weapon in hand is looked at
-constexpr double MeleeReach = 3;      // READ: any weapon and a bare hand reach that far (0x348650, docs/attack-reach.md). Walked up to for a blow, and struck from while the weapon can't be read
+constexpr double MeleeReach = 3;      // READ: any weapon and a bare hand reach that far (0x348650, docs/entity-cues.md). Walked up to for a blow, and struck from while the weapon can't be read
 constexpr uint64_t BackMs = 1500;     // how long one fall back may take before the fight goes on
 constexpr double RangedReach = 24;    // a shot or a spell is loosed from this near; what the game does from farther off is not measured
 constexpr uint64_t OutcomeMs = 1500;  // no longer than an outcome with a name takes to say

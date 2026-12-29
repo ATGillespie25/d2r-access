@@ -10,7 +10,7 @@
 
 // How far the player's attacks reach, from the bound skills and the weapon in
 // hand, and the moment a visible enemy comes within it. Pure; the rules and the
-// game columns they read are in docs/attack-reach.md.
+// game columns they read are in docs/entity-cues.md.
 namespace D2RAccess::AttackReach {
 enum class Style { Melee, Ranged };
 enum class Mode { Auto, Melee, Ranged };

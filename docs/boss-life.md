@@ -40,7 +40,7 @@ The game's own health plate. `HUDMonsterHealth`'s builder `0xCEA50` calls
 the hireling relation's value for a pet, otherwise `GetStat(unit, 6) * 100 /
 max`, with max forced to `0x8000` for any unit but the local player (`0x97532`).
 So the client keeps a monster's life as a fraction of `0x8000`, which is why the
-mercenary's raw life read `0x8000` at full ([combat status](combat-status-evidence.md))
+mercenary's raw life read `0x8000` at full ([mercenary life](vitals.md))
 and why stat 6 / stat 7 is wrong here.
 
 `NativeStatus::MonsterLife(id)` finds the unit with `0x9A5D0(id, 1)`, checks its

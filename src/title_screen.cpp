@@ -31,7 +31,7 @@ std::string g_off;
 // A tester: the title took only the keyboard, never the pad. A pad press the
 // title has not answered within this long (a few frames) gets a key press in
 // its place; one the game did take has changed the panel by then, and nothing
-// is sent. docs/controller-mode.md#the-title-and-the-pad
+// is sent. docs/native-ui.md#the-title-and-the-pad
 constexpr uint64_t TitlePadAnswerMs = 400;
 uint64_t g_padPress = 0;
 bool g_padHeld = false;

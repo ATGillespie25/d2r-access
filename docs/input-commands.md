@@ -96,6 +96,11 @@ the farther of two NPCs, then A (that one); A beside the stash with an NPC in vi
 fight near an NPC, as with Cain or Anya (the monster); the stick while walking (cancels); a monster
 behind a wall (walks around it); a ranged skill (unchanged); the switch off.
 
+Turned down (2026-11-04): raising the docking distance instead, since a click has no line test and the raise reached
+every category's Interaction target; editing `controllersettings.json`, which could not be switched off in play; raising
+the NPC reach for good, so that A would leave a stash at hand or a fight for a far NPC; and limiting it to town, since
+quest NPCs stand outside it and the empty slots already say what town would.
+
 ## The command function
 
 `0xFE3B0(player, action, x, y, word)`, 16 call sites. A jump table at `0xFEB78` (18 entries) picks

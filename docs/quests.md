@@ -246,7 +246,7 @@ Recorded so it is not re-investigated:
 - The SDK's completion event identifies a quest-state row but carries no
   objective text or counter. Classic D2 quest flags alone cannot select the
   exact current journal sentence or its live number. The older
-  `re/D2R.rebuilt.exe` has stale or misplaced data sections (`docs/decompile.md`),
+  `re/D2R.rebuilt.exe` has stale or misplaced data sections ([decompile](history/decompile.md)),
   so missing string references there said nothing about the live quest path.
   The full mapped image exposed the stock builder and packet path described
   below; its captured text still needs live validation. *Superseded 2026-11-01: testers finished the whole game, Acts I to V, with this in place.*

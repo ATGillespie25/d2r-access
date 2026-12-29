@@ -86,7 +86,7 @@ of 2026-10-14; off gives the bearing):
   9 o'clock.
   A level exit standing in the room is said by the wall it lies toward.
 The arrow that names a wall is the one that walks toward it. The game turns the left
-stick 45 degrees into the world ([decisions 2026-09-25](decisions.md)), so on the pad
+stick 45 degrees into the world ([decisions 2026-09-25](history/decisions.md)), so on the pad
 that is a stick diagonal. Tests: `tests/room_sides_tests.cpp`.
 
 ## Exit review
