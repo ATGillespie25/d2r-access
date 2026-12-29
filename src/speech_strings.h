@@ -30,7 +30,7 @@ inline constexpr std::array<std::string_view, LanguageCount> LocaleCodes{
 inline constexpr std::size_t GlossarySoundCount = 43;
 inline constexpr std::size_t BuffEndAlertWords = 4; // VitalsService::BuffEndAlertLevels
 inline constexpr std::size_t ManaAlertWords = 3; // Vitals::ManaAlertLevels
-inline constexpr std::size_t SettingsGroupCount = 13; // settings_menu.cpp's SettingsGroup
+inline constexpr std::size_t SettingsGroupCount = 13; // settings_rows.h's SettingsGroup
 inline constexpr std::size_t SpeechPriorityKindCount = 12; // SpeechPriority::Kind
 inline constexpr std::size_t SpeechPriorityLevelCount = 4; // SpeechPriority::Level
 inline constexpr std::size_t LoopPaceGroupCount = 6; // loop_pace.h's Group

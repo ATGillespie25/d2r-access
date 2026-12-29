@@ -2,7 +2,7 @@
 
 A tester asked how the mod weighs announcements in fast combat; the user asked for a menu where the
 player chooses what may cut in. Code: `src/speech_priority.*`; the settings list builds one entry
-per kind in `settings_menu.cpp` (`Priority`), group **Speech priority**.
+per kind in `settings_rows.cpp` (`Priority`), group **Speech priority**.
 
 ## How speech is delivered
 

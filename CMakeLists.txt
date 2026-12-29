@@ -321,6 +321,12 @@ add_library(d2r-access SHARED
 	src/play_scene.cpp
 	src/hand_notice.cpp
 	src/settings_menu.cpp
+	src/settings_rows.cpp
+	src/settings_groups_sound.cpp
+	src/settings_groups_world.cpp
+	src/settings_groups_play.cpp
+	src/settings_groups_input.cpp
+	src/settings_persist.cpp
 	src/input_actions.cpp
 	src/binding_store.cpp
 	src/keyboard_menu.cpp
