@@ -104,6 +104,7 @@ add_library(d2r-access SHARED
 	src/mercenary_reader.cpp
 	src/waypoint_reader.cpp
 	src/tab_title.cpp
+	src/place_speech.cpp
 	src/phrase.cpp
 	src/hire_stats.cpp
 	src/inventory_census.cpp
@@ -984,6 +985,8 @@ if(BUILD_TESTING)
 	add_test(NAME game-word COMMAND game-word-tests)
 	d2r_test(place-news-tests tests/place_news_tests.cpp)
 	add_test(NAME place-news COMMAND place-news-tests)
+	d2r_test(place-speech-tests tests/place_speech_tests.cpp src/place_speech.cpp)
+	add_test(NAME place-speech COMMAND place-speech-tests)
 	d2r_test(screen-change-tests tests/screen_change_tests.cpp)
 	add_test(NAME screen-change COMMAND screen-change-tests)
 	d2r_test(typing-guard-tests tests/typing_guard_tests.cpp src/typing_guard.cpp src/key_bindings.cpp)
