@@ -1,0 +1,593 @@
+#include "act_service.h"
+#include "act_watch.h"
+#include "body_state.h"
+#include "border_crossing.h"
+#include "cast_service.h"
+#include "combat_service.h"
+#include "current_target.h"
+#include "equipment_census.h"
+#include "hand_notice.h"
+#include "keyboard_service.h"
+#include "kill_notice.h"
+#include "known_ground_service.h"
+#include "level_fixture.h"
+#include "level_memory.h"
+#include "movement_service.h"
+#include "native_actions.h"
+#include "native_drlg.h"
+#include "native_entities.h"
+#include "native_ground_items.h"
+#include "native_hover.h"
+#include "native_level_areas.h"
+#include "native_level_exits.h"
+#include "native_rooms.h"
+#include "native_world.h"
+#include "pad_watch.h"
+#include "play_requests.h"
+#include "screen_reader.h"
+#include "speech_strings.h"
+#include "steer_service.h"
+#include "target_service.h"
+#include "test_support.h"
+#include "tutorial.h"
+#include "walk_orders.h"
+#include "way_in.h"
+#include "way_out.h"
+#include "zone_transitions.h"
+
+#include <windows.h>
+#include <algorithm>
+#include <cmath>
+#include <optional>
+#include <string>
+#include <vector>
+
+// Whole fights and walks, press by press, through the real services: a character that runs where it is ordered over a
+// level in memory, stopped by walls and by whoever stands there, and enemies that stand, walk off and die.
+using namespace D2RAccess;
+using namespace LevelFixture;
+using EntityRadar::Entity;
+using MovementService::Mode;
+using NativeActions::Hand;
+using Play::Command;
+using Radar::Position;
+
+namespace {
+constexpr uint32_t Me = 42;
+constexpr uint64_t UpdateMs = 25, BlowMs = 400;
+constexpr double Pace = 0.225; // subtiles an update: nine a second, as a character runs
+constexpr uint16_t Wall = 0x0001, Stamp = 0x1100; // a monster's presence marker, which the terrain layer leaves out
+constexpr uint16_t Refusing = 0x1000; // a marker nobody stands on: open to the terrain layer, and the game walks through none
+
+struct Foe {
+	uint32_t id = 0;
+	std::string name;
+	Position at;
+	int life = 1;
+	Position drift{}; // how it walks, an update
+	bool friendly = false;
+};
+struct Strike { uint32_t id = 0; bool inPlace = false; Position from; double distance = 0; uint64_t at = 0; };
+
+uint64_t now = 1'000'000;
+Play::Lifecycle play{true, Me, 1, 0, 2, 0, 0};
+Level level;
+Position standing;
+std::optional<Position> heading; // where the character was last ordered
+bool moving = false;
+uint64_t actingUntil = 0;
+bool letGo = false; // the skill key is up: said again at every update, as SkillPress does
+int halts = 0, dropped = 0, orders = 0, skill = 0, cancelled = 0;
+std::vector<Foe> foes;
+std::vector<uint32_t> dead;
+std::vector<Strike> strikes;
+std::vector<std::string> said;
+std::vector<Entity> watched;
+Play::Requests requests;
+
+Position CellOf(Position at) { return {std::floor(at.x), std::floor(at.y)}; }
+double Apart(Position a, Position b) { return std::hypot(a.x - b.x, a.y - b.y); }
+
+Radar::World Loaded() {
+	Level shown = level;
+	for (const auto& foe : foes) shown.At(static_cast<int>(foe.at.x), static_cast<int>(foe.at.y)) |= Stamp;
+	auto world = shown.Loaded(CellOf(standing), Down);
+	world.session = play.session;
+	world.level = play.level;
+	return world;
+}
+Entity EntityOf(const Foe& foe) {
+	Entity entity;
+	entity.id = foe.id;
+	entity.kind = foe.friendly ? EntityRadar::Kind::Npc : EntityRadar::Kind::Enemy;
+	entity.name = foe.name;
+	entity.position = CellOf(foe.at);
+	entity.unit = static_cast<uint8_t>(NativeActions::Unit::Monster);
+	return entity;
+}
+}
+
+// The services stamp what they remember by the same clock as the updates.
+extern "C" {
+ULONGLONG WINAPI FixtureTicks() { return now; }
+extern decltype(&FixtureTicks) const __imp_GetTickCount64 = &FixtureTicks;
+}
+
+namespace D2RAccess::NativeActions {
+bool Available() { return true; }
+bool MoveTo(Position cell, bool, bool) {
+	++orders;
+	if (now < actingUntil) ++dropped;
+	else heading = cell;
+	return true;
+}
+bool SkillOn(Hand, Unit, uint32_t id, bool inPlace) {
+	if (now < actingUntil) { ++dropped; return true; }
+	const auto foe = std::ranges::find(foes, id, &Foe::id);
+	Check(foe != foes.end(), "only an enemy that is there is struck");
+	strikes.push_back({id, inPlace, standing, Apart(CellOf(standing), CellOf(foe->at)), now});
+	actingUntil = now + BlowMs;
+	heading.reset();
+	--foe->life;
+	return true;
+}
+bool SkillAt(Hand, Position) { return false; }
+bool Interact(Unit, uint32_t) { return true; }
+bool Halt() { ++halts; heading.reset(); return true; }
+int SelectedSkill(Hand) { return skill; }
+SkillOrders Skills() { return {}; }
+MoveState ReadMoveState() {
+	const uint32_t mode = now < actingUntil ? GroundItemLayout::Attack1 : moving ? GroundItemLayout::Run : GroundItemLayout::Neutral;
+	return {true, mode, 0, static_cast<uint32_t>(standing.x * 65536), static_cast<uint32_t>(standing.y * 65536)};
+}
+}
+namespace D2RAccess::NativeWorld {
+uintptr_t PlayerRoom() noexcept { return 1; }
+bool Read(uint32_t, uint64_t, int, Radar::World& world, Diagnostics*) { world = Loaded(); return true; }
+bool ClearCell(int, int, uint16_t) noexcept { return false; }
+}
+namespace D2RAccess::NativeRooms {
+Bounds Subtiles(const Room& room) { return {room.tileX * 5, room.tileY * 5, (room.tileX + room.tileWidth) * 5, (room.tileY + room.tileHeight) * 5}; }
+bool Contains(const Bounds& bounds, int x, int y) { return x >= bounds.minX && x < bounds.maxX && y >= bounds.minY && y < bounds.maxY; }
+uint64_t Identity(int tileX, int tileY) { return (static_cast<uint64_t>(tileX) << 16 | static_cast<uint64_t>(tileY)) + 1; }
+bool Read(uintptr_t, std::vector<Room>& rooms, int) { rooms = level.Rooms(); return true; }
+size_t Containing(const std::vector<Room>& rooms, Position subtile) {
+	for (size_t i = 0; i < rooms.size(); ++i)
+		if (Contains(Subtiles(rooms[i]), static_cast<int>(subtile.x), static_cast<int>(subtile.y))) return i;
+	return None;
+}
+}
+namespace D2RAccess::NativeEntities {
+bool Read(uint32_t, uint64_t, std::vector<Entity>& output, bool, bool, bool wholeLevel, bool, bool) {
+	output.clear();
+	for (const auto& foe : foes)
+		if (wholeLevel || Apart(foe.at, standing) <= RoomCells) output.push_back(EntityOf(foe));
+	return true;
+}
+std::vector<uint32_t> LastDeadMonsters() { return dead; }
+bool ReadRosterCorpses(uint32_t, std::vector<CorpseMemory::Owner>&) { return false; }
+bool ReadLayout(uint32_t, bool, NativeLevelExits::Layout&) { return false; }
+std::string LevelName(uint32_t) { return "somewhere"; }
+}
+namespace D2RAccess::NativeDrlg { bool Available() { return false; } }
+namespace D2RAccess::NativeLevelAreas { bool Read(uintptr_t, std::vector<Area>&) { return false; } }
+namespace D2RAccess::NativeGroundItems {
+bool Read(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
+bool ReadLevel(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
+uint32_t ClassCode(uint32_t) { return 0; }
+}
+namespace D2RAccess::NativeHover { bool Hold(uint32_t, uint32_t) noexcept { return false; } }
+namespace D2RAccess::EquipmentCensus {
+Result Read(const D2RL::PluginContext*, std::vector<Vitals::Breakage::Item>&) { return Result::NoPlayer; }
+}
+namespace D2RAccess::BorderCrossing {
+std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const Radar::World&, Entity&) { return std::nullopt; }
+}
+namespace D2RAccess::ZoneTransitions {
+bool Crosses(const Entity&) { return false; }
+bool MoveToCrossing(Entity&, const std::vector<Radar::LevelExit>&) { return false; }
+std::vector<Radar::LevelExit> Find(const Radar::World&, const NativeLevelExits::Layout&, double, const std::vector<Radar::LevelExit>&) { return {}; }
+}
+namespace D2RAccess::KnownGroundService {
+void Limit(const Play::Lifecycle&, Radar::World&, const Play::Errand&) {}
+void SayNoWay(const Play::Lifecycle&, const Radar::World&, const Entity& target, const std::optional<LevelRoute::Area>&) {
+	said.push_back(Play::Format(Strings::Current().walkNoRoute, target.name.c_str()));
+}
+}
+namespace D2RAccess::KeyboardService {
+bool Playing() { return true; }
+bool OrderWaits() { return false; }
+Play::Lifecycle State() { return play; }
+}
+namespace D2RAccess::KillNotice {
+void Register(const D2RL::PluginContext*) {}
+void Struck(const Play::Lifecycle&, const Entity&, uint64_t) {}
+void Said(uint32_t) {}
+bool Told(uint32_t) { return false; }
+void Clear() noexcept {}
+}
+namespace D2RAccess::ActWatch {
+void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool) { watched.push_back(entity); }
+void Cancel(const char*) noexcept { ++cancelled; }
+bool Owes() { return false; }
+bool Owes(const Entity&) { return false; }
+}
+namespace D2RAccess::CastService {
+void Register(const D2RL::PluginContext*) {}
+bool Cast(const Lifecycle&, Hand, int, const SkillAim::Aim&, bool, uint64_t) { return true; }
+bool OnCorpse(const Lifecycle&, Hand, int) { return false; }
+}
+namespace D2RAccess::HandNotice {
+bool Holding(const D2RL::PluginContext*) { return false; }
+void Say(const D2RL::PluginContext*, bool, const char*) {}
+}
+namespace D2RAccess::WayOut {
+void Used(uint64_t) {}
+bool Busy(const Play::Lifecycle&, const Entity&, uint64_t) { return false; }
+void Keep(const Play::Lifecycle&, const Entity&, uint64_t) {}
+}
+namespace D2RAccess::WayIn {
+void Register(const D2RL::PluginContext*) {}
+void Reset() {}
+void Note(const Play::Lifecycle&, const Radar::World&, uint64_t) {}
+std::optional<Back> Find(const Play::Lifecycle&) { return std::nullopt; }
+}
+namespace D2RAccess::PadWatch {
+void Register(const D2RL::PluginContext*) {}
+void Start(const Play::Lifecycle&, const Entity&, Position, uint64_t) {}
+void Cancel() noexcept {}
+}
+namespace D2RAccess::Tutorial { void Carried(Command) {} }
+namespace D2RAccess::ScreenReader {
+void Speak(std::string_view text, bool) { said.emplace_back(text); }
+void SpeakAfter(std::string_view text, std::string_view) { said.emplace_back(text); }
+void Tell(std::string_view text, const News&) { said.emplace_back(text); }
+void Urge(std::string_view text, unsigned long long) { said.emplace_back(text); }
+void Withhold(std::string_view, std::string_view, std::string_view) {}
+}
+
+namespace {
+const Position Start{Left + 60.5, Top + 60.5};
+
+void NewGame() {
+	MovementService::End("a new test", false);
+	SteerService::Reset();
+	CombatService::Clear();
+	TargetService::Reset();
+	WalkOrders::EnterLevel();
+	requests.Clear();
+	now += 100'000;
+	++play.session;
+	level = {};
+	standing = Start;
+	heading.reset();
+	moving = letGo = false;
+	actingUntil = 0;
+	halts = dropped = orders = skill = cancelled = 0;
+	foes.clear();
+	dead.clear();
+	strikes.clear();
+	said.clear();
+	watched.clear();
+	TargetService::Held().Enter(play.session, play.level);
+}
+Foe& AddFoe(uint32_t id, const char* name, Position off, int life = 1) {
+	foes.push_back({id, name, {Start.x + off.x, Start.y + off.y}, life});
+	return foes.back();
+}
+void Choose(uint32_t id) { TargetService::Choose(EntityOf(*std::ranges::find(foes, id, &Foe::id)), CurrentTarget::Source::Scanner); }
+
+// The character and the enemies go on for one update.
+void Live() {
+	const auto world = Loaded();
+	moving = false;
+	if (heading && now >= actingUntil) {
+		const double left = Apart(standing, *heading);
+		const Position middle{heading->x + 0.5, heading->y + 0.5};
+		const double way = Apart(standing, middle);
+		if (left > 0.01 && way > Pace) {
+			const Position by{(middle.x - standing.x) * Pace / way, (middle.y - standing.y) * Pace / way};
+			// Past a corner it slides, as the game's own walk does.
+			for (const Position step : {by, Position{by.x, 0}, Position{0, by.y}}) {
+				const Position next{standing.x + step.x, standing.y + step.y};
+				const auto cell = CellOf(next), from = CellOf(standing);
+				const bool same = cell.x == from.x && cell.y == from.y;
+				if (Apart(next, standing) < Pace / 4 || (!same && world.Body(static_cast<int>(cell.x), static_cast<int>(cell.y)) != Radar::State::Open)) continue;
+				standing = next;
+				moving = true;
+				break;
+			}
+		} else {
+			standing = middle;
+			heading.reset();
+		}
+	}
+	for (auto& foe : foes) { foe.at.x += foe.drift.x; foe.at.y += foe.drift.y; }
+	if (now >= actingUntil)
+		std::erase_if(foes, [](const Foe& foe) {
+			if (foe.life <= 0) dead.push_back(foe.id);
+			return foe.life <= 0;
+		});
+}
+// As KeyboardService::Tick has it, from the walking keys on.
+void Update() {
+	now += UpdateMs;
+	Live();
+	BodyState::Sample();
+	(void)SteerService::ArrowsTurn({}, requests, true, now);
+	if (letGo) CombatService::Release(now);
+	const bool casting = now < actingUntil;
+	SteerService::Take(play, casting, now);
+	if (!MovementService::Due(now, !casting && CombatService::Waits())) return;
+	switch (MovementService::CurrentMode()) {
+	case Mode::Idle: break;
+	case Mode::Fight: CombatService::Fight(nullptr, play, !casting, now); break;
+	case Mode::Steer: SteerService::Look(play, now); break;
+	default:
+		if (const auto enemy = MovementService::Walk(play, now)) CombatService::Strike(*enemy, false, true, now);
+		break;
+	}
+}
+void Run(uint64_t ms) { for (const uint64_t until = now + ms; now < until;) Update(); }
+// Until nothing has the character; false when that takes longer.
+bool RunOut(uint64_t ms) {
+	for (const uint64_t until = now + ms; now < until;) {
+		Update();
+		if (MovementService::CurrentMode() == Mode::Idle) return true;
+	}
+	return false;
+}
+void Press(bool inPlace = false) {
+	letGo = false;
+	CombatService::BeginFight(play, Hand::Left, {.inPlace = inPlace}, now);
+}
+void Release() { letGo = true; }
+void Tap() { Press(); Release(); }
+void Act(bool inPlace = false) { ActService::Begin(play, inPlace, now); }
+size_t Times(std::string_view text) { return static_cast<size_t>(std::ranges::count(said, text)); }
+void Fence(int x0, int y0, int x1, int y1, uint16_t flags = Wall) {
+	const int x = static_cast<int>(Start.x), y = static_cast<int>(Start.y);
+	level.Fill(x + x0, y + y0, x + x1, y + y1, flags);
+}
+void Box(Position off, int half) {
+	const int x = static_cast<int>(off.x), y = static_cast<int>(off.y);
+	Fence(x - half, y - half, x + half, y - half);
+	Fence(x - half, y + half, x + half, y + half);
+	Fence(x - half, y - half, x - half, y + half);
+	Fence(x + half, y - half, x + half, y + half);
+}
+
+void ATap() {
+	NewGame();
+	AddFoe(1, "Fallen", {12, 3}, 5);
+	Tap();
+	Check(RunOut(4000), "a tap is over once its blow is struck");
+	Check(strikes.size() == 1 && strikes[0].id == 1 && strikes[0].distance <= 3 && !strikes[0].inPlace, "one blow, from beside the enemy");
+	Check(said == std::vector<std::string>{"Fallen"}, "its name is said, once");
+	Check(watched.size() == 1 && watched[0].id == 1 && dropped == 0, "what comes of it is watched for");
+	const auto struck = orders;
+	Run(1000);
+	Check(orders == struck && strikes.size() == 1, "and nothing follows");
+}
+
+void TheActKey() {
+	NewGame();
+	AddFoe(1, "Fallen", {12, 3}, 5);
+	AddFoe(2, "Zombie", {-4, -2}, 5);
+	Choose(1);
+	Act();
+	Check(RunOut(4000) && strikes.size() == 1 && strikes[0].id == 1 && strikes[0].distance <= 3, "the act key strikes the enemy chosen, once, past a nearer one");
+	Check(said.empty(), "named a moment ago by the key that chose it, it is not named again");
+	strikes.clear();
+	Run(BlowMs);
+	Act(true);
+	Check(RunOut(1000) && strikes.size() == 1 && strikes[0].inPlace, "with Shift it is struck at from here");
+}
+
+void AHold() {
+	NewGame();
+	AddFoe(1, "Fallen", {10, 0}, 3);
+	AddFoe(2, "Zombie", {10, 12}, 9);
+	Press();
+	Run(5000);
+	Check(strikes.size() > 4 && dropped == 0, "a held key strikes on and on, and no order is lost to a blow");
+	Check(std::ranges::count(strikes, 1u, &Strike::id) == 3 && strikes[2].id == 1 && strikes[3].id == 2, "the first enemy till it is dead, then the next");
+	for (size_t i = 1; i < 3; ++i) Check(strikes[i].at - strikes[i - 1].at >= BlowMs && strikes[i].at - strikes[i - 1].at <= BlowMs + 75, "blow after blow, as soon as each may be");
+	Check(said == std::vector<std::string>{"Fallen", "Dead, Fallen. Zombie"}, "the death and the next enemy are told in one phrase");
+	Release();
+	const auto struck = strikes.size();
+	Check(RunOut(100), "let go, it is over");
+	Run(1000);
+	Check(strikes.size() == struck, "and no blow follows");
+}
+
+// Killed by a mercenary, say, before the character is there.
+void AKillOnTheWay() {
+	for (const bool held : {true, false}) {
+		NewGame();
+		AddFoe(1, "Fallen", {20, 0});
+		AddFoe(2, "Zombie", {20, 8}, 9);
+		Press();
+		if (!held) Release();
+		Run(1000);
+		Check(strikes.empty() && standing.x > Start.x + 5, "fixture: on the way");
+		foes[0].life = 0;
+		if (held) {
+			Run(3000);
+			Check(!strikes.empty() && strikes[0].id == 2 && Times("Dead, Fallen. Zombie") == 1, "a held key goes on to the next enemy");
+			Release();
+		} else {
+			Check(RunOut(1000) && strikes.empty() && Times("Dead, Fallen") == 1, "the one blow of a tap is owed to nobody else");
+		}
+	}
+}
+
+void OutOfReach() {
+	NewGame();
+	AddFoe(1, "Shaman", {15, 0}, 5);
+	AddFoe(2, "Zombie", {0, 14}, 5);
+	Box({15, 0}, 6);
+	Choose(1);
+	Tap();
+	Check(RunOut(1000) && strikes.empty() && orders == 0, "an enemy walled in is not walked at");
+	Check(said == std::vector<std::string>{"Out of reach, Shaman"}, "and that is said");
+	said.clear();
+	Act();
+	Check(RunOut(1000) && strikes.empty() && said == std::vector<std::string>{"Out of reach, Shaman"}, "the same by the act key");
+	said.clear();
+	Press();
+	Run(3000);
+	Check(strikes.empty() && orders == 0 && said == std::vector<std::string>{"Out of reach, Shaman"}, "held, it is said once, and another enemy is not taken instead");
+	Release();
+	Check(RunOut(200) && strikes.empty(), "nor when the key comes up");
+}
+
+void AWallBetween() {
+	for (const int hand : {0, 36}) { // Attack; Fire Bolt, which needs to see the enemy
+		NewGame();
+		skill = hand;
+		AddFoe(1, "Fallen", {12, 0}, 5);
+		Fence(6, -10, 6, 10);
+		Tap();
+		Check(RunOut(6000) && strikes.size() == 1 && strikes[0].id == 1, "round the end of a wall");
+		if (hand) Check(standing.y > Start.y + 8 || standing.y < Start.y - 8, "a shot is loosed from where the enemy can be seen");
+		else Check(strikes[0].distance <= 3, "up to the enemy");
+		Check(said == std::vector<std::string>{"Fallen"}, "without a word about it");
+	}
+	NewGame();
+	skill = 36;
+	AddFoe(1, "Fallen", {12, 0}, 5);
+	Tap();
+	Check(RunOut(500) && strikes.size() == 1 && orders == 0, "with nothing between it is loosed from here");
+}
+
+void NoStepWithShift() {
+	NewGame();
+	AddFoe(1, "Fallen", {15, 0}, 9);
+	Press(true);
+	Run(2000);
+	Check(strikes.size() >= 3 && strikes[0].inPlace && orders == 0, "with Shift nobody takes a step");
+	Release();
+}
+
+void ItWalksOff() {
+	NewGame();
+	AddFoe(1, "Fallen", {12, 0}, 5).drift = {0.1, 0.05};
+	Tap();
+	Check(RunOut(7000) && strikes.size() == 1 && strikes[0].distance <= 3 && standing.x > Start.x + 14, "an enemy that walks off is followed");
+	NewGame();
+	AddFoe(1, "Fallen", {12, 0}, 5).drift = {0.3, 0.3};
+	Tap();
+	Check(RunOut(8500) && strikes.empty() && said.back() == "Out of reach, Fallen", "one that gets off the screen is out of reach");
+}
+
+// Too far to be seen, and to be walked to all the same: by the act key, never by a skill's.
+void OffTheScreen() {
+	NewGame();
+	AddFoe(1, "Fallen", {80, 0}, 5);
+	Choose(1);
+	Act();
+	Run(200);
+	Check(orders > 0 && strikes.empty() && Times("Out of reach, Fallen") == 0, "the act key sets out for it");
+	Check(RunOut(15000) && strikes.size() == 1 && strikes[0].distance <= 3 && watched.size() == 1, "and strikes it once it is there, though that takes longer than a blow may");
+	Check(Times("Out of reach, Fallen") == 0, "a long way off is not out of reach");
+
+	NewGame();
+	AddFoe(1, "Fallen", {80, 0}, 5);
+	Box({80, 0}, 6);
+	Choose(1);
+	Act();
+	Check(RunOut(200) && orders == 0 && said == std::vector<std::string>{"No known way, Fallen"}, "with no way there it says so");
+
+	NewGame();
+	AddFoe(1, "Fallen", {80, 0});
+	Choose(1);
+	Act();
+	Run(1000);
+	foes[0].life = 0;
+	Check(RunOut(1000) && strikes.empty() && Times("Dead, Fallen") == 1 && halts > 0, "dead before it was in sight, that is told and the walk stops");
+
+	NewGame();
+	AddFoe(1, "Fallen", {80, 0}, 5);
+	Choose(1);
+	Tap();
+	Check(RunOut(1000) && strikes.empty() && orders == 0 && Times("Out of reach, Fallen") == 1, "a skill key does not walk off the screen");
+
+	NewGame();
+	AddFoe(1, "Fallen", {80, 0}, 5);
+	Choose(1);
+	Act();
+	Run(500);
+	MovementService::End("stop key", true);
+	const auto given = orders;
+	Run(1000);
+	Check(orders == given && strikes.empty() && !moving, "the stop key ends it");
+}
+
+// Somebody the terrain layer leaves out stands in the only way.
+void SomebodyInTheWay() {
+	NewGame();
+	AddFoe(1, "Shaman", {14, 0}, 5);
+	auto& other = AddFoe(2, "Guard", {7, 0}, 5);
+	other.friendly = true;
+	Fence(0, -2, 20, -2);
+	Fence(0, 2, 20, 2);
+	Choose(1);
+	Press();
+	Run(4000);
+	Check(strikes.empty() && Times("Out of reach, Shaman") == 1, "somebody in the only way leaves the enemy out of reach");
+	foes[1].at.y += 30;
+	Run(3000);
+	Check(!strikes.empty() && strikes[0].id == 1, "gone from there, the held key gets to it after all");
+	Release();
+}
+
+void W() {
+	NewGame();
+	AddFoe(1, "Fallen", {12, 0}, 50);
+	Choose(1);
+	(void)requests.Down(Command::Toward, 0);
+	requests.Begin(Command::Toward);
+	Run(3000);
+	Check(Apart(CellOf(standing), CellOf(foes[0].at)) <= 3 && Times("Arrived, Fallen") == 1 && !moving, "W goes up to the enemy and stays there");
+	Tap();
+	Run(1500);
+	Check(strikes.size() == 1 && Times("Arrived, Fallen") == 1, "a blow in between, and W has the character again without a word");
+	foes[0].at.x += 15;
+	Run(4000);
+	Check(Apart(CellOf(standing), CellOf(foes[0].at)) <= 3, "it follows an enemy that went off");
+	requests.Up(Command::Toward);
+	Run(200);
+	const auto given = orders;
+	Run(1000);
+	Check(orders == given && MovementService::CurrentMode() == Mode::Idle, "let go, it is over");
+
+	// Let go on the way, the character stands; and a fight begun on the way of W has it from there.
+	NewGame();
+	AddFoe(1, "Fallen", {30, 0}, 50);
+	Choose(1);
+	(void)requests.Down(Command::Toward, 0);
+	requests.Begin(Command::Toward);
+	Run(500);
+	Check(moving, "fixture: on the way");
+	requests.Up(Command::Toward);
+	Run(100);
+	Check(!moving && halts > 0, "W let go on the way stops the character");
+}
+}
+
+int main() {
+	ATap();
+	TheActKey();
+	AHold();
+	AKillOnTheWay();
+	OutOfReach();
+	AWallBetween();
+	NoStepWithShift();
+	ItWalksOff();
+	OffTheScreen();
+	SomebodyInTheWay();
+	W();
+	Passed();
+	return 0;
+}
