@@ -29,6 +29,15 @@ set(NATIVE_ENTITIES src/native_entities.cpp
 	src/native_entities_objects.cpp
 	src/native_entities_exits.cpp)
 
+# The tutorial's guide, messages, watchers and lessons, whole in the plugin and in its own test.
+set(TUTORIAL_SERVICE src/tutorial_service.cpp
+	src/tutorial_player.cpp
+	src/tutorial_words.cpp
+	src/tutorial_start.cpp
+	src/tutorial_watch.cpp
+	src/tutorial_level_up.cpp
+	src/tutorial_inventory.cpp)
+
 # D2RLoader picks up a companion d2rl-<id>.mpq by this file name, so keep the
 # "d2rl-" prefix and the plugin id from src/plugin.cpp in sync.
 add_library(d2r-access SHARED
@@ -39,8 +48,8 @@ add_library(d2r-access SHARED
 	src/tutorial.cpp
 	src/tutorial_offer.cpp
 	src/tutorial_records.cpp
-	src/tutorial_service.cpp
 	src/tutorial_text.cpp
+	${TUTORIAL_SERVICE}
 	src/native_preset_map.cpp
 	src/passages.cpp
 	src/places.cpp
@@ -509,7 +518,7 @@ if(BUILD_TESTING)
 	d2r_test(tutorial-tests tests/tutorial_tests.cpp src/tutorial.cpp src/tutorial_text.cpp src/key_bindings.cpp)
 	target_link_libraries(tutorial-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME tutorial COMMAND tutorial-tests)
-	d2r_test(tutorial-service-tests tests/tutorial_service_tests.cpp src/tutorial_service.cpp src/tutorial.cpp src/tutorial_text.cpp src/speech_priority.cpp src/speech_strings.cpp src/key_bindings.cpp src/async_log.cpp)
+	d2r_test(tutorial-service-tests tests/tutorial_service_tests.cpp ${TUTORIAL_SERVICE} src/tutorial.cpp src/tutorial_text.cpp src/speech_priority.cpp src/speech_strings.cpp src/key_bindings.cpp src/async_log.cpp)
 	target_link_libraries(tutorial-service-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME tutorial-service COMMAND tutorial-service-tests)
 	d2r_test(inventory-arrivals-tests tests/inventory_arrivals_tests.cpp src/inventory_arrivals.cpp)

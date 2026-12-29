@@ -194,7 +194,7 @@ before leaving it. The step's message ends with how to steer them (`auditionAgai
 
 The user: before the tutorial begins, ask whether the player wants it; while asked, the game gets no
 input at all; two presses answer, and anything else asks again. Asked where the welcome used to
-start (`Question` in `tutorial_service.cpp`): `ArrivalMs` after the decision, once the screen reader has said all it was
+start (`Question` in `tutorial_start.cpp`): `ArrivalMs` after the decision, once the screen reader has said all it was
 given, the area's name above all, and is silent (`Pause`; a reader that can't tell gets `UntoldMs`), 10 seconds at most.
 
 | Answer (twice) | Pad (XInput) | Keyboard | Then |
@@ -384,6 +384,21 @@ them to matter.
 An **event** (a readout asked, a scan, gold taken, Akara's menu) counts only once its
 step is current, so each step asks for its own action. A **state** (where the player is, the quest's
 progress) counts while it holds, so a quest already further on passes its steps at once.
+
+## Where the code is
+
+The guide in `src/tutorial_service.cpp` holds the current step and each tick runs the other parts.
+
+- `tutorial.{h,cpp}`: the steps and what passes them, the history, the audition and the question's presses; no game reads.
+- `tutorial_player`: the queue of messages and sounds, the history's keys, the guess of when speech is over.
+- `tutorial_words`: a step's words and sounds for the device in use, with the game's own names.
+- `tutorial_start`: whose tutorial it is, whether it is offered, and the question.
+- `tutorial_watch`: the states and signals read from the game, the waypoint's menu, the shop and gold. A poll reads the
+  units at most once, for a dialogue or while a lesson waits for calm.
+- `tutorial_level_up`, `tutorial_inventory`: the two lessons beside the steps.
+- `tutorial_text`, `tutorial_offer`, `tutorial_records`: the languages' texts, the question's input, the saved records.
+
+`tests/tutorial_service_tests.cpp` plays whole tutorials against a made-up clock and pins what is said, sounded and saved, and when.
 
 ## Signals and their sources
 
