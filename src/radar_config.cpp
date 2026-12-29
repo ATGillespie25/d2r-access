@@ -269,7 +269,8 @@ EntityCueSettings ParseEntityCues(std::string_view config) {
 		} else {
 			std::optional<bool>* slot = nullptr;
 			if (key == "enabled") slot = &result.enabled;
-			else if (key == "npcs") slot = &result.npcs;
+			else if (key == "townsfolk") slot = &result.npcs;
+			else if (key == "npcs") slot = &result.formerNpcs;
 			else if (key == "enemies") slot = &result.enemies;
 			else if (key == "ranged") slot = &result.ranged;
 			else if (key == "ordinary") slot = &result.ordinary;

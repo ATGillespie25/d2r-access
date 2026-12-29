@@ -79,7 +79,10 @@ Switch ParseBossLife(std::string_view config);
 Switch ReadBossLife(const D2RL::PluginContext* context);
 
 struct EntityCueSettings {
-	std::optional<bool> enabled, npcs, enemies, ranged, ordinary, reach, crosshair, onScreen;
+	std::optional<bool> enabled, enemies, ranged, ordinary, reach, crosshair, onScreen;
+	std::optional<bool> npcs; // the key `townsfolk`: they and other players
+	// The key `npcs`, until 2026-12-29. Every file it was shipped in said true, so that is no player's choice, and it isn't followed.
+	std::optional<bool> formerNpcs;
 	std::optional<AttackReach::Mode> attack;
 	std::optional<double> range, meleeReach, rangedReach;
 	std::optional<unsigned> volume;

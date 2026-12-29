@@ -75,14 +75,18 @@ Status and toggle feedback are localized in all 13 game languages.
 
 The tap for townsfolk and other players is off by default since 2026-12-27: it ticked every 200 ms beside
 Warriv, and the owner wants ambient sound for enemies, loot and the like. The settings list
-(`entity-cues-npcs`), `npc-on` and `npcs` below turn it on. The "!" bell doesn't depend on it.
+(`entity-cues-npcs`), `npc-on` and `townsfolk` below turn it on. The "!" bell doesn't depend on it.
+
+The key was `npcs` until 2026-12-29. The file is written once and never replaced, and every version shipped had
+`npcs = true`, so an installed one would have kept the tap on without anybody having asked for it. `npcs` is therefore no
+longer followed, and the log says so at start. A choice made in the settings list is saved apart from this file and stands.
 
 Persistent settings in the plugin TOML:
 
 ```toml
 [entity_cues]
 enabled = true
-npcs = false
+townsfolk = false
 enemies = true
 ranged = true
 ordinary = true

@@ -67,11 +67,12 @@ range = 15
 line_of_sight = true
 
 # Synthesized proximity pulses, using the radar's fixed screen directions.
-# Separate from NPC speech. Faster nearby; nearest NPC and up to `max_voices`
-# enemies. Restart after editing; access-entity-cues toggles live.
+# Separate from NPC speech. Faster nearby; up to `max_voices` enemies, and the
+# nearest of the townsfolk and other players if `townsfolk` is on. Restart after
+# editing; access-entity-cues toggles live.
 [entity_cues]
 enabled = true
-npcs = true
+townsfolk = false
 enemies = true
 # Ordinary ranged enemies join bosses/elites and resurrectors when enabled.
 ranged = true
