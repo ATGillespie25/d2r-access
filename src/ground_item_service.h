@@ -9,17 +9,12 @@ void Unregister();
 // The shared tooltip reader defers only matching nearby ground labels, so the
 // proximity service announces them once. Inventory/NPC speech is unchanged.
 bool OwnsWorldLabel(std::string_view label);
-// The game's world target, as the reader saw it this update: when it newly names a
-// ground item (its pickup prompt is up), one click (switch `pickup-click`).
-void NoteWorldTarget(std::string_view label);
 // What lands on screen and is worth stopping for, a Drops::Level; rare equipment and up unless changed.
 int DropSpeech();
 void SetDropSpeech(int level);
 // The gold picked up, summed over a couple of seconds.
 bool GoldSpeech();
 void SetGoldSpeech(bool enabled);
-bool PickupClick();
-void SetPickupClick(bool enabled);
 // A loop for every usable shrine and well nearby (a tester), on by default.
 bool ShrineSounds();
 void SetShrineSounds(bool enabled);
