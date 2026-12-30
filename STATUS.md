@@ -18,6 +18,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
   small bugs, now in the list. What the player thought of it isn't written down yet.
 - **Unit tested only:** worn and broken gear named by the item, the controller's tabs, and whatever [live checks](docs/live-checks.md) still lists. The
   [speech design](docs/speech-design.md) says at its top what isn't built.
+- **On `menu-redesign`, unit tested only (2026-12-30):** the main menu and dialogs go in a set order. Multiplayer,
+  character creation and the options are the later stages.
 - **Decided:** our own skill keys, walk and portal lockout stay; the game's own quick cast and click
   [were tried](docs/native-click-trial.md). That code is parked on `native-click`, not merged.
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on

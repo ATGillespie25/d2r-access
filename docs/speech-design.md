@@ -44,6 +44,8 @@ objects.
 - Character sheet, party panel, trade: one list of label and value.
 - Waypoints, quest log, mod settings: sections, an act or group holding rows.
 - Dialogue: a list of choices.
+- Before a game, and dialogs: lists in an order of ours, not the drawing's ([keyboard play](keyboard-play.md#menus-in-a-set-order)).
+  Built for the main menu and dialogs.
 - The field: a scanner, no cursor. Decided.
 
 ### 2.2 Probes
@@ -285,7 +287,8 @@ All 2026-12-25 unless dated, chosen while writing this contract. The owner has s
 6. The next target is named with its direction, not "Dead, Fallen. Fallen Shaman, left."
 7. Only life may cut in unasked, 4 times a minute at most, and nothing holds it back. Effects used to do both.
 8. Unasked speech in a fight is spaced and goes stale, rather than all being said late.
-9. Lists wrap with "Start" and "End". Stopping at the end costs a key press; a click competes with cues.
+9. Menus wrap, and say neither "Start" nor "End" (the owner, 2026-12-30). Stopping instead is a setting; wrapping being the
+   default, and a held arrow stopping at the end without repeating, are unratified. No click: it competes with cues.
 10. Rank and quality lead the readout, so "unique" is heard before "Ring", rather than after it.
 11. Re-orient counts enemies and gives their main direction, rather than a separate crowd command.
 12. Ordinary enemies' life is a band and bosses' a percentage, rather than a percentage for both.
@@ -340,6 +343,13 @@ Chosen 2026-12-29. Unratified.
     with another in the same moment is said without its sum, rather than with a guess.
 41. K gives the player's own corpse, or the way to where they died, before nearer objects. Only by distance it was the last of a long list.
 42. What is switched off at the start is named by feature, and small losses as "some details", rather than by the name of each check: the log has those.
+
+Chosen 2026-12-30, for the main menu and dialogs. All unratified.
+
+43. Play is no stop of the main menu's lists: Enter on a character does the same. The alternative is one more press past it.
+44. The things to do are ordered by how often they are used, Multiplayer first and Exit last.
+45. Tab goes round the lists even with wrapping off. A held Left or Right stops at the last list.
+46. The main menu's news and links are no longer read by themselves (`main-menu-news`, now off).
 
 ## 10. Phrase book
 
@@ -461,6 +471,8 @@ for anything but the target, buffs renewing.
 - A place is named once for each time the player comes to it, whichever reader finds it first; a later one adds only what is
   new. The same goes for coming back to it as what covered it closes, and for a changed value ([`place_speech`](architecture.md)).
 - A key that leads to the same place, or asks for it again, always has it named, however lately it was said.
+- In a menu of a set order an end has no word of its own: wrapped, the other end is named; stopped, the same thing again. A
+  held arrow is silent at the end. Backslash adds the place in the list, "1/3". Menus never say "Start" or "End".
 - What is first read under a tab waits for the tab's name, and does not begin with it again.
 - The quest log opens with its title, the act and the quest: "Quest Log", "Act 1", "Den of Evil. Kill all the monsters in the
   Den." An act that is not reached is "Act 2, unavailable", there and at a waypoint.

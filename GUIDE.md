@@ -9,7 +9,7 @@ to find your way by the sounds.
 
 ## Starting
 
-Start NVDA, then `D2RAccess.exe` in the game folder. At the title screen you hear "Diablo 2 accessibility loaded". If a
+Start NVDA, then `D2RAccess.exe` in the game folder. At the title screen you hear "Press Any Key to Begin", then "Diablo 2 accessibility loaded". If a
 change to the game switched off part of the mod, you also hear which, such as "Mod: off, walking, fighting", and the
 keys of that part answer "unavailable".
 
@@ -141,7 +141,12 @@ can't be drunk, and the mod warns you.
 
 ## Menus
 
-The arrows go to the nearest thing in their direction, and the readers say what it is. A is the mouse's left click and D
+On the main menu, Up and Down go through your characters, and Tab, Left or Right takes you to the other list: Multiplayer,
+Create New, Options and the rest. Tab again brings you back to the same character, and Enter on it begins the game. In a
+yes or no question, any arrow or Tab moves between the two. Lists go round at their ends; "Menus stop at their ends" in
+the settings list changes that. Backslash says where you are, such as "1/3".
+
+In the other menus, the arrows go to the nearest thing in their direction, and the readers say what it is. A is the mouse's left click and D
 its right click. With Shift, Ctrl or Alt they are the clicks the game asks for with those keys.
 
 | Key | What it does |
@@ -150,12 +155,12 @@ its right click. With Shift, Ctrl or Alt they are the clicks the game asks for w
 | A | chooses, presses, picks up, puts down |
 | D | uses an item, opens the cube, buys |
 | Enter | presses the button or row you just heard, but not an item in a grid |
-| Tab, Shift+Tab | the next and the previous item or skill, as one list |
+| Tab, Shift+Tab | on the main menu, the other list; elsewhere the next and the previous item or skill, as one list |
 | J | reads the full description of what you are on |
 | Shift+Up, Shift+Down | read that description line by line |
 | Shift+Page Up, Shift+Page Down | compare the item with the one you wear |
 | Page Up, Page Down | the previous and the next tab: skill pages, acts, stash tabs, shop pages |
-| Home, End | the previous and the next menu of your character |
+| Home, End | the previous and the next menu of your character; on the main menu, the first and last of a list |
 | Backslash | says it again |
 | Escape | shuts the menu |
 

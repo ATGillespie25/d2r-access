@@ -5,6 +5,25 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
+## The main menu and dialogs in a set order, 2026-12-30
+
+Unit tested only. The log says `[cursor] the menu goes in a set order`, and `[cursor] order ...` for each key.
+
+1. Start the game. "Title Screen", "Press Any Key to Begin", then the mod's lines, with no copyright or loader's name.
+2. Main menu: the chosen character. Down through all of them, and once more: the first. Up: the last. No "Start" or "End".
+3. Hold Down: it stops on the last character and says nothing more. Press Down again: the first.
+4. Tab: "Multiplayer". Down through the whole list to "Exit" and round. Shift+Tab: the character you left. Right and
+   Left do the same as Tab and Shift+Tab. Enter on the character begins that character's game.
+5. Backslash: the name and "1/3". Home and End: first and last.
+6. Does the game react by itself to Tab, Left, Right, Home or End on this screen? Nothing but the cursor should move.
+7. Escape, then any of Left, Right, Up, Down or Tab: between "YES" and "NO". Enter on NO: back on what you left.
+8. Come back from a game: the last played character, named once, and no "Reign of the Warlock".
+9. A character with Nightmare open: the difficulty dialog opens on the highest open one, and a closed one says "unavailable".
+10. In a game, open a dialog (Cube or stash gold aside): the same arrows, and Tab does not reach the game.
+11. Delete a throwaway character: the cursor goes to the row the game chose, and Enter plays that one.
+12. More characters than fit on screen: Down and the wrap scroll each into view before it is named.
+13. Ctrl+S, "Menus stop at their ends": at the last character Down says it again. The settings list stops too, with a knock.
+
 ## The small fixes of 2026-12-29
 
 Unit tested only. The first is best held for 200 ms, and then tapped: a tap that falls wholly into a stall of the loading may still be lost.
