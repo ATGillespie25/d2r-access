@@ -87,6 +87,15 @@ Unit tested only.
 12. A shop, the cube alone, trade and the mercenary's screen are as before. The classic game's panels too.
 13. As a guest in another's game: Alt+S, Shift+A and Ctrl+A answer as when hosting.
 
+## Shrines and arriving in town, 2026-12-30
+
+Unit tested only.
+
+1. Touch a shrine with F: the game's own line says what it gave, and no "Used" after it. If both are said, keep the log.
+2. Join a game in camp: the area's name first, then the townsperson nearest you.
+3. Say a line in the chat, and have a friend say one. The log's [notice] lines show how the game writes a chat line, which is what
+   leaving your own character's voiced lines unread waits for.
+
 ## Why a key did nothing, 2026-12-30
 
 Unit tested only.

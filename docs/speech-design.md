@@ -18,8 +18,8 @@ a champion or boss coming on screen (10.3), a friend's portal (10.6), a skill's 
 the level comes only with the game's tooltip, so the skill is named first and its state is the first line of detail.
 A changed value alone in the settings list (10.7).
 
-**Written here and not built yet,** the speech fixes of 2026-12-30: the
-settling in of townsfolk and the player's own voiced lines (7, 8); and the wording of
+**Written here and not built yet,** the speech fixes of 2026-12-30: the player's own voiced lines (8), which
+nothing yet tells apart from a line of chat; and the wording of
 decisions 55 and 56, with the loot filter's count (10.1); "Picked up" alone, "Socketed" and "Ethereal" for "silver", an area's name without
 "Entering", and no "Start" or "End" in the scanner (decisions 57 to 60).
 
