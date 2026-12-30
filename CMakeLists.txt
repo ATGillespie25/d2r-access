@@ -377,6 +377,8 @@ add_library(d2r-access SHARED
 	src/sort_report.cpp
 	src/rest_part.cpp
 	src/menu_parts.cpp
+	src/skill_tree_lists.cpp
+	src/skill_tree_part.cpp
 	src/menu_model.cpp
 	src/menu_cursor_service.cpp
 	src/menu_arrow_log.cpp

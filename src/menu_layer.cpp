@@ -38,6 +38,8 @@ void Menu::Read(std::span<const MenuPart::Part> parts, std::vector<MenuView::Con
 	order_.clear();
 	lost_.clear();
 	panels_.assign(open.begin(), open.end());
+	// A panel that opened or shut may cover what was asked about.
+	if (question_.Pending() && panels_ != askedOver_) question_.Drop();
 	values_ = false;
 	recounted_ = 0;
 	// The held item starts over where it lay.
@@ -60,14 +62,17 @@ void Menu::Read(std::span<const MenuPart::Part> parts, std::vector<MenuView::Con
 		values_ = values_ || view[i].value;
 	}
 	std::erase_if(opens_, [](const Open& part) { return part.controls.empty(); });
+	parts_ = parts;
+	view_ = std::move(view);
 
-	std::vector<bool> placed(view.size(), false);
+	std::vector<bool> placed(view_.size(), false);
 	for (size_t i = 0; all && i < opens_.size(); ++i) {
 		auto& own = opens_[i];
 		auto layout = own.part->read(own.controls, hand_);
 		if (layout.lists.empty() && layout.leftOut.empty()) { all = false; break; }
 		own.first = rows_.size();
 		own.enter = layout.enter;
+		own.chooses = layout.chooses;
 		const auto place = [&](int control) { if (control >= 0) placed[static_cast<size_t>(own.view[static_cast<size_t>(control)])] = true; };
 		for (const int control : layout.leftOut) place(control);
 		for (auto& list : layout.lists) {
@@ -85,9 +90,9 @@ void Menu::Read(std::span<const MenuPart::Part> parts, std::vector<MenuView::Con
 	if (!lost_.empty()) {
 		Open rest{.first = rows_.size()};
 		MenuPart::List list{.id = MenuPart::IdOf(LostList)};
-		for (const size_t i : MenuPart::Reading(view, lost_)) {
+		for (const size_t i : MenuPart::Reading(view_, lost_)) {
 			list.stops.push_back({.id = ids[i], .control = static_cast<int>(rest.controls.size())});
-			rest.controls.push_back(view[i]);
+			rest.controls.push_back(view_[i]);
 			rest.view.push_back(static_cast<int>(i));
 		}
 		opens_.push_back(std::move(rest));
@@ -181,6 +186,16 @@ Move Menu::Entrance(Spot games) {
 	if (!holds_) return {};
 	// Once a tab did not open, no tab is tried again unasked.
 	const auto good = [&](size_t row) { return Counts(row) && (order_[row].shown || !refused_); };
+	// A part may know better, as its panel is opened, than what was left there.
+	for (size_t panel = panels_.size(); panel-- > 0;) {
+		const auto open = std::ranges::find_if(opens_, [&](const Open& own) { return own.part && own.part->owns(panels_[panel]); });
+		if (open == opens_.end()) continue;
+		if (const size_t row = open->first + open->enter; open->chooses && row < rows_.size() && good(row) && rows_[row].list.opens) {
+			memory_.Keep(rows_[row].list.id, rows_[row].list.opens, 0);
+			return Enter(row);
+		}
+		break;
+	}
 	if (const auto last = memory_.Last(order_); last && good(*last)) return Enter(*last);
 	if (const auto focus = Find(games); focus && rows_[focus->row].list.gamesFocus) return {Outcome::Moved, games};
 	// The part whose panel was opened last, on the list it opens on or its first that has something.
@@ -268,6 +283,7 @@ std::string Menu::Stand(Spot at) {
 		cells_[at_.list] = at.cell;
 	} else if (const auto found = Find(at)) {
 		row = found->row;
+		if (!question_.Stands(rows_[row].list.stops[found->stop].id)) question_.Drop();
 		at_ = {.list = rows_[row].list.id, .stop = rows_[row].list.stops[found->stop].id, .row = row, .at = found->stop, .cell = at.cell};
 	} else {
 		Leave();
@@ -288,6 +304,7 @@ Move Menu::Press(Spot at, Key key, bool held, bool wrap) {
 	if (!holds_) return {};
 	turning_ = 0;
 	refused_ = false;
+	question_.Drop();
 	const Move stays{held ? Outcome::Silent : Outcome::Stays, at};
 	const auto direction = DirectionOf(key);
 	const auto grid = GridAt(at);
@@ -313,8 +330,9 @@ Move Menu::Press(Spot at, Key key, bool held, bool wrap) {
 	return ByCell(rows_[to]) ? Enter(to) : Move{Outcome::Moved, SpotOf(rows_[to], move.to)};
 }
 
-Usable Menu::Next(Spot at, bool back) const {
+Usable Menu::Next(Spot at, bool back) {
 	using Kind = Usable::Kind;
+	question_.Drop();
 	if (!holds_) return {};
 	const auto grid = GridAt(at);
 	if (hand_.full) {
@@ -328,9 +346,110 @@ Usable Menu::Next(Spot at, bool back) const {
 	if (!found) return {};
 	const auto& row = rows_[found->row];
 	const auto& own = opens_[row.open];
+	if (own.part && own.part->takes) {
+		// The part's stops in the row of its lists, round from the cursor's.
+		std::vector<Found> stops;
+		size_t here = 0;
+		for (size_t i = 0; i < rows_.size(); ++i) {
+			if (rows_[i].open != row.open) continue;
+			for (size_t j = 0; j < rows_[i].list.stops.size(); ++j) {
+				if (i == found->row && j == found->stop) here = stops.size();
+				stops.push_back({i, j});
+			}
+		}
+		for (size_t step = 1; step <= stops.size(); ++step) {
+			const auto& next = stops[(here + (back ? stops.size() - step : step)) % stops.size()];
+			const auto& list = rows_[next.row].list;
+			const auto& stop = list.stops[next.stop];
+			if (!own.part->takes({own.controls, list, stop})) continue;
+			if (next.row == found->row && next.stop == found->stop) return {Kind::Stays, at};
+			if (list.shown) return {Kind::Moved, SpotOf(rows_[next.row], stop)};
+			if (list.tab < 0) continue;
+			memory_.Keep(list.id, stop.id, next.stop);
+			return {Kind::Turn, Enter(next.row).to};
+		}
+	}
 	std::string words = own.part && own.part->room ? own.part->room(own.controls, row.list) : std::string{};
 	if (words.empty()) return {};
 	return {Kind::Say, at, std::move(words)};
+}
+
+std::optional<Move> Menu::TurnTab(Spot at, int delta) {
+	const auto found = holds_ ? Find(at) : std::nullopt;
+	if (!found || rows_[found->row].list.tab < 0) return std::nullopt;
+	question_.Drop();
+	turning_ = 0;
+	refused_ = false;
+	const size_t open = rows_[found->row].open;
+	for (size_t row = found->row;;) {
+		if (delta > 0 ? row + 1 >= rows_.size() : row == 0) return Move{Outcome::Stays, at};
+		row = delta > 0 ? row + 1 : row - 1;
+		if (rows_[row].open == open && rows_[row].list.tab >= 0) return Enter(row);
+	}
+}
+
+std::optional<Menu::Own> Menu::Resolve(Spot at) const {
+	if (at.control < 0 || static_cast<size_t>(at.control) >= view_.size()) return std::nullopt;
+	const auto& panel = view_[static_cast<size_t>(at.control)].panel;
+	const auto part = std::ranges::find_if(parts_, [&](const auto& one) { return one.owns(panel); });
+	if (part == parts_.end() || (!part->check && !part->enterAtOnce)) return std::nullopt;
+	Own own{.part = &*part};
+	int local = -1;
+	for (size_t i = 0; i < view_.size(); ++i) {
+		if (!part->owns(view_[i].panel)) continue;
+		if (static_cast<int>(i) == at.control) local = static_cast<int>(own.controls.size());
+		own.controls.push_back(view_[i]);
+	}
+	for (auto& list : part->read(own.controls, hand_).lists)
+		for (const auto& stop : list.stops)
+			if (stop.control == local) {
+				own.stop = stop;
+				own.list = std::move(list);
+				return own;
+			}
+	return std::nullopt;
+}
+
+bool Menu::AtOnce(Spot at) const {
+	const auto own = Resolve(at);
+	return own && own->part->enterAtOnce;
+}
+
+Acted Menu::Act(Spot at, const MenuPart::Press& press) {
+	using Kind = Acted::Kind;
+	if (const auto own = Resolve(at); own && own->part->check) {
+		const auto check = own->part->check(own->At(), press);
+		if (check.kind == MenuPart::Check::Kind::Refuse) {
+			question_.Drop();
+			return {Kind::Say, check.words};
+		}
+		if (check.kind == MenuPart::Check::Kind::Ask) {
+			switch (question_.Answer(own->stop.id, check.state, press.with, press.now)) {
+			case MenuAsk::Question::Heard::TooSoon: return {Kind::Done};
+			case MenuAsk::Question::Heard::Unasked:
+				question_.Ask(own->stop.id, check.state, press.with, check.more && own->part->more, press.now);
+				askedOver_ = panels_;
+				return {Kind::Say, check.words};
+			case MenuAsk::Question::Heard::Confirmed: break;
+			}
+		}
+	}
+	question_.Drop();
+	const auto found = GridAt(at) ? std::nullopt : Find(at);
+	if (!found) return {};
+	const auto& row = rows_[found->row];
+	const auto& own = opens_[row.open];
+	const bool done = own.part && own.part->press && own.part->press({own.controls, row.list, row.list.stops[found->stop]}, press);
+	return {done ? Kind::Done : Kind::Click};
+}
+
+std::string Menu::Follow(Spot at, uint64_t now) {
+	if (!question_.More()) return {};
+	const auto own = Resolve(at);
+	if (!own || !own->part->more || !question_.Stands(own->stop.id)) return {};
+	auto words = own->part->more(own->At(), now);
+	if (!words.empty()) question_.Told();
+	return words;
 }
 
 std::string Menu::Line(Spot at) const {
@@ -344,14 +463,6 @@ std::string Menu::Line(Spot at) const {
 	const auto& row = rows_[found->row];
 	const auto& own = opens_[row.open];
 	return own.part && own.part->line ? own.part->line({own.controls, row.list, row.list.stops[found->stop]}) : std::string{};
-}
-
-bool Menu::Act(Spot at, const MenuPart::Press& press) const {
-	const auto found = GridAt(at) ? std::nullopt : Find(at);
-	if (!found) return false;
-	const auto& row = rows_[found->row];
-	const auto& own = opens_[row.open];
-	return own.part && own.part->press && own.part->press({own.controls, row.list, row.list.stops[found->stop]}, press);
 }
 
 std::string Menu::Where(Spot at) const {
@@ -379,8 +490,13 @@ void Menu::Release() {
 	holds_ = false;
 	recounted_ = turning_ = 0;
 	refused_ = false;
+	view_.clear();
+	question_.Drop();
 	Leave();
 }
 
-void Menu::NewGame() { Forget([](const Owner& owner) { return owner.keep == Keep::Game; }); }
+void Menu::NewGame() {
+	question_.Drop();
+	Forget([](const Owner& owner) { return owner.keep == Keep::Game; });
+}
 }

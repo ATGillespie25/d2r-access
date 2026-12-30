@@ -23,6 +23,7 @@
 #include "progress_service.h"
 #include "native_sort.h"
 #include "native_tooltips.h"
+#include "place_here.h"
 #include "native_value_controls.h"
 #include "native_widgets.h"
 #include "panel_state.h"
@@ -105,6 +106,8 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	g_lastClick = now;
 	if (repeated) return;
 	const auto [shift, control, alt] = with;
+	// What is asked before it is done is asked of the game as it is now, not as last looked at.
+	if (Engaged() && (MenuParts::Asking() || MenuParts::AtOnce(At()))) Refresh(context, now);
 	const auto* entry = Engaged() ? EntryOf(At().widget) : nullptr;
 	if (entry && !MenuCursorService::Landed()) {
 		// Never a click on whatever the pointer happens to be over.
@@ -113,10 +116,20 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		return;
 	}
 	const MenuPart::Press press{context, now, button == MenuMouse::Button::Left ? MenuPart::Button::Left : MenuPart::Button::Right, with};
-	if (entry && MenuParts::Act(At(), press)) {
-		AsyncLog::InfoF(context, "[cursor] %s has the key to itself", entry->name.c_str());
-		RefreshAt(now + AfterClickMs);
-		return;
+	if (entry) {
+		const auto acted = MenuParts::Act(At(), press);
+		if (acted.kind == MenuLayer::Acted::Kind::Say) {
+			AsyncLog::InfoF(context, "[cursor] no click on %s yet: \"%s\"", entry->name.c_str(), acted.say.c_str());
+			ScreenReader::Speak(acted.say, true);
+			// The readers do not name the place again over the answer.
+			PlaceSpeech::Shared().SpokenFor(PlaceSpeech::PlaceOf({0, entry->widget}));
+			return;
+		}
+		if (acted.kind == MenuLayer::Acted::Kind::Done) {
+			AsyncLog::InfoF(context, "[cursor] %s has the key to itself", entry->name.c_str());
+			RefreshAt(now + AfterClickMs);
+			return;
+		}
 	}
 	// A click on a slider sets its value to where the click was, the middle of
 	// it here. The value is said instead; the arrows change it. A click on an
@@ -197,6 +210,7 @@ void ClickWidget(const D2RL::PluginContext* context, uint64_t now, uintptr_t wid
 
 void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 	ForgetPath();
+	if (MenuCursorService::TurnTab(context, now, delta)) return;
 	Refresh(context, now);
 	// A bar of tabs first: the stash, the shop, the quest log, the waypoints, the options.
 	for (const auto& entry : Entries()) {

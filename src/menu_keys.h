@@ -54,6 +54,9 @@ void KeepListKeys(bool keep);
 bool TakeAnswer();
 // Enter pressed and left to the game since this was last asked.
 bool TakeLeftEnter();
+// Which keys but A and Enter went down since this was last asked (MenuAsk::Keys), as the game's window was told: any of
+// them ends a question about a press.
+uint8_t TakeOtherKeys();
 // A box of text is typed in, which has the keys that type. Typing: any thread.
 void SetTyping(bool typing);
 bool Typing();

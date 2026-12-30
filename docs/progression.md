@@ -90,6 +90,9 @@ The keyboard's cursor lands on a branch tab, not on a skill, so none of this ran
 2026-12-27). Now they are said once for each opening, queued behind the tab or skill it opened on, unless the
 branch brought them. Log: `[skill-tree] choices left on opening -> "..."`.
 
+All of this is for a tree that goes by the nearest thing (the controller, or the character sheet open beside it). Where
+the tree [is in lists](menus.md#the-skill-tree) the lists' names and first words say it, and `SkillBranchReader` is quiet.
+
 ## A level gained and a point spent
 
 Both are `progress_service`, with its decisions in `progress_watch.h`.

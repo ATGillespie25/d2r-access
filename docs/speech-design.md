@@ -42,7 +42,8 @@ objects.
 - Inventory, stash, cube, equipment, belt: a list of items with an empty hand, cells with an item in hand
   ([target design](target-design.md)). Row and column on request. Built.
 - Shop: tabular. Item first, then its cell.
-- Skill tree: graph along prerequisites. State first: points spent, available or locked.
+- Skill tree: a list for each tab, row by row ([menus](menus.md#the-skill-tree)); what a skill needs and leads to is in
+  its description. Name first, then level. A point takes two presses. Built.
 - Character sheet, party panel, trade: one list of label and value.
 - Waypoints, quest log, mod settings: sections, an act or group holding rows.
 - Dialogue: a list of choices.
@@ -353,6 +354,13 @@ Chosen 2026-12-30, for the main menu and dialogs. All unratified.
 45. Tab goes round the lists even with wrapping off. A held Left or Right stops at the last list.
 46. The main menu's news and links are no longer read by themselves (`main-menu-news`, now off).
 
+Chosen 2026-12-30, for the skill tree. All unratified.
+
+47. The first press on a skill says "Level 4? Press again" and then what the next level gives; the second spends. A
+    setting makes one press spend.
+48. A skill says what is in its way only with a point to give: with none, every skill is off and none of them is at fault.
+49. Alt+A on a skill, the game's reset, asks too ("Alt click? Press again"): where the reset is off, it may be a plain click.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -480,6 +488,12 @@ for anything but the target, buffs renewing.
   A cell under a held item is "Free, row 2, column 3" or "Over Cap, row 2, column 3". U with an empty hand is "Room for
   3 by 4. Free: 12", or "Full"; with an item and no place, "No room". After Alt+S, "Sorted" and then the same words. An
   item put on by key is "Equipped: Short Sword". A belt cell on the keyboard is "Key 4". All of these unratified.
+- The skill tree opens with the points and the tab, "1 Skill Choice Remaining. Offensive Auras", then the skill:
+  "Might, 1, Q". A tab come to later is named alone. A blocked one, with a point to give: "Holy Freeze, 0, Needs: level
+  18" or "Needs: Might", else "unavailable". The first press: "Level 2? Press again". With no points, a press says "0
+  Skill Choices Remaining". U with points and nowhere to put them: "No skill can take a point". Backslash: "3/10,
+  Offensive Auras, Row 2, column 1, 0 Skill Choices Remaining". A description ends "Needs: Might" and "Leads to:
+  Fanaticism". All of these unratified.
 - What is first read under a tab waits for the tab's name, and does not begin with it again.
 - The quest log opens with its title, the act and the quest: "Quest Log", "Act 1", "Den of Evil. Kill all the monsters in the
   Den." An act that is not reached is "Act 2, unavailable", there and at a waypoint.

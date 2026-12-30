@@ -98,6 +98,9 @@ struct Table {
 	const char* assignedTo; // %s = native controller binding
 	const char* skillNeeds;    // %s = what a skill waits for: the skills it needs a point in, or a level
 	const char* skillLeadsTo;  // %s = the skills that need a point in it
+	const char* skillAsk;      // %d = the level the next press gives the skill
+	const char* skillAltAsk;   // before an Alt click on a skill, the game's reset
+	const char* skillNoneCanTake; // U in the skill tree, with points and no skill to take one
 	std::array<const char*, 19> controllerButtons; // U+E000..U+E012, native 0x872E50
 	// InventorySlotWidget location values, verified against live slots and the stock layout.
 	std::array<const char*, 11> equipmentSlots;
@@ -518,6 +521,8 @@ struct Table {
 	const char* audioDescriptionOff;
 	const char* menuWrapOn; // a step past a menu's end goes round (Ctrl+S menu-wrap)
 	const char* menuWrapOff; // it stays
+	const char* skillSpendAskOn;  // a point is spent by a second press (Ctrl+S skill-spend-ask)
+	const char* skillSpendAskOff; // by the first
 	const char* zeroPointsOn; // the character and skill screens say when nothing is left to spend
 	const char* zeroPointsOff;
 	const char* stashNoticeOn; // an item sent from the backpack into a stash is named with the stash
@@ -697,7 +702,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.roleList, t.categories, t.expanded, t.collapsed, t.selected, t.checked, t.unchecked, t.optionIndex, t.resolution, t.characterLevel,
 		t.unavailable, t.modalConfirmHint, t.modalDismissHint, t.dialogueMenu, t.gameTextEnabled,
 		t.gameTextDisabled, t.inventory, t.stash, t.equipment, t.slotEmpty, t.slotOccupied,
-		t.belt, t.beltRow, t.beltColumnCount, t.beltAutomatic, t.beltKey, t.beltOutOfReach, t.gridCell, t.detailNone, t.assignedTo, t.skillNeeds, t.skillLeadsTo,
+		t.belt, t.beltRow, t.beltColumnCount, t.beltAutomatic, t.beltKey, t.beltOutOfReach, t.gridCell, t.detailNone, t.assignedTo, t.skillNeeds, t.skillLeadsTo, t.skillAsk, t.skillAltAsk, t.skillNoneCanTake,
 		t.movementEnabled, t.movementDisabled, t.movementUnavailable,
 		t.navigationExploration, t.navigationFullAssistance, t.scanStep,
 		t.scanSteps, t.scanAdjacent, t.unexplored, t.routeTo, t.routeLeg, t.routeThen, t.routeDoor, t.routeMore, t.routeUnseen,
@@ -739,7 +744,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.enemyClassSoundsOn, t.enemyClassSoundsOff, t.experiencePercent, t.experienceToLevel, t.experienceReportOn, t.experienceReportOff, t.levelGained, t.levelNewsOn, t.levelNewsOff,
 		t.mercenarySays, t.mercenaryBarkOn, t.mercenaryBarkOff, t.voicedDialogueOn, t.voicedDialogueOff, t.npcAlertOn, t.npcAlertOff,
 		t.dropSoundSpeed, t.loopSpeed, t.enemyVolume, t.ordinaryEnemyVolume, t.eliteEnemyVolume, t.rangedEnemyVolume, t.shamanEnemyVolume, t.bossEnemyVolume, t.itemVolume, t.lowLifeVolume, t.chargeChordVolume,
-		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.menuWrapOn, t.menuWrapOff, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.statusEndsOn, t.statusEndsOff, t.partyLifeOn, t.partyLifeOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,
+		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.menuWrapOn, t.menuWrapOff, t.skillSpendAskOn, t.skillSpendAskOff, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.statusEndsOn, t.statusEndsOff, t.partyLifeOn, t.partyLifeOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,
 		t.settingsSubmenu, t.settingsRestartOn, t.settingsRestartOff, t.mercenaryReportOn, t.mercenaryReportOff, t.partyFirstOn, t.partyFirstOff, t.corpseRepeatOnce, t.corpseRepeatEvery,
 		t.lootFilterOn, t.lootFilterOff, t.lootPotionsOn, t.lootPotionsOff, t.lootGemsOn, t.lootGemsOff, t.tabPage, t.undiscovered, t.waypointHere, t.terrorZone,
 		t.hintDeleteCharacter, t.hintNoCharacters, t.hintPlayCharacter, t.mainMenu, t.padTypingOn, t.padTypingOff,

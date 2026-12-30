@@ -1,7 +1,9 @@
 // Every part of the menu's table over menus it has, with the properties all menus share (menu_properties.h), and what
 // is particular to each. A part that is added to the table without a menu here fails. Links the plugin's own objects.
+#include "generated/skill_tree.h"
 #include "menu_parts.h"
 #include "menu_properties.h"
+#include "skill_tree_lists.h"
 
 #include <algorithm>
 #include <functional>
@@ -114,6 +116,186 @@ const std::map<std::string_view, std::vector<Still>> Menus{
 		Stashed(Some), Stashed({}), Stashed(Some, {}, Held2x3), Stashed({}, {0, 3, 1}), Stashed({}, {0, 0, 0}), Stashed({}, {0, 3, 1}, Held1x1)}},
 };
 
+// The skill tree of one class, drawn as the game does: the tabs left to right with page 3 first, and only the open
+// tab's buttons among the controls. A click on a tab opens it.
+constexpr std::string_view Skills = "SkillsTreePanel";
+struct Tree {
+	int playerClass = 0, page = 3;
+	int points = 1, characterLevel = 99;
+	std::map<int, int> levels;   // by skill id
+	std::vector<int> off;        // the skills the game has off
+	std::vector<std::string> open{std::string(Skills)};
+	Hand hand{};
+
+	int Level(int skill) const { const auto at = levels.find(skill); return at == levels.end() ? 0 : at->second; }
+	bool Off(int skill) const { return points == 0 || std::ranges::find(off, skill) != off.end(); }
+	static std::string Remaining(int count) { return std::to_string(count) + " Skill Choices Remaining"; }
+	std::vector<Control> View() const {
+		std::vector<Control> view;
+		for (int tab = 1; tab <= Generated::SkillTreePages; ++tab) {
+			Control button = Make(Skills, "Tab" + std::to_string(tab - 1), {(Generated::SkillTreePages - tab) * 100, 0, 90, 40});
+			button.kind = UiText::Kind::TabButton;
+			button.text = "Page " + std::to_string(tab);
+			button.chosen = tab == page;
+			button.points = points;
+			button.remaining = Remaining(points);
+			for (const auto& one : Generated::SkillTree)
+				if (one.playerClass == playerClass && one.page == tab)
+					button.skills.push_back({one.skill, one.row - 1, one.column - 1, Level(one.skill), Off(one.skill)});
+			view.push_back(std::move(button));
+		}
+		for (const char* name : {"Cancel", "Tooltip"}) view.push_back(Make(Skills, name, {900, 900, 10, 10}));
+		for (const auto& one : Generated::SkillTree) {
+			if (one.playerClass != playerClass || one.page != page) continue;
+			Control skill = Make(Skills, "skill" + std::to_string(one.skill), {one.column * 100, 100 + one.row * 100, 90, 90});
+			skill.skill = one.skill;
+			skill.text = "Skill " + std::to_string(one.skill);
+			skill.tab = "Tab" + std::to_string(page - 1);
+			skill.level = Level(one.skill);
+			skill.disabled = Off(one.skill);
+			skill.points = points;
+			skill.characterLevel = characterLevel;
+			view.push_back(std::move(skill));
+		}
+		std::ranges::reverse(view);
+		return view;
+	}
+	void Click(Spot tab) {
+		const auto name = View()[static_cast<size_t>(tab.control)].name;
+		Check(name.starts_with("Tab"), "only a tab is clicked to get to a list");
+		page = name.back() - '0' + 1;
+	}
+};
+std::vector<const Generated::TreeSkill*> PageOf(int playerClass, int page) {
+	std::vector<const Generated::TreeSkill*> skills;
+	for (const auto& one : Generated::SkillTree)
+		if (one.playerClass == playerClass && one.page == page) skills.push_back(&one);
+	return skills;
+}
+
+void SkillTrees() {
+	using Kind = MenuLayer::Acted::Kind;
+	const auto parts = MenuParts::Table();
+	for (int playerClass = 0; playerClass < Generated::SkillTreeClasses; ++playerClass)
+		for (int page = 1; page <= Generated::SkillTreePages; ++page)
+			for (const int points : {0, 2}) {
+				Tree tree{.playerClass = playerClass, .page = page, .points = points};
+				const auto player = MenuProperties::All(parts, tree);
+				Check(player.menu.Lost().empty() && player.menu.Lists().size() == 3, "three tabs, three lists");
+				Check(player.menu.Lists()[0]->name == "Page 3" && player.menu.Lists()[2]->name == "Page 1", "as the game draws them, left to right");
+				for (const auto* list : player.menu.Lists())
+					Check(list->stops.size() == PageOf(playerClass, list->name.back() - '0').size(), "every skill of the tab");
+			}
+
+	const auto first = PageOf(0, 3);
+	const int a = first[0]->skill, b = first[1]->skill;
+	{
+		Tree tree{.points = 0};
+		Player<Tree> player(parts, tree);
+		Check(player.heading == "Page 3", "with no points the tab is named: " + player.heading);
+		Check(player.menu.Line(player.at) == "Skill " + std::to_string(a) + ", 0", "name and level: " + player.menu.Line(player.at));
+		Check(player.menu.Where(player.at) == "1/" + std::to_string(first.size()) + ", Page 3, Row " + std::to_string(first[0]->row) + ", column "
+			+ std::to_string(first[0]->column) + ", 0 Skill Choices Remaining", "where it is: " + player.menu.Where(player.at));
+		const auto acted = player.menu.Act(player.at, {.now = 5000});
+		Check(acted.kind == Kind::Say && acted.say == "0 Skill Choices Remaining" && !player.menu.Asking(), "no points, said and no click");
+		const auto next = player.menu.Next(player.at, false);
+		Check(next.kind == MenuLayer::Usable::Kind::Say && next.say == "0 Skill Choices Remaining", "U with none");
+	}
+	{
+		// Points, and only a skill under another tab can take one: the tree opens on it, its tab opening for it.
+		const auto other = PageOf(0, 1);
+		const int wanted = other[2]->skill;
+		Tree tree{.points = 1};
+		for (const auto& one : Generated::SkillTree)
+			if (one.playerClass == 0 && one.skill != wanted) tree.off.push_back(one.skill);
+		Player<Tree> player(parts, tree);
+		Check(player.world.page == 1 && player.menu.Line(player.at) == "Skill " + std::to_string(wanted) + ", 0",
+			"opened on the skill that can take it: " + player.menu.Line(player.at));
+		Check(player.heading == "1 Skill Choices Remaining. Page 1", "the points are said first: " + player.heading);
+		Check(player.menu.Next(player.at, false).kind == MenuLayer::Usable::Kind::Stays, "U has nowhere else to go");
+		player.world.off.push_back(wanted);
+		player.Look();
+		Check(player.menu.Next(player.at, false).say == "No skill can take a point", "and says when none can");
+	}
+	{
+		// U goes through the tabs, one skill that can take a point after another.
+		const int far = PageOf(0, 2)[0]->skill;
+		Tree tree{.points = 3};
+		for (const auto& one : Generated::SkillTree)
+			if (one.playerClass == 0 && one.skill != a && one.skill != b && one.skill != far) tree.off.push_back(one.skill);
+		Player<Tree> player(parts, tree);
+		std::vector<std::string> visited{player.menu.Line(player.at)};
+		for (int i = 0; i < 3; ++i) {
+			const auto next = player.menu.Next(player.at, false);
+			Check(next.kind == MenuLayer::Usable::Kind::Moved || next.kind == MenuLayer::Usable::Kind::Turn, "U moves");
+			if (next.kind == MenuLayer::Usable::Kind::Turn) { player.world.Click(next.to); player.Look(); }
+			else { player.at = next.to; (void)player.menu.Stand(player.at); }
+			visited.push_back(player.menu.Line(player.at));
+		}
+		Check(visited[0] == visited[3] && visited[0] != visited[1] && visited[1] != visited[2], "three skills and round");
+	}
+	{
+		// The two presses.
+		Tree tree{.points = 2, .characterLevel = 1};
+		tree.levels[a] = 3;
+		Player<Tree> player(parts, tree);
+		Check(player.menu.Line(player.at) == "Skill " + std::to_string(a) + ", 3", "the highest, of those that can take a point");
+		Check(player.menu.AtOnce(player.at), "Enter is the cursor's at once");
+		uint64_t now = 5000;
+		auto acted = player.menu.Act(player.at, {.now = now});
+		Check(acted.kind == Kind::Say && acted.say == "Level 4? Press again", "the first asks: " + acted.say);
+		player.menu.KeysUp();
+		for (const MenuPart::Press other : {MenuPart::Press{.button = MenuPart::Button::Right}, MenuPart::Press{.with = {.shift = true}},
+				MenuPart::Press{.with = {.control = true}}}) {
+			acted = player.menu.Act(player.at, other);
+			Check(acted.kind == Kind::Say && acted.say == "unavailable", "Shift, Ctrl and right clicks are not sent");
+		}
+		(void)player.menu.Act(player.at, {.now = now});
+		player.menu.KeysUp();
+		player.world.points = 1;
+		player.Look();
+		acted = player.menu.Act(player.at, {.now = now += 1000});
+		Check(acted.kind == Kind::Say, "points that changed are asked about again");
+		player.menu.KeysUp();
+		Check(player.menu.Act(player.at, {.now = now += 1000}).kind == Kind::Click, "the second spends");
+		SkillTreeLists::SetAsk(false);
+		Check(player.menu.Act(player.at, {.now = now += 1000}).kind == Kind::Click, "switched off, the first press spends");
+		player.world.off = {a};
+		player.Look();
+		acted = player.menu.Act(player.at, {.now = now += 1000});
+		Check(acted.kind == Kind::Say && acted.say == "unavailable", "but a skill the game has off is never clicked");
+		SkillTreeLists::SetAsk(true);
+	}
+	{
+		// What is in the way, told only when the game has the skill off and there is a point to give it.
+		const Generated::TreeSkill* needing = nullptr;
+		for (const auto* one : first)
+			if (one->required[0] != Generated::NoRequiredSkill && one->level > 1) { needing = one; break; }
+		Check(needing != nullptr, "a skill that needs another");
+		const auto lineOf = [&](Tree tree) {
+			Player<Tree> player(parts, std::move(tree));
+			for (size_t i = 0; i < first.size() && first[i] != needing; ++i) (void)player.Press(Key::Down);
+			return player.menu.Line(player.at);
+		};
+		const std::string name = "Skill " + std::to_string(needing->skill) + ", 0";
+		Tree young{.points = 1, .characterLevel = 1, .off = {needing->skill}};
+		Check(lineOf(young) == name + ", Needs: level " + std::to_string(needing->level), "the level: " + lineOf(young));
+		young.characterLevel = 99;
+		const std::string missing = lineOf(young);
+		Check(missing.starts_with(name + ", Needs: Skill " + std::to_string(needing->required[0])), "else the skills: " + missing);
+		young.points = 0;
+		Check(lineOf(young) == name, "with no points nothing is in the way of one skill more than another");
+	}
+	{
+		using SkillTreeLists::Gain;
+		const std::vector<std::string> lines{"Fire Bolt", "Current Skill Level: 1", "Fire Damage: 3-6", "Next Level", "Fire Damage: 4-8",
+			"Mana Cost: 2.5", "Fire Bolt Receives Bonuses From:", "Fire Ball: +16%"};
+		Check(Gain(lines, "Next Level", "First Level", "%s Receives Bonuses From:") == "Next Level. Fire Damage: 4-8. Mana Cost: 2.5",
+			"what the next point gives: " + Gain(lines, "Next Level", "First Level", "%s Receives Bonuses From:"));
+		Check(Gain(lines, "Niveau suivant", "", "%s Receives Bonuses From:").empty(), "without its heading nothing is made up");
+	}
+}
+
 Player<Still> Open(Still menu, Spot games = {}) { return {MenuParts::Table(), std::move(menu), games}; }
 Names NamesOf(const Player<Still>& player, size_t list) {
 	Names names;
@@ -135,6 +317,7 @@ bool Holds(Still menu) {
 
 int main() {
 	for (const auto& part : MenuParts::Table()) {
+		if (std::string_view(part.name) == "skill tree") continue; // its menus open tabs (SkillTrees)
 		const auto menus = Menus.find(part.name);
 		Check(menus != Menus.end(), std::string("every part has a menu here: ") + part.name);
 		for (const auto& menu : menus->second) {
@@ -142,6 +325,7 @@ int main() {
 			Check(player.menu.Lost().empty(), "and lists all that is on it");
 		}
 	}
+	SkillTrees();
 	{
 		const auto menu = Open(MainMenu(3, true, 1));
 		Check(NamesOf(menu, 0) == Names{"ListItem0", "ListItem1", "ListItem2"}, "the characters, in the game's order");
@@ -199,9 +383,9 @@ int main() {
 		(void)player.Press(Key::NextList);
 		Check(player.heading == "Belt" && player.at.cell == GridJump::Cell{0, 1}, "then the belt, on key 1, drawn at the bottom");
 
-		const auto empty = Open(Bagged({}));
+		auto empty = Open(Bagged({}));
 		Check(empty.menu.Line(empty.at) == "Empty" && empty.menu.Next(empty.at, false).say == "Room for 10 by 4. Free: 40", "an empty bag");
-		const auto full = Open(Bagged(Full()));
+		auto full = Open(Bagged(Full()));
 		Check(full.menu.Next(full.at, false).say == "Full", "a full one");
 
 		auto holding = Open(Bagged(Some, true, Held2x3));
@@ -210,7 +394,7 @@ int main() {
 		Check(holding.menu.Line(holding.at) == "Over Cap, row 1, column 2", "and says what it lies over: " + holding.menu.Line(holding.at));
 		const auto next = holding.menu.Next(holding.at, false);
 		Check(next.kind == MenuLayer::Usable::Kind::Moved && next.to.cell == GridJump::Cell{2, 0}, "U goes to the next place that is free");
-		const auto crowded = Open(Bagged(Full(), true, Held1x1));
+		auto crowded = Open(Bagged(Full(), true, Held1x1));
 		Check(crowded.menu.Next(crowded.at, false).kind == MenuLayer::Usable::Kind::NoRoom, "or says there is none");
 
 		Check(Open(Stashed(Some)).heading == "Stash, Personal. Inventory, items: 4", "with the stash open its tab is said first");
@@ -296,7 +480,7 @@ int main() {
 		auto creation = MainMenu();
 		creation.view.push_back(Make("CharacterCreatePanel", "InputText", {0, 0, 10, 10}));
 		Check(!Holds(creation), "one panel with no part, and the whole menu is not the layer's");
-		for (const auto* panel : {"D2RLoaderMultiplayerPanel", "SettingsPanel", "DropGoldModal", "SkillsTreePanel"})
+		for (const auto* panel : {"D2RLoaderMultiplayerPanel", "SettingsPanel", "DropGoldModal", "CharacterStatsPanel"})
 			Check(!Holds({.view = {Make(panel, "x", {})}, .open = {panel}}), std::string("no part has this yet: ") + panel);
 		Check(!Holds({}), "nor nothing");
 		auto tabs = Dialog("ConfirmationModal");

@@ -36,7 +36,7 @@ panel that is open in play must never be in that list**, or nothing is in play.
 
 ## Menus in a set order
 
-The main menu, every `...Modal` dialog, in a game too, and the inventory, stash, cube, equipment and belt go in an order
+The main menu, every `...Modal` dialog, in a game too, the skill tree, and the inventory, stash, cube, equipment and belt go in an order
 we set and not by where things are drawn (the reasons: [target design](target-design.md)). The Drop Gold dialog is left
 out, and so is every other menu: they go by [the nearest thing that way](#the-nearest-thing-that-way) until they get theirs. How it is built, and how a screen is
 added, is in [menus](menus.md).
@@ -50,7 +50,7 @@ A menu is one or more lists, and every control is in one list, once.
 | Right, Left | as Tab and Shift+Tab; on a screen with sliders or options that step, they only change values |
 | with one list | Tab and Right as Down, Shift+Tab and Left as Up, so a YES and NO answer to either pair |
 | Home, End | the first, the last of the list |
-| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, the room left |
+| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, the room left; in the skill tree, the next skill that can take a point |
 | Ctrl+Tab, Ctrl+Shift+Tab | the next, the previous panel of the character, in any menu |
 | backslash | what you are on and where it is in its list: "trialpal, Level 3 Paladin, 1/3" |
 
@@ -69,6 +69,9 @@ A menu is one or more lists, and every control is in one list, once.
 - **Coming back** from a dialog lands on what was left. What is remembered ends when play begins.
 - While such a menu has the cursor, the arrows, Home, End and Tab are kept from the game (`MenuKeys::KeepOrderKeys`).
   Before a game the loader reports no key, so Tab is read from the keyboard.
+
+- **The skill tree** is a list for each tab, and spending a point takes two presses ([menus](menus.md#the-skill-tree)).
+  With the character screen open beside it the menu goes by the nearest thing; the two presses stay.
 
 - **The bag, stash, cube, equipment and belt** are lists of items, and with an item in hand grids of cells
   ([menus](menus.md#the-bag-the-stash-what-is-worn-and-the-belt)). The shop, trade and mercenary's screens show the bag too,
@@ -110,8 +113,8 @@ alone; before a game, where only the focus reader runs, that reader says the con
   with other controls is dropped (`IdleScrollBars`).
 - **The pointer never leaves the window.** A click is refused, and said to be unavailable, when the pointer did not go
   to where the cursor is.
-- **Tabs** (Page Up, Page Down) say the tab, then the first row of the new page. A skill tree's branch tab says whether
-  it is the one shown. Acts not reached are in [waypoints](waypoints.md#acts-not-reached-2026-12-29).
+- **Tabs** (Page Up, Page Down) say the tab, then the first row of the new page. Where the skill tree goes by the nearest thing, a
+  branch tab says whether it is the one shown. Acts not reached are in [waypoints](waypoints.md#acts-not-reached-2026-12-29).
 - **Closing the menu** parks the pointer, see [below](#the-pointer-at-rest).
 - D2RLoader's notification button opens `D2RLoaderNotificationCenterPanel`; D2RCore 1.4.1-beta handles
   `D2RLoaderNotificationCenterMessage:Toggle` (RVA `0x3C4A80`, layout bindings at `0x3C5710`).

@@ -5,6 +5,7 @@
 #include "menu_properties.h"
 
 #include <algorithm>
+#include <functional>
 #include <map>
 #include <optional>
 #include <random>
@@ -115,7 +116,8 @@ namespace Tree {
 using namespace Generated;
 constexpr std::string_view Panel = "SkillsTreePanel";
 int spent = 0;         // the skill that last took a point
-int asked = 0, bought = 0; // the two presses
+uint64_t state = 0;    // what a question ends on
+std::string told;      // the rest of a question, once the game has drawn it
 
 bool Owns(std::string_view panel) { return panel == Panel; }
 const TreeSkill* Find(int skill) {
@@ -149,15 +151,12 @@ MenuPart::Layout Read(Controls controls, const Hand&) {
 	return layout;
 }
 std::string Line(const MenuPart::At& at) { return "skill " + std::to_string(at.controls[static_cast<size_t>(at.stop.control)].skill); }
-bool Press(const MenuPart::At& at, const MenuPart::Press& press) {
-	const int skill = at.controls[static_cast<size_t>(at.stop.control)].skill;
-	if (press.button != MenuPart::Button::Left || press.with.Any()) return true; // never sent
-	if (std::exchange(asked, skill) != skill) return true;                       // said what a point would buy
-	bought = skill;
-	asked = 0;
-	return true;
+MenuPart::Check Ask(const MenuPart::At&, const MenuPart::Press& press) {
+	if (press.button != MenuPart::Button::Left || press.with.Any()) return {MenuPart::Check::Kind::Refuse, "never sent"};
+	return {MenuPart::Check::Kind::Ask, "Press again", state, true};
 }
-constexpr MenuPart::Part Part{.name = "tree", .owns = Owns, .read = Read, .line = Line, .press = Press};
+std::string More(const MenuPart::At&, uint64_t) { return told; }
+constexpr MenuPart::Part Part{.name = "tree", .owns = Owns, .read = Read, .line = Line, .check = Ask, .more = More};
 
 struct World {
 	int playerClass = 0, page = 1;
@@ -394,13 +393,105 @@ void Trees() {
 		Check(menu.Entrance({}).outcome == Outcome::Moved, "and is entered on what is open if that does not come");
 		Tree::spent = 0;
 	}
+}
+
+// The second press, which every way out of the first has to take back.
+void Questions() {
+	using Kind = MenuLayer::Acted::Kind;
+	uint64_t now = 1000;
+	const auto press = [&] { return MenuPart::Press{.now = now}; };
+	const auto ask = [&](Player<Tree::World>& player) {
+		now += 1000;
+		const auto acted = player.menu.Act(player.at, press());
+		Check(acted.kind == Kind::Say && acted.say == "Press again" && player.menu.Asking(), "the first press asks and does nothing");
+	};
+	const auto answer = [&](Player<Tree::World>& player) {
+		player.menu.KeysUp();
+		now += 1000;
+		return player.menu.Act(player.at, press()).kind;
+	};
+	Player player(Parts, Tree::World{});
+	ask(player);
+	Check(answer(player) == Kind::Click && !player.menu.Asking(), "the second goes through");
+	ask(player);
+	now += 1000;
+	Check(player.menu.Act(player.at, press()).kind == Kind::Done, "a key not yet let go of is not a second press");
+	player.menu.KeysUp();
+	now -= 1000 - MenuAsk::BounceMs + 1;
+	Check(player.menu.Act(player.at, press()).kind == Kind::Done, "nor one that comes at once");
+	Check(answer(player) == Kind::Click, "after which the question still stands");
 	{
-		// What a key does there is the part's.
-		Player player(Parts, Tree::World{});
-		const MenuPart::Press press;
-		Check(player.menu.Act(player.at, press) && !Tree::bought && player.menu.Act(player.at, press) && Tree::bought == 6, "two presses buy a point");
-		Check(!Player(Parts, Bag::World{}).menu.Act({}, press), "and with no part to answer, a click is a click");
+		// Every way out of it: the next press asks again.
+		const std::pair<const char*, std::function<void(Player<Tree::World>&)>> ways[] = {
+			{"the cursor moved and came back", [](auto& p) { (void)p.Press(Key::Down); (void)p.Press(Key::Up); }},
+			{"a key with nowhere to go", [](auto& p) { (void)p.menu.Press(p.at, Key::Up, true, false); }},
+			{"another tab and back", [](auto& p) { (void)p.Press(Key::NextList); (void)p.Press(Key::PreviousList); }},
+			{"Page Down and Up", [](auto& p) {
+				for (const int delta : {1, -1})
+					if (const auto turn = p.menu.TurnTab(p.at, delta); turn && turn->outcome == Outcome::Turn) { p.world.Click(turn->to); p.Look(); }
+			}},
+			{"U", [](auto& p) { (void)p.menu.Next(p.at, false); }},
+			{"Ctrl", [](auto& p) { p.menu.Pressed(MenuAsk::Control); }},
+			{"Shift", [](auto& p) { p.menu.Pressed(MenuAsk::Shift); }},
+			{"any other key", [](auto& p) { p.menu.Pressed(MenuAsk::Other); }},
+			{"a command of the menu", [](auto& p) { p.menu.Unask(); }},
+			{"a panel opening over it", [](auto& p) { p.world.open.push_back("ConfirmationModal"); p.Look(); p.world.open.pop_back(); p.Look(); }},
+			{"the menu shut and opened", [](auto& p) { p.menu.Release(); p.at = {}; p.Look(); }},
+			{"a new game", [](auto& p) { p.menu.NewGame(); }},
+			{"what was asked about changing", [](auto&) { ++Tree::state; }},
+		};
+		for (const auto& [name, way] : ways) {
+			Player other(Parts, Tree::World{});
+			ask(other);
+			way(other);
+			other.menu.KeysUp();
+			ask(other);
+			Check(true, name);
+			Check(answer(other) == Kind::Click, std::string("and can be asked again after ") + name);
+		}
 	}
+	{
+		// What is never sent says so, and ends a question too.
+		ask(player);
+		now += 1000;
+		for (const MenuPart::Press other : {MenuPart::Press{.button = MenuPart::Button::Right}, MenuPart::Press{.with = {.shift = true}}}) {
+			const auto acted = player.menu.Act(player.at, other);
+			Check(acted.kind == Kind::Say && acted.say == "never sent" && !player.menu.Asking(), "a press that is refused");
+		}
+		ask(player);
+	}
+	{
+		// The rest of the question, once, when it can be told.
+		Player other(Parts, Tree::World{});
+		Tree::told.clear();
+		ask(other);
+		Check(other.menu.Follow(other.at, now).empty(), "nothing to add yet");
+		Tree::told = "8 more damage";
+		Check(other.menu.Follow(other.at, now) == "8 more damage" && other.menu.Follow(other.at, now).empty(), "then once");
+		ask(other = Player(Parts, Tree::World{}));
+		(void)other.Press(Key::Down);
+		Check(other.menu.Follow(other.at, now).empty(), "and not after the cursor has left");
+		Tree::told.clear();
+	}
+	{
+		// With a panel no part has, the menu goes by where things are drawn, and a press there is still asked first.
+		Tree::World world;
+		world.open.push_back("CharacterStatsPanel");
+		auto view = world.View();
+		const auto skill = std::ranges::find_if(view, [](const Control& control) { return control.skill >= 0; });
+		const Spot at{static_cast<int>(skill - view.begin())};
+		view.push_back({.panel = "CharacterStatsPanel", .name = "strength"});
+		MenuLayer::Menu menu;
+		menu.Read(Parts, view, world.open);
+		now += 1000;
+		Check(!menu.Holds() && menu.Act(at, press()).kind == Kind::Say, "asked without the parts having the menu");
+		menu.KeysUp();
+		now += 1000;
+		menu.Read(Parts, view, world.open);
+		Check(menu.Act(at, press()).kind == Kind::Click, "and answered after the menu is read again");
+		Check(menu.Act({static_cast<int>(view.size()) - 1}, press()).kind == Kind::Click, "the other panel's controls are clicked as ever");
+	}
+	Check(Player(Parts, Bag::World{}).menu.Act({}, press()).kind == Kind::Click, "with no part to answer, a click is a click");
 }
 
 // Both open at once: Tab goes on from one part's lists to the next one's.
@@ -421,6 +512,7 @@ struct Both {
 
 int main() {
 	Bags();
+	Questions();
 	Held();
 	Trees();
 	const auto both = MenuProperties::All(Parts, Both{});

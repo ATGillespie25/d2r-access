@@ -54,6 +54,29 @@ Unit tested only.
 12. A shop, the cube alone, trade and the mercenary's screen are as before. The classic game's panels too.
 13. As a guest in another's game: Alt+S, Shift+A and Ctrl+A answer as when hosting.
 
+## The skill tree in lists, 2026-12-30
+
+Unit tested only. Spending can't be undone, so use a character you can spare.
+
+1. T with no points: the tab's name and one skill, "Name, level, key". Nothing about "selected" or "not selected". Log:
+   `[cursor] the menu goes in a set order`; a line `in no part's list` names a control to look at.
+2. Left, Right and Page Up and Down: every tab in the order it is drawn, its skills all there. Do the tabs that are not
+   open list their skills (their buttons must exist in the game's memory)? Is each tab's level right after switching?
+3. A skill not learned says 0. One raised by gear: which number is said?
+4. With a point, T: the points, the tab, and a skill that can take one. Without moving, Enter: "Level N? Press again" and
+   then the next level's lines. Is the question ever cancelled by itself (a tooltip that counts as a panel, a rebuild)?
+5. Enter again: one point spent, "Name, level N. ... Skill Choices Remaining". The same with A.
+6. Ask, then each of: an arrow, J, backslash, Ctrl (NVDA's hush), Escape and T again. The next Enter asks again. Hold
+   Enter or A down: nothing is spent.
+7. A skill the character is too low for, and one whose required skill is missing: "Needs: ...". Is there a skill the game
+   has off for another reason? Does the game's off flag agree with what it lets you buy, on several skills?
+8. Shift+A, Ctrl+A, D: "unavailable", nothing happens. Alt+A: asks first.
+9. U and Shift+U go through the tabs; with no points, "0 Skill Choices Remaining".
+10. With the character screen open too (C, then T): a press on a skill still asks twice.
+11. J on a skill: "Needs:" and "Leads to:" at the end. With autodetail on: is the description read once?
+12. Switch "A second press spends a skill point" off and on in Ctrl+S.
+13. With the controller, A on a skill is the game's and spends at once.
+
 ## The small fixes of 2026-12-29
 
 Unit tested only. The first is best held for 200 ms, and then tapped: a tap that falls wholly into a stall of the loading may still be lost.
@@ -484,8 +507,8 @@ Upstream recorded these as built and not tried in the game, or not measured. How
 5. Ctrl+A with Shift as well, where an item has two places to go: does the game take it? The log: `[menu-keys] left
    click came by watching the key`.
 6. Tab and Shift+Tab go through the stash, a shop and a worn item.
-7. With `menu-arrow-guard` on, a bounced arrow does nothing. An item says its cell and size. A skill tree's branch tab
-   says "selected" or not.
+7. With `menu-arrow-guard` on, a bounced arrow does nothing. An item says its cell and size. With the character screen open beside the skill
+   tree, a branch tab says "selected" or not.
 
 ## Walking, carried over from upstream's notes
 

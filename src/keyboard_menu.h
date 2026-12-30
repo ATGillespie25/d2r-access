@@ -22,7 +22,8 @@
 //                            drops (the game's own hints say which).
 //   Ctrl + arrows            read line by line: up and down a line, left and
 //                            right the first and the last (InputDirection::PostLineStep).
-//   PageUp, PageDown         the tab before and after, in a menu that has tabs.
+//   PageUp, PageDown         the tab before and after, in a menu that has tabs; where the tab is a list of its
+//                            own (the skill tree), the list before and after.
 //   Alt+PageUp/PageDown      the shared stash's page before and after; Ctrl+Shift ten pages.
 //   Home, End                the first and last of the list in a set order, and of the settings list over a
 //                            menu; elsewhere the menu before and after.
