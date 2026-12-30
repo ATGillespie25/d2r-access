@@ -244,7 +244,8 @@ it remains silent. The user confirmed the new behavior on 2026-09-15:
 
 Since 2026-11-17 a described item's cell and size come back after its description, in the same
 announcement (Ctrl+S `item-cells`, on): the early coordinate-only announcement stays gone
-([keyboard play](keyboard-play.md)).
+([keyboard play](keyboard-play.md)). Not where the menu is in lists, the bag and stash among them: there backslash says
+the cell ([menus](menus.md)).
 
 ## Stash gold (2026-09-25)
 

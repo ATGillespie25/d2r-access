@@ -1,0 +1,114 @@
+# Menus
+
+There is one menu in the mod: one cursor, one set of arrow rules, one memory, one way to land and speak. A screen adds a
+**part** to it, which says what lists the screen holds. This page is how that works and how to add a screen. What the
+player presses and hears is in [keyboard play](keyboard-play.md#menus-in-a-set-order).
+
+The main menu, the difficulty dialog, the `...Modal` dialogs, and the inventory, stash, cube, equipment and belt have
+parts. Every other menu still goes by
+[the nearest thing drawn](keyboard-play.md#the-nearest-thing-that-way) (`menu_nearest.*`), which goes when the last screen
+has its part.
+
+## The way of a key
+
+`MenuModel` reads the open menu into controls. Each part is given the controls of its own panels and answers with lists of
+stops. The lists of all parts stand in one row, in the order of the table in `menu_parts.cpp`: a key moves in that row
+whatever part a list is from. Then the cursor lands: the pointer goes there, the game's focus readers follow it, and the
+place is said.
+
+The table says which file has what. Only the last three know the game.
+
+| file | what |
+|---|---|
+| `menu_part.h` | what a part is, and helpers parts share |
+| `menu_order.*` | the arrow rules and the memory of each list |
+| `menu_cells.*` | the walk over a grid with an item in hand |
+| `menu_layer.*` | the row of lists, the cursor over it, and where it is after a change |
+| `menu_parts.*` | the table of parts, and the layer over the open menu |
+| `menu_cursor_service.*` | the cursor itself, landing and speaking |
+| `menu_landing.*`, `menu_scroll.*` | the pointer and choosing clicks; rows out of view |
+
+**The layer has a menu only when every open panel that has a control has a part.** One panel without one, and the whole
+menu goes by the nearest thing. A part can also decline, by returning no lists and leaving nothing out: the main menu does
+while only its frame has arrived.
+
+## Adding a screen
+
+Write a file with one `MenuPart::Part` and put it in `Parts` in `menu_parts.cpp`, where its lists belong from left to
+right. `front_part.cpp` is an example. A part has no state, moves nothing, and reads no key.
+
+- `owns(panel)`: which panels are the part's. The first part in the table that says yes has it. Count every panel that puts
+  controls in the menu: the bag needs `HUDPanel` too, for the belt.
+- `read(controls, hand)`: the lists. It gets the controls of its panels only (`menu_view.h`) and the item in hand, and a
+  stop names a control by its index. Return them in the order Down should walk.
+- `line(at)`, optional: the words of a stop, when they are known at once. Without it the focus readers name the stop, and
+  the cursor does after 450 ms if none did.
+- `where(at)`, optional: what backslash adds after "2/11" and the list's name.
+- `cell(controls, list, cell, hand)`, optional: the words of a grid's cell while an item is in hand.
+- `room(controls, list)`, optional: what U says of a list with an empty hand.
+- `press(at, press)`, optional: what A, D or Enter does there when it is not a plain click. True when it was dealt with. It
+  is the one function that may act and speak, for the outcome.
+
+Rules for `read`:
+
+- **Ids.** A stop's id is the same whenever the same thing is there: a unit id for an item, a skill id, else `Ids`, which
+  goes by panel and name. The cursor stays on its id when the game rebuilds the menu. No two in the menu are alike.
+- **A list whose content belongs to a tab or a page has the tab in its id.** Each tab then has its own memory with no work.
+- **Every control goes in a list, or in `leftOut` on purpose.** One in neither gets a last list of the layer's own, and a
+  line in the log: `[cursor] in no part's list`.
+- **A list behind a tab** has `shown = false` and `tab`, the control that opens it. Its stops may be known or not. Tab onto
+  it clicks that, and the cursor lands when the list is there. If it does not come in a second: "unavailable".
+- **A grid** is `grid`: with an item in hand the arrows walk its cells, the item's whole size kept inside, in place of the
+  list's stops. Put one stop in an empty grid, or Tab passes it over.
+- `opening` is said instead of the list's name when it is the first the cursor is in. Lists with one `section` are one
+  heading, so that no name is said between them.
+- `opens` and `enter` say where a list and the screen are entered with nothing remembered; `chosen` is the row the game has
+  chosen, and `gamesFocus` enters a list where the game's focus is.
+- `keep` is how long places are remembered: while a panel of the part is open, for the visit to the menus, or for the game.
+
+A stop with a slider or an option that steps gives the whole menu's Left and Right to values; Tab then changes lists. That
+is read from the control, and a part says nothing about it.
+
+## What the layer does by itself
+
+- After a change: the same id in the same list; else the stop now at its index; else, when its list is gone or its tab
+  shut, the list shown beside it. An item sent to the stash does not take the cursor along.
+- A dialog's lists and those of the menu under it are remembered apart.
+- The mod's own settings list, opened over a menu, has the arrows instead of the menu (`SettingsMenu::Arrow`). It steps by the
+  same rule, `MenuOrder::Next`.
+- The name of a list is said as the cursor comes into it, and never with only one list.
+- Over a question, backslash says the question first, then the button and its place.
+- **Home and End are the first and last of the list**, and of the mod's settings list over a menu. In the menus that have
+  no part yet they still move between the main panels of the game.
+- **Ctrl+Tab and Ctrl+Shift+Tab** move between the main panels in every menu. In play Ctrl+Tab is the nearest monster
+  ([target design](target-design.md)). The two can't both happen: a key is the menu's only while the game is out of play.
+- **U** asks the part: with an item in hand, the next free cell of the grid (`MenuCells::NextFree`); with an empty hand,
+  `room`. A part with neither answers "unavailable".
+- A part's own words (`line`, `cell`) stand for the place: the focus readers don't name it over them.
+
+## The bag, the stash, what is worn and the belt
+
+`item_lists.*` is the part, without the game; `item_part.*` asks it the weapon set and the cube's name. The lists, left to
+right: the stash, the cube, the inventory (where the screen is entered), equipment, the belt.
+
+- With an empty hand a grid is a list of its items, one stop each whatever their size, in reading order. An empty grid
+  has one stop, "Empty". The gold is the last stop of the inventory and of the stash.
+- With an item in hand the two grids are walked by cell, and each says what the item would lie over.
+- A stash tab has the tab and page in its list's id, so each remembers its own place.
+- The gem, rune and material tabs list what there is some of, and every slot while an item is in hand.
+- What is worn goes from the head down, not as it is drawn. The belt starts at key 1, which is drawn at the bottom.
+- The heading of the grid under the cursor replaces the readers' panel name, and row and column are said only on request.
+
+## Tests
+
+`tests/menu_parts_tests.cpp` holds an example menu for each part in the table, and **fails for a part that has none**. Add
+yours to `Menus`. Every one is walked by `tests/menu_properties.h`: Down visits each stop once and comes round, every key is
+undone by its opposite, nothing is lost, ids differ. Test only what is particular to the screen beside that.
+`tests/menu_layer_tests.cpp` has a bag with stash and a skill tree as parts of about forty lines each. They are not the real
+ones, but a good start for them.
+
+## Not there yet
+
+- `press` and lists behind tabs are used by no part that ships, and so have never run in the game.
+- The bag's part is unit tested only ([live checks](live-checks.md)).
+- A part that must speak or act without a key, or whose list continues past the rows the game keeps, has no way to say so.

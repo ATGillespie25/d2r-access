@@ -364,6 +364,19 @@ add_library(d2r-access SHARED
 	src/binding_store.cpp
 	src/keyboard_menu.cpp
 	src/menu_links.cpp
+	src/menu_nearest.cpp
+	src/menu_landing.cpp
+	src/menu_scroll.cpp
+	src/menu_order.cpp
+	src/menu_cells.cpp
+	src/menu_part.cpp
+	src/menu_layer.cpp
+	src/front_part.cpp
+	src/item_lists.cpp
+	src/item_part.cpp
+	src/sort_report.cpp
+	src/rest_part.cpp
+	src/menu_parts.cpp
 	src/menu_model.cpp
 	src/menu_cursor_service.cpp
 	src/menu_arrow_log.cpp
@@ -945,6 +958,12 @@ if(BUILD_TESTING)
 	add_test(NAME waiting-order COMMAND waiting-order-tests)
 	d2r_test(menu-cursor-tests tests/menu_cursor_tests.cpp src/menu_cursor.cpp src/grid_jump.cpp)
 	add_test(NAME menu-cursor COMMAND menu-cursor-tests)
+	d2r_test(menu-order-tests tests/menu_order_tests.cpp src/menu_order.cpp)
+	add_test(NAME menu-order COMMAND menu-order-tests)
+	d2r_test(menu-cells-tests tests/menu_cells_tests.cpp src/menu_cells.cpp src/menu_order.cpp src/grid_jump.cpp)
+	add_test(NAME menu-cells COMMAND menu-cells-tests)
+	d2r_test(menu-layer-tests tests/menu_layer_tests.cpp src/menu_layer.cpp src/menu_cells.cpp src/menu_part.cpp src/menu_order.cpp src/grid_jump.cpp)
+	add_test(NAME menu-layer COMMAND menu-layer-tests)
 	d2r_test(ui-canvas-tests tests/ui_canvas_tests.cpp)
 	add_test(NAME ui-canvas COMMAND ui-canvas-tests)
 	d2r_test(click-words-tests tests/click_words_tests.cpp src/click_words.cpp src/speech_strings.cpp)
@@ -957,7 +976,7 @@ if(BUILD_TESTING)
 	add_test(NAME monster-plate COMMAND monster-plate-tests)
 	d2r_test(monster-names-tests tests/monster_names_tests.cpp src/monster_names.cpp)
 	add_test(NAME monster-names COMMAND monster-names-tests)
-	d2r_test(settings-list-tests tests/settings_list_tests.cpp src/settings_list.cpp)
+	d2r_test(settings-list-tests tests/settings_list_tests.cpp src/settings_list.cpp src/menu_order.cpp)
 	add_test(NAME settings-list COMMAND settings-list-tests)
 	d2r_test(settings-store-tests tests/settings_store_tests.cpp src/settings_store.cpp)
 	add_test(NAME settings-store COMMAND settings-store-tests)
@@ -968,6 +987,13 @@ if(BUILD_TESTING)
 	target_compile_features(settings-menu-tests PRIVATE cxx_std_20)
 	target_compile_definitions(settings-menu-tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 	add_test(NAME settings-menu COMMAND settings-menu-tests)
+	# The table of the menu's parts as it ships.
+	add_executable(menu-parts-tests tests/menu_parts_tests.cpp $<TARGET_OBJECTS:d2r-access>)
+	target_include_directories(menu-parts-tests PRIVATE src)
+	target_link_libraries(menu-parts-tests PRIVATE D2RLPlugin::D2RLPlugin winmm version bcrypt xaudio2 ole32)
+	target_compile_features(menu-parts-tests PRIVATE cxx_std_20)
+	target_compile_definitions(menu-parts-tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+	add_test(NAME menu-parts COMMAND menu-parts-tests)
 	d2r_test(descriptions-tests tests/descriptions_tests.cpp src/descriptions.cpp src/async_log.cpp)
 	target_link_libraries(descriptions-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	target_compile_definitions(descriptions-tests PRIVATE D2R_DESCRIPTIONS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/descriptions")

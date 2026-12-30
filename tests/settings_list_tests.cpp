@@ -155,15 +155,30 @@ int main() {
 	g_switches = {{"Crafting", true, true}, {"Trade", true, false}, {"Doors", false, false}};
 	auto ends = List();
 	(void)ends.Toggle(0);
-	Check(ends.Step(1, 10, SettingsList::Ends::Stop) == "Trade on" && ends.LastEdge() == SettingsList::Edge::None,
+	Check(ends.Step(1, 10, false) == "Trade on" && ends.LastEdge() == SettingsList::Edge::None,
 		"a step inside the list meets no end");
-	(void)ends.Step(1, 20, SettingsList::Ends::Stop);
-	Check(ends.Step(1, 30, SettingsList::Ends::Stop) == "Doors off" && ends.LastEdge() == SettingsList::Edge::Stopped,
+	(void)ends.Step(1, 20, false);
+	Check(ends.Step(1, 30, false) == "Doors off" && ends.LastEdge() == SettingsList::Edge::Stopped,
 		"stopping at the last entry says it again");
 	Check(ends.Step(1, 40) == "Crafting on" && ends.LastEdge() == SettingsList::Edge::Wrapped, "wrapping goes round and says so");
-	Check(ends.Step(-1, 50, SettingsList::Ends::Stop) == "Crafting on" && ends.LastEdge() == SettingsList::Edge::Stopped,
+	Check(ends.Step(-1, 50, false) == "Crafting on" && ends.LastEdge() == SettingsList::Edge::Stopped,
 		"stopping at the first entry too");
 	Check(ends.Step(-1, 60) == "Doors off" && ends.LastEdge() == SettingsList::Edge::Wrapped, "and wrapping back from it");
+	for (const bool wrap : {true, false})
+		Check(ends.Step(1, 62, wrap, true).empty() && ends.LastEdge() == SettingsList::Edge::None, "a held step stops at the end and says nothing");
+	Check(ends.Step(-1, 64, true, true) == "Trade on", "and walks on inside the list");
+
+	// The arrows over a menu: left and right change what the list is on.
+	Check(ends.Slide(1, 66, false) == "Trade off" && !g_switches[1].on && ends.Slide(1, 67, false) == "Trade on", "an arrow flips a switch");
+	Check(ends.Slide(1, 68, true).empty() && g_switches[1].on, "and a held one does not flip it again");
+	level = 0;
+	SettingsList::Menu slides({{"Sounds", {strength}}}, "Settings", "Settings closed");
+	(void)slides.Toggle(0);
+	Check(slides.Slide(1, 10, false) == "Sounds" && slides.Slide(-1, 20, false) == "Sounds" && slides.Slide(1, 30, true).empty(), "on a group they say it again");
+	(void)slides.Enter(40);
+	Check(slides.Slide(1, 50, false) == "Pan 1" && slides.Slide(1, 60, true) == "Pan 2", "they raise a value, held as well");
+	Check(slides.Slide(1, 70, true).empty() && slides.Slide(1, 80, false) == "Pan 2", "which is said again at its end, once");
+	Check(slides.Slide(-1, 90, false) == "Pan 1", "and lower it");
 	(void)ends.Toggle(70);
 	Check(ends.Step(1, 80).empty() && ends.LastEdge() == SettingsList::Edge::None, "a closed list's step meets nothing");
 	Passed();

@@ -21,9 +21,11 @@ constexpr std::string_view TitlePrompt = "InputPrompt";
 constexpr const char* TitleKeyboardKey = "KeyboardTitleScreenPrompt";
 constexpr std::string_view ControllerGlyph = "\xEE\x80\x93"; // U+E013, stripped by UiText::Clean
 constexpr uint64_t TitlePollMs = 250;
+constexpr uint64_t PromptWaitMs = 3000; // policy: the mod's own lines wait this long for the prompt
+uint64_t g_opened = 0;
 bool g_spoken = false;
 uint64_t g_polled = 0;
-// Said once, queued right behind the title's own announcement (the plugin's version).
+// Said once, queued behind the title's prompt (the plugin's version).
 std::string g_announcement;
 // What the mod could not switch on, behind that. A phrase of its own, so that a key pressed over the first leaves it waiting.
 std::string g_off;
@@ -60,6 +62,13 @@ void PassPad(const D2RL::PluginContext* context, uint64_t now) {
 		static_cast<unsigned long long>(TitlePadAnswerMs), sent);
 }
 
+void Announce(const D2RL::PluginContext* context) {
+	if (g_announcement.empty()) return;
+	AsyncLog::InfoF(context, "[modal] title: plugin announcement \"%s\"", g_announcement.c_str());
+	ScreenReader::Tell(std::exchange(g_announcement, {}), {"mod"});
+	if (!g_off.empty()) ScreenReader::Tell(std::exchange(g_off, {}), {"mod"});
+}
+
 void PollPrompt(const D2RL::PluginContext* context) {
 	const uint64_t now = GetTickCount64();
 	if (now - g_polled < TitlePollMs) return;
@@ -78,6 +87,7 @@ void PollPrompt(const D2RL::PluginContext* context) {
 	g_spoken = true;
 	AsyncLog::InfoF(context, "[modal] %s/%s -> \"%s\"", std::string(Panel).c_str(), std::string(TitlePrompt).c_str(), text.c_str());
 	ScreenReader::Speak(text, false);
+	Announce(context);
 }
 }
 
@@ -86,21 +96,21 @@ void SetAnnouncement(std::string loaded, std::string off) {
 	g_off = std::move(off);
 }
 
-void Opened(const D2RL::PluginContext* context) {
+void Opened(const D2RL::PluginContext*) {
 	g_spoken = false;
 	g_polled = g_padPress = 0;
-	if (g_announcement.empty()) return;
-	AsyncLog::InfoF(context, "[modal] title: plugin announcement \"%s\"", g_announcement.c_str());
-	ScreenReader::Tell(std::exchange(g_announcement, {}), {"mod"});
-	if (!g_off.empty()) ScreenReader::Tell(std::exchange(g_off, {}), {"mod"});
+	g_opened = GetTickCount64();
 }
 
 void Tick(const D2RL::PluginContext* context) {
 	if (!g_spoken) PollPrompt(context);
+	// A prompt that cannot be read must not take the mod's own lines with it.
+	if (GetTickCount64() - g_opened >= PromptWaitMs) Announce(context);
 	PassPad(context, GetTickCount64());
 }
 
 void Left(const D2RL::PluginContext* context, std::string_view now) {
+	Announce(context);
 	if (g_padPress)
 		AsyncLog::InfoF(context, "[modal] title: the game took the pad press in %llu ms (now %.*s)",
 			static_cast<unsigned long long>(GetTickCount64() - g_padPress), static_cast<int>(now.size()), now.data());

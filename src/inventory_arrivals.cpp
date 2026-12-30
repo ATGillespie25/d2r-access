@@ -36,9 +36,43 @@ std::vector<Item> Stashed(const std::vector<Item>& before, const std::vector<Ite
 	std::vector<Item> result;
 	for (const auto& item : now) {
 		if (!InStash(item.place) || item.id == heldBefore) continue;
-		if (const auto* previous = Find(before, item.id); previous && previous->place == Place::Backpack) result.push_back(item);
+		if (const auto* previous = Find(before, item.id); previous && (previous->place == Place::Backpack || previous->place == Place::Worn))
+			result.push_back(item);
 	}
 	return result;
+}
+
+std::vector<Item> Equipped(const std::vector<Item>& before, const std::vector<Item>& now, uint32_t heldBefore) {
+	std::vector<Item> result;
+	for (const auto& item : now) {
+		if (item.place != Place::Worn || item.id == heldBefore) continue;
+		const auto* previous = Find(before, item.id);
+		if (previous && (previous->place == Place::Backpack || previous->place == Place::Cube || InStash(previous->place)))
+			result.push_back(item);
+	}
+	return result;
+}
+
+bool NoRoom(const std::vector<Item>& items, const Item& wanted, SizeOf sizeOf) {
+	constexpr int Columns = 10, Rows = 4;
+	const Size size = sizeOf(wanted.code);
+	if (size.width < 1 || size.height < 1) return false;
+	bool taken[Rows][Columns]{};
+	for (const auto& item : items) {
+		if (item.place != Place::Backpack) continue;
+		const Size other = sizeOf(item.code);
+		if (other.width < 1 || other.height < 1) return false;
+		for (int y = std::max(0, item.y); y < std::min(Rows, item.y + other.height); ++y)
+			for (int x = std::max(0, item.x); x < std::min(Columns, item.x + other.width); ++x) taken[y][x] = true;
+	}
+	for (int top = 0; top + size.height <= Rows; ++top)
+		for (int left = 0; left + size.width <= Columns; ++left) {
+			bool free = true;
+			for (int y = top; free && y < top + size.height; ++y)
+				for (int x = left; free && x < left + size.width; ++x) free = !taken[y][x];
+			if (free) return false;
+		}
+	return true;
 }
 
 std::vector<Move> Moves(const std::vector<Item>& before, const std::vector<Item>& now, uint32_t heldBefore) {

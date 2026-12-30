@@ -12,7 +12,7 @@ struct PluginContext;
 namespace D2RAccess::TitleScreen {
 inline constexpr std::string_view Panel = "TitleScreenPanel";
 
-// Said once, queued behind the title screen's own announcement, as two phrases: `off` is what failed
+// Said once, queued behind the title's "Press Any Key" (or on leaving it), as two phrases: `off` is what failed
 // checks switched off (feature_report.h), empty for nothing. Needs no native reads.
 void SetAnnouncement(std::string loaded, std::string off = {});
 

@@ -7,10 +7,10 @@
 #include <cstdint>
 #include <string>
 
-// The keyboard's cursor on the open menu (menu_model.h): where it is, how it steps
-// (menu_cursor.h decides where to), how it lands with the pointer and the readers following,
-// and what is said of its place when no reader says it. The keys that act on the
-// place are menu_actions.h. UI thread. docs/keyboard-play.md
+// The keyboard's cursor on the open menu (menu_model.h), and its only owner: where it is, how it lands with the
+// pointer and the readers following, and what is said of its place. Where a step goes is menu_parts.h's to say, or
+// menu_nearest.h's in a menu that has panels with no part. The keys that act on the place are menu_actions.h.
+// UI thread. docs/menus.md
 namespace D2RAccess::MenuCursorService {
 void BeginTick();
 // The cursor is the keyboard's; false while a pad has the menu.
@@ -29,7 +29,7 @@ bool Moved();
 bool Landed();
 // Whether an item was in hand when the pointer was last placed.
 bool Holding();
-// Whether the wheel is turning a list for the cursor: a step waits for it.
+// Whether the wheel is turning a list, or a tab is opening, for the cursor: a step waits for it.
 bool Turning();
 
 // The menu as it is now, and the cursor on it: where it was if that still stands, at the menu's
@@ -39,9 +39,13 @@ void RefreshIfDue(const D2RL::PluginContext* context, uint64_t now);
 // When the menu is looked at again: a click takes a moment to change it. 0 for the next update.
 void RefreshAt(uint64_t when);
 
-void Step(const D2RL::PluginContext* context, uint64_t now, MenuCursor::Direction direction);
-// Tab and Shift+Tab: the next and previous item or skill (MenuCursor::List).
+// `held`: the arrow repeats by being held.
+void Step(const D2RL::PluginContext* context, uint64_t now, MenuCursor::Direction direction, bool held);
+// Tab and Shift+Tab: the next and previous list of a menu in a set order (menu_parts.h), else the
+// next and previous item or skill (MenuCursor::List).
 void StepList(const D2RL::PluginContext* context, uint64_t now, int delta);
+// Home and End in a menu of a set order: the first or last of the list. False in any other menu.
+bool Jump(const D2RL::PluginContext* context, uint64_t now, bool last);
 // The steps back are forgotten: a tab or another menu is not a step.
 void ForgetPath();
 // The cursor taken to be there already, with nothing moved or said: the tab it stands on was changed.
@@ -54,8 +58,10 @@ void EdgeTurned(const D2RL::PluginContext* context, uint64_t now);
 void NameIfSilent(const D2RL::PluginContext* context, uint64_t now);
 
 // What was said of where the cursor is, again: by the reader that said it, or
-// by the cursor when it named the place itself.
+// by the cursor when it named the place itself. In a menu of a set order, with the place in its list.
 void SayAgain(const D2RL::PluginContext* context, uint64_t now);
+// U and Shift+U: the next or previous usable place, or with an empty hand the room left.
+void Usable(const D2RL::PluginContext* context, uint64_t now, bool back);
 // The place is named here too unless a reader names it first: for the readers when they are told to say it again.
 void NameAgain(uint64_t now);
 // A tab is named as it opens, and heard out before the cursor names the first place of its page.
@@ -66,17 +72,9 @@ void SayTab(uint64_t now, const std::string& name, bool onTab, bool readerSays =
 // walked over when it came to the button by the arrows.
 void NoteDeletion();
 
-// The last click that went to a row of a list that tells choosing from acting; widget 0 forgets it.
-void NoteRowClick(uintptr_t widget, uint64_t now);
-bool RowJustClicked(uintptr_t widget, uint64_t now);
-
 // When play goes on the pointer rests in the window's bottom corner. Over the world the game
 // names what is under it; over the HUD a skill key's press never reaches a quick cast; at the
 // bottom edge the game drops its target (docs/keyboard-play.md#the-pointer-at-rest).
 bool Park(const D2RL::PluginContext* context);
 bool ParkOwed();
-
-// See keyboard_menu.h.
-bool ArrowReturn();
-void SetArrowReturn(bool on);
 }

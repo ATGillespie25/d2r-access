@@ -81,6 +81,11 @@ void Tick(const D2RL::PluginContext* context, uint64_t now) {
 			g_saved.erase("last-epoch-sounds");
 		}
 		SavedToQuarters();
+		// The settings list's own end setting became the one for all menus (2026-12-30).
+		if (const auto stops = g_saved.find("settings-list-stops"); stops != g_saved.end()) {
+			g_saved.try_emplace("menu-wrap", stops->second ? 0 : 1);
+			g_saved.erase(stops);
+		}
 		for (size_t i = 0; i < g_switches.size(); ++i)
 			if (const auto found = g_switches[i].key ? g_saved.find(g_switches[i].key) : g_saved.end();
 				found != g_saved.end() && g_switches[i].Value() != found->second) g_restore.push_back({i, found->second});

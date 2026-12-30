@@ -46,9 +46,13 @@ public:
 	// longer ones only the rest is said, queued. A reader's own words are its own to repeat. `name` is the part that
 	// names the place, where `text` says more.
 	Line Name(By by, const Place& place, std::string text, bool interrupt, std::string_view name = {});
+	// The cursor has said the place in words of its own, which are all there is to say of it until it lands again.
+	void Own(const Place& place) { if (place == place_) own_ = true; }
 	// The player asked for the place again: whatever is said now answers.
 	void Again(const Place& place) { Landed(place, false); }
 	bool Named(const Place& place) const { return place && place == place_ && by_ != By::Nobody; }
+	// The words that named the place, empty when nothing has.
+	std::string_view Words(const Place& place) const { return Named(place) ? std::string_view(name_) : std::string_view{}; }
 	// The same, and what was said holds this name: the place may have another item in it by now.
 	bool Named(const Place& place, std::string_view name) const;
 
@@ -75,7 +79,7 @@ private:
 	Place underPlace_;
 	Place place_;
 	By by_ = By::Nobody;
-	bool cursor_ = false, spokenFor_ = false;
+	bool cursor_ = false, spokenFor_ = false, own_ = false;
 	std::string name_;
 	Place stepPlace_;
 	bool stepped_ = false;

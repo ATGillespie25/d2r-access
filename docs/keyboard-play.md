@@ -23,17 +23,63 @@ panel that is open in play must never be in that list**, or nothing is in play.
 | the cursor's logic | `menu_cursor.*` | pure, tested: a step inside a grid, past its edge, from a control, and into a grid |
 | steps made | `MenuCursor::Mend` | a place the arrows would miss gets a step from the nearest place reached; the log names each |
 | rows under a picture | `MenuCursor::Row`, `menu_links.cpp` | character creation keeps left and right to the row of controls |
+| a set order | `menu_layer.*`, `menu_parts.*` and the parts | which lists a menu has and where a key goes: [menus](menus.md) |
+| the nearest thing | `menu_nearest.*` | where a step goes in a menu with no part, below |
 | the menu | `menu_model.*` | the open menu's controls and grids, where each is drawn and what it is called |
-| the cursor in the game | `keyboard_menu.*`, `menu_cursor_service.*` | whether a menu is up, moving, placing the pointer, scrolling, naming a place no reader named |
+| the cursor in the game | `keyboard_menu.*`, `menu_cursor_service.*` | whether a menu is up, the cursor, and what is said of its place |
+| landing | `menu_landing.*`, `menu_scroll.*` | the pointer put on a place, the click that chooses a row, a row scrolled into view |
 | keys and clicks | `menu_keys.*`, `menu_actions.*`, `menu_controls.*`, `menu_mouse.*` | which keys went down and are kept from the game; clicks, tabs, values; a click as press and release frames apart |
 | skills | `skill_list_hand.*`, `native_skill_hand.*`, `native_skill_icons.*`, `tools/gen_skill_tree.py` | the hand a skill list is for, the skill an icon stands for, where skills stand |
 | values, classes, rows | `native_value_controls.*`, `native_class_choice.*`, `native_list_rows.*` | sliders and options that step, the chosen class, rows chosen and then acted on |
 | swap, belt, sort | `native_swap.*`, `native_belt_rows.*`, `native_belt_fill.*`, `native_sort.*` | the game's own calls, below |
 | key names in hints | `click_words.*` | "Ctrl + Left Click to Sell" is said as "Ctrl + A to Sell", in the game's thirteen languages |
 
+## Menus in a set order
+
+The main menu, every `...Modal` dialog, in a game too, and the inventory, stash, cube, equipment and belt go in an order
+we set and not by where things are drawn (the reasons: [target design](target-design.md)). The Drop Gold dialog is left
+out, and so is every other menu: they go by [the nearest thing that way](#the-nearest-thing-that-way) until they get theirs. How it is built, and how a screen is
+added, is in [menus](menus.md).
+
+A menu is one or more lists, and every control is in one list, once.
+
+| key | what |
+|---|---|
+| Down, Up | the next, the previous in the list; never out of it |
+| Tab, Shift+Tab | the next, the previous list, on what was last left there |
+| Right, Left | as Tab and Shift+Tab; on a screen with sliders or options that step, they only change values |
+| with one list | Tab and Right as Down, Shift+Tab and Left as Up, so a YES and NO answer to either pair |
+| Home, End | the first, the last of the list |
+| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, the room left |
+| Ctrl+Tab, Ctrl+Shift+Tab | the next, the previous panel of the character, in any menu |
+| backslash | what you are on and where it is in its list: "trialpal, Level 3 Paladin, 1/3" |
+
+- **Ends** (`menu-wrap`, on): the arrow goes round to the other end. Off, it stays and says the same thing again.
+  Nothing says "Start" or "End". A held arrow stops at the end either way, and says nothing there. Tab always goes
+  round the lists; a held Left or Right stops at the last of them. The mod's settings list follows the same setting.
+- **Unavailable** controls keep their place and say "unavailable".
+- **The main menu** is two lists. The characters, in the game's order, entered on the chosen one. Then the things to do:
+  Multiplayer, the loader's environment warning when it shows, Create New, Options, Delete, Convert, Cinematics,
+  Credits, the link tile, the loader's settings, its notifications, Exit. Play is left out, since Enter on a character
+  does it. With no characters there is only the second list, entered on Create New. A control neither table names goes
+  before Exit, so an update can't hide one. Up and Down can't leave the characters, so the chosen one stays the last
+  one heard, and Tab back comes to it.
+- **A dialog** is one list in reading order, entered on the game's focus or the top left. The difficulty dialog is
+  Normal, Nightmare, Hell, entered on the highest that is open.
+- **Coming back** from a dialog lands on what was left. What is remembered ends when play begins.
+- While such a menu has the cursor, the arrows, Home, End and Tab are kept from the game (`MenuKeys::KeepOrderKeys`).
+  Before a game the loader reports no key, so Tab is read from the keyboard.
+
+- **The bag, stash, cube, equipment and belt** are lists of items, and with an item in hand grids of cells
+  ([menus](menus.md#the-bag-the-stash-what-is-worn-and-the-belt)). The shop, trade and mercenary's screens show the bag too,
+  and go by the nearest thing still, as does the whole menu with them in it.
+
+`menu-order` (on) switches the whole of this off. Log: `[cursor] the menu goes in a set order`, and for each key
+`[cursor] order down: ListItem0 -> ListItem1, moved`. None of it has been run live.
+
 ## The nearest thing that way
 
-Every element is reached by single presses of an arrow (the previous maintainer's rule). The rule is `Nearest` in
+In the other menus, every element is reached by single presses of an arrow (the previous maintainer's rule). The rule is `Nearest` in
 `menu_cursor.cpp`, in this order:
 
 1. Only what lies that way at all: its middle is further that way than the middle of where the cursor is.
@@ -99,15 +145,16 @@ Log: `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, cli
 
 ### Held arrows, Tab's list and the way back
 
-All in Ctrl+S, Items and menus:
+All in Ctrl+S, Items and menus, with `menu-order` and `menu-wrap` [above](#menus-in-a-set-order):
 
 - `menu-arrow-repeat` (on): a held arrow steps again, after the longer of 500 ms and Windows' repeat delay, then the
   longer of 180 ms and Windows' rate; FilterKeys' times count when it is on (`key_repeat.h`).
 - `menu-arrow-guard` (off): the same arrow pressed again within 250 ms of coming up does nothing, nor does an arrow
   pressed with another. The 250 ms is chosen, not measured.
 - `menu-tab-list` (on): Tab and Shift+Tab step through what holds something as a list: items of grids, worn items, the
-  skills of the tree or of a hand's list, panels left to right, each in reading order, round at either end.
-- `menu-arrow-return` (off): the arrow opposite to the last step goes back to where it came from, step by step. A place
+  skills of the tree or of a hand's list, panels left to right, each in reading order, round at either end. In a menu
+  of a set order Tab goes between its lists, whatever this says.
+- `menu-arrow-return` (off): in menus that go by where things are drawn, the arrow opposite to the last step goes back to where it came from, step by step. A place
   reached only by the step it replaces is missed while this is on; Tab's list still reaches every item and skill.
 - `item-cells` (on): an item in a grid says, after its words, the cell it begins on and, when larger than one, its size,
   since the pointer goes to the middle of an item.
@@ -176,7 +223,9 @@ queue (`0x120A2F0`), and `menu_mouse.cpp` uses that only for points outside the 
   `GetOwner(grid)` (`0x2A7810`), `CanSortPage(owner, page)` (`0x15A680`), `SortPage(id, page)` (`0x160B00`), with the
   grid's page at `+0x630` and id at `+0x5C4` (handler `0x2C6BD0`; READ). `CanSortPage` refuses with an item in hand, at
   a merchant's buy-and-sell cursor and for another's page; `SortPage` sends one message (0x4E) the server checks. With a
-  trade open it takes a path that was not read, and `NativeSort::Sort` refuses.
+  trade open it takes a path that was not read, and `NativeSort::Sort` refuses. The game says nothing when it has sorted, so
+  the mod says "Sorted" and the room left once the items have moved, or after half a second (`sort_report.*`). Refused,
+  it says "Not sorted".
 - **Swap** (Y) calls the handler of the game's swap key (key action 44, `0x11BF00`, table `0x22A7930`), which asks
   whether input is free and the character able to act, then calls `0x1E33A0` with the set in use, which the server
   compares with its own (message 0x50). If the set has not changed after 700 ms, it is said to be unavailable

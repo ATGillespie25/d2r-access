@@ -33,7 +33,9 @@ by `InventoryArrivalService` every 100 ms. It claims only what it sees:
 - **Dropped, name:** its id is on the ground, or falling to it.
 - **Sold, name, 12 gold:** it is gone, a shop is open and the gold rose within 500 ms. Two sold in one look share a sum
   that can't be told apart, so each is only "Sold, name". A dropped or sold item is named without "Unidentified".
-- **Refused, name:** the player pressed Ctrl+A and a second later it lies where it lay.
+- **Refused, name:** the player pressed Ctrl+A or Shift+A and a second later it lies where it lay. Shift asks only of what
+  is carried or worn, since on a stack in the stash it splits and the stack stays. "No room" follows when the item was to
+  come off the body or out of the stash and the backpack has no free place of its size.
 - **Gone, name:** Ctrl+A too, and after 1500 ms it is nowhere to be found.
 - **Nothing** when it moved to another place or into the hand, which have notices of their own, and when an item nobody
   sent away disappears, such as a potion drunk.
@@ -43,8 +45,9 @@ neither. Log: `[items] moved id=N asked=1 gold=12: ... -> "..."`.
 
 ## Arrivals
 
-`InventoryArrivalService` polls only while the inventory is open, naming a bought or taken-off item and its grid cell or
-belt destination. Ctrl+S `stash-notice` and `[inventory_arrivals] enabled` control it.
+`InventoryArrivalService` polls only while the inventory is open. It names a bought item ("New in inventory"), a
+taken-off one with "Inventory", and one put on by Shift+A ("Equipped: Short Sword"). Ctrl+S `stash-notice` and
+`[inventory_arrivals] enabled` control it.
 
 Gold that leaves the backpack while the expansion stash is open says how much went to the personal or shared stash (the
 tab from `InteractionReader::OpenStashTab`). It leads the queue, so the gold row's re-read of what is left queues behind

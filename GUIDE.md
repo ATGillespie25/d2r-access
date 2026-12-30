@@ -9,7 +9,7 @@ to find your way by the sounds.
 
 ## Starting
 
-Start NVDA, then `D2RAccess.exe` in the game folder. At the title screen you hear "Diablo 2 accessibility loaded". If a
+Start NVDA, then `D2RAccess.exe` in the game folder. At the title screen you hear "Press Any Key to Begin", then "Diablo 2 accessibility loaded". If a
 change to the game switched off part of the mod, you also hear which, such as "Mod: off, walking, fighting", and the
 keys of that part answer "unavailable".
 
@@ -141,7 +141,17 @@ can't be drunk, and the mod warns you.
 
 ## Menus
 
-The arrows go to the nearest thing in their direction, and the readers say what it is. A is the mouse's left click and D
+On the main menu, Up and Down go through your characters, and Tab, Left or Right takes you to the other list: Multiplayer,
+Create New, Options and the rest. Tab again brings you back to the same character, and Enter on it begins the game. In a
+yes or no question, any arrow or Tab moves between the two. Lists go round at their ends; "Menus stop at their ends" in
+the settings list changes that. Backslash says where you are, such as "1/3".
+
+Your inventory, stash, cube, equipment and belt work the same way. Up and Down go through the items in one of them, one
+stop an item, and Tab, Left or Right goes to the next: stash, cube, inventory, equipment, belt. With an item in your hand
+the arrows move it cell by cell and say what it would cover. U jumps to the next place it fits. With nothing in your hand,
+U says the largest free space and how many cells are free. Backslash gives the row, column and size.
+
+In the other menus, shops and trade among them, the arrows go to the nearest thing in their direction, and the readers say what it is. A is the mouse's left click and D
 its right click. With Shift, Ctrl or Alt they are the clicks the game asks for with those keys.
 
 | Key | What it does |
@@ -150,12 +160,14 @@ its right click. With Shift, Ctrl or Alt they are the clicks the game asks for w
 | A | chooses, presses, picks up, puts down |
 | D | uses an item, opens the cube, buys |
 | Enter | presses the button or row you just heard, but not an item in a grid |
-| Tab, Shift+Tab | the next and the previous item or skill, as one list |
+| Tab, Shift+Tab | on the main menu, the other list; elsewhere the next and the previous item or skill, as one list |
 | J | reads the full description of what you are on |
 | Shift+Up, Shift+Down | read that description line by line |
 | Shift+Page Up, Shift+Page Down | compare the item with the one you wear |
 | Page Up, Page Down | the previous and the next tab: skill pages, acts, stash tabs, shop pages |
-| Home, End | the previous and the next menu of your character |
+| Home, End | the first and last of a list; in the other menus, the previous and the next menu of your character |
+| Ctrl+Tab, Ctrl+Shift+Tab | the next and the previous menu of your character |
+| U, Shift+U | the next, the previous free place; with an empty hand, the room left |
 | Backslash | says it again |
 | Escape | shuts the menu |
 
@@ -169,7 +181,7 @@ In a box of text, the keys type. Enter or Escape leaves the box, and then the ke
 | Ctrl+A | sells it in a shop, moves it to or from the stash or the cube, else drops it |
 | Shift+D | in a shop, buys as many as fit, for potions, scrolls and keys |
 | Ctrl+R | repairs everything, at a smith |
-| Alt+S | sorts the grid you are in |
+| Alt+S | sorts the grid you are in, and says the room that leaves |
 | Alt+F | fills the belt from the inventory |
 | Alt+T | transmutes, with the cube open |
 | Alt+Page Up, Alt+Page Down | the pages of the shared stash |
@@ -219,7 +231,8 @@ ground, and Ctrl+M for the ways out of each room. Those two are off at first.
 ## Settings
 
 Ctrl+S opens the mod's settings list and shuts it. Page Up and Page Down step through it. Space opens a group, turns a
-switch or raises a value; Shift+Space lowers a value; Backspace goes back to the groups. Your choices are kept.
+switch or raises a value; Shift+Space lowers a value; Backspace goes back to the groups. In a menu the arrows work too:
+up and down step, left and right change what you are on. In play they still walk. Your choices are kept.
 
 Some that are off at first and may suit you:
 

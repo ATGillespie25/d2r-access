@@ -367,6 +367,7 @@ void Withhold(std::string_view, std::string_view, std::string_view) {}
 }
 bool skillList = false;
 namespace D2RAccess::KeyboardService { bool SkillListOpen() { return skillList; } }
+namespace D2RAccess::MenuParts { bool Holds() { return false; } }
 
 int main() {
 	using namespace D2RAccess;
@@ -784,8 +785,8 @@ int main() {
 	Check(BeltReader::Location(-1).empty() && BeltReader::Location(NativeUi::BeltSlots).empty(),
 		"unknown selection cannot claim a controller assignment");
 	ClickWords::SetKeyboard(true);
-	Check(BeltReader::Location(3) == "Casilla de cinturón 4 tecla 4. Fila 1" && BeltReader::Location(4) == "Casilla de cinturón 1 tecla 1. Fila 2",
-		"while the keyboard has the menu a cell names its column's key, not the pad's button");
+	Check(BeltReader::Location(3) == "Tecla 4" && BeltReader::Location(4) == "Tecla 1, Fila 2",
+		"while the keyboard has the menu a cell is its column's key, with the row only above the bottom one");
 	ClickWords::SetKeyboard(false);
 	ClearSpeech(); tooltip = {}; holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; landed = Landed::UnderFocus; Tick(); landed = Landed::Nowhere;
 	Check(!speech.empty() && speech[0].find("Colocado en Casilla de cinturón 4 Cruceta derecha. Fila 2") != std::string::npos,

@@ -87,6 +87,26 @@ int main() {
 		"one still in the cube or taken into the hand did not");
 	Check(NewInCube({ruby}, {ruby, backpacked(flawed)}, 0).empty(), "a new item outside the cube is not the cube's");
 
+	// Shift+A puts an item on without the hand, and Ctrl+A on a worn one sends it to the stash.
+	Check(Equipped({ruby}, {equipped}, 0).size() == 1 && Equipped({ruby}, {equipped}, 10).empty(), "an item put on by key is told, one put on by hand not");
+	Check(Equipped({helm}, {helm}, 0).empty() && Equipped({}, {equipped}, 0).empty(), "nor one worn all along or first seen worn");
+	Item wornAway = helm;
+	wornAway.place = Place::PersonalStash;
+	Check(Stashed({helm}, {wornAway}, 0).size() == 1, "a worn item sent to the stash is named there");
+
+	// Room for what comes off or out: a full bag but for one column of two cells. A code here is its own size, width in tens.
+	const SizeOf size = [](uint32_t code) { return Size{static_cast<int>(code / 10), static_cast<int>(code % 10)}; };
+	std::vector<Item> bag;
+	for (int x = 0; x < 10; ++x)
+		for (int y = 0; y < 4; ++y)
+			if (x != 9 || y > 1) bag.push_back({static_cast<uint32_t>(100 + x * 4 + y), 0, 0, Place::Backpack, x, y, 11});
+	Item coming{1, 0, 0, Place::Worn, 0, 0, 12};
+	Check(!NoRoom(bag, coming, size), "a 1 by 2 item fits the gap");
+	coming.code = 22;
+	Check(NoRoom(bag, coming, size), "a 2 by 2 one does not");
+	coming.code = 0;
+	Check(!NoRoom(bag, coming, size), "nothing is claimed of an unknown size");
+
 	// Three topazes one press moved are one phrase.
 	const auto groups = Grouped({topaz1, topaz2, leg});
 	Check(groups.size() == 2 && groups[0].count == 2 && groups[0].item.id == 51 && groups[1].count == 1, "like items are grouped, in the order first seen");

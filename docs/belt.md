@@ -1,13 +1,14 @@
 # Controller potion assignments
 
-Read the belt through its normal inventory focus. Each cell announces the
+Read the belt through its normal inventory focus. With a pad each cell announces the
 game's belt-slot help (including the D-pad direction), its row, its item and
 the total number of physical items in that column. Row one is the bottom
 row used by the controller; higher rows hold reserves for the same direction.
-Columns one to four are also the keyboard's belt keys 1 to 4, and while the
-keyboard has the menu (`ClickWords::Keyboard`) a cell names that key where the
-game's words name the D-pad button: "Belt slot 4 key 4. Row 1". The keys are the
-game's default ones; a belt key bound to another is not read. An occupied
+Columns one to four are also the keyboard's belt keys 1 to 4. While the
+keyboard has the menu (`ClickWords::Keyboard`) a cell is its key, "Key 4", with
+the row only above the bottom one, "Key 4, Row 2", and after the item the bare
+count only on a bottom cell with more behind it. The keys are the game's default
+ones; a belt key bound to another is not read. An occupied
 cell's item is named by the game's tooltip, which is drawn at once; the button
 and row lead it and the count follows (`src/belt_reader.cpp`).
 The count includes mixed potion types and does not claim they are identical.

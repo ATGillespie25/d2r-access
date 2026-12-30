@@ -18,6 +18,7 @@
 #include "key_watch.h"
 #include "keyboard_console.h"
 #include "keyboard_menu.h"
+#include "menu_parts.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "map_survey_service.h"
@@ -207,7 +208,7 @@ void RunOrWalk(const D2RL::PluginContext* context) {
 KeyBindings::Context Now() {
 	const bool menu = KeyboardMenu::Active();
 	return {.cinematic = PanelState::MoviePlaying(), .playing = g_playing.load(), .loading = g_loading.load(), .typing = TypingGuard::Active(),
-		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList(), .skillList = g_skillList.load(),
+		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList() || (menu && MenuParts::Holds()), .skillList = g_skillList.load(),
 		.settings = SettingsMenu::IsOpen(),
 		.editing = NativePointer::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
 }
@@ -232,6 +233,11 @@ void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {
 	case Menu::Transmute:    g_press = TransmuteButton; break;
 	case Menu::Sort:         g_sort = true; break;
 	case Menu::FillBelt:     g_fill = true; break;
+	case Menu::Usable:
+		KeyboardMenu::Deliver(modifier == D2RL::Input::Modifier::Shift ? Act::UsablePrevious : Act::Usable);
+		break;
+	case Menu::PanelPrevious: KeyboardMenu::Deliver(Act::PanelPrevious); break;
+	case Menu::PanelNext:     KeyboardMenu::Deliver(Act::PanelNext); break;
 	case Menu::None:
 	case Menu::Nothing:      break;
 	}
