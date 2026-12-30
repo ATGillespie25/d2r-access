@@ -27,6 +27,8 @@ std::vector<D2RL::Lifecycle::GameplayEventListener> listeners;
 std::vector<std::string> openPanels;
 int stops = 0, removed = 0, forgotten = 0;
 bool inventoryOwns = false;
+std::string interactionWords;    // what the interaction reader says again
+uintptr_t interactionWidget = 0; // the control they are about
 int interactionTicks = 0;
 int inventorySnapshots = 0;
 DialogueVoice::Option npcSpeech = DialogueVoice::Option::Unknown;
@@ -127,7 +129,8 @@ bool Tick(const D2RL::PluginContext*, uint64_t, NativeUi::Focus, bool conversati
 void TickFrontEnd(const D2RL::PluginContext*) {}
 void Reset() {}
 void NameAgain() { ++namedAgain; }
-std::string Repeat() { return {}; }
+std::string Repeat() { return interactionWords; }
+bool RepeatIsFor(const PlaceSpeech::Place& place) { return place.widget == interactionWidget; }
 }
 namespace D2RAccess::MenuMouse { bool Busy() { return clicking; } }
 namespace D2RAccess::MenuActions { uint64_t LastClick() { return 0; } }
@@ -224,6 +227,22 @@ void QuestLog() {
 	book.Tab("Act 3", GetTickCount64()); Settle();
 	Check(Heard() == Words{Strings::Current().slotEmpty}, "one a key turned to and named is not named again");
 	openTab = 0; panels.clear(); focus = {}; Settle(); speech.clear();
+}
+
+// "Say again" on a place the interaction reader reads: the cursor finds it answered and adds nothing.
+void SayAgainOfAnItem() {
+	auto& book = PlaceSpeech::Shared();
+	focus = {300, 81};
+	const auto here = PlaceSpeech::PlaceOf(focus);
+	interactionWords = "Belt slot 1. Minor Healing Potion"; interactionWidget = 81; inventoryOwns = true;
+	book.Again(here); speech.clear();
+	GameTextReader::RequestRepeat(); Settle();
+	Check(Heard() == Words{interactionWords} && book.Named(here), "say again is said once, and the place counts as named");
+	interactionWidget = 82;
+	book.Again(here);
+	GameTextReader::RequestRepeat(); Settle();
+	Check(Heard() == Words{interactionWords} && !book.Named(here), "words left from another control leave this one to be named");
+	interactionWords.clear(); inventoryOwns = false; focus = {}; Settle(); speech.clear();
 }
 }
 
@@ -438,6 +457,7 @@ int main() {
 		panels = keptPanels; focus = keptFocus; Settle(); speech.clear();
 	}
 	QuestLog();
+	SayAgainOfAnItem();
 	Check(!forgotten, "a game keeps its waiting news"); speech.clear(); Event(GameplayEventKind::GameLeft); Check(forgotten == 1, "leaving it drops them");
 	Check(!Settle() && speech.empty(), "leaving the game clears speech context");
 	GameTextReader::Unregister();

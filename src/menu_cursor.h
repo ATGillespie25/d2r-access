@@ -79,10 +79,17 @@ int Beyond(const Target& target);
 Place First(std::span<const Target> targets);
 // What stands on the row of `rect`: the middles nearest in height, then along the row.
 Place OnRow(std::span<const Target> targets, const Rect& rect);
+// Why a step went where it did, for the log. Nearest is the nearest thing more that way than to one
+// side; Fallback had none, and took one that lies that way at all.
+enum class Reason { Nowhere, Entered, Link, GridItem, GridCell, Nearest, Fallback };
+const char* Describe(Reason reason);
+const char* Describe(Direction direction);
+
 // `byCell` steps a grid one cell at a time, as putting an item down needs.
 // The place itself is returned when nothing lies that way. A link from the
 // place that way is the step, the last one made first.
-Place Move(std::span<const Target> targets, const Place& from, Direction direction, bool byCell, std::span<const Link> links = {});
+Place Move(std::span<const Target> targets, const Place& from, Direction direction, bool byCell, std::span<const Link> links = {},
+	Reason* why = nullptr);
 // Every place there is, and every place the arrows reach from `from`, each
 // given once by its anchor: what the second lacks of the first cannot be
 // reached, and is logged by the caller.

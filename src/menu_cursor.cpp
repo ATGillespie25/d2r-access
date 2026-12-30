@@ -48,7 +48,7 @@ bool Framed(const Target& target) { return target.frame.width > 0 && target.fram
 // another group after the things of the group the step is made from. A row out
 // of view is reached along its own list only; a step out of a list is made from
 // the row in view, or from the frame for one that is not, and only straight out.
-const Target* Nearest(std::span<const Target> targets, const Target* current, const Rect& origin, Direction direction) {
+const Target* Nearest(std::span<const Target> targets, const Target* current, const Rect& origin, Direction direction, bool& fallback) {
 	const Target* best = nullptr;
 	std::tuple<bool, bool, int64_t, int64_t, int64_t, int64_t, int, int> least;
 	for (const auto& target : targets) {
@@ -64,7 +64,7 @@ const Target* Nearest(std::span<const Target> targets, const Target* current, co
 		const std::tuple score{aside, current->group != 0 && target.group != current->group,
 			distance.along * distance.along + distance.across * distance.across, distance.across, distance.off, distance.ahead,
 			target.rect.y, target.rect.x};
-		if (!best || score < least) { best = &target; least = score; }
+		if (!best || score < least) { best = &target; least = score; fallback = aside; }
 	}
 	return best;
 }
@@ -188,12 +188,36 @@ Place OnRow(std::span<const Target> targets, const Rect& rect) {
 	return best ? Settle(targets, Place{best->widget, {}, {}}) : Place{};
 }
 
-Place Move(std::span<const Target> targets, const Place& from, Direction direction, bool byCell, std::span<const Link> links) {
+const char* Describe(Reason reason) {
+	switch (reason) {
+	case Reason::Entered:  return "no place to step from, so where the menu is entered";
+	case Reason::Link:     return "a step laid down for this place";
+	case Reason::GridItem: return "item grid";
+	case Reason::GridCell: return "item grid, one cell";
+	case Reason::Nearest:  return "nearest ahead";
+	case Reason::Fallback: return "fallback, nothing mostly that way";
+	default:               return "nothing that way";
+	}
+}
+
+const char* Describe(Direction direction) {
+	switch (direction) {
+	case Direction::Left:  return "left";
+	case Direction::Right: return "right";
+	case Direction::Up:    return "up";
+	default:               return "down";
+	}
+}
+
+Place Move(std::span<const Target> targets, const Place& from, Direction direction, bool byCell, std::span<const Link> links, Reason* why) {
+	Reason unused = Reason::Nowhere;
+	Reason& reason = why ? *why : unused;
+	reason = Reason::Nowhere;
 	const auto* current = Find(targets, from.widget);
-	if (!current) return First(targets);
+	if (!current) { reason = Reason::Entered; return First(targets); }
 	for (auto link = links.rbegin(); link != links.rend(); ++link)
 		if (link->direction == direction && link->from.widget == from.widget && link->from.anchor == from.anchor
-			&& Find(targets, link->to.widget)) return link->to;
+			&& Find(targets, link->to.widget)) { reason = Reason::Link; return link->to; }
 	if (IsGrid(*current) && Inside(current->grid, from.travel)) {
 		if (byCell) {
 			Cell next = from.travel;
@@ -203,16 +227,19 @@ Place Move(std::span<const Target> targets, const Place& from, Direction directi
 			case Direction::Up:    --next.y; break;
 			case Direction::Down:  ++next.y; break;
 			}
-			if (Inside(current->grid, next)) return {current->widget, next, next};
+			if (Inside(current->grid, next)) { reason = Reason::GridCell; return {current->widget, next, next}; }
 		} else if (const auto step = GridJump::Move(current->grid, from.travel, direction); step.moved) {
+			reason = Reason::GridItem;
 			return {current->widget, step.anchor, step.cursor};
 		}
 	}
 	// Nothing further in this grid, or not in one: the nearest thing that way.
 	const Rect origin = byCell && IsGrid(*current)
 		? RectOf(*current, {current->widget, from.travel, from.travel}) : RectOf(*current, from);
-	const auto* chosen = Nearest(targets, current, origin, direction);
+	bool fallback = false;
+	const auto* chosen = Nearest(targets, current, origin, direction, fallback);
 	if (!chosen) return from;
+	reason = fallback ? Reason::Fallback : Reason::Nearest;
 	if (!IsGrid(*chosen)) return {chosen->widget, {}, {}};
 	const Cell cell = Entry(*chosen, origin, direction);
 	return byCell ? Place{chosen->widget, cell, cell} : OnCell(*chosen, cell);

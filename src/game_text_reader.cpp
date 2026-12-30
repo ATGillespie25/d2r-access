@@ -378,13 +378,18 @@ bool Tick(const D2RL::PluginContext* context) {
 		SpeechPriority::Say(SpeechPriority::Kind::GameNotices, text);
 	}
 	if (g_repeat.exchange(false)) {
-		const auto phrase = shopFocus && !g_shopMessage.Shown().empty() ? g_shopMessage.Shown() : owns ? g_reader.Repeat()
-			: !InteractionReader::Repeat().empty() ? InteractionReader::Repeat()
-			: !g_notices.Repeat().empty() ? g_notices.Repeat() : g_areaReader.Repeat();
+		const bool shop = shopFocus && !g_shopMessage.Shown().empty();
+		const auto interacted = shop || owns ? std::string{} : InteractionReader::Repeat();
+		const auto phrase = shop ? g_shopMessage.Shown() : owns ? g_reader.Repeat()
+			: !interacted.empty() ? interacted : !g_notices.Repeat().empty() ? g_notices.Repeat() : g_areaReader.Repeat();
 		if (!phrase.empty()) {
 			ScreenReader::Speak(phrase, true);
-			// Asked for again and answered: the cursor has not to name the place after it ("Close" twice, 2026-12-29).
-			if (owns && g_reader.Said(active) && phrase == g_reader.Repeat()) (void)PlaceSpeech::Shared().Name(PlaceSpeech::By::Text, PlaceSpeech::PlaceOf(focus), phrase, true);
+			// Asked for again and answered: the cursor has not to name the place after it, which cut the answer
+			// off ("Close" twice, 2026-12-29; a belt slot, 2026-12-30). Words that are not about the place do not count.
+			const auto here = PlaceSpeech::PlaceOf(focus);
+			const bool answered = shop || (owns ? g_reader.Said(active) : !interacted.empty() && InteractionReader::RepeatIsFor(here));
+			if (answered) (void)PlaceSpeech::Shared().Name(shop ? PlaceSpeech::By::Message : owns ? PlaceSpeech::By::Text
+				: PlaceSpeech::By::Readout, here, phrase, true);
 		}
 	}
 	return owns || g_interactionFocus;

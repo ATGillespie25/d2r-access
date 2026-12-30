@@ -45,6 +45,13 @@ Every element is reached by single presses of an arrow (the previous maintainer'
 The same two steps do not always lead back, and no memory makes them by default, so that no place is reached only by a
 remembered step. `tests/menu_cursor_tests.cpp` reaches every skill, tab and button of every class from every other.
 
+Each arrow press is one log line with the control left, the control reached and why, a press that moves nothing too:
+`[cursor] arrow down: DeleteCharacter -> D2RLoaderSettingsButton, fallback, nothing mostly that way`
+(`menu_arrow_log.cpp`; controls go by their layout names, with the cell in a grid).
+
+An arrow with nothing that way, like backslash, says the place again, once. The cursor leaves a reader's answer
+alone; before a game, where only the focus reader runs, that reader says the control again.
+
 ## Menus, lists and dialogs
 
 - **A panel that takes every click is the whole menu** (`Covers`): the game's `ClickCatcherWidget` on a shade, and by

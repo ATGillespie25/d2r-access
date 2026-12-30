@@ -1,6 +1,7 @@
 #pragma once
 
 #include "native_ui.h"
+#include "place_speech.h"
 #include "stash_count.h"
 #include <D2RLPlugin/api.h>
 #include <string>
@@ -21,6 +22,8 @@ std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality);
 // The stash tab the open expansion stash shows, Unknown when it is closed or unreadable.
 StashCount::GoldTab OpenStashTab(const D2RL::PluginContext* context);
 std::string Repeat();
+// Whether what Repeat says is about that place, and not left over from one read before.
+bool RepeatIsFor(const PlaceSpeech::Place& place);
 // What has the focus is said again once it can be read: a box that hid its tooltip has closed.
 void NameAgain();
 // Whether picking an item up and putting it down are spoken ("Item in hand",

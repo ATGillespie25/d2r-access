@@ -523,6 +523,8 @@ int main() {
 	Tooltip("Durabilidad: 28 de 28\nDaño: 3–6\nHacha de mano"); Settle();
 	Check(speech == std::vector<std::string>{"Inventario. Equipo. Hacha de mano"}, "equipment announces its subsection and the item name, and stops there");
 	Check(InteractionReader::Repeat() == speech[0], "manual repeat keeps the current complete item readout");
+	Check(InteractionReader::RepeatIsFor(PlaceSpeech::PlaceOf(focus)) && !InteractionReader::RepeatIsFor({0, 999}),
+		"and is about the focused place only");
 	ClearSpeech(); conversation = true; Settle();
 	Check(speech.empty() && InteractionReader::Repeat().empty(), "a dialogue overlay stops inventory readout");
 	conversation = false; InteractionReader::Reset();

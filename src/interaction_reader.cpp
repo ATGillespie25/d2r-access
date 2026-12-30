@@ -75,6 +75,7 @@ std::string g_help, g_spokenHelp, g_helpContext;
 // The focus the last real readout described, so a hint can tell "nothing new
 // to say here" from "nothing said about here yet".
 std::string g_describedFocus;
+PlaceSpeech::Place g_describedPlace; // where the words Repeat says were read
 std::string g_skillHeadline, g_skillMismatch;
 // The panel the last readout was about, to tell a tab change that moved focus
 // to another panel from one that left it where it was.
@@ -474,8 +475,11 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	if (skillDetailFollows) announcement.text = skillAddition;
 	if (describedNow) {
 		g_describedFocus = readout.focusKey;
+		g_describedPlace = here;
 		g_skillHeadline = progression.skill && !renderedDescription ? readout.focusKey + "|" + readout.option : std::string{};
 	}
+	// The same words go with the focus to another cell of one thing.
+	if (!describedNow && !readout.Empty() && readout.focusKey == g_describedFocus) g_describedPlace = here;
 	// Only what was actually spoken counts as spoken. An empty hint is
 	// recorded either way, so leaving a panel does not leave the last hint
 	// looking unchanged when the player comes back to it.
@@ -520,6 +524,7 @@ void Reset() {
 	g_help.clear();
 	g_spokenHelp.clear();
 	g_describedFocus.clear();
+	g_describedPlace = {};
 	g_skillHeadline.clear();
 	g_skillMismatch.clear();
 	g_helpContext.clear();
@@ -550,6 +555,8 @@ void SetItemLogging(bool enabled) { ItemTooltipReader::SetItemLogging(enabled); 
 bool ItemLogging() { return ItemTooltipReader::ItemLogging(); }
 
 void NameAgain() { g_reader.ForgetFocus(); }
+
+bool RepeatIsFor(const PlaceSpeech::Place& place) { return place && place == g_describedPlace && !g_reader.Repeat().empty(); }
 
 std::string Repeat() {
 	std::string text = HandSpeech() && g_inventory && ItemHandReader::Holding() ? Strings::Current().itemInHand : "";

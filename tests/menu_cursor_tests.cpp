@@ -82,6 +82,26 @@ uintptr_t Step(const std::vector<Target>& targets, uintptr_t from, Direction dir
 
 int main() {
 	{
+		// Why a step went where it did, for the log.
+		using MenuCursor::Reason;
+		const std::vector<Target> menu{{1, {0, 0, 100, 40}}, {2, {0, 60, 100, 40}}, {3, {800, 90, 100, 40}}};
+		Reason why{};
+		const auto step = [&](uintptr_t from, Direction way, std::span<const MenuCursor::Link> links = {}) {
+			return MenuCursor::Move(menu, {from, {}, {}}, way, false, links, &why).widget;
+		};
+		Check(step(1, Direction::Down) == 2 && why == Reason::Nearest, "the thing under is the nearest ahead");
+		Check(step(2, Direction::Down) == 3 && why == Reason::Fallback, "with nothing mostly under, what is a little lower is the fallback");
+		Check(step(1, Direction::Up) == 1 && why == Reason::Nowhere, "nothing that way");
+		const MenuCursor::Link kept[]{{{1, {}, {}}, {3, {}, {}}, Direction::Down}};
+		Check(step(1, Direction::Down, kept) == 3 && why == Reason::Link, "a step laid down");
+		Check(step(9, Direction::Down) == 1 && why == Reason::Entered, "from no place the menu is entered");
+		const std::vector<Target> bag{{4, {0, 0, 200, 200}, {2, 2, {}}}};
+		MenuCursor::Move(bag, {4, {0, 0}, {0, 0}}, Direction::Right, false, {}, &why);
+		Check(why == Reason::GridItem, "inside a grid of items");
+		MenuCursor::Move(bag, {4, {0, 0}, {0, 0}}, Direction::Right, true, {}, &why);
+		Check(why == Reason::GridCell, "and cell by cell with an item in hand");
+	}
+	{
 		// The attributes: a row, its "+" gone, and the next column a little higher and a little lower.
 		constexpr uintptr_t Strength = 41, Damage = 42, Rating = 43, Close = 44;
 		std::vector<Target> sheet{{Strength, {222, 403, 158, 33}}, {Damage, {509, 358, 205, 57}}, {Rating, {509, 420, 205, 57}}, {Close, {874, 410, 55, 56}}};

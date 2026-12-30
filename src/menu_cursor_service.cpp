@@ -4,11 +4,13 @@
 #include "click_words.h"
 #include "cursor_voice.h"
 #include "focus_tracker.h"
+#include "game_session.h"
 #include "game_text_reader.h"
 #include "hire_stats.h"
 #include "inventory_cursor.h"
 #include "item_hand_reader.h"
 #include "localization.h"
+#include "menu_arrow_log.h"
 #include "menu_arrival.h"
 #include "menu_controls.h"
 #include "menu_model.h"
@@ -460,14 +462,18 @@ void EdgeTurned(const D2RL::PluginContext* context, uint64_t now) {
 	g_edge = {};
 	Refresh(context, now);
 	if (RowWords(edge.group) == edge.rows) {
+		MenuArrowLog::Step(context, edge.direction, g_place, edge.beyond, "the list ended");
 		if (edge.beyond == g_place) SayAgain(context, now);
 		else (void)Land(context, now, edge.beyond);
 		return;
 	}
 	const auto next = MenuCursor::Move(Targets(), g_place, edge.direction, false, Links());
 	const auto* to = MenuCursor::Find(Targets(), next.widget);
-	if (to && to->group == edge.group && next != g_place) (void)Land(context, now, next);
-	else {
+	if (to && to->group == edge.group && next != g_place) {
+		MenuArrowLog::Step(context, edge.direction, g_place, next, "a row the list brought in");
+		(void)Land(context, now, next);
+	} else {
+		MenuArrowLog::Step(context, edge.direction, g_place, g_place, "the list's rows changed under the cursor");
 		// The rows stood still and their words moved: the same place says the next one.
 		if (const auto* entry = EntryOf(g_place.widget)) { PlaceSpeech::Shared().Again(Here()); CursorVoice::Say(Here(), Name(*entry, g_place)); }
 	}
@@ -476,12 +482,12 @@ void EdgeTurned(const D2RL::PluginContext* context, uint64_t now) {
 void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction) {
 	if (!g_engaged) {
 		g_engaged = true;
-		AsyncLog::Info(context, "[cursor] taken by an arrow key");
 		(void)g_arrival.End();
 		PlaceSpeech::Shared().Forget(); // a key asks where it is, whatever was said before
 		Refresh(context, now);
 		g_moved = true;
 		g_entered = false;
+		MenuArrowLog::Step(context, direction, {}, g_place, "the first press takes the cursor");
 		return; // the first press says where the cursor is
 	}
 	g_entered = false;
@@ -492,10 +498,19 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction)
 	Refresh(context, now);
 	g_moved = true;
 	g_entered = false;
-	if (waited) return; // the press ends the wait, and says where the cursor is
-	if (!g_place.widget) return;
+	if (waited) { // the press ends the wait, and says where the cursor is
+		MenuArrowLog::Step(context, direction, {}, g_place, "the press ends the wait");
+		return;
+	}
+	if (!g_place.widget) {
+		MenuArrowLog::Step(context, direction, {}, {}, "there is no control to step from");
+		return;
+	}
 	if (direction == Direction::Left || direction == Direction::Right)
-		if (const auto* entry = EntryOf(g_place.widget); entry && MenuControls::Adjust(context, now, *entry, direction == Direction::Right)) return;
+		if (const auto* entry = EntryOf(g_place.widget); entry && MenuControls::Adjust(context, now, *entry, direction == Direction::Right)) {
+			MenuArrowLog::Step(context, direction, g_place, g_place, "changes the value");
+			return;
+		}
 	const bool holding = InventoryCursor::HoldingItem(context).value_or(false);
 	const Place from = g_place;
 	auto links = Links();
@@ -503,7 +518,9 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction)
 	if (!g_arrowReturn.load()) g_path.clear();
 	else if (!g_path.empty() && g_path.back().direction == direction && (back = MenuCursor::Settle(Targets(), g_path.back().to, holding)).widget)
 		links.push_back({g_path.back().from, back, direction});
-	auto next = MenuCursor::Move(Targets(), g_place, direction, holding, links);
+	MenuCursor::Reason reason{};
+	auto next = MenuCursor::Move(Targets(), g_place, direction, holding, links, &reason);
+	const char* why = back.widget && next == back ? "retraces the last step" : MenuCursor::Describe(reason);
 	// A bar of tabs is come to on the open tab, wherever the step came from.
 	if (const auto* bar = next.widget != g_place.widget ? EntryOf(next.widget) : nullptr; bar && bar->kind == Kind::Tabs && bar->cells)
 		if (const int open = NativeUi::SelectedTab(bar->widget); open >= 0) next = {bar->widget, {open, 0}, {open, 0}};
@@ -513,11 +530,13 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction)
 	const bool upright = direction == Direction::Up || direction == Direction::Down;
 	if (row && upright && row->group && (next == g_place || !to || to->group != row->group) && Recycles(*row)) {
 		g_edge = {true, direction, next, row->group, RowWords(row->group)};
+		MenuArrowLog::Step(context, direction, g_place, g_place, "past the edge of its list, which scrolls first");
 		const auto& frame = row->frame;
 		AsyncLog::InfoF(context, "[cursor] scroll: past the edge of the list, one notch %s", direction == Direction::Up ? "up" : "down");
 		MenuMouse::WheelAt({frame.x, frame.y, frame.width, frame.height}, direction == Direction::Up ? 1 : -1);
 		return;
 	}
+	MenuArrowLog::Step(context, direction, g_place, next, next == g_place ? MenuCursor::Describe(MenuCursor::Reason::Nowhere) : why);
 	if (next == g_place) {
 		// Nothing that way: where the cursor is, again.
 		SayAgain(context, now);
@@ -578,6 +597,8 @@ void SayAgain(const D2RL::PluginContext* context, uint64_t now) {
 	if (g_engaged && g_place.widget) PlaceSpeech::Shared().Again(Here());
 	if (!said.empty()) { ScreenReader::Speak(said, true); return; }
 	GameTextReader::RequestRepeat();
+	// Before a game that reader does not run: the focus reader says the control again.
+	if (!GameSession::Now().ready) FocusTracker::Reannounce();
 	// A reader with nothing to say again leaves the place to be named here.
 	if (const auto* entry = g_engaged ? EntryOf(g_place.widget) : nullptr) CursorVoice::Expect(now, Name(*entry, g_place));
 }
