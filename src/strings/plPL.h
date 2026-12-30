@@ -45,7 +45,7 @@ inline constexpr Table plPL {
 	.beltRow = "Rząd %d",
 	.beltColumnCount = "%d w tej kolumnie",
 	.beltAutomatic = "Mikstura automatycznie wybrana z ekwipunku",
-	.beltKey = "klawisz %d",
+	.beltKey = "Klawisz %d",
 	.beltOutOfReach = "Rząd 1 w tej kolumnie jest pusty. Mikstury pije się tylko z rzędu 1",
 	.gridCell            = "Wiersz %d, kolumna %d",
 	.itemSize            = {"%d kolumna na %d wiersz", "%d kolumna na %d wiersze", "%d kolumny na %d wiersz", "%d kolumny na %d wiersze"},
@@ -611,6 +611,17 @@ inline constexpr Table plPL {
 	.launcherLinkPromptNoCode = "Gra prosi o połączenie konta Battle.net. W przeglądarce wejdź na %s i wpisz kod widoczny na ekranie gry; OCR twojego czytnika ekranu może go odczytać. Potem wróć do okna gry.",
 	.launcherPaused = "Sprawdzanie wstrzymane, gdy jesteś w innym oknie. Wróć do gry, aby kontynuować.",
 	.launcherScreenHint = "Gra wciąż sprawdza licencję. Może pokazywać ekran, którego program uruchamiający nie potrafi odczytać, na przykład łączenie konta Battle.net; OCR twojego czytnika ekranu może go odczytać.",
+	.itemsHeading = "%s, przedmioty: %d",
+	.cellFree = "Wolne, wiersz %d, kolumna %d",
+	.cellOver = "Na: %s, wiersz %d, kolumna %d",
+	.roomFor = "Miejsce na %s",
+	.roomShape = "%d na %d",
+	.roomFreeCells = "Wolne pola: %d",
+	.roomFull = "Pełno",
+	.noRoom = "Brak miejsca",
+	.sorted = "Posortowano",
+	.sortRefused = "Nie posortowano",
+	.itemEquipped = "Założono: %s",
 };
 
 }

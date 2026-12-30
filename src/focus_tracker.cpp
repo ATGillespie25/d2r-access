@@ -13,6 +13,7 @@
 #include "generated/panel_widgets.h"
 #include "input_direction.h"
 #include "interaction_reader.h"
+#include "inventory_place.h"
 #include "localization.h"
 #include "menu_cursor_service.h"
 #include "native_focus.h"
@@ -250,7 +251,10 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 		DropdownPopup::SetOwner(match.panel, match.widget, g_lastAnnounced);
 	}
 
-	const std::string label  = Label(*match.widget, nativeWidget, match.panel ? match.panel->panel : "");
+	std::string label  = Label(*match.widget, nativeWidget, match.panel ? match.panel->panel : "");
+	// The amount beside the gold button is drawn as the number alone.
+	if (InventoryPlace::ShowsCarriedGold(match.widget->name))
+		if (auto gold = InventoryPlace::CarriedGold(); !gold.empty()) label = std::move(gold);
 	ControlPhrase::Control control;
 	control.name = label;
 	if (const char* role = Role(*match.widget); role != nullptr) control.role = role;

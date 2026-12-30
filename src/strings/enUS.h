@@ -45,7 +45,7 @@ inline constexpr Table enUS {
 	.beltRow = "Row %d",
 	.beltColumnCount = "%d in this column",
 	.beltAutomatic = "Automatic potion from inventory",
-	.beltKey = "key %d",
+	.beltKey = "Key %d",
 	.beltOutOfReach = "Can't be drunk, row 1 empty",
 	.gridCell            = "Row %d, column %d",
 	.itemSize            = {"%d column by %d row", "%d column by %d rows", "%d columns by %d row", "%d columns by %d rows"},
@@ -611,6 +611,17 @@ inline constexpr Table enUS {
 	.launcherLinkPromptNoCode = "The game asks to link your Battle.net account. In a web browser, go to %s and enter the code shown on the game screen; your screen reader's OCR can read it. Then come back to the game window.",
 	.launcherPaused = "Validation paused while you are in another window. Switch back to the game to continue.",
 	.launcherScreenHint = "The game is still validating. It may be showing a screen the launcher cannot read, such as Battle.net account linking; your screen reader's OCR can read it.",
+	.itemsHeading = "%s, items: %d",
+	.cellFree = "Free, row %d, column %d",
+	.cellOver = "Over %s, row %d, column %d",
+	.roomFor = "Room for %s",
+	.roomShape = "%d by %d",
+	.roomFreeCells = "Free: %d",
+	.roomFull = "Full",
+	.noRoom = "No room",
+	.sorted = "Sorted",
+	.sortRefused = "Not sorted",
+	.itemEquipped = "Equipped: %s",
 };
 
 }

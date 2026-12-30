@@ -611,6 +611,17 @@ inline constexpr Table koKR {
 	.launcherLinkPromptNoCode = "게임이 Battle.net 계정 연결을 요청합니다. 웹 브라우저에서 %s 에 접속해 게임 화면에 표시된 코드를 입력하세요. 화면 낭독기의 OCR로 읽을 수 있습니다. 그런 다음 게임 창으로 돌아오세요.",
 	.launcherPaused = "다른 창에 있는 동안 확인을 일시 중지합니다. 계속하려면 게임으로 돌아오세요.",
 	.launcherScreenHint = "게임이 아직 확인 중입니다. Battle.net 계정 연결처럼 런처가 읽을 수 없는 화면이 표시되어 있을 수 있습니다. 화면 낭독기의 OCR로 읽을 수 있습니다.",
+	.itemsHeading = "%s, 아이템: %d",
+	.cellFree = "비어 있음, %d행 %d열",
+	.cellOver = "%s 위, %d행 %d열",
+	.roomFor = "들어갈 크기: %s",
+	.roomShape = "%d × %d",
+	.roomFreeCells = "빈 칸: %d",
+	.roomFull = "가득 참",
+	.noRoom = "공간 없음",
+	.sorted = "정렬했습니다",
+	.sortRefused = "정렬하지 못했습니다",
+	.itemEquipped = "장착함: %s",
 };
 
 }

@@ -3,6 +3,11 @@
 #include "async_log.h"
 #include "front_part.h"
 #include "game_session.h"
+#include "generated/item_sizes.h"
+#include "inventory_cursor.h"
+#include "inventory_place.h"
+#include "item_hand_reader.h"
+#include "item_part.h"
 #include "menu_model.h"
 #include "native_ground_items.h"
 #include "native_list_rows.h"
@@ -11,10 +16,12 @@
 #include "native_value_controls.h"
 #include "native_widgets.h"
 #include "panel_state.h"
+#include "speech_strings.h"
 #include "rest_part.h"
 
 #include <algorithm>
 #include <atomic>
+#include <cstdlib>
 #include <iterator>
 #include <utility>
 #include <vector>
@@ -25,7 +32,7 @@ using MenuLayer::Spot;
 using UiText::Kind;
 
 // A panel goes to the first that owns it, and their lists stand in this order: what is drawn on the left first.
-constexpr MenuPart::Part Parts[] = {FrontPart::MainMenu, FrontPart::Difficulty, RestPart::Dialogs};
+constexpr MenuPart::Part Parts[] = {FrontPart::MainMenu, FrontPart::Difficulty, ItemPart::Items, RestPart::Dialogs};
 
 std::atomic<bool> g_enabled{true}, g_wrap{true}, g_holds{false};
 MenuLayer::Menu g_menu;
@@ -45,8 +52,17 @@ const char* NameOf(const Place& place) {
 	return entry ? entry->name.c_str() : "nothing";
 }
 
+// The item in hand, by its size in the game's tables; a size of 0 is one they do not have.
+MenuLayer::Hand ReadHand(const D2RL::PluginContext* context) {
+	const auto held = InventoryCursor::Held(context);
+	if (!held || !held->id) return {};
+	const auto size = Generated::ItemSizeFor(held->code);
+	return {true, size.width, size.height};
+}
+
 // What the parts are told of a control beyond its name.
-void Fill(MenuView::Control& control, const MenuModel::Entry& entry, const MenuCursor::Target& target) {
+void Fill(const D2RL::PluginContext* context, MenuView::Control& control, const MenuModel::Entry& entry, const MenuCursor::Target& target,
+	bool handFull) {
 	control.kind = entry.kind;
 	control.rect = target.rect;
 	control.disabled = NativeUi::Enabled(entry.widget) == false || NativeUi::ButtonDisabled(entry.widget) == true;
@@ -59,7 +75,30 @@ void Fill(MenuView::Control& control, const MenuModel::Entry& entry, const MenuC
 	const auto unit = [&](GridJump::Cell cell) { return NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(entry, {entry.widget, cell, cell})).id; };
 	for (const auto& item : control.grid.items) control.units.push_back(unit({item.x, item.y}));
 	if (entry.kind == Kind::InventorySlot) control.units.push_back(unit({}));
-	if (entry.kind == Kind::Tabs) control.openTab = NativeUi::SelectedTab(entry.widget);
+	if (entry.kind == Kind::Tabs) {
+		control.openTab = NativeUi::SelectedTab(entry.widget);
+		if (control.openTab >= 0) control.text = MenuModel::TabText(entry, control.openTab);
+		// The shared stash's page is drawn beside its tabs and is no control of the menu.
+		if (const auto page = InventoryPlace::SharedPage(entry.panel); !page.empty()) control.text += ", " + page;
+	}
+	control.belt = entry.belt;
+	if (entry.kind == Kind::InventoryItem) {
+		if (const auto stack = NativeUi::StashSlotStackCount(entry.widget); stack.slot)
+			control.stock = stack.shown ? std::max(1, std::atoi(stack.text.c_str())) : 0;
+	}
+	// What a held item would lie over is named by its tooltip's name where one was read.
+	for (size_t i = 0; handFull && i < control.grid.items.size(); ++i) {
+		const GridJump::Cell at{control.grid.items[i].x, control.grid.items[i].y};
+		const auto under = MenuModel::ItemAt(entry, {entry.widget, at, at});
+		const auto label = NativeGroundItems::ItemUnitLabel(under);
+		auto name = ItemHandReader::RecallName(label);
+		if (name.empty()) name = label.baseName;
+		// A gem or rune in hand is placed by what the item under it can take.
+		if (ItemHandReader::HoldsFiller() && label.id)
+			if (const auto sockets = ItemHandReader::SocketsUnder(context, label.id, under); !sockets.empty())
+				name += Strings::Current().listSeparator + sockets;
+		control.names.push_back(std::move(name));
+	}
 	control.skill = NativeSkillIcons::Skill(entry.widget).value_or(-1);
 }
 }
@@ -82,8 +121,9 @@ void Read(const D2RL::PluginContext* context) {
 		view.push_back({.panel = name, .name = entries[i].name});
 	}
 	if (!owned) view.clear();
-	for (size_t i = 0; i < view.size(); ++i) Fill(view[i], entries[i], MenuModel::Targets()[i]);
-	g_menu.Read(Parts, std::move(view), PanelState::OpenPanels());
+	const auto hand = view.empty() ? MenuLayer::Hand{} : ReadHand(context);
+	for (size_t i = 0; i < view.size(); ++i) Fill(context, view[i], entries[i], MenuModel::Targets()[i], hand.full);
+	g_menu.Read(Parts, std::move(view), PanelState::OpenPanels(), hand);
 	if (g_holds.exchange(g_menu.Holds()) != g_menu.Holds())
 		AsyncLog::InfoF(context, "[cursor] the menu %s", g_menu.Holds() ? "goes in a set order" : "goes by where things are drawn");
 }
@@ -108,6 +148,11 @@ Result Press(const D2RL::PluginContext* context, const Place& at, MenuOrder::Key
 	AsyncLog::InfoF(context, "[cursor] order %s%s: %s -> %s, %s", Keys[static_cast<size_t>(key)], held ? " held" : "", NameOf(at),
 		NameOf(result.to), Did[static_cast<size_t>(result.outcome)]);
 	return result;
+}
+
+Usable Next(const Place& at, bool back) {
+	const auto usable = g_menu.Next(SpotOf(at), back);
+	return {usable.kind, PlaceOf(usable.to), usable.say};
 }
 
 std::string Stand(const Place& at) {

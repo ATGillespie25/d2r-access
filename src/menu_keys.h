@@ -34,6 +34,8 @@ void KeepArrows(bool keep, bool sideways = false);
 // A menu in a set order has the arrows, Home, End and Tab to itself. Tab is a key of the menu only while
 // this is on: the loader delivers none before a game.
 void KeepOrderKeys(bool keep);
+// Home and End are the settings list's while it is open over a menu.
+void KeepEnds(bool keep);
 // The loader's center leaves character select listening underneath it.
 void KeepNoticeKeys(bool keep);
 bool KeepingNoticeKeys();
@@ -71,7 +73,7 @@ ClickModifiers::Keys PressedWith(KeyboardMenu::Act act);
 // one it does not, on a screen where it delivers none, is acted on from here.
 // `menu` names the open panels, for the log.
 void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const std::string& menu);
-inline constexpr size_t Acts = 15;
+inline constexpr size_t Acts = 19;
 // The acts asked for since this was last asked, a bit for each.
 uint32_t TakePending();
 

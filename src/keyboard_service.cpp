@@ -233,6 +233,11 @@ void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {
 	case Menu::Transmute:    g_press = TransmuteButton; break;
 	case Menu::Sort:         g_sort = true; break;
 	case Menu::FillBelt:     g_fill = true; break;
+	case Menu::Usable:
+		KeyboardMenu::Deliver(modifier == D2RL::Input::Modifier::Shift ? Act::UsablePrevious : Act::Usable);
+		break;
+	case Menu::PanelPrevious: KeyboardMenu::Deliver(Act::PanelPrevious); break;
+	case Menu::PanelNext:     KeyboardMenu::Deliver(Act::PanelNext); break;
 	case Menu::None:
 	case Menu::Nothing:      break;
 	}

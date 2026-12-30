@@ -64,7 +64,7 @@ void Menu::Read(std::span<const MenuPart::Part> parts, std::vector<MenuView::Con
 	std::vector<bool> placed(view.size(), false);
 	for (size_t i = 0; all && i < opens_.size(); ++i) {
 		auto& own = opens_[i];
-		auto layout = own.part->read(own.controls);
+		auto layout = own.part->read(own.controls, hand_);
 		if (layout.lists.empty() && layout.leftOut.empty()) { all = false; break; }
 		own.first = rows_.size();
 		own.enter = layout.enter;
@@ -275,10 +275,13 @@ std::string Menu::Stand(Spot at) {
 	}
 	const auto& own = opens_[rows_[row].open];
 	at_.panel = own.controls[static_cast<size_t>(std::ranges::find(own.view, at.control) - own.view.begin())].panel;
-	if (std::exchange(heading_, at_.list) == at_.list) return {};
+	const auto& list = rows_[row].list;
+	const Id section = list.section ? list.section : list.id;
+	const Id before = std::exchange(heading_, section);
+	if (before == section) return {};
 	size_t lists = 0;
 	for (size_t i = 0; i < rows_.size(); ++i) lists += Counts(i) ? 1 : 0;
-	return lists > 1 ? rows_[row].list.name : std::string{};
+	return lists < 2 ? std::string{} : !before && !list.opening.empty() ? list.opening : list.name;
 }
 
 Move Menu::Press(Spot at, Key key, bool held, bool wrap) {
@@ -310,8 +313,33 @@ Move Menu::Press(Spot at, Key key, bool held, bool wrap) {
 	return ByCell(rows_[to]) ? Enter(to) : Move{Outcome::Moved, SpotOf(rows_[to], move.to)};
 }
 
+Usable Menu::Next(Spot at, bool back) const {
+	using Kind = Usable::Kind;
+	if (!holds_) return {};
+	const auto grid = GridAt(at);
+	if (hand_.full) {
+		// A size the tables do not know has no free places to tell.
+		if (!grid || hand_.width < 1 || hand_.height < 1) return {};
+		const auto cell = MenuCells::NextFree(GridOf(rows_[*grid]), hand_, at.cell, back);
+		if (!cell) return {Kind::NoRoom};
+		return {*cell == at.cell ? Kind::Stays : Kind::Moved, {at.control, *cell}};
+	}
+	const auto found = Find(at);
+	if (!found) return {};
+	const auto& row = rows_[found->row];
+	const auto& own = opens_[row.open];
+	std::string words = own.part && own.part->room ? own.part->room(own.controls, row.list) : std::string{};
+	if (words.empty()) return {};
+	return {Kind::Say, at, std::move(words)};
+}
+
 std::string Menu::Line(Spot at) const {
-	const auto found = GridAt(at) ? std::nullopt : Find(at);
+	if (const auto grid = GridAt(at)) {
+		const auto& row = rows_[*grid];
+		const auto& own = opens_[row.open];
+		return own.part && own.part->cell ? own.part->cell(own.controls, row.list, at.cell, hand_) : std::string{};
+	}
+	const auto found = Find(at);
 	if (!found) return {};
 	const auto& row = rows_[found->row];
 	const auto& own = opens_[row.open];

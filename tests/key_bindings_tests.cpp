@@ -67,7 +67,7 @@ constexpr Today Layout[] = {
 	{"jump-player-previous", Key::Semicolon, Modifier::Shift, Command::PlayerPrevious, Menu::None},
 	{"jump-town-next", Key::Quote, Modifier::None, Command::TownNext, Menu::None},
 	{"jump-town-previous", Key::Quote, Modifier::Shift, Command::TownPrevious, Menu::None},
-	{"jump-enemy-nearest", Key::Tab, Modifier::Control, Command::EnemyNearest, Menu::None},
+	{"jump-enemy-nearest", Key::Tab, Modifier::Control, Command::EnemyNearest, Menu::PanelNext},
 	{"jump-unexplored-nearest", Key::H, Modifier::Control, Command::UnexploredNearest, Menu::None},
 	{"jump-loot-nearest", Key::J, Modifier::Control, Command::LootNearest, Menu::None},
 	{"jump-object-nearest", Key::K, Modifier::Control, Command::ObjectNearest, Menu::None},
@@ -106,6 +106,8 @@ constexpr Today Layout[] = {
 	{"keyboard-right-click-alt", Key::D, Modifier::Alt, Command::None, Menu::ClickRight},
 	{"keyboard-transmute", Key::T, Modifier::Alt, Command::None, Menu::Transmute},
 	{"keyboard-fill-belt", Key::F, Modifier::Alt, Command::None, Menu::FillBelt},
+	{"keyboard-usable-next", Key::U, Modifier::None, Command::None, Menu::Usable},
+	{"keyboard-usable-previous", Key::U, Modifier::Shift, Command::None, Menu::Usable},
 };
 
 void NoTwoShareAKey() {
@@ -123,7 +125,7 @@ void NoTwoShareAKey() {
 			Check((*letter >= 'a' && *letter <= 'z') || *letter == '-', std::string(key.id) + " is an id the loader takes");
 		Check(key.label && *key.label, std::string(key.id) + " has a label");
 	}
-	Check(all.size() == 73 + 18, "every key registered today is in the tables");
+	Check(all.size() == 73 + 20, "every key registered today is in the tables");
 }
 
 // A key registered with a literal of its own would escape the test above.
@@ -167,6 +169,18 @@ void TodaysKeysResolveAsTheyDid() {
 		const Verdict jump = Press(Find(id), {.menu = true, .controlShift = true});
 		Check(jump.kept && jump.command == Command::None, "Ctrl+Shift with a page key is the menu's own jump");
 		Check(Press(Find(id), {.playing = true, .controlShift = true}).command != Command::None, "and only in a menu");
+	}
+	// Ctrl+Tab is the nearest monster in play and the next panel in a menu, never both.
+	const Row& nearest = Find("jump-enemy-nearest");
+	Check(Press(nearest, InPlay).command == Command::EnemyNearest && Press(nearest, InPlay).menu == Menu::None, "Ctrl+Tab in play takes a monster");
+	Check(Press(nearest, InMenu).command == Command::None && Press(nearest, InMenu).menu == Menu::PanelNext, "and in a menu changes panel only");
+	for (const char* id : {"jump-enemy-nearest", "keyboard-target-previous"}) {
+		const Verdict back = Press(Find(id), {.menu = true, .menuList = true, .controlShift = true});
+		Check(back.kept && back.menu == Menu::None && back.command == Command::None, "Ctrl+Shift+Tab is the menu's to watch for");
+	}
+	for (const char* id : {"keyboard-repeat", "keyboard-stop"}) {
+		const Verdict ends = Press(Find(id), {.menu = true, .settings = true});
+		Check(ends.kept && ends.command == Command::None && ends.menu != Menu::None, "Home and End over a menu are the settings list's");
 	}
 	Check(Press(Find("keyboard-swap"), {}).command == Command::Swap, "the keys that work anywhere do with no menu up");
 	Check(Games(Press(Find("jump-unexplored-next"), {})), "and the ones of play do not");
@@ -240,7 +254,7 @@ void ActsAndScreens() {
 	}
 }
 
-// Ctrl with a jump key: the nearest of its kind, in play alone.
+// Ctrl with a jump key: the nearest of its kind, in play alone. In a menu Ctrl+Tab is the next panel and no jump.
 void TheNearestOfAKind() {
 	const std::pair<const char*, const char*> pairs[] = {{"jump-enemy-nearest", "keyboard-target-next"}, {"jump-unexplored-nearest", "jump-unexplored-next"},
 		{"jump-loot-nearest", "jump-loot-next"}, {"jump-object-nearest", "jump-object-next"}, {"jump-exit-nearest", "jump-exit-next"},
@@ -250,8 +264,10 @@ void TheNearestOfAKind() {
 		Check(Find(id).key.key == Find(step).key.key && Find(id).key.modifier == Modifier::Control, std::string(id) + " is Ctrl with the kind's own key");
 		Check(pressed.kept && pressed.hold == HoldChange::Once && pressed.command != Press(Find(step), InPlay).command,
 			std::string(id) + " is kept from the game, is no step, and is said once a press");
+		const Row& row = Find(id);
 		for (const Context& context : {InMenu, InSkillList, Context{.menu = true}, Context{}, Context{.playing = true, .typing = true}})
-			Check(Games(Press(Find(id), context)), std::string(id) + " does nothing in a menu or a text");
+			Check(Press(row, context).command == Command::None && (Games(Press(row, context)) || (context.menu && row.menu == Menu::PanelNext)),
+				std::string(id) + " does nothing in a menu or a text");
 	}
 }
 

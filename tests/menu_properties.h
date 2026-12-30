@@ -108,7 +108,7 @@ void NothingLost(std::span<const MenuPart::Part> parts, const Player<World>& pla
 		for (size_t i = 0; i < view.size(); ++i)
 			if (part.owns(view[i].panel)) { own.push_back(view[i]); where.push_back(i); }
 		if (!own.empty())
-			for (const int control : part.read(own).leftOut) ++other[where[static_cast<size_t>(control)]];
+			for (const int control : part.read(own, player.world.hand).leftOut) ++other[where[static_cast<size_t>(control)]];
 	}
 	for (size_t i = 0; i < view.size(); ++i) {
 		Check(stops[i] || other[i], "no control is lost: " + view[i].name);
@@ -158,6 +158,30 @@ void Walk(const Player<World>& start) {
 	Check(player.Press(Key::Down, false) == Outcome::Stays && player.Here() == last, "without wrapping it stays and is read again");
 }
 
+// A grid with an item in hand: every cell the arrows reach is left again by the opposite one.
+template <class World>
+void Cells(const Player<World>& start) {
+	constexpr std::pair<Key, Key> Opposites[] = {{Key::Up, Key::Down}, {Key::Down, Key::Up}, {Key::Left, Key::Right}, {Key::Right, Key::Left}};
+	std::vector<Player<World>> open{start};
+	std::vector<std::pair<MenuOrder::Id, std::string>> seen{start.Here()};
+	while (!open.empty()) {
+		const auto player = open.back();
+		open.pop_back();
+		for (const bool wrap : {true, false})
+			for (const auto& [key, back] : Opposites) {
+				auto there = player;
+				if (there.Press(key, wrap) != Outcome::Moved) {
+					Check(there.Here() == player.Here(), "a key that does not move is answered");
+					continue;
+				}
+				Check(there.Here().first == start.Here().first && there.Here() != player.Here(), "the arrows stay in the grid");
+				if (std::ranges::find(seen, there.Here()) == seen.end()) { seen.push_back(there.Here()); open.push_back(there); }
+				(void)there.Press(back, wrap);
+				Check(there.Here() == player.Here(), "and the opposite key goes back");
+			}
+	}
+}
+
 // Both of the above in every list of the menu, from where it is entered.
 template <class World>
 Player<World> All(std::span<const MenuPart::Part> parts, World world, Spot games = {}) {
@@ -169,7 +193,8 @@ Player<World> All(std::span<const MenuPart::Part> parts, World world, Spot games
 	for (const auto* list : start.menu.Lists()) count += !list->stops.empty() || !list->shown ? 1 : 0;
 	for (size_t i = 0; i < count; ++i) {
 		NothingLost(parts, player);
-		Walk(player);
+		if (player.world.hand.full && player.List().grid >= 0) Cells(player);
+		else Walk(player);
 		lists.push_back(player.List().id);
 		if (count > 1) (void)player.Press(Key::NextList);
 	}

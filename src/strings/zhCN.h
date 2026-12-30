@@ -611,6 +611,17 @@ inline constexpr Table zhCN {
 	.launcherLinkPromptNoCode = "游戏要求关联你的 Battle.net 账号。请在网页浏览器中打开 %s 并输入游戏画面上显示的代码；读屏软件的 OCR 可以读出它。然后回到游戏窗口。",
 	.launcherPaused = "你在其他窗口时验证已暂停。切回游戏即可继续。",
 	.launcherScreenHint = "游戏仍在验证。它可能显示了启动器无法读取的画面，例如 Battle.net 账号关联；读屏软件的 OCR 可以读出它。",
+	.itemsHeading = "%s，物品：%d",
+	.cellFree = "空位，第%d行，第%d列",
+	.cellOver = "覆盖%s，第%d行，第%d列",
+	.roomFor = "可放入%s",
+	.roomShape = "%d乘%d",
+	.roomFreeCells = "空格：%d",
+	.roomFull = "已满",
+	.noRoom = "没有空间",
+	.sorted = "已整理",
+	.sortRefused = "未整理",
+	.itemEquipped = "已装备：%s",
 };
 
 }

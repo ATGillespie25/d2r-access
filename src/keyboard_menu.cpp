@@ -86,8 +86,20 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 	case Act::PageNext:     MenuActions::StepPage(1, NativeStashPages::OnePage); break;
 	case Act::PageBack:     MenuActions::StepPage(-1, NativeStashPages::TenPages); break;
 	case Act::PageForward:  MenuActions::StepPage(1, NativeStashPages::TenPages); break;
-	case Act::MenuPrevious: if (!MenuCursorService::Jump(context, now, false)) MenuActions::StepMenu(context, now, -1); break;
-	case Act::MenuNext:     if (!MenuCursorService::Jump(context, now, true)) MenuActions::StepMenu(context, now, 1); break;
+	// Home and End: the ends of the list that is up. A menu with no lists still steps to the menu beside it.
+	case Act::MenuPrevious:
+	case Act::MenuNext: {
+		const bool last = act == Act::MenuNext;
+		if (KeyboardService::SettingsOpen()) SettingsMenu::Jump(last, now);
+		else if (!MenuCursorService::Jump(context, now, last)) MenuActions::StepMenu(context, now, last ? 1 : -1);
+		break;
+	}
+	case Act::PanelPrevious:
+	case Act::PanelNext:
+		if (!KeyboardService::SettingsOpen()) MenuActions::StepMenu(context, now, act == Act::PanelNext ? 1 : -1);
+		break;
+	case Act::Usable:         MenuCursorService::Usable(context, now, false); break;
+	case Act::UsablePrevious: MenuCursorService::Usable(context, now, true); break;
 	case Act::SayAgain:     MenuActions::SayAgain(context, now); break;
 	case Act::DeleteRow:    MenuActions::DeleteRow(context, now); break;
 	case Act::ListPrevious: MenuCursorService::StepList(context, now, -1); break;
@@ -272,6 +284,7 @@ void Tick(const D2RL::PluginContext* context) {
 	MenuKeys::KeepLetters((MenuCursorService::Engaged() && !inBox && Menu().find("CharacterCreatePanel") != std::string::npos) || (box && g_boxLeft));
 	const bool typing = editing || inBox;
 	MenuKeys::KeepOrderKeys(MenuCursorService::Engaged() && !typing && MenuParts::Holds() && !KeyboardService::SettingsOpen());
+	MenuKeys::KeepEnds(KeyboardService::SettingsOpen());
 	MenuKeys::KeepListEscape(KeyboardService::SkillListOpen() && !KeyboardService::SettingsOpen() && !typing && NativeSkillHand::CanShut());
 	if (MenuKeys::TakeShutList())
 		AsyncLog::InfoF(context, "[menu-keys] Escape: the list of skills %s", NativeSkillHand::Shut() ? "is shut" : "was not open");

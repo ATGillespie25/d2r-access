@@ -117,6 +117,11 @@ void Arrow(GridJump::Direction direction, bool held, uint64_t now) {
 	Knock();
 }
 
+void Jump(bool last, uint64_t now) {
+	if (!g_settingsOpen.load()) return;
+	Say(g_settings.Jump(last, now));
+}
+
 // The pad's Ctrl+S, Page Up/Down, Space, Backspace and Shift+Space: BACK+RB opens
 // and shuts the list, in play (where the pad filter keeps that RB from the game)
 // or to shut it anywhere, and while it is open the right stick steps through it

@@ -23,5 +23,9 @@ struct Control {
 	std::vector<uint32_t> units; // the id of each of the grid's items, or of the one a slot holds; 0 when unknown
 	int openTab = -1;            // of a bar of tabs: the one that is open
 	int skill = -1;              // what a skill's icon stands for
+	bool belt = false;           // the belt, whose cells the game counts from the bottom row up
+	int stock = -1;              // of a slot that holds a stack by kind: how many; -1 for any other control
+	std::string text;            // words the game draws with it that a list is named by: the open tab, its page
+	std::vector<std::string> names; // of a grid's items, while one is in hand
 };
 }

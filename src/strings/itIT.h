@@ -45,7 +45,7 @@ inline constexpr Table itIT {
 	.beltRow = "Riga %d",
 	.beltColumnCount = "%d in questa colonna",
 	.beltAutomatic = "Pozione automatica dall’inventario",
-	.beltKey = "tasto %d",
+	.beltKey = "Tasto %d",
 	.beltOutOfReach = "La riga 1 di questa colonna è vuota. Le pozioni si bevono solo dalla riga 1",
 	.gridCell            = "Riga %d, colonna %d",
 	.itemSize            = {"%d colonna per %d riga", "%d colonna per %d righe", "%d colonne per %d riga", "%d colonne per %d righe"},
@@ -611,6 +611,17 @@ inline constexpr Table itIT {
 	.launcherLinkPromptNoCode = "Il gioco chiede di collegare il tuo account Battle.net. In un browser, vai su %s e inserisci il codice mostrato sullo schermo del gioco; l'OCR del tuo screen reader può leggerlo. Poi torna alla finestra del gioco.",
 	.launcherPaused = "Convalida in pausa mentre sei in un'altra finestra. Torna al gioco per continuare.",
 	.launcherScreenHint = "Il gioco sta ancora convalidando. Potrebbe mostrare una schermata che il launcher non può leggere, come il collegamento dell'account Battle.net; l'OCR del tuo screen reader può leggerla.",
+	.itemsHeading = "%s, oggetti: %d",
+	.cellFree = "Libero, riga %d, colonna %d",
+	.cellOver = "Sopra %s, riga %d, colonna %d",
+	.roomFor = "Spazio per %s",
+	.roomShape = "%d per %d",
+	.roomFreeCells = "Libere: %d",
+	.roomFull = "Pieno",
+	.noRoom = "Non c'è spazio",
+	.sorted = "Riordinato",
+	.sortRefused = "Non riordinato",
+	.itemEquipped = "Equipaggiato: %s",
 };
 
 }

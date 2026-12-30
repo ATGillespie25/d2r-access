@@ -30,7 +30,7 @@ constexpr std::string_view NotStops[] = {"close", "weaponswap_right_arm", "weapo
 
 bool Owns(std::string_view panel) { return panel == Stash || panel == Pack || panel == Hud; }
 
-MenuPart::Layout Read(Controls controls) {
+MenuPart::Layout Read(Controls controls, const Hand&) {
 	MenuPart::Layout layout;
 	MenuPart::List stash{.name = "Stash"}, pack{.id = IdOf("inventory"), .name = "Inventory"}, worn{.id = IdOf("worn"), .name = "Equipment"},
 		belt{.id = IdOf("belt"), .name = "Belt"};
@@ -127,7 +127,7 @@ int IndexOf(Controls controls, auto&& is) {
 	return at == controls.end() ? -1 : static_cast<int>(at - controls.begin());
 }
 
-MenuPart::Layout Read(Controls controls) {
+MenuPart::Layout Read(Controls controls, const Hand&) {
 	const int drawn = IndexOf(controls, [](const Control& control) { return Find(control.skill) != nullptr; });
 	if (drawn < 0) return {};
 	const auto& shown = *Find(controls[static_cast<size_t>(drawn)].skill);

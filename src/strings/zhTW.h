@@ -611,6 +611,17 @@ inline constexpr Table zhTW {
 	.launcherLinkPromptNoCode = "遊戲要求連結你的 Battle.net 帳號。請在網頁瀏覽器中開啟 %s 並輸入遊戲畫面上顯示的代碼；螢幕報讀軟體的 OCR 可以讀出它。然後回到遊戲視窗。",
 	.launcherPaused = "你在其他視窗時驗證已暫停。切回遊戲即可繼續。",
 	.launcherScreenHint = "遊戲仍在驗證。它可能顯示了啟動器無法讀取的畫面，例如 Battle.net 帳號連結；螢幕報讀軟體的 OCR 可以讀出它。",
+	.itemsHeading = "%s，物品：%d",
+	.cellFree = "空位，第 %d 列，第 %d 欄",
+	.cellOver = "覆蓋%s，第 %d 列，第 %d 欄",
+	.roomFor = "可放入%s",
+	.roomShape = "%d乘%d",
+	.roomFreeCells = "空格：%d",
+	.roomFull = "已滿",
+	.noRoom = "沒有空間",
+	.sorted = "已整理",
+	.sortRefused = "未整理",
+	.itemEquipped = "已裝備：%s",
 };
 
 }

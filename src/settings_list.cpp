@@ -89,6 +89,16 @@ std::string Menu::Step(int delta, uint64_t now, bool wrap, bool held) {
 	return Current();
 }
 
+std::string Menu::Jump(bool last, uint64_t now) {
+	edge_ = Edge::None;
+	if (!open_ || Empty()) return {};
+	usedMs_ = now;
+	auto& list = lists_[list_];
+	list.at = last ? Count(list) - 1 : 0;
+	Preview();
+	return Current();
+}
+
 std::string Menu::Change(uint64_t now, int delta) {
 	if (!open_ || Empty()) return {};
 	const auto* entry = Landed();

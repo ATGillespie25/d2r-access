@@ -2,6 +2,7 @@
 #include "async_log.h"
 #include "cube_notice.h"
 #include "cube_state.h"
+#include "generated/item_sizes.h"
 #include "input_direction.h"
 #include "interaction_reader.h"
 #include "inventory_arrivals.h"
@@ -60,7 +61,7 @@ auto __cdecl Collect(const D2RL::PluginContext*, const D2RL::Items::ItemInfo* in
 	-> D2RL::Inventory::IterationAction {
 	auto* items = static_cast<std::vector<Item>*>(userData);
 	if (items && info && info->structSize >= D2RL::Items::ItemInfoRequiredSize)
-		items->push_back({info->runtimeId, info->classId, static_cast<uint32_t>(info->quality), PlaceOf(info->container), info->x, info->y});
+		items->push_back({info->runtimeId, info->classId, static_cast<uint32_t>(info->quality), PlaceOf(info->container), info->x, info->y, info->code});
 	return D2RL::Inventory::IterationAction::Continue;
 }
 // The stashes are read only while the stash is open, the one time their items can move.
@@ -85,12 +86,14 @@ std::optional<std::vector<Item>> Read(const D2RL::PluginContext* context, bool s
 		return std::nullopt;
 	return items;
 }
+// Where a taken-off item landed, by the list it is in; its cell is asked for.
 std::string Location(const Item& item) {
 	const auto& strings = Strings::Current();
-	if (item.place == Place::Belt) return strings.belt;
-	char cell[100]{};
-	std::snprintf(cell, sizeof(cell), strings.gridCell, item.y + 1, item.x + 1);
-	return cell;
+	return item.place == Place::Belt ? strings.belt : strings.inventory;
+}
+InventoryArrivals::Size SizeOf(uint32_t code) {
+	const auto size = Generated::ItemSizeFor(code);
+	return {size.width, size.height};
 }
 bool InventoryOpen() {
 	const auto& open = PanelState::OpenPanels();
@@ -159,7 +162,11 @@ void AnnounceMoves(const D2RL::PluginContext* context, const std::vector<Item>& 
 		switch (result.outcome) {
 		case Outcome::Dropped: text = Phrase::Formatted(strings.itemDropped, ItemWords::Departed(name)); break;
 		case Outcome::Sold:    text = ItemWords::Sold(ItemWords::Departed(name), result.gold); break;
-		case Outcome::Refused: text = Phrase::Formatted(strings.outcomeRefused, name); break;
+		case Outcome::Refused:
+			text = Phrase::Formatted(strings.outcomeRefused, name);
+			// The game shows nothing when what is taken off or out has nowhere to go.
+			if (item.place != Place::Backpack && InventoryArrivals::NoRoom(now, item, SizeOf)) Phrase::Append(text, strings.noRoom);
+			break;
 		// Nobody asked: a potion drunk or a scroll read, whose effect is the answer.
 		case Outcome::Gone:    if (result.asked) text = Phrase::Formatted(strings.targetGone, name); break;
 		case Outcome::Quiet:   break;
@@ -218,6 +225,12 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!items || !held) return;
 	if (!open) { AnnounceMoves(context, *items, *held, now); return; }
 	// The switch is for arrivals and what is told along with them. A sale, a drop or a key's outcome is told regardless.
+	if (g_enabled && g_baseline) for (const auto& item : InventoryArrivals::Equipped(*g_baseline, *items, g_heldBefore)) {
+		const auto name = InteractionReader::ItemName(item.id, item.classId, item.quality);
+		const auto text = Phrase::Formatted(Strings::Current().itemEquipped, name);
+		AsyncLog::InfoF(context, "[items] equipped id=%u -> \"%s\"", item.id, text.c_str());
+		ScreenReader::Tell(text, {"item moved"});
+	}
 	if (g_enabled && g_baseline) for (const auto& arrival : InventoryArrivals::Diff(*g_baseline, *items, g_heldBefore)) {
 		const auto& item = arrival.item;
 		const auto name = InteractionReader::ItemName(item.id, item.classId, item.quality);
@@ -240,10 +253,12 @@ void Tick(const D2RL::PluginContext* context) {
 	g_heldBefore = *held;
 }
 
-void Asked(const D2RL::PluginContext* context, uint32_t id) {
+void Asked(const D2RL::PluginContext* context, uint32_t id, bool equipOnly) {
 	if (!id || !g_baseline || InventoryCursor::HeldItemId(context).value_or(id)) return;
 	const auto item = std::ranges::find(*g_baseline, id, &Item::id);
-	if (item != g_baseline->end()) g_moves.Asked(*item, GetTickCount64());
+	// Shift also splits a stack where it lies, which is no refusal.
+	if (item != g_baseline->end() && (!equipOnly || item->place == Place::Backpack || item->place == Place::Worn))
+		g_moves.Asked(*item, GetTickCount64());
 }
 
 bool StashNotice() { return g_stashNotice.load(); }

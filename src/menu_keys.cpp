@@ -28,24 +28,26 @@ Arrow g_arrows[] = {
 };
 // The keys of the menu, watched directly beside the loader's delivery of them,
 // and what may be held with each for it still to be the menu's key.
-enum class With { Nothing, Shift, ClickModifiers };
+enum class With { Nothing, Shift, Control, ClickModifiers };
 struct Watched { int key; Act act; With with; bool down = false, waiting = false, logged = false; uint64_t since = 0; ClickModifiers::Keys held{}; };
 Watched g_watched[] = {
 	{'A', Act::ClickLeft, With::ClickModifiers}, {'D', Act::ClickRight, With::ClickModifiers}, {VK_PRIOR, Act::TabPrevious, With::Nothing},
 	{VK_NEXT, Act::TabNext, With::Nothing}, {VK_HOME, Act::MenuPrevious, With::Nothing}, {VK_END, Act::MenuNext, With::Nothing},
 	{VK_OEM_5, Act::SayAgain, With::Nothing}, {'J', Act::Detail, With::Nothing}, {VK_DELETE, Act::DeleteRow, With::Nothing},
 	{VK_TAB, Act::ListNext, With::Shift}, // with Shift held, ListPrevious
+	{'U', Act::Usable, With::Shift},      // with Shift held, UsablePrevious
+	{VK_TAB, Act::PanelNext, With::Control},
 };
 constexpr const char* ActNames[Acts] = {"left click", "right click", "previous tab", "next tab", "previous menu", "next menu",
 	"say again", "description", "previous page", "next page", "ten pages back", "ten pages forward", "delete row",
-	"previous on the list", "next on the list"};
+	"previous on the list", "next on the list", "next usable place", "previous usable place", "previous panel", "next panel"};
 std::atomic<uint64_t> g_delivered[Acts]{};
 std::atomic<uint32_t> g_pending{0};
 std::atomic<ClickModifiers::Keys> g_pressedWith[Acts]{};
 
-// Ctrl+Shift+PageUp/PageDown: the loader's bindings hold one modifier, so these are seen here.
+// Ctrl+Shift+PageUp, PageDown and Tab: the loader's bindings hold one modifier, so these are seen here.
 struct PageJump { int key; Act act; bool down = false; };
-PageJump g_jumps[] = {{VK_PRIOR, Act::PageBack}, {VK_NEXT, Act::PageForward}};
+PageJump g_jumps[] = {{VK_PRIOR, Act::PageBack}, {VK_NEXT, Act::PageForward}, {VK_TAB, Act::PanelPrevious}};
 
 std::atomic<bool> g_typing{false}; // a box of text is typed in, which has the keys that type
 std::atomic<bool> g_leaveBox{false}; // Enter or Escape pressed in it, for the next tick
@@ -57,7 +59,7 @@ std::atomic<bool> g_leftEnter{false}; // Enter pressed and left to the game, for
 std::atomic<bool> g_keepListKeys{false};
 std::atomic<bool> g_keepLetters{false};
 std::atomic<bool> g_keepArrows{false}, g_keepSideways{false}; // up and down; left and right
-std::atomic<bool> g_keepOrderKeys{false};
+std::atomic<bool> g_keepOrderKeys{false}, g_keepEnds{false};
 std::atomic<bool> g_noticeKeys{false};
 std::atomic<WPARAM> g_noticeAction{0};
 // Arrows the game's window was told of, by their bit in g_arrows: a press that comes and goes
@@ -142,6 +144,11 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 			&& ((key >= VK_LEFT && key <= VK_DOWN) || key == VK_HOME || key == VK_END || key == VK_TAB))
 			message->message = WM_NULL;
 	}
+	if (code == HC_ACTION && wParam == PM_REMOVE && g_keepEnds.load()) {
+		auto* message = reinterpret_cast<MSG*>(lParam);
+		if ((message->message == WM_KEYDOWN || message->message == WM_KEYUP) && (message->wParam == VK_HOME || message->wParam == VK_END))
+			message->message = WM_NULL;
+	}
 	return CallNextHookEx(nullptr, code, wParam, lParam);
 }
 
@@ -184,14 +191,17 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 		const bool down = Down(key.key);
 		const bool pressed = down && !key.down;
 		key.down = down;
-		if (key.key == VK_TAB) {
+		if (key.key == VK_TAB && key.with == With::Shift) {
 			if (!g_keepOrderKeys) { key.waiting = false; continue; }
 			if (pressed) key.act = shift ? Act::ListPrevious : Act::ListNext;
 		}
+		if (key.key == 'U' && pressed) key.act = shift ? Act::UsablePrevious : Act::Usable;
 		// PageUp, PageDown, Home and End with a modifier are reading keys, and
 		// the settings list steps with them while it is open.
+		const bool ends = key.key == VK_HOME || key.key == VK_END;
 		const bool mine = key.with == With::ClickModifiers || (key.with == With::Shift && !control)
-			|| (!shift && !control && !KeyboardService::SettingsOpen());
+			|| (key.with == With::Control && control && !shift)
+			|| (key.with == With::Nothing && !shift && !control && (ends || !KeyboardService::SettingsOpen()));
 		// In the list of skills Alt+A opens the left hand's and Shift assigns: no click (key_bindings.h).
 		const bool list = KeyboardService::SkillListOpen() && ((key.act == Act::ClickLeft && (alt || shift)) || (key.act == Act::ClickRight && shift));
 		if (pressed && !typing && !list && (!alt || key.with == With::ClickModifiers) && mine) {
@@ -281,6 +291,7 @@ uint32_t TakePending() { return g_pending.exchange(0); }
 void KeepLetters(bool keep) { g_keepLetters = keep; }
 void KeepArrows(bool keep, bool sideways) { g_keepArrows = keep; g_keepSideways = sideways; }
 void KeepOrderKeys(bool keep) { g_keepOrderKeys = keep; }
+void KeepEnds(bool keep) { g_keepEnds = keep; }
 void KeepNoticeKeys(bool keep) { g_noticeKeys = keep; }
 bool KeepingNoticeKeys() { return g_noticeKeys; }
 unsigned TakeNoticeAction() { return static_cast<unsigned>(g_noticeAction.exchange(0)); }
@@ -303,7 +314,7 @@ void KeepNothing() {
 	g_leaveBox = false;
 	g_keepLetters = false;
 	g_keepArrows = g_keepSideways = false;
-	g_keepOrderKeys = false;
+	g_keepOrderKeys = g_keepEnds = false;
 }
 
 void Idle() {
@@ -319,7 +330,7 @@ void Reset() {
 	g_keepAnswer = g_answer = g_leftEnter = false;
 	g_keepLetters = false;
 	g_keepArrows = g_keepSideways = false;
-	g_keepOrderKeys = false;
+	g_keepOrderKeys = g_keepEnds = false;
 	g_noticeKeys = false;
 	g_noticeAction = 0;
 	if (g_letterHook) UnhookWindowsHookEx(g_letterHook);

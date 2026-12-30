@@ -30,6 +30,46 @@ std::optional<Cell> FirstFree(const Grid& grid, const Hand& hand) {
 	return std::nullopt;
 }
 
+std::optional<Cell> NextFree(const Grid& grid, const Hand& hand, Cell from, bool back) {
+	const int across = Across(grid, hand), count = across * Down(grid, hand);
+	const Cell at = Fit(grid, hand, from);
+	const int start = at.y * across + at.x;
+	for (int step = 1; step <= count; ++step) {
+		const int i = (start + (back ? count - step : step)) % count;
+		if (Free(grid, hand, {i % across, i / across})) return Cell{i % across, i / across};
+	}
+	return std::nullopt;
+}
+
+std::vector<int> Under(const Grid& grid, const Hand& hand, Cell cell) {
+	std::vector<int> items;
+	for (int y = 0; y < std::max(1, hand.height); ++y)
+		for (int x = 0; x < std::max(1, hand.width); ++x)
+			if (const int item = GridJump::ItemAt(grid, {cell.x + x, cell.y + y});
+				item != GridJump::Empty && std::ranges::find(items, item) == items.end()) items.push_back(item);
+	return items;
+}
+
+std::vector<Shape> Room(const Grid& grid) {
+	std::vector<Shape> shapes;
+	// From the widest: a shape is kept when it is taller than every wider one.
+	int tallest = 0;
+	for (int width = grid.width; width > 0; --width) {
+		int height = tallest;
+		while (height < grid.height && FirstFree(grid, {true, width, height + 1})) ++height;
+		if (height > tallest) shapes.push_back({width, tallest = height});
+	}
+	std::ranges::stable_sort(shapes, [](const Shape& a, const Shape& b) { return a.width * a.height > b.width * b.height; });
+	return shapes;
+}
+
+int FreeCells(const Grid& grid) {
+	int count = 0;
+	for (int y = 0; y < grid.height; ++y)
+		for (int x = 0; x < grid.width; ++x) count += GridJump::ItemAt(grid, {x, y}) == GridJump::Empty ? 1 : 0;
+	return count;
+}
+
 Cell Step(const Grid& grid, const Hand& hand, Cell from, GridJump::Direction direction, bool wrap) {
 	using GridJump::Direction;
 	Cell cell = Fit(grid, hand, from);

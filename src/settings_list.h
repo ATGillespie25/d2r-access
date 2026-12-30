@@ -71,6 +71,8 @@ public:
 	// Within the list the player is in, by the rules of any menu (menu_order.h): at an end it wraps or stays, and then
 	// says the entry it stayed on again. `held`: the key repeats by being held, which stops at an end and says nothing.
 	std::string Step(int delta, uint64_t now, bool wrap = true, bool held = false);
+	// The first or last row of the list the player is in.
+	std::string Jump(bool last, uint64_t now);
 	Edge LastEdge() const { return edge_; }
 	// A switch flips whatever the direction. A setting of several values moves one
 	// value down (delta < 0) or up (delta > 0) and stops at either end; delta 0

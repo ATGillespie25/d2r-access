@@ -14,6 +14,8 @@ enum class Menu : uint8_t {
 	None, ClickLeft, ClickRight, TabPrevious, TabNext, MenuPrevious, MenuNext, Detail, PagePrevious, PageNext,
 	ListPrevious, ListNext, // only while Tab steps through the menu as a list
 	RepairAll, Repair, Transmute, Sort, FillBelt,
+	Usable,                 // with Shift, the previous one
+	PanelPrevious, PanelNext,
 	Nothing,                // kept from the game, and that is all
 };
 

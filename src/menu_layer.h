@@ -28,6 +28,12 @@ struct Spot {
 };
 // `to` is where the cursor goes; with Turn, the tab to open for it.
 struct Move { MenuOrder::Outcome outcome = MenuOrder::Outcome::Silent; Spot to; };
+// What the key for the next usable place comes to: with Say, `say` is its words; with Stays it is read again.
+struct Usable {
+	enum class Kind : uint8_t { Moved, Stays, Say, NoRoom, Unavailable } kind = Kind::Unavailable;
+	Spot to;
+	std::string say;
+};
 // Where the cursor is after the menu was read again. `same`: on the thing it was on.
 struct Settled { Spot to; bool same = false; };
 
@@ -52,10 +58,14 @@ public:
 	bool Turning() const { return turning_ != 0; }
 	void GiveUp() { turning_ = 0; refused_ = true; }
 
-	// Of a stop, from its part.
+	// U: with an item in hand the next free place of the grid the cursor is in, with `back` the one before; with an
+	// empty hand what the part says of the room there.
+	Usable Next(Spot at, bool back) const;
+
+	// Of a stop, or of a cell of a grid with the hand full, from its part.
 	std::string Line(Spot at) const;
 	bool Act(Spot at, const MenuPart::Press& press) const;
-	// "2/11", then the list's name if there are more, then what the part adds. Empty for no stop.
+	// The list's name alone for a cell. Else "2/11", then the list's name if there are more, then what the part adds. Empty for no stop.
 	std::string Where(Spot at) const;
 
 	// The visit to the menus ends.

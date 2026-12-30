@@ -54,11 +54,64 @@ Still Difficulty(bool nightmare, bool hell) {
 	return menu;
 }
 
+constexpr std::string_view Bag = "PlayerInventoryExpansionLayout", Bank = "BankExpansionLayout", Hud = "HUDPanel";
+using Items = std::vector<GridJump::Item>;
+using MenuLayer::Hand;
+
+Control Grid(std::string_view panel, int width, int height, Items items, uint32_t unit, std::string name = "grid") {
+	Control grid = Make(panel, std::move(name), {0, 0, 10, 10});
+	grid.kind = UiText::Kind::InventoryGrid;
+	for (size_t i = 0; i < items.size(); ++i) grid.units.push_back(unit + static_cast<uint32_t>(i));
+	grid.grid = {width, height, std::move(items)};
+	return grid;
+}
+// A 2 by 2 helm, a charm, a 1 by 3 spear and a 2 by 1 belt.
+const Items Some{{0, 0, 2, 2}, {4, 0, 1, 1}, {9, 0, 1, 3}, {2, 3, 2, 1}};
+Still Bagged(Items items, bool belt = true, Hand hand = {}) {
+	Still menu{.open = {std::string(Hud), std::string(Bag)}, .hand = hand};
+	menu.view.push_back(Grid(Bag, 10, 4, std::move(items), 100));
+	if (hand.full) menu.view[0].names.assign(menu.view[0].grid.items.size(), "Cap");
+	for (const char* name : {"slot_feet", "slot_head", "slot_torso", "slot_right_arm", "close", "gold_button", "gold_amount_tooltip",
+		"weaponswap_right_arm"}) menu.view.push_back(Make(Bag, name, {0, 0, 10, 10}));
+	if (belt) {
+		menu.view.push_back(Grid(Hud, 4, 2, {}, 0, "Belt"));
+		menu.view.back().belt = true;
+	}
+	return menu;
+}
+Items Full() {
+	Items items;
+	for (int y = 0; y < 4; ++y)
+		for (int x = 0; x < 10; ++x) items.push_back({x, y, 1, 1});
+	return items;
+}
+// The stash beside the bag. `stock` of each of three slots makes it a gem tab.
+Still Stashed(Items items, std::vector<int> stock = {}, Hand hand = {}) {
+	Still menu = Bagged(Some, false, hand);
+	menu.open.insert(menu.open.begin() + 1, std::string(Bank));
+	Control tabs = Make(Bank, "BankTabs", {0, 0, 10, 10});
+	tabs.kind = UiText::Kind::Tabs;
+	tabs.text = stock.empty() ? "Personal" : "Gems";
+	menu.view.push_back(tabs);
+	menu.view.push_back(Make(Bank, "gold_withdraw", {0, 0, 10, 10}));
+	if (stock.empty()) menu.view.push_back(Grid(Bank, 16, 13, std::move(items), 500));
+	for (size_t i = 0; i < stock.size(); ++i) {
+		Control slot = Make(Bank, "r0" + std::to_string(i + 1), {0, 0, 10, 10});
+		slot.kind = UiText::Kind::InventoryItem;
+		slot.stock = stock[i];
+		menu.view.push_back(slot);
+	}
+	return menu;
+}
+const Hand Held2x3{true, 2, 3}, Held1x1{true, 1, 1}, Unknown{true, 0, 0};
+
 // The menus of each part, by its name in the table.
 const std::map<std::string_view, std::vector<Still>> Menus{
 	{"main menu", {MainMenu(), MainMenu(3, true, 1), MainMenu(0), MainMenu(1), MainMenu(20, false, 17), MainMenu(3, false, -1)}},
 	{"difficulty", {Difficulty(false, false), Difficulty(true, true)}},
 	{"reading order", {Dialog("ConfirmationModal"), Dialog("DeleteCharacterModal")}},
+	{"items", {Bagged(Some), Bagged({}), Bagged(Full()), Bagged(Some, true, Held2x3), Bagged(Some, true, Held1x1), Bagged(Some, true, Unknown),
+		Stashed(Some), Stashed({}), Stashed(Some, {}, Held2x3), Stashed({}, {0, 3, 1}), Stashed({}, {0, 0, 0}), Stashed({}, {0, 3, 1}, Held1x1)}},
 };
 
 Player<Still> Open(Still menu, Spot games = {}) { return {MenuParts::Table(), std::move(menu), games}; }
@@ -132,6 +185,42 @@ int main() {
 		Check(Open(unmarked, SpotOf(unmarked, "Exit")).Name() == "ListItem0", "which has to be one of its rows");
 	}
 	{
+		auto player = Open(Bagged(Some));
+		Check(player.heading == "Inventory, items: 4" && player.menu.Where(player.at) == "1/5, Inventory, Row 1, column 1, 2 columns by 2 rows",
+			"entered on the bag's first item, with its cell on request: " + player.heading + " / " + player.menu.Where(player.at));
+		(void)player.Press(Key::Down);
+		(void)player.Press(Key::Down);
+		Check(player.menu.Where(player.at) == "3/5, Inventory, Row 1, column 10, 1 column by 3 rows", "one stop an item, in reading order");
+		const auto room = player.menu.Next(player.at, false);
+		Check(room.kind == MenuLayer::Usable::Kind::Say && room.say == "Room for 4 by 4. Free: 30", "U with an empty hand: " + room.say);
+		(void)player.Press(Key::NextList);
+		Check(NamesOf(player, 1) == Names{"slot_head", "slot_torso", "slot_right_arm", "slot_feet"}, "what is worn, from the head down");
+		Check(player.heading == "Equipment" && player.Name() == "slot_head", "then what is worn");
+		(void)player.Press(Key::NextList);
+		Check(player.heading == "Belt" && player.at.cell == GridJump::Cell{0, 1}, "then the belt, on key 1, drawn at the bottom");
+
+		const auto empty = Open(Bagged({}));
+		Check(empty.menu.Line(empty.at) == "Empty" && empty.menu.Next(empty.at, false).say == "Room for 10 by 4. Free: 40", "an empty bag");
+		const auto full = Open(Bagged(Full()));
+		Check(full.menu.Next(full.at, false).say == "Full", "a full one");
+
+		auto holding = Open(Bagged(Some, true, Held2x3));
+		Check(holding.menu.Line(holding.at) == "Free, row 1, column 3", "an item in hand starts where it fits: " + holding.menu.Line(holding.at));
+		(void)holding.Press(Key::Left);
+		Check(holding.menu.Line(holding.at) == "Over Cap, row 1, column 2", "and says what it lies over: " + holding.menu.Line(holding.at));
+		const auto next = holding.menu.Next(holding.at, false);
+		Check(next.kind == MenuLayer::Usable::Kind::Moved && next.to.cell == GridJump::Cell{2, 0}, "U goes to the next place that is free");
+		const auto crowded = Open(Bagged(Full(), true, Held1x1));
+		Check(crowded.menu.Next(crowded.at, false).kind == MenuLayer::Usable::Kind::NoRoom, "or says there is none");
+
+		auto gems = Open(Stashed({}, {0, 3, 1}));
+		(void)gems.Press(Key::PreviousList);
+		Check(gems.heading == "Stash, Gems" && NamesOf(gems, 0) == Names{"r02", "r03", "gold_withdraw"}, "a gem tab lists what there is some of");
+		auto none = Open(Stashed({}, {0, 0, 0}));
+		(void)none.Press(Key::PreviousList);
+		Check(none.menu.Line(none.at) == "Empty" && NamesOf(none, 0) == Names{"r01", "gold_withdraw"}, "and says when it has nothing");
+	}
+	{
 		// A dialog over the main menu does not touch where the menu was left, even if that is built anew under it.
 		for (const bool rebuilt : {false, true}) {
 			auto player = Open(MainMenu());
@@ -200,7 +289,7 @@ int main() {
 		auto creation = MainMenu();
 		creation.view.push_back(Make("CharacterCreatePanel", "InputText", {0, 0, 10, 10}));
 		Check(!Holds(creation), "one panel with no part, and the whole menu is not the layer's");
-		for (const auto* panel : {"D2RLoaderMultiplayerPanel", "SettingsPanel", "DropGoldModal", "PlayerInventoryExpansionLayout", "SkillsTreePanel"})
+		for (const auto* panel : {"D2RLoaderMultiplayerPanel", "SettingsPanel", "DropGoldModal", "SkillsTreePanel"})
 			Check(!Holds({.view = {Make(panel, "x", {})}, .open = {panel}}), std::string("no part has this yet: ") + panel);
 		Check(!Holds({}), "nor nothing");
 		auto tabs = Dialog("ConfirmationModal");

@@ -24,9 +24,11 @@
 //                            right the first and the last (InputDirection::PostLineStep).
 //   PageUp, PageDown         the tab before and after, in a menu that has tabs.
 //   Alt+PageUp/PageDown      the shared stash's page before and after; Ctrl+Shift ten pages.
-//   Home, End                the menu before and after: character, inventory,
-//                            skill tree, quest log, game menu. In a set order, the
-//                            first and last of the list.
+//   Home, End                the first and last of the list in a set order, and of the settings list over a
+//                            menu; elsewhere the menu before and after.
+//   Ctrl+Tab, Ctrl+Shift+Tab the menu after and before: character, inventory, skill tree, quest log, game menu.
+//   U, Shift+U               the next, the previous usable place: a free one for the item in hand, or with an
+//                            empty hand the room there is.
 //   backslash                say it again (Home says it again in play); in a set order,
 //                            with the place in the list.
 //   Delete                   on a character of the list, the game's own delete button: the arrows
@@ -51,7 +53,8 @@
 namespace D2RAccess::KeyboardMenu {
 // The last four are the shared stash's pages: Alt+PageUp/PageDown by one, Ctrl+Shift by ten (docs/stash-pages.md).
 enum class Act { ClickLeft, ClickRight, TabPrevious, TabNext, MenuPrevious, MenuNext, SayAgain, Detail,
-	PagePrevious, PageNext, PageBack, PageForward, DeleteRow, ListPrevious, ListNext };
+	PagePrevious, PageNext, PageBack, PageForward, DeleteRow, ListPrevious, ListNext,
+	Usable, UsablePrevious, PanelPrevious, PanelNext };
 
 // After KeyboardService::Tick and before the readers, so what is read is
 // where the cursor ends up.
@@ -101,7 +104,8 @@ bool Screen(const D2RL::PluginContext* context, GameScreen screen);
 // game refused, or the belt is not in the menu.
 bool FillBelt(const D2RL::PluginContext* context);
 // The game's own sorting (native_sort.h) of the grid the cursor is in, or of
-// the player's inventory when it is in none. False when the game refused or
-// there is no grid. What is under the cursor afterwards is read as any move is.
+// the player's inventory when it is in none, with what came of it said (sort_report.h).
+// False when there is no grid or it could not be asked. What is under the cursor
+// afterwards is read as any move is.
 bool Sort(const D2RL::PluginContext* context);
 }

@@ -34,6 +34,10 @@ std::string Stand(const Place& at);
 bool Turning();
 void GiveUp();
 
+// U (MenuLayer::Menu::Next), with the place in the cursor's terms.
+struct Usable { MenuLayer::Usable::Kind kind = MenuLayer::Usable::Kind::Unavailable; Place to; std::string say; };
+Usable Next(const Place& at, bool back);
+
 // From the part of the stop (menu_part.h). Line: its words, empty when the readers name it. Where: "2/5" and what goes
 // with it, empty for no stop. Act: true when the part dealt with the key.
 std::string Line(const Place& at);

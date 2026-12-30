@@ -45,7 +45,7 @@ inline constexpr Table esMX {
 	.beltRow = "Fila %d",
 	.beltColumnCount = "%d en esta columna",
 	.beltAutomatic = "Poción automática del inventario",
-	.beltKey = "tecla %d",
+	.beltKey = "Tecla %d",
 	.beltOutOfReach = "La fila 1 de esta columna está vacía. Las pociones solo se beben de la fila 1",
 	.gridCell            = "Fila %d, columna %d",
 	.itemSize            = {"%d columna por %d fila", "%d columna por %d filas", "%d columnas por %d fila", "%d columnas por %d filas"},
@@ -611,6 +611,17 @@ inline constexpr Table esMX {
 	.launcherLinkPromptNoCode = "El juego pide vincular tu cuenta de Battle.net. En un navegador, ve a %s e ingresa el código que muestra la pantalla del juego; el OCR de tu lector de pantalla puede leerlo. Después regresa a la ventana del juego.",
 	.launcherPaused = "Validación en pausa mientras estás en otra ventana. Regresa al juego para continuar.",
 	.launcherScreenHint = "El juego sigue validando. Puede que muestre una pantalla que el lanzador no puede leer, como la vinculación de la cuenta de Battle.net; el OCR de tu lector de pantalla puede leerla.",
+	.itemsHeading = "%s, objetos: %d",
+	.cellFree = "Libre, fila %d, columna %d",
+	.cellOver = "Sobre %s, fila %d, columna %d",
+	.roomFor = "Espacio para %s",
+	.roomShape = "%d por %d",
+	.roomFreeCells = "Libres: %d",
+	.roomFull = "Lleno",
+	.noRoom = "No hay espacio",
+	.sorted = "Ordenado",
+	.sortRefused = "Sin ordenar",
+	.itemEquipped = "Equipado: %s",
 };
 
 }

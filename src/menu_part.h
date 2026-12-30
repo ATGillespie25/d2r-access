@@ -1,6 +1,7 @@
 #pragma once
 
 #include "click_modifiers.h"
+#include "menu_cells.h"
 #include "menu_order.h"
 #include "menu_view.h"
 
@@ -19,6 +20,7 @@ namespace D2RL { struct PluginContext; }
 namespace D2RAccess::MenuPart {
 using MenuOrder::Id;
 using Controls = std::span<const MenuView::Control>; // of the part's own panels, in the order the game has them
+using MenuCells::Hand;
 
 struct Stop {
 	Id id = 0;         // the same thing keeps its own when the menu is built anew; no two in the menu are alike
@@ -28,6 +30,9 @@ struct Stop {
 struct List {
 	Id id = 0;         // as a stop's. A list whose stops belong to a tab or a page has that in its id
 	std::string name;  // said as the cursor comes into the list; empty is never said
+	std::string opening; // said instead when it is the first list the cursor is in; empty is `name`
+	Id section = 0;    // lists that share one are one heading: between them no name is said, as the key that turned
+	                   // from one to the other has said it. 0 is the list's own
 	std::vector<Stop> stops; // in the order Down walks them; with none, the list is passed over
 	Id opens = 0;      // where it is entered when nothing was left in it; its first stop when 0
 	Id chosen = 0;     // the row the game has chosen: a change of it is where the list is come back to
@@ -63,7 +68,7 @@ struct Press {
 struct Part {
 	const char* name; // for the log
 	bool (*owns)(std::string_view panel);
-	Layout (*read)(Controls controls);
+	Layout (*read)(Controls controls, const Hand& hand);
 	// The words of a stop when they are known at once. Without it, or empty, the readers name the stop as they do the
 	// game's focus, and after a moment the cursor does.
 	std::string (*line)(const At& at) = nullptr;
@@ -71,6 +76,10 @@ struct Part {
 	std::string (*where)(const At& at) = nullptr;
 	// What A, D or Enter does there, when that is not a plain click. True when it was dealt with.
 	bool (*press)(const At& at, const Press& press) = nullptr;
+	// The words of a cell of the list's grid, with an item in hand.
+	std::string (*cell)(Controls controls, const List& list, GridJump::Cell cell, const Hand& hand) = nullptr;
+	// What U says in the list with an empty hand: the room left in it. Empty where that means nothing.
+	std::string (*room)(Controls controls, const List& list) = nullptr;
 };
 
 // ---- what parts share (menu_part.cpp) ----

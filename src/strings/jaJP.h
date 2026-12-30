@@ -611,6 +611,17 @@ inline constexpr Table jaJP {
 	.launcherLinkPromptNoCode = "ゲームが Battle.net アカウントの連携を求めています。ウェブブラウザーで %s を開き、ゲーム画面に表示されたコードを入力してください。スクリーンリーダーの OCR で読めます。その後ゲームのウィンドウに戻ってください。",
 	.launcherPaused = "別のウィンドウにいる間は確認を一時停止しています。続けるにはゲームに戻ってください。",
 	.launcherScreenHint = "ゲームはまだ確認中です。Battle.net アカウントの連携など、ランチャーが読めない画面が表示されているかもしれません。スクリーンリーダーの OCR で読めます。",
+	.itemsHeading = "%s、アイテム: %d",
+	.cellFree = "空き、%d 行 %d 列",
+	.cellOver = "%sの上、%d 行 %d 列",
+	.roomFor = "入る大きさ: %s",
+	.roomShape = "%dかける%d",
+	.roomFreeCells = "空きマス: %d",
+	.roomFull = "満杯",
+	.noRoom = "空きがありません",
+	.sorted = "整理しました",
+	.sortRefused = "整理できません",
+	.itemEquipped = "装備しました: %s",
 };
 
 }

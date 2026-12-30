@@ -372,6 +372,9 @@ add_library(d2r-access SHARED
 	src/menu_part.cpp
 	src/menu_layer.cpp
 	src/front_part.cpp
+	src/item_lists.cpp
+	src/item_part.cpp
+	src/sort_report.cpp
 	src/rest_part.cpp
 	src/menu_parts.cpp
 	src/menu_model.cpp
@@ -957,6 +960,8 @@ if(BUILD_TESTING)
 	add_test(NAME menu-cursor COMMAND menu-cursor-tests)
 	d2r_test(menu-order-tests tests/menu_order_tests.cpp src/menu_order.cpp)
 	add_test(NAME menu-order COMMAND menu-order-tests)
+	d2r_test(menu-cells-tests tests/menu_cells_tests.cpp src/menu_cells.cpp src/menu_order.cpp src/grid_jump.cpp)
+	add_test(NAME menu-cells COMMAND menu-cells-tests)
 	d2r_test(menu-layer-tests tests/menu_layer_tests.cpp src/menu_layer.cpp src/menu_cells.cpp src/menu_part.cpp src/menu_order.cpp src/grid_jump.cpp)
 	add_test(NAME menu-layer COMMAND menu-layer-tests)
 	d2r_test(ui-canvas-tests tests/ui_canvas_tests.cpp)

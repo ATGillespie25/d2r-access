@@ -11,7 +11,7 @@ constexpr std::string_view Gold = "DropGoldModal"; // the stash's, with a number
 
 bool Owns(std::string_view panel) { return panel.ends_with(DialogAnswer::ModalSuffix) && panel != Gold; }
 
-MenuPart::Layout Read(MenuPart::Controls controls) {
+MenuPart::Layout Read(MenuPart::Controls controls, const MenuPart::Hand&) {
 	if (MenuPart::HasGrid(controls)) return {};
 	const auto ids = MenuPart::Ids(controls);
 	MenuPart::Layout layout;

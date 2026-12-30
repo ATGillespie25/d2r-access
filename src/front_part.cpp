@@ -42,7 +42,7 @@ std::vector<size_t> Ordered(Controls controls, std::span<const size_t> which, st
 
 bool OwnsMainMenu(std::string_view panel) { return std::ranges::find(MainPanels, panel) != std::end(MainPanels); }
 
-Layout ReadMainMenu(Controls controls) {
+Layout ReadMainMenu(Controls controls, const MenuPart::Hand&) {
 	// Until the ribbon or the characters are there it is only the frame of the menu, and a bar of tabs has no list yet.
 	const bool whole = std::ranges::any_of(controls, [](const auto& control) { return control.panel == Characters || control.panel == Ribbon; });
 	if (!whole || MenuPart::HasGrid(controls)) return {};
@@ -77,7 +77,7 @@ Layout ReadMainMenu(Controls controls) {
 
 bool OwnsDifficulty(std::string_view panel) { return panel == DifficultyPanel; }
 
-Layout ReadDifficulty(Controls controls) {
+Layout ReadDifficulty(Controls controls, const MenuPart::Hand&) {
 	if (MenuPart::HasGrid(controls)) return {};
 	const auto ids = MenuPart::Ids(controls);
 	std::vector<size_t> all(controls.size());

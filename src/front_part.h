@@ -7,9 +7,9 @@
 // docs/keyboard-play.md#menus-in-a-set-order
 namespace D2RAccess::FrontPart {
 bool OwnsMainMenu(std::string_view panel);
-MenuPart::Layout ReadMainMenu(MenuPart::Controls controls);
+MenuPart::Layout ReadMainMenu(MenuPart::Controls controls, const MenuPart::Hand& hand);
 bool OwnsDifficulty(std::string_view panel);
-MenuPart::Layout ReadDifficulty(MenuPart::Controls controls);
+MenuPart::Layout ReadDifficulty(MenuPart::Controls controls, const MenuPart::Hand& hand);
 
 inline constexpr MenuPart::Part MainMenu{.name = "main menu", .owns = OwnsMainMenu, .read = ReadMainMenu};
 inline constexpr MenuPart::Part Difficulty{.name = "difficulty", .owns = OwnsDifficulty, .read = ReadDifficulty};

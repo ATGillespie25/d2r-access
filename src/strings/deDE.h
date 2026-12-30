@@ -611,6 +611,17 @@ inline constexpr Table deDE {
 	.launcherLinkPromptNoCode = "Das Spiel möchte dein Battle.net-Konto verknüpfen. Öffne in einem Webbrowser %s und gib den Code ein, der im Spiel angezeigt wird; die Texterkennung deines Screenreaders kann ihn lesen. Kehre danach zum Spielfenster zurück.",
 	.launcherPaused = "Überprüfung pausiert, solange du in einem anderen Fenster bist. Wechsle zurück zum Spiel, um fortzufahren.",
 	.launcherScreenHint = "Das Spiel prüft noch. Es zeigt vielleicht einen Bildschirm, den der Launcher nicht lesen kann, etwa die Verknüpfung des Battle.net-Kontos; die Texterkennung deines Screenreaders kann ihn lesen.",
+	.itemsHeading = "%s, Gegenstände: %d",
+	.cellFree = "Frei, Zeile %d, Spalte %d",
+	.cellOver = "Über %s, Zeile %d, Spalte %d",
+	.roomFor = "Platz für %s",
+	.roomShape = "%d mal %d",
+	.roomFreeCells = "Frei: %d",
+	.roomFull = "Voll",
+	.noRoom = "Kein Platz",
+	.sorted = "Sortiert",
+	.sortRefused = "Nicht sortiert",
+	.itemEquipped = "Angelegt: %s",
 };
 
 }

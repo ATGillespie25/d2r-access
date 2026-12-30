@@ -30,6 +30,7 @@
 #include "question_reader.h"
 #include "screen_reader.h"
 #include "skill_list_hand.h"
+#include "sort_report.h"
 #include "speech_strings.h"
 
 #include <windows.h>
@@ -88,8 +89,8 @@ constexpr double SlowBuildMs = 10; // a build this slow is logged, at most once 
 
 PlaceSpeech::Place Here() { return PlaceSpeech::PlaceOf({0, g_place.widget}); }
 
-// `named`: a reader has named the place already.
-bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place, bool named = false) {
+// `named`: a reader has named the place already. `unasked`: no key brought the cursor here, so its words wait.
+bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place, bool named = false, bool unasked = false) {
 	const auto* entry = EntryOf(place.widget);
 	if (!entry) return false;
 	// A row out of view is scrolled in first; the pointer goes to it once it is there.
@@ -125,7 +126,9 @@ bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place, 
 	if (!line.empty() || NativeClassChoice::IsFigure(entry->widget) || g_menu.starts_with(DropdownList)
 		|| !HireStats::Said(entry->widget, entry->panel).empty()) {
 		AsyncLog::InfoF(context, "[cursor] said at once \"%s\"", name.c_str());
-		CursorVoice::Say(Here(), name, heading);
+		CursorVoice::Say(Here(), name, heading, !unasked);
+		// A part's words stand for the place: the readers would name the item under a held one over them.
+		if (!line.empty()) PlaceSpeech::Shared().Own(Here());
 		CursorVoice::Settled();
 	} else {
 		if (!heading.empty()) {
@@ -229,6 +232,7 @@ void Release(const D2RL::PluginContext* context, const char* reason) {
 	MenuScroll::Forget();
 	g_covered.clear();
 	MenuParts::Forget();
+	SortReport::Forget();
 	g_entered = g_moved = false;
 	g_menu.clear();
 	g_client = {0, 0};
@@ -270,6 +274,7 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	const bool changed = menu != g_menu;
 	g_menu = menu;
 	MenuParts::Read(context);
+	SortReport::Tick(context, now);
 	SkillListHand::Watch(context, now, menu);
 	const Place back = Uncovered();
 	if (changed) SayDeletion(context);
@@ -350,7 +355,7 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	// The readers say a place once. One come back to, or where an item was taken or put, is said
 	// again, with the value a dropdown left or the slot as it stands now.
 	if (!named && (place == g_place || returned)) FocusTracker::Reannounce();
-	(void)Land(context, now, place, named);
+	(void)Land(context, now, place, named, !entering);
 	if (named) CursorVoice::Settled();
 }
 
@@ -465,6 +470,26 @@ bool Jump(const D2RL::PluginContext* context, uint64_t now, bool last) {
 	g_entered = false;
 	Ordered(context, now, last ? MenuOrder::Key::Last : MenuOrder::Key::First, false);
 	return true;
+}
+
+void Usable(const D2RL::PluginContext* context, uint64_t now, bool back) {
+	const auto& strings = Strings::Current();
+	g_engaged = true;
+	g_titleUntil = 0;
+	g_logBuild = true;
+	Refresh(context, now);
+	g_moved = true;
+	g_entered = false;
+	using Kind = MenuLayer::Usable::Kind;
+	const auto usable = MenuParts::Holds() && g_place.widget ? MenuParts::Next(g_place, back) : MenuParts::Usable{};
+	AsyncLog::InfoF(context, "[cursor] next usable place%s: %d \"%s\"", back ? ", back" : "", static_cast<int>(usable.kind), usable.say.c_str());
+	switch (usable.kind) {
+	case Kind::Moved:       (void)Land(context, now, usable.to); break;
+	case Kind::Stays:       Repeat(context, now); break;
+	case Kind::Say:         ScreenReader::Speak(usable.say, true); break;
+	case Kind::NoRoom:      ScreenReader::Speak(strings.noRoom, true); break;
+	case Kind::Unavailable: ScreenReader::Speak(strings.unavailable, true); break;
+	}
 }
 
 void SayAgain(const D2RL::PluginContext* context, uint64_t now) {

@@ -45,7 +45,7 @@ inline constexpr Table ptBR {
 	.beltRow = "Linha %d",
 	.beltColumnCount = "%d nesta coluna",
 	.beltAutomatic = "Poção automática do inventário",
-	.beltKey = "tecla %d",
+	.beltKey = "Tecla %d",
 	.beltOutOfReach = "A linha 1 desta coluna está vazia. As poções só são bebidas da linha 1",
 	.gridCell            = "Linha %d, coluna %d",
 	.itemSize            = {"%d coluna por %d linha", "%d coluna por %d linhas", "%d colunas por %d linha", "%d colunas por %d linhas"},
@@ -611,6 +611,17 @@ inline constexpr Table ptBR {
 	.launcherLinkPromptNoCode = "O jogo pede para vincular sua conta Battle.net. Em um navegador, acesse %s e digite o código mostrado na tela do jogo; o OCR do seu leitor de tela pode lê-lo. Depois volte à janela do jogo.",
 	.launcherPaused = "Validação pausada enquanto você está em outra janela. Volte ao jogo para continuar.",
 	.launcherScreenHint = "O jogo ainda está validando. Ele pode estar mostrando uma tela que o inicializador não consegue ler, como a vinculação da conta Battle.net; o OCR do seu leitor de tela pode lê-la.",
+	.itemsHeading = "%s, itens: %d",
+	.cellFree = "Livre, linha %d, coluna %d",
+	.cellOver = "Sobre %s, linha %d, coluna %d",
+	.roomFor = "Espaço para %s",
+	.roomShape = "%d por %d",
+	.roomFreeCells = "Livres: %d",
+	.roomFull = "Cheio",
+	.noRoom = "Sem espaço",
+	.sorted = "Organizado",
+	.sortRefused = "Não organizado",
+	.itemEquipped = "Equipado: %s",
 };
 
 }

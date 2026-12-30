@@ -7,7 +7,7 @@
 // order with nothing written for it. Pure. docs/menus.md
 namespace D2RAccess::RestPart {
 bool Owns(std::string_view panel);
-MenuPart::Layout Read(MenuPart::Controls controls);
+MenuPart::Layout Read(MenuPart::Controls controls, const MenuPart::Hand& hand);
 
 inline constexpr MenuPart::Part Dialogs{.name = "reading order", .owns = Owns, .read = Read};
 }

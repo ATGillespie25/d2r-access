@@ -89,6 +89,7 @@ void Book::Landed(const Place& place, bool named) {
 		name_.clear();
 		spokenFor_ = false;
 	}
+	own_ = false;
 	cursor_ = true;
 }
 
@@ -97,6 +98,7 @@ Line Book::Name(By by, const Place& place, std::string text, bool interrupt, std
 	if (place == stepPlace_) stepped_ = false;
 	const std::string own(name.empty() ? std::string_view(text) : name);
 	const bool same = place == place_;
+	if (same && own_ && by != By::Cursor) return {{}, interrupt};
 	if (same && cursor_ && by_ != By::Nobody && by != by_) {
 		if (After(name_, text) != std::string_view::npos) {
 			by_ = by;
@@ -108,7 +110,7 @@ Line Book::Name(By by, const Place& place, std::string text, bool interrupt, std
 			return {text.substr(rest), false};
 		}
 	}
-	if (!same) cursor_ = spokenFor_ = false;
+	if (!same) cursor_ = spokenFor_ = own_ = false;
 	place_ = place;
 	by_ = by;
 	name_ = own;
@@ -119,7 +121,7 @@ bool Book::Named(const Place& place, std::string_view name) const { return Named
 
 void Book::SpokenFor(const Place& place) {
 	if (!place) return;
-	if (place != place_) { place_ = place; name_.clear(); by_ = By::Nobody; cursor_ = false; }
+	if (place != place_) { place_ = place; name_.clear(); by_ = By::Nobody; cursor_ = own_ = false; }
 	if (by_ == By::Nobody) by_ = By::Message;
 	spokenFor_ = true;
 }
@@ -143,7 +145,7 @@ bool Book::Value(By by, const Place& place, std::string_view value) {
 void Book::Forget() {
 	place_ = stepPlace_ = {};
 	by_ = valueBy_ = By::Nobody;
-	cursor_ = spokenFor_ = stepped_ = false;
+	cursor_ = spokenFor_ = stepped_ = own_ = false;
 	name_.clear();
 	value_.clear();
 }
