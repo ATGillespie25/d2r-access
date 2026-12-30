@@ -4,8 +4,8 @@ There is one menu in the mod: one cursor, one set of arrow rules, one memory, on
 **part** to it, which says what lists the screen holds. This page is how that works and how to add a screen. What the
 player presses and hears is in [keyboard play](keyboard-play.md#menus-in-a-set-order).
 
-The main menu, the difficulty dialog, the `...Modal` dialogs, and the inventory, stash, cube, equipment and belt have
-parts. Every other menu still goes by
+The main menu, the difficulty dialog, the `...Modal` dialogs, the multiplayer window, and the inventory, stash, cube,
+equipment and belt have parts. Every other menu still goes by
 [the nearest thing drawn](keyboard-play.md#the-nearest-thing-that-way) (`menu_nearest.*`), which goes when the last screen
 has its part.
 
@@ -47,7 +47,9 @@ right. `front_part.cpp` is an example. A part has no state, moves nothing, and r
 - `cell(controls, list, cell, hand)`, optional: the words of a grid's cell while an item is in hand.
 - `room(controls, list)`, optional: what U says of a list with an empty hand.
 - `press(at, press)`, optional: what A, D or Enter does there when it is not a plain click. True when it was dealt with. It
-  is the one function that may act and speak, for the outcome.
+  and `step` are the only functions that may act and speak, for the outcome.
+- `step(at, up, press)`, optional: what Left and Right do on a stop that is a number with two buttons. True when it was dealt
+  with. Such a part returns `values = true`, which gives Left and Right to values in the whole menu.
 
 Rules for `read`:
 
@@ -67,12 +69,17 @@ Rules for `read`:
 - `keep` is how long places are remembered: while a panel of the part is open, for the visit to the menus, or for the game.
 
 A stop with a slider or an option that steps gives the whole menu's Left and Right to values; Tab then changes lists. That
-is read from the control, and a part says nothing about it.
+is read from the control, and a part says nothing about it unless it has a `step`.
+
+**A panel drawn inside another** is a menu of its own when it stands in front. Only the multiplayer window has them, so
+`MenuModel` asks `MultiplayerWindow::FrontOf` and collects that panel alone, under the name `Window/Container`. A part owns
+that name as it does any other, and it is entered afresh each time.
 
 ## What the layer does by itself
 
 - After a change: the same id in the same list; else the stop now at its index; else, when its list is gone or its tab
   shut, the list shown beside it. An item sent to the stash does not take the cursor along.
+- When the lists of a part are replaced by others, as when a tab turns, the cursor goes to the one its new page enters on.
 - A dialog's lists and those of the menu under it are remembered apart.
 - The mod's own settings list, opened over a menu, has the arrows instead of the menu (`SettingsMenu::Arrow`). It steps by the
   same rule, `MenuOrder::Next`.
@@ -109,6 +116,6 @@ ones, but a good start for them.
 
 ## Not there yet
 
-- `press` and lists behind tabs are used by no part that ships, and so have never run in the game.
-- The bag's part is unit tested only ([live checks](live-checks.md)).
+- Lists behind tabs are used by no part that ships, and so have never run in the game.
+- The parts of the bag and of the multiplayer window are unit tested only ([live checks](live-checks.md)).
 - A part that must speak or act without a key, or whose list continues past the rows the game keeps, has no way to say so.

@@ -171,7 +171,9 @@ its right click. With Shift, Ctrl or Alt they are the clicks the game asks for w
 | Backslash | says it again |
 | Escape | shuts the menu |
 
-In a box of text, the keys type. Enter or Escape leaves the box, and then the keys are the menu's again.
+On a box of text, press Enter to type. You hear "Typing", and then every key types. Enter accepts and goes on to the next
+control, and Escape leaves the box. Ctrl+V pastes and reads back what it pasted. Of a password you only hear how many
+characters it has.
 
 ### Items
 
@@ -253,12 +255,17 @@ or the change is lost when the game closes ([changing a key](docs/keyboard-keys.
 You play together through D2RLoader's own multiplayer, not Battle.net. You both need the same version of D2RLoader, but
 your friend doesn't need this mod. We have not tried any of this yet.
 
-1. Choose an offline character and open the multiplayer screen, beside Play. If it isn't there, turn on "Show TCP/IP
-   Button" in the D2RLoader settings, under General.
-2. One of you hosts a game. "Unlisted" keeps it off the public list, and "LAN Only" must be off to play over the
-   internet.
+1. On the main menu, go to the character you want to play. Then press Tab, and Enter on Multiplayer. If it isn't there,
+   turn on "Show TCP/IP Button" in the D2RLoader settings, under General. Page Up and Page Down change between hosting
+   and browsing.
+2. One of you hosts. Up and Down go through the form, and Left and Right change a number. "Unlisted" keeps the game off
+   the public list, and "LAN Only" must be off to play over the internet. Create Game says which character goes in.
 3. The host finds the Game ID in the party panel, which P opens in the game, and sends it to the other.
-4. The other opens Browse Games, then Direct Join, and enters it.
+4. The other browses, and presses Enter on Direct Join, then Enter on the address box and Ctrl+V. Enter goes on to the
+   password. Then Down to the button that joins, and Enter. You hear which character goes in, and whether it worked.
+
+To join a game from the public list, Tab to the games and press Enter on one. J reads what is told of it. Escape goes
+back a step.
 
 The host's router has to let in TCP port 4000. The loader tries to arrange that by itself.
 [More on multiplayer](docs/multiplayer.md).

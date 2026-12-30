@@ -219,7 +219,9 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 - The load of the plugin can run before the game has finished enumerating controllers: a slot read once at load can be wrong 200 ms later (measured 2026-09-19).
 - Leaving controller mode is unsettled. In September, keyboard input didn't bring the keyboard scheme back. In October, a mouse click sent by the mod switched every panel to its mouse layout ([multiplayer](multiplayer.md#the-lobby-regression-measured-live-2026-10-17)). In December the log mentions the first key presses doing the switch (2026-12-02).
 - That mouse switch rebuilds every panel and closes any modal, so don't fake clicks for a controller player.
-- To start editing a text box without a click, call `0x88C810`; `0x88B180` says whether one is being edited (`src/native_pointer.cpp`).
+- **In keyboard mode a text box takes keys only while it has the game's focus** (READ in 3.4.95041: `0x88B180` asks `0x876160`, which compares FocusManager+0x190 with the box, and the box's enabled byte +0x589). A click gives it that through the widget's select, virtual +0xA0, `0x876CA0`, and nothing else in the click is needed ([multiplayer](multiplayer.md#how-a-box-takes-the-keyboard)). Moving the pointer onto a box doesn't.
+- `0x88C810` begins editing in controller mode; `0x88B180` says whether a box is being edited (`src/native_pointer.cpp`, `src/native_text_box.cpp`).
+- The box handles Ctrl+A, C, V and X itself, in its key handler `0x88B280` (READ, 3.4.95041).
 
 ## Audio and speech
 

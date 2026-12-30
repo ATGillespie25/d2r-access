@@ -353,6 +353,15 @@ Chosen 2026-12-30, for the main menu and dialogs. All unratified.
 45. Tab goes round the lists even with wrapping off. A held Left or Right stops at the last list.
 46. The main menu's news and links are no longer read by themselves (`main-menu-news`, now off).
 
+Chosen 2026-12-30, for the multiplayer window and boxes of text. All unratified.
+
+47. Coming to a box doesn't type in it; Enter does. It costs one press, and the menu's keys work on every box until then.
+48. A password's echo is its length with the noun, "7 characters": a number alone could be taken for the digit typed.
+49. Hosting and joining say the whole character, "Joining as trialpal, Level 3 Paladin", as the key is pressed. It isn't said on
+    coming to the button, where backslash has it, so that passing by stays short.
+50. Enter on a game joins it. A game's description and pages wait for J or for their tab.
+51. "No answer yet" comes after 3 seconds and once more after 20, since a join that hangs and one that failed sound alike.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -475,6 +484,9 @@ for anything but the target, buffs renewing.
 - A key that leads to the same place, or asks for it again, always has it named, however lately it was said.
 - In a menu of a set order an end has no word of its own: wrapped, the other end is named; stopped, the same thing again. A
   held arrow is silent at the end. Backslash adds the place in the list, "1/3". Menus never say "Start" or "End".
+- A box of text is "Typing" once the game takes letters for it, never before; "Can't type in this box" when it won't,
+  "Typing stopped" when it no longer does, "Out of the text box" after Escape. After Enter the next control is all that is
+  said. A letter the box refuses is "Not accepted", an empty paste "Nothing pasted". Unratified.
 - The bag's lists are headed by name, "Inventory, items: 11" the first time, then "Equipment", "Belt", "Stash, Gems".
   A cell under a held item is "Free, row 2, column 3" or "Over Cap, row 2, column 3". U with an empty hand is "Room for
   3 by 4. Free: 12", or "Full"; with an item and no place, "No room". After Alt+S, "Sorted" and then the same words. An

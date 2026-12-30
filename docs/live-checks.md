@@ -5,6 +5,37 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
+## The multiplayer window, 2026-12-30
+
+Unit tested only. **Do 1 to 4 first: the rest hangs on them.** Use a password that is used nowhere else, and search the log for it
+afterwards: it must not be there.
+
+1. **Does a box take the keyboard?** Main menu, Tab, Multiplayer, Page Up or Down to the Host tab. Down to the password box, Enter.
+   "Typing. Enter accepts, Escape leaves", then type: "1 character", "2 characters".
+   Log: `[text-box] typing in HostPasswordInput: the game says it takes keys`. If it is "Can't type in this box", the next words of
+   that log line name what has the focus: send them.
+2. **Does it keep it?** Type ten letters without a pause, then wait ten seconds and type ten more. "Typing stopped", or the line
+   `keys waited for the box to have the focus back`, means the loader's form takes the focus away. Then look at the game's name: no
+   letter of the password may be in it.
+3. **Is a password counted right?** The number is what you typed. INFERRED: that a masked box keeps its text where others do.
+   "Not accepted" after every letter means that it doesn't.
+4. **Are the wait, the failure and the password panels what we think?** Their names come from the loader's file, not from a run.
+   Direct Join to an address where nobody hosts: "Joining as" and the character, then the wait's text and its button, then the
+   failure's text and its button. After each, `[cursor] in no part's list` or silence is a fault: keep the log.
+5. Host: Enter on the name, a name, Enter: the password box, not typing in it. Down through the form: is each control called what the
+   screen calls it? Left and Right on the player count: the new number alone. Is the chosen difficulty "selected"?
+6. Backslash on Create Game: "Hosting as" and the character you chose. Enter: the same words, and that character is in the game.
+7. Arrows, Tab, letters and Enter in every list of the window, then Escape: the main menu has the character you left it on.
+8. Browse: "Direct Join" first. Tab: the games, if any. Enter on one: "Joining as" and the character. Page Up and Down turn the tab and
+   the cursor goes to its first control.
+9. Search: Enter, a name, Enter. Backslash on any control leaves the search text alone.
+10. Direct Join: "Enter" opens it on the address, and nothing behind it can be reached with any key. Ctrl+V before Enter: "Enter first,
+    then paste". After Enter, Ctrl+V reads the address back, and in the password box only the count. Escape in a box leaves the box,
+    Escape again shuts the panel, and the cursor is on Direct Join.
+11. A game with a password from the list, a wrong password, and Escape or Cancel while waiting.
+12. The other boxes, which now want Enter first too: the name of a new character, and drop gold.
+13. With a friend: 4 to 6 and 8 from both sides, to the end.
+
 ## The main menu and dialogs in a set order, 2026-12-30
 
 Unit tested only. The log says `[cursor] the menu goes in a set order`, and `[cursor] order ...` for each key.
@@ -434,7 +465,7 @@ Set the game's NPC Speech option (Options, Sound) before each part.
    then `[cursor] left click on Dismiss`, and no `FrontEndNavigation ToExit`.
 3. The same with Enter on YES, last: the game exits.
 4. Delete on a character to throw away, Enter held on YES: the count runs from five as with A. Let go early: nothing is deleted.
-5. Drop gold: Enter in the box says "Out of the text box", Enter again "Not on a button", and only Enter on the button drops it.
+5. Drop gold: Enter on the box says "Typing", a number, Enter again goes on to the next control, and only Enter on the button drops it.
 6. Buy something dear from a trader and go to the refusal: Enter refuses. `[menu-keys] Enter over a menu`.
 7. Alt+S in play, A on a skill: its name and the hand. `[skill-choice] skill N: in the hand`. The same with Alt+A.
 8. A on a class: "Paladin, checked" at once. Go to the name box: nothing cuts in. `[cursor] class Paladin chosen after` about 100 ms.
@@ -444,7 +475,8 @@ Set the game's NPC Speech option (Options, Sound) before each part.
 12. Main menu, touching nothing, Enter: the game begins with the character chosen: `[menu-keys] Enter over a menu, kept from the game: ListItem0, clicked`. Again, with the
     arrows to another button first, Settings say: Enter opens it, and `[menu-keys] Enter over a menu, kept from the game:` ends with the button's layout name and `clicked`.
 13. In the inventory Enter does what it did before, and in play it opens the chat, also right after a menu was shut with Enter.
-14. The name box of a new character: "Character Name, text field" and how to leave it, without "press Y".
+14. The name box of a new character: "Character Name, text field", without "press Y". Enter: "Typing. Enter accepts, Escape leaves". A name, Enter: the next
+    control. Letters typed without Enter first do not get into the name.
 
 ## The tutorial
 
