@@ -33,6 +33,8 @@ bool Tells(std::string_view front);
 
 // ---- words ----
 
+// A control's name without the word for its kind: "LanOnly" of "LanOnlyToggle".
+std::string Stem(std::string_view name);
 // What a control whose caption cannot be found is called: its own name taken apart, "LanOnlyToggle" as "Lan Only".
 std::string Spelled(std::string_view name);
 // A game's row without the columns that hold only a dash.

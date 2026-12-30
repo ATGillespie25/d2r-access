@@ -280,7 +280,7 @@ void Tick(const D2RL::PluginContext* context) {
 	// The loader's multiplayer window stands over the character list, which hears every key the window leaves (2026-12-29:
 	// the arrows chose another character behind it).
 	const bool inBox = TextEntry::Typing(), sealed = MultiplayerWindow::Open();
-	MenuKeys::SetTyping(inBox);
+	MenuKeys::SetTyping(inBox, TextEntry::Box());
 	MenuKeys::Hook(context);
 	g_beganByA = g_beganByA && Down('A');
 	MenuKeys::KeepRepeats(g_beganByA);

@@ -18,6 +18,9 @@ bool TakeFocus(uintptr_t box);
 // Whether typed letters go into the box now, by the game's own test; nothing when that cannot be asked.
 std::optional<bool> TakesKeys(uintptr_t box);
 
+// The same without looking whether it is a box still, for the thread that reads the keys. Any thread.
+bool HasKeys(uintptr_t box) noexcept;
+
 bool Masked(uintptr_t box); // a password's
 // How many characters a password box holds, and a mark that differs when they do. What they are never leaves here.
 struct Secret {

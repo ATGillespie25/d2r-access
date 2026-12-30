@@ -137,10 +137,15 @@ bool Tells(std::string_view front) {
 	return !front.empty() && !front.ends_with("DirectJoinContainer") && !front.ends_with("JoinPasswordContainer");
 }
 
-std::string Spelled(std::string_view name) {
+std::string Stem(std::string_view name) {
 	for (const std::string_view end : {RaisesEnd, LowersEnd, std::string_view{"Button"}, std::string_view{"Toggle"}, std::string_view{"Input"}, std::string_view{"Dropdown"}})
 		if (name.ends_with(end) && name.size() > end.size()) { name.remove_suffix(end.size()); break; }
-	if (name.starts_with("Host") && name.size() > 4) name.remove_prefix(4);
+	return std::string(name);
+}
+
+std::string Spelled(std::string_view control) {
+	std::string name = Stem(control);
+	if (constexpr std::string_view Form = "Host"; name.starts_with(Form) && name.size() > Form.size()) name.erase(0, Form.size());
 	std::string words;
 	for (size_t i = 0; i < name.size(); ++i) {
 		const auto upper = [&](size_t at) { return std::isupper(static_cast<unsigned char>(name[at])) != 0; };

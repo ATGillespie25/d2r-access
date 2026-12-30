@@ -17,5 +17,7 @@ void Tick(const D2RL::PluginContext* context, uint64_t now, uintptr_t box, bool 
 bool Leave(const D2RL::PluginContext* context);
 // The keys are the box's.
 bool Typing();
+// The box the cursor types in; 0 when none is, or a pad's.
+uintptr_t Box();
 void Reset();
 }

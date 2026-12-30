@@ -5,10 +5,13 @@
 #include "escape_key.h"
 #include "key_repeat.h"
 #include "keyboard_service.h"
+#include "native_text_box.h"
 
 #include <windows.h>
 #include <atomic>
 #include <iterator>
+#include <mutex>
+#include <vector>
 
 namespace D2RAccess::MenuKeys {
 namespace {
@@ -52,6 +55,10 @@ PageJump g_jumps[] = {{VK_PRIOR, Act::PageBack}, {VK_NEXT, Act::PageForward}, {V
 std::atomic<bool> g_typing{false}; // a box of text is typed in, which has the keys that type
 std::atomic<unsigned> g_leaveBox{0}; // Enter or Escape pressed in it, for the next tick
 std::atomic<uint32_t> g_typed{0}, g_pasted{0};
+std::atomic<uintptr_t> g_typedBox{0}; // the box the cursor types in, 0 for one the game chose
+std::mutex g_heldLock;
+std::vector<MSG> g_held;              // what waits for that box to have the focus again
+constexpr size_t MaxHeld = 64;
 std::atomic<bool> g_listEscape{false}, g_shutList{false}; // the list of skills is open; Escape pressed over it
 EscapeKey::Keeper g_escape; // the hook's thread only
 std::atomic<bool> g_keepAnswer{false}, g_answer{false}; // Enter is the cursor's, over a dialog; Enter pressed over it
@@ -76,12 +83,22 @@ HHOOK g_letterHook = nullptr;
 bool g_letterTried = false;
 const D2RL::PluginContext* g_letterContext = nullptr;
 
+// Whether a key that types waits, because the box typed in is without the focus or others wait before it.
+bool Hold(const MSG& message) {
+	const uintptr_t box = g_typing ? g_typedBox.load() : 0;
+	if (!box) return false;
+	const std::scoped_lock lock(g_heldLock);
+	if (g_held.empty() && NativeTextBox::HasKeys(box)) return false;
+	if (g_held.size() < MaxHeld) g_held.push_back(message);
+	return true;
+}
+
 // What types in a box or changes it. The characters themselves are never logged: a password is typed here too.
 void FeedBox(MSG& message) {
 	const WPARAM key = message.wParam;
 	const bool repeat = (message.lParam & (1 << 30)) != 0;
 	if (message.message == WM_CHAR && key >= 0x20 && key != 0x7F) {
-		if (g_keepLetters || (g_keepRepeats && repeat)) message.message = WM_NULL;
+		if (g_keepLetters || (g_keepRepeats && repeat) || Hold(message)) message.message = WM_NULL;
 		else if (g_typing) ++g_typed;
 		return;
 	}
@@ -89,7 +106,9 @@ void FeedBox(MSG& message) {
 	const bool control = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
 	if (key == 'V' && control && message.message == WM_KEYDOWN && !repeat) ++g_pasted;
 	const bool edits = key == VK_BACK || key == VK_DELETE || (control && (key == 'A' || key == 'C' || key == 'V' || key == 'X'));
-	if ((g_keepLetters && edits) || (g_keepBoxMoves && (key == VK_UP || key == VK_DOWN || key == VK_TAB))) message.message = WM_NULL;
+	// A paste is not kept for later: the Ctrl key would be up by then. It is said that nothing came of it.
+	const bool astray = edits && message.message == WM_KEYDOWN && (control ? g_typing && g_typedBox && !NativeTextBox::HasKeys(g_typedBox) : Hold(message));
+	if ((g_keepLetters && edits) || astray || (g_keepBoxMoves && (key == VK_UP || key == VK_DOWN || key == VK_TAB))) message.message = WM_NULL;
 }
 
 LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
@@ -312,7 +331,22 @@ void KeepEnds(bool keep) { g_keepEnds = keep; }
 void KeepNoticeKeys(bool keep) { g_noticeKeys = keep; }
 bool KeepingNoticeKeys() { return g_noticeKeys; }
 unsigned TakeNoticeAction() { return static_cast<unsigned>(g_noticeAction.exchange(0)); }
-void SetTyping(bool typing) { g_typing = typing; }
+void SetTyping(bool typing, uintptr_t box) {
+	g_typedBox = typing ? box : 0;
+	g_typing = typing;
+	if (g_typedBox) return;
+	const std::scoped_lock lock(g_heldLock);
+	g_held.clear();
+}
+void ReturnHeld() {
+	std::vector<MSG> held;
+	{
+		const std::scoped_lock lock(g_heldLock);
+		held.swap(g_held);
+	}
+	for (const auto& message : held) PostMessageW(message.hwnd, message.message, message.wParam, message.lParam);
+	if (!held.empty()) AsyncLog::InfoF(g_letterContext, "[menu-keys] %zu keys waited for the box to have the focus back", held.size());
+}
 bool Typing() { return g_typing.load(); }
 unsigned TakeLeaveBox() { return g_leaveBox.exchange(0); }
 void KeepListEscape(bool keep) { g_listEscape = keep; }
@@ -327,7 +361,7 @@ void KeepNothing() {
 	g_keepListKeys = false;
 	g_listEscape = g_shutList = false;
 	g_keepAnswer = g_answer = g_leftEnter = false;
-	g_typing = false;
+	SetTyping(false);
 	g_leaveBox = 0;
 	g_keepLetters = g_keepRepeats = g_keepBoxMoves = false;
 	g_keepArrows = g_keepSideways = false;

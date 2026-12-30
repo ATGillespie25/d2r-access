@@ -75,9 +75,10 @@ void Tick(const D2RL::PluginContext* context, uint64_t now, uintptr_t box, bool 
 	const uintptr_t before = g_session.Box();
 	if (!before && box && pasted) ScreenReader::Speak(Strings::Current().textBoxEnterFirst, true);
 	if (!before) return;
+	const bool takes = box == before && NativeTextBox::TakesKeys(box).value_or(false);
 	const auto step = g_session.Next({
 		.box = box,
-		.takesKeys = box == before && NativeTextBox::TakesKeys(box).value_or(false),
+		.takesKeys = takes,
 		.readable = !NativeTextBox::Masked(box) || NativeTextBox::SecretOf(box),
 		.changes = TextField::Changes(),
 		.typed = typed,
@@ -85,6 +86,7 @@ void Tick(const D2RL::PluginContext* context, uint64_t now, uintptr_t box, bool 
 		.now = now,
 	});
 	if (step.focus) Focus(context, box);
+	if (takes && g_session.Typing()) MenuKeys::ReturnHeld();
 	Say(context, before, step.say);
 	if (!g_session.Box() && step.say == BoxTyping::Say::Nothing) AsyncLog::Info(context, "[text-box] the cursor left the box");
 }
@@ -101,6 +103,7 @@ bool Leave(const D2RL::PluginContext* context) {
 	return false;
 }
 
+uintptr_t Box() { return g_session.Typing() ? g_session.Box() : 0; }
 bool Typing() { return g_session.Typing() || (g_padBox && !g_padLeft); }
 
 void Reset() {

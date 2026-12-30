@@ -58,14 +58,18 @@ void KeepListKeys(bool keep);
 bool TakeAnswer();
 // Enter pressed and left to the game since this was last asked.
 bool TakeLeftEnter();
-// A box of text is typed in, which has the keys that type. Typing: any thread.
-void SetTyping(bool typing);
+// A box of text is typed in, which has the keys that type. Typing: any thread. `box`: the one the cursor types in; a
+// letter that would go to another, whose focus the loader's form has just taken, waits until ReturnHeld. Without that a
+// letter of a password could land in the game's name, which everyone sees.
+void SetTyping(bool typing, uintptr_t box = 0);
 bool Typing();
 // Enter or Escape pressed in the box since this was last asked, 0 for neither.
 unsigned TakeLeaveBox();
 // Letters the game was given while a box was typed in, and presses of Ctrl+V whoever got them, since last asked.
 uint32_t TakeTyped();
 uint32_t TakePasted();
+// The box has the keys again: what waited is given to it, in its order.
+void ReturnHeld();
 
 // Whether a key of the menu that types nothing went down since this was last asked: an arrow, or
 // also PageUp, PageDown, Home, End and Tab. For when the menus' own watch does not run.

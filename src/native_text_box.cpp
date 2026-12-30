@@ -60,6 +60,11 @@ std::optional<bool> TakesKeys(uintptr_t box) {
 	return editing;
 }
 
+bool HasKeys(uintptr_t box) noexcept {
+	bool editing = false;
+	return g_isEditing && box && CallIsEditing(box, editing) && editing;
+}
+
 bool Masked(uintptr_t box) { return box && NativeUi::Classify(box).name == "MaskedInputTextBoxWidget"; }
 
 std::optional<Secret> SecretOf(uintptr_t box) {

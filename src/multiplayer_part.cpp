@@ -78,15 +78,23 @@ bool Marked(const Entry& entry) {
 	return button && button->width > 0 && std::abs(frame->x + frame->width / 2 - button->x - button->width / 2) < button->width / 2;
 }
 
+// A control with no caption of its own: the label the layout gives its name, "UnlistedLabel", else that name in words.
+std::string Called(const UiText::Snapshot& snapshot, const std::string& name) {
+	const auto label = std::ranges::find(snapshot.nodes, MultiplayerLists::Stem(name) + "Label", &UiText::Node::name);
+	const auto text = label == snapshot.nodes.end() ? std::string{} : UiText::Clean(label->text);
+	return text.empty() ? MultiplayerLists::Spelled(name) : text;
+}
+
 FrontendNativeFallback::Readout Read(const Entry& entry) {
 	const NativeMemory::ReadScope scope;
-	auto readout = FrontendNativeFallback::Describe(SnapshotOf(entry.panel, entry.widget));
+	const auto snapshot = SnapshotOf(entry.panel, entry.widget);
+	auto readout = FrontendNativeFallback::Describe(snapshot);
 	// The game's button state is not in every class's node.
 	readout.enabled = readout.enabled && NativeUi::ButtonDisabled(entry.widget) != true;
 	const auto label = Localization::Text(readout.labelKey);
 	if (!label.empty()) readout.text = label;
 	else if (Raises(entry.name) ? readout.text.empty() || readout.text == readout.value || readout.text == entry.name
-		: readout.text.empty() || readout.text == entry.name) readout.text = MultiplayerLists::Spelled(entry.name);
+		: readout.text.empty() || readout.text == entry.name) readout.text = Called(snapshot, entry.name);
 	else if (const auto hint = UiText::Clean(NativeWidgets::ReadText(entry.widget)); !hint.empty() && (readout.kind == Kind::Toggle || readout.kind == Kind::Button)) {
 		// A tooltip is drawn into the caption, or stands for a missing one. On a button it says what that does; a box
 		// is called by its name, and the state is not to wait behind an explanation.
@@ -94,7 +102,7 @@ FrontendNativeFallback::Readout Read(const Entry& entry) {
 			readout.text.resize(readout.text.find_last_not_of(". ", at - 1) + 1);
 			readout.detail = hint;
 		} else if (!at && readout.kind == Kind::Toggle) {
-			readout.text = MultiplayerLists::Spelled(entry.name);
+			readout.text = Called(snapshot, entry.name);
 			readout.detail = hint;
 		}
 	}
