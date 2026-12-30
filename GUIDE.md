@@ -224,7 +224,8 @@ ground, and Ctrl+M for the ways out of each room. Those two are off at first.
 ## Settings
 
 Ctrl+S opens the mod's settings list and shuts it. Page Up and Page Down step through it. Space opens a group, turns a
-switch or raises a value; Shift+Space lowers a value; Backspace goes back to the groups. Your choices are kept.
+switch or raises a value; Shift+Space lowers a value; Backspace goes back to the groups. In a menu the arrows work too:
+up and down step, left and right change what you are on. In play they still walk. Your choices are kept.
 
 Some that are off at first and may suit you:
 

@@ -29,7 +29,8 @@ void Hook(const D2RL::PluginContext* context);
 void KeepLetters(bool keep);
 // Character select moves its own selection with up and down too, so the cursor
 // walking the buttons beside the list changed the character (a tester, 2026-10-17).
-void KeepArrows(bool keep);
+// `sideways`: left and right as well, while the mod's settings list has them all.
+void KeepArrows(bool keep, bool sideways = false);
 // A menu in a set order has the arrows, Home, End and Tab to itself. Tab is a key of the menu only while
 // this is on: the loader delivers none before a game.
 void KeepOrderKeys(bool keep);

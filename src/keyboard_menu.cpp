@@ -27,6 +27,7 @@
 #include "panel_state.h"
 #include "question_reader.h"
 #include "screen_reader.h"
+#include "settings_menu.h"
 #include "skill_list_hand.h"
 #include "speech_strings.h"
 #include "text_field.h"
@@ -275,7 +276,9 @@ void Tick(const D2RL::PluginContext* context) {
 	if (MenuKeys::TakeShutList())
 		AsyncLog::InfoF(context, "[menu-keys] Escape: the list of skills %s", NativeSkillHand::Shut() ? "is shut" : "was not open");
 	// The game scrolls some lists by the arrow keys as well, under the cursor's own step (the key list, 2026-11-04).
-	MenuKeys::KeepArrows(MenuCursorService::Engaged() && !typing && (MenuModel::HasLists() || Menu().find("CharacterSelectPanel") != std::string::npos));
+	// The settings list has all four, whatever is under it.
+	const bool settings = KeyboardService::SettingsOpen();
+	MenuKeys::KeepArrows(settings || (MenuCursorService::Engaged() && !typing && (MenuModel::HasLists() || Menu().find("CharacterSelectPanel") != std::string::npos)), settings);
 	// The menu is the keyboard's from the moment it opens, unless a pad was used last:
 	// then it is the pad's until a key is pressed.
 	if (!MenuCursorService::Engaged() && !InputDirection::PadPlayed()) {
@@ -304,6 +307,7 @@ void Tick(const D2RL::PluginContext* context) {
 
 	const bool control = Down(VK_CONTROL), shift = Down(VK_SHIFT), alt = Down(VK_MENU);
 	MenuKeys::Arrows(context, now, MenuCursorService::Turning, [&](Direction direction, InputDirection::StickPush push, bool held) {
+		if (KeyboardService::SettingsOpen() && !alt && !control && !shift) return SettingsMenu::Arrow(direction, held, now);
 		if (editing || alt) return;
 		// Up and down leave a box of text; left and right move in what is typed.
 		if (inBox && (direction == Direction::Left || direction == Direction::Right)) return;

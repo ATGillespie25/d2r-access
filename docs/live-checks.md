@@ -26,6 +26,9 @@ Unit tested only. The log says `[cursor] the menu goes in a set order`, and `[cu
 14. The other menus moved to new files and should be as before: arrows in the bag, stash, skill tree and waypoints, a dropdown and the key list
     scrolled past their edge, the hire list, a quest, "+" on the last attribute point, and a belt put on or taken off.
 15. Ctrl+S, "Menus stop at their ends": at the last character Down says it again. The settings list stops too, with a knock.
+16. Ctrl+S on the main menu: Up and Down step through the list and the characters stay put. Enter opens a group, Left and Right change
+    a volume. Hold Down: it stops at the end, silently. Shut it: the menu's cursor is where it was, and the arrows are its own again.
+    The same over the bag, over the name box of character creation, and in play, where the arrows walk.
 
 ## The small fixes of 2026-12-29
 

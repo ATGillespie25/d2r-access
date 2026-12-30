@@ -56,7 +56,7 @@ DialogAnswer::Keeper g_enter; // the hook's thread only
 std::atomic<bool> g_leftEnter{false}; // Enter pressed and left to the game, for the log
 std::atomic<bool> g_keepListKeys{false};
 std::atomic<bool> g_keepLetters{false};
-std::atomic<bool> g_keepArrows{false};
+std::atomic<bool> g_keepArrows{false}, g_keepSideways{false}; // up and down; left and right
 std::atomic<bool> g_keepOrderKeys{false};
 std::atomic<bool> g_noticeKeys{false};
 std::atomic<WPARAM> g_noticeAction{0};
@@ -128,10 +128,11 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 			message->message = WM_NULL;
 		}
 	}
-	if (code == HC_ACTION && wParam == PM_REMOVE && g_keepArrows.load()) {
+	if (code == HC_ACTION && wParam == PM_REMOVE) {
 		auto* message = reinterpret_cast<MSG*>(lParam);
 		if ((message->message == WM_KEYDOWN || message->message == WM_KEYUP)
-			&& (message->wParam == VK_UP || message->wParam == VK_DOWN))
+			&& ((g_keepArrows && (message->wParam == VK_UP || message->wParam == VK_DOWN))
+				|| (g_keepSideways && (message->wParam == VK_LEFT || message->wParam == VK_RIGHT))))
 			message->message = WM_NULL;
 	}
 	if (code == HC_ACTION && wParam == PM_REMOVE && g_keepOrderKeys.load()) {
@@ -278,7 +279,7 @@ void Deliver(Act act, D2RL::Input::Modifier with) {
 uint32_t TakePending() { return g_pending.exchange(0); }
 
 void KeepLetters(bool keep) { g_keepLetters = keep; }
-void KeepArrows(bool keep) { g_keepArrows = keep; }
+void KeepArrows(bool keep, bool sideways) { g_keepArrows = keep; g_keepSideways = sideways; }
 void KeepOrderKeys(bool keep) { g_keepOrderKeys = keep; }
 void KeepNoticeKeys(bool keep) { g_noticeKeys = keep; }
 bool KeepingNoticeKeys() { return g_noticeKeys; }
@@ -301,7 +302,7 @@ void KeepNothing() {
 	g_typing = false;
 	g_leaveBox = false;
 	g_keepLetters = false;
-	g_keepArrows = false;
+	g_keepArrows = g_keepSideways = false;
 	g_keepOrderKeys = false;
 }
 
@@ -317,7 +318,7 @@ void Reset() {
 	g_keepListKeys = false;
 	g_keepAnswer = g_answer = g_leftEnter = false;
 	g_keepLetters = false;
-	g_keepArrows = false;
+	g_keepArrows = g_keepSideways = false;
 	g_keepOrderKeys = false;
 	g_noticeKeys = false;
 	g_noticeAction = 0;

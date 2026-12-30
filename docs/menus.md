@@ -69,6 +69,8 @@ is read from the control, and a part says nothing about it.
 - After a change: the same id in the same list; else the stop now at its index; else, when its list is gone or its tab
   shut, the list shown beside it. An item sent to the stash does not take the cursor along.
 - A dialog's lists and those of the menu under it are remembered apart.
+- The mod's own settings list, opened over a menu, has the arrows instead of the menu (`SettingsMenu::Arrow`). It steps by the
+  same rule, `MenuOrder::Next`.
 - The name of a list is said as the cursor comes into it, and never with only one list.
 - **Home and End are the first and last of the list in every menu.** In the menus that have no part yet they still move
   between the main panels of the game. That gets a key of its own, probably Ctrl+Tab, when the first of them has a part.

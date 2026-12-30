@@ -76,15 +76,15 @@ std::string Menu::Toggle(uint64_t now) {
 	return current.empty() ? opened_ : opened_ + ". " + current;
 }
 
-std::string Menu::Step(int delta, uint64_t now, Ends ends) {
+std::string Menu::Step(int delta, uint64_t now, bool wrap, bool held) {
 	edge_ = Edge::None;
 	if (!open_ || Empty() || delta == 0) return {};
 	usedMs_ = now;
 	auto& list = lists_[list_];
-	const size_t count = Count(list);
-	const bool past = delta > 0 ? list.at + 1 >= count : list.at == 0;
-	if (past) edge_ = ends == Ends::Wrap ? Edge::Wrapped : Edge::Stopped;
-	if (!past || ends == Ends::Wrap) list.at = delta > 0 ? (list.at + 1) % count : (list.at + count - 1) % count;
+	const auto step = MenuOrder::Next(list.at, Count(list), delta, wrap && !held);
+	if (step.past && held) return {};
+	if (step.past) edge_ = wrap ? Edge::Wrapped : Edge::Stopped;
+	list.at = step.at;
 	Preview();
 	return Current();
 }
@@ -105,6 +105,14 @@ std::string Menu::Change(uint64_t now, int delta) {
 	}
 	entry->Put(next);
 	return entry->announces ? std::string{} : entry->Say(next);
+}
+
+std::string Menu::Slide(int delta, uint64_t now, bool held) {
+	if (!open_ || Empty()) return {};
+	usedMs_ = now;
+	const auto* entry = Landed();
+	if (held && (!entry || entry->preview || entry->levels <= 0 || entry->Value() == (delta > 0 ? entry->levels - 1 : 0))) return {};
+	return entry ? Change(now, delta) : Current();
 }
 
 std::string Menu::Enter(uint64_t now) {
