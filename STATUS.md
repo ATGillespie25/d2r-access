@@ -27,8 +27,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-29):** 33cb8216 of `fork-foundation`. Upstream's two files are kept in
-  `d2r-access-backup` in the owner's user folder.
+- **Installed in the owner's game (2026-12-30):** 31339aa1, the new main menu. Backups: `d2r-access-backup` in their user folder.
 
 ## Next, in order
 
