@@ -8,7 +8,8 @@ announced: the right-stick scanner (`docs/entity-scan.md`) remains the
 tool for those. Requested on 2026-09-16 because story NPCs got lost while the
 player was busy killing and looting.
 
-Off by default: the townsfolk jump gives the same answer when it is wanted. The chime for a quest mark over
+On in the settings file we ship (`[npc] enabled = true`), off when the file doesn't say. The speech design (10.8) wants it off, since the
+townsfolk jump gives the same answer; that is [a question for the owner](live-bugs.md#questions-for-the-owner). The chime for a quest mark over
 someone's head still plays with it off.
 
 ## Behaviour

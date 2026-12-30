@@ -476,7 +476,8 @@ The tap that marks the nearest townsperson or player is off, with its setting ke
 
 The jumps replace these, so each is off with its setting kept: nearby item speech (`itemSpeechEnabled`), the NPC
 announcer (`npcEnabled`), room passages (`roomsEnabled`), place names inside an area (`placesEnabled`). An area's
-own name is always spoken. Unratified.
+own name is always spoken. Unratified, and not so for the NPC announcer: the settings file we ship turns it on
+([open question](live-bugs.md#questions-for-the-owner)).
 
 ## 11. Before and after
 
