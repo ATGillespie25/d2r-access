@@ -21,7 +21,7 @@ A changed value alone in the settings list (10.7).
 names and what counts as said, but not those on deaths); gold with its amount, and scrolls, keys and tomes (10.1, 10.2); the failure lines of
 section 7 and "Life unknown"; the settling in of townsfolk and the player's own voiced lines (7, 8); and the wording of decisions 55 and 56,
 with the loot filter's count (10.1); "Picked up" alone, "Socketed" and "Ethereal" for "silver", an area's name without "Entering", and no
-"Start" or "End" for enemies (decisions 57 to 60).
+"Start" or "End" in the scanner (decisions 57 to 60).
 
 - Designed against game version 3.4.95041 and this fork, from upstream 1.0.43. Draft, 2026-12-25.
 - "Decided" means the owner settled it in the target design. "Unratified" means it was chosen here; section 9
@@ -316,7 +316,7 @@ All 2026-12-25 unless dated, chosen while writing this contract. The owner has s
 6. The next target is named with its direction, not "Dead, Fallen. Fallen Shaman, left."
 7. Only life may cut in unasked, 4 times a minute at most, and nothing holds it back. Effects used to do both.
 8. Unasked speech in a fight is spaced and goes stale, rather than all being said late.
-9. Lists wrap with "Start" and "End" (enemies no longer: 60). Stopping at the end costs a key press; a click competes with cues.
+9. Lists wrap with "Start" and "End" (no longer: 60). Stopping at the end costs a key press; a click competes with cues.
 10. Rank and quality lead the readout, so "unique" is heard before "Ring", rather than after it.
 11. Re-orient counts enemies and gives their main direction, rather than a separate crowd command.
 12. Ordinary enemies' life is a band and bosses' a percentage, rather than a percentage for both.
@@ -395,8 +395,8 @@ Agreed by the owner 2026-12-30, not yet heard in play.
 57. When an item's name has just been heard, its pickup says only "Picked up".
 58. A grey item says "Socketed" or "Ethereal", never "silver", which tells nobody anything.
 59. A new area is its name alone, "Blood Moor", not "Entering The Blood Moor".
-60. Cycling through enemies says no "Start" on coming round to the nearest; the owner knows a lone enemy then sounds like a full circle. Dropping
-    "End" for enemies going the other way is our choice, not the owner's. The other kinds keep both words for now (9).
+60. The scanner says neither "Start" nor "End", for any kind of thing: coming round to the other end just reads that item. The owner knows a list of
+    one then sounds like a full circle. Keeping the words for some kinds would be inconsistent.
 
 ## 10. Phrase book
 
@@ -428,9 +428,8 @@ Pressing again:
 
 - A key held down answers once. Its repeats would each cut the last name off.
 - The next nearest not yet heard in this pass (unexplored ground: the next in its order), so moving enemies can't trade places forever.
-- Past the last: "Start. Fallen, up right, 4." Back past the first: "End", then the farthest. A list of one says
-  "Start" every time, which is how you know it is alone. Enemies say neither word (60): the next one is just named.
-- After 10 seconds, or a jump to another kind, the next press begins at the nearest, without "Start".
+- Past the last comes the nearest again, back past the first the farthest, each just read (60).
+- After 10 seconds, or a jump to another kind, the next press begins at the nearest.
 - None: "No enemies", "No loot", "No objects", "No exits", "No players", "No townsfolk", "No unexplored ground".
   The old target stays. With a loot filter hiding some: "No loot. Filtered: 3."
 - Page-key browsing uses the same readouts, naming the kind when it changes. Never "2 of 5".
