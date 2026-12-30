@@ -364,6 +364,8 @@ add_library(d2r-access SHARED
 	src/binding_store.cpp
 	src/keyboard_menu.cpp
 	src/menu_links.cpp
+	src/menu_order.cpp
+	src/front_menu_order.cpp
 	src/menu_model.cpp
 	src/menu_cursor_service.cpp
 	src/menu_arrow_log.cpp
@@ -945,6 +947,8 @@ if(BUILD_TESTING)
 	add_test(NAME waiting-order COMMAND waiting-order-tests)
 	d2r_test(menu-cursor-tests tests/menu_cursor_tests.cpp src/menu_cursor.cpp src/grid_jump.cpp)
 	add_test(NAME menu-cursor COMMAND menu-cursor-tests)
+	d2r_test(menu-order-tests tests/menu_order_tests.cpp src/menu_order.cpp src/front_menu_order.cpp)
+	add_test(NAME menu-order COMMAND menu-order-tests)
 	d2r_test(ui-canvas-tests tests/ui_canvas_tests.cpp)
 	add_test(NAME ui-canvas COMMAND ui-canvas-tests)
 	d2r_test(click-words-tests tests/click_words_tests.cpp src/click_words.cpp src/speech_strings.cpp)
