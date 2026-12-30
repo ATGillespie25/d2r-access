@@ -361,6 +361,16 @@ Chosen 2026-12-30, for the skill tree. All unratified.
 48. A skill says what is in its way only with a point to give: with none, every skill is off and none of them is at fault.
 49. Alt+A on a skill, the game's reset, asks too ("Alt click? Press again"): where the reset is off, it may be a plain click.
 
+Chosen 2026-12-30, for the multiplayer window and boxes of text. All unratified.
+
+50. Coming to a box doesn't type in it; Enter does. It costs one press, and the menu's keys work on every box until then.
+51. A password's echo is its length with the noun, "7 characters": a number alone could be taken for the digit typed.
+52. Hosting and joining say the whole character, "Joining as trialpal, Level 3 Paladin", as the key is pressed. It isn't said on
+    coming to the button, where backslash has it, so that passing by stays short.
+53. Enter on a game joins it. A game's description and pages wait for J or for their tab.
+54. "No answer yet" comes once, 3 seconds after a game was asked for, if the loader has shown nothing at all by then: a button that
+    did nothing and a slow one sound alike. The loader's own wait is read out instead, and lasts until it ends.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -483,6 +493,9 @@ for anything but the target, buffs renewing.
 - A key that leads to the same place, or asks for it again, always has it named, however lately it was said.
 - In a menu of a set order an end has no word of its own: wrapped, the other end is named; stopped, the same thing again. A
   held arrow is silent at the end. Backslash adds the place in the list, "1/3". Menus never say "Start" or "End".
+- A box of text is "Typing" once the game takes letters for it, never before; "Can't type in this box" when it won't,
+  "Typing stopped" when it no longer does, "Out of the text box" after Escape. After Enter the next control is all that is
+  said. A letter the box refuses is "Not accepted", an empty paste "Nothing pasted". Unratified.
 - The bag's lists are headed by name, "Inventory, items: 11" the first time, then "Equipment", "Belt", "Stash, Gems".
   With the stash open its tab leads the first words: "Stash, Personal. Inventory, items: 11".
   A cell under a held item is "Free, row 2, column 3" or "Over Cap, row 2, column 3". U with an empty hand is "Room for

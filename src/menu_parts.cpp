@@ -9,6 +9,7 @@
 #include "item_hand_reader.h"
 #include "item_part.h"
 #include "menu_model.h"
+#include "multiplayer_part.h"
 #include "native_ground_items.h"
 #include "native_list_rows.h"
 #include "native_skill_icons.h"
@@ -34,7 +35,8 @@ using UiText::Kind;
 
 // A panel goes to the first that owns it, and their lists stand in this order: what is drawn on the left first.
 // Not constexpr: the tree's is another file's, which is in place before anything runs.
-const MenuPart::Part Parts[] = {FrontPart::MainMenu, FrontPart::Difficulty, ItemPart::Items, SkillTreePart::Tree, RestPart::Dialogs};
+const MenuPart::Part Parts[] = {FrontPart::MainMenu, FrontPart::Difficulty, MultiplayerPart::Window, MultiplayerPart::Front, ItemPart::Items,
+	SkillTreePart::Tree, RestPart::Dialogs};
 
 std::atomic<bool> g_enabled{true}, g_wrap{true}, g_holds{false};
 MenuLayer::Menu g_menu;
@@ -121,6 +123,8 @@ void Read(const D2RL::PluginContext* context) {
 	for (size_t i = 0; i < entries.size(); ++i) {
 		if (entries[i].panel != panel) {
 			name = NativeWidgets::ReadName(panel = entries[i].panel);
+			// What stands in front of the multiplayer window is a menu of its own.
+			if (name == MultiplayerWindow::Panel && MenuModel::Front().widget) name = MenuModel::Front().name;
 			const auto part = std::ranges::find_if(Parts, [&](const auto& one) { return one.owns(name); });
 			owner = part == std::end(Parts) ? nullptr : part;
 			owned = owned && owner;
@@ -133,7 +137,9 @@ void Read(const D2RL::PluginContext* context) {
 	const auto hand = owned && !view.empty() ? ReadHand(context) : MenuLayer::Hand{};
 	for (size_t i = 0; i < view.size(); ++i)
 		if (owned || asks[i]) Fill(context, view[i], entries[i], MenuModel::Targets()[i], hand.full);
-	g_menu.Read(Parts, std::move(view), PanelState::OpenPanels(), hand);
+	auto open = PanelState::OpenPanels();
+	if (MenuModel::Front().widget) open.push_back(MenuModel::Front().name);
+	g_menu.Read(Parts, std::move(view), open, hand);
 	if (g_holds.exchange(g_menu.Holds()) != g_menu.Holds())
 		AsyncLog::InfoF(context, "[cursor] the menu %s", g_menu.Holds() ? "goes in a set order" : "goes by where things are drawn");
 }
@@ -180,6 +186,7 @@ bool Turning() { return g_menu.Turning(); }
 void GiveUp() { g_menu.GiveUp(); }
 std::string Line(const Place& at) { return g_menu.Line(SpotOf(at)); }
 std::string Where(const Place& at) { return g_menu.Where(SpotOf(at)); }
+bool Step(const Place& at, bool up, const MenuPart::Press& press) { return g_menu.Step(SpotOf(at), up, press); }
 MenuLayer::Acted Act(const Place& at, const MenuPart::Press& press) { return g_menu.Act(SpotOf(at), press); }
 std::string Follow(const Place& at, uint64_t now) { return g_menu.Follow(SpotOf(at), now); }
 void KeysUp() { g_menu.KeysUp(); }

@@ -31,6 +31,7 @@
 #include "question_reader.h"
 #include "window_announcer.h"
 #include "credits_reader.h"
+#include "multiplayer_part.h"
 #include "multiplayer_reader.h"
 #include "menu_navigation.h"
 #include "native_widgets.h"
@@ -50,6 +51,7 @@
 #include "native_tooltips.h"
 #include "map_survey_service.h"
 #include "native_pointer.h"
+#include "native_text_box.h"
 #include "pad_filter.h"
 #include "panel_audit_service.h"
 #include "panel_list.h"
@@ -276,6 +278,7 @@ constexpr ServiceTable::Row Services[] = {
 	// After the focus tracker, so landing on a strip is its announcement and
 	// only a later move along the strip is this one's.
 	{"TabHighlight", Tick<TabHighlight::Tick>},
+	{"MultiplayerPart", Tick<MultiplayerPart::Tick>},
 	{"TextField", Tick<TextField::Tick>},
 	{"GridEdgeService", Tick<GridEdgeService::Tick>},
 	{"AutoDetail", Tick<AutoDetail::Tick>},
@@ -337,6 +340,7 @@ constexpr ServiceTable::Row Services[] = {
 	// The loader takes their code hooks back itself.
 	{"NativeTooltips", nullptr, Start<NativeTooltips::Initialize>, HoldsNothing, nullptr, ServiceTable::Hooks},
 	{"NativePointer", nullptr, Start<NativePointer::Initialize>, HoldsNothing, nullptr, ServiceTable::Hooks},
+	{"NativeTextBox", nullptr, Start<NativeTextBox::Initialize>, HoldsNothing},
 	// Not an inline hook, but it changes what the game reads, so it goes
 	// with them: the face buttons pressed with BACK kept from the game in play.
 	{"PadFilter", nullptr, Start<PadFilter::Install>, PadFilter::Remove, nullptr, ServiceTable::Hooks},
@@ -350,7 +354,7 @@ constexpr const char* StartOrder[] = {
 	"Localization", "Descriptions", "AudioDescription", "ScreenReader", "UiMessageMonitor", "InputDirection", "ProgressService",
 	"NativeWidgets", "NativeButtons", "NativeBelt", "MultiplayerReader", "MenuNavigation/SkillNavigation", "NativeHover",
 	"NativeHitChance", "NativeWaypoints", "NativeQuestFlags", "NativeEclipse",
-	"GameSession", "NativeCairn", "NativeTooltips", "NativePointer", "PadFilter",
+	"GameSession", "NativeCairn", "NativeTooltips", "NativePointer", "NativeTextBox", "PadFilter",
 	"TradeService", "WallSlideService", "GroundItemService", "AutomapService", "NpcService", "EntityCueService",
 	"NavigationModeService", "RouteDescription", "RoomService", "DeathPlaceService", "PlaceService", "BossLifeService",
 	"TutorialService", "InventoryArrivalService", "TerrainService", "GameTextReader", "QuestService", "MapSurveyService",

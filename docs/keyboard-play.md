@@ -36,8 +36,8 @@ panel that is open in play must never be in that list**, or nothing is in play.
 
 ## Menus in a set order
 
-The main menu, every `...Modal` dialog, in a game too, the skill tree, and the inventory, stash, cube, equipment and belt go in an order
-we set and not by where things are drawn (the reasons: [target design](target-design.md)). The Drop Gold dialog is left
+The main menu, every `...Modal` dialog, in a game too, the multiplayer window, the skill tree, and the inventory, stash, cube,
+equipment and belt go in an order we set and not by where things are drawn (the reasons: [target design](target-design.md)). The Drop Gold dialog is left
 out, and so is every other menu: they go by [the nearest thing that way](#the-nearest-thing-that-way) until they get theirs. How it is built, and how a screen is
 added, is in [menus](menus.md).
 
@@ -76,6 +76,8 @@ A menu is one or more lists, and every control is in one list, once.
 - **The bag, stash, cube, equipment and belt** are lists of items, and with an item in hand grids of cells
   ([menus](menus.md#the-bag-the-stash-what-is-worn-and-the-belt)). The shop, trade and mercenary's screens show the bag too,
   and go by the nearest thing still, as does the whole menu with them in it.
+- **The multiplayer window** is lists too, and a panel in front of it is a menu of its own
+  ([multiplayer](multiplayer.md#with-the-keyboard)).
 
 `menu-order` (on) switches the whole of this off. Log: `[cursor] the menu goes in a set order`, and for each key
 `[cursor] order down: ListItem0 -> ListItem1, moved`. None of it has been run live.
@@ -145,6 +147,23 @@ panel or D2RLoader's first-start box; a townsperson's choice (`NpcDialogPanel`) 
 - With the cursor on plain text or nowhere, and in a menu with places for items, Enter is the game's.
 
 Log: `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`, or `Enter left to the game`.
+
+- Over the multiplayer window Enter never reaches the game, so that it can't begin a game from the character list behind.
+
+### Typing in a box
+
+The keys are in [keyboard keys](keyboard-keys.md#with-the-cursor-on-a-box-of-text). `box_typing.*` decides, `text_entry.*`
+asks the game and speaks, `native_text_box.*` holds the game's functions.
+
+1. Enter gives the box the game's own focus, by the function a mouse click on it ends in
+   ([why that is needed](multiplayer.md#how-a-box-takes-the-keyboard)). The pointer isn't used.
+2. The mod then asks the game whether the box takes keys, for up to 250 ms. Yes is "Typing", the first time with how to
+   leave. No is "Can't type in this box", with the reason in the log as `[text-box]`.
+3. While typing it asks on every tick. If the focus goes to another control, letters wait and the box is given it back; if it
+   can't be, "Typing stopped". Letters that waited then go into the box in their order. A paste doesn't wait.
+4. A letter that changes nothing within 400 ms is "Not accepted", and a paste "Nothing pasted".
+
+The times wait for the game's own answer, which nothing signals.
 
 ### Held arrows, Tab's list and the way back
 

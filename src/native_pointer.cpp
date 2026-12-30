@@ -306,6 +306,20 @@ bool SelectAt(NativeUi::Focus focus, uint64_t selection) {
 		|| select != g_base + SelectRva || !ReadRectAt(focus.widget, selection, rect)) return false;
 	return SelectNative(focus.widget, rect, selection);
 }
+namespace {
+bool CallSelect(uintptr_t widget, uint64_t selection) noexcept {
+	__try {
+		(void)reinterpret_cast<bool(*)(uintptr_t, uint64_t)>(g_base + SelectRva)(widget, selection);
+		return true;
+	} __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+}
+bool SelectInPlace(uintptr_t widget) {
+	uintptr_t vtable = 0, select = 0;
+	return Available() && FocusManager() && NativeUi::Visible(widget) && Owner(widget)
+		&& NativeMemory::Peek(widget, vtable) && NativeMemory::Peek(vtable + SelectSlot, select) && select == g_base + SelectRva
+		&& CallSelect(widget, NativeUi::FocusSelection(widget));
+}
 bool Select(NativeUi::Focus focus) {
 	if (!Available() || !NativeUi::Visible(focus.panel) || !NativeUi::Visible(focus.widget)) return false;
 	uintptr_t owner = 0, vtable = 0, select = 0;

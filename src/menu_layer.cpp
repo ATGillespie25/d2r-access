@@ -33,6 +33,8 @@ template <class Rule> void Menu::Forget(Rule&& ends) {
 }
 
 void Menu::Read(std::span<const MenuPart::Part> parts, std::vector<MenuView::Control> view, std::span<const std::string> open, const Hand& hand) {
+	before_.clear();
+	for (const auto& list : order_) before_.push_back(list.id);
 	opens_.clear();
 	rows_.clear();
 	order_.clear();
@@ -72,6 +74,7 @@ void Menu::Read(std::span<const MenuPart::Part> parts, std::vector<MenuView::Con
 		if (layout.lists.empty() && layout.leftOut.empty()) { all = false; break; }
 		own.first = rows_.size();
 		own.enter = layout.enter;
+		values_ = values_ || layout.values;
 		own.chooses = layout.chooses;
 		const auto place = [&](int control) { if (control >= 0) placed[static_cast<size_t>(own.view[static_cast<size_t>(control)])] = true; };
 		for (const int control : layout.leftOut) place(control);
@@ -219,6 +222,10 @@ std::optional<size_t> Menu::Beside() const {
 	if (const auto own = RowOf(at_.list); own && !rows_[*own].list.shown)
 		for (size_t row = 0; row < rows_.size(); ++row)
 			if (rows_[row].open == rows_[*own].open && rows_[row].list.tab >= 0 && good(row)) return row;
+	// Another page of its part has come: the list that page opens on.
+	for (const auto& own : opens_)
+		if (const size_t row = own.first + own.enter; own.part && own.part->owns(at_.panel) && row < rows_.size() && good(row)
+			&& std::ranges::find(before_, rows_[row].list.id) == before_.end()) return row;
 	const size_t from = std::min(at_.row, rows_.size() - 1);
 	for (size_t row = from; row < rows_.size(); ++row) if (good(row)) return row;
 	for (size_t row = from; row-- > 0;) if (good(row)) return row;
@@ -465,6 +472,14 @@ std::string Menu::Line(Spot at) const {
 	return own.part && own.part->line ? own.part->line({own.controls, row.list, row.list.stops[found->stop]}) : std::string{};
 }
 
+bool Menu::Step(Spot at, bool up, const MenuPart::Press& press) const {
+	const auto found = GridAt(at) ? std::nullopt : Find(at);
+	if (!found) return false;
+	const auto& row = rows_[found->row];
+	const auto& own = opens_[row.open];
+	return own.part && own.part->step && own.part->step({own.controls, row.list, row.list.stops[found->stop]}, up, press);
+}
+
 std::string Menu::Where(Spot at) const {
 	const auto grid = GridAt(at);
 	const auto found = grid ? std::nullopt : Find(at);
@@ -486,6 +501,7 @@ void Menu::Release() {
 	rows_.clear();
 	order_.clear();
 	lost_.clear();
+	before_.clear();
 	cells_.clear();
 	holds_ = false;
 	recounted_ = turning_ = 0;

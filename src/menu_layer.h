@@ -73,6 +73,7 @@ public:
 
 	// Of a stop, or of a cell of a grid with the hand full, from its part.
 	std::string Line(Spot at) const;
+	bool Step(Spot at, bool up, const MenuPart::Press& press) const;
 	// Of a press there: asked first where the part says so, whether or not the parts have the whole menu.
 	Acted Act(Spot at, const MenuPart::Press& press);
 	// The rest of a question's words, once; empty when there is none to say now.
@@ -138,6 +139,7 @@ private:
 	std::vector<Row> rows_;
 	std::vector<MenuOrder::List> order_; // the same lists, for the arrow rules
 	std::vector<size_t> lost_;
+	std::vector<Id> before_; // the lists of the look before
 	std::vector<std::string> panels_;
 	std::span<const MenuPart::Part> parts_;
 	std::vector<MenuView::Control> view_;

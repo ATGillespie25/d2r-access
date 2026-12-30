@@ -18,10 +18,12 @@
 #include "menu_nearest.h"
 #include "menu_parts.h"
 #include "modal_reader.h"
+#include "multiplayer_window.h"
 #include "native_class_choice.h"
 #include "native_skill_hand.h"
 #include "native_pointer.h"
 #include "native_stash_pages.h"
+#include "native_text_box.h"
 #include "native_widgets.h"
 #include "panel_readers.h"
 #include "panel_state.h"
@@ -30,6 +32,7 @@
 #include "settings_menu.h"
 #include "skill_list_hand.h"
 #include "speech_strings.h"
+#include "text_entry.h"
 #include "text_field.h"
 #include "title_screen.h"
 
@@ -58,24 +61,22 @@ using UiText::Kind;
 constexpr std::string_view ConfirmButton = "Confirm";
 
 std::atomic<bool> g_active{false};
-// The box being typed in, and whether Enter or Escape left it: its keys are the menu's again until
-// another box, or the same one come back to (the user, 2026-11-02, as a cinematic gives them back).
-uintptr_t g_box = 0;
-bool g_boxLeft = false;
+bool g_beganByA = false;    // the A that began the typing is still down
 std::string g_dialog;       // the dialog that has the menu, "" when none has
 uint64_t g_dialogAt = 0;    // since when the cursor waits to land on it, 0 once it may
 bool g_enterHolds = false;  // Enter pressed a button and is still down, as A holds one
 // Ctrl+S `menu-tab-list`, on: Tab and Shift+Tab walk the items and skills as a list (a tester, 2026-12-06).
 std::atomic<bool> g_tabList{true};
 
+bool OnBox(const MenuModel::Entry* entry) { return entry && entry->kind == Kind::TextInput; }
+
 void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 	if (act != Act::ClickLeft && act != Act::ClickRight) MenuParts::Unask();
 	switch (act) {
 	case Act::ClickLeft:
-		// A on a box left with Enter or Escape types in it again.
-		if (g_box && g_boxLeft && MenuCursorService::Engaged() && At().widget == g_box) {
-			g_boxLeft = false;
-			ScreenReader::Speak(Strings::Current().textBoxTyping, true);
+		if (MenuCursorService::Engaged() && !KeyboardService::SettingsOpen() && OnBox(EntryOf(At().widget))) {
+			g_beganByA = true;
+			TextEntry::Begin(context, now, At().widget);
 			break;
 		}
 		Click(context, now, MenuMouse::Button::Left, MenuKeys::PressedWith(act));
@@ -103,8 +104,14 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 	case Act::UsablePrevious: MenuCursorService::Usable(context, now, true); break;
 	case Act::SayAgain:     MenuActions::SayAgain(context, now); break;
 	case Act::DeleteRow:    MenuActions::DeleteRow(context, now); break;
-	case Act::ListPrevious: MenuCursorService::StepList(context, now, -1); break;
-	case Act::ListNext:     MenuCursorService::StepList(context, now, 1); break;
+	// In a box Tab goes on to the next control, as in any form; elsewhere from list to list.
+	case Act::ListPrevious:
+	case Act::ListNext: {
+		const bool next = act == Act::ListNext;
+		if (TextEntry::Typing()) MenuCursorService::Step(context, now, next ? Direction::Down : Direction::Up, false);
+		else MenuCursorService::StepList(context, now, next ? 1 : -1);
+		break;
+	}
 	// The pad's right stick up: the description of what the cursor is on, for
 	// a player with autodetail off (the user, 2026-09-28).
 	case Act::Detail:
@@ -143,7 +150,7 @@ bool Clickable(const MenuModel::Entry& entry) {
 // being typed in, which outside a dialog leaves Enter to it.
 bool AnswersEnter(bool inBox, bool editing) {
 	if (KeyboardService::SettingsOpen()) return DialogAnswer::Ours({.list = true});
-	if (!MenuCursorService::Engaged()) return false;
+	if (!MenuCursorService::Engaged()) return DialogAnswer::Ours({.box = inBox || editing, .sealed = MultiplayerWindow::Open()});
 	// A skill answers from the moment the tree opens.
 	if (!inBox && !editing && MenuParts::AtOnce(At())) return true;
 	const auto* entry = EntryOf(At().widget);
@@ -151,6 +158,8 @@ bool AnswersEnter(bool inBox, bool editing) {
 		.dialog = !g_dialog.empty(),
 		.choice = entry && entry->kind == Kind::ListItem && NativeWidgets::ReadName(entry->panel) == DialogAnswer::Choices,
 		.box = inBox,
+		.onBox = OnBox(entry),
+		.sealed = MultiplayerWindow::Open(),
 		.moved = MenuCursorService::Moved() && !editing,
 		.button = entry && Clickable(*entry),
 		.frontEnd = !GameSession::Now().ready && !editing,
@@ -169,12 +178,13 @@ void Answer(const D2RL::PluginContext* context, uint64_t now, bool stayed) {
 	const DialogAnswer::Cursor cursor{
 		.stayed = stayed && place.widget && Menu() == menu && At() == place && !KeyboardService::SettingsOpen(),
 		.button = entry && Clickable(*entry),
+		.box = OnBox(entry),
 		// A part that answers at once says itself why something is off.
 		.enabled = !entry || MenuParts::AtOnce(place) || !(NativeUi::Enabled(entry->widget) == false || NativeUi::ButtonDisabled(entry->widget) == true),
 		.busy = busy,
 	};
 	const auto answer = DialogAnswer::Decide(cursor);
-	constexpr const char* Said[] = {"clicked", "left alone, a click is under way", "nothing, it is not on a button it was on before", "nothing, the button is switched off"};
+	constexpr const char* Said[] = {"clicked", "left alone, a click is under way", "nothing, it is not on a button it was on before", "nothing, the button is switched off", "typing in the box"};
 	AsyncLog::InfoF(context, "[menu-keys] Enter over %s, kept from the game: %s, %s", g_dialog.empty() ? "a menu" : g_dialog.c_str(),
 		entry ? entry->name.c_str() : "nowhere", Said[static_cast<size_t>(answer)]);
 	switch (answer) {
@@ -185,6 +195,7 @@ void Answer(const D2RL::PluginContext* context, uint64_t now, bool stayed) {
 	case DialogAnswer::Answer::Wait: break;
 	case DialogAnswer::Answer::NoButton: ScreenReader::Speak(Strings::Current().enterNoButton, true); break;
 	case DialogAnswer::Answer::Unavailable: ScreenReader::Speak(Strings::Current().unavailable, true); break;
+	case DialogAnswer::Answer::Type: TextEntry::Begin(context, now, place.widget); break;
 	}
 }
 }
@@ -216,6 +227,8 @@ void Reset() {
 	g_dialog.clear();
 	g_dialogAt = 0;
 	g_enterHolds = false;
+	g_beganByA = false;
+	TextEntry::Reset();
 	MenuKeys::Reset();
 }
 
@@ -242,8 +255,8 @@ void Tick(const D2RL::PluginContext* context) {
 		if (Off() && MenuKeys::WentDown(GameSession::Now().ready) && MenuKeys::Foreground() && !KeyboardService::Playing() && !KeyboardService::SettingsOpen() && !movie
 			&& PanelState::Active() != TitleScreen::Panel) ScreenReader::Speak(Strings::Current().unavailable, true);
 		MenuKeys::KeepNothing();
-		g_box = 0;
-		g_boxLeft = false;
+		g_beganByA = false;
+		TextEntry::Reset();
 		if (MenuCursorService::Engaged() || At().widget) MenuCursorService::Release(context, movie ? "a cinematic plays" : "no menu, or the game is not in front");
 		MenuModel::HideBelt(context);
 		// Play from a menu (Play on the character list) starts with the pointer where the cursor
@@ -258,36 +271,28 @@ void Tick(const D2RL::PluginContext* context) {
 	// A pad used while the keyboard has the menu takes the menu back: the game
 	// is in its controller mode again, and its focus is the one to read.
 	if (MenuCursorService::Engaged() && padUsed) MenuCursorService::Release(context, ("a pad was used (" + InputDirection::LastPadUse() + ")").c_str());
-	// A box of text the game says is being edited has every key. One the cursor
-	// is on has the keys that type and the left and right arrows, whatever the
-	// game says: out of controller mode it says nothing (READ), and the name box
-	// of character creation takes what is typed at any time.
+	// A box of text the game says is being edited has every key; out of controller mode it says nothing (READ), and
+	// there one the player types in has all but those that leave it (text_entry.h).
 	const bool editing = NativePointer::TextEditing().value_or(false);
 	const auto* on = MenuCursorService::Engaged() ? EntryOf(At().widget) : nullptr;
-	const bool field = on && on->kind == Kind::TextInput;
 	g_enterHolds = g_enterHolds && Down(VK_RETURN);
 	DeleteCountdown::SetKeyHold(on && on->name == ConfirmButton && (Down('A') || g_enterHolds));
-	// The box typed in: the one the cursor is on, or with the pad's focus on one, that one, whose
-	// keys a watched A clicked as a name was typed (the user, 2026-11-02).
-	const uintptr_t box = MenuCursorService::Engaged() ? (field ? At().widget : 0) : TextField::EditedWidget();
-	if (box != g_box) {
-		g_box = box;
-		g_boxLeft = false;
-		(void)MenuKeys::TakeLeaveBox();
-		if (box && MenuCursorService::Engaged()) ScreenReader::Speak(Strings::Current().textBoxTyping, false);
-	}
-	if (MenuKeys::TakeLeaveBox() && box && !g_boxLeft) {
-		g_boxLeft = true;
-		ScreenReader::Speak(Strings::Current().textBoxLeft, true);
-		AsyncLog::Info(context, "[menu-keys] left the box of text: its keys are the menu's again");
-	}
-	const bool inBox = box && !g_boxLeft;
-	MenuKeys::SetTyping(inBox);
+	const bool cursor = MenuCursorService::Engaged();
+	TextEntry::Tick(context, now, cursor ? (OnBox(on) ? At().widget : 0) : TextField::EditedWidget(), cursor);
+	// Accepted with Enter, the box is left for what comes after it, which is said.
+	if (TextEntry::Leave(context)) MenuCursorService::Step(context, now, Direction::Down, false);
+	// The loader's multiplayer window stands over the character list, which hears every key the window leaves (2026-12-29:
+	// the arrows chose another character behind it).
+	const bool inBox = TextEntry::Typing(), sealed = MultiplayerWindow::Open();
+	MenuKeys::SetTyping(inBox, TextEntry::Box());
 	MenuKeys::Hook(context);
-	// Letters are kept from the name box, which takes them wherever the cursor is, and from a box left.
-	MenuKeys::KeepLetters((MenuCursorService::Engaged() && !inBox && Menu().find("CharacterCreatePanel") != std::string::npos) || (box && g_boxLeft));
+	g_beganByA = g_beganByA && Down('A');
+	MenuKeys::KeepRepeats(g_beganByA);
+	MenuKeys::KeepBoxMoves(cursor && inBox);
+	// Where the box cannot be given the focus, what it has of its own is left to it.
+	MenuKeys::KeepLetters(!editing && !inBox && (NativeTextBox::Available() || !OnBox(on)) && (sealed || (cursor && std::ranges::any_of(MenuModel::Entries(), [](const auto& entry) { return OnBox(&entry); }))));
 	const bool typing = editing || inBox;
-	MenuKeys::KeepOrderKeys(MenuCursorService::Engaged() && !typing && MenuParts::Holds() && !KeyboardService::SettingsOpen());
+	MenuKeys::KeepOrderKeys(!typing && !KeyboardService::SettingsOpen() && (sealed || (cursor && MenuParts::Holds())));
 	MenuKeys::KeepEnds(KeyboardService::SettingsOpen());
 	MenuKeys::KeepListEscape(KeyboardService::SkillListOpen() && !KeyboardService::SettingsOpen() && !typing && NativeSkillHand::CanShut());
 	if (MenuKeys::TakeShutList())
@@ -321,7 +326,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();
 	MenuKeys::KeepAnswer(AnswersEnter(inBox, editing));
-	MenuKeys::KeepListKeys(KeyboardService::SettingsOpen() && !GameSession::Now().ready);
+	MenuKeys::KeepListKeys((KeyboardService::SettingsOpen() || (sealed && !typing)) && !GameSession::Now().ready);
 	MenuCursorService::RefreshIfDue(context, now);
 	const bool stayed = Menu() == menuBefore && At() == placeBefore;
 

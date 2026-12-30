@@ -72,6 +72,12 @@ add_library(d2r-access SHARED
 	src/tooltip_text.cpp
 	src/text_field.cpp
 	src/text_field_edit.cpp
+	src/text_entry.cpp
+	src/multiplayer_window.cpp
+	src/multiplayer_lists.cpp
+	src/multiplayer_part.cpp
+	src/box_typing.cpp
+	src/native_text_box.cpp
 	src/grid_edge.cpp
 	src/grid_edge_service.cpp
 	src/stash_count.cpp
@@ -614,6 +620,8 @@ if(BUILD_TESTING)
 	d2r_test(frontend-native-fallback-tests tests/frontend_native_fallback_tests.cpp src/frontend_native_fallback.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_include_directories(frontend-native-fallback-tests PRIVATE src tests)
 	add_test(NAME frontend-native-fallback-tests COMMAND frontend-native-fallback-tests)
+	d2r_test(multiplayer-lists-tests tests/multiplayer_lists_tests.cpp src/multiplayer_lists.cpp src/menu_part.cpp src/speech_strings.cpp)
+	add_test(NAME multiplayer-lists COMMAND multiplayer-lists-tests)
 	d2r_test(multiplayer-status-tests tests/multiplayer_status_tests.cpp src/multiplayer_status.cpp)
 	target_include_directories(multiplayer-status-tests PRIVATE src tests)
 	add_test(NAME multiplayer-status COMMAND multiplayer-status-tests)
@@ -782,8 +790,10 @@ if(BUILD_TESTING)
 	d2r_test(tab-reader-tests tests/tab_reader_tests.cpp src/tab_reader.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(tab-reader-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME tab-reader COMMAND tab-reader-tests)
-	d2r_test(text-field-edit-tests tests/text_field_edit_tests.cpp src/text_field_edit.cpp)
+	d2r_test(text-field-edit-tests tests/text_field_edit_tests.cpp src/text_field_edit.cpp src/speech_strings.cpp)
 	add_test(NAME text-field-edit COMMAND text-field-edit-tests)
+	d2r_test(box-typing-tests tests/box_typing_tests.cpp src/box_typing.cpp)
+	add_test(NAME box-typing COMMAND box-typing-tests)
 	d2r_test(grid-edge-tests tests/grid_edge_tests.cpp src/grid_edge.cpp)
 	add_test(NAME grid-edge COMMAND grid-edge-tests)
 	d2r_test(stash-count-tests tests/stash_count_tests.cpp src/stash_count.cpp)

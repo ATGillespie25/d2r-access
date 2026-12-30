@@ -46,6 +46,8 @@ std::optional<Result> TurnTab(const Place& at, int delta);
 // with it, empty for no stop.
 std::string Line(const Place& at);
 std::string Where(const Place& at);
+// Left or Right on a value of the part's own: true when it dealt with that.
+bool Step(const Place& at, bool up, const MenuPart::Press& press);
 // The questions of the layer (menu_ask.h), which stand with or without the parts having the whole menu. Act: what
 // becomes of a press there. Follow: the rest of a question's words, once. AtOnce: Enter is the cursor's there before a
 // key has moved it.

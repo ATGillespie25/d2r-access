@@ -120,6 +120,8 @@ Where to look, under `src/` unless noted:
   `item_lists`, `sort_report`
 - What menus say: `place_speech` (which heading and place is spoken, and when), `control_phrase` (how a control is worded), `window_announcer` (titles),
   `question_reader` (dialogs), `panel_readers` (the table of both), `title_screen`
+- Typing in a box: `box_typing` (the rule), `text_entry`, `native_text_box`, `text_field*` (the echo), `pad_typing`
+- The multiplayer window: `multiplayer_lists` (the order), `multiplayer_part`, `multiplayer_window` (what is in front), `multiplayer_reader`
 - Which windows are open: `panel_state` (messages, corrected by the game), `panel_list` (the game's list), `panel_audit*`
 - Cues: `entity_cue*`, `item_audio`
 - Settings: `settings_menu`, `settings_rows`, `settings_groups_*` (the rows), `settings_persist`, `mod_config`, `settings_list`, `settings_store`

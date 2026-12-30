@@ -5,10 +5,13 @@
 #include "escape_key.h"
 #include "key_repeat.h"
 #include "keyboard_service.h"
+#include "native_text_box.h"
 
 #include <windows.h>
 #include <atomic>
 #include <iterator>
+#include <mutex>
+#include <vector>
 
 namespace D2RAccess::MenuKeys {
 namespace {
@@ -50,14 +53,19 @@ struct PageJump { int key; Act act; bool down = false; };
 PageJump g_jumps[] = {{VK_PRIOR, Act::PageBack}, {VK_NEXT, Act::PageForward}, {VK_TAB, Act::PanelPrevious}};
 
 std::atomic<bool> g_typing{false}; // a box of text is typed in, which has the keys that type
-std::atomic<bool> g_leaveBox{false}; // Enter or Escape pressed in it, for the next tick
+std::atomic<unsigned> g_leaveBox{0}; // Enter or Escape pressed in it, for the next tick
+std::atomic<uint32_t> g_typed{0}, g_pasted{0};
+std::atomic<uintptr_t> g_typedBox{0}; // the box the cursor types in, 0 for one the game chose
+std::mutex g_heldLock;
+std::vector<MSG> g_held;              // what waits for that box to have the focus again
+constexpr size_t MaxHeld = 64;
 std::atomic<bool> g_listEscape{false}, g_shutList{false}; // the list of skills is open; Escape pressed over it
 EscapeKey::Keeper g_escape; // the hook's thread only
 std::atomic<bool> g_keepAnswer{false}, g_answer{false}; // Enter is the cursor's, over a dialog; Enter pressed over it
 DialogAnswer::Keeper g_enter; // the hook's thread only
 std::atomic<bool> g_leftEnter{false}; // Enter pressed and left to the game, for the log
 std::atomic<bool> g_keepListKeys{false};
-std::atomic<bool> g_keepLetters{false};
+std::atomic<bool> g_keepLetters{false}, g_keepRepeats{false}, g_keepBoxMoves{false};
 std::atomic<bool> g_keepArrows{false}, g_keepSideways{false}; // up and down; left and right
 std::atomic<bool> g_keepOrderKeys{false}, g_keepEnds{false};
 std::atomic<bool> g_noticeKeys{false};
@@ -75,6 +83,34 @@ std::atomic<uint64_t> g_repeatRead{0};
 HHOOK g_letterHook = nullptr;
 bool g_letterTried = false;
 const D2RL::PluginContext* g_letterContext = nullptr;
+
+// Whether a key that types waits, because the box typed in is without the focus or others wait before it.
+bool Hold(const MSG& message) {
+	const uintptr_t box = g_typing ? g_typedBox.load() : 0;
+	if (!box) return false;
+	const std::scoped_lock lock(g_heldLock);
+	if (g_held.empty() && NativeTextBox::HasKeys(box)) return false;
+	if (g_held.size() < MaxHeld) g_held.push_back(message);
+	return true;
+}
+
+// What types in a box or changes it. The characters themselves are never logged: a password is typed here too.
+void FeedBox(MSG& message) {
+	const WPARAM key = message.wParam;
+	const bool repeat = (message.lParam & (1 << 30)) != 0;
+	if (message.message == WM_CHAR && key >= 0x20 && key != 0x7F) {
+		if (g_keepLetters || (g_keepRepeats && repeat) || Hold(message)) message.message = WM_NULL;
+		else if (g_typing) ++g_typed;
+		return;
+	}
+	if (message.message != WM_KEYDOWN && message.message != WM_KEYUP) return;
+	const bool control = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
+	if (key == 'V' && control && message.message == WM_KEYDOWN && !repeat) ++g_pasted;
+	const bool edits = key == VK_BACK || key == VK_DELETE || (control && (key == 'A' || key == 'C' || key == 'V' || key == 'X'));
+	// A paste is not kept for later: the Ctrl key would be up by then. It is said that nothing came of it.
+	const bool astray = edits && message.message == WM_KEYDOWN && (control ? g_typing && g_typedBox && !NativeTextBox::HasKeys(g_typedBox) : Hold(message));
+	if ((g_keepLetters && edits) || astray || (g_keepBoxMoves && (key == VK_UP || key == VK_DOWN || key == VK_TAB))) message.message = WM_NULL;
+}
 
 void NoteKey(WPARAM key) {
 	switch (key) {
@@ -120,7 +156,10 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 			const bool typing = g_typing;
 			const auto verdict = g_enter.Feed(g_keepAnswer || typing, message->message == WM_KEYDOWN, (message->lParam & (1 << 30)) != 0);
 			// Over a box the cursor never answers; the settings list opened over one does.
-			if (verdict.pressed) (g_keepAnswer ? g_answer : g_leaveBox) = true;
+			if (verdict.pressed) {
+				if (g_keepAnswer) g_answer = true;
+				else g_leaveBox = VK_RETURN;
+			}
 			if (verdict.left) g_leftEnter = true;
 			if (verdict.keep) message->message = WM_NULL;
 		}
@@ -133,19 +172,11 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 		auto* message = reinterpret_cast<MSG*>(lParam);
 		if ((message->message == WM_KEYDOWN || message->message == WM_KEYUP)
 			&& (message->wParam == VK_RETURN || message->wParam == VK_ESCAPE)) {
-			if (message->message == WM_KEYDOWN && !(message->lParam & (1 << 30))) g_leaveBox = true;
+			if (message->message == WM_KEYDOWN && !(message->lParam & (1 << 30))) g_leaveBox = static_cast<unsigned>(message->wParam);
 			message->message = WM_NULL;
 		}
 	}
-	if (code == HC_ACTION && wParam == PM_REMOVE && g_keepLetters.load()) {
-		auto* message = reinterpret_cast<MSG*>(lParam);
-		// Printable characters only: Enter, Esc and Backspace stay the game's.
-		if (message->message == WM_CHAR && message->wParam >= 0x20 && message->wParam != 0x7F) {
-			AsyncLog::InfoF(g_letterContext, "[menu-keys] kept '%c' from the name box: the cursor is not on it",
-				message->wParam < 0x80 ? static_cast<char>(message->wParam) : '?');
-			message->message = WM_NULL;
-		}
-	}
+	if (code == HC_ACTION && wParam == PM_REMOVE) FeedBox(*reinterpret_cast<MSG*>(lParam));
 	if (code == HC_ACTION && wParam == PM_REMOVE) {
 		auto* message = reinterpret_cast<MSG*>(lParam);
 		if ((message->message == WM_KEYDOWN || message->message == WM_KEYUP)
@@ -208,7 +239,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 		const bool pressed = down && !key.down;
 		key.down = down;
 		if (key.key == VK_TAB && key.with == With::Shift) {
-			if (!g_keepOrderKeys) { key.waiting = false; continue; }
+			if (!g_keepOrderKeys && !g_keepBoxMoves) { key.waiting = false; continue; }
 			if (pressed) key.act = shift ? Act::ListPrevious : Act::ListNext;
 		}
 		if (key.key == 'U' && pressed) key.act = shift ? Act::UsablePrevious : Act::Usable;
@@ -220,7 +251,8 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 			|| (key.with == With::Nothing && !shift && !control && (ends || !KeyboardService::SettingsOpen()));
 		// In the list of skills Alt+A opens the left hand's and Shift assigns: no click (key_bindings.h).
 		const bool list = KeyboardService::SkillListOpen() && ((key.act == Act::ClickLeft && (alt || shift)) || (key.act == Act::ClickRight && shift));
-		if (pressed && !typing && !list && (!alt || key.with == With::ClickModifiers) && mine) {
+		const bool leavesBox = g_keepBoxMoves && key.key == VK_TAB;
+		if (pressed && (!typing || leavesBox) && !list && (!alt || key.with == With::ClickModifiers) && mine) {
 			key.waiting = true;
 			key.since = now;
 			key.held = {shift, control, alt};
@@ -306,15 +338,34 @@ uint32_t TakePending() { return g_pending.exchange(0); }
 bool TakeOtherKey() { return g_otherKey.exchange(false); }
 
 void KeepLetters(bool keep) { g_keepLetters = keep; }
+void KeepRepeats(bool keep) { g_keepRepeats = keep; }
+void KeepBoxMoves(bool keep) { g_keepBoxMoves = keep; }
+uint32_t TakeTyped() { return g_typed.exchange(0); }
+uint32_t TakePasted() { return g_pasted.exchange(0); }
 void KeepArrows(bool keep, bool sideways) { g_keepArrows = keep; g_keepSideways = sideways; }
 void KeepOrderKeys(bool keep) { g_keepOrderKeys = keep; }
 void KeepEnds(bool keep) { g_keepEnds = keep; }
 void KeepNoticeKeys(bool keep) { g_noticeKeys = keep; }
 bool KeepingNoticeKeys() { return g_noticeKeys; }
 unsigned TakeNoticeAction() { return static_cast<unsigned>(g_noticeAction.exchange(0)); }
-void SetTyping(bool typing) { g_typing = typing; }
+void SetTyping(bool typing, uintptr_t box) {
+	g_typedBox = typing ? box : 0;
+	g_typing = typing;
+	if (g_typedBox) return;
+	const std::scoped_lock lock(g_heldLock);
+	g_held.clear();
+}
+void ReturnHeld() {
+	std::vector<MSG> held;
+	{
+		const std::scoped_lock lock(g_heldLock);
+		held.swap(g_held);
+	}
+	for (const auto& message : held) PostMessageW(message.hwnd, message.message, message.wParam, message.lParam);
+	if (!held.empty()) AsyncLog::InfoF(g_letterContext, "[menu-keys] %zu keys waited for the box to have the focus back", held.size());
+}
 bool Typing() { return g_typing.load(); }
-bool TakeLeaveBox() { return g_leaveBox.exchange(false); }
+unsigned TakeLeaveBox() { return g_leaveBox.exchange(0); }
 void KeepListEscape(bool keep) { g_listEscape = keep; }
 bool TakeShutList() { return g_shutList.exchange(false); }
 void KeepAnswer(bool keep) { g_keepAnswer = keep; }
@@ -327,9 +378,9 @@ void KeepNothing() {
 	g_keepListKeys = false;
 	g_listEscape = g_shutList = false;
 	g_keepAnswer = g_answer = g_leftEnter = false;
-	g_typing = false;
-	g_leaveBox = false;
-	g_keepLetters = false;
+	SetTyping(false);
+	g_leaveBox = 0;
+	g_keepLetters = g_keepRepeats = g_keepBoxMoves = false;
 	g_keepArrows = g_keepSideways = false;
 	g_keepOrderKeys = g_keepEnds = false;
 	g_otherKey = false;
@@ -346,7 +397,7 @@ void Reset() {
 	g_listEscape = g_shutList = false;
 	g_keepListKeys = false;
 	g_keepAnswer = g_answer = g_leftEnter = false;
-	g_keepLetters = false;
+	g_keepLetters = g_keepRepeats = g_keepBoxMoves = false;
 	g_keepArrows = g_keepSideways = false;
 	g_keepOrderKeys = g_keepEnds = false;
 	g_noticeKeys = false;

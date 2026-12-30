@@ -10,6 +10,9 @@ bool Select(NativeUi::Focus focus);
 // The same for one place inside a widget that holds several, such as a cell of
 // an inventory grid: `selection` is the place, as FocusSelection reads it.
 bool SelectAt(NativeUi::Focus focus, uint64_t selection);
+// Selects the widget on the place it has and gives it the game's focus, as a mouse click on it does, with the pointer
+// left where it is. True when the game was asked: what it did is to be looked at.
+bool SelectInPlace(uintptr_t widget);
 // Screen position for general/granted skill buttons whose names have no cell.
 NativeUi::Cell Position(uintptr_t widget);
 // The same guarded focus geometry is shared by runtime-created menus.

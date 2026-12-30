@@ -52,6 +52,7 @@ struct Layout {
 	std::vector<List> lists; // left to right. With none, and nothing left out, the part has no order for this menu
 	size_t enter = 0;        // the list the panel opens on
 	Keep keep = Keep::Panels;
+	bool values = false;     // it has values of its own that Left and Right change, so they change no list
 	std::vector<int> leftOut; // the controls dropped on purpose. One in no list and not here gets a list of the layer's
 	bool chooses = false; // as the panel is opened, `enter` and that list's `opens` stand over what was left
 };
@@ -89,6 +90,8 @@ struct Part {
 	std::string (*where)(const At& at) = nullptr;
 	// What A, D or Enter does there, when that is not a plain click. True when it was dealt with.
 	bool (*press)(const At& at, const Press& press) = nullptr;
+	// What Left or Right does there, when it is a value of the part's own. True when it was dealt with.
+	bool (*step)(const At& at, bool up, const Press& press) = nullptr;
 	// The words of a cell of the list's grid, with an item in hand.
 	std::string (*cell)(Controls controls, const List& list, GridJump::Cell cell, const Hand& hand) = nullptr;
 	// What U says in the list with an empty hand: the room left in it. Empty where that means nothing.
@@ -112,6 +115,9 @@ Id IdOf(std::string_view words);
 std::vector<Id> Ids(Controls controls);
 // The controls of `which` in reading order: rows from the top, each from the left.
 std::vector<size_t> Reading(Controls controls, std::vector<size_t> which);
+// The controls of `which` that a table names, in its order, then the rest in reading order: before the one named `last`,
+// at the end when that is not there.
+std::vector<size_t> Ordered(Controls controls, std::span<const size_t> which, std::span<const std::string_view> table, std::string_view last = {});
 // Whether one of them has several places, which only a part that knows its cells can list.
 bool HasGrid(Controls controls);
 }

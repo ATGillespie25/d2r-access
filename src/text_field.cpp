@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "native_memory.h"
 #include "native_pointer.h"
+#include "native_text_box.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "screen_reader.h"
@@ -11,6 +12,7 @@
 
 #include <cstdint>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -32,6 +34,10 @@ bool        g_chat     = false;
 bool        g_chatShown = false; // the chat panel is visible (a tester, 2026-10-14: Enter said nothing)
 bool        g_chatSaid = false;  // "Text chat" said, its closing owed
 std::string g_text;
+// A password: how many characters it has, and nothing of them.
+bool        g_masked   = false;
+std::optional<NativeTextBox::Secret> g_secret;
+uint32_t    g_changes  = 0;
 
 bool Matches(const std::string& value, const char* const* list, size_t count) {
 	for (size_t at = 0; at < count; ++at) {
@@ -54,12 +60,15 @@ Chat ReadChat() {
 	return {panel, box && NativeUi::Visible(box) ? box : 0};
 }
 
-uintptr_t EditedWidget() { return g_editable ? g_widget : 0; }
+uintptr_t EditedWidget() { return g_editable || g_masked ? g_widget : 0; }
+uint32_t Changes() { return g_changes; }
 
 void Reset() {
 	g_widget   = 0;
 	g_editable = false;
 	g_chat     = false;
+	g_masked   = false;
+	g_secret.reset();
 	g_text.clear();
 }
 
@@ -103,6 +112,8 @@ void Tick(const D2RL::PluginContext* context) {
 		g_editable = Matches(type.name, EditableTypes, std::size(EditableTypes))
 			&& !Matches(name, IgnoredNames, std::size(IgnoredNames));
 		g_text = g_editable ? Read(focus.widget) : std::string {};
+		g_masked = NativeTextBox::Masked(focus.widget);
+		g_secret = g_masked ? NativeTextBox::SecretOf(focus.widget) : std::nullopt;
 		// Arrival is silent: the focus tracker says "<label>, text field,
 		// <contents>" as one phrase, so the contents can no longer race it.
 		// Logged even when empty and even when not editable: "the box read
@@ -118,10 +129,19 @@ void Tick(const D2RL::PluginContext* context) {
 		}
 		return;
 	}
+	if (g_masked) {
+		const auto secret = NativeTextBox::SecretOf(g_widget);
+		if (secret == g_secret) return;
+		g_secret = secret;
+		++g_changes;
+		if (secret) ScreenReader::Speak(CountWords(secret->characters), true);
+		return;
+	}
 	if (!g_editable) return;
 
 	const std::string current = Read(g_widget);
 	if (current == g_text) return;
+	++g_changes;
 
 	const Edit edit = Classify(g_text, current);
 	if (edit.kind == EditKind::Removed) {

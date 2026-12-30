@@ -19,6 +19,8 @@ int main() {
 	Check(!Ours({.moved = true}), "and on a plain text too");
 	Check(!Ours({.moved = true, .button = true, .items = true}), "in the inventory, the stash or a trade nothing changes");
 	Check(!Ours({.box = true, .moved = true, .button = true}) && !Ours({.dialog = true, .box = true}), "a box being typed in has it first, in a dialog too");
+	Check(Ours({.onBox = true}) && Ours({.onBox = true, .items = true}) && !Ours({.box = true, .onBox = true}), "on a box Enter begins the typing, and in it the box has Enter");
+	Check(Ours({.sealed = true}) && !Ours({.box = true, .sealed = true}), "from the multiplayer window no Enter reaches the character list behind it");
 	Check(Ours({.dialog = true}) && Ours({.dialog = true, .items = true}), "a dialog's is never the game's, whatever the cursor is on");
 	Check(Ours({.choice = true, .items = true}), "nor is a choice of townsfolk, over a shop as well");
 	for (const bool dialog : {false, true}) for (const bool box : {false, true}) for (const bool items : {false, true})
@@ -42,5 +44,8 @@ int main() {
 	Check(Decide({.stayed = true, .button = false}) == Answer::NoButton, "on a box or a text it answers nothing");
 	Check(Decide({.stayed = true, .button = true, .enabled = false}) == Answer::Unavailable, "a button switched off is said to be");
 	Check(Decide({.stayed = true, .button = true, .busy = true}) == Answer::Wait, "while a click is under way there is no second");
+	Check(Decide({.stayed = true, .box = true}) == Answer::Type, "on a box, Enter types in it");
+	Check(Decide({.stayed = false, .box = true}) == Answer::NoButton, "but not in one the cursor was only just put on");
+	Check(Decide({.stayed = true, .box = true, .enabled = false}) == Answer::Unavailable, "nor in one switched off");
 	Passed();
 }

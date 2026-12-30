@@ -57,6 +57,7 @@ std::vector<MenuCursor::Link> g_links;
 std::vector<Target> g_mended;
 std::string g_cover;        // the panel that took the menu over at the last look, if one did
 bool g_beltShown = false;   // the game's "show belt" was turned on from here, and is to be turned off
+MultiplayerWindow::Front g_front;
 bool g_lists = false;       // the menu has a list that scrolls, whose rows the arrows are the cursor's to walk
 BuildCost g_cost;
 int g_labels = 0, g_labelsPlaced = 0; // of the build being made: CharacterStats::LabelRow labels, and those PlacedRect placed
@@ -395,6 +396,7 @@ std::string Build(const D2RL::PluginContext* context) {
 		else shown.erase(shown.begin(), shown.begin() + static_cast<std::ptrdiff_t>(i));
 		break;
 	}
+	g_front = {};
 	std::string menu;
 	bool items = false;
 	size_t asked = 0; // the choices of the NPC's dialogue that are drawn
@@ -414,7 +416,13 @@ std::string Build(const D2RL::PluginContext* context) {
 		if (std::find(std::begin(SpeechPanels), std::end(SpeechPanels), open.name) != std::end(SpeechPanels)) continue;
 		items = items || open.name.find("Inventory") != std::string::npos;
 		const size_t before = g_entries.size();
-		Collect(open.panel, open.panel, 0, 0, 0);
+		uintptr_t from = open.panel;
+		if (open.name == MultiplayerWindow::Panel && (g_front = MultiplayerWindow::FrontOf(open.panel)).widget) {
+			from = g_front.widget;
+			g_cover = g_front.name;
+			menu += g_front.name + ' ';
+		}
+		Collect(from, open.panel, 0, 0, 0);
 		if (open.name == NpcDialog) asked = g_entries.size() - before;
 	}
 	// The belt is the HUD's, and is where potions are put from the inventory.
@@ -570,6 +578,7 @@ const std::vector<Entry>& Entries() { return g_entries; }
 const std::vector<Target>& Targets() { return g_targets; }
 const std::vector<MenuCursor::Link>& Links() { return g_links; }
 const std::string& Cover() { return g_cover; }
+const MultiplayerWindow::Front& Front() { return g_front; }
 bool HasLists() { return g_lists; }
 bool HasItems() {
 	return std::ranges::any_of(g_entries, [](const Entry& entry) {

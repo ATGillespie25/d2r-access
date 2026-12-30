@@ -20,6 +20,8 @@ int CharacterRowIndex(const FocusIndicator::Match& match, const Widgets::Rect& i
 // The actual focused clone owns the current runtime text. The indexed path is
 // retained for the geometry fallback, where no native row object is available.
 std::string CharacterRowPhrase(const D2RL::PluginContext* context, int rowIndex, uintptr_t nativeRow);
+// The name, title and level a row draws, empty when it has none to give.
+std::string CharacterRowText(uintptr_t row);
 // The buttons that act on a row, as the control hints say them.
 std::string Legend();
 }
