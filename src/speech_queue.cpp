@@ -45,34 +45,47 @@ bool SpeechQueue::Push(Phrase phrase, uint64_t now) {
 				return true;
 			});
 	if (phrase.interrupt && !phrase.danger && (BehindDanger(phrase, now) || (!phrase.first && Held(now)))) phrase.interrupt = false;
-	if (phrase.interrupt && !phrase.after.empty() && Follows(phrase, now)) return false;
 	const bool cutsIn = phrase.interrupt;
 	if (cutsIn) ClearLane(Reason::Interrupted, &phrase);
+	if (!phrase.over.empty()) TakeOver(phrase, cutsIn, now);
 	auto& line = cutsIn || !phrase.news || phrase.lead ? lane_ : waiting_;
 	line.push_back(std::move(phrase));
 	return cutsIn;
 }
 
-// An answer that would come before older news it goes with, the death before the next enemy's name. What is being said is
-// finished first, and the answer comes right behind it: then true. What still waits is given the answer's place, and cuts
-// in with the answer behind it.
-bool SpeechQueue::Follows(Phrase& phrase, uint64_t now) {
-	const auto is = [&](const Phrase& news) { return news.news && news.kind == phrase.after; };
-	ClearLane(Reason::Interrupted, &phrase);
-	if ((handing_ && is(*handing_)) || (said_ && is(*said_) && now < saidEnd_)) {
-		phrase.interrupt = false;
-		lane_.push_back(std::move(phrase));
-		return true;
+// An answer about what some waiting news is about, an enemy's name after a kill. It is spoken at once, and the news is
+// not said behind it, where it would seem to be about what the answer named: the newest of it follows in the same phrase.
+// What the reader has had long enough to begin counts as heard.
+void SpeechQueue::TakeOver(Phrase& answer, bool cutsIn, uint64_t now) {
+	const auto matches = [&](const Phrase& news) { return news.news && news.kind == answer.over; };
+	const auto unheard = [&](uint64_t at) { return now < at + BegunMs; };
+	if (cutsIn) {
+		const bool handingNews = handing_ && matches(*handing_);
+		if (said_ && matches(*said_) && (handingNews || unheard(saidAt_))) {
+			waiting_.push_back(*std::exchange(said_, std::nullopt));
+			if (handingNews) handing_->news = false; // Delivered is not to take it up again
+		}
+		const bool handingCarrier = handing_ && handing_->folded;
+		if (carried_ && (handingCarrier || unheard(carriedAt_))) {
+			waiting_.push_back(*std::exchange(carried_, nullptr));
+			if (handingCarrier) handing_->folded = nullptr;
+		}
 	}
-	const auto waits = std::ranges::find_if(waiting_, is);
-	if (waits == waiting_.end()) return false;
-	Phrase first = std::move(*waits);
-	waiting_.erase(waits);
-	first.interrupt = true;
-	lane_.push_back(std::move(first));
-	phrase.interrupt = false;
-	lane_.push_back(std::move(phrase));
-	return true;
+	std::shared_ptr<const Phrase> newest;
+	std::erase_if(waiting_, [&](const Phrase& news) {
+		if (!matches(news)) return false;
+		if (news.tail.empty() || now - news.since >= news.lifeMs) Note(Reason::Replaced, news);
+		else if (newest && newest->since > news.since) Note(Reason::Replaced, news);
+		else {
+			if (newest) Note(Reason::Replaced, *newest);
+			newest = std::make_shared<const Phrase>(news);
+		}
+		return true;
+	});
+	if (!newest) return;
+	Note(Reason::Merged, *newest);
+	answer.text += ". " + newest->tail;
+	answer.folded = std::move(newest);
 }
 
 bool SpeechQueue::Stop(uint64_t now) {
@@ -86,13 +99,16 @@ bool SpeechQueue::Stop(uint64_t now) {
 void SpeechQueue::ForgetNews() {
 	for (const auto& phrase : waiting_) Note(Reason::GameLeft, phrase);
 	waiting_.clear();
+	carried_ = nullptr;
+	for (auto& phrase : lane_) phrase.folded = nullptr;
 }
 
 void SpeechQueue::ClearLane(Reason reason, const Phrase* by) {
 	for (auto& phrase : std::exchange(lane_, {})) {
 		if (phrase.stop) continue;
-		if (phrase.news) PutBack(std::move(phrase), by, false);
-		else Note(reason, phrase);
+		if (phrase.news) { PutBack(std::move(phrase), by, false); continue; }
+		Note(reason, phrase);
+		if (phrase.folded) PutBack(*phrase.folded, by, false);
 	}
 }
 
@@ -112,18 +128,18 @@ void SpeechQueue::PutBack(Phrase phrase, const Phrase* by, bool front) {
 // An interruption reaches the reader. The news it was saying is said again if it had not begun, or if
 // it was to be heard whole and was not; news cut off half said is not repeated.
 void SpeechQueue::Cut(uint64_t now, const Phrase* by) {
+	if (const auto news = std::exchange(carried_, nullptr); news && now < carriedAt_ + BegunMs) PutBack(*news, by, true);
 	auto cut = std::exchange(said_, std::nullopt);
 	if (!cut) return;
 	const bool begun = now >= saidAt_ + BegunMs;
 	const bool whole = !cut->holdMs || now >= std::min(holdUntil_, saidEnd_);
 	if (begun && whole) return;
-	cut->since = now;
 	PutBack(std::move(*cut), by, true);
 }
 
 std::optional<SpeechQueue::Phrase> SpeechQueue::Take(uint64_t now) {
 	std::erase_if(waiting_, [&](const Phrase& phrase) {
-		if (now - phrase.since < NewsExpiryMs) return false;
+		if (now - phrase.since < phrase.lifeMs) return false;
 		Note(Reason::Stale, phrase);
 		return true;
 	});
@@ -153,6 +169,7 @@ void SpeechQueue::Delivered(uint64_t now) {
 void SpeechQueue::Begin(uint64_t now) {
 	guessedEnd_ = std::max(handingAfter_, now) + SpeechPriority::SpokenMs(handing_->text);
 	if (handing_->holdMs) holdUntil_ = std::max(holdUntil_, now + handing_->holdMs);
+	if (handing_->folded) { carried_ = handing_->folded; carriedAt_ = now; }
 	if (!handing_->news) return;
 	said_ = handing_;
 	saidAt_ = now;
@@ -164,6 +181,7 @@ bool SpeechQueue::Silent() {
 	busy_ = false;
 	holdUntil_ = 0;
 	said_.reset();
+	carried_ = nullptr;
 	return true;
 }
 
@@ -177,6 +195,7 @@ std::string_view Text(SpeechQueue::Reason reason) {
 	case SpeechQueue::Reason::Stale: return "stale";
 	case SpeechQueue::Reason::GameLeft: return "game left";
 	case SpeechQueue::Reason::CutOff: return "cut off";
+	case SpeechQueue::Reason::Merged: return "merged";
 	}
 	return "?";
 }

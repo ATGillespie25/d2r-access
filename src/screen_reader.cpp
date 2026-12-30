@@ -390,6 +390,8 @@ void SpeechThread(std::wstring path, std::promise<bool> ready) {
 		LogEvents(events);
 		if (g_state.backend == nullptr) continue;
 		if (phrase) {
+			if (const auto* log = g_log.load(); log && phrase->folded)
+				AsyncLog::InfoF(log, "[speech] said with the news it took over: %s", phrase->text.c_str());
 			if (phrase->stop) (void)g_state.api.backendStop(g_state.backend);
 			else SpeakTimed(*phrase, times);
 			g_handed = GetTickCount64();
@@ -522,13 +524,14 @@ void Speak(std::string_view text, bool interrupt) {
 	Deliver({.text = std::string(text), .kind = interrupt ? "answer" : "readout", .interrupt = interrupt});
 }
 
-void SpeakAfter(std::string_view text, std::string_view kind) {
-	Deliver({.text = std::string(text), .kind = "answer", .interrupt = true, .after = kind});
+void SpeakOver(std::string_view text, std::string_view kind) {
+	Deliver({.text = std::string(text), .kind = "answer", .interrupt = true, .over = kind});
 }
 
 void Tell(std::string_view text, const News& news) {
 	Deliver({.text = std::string(text), .kind = news.kind, .interrupt = news.interrupt, .news = true, .danger = news.danger,
-		.first = news.first, .holdMs = news.holdMs, .about = news.about});
+		.first = news.first, .tail = std::string(news.overtaken), .lifeMs = news.lifeMs ? news.lifeMs : SpeechQueue::NewsExpiryMs,
+		.holdMs = news.holdMs, .about = news.about});
 }
 
 void Lead(std::string_view text, unsigned long long untilMs) {

@@ -30,7 +30,7 @@ void SayStart(const EntityModel::Entity& entity);
 // The order about to begin takes the place of a skill key that is not to cast any more: SayStart names what it is for
 // though it was named before, so that nobody waits for the cast.
 void NameNext();
-// The order about to begin waited for a skill key: SayStart's name is said behind an unheard death, not over it.
+// The order about to begin waited for a skill key: an unheard death goes with SayStart's name, whatever that names.
 void NameAfterFight();
 // The items on the ground, near the player or on the whole level; nothing when they could not be read.
 std::optional<std::vector<EntityModel::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel);

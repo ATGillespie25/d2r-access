@@ -156,22 +156,25 @@ bool LookFor(const Lifecycle& state, Scene& scene, const Entity* meant) {
 constexpr const char* FightNews = KillNotice::Kind;
 void SayOfHold(const std::string& text) {
 	if (text.empty()) return;
-	if (g_answer.Take()) ScreenReader::SpeakAfter(text, FightNews);
+	if (g_answer.Take()) ScreenReader::SpeakOver(text, FightNews);
 	else ScreenReader::Tell(text, {FightNews, {0}});
 }
 
 // What an attack's aim has to tell, in one phrase so no part cuts another off: the enemy lost,
-// then the one taken in its place, or with `none` that there is none. A death told a moment ago is told again only
-// to a key just `pressed`.
+// then the one taken in its place, or with `none` that there is none. A death alone is KillNotice's to say, and one it
+// has told already is not told again.
 std::string TextOf(const CurrentTarget::Aim& aim, bool none, bool pressed) {
 	const auto& strings = Strings::Current();
+	const std::string next = aim.chosen ? aim.at->entity.name : !aim.away.empty() ? Format(strings.targetOutOfReach, aim.away.c_str())
+		: none && !aim.at && !aim.stop ? strings.targetNone : "";
 	std::string text;
-	if (aim.loss != CurrentTarget::Loss::None) {
+	if (aim.loss == CurrentTarget::Loss::Dead) {
+		if (next.empty()) KillNotice::Died(aim.lostId, aim.lost, pressed ? KillNotice::By::Key : KillNotice::By::Itself);
+		else if (KillNotice::Claim(aim.lostId, aim.lost, false)) text = TargetService::LossText(aim.loss, aim.lost);
+	} else if (aim.loss != CurrentTarget::Loss::None) {
 		if (pressed || !KillNotice::Told(aim.lostId)) text = TargetService::LossText(aim.loss, aim.lost);
 		KillNotice::Said(aim.lostId);
 	}
-	const std::string next = aim.chosen ? aim.at->entity.name : !aim.away.empty() ? Format(strings.targetOutOfReach, aim.away.c_str())
-		: none && !aim.at && !aim.stop ? strings.targetNone : "";
 	if (!text.empty() && !next.empty()) text += ". ";
 	return text + next;
 }
@@ -192,7 +195,7 @@ NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 	const auto aim = g_attack.Press(TargetService::Held(), ReadingOf(state, scene, target ? &target->entity : nullptr, true), ranked,
 		TargetService::NearestAfterKill());
 	TargetService::Log("cast");
-	if (const auto text = TextOf(aim, true, true); !text.empty()) ScreenReader::SpeakAfter(text, FightNews);
+	if (const auto text = TextOf(aim, true, true); !text.empty()) ScreenReader::SpeakOver(text, FightNews);
 	if (!aim.at) return QuickAim::Withhold;
 	const Entity& enemy = aim.at->entity;
 	if (!NativeHover::Hold(enemy.unit, enemy.id)) return QuickAim::Leave;
@@ -239,13 +242,16 @@ void Finish(const char* reason) {
 	(void)WalkOrders::Stand(By::Fight);
 }
 
-// The one blow is not to be: it ends here, and why is said. An order that waited for it begins at once, and its first
-// words are not to cut this off.
-void GiveUpBlow(const char* reason, const std::string& said) {
+// The one blow is not to be.
+void EndBlow(const char* reason) {
 	Finish(reason);
 	g_blow.reset();
+}
+// It ends here, and why is said. An order that waited for it begins at once, and its first words are not to cut this off.
+void GiveUpBlow(const char* reason, const std::string& said) {
+	EndBlow(reason);
 	if (KeyboardService::OrderWaits()) ScreenReader::Urge(said, GetTickCount64() + OutcomeMs);
-	else ScreenReader::Speak(said, true);
+	else ScreenReader::SpeakOver(said, FightNews); // about an enemy
 }
 
 // The blow on its way: up to the enemy, then struck once, as soon as the character is free to.
@@ -288,8 +294,14 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 	CurrentTarget::Observe(followed, ReadingOf(state, scene, &known, true));
 	if (followed.loss != CurrentTarget::Loss::None) {
 		const auto loss = followed.loss;
-		KillNotice::Said(known.id);
 		TargetService::Finish(known, "lost before the blow, and said so");
+		if (loss == CurrentTarget::Loss::Dead) {
+			// An order that waited for the blow says its name at once, and the death goes with it.
+			EndBlow("strike: its enemy is dead");
+			KillNotice::Died(known.id, name, KillNotice::By::Order);
+			return;
+		}
+		KillNotice::Said(known.id);
 		GiveUpBlow("strike: its enemy is gone", TargetService::LossText(loss, name));
 		return;
 	}

@@ -166,8 +166,12 @@ bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace, bool f
 bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim, bool first, uint64_t now) {
 	using SkillAim::Go;
 	if (aim.go == Go::Fight) return false;
-	if (aim.go == Go::NoTarget || aim.go == Go::NoFoes) {
-		ScreenReader::Speak(aim.go == Go::NoFoes ? Strings::Current().targetNone : Strings::Current().targetMissing, true);
+	if (aim.go == Go::NoFoes) {
+		ScreenReader::SpeakOver(Strings::Current().targetNone, KillNotice::Kind);
+		return false;
+	}
+	if (aim.go == Go::NoTarget) {
+		ScreenReader::Speak(Strings::Current().targetMissing, true);
 		return false;
 	}
 	if (!MovementService::Ready()) return false;

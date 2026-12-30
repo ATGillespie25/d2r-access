@@ -207,6 +207,7 @@ inline constexpr Table esMX {
 	.targetOutOfReach = "Fuera de alcance, %s",
 	.targetDead = "Muerto, %s",
 	.targetMissing = "Sin objetivo",
+	.lastDead = "Anterior muerto",
 	.outcomeRefused = "Rechazado, %s",
 	.outcomeWaiting = "Esperando, %s",
 	.auraOff = "Desactivada, %s",

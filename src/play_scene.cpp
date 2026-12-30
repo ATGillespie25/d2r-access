@@ -108,6 +108,10 @@ bool SayAbsent(const CurrentTarget::Tracked& target) {
 void SayLost(const CurrentTarget::Tracked& target, bool asked) {
 	const std::string name = NameOf(target.entity);
 	const bool lost = target.loss != CurrentTarget::Loss::None, enemy = lost && target.entity.kind == EntityModel::Kind::Enemy;
+	if (enemy && target.loss == CurrentTarget::Loss::Dead) {
+		KillNotice::Died(target.entity.id, name, asked ? KillNotice::By::Key : KillNotice::By::Order);
+		return;
+	}
 	const bool told = enemy && KillNotice::Told(target.entity.id);
 	if (enemy) KillNotice::Said(target.entity.id);
 	if (told && !asked) ScreenReader::Withhold(name, "outcome", "already named");

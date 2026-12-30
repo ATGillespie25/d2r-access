@@ -62,5 +62,12 @@ int main() {
 	Check(watch.Told(21, 5300) && watch.Told(20, 5300), "one told twice takes no second place");
 	watch.Clear();
 	Check(!watch.Told(20, 5300), "another level or game forgets them");
+
+	// The same death reported twice: whoever comes first says it.
+	watch.Struck(Enemy(7), 1, 2, 1000);
+	Check(watch.Claim(7, false, 2000) && watch.Told(7, 2000) && !watch.Armed(), "the first to notice says it");
+	Check(!watch.Claim(7, false, 2002) && !watch.Claim(7, false, 9000), "nobody says it again unasked");
+	Check(!watch.Claim(7, true, 2000 + AskedAgainMs - 1), "a key at that moment is not a new question");
+	Check(watch.Claim(7, true, 2000 + AskedAgainMs), "a later one is");
 	Passed();
 }

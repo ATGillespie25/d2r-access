@@ -24,18 +24,25 @@ What happens to news that waits:
   begun. News cut off half said is not repeated, unless it was held (below).
 - **Newer news replaces it** only if it is of the same kind and about all the same things (`News::about`).
   Newer life replaces life, but not a waiting mana figure; one boss's life replaces that boss's; the newest
-  enemy name, place, nearest townsperson and fight target replace the last. Deaths, quests, items, trades
-  and game messages never replace each other.
-- **It expires** after `NewsExpiryMs` (60 s). Leaving the game drops it as well (`ForgetNews`).
+  enemy name, place, nearest townsperson and fight target replace the last. An enemy's death is of the fight target's kind,
+  so a newer one, or the next target's name, replaces it. Quests, items, trades and game messages (a friend's death among them)
+  never replace each other.
+- **It expires** after `NewsExpiryMs` (60 s), or a life of its own: an enemy's death has 3 s (`KillWatch::DeathLifeMs`), counted from
+  when it first waited, however often it is cut off. Leaving the game drops it as well (`ForgetNews`).
 - **`Stop`** silences the reader and drops follow-ons, not news.
 
 The reader's silence comes from PRISM's `is_speaking`. For a reader that cannot tell, the end of each
 phrase is guessed at 60 ms a character. One that never stops talking (it is reading something else) is
 waited for `OverrunMs` (5 s) past that guess.
 
-**An answer behind older news.** `SpeakAfter` is an answer that cuts in, but not on unheard news of the kind it names. The first words of a skill key use it for
-the fight's news: after a kill it is "Dead, Fallen", then "Zombie". A death being said is finished, and the name follows at once; one that still waits is said first,
-in the answer's place. Until 2026-12-29 the name cut the death off, which was then said behind it.
+**An answer that takes over news.** `SpeakOver` is for an answer about an enemy, said after a kill: a jump or Tab to an enemy, the name an
+order for one says, the first words of an attack, "No enemies" and "Out of reach". It cuts in at once, like any answer, so no key waits for
+a death. A death of the kind it names that has not been heard is not said behind it, where it would seem to be the new target's: the newest
+follows in the same phrase, "Zombie, left, 4. Last one dead" (`News::overtaken`). Heard means the reader has had it for `BegunMs`; a death
+being said is cut off and not repeated, and older waiting news of the kind is dropped. If the answer is itself overtaken before it was heard,
+the death waits again, and the next such answer takes it. Any other answer cuts in and the death waits its turn, as "Dead, Fallen".
+The death itself is worded in one place, `KillNotice::Died`: once, whoever notices first, and noticed only after the player went on to another
+enemy it is "Last one dead". A key asking about an enemy told a second or more ago gets "Dead, Fallen" again.
 
 **Held phrases.** Some phrases keep later interruptions lined up behind them for a time: the level "cannot
 be cut off", `SayWhole`, `ScreenReader::Lead` and `Urge`. The reader's silence ends the hold early. A held
@@ -71,6 +78,8 @@ kind (`[speech] queued, quest: ...`). These lines follow when something becomes 
 | `[speech] silent, stopped, <kind>: ...` | the same, by `Stop` |
 | `[speech] silent, replaced, <kind>: ...` | news replaced by newer news about the same |
 | `[speech] silent, stale, <kind>: ...` | news that expired |
+| `[speech] silent, merged, <kind>: ...` | a death an answer says after itself instead |
+| `[speech] said with the news it took over: ...` | that answer as the screen reader was given it |
 | `[speech] silent, game left, <kind>: ...` | news of a game that is over |
 | `[speech] silent, switched off, <kind>: ...` | news the player's settings, or a quiet default, leave unsaid |
 | `[speech] silent, game voice, dialogue: ...` | townsfolk's words left to the game's own voice ([native UI](native-ui.md)); never queued |

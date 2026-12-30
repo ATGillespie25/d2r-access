@@ -5,17 +5,26 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
+## A death said once, 2026-12-30
+
+Unit tested only.
+
+1. Kill one of two and press Tab at once: the other's name, direction and number, then "Last one dead" in the same line. Nothing says "Dead"
+   behind it. With nobody left: "No enemies. Last one dead."
+2. Kill one and press nothing: "Dead, Fallen", once.
+3. Press F or Home as an enemy dies: one line about the death, never two.
+4. Kill one, then Tab twice quickly: "Last one dead" still comes with the second name.
+
 ## The small fixes of 2026-12-29
 
 Unit tested only. The first is best held for 200 ms, and then tapped: a tap that falls wholly into a stall of the loading may still be lost.
 
 1. Alt+C, and H, on the loading screen that opens a game: "unavailable".
-2. A skill key that kills, F right after it: "Dead, Fallen" is heard whole, then what F goes to.
-3. Talk to Akara: "Akara. talk", and "talk" is not said again.
-4. D on an empty cell: "Empty". Sell something unidentified: its name without that word, and the gold.
-5. A waypoint opens with "Act 1". Its other tabs are named once each, by the act.
-6. After a death, K beside the corpse lists it once, without the place of death.
-7. Let a worn item break: "Broken" and its name, not the slot.
+2. Talk to Akara: "Akara. talk", and "talk" is not said again.
+3. D on an empty cell: "Empty". Sell something unidentified: its name without that word, and the gold.
+4. A waypoint opens with "Act 1". Its other tabs are named once each, by the act.
+5. After a death, K beside the corpse lists it once, without the place of death.
+6. Let a worn item break: "Broken" and its name, not the slot.
 
 ## What a game patch has switched off
 

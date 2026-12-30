@@ -244,50 +244,154 @@ void Leads() {
 	Check(reader.Push(Key("Amulet")), "its time over, keys cut in again");
 }
 
-// A skill key pressed right after a kill. SEEN: the next enemy's name cut in 250 ms after "Dead, Fallen" was handed over,
-// and the death was then said behind it.
-void TheDeathFirst() {
-	const auto death = [] { auto news = News("Dead, Fallen", "fight"); news.about = {0}; return news; };
-	const auto answer = [](std::string text) { auto phrase = Key(std::move(text)); phrase.after = "fight"; return phrase; };
-	for (const uint64_t later : {0, 200, 400}) {
-		Reader reader;
-		reader.Push(death());
-		reader.Hand();
-		reader.now += later;
-		Check(!reader.Push(answer("Zombie")), "the death is being said: the enemy's name does not cut it off");
-		reader.Finish();
-		Check(reader.said == std::vector<std::string>{"Dead, Fallen", "Zombie"}, "and comes right behind it, each once");
-	}
+// A key pressed right after a kill: the answer is never made to wait, and the death is not said behind it, where it
+// would seem to be about what the key named.
+Phrase Death(std::string name = "Dead, Fallen") {
+	auto news = News(std::move(name), "fight");
+	news.about = {0};
+	news.tail = "Last one dead";
+	news.lifeMs = 3000;
+	return news;
+}
+Phrase Enemy(std::string text) {
+	auto phrase = Key(std::move(text));
+	phrase.over = "fight";
+	return phrase;
+}
+const std::string Both = "+Zombie. Last one dead";
+
+void TheDeathBefore() {
 	Reader busy;
 	busy.Push(Key("Quest log"));
 	busy.Hand();
-	busy.Push(death());
+	busy.Push(Death());
 	busy.Push(Follow("a hint"));
-	busy.Push(answer("No enemies"));
+	Check(busy.Push(Enemy("Zombie")), "a death that still waits: the answer cuts in at once");
 	busy.Finish();
-	Check(busy.said == std::vector<std::string>{"+Quest log", "+Dead, Fallen", "No enemies"}, "one that still waits goes ahead of the answer, and nothing else does");
-	Reader again;
-	again.Push(Key("Quest log"));
-	again.Hand();
-	again.Push(death());
-	again.Push(answer("Zombie"));
-	again.Push(answer("Fallen"));
-	again.Finish();
-	Check(again.said == std::vector<std::string>{"+Quest log", "+Dead, Fallen", "Fallen"}, "of two answers the later stands, and the death still goes first");
-	Reader over;
-	over.Push(death());
-	over.Finish();
-	Check(over.Push(answer("Zombie")), "a death heard to its end holds nothing up");
+	Check(busy.said == std::vector<std::string>{"+Quest log", Both}, "and says it after itself, in one phrase, once");
+	Check(busy.Count(Reason::Merged, "fight", "Dead, Fallen") == 1, "which the log tells");
+
+	Reader none;
+	none.Push(Key("Quest log"));
+	none.Hand();
+	none.Push(Death());
+	none.Push(Enemy("No enemies"));
+	none.Finish();
+	Check(none.said.back() == "+No enemies. Last one dead", "so does that there is none");
+
+	Reader two;
+	two.Push(Key("Quest log"));
+	two.Hand();
+	two.Push(Death());
+	auto second = Death("Dead, Zombie");
+	second.about = {1};
+	two.Push(second);
+	two.Push(Enemy("Zombie"));
+	two.Finish();
+	Check(two.said == std::vector<std::string>{"+Quest log", Both}, "of two deaths waiting one is told, and no older one after");
+
+	Reader loot;
+	loot.Push(Key("Quest log"));
+	loot.Hand();
+	loot.Push(Death());
+	loot.Push(Key("Ring"));
+	loot.Finish();
+	Check(loot.said == std::vector<std::string>{"+Quest log", "+Ring", "Dead, Fallen"}, "another answer cuts in and the death waits its turn");
+}
+
+void TheDeathDuring() {
+	for (const uint64_t later : {uint64_t{0}, SpeechQueue::BegunMs - CallMs / 2}) {
+		Reader reader;
+		auto death = Death();
+		death.interrupt = true; // the end of an order says it at once
+		reader.Push(death);
+		if (later) { reader.Hand(); reader.now -= CallMs - later; }
+		reader.Push(Enemy("Zombie"));
+		reader.Finish();
+		Check(reader.said.back() == Both && reader.Count("Dead, Fallen") == 0, "a death the reader has had too briefly to begin goes with the answer");
+	}
+	Reader heard;
+	heard.Push(Death());
+	heard.Hand();
+	heard.now += SpeechQueue::BegunMs;
+	Check(heard.Push(Enemy("Zombie")), "a death being said is cut off too: no key waits");
+	heard.Finish();
+	Check(heard.said == std::vector<std::string>{"Dead, Fallen", "+Zombie"}, "and, heard, is not repeated");
+
+	// The answer that carries the death is itself overtaken before the reader had it.
+	Reader mashed;
+	mashed.Push(Key("Quest log"));
+	mashed.Hand();
+	mashed.Push(Death());
+	mashed.Push(Enemy("Fallen"));
+	mashed.Push(Enemy("Zombie"));
+	mashed.HandAll();
+	Check(mashed.said.back() == Both, "the next answer says it instead");
+	mashed.now += SpeechQueue::BegunMs - CallMs - 1;
+	mashed.Push(Enemy("Quill Rat"));
+	mashed.HandAll();
+	Check(mashed.said.back() == "+Quill Rat. Last one dead", "handed over and cut off at once, it was not heard");
+	mashed.now += SpeechQueue::BegunMs;
+	mashed.Push(Enemy("Gargantuan Beast"));
+	mashed.Finish();
+	Check(mashed.said.back() == "+Gargantuan Beast" && mashed.Count("Dead, Fallen") == 0, "once heard it is said no more");
+
 	Reader other;
-	other.Push(death());
-	other.Hand();
-	Check(other.Push(Key("Ring")), "and any other answer cuts in as before");
+	other.Push(Death());
+	other.Push(Enemy("Zombie"));
+	other.Push(Key("Ring"));
+	other.Finish();
+	Check(other.said == std::vector<std::string>{"+Ring", "Dead, Fallen"}, "an answer with the death that is dropped leaves the death waiting");
+}
+
+void TheDeathAfter() {
+	Reader reader;
+	reader.Push(Enemy("Zombie"));
+	reader.Hand();
+	reader.Push(Death());
+	reader.Finish();
+	Check(reader.said == std::vector<std::string>{"+Zombie", "Dead, Fallen"}, "a death noticed after the answer waits its turn, once");
+}
+
+void DeathsGoStale() {
+	Reader reader;
+	reader.Push(Key("Quest log"));
+	reader.Hand();
+	reader.Push(Death());
+	reader.Push(News("Quest goal done", "quest"));
+	reader.now += 3100;
+	reader.Finish();
+	Check(reader.said == std::vector<std::string>{"+Quest log", "Quest goal done"} && reader.Count(Reason::Stale, "fight", "Dead, Fallen") == 1,
+		"a death is dropped after three seconds, other news is not");
+
+	Reader late;
+	late.Push(Death());
+	late.now += 3000;
+	late.Push(Enemy("Zombie"));
+	late.Finish();
+	Check(late.said == std::vector<std::string>{"+Zombie"}, "nor does an answer take up a stale one");
+
+	Reader twice;
+	twice.Push(Death());
+	for (int cut = 0; cut < 2; ++cut) {
+		twice.now += 1000;
+		Check(twice.Hand() || cut == 0, "it is handed over");
+		twice.Push(Key("Ring"));
+		twice.Hand();
+		(void)twice.queue.Silent();
+	}
+	twice.now += 1000;
+	twice.Finish();
+	Check(twice.Count(Reason::Stale, "fight", "Dead, Fallen") == 1, "cut off twice it keeps its age");
 }
 }
 
 int main() {
 	Danger();
-	TheDeathFirst();
+	TheDeathBefore();
+	TheDeathDuring();
+	TheDeathAfter();
+	DeathsGoStale();
 	Interrupted();
 	Replaced();
 	Stale();

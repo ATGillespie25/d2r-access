@@ -207,6 +207,7 @@ inline constexpr Table ptBR {
 	.targetOutOfReach = "Fora de alcance, %s",
 	.targetDead = "Morto, %s",
 	.targetMissing = "Nenhum alvo",
+	.lastDead = "Anterior morto",
 	.outcomeRefused = "Recusado, %s",
 	.outcomeWaiting = "Aguardando, %s",
 	.auraOff = "Desativada, %s",

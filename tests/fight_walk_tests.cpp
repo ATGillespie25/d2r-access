@@ -199,13 +199,6 @@ namespace D2RAccess::KeyboardService {
 bool Playing() { return true; }
 bool OrderWaits() { return false; }
 }
-namespace D2RAccess::KillNotice {
-void Register(const D2RL::PluginContext*) {}
-void Struck(const Play::Lifecycle&, const Entity&, uint64_t) {}
-void Said(uint32_t) {}
-bool Told(uint32_t) { return false; }
-void Clear() noexcept {}
-}
 namespace D2RAccess::ActWatch {
 void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool) { watched.push_back(entity); }
 void Cancel(const char*) noexcept { ++cancelled; }
@@ -241,7 +234,7 @@ void Cancel() noexcept {}
 namespace D2RAccess::Tutorial { void Carried(Command) {} }
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool) { said.emplace_back(text); }
-void SpeakAfter(std::string_view text, std::string_view) { said.emplace_back(text); }
+void SpeakOver(std::string_view text, std::string_view) { said.emplace_back(text); }
 void Tell(std::string_view text, const News&) { said.emplace_back(text); }
 void Urge(std::string_view text, unsigned long long) { said.emplace_back(text); }
 void Withhold(std::string_view, std::string_view, std::string_view) {}
@@ -256,6 +249,7 @@ void NewGame() {
 	CombatService::Clear();
 	TargetService::Reset();
 	WalkOrders::EnterLevel();
+	KillNotice::Clear();
 	requests.Clear();
 	now += 100'000;
 	++play.session;
@@ -317,6 +311,7 @@ void Live() {
 void Update() {
 	now += UpdateMs;
 	Live();
+	KillNotice::Tick(play, now);
 	BodyState::Sample();
 	(void)SteerService::ArrowsTurn({}, requests, true, now);
 	if (letGo) CombatService::Release(now);
@@ -671,9 +666,25 @@ void W() {
 }
 }
 
+// The death is told once, whether the watch or a key notices it first.
+void AKeyAsItDies() {
+	for (const bool watched : {false, true}) {
+		NewGame();
+		AddFoe(1, "Fallen", {2, 0}, 1);
+		Choose(1);
+		Act();
+		while (!foes.empty()) Update();
+		if (watched) Run(500);
+		Act();
+		Run(2000);
+		Check(Times("Dead, Fallen") == 1, "one line for one death");
+	}
+}
+
 int main() {
 	ATap();
 	TheActKey();
+	AKeyAsItDies();
 	AHold();
 	AKillOnTheWay();
 	OutOfReach();

@@ -207,6 +207,7 @@ inline constexpr Table plPL {
 	.targetOutOfReach = "Poza zasięgiem, %s",
 	.targetDead = "Nie żyje, %s",
 	.targetMissing = "Brak celu",
+	.lastDead = "Poprzedni wróg nie żyje",
 	.outcomeRefused = "Odmowa, %s",
 	.outcomeWaiting = "Czekam, %s",
 	.auraOff = "Wyłączona, %s",

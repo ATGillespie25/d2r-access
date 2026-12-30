@@ -97,7 +97,8 @@ void SayStart(const EntityModel::Entity& entity) {
 	const bool must = now < std::exchange(g_nameNext, 0);
 	if (!must && held && g_held.Holds(entity) && held->source != CurrentTarget::Source::Use && now - held->chosenMs < NamedMs)
 		ScreenReader::Withhold(name, "order", "already named");
-	else if (now < std::exchange(g_nameAfterFight, 0)) ScreenReader::SpeakAfter(name, KillNotice::Kind);
+	else if (const bool waited = now < std::exchange(g_nameAfterFight, 0); waited || entity.kind == EntityModel::Kind::Enemy)
+		ScreenReader::SpeakOver(name, KillNotice::Kind);
 	else ScreenReader::Speak(name, true);
 }
 

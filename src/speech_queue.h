@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <deque>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -20,6 +21,10 @@ namespace D2RAccess {
 
 class SpeechQueue {
 public:
+	// News still unsaid after this is dropped, unless it has a life of its own. Long enough that outside a fight,
+	// where keys come fast, the reader falls silent well before it: only a readout of a minute unbroken could use it up.
+	static constexpr uint64_t NewsExpiryMs = 60000;
+
 	struct Phrase {
 		std::string text;
 		std::string_view kind = "readout"; // a literal: names the phrase in the log, and decides with `about` what replaces what
@@ -29,7 +34,12 @@ public:
 		bool danger = false;     // cuts in even on a held phrase, and other news lets it finish
 		bool first = false;      // cuts in even on a held phrase, but not on danger
 		bool stop = false;       // no text: silence the reader
-		std::string_view after;  // with `interrupt`: news of this kind not heard to its end goes first
+		// An answer that takes over news of this kind: what of it has not been heard is dropped, and the newest
+		// with a `tail` follows the answer in the same phrase.
+		std::string_view over;
+		std::string tail;        // news: what such an answer says after itself in its place
+		uint64_t lifeMs = NewsExpiryMs; // news: how long after it first began to wait it is still worth saying
+		std::shared_ptr<const Phrase> folded; // an answer: the news it took over, which waits again if the answer is not heard
 		uint64_t holdMs = 0;     // for how long from its handing over other interruptions line up behind it
 		// What the news is about, as its kind numbers it. Waiting news gives way to newer news of its
 		// kind that is about all the same things; empty is never replaced.
@@ -41,15 +51,13 @@ public:
 		Interrupted, // a follow-on or an answer, by a newer interruption
 		Stopped,     // the same, by Stop
 		Replaced,    // news, by newer news about the same
-		Stale,       // news that waited NewsExpiryMs
+		Stale,       // news that waited its life out
 		GameLeft,    // news of a game that is over
 		CutOff,      // not lost: news cut off too early goes back to wait and is said again
+		Merged,      // not lost: an answer says it after itself
 	};
 	struct Event { Reason reason; std::string_view kind; std::string text; };
 
-	// News still unsaid after this is dropped. Long enough that outside a fight, where keys come fast,
-	// the reader falls silent well before it: only a readout of a minute unbroken could use it up.
-	static constexpr uint64_t NewsExpiryMs = 60000;
 	// Cut off sooner than this after it was handed over, a phrase had not begun. A guess at how long
 	// a screen reader needs to start.
 	static constexpr uint64_t BegunMs = 250;
@@ -82,7 +90,7 @@ public:
 
 private:
 	bool Held(uint64_t now) const;
-	bool Follows(Phrase& phrase, uint64_t now);
+	void TakeOver(Phrase& answer, bool cutsIn, uint64_t now);
 	bool BehindDanger(const Phrase& phrase, uint64_t now) const;
 	bool Idle(uint64_t now) const;
 	void ClearLane(Reason reason, const Phrase* by);
@@ -95,6 +103,8 @@ private:
 	std::optional<Phrase> handing_; // between Take and Delivered
 	std::optional<Phrase> said_;    // the last news handed over, until the reader is silent
 	uint64_t saidAt_ = 0, saidEnd_ = 0;
+	std::shared_ptr<const Phrase> carried_; // the news in the last answer handed over, until the reader is silent
+	uint64_t carriedAt_ = 0;
 	uint64_t handingAfter_ = 0;     // the guessed end of what the phrase being handed over follows
 	uint64_t guessedEnd_ = 0;       // of everything handed over
 	uint64_t holdUntil_ = 0;

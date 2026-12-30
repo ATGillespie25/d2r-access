@@ -207,6 +207,7 @@ inline constexpr Table ruRU {
 	.targetOutOfReach = "Вне досягаемости, %s",
 	.targetDead = "Смерть, %s",
 	.targetMissing = "Нет цели",
+	.lastDead = "Прошлый враг мёртв",
 	.outcomeRefused = "Отказ, %s",
 	.outcomeWaiting = "Ожидание, %s",
 	.auraOff = "Выключена, %s",

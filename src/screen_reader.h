@@ -32,9 +32,9 @@ const char* BackendName();
 // The next interrupting phrase drops what has not been said yet: anything the
 // player did not ask for and would miss goes through Tell instead.
 void Speak(std::string_view text, bool interrupt);
-// An answer to a key, but behind news of `kind` that has not been heard to its end: "Dead, Fallen" and then the name
-// of the next enemy, not the other way round. With none it cuts in as Speak does.
-void SpeakAfter(std::string_view text, std::string_view kind);
+// An answer to a key that takes over news of `kind`. It cuts in as Speak does; of that news what has not been heard is not
+// said behind it, and the newest with News::overtaken follows in the same phrase: "Zombie, left, 4. Last one dead."
+void SpeakOver(std::string_view text, std::string_view kind);
 // News: something that happened, unasked. It waits until the reader has finished
 // (SpeechQueue), one phrase at a time, and an interruption that comes before it
 // has begun leaves it waiting, SpeechQueue::NewsExpiryMs at most.
@@ -47,6 +47,8 @@ struct News {
 	bool danger = false;         // with `interrupt`: nothing held keeps it waiting
 	bool first = false;          // the same, danger excepted: the tutorial's (the user, 2026-11-02)
 	unsigned long long holdMs = 0; // interruptions wait this long behind it; cut off by danger, it is said again
+	unsigned long long lifeMs = 0; // dropped when it has waited this long; 0 for SpeechQueue::NewsExpiryMs
+	std::string_view overtaken{};  // what an answer that takes it over unheard says in its place (SpeakOver)
 };
 void Tell(std::string_view text, const News& news);
 // Drops the news still waiting: the game it was about is over.
