@@ -18,7 +18,7 @@ a champion or boss coming on screen (10.3), a friend's portal (10.6), a skill's 
 the level comes only with the game's tooltip, so the skill is named first and its state is the first line of detail.
 A changed value alone in the settings list (10.7).
 
-**Written here and not built yet,** the speech fixes of 2026-12-30: gold with its amount when it is named, and scrolls, keys and tomes (10.1, 10.2); the
+**Written here and not built yet,** the speech fixes of 2026-12-30: the
 failure lines of section 7 and "Life unknown"; the settling in of townsfolk and the player's own voiced lines (7, 8); and the wording of
 decisions 55 and 56, with the loot filter's count (10.1); "Picked up" alone, "Socketed" and "Ethereal" for "silver", an area's name without
 "Entering", and no "Start" or "End" in the scanner (decisions 57 to 60).
@@ -396,7 +396,7 @@ unratified.
 50. An outcome waits for a silence, 3 seconds at most, rather than being dropped when another key is pressed: whether the potion was picked up still matters.
 51. An enemy a key takes by itself is said with its direction and no distance: it is near, and the direction is what tells it from the last one.
 52. "Can't read the world", refused, dead, loading and switched off each have words of their own (7), instead of "unavailable" for all.
-53. Gold that F was pressed at is said by itself with its sum, as the outcome of that order. Gold walked over is news, and its sum waits for calm.
+53. Gold that F was pressed at is told as the outcome of that order (64). Gold walked over is news, and its sum waits for calm.
 54. A scroll, key or tome that may have gone to somebody else is "Arrived, Scroll of Town Portal" when the player's own stack can't settle it,
     by decision 13. Silence was the alternative.
 55. The way to where you died names only the next way out or waypoint, not the area you died in as well.
@@ -418,7 +418,7 @@ Agreed by the owner 2026-12-30, not yet heard in play.
 Chosen 2026-12-30 while building 2.9. Unratified.
 
 63. A held attack that goes on to the next enemy tells an ordinary death by that enemy's name. A champion's, a unique's or a boss's death is a line of its own.
-64. Gold picked up with F is told by its sum alone, "450 gold", without "Picked up": what the sum is for is clear, and one line does.
+64. A pile F went for is "Picked up" when its name, with that very amount, was just heard (57), else its sum alone, "450 gold".
 
 ## 10. Phrase book
 
@@ -464,7 +464,7 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
 - **Accepted:** "Akara." Silent if its name was the last thing said, less than 2 seconds ago. Said all the same when the order takes the place of a
   skill key that had yet to cast, so that the player doesn't wait for the cast.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area. At unexplored ground: "Arrived."
-- **Done:** "Used, Chest." "Picked up, Ist Rune.", or "Picked up." alone when the item's name has just been heard (57). "450 gold", by itself when F was pressed at it, else its sum once it is calm. "Dropped, Buckler." "Sold, Buckler, 12 gold."
+- **Done:** "Used, Chest." "Picked up, Ist Rune.", or "Picked up." alone when the item's name has just been heard (57). Gold gone for is "Picked up" when just named with that amount, else "450 gold"; gold walked over is its sum once it is calm. "Dropped, Buckler." "Sold, Buckler, 12 gold."
 - **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over
   ground the player knows. It follows, worded as K does, when it can be told: "Blocked, Den of Evil. Door, up, 4."
   While another way is still tried: "Blocked, going round."

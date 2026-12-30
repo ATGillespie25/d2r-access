@@ -91,6 +91,9 @@ constexpr uint64_t LineMs = 500; // SEEN 2026-12-30: 400 to 700 from a line sent
 uint64_t spokenAt = 0;
 std::string lastLine;
 std::vector<Entity> watched;
+std::vector<int> watchedGold;
+std::optional<GroundItems::Item> pile; // the one item on the ground
+int purse = 0;
 Play::Requests requests;
 
 Position CellOf(Position at) { return {std::floor(at.x), std::floor(at.y)}; }
@@ -181,8 +184,12 @@ std::string LevelName(uint32_t) { return "somewhere"; }
 namespace D2RAccess::NativeDrlg { bool Available() { return false; } }
 namespace D2RAccess::NativeLevelAreas { bool Read(uintptr_t, std::vector<Area>&) { return false; } }
 namespace D2RAccess::NativeGroundItems {
-bool Read(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
-bool ReadLevel(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
+bool Read(uint32_t, uint64_t, GroundItems::Snapshot& snapshot) {
+	if (pile) snapshot.items.push_back(*pile);
+	return true;
+}
+bool ReadLevel(uint32_t player, uint64_t session, GroundItems::Snapshot& snapshot) { return Read(player, session, snapshot); }
+int PlayerGold() noexcept { return purse; }
 }
 namespace D2RAccess::NativeHover { bool Hold(uint32_t, uint32_t) noexcept { return false; } }
 namespace D2RAccess::NativeAttack { std::optional<AttackReach::Loadout> ReadLoadout(const D2RL::PluginContext*) { return inHand; } }
@@ -210,7 +217,7 @@ namespace D2RAccess::KeyboardService {
 bool Playing() { return true; }
 }
 namespace D2RAccess::ActWatch {
-void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool) { watched.push_back(entity); }
+void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool, int gold) { watched.push_back(entity); watchedGold.push_back(gold); }
 void Cancel(const char*) noexcept { ++cancelled; }
 bool Owes() { return false; }
 void CancelForWalk(const char*) noexcept {}
@@ -283,6 +290,9 @@ void NewGame() {
 	lastLine.clear();
 	News::Unregister(); // with what it had to tell
 	watched.clear();
+	watchedGold.clear();
+	pile.reset();
+	purse = 0;
 	TargetService::Held().Enter(play.session, play.level);
 }
 Foe& AddFoe(uint32_t id, const char* name, Position off, int life = 1) {
@@ -834,7 +844,25 @@ void TheNearest() {
 	Release();
 }
 
+// The game picks gold up by itself on the way there: the watch, not the walk, says whose it was.
+void GoldTakenOnTheWay() {
+	NewGame();
+	pile = GroundItems::Item{.id = 9, .position = {Start.x + 12, Start.y}, .name = "42 gold", .gold = 42};
+	purse = 100;
+	const auto items = TargetService::Items(play.player, play.session, true);
+	TargetService::Choose(items->front(), CurrentTarget::Source::Scanner);
+	Act();
+	Run(300);
+	pile.reset();
+	purse = 142;
+	Run(1000);
+	Check(MovementService::CurrentMode() == Mode::Idle && watched.size() == 1 && watched[0].id == 9 && watchedGold[0] == 100,
+		"a pile gone during the walk is handed to the watch, with the gold of the press");
+	Check(std::ranges::none_of(said, [](const std::string& line) { return line.starts_with("Gone"); }), "and is not said to be gone");
+}
+
 int main() {
+	GoldTakenOnTheWay();
 	ATap();
 	TheActKey();
 	AKeyAsItDies();

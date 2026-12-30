@@ -74,8 +74,12 @@ std::string WithQuality(std::string_view name, uint32_t quality, const Strings::
 }
 std::string Describe(std::string_view name, uint32_t quality, int goldAmount, uint32_t itemFlags, LabelNumbers numbers) {
 	if (name.empty()) return {};
-	// A pile's amount is said when it is picked up (GroundItems::Purse), not on every pass.
-	if (goldAmount > 0) return std::string(name);
+	// A pile is its amount, as the game labels it: "42 gold".
+	if (goldAmount > 0) {
+		char pile[80]{};
+		std::snprintf(pile, sizeof(pile), Strings::Current().goldPickedUp, goldAmount);
+		return pile;
+	}
 	std::string result = WithQuality(name, quality, Strings::Current());
 	if (SilverEnabled() && IsSilver(quality, itemFlags)) { result += ", "; result += Strings::Current().silverItem; }
 	if (numbers.level) { result += ", "; result += std::to_string(numbers.level); }

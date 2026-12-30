@@ -121,6 +121,7 @@ std::optional<std::vector<EntityModel::Entity>> Items(uint32_t player, uint64_t 
 		entity.name = item.name;
 		entity.unit = static_cast<uint8_t>(NativeActions::Unit::Item);
 		entity.filtered = !GroundItems::LootFilter::Loops(item);
+		entity.gold = item.gold;
 		items.push_back(std::move(entity));
 	}
 	return items;

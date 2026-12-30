@@ -5,11 +5,7 @@ been fixed but never tried in the game is in [live checks](live-checks.md).
 
 ## To fix
 
-From the log of 2026-12-30, played by hand. The cause is read from the code, not yet proven by a test.
-
-1. **F at gold says "Gone, Gold" when you got it.** Five times out of eight. The game picks gold up by itself as the character comes near, so the
-   walk finds its target gone (`Walk` in `movement_service.cpp`) before our own order is sent, and the amount follows about 2.5 seconds later.
-   It should count as picked up.
+Nothing open.
 
 ## Decided by the owner, 2026-12-29
 

@@ -99,7 +99,7 @@ Good loot is said as it lands on screen, because friends can take it (`src/drops
 - **What isn't:** what already lay there on joining, changing area or teleporting, and what the player drops. The last
   is told by the item's id, which is INFERRED to stay the same from the hand to the ground.
 - **When:** `SettleMs` (300 ms) after the last of a pile, `MergeMs` (1 s) at most, within `OnScreen` (24 units).
-- **Gold** walked over is told by its sum once it is calm, "450 gold", with `gold-speech` (on). Picked up with F it is told at once and left out of that sum.
+- **Gold** walked over is told by its sum once it is calm, "450 gold", with `gold-speech` (on). Gold gone for with F is told as that order's outcome and left out of that sum ([below](#gold-amounts-2026-10-12)).
 
 ## Container loops
 
@@ -265,9 +265,13 @@ four had sockets. They are not saved.
 
 ## Gold amounts (2026-10-12)
 
-A pile is named without its amount on the way past; the amount is said once it is picked up
-("Picked up 37 gold", `GroundItems::Purse`), from a rise of the gold stat during play only, so a
-sale, a withdrawal or a reward in a menu says nothing.
+A pile is named by its amount, "42 gold", as the game labels it (2026-12-30); "Gold" where the amount can't be read.
+
+What was picked up is told from a rise of the gold stat during play only (`GroundItems::Purse`), so a sale, a withdrawal or
+a reward in a menu says nothing. The game picks gold up by itself as the character nears it, often before F's own order is
+sent. So the player's gold is noted as they set out for a pile, and a walk that finds the pile gone hands the question to the
+outcome watch: a rise since then is "Picked up" when the name, with that very amount, was just said, else the sum, "45 gold";
+none within a second is "Gone, 42 gold". While a pile is being gone for, the sum of gold walked over is held back.
 
 ## Door loops
 

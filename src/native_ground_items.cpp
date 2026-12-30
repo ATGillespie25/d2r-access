@@ -104,6 +104,7 @@ bool ReadItem(uintptr_t unit, uintptr_t room, const Tables& tables, GroundItems:
 	const bool quest = questFlag != 0 || is(MakeItemCode("ques"));
 	item.sound = GroundItems::Classify(item.quality, base, quest, GroundItems::LastEpochSounds());
 	item.common = base == Base::HealthPotion || base == Base::ManaPotion;
+	if (gold) item.gold = GoldAmount(unit);
 	if (GroundItems::DropSounds()) item.play = GroundItems::DropSoundOf(item.code);
 	if (!anyDistance && distance > GroundItems::AudibleRange(item.sound)) return false;
 	item.baseName = GroundItemText::BaseName(UiText::Clean(Localization::Text(nameId)));
@@ -118,7 +119,7 @@ bool ReadItem(uintptr_t unit, uintptr_t room, const Tables& tables, GroundItems:
 		numbers.sockets = static_cast<uint32_t>(std::max(StatAmount(unit, SocketsStat), 0));
 	if (labels.levels && g_itemLevels && (is(MakeItemCode("weap")) || is(MakeItemCode("armo")) || is(MakeItemCode("ring"))
 		|| is(MakeItemCode("amul")) || is(MakeItemCode("char")) || is(MakeItemCode("jewl")))) (void)Peek(data + ItemLevel, numbers.level);
-	item.name = lowQuality.empty() ? GroundItemText::Describe(item.baseName, item.quality, gold ? GoldAmount(unit) : 0, flags, numbers)
+	item.name = lowQuality.empty() ? GroundItemText::Describe(item.baseName, item.quality, item.gold.value_or(0), flags, numbers)
 		: GroundItemText::Describe(lowQuality, static_cast<uint32_t>(D2RL::Items::Quality::Normal), 0, flags, numbers);
 	return true;
 }

@@ -9,9 +9,11 @@
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
+#include "movement_service.h"
 #include "native_status.h"
 #include "news.h"
 #include "panel_state.h"
+#include "phrase.h"
 #include "play_scene.h"
 #include "play_reach.h"
 #include "screen_reader.h"
@@ -44,6 +46,7 @@ struct Order {
 	int level = 0;
 	uint32_t code = 0; // an item's
 	int gold = -1;     // the player's, before
+	std::optional<int> stacked; // how many of a stacking item the player had
 	bool jumped = false;
 	CollisionWorld::Position from; // of a hop, and what is said when it moved the player nowhere
 	std::string still;
@@ -70,6 +73,13 @@ bool Merges(uint32_t code) {
 		if (code == other) return true;
 	return false;
 }
+// How many the player carries of what `code` stacks into, a scroll's tome with it.
+std::optional<int> Stacked(uint32_t code) {
+	using D2RL::Items::MakeItemCode;
+	if (!Merges(code)) return std::nullopt;
+	const uint32_t tome = code == MakeItemCode("tsc") ? MakeItemCode("tbk") : code == MakeItemCode("isc") ? MakeItemCode("ibk") : code;
+	return tome == code ? InventoryCursor::Count(g_context, {code}) : InventoryCursor::Count(g_context, {code, tome});
+}
 uint32_t CodeOf(const Play::Lifecycle& state, uint32_t id) {
 	GroundItems::Snapshot ground;
 	if (!NativeGroundItems::ReadLevel(state.player, state.session, ground)) return 0;
@@ -85,7 +95,10 @@ bool Alone(const Play::Lifecycle& state) {
 bool Ours() {
 	const uint32_t id = g_order.entity.id;
 	if (InventoryCursor::Find(g_context, id) || InventoryCursor::HeldItemId(g_context).value_or(0) == id) return true;
-	return IsGold(g_order.code) && g_order.gold >= 0 && NativeGroundItems::PlayerGold() > g_order.gold;
+	if (IsGold(g_order.code)) return g_order.gold >= 0 && NativeGroundItems::PlayerGold() > g_order.gold;
+	if (!g_order.stacked) return false;
+	const auto now = Stacked(g_order.code);
+	return now && *now > *g_order.stacked;
 }
 
 std::optional<int> ManaNow() {
@@ -113,7 +126,8 @@ void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 		sight.there = std::ranges::find(*items, known.id, &Entity::id) != items->end();
 		if (*sight.there) return;
 		sight.ours = Ours();
-		sight.alone = Alone(state);
+		// A pile is the player's only when the purse says so, where it can be read.
+		sight.alone = !(IsGold(g_order.code) && g_order.gold >= 0) && Alone(state);
 		return;
 	}
 	std::vector<Entity> entities;
@@ -126,12 +140,14 @@ void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 	sight.dead = std::ranges::find(dead, known.id) != dead.end();
 }
 
-// "4 gold", what the player really got of a pile they went for.
+// What the player really got of a pile they went for: "4 gold", or "Picked up" when its name has just said as much.
 void SayGold() {
 	const int got = NativeGroundItems::PlayerGold() - g_order.gold;
 	if (g_order.gold < 0 || got <= 0) return TargetService::NoteOutcome(g_order.entity, Strings::Current().outcomePickedUp, News::Kind::PickedUp);
 	GroundItemService::GoldTold(got);
-	News::Note(News::Kind::PickedUp, GroundItemService::GoldText(got), g_order.entity.id);
+	News::Note({.kind = News::Kind::PickedUp, .words = [pile = g_order.entity, got] {
+		return pile.gold == got && TargetService::JustNamed(pile) ? Phrase::Bare(Strings::Current().outcomePickedUp) : GroundItemService::GoldText(got);
+	}, .about = g_order.entity.id});
 }
 
 void Say(Answer answer) {
@@ -158,8 +174,8 @@ void Say(Answer answer) {
 		else TargetService::NoteOutcome(g_order.entity, strings.outcomePickedUp, News::Kind::PickedUp);
 		break;
 	case Answer::Gone:
-		// With others about, one of these may as well have gone into the player's own stack: neither is said.
-		if (Merges(g_order.code)) ScreenReader::Withhold(name, "outcome", "no change");
+		// Where the player's own stack can't be counted it may have gone there: only that they got there is sure.
+		if (Merges(g_order.code) && !(g_order.stacked && Stacked(g_order.code))) said(strings.walkArrived);
 		else said(strings.targetGone);
 		break;
 	case Answer::TookOver: ScreenReader::Withhold(name, "outcome", "player took over"); break;
@@ -177,7 +193,7 @@ const char* Word(Answer answer) {
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }
 
-void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now, bool cast) {
+void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now, bool cast, int gold) {
 	Cancel("replaced");
 	g_order = {};
 	g_order.entity = entity;
@@ -186,8 +202,10 @@ void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now, boo
 	g_order.at = now;
 	g_order.level = state.level;
 	if (entity.kind == EntityModel::Kind::Item) {
-		g_order.code = CodeOf(state, entity.id);
-		g_order.gold = NativeGroundItems::PlayerGold();
+		// A pile the game has taken already is off the ground, and its code with it.
+		g_order.code = entity.gold ? D2RL::Items::MakeItemCode("gld") : CodeOf(state, entity.id);
+		g_order.gold = gold >= 0 ? gold : NativeGroundItems::PlayerGold();
+		g_order.stacked = Stacked(g_order.code);
 	}
 	// The blow has just been given, so the last skill order is its own.
 	const auto orders = NativeActions::Skills();
@@ -226,6 +244,7 @@ void Cancel(const char* reason) noexcept {
 
 void CancelForWalk(const char* reason) noexcept { if (!OwesHop()) Cancel(reason); }
 
+bool PursuesGold() { return (g_watch.Owes() && IsGold(g_order.code)) || MovementService::HeadsForGold(); }
 bool OwesHop() { return g_watch.Owes() && g_watch.What() == Kind::Hop; }
 bool Owes() { return g_watch.Owes() && !OwesHop(); }
 unsigned Refusals() { return g_refusals; }

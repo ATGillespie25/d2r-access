@@ -15,6 +15,7 @@
 #include "level_route.h"
 #include "native_actions.h"
 #include "native_entities.h"
+#include "native_ground_items.h"
 #include "native_level_areas.h"
 #include "native_rooms.h"
 #include "native_world.h"
@@ -76,6 +77,7 @@ CurrentTarget::Tracked g_order;
 Entity& g_target = g_order.entity;
 std::optional<Entity> g_goal; // what the order is on the way to: itself, or a thing past a teleport pad
 uint64_t g_orderedMs = 0;
+int g_purse = -1;           // the player's gold when they set out for a pile
 CarriedWalk g_walkOn; // across the border of a level only passed through
 std::optional<LevelRoute::Area> g_border; // a walk to an area border with no crossing known yet: the edge to reach
 std::atomic<bool> g_retreatWay{true};      // Ctrl+S retreat-direction: a retreat's arrival says which way the way out is
@@ -153,6 +155,7 @@ void Head(const Entity& heading, Mode mode, const char* reason, std::optional<En
 	order.entity = heading;
 	g_order = std::move(order);
 	g_goal = std::move(goal);
+	if (g_target.gold) g_purse = NativeGroundItems::PlayerGold();
 	g_orderedMs = GetTickCount64();
 	g_border.reset();
 	g_mode = mode;
@@ -313,7 +316,7 @@ void UseTarget(const Lifecycle& state, uint64_t now) {
 	if (holding) HandNotice::Say(g_context, "on use");
 	else {
 		if (CurrentTarget::Warps(g_target)) WayOut::Used(now);
-		ActWatch::Start(state, g_target, now);
+		ActWatch::Start(state, g_target, now, false, g_target.gold ? g_purse : -1);
 	}
 }
 
@@ -343,6 +346,12 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 	const std::string name = Play::NameOf(g_target);
 	CurrentTarget::Observe(g_order, ReadingOf(state, scene, &g_target, true));
 	if (g_order.loss != CurrentTarget::Loss::None || !g_order.placed) {
+		// The game picks gold up by itself as the character nears it: whose it was is for the watch to say.
+		if (g_order.loss != CurrentTarget::Loss::None && g_target.gold && g_mode != Mode::Retreat) {
+			End("the gold is off the ground", true);
+			ActWatch::Start(state, g_target, now, false, g_purse);
+			return std::nullopt;
+		}
 		if (g_mode != Mode::Retreat) {
 			End("target gone", true);
 			if (g_order.loss != CurrentTarget::Loss::None) TargetService::Finish(g_target, "lost on the way, and said so");
@@ -490,6 +499,7 @@ void BeginRetreat(const Lifecycle& state) {
 
 Mode CurrentMode() { return g_mode; }
 bool Underway() { return g_mode != Mode::Idle || g_walkOn.Active(); }
+bool HeadsForGold() { return g_mode != Mode::Idle && g_target.gold.has_value(); }
 
 namespace {
 void Lend(Mode mode) {

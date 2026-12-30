@@ -97,7 +97,7 @@ bool SkillOn(Hand, Unit type, uint32_t id, bool) { on = {type, id}; return true;
 namespace D2RAccess::NativeEntities { UsableCorpses LastUsableCorpses() { return {}; } }
 namespace D2RAccess::NativeSkillBar { std::string SkillName(int) { return "Leap"; } }
 namespace D2RAccess::ActWatch {
-void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool cast) { watched = {entity, cast}; }
+void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool cast, int) { watched = {entity, cast}; }
 void Cancel(const char*) noexcept { ++cancelled; }
 void StartHop(const Play::Lifecycle&, std::string name, std::string still, Position from, uint64_t) { hopped = Hopped{name, still, from}; }
 bool OwesHop() { return hopped.has_value(); }

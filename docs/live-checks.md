@@ -230,8 +230,10 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 
 The log's `[act]` line after each gives the sign that was read. Report every "Refused" for something that did happen.
 
-1. Pick up a ring, a potion, a scroll while carrying its tome, and gold. "Picked up" and the name; for gold only the sum.
-   Then the same with a friend in the game: the scroll is silent.
+1. Pick up a ring, a potion, a scroll while carrying its tome, a key onto a stack, and gold. "Picked up", with the name when something else was said since.
+   Gold: the pile is "42 gold" with its direction, and taking it is "Picked up", never "Gone". Choose a pile, press something else, F: "42 gold".
+   Then the same with a friend in the game: the scroll and the key are still "Picked up", not "Gone" or "Arrived". A "Gone" for one you got means the
+   tome's count is not read as expected: keep the log.
 2. Pick up an item with the inventory full: "Refused". Let a friend take an item you are walking to: "Gone".
 3. Open a chest, a door and a shrine: "Used". Try a locked chest without a key: "Refused".
 4. Talk to a townsperson, open the stash and take stairs: no outcome is spoken, only the conversation, the panel, the area.
@@ -407,7 +409,7 @@ Settings that were never touched take the new defaults by themselves.
    with a direction, and white items are not. Teleport or change area: what lay there already is not said.
 5. **Your own drop:** drop a rare from the bag. It must not be said as a drop. If it is, the game gives the item a new
    id on the ground: keep the log.
-6. **Gold:** pick up several piles in a row. One "450 gold", about two seconds after the last.
+6. **Gold:** walk over several piles in a row. One "450 gold", once it is calm.
 7. **Quiet places:** walk past townsfolk, items and named places. Nothing is said, and the area's own name still is. If
    items are still named as the controller's own target passes over them, say whether that helps.
 8. **Bosses:** Rakanishu or Blood Raven. The life at 75, 50, 25 and 10 percent, then "Dead" and the name, once. Kill one with a held

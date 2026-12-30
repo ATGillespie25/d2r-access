@@ -354,7 +354,8 @@ int main() {
 	Check(GroundItemText::RepairSuffixOnlyName("Mace of Flame", SuffixOnlyEn) == "Mace of Flame", "headerless formats are trusted");
 	Check(GroundItemText::RepairSuffixOnlyName("de llamas [fs]Maza", "") == "de llamas [fs]Maza", "an unresolved format repairs nothing");
 	Check(GroundItemText::Describe("Hacha", 7, 0) == "único, Hacha", "Spanish equipment readout uses actual quality");
-	Check(GroundItemText::Describe("Oro", 2, 37) == "Oro", "a gold pile is named alone: its amount is said once picked up");
+	Check(GroundItemText::Describe("Oro", 2, 37) == "37 de oro", "a gold pile is named by its amount");
+	Check(GroundItemText::Describe("Oro", 2, 0) == "Oro", "and by its name where the amount can't be read");
 	{
 		GroundItems::Purse purse;
 		Check(purse.Update(100, true) == 0, "the first sample of the purse is a baseline");
@@ -386,7 +387,7 @@ int main() {
 		Check(Describe("Ring", 4, 0, 0, {30, 0}) == "magic, Ring, 30", "the level alone");
 		Check(Describe("Staff", 2, 0, FlagSocketed, {0, 3}) == "Staff, silver, Sockets: 3", "the sockets alone");
 		Check(Describe("Staff", 2, 0, 0, {}) == "Staff", "no numbers, nothing added");
-		Check(Describe("Gold", 2, 37, 0, {52, 2}) == "Gold", "a gold pile stays its name");
+		Check(Describe("Gold", 2, 37, 0, {52, 2}) == "37 gold", "a gold pile takes no level or sockets");
 		Check(LabelsSockets(2) && LabelsSockets(3), "the loader counts sockets on normal and superior items");
 		Check(!LabelsSockets(1) && !LabelsSockets(4) && !LabelsSockets(7), "low quality, magic and better are not counted");
 		Check(!CurrentLoaderLabels().sockets && !CurrentLoaderLabels().levels, "the labels stay off until the loader's file says so");

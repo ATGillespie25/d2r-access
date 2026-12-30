@@ -52,6 +52,14 @@ auto __cdecl HasCode(const D2RL::PluginContext*, const D2RL::Items::ItemInfo* it
 	presence->found = true;
 	return D2RL::Inventory::IterationAction::Stop;
 }
+struct Sum { std::initializer_list<uint32_t> codes; int total = 0; };
+auto __cdecl Add(const D2RL::PluginContext*, const D2RL::Items::ItemInfo* item, void* userData) noexcept
+	-> D2RL::Inventory::IterationAction {
+	auto* sum = static_cast<Sum*>(userData);
+	if (sum && item && item->structSize >= D2RL::Items::ItemInfoRequiredSize)
+		for (const uint32_t code : sum->codes) if (item->code == code) sum->total += item->quantity;
+	return D2RL::Inventory::IterationAction::Continue;
+}
 }
 
 std::optional<bool> HoldingItem(const D2RL::PluginContext* context) {
@@ -112,5 +120,23 @@ bool Holds(const D2RL::PluginContext* context, D2RL::Items::ItemContainer contai
 	Presence presence{code};
 	return inventory->forEachInventoryItem(context, player, &filter, HasCode, &presence) == D2RL::Inventory::Result::Success
 		&& presence.found;
+}
+
+std::optional<int> Count(const D2RL::PluginContext* context, std::initializer_list<uint32_t> codes) {
+	using D2RL::Items::ContainerBit;
+	using Container = D2RL::Items::ItemContainer;
+	const auto* inventory = Inventory(context);
+	if (!inventory || !inventory->forEachInventoryItem) return std::nullopt;
+	const auto player = LocalPlayer(context, inventory);
+	if (player == D2RL::InvalidPlayerHandle) return std::nullopt;
+	const D2RL::Inventory::ItemFilter filter{
+		.structSize = static_cast<uint32_t>(sizeof(D2RL::Inventory::ItemFilter)),
+		.flags = 0,
+		.containerMask = ContainerBit(Container::Belt) | ContainerBit(Container::Inventory) | ContainerBit(Container::Cube)
+			| ContainerBit(Container::PersonalStash) | ContainerBit(Container::SharedStash),
+		.reserved = 0};
+	Sum sum{codes};
+	if (inventory->forEachInventoryItem(context, player, &filter, Add, &sum) != D2RL::Inventory::Result::Success) return std::nullopt;
+	return sum.total;
 }
 }

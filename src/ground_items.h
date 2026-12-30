@@ -57,6 +57,7 @@ struct Item {
 	std::optional<Sound> play;   // a sound played in its place (a drop sound)
 	std::string name, baseName;
 	SourceKind source = SourceKind::Item;
+	std::optional<int> gold; // a pile of gold, and its amount: 0 when that could not be read
 	bool common = false; // a health or mana potion: heard after the rest of the loot (PotionsLast)
 	bool silver = false; // a white item the game draws gray (GroundItemText::IsSilver): kept by every loot filter level but Off
 };

@@ -92,7 +92,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 
 | Target | Sign that it happened | Said |
 |---|---|---|
-| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; alone in the game: off the ground at two looks | "Picked up, Ring"; nothing for gold, whose sum is said |
+| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; scrolls, keys and quivers that merge: the player's stack or tome grew; alone in the game, but for gold: off the ground at two looks | "Picked up, Ring"; for gold "Picked up" or its sum; "Arrived" where a merge can't be counted |
 | Item another took | off the ground, and not the player's within 1 s | "Gone, Ring" |
 | Chest, shrine, door, seal, cairn stone, book | the game offers it no more, or it stands open | "Used, Chest" |
 | Shrine whose own line, "You feel healthy.", came first | the same | nothing more (`WorldLabelReader::GameSaid`) |

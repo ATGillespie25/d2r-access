@@ -1,4 +1,5 @@
 #include "ground_item_service.h"
+#include "act_watch.h"
 #include "input_actions.h"
 #include "service_keys.h"
 #include "ground_items.h"
@@ -384,8 +385,10 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (const int gold = g_purse.Update(g_supported && state.ready ? NativeGroundItems::PlayerGold() : -1, playing)) {
 		AsyncLog::InfoF(context, "[items] gold picked up: %d%s", gold, g_goldSpeech ? "" : ", its speech switched off");
 		g_gold = g_goldSpeech ? g_gold + gold : 0;
-		if (g_gold > 0) News::Note({.kind = News::Kind::Gold, .words = [] { return GoldText(g_gold > 0 ? std::exchange(g_gold, 0) : 0); }});
 	}
+	// Not while a pile is being gone for, whose own line tells the sum.
+	if (g_gold > 0 && !News::Waits(News::Kind::Gold) && !ActWatch::PursuesGold())
+		News::Note({.kind = News::Kind::Gold, .words = [] { return GoldText(g_gold > 0 && !ActWatch::PursuesGold() ? std::exchange(g_gold, 0) : 0); }});
 	const auto dropSpeech = g_dropSpeech.load();
 	const uint32_t held = g_supported && state.ready && dropSpeech != Drops::Level::Off ? InventoryCursor::HeldItemId(context).value_or(0) : 0;
 	g_drops.Hold(held);

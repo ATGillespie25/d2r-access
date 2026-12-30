@@ -12,6 +12,7 @@
 #include "native_ground_items.h"
 #include "native_world.h"
 #include "news_stand_in.h"
+#include "act_watch.h"
 #include "play_screen.h"
 #include "screen_reader.h"
 #include "test_support.h"
@@ -140,6 +141,8 @@ LevelRoute::Destination PadLeads(const CollisionWorld::World&, const EntityModel
 }
 namespace D2RAccess::Doorways { std::vector<Rooms::Doorway> Find(const CollisionWorld::World&, const std::vector<EntityModel::Entity>&) { return {}; } }
 namespace D2RAccess::PlayScreen { bool InPlay() { return ui == State::Playing; } }
+bool pursuing = false;
+namespace D2RAccess::ActWatch { bool PursuesGold() { return pursuing; } }
 std::vector<std::string> openPanels;
 namespace D2RAccess::PanelState { const std::vector<std::string>& OpenPanels() { return openPanels; } }
 namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back(text); interrupted = false; } }
@@ -326,6 +329,8 @@ int main() {
 	purse = 104; Tick(); Check(speech.size() == 1 && speech[0] == GroundItemService::GoldText(4), "gold walked over is told by its sum");
 	speech.clear(); GroundItemService::GoldTold(3); purse = 107; Tick(); Check(speech.empty(), "what the act key told of is not told again, though the purse had not shown it yet");
 	purse = 112; Tick(); Check(speech.size() == 1 && speech[0] == GroundItemService::GoldText(5), "the next is told by itself");
+	speech.clear(); pursuing = true; purse = 116; Tick(); Check(speech.empty(), "gold is kept back while a pile is gone for");
+	GroundItemService::GoldTold(4); pursuing = false; Tick(); Check(speech.empty(), "and the pile's own line has told it");
 	speech.clear(); purse = -1;
 	readable = false; Tick(); Check(voices.empty(), "failed native snapshot clears audio"); readable = true;
 	Event(K::GameLeft); const int before = reads; Tick(); Check(voices.empty() && reads == before, "leaving a game stops all native reads and loops");
