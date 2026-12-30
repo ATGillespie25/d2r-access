@@ -19,9 +19,9 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Unit tested only:** worn and broken gear named by the item, the controller's tabs, and whatever [live checks](docs/live-checks.md) still lists. The
   [speech design](docs/speech-design.md) says at its top what isn't built.
 - **Menus on one layer (2026-12-30):** the main menu and dialogs were run live by an assistant, not yet heard by the owner. The bag,
-  stash, cube, equipment and belt are unit tested only. Next: multiplayer, whose text boxes lose typing, then the skill tree.
+  stash, belt and skill tree are unit tested only. Next: multiplayer.
   [Why](docs/devlog/2026-12-30-menus.md).
-- **Speech:** being rebuilt on `speech-fixes`. [Why](docs/devlog/2026-12-30-speech.md).
+- **Speech:** being rebuilt on `speech-fixes`. [Why](docs/devlog/2026-12-30-speech.md). [Timers](docs/time-limits.md) go next.
 - **Decided:** our own skill keys, walk and portal lockout stay; the game's own quick cast and click
   [were tried](docs/native-click-trial.md). That code is parked on `native-click`, not merged.
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
