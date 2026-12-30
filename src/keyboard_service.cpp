@@ -18,7 +18,7 @@
 #include "key_watch.h"
 #include "keyboard_console.h"
 #include "keyboard_menu.h"
-#include "menu_order_service.h"
+#include "menu_parts.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "map_survey_service.h"
@@ -208,7 +208,7 @@ void RunOrWalk(const D2RL::PluginContext* context) {
 KeyBindings::Context Now() {
 	const bool menu = KeyboardMenu::Active();
 	return {.cinematic = PanelState::MoviePlaying(), .playing = g_playing.load(), .loading = g_loading.load(), .typing = TypingGuard::Active(),
-		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList() || (menu && MenuOrderService::Holds()), .skillList = g_skillList.load(),
+		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList() || (menu && MenuParts::Holds()), .skillList = g_skillList.load(),
 		.settings = SettingsMenu::IsOpen(),
 		.editing = NativePointer::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
 }

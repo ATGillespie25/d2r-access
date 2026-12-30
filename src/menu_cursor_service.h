@@ -7,10 +7,10 @@
 #include <cstdint>
 #include <string>
 
-// The keyboard's cursor on the open menu (menu_model.h): where it is, how it steps
-// (menu_order_service.h decides where to in a menu of a set order, menu_cursor.h in any other), how it lands with the pointer and the readers following,
-// and what is said of its place when no reader says it. The keys that act on the
-// place are menu_actions.h. UI thread. docs/keyboard-play.md
+// The keyboard's cursor on the open menu (menu_model.h), and its only owner: where it is, how it lands with the
+// pointer and the readers following, and what is said of its place. Where a step goes is menu_parts.h's to say, or
+// menu_nearest.h's in a menu that has panels with no part. The keys that act on the place are menu_actions.h.
+// UI thread. docs/menus.md
 namespace D2RAccess::MenuCursorService {
 void BeginTick();
 // The cursor is the keyboard's; false while a pad has the menu.
@@ -29,7 +29,7 @@ bool Moved();
 bool Landed();
 // Whether an item was in hand when the pointer was last placed.
 bool Holding();
-// Whether the wheel is turning a list for the cursor: a step waits for it.
+// Whether the wheel is turning a list, or a tab is opening, for the cursor: a step waits for it.
 bool Turning();
 
 // The menu as it is now, and the cursor on it: where it was if that still stands, at the menu's
@@ -41,7 +41,7 @@ void RefreshAt(uint64_t when);
 
 // `held`: the arrow repeats by being held.
 void Step(const D2RL::PluginContext* context, uint64_t now, MenuCursor::Direction direction, bool held);
-// Tab and Shift+Tab: the next and previous list of a menu in a set order (menu_order_service.h), else the
+// Tab and Shift+Tab: the next and previous list of a menu in a set order (menu_parts.h), else the
 // next and previous item or skill (MenuCursor::List).
 void StepList(const D2RL::PluginContext* context, uint64_t now, int delta);
 // Home and End in a menu of a set order: the first or last of the list. False in any other menu.
@@ -70,17 +70,9 @@ void SayTab(uint64_t now, const std::string& name, bool onTab, bool readerSays =
 // walked over when it came to the button by the arrows.
 void NoteDeletion();
 
-// The last click that went to a row of a list that tells choosing from acting; widget 0 forgets it.
-void NoteRowClick(uintptr_t widget, uint64_t now);
-bool RowJustClicked(uintptr_t widget, uint64_t now);
-
 // When play goes on the pointer rests in the window's bottom corner. Over the world the game
 // names what is under it; over the HUD a skill key's press never reaches a quick cast; at the
 // bottom edge the game drops its target (docs/keyboard-play.md#the-pointer-at-rest).
 bool Park(const D2RL::PluginContext* context);
 bool ParkOwed();
-
-// See keyboard_menu.h.
-bool ArrowReturn();
-void SetArrowReturn(bool on);
 }

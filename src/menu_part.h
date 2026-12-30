@@ -1,0 +1,86 @@
+#pragma once
+
+#include "click_modifiers.h"
+#include "menu_order.h"
+#include "menu_view.h"
+
+#include <cstdint>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace D2RL { struct PluginContext; }
+
+// What a screen has to say to be a menu: which panels are its own and which lists they hold. All the rest is the
+// layer's (menu_layer.h): moving, what is remembered, landing, the pointer, speaking, the keys. A part is one row of
+// functions in the table of menu_parts.cpp. No part moves the cursor, speaks or reads a key; `press` alone may speak,
+// for the outcome of what it did. docs/menus.md
+namespace D2RAccess::MenuPart {
+using MenuOrder::Id;
+using Controls = std::span<const MenuView::Control>; // of the part's own panels, in the order the game has them
+
+struct Stop {
+	Id id = 0;         // the same thing keeps its own when the menu is built anew; no two in the menu are alike
+	int control = -1;  // index into Controls; -1 behind a tab that is not open
+	GridJump::Cell cell; // in a control of several places: which. An item's is its top left cell
+};
+struct List {
+	Id id = 0;         // as a stop's. A list whose stops belong to a tab or a page has that in its id
+	std::string name;  // said as the cursor comes into the list; empty is never said
+	std::vector<Stop> stops; // in the order Down walks them; with none, the list is passed over
+	Id opens = 0;      // where it is entered when nothing was left in it; its first stop when 0
+	Id chosen = 0;     // the row the game has chosen: a change of it is where the list is come back to
+	bool gamesFocus = false; // with nothing left in it, it is entered where the game's focus or the top left is
+	int grid = -1;     // with an item in hand this grid is walked cell by cell, instead of the stops
+	int tab = -1;      // the control that opens it, and which of its places; -1 for a list that is always shown
+	GridJump::Cell tabCell;
+	bool shown = true; // false while another tab is open. Its stops may then be known or not
+};
+// How long the places left in a part's lists are remembered.
+enum class Keep : uint8_t {
+	Panels, // while one of its panels is open
+	Visit,  // until play goes on or a pad takes the menus
+	Game,   // until the game is left
+};
+struct Layout {
+	std::vector<List> lists; // left to right. With none, and nothing left out, the part has no order for this menu
+	size_t enter = 0;        // the list the panel opens on
+	Keep keep = Keep::Panels;
+	std::vector<int> leftOut; // the controls dropped on purpose. One in no list and not here gets a list of the layer's
+};
+
+// A stop of a list, for the functions that are asked about one.
+struct At { Controls controls; const List& list; const Stop& stop; };
+enum class Button : uint8_t { Left, Right }; // A and Enter are the left
+struct Press {
+	const D2RL::PluginContext* context = nullptr;
+	uint64_t now = 0;
+	Button button = Button::Left;
+	ClickModifiers::Keys with;
+};
+
+struct Part {
+	const char* name; // for the log
+	bool (*owns)(std::string_view panel);
+	Layout (*read)(Controls controls);
+	// The words of a stop when they are known at once. Without it, or empty, the readers name the stop as they do the
+	// game's focus, and after a moment the cursor does.
+	std::string (*line)(const At& at) = nullptr;
+	// What the key that asks again adds: a row and column.
+	std::string (*where)(const At& at) = nullptr;
+	// What A, D or Enter does there, when that is not a plain click. True when it was dealt with.
+	bool (*press)(const At& at, const Press& press) = nullptr;
+};
+
+// ---- what parts share (menu_part.cpp) ----
+
+// An id that the same words have again. Never 0.
+Id IdOf(std::string_view words);
+// The ids of controls by panel and name, and by their turn where a panel has several of a name.
+std::vector<Id> Ids(Controls controls);
+// The controls of `which` in reading order: rows from the top, each from the left.
+std::vector<size_t> Reading(Controls controls, std::vector<size_t> which);
+// Whether one of them has several places, which only a part that knows its cells can list.
+bool HasGrid(Controls controls);
+}

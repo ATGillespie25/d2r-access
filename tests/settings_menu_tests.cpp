@@ -1,7 +1,7 @@
 // The Ctrl+S list as it stands at the first start: its groups, the saved key of every row in order,
 // how many values it has and its default. A change here changes what a player finds and what
 // settings.txt means, so it is made on purpose or not at all. Links the plugin's own objects.
-#include "menu_order_service.h"
+#include "menu_parts.h"
 #include "settings_groups.h"
 #include "settings_persist.h"
 #include "settings_store.h"
@@ -193,7 +193,7 @@ bool CarriedOver() {
 	// The first tick reads the file, and the next ones put it back and then look for changes.
 	for (uint64_t now = 0; now <= 20000; now += 1000) D2RAccess::SettingsPersist::Tick(nullptr, now);
 	std::filesystem::remove(file);
-	if (!D2RAccess::MenuOrderService::Wrap()) return true;
+	if (!D2RAccess::MenuParts::Wrap()) return true;
 	std::printf("settings-list-stops was not carried over to menu-wrap\n");
 	return false;
 }

@@ -3,7 +3,7 @@
 #include "async_log.h"
 #include "entity_cue_audio.h"
 #include "input_direction.h"
-#include "menu_order_service.h"
+#include "menu_parts.h"
 #include "pad_filter.h"
 #include "screen_reader.h"
 #include "settings_groups.h"
@@ -86,7 +86,7 @@ bool Handle(Command command, uint64_t now) {
 	else if (command == Command::ReadPrevious || command == Command::ReadFirst || command == Command::ReadNext
 		|| command == Command::ReadLast) {
 		const bool back = command == Command::ReadPrevious || command == Command::ReadFirst;
-		text = g_settings.Step(back ? -1 : 1, now, MenuOrderService::Wrap() ? SettingsList::Ends::Wrap : SettingsList::Ends::Stop);
+		text = g_settings.Step(back ? -1 : 1, now, MenuParts::Wrap() ? SettingsList::Ends::Wrap : SettingsList::Ends::Stop);
 		// Going round sounds no different from any step; a stop knocks.
 		if (g_settings.LastEdge() == SettingsList::Edge::Stopped) EntityCueAudio::Play(EntityCueAudio::Sound::Edge, {});
 	} else spent = false;

@@ -15,7 +15,8 @@
 #include "menu_keys.h"
 #include "menu_model.h"
 #include "menu_mouse.h"
-#include "menu_order_service.h"
+#include "menu_nearest.h"
+#include "menu_parts.h"
 #include "modal_reader.h"
 #include "native_class_choice.h"
 #include "native_skill_hand.h"
@@ -178,8 +179,8 @@ bool ArrowRepeat() { return MenuKeys::ArrowRepeat(); }
 void SetArrowRepeat(bool on) { MenuKeys::SetArrowRepeat(on); }
 bool ArrowGuard() { return MenuKeys::ArrowGuard(); }
 void SetArrowGuard(bool on) { MenuKeys::SetArrowGuard(on); }
-bool ArrowReturn() { return MenuCursorService::ArrowReturn(); }
-void SetArrowReturn(bool on) { MenuCursorService::SetArrowReturn(on); }
+bool ArrowReturn() { return MenuNearest::ArrowReturn(); }
+void SetArrowReturn(bool on) { MenuNearest::SetArrowReturn(on); }
 bool TabList() { return g_tabList.load(); }
 void SetTabList(bool on) { g_tabList = on; }
 bool Typing() { return MenuKeys::Typing(); }
@@ -269,7 +270,7 @@ void Tick(const D2RL::PluginContext* context) {
 	// Letters are kept from the name box, which takes them wherever the cursor is, and from a box left.
 	MenuKeys::KeepLetters((MenuCursorService::Engaged() && !inBox && Menu().find("CharacterCreatePanel") != std::string::npos) || (box && g_boxLeft));
 	const bool typing = editing || inBox;
-	MenuKeys::KeepOrderKeys(MenuCursorService::Engaged() && !typing && MenuOrderService::Holds() && !KeyboardService::SettingsOpen());
+	MenuKeys::KeepOrderKeys(MenuCursorService::Engaged() && !typing && MenuParts::Holds() && !KeyboardService::SettingsOpen());
 	MenuKeys::KeepListEscape(KeyboardService::SkillListOpen() && !KeyboardService::SettingsOpen() && !typing && NativeSkillHand::CanShut());
 	if (MenuKeys::TakeShutList())
 		AsyncLog::InfoF(context, "[menu-keys] Escape: the list of skills %s", NativeSkillHand::Shut() ? "is shut" : "was not open");

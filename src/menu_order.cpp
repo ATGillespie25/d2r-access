@@ -5,6 +5,15 @@
 namespace D2RAccess::MenuOrder {
 namespace {
 bool Has(const List& list, Id stop) { return std::ranges::find(list.stops, stop) != list.stops.end(); }
+// Whether Tab stops there.
+bool Counts(const List& list) { return !list.stops.empty() || !list.shown; }
+}
+
+Step Next(size_t at, size_t count, int delta, bool wrap) {
+	if (!count || !delta) return {at, false};
+	const bool past = delta > 0 ? at + 1 >= count : at == 0;
+	if (past && !wrap) return {at, true};
+	return {delta > 0 ? (at + 1) % count : (at + count - 1) % count, past};
 }
 
 std::optional<Position> Find(std::span<const List> lists, Id stop) {
@@ -17,10 +26,12 @@ std::optional<Position> Find(std::span<const List> lists, Id stop) {
 }
 
 void Memory::Stand(std::span<const List> lists, Id stop) {
-	const auto at = Find(lists, stop);
-	if (!at) return;
-	last_ = lists[at->list].id;
-	left_[last_] = {stop, at->stop};
+	if (const auto at = Find(lists, stop)) left_[lists[at->list].id] = {stop, at->stop, ++stood_};
+}
+
+void Memory::Keep(Id list, Id stop, size_t at) {
+	auto& left = left_[list];
+	left = {stop, at, left.stood};
 }
 
 Id Memory::Recall(const List& list) const {
@@ -30,9 +41,19 @@ Id Memory::Recall(const List& list) const {
 	return Has(list, list.opens) ? list.opens : list.stops.front();
 }
 
+std::optional<size_t> Memory::Last(std::span<const List> lists) const {
+	std::optional<size_t> last;
+	uint64_t latest = 0;
+	for (size_t i = 0; i < lists.size(); ++i)
+		if (const auto left = left_.find(lists[i].id); left != left_.end() && left->second.stood > latest && Counts(lists[i])) {
+			last = i;
+			latest = left->second.stood;
+		}
+	return last;
+}
+
 Id Memory::Entrance(std::span<const List> lists) const {
-	for (const auto& list : lists)
-		if (list.id == last_ && !list.stops.empty()) return Recall(list);
+	if (const auto last = Last(lists)) return Recall(lists[*last]);
 	for (const auto& list : lists)
 		if (!list.stops.empty()) return Recall(list);
 	return 0;
@@ -48,7 +69,7 @@ Move Press(std::span<const List> lists, Id at, Key key, const Rules& rules, Memo
 	memory.Stand(lists, at);
 	const bool sideways = key == Key::Left || key == Key::Right;
 	if (sideways && rules.values) return {Outcome::Value, at};
-	const bool single = std::ranges::count_if(lists, [](const List& list) { return !list.stops.empty(); }) < 2;
+	const bool single = std::ranges::count_if(lists, Counts) < 2;
 	if (key == Key::Right) key = Key::NextList;
 	if (key == Key::Left) key = Key::PreviousList;
 	if (single && key == Key::NextList) key = Key::Down;
@@ -60,24 +81,23 @@ Move Press(std::span<const List> lists, Id at, Key key, const Rules& rules, Memo
 		return Move{Outcome::Moved, stop};
 	};
 	if (key == Key::NextList || key == Key::PreviousList) {
-		const bool next = key == Key::NextList;
 		size_t list = where->list;
 		bool round = false;
 		do {
-			round = round || (next ? list + 1 == lists.size() : list == 0);
-			list = (list + (next ? 1 : lists.size() - 1)) % lists.size();
-		} while (lists[list].stops.empty());
+			const auto step = Next(list, lists.size(), key == Key::NextList ? 1 : -1, true);
+			round = round || step.past;
+			list = step.at;
+		} while (!Counts(lists[list]));
 		// The lists are a ring whatever `wrap` says; a held key still stops at the last of them.
 		if (round && rules.held) return {Outcome::Silent, at};
+		if (!lists[list].shown) return {Outcome::Turn, at, lists[list].id};
 		return to(memory.Recall(lists[list]));
 	}
 	const auto& stops = lists[where->list].stops;
-	const size_t last = stops.size() - 1;
 	size_t next = where->stop;
 	if (key == Key::First) next = 0;
-	else if (key == Key::Last) next = last;
-	else if (key == Key::Down) next = where->stop < last ? where->stop + 1 : (rules.wrap && !rules.held ? 0 : last);
-	else next = where->stop > 0 ? where->stop - 1 : (rules.wrap && !rules.held ? last : 0);
+	else if (key == Key::Last) next = stops.size() - 1;
+	else next = Next(where->stop, stops.size(), key == Key::Down ? 1 : -1, rules.wrap && !rules.held).at;
 	return next == where->stop ? here : to(stops[next]);
 }
 }

@@ -23,9 +23,11 @@ panel that is open in play must never be in that list**, or nothing is in play.
 | the cursor's logic | `menu_cursor.*` | pure, tested: a step inside a grid, past its edge, from a control, and into a grid |
 | steps made | `MenuCursor::Mend` | a place the arrows would miss gets a step from the nearest place reached; the log names each |
 | rows under a picture | `MenuCursor::Row`, `menu_links.cpp` | character creation keeps left and right to the row of controls |
-| a set order | `menu_order.*`, `front_menu_order.*`, `menu_order_service.*` | which lists a menu has and where a key goes, below |
+| a set order | `menu_layer.*`, `menu_parts.*` and the parts | which lists a menu has and where a key goes: [menus](menus.md) |
+| the nearest thing | `menu_nearest.*` | where a step goes in a menu with no part, below |
 | the menu | `menu_model.*` | the open menu's controls and grids, where each is drawn and what it is called |
-| the cursor in the game | `keyboard_menu.*`, `menu_cursor_service.*` | whether a menu is up, moving, placing the pointer, scrolling, naming a place no reader named |
+| the cursor in the game | `keyboard_menu.*`, `menu_cursor_service.*` | whether a menu is up, the cursor, and what is said of its place |
+| landing | `menu_landing.*`, `menu_scroll.*` | the pointer put on a place, the click that chooses a row, a row scrolled into view |
 | keys and clicks | `menu_keys.*`, `menu_actions.*`, `menu_controls.*`, `menu_mouse.*` | which keys went down and are kept from the game; clicks, tabs, values; a click as press and release frames apart |
 | skills | `skill_list_hand.*`, `native_skill_hand.*`, `native_skill_icons.*`, `tools/gen_skill_tree.py` | the hand a skill list is for, the skill an icon stands for, where skills stand |
 | values, classes, rows | `native_value_controls.*`, `native_class_choice.*`, `native_list_rows.*` | sliders and options that step, the chosen class, rows chosen and then acted on |
@@ -36,8 +38,8 @@ panel that is open in play must never be in that list**, or nothing is in play.
 
 The main menu and every `...Modal` dialog, in a game too, go in an order we set and not by where things are drawn
 (2026-12-30, the owner: "menus don't follow a consistent scheme"). The Drop Gold dialog is left out, and so is every
-other menu: they go by [the nearest thing that way](#the-nearest-thing-that-way). `menu_order.*` has the arrow rules,
-`front_menu_order.*` the lists, `menu_order_service.*` joins them to the open menu.
+other menu: they go by [the nearest thing that way](#the-nearest-thing-that-way) until they get theirs. How it is built, and how a screen is
+added, is in [menus](menus.md).
 
 A menu is one or more lists, and every control is in one list, once.
 

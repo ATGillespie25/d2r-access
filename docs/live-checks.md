@@ -22,7 +22,10 @@ Unit tested only. The log says `[cursor] the menu goes in a set order`, and `[cu
 10. In a game, open a dialog (Cube or stash gold aside): the same arrows, and Tab does not reach the game.
 11. Delete a throwaway character: the cursor goes to the row the game chose, and Enter plays that one.
 12. More characters than fit on screen: Down and the wrap scroll each into view before it is named.
-13. Ctrl+S, "Menus stop at their ends": at the last character Down says it again. The settings list stops too, with a knock.
+13. Tab to a button in the second list, Escape, NO, then Shift+Tab and Tab: the character and that button, both as you left them.
+14. The other menus moved to new files and should be as before: arrows in the bag, stash, skill tree and waypoints, a dropdown and the key list
+    scrolled past their edge, the hire list, a quest, "+" on the last attribute point, and a belt put on or taken off.
+15. Ctrl+S, "Menus stop at their ends": at the last character Down says it again. The settings list stops too, with a knock.
 
 ## The small fixes of 2026-12-29
 
