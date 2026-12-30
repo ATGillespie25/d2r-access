@@ -7,9 +7,10 @@
 // moves to another box as it refreshes, and a key that changed nothing is answered. Pure: text_entry.h joins it to the
 // game. docs/keyboard-play.md#typing-in-a-box
 namespace D2RAccess::BoxTyping {
-// Policy: how long a box has to take the game's focus, and to take it back, before the player hears that it did not.
+// Both are waits for the game's own answer, as nothing signals a focus or a letter that was refused.
+// How long a box has to take the game's focus, and to take it back, before the player hears that it did not.
 inline constexpr uint64_t FocusMs = 250;
-// Policy: a letter or a paste that has changed nothing by then was not taken.
+// A letter or a paste that has changed nothing by then was not taken.
 inline constexpr uint64_t AnswerMs = 400;
 
 enum class Say : uint8_t {
