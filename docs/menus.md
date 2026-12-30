@@ -4,7 +4,8 @@ There is one menu in the mod: one cursor, one set of arrow rules, one memory, on
 **part** to it, which says what lists the screen holds. This page is how that works and how to add a screen. What the
 player presses and hears is in [keyboard play](keyboard-play.md#menus-in-a-set-order).
 
-The main menu, the difficulty dialog and the `...Modal` dialogs have parts. Every other menu still goes by
+The main menu, the difficulty dialog, the `...Modal` dialogs, and the inventory, stash, cube, equipment and belt have
+parts. Every other menu still goes by
 [the nearest thing drawn](keyboard-play.md#the-nearest-thing-that-way) (`menu_nearest.*`), which goes when the last screen
 has its part.
 
@@ -38,11 +39,13 @@ right. `front_part.cpp` is an example. A part has no state, moves nothing, and r
 
 - `owns(panel)`: which panels are the part's. The first part in the table that says yes has it. Count every panel that puts
   controls in the menu: the bag needs `HUDPanel` too, for the belt.
-- `read(controls)`: the lists. It gets the controls of its panels only (`menu_view.h`), and a stop names one by its index.
-  Return them in the order Down should walk.
+- `read(controls, hand)`: the lists. It gets the controls of its panels only (`menu_view.h`) and the item in hand, and a
+  stop names a control by its index. Return them in the order Down should walk.
 - `line(at)`, optional: the words of a stop, when they are known at once. Without it the focus readers name the stop, and
   the cursor does after 450 ms if none did.
 - `where(at)`, optional: what backslash adds after "2/11" and the list's name.
+- `cell(controls, list, cell, hand)`, optional: the words of a grid's cell while an item is in hand.
+- `room(controls, list)`, optional: what U says of a list with an empty hand.
 - `press(at, press)`, optional: what A, D or Enter does there when it is not a plain click. True when it was dealt with. It
   is the one function that may act and speak, for the outcome.
 
@@ -57,6 +60,8 @@ Rules for `read`:
   it clicks that, and the cursor lands when the list is there. If it does not come in a second: "unavailable".
 - **A grid** is `grid`: with an item in hand the arrows walk its cells, the item's whole size kept inside, in place of the
   list's stops. Put one stop in an empty grid, or Tab passes it over.
+- `opening` is said instead of the list's name when it is the first the cursor is in. Lists with one `section` are one
+  heading, so that no name is said between them.
 - `opens` and `enter` say where a list and the screen are entered with nothing remembered; `chosen` is the row the game has
   chosen, and `gamesFocus` enters a list where the game's focus is.
 - `keep` is how long places are remembered: while a panel of the part is open, for the visit to the menus, or for the game.
@@ -73,8 +78,26 @@ is read from the control, and a part says nothing about it.
   same rule, `MenuOrder::Next`.
 - The name of a list is said as the cursor comes into it, and never with only one list.
 - Over a question, backslash says the question first, then the button and its place.
-- **Home and End are the first and last of the list in every menu.** In the menus that have no part yet they still move
-  between the main panels of the game. That gets a key of its own, probably Ctrl+Tab, when the first of them has a part.
+- **Home and End are the first and last of the list**, and of the mod's settings list over a menu. In the menus that have
+  no part yet they still move between the main panels of the game.
+- **Ctrl+Tab and Ctrl+Shift+Tab** move between the main panels in every menu. In play Ctrl+Tab is the nearest monster
+  ([target design](target-design.md)). The two can't both happen: a key is the menu's only while the game is out of play.
+- **U** asks the part: with an item in hand, the next free cell of the grid (`MenuCells::NextFree`); with an empty hand,
+  `room`. A part with neither answers "unavailable".
+- A part's own words (`line`, `cell`) stand for the place: the focus readers don't name it over them.
+
+## The bag, the stash, what is worn and the belt
+
+`item_lists.*` is the part, without the game; `item_part.*` asks it the weapon set and the cube's name. The lists, left to
+right: the stash, the cube, the inventory (where the screen is entered), equipment, the belt.
+
+- With an empty hand a grid is a list of its items, one stop each whatever their size, in reading order. An empty grid
+  has one stop, "Empty". The gold is the last stop of the inventory and of the stash.
+- With an item in hand the two grids are walked by cell, and each says what the item would lie over.
+- A stash tab has the tab and page in its list's id, so each remembers its own place.
+- The gem, rune and material tabs list what there is some of, and every slot while an item is in hand.
+- What is worn goes from the head down, not as it is drawn. The belt starts at key 1, which is drawn at the bottom.
+- The heading of the grid under the cursor replaces the readers' panel name, and row and column are said only on request.
 
 ## Tests
 
@@ -86,8 +109,6 @@ ones, but a good start for them.
 
 ## Not there yet
 
-- **The item in hand is not read from the game.** `MenuParts::Read` passes none, so grids are walked by cell in tests only.
-  The first screen with a grid has to pass its size there (`MenuLayer::Hand`).
-- `line`, `where`, `press`, list names, grids and lists behind tabs are used by no part that ships, and so have never run
-  in the game.
+- `press` and lists behind tabs are used by no part that ships, and so have never run in the game.
+- The bag's part is unit tested only ([live checks](live-checks.md)).
 - A part that must speak or act without a key, or whose list continues past the rows the game keeps, has no way to say so.

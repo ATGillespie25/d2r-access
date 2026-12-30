@@ -36,9 +36,9 @@ panel that is open in play must never be in that list**, or nothing is in play.
 
 ## Menus in a set order
 
-The main menu and every `...Modal` dialog, in a game too, go in an order we set and not by where things are drawn
-(2026-12-30, the owner: "menus don't follow a consistent scheme"). The Drop Gold dialog is left out, and so is every
-other menu: they go by [the nearest thing that way](#the-nearest-thing-that-way) until they get theirs. How it is built, and how a screen is
+The main menu, every `...Modal` dialog, in a game too, and the inventory, stash, cube, equipment and belt go in an order
+we set and not by where things are drawn (the reasons: [target design](target-design.md)). The Drop Gold dialog is left
+out, and so is every other menu: they go by [the nearest thing that way](#the-nearest-thing-that-way) until they get theirs. How it is built, and how a screen is
 added, is in [menus](menus.md).
 
 A menu is one or more lists, and every control is in one list, once.
@@ -50,6 +50,8 @@ A menu is one or more lists, and every control is in one list, once.
 | Right, Left | as Tab and Shift+Tab; on a screen with sliders or options that step, they only change values |
 | with one list | Tab and Right as Down, Shift+Tab and Left as Up, so a YES and NO answer to either pair |
 | Home, End | the first, the last of the list |
+| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, the room left |
+| Ctrl+Tab, Ctrl+Shift+Tab | the next, the previous panel of the character, in any menu |
 | backslash | what you are on and where it is in its list: "trialpal, Level 3 Paladin, 1/3" |
 
 - **Ends** (`menu-wrap`, on): the arrow goes round to the other end. Off, it stays and says the same thing again.
@@ -67,6 +69,10 @@ A menu is one or more lists, and every control is in one list, once.
 - **Coming back** from a dialog lands on what was left. What is remembered ends when play begins.
 - While such a menu has the cursor, the arrows, Home, End and Tab are kept from the game (`MenuKeys::KeepOrderKeys`).
   Before a game the loader reports no key, so Tab is read from the keyboard.
+
+- **The bag, stash, cube, equipment and belt** are lists of items, and with an item in hand grids of cells
+  ([menus](menus.md#the-bag-the-stash-what-is-worn-and-the-belt)). The shop, trade and mercenary's screens show the bag too,
+  and go by the nearest thing still, as does the whole menu with them in it.
 
 `menu-order` (on) switches the whole of this off. Log: `[cursor] the menu goes in a set order`, and for each key
 `[cursor] order down: ListItem0 -> ListItem1, moved`. None of it has been run live.
@@ -217,7 +223,9 @@ queue (`0x120A2F0`), and `menu_mouse.cpp` uses that only for points outside the 
   `GetOwner(grid)` (`0x2A7810`), `CanSortPage(owner, page)` (`0x15A680`), `SortPage(id, page)` (`0x160B00`), with the
   grid's page at `+0x630` and id at `+0x5C4` (handler `0x2C6BD0`; READ). `CanSortPage` refuses with an item in hand, at
   a merchant's buy-and-sell cursor and for another's page; `SortPage` sends one message (0x4E) the server checks. With a
-  trade open it takes a path that was not read, and `NativeSort::Sort` refuses.
+  trade open it takes a path that was not read, and `NativeSort::Sort` refuses. The game says nothing when it has sorted, so
+  the mod says "Sorted" and the room left once the items have moved, or after half a second (`sort_report.*`). Refused,
+  it says "Not sorted".
 - **Swap** (Y) calls the handler of the game's swap key (key action 44, `0x11BF00`, table `0x22A7930`), which asks
   whether input is free and the character able to act, then calls `0x1E33A0` with the set in use, which the server
   compares with its own (message 0x50). If the set has not changed after 700 ms, it is said to be unavailable

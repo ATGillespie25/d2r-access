@@ -39,7 +39,9 @@ the level comes only with the game's tooltip, so the skill is named first and it
 The data's shape decides, not the drawing. All but the last record inherited behaviour and stand unless play
 objects.
 
-- Inventory, stash, cube, belt, shop: tabular. Item first, then its cell.
+- Inventory, stash, cube, equipment, belt: a list of items with an empty hand, cells with an item in hand
+  ([target design](target-design.md)). Row and column on request. Built.
+- Shop: tabular. Item first, then its cell.
 - Skill tree: graph along prerequisites. State first: points spent, available or locked.
 - Character sheet, party panel, trade: one list of label and value.
 - Waypoints, quest log, mod settings: sections, an act or group holding rows.
@@ -473,6 +475,10 @@ for anything but the target, buffs renewing.
 - A key that leads to the same place, or asks for it again, always has it named, however lately it was said.
 - In a menu of a set order an end has no word of its own: wrapped, the other end is named; stopped, the same thing again. A
   held arrow is silent at the end. Backslash adds the place in the list, "1/3". Menus never say "Start" or "End".
+- The bag's lists are headed by name, "Inventory, items: 11" the first time, then "Equipment", "Belt", "Stash, Gems".
+  A cell under a held item is "Free, row 2, column 3" or "Over Cap, row 2, column 3". U with an empty hand is "Room for
+  3 by 4. Free: 12", or "Full"; with an item and no place, "No room". After Alt+S, "Sorted" and then the same words. An
+  item put on by key is "Equipped: Short Sword". A belt cell on the keyboard is "Key 4". All of these unratified.
 - What is first read under a tab waits for the tab's name, and does not begin with it again.
 - The quest log opens with its title, the act and the quest: "Quest Log", "Act 1", "Den of Evil. Kill all the monsters in the
   Den." An act that is not reached is "Act 2, unavailable", there and at a waypoint.

@@ -92,14 +92,16 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | W | nothing: it is kept from the game, whose W swaps weapons |
 | Y | swap weapons |
 | Alt+Q, Alt+C | the quest log, the character screen: open, or shut when open. Escape shuts them too |
-| backslash | say it again; on the main menu and in dialogs, with the place in the list: "NO, button, 2/2", and over a question the question first |
+| backslash | say it again; where the menu is in lists, with the place in the list: "NO, button, 2/2", over a question the question first, and of an item in a grid its row, column and size |
 | J | the description of what the cursor is on, as the pad's right stick up does: for play with autodetail off (in the Ctrl+S list). **On the character screen it reads the game's tooltip of the stat line the cursor is on, and never moves the lines** (the pad cannot reach that tooltip at all). In play J is loot |
 | Ctrl+Up, Ctrl+Down | the line before, the line after, with the game's Ctrl view on: an item's ranges, "+(1-3) to Sacrifice" |
 | Ctrl+Left, Ctrl+Right | the first line, the last line, the same way |
 | Shift+Up, Shift+Down | the line before, the line after, as the game draws the tooltip with Shift held, which is the regular one: "+2 to Sacrifice" (the user, 2026-09-29; the game shows ranges only with Ctrl, the user, 2026-09-30). After the compare key reads the equipped item they walk that item's lines instead, until the compare key reads the highlighted one again or the cursor moves |
 | Shift+Left, Shift+Right | the first line, the last line, the same way |
 | PageUp, PageDown | the tab before, the tab after; an act not reached, in the quest log and at a waypoint, is named with "unavailable"; in a shop a category with no stock is disabled and skipped (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
-| Home, End | the menu before, the menu after: character, inventory, skill tree, quest log, game menu. On the main menu and in dialogs, the first and the last of the list |
+| Home, End | the first and the last of the list, where the menu is in lists (main menu, dialogs, bag, stash, cube, equipment, belt) and in the settings list over a menu; elsewhere the menu before and after |
+| Ctrl+Tab, Ctrl+Shift+Tab | the menu after and before: character, inventory, skill tree, quest log, game menu. In play Ctrl+Tab is the nearest monster |
+| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, "Room for 3 by 4. Free: 12" |
 | Delete | on a character of the list, the game's delete button: then A held on Yes ([delete](delete-character-modal.md)) |
 | Ctrl+PageUp | a skill's lines, opened and closed |
 | Ctrl+PageDown | an item's size; a skill's points left |

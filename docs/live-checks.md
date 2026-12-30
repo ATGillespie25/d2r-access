@@ -30,6 +30,29 @@ Unit tested only. The log says `[cursor] the menu goes in a set order`, and `[cu
     a volume. Hold Down: it stops at the end, silently. Shut it: the menu's cursor is where it was, and the arrows are its own again.
     The same over the bag, over the name box of character creation, and in play, where the arrows walk.
 
+## The bag, stash, equipment and belt in lists, 2026-12-30
+
+Unit tested only.
+
+1. I: "Inventory, items: N", then the first item. Down and Up through the items, each once. Is the item named once?
+2. Tab, Shift+Tab, Left, Right: equipment, belt, and with the stash open the stash and its tab. Each comes back to where
+   you were.
+3. Pick an item up. The arrows go by cell and say "Free" or "Over" with row and column. Is it clear what was picked up,
+   and in what order with the cell? Put a 2 by 3 item down on the cell that was spoken: does it land there?
+4. With a gem in hand, over a socketed item: are its free sockets said?
+5. U with an empty hand, and with an item in hand, in a full bag too.
+6. Alt+S: "Sorted" and the room, once, before the item. Also on an already sorted bag.
+7. Shift+A to equip a sword over a weapon, and with a full bag on worn armour ("Refused, name. No room"). Ctrl+A on a worn
+   item with the stash open.
+8. Ctrl+Tab and Ctrl+Shift+Tab move between panels: do they reach us, and does the game do anything of its own? In play
+   Ctrl+Tab still takes the nearest monster, also just as a panel closes.
+9. Home and End: first and last, with the settings list over the bag too, and nothing else said.
+10. Stash tabs with Page Up and Down, a gem tab with gems and with none, a shared page: what is said, and is the tab heard?
+    Is the stash's tab heard on opening it, and whether a cube can be used beside it (no longer said)?
+11. Equipment: is each slot named, empty and filled? Belt: "Key 1", upper rows, the count.
+12. A shop, the cube alone, trade and the mercenary's screen are as before. The classic game's panels too.
+13. As a guest in another's game: Alt+S, Shift+A and Ctrl+A answer as when hosting.
+
 ## The small fixes of 2026-12-29
 
 Unit tested only. The first is best held for 200 ms, and then tapped: a tap that falls wholly into a stall of the loading may still be lost.
