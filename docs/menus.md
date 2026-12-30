@@ -91,6 +91,8 @@ is read from the control, and a part says nothing about it.
 `item_lists.*` is the part, without the game; `item_part.*` asks it the weapon set and the cube's name. The lists, left to
 right: the stash, the cube, the inventory (where the screen is entered), equipment, the belt.
 
+- With the stash open, the first words lead with its tab, "Stash, Personal. Inventory, items: 11", though the screen
+  is entered on the inventory. The stash reader (`InventoryPlace::TickStash`) says nothing on opening then.
 - With an empty hand a grid is a list of its items, one stop each whatever their size, in reading order. An empty grid
   has one stop, "Empty". The gold is the last stop of the inventory and of the stash.
 - With an item in hand the two grids are walked by cell, and each says what the item would lie over.

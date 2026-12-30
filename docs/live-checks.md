@@ -48,8 +48,9 @@ Unit tested only.
    Ctrl+Tab still takes the nearest monster, also just as a panel closes.
 9. Home and End: first and last, with the settings list over the bag too, and nothing else said.
 10. Stash tabs with Page Up and Down, a gem tab with gems and with none, a shared page: what is said, and is the tab heard?
-    Is the stash's tab heard on opening it, and whether a cube can be used beside it (no longer said)?
-11. Equipment: is each slot named, empty and filled? Belt: "Key 1", upper rows, the count.
+    Is the stash's tab heard on opening it, "Stash, Personal. Inventory, items: N", once and before the first item? And
+    whether a cube can be used beside it (no longer said)?
+11. Equipment: is each slot named, empty and filled ("Head. Empty")? Belt: "Key 1", upper rows, the count.
 12. A shop, the cube alone, trade and the mercenary's screen are as before. The classic game's panels too.
 13. As a guest in another's game: Alt+S, Shift+A and Ctrl+A answer as when hosting.
 

@@ -476,6 +476,7 @@ for anything but the target, buffs renewing.
 - In a menu of a set order an end has no word of its own: wrapped, the other end is named; stopped, the same thing again. A
   held arrow is silent at the end. Backslash adds the place in the list, "1/3". Menus never say "Start" or "End".
 - The bag's lists are headed by name, "Inventory, items: 11" the first time, then "Equipment", "Belt", "Stash, Gems".
+  With the stash open its tab leads the first words: "Stash, Personal. Inventory, items: 11".
   A cell under a held item is "Free, row 2, column 3" or "Over Cap, row 2, column 3". U with an empty hand is "Room for
   3 by 4. Free: 12", or "Full"; with an item and no place, "No room". After Alt+S, "Sorted" and then the same words. An
   item put on by key is "Equipped: Short Sword". A belt cell on the keyboard is "Key 4". All of these unratified.

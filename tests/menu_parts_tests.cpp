@@ -213,6 +213,13 @@ int main() {
 		const auto crowded = Open(Bagged(Full(), true, Held1x1));
 		Check(crowded.menu.Next(crowded.at, false).kind == MenuLayer::Usable::Kind::NoRoom, "or says there is none");
 
+		Check(Open(Stashed(Some)).heading == "Stash, Personal. Inventory, items: 4", "with the stash open its tab is said first");
+		Check(Open(Stashed(Some, {}, Held1x1)).heading == "Stash, Personal. Inventory, items: 4", "with an item in hand too");
+		// An empty slot's words are the readers': the slot's name, then "Empty".
+		auto worn = Open(Bagged(Some));
+		(void)worn.Press(Key::NextList);
+		Check(worn.menu.Line(worn.at).empty(), "a slot is left to the readers to name");
+
 		auto gems = Open(Stashed({}, {0, 3, 1}));
 		(void)gems.Press(Key::PreviousList);
 		Check(gems.heading == "Stash, Gems" && NamesOf(gems, 0) == Names{"r02", "r03", "gold_withdraw"}, "a gem tab lists what there is some of");
