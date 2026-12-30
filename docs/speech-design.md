@@ -20,7 +20,8 @@ A changed value alone in the settings list (10.7).
 **Written here and not built yet,** the speech fixes of 2026-12-30: an older order giving way to a newer key (2.9's bullets on outcomes,
 names and what counts as said, but not those on deaths); gold with its amount, and scrolls, keys and tomes (10.1, 10.2); the failure lines of
 section 7 and "Life unknown"; the settling in of townsfolk and the player's own voiced lines (7, 8); and the wording of decisions 55 and 56,
-with the loot filter's count (10.1).
+with the loot filter's count (10.1); "Picked up" alone, "Socketed" and "Ethereal" for "silver", an area's name without "Entering", and no
+"Start" or "End" for enemies (decisions 57 to 60).
 
 - Designed against game version 3.4.95041 and this fork, from upstream 1.0.43. Draft, 2026-12-25.
 - "Decided" means the owner settled it in the target design. "Unratified" means it was chosen here; section 9
@@ -315,7 +316,7 @@ All 2026-12-25 unless dated, chosen while writing this contract. The owner has s
 6. The next target is named with its direction, not "Dead, Fallen. Fallen Shaman, left."
 7. Only life may cut in unasked, 4 times a minute at most, and nothing holds it back. Effects used to do both.
 8. Unasked speech in a fight is spaced and goes stale, rather than all being said late.
-9. Lists wrap with "Start" and "End". Stopping at the end costs a key press; a click competes with cues.
+9. Lists wrap with "Start" and "End" (enemies no longer: 60). Stopping at the end costs a key press; a click competes with cues.
 10. Rank and quality lead the readout, so "unique" is heard before "Ring", rather than after it.
 11. Re-orient counts enemies and gives their main direction, rather than a separate crowd command.
 12. Ordinary enemies' life is a band and bosses' a percentage, rather than a percentage for both.
@@ -371,7 +372,8 @@ Chosen 2026-12-29. Unratified.
 41. K gives the player's own corpse, or the way to where they died, before nearer objects. Only by distance it was the last of a long list.
 42. What is switched off at the start is named by feature, and small losses as "some details", rather than by the name of each check: the log has those.
 
-Chosen 2026-12-30, for the speech faults. 47 is the owner's; the rest is unratified.
+Chosen 2026-12-30, for the speech faults. 47 is the owner's. 48 and 49 the owner saw and raised no objection to: agreed on 2026-12-30, not yet
+heard in play. The rest to 56 is unratified.
 
 47. After a kill, F takes the nearest enemy on screen and says its name and direction (the owner, 2026-12-30).
 48. "After a kill" lasts 10 seconds, or until something is chosen or the level changes. With no enemy on screen F does what it does with nothing
@@ -388,6 +390,14 @@ Chosen 2026-12-30, for the speech faults. 47 is the owner's; the rest is unratif
 55. The way to where you died names only the next way out or waypoint, not the area you died in as well.
 56. Arriving at unexplored ground is "Arrived" alone: by then it is explored.
 
+Agreed by the owner 2026-12-30, not yet heard in play.
+
+57. When an item's name has just been heard, its pickup says only "Picked up".
+58. A grey item says "Socketed" or "Ethereal", never "silver", which tells nobody anything.
+59. A new area is its name alone, "Blood Moor", not "Entering The Blood Moor".
+60. Cycling through enemies says no "Start" on coming round to the nearest; the owner knows a lone enemy then sounds like a full circle. Dropping
+    "End" for enemies going the other way is our choice, not the owner's. The other kinds keep both words for now (9).
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -399,6 +409,7 @@ loudness hints at distance, while one ear has no hint of direction.
 - **Enemy:** "Fallen, up right, 4." "Unique, Bishibosh, up, 12. Magic Resistant, Fire Enchanted." Details:
   enchantments, immunities, minion. Undead or demon, and life, only on read target.
 - **Loot:** "Rare, Ring, left, 3." "Ist Rune, down, 6." "Crystal Sword, right, 5. Sockets: 4." Gold with its amount: "42 gold, right, 2."
+  A grey item says "Socketed" or "Ethereal", not "silver" (58).
 - **Object:** "Chest, left, 7." `corpseOwn` comes first in the list, then where you died, from another area with the next way out, "where you died,
   Blood Moor, right, 86", or the waypoint and where to go by it, "where you died, Waypoint, Dark Wood, right, 86". Used chests and shrines aren't listed. An open
   Chaos Sanctuary seal is, because the fight depends on which are left: "Opened, Seal 3, up right, 12."
@@ -418,7 +429,7 @@ Pressing again:
 - A key held down answers once. Its repeats would each cut the last name off.
 - The next nearest not yet heard in this pass (unexplored ground: the next in its order), so moving enemies can't trade places forever.
 - Past the last: "Start. Fallen, up right, 4." Back past the first: "End", then the farthest. A list of one says
-  "Start" every time, which is how you know it is alone.
+  "Start" every time, which is how you know it is alone. Enemies say neither word (60): the next one is just named.
 - After 10 seconds, or a jump to another kind, the next press begins at the nearest, without "Start".
 - None: "No enemies", "No loot", "No objects", "No exits", "No players", "No townsfolk", "No unexplored ground".
   The old target stays. With a loot filter hiding some: "No loot. Filtered: 3."
@@ -432,7 +443,7 @@ Outcomes cut in while their order is the newest (2.9). No key waits for a death:
 - **Accepted:** "Akara." Silent if named in the last 2 seconds, that is when a key chose it so lately. Said all the same when the order takes the place of a
   skill key that had yet to cast, so that the player doesn't wait for the cast.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area. At unexplored ground: "Arrived."
-- **Done:** "Used, Chest." "Picked up, Ist Rune." "450 gold", at once when F was pressed at it, else summed over 2 seconds. "Dropped, Buckler." "Sold, Buckler, 12 gold."
+- **Done:** "Used, Chest." "Picked up, Ist Rune.", or "Picked up." alone when the item's name has just been heard (57). "450 gold", at once when F was pressed at it, else summed over 2 seconds. "Dropped, Buckler." "Sold, Buckler, 12 gold."
 - **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over
   ground the player knows. It follows, worded as K does, when it can be told: "Blocked, Den of Evil. Door, up, 4."
   While another way is still tried: "Blocked, going round."
@@ -526,7 +537,7 @@ The tap that marks the nearest townsperson or player is off, with its setting ke
 
 The jumps replace these, so each is off with its setting kept: nearby item speech (`itemSpeechEnabled`), the NPC
 announcer (`npcEnabled`), room passages (`roomsEnabled`), place names inside an area (`placesEnabled`). An area's
-own name is always spoken. Unratified, and not so for the NPC announcer: the settings file we ship turns it on
+own name is always spoken, alone: "Blood Moor" (59). Unratified, and not so for the NPC announcer: the settings file we ship turns it on
 ([open question](live-bugs.md#questions-for-the-owner)).
 
 ## 11. Before and after
