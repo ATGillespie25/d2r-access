@@ -437,8 +437,16 @@ struct Table {
 	const char* screenHintsOff;
 	const char* hintNewCharacter;     // %s = the button that creates a character
 	const char* hintRandomName;       // %s = the button that picks a random name
-	const char* textBoxTyping;        // a box of text focused: its keys type, Enter or Escape leave it
-	const char* textBoxLeft;          // Enter or Escape pressed in it: the keys are the menu's again
+	const char* textBoxTyping; // letters go into the box from now on, as the game confirmed
+	const char* textBoxTypingHint; // the same, the first time in a session
+	const char* textBoxRefused; // Enter on a box that did not take the game's focus
+	const char* textBoxStopped; // a box being typed in lost that focus and did not get it back
+	const char* textBoxNotTaken; // a letter changed nothing: the box is full, or does not hold that letter
+	const char* textBoxNotPasted; // nor did Ctrl+V
+	const char* textBoxEnterFirst; // Ctrl+V on a box not typed in
+	const char* characters; // %d = how long a password is, all that is said of one
+	const char* oneCharacter; // %d = 1
+	const char* textBoxLeft; // Escape pressed in it: the keys are the menu's again
 	const char* enterNoButton; // Enter in a dialog while the cursor is on none of its buttons: it did nothing
 	const char* developmentBuild;     // said after "loaded" by a local build, where a release says its tag
 	const char* shop;                 // a vendor's window when its vendor cannot be named
@@ -731,7 +739,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 	each(t.jumpNone); visit(t.jumpStart); visit(t.jumpEnd);
 	each(t.itemSize); each(t.controllerButtons); each(t.equipmentSlots);
 	each(t.arrowWords); each(t.compassPoints); each(t.clockHours); each(t.directionStyles); each(t.itemQualities); each(t.cairnSymbols); each(t.tombSymbols);
-	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.deathRoute, t.deathRouteWaypoint, t.deathRouteInto, t.deathRouteWaypointInto, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.itemSold, t.itemSoldFor, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxLeft, t.enterNoButton,
+	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.deathRoute, t.deathRouteWaypoint, t.deathRouteInto, t.deathRouteWaypointInto, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.itemSold, t.itemSoldFor, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxTypingHint, t.textBoxRefused, t.textBoxStopped, t.textBoxNotTaken, t.textBoxNotPasted, t.textBoxEnterFirst, t.characters, t.oneCharacter, t.textBoxLeft, t.enterNoButton,
 		t.developmentBuild, t.shop, t.goldPickedUp, t.dropsMore, t.goldSpeechOn, t.goldSpeechOff, t.itemMovedToStash, t.stashGems, t.stashRunes, t.stashMaterials, t.stashSlotEmpty, t.mercenarySkills,
 		t.enemyPanStrength, t.enemyPitchStrength, t.itemPanStrength,
 		t.backToModOn, t.backToModOff, t.shrineSoundsOn, t.shrineSoundsOff,

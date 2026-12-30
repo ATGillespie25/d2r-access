@@ -23,10 +23,13 @@ bool Foreground();
 // Watches the messages of the game's window, once it is in front. The Keep functions
 // say what the watch keeps from it; UI thread.
 void Hook(const D2RL::PluginContext* context);
-// Character creation's name box takes what is typed wherever the cursor is
-// (READ), so A typed an "a" as it clicked a class. What the game would type is
-// kept from it unless the cursor is on the box (the user, 2026-09-28).
+// What is typed changes no box until the player types in it: letters, Space, Backspace, Delete and the clipboard's
+// keys. A box can have the game's focus wherever the cursor is, and character creation's takes them without it (READ).
 void KeepLetters(bool keep);
+// While the key that began the typing is still down, what it repeats is no text.
+void KeepRepeats(bool keep);
+// Up, Down and Tab leave the box the cursor types in, and the menu behind it hears none of them.
+void KeepBoxMoves(bool keep);
 // Character select moves its own selection with up and down too, so the cursor
 // walking the buttons beside the list changed the character (a tester, 2026-10-17).
 // `sideways`: left and right as well, while the mod's settings list has them all.
@@ -48,7 +51,8 @@ bool TakeShutList();
 // Enter is kept while the cursor or the mod's settings list answers with it: the game would say a dialog's "yes" or begin
 // a game (dialog_answer.h).
 void KeepAnswer(bool keep);
-// Space, Backspace, PageUp and PageDown are the settings list's before a game starts, when the loader doesn't keep them.
+// Space, Backspace, PageUp and PageDown are the settings list's before a game starts, when the loader doesn't keep them,
+// and reach nothing behind the multiplayer window.
 void KeepListKeys(bool keep);
 // Enter pressed over it since this was last asked.
 bool TakeAnswer();
@@ -57,8 +61,11 @@ bool TakeLeftEnter();
 // A box of text is typed in, which has the keys that type. Typing: any thread.
 void SetTyping(bool typing);
 bool Typing();
-// Enter or Escape pressed in the box since this was last asked.
-bool TakeLeaveBox();
+// Enter or Escape pressed in the box since this was last asked, 0 for neither.
+unsigned TakeLeaveBox();
+// Letters the game was given while a box was typed in, and presses of Ctrl+V whoever got them, since last asked.
+uint32_t TakeTyped();
+uint32_t TakePasted();
 
 // Whether a key of the menu that types nothing went down since this was last asked: an arrow, or
 // also PageUp, PageDown, Home, End and Tab. For when the menus' own watch does not run.

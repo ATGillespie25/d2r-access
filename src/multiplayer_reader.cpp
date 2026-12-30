@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "multiplayer_status.h"
+#include "multiplayer_window.h"
 #include "native_memory.h"
 #include "native_ui.h"
 #include "native_widgets.h"
@@ -18,7 +19,6 @@
 
 namespace D2RAccess::MultiplayerReader {
 namespace {
-constexpr std::string_view PanelName = "D2RLoaderMultiplayerPanel";
 constexpr uint64_t PollMs = 160;
 constexpr size_t MaxDetailNodes = 64;
 constexpr size_t MaxDetailTexts = 12;
@@ -77,7 +77,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (now - g_lastPoll < PollMs) return;
 	g_lastPoll = now;
 	const NativeMemory::ReadScope readScope;
-	const uintptr_t panel = NativeWidgets::FindPanel(PanelName);
+	const uintptr_t panel = NativeWidgets::FindPanel(MultiplayerWindow::Panel);
 	if (!NativeUi::Visible(panel)) {
 		if (g_wasOpen) g_reader.Reset();
 		g_wasOpen = false;

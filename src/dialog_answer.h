@@ -32,6 +32,8 @@ struct Standing {
 	bool dialog = false; // a dialog has the menu
 	bool choice = false; // on a townsperson's choice, which can be the "yes" of a purchase
 	bool box = false;    // a text is being typed in
+	bool onBox = false;  // on a box of text no one types in yet, which Enter begins
+	bool sealed = false; // in a window over a menu that must hear nothing of it
 	bool moved = false;  // a key of the player's brought it there, or turned the tab; not left where the menu was entered
 	bool button = false; // on something a click answers with, and not on a text
 	bool frontEnd = false; // no game is under way: no chat for Enter to open, and no point it could spend
@@ -40,7 +42,7 @@ struct Standing {
 constexpr bool Ours(const Standing& at) {
 	if (at.list) return true;
 	if (at.box) return false;
-	return at.dialog || at.choice || ((at.moved || at.frontEnd) && at.button && !at.items);
+	return at.dialog || at.choice || at.onBox || at.sealed || ((at.moved || at.frontEnd) && at.button && !at.items);
 }
 
 // `left`: a new press that is the game's.
@@ -65,12 +67,14 @@ private:
 struct Cursor {
 	bool stayed = false;  // it was on this very thing of this very menu before the menu was looked at again
 	bool button = false;  // and that is something a click answers with
+	bool box = false;     // or a box of text
 	bool enabled = true;  // which the game has not switched off
 	bool busy = false;    // a click is under way: the answer is being given
 };
-enum class Answer : uint8_t { Press, Wait, NoButton, Unavailable };
+enum class Answer : uint8_t { Press, Wait, NoButton, Unavailable, Type };
 constexpr Answer Decide(const Cursor& cursor) {
 	if (cursor.busy) return Answer::Wait;
+	if (cursor.stayed && cursor.box) return cursor.enabled ? Answer::Type : Answer::Unavailable;
 	if (!cursor.stayed || !cursor.button) return Answer::NoButton;
 	return cursor.enabled ? Answer::Press : Answer::Unavailable;
 }
