@@ -190,8 +190,7 @@ Aim Attack::Press(Holder& holder, Reading reading, const std::vector<CombatTarge
 	if (const auto* target = holder.Get(); IsEnemy(target)) {
 		if (target->loss != Loss::None) {
 			aim.loss = target->loss;
-			aim.lost = target->entity.name;
-			aim.lostId = target->entity.id;
+			aim.lost = target->entity;
 			holder.Clear();
 			aim.stop = !nearestAfterKill;
 			if (aim.stop) return aim;
@@ -201,8 +200,7 @@ Aim Attack::Press(Holder& holder, Reading reading, const std::vector<CombatTarge
 			if (aim.at) return aim;
 			// What the player pointed at is never swapped for another; what a key took by itself may be.
 			if (ranked.empty() || Deliberate(target->source)) {
-				aim.away = target->entity.name;
-				aim.awayId = target->entity.id;
+				aim.away = target->entity;
 				return aim;
 			}
 		}
@@ -222,14 +220,13 @@ Aim Attack::Hold(Holder& holder, const Reading& reading, const std::vector<Comba
 		aim.at = Find(ranked, foe_->entity);
 		if (!aim.at) {
 			aim.wait = foe_->misses > 0;
-			if (!aim.wait) { aim.away = foe_->entity.name; aim.awayId = foe_->entity.id; }
+			if (!aim.wait) aim.away = foe_->entity;
 		}
 		return aim;
 	}
 	if (foe_) {
 		aim.loss = foe_->loss;
-		aim.lost = foe_->entity.name;
-		aim.lostId = foe_->entity.id;
+		aim.lost = foe_->entity;
 		if (holder.Holds(foe_->entity)) holder.Clear();
 		foe_.reset();
 		aim.stop = !nearestAfterKill;

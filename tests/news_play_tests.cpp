@@ -1,0 +1,267 @@
+// Stretches of the owner's play of 2026-12-30 told again by the rules of news_board.h: the same keys and events at the
+// times the log gives, and exactly these lines sent, in this order. The deaths go through KillNotice and the names
+// through TargetService, as in the game; the enemies about, the clock and the screen reader are stand-ins.
+#include "async_log.h"
+#include "combat_target.h"
+#include "game_session.h"
+#include "kill_notice.h"
+#include "movement_service.h"
+#include "native_actions.h"
+#include "native_entities.h"
+#include "native_ground_items.h"
+#include "news.h"
+#include "play_scene.h"
+#include "play_screen.h"
+#include "screen_reader.h"
+#include "speech_strings.h"
+#include "target_service.h"
+#include "test_support.h"
+#include "tutorial.h"
+
+#include <windows.h>
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+using namespace D2RAccess;
+using EntityModel::Entity;
+using Lines = std::vector<std::string>;
+
+namespace {
+constexpr uint64_t LineMs = 450; // SEEN in the same log: 400 to 700 from sending a line to silence
+uint64_t now = 0, origin = 1'000'000, spokenAt = 0;
+Lines sent;
+std::vector<Entity> foes;
+GameSession::Handler session = nullptr;
+}
+
+extern "C" {
+ULONGLONG WINAPI FixtureTicks() { return now; }
+extern decltype(&FixtureTicks) const __imp_GetTickCount64 = &FixtureTicks;
+}
+namespace D2RAccess::ScreenReader {
+void Speak(std::string_view text, bool) { sent.emplace_back(text); spokenAt = now; }
+bool Quiet() { return now - spokenAt >= LineMs; }
+bool JustSaid(std::string_view name) { return !sent.empty() && now - spokenAt <= JustSaidMs && sent.back().starts_with(name); }
+void Withhold(std::string_view, std::string_view, std::string_view) {}
+}
+namespace D2RAccess::GameSession {
+Play::Lifecycle Now() { return {true, 42, 1, 0, 2, 0, 0}; }
+bool Subscribe(const char*, Kinds, Handler handler) { session = handler; return true; }
+void Unsubscribe(Handler) {}
+}
+namespace D2RAccess::PlayScreen { bool InPlay() { return true; } }
+namespace D2RAccess::Tutorial { bool Busy() { return false; } }
+namespace D2RAccess::MovementService { Mode CurrentMode() { return Mode::Idle; } }
+namespace D2RAccess::NativeEntities {
+bool Read(uint32_t, uint64_t, std::vector<Entity>&, const Reach&) { return false; }
+std::vector<uint32_t> LastDeadMonsters() { return {}; }
+}
+namespace D2RAccess::NativeGroundItems {
+bool Read(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
+bool ReadLevel(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
+}
+namespace D2RAccess::GroundItems::LootFilter { bool Loops(const Item&) { return true; } }
+namespace D2RAccess::Play {
+bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand>&) { scene.entities = foes; return scene.read = true; }
+std::vector<CombatTarget::Candidate> Monsters(const Scene& scene) {
+	std::vector<CombatTarget::Candidate> found;
+	for (const auto& foe : scene.entities) found.push_back({.entity = foe});
+	return found;
+}
+std::string NameOf(const Entity& entity) { return entity.name; }
+}
+
+namespace {
+// The seconds and hundredths of the log's clock, which run on past the minute.
+void To(double seconds) {
+	for (const auto until = origin + static_cast<uint64_t>(seconds * 1000 + 0.5); now < until;) {
+		now = std::min<uint64_t>(now + 25, until);
+		News::Tick();
+	}
+}
+void Begin(double seconds) {
+	News::Unregister();
+	(void)News::Register(nullptr);
+	TargetService::Reset();
+	KillNotice::Clear();
+	sent.clear();
+	foes.clear();
+	origin += 1'000'000;
+	now = origin + static_cast<uint64_t>(seconds * 1000);
+	spokenAt = now - 10'000;
+}
+Entity& Foe(uint32_t id, const char* name) {
+	Entity foe{.id = id, .kind = EntityModel::Kind::Enemy, .name = name};
+	foe.unit = static_cast<uint8_t>(NativeActions::Unit::Monster);
+	return foes.emplace_back(foe);
+}
+// Tab, or F: the enemy's name and way cut in on whatever is said.
+void Key(double at, uint32_t id, const char* way) {
+	To(at);
+	const auto foe = *std::ranges::find(foes, id, &Entity::id);
+	ScreenReader::Speak(foe.name + ", " + way, true);
+	TargetService::Choose(foe, CurrentTarget::Source::Step);
+	TargetService::Named(foe);
+}
+// The answer to another key.
+void Answer(double at, const char* text) { To(at); ScreenReader::Speak(text, true); }
+void Fights(double at) { To(at); News::Fought(); }
+void Dies(double at, uint32_t id) {
+	Fights(at);
+	const auto foe = std::ranges::find(foes, id, &Entity::id);
+	const Entity dead = *foe;
+	foes.erase(foe);
+	KillNotice::Died(dead, false);
+	News::Tick();
+}
+// A thing on the ground or to be opened, taken with F or J: named, and what came of it.
+Entity Thing(uint32_t id, const char* name) { return {.id = id, .kind = EntityModel::Kind::Item, .name = name}; }
+void Name(double at, const Entity& thing) { To(at); TargetService::SayStart(thing); }
+void Outcome(double at, const Entity& thing, const char* Strings::Table::* format, News::Kind kind = News::Kind::Outcome) {
+	To(at);
+	TargetService::NoteOutcome(thing, Strings::Current().*format, kind);
+}
+void Expect(double until, const Lines& lines, const char* what) {
+	To(until);
+	if (sent != lines) for (const auto& line : sent) std::cerr << "  " << line << '\n';
+	Check(sent == lines, what);
+}
+
+// 12:28:51 to 12:29:01
+void ALevelInAFight() {
+	Begin(50);
+	Foe(1, "Quill Rat"); Foe(2, "Quill Rat"); Foe(3, "Zombie"); Foe(4, "Zombie"); Foe(5, "Zombie"); Foe(6, "Quill Rat");
+	Key(50.3, 1, "left, 2");
+	Dies(51.55, 1);
+	Key(51.59, 2, "left, 3");
+	Key(52.52, 3, "left, 9");
+	std::erase_if(foes, [](const Entity& foe) { return foe.id == 2; }); // it is not heard of again
+	Dies(54.10, 3);
+	Key(54.22, 4, "left, 1");
+	Key(55.27, 5, "left, 1");
+	std::erase_if(foes, [](const Entity& foe) { return foe.id == 4; });
+	Dies(55.92, 5);
+	To(56.20);
+	News::Note(News::Kind::Level, "Level 3. Stat points: 10, skill points: 1");
+	Key(56.29, 6, "right, 4");
+	Dies(57.42, 6);
+	const auto chest = Thing(7, "Chest");
+	Name(58.07, chest);
+	Answer(59.28, "No loot");
+	Outcome(59.74, chest, &Strings::Table::outcomeUsed);
+	Expect(61.5, {"Quill Rat, left, 2", "Dead", "Quill Rat, left, 3", "Zombie, left, 9", "Dead", "Zombie, left, 1", "Zombie, left, 1", "Dead",
+		"Quill Rat, right, 4", "No enemies", "Chest", "No loot", "Used, Chest", "Level 3. Stat points: 10, skill points: 1"},
+		"a level gained in a fight is heard once, after it, and the last death says that nobody is left");
+}
+
+// 12:30:25 to 12:30:41
+void ACrowd() {
+	Begin(24);
+	for (uint32_t id = 1; id <= 4; ++id) Foe(id, "Fallen");
+	Foe(5, "Zombie");
+	Key(24.4, 1, "down right, 2");
+	Dies(25.59, 1);
+	Key(25.69, 2, "down right");
+	Name(25.88, foes[0]); // F again: just named
+	Key(26.06, 2, "down right, 3");
+	Dies(26.62, 2);
+	Key(26.99, 3, "down right, 4");
+	Dies(28.36, 3);
+	Key(28.76, 4, "down right, 12");
+	Dies(31.22, 4);
+	Key(31.72, 5, "down right, 10");
+	Dies(40.77, 5);
+	Expect(45, {"Fallen, down right, 2", "Dead", "Fallen, down right", "Fallen, down right, 3", "Dead", "Fallen, down right, 4", "Dead",
+		"Fallen, down right, 12", "Killed Fallen", "Zombie, down right, 10", "No enemies"},
+		"a death is one word right after the name, and carries it once that is two seconds old");
+}
+
+// 12:31:43 to 12:31:55, with F as it has worked since, which takes the enemies before the loot
+void AFightAndLoot() {
+	Begin(40);
+	Foe(1, "Fallen"); Foe(2, "Fallen"); Foe(3, "Fallen"); Foe(4, "Zombie"); Foe(5, "Fallen"); Foe(6, "Zombie"); Foe(7, "Zombie"); Foe(8, "Fallen");
+	Dies(43.39, 1);
+	Key(43.46, 2, "left, 3");
+	Key(44.44, 3, "up, 2");
+	Dies(45.06, 3);
+	Key(45.24, 4, "up");
+	Key(46.79, 5, "down left, 2");
+	Dies(47.43, 5);
+	Key(47.63, 6, "up left");
+	Key(47.84, 6, "up left, 4");
+	Key(49.18, 7, "left, 2");
+	Dies(49.99, 7);
+	Key(50.19, 4, "left");
+	Dies(50.94, 4);
+	std::erase_if(foes, [](const Entity& foe) { return foe.id == 2 || foe.id == 6; });
+	Key(50.96, 8, "up left");
+	To(51.4);
+	News::Note(News::Kind::Gold, "3 gold");
+	Dies(52.81, 8);
+	const auto armour = Thing(9, "Quilted Armor, socketed");
+	Name(53.29, armour);
+	Outcome(53.8, armour, &Strings::Table::outcomePickedUp, News::Kind::PickedUp);
+	Expect(57, {"Killed Fallen", "Fallen, left, 3", "Fallen, up, 2", "Dead", "Zombie, up", "Fallen, down left, 2", "Dead", "Zombie, up left", "Zombie, up left, 4",
+		"Zombie, left, 2", "Dead", "Zombie, left", "Dead", "Fallen, up left", "No enemies", "Quilted Armor, socketed", "Picked up", "3 gold"},
+		"nothing of ours cuts off an answer, and gold waits for the fight to be over");
+
+	// The potion chosen with J, and Tab pressed on the way to it.
+	Begin(40);
+	Foe(1, "Zombie");
+	const auto potion = Thing(2, "Light Mana Potion");
+	Name(47.5, potion);
+	Key(47.84, 1, "up left, 4");
+	Outcome(47.9, potion, &Strings::Table::outcomePickedUp, News::Kind::PickedUp);
+	Expect(50, {"Light Mana Potion", "Zombie, up left, 4", "Picked up, Light Mana Potion"}, "with another name heard since, the outcome carries its own");
+}
+
+// 12:26:57 and 12:27:54
+void Arriving() {
+	const auto enter = [] {
+		GameSession::Event event{.kind = GameSession::Kind::Level};
+		event.before.level = 1;
+		event.now.level = 2;
+		session(nullptr, event);
+	};
+	const Lines expected{"Entering The Rogue Encampment", "Warriv, down left, 7"};
+	Begin(57);
+	enter();
+	News::Note(News::Kind::Townsfolk, "Warriv, down left, 7");
+	To(57.3);
+	News::Note(News::Kind::Area, "Entering The Rogue Encampment");
+	Expect(61, expected, "nobody is down left in a place that is not named yet");
+	Begin(57);
+	News::Note(News::Kind::Area, "Entering The Rogue Encampment");
+	To(57.1);
+	enter();
+	News::Note(News::Kind::Townsfolk, "Warriv, down left, 7");
+	Expect(61, expected, "whichever of the name and the change of area comes first");
+}
+
+// What the stretches have none of.
+void WhoDied() {
+	Begin(0);
+	for (uint32_t id = 1; id <= 5; ++id) Foe(id, "Fallen");
+	foes[3].name = "Rakanishu";
+	foes[3].enemy.important = true;
+	Key(1, 5, "left, 3");
+	for (const uint32_t id : {1u, 2u, 3u, 4u}) Dies(1.1, id);
+	Expect(3, {"Fallen, left, 3", "Killed 3", "Killed Rakanishu"}, "deaths of others than the one just named, a unique's with its name");
+	Dies(8, 5);
+	Expect(12, {"Fallen, left, 3", "Killed 3", "Killed Rakanishu", "No enemies"}, "the last one's is told by that");
+
+	Begin(0);
+	Foe(1, "Fallen"); Foe(2, "Fallen");
+	Dies(1, 1);
+	Dies(1.2, 2);
+	Expect(4, {"Killed Fallen", "No enemies"}, "said while one was left, and none a moment later");
+}
+}
+
+int main() {
+	ALevelInAFight(); ACrowd(); AFightAndLoot(); Arriving(); WhoDied();
+	Passed();
+	return 0;
+}

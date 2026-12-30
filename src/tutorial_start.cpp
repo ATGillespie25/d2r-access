@@ -1,4 +1,5 @@
 #include "tutorial_start.h"
+#include "news.h"
 #include "tutorial_words.h"
 
 #include "async_log.h"
@@ -6,7 +7,7 @@
 #include "native_status.h"
 #include "play_screen.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
+#include "speech_pace.h"
 #include "tutorial_records.h"
 
 #include <windows.h>
@@ -17,7 +18,7 @@
 namespace D2RAccess::TutorialService {
 namespace {
 using Play::Lifecycle;
-using SpeechPriority::MsPerCharacter;
+using SpeechPace::MsPerCharacter;
 using Tutorial::Step;
 using TutorialOffer::Reply;
 // The question silences the reader, so it waits for the arrival to be said to its end ("Entering The Rogue
@@ -32,7 +33,7 @@ enum class Stage { None, Waiting, Open, Closing };
 Stage g_ask = Stage::None;
 uint64_t g_askDue = 0;
 std::string g_closing; // the words that close it, said AnsweredMs after the answer
-SpeechPriority::Pause g_pause; // the question waits for a pause in speech
+SpeechPace::Pause g_pause; // the question waits for a pause in speech
 }
 
 const Character& Who() { return g_character; }
@@ -97,7 +98,7 @@ Reply Question(const D2RL::PluginContext* context, uint64_t now) {
 			return Reply::None;
 		}
 		if (now < g_askDue) return Reply::None;
-		SpeechPriority::Say(SpeechPriority::Kind::Tutorial, g_closing);
+		News::Note(News::Kind::Tutorial, g_closing);
 		g_askDue = now + g_closing.size() * MsPerCharacter;
 		g_closing.clear();
 		return Reply::None;

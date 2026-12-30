@@ -39,6 +39,7 @@
 #include "native_value_controls.h"
 #include "native_weapon_set.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "pad_watch.h"
 #include "panel_state.h"
 #include "play_reach.h"
@@ -154,7 +155,7 @@ void SwapAnswer(const D2RL::PluginContext* context, uint64_t now) {
 	if (now - g_swapAsked < SwapAnswerMs) return;
 	g_swapAsked = 0;
 	AsyncLog::InfoF(context, "[swap] the set in use did not change in %llu ms: refused", static_cast<unsigned long long>(SwapAnswerMs));
-	ScreenReader::Outcome(Strings::Current().unavailable, 0);
+	News::Note(News::Kind::Outcome, Strings::Current().unavailable);
 }
 
 // ---- the orders ----

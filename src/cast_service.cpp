@@ -10,6 +10,7 @@
 #include "movement_service.h"
 #include "native_entities.h"
 #include "native_skill_bar.h"
+#include "news.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -168,7 +169,7 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 	using SkillAim::Go;
 	if (aim.go == Go::Fight) return false;
 	if (aim.go == Go::NoFoes) {
-		ScreenReader::Speak(Strings::Current().targetNone, true);
+		KillNotice::SayNone();
 		return false;
 	}
 	if (aim.go == Go::NoTarget) {
@@ -179,6 +180,7 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 		return false;
 	}
 	if (!MovementService::Ready()) return false;
+	News::Fought();
 	// A repeat ends no outcome: that of the first may still be owed.
 	// Nor does a hop that of one before it, which StartHop judges together with it.
 	const bool hops = aim.go == Go::Way || aim.go == Go::Target;

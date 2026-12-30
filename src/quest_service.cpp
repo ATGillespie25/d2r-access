@@ -9,13 +9,13 @@
 #include "native_eclipse.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "panel_state.h"
 #include "quest_progress.h"
 #include "quest_seals.h"
 #include "play_screen.h"
 #include "ui_text.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 
 #include <windows.h>
@@ -23,6 +23,7 @@
 #include <atomic>
 #include <array>
 #include <cstring>
+#include <functional>
 #include <intrin.h>
 #include <mutex>
 #include <optional>
@@ -71,10 +72,7 @@ std::atomic<int> g_countedLevel{0}, g_countedLeft{0};
 // The Tainted Sun's eclipse falls soon after the player reaches the quest's levels; a sighted
 // player sees the land go dark (a tester, 2026-10-20).
 EclipseWatch::Watch g_eclipse;
-// The eclipse waits for the area's name and the quest's own news to be said: they cut it off
-// (a tester, 2026-10-21). Then nothing may cut it off: in a fight the enemies' names did (2026-10-28).
-bool g_eclipsePending = false;
-SpeechPriority::Pause g_eclipsePause;
+constexpr uint32_t EclipseAbout = 1; // among the quests, which are known by a hash
 uint64_t g_nextWatch = 0;
 Strings::Language g_language = Strings::Language::enUS;
 Reading g_last;
@@ -220,17 +218,11 @@ void Note(const char* command) {
 	g_nextWatch = now + QuestProgress::SettleMs;
 }
 
-// The eclipse is said once, as the land goes dark, after a pause in speech.
-void TickEclipse(const D2RL::PluginContext* context, int level, bool canSpeak) {
+void WatchEclipse(const D2RL::PluginContext* context, int level) {
 	if (const auto sky = NativeEclipse::Read(); sky && g_eclipse.Update(GetTickCount64(), sky->act, sky->dark) && InActTwo(level)) {
 		AsyncLog::InfoF(context, "[quest] the eclipse fell at level %d", level);
-		g_eclipsePending = true;
+		News::Note(News::Kind::Quest, Strings::Current().questEclipse, EclipseAbout);
 	}
-	uint64_t waited = 0;
-	if (!g_eclipsePending || !canSpeak || !g_eclipsePause.Due(GetTickCount64(), ScreenReader::LastSpoken(), &waited)) return;
-	g_eclipsePending = false;
-	AsyncLog::InfoF(context, "[quest] eclipse said%s", waited ? " without a pause in speech" : "");
-	SpeechPriority::Say(SpeechPriority::Kind::QuestAlerts, Strings::Current().questEclipse);
 }
 
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
@@ -252,12 +244,12 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		if (const auto left = QuestSeals::TakeOpening(game.session)) {
 			const std::string text = QuestSeals::LeftText(*left, Strings::Current());
 			AsyncLog::InfoF(context, "[quest] seal opened: %s", text.c_str());
-			ScreenReader::Tell(text, {"quest seal", {0}});
+			News::Note(News::Kind::Seal, text);
 		}
 	if (!game.ready || !g_enabled) return;
 	if (g_language != Strings::Selected()) Reset(); // Never announce a locale change as progress.
 	const bool canSpeak = !uiOwnsSpeech && PlayScreen::InPlay();
-	TickEclipse(context, game.level, canSpeak);
+	WatchEclipse(context, game.level);
 	const uint64_t now = GetTickCount64();
 	if (now >= g_nextWatch) {
 		g_nextWatch = now + WatchMs;
@@ -291,11 +283,14 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const auto announcement = g_reader.Update(g_sample, now, canSpeak);
 	std::string text;
 	if (announcement.kind == QuestProgress::Kind::Updated) text = Strings::Current().questUpdated;
-	else if (announcement.kind == QuestProgress::Kind::GoalDone) text = Strings::Current().questGoalDone;
+	else if (announcement.kind == QuestProgress::Kind::GoalDone) {
+		text = Strings::Current().questGoalDone;
+		if (!announcement.quest.empty()) text += Strings::Current().listSeparator + announcement.quest;
+	}
 	else if (announcement.kind == QuestProgress::Kind::Objective) text = announcement.objective; // whose quest it is stays in the log and the journal
 	if (!text.empty()) {
 		AsyncLog::InfoF(context, "[quest] announce: %s (%s)", text.c_str(), announcement.quest.c_str());
-		SpeechPriority::Say(SpeechPriority::Kind::QuestAlerts, text);
+		News::Note(News::Kind::Quest, text, News::About(std::hash<std::string>{}(announcement.quest)));
 	}
 }
 
@@ -310,8 +305,6 @@ void Reset() {
 	g_sample = {};
 	g_seen = false;
 	g_eclipse = {};
-	g_eclipsePending = false;
-	g_eclipsePause = {};
 	g_nextWatch = 0;
 	g_language = Strings::Selected();
 	g_nativeReady.store(Ready() && g_enabled, std::memory_order_release);

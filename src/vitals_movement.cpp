@@ -2,19 +2,17 @@
 #include "vitals_service.h"
 #include "async_log.h"
 #include "native_status.h"
+#include "news.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "vitals_text.h"
 #include "wall_slide_service.h"
 
 #include <string>
-#include <utility>
-#include <vector>
 
 namespace D2RAccess::VitalsService {
 namespace Movement {
 namespace {
-using VitalsText::Append;
 bool g_movementAlerts = true;
 Vitals::GaitTracker g_gait;
 Vitals::FallMeter g_stamina{Vitals::StaminaSteps, Vitals::StaminaRearm};
@@ -46,18 +44,15 @@ void AnnounceMovement(const D2RL::PluginContext* context, bool toggled) {
 	if (!gait && stamina < 0) return;
 	const auto& strings = Strings::Current();
 	std::string text;
-	if (stamina == 0) Append(text, strings.staminaOut);
-	else if (stamina > 0) Append(text, VitalsText::Percent(strings.staminaPercent, stamina));
-	if (gait) Append(text, *gait == Vitals::Gait::Run ? strings.gaitRunning : strings.gaitWalking);
+	if (gait) text = (*gait == Vitals::Gait::Run ? strings.gaitRunning : strings.gaitWalking);
 	AsyncLog::InfoF(context, "[vitals] movement gait=%d stamina_alert=%d toggled=%d raw=%d/%d", gait ? static_cast<int>(*gait) : -1,
 		stamina, toggled, movement ? movement->stamina : -1, movement ? movement->maxStamina : -1);
-	// The toggle answers the button just pressed; the rest waits its turn.
-	if (toggled) { ScreenReader::Speak(text, true); return; }
-	enum : uint32_t { Stamina, Gait };
-	std::vector<uint32_t> about;
-	if (stamina >= 0) about.push_back(Stamina);
-	if (gait) about.push_back(Gait);
-	ScreenReader::Tell(text, {"movement", std::move(about)});
+	if (stamina >= 0) News::Note({.kind = News::Kind::Stamina, .words = [stamina]() -> std::string {
+		const auto now = NativeStatus::PlayerMovement();
+		const int percent = now ? StaminaPercent(*now) : -1;
+		return percent == 0 ? Strings::Current().staminaOut : VitalsText::Fallen(Strings::Current().staminaPercent, Vitals::StaminaSteps, stamina, percent);
+	}});
+	if (!text.empty()) ScreenReader::Speak(text, true); // the button just pressed
 }
 }
 

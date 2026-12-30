@@ -17,6 +17,7 @@
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "native_world.h"
+#include "news_stand_in.h"
 #include "panel_state.h"
 #include "play_screen.h"
 #include "screen_reader.h"
@@ -207,15 +208,15 @@ Type Classify(uintptr_t) { return {"", UiText::Kind::ListItem}; }
 }
 namespace NativeWidgets { std::string ReadName(uintptr_t) { return "NpcDialogPanel"; } }
 namespace NativeWorld { bool Read(uint32_t, uint64_t, int level, CollisionWorld::World& world, Diagnostics*) { world.level = level; world.player = {}; return true; } }
+namespace News { void Heard(Kind, const std::string& text) { ScreenReader::Speak(text, false); } }
 namespace PanelState { const std::vector<std::string>& OpenPanels() { return game.panels; } }
 namespace PlayScreen { bool InPlay() { return game.inPlay; } }
 namespace ScreenReader {
-void Tell(std::string_view text, const News& news) {
-	Note(std::string(news.interrupt ? "cut in: " : "say: ") + Label(text));
+void Speak(std::string_view text, bool interrupt) {
+	Note(std::string(interrupt ? "cut in: " : "say: ") + Label(text));
 	spokenAt = now;
 	silentAt = now + text.size() * game.msPerCharacter;
 }
-void Speak(std::string_view text, bool interrupt) { Tell(text, {.kind = "answer", .interrupt = interrupt}); }
 unsigned long long LastSpoken() { return spokenAt; }
 std::optional<bool> Speaking() { return game.msPerCharacter ? std::optional(now < silentAt) : std::nullopt; }
 void Stop() { Note("silenced"); silentAt = now; }

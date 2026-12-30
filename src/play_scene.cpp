@@ -5,6 +5,7 @@
 #include "level_memory.h"
 #include "native_entities.h"
 #include "native_world.h"
+#include "phrase.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_readout.h"
@@ -106,18 +107,14 @@ bool SayAbsent(const CurrentTarget::Tracked& target, bool asked) {
 	return true;
 }
 void SayLost(const CurrentTarget::Tracked& target, bool asked) {
-	const std::string name = NameOf(target.entity);
 	const bool lost = target.loss != CurrentTarget::Loss::None, enemy = lost && target.entity.kind == EntityModel::Kind::Enemy;
-	if (enemy && target.loss == CurrentTarget::Loss::Dead) {
-		KillNotice::Died(target.entity.id, name, asked);
-		return;
-	}
+	if (enemy && target.loss == CurrentTarget::Loss::Dead) return KillNotice::Died(target.entity, asked);
 	const bool told = enemy && KillNotice::Told(target.entity.id);
 	if (enemy) KillNotice::Said(target.entity.id);
-	const std::string text = lost ? TargetService::LossText(target.loss, name) : Format(Strings::Current().targetOutOfReach, name.c_str());
-	if (asked) ScreenReader::Speak(text, true);
-	else if (told) ScreenReader::Withhold(name, "outcome", "already named");
-	else ScreenReader::Outcome(text, target.entity.id);
+	const char* format = lost ? Strings::Current().targetGone : Strings::Current().targetOutOfReach;
+	if (asked) ScreenReader::Speak(Phrase::Formatted(format, NameOf(target.entity)), true);
+	else if (told) ScreenReader::Withhold(NameOf(target.entity), "outcome", "already named");
+	else TargetService::NoteOutcome(target.entity, format);
 }
 void SayRefused(const Entity& target) {
 	ScreenReader::Speak(Format(Strings::Current().outcomeRefused, NameOf(target).c_str()), true);

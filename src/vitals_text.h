@@ -5,6 +5,7 @@
 #include "vitals.h"
 
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -16,10 +17,9 @@ void Append(std::string& text, std::string_view part);
 std::string Percent(const char* format, int percent);
 // What the player asked for: "Life 23, 47 of 203".
 std::string Asked(const char* format, const Vitals::Orb& orb, const Strings::Table& strings);
-// What fell, life first: "Life 23. Mana 18". `mercenary` is the game's word for one; without it a death
-// is said as no life left. `level` is what is said of a level just gained.
-std::string Fallen(const Vitals::Alert& alert, const Vitals::MercenaryMeter::Alert& mercenary, const std::string& mercenaryName,
-	std::string_view level, const Strings::Table& strings);
+// A percentage that `fell` through one of `steps`, as it is `now`: nothing once it is above that step again.
+// Without steps it is said whatever it is.
+std::string Fallen(const char* format, std::span<const int> steps, int fell, int now);
 
 // Someone beside the player: a friend, the mercenary or a summon.
 struct Companion {

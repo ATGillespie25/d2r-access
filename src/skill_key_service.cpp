@@ -11,6 +11,7 @@
 #include "native_skill_hand.h"
 #include "native_skill_hotkeys.h"
 #include "native_weapon_set.h"
+#include "news.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "skill_aim.h"
@@ -39,7 +40,6 @@ using SkillPress::Word;
 
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<int> g_try{-1};
-constexpr uint64_t InsteadMs = 700; // GUESS: about as long as a skill's name takes to say
 SkillPress::Presses g_presses;
 uint64_t g_session = 0;
 bool g_secondSet = false;
@@ -76,7 +76,8 @@ public:
 		if (aim.go == SkillAim::Go::Fight) {
 			// The player who walks by a held key is not to be walked up to the enemy as well.
 			CombatService::BeginFight(state_, cast.hand, {.inPlace = aim.inPlace,
-				.atFeet = cast.inPlace && !SkillFacts::RequiresEnemy(cast.skill)}, now_);
+				.atFeet = cast.inPlace && !SkillFacts::RequiresEnemy(cast.skill),
+				.follows = ScreenReader::JustSaid(NativeSkillBar::SkillName(cast.skill))}, now_);
 			return Has() == Mover::Fight ? Went::Fights : Went::Nowhere;
 		}
 		if (!CastService::Cast(state_, cast.hand, cast.skill, aim, cast.first, now_)) return Went::Nowhere;
@@ -110,12 +111,11 @@ public:
 	void Say(Word word, int skill) override {
 		const auto& strings = Strings::Current();
 		switch (word) {
-		case Word::Refused: ScreenReader::Outcome(Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str()), 0); break;
+		case Word::Refused: News::Note(News::Kind::Outcome, Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str())); break;
 		// With a pad in use the game has no keyboard slots to read.
 		case Word::Empty: ScreenReader::Speak(NativeSkillBar::ControllerSkills() ? strings.unavailable : strings.slotEmpty, true); break;
 		case Word::NotTaken: ScreenReader::Speak(strings.actionsUnavailable, true); break;
-		// The enemy may be named next: that waits behind it.
-		case Word::Instead: ScreenReader::Urge(NativeSkillBar::SkillName(skill), now_ + InsteadMs); break;
+		case Word::Instead: // the enemy's name follows on (CombatService::Manner)
 		case Word::Aura: ScreenReader::Speak(NativeSkillBar::SkillName(skill), true); break;
 		case Word::Dead: ScreenReader::Speak(strings.unavailable, true); break;
 		}
@@ -124,8 +124,8 @@ public:
 		const auto& strings = Strings::Current();
 		// An aura lost in a fight is one the party stands without. Of any other skill what matters is what the hand does now.
 		const bool aura = SkillFacts::IsAura(skill);
-		ScreenReader::Tell(Format(aura ? strings.auraOff : hand == Hand::Left ? strings.leftSkillNow : strings.rightSkillNow,
-			NativeSkillBar::SkillName(aura ? skill : holds).c_str()), {"fight", {0}});
+		News::Note(News::Kind::Hand, Format(aura ? strings.auraOff : hand == Hand::Left ? strings.leftSkillNow : strings.rightSkillNow,
+			NativeSkillBar::SkillName(aura ? skill : holds).c_str()));
 	}
 	void Note(const std::string& line) override { AsyncLog::InfoF(g_context, "[skill-key] %s", line.c_str()); }
 

@@ -99,7 +99,7 @@ Good loot is said as it lands on screen, because friends can take it (`src/drops
 - **What isn't:** what already lay there on joining, changing area or teleporting, and what the player drops. The last
   is told by the item's id, which is INFERRED to stay the same from the hand to the ground.
 - **When:** `SettleMs` (300 ms) after the last of a pile, `MergeMs` (1 s) at most, within `OnScreen` (24 units).
-- **Gold** picked up is summed over 2 seconds, "450 gold", with `gold-speech` (on).
+- **Gold** walked over is told by its sum once it is calm, "450 gold", with `gold-speech` (on). Picked up with F it is told at once and left out of that sum.
 
 ## Container loops
 

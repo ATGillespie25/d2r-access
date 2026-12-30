@@ -9,6 +9,7 @@
 #include "native_skill_hotkeys.h"
 #include "native_skill_icons.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "panel_state.h"
 #include "play_scene.h"
 #include "screen_reader.h"
@@ -51,7 +52,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, const std::string& 
 	// Our own keys can't assign: the game's are the only way left, and only its hint names them.
 	const uintptr_t panel = NativeWidgets::FindPanel(Panel);
 	const uintptr_t hint = panel ? NativeWidgets::FindChild(panel, BindHint) : 0;
-	ScreenReader::Tell(UiText::Clean(hint ? NativeWidgets::ReadText(hint) : std::string{}), {"hint"});
+	News::Note(News::Kind::Menu, UiText::Clean(hint ? NativeWidgets::ReadText(hint) : std::string{}));
 }
 
 void Clicked(const D2RL::PluginContext* context, uintptr_t icon, uint64_t now) {

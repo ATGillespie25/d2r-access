@@ -8,24 +8,23 @@
 
 #include <string>
 
-// Which news may cut in on other speech, and the controller.
+// What is said unasked, and the controller.
 namespace D2RAccess::SettingsMenu {
-// Which news may cut in on other speech, kind by kind (a tester and the user, 2026-10-19).
-SettingsList::Group SpeechPriorityGroup() {
-	using K = SpeechPriority::Kind;
-	return {GroupName(SettingsGroup::SpeechPriority), {
-		Priority("priority-status-begins", K::StatusBegins),
-		Priority("priority-status-ends", K::StatusEnds),
-		Priority("priority-life-alerts", K::LifeAlerts),
-		Priority("priority-boss-life", K::BossLife),
-		Priority("priority-enemy-names", K::EnemyNames),
-		Priority("priority-game-messages", K::GameNotices),
-		Priority("priority-quest-updates", K::QuestAlerts),
-		Priority("priority-places", K::Places),
-		Priority("priority-ground-items", K::NearbyItems),
-		Priority("priority-tutorial", K::Tutorial),
-		Priority("priority-arrivals", K::Arrivals),
-		Priority("priority-durability", K::Durability),
+// The keys are not those of the levels before 2026-12-30, whose 0 was "waits its turn" and not off.
+SettingsList::Group NewsGroup() {
+	using News::Topic;
+	return {GroupName(SettingsGroup::News), {
+		NewsTopic("news-status-begins", Topic::StatusBegins),
+		NewsTopic("news-status-ends", Topic::StatusEnds),
+		NewsTopic("news-life-alerts", Topic::LifeAlerts),
+		NewsTopic("news-boss-life", Topic::BossLife),
+		NewsTopic("news-enemy-names", Topic::EnemyNames),
+		NewsTopic("news-game-messages", Topic::GameNotices),
+		NewsTopic("news-quest-updates", Topic::QuestAlerts),
+		NewsTopic("news-places", Topic::Places),
+		NewsTopic("news-ground-items", Topic::GroundItems),
+		NewsTopic("news-tutorial", Topic::Tutorial),
+		NewsTopic("news-durability", Topic::Durability),
 	}};
 }
 

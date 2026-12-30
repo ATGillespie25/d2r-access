@@ -10,6 +10,7 @@
 #include "inventory_place.h"
 #include "item_words.h"
 #include "native_ground_items.h"
+#include "news.h"
 #include "panel_state.h"
 #include "phrase.h"
 #include "mod_config.h"
@@ -124,7 +125,7 @@ void AnnounceSorted(const D2RL::PluginContext* context, const std::vector<Item>&
 		char text[300]{};
 		std::snprintf(text, sizeof(text), Strings::Current().itemMovedToStash, name.c_str(), StashTab(item.classId));
 		AsyncLog::InfoF(context, "[items] sorted into the stash id=%u class=%u -> \"%s\"", item.id, item.classId, text);
-		ScreenReader::Tell(text, {"item moved"});
+		News::Note(News::Kind::ItemMoved, text);
 	}
 }
 // An item sent from the backpack straight into a stash, named with the stash as gold is,
@@ -228,7 +229,7 @@ void Tick(const D2RL::PluginContext* context) {
 		AsyncLog::InfoF(context, "[items] arrived id=%u place=%d at=%d,%d unequipped=%u -> \"%s\"",
 			item.id, static_cast<int>(item.place), item.x, item.y, arrival.unequipped ? 1u : 0u, text);
 		// News about the backpack, behind whatever the focus is saying.
-		ScreenReader::Tell(text, {"item moved"});
+		News::Note(News::Kind::ItemMoved, text);
 	}
 	if (g_enabled && g_baseline && cube) CubeNotice::Announce(context, *g_baseline, *items, g_heldBefore, *held);
 	if (g_baseline) AnnounceSorted(context, *g_baseline, *items, *held);

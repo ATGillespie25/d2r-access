@@ -57,12 +57,12 @@ void TakeNearest(const Play::Lifecycle& state, const Play::Scene& scene, const s
 		TargetService::Choose(enemy, CurrentTarget::Source::Fight);
 		ScreenReader::Speak(Play::Toward(enemy, scene.world.player, Play::NameOf(enemy)), true);
 		TargetService::Named(enemy);
-		if (dead) KillNotice::Died(dead->id, Play::NameOf(*dead), false);
+		if (dead) KillNotice::Died(*dead, false);
 		CombatService::Strike(state, enemy, inPlace, true, now, true);
 		return;
 	}
-	if (dead) (void)KillNotice::Claim(dead->id, Play::NameOf(*dead), false); // "No enemies" says it
-	if (KillNotice::JustKilled()) ScreenReader::Speak(Strings::Current().targetNone, true);
+	if (dead) (void)KillNotice::Claim(*dead, false); // "No enemies" says it
+	if (KillNotice::JustKilled()) KillNotice::SayNone();
 	else UseNearest(state, scene);
 }
 }

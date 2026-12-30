@@ -9,6 +9,8 @@
 #include "native_ground_items.h"
 #include "native_memory.h"
 #include "native_pets.h"
+#include "news.h"
+#include "phrase.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "vitals_text.h"
@@ -57,14 +59,23 @@ std::vector<Vitals::PartyMeter::Member> PartyLife() {
 	return party;
 }
 
-void AnnounceParty(const D2RL::PluginContext* context) {
-	for (const auto& member : g_party.Update(PartyLife())) {
-		if (!g_partyAlerts) continue;
-		char text[300]{};
-		std::snprintf(text, sizeof(text), Strings::Current().minionLife, member.name.c_str(), member.life);
-		AsyncLog::InfoF(context, "[vitals] party life low -> \"%s\"", text);
-		ScreenReader::Tell(text, {"party life", {member.id}});
-	}
+// "Raine, life 23", while they are near enough to help and still that low.
+std::string LowLife(uint32_t friendly) {
+	std::vector<CorpseMemory::Owner> roster;
+	uint32_t id = 0;
+	if (!LocalPlayer(id) || !NativeEntities::ReadRosterCorpses(id, roster)) return {};
+	const auto self = std::ranges::find(roster, id, &CorpseMemory::Owner::id), member = std::ranges::find(roster, friendly, &CorpseMemory::Owner::id);
+	if (member == roster.end() || !member->partyMember || (self != roster.end() && member->level != self->level)) return {};
+	const auto life = static_cast<int>(member->life);
+	if (life <= 0 || life > Vitals::PartySteps[0]) return {};
+	char text[300]{};
+	std::snprintf(text, sizeof(text), Strings::Current().minionLife, member->name.c_str(), life);
+	return text;
+}
+
+void AnnounceParty() {
+	for (const auto& member : g_party.Update(PartyLife()))
+		if (g_partyAlerts) News::Note({.kind = News::Kind::Party, .words = [id = member.id] { return LowLife(id); }, .about = member.id});
 }
 
 // Where each party member stands, or the area it is in, and its life.
@@ -162,10 +173,11 @@ void StepCompanions(const D2RL::PluginContext* context) {
 	const std::string text = at < 0 ? Strings::Current().noCompanions : entries[static_cast<size_t>(at)];
 	AsyncLog::InfoF(context, "[vitals] BACK+RT %d of %zu -> \"%s\"", at + 1, entries.size(), text.c_str());
 	ScreenReader::Speak(text, true);
+	for (const auto kind : {News::Kind::Mercenary, News::Kind::Party}) News::Told(kind);
 }
 
-Vitals::MercenaryMeter::Alert WatchMercenary(const D2RL::PluginContext* context) {
-	if (!StatusSupported()) return {};
+void WatchMercenary(const D2RL::PluginContext* context) {
+	if (!StatusSupported()) return;
 	const auto mercenary = NativeStatus::MercenaryLife();
 	const std::string_view source = !mercenary ? "unavailable"
 		: mercenary->lifePercent < 0 ? "life-unreadable" : "ready";
@@ -177,15 +189,26 @@ Vitals::MercenaryMeter::Alert WatchMercenary(const D2RL::PluginContext* context)
 			source.data(), mercenary ? mercenary->id : 0,
 			mercenary ? mercenary->lifePercent : -1, mercenary ? mercenary->level : -1);
 	}
-	return g_mercenary.Update(
-	mercenary ? std::optional<uint32_t>(mercenary->id) : std::nullopt,
-	mercenary ? mercenary->lifePercent : -1, mercenary ? mercenary->level : -1);
+	const auto alert = g_mercenary.Update(mercenary ? std::optional<uint32_t>(mercenary->id) : std::nullopt,
+		mercenary ? mercenary->lifePercent : -1, mercenary ? mercenary->level : -1);
+	const auto& strings = Strings::Current();
+	if (alert.life == 0) {
+		// Without the game's word for one, the number still tells.
+		const auto name = MercenaryName();
+		News::Note(News::Kind::Mercenary, name.empty() ? VitalsText::Percent(strings.mercenaryLife, 0) : Phrase::Formatted(strings.targetDead, name));
+	} else if (alert.life > 0) {
+		News::Note({.kind = News::Kind::Mercenary, .words = [format = strings.mercenaryLife, fell = alert.life] {
+			const auto now = NativeStatus::MercenaryLife();
+			return VitalsText::Fallen(format, Vitals::MercenarySteps, fell, now ? now->lifePercent : -1);
+		}});
+	}
+	if (alert.level > 0) News::Note(News::Kind::MercenaryLevel, MercenaryLevel(alert.level));
 }
 
-void Watch(const D2RL::PluginContext* context, uint64_t now) {
+void Watch(uint64_t now) {
 	if (!StatusSupported() || now < g_nextParty) return;
 	g_nextParty = now + PartySampleMs;
-	AnnounceParty(context);
+	AnnounceParty();
 }
 
 void HudGone() {

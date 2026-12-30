@@ -3,7 +3,7 @@
 #include "localization.h"
 #include "native_trade.h"
 #include "mod_config.h"
-#include "screen_reader.h"
+#include "news.h"
 #include "trade.h"
 #include <windows.h>
 #include <atomic>
@@ -49,7 +49,7 @@ void Tick(const D2RL::PluginContext* context) {
 	for (const auto event : events) {
 		const std::string phrase = Trade::Phrase(event, *state, partner);
 		AsyncLog::InfoF(context, "[trade] %s", phrase.c_str());
-		ScreenReader::Tell(phrase, {"trade"});
+		News::Note(News::Kind::Trade, phrase);
 	}
 }
 

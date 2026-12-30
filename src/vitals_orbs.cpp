@@ -5,8 +5,8 @@
 #include "low_life_audio.h"
 #include "native_status.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 #include "vitals_text.h"
 
@@ -97,7 +97,7 @@ void HintOrbText(const D2RL::PluginContext* context, unsigned missing, bool forc
 	AsyncLog::InfoF(context, "[vitals] orb values unreadable mask=%u", missing);
 	// Asked for, it answers the key; otherwise it is news.
 	if (force) ScreenReader::Speak(phrase, false);
-	else ScreenReader::Tell(phrase, {"mod"});
+	else News::Note(News::Kind::Mod, phrase);
 }
 
 void HintUnavailable(const D2RL::PluginContext* context, int life, int mana) {
@@ -112,21 +112,23 @@ void SoundLowLife(const D2RL::PluginContext* context, int life, bool cuesHeard) 
 	if (started) AsyncLog::InfoF(context, "[vitals] low life %d%% at or under %d%%", life, threshold);
 }
 
-void Announce(const D2RL::PluginContext* context, const Vitals::Alert& alert, const Vitals::MercenaryMeter::Alert& mercenary) {
-	if (!alert.Any() && mercenary.life < 0 && mercenary.level < 0) return;
-	const std::string text = VitalsText::Fallen(alert, mercenary, mercenary.life == 0 ? Party::MercenaryName() : std::string{},
-		mercenary.level > 0 ? Party::MercenaryLevel(mercenary.level) : std::string{}, Strings::Current());
-	AsyncLog::InfoF(context, "[vitals] alert life=%d mana=%d mercenary_life=%d mercenary_level=%d danger=%d",
-		alert.life, alert.mana, mercenary.life, mercenary.level, alert.danger);
-	if (text.empty()) return;
-	std::vector<uint32_t> about;
-	if (alert.life >= 0) about.push_back(SpeechPriority::OwnLife);
-	if (alert.mana >= 0) about.push_back(SpeechPriority::OwnMana);
-	if (mercenary.life >= 0) about.push_back(SpeechPriority::MercenaryLife);
-	if (mercenary.level > 0) about.push_back(SpeechPriority::MercenaryLevel);
-	// Only the player's own life running out cuts in; the rest is news.
-	if (alert.danger) SpeechPriority::Danger(text, std::move(about));
-	else SpeechPriority::Say(SpeechPriority::Kind::LifeAlerts, text, false, std::move(about));
+void Announce(const D2RL::PluginContext* context, const Vitals::Alert& alert) {
+	if (!alert.Any()) return;
+	const auto& strings = Strings::Current();
+	AsyncLog::InfoF(context, "[vitals] alert life=%d mana=%d danger=%d", alert.life, alert.mana, alert.danger);
+	// Only the player's own life running out cuts in.
+	if (alert.danger && News::On(News::Topic::LifeAlerts)) {
+		ScreenReader::Danger(VitalsText::Percent(strings.vitalsLife, alert.life));
+		News::Told(News::Kind::Life, News::OwnLife);
+	} else if (alert.life >= 0) {
+		News::Note({.kind = News::Kind::Life, .words = [format = strings.vitalsLife, fell = alert.life] {
+			return VitalsText::Fallen(format, Vitals::LifeSteps, fell, PercentOf(Life())); }, .about = News::OwnLife, .rank = 1});
+	}
+	if (alert.mana >= 0)
+		News::Note({.kind = News::Kind::Life, .words = [format = strings.vitalsMana, fell = alert.mana] {
+			const bool low = g_manaAlerts != Vitals::ManaAlerts::All;
+			return VitalsText::Fallen(format, low ? std::span<const int>(Vitals::ManaLowSteps) : std::span<const int>{}, fell, PercentOf(Mana()));
+		}, .about = News::OwnMana});
 }
 
 void Pause() {

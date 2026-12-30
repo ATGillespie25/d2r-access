@@ -31,8 +31,7 @@ inline constexpr std::size_t GlossarySoundCount = 43;
 inline constexpr std::size_t BuffEndAlertWords = 4; // VitalsService::BuffEndAlertLevels
 inline constexpr std::size_t ManaAlertWords = 3; // Vitals::ManaAlertLevels
 inline constexpr std::size_t SettingsGroupCount = 13; // settings_rows.h's SettingsGroup
-inline constexpr std::size_t SpeechPriorityKindCount = 12; // SpeechPriority::Kind
-inline constexpr std::size_t SpeechPriorityLevelCount = 3; // SpeechPriority::Level
+inline constexpr std::size_t NewsTopicCount = 11; // News::Topic
 inline constexpr std::size_t LoopPaceGroupCount = 6; // loop_pace.h's Group
 inline constexpr std::size_t LootEquipmentCount = 5; // GroundItems::EquipmentLoops
 inline constexpr std::size_t DropSpeechCount = 4; // Drops::Level
@@ -263,6 +262,7 @@ struct Table {
 	const char* targetDead; // %s = the monster chosen, as the answer to a key
 	const char* targetMissing;   // a key that needs a target, and none is chosen
 	const char* targetKilled;    // %s = an enemy whose death nobody asked about
+	const char* killedCount;     // %d = how many deaths are told at once
 	const char* nothingNear;     // the act key with no target and nothing on screen to use
 	const char* targetNext;      // a held attack goes on to an enemy named as the one that died
 	const char* outcomeRefused;  // %s = the thing; the game shows no sign of the order in time (act_outcome.h)
@@ -273,6 +273,7 @@ struct Table {
 	const char* slotReplaced; // "%s": what a slot held before another skill was assigned to it
 	const char* outcomeUsed;     // %s = the thing
 	const char* outcomePickedUp; // %s = the item
+	const char* pickedUpCount;   // %d = how many items, told at once
 	const char* targetCleared; // the stop key with nothing under way
 	const char* nearestAfterKillOn; // Ctrl+S after-kill-nearest
 	const char* nearestAfterKillOff;
@@ -646,9 +647,9 @@ struct Table {
 	const char* exploreForgotten; // %s = the level whose exploration was forgotten
 	const char* narrowSlideOn; // stairs and narrow passages keep the game's slide (WallSlideService::NarrowSlide)
 	const char* narrowSlideOff;
-	const char* speechPriority; // %s = a speechPriorityKinds entry, %s = a speechPriorityLevels entry
-	std::array<const char*, SpeechPriorityKindCount> speechPriorityKinds; // SpeechPriority::Kind order
-	std::array<const char*, SpeechPriorityLevelCount> speechPriorityLevels; // SpeechPriority::Level order
+	const char* newsOn; // %s = a newsTopics entry
+	const char* newsOff;
+	std::array<const char*, NewsTopicCount> newsTopics; // News::Topic order
 	const char* padQwertyOn; // the right stick walks a QWERTY keyboard (pad_typing.h)
 	const char* padQwertyOff;
 	const char* padApproachOn; // a melee attack walks to what it aims at (pad_approach.h)
@@ -710,7 +711,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.roomExits, t.roomExitNamed, t.roomNoExits, t.wayUnexplored, t.placeFoundExit, t.placeFound, t.placeFoundQuest, t.roomOutside, t.roomsEnabled, t.roomsDisabled, t.roomsUnavailable, t.mapSidesOn, t.mapSidesOff,
 		t.automapLogged, t.automapWatchOn, t.automapWatchOff, t.legacyGraphicsOn, t.legacyGraphicsOff, t.legacyGraphicsChanged, t.skillBarSlot,
 		t.walkStopped, t.walkBlocked, t.walkGoingRound, t.walkNoRoute,
-		t.retreatTo, t.retreatEntrance, t.awayBlocked, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.targetKilled, t.nothingNear, t.targetNext, t.outcomeRefused, t.outcomeWaiting, t.auraOff, t.leftSkillNow, t.rightSkillNow, t.slotReplaced, t.outcomeUsed, t.outcomePickedUp, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
+		t.retreatTo, t.retreatEntrance, t.awayBlocked, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.targetKilled, t.killedCount, t.nothingNear, t.targetNext, t.outcomeRefused, t.outcomeWaiting, t.auraOff, t.leftSkillNow, t.rightSkillNow, t.slotReplaced, t.outcomeUsed, t.outcomePickedUp, t.pickedUpCount, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
 		t.actionsUnavailable,
 		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.quickCastNamesOn, t.quickCastNamesOff, t.handSpeechOn, t.handSpeechOff,
 		t.featuresOff, t.skillGridOn, t.skillGridOff, t.discoveriesOn, t.discoveriesOff,
@@ -733,7 +734,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.lootFilterOn, t.lootFilterOff, t.lootPotionsOn, t.lootPotionsOff, t.lootGemsOn, t.lootGemsOff, t.tabPage, t.undiscovered, t.waypointHere, t.terrorZone,
 		t.hintDeleteCharacter, t.hintNoCharacters, t.hintPlayCharacter, t.mainMenu, t.padTypingOn, t.padTypingOff,
 		t.descriptionsOn, t.descriptionsOff, t.descriptionHintOn, t.descriptionHintOff, t.areaDescriptionHint, t.noAreaDescription, t.portalOwned,
-		t.skillAuraActive, t.skillActive, t.skillReportOn, t.skillReportOff, t.chargesGained, t.chargesLost, t.chargesHeld, t.chargeAlertsOn, t.chargeAlertsOff, t.staminaFrozen, t.staminaNormal, t.fortified, t.typingStarted, t.skillBound, t.hintMoreControls, t.radiantObject, t.rogueFountain, t.characterDeleted, t.deleteHold, t.keyBindPrompt, t.distanceStep, t.distanceSteps, t.distanceStepsOn, t.distanceStepsOff, t.distanceYard, t.distanceYards, t.distanceYardsOn, t.distanceYardsOff, t.retreatWayOn, t.retreatWayOff, t.walkUnseenOn, t.walkUnseenOff, t.teleportClose, t.teleportNoGround, t.teleportStill, t.exploreForgetAsk, t.tutorialAskYes, t.tutorialAskLater, t.tutorialAskNever, t.exploreForgotten, t.narrowSlideOn, t.narrowSlideOff, t.speechPriority,
+		t.skillAuraActive, t.skillActive, t.skillReportOn, t.skillReportOff, t.chargesGained, t.chargesLost, t.chargesHeld, t.chargeAlertsOn, t.chargeAlertsOff, t.staminaFrozen, t.staminaNormal, t.fortified, t.typingStarted, t.skillBound, t.hintMoreControls, t.radiantObject, t.rogueFountain, t.characterDeleted, t.deleteHold, t.keyBindPrompt, t.distanceStep, t.distanceSteps, t.distanceStepsOn, t.distanceStepsOff, t.distanceYard, t.distanceYards, t.distanceYardsOn, t.distanceYardsOff, t.retreatWayOn, t.retreatWayOff, t.walkUnseenOn, t.walkUnseenOff, t.teleportClose, t.teleportNoGround, t.teleportStill, t.exploreForgetAsk, t.tutorialAskYes, t.tutorialAskLater, t.tutorialAskNever, t.exploreForgotten, t.narrowSlideOn, t.narrowSlideOff, t.newsOn, t.newsOff,
 		t.padQwertyOn, t.padQwertyOff, t.padApproachOn, t.padApproachOff, t.typingStartedQwerty, t.capsLockKey, t.backspaceKey, t.upperCase, t.lowerCase,
 		t.launcherMissingFiles, t.launcherValidating, t.launcherNeedsSteam, t.launcherNeedsBattleNet, t.launcherStarted, t.launcherOpeningSteam, t.launcherOpeningBattleNet, t.launcherStartingGame, t.launcherValidated, t.launcherFailedStartsAnyway, t.launcherFailedExpired, t.launcherBattleNetNoGame, t.launcherLinkPrompt, t.launcherLinkPromptNoCode, t.launcherPaused, t.launcherScreenHint}) visit(s);
 	each(t.lootEquipment);
@@ -752,8 +753,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 	each(t.conditionsStarted);
 	each(t.conditionsEnded);
 	each(t.curseNames);
-	each(t.speechPriorityKinds);
-	each(t.speechPriorityLevels);
+	each(t.newsTopics);
 
 }
 

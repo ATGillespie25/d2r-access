@@ -89,27 +89,16 @@ void Levels() {
 }
 
 void Words() {
-	Check(Drops::Say({}, {}, English).empty(), "nothing landed, nothing said");
-	Check(Drops::Say({Unique}, {}, English) == "unique, Ring, right", "quality, name, direction");
-	Check(Drops::Say({Unique, Rare, Rare, Rare}, {}, English) == "unique, Ring, right. 3 more", "the best, then a count");
-	Check(Drops::Say({Unique}, {6, 0}, English) == "unique, Ring, here", "underfoot has no direction");
-	Check(Drops::Say({Make(4, Sound::Rune, Q::Normal, {0, -6}, "Ist Rune")}, {}, English) == "Ist Rune, up", "a rune is its name");
-	Check(Drops::Say({Make(4, Sound::Rare, Q::Rare, {6, 0}, "")}, {}, English) == "right", "a name that could not be read leaves no empty word");
+	Check(Drops::Say(Unique, {}, English) == "unique, Ring, right", "quality, name, direction");
+	Check(Drops::Say(Unique, {-60, 0}, English).empty(), "off the screen it is no use to say");
+	Check(Drops::Say(Unique, {6, 0}, English) == "unique, Ring, here", "underfoot has no direction");
+	Check(Drops::Say(Make(4, Sound::Rune, Q::Normal, {0, -6}, "Ist Rune"), {}, English) == "Ist Rune, up", "a rune is its name");
+	Check(Drops::Say(Make(4, Sound::Rare, Q::Rare, {6, 0}, ""), {}, English) == "right", "a name that could not be read leaves no empty word");
 }
 
-void Gold() {
-	GroundItems::GoldTally tally;
-	Check(tally.Update(0, 0) == 0, "no gold, nothing said");
-	Check(tally.Update(100, 1000) == 0 && tally.Update(50, 2000) == 0, "piles gather");
-	Check(tally.Update(300, 1000 + GroundItems::GoldTally::GatherMs) == 450, "and are one amount, two seconds after the first");
-	Check(tally.Update(0, 10000) == 0, "said once");
-	(void)tally.Update(5, 11000);
-	tally.Reset();
-	Check(tally.Update(0, 20000) == 0, "a new game forgets what was not said");
-}
 }
 
 int main() {
-	Landing(); Merging(); NotDrops(); Levels(); Words(); Gold();
+	Landing(); Merging(); NotDrops(); Levels(); Words();
 	Passed();
 }

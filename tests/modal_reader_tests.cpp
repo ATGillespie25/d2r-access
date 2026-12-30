@@ -7,6 +7,7 @@
 #include "modal_reader.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "news_stand_in.h"
 #include "panel_readers.h"
 #include "panel_state.h"
 #include "question_reader.h"
@@ -73,7 +74,8 @@ std::string TextAt(std::string_view, std::span<const std::string>) { return prom
 }
 namespace D2RAccess::Localization { std::string Text(std::string_view key) { return key == "KeyboardTitleScreenPrompt" ? "Press Any Key to Begin" : ""; } }
 namespace D2RAccess::CharacterStatsReader { bool Owns(std::string_view panel) { return panel == "CharacterStatsPanel"; } }
-namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); } void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
+namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back({text, false}); } }
+namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); }
 void Urge(std::string_view text, unsigned long long until) { Speak(text, true); urgedUntil = until; } }
 namespace D2RAccess::AsyncLog { void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {} void WarnF(const D2RL::PluginContext*, const char*, ...) noexcept {} }
 bool autoDetail = false;

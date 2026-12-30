@@ -9,13 +9,13 @@
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_level_exits.h"
+#include "news.h"
 #include "place_news.h"
 #include "mod_config.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_readout.h"
 #include "tomb_symbols.h"
-#include "tutorial.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -31,11 +31,9 @@ const D2RL::PluginContext* g_context = nullptr;
 bool g_placeAlerts = true;
 // The level being surveyed and the one before it: the way back is not a find.
 int g_surveyedLevel = 0, g_cameFrom = 0;
-// Finds made just after arriving wait behind the area's banner (a tester,
-// 2026-10-20: the Canyon of the Magi's waypoint, beside the arrival, was never heard).
-constexpr uint64_t ArrivalHoldMs = 2500;
+// What is found so soon after arriving was in sight on arrival (PlaceNews::Worth).
+constexpr uint64_t ArrivalMs = 2500;
 uint64_t g_arrivedAt = 0;
-std::vector<std::string> g_heldFinds;
 // Exits with no place of their own, the Kurast sewer stairs a new game shuts again: told once a game
 // when they open, never stored (a tester, 2026-10-25: the lever's stairs logged no new exit).
 std::set<std::pair<int, uint64_t>> g_revealedExits;
@@ -49,7 +47,6 @@ void Start(const D2RL::PluginContext* context) {
 void NewGame() {
 	std::lock_guard lock(g_mutex);
 	g_surveyedLevel = g_cameFrom = 0;
-	g_heldFinds.clear();
 	g_revealedExits.clear();
 }
 }
@@ -117,16 +114,15 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 			entity.position.x, entity.position.y, entity.destinationLevel, entity.worldName.empty() ? entity.name : entity.worldName,
 			static_cast<uint8_t>(entity.kind), static_cast<uint8_t>(entity.category), entity.nameKey}, quest, label(entity)});
 	}
-	std::vector<std::string> finds;
+	std::vector<std::pair<uint64_t, std::string>> finds; // what each is known by, and its words
 	ExplorationStore::WithPlaces(level, rooms, [&](std::vector<ExploredStore::Place>& known, std::vector<uint64_t>&) {
 		std::lock_guard lock(g_mutex);
 		const uint64_t now = GetTickCount64();
 		if (g_surveyedLevel != level) {
 			g_cameFrom = g_surveyedLevel; g_surveyedLevel = level;
 			g_arrivedAt = now;
-			g_heldFinds.clear();
 		}
-		const bool onArrival = now - g_arrivedAt < ArrivalHoldMs;
+		const bool onArrival = now - g_arrivedAt < ArrivalMs;
 		for (const auto& [place, quest, name] : fixed) {
 			const auto novelty = ExploredStore::Classify(known, place, static_cast<uint32_t>(g_cameFrom));
 			const bool namesake = quest && ExploredStore::Namesake(known, place);
@@ -145,7 +141,7 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 			char phrase[200]{};
 			std::snprintf(phrase, sizeof(phrase), quest ? strings.placeFoundQuest : exit ? strings.placeFoundExit : strings.placeFound,
 				name.c_str());
-			finds.emplace_back(phrase);
+			finds.emplace_back(place.identity, phrase);
 		}
 		for (const auto& [identity, name] : opened) {
 			if (!g_revealedExits.emplace(level, identity).second) continue;
@@ -153,19 +149,11 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 			if (!g_placeAlerts) continue;
 			char phrase[200]{};
 			std::snprintf(phrase, sizeof(phrase), Strings::Current().placeFoundExit, name.c_str());
-			finds.emplace_back(phrase);
-		}
-		// They wait for the tutorial's words too, which they had broken into (the user, 2026-10-21).
-		if (onArrival || Tutorial::Busy()) {
-			g_heldFinds.insert(g_heldFinds.end(), finds.begin(), finds.end());
-			finds.clear();
-		} else if (!g_heldFinds.empty()) {
-			finds.insert(finds.begin(), g_heldFinds.begin(), g_heldFinds.end());
-			g_heldFinds.clear();
+			finds.emplace_back(identity, phrase);
 		}
 	});
-	for (const auto& phrase : finds) ScreenReader::Tell(phrase, {"place found"});
-	if (!finds.empty()) ItemAudio::PlayDiscovery();
+	for (const auto& [identity, phrase] : finds)
+		News::Note({.kind = News::Kind::PlaceFound, .words = [phrase] { ItemAudio::PlayDiscovery(); return phrase; }, .about = News::About(identity)});
 }
 
 void ForgetGoneQuestPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& present,

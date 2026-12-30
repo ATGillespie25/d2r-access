@@ -32,7 +32,7 @@ Vitals::Alert Update(int life, int mana);
 void HintOrbText(const D2RL::PluginContext* context, unsigned missing, bool force = false);
 void HintUnavailable(const D2RL::PluginContext* context, int life, int mana);
 void SoundLowLife(const D2RL::PluginContext* context, int life, bool cuesHeard);
-void Announce(const D2RL::PluginContext* context, const Vitals::Alert& alert, const Vitals::MercenaryMeter::Alert& mercenary);
+void Announce(const D2RL::PluginContext* context, const Vitals::Alert& alert);
 void Pause();   // the announcements are off or the game's widgets are gone
 void HudGone();
 void Reset();
@@ -42,7 +42,7 @@ void Reset();
 namespace Status {
 // What the enemies have put on the player, as the reports say it.
 std::string ActiveEffects();
-void CheckBuffs(const D2RL::PluginContext* context, uint64_t now);
+void CheckBuffs(uint64_t now);
 void Watch(const D2RL::PluginContext* context, uint64_t now);
 void SayFortified(const D2RL::PluginContext* context, uint64_t now);
 void Pause();
@@ -87,8 +87,8 @@ bool LocalPlayer(uint32_t& id);
 // The local player's summons as the party portraits show them; `ids` holds the pets' unit ids.
 std::vector<MinionReport::Entry> Summons(uint32_t player, std::vector<uint32_t>& ids);
 void StepCompanions(const D2RL::PluginContext* context);
-Vitals::MercenaryMeter::Alert WatchMercenary(const D2RL::PluginContext* context);
-void Watch(const D2RL::PluginContext* context, uint64_t now);
+void WatchMercenary(const D2RL::PluginContext* context);
+void Watch(uint64_t now);
 void HudGone();
 void Reset();
 }

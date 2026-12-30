@@ -99,7 +99,7 @@ The mod tells you what came of it, usually with the name of the thing.
 | Used, Picked up, Dropped, Sold | it worked |
 | Arrived | you are there; for some objects the mod can't tell more |
 | Gone, Dead | it left, someone else took it, or it died |
-| Killed | an enemy has died, and you did not ask |
+| Killed | an enemy has died, and you did not ask. "Killed 3" when there were several |
 | Blocked | something is in the way |
 | Blocked, going round | something is in the way, and another way is being tried |
 | Waiting | you have only just changed areas, and the way out is taken in a moment by itself |
@@ -221,6 +221,9 @@ offers.
 It also names a townsperson as you come near them; Ctrl+N turns that off and on. Ctrl+I does the same for items on the
 ground, and Ctrl+M for the ways out of each room. Those two are off at first.
 
+The answer to a key comes at once, and only low life cuts in on it. The rest waits until nothing is being said. Quests, gold, new
+places and the like wait until you have stopped fighting for three seconds and have no window open.
+
 ## Settings
 
 Ctrl+S opens the mod's settings list and shuts it. Page Up and Page Down step through it. Space opens a group, turns a
@@ -234,6 +237,8 @@ Some that are off at first and may suit you:
 - **Full assistance**, under Navigation, lists every monster loaded around you, seen or not. It helps to find the last
   ones when an area must be cleared.
 - **Speech for buffs that end**, under Alerts, says which buff the falling chime was for.
+
+The Announcements group turns off what you don't want to be told unasked, one kind at a time.
 
 Ctrl+U leaves out of the scanner what you can't reach on foot.
 

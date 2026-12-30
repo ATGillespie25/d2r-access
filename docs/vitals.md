@@ -88,7 +88,7 @@ gives the steps.
   0, so the respawn's full life is measured from it.
 - A step speaks the **real percentage**, bare: "Life 23". Percentages are floored, never rounded up into a
   safer number. The first reading of a character is only a baseline.
-- Life and mana falling through steps in the same sample form one utterance, life first.
+- Life and mana that wait together form one line, life first. Each is read again as it is said, and left out if it has risen past the step.
 - **Asked for,** a value is said with its numbers: "Life 23, 47 of 203" (`VitalsText::Asked`). The life key adds the
   harmful states on the player, since their endings are not said by default.
 - Leaving the game (no `HUDPanel`) drops the baseline, so the next character
@@ -115,8 +115,7 @@ An unreadable or dead player does not count as poison ending. See
 **Mercenary:** the hireling panel's native relation identifies its unit. The
 panel's own percentage getter supplies its life reading; raw current and
 maximum life stats do not form a valid fraction on this client. Its
-steps are its own (above) and it never cuts in. Simultaneous player and
-mercenary changes form one utterance, player first. The panel's level stat
+steps are its own (above) and it never cuts in. It is told apart from the player's. The panel's level stat
 supplies a diff-gated level-up announcement. Each unit id takes fresh life
 and level baselines; game lifecycle events reset them even if the HUD panel
 persists between sessions. An unloaded unit is unknown, not a death. The report key
@@ -141,8 +140,8 @@ Which of the two levels the doll paints yellow or red was not found in the draw 
 
 An item getting worse while worn is spoken by its name, "Low durability, Gloves", "Broken,
 Gloves" (by its slot only when the name can't be read), once per level; an item that stays low is silent, a repair re-arms it, an item
-put on already worn says nothing. `durability-alerts` in Ctrl+S switches it; the speech priority
-entry **Durability alerts** waits its turn by default. BACK+X always adds what the doll shows now, right after
+put on already worn says nothing. `durability-alerts` in Ctrl+S switches it; broken gear is
+said at the next silence, worn gear once it is calm. BACK+X always adds what the doll shows now, right after
 the experience, with the alerts off too; the keyboard's Z and X read life and mana alone, so it has
 no such line. Z adds the experience sentence after the life with Ctrl+S `life-experience` (Alerts, off;
 a keyboard-only tester, 2026-12-08, who otherwise had no way to hear it). Live 2026-12-08: "Vida 100 por

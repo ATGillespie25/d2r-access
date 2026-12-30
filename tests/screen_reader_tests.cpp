@@ -1,7 +1,6 @@
 // The speech sink end to end, its thread included, on tests/fake_prism.cpp.
 #include "async_log.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "test_support.h"
 
 #include <windows.h>
@@ -13,7 +12,6 @@
 #include <vector>
 
 using namespace D2RAccess;
-using SpeechPriority::Kind;
 
 namespace {
 std::mutex g_logMutex;
@@ -68,23 +66,17 @@ int wmain(int argc, wchar_t** argv) {
 	Check(ScreenReader::Initialize(argv[1]), "the fake PRISM loads");
 	const auto sayFor = reinterpret_cast<void(__cdecl*)(unsigned long)>(GetProcAddress(GetModuleHandleW(L"prism.dll"), "fake_say_for"));
 
-	// Three keys in quick succession while a call is under way and a death waits.
+	// Three keys in quick succession while a call is under way.
+	Check(ScreenReader::Quiet(), "nothing is said yet");
 	Quickly([] { ScreenReader::Speak("menu", true); });
 	Check(Within(1000, [] { return Count(Calls(), "+menu\n") == 1; }), "the first phrase goes out at once");
-	Quickly([] { SpeechPriority::Say(Kind::GameNotices, "Friend was slain"); });
+	Check(!ScreenReader::Quiet() && ScreenReader::JustSaid("menu") && !ScreenReader::JustSaid("detail"), "and it is known what was");
 	Quickly([] { ScreenReader::Speak("first detail", false); });
 	for (const char* key : {"key one", "key two", "key three"}) Quickly([&] { ScreenReader::Speak(key, true); });
 	Check(Within(2000, [] { return Calls() == "+menu\n+key three\n"; }), "an interruption is the very next call after the one under way");
 	Check(Quiet(), "speech ends");
-	Check(Calls() == "+menu\n+key three\n Friend was slain\n", "the death is said once, after the keys; follow-ons and overtaken keys are not");
+	Check(ScreenReader::Quiet() && Calls() == "+menu\n+key three\n", "follow-ons and overtaken keys are not said");
 	Check(Within(1000, [] { return Logged("[speech] silent, interrupted, readout: first detail") == 1; }), "the dropped follow-on is logged once");
-
-	// Once the reader has been given it, news is done with, cut off or not.
-	Quickly([] { SpeechPriority::Say(Kind::GameNotices, "Other was slain"); });
-	Check(Within(1000, [] { return Count(Calls(), " Other was slain\n") == 1; }), "news goes at once when nothing is said");
-	Quickly([] { ScreenReader::Speak("key four", true); });
-	Check(Quiet(), "speech ends");
-	Check(Calls().ends_with(" Other was slain\n+key four\n"), "news cut off is not said again");
 
 	// A heading holds off what the same moment brings; life, and the player's next key, do not wait for it.
 	sayFor(3000);
@@ -95,7 +87,7 @@ int wmain(int argc, wchar_t** argv) {
 	Quickly([] { ScreenReader::Speak("Amulet", true); });
 	Check(Within(1000, [] { return Calls().ends_with("+Amulet\n"); }), "the next key cuts in on it");
 	Quickly([] { ScreenReader::Urge("Stash", GetTickCount64() + 5000); });
-	Quickly([] { SpeechPriority::Danger("Life 10 percent", {SpeechPriority::OwnLife}); });
+	Quickly([] { ScreenReader::Danger("Life 10 percent"); });
 	Check(Within(1000, [] { return Calls().ends_with("+Life 10 percent\n"); }), "low life cuts in whatever holds");
 	Quickly([] { ScreenReader::Pressed(); });
 	Quickly([] { ScreenReader::Speak("key five", true); });

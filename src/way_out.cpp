@@ -5,9 +5,11 @@
 #include "current_target.h"
 #include "keyboard_service.h"
 #include "native_actions.h"
+#include "news.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
+#include "target_service.h"
 #include "warp_guard.h"
 
 #include <atomic>
@@ -33,7 +35,7 @@ std::string Name() { return Play::NameOf(g_target.entity); }
 // Unasked by now, and often beside a new area's name: it waits its turn.
 void SayGone(const char* why) {
 	AsyncLog::InfoF(g_context, "[way-out] %s: not taken, %s", g_target.entity.name.c_str(), why);
-	ScreenReader::Outcome(Play::Format(Strings::Current().targetGone, Name().c_str()), g_target.entity.id);
+	TargetService::NoteOutcome(g_target.entity, Strings::Current().targetGone);
 }
 }
 
@@ -62,7 +64,7 @@ void Keep(const Play::Lifecycle& state, const EntityModel::Entity& target, uint6
 	g_nextLook = now + LookMs;
 	AsyncLog::InfoF(g_context, "[way-out] %s: kept for %llu ms, a change of area settles", target.name.c_str(),
 		static_cast<unsigned long long>(WarpGuard::Left(WayOf(target), now, g_usedMs.load(), state.levelChangedMs)));
-	ScreenReader::Outcome(Play::Format(Strings::Current().outcomeWaiting, Name().c_str()), target.id);
+	TargetService::NoteOutcome(target, Strings::Current().outcomeWaiting);
 }
 
 void Dropped(const char* reason) { ScreenReader::Withhold(Name(), "outcome", reason); }

@@ -3,7 +3,7 @@
 #include "async_log.h"
 #include "inventory_cursor.h"
 #include "item_hand_reader.h"
-#include "screen_reader.h"
+#include "news.h"
 #include "speech_strings.h"
 
 #include <cstdio>
@@ -33,7 +33,7 @@ bool Holding(const D2RL::PluginContext* context) { return InventoryCursor::Holdi
 
 void Say(const D2RL::PluginContext* context, const char* why) {
 	AsyncLog::InfoF(context, "[keyboard] item in hand %s", why);
-	ScreenReader::Tell(Phrase(context), {"item in hand", {0}});
+	News::Note({.kind = News::Kind::ItemInHand, .words = [context] { return Holding(context) ? Phrase(context) : std::string{}; }});
 }
 
 void Watch(const D2RL::PluginContext* context, uint64_t session, bool inPlay, uint64_t now) {

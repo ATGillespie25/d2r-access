@@ -5,19 +5,27 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
-## Answers cut in, the rest waits, 2026-12-30
+## Answers cut in, the rest is kept as facts, 2026-12-30
 
-Unit tested only.
+Unit tested only, on stretches of the log from the owner's game.
 
-1. Kill one of two and press Tab at once: the other's name, direction and number, whole, then "Killed Fallen".
-2. Kill one and press nothing: "Killed Fallen", once. Press F or Home as an enemy dies: one line about the death, never two.
-3. J to a potion, F, then K while walking: the chest is read whole, and "Picked up" follows it.
-4. J to a potion, F, and nothing else: "Picked up" as you take it, with no wait worth noticing.
+1. Kill one of two and press Tab at once: the other's name, direction and number, whole, then "Killed Fallen". Does that still sound like the first one?
+2. Kill one with others about and press nothing: "Dead" if its name was just said, else "Killed Fallen", once. The last one about: "No enemies" alone.
+3. Hit a pack with a spell that kills several at once: one line, "Killed 3".
+4. J to a potion, F, then K while walking: the chest is read whole, and "Picked up" and the potion's name follow. With nothing else pressed: "Picked up" as you
+   take it, with no wait worth noticing.
 5. Tab to an enemy, X, then F: the mana, then the enemy's name again. Tab, then F alone: the name once.
 6. Open the inventory with I: its title, then the first cell. I and an arrow at once: the arrow's cell cuts the title off.
 7. Press any key during the tutorial's words, or during "Life 20": the key's answer comes at once, and the words don't come back.
-8. Press X just as you cross into another area: the mana whole, then the area's name.
-9. Ctrl+S, Speech priority: three levels, none of them "cannot be cut off".
+8. Press X just as you cross into another area: the mana whole, then the area's name, and nothing before it but life.
+9. Drop below half life and drink at once, while something is being said: no "Life 48" afterwards.
+10. Get "Life 48" to wait, and press the life key: the key's answer, and no "Life 48" after it.
+11. Fight for a while with quests, gold and places about: none of them is said till 3 seconds after your last blow, then one by one. Is 3 seconds right, and is
+    "450 gold" for the whole fight welcome?
+12. A friend writes during a fight: their line comes at the next silence. Is that too much in the middle of one?
+13. Is the pause between two lines of news short enough? News goes out when the reader reports silence, one line at a time.
+14. A skill key pressed in place of one not cast yet, at an enemy: the skill's name, then the enemy's, neither cut off.
+15. Ctrl+S, Announcements: eleven rows, each on or off.
 
 ## F takes enemies first, 2026-12-30
 
@@ -336,9 +344,8 @@ Keep the log: its `[known]` lines tell what was counted and why a walk was or wa
 
 ## Speech queue
 
-- In a busy fight, press Tab quickly several times. Waiting news, such as a quest update, is still spoken after.
+- In a busy fight, press Tab quickly several times. Waiting news, such as a quest update, is still spoken once it is calm.
 - Let life fall through 25 and then 10 percent. "Life 23" cuts in at once, whatever is being said.
-- Listen for the gap between two pieces of news in a row. It should be about half a second.
 
 ## The tightened speech
 

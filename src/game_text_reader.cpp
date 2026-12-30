@@ -19,11 +19,11 @@
 #include "native_ui.h"
 #include "native_memory.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "npc_speech.h"
 #include "panel_state.h"
 #include "place_here.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 #include "tab_reader.h"
 #include "trade_service.h"
@@ -79,7 +79,6 @@ void Reset() {
 
 void OnSession(const D2RL::PluginContext* context, const GameSession::Event& event) {
 	Reset();
-	if (event.kind == GameSession::Kind::Left) ScreenReader::ForgetNews();
 	g_inGame = event.now.ready;
 	AsyncLog::InfoF(context, "[text] reader starts afresh, player ready %s", g_inGame ? "yes" : "no");
 }
@@ -195,7 +194,7 @@ void AreaHint(const D2RL::PluginContext* context, std::string_view area) {
 	char hint[300]{};
 	std::snprintf(hint, sizeof hint, Strings::Current().areaDescriptionHint, std::string(button).c_str());
 	D2RAccess::AsyncLog::InfoF(context, "[descriptions] hint for \"%s\"", std::string(area).c_str());
-	ScreenReader::Tell(hint, {"hint"}); // said once only, so a key must not lose it
+	News::Note(News::Kind::Hint, hint);
 }
 }
 
@@ -371,14 +370,14 @@ bool Tick(const D2RL::PluginContext* context) {
 		const auto announcement = g_areaReader.Update(area, now);
 		if (!announcement.text.empty()) {
 			AsyncLog::InfoF(context, "[text] %s -> \"%s\"", area.context.c_str(), announcement.text.c_str());
-			ScreenReader::Tell(announcement.text, {"area", {0}});
+			News::Note(News::Kind::Area, announcement.text);
 			AreaHint(context, area.body);
 		}
 	} else g_areaReader.Reset();
 	for (const auto& notice : g_notices.Update(notices, now, deliveries)) {
 		const auto text = NameSpeaker(TradeService::FixNotice(notice));
 		D2RAccess::AsyncLog::InfoF(context, "[notice] %s", text.c_str());
-		SpeechPriority::Say(SpeechPriority::Kind::GameNotices, text);
+		News::Note(News::Kind::Notice, text);
 	}
 	if (g_repeat.exchange(false)) {
 		const bool shop = shopFocus && !g_shopMessage.Shown().empty();

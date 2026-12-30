@@ -1,6 +1,7 @@
 #pragma once
 
 #include "current_target.h"
+#include "news.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -25,10 +26,16 @@ void Log(const char* why);
 void Reset() noexcept;
 // "Dead, Fallen", "Gone, Small Charm".
 std::string LossText(CurrentTarget::Loss loss, const std::string& name);
-// An order that sets out for `entity` says its name alone, unless it was just named and no key has been answered since.
-void SayStart(const EntityModel::Entity& entity);
 // It has just been named, by whatever line.
 void Named(const EntityModel::Entity& entity);
+// Whether its name begins the last line said, a moment ago: what is said of it now goes without.
+bool JustNamed(const EntityModel::Entity& entity);
+// An order that sets out for `entity` says its name alone, unless it was just named.
+void SayStart(const EntityModel::Entity& entity);
+// What came of an order for it, in a format such as "Picked up, %s": "Picked up" when it was just named.
+std::string OutcomeText(const EntityModel::Entity& entity, const char* format);
+// The same as a fact, worded when it is told.
+void NoteOutcome(const EntityModel::Entity& entity, const char* format, News::Kind kind = News::Kind::Outcome);
 // The order about to begin takes the place of a skill key that is not to cast any more: SayStart names what it is for
 // though it was named before, so that nobody waits for the cast.
 void NameNext();

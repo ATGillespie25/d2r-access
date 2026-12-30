@@ -13,6 +13,7 @@
 #include "kill_notice.h"
 #include "map_survey.h"
 #include "native_world.h"
+#include "news.h"
 #include "play_scene.h"
 #include "quest_seals.h"
 #include "play_screen.h"
@@ -115,7 +116,7 @@ void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	if (!TargetService::Held().Get()) TargetService::Choose(*onward, CurrentTarget::Source::Route);
 	const std::string text = Describe(landmarks.front());
 	AsyncLog::InfoF(context, "[survey] detour onward: %s", text.c_str());
-	ScreenReader::Tell(text, {"way on", {0}});
+	News::Note({.kind = News::Kind::WayOn, .words = [landmarks] { return Describe(landmarks.front()); }});
 }
 
 // A listed thing as it is said; a seal with how many are left to open, the count the quest waits on.
@@ -135,9 +136,9 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 	std::string text;
 	const bool enemy = target->entity.kind == EntityModel::Kind::Enemy;
 	if (enemy && loss == CurrentTarget::Loss::Dead) {
-		const uint32_t id = target->entity.id;
+		const auto dead = target->entity;
 		TargetService::Clear("lost, and said so");
-		KillNotice::Died(id, name, true);
+		KillNotice::Died(dead, true);
 		return true;
 	}
 	if (loss != CurrentTarget::Loss::None) {
@@ -257,6 +258,8 @@ std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Sou
 	const std::string text = before + Said(landmark);
 	ScreenReader::Speak(text, true);
 	TargetService::Named(landmark.entity);
+	for (const auto kind : {News::Kind::Drop, News::Kind::Townsfolk}) News::Told(kind, landmark.entity.id);
+	if (landmark.entity.placeId) News::Told(News::Kind::PlaceFound, News::About(landmark.entity.placeId));
 	if (landmark.entity.npcAlert) EntityCueService::PlayNpcAlert();
 	return text;
 }

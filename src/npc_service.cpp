@@ -1,5 +1,6 @@
 #include "npc_service.h"
 #include "input_actions.h"
+#include "news.h"
 #include "service_keys.h"
 #include "entity_model.h"
 #include "async_log.h"
@@ -16,6 +17,7 @@
 #include "tutorial.h"
 
 #include <windows.h>
+#include <algorithm>
 #include <atomic>
 #include <charconv>
 #include <cmath>
@@ -85,6 +87,19 @@ auto Action(const D2RL::PluginContext*, const D2RL::Input::ActionEvent* event, v
 bool Playing(const Lifecycle& state) {
 	return g_supported && state.ready && PlayScreen::InPlay();
 }
+// "Warriv, down left, 7", from where the player stands now; nothing once they are out of range.
+std::string TownsfolkNow(uint32_t id) {
+	const auto state = GameSession::Now();
+	CollisionWorld::World world;
+	std::vector<EntityModel::Entity> entities;
+	if (!NativeWorld::Read(state.player, state.session, state.level, world) || !NativeEntities::Read(state.player, state.session, entities)) return {};
+	const auto npc = std::ranges::find(entities, id, &EntityModel::Entity::id);
+	if (npc == entities.end()) return {};
+	const CollisionWorld::Position offset{npc->position.x - world.player.x, npc->position.y - world.player.y};
+	const double distance = std::hypot(offset.x, offset.y);
+	if (distance > g_npcSettings.range + g_npcSettings.releaseMargin) return {};
+	return NpcProximity::Describe({*npc, distance, offset}, Strings::Current());
+}
 // Periodic friendly-NPC poll: names the nearest talk-to NPC once it is in
 // range, without interrupting whatever is being read. Silent whenever the UI
 // owns speech or the player is not simply playing; the tracker keeps its
@@ -110,7 +125,7 @@ void Proximity(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 		announcement->entity.id, announcement->entity.position.x, announcement->entity.position.y, announcement->distance, text.c_str());
 	// A quest mark rings all the same: nothing else tells of one that was there on arrival.
 	if (!g_npcEnabled) ScreenReader::Withhold(text, "townsfolk", "switched off");
-	else ScreenReader::Tell(text, {"townsfolk", {0}}); // the nearest now: directions to the one before are stale
+	else News::Note({.kind = News::Kind::Townsfolk, .words = [id = announcement->entity.id] { return TownsfolkNow(id); }, .about = announcement->entity.id});
 	if (announcement->entity.npcAlert) EntityCueService::PlayNpcAlert();
 }
 }

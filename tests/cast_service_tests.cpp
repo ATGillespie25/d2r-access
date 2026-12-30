@@ -8,6 +8,7 @@
 #include "movement_service.h"
 #include "native_entities.h"
 #include "native_skill_bar.h"
+#include "news_stand_in.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -102,10 +103,14 @@ void StartHop(const Play::Lifecycle&, std::string name, std::string still, Posit
 bool OwesHop() { return hopped.has_value(); }
 }
 namespace D2RAccess::WalkOrders { void Overtaken() noexcept { ++overtaken; } }
-namespace D2RAccess::KillNotice { void Struck(const Play::Lifecycle&, const Entity&, uint64_t) { ++struck; } }
+namespace D2RAccess::KillNotice {
+void Struck(const Play::Lifecycle&, const Entity&, uint64_t) { ++struck; }
+void SayNone() { said = Strings::Current().targetNone; }
+}
 namespace D2RAccess::TargetService { CurrentTarget::Holder& Held() { return chosen; } }
 namespace D2RAccess::HopWatch { void Cast(Position, Position, std::string) {} }
 namespace D2RAccess::SpokenDirection { const char* Of(Position, const Strings::Table&) { return "right"; } }
+namespace D2RAccess::News { void Heard(Kind, const std::string& text) { said = text; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
 
 namespace {

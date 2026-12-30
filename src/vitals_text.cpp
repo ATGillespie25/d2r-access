@@ -32,15 +32,8 @@ std::string Asked(const char* format, const Vitals::Orb& orb, const Strings::Tab
 	return Percent(format, Vitals::Percent(orb.current, orb.maximum)) + strings.listSeparator + amount;
 }
 
-std::string Fallen(const Vitals::Alert& alert, const Vitals::MercenaryMeter::Alert& mercenary, const std::string& mercenaryName,
-	std::string_view level, const Strings::Table& strings) {
-	std::string text;
-	if (alert.life >= 0) Append(text, Percent(strings.vitalsLife, alert.life));
-	if (alert.mana >= 0) Append(text, Percent(strings.vitalsMana, alert.mana));
-	if (mercenary.life == 0 && !mercenaryName.empty()) Append(text, Named(strings.targetDead, mercenaryName));
-	else if (mercenary.life >= 0) Append(text, Percent(strings.mercenaryLife, mercenary.life));
-	if (mercenary.level > 0) Append(text, level);
-	return text;
+std::string Fallen(const char* format, std::span<const int> steps, int fell, int now) {
+	return Vitals::StillUnder(steps, fell, now) ? Percent(format, now) : std::string{};
 }
 
 std::string Say(const Companion& companion, const Strings::Table& strings) {

@@ -7,10 +7,10 @@
 #include "localization.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "news_stand_in.h"
 #include "panel_state.h"
 #include "play_screen.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 #include "test_support.h"
 
@@ -105,11 +105,10 @@ namespace D2RAccess::CairnScrollService {
 void Tick(const D2RL::PluginContext*, uint64_t, bool, bool) {}
 void Reset() {}
 }
+namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back(text); interrupted = false; } }
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); interrupted = interrupt; }
-void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
 void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
-unsigned long long LastSpoken() { return 0; }
 }
 namespace D2RAccess::AsyncLog {
 void Info(const D2RL::PluginContext*, const char*) noexcept {}

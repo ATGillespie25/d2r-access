@@ -38,7 +38,7 @@ by `InventoryArrivalService` every 100 ms. It claims only what it sees:
 - **Nothing** when it moved to another place or into the hand, which have notices of their own, and when an item nobody
   sent away disappears, such as a potion drunk.
 
-The outcome of Ctrl+A cuts in; one the mod only noticed leads the queue. `[inventory_arrivals] enabled = false` silences
+The outcome of Ctrl+A cuts in; one the mod only noticed waits for a silence. `[inventory_arrivals] enabled = false` silences
 neither. Log: `[items] moved id=N asked=1 gold=12: ... -> "..."`.
 
 ## Arrivals

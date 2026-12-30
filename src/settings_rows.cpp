@@ -8,6 +8,7 @@
 #include "ground_item_service.h"
 #include "ground_items.h"
 #include "item_audio.h"
+#include "news.h"
 #include "percent_steps.h"
 #include "mod_config.h"
 #include "speech_strings.h"
@@ -228,20 +229,13 @@ SettingsList::Entry DropSpeech() {
 	return entry;
 }
 
-SettingsList::Entry Priority(const char* key, SpeechPriority::Kind kind) {
-	SettingsList::Entry entry;
-	entry.key = key;
-	entry.levels = SpeechPriority::LevelCount;
-	entry.level = [kind] { return static_cast<int>(SpeechPriority::Get(kind)); };
-	entry.setLevel = [kind](int level) { SpeechPriority::Set(kind, static_cast<SpeechPriority::Level>(level)); };
-	entry.sayLevel = [kind](int level) {
+SettingsList::Entry NewsTopic(const char* key, News::Topic topic) {
+	return {[topic] { return News::On(topic); }, [topic](bool on) { News::SetOn(topic, on); }, [topic](bool on) {
 		const auto& strings = Strings::Current();
 		char text[300]{};
-		std::snprintf(text, sizeof(text), strings.speechPriority, strings.speechPriorityKinds[static_cast<size_t>(kind)],
-			strings.speechPriorityLevels[static_cast<size_t>(level)]);
+		std::snprintf(text, sizeof(text), on ? strings.newsOn : strings.newsOff, strings.newsTopics[static_cast<size_t>(topic)]);
 		return std::string(text);
-	};
-	return entry;
+	}, false, key};
 }
 
 std::string GroupName(SettingsGroup group) { return Strings::Current().settingsGroups[static_cast<size_t>(group)]; }

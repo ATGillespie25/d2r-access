@@ -5,6 +5,7 @@
 #include "localization.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "screen_reader.h"
 #include "ui_text.h"
 
@@ -91,8 +92,8 @@ void Opened(const D2RL::PluginContext* context) {
 	g_polled = g_padPress = 0;
 	if (g_announcement.empty()) return;
 	AsyncLog::InfoF(context, "[modal] title: plugin announcement \"%s\"", g_announcement.c_str());
-	ScreenReader::Tell(std::exchange(g_announcement, {}), {"mod"});
-	if (!g_off.empty()) ScreenReader::Tell(std::exchange(g_off, {}), {"mod"});
+	News::Note(News::Kind::Mod, std::exchange(g_announcement, {}));
+	if (!g_off.empty()) News::Note(News::Kind::Mod, std::exchange(g_off, {}));
 }
 
 void Tick(const D2RL::PluginContext* context) {

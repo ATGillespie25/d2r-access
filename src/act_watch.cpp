@@ -10,6 +10,7 @@
 #include "native_entities.h"
 #include "native_ground_items.h"
 #include "native_status.h"
+#include "news.h"
 #include "panel_state.h"
 #include "play_scene.h"
 #include "play_reach.h"
@@ -125,26 +126,36 @@ void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 	sight.dead = std::ranges::find(dead, known.id) != dead.end();
 }
 
+// "4 gold", what the player really got of a pile they went for.
+void SayGold() {
+	const int got = NativeGroundItems::PlayerGold() - g_order.gold;
+	if (g_order.gold < 0 || got <= 0) return TargetService::NoteOutcome(g_order.entity, Strings::Current().outcomePickedUp, News::Kind::PickedUp);
+	GroundItemService::GoldTold(got);
+	News::Note(News::Kind::PickedUp, GroundItemService::GoldText(got), g_order.entity.id);
+}
+
 void Say(Answer answer) {
 	const auto& strings = Strings::Current();
 	const std::string name = Play::NameOf(g_order.entity);
-	const auto said = [&](const char* format) { ScreenReader::Outcome(Play::Format(format, name.c_str()), g_order.entity.id); };
+	const auto said = [&](const char* format) { TargetService::NoteOutcome(g_order.entity, format); };
 	switch (answer) {
 	case Answer::Used:
-		// A shrine's own line says what it gave.
-		if (g_order.entity.category == EntityModel::Category::Shrine && WorldLabelReader::GameSaid(name, g_order.at)) ScreenReader::Withhold(name, "outcome", "already named");
+		// A shrine's own line says what it gave, and may come after this.
+		if (g_order.entity.category == EntityModel::Category::Shrine)
+			News::Note({.kind = News::Kind::Outcome, .words = [shrine = g_order.entity, name, at = g_order.at] {
+				return WorldLabelReader::GameSaid(name, at) ? std::string{} : TargetService::OutcomeText(shrine, Strings::Current().outcomeUsed);
+			}, .about = g_order.entity.id});
 		else said(strings.outcomeUsed);
 		break;
 	case Answer::Refused:
 		if (g_order.still.empty()) said(strings.outcomeRefused);
-		else ScreenReader::Outcome(g_order.still, 0);
+		else News::Note(News::Kind::Outcome, g_order.still);
 		break;
 	case Answer::Blocked:  said(strings.walkBlocked); break;
 	case Answer::Reached:  said(strings.walkArrived); break;
 	case Answer::PickedUp:
-		// The gold's own phrase names the sum.
-		if (IsGold(g_order.code) && GroundItemService::GoldSpeech()) ScreenReader::Withhold(name, "outcome", "already named");
-		else said(strings.outcomePickedUp);
+		if (IsGold(g_order.code)) SayGold();
+		else TargetService::NoteOutcome(g_order.entity, strings.outcomePickedUp, News::Kind::PickedUp);
 		break;
 	case Answer::Gone:
 		// With others about, one of these may as well have gone into the player's own stack: neither is said.

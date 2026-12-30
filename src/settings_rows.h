@@ -1,9 +1,9 @@
 #pragma once
 
 #include "loop_pace.h"
+#include "news_board.h"
 #include "settings_list.h"
 #include "sound_volume.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 
 #include <string>
@@ -13,10 +13,8 @@
 namespace D2RAccess::SettingsMenu {
 // The groups of the settings list (a tester, 2026-10-13), in the order of
 // Strings::Table::settingsGroups; the glossary is the last, the drop sounds a group inside it.
-enum class SettingsGroup { Sounds, Enemies, Navigation, Items, Alerts, Controller, Glossary, Volumes, DropGlossary, SettingsMenu, LootFilter, LoopSpeeds, SpeechPriority, Count };
+enum class SettingsGroup { Sounds, Enemies, Navigation, Items, Alerts, Controller, Glossary, Volumes, DropGlossary, SettingsMenu, LootFilter, LoopSpeeds, News, Count };
 static_assert(static_cast<size_t>(SettingsGroup::Count) == Strings::SettingsGroupCount, "a name for every settings group");
-static_assert(SpeechPriority::KindCount == Strings::SpeechPriorityKindCount && SpeechPriority::LevelCount == Strings::SpeechPriorityLevelCount,
-	"a name for every kind of news and every priority");
 static_assert(LoopPace::GroupCount == Strings::LoopPaceGroupCount, "a name for every loop pace group");
 
 std::string GroupName(SettingsGroup group);
@@ -45,6 +43,6 @@ SettingsList::Entry CorpseRepeat();
 SettingsList::Entry LootEquipment();
 // The least equipment quality said as it lands.
 SettingsList::Entry DropSpeech();
-// How far one kind of news may push past other speech: "Status effects ending: cuts in" (speech_priority.h).
-SettingsList::Entry Priority(const char* key, SpeechPriority::Kind kind);
+// Whether one kind of news is said: "Boss life on".
+SettingsList::Entry NewsTopic(const char* key, News::Topic topic);
 }

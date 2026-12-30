@@ -8,6 +8,7 @@
 #include "native_memory.h"
 #include "native_status.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "tutorial.h"
@@ -84,6 +85,8 @@ void Report(const D2RL::PluginContext* context, Asked what) {
 			if (wantsLife) Append(text, Status::ActiveEffects());
 			Append(text, experience);
 			ScreenReader::Speak(text, true);
+			News::Told(News::Kind::Life, wantsLife ? News::OwnLife : News::OwnMana);
+			if (wantsLife) News::Told(News::Kind::Effect);
 		} else {
 			Orbs::HintOrbText(context, wantsLife ? 1U : 2U, true);
 			if (!experience.empty()) ScreenReader::Speak(experience, false);
@@ -115,6 +118,8 @@ void Report(const D2RL::PluginContext* context, Asked what) {
 	Append(text, Minions(context));
 	// Asked for, so it interrupts: the player is waiting for this answer.
 	if (!text.empty()) ScreenReader::Speak(text, true);
+	using News::Kind;
+	for (const auto told : {Kind::Life, Kind::Effect, Kind::Ammunition, Kind::Broken, Kind::Worn}) News::Told(told);
 	Orbs::HintOrbText(context, missing, true);
 }
 

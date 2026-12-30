@@ -4,6 +4,7 @@
 #include "combat_target.h"
 #include "explore_goal.h"
 #include "ground_items.h"
+#include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "map_survey_service.h"
@@ -38,10 +39,11 @@ struct Suggested { uint64_t session = 0, room = 0, chosenMs = 0; int level = 0; 
 std::optional<Suggested> g_suggested;
 uint64_t ChosenMs(const CurrentTarget::Tracked* held) { return held ? held->chosenMs : 0; }
 
+// Of enemies KillNotice says it.
 const char* None(Kind kind) {
 	const auto& strings = Strings::Current();
 	static_assert(std::tuple_size_v<decltype(strings.jumpNone)> == Jump::KindCount - 1, "each kind but the first has a phrase");
-	return kind == Kind::Enemy ? strings.targetNone : strings.jumpNone[static_cast<size_t>(kind) - 1];
+	return strings.jumpNone[static_cast<size_t>(kind) - 1];
 }
 
 // The monsters that could be clicked, as the fighting keys have them.
@@ -140,7 +142,8 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	const auto pick = g_pass.Step(kind, state.session, state.level, things, held, delta, GetTickCount64());
 	if (!pick) {
 		AsyncLog::InfoF(g_context, "[jump] kind %d: none", static_cast<int>(kind));
-		ScreenReader::Speak(None(kind), true);
+		if (kind == Kind::Enemy) KillNotice::SayNone();
+		else ScreenReader::Speak(None(kind), true);
 		return false;
 	}
 	const auto& chosen = found[pick->index];

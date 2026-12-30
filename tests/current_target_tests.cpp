@@ -122,7 +122,7 @@ int main() {
 		Press(attack, holder, {}, p);
 		Check(!p.aim.at && p.aim.loss == Loss::Missing, "one press settles that an enemy is not where it was");
 		Press(attack, holder, {}, p);
-		Check(!p.aim.at && p.aim.away.empty() && p.aim.loss == Loss::None, "nobody there: nothing to aim at");
+		Check(!p.aim.at && !p.aim.away && p.aim.loss == Loss::None, "nobody there: nothing to aim at");
 	}
 	{
 		// W walks to a way out while attacks are tapped at what comes near.
@@ -141,7 +141,7 @@ int main() {
 			Press(attack, holder, {three[1], three[2]}, p, true, {1});
 			Check(p.aim.at && p.aim.at->entity.id == 2 && p.aim.chosen && stays(), "at another it does");
 			Press(attack, holder, {}, p);
-			Check(!p.aim.at && !p.aim.stop && p.aim.away.empty() && p.aim.loss == Loss::None && stays(), "and with nobody about there is nobody to aim at");
+			Check(!p.aim.at && !p.aim.stop && !p.aim.away && p.aim.loss == Loss::None && stays(), "and with nobody about there is nobody to aim at");
 		}
 	}
 	{
@@ -158,7 +158,7 @@ int main() {
 		Press(attack, holder, three, p);
 		Check(p.aim.at->entity.id == 3 && !p.aim.chosen, "and so does the next, without a word");
 		Press(attack, holder, {three[0], three[1]}, p, true, {3});
-		Check(p.aim.loss == Loss::Dead && p.aim.lost == "Quill Rat" && p.aim.lostId == 3 && p.aim.at->entity.id == 1 && p.aim.chosen
+		Check(p.aim.loss == Loss::Dead && p.aim.lost.name == "Quill Rat" && p.aim.lost.id == 3 && p.aim.at->entity.id == 1 && p.aim.chosen
 			&& holder.Get()->entity.id == 1, "the next one after a kill says the death and names the nearest");
 		Press(attack, holder, {three[1]}, p, false, {1});
 		Check(p.aim.loss == Loss::Dead && !p.aim.at && p.aim.stop && !holder.Get(), "set to stop, it says the death and goes at nobody");
@@ -204,7 +204,7 @@ int main() {
 		Pressed p;
 		Press(attack, holder, three, p);
 		Hold(attack, holder, {three[0], Enemy(2, 45, "Zombie")}, p);
-		Check(!p.aim.at && p.aim.away == "Zombie" && p.aim.awayId == 2 && holder.Get()->entity.id == 2, "an enemy off the screen is not swapped for a nearer one");
+		Check(!p.aim.at && p.aim.away && p.aim.away->name == "Zombie" && p.aim.away->id == 2 && holder.Get()->entity.id == 2, "an enemy off the screen is not swapped for a nearer one");
 		Hold(attack, holder, three, p);
 		Check(p.aim.at && p.aim.at->entity.id == 2, "and is fought again when it returns");
 		// Not read for a moment.
@@ -213,11 +213,11 @@ int main() {
 		Hold(attack, holder, three, p);
 		Check(p.aim.at && p.aim.at->entity.id == 2, "it is there in the next");
 		Press(attack, holder, {Enemy(2, 45, "Zombie")}, p);
-		Check(!p.aim.at && p.aim.away == "Zombie", "a press with only an enemy off the screen says so");
+		Check(!p.aim.at && p.aim.away && p.aim.away->name == "Zombie", "a press with only an enemy off the screen says so");
 		Press(attack, holder, {three[0], Enemy(2, 45, "Zombie")}, p);
-		Check(!p.aim.at && p.aim.away == "Zombie" && holder.Get()->entity.id == 2, "and with another on screen too: the one chosen is not swapped for it");
+		Check(!p.aim.at && p.aim.away && p.aim.away->name == "Zombie" && holder.Get()->entity.id == 2, "and with another on screen too: the one chosen is not swapped for it");
 		Hold(attack, holder, {three[0], Enemy(2, 45, "Zombie")}, p);
-		Check(!p.aim.at && p.aim.away == "Zombie", "nor while the key is held");
+		Check(!p.aim.at && p.aim.away && p.aim.away->name == "Zombie", "nor while the key is held");
 		Press(attack, holder, three, p);
 		Check(p.aim.at && p.aim.at->entity.id == 2 && !p.aim.chosen, "back on screen it is the one attacked");
 		auto took = With(three[1], Source::Fight);
@@ -240,7 +240,7 @@ int main() {
 			Pressed p;
 			Press(attack, holder, three, p, nearest);
 			Hold(attack, holder, {three[0], three[2]}, p, nearest, {2});
-			Check(p.aim.loss == Loss::Dead && p.aim.lost == "Zombie", "the death is told either way");
+			Check(p.aim.loss == Loss::Dead && p.aim.lost.name == "Zombie", "the death is told either way");
 			if (nearest) Check(p.aim.at && p.aim.at->entity.id == 1 && p.aim.chosen && !p.aim.stop && holder.Get()->entity.id == 1, "then the nearest is taken, to be named");
 			else Check(!p.aim.at && p.aim.stop && !holder.Get(), "or the attack stops, with no target");
 		}

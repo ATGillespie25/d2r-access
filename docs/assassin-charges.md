@@ -44,14 +44,14 @@ as `charges`.
 (`GetStat` `0x2F5020`, as stamina does). `ChargeTracker` (`src/charge_tracker.h`) compares each read
 with the one before:
 
-- **More charges** say "<skill> <count>", e.g. "Tiger Strike 2", as news. A newer count replaces one that
-  still waits, so a quick string of blows does not pile up; the chord says each at once.
+- **More charges** say "<skill> <count>", e.g. "Tiger Strike 2", as news. The count is read as it is told,
+  so a quick string of blows does not pile up; the chord says each at once.
 - **Charges falling to none** within `ReleaseWindowMs` (500 ms) of a swing are silent: the
   player released them. A swing is player mode A1, A2, TH, KK, S1-S4 or SQ.
-- **Charges falling to none at any other time** ran out, and "Charges lost, <skill>" waits its turn.
+- **Charges falling to none at any other time** ran out, and "Charges lost, <skill>" is said at the next silence.
 
 BACK+X says "<skill> charges: <n>" in place of "<skill> active". The switch is `charge-alerts`
-(Alerts, on). Its log lines are `[vitals] charges -> "<gained>" "<lost>"`, and once per game
+(Alerts, on). It is logged once per game
 `[vitals] charge state <row> on, stat <row> reads <n>`.
 
 **Unverified live:**

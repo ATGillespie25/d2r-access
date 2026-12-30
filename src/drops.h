@@ -40,6 +40,6 @@ private:
 	bool started_ = false;
 };
 
-// "unique, Ring, right. 3 more": where the best one lies from the player, then how many others.
-std::string Say(const std::vector<GroundItems::Item>& drops, GroundItems::Point player, const Strings::Table& strings);
+// "unique, Ring, right": a drop, and where it lies from the player; nothing when it is off the screen.
+std::string Say(const GroundItems::Item& drop, GroundItems::Point player, const Strings::Table& strings);
 }

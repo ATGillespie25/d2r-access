@@ -1,9 +1,12 @@
 #include "kill_notice.h"
 
 #include "async_log.h"
+#include "game_session.h"
 #include "kill_watch.h"
 #include "movement_service.h"
 #include "native_entities.h"
+#include "news.h"
+#include "phrase.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -17,6 +20,18 @@ namespace D2RAccess::KillNotice {
 namespace {
 const D2RL::PluginContext* g_context = nullptr;
 KillWatch::Watch g_watch;
+
+// The game has nobody left that Tab would go to. One silence asks for each fact it looks at.
+bool NoneLeft() {
+	static uint64_t looked = 0;
+	static bool none = false;
+	if (const uint64_t now = GetTickCount64(); now - looked >= KillWatch::LookMs) {
+		looked = now;
+		Play::Scene scene;
+		none = Play::Look(GameSession::Now(), scene, false) && scene.read && Play::Monsters(scene).empty();
+	}
+	return none;
+}
 }
 
 void Register(const D2RL::PluginContext* context) { g_context = context; }
@@ -25,16 +40,37 @@ void Struck(const Play::Lifecycle& state, const EntityModel::Entity& enemy, uint
 	g_watch.Struck(enemy, state.session, state.level, now);
 }
 
-bool Claim(uint32_t id, const std::string& name, bool asked) {
-	if (g_watch.Claim(id, asked, GetTickCount64())) return true;
-	ScreenReader::Withhold(name, "outcome", "already named");
+bool Elite(const EntityModel::Entity& enemy) { return enemy.enemy.important || enemy.enemy.boss; }
+
+bool Claim(const EntityModel::Entity& enemy, bool asked) {
+	if (g_watch.Claim(enemy.id, asked, GetTickCount64())) return true;
+	ScreenReader::Withhold(enemy.name, "outcome", "already named");
 	return false;
 }
 
-void Died(uint32_t id, const std::string& name, bool asked) {
-	if (!Claim(id, name, asked)) return;
-	if (asked) ScreenReader::Speak(TargetService::LossText(CurrentTarget::Loss::Dead, name), true);
-	else ScreenReader::Tell(Play::Format(Strings::Current().targetKilled, name.c_str()), {.kind = Kind, .about = {0}, .lifeMs = ScreenReader::PromptMs});
+void Died(const EntityModel::Entity& enemy, bool asked) {
+	const auto kind = Elite(enemy) ? News::Kind::EliteKill : News::Kind::Kill;
+	if (asked) {
+		if (News::Told(kind, enemy.id) || Claim(enemy, true))
+			ScreenReader::Speak(TargetService::LossText(CurrentTarget::Loss::Dead, Play::NameOf(enemy)), true);
+		return;
+	}
+	if (!Claim(enemy, false)) return;
+	News::Note({.kind = kind, .words = [enemy]() -> std::string {
+		if (!Elite(enemy) && NoneLeft()) return {}; // "No enemies" tells it
+		const auto& strings = Strings::Current();
+		return TargetService::JustNamed(enemy) ? Phrase::Bare(strings.targetDead) : Phrase::Formatted(strings.targetKilled, Play::NameOf(enemy));
+	}, .about = enemy.id});
+	NoteNone();
+}
+
+void NoteNone() {
+	News::Note({.kind = News::Kind::NoEnemies, .words = [] { return NoneLeft() ? std::string(Strings::Current().targetNone) : std::string{}; }});
+}
+void SayNone() {
+	ScreenReader::Speak(Strings::Current().targetNone, true);
+	News::Told(News::Kind::Kill);
+	News::Told(News::Kind::NoEnemies);
 }
 
 void Said(uint32_t id) { g_watch.Done(id, GetTickCount64()); }
@@ -50,7 +86,7 @@ void Tick(const Play::Lifecycle& state, uint64_t now) {
 	const auto killed = g_watch.Seen(std::ranges::find(dead, g_watch.Enemy()->id) != dead.end());
 	if (!killed) return;
 	AsyncLog::InfoF(g_context, "[keyboard] id=%u died after the last strike", killed->id);
-	Died(killed->id, Play::NameOf(*killed), false);
+	Died(*killed, false);
 	TargetService::Finish(*killed, "dead, and said so");
 }
 }

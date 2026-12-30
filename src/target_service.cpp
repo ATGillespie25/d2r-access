@@ -4,6 +4,7 @@
 #include "ground_items.h"
 #include "native_actions.h"
 #include "native_ground_items.h"
+#include "phrase.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -16,13 +17,10 @@
 
 namespace D2RAccess::TargetService {
 namespace {
-constexpr uint64_t NamedMs = 2000; // docs/speech-design.md, 10.2
-
 const D2RL::PluginContext* g_context = nullptr;
 CurrentTarget::Holder g_held;
 std::atomic<bool> g_nearestAfterKill{true}, g_keepsDistance{false};
-struct NamedLast { EntityModel::Entity entity; uint64_t at = 0, answers = 0; };
-std::optional<NamedLast> g_named;
+std::optional<EntityModel::Entity> g_named; // by the last line that named something
 // The target as last logged.
 struct Logged {
 	uint32_t id = 0;
@@ -88,17 +86,24 @@ std::string LossText(CurrentTarget::Loss loss, const std::string& name) {
 	return text;
 }
 
-void Named(const EntityModel::Entity& entity) { g_named = NamedLast{entity, GetTickCount64(), ScreenReader::Answers()}; }
+void Named(const EntityModel::Entity& entity) { g_named = entity; }
 void NameNext() { g_named.reset(); }
+bool JustNamed(const EntityModel::Entity& entity) {
+	return g_named && CurrentTarget::Same(*g_named, entity) && ScreenReader::JustSaid(Play::NameOf(entity));
+}
 
 void SayStart(const EntityModel::Entity& entity) {
 	const std::string name = Play::NameOf(entity);
-	if (g_named && CurrentTarget::Same(g_named->entity, entity) && g_named->answers == ScreenReader::Answers() && GetTickCount64() - g_named->at < NamedMs) {
-		ScreenReader::Withhold(name, "order", "already named");
-		return;
-	}
+	if (JustNamed(entity)) return ScreenReader::Withhold(name, "order", "already named");
 	ScreenReader::Speak(name, true);
 	Named(entity);
+}
+
+std::string OutcomeText(const EntityModel::Entity& entity, const char* format) {
+	return JustNamed(entity) ? Phrase::Bare(format) : Phrase::Formatted(format, Play::NameOf(entity));
+}
+void NoteOutcome(const EntityModel::Entity& entity, const char* format, News::Kind kind) {
+	News::Note({.kind = kind, .words = [entity, format] { return OutcomeText(entity, format); }, .about = entity.id});
 }
 
 std::optional<std::vector<EntityModel::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel) {

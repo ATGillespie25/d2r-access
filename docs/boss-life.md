@@ -7,13 +7,11 @@ Mephisto, Diablo and the like as it falls, the way the player's own is.
 
 - Spoken as it falls through 75, 50, 25 and 10 percent (`Vitals::BossSteps`), with the real percentage:
   "Andariel, 74 percent". Healing says nothing, and a step is armed again 10 points above it. Death is
-  "Dead, Andariel". It never cuts in. The fight, a walk to the boss and the watch for a late kill see the same
-  death and say it with what comes next, so it is left to them for half a second (`BossLife::Deaths`) and said here
-  only when none did, as for a friend's kill.
+  "Killed Andariel", said once whoever sees it first (`KillNotice`). It never cuts in, and the percentage is read again
+  as it is said.
 - The first reading of a boss is only a baseline, so seeing one says nothing
   until it is hurt. A boss that unloads is forgotten and baselined again.
-- Every loaded boss is followed apart; two crossing in one poll form one
-  utterance. Polled every 200 ms, only while playing (a pausing menu deals no
+- Every loaded boss is followed apart, and said apart. Polled every 200 ms, only while playing (a pausing menu deals no
   damage; its last baseline is kept).
 - Ctrl+S `boss-life`; `access-boss-life status`; `d2r-access.toml` `[boss_life] enabled`.
   Log: `[boss-life] <text>` per announcement.

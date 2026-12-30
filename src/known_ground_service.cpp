@@ -13,6 +13,7 @@
 #include "map_survey_service.h"
 #include "native_entities.h"
 #include "native_world.h"
+#include "news.h"
 #include "party_trail.h"
 #include "pass_through.h"
 #include "play_reach.h"
@@ -333,7 +334,7 @@ void SayNoWay(const Lifecycle& state, const CollisionWorld::World& world, const 
 	}
 	AsyncLog::InfoF(g_context, "[known] %s", text.c_str());
 	if (asked) ScreenReader::Speak(text, true);
-	else ScreenReader::Outcome(text, target.id);
+	else News::Note(News::Kind::Outcome, text, target.id);
 }
 
 void Forget(int level) {

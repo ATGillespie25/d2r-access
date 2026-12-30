@@ -9,23 +9,18 @@ using VitalsText::Companion;
 
 namespace {
 const auto& English = Strings::For(Strings::Language::enUS);
-std::string Fallen(const Vitals::Alert& alert, const Vitals::MercenaryMeter::Alert& mercenary = {}, const std::string& name = "Mercenary",
-	std::string_view level = {}) {
-	return VitalsText::Fallen(alert, mercenary, name, level, English);
-}
 std::string Named(const char* format, const std::string& name) {
 	std::string text(format);
 	return text.replace(text.find("%s"), 2, name);
 }
 
 void Alerts() {
-	Check(Fallen({}).empty(), "nothing fell, nothing said");
-	Check(Fallen({.life = 23}) == "Life 23", "danger is two words");
-	Check(Fallen({.life = 23, .mana = 18}, {.life = 22}) == "Life 23. Mana 18. Mercenary 22", "the player's own life comes first");
-	Check(Fallen({}, {.life = 0}) == Named(English.targetDead, "Mercenary"), "a dead mercenary is dead, not at nothing");
-	Check(Fallen({}, {.life = 0}, {}) == "Mercenary 0", "without the game's word for it, the number still tells");
-	Check(Fallen({}, {.level = 12}, {}, "Mercenary. Level 12") == "Mercenary. Level 12", "a level gained stands alone");
-	Check(Fallen({}, {.level = 12}, {}, {}).empty(), "a level whose words could not be read is not half said");
+	const auto life = [](int fell, int now) { return VitalsText::Fallen(English.vitalsLife, Vitals::LifeSteps, fell, now); };
+	Check(life(23, 23) == "Life 23", "two words");
+	Check(life(23, 12) == "Life 12", "what it is now, not what it was");
+	Check(life(23, 40).empty() && life(23, 25) == "Life 25", "nothing once it is over the step it fell through");
+	Check(life(23, -1).empty(), "nor when it can't be read");
+	Check(VitalsText::Fallen(English.vitalsMana, {}, 40, 60) == "Mana 60", "with every step said, both ways");
 }
 
 void Asked() {

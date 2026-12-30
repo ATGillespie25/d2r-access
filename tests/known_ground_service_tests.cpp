@@ -17,6 +17,7 @@
 #include "native_rooms.h"
 #include "native_world.h"
 #include "navigation_grid.h"
+#include "news_stand_in.h"
 #include "play_reach.h"
 #include "play_scene.h"
 #include "screen_reader.h"
@@ -74,7 +75,8 @@ bool Read(uint32_t, uint64_t session, int id, World& world, Diagnostics*) {
 	return true;
 }
 }
-namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } void Tell(std::string_view text, const News&) { said = text; } }
+namespace D2RAccess::News { void Heard(Kind, const std::string& text) { said = text; } }
+namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
 namespace D2RAccess::Play {
 std::string NameOf(const Entity& entity) { return entity.name; }
 std::string Describe(const World&, const Entity& entity, int) { return entity.name + " there"; }

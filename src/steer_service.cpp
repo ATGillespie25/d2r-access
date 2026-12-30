@@ -9,11 +9,13 @@
 #include "border_crossing.h"
 #include "combat_service.h"
 #include "current_target.h"
+#include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "movement_service.h"
 #include "native_actions.h"
 #include "native_world.h"
+#include "news.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "spoken_direction.h"
@@ -83,7 +85,7 @@ void Stand() {
 // `asked`: it answers the key; else it waits its turn.
 void Say(const std::string& text, bool asked) {
 	if (asked) ScreenReader::Speak(text, true);
-	else ScreenReader::Outcome(text, 0);
+	else News::Note(News::Kind::Outcome, text);
 }
 // How the hold ended, said once.
 void Over(const std::string& text, bool asked = false) {
@@ -233,7 +235,12 @@ void Away(const Lifecycle& state, uint64_t now) {
 	case Hold::From::Enemies:   break;
 	case Hold::From::Again:     g_course.Start(); break; // the way is said again
 	case Hold::From::Nothing:   return;
-	case Hold::From::NoEnemies: Over(strings.targetNone, g_hold.Answers()); return;
+	case Hold::From::NoEnemies:
+		Stand();
+		if (g_hold.Answers()) KillNotice::SayNone();
+		else KillNotice::NoteNone();
+		g_hold.End();
+		return;
 	case Hold::From::Target:
 		if (!Play::Look(state, scene, target->entity.kind == EntityModel::Kind::Exit, true, Fleeing) || !scene.read) { Unread(now); return; }
 		g_hold.Seen();

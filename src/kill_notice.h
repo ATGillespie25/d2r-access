@@ -6,18 +6,23 @@
 #include <D2RLPlugin/api.h>
 
 #include <cstdint>
-#include <string>
 
 // The one place an enemy's death is worded and said, and the watch for the death of the enemy last struck at
-// when no fight is running to notice it (kill_watch.h). A boss's life has words of its own (boss_life_service).
+// when no fight is running to notice it (kill_watch.h).
 // UI thread only.
 namespace D2RAccess::KillNotice {
-inline constexpr const char* Kind = "fight"; // the news of a death, and what else a fight tells
-// Once, whoever notices first: "Killed Fallen", which waits its turn and can't be taken for a word on the enemy named
-// before it. `asked`: a key asks about that enemy, and the answer is "Dead, Fallen", told before or not.
-void Died(uint32_t id, const std::string& name, bool asked);
-// For a line that words the death itself: whether it may, and it counts as told.
-bool Claim(uint32_t id, const std::string& name, bool asked);
+// Whoever notices first. Unasked it is a fact of news, told as "Killed Fallen", as "Dead" when the enemy's name was the
+// last thing said, and of the last enemy as "No enemies". `asked`: a key asks about that enemy, and the answer is
+// "Dead, Fallen", told before or not.
+void Died(const EntityModel::Entity& enemy, bool asked);
+// For a line that tells of the death itself: whether it may, and it counts as told.
+bool Claim(const EntityModel::Entity& enemy, bool asked);
+// A champion, a unique or a boss, whose death is a line of its own.
+bool Elite(const EntityModel::Entity& enemy);
+// "No enemies", should that still be so when it can be told.
+void NoteNone();
+// The same as the answer to a key, which tells the deaths before it too.
+void SayNone();
 void Register(const D2RL::PluginContext* context);
 // The game was given a strike at `enemy`, by any key.
 void Struck(const Play::Lifecycle& state, const EntityModel::Entity& enemy, uint64_t now);

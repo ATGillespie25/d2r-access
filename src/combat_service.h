@@ -23,6 +23,7 @@ void Clear() noexcept;
 struct Manner {
 	bool inPlace = false; // strikes from where the character stands, however far the enemy
 	bool atFeet = false;  // with no enemy about, the skill is cast once where the character stands
+	bool follows = false; // the skill has just been named: the enemy's name follows on from that
 };
 // The key of the skill `hand` holds went down: a fight with the enemy meant, by the rules of
 // CurrentTarget::Attack. It strikes until Release; a key come up before the first strike still gets one.

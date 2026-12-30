@@ -16,7 +16,7 @@ SettingsList::Group EnemiesGroup();
 SettingsList::Group NavigationGroup();
 SettingsList::Group ItemsGroup();
 SettingsList::Group AlertsGroup();
-SettingsList::Group SpeechPriorityGroup();
+SettingsList::Group NewsGroup();
 SettingsList::Group ControllerGroup();
 SettingsList::Group ListBehaviourGroup(); // settings_menu.cpp, which owns what it switches
 SettingsList::Group LootFilterGroup();
