@@ -58,6 +58,9 @@ void KeepListKeys(bool keep);
 bool TakeAnswer();
 // Enter pressed and left to the game since this was last asked.
 bool TakeLeftEnter();
+// Whether a key but A, Enter, Shift, Control and Alt went down since this was last asked, as the game's window was told:
+// it ends a question about a press.
+bool TakeOtherKey();
 // A box of text is typed in, which has the keys that type. Typing: any thread. `box`: the one the cursor types in; a
 // letter that would go to another, whose focus the loader's form has just taken, waits until ReturnHeld. Without that a
 // letter of a password could land in the game's name, which everyone sees.

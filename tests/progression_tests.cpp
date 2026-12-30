@@ -14,7 +14,7 @@ namespace {
 using namespace D2RAccess;
 std::string Required(const char* name) {
 	char line[200]{};
-	std::snprintf(line, sizeof(line), Strings::Current().skillPrerequisite, name);
+	std::snprintf(line, sizeof(line), Strings::Current().skillNeeds, name);
 	return line;
 }
 
@@ -169,10 +169,12 @@ int main() {
 	const std::vector<std::string> requirements{"Might", "Holy Bolt"};
 	const auto nativeLines = ProgressionText::SkillLines(raw);
 	const auto requiredLines = ProgressionText::SkillLines(raw, requirements);
-	Check(requiredLines.size() == nativeLines.size() + 2
-		&& requiredLines[requiredLines.size() - 2] == Required("Might")
-		&& requiredLines.back() == Required("Holy Bolt"),
-		"each required skill becomes a localized line of its own");
+	Check(requiredLines.size() == nativeLines.size() + 1 && requiredLines.back() == Required("Might, Holy Bolt"),
+		"the required skills are one localized line");
+	const std::vector<std::string> next{"Fanaticism"};
+	const auto leading = ProgressionText::SkillLines(raw, requirements, next);
+	Check(leading.size() == requiredLines.size() + 1 && leading.back().find("Fanaticism") != std::string::npos && leading.back() != requiredLines.back(),
+		"and what it leads to is another");
 	Check(std::equal(nativeLines.begin(), nativeLines.end(), requiredLines.begin()), "prerequisites keep every native line");
 	Check(ProgressionText::SkillDescription(raw, requirements).ends_with(requiredLines.back()), "the full description includes them too");
 	Check(ProgressionText::SkillLines("", requirements).empty(), "requirements do not make a description of an empty tooltip");

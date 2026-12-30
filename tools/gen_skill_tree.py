@@ -18,6 +18,7 @@ The rules. Each is a column of the game's tables, not a list of names:
                  skilldesc      the row of skilldesc.txt that describes it
                  *Id            the skill id
                  reqskill1..3   the skills it needs a point in, by skill name
+                 reqlevel       the character level its first point needs
   skilldesc.txt  SkillPage      1 to 3; 0 is a skill that is on no page
                  SkillRow       1 to 6, from the top
                  SkillColumn    1 to 3, from the left
@@ -86,7 +87,8 @@ def main():
             if not ids.get(wanted, "").isdigit():
                 raise SystemExit("skills.txt: %s requires %r, which is no skill" % (row["skill"], wanted))
             required.append(int(ids[wanted]))
-        skills.append(place + (int(number), row["skill"], tuple(required)))
+        level = (row.get("reqlevel") or "").strip()
+        skills.append(place + (int(number), row["skill"], tuple(required), int(level) if level.isdigit() else 1))
     skills.sort(key=lambda entry: entry[:5])
     if not skills:
         raise SystemExit("no skill of any class found")
@@ -114,17 +116,18 @@ def main():
     out.append("\tuint8_t playerClass, page, row, column;")
     out.append("\tuint16_t skill;")
     out.append("\tstd::array<uint16_t, 3> required; // reqskill1..3; NoRequiredSkill for an unused one")
+    out.append("\tuint8_t level; // reqlevel: the character level its first point needs")
     out.append("};")
     out.append("")
     out.append("// Sorted by class, page, row and column.")
     out.append("inline constexpr std::array<TreeSkill, %d> SkillTree{{" % len(skills))
     last = None
-    for player, page, line, column, skill, name, required in skills:
+    for player, page, line, column, skill, name, required, level in skills:
         if (player, page) != last:
             out.append("\t// %s, page %d" % (classes[player], page))
             last = (player, page)
         padded = ", ".join(str(r) if r is not None else "NoRequiredSkill" for r in (list(required) + [None] * 3)[:3])
-        out.append("\t{%d, %d, %d, %d, %d, {%s}}, // %s" % (player, page, line, column, skill, padded, name))
+        out.append("\t{%d, %d, %d, %d, %d, {%s}, %d}, // %s" % (player, page, line, column, skill, padded, level, name))
     out.append("}};")
     out.append("")
     out.append("}")

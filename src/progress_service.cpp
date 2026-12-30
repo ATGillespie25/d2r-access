@@ -29,17 +29,14 @@ Progress::Levels g_levels;
 Progress::Spending g_spending;
 // The skill spent on, by its button's name: a widget is found anew each time.
 std::string g_button, g_name;
+int g_lastSpent = -1; // the skill that last took a point, in this game
 uint64_t g_levelRead = 0;
 std::atomic<bool> g_levelNews{true};
 
 int ShownLevel(int skill) {
 	const auto panel = NativeWidgets::FindPanel(SkillsTreePanel);
 	const auto button = panel && NativeUi::Visible(panel) ? NativeWidgets::FindChild(panel, g_button) : 0;
-	if (!button || NativeSkillIcons::Skill(button) != skill) return 0;
-	for (const auto child : NativeUi::Children(button))
-		if (NativeUi::Visible(child))
-			if (const int level = Progress::LevelShown(UiText::Clean(NativeWidgets::ReadText(child)))) return level;
-	return 0;
+	return button && NativeUi::Visible(button) && NativeSkillIcons::Skill(button) == skill ? NativeSkillIcons::Level(button) : 0;
 }
 
 void Note(uintptr_t widget) {
@@ -83,6 +80,7 @@ void WatchPoint(const D2RL::PluginContext* context, uint64_t now) {
 	if (text.empty()) text = Strings::Current().unavailable;
 	AsyncLog::InfoF(context, "[progress] skill point %s: skill %d shows %d, %d left -> \"%s\"", spent ? "spent" : "not spent", *skill, level,
 		points->skills, text.c_str());
+	if (spent) g_lastSpent = *skill;
 	g_spending.Clear();
 	ScreenReader::Speak(text, true);
 	PlaceSpeech::Shared().SpokenFor(PlaceSpeech::Here()); // the skill's description changes with it, and would cut it off
@@ -111,11 +109,13 @@ void Sent(uint64_t now) {
 	g_spending.Sent(*skill, points->skills, now);
 }
 
+int LastSpent() { return g_lastSpent; }
 bool LevelNews() { return g_levelNews.load(); }
 void SetLevelNews(bool enabled) { g_levelNews.store(enabled); }
 
 void Reset() noexcept {
 	g_levels = {};
 	g_spending.Clear();
+	g_lastSpent = -1;
 }
 }

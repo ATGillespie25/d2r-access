@@ -218,7 +218,8 @@ void Collect(uintptr_t widget, uintptr_t panel, uintptr_t tab, uintptr_t view, i
 			g_targets.back().listed = skill || type.kind == Kind::InventoryItem
 				|| (type.kind == Kind::InventorySlot && NativeUi::EquipmentItemPresence(widget) == NativeUi::ItemPresence::Occupied);
 			g_targets.back().panel = panel;
-			g_targets.back().aside = WayOut(entry.name) || entry.name.starts_with(LoaderPrefix) || entry.name.starts_with(SwapPrefix) || ActBar(entry);
+			g_targets.back().aside = WayOut(entry.name) || entry.name.starts_with(LoaderPrefix) || entry.name.starts_with(SwapPrefix) || ActBar(entry)
+				|| (type.kind == Kind::TabButton && NativeWidgets::ReadName(entry.panel) == "SkillsTreePanel");
 			g_targets.back().scrollBar = barPart;
 			g_entries.push_back(entry);
 		}

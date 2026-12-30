@@ -54,6 +54,7 @@ struct Layout {
 	Keep keep = Keep::Panels;
 	bool values = false;     // it has values of its own that Left and Right change, so they change no list
 	std::vector<int> leftOut; // the controls dropped on purpose. One in no list and not here gets a list of the layer's
+	bool chooses = false; // as the panel is opened, `enter` and that list's `opens` stand over what was left
 };
 
 // A stop of a list, for the functions that are asked about one.
@@ -64,6 +65,18 @@ struct Press {
 	uint64_t now = 0;
 	Button button = Button::Left;
 	ClickModifiers::Keys with;
+};
+// What is to become of a press. A part that has something that can't be taken back says so here, and the layer does the
+// asking: it says `words`, and only a second press of the same thing goes through. docs/menus.md
+struct Check {
+	enum class Kind : uint8_t {
+		Go,     // as any press
+		Refuse, // `words` say why, and nothing is clicked
+		Ask,    // `words` ask, and the next press does it
+	} kind = Kind::Go;
+	std::string words;
+	uint64_t state = 0; // the question ends when this changes
+	bool more = false;  // the part has more to say of it (`more`), once it can
 };
 
 struct Part {
@@ -83,6 +96,15 @@ struct Part {
 	std::string (*cell)(Controls controls, const List& list, GridJump::Cell cell, const Hand& hand) = nullptr;
 	// What U says in the list with an empty hand: the room left in it. Empty where that means nothing.
 	std::string (*room)(Controls controls, const List& list) = nullptr;
+	// Asked before a press goes to `press` or to the game.
+	Check (*check)(const At& at, const Press& press) = nullptr;
+	// The rest of a question's words, polled while it stands; empty until they can be told.
+	std::string (*more)(const At& at, uint64_t now) = nullptr;
+	// Whether a stop can be used now. With it, U with an empty hand goes to the next that can, through the part's lists
+	// and round, and says `room` when none can.
+	bool (*takes)(const At& at) = nullptr;
+	// Enter is the cursor's on its stops from the moment the menu opens, before a key has moved the cursor.
+	bool enterAtOnce = false;
 };
 
 // ---- what parts share (menu_part.cpp) ----

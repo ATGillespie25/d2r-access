@@ -29,6 +29,8 @@ std::string ButtonCaption(uintptr_t widget);
 // The option a closed dropdown shows; empty when the widget is not a dropdown or it is unreadable.
 std::string DropdownText(uintptr_t widget);
 bool Visible(uintptr_t widget);
+// The widget's own visible flag, whatever it is under: what a tab that is not open would show.
+bool ShownItself(uintptr_t widget);
 // The widget's own enabled flag (a locked or greyed-out control is false); nothing when unreadable.
 std::optional<bool> Enabled(uintptr_t widget);
 // A ToggleButtonWidget's checked state; nothing for any other widget or when unreadable.

@@ -241,6 +241,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	const auto tooltip = NativeTooltips::Latest(now);
 	bool renderedDescription = false;
 	std::string skillAddition, comparisonNow, compareHint;
+	std::string listedDetail; // a skill's detail under autodetail, where the cursor's own words are the line
 	const std::string tableHeadline = progression.skill && !progression.name.empty()
 		? ProgressionText::SkillReadout(progression.name, AutoDetail::Enabled() ? progression.points : std::string{}, progression.help).headline
 		: std::string{};
@@ -256,8 +257,8 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		&& (!progression.skill || TooltipMatch::NamesSkill(context, tooltip.body, focus.widget))) {
 		std::string description;
 		if (progression.skill) {
-			description = ProgressionText::SkillDescription(tooltip.body, progression.prerequisites);
-			auto lines = ProgressionText::SkillLines(tooltip.body, progression.prerequisites);
+			description = ProgressionText::SkillDescription(tooltip.body, progression.prerequisites, progression.leadsTo);
+			auto lines = ProgressionText::SkillLines(tooltip.body, progression.prerequisites, progression.leadsTo);
 			OfferLines(linesOwner, lines);
 			OnDemandReader::OfferSkillLines(focus.widget, std::move(lines));
 			Append(description, UiText::Clean(tooltip.footer));
@@ -293,6 +294,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 			}
 			readout.option = std::move(split.headline);
 			if (AutoDetail::Enabled()) Append(readout.option, split.detail);
+			if (AutoDetail::Enabled() && MenuParts::Holds()) listedDetail = split.detail;
 			OfferDetail(std::to_string(focus.widget), std::move(split.detail));
 		}
 		// Not onto the gold amount: that row's tooltip is "Drop Gold", the A hint
@@ -496,6 +498,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		else if (const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Readout, here, announcement.text,
 			!behindTitle && !skillDetailFollows && !(inventory && announcement.sameFocus), announcement.focus); !line.text.empty())
 			ScreenReader::Speak(line.text, line.interrupt);
+		else if (!listedDetail.empty()) ScreenReader::Speak(listedDetail, false);
 	}
 	if (!comparisonNow.empty()) {
 		D2RAccess::AsyncLog::InfoF(context, "[compare] aloud -> \"%s\"", comparisonNow.c_str());

@@ -73,6 +73,7 @@ std::atomic<WPARAM> g_noticeAction{0};
 // Arrows the game's window was told of, by their bit in g_arrows: a press that comes and goes
 // inside one update is seen here, as polling does not (the key list takes 50 ms to read).
 std::atomic<uint32_t> g_arrowTaps{0};
+std::atomic<bool> g_otherKey{false};
 // Ctrl+S `menu-arrow-repeat`: whether a held arrow walks on (a tester with cerebral palsy, 2026-11-17).
 std::atomic<bool> g_arrowRepeat{true};
 // Ctrl+S `menu-arrow-guard`, off: a bounced arrow and a neighbouring arrow brushed do nothing (key_repeat.h).
@@ -111,7 +112,22 @@ void FeedBox(MSG& message) {
 	if ((g_keepLetters && edits) || astray || (g_keepBoxMoves && (key == VK_UP || key == VK_DOWN || key == VK_TAB))) message.message = WM_NULL;
 }
 
+void NoteKey(WPARAM key) {
+	switch (key) {
+	case 'A': case VK_RETURN: return; // the two that press
+	// Alone they do nothing in a menu, and Control is how a player hushes the screen reader.
+	case VK_SHIFT: case VK_CONTROL: case VK_MENU: return;
+	default: g_otherKey = true; return;
+	}
+}
+
 LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
+	// First, before anything below keeps the message from the game.
+	if (code == HC_ACTION && wParam == PM_REMOVE) {
+		const auto* message = reinterpret_cast<const MSG*>(lParam);
+		if ((message->message == WM_KEYDOWN || message->message == WM_SYSKEYDOWN) && !(message->lParam & (1 << 30)))
+			NoteKey(message->wParam);
+	}
 	if (code == HC_ACTION && wParam == PM_REMOVE) {
 		auto* message = reinterpret_cast<MSG*>(lParam);
 		if (message->message == WM_KEYDOWN && !(message->lParam & (1 << 30)))
@@ -319,6 +335,7 @@ void Deliver(Act act, D2RL::Input::Modifier with) {
 }
 
 uint32_t TakePending() { return g_pending.exchange(0); }
+bool TakeOtherKey() { return g_otherKey.exchange(false); }
 
 void KeepLetters(bool keep) { g_keepLetters = keep; }
 void KeepRepeats(bool keep) { g_keepRepeats = keep; }
@@ -366,6 +383,7 @@ void KeepNothing() {
 	g_keepLetters = g_keepRepeats = g_keepBoxMoves = false;
 	g_keepArrows = g_keepSideways = false;
 	g_keepOrderKeys = g_keepEnds = false;
+	g_otherKey = false;
 }
 
 void Idle() {

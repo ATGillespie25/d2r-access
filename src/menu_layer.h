@@ -1,5 +1,6 @@
 #pragma once
 
+#include "menu_ask.h"
 #include "menu_cells.h"
 #include "menu_order.h"
 #include "menu_part.h"
@@ -30,8 +31,13 @@ struct Spot {
 struct Move { MenuOrder::Outcome outcome = MenuOrder::Outcome::Silent; Spot to; };
 // What the key for the next usable place comes to: with Say, `say` is its words; with Stays it is read again.
 struct Usable {
-	enum class Kind : uint8_t { Moved, Stays, Say, NoRoom, Unavailable } kind = Kind::Unavailable;
+	enum class Kind : uint8_t { Moved, Turn, Stays, Say, NoRoom, Unavailable } kind = Kind::Unavailable;
 	Spot to;
+	std::string say;
+};
+// What became of a press: the plain click is to follow, or the part has done with it, or `say` is said and no more.
+struct Acted {
+	enum class Kind : uint8_t { Click, Done, Say } kind = Kind::Click;
 	std::string say;
 };
 // Where the cursor is after the menu was read again. `same`: on the thing it was on.
@@ -60,12 +66,24 @@ public:
 
 	// U: with an item in hand the next free place of the grid the cursor is in, with `back` the one before; with an
 	// empty hand what the part says of the room there.
-	Usable Next(Spot at, bool back) const;
+	Usable Next(Spot at, bool back);
+	// Page Up and Down where the cursor's list is behind a tab: the part's next and previous such list, not round.
+	// Nothing where it is not.
+	std::optional<Move> TurnTab(Spot at, int delta);
 
 	// Of a stop, or of a cell of a grid with the hand full, from its part.
 	std::string Line(Spot at) const;
-	bool Act(Spot at, const MenuPart::Press& press) const;
 	bool Step(Spot at, bool up, const MenuPart::Press& press) const;
+	// Of a press there: asked first where the part says so, whether or not the parts have the whole menu.
+	Acted Act(Spot at, const MenuPart::Press& press);
+	// The rest of a question's words, once; empty when there is none to say now.
+	std::string Follow(Spot at, uint64_t now);
+	// The two keys that press are up; a question standing is not to be answered.
+	void KeysUp() { question_.Released(); }
+	void Unask() { question_.Drop(); }
+	bool Asking() const { return question_.Pending(); }
+	// Whether Enter is the cursor's there before a key has moved it.
+	bool AtOnce(Spot at) const;
 	// The list's name alone for a cell. Else "2/11", then the list's name if there are more, then what the part adds. Empty for no stop.
 	std::string Where(Spot at) const;
 
@@ -86,6 +104,7 @@ private:
 		std::vector<MenuView::Control> controls;
 		std::vector<int> view;
 		size_t first = 0, enter = 0; // its first list in the row, and the one it opens on
+		bool chooses = false;
 	};
 	struct Row { size_t open = 0; MenuPart::List list; };
 	struct Found { size_t row = 0, stop = 0; };
@@ -93,6 +112,15 @@ private:
 	// Where the cursor was last known to be. With the hand full in a grid it is on a cell, and `stop` is 0.
 	struct Cursor { Id list = 0, stop = 0; size_t row = 0, at = 0; GridJump::Cell cell; std::string panel; };
 
+	// A stop of a part that asks or answers Enter at once, read for it alone: the parts need not have the whole menu.
+	struct Own {
+		const MenuPart::Part* part = nullptr;
+		std::vector<MenuView::Control> controls;
+		MenuPart::List list;
+		MenuPart::Stop stop;
+		MenuPart::At At() const { return {controls, list, stop}; }
+	};
+	std::optional<Own> Resolve(Spot at) const;
 	std::optional<Found> Find(Spot at) const;
 	std::optional<size_t> RowOf(Id list) const;
 	std::optional<size_t> GridAt(Spot at) const;  // the list walked by cells now, that has this place
@@ -113,6 +141,10 @@ private:
 	std::vector<size_t> lost_;
 	std::vector<Id> before_; // the lists of the look before
 	std::vector<std::string> panels_;
+	std::span<const MenuPart::Part> parts_;
+	std::vector<MenuView::Control> view_;
+	MenuAsk::Question question_;
+	std::vector<std::string> askedOver_; // the panels open as the question was asked
 	Hand hand_;
 	bool holds_ = false, values_ = false;
 

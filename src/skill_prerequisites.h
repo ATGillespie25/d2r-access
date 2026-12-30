@@ -15,4 +15,12 @@ inline std::vector<int> Of(int skill) {
 	for (const auto required : entry->required) if (required != Generated::NoRequiredSkill) ids.push_back(required);
 	return ids;
 }
+
+// The skill ids that need a point in this one, in the tree's order.
+inline std::vector<int> LeadingFrom(int skill) {
+	std::vector<int> ids;
+	for (const auto& entry : Generated::SkillTree)
+		if (std::find(entry.required.begin(), entry.required.end(), skill) != entry.required.end()) ids.push_back(entry.skill);
+	return ids;
+}
 }

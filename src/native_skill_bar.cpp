@@ -147,11 +147,18 @@ ClassSkill ClassSkillAt(int page, int row, int column) {
 	}
 	ClassSkill result{SkillName(tables, found), {}};
 	if (result.name.empty()) return result;
-	for (const int required : SkillPrerequisites::Of(found)) {
-		auto name = SkillName(tables, required);
-		if (name.empty()) { result.prerequisites.clear(); break; } // no partial list
-		result.prerequisites.push_back(std::move(name));
-	}
+	// Each list whole or not at all.
+	const auto names = [&](const std::vector<int>& ids) {
+		std::vector<std::string> list;
+		for (const int id : ids) {
+			auto name = SkillName(tables, id);
+			if (name.empty()) return std::vector<std::string>{};
+			list.push_back(std::move(name));
+		}
+		return list;
+	};
+	result.prerequisites = names(SkillPrerequisites::Of(found));
+	result.leadsTo = names(SkillPrerequisites::LeadingFrom(found));
 	return result;
 }
 

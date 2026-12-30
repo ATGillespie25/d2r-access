@@ -259,6 +259,11 @@ bool Visible(uintptr_t widget) {
 	return false;
 }
 
+bool ShownItself(uintptr_t widget) {
+	uint8_t visible = 0;
+	return widget && NativeWidgets::SupportsTree() && Peek(widget + VisibleOffset, visible) && visible == 1;
+}
+
 uintptr_t Parent(uintptr_t widget) {
 	uintptr_t parent = 0;
 	if (!NativeWidgets::SupportsTree() || !widget || !Peek(widget + ParentOffset, parent) || parent == widget) return 0;
