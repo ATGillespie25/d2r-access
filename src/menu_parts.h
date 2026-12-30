@@ -52,7 +52,6 @@ std::string Where(const Place& at);
 MenuLayer::Acted Act(const Place& at, const MenuPart::Press& press);
 std::string Follow(const Place& at, uint64_t now);
 void KeysUp();
-void Pressed(uint8_t keys);
 void Unask();
 bool Asking();
 bool AtOnce(const Place& at);

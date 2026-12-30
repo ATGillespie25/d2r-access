@@ -183,7 +183,6 @@ std::string Where(const Place& at) { return g_menu.Where(SpotOf(at)); }
 MenuLayer::Acted Act(const Place& at, const MenuPart::Press& press) { return g_menu.Act(SpotOf(at), press); }
 std::string Follow(const Place& at, uint64_t now) { return g_menu.Follow(SpotOf(at), now); }
 void KeysUp() { g_menu.KeysUp(); }
-void Pressed(uint8_t keys) { g_menu.Pressed(keys); }
 void Unask() { g_menu.Unask(); }
 bool Asking() { return g_menu.Asking(); }
 bool AtOnce(const Place& at) { return g_menu.AtOnce(SpotOf(at)); }

@@ -316,7 +316,7 @@ void Tick(const D2RL::PluginContext* context) {
 		} else MenuCursorService::RefreshAt(now + 1); // looked at again in the next update, not before
 	}
 	// What ends a question about a press, before this update's presses are dealt with.
-	if (const auto keys = MenuKeys::TakeOtherKeys()) MenuParts::Pressed(keys);
+	if (MenuKeys::TakeOtherKey()) MenuParts::Unask();
 	if (!Down('A') && !Down(VK_RETURN)) MenuParts::KeysUp();
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();

@@ -431,10 +431,7 @@ void Questions() {
 					if (const auto turn = p.menu.TurnTab(p.at, delta); turn && turn->outcome == Outcome::Turn) { p.world.Click(turn->to); p.Look(); }
 			}},
 			{"U", [](auto& p) { (void)p.menu.Next(p.at, false); }},
-			{"Ctrl", [](auto& p) { p.menu.Pressed(MenuAsk::Control); }},
-			{"Shift", [](auto& p) { p.menu.Pressed(MenuAsk::Shift); }},
-			{"any other key", [](auto& p) { p.menu.Pressed(MenuAsk::Other); }},
-			{"a command of the menu", [](auto& p) { p.menu.Unask(); }},
+			{"another key or a command of the menu", [](auto& p) { p.menu.Unask(); }},
 			{"a panel opening over it", [](auto& p) { p.world.open.push_back("ConfirmationModal"); p.Look(); p.world.open.pop_back(); p.Look(); }},
 			{"the menu shut and opened", [](auto& p) { p.menu.Release(); p.at = {}; p.Look(); }},
 			{"a new game", [](auto& p) { p.menu.NewGame(); }},

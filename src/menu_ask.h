@@ -9,8 +9,6 @@
 // a time, the layer's (menu_layer.h): a part only says what to ask. Pure. docs/menus.md
 namespace D2RAccess::MenuAsk {
 constexpr uint64_t BounceMs = 250; // a second press sooner than this is a switch that bounced, not an answer
-// The keys other than the two that press, as they go down.
-enum Keys : uint8_t { Shift = 1, Control = 2, Alt = 4, Other = 8 };
 
 class Question {
 public:
@@ -34,13 +32,6 @@ public:
 	bool Pending() const { return stop_ != 0; }
 	// Both keys that press are up, so the next press is a press of its own.
 	void Released() { released_ = Pending(); }
-	// Any other key ends it, but for a modifier the press was asked with: it is part of the answer.
-	void Pressed(uint8_t keys) {
-		if (with_.shift) keys &= static_cast<uint8_t>(~Shift);
-		if (with_.control) keys &= static_cast<uint8_t>(~Control);
-		if (with_.alt) keys &= static_cast<uint8_t>(~Alt);
-		if (keys) Drop();
-	}
 	// Whether there are words still to say after the question, and that they were.
 	bool More() const { return more_; }
 	void Told() { more_ = false; }

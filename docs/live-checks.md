@@ -66,7 +66,7 @@ Unit tested only. Spending can't be undone, so use a character you can spare.
 4. With a point, T: the points, the tab, and a skill that can take one. Without moving, Enter: "Level N? Press again" and
    then the next level's lines. Is the question ever cancelled by itself (a tooltip that counts as a panel, a rebuild)?
 5. Enter again: one point spent, "Name, level N. ... Skill Choices Remaining". The same with A.
-6. Ask, then each of: an arrow, J, backslash, Ctrl (NVDA's hush), Escape and T again. The next Enter asks again. Hold
+6. Ask, then Ctrl (NVDA's hush) and Enter: the point is spent. Ask, then each of: an arrow, J, backslash, Escape and T again. The next Enter asks again. Hold
    Enter or A down: nothing is spent.
 7. A skill the character is too low for, and one whose required skill is missing: "Needs: ...". Is there a skill the game
    has off for another reason? Does the game's off flag agree with what it lets you buy, on several skills?

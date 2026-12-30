@@ -77,9 +77,8 @@ public:
 	Acted Act(Spot at, const MenuPart::Press& press);
 	// The rest of a question's words, once; empty when there is none to say now.
 	std::string Follow(Spot at, uint64_t now);
-	// The two keys that press are up; other keys went down (MenuAsk::Keys); a question standing is not to be answered.
+	// The two keys that press are up; a question standing is not to be answered.
 	void KeysUp() { question_.Released(); }
-	void Pressed(uint8_t keys) { question_.Pressed(keys); }
 	void Unask() { question_.Drop(); }
 	bool Asking() const { return question_.Pending(); }
 	// Whether Enter is the cursor's there before a key has moved it.

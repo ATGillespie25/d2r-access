@@ -101,8 +101,7 @@ nothing, and the next press of the same thing goes through. There is one questio
 - The second press is A or Enter, both keys up since the first, and at least 250 ms after it. A held key, or a switch
   that bounces, does nothing and leaves the question standing.
 - It ends, and the next press asks again, when: the cursor moves or the menu has put it elsewhere; any other key goes
-  down, Shift, Ctrl and Alt among them (so a screen reader's Ctrl, to hush it, ends it too); another command of the menu
-  runs; a panel opens or shuts; the menu closes; the game ends; or `Check::state` differs.
+  down, but not Shift, Ctrl or Alt alone (Ctrl hushes the screen reader); another command of the menu runs; a panel opens or shuts; the menu closes; the game ends; or `Check::state` differs.
 - `check` runs on a view read just before the press, and is asked also when the layer does not have the menu (a panel
   without a part is open too). Then the menu moves by the nearest thing and the readers name the stops.
 
