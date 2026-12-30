@@ -8,8 +8,9 @@
 // (MEASURED 2026-09-27), so the mod keeps a cursor of its own and acts through
 // the mouse, as the user's Diablo mod does (the user, 2026-09-27):
 //
-//   arrows                   move the cursor: control to control by where they
-//                            are drawn, and by item inside a grid of items
+//   arrows                   move the cursor: on the main menu and dialogs through lists
+//                            in a set order (menu_order.h), elsewhere control to control
+//                            by where they are drawn, and by item inside a grid of items
 //                            (menu_cursor.h). The pointer is put on the middle
 //                            of what the cursor is on, so the game shows its
 //                            tooltip, and the readers read the cursor as they
@@ -24,11 +25,14 @@
 //   PageUp, PageDown         the tab before and after, in a menu that has tabs.
 //   Alt+PageUp/PageDown      the shared stash's page before and after; Ctrl+Shift ten pages.
 //   Home, End                the menu before and after: character, inventory,
-//                            skill tree, quest log, game menu.
-//   backslash                say it again (Home says it again in play).
+//                            skill tree, quest log, game menu. In a set order, the
+//                            first and last of the list.
+//   backslash                say it again (Home says it again in play); in a set order,
+//                            with the place in the list.
 //   Delete                   on a character of the list, the game's own delete button: the arrows
 //                            would reach it only by choosing every row on the way.
-//   Tab, Shift+Tab           the next and previous item or skill, as a list (Ctrl+S menu-tab-list).
+//   Tab, Shift+Tab           in a set order, the next and previous list; else the next and
+//                            previous item or skill, as a list (Ctrl+S menu-tab-list).
 //   Alt+S, Alt+A             with the list of skills open: the right hand's, the left hand's, or
 //                            shut. In any other menu Alt+S sorts and Alt+A is the left click with
 //                            Alt; in play they open the list. The hand is said as it opens.

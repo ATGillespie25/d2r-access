@@ -38,7 +38,7 @@ PassingScreen::Watch g_passing;
 
 // The game's news and links over the main menu; a tester who owns the expansion asked to silence it (2026-10-20).
 constexpr std::string_view MenuLinksPanel = "MainMenuLinks";
-std::atomic<bool> g_menuNews{true};
+std::atomic<bool> g_menuNews{false}; // off: it spoke by itself on coming back from a game
 
 // Screens that fill their boxes after they open while their one button holds the
 // focus: read here, not left to the focus reader, and polled like the title prompt

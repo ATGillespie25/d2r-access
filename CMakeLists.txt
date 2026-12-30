@@ -366,6 +366,7 @@ add_library(d2r-access SHARED
 	src/menu_links.cpp
 	src/menu_order.cpp
 	src/front_menu_order.cpp
+	src/menu_order_service.cpp
 	src/menu_model.cpp
 	src/menu_cursor_service.cpp
 	src/menu_arrow_log.cpp

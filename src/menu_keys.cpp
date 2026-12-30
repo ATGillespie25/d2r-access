@@ -21,7 +21,7 @@ constexpr uint64_t GraceMs = 60;        // how long a key seen directly waits fo
 constexpr uint64_t DeliveredMs = 150;   // a delivery this near a key seen directly is the same press
 
 // `owed`: a step asked for while the wheel was turning, made as soon as it stops.
-struct Arrow { int key; Direction direction; InputDirection::StickPush push; KeyRepeat::Press press{}; bool owed = false; };
+struct Arrow { int key; Direction direction; InputDirection::StickPush push; KeyRepeat::Press press{}; bool owed = false, owedHeld = false; };
 Arrow g_arrows[] = {
 	{VK_LEFT, Direction::Left, InputDirection::StickPush::Left}, {VK_RIGHT, Direction::Right, InputDirection::StickPush::Right},
 	{VK_UP, Direction::Up, InputDirection::StickPush::Up}, {VK_DOWN, Direction::Down, InputDirection::StickPush::Down},
@@ -34,6 +34,7 @@ Watched g_watched[] = {
 	{'A', Act::ClickLeft, With::ClickModifiers}, {'D', Act::ClickRight, With::ClickModifiers}, {VK_PRIOR, Act::TabPrevious, With::Nothing},
 	{VK_NEXT, Act::TabNext, With::Nothing}, {VK_HOME, Act::MenuPrevious, With::Nothing}, {VK_END, Act::MenuNext, With::Nothing},
 	{VK_OEM_5, Act::SayAgain, With::Nothing}, {'J', Act::Detail, With::Nothing}, {VK_DELETE, Act::DeleteRow, With::Nothing},
+	{VK_TAB, Act::ListNext, With::Shift}, // with Shift held, ListPrevious
 };
 constexpr const char* ActNames[Acts] = {"left click", "right click", "previous tab", "next tab", "previous menu", "next menu",
 	"say again", "description", "previous page", "next page", "ten pages back", "ten pages forward", "delete row",
@@ -56,6 +57,7 @@ std::atomic<bool> g_leftEnter{false}; // Enter pressed and left to the game, for
 std::atomic<bool> g_keepListKeys{false};
 std::atomic<bool> g_keepLetters{false};
 std::atomic<bool> g_keepArrows{false};
+std::atomic<bool> g_keepOrderKeys{false};
 std::atomic<bool> g_noticeKeys{false};
 std::atomic<WPARAM> g_noticeAction{0};
 // Arrows the game's window was told of, by their bit in g_arrows: a press that comes and goes
@@ -132,6 +134,13 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 			&& (message->wParam == VK_UP || message->wParam == VK_DOWN))
 			message->message = WM_NULL;
 	}
+	if (code == HC_ACTION && wParam == PM_REMOVE && g_keepOrderKeys.load()) {
+		auto* message = reinterpret_cast<MSG*>(lParam);
+		// Alt+Tab comes as a system key, and is not touched.
+		if (const auto key = message->wParam; (message->message == WM_KEYDOWN || message->message == WM_KEYUP)
+			&& ((key >= VK_LEFT && key <= VK_DOWN) || key == VK_HOME || key == VK_END || key == VK_TAB))
+			message->message = WM_NULL;
+	}
 	return CallNextHookEx(nullptr, code, wParam, lParam);
 }
 
@@ -174,6 +183,10 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 		const bool down = Down(key.key);
 		const bool pressed = down && !key.down;
 		key.down = down;
+		if (key.key == VK_TAB) {
+			if (!g_keepOrderKeys) { key.waiting = false; continue; }
+			if (pressed) key.act = shift ? Act::ListPrevious : Act::ListNext;
+		}
 		// PageUp, PageDown, Home and End with a modifier are reading keys, and
 		// the settings list steps with them while it is open.
 		const bool mine = key.with == With::ClickModifiers || (key.with == With::Shift && !control)
@@ -207,7 +220,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 }
 
 void Arrows(const D2RL::PluginContext* context, uint64_t now, const std::function<bool()>& turning,
-	const std::function<void(GridJump::Direction direction, InputDirection::StickPush push)>& go) {
+	const std::function<void(GridJump::Direction direction, InputDirection::StickPush push, bool held)>& go) {
 	const uint32_t taps = g_arrowTaps.exchange(0);
 	if (now - g_repeatRead >= RepeatSettingsMs) {
 		const auto timing = KeyRepeat::From(KeyRepeat::Read(), g_arrowRepeat.load(), g_arrowGuard.load());
@@ -238,10 +251,16 @@ void Arrows(const D2RL::PluginContext* context, uint64_t now, const std::functio
 		bool step = KeyRepeat::Step(arrow.press, downs[i], tapped, now, timing, otherHeld);
 		if (starts && !step && timing.guard)
 			AsyncLog::InfoF(context, "[menu-keys] arrow %zu ignored: %s", i, otherHeld ? "another arrow is down" : "it bounced");
-		if (turning()) { arrow.owed = arrow.owed || step; continue; }
+		const bool repeat = step && !starts;
+		if (turning()) {
+			if (step && !arrow.owed) arrow.owedHeld = repeat;
+			arrow.owed = arrow.owed || step;
+			continue;
+		}
+		const bool heldStep = arrow.owed ? arrow.owedHeld : repeat;
 		step = step || arrow.owed;
 		arrow.owed = false;
-		if (step) go(arrow.direction, arrow.push);
+		if (step) go(arrow.direction, arrow.push, heldStep);
 	}
 }
 
@@ -260,6 +279,7 @@ uint32_t TakePending() { return g_pending.exchange(0); }
 
 void KeepLetters(bool keep) { g_keepLetters = keep; }
 void KeepArrows(bool keep) { g_keepArrows = keep; }
+void KeepOrderKeys(bool keep) { g_keepOrderKeys = keep; }
 void KeepNoticeKeys(bool keep) { g_noticeKeys = keep; }
 bool KeepingNoticeKeys() { return g_noticeKeys; }
 unsigned TakeNoticeAction() { return static_cast<unsigned>(g_noticeAction.exchange(0)); }
@@ -282,6 +302,7 @@ void KeepNothing() {
 	g_leaveBox = false;
 	g_keepLetters = false;
 	g_keepArrows = false;
+	g_keepOrderKeys = false;
 }
 
 void Idle() {
@@ -297,6 +318,7 @@ void Reset() {
 	g_keepAnswer = g_answer = g_leftEnter = false;
 	g_keepLetters = false;
 	g_keepArrows = false;
+	g_keepOrderKeys = false;
 	g_noticeKeys = false;
 	g_noticeAction = 0;
 	if (g_letterHook) UnhookWindowsHookEx(g_letterHook);

@@ -49,6 +49,8 @@ public:
 	// The player asked for the place again: whatever is said now answers.
 	void Again(const Place& place) { Landed(place, false); }
 	bool Named(const Place& place) const { return place && place == place_ && by_ != By::Nobody; }
+	// The words that named the place, empty when nothing has.
+	std::string_view Words(const Place& place) const { return Named(place) ? std::string_view(name_) : std::string_view{}; }
 	// The same, and what was said holds this name: the place may have another item in it by now.
 	bool Named(const Place& place, std::string_view name) const;
 

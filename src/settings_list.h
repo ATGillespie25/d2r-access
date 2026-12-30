@@ -49,7 +49,7 @@ struct Group {
 // What a step past either end of a list does (a tester, 2026-10-14): go round
 // to the other end, or stay on the last entry reached.
 enum class Ends { Wrap, Stop };
-// What the last step met, for its sound: nothing, an end it went round, an end it stopped at.
+// What the last step met: nothing, an end it went round, or an end it stopped at, which knocks.
 enum class Edge { None, Wrapped, Stopped };
 
 class Menu {

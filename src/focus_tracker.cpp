@@ -14,6 +14,7 @@
 #include "input_direction.h"
 #include "interaction_reader.h"
 #include "localization.h"
+#include "menu_cursor_service.h"
 #include "native_focus.h"
 #include "native_memory.h"
 #include "native_pointer.h"
@@ -215,7 +216,10 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 	std::string id           = std::string(match.panel->panel) + "/" + match.widget->name;
 	std::string characterPhrase;
 	if (characterRow >= 0) {
-		nativeWidget = NativeFocus::SelectedCharacterRow(nativeWidget);
+		// The pad's focus moves past the chosen row, and the chosen one is what is meant. The keyboard's
+		// cursor is on the row it means, which the click that chooses it has not reached yet.
+		if (!MenuCursorService::Engaged() || MenuCursorService::At().widget != nativeWidget)
+			nativeWidget = NativeFocus::SelectedCharacterRow(nativeWidget);
 		characterPhrase = CharacterRows::CharacterRowPhrase(context, characterRow, nativeWidget);
 		// Runtime rows are clones with one authored name. Their live text is the
 		// stable identity that changes as controller focus moves or a slot recycles.

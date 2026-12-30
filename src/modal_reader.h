@@ -29,7 +29,7 @@ void SetKeyMenu(bool engaged);
 
 bool KeyMenu();
 
-// The main menu's link bar ("Reign of the Warlock available now!") read as it opens, on by default.
+// The main menu's link bar ("Reign of the Warlock available now!") read as it opens, off by default.
 bool MenuNews();
 void SetMenuNews(bool on);
 

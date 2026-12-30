@@ -1,7 +1,12 @@
 // The Ctrl+S list as it stands at the first start: its groups, the saved key of every row in order,
 // how many values it has and its default. A change here changes what a player finds and what
 // settings.txt means, so it is made on purpose or not at all. Links the plugin's own objects.
+#include "menu_order_service.h"
 #include "settings_groups.h"
+#include "settings_persist.h"
+#include "settings_store.h"
+
+#include <filesystem>
 
 #include <cstdio>
 #include <string>
@@ -119,6 +124,8 @@ menu-arrow-repeat 2 1
 menu-arrow-guard 2 0
 menu-arrow-return 2 0
 menu-tab-list 2 1
+menu-order 2 1
+menu-wrap 2 1
 [Alerts]
 vitals 2 1
 mana-alerts 3 1
@@ -150,7 +157,7 @@ audio-description 2 1
 tutorial 2 1
 tutorial-sound-wait 2 0
 weapon-set-number 2 1
-main-menu-news 2 1
+main-menu-news 2 0
 [Speech priority]
 priority-status-begins 4 0
 priority-status-ends 4 0
@@ -170,7 +177,6 @@ pad-typing 2 1
 pad-typing-qwerty 2 1
 pad-approach 2 0
 [Settings list]
-settings-list-stops 2 0
 settings-list-restart 2 0
 [Loot filter]
 loot-filter 2 0
@@ -178,6 +184,19 @@ loot-potions 2 1
 loot-gems 2 1
 loot-equipment 5 0
 )";
+
+// A file saved when the settings list had an end setting of its own keeps what it said.
+bool CarriedOver() {
+	const auto file = std::filesystem::temp_directory_path() / "d2r-access-settings-menu-tests.txt";
+	if (!D2RAccess::SettingsStore::Save(file, D2RAccess::SettingsStore::Encode({{"settings-list-stops", 1}}))) return false;
+	D2RAccess::SettingsPersist::SetFile(file);
+	// The first tick reads the file, and the next ones put it back and then look for changes.
+	for (uint64_t now = 0; now <= 20000; now += 1000) D2RAccess::SettingsPersist::Tick(nullptr, now);
+	std::filesystem::remove(file);
+	if (!D2RAccess::MenuOrderService::Wrap()) return true;
+	std::printf("settings-list-stops was not carried over to menu-wrap\n");
+	return false;
+}
 }
 
 int main() {
@@ -189,7 +208,9 @@ int main() {
 				+ std::to_string(entry.Value()) + "\n";
 		if (!group.groups.empty()) actual += "(has sub groups)\n";
 	}
-	if (actual == Expected) return 0;
-	std::printf("the settings list changed; it now reads:%s", actual.c_str());
-	return 1;
+	if (actual != Expected) {
+		std::printf("the settings list changed; it now reads:%s", actual.c_str());
+		return 1;
+	}
+	return CarriedOver() ? 0 : 1;
 }

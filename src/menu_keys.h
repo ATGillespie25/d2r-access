@@ -30,6 +30,9 @@ void KeepLetters(bool keep);
 // Character select moves its own selection with up and down too, so the cursor
 // walking the buttons beside the list changed the character (a tester, 2026-10-17).
 void KeepArrows(bool keep);
+// A menu in a set order has the arrows, Home, End and Tab to itself. Tab is a key of the menu only while
+// this is on: the loader delivers none before a game.
+void KeepOrderKeys(bool keep);
 // The loader's center leaves character select listening underneath it.
 void KeepNoticeKeys(bool keep);
 bool KeepingNoticeKeys();
@@ -73,8 +76,9 @@ uint32_t TakePending();
 
 // The arrows since the last update: `go` is called for each that steps now, a held one again at its
 // pace. While `turning`, which `go` can bring about, a step is owed instead and made once it stops.
+// `held`: the step is a repeat of a key held down.
 void Arrows(const D2RL::PluginContext* context, uint64_t now, const std::function<bool()>& turning,
-	const std::function<void(GridJump::Direction direction, InputDirection::StickPush push)>& go);
+	const std::function<void(GridJump::Direction direction, InputDirection::StickPush push, bool held)>& go);
 
 // With no menu: nothing is kept from the game, and what is held or was pressed is no key of the next menu's.
 void KeepNothing();

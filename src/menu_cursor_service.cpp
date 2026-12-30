@@ -15,6 +15,7 @@
 #include "menu_controls.h"
 #include "menu_model.h"
 #include "menu_mouse.h"
+#include "menu_order_service.h"
 #include "modal_reader.h"
 #include "native_belt_rows.h"
 #include "native_class_choice.h"
@@ -179,7 +180,10 @@ bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place, 
 	if (g_landed) MenuMouse::Nudge();
 	if (const auto skill = NativeSkillIcons::Skill(entry->widget))
 		AsyncLog::InfoF(context, "[cursor] skill id=%d \"%s\"", *skill, NativeSkillIcons::Name(entry->widget).c_str());
-	const std::string name = Name(*entry, place);
+	std::string name = Name(*entry, place);
+	// In a set order an unavailable control keeps its stop, and says so here too when no reader does.
+	if (MenuOrderService::Holds() && (NativeUi::Enabled(entry->widget) == false || NativeUi::ButtonDisabled(entry->widget) == true))
+		name += std::string(", ") + Strings::Current().unavailable;
 	CursorVoice::Expect(now, name);
 	// No reader names a class or a row of an open dropdown (MEASURED 2026-09-27):
 	// waiting for one only left them silent, so they are named at once. Nor a
@@ -227,7 +231,7 @@ Place Focused() {
 
 // Where a menu is entered: the game's own focus, or else the first thing of the panel opened
 // last that has one; its way out and the loader's buttons only if nothing else is there.
-Place Entrance() {
+Place GamesEntrance() {
 	if (const auto focused = Focused(); focused.widget) return focused;
 	uintptr_t tried = 0;
 	for (size_t i = Entries().size(); i-- > 0;) {
@@ -240,6 +244,42 @@ Place Entrance() {
 		if (const auto place = MenuCursor::First(own); place.widget) return place;
 	}
 	return MenuCursor::First(Targets());
+}
+
+Place Entrance() { return MenuOrderService::Entrance(GamesEntrance()); }
+
+// Where the cursor is, again, in a menu of a set order: the words last said of it, or its name.
+std::string Words() {
+	const auto* entry = EntryOf(g_place.widget);
+	if (!entry) return {};
+	const auto said = PlaceSpeech::Shared().Words(Here());
+	return said.empty() ? Name(*entry, g_place) : std::string(said);
+}
+
+void Repeat(const D2RL::PluginContext* context, uint64_t now) {
+	if (MenuOrderService::Holds() && g_engaged && g_place.widget) {
+		const std::string words = Words();
+		CursorVoice::Settled();
+		PlaceSpeech::Shared().Again(Here());
+		CursorVoice::Say(Here(), words);
+		return;
+	}
+	const std::string& said = CursorVoice::Said();
+	AsyncLog::InfoF(context, "[cursor] say again: %s", said.empty() ? "asked of the readers" : "the cursor's own words");
+	if (g_engaged && g_place.widget) PlaceSpeech::Shared().Again(Here());
+	if (!said.empty()) { ScreenReader::Speak(said, true); return; }
+	GameTextReader::RequestRepeat();
+	// Before a game that reader does not run: the focus reader says the control again.
+	if (!GameSession::Now().ready) FocusTracker::Reannounce();
+	// A reader with nothing to say again leaves the place to be named here.
+	if (const auto* entry = g_engaged ? EntryOf(g_place.widget) : nullptr) CursorVoice::Expect(now, Name(*entry, g_place));
+}
+
+// A key in a menu of a set order, from where the cursor is.
+void Ordered(const D2RL::PluginContext* context, uint64_t now, MenuOrder::Key key, bool held) {
+	const auto result = MenuOrderService::Press(context, g_place, key, held);
+	if (result.outcome == MenuOrder::Outcome::Moved) (void)Land(context, now, result.to);
+	else if (result.outcome != MenuOrder::Outcome::Silent) Repeat(context, now);
 }
 
 // A panel that took the menu over is noted with where the cursor stood, and when it is gone
@@ -305,6 +345,7 @@ void Release(const D2RL::PluginContext* context, const char* reason) {
 	g_scrolling = {};
 	g_edge = {};
 	g_covered.clear();
+	MenuOrderService::Forget();
 	g_entered = g_moved = false;
 	g_menu.clear();
 	g_client = {0, 0};
@@ -345,6 +386,7 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	g_logBuild = false;
 	const bool changed = menu != g_menu;
 	g_menu = menu;
+	const bool recounted = MenuOrderService::Read(context);
 	SkillListHand::Watch(context, now, menu);
 	const Place back = Uncovered();
 	if (changed) SayDeletion(context);
@@ -392,6 +434,8 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	const bool arriving = g_arrival.Feed(now, menu, g_moved);
 	bool rebuilt = false; // the same control in a new widget: not a step
 	if (!place.widget) rebuilt = (place = MovedTo()).widget != 0;
+	// A character deleted or added: a cursor on the list goes to the row the game chose.
+	if (const auto chosen = MenuOrderService::Chosen(); recounted && chosen.widget && NativeListRows::Of(place.widget)) place = chosen;
 	const bool entering = !place.widget;
 	if (entering) {
 		if (!MenuCursor::Find(Targets(), g_place.widget)) { g_place = {}; NativeUi::ClearCursor(); }
@@ -479,7 +523,7 @@ void EdgeTurned(const D2RL::PluginContext* context, uint64_t now) {
 	}
 }
 
-void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction) {
+void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction, bool held) {
 	if (!g_engaged) {
 		g_engaged = true;
 		(void)g_arrival.End();
@@ -511,6 +555,12 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction)
 			MenuArrowLog::Step(context, direction, g_place, g_place, "changes the value");
 			return;
 		}
+	if (MenuOrderService::Holds()) {
+		using Key = MenuOrder::Key;
+		Ordered(context, now, direction == Direction::Up ? Key::Up : direction == Direction::Down ? Key::Down
+			: direction == Direction::Left ? Key::Left : Key::Right, held);
+		return;
+	}
 	const bool holding = InventoryCursor::HoldingItem(context).value_or(false);
 	const Place from = g_place;
 	auto links = Links();
@@ -564,6 +614,10 @@ void StepList(const D2RL::PluginContext* context, uint64_t now, int delta) {
 	g_moved = true;
 	g_entered = false;
 	g_path.clear();
+	if (MenuOrderService::Holds()) {
+		Ordered(context, now, delta > 0 ? MenuOrder::Key::NextList : MenuOrder::Key::PreviousList, false);
+		return;
+	}
 	const auto next = MenuCursor::ListStep(Targets(), g_place, delta);
 	AsyncLog::InfoF(context, "[cursor] %s on the list: %zu listed", delta > 0 ? "next" : "previous", MenuCursor::List(Targets()).size());
 	if (!next.widget || next == g_place) {
@@ -591,16 +645,26 @@ void SayTab(uint64_t now, const std::string& name, bool onTab, bool readerSays) 
 	CursorVoice::Settled();
 }
 
+bool Jump(const D2RL::PluginContext* context, uint64_t now, bool last) {
+	if (!MenuOrderService::Holds() || !g_engaged) return false;
+	Refresh(context, now);
+	if (!g_place.widget) return false;
+	g_moved = true;
+	g_entered = false;
+	Ordered(context, now, last ? MenuOrder::Key::Last : MenuOrder::Key::First, false);
+	return true;
+}
+
 void SayAgain(const D2RL::PluginContext* context, uint64_t now) {
-	const std::string& said = CursorVoice::Said();
-	AsyncLog::InfoF(context, "[cursor] say again: %s", said.empty() ? "asked of the readers" : "the cursor's own words");
-	if (g_engaged && g_place.widget) PlaceSpeech::Shared().Again(Here());
-	if (!said.empty()) { ScreenReader::Speak(said, true); return; }
-	GameTextReader::RequestRepeat();
-	// Before a game that reader does not run: the focus reader says the control again.
-	if (!GameSession::Now().ready) FocusTracker::Reannounce();
-	// A reader with nothing to say again leaves the place to be named here.
-	if (const auto* entry = g_engaged ? EntryOf(g_place.widget) : nullptr) CursorVoice::Expect(now, Name(*entry, g_place));
+	// Where you are, with the place in the list.
+	if (const std::string at = g_engaged ? MenuOrderService::Position(g_place) : std::string{}; !at.empty()) {
+		const std::string words = Words() + ", " + at;
+		AsyncLog::InfoF(context, "[cursor] where: \"%s\"", words.c_str());
+		CursorVoice::Settled();
+		ScreenReader::Speak(words, true);
+		return;
+	}
+	Repeat(context, now);
 }
 
 void NameAgain(uint64_t now) {

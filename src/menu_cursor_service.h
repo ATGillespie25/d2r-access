@@ -8,7 +8,7 @@
 #include <string>
 
 // The keyboard's cursor on the open menu (menu_model.h): where it is, how it steps
-// (menu_cursor.h decides where to), how it lands with the pointer and the readers following,
+// (menu_order_service.h decides where to in a menu of a set order, menu_cursor.h in any other), how it lands with the pointer and the readers following,
 // and what is said of its place when no reader says it. The keys that act on the
 // place are menu_actions.h. UI thread. docs/keyboard-play.md
 namespace D2RAccess::MenuCursorService {
@@ -39,9 +39,13 @@ void RefreshIfDue(const D2RL::PluginContext* context, uint64_t now);
 // When the menu is looked at again: a click takes a moment to change it. 0 for the next update.
 void RefreshAt(uint64_t when);
 
-void Step(const D2RL::PluginContext* context, uint64_t now, MenuCursor::Direction direction);
-// Tab and Shift+Tab: the next and previous item or skill (MenuCursor::List).
+// `held`: the arrow repeats by being held.
+void Step(const D2RL::PluginContext* context, uint64_t now, MenuCursor::Direction direction, bool held);
+// Tab and Shift+Tab: the next and previous list of a menu in a set order (menu_order_service.h), else the
+// next and previous item or skill (MenuCursor::List).
 void StepList(const D2RL::PluginContext* context, uint64_t now, int delta);
+// Home and End in a menu of a set order: the first or last of the list. False in any other menu.
+bool Jump(const D2RL::PluginContext* context, uint64_t now, bool last);
 // The steps back are forgotten: a tab or another menu is not a step.
 void ForgetPath();
 // The cursor taken to be there already, with nothing moved or said: the tab it stands on was changed.
@@ -54,7 +58,7 @@ void EdgeTurned(const D2RL::PluginContext* context, uint64_t now);
 void NameIfSilent(const D2RL::PluginContext* context, uint64_t now);
 
 // What was said of where the cursor is, again: by the reader that said it, or
-// by the cursor when it named the place itself.
+// by the cursor when it named the place itself. In a menu of a set order, with the place in its list.
 void SayAgain(const D2RL::PluginContext* context, uint64_t now);
 // The place is named here too unless a reader names it first: for the readers when they are told to say it again.
 void NameAgain(uint64_t now);

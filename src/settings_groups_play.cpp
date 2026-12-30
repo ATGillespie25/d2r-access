@@ -23,6 +23,7 @@
 #include "tutorial_service.h"
 #include "vitals_service.h"
 #include "weapon_swap_service.h"
+#include "menu_order_service.h"
 
 #include <string>
 
@@ -60,6 +61,8 @@ SettingsList::Group ItemsGroup() {
 		{KeyboardMenu::ArrowGuard, KeyboardMenu::SetArrowGuard, phrase(&T::menuArrowGuardOn, &T::menuArrowGuardOff), false, "menu-arrow-guard"},
 		{KeyboardMenu::ArrowReturn, KeyboardMenu::SetArrowReturn, phrase(&T::menuArrowReturnOn, &T::menuArrowReturnOff), false, "menu-arrow-return"},
 		{KeyboardMenu::TabList, KeyboardMenu::SetTabList, phrase(&T::menuTabListOn, &T::menuTabListOff), false, "menu-tab-list"},
+		{MenuOrderService::Enabled, MenuOrderService::SetEnabled, phrase(&T::menuOrderOn, &T::menuOrderOff), false, "menu-order"},
+		{MenuOrderService::Wrap, MenuOrderService::SetWrap, phrase(&T::menuWrapOn, &T::menuWrapOff), false, "menu-wrap"},
 	}};
 }
 

@@ -23,6 +23,8 @@ enum class Body : uint8_t {
 struct Panel { std::string_view name; Title title = Title::Layout; Body body = Body::Whole; };
 
 inline constexpr Panel Panels[] = {
+	// The prompt is TitleScreen's; read whole, the copyright and the loader's name came before it.
+	{"TitleScreenPanel", Title::Layout, Body::Own},
 	// The skill tree says its branch and the choices left through the interaction reader; read whole it was each
 	// assigned skill's level and hotkey, "1, X, 1, B", ahead of them (a tester, 2026-11-02).
 	{"SkillsTreePanel", Title::Layout, Body::Own},

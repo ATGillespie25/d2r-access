@@ -15,6 +15,7 @@
 #include "menu_keys.h"
 #include "menu_model.h"
 #include "menu_mouse.h"
+#include "menu_order_service.h"
 #include "modal_reader.h"
 #include "native_class_choice.h"
 #include "native_skill_hand.h"
@@ -83,8 +84,8 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 	case Act::PageNext:     MenuActions::StepPage(1, NativeStashPages::OnePage); break;
 	case Act::PageBack:     MenuActions::StepPage(-1, NativeStashPages::TenPages); break;
 	case Act::PageForward:  MenuActions::StepPage(1, NativeStashPages::TenPages); break;
-	case Act::MenuPrevious: MenuActions::StepMenu(context, now, -1); break;
-	case Act::MenuNext:     MenuActions::StepMenu(context, now, 1); break;
+	case Act::MenuPrevious: if (!MenuCursorService::Jump(context, now, false)) MenuActions::StepMenu(context, now, -1); break;
+	case Act::MenuNext:     if (!MenuCursorService::Jump(context, now, true)) MenuActions::StepMenu(context, now, 1); break;
 	case Act::SayAgain:     MenuActions::SayAgain(context, now); break;
 	case Act::DeleteRow:    MenuActions::DeleteRow(context, now); break;
 	case Act::ListPrevious: MenuCursorService::StepList(context, now, -1); break;
@@ -268,6 +269,7 @@ void Tick(const D2RL::PluginContext* context) {
 	// Letters are kept from the name box, which takes them wherever the cursor is, and from a box left.
 	MenuKeys::KeepLetters((MenuCursorService::Engaged() && !inBox && Menu().find("CharacterCreatePanel") != std::string::npos) || (box && g_boxLeft));
 	const bool typing = editing || inBox;
+	MenuKeys::KeepOrderKeys(MenuCursorService::Engaged() && !typing && MenuOrderService::Holds() && !KeyboardService::SettingsOpen());
 	MenuKeys::KeepListEscape(KeyboardService::SkillListOpen() && !KeyboardService::SettingsOpen() && !typing && NativeSkillHand::CanShut());
 	if (MenuKeys::TakeShutList())
 		AsyncLog::InfoF(context, "[menu-keys] Escape: the list of skills %s", NativeSkillHand::Shut() ? "is shut" : "was not open");
@@ -300,13 +302,13 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool stayed = Menu() == menuBefore && At() == placeBefore;
 
 	const bool control = Down(VK_CONTROL), shift = Down(VK_SHIFT), alt = Down(VK_MENU);
-	MenuKeys::Arrows(context, now, MenuCursorService::Turning, [&](Direction direction, InputDirection::StickPush push) {
+	MenuKeys::Arrows(context, now, MenuCursorService::Turning, [&](Direction direction, InputDirection::StickPush push, bool held) {
 		if (editing || alt) return;
 		// Up and down leave a box of text; left and right move in what is typed.
 		if (inBox && (direction == Direction::Left || direction == Direction::Right)) return;
 		if (control) InputDirection::PostLineStep(push);
 		else if (shift) InputDirection::PostLineStep(push, true);
-		else MenuCursorService::Step(context, now, direction);
+		else MenuCursorService::Step(context, now, direction, held);
 	});
 
 	MenuKeys::Watch(context, now, typing, Menu());
