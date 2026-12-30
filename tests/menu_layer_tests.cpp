@@ -237,6 +237,11 @@ void Bags() {
 		for (auto& item : bag) if (item.unit == 5) item = {5, 9, 0};
 		player.Look();
 		Check(player.Here().second == Unit(5) && player.at.cell == GridJump::Cell{9, 0}, "nor does sorting");
+		(void)player.Press(Key::PreviousList);
+		std::erase_if(bag, [](const Bag::Item& item) { return item.unit == 1; });
+		player.Look();
+		(void)player.Press(Key::NextList);
+		Check(player.Here().second == Unit(5), "from the stash it is come back to, though one above it is gone");
 		bag.clear();
 		player.Look();
 		Check(player.List().name == "Inventory", "an emptied bag is still a place");

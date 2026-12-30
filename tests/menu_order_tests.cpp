@@ -52,8 +52,11 @@ int main() {
 		for (const Key key : {Key::NextList, Key::Right}) Check(MenuOrder::Press(one, 11, key, {}, memory).to == 12, "with one list Tab and Right are Down");
 	}
 	{
-		// A stop that is gone gives its place to what now stands there.
+		// A list is come back to on the same stop, wherever that stands now. One that is gone gives its place to the next.
 		Memory memory;
+		memory.Stand(menu, 12);
+		const std::vector<List> more{{.id = 1, .stops = {10, 11, 12, 13}}};
+		Check(memory.Entrance(more) == 12, "a stop added above does not move what was left");
 		memory.Stand(menu, 13);
 		const std::vector<List> fewer{{.id = 1, .stops = {11, 12}}};
 		Check(memory.Entrance(fewer) == 12, "the successor, or the last");
