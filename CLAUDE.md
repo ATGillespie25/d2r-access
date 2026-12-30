@@ -38,7 +38,8 @@ when you work in their area.
 
 - `.\build.ps1` finds Visual Studio and the Steam game folder, builds, and deploys into the game. Close the
   game first. `-GameDir <folder>` builds into a staging folder instead.
-- `.\test.ps1` runs every suite in parallel; `-Filter <name>` narrows it. Run it after each code change.
+- `.\test.ps1` runs every suite in parallel; `-Filter <name>` narrows it. Run it after each code change,
+  but build first: it tests whatever was built last.
 - Log: `<game>\d2rloader\logs\d2r-access.log`. The last `d2r-access loaded.` line starts the latest session.
 - Developer console: Ctrl+grave in game, if `enable_console` is on in the loader's `d2rloader.toml`; it is off in the
   owner's game. Commands start with `access-`; the README lists them.
@@ -113,7 +114,8 @@ Where to look, under `src/` unless noted:
 - Checks of the game's code: `layout_check`, `widget_layout`, `feature_report` (what is off, said at the title)
 - Menus and text: `game_text_reader`, `native_ui`, `native_pointer`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
   `keyboard_menu`, `menu_*`, `act_tabs`, `cursor_voice` (what the cursor says)
-- Moving in a menu, or adding a screen to it: [menus](docs/menus.md) first. `menu_layer`, `menu_part`, `menu_parts` (the table), `*_part` (one for each screen)
+- Moving in a menu, or adding a screen to it: [menus](docs/menus.md) first. `menu_layer`, `menu_part`, `menu_parts` (the table), `*_part` (one for each screen). The bag: `item_part`,
+  `item_lists`, `sort_report`
 - What menus say: `place_speech` (which heading and place is spoken, and when), `control_phrase` (how a control is worded), `window_announcer` (titles),
   `question_reader` (dialogs), `panel_readers` (the table of both), `title_screen`
 - Which windows are open: `panel_state` (messages, corrected by the game), `panel_list` (the game's list), `panel_audit*`
