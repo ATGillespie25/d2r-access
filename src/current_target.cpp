@@ -102,10 +102,16 @@ void Observe(Tracked& target, const Reading& reading) {
 			target.namesake = other.id;
 }
 
+void Holder::Died(uint32_t id, uint64_t now) {
+	if (target_ && target_->loss == Loss::None && !(target_->entity.kind == Kind::Enemy && target_->entity.id == id)) return;
+	if (!(AfterKill(now) && kill_->id == id)) kill_ = Kill{id, now};
+}
+
 void Holder::Enter(uint64_t session, int level) {
-	if (session != session_) { Clear(); session_ = session; level_ = level; return; }
+	if (session != session_) { Clear(); EndKill(); session_ = session; level_ = level; return; }
 	if (!level || level == level_) return;
 	level_ = level;
+	EndKill();
 	if (!target_) return;
 	if (target_->entity.kind != Kind::Player) { Clear(); return; }
 	target_->placed = false;
@@ -119,6 +125,7 @@ void Holder::Choose(const Entity& entity, Source source, uint64_t now) {
 	next.chosenMs = next.seenMs = now;
 	if (Holds(entity)) next.beside = std::move(target_->beside);
 	target_ = std::move(next);
+	EndKill();
 }
 
 void Holder::Promote(const std::vector<Entity>& things) {

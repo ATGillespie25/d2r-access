@@ -208,6 +208,8 @@ inline constexpr Table itIT {
 	.targetDead = "Morto, %s",
 	.targetMissing = "Nessun obiettivo",
 	.lastDead = "Precedente morto",
+	.nothingNear = "Niente nelle vicinanze",
+	.targetNext = "Successivo",
 	.outcomeRefused = "Rifiutato, %s",
 	.outcomeWaiting = "In attesa, %s",
 	.auraOff = "Disattivata, %s",

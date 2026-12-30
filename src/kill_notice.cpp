@@ -26,7 +26,9 @@ void Struck(const Play::Lifecycle& state, const EntityModel::Entity& enemy, uint
 }
 
 bool Claim(uint32_t id, const std::string& name, bool asked) {
-	if (g_watch.Claim(id, asked, GetTickCount64())) return true;
+	const uint64_t now = GetTickCount64();
+	TargetService::Held().Died(id, now);
+	if (g_watch.Claim(id, asked, now)) return true;
 	ScreenReader::Withhold(name, "outcome", "already named");
 	return false;
 }

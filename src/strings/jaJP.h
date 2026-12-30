@@ -208,6 +208,8 @@ inline constexpr Table jaJP {
 	.targetDead = "死亡、%s",
 	.targetMissing = "目標なし",
 	.lastDead = "前の敵は死亡",
+	.nothingNear = "近くに何もありません",
+	.targetNext = "次",
 	.outcomeRefused = "拒否、%s",
 	.outcomeWaiting = "待機中、%s",
 	.auraOff = "オフ、%s",

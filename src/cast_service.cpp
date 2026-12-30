@@ -13,6 +13,7 @@
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
+#include "target_service.h"
 #include "spoken_direction.h"
 #include "teleport_aim.h"
 #include "hop_watch.h"
@@ -171,7 +172,10 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 		return false;
 	}
 	if (aim.go == Go::NoTarget) {
-		ScreenReader::Speak(Strings::Current().targetMissing, true);
+		// "No target" only where choosing something would help.
+		if (SkillFacts::NeedsOf(skill) == SkillFacts::Needs::Own || TargetService::Held().Get())
+			ScreenReader::Speak(Format(Strings::Current().outcomeRefused, NativeSkillBar::SkillName(skill).c_str()), true);
+		else ScreenReader::Speak(Strings::Current().targetMissing, true);
 		return false;
 	}
 	if (!MovementService::Ready()) return false;

@@ -208,6 +208,8 @@ inline constexpr Table ruRU {
 	.targetDead = "Смерть, %s",
 	.targetMissing = "Нет цели",
 	.lastDead = "Прошлый враг мёртв",
+	.nothingNear = "Рядом ничего",
+	.targetNext = "Следующий враг",
 	.outcomeRefused = "Отказ, %s",
 	.outcomeWaiting = "Ожидание, %s",
 	.auraOff = "Выключена, %s",

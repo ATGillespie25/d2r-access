@@ -67,7 +67,14 @@ F acts on the target and on nothing else, however far it is on the level (`Curre
 Items, objects, townspeople, corpses and ways out that are units are walked up to and used. An area border is
 crossed. A friend or a place on the map is walked up to. Unexplored ground is walked into. The game is never told
 to use an enemy or a living player (`CurrentTarget::Usable`). Only with no target does F take the nearest usable
-thing on screen, within 20 steps, and name it.
+thing on screen, within 20 steps, and name it; with none it says "Nothing near".
+
+**After a kill** F means the next enemy. With no target, for 10 seconds (`AfterKillMs`, a GUESS) after the death of the
+target or of the enemy last struck, or until something is chosen or the level changes, it takes the nearest monster on
+screen, says "Fallen, left" and strikes it (`Holder::Died`, `act_service.cpp`). F on a target it finds dead does the
+same in that press. With no monster on screen it does what F does with nothing chosen, except within 1 second of the
+kill (`AfterKillGuardMs`), when the press was likely meant for the enemy that died: then it says "No enemies", once,
+and nothing else happens.
 
 **An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, as
 anything else is and however long that takes, then walked up to as the held key does. The order is given when the character is free, since one given in the middle of a
@@ -137,13 +144,13 @@ answer, and `[speech] silent` lines with kind `outcome` each one held back.
 - Going down, the key takes the enemy chosen when it is on screen, without a word. One the player pointed at is never
   swapped for another while it lives: off the screen it is "Out of reach, Fallen", whoever else is near.
 - With none chosen, or only one that an attack took by itself and that has left the screen, the key takes the nearest on
-  screen and names it. That one becomes the target unless something that is no enemy is: then the target
+  screen and says its name and direction, "Fallen, left". That one becomes the target unless something that is no enemy is: then the target
   stays, and further presses at the same enemy don't name it again.
 - Held, it stays on its enemy. One that leaves the screen is not swapped for a nearer one: it is said
   once to be out of reach and struck again when it returns.
-- When it dies the death is said, and Ctrl+S `after-kill-nearest` decides the rest. On (as it
-  starts): "Dead, Fallen. Zombie", and on to the nearest on screen. Off: the attack stops until the
-  key goes down again. A press that finds its target already dead follows the same setting.
+- When it dies, Ctrl+S `after-kill-nearest` decides. On (as it starts): on to the nearest on screen, whose name and
+  direction tell of the death, "Zombie, left", or "Next, left" when it has the same name. Off: "Dead, Fallen", and the
+  attack stops until the key goes down again. A press that finds its target already dead follows the same setting.
 
 A held ranged attack stands its ground. Ctrl+S `keep-distance` (off as it starts) makes it back away
 from enemies within 9 subtiles and shoot from there, which was always so before 2026-12-25. Both are

@@ -52,6 +52,7 @@ struct Hopped { std::string name, still; Position from; };
 std::optional<Hopped> hopped;   // the same of the last hop
 std::optional<Watched> watched; // what the last cast's outcome is looked for on
 int struck = 0;                 // enemies whose death is waited for
+CurrentTarget::Holder chosen;   // the target, as far as a refusal asks whether there is one
 int overtaken = 0;              // walks a cast has taken the place of
 int cancelled = 0;              // outcomes of earlier orders given up
 }
@@ -103,6 +104,7 @@ bool OwesHop() { return hopped.has_value(); }
 namespace D2RAccess::WalkOrders { void Overtaken() noexcept { ++overtaken; } }
 namespace D2RAccess::KillNotice { void Struck(const Play::Lifecycle&, const Entity&, uint64_t) { ++struck; } }
 namespace D2RAccess::ScreenReader { void SpeakOver(std::string_view text, std::string_view) { said = text; } }
+namespace D2RAccess::TargetService { CurrentTarget::Holder& Held() { return chosen; } }
 namespace D2RAccess::HopWatch { void Cast(Position, Position, std::string) {} }
 namespace D2RAccess::SpokenDirection { const char* Of(Position, const Strings::Table&) { return "right"; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
@@ -212,6 +214,14 @@ void OnTheTarget() {
 	on.reset();
 	Check(!Hop(Telekinesis, {Go::Unit}) && !on && said == Play::Format(Strings::Current().targetOutOfReach, "Den of Evil"), "a place has nothing to use it on, and that is said");
 	Check(!Hop(Telekinesis, {Go::NoTarget}) && said == Strings::Current().targetMissing, "nor has no target");
+	const std::string refused = Play::Format(Strings::Current().outcomeRefused, "Leap");
+	Check(!Hop(3, {Go::NoTarget}) && said == refused, "Unsummon can do nothing with whatever might be chosen");
+	Entity enemy;
+	enemy.kind = EntityModel::Kind::Enemy;
+	chosen.Choose(enemy, CurrentTarget::Source::Step, 1000);
+	Check(!Hop(IronGolem, {Go::NoTarget}) && said == refused, "nor a golem's skill with an enemy chosen");
+	chosen.Clear();
+	Check(!Hop(IronGolem, {Go::NoTarget}) && said == Strings::Current().targetMissing, "with nothing chosen, choosing an item would help");
 	Check(!Hop(TeleportAim::Skill, {Go::NoFoes}) && said == Strings::Current().targetNone, "with nothing to get away from no hop is given");
 }
 }

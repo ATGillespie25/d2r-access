@@ -65,7 +65,10 @@ These keys act on what you chose, however far away it is on the level.
 | Z, X | say your life and your mana |
 | End | stops you. When nothing is under way, lets go of what you chose |
 
-With nothing chosen, F takes the nearest usable thing on screen and names it. To a friend or to unexplored ground it
+With nothing chosen, F takes the nearest usable thing on screen and names it; with nothing there it says "Nothing
+near". Just after a kill, F takes the nearest enemy on screen instead, says its name and direction, and strikes it.
+With no enemy left it goes back to things, but a press in the first second only says "No enemies", so that hammering
+the key doesn't walk you off to the loot. To a friend or to unexplored ground it
 only walks. The arrows walk too, one step after another while you hold them.
 
 Letting go of W, S or an arrow stops you. If you press F or a skill key while you hold one, that is done first, and then
@@ -80,7 +83,8 @@ The eight skill keys are the game's own slots F1 to F8. To put a skill on one:
 3. Press Shift with the skill key. Shift with Q puts it on Q, and the mod says so.
 4. Press Escape to shut the list.
 
-If you chose no enemy, a skill key takes the nearest on screen and names it. A chest or a friend you chose stays chosen
+If you chose no enemy, a skill key takes the nearest on screen and says its name and direction. Held through a kill,
+it goes on to the next and names it, or says "Next" when it has the same name. A chest or a friend you chose stays chosen
 meanwhile. Buffs and summons are cast where you stand, and skills that need a corpse take the nearest usable one on
 screen. An aura stays on once its key is pressed. After any other skill your hand gets back the skill it held.
 
@@ -96,6 +100,7 @@ The mod tells you what came of it, usually with the name of the thing.
 | Used, Picked up, Dropped, Sold | it worked |
 | Arrived | you are there; for some objects the mod can't tell more |
 | Gone, Dead | it left, someone else took it, or it died |
+| Last one dead | said after a new name: the enemy before it has died |
 | Blocked | something is in the way |
 | Blocked, going round | something is in the way, and another way is being tried |
 | Waiting | you have only just changed areas, and the way out is taken in a moment by itself |
@@ -103,7 +108,8 @@ The mod tells you what came of it, usually with the name of the thing.
 | Out of reach | it can't be reached from here |
 | Refused | the game didn't do it, for example because your mana is low or your inventory is full |
 | Holding | an item is in your hand. Open the inventory and put it down first |
-| No target | you have chosen nothing |
+| No target | the key needs something chosen, and nothing is |
+| Nothing near | F found nothing on screen to use |
 
 When a conversation, a panel or a new area opens, you hear that instead. Blows and spells that work say nothing, because
 the game's sounds tell you.

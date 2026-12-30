@@ -15,6 +15,17 @@ Unit tested only.
 3. Press F or Home as an enemy dies: one line about the death, never two.
 4. Kill one, then Tab twice quickly: "Last one dead" still comes with the second name.
 
+## F after a kill, 2026-12-30
+
+Unit tested only.
+
+1. Kill one of two enemies and press F: the other's name and direction, no number, and the walk or blow begins.
+2. Kill the last one beside a chest and press F twice quickly: "No enemies", once, and you stay where you are. A second
+   later F says the chest's name and goes to it.
+3. With nothing on screen to use and nothing chosen, F: "Nothing near".
+4. Hold a skill key through two kills of one kind of monster: "Fallen, left", then "Next, up", never "Dead" between.
+5. Unsummon with a chest or unexplored ground chosen, or nothing: "Refused, Unsummon".
+
 ## The small fixes of 2026-12-29
 
 Unit tested only. The first is best held for 200 ms, and then tapped: a tap that falls wholly into a stall of the loading may still be lost.

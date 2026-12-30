@@ -154,6 +154,10 @@ int UseSteps(const Navigation::Grid& grid, const Entity& entity) {
 	return Steps(grid, entity.position, static_cast<int>(std::ceil(UseReach + HalfFootprint(entity))));
 }
 
+std::string Toward(const Entity& enemy, Position player, const std::string& name) {
+	return TargetReadout::Way(name, {enemy.position.x - player.x, enemy.position.y - player.y}, Distance(player, enemy.position), Strings::Current());
+}
+
 std::string NameOf(const Entity& entity) {
 	return TargetReadout::Name(entity, entity.destinationLevel ? NativeEntities::LevelName(entity.destinationLevel) : std::string{}, Strings::Current());
 }

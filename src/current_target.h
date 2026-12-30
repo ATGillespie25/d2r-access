@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The one thing the player has chosen. The scanner, the jump keys, the attack keys, a quick
@@ -22,6 +23,10 @@ const char* Name(Source source); // for the log
 // Whether the player pointed at it, as against a key taking the nearest.
 bool Deliberate(Source source);
 enum class Loss { None, Dead, Missing };
+
+// After a kill the act key means the next enemy. docs/speech-design.md, decisions 47 and 48.
+inline constexpr uint64_t AfterKillMs = 10000;     // GUESS: how long that lasts
+inline constexpr uint64_t AfterKillGuardMs = 1000; // a press this soon was likely meant for the enemy that died, not for what lies by it
 
 // One look at the world. A list that could not be read is absent, which says nothing about the
 // target; an empty one says nothing is there.
@@ -59,11 +64,21 @@ public:
 	const Tracked* Get() const { return target_ ? &*target_ : nullptr; }
 	bool Holds(const Entity& entity) const { return target_ && Same(target_->entity, entity); }
 	void Clear() noexcept { target_.reset(); }
+	// The enemy `id` has died. The time after a kill begins with the first report of it, unless something else living is
+	// the target. It ends when anything is chosen, with another level or game, and after AfterKillMs.
+	void Died(uint32_t id, uint64_t now);
+	bool AfterKill(uint64_t now) const { return kill_ && now - kill_->at < AfterKillMs; }
+	bool JustKilled(uint64_t now) const { return kill_ && now - kill_->at < AfterKillGuardMs; }
+	// "No enemies" is said once for a kill: true the first time.
+	bool SayNone() { return kill_ && !std::exchange(kill_->saidNone, true); }
+	void EndKill() noexcept { kill_.reset(); }
 	void Observe(const Reading& reading) { if (target_) CurrentTarget::Observe(*target_, reading); }
 	// A kill quest's boss is listed as a place; once its unit is loaded the target is that enemy.
 	void Promote(const std::vector<Entity>& things);
 private:
 	std::optional<Tracked> target_;
+	struct Kill { uint32_t id = 0; uint64_t at = 0; bool saidNone = false; };
+	std::optional<Kill> kill_;
 	uint64_t session_ = 0;
 	int level_ = 0;
 };

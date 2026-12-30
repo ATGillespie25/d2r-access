@@ -162,15 +162,22 @@ void SayOfHold(const std::string& text) {
 
 // What an attack's aim has to tell, in one phrase so no part cuts another off: the enemy lost,
 // then the one taken in its place, or with `none` that there is none. A death alone is KillNotice's to say, and one it
-// has told already is not told again.
-std::string TextOf(const CurrentTarget::Aim& aim, bool none, bool pressed) {
+// has told already is not told again. While the key is held the next enemy's name tells of the death by itself.
+std::string TextOf(const CurrentTarget::Aim& aim, bool none, bool pressed, Position player) {
 	const auto& strings = Strings::Current();
-	const std::string next = aim.chosen ? aim.at->entity.name : !aim.away.empty() ? Format(strings.targetOutOfReach, aim.away.c_str())
-		: none && !aim.at && !aim.stop ? strings.targetNone : "";
+	std::string next;
+	if (aim.chosen) {
+		const Entity& enemy = aim.at->entity;
+		const bool alike = aim.loss == CurrentTarget::Loss::Dead && !pressed && enemy.name == aim.lost;
+		next = Play::Toward(enemy, player, alike ? std::string(strings.targetNext) : Play::NameOf(enemy));
+	} else if (!aim.away.empty()) next = Format(strings.targetOutOfReach, aim.away.c_str());
+	else if (none && !aim.at && !aim.stop) next = strings.targetNone;
 	std::string text;
 	if (aim.loss == CurrentTarget::Loss::Dead) {
 		if (next.empty()) KillNotice::Died(aim.lostId, aim.lost, pressed ? KillNotice::By::Key : KillNotice::By::Itself);
-		else if (KillNotice::Claim(aim.lostId, aim.lost, false)) text = TargetService::LossText(aim.loss, aim.lost);
+		// A press that found it dead: told as news here, and said after the name (SpeakOver).
+		else if (aim.chosen && pressed) KillNotice::Died(aim.lostId, aim.lost, KillNotice::By::Itself);
+		else if (KillNotice::Claim(aim.lostId, aim.lost, false) && !aim.chosen) text = TargetService::LossText(aim.loss, aim.lost);
 	} else if (aim.loss != CurrentTarget::Loss::None) {
 		if (pressed || !KillNotice::Told(aim.lostId)) text = TargetService::LossText(aim.loss, aim.lost);
 		KillNotice::Said(aim.lostId);
@@ -195,7 +202,7 @@ NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 	const auto aim = g_attack.Press(TargetService::Held(), ReadingOf(state, scene, target ? &target->entity : nullptr, true), ranked,
 		TargetService::NearestAfterKill());
 	TargetService::Log("cast");
-	if (const auto text = TextOf(aim, true, true); !text.empty()) ScreenReader::SpeakOver(text, FightNews);
+	if (const auto text = TextOf(aim, true, true, scene.world.player); !text.empty()) ScreenReader::SpeakOver(text, FightNews);
 	if (!aim.at) return QuickAim::Withhold;
 	const Entity& enemy = aim.at->entity;
 	if (!NativeHover::Hold(enemy.unit, enemy.id)) return QuickAim::Leave;
@@ -355,7 +362,7 @@ void Start(Hand hand, uint64_t now, bool distant = false) {
 
 }
 
-void Strike(const Lifecycle& state, const Entity& enemy, bool inPlace, bool inView, uint64_t now) {
+void Strike(const Lifecycle& state, const Entity& enemy, bool inPlace, bool inView, uint64_t now, bool named) {
 	if (!MovementService::Ready()) return;
 	const bool distant = !inPlace && !inView;
 	if (distant) {
@@ -365,7 +372,7 @@ void Strike(const Lifecycle& state, const Entity& enemy, bool inPlace, bool inVi
 		MovementService::End("strike", false);
 	}
 	Start(Hand::Left, now, distant);
-	g_blow = Blow{.inPlace = inPlace, .own = true, .named = distant, .seen = !distant, .since = now};
+	g_blow = Blow{.inPlace = inPlace, .own = true, .named = named || distant, .seen = !distant, .since = now};
 	g_blow->at.entity = enemy;
 }
 bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
@@ -446,19 +453,19 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	if (!aim.away.empty()) {
 		// Kept, and struck again once it is back: said once.
 		if (std::exchange(g_saidOutOfReach, aim.awayId) == aim.awayId) aim.away.clear();
-		SayOfHold(TextOf(aim, false, begins));
+		SayOfHold(TextOf(aim, false, begins, scene.world.player));
 		stand();
 		return;
 	}
 	if (aim.loss != CurrentTarget::Loss::None) g_meant.reset();
 	const bool none = !aim.at && !aim.wait && !aim.stop;
 	if (none && !g_firstStruck && !g_saidNone && g_manner.atFeet) {
-		if (aim.loss != CurrentTarget::Loss::None) SayOfHold(TextOf(aim, false, begins));
+		if (aim.loss != CurrentTarget::Loss::None) SayOfHold(TextOf(aim, false, begins, scene.world.player));
 		MovementService::End("no enemy: cast here", false);
 		CastOnce(state, NativeActions::SelectedSkill(g_hand), {SkillAim::Go::Here}, now);
 		return;
 	}
-	SayOfHold(TextOf(aim, none && !std::exchange(g_saidNone, true), begins));
+	SayOfHold(TextOf(aim, none && !std::exchange(g_saidNone, true), begins, scene.world.player));
 	if (aim.stop) {
 		ActWatch::Cancel("already named"); // its end was said: a late "Refused" of it would only confuse
 		Finish("its enemy is gone");

@@ -66,6 +66,8 @@ int Steps(const Navigation::Grid& grid, CollisionWorld::Position position, int m
 // The steps to where the use key can use a thing from.
 int UseSteps(const Navigation::Grid& grid, const EntityModel::Entity& entity);
 
+// An enemy a key takes by itself, as it is named: "Fallen, left". `name`: its name, or what is said in its place.
+std::string Toward(const EntityModel::Entity& enemy, CollisionWorld::Position player, const std::string& name);
 // What a thing is called wherever it is spoken of (TargetReadout::Name).
 std::string NameOf(const EntityModel::Entity& entity);
 // A thing by name, direction and distance (target_readout.h), `detail` right after its name.

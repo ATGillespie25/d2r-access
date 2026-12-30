@@ -208,6 +208,8 @@ inline constexpr Table frFR {
 	.targetDead = "Mort, %s",
 	.targetMissing = "Aucune cible",
 	.lastDead = "Précédent mort",
+	.nothingNear = "Rien à proximité",
+	.targetNext = "Suivant",
 	.outcomeRefused = "Refusé, %s",
 	.outcomeWaiting = "En attente, %s",
 	.auraOff = "Désactivée, %s",

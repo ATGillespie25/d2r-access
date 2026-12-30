@@ -377,8 +377,8 @@ heard in play. The rest to 56 is unratified.
 
 47. After a kill, F takes the nearest enemy on screen and says its name and direction (the owner, 2026-12-30).
 48. "After a kill" lasts 10 seconds, or until something is chosen or the level changes. With no enemy on screen F does what it does with nothing
-    chosen, and names what it takes. A press within 1 second of the kill, or a held F repeating, says "No enemies" once instead and doesn't walk
-    the character off to loot. Asking for a second press after every fight would cost more than this guard does.
+    chosen, and names what it takes. A press within 1 second of the kill says "No enemies" once instead and doesn't walk the character off to
+    loot; a held F is one press. Asking for a second press after every fight would cost more than this guard does.
 49. A key is answered at once, and an unheard death follows in the same line (2.9). Holding the answer back for the death delays every such key;
     dropping the death leaves nobody to say whether the last blow killed.
 50. An outcome overtaken by another key waits its turn, rather than being dropped: whether the potion was picked up still matters.

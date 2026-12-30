@@ -32,7 +32,7 @@ called comes from the order of the game's key binding screen and was not checked
 | L, Shift+L | the next way out as the target, back one: stairs, area borders, waypoints, portals, by where it leads |
 | semicolon, Shift+semicolon | the next player as the target, back one |
 | apostrophe, Shift+apostrophe | the next townsperson as the target, back one |
-| F | act on the [current target](current-target.md#what-f-does-with-it), however far, walking there first: open it, pick it up, talk to it, take it, walk to a friend or an unexplored place. An enemy is struck once with the left-hand skill. With no target, the nearest usable thing on screen is used |
+| F | act on the [current target](current-target.md#what-f-does-with-it), however far, walking there first: open it, pick it up, talk to it, take it, walk to a friend or an unexplored place. An enemy is struck once with the left-hand skill. With no target, the nearest usable thing on screen is used; after a kill, the nearest enemy is struck |
 | Shift+F | the same, but an enemy is struck from where you stand, with no walking |
 | Alt+Q | the quest log: open or shut |
 | Alt+C | the character screen: open or shut |

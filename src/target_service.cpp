@@ -78,6 +78,7 @@ void Finish(const EntityModel::Entity& entity, const char* why) {
 
 void Reset() noexcept {
 	g_held.Clear();
+	g_held.EndKill();
 	g_logged = {};
 }
 

@@ -208,6 +208,8 @@ inline constexpr Table zhCN {
 	.targetDead = "已死亡，%s",
 	.targetMissing = "没有目标",
 	.lastDead = "上一个已死亡",
+	.nothingNear = "附近没有东西",
+	.targetNext = "下一个",
 	.outcomeRefused = "被拒绝，%s",
 	.outcomeWaiting = "等待中，%s",
 	.auraOff = "已关闭，%s",

@@ -208,6 +208,8 @@ inline constexpr Table deDE {
 	.targetDead = "Tot, %s",
 	.targetMissing = "Kein Ziel",
 	.lastDead = "Letzter Gegner tot",
+	.nothingNear = "Nichts in der Nähe",
+	.targetNext = "Nächster Gegner",
 	.outcomeRefused = "Abgelehnt, %s",
 	.outcomeWaiting = "Warte, %s",
 	.auraOff = "Aus, %s",

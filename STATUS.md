@@ -18,6 +18,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
   small bugs, now in the list. What the player thought of it isn't written down yet.
 - **Unit tested only:** worn and broken gear named by the item, the controller's tabs, and whatever [live checks](docs/live-checks.md) still lists. The
   [speech design](docs/speech-design.md) says at its top what isn't built.
+- **Speech fixes of 2026-12-30,** on `speech-fixes`: a death said once and F after a kill are built, not yet heard. The rest is in the
+  contract.
 - **Decided:** our own skill keys, walk and portal lockout stay; the game's own quick cast and click
   [were tried](docs/native-click-trial.md). That code is parked on `native-click`, not merged.
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
@@ -32,7 +34,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
    out, and the game session has one owner. F, W and the skill keys share one walk. The large
    files are split. What menus say has one owner. Routes go round whoever stands still. The owner
    gave it a free hand and did not want it to wait for 3.
-2. **[Bugs from live play](docs/live-bugs.md):** two open, both small, and four questions for the owner. The newest fixes are first in the live checks.
+2. **[Bugs from live play](docs/live-bugs.md):** one open, small, and four questions for the owner. The newest fixes are first in the live checks.
 3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
 

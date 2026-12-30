@@ -354,6 +354,8 @@ void Box(Position off, int half) {
 	Fence(x + half, y - half, x + half, y + half);
 }
 
+bool Begins(std::string_view text, std::string_view start) { return text.starts_with(start); }
+
 void ATap() {
 	NewGame();
 	AddFoe(1, "Fallen", {12, 3}, 5);
@@ -361,7 +363,7 @@ void ATap() {
 	Check(RunOut(4000), "a tap is over once its blow is struck");
 	Check(strikes.size() == 1 && strikes[0].id == 1 && strikes[0].distance <= 3 && !strikes[0].inPlace, "one blow, from beside the enemy");
 	Check(strikes[0].waited <= 75, "and it goes out as soon as the character is there");
-	Check(said == std::vector<std::string>{"Fallen"}, "its name is said, once");
+	Check(said.size() == 1 && Begins(said[0], "Fallen, "), "its name and direction are said, once");
 	Check(watched.size() == 1 && watched[0].id == 1 && dropped == 0, "what comes of it is watched for");
 	const auto struck = orders;
 	Run(1000);
@@ -391,7 +393,7 @@ void AHold() {
 	Check(strikes.size() > 4 && dropped == 0, "a held key strikes on and on, and no order is lost to a blow");
 	Check(std::ranges::count(strikes, 1u, &Strike::id) == 3 && strikes[2].id == 1 && strikes[3].id == 2, "the first enemy till it is dead, then the next");
 	for (size_t i = 1; i < 3; ++i) Check(strikes[i].at - strikes[i - 1].at >= BlowMs && strikes[i].at - strikes[i - 1].at <= BlowMs + 75, "blow after blow, as soon as each may be");
-	Check(said == std::vector<std::string>{"Fallen", "Dead, Fallen. Zombie"}, "the death and the next enemy are told in one phrase");
+	Check(said.size() == 2 && Begins(said[0], "Fallen, ") && Begins(said[1], "Zombie, "), "the next enemy's name tells of the death, each with its direction");
 	Release();
 	const auto struck = strikes.size();
 	Check(RunOut(100), "let go, it is over");
@@ -412,7 +414,7 @@ void AKillOnTheWay() {
 		foes[0].life = 0;
 		if (held) {
 			Run(3000);
-			Check(!strikes.empty() && strikes[0].id == 2 && Times("Dead, Fallen. Zombie") == 1, "a held key goes on to the next enemy");
+			Check(!strikes.empty() && strikes[0].id == 2 && Times("Dead, Fallen") == 0 && Begins(said.back(), "Zombie, "), "a held key goes on to the next enemy");
 			Release();
 		} else {
 			Check(RunOut(1000) && strikes.empty() && Times("Dead, Fallen") == 1, "the one blow of a tap is owed to nobody else");
@@ -450,7 +452,7 @@ void AWallBetween() {
 		Check(RunOut(6000) && strikes.size() == 1 && strikes[0].id == 1, "round the end of a wall");
 		if (hand) Check(standing.y > Start.y + 8 || standing.y < Start.y - 8, "a shot is loosed from where the enemy can be seen");
 		else Check(strikes[0].distance <= 3, "up to the enemy");
-		Check(said == std::vector<std::string>{"Fallen"}, "without a word about it");
+		Check(said.size() == 1 && Begins(said[0], "Fallen, "), "without a word about it");
 	}
 	NewGame();
 	skill = 36;
@@ -681,10 +683,90 @@ void AKeyAsItDies() {
 	}
 }
 
+// Kills the Fallen beside the character with the act key, and waits for its death to be told.
+void Kill(bool inPlace = false) {
+	AddFoe(1, "Fallen", {2, 0}, 1);
+	Choose(1);
+	Act(inPlace);
+	while (Times("Dead, Fallen") == 0) Update();
+	strikes.clear();
+	said.clear();
+	orders = 0;
+}
+
+void AfterAKill() {
+	// An enemy near: one name with its direction, and one order.
+	NewGame();
+	AddFoe(2, "Zombie", {10, 0}, 9);
+	Kill();
+	Act();
+	Check(RunOut(4000) && strikes.size() == 1 && strikes[0].id == 2, "the key goes on to the nearest enemy and strikes it once");
+	Check(said.size() == 1 && Begins(said[0], "Zombie, "), "named once, with its direction and no number");
+	Check(said[0].find_first_of("0123456789") == std::string::npos, "no distance");
+
+	// Only something to use near, pressed at once and again and again: no enemies, once, and nobody walks off.
+	NewGame();
+	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
+	Kill();
+	for (int press = 0; press < 4; ++press) { Act(); Run(200); }
+	Check(said == std::vector<std::string>{"No enemies"} && orders == 0, "a press meant for the enemy says there is none, and does not walk");
+	Run(500);
+	Act();
+	Check(said.back() == "Akara" && RunOut(5000) && orders > 0, "a later one takes what the key takes with nothing chosen, and names it");
+
+	// Nothing at all.
+	NewGame();
+	Kill();
+	Run(1500);
+	Act();
+	Check(said == std::vector<std::string>{"Nothing near"} && strikes.empty() && orders == 0, "with nothing to act on that is said");
+
+	// The target found dead by the press itself.
+	NewGame();
+	AddFoe(1, "Fallen", {8, 0}, 1);
+	AddFoe(2, "Zombie", {10, 8}, 9);
+	Choose(1);
+	foes[0].life = 0;
+	Update();
+	said.clear();
+	Act();
+	Check(said.size() == 2 && said[0] == "Dead, Fallen" && Begins(said[1], "Zombie, "), "the death is told and the next one taken by the same press");
+	Check(RunOut(4000) && strikes.size() == 1 && strikes[0].id == 2, "and struck");
+
+	NewGame();
+	AddFoe(1, "Fallen", {8, 0}, 1);
+	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
+	Choose(1);
+	foes[0].life = 0;
+	Update();
+	said.clear();
+	Act();
+	Check(said == std::vector<std::string>{"No enemies"} && orders == 0, "with no other, only that there is none");
+
+	// Something chosen since the kill is what the key is for.
+	NewGame();
+	AddFoe(2, "Zombie", {10, 0}, 9);
+	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
+	Kill();
+	Choose(3);
+	Act();
+	Check(RunOut(5000) && strikes.empty() && orders > 0, "after a choice the key is for that");
+
+	// A held attack through two of the same name.
+	NewGame();
+	AddFoe(1, "Fallen", {8, 0}, 2);
+	AddFoe(2, "Fallen", {8, 8}, 9);
+	Press();
+	Run(5000);
+	Check(said.size() == 2 && Begins(said[0], "Fallen, ") && Begins(said[1], "Next, "), "the second of the same name is the next one");
+	Release();
+}
+
 int main() {
 	ATap();
 	TheActKey();
 	AKeyAsItDies();
+	AfterAKill();
 	AHold();
 	AKillOnTheWay();
 	OutOfReach();
