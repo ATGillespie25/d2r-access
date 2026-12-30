@@ -20,8 +20,7 @@ A changed value alone in the settings list (10.7).
 
 **Written here and not built yet,** the speech fixes of 2026-12-30: the player's own voiced lines (8), which
 nothing yet tells apart from a line of chat; and the wording of
-decisions 55 and 56, with the loot filter's count (10.1); "Picked up" alone, "Socketed" and "Ethereal" for "silver", an area's name without
-"Entering", and no "Start" or "End" in the scanner (decisions 57 to 60).
+decisions 55 and 56, with the loot filter's count (10.1).
 
 - Designed against game version 3.4.95041 and this fork, from upstream 1.0.43. Draft, 2026-12-25.
 - "Decided" means the owner settled it in the target design. "Unratified" means it was chosen here; section 9

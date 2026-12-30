@@ -234,7 +234,7 @@ tooltip name; the fallback names of arrivals and held items still use the word. 
 A tester: D2RLoader's "Show Ground Sockets" adds a number to the ground label and it is not read;
 "Display Item Levels" is read in the inventory only. The mod builds a ground name itself and never
 sees the label, so it follows the same two options and says the numbers after the colour:
-"Gnarled Staff, silver, 52, Sockets: 2". Both off, the speech is what it was. The loader's menu is
+"Gnarled Staff, 52, Sockets: 2". Both off, the speech is what it was. The loader's menu is
 the switch, so there is no Ctrl+S entry. The name is one string, so the scanner gets it too.
 
 - **Options:** `show_ground_sockets` and `display_item_levels` of `[d2rcore.items]` in

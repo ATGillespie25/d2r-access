@@ -43,7 +43,7 @@ Each of these keys names the nearest thing of its kind, and the next one at each
 | Apostrophe | a townsperson |
 
 - With Shift, the key goes back one. With Ctrl, it takes the nearest again.
-- After the last one you hear "Start" and the nearest. Going back past the first, you hear "End" and the farthest.
+- After the last one comes the nearest again. Going back past the first gives the farthest.
 - If there is nothing of the kind, you hear that, such as "No loot", and your earlier choice stays.
 - Home says again what you chose and where it is now.
 

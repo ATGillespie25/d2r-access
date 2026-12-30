@@ -256,8 +256,6 @@ struct Table {
 	const char* awayBlocked; // backing away, with nowhere to go
 	const char* targetNone; // no monster to fight or step to
 	std::array<const char*, 6> jumpNone; // a jump key with nothing to go to: Jump::Kind after Enemy, which says targetNone
-	const char* jumpStart; // all of them were heard: the nearest follows
-	const char* jumpEnd;   // back past the first: the farthest follows
 	const char* targetOutOfReach; // %s = a monster with no way to it or off the screen, or a player who cannot be found
 	const char* targetDead; // %s = the monster chosen, as the answer to a key
 	const char* targetMissing;   // a key that needs a target, and none is chosen
@@ -349,9 +347,10 @@ struct Table {
 	const char* pickupClickOff;
 	const char* gridEdgeOn;
 	const char* gridEdgeOff;
-	const char* silverItem; // the colour word for a white-name item drawn gray
-	const char* silverItemsOn;
-	const char* silverItemsOff;
+	const char* socketedItem; // ahead of etherealItem, of a white-name item drawn gray
+	const char* etherealItem;
+	const char* greyItemsOn;
+	const char* greyItemsOff;
 	const char* glossarySound; // %s = what a sound of the glossary means
 	const char* faultMemory; // the UI update ran out of memory; the mod stopped its own movement
 	const char* faultAction; // the UI update failed; the mod stopped its own movement
@@ -733,11 +732,11 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.actionsUnavailable,
 		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.quickCastNamesOn, t.quickCastNamesOff, t.handSpeechOn, t.handSpeechOff,
 		t.featuresOff, t.skillGridOn, t.skillGridOff, t.discoveriesOn, t.discoveriesOff,
-		t.tutorialOn, t.tutorialOff, t.tutorialSoundWaitOn, t.tutorialSoundWaitOff, t.questEclipse, t.doorwaySoundsOn, t.doorwaySoundsOff, t.openDoorSoundsOn, t.openDoorSoundsOff, t.stepClicksOn, t.stepClicksOff, t.stepClickInterval, t.stepBeepOn, t.stepBeepOff, t.menuNewsOn, t.menuNewsOff, t.stepVolume, t.doorVolume, t.doorwayVolume, t.hintWaypointActs, t.modSoundsOn, t.modSoundsOff, t.reachFilterOn, t.reachFilterOff, t.teleported, t.padLeadsBeen, t.padLeadsNew, t.padLeadsOn, t.padLeadsOff, t.padStepsOn, t.padStepsOff, t.padSoundsOn, t.padSoundsOff, t.weaponSet, t.weaponSetNumberOn, t.weaponSetNumberOff, t.gaitWalking, t.gaitRunning, t.staminaPercent, t.staminaOut, t.movementAlertsOn, t.movementAlertsOff, t.ammoLeft, t.ammoAlertsOn, t.ammoAlertsOff, t.durabilityAlertsOn, t.durabilityAlertsOff, t.townNpcsEverywhereOn, t.townNpcsEverywhereOff, t.questBossesOn, t.questBossesOff, t.questBossesEverywhereOn, t.questBossesEverywhereOff, t.unexploredSpreadOn, t.unexploredSpreadOff, t.unexploredEverywhereOn, t.unexploredEverywhereOff, t.pickupClickOn, t.pickupClickOff, t.gridEdgeOn, t.gridEdgeOff, t.silverItem, t.silverItemsOn, t.silverItemsOff, t.glossarySound, t.faultMemory, t.faultAction,
+		t.tutorialOn, t.tutorialOff, t.tutorialSoundWaitOn, t.tutorialSoundWaitOff, t.questEclipse, t.doorwaySoundsOn, t.doorwaySoundsOff, t.openDoorSoundsOn, t.openDoorSoundsOff, t.stepClicksOn, t.stepClicksOff, t.stepClickInterval, t.stepBeepOn, t.stepBeepOff, t.menuNewsOn, t.menuNewsOff, t.stepVolume, t.doorVolume, t.doorwayVolume, t.hintWaypointActs, t.modSoundsOn, t.modSoundsOff, t.reachFilterOn, t.reachFilterOff, t.teleported, t.padLeadsBeen, t.padLeadsNew, t.padLeadsOn, t.padLeadsOff, t.padStepsOn, t.padStepsOff, t.padSoundsOn, t.padSoundsOff, t.weaponSet, t.weaponSetNumberOn, t.weaponSetNumberOff, t.gaitWalking, t.gaitRunning, t.staminaPercent, t.staminaOut, t.movementAlertsOn, t.movementAlertsOff, t.ammoLeft, t.ammoAlertsOn, t.ammoAlertsOff, t.durabilityAlertsOn, t.durabilityAlertsOff, t.townNpcsEverywhereOn, t.townNpcsEverywhereOff, t.questBossesOn, t.questBossesOff, t.questBossesEverywhereOn, t.questBossesEverywhereOff, t.unexploredSpreadOn, t.unexploredSpreadOff, t.unexploredEverywhereOn, t.unexploredEverywhereOff, t.pickupClickOn, t.pickupClickOff, t.gridEdgeOn, t.gridEdgeOff, t.socketedItem, t.etherealItem, t.greyItemsOn, t.greyItemsOff, t.glossarySound, t.faultMemory, t.faultAction,
 		t.doorway, t.secretDraft, t.secretDraftsOn, t.secretDraftsOff, t.doorwaysListedOn, t.doorwaysListedOff, t.rememberItemsOn, t.rememberItemsOff, t.countedMonstersOn, t.countedMonstersOff, t.menuArrowRepeatOn, t.menuArrowRepeatOff, t.menuArrowGuardOn, t.menuArrowGuardOff, t.menuArrowReturnOn, t.menuArrowReturnOff, t.menuTabListOn, t.menuTabListOff, t.menuOrderOn, t.menuOrderOff, t.lifeExperienceOn, t.lifeExperienceOff, t.itemCellsOn, t.itemCellsOff, t.notSelected, t.bindingsApplyHint, t.bindingsNotSaved};
 	for (const char* s : singles) visit(s);
 	const auto each = [&](const auto& list) { for (const char* s : list) visit(s); };
-	each(t.jumpNone); visit(t.jumpStart); visit(t.jumpEnd);
+	each(t.jumpNone);
 	each(t.itemSize); each(t.controllerButtons); each(t.equipmentSlots);
 	each(t.arrowWords); each(t.compassPoints); each(t.clockHours); each(t.directionStyles); each(t.itemQualities); each(t.cairnSymbols); each(t.tombSymbols);
 	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.deathRoute, t.deathRouteWaypoint, t.deathRouteInto, t.deathRouteWaypointInto, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.itemSold, t.itemSoldFor, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxLeft, t.enterNoButton,

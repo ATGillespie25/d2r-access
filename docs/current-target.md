@@ -28,8 +28,8 @@ and leaves the target as it was. A key held down steps once. The character never
   change places are each heard once. Shift goes back over what was heard. What is gone is passed over, both ways.
 - **Ctrl with a jump key** starts at the nearest at once, wherever the pass was, and says it again even when it is the target
   already. The next plain press goes on outward from it. For H the nearest is the first by its own order, below.
-- **The ends** are said: past the last "Start" and the nearest, back past the first "End" and the farthest. A thing that is
-  alone says "Start" at every press after the first.
+- **The ends** go round: past the last comes the nearest, back past the first the farthest, and neither is announced. A thing
+  that is alone is said at every press.
 - **After 10 seconds**, on another kind or in another level, the next press starts at the nearest, whichever way it goes. What
   another key chose less than 10 seconds ago counts as heard: Tab after an attack names the next enemy.
 - **Enemies** are those on screen, as the attack keys have them. **All others** are what the scanner knows of the whole

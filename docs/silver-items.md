@@ -1,8 +1,8 @@
 # Silver items
 
-A white-name item (low quality, normal, superior) the game draws gray is spoken with the colour
-word "silver" after its name, on the ground and in the inventory headline. Switch `silver-items`
-(Ctrl+S list, default on). Nothing about sockets or ethereal is said.
+A white-name item (low quality, normal, superior) the game draws gray is spoken with "socketed", "ethereal" or both
+after its name, on the ground and in the inventory headline; the item's flags say which. Where the loader's option has the
+number of sockets said, "socketed" is left out. Switch `silver-items` (Ctrl+S list, default on).
 
 ## The game's rule (D2R 3.3.93787)
 
@@ -18,10 +18,10 @@ decrypted image in `re/D2R_live.exe`:
 
 The function does not test the runeword flag (`0x4000000`), so a runeword item (always socketed)
 would be gray here, but the name builder at `0x379A44`/`0x37E543` has its own runeword path that
-was not decoded. Runewords are therefore left out of "silver" (`IsSilver`), as are broken items.
+was not decoded. Runewords are therefore left out of the gray items (`IsSilver`), as are broken items.
 Not modelled: the later overrides by the items-table byte at row `+0x156` (colour `0x1C`) and
 stat `0x4B` (colour `0x1A`).
 
 Table-name paths (an item named from its class alone: held-item recall, equipment census) have no
 flags and are unchanged. Live check: an ethereal or socketed Leather Armor on the ground and in
-the inventory should end in "silver"; the `[item]` log line shows the inventory headline.
+the inventory should end in "ethereal" or "socketed", never "silver"; the `[item]` log line shows the inventory headline.

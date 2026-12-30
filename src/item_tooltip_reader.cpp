@@ -121,9 +121,9 @@ Described Describe(const D2RL::PluginContext* context, const NativeTooltips::Sna
 		const uint32_t quality = itemLabel.quality;
 		if (quality >= static_cast<uint32_t>(D2RL::Items::Quality::Magic))
 			split.name = GroundItemText::WithQuality(split.name, quality, Strings::Current());
-		// A white name the game draws gray (socketed or ethereal): the colour only.
-		if (GroundItemText::SilverEnabled() && GroundItemText::IsSilver(quality, itemLabel.flags))
-			Append(split.name, Strings::Current().silverItem);
+		// A white name the game draws gray: which of the two it is.
+		if (const auto grey = GroundItemText::GreyWords(quality, itemLabel.flags, false, Strings::Current()); !grey.empty())
+			Append(split.name, grey);
 	}
 	// A tooltip left over from the item before is no name for this one (Shift+A said a displaced item by it).
 	if (UiText::Clean(tooltip.body).find(itemLabel.baseName) != std::string::npos) ItemHandReader::RememberName(itemLabel, split.name);

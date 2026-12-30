@@ -36,9 +36,9 @@ struct Player {
 		const auto pick = pass.Step(kind, session, level, things, held ? &*held : nullptr, delta, now);
 		if (!pick) return "none";
 		held.emplace();
-		held->entity = world[pick->index];
+		held->entity = world[*pick];
 		held->chosenMs = now;
-		return (pick->edge == Edge::Start ? "Start " : pick->edge == Edge::End ? "End " : "") + world[pick->index].name;
+		return world[*pick].name;
 	}
 	std::string Next() { return Press(1); }
 	std::string Back() { return Press(-1); }
@@ -53,10 +53,10 @@ const Entity A = Make(1, "A"), B = Make(2, "B"), C = Make(3, "C"), D = Make(4, "
 void OutwardAndPastTheEnds() {
 	auto player = Among({A, B, C});
 	Check(player.Next() == "A" && player.Next() == "B" && player.Next() == "C", "presses step outward, nearest first");
-	Check(player.Next() == "Start A" && player.Next() == "B", "past the last it begins again, and says so");
+	Check(player.Next() == "A" && player.Next() == "B", "past the last it goes round to the nearest");
 	Check(player.Back() == "A", "back goes to the one heard before");
-	Check(player.Back() == "End C" && player.Back() == "B" && player.Back() == "A" && player.Back() == "End C", "back past the first goes to the farthest");
-	Check(player.Next() == "Start A", "on from the farthest begins again");
+	Check(player.Back() == "C" && player.Back() == "B" && player.Back() == "A" && player.Back() == "C", "back past the first goes to the farthest");
+	Check(player.Next() == "A", "on from the farthest begins again");
 	auto first = Among({A, B, C});
 	Check(first.Back() == "A", "a first press names the nearest, whichever way");
 }
@@ -70,7 +70,7 @@ void OrderChanges() {
 	Check(player.Next() == "B" && player.Next() == "C", "on again goes over the same ones");
 	player.world = {D, B, A, C};
 	Check(player.Next() == "D", "one that comes nearer is not heard already");
-	Check(player.Next() == "Start D", "and is the nearest now");
+	Check(player.Next() == "D", "and is the nearest now");
 }
 
 void VanishedOnes() {
@@ -82,7 +82,7 @@ void VanishedOnes() {
 	player.world = {A, D};
 	Check(player.Next() == "D", "when the one just heard dies, on goes to the next");
 	player.world = {D};
-	Check(player.Back() == "Start D", "with the others gone the last one is said to begin again");
+	Check(player.Back() == "D", "with the others gone the last one is said to begin again");
 	player.world.clear();
 	Check(player.Next() == "none" && player.Back() == "none", "nothing there is said each time");
 	player.world = {B, C};
@@ -91,7 +91,7 @@ void VanishedOnes() {
 
 void AloneOrNone() {
 	auto player = Among({A});
-	Check(player.Next() == "A" && player.Next() == "Start A" && player.Back() == "Start A", "a list of one says so at each press");
+	Check(player.Next() == "A" && player.Next() == "A" && player.Back() == "A", "a list of one is said at each press");
 	auto none = Among({});
 	Check(none.Next() == "none" && none.Back() == "none", "an empty list has nothing to step to");
 }
@@ -145,7 +145,7 @@ void GoesOnFromAnothersChoice() {
 	choose(A);
 	Check(player.Next() == "B", "the enemy an attack just took is not named again");
 	choose(C);
-	Check(player.Next() == "Start A", "a choice made in between counts as heard");
+	Check(player.Next() == "A", "a choice made in between counts as heard");
 	auto late = Among({A, B, C});
 	late.held.emplace();
 	late.held->entity = A;
@@ -166,7 +166,7 @@ void Lookalikes() {
 	Check(player.Press(1, Kind::Loot) == "Ring" && player.held->entity.id == 5, "the first of two alike");
 	Check(player.Press(1, Kind::Loot) == "Ring" && player.held->entity.id == 6, "the second is not taken for the first");
 	player.world.erase(player.world.begin());
-	Check(player.Press(-1, Kind::Loot) == "End Axe", "nor is it once the first is picked up");
+	Check(player.Press(-1, Kind::Loot) == "Axe", "nor is it once the first is picked up");
 	auto again = Among({Make(5, "Ring", Thing::Item, {10, 10}), Make(7, "Axe", Thing::Item, {30, 10})});
 	Check(again.Press(1, Kind::Loot) == "Ring", "an item");
 	again.world[0].id = 50;

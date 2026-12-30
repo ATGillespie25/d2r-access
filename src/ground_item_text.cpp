@@ -58,6 +58,16 @@ bool IsSilver(uint32_t quality, uint32_t flags) {
 	if (flags & (FlagBroken | FlagRuneword)) return false;
 	return (flags & (FlagSocketed | FlagEthereal)) != 0;
 }
+std::string GreyWords(uint32_t quality, uint32_t flags, bool socketsCounted, const Strings::Table& strings) {
+	if (!SilverEnabled() || !IsSilver(quality, flags)) return {};
+	std::string words;
+	if ((flags & FlagSocketed) && !socketsCounted) words = strings.socketedItem;
+	if (flags & FlagEthereal) {
+		if (!words.empty()) words += strings.listSeparator;
+		words += strings.etherealItem;
+	}
+	return words;
+}
 bool SilverEnabled() { return g_silver.load(std::memory_order_relaxed); }
 void SetSilverEnabled(bool enabled) { g_silver.store(enabled, std::memory_order_relaxed); }
 LoaderLabels CurrentLoaderLabels() { return g_loaderLabels.load(std::memory_order_relaxed); }
@@ -81,7 +91,8 @@ std::string Describe(std::string_view name, uint32_t quality, int goldAmount, ui
 		return pile;
 	}
 	std::string result = WithQuality(name, quality, Strings::Current());
-	if (SilverEnabled() && IsSilver(quality, itemFlags)) { result += ", "; result += Strings::Current().silverItem; }
+	// A number of sockets says that they are there.
+	if (const auto grey = GreyWords(quality, itemFlags, numbers.sockets != 0, Strings::Current()); !grey.empty()) result += ", " + grey;
 	if (numbers.level) { result += ", "; result += std::to_string(numbers.level); }
 	if (numbers.sockets) {
 		char text[80]{};

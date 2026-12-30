@@ -200,14 +200,14 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 
 1. At load the log says `[keyboard] 73 of 73 keys registered`, and nothing about a key bound to something else.
 2. In the Rogue Encampment, press apostrophe several times. Each townsperson is named once, nearest first, as "Akara,
-   up, 12"; past the last, "Start" and the nearest. Shift+apostrophe goes back, and past the first says "End". You never
+   up, 12"; past the last, the nearest again. Shift+apostrophe goes back, and past the first gives the farthest, neither saying "Start" or "End". You never
    move.
 3. In the Blood Moor, press L. Each way out is called after where it leads: "Den of Evil", not "To The Den of Evil". A
    direction never sounds like part of a name.
 4. Drop three items and press J. Each is named once. Have the first one picked up, or pick it up, and press Shift+J until
    the list ends: it isn't named. Then turn the loot filter on: what makes no sound is not named either.
 5. Press K near a chest, use it with F, and press K again. The opened chest is not named.
-6. With several monsters moving, press Tab again and again. Each is named once before you hear "Start". Attack without
+6. With several monsters moving, press Tab again and again. Each is named once before the first is named again. Attack without
    Tab, then press Tab at once: it names another monster than the one you're fighting.
 7. Press H, then F. "Unexplored, up right, 30", then on arrival "Arrived, Unexplored". H
    alone must not move you. Compare with the automap or a sighted friend: is it the ground they would go to first?
@@ -215,7 +215,7 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
    the pad, and F there uses it.
 9. In the Chaos Sanctuary, press K. Shut seals are "Seal 1" to "Seal 5". Open one and press K again: it is "Opened,
    Seal 3" where it stood, with the number of seals left. Repeat with a seal a friend opens.
-10. With a friend in the same area, press semicolon. When they are alone, a second press says "Start". With nobody there:
+10. With a friend in the same area, press semicolon. When they are alone, a second press names them again. With nobody there:
     "No players".
 11. Press J in the inventory: it still reads the description. Alt+K, Alt+L and Alt+J go through the tutorial's messages.
 12. Step a few monsters out with Tab, then press Ctrl+Tab: the nearest is named, and named again at each press. Tab then
@@ -544,4 +544,7 @@ Upstream recorded these as built and not tried in the game, or not measured. How
 2. A walk past a barricade goes round it, and one the game refuses ends in "Blocked" and the name without circling.
 3. In the Arcane Sanctuary, F on a pad at a walkway's end, from the walkway: it takes you across.
 4. Use a townsperson with an item in hand: you hear "Holding" and its name.
+5. A gray item, on the ground and in the inventory: "socketed", "ethereal" or both, never "silver".
+6. Walk into areas, a terror zone too: the area's name alone, without "Entering", and never the area you just left. In a language
+   other than English too.
 

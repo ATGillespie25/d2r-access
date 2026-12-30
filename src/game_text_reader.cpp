@@ -14,6 +14,7 @@
 #include "menu_actions.h"
 #include "menu_cursor_service.h"
 #include "menu_mouse.h"
+#include "native_entities.h"
 #include "native_controller_help.h"
 #include "generated/panel_widgets.h"
 #include "native_ui.h"
@@ -185,6 +186,15 @@ void WatchShop(const D2RL::PluginContext* context, bool covered, const UiText::S
 	}
 }
 
+// The banner says "Entering The Blood Moor"; the level's own name is what is news. Words added under it, a terror
+// zone's, stay. Where the name can't be read the banner stands.
+void NameAlone(UiText::Snapshot& banner) {
+	const auto name = NativeEntities::LevelName(static_cast<uint32_t>(GameSession::Now().level));
+	if (name.empty()) return;
+	for (auto& node : banner.nodes)
+		if (node.name == "NameText") node.text = name;
+}
+
 // The first time an area with hand-written words is entered, how to hear them
 // (a tester, 2026-10-16), after its name.
 void AreaHint(const D2RL::PluginContext* context, std::string_view area) {
@@ -281,6 +291,7 @@ bool Tick(const D2RL::PluginContext* context) {
 			continue;
 		}
 		if (snapshot.surface == Surface::Other) continue;
+		if (snapshot.surface == Surface::Area) NameAlone(snapshot);
 		dialogueOpen = dialogueOpen || snapshot.surface == Surface::Narrative;
 		auto readout = UiText::Describe(snapshot);
 		if (readout.Empty()) continue;
