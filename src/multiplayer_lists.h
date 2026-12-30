@@ -44,8 +44,8 @@ std::string Summary(std::string_view words);
 
 // ---- the wait for a game ----
 
-// A game asked for is answered by another panel or by the window closing. Until then the player is told, twice, that
-// nothing has come; the loader's own panel for a wait has words of its own and is told of once.
+// A game asked for is answered by another panel, the loader's own wait included, or by the window closing. The player is
+// told once that neither has come.
 class Wait {
 public:
 	// `front`: the panel in front as the game was asked for, empty for none.
@@ -55,7 +55,6 @@ public:
 	bool Look(std::string_view front, uint64_t now);
 private:
 	uint64_t since_ = 0; // 0: nothing is waited for
-	int said_ = 0;
 	std::string front_;
 };
 }

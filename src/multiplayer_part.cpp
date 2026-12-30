@@ -33,6 +33,7 @@ using MultiplayerLists::Raises;
 using UiText::Kind;
 
 // Policy.
+// Waits for the loader's own answer, as nothing signals a press that changed nothing, or a page being filled.
 constexpr uint64_t OutcomeMs = 600; // from a press to its outcome being said, changed or not
 constexpr uint64_t PageMs = 200;    // from a page of details opening to its words standing
 constexpr uint64_t LookMs = 160;    // how often what is waited for is looked at

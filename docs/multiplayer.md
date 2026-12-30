@@ -92,7 +92,7 @@ The window is a [part of the menu layer](menus.md), `multiplayer_part.*`, with t
   Level 3 Paladin", and backslash on those buttons says it before. The character is the row the list has chosen; that the
   loader takes the same one is INFERRED.
 - Enter on a game joins it. The rest of what is told of a game is on J and on its pages.
-- While a game doesn't answer: "No answer yet" after 3 seconds, unless the loader's own wait is up, and once more after 20.
+- When a game was asked for and the loader has shown nothing after 3 seconds, not even its own wait: "No answer yet", once.
 - A control without a caption is called by its label in the layout, or else by its own name in words, "Lan Only".
 
 ### How a box takes the keyboard

@@ -368,7 +368,8 @@ Chosen 2026-12-30, for the multiplayer window and boxes of text. All unratified.
 52. Hosting and joining say the whole character, "Joining as trialpal, Level 3 Paladin", as the key is pressed. It isn't said on
     coming to the button, where backslash has it, so that passing by stays short.
 53. Enter on a game joins it. A game's description and pages wait for J or for their tab.
-54. "No answer yet" comes after 3 seconds and once more after 20, since a join that hangs and one that failed sound alike.
+54. "No answer yet" comes once, 3 seconds after a game was asked for, if the loader has shown nothing at all by then: a button that
+    did nothing and a slow one sound alike. The loader's own wait is read out instead, and lasts until it ends.
 
 ## 10. Phrase book
 

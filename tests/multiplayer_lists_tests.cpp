@@ -29,14 +29,11 @@ int main() {
 		Wait wait;
 		Check(!wait.Look("", 99999), "nothing asked for, nothing waited for");
 		wait.Begin(Form, 1000);
-		Check(!wait.Look(Form, 3999) && wait.Look(Form, 4000) && !wait.Look(Form, 4100), "three seconds without an answer are told of once");
-		Check(!wait.Look(Form, 20999) && wait.Look(Form, 21000) && !wait.Look(Form, 90000), "and twenty, and no more");
+		Check(!wait.Look(Form, 3999) && wait.Look(Form, 4000) && !wait.Look(Form, 90000), "no answer is told of once");
 		wait.Begin(Form, 1000);
-		Check(!wait.Look(Waiting, 5000) && wait.Look(Waiting, 21000), "the loader's own wait has said that it waits");
+		Check(!wait.Look(Waiting, 1500) && !wait.Look(Waiting, 60000), "the loader's own wait is an answer, and says itself that it waits");
 		wait.Begin(Form, 1000);
-		Check(!wait.Look(Failed, 1500) && !wait.Look(Form, 9000), "a failure is an answer");
-		wait.Begin("", 1000);
-		Check(!wait.Look(Waiting, 1500) && !wait.Look("", 1600) && !wait.Look("", 30000), "as is a wait that was cancelled");
+		Check(!wait.Look(Failed, 1500) && !wait.Look(Form, 9000), "so is a failure");
 	}
 	Passed();
 }

@@ -28,8 +28,8 @@ constexpr std::string_view Forms[] = {"DirectJoinAddressInput", "DirectJoinPassw
 	"JoinPasswordInput", JoinPassword};
 constexpr std::string_view RaisesEnd = "IncrementButton", LowersEnd = "DecrementButton";
 
-constexpr std::string_view WaitPanel = "DirectJoinWaitContainer";
-constexpr uint64_t FirstMs = 3000, SecondMs = 20000; // policy
+// A wait for the game's own answer: nothing signals a button that did nothing. It only speaks, and gives nothing up.
+constexpr uint64_t AnswerMs = 3000;
 
 bool Has(Controls controls, std::string_view name) { return std::ranges::find(controls, name, &MenuView::Control::name) != controls.end(); }
 bool Among(std::span<const std::string_view> table, std::string_view name) { return std::ranges::find(table, name) != table.end(); }
@@ -167,20 +167,14 @@ std::string Summary(std::string_view words) {
 
 void Wait::Begin(std::string_view front, uint64_t now) {
 	since_ = now ? now : 1;
-	said_ = 0;
 	front_ = front;
 }
 
 bool Wait::Look(std::string_view front, uint64_t now) {
 	if (!since_) return false;
-	const bool waiting = front.ends_with(WaitPanel);
-	if (!waiting && front != front_) { End(); return false; }
-	if (waiting) {
-		said_ = std::max(said_, 1);
-		front_ = WaitPanel; // which is no panel's whole name: to leave it is an answer, wherever that leads
-	}
-	if (now - since_ < (said_ ? SecondMs : FirstMs)) return false;
-	if (++said_ > 1) End();
+	if (front != front_) { End(); return false; }
+	if (now - since_ < AnswerMs) return false;
+	End();
 	return true;
 }
 }
