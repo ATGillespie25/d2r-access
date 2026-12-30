@@ -78,6 +78,8 @@ Files:
   Pan may decorate; test each cue as if it were mono.
 - Ambient sound is for things worth reacting to, such as enemies and loot. No continuous wall or terrain
   sound by default.
+- No arbitrary time limits (the owner, 2026-12-30). Decide by what is true in the game or what has happened, not by how
+  many seconds have passed. A wait for the game's own answer is allowed where nothing signals it; say so beside the constant.
 - Speak changes, not state. Put the distinguishing word first and keep it short.
 - An action the player asked for always gets an outcome: arrived, blocked, out of reach or target lost.
   Silence is a bug.
