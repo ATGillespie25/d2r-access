@@ -16,7 +16,8 @@ Unit tested only.
 5. Tab to an enemy, X, then F: the mana, then the enemy's name again. Tab, then F alone: the name once.
 6. Open the inventory with I: its title, then the first cell. I and an arrow at once: the arrow's cell cuts the title off.
 7. Press any key during the tutorial's words, or during "Life 20": the key's answer comes at once, and the words don't come back.
-8. Ctrl+S, Speech priority: three levels, none of them "cannot be cut off".
+8. Press X just as you cross into another area: the mana whole, then the area's name.
+9. Ctrl+S, Speech priority: three levels, none of them "cannot be cut off".
 
 ## F takes enemies first, 2026-12-30
 

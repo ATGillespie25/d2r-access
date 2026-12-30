@@ -97,7 +97,7 @@ This table gives the new default for each `SpeechPriority::Kind`: almost everyth
 | Kind | Default |
 |---|---|
 | `LifeAlerts` | cuts in when urgent: 25 and 10 percent |
-| `Places` | cuts in for a new area's name |
+| `Places` | cuts in when a key asked for it |
 | `Arrivals` | cuts in, but nothing is said by it any more: an arrival is an outcome |
 | All others | waits its turn |
 

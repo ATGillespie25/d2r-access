@@ -31,7 +31,7 @@ const D2RL::PluginContext* g_context = nullptr;
 bool g_placeAlerts = true;
 // The level being surveyed and the one before it: the way back is not a find.
 int g_surveyedLevel = 0, g_cameFrom = 0;
-// Finds made just after arriving wait behind the area's banner, which interrupts (a tester,
+// Finds made just after arriving wait behind the area's banner (a tester,
 // 2026-10-20: the Canyon of the Magi's waypoint, beside the arrival, was never heard).
 constexpr uint64_t ArrivalHoldMs = 2500;
 uint64_t g_arrivedAt = 0;

@@ -107,7 +107,7 @@ decides. A level the player has chosen in the settings is kept.
 Menus, focus and window changes are not in the list: they interrupt because they are context
 changes (§9 of the playbook).
 
-News outside the list goes straight to `ScreenReader::Tell`: trades, the nearest townsperson, places found,
+News outside the list goes straight to `ScreenReader::Tell`: a new area's name, trades, the nearest townsperson, places found,
 the way on after a detour, gold and items moved, a secret door's draught, a quest seal, low ammunition,
 stamina and gait, potions, charges lost, the fight's current target, an item left in the hand, key changes
 not applied, and hints said only once.

@@ -369,8 +369,11 @@ bool Tick(const D2RL::PluginContext* context) {
 	g_interactionFocus = interaction;
 	if (!area.Empty()) {
 		const auto announcement = g_areaReader.Update(area, now);
-		Speak(context, area, announcement, !owns && !g_interactionFocus);
-		if (!announcement.text.empty()) AreaHint(context, area.body);
+		if (!announcement.text.empty()) {
+			AsyncLog::InfoF(context, "[text] %s -> \"%s\"", area.context.c_str(), announcement.text.c_str());
+			ScreenReader::Tell(announcement.text, {"area", {0}});
+			AreaHint(context, area.body);
+		}
 	} else g_areaReader.Reset();
 	for (const auto& notice : g_notices.Update(notices, now, deliveries)) {
 		const auto text = NameSpeaker(TradeService::FixNotice(notice));
