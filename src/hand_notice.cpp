@@ -31,11 +31,9 @@ std::string Phrase(const D2RL::PluginContext* context) {
 
 bool Holding(const D2RL::PluginContext* context) { return InventoryCursor::HoldingItem(context).value_or(false); }
 
-void Say(const D2RL::PluginContext* context, bool interrupt, const char* why) {
+void Say(const D2RL::PluginContext* context, const char* why) {
 	AsyncLog::InfoF(context, "[keyboard] item in hand %s", why);
-	const std::string text = Phrase(context);
-	if (interrupt) ScreenReader::Speak(text, true);
-	else ScreenReader::Tell(text, {"item in hand", {0}});
+	ScreenReader::Tell(Phrase(context), {"item in hand", {0}});
 }
 
 void Watch(const D2RL::PluginContext* context, uint64_t session, bool inPlay, uint64_t now) {
@@ -43,7 +41,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t session, bool inPlay, ui
 	if (!inPlay || now < g_handCheckAt) return;
 	g_handCheckAt = now + HandCheckMs;
 	const bool holding = Holding(context);
-	if (holding && !g_handSaid) Say(context, false, "in play");
+	if (holding && !g_handSaid) Say(context, "in play");
 	g_handSaid = holding;
 }
 }

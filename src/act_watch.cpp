@@ -128,7 +128,7 @@ void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 void Say(Answer answer) {
 	const auto& strings = Strings::Current();
 	const std::string name = Play::NameOf(g_order.entity);
-	const auto said = [&](const char* format) { ScreenReader::Speak(Play::Format(format, name.c_str()), true); };
+	const auto said = [&](const char* format) { ScreenReader::Outcome(Play::Format(format, name.c_str()), g_order.entity.id); };
 	switch (answer) {
 	case Answer::Used:
 		// A shrine's own line says what it gave.
@@ -137,7 +137,7 @@ void Say(Answer answer) {
 		break;
 	case Answer::Refused:
 		if (g_order.still.empty()) said(strings.outcomeRefused);
-		else ScreenReader::Speak(g_order.still, false);
+		else ScreenReader::Outcome(g_order.still, 0);
 		break;
 	case Answer::Blocked:  said(strings.walkBlocked); break;
 	case Answer::Reached:  said(strings.walkArrived); break;

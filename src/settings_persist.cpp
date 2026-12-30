@@ -83,7 +83,11 @@ void Tick(const D2RL::PluginContext* context, uint64_t now) {
 		SavedToQuarters();
 		for (size_t i = 0; i < g_switches.size(); ++i)
 			if (const auto found = g_switches[i].key ? g_saved.find(g_switches[i].key) : g_saved.end();
-				found != g_saved.end() && g_switches[i].Value() != found->second) g_restore.push_back({i, found->second});
+				found != g_saved.end()) {
+				// A level the list has no more: the nearest it has. "Cannot be cut off" went on 2026-12-30.
+				if (const int levels = g_switches[i].levels; levels && found->second >= levels) found->second = levels - 1;
+				if (g_switches[i].Value() != found->second) g_restore.push_back({i, found->second});
+			}
 		AsyncLog::InfoF(context, "[settings] %zu saved, %zu to put back, file %s", g_saved.size(), g_restore.size(),
 			g_settingsFile.string().c_str());
 	}

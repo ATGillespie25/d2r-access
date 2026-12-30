@@ -586,7 +586,7 @@ inline constexpr Table frFR {
 	.narrowSlideOff = "S'arrêter aussi dans les escaliers et passages étroits",
 	.speechPriority = "%s : %s",
 	.speechPriorityKinds = {"Début des états", "Fin des états", "Alertes de vie et de mana", "Vie des boss", "Noms des ennemis", "Messages du jeu", "Progression des quêtes", "Lieux", "Objets au sol", "Tutoriel", "Arrivées à destination", "Annonces de durabilité"},
-	.speechPriorityLevels = {"attend son tour", "interrompt si urgent", "interrompt", "interrompt et ne peut pas être coupé"},
+	.speechPriorityLevels = {"attend son tour", "interrompt si urgent", "interrompt"},
 	.padQwertyOn = "Clavier QWERTY au stick droit activé",
 	.padQwertyOff = "Clavier QWERTY au stick droit désactivé",
 	.padApproachOn = "Les attaques et les PNJ marchent jusqu'à la cible, comme à la souris",

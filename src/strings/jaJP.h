@@ -586,7 +586,7 @@ inline constexpr Table jaJP {
 	.narrowSlideOff = "階段や狭い通路でも止まる",
 	.speechPriority = "%s: %s",
 	.speechPriorityKinds = {"状態異常の開始", "状態異常の終了", "ライフとマナの警告", "ボスのライフ", "敵の名前", "ゲームのメッセージ", "クエストの進行", "場所", "地面のアイテム", "チュートリアル", "目標への到着", "耐久度の通知"},
-	.speechPriorityLevels = {"順番を待つ", "緊急時のみ割り込む", "割り込む", "割り込み、中断されない"},
+	.speechPriorityLevels = {"順番を待つ", "緊急時のみ割り込む", "割り込む"},
 	.padQwertyOn = "右スティックのQWERTYキーボード オン",
 	.padQwertyOff = "右スティックのQWERTYキーボード オフ",
 	.padApproachOn = "攻撃とNPCはマウスのように目標まで歩く",

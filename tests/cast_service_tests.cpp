@@ -75,7 +75,7 @@ bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand
 	return scene.read = true;
 }
 const CurrentTarget::Tracked* TargetNow(const Lifecycle&, const Scene&) { return &target; }
-bool SayAbsent(const CurrentTarget::Tracked&) { return false; }
+bool SayAbsent(const CurrentTarget::Tracked&, bool) { return false; }
 std::string NameOf(const Entity& entity) { return entity.name; }
 void SayRefused(const Entity& entity) { said = Format(Strings::Current().outcomeRefused, entity.name.c_str()); }
 }

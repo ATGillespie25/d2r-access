@@ -2,6 +2,7 @@
 #include "process_lifetime.h"
 #include "async_log.h"
 #include "call_timing.h"
+#include "speech_priority.h"
 #include "speech_queue.h"
 
 #include <prism.h>
@@ -75,13 +76,13 @@ std::condition_variable g_wake;
 // What is said next and what an interruption drops: all of that is SpeechQueue's, under g_mutex.
 SpeechQueue             g_queue;
 bool                    g_quit      = false;
-std::atomic<unsigned long long> g_lastSpoken{0};
+std::atomic<unsigned long long> g_lastSpoken{0}, g_answers{0};
 // Whether the backend tells when it has stopped talking (PRISM's is_speaking; NVDA's controller
 // answers it from its third interface on): -1 not asked yet, 0 no, 1 yes. While it does, it counts as
 // talking until it has been heard silent twice in a row, SpeakingPollMs apart and at least
-// SpeechQueue::BegunMs after the text was handed over, as NVDA may not have begun by then.
+// BegunMs after the text was handed over, as NVDA may not have begun by then: a guess.
 std::atomic<int>                g_tells{-1};
-constexpr unsigned long long    SpeakingPollMs = 100;
+constexpr unsigned long long    SpeakingPollMs = 100, BegunMs = 250;
 // Speech thread only.
 unsigned long long              g_handed = 0; // when the backend was last given text
 unsigned long long              g_polled = 0; // when it was last asked
@@ -298,17 +299,9 @@ bool AcquirePrism(const std::wstring& path) {
 	return true;
 }
 
-// Each phrase dropped, replaced or put back, once: "[speech] silent, stale, quest: ...". One said
-// again is not silent: "[speech] cut off, to be said again, life: ...".
+// Each phrase dropped or replaced, once: "[speech] silent, stale, quest: ...".
 void LogEvents(const std::vector<SpeechQueue::Event>& events) {
-	const auto* log = g_log.load();
-	if (!log) return;
-	for (const auto& event : events) {
-		const auto reason = Text(event.reason);
-		const bool again = event.reason == SpeechQueue::Reason::CutOff;
-		AsyncLog::InfoF(log, "[speech] %s%.*s%s, %.*s: %s", again ? "" : "silent, ", static_cast<int>(reason.size()), reason.data(),
-			again ? ", to be said again" : "", static_cast<int>(event.kind.size()), event.kind.data(), event.text.c_str());
-	}
+	for (const auto& event : events) ScreenReader::Withhold(event.text, event.kind, Text(event.reason));
 }
 
 // Speech thread only: whether the backend tells when it stops talking, found out once and logged.
@@ -324,7 +317,7 @@ void Tells(bool yes) {
 
 // Speech thread only: whether it is time to ask the backend if it still talks.
 bool PollDue(unsigned long long now) {
-	return g_tells != 0 && now - g_handed >= SpeechQueue::BegunMs && now - g_polled >= SpeakingPollMs;
+	return g_tells != 0 && now - g_handed >= BegunMs && now - g_polled >= SpeakingPollMs;
 }
 
 // Speech thread only: asks it, once everything due is handed over.
@@ -340,7 +333,7 @@ void PollSpeaking() {
 	g_silentPolls = speaking ? 0 : g_silentPolls + 1;
 	if (g_silentPolls < 2) return;
 	std::lock_guard<std::mutex> lock(g_mutex);
-	(void)g_queue.Silent();
+	g_queue.Silent();
 }
 
 void LogTimes(const std::optional<CallTiming::Summary>& times) {
@@ -382,7 +375,7 @@ void SpeechThread(std::wstring path, std::promise<bool> ready) {
 				else g_wake.wait(lock);
 				continue; // whatever woke it, what is due comes first
 			}
-			if (phrase && phrase->news && !phrase->lead && !phrase->interrupt && now - phrase->since >= SpeakingPollMs)
+			if (phrase && phrase->news && now - phrase->since >= SpeakingPollMs)
 				if (const auto* log = g_log.load())
 					AsyncLog::InfoF(log, "[speech] after %llu ms, %.*s: %s", static_cast<unsigned long long>(now - phrase->since),
 						static_cast<int>(phrase->kind.size()), phrase->kind.data(), phrase->text.c_str());
@@ -394,8 +387,6 @@ void SpeechThread(std::wstring path, std::promise<bool> ready) {
 			else SpeakTimed(*phrase, times);
 			g_handed = GetTickCount64();
 			g_silentPolls = 0;
-			std::lock_guard<std::mutex> lock(g_mutex);
-			g_queue.Delivered(g_handed);
 		} else if (poll) PollSpeaking();
 	}
 	ReleasePrism();
@@ -460,6 +451,7 @@ std::mutex g_swallowMutex; // of the list below
 std::vector<std::pair<std::string, unsigned long long>> g_swallow;
 
 unsigned long long LastSpoken() { return g_lastSpoken.load(); }
+unsigned long long Answers() { return g_answers.load(); }
 
 std::optional<bool> Speaking() {
 	if (!g_available || g_tells.load() != 1) return std::nullopt;
@@ -493,6 +485,7 @@ void Deliver(SpeechQueue::Phrase phrase) {
 		}
 	}
 	g_lastSpoken = now;
+	if (phrase.interrupt && !phrase.news) ++g_answers;
 	const auto log = [context = g_log.load(), news = phrase.news, kind = phrase.kind, text](bool interrupt) {
 		if (context) AsyncLog::InfoF(context, "[speech] %s%s%.*s: %s", interrupt ? "interrupts" : "queued", news ? ", " : "",
 			news ? static_cast<int>(kind.size()) : 0, kind.data(), text.c_str());
@@ -523,17 +516,22 @@ void Speak(std::string_view text, bool interrupt) {
 }
 
 void Tell(std::string_view text, const News& news) {
-	Deliver({.text = std::string(text), .kind = news.kind, .interrupt = news.interrupt, .news = true, .danger = news.danger,
-		.first = news.first, .lifeMs = news.lifeMs ? news.lifeMs : SpeechQueue::NewsExpiryMs,
-		.holdMs = news.holdMs, .about = news.about});
+	Deliver({.text = std::string(text), .kind = news.kind, .interrupt = news.interrupt || news.danger, .news = true, .danger = news.danger,
+		.lifeMs = news.lifeMs ? news.lifeMs : SpeechQueue::NewsExpiryMs, .holdMs = news.danger ? SpeechPriority::SpokenMs(text) : 0,
+		.about = news.about});
 }
 
 void Lead(std::string_view text, unsigned long long untilMs) {
-	Deliver({.text = std::string(text), .kind = "notice", .news = true, .lead = true, .holdMs = HoldFor(untilMs)});
+	Deliver({.text = std::string(text), .kind = "notice", .news = true, .holdMs = HoldFor(untilMs)});
 }
 
 void Urge(std::string_view text, unsigned long long untilMs) {
 	Deliver({.text = std::string(text), .kind = "answer", .interrupt = true, .holdMs = HoldFor(untilMs)});
+}
+
+void Pressed() {
+	std::lock_guard<std::mutex> lock(g_mutex);
+	g_queue.Pressed();
 }
 
 void Withhold(std::string_view text, std::string_view kind, std::string_view reason) {

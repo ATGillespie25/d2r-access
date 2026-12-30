@@ -361,6 +361,7 @@ int stops = 0;
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); interrupts.push_back(interrupt); }
 void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
+void Urge(std::string_view text, unsigned long long) { Speak(text, true); }
 void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
 void Stop() { ++stops; }
 void Withhold(std::string_view, std::string_view, std::string_view) {}

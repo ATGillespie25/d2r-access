@@ -25,8 +25,10 @@ void Log(const char* why);
 void Reset() noexcept;
 // "Dead, Fallen", "Gone, Small Charm".
 std::string LossText(CurrentTarget::Loss loss, const std::string& name);
-// An order that sets out for `entity` says its name alone, unless the key that chose it has just said it.
+// An order that sets out for `entity` says its name alone, unless it was just named and no key has been answered since.
 void SayStart(const EntityModel::Entity& entity);
+// It has just been named, by whatever line.
+void Named(const EntityModel::Entity& entity);
 // The order about to begin takes the place of a skill key that is not to cast any more: SayStart names what it is for
 // though it was named before, so that nobody waits for the cast.
 void NameNext();

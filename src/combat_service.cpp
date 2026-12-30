@@ -8,7 +8,6 @@
 #include "cast_service.h"
 #include "combat_target.h"
 #include "current_target.h"
-#include "first_answer.h"
 #include "game_session.h"
 #include "generated/skill_attacks.h"
 #include "keyboard_service.h"
@@ -56,7 +55,6 @@ constexpr uint64_t GearMs = 1000;     // how often the weapon in hand is looked 
 constexpr double MeleeReach = 3;      // READ: any weapon and a bare hand reach that far (0x348650, docs/entity-cues.md). Walked up to for a blow, and struck from while the weapon can't be read
 constexpr uint64_t BackMs = 1500;     // how long one fall back may take before the fight goes on
 constexpr double RangedReach = 24;    // a shot or a spell is loosed from this near; what the game does from farther off is not measured
-constexpr uint64_t OutcomeMs = 1500;  // no longer than an outcome with a name takes to say
 constexpr uint64_t UnseenMs = 1000;   // a tap or a hold waits this long for a look at the world, and says then that there is none
 
 const D2RL::PluginContext* g_context = nullptr;
@@ -71,7 +69,7 @@ bool g_struck = false;      // a blow was struck since the last fall back
 Position g_backTo;
 uint64_t g_backStart = 0, g_corneredLog = 0;
 CombatTarget::Spacing g_spacing;
-FirstAnswer g_answer;       // whether this hold's press was answered
+uint64_t g_answers = 0;     // ScreenReader::Answers as the key went down
 bool g_saidNone = false;    // "no enemies" was said for this hold
 Manner g_manner;
 uint64_t g_begun = 0, g_strikes = 0;
@@ -151,10 +149,10 @@ bool LookFor(const Lifecycle& state, Scene& scene, const Entity* meant) {
 	return Look(state, scene, false, true);
 }
 
-// What a hold says: the answer to its press cuts in, news after that waits its turn.
-void SayOfHold(const std::string& text) {
+// What a hold says: the `answer` to its press cuts in, news after that waits its turn.
+void SayOfHold(const std::string& text, bool answer = false) {
 	if (text.empty()) return;
-	if (g_answer.Take()) ScreenReader::Speak(text, true);
+	if (answer) ScreenReader::Speak(text, true);
 	else ScreenReader::Tell(text, {.kind = KillNotice::Kind, .about = {0}, .lifeMs = ScreenReader::PromptMs});
 }
 
@@ -201,6 +199,7 @@ NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 	if (const auto text = TextOf(aim, true, true, scene.world.player); !text.empty()) ScreenReader::Speak(text, true);
 	if (!aim.at) return QuickAim::Withhold;
 	const Entity& enemy = aim.at->entity;
+	if (aim.chosen) TargetService::Named(enemy);
 	if (!NativeHover::Hold(enemy.unit, enemy.id)) return QuickAim::Leave;
 	KillNotice::Struck(state, enemy, GetTickCount64());
 	return QuickAim::Aimed;
@@ -250,11 +249,11 @@ void EndBlow(const char* reason) {
 	Finish(reason);
 	g_blow.reset();
 }
-// It ends here, and why is said. An order that waited for it begins at once, and its first words are not to cut this off.
+// It ends here, and why is said.
 void GiveUpBlow(const char* reason, const std::string& said) {
+	const uint32_t id = g_blow->at.entity.id;
 	EndBlow(reason);
-	if (KeyboardService::OrderWaits()) ScreenReader::Urge(said, GetTickCount64() + OutcomeMs);
-	else ScreenReader::Speak(said, true);
+	ScreenReader::Outcome(said, id);
 }
 
 // The blow on its way: up to the enemy, then struck once, as soon as the character is free to.
@@ -317,10 +316,14 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 		switch (CombatTarget::Decide(*at, reach)) {
 		case CombatTarget::Move::Strike: break;
 		case CombatTarget::Move::Close:
-			if (!std::exchange(g_blow->named, true)) TargetService::SayStart(at->entity); // the blow is a while off: heard at once what it is for
+			// The blow is a while off: heard at once what it is for, unless another key has been answered meanwhile.
+			if (!std::exchange(g_blow->named, true)) {
+				if (ScreenReader::Answers() == g_answers) TargetService::SayStart(at->entity);
+				else ScreenReader::Withhold(name, "order", "replaced");
+			}
 			switch (Close(state, scene, *at, reach, now)) {
 			case Way::Nearer: break;
-			case Way::Round:  ScreenReader::Speak(strings.walkGoingRound, true); break;
+			case Way::Round:  ScreenReader::Outcome(strings.walkGoingRound, at->entity.id); break;
 			case Way::None:   outOfReach("strike: no way nearer"); break;
 			}
 			return;
@@ -353,6 +356,7 @@ void Start(Hand hand, uint64_t now, bool distant = false) {
 	g_backing = g_released = g_saidUnseen = false;
 	g_unseenSince = 0;
 	g_begun = now;
+	g_answers = ScreenReader::Answers();
 }
 
 }
@@ -393,7 +397,6 @@ void BeginFight(const Lifecycle& state, Hand hand, const Manner& manner, uint64_
 	g_attackBegins = true;
 	g_firstStruck = g_named = false;
 	g_fighting = 0;
-	g_answer.Pressed();
 	g_saidNone = false;
 	g_saidOutOfReach = 0;
 	g_struck = false; // the first strike goes before the first fall back
@@ -408,7 +411,7 @@ void Release(uint64_t now) {
 	else if (g_meant) OweBlow(*g_meant);
 	else if (g_unseenSince && Unseen(now)) {
 		MovementService::End("tap: the world cannot be read", false);
-		if (!g_saidUnseen) ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
+		if (!g_saidUnseen) ScreenReader::Outcome(Strings::Current().terrainUnavailable, 0);
 	} else g_released = true;
 }
 
@@ -434,7 +437,6 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 		// The server drops an order given in the middle of a cast, though the client counts it and shows its mana spent.
 		if (!free || BodyBusy()) { g_waits = true; return false; }
 		if (!Send(state, g_hand, enemy, stationary, now)) return false;
-		g_answer.Acted();
 		if (!std::exchange(g_firstStruck, true)) ActWatch::Start(state, enemy, now);
 		return true;
 	};
@@ -448,19 +450,21 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	if (!aim.away.empty()) {
 		// Kept, and struck again once it is back: said once.
 		if (std::exchange(g_saidOutOfReach, aim.awayId) == aim.awayId) aim.away.clear();
-		SayOfHold(TextOf(aim, false, begins, scene.world.player));
+		SayOfHold(TextOf(aim, false, begins, scene.world.player), begins);
 		stand();
 		return;
 	}
 	if (aim.loss != CurrentTarget::Loss::None) g_meant.reset();
 	const bool none = !aim.at && !aim.wait && !aim.stop;
 	if (none && !g_firstStruck && !g_saidNone && g_manner.atFeet) {
-		if (aim.loss != CurrentTarget::Loss::None) SayOfHold(TextOf(aim, false, begins, scene.world.player));
+		if (aim.loss != CurrentTarget::Loss::None) SayOfHold(TextOf(aim, false, begins, scene.world.player), begins);
 		MovementService::End("no enemy: cast here", false);
 		CastOnce(state, NativeActions::SelectedSkill(g_hand), {SkillAim::Go::Here}, now);
 		return;
 	}
-	SayOfHold(TextOf(aim, none && !std::exchange(g_saidNone, true), begins, scene.world.player));
+	const auto text = TextOf(aim, none && !std::exchange(g_saidNone, true), begins, scene.world.player);
+	SayOfHold(text, begins);
+	if (aim.chosen) TargetService::Named(aim.at->entity);
 	if (aim.stop) {
 		ActWatch::Cancel("already named"); // its end was said: a late "Refused" of it would only confuse
 		Finish("its enemy is gone");
@@ -482,7 +486,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	}
 	const auto outOfReach = [&] {
 		if (std::exchange(g_saidOutOfReach, target->entity.id) != target->entity.id)
-			SayOfHold(Format(strings.targetOutOfReach, target->entity.name.c_str()));
+			SayOfHold(Format(strings.targetOutOfReach, target->entity.name.c_str()), begins && text.empty());
 	};
 	const auto reach = ReachOf(context, g_hand, now);
 	if (reach.ranged && TargetService::KeepsDistance()) {

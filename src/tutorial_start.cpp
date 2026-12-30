@@ -97,7 +97,7 @@ Reply Question(const D2RL::PluginContext* context, uint64_t now) {
 			return Reply::None;
 		}
 		if (now < g_askDue) return Reply::None;
-		SpeechPriority::SayWhole(SpeechPriority::Kind::Tutorial, g_closing, true);
+		SpeechPriority::Say(SpeechPriority::Kind::Tutorial, g_closing);
 		g_askDue = now + g_closing.size() * MsPerCharacter;
 		g_closing.clear();
 		return Reply::None;

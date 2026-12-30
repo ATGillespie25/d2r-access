@@ -586,7 +586,7 @@ inline constexpr Table ptBR {
 	.narrowSlideOff = "Parar também em escadas e passagens estreitas",
 	.speechPriority = "%s: %s",
 	.speechPriorityKinds = {"Início de estados", "Fim de estados", "Alertas de vida e mana", "Vida dos chefes", "Nomes de inimigos", "Mensagens do jogo", "Progresso de missões", "Lugares", "Itens no chão", "Tutorial", "Chegadas ao destino", "Avisos de durabilidade"},
-	.speechPriorityLevels = {"espera a vez", "interrompe se for urgente", "interrompe", "interrompe e não pode ser cortado"},
+	.speechPriorityLevels = {"espera a vez", "interrompe se for urgente", "interrompe"},
 	.padQwertyOn = "Teclado QWERTY no analógico direito ligado",
 	.padQwertyOff = "Teclado QWERTY no analógico direito desligado",
 	.padApproachOn = "Ataques e NPCs caminham até o alvo, como com o mouse",

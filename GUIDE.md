@@ -65,10 +65,9 @@ These keys act on what you chose, however far away it is on the level.
 | Z, X | say your life and your mana |
 | End | stops you. When nothing is under way, lets go of what you chose |
 
-With nothing chosen, F takes the nearest usable thing on screen and names it; with nothing there it says "Nothing
-near". Just after a kill, F takes the nearest enemy on screen instead, says its name and direction, and strikes it.
-With no enemy left it goes back to things, but a press in the first second only says "No enemies", so that hammering
-the key doesn't walk you off to the loot. To a friend or to unexplored ground it
+With nothing chosen, F takes the nearest enemy on screen, says its name and direction, and strikes it. With no enemy it
+takes the nearest thing to use and names it, and with nothing there it says "Nothing near". In the first second after a
+kill it only says "No enemies", so that hammering the key doesn't walk you off to the loot. To a friend or to unexplored ground it
 only walks. The arrows walk too, one step after another while you hold them.
 
 Letting go of W, S or an arrow stops you. If you press F or a skill key while you hold one, that is done first, and then
@@ -100,7 +99,7 @@ The mod tells you what came of it, usually with the name of the thing.
 | Used, Picked up, Dropped, Sold | it worked |
 | Arrived | you are there; for some objects the mod can't tell more |
 | Gone, Dead | it left, someone else took it, or it died |
-| Last one dead | said after a new name: the enemy before it has died |
+| Killed | an enemy has died, and you did not ask |
 | Blocked | something is in the way |
 | Blocked, going round | something is in the way, and another way is being tried |
 | Waiting | you have only just changed areas, and the way out is taken in a moment by itself |

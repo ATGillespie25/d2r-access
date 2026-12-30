@@ -586,7 +586,7 @@ inline constexpr Table zhTW {
 	.narrowSlideOff = "樓梯和狹窄通道中也停下",
 	.speechPriority = "%s: %s",
 	.speechPriorityKinds = {"狀態開始", "狀態結束", "生命和法力警報", "首領生命", "敵人名稱", "遊戲訊息", "任務進度", "地點", "地上的物品", "教學", "抵達目標", "耐久度提示"},
-	.speechPriorityLevels = {"排隊等候", "緊急時打斷", "打斷", "打斷且不可被打斷"},
+	.speechPriorityLevels = {"排隊等候", "緊急時打斷", "打斷"},
 	.padQwertyOn = "右搖桿 QWERTY 鍵盤 開",
 	.padQwertyOff = "右搖桿 QWERTY 鍵盤 關",
 	.padApproachOn = "攻擊和 NPC 像滑鼠一樣走向目標",

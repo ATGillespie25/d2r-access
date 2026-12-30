@@ -110,13 +110,7 @@ public:
 	void Say(Word word, int skill) override {
 		const auto& strings = Strings::Current();
 		switch (word) {
-		case Word::Refused: {
-			const auto said = Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str());
-			// An order that waited for the cast begins now, and its first words are not to cut this off.
-			if (KeyboardService::OrderWaits()) ScreenReader::Urge(said, now_ + InsteadMs);
-			else ScreenReader::Speak(said, true);
-			break;
-		}
+		case Word::Refused: ScreenReader::Outcome(Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str()), 0); break;
 		// With a pad in use the game has no keyboard slots to read.
 		case Word::Empty: ScreenReader::Speak(NativeSkillBar::ControllerSkills() ? strings.unavailable : strings.slotEmpty, true); break;
 		case Word::NotTaken: ScreenReader::Speak(strings.actionsUnavailable, true); break;

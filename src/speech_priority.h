@@ -13,8 +13,8 @@ namespace D2RAccess::SpeechPriority {
 enum class Kind { StatusBegins, StatusEnds, LifeAlerts, BossLife, EnemyNames, GameNotices, QuestAlerts, Places, NearbyItems, Tutorial, Arrivals, Durability, Count };
 inline constexpr size_t KindCount = static_cast<size_t>(Kind::Count);
 
-// Waits its turn; cuts in only when the mod judges it urgent; always cuts in; cuts in and is not cut off.
-enum class Level { Queued, WhenUrgent, CutsIn, Holds, Count };
+// Waits its turn; cuts in only when the mod judges it urgent; always cuts in.
+enum class Level { Queued, WhenUrgent, CutsIn, Count };
 inline constexpr int LevelCount = static_cast<int>(Level::Count);
 
 // Almost everything waits its turn (docs/speech-design.md, 2.5). What may cut in: the player's life
@@ -28,15 +28,9 @@ inline constexpr std::array<Level, KindCount> Defaults = [] {
 	return levels;
 }();
 
-// How long a held phrase keeps later interruptions waiting (a tester, 2026-10-15: a status
-// effect's beginning, "with increased priority over other notifications").
-inline constexpr uint64_t HoldMs = 1500;
-
 // About a screen reader's default pace, which the tutorial's words are timed by (docs/tutorial.md).
 inline constexpr uint64_t MsPerCharacter = 60;
 constexpr uint64_t SpokenMs(std::string_view text) { return text.size() * MsPerCharacter; }
-
-struct Delivery { bool interrupt = false; uint64_t holdMs = 0; };
 
 // A pause in speech that news has waited out, and how long a message waits for one at most: in
 // a fight speech may never pause (the tutorial's, MEASURED 2026-10-21; docs/tutorial.md).
@@ -58,16 +52,8 @@ struct Pause {
 	}
 };
 
-// What `level` makes of a phrase the mod would cut in with when `urgent`.
-constexpr Delivery For(Level level, bool urgent) {
-	switch (level) {
-	case Level::Queued: return {};
-	case Level::WhenUrgent: return {urgent, 0};
-	case Level::CutsIn: return {true, 0};
-	case Level::Holds: return {true, HoldMs};
-	default: return {urgent, 0};
-	}
-}
+// Whether a phrase the mod would cut in with when `urgent` does so at `level`.
+constexpr bool CutsIn(Level level, bool urgent) { return level == Level::CutsIn || (level == Level::WhenUrgent && urgent); }
 
 // Each kind's name in the log ("[speech] silent, stale, quest: ...") and in SpeechQueue.
 inline constexpr std::array<std::string_view, KindCount> Names{"status begins", "status ends", "life", "boss life",
@@ -81,17 +67,11 @@ enum LifeSubject : uint32_t { OwnLife, OwnMana, MercenaryLife, MercenaryLevel };
 
 Level Get(Kind kind);
 void Set(Kind kind, Level level);
-// Speaks `text` as its kind's level says. It is news (ScreenReader::Tell): an interruption that comes
-// before it has begun leaves it waiting. `about` numbers what it is about (LifeSubject, a boss's id): newer
-// news of its kind about all the same replaces it while it waits.
+// Speaks `text` as its kind's level says. It is news (ScreenReader::Tell). `about` numbers what it is about
+// (LifeSubject, a boss's id): newer news of its kind about all the same replaces it while it waits.
 void Say(Kind kind, std::string_view text, bool urgent = false, std::vector<uint32_t> about = {});
-// The player's own life falling low: a life alert that cuts in at once whatever is held, the tutorial
-// included, unless the player has life alerts wait their turn.
+// The player's own life falling low: a life alert that cuts in at once whatever of ours has the word, unless the
+// player has life alerts wait their turn.
 void Danger(std::string_view text, std::vector<uint32_t> about);
-// Speaks `text` so that nothing cuts it off while it is said, cutting in unless its kind waits its
-// turn: for news said once that the player cannot have again. Only danger cuts it off, and then it is
-// said again from the start.
-// `first`: cuts in even on a phrase another holds, as the tutorial's words do (the user, 2026-11-02).
-void SayWhole(Kind kind, std::string_view text, bool first = false);
 
 }

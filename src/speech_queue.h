@@ -7,13 +7,13 @@
 #include <string_view>
 #include <vector>
 
-// Which phrase the screen reader is given next, and what becomes of the ones an interruption
-// overtakes. Pure: the caller passes the time and hands the phrases over. docs/speech-priority.md
+// Which phrase the screen reader is given next. Pure: the caller passes the time and hands the phrases over.
+// docs/speech-priority.md
 //
-// Two lines. The lane holds answers and what follows on from them; it is handed over at once, in
-// order, and the next interruption drops what is left of it. News waits in the other until the reader
-// has finished, one phrase at a time: whatever has been handed to a screen reader dies with its next
-// interruption, so only news still in here can survive one.
+// What has been handed over is done with: whatever cuts it off, it is not said again. So all the deciding is about
+// what has not been. Two lines of it. The lane holds an answer and what follows on from it; it is handed over at once,
+// in order, and the next interruption drops what is left. News waits in the other until the reader has finished, one
+// phrase at a time.
 //
 // Not thread safe: ScreenReader calls it under its own lock.
 namespace D2RAccess {
@@ -28,13 +28,11 @@ public:
 		std::string text;
 		std::string_view kind = "readout"; // a literal: names the phrase in the log, and decides with `about` what replaces what
 		bool interrupt = false;  // cuts in on what is being said
-		bool news = false;       // survives an interruption that comes before it has begun
-		bool lead = false;       // news handed over at once behind what is being said, not after a silence
-		bool danger = false;     // cuts in even on a held phrase, and other news lets it finish
-		bool first = false;      // cuts in even on a held phrase, but not on danger
+		bool news = false;       // unasked: waits for a silence, unless it cuts in or holds
+		bool danger = false;     // cuts in even on a phrase that holds
 		bool stop = false;       // no text: silence the reader
-		uint64_t lifeMs = NewsExpiryMs; // news: how long after it first began to wait it is still worth saying
-		uint64_t holdMs = 0;     // for how long from its handing over other interruptions line up behind it
+		uint64_t lifeMs = NewsExpiryMs; // news: how long it is still worth saying
+		uint64_t holdMs = 0;     // for how long our own later interruptions line up behind it; the player's key ends that
 		// What the news is about, as its kind numbers it. Waiting news gives way to newer news of its
 		// kind that is about all the same things; empty is never replaced.
 		std::vector<uint32_t> about;
@@ -47,30 +45,26 @@ public:
 		Replaced,    // news, by newer news about the same
 		Stale,       // news that waited its life out
 		GameLeft,    // news of a game that is over
-		CutOff,      // not lost: news cut off too early goes back to wait and is said again
 	};
 	struct Event { Reason reason; std::string_view kind; std::string text; };
 
-	// Cut off sooner than this after it was handed over, a phrase had not begun. A guess at how long
-	// a screen reader needs to start.
-	static constexpr uint64_t BegunMs = 250;
 	// A reader that tells when it stops, yet still talks this long after even a slow voice would have
 	// finished, is saying something of its own; news stops waiting for it.
 	static constexpr uint64_t OverrunMs = 5000;
 
-	// Takes a phrase. True when it cuts in, false when it lines up (a held phrase, or danger, has the word).
+	// Takes a phrase. True when it cuts in, false when it lines up.
 	bool Push(Phrase phrase, uint64_t now);
-	// Silences the reader and drops the lane; news waits on. False while a held phrase or danger has the word.
+	// The player pressed something: nothing holds against what comes of it.
+	void Pressed() { holdUntil_ = 0; }
+	// Silences the reader and drops the lane; news waits on. False while a phrase holds.
 	bool Stop(uint64_t now);
 	// Drops all waiting news: the game it was about is over.
 	void ForgetNews();
 
-	// The next phrase to hand to the screen reader, if one is due. Call Delivered once it has been.
+	// The next phrase for the screen reader, if one is due. It counts as handed over.
 	std::optional<Phrase> Take(uint64_t now);
-	// Handing the last phrase over is done; its saying is reckoned from here.
-	void Delivered(uint64_t now);
-	// The reader reports it has gone silent. False when something was given to it since, or is about to be.
-	bool Silent();
+	// The reader reports it has gone silent.
+	void Silent();
 	// Whether the reader tells when it stops talking; until it is known to, a phrase's end is guessed.
 	void Tells(bool yes) { tells_ = yes; }
 
@@ -78,25 +72,15 @@ public:
 	bool NewsWaiting() const { return !waiting_.empty(); }
 	bool Speaking() const { return busy_ || !lane_.empty() || !waiting_.empty(); }
 
-	// What was dropped, replaced or put back since the last call, each once.
+	// What was dropped or replaced since the last call, each once.
 	std::vector<Event> TakeEvents();
 
 private:
-	bool Held(uint64_t now) const;
-	bool BehindDanger(const Phrase& phrase, uint64_t now) const;
-	bool Idle(uint64_t now) const;
-	void ClearLane(Reason reason, const Phrase* by);
-	void PutBack(Phrase phrase, const Phrase* by, bool front);
-	void Cut(uint64_t now, const Phrase* by);
-	void Begin(uint64_t now);
+	void ClearLane(Reason reason);
 	void Note(Reason reason, const Phrase& phrase) { events_.push_back({reason, phrase.kind, phrase.text}); }
 
 	std::deque<Phrase> lane_, waiting_;
-	std::optional<Phrase> handing_; // between Take and Delivered
-	std::optional<Phrase> said_;    // the last news handed over, until the reader is silent
-	uint64_t saidAt_ = 0, saidEnd_ = 0;
-	uint64_t handingAfter_ = 0;     // the guessed end of what the phrase being handed over follows
-	uint64_t guessedEnd_ = 0;       // of everything handed over
+	uint64_t guessedEnd_ = 0; // of everything handed over
 	uint64_t holdUntil_ = 0;
 	bool busy_ = false, tells_ = false;
 	std::vector<Event> events_;

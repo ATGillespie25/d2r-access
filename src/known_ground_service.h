@@ -42,7 +42,7 @@ std::optional<KnownGround::Ids> Enterable(const Play::Lifecycle& state, const Co
 // nearest the target follows, and the next H names it (JumpService::Suggest). Else a door or a thing on
 // known ground is in the way: "Blocked", and what it is and where, when it can be told.
 void SayNoWay(const Play::Lifecycle& state, const CollisionWorld::World& world, const EntityModel::Entity& target,
-	const std::optional<LevelRoute::Area>& border);
+	const std::optional<LevelRoute::Area>& border, bool asked = true); // `asked`: to answer a key, not on the way
 
 // The rooms of `level`, whose rooms are `rooms`, that friends have had on their screens this game.
 std::vector<NativeRooms::Room> FriendRooms(int level, const std::vector<NativeRooms::Room>& rooms);

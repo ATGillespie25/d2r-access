@@ -18,7 +18,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
   small bugs, now in the list. What the player thought of it isn't written down yet.
 - **Unit tested only:** worn and broken gear named by the item, the controller's tabs, and whatever [live checks](docs/live-checks.md) still lists. The
   [speech design](docs/speech-design.md) says at its top what isn't built.
-- **Speech fixes of 2026-12-30,** on `speech-fixes`: a death said once and F after a kill are built, not yet heard. The rest is in the
+- **Speech fixes of 2026-12-30,** on `speech-fixes`: only keys and low life cut in, a death said once, and F enemies first are built, not yet heard. The rest is in the
   contract.
 - **Decided:** our own skill keys, walk and portal lockout stay; the game's own quick cast and click
   [were tried](docs/native-click-trial.md). That code is parked on `native-click`, not merged.

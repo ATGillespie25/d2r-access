@@ -5,25 +5,29 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
-## A death said once, 2026-12-30
+## Answers cut in, the rest waits, 2026-12-30
 
 Unit tested only.
 
-1. Kill one of two and press Tab at once: the other's name, direction and number, then "Last one dead" in the same line. Nothing says "Dead"
-   behind it. With nobody left: "No enemies. Last one dead."
-2. Kill one and press nothing: "Dead, Fallen", once.
-3. Press F or Home as an enemy dies: one line about the death, never two.
-4. Kill one, then Tab twice quickly: "Last one dead" still comes with the second name.
+1. Kill one of two and press Tab at once: the other's name, direction and number, whole, then "Killed Fallen".
+2. Kill one and press nothing: "Killed Fallen", once. Press F or Home as an enemy dies: one line about the death, never two.
+3. J to a potion, F, then K while walking: the chest is read whole, and "Picked up" follows it.
+4. J to a potion, F, and nothing else: "Picked up" as you take it, with no wait worth noticing.
+5. Tab to an enemy, X, then F: the mana, then the enemy's name again. Tab, then F alone: the name once.
+6. Open the inventory with I: its title, then the first cell. I and an arrow at once: the arrow's cell cuts the title off.
+7. Press any key during the tutorial's words, or during "Life 20": the key's answer comes at once, and the words don't come back.
+8. Ctrl+S, Speech priority: three levels, none of them "cannot be cut off".
 
-## F after a kill, 2026-12-30
+## F takes enemies first, 2026-12-30
 
 Unit tested only.
 
-1. Kill one of two enemies and press F: the other's name and direction, no number, and the walk or blow begins.
-2. Kill the last one beside a chest and press F twice quickly: "No enemies", once, and you stay where you are. A second
+1. With nothing chosen, an enemy on screen and a chest nearer than it, F: the enemy's name and direction, no number, and the walk or blow begins.
+2. Kill the last enemy beside a chest and press F twice quickly: "No enemies" each time, and you stay where you are. A second
    later F says the chest's name and goes to it.
 3. With nothing on screen to use and nothing chosen, F: "Nothing near".
-4. Hold a skill key through two kills of one kind of monster: "Fallen, left", then "Next, up", never "Dead" between.
+4. Hold a skill key through two kills of one kind of monster: "Fallen, left", then "Next, up", never "Killed" between. Hold it till none is
+   left: "No enemies", without "Killed".
 5. Unsummon with a chest or unexplored ground chosen, or nothing: "Refused, Unsummon".
 
 ## The small fixes of 2026-12-29
@@ -108,7 +112,7 @@ Run live on 2026-12-29 and right in the log, but for 2; nobody has listened.
 4. Scan to a chest across the level and press F. The character walks there and opens it. Press Tab on the way: the
    walk must not turn aside.
 5. Choose a monster far off the screen and press F. You hear its name, the character walks up to it and strikes once.
-6. Press F with nothing chosen. It names the nearest usable thing and uses it.
+6. Press F with nothing chosen and no enemy on screen. It names the nearest usable thing and uses it.
 7. Hold a bow or spell attack while monsters close in. You stay where you are.
 8. Turn on the game's Quick Cast Skills. Choose a farther monster and press the key of a skill that flies. That
    monster is hit, and the log shows `aimed=1`. Nobody has ever confirmed this one.

@@ -586,7 +586,7 @@ inline constexpr Table plPL {
 	.narrowSlideOff = "Zatrzymywanie się także na schodach i w wąskich przejściach",
 	.speechPriority = "%s: %s",
 	.speechPriorityKinds = {"Początek stanów", "Koniec stanów", "Ostrzeżenia o życiu i manie", "Życie bossów", "Nazwy wrogów", "Komunikaty gry", "Postęp zadań", "Miejsca", "Przedmioty na ziemi", "Samouczek", "Dotarcie do celu", "Komunikaty wytrzymałości"},
-	.speechPriorityLevels = {"czeka na swoją kolej", "przerywa, gdy pilne", "przerywa", "przerywa i nie da się go przerwać"},
+	.speechPriorityLevels = {"czeka na swoją kolej", "przerywa, gdy pilne", "przerywa"},
 	.padQwertyOn = "Klawiatura QWERTY na prawej gałce włączona",
 	.padQwertyOff = "Klawiatura QWERTY na prawej gałce wyłączona",
 	.padApproachOn = "Ataki i postacie podchodzą do celu, jak myszą",

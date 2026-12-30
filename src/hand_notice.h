@@ -9,5 +9,5 @@ namespace D2RAccess::HandNotice {
 // Every update: said once in play for each time the hand fills.
 void Watch(const D2RL::PluginContext* context, uint64_t session, bool inPlay, uint64_t now);
 bool Holding(const D2RL::PluginContext* context);
-void Say(const D2RL::PluginContext* context, bool interrupt, const char* why);
+void Say(const D2RL::PluginContext* context, const char* why);
 }

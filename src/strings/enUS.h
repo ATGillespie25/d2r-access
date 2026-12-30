@@ -586,7 +586,7 @@ inline constexpr Table enUS {
 	.narrowSlideOff = "Stop at stairs and narrow passages too",
 	.speechPriority = "%s: %s",
 	.speechPriorityKinds = {"Status effects beginning", "Status effects ending", "Life and mana alerts", "Boss life", "Enemy names", "Game messages", "Quest updates", "Places", "Items on the ground", "Tutorial", "Arrivals at a target", "Durability alerts"},
-	.speechPriorityLevels = {"waits its turn", "cuts in when urgent", "cuts in", "cuts in and cannot be cut off"},
+	.speechPriorityLevels = {"waits its turn", "cuts in when urgent", "cuts in"},
 	.padQwertyOn = "QWERTY keyboard on the right stick on",
 	.padQwertyOff = "QWERTY keyboard on the right stick off",
 	.padApproachOn = "Attacks and NPCs walk to the target, like the mouse",

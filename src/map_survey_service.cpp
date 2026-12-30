@@ -156,6 +156,7 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 	}
 	AsyncLog::InfoF(context, "[survey] the target -> %s", text.c_str());
 	ScreenReader::Speak(text, true);
+	if (const auto* still = TargetService::Held().Get()) TargetService::Named(still->entity);
 	return true;
 }
 
@@ -255,6 +256,7 @@ std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Sou
 	TutorialService::Scanned(landmark.entity);
 	const std::string text = before + Said(landmark);
 	ScreenReader::Speak(text, true);
+	TargetService::Named(landmark.entity);
 	if (landmark.entity.npcAlert) EntityCueService::PlayNpcAlert();
 	return text;
 }

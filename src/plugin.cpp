@@ -210,6 +210,7 @@ using ServiceTable::Update;
 // Input is sampled first, so a value message arriving this update can be attributed to the press that caused it.
 void SampleInput(Update& update) {
 	InputDirection::Poll();
+	if (InputDirection::Pressed()) ScreenReader::Pressed();
 	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
 	// off: without it no BACK chord is kept from the game.
 	PadFilter::Claim(update.context, GameSession::Now().ready && PlayScreen::InPlay());

@@ -152,18 +152,18 @@ tutorial-sound-wait 2 0
 weapon-set-number 2 1
 main-menu-news 2 1
 [Speech priority]
-priority-status-begins 4 0
-priority-status-ends 4 0
-priority-life-alerts 4 1
-priority-boss-life 4 0
-priority-enemy-names 4 0
-priority-game-messages 4 0
-priority-quest-updates 4 0
-priority-places 4 1
-priority-ground-items 4 0
-priority-tutorial 4 0
-priority-arrivals 4 2
-priority-durability 4 0
+priority-status-begins 3 0
+priority-status-ends 3 0
+priority-life-alerts 3 1
+priority-boss-life 3 0
+priority-enemy-names 3 0
+priority-game-messages 3 0
+priority-quest-updates 3 0
+priority-places 3 1
+priority-ground-items 3 0
+priority-tutorial 3 0
+priority-arrivals 3 2
+priority-durability 3 0
 [Controller]
 pad-back-to-mod 2 1
 pad-typing 2 1

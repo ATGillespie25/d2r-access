@@ -51,7 +51,7 @@ void Tick(const Lifecycle& state, uint64_t now) {
 	if (!jumped) return;
 	g_use.active = false;
 	ActWatch::Jumped();
-	ScreenReader::Speak(Strings::Current().teleported, true);
+	ScreenReader::Outcome(Strings::Current().teleported, 0);
 	auto* pads = LevelMemory::PadsOf(state);
 	const auto* graph = LevelMemory::Rooms(state);
 	std::optional<LevelRoute::Link> expected;

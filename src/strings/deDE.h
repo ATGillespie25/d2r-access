@@ -586,7 +586,7 @@ inline constexpr Table deDE {
 	.narrowSlideOff = "Auch an Treppen und in engen Durchgängen anhalten",
 	.speechPriority = "%s: %s",
 	.speechPriorityKinds = {"Beginnende Zustände", "Endende Zustände", "Lebens- und Manawarnungen", "Bossleben", "Gegnernamen", "Spielmeldungen", "Questfortschritt", "Orte", "Gegenstände am Boden", "Tutorial", "Ankunft am Ziel", "Haltbarkeitsansagen"},
-	.speechPriorityLevels = {"wartet, bis es dran ist", "unterbricht, wenn dringend", "unterbricht", "unterbricht und wird nicht unterbrochen"},
+	.speechPriorityLevels = {"wartet, bis es dran ist", "unterbricht, wenn dringend", "unterbricht"},
 	.padQwertyOn = "QWERTY-Tastatur am rechten Stick an",
 	.padQwertyOff = "QWERTY-Tastatur am rechten Stick aus",
 	.padApproachOn = "Angriffe und NPCs laufen bis zum Ziel, wie mit der Maus",

@@ -211,10 +211,11 @@ namespace PanelState { const std::vector<std::string>& OpenPanels() { return gam
 namespace PlayScreen { bool InPlay() { return game.inPlay; } }
 namespace ScreenReader {
 void Tell(std::string_view text, const News& news) {
-	Note(std::string(news.interrupt ? "cut in: " : "say: ") + Label(text) + (news.holdMs ? ", whole" : ""));
+	Note(std::string(news.interrupt ? "cut in: " : "say: ") + Label(text));
 	spokenAt = now;
 	silentAt = now + text.size() * game.msPerCharacter;
 }
+void Speak(std::string_view text, bool interrupt) { Tell(text, {.kind = "answer", .interrupt = interrupt}); }
 unsigned long long LastSpoken() { return spokenAt; }
 std::optional<bool> Speaking() { return game.msPerCharacter ? std::optional(now < silentAt) : std::nullopt; }
 void Stop() { Note("silenced"); silentAt = now; }
@@ -377,12 +378,12 @@ void WholeTutorial() {
 3000 asked: offer pad
 5000 saved Ana@1=0
 6000 chime
-6600 say: welcome pad, whole
-8100 say: step 0 pad, whole
+6600 say: welcome pad
+8100 say: step 0 pad
 21000 saved Ana@1=1
 21050 step sound
 22550 chime
-23150 say: step 1 pad, again, whole
+23150 say: step 1 pad, again
 42450 say: world cue 0
 43650 unit sound 0
 45100 say: world cue 1
@@ -403,40 +404,40 @@ void WholeTutorial() {
 70550 say: world cue 7
 73150 item sound 100
 74550 chime
-75150 say: world task pad, whole
+75150 say: world task pad
 82550 world heard
 90550 saved Ana@1=2
 90600 step sound
 92100 chime
-92700 say: step 2 pad, whole
+92700 say: step 2 pad
 110950 idle
 122000 saved Ana@1=4
 122050 step sound
 122050 busy
 123550 chime
-124150 say: step 4 pad, whole
+124150 say: step 4 pad
 145000 saved Ana@1=6
 145050 step sound
 146550 chime
-147150 say: step 6 pad, whole
+147150 say: step 6 pad
 154050 idle
 165100 saved Ana@1=7
 165150 step sound
 165150 busy
 166650 chime
-167250 say: step 7 pad, whole
+167250 say: step 7 pad
 179150 idle
 185100 saved Ana@1=8
 185150 step sound
 185150 busy
 186650 chime
-187250 say: step 8 pad, whole
+187250 say: step 8 pad
 199050 idle
 208100 saved Ana@1=9
 208150 step sound
 208150 busy
 209650 chime
-210250 say: step 9 pad, again, whole
+210250 say: step 9 pad, again
 226450 say: enemy cue 0
 226500 world quiet
 229150 unit sound 4
@@ -452,102 +453,102 @@ void WholeTutorial() {
 248500 unit sound 11
 249900 chime
 249950 world heard
-250500 say: leave task pad, whole
+250500 say: leave task pad
 260150 idle
 298500 saved Ana@1=10
 298550 step sound
 298550 busy
 300050 chime
-300650 say: step 10 pad, whole
+300650 say: step 10 pad
 310800 idle
 318200 saved Ana@1=12
 318250 step sound
 318250 busy
 319750 chime
-320350 say: step 12 pad, whole
+320350 say: step 12 pad
 338550 saved Ana@1=17
 338600 step sound
 340100 chime
-340700 say: step 17 pad, whole
+340700 say: step 17 pad
 371350 given Ana@1#gold
 371350 idle
 371400 chime
 371400 busy
-372000 say: gold pad, whole
+372000 say: gold pad
 384300 idle
 384350 chime
 384350 busy
-384950 say: kit pad, whole
+384950 say: kit pad
 392600 idle
 398500 chime
 398500 busy
-399100 say: kit open pad, whole
+399100 say: kit open pad
 410500 chime
-411100 say: kit worn pad, whole
+411100 say: kit worn pad
 422500 given Ana@1#inventory
 424000 chime
-424600 say: kit done pad, whole
-426100 say: step 17 pad, whole
+424600 say: kit done pad
+426100 say: step 17 pad
 446700 idle
 449550 chime
 449550 busy
-450150 say: level pad, whole
+450150 say: level pad
 460300 idle
 472500 chime
 472500 busy
-473100 say: sheet pad, whole
+473100 say: sheet pad
 484500 chime
-485100 say: switch pad, whole
+485100 say: switch pad
 496500 chime
-497100 say: tree pad, whole
+497100 say: tree pad
 508500 chime
-509100 say: bind pad, whole
+509100 say: bind pad
 520500 given Ana@1#levelup
 522000 chime
-522600 say: level done pad, whole
-524100 say: step 17 pad, whole
+522600 say: level done pad
+524100 say: step 17 pad
 550500 saved Ana@1=18
 550550 step sound
 552050 chime
-552650 say: step 18 pad, whole
+552650 say: step 18 pad
 570300 saved Ana@1=19
 570350 step sound
 571850 chime
-572450 say: step 19 pad, whole
+572450 say: step 19 pad
 580500 idle
 590500 saved Ana@1=20
 590550 step sound
 590550 busy
 592050 chime
-592650 say: step 20 pad, whole
-594150 say: portal pad, whole
+592650 say: step 20 pad
+594150 say: portal pad
 609400 idle
 610500 saved Ana@1=21
 610550 step sound
 610550 busy
 612050 chime
-612650 say: step 21 pad, whole
+612650 say: step 21 pad
 616950 idle
 633500 chime
 633500 busy
-634100 say: step 22 pad, whole
+634100 say: step 22 pad
 645500 chime
-646100 say: shop pad, whole
+646100 say: shop pad
 646100 given Ana@1#shop
 660300 saved Ana@1=23
 660350 step sound
 661850 chime
-662450 say: step 23 pad, whole
+662450 say: step 23 pad
 690500 saved Ana@1=24
 690550 step sound
 692050 chime
-692650 say: step 24 pad, whole
+692650 say: step 24 pad
 710500 chime
-711100 say: waypoint pad, whole
+711100 say: waypoint pad
 722400 saved Ana@1=25
 722450 step sound
 723950 chime
-724550 say: step 25 pad, whole
+724550 say: step 25 pad
 724550 idle
 752500 units read 125 times
 )", "a whole tutorial");
@@ -615,7 +616,7 @@ void Resumed() {
 0 saved Ana@1=9
 0 busy
 3000 chime
-3600 say: step 9 pad, waits, whole
+3600 say: step 9 pad, waits
 7700 say: enemy cue 0
 7750 world quiet
 8900 unit sound 4
@@ -633,13 +634,13 @@ void Resumed() {
 35150 unit sound 11
 38000 chime
 38050 world heard
-38600 say: leave task keys, whole
+38600 say: leave task keys
 40400 idle
 42000 silenced
 42000 saved Ana@1=11
 42000 chime
 42050 busy
-42600 say: step 11 keys, whole
+42600 say: step 11 keys
 45650 idle
 54000 cut in: leave task keys
 54050 busy
@@ -674,54 +675,54 @@ void Resumed() {
 88400 chime
 88450 busy
 88600 silenced
-88600 say: step 12 keys, whole
+88600 say: step 12 keys
 94350 idle
 99000 chime
 99000 busy
-99600 say: tree keys, whole
+99600 say: tree keys
 104300 idle
 108600 saved Ana@1=13
 108650 step sound
 108650 busy
 110150 chime
-110750 say: step 13 keys, whole
+110750 say: step 13 keys
 112250 chime
-112850 say: sheet later keys, whole
+112850 say: sheet later keys
 114300 idle
 121000 chime
 121000 busy
-121600 say: to sheet keys, whole
+121600 say: to sheet keys
 123100 chime
-123700 say: bind keys, whole
+123700 say: bind keys
 130400 idle
 133000 chime
 133000 busy
-133600 say: sheet keys, whole
+133600 say: sheet keys
 136450 idle
 143000 given Ana@1#levelup
 143000 busy
 144500 chime
-145100 say: level done keys, whole
-146600 say: step 13 keys, whole
+145100 say: level done keys
+146600 say: step 13 keys
 149950 idle
 158000 saved Ana@1=19
 158050 step sound
 158050 busy
 159550 chime
-160150 say: step 19 keys, whole
+160150 say: step 19 keys
 160150 saved Ana@1=22
 160200 step sound
 161700 chime
-162300 say: step 22 keys, whole
+162300 say: step 22 keys
 166500 idle
 173000 chime
 173000 busy
-173600 say: shop keys, whole
+173600 say: shop keys
 173600 given Ana@1#shop
 180600 saved Ana@1=24
 180650 step sound
 182150 chime
-182750 say: step 24 keys, whole
+182750 say: step 24 keys
 186550 idle
 195700 units read 0 times
 )", "a tutorial taken up again");
@@ -764,7 +765,7 @@ void Asked() {
 0 world quiet
 0 busy
 6000 asked: offer pad
-9000 say: later pad, whole
+9000 say: later pad
 10100 world heard
 10100 idle
 20000 world quiet
@@ -776,7 +777,7 @@ void Asked() {
 29000 world quiet
 29000 busy
 32000 asked: offer pad
-38000 say: never pad, whole
+38000 say: never pad
 40100 world heard
 40100 idle
 57000 world quiet

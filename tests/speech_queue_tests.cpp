@@ -12,17 +12,17 @@ using Reason = SpeechQueue::Reason;
 
 namespace {
 constexpr uint64_t PromptMs = 3000; // ScreenReader::PromptMs
+constexpr uint64_t HoldMs = 700;
 constexpr uint64_t CallMs = 300; // a PRISM call's length (docs/speech-priority.md)
 
 Phrase Key(std::string text) { return {.text = std::move(text), .kind = "answer", .interrupt = true}; }
 Phrase Follow(std::string text) { return {.text = std::move(text)}; }
 Phrase News(std::string text, std::string_view kind = "game message") { return {.text = std::move(text), .kind = kind, .news = true}; }
 Phrase Life(std::string text, bool danger = false) {
-	return {.text = std::move(text), .kind = "life", .interrupt = danger, .news = true, .danger = danger, .about = {SpeechPriority::OwnLife}};
+	return {.text = std::move(text), .kind = "life", .interrupt = danger, .news = true, .danger = danger, .holdMs = danger ? HoldMs : 0, .about = {SpeechPriority::OwnLife}};
 }
-Phrase Held(std::string text, uint64_t holdMs = SpeechPriority::HoldMs) {
-	return {.text = std::move(text), .kind = "status begins", .interrupt = true, .news = true, .holdMs = holdMs};
-}
+// A window's title, which what the same moment brings lines up behind.
+Phrase Title(std::string text) { return {.text = std::move(text), .kind = "answer", .interrupt = true, .holdMs = HoldMs}; }
 
 // A queue whose reader tells when it stops, and the clock beside it.
 struct Reader {
@@ -41,13 +41,12 @@ struct Reader {
 		if (!phrase) return false;
 		said.push_back(phrase->stop ? "stop" : (phrase->interrupt ? "+" : "") + phrase->text);
 		now += CallMs;
-		queue.Delivered(now);
 		return true;
 	}
 	void HandAll() { while (Hand()) {} }
 	// Says everything to the end, silence after silence.
 	void Finish() {
-		do { HandAll(); now += 2000; (void)queue.Silent(); } while (queue.Speaking());
+		do { HandAll(); now += 2000; queue.Silent(); } while (queue.Speaking());
 	}
 	long long Count(Reason reason, std::string_view kind, std::string_view text) const {
 		return std::count_if(events.begin(), events.end(), [&](const auto& event) {
@@ -56,51 +55,53 @@ struct Reader {
 	long long Count(std::string_view text) const { return std::count(said.begin(), said.end(), text); }
 };
 
-void Danger() {
+// The player's key goes before everything, whatever is being said.
+void TheKey() {
 	Reader reader;
-	Check(reader.Push(Held("Poisoned")) && reader.Hand(), "a held phrase cuts in");
-	reader.now += SpeechQueue::BegunMs;
-	Check(!reader.Push(Key("Boots")), "a key waits behind it");
-	Check(reader.Push(Life("Life 9 percent", true)), "urgent life does not");
+	auto status = News("Poisoned", "status begins");
+	status.interrupt = true;
+	for (const Phrase& said : {Title("Inventory"), Life("Life 9 percent", true), News("Walk to the way out of the camp", "tutorial"), status}) {
+		reader.Push(said);
+		reader.Hand();
+		reader.queue.Pressed();
+		Check(reader.Push(Key("Boots")) && reader.Hand() && reader.said.back() == "+Boots", "a key cuts in");
+		reader.Finish();
+		Check(reader.said.back() == "+Boots", "and what it cut off is not said again");
+	}
+	Check(reader.events.empty(), "nor counted as lost: it was said");
+}
+
+// What holds orders our own lines of one moment.
+void Holds() {
+	Reader reader;
+	Check(reader.Push(Title("Inventory")) && !reader.Push(Key("Ring")), "the first cell lines up behind the title");
+	Check(!reader.queue.Stop(reader.now), "which nothing of ours stops");
+	auto status = News("Poisoned", "status begins");
+	status.interrupt = true;
+	Check(!reader.Push(status), "news set to cut in waits as well");
+	reader.HandAll();
+	Check(reader.said == std::vector<std::string>{"+Inventory", "Ring"}, "in order, the news once the reader is silent");
+	Check(reader.Push(Life("Life 9 percent", true)), "only danger cuts in");
+	Check(!reader.Push(Key("Boots")), "and what was asked before it comes after it");
 	reader.Finish();
-	Check(reader.said == std::vector<std::string>{"+Poisoned", "+Life 9 percent", "Poisoned"}, "it comes next, and what it cut off is said again");
-	Check(reader.Count(Reason::Interrupted, "answer", "Boots") == 1, "the overtaken answer is logged");
+	Check(reader.said == std::vector<std::string>{"+Inventory", "Ring", "+Life 9 percent", "Boots", "Poisoned"}, "each once");
 
-	Reader tutorial;
-	auto words = News("Walk with the left stick until you find the way out of the camp", "tutorial");
-	words.interrupt = words.first = true;
-	words.holdMs = SpeechPriority::SpokenMs(words.text);
-	const auto lesson = words.text;
-	Check(tutorial.Push(words) && tutorial.Hand(), "the tutorial cuts in");
-	tutorial.now += 1000;
-	Check(tutorial.Push(Life("Life 10 percent", true)) && tutorial.Hand(), "urgent life cuts through the tutorial");
-	Check(tutorial.said.back() == "+Life 10 percent", "at once");
-	Check(tutorial.Count(Reason::CutOff, "tutorial", lesson) == 1, "that the tutorial was cut off is logged once");
-	Check(!tutorial.Push(words), "the tutorial does not cut in on danger, first or not");
-	tutorial.Finish();
-	Check(tutorial.said == std::vector<std::string>{"+" + lesson, "+Life 10 percent", lesson, lesson}, "its words are said again, whole, afterwards");
+	Reader silent;
+	silent.Push(Title("Inventory"));
+	silent.Hand();
+	silent.queue.Silent();
+	Check(silent.Push(Key("Ring")), "a hold ends with the reader's silence");
+	silent.Push(Title("Stash"));
+	silent.now += HoldMs;
+	Check(silent.Push(Key("Ring")), "or its time");
 
-	// Two held phrases: the second waits for the first, and keeps its own hold when it comes.
-	Reader two;
-	two.Push(Held("Poisoned"));
-	two.Hand();
-	Check(!two.Push(Held("Frozen")), "a held phrase waits behind another");
-	two.now += 1000;
-	(void)two.queue.Silent();
-	Check(two.Hand() && two.said.back() == "Frozen" && !two.Push(Key("Boots")), "and holds once it is said");
-
-	// Danger pending or just begun goes before a key's answer; heard, it can be cut.
+	// Danger the reader has not been given yet is not lost to a key.
 	Reader life;
-	life.Push(Key("Boots"));
 	life.Push(Life("Life 10 percent", true));
-	Check(!life.Push(Key("Gloves")), "a key does not overtake danger the reader has not had");
-	life.HandAll();
-	Check(life.said == std::vector<std::string>{"+Life 10 percent", "Gloves"}, "the answer follows it");
-	life.now += SpeechQueue::BegunMs;
-	Check(life.Push(Key("Belt")), "once begun, an answer may cut it");
-	Check(life.Push(Life("Life 5 percent", true)), "and worse life always does");
+	life.queue.Pressed();
+	life.Push(Key("Gloves"));
 	life.Finish();
-	Check(life.Count("Life 10 percent") == 0, "without the old figure coming back");
+	Check(life.said == std::vector<std::string>{"+Gloves", "Life 10 percent"}, "it follows");
 }
 
 void Interrupted() {
@@ -127,20 +128,13 @@ void Interrupted() {
 	slow.Finish();
 	Check(slow.said == std::vector<std::string>{"+one", "+two", "+three", "Friend was slain", "Other was slain"}, "two deaths are both said, in order");
 
-	// News the reader was given a moment ago has not been heard; begun, it is not repeated.
+	// Given to the reader, it is done with, however soon it is cut off.
 	Reader given;
 	given.Push(News("Friend was slain"));
 	given.Hand();
-	given.now += SpeechQueue::BegunMs - 1;
 	given.Push(Key("one"));
-	given.Hand();
-	Check(given.Count(Reason::CutOff, "game message", "Friend was slain") == 1, "news cut off before it began goes back");
-	(void)given.queue.Silent();
-	Check(given.Hand() && given.said.back() == "Friend was slain", "and is said again");
-	given.now += SpeechQueue::BegunMs;
-	given.Push(Key("two"));
 	given.Finish();
-	Check(given.Count("Friend was slain") == 2, "cut off once begun, it is over");
+	Check(given.said == std::vector<std::string>{"Friend was slain", "+one"} && given.events.empty(), "news cut off is not said again");
 
 	// News that cuts in, overtaken before the reader has it.
 	Reader ended;
@@ -159,8 +153,6 @@ void Interrupted() {
 	stopped.Finish();
 	Check(stopped.said == std::vector<std::string>{"stop", "Friend was slain"} && stopped.Count(Reason::Stopped, "readout", "Helm") == 1,
 		"stop drops the readout, not the news");
-	stopped.Push(Held("Poisoned"));
-	Check(!stopped.queue.Stop(stopped.now), "nothing stops a held phrase");
 }
 
 void Replaced() {
@@ -177,14 +169,6 @@ void Replaced() {
 	Check(reader.said == std::vector<std::string>{"+Inventory", "Life 30 percent", "Mana 20 percent"} && reader.events.size() == 1,
 		"mana replaces no life, though they are one kind");
 
-	// The figure being said is cut off before it began, by a worse one.
-	Reader worse;
-	worse.Push(Life("Life 40 percent"));
-	worse.Hand();
-	worse.Push(Life("Life 10 percent", true));
-	worse.Finish();
-	Check(worse.said == std::vector<std::string>{"Life 40 percent", "+Life 10 percent"} && worse.Count(Reason::Replaced, "life", "Life 40 percent") == 1,
-		"it does not come back");
 }
 
 void Stale() {
@@ -235,7 +219,6 @@ void Leads() {
 	reader.Push(Key("Ring"));
 	reader.Hand();
 	auto notice = News("Ring moved to the stash", "notice");
-	notice.lead = true;
 	notice.holdMs = 2500;
 	reader.Push(notice);
 	Check(!reader.Push(Key("Empty cell")), "the cell's reading waits behind it");
@@ -273,23 +256,12 @@ void Prompts() {
 	Check(late.said == std::vector<std::string>{"+Quest log", "Quest goal done"} && late.Count(Reason::Stale, "outcome", "Killed Fallen") == 1,
 		"kept waiting it is dropped, other news is not");
 
-	Reader twice;
-	twice.Push(Prompt("Killed Fallen"));
-	for (int cut = 0; cut < 2; ++cut) {
-		twice.now += 1000;
-		Check(twice.Hand() || cut == 0, "it is handed over");
-		twice.Push(Key("Ring"));
-		twice.Hand();
-		(void)twice.queue.Silent();
-	}
-	twice.now += 1000;
-	twice.Finish();
-	Check(twice.Count(Reason::Stale, "outcome", "Killed Fallen") == 1, "cut off twice it keeps its age");
 }
 }
 
 int main() {
-	Danger();
+	TheKey();
+	Holds();
 	Prompts();
 	Interrupted();
 	Replaced();

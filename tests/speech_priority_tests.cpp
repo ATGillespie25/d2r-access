@@ -18,14 +18,9 @@ void Tell(std::string_view words, const News& news) { text = words; told = news;
 int main() {
 	// Each level, for news the mod would and would not cut in with.
 	for (const bool urgent : {false, true}) {
-		const auto queued = For(Level::Queued, urgent);
-		Check(!queued.interrupt && queued.holdMs == 0, "waiting its turn never cuts in");
-		const auto mod = For(Level::WhenUrgent, urgent);
-		Check(mod.interrupt == urgent && mod.holdMs == 0, "the mod's own choice cuts in only when it is urgent");
-		const auto cuts = For(Level::CutsIn, urgent);
-		Check(cuts.interrupt && cuts.holdMs == 0, "cutting in always cuts in, and can itself be cut off");
-		const auto holds = For(Level::Holds, urgent);
-		Check(holds.interrupt && holds.holdMs == HoldMs, "holding cuts in and keeps what follows waiting");
+		Check(!CutsIn(Level::Queued, urgent), "waiting its turn never cuts in");
+		Check(CutsIn(Level::WhenUrgent, urgent) == urgent, "the mod's own choice cuts in only when it is urgent");
+		Check(CutsIn(Level::CutsIn, urgent), "cutting in always cuts in");
 	}
 
 	// The contract's table (docs/speech-design.md, 2.5): only three kinds ever cut in as they come.
@@ -41,13 +36,13 @@ int main() {
 	Check(text == "Friend was slain" && told.kind == "game message" && !told.interrupt && told.about.empty(), "a game message waits, and nothing replaces it");
 	Say(Kind::EnemyNames, "Fallen");
 	Check(told.about == std::vector<uint32_t>{0}, "a newer enemy name replaces one that waits");
-	Set(Kind::StatusBegins, Level::Holds);
+	Set(Kind::StatusBegins, Level::CutsIn);
 	Say(Kind::StatusBegins, "Poisoned", true);
-	Check(told.interrupt && !told.danger && told.holdMs == HoldMs, "a held kind cuts in and holds, and is no danger");
+	Check(told.interrupt && !told.danger, "a kind set to cut in does, and is no danger");
 	Say(Kind::LifeAlerts, "Mana 18", false, {OwnMana});
 	Check(!told.interrupt && !told.danger, "low mana waits its turn");
 	Danger("Life 10", {OwnLife});
-	Check(told.kind == "life" && told.interrupt && told.danger && told.about == std::vector<uint32_t>{OwnLife}, "the player's own life breaks any");
+	Check(told.kind == "life" && told.danger && told.about == std::vector<uint32_t>{OwnLife}, "the player's own life breaks any");
 	Set(Kind::LifeAlerts, Level::Queued);
 	Danger("Life 10", {OwnLife});
 	Check(!told.interrupt && !told.danger, "unless the player has life alerts wait their turn");
@@ -60,12 +55,6 @@ int main() {
 		Check(!pause.Due(5000, 500, &waited, true) && pause.Due(15000, 500, &waited, true) && waited == 10000, "a reader that never stops holds it no longer than patience");
 	}
 
-	Set(Kind::Tutorial, Level::Holds);
-	SayWhole(Kind::Tutorial, "Welcome", true);
-	Check(told.interrupt && told.first && told.holdMs == HoldMs, "the tutorial comes first and is said whole");
-	Set(Kind::Tutorial, Level::Queued);
-	SayWhole(Kind::Tutorial, std::string(100, 'a'), true);
-	Check(!told.interrupt && !told.first && told.holdMs == SpokenMs(std::string(100, 'a')), "waiting its turn, it is still said whole");
 	Passed();
 	return 0;
 }

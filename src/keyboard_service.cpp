@@ -154,7 +154,7 @@ void SwapAnswer(const D2RL::PluginContext* context, uint64_t now) {
 	if (now - g_swapAsked < SwapAnswerMs) return;
 	g_swapAsked = 0;
 	AsyncLog::InfoF(context, "[swap] the set in use did not change in %llu ms: refused", static_cast<unsigned long long>(SwapAnswerMs));
-	ScreenReader::Speak(Strings::Current().unavailable, true);
+	ScreenReader::Outcome(Strings::Current().unavailable, 0);
 }
 
 // ---- the orders ----
@@ -177,7 +177,7 @@ Command InTurn(Command pressed, bool later, uint64_t now) {
 		if (MovementService::CurrentMode() == Mode::Fight) MovementService::End("an order took its place", true);
 		TargetService::NameNext();
 	}
-	if (Play::IsOrder(pressed) && OrderWaits())
+	if (Play::IsOrder(pressed) && g_waiting.What() == WaitingOrder::Behind::Cast)
 		AsyncLog::InfoF(g_context, "[keyboard] %s: after the skill key before it", Play::OrderName(pressed));
 	return turn.command;
 }
@@ -472,7 +472,10 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	default: break;
 	}
-	if (const auto kept = WayOut::Tick(state, true, now)) MovementService::Use(state, *kept, false);
+	if (const auto kept = WayOut::Tick(state, true, now)) {
+		TargetService::Named(*kept); // by "Waiting", and nobody asks now
+		MovementService::Use(state, *kept, false);
+	}
 
 	SteerService::Take(state, SkillKeyService::Busy(), now);
 	MovementService::WalkOn(state, now);
@@ -493,7 +496,6 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 bool Playing() { return g_playing.load(); }
-bool OrderWaits() { return g_waiting.What() == WaitingOrder::Behind::Cast; }
 WaitingOrder& Waiting() { return g_waiting; }
 bool SkillListOpen() { return g_skillList.load(); }
 bool SettingsOpen() { return SettingsMenu::IsOpen(); }

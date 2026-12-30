@@ -46,7 +46,7 @@ and leaves the target as it was. A key held down steps once. The character never
 
 There is no time limit. Out of sight it stays at its last known place.
 
-- **Dead**: the game's own dead units, by id. "Dead, Fallen."
+- **Dead**: the game's own dead units, by id. "Killed Fallen" as it happens, "Dead, Fallen" to a key that asks.
 - **Missing**: not there on three looks in a row from within 15 subtiles, or for an enemy from where
   it would be on screen; a key that acts on it settles it with one look. "Gone, Small Charm."
   Places and ways out never go missing. A friend is never gone, only "out of reach" until found again.
@@ -66,14 +66,11 @@ There is no time limit. Out of sight it stays at its last known place.
 F acts on the target and on nothing else, however far it is on the level (`CurrentTarget::ForUse`, `src/act_service.*`).
 Items, objects, townspeople, corpses and ways out that are units are walked up to and used. An area border is
 crossed. A friend or a place on the map is walked up to. Unexplored ground is walked into. The game is never told
-to use an enemy or a living player (`CurrentTarget::Usable`). Only with no target does F take the nearest usable
-thing on screen, within 20 steps, and name it; with none it says "Nothing near".
+to use an enemy or a living player (`CurrentTarget::Usable`).
 
-**After a kill** F means the next enemy. With no target, for 10 seconds (`AfterKillMs`, a GUESS) after the death of the
-target or of the enemy last struck, or until something is chosen or the level changes, it takes the nearest monster on
-screen, says "Fallen, left" and strikes it (`Holder::Died`, `act_service.cpp`). F on a target it finds dead does the
-same in that press. With no monster on screen it does what F does with nothing chosen, except within 1 second of the
-kill (`AfterKillGuardMs`), when the press was likely meant for the enemy that died: then it says "No enemies", once,
+**With no target** F takes the nearest enemy on screen, says "Fallen, left" and strikes it (`act_service.cpp`). Without one it takes the
+nearest usable thing on screen, within 20 steps, and names it; with none it says "Nothing near". A target it finds dead counts as none. Within
+1 second of an enemy's death (`KillWatch::JustMs`) a press with no enemy on screen was likely meant for the one that died: it says "No enemies"
 and nothing else happens.
 
 **An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, as
@@ -149,7 +146,7 @@ answer, and `[speech] silent` lines with kind `outcome` each one held back.
 - Held, it stays on its enemy. One that leaves the screen is not swapped for a nearer one: it is said
   once to be out of reach and struck again when it returns.
 - When it dies, Ctrl+S `after-kill-nearest` decides. On (as it starts): on to the nearest on screen, whose name and
-  direction tell of the death, "Zombie, left", or "Next, left" when it has the same name. Off: "Dead, Fallen", and the
+  direction tell of the death, "Zombie, left", or "Next, left" when it has the same name. Off: "Killed Fallen", and the
   attack stops until the key goes down again. A press that finds its target already dead follows the same setting.
 
 A held ranged attack stands its ground. Ctrl+S `keep-distance` (off as it starts) makes it back away

@@ -586,7 +586,7 @@ inline constexpr Table koKR {
 	.narrowSlideOff = "계단과 좁은 통로에서도 멈춤",
 	.speechPriority = "%s: %s",
 	.speechPriorityKinds = {"상태 이상 시작", "상태 이상 종료", "생명력과 마나 경고", "보스 생명력", "적 이름", "게임 메시지", "퀘스트 진행", "장소", "바닥의 아이템", "튜토리얼", "목표 도착", "내구도 알림"},
-	.speechPriorityLevels = {"차례를 기다림", "긴급할 때만 끼어듦", "끼어듦", "끼어들고 끊기지 않음"},
+	.speechPriorityLevels = {"차례를 기다림", "긴급할 때만 끼어듦", "끼어듦"},
 	.padQwertyOn = "오른쪽 스틱 QWERTY 키보드 켬",
 	.padQwertyOff = "오른쪽 스틱 QWERTY 키보드 끔",
 	.padApproachOn = "공격과 NPC는 마우스처럼 대상까지 걸어감",

@@ -29,26 +29,30 @@ const char* BackendName();
 
 // interrupt=true only on context changes (new screen / panel) and answers to a
 // key; false for what follows on from one, so previous speech is not cut off.
-// The next interrupting phrase drops what has not been said yet: anything the
-// player did not ask for and would miss goes through Tell instead.
+// Once the screen reader has been given a phrase we are done with it: cut off,
+// it is not said again (the owner, 2026-12-30).
 void Speak(std::string_view text, bool interrupt);
 // News: something that happened, unasked. It waits until the reader has finished
-// (SpeechQueue), one phrase at a time, and an interruption that comes before it
-// has begun leaves it waiting, SpeechQueue::NewsExpiryMs at most.
+// (SpeechQueue), one phrase at a time, SpeechQueue::NewsExpiryMs at most.
 struct News {
 	std::string_view kind;       // a literal, for the log and for what replaces what
 	// What it is about, numbered as its kind likes: while it waits, newer news of
 	// its kind about all the same replaces it. Empty: nothing does.
 	std::vector<uint32_t> about{};
 	bool interrupt = false;      // cuts in instead of waiting; if it cannot, it waits
-	bool danger = false;         // with `interrupt`: nothing held keeps it waiting
-	bool first = false;          // the same, danger excepted: the tutorial's (the user, 2026-11-02)
-	unsigned long long holdMs = 0; // interruptions wait this long behind it; cut off by danger, it is said again
+	bool danger = false;         // cuts in whatever holds, and other lines of ours let it finish
 	unsigned long long lifeMs = 0; // dropped when it has waited this long; 0 for SpeechQueue::NewsExpiryMs
 };
 void Tell(std::string_view text, const News& news);
 // The life of what is worth nothing late, a death or what came of an order. docs/speech-design.md, 2.4
 inline constexpr unsigned long long PromptMs = 3000;
+// What came of an order the player gave. It waits its turn like any news, so it never talks over the answer to a later
+// key. `about`: the id of the thing, for which a newer outcome replaces one still waiting.
+inline void Outcome(std::string_view text, uint32_t about) {
+	Tell(text, {.kind = "outcome", .about = {about}, .lifeMs = PromptMs});
+}
+// How many answers to a key were given so far: whether one has come since something was said.
+unsigned long long Answers();
 // Drops the news still waiting: the game it was about is over.
 void ForgetNews();
 // When anything was last given to Speak, as GetTickCount64 counts; 0 before
@@ -64,18 +68,18 @@ int TellsSpeaking();
 // a switch put back at start as it was saved says its own change, which is
 // not news to the player.
 void Swallow(std::string_view text, unsigned long long untilMs);
+// The player pressed a key or a button: what comes now is the answer, and no hold keeps it waiting.
+void Pressed();
 // How long Urge and Lead hold off what follows, at most: the hold ends as the reader falls silent, so they count in full
 // only where it cannot tell. Guesses: a heading, a window's title or a question, for long enough to be known by, and a
 // sentence of news for about its length.
 inline constexpr unsigned long long HeadingHoldMs = 700, LeadHoldMs = 2500;
-// Speaks `text` queued and keeps it from being cut off: until `untilMs`
-// (GetTickCount64) an interrupting phrase queues behind it and Stop does nothing;
-// only danger cuts in, and then it is said again. Unlike Tell's news it does not
-// wait for a silence, so it keeps its place before what follows. For news that comes with a change the game makes in the same moment (the Cairn
-// scroll's order, as the game moves the inventory cursor beside it).
+// Speaks `text` queued and keeps what we say of the same moment behind it: until `untilMs` (GetTickCount64), or the
+// player's next key, an interrupting phrase lines up and Stop does nothing; only danger cuts in. It does not wait for a
+// silence, so it keeps its place before what follows: news that comes with a change the game makes in the same moment
+// (the Cairn scroll's order, as the game moves the inventory cursor beside it).
 void Lead(std::string_view text, unsigned long long untilMs);
-// As Lead, but cutting in on what is being said, and not repeated if danger cuts it off:
-// for a window's name. News that must be heard whole is Tell with `interrupt` and `holdMs`.
+// As Lead, but cutting in on what is being said: for a window's name.
 void Urge(std::string_view text, unsigned long long untilMs);
 // A phrase deliberately not spoken: logged as "[speech] silent, <reason>, <kind>: <text>", the
 // reason one of the closed set in docs/speech-design.md, section 7. The caller says it once.

@@ -93,7 +93,7 @@ bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand
 	return readable;
 }
 const CurrentTarget::Tracked* TargetNow(const Lifecycle&, const Scene&) { return target ? &*target : nullptr; }
-bool SayAbsent(const CurrentTarget::Tracked& tracked) {
+bool SayAbsent(const CurrentTarget::Tracked& tracked, bool) {
 	if (tracked.loss == CurrentTarget::Loss::None) return false;
 	speech.push_back("Gone, " + tracked.entity.name);
 	return true;
@@ -123,7 +123,7 @@ bool NoWay(const Lifecycle& state, const Scene& scene, const Entity& entity, dou
 std::optional<Entity> FirstPad(const Lifecycle&, const Scene&, const Entity&) { return pad; }
 }
 namespace D2RAccess::KnownGroundService {
-void SayNoWay(const Play::Lifecycle&, const CollisionWorld::World&, const Entity& entity, const std::optional<LevelRoute::Area>&) {
+void SayNoWay(const Play::Lifecycle&, const CollisionWorld::World&, const Entity& entity, const std::optional<LevelRoute::Area>&, bool) {
 	++refused;
 	speech.push_back("No known way, " + entity.name);
 }

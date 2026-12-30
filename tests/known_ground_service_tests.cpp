@@ -74,7 +74,7 @@ bool Read(uint32_t, uint64_t session, int id, World& world, Diagnostics*) {
 	return true;
 }
 }
-namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
+namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } void Tell(std::string_view text, const News&) { said = text; } }
 namespace D2RAccess::Play {
 std::string NameOf(const Entity& entity) { return entity.name; }
 std::string Describe(const World&, const Entity& entity, int) { return entity.name + " there"; }

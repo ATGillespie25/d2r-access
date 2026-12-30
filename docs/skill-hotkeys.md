@@ -119,8 +119,7 @@ the standing one, and of five in a row it showed nothing for three, though the m
 ## What is said
 
 - A cast that works says nothing: the game is heard. An enemy the key took by itself is named.
-- **The first words that answer a press cut in**: the enemy's name, "No enemies" or "Out of reach". What a held key says after that, or after its
-  first strike, waits its turn (`FirstAnswer`). Every quick cast is a press, a held key's repeats included, since the game doesn't tell them apart.
+- **The words a press begins with cut in**: the enemy's name, "No enemies" or "Out of reach". What a held key says after that waits its turn. Every quick cast is a press, a held key's repeats included, since the game doesn't tell them apart.
 - "Refused", with the enemy's name or for a cast at nobody the skill's, once a press, when [no sign of a cast](#how-a-cast-is-known) shows within a second. **Not why:** where the game
   keeps mana costs and cooldowns isn't recorded, and nothing was guessed. An arrow or S held waits for that second, since a walk would hide the
   sign; pressed after the cast it takes over, and nothing is said.
@@ -129,7 +128,7 @@ the standing one, and of five in a row it showed nothing for three, though the m
 - **Telekinesis** says what came of the thing, as F does: "Picked up, Ring", "Used, Chest", or "Refused, Ring". Of a lever or a waypoint, which need show nothing,
   it says nothing when the cast went out. A kill by it is told.
 - "No enemies", "Out of reach, Fallen", "No target", "Blocked, up right", "No open ground toward Akara" and "Teleport did not move you" as elsewhere.
-- **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Dead, Fallen" (`KillWatch`). A
+- **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Killed Fallen" (`KillWatch`). A
   death is said once: whoever says it tells the others (`KillNotice::Said`), and only a key that asks hears it again.
 
 ## The hand gets its skill back

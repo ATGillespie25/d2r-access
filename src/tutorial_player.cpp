@@ -78,8 +78,7 @@ void Perform(const Action& action) {
 	case ActionKind::Chime: ItemAudio::PlayTutorialMessage(); g_history.Add(action.text); break;
 	case ActionKind::Keep: g_history.Add(action.text); break;
 	case ActionKind::Say:
-		// Whole: a phrase that would cut in waits behind it (the user, 2026-11-02: the tutorial first).
-		SpeechPriority::SayWhole(SpeechPriority::Kind::Tutorial, action.text, true);
+		SpeechPriority::Say(SpeechPriority::Kind::Tutorial, action.text);
 		g_speechEnd = std::max(g_speechEnd, GetTickCount64()) + action.text.size() * MsPerCharacter;
 		break;
 	case ActionKind::Do: if (action.run) action.run(); break;
@@ -134,8 +133,7 @@ void Browse(Command command) {
 	if (reading->edge == Tutorial::History::Edge::First) text = std::string(texts.firstMessage) + ". ";
 	if (reading->edge == Tutorial::History::Edge::Last) text = std::string(texts.lastMessage) + ". ";
 	text += reading->text;
-	// The answer to a key: it cuts in on the lesson too, which is otherwise said whole.
-	ScreenReader::Tell(text, {.kind = "tutorial", .interrupt = true, .first = true});
+	ScreenReader::Speak(text, true);
 	const uint64_t now = GetTickCount64();
 	g_speechEnd = now + text.size() * MsPerCharacter;
 	const auto sound = g_sounds.find(reading->at);

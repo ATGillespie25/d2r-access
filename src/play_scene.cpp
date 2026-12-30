@@ -98,10 +98,10 @@ const CurrentTarget::Tracked* TargetNow(const Lifecycle& state, const Scene& sce
 	return TargetService::Held().Get();
 }
 // Says that the target is lost, or not to be found, and is no place to go. A lost one is let go.
-bool SayAbsent(const CurrentTarget::Tracked& target) {
+bool SayAbsent(const CurrentTarget::Tracked& target, bool asked) {
 	const bool lost = target.loss != CurrentTarget::Loss::None;
 	if (!lost && target.placed) return false;
-	SayLost(target, true);
+	SayLost(target, asked);
 	if (lost) TargetService::Clear("lost, and said so");
 	return true;
 }
@@ -114,8 +114,10 @@ void SayLost(const CurrentTarget::Tracked& target, bool asked) {
 	}
 	const bool told = enemy && KillNotice::Told(target.entity.id);
 	if (enemy) KillNotice::Said(target.entity.id);
-	if (told && !asked) ScreenReader::Withhold(name, "outcome", "already named");
-	else ScreenReader::Speak(lost ? TargetService::LossText(target.loss, name) : Format(Strings::Current().targetOutOfReach, name.c_str()), true);
+	const std::string text = lost ? TargetService::LossText(target.loss, name) : Format(Strings::Current().targetOutOfReach, name.c_str());
+	if (asked) ScreenReader::Speak(text, true);
+	else if (told) ScreenReader::Withhold(name, "outcome", "already named");
+	else ScreenReader::Outcome(text, target.entity.id);
 }
 void SayRefused(const Entity& target) {
 	ScreenReader::Speak(Format(Strings::Current().outcomeRefused, NameOf(target).c_str()), true);

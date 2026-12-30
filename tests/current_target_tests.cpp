@@ -1,6 +1,5 @@
 #include "battle/skill_cast.h"
 #include "current_target.h"
-#include "first_answer.h"
 #include "teleport_aim.h"
 #include "test_support.h"
 
@@ -224,16 +223,6 @@ int main() {
 		auto took = With(three[1], Source::Fight);
 		Press(attack, took, {three[0], Enemy(2, 45, "Zombie")}, p);
 		Check(p.aim.at && p.aim.at->entity.id == 1 && p.aim.chosen, "one an attack took by itself gives way to the nearest, named");
-	}
-	{
-		// What the words of a hold do: the answer to its press cuts in, the rest waits.
-		FirstAnswer answer;
-		Check(!answer.Take(), "nothing pressed, nothing to answer");
-		answer.Pressed();
-		Check(answer.Take() && !answer.Take(), "the first words answer the press, the next are news");
-		answer.Pressed();
-		answer.Acted();
-		Check(!answer.Take(), "a press the game answered by a blow is answered: a death after it is news");
 	}
 	{
 		// Which way out a cast that names its target must not be sent at (cast_service.cpp).

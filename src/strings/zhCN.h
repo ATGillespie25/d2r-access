@@ -586,7 +586,7 @@ inline constexpr Table zhCN {
 	.narrowSlideOff = "楼梯和狭窄通道中也停下",
 	.speechPriority = "%s: %s",
 	.speechPriorityKinds = {"状态开始", "状态结束", "生命和法力警报", "首领生命", "敌人名称", "游戏消息", "任务进展", "地点", "地上的物品", "教程", "到达目标", "耐久度提示"},
-	.speechPriorityLevels = {"排队等候", "紧急时打断", "打断", "打断且不可被打断"},
+	.speechPriorityLevels = {"排队等候", "紧急时打断", "打断"},
 	.padQwertyOn = "右摇杆 QWERTY 键盘 开",
 	.padQwertyOff = "右摇杆 QWERTY 键盘 关",
 	.padApproachOn = "攻击和NPC像鼠标一样走向目标",

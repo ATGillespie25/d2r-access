@@ -51,10 +51,10 @@ std::optional<Scene> Round(const Scene& scene, const EntityModel::Entity& enemy)
 CurrentTarget::Reading ReadingOf(const Lifecycle& state, const Scene& scene, const EntityModel::Entity* thing, bool decisive);
 // The target as it is now, for a key that acts on it: null when none is chosen.
 const CurrentTarget::Tracked* TargetNow(const Lifecycle& state, const Scene& scene);
-// Says that the target is lost, or not to be found, and is no place to go. A lost one is let go.
-bool SayAbsent(const CurrentTarget::Tracked& target);
-// How a thing followed was lost, or that it is out of reach. An enemy's end told a moment ago is told again only to
-// who `asked` for it by a key.
+// Says that the target is lost, or not to be found, and is no place to go. A lost one is let go. `asked`: to answer a key.
+bool SayAbsent(const CurrentTarget::Tracked& target, bool asked = true);
+// How a thing followed was lost, or that it is out of reach: the answer to a key that `asked`, or the outcome of an order.
+// An enemy's end told a moment ago is told again only to a key.
 void SayLost(const CurrentTarget::Tracked& target, bool asked);
 void SayRefused(const EntityModel::Entity& target);
 

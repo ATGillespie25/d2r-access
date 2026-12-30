@@ -79,26 +79,29 @@ int wmain(int argc, wchar_t** argv) {
 	Check(Calls() == "+menu\n+key three\n Friend was slain\n", "the death is said once, after the keys; follow-ons and overtaken keys are not");
 	Check(Within(1000, [] { return Logged("[speech] silent, interrupted, readout: first detail") == 1; }), "the dropped follow-on is logged once");
 
-	// Cut in the first moments of its saying, news has not been heard either.
+	// Once the reader has been given it, news is done with, cut off or not.
 	Quickly([] { SpeechPriority::Say(Kind::GameNotices, "Other was slain"); });
 	Check(Within(1000, [] { return Count(Calls(), " Other was slain\n") == 1; }), "news goes at once when nothing is said");
 	Quickly([] { ScreenReader::Speak("key four", true); });
 	Check(Quiet(), "speech ends");
-	Check(Calls().ends_with(" Other was slain\n+key four\n Other was slain\n"), "news cut off as it was handed over is said again");
+	Check(Calls().ends_with(" Other was slain\n+key four\n"), "news cut off is not said again");
 
-	// Life breaks into the tutorial's words, which hold every key back, and they are said again.
+	// A heading holds off what the same moment brings; life, and the player's next key, do not wait for it.
 	sayFor(3000);
-	const std::string lesson = "The scanner lists what is around you, and each category has its own list";
-	Quickly([&] { SpeechPriority::SayWhole(Kind::Tutorial, lesson, true); });
-	Sleep(700);
-	Quickly([] { ScreenReader::Speak("key five", true); });
-	Check(Within(1000, [] { return Count(Calls(), " key five\n") == 1; }), "a key lines up behind the tutorial");
-	Sleep(400);
-	sayFor(400);
+	Quickly([] { ScreenReader::Urge("Inventory", GetTickCount64() + 5000); });
+	Quickly([] { ScreenReader::Speak("Ring", true); });
+	Check(Within(1000, [] { return Calls().ends_with("+Inventory\n Ring\n"); }), "the first cell lines up behind the title");
+	Quickly([] { ScreenReader::Pressed(); });
+	Quickly([] { ScreenReader::Speak("Amulet", true); });
+	Check(Within(1000, [] { return Calls().ends_with("+Amulet\n"); }), "the next key cuts in on it");
+	Quickly([] { ScreenReader::Urge("Stash", GetTickCount64() + 5000); });
 	Quickly([] { SpeechPriority::Danger("Life 10 percent", {SpeechPriority::OwnLife}); });
-	Check(Within(2000, [] { return Calls().ends_with(" key five\n+Life 10 percent\n"); }), "urgent life cuts through the tutorial at once");
-	Check(Quiet(), "speech ends");
-	Check(Calls().ends_with("+Life 10 percent\n " + lesson + "\n"), "the tutorial's words are said again after it");
+	Check(Within(1000, [] { return Calls().ends_with("+Life 10 percent\n"); }), "low life cuts in whatever holds");
+	Quickly([] { ScreenReader::Pressed(); });
+	Quickly([] { ScreenReader::Speak("key five", true); });
+	Check(Within(1000, [] { return Calls().ends_with("+key five\n"); }), "and a key after it on that");
+	sayFor(400);
+	Check(Quiet() && Calls().ends_with("+key five\n"), "nothing cut off comes back");
 
 	// What the game's own voice says is logged, not spoken.
 	const std::string before = Calls();

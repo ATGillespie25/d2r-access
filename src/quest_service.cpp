@@ -230,7 +230,7 @@ void TickEclipse(const D2RL::PluginContext* context, int level, bool canSpeak) {
 	if (!g_eclipsePending || !canSpeak || !g_eclipsePause.Due(GetTickCount64(), ScreenReader::LastSpoken(), &waited)) return;
 	g_eclipsePending = false;
 	AsyncLog::InfoF(context, "[quest] eclipse said%s", waited ? " without a pause in speech" : "");
-	SpeechPriority::SayWhole(SpeechPriority::Kind::QuestAlerts, Strings::Current().questEclipse);
+	SpeechPriority::Say(SpeechPriority::Kind::QuestAlerts, Strings::Current().questEclipse);
 }
 
 void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
