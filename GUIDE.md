@@ -11,7 +11,7 @@ to find your way by the sounds.
 
 Start NVDA, then `D2RAccess.exe` in the game folder. At the title screen you hear "Press Any Key to Begin", then "Diablo 2 accessibility loaded". If a
 change to the game switched off part of the mod, you also hear which, such as "Mod: off, walking, fighting", and the
-keys of that part answer "unavailable".
+keys of that part answer the same way, "Mod: off, walking".
 
 A new level 1 character playing alone is asked whether to take the tutorial, which teaches the keys in play. Press Enter
 twice for yes, Escape twice for not now, or Backspace twice to never be asked again. Alt+K and Alt+L go to its previous
@@ -294,7 +294,8 @@ controller can't act on what the scanner chose: you walk there by hand. We have 
 
 ## If something goes wrong
 
-If keys answer "unavailable", listen to what the title screen says is off. If you hear nothing at all, check that NVDA
+If keys answer "Mod: off" and a part's name, a change to the game switched that part off; the title screen says the same.
+If they answer "Mod: can't read the world", press again, and if it goes on, keep the log. If you hear nothing at all, check that NVDA
 was running before the game started.
 
 Copy `d2rloader\logs\d2r-access.log` right after the problem, before you start the game again.

@@ -30,6 +30,8 @@ std::optional<Groups> Find(std::string_view tag);
 
 // "Mod: off, walking, fighting", for the tags that failed; empty for none.
 std::string Phrase(const Strings::Table& strings, std::span<const std::string> tags);
+// The same words for one group, for a key that finds its feature off.
+std::string Off(const Strings::Table& strings, Group group);
 
 // Inline, so that a reader's test needs no more than the checker it already includes.
 namespace Detail {

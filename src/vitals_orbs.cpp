@@ -86,7 +86,10 @@ void HintOrbText(const D2RL::PluginContext* context, unsigned missing, bool forc
 	if (!missing || (!force && missing == g_hintedMask)) return;
 	const auto life = Localization::Text(LifeOrbTextOption);
 	const auto mana = Localization::Text(ManaOrbTextOption);
-	if (((missing & 1U) && life.empty()) || ((missing & 2U) && mana.empty())) return;
+	if (((missing & 1U) && life.empty()) || ((missing & 2U) && mana.empty())) {
+		if (force) AsyncLog::InfoF(context, "[vitals] orb values unreadable mask=%u, and the options' names too", missing);
+		return;
+	}
 	g_hintedMask = missing;
 	char phrase[300]{};
 	if (missing == 3U)

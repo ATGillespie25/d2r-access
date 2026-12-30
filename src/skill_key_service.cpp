@@ -64,7 +64,7 @@ public:
 			Play::Scene scene;
 			// A world that cannot be read says nothing about enemies.
 			if (!Play::Look(state_, scene, false, false, Play::Errand{.retreat = true}) || !scene.read) {
-				ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
+				ScreenReader::Speak(Strings::Current().worldUnread, true);
 				return Went::Nowhere;
 			}
 			pointed.back = SteerService::AwayWay(state_, scene);
@@ -114,10 +114,10 @@ public:
 		case Word::Refused: News::Note(News::Kind::Outcome, Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str())); break;
 		// With a pad in use the game has no keyboard slots to read.
 		case Word::Empty: ScreenReader::Speak(NativeSkillBar::ControllerSkills() ? strings.unavailable : strings.slotEmpty, true); break;
-		case Word::NotTaken: ScreenReader::Speak(strings.actionsUnavailable, true); break;
+		case Word::NotTaken: ScreenReader::Speak(Format(strings.outcomeRefused, NativeSkillBar::SkillName(skill).c_str()), true); break;
 		case Word::Instead: // the enemy's name follows on (CombatService::Manner)
 		case Word::Aura: ScreenReader::Speak(NativeSkillBar::SkillName(skill), true); break;
-		case Word::Dead: ScreenReader::Speak(strings.unavailable, true); break;
+		case Word::Dead: ScreenReader::Speak(strings.playerDead, true); break;
 		}
 	}
 	void SayLost(Hand hand, int skill, int holds) override {

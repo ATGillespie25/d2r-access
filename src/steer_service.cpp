@@ -107,7 +107,7 @@ void Begin(Key key) {
 }
 
 void Unread(uint64_t now) {
-	if (g_hold.Unread(now)) Over(Strings::Current().terrainUnavailable);
+	if (g_hold.Unread(now)) Over(Strings::Current().worldUnread);
 }
 
 // ---- toward the target ----
@@ -183,7 +183,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		else Over(Format(strings.walkBlocked, Play::NameOf(goal).c_str()));
 		break;
 	case Progress::NoRoute:    NoWay(state, scene, goal, border); break;
-	case Progress::NotTaken:   Over(strings.actionsUnavailable); break;
+	case Progress::NotTaken:   Over(strings.refused); break;
 	case Progress::Unreadable: Unread(now); break;
 	case Progress::Arrived:
 	case Progress::Going:      break;
@@ -279,7 +279,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 		case Hold::Refusal::Stand:    Stand(); break;
 		}
 	} else if (walked.event == AutoWalk::Event::Order) {
-		if (!WalkOrders::Order(By::Hold, state, scene.world, walked.order, now)) { Over(strings.actionsUnavailable); Drop(); }
+		if (!WalkOrders::Order(By::Hold, state, scene.world, walked.order, now)) { Over(strings.refused); Drop(); }
 	}
 }
 

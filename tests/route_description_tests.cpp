@@ -188,10 +188,10 @@ void NothingToTell() {
 	Check(Asked() == "Gone, Chest", "a target that is gone is said to be gone");
 	target->loss = CurrentTarget::Loss::None;
 	readable = false;
-	Check(Asked() == English().terrainUnavailable, "a world that can't be read is no missing way");
+	Check(Asked() == English().worldUnread, "a world that can't be read is no missing way");
 	readable = true;
 	kept = false;
-	Check(Asked() == English().terrainUnavailable, "nor is a level no map is kept of");
+	Check(Asked() == English().worldUnread, "nor is a level no map is kept of");
 	Check(refused == 0, "neither is told as a way that is not there");
 }
 

@@ -119,7 +119,7 @@ void Answer(const Play::Lifecycle& state) {
 	Play::Scene scene;
 	if (!Play::Look(state, scene, false, true)) {
 		AsyncLog::Info(g_context, "[route] world unreadable");
-		ScreenReader::Speak(strings.terrainUnavailable, true);
+		ScreenReader::Speak(strings.worldUnread, true);
 		return;
 	}
 	const auto* chosen = Play::TargetNow(state, scene);
@@ -130,7 +130,7 @@ void Answer(const Play::Lifecycle& state) {
 
 	// The world a walk there plans on. One under way keeps what it was begun with.
 	if (!Play::Look(state, scene, false, false, Play::Errand{&target, &target, false, !MovementService::Underway()})) {
-		ScreenReader::Speak(strings.terrainUnavailable, true);
+		ScreenReader::Speak(strings.worldUnread, true);
 		return;
 	}
 	Entity heading = target;
@@ -146,7 +146,7 @@ void Answer(const Play::Lifecycle& state) {
 	const auto* memory = LevelMemory::Remember(state, scene.world);
 	if (!memory) {
 		AsyncLog::InfoF(g_context, "[route] no map kept of level %d", state.level);
-		ScreenReader::Speak(strings.terrainUnavailable, true);
+		ScreenReader::Speak(strings.worldUnread, true);
 		return;
 	}
 	const auto found = Find(*memory, scene.world, Ends(state, heading, border));

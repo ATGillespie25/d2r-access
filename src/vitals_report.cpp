@@ -88,6 +88,7 @@ void Report(const D2RL::PluginContext* context, Asked what) {
 			News::Told(News::Kind::Life, wantsLife ? News::OwnLife : News::OwnMana);
 			if (wantsLife) News::Told(News::Kind::Effect);
 		} else {
+			ScreenReader::Speak(wantsLife ? strings.lifeUnknown : strings.manaUnknown, true);
 			Orbs::HintOrbText(context, wantsLife ? 1U : 2U, true);
 			if (!experience.empty()) ScreenReader::Speak(experience, false);
 		}
@@ -117,6 +118,8 @@ void Report(const D2RL::PluginContext* context, Asked what) {
 	}
 	Append(text, Minions(context));
 	// Asked for, so it interrupts: the player is waiting for this answer.
+	// With nothing at all to report, what could not be read is the answer.
+	if (text.empty() && missing) Append(text, missing & 1U ? strings.lifeUnknown : strings.manaUnknown);
 	if (!text.empty()) ScreenReader::Speak(text, true);
 	using News::Kind;
 	for (const auto told : {Kind::Life, Kind::Effect, Kind::Ammunition, Kind::Broken, Kind::Worn}) News::Told(told);

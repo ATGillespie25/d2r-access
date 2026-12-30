@@ -327,7 +327,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 	const bool late = now - g_blow->since >= SkillPress::WalkMs;
 	Scene scene;
 	if (!LookFor(state, scene, &known) || !scene.read) {
-		if (Unseen(now)) GiveUpBlow("strike: the world cannot be read", strings.terrainUnavailable);
+		if (Unseen(now)) GiveUpBlow("strike: the world cannot be read", strings.worldUnread);
 		return;
 	}
 	g_unseenSince = 0;
@@ -370,7 +370,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 	}
 	const bool sent = Send(state, g_hand, at->entity, g_blow->inPlace, now);
 	AsyncLog::InfoF(context, "[keyboard] strike: id=%u in_place=%u sent=%u name=%s", at->entity.id, g_blow->inPlace ? 1u : 0u, sent ? 1u : 0u, name.c_str());
-	if (!sent) { GiveUpBlow("strike: not taken", strings.actionsUnavailable); return; }
+	if (!sent) { GiveUpBlow("strike: not taken", strings.outcomeRefused); return; }
 	const Entity struck = at->entity;
 	MovementService::End("struck", false);
 	g_blow.reset();
@@ -399,7 +399,7 @@ void Start(Hand hand, uint64_t now, bool distant = false) {
 }
 
 void Strike(const Lifecycle& state, const Entity& enemy, bool inPlace, bool inView, uint64_t now, bool named) {
-	if (!MovementService::Ready()) return;
+	if (!MovementService::Ready(FeatureReport::Group::Fighting)) return;
 	const bool distant = !inPlace && !inView;
 	if (distant) {
 		if (!MovementService::SetOutToStrike(state, enemy)) return;
@@ -425,7 +425,7 @@ bool StrikingOwn() { return Striking() && g_blow->own && g_blow->seen; }
 uint64_t Strikes() { return g_strikes; }
 
 void BeginFight(const Lifecycle& state, Hand hand, const Manner& manner, uint64_t now) {
-	if (!MovementService::Ready()) return;
+	if (!MovementService::Ready(FeatureReport::Group::Fighting)) return;
 	ActWatch::Cancel("replaced");
 	MovementService::End("fight", false);
 	Start(hand, now);
@@ -448,7 +448,7 @@ void Release(uint64_t now) {
 	else if (g_meant) OweBlow(*g_meant);
 	else if (g_unseenSince && Unseen(now)) {
 		MovementService::End("tap: the world cannot be read", false);
-		if (!g_saidUnseen) News::Note(News::Kind::Outcome, Strings::Current().terrainUnavailable);
+		if (!g_saidUnseen) News::Note(News::Kind::Outcome, Strings::Current().worldUnread);
 	} else g_released = true;
 }
 
@@ -467,7 +467,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	if (!LookFor(state, scene, held ? &held->entity : nullptr) || !scene.read) {
 		if (!Unseen(now) || std::exchange(g_saidUnseen, true)) return;
 		if (g_released) MovementService::End("tap: the world cannot be read", false);
-		News::Note(News::Kind::Outcome, strings.terrainUnavailable);
+		News::Note(News::Kind::Outcome, strings.worldUnread);
 		return;
 	}
 	g_unseenSince = 0;

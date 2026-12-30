@@ -42,6 +42,12 @@ std::optional<Groups> Find(std::string_view tag) {
 	return entry == std::end(Entries) ? std::nullopt : std::optional(entry->groups);
 }
 
+std::string Off(const Strings::Table& strings, Group group) {
+	char phrase[200]{};
+	std::snprintf(phrase, sizeof(phrase), strings.featuresOff, strings.featureGroups[static_cast<size_t>(group)]);
+	return phrase;
+}
+
 std::string Phrase(const Strings::Table& strings, std::span<const std::string> tags) {
 	static_assert(std::tuple_size_v<decltype(strings.featureGroups)> == static_cast<size_t>(Group::Count), "each group has its words");
 	Groups off = 0;

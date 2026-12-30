@@ -168,7 +168,7 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 	KeepCategoryToMode();
 	if (surveyed && request == Request::Repeat && SayTarget(context, landmarks)) return;
 	if (!surveyed || landmarks.empty()) {
-		ScreenReader::Speak(strings.surveyNothing, true);
+		ScreenReader::Speak(surveyed ? strings.surveyNothing : strings.worldUnread, true);
 		return;
 	}
 	// Paging goes on from what the player last pointed at, by whichever key.

@@ -56,6 +56,7 @@ int struck = 0;                 // enemies whose death is waited for
 CurrentTarget::Holder chosen;   // the target, as far as a refusal asks whether there is one
 int overtaken = 0;              // walks a cast has taken the place of
 int cancelled = 0;              // outcomes of earlier orders given up
+bool refuses = false;           // the game takes no order on a unit
 }
 
 namespace D2RAccess::KnownGroundService {
@@ -85,14 +86,14 @@ std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const CollisionWo
 }
 namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity&) { return false; } }
 namespace D2RAccess::MovementService {
-bool Ready() { return true; }
+bool Ready(FeatureReport::Group) { return true; }
 Mode CurrentMode() { return Mode::Idle; }
 void End(const char*, bool) {}
 }
 namespace D2RAccess::NativeActions {
 bool SkillAt(Hand, Position cell) { aimed = cell; return true; }
 bool SkillHere(Hand) { return true; }
-bool SkillOn(Hand, Unit type, uint32_t id, bool) { on = {type, id}; return true; }
+bool SkillOn(Hand, Unit type, uint32_t id, bool) { on = {type, id}; return !refuses; }
 }
 namespace D2RAccess::NativeEntities { UsableCorpses LastUsableCorpses() { return {}; } }
 namespace D2RAccess::NativeSkillBar { std::string SkillName(int) { return "Leap"; } }
@@ -205,6 +206,11 @@ void OnTheTarget() {
 		Check(Hop(Telekinesis, {Go::Unit}) != takes && on.has_value() != takes, "it is not used on a portal or stairs, and is on a waypoint");
 		Check(said == (takes ? Play::Format(Strings::Current().outcomeRefused, "Den of Evil") : ""), "and the player hears that");
 	}
+	Toward({Left + 24.0, Top + 20.0}, EntityModel::Kind::Item);
+	target.entity.unit = 4;
+	refuses = true;
+	Check(!Hop(Telekinesis, {Go::Unit}) && said == Play::Format(Strings::Current().outcomeRefused, "Den of Evil"), "an order the game takes not is refused by the thing's name");
+	refuses = false;
 	// What came of it shows on the thing itself, for the skills that do to it what F would.
 	constexpr int IronGolem = 90;
 	Toward({Left + 24.0, Top + 20.0}, EntityModel::Kind::Item);

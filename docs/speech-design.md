@@ -19,7 +19,7 @@ the level comes only with the game's tooltip, so the skill is named first and it
 A changed value alone in the settings list (10.7).
 
 **Written here and not built yet,** the speech fixes of 2026-12-30: the
-failure lines of section 7 and "Life unknown"; the settling in of townsfolk and the player's own voiced lines (7, 8); and the wording of
+settling in of townsfolk and the player's own voiced lines (7, 8); and the wording of
 decisions 55 and 56, with the loot filter's count (10.1); "Picked up" alone, "Socketed" and "Ethereal" for "silver", an area's name without
 "Entering", and no "Start" or "End" in the scanner (decisions 57 to 60).
 

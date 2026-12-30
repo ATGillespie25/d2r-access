@@ -87,11 +87,20 @@ Unit tested only.
 12. A shop, the cube alone, trade and the mercenary's screen are as before. The classic game's panels too.
 13. As a guest in another's game: Alt+S, Shift+A and Ctrl+A answer as when hosting.
 
+## Why a key did nothing, 2026-12-30
+
+Unit tested only.
+
+1. Die, and press a skill key and F: "You are dead".
+2. In the game's options turn the life orb's text off, and press Z: "Life unknown" at once, then what to turn on.
+3. Swap weapons with Y in the middle of a cast, so that the game refuses: "Refused".
+4. Any "Mod: can't read the world" or "Mod: off, ..." heard in play: keep the log.
+
 ## The small fixes of 2026-12-29
 
 Unit tested only. The first is best held for 200 ms, and then tapped: a tap that falls wholly into a stall of the loading may still be lost.
 
-1. Alt+C, and H, on the loading screen that opens a game: "unavailable".
+1. Alt+C, and H, on the loading screen that opens a game: "Loading".
 2. Talk to Akara: "Akara. talk", and "talk" is not said again.
 3. D on an empty cell: "Empty". Sell something unidentified: its name without that word, and the gold.
 4. A waypoint opens with "Act 1". Its other tabs are named once each, by the act.

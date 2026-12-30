@@ -20,7 +20,8 @@ panel (`src/generated/panel_widgets.h`, label keys
 stays unreadable for ten 100 ms samples, the mod names exactly the corresponding
 game option. A single unreadable sample does not imply that the option is off.
 An explicit `report` reads whichever value is available and identifies any
-unavailable display immediately.
+unavailable display immediately. Z or X on an orb that can't be read at all says "Life unknown" or "Mana unknown",
+then which option to turn on.
 
 **When the game hides that text: the stats (2026-11-03).** A player of the public release: BACK+X
 silent at every start, the options checked, and speech back only after opening them, without

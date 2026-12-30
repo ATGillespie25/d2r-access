@@ -45,6 +45,7 @@ std::set<std::string> TagsOfTheSource() {
 
 int main() {
 	Check(Say({}).empty(), "nothing is said when nothing is off");
+	Check(FeatureReport::Off(Strings::For(Strings::Language::enUS), Group::Fighting) == "Mod: off, fighting", "a key that finds its feature off says it as the title does");
 	Check(Say({"actions"}) == "Mod: off, walking, fighting", "a changed command of the game: walking and fighting");
 	Check(Say({"skill-hotkey"}) == "Mod: off, fighting", "the skill keys: fighting");
 	Check(Say({"scan"}) == "Mod: off, fighting, scanner, sounds", "monsters that cannot be read: fighting, the scanner and their sounds");

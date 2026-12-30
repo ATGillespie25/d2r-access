@@ -48,7 +48,7 @@ up end without a blow, "Out of reach, Fallen" is said whole before the order's o
 Whatever is replaced has a line, `[speech] silent, replaced, skill key: Fire Bolt` or `..., order: act`. Until a cast is over a walk gives no order, since the
 game would lose it.
 
-**While the character is dead** a skill key, F, Shift+Home and Ctrl+R are "unavailable".
+**While the character is dead** a skill key, F, Shift+Home and Ctrl+R are "You are dead".
 
 **Several keys held:** once a key has cast the last pressed wins, and the one before goes on when it comes up (`HoldStack`, `SkillTurns`). A key held through a
 menu, a death, another area or End does nothing more until it is pressed again.
@@ -188,7 +188,7 @@ A device holds a slot with `KeyboardService::Hold(Play::Command::Skill1, true)` 
 `access-actions cast 3` is one tap of slot 3. The game shows its keyboard slots only while the keyboard is in use: with a pad a slot is
 "Unavailable". Log: `[skill-key]`, `[skill-assign]`, and `[keyboard] fight:` or `strike:` for what followed.
 
-If the game's functions don't match their fingerprints, a skill already in a hand is still cast, and any other says that the actions are unavailable.
+If the game's functions don't match their fingerprints, a skill already in a hand is still cast, and any other is "Refused" with the skill's name.
 Assigning has fingerprints of its own (`AssignChecks`), so either can be off alone.
 
 # The game's own skill keys

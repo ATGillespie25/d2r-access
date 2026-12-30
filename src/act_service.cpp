@@ -71,7 +71,7 @@ void Begin(const Play::Lifecycle& state, bool inPlace, uint64_t now) {
 	if (!MovementService::Ready()) return;
 	Play::Scene scene;
 	if (!Play::Look(state, scene, false, TargetService::Held().Get() != nullptr)) {
-		ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
+		ScreenReader::Speak(Strings::Current().worldUnread, true);
 		return;
 	}
 	const auto* target = Play::TargetNow(state, scene);
@@ -97,7 +97,7 @@ void Begin(const Play::Lifecycle& state, bool inPlace, uint64_t now) {
 		break;
 	case CurrentTarget::Act::Nearest:
 		// Without the entities there is no telling whether an enemy is near.
-		if (!scene.read) ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
+		if (!scene.read) ScreenReader::Speak(Strings::Current().worldUnread, true);
 		else TakeNearest(state, scene, dead, inPlace, now);
 		break;
 	}

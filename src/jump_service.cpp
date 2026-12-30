@@ -132,7 +132,7 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	std::vector<Landmark> found;
 	if (!Gather(state, kind, found)) {
 		AsyncLog::InfoF(g_context, "[jump] kind %d: the world could not be read", static_cast<int>(kind));
-		ScreenReader::Speak(strings.unavailable, true);
+		ScreenReader::Speak(strings.worldUnread, true);
 		return false;
 	}
 	const auto* held = fromTarget ? TargetService::Held().Get() : nullptr; // after the look, which can let go of it

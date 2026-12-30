@@ -108,9 +108,9 @@ void End(const char* reason, bool halt) {
 	CancelMovement(halt);
 }
 
-bool Ready() {
+bool Ready(FeatureReport::Group group) {
 	if (NativeActions::Available()) return true;
-	ScreenReader::Speak(Strings::Current().actionsUnavailable, true);
+	ScreenReader::Speak(FeatureReport::Off(Strings::Current(), group), true);
 	return false;
 }
 
@@ -225,7 +225,7 @@ void BeginWalk(const Lifecycle& state) {
 	const auto& strings = Strings::Current();
 	if (!Ready()) return;
 	Scene scene;
-	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return; }
+	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.worldUnread, true); return; }
 	const auto* target = TargetNow(state, scene);
 	if (!target) { ScreenReader::Speak(strings.targetMissing, true); return; }
 	if (!SayAbsent(*target)) WalkTo(state, target->entity, false);
@@ -310,7 +310,7 @@ void UseTarget(const Lifecycle& state, uint64_t now) {
 	if (!CurrentTarget::Usable(g_target)) return;
 	if (WayOut::Busy(state, g_target, now)) return WayOut::Keep(state, g_target, now);
 	const bool holding = HandNotice::Holding(g_context);
-	if (!NativeActions::Interact(static_cast<Unit>(g_target.unit), g_target.id)) return Note(Strings::Current().actionsUnavailable);
+	if (!NativeActions::Interact(static_cast<Unit>(g_target.unit), g_target.id)) return TargetService::NoteOutcome(g_target, Strings::Current().outcomeRefused);
 	WalkOrders::Overtaken();
 	// The game takes no click with an item in hand: that is what came of it, not "Refused".
 	if (holding) HandNotice::Say(g_context, "on use");
@@ -333,7 +333,7 @@ void Unread(uint64_t now) {
 	if (!g_unreadSince) g_unreadSince = now;
 	if (now - g_unreadSince < SteerHold::UnreadMs) return;
 	End("the world cannot be read", true);
-	Note(Strings::Current().terrainUnavailable);
+	Note(Strings::Current().worldUnread);
 }
 }
 
@@ -409,7 +409,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 				const Position beyond = Beyond(scene.world.player, g_target.position);
 				AsyncLog::InfoF(g_context, "[keyboard] cross into %s: on to %.0f,%.0f", name.c_str(), beyond.x, beyond.y);
 				if (WalkOrders::Order(WalkOrders::By::Walk, state, scene.world, beyond, now)) ActWatch::Start(state, g_target, now);
-				else Note(strings.actionsUnavailable);
+				else TargetService::NoteOutcome(g_target, strings.outcomeRefused);
 			}
 		} else if (g_mode == Mode::Retreat && RetreatWay()) {
 			// Which way to go on, to take the way out at once when chased (a tester, 2026-11-21).
@@ -440,7 +440,7 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 	case Progress::NoRoute:    noWay(); break;
 	case Progress::NotTaken:
 		End("the game takes no orders", false);
-		Note(strings.actionsUnavailable);
+		TargetService::NoteOutcome(g_target, strings.outcomeRefused);
 		break;
 	case Progress::Unreadable: Unread(now); break;
 	case Progress::Going:      break;
@@ -488,7 +488,7 @@ void BeginRetreat(const Lifecycle& state) {
 	const auto back = WayIn::Find(state);
 	if (!back) {
 		// Not looked at yet in this level: the world could not be read.
-		ScreenReader::Speak(strings.terrainUnavailable, true);
+		ScreenReader::Speak(strings.worldUnread, true);
 		return;
 	}
 	const Entity& target = back->target;

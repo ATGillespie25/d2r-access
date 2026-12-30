@@ -139,7 +139,7 @@ void Read(Command command, bool inPlay) {
 void Swap(const D2RL::PluginContext* context, uint64_t now) {
 	const auto set = NativeWeaponSet::SecondSet();
 	if (NativeSwap::Swap(context) != NativeSwap::Result::Asked) {
-		ScreenReader::Speak(Strings::Current().unavailable, true);
+		ScreenReader::Speak(Strings::Current().refused, true);
 		return;
 	}
 	if (!set) return;
@@ -156,7 +156,7 @@ void SwapAnswer(const D2RL::PluginContext* context, uint64_t now) {
 	if (now - g_swapAsked < SwapAnswerMs) return;
 	g_swapAsked = 0;
 	AsyncLog::InfoF(context, "[swap] the set in use did not change in %llu ms: refused", static_cast<unsigned long long>(SwapAnswerMs));
-	News::Note(News::Kind::Outcome, Strings::Current().unavailable);
+	News::Note(News::Kind::Outcome, Strings::Current().refused);
 }
 
 // ---- the orders ----
@@ -291,14 +291,14 @@ void WatchKeys(const Lifecycle& state, uint64_t now) {
 		where.loading = context.loading || (!context.menu && (!state.level || PlayScreen::Inspect(true) == PlayScreen::State::Unavailable));
 		if (KeyboardMenu::Off() && KeyBindings::MenuKeyUnanswered(*press.row, context, NativeWidgets::SupportsTree())) {
 			AsyncLog::InfoF(g_context, "[keys] %s went down in a menu, and the keyboard's menus are off", press.row->key.id);
-			ScreenReader::Speak(Strings::Current().unavailable, true);
+			ScreenReader::Speak(FeatureReport::Off(Strings::Current(), FeatureReport::Group::KeyboardMenus), true);
 			continue;
 		}
 		const auto unplayed = KeyBindings::OutOfPlay(*press.row, where);
 		if (unplayed == KeyBindings::Unplayed::Nothing) continue;
 		const bool loading = unplayed == KeyBindings::Unplayed::Loading;
 		AsyncLog::InfoF(g_context, "[keys] %s went down out of play: %s", press.row->key.id, loading ? "the area is still loading" : "a menu is up");
-		if (loading) ScreenReader::Speak(Strings::Current().unavailable, true);
+		if (loading) ScreenReader::Speak(Strings::Current().loading, true);
 	}
 }
 
@@ -455,7 +455,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool later = SkillKeyService::TookPress() | SteerService::TookPress();
 	command = InTurn(command, later, now);
 	if (Play::IsOrder(command) && command != Command::Stop && Dead()) {
-		ScreenReader::Speak(Strings::Current().unavailable, true);
+		ScreenReader::Speak(Strings::Current().playerDead, true);
 		command = Command::None;
 	}
 	Tutorial::Carried(command);
