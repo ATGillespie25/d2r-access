@@ -43,6 +43,8 @@ Usable Next(const Place& at, bool back);
 std::string Line(const Place& at);
 std::string Where(const Place& at);
 bool Act(const Place& at, const MenuPart::Press& press);
+// Left or Right on a value of the part's own: true when it dealt with that.
+bool Step(const Place& at, bool up, const MenuPart::Press& press);
 // The controls no part has put in a list, in the log.
 void Census(const D2RL::PluginContext* context);
 // The visit to the menus ends.

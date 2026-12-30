@@ -74,6 +74,8 @@ add_library(d2r-access SHARED
 	src/text_field_edit.cpp
 	src/text_entry.cpp
 	src/multiplayer_window.cpp
+	src/multiplayer_lists.cpp
+	src/multiplayer_part.cpp
 	src/box_typing.cpp
 	src/native_text_box.cpp
 	src/grid_edge.cpp
@@ -616,6 +618,8 @@ if(BUILD_TESTING)
 	d2r_test(frontend-native-fallback-tests tests/frontend_native_fallback_tests.cpp src/frontend_native_fallback.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_include_directories(frontend-native-fallback-tests PRIVATE src tests)
 	add_test(NAME frontend-native-fallback-tests COMMAND frontend-native-fallback-tests)
+	d2r_test(multiplayer-lists-tests tests/multiplayer_lists_tests.cpp src/multiplayer_lists.cpp src/menu_part.cpp src/speech_strings.cpp)
+	add_test(NAME multiplayer-lists COMMAND multiplayer-lists-tests)
 	d2r_test(multiplayer-status-tests tests/multiplayer_status_tests.cpp src/multiplayer_status.cpp)
 	target_include_directories(multiplayer-status-tests PRIVATE src tests)
 	add_test(NAME multiplayer-status COMMAND multiplayer-status-tests)

@@ -22,7 +22,8 @@ constexpr int Rank(std::string_view name) {
 	return 0;
 }
 
-struct Front { uintptr_t widget = 0; std::string name; }; // widget 0: the window itself is in front
+// Widget 0: the window itself is in front. The name is the window's and its own, "D2RLoaderMultiplayerPanel/DirectJoinContainer".
+struct Front { uintptr_t widget = 0; std::string name; };
 
 bool Open();
 // Of the window's panel, as it shows now.

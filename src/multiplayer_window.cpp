@@ -5,6 +5,7 @@
 #include "panel_state.h"
 
 #include <algorithm>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -26,7 +27,7 @@ Front FrontOf(uintptr_t panel) {
 		if (i) {
 			std::string name = NativeWidgets::ReadName(widget);
 			// A form's inner panel is the form.
-			if (const int rank = Rank(name); rank > best) { best = rank; front = {widget, std::move(name)}; }
+			if (const int rank = Rank(name); rank > best) { best = rank; front = {widget, std::string(Panel) + '/' + name}; }
 		}
 		if (depth == FrontDepth) continue;
 		for (const uintptr_t child : NativeUi::Children(widget))

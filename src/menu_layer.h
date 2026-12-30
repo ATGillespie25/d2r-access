@@ -65,6 +65,7 @@ public:
 	// Of a stop, or of a cell of a grid with the hand full, from its part.
 	std::string Line(Spot at) const;
 	bool Act(Spot at, const MenuPart::Press& press) const;
+	bool Step(Spot at, bool up, const MenuPart::Press& press) const;
 	// The list's name alone for a cell. Else "2/11", then the list's name if there are more, then what the part adds. Empty for no stop.
 	std::string Where(Spot at) const;
 
@@ -110,6 +111,7 @@ private:
 	std::vector<Row> rows_;
 	std::vector<MenuOrder::List> order_; // the same lists, for the arrow rules
 	std::vector<size_t> lost_;
+	std::vector<Id> before_; // the lists of the look before
 	std::vector<std::string> panels_;
 	Hand hand_;
 	bool holds_ = false, values_ = false;

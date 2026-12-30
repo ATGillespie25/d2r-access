@@ -6,7 +6,7 @@ constexpr uint64_t SettleMs = 120;
 
 bool Equal(const Snapshot& left, const Snapshot& right) {
 	return left.hostingLabel == right.hostingLabel && left.hostingValue == right.hostingValue
-		&& left.browseEmpty == right.browseEmpty && left.selectedDetails == right.selectedDetails;
+		&& left.browseEmpty == right.browseEmpty && left.selectedName == right.selectedName && left.selectedDetails == right.selectedDetails;
 }
 
 std::string Join(const std::vector<std::string>& parts) {
@@ -36,7 +36,8 @@ std::vector<std::string> Reader::Update(const Snapshot& snapshot, uint64_t now) 
 	}
 	if (!candidate_.browseEmpty.empty() && candidate_.browseEmpty != spoken_.browseEmpty)
 		result.push_back(candidate_.browseEmpty);
-	if (!candidate_.selectedDetails.empty() && candidate_.selectedDetails != spoken_.selectedDetails)
+	if (!candidate_.selectedDetails.empty()
+		&& (candidate_.selectedDetails != spoken_.selectedDetails || candidate_.selectedName != spoken_.selectedName))
 		result.push_back(Join(candidate_.selectedDetails));
 	spoken_ = candidate_;
 	return result;

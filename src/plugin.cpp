@@ -31,6 +31,7 @@
 #include "question_reader.h"
 #include "window_announcer.h"
 #include "credits_reader.h"
+#include "multiplayer_part.h"
 #include "multiplayer_reader.h"
 #include "menu_navigation.h"
 #include "native_widgets.h"
@@ -277,6 +278,7 @@ constexpr ServiceTable::Row Services[] = {
 	// After the focus tracker, so landing on a strip is its announcement and
 	// only a later move along the strip is this one's.
 	{"TabHighlight", Tick<TabHighlight::Tick>},
+	{"MultiplayerPart", Tick<MultiplayerPart::Tick>},
 	{"TextField", Tick<TextField::Tick>},
 	{"GridEdgeService", Tick<GridEdgeService::Tick>},
 	{"AutoDetail", Tick<AutoDetail::Tick>},

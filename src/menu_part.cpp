@@ -35,6 +35,19 @@ std::vector<size_t> Reading(Controls controls, std::vector<size_t> which) {
 	return which;
 }
 
+std::vector<size_t> Ordered(Controls controls, std::span<const size_t> which, std::span<const std::string_view> table, std::string_view last) {
+	std::vector<size_t> named, rest;
+	for (const std::string_view name : table)
+		for (const size_t i : which)
+			if (controls[i].name == name) named.push_back(i);
+	for (const size_t i : which)
+		if (std::ranges::find(table, controls[i].name) == table.end()) rest.push_back(i);
+	rest = Reading(controls, std::move(rest));
+	const auto at = std::ranges::find_if(named, [&](size_t i) { return controls[i].name == last; });
+	named.insert(at, rest.begin(), rest.end());
+	return named;
+}
+
 bool HasGrid(Controls controls) {
 	return std::ranges::any_of(controls, [](const MenuView::Control& control) { return control.grid.width > 0; });
 }

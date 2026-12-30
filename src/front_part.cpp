@@ -22,22 +22,6 @@ constexpr std::string_view Multiplayer = Actions[0], Create = "CreateCharacter",
 constexpr std::string_view Play = "QuickPlayButton"; // left out: Enter on a character does the same
 constexpr std::string_view DifficultyPanel = "CharacterDifficultyModal";
 constexpr std::string_view Difficulties[] = {"Normal", "Nightmare", "Hell"};
-
-// The controls a table names, in its order, then the rest in reading order: before the stop named `last`,
-// at the end when that is not there.
-std::vector<size_t> Ordered(Controls controls, std::span<const size_t> which, std::span<const std::string_view> table,
-	std::string_view last = {}) {
-	std::vector<size_t> named, rest;
-	for (const std::string_view name : table)
-		for (const size_t i : which)
-			if (controls[i].name == name) named.push_back(i);
-	for (const size_t i : which)
-		if (std::ranges::find(table, controls[i].name) == table.end()) rest.push_back(i);
-	rest = MenuPart::Reading(controls, std::move(rest));
-	const auto at = std::ranges::find_if(named, [&](size_t i) { return controls[i].name == last; });
-	named.insert(at, rest.begin(), rest.end());
-	return named;
-}
 }
 
 bool OwnsMainMenu(std::string_view panel) { return std::ranges::find(MainPanels, panel) != std::end(MainPanels); }
@@ -67,7 +51,7 @@ Layout ReadMainMenu(Controls controls, const MenuPart::Hand&) {
 	characters.gamesFocus = !characters.chosen;
 	// With no characters the first thing to do is to make one. Before the list is there, it is not known.
 	const std::string_view opens = listShown && rows.empty() ? Create : Multiplayer;
-	for (const size_t i : Ordered(controls, actions, Actions, Exit)) {
+	for (const size_t i : MenuPart::Ordered(controls, actions, Actions, Exit)) {
 		things.stops.push_back({.id = ids[i], .control = static_cast<int>(i)});
 		if (controls[i].name == opens) things.opens = ids[i];
 	}
@@ -83,7 +67,7 @@ Layout ReadDifficulty(Controls controls, const MenuPart::Hand&) {
 	std::vector<size_t> all(controls.size());
 	for (size_t i = 0; i < all.size(); ++i) all[i] = i;
 	List list{.id = IdOf(DifficultyPanel)};
-	for (const size_t i : Ordered(controls, all, Difficulties)) list.stops.push_back({.id = ids[i], .control = static_cast<int>(i)});
+	for (const size_t i : MenuPart::Ordered(controls, all, Difficulties)) list.stops.push_back({.id = ids[i], .control = static_cast<int>(i)});
 	// The highest that is open.
 	for (const std::string_view name : Difficulties)
 		for (const size_t i : all)

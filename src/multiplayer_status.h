@@ -10,6 +10,7 @@ struct Snapshot {
 	std::string hostingLabel;
 	std::string hostingValue;
 	std::string browseEmpty;
+	std::string selectedName; // of the game chosen: another one with the same details is news all the same
 	std::vector<std::string> selectedDetails;
 };
 

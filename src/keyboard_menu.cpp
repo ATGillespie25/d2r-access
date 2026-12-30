@@ -149,7 +149,7 @@ bool Clickable(const MenuModel::Entry& entry) {
 // being typed in, which outside a dialog leaves Enter to it.
 bool AnswersEnter(bool inBox, bool editing) {
 	if (KeyboardService::SettingsOpen()) return DialogAnswer::Ours({.list = true});
-	if (!MenuCursorService::Engaged()) return false;
+	if (!MenuCursorService::Engaged()) return DialogAnswer::Ours({.box = inBox || editing, .sealed = MultiplayerWindow::Open()});
 	const auto* entry = EntryOf(At().widget);
 	return DialogAnswer::Ours({
 		.dialog = !g_dialog.empty(),

@@ -1,18 +1,21 @@
 #include "multiplayer_reader.h"
 
 #include "async_log.h"
+#include "multiplayer_lists.h"
 #include "multiplayer_status.h"
 #include "multiplayer_window.h"
 #include "native_memory.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "mod_config.h"
+#include "on_demand_reader.h"
 #include "screen_reader.h"
 #include "ui_text.h"
 
 #include <windows.h>
 #include <algorithm>
 #include <cctype>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -20,8 +23,7 @@
 namespace D2RAccess::MultiplayerReader {
 namespace {
 constexpr uint64_t PollMs = 160;
-constexpr size_t MaxDetailNodes = 64;
-constexpr size_t MaxDetailTexts = 12;
+constexpr std::string_view DetailOwner = "multiplayer game "; // and its name
 MultiplayerStatus::Reader g_reader;
 uint64_t g_lastPoll = 0;
 bool g_wasOpen = false;
@@ -43,27 +45,41 @@ bool SensitiveName(std::string_view name) {
 		|| lower.find("publicip") != std::string::npos || lower.find("localip") != std::string::npos;
 }
 
-std::vector<std::string> SelectedDetails(uintptr_t container) {
-	std::vector<std::string> result;
-	if (!NativeUi::Visible(container)) return result;
-	std::vector<uintptr_t> pending{container};
-	for (size_t i = 0; i < pending.size() && pending.size() <= MaxDetailNodes && result.size() < MaxDetailTexts; ++i) {
-		const uintptr_t widget = pending[i];
-		if (!NativeUi::Visible(widget)) continue;
-		const auto name = NativeWidgets::ReadName(widget);
-		if (name == "SelectedGameEmptyText" || SensitiveName(name)) continue;
-		if (NativeUi::Classify(widget).kind == UiText::Kind::Text) {
-			auto text = VisibleText(widget);
-			if (!text.empty() && std::find(result.begin(), result.end(), text) == result.end())
-				result.push_back(std::move(text));
-		}
-		for (uintptr_t child : NativeUi::Children(widget)) {
-			if (pending.size() >= MaxDetailNodes) break;
-			pending.push_back(child);
-		}
-	}
-	return result;
+uintptr_t Details(uintptr_t panel) {
+	const uintptr_t browse = Child(panel, "BrowseContainer");
+	return NativeUi::Visible(browse) ? Child(browse, "SelectedGameDetails") : 0;
 }
+
+// What is told of the chosen game: its texts by name, and those of the page its tabs have open.
+struct Told { std::string name, summary, description, page; };
+Told ReadDetails(uintptr_t details) {
+	Told told;
+	if (!NativeUi::Visible(details)) return told;
+	constexpr std::string_view Pages[] = {"GameInfoContainer", "PlayersContainer", "PluginsContainer"};
+	const auto snapshot = NativeUi::Snapshot(details, 0);
+	std::vector<bool> inPage(snapshot.nodes.size()), hidden(snapshot.nodes.size());
+	for (size_t i = 0; i < snapshot.nodes.size(); ++i) {
+		const auto& node = snapshot.nodes[i];
+		const bool inside = node.parent >= 0;
+		const size_t parent = inside ? static_cast<size_t>(node.parent) : 0;
+		inPage[i] = (inside && inPage[parent]) || std::ranges::find(Pages, node.name) != std::end(Pages);
+		hidden[i] = (inside && hidden[parent]) || SensitiveName(node.name);
+		if (hidden[i] || node.kind != UiText::Kind::Text) continue;
+		const auto text = UiText::Clean(node.text);
+		if (text.empty()) continue;
+		if (node.name == "SelectedGameEmptyText") return {};
+		if (node.name == "SelectedGameName") told.name = text;
+		else if (node.name == "SelectedGameSummary") told.summary = MultiplayerLists::Summary(text);
+		else if (node.name == "GameDescriptionText") told.description = text;
+		if (inPage[i]) told.page += (told.page.empty() ? "" : told.page.ends_with('.') ? " " : ". ") + text;
+	}
+	return told;
+}
+}
+
+std::string DetailsPage() {
+	const NativeMemory::ReadScope scope;
+	return ReadDetails(Details(NativeWidgets::FindPanel(MultiplayerWindow::Panel))).page;
 }
 
 void Initialize(const D2RL::PluginContext* context) {
@@ -79,14 +95,17 @@ void Tick(const D2RL::PluginContext* context) {
 	const NativeMemory::ReadScope readScope;
 	const uintptr_t panel = NativeWidgets::FindPanel(MultiplayerWindow::Panel);
 	if (!NativeUi::Visible(panel)) {
-		if (g_wasOpen) g_reader.Reset();
+		if (g_wasOpen) {
+			g_reader.Reset();
+			OnDemandReader::OfferDetail(DetailOwner, {});
+		}
 		g_wasOpen = false;
 		return;
 	}
 	g_wasOpen = true;
 	const auto focus = NativeUi::CurrentFocus();
 	if (focus.panel && focus.panel != panel) return;
-	if (NativeUi::Visible(Child(panel, "DirectJoinContainer"))) return;
+	if (MultiplayerWindow::FrontOf(panel).widget) return;
 
 	MultiplayerStatus::Snapshot snapshot;
 	const uintptr_t status = Child(panel, "HostStatusStrip");
@@ -95,11 +114,13 @@ void Tick(const D2RL::PluginContext* context) {
 	const uintptr_t browse = Child(panel, "BrowseContainer");
 	const uintptr_t empty = Child(Child(browse, "BrowseLeftColumn"), "BrowseEmptyState");
 	snapshot.browseEmpty = VisibleText(empty);
-	if (NativeUi::Visible(browse)) {
-		const uintptr_t details = Child(browse, "SelectedGameDetails");
-		if (!NativeUi::Visible(Child(details, "SelectedGameEmptyText")))
-			snapshot.selectedDetails = SelectedDetails(details);
-	}
+	// The row has said the name and how many play. The rest waits to be asked for: with J, or on the tabs of its details.
+	if (auto told = ReadDetails(Details(panel)); !told.name.empty() || !told.summary.empty()) {
+		OnDemandReader::OfferDetail(std::string(DetailOwner) + told.name, std::move(told.page));
+		snapshot.selectedName = std::move(told.name);
+		for (auto* text : {&told.summary, &told.description})
+			if (!text->empty()) snapshot.selectedDetails.push_back(std::move(*text));
+	} else OnDemandReader::OfferDetail(DetailOwner, {});
 	for (const auto& phrase : g_reader.Update(snapshot, now)) {
 		if (phrase.empty()) continue;
 		AsyncLog::InfoF(context, "[multiplayer] %s", phrase.c_str());

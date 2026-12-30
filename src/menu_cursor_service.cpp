@@ -193,7 +193,8 @@ Place Uncovered() {
 	if (!cover.empty() && std::none_of(g_covered.begin(), g_covered.end(), [&cover](const Covered& covered) { return covered.by == cover; }))
 		g_covered.push_back({cover, g_place, g_moved});
 	Place place;
-	while (!g_covered.empty() && std::find(open.begin(), open.end(), g_covered.back().by) == open.end()) {
+	// The panel in front of the multiplayer window is none of the game's, and open while it is the cover.
+	while (!g_covered.empty() && g_covered.back().by != cover && std::find(open.begin(), open.end(), g_covered.back().by) == open.end()) {
 		place = g_covered.back().place;
 		g_moved = g_covered.back().moved;
 		g_covered.pop_back();
@@ -410,6 +411,10 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction,
 			MenuArrowLog::Step(context, direction, g_place, g_place, "changes the value");
 			return;
 		}
+	if ((direction == Direction::Left || direction == Direction::Right) && MenuParts::Step(g_place, direction == Direction::Right, {.context = context, .now = now})) {
+		MenuArrowLog::Step(context, direction, g_place, g_place, "changes the part's value");
+		return;
+	}
 	if (MenuParts::Holds()) {
 		using Key = MenuOrder::Key;
 		Ordered(context, now, direction == Direction::Up ? Key::Up : direction == Direction::Down ? Key::Down

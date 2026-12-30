@@ -105,10 +105,83 @@ Still Stashed(Items items, std::vector<int> stock = {}, Hand hand = {}) {
 }
 const Hand Held2x3{true, 2, 3}, Held1x1{true, 1, 1}, Unknown{true, 0, 0};
 
+// The multiplayer window as the owner's log of 2026-12-29 had it from 17:38 to 17:43.
+constexpr std::string_view Multi = "D2RLoaderMultiplayerPanel";
+Control Typed(std::string_view panel, std::string name, MenuCursor::Rect rect) {
+	Control box = Make(panel, std::move(name), rect);
+	box.kind = UiText::Kind::TextInput;
+	return box;
+}
+Control Bar(std::string name, MenuCursor::Rect rect, int tabs, int open, std::string caption) {
+	Control bar = Make(Multi, std::move(name), rect);
+	bar.kind = UiText::Kind::Tabs;
+	bar.grid = {tabs, 1, {}};
+	bar.openTab = open;
+	bar.text = std::move(caption);
+	return bar;
+}
+std::vector<Control> Over(int open) {
+	return {Make(Multi, "CloseButton", {1407, 68, 41, 42}), Bar("MainTabs", {827, 141, 268, 60}, 2, open, open ? "Browse Games" : "HOST GAME"),
+		Make(Multi, "ExternalAddressCopyButton", {1241, 158, 126, 19}), Make(Multi, "ExternalAddressEyeButton", {1372, 157, 20, 20}),
+		Make(Multi, "HostingStatusRecheckButton", {528, 157, 20, 20}), Make(Multi, "HostingInfoButton", {754, 155, 26, 22})};
+}
+std::vector<Control> HostTab() {
+	auto view = Over(0);
+	for (auto& control : std::vector<Control>{Typed(Multi, "HostGameNameInput", {560, 289, 360, 23}), Typed(Multi, "HostPasswordInput", {560, 358, 360, 23}),
+		Typed(Multi, "HostDescriptionInput", {560, 427, 360, 37}), Make(Multi, "DifficultyNormal", {558, 495, 123, 45}),
+		Make(Multi, "DifficultyNightmare", {680, 495, 123, 45}), Make(Multi, "DifficultyHell", {801, 495, 123, 45}),
+		Make(Multi, "UnlistedToggle", {558, 555, 35, 33}), Make(Multi, "LanOnlyToggle", {740, 555, 35, 33}),
+		Make(Multi, "MaxPlayersIncrementButton", {1328, 271, 13, 12}), Make(Multi, "MaxPlayersDecrementButton", {1328, 285, 13, 12}),
+		Make(Multi, "LevelDifferenceToggle", {978, 313, 35, 33}), Make(Multi, "LevelDifferenceIncrementButton", {1328, 315, 13, 12}),
+		Make(Multi, "LevelDifferenceDecrementButton", {1328, 329, 13, 12}), Make(Multi, "ItemSpacingToggle", {978, 358, 35, 33}),
+		Make(Multi, "TerrorizedToggle", {978, 403, 35, 33}), Make(Multi, "RejectCheatedItemsToggle", {978, 448, 35, 33}),
+		Make(Multi, "HostCreateButton", {843, 745, 235, 59})}) view.push_back(std::move(control));
+	return view;
+}
+// `chosen`: which of the games is, -1 for none; the button that joins and the details come with one.
+std::vector<Control> BrowseTab(int games, int chosen) {
+	auto view = Over(1);
+	for (auto& control : std::vector<Control>{Typed(Multi, "SearchInput", {545, 233, 182, 25}), Make(Multi, "BrowseDifficultyFilterDropdown", {738, 231, 180, 30}),
+		Make(Multi, "BrowseTypeFilterButton", {919, 229, 34, 33}), Make(Multi, "BrowseTerrorizedFilterButton", {958, 229, 34, 33}),
+		Make(Multi, "RefreshButton", {997, 229, 34, 33})}) view.push_back(std::move(control));
+	for (int i = 0; i < games; ++i) {
+		Control row = Make(Multi, "ListItem" + std::to_string(i), {547, 296 + 29 * i, 468, 29});
+		row.kind = UiText::Kind::ListItem;
+		row.chosen = i == chosen;
+		view.push_back(row);
+	}
+	if (chosen >= 0) view.push_back(Bar("DetailsTabs", {1046, 251, 337, 30}, 3, 0, "Game Info"));
+	view.push_back(Make(Multi, "DirectJoinButton", {547, 775, 235, 59}));
+	if (chosen >= 0) view.push_back(Make(Multi, "JoinSelectedButton", {1097, 775, 235, 59}));
+	return view;
+}
+Still Multiplayer(int open, int games = 0, int chosen = -1) {
+	Still menu{.open = {std::string(Panel), std::string(Select), std::string(Multi)}};
+	menu.view = open ? BrowseTab(games, chosen) : HostTab();
+	return menu;
+}
+// A panel in front of it. Only the first is from the log; the names of the others are the loader's own.
+Still InFront(std::string_view container) {
+	const std::string front = std::string(Multi) + '/' + std::string(container);
+	Still menu{.open = {std::string(Panel), std::string(Select), std::string(Multi), front}};
+	if (container == "DirectJoinContainer")
+		menu.view = {Typed(front, "DirectJoinPasswordInput", {796, 528, 319, 32}), Typed(front, "DirectJoinAddressInput", {796, 457, 319, 32}),
+			Make(front, "DirectJoinCancelButton", {960, 569, 252, 48}), Make(front, "DirectJoinConfirmButton", {691, 569, 252, 48})};
+	else if (container == "JoinPasswordContainer")
+		menu.view = {Make(front, "JoinPasswordConfirmButton", {691, 569, 252, 48}), Typed(front, "JoinPasswordInput", {796, 528, 319, 32})};
+	else if (container == "DirectJoinWaitContainer") menu.view = {Make(front, "DirectJoinWaitCancelButton", {820, 569, 252, 48})};
+	else if (container == "DirectJoinFailedContainer") menu.view = {Make(front, "DirectJoinFailedOkButton", {820, 569, 252, 48})};
+	else menu.view = {Make(front, "FingerprintReportReturnButton", {820, 800, 252, 48})};
+	return menu;
+}
+
 // The menus of each part, by its name in the table.
 const std::map<std::string_view, std::vector<Still>> Menus{
 	{"main menu", {MainMenu(), MainMenu(3, true, 1), MainMenu(0), MainMenu(1), MainMenu(20, false, 17), MainMenu(3, false, -1)}},
 	{"difficulty", {Difficulty(false, false), Difficulty(true, true)}},
+	{"multiplayer", {Multiplayer(0), Multiplayer(1), Multiplayer(1, 1), Multiplayer(1, 12, 3), Multiplayer(0, 5, 0)}},
+	{"in front of multiplayer", {InFront("DirectJoinContainer"), InFront("JoinPasswordContainer"), InFront("DirectJoinWaitContainer"),
+		InFront("DirectJoinFailedContainer"), InFront("FingerprintReportContainer")}},
 	{"reading order", {Dialog("ConfirmationModal"), Dialog("DeleteCharacterModal")}},
 	{"items", {Bagged(Some), Bagged({}), Bagged(Full()), Bagged(Some, true, Held2x3), Bagged(Some, true, Held1x1), Bagged(Some, true, Unknown),
 		Stashed(Some), Stashed({}), Stashed(Some, {}, Held2x3), Stashed({}, {0, 3, 1}), Stashed({}, {0, 0, 0}), Stashed({}, {0, 3, 1}, Held1x1)}},
@@ -285,11 +358,76 @@ int main() {
 		}
 	}
 	{
+		// The multiplayer window.
+		auto player = Open(Multiplayer(1, 3, 1));
+		Check(player.heading == "Browse Games" && player.Name() == "DirectJoinButton", "finding a game opens on Direct Join, under its tab's name");
+		Check(NamesOf(player, 0) == Names{"DirectJoinButton", "JoinSelectedButton", "SearchInput", "BrowseDifficultyFilterDropdown", "BrowseTypeFilterButton",
+			"BrowseTerrorizedFilterButton", "RefreshButton", "MainTabs"}, "what is done there, by how often, and last the way to host");
+		(void)player.Press(Key::NextList);
+		Check(player.heading == "Games" && player.Name() == "ListItem1", "the games, on the chosen one");
+		(void)player.Press(Key::Right);
+		Check(player.heading == "Game details" && player.Name() == "DetailsTabs" && player.menu.Where(player.at).starts_with("1/3, Game details"), "what is told of it, a stop for each page");
+		(void)player.Press(Key::NextList);
+		Check(player.heading == "More" && player.Name() == "ExternalAddressCopyButton", "and what is under both tabs");
+		(void)player.Press(Key::NextList);
+		(void)player.Press(Key::Last);
+		Check(player.Name() == "MainTabs" && player.at.cell.x == 0, "the tab that is not open");
+		// It is turned.
+		player.world = Multiplayer(0);
+		player.Look();
+		Check(player.Name() == "HostGameNameInput" && player.heading.empty(), "the cursor goes to the form behind it, which the key has named: " + player.heading);
+		// PageUp from any other list does the same.
+		player = Open(Multiplayer(1, 3, 1));
+		(void)player.Press(Key::PreviousList);
+		(void)player.Press(Key::PreviousList);
+		player.world = Multiplayer(0);
+		player.Look();
+		Check(player.Name() == "HostGameNameInput", "a page that opens is entered on its form, whichever list the cursor was in");
+		// A game that goes away under the cursor is no other page.
+		player = Open(Multiplayer(1, 3, 1));
+		(void)player.Press(Key::NextList);
+		player.world = Multiplayer(1, 2, 0);
+		player.Look();
+		Check(player.Name() == "ListItem0", "with fewer games the cursor is on the chosen one");
+		player = Open(Multiplayer(0));
+		Check(player.heading == "HOST GAME", "and which is named when the window opens on it");
+		Check(NamesOf(player, 0) == Names{"HostGameNameInput", "HostPasswordInput", "HostDescriptionInput", "DifficultyNormal", "DifficultyNightmare",
+			"DifficultyHell", "UnlistedToggle", "LanOnlyToggle", "MaxPlayersIncrementButton", "LevelDifferenceToggle", "LevelDifferenceIncrementButton",
+			"ItemSpacingToggle", "TerrorizedToggle", "RejectCheatedItemsToggle", "HostCreateButton", "MainTabs"}, "the host's form in its order, each number once");
+		Check(player.Press(Key::Right) == MenuOrder::Outcome::Value, "where Left and Right change numbers and nothing else");
+
+		// LAN Only switches the name off.
+		auto lan = Multiplayer(0);
+		for (auto& control : lan.view) control.disabled = control.kind == UiText::Kind::TextInput;
+		Check(Open(lan).Name() == "DifficultyNormal", "the form opens on what can be used");
+		auto unknown = Multiplayer(0);
+		unknown.view.push_back(Make(Multi, "SomethingNew", {1, 1, 10, 10}));
+		const auto form = NamesOf(Open(unknown), 0);
+		Check(form[form.size() - 3] == "SomethingNew" && form[form.size() - 2] == "HostCreateButton", "what an update adds is listed before the last button");
+		Check(!Holds({.view = {Make(Multi, "CloseButton", {1, 1, 10, 10})}, .open = {std::string(Multi)}}), "a window still arriving has no order yet");
+
+		// In front of it, and back.
+		player = Open(Multiplayer(1, 3, 1));
+		const auto button = player.at;
+		for (int again = 0; again < 2; ++again) {
+			player.world = InFront("DirectJoinContainer");
+			player.Look();
+			Check(NamesOf(player, 0) == Names{"DirectJoinAddressInput", "DirectJoinPasswordInput", "DirectJoinConfirmButton", "DirectJoinCancelButton"}
+				&& player.menu.Lists().size() == 1, "the form has the menu to itself");
+			Check(player.Name() == "DirectJoinAddressInput" && player.heading.empty(), "entered on the address each time, with no name to say");
+			for (int i = 0; i < 3; ++i) (void)player.Press(Key::Down);
+			Check(player.Name() == "DirectJoinCancelButton", "down to Cancel");
+			player.world = Multiplayer(1, 3, 1);
+			player.Look(button);
+			Check(player.Name() == "DirectJoinButton", "and closed, the button that opened it");
+		}
+	}
+	{
 		// Other screens keep the rule of where things are drawn.
 		auto creation = MainMenu();
 		creation.view.push_back(Make("CharacterCreatePanel", "InputText", {0, 0, 10, 10}));
 		Check(!Holds(creation), "one panel with no part, and the whole menu is not the layer's");
-		for (const auto* panel : {"D2RLoaderMultiplayerPanel", "SettingsPanel", "DropGoldModal", "SkillsTreePanel"})
+		for (const auto* panel : {"SettingsPanel", "DropGoldModal", "SkillsTreePanel"})
 			Check(!Holds({.view = {Make(panel, "x", {})}, .open = {panel}}), std::string("no part has this yet: ") + panel);
 		Check(!Holds({}), "nor nothing");
 		auto tabs = Dialog("ConfirmationModal");
