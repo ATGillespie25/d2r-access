@@ -46,6 +46,20 @@ been agreed. Dates are when a decision was made.
     Shift+S (left-hand list), K and L (tutorial messages). The skill keys displace the quest log (Q), run
     toggle (R) and character screen (C), and whatever E and G do. All of these need new keys.
 
+## Menus, decided 2026-12-30
+
+How we got here is in [the devlog](devlog/2026-12-30-menus.md).
+
+- Every menu works the same way, and the opposite arrow always goes back.
+- Up and Down move through one list in a fixed order. They skip nothing and never leave the list.
+- Tab and Shift+Tab go to the next and previous list, on the place left there. Left and Right do the same, except on a
+  screen with values to adjust, where they only change values.
+- At an end, a setting decides: go round to the other end, or repeat the item. "Start" and "End" are never said.
+- The bag, the stash and the skill tree are lists as well. With an item in hand, the arrows move it cell by cell.
+- Row, column and position are said on request, with backslash.
+- Spending a skill point takes two presses. The first says what it buys. A setting turns the second off.
+- There is one implementation of all this, and a screen only says what its lists hold.
+
 ## Where the code is now
 
 Surveyed 2026-12-25 by reading, not in a live game.
