@@ -27,6 +27,7 @@
 #include "native_widgets.h"
 #include "panel_state.h"
 #include "place_here.h"
+#include "question_reader.h"
 #include "screen_reader.h"
 #include "skill_list_hand.h"
 #include "speech_strings.h"
@@ -469,7 +470,12 @@ bool Jump(const D2RL::PluginContext* context, uint64_t now, bool last) {
 void SayAgain(const D2RL::PluginContext* context, uint64_t now) {
 	// Where you are, with the place in the list.
 	if (const std::string at = g_engaged ? MenuParts::Where(g_place) : std::string{}; !at.empty()) {
-		const std::string words = Words() + ", " + at;
+		std::string words = Words() + ", " + at;
+		// Over a question the buttons alone do not say what they answer, so it comes first.
+		if (std::string asked = QuestionReader::Text(MenuModel::Dialog()); !asked.empty()) {
+			const bool ended = std::string_view(".?!").find(asked.back()) != std::string_view::npos;
+			words = asked + (ended ? " " : ". ") + words;
+		}
 		AsyncLog::InfoF(context, "[cursor] where: \"%s\"", words.c_str());
 		CursorVoice::Settled();
 		ScreenReader::Speak(words, true);

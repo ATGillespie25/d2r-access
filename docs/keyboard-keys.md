@@ -92,7 +92,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | W | nothing: it is kept from the game, whose W swaps weapons |
 | Y | swap weapons |
 | Alt+Q, Alt+C | the quest log, the character screen: open, or shut when open. Escape shuts them too |
-| backslash | say it again; on the main menu and in dialogs, with the place in the list: "NO, button, 2/2" |
+| backslash | say it again; on the main menu and in dialogs, with the place in the list: "NO, button, 2/2", and over a question the question first |
 | J | the description of what the cursor is on, as the pad's right stick up does: for play with autodetail off (in the Ctrl+S list). **On the character screen it reads the game's tooltip of the stat line the cursor is on, and never moves the lines** (the pad cannot reach that tooltip at all). In play J is loot |
 | Ctrl+Up, Ctrl+Down | the line before, the line after, with the game's Ctrl view on: an item's ranges, "+(1-3) to Sacrifice" |
 | Ctrl+Left, Ctrl+Right | the first line, the last line, the same way |

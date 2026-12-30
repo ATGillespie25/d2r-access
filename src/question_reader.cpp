@@ -23,7 +23,7 @@ constexpr uint64_t FocusedDelayMs = 120;
 constexpr std::string_view ConfirmationPanel = "ConfirmationModal"; // Confirm and Dismiss; DismissableModal has Dismiss only
 const std::string PromptPath[] = {"Frame", "Prompt"}; // ConfirmationModalHD.json
 
-struct Asked { std::string panel; uint64_t opened = 0; bool said = false, hinted = false; };
+struct Asked { std::string panel; uint64_t opened = 0; bool said = false, hinted = false; std::string text; };
 Asked g_asked;
 
 // Says the question, or answers false while there is none to say yet.
@@ -48,6 +48,7 @@ bool Say(const D2RL::PluginContext* context, uint64_t now, bool keyMenu) {
 	if (!words) AsyncLog::WarnF(context, "[modal] %s showed no question in %llu ms", panel.c_str(), static_cast<unsigned long long>(since));
 	if (text.empty()) text = PanelText::Words(panel);
 	AsyncLog::InfoF(context, "[modal] %s asks after %llu ms: \"%s\"", panel.c_str(), static_cast<unsigned long long>(since), text.c_str());
+	g_asked.text = text;
 	// It has no title before it, so it is what cuts in, and the first answer waits for it. A button the pad is on was
 	// named already, and is not cut off.
 	if (focused) {
@@ -85,5 +86,6 @@ void Tick(const D2RL::PluginContext* context, bool keyMenu) {
 }
 
 bool Said(std::string_view panel) { return g_asked.said && g_asked.panel == panel; }
+std::string Text(std::string_view panel) { return Said(panel) ? g_asked.text : std::string{}; }
 void Reset() { g_asked = {}; }
 }
