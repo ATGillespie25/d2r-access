@@ -135,8 +135,10 @@ How each part behaves is described in [the current target](current-target.md), [
 
 ## Menus and what they say
 
-In a menu the mod moves the real mouse pointer. `MenuModel` reads the open menu into places, `MenuCursorService` moves
-over them, `MenuActions` clicks, and `CursorVoice` names a place that no reader has named. Readers don't care who moved:
+In a menu the mod moves the real mouse pointer. `MenuModel` reads the open menu into places. `MenuLayer`, the one menu all
+screens share, says where a key goes among the lists the screens' parts give it ([menus](menus.md)); a menu with no part
+yet goes by where things are drawn (`MenuNearest`). `MenuCursorService` owns the cursor and lands it, `MenuActions`
+clicks, and `CursorVoice` names a place that no reader has named. Readers don't care who moved:
 `NativeUi::CurrentFocus` gives the keyboard's cursor, or the game's focus when there is none.
 
 - `NativeUi::Snapshot` copies the visible widget tree into `UiText::Node` values. The readers work on those copies.
@@ -152,7 +154,7 @@ Several readers can find out the same thing, in no fixed order. So each hands `P
 comes back. The book knows the headings said and the place said, and leaves out what the player has already heard. A
 reader that speaks of a place without handing it over makes the cursor say it twice.
 
-[Keyboard play](keyboard-play.md) describes how the arrows find the next place, and how Enter, lists and dialogs work.
+[Keyboard play](keyboard-play.md) describes what each key does in a menu, and how Enter, lists and dialogs work.
 
 The game's own texts come through `Localization::Text`. Ours are in `src/strings/`, one table for each of the thirteen
 languages, and an incomplete table doesn't compile.
@@ -237,6 +239,10 @@ and room layout, so another game's map never inherits it.
 lists it in `service_keys.h` instead. An action whose key or meaning changes gets a new id, so that a saved binding
 lapses. `key-bindings-tests` fails when two keys clash, and `tutorial-tests` when the tutorial names a key that moved. Add
 it to [the key list](keyboard-keys.md), and to the [guide](../GUIDE.md) if a player starts with it.
+
+**A menu screen** is a part: one row of functions in the table of `menu_parts.cpp`, with an example menu in
+`menu-parts-tests`, which fails without one. It brings no movement, memory, speech or key handling of its own.
+[Menus](menus.md#adding-a-screen) says how.
 
 **A service** needs:
 

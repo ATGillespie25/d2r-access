@@ -62,8 +62,8 @@ std::string Build(const D2RL::PluginContext* context);
 void Clear();
 // The game's "show belt" is turned off again if Build turned it on.
 void HideBelt(const D2RL::PluginContext* context);
-// Every thing of the menu in the log, and every place the arrows do not reach.
-void Census(const D2RL::PluginContext* context, const std::string& menu);
+// Every thing of the menu in the log. `nearest`: also what the arrows do not reach by where things are drawn.
+void Census(const D2RL::PluginContext* context, const std::string& menu, bool nearest);
 
 const Entry* EntryOf(uintptr_t widget);
 // The first visible widget of that name, or with `byType` of that class, `widget` itself included.

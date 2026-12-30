@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 // Where in a panel of items the highlight is, apart from the item there: what the panel is
 // called, the stash's tab, page and gold, whose side of a trade, the slot or the cell. UI thread.
@@ -28,6 +29,12 @@ std::string Destination(const D2RL::PluginContext* context, NativeUi::Focus focu
 // The inventory's gold row and the stash's say the amount in place of their label: the
 // readout's option then, and true. Any other focus is left alone.
 bool GoldAmount(const D2RL::PluginContext* context, NativeUi::Focus focus, UiText::Readout& readout);
+// The shared stash's page as its box says it; empty on any other tab or panel.
+std::string SharedPage(uintptr_t panel);
+// The inventory's own gold as "312 gold"; empty when it cannot be read.
+std::string CarriedGold();
+// Whether a control of this name shows that amount.
+bool ShowsCarriedGold(std::string_view widget);
 // An empty stash slot named from its widget, whose layout name is the item code, as "Chipped Amethyst: 0".
 std::string EmptyStashSlot(const D2RL::PluginContext* context, uintptr_t widget);
 // The stash says its tab as it opens, wherever the first focus lands, and the shared

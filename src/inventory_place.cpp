@@ -5,6 +5,7 @@
 #include "cube_state.h"
 #include "npc_service.h"
 #include "localization.h"
+#include "menu_parts.h"
 #include "native_ground_items.h"
 #include "native_widgets.h"
 #include "panel_state.h"
@@ -69,8 +70,6 @@ const char* SlotName(int location) {
 	return location > 0 && static_cast<size_t>(location) < labels.size() ? labels[location] : nullptr;
 }
 
-// The inventory's gold row, named by the game's own widget name.
-constexpr std::string_view GoldButton = "gold_button";
 // The stash's withdraw button and the text box beside it that shows the open tab's gold.
 constexpr std::string_view StashGoldButton = "gold_withdraw";
 constexpr std::string_view StashPanel = "BankExpansionLayout";
@@ -90,18 +89,6 @@ std::string StashGold(const D2RL::PluginContext* context, uintptr_t panel) {
 		AsyncLog::InfoF(context, "[stash] gold box=%d text=\"%s\" stat=%d", box ? 1 : 0, text.c_str(), NativeGroundItems::PlayerStashGold());
 	}
 	return digits;
-}
-
-// The shared stash's page, from the text between its arrows: the pages are no tab bar,
-// RB and LB change only this box (BankExpansionLayoutHD.json StashNavigation). Empty
-// on the other tabs, where it is hidden, and while it holds no page yet.
-constexpr std::string_view SharedPagePath[] = {"SharedStashTabContainer", "StashNavigation", "CurrentSharedStashText"};
-std::string SharedPage(uintptr_t panel) {
-	uintptr_t box = NativeWidgets::FindChild(panel, StashGoldContainer);
-	for (const auto name : SharedPagePath) box = NativeWidgets::FindChild(box, name);
-	if (!box || !NativeUi::Visible(box)) return {};
-	auto text = UiText::Clean(NativeWidgets::ReadText(box));
-	return text.starts_with('@') ? std::string{} : text; // the layout's key, not yet a page
 }
 
 // The stash tab the open panel shows, from its tab bars' selected labels.
@@ -146,6 +133,29 @@ std::string Title(uintptr_t panel) {
 	return localized.empty() ? Strings::Current().inventory : localized;
 }
 }
+
+// The shared stash's page, from the text between its arrows: the pages are no tab bar,
+// RB and LB change only this box (BankExpansionLayoutHD.json StashNavigation). Empty
+// on the other tabs, where it is hidden, and while it holds no page yet.
+constexpr std::string_view SharedPagePath[] = {"SharedStashTabContainer", "StashNavigation", "CurrentSharedStashText"};
+std::string SharedPage(uintptr_t panel) {
+	uintptr_t box = NativeWidgets::FindChild(panel, StashGoldContainer);
+	for (const auto name : SharedPagePath) box = NativeWidgets::FindChild(box, name);
+	if (!box || !NativeUi::Visible(box)) return {};
+	auto text = UiText::Clean(NativeWidgets::ReadText(box));
+	return text.starts_with('@') ? std::string{} : text; // the layout's key, not yet a page
+}
+
+std::string CarriedGold() {
+	const int gold = NativeGroundItems::PlayerGold();
+	if (gold < 0) return {};
+	char phrase[64]{};
+	std::snprintf(phrase, sizeof(phrase), Strings::Current().goldCarried, std::to_string(gold).c_str());
+	return phrase;
+}
+
+// The button, and the amount beside it, which alone said only the number.
+bool ShowsCarriedGold(std::string_view widget) { return widget == "gold_button" || widget == "gold_amount_tooltip"; }
 
 bool IsInventory(UiText::Kind kind) {
 	return kind == UiText::Kind::InventoryGrid || kind == UiText::Kind::InventorySlot || kind == UiText::Kind::InventoryItem;
@@ -195,9 +205,12 @@ UiText::Readout Inventory(const D2RL::PluginContext* context, NativeUi::Focus fo
 		const auto partner = TradePartner(focus.panel);
 		result.body = Formatted(Strings::Current().tradeTheirOffer, partner.empty() ? Strings::Current().tradePartnerUnknown : partner);
 	}
+	// Where the menu is in lists, the list's name heads it and a cell is asked for with backslash.
+	const bool listed = MenuParts::Holds();
+	if (listed) result.body.clear();
 	result.focusKey = std::to_string(focus.widget) + ":" + std::to_string(NativeUi::FocusSelection(focus.widget));
 	const auto cell = NativeUi::GridCell(focus.widget);
-	if (cell.x >= 0) {
+	if (cell.x >= 0 && !listed) {
 		char phrase[100]{};
 		std::snprintf(phrase, sizeof(phrase), Strings::Current().gridCell, cell.y + 1, cell.x + 1);
 		result.coordinates = phrase;
@@ -234,12 +247,9 @@ bool GoldAmount(const D2RL::PluginContext* context, NativeUi::Focus focus, UiTex
 	// REPLACES the label rather than joining it: "Drop Gold" is already the
 	// A hint below, and a hint never leads the thing it acts on.
 	const std::string focusName = NativeWidgets::ReadName(focus.widget);
-	if (focusName == GoldButton) {
-		if (const int gold = NativeGroundItems::PlayerGold(); gold >= 0) {
-			char phrase[64]{};
-			std::snprintf(phrase, sizeof(phrase), Strings::Current().goldCarried,
-				std::to_string(gold).c_str());
-			readout.option = phrase;
+	if (ShowsCarriedGold(focusName)) {
+		if (auto gold = CarriedGold(); !gold.empty()) {
+			readout.option = std::move(gold);
 			return true;
 		}
 	}

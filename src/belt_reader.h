@@ -15,6 +15,8 @@ struct Readout {
 std::string Location(int slot);
 // Said as an item is put into a cell no key reaches: above the bottom row, in a column whose bottom
 // cell is empty. Empty otherwise, and while either cell cannot be read.
+// The cell's place, what it holds and its column, said as one line.
+std::string Line(const Readout& belt, const std::string& option);
 std::string OutOfReach(uintptr_t widget);
 Readout Read(const D2RL::PluginContext* context, uintptr_t widget);
 }

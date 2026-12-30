@@ -15,6 +15,8 @@
 #include "menu_keys.h"
 #include "menu_model.h"
 #include "menu_mouse.h"
+#include "menu_nearest.h"
+#include "menu_parts.h"
 #include "modal_reader.h"
 #include "native_class_choice.h"
 #include "native_skill_hand.h"
@@ -25,6 +27,7 @@
 #include "panel_state.h"
 #include "question_reader.h"
 #include "screen_reader.h"
+#include "settings_menu.h"
 #include "skill_list_hand.h"
 #include "speech_strings.h"
 #include "text_field.h"
@@ -83,8 +86,20 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 	case Act::PageNext:     MenuActions::StepPage(1, NativeStashPages::OnePage); break;
 	case Act::PageBack:     MenuActions::StepPage(-1, NativeStashPages::TenPages); break;
 	case Act::PageForward:  MenuActions::StepPage(1, NativeStashPages::TenPages); break;
-	case Act::MenuPrevious: MenuActions::StepMenu(context, now, -1); break;
-	case Act::MenuNext:     MenuActions::StepMenu(context, now, 1); break;
+	// Home and End: the ends of the list that is up. A menu with no lists still steps to the menu beside it.
+	case Act::MenuPrevious:
+	case Act::MenuNext: {
+		const bool last = act == Act::MenuNext;
+		if (KeyboardService::SettingsOpen()) SettingsMenu::Jump(last, now);
+		else if (!MenuCursorService::Jump(context, now, last)) MenuActions::StepMenu(context, now, last ? 1 : -1);
+		break;
+	}
+	case Act::PanelPrevious:
+	case Act::PanelNext:
+		if (!KeyboardService::SettingsOpen()) MenuActions::StepMenu(context, now, act == Act::PanelNext ? 1 : -1);
+		break;
+	case Act::Usable:         MenuCursorService::Usable(context, now, false); break;
+	case Act::UsablePrevious: MenuCursorService::Usable(context, now, true); break;
 	case Act::SayAgain:     MenuActions::SayAgain(context, now); break;
 	case Act::DeleteRow:    MenuActions::DeleteRow(context, now); break;
 	case Act::ListPrevious: MenuCursorService::StepList(context, now, -1); break;
@@ -177,8 +192,8 @@ bool ArrowRepeat() { return MenuKeys::ArrowRepeat(); }
 void SetArrowRepeat(bool on) { MenuKeys::SetArrowRepeat(on); }
 bool ArrowGuard() { return MenuKeys::ArrowGuard(); }
 void SetArrowGuard(bool on) { MenuKeys::SetArrowGuard(on); }
-bool ArrowReturn() { return MenuCursorService::ArrowReturn(); }
-void SetArrowReturn(bool on) { MenuCursorService::SetArrowReturn(on); }
+bool ArrowReturn() { return MenuNearest::ArrowReturn(); }
+void SetArrowReturn(bool on) { MenuNearest::SetArrowReturn(on); }
 bool TabList() { return g_tabList.load(); }
 void SetTabList(bool on) { g_tabList = on; }
 bool Typing() { return MenuKeys::Typing(); }
@@ -268,11 +283,15 @@ void Tick(const D2RL::PluginContext* context) {
 	// Letters are kept from the name box, which takes them wherever the cursor is, and from a box left.
 	MenuKeys::KeepLetters((MenuCursorService::Engaged() && !inBox && Menu().find("CharacterCreatePanel") != std::string::npos) || (box && g_boxLeft));
 	const bool typing = editing || inBox;
+	MenuKeys::KeepOrderKeys(MenuCursorService::Engaged() && !typing && MenuParts::Holds() && !KeyboardService::SettingsOpen());
+	MenuKeys::KeepEnds(KeyboardService::SettingsOpen());
 	MenuKeys::KeepListEscape(KeyboardService::SkillListOpen() && !KeyboardService::SettingsOpen() && !typing && NativeSkillHand::CanShut());
 	if (MenuKeys::TakeShutList())
 		AsyncLog::InfoF(context, "[menu-keys] Escape: the list of skills %s", NativeSkillHand::Shut() ? "is shut" : "was not open");
 	// The game scrolls some lists by the arrow keys as well, under the cursor's own step (the key list, 2026-11-04).
-	MenuKeys::KeepArrows(MenuCursorService::Engaged() && !typing && (MenuModel::HasLists() || Menu().find("CharacterSelectPanel") != std::string::npos));
+	// The settings list has all four, whatever is under it.
+	const bool settings = KeyboardService::SettingsOpen();
+	MenuKeys::KeepArrows(settings || (MenuCursorService::Engaged() && !typing && (MenuModel::HasLists() || Menu().find("CharacterSelectPanel") != std::string::npos)), settings);
 	// The menu is the keyboard's from the moment it opens, unless a pad was used last:
 	// then it is the pad's until a key is pressed.
 	if (!MenuCursorService::Engaged() && !InputDirection::PadPlayed()) {
@@ -300,13 +319,14 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool stayed = Menu() == menuBefore && At() == placeBefore;
 
 	const bool control = Down(VK_CONTROL), shift = Down(VK_SHIFT), alt = Down(VK_MENU);
-	MenuKeys::Arrows(context, now, MenuCursorService::Turning, [&](Direction direction, InputDirection::StickPush push) {
+	MenuKeys::Arrows(context, now, MenuCursorService::Turning, [&](Direction direction, InputDirection::StickPush push, bool held) {
+		if (KeyboardService::SettingsOpen() && !alt && !control && !shift) return SettingsMenu::Arrow(direction, held, now);
 		if (editing || alt) return;
 		// Up and down leave a box of text; left and right move in what is typed.
 		if (inBox && (direction == Direction::Left || direction == Direction::Right)) return;
 		if (control) InputDirection::PostLineStep(push);
 		else if (shift) InputDirection::PostLineStep(push, true);
-		else MenuCursorService::Step(context, now, direction);
+		else MenuCursorService::Step(context, now, direction, held);
 	});
 
 	MenuKeys::Watch(context, now, typing, Menu());

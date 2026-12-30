@@ -39,6 +39,54 @@ Unit tested only.
    left: "No enemies", without "Killed".
 5. Unsummon with a chest or unexplored ground chosen, or nothing: "Refused, Unsummon".
 
+## The main menu and dialogs in a set order, 2026-12-30
+
+Unit tested only. The log says `[cursor] the menu goes in a set order`, and `[cursor] order ...` for each key.
+
+1. Start the game. "Title Screen", "Press Any Key to Begin", then the mod's lines, with no copyright or loader's name.
+2. Main menu: the chosen character. Down through all of them, and once more: the first. Up: the last. No "Start" or "End".
+3. Hold Down: it stops on the last character and says nothing more. Press Down again: the first.
+4. Tab: "Multiplayer". Down through the whole list to "Exit" and round. Shift+Tab: the character you left. Right and
+   Left do the same as Tab and Shift+Tab. Enter on the character begins that character's game.
+5. Backslash: the name and "1/3". Home and End: first and last.
+6. Does the game react by itself to Tab, Left, Right, Home or End on this screen? Nothing but the cursor should move.
+7. Escape, then any of Left, Right, Up, Down or Tab: between "YES" and "NO". Enter on NO: back on what you left.
+8. Come back from a game: the last played character, named once, and no "Reign of the Warlock".
+9. A character with Nightmare open: the difficulty dialog opens on the highest open one, and a closed one says "unavailable".
+10. In a game, open a dialog (Cube or stash gold aside): the same arrows, and Tab does not reach the game.
+11. Delete a throwaway character: the cursor goes to the row the game chose, and Enter plays that one.
+12. More characters than fit on screen: Down and the wrap scroll each into view before it is named.
+13. Tab to a button in the second list, Escape, NO, then Shift+Tab and Tab: the character and that button, both as you left them.
+14. The other menus moved to new files and should be as before: arrows in the bag, stash, skill tree and waypoints, a dropdown and the key list
+    scrolled past their edge, the hire list, a quest, "+" on the last attribute point, and a belt put on or taken off.
+15. Ctrl+S, "Menus stop at their ends": at the last character Down says it again. The settings list stops too, with a knock.
+16. Ctrl+S on the main menu: Up and Down step through the list and the characters stay put. Enter opens a group, Left and Right change
+    a volume. Hold Down: it stops at the end, silently. Shut it: the menu's cursor is where it was, and the arrows are its own again.
+    The same over the bag, over the name box of character creation, and in play, where the arrows walk.
+
+## The bag, stash, equipment and belt in lists, 2026-12-30
+
+Unit tested only.
+
+1. I: "Inventory, items: N", then the first item. Down and Up through the items, each once. Is the item named once?
+2. Tab, Shift+Tab, Left, Right: equipment, belt, and with the stash open the stash and its tab. Each comes back to where
+   you were.
+3. Pick an item up. The arrows go by cell and say "Free" or "Over" with row and column. Is it clear what was picked up,
+   and in what order with the cell? Put a 2 by 3 item down on the cell that was spoken: does it land there?
+4. With a gem in hand, over a socketed item: are its free sockets said?
+5. U with an empty hand, and with an item in hand, in a full bag too.
+6. Alt+S: "Sorted" and the room, once, before the item. Also on an already sorted bag.
+7. Shift+A to equip a sword over a weapon, and with a full bag on worn armour ("Refused, name. No room"). Ctrl+A on a worn
+   item with the stash open.
+8. Ctrl+Tab and Ctrl+Shift+Tab move between panels: do they reach us, and does the game do anything of its own? In play
+   Ctrl+Tab still takes the nearest monster, also just as a panel closes.
+9. Home and End: first and last, with the settings list over the bag too, and nothing else said.
+10. Stash tabs with Page Up and Down, a gem tab with gems and with none, a shared page: what is said, and is the tab heard?
+    Is the stash's tab heard on opening it, and whether a cube can be used beside it (no longer said)?
+11. Equipment: is each slot named, empty and filled? Belt: "Key 1", upper rows, the count.
+12. A shop, the cube alone, trade and the mercenary's screen are as before. The classic game's panels too.
+13. As a guest in another's game: Alt+S, Shift+A and Ctrl+A answer as when hosting.
+
 ## The small fixes of 2026-12-29
 
 Unit tested only. The first is best held for 200 ms, and then tapped: a tap that falls wholly into a stall of the loading may still be lost.

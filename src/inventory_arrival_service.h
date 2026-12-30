@@ -10,8 +10,9 @@ namespace D2RAccess::InventoryArrivalService {
 bool Register(const D2RL::PluginContext* context);
 void Tick(const D2RL::PluginContext* context);
 void Unregister();
-// The player pressed the key that sells, moves or drops this item, so it gets an outcome. Nothing for an item not theirs.
-void Asked(const D2RL::PluginContext* context, uint32_t id);
+// The player pressed the key that sells, moves, drops or puts on this item, so it gets an outcome. Nothing for an item
+// not theirs. `equipOnly`: the Shift key, which answers only for what is carried or worn.
+void Asked(const D2RL::PluginContext* context, uint32_t id, bool equipOnly = false);
 // "<item> moved to the personal stash" for an item sent there straight from the backpack.
 bool StashNotice();
 void SetStashNotice(bool on);

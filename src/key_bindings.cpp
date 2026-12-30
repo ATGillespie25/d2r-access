@@ -45,7 +45,7 @@ constexpr Row Table[] = {
 	{{"jump-player-previous", "Target: previous player", Key::Semicolon, Modifier::Shift}, Command::PlayerPrevious},
 	{{"jump-town-next", "Target: next townsperson", Key::Quote, Modifier::None}, Command::TownNext},
 	{{"jump-town-previous", "Target: previous townsperson", Key::Quote, Modifier::Shift}, Command::TownPrevious},
-	{{"jump-enemy-nearest", "Target: the nearest monster", Key::Tab, Modifier::Control}, Command::EnemyNearest},
+	{{"jump-enemy-nearest", "Target: the nearest monster", Key::Tab, Modifier::Control}, Command::EnemyNearest, Where::Play, Menu::PanelNext},
 	{{"jump-unexplored-nearest", "Target: the nearest unexplored ground", Key::H, Modifier::Control}, Command::UnexploredNearest},
 	{{"jump-loot-nearest", "Target: the nearest item on the ground", Key::J, Modifier::Control}, Command::LootNearest},
 	{{"jump-object-nearest", "Target: the nearest object", Key::K, Modifier::Control}, Command::ObjectNearest},
@@ -84,6 +84,8 @@ constexpr Row Table[] = {
 	{{"keyboard-right-click-alt", "Menu: right click with Alt", Key::D, Modifier::Alt}, Command::None, Where::Play, Menu::ClickRight},
 	{{"keyboard-transmute", "Menu: transmute (Horadric Cube)", Key::T, Modifier::Alt}, Command::None, Where::Play, Menu::Transmute},
 	{{"keyboard-fill-belt", "Menu: fill the belt from the inventory", Key::F, Modifier::Alt}, Command::None, Where::Play, Menu::FillBelt},
+	{{"keyboard-usable-next", "Menu: next usable place; with an empty hand, the room left", Key::U, Modifier::None}, Command::None, Where::Play, Menu::Usable},
+	{{"keyboard-usable-previous", "Menu: previous usable place", Key::U, Modifier::Shift}, Command::None, Where::Play, Menu::Usable},
 };
 
 // The menu watches the page keys itself for Ctrl and Shift together, its jump of ten pages
@@ -127,6 +129,10 @@ Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& 
 	const bool screen = row.where == Where::Screens;
 	// A screen's key opens nothing under the loading screen: kept, and OutOfPlay has it said.
 	if (screen && context.loading && !context.typing && !context.menuBox && !context.editing) return {.kept = true};
+	// Ctrl+Shift+Tab, the menu before (menu_keys.cpp): the loader reports it as one of the Tab rows.
+	if (inMenu && context.controlShift && row.key.key == D2RL::Input::Key::Tab) return {.kept = true};
+	// Over a menu Home and End are the settings list's ends, and do nothing else.
+	if (inMenu && context.settings && (row.menu == Menu::MenuPrevious || row.menu == Menu::MenuNext)) return {.kept = true, .menu = row.menu};
 	// In the list of skills Shift with a slot's key puts the skill under the cursor there.
 	if (inMenu && context.skillList && !context.settings && row.inPlace && Play::SkillSlot(row.command) >= 0)
 		return {.kept = true, .command = Play::AssignOf(Play::SkillSlot(row.command)), .hold = HoldChange::Once};

@@ -77,8 +77,8 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 
 | key | what |
 |---|---|
-| arrows | move the cursor to the nearest thing that way, by item inside a grid; a held arrow repeats |
-| Tab, Shift+Tab | the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#held-arrows-tabs-list-and-the-way-back)); with `menu-tab-list` off in Ctrl+S, the game's |
+| arrows | on the main menu and in dialogs, move [in a set order](keyboard-play.md#menus-in-a-set-order): Up and Down through a list, Left and Right between lists. Elsewhere, to the nearest thing that way, by item inside a grid. A held arrow repeats |
+| Tab, Shift+Tab | on the main menu and in dialogs, the next and the previous list. Elsewhere the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#held-arrows-tabs-list-and-the-way-back)), and with `menu-tab-list` off in Ctrl+S, the game's |
 | left, right, on a slider or an option that steps | change its value; the cursor stays |
 | A | left click: choose, pick up, put down. On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
 | Enter | what was just said: on a button, tab, checkbox, option, class or row of a list it clicks as A does, and the game doesn't get it; on a character it begins the game. The game's own in a game's menu nothing has been touched in since it opened, on plain text, and in the inventory, stash and trade windows. In a dialog, in D2RLoader's first-start box and on a townsperson's choice it is always the cursor's: on anything there that is no button it does nothing and says "Not on a button" ([why](keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on)) |
@@ -92,14 +92,16 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | W | nothing: it is kept from the game, whose W swaps weapons |
 | Y | swap weapons |
 | Alt+Q, Alt+C | the quest log, the character screen: open, or shut when open. Escape shuts them too |
-| backslash | say it again |
+| backslash | say it again; where the menu is in lists, with the place in the list: "NO, button, 2/2", over a question the question first, and of an item in a grid its row, column and size |
 | J | the description of what the cursor is on, as the pad's right stick up does: for play with autodetail off (in the Ctrl+S list). **On the character screen it reads the game's tooltip of the stat line the cursor is on, and never moves the lines** (the pad cannot reach that tooltip at all). In play J is loot |
 | Ctrl+Up, Ctrl+Down | the line before, the line after, with the game's Ctrl view on: an item's ranges, "+(1-3) to Sacrifice" |
 | Ctrl+Left, Ctrl+Right | the first line, the last line, the same way |
 | Shift+Up, Shift+Down | the line before, the line after, as the game draws the tooltip with Shift held, which is the regular one: "+2 to Sacrifice" (the user, 2026-09-29; the game shows ranges only with Ctrl, the user, 2026-09-30). After the compare key reads the equipped item they walk that item's lines instead, until the compare key reads the highlighted one again or the cursor moves |
 | Shift+Left, Shift+Right | the first line, the last line, the same way |
 | PageUp, PageDown | the tab before, the tab after; an act not reached, in the quest log and at a waypoint, is named with "unavailable"; in a shop a category with no stock is disabled and skipped (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
-| Home, End | the menu before, the menu after: character, inventory, skill tree, quest log, game menu |
+| Home, End | the first and the last of the list, where the menu is in lists (main menu, dialogs, bag, stash, cube, equipment, belt) and in the settings list over a menu; elsewhere the menu before and after |
+| Ctrl+Tab, Ctrl+Shift+Tab | the menu after and before: character, inventory, skill tree, quest log, game menu. In play Ctrl+Tab is the nearest monster |
+| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, "Room for 3 by 4. Free: 12" |
 | Delete | on a character of the list, the game's delete button: then A held on Yes ([delete](delete-character-modal.md)) |
 | Ctrl+PageUp | a skill's lines, opened and closed |
 | Ctrl+PageDown | an item's size; a skill's points left |
@@ -194,8 +196,8 @@ Space, Backspace, Page Up and Page Down are kept from the game while the list is
 
 | key | what |
 |---|---|
-| Ctrl+S | the list of the mod's switches, in groups, open and shut: Page Up/Down step, Space opens a group or changes, Shift+Space lowers, Backspace returns to the groups. Over a menu Enter does what Space does, and the game doesn't get it; in play it is the game's, and opens chat. The pad's is BACK+RB, then the right stick: up and down step, right opens or changes, left returns; LB and RB lower and raise, kept from the game while the list is open (2026-10-13) |
-| PageUp, PageDown, Space | with that list open: previous, next, change. The arrows are not the list's: in play they still walk the character. The user, 2026-09-28, once told PageUp and PageDown step the list: no change wanted |
+| Ctrl+S | the list of the mod's switches, in groups, open and shut: Page Up/Down step, Space opens a group or changes, Shift+Space lowers, Backspace returns to the groups. Over a menu the arrows are the list's and not the menu's: up and down step, left and right lower and raise a value or turn a switch. Enter there does what Space does. The game gets none of them; in play Enter is the game's, and opens chat. The pad's is BACK+RB, then the right stick: up and down step, right opens or changes, left returns; LB and RB lower and raise, kept from the game while the list is open (2026-10-13) |
+| PageUp, PageDown, Space | with that list open: previous, next, change. In play the arrows are not the list's: they still walk the character. The user, 2026-09-28, once told PageUp and PageDown step the list: no change wanted |
 | Ctrl+U | the scanner's filter for what cannot be reached: on, it lists only what the player can get to on foot from where they stand (the user, 2026-10-02: Ctrl+F if free, else the first Ctrl key that makes sense; Ctrl+F was the footstep filter's then). Off until switched on; also in the Ctrl+S list |
 | Ctrl+N | NPC announcer |
 | Ctrl+M | room announcements |

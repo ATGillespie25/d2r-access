@@ -279,36 +279,39 @@ int main() {
 	Tick();
 	Check(speech.size() == 7 && speech[5].text == "Delete this character?" && speech[6].text == "Confirm"
 		&& ControlHints::Current() == "Confirm", "modal prompts retain their words while controller font glyphs are stripped");
-	// The title screen's prompt appears after the panel does and is read once.
+	// The title screen's prompt appears after the panel does and is read once, with the mod's lines behind it.
 	active = "TitleScreenPanel"; tree = {};
 	Node(-1, Kind::Other, active);
+	Node(0, Kind::Text, "Copyright", "Copyright");
 	speech.clear();
-	TitleScreen::SetAnnouncement("loaded. test");
-	Tick();
-	Check(speech.size() == 1 && speech[0].text == "loaded. test" && !speech[0].interrupt, "the plugin version is queued behind the title announcement, once");
-	Reset(); speech.clear();
 	TitleScreen::SetAnnouncement("loaded. test", "Mod: off, scanner");
 	Tick();
-	Check(speech.size() == 2 && speech[0].text == "loaded. test" && speech[1].text == "Mod: off, scanner" && !speech[1].interrupt,
-		"what a failed check switched off is queued behind the version");
-	Reset(); speech.clear();
-	Tick();
-	Check(speech.empty(), "once in a session");
-	speech.clear();
+	Check(speech.empty(), "before the prompt nothing is said here, and the panel's other words never are");
 	promptShown = true; promptText = "Press \xEE\x80\x93 to Begin";
 	Sleep(300);
 	Tick();
-	Check(speech.size() == 1 && speech[0].text == "Press Any Key to Begin" && !speech[0].interrupt,
+	Check(speech.size() == 3 && speech[0].text == "Press Any Key to Begin" && !speech[0].interrupt,
 		"a controller prompt whose button is a glyph reads the whole keyboard string, queued");
+	Check(speech.size() == 3 && speech[1].text == "loaded. test" && speech[2].text == "Mod: off, scanner" && !speech[2].interrupt,
+		"the version, then what a failed check switched off");
 	Sleep(300);
 	Tick();
-	Check(speech.size() == 1, "and only once");
-	Reset();
+	Check(speech.size() == 3, "and only once");
+	Reset(); speech.clear();
 	Tick();
 	promptText = "Press Any Key to Begin";
 	Sleep(300);
 	Tick();
-	Check(speech.size() == 2 && speech[1].text == "Press Any Key to Begin", "a plain prompt is spoken as shown");
+	Check(speech.size() == 1 && speech[0].text == "Press Any Key to Begin", "a plain prompt is spoken as shown, the mod's lines once in a session");
+	// Left before the prompt came, the mod's lines are still said.
+	promptShown = false; speech.clear();
+	Reset();
+	TitleScreen::SetAnnouncement("loaded. test");
+	Tick();
+	active.clear();
+	Tick();
+	Check(speech.size() == 1 && speech[0].text == "loaded. test", "a title left early still says the version");
+	promptShown = true;
 
 	// Dying: "Continue" takes the focus and is named 29 ms later, over the message (2026-12-27).
 	speech.clear();
@@ -330,7 +333,13 @@ int main() {
 	Node(0, Kind::Text, "RotwBodyText", "Reign of the Warlock available now!");
 	Node(0, Kind::Button, "RotwButton", "Learn More");
 	Tick();
-	Check(speech.size() == 1 && speech[0].text == "Reign of the Warlock available now!", "the menu's news is read by default, and not the link under it");
+	Check(speech.empty(), "the menu's news is not read by itself");
+	ModalReader::SetMenuNews(true);
+	active.clear();
+	Tick();
+	active = "MainMenuLinks";
+	Tick();
+	Check(speech.size() == 1 && speech[0].text == "Reign of the Warlock available now!", "with its switch on it is, and not the link under it");
 	ModalReader::SetMenuNews(false);
 	active.clear(); // the menu closes and opens again
 	Tick();

@@ -6,6 +6,7 @@
 #include "control_phrase.h"
 #include "dialog_answer.h"
 #include "hire_stats.h"
+#include "inventory_place.h"
 #include "loader_notifications.h"
 #include "localization.h"
 #include "menu_mouse.h"
@@ -485,6 +486,8 @@ uintptr_t ItemAt(const Entry& entry, const Place& place) {
 
 // What a place is called when no reader has called it anything.
 std::string Name(const Entry& entry, const Place& place) {
+	if (InventoryPlace::ShowsCarriedGold(entry.name))
+		if (auto gold = InventoryPlace::CarriedGold(); !gold.empty()) return gold;
 	if (entry.kind == Kind::InventoryGrid) {
 		const auto slot = NativeUi::GridItemAt(entry.widget, {place.anchor.x, place.anchor.y});
 		if (slot.item) return NativeGroundItems::ItemBaseName(slot.item);
@@ -527,7 +530,7 @@ std::string Name(const Entry& entry, const Place& place) {
 	return text.empty() ? entry.name : ControlPhrase::Spoken(text);
 }
 
-void Census(const D2RL::PluginContext* context, const std::string& menu) {
+void Census(const D2RL::PluginContext* context, const std::string& menu, bool nearest) {
 	const auto client = MenuMouse::ClientSize();
 	const bool clipped = UiCanvas::Clipped({client.x, client.y});
 	AsyncLog::InfoF(context, "[cursor] menu: %s-- %zu things%s%s (client %dx%d%s)", menu.c_str(), g_targets.size(),
@@ -540,6 +543,7 @@ void Census(const D2RL::PluginContext* context, const std::string& menu) {
 			g_entries[i].type.c_str(), target.rect.x, target.rect.y, target.rect.width, target.rect.height,
 			target.grid.width, target.grid.height, target.grid.items.size(), target.frame.y, target.frame.height);
 	}
+	if (!nearest) return;
 	constexpr const char* Ways[] = {"left", "right", "up", "down"};
 	for (const auto& link : g_links) {
 		const auto* from = EntryOf(link.from.widget);

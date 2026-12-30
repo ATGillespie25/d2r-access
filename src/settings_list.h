@@ -1,5 +1,7 @@
 #pragma once
 
+#include "menu_order.h"
+
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -46,10 +48,7 @@ struct Group {
 	std::vector<Group> groups;
 };
 
-// What a step past either end of a list does (a tester, 2026-10-14): go round
-// to the other end, or stay on the last entry reached.
-enum class Ends { Wrap, Stop };
-// What the last step met, for its sound: nothing, an end it went round, an end it stopped at.
+// What the last step met: nothing, an end it went round, or an end it stopped at, which knocks.
 enum class Edge { None, Wrapped, Stopped };
 
 class Menu {
@@ -69,14 +68,19 @@ public:
 	// Each returns what to say, empty when there is nothing to say. Opening
 	// returns to the switch (or group) the list was left on.
 	std::string Toggle(uint64_t now);
-	// Within the list the player is in; at an end it wraps or stays, and then
-	// says the entry it stayed on again.
-	std::string Step(int delta, uint64_t now, Ends ends = Ends::Wrap);
+	// Within the list the player is in, by the rules of any menu (menu_order.h): at an end it wraps or stays, and then
+	// says the entry it stayed on again. `held`: the key repeats by being held, which stops at an end and says nothing.
+	std::string Step(int delta, uint64_t now, bool wrap = true, bool held = false);
+	// The first or last row of the list the player is in.
+	std::string Jump(bool last, uint64_t now);
 	Edge LastEdge() const { return edge_; }
 	// A switch flips whatever the direction. A setting of several values moves one
 	// value down (delta < 0) or up (delta > 0) and stops at either end; delta 0
 	// moves up and wraps to the first, for a single change key. Nothing on a group.
 	std::string Change(uint64_t now, int delta = 0);
+	// An arrow along the values: Change, but on a group it says the group again. Held, it only walks a setting of
+	// several values, and is silent at its ends.
+	std::string Slide(int delta, uint64_t now, bool held);
 	// On a group opens it; on a switch is Change(now).
 	std::string Enter(uint64_t now);
 	// Within a group returns to the group above and names the group left; nothing at the top.

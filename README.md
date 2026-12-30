@@ -64,6 +64,10 @@ The mod speaks the game's text language. D2RLoader starts the game in English un
 
 What only the game can prove is listed in [live checks](docs/live-checks.md).
 
+The main menu and the dialogs go [in a set order](docs/keyboard-play.md#menus-in-a-set-order): Up and Down through a list,
+Tab between the characters and everything else. That is not yet tried in the live game. The other menus still go by where
+things are drawn.
+
 ## Off by default
 
 These are switches in the mod's settings list, which Ctrl+S opens:
@@ -71,6 +75,7 @@ These are switches in the mod's settings list, which Ctrl+S opens:
 - names of places and the ways out of each room, said as you walk
 - names of items on the ground as you come near them
 - the tap that marks the nearest townsperson or player
+- the main menu's news and links, read as the menu opens
 - an item's full description without asking for it
 - the text of conversations that the game speaks aloud
 - walking over ground nobody has explored yet

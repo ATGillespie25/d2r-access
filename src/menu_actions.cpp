@@ -11,7 +11,9 @@
 #include "menu_controls.h"
 #include "menu_cursor_service.h"
 #include "menu_keys.h"
+#include "menu_landing.h"
 #include "menu_model.h"
+#include "menu_parts.h"
 #include "native_belt_fill.h"
 #include "native_class_choice.h"
 #include "native_ground_items.h"
@@ -26,6 +28,7 @@
 #include "panel_state.h"
 #include "screen_reader.h"
 #include "skill_list_hand.h"
+#include "sort_report.h"
 #include "speech_strings.h"
 #include "stash_pages.h"
 #include "tooltip_text.h"
@@ -109,6 +112,12 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		ScreenReader::Speak(Strings::Current().unavailable, true);
 		return;
 	}
+	const MenuPart::Press press{context, now, button == MenuMouse::Button::Left ? MenuPart::Button::Left : MenuPart::Button::Right, with};
+	if (entry && MenuParts::Act(At(), press)) {
+		AsyncLog::InfoF(context, "[cursor] %s has the key to itself", entry->name.c_str());
+		RefreshAt(now + AfterClickMs);
+		return;
+	}
 	// A click on a slider sets its value to where the click was, the middle of
 	// it here. The value is said instead; the arrows change it. A click on an
 	// option that steps goes to its next state, as Enter does for the game.
@@ -147,13 +156,14 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	// the click "should have clicked"). A click that went to the row a moment
 	// ago is the first of the two.
 	const bool row = entry && rect && button == MenuMouse::Button::Left && !shift && !control && !alt && NativeListRows::TwoClicks(entry->widget);
-	const bool twice = row && !MenuCursorService::RowJustClicked(entry->widget, now);
+	const bool twice = row && !MenuLanding::RowJustClicked(entry->widget, now);
 	AsyncLog::InfoF(context, "[cursor] %s click%s%s%s%s on %s", button == MenuMouse::Button::Left ? "left" : "right",
 		shift ? " with Shift" : "", control ? " with Ctrl" : "", alt ? " with Alt" : "", twice ? ", twice" : "", entry ? entry->name.c_str() : "where the pointer is");
 	if (entry && entry->name == DeleteButton) MenuCursorService::NoteDeletion();
-	// Ctrl + left click sells, moves or drops the item there, and what came of it is said.
-	if (entry && control && button == MenuMouse::Button::Left)
-		InventoryArrivalService::Asked(context, NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(*entry, At())).id);
+	// Ctrl + left click sells, moves or drops the item there, Shift + left click puts it on or takes it off; what came
+	// of it is said.
+	if (entry && (control || shift) && button == MenuMouse::Button::Left)
+		InventoryArrivalService::Asked(context, NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(*entry, At())).id, !control);
 	const int heldBy = twice ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
 	if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy, with);
 	else MenuMouse::Click(button, heldBy, with);
@@ -164,7 +174,7 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	if (entry && ClickWords::OnEmpty(button == MenuMouse::Button::Right,
 		entry->kind == Kind::InventoryGrid || entry->kind == Kind::InventorySlot || entry->belt,
 		MenuModel::ItemAt(*entry, At()) != 0, MenuCursorService::Holding())) ScreenReader::Speak(Strings::Current().slotEmpty, true);
-	MenuCursorService::NoteRowClick(row ? entry->widget : 0, now);
+	MenuLanding::NoteRowClick(row ? entry->widget : 0, now);
 	RefreshAt(now + AfterClickMs);
 }
 
@@ -216,7 +226,8 @@ void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 		if (bar && entry.cells) MenuCursorService::Follow({entry.widget, {next, 0}, {next, 0}});
 		ClickWidget(context, now, entry.widget, Pack({next, 0}), "tab");
 		SayTab(now, TabText(entry, next), bar);
-		if (page) MenuCursorService::Leave();
+		// In a set order the layer knows that the list is another, and goes to it.
+		if (page && !MenuParts::Holds()) MenuCursorService::Leave();
 		return;
 	}
 	// Tabs that are controls of their own: the skill tree's. The open one is
@@ -348,7 +359,12 @@ bool Sort(const D2RL::PluginContext* context) {
 		if (grid) break;
 		if (entry.kind == Kind::InventoryGrid && NativeWidgets::ReadName(entry.panel).starts_with("PlayerInventory")) grid = &entry;
 	}
-	if (!grid || NativeSort::Sort(context, grid->widget) != NativeSort::Result::Sorted) return false;
+	if (!grid) return false;
+	const uintptr_t widget = grid->widget;
+	const auto result = NativeSort::Sort(context, widget);
+	if (result == NativeSort::Result::Refused) { ScreenReader::Speak(Strings::Current().sortRefused, true); return true; }
+	if (result != NativeSort::Result::Sorted) return false;
+	SortReport::Asked(widget, now);
 	// The items are where the game put them now, and the cursor is on another.
 	NativeTooltips::Discard(now + AfterClickMs);
 	RefreshAt(now + AfterClickMs);

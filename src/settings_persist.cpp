@@ -81,6 +81,11 @@ void Tick(const D2RL::PluginContext* context, uint64_t now) {
 			g_saved.erase("last-epoch-sounds");
 		}
 		SavedToQuarters();
+		// The settings list's own end setting became the one for all menus (2026-12-30).
+		if (const auto stops = g_saved.find("settings-list-stops"); stops != g_saved.end()) {
+			g_saved.try_emplace("menu-wrap", stops->second ? 0 : 1);
+			g_saved.erase(stops);
+		}
 		// How news could cut in: every kind is on or off since 2026-12-30, and none of these was off.
 		std::erase_if(g_saved, [](const auto& saved) { return saved.first.starts_with("priority-"); });
 		for (size_t i = 0; i < g_switches.size(); ++i)

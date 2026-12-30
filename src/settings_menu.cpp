@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "entity_cue_audio.h"
 #include "input_direction.h"
+#include "menu_parts.h"
 #include "pad_filter.h"
 #include "screen_reader.h"
 #include "settings_groups.h"
@@ -32,8 +33,6 @@ std::atomic<bool> g_settingsOpen{false};
 SettingsList::Menu g_settings;
 Strings::Language g_settingsLanguage{};
 bool g_settingsBuilt = false;
-// A step past the list's end stops there with a knock instead of going round with a click.
-std::atomic<bool> g_settingsStop{false};
 std::atomic<bool> g_settingsRestart{false};
 
 // The switches, then the sound glossary: sounds to hear, nothing to save.
@@ -45,6 +44,17 @@ SettingsList::Menu BuildSettings() {
 	menu.SetGroupFormat(Strings::Current().settingsSubmenu);
 	return menu;
 }
+
+// Going round sounds no different from any step; a stop knocks.
+void Knock() {
+	if (g_settings.LastEdge() == SettingsList::Edge::Stopped) EntityCueAudio::Play(EntityCueAudio::Sound::Edge, {});
+}
+
+void Say(const std::string& text) {
+	if (text.empty()) return;
+	AsyncLog::InfoF(g_context, "[keyboard] settings: %s", text.c_str());
+	ScreenReader::Speak(text, true);
+}
 }
 
 // The list's own behaviour, in a group of its own (a tester, 2026-10-14).
@@ -54,7 +64,6 @@ SettingsList::Group ListBehaviourGroup() {
 		return [on, off](bool state) { return std::string(Strings::Current().*(state ? on : off)); };
 	};
 	return {GroupName(SettingsGroup::SettingsMenu), {
-		{[] { return g_settingsStop.load(); }, [](bool on) { g_settingsStop = on; }, phrase(&T::settingsEndsStop, &T::settingsEndsWrap), false, "settings-list-stops"},
 		{[] { return g_settingsRestart.load(); }, [](bool on) { g_settingsRestart = on; }, phrase(&T::settingsRestartOn, &T::settingsRestartOff), false, "settings-list-restart"},
 	}};
 }
@@ -88,20 +97,29 @@ bool Handle(Command command, uint64_t now) {
 	else if (command == Command::ReadPrevious || command == Command::ReadFirst || command == Command::ReadNext
 		|| command == Command::ReadLast) {
 		const bool back = command == Command::ReadPrevious || command == Command::ReadFirst;
-		text = g_settings.Step(back ? -1 : 1, now, g_settingsStop.load() ? SettingsList::Ends::Stop : SettingsList::Ends::Wrap);
-		if (g_settings.LastEdge() != SettingsList::Edge::None)
-			EntityCueAudio::Play(g_settings.LastEdge() == SettingsList::Edge::Wrapped ? EntityCueAudio::Sound::Pickup
-				: EntityCueAudio::Sound::Edge, {});
+		text = g_settings.Step(back ? -1 : 1, now, MenuParts::Wrap());
+		Knock();
 	} else spent = false;
 	if (!spent) text = g_settings.Expire(now, SettingsIdleMs);
 	g_settingsOpen = g_settings.Open();
 	PadFilter::SetSettingsOpen(g_settingsOpen);
 	SettingsPersist::Tick(g_context, now);
-	if (!text.empty()) {
-		AsyncLog::InfoF(g_context, "[keyboard] settings: %s", text.c_str());
-		ScreenReader::Speak(text, true);
-	}
+	Say(text);
 	return spent;
+}
+
+void Arrow(GridJump::Direction direction, bool held, uint64_t now) {
+	using GridJump::Direction;
+	if (!g_settingsOpen.load()) return;
+	const int delta = direction == Direction::Up || direction == Direction::Left ? -1 : 1;
+	if (direction == Direction::Left || direction == Direction::Right) return Say(g_settings.Slide(delta, now, held));
+	Say(g_settings.Step(delta, now, MenuParts::Wrap(), held));
+	Knock();
+}
+
+void Jump(bool last, uint64_t now) {
+	if (!g_settingsOpen.load()) return;
+	Say(g_settings.Jump(last, now));
 }
 
 // The pad's Ctrl+S, Page Up/Down, Space, Backspace and Shift+Space: BACK+RB opens

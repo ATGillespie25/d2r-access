@@ -32,7 +32,7 @@ std::optional<D2RL::ItemHandle> CursorItem(const D2RL::PluginContext* context) {
 	return item;
 }
 ItemState State(const D2RL::Items::ItemInfo& info) {
-	return {info.runtimeId, info.classId, static_cast<uint32_t>(info.quality), info.socketCount, info.socketedItemCount, info.quantity};
+	return {info.runtimeId, info.classId, static_cast<uint32_t>(info.quality), info.socketCount, info.socketedItemCount, info.quantity, info.code};
 }
 struct Search { uint32_t id = 0; std::optional<ItemState> found; };
 auto __cdecl Match(const D2RL::PluginContext*, const D2RL::Items::ItemInfo* item, void* userData) noexcept

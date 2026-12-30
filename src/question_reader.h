@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace D2RL {
@@ -18,5 +19,7 @@ void Opened(std::string_view panel);
 void Tick(const D2RL::PluginContext* context, bool keyMenu);
 // Whether what `panel` asks was said since it opened: the cursor lands on its first answer then.
 bool Said(std::string_view panel);
+// The words it asked, for the key that asks again; empty before they were said or for another panel.
+std::string Text(std::string_view panel);
 void Reset();
 }

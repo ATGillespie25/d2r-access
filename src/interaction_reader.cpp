@@ -19,6 +19,7 @@
 #include "item_tooltip_reader.h"
 #include "item_words.h"
 #include "keyboard_service.h"
+#include "menu_parts.h"
 #include "mercenary_reader.h"
 #include "native_controller_help.h"
 #include "native_ground_items.h"
@@ -277,7 +278,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 				Append(readout.option, hint);
 			// Its cell after its words, said together: on their own first, they were said again with
 			// the description 350 ms later, cutting it (docs/native-tooltips.md).
-			readout.coordinates = g_itemCells ? ItemCellsPhrase(focus.widget, focusItem) : std::string{};
+			readout.coordinates = g_itemCells && !MenuParts::Holds() ? ItemCellsPhrase(focus.widget, focusItem) : std::string{};
 		}
 		else if (progression.skill) {
 			// The choices left are right stick right's, and join the readout only
@@ -326,7 +327,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	}
 	if ((type.kind == UiText::Kind::InventoryGrid || beltItem) && !heldOver.empty()) {
 		readout.option = heldOver;
-		readout.coordinates = type.kind == UiText::Kind::InventoryGrid && g_itemCells ? ItemCellsPhrase(focus.widget, focusItem) : std::string{};
+		readout.coordinates = type.kind == UiText::Kind::InventoryGrid && g_itemCells && !MenuParts::Holds() ? ItemCellsPhrase(focus.widget, focusItem) : std::string{};
 		renderedDescription = true;
 	}
 	// An empty gem, rune or material slot draws no tooltip: its item, with a zero count.
@@ -375,12 +376,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		ItemHandReader::SpeakRefusal(context, now, type, equipmentPresence);
 	}
 	// A belt cell's button and row lead what it holds; its column's count follows.
-	if (!belt.location.empty()) {
-		std::string text = belt.location;
-		Append(text, readout.option);
-		Append(text, belt.summary);
-		readout.option = std::move(text);
-	}
+	if (!belt.location.empty()) readout.option = BeltReader::Line(belt, readout.option);
 	const bool helpChanged = help != g_spokenHelp || helpContext != g_helpContext;
 	g_help = help;
 	const bool monsterLabel = WorldLabelReader::Read(context, now, focus, readout, renderedDescription, g_reader);

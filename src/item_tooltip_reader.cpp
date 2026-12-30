@@ -125,7 +125,8 @@ Described Describe(const D2RL::PluginContext* context, const NativeTooltips::Sna
 		if (GroundItemText::SilverEnabled() && GroundItemText::IsSilver(quality, itemLabel.flags))
 			Append(split.name, Strings::Current().silverItem);
 	}
-	ItemHandReader::RememberName(itemLabel, split.name);
+	// A tooltip left over from the item before is no name for this one (Shift+A said a displaced item by it).
+	if (UiText::Clean(tooltip.body).find(itemLabel.baseName) != std::string::npos) ItemHandReader::RememberName(itemLabel, split.name);
 	// Gem, rune and material tabs draw a stack's count on its slot, not in the tooltip.
 	if (const auto stack = NativeUi::StashSlotStackCount(widget); stack.slot && !split.name.empty()) {
 		split.name = StashCount::WithCount(split.name, stack.text, stack.shown, Strings::Current().listSeparator);
