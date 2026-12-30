@@ -25,6 +25,8 @@ before touching scanning, movement, combat, input or cues.
 - [Speech design](docs/speech-design.md): what the mod says, in what order, and when it stays quiet. Read it
   before writing or changing any phrase.
 - [Keyboard keys](docs/keyboard-keys.md): the current key map.
+- [Devlog](docs/devlog/): why our design is as it is: what was tried, what was turned down, who decided. Read the
+  entry for an area before arguing with it.
 - [Decisions](docs/history/decisions.md): upstream's design log. Useful evidence, not binding.
 
 `docs/history/` holds upstream's superseded notes, and `reference/` is upstream's general accessibility
@@ -128,5 +130,8 @@ Where to look, under `src/` unless noted:
 
 - STATUS.md is a dashboard under 4 KB. When a line there wants to become a paragraph, it belongs in `docs/`.
 - One fact, one place. Edit rather than append, and delete what proved wrong; git keeps the history.
+- A design decision goes in two places: the rule in the target design or speech design, in the same commit as the code,
+  and the reasons in `docs/devlog/`, one file for each date and subject. Say who decided, and whether it has been played.
+  Work that only applies a decision needs no entry.
 - Project knowledge goes in the repository, not in assistant memory.
 - A change that makes a doc wrong includes the fix. User-visible changes update README.md and GUIDE.md.
