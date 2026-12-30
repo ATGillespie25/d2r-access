@@ -151,18 +151,16 @@ bool LookFor(const Lifecycle& state, Scene& scene, const Entity* meant) {
 	return Look(state, scene, false, true);
 }
 
-// What a hold says: the answer to its press cuts in, news after that waits its turn. The death of the last enemy, told a
-// moment ago as news (KillNotice), is not cut off by the name of the next.
-constexpr const char* FightNews = KillNotice::Kind;
+// What a hold says: the answer to its press cuts in, news after that waits its turn.
 void SayOfHold(const std::string& text) {
 	if (text.empty()) return;
-	if (g_answer.Take()) ScreenReader::SpeakOver(text, FightNews);
-	else ScreenReader::Tell(text, {FightNews, {0}});
+	if (g_answer.Take()) ScreenReader::Speak(text, true);
+	else ScreenReader::Tell(text, {.kind = KillNotice::Kind, .about = {0}, .lifeMs = ScreenReader::PromptMs});
 }
 
 // What an attack's aim has to tell, in one phrase so no part cuts another off: the enemy lost,
-// then the one taken in its place, or with `none` that there is none. A death alone is KillNotice's to say, and one it
-// has told already is not told again. While the key is held the next enemy's name tells of the death by itself.
+// then the one taken in its place, or with `none` that there is none. A death is KillNotice's to say, but for the two that
+// tell of it themselves: "No enemies", and the next enemy's name while the key is held.
 std::string TextOf(const CurrentTarget::Aim& aim, bool none, bool pressed, Position player) {
 	const auto& strings = Strings::Current();
 	std::string next;
@@ -174,10 +172,8 @@ std::string TextOf(const CurrentTarget::Aim& aim, bool none, bool pressed, Posit
 	else if (none && !aim.at && !aim.stop) next = strings.targetNone;
 	std::string text;
 	if (aim.loss == CurrentTarget::Loss::Dead) {
-		if (next.empty()) KillNotice::Died(aim.lostId, aim.lost, pressed ? KillNotice::By::Key : KillNotice::By::Itself);
-		// A press that found it dead: told as news here, and said after the name (SpeakOver).
-		else if (aim.chosen && pressed) KillNotice::Died(aim.lostId, aim.lost, KillNotice::By::Itself);
-		else if (KillNotice::Claim(aim.lostId, aim.lost, false) && !aim.chosen) text = TargetService::LossText(aim.loss, aim.lost);
+		if (next.empty() || (aim.chosen && pressed)) KillNotice::Died(aim.lostId, aim.lost, pressed && next.empty());
+		else (void)KillNotice::Claim(aim.lostId, aim.lost, false);
 	} else if (aim.loss != CurrentTarget::Loss::None) {
 		if (pressed || !KillNotice::Told(aim.lostId)) text = TargetService::LossText(aim.loss, aim.lost);
 		KillNotice::Said(aim.lostId);
@@ -202,7 +198,7 @@ NativeSkillHotkeys::QuickAim AimQuickCast(int skill) {
 	const auto aim = g_attack.Press(TargetService::Held(), ReadingOf(state, scene, target ? &target->entity : nullptr, true), ranked,
 		TargetService::NearestAfterKill());
 	TargetService::Log("cast");
-	if (const auto text = TextOf(aim, true, true, scene.world.player); !text.empty()) ScreenReader::SpeakOver(text, FightNews);
+	if (const auto text = TextOf(aim, true, true, scene.world.player); !text.empty()) ScreenReader::Speak(text, true);
 	if (!aim.at) return QuickAim::Withhold;
 	const Entity& enemy = aim.at->entity;
 	if (!NativeHover::Hold(enemy.unit, enemy.id)) return QuickAim::Leave;
@@ -258,7 +254,7 @@ void EndBlow(const char* reason) {
 void GiveUpBlow(const char* reason, const std::string& said) {
 	EndBlow(reason);
 	if (KeyboardService::OrderWaits()) ScreenReader::Urge(said, GetTickCount64() + OutcomeMs);
-	else ScreenReader::SpeakOver(said, FightNews); // about an enemy
+	else ScreenReader::Speak(said, true);
 }
 
 // The blow on its way: up to the enemy, then struck once, as soon as the character is free to.
@@ -303,9 +299,8 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 		const auto loss = followed.loss;
 		TargetService::Finish(known, "lost before the blow, and said so");
 		if (loss == CurrentTarget::Loss::Dead) {
-			// An order that waited for the blow says its name at once, and the death goes with it.
 			EndBlow("strike: its enemy is dead");
-			KillNotice::Died(known.id, name, KillNotice::By::Order);
+			KillNotice::Died(known.id, name, false);
 			return;
 		}
 		KillNotice::Said(known.id);

@@ -37,7 +37,7 @@ Play::Lifecycle play{true, 42, 1, 0, 2, 0, 0};
 std::vector<Landmark> listed;
 std::optional<Ids> enterable; // nothing: walks are not limited
 CurrentTarget::Holder held;
-std::string said, over; // over: the kind of news the last answer took over
+std::string said;
 
 const NativeRooms::Room& RoomAt(int column, int row) { return levelRooms[static_cast<size_t>(row) * Across + column]; }
 std::string NameOf(int column, int row) { return std::to_string(column) + "," + std::to_string(row); }
@@ -98,10 +98,7 @@ std::string ChooseAndSay(const Landmark& landmark, CurrentTarget::Source source,
 }
 }
 namespace D2RAccess::TargetService { CurrentTarget::Holder& Held() { return held; } }
-namespace D2RAccess::ScreenReader {
-void Speak(std::string_view text, bool) { said = text; }
-void SpeakOver(std::string_view text, std::string_view kind) { said = text; over = kind; }
-}
+namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
 
 namespace {
 void Order() {
@@ -145,20 +142,9 @@ void Suggestion() {
 }
 }
 
-// An answer about enemies takes over an unheard death; one about anything else does not.
-void Followed() {
-	Begin({Place(1, 0)});
-	over.clear();
-	Check(!JumpService::Step(play, Jump::Kind::Enemy, 1) && over == "fight", "no enemies takes over the news of a death");
-	over.clear();
-	said.clear();
-	Check(!JumpService::Step(play, Jump::Kind::Loot, 1) && !said.empty() && over.empty(), "no loot does not");
-}
-
 int main() {
 	Order();
 	Suggestion();
-	Followed();
 	Passed();
 	return 0;
 }

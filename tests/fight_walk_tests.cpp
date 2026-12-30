@@ -234,7 +234,6 @@ void Cancel() noexcept {}
 namespace D2RAccess::Tutorial { void Carried(Command) {} }
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool) { said.emplace_back(text); }
-void SpeakOver(std::string_view text, std::string_view) { said.emplace_back(text); }
 void Tell(std::string_view text, const News&) { said.emplace_back(text); }
 void Urge(std::string_view text, unsigned long long) { said.emplace_back(text); }
 void Withhold(std::string_view, std::string_view, std::string_view) {}
@@ -414,10 +413,10 @@ void AKillOnTheWay() {
 		foes[0].life = 0;
 		if (held) {
 			Run(3000);
-			Check(!strikes.empty() && strikes[0].id == 2 && Times("Dead, Fallen") == 0 && Begins(said.back(), "Zombie, "), "a held key goes on to the next enemy");
+			Check(!strikes.empty() && strikes[0].id == 2 && Times("Killed Fallen") == 0 && Begins(said.back(), "Zombie, "), "a held key goes on to the next enemy");
 			Release();
 		} else {
-			Check(RunOut(1000) && strikes.empty() && Times("Dead, Fallen") == 1, "the one blow of a tap is owed to nobody else");
+			Check(RunOut(1000) && strikes.empty() && Times("Killed Fallen") == 1, "the one blow of a tap is owed to nobody else");
 		}
 	}
 }
@@ -505,7 +504,7 @@ void OffTheScreen() {
 	Act();
 	Run(1000);
 	foes[0].life = 0;
-	Check(RunOut(1000) && strikes.empty() && Times("Dead, Fallen") == 1 && halts > 0, "dead before it was in sight, that is told and the walk stops");
+	Check(RunOut(1000) && strikes.empty() && Times("Killed Fallen") == 1 && halts > 0, "dead before it was in sight, that is told and the walk stops");
 
 	NewGame();
 	AddFoe(1, "Fallen", {80, 0}, 5);
@@ -670,16 +669,16 @@ void W() {
 
 // The death is told once, whether the watch or a key notices it first.
 void AKeyAsItDies() {
-	for (const bool watched : {false, true}) {
+	for (const bool told : {false, true}) {
 		NewGame();
 		AddFoe(1, "Fallen", {2, 0}, 1);
 		Choose(1);
 		Act();
 		while (!foes.empty()) Update();
-		if (watched) Run(500);
+		if (told) Run(500);
 		Act();
 		Run(2000);
-		Check(Times("Dead, Fallen") == 1, "one line for one death");
+		Check(Times("Killed Fallen") <= 1 && Times("Dead, Fallen") == 0 && said.back() == "No enemies", "one line at most for one death, and the key hears that nobody is left");
 	}
 }
 
@@ -688,69 +687,66 @@ void Kill(bool inPlace = false) {
 	AddFoe(1, "Fallen", {2, 0}, 1);
 	Choose(1);
 	Act(inPlace);
-	while (Times("Dead, Fallen") == 0) Update();
+	while (Times("Killed Fallen") == 0) Update();
 	strikes.clear();
 	said.clear();
 	orders = 0;
 }
 
-void AfterAKill() {
-	// An enemy near: one name with its direction, and one order.
-	NewGame();
-	AddFoe(2, "Zombie", {10, 0}, 9);
-	Kill();
-	Act();
-	Check(RunOut(4000) && strikes.size() == 1 && strikes[0].id == 2, "the key goes on to the nearest enemy and strikes it once");
-	Check(said.size() == 1 && Begins(said[0], "Zombie, "), "named once, with its direction and no number");
-	Check(said[0].find_first_of("0123456789") == std::string::npos, "no distance");
+void TheNearest() {
+	// An enemy on screen comes before what is nearer to use, right after a kill and long after.
+	for (const uint64_t later : {0, 20'000}) {
+		NewGame();
+		AddFoe(2, "Zombie", {10, 0}, 9);
+		AddFoe(3, "Akara", {3, 3}, 1).friendly = true;
+		Kill();
+		Run(later);
+		Act();
+		Check(RunOut(4000) && strikes.size() == 1 && strikes[0].id == 2, "the key goes on to the nearest enemy and strikes it once");
+		Check(said.size() == 1 && Begins(said[0], "Zombie, "), "named once, with its direction");
+		Check(said[0].find_first_of("0123456789") == std::string::npos, "and no distance");
+	}
 
-	// Only something to use near, pressed at once and again and again: no enemies, once, and nobody walks off.
+	// Only something to use near, pressed at once and again and again: nobody walks off.
 	NewGame();
 	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
 	Kill();
 	for (int press = 0; press < 4; ++press) { Act(); Run(200); }
-	Check(said == std::vector<std::string>{"No enemies"} && orders == 0, "a press meant for the enemy says there is none, and does not walk");
+	Check(said == std::vector<std::string>(4, "No enemies") && orders == 0, "a press meant for the enemy says there is none, and does not walk");
 	Run(500);
 	Act();
-	Check(said.back() == "Akara" && RunOut(5000) && orders > 0, "a later one takes what the key takes with nothing chosen, and names it");
+	Check(said.back() == "Akara" && RunOut(5000) && orders > 0, "a later one takes the nearest thing to use, and names it");
 
 	// Nothing at all.
 	NewGame();
-	Kill();
-	Run(1500);
 	Act();
 	Check(said == std::vector<std::string>{"Nothing near"} && strikes.empty() && orders == 0, "with nothing to act on that is said");
 
 	// The target found dead by the press itself.
-	NewGame();
-	AddFoe(1, "Fallen", {8, 0}, 1);
-	AddFoe(2, "Zombie", {10, 8}, 9);
-	Choose(1);
-	foes[0].life = 0;
-	Update();
-	said.clear();
-	Act();
-	Check(said.size() == 2 && said[0] == "Dead, Fallen" && Begins(said[1], "Zombie, "), "the death is told and the next one taken by the same press");
-	Check(RunOut(4000) && strikes.size() == 1 && strikes[0].id == 2, "and struck");
+	for (const bool another : {true, false}) {
+		NewGame();
+		AddFoe(1, "Fallen", {8, 0}, 1);
+		AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
+		if (another) AddFoe(2, "Zombie", {10, 8}, 9);
+		Choose(1);
+		foes[0].life = 0;
+		Update();
+		said.clear();
+		Act();
+		if (another) {
+			Check(said.size() == 2 && Begins(said[0], "Zombie, ") && said[1] == "Killed Fallen", "the next one is the answer, and the death is told after it");
+			Check(RunOut(4000) && strikes.size() == 1 && strikes[0].id == 2, "and it is struck");
+		} else Check(said == std::vector<std::string>{"No enemies"} && orders == 0, "with no other, only that there is none");
+	}
 
-	NewGame();
-	AddFoe(1, "Fallen", {8, 0}, 1);
-	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
-	Choose(1);
-	foes[0].life = 0;
-	Update();
-	said.clear();
-	Act();
-	Check(said == std::vector<std::string>{"No enemies"} && orders == 0, "with no other, only that there is none");
-
-	// Something chosen since the kill is what the key is for.
+	// Something chosen is what the key is for.
 	NewGame();
 	AddFoe(2, "Zombie", {10, 0}, 9);
 	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
 	Kill();
 	Choose(3);
 	Act();
-	Check(RunOut(5000) && strikes.empty() && orders > 0, "after a choice the key is for that");
+	Check(RunOut(5000) && strikes.empty() && orders > 0, "a thing chosen comes before an enemy");
 
 	// A held attack through two of the same name.
 	NewGame();
@@ -760,13 +756,21 @@ void AfterAKill() {
 	Run(5000);
 	Check(said.size() == 2 && Begins(said[0], "Fallen, ") && Begins(said[1], "Next, "), "the second of the same name is the next one");
 	Release();
+
+	// Held till nobody is left.
+	NewGame();
+	AddFoe(1, "Fallen", {8, 0}, 2);
+	Press();
+	Run(4000);
+	Check(said.size() == 2 && said[1] == "No enemies", "that there is none left tells of the last death");
+	Release();
 }
 
 int main() {
 	ATap();
 	TheActKey();
 	AKeyAsItDies();
-	AfterAKill();
+	TheNearest();
 	AHold();
 	AKillOnTheWay();
 	OutOfReach();

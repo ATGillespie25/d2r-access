@@ -168,7 +168,7 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 	using SkillAim::Go;
 	if (aim.go == Go::Fight) return false;
 	if (aim.go == Go::NoFoes) {
-		ScreenReader::SpeakOver(Strings::Current().targetNone, KillNotice::Kind);
+		ScreenReader::Speak(Strings::Current().targetNone, true);
 		return false;
 	}
 	if (aim.go == Go::NoTarget) {

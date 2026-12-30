@@ -137,7 +137,7 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 	if (enemy && loss == CurrentTarget::Loss::Dead) {
 		const uint32_t id = target->entity.id;
 		TargetService::Clear("lost, and said so");
-		KillNotice::Died(id, name, KillNotice::By::Key);
+		KillNotice::Died(id, name, true);
 		return true;
 	}
 	if (loss != CurrentTarget::Loss::None) {
@@ -155,8 +155,7 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 		}
 	}
 	AsyncLog::InfoF(context, "[survey] the target -> %s", text.c_str());
-	if (enemy) ScreenReader::SpeakOver(text, KillNotice::Kind);
-	else ScreenReader::Speak(text, true);
+	ScreenReader::Speak(text, true);
 	return true;
 }
 
@@ -255,8 +254,7 @@ std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Sou
 	DetourService::Chosen(landmark.entity);
 	TutorialService::Scanned(landmark.entity);
 	const std::string text = before + Said(landmark);
-	if (landmark.entity.kind == EntityModel::Kind::Enemy) ScreenReader::SpeakOver(text, KillNotice::Kind);
-	else ScreenReader::Speak(text, true);
+	ScreenReader::Speak(text, true);
 	if (landmark.entity.npcAlert) EntityCueService::PlayNpcAlert();
 	return text;
 }

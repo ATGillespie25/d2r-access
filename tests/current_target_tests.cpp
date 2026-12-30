@@ -391,30 +391,6 @@ int main() {
 		Press(attack, holder, things, p);
 		Check(p.aim.at && p.aim.at->entity.id == 55 && !p.aim.chosen && holder.Get()->entity.id == 55, "the attack goes at the boss, not at a nearer monster");
 	}
-	{
-		// The time after a kill, in which the act key means the next enemy.
-		Holder holder;
-		holder.Enter(Session, Level);
-		Check(!holder.AfterKill(1000) && !holder.SayNone(), "there is none before a kill");
-		holder.Died(1, 1000);
-		Check(holder.AfterKill(1000) && holder.JustKilled(1000 + AfterKillGuardMs - 1) && !holder.JustKilled(1000 + AfterKillGuardMs), "a death opens it, guarded at first");
-		Check(holder.SayNone() && !holder.SayNone(), "no enemies is said once for a kill");
-		holder.Died(1, 3000);
-		Check(!holder.JustKilled(3000) && !holder.SayNone(), "the same death reported again does not begin it anew");
-		Check(holder.AfterKill(1000 + AfterKillMs - 1) && !holder.AfterKill(1000 + AfterKillMs), "it runs out");
-		holder.Died(1, 20000);
-		holder.Choose(three[1], Source::Step, 20100);
-		Check(!holder.AfterKill(20100), "anything chosen ends it");
-		holder.Died(3, 20200);
-		Check(!holder.AfterKill(20200), "a death does not open it while something else lives as the target");
-		holder.Died(2, 20300);
-		Check(holder.AfterKill(20300), "the target's own death does");
-		holder.Enter(Session, Level + 1);
-		Check(!holder.AfterKill(20300), "another level ends it");
-		holder.Died(4, 20400);
-		holder.Enter(Session + 1, Level + 1);
-		Check(!holder.AfterKill(20400), "and so does another game");
-	}
 	Passed();
 	return 0;
 }

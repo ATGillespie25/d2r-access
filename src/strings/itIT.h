@@ -207,7 +207,7 @@ inline constexpr Table itIT {
 	.targetOutOfReach = "Fuori portata, %s",
 	.targetDead = "Morto, %s",
 	.targetMissing = "Nessun obiettivo",
-	.lastDead = "Precedente morto",
+	.targetKilled = "Ucciso, %s",
 	.nothingNear = "Niente nelle vicinanze",
 	.targetNext = "Successivo",
 	.outcomeRefused = "Rifiutato, %s",

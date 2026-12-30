@@ -26,26 +26,20 @@ void Struck(const Play::Lifecycle& state, const EntityModel::Entity& enemy, uint
 }
 
 bool Claim(uint32_t id, const std::string& name, bool asked) {
-	const uint64_t now = GetTickCount64();
-	TargetService::Held().Died(id, now);
-	if (g_watch.Claim(id, asked, now)) return true;
+	if (g_watch.Claim(id, asked, GetTickCount64())) return true;
 	ScreenReader::Withhold(name, "outcome", "already named");
 	return false;
 }
 
-void Died(uint32_t id, const std::string& name, By by) {
-	if (!Claim(id, name, by == By::Key)) return;
-	const auto& strings = Strings::Current();
-	std::string text = TargetService::LossText(CurrentTarget::Loss::Dead, name);
-	// Noticed only after the player went on to another enemy, its name could be taken for that one's.
-	const auto* held = TargetService::Held().Get();
-	if (by == By::Itself && held && held->entity.kind == EntityModel::Kind::Enemy && held->entity.id != id) text = strings.lastDead;
-	ScreenReader::Tell(text, {.kind = Kind, .about = {0}, .interrupt = by != By::Itself, .lifeMs = KillWatch::DeathLifeMs,
-		.overtaken = strings.lastDead});
+void Died(uint32_t id, const std::string& name, bool asked) {
+	if (!Claim(id, name, asked)) return;
+	if (asked) ScreenReader::Speak(TargetService::LossText(CurrentTarget::Loss::Dead, name), true);
+	else ScreenReader::Tell(Play::Format(Strings::Current().targetKilled, name.c_str()), {.kind = Kind, .about = {0}, .lifeMs = ScreenReader::PromptMs});
 }
 
 void Said(uint32_t id) { g_watch.Done(id, GetTickCount64()); }
 bool Told(uint32_t id) { return g_watch.Told(id, GetTickCount64()); }
+bool JustKilled() { return g_watch.JustTold(GetTickCount64()); }
 void Clear() noexcept { g_watch.Clear(); }
 
 void Tick(const Play::Lifecycle& state, uint64_t now) {
@@ -56,7 +50,7 @@ void Tick(const Play::Lifecycle& state, uint64_t now) {
 	const auto killed = g_watch.Seen(std::ranges::find(dead, g_watch.Enemy()->id) != dead.end());
 	if (!killed) return;
 	AsyncLog::InfoF(g_context, "[keyboard] id=%u died after the last strike", killed->id);
-	Died(killed->id, Play::NameOf(*killed), By::Itself); // before the target is let go: it may still be this one
+	Died(killed->id, Play::NameOf(*killed), false);
 	TargetService::Finish(*killed, "dead, and said so");
 }
 }

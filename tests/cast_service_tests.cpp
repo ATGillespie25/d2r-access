@@ -103,7 +103,6 @@ bool OwesHop() { return hopped.has_value(); }
 }
 namespace D2RAccess::WalkOrders { void Overtaken() noexcept { ++overtaken; } }
 namespace D2RAccess::KillNotice { void Struck(const Play::Lifecycle&, const Entity&, uint64_t) { ++struck; } }
-namespace D2RAccess::ScreenReader { void SpeakOver(std::string_view text, std::string_view) { said = text; } }
 namespace D2RAccess::TargetService { CurrentTarget::Holder& Held() { return chosen; } }
 namespace D2RAccess::HopWatch { void Cast(Position, Position, std::string) {} }
 namespace D2RAccess::SpokenDirection { const char* Of(Position, const Strings::Table&) { return "right"; } }

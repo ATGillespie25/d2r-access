@@ -260,9 +260,9 @@ struct Table {
 	const char* jumpStart; // all of them were heard: the nearest follows
 	const char* jumpEnd;   // back past the first: the farthest follows
 	const char* targetOutOfReach; // %s = a monster with no way to it or off the screen, or a player who cannot be found
-	const char* targetDead; // %s = the monster chosen
+	const char* targetDead; // %s = the monster chosen, as the answer to a key
 	const char* targetMissing;   // a key that needs a target, and none is chosen
-	const char* lastDead;        // the enemy before the one just named has died, unheard till now
+	const char* targetKilled;    // %s = an enemy whose death nobody asked about
 	const char* nothingNear;     // the act key with no target and nothing on screen to use
 	const char* targetNext;      // a held attack goes on to an enemy named as the one that died
 	const char* outcomeRefused;  // %s = the thing; the game shows no sign of the order in time (act_outcome.h)
@@ -710,7 +710,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.roomExits, t.roomExitNamed, t.roomNoExits, t.wayUnexplored, t.placeFoundExit, t.placeFound, t.placeFoundQuest, t.roomOutside, t.roomsEnabled, t.roomsDisabled, t.roomsUnavailable, t.mapSidesOn, t.mapSidesOff,
 		t.automapLogged, t.automapWatchOn, t.automapWatchOff, t.legacyGraphicsOn, t.legacyGraphicsOff, t.legacyGraphicsChanged, t.skillBarSlot,
 		t.walkStopped, t.walkBlocked, t.walkGoingRound, t.walkNoRoute,
-		t.retreatTo, t.retreatEntrance, t.awayBlocked, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.lastDead, t.nothingNear, t.targetNext, t.outcomeRefused, t.outcomeWaiting, t.auraOff, t.leftSkillNow, t.rightSkillNow, t.slotReplaced, t.outcomeUsed, t.outcomePickedUp, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
+		t.retreatTo, t.retreatEntrance, t.awayBlocked, t.targetNone, t.targetOutOfReach, t.targetDead, t.targetMissing, t.targetKilled, t.nothingNear, t.targetNext, t.outcomeRefused, t.outcomeWaiting, t.auraOff, t.leftSkillNow, t.rightSkillNow, t.slotReplaced, t.outcomeUsed, t.outcomePickedUp, t.targetCleared, t.nearestAfterKillOn, t.nearestAfterKillOff, t.keepDistanceOn, t.keepDistanceOff,
 		t.actionsUnavailable,
 		t.settingsOpened, t.settingsClosed, t.skillBarReaderOn, t.skillBarReaderOff, t.tradeAlertsOn, t.tradeAlertsOff, t.weaponSwapAlertsOn, t.weaponSwapAlertsOff, t.skillHotkeysOn, t.skillHotkeysOff, t.quickCastNamesOn, t.quickCastNamesOff, t.handSpeechOn, t.handSpeechOff,
 		t.featuresOff, t.skillGridOn, t.skillGridOff, t.discoveriesOn, t.discoveriesOff,

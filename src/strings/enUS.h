@@ -207,7 +207,7 @@ inline constexpr Table enUS {
 	.targetOutOfReach = "Out of reach, %s",
 	.targetDead = "Dead, %s",
 	.targetMissing = "No target",
-	.lastDead = "Last one dead",
+	.targetKilled = "Killed %s",
 	.nothingNear = "Nothing near",
 	.targetNext = "Next",
 	.outcomeRefused = "Refused, %s",

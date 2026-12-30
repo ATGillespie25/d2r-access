@@ -207,7 +207,7 @@ inline constexpr Table koKR {
 	.targetOutOfReach = "닿지 않음, %s",
 	.targetDead = "사망, %s",
 	.targetMissing = "대상 없음",
-	.lastDead = "이전 적 사망",
+	.targetKilled = "처치, %s",
 	.nothingNear = "근처에 없음",
 	.targetNext = "다음",
 	.outcomeRefused = "거부됨, %s",

@@ -207,7 +207,7 @@ inline constexpr Table zhCN {
 	.targetOutOfReach = "超出范围，%s",
 	.targetDead = "已死亡，%s",
 	.targetMissing = "没有目标",
-	.lastDead = "上一个已死亡",
+	.targetKilled = "已击杀，%s",
 	.nothingNear = "附近没有东西",
 	.targetNext = "下一个",
 	.outcomeRefused = "被拒绝，%s",

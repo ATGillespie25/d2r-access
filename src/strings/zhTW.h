@@ -207,7 +207,7 @@ inline constexpr Table zhTW {
 	.targetOutOfReach = "超出範圍，%s",
 	.targetDead = "已死亡，%s",
 	.targetMissing = "沒有目標",
-	.lastDead = "上一個已死亡",
+	.targetKilled = "已擊殺，%s",
 	.nothingNear = "附近沒有東西",
 	.targetNext = "下一個",
 	.outcomeRefused = "被拒絕，%s",

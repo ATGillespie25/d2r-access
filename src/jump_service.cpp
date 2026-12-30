@@ -4,7 +4,6 @@
 #include "combat_target.h"
 #include "explore_goal.h"
 #include "ground_items.h"
-#include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "map_survey_service.h"
@@ -141,8 +140,7 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	const auto pick = g_pass.Step(kind, state.session, state.level, things, held, delta, GetTickCount64());
 	if (!pick) {
 		AsyncLog::InfoF(g_context, "[jump] kind %d: none", static_cast<int>(kind));
-		if (kind == Kind::Enemy) ScreenReader::SpeakOver(None(kind), KillNotice::Kind);
-		else ScreenReader::Speak(None(kind), true);
+		ScreenReader::Speak(None(kind), true);
 		return false;
 	}
 	const auto& chosen = found[pick->index];

@@ -177,7 +177,6 @@ Command InTurn(Command pressed, bool later, uint64_t now) {
 		if (MovementService::CurrentMode() == Mode::Fight) MovementService::End("an order took its place", true);
 		TargetService::NameNext();
 	}
-	if (turn.waited) TargetService::NameAfterFight();
 	if (Play::IsOrder(pressed) && OrderWaits())
 		AsyncLog::InfoF(g_context, "[keyboard] %s: after the skill key before it", Play::OrderName(pressed));
 	return turn.command;

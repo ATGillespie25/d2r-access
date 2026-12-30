@@ -207,7 +207,7 @@ inline constexpr Table jaJP {
 	.targetOutOfReach = "届きません、%s",
 	.targetDead = "死亡、%s",
 	.targetMissing = "目標なし",
-	.lastDead = "前の敵は死亡",
+	.targetKilled = "撃破、%s",
 	.nothingNear = "近くに何もありません",
 	.targetNext = "次",
 	.outcomeRefused = "拒否、%s",

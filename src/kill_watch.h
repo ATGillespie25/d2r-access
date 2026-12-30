@@ -12,8 +12,7 @@
 namespace D2RAccess::KillWatch {
 inline constexpr uint64_t LookMs = 200;    // GUESS: how often it is looked at
 inline constexpr uint64_t LongestMs = 10000; // GUESS: after the last strike; poison and fire kill late
-inline constexpr uint64_t DeathLifeMs = 3000; // docs/speech-design.md, 2.4: a death is worth nothing later
-inline constexpr uint64_t AskedAgainMs = 1000; // a key this soon after a death was told is not a new question about it
+inline constexpr uint64_t JustMs = 1000; // a key this soon after a death was told is no new question about it, and was likely meant for that enemy
 
 class Watch {
 public:
@@ -22,6 +21,7 @@ public:
 	void Done(uint32_t id, uint64_t now);
 	// Whether that was within LongestMs. One struck again since is alive: a shaman raises its dead.
 	bool Told(uint32_t id, uint64_t now) const { return ToldWithin(id, now, LongestMs); }
+	bool JustTold(uint64_t now) const; // of any enemy, within JustMs
 	// A death about to be said: whether to say it. It counts as told from here on. `asked`: a key asks about it.
 	bool Claim(uint32_t id, bool asked, uint64_t now);
 	// Whether to look now. False while a fight is running: that one says its own.
