@@ -19,6 +19,8 @@ bool InTree(uintptr_t widget);
 bool InList(uintptr_t widget);
 // The id of the skill the icon stands for; empty for any other widget.
 std::optional<int> Skill(uintptr_t widget);
+// The number a skill of the tree shows on its icon, its tab open or not; 0 when it shows none.
+int Level(uintptr_t button);
 // Its name in the game's language; "" for any other widget.
 std::string Name(uintptr_t widget);
 }

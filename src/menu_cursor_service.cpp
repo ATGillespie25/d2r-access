@@ -105,6 +105,8 @@ bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place, 
 		AsyncLog::WarnF(context, "[cursor] no rectangle for %s (%s); the cursor stays", entry->name.c_str(), entry->type.c_str());
 		return false;
 	}
+	// A question about another place is not one about this.
+	if (place.widget != g_place.widget) MenuParts::Unask();
 	g_place = place;
 	g_name = entry->name;
 	g_panel = NativeWidgets::ReadName(entry->panel);
@@ -472,6 +474,21 @@ bool Jump(const D2RL::PluginContext* context, uint64_t now, bool last) {
 	return true;
 }
 
+bool TurnTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
+	if (!MenuParts::Holds() || !g_engaged) return false;
+	g_titleUntil = 0;
+	g_logBuild = true;
+	Refresh(context, now);
+	const auto turn = g_place.widget ? MenuParts::TurnTab(g_place, delta) : std::nullopt;
+	if (!turn) return false;
+	g_moved = true;
+	g_entered = false;
+	if (turn->outcome == MenuOrder::Outcome::Turn) Turn(context, now, turn->to);
+	else if (turn->outcome == MenuOrder::Outcome::Moved) (void)Land(context, now, turn->to);
+	else Repeat(context, now);
+	return true;
+}
+
 void Usable(const D2RL::PluginContext* context, uint64_t now, bool back) {
 	const auto& strings = Strings::Current();
 	g_engaged = true;
@@ -485,6 +502,7 @@ void Usable(const D2RL::PluginContext* context, uint64_t now, bool back) {
 	AsyncLog::InfoF(context, "[cursor] next usable place%s: %d \"%s\"", back ? ", back" : "", static_cast<int>(usable.kind), usable.say.c_str());
 	switch (usable.kind) {
 	case Kind::Moved:       (void)Land(context, now, usable.to); break;
+	case Kind::Turn:        Turn(context, now, usable.to); break;
 	case Kind::Stays:       Repeat(context, now); break;
 	case Kind::Say:         ScreenReader::Speak(usable.say, true); break;
 	case Kind::NoRoom:      ScreenReader::Speak(strings.noRoom, true); break;
@@ -517,7 +535,13 @@ void NameAgain(uint64_t now) {
 	CursorVoice::Expect(now, Name(*entry, g_place));
 }
 
-void NameIfSilent(const D2RL::PluginContext* context, uint64_t now) { CursorVoice::Tick(context, now, Here()); }
+void NameIfSilent(const D2RL::PluginContext* context, uint64_t now) {
+	CursorVoice::Tick(context, now, Here());
+	if (const std::string rest = g_engaged ? MenuParts::Follow(g_place, now) : std::string{}; !rest.empty()) {
+		AsyncLog::InfoF(context, "[cursor] the rest of the question: \"%s\"", rest.c_str());
+		ScreenReader::Speak(rest, false);
+	}
+}
 
 void BeginTick() { g_tickStart = Clock::now(); }
 bool Engaged() { return g_engaged; }

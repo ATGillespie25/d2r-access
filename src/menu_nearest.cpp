@@ -65,7 +65,12 @@ bool Recycles(const Target& row) {
 }
 
 Place Entrance() {
-	if (const auto focused = Focused(); focused.widget) return focused;
+	// Not the game's focus on a branch of the skill tree, which need not be the one that shows.
+	if (const auto focused = Focused(); focused.widget) {
+		const auto* entry = EntryOf(focused.widget);
+		const auto* row = entry ? MenuCursor::Find(Targets(), focused.widget) : nullptr;
+		if (!row || !row->aside || entry->kind != UiText::Kind::TabButton) return focused;
+	}
 	uintptr_t tried = 0;
 	for (size_t i = Entries().size(); i-- > 0;) {
 		const uintptr_t panel = Entries()[i].panel;

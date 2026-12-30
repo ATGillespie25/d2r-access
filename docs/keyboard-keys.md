@@ -80,11 +80,11 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | arrows | on the main menu and in dialogs, move [in a set order](keyboard-play.md#menus-in-a-set-order): Up and Down through a list, Left and Right between lists. Elsewhere, to the nearest thing that way, by item inside a grid. A held arrow repeats |
 | Tab, Shift+Tab | on the main menu and in dialogs, the next and the previous list. Elsewhere the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#held-arrows-tabs-list-and-the-way-back)), and with `menu-tab-list` off in Ctrl+S, the game's |
 | left, right, on a slider or an option that steps | change its value; the cursor stays |
-| A | left click: choose, pick up, put down. On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
+| A | left click: choose, pick up, put down. On a skill of the tree: asks first, and the second press spends the point ([asking first](menus.md#asking-first)). On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
 | Enter | what was just said: on a button, tab, checkbox, option, class or row of a list it clicks as A does, and the game doesn't get it; on a character it begins the game. The game's own in a game's menu nothing has been touched in since it opened, on plain text, and in the inventory, stash and trade windows. In a dialog, in D2RLoader's first-start box and on a townsperson's choice it is always the cursor's: on anything there that is no button it does nothing and says "Not on a button" ([why](keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on)) |
 | D | right click: use, read, open, buy, drink |
-| Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills |
-| Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube. However short the press, Ctrl is held down for the game until the click is over ([below](#a-short-ctrla)) |
+| Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills, and in the skill tree "unavailable" |
+| Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube (on a skill of the tree "unavailable", as D is). However short the press, Ctrl is held down for the game until the click is over ([below](#a-short-ctrla)) |
 | Alt+A | left click with Alt: the game's offline stat/skill reset shortcut when enabled with `-enablerespec` (bladestorm360, 32eb755) |
 | Shift+D | right click with Shift; not in the list of skills |
 | Alt+D | right click with Alt |
@@ -98,10 +98,10 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Ctrl+Left, Ctrl+Right | the first line, the last line, the same way |
 | Shift+Up, Shift+Down | the line before, the line after, as the game draws the tooltip with Shift held, which is the regular one: "+2 to Sacrifice" (the user, 2026-09-29; the game shows ranges only with Ctrl, the user, 2026-09-30). After the compare key reads the equipped item they walk that item's lines instead, until the compare key reads the highlighted one again or the cursor moves |
 | Shift+Left, Shift+Right | the first line, the last line, the same way |
-| PageUp, PageDown | the tab before, the tab after; an act not reached, in the quest log and at a waypoint, is named with "unavailable"; in a shop a category with no stock is disabled and skipped (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
+| PageUp, PageDown | the tab before, the tab after (in the skill tree, the tab's list, stopping at either end); an act not reached, in the quest log and at a waypoint, is named with "unavailable"; in a shop a category with no stock is disabled and skipped (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
 | Home, End | the first and the last of the list, where the menu is in lists (main menu, dialogs, bag, stash, cube, equipment, belt) and in the settings list over a menu; elsewhere the menu before and after |
 | Ctrl+Tab, Ctrl+Shift+Tab | the menu after and before: character, inventory, skill tree, quest log, game menu. In play Ctrl+Tab is the nearest monster |
-| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, "Room for 3 by 4. Free: 12" |
+| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, "Room for 3 by 4. Free: 12". In the skill tree, the next, the previous skill that can take a point, through the tabs |
 | Delete | on a character of the list, the game's delete button: then A held on Yes ([delete](delete-character-modal.md)) |
 | Ctrl+PageUp | a skill's lines, opened and closed |
 | Ctrl+PageDown | an item's size; a skill's points left |

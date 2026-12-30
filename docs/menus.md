@@ -4,8 +4,8 @@ There is one menu in the mod: one cursor, one set of arrow rules, one memory, on
 **part** to it, which says what lists the screen holds. This page is how that works and how to add a screen. What the
 player presses and hears is in [keyboard play](keyboard-play.md#menus-in-a-set-order).
 
-The main menu, the difficulty dialog, the `...Modal` dialogs, and the inventory, stash, cube, equipment and belt have
-parts. Every other menu still goes by
+The main menu, the difficulty dialog, the `...Modal` dialogs, the skill tree, and the inventory, stash, cube, equipment
+and belt have parts. Every other menu still goes by
 [the nearest thing drawn](keyboard-play.md#the-nearest-thing-that-way) (`menu_nearest.*`), which goes when the last screen
 has its part.
 
@@ -29,7 +29,7 @@ The table says which file has what. Only the last three know the game.
 | `menu_landing.*`, `menu_scroll.*` | the pointer and choosing clicks; rows out of view |
 
 **The layer has a menu only when every open panel that has a control has a part.** One panel without one, and the whole
-menu goes by the nearest thing. A part can also decline, by returning no lists and leaving nothing out: the main menu does
+menu goes by the nearest thing. A part's `check` still holds then ([asking first](#asking-first)). A part can also decline, by returning no lists and leaving nothing out: the main menu does
 while only its frame has arrived.
 
 ## Adding a screen
@@ -46,8 +46,13 @@ right. `front_part.cpp` is an example. A part has no state, moves nothing, and r
 - `where(at)`, optional: what backslash adds after "2/11" and the list's name.
 - `cell(controls, list, cell, hand)`, optional: the words of a grid's cell while an item is in hand.
 - `room(controls, list)`, optional: what U says of a list with an empty hand.
+- `takes(at)`, optional: whether a stop can be used now. U with an empty hand then goes to the next that can, through the
+  part's lists and round, and says `room` when none can.
+- `check(at, press)`, optional: before a press, whether to let it through, refuse it with words, or
+  [ask first](#asking-first). `more(at, now)` adds to the question once it can.
 - `press(at, press)`, optional: what A, D or Enter does there when it is not a plain click. True when it was dealt with. It
   is the one function that may act and speak, for the outcome.
+- `enterAtOnce`: Enter is the cursor's on the part's stops before any key has moved the cursor.
 
 Rules for `read`:
 
@@ -64,6 +69,7 @@ Rules for `read`:
   heading, so that no name is said between them.
 - `opens` and `enter` say where a list and the screen are entered with nothing remembered; `chosen` is the row the game has
   chosen, and `gamesFocus` enters a list where the game's focus is.
+- `Layout::chooses` makes `enter` and that list's `opens` win over what was remembered, as the panel is opened.
 - `keep` is how long places are remembered: while a panel of the part is open, for the visit to the menus, or for the game.
 
 A stop with a slider or an option that steps gives the whole menu's Left and Right to values; Tab then changes lists. That
@@ -86,11 +92,42 @@ is read from the control, and a part says nothing about it.
   `room`. A part with neither answers "unavailable".
 - A part's own words (`line`, `cell`) stand for the place: the focus readers don't name it over them.
 
+## Asking first
+
+For a press that can't be taken back. The part answers `check` with `Ask` and the words; the layer says them and clicks
+nothing, and the next press of the same thing goes through. There is one question at a time, held by the layer
+(`menu_ask.h`, pure). A part keeps nothing.
+
+- The second press is A or Enter, both keys up since the first, and at least 250 ms after it. A held key, or a switch
+  that bounces, does nothing and leaves the question standing.
+- It ends, and the next press asks again, when: the cursor moves or the menu has put it elsewhere; any other key goes
+  down, but not Shift, Ctrl or Alt alone (Ctrl hushes the screen reader); another command of the menu runs; a panel opens or shuts; the menu closes; the game ends; or `Check::state` differs.
+- `check` runs on a view read just before the press, and is asked also when the layer does not have the menu (a panel
+  without a part is open too). Then the menu moves by the nearest thing and the readers name the stops.
+
+## The skill tree
+
+`skill_tree_lists.*` is the part, without the game; `skill_tree_part.cpp` reads what it needs of it.
+
+- A list for each tab, in the order the game draws the tabs, left to right, named by the tab's label. Stops go row by
+  row. Only the open tab's skills have controls; the others are read from their tab's buttons, so U and the choice of
+  where to open see all of them.
+- A skill's line is its name, the number on its icon, what is in the way, and the key that casts it.
+- **The game's own off flag decides who may take a point.** The mod only words why, and only with a point to give: the
+  character level from `skills.txt`, else the required skills that show no level, else "unavailable". How many of a
+  skill's points are the player's own is not read.
+- The first A or Enter asks "Level 4? Press again", then what the tooltip says under the game's "Next Level" or "First
+  Level" heading, up to the synergies. Ctrl+S `skill-spend-ask` (on) off makes one press spend. Shift, Ctrl and right
+  clicks are not sent.
+- With points to spend the tree opens on a skill that can take one: the one that took the last, else the highest.
+
 ## The bag, the stash, what is worn and the belt
 
 `item_lists.*` is the part, without the game; `item_part.*` asks it the weapon set and the cube's name. The lists, left to
 right: the stash, the cube, the inventory (where the screen is entered), equipment, the belt.
 
+- With the stash open, the first words lead with its tab, "Stash, Personal. Inventory, items: 11", though the screen
+  is entered on the inventory. The stash reader (`InventoryPlace::TickStash`) says nothing on opening then.
 - With an empty hand a grid is a list of its items, one stop each whatever their size, in reading order. An empty grid
   has one stop, "Empty". The gold is the last stop of the inventory and of the stash.
 - With an item in hand the two grids are walked by cell, and each says what the item would lie over.
@@ -104,11 +141,13 @@ right: the stash, the cube, the inventory (where the screen is entered), equipme
 `tests/menu_parts_tests.cpp` holds an example menu for each part in the table, and **fails for a part that has none**. Add
 yours to `Menus`. Every one is walked by `tests/menu_properties.h`: Down visits each stop once and comes round, every key is
 undone by its opposite, nothing is lost, ids differ. Test only what is particular to the screen beside that.
-`tests/menu_layer_tests.cpp` has a bag with stash and a skill tree as parts of about forty lines each. They are not the real
-ones, but a good start for them.
+`tests/menu_layer_tests.cpp` has a bag with stash and a skill tree as parts of about forty lines each, to test the layer
+apart from the shipped ones, every way a question ends among it.
 
 ## Not there yet
 
-- `press` and lists behind tabs are used by no part that ships, and so have never run in the game.
-- The bag's part is unit tested only ([live checks](live-checks.md)).
+- `press` is used by no part that ships.
+- The bag's and the skill tree's parts are unit tested only ([live checks](live-checks.md)). Lists behind tabs and asking
+  first have never run in the game.
+- The controller's buttons in the tree go to the game, which spends on one press.
 - A part that must speak or act without a key, or whose list continues past the rows the game keeps, has no way to say so.

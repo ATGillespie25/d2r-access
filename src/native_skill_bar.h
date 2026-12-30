@@ -37,6 +37,7 @@ std::optional<std::vector<AttackReach::Skill>> BoundSkills();
 struct ClassSkill {
 	std::string name;
 	std::vector<std::string> prerequisites; // localized names of the skills it needs a point in
+	std::vector<std::string> leadsTo;       // and of those that need a point in it
 };
 ClassSkill ClassSkillAt(int page, int row, int column);
 std::string ClassSkillName(int page, int row, int column);

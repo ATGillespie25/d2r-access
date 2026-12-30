@@ -18,6 +18,7 @@
 #include "panel_state.h"
 #include "speech_strings.h"
 #include "rest_part.h"
+#include "skill_tree_part.h"
 
 #include <algorithm>
 #include <atomic>
@@ -32,7 +33,8 @@ using MenuLayer::Spot;
 using UiText::Kind;
 
 // A panel goes to the first that owns it, and their lists stand in this order: what is drawn on the left first.
-constexpr MenuPart::Part Parts[] = {FrontPart::MainMenu, FrontPart::Difficulty, ItemPart::Items, RestPart::Dialogs};
+// Not constexpr: the tree's is another file's, which is in place before anything runs.
+const MenuPart::Part Parts[] = {FrontPart::MainMenu, FrontPart::Difficulty, ItemPart::Items, SkillTreePart::Tree, RestPart::Dialogs};
 
 std::atomic<bool> g_enabled{true}, g_wrap{true}, g_holds{false};
 MenuLayer::Menu g_menu;
@@ -100,6 +102,7 @@ void Fill(const D2RL::PluginContext* context, MenuView::Control& control, const 
 		control.names.push_back(std::move(name));
 	}
 	control.skill = NativeSkillIcons::Skill(entry.widget).value_or(-1);
+	if (SkillTreePart::Tree.owns(control.panel)) SkillTreePart::Fill(context, control, entry);
 }
 }
 
@@ -110,19 +113,26 @@ void Read(const D2RL::PluginContext* context) {
 	const auto& entries = MenuModel::Entries();
 	// Whose the menu is goes by its panels alone, so that one the layer does not have costs nothing more.
 	std::vector<MenuView::Control> view;
+	std::vector<bool> asks; // the controls of a part that asks before it acts, which does so in any menu
 	uintptr_t panel = 0;
 	std::string name;
-	bool owned = g_enabled.load();
-	for (size_t i = 0; owned && i < entries.size(); ++i) {
+	const MenuPart::Part* owner = nullptr;
+	bool owned = g_enabled.load(), some = false;
+	for (size_t i = 0; i < entries.size(); ++i) {
 		if (entries[i].panel != panel) {
 			name = NativeWidgets::ReadName(panel = entries[i].panel);
-			owned = std::ranges::any_of(Parts, [&](const auto& part) { return part.owns(name); });
+			const auto part = std::ranges::find_if(Parts, [&](const auto& one) { return one.owns(name); });
+			owner = part == std::end(Parts) ? nullptr : part;
+			owned = owned && owner;
 		}
 		view.push_back({.panel = name, .name = entries[i].name});
+		asks.push_back(owner && owner->check);
+		some = some || asks.back();
 	}
-	if (!owned) view.clear();
-	const auto hand = view.empty() ? MenuLayer::Hand{} : ReadHand(context);
-	for (size_t i = 0; i < view.size(); ++i) Fill(context, view[i], entries[i], MenuModel::Targets()[i], hand.full);
+	if (!owned && !some) view.clear();
+	const auto hand = owned && !view.empty() ? ReadHand(context) : MenuLayer::Hand{};
+	for (size_t i = 0; i < view.size(); ++i)
+		if (owned || asks[i]) Fill(context, view[i], entries[i], MenuModel::Targets()[i], hand.full);
 	g_menu.Read(Parts, std::move(view), PanelState::OpenPanels(), hand);
 	if (g_holds.exchange(g_menu.Holds()) != g_menu.Holds())
 		AsyncLog::InfoF(context, "[cursor] the menu %s", g_menu.Holds() ? "goes in a set order" : "goes by where things are drawn");
@@ -155,6 +165,12 @@ Usable Next(const Place& at, bool back) {
 	return {usable.kind, PlaceOf(usable.to), usable.say};
 }
 
+std::optional<Result> TurnTab(const Place& at, int delta) {
+	const auto move = g_menu.TurnTab(SpotOf(at), delta);
+	if (!move) return std::nullopt;
+	return Result{move->outcome, PlaceOf(move->to)};
+}
+
 std::string Stand(const Place& at) {
 	if (!g_menu.Holds()) { g_menu.Leave(); return {}; }
 	return g_menu.Stand(SpotOf(at));
@@ -164,7 +180,12 @@ bool Turning() { return g_menu.Turning(); }
 void GiveUp() { g_menu.GiveUp(); }
 std::string Line(const Place& at) { return g_menu.Line(SpotOf(at)); }
 std::string Where(const Place& at) { return g_menu.Where(SpotOf(at)); }
-bool Act(const Place& at, const MenuPart::Press& press) { return g_menu.Act(SpotOf(at), press); }
+MenuLayer::Acted Act(const Place& at, const MenuPart::Press& press) { return g_menu.Act(SpotOf(at), press); }
+std::string Follow(const Place& at, uint64_t now) { return g_menu.Follow(SpotOf(at), now); }
+void KeysUp() { g_menu.KeysUp(); }
+void Unask() { g_menu.Unask(); }
+bool Asking() { return g_menu.Asking(); }
+bool AtOnce(const Place& at) { return g_menu.AtOnce(SpotOf(at)); }
 
 void Census(const D2RL::PluginContext* context) {
 	for (const size_t i : g_menu.Lost())

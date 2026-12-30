@@ -24,6 +24,7 @@
 #include "vitals_service.h"
 #include "weapon_swap_service.h"
 #include "menu_parts.h"
+#include "skill_tree_lists.h"
 
 #include <string>
 
@@ -63,6 +64,7 @@ SettingsList::Group ItemsGroup() {
 		{KeyboardMenu::TabList, KeyboardMenu::SetTabList, phrase(&T::menuTabListOn, &T::menuTabListOff), false, "menu-tab-list"},
 		{MenuParts::Enabled, MenuParts::SetEnabled, phrase(&T::menuOrderOn, &T::menuOrderOff), false, "menu-order"},
 		{MenuParts::Wrap, MenuParts::SetWrap, phrase(&T::menuWrapOn, &T::menuWrapOff), false, "menu-wrap"},
+		{SkillTreeLists::Ask, SkillTreeLists::SetAsk, phrase(&T::skillSpendAskOn, &T::skillSpendAskOff), false, "skill-spend-ask"},
 	}};
 }
 

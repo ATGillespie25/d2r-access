@@ -69,6 +69,7 @@ bool g_enterHolds = false;  // Enter pressed a button and is still down, as A ho
 std::atomic<bool> g_tabList{true};
 
 void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
+	if (act != Act::ClickLeft && act != Act::ClickRight) MenuParts::Unask();
 	switch (act) {
 	case Act::ClickLeft:
 		// A on a box left with Enter or Escape types in it again.
@@ -143,6 +144,8 @@ bool Clickable(const MenuModel::Entry& entry) {
 bool AnswersEnter(bool inBox, bool editing) {
 	if (KeyboardService::SettingsOpen()) return DialogAnswer::Ours({.list = true});
 	if (!MenuCursorService::Engaged()) return false;
+	// A skill answers from the moment the tree opens.
+	if (!inBox && !editing && MenuParts::AtOnce(At())) return true;
 	const auto* entry = EntryOf(At().widget);
 	return DialogAnswer::Ours({
 		.dialog = !g_dialog.empty(),
@@ -166,7 +169,8 @@ void Answer(const D2RL::PluginContext* context, uint64_t now, bool stayed) {
 	const DialogAnswer::Cursor cursor{
 		.stayed = stayed && place.widget && Menu() == menu && At() == place && !KeyboardService::SettingsOpen(),
 		.button = entry && Clickable(*entry),
-		.enabled = !entry || !(NativeUi::Enabled(entry->widget) == false || NativeUi::ButtonDisabled(entry->widget) == true),
+		// A part that answers at once says itself why something is off.
+		.enabled = !entry || MenuParts::AtOnce(place) || !(NativeUi::Enabled(entry->widget) == false || NativeUi::ButtonDisabled(entry->widget) == true),
 		.busy = busy,
 	};
 	const auto answer = DialogAnswer::Decide(cursor);
@@ -311,6 +315,9 @@ void Tick(const D2RL::PluginContext* context) {
 			MenuCursorService::RefreshAt(0);
 		} else MenuCursorService::RefreshAt(now + 1); // looked at again in the next update, not before
 	}
+	// What ends a question about a press, before this update's presses are dealt with.
+	if (MenuKeys::TakeOtherKey()) MenuParts::Unask();
+	if (!Down('A') && !Down(VK_RETURN)) MenuParts::KeysUp();
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();
 	MenuKeys::KeepAnswer(AnswersEnter(inBox, editing));
