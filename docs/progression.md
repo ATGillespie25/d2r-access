@@ -107,8 +107,9 @@ Both are `progress_service`, with its decisions in `progress_watch.h`.
 ## Skill prerequisites
 
 Ported from bladestorm360's 75e454f, with one change: the tooltip draws a
-skill's requirements as icons, so each one is added as a line, "Prerequisite: 1
-skill point in X", after the native lines (J and Ctrl+arrows read them). Where
+skill's requirements as icons, so they are added after the native lines: "Needs:
+X, Y", and the skills that need this one as "Leads to: Z" (J and Ctrl+arrows read
+them). Where
 the branch read reqskill1..3 from the game's tables in memory, the names come
 from `src/generated/skill_tree.h`, which `tools/gen_skill_tree.py` now fills
 with the ids of reqskill1..3 from skills.txt; only the localized name is read

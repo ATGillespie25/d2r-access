@@ -256,8 +256,8 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		&& (!progression.skill || TooltipMatch::NamesSkill(context, tooltip.body, focus.widget))) {
 		std::string description;
 		if (progression.skill) {
-			description = ProgressionText::SkillDescription(tooltip.body, progression.prerequisites);
-			auto lines = ProgressionText::SkillLines(tooltip.body, progression.prerequisites);
+			description = ProgressionText::SkillDescription(tooltip.body, progression.prerequisites, progression.leadsTo);
+			auto lines = ProgressionText::SkillLines(tooltip.body, progression.prerequisites, progression.leadsTo);
 			OfferLines(linesOwner, lines);
 			OnDemandReader::OfferSkillLines(focus.widget, std::move(lines));
 			Append(description, UiText::Clean(tooltip.footer));

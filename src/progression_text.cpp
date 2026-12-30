@@ -66,7 +66,7 @@ bool StartsLowercase(std::string_view line) {
 }
 }
 
-std::vector<std::string> SkillLines(std::string_view body, std::span<const std::string> prerequisites) {
+std::vector<std::string> SkillLines(std::string_view body, std::span<const std::string> prerequisites, std::span<const std::string> leadsTo) {
 	// U+E07E followed by 1 or 2 sets font size. Captured from the stock skill
 	// renderer during controller navigation; these are not controller glyphs.
 	constexpr std::string_view font = "\xEE\x81\xBE";
@@ -109,19 +109,28 @@ std::vector<std::string> SkillLines(std::string_view body, std::span<const std::
 		else joined.push_back(std::move(line));
 	}
 	// Nothing is made up while the tooltip of this skill is still pending.
-	if (!joined.empty()) for (const auto& prerequisite : prerequisites) {
-		const auto name = UiText::Clean(prerequisite);
-		if (name.empty()) continue;
-		const auto format = Strings::Current().skillPrerequisite;
-		std::string line(static_cast<size_t>(std::snprintf(nullptr, 0, format, name.c_str())), '\0');
-		std::snprintf(line.data(), line.size() + 1, format, name.c_str());
-		joined.push_back(std::move(line));
+	if (!joined.empty()) {
+		const auto add = [&](const char* format, std::span<const std::string> names) {
+			std::string list;
+			for (const auto& each : names) {
+				const auto name = UiText::Clean(each);
+				if (name.empty()) continue;
+				if (!list.empty()) list += Strings::Current().listSeparator;
+				list += name;
+			}
+			if (list.empty()) return;
+			std::string line(static_cast<size_t>(std::snprintf(nullptr, 0, format, list.c_str())), '\0');
+			std::snprintf(line.data(), line.size() + 1, format, list.c_str());
+			joined.push_back(std::move(line));
+		};
+		add(Strings::Current().skillNeeds, prerequisites);
+		add(Strings::Current().skillLeadsTo, leadsTo);
 	}
 	return joined;
 }
 
-std::string SkillDescription(std::string_view body, std::span<const std::string> prerequisites) {
-	const auto lines = SkillLines(body, prerequisites);
+std::string SkillDescription(std::string_view body, std::span<const std::string> prerequisites, std::span<const std::string> leadsTo) {
+	const auto lines = SkillLines(body, prerequisites, leadsTo);
 	if (lines.empty()) return {};
 	return JoinLines(lines);
 }
