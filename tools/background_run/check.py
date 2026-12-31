@@ -488,6 +488,8 @@ class Checker:
             try:
                 self.game.reach('main menu')
                 return self.kept.bring_in(character)
+            except ConnectionError:  # the game has gone, and whoever asked finds out why
+                raise
             except (OSError, ValueError) as problem:
                 raise CannotGet(f'no copy of {character} could be brought into the game: {problem}') from problem
         name = next(name for name, known in self.free if known == character)
