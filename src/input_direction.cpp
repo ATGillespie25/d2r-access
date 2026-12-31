@@ -110,6 +110,7 @@ constexpr ULONGLONG kPostedPushMs = 150;      // several updates of the reader t
 bool g_lineStep = false;                      // the pending right-stick push is the keyboard's line step
 bool g_lineStepPlain = false;                 // ... made with Shift, for the tooltip as drawn with no key held
 ULONGLONG g_lineStepPosted = 0;
+bool g_unanswered = false;                    // see TakeUnansweredLineStep
 TriggerHold g_leftTrigger;
 
 Horizontal g_lastHorizontal       = Horizontal::None;
@@ -317,8 +318,10 @@ void Poll() {
 
 	// A line step nothing in the menu had lines for is not kept for the level
 	// scanner to find when the menu closes.
+	g_unanswered = false; // told for one update, so that no later menu answers for it
 	if (g_lineStep && GetTickCount64() - g_lineStepPosted > kPostedPushMs) {
 		ResolvePush(g_rightStickPush, nullptr);
+		g_unanswered = g_rightStickPush != StickPush::None;
 		g_rightStickPush = StickPush::None;
 		g_lineStep = false;
 	}
@@ -475,6 +478,7 @@ void PostLineStep(StickPush push, bool plain) {
 	g_lineStepPlain = plain;
 	g_lineStepPosted = GetTickCount64();
 }
+bool TakeUnansweredLineStep() { return std::exchange(g_unanswered, false); }
 bool LineStepPending() { return g_lineStep && g_rightStickPush != StickPush::None; }
 bool LineStepPlain() { return g_lineStepPlain; }
 void PostBackWith(FaceButton button) {

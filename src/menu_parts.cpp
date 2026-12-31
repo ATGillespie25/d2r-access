@@ -4,6 +4,7 @@
 #include "front_part.h"
 #include "game_session.h"
 #include "generated/item_sizes.h"
+#include "gold_part.h"
 #include "inventory_cursor.h"
 #include "inventory_place.h"
 #include "item_hand_reader.h"
@@ -36,7 +37,7 @@ using UiText::Kind;
 // A panel goes to the first that owns it, and their lists stand in this order: what is drawn on the left first.
 // Not constexpr: the tree's is another file's, which is in place before anything runs.
 const MenuPart::Part Parts[] = {FrontPart::MainMenu, FrontPart::Difficulty, MultiplayerPart::Window, MultiplayerPart::Front, ItemPart::Items,
-	SkillTreePart::Tree, RestPart::Dialogs};
+	SkillTreePart::Tree, GoldPart::Gold, RestPart::Dialogs};
 
 std::atomic<bool> g_enabled{true}, g_wrap{true}, g_holds{false};
 MenuLayer::Menu g_menu;
@@ -76,7 +77,11 @@ void Fill(const D2RL::PluginContext* context, MenuView::Control& control, const 
 		control.chosen = rows && rows->chosen == rows->row;
 	}
 	control.grid = target.grid;
-	const auto unit = [&](GridJump::Cell cell) { return NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(entry, {entry.widget, cell, cell})).id; };
+	const auto unit = [&](GridJump::Cell cell) {
+		const auto item = NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(entry, {entry.widget, cell, cell}));
+		ItemHandReader::NoteItem(item);
+		return item.id;
+	};
 	for (const auto& item : control.grid.items) control.units.push_back(unit({item.x, item.y}));
 	if (entry.kind == Kind::InventorySlot) control.units.push_back(unit({}));
 	if (entry.kind == Kind::Tabs) {

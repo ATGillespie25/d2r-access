@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "character_stats_reader.h"
 #include "game_session.h"
+#include "menu_mouse.h"
 #include "native_skill_bar.h"
 #include "native_skill_icons.h"
 #include "native_status.h"
@@ -75,6 +76,7 @@ void WatchPoint(const D2RL::PluginContext* context, uint64_t now) {
 	const auto points = NativeStatus::PlayerUnspent();
 	if (!points) return;
 	const int level = ShownLevel(*skill);
+	if (MenuMouse::Busy()) g_spending.Held(now);
 	const auto answer = g_spending.Update(points->skills, level, now);
 	if (answer == Progress::Spending::Answer::None) return;
 	const bool spent = answer == Progress::Spending::Answer::Spent;

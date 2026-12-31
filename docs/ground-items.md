@@ -227,7 +227,8 @@ where the format puts the noun first). Rows in vanilla: Crude, Cracked, Damaged,
 Found offline in the name builder 0x1E1D80 (the quality switch, then 0x36CE70 and 0x3141C0);
 both functions are fingerprinted in `LowQualityChecks`, matched against the live dump, and a
 mismatch only keeps the old "low quality" word. Inventory headlines already read the game's own
-tooltip name; the fallback names of arrivals and held items still use the word. Unheard live.
+tooltip name, and an item of the bag, the stash or the body that no tooltip was read of has this one
+(`UnitLabel::graded`): "Unequipped: Crude Club", where it was "Club, low quality" until 2026-12-30.
 
 ## The loader's sockets and item level (2026-11-06)
 

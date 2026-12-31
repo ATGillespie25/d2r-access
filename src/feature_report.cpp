@@ -18,7 +18,7 @@ constexpr Entry Entries[] = {
 	{"legends", Details}, {"links", Details}, {"rects", Details}, {"tabs", Details}, {"slots", Details}, {"list-rows", Details},
 	{"notice", Details}, {"tomb", Details}, {"buttons", Details}, {"hit-chance", Details}, {"waypoint", Details},
 	{"skill-grid", KeyboardMenus},
-	{"menu-mouse", Details}, {"typing", Details}, {"begin-edit", Details}, {"text-boxes", Details}, {"passwords", Details}, {"values", Details}, {"classes", Details}, {"rows", Details},
+	{"menu-mouse", Details}, {"typing", Details}, {"begin-edit", Details}, {"text-boxes", Details}, {"text-box-keys", Details}, {"values", Details}, {"classes", Details}, {"rows", Details},
 	{"sort", Details}, {"stash-pages", Details}, {"belt", Details}, {"belt-fill", Details}, {"belt-rows", Details},
 	{"skill-hand", Details}, {"skill-icons", Details}, {"skill-bar", Details}, {"skill-assign", Details},
 	// The ground, the monsters, and the player's own place among them, which the item reader finds for both.

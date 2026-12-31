@@ -12,6 +12,7 @@ struct Snapshot {
 	std::string browseEmpty;
 	std::string selectedName; // of the game chosen: another one with the same details is news all the same
 	std::vector<std::string> selectedDetails;
+	bool onGame = true; // the player is on the games: only there do the chosen one's details need no word of whose they are
 };
 
 class Reader {

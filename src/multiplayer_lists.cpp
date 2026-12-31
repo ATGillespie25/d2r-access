@@ -156,6 +156,12 @@ std::string Spelled(std::string_view control) {
 }
 
 std::string Row(std::string_view words) { return Parts(words, ", ", [](std::string_view part) { return !Dash(part); }); }
+std::string WithoutHint(std::string_view caption, std::string_view hint) {
+	if (hint.empty() || caption.size() <= hint.size() || !caption.ends_with(hint)) return std::string(caption);
+	const std::string_view name = caption.substr(0, caption.size() - hint.size());
+	return std::string(name.substr(0, name.find_last_not_of("., ") + 1));
+}
+
 std::string Summary(std::string_view words) {
 	return Parts(words, "\xE2\x80\xA2", [](std::string_view part) {
 		const size_t slash = part.find('/');

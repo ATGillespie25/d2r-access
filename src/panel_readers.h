@@ -52,6 +52,8 @@ inline constexpr Panel Panels[] = {
 	// 2026-10-20). The Imbue panel is also the Orifice of Tal Rasha's Chamber and Larzuk's sockets (2026-11-29).
 	{"DropGoldModal", Title::Runtime, Body::Whole},
 	{"ImbueItemsPanel", Title::Runtime, Body::Whole},
+	// Opened anew in every frame while it shows, and read as one (failure_reader.h).
+	{"FatalErrorPanel", Title::None, Body::Own},
 	{"ConfirmationModal", Title::None, Body::Question},
 	{"DismissableModal", Title::None, Body::Question},
 	{"DeleteCharacterModal", Title::None, Body::Question},

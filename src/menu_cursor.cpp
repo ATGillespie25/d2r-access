@@ -408,8 +408,10 @@ std::vector<Link> Mend(std::span<const Target> targets) {
 
 std::vector<Place> List(std::span<const Target> targets) {
 	std::vector<const Target*> listed;
+	// A screen that holds nothing, such as the making of a character, has all its controls on the list.
+	const bool holds = std::ranges::any_of(targets, [](const Target& target) { return target.listed; });
 	for (const auto& target : targets)
-		if (target.listed && Drawn(target) && Beyond(target) == 0 && (!IsGrid(target) || !target.grid.items.empty())) listed.push_back(&target);
+		if ((target.listed || !holds) && Drawn(target) && Beyond(target) == 0 && (!IsGrid(target) || !target.grid.items.empty())) listed.push_back(&target);
 	// Panels from the left, by the left-most thing listed in each.
 	const auto leftOf = [&listed](uintptr_t panel) {
 		int left = INT_MAX;

@@ -17,18 +17,8 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
-- A failed join is never told: "Loading", then "Main menu", while the screen shows "Failed to join game". The log gets a FatalErrorPanel line every frame.
-- Drop Gold: Home shuts it and opens the character screen, and Tab is silent. Deposit: Up and Down change the amount as well as the place.
-- Enter in the bag opens the game's chat, and the letters typed into it are obeyed by the mod as well.
-- The outcome of a bag key is sometimes cut off by the next item's name: "Equipped: Boots", "Placed in Row 3, column 8".
-- D on a potion in the bag says only the next item's name, not that it was drunk.
-- The list of games says "unavailable" once PLAYERS or Extensions was opened. Inferred: the wrong one of two lists with the same row names is measured.
-- Enter held 1.5 s on the second press for a skill point says "unavailable", then succeeds.
-- Silent keys: A on two items with one in hand, A and Ctrl+A on an empty equipment slot, Ctrl+Down in the multiplayer window, Tab in character
-  creation, Left, Home, End and an empty Backspace while typing, Up and Down while a townsperson's text runs.
-- "Browse Games" is cut by the character behind the window. Coming back from character creation, the character is named before "Create New".
-- Wording: "Unlisted,, checkbox"; "Max Player Count, 8, unavailable" at the maximum; "Normal, Vanilla" without saying what it is; "Skill Tree closed" and
-  others after a key that closes; "Unequipped: Club, low quality" for "Crude Club"; hints of J run together; a stray 0 in skill texts.
+- Typing or deleting in the middle of a text reads the whole text again, not just the letter. Read in the code.
+- J on Extensions, in a game's details, says "Extension. Version / Role" twice.
 
 ## Decided by the owner, 2026-12-29
 

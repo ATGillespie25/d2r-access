@@ -33,6 +33,10 @@ struct Body {
 };
 
 Body Read(std::string_view body);
+// What the game writes under a tooltip, a line for each thing that can be done: "Hold Shift to Compare".
+std::vector<std::string> Footer(std::string_view footer);
+// Lines joined with a pause between them.
+std::string Joined(std::span<const std::string> lines);
 // A text the game keeps top line first, as a stat's explanation: one passage, however it was wrapped.
 std::string Prose(std::string_view body);
 

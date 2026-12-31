@@ -397,6 +397,7 @@ inline constexpr Table deDE {
 	.characters = "%d Zeichen",
 	.oneCharacter = "%d Zeichen",
 	.textBoxLeft = "Außerhalb des Textfelds",
+	.textBlank = "Leer",
 	.gamesHeading = "Spiele",
 	.gameDetails = "Spieldetails",
 	.moreHeading = "Mehr",
@@ -650,6 +651,7 @@ inline constexpr Table deDE {
 	.sorted = "Sortiert",
 	.sortRefused = "Nicht sortiert",
 	.itemEquipped = "Angelegt: %s",
+	.itemDrunk = "Getrunken, %s",
 };
 
 }

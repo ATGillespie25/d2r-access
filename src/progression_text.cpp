@@ -67,8 +67,8 @@ bool StartsLowercase(std::string_view line) {
 }
 
 std::vector<std::string> SkillLines(std::string_view body, std::span<const std::string> prerequisites, std::span<const std::string> leadsTo) {
-	// U+E07E followed by 1 or 2 sets font size. Captured from the stock skill
-	// renderer during controller navigation; these are not controller glyphs.
+	// U+E07E and the character after it set the style, 1 and 2 in the skill text captured from the game, and any other the
+	// renderer takes (tooltip_text.cpp): its 0 was once read as a line, "Always Hits. 0. Mana Cost: 2".
 	constexpr std::string_view font = "\xEE\x81\xBE";
 	constexpr std::string_view heading = "\xEE\x81\xBE" "2";
 	std::vector<std::string> lines;
@@ -83,8 +83,7 @@ std::vector<std::string> SkillLines(std::string_view body, std::span<const std::
 		for (size_t at = 0; at < line.size();) {
 			if (line.compare(at, font.size(), font) != 0) { parts.back() += line[at++]; continue; }
 			const size_t next = at + font.size();
-			const bool size = next < line.size() && (line[next] == '1' || line[next] == '2');
-			at = next + (size ? 1 : 0);
+			at = next + (next < line.size() && UiText::FontIndex(line[next]) ? 1 : 0);
 			if (!UiText::Clean(parts.back()).empty()) parts.emplace_back();
 		}
 		bool first = true;

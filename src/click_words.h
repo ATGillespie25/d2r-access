@@ -20,6 +20,6 @@ std::string Spoken(std::string_view text);
 // Whether the keyboard has the menu. Set by the menu's cursor.
 void SetKeyboard(bool keyboard);
 bool Keyboard();
-// Whether a right click has nothing to act on, and is answered "Empty": a place for an item with none in it and none in hand.
-constexpr bool OnEmpty(bool right, bool place, bool item, bool holding) { return right && place && !item && !holding; }
+// Whether a click has nothing to act on, and is answered "Empty": a place for an item with none in it and none in hand.
+constexpr bool OnEmpty(bool place, bool item, bool holding) { return place && !item && !holding; }
 }

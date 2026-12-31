@@ -172,9 +172,31 @@ void Words() {
 		&& !Holds("trialsorcLevel 3", "trialsorc. Level 3") && !Holds("trial", "trialsorc") && !Holds("Druid", "") && !Holds(", ", ". "),
 		"but not in another word, nor nothing at all");
 }
+
+// Shift+A on a buckler, 2026-12-30: "Equipped: Buckler", and the next item cut it off, though no key had asked for that.
+void ByItself() {
+	Ear ear;
+	ear.Land(Cell, false);
+	ear.Read(By::Readout, Cell, "Buckler");
+	ear.Land(Next, false);
+	ear.book.ByItself();
+	ear.Read(By::Readout, Next, "Amulet. Unidentified");
+	Check(ear.Take() == "Buckler | +Amulet. Unidentified", "where the cursor goes by itself is said behind what is being said");
+	ear.book.Pressed();
+	ear.Read(By::Readout, Next, "Amulet");
+	Check(ear.Take() == "Amulet", "after a key it is an answer again");
+	ear.book.ByItself();
+	ear.Land(Cell, false);
+	ear.Read(By::Readout, Cell, "Buckler");
+	Check(ear.Take() == "Buckler", "and so is where a key brings the cursor");
+	ear.book.ByItself();
+	ear.Read(By::Focus, Row, "YES");
+	Check(ear.Take() == "YES", "another place is no part of it");
+}
 }
 
 int main() {
+	ByItself();
 	NameThenLanding();
 	Asked();
 	Twice();

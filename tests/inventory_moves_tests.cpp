@@ -31,8 +31,8 @@ struct Bag {
 		return {};
 	}
 };
-bool Is(const std::vector<Result>& results, const Item& item, Outcome outcome, bool asked, int gold = 0) {
-	return results.size() == 1 && results[0].item.id == item.id && results[0].outcome == outcome && results[0].asked == asked && results[0].gold == gold;
+bool Is(const std::vector<Result>& results, const Item& item, Outcome outcome, bool asked, int gold = 0, Ask ask = Ask::Move) {
+	return results.size() == 1 && results[0].item.id == item.id && results[0].outcome == outcome && results[0].asked == (asked ? ask : Ask::Nothing) && results[0].gold == gold;
 }
 
 void Drops() {
@@ -129,9 +129,39 @@ void OthersSayIt() {
 	bag.watch.Forget(Ring.id);
 	Check(!bag.watch.Busy() && bag.Until().empty(), "and one another notice has taken is dropped");
 }
+
+// D on a potion, 2026-12-30: only the next item's name was said, 1.7 s before the watch gave the potion up.
+void Uses() {
+	Bag bag;
+	(void)bag.Tick();
+	bag.watch.Asked(Potion, bag.now, Ask::Use);
+	Check(bag.watch.Asks() && bag.Tick().empty(), "a potion still there is waited for");
+	bag.Lose(Potion);
+	Check(Is(bag.Tick(), Potion, Outcome::Used, true, 0, Ask::Use) && !bag.watch.Asks(), "gone at the right click's asking, it was used, at once");
+	bag.watch.Asked(Ring, bag.now, Ask::Use);
+	Check(Is(bag.Until(), Ring, Outcome::Refused, true, 0, Ask::Use), "what no right click uses is still there");
+	bag.watch.Asked(Scroll, bag.now, Ask::Use);
+	bag.Lose(Scroll);
+	bag.ground = Scroll.id;
+	Check(Is(bag.Tick(), Scroll, Outcome::Dropped, true, 0, Ask::Use), "what lies on the ground was not used");
+}
+
+void HeldKey() {
+	Bag bag;
+	(void)bag.Tick();
+	bag.watch.Asked(Ring, bag.now);
+	const uint64_t up = bag.now + 3 * Watch::RefusedMs;
+	while (bag.now < up) {
+		bag.watch.Held(bag.now);
+		Check(bag.Tick().empty(), "while the key is down the click is not over, and nothing is refused");
+	}
+	Check(Is(bag.Until(), Ring, Outcome::Refused, true) && bag.now - Look >= up - Look + Watch::RefusedMs, "the wait is from the key's end");
+}
 }
 
 int main() {
+	Uses();
+	HeldKey();
 	Drops();
 	Sales();
 	NoClaimWithoutASign();

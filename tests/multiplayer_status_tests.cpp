@@ -25,6 +25,22 @@ int main() {
 	Check(reader.Update(host, 1200) == std::vector<std::string>{"Game Details. Another game. 4 of 8 Players"}, "latest settled detail wins");
 	host.selectedName = "Second game";
 	Check(reader.Update(host, 1210).empty() && reader.Update(host, 1330).size() == 1, "another game with the same details is told of too");
+	{
+		// "Normal, Vanilla" as the window opened, with the cursor on Direct Join (2026-12-30).
+		Reader browse;
+		Snapshot at{.selectedName = "JOHAN", .selectedDetails = {"Normal, Vanilla"}, .onGame = false};
+		(void)browse.Update(at, 0);
+		Check(browse.Update(at, 200).empty(), "the chosen game's details are not told away from the games");
+		at.onGame = true;
+		(void)browse.Update(at, 300);
+		Check(browse.Update(at, 500) == std::vector<std::string>{"Normal, Vanilla"}, "but once on its row");
+		at.onGame = false;
+		(void)browse.Update(at, 600);
+		(void)browse.Update(at, 800);
+		at.onGame = true;
+		(void)browse.Update(at, 900);
+		Check(browse.Update(at, 1100).empty(), "and not again when it is come back to");
+	}
 	reader.Reset();
 	Check(reader.Update(host, 1400).empty(), "reset clears pending state");
 	Check(reader.Update(host, 1520).size() == 2, "reopened panel reads current status and selection");

@@ -397,6 +397,7 @@ inline constexpr Table esES {
 	.characters = "%d caracteres",
 	.oneCharacter = "%d carácter",
 	.textBoxLeft = "Fuera del cuadro de texto",
+	.textBlank = "En blanco",
 	.gamesHeading = "Partidas",
 	.gameDetails = "Detalles de la partida",
 	.moreHeading = "Más",
@@ -650,6 +651,7 @@ inline constexpr Table esES {
 	.sorted = "Ordenado",
 	.sortRefused = "Sin ordenar",
 	.itemEquipped = "Equipado: %s",
+	.itemDrunk = "Bebido, %s",
 };
 
 }

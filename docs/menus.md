@@ -4,7 +4,7 @@ There is one menu in the mod: one cursor, one set of arrow rules, one memory, on
 **part** to it, which says what lists the screen holds. This page is how that works and how to add a screen. What the
 player presses and hears is in [keyboard play](keyboard-play.md#menus-in-a-set-order).
 
-The main menu, the difficulty dialog, the `...Modal` dialogs, the multiplayer window, the skill tree, and the inventory,
+The main menu, the difficulty dialog, the `...Modal` dialogs, Drop Gold among them, the multiplayer window, the skill tree, and the inventory,
 stash, cube, equipment and belt have parts. Every other menu still goes by
 [the nearest thing drawn](keyboard-play.md#the-nearest-thing-that-way) (`menu_nearest.*`), which goes when the last screen
 has its part.
@@ -93,7 +93,8 @@ that name as it does any other, and it is entered afresh each time.
 - Over a question, backslash says the question first, then the button and its place.
 - **Home and End are the first and last of the list**, and of the mod's settings list over a menu. In the menus that have
   no part yet they still move between the main panels of the game.
-- **Ctrl+Tab and Ctrl+Shift+Tab** move between the main panels in every menu. In play Ctrl+Tab is the nearest monster
+- **Ctrl+Tab and Ctrl+Shift+Tab** move between the main panels in every menu but a dialog, which a click elsewhere would shut:
+  "unavailable" there. In play Ctrl+Tab is the nearest monster
   ([target design](target-design.md)). The two can't both happen: a key is the menu's only while the game is out of play.
 - **U** asks the part: with an item in hand, the next free cell of the grid (`MenuCells::NextFree`); with an empty hand,
   `room`. A part with neither answers "unavailable".
@@ -127,6 +128,12 @@ nothing, and the next press of the same thing goes through. There is one questio
   Level" heading, up to the synergies. Ctrl+S `skill-spend-ask` (on) off makes one press spend. Shift, Ctrl and right
   clicks are not sent.
 - With points to spend the tree opens on a skill that can take one: the one that took the last, else the highest.
+
+## The gold dialog
+
+`gold_part.*` has `DropGoldModal`, which drops, deposits, withdraws and offers: the amount, "ok", "Back". Left and Right on
+the amount give the game's box its own Up or Down (`MenuKeys::GiveArrow`), which add and take one; the game keeps the
+number within what there is. The new number is said by `text_field`, and one that stayed by the part. Enter types a number.
 
 ## The bag, the stash, what is worn and the belt
 

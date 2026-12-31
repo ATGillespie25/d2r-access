@@ -103,10 +103,11 @@ Described Describe(const D2RL::PluginContext* context, const NativeTooltips::Sna
 	const NativeGroundItems::UnitLabel& itemLabel, const std::string& size, const std::string& linesOwner, const std::string& focusKey) {
 	Described said;
 	const auto body = ItemBody(tooltip.body);
+	const auto footer = ItemWords::FooterLines(tooltip.footer);
 	{
 		std::vector<std::string> lines;
 		for (const auto& line : body.lines) if (!line.empty()) lines.push_back(line);
-		if (auto footer = UiText::Clean(tooltip.footer); !footer.empty()) lines.push_back(std::move(footer));
+		lines.insert(lines.end(), footer.begin(), footer.end());
 		if (!size.empty()) lines.push_back(size);
 		OfferLines(linesOwner, std::move(lines));
 	}
@@ -141,7 +142,7 @@ Described Describe(const D2RL::PluginContext* context, const NativeTooltips::Sna
 	ItemHandReader::NoteUnmet(split.unmet);
 	if (!split.unmet.empty()) Append(split.name, Refusal(split.unmet));
 	split.headline = TooltipText::Headline(split);
-	Append(split.detail, UiText::Clean(tooltip.footer));
+	Append(split.detail, TooltipText::Joined(footer));
 	// The engine stores a body bottom-up, so Read gives the lines back
 	// in screen order and the name leads. The log still names the line
 	// the headline came from, and whether the renderer styled it.

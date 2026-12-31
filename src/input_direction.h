@@ -216,6 +216,8 @@ void PostLeftStickPush(StickPush push); // as if made with Y held
 // directions are four different readouts. Plain is Shift's: the tooltip as the
 // game draws it with Shift held, not its own Ctrl view of an item's ranges.
 void PostLineStep(StickPush push, bool plain = false);
+// Whether one went unanswered, as nothing on the screen has lines. Told in one update, once.
+bool TakeUnansweredLineStep();
 bool LineStepPending();
 bool LineStepPlain();
 void PostBackWith(FaceButton button);

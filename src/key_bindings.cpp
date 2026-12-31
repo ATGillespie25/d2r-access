@@ -138,6 +138,8 @@ Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& 
 	// player opened it over, and after chat, which they opened over it.
 	if (Types(modifier) && (context.typing || (context.menuBox && !context.settings))) return {};
 	const bool inMenu = !context.playing && context.menu;
+	// The menu under a line of chat hears nothing of it: Ctrl+A there marks the text, and would drop an item.
+	if (inMenu && context.typing && !context.settings && row.menu != Menu::None) return {};
 	// OutOfPlay has it said.
 	if (inMenu && Dead(context) && NeedsLife(row)) return {.kept = true};
 	const bool screen = row.where == Where::Screens;

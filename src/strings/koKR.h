@@ -397,6 +397,7 @@ inline constexpr Table koKR {
 	.characters = "%d자",
 	.oneCharacter = "%d자",
 	.textBoxLeft = "입력란을 나갔습니다",
+	.textBlank = "공백",
 	.gamesHeading = "게임 목록",
 	.gameDetails = "게임 세부 정보",
 	.moreHeading = "더 보기",
@@ -650,6 +651,7 @@ inline constexpr Table koKR {
 	.sorted = "정렬했습니다",
 	.sortRefused = "정렬하지 못했습니다",
 	.itemEquipped = "장착함: %s",
+	.itemDrunk = "마심, %s",
 };
 
 }

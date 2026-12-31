@@ -290,6 +290,16 @@ void Held() {
 	player.world.hand = {true, 1, 3};
 	player.Look();
 	Check(player.at.cell == GridJump::Cell{5, 1} && player.menu.Where(player.at) == "Inventory", "a picked up item is over the cell it lay on");
+	{
+		// A on Arrows and an Amulet with an item in hand, 2026-12-30: the game did nothing and nothing was said.
+		using Kind = MenuLayer::Acted::Kind;
+		auto over = player;
+		const auto press = [&](GridJump::Cell cell) { over.at.cell = cell; return over.menu.Act(over.at, {}).kind; };
+		Check(press({5, 1}) == Kind::Click && press({0, 0}) == Kind::Click, "on free cells and over one item the press is the game's");
+		over.world.hand = {true, 2, 1};
+		over.Look();
+		Check(press({1, 0}) == Kind::NoRoom, "over two there is no room");
+	}
 
 	// Every cell it can lie on, every arrow, wrapping or not.
 	constexpr std::pair<Key, Key> Opposites[] = {{Key::Up, Key::Down}, {Key::Down, Key::Up}, {Key::Left, Key::Right}, {Key::Right, Key::Left}};

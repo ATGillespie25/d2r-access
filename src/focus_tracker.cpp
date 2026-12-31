@@ -6,8 +6,10 @@
 #include "control_hints.h"
 #include "control_phrase.h"
 #include "control_state.h"
+#include "cursor_first.h"
 #include "dropdown_popup.h"
 #include "focus_indicator.h"
+#include "front_part.h"
 #include "front_end_hints.h"
 #include "frontend_native_fallback.h"
 #include "generated/panel_widgets.h"
@@ -383,6 +385,8 @@ void Tick(const D2RL::PluginContext* context) {
 		// Typing goes to the game's active editor even after a form refresh moved
 		// focus to its default box (docs/multiplayer.md), so that box is named.
 		if (const uintptr_t editor = NativePointer::ActiveTextInput(focused.panel)) focused.widget = editor;
+		if (MenuCursorService::Engaged() && CursorFirst::Waits({true, MenuParts::Enabled(), MenuCursorService::At().widget, focused.widget,
+				MultiplayerWindow::Open(), FrontPart::MainMenu.owns(NativeWidgets::ReadName(focused.panel))})) return;
 		const auto native = NativeFocus::Resolve(focused, Generated::PanelCatalog);
 		if (native.widget) {
 			g_lastNativeFallbackContext.clear();
@@ -409,9 +413,6 @@ void Tick(const D2RL::PluginContext* context) {
 			const NativeMemory::ReadScope scope;
 			UiText::Snapshot snapshot = NativeUi::Snapshot(focused.panel, focused.widget);
 			if (PanelState::Hud(snapshot.name)) return;
-			// The cursor's part words that window; until it has landed there the game's focus is not where the player is.
-			if (snapshot.name == MultiplayerWindow::Panel && MenuCursorService::Engaged() && MenuParts::Enabled()
-				&& MenuCursorService::At().widget != focused.widget) return;
 			// A slider draws its number in a box of its own object, outside the tree.
 			if (NativeValueControls::Of(focused.widget) == NativeValueControls::Kind::Slider)
 				for (auto& node : snapshot.nodes) if (node.id == focused.widget) node.text = NativeValueControls::Shown(focused.widget);

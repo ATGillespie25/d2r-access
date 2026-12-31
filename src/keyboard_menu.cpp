@@ -35,6 +35,7 @@
 #include "text_entry.h"
 #include "text_field.h"
 #include "title_screen.h"
+#include "typing_guard.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -284,15 +285,17 @@ void Tick(const D2RL::PluginContext* context) {
 	// The loader's multiplayer window stands over the character list, which hears every key the window leaves (2026-12-29:
 	// the arrows chose another character behind it).
 	const bool inBox = TextEntry::Typing(), sealed = MultiplayerWindow::Open();
+	const bool chat = TypingGuard::Active(); // a line of chat over the bag has every key
 	MenuKeys::SetTyping(inBox, TextEntry::Box());
 	MenuKeys::Hook(context);
 	g_beganByA = g_beganByA && Down('A');
 	MenuKeys::KeepRepeats(g_beganByA);
 	MenuKeys::KeepBoxMoves(cursor && inBox);
 	// Where the box cannot be given the focus, what it has of its own is left to it.
-	MenuKeys::KeepLetters(!editing && !inBox && (NativeTextBox::Available() || !OnBox(on)) && (sealed || (cursor && std::ranges::any_of(MenuModel::Entries(), [](const auto& entry) { return OnBox(&entry); }))));
-	const bool typing = editing || inBox;
+	MenuKeys::KeepLetters(!editing && !inBox && !chat && (NativeTextBox::Available() || !OnBox(on)) && (sealed || (cursor && std::ranges::any_of(MenuModel::Entries(), [](const auto& entry) { return OnBox(&entry); }))));
+	const bool typing = editing || inBox || chat;
 	MenuKeys::KeepOrderKeys(!typing && !KeyboardService::SettingsOpen() && (sealed || (cursor && MenuParts::Holds())));
+	MenuKeys::WalkWithTab(cursor && !typing && g_tabList && !KeyboardService::SettingsOpen() && !GameSession::Now().ready);
 	MenuKeys::KeepEnds(KeyboardService::SettingsOpen());
 	MenuKeys::KeepListEscape(KeyboardService::SkillListOpen() && !KeyboardService::SettingsOpen() && !typing && NativeSkillHand::CanShut());
 	if (MenuKeys::TakeShutList())
@@ -325,7 +328,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!Down('A') && !Down(VK_RETURN)) MenuParts::KeysUp();
 	const std::string menuBefore = Menu();
 	const auto placeBefore = At();
-	MenuKeys::KeepAnswer(AnswersEnter(inBox, editing));
+	MenuKeys::KeepAnswer(AnswersEnter(inBox || chat, editing));
 	MenuKeys::KeepListKeys((KeyboardService::SettingsOpen() || (sealed && !typing)) && !GameSession::Now().ready);
 	MenuCursorService::RefreshIfDue(context, now);
 	const bool stayed = Menu() == menuBefore && At() == placeBefore;
@@ -333,13 +336,15 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool control = Down(VK_CONTROL), shift = Down(VK_SHIFT), alt = Down(VK_MENU);
 	MenuKeys::Arrows(context, now, MenuCursorService::Turning, [&](Direction direction, InputDirection::StickPush push, bool held) {
 		if (KeyboardService::SettingsOpen() && !alt && !control && !shift) return SettingsMenu::Arrow(direction, held, now);
-		if (editing || alt) return;
+		if (editing || chat || alt) return;
 		// Up and down leave a box of text; left and right move in what is typed.
 		if (inBox && (direction == Direction::Left || direction == Direction::Right)) return;
 		if (control) InputDirection::PostLineStep(push);
 		else if (shift) InputDirection::PostLineStep(push, true);
 		else MenuCursorService::Step(context, now, direction, held);
 	});
+
+	if (InputDirection::TakeUnansweredLineStep()) ScreenReader::Speak(Strings::Current().detailNone, true);
 
 	MenuKeys::Watch(context, now, typing, Menu());
 	WatchNotices(context, now);

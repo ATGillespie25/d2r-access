@@ -7,6 +7,7 @@
 #include "dialog_answer.h"
 #include "hire_stats.h"
 #include "inventory_place.h"
+#include "list_bars.h"
 #include "loader_notifications.h"
 #include "localization.h"
 #include "menu_mouse.h"
@@ -25,7 +26,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 
 namespace D2RAccess::MenuModel {
@@ -241,20 +241,25 @@ void Drop(const std::vector<bool>& drop) {
 	g_entries.resize(kept);
 }
 
-// The bar of a list that scrolls: of the panel's, the one drawn nearest the list's right edge, for
-// the Chronicle has a list and a bar on each side. Only a list too long for its frame shows one.
+// The bar of a list that scrolls, of the panel's (list_bars.h). Only a list too long for its frame shows one.
 uintptr_t BarOf(uintptr_t view, uintptr_t panel) {
-	int right = 0;
-	for (size_t i = 0; i < g_entries.size(); ++i)
-		if (g_entries[i].view == view) right = std::max(right, g_targets[i].rect.x + g_targets[i].rect.width);
-	uintptr_t bar = 0;
-	int least = 0;
+	std::vector<uintptr_t> views{view}, bars;
+	std::vector<ListBars::Span> spans(1);
+	std::vector<int> lefts;
 	for (size_t i = 0; i < g_entries.size(); ++i) {
-		if (g_entries[i].panel != panel || g_entries[i].type != ScrollBar) continue;
-		const int apart = std::abs(g_targets[i].rect.x - right);
-		if (!bar || apart < least) { bar = g_entries[i].widget; least = apart; }
+		const auto& entry = g_entries[i];
+		if (entry.panel != panel) continue;
+		const auto& rect = g_targets[i].rect;
+		if (entry.type == ScrollBar) { bars.push_back(entry.widget); lefts.push_back(rect.x); }
+		else if (entry.view && !g_targets[i].scrollBar) {
+			const auto at = static_cast<size_t>(std::ranges::find(views, entry.view) - views.begin());
+			if (at == views.size()) { views.push_back(entry.view); spans.emplace_back(); }
+			auto& span = spans[at];
+			span = span.right ? ListBars::Span{std::min(span.left, rect.x), std::max(span.right, rect.x + rect.width)} : ListBars::Span{rect.x, rect.x + rect.width};
+		}
 	}
-	return bar;
+	const auto bar = ListBars::BarOf(spans, 0, lefts);
+	return bar ? bars[*bar] : 0;
 }
 
 // The rows of each list are seen through the span of its bar and the bar's two arrows, which

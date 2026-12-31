@@ -14,6 +14,8 @@ namespace D2RAccess::ItemWords {
 // A tooltip body with any magic name the game composed with a broken grammar
 // header rebuilt, the format resolved again when the text language changes.
 TooltipText::Body ItemBody(std::string_view raw);
+// The lines under a tooltip, a click named by the keyboard's key for it: "Ctrl + A to Drop".
+std::vector<std::string> FooterLines(std::string_view raw);
 // The name of an item that was dropped or sold, without "Unidentified".
 std::string Departed(const std::string& name);
 // "Sold, Buckler, 12 gold"; without the sum when that is not above 0.

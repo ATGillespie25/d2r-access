@@ -107,7 +107,7 @@ std::vector<Link> Mend(std::span<const Target> targets);
 std::vector<Link> Row(std::span<const uintptr_t> row);
 // The step down from `tab` to the top row of the things of `group`, the nearest of it from side to side; none when the group is not there.
 std::optional<Link> Under(std::span<const Target> targets, uintptr_t tab, uintptr_t group);
-// Tab's list: the things listed, panel by panel from the left, each panel in reading order
+// Tab's list: the things listed, or every control where the screen has none, panel by panel from the left, each panel in reading order
 // (rows top first, a row left first) and a grid's items in reading order (the tester, 2026-12-06).
 std::vector<Place> List(std::span<const Target> targets);
 // The place `delta` along the list from `from`, round past either end. From a place

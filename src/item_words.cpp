@@ -36,6 +36,12 @@ TooltipText::Body ItemBody(std::string_view raw) {
 	return body;
 }
 
+std::vector<std::string> FooterLines(std::string_view raw) {
+	auto lines = TooltipText::Footer(raw);
+	for (auto& line : lines) line = ClickWords::Spoken(line);
+	return lines;
+}
+
 std::string Departed(const std::string& name) {
 	return TooltipText::WithoutStatus(name, UiText::Clean(Localization::Text(TooltipText::UnidentifiedKey)));
 }

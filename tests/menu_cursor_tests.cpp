@@ -450,7 +450,13 @@ int main() {
 			&& MenuCursor::ListStep(targets, {Gold, {}, {}}, -1) == expected.back(), "from what is not on the list, the first or the last");
 		Check(MenuCursor::ListStep(targets, {Items, {2, 1}, {2, 1}}, 1) == expected.front(), "an empty cell is not on the list");
 		const std::vector<Target> none{{Gold, {100, 1250, 300, 60}, {}}};
-		Check(MenuCursor::ListStep(none, {Gold, {}, {}}, 1) == Place{Gold, {}, {}}, "with nothing listed the cursor stays");
+		Check(MenuCursor::ListStep(none, {Gold, {}, {}}, 1) == Place{Gold, {}, {}}, "on a screen of one control the cursor stays");
+		// The making of a character: classes over the name, the buttons under it.
+		const std::vector<Target> made{{Gold, {100, 900, 300, 60}, {}}, {Head, {100, 200, 200, 600}, {}}, {Torso, {400, 200, 200, 600}, {}}};
+		const Place first{Head, {}, {}}, second{Torso, {}, {}}, last{Gold, {}, {}};
+		Check(MenuCursor::ListStep(made, first, 1) == second && MenuCursor::ListStep(made, second, 1) == last
+			&& MenuCursor::ListStep(made, last, -1) == second && MenuCursor::ListStep(made, last, 1) == first,
+			"where nothing is held, Tab walks every control and Shift+Tab returns");
 	}
 	{
 		// Skills drawn a few pixels off their row still read as one row, left first.

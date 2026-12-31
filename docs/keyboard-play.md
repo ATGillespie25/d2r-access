@@ -37,8 +37,8 @@ panel that is open in play must never be in that list**, or nothing is in play.
 ## Menus in a set order
 
 The main menu, every `...Modal` dialog, in a game too, the multiplayer window, the skill tree, and the inventory, stash, cube,
-equipment and belt go in an order we set and not by where things are drawn (the reasons: [target design](target-design.md)). The Drop Gold dialog is left
-out, and so is every other menu: they go by [the nearest thing that way](#the-nearest-thing-that-way) until they get theirs. How it is built, and how a screen is
+equipment and belt go in an order we set and not by where things are drawn (the reasons: [target design](target-design.md)). Every other menu goes
+by [the nearest thing that way](#the-nearest-thing-that-way) until it gets one. How it is built, and how a screen is
 added, is in [menus](menus.md).
 
 A menu is one or more lists, and every control is in one list, once.
@@ -111,8 +111,10 @@ alone; before a game, where only the focus reader runs, that reader says the con
   loader's buttons, the weapon tabs and the quest log's acts only if there is nothing else.
 - **A scrolling list is a group seen through a frame** (`FrameLists`). A row out of view is reached only along its list,
   and the mouse wheel brings it in; a list that keeps only the rows in view turns one notch at its edge. The rows'
-  rectangles include the scroll (MEASURED). A scroll bar is no place where the list has rows; an idle one in a panel
+  rectangles include the scroll (MEASURED). Where several lists stand side by side, a bar belongs to the list it is drawn nearest to
+  (`list_bars.h`). A scroll bar is no place where the list has rows; an idle one in a panel
   with other controls is dropped (`IdleScrollBars`).
+- **A click on a place for an item with nothing in it** says "Empty", with an empty hand.
 - **The pointer never leaves the window.** A click is refused, and said to be unavailable, when the pointer did not go
   to where the cursor is.
 - **Tabs** (Page Up, Page Down) say the tab, then the first row of the new page. Where the skill tree goes by the nearest thing, a
@@ -174,7 +176,8 @@ All in Ctrl+S, Items and menus, with `menu-order` and `menu-wrap` [above](#menus
 - `menu-arrow-guard` (off): the same arrow pressed again within 250 ms of coming up does nothing, nor does an arrow
   pressed with another. The 250 ms is chosen, not measured.
 - `menu-tab-list` (on): Tab and Shift+Tab step through what holds something as a list: items of grids, worn items, the
-  skills of the tree or of a hand's list, panels left to right, each in reading order, round at either end. In a menu
+  skills of the tree or of a hand's list, panels left to right, each in reading order, round at either end. On a screen that holds none of these, such as
+  character creation, they step through every control in the same order. In a menu
   of a set order Tab goes between its lists, whatever this says.
 - `menu-arrow-return` (off): in menus that go by where things are drawn, the arrow opposite to the last step goes back to where it came from, step by step. A place
   reached only by the step it replaces is missed while this is on; Tab's list still reaches every item and skill.
