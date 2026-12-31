@@ -408,7 +408,7 @@ unratified.
 55. F always puts enemies before loot: what is chosen, else the nearest enemy on screen, said with its name and direction, else the nearest
     thing to use, else "Nothing near" (the owner, 2026-12-30).
 56. After a kill, F with no enemy on screen says "No enemies" and doesn't walk the character off to loot, until the player has been told so once,
-    by F or unasked: the press was likely meant for the enemy that died. The next one goes for loot (the owner, 2026-12-30).
+    by F or unasked: the press was likely meant for the enemy that died. The next one goes for loot. Our choice, under the owner's rule on time.
 57. A key is answered at once, and a death it didn't ask about waits for a silence, on its own (2.9).
 58. An outcome waits for a silence, until a newer one or another area, rather than being dropped when another key is pressed: whether the potion was picked up still matters.
 59. An enemy a key takes by itself is said with its direction and no distance: it is near, and the direction is what tells it from the last one.
