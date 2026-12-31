@@ -40,6 +40,7 @@ struct Sight {
 	bool changed = false;        // it is offered, and is not as it was: a door the other way
 	std::optional<bool> ours;    // the item is the player's now
 	bool alone = false;          // nobody else is in the game to have taken it
+	bool falls = false;          // it is on its way back to the ground: the game would not have it, and threw it down again
 	bool dead = false;           // the enemy struck at
 	bool struck = false;         // another sign than the body that the blow or cast is out (cast_sign.h)
 	bool counted = true;         // the game's own count of skill orders could be read, so that no sign of one means none
@@ -79,8 +80,8 @@ inline constexpr uint64_t PadMs = 2000;     // MEASURED 2026-10-02: a pad sent t
 inline constexpr uint64_t TeleportSettleMs = 1500;
 inline constexpr uint64_t LongestMs = 6000; // however long the character is still walking up to it
 inline constexpr uint64_t LateMs = 2000;    // after "Refused" a slow connection may still deliver
-// From an item's leaving the ground to its being called gone. A guest hears of the two apart, and a late "Gone" does
-// less harm than a wrong one.
+// From an item's leaving the ground to its being called gone, or the player's with nobody else in the game. A guest hears of
+// the two apart, and a full bag has the item back on the ground after 0.65 s (MEASURED 2026-12-30).
 inline constexpr uint64_t OwnMs = 1000;
 inline constexpr uint64_t PadJumpMs = PadMs + LateMs; // a pad's jump is looked for as long as it could still mend "Refused"
 inline constexpr int GoneLooks = 2;         // a single look can miss a thing that is there
@@ -98,6 +99,7 @@ public:
 private:
 	enum class Phase : uint8_t { Idle, Waiting, Late };
 	Answer Sign(const Sight& sight);
+	Answer Refuse(uint64_t now);
 	Kind kind_ = Kind::NoSign;
 	Phase phase_ = Phase::Idle;
 	bool read_ = false; // the sign its kind is known by could be read at all

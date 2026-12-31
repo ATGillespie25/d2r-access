@@ -18,6 +18,7 @@ enum class Body : uint8_t {
 	Own,       // a reader of the panel's own
 	Focus,     // the readers of the focus; ModalReader keeps the pad's button legends and says nothing else
 	Sentences, // ModalReader, whole sentences once their boxes are filled (SelfReadScreens)
+	Death,     // ModalReader: who killed the player, then the screen's sentences. The cursor waits for it as for a question
 	Question,  // QuestionReader: the question, then the keyboard's cursor on its first answer
 };
 struct Panel { std::string_view name; Title title = Title::Layout; Body body = Body::Whole; };
@@ -44,7 +45,7 @@ inline constexpr Panel Panels[] = {
 	{"QuestLogPanelOriginal", Title::Layout, Body::Focus},
 	// The death and end screens say themselves, "You have died" first; the layout name only delayed that (a tester,
 	// 2026-10-23).
-	{"YouDiedModal", Title::None, Body::Sentences},
+	{"YouDiedModal", Title::None, Body::Death},
 	{"EndScreenPanel", Title::None, Body::Sentences},
 	{"EndScreenPanelExpansion", Title::None, Body::Sentences},
 	// Drop Gold, Deposit, Withdraw or Offer by what else is open; the layout's own is always Drop Gold (a tester,
@@ -62,8 +63,8 @@ constexpr Panel Of(std::string_view name) {
 	const auto found = std::ranges::find(Panels, name, &Panel::name);
 	return found == std::end(Panels) ? Panel{name} : *found;
 }
-// A question and its answers, with no title of its own on screen.
-constexpr bool Question(std::string_view name) { return Of(name).body == Body::Question; }
+// Words and their answers, with no title of its own on screen: the cursor lands on the first answer once they are said.
+constexpr bool Question(std::string_view name) { return Of(name).body == Body::Question || Of(name).body == Body::Death; }
 
 // Controls the game names itself through a message that carries the selection (CharacterCreate:Hover <class>), where
 // the focus tracker would say their panel's title.

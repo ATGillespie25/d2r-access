@@ -225,6 +225,20 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 - Its caret is a 64-bit count of characters at `+0x580`: the same handler sets it to 0 for Home and takes or adds one for Left and Right
   (READ, 3.4.95041; not yet seen live). The selection's two ends, in bytes, are at `+0x6A8` and `+0x6AC`.
 
+## Running behind other windows
+
+Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1, in one run of two and a half minutes in Window Mode 1, unless marked.
+
+- **It runs at full speed,** 60 updates a second at the title, on the character list and in a level, and a level isn't paused. Two earlier starts ran at about 8 a second
+  while not in front; why is not known.
+- **It takes posted keys:** plain `WM_KEYDOWN` and `WM_KEYUP` with scan codes, for Space, Enter and I. Escape was not tried.
+- **Opening the bag moved the real pointer,** 360 pixels to the left, with the game not in front. Inferred: the game does it itself, for any side panel. The function that sets the
+  pointer (0x120A280) has two callers, and 0x14F690 has twelve; neither asks for the focus (read in the code).
+- **Whether it reads the real keyboard then is not known.** The player's typing elsewhere had no effect that was noticed.
+- **`D2RLoader.exe -mod <name>` keeps its own characters and shared stash** in `Saved Games\Diablo II Resurrected\mods\<name>`. The loader's backups of them still go
+  into the normal save folder, under `D2RLoader Backups\<name>`. Our `character_saves` reads the normal folder all the same.
+- **Windows remembers a mute** when a program ends muted.
+
 ## Audio and speech
 
 - PRISM is loaded as a prebuilt DLL; start-up order, exports and what to ship are in [prism-prebuilt](../reference/screen-reader-integration/prism-prebuilt.md).

@@ -377,8 +377,12 @@ std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
 	const auto noWay = [&] { End("no way", true); KnownGroundService::SayNoWay(state, scene.world, g_target, g_border, false); };
 	// Cut off, as the map now shows: said here, not from the edge nearest the thing.
 	if (g_mode != Mode::Interact && NoWay(state, scene, g_target, g_mode == Mode::Explore ? 0 : reach, g_border)) {
-		AsyncLog::InfoF(g_context, "[keyboard] walk: no way on foot from %.0f,%.0f to %s at %.0f,%.0f",
-			scene.world.player.x, scene.world.player.y, name.c_str(), g_target.position.x, g_target.position.y);
+		// Whether a room H offered has any floor at all, or lies wholly behind the level's edge (docs/live-bugs.md).
+		LevelRoute::Ledger ground;
+		if (const auto* map = LevelMemory::Remember(state, scene.world))
+			if (const auto goal = LevelMemory::GoalOf(state, g_target, g_border)) ground = LevelRoute::Count(*map, *goal);
+		AsyncLog::InfoF(g_context, "[keyboard] walk: no way on foot from %.0f,%.0f to %s at %.0f,%.0f: of its %d cells %d seen, %d open",
+			scene.world.player.x, scene.world.player.y, name.c_str(), g_target.position.x, g_target.position.y, ground.cells, ground.seen, ground.open);
 		noWay();
 		return std::nullopt;
 	}

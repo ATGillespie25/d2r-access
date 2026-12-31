@@ -163,7 +163,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	case SteerKeys::Arrival::Step::Arrived:
 		Stand();
 		AsyncLog::InfoF(g_context, "[steer] arrived at %.0f,%.0f", player.x, player.y);
-		Say(goal.category == EntityModel::Category::UnexploredRoom ? std::string(strings.arrived) : Format(strings.walkArrived, Play::NameOf(goal).c_str()), false);
+		TargetService::NoteOutcome(goal, strings.walkArrived);
 		// A place is done with once reached; a border is, only once crossed.
 		if (!g_pad && !ZoneTransitions::Crosses(goal) && CurrentTarget::DoneOnArrival(goal)) {
 			TargetService::Finish(goal, "reached");
@@ -180,7 +180,11 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	switch (progress) {
 	case Progress::Blocked:
 		if (leg.Reroute(scene, now)) Say(strings.walkGoingRound, false);
-		else Over(Format(strings.walkBlocked, Play::NameOf(goal).c_str()));
+		else {
+			Stand();
+			g_hold.End();
+			TargetService::NoteOutcome(goal, strings.walkBlocked);
+		}
 		break;
 	case Progress::NoRoute:    NoWay(state, scene, goal, border); break;
 	case Progress::NotTaken:   Over(strings.refused); break;

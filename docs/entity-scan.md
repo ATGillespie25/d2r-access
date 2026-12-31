@@ -110,7 +110,8 @@ automap; enemies are the one live category.
   looping: it quiets loops only (a tester, 2026-11-23; from 1.0.18 to 1.0.21 a
   filtered item was left out of the list). They stay with their level for the
   game, in both modes, and are forgotten when their place is within reach and
-  empty, or on a new game. Switch `remember-items` (Ctrl+S Navigation, on); off
+  empty, or on a new game. That takes three looks in a row: the first from within 15 subtiles, the others from anywhere the ground is loaded, since
+  who runs on over a pile of gold is soon past it (2026-12-30). Switch `remember-items` (Ctrl+S Navigation, on); off
   drops them on leaving the level
   (`MapSurvey::Memory::Select`, `docs/ground-items.md#remembered-items-2026-11-16`).
   Ordinary chests are not listed: their loops and step-on speech cover them.

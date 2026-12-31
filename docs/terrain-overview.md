@@ -86,7 +86,10 @@ tracker counts: rooms stood in or drawn on the automap
 "100 percent explored" in the Dry Hills with the Halls of the Dead, the waypoint
 and 11 tracker rooms still undiscovered: outdoors the game streams most of the
 level around the player (94/94 streamed, 48 stood in). The log line gives both:
-`rooms=E/N (charted C, streamed S)`.
+`rooms=E/N (charted C, streamed S, shut X)`.
+
+Rooms with no way in don't count, since H leaves them out too: "61 percent explored" once met "No unexplored ground" (2026-12-30). They are the
+unexplored rooms that `LevelMemory::CutOff` finds shut off by what has been seen, unless H names a way round through a neighbouring area.
 
 ## The spoken percentage counts tiles (2026-10-21)
 

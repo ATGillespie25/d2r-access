@@ -61,13 +61,14 @@ These keys act on what you chose, however far away it is on the level.
 | Shift with F or a skill key | the same, but an enemy is fought from where you stand |
 | W, held | walks toward it and stops beside it, using nothing |
 | S, held | backs away from the enemies on screen, or from what you chose if there are none |
-| 1 to 4 | drink from your belt |
+| 1 to 4 | drink from your belt; "Empty" when that slot has nothing |
 | Z, X | say your life and your mana |
 | End | stops you. When nothing is under way, lets go of what you chose |
 
 With nothing chosen, F takes the nearest enemy on screen, says its name and direction, and strikes it. With no enemy it
-takes the nearest thing to use and names it, and with nothing there it says "Nothing near". In the first second after a
-kill it only says "No enemies", so that hammering the key doesn't walk you off to the loot. To a friend or to unexplored ground it
+takes the nearest loot or chest and names it, and with nothing there it says "Nothing near". Exits, waypoints, townspeople, shrines
+and what you dropped yourself it takes only when you chose them. Right after the last kill it only says "No enemies", so that
+hammering the key doesn't walk you off to the loot. To a friend or to unexplored ground it
 only walks. The arrows walk too, one step after another while you hold them.
 
 Letting go of W, S or an arrow stops you. If you press F or a skill key while you hold one, that is done first, and then

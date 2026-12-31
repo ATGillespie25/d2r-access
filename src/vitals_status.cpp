@@ -125,7 +125,9 @@ void Watch(const D2RL::PluginContext* context, uint64_t now) {
 		const bool blessed = !shrines->empty();
 		if (g_blessed && *g_blessed && !blessed && g_statusAlerts) {
 			AsyncLog::Info(context, "[vitals] shrine effect ended");
-			News::Note(News::Kind::EffectEnded, Strings::Current().shrineEnded, ShrineAbout);
+			// It can wait out a fight, and another shrine be touched meanwhile.
+			News::Note({.kind = News::Kind::EffectEnded, .words = [] { return std::string(g_blessed.value_or(false) ? "" : Strings::Current().shrineEnded); },
+				.about = ShrineAbout});
 		}
 		g_blessed = blessed;
 	}

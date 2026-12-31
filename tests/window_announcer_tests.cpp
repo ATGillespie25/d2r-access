@@ -118,7 +118,7 @@ int main() {
 	Check(Said() == "Waypoint | Character", "in the order the messages came, and a close under another panel is not news");
 	PanelState::Reset();
 
-	for (const char* panel : {"MainMenuLinks", "HelpButtonPanel", "SkillSelect", "YouDiedModal", "EndScreenPanel"}) { open(panel); close(panel); }
+	for (const char* panel : {"MainMenuLinks", "HelpButtonPanel", "SkillSelect", "EndScreenPanel"}) { open(panel); close(panel); }
 	Tick(nullptr);
 	Check(speech.empty() && asked.empty(), "helper panels and the screens that say themselves have no title");
 	open("ConfirmationModal");

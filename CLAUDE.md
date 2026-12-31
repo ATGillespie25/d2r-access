@@ -45,6 +45,8 @@ when you work in their area.
   owner's game. Commands start with `access-`; the README lists them.
 - Tests cover pure policy and synthetic memory layouts. They do not prove that a feature works in the live
   game, so say which of the two you verified. [Testing guide](docs/testing.md).
+- A live run takes the owner's whole computer. Ask before each one, saying what it will test, and prefer any way that doesn't need it. Bound it by that
+  list, not by a clock: a time limit makes a tester skip things. What wasn't tested is reported as not tested.
 
 ## Hard rules
 
@@ -107,6 +109,7 @@ Where to look, under `src/` unless noted:
 - Walking and routes: `movement_service`, `level_memory`, `auto_walk`, `level_route`, `navigation_grid`, `route_*`,
   `explore_goal`, `walk_leg`, `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `route_finder`, `route_start`,
   `standing_units` (who is in the way), `warp_guard`
+- What the player dropped or carries: `own_drops*`, `player_items`. The game's own keys, such as the belt's: `game_keys*`
 - Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`, `enemies_about` (is any on screen), `kill_notice`
 - Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `waiting_order`, `typing_guard`,
   `input_actions`, `binding_store`, `pad_*`

@@ -51,6 +51,7 @@ struct Context {
 	bool skillList = false;    // the game's list of skills is open, for either hand
 	bool settings = false;     // the settings list is open
 	bool editing = false;      // the game says it is editing a text
+	bool dead = false;         // the character is dead, and the death screen up or coming up
 	bool controlShift = false; // Ctrl and Shift are both down, which no binding can say
 };
 
@@ -62,6 +63,7 @@ bool Plays(const Context& context);
 enum class Unplayed : uint8_t {
 	Nothing, // it has a meaning there, or is typed
 	Loading, // it is for play, and the area is still loading: said
+	Dead,    // it is for the living: said
 	InMenu,  // it would act on the world, and means nothing in the menu that is up: only logged
 };
 Unplayed OutOfPlay(const Row& row, const Context& context);

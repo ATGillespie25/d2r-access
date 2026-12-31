@@ -31,6 +31,10 @@ No input, potion consumption, assignment or inventory movement is performed.
 View/Back receives no new binding. The user's planned mod settings menu will
 use that button in a separate task; this feature lives only in the inventory.
 
+In play a key 1 to 4 on an empty bottom slot is "Empty", with Shift (the hireling's drink) too: the game says and sounds nothing there. The mod only
+looks at the key, and at the slot now and an update before (`src/game_keys.*`), so a potion that was drunk is never called empty. Not known: whether
+the game drinks the translucent potion for a keyboard's key.
+
 ## Native evidence
 
 Build 3.3.93787, full mapped image captured read-only on 2026-09-23 at the

@@ -87,6 +87,12 @@ void SimultaneousAlerts() {
 }
 
 void ManaVerbosity() {
+	// 2026-12-30: "Life 7, 7 of 93", the answer to the key, and "Life 7", the alert, in the same instant.
+	Vitals::Alerts asked;
+	(void)asked.Update(25, 100);
+	asked.Told(7, -1);
+	Check(!asked.Update(7, 100).Any(), "what the key has just answered is no alert");
+	Check(asked.Update(4, 20).Any() && !asked.Update(4, 20).Any(), "a fall further is, once");
 	using Vitals::ManaAlerts;
 	Vitals::Alerts low;
 	(void)low.Update(100, 100);

@@ -284,7 +284,36 @@ void WhoDied() {
 }
 }
 
+// 19:28:44 of the second run that day: the first Fallen dead, Tab to another, which stood a step past the edge of the screen
+// by the time the news could be told.
+void OneLeftOutOfSight() {
+	Begin(43);
+	Foe(28, "Fallen"); Foe(182, "Fallen");
+	Key(43.2, 28, "up left, 10");
+	Dies(43.87, 28);
+	Key(43.95, 182, "up, 14");
+	const auto away = foes;
+	foes.clear();
+	Dies(44, (foes = away, foes.push_back({.id = 29, .kind = EntityModel::Kind::Enemy, .name = "Zombie"}), 29));
+	foes.clear();
+	Expect(46, {"Fallen, up left, 10", "Dead", "Fallen, up, 14", "Killed Zombie"}, "nobody on screen is not nobody left while the enemy chosen lives");
+	foes = away;
+	Dies(47, 182);
+	TargetService::Finish(away[0], "dead, and said so");
+	Expect(49, {"Fallen, up left, 10", "Dead", "Fallen, up, 14", "Killed Zombie", "No enemies"}, "its own death leaves none");
+}
+
+// A refusal carries its name even right after it was said: what still lies there has to be known.
+void Refused() {
+	Begin(0);
+	const auto bow = Thing(1, "Short Bow");
+	Name(1, bow);
+	Outcome(2, bow, &Strings::Table::outcomeRefused);
+	Expect(4, {"Short Bow", "Refused, Short Bow"}, "a bag that is full refuses by name");
+}
+
 int main() {
+	OneLeftOutOfSight(); Refused();
 	ALevelInAFight(); ACrowd(); AFightAndLoot(); Arriving(); WhatIsNew(); WhoDied();
 	Passed();
 	return 0;

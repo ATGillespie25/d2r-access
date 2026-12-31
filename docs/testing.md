@@ -41,7 +41,9 @@ The plugin logs to `<game>\d2rloader\logs\d2r-access.log`. The last session star
 
 ## Wanted: testing without taking over the machine
 
-Asked for by the owner, 2026-12-30. Not started. Today a live run needs the whole computer: the game must have the focus, real keys are
+Asked for by the owner, 2026-12-30. The second run that day locked them out of their computer for an hour, and they asked us to do our best to avoid
+that. Until this is built, a live run tests a few named things and needs its own yes. It gets no time limit, which would make a tester skip things
+(the owner). Once testing runs in the background, it can take as long as it needs. Today a live run needs the whole computer: the game must have the focus, real keys are
 sent to it, and the owner can't use anything else meanwhile. Wanted instead: a way to send key presses into the game's window alone, and to get
 what the mod says as a stream of text.
 
@@ -53,6 +55,8 @@ What we know from the code:
   `keyboard_service`, `key_watch`, `menu_keys`, `input_direction`), and that answer is for the whole machine. Those reads need one shared
   source that a test can feed.
 - **Our menu clicks move the real pointer** (`SendInput` in `menu_mouse`), so they would still disturb whoever is using the machine.
+- **`NativePointer::Select` never asks whether the game is in front.** With stat points unspent, opening the character screen
+  (`OfferPoints`, `character_stats_reader`) can move the pointer while the player is in another window. Read in the code, not seen. It should refuse.
 
 A cleaner way in for most tests: run the mod's commands by name, with no key at all. Commands are meant to be independent of the device
 that triggers them, and the loader lets us register console commands (`access-route` already does what Ctrl+E does). Fake keys would then
@@ -66,7 +70,10 @@ mod's log. Many were probably the assistant deciding on its next step, though qu
 - **A test character kept ready,** with a level, points to spend and a mixed bag, so that no run starts by earning them. Its save is put
   in place for the run and taken out afterwards.
 
-To find out first: whether the game keeps running and takes input in the background, and how it reads keys itself.
+An experiment settled the main question the same day: [the game runs and takes keys behind other windows](engine-facts.md#running-behind-other-windows). The way chosen
+is a test mode inside the mod: commands by name over a pipe that only this user can open, `[speech]` lines from the log, no screen reader, and a `-mod` folder for the
+test character. In test mode neither the mod nor the game may move the real pointer. A second Windows session is out, since only one is active at a time. A
+hidden desktop and a virtual machine stay in reserve.
 
 It must be off by default and reachable only from this computer, and text typed into a password box must never appear in the stream.
 

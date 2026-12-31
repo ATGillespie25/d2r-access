@@ -125,6 +125,25 @@ void AbsenceOutsideTheMapIsNotForgetting() {
 		"an object outside what the map currently knows is kept: that is what the player still has to walk to");
 }
 
+// 2026-12-30: gold taken by running over it, the player out of reach again before the third look, was listed for good.
+void TakenOnTheRunIsForgotten() {
+	const auto at = [](double x) { auto world = OpenWorld(); world.player = {x, 20}; return GridFor(world); };
+	Registry registry;
+	const auto pile = Make(1, 8, 20), other = Make(2, 10, 20);
+	registry.Observe(1, {pile, other}, at(9));
+	registry.Observe(1, {other}, at(15));
+	registry.Observe(1, {other}, at(26));
+	Check(registry.Entities().size() == 2, "one look or two may miss what is there");
+	registry.Observe(1, {}, at(32));
+	Check(registry.Entities().size() == 1 && registry.Entities()[0].id == 2, "missed from near by and at every look since, it is gone; what was there when last near stays");
+	registry.Observe(1, {other}, at(15));
+	registry.Observe(1, {}, at(15));
+	registry.Observe(1, {}, at(15));
+	registry.Observe(1, {other}, at(15));
+	registry.Observe(1, {}, at(15));
+	Check(registry.Entities().size() == 1, "one seen again starts anew");
+}
+
 void AbsenceBeyondTheScanIsNotForgetting() {
 	CollisionWorld::World world = OpenWorld();
 	// The grid knows the whole room, but the object stood some 25 subtiles
@@ -722,6 +741,7 @@ int main() {
 	ReachableSortsAheadOfUnreachable();
 	OutOfViewObjectsAreKept();
 	AbsenceOutsideTheMapIsNotForgetting();
+	TakenOnTheRunIsForgotten();
 	AbsenceBeyondTheScanIsNotForgetting();
 	RecreatedObjectTakesItsOldPlace();
 	EnemiesFollowTheirUnitAndDie();
