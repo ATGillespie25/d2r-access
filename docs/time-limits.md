@@ -13,9 +13,10 @@ All replaced on 2026-12-30. What decides instead is in the speech design ([2.4, 
 
 Each of these decides that something is stuck or over, so replacing one needs play to prove it.
 
-- `ActMs` 0.2 s (`movement_service.cpp`): how often a walk, a fight or a retreat looks again. No limit in itself, but at 60 updates a second it can hold an answer back for
-  12 of them: a blow at an enemy a step off, and each stop on a way ([measured](answer-times.md#waits-of-ours)). A blow at one in reach is not held back. Instead: a look in each update, and orders to the game no oftener than now.
-  Measure what a look costs first.
+- `RestMs` 0.2 s (`look_due.h`): a walk or a fight in which nothing has changed looks again all the same. No answer waits for it. Needed as long as the walks below end by time; after that only for what gives no sign.
+- `unstartedMs` 0.4 s (`auto_walk.h`): an order is given again to a character that never set out. Instead, for a host: the order's result.
+- `DearLookMs` 0.1 s (`act_watch.cpp`): how often an item or a way out is looked at after F. Instead: every update, if the look proves cheap enough.
+- `MissMs` 0.2 s, three times (`current_target.cpp`): a held attack gives up an enemy that is not there. Instead: whether its room is still loaded.
 - Skill keys (`skill_press.h`): `WalkMs` 8 s, `FreeMs` 2 s, `DryMs` 1 s. Instead: the character is free, the target alive, the
   key still down.
 - Walks: `stallMs` 1 s, `wanderMs` 2.5 s, `headwayMs` 8 s (`auto_walk.h`), `StuckMs` 1 s (`walk_orders.h`), `BackMs` 1.5 s (`combat_service`).
@@ -40,8 +41,8 @@ An update is as long as the player's screen makes it: 7 ms at 144 a second, 33 a
 [engine facts](engine-facts.md#about-7-updates-a-second)). So a count of them is a time limit too, and one that differs from player to player.
 The owner put these after the timers (2026-12-31). Replace each with a fact where there is one; where there is none, ask for updates **and** time.
 
-- `MostLooks` 15 and `QuietLooks` 2 (`cursor_voice.cpp`), `NearUpdates` 15 (`close_cause.h`), `Updates` 3 (`quest_pane.h`), `Updates` 2 (`text_field_edit.h`), `GoneLooks` 2 (`act_outcome.h`).
-- Right already, both together: `missed_press.h`.
+- `MostLooks` 15 and `QuietLooks` 2 (`cursor_voice.cpp`), `NearUpdates` 15 (`close_cause.h`), `Updates` 3 (`quest_pane.h`), `Updates` 2 (`text_field_edit.h`).
+- Right already, both together: `missed_press.h`, `GoneLooks` 2 with `GoneMs` 0.1 s (`act_outcome.h`), `MissMs`. How long a look can miss a thing that is there was never seen; both could be shorter once it is.
 - The other way round, short times that can end between two slow updates: not listed yet. Look for limits under about 300 ms that wait for something the mod only sees once an update.
 - Write the update rate in the log in normal play as well, so that a report from a player shows a slow screen.
 

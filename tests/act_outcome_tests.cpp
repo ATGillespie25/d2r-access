@@ -3,6 +3,7 @@
 #include "ground_item_layout.h"
 #include "test_support.h"
 
+#include <algorithm>
 #include <functional>
 #include <string>
 #include <utility>
@@ -151,6 +152,21 @@ void Misses() {
 	Check(Only(last, Answer::Gone) && last[0].second == LongestMs - Step + OwnMs, "one that goes at the very end still has its time");
 }
 
+// Every update looks, on whatever screen: gone is what two of them miss, GoneMs apart.
+void AtAnyPace() {
+	for (const uint64_t step : {7, 16, 33, 140}) {
+		Watch watch;
+		watch.Start(Kind::Corpse, Ordered);
+		uint64_t gone = 0;
+		for (uint64_t after = 0; !gone; after += step)
+			if (watch.Tick({.now = Ordered + after, .body = Body::Standing, .there = after < 200}) == Answer::PickedUp) gone = after;
+		Check(gone >= 200 + GoneMs && gone <= 200 + std::max(GoneMs, step) + 2 * step, "a corpse gone is told once it was missed for long enough, by two looks at least");
+		watch.Start(Kind::Corpse, Ordered);
+		for (uint64_t after = 0; after < 500; after += step)
+			Check(watch.Tick({.now = Ordered + after, .body = Body::Standing, .there = after / step != 3}) == Answer::Waiting, "and one look that misses it is none");
+	}
+}
+
 // 2026-12-30, the bag full: the game takes the item up and throws it down again, and it lies there after 0.65 s.
 void NoRoom() {
 	const auto thrown = [](uint64_t from, bool alone) {
@@ -255,6 +271,7 @@ int main() {
 	TimesOut();
 	Gone();
 	Misses();
+	AtAnyPace();
 	NoRoom();
 	Unread();
 	After();

@@ -12,6 +12,7 @@
 #include "generated/skill_attacks.h"
 #include "keyboard_service.h"
 #include "kill_notice.h"
+#include "look_cost.h"
 #include "movement_service.h"
 #include "native_attack.h"
 #include "native_entities.h"
@@ -446,6 +447,7 @@ void Release(uint64_t now) {
 }
 
 void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free, uint64_t now) {
+	const LookCost::Timer timer(LookCost::Part::Whole);
 	g_waits = g_stuck = false;
 	News::Fought();
 	if (g_blow) { StrikeOnce(context, state, free, now); return; }

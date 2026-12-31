@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "game_session.h"
 #include "game_turns.h"
+#include "look_cost.h"
 #include "menu_cursor_service.h"
 #include "native_actions.h"
 #include "native_tooltips.h"
@@ -87,6 +88,11 @@ void TellPace(const D2RL::PluginContext* context, double now, double spent) {
 	if (pace.since > 0) AsyncLog::InfoF(context, "[measure] pace: %u updates and %llu turns in %.0f ms; this log takes %.2f ms an update, %.1f at most", pace.updates,
 		static_cast<unsigned long long>(turns - pace.turns), now - pace.since, pace.spent / pace.updates, pace.longest);
 	pace = {.since = now, .turns = turns};
+	for (size_t part = 0; part < LookCost::Names.size(); ++part) {
+		auto& sum = LookCost::g_sums[part];
+		if (sum.count) AsyncLog::InfoF(context, "[measure] look %s n=%u mean=%.3f worst=%.3f", LookCost::Names[part], sum.count, sum.spent / sum.count, sum.longest);
+		sum = {};
+	}
 }
 }
 

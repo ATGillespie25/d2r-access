@@ -81,7 +81,9 @@ Step Walker::Tick(const CollisionWorld::World& world, const std::vector<Position
 		return step;
 	}
 	const Position leg = Leg(world, path, settings);
+	setOut_ |= ordered_ && Distance(world.player, orderedAt_) >= settings.stallDistance;
 	const bool due = !ordered_ || now < orderMs_ || now - orderMs_ >= settings.orderIntervalMs;
+	const bool stands = standing && (now < orderMs_ || now - orderMs_ >= Interval(settings));
 	const bool obstructed = ordered_ && (std::exchange(renew_, false)
 		|| (settings.layer == CollisionWorld::Layer::Movement && !Straight(world, world.player, order_, settings.layer)));
 	const bool stalled = ordered_ && now >= anchorMs_ && now - anchorMs_ >= settings.stallMs;
@@ -93,14 +95,18 @@ Step Walker::Tick(const CollisionWorld::World& world, const std::vector<Position
 		}
 		anchorMs_ = now; // the next stall is counted from this order
 		step.stall = Stall::Still;
-	} else if (!lost && (!due || (!obstructed && !standing && ordered_ && Distance(world.player, order_) > settings.renew
+	} else if (!lost && (!due || (!obstructed && !stands && ordered_ && Distance(world.player, order_) > settings.renew
 		&& Distance(leg, order_) <= settings.renew))) {
 		// Still on the way to an order that is still the right one.
 		return step;
 	}
+	// Under way to the very cell it would be sent to: the same order again would only start the same walk anew.
+	if (!lost && !stalled && !obstructed && !stands && ordered_ && leg.x == order_.x && leg.y == order_.y) return step;
 	ordered_ = true;
 	order_ = leg;
 	orderMs_ = now;
+	orderedAt_ = world.player;
+	setOut_ = false;
 	step.event = Event::Order;
 	step.order = leg;
 	return step;

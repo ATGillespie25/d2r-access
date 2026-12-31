@@ -109,7 +109,7 @@ Where to look, under `src/` unless noted:
 - The chosen target: `current_target`, `target_service`
 - Scanner: `map_survey`, `map_survey_service` (commands and speech), `map_survey_catalogue`, `map_survey_reach`, `map_survey_log`
 - Walking and routes: `movement_service`, `level_memory`, `auto_walk`, `level_route`, `navigation_grid`, `route_*`,
-  `explore_goal`, `walk_leg`, `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `route_finder`, `route_start`,
+  `explore_goal`, `look_due` (when a walk or a fight looks again), `walk_leg`, `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `route_finder`, `route_start`,
   `standing_units` (who is in the way), `warp_guard`
 - What the player dropped or carries: `own_drops*`, `player_items`. The game's own keys, such as the belt's: `game_keys*`
 - Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`, `enemies_about` (is any on screen), `kill_notice`

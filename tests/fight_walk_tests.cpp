@@ -1,4 +1,5 @@
 #include "act_service.h"
+#include "auto_walk.h"
 #include "act_watch.h"
 #include "body_state.h"
 #include "border_crossing.h"
@@ -61,8 +62,10 @@ using CollisionWorld::Position;
 
 namespace {
 constexpr uint32_t Me = 42;
-constexpr uint64_t UpdateMs = 25, BlowMs = 400;
-constexpr double Pace = 0.225; // subtiles an update: nine a second, as a character runs
+constexpr uint64_t BlowMs = 400;
+uint64_t updateMs = 25;
+double pace = 0.225; // subtiles an update: nine a second, as a character runs
+void SetPace(uint64_t ms) { updateMs = ms; pace = 0.009 * static_cast<double>(ms); }
 constexpr uint16_t Wall = 0x0001, Stamp = 0x1100; // a monster's presence marker, which the terrain layer leaves out
 constexpr uint16_t Refusing = 0x1080; // a player's stamp left behind: open to the terrain layer, and the game walks through none
 
@@ -86,6 +89,10 @@ bool moving = false;
 uint64_t actingUntil = 0, besideSince = 0;
 int loadedRooms = Down; // round the character's own
 bool letGo = false; // the skill key is up: said again at every update, as SkillPress does
+uint64_t lagMs = 0; // from an order to the character setting out: a guest's line
+std::optional<std::pair<uint64_t, Position>> onItsWay;
+std::vector<uint64_t> orderedAt;
+int stoodOnTheWay = 0; // updates in which it neither walked nor struck, since it first moved
 int halts = 0, dropped = 0, orders = 0, skill = 0, cancelled = 0;
 std::vector<Foe> foes;
 std::vector<uint32_t> dead;
@@ -133,7 +140,9 @@ namespace D2RAccess::NativeActions {
 bool Available() { return true; }
 bool MoveTo(Position cell, bool, bool) {
 	++orders;
+	orderedAt.push_back(now);
 	if (now < actingUntil) ++dropped;
+	else if (lagMs) { if (!onItsWay) onItsWay = {now + lagMs, cell}; }
 	else heading = cell;
 	return true;
 }
@@ -179,6 +188,15 @@ bool Read(uint32_t, uint64_t, std::vector<Entity>& output, const Reach& reach) {
 	for (const auto& foe : foes)
 		if (reach.wholeLevel || Apart(foe.at, standing) <= RoomCells) output.push_back(EntityOf(foe));
 	return true;
+}
+Glance GlanceRound(uint32_t, uint8_t, uint32_t thing) {
+	Glance glance{.read = true};
+	for (const auto& foe : foes) {
+		if (Apart(foe.at, standing) > RoomCells) continue;
+		glance.living += foe.id * 1000003ull;
+		if (foe.id == thing) glance.thing = foe.at;
+	}
+	return glance;
 }
 std::vector<uint32_t> LastDeadMonsters() { return dead; }
 std::optional<uint32_t> LastPlayerClass() { return std::nullopt; }
@@ -294,7 +312,10 @@ void NewGame() {
 	moving = letGo = false;
 	actingUntil = besideSince = 0;
 	loadedRooms = Down;
-	halts = dropped = orders = skill = cancelled = 0;
+	halts = dropped = orders = skill = cancelled = stoodOnTheWay = 0;
+	lagMs = 0;
+	onItsWay.reset();
+	orderedAt.clear();
 	foes.clear();
 	dead.clear();
 	strikes.clear();
@@ -326,19 +347,20 @@ void Choose(uint32_t id) {
 // The character and the enemies go on for one update.
 void Live() {
 	const auto world = Loaded();
-	moving = false;
+	const bool walked = std::exchange(moving, false) || stoodOnTheWay;
+	if (onItsWay && now >= onItsWay->first) heading = std::exchange(onItsWay, std::nullopt)->second;
 	if (heading && now >= actingUntil) {
 		const double left = Apart(standing, *heading);
 		const Position middle{heading->x + 0.5, heading->y + 0.5};
 		const double way = Apart(standing, middle);
-		if (left > 0.01 && way > Pace) {
-			const Position by{(middle.x - standing.x) * Pace / way, (middle.y - standing.y) * Pace / way};
+		if (left > 0.01 && way > pace) {
+			const Position by{(middle.x - standing.x) * pace / way, (middle.y - standing.y) * pace / way};
 			// Past a corner it slides, as the game's own walk does.
 			for (const Position step : {by, Position{by.x, 0}, Position{0, by.y}}) {
 				const Position next{standing.x + step.x, standing.y + step.y};
 				const auto cell = CellOf(next), from = CellOf(standing);
 				const bool same = cell.x == from.x && cell.y == from.y;
-				if (Apart(next, standing) < Pace / 4 || (!same && world.Body(static_cast<int>(cell.x), static_cast<int>(cell.y)) != CollisionWorld::State::Open)) continue;
+				if (Apart(next, standing) < pace / 4 || (!same && world.Body(static_cast<int>(cell.x), static_cast<int>(cell.y)) != CollisionWorld::State::Open)) continue;
 				standing = next;
 				moving = true;
 				break;
@@ -348,6 +370,7 @@ void Live() {
 			heading.reset();
 		}
 	}
+	if (walked && !moving && now >= actingUntil) ++stoodOnTheWay;
 	if (std::ranges::none_of(foes, [](const Foe& foe) { return Apart(CellOf(standing), CellOf(foe.at)) <= 3; })) besideSince = 0;
 	else if (!besideSince) besideSince = now;
 	for (auto& foe : foes) { foe.at.x += foe.drift.x; foe.at.y += foe.drift.y; }
@@ -359,7 +382,7 @@ void Live() {
 }
 // As KeyboardService::Tick has it, from the walking keys on.
 void Turn() {
-	now += UpdateMs;
+	now += updateMs;
 	Live();
 	KillNotice::Tick(play, now);
 	BodyState::Sample();
@@ -480,6 +503,28 @@ void AHold() {
 	Check(RunOut(100), "let go, it is over");
 	Run(1000);
 	Check(strikes.size() == struck, "and no blow follows");
+}
+
+// On a slow screen and on a fast one, alone and as a guest whose orders take a while: the blow goes out as soon as the
+// character is there, it doesn't stand on the way, and the game isn't flooded with orders.
+void AtAnyPace() {
+	for (const uint64_t step : {7, 16, 33, 140}) for (const uint64_t lag : {0, 300}) for (const Position off : {Position{4, 1}, Position{18, 0}, Position{14, 9}}) {
+		NewGame();
+		SetPace(step);
+		lagMs = lag;
+		if (off.y > 5) Fence(7, -20, 7, 3); // round its end
+		AddFoe(1, "Fallen", off, 5);
+		Choose(1);
+		Act();
+		const std::string where = " (update " + std::to_string(step) + " ms, line " + std::to_string(lag) + " ms, enemy " + std::to_string(static_cast<int>(off.x)) + " off)";
+		Check(RunOut(8000) && strikes.size() == 1 && dropped == 0, "one blow, and no order is lost" + where);
+		Check(strikes[0].waited <= 2 * step, "within two updates of being there" + where);
+		for (size_t i = 1; i < orderedAt.size(); ++i)
+			Check(orderedAt[i] - orderedAt[i - 1] >= AutoWalk::Settings{}.orderIntervalMs, "orders keep their distance" + where);
+		Check(orders <= 8, "and are few" + where);
+		if (!lag && step < 100) Check(stoodOnTheWay <= 1, "without standing on the way" + where);
+	}
+	SetPace(25);
 }
 
 // Killed by a mercenary, say, before the character is there.
@@ -939,6 +984,7 @@ int main() {
 	AKeyAsItDies();
 	TheNearest();
 	AHold();
+	AtAnyPace();
 	AKillOnTheWay();
 	NothingToDo();
 	OutOfReach();
