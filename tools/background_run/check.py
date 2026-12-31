@@ -23,6 +23,12 @@ TOWARDS = {('title', 'main menu'): 'space', ('title', 'play'): 'space', ('main m
            ('other', 'main menu'): 'escape', ('other', 'play'): 'escape'}
 # More keys than any way out of a game takes: the menu, two steps to "Save and Exit", a dead body and a window over it.
 MOST_KEYS_OUT = 12
+# How often to go round the list for a character just put into the save folder. The game takes about half a second to read
+# the folder again (seen 2026-12-31, with seven games), and nothing says when it has.
+MOST_TURNS = 10
+# The mod clicks the row it comes to, and a row clicked twice in 500 ms starts the game with it (docs/engine-facts.md, "A row
+# that takes two clicks").
+ROW_FORGETS_SECONDS = 0.6
 # The game's own "Press Any Key to Begin", before which it takes no key, and the line with which each session of the log starts.
 TITLE_READY, SESSION = '[modal] TitleScreenPanel/InputPrompt', 'd2r-access loaded.'
 NEWS = ('[speech] interrupts: ', '[speech] queued: ', '[ui] target="PanelManager"')
@@ -162,13 +168,18 @@ class Game:
         """Puts the main menu's list, which goes round, on the character `name`, one of `of`. Up is where it mostly is
         (roster.py)."""
         self.reach('main menu')
-        for _ in range(of + 1):
-            earlier, lines, _ = self.do('press up')
-            if not any(line.startswith('[speech] ') for line in lines):
-                more, later, _ = self.do('settle')
-                earlier, lines = earlier + more, later
-            if any(line.startswith('[speech] ') and f': {name}, ' in line for line in earlier + lines):
-                return
+        for turn in range(MOST_TURNS):
+            if turn:
+                time.sleep(ROW_FORGETS_SECONDS)
+            for _ in range(of):
+                earlier, lines, _ = self.do('press up')
+                if turn or not any(line.startswith('[speech] ') for line in lines):
+                    more, later, _ = self.do('settle')
+                    earlier, lines = earlier + more, lines + later
+                said = [line for line in earlier + lines if line.startswith('[speech] ')]
+                # The last one said: a list that is read again meanwhile names another row than the key did.
+                if said and f': {name}, ' in said[-1]:
+                    return
         raise CannotGet(f'the list of characters never says {name}')
 
     def take(self, command, window):
@@ -475,9 +486,11 @@ class Checker:
                 self.game.choose(name, ROWS if self.kept else len(self.shared.names))
                 self.game.alias = name, script.character
             self.game.reach(script.start, self.note)
-        except CannotGet:
+        except CannotGet as problem:
+            self.keep_log(f'{script.name}-not-reached')
             if fresh or not self.ours:
                 raise
+            self.note(f'{script.name}: {problem}. It gets a new game.')
             self.end()  # a game of our own that a script left somewhere there is no way back from
             self.ready(script, shares)
 

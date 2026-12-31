@@ -26,7 +26,7 @@ import turns
 import warm
 
 # How many games there are at once, for all together. docs/testing.md, "One pool of games", has what was measured.
-GAMES = 4
+GAMES = 7
 FOLDER, TABLE, TABLE_LOCK, BUILDS = 'pool', 'table.json', 'table.lock', 'builds'
 TRY_SECONDS = 0.005  # between two tries for the table, which nobody has for longer than it takes to read a few files
 

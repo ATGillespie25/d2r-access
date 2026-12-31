@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import background_run_tests as base  # takes the stand-in from the command line, and puts the runner on the path
@@ -378,6 +379,24 @@ class LeaveTests(unittest.TestCase):
         game.choose('claudetestaa', 2)
         game.alias = 'claudetestaa', 'claudetest'
         self.assertEqual(game.do('press enter')[1], ['[speech] interrupts: claudetest says: hello'])
+
+    def test_the_list_is_gone_round_again_until_the_game_has_read_the_folder(self):
+        def up(name):
+            return 'press up', [f'[speech] interrupts: {name}, Level 5 Paladin']
+        mod = Replay(self, [settle(), MENU, up('oneaa'), up('oneab'),
+                            up('oneab'), settle('[speech] interrupts: oneaa, Level 5 Paladin'),  # read again under the cursor
+                            up('oneac'), settle()])
+        with mock.patch.object(check.time, 'sleep') as slept:
+            check.Game(mod, run.Session()).choose('oneac', 2)
+        self.assertEqual(mod.turns, [])
+        slept.assert_called_once_with(check.ROW_FORGETS_SECONDS)
+
+    def test_a_character_that_never_comes_is_given_up(self):
+        turn = [('press up', ['[speech] interrupts: oneaa, Level 5 Paladin'])]
+        mod = Replay(self, [settle(), MENU, *turn, *(turn + [settle()]) * (check.MOST_TURNS - 1)])
+        with mock.patch.object(check.time, 'sleep'), self.assertRaisesRegex(check.CannotGet, 'never says oneac'):
+            check.Game(mod, run.Session()).choose('oneac', 1)
+        self.assertEqual(mod.turns, [])
 
 
 @unittest.skipUnless(base.STAND_IN, 'needs test-driver-tests.exe')
