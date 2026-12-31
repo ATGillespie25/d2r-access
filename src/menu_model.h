@@ -1,6 +1,7 @@
 #pragma once
 
 #include "menu_cursor.h"
+#include "multiplayer_window.h"
 #include "native_ui.h"
 #include "ui_text.h"
 
@@ -48,6 +49,8 @@ const std::vector<MenuCursor::Target>& Targets();
 const std::vector<MenuCursor::Link>& Links();
 // The panel that took the menu over, empty when none did.
 const std::string& Cover();
+// The panel in front of the loader's multiplayer window, which alone can be reached, named after both; widget 0 for none.
+const MultiplayerWindow::Front& Front();
 // The dialog that has the menu this moment, by its panel's name, without reading the menu again; "" when none has.
 std::string Dialog();
 // The item unit at a place of a grid, a slot or the belt; 0 for none. The belt's is the slot the cursor is on.

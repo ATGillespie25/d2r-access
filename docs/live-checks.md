@@ -39,6 +39,37 @@ Unit tested only.
    left: "No enemies", without "Killed".
 5. Unsummon with a chest or unexplored ground chosen, or nothing: "Refused, Unsummon".
 
+## The multiplayer window, 2026-12-30
+
+Unit tested only. **Do 1 to 4 first: the rest hangs on them.** Use a password that is used nowhere else, and search the log for it
+afterwards: it must not be there.
+
+1. **Does a box take the keyboard?** Main menu, Tab, Multiplayer, Page Up or Down to the Host tab. Down to the password box, Enter.
+   "Typing. Enter accepts, Escape leaves", then type: "1 character", "2 characters".
+   Log: `[text-box] typing in HostPasswordInput: the game says it takes keys`. If it is "Can't type in this box", the next words of
+   that log line name what has the focus: send them.
+2. **Does it keep it?** Type ten letters without a pause, then wait ten seconds and type ten more. "Typing stopped", or the line
+   `keys waited for the box to have the focus back`, means the loader's form takes the focus away. Then look at the game's name: no
+   letter of the password may be in it.
+3. **Is a password counted right?** The number is what you typed. INFERRED: that a masked box keeps its text where others do.
+   "Not accepted" after every letter means that it doesn't.
+4. **Are the wait, the failure and the password panels what we think?** Their names come from the loader's file, not from a run.
+   Direct Join to an address where nobody hosts: "Joining as" and the character, then the wait's text and its button, then the
+   failure's text and its button. After each, `[cursor] in no part's list` or silence is a fault: keep the log.
+5. Host: Enter on the name, a name, Enter: the password box, not typing in it. Down through the form: is each control called what the
+   screen calls it? Left and Right on the player count: the new number alone. Is the chosen difficulty "selected"?
+6. Backslash on Create Game: "Hosting as" and the character you chose. Enter: the same words, and that character is in the game.
+7. Arrows, Tab, letters and Enter in every list of the window, then Escape: the main menu has the character you left it on.
+8. Browse: "Direct Join" first. Tab: the games, if any. Enter on one: "Joining as" and the character. Page Up and Down turn the tab and
+   the cursor goes to its first control.
+9. Search: Enter, a name, Enter. Backslash on any control leaves the search text alone.
+10. Direct Join: "Enter" opens it on the address, and nothing behind it can be reached with any key. Ctrl+V before Enter: "Enter first,
+    then paste". After Enter, Ctrl+V reads the address back, and in the password box only the count. Escape in a box leaves the box,
+    Escape again shuts the panel, and the cursor is on Direct Join.
+11. A game with a password from the list, a wrong password, and Escape or Cancel while waiting.
+12. The other boxes, which now want Enter first too: the name of a new character, and drop gold.
+13. With a friend: 4 to 6 and 8 from both sides, to the end.
+
 ## The main menu and dialogs in a set order, 2026-12-30
 
 Unit tested only. The log says `[cursor] the menu goes in a set order`, and `[cursor] order ...` for each key.
@@ -82,8 +113,9 @@ Unit tested only.
    Ctrl+Tab still takes the nearest monster, also just as a panel closes.
 9. Home and End: first and last, with the settings list over the bag too, and nothing else said.
 10. Stash tabs with Page Up and Down, a gem tab with gems and with none, a shared page: what is said, and is the tab heard?
-    Is the stash's tab heard on opening it, and whether a cube can be used beside it (no longer said)?
-11. Equipment: is each slot named, empty and filled? Belt: "Key 1", upper rows, the count.
+    Is the stash's tab heard on opening it, "Stash, Personal. Inventory, items: N", once and before the first item? And
+    whether a cube can be used beside it (no longer said)?
+11. Equipment: is each slot named, empty and filled ("Head. Empty")? Belt: "Key 1", upper rows, the count.
 12. A shop, the cube alone, trade and the mercenary's screen are as before. The classic game's panels too.
 13. As a guest in another's game: Alt+S, Shift+A and Ctrl+A answer as when hosting.
 
@@ -104,6 +136,29 @@ Unit tested only.
 2. In the game's options turn the life orb's text off, and press Z: "Life unknown" at once, then what to turn on.
 3. Swap weapons with Y in the middle of a cast, so that the game refuses: "Refused".
 4. Any "Mod: can't read the world" or "Mod: off, ..." heard in play: keep the log.
+
+## The skill tree in lists, 2026-12-30
+
+Unit tested only. Spending can't be undone, so use a character you can spare.
+
+1. T with no points: the tab's name and one skill, "Name, level, key". Nothing about "selected" or "not selected". Log:
+   `[cursor] the menu goes in a set order`; a line `in no part's list` names a control to look at.
+2. Left, Right and Page Up and Down: every tab in the order it is drawn, its skills all there. Do the tabs that are not
+   open list their skills (their buttons must exist in the game's memory)? Is each tab's level right after switching?
+3. A skill not learned says 0. One raised by gear: which number is said?
+4. With a point, T: the points, the tab, and a skill that can take one. Without moving, Enter: "Level N? Press again" and
+   then the next level's lines. Is the question ever cancelled by itself (a tooltip that counts as a panel, a rebuild)?
+5. Enter again: one point spent, "Name, level N. ... Skill Choices Remaining". The same with A.
+6. Ask, then Ctrl (NVDA's hush) and Enter: the point is spent. Ask, then each of: an arrow, J, backslash, Escape and T again. The next Enter asks again. Hold
+   Enter or A down: nothing is spent.
+7. A skill the character is too low for, and one whose required skill is missing: "Needs: ...". Is there a skill the game
+   has off for another reason? Does the game's off flag agree with what it lets you buy, on several skills?
+8. Shift+A, Ctrl+A, D: "unavailable", nothing happens. Alt+A: asks first.
+9. U and Shift+U go through the tabs; with no points, "0 Skill Choices Remaining".
+10. With the character screen open too (C, then T): a press on a skill still asks twice.
+11. J on a skill: "Needs:" and "Leads to:" at the end. With autodetail on: is the description read once?
+12. Switch "A second press spends a skill point" off and on in Ctrl+S.
+13. With the controller, A on a skill is the game's and spends at once.
 
 ## The small fixes of 2026-12-29
 
@@ -486,7 +541,7 @@ Set the game's NPC Speech option (Options, Sound) before each part.
    then `[cursor] left click on Dismiss`, and no `FrontEndNavigation ToExit`.
 3. The same with Enter on YES, last: the game exits.
 4. Delete on a character to throw away, Enter held on YES: the count runs from five as with A. Let go early: nothing is deleted.
-5. Drop gold: Enter in the box says "Out of the text box", Enter again "Not on a button", and only Enter on the button drops it.
+5. Drop gold: Enter on the box says "Typing", a number, Enter again goes on to the next control, and only Enter on the button drops it.
 6. Buy something dear from a trader and go to the refusal: Enter refuses. `[menu-keys] Enter over a menu`.
 7. Alt+S in play, A on a skill: its name and the hand. `[skill-choice] skill N: in the hand`. The same with Alt+A.
 8. A on a class: "Paladin, checked" at once. Go to the name box: nothing cuts in. `[cursor] class Paladin chosen after` about 100 ms.
@@ -496,7 +551,8 @@ Set the game's NPC Speech option (Options, Sound) before each part.
 12. Main menu, touching nothing, Enter: the game begins with the character chosen: `[menu-keys] Enter over a menu, kept from the game: ListItem0, clicked`. Again, with the
     arrows to another button first, Settings say: Enter opens it, and `[menu-keys] Enter over a menu, kept from the game:` ends with the button's layout name and `clicked`.
 13. In the inventory Enter does what it did before, and in play it opens the chat, also right after a menu was shut with Enter.
-14. The name box of a new character: "Character Name, text field" and how to leave it, without "press Y".
+14. The name box of a new character: "Character Name, text field", without "press Y". Enter: "Typing. Enter accepts, Escape leaves". A name, Enter: the next
+    control. Letters typed without Enter first do not get into the name.
 
 ## The tutorial
 
@@ -535,8 +591,8 @@ Upstream recorded these as built and not tried in the game, or not measured. How
 5. Ctrl+A with Shift as well, where an item has two places to go: does the game take it? The log: `[menu-keys] left
    click came by watching the key`.
 6. Tab and Shift+Tab go through the stash, a shop and a worn item.
-7. With `menu-arrow-guard` on, a bounced arrow does nothing. An item says its cell and size. A skill tree's branch tab
-   says "selected" or not.
+7. With `menu-arrow-guard` on, a bounced arrow does nothing. An item says its cell and size. With the character screen open beside the skill
+   tree, a branch tab says "selected" or not.
 
 ## Walking, carried over from upstream's notes
 

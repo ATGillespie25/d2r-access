@@ -60,6 +60,8 @@ void NameIfSilent(const D2RL::PluginContext* context, uint64_t now);
 // What was said of where the cursor is, again: by the reader that said it, or
 // by the cursor when it named the place itself. In a menu of a set order, with the place in its list.
 void SayAgain(const D2RL::PluginContext* context, uint64_t now);
+// Page Up and Down where the cursor's list is behind a tab: the next and previous such list. False anywhere else.
+bool TurnTab(const D2RL::PluginContext* context, uint64_t now, int delta);
 // U and Shift+U: the next or previous usable place, or with an empty hand the room left.
 void Usable(const D2RL::PluginContext* context, uint64_t now, bool back);
 // The place is named here too unless a reader names it first: for the readers when they are told to say it again.

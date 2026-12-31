@@ -80,11 +80,11 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | arrows | on the main menu and in dialogs, move [in a set order](keyboard-play.md#menus-in-a-set-order): Up and Down through a list, Left and Right between lists. Elsewhere, to the nearest thing that way, by item inside a grid. A held arrow repeats |
 | Tab, Shift+Tab | on the main menu and in dialogs, the next and the previous list. Elsewhere the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#held-arrows-tabs-list-and-the-way-back)), and with `menu-tab-list` off in Ctrl+S, the game's |
 | left, right, on a slider or an option that steps | change its value; the cursor stays |
-| A | left click: choose, pick up, put down. On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
+| A | left click: choose, pick up, put down. On a skill of the tree: asks first, and the second press spends the point ([asking first](menus.md#asking-first)). On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
 | Enter | what was just said: on a button, tab, checkbox, option, class or row of a list it clicks as A does, and the game doesn't get it; on a character it begins the game. The game's own in a game's menu nothing has been touched in since it opened, on plain text, and in the inventory, stash and trade windows. In a dialog, in D2RLoader's first-start box and on a townsperson's choice it is always the cursor's: on anything there that is no button it does nothing and says "Not on a button" ([why](keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on)) |
 | D | right click: use, read, open, buy, drink |
-| Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills |
-| Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube. However short the press, Ctrl is held down for the game until the click is over ([below](#a-short-ctrla)) |
+| Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills, and in the skill tree "unavailable" |
+| Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube (on a skill of the tree "unavailable", as D is). However short the press, Ctrl is held down for the game until the click is over ([below](#a-short-ctrla)) |
 | Alt+A | left click with Alt: the game's offline stat/skill reset shortcut when enabled with `-enablerespec` (bladestorm360, 32eb755) |
 | Shift+D | right click with Shift; not in the list of skills |
 | Alt+D | right click with Alt |
@@ -98,10 +98,10 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Ctrl+Left, Ctrl+Right | the first line, the last line, the same way |
 | Shift+Up, Shift+Down | the line before, the line after, as the game draws the tooltip with Shift held, which is the regular one: "+2 to Sacrifice" (the user, 2026-09-29; the game shows ranges only with Ctrl, the user, 2026-09-30). After the compare key reads the equipped item they walk that item's lines instead, until the compare key reads the highlighted one again or the cursor moves |
 | Shift+Left, Shift+Right | the first line, the last line, the same way |
-| PageUp, PageDown | the tab before, the tab after; an act not reached, in the quest log and at a waypoint, is named with "unavailable"; in a shop a category with no stock is disabled and skipped (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
-| Home, End | the first and the last of the list, where the menu is in lists (main menu, dialogs, bag, stash, cube, equipment, belt) and in the settings list over a menu; elsewhere the menu before and after |
+| PageUp, PageDown | the tab before, the tab after (in the skill tree, the tab's list, stopping at either end); an act not reached, in the quest log and at a waypoint, is named with "unavailable"; in a shop a category with no stock is disabled and skipped (bladestorm360, 97cb7c4; [skill targeting](battle-skill-targeting.md)) |
+| Home, End | the first and the last of the list, where the menu is in lists (main menu, dialogs, multiplayer, bag, stash, cube, equipment, belt) and in the settings list over a menu; elsewhere the menu before and after |
 | Ctrl+Tab, Ctrl+Shift+Tab | the menu after and before: character, inventory, skill tree, quest log, game menu. In play Ctrl+Tab is the nearest monster |
-| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, "Room for 3 by 4. Free: 12" |
+| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, "Room for 3 by 4. Free: 12". In the skill tree, the next, the previous skill that can take a point, through the tabs |
 | Delete | on a character of the list, the game's delete button: then A held on Yes ([delete](delete-character-modal.md)) |
 | Ctrl+PageUp | a skill's lines, opened and closed |
 | Ctrl+PageDown | an item's size; a skill's points left |
@@ -120,33 +120,28 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 
 ### With the cursor on a box of text
 
-A name, a number of gold, a game's name: while the cursor is on the box, the
-keys that type are the box's, alone or with Shift. A, D, F, W, Y, H, J, K, L, Z, X,
-semicolon, apostrophe, backslash, Home and End do nothing of the mod's there, and the left and right
-arrows move in what is typed. **Up and down leave the box.** Keys with Ctrl or
-Alt stay the mod's.
+A name, a number of gold, a game's name, a password. **Coming to a box doesn't type in it.** On the box the keys are
+the menu's, and letters are kept from the game.
 
-On character creation the name box takes what is typed wherever the cursor
-is (READ), so **letters reach it only while the cursor is on it**: elsewhere
-on that screen they are kept from the game, and A clicks without typing an
-"a" (`dcc8e0e`, the user's report 2026-09-28; not pressed yet). Backspace
-always reaches the game, Enter and Esc too except in a box typed in (below). The log says `[menu-keys] kept 'a' from
-the name box` for each one kept.
+| key | on the box | while typing in it |
+|---|---|---|
+| Enter, or A on the box | begins typing: "Typing" | Enter accepts, and goes on to the next control |
+| Escape | the game's, as anywhere in the menu | leaves the box: "Out of the text box" |
+| Up, Down, Tab, Shift+Tab | the menu's | leave the box, for the control before or after |
+| Left, Right, Home, End, Backspace, Delete | the menu's; the last two do nothing | the box's |
+| letters, digits, signs, alone or with Shift | the menu's keys, or nothing | text, echoed as typed |
+| Ctrl+V | "Enter first, then paste" | pastes, and what was pasted is read back |
+| Ctrl+A, Ctrl+C, Ctrl+X | the menu's | the game's: select all, copy, cut |
 
-**Typing in a box, and leaving it** (2026-11-02, the user: with the pad's focus on the name
-box, an "a" typed on the keyboard also clicked: the watched A had no box under the keyboard's
-cursor). A box is typed in when the keyboard's cursor is on it or, with the cursor not engaged, the
-game's focus is on an editable box (`TextField::EditedWidget`); then every key that types is the
-box's, as a cinematic's keys are the game's, and "Typing. Enter or Escape leaves the box" is said
-when the keyboard's cursor brought it there (with the pad, the right stick's typing speaks for itself).
-**Enter or Escape leaves it**: both are kept from the game there (it would create the character or
-go back), "Out of the text box" is said, and the keys are the menu's again, letters kept from the
-box, until another box or the same one come back to, or A on it with the keyboard's cursor. Log:
-`[menu-keys] left the box of text`. In a dialog with a box, such as dropping gold, Enter leaves the box
-and the answer is the button gone to next.
+"Typing" is only said once the game says that the box takes keys. How that is found out, and what is said when it
+doesn't: [typing in a box](keyboard-play.md#typing-in-a-box). A password is never spoken or logged; the echo is how many
+characters it has. Letters kept from a box aren't logged, since they could be a password typed without Enter.
+
+With a pad in use, a box the game has its focus on has the keys, and Enter or Escape gives them back to the menu, as
+before.
 
 On character creation the game's own keys are: **Enter creates the
-character**, where it is the game's (above: before a key has moved the cursor, or on a box left), once a class is chosen and the name is allowed, and Esc puts the
+character**, where it is the game's (before a key has moved the cursor), once a class is chosen and the name is allowed, and Esc puts the
 chosen class back, or leaves the screen when none is chosen (READ in the
 game's code, not pressed in a test).
 

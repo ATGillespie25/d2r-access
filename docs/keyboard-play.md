@@ -36,8 +36,8 @@ panel that is open in play must never be in that list**, or nothing is in play.
 
 ## Menus in a set order
 
-The main menu, every `...Modal` dialog, in a game too, and the inventory, stash, cube, equipment and belt go in an order
-we set and not by where things are drawn (the reasons: [target design](target-design.md)). The Drop Gold dialog is left
+The main menu, every `...Modal` dialog, in a game too, the multiplayer window, the skill tree, and the inventory, stash, cube,
+equipment and belt go in an order we set and not by where things are drawn (the reasons: [target design](target-design.md)). The Drop Gold dialog is left
 out, and so is every other menu: they go by [the nearest thing that way](#the-nearest-thing-that-way) until they get theirs. How it is built, and how a screen is
 added, is in [menus](menus.md).
 
@@ -50,7 +50,7 @@ A menu is one or more lists, and every control is in one list, once.
 | Right, Left | as Tab and Shift+Tab; on a screen with sliders or options that step, they only change values |
 | with one list | Tab and Right as Down, Shift+Tab and Left as Up, so a YES and NO answer to either pair |
 | Home, End | the first, the last of the list |
-| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, the room left |
+| U, Shift+U | the next, the previous free place for the item in hand; with an empty hand, the room left; in the skill tree, the next skill that can take a point |
 | Ctrl+Tab, Ctrl+Shift+Tab | the next, the previous panel of the character, in any menu |
 | backslash | what you are on and where it is in its list: "trialpal, Level 3 Paladin, 1/3" |
 
@@ -70,9 +70,14 @@ A menu is one or more lists, and every control is in one list, once.
 - While such a menu has the cursor, the arrows, Home, End and Tab are kept from the game (`MenuKeys::KeepOrderKeys`).
   Before a game the loader reports no key, so Tab is read from the keyboard.
 
+- **The skill tree** is a list for each tab, and spending a point takes two presses ([menus](menus.md#the-skill-tree)).
+  With the character screen open beside it the menu goes by the nearest thing; the two presses stay.
+
 - **The bag, stash, cube, equipment and belt** are lists of items, and with an item in hand grids of cells
   ([menus](menus.md#the-bag-the-stash-what-is-worn-and-the-belt)). The shop, trade and mercenary's screens show the bag too,
   and go by the nearest thing still, as does the whole menu with them in it.
+- **The multiplayer window** is lists too, and a panel in front of it is a menu of its own
+  ([multiplayer](multiplayer.md#with-the-keyboard)).
 
 `menu-order` (on) switches the whole of this off. Log: `[cursor] the menu goes in a set order`, and for each key
 `[cursor] order down: ListItem0 -> ListItem1, moved`. None of it has been run live.
@@ -110,8 +115,8 @@ alone; before a game, where only the focus reader runs, that reader says the con
   with other controls is dropped (`IdleScrollBars`).
 - **The pointer never leaves the window.** A click is refused, and said to be unavailable, when the pointer did not go
   to where the cursor is.
-- **Tabs** (Page Up, Page Down) say the tab, then the first row of the new page. A skill tree's branch tab says whether
-  it is the one shown. Acts not reached are in [waypoints](waypoints.md#acts-not-reached-2026-12-29).
+- **Tabs** (Page Up, Page Down) say the tab, then the first row of the new page. Where the skill tree goes by the nearest thing, a
+  branch tab says whether it is the one shown. Acts not reached are in [waypoints](waypoints.md#acts-not-reached-2026-12-29).
 - **Closing the menu** parks the pointer, see [below](#the-pointer-at-rest).
 - D2RLoader's notification button opens `D2RLoaderNotificationCenterPanel`; D2RCore 1.4.1-beta handles
   `D2RLoaderNotificationCenterMessage:Toggle` (RVA `0x3C4A80`, layout bindings at `0x3C5710`).
@@ -142,6 +147,23 @@ panel or D2RLoader's first-start box; a townsperson's choice (`NpcDialogPanel`) 
 - With the cursor on plain text or nowhere, and in a menu with places for items, Enter is the game's.
 
 Log: `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`, or `Enter left to the game`.
+
+- Over the multiplayer window Enter never reaches the game, so that it can't begin a game from the character list behind.
+
+### Typing in a box
+
+The keys are in [keyboard keys](keyboard-keys.md#with-the-cursor-on-a-box-of-text). `box_typing.*` decides, `text_entry.*`
+asks the game and speaks, `native_text_box.*` holds the game's functions.
+
+1. Enter gives the box the game's own focus, by the function a mouse click on it ends in
+   ([why that is needed](multiplayer.md#how-a-box-takes-the-keyboard)). The pointer isn't used.
+2. The mod then asks the game whether the box takes keys, for up to 250 ms. Yes is "Typing", the first time with how to
+   leave. No is "Can't type in this box", with the reason in the log as `[text-box]`.
+3. While typing it asks on every tick. If the focus goes to another control, letters wait and the box is given it back; if it
+   can't be, "Typing stopped". Letters that waited then go into the box in their order. A paste doesn't wait.
+4. A letter that changes nothing within 400 ms is "Not accepted", and a paste "Nothing pasted".
+
+The times wait for the game's own answer, which nothing signals.
 
 ### Held arrows, Tab's list and the way back
 

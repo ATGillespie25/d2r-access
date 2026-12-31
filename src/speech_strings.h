@@ -95,7 +95,11 @@ struct Table {
 	std::array<const char*, 4> itemSize;
 	const char* detailNone;   // right stick up with nothing further to read
 	const char* assignedTo; // %s = native controller binding
-	const char* skillPrerequisite; // %s = localized name of a skill it needs a point in
+	const char* skillNeeds;    // %s = what a skill waits for: the skills it needs a point in, or a level
+	const char* skillLeadsTo;  // %s = the skills that need a point in it
+	const char* skillAsk;      // %d = the level the next press gives the skill
+	const char* skillAltAsk;   // before an Alt click on a skill, the game's reset
+	const char* skillNoneCanTake; // U in the skill tree, with points and no skill to take one
 	std::array<const char*, 19> controllerButtons; // U+E000..U+E012, native 0x872E50
 	// InventorySlotWidget location values, verified against live slots and the stock layout.
 	std::array<const char*, 11> equipmentSlots;
@@ -444,8 +448,25 @@ struct Table {
 	const char* screenHintsOff;
 	const char* hintNewCharacter;     // %s = the button that creates a character
 	const char* hintRandomName;       // %s = the button that picks a random name
-	const char* textBoxTyping;        // a box of text focused: its keys type, Enter or Escape leave it
-	const char* textBoxLeft;          // Enter or Escape pressed in it: the keys are the menu's again
+	const char* textBoxTyping; // letters go into the box from now on, as the game confirmed
+	const char* textBoxTypingHint; // the same, the first time in a session
+	const char* textBoxRefused; // Enter on a box that did not take the game's focus
+	const char* textBoxStopped; // a box being typed in lost that focus and did not get it back
+	const char* textBoxNotTaken; // a letter changed nothing: the box is full, or does not hold that letter
+	const char* textBoxNotPasted; // nor did Ctrl+V
+	const char* textBoxEnterFirst; // Ctrl+V on a box not typed in
+	const char* characters; // %d = how long a password is, all that is said of one
+	const char* oneCharacter; // %d = 1
+	const char* textBoxLeft; // Escape pressed in it: the keys are the menu's again
+	const char* gamesHeading; // the list of games to join, in the multiplayer window
+	const char* gameDetails; // the list of what is told of the game chosen there
+	const char* moreHeading; // the list of what is under both tabs: the address, the state of hosting, Close
+	const char* hostingAs; // %s = the character that goes in, as its list says it; said as the game is asked for
+	const char* joiningAs; // the same, into somebody else's game
+	const char* characterUnknown; // instead of those two, when the list cannot be read
+	const char* noAnswerYet; // a game was asked for, and the loader has shown nothing
+	const char* copied; // the address is on the clipboard, which has changed
+	const char* nothingCopied; // it has not
 	const char* enterNoButton; // Enter in a dialog while the cursor is on none of its buttons: it did nothing
 	const char* developmentBuild;     // said after "loaded" by a local build, where a release says its tag
 	const char* shop;                 // a vendor's window when its vendor cannot be named
@@ -524,6 +545,8 @@ struct Table {
 	const char* audioDescriptionOff;
 	const char* menuWrapOn; // a step past a menu's end goes round (Ctrl+S menu-wrap)
 	const char* menuWrapOff; // it stays
+	const char* skillSpendAskOn;  // a point is spent by a second press (Ctrl+S skill-spend-ask)
+	const char* skillSpendAskOff; // by the first
 	const char* zeroPointsOn; // the character and skill screens say when nothing is left to spend
 	const char* zeroPointsOff;
 	const char* stashNoticeOn; // an item sent from the backpack into a stash is named with the stash
@@ -700,7 +723,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.roleList, t.categories, t.expanded, t.collapsed, t.selected, t.checked, t.unchecked, t.optionIndex, t.resolution, t.characterLevel,
 		t.unavailable, t.modalConfirmHint, t.modalDismissHint, t.dialogueMenu, t.gameTextEnabled,
 		t.gameTextDisabled, t.inventory, t.stash, t.equipment, t.slotEmpty, t.slotOccupied,
-		t.belt, t.beltRow, t.beltColumnCount, t.beltAutomatic, t.beltKey, t.beltOutOfReach, t.gridCell, t.detailNone, t.assignedTo, t.skillPrerequisite,
+		t.belt, t.beltRow, t.beltColumnCount, t.beltAutomatic, t.beltKey, t.beltOutOfReach, t.gridCell, t.detailNone, t.assignedTo, t.skillNeeds, t.skillLeadsTo, t.skillAsk, t.skillAltAsk, t.skillNoneCanTake,
 		t.movementEnabled, t.movementDisabled, t.movementUnavailable,
 		t.navigationExploration, t.navigationFullAssistance, t.scanStep,
 		t.scanSteps, t.scanAdjacent, t.unexplored, t.routeTo, t.routeLeg, t.routeThen, t.routeDoor, t.routeMore, t.routeUnseen,
@@ -735,14 +758,14 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 	each(t.jumpNone);
 	each(t.itemSize); each(t.controllerButtons); each(t.equipmentSlots);
 	each(t.arrowWords); each(t.compassPoints); each(t.clockHours); each(t.directionStyles); each(t.itemQualities); each(t.cairnSymbols); each(t.tombSymbols);
-	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.itemSold, t.itemSoldFor, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxLeft, t.enterNoButton,
+	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.itemSold, t.itemSoldFor, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxTypingHint, t.textBoxRefused, t.textBoxStopped, t.textBoxNotTaken, t.textBoxNotPasted, t.textBoxEnterFirst, t.characters, t.oneCharacter, t.textBoxLeft, t.gamesHeading, t.gameDetails, t.moreHeading, t.hostingAs, t.joiningAs, t.characterUnknown, t.noAnswerYet, t.copied, t.nothingCopied, t.enterNoButton,
 		t.developmentBuild, t.shop, t.goldPickedUp, t.dropsMore, t.goldSpeechOn, t.goldSpeechOff, t.itemMovedToStash, t.stashGems, t.stashRunes, t.stashMaterials, t.stashSlotEmpty, t.mercenarySkills,
 		t.enemyPanStrength, t.enemyPitchStrength, t.itemPanStrength,
 		t.backToModOn, t.backToModOff, t.shrineSoundsOn, t.shrineSoundsOff,
 		t.enemyClassSoundsOn, t.enemyClassSoundsOff, t.experiencePercent, t.experienceToLevel, t.experienceReportOn, t.experienceReportOff, t.levelGained, t.levelNewsOn, t.levelNewsOff,
 		t.mercenarySays, t.mercenaryBarkOn, t.mercenaryBarkOff, t.voicedDialogueOn, t.voicedDialogueOff, t.npcAlertOn, t.npcAlertOff,
 		t.dropSoundSpeed, t.loopSpeed, t.enemyVolume, t.ordinaryEnemyVolume, t.eliteEnemyVolume, t.rangedEnemyVolume, t.shamanEnemyVolume, t.bossEnemyVolume, t.itemVolume, t.lowLifeVolume, t.chargeChordVolume,
-		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.menuWrapOn, t.menuWrapOff, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.statusEndsOn, t.statusEndsOff, t.partyLifeOn, t.partyLifeOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,
+		t.goldMovedPersonal, t.goldMovedShared, t.goldMovedStash, t.compareAloudOn, t.compareAloudOff, t.compareHint, t.compareHintOn, t.compareHintOff, t.audioDescriptionOn, t.audioDescriptionOff, t.menuWrapOn, t.menuWrapOff, t.skillSpendAskOn, t.skillSpendAskOff, t.zeroPointsOn, t.zeroPointsOff, t.stashNoticeOn, t.stashNoticeOff, t.itemMovedToPersonalStash, t.itemMovedToSharedStash, t.horadricCube, t.cubeOpened, t.stashCubeOpen, t.itemMovedIntoCube, t.itemMovedIntoInventory, t.itemMovedToCube, t.itemCount, t.itemNewInCube, t.curseEnded, t.buffUnnamed, t.buffEnded, t.shrineEnded, t.curseUnnamed, t.statusAlertsOn, t.statusAlertsOff, t.statusEndsOn, t.statusEndsOff, t.partyLifeOn, t.partyLifeOff, t.lowLifeOn, t.lowLifeOff, t.lowLifeBelow, t.corpseCueOn, t.corpseCueOff, t.ownCorpseCueOn, t.ownCorpseCueOff, t.minionReportOn, t.minionReportOff, t.minionCount, t.minionLife, t.minionNumbered, t.usableCorpses, t.chatOpened, t.chatClosed, t.noCompanions, t.inArea, t.potionsLastOn, t.potionsLastOff,
 		t.settingsSubmenu, t.settingsRestartOn, t.settingsRestartOff, t.mercenaryReportOn, t.mercenaryReportOff, t.partyFirstOn, t.partyFirstOff, t.corpseRepeatOnce, t.corpseRepeatEvery,
 		t.lootFilterOn, t.lootFilterOff, t.lootPotionsOn, t.lootPotionsOff, t.lootGemsOn, t.lootGemsOff, t.tabPage, t.undiscovered, t.waypointHere, t.terrorZone,
 		t.hintDeleteCharacter, t.hintNoCharacters, t.hintPlayCharacter, t.mainMenu, t.padTypingOn, t.padTypingOff,

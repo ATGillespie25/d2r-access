@@ -3,7 +3,9 @@
 The loader's native multiplayer menu was not in the game's generated widget
 catalog. The shared native focus fallback now reads those controls from their
 visible widget tree. This includes editable field labels, buttons, checkbox
-state, selected tabs and the direct-join overlay. Password contents remain masked.
+state, selected tabs and the direct-join overlay. A password is never read, spoken or logged,
+only counted. The keyboard is under [With the keyboard](#with-the-keyboard); the rest of this page
+about moving and typing is the controller's.
 The existing text-field reader reads non-password values and edit feedback.
 
 ## Play with a friend over the internet
@@ -70,6 +72,44 @@ this accessibility update.
 
 Sources: [D2RLoader multiplayer guide](https://d2rloader.net/tcp-ip.html),
 [release notes](https://d2rloader.net/changelog.html).
+
+## With the keyboard
+
+Built 2026-12-30, unit tested, not run live yet ([what to check](live-checks.md)). Until then the arrows here also moved the
+character list behind the window, and letters typed in the boxes were lost.
+
+The window is a [part of the menu layer](menus.md), `multiplayer_part.*`, with the order in `multiplayer_lists.*`.
+
+- **Host tab:** one list, in the form's order: name, password, description, the three difficulties, the switches and numbers,
+  Create Game, and last the other tab.
+- **Browse tab:** finding a game (Direct Join first, then joining the chosen game, search, filters and Refresh, and the other
+  tab); the games; the pages of what is told of the chosen one.
+- **More**, on both: copying and showing the address, hosting's state, Close.
+- A number is one stop. Left and Right change it, so here Tab alone changes lists.
+- **A panel in front is all there is** (`multiplayer_window.*`): Direct Join, its wait, its failure, a game's password, and the
+  loader's report on differing files. Escape is the game's: with Direct Join open it shuts only that (SEEN 2026-12-29).
+- **Nothing pressed here reaches the character list behind.** Hosting and joining say who goes in, "Hosting as trialpal,
+  Level 3 Paladin", and backslash on those buttons says it before. The character is the row the list has chosen; that the
+  loader takes the same one is INFERRED.
+- Enter on a game joins it. The rest of what is told of a game is on J and on its pages.
+- When a game was asked for and the loader has shown nothing after 3 seconds, not even its own wait: "No answer yet", once.
+- A control without a caption is called by its label in the layout, or else by its own name in words, "Lan Only".
+
+### How a box takes the keyboard
+
+READ in the code of 3.4.95041, not run:
+
+- A box takes characters only while `0x88B180` says it is edited, which in keyboard mode means that it has the game's focus
+  (FocusManager+0x190) and is enabled (+0x589).
+- A mouse click on it calls the widget's own select, `0x876CA0`, which sets that focus. Resting the pointer on the box doesn't.
+  The mod only did the latter, and kept a stand-in for the focus of its own, so "Typing" was said and the letters went nowhere.
+- `NativeTextBox::TakeFocus` now calls the same select, and `TakesKeys` asks the game's `0x88B180`. All of it is checked by
+  fingerprint; on a mismatch the boxes say "Can't type in this box", and the log names the check.
+
+Not known until it is run: whether the focus stays, since the form's refresh ([below](#text-boxes-name-the-box-being-typed-into-2026-09-25))
+sets it to a box of its choice. The mod sets it again, holds letters meanwhile so that none of a password lands in the
+game's name, and gives up with "Typing stopped". INFERRED: that a masked box keeps its text at +0x558 as others do, which
+only the count of a password rests on.
 
 ## Reading policy and validation
 

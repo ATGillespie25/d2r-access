@@ -284,6 +284,12 @@ void TickStash(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus
 		g_stashTold = false;
 		g_sharedPage = page;
 	}
+	if (!g_stashTold && MenuParts::Holds()) {
+		// The cursor's first words lead with the tab (item_lists.cpp).
+		g_stashTold = true;
+		g_sharedPage = page;
+		return;
+	}
 	if (!g_stashTold) {
 		if (!focus.widget && now - g_stashShownAt < StashFocusWaitMs) return;
 		g_stashTold = true;

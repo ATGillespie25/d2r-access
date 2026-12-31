@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "input_direction.h"
 #include "native_pointer.h"
+#include "native_text_box.h"
 #include "native_widgets.h"
 #include "pad_filter.h"
 #include "screen_reader.h"
@@ -114,6 +115,7 @@ void Tick(const D2RL::PluginContext* context, NativeUi::Focus focus, std::option
 		const bool sent = SendKey(character == BackspaceKey ? 0 : static_cast<wchar_t>(character));
 		const char* outcome = sent ? "sent" : "not sent: the game is not in front";
 		if (character == BackspaceKey) AsyncLog::InfoF(context, "[typing] backspace %s", outcome);
+		else if (NativeTextBox::Masked(focus.widget)) AsyncLog::InfoF(context, "[typing] a character of a password %s", outcome);
 		else AsyncLog::InfoF(context, "[typing] '%c' %s", character, outcome);
 	};
 	const auto type = [&] {

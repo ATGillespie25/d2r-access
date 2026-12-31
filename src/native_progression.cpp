@@ -98,6 +98,7 @@ Details Read(NativeUi::Focus focus, const NativeUi::Type& type) {
 			auto skill = NativeSkillBar::ClassSkillAt(tree, cell.y + 1, cell.x + 1);
 			result.name = std::move(skill.name);
 			result.prerequisites = std::move(skill.prerequisites);
+			result.leadsTo = std::move(skill.leadsTo);
 		}
 	} else return result;
 	result.readout.context = NativeWidgets::ReadName(focus.panel);

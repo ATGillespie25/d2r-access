@@ -114,6 +114,8 @@ Layout Read(Controls controls, const MenuPart::Hand& hand, const Facts& facts) {
 
 	stash.id = IdOf("stash " + tab);
 	if (!tab.empty()) stash.name = Joined(stash.name, tab);
+	// The screen is entered on the bag, so the stash's tab has to lead the bag's first words.
+	if (!stash.stops.empty()) bag.opening = stash.name + ". " + (bag.opening.empty() ? bag.name : bag.opening);
 	if (!stash.stops.empty()) layout.lists.push_back(std::move(stash));
 	if (!cube.stops.empty()) layout.lists.push_back(std::move(cube));
 	layout.enter = layout.lists.size(); // the bag: putting things away is the commonest job

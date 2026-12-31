@@ -3,9 +3,11 @@
 #include "async_log.h"
 #include "layout_check.h"
 #include "native_memory.h"
+#include "progress_watch.h"
 #include "native_skill_bar.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "ui_text.h"
 
 #include <string_view>
 
@@ -68,6 +70,13 @@ std::optional<int> Skill(uintptr_t widget) {
 	} else return std::nullopt;
 	if (skill < 0 || skill >= MostSkills) return std::nullopt;
 	return skill;
+}
+
+int Level(uintptr_t button) {
+	for (const uintptr_t child : NativeUi::Children(button))
+		if (NativeUi::ShownItself(child))
+			if (const int level = Progress::LevelShown(UiText::Clean(NativeWidgets::ReadText(child)))) return level;
+	return 0;
 }
 
 std::string Name(uintptr_t widget) {

@@ -64,9 +64,10 @@ The mod speaks the game's text language. D2RLoader starts the game in English un
 
 What only the game can prove is listed in [live checks](docs/live-checks.md).
 
-The main menu and the dialogs go [in a set order](docs/keyboard-play.md#menus-in-a-set-order): Up and Down through a list,
-Tab between the characters and everything else. That is not yet tried in the live game. The other menus still go by where
-things are drawn.
+The main menu, the dialogs, the inventory's screens and the skill tree go
+[in a set order](docs/keyboard-play.md#menus-in-a-set-order): Up and Down through a list, Tab to the next list. In the
+skill tree a point takes two presses. The bag and the skill tree are not yet tried in the live game. The other menus
+still go by where things are drawn.
 
 ## Off by default
 

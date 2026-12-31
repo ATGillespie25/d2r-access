@@ -13,5 +13,7 @@ int main() {
 	Check(removed.kind == EditKind::Removed && removed.text == "c", "a deletion names what was removed");
 	const Edit replaced = Classify("abc", "xy");
 	Check(replaced.kind == EditKind::Replaced && replaced.text == "xy", "a wholesale change reads the new contents");
+	Check(Characters("") == 0 && Characters("abc") == 3 && Characters("\xC3\xA9\xE4\xBD\xA0") == 2, "a character is one however many bytes it takes");
+	Check(CountWords(1) == "1 character" && CountWords(8) == "8 characters", "a password is said by its length");
 	Passed();
 }

@@ -16,6 +16,8 @@
 #include "inventory_place.h"
 #include "localization.h"
 #include "menu_cursor_service.h"
+#include "menu_parts.h"
+#include "multiplayer_window.h"
 #include "native_focus.h"
 #include "native_memory.h"
 #include "native_pointer.h"
@@ -407,6 +409,9 @@ void Tick(const D2RL::PluginContext* context) {
 			const NativeMemory::ReadScope scope;
 			UiText::Snapshot snapshot = NativeUi::Snapshot(focused.panel, focused.widget);
 			if (PanelState::Hud(snapshot.name)) return;
+			// The cursor's part words that window; until it has landed there the game's focus is not where the player is.
+			if (snapshot.name == MultiplayerWindow::Panel && MenuCursorService::Engaged() && MenuParts::Enabled()
+				&& MenuCursorService::At().widget != focused.widget) return;
 			// A slider draws its number in a box of its own object, outside the tree.
 			if (NativeValueControls::Of(focused.widget) == NativeValueControls::Kind::Slider)
 				for (auto& node : snapshot.nodes) if (node.id == focused.widget) node.text = NativeValueControls::Shown(focused.widget);

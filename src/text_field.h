@@ -13,7 +13,8 @@ struct PluginContext;
 // they just removed -- they know what they pressed, but a backspace is silent.
 //
 // So this echoes typed characters and names the ones a deletion takes away; the
-// focus tracker reads the contents with the label when focus arrives.
+// focus tracker reads the contents with the label when focus arrives. Of a password only the number of characters is
+// ever said or logged.
 namespace D2RAccess::TextField {
 
 // Samples the focused widget once per UI update. Cheap: one classify and one
@@ -32,5 +33,7 @@ Chat ReadChat();
 
 // The editable box the game's focus is on, as the last Tick saw it; 0 when none.
 uintptr_t EditedWidget();
+// Counted up with each change of a box's text, so that a key which changed nothing can be told. UI thread.
+uint32_t Changes();
 
 }

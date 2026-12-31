@@ -18,274 +18,275 @@ struct TreeSkill {
 	uint8_t playerClass, page, row, column;
 	uint16_t skill;
 	std::array<uint16_t, 3> required; // reqskill1..3; NoRequiredSkill for an unused one
+	uint8_t level; // reqlevel: the character level its first point needs
 };
 
 // Sorted by class, page, row and column.
 inline constexpr std::array<TreeSkill, 240> SkillTree{{
 	// ama, page 1
-	{0, 1, 1, 2, 6, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Magic Arrow
-	{0, 1, 1, 3, 7, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Fire Arrow
-	{0, 1, 2, 1, 11, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Cold Arrow
-	{0, 1, 2, 2, 12, {6, NoRequiredSkill, NoRequiredSkill}}, // Multiple Shot
-	{0, 1, 3, 3, 16, {7, 12, NoRequiredSkill}}, // Exploding Arrow
-	{0, 1, 4, 1, 21, {11, NoRequiredSkill, NoRequiredSkill}}, // Ice Arrow
-	{0, 1, 4, 2, 22, {11, 12, NoRequiredSkill}}, // Guided Arrow
-	{0, 1, 5, 2, 26, {22, NoRequiredSkill, NoRequiredSkill}}, // Strafe
-	{0, 1, 5, 3, 27, {16, NoRequiredSkill, NoRequiredSkill}}, // Immolation Arrow
-	{0, 1, 6, 1, 31, {21, NoRequiredSkill, NoRequiredSkill}}, // Freezing Arrow
+	{0, 1, 1, 2, 6, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Magic Arrow
+	{0, 1, 1, 3, 7, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Fire Arrow
+	{0, 1, 2, 1, 11, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Cold Arrow
+	{0, 1, 2, 2, 12, {6, NoRequiredSkill, NoRequiredSkill}, 6}, // Multiple Shot
+	{0, 1, 3, 3, 16, {7, 12, NoRequiredSkill}, 12}, // Exploding Arrow
+	{0, 1, 4, 1, 21, {11, NoRequiredSkill, NoRequiredSkill}, 18}, // Ice Arrow
+	{0, 1, 4, 2, 22, {11, 12, NoRequiredSkill}, 18}, // Guided Arrow
+	{0, 1, 5, 2, 26, {22, NoRequiredSkill, NoRequiredSkill}, 24}, // Strafe
+	{0, 1, 5, 3, 27, {16, NoRequiredSkill, NoRequiredSkill}, 24}, // Immolation Arrow
+	{0, 1, 6, 1, 31, {21, NoRequiredSkill, NoRequiredSkill}, 30}, // Freezing Arrow
 	// ama, page 2
-	{0, 2, 1, 1, 8, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Inner Sight
-	{0, 2, 1, 3, 9, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Critical Strike
-	{0, 2, 2, 2, 13, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Dodge
-	{0, 2, 3, 1, 17, {8, NoRequiredSkill, NoRequiredSkill}}, // Slow Missiles
-	{0, 2, 3, 2, 18, {13, NoRequiredSkill, NoRequiredSkill}}, // Avoid
-	{0, 2, 4, 3, 23, {9, NoRequiredSkill, NoRequiredSkill}}, // Penetrate
-	{0, 2, 5, 1, 28, {17, NoRequiredSkill, NoRequiredSkill}}, // Dopplezon
-	{0, 2, 5, 2, 29, {18, NoRequiredSkill, NoRequiredSkill}}, // Evade
-	{0, 2, 6, 1, 32, {28, 29, NoRequiredSkill}}, // Valkyrie
-	{0, 2, 6, 3, 33, {23, NoRequiredSkill, NoRequiredSkill}}, // Pierce
+	{0, 2, 1, 1, 8, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Inner Sight
+	{0, 2, 1, 3, 9, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Critical Strike
+	{0, 2, 2, 2, 13, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Dodge
+	{0, 2, 3, 1, 17, {8, NoRequiredSkill, NoRequiredSkill}, 12}, // Slow Missiles
+	{0, 2, 3, 2, 18, {13, NoRequiredSkill, NoRequiredSkill}, 12}, // Avoid
+	{0, 2, 4, 3, 23, {9, NoRequiredSkill, NoRequiredSkill}, 18}, // Penetrate
+	{0, 2, 5, 1, 28, {17, NoRequiredSkill, NoRequiredSkill}, 24}, // Dopplezon
+	{0, 2, 5, 2, 29, {18, NoRequiredSkill, NoRequiredSkill}, 24}, // Evade
+	{0, 2, 6, 1, 32, {28, 29, NoRequiredSkill}, 30}, // Valkyrie
+	{0, 2, 6, 3, 33, {23, NoRequiredSkill, NoRequiredSkill}, 30}, // Pierce
 	// ama, page 3
-	{0, 3, 1, 1, 10, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Jab
-	{0, 3, 2, 2, 14, {10, NoRequiredSkill, NoRequiredSkill}}, // Power Strike
-	{0, 3, 2, 3, 15, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Poison Javelin
-	{0, 3, 3, 1, 19, {10, NoRequiredSkill, NoRequiredSkill}}, // Impale
-	{0, 3, 3, 3, 20, {15, NoRequiredSkill, NoRequiredSkill}}, // Lightning Bolt
-	{0, 3, 4, 2, 24, {14, 20, NoRequiredSkill}}, // Charged Strike
-	{0, 3, 4, 3, 25, {20, NoRequiredSkill, NoRequiredSkill}}, // Plague Javelin
-	{0, 3, 5, 1, 30, {19, NoRequiredSkill, NoRequiredSkill}}, // Fend
-	{0, 3, 6, 2, 34, {24, NoRequiredSkill, NoRequiredSkill}}, // Lightning Strike
-	{0, 3, 6, 3, 35, {25, NoRequiredSkill, NoRequiredSkill}}, // Lightning Fury
+	{0, 3, 1, 1, 10, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Jab
+	{0, 3, 2, 2, 14, {10, NoRequiredSkill, NoRequiredSkill}, 6}, // Power Strike
+	{0, 3, 2, 3, 15, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Poison Javelin
+	{0, 3, 3, 1, 19, {10, NoRequiredSkill, NoRequiredSkill}, 12}, // Impale
+	{0, 3, 3, 3, 20, {15, NoRequiredSkill, NoRequiredSkill}, 12}, // Lightning Bolt
+	{0, 3, 4, 2, 24, {14, 20, NoRequiredSkill}, 18}, // Charged Strike
+	{0, 3, 4, 3, 25, {20, NoRequiredSkill, NoRequiredSkill}, 18}, // Plague Javelin
+	{0, 3, 5, 1, 30, {19, NoRequiredSkill, NoRequiredSkill}, 24}, // Fend
+	{0, 3, 6, 2, 34, {24, NoRequiredSkill, NoRequiredSkill}, 30}, // Lightning Strike
+	{0, 3, 6, 3, 35, {25, NoRequiredSkill, NoRequiredSkill}, 30}, // Lightning Fury
 	// sor, page 1
-	{1, 1, 1, 2, 36, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Fire Bolt
-	{1, 1, 1, 3, 37, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Warmth
-	{1, 1, 2, 1, 41, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Inferno
-	{1, 1, 3, 1, 46, {41, NoRequiredSkill, NoRequiredSkill}}, // Blaze
-	{1, 1, 3, 2, 47, {36, NoRequiredSkill, NoRequiredSkill}}, // Fire Ball
-	{1, 1, 4, 1, 51, {46, NoRequiredSkill, NoRequiredSkill}}, // Fire Wall
-	{1, 1, 4, 3, 52, {37, 47, NoRequiredSkill}}, // Enchant
-	{1, 1, 5, 2, 56, {47, 51, NoRequiredSkill}}, // Meteor
-	{1, 1, 6, 2, 61, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Fire Mastery
-	{1, 1, 6, 3, 62, {52, NoRequiredSkill, NoRequiredSkill}}, // Hydra
+	{1, 1, 1, 2, 36, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Fire Bolt
+	{1, 1, 1, 3, 37, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Warmth
+	{1, 1, 2, 1, 41, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Inferno
+	{1, 1, 3, 1, 46, {41, NoRequiredSkill, NoRequiredSkill}, 12}, // Blaze
+	{1, 1, 3, 2, 47, {36, NoRequiredSkill, NoRequiredSkill}, 12}, // Fire Ball
+	{1, 1, 4, 1, 51, {46, NoRequiredSkill, NoRequiredSkill}, 18}, // Fire Wall
+	{1, 1, 4, 3, 52, {37, 47, NoRequiredSkill}, 18}, // Enchant
+	{1, 1, 5, 2, 56, {47, 51, NoRequiredSkill}, 24}, // Meteor
+	{1, 1, 6, 2, 61, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 30}, // Fire Mastery
+	{1, 1, 6, 3, 62, {52, NoRequiredSkill, NoRequiredSkill}, 30}, // Hydra
 	// sor, page 2
-	{1, 2, 1, 2, 38, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Charged Bolt
-	{1, 2, 2, 1, 42, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Static Field
-	{1, 2, 2, 3, 43, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Telekinesis
-	{1, 2, 3, 1, 48, {42, NoRequiredSkill, NoRequiredSkill}}, // Nova
-	{1, 2, 3, 2, 49, {38, NoRequiredSkill, NoRequiredSkill}}, // Lightning
-	{1, 2, 4, 2, 53, {49, NoRequiredSkill, NoRequiredSkill}}, // Chain Lightning
-	{1, 2, 4, 3, 54, {43, NoRequiredSkill, NoRequiredSkill}}, // Teleport
-	{1, 2, 5, 1, 57, {48, 53, NoRequiredSkill}}, // Thunder Storm
-	{1, 2, 5, 3, 58, {54, 53, NoRequiredSkill}}, // Energy Shield
-	{1, 2, 6, 2, 63, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Lightning Mastery
+	{1, 2, 1, 2, 38, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Charged Bolt
+	{1, 2, 2, 1, 42, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Static Field
+	{1, 2, 2, 3, 43, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Telekinesis
+	{1, 2, 3, 1, 48, {42, NoRequiredSkill, NoRequiredSkill}, 12}, // Nova
+	{1, 2, 3, 2, 49, {38, NoRequiredSkill, NoRequiredSkill}, 12}, // Lightning
+	{1, 2, 4, 2, 53, {49, NoRequiredSkill, NoRequiredSkill}, 18}, // Chain Lightning
+	{1, 2, 4, 3, 54, {43, NoRequiredSkill, NoRequiredSkill}, 18}, // Teleport
+	{1, 2, 5, 1, 57, {48, 53, NoRequiredSkill}, 24}, // Thunder Storm
+	{1, 2, 5, 3, 58, {54, 53, NoRequiredSkill}, 24}, // Energy Shield
+	{1, 2, 6, 2, 63, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 30}, // Lightning Mastery
 	// sor, page 3
-	{1, 3, 1, 2, 39, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Ice Bolt
-	{1, 3, 1, 3, 40, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Frozen Armor
-	{1, 3, 2, 1, 44, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Frost Nova
-	{1, 3, 2, 2, 45, {39, NoRequiredSkill, NoRequiredSkill}}, // Ice Blast
-	{1, 3, 3, 3, 50, {45, 40, NoRequiredSkill}}, // Shiver Armor
-	{1, 3, 4, 2, 55, {45, NoRequiredSkill, NoRequiredSkill}}, // Glacial Spike
-	{1, 3, 5, 1, 59, {44, 55, NoRequiredSkill}}, // Blizzard
-	{1, 3, 5, 3, 60, {50, NoRequiredSkill, NoRequiredSkill}}, // Chilling Armor
-	{1, 3, 6, 1, 64, {59, NoRequiredSkill, NoRequiredSkill}}, // Frozen Orb
-	{1, 3, 6, 2, 65, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Cold Mastery
+	{1, 3, 1, 2, 39, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Ice Bolt
+	{1, 3, 1, 3, 40, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Frozen Armor
+	{1, 3, 2, 1, 44, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Frost Nova
+	{1, 3, 2, 2, 45, {39, NoRequiredSkill, NoRequiredSkill}, 6}, // Ice Blast
+	{1, 3, 3, 3, 50, {45, 40, NoRequiredSkill}, 12}, // Shiver Armor
+	{1, 3, 4, 2, 55, {45, NoRequiredSkill, NoRequiredSkill}, 18}, // Glacial Spike
+	{1, 3, 5, 1, 59, {44, 55, NoRequiredSkill}, 24}, // Blizzard
+	{1, 3, 5, 3, 60, {50, NoRequiredSkill, NoRequiredSkill}, 24}, // Chilling Armor
+	{1, 3, 6, 1, 64, {59, NoRequiredSkill, NoRequiredSkill}, 30}, // Frozen Orb
+	{1, 3, 6, 2, 65, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 30}, // Cold Mastery
 	// nec, page 1
-	{2, 1, 1, 2, 66, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Amplify Damage
-	{2, 1, 2, 1, 71, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Dim Vision
-	{2, 1, 2, 3, 72, {66, NoRequiredSkill, NoRequiredSkill}}, // Weaken
-	{2, 1, 3, 2, 76, {66, NoRequiredSkill, NoRequiredSkill}}, // Iron Maiden
-	{2, 1, 3, 3, 77, {72, NoRequiredSkill, NoRequiredSkill}}, // Terror
-	{2, 1, 4, 1, 81, {71, NoRequiredSkill, NoRequiredSkill}}, // Confuse
-	{2, 1, 4, 2, 82, {76, NoRequiredSkill, NoRequiredSkill}}, // Life Tap
-	{2, 1, 5, 1, 86, {81, NoRequiredSkill, NoRequiredSkill}}, // Attract
-	{2, 1, 5, 3, 87, {77, NoRequiredSkill, NoRequiredSkill}}, // Decrepify
-	{2, 1, 6, 2, 91, {82, 87, NoRequiredSkill}}, // Lower Resist
+	{2, 1, 1, 2, 66, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Amplify Damage
+	{2, 1, 2, 1, 71, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Dim Vision
+	{2, 1, 2, 3, 72, {66, NoRequiredSkill, NoRequiredSkill}, 6}, // Weaken
+	{2, 1, 3, 2, 76, {66, NoRequiredSkill, NoRequiredSkill}, 12}, // Iron Maiden
+	{2, 1, 3, 3, 77, {72, NoRequiredSkill, NoRequiredSkill}, 12}, // Terror
+	{2, 1, 4, 1, 81, {71, NoRequiredSkill, NoRequiredSkill}, 18}, // Confuse
+	{2, 1, 4, 2, 82, {76, NoRequiredSkill, NoRequiredSkill}, 18}, // Life Tap
+	{2, 1, 5, 1, 86, {81, NoRequiredSkill, NoRequiredSkill}, 24}, // Attract
+	{2, 1, 5, 3, 87, {77, NoRequiredSkill, NoRequiredSkill}, 24}, // Decrepify
+	{2, 1, 6, 2, 91, {82, 87, NoRequiredSkill}, 30}, // Lower Resist
 	// nec, page 2
-	{2, 2, 1, 2, 67, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Teeth
-	{2, 2, 1, 3, 68, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Bone Armor
-	{2, 2, 2, 1, 73, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Poison Dagger
-	{2, 2, 2, 2, 74, {67, NoRequiredSkill, NoRequiredSkill}}, // Corpse Explosion
-	{2, 2, 3, 3, 78, {68, NoRequiredSkill, NoRequiredSkill}}, // Bone Wall
-	{2, 2, 4, 1, 83, {73, 74, NoRequiredSkill}}, // Poison Explosion
-	{2, 2, 4, 2, 84, {74, NoRequiredSkill, NoRequiredSkill}}, // Bone Spear
-	{2, 2, 5, 3, 88, {78, 84, NoRequiredSkill}}, // Bone Prison
-	{2, 2, 6, 1, 92, {83, NoRequiredSkill, NoRequiredSkill}}, // Poison Nova
-	{2, 2, 6, 2, 93, {84, NoRequiredSkill, NoRequiredSkill}}, // Bone Spirit
+	{2, 2, 1, 2, 67, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Teeth
+	{2, 2, 1, 3, 68, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Bone Armor
+	{2, 2, 2, 1, 73, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Poison Dagger
+	{2, 2, 2, 2, 74, {67, NoRequiredSkill, NoRequiredSkill}, 6}, // Corpse Explosion
+	{2, 2, 3, 3, 78, {68, NoRequiredSkill, NoRequiredSkill}, 12}, // Bone Wall
+	{2, 2, 4, 1, 83, {73, 74, NoRequiredSkill}, 18}, // Poison Explosion
+	{2, 2, 4, 2, 84, {74, NoRequiredSkill, NoRequiredSkill}, 18}, // Bone Spear
+	{2, 2, 5, 3, 88, {78, 84, NoRequiredSkill}, 24}, // Bone Prison
+	{2, 2, 6, 1, 92, {83, NoRequiredSkill, NoRequiredSkill}, 30}, // Poison Nova
+	{2, 2, 6, 2, 93, {84, NoRequiredSkill, NoRequiredSkill}, 30}, // Bone Spirit
 	// nec, page 3
-	{2, 3, 1, 1, 69, {70, NoRequiredSkill, NoRequiredSkill}}, // Skeleton Mastery
-	{2, 3, 1, 3, 70, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Raise Skeleton
-	{2, 3, 2, 2, 75, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Clay Golem
-	{2, 3, 3, 1, 79, {75, NoRequiredSkill, NoRequiredSkill}}, // Golem Mastery
-	{2, 3, 3, 3, 80, {70, NoRequiredSkill, NoRequiredSkill}}, // Raise Skeletal Mage
-	{2, 3, 4, 2, 85, {75, NoRequiredSkill, NoRequiredSkill}}, // BloodGolem
-	{2, 3, 5, 1, 89, {79, NoRequiredSkill, NoRequiredSkill}}, // Summon Resist
-	{2, 3, 5, 2, 90, {85, NoRequiredSkill, NoRequiredSkill}}, // IronGolem
-	{2, 3, 6, 2, 94, {90, NoRequiredSkill, NoRequiredSkill}}, // FireGolem
-	{2, 3, 6, 3, 95, {80, 90, NoRequiredSkill}}, // Revive
+	{2, 3, 1, 1, 69, {70, NoRequiredSkill, NoRequiredSkill}, 1}, // Skeleton Mastery
+	{2, 3, 1, 3, 70, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Raise Skeleton
+	{2, 3, 2, 2, 75, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Clay Golem
+	{2, 3, 3, 1, 79, {75, NoRequiredSkill, NoRequiredSkill}, 12}, // Golem Mastery
+	{2, 3, 3, 3, 80, {70, NoRequiredSkill, NoRequiredSkill}, 12}, // Raise Skeletal Mage
+	{2, 3, 4, 2, 85, {75, NoRequiredSkill, NoRequiredSkill}, 18}, // BloodGolem
+	{2, 3, 5, 1, 89, {79, NoRequiredSkill, NoRequiredSkill}, 24}, // Summon Resist
+	{2, 3, 5, 2, 90, {85, NoRequiredSkill, NoRequiredSkill}, 24}, // IronGolem
+	{2, 3, 6, 2, 94, {90, NoRequiredSkill, NoRequiredSkill}, 30}, // FireGolem
+	{2, 3, 6, 3, 95, {80, 90, NoRequiredSkill}, 30}, // Revive
 	// pal, page 1
-	{3, 1, 1, 1, 96, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Sacrifice
-	{3, 1, 1, 3, 97, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Smite
-	{3, 1, 2, 2, 101, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Holy Bolt
-	{3, 1, 3, 1, 106, {96, NoRequiredSkill, NoRequiredSkill}}, // Zeal
-	{3, 1, 3, 3, 107, {97, NoRequiredSkill, NoRequiredSkill}}, // Charge
-	{3, 1, 4, 1, 111, {106, NoRequiredSkill, NoRequiredSkill}}, // Vengeance
-	{3, 1, 4, 2, 112, {101, NoRequiredSkill, NoRequiredSkill}}, // Blessed Hammer
-	{3, 1, 5, 1, 116, {111, NoRequiredSkill, NoRequiredSkill}}, // Conversion
-	{3, 1, 5, 3, 117, {107, 112, NoRequiredSkill}}, // Holy Shield
-	{3, 1, 6, 2, 121, {112, 116, NoRequiredSkill}}, // Fist of the Heavens
+	{3, 1, 1, 1, 96, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Sacrifice
+	{3, 1, 1, 3, 97, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Smite
+	{3, 1, 2, 2, 101, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Holy Bolt
+	{3, 1, 3, 1, 106, {96, NoRequiredSkill, NoRequiredSkill}, 12}, // Zeal
+	{3, 1, 3, 3, 107, {97, NoRequiredSkill, NoRequiredSkill}, 12}, // Charge
+	{3, 1, 4, 1, 111, {106, NoRequiredSkill, NoRequiredSkill}, 18}, // Vengeance
+	{3, 1, 4, 2, 112, {101, NoRequiredSkill, NoRequiredSkill}, 18}, // Blessed Hammer
+	{3, 1, 5, 1, 116, {111, NoRequiredSkill, NoRequiredSkill}, 24}, // Conversion
+	{3, 1, 5, 3, 117, {107, 112, NoRequiredSkill}, 24}, // Holy Shield
+	{3, 1, 6, 2, 121, {112, 116, NoRequiredSkill}, 30}, // Fist of the Heavens
 	// pal, page 2
-	{3, 2, 1, 1, 98, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Might
-	{3, 2, 2, 2, 102, {98, NoRequiredSkill, NoRequiredSkill}}, // Holy Fire
-	{3, 2, 2, 3, 103, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Thorns
-	{3, 2, 3, 1, 108, {98, NoRequiredSkill, NoRequiredSkill}}, // Blessed Aim
-	{3, 2, 4, 1, 113, {108, NoRequiredSkill, NoRequiredSkill}}, // Concentration
-	{3, 2, 4, 2, 114, {102, NoRequiredSkill, NoRequiredSkill}}, // Holy Freeze
-	{3, 2, 5, 2, 118, {114, NoRequiredSkill, NoRequiredSkill}}, // Holy Shock
-	{3, 2, 5, 3, 119, {103, 114, NoRequiredSkill}}, // Sanctuary
-	{3, 2, 6, 1, 122, {113, NoRequiredSkill, NoRequiredSkill}}, // Fanaticism
-	{3, 2, 6, 3, 123, {119, NoRequiredSkill, NoRequiredSkill}}, // Conviction
+	{3, 2, 1, 1, 98, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Might
+	{3, 2, 2, 2, 102, {98, NoRequiredSkill, NoRequiredSkill}, 6}, // Holy Fire
+	{3, 2, 2, 3, 103, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Thorns
+	{3, 2, 3, 1, 108, {98, NoRequiredSkill, NoRequiredSkill}, 12}, // Blessed Aim
+	{3, 2, 4, 1, 113, {108, NoRequiredSkill, NoRequiredSkill}, 18}, // Concentration
+	{3, 2, 4, 2, 114, {102, NoRequiredSkill, NoRequiredSkill}, 18}, // Holy Freeze
+	{3, 2, 5, 2, 118, {114, NoRequiredSkill, NoRequiredSkill}, 24}, // Holy Shock
+	{3, 2, 5, 3, 119, {103, 114, NoRequiredSkill}, 24}, // Sanctuary
+	{3, 2, 6, 1, 122, {113, NoRequiredSkill, NoRequiredSkill}, 30}, // Fanaticism
+	{3, 2, 6, 3, 123, {119, NoRequiredSkill, NoRequiredSkill}, 30}, // Conviction
 	// pal, page 3
-	{3, 3, 1, 1, 99, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Prayer
-	{3, 3, 1, 3, 100, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Resist Fire
-	{3, 3, 2, 2, 104, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Defiance
-	{3, 3, 2, 3, 105, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Resist Cold
-	{3, 3, 3, 1, 109, {99, NoRequiredSkill, NoRequiredSkill}}, // Cleansing
-	{3, 3, 3, 3, 110, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Resist Lightning
-	{3, 3, 4, 2, 115, {109, 104, NoRequiredSkill}}, // Vigor
-	{3, 3, 5, 1, 120, {109, NoRequiredSkill, NoRequiredSkill}}, // Meditation
-	{3, 3, 6, 2, 124, {115, NoRequiredSkill, NoRequiredSkill}}, // Redemption
-	{3, 3, 6, 3, 125, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Salvation
+	{3, 3, 1, 1, 99, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Prayer
+	{3, 3, 1, 3, 100, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Resist Fire
+	{3, 3, 2, 2, 104, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Defiance
+	{3, 3, 2, 3, 105, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Resist Cold
+	{3, 3, 3, 1, 109, {99, NoRequiredSkill, NoRequiredSkill}, 12}, // Cleansing
+	{3, 3, 3, 3, 110, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 12}, // Resist Lightning
+	{3, 3, 4, 2, 115, {109, 104, NoRequiredSkill}, 18}, // Vigor
+	{3, 3, 5, 1, 120, {109, NoRequiredSkill, NoRequiredSkill}, 24}, // Meditation
+	{3, 3, 6, 2, 124, {115, NoRequiredSkill, NoRequiredSkill}, 30}, // Redemption
+	{3, 3, 6, 3, 125, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 30}, // Salvation
 	// bar, page 1
-	{4, 1, 1, 2, 126, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Bash
-	{4, 1, 2, 1, 132, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Leap
-	{4, 1, 2, 3, 133, {126, NoRequiredSkill, NoRequiredSkill}}, // Double Swing
-	{4, 1, 3, 2, 139, {126, NoRequiredSkill, NoRequiredSkill}}, // Stun
-	{4, 1, 3, 3, 140, {133, NoRequiredSkill, NoRequiredSkill}}, // Double Throw
-	{4, 1, 4, 1, 143, {132, NoRequiredSkill, NoRequiredSkill}}, // Leap Attack
-	{4, 1, 4, 2, 144, {139, NoRequiredSkill, NoRequiredSkill}}, // Concentrate
-	{4, 1, 5, 3, 147, {140, NoRequiredSkill, NoRequiredSkill}}, // Frenzy
-	{4, 1, 6, 1, 151, {143, 144, NoRequiredSkill}}, // Whirlwind
-	{4, 1, 6, 2, 152, {144, NoRequiredSkill, NoRequiredSkill}}, // Berserk
+	{4, 1, 1, 2, 126, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Bash
+	{4, 1, 2, 1, 132, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Leap
+	{4, 1, 2, 3, 133, {126, NoRequiredSkill, NoRequiredSkill}, 6}, // Double Swing
+	{4, 1, 3, 2, 139, {126, NoRequiredSkill, NoRequiredSkill}, 12}, // Stun
+	{4, 1, 3, 3, 140, {133, NoRequiredSkill, NoRequiredSkill}, 12}, // Double Throw
+	{4, 1, 4, 1, 143, {132, NoRequiredSkill, NoRequiredSkill}, 18}, // Leap Attack
+	{4, 1, 4, 2, 144, {139, NoRequiredSkill, NoRequiredSkill}, 18}, // Concentrate
+	{4, 1, 5, 3, 147, {140, NoRequiredSkill, NoRequiredSkill}, 24}, // Frenzy
+	{4, 1, 6, 1, 151, {143, 144, NoRequiredSkill}, 30}, // Whirlwind
+	{4, 1, 6, 2, 152, {144, NoRequiredSkill, NoRequiredSkill}, 30}, // Berserk
 	// bar, page 2
-	{4, 2, 1, 1, 127, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Blade Mastery
-	{4, 2, 1, 2, 128, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Axe Mastery
-	{4, 2, 1, 3, 129, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Mace Mastery
-	{4, 2, 2, 1, 134, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Pole Arm Mastery
-	{4, 2, 2, 2, 135, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Throwing Mastery
-	{4, 2, 2, 3, 136, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Spear Mastery
-	{4, 2, 3, 1, 141, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Increased Stamina
-	{4, 2, 4, 3, 145, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Iron Skin
-	{4, 2, 5, 1, 148, {141, NoRequiredSkill, NoRequiredSkill}}, // Increased Speed
-	{4, 2, 6, 3, 153, {145, NoRequiredSkill, NoRequiredSkill}}, // Natural Resistance
+	{4, 2, 1, 1, 127, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Blade Mastery
+	{4, 2, 1, 2, 128, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Axe Mastery
+	{4, 2, 1, 3, 129, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Mace Mastery
+	{4, 2, 2, 1, 134, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Pole Arm Mastery
+	{4, 2, 2, 2, 135, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Throwing Mastery
+	{4, 2, 2, 3, 136, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Spear Mastery
+	{4, 2, 3, 1, 141, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 12}, // Increased Stamina
+	{4, 2, 4, 3, 145, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 18}, // Iron Skin
+	{4, 2, 5, 1, 148, {141, NoRequiredSkill, NoRequiredSkill}, 24}, // Increased Speed
+	{4, 2, 6, 3, 153, {145, NoRequiredSkill, NoRequiredSkill}, 30}, // Natural Resistance
 	// bar, page 3
-	{4, 3, 1, 1, 130, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Howl
-	{4, 3, 1, 3, 131, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Find Potion
-	{4, 3, 2, 1, 137, {130, NoRequiredSkill, NoRequiredSkill}}, // Taunt
-	{4, 3, 2, 2, 138, {130, NoRequiredSkill, NoRequiredSkill}}, // Shout
-	{4, 3, 3, 3, 142, {131, NoRequiredSkill, NoRequiredSkill}}, // Find Item
-	{4, 3, 4, 1, 146, {137, NoRequiredSkill, NoRequiredSkill}}, // Battle Cry
-	{4, 3, 5, 2, 149, {138, NoRequiredSkill, NoRequiredSkill}}, // Battle Orders
-	{4, 3, 5, 3, 150, {142, NoRequiredSkill, NoRequiredSkill}}, // Grim Ward
-	{4, 3, 6, 1, 154, {146, 149, NoRequiredSkill}}, // War Cry
-	{4, 3, 6, 2, 155, {149, NoRequiredSkill, NoRequiredSkill}}, // Battle Command
+	{4, 3, 1, 1, 130, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Howl
+	{4, 3, 1, 3, 131, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Find Potion
+	{4, 3, 2, 1, 137, {130, NoRequiredSkill, NoRequiredSkill}, 6}, // Taunt
+	{4, 3, 2, 2, 138, {130, NoRequiredSkill, NoRequiredSkill}, 6}, // Shout
+	{4, 3, 3, 3, 142, {131, NoRequiredSkill, NoRequiredSkill}, 12}, // Find Item
+	{4, 3, 4, 1, 146, {137, NoRequiredSkill, NoRequiredSkill}, 18}, // Battle Cry
+	{4, 3, 5, 2, 149, {138, NoRequiredSkill, NoRequiredSkill}, 24}, // Battle Orders
+	{4, 3, 5, 3, 150, {142, NoRequiredSkill, NoRequiredSkill}, 24}, // Grim Ward
+	{4, 3, 6, 1, 154, {146, 149, NoRequiredSkill}, 30}, // War Cry
+	{4, 3, 6, 2, 155, {149, NoRequiredSkill, NoRequiredSkill}, 30}, // Battle Command
 	// dru, page 1
-	{5, 1, 1, 2, 221, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Raven
-	{5, 1, 1, 3, 222, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Plague Poppy
-	{5, 1, 2, 1, 226, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Oak Sage
-	{5, 1, 2, 2, 227, {221, NoRequiredSkill, NoRequiredSkill}}, // Summon Spirit Wolf
-	{5, 1, 3, 3, 231, {222, NoRequiredSkill, NoRequiredSkill}}, // Cycle of Life
-	{5, 1, 4, 1, 236, {226, NoRequiredSkill, NoRequiredSkill}}, // Heart of Wolverine
-	{5, 1, 4, 2, 237, {226, 227, NoRequiredSkill}}, // Summon Fenris
-	{5, 1, 5, 3, 241, {231, NoRequiredSkill, NoRequiredSkill}}, // Vines
-	{5, 1, 6, 1, 246, {236, NoRequiredSkill, NoRequiredSkill}}, // Spirit of Barbs
-	{5, 1, 6, 2, 247, {237, NoRequiredSkill, NoRequiredSkill}}, // Summon Grizzly
+	{5, 1, 1, 2, 221, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Raven
+	{5, 1, 1, 3, 222, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Plague Poppy
+	{5, 1, 2, 1, 226, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Oak Sage
+	{5, 1, 2, 2, 227, {221, NoRequiredSkill, NoRequiredSkill}, 6}, // Summon Spirit Wolf
+	{5, 1, 3, 3, 231, {222, NoRequiredSkill, NoRequiredSkill}, 12}, // Cycle of Life
+	{5, 1, 4, 1, 236, {226, NoRequiredSkill, NoRequiredSkill}, 18}, // Heart of Wolverine
+	{5, 1, 4, 2, 237, {226, 227, NoRequiredSkill}, 18}, // Summon Fenris
+	{5, 1, 5, 3, 241, {231, NoRequiredSkill, NoRequiredSkill}, 24}, // Vines
+	{5, 1, 6, 1, 246, {236, NoRequiredSkill, NoRequiredSkill}, 30}, // Spirit of Barbs
+	{5, 1, 6, 2, 247, {237, NoRequiredSkill, NoRequiredSkill}, 30}, // Summon Grizzly
 	// dru, page 2
-	{5, 2, 1, 1, 223, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Wearwolf
-	{5, 2, 1, 2, 224, {223, NoRequiredSkill, NoRequiredSkill}}, // Shape Shifting
-	{5, 2, 2, 3, 228, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Wearbear
-	{5, 2, 3, 1, 232, {223, NoRequiredSkill, NoRequiredSkill}}, // Feral Rage
-	{5, 2, 3, 3, 233, {228, NoRequiredSkill, NoRequiredSkill}}, // Maul
-	{5, 2, 4, 1, 238, {232, NoRequiredSkill, NoRequiredSkill}}, // Rabies
-	{5, 2, 4, 2, 239, {232, 233, NoRequiredSkill}}, // Fire Claws
-	{5, 2, 5, 2, 242, {239, NoRequiredSkill, NoRequiredSkill}}, // Hunger
-	{5, 2, 5, 3, 243, {233, NoRequiredSkill, NoRequiredSkill}}, // Shock Wave
-	{5, 2, 6, 1, 248, {238, NoRequiredSkill, NoRequiredSkill}}, // Fury
+	{5, 2, 1, 1, 223, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Wearwolf
+	{5, 2, 1, 2, 224, {223, NoRequiredSkill, NoRequiredSkill}, 1}, // Shape Shifting
+	{5, 2, 2, 3, 228, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Wearbear
+	{5, 2, 3, 1, 232, {223, NoRequiredSkill, NoRequiredSkill}, 12}, // Feral Rage
+	{5, 2, 3, 3, 233, {228, NoRequiredSkill, NoRequiredSkill}, 12}, // Maul
+	{5, 2, 4, 1, 238, {232, NoRequiredSkill, NoRequiredSkill}, 18}, // Rabies
+	{5, 2, 4, 2, 239, {232, 233, NoRequiredSkill}, 18}, // Fire Claws
+	{5, 2, 5, 2, 242, {239, NoRequiredSkill, NoRequiredSkill}, 24}, // Hunger
+	{5, 2, 5, 3, 243, {233, NoRequiredSkill, NoRequiredSkill}, 24}, // Shock Wave
+	{5, 2, 6, 1, 248, {238, NoRequiredSkill, NoRequiredSkill}, 30}, // Fury
 	// dru, page 3
-	{5, 3, 1, 1, 225, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Firestorm
-	{5, 3, 2, 1, 229, {225, NoRequiredSkill, NoRequiredSkill}}, // Molten Boulder
-	{5, 3, 2, 3, 230, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Arctic Blast
-	{5, 3, 3, 1, 234, {229, NoRequiredSkill, NoRequiredSkill}}, // Eruption
-	{5, 3, 3, 3, 235, {230, NoRequiredSkill, NoRequiredSkill}}, // Cyclone Armor
-	{5, 3, 4, 2, 240, {235, NoRequiredSkill, NoRequiredSkill}}, // Twister
-	{5, 3, 5, 1, 244, {234, NoRequiredSkill, NoRequiredSkill}}, // Volcano
-	{5, 3, 5, 2, 245, {240, NoRequiredSkill, NoRequiredSkill}}, // Tornado
-	{5, 3, 6, 1, 249, {244, NoRequiredSkill, NoRequiredSkill}}, // Armageddon
-	{5, 3, 6, 2, 250, {245, NoRequiredSkill, NoRequiredSkill}}, // Hurricane
+	{5, 3, 1, 1, 225, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Firestorm
+	{5, 3, 2, 1, 229, {225, NoRequiredSkill, NoRequiredSkill}, 6}, // Molten Boulder
+	{5, 3, 2, 3, 230, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Arctic Blast
+	{5, 3, 3, 1, 234, {229, NoRequiredSkill, NoRequiredSkill}, 12}, // Eruption
+	{5, 3, 3, 3, 235, {230, NoRequiredSkill, NoRequiredSkill}, 12}, // Cyclone Armor
+	{5, 3, 4, 2, 240, {235, NoRequiredSkill, NoRequiredSkill}, 18}, // Twister
+	{5, 3, 5, 1, 244, {234, NoRequiredSkill, NoRequiredSkill}, 24}, // Volcano
+	{5, 3, 5, 2, 245, {240, NoRequiredSkill, NoRequiredSkill}, 24}, // Tornado
+	{5, 3, 6, 1, 249, {244, NoRequiredSkill, NoRequiredSkill}, 30}, // Armageddon
+	{5, 3, 6, 2, 250, {245, NoRequiredSkill, NoRequiredSkill}, 30}, // Hurricane
 	// ass, page 1
-	{6, 1, 1, 2, 251, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Fire Trauma
-	{6, 1, 2, 1, 256, {251, NoRequiredSkill, NoRequiredSkill}}, // Shock Field
-	{6, 1, 2, 3, 257, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Blade Sentinel
-	{6, 1, 3, 1, 261, {256, NoRequiredSkill, NoRequiredSkill}}, // Charged Bolt Sentry
-	{6, 1, 3, 2, 262, {251, NoRequiredSkill, NoRequiredSkill}}, // Wake of Fire Sentry
-	{6, 1, 4, 3, 266, {257, 262, NoRequiredSkill}}, // Blade Fury
-	{6, 1, 5, 1, 271, {261, NoRequiredSkill, NoRequiredSkill}}, // Lightning Sentry
-	{6, 1, 5, 2, 272, {262, NoRequiredSkill, NoRequiredSkill}}, // Inferno Sentry
-	{6, 1, 6, 1, 276, {271, NoRequiredSkill, NoRequiredSkill}}, // Death Sentry
-	{6, 1, 6, 3, 277, {266, NoRequiredSkill, NoRequiredSkill}}, // Blade Shield
+	{6, 1, 1, 2, 251, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Fire Trauma
+	{6, 1, 2, 1, 256, {251, NoRequiredSkill, NoRequiredSkill}, 6}, // Shock Field
+	{6, 1, 2, 3, 257, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Blade Sentinel
+	{6, 1, 3, 1, 261, {256, NoRequiredSkill, NoRequiredSkill}, 12}, // Charged Bolt Sentry
+	{6, 1, 3, 2, 262, {251, NoRequiredSkill, NoRequiredSkill}, 12}, // Wake of Fire Sentry
+	{6, 1, 4, 3, 266, {257, 262, NoRequiredSkill}, 18}, // Blade Fury
+	{6, 1, 5, 1, 271, {261, NoRequiredSkill, NoRequiredSkill}, 24}, // Lightning Sentry
+	{6, 1, 5, 2, 272, {262, NoRequiredSkill, NoRequiredSkill}, 24}, // Inferno Sentry
+	{6, 1, 6, 1, 276, {271, NoRequiredSkill, NoRequiredSkill}, 30}, // Death Sentry
+	{6, 1, 6, 3, 277, {266, NoRequiredSkill, NoRequiredSkill}, 30}, // Blade Shield
 	// ass, page 2
-	{6, 2, 1, 2, 252, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Claw Mastery
-	{6, 2, 1, 3, 253, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Psychic Hammer
-	{6, 2, 2, 1, 258, {252, NoRequiredSkill, NoRequiredSkill}}, // Quickness
-	{6, 2, 3, 2, 263, {252, NoRequiredSkill, NoRequiredSkill}}, // Weapon Block
-	{6, 2, 3, 3, 264, {253, NoRequiredSkill, NoRequiredSkill}}, // Cloak of Shadows
-	{6, 2, 4, 1, 267, {258, NoRequiredSkill, NoRequiredSkill}}, // Fade
-	{6, 2, 4, 2, 268, {264, 263, NoRequiredSkill}}, // Shadow Warrior
-	{6, 2, 5, 3, 273, {264, NoRequiredSkill, NoRequiredSkill}}, // Mind Blast
-	{6, 2, 6, 1, 278, {267, NoRequiredSkill, NoRequiredSkill}}, // Venom
-	{6, 2, 6, 2, 279, {268, NoRequiredSkill, NoRequiredSkill}}, // Shadow Master
+	{6, 2, 1, 2, 252, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Claw Mastery
+	{6, 2, 1, 3, 253, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Psychic Hammer
+	{6, 2, 2, 1, 258, {252, NoRequiredSkill, NoRequiredSkill}, 6}, // Quickness
+	{6, 2, 3, 2, 263, {252, NoRequiredSkill, NoRequiredSkill}, 12}, // Weapon Block
+	{6, 2, 3, 3, 264, {253, NoRequiredSkill, NoRequiredSkill}, 12}, // Cloak of Shadows
+	{6, 2, 4, 1, 267, {258, NoRequiredSkill, NoRequiredSkill}, 18}, // Fade
+	{6, 2, 4, 2, 268, {264, 263, NoRequiredSkill}, 18}, // Shadow Warrior
+	{6, 2, 5, 3, 273, {264, NoRequiredSkill, NoRequiredSkill}, 24}, // Mind Blast
+	{6, 2, 6, 1, 278, {267, NoRequiredSkill, NoRequiredSkill}, 30}, // Venom
+	{6, 2, 6, 2, 279, {268, NoRequiredSkill, NoRequiredSkill}, 30}, // Shadow Master
 	// ass, page 3
-	{6, 3, 1, 2, 254, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Tiger Strike
-	{6, 3, 1, 3, 255, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Dragon Talon
-	{6, 3, 2, 1, 259, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Fists of Fire
-	{6, 3, 2, 3, 260, {255, NoRequiredSkill, NoRequiredSkill}}, // Dragon Claw
-	{6, 3, 3, 2, 265, {254, NoRequiredSkill, NoRequiredSkill}}, // Cobra Strike
-	{6, 3, 4, 1, 269, {259, NoRequiredSkill, NoRequiredSkill}}, // Claws of Thunder
-	{6, 3, 4, 3, 270, {260, NoRequiredSkill, NoRequiredSkill}}, // Dragon Tail
-	{6, 3, 5, 1, 274, {269, NoRequiredSkill, NoRequiredSkill}}, // Blades of Ice
-	{6, 3, 5, 3, 275, {270, NoRequiredSkill, NoRequiredSkill}}, // Dragon Flight
-	{6, 3, 6, 2, 280, {265, 274, NoRequiredSkill}}, // Royal Strike
+	{6, 3, 1, 2, 254, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Tiger Strike
+	{6, 3, 1, 3, 255, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Dragon Talon
+	{6, 3, 2, 1, 259, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Fists of Fire
+	{6, 3, 2, 3, 260, {255, NoRequiredSkill, NoRequiredSkill}, 6}, // Dragon Claw
+	{6, 3, 3, 2, 265, {254, NoRequiredSkill, NoRequiredSkill}, 12}, // Cobra Strike
+	{6, 3, 4, 1, 269, {259, NoRequiredSkill, NoRequiredSkill}, 18}, // Claws of Thunder
+	{6, 3, 4, 3, 270, {260, NoRequiredSkill, NoRequiredSkill}, 18}, // Dragon Tail
+	{6, 3, 5, 1, 274, {269, NoRequiredSkill, NoRequiredSkill}, 24}, // Blades of Ice
+	{6, 3, 5, 3, 275, {270, NoRequiredSkill, NoRequiredSkill}, 24}, // Dragon Flight
+	{6, 3, 6, 2, 280, {265, 274, NoRequiredSkill}, 30}, // Royal Strike
 	// war, page 1
-	{7, 1, 1, 1, 374, {373, NoRequiredSkill, NoRequiredSkill}}, // Demonic Mastery
-	{7, 1, 1, 3, 373, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Summon Goatman
-	{7, 1, 2, 1, 378, {374, NoRequiredSkill, NoRequiredSkill}}, // Blood Oath
-	{7, 1, 2, 2, 375, {373, NoRequiredSkill, NoRequiredSkill}}, // Death Mark
-	{7, 1, 3, 3, 376, {373, NoRequiredSkill, NoRequiredSkill}}, // Summon Tainted
-	{7, 1, 4, 2, 380, {375, NoRequiredSkill, NoRequiredSkill}}, // Blood Boil
-	{7, 1, 4, 3, 377, {376, NoRequiredSkill, NoRequiredSkill}}, // Summon Defiler
-	{7, 1, 5, 2, 379, {380, NoRequiredSkill, NoRequiredSkill}}, // Engorge
-	{7, 1, 6, 1, 381, {378, NoRequiredSkill, NoRequiredSkill}}, // Consume
-	{7, 1, 6, 3, 382, {379, 377, NoRequiredSkill}}, // Bind Demon
+	{7, 1, 1, 1, 374, {373, NoRequiredSkill, NoRequiredSkill}, 1}, // Demonic Mastery
+	{7, 1, 1, 3, 373, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Summon Goatman
+	{7, 1, 2, 1, 378, {374, NoRequiredSkill, NoRequiredSkill}, 6}, // Blood Oath
+	{7, 1, 2, 2, 375, {373, NoRequiredSkill, NoRequiredSkill}, 6}, // Death Mark
+	{7, 1, 3, 3, 376, {373, NoRequiredSkill, NoRequiredSkill}, 12}, // Summon Tainted
+	{7, 1, 4, 2, 380, {375, NoRequiredSkill, NoRequiredSkill}, 18}, // Blood Boil
+	{7, 1, 4, 3, 377, {376, NoRequiredSkill, NoRequiredSkill}, 18}, // Summon Defiler
+	{7, 1, 5, 2, 379, {380, NoRequiredSkill, NoRequiredSkill}, 24}, // Engorge
+	{7, 1, 6, 1, 381, {378, NoRequiredSkill, NoRequiredSkill}, 30}, // Consume
+	{7, 1, 6, 3, 382, {379, 377, NoRequiredSkill}, 30}, // Bind Demon
 	// war, page 2
-	{7, 2, 1, 1, 383, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Levitate
-	{7, 2, 1, 3, 385, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Hex Bane
-	{7, 2, 2, 2, 391, {383, NoRequiredSkill, NoRequiredSkill}}, // Cleave
-	{7, 2, 3, 1, 388, {383, NoRequiredSkill, NoRequiredSkill}}, // Echoing Strike
-	{7, 2, 3, 3, 389, {385, NoRequiredSkill, NoRequiredSkill}}, // Hex Purge
-	{7, 2, 4, 1, 390, {388, NoRequiredSkill, NoRequiredSkill}}, // Blade Warp
-	{7, 2, 4, 2, 387, {391, NoRequiredSkill, NoRequiredSkill}}, // Psychic Ward
-	{7, 2, 5, 2, 384, {387, NoRequiredSkill, NoRequiredSkill}}, // Eldritch Blast
-	{7, 2, 5, 3, 386, {389, NoRequiredSkill, NoRequiredSkill}}, // Hex Siphon
-	{7, 2, 6, 2, 392, {390, 384, NoRequiredSkill}}, // Mirrored Blades
+	{7, 2, 1, 1, 383, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Levitate
+	{7, 2, 1, 3, 385, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Hex Bane
+	{7, 2, 2, 2, 391, {383, NoRequiredSkill, NoRequiredSkill}, 6}, // Cleave
+	{7, 2, 3, 1, 388, {383, NoRequiredSkill, NoRequiredSkill}, 12}, // Echoing Strike
+	{7, 2, 3, 3, 389, {385, NoRequiredSkill, NoRequiredSkill}, 12}, // Hex Purge
+	{7, 2, 4, 1, 390, {388, NoRequiredSkill, NoRequiredSkill}, 18}, // Blade Warp
+	{7, 2, 4, 2, 387, {391, NoRequiredSkill, NoRequiredSkill}, 18}, // Psychic Ward
+	{7, 2, 5, 2, 384, {387, NoRequiredSkill, NoRequiredSkill}, 24}, // Eldritch Blast
+	{7, 2, 5, 3, 386, {389, NoRequiredSkill, NoRequiredSkill}, 24}, // Hex Siphon
+	{7, 2, 6, 2, 392, {390, 384, NoRequiredSkill}, 30}, // Mirrored Blades
 	// war, page 3
-	{7, 3, 1, 3, 395, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Miasma Bolt
-	{7, 3, 2, 1, 394, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Ring of Fire
-	{7, 3, 2, 2, 393, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}}, // Sigil Lethargy
-	{7, 3, 3, 2, 396, {393, NoRequiredSkill, NoRequiredSkill}}, // Sigil Rancor
-	{7, 3, 3, 3, 399, {395, NoRequiredSkill, NoRequiredSkill}}, // Miasma Chains
-	{7, 3, 4, 1, 398, {394, NoRequiredSkill, NoRequiredSkill}}, // Flame Wave
-	{7, 3, 5, 2, 400, {396, NoRequiredSkill, NoRequiredSkill}}, // Sigil Death
-	{7, 3, 5, 3, 397, {399, NoRequiredSkill, NoRequiredSkill}}, // Enhanced Entropy
-	{7, 3, 6, 1, 401, {398, 400, NoRequiredSkill}}, // Apocalypse
-	{7, 3, 6, 3, 402, {397, NoRequiredSkill, NoRequiredSkill}}, // Abyss
+	{7, 3, 1, 3, 395, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 1}, // Miasma Bolt
+	{7, 3, 2, 1, 394, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Ring of Fire
+	{7, 3, 2, 2, 393, {NoRequiredSkill, NoRequiredSkill, NoRequiredSkill}, 6}, // Sigil Lethargy
+	{7, 3, 3, 2, 396, {393, NoRequiredSkill, NoRequiredSkill}, 12}, // Sigil Rancor
+	{7, 3, 3, 3, 399, {395, NoRequiredSkill, NoRequiredSkill}, 12}, // Miasma Chains
+	{7, 3, 4, 1, 398, {394, NoRequiredSkill, NoRequiredSkill}, 18}, // Flame Wave
+	{7, 3, 5, 2, 400, {396, NoRequiredSkill, NoRequiredSkill}, 24}, // Sigil Death
+	{7, 3, 5, 3, 397, {399, NoRequiredSkill, NoRequiredSkill}, 24}, // Enhanced Entropy
+	{7, 3, 6, 1, 401, {398, 400, NoRequiredSkill}, 30}, // Apocalypse
+	{7, 3, 6, 3, 402, {397, NoRequiredSkill, NoRequiredSkill}, 30}, // Abyss
 }};
 
 }

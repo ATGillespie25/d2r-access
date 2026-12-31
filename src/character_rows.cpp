@@ -53,6 +53,8 @@ std::string Titled(std::string name, const std::string& title) {
 	return title + " " + name;
 }
 
+}
+
 std::string CharacterRowText(uintptr_t row) {
 	if (row == 0) return {};
 	std::string name = NativeWidgets::ReadText(NativeWidgets::FindChild(row, CharacterRowName));
@@ -62,7 +64,6 @@ std::string CharacterRowText(uintptr_t row) {
 		name += ", " + detail;
 	}
 	return name;
-}
 }
 
 bool IsCharacterRow(const Match& match) {

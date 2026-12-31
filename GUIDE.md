@@ -156,6 +156,9 @@ stop an item, and Tab, Left or Right goes to the next: stash, cube, inventory, e
 the arrows move it cell by cell and say what it would cover. U jumps to the next place it fits. With nothing in your hand,
 U says the largest free space and how many cells are free. Backslash gives the row, column and size.
 
+The skill tree is a list for each of its tabs. Up and Down go through a tab's skills, Left, Right or Page Up and Down
+change tabs, and U jumps to the next skill that can take a point. Each skill says its name, its level and its key.
+
 In the other menus, shops and trade among them, the arrows go to the nearest thing in their direction, and the readers say what it is. A is the mouse's left click and D
 its right click. With Shift, Ctrl or Alt they are the clicks the game asks for with those keys.
 
@@ -172,11 +175,13 @@ its right click. With Shift, Ctrl or Alt they are the clicks the game asks for w
 | Page Up, Page Down | the previous and the next tab: skill pages, acts, stash tabs, shop pages |
 | Home, End | the first and last of a list; in the other menus, the previous and the next menu of your character |
 | Ctrl+Tab, Ctrl+Shift+Tab | the next and the previous menu of your character |
-| U, Shift+U | the next, the previous free place; with an empty hand, the room left |
+| U, Shift+U | the next, the previous free place; with an empty hand, the room left; in the skill tree, a skill that can take a point |
 | Backslash | says it again |
 | Escape | shuts the menu |
 
-In a box of text, the keys type. Enter or Escape leaves the box, and then the keys are the menu's again.
+On a box of text, press Enter to type. You hear "Typing", and then every key types. Enter accepts and goes on to the next
+control, and Escape leaves the box. Ctrl+V pastes and reads back what it pasted. Of a password you only hear how many
+characters it has.
 
 ### Items
 
@@ -195,8 +200,9 @@ To drop gold, press A on the gold, type how much, leave the box with Enter, then
 
 ### Levels and points
 
-When you gain a level, you hear how many points you have to spend. In the skill tree, A on a skill learns it. J tells you
-what a skill that is "unavailable" still needs. On the character screen, press A on the plus button of an attribute. A
+When you gain a level, you hear how many points you have to spend. In the skill tree, A or Enter on a skill says what
+the next level gives; press it again to spend the point. Anything else you press cancels. If you'd rather spend with one
+press, say so in the Ctrl+S settings. A skill you can't take yet says what it needs. On the character screen, press A on the plus button of an attribute. A
 point spent stays spent, so listen first.
 
 ## Sounds
@@ -263,12 +269,17 @@ or the change is lost when the game closes ([changing a key](docs/keyboard-keys.
 You play together through D2RLoader's own multiplayer, not Battle.net. You both need the same version of D2RLoader, but
 your friend doesn't need this mod. We have not tried any of this yet.
 
-1. Choose an offline character and open the multiplayer screen, beside Play. If it isn't there, turn on "Show TCP/IP
-   Button" in the D2RLoader settings, under General.
-2. One of you hosts a game. "Unlisted" keeps it off the public list, and "LAN Only" must be off to play over the
-   internet.
+1. On the main menu, go to the character you want to play. Then press Tab, and Enter on Multiplayer. If it isn't there,
+   turn on "Show TCP/IP Button" in the D2RLoader settings, under General. Page Up and Page Down change between hosting
+   and browsing.
+2. One of you hosts. Up and Down go through the form, and Left and Right change a number. "Unlisted" keeps the game off
+   the public list, and "LAN Only" must be off to play over the internet. Create Game says which character goes in.
 3. The host finds the Game ID in the party panel, which P opens in the game, and sends it to the other.
-4. The other opens Browse Games, then Direct Join, and enters it.
+4. The other browses, and presses Enter on Direct Join, then Enter on the address box and Ctrl+V. Enter goes on to the
+   password. Then Down to the button that joins, and Enter. You hear which character goes in, and whether it worked.
+
+To join a game from the public list, Tab to the games and press Enter on one. J reads what is told of it. Escape goes
+back a step.
 
 The host's router has to let in TCP port 4000. The loader tries to arrange that by itself.
 [More on multiplayer](docs/multiplayer.md).

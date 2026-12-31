@@ -1,5 +1,10 @@
 #include "text_field_edit.h"
 
+#include "speech_strings.h"
+
+#include <algorithm>
+#include <cstdio>
+
 namespace D2RAccess::TextField {
 
 Edit Classify(std::string_view before, std::string_view after) {
@@ -9,6 +14,16 @@ Edit Classify(std::string_view before, std::string_view after) {
 	if (after.size() > before.size() && after.substr(0, before.size()) == before)
 		return {EditKind::Added, std::string(after.substr(before.size()))};
 	return {EditKind::Replaced, std::string(after)};
+}
+
+int Characters(std::string_view utf8) {
+	return static_cast<int>(std::ranges::count_if(utf8, [](char byte) { return (static_cast<unsigned char>(byte) & 0xC0) != 0x80; }));
+}
+
+std::string CountWords(int characters) {
+	char words[80]{};
+	std::snprintf(words, sizeof(words), characters == 1 ? Strings::Current().oneCharacter : Strings::Current().characters, characters);
+	return words;
 }
 
 }

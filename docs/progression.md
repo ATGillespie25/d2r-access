@@ -90,6 +90,9 @@ The keyboard's cursor lands on a branch tab, not on a skill, so none of this ran
 2026-12-27). Now they are said once for each opening, queued behind the tab or skill it opened on, unless the
 branch brought them. Log: `[skill-tree] choices left on opening -> "..."`.
 
+All of this is for a tree that goes by the nearest thing (the controller, or the character sheet open beside it). Where
+the tree [is in lists](menus.md#the-skill-tree) the lists' names and first words say it, and `SkillBranchReader` is quiet.
+
 ## A level gained and a point spent
 
 Both are `progress_service`, with its decisions in `progress_watch.h`.
@@ -107,8 +110,9 @@ Both are `progress_service`, with its decisions in `progress_watch.h`.
 ## Skill prerequisites
 
 Ported from bladestorm360's 75e454f, with one change: the tooltip draws a
-skill's requirements as icons, so each one is added as a line, "Prerequisite: 1
-skill point in X", after the native lines (J and Ctrl+arrows read them). Where
+skill's requirements as icons, so they are added after the native lines: "Needs:
+X, Y", and the skills that need this one as "Leads to: Z" (J and Ctrl+arrows read
+them). Where
 the branch read reqskill1..3 from the game's tables in memory, the names come
 from `src/generated/skill_tree.h`, which `tools/gen_skill_tree.py` now fills
 with the ids of reqskill1..3 from skills.txt; only the localized name is read

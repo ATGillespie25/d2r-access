@@ -78,6 +78,8 @@ Files:
   Pan may decorate; test each cue as if it were mono.
 - Ambient sound is for things worth reacting to, such as enemies and loot. No continuous wall or terrain
   sound by default.
+- No arbitrary time limits (the owner, 2026-12-30). Decide by what is true in the game or what has happened, not by how
+  many seconds have passed. A wait for the game's own answer is allowed where nothing signals it; say so beside the constant.
 - Speak changes, not state. Put the distinguishing word first and keep it short.
 - An action the player asked for always gets an outcome: arrived, blocked, out of reach or target lost.
   Silence is a bug.
@@ -118,7 +120,11 @@ Where to look, under `src/` unless noted:
   `item_lists`, `sort_report`
 - What menus say: `place_speech` (which heading and place is spoken, and when), `control_phrase` (how a control is worded), `window_announcer` (titles),
   `question_reader` (dialogs), `panel_readers` (the table of both), `title_screen`
+- Typing in a box: `box_typing` (the rule), `text_entry`, `native_text_box`, `text_field*` (the echo), `pad_typing`
+- The multiplayer window: `multiplayer_lists` (the order), `multiplayer_part`, `multiplayer_window` (what is in front), `multiplayer_reader`
 - Which windows are open: `panel_state` (messages, corrected by the game), `panel_list` (the game's list), `panel_audit*`
+- What is said unasked: `news` (facts noted, worded at the next silence), `news_board` (what goes first, how long it holds),
+  `speech_pace` (how long speech takes where the reader can't tell)
 - Cues: `entity_cue*`, `item_audio`
 - Settings: `settings_menu`, `settings_rows`, `settings_groups_*` (the rows), `settings_persist`, `mod_config`, `settings_list`, `settings_store`
 - Launcher: `launcher/` at the repository root

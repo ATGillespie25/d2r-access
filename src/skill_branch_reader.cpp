@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "character_stats.h"
 #include "control_phrase.h"
+#include "menu_parts.h"
 #include "native_widgets.h"
 #include "phrase.h"
 #include "place_speech.h"
@@ -53,6 +54,13 @@ uintptr_t OpenBranch(uintptr_t panel, bool* classTree = nullptr) {
 void Tick(const D2RL::PluginContext* context, uint64_t now) {
 	const uintptr_t panel = NativeWidgets::IsAvailable() ? NativeWidgets::FindPanel(SkillsTreePanel) : 0;
 	if (!panel || !NativeUi::Visible(panel)) { g_branchShown = 0; g_choices.Closed(); return; }
+	// With the tree in lists the list's name and its first words say all this (skill_tree_lists.cpp).
+	if (MenuParts::Holds()) {
+		g_choices.Named();
+		g_choices.Said();
+		g_branchShown = OpenBranch(panel);
+		return;
+	}
 	const auto points = UiText::Clean(NativeWidgets::ReadText(NativeWidgets::FindChild(panel, SkillCounter)));
 	const bool some = CharacterStats::HasPoints(points);
 	if (g_choices.Due(some, now)) {
@@ -97,6 +105,7 @@ void NoteTab(NativeUi::Focus focus, const NativeProgression::Details& progressio
 
 void Lead(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focus, const NativeProgression::Details& progression,
 	const std::string& branch, std::string& text) {
+	if (MenuParts::Holds()) return;
 	if (progression.skill && progression.tab && progression.tab != g_skillTab && progression.tab == g_tabSaid) {
 		g_skillTab = progression.tab;
 		g_skillTabPanel = focus.panel;

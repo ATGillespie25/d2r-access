@@ -51,7 +51,8 @@ objects.
 - Inventory, stash, cube, equipment, belt: a list of items with an empty hand, cells with an item in hand
   ([target design](target-design.md)). Row and column on request. Built.
 - Shop: tabular. Item first, then its cell.
-- Skill tree: graph along prerequisites. State first: points spent, available or locked.
+- Skill tree: a list for each tab, row by row ([menus](menus.md#the-skill-tree)); what a skill needs and leads to is in
+  its description. Name first, then level. A point takes two presses. Built.
 - Character sheet, party panel, trade: one list of label and value.
 - Waypoints, quest log, mod settings: sections, an act or group holding rows.
 - Dialogue: a list of choices.
@@ -94,7 +95,7 @@ One question per command, one sentence back.
 - **Digest:** never spoken unasked. Review buffer and log only.
 - Budget: 4 unasked interrupts a minute. The usual 6 is too many for a shared ear.
 
-The settings switch each sort of announcement on or off, and none can be made to cut in (62).
+The settings switch each sort of announcement on or off, and none can be made to cut in (70).
 
 How it is carried out: [speech priority](speech-priority.md).
 
@@ -383,40 +384,57 @@ Chosen 2026-12-30, for the main menu and dialogs. All unratified.
 45. Tab goes round the lists even with wrapping off. A held Left or Right stops at the last list.
 46. The main menu's news and links are no longer read by themselves (`main-menu-news`, now off).
 
-Chosen 2026-12-30, for the speech faults. 47 is the owner's; the guard in 48 the owner saw and raised no objection to. The rest to 56, and 61, is
+Chosen 2026-12-30, for the skill tree. All unratified.
+
+47. The first press on a skill says "Level 4? Press again" and then what the next level gives; the second spends. A
+    setting makes one press spend.
+48. A skill says what is in its way only with a point to give: with none, every skill is off and none of them is at fault.
+49. Alt+A on a skill, the game's reset, asks too ("Alt click? Press again"): where the reset is off, it may be a plain click.
+
+Chosen 2026-12-30, for the multiplayer window and boxes of text. All unratified.
+
+50. Coming to a box doesn't type in it; Enter does. It costs one press, and the menu's keys work on every box until then.
+51. A password's echo is its length with the noun, "7 characters": a number alone could be taken for the digit typed.
+52. Hosting and joining say the whole character, "Joining as trialpal, Level 3 Paladin", as the key is pressed. It isn't said on
+    coming to the button, where backslash has it, so that passing by stays short.
+53. Enter on a game joins it. A game's description and pages wait for J or for their tab.
+54. "No answer yet" comes once, 3 seconds after a game was asked for, if the loader has shown nothing at all by then: a button that
+    did nothing and a slow one sound alike. The loader's own wait is read out instead, and lasts until it ends.
+
+Chosen 2026-12-30, for the speech faults. 55 is the owner's; the guard in 56 the owner saw and raised no objection to. The rest to 64, and 69, is
 unratified.
 
-47. F always puts enemies before loot: what is chosen, else the nearest enemy on screen, said with its name and direction, else the nearest
+55. F always puts enemies before loot: what is chosen, else the nearest enemy on screen, said with its name and direction, else the nearest
     thing to use, else "Nothing near" (the owner, 2026-12-30).
-48. Within 1 second of a kill, F with no enemy on screen says "No enemies" and doesn't walk the character off to loot: the press was likely
+56. Within 1 second of a kill, F with no enemy on screen says "No enemies" and doesn't walk the character off to loot: the press was likely
     meant for the enemy that died.
-49. A key is answered at once, and a death it didn't ask about waits for a silence, on its own (2.9).
-50. An outcome waits for a silence, 3 seconds at most, rather than being dropped when another key is pressed: whether the potion was picked up still matters.
-51. An enemy a key takes by itself is said with its direction and no distance: it is near, and the direction is what tells it from the last one.
-52. "Can't read the world", refused, dead, loading and switched off each have words of their own (7), instead of "unavailable" for all.
-53. Gold that F was pressed at is told as the outcome of that order (64). Gold walked over is news, and its sum waits for calm.
-54. A scroll, key or tome that may have gone to somebody else is "Arrived, Scroll of Town Portal" when the player's own stack can't settle it,
+57. A key is answered at once, and a death it didn't ask about waits for a silence, on its own (2.9).
+58. An outcome waits for a silence, 3 seconds at most, rather than being dropped when another key is pressed: whether the potion was picked up still matters.
+59. An enemy a key takes by itself is said with its direction and no distance: it is near, and the direction is what tells it from the last one.
+60. "Can't read the world", refused, dead, loading and switched off each have words of their own (7), instead of "unavailable" for all.
+61. Gold that F was pressed at is told as the outcome of that order (72). Gold walked over is news, and its sum waits for calm.
+62. A scroll, key or tome that may have gone to somebody else is "Arrived, Scroll of Town Portal" when the player's own stack can't settle it,
     by decision 13. Silence was the alternative.
-55. The way to where you died names only the next way out or waypoint, not the area you died in as well.
-56. Arriving at unexplored ground is "Arrived" alone: by then it is explored.
+63. The way to where you died names only the next way out or waypoint, not the area you died in as well.
+64. Arriving at unexplored ground is "Arrived" alone: by then it is explored.
 
 Agreed by the owner 2026-12-30, not yet heard in play.
 
-57. When a name was the last thing heard, what became of it is the word alone: "Picked up", "Dead", "Arrived", "Out of reach".
-58. A grey item says "Socketed" or "Ethereal", never "silver", which tells nobody anything.
-59. A new area is its name alone, "Blood Moor", not "Entering The Blood Moor".
-60. The scanner says neither "Start" nor "End", for any kind of thing: coming round to the other end just reads that item. The owner knows a list of
+65. When a name was the last thing heard, what became of it is the word alone: "Picked up", "Dead", "Arrived", "Out of reach".
+66. A grey item says "Socketed" or "Ethereal", never "silver", which tells nobody anything.
+67. A new area is its name alone, "Blood Moor", not "Entering The Blood Moor".
+68. The scanner says neither "Start" nor "End", for any kind of thing: coming round to the other end just reads that item. The owner knows a list of
     one then sounds like a full circle. Keeping the words for some kinds would be inconsistent.
 
-61. A death nobody asked about is "Killed Fallen", without a comma, also when the player has gone on to another enemy, and never "Killed 1". A boss's is
+69. A death nobody asked about is "Killed Fallen", without a comma, also when the player has gone on to another enemy, and never "Killed 1". A boss's is
     "Killed Andariel". Chosen by the coordinator on 2026-12-30, not yet agreed by the owner. "Dead, Fallen" stays for the answer to a key, and for the
     mercenary and friends.
-62. Each sort of announcement is on or off. The levels, "cuts in" among them, are gone (the owner, 2026-12-30).
+70. Each sort of announcement is on or off. The levels, "cuts in" among them, are gone (the owner, 2026-12-30).
 
 Chosen 2026-12-30 while building 2.9. Unratified.
 
-63. A held attack that goes on to the next enemy tells an ordinary death by that enemy's name. A champion's, a unique's or a boss's death is a line of its own.
-64. A pile F went for is "Picked up" when its name, with that very amount, was just heard (57), else its sum alone, "450 gold".
+71. A held attack that goes on to the next enemy tells an ordinary death by that enemy's name. A champion's, a unique's or a boss's death is a line of its own.
+72. A pile F went for is "Picked up" when its name, with that very amount, was just heard (65), else its sum alone, "450 gold".
 
 ## 10. Phrase book
 
@@ -429,7 +447,7 @@ loudness hints at distance, while one ear has no hint of direction.
 - **Enemy:** "Fallen, up right, 4." "Unique, Bishibosh, up, 12. Magic Resistant, Fire Enchanted." Details:
   enchantments, immunities, minion. Undead or demon, and life, only on read target.
 - **Loot:** "Rare, Ring, left, 3." "Ist Rune, down, 6." "Crystal Sword, right, 5. Sockets: 4." Gold with its amount: "42 gold, right, 2."
-  A grey item says "Socketed" or "Ethereal", not "silver" (58).
+  A grey item says "Socketed" or "Ethereal", not "silver" (66).
 - **Object:** "Chest, left, 7." `corpseOwn` comes first in the list, then where you died, from another area with the next way out, "where you died,
   Blood Moor, right, 86", or the waypoint and where to go by it, "where you died, Waypoint, Dark Wood, right, 86". Used chests and shrines aren't listed. An open
   Chaos Sanctuary seal is, because the fight depends on which are left: "Opened, Seal 3, up right, 12."
@@ -448,7 +466,7 @@ Pressing again:
 
 - A key held down answers once. Its repeats would each cut the last name off.
 - The next nearest not yet heard in this pass (unexplored ground: the next in its order), so moving enemies can't trade places forever.
-- Past the last comes the nearest again, back past the first the farthest, each just read (60).
+- Past the last comes the nearest again, back past the first the farthest, each just read (68).
 - After 10 seconds, or a jump to another kind, the next press begins at the nearest.
 - None: "No enemies", "No loot", "No objects", "No exits", "No players", "No townsfolk", "No unexplored ground".
   The old target stays. With a loot filter hiding some: "No loot. Filtered: 3."
@@ -462,7 +480,7 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
 - **Accepted:** "Akara." Silent if its name was the last thing said, less than 2 seconds ago. Said all the same when the order takes the place of a
   skill key that had yet to cast, so that the player doesn't wait for the cast.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area. At unexplored ground: "Arrived."
-- **Done:** "Used, Chest." "Picked up, Ist Rune.", or "Picked up." alone when the item's name has just been heard (57). Gold gone for is "Picked up" when just named with that amount, else "450 gold"; gold walked over is its sum once it is calm. "Dropped, Buckler." "Sold, Buckler, 12 gold."
+- **Done:** "Used, Chest." "Picked up, Ist Rune.", or "Picked up." alone when the item's name has just been heard (65). Gold gone for is "Picked up" when just named with that amount, else "450 gold"; gold walked over is its sum once it is calm. "Dropped, Buckler." "Sold, Buckler, 12 gold."
 - **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over
   ground the player knows. It follows, worded as K does, when it can be told: "Blocked, Den of Evil. Door, up, 4."
   While another way is still tried: "Blocked, going round."
@@ -543,10 +561,20 @@ for anything but the target, buffs renewing.
 - A key that leads to the same place, or asks for it again, always has it named, however lately it was said.
 - In a menu of a set order an end has no word of its own: wrapped, the other end is named; stopped, the same thing again. A
   held arrow is silent at the end. Backslash adds the place in the list, "1/3". Menus never say "Start" or "End".
+- A box of text is "Typing" once the game takes letters for it, never before; "Can't type in this box" when it won't,
+  "Typing stopped" when it no longer does, "Out of the text box" after Escape. After Enter the next control is all that is
+  said. A letter the box refuses is "Not accepted", an empty paste "Nothing pasted". Unratified.
 - The bag's lists are headed by name, "Inventory, items: 11" the first time, then "Equipment", "Belt", "Stash, Gems".
+  With the stash open its tab leads the first words: "Stash, Personal. Inventory, items: 11".
   A cell under a held item is "Free, row 2, column 3" or "Over Cap, row 2, column 3". U with an empty hand is "Room for
   3 by 4. Free: 12", or "Full"; with an item and no place, "No room". After Alt+S, "Sorted" and then the same words. An
   item put on by key is "Equipped: Short Sword". A belt cell on the keyboard is "Key 4". All of these unratified.
+- The skill tree opens with the points and the tab, "1 Skill Choice Remaining. Offensive Auras", then the skill:
+  "Might, 1, Q". A tab come to later is named alone. A blocked one, with a point to give: "Holy Freeze, 0, Needs: level
+  18" or "Needs: Might", else "unavailable". The first press: "Level 2? Press again". With no points, a press says "0
+  Skill Choices Remaining". U with points and nowhere to put them: "No skill can take a point". Backslash: "3/10,
+  Offensive Auras, Row 2, column 1, 0 Skill Choices Remaining". A description ends "Needs: Might" and "Leads to:
+  Fanaticism". All of these unratified.
 - What is first read under a tab waits for the tab's name, and does not begin with it again.
 - The quest log opens with its title, the act and the quest: "Quest Log", "Act 1", "Den of Evil. Kill all the monsters in the
   Den." An act that is not reached is "Act 2, unavailable", there and at a waypoint.
@@ -562,7 +590,7 @@ The tap that marks the nearest townsperson or player is off, with its setting ke
 
 The jumps replace these, so each is off with its setting kept: nearby item speech (`itemSpeechEnabled`), the NPC
 announcer (`npcEnabled`), room passages (`roomsEnabled`), place names inside an area (`placesEnabled`). An area's
-own name is always spoken, alone: "Blood Moor" (59). Unratified, and not so for the NPC announcer: the settings file we ship turns it on
+own name is always spoken, alone: "Blood Moor" (67). Unratified, and not so for the NPC announcer: the settings file we ship turns it on
 ([open question](live-bugs.md#questions-for-the-owner)).
 
 ## 11. Before and after

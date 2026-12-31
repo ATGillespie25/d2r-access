@@ -5,6 +5,7 @@
 
 #include <D2RLPlugin/api.h>
 
+#include <optional>
 #include <span>
 #include <string>
 
@@ -38,11 +39,24 @@ void GiveUp();
 struct Usable { MenuLayer::Usable::Kind kind = MenuLayer::Usable::Kind::Unavailable; Place to; std::string say; };
 Usable Next(const Place& at, bool back);
 
+// Page Up and Down where the cursor's list is behind a tab: with Turn, the tab to click. Nothing where it is not.
+std::optional<Result> TurnTab(const Place& at, int delta);
+
 // From the part of the stop (menu_part.h). Line: its words, empty when the readers name it. Where: "2/5" and what goes
-// with it, empty for no stop. Act: true when the part dealt with the key.
+// with it, empty for no stop.
 std::string Line(const Place& at);
 std::string Where(const Place& at);
-bool Act(const Place& at, const MenuPart::Press& press);
+// Left or Right on a value of the part's own: true when it dealt with that.
+bool Step(const Place& at, bool up, const MenuPart::Press& press);
+// The questions of the layer (menu_ask.h), which stand with or without the parts having the whole menu. Act: what
+// becomes of a press there. Follow: the rest of a question's words, once. AtOnce: Enter is the cursor's there before a
+// key has moved it.
+MenuLayer::Acted Act(const Place& at, const MenuPart::Press& press);
+std::string Follow(const Place& at, uint64_t now);
+void KeysUp();
+void Unask();
+bool Asking();
+bool AtOnce(const Place& at);
 // The controls no part has put in a list, in the log.
 void Census(const D2RL::PluginContext* context);
 // The visit to the menus ends.

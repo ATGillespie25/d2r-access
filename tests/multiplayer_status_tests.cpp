@@ -23,8 +23,10 @@ int main() {
 	host.selectedDetails[2] = "4 of 8 Players";
 	Check(reader.Update(host, 1080).empty(), "rapid detail changes restart settling");
 	Check(reader.Update(host, 1200) == std::vector<std::string>{"Game Details. Another game. 4 of 8 Players"}, "latest settled detail wins");
+	host.selectedName = "Second game";
+	Check(reader.Update(host, 1210).empty() && reader.Update(host, 1330).size() == 1, "another game with the same details is told of too");
 	reader.Reset();
-	Check(reader.Update(host, 1300).empty(), "reset clears pending state");
-	Check(reader.Update(host, 1420).size() == 2, "reopened panel reads current status and selection");
+	Check(reader.Update(host, 1400).empty(), "reset clears pending state");
+	Check(reader.Update(host, 1520).size() == 2, "reopened panel reads current status and selection");
 	Passed();
 }
