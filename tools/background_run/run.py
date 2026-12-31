@@ -18,6 +18,7 @@ import audio
 import client
 import desktop
 import guard
+import log_tail
 import own_desktop
 import session as run
 
@@ -83,20 +84,24 @@ def _wait_for_mod(session, home, process):
     raise run.Refused('the game did not get as far as listening. The guard says:\n' + '\n'.join(said_by_guard(home)))
 
 
-def send(home, commands, everything=False, out=print):
+def send(home, commands, everything=False, out=print, loader=False):
     """Prints for each command its name, what the mod said to it, and the answer. Whether all were done.
 
     All that stands between two names is of the first, also what came after its answer. What came after the last send
-    is printed first by the next one, so that no line of the log is lost or printed twice.
+    is printed first by the next one, so that no line of the log is lost or printed twice. With `loader`, what the loader's
+    own log got meanwhile is printed too, after a bar: it comes from another thread, so its place is only about right.
     """
     session, good = run.load(home), True
     if not session or not guard.alive(home):
         raise run.Refused('no run is under way')
+    loaders = log_tail.Added(session.loader_log) if loader else None
     with client.Client(session, home) as connection:
         def show(lines):
             for line in lines:
                 if everything or client.worth_reading(line):
                     out(line)
+            for line in loaders.lines() if loaders else []:
+                out(f'| {line}')
 
         try:
             for place, command in enumerate(commands):
@@ -178,17 +183,21 @@ def main():
     for each in (starting, checking):
         each.add_argument('--desktop', choices=('shared', 'own'), default='own', help='own: on a desktop nobody sees, where the game can\'t take the front and Alt+Tab doesn\'t lead')
         each.add_argument('--characters', type=Path, default=run.CHARACTERS, help='where the prepared characters are')
+    starting.add_argument('--debug-mode', action='store_true', help='start the loader with -debug_mode, which also loads the cheat settings saved in its config folder')
     starting.add_argument('--with-pid', type=int, default=0, help='end the run when this process ends')
     sending = actions.add_parser('send')
     sending.add_argument('commands', nargs='+', help='"-" reads them from the input, one on a line')
     sending.add_argument('--all', action='store_true', help='print every line of the mod\'s log, not only speech')
+    sending.add_argument('--loader', action='store_true', help='print what the loader\'s own log gets too')
     for name in ('stop', 'restore', 'status'):
         actions.add_parser(name)
     asked = parser.parse_args()
     try:
         if asked.action == 'start':
             saves = run.character_folder(asked.saves, asked.characters) if asked.saves else None
-            start(run.Session(game=str(asked.game), until=asked.with_pid, desktop=run.desktop_name(asked.desktop)), asked.home, saves)
+            session = run.Session(game=str(asked.game), until=asked.with_pid, desktop=run.desktop_name(asked.desktop))
+            session.command += ['-debug_mode'] if asked.debug_mode else []
+            start(session, asked.home, saves)
             print('The game runs in the background and the mod listens.')
         elif asked.action == 'check':
             import check  # here, for it imports this module
@@ -196,7 +205,7 @@ def main():
             return 0 if check.check(asked.path, asked.home, asked.saves, asked.characters, asked.game, note=note, desktop=asked.desktop) else 1
         elif asked.action == 'send':
             commands = sys.stdin.read().splitlines() if asked.commands == ['-'] else asked.commands
-            return 0 if send(asked.home, [line.strip() for line in commands if line.strip()], asked.all) else 1
+            return 0 if send(asked.home, [line.strip() for line in commands if line.strip()], asked.all, loader=asked.loader) else 1
         elif asked.action == 'status':
             print('\n'.join(said_by_guard(asked.home)))
             print('A run is under way.' if guard.alive(asked.home) else 'An earlier run was not put back.' if run.load(asked.home) else 'No run.')

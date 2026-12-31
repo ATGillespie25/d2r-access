@@ -18,6 +18,29 @@ int main() {
 		Check(Parse(wrong) == Command{}, std::string("no command: \"") + wrong + "\"");
 	Check(Word(Verb::Settle) == "settle" && Word(Verb::Unknown) == "unknown", "each is called in the log what it is called on the pipe");
 
+	Check(Parse("console help cheats 2") == Command{Verb::Console, "help cheats 2"} && Parse("look") == Command{Verb::Look, ""}, "a line for the loader's console, and a look around");
+	for (const char* line : {"access-say probe", "help", "help cheats sethealth", "goto 2", "goto 2,5100,4980", "heal", "clearitems", "clearcorpses", "spawnloc 5100,4980",
+		"cheat sethealth 20", "cheat mspawn fallen1,1,None @ 5100,4980", "cheat monster fallen1,2", "cheat spawn cst,num=1", "cheat skillTestCleanup"})
+		Check(MayConsole(line), std::string("may be sent: ") + line);
+	// Settings of the loader, on or off or saved; what rewrites the character; what writes a file or ends the game; operators.
+	for (const char* line : {"", " ", "cheat", "cheat ", "cheat  sethealth 20", " help", "cheat freeze 1", "cheat monfreeze 1", "cheat god", "god", "god 1", "cheat easykill", "easykill",
+		"cheat invincible", "cheat mongod", "cheat stamina", "cheat savecheatitems 1", "savecheatitems 1", "cheat spawnmode", "cheat expansion 1", "cheat class a", "class a",
+		"cheat normalitemsonly", "cheat uio", "cheat champions", "cheat ethereal 1", "cheat sockets 3", "cheat itemspawnlevel 5", "itemspawnlevel 5", "cheat testtreasure mon=1", "cheat save x",
+		"cheat crash", "debug crash", "debug_mode", "debug info 1", "compilebins", "d2rl compile", "op name", "deop name", "speedup 500", "revealmap", "access-dump-code", "access-dump-code image",
+		"access-items", "hunter2", "cheat hunter2", "help; god", "heal\"", "goto 2\tgod", "Heal"})
+		Check(!MayConsole(line), std::string("is never sent: ") + line);
+	Check(!MayConsole("help " + std::string(200, 'a')), "nor one that is too long");
+	Check(Parse("console hunter2") == Command{Verb::Console, ""} && Parse("create hunter2") == Command{Verb::Create, ""}, "what may not be sent is not kept: it may be anything");
+	Check(Parse("console") == Command{} && Parse("console ") == Command{} && Parse("create") == Command{} && Parse("look x") == Command{}, "and the rules for a name hold");
+
+	Check(Parse("create normal cst bag") == Command{Verb::Create, "normal cst bag"}, "an item to make");
+	const auto carried = ParseItem("normal cst bag"), ground = ParseItem("unique r01 5100,4980");
+	Check(carried && carried->quality == Item::Quality::Normal && carried->code == std::array<char, 4>{'c', 's', 't', ' '} && !carried->ground, "into the bag, its code filled up as the tables have it");
+	Check(ground && ground->quality == Item::Quality::Unique && ground->ground == Item::Spot{5100, 4980}, "or on the ground");
+	for (const char* wrong : {"", "normal", "normal cst", "normal cst ", "cst bag", "good cst bag", "normal cstxx bag", "normal  bag", "normal c-t bag", "normal cst 5100", "normal cst 5100,",
+		"normal cst ,4980", "normal cst -1,4980", "normal cst 5100,4980,1", "normal cst 5100, 4980", "normal cst 99999999999,1", "normal cst bag now", "Normal cst bag"})
+		Check(!ParseItem(wrong), std::string("no item: ") + wrong);
+
 	Check(FindKey("enter") && FindKey("enter")->code == 0x0D && FindKey("left")->extended && !FindKey("space")->extended, "the keys have Windows' codes");
 	for (const char* none : {"a", "1", "", "f4", "alt", "control", "delete", "Enter"}) Check(!FindKey(none), std::string("no key to press: ") + none);
 

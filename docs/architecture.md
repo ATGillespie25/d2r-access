@@ -54,12 +54,13 @@ worst of every five seconds from 8 ms.
 
 The game's UI thread does all reading of the game, every command to it and every decision. Nothing on it may block. The
 loader's game events and interface messages come on it too, between two updates. This table lists the other threads; each
-gets copies through a queue and never touches the game.
+gets copies through a queue and never touches the game, but for the game's own, in test mode.
 
 | Thread | What it does |
 |---|---|
 | Speech, `screen_reader.cpp` | the calls into PRISM; `SpeechQueue`, pure, decides the order |
 | Test pipe, `test_pipe.cpp` | carries lines between a test's runner and `TestDriver`; only in test mode |
+| The game's own, `situation_items.cpp`, `situation_look.cpp` | makes an item for a test and counts its turns, by the loader's `runOnGameThread`; only in test mode |
 | Log, `async_log.cpp` | writes the log, because the loader's logger flushes the disk |
 | Sound, `item_audio.cpp`, `entity_cue_audio.cpp`, `low_life_audio.cpp`, `charge_chord.cpp` | mixing and playing |
 | Archive, `ExploredStore::Store` | reads and writes the explored maps |
@@ -147,6 +148,10 @@ behind, the keys are the ones the test holds down, no pad is connected, and real
 `TestDriver` does what a runner asks for by name. It feeds the action's key to `game_window`, calls the action's callback
 as the loader would (`InputActions::Fire`) in the next update, and lets go at the end of that one, so all that follows is
 what a real key does. What it may not do is decided in `test_command`, pure.
+
+Two things change the game for a test: `loader_console`, the only caller of the loader's `ExecuteConsoleCommand`, and
+`situation_items`, the only one of `createItem`. Both ask `situation_gate` right before they act. `situation_look` reads back
+what came of it, and `situation_facts`, pure, words it. [What they take](testing.md#set-ups-by-the-loader).
 
 ## Menus and what they say
 

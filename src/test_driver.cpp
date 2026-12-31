@@ -6,6 +6,7 @@
 #include "game_window.h"
 #include "input_actions.h"
 #include "keyboard_service.h"
+#include "loader_console.h"
 #include "menu_cursor_service.h"
 #include "menu_mouse.h"
 #include "movement_service.h"
@@ -15,6 +16,8 @@
 #include "play_screen.h"
 #include "process_lifetime.h"
 #include "screen_reader.h"
+#include "situation_items.h"
+#include "situation_look.h"
 #include "skill_key_service.h"
 #include "stay_behind.h"
 #include "test_command.h"
@@ -45,7 +48,7 @@ constexpr uint64_t QuietMs = 1000;
 // key needs to pass through the services.
 constexpr unsigned QuietUpdates = 5;
 constexpr uint64_t RateMs = 5000; // `status` tells the pace of the updates over this long, as the pump's line in the log does
-constexpr const char* Greeting = "d2r-access test 2"; // the number is this protocol's
+constexpr const char* Greeting = "d2r-access test 3"; // the number is this protocol's
 
 struct Held { std::string name; Binding key; };
 struct Running {
@@ -68,6 +71,7 @@ std::vector<Held> g_held;
 std::deque<uint64_t> g_updates; // when each began, RateMs back
 unsigned g_number = 0, g_refusals = 0, g_lost = 0;
 bool g_front = false;
+bool g_inConsole = false; // the loader may let an update in while it is in a line of its console
 
 int ModifierCode(Modifier modifier) {
 	return modifier == Modifier::Shift ? VK_SHIFT : modifier == Modifier::Control ? VK_CONTROL : modifier == Modifier::Alt ? VK_MENU : 0;
@@ -175,7 +179,7 @@ void LetGoOfTap(const D2RL::PluginContext* context) {
 }
 
 bool Resting() {
-	return ScreenReader::Quiet() && !MovementService::Underway() && !ActWatch::Owes() && !ActWatch::OwesHop() && SkillKeyService::Idle()
+	return !SituationLook::Runs() && ScreenReader::Quiet() && !MovementService::Underway() && !ActWatch::Owes() && !ActWatch::OwesHop() && SkillKeyService::Idle()
 		&& !MenuMouse::Busy() && !PlayScreen::Loading();
 }
 
@@ -214,6 +218,49 @@ std::string Status() {
 	return text + Pace() + "focus=" + Focused() + " panels=" + panels;
 }
 
+constexpr const char* NotOnTheList = "refused: not one of the lines that may be sent";
+// Of what changes the game: whether it may begin.
+bool MayChange() {
+	if (g_running->command.name.empty()) Finish(NotOnTheList);
+	else if (!g_held.empty()) Finish("not taken: a key is held");
+	else if (Near() != TestCommand::Others::None) Finish(Refused);
+	else return true;
+	return false;
+}
+
+// Sent at the end of an update, when every service is through with it: the loader does it at once, and what it changes
+// is another world than the one the services have begun the update with.
+void SendToConsole(const D2RL::PluginContext* context) {
+	const std::string line = g_running->command.name;
+	SituationLook::Begin(context);
+	g_inConsole = true;
+	const auto sent = LoaderConsole::Run(context, line);
+	g_inConsole = false;
+	if (sent.refused) {
+		SituationLook::End();
+		return Finish(std::string("refused: ") + sent.refused);
+	}
+	char text[160]{};
+	std::snprintf(text, sizeof(text), "%s in %.1f ms on thread %lu, ", sent.accepted ? "accepted" : "error: not accepted", sent.ms, GetCurrentThreadId());
+	Finish(text + LoaderConsole::State());
+}
+
+void Create(const D2RL::PluginContext* context) {
+	auto& run = *g_running;
+	if (run.updates == 1) {
+		if (!MayChange()) return;
+		const auto item = TestCommand::ParseItem(run.command.name);
+		if (!item) return Finish(NotOnTheList);
+		SituationLook::Begin(context);
+		if (const char* why = SituationItems::Ask(context, *item)) {
+			SituationLook::End();
+			return Finish(std::string("refused: ") + why);
+		}
+		return;
+	}
+	if (const auto outcome = SituationItems::Take()) Finish((outcome->made ? "made " : "error: ") + outcome->text);
+}
+
 std::string Names(const D2RL::PluginContext* context) {
 	std::string names;
 	for (const auto& action : InputActions::Current(context)) names += (names.empty() ? "" : " ") + action.id;
@@ -230,6 +277,9 @@ void Step(const D2RL::PluginContext* context) {
 	case Verb::Settle: return Settle();
 	case Verb::Status: return Finish(Status());
 	case Verb::Names: return Finish(Names(context));
+	case Verb::Console: (void)MayChange(); return; // and then AfterUpdate sends it
+	case Verb::Create: return Create(context);
+	case Verb::Look: return Finish(SituationLook::Now(context));
 	case Verb::Release: {
 		const auto held = std::ranges::find(g_held, run.command.name, &Held::name);
 		if (held == g_held.end()) return Finish("not taken: it is not held");
@@ -246,6 +296,8 @@ void LetGo(const D2RL::PluginContext* context) {
 	g_lines.clear();
 	if (g_running) LetGoOfTap(context);
 	g_running.reset();
+	SituationItems::Forget();
+	SituationLook::End();
 	for (const auto& held : g_held) Release(context, held);
 	g_held.clear();
 	GameWindow::LetGoOfKeys();
@@ -288,12 +340,15 @@ bool Register(const D2RL::PluginContext* context) {
 	}
 	AsyncLog::InfoF(context, "[test] test mode, with the saves of the mod %s. The real keyboard, pad and pointer are left alone.", asked->mod.c_str());
 	StayBehind::Start(context);
+	LoaderConsole::Start(context);
 	return true;
 }
 
 void Tick(const D2RL::PluginContext* context) {
 	if (!g_pipe.Get().IsOpen()) return;
+	if (g_inConsole) return AsyncLog::Warn(context, "[test] the loader let an update in while it was in its console");
 	NoteUpdate(GetTickCount64());
+	SituationLook::Tick(context);
 	StayBehind::Tick(context);
 	Watch(context);
 	for (auto& event : g_pipe.Get().Take()) switch (event.kind) {
@@ -310,8 +365,9 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 void AfterUpdate(const D2RL::PluginContext* context) {
-	if (!g_running) return;
-	const auto& run = *g_running;
+	if (!g_running || g_inConsole) return;
+	auto& run = *g_running;
+	if (run.command.verb == Verb::Console && !run.outcome) SendToConsole(context);
 	if (run.updates == 2) LetGoOfTap(context);
 	if (!run.outcome) return;
 	AsyncLog::InfoF(context, "[test] %u %s: %s", run.number, Spelled(run.command).c_str(), run.outcome->c_str());
@@ -321,6 +377,9 @@ void AfterUpdate(const D2RL::PluginContext* context) {
 
 void Unregister() {
 	StayBehind::Stop();
+	LoaderConsole::Stop();
+	SituationItems::Forget();
+	SituationLook::End();
 	g_pipe.Get().Close();
 	g_lines.clear();
 	g_running.reset();

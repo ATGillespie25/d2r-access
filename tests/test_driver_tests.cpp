@@ -7,6 +7,7 @@
 #include "game_window.h"
 #include "input_actions.h"
 #include "keyboard_service.h"
+#include "loader_console.h"
 #include "menu_cursor_service.h"
 #include "menu_mouse.h"
 #include "movement_service.h"
@@ -16,6 +17,8 @@
 #include "panel_state.h"
 #include "play_screen.h"
 #include "screen_reader.h"
+#include "situation_items.h"
+#include "situation_look.h"
 #include "skill_key_service.h"
 #include "stay_behind.h"
 #include "test_driver.h"
@@ -29,6 +32,7 @@
 #include <algorithm>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -43,6 +47,12 @@ unsigned g_lost = 0;
 bool g_walking = false, g_talking = false;
 unsigned long long g_spoken = 0;
 std::vector<Play::Command> g_posted;
+// The loader's console and its items.
+std::vector<std::string> g_console;
+const char* g_consoleRefuses = nullptr;
+bool g_accepts = true, g_nested = false, g_starts = false, g_watched = false;
+int g_asked = 0;
+std::optional<SituationItems::Outcome> g_made;
 }
 
 namespace D2RAccess {
@@ -64,6 +74,30 @@ void WarnF(const D2RL::PluginContext*, const char* format, ...) noexcept {
 	va_end(args);
 	g_log.emplace_back(text);
 }
+}
+void AsyncLog::Warn(const D2RL::PluginContext*, const char* text) noexcept { g_log.emplace_back(text); }
+namespace LoaderConsole {
+void Start(const D2RL::PluginContext*) { g_starts = true; }
+void Stop() noexcept {}
+Sent Run(const D2RL::PluginContext* context, const std::string& line) {
+	if (g_consoleRefuses) return {.refused = g_consoleRefuses};
+	g_console.push_back(line);
+	if (g_nested) { TestDriver::Tick(context); TestDriver::AfterUpdate(context); }
+	return {.accepted = g_accepts, .ms = 1.5};
+}
+std::string State() { return "debug=0 mod=1"; }
+}
+namespace SituationItems {
+const char* Ask(const D2RL::PluginContext*, const TestCommand::Item&) { ++g_asked; return nullptr; }
+std::optional<Outcome> Take() { return std::exchange(g_made, std::nullopt); }
+void Forget() {}
+}
+namespace SituationLook {
+std::string Now(const D2RL::PluginContext*) { return "level=1"; }
+void Begin(const D2RL::PluginContext*) { g_watched = true; }
+void Tick(const D2RL::PluginContext*) {}
+bool Runs() { return g_watched; }
+void End() { g_watched = false; }
 }
 namespace AsyncLog { unsigned Lost() noexcept { return g_lost; } }
 namespace ActWatch { bool Owes() { return false; } bool OwesHop() { return false; } }
@@ -139,7 +173,7 @@ class Runner {
 public:
 	explicit Runner(const std::wstring& path) {
 		Check(Within([&] { return (pipe_ = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr)) != INVALID_HANDLE_VALUE; }), "the runner gets in");
-		Check(Next() == "d2r-access test 2", "and is greeted");
+		Check(Next() == "d2r-access test 3", "and is greeted");
 	}
 	~Runner() { CloseHandle(pipe_); }
 	void Send(const std::string& line) {
@@ -183,6 +217,7 @@ void Off() {
 	Check(Handles() == handles, "no pipe, no thread and no other handle is opened");
 	for (int i = 0; i < 10; ++i) Update();
 	Check(Handles() == handles && g_calls.empty() && g_log.empty() && GameWindow::Refusals() == 0, "and nothing is ever done, or said");
+	Check(!g_starts && g_console.empty() && !g_asked, "nor is the loader's console looked for or used");
 	WIN32_FIND_DATAW found{};
 	const HANDLE find = FindFirstFileW(L"\\\\.\\pipe\\*", &found);
 	Check(find != INVALID_HANDLE_VALUE, "the pipes of this computer can be listed");
@@ -307,6 +342,47 @@ void On() {
 		for (int i = 0; i < 3; ++i) Update([] { Sleep(500); });
 		Check(!Logged("settle: settled"), "a few updates that took long are no silence");
 		Check(runner.Next().ends_with(" settled"), "the next ones are");
+
+		// The loader's console, at the end of an update.
+		Check(g_starts, "the loader's console was looked for");
+		g_log.clear();
+		runner.Send("console cheat sethealth 20");
+		std::optional<size_t> during; // in the update in which the command begins
+		Check(runner.Next([&] { if (!during && Logged("[test] begins")) during = g_console.size(); }).find(" accepted in 1.5 ms on thread ") != std::string::npos && g_console == std::vector<std::string>{"cheat sethealth 20"},
+			"a line on the list is sent, once");
+		Check(during == 0u && Logged("console cheat sethealth 20: accepted"), "when every service has had its turn");
+		runner.Send("settle");
+		for (int i = 0; i < 8; ++i) Update([] { Sleep(200); });
+		Check(!Logged("settle: settled"), "settling waits for what comes of it");
+		g_watched = false;
+		Check(runner.Next().ends_with(" settled"), "and no longer");
+		g_accepts = false;
+		Check(runner.Ask("console help").find(" error: not accepted") != std::string::npos, "the loader's no is an error");
+		g_accepts = true;
+		g_nested = true;
+		g_log.clear();
+		Check(runner.Ask("console help").find(" accepted") != std::string::npos && g_console.size() == 3 && Logged("let an update in"), "an update inside the call does nothing, and is told");
+		g_nested = false;
+		g_consoleRefuses = "it is off";
+		Check(runner.Ask("console help").ends_with(" refused: it is off") && !g_watched, "a refusal says why");
+		g_consoleRefuses = nullptr;
+		g_log.clear();
+		Check(runner.Ask("console god").find("refused: not one of the lines") != std::string::npos && !Logged("god"), "a line that isn't on the list goes nowhere, not even into the log");
+		g_panels = {"PartyPanel"};
+		Check(runner.Ask("console help").find("other players") != std::string::npos && runner.Ask("create normal cst bag").find("other players") != std::string::npos, "nor does any with others near");
+		g_panels.clear();
+		Check(g_console.size() == 3 && !g_asked, "none of these reached the loader");
+		g_log.clear();
+		runner.Send("create normal cst bag");
+		for (int i = 0; i < 20; ++i) Update([] { Sleep(1); });
+		Check(g_asked == 1 && !Logged("cst bag: "), "an item is asked for once, and waited for");
+		g_made = SituationItems::Outcome{true, "id=5"};
+		Check(runner.Next().ends_with(" made id=5"), "until it is made");
+		runner.Send("create normal cst bag");
+		Check(runner.Next([] { if (g_asked == 2) g_made = SituationItems::Outcome{false, "no room"}; }).ends_with(" error: no room"), "or not");
+		Check(runner.Ask("create good cst bag").find("refused: not one") != std::string::npos && g_asked == 2, "one that makes no sense isn't asked for");
+		Check(runner.Ask("look").ends_with(" level=1"), "the test can look around");
+		g_watched = false;
 
 		g_lost = 7;
 		Update();

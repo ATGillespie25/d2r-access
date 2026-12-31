@@ -7,7 +7,7 @@ namespace D2RAccess::PlayerItems {
 namespace {
 auto __cdecl Collect(const D2RL::PluginContext*, const D2RL::Items::ItemInfo* info, void* userData) noexcept -> D2RL::Inventory::IterationAction {
 	auto* items = static_cast<std::vector<Item>*>(userData);
-	if (items && info && info->structSize >= D2RL::Items::ItemInfoRequiredSize) items->push_back({info->runtimeId, info->container, info->x, info->y});
+	if (items && info && info->structSize >= D2RL::Items::ItemInfoRequiredSize) items->push_back({info->runtimeId, info->container, info->x, info->y, info->code});
 	return D2RL::Inventory::IterationAction::Continue;
 }
 }
