@@ -8,7 +8,7 @@ Test mode now logs each walk order with its reason and where the game's own path
 
 ## The stops
 
-A character that went and then stands is ordered at once. The interval stays for one that is running, and the longer wait for one that never set out, so a pinned character gets no order at every update. S keeps its old interval: nobody measured it, and its own test holds it to that.
+A character that went and then stands is ordered at once. Having gone means standing on another cell than the one ordered from: in the camp the game took a first step back, and counting that as gone gave two orders in 35 ms and read as a loop. The interval stays for one that is running, and the longer wait for one that never set out, so a pinned character gets no order at every update. S keeps its old interval: nobody measured it, and its own test holds it to that.
 
 ## The circle
 
