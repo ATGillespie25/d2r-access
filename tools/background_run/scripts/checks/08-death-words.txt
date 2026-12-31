@@ -14,5 +14,3 @@ do survey-repeat
 press escape
   allow <any>
 until dead=0 level=1
-  # Townsfolk are told again where the character wakes, about half a second later.
-  allow Warriv, <any>

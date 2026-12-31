@@ -2,10 +2,6 @@
 # to one that can be made, so the check stays in the list for the chest.
 start play
 character claudetest
-# The character says this itself, about two seconds after its first step into the Blood Moor.
-allow <any> says: I will cleanse this wilderness.
-# Places are found as the map is read, up to two seconds after arriving.
-allow Found, <any>
 given place blood-moor
 given clear
 

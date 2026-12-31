@@ -15,6 +15,7 @@ REPEATABLE = ('do', 'press', 'make')
 MOST_ROUNDS = 100
 EXPECTATIONS = SPOKEN + ('each', 'log', 'never', 'allow', 'answer')
 SPEECH = re.compile(r'\[speech\] (interrupts|queued): (.*)', re.S)
+TOLD_UNASKED = re.compile(r'\[news\] .+ after \d+ ms$')  # just before the line it is of, src/news.cpp
 CONTINUED = '    '  # log_tail.CONTINUED
 OWN_MARKS = re.compile(r'\[test\] (begins )?\d+ ')  # around each command, src/test_driver.cpp
 DIRECTIONS = ('up right', 'up left', 'down right', 'down left', 'up', 'down', 'left', 'right')  # arrowWords, src/strings/enUS.h
@@ -215,12 +216,27 @@ def speech(lines):
     return found
 
 
+def unasked(lines):
+    """Places in speech() of what the mod told as news: nobody asked, so it comes when the game has it, at any step."""
+    found, place, news = set(), -1, False
+    for line in lines:
+        if SPEECH.match(line):
+            place += 1
+            if news:
+                found.add(place)
+            news = False
+        elif TOLD_UNASKED.match(line):
+            news = True
+    return found
+
+
 @dataclass
 class Verdict:
     refused: str = ''
     missing: list = field(default_factory=list)
     misplaced: list = field(default_factory=list)  # came, but before one that is expected ahead of it
     extra: list = field(default_factory=list)      # places in speech()
+    besides: list = field(default_factory=list)    # the same, of news no line expects: told, and no fault
     forbidden: list = field(default_factory=list)  # "never" expectations that came
     kept: dict = field(default_factory=dict)       # what <name:...> matched
 
@@ -271,7 +287,10 @@ def judge(script, step, lines, answer, kept=None):
             used.add(found)
             verdict.kept |= expect.said(*said[found], kept).groupdict()
     allowed = step.of('allow') + [each for each in script.everywhere if each.word == 'allow']
-    verdict.extra = [index for index, phrase in enumerate(said) if index not in used and not any(each.is_said(*phrase, kept) for each in allowed)]
+    more = [index for index, phrase in enumerate(said) if index not in used and not any(each.is_said(*phrase, kept) for each in allowed)]
+    news = unasked(lines)
+    verdict.extra = [index for index in more if index not in news]
+    verdict.besides = [index for index in more if index in news]
     for expect in step.of('log'):
         if not any(expect.expression.search(line) for line in lines):
             verdict.missing.append(expect)

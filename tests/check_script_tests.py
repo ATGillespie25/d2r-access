@@ -153,6 +153,16 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(told(HEADER + 'settle', BELT[:3])[1:], ['  expected: nothing said', '  came, not expected: interrupts Key 1, Empty'])
         self.assertTrue(verdict('allow Key <n>, Empty\n' + HEADER + 'settle', BELT)[0].passed, 'allowed everywhere')
 
+    def test_news_nobody_asked_for_is_no_fault(self):
+        lines = ['[speech] interrupts: Nothing near', '[news] place found after 0 ms', '[speech] queued: Found, Den of Evil']
+        found, _ = verdict(HEADER + 'do act\ninterrupts Nothing near', lines)
+        self.assertTrue(found.passed)
+        self.assertEqual(found.besides, [1])
+        self.assertTrue(verdict(HEADER + 'do act\nsays Nothing near\nsays Found, <any>', lines)[0].passed, 'it can still be expected')
+        self.assertFalse(verdict(HEADER + 'do act\nsays Nothing near\nnever Found', lines)[0].passed, 'and forbidden')
+        self.assertFalse(verdict(HEADER + 'do act', lines)[0].passed, 'the answer to a key is as strict as ever')
+        self.assertFalse(verdict(HEADER + 'do act\nsays Nothing near', lines + ['[speech] queued: Again'])[0].passed, 'only the line it is of')
+
     def test_wrong_order(self):
         text = HEADER + 'press space\nqueued claudetest, Level 5 Paladin\ninterrupts Main menu'
         found, _ = verdict(text, TO_MAIN_MENU)

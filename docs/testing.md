@@ -180,6 +180,8 @@ FAILED 03-stash: line 30, "press tab": more was said than expected
   came, not expected: queued Key 1, Empty
 ```
 
+What the mod tells as news, which nobody asked for, never fails a script that doesn't name it: a passed script prints it as `also told: ...`. The mod's log marks it (`[news] ... after <n> ms`). `never` still forbids it.
+
 The exit code is 0 only if every script passed and everything was put back, 1 if one failed or was not run, and 2 if nothing could begin.
 
 A script is plain text, one command or expectation to a line. A line starting with `#` is a comment.

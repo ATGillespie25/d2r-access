@@ -1,5 +1,6 @@
 """Plays check scripts in the game in the background: gets the game to where each one starts, sends its commands and
 judges what the mod said. docs/testing.md, "Check scripts"."""
+import itertools
 import os
 from pathlib import Path
 import re
@@ -69,6 +70,7 @@ class Game:
         self.waited = 0.0  # seconds spent waiting for the mod to settle, for the times that are told
         # (name of the copy that is played, name the script knows), so that scripts read the same whichever copy they get
         self.alias = None
+        self.besides = {}  # news no line of the script expects, by the number of its step, which is judged twice
 
     def do(self, command):
         """(earlier, lines, answer), as Client.do; these lines are printed for good."""
@@ -190,8 +192,10 @@ class Game:
             if not verdict.passed:
                 return scripts.report(script, step, verdict, lines, answer)
             kept.update(verdict.kept)
+            self.besides[step.number] = [scripts.speech(lines)[index][1] for index in verdict.besides]
             return None
 
+        self.besides = {}
         self.release_all()
         last = None  # (step, its lines, its answer): more may still come for it until the next command begins
         step, window, holding = None, [], False
@@ -468,6 +472,8 @@ class Checker:
             return False
         if not failed:
             self.out(f'passed {script.name}')
+            for text in itertools.chain(*self.game.besides.values()):
+                self.note(f'  also told: {text}')
             return True
         for line in failed:
             self.out(line)
