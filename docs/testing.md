@@ -286,6 +286,8 @@ refused. If the pipe can't be made, the mod doesn't load. [How it hangs together
 
 ### Still wanted
 
+- **One or two games kept loaded** between checks (the owner, 2026-12-31), so that a check doesn't begin with 40 seconds of loading. A loaded game keeps the build it started with, so a new build replaces them
+  at once, while the unit tests run. They end when the owner starts the game, and with the session they were for.
 - **A way from a level to the main menu** for check scripts, by the game menu's Save and Exit.
 - **A test character kept ready,** with a level, points to spend and a mixed bag, so that no run starts by earning them.
 - **Typed text and the keys themselves.** `do` starts where the loader calls the mod, so it proves nothing about the way from the keyboard to there. The lost letters of 2026-12-30 were on that way.
