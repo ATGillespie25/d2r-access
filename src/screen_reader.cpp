@@ -4,6 +4,7 @@
 #include "call_timing.h"
 #include "phrase.h"
 #include "speech_queue.h"
+#include "stopwatch.h"
 
 #include <prism.h>
 #include <windows.h>
@@ -527,6 +528,7 @@ void Deliver(SpeechQueue::Phrase phrase) {
 		g_lastText = text;
 		if (!g_available) { log(phrase.interrupt); return; }
 		log(g_queue.Push(std::move(phrase), now));
+		Stopwatch::Mark(g_log.load(), "speech");
 		events = g_queue.TakeEvents();
 	}
 	g_wake.notify_one();

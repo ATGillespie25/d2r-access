@@ -20,7 +20,9 @@
 #include "close_cause.h"
 #include "failure_reader.h"
 #include "ground_item_service.h"
+#include "answer_log.h"
 #include "area_description.h"
+#include "command_log.h"
 #include "navigation_mode_service.h"
 #include "npc_service.h"
 #include "entity_cue_service.h"
@@ -348,6 +350,9 @@ constexpr ServiceTable::Row Services[] = {
 	// Once every reader has had its turn at the stick.
 	{"LogRightStickPush", NotePush},
 	{"News", Tick<News::Tick>, Start<News::Register>, News::Unregister, "[news] Its session listener failed."},
+	// What an update showed and said is measured once all of it is done; nothing without test mode.
+	{"CommandLog", Tick<CommandLog::Tick>, Start<CommandLog::Register>, CommandLog::Unregister},
+	{"AnswerLog", Tick<AnswerLog::Tick>},
 	// The last of all: what a test's command has done in this update is in the log before its answer.
 	{"TestAnswer", Tick<TestDriver::AfterUpdate>},
 
@@ -379,7 +384,7 @@ constexpr ServiceTable::Row Services[] = {
 // Not the order of an update: what others stand on is started first and ended last, and those that listen to the
 // game's events are told of them in this order.
 constexpr const char* StartOrder[] = {
-	"Localization", "Descriptions", "AudioDescription", "ScreenReader", "TestDriver", "UiMessageMonitor", "InputDirection", "ProgressService",
+	"Localization", "Descriptions", "AudioDescription", "ScreenReader", "TestDriver", "CommandLog", "UiMessageMonitor", "InputDirection", "ProgressService",
 	"NativeWidgets", "NativeButtons", "NativeBelt", "MultiplayerReader", "MenuNavigation/SkillNavigation", "NativeHover",
 	"NativeHitChance", "NativeWaypoints", "NativeQuestFlags", "NativeEclipse",
 	"GameSession", "News", "NativeCairn", "NativeTooltips", "NativePointer", "NativeTextBox", "PadFilter",
@@ -396,6 +401,8 @@ static_assert(ServiceTable::Find(Services, "InputDirection") == 0, "every reader
 static_assert(ServiceTable::Before(Services, "KeyboardService", "KeyboardMenu", "MenuNavigation/SkillNavigation", "GameTextReader",
 	"MapSurveyService", "RouteDescription", "SkillHotkeyService"), "a key posts what these take in the same update");
 static_assert(ServiceTable::Before(Services, "TestDriver", "KeyboardService"), "a test's key is answered in the update it is pressed in");
+static_assert(ServiceTable::Before(Services, "News", "CommandLog", "AnswerLog"), "an update is measured with all that it said");
+static_assert(ServiceTable::Before(Services, "AnswerLog", "TestAnswer"), "a test's next command belongs to the next update");
 static_assert(ServiceTable::Before(Services, "News", "TestAnswer"), "a test is answered after all that is said in an update");
 static_assert(ServiceTable::Before(Services, "GameTextReader", "FocusTracker", "TabHighlight", "QuestService", "TutorialService",
 	"GroundItemService", "MapSurveyService", "NpcService", "SkillHotkeyService"), "these ask whether it has the speech");

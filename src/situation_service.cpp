@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "body_state.h"
 #include "game_session.h"
+#include "game_turns.h"
 #include "generated/item_sizes.h"
 #include "loader_console.h"
 #include "situation_gate.h"
@@ -10,7 +11,6 @@
 #include "situation_look.h"
 
 #include <algorithm>
-#include <atomic>
 #include <utility>
 
 namespace D2RAccess::SituationService {
@@ -38,28 +38,12 @@ struct Work {
 	SituationFacts::Facts before;
 	bool back = false; // Clear's second line
 	unsigned updates = 0, turns = 0;
+	uint64_t turnsFrom = 0; // GameTurns::Count as the waiting began
 	int made = 0; // items into a full bag
 };
 Work g_work;
-// The turns of the game's thread. `g_generation` tells a late one of an earlier set-up from ours.
-std::atomic<uint64_t> g_turns{0};
-std::atomic<uint64_t> g_generation{0};
-std::atomic<bool> g_turnAsked{false};
 
-void __cdecl OnTurn(const D2RL::PluginContext*, void* generation) noexcept {
-	if (reinterpret_cast<uint64_t>(generation) != g_generation.load()) return;
-	++g_turns;
-	g_turnAsked = false;
-}
-bool AskTurn(const D2RL::PluginContext* context) {
-	if (g_turnAsked) return true;
-	const D2RL::ThreadService* threads = nullptr;
-	if (context->QueryService(&threads) != D2RL::ServiceQueryResult::Success || !D2RL::HasThreadServiceField(threads, D2RL::ThreadServiceRequiredSize)) return false;
-	g_turnAsked = true; // before the call: the other thread may be faster
-	if (threads->runOnGameThread(context, OnTurn, reinterpret_cast<void*>(g_generation.load())) == D2RL::Threads::Result::Success) return true;
-	g_turnAsked = false;
-	return false;
-}
+unsigned Turns() { return static_cast<unsigned>(GameTurns::Count() - g_work.turnsFrom); }
 
 void Done(const D2RL::PluginContext* context, Result result, Why why = Why::None, std::string said = {}) {
 	SituationItems::Forget();
@@ -117,7 +101,7 @@ void Watch() {
 	g_work.phase = Phase::Watching;
 	g_work.updates = 0;
 	g_work.turns = 0;
-	g_turns = 0;
+	g_work.turnsFrom = GameTurns::Count();
 }
 
 void AskItem(const D2RL::PluginContext* context) {
@@ -176,9 +160,9 @@ void Judge(const D2RL::PluginContext* context) {
 
 bool Ask(const D2RL::PluginContext* context, const Setup& setup) {
 	if (Underway()) return false;
-	++g_generation;
-	g_turnAsked = false; // a change of game drops what was asked, and it would never come
+	GameTurns::Forget();
 	g_work = {};
+	g_work.turnsFrom = GameTurns::Count();
 	g_work.outcome.setup = setup;
 	g_work.session = GameSession::Now().session;
 	AsyncLog::InfoF(context, "[make] asked: kind=%d name=%s number=%d", static_cast<int>(setup.kind), setup.name.c_str(), setup.number);
@@ -193,7 +177,7 @@ bool Ask(const D2RL::PluginContext* context, const Setup& setup) {
 	}
 	const bool item = setup.kind == Kind::ItemGround || setup.kind == Kind::ItemBag || setup.kind == Kind::BagFull;
 	if (item && !SituationLook::KnownItem(setup.name)) return refuse(Why::UnknownItem);
-	if (!AskTurn(context)) return refuse(Why::Guest);
+	if (!GameTurns::Ask(context)) return refuse(Why::Guest);
 	g_work.phase = Phase::First;
 	return true;
 }
@@ -210,8 +194,8 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!Underway()) return;
 	if (GameSession::Now().session != g_work.session) return Done(context, Result::Unknown);
 	if (g_work.phase == Phase::First) {
-		if (g_turns) g_work.phase = Phase::Ready;
-		else AskTurn(context);
+		if (Turns()) g_work.phase = Phase::Ready;
+		else (void)GameTurns::Ask(context);
 		return;
 	}
 	if (g_work.phase == Phase::Item) {
@@ -224,9 +208,9 @@ void Tick(const D2RL::PluginContext* context) {
 	// A loading screen has no end of its own to count towards.
 	if (g_work.phase != Phase::Watching || SituationLook::Loading()) return;
 	++g_work.updates;
-	g_work.turns = static_cast<unsigned>(g_turns.load());
+	g_work.turns = Turns();
 	Judge(context);
-	if (g_work.phase == Phase::Watching) AskTurn(context);
+	if (g_work.phase == Phase::Watching) (void)GameTurns::Ask(context);
 }
 
 void Act(const D2RL::PluginContext* context) {
@@ -263,8 +247,7 @@ void Act(const D2RL::PluginContext* context) {
 }
 
 void Forget() {
-	++g_generation;
-	g_turnAsked = false;
+	GameTurns::Forget();
 	SituationItems::Forget();
 	g_work = {};
 }
