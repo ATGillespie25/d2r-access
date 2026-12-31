@@ -285,9 +285,11 @@ cells (`auto_walk.h`; the numbers are guesses). Where it falls short of the rule
 
 - The screen the mod assumes is INFERRED, never measured; orders are inside it only because 20 is small.
 - The straight line is tested on terrain, which leaves out monsters, the mercenary and other players.
-- **What the game does with an order is not known.** `MoveToPoint` replaces the cell ordered with where the game's own
-  path ends and sends that, and nothing logs it. MEASURED 2026-10-01: a walk could run about 8 cells and stand until the
-  order was given again (INFERRED cause: an order given while running stops the character).
+- **What the game does with an order** is only partly known. `MoveToPoint` replaces the cell ordered with where the game's own
+  path ends and sends that; the path's target fields (`+0x10`, `+0x12`) held the same cell after every order measured. MEASURED 2026-12-31:
+  it was another cell than the one asked for in about two orders of three, mostly a cell off. A walk came to stand when an order was
+  over before the next might be given: of 33 such stops on long walks 16 followed an order under 4 cells off, and 17 one whose path
+  ended elsewhere than asked. One that went and stands is now given the next at once. An order given on the run does not as a rule stop the character. One the game takes back, the character a step out and back again, counts as not set out.
 - A character without faster-run items covers 12 to 14 cells a second (MEASURED 2026-10-01).
 
 ### A wall the arrows run into
@@ -320,6 +322,10 @@ Log: `[keyboard] walk: led by the remembered map to NAME at x,y: ...`.
   monster or a walking player stands in the way; the enemy is "Out of reach" and a held key goes on trying.
 - **Stalls** (`AutoWalk::Settings`): no ground covered for 1 s gives the order again, and twice in a row is blocked;
   so is staying within 3 cells of a spot for 2.5 s coming no nearer, or not getting 5 steps nearer in 8 s.
+- **A loop is known by its coming round:** the same order ending short on the same cell a second time in one walk, the way
+  left no 2 steps shorter, is blocked too (`againBlocks`). A lap that covers ground passes the other checks until the time
+  is up. Not for S, and not after a blow. MEASURED 2026-12-31 before an enemy behind something: such a pair came back in
+  all 7 plays that circled, and the cells on the way to the order read as open. What shuts it is not known.
 - A walk goes round [who stands still](exploration.md#who-stands-in-the-way) before it is refused.
 
 Log: `[keyboard] walk: blocked, ...`, then `walk: refused toward x,y from x,y: N cells newly shut ...`.

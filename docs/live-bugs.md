@@ -8,14 +8,13 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In play
 
-- **The character stops on the way** on a long walk up to something: 148 ms in the middle, several times. What is left of the sluggishness the owner reported on 2026-12-31, with the time the voice takes to
-  start, which isn't measured. [The rest](answer-times.md) is mended.
+- **After "Blocked, going round" the character stands for up to 235 ms** before the first step of the new way, which waits for the next look (`measure/16-step-off`, 2026-12-31). A look due straight after `Reroute` should mend it. Low.
+- What shuts the way to the enemies near 5234,6146 in the Blood Moor isn't known: the cells on the line read as open. The walk now gives up its circle there after one lap, so the player hears of it, but a way that is there may be missed.
 
-### Circling before an enemy out of reach, 2026-12-31
+### In menus and windows
 
-F on an enemy that stands behind something, in the Blood Moor from 5226,6145 to 5234,6132. The character goes to the same cell again and again, and the player hears nothing for 2.5 to 3.5 s, until "Blocked, going round" or
-"Out of reach". On the build after the looks changed it walked a circle of one second, with 14 to 32 walk orders; the one before gave the same goal again too, and its circle wasn't followed. One play there ended in a bare
-"Out of reach", without the name. Shown by `measure/16-step-off`.
+- Going down the character sheet, "Spend stat points to increase attributes." came four times in a row, once cutting off "Rogue Encampment". Seen in one log, 2026-12-31.
+- Taking a potion from the belt when another falls into its place: the new potion's line comes before "In hand", which could sound as if the new one were in hand. Shown by a unit test, not tried in a game.
 
 ### Checks that sometimes fail, 2026-12-31
 

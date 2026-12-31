@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "route_start.h"
+#include "stopwatch.h"
 #include "level_memory.h"
 #include "look_cost.h"
 #include "native_actions.h"
@@ -10,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <vector>
 
 namespace D2RAccess::WalkLeg {
@@ -168,12 +170,13 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		else if (walker_.Ordered() && !AutoWalk::Straight(*kept, scene.world.player, walker_.LastOrder())
 			&& AutoWalk::Straight(scene.world, scene.world.player, walker_.LastOrder())) walker_.Renew();
 	}
+	if (TestMode::On()) NoteStand(scene.world);
 	AutoWalk::Settings walking;
 	walking.layer = settings.layer;
 	if (chase_) walking.headwayMs = 0;
 	const auto step = walker_.Tick(kept ? *kept : scene.world, route.path, now, walking, remaining, standing_);
 	if (step.event == AutoWalk::Event::Blocked) {
-		static constexpr const char* Stalls[] = {"", "no ground covered", "wandering round one spot", "no nearer"};
+		static constexpr const char* Stalls[] = {"", "no ground covered", "wandering round one spot", "no nearer", "the same order ended short on the same cell again"};
 		AsyncLog::InfoF(g_context, "[keyboard] walk: blocked, %s, at %.0f,%.0f, last order %.0f,%.0f, %.0f steps left (%s)",
 			Stalls[static_cast<int>(step.stall)], scene.world.player.x, scene.world.player.y,
 			walker_.LastOrder().x, walker_.LastOrder().y, remaining >= 0 ? remaining : static_cast<double>(route.path.size()), toward);
@@ -186,9 +189,35 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		lastOrder_ = step.order;
 		orderFrom_ = scene.world.player;
 		if (!WalkOrders::Order(by_, state, scene.world, step.order, now)) return Progress::NotTaken;
+		if (TestMode::On()) {
+			static constexpr const char* Whys[] = {"first", "nearer", "stands", "stall", "lost", "in-the-way"};
+			char what[128];
+			std::snprintf(what, sizeof(what), "walk order why=%s from=%.0f,%.0f to=%.0f,%.0f steps=%.0f",
+				Whys[static_cast<int>(step.why)], scene.world.player.x, scene.world.player.y, step.order.x, step.order.y,
+				remaining >= 0 ? remaining : static_cast<double>(route.path.size()));
+			Stopwatch::Mark(g_context, what);
+			unnoted_ = true;
+		}
 	}
 	goal_ = Goal{target.unit, target.id};
 	return Progress::Going;
+}
+
+// For measuring: where the character came to stand, once for each order, and, once a place, the game's cells on the way
+// it did not go.
+void Walk::NoteStand(const CollisionWorld::World& world) {
+	if (!standing_ || !unnoted_ || !walker_.Ordered() || Distance(world.player, orderFrom_) < 1) return;
+	unnoted_ = false;
+	const auto order = walker_.LastOrder();
+	const bool cut = Distance(world.player, order) > AutoWalk::Settings{}.stallDistance;
+	char what[96];
+	std::snprintf(what, sizeof(what), "walk stands at=%.0f,%.0f order=%.0f,%.0f %s",
+		world.player.x, world.player.y, order.x, order.y, cut ? "short" : "there");
+	Stopwatch::Mark(g_context, what);
+	if (cut && Distance(world.player, shortAt_) >= 1) {
+		shortAt_ = world.player;
+		WalkOrders::LogStall(world, order);
+	}
 }
 
 std::optional<EntityModel::Entity> FirstPad(const Lifecycle& state, const Scene& scene, const EntityModel::Entity& target) {

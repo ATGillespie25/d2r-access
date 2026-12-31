@@ -129,7 +129,26 @@ In the unit tests the blow goes out within two updates of being in reach, at 7, 
 - **A step off,** four pairs: 203 to 169, 101 to 52, 219 to 169 and 103 to 85 ms to the blow. Sooner each time.
 - **Farther off,** six pairs: 2454 to 1783, 1236 to 1951, 1202 to 1171, 2870 to 2754, 2052 to 1902 and 1317 to 1235. Five sooner and one later: no gain that this few can prove. The character still stands on the way, 148 in
   the middle, and up to 12 walk orders go out where 4 were the most before.
-- **Out of reach** is told as before, after 3.3 to 5.5 s. [What happens there](live-bugs.md#circling-before-an-enemy-out-of-reach-2026-12-31) is wrong on both builds.
+- **Out of reach** is told as before, after 3.3 to 5.5 s. Both builds walked in circles there.
+
+**The stops and the circle,** 2026-12-31. The first try did not take the stops out: the look came as soon as the character stood, and the walker answered it with
+nothing till its 250 ms between orders were over. The wait had only moved. Now one that went and then stands is ordered at once, and a walk that comes round
+[to the same short order](keyboard-play.md#barricades-refused-steps-and-circling-walks) is blocked. Before and after, one game at a time, 60 updates a second:
+`measure/18-long-walks` five times, and `measure/16-step-off` nine times, which circles before its fifth enemy. `answer_times.py --walks`; milliseconds, middle / worst.
+
+| What | Before | After |
+|---|---|---|
+| A stop, long walks | 77 / 220 | 17 / 23 |
+| A stop, step-off | 99 / 302 | 17 / 235 |
+| Circle: to the next word | 3254 / 5670 | 1794 / 1802 |
+| Circle: to the end | 5954 / 7584 | 3616 / 3618 |
+| Circle: walk orders | 17 to 27 | 12 |
+| Orders on a long walk | up to 10 | up to 5 |
+
+- There were 33 stops on the long walks before and 32 after, each now one update or so.
+- **The 235 ms** is the gap between "Blocked, going round" and the first order of the new plan, which waits for the next look. It was there before. Not mended.
+- **Another circle** came once, in an earlier run of the same cure: every order ended where it was asked, so no pair came back short, and `wanderMs` said "Out of reach" at 3.6 s.
+- The 8 subtile walk down ended in its blow after 599 in the middle, 500 before, five plays each. Not explained; the other five walks were as fast or faster.
 
 ### The cost of a look
 

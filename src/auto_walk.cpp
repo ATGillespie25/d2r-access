@@ -8,6 +8,7 @@ namespace D2RAccess::AutoWalk {
 namespace {
 double Distance(Position a, Position b) { return std::hypot(a.x - b.x, a.y - b.y); }
 int Cell(double value) { return static_cast<int>(std::lround(value)); }
+bool SameCell(Position a, Position b) { return Cell(a.x) == Cell(b.x) && Cell(a.y) == Cell(b.y); }
 }
 
 bool Straight(const CollisionWorld::World& world, Position from, Position to, CollisionWorld::Layer layer) {
@@ -82,8 +83,26 @@ Step Walker::Tick(const CollisionWorld::World& world, const std::vector<Position
 	}
 	const Position leg = Leg(world, path, settings);
 	setOut_ |= ordered_ && Distance(world.player, orderedAt_) >= settings.stallDistance;
-	const bool due = !ordered_ || now < orderMs_ || now - orderMs_ >= settings.orderIntervalMs;
-	const bool stands = standing && (now < orderMs_ || now - orderMs_ >= Interval(settings));
+	// Elsewhere than where it was ordered from. One that set out and is back there has got nowhere: the game took the step back.
+	const bool moved = setOut_ && Distance(world.player, orderedAt_) >= settings.stallDistance;
+	// Not after a blow: then it stood because it was hit.
+	if (settings.againBlocks && standing && moved && !lost && !noted_ && Distance(world.player, order_) > settings.stallDistance) {
+		noted_ = true;
+		const auto before = std::ranges::find_if(shorts_, [&](const Short& other) {
+			return SameCell(other.order, order_) && SameCell(other.at, world.player);
+		});
+		if (before == shorts_.end()) shorts_.push_back({order_, world.player, left});
+		else if (left > before->left - settings.wanderSteps) {
+			step.event = Event::Blocked;
+			step.stall = Stall::Again;
+			return step;
+		} else before->left = left;
+	}
+	// One that went and now stands has nothing left to interrupt: no interval. Its next order is given from where it
+	// stands, so a pinned character still gets no order at every update.
+	const bool gone = settings.atOnce && standing && moved;
+	const bool due = !ordered_ || gone || now < orderMs_ || now - orderMs_ >= settings.orderIntervalMs;
+	const bool stands = gone || (standing && (now < orderMs_ || now - orderMs_ >= Interval(settings)));
 	const bool obstructed = ordered_ && (std::exchange(renew_, false)
 		|| (settings.layer == CollisionWorld::Layer::Movement && !Straight(world, world.player, order_, settings.layer)));
 	const bool stalled = ordered_ && now >= anchorMs_ && now - anchorMs_ >= settings.stallMs;
@@ -102,11 +121,14 @@ Step Walker::Tick(const CollisionWorld::World& world, const std::vector<Position
 	}
 	// Under way to the very cell it would be sent to: the same order again would only start the same walk anew.
 	if (!lost && !stalled && !obstructed && !stands && ordered_ && leg.x == order_.x && leg.y == order_.y) return step;
+	step.why = !ordered_ ? Why::First : stalled ? Why::Stall : lost ? Why::Lost : obstructed ? Why::InTheWay
+		: stands ? Why::Stands : Why::Nearer;
 	ordered_ = true;
 	order_ = leg;
 	orderMs_ = now;
 	orderedAt_ = world.player;
 	setOut_ = false;
+	noted_ = false;
 	step.event = Event::Order;
 	step.order = leg;
 	return step;

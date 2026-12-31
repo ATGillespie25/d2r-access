@@ -177,8 +177,9 @@ int main() {
 		Check(walker.Tick(world, path, 1400, settings, -1, true).event == Event::Order, "for so long, and no longer");
 		World gone = world;
 		gone.player.x += 3;
-		Check(walker.Tick(gone, path, 1600, settings, -1, true).event == Event::None && walker.OrderFrom(settings) == 1650, "no faster than orders may be");
-		Check(walker.Tick(gone, path, 1650, settings, -1, true).event == Event::Order, "but as soon, once it went and is seen to stand");
+		Check(walker.Tick(gone, path, 1410, settings, -1, true).event == Event::Order, "once it went and is seen to stand, at once");
+		Check(walker.Tick(gone, path, 1420, settings, -1, true).event == Event::None && walker.OrderFrom(settings) == 1810,
+			"pinned there, it has not set out again, and no order goes out at every look");
 		Check(walker.Tick(gone, path, 1700, settings).event == Event::None, "one not seen to stand is left to it");
 		for (uint64_t now = 1700; now < 9700; now += 50) walker.Lose(now);
 		const auto after = walker.Tick(world, path, 9700, settings);
@@ -188,6 +189,62 @@ int main() {
 		while (last != Event::Blocked && now < 30000) last = walker.Tick(world, path, now += 50, settings, -1, true).event;
 		Check(last == Event::Blocked, "ground that is refused to a character free to act is still blocked");
 		Check(now - 9700 + 700 >= settings.stallMs * settings.stallOrders, "after the full patience, the blows left out");
+	}
+	{
+		// Pinned: it went a little and stands for good. One order at once, then no more than to one that never set out.
+		const World world = Field({20, 60});
+		World pinned = world;
+		pinned.player.x += 2;
+		const auto path = RouteFinder::FindRoute(world, {100, 60}, routing).path;
+		AutoWalk::Walker walker;
+		walker.Start();
+		(void)walker.Tick(world, path, 1000, settings);
+		std::vector<uint64_t> orderedAt;
+		Event last = Event::None;
+		for (uint64_t now = 1007; now < 4000 && last != Event::Blocked; now += 7) {
+			last = walker.Tick(pinned, path, now, settings, -1, true).event;
+			if (last == Event::Order) orderedAt.push_back(now);
+		}
+		// About 290 updates: one order at once, then every `unstartedMs`, and the stall's own.
+		Check(!orderedAt.empty() && orderedAt.front() == 1007, "one at once");
+		Check(orderedAt.size() <= 7, "and not one at every update");
+		Check(last == Event::Blocked, "and it ends blocked");
+	}
+	{
+		// SEEN 2026-12-31 in the camp: a step out, and the game takes it back. That is not having gone.
+		const World world = Field({20, 60});
+		World stepped = world;
+		stepped.player.x += 1;
+		const std::vector<Position> path{{40, 60}};
+		AutoWalk::Walker walker;
+		walker.Start();
+		(void)walker.Tick(world, path, 1000, settings);
+		int orders = 0;
+		bool blocked = false;
+		for (uint64_t now = 1007; now < 1240; now += 14) {
+			const auto out = walker.Tick(stepped, path, now, settings).event;
+			const auto back = walker.Tick(world, path, now + 7, settings, -1, true).event;
+			orders += (out == Event::Order) + (back == Event::Order);
+			blocked |= out == Event::Blocked || back == Event::Blocked;
+		}
+		Check(orders == 0 && !blocked, "back where it was, it gets no order at once, and that is no loop");
+		Check(walker.Tick(world, path, 1250, settings, -1, true).event == Event::Order, "it is ordered again when orders may be");
+	}
+	{
+		// A corner of short legs: at each it stands one update and no longer.
+		for (const uint64_t step : {7, 16, 33}) {
+			World world = Field({20, 60});
+			AutoWalk::Walker walker;
+			walker.Start();
+			uint64_t now = 1000;
+			(void)walker.Tick(world, {{22, 60}}, now, settings);
+			for (int leg = 1; leg <= 5; ++leg) {
+				now += step;
+				world.player = {20.0 + 2 * leg, 60};
+				const std::vector<Position> next{{22.0 + 2 * leg, 60}};
+				Check(walker.Tick(world, next, now, settings, -1, true).event == Event::Order, "a short leg is followed at once");
+			}
+		}
 	}
 	{
 		// Slow progress is progress: no block while ground is covered.
@@ -232,6 +289,56 @@ int main() {
 		}
 		Check(step.event == Event::Blocked && step.stall == AutoWalk::Stall::Headway, "a walk that gets no nearer ends blocked");
 		Check(now - 1000 >= settings.headwayMs, "only after the headway time");
+	}
+	{
+		// An order that ends short of the same cell again, after another place: a loop of two places.
+		const World world = Field({20, 60});
+		const std::vector<Position> path{{40, 60}};
+		World there = world, back = world;
+		there.player = {23, 60};
+		AutoWalk::Walker walker;
+		walker.Start();
+		Check(walker.Tick(world, path, 1000, settings).event == Event::Order, "fixture: first order");
+		Check(walker.Tick(there, path, 1300, settings, 50, true).event == Event::Order, "it stands short, and is ordered on");
+		Check(walker.Tick(back, path, 1600, settings, 50, true).event == Event::Order, "and short of it back where it was, too");
+		const auto again = walker.Tick(there, path, 1900, settings, 50, true);
+		Check(again.event == Event::Blocked && again.stall == AutoWalk::Stall::Again, "the second time it comes round is blocked");
+		walker.Start();
+		Check(walker.Tick(world, path, 2000, settings).event == Event::Order && walker.Tick(there, path, 2300, settings, 50, true).event == Event::Order,
+			"a walk planned again has forgotten it");
+
+		// The way left shorter: that is no loop.
+		walker.Start();
+		(void)walker.Tick(world, path, 1000, settings, 50);
+		(void)walker.Tick(there, path, 1300, settings, 50, true);
+		(void)walker.Tick(back, path, 1600, settings, 49, true);
+		Check(walker.Tick(there, path, 1900, settings, 48, true).event == Event::Order, "the same place again, but nearer, goes on");
+
+		// One stand, seen in five looks, is one.
+		walker.Start();
+		(void)walker.Tick(world, path, 1000, settings, 50);
+		bool blocked = false;
+		for (int i = 0; i < 5; ++i) blocked |= walker.Tick(there, path, 1300 + i * 20ULL, settings, 50, true).event == Event::Blocked;
+		Check(!blocked, "the looks at one stand are not the loop coming round");
+
+		// A blow took the order: it stood because it was hit.
+		walker.Start();
+		(void)walker.Tick(world, path, 1000, settings, 50);
+		for (uint64_t at = 1300; at <= 1900; at += 300) {
+			walker.Lose(at - 100);
+			blocked |= walker.Tick(there, path, at, settings, 50, true).event == Event::Blocked;
+			blocked |= walker.Tick(back, path, at + 100, settings, 50).event == Event::Blocked;
+		}
+		Check(!blocked, "nor is an order lost to a blow");
+
+		// S has refusals of its own.
+		AutoWalk::Settings open = settings;
+		open.againBlocks = false;
+		walker.Start();
+		(void)walker.Tick(world, path, 1000, open, 50);
+		(void)walker.Tick(there, path, 1300, open, 50, true);
+		(void)walker.Tick(back, path, 1600, open, 50, true);
+		Check(walker.Tick(there, path, 1900, open, 50, true).event == Event::Order, "switched off, it goes on");
 	}
 	{
 		// A wall newly seen: the way grows, then closes in again; the count starts over.

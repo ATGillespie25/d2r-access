@@ -76,12 +76,15 @@ private:
 		const std::optional<LevelRoute::Area>& border, uint64_t now, CollisionWorld::Position& ahead, size_t& wayCells);
 	void LogRound(const RouteFinder::Route& route, const CollisionWorld::World& world, CollisionWorld::Position destination, RouteFinder::Settings settings,
 		const std::vector<StandingUnits::Marker>& units, uint64_t now);
+	void NoteStand(const CollisionWorld::World& world);
 	AutoWalk::Walker walker_;
 	Retries retries_;
 	std::optional<Goal> goal_; // of the last look that ordered or went on
 	WalkOrders::By by_ = WalkOrders::By::Nobody;
 	bool chase_ = false;
 	bool busy_ = false, standing_ = false; // the character, as last attended to; kept past Stop: it is not the walk's
+	bool unnoted_ = false; // test mode: the character has not been seen to stand since the last order
+	CollisionWorld::Position shortAt_{-1, -1}; // and where it last stood short of one
 	bool ordered_ = false;
 	CollisionWorld::Position orderFrom_, lastOrder_; // where the character stood at the last order, for the log of a stall
 	uint64_t ledLog_ = 0, ledPlaceAt_ = 0;

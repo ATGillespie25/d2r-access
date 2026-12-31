@@ -15,6 +15,7 @@ Each of these decides that something is stuck or over, so replacing one needs pl
 
 - `RestMs` 0.2 s (`look_due.h`): a walk or a fight in which nothing has changed looks again all the same. No answer waits for it. Needed as long as the walks below end by time; after that only for what gives no sign.
 - `unstartedMs` 0.4 s (`auto_walk.h`): an order is given again to a character that never set out. Instead, for a host: the order's result.
+- `orderIntervalMs` 0.25 s (`auto_walk.h`): a character on its way is given no new order sooner. One that went and stands waits no more (2026-12-31), except with S.
 - `DearLookMs` 0.1 s (`act_watch.cpp`): how often an item or a way out is looked at after F. Instead: every update, if the look proves cheap enough.
 - `MissMs` 0.2 s, three times (`current_target.cpp`): a held attack gives up an enemy that is not there. Instead: whether its room is still loaded.
 - Skill keys (`skill_press.h`): `WalkMs` 8 s, `FreeMs` 2 s, `DryMs` 1 s. Instead: the character is free, the target alive, the
