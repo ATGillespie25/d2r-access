@@ -113,6 +113,10 @@ private:
 	std::vector<NotedDoor> doors_;
 };
 
+// How much of an area has been seen, and how much of that can be stood on; for the log.
+struct Ledger { int cells = 0, seen = 0, open = 0; };
+Ledger Count(const Memory& memory, const NativeRooms::Bounds& area);
+
 // The cells of an area that count as being there, on the ground a memory has:
 // with Area::walked, those walked to from the centre (else from the nearest
 // ring round it with ground to stand on) over ground seen open or not seen yet,

@@ -26,6 +26,7 @@
 #include "native_world.h"
 #include "navigation_mode.h"
 #include "navigation_policy.h"
+#include "own_drops_service.h"
 #include "pass_through.h"
 #include "place_service.h"
 #include "play_scene.h"
@@ -225,6 +226,7 @@ void Observe(const Lifecycle& state, const CollisionWorld::World& world, const N
 	// item is still listed (a tester, 2026-11-23).
 	const auto itemsRead = TargetService::Items(state.player, state.session, true);
 	const auto items = itemsRead.value_or(std::vector<EntityModel::Entity>{});
+	if (itemsRead) OwnDropsService::Seen(items);
 	std::vector<EntityModel::Entity> seen = g_fullAssistance ? scene.landmarks : discovered;
 	const auto here = Here(state, world);
 	const auto enemies = Enemies(world, scene, here, state.level);
@@ -234,6 +236,8 @@ void Observe(const Lifecycle& state, const CollisionWorld::World& world, const N
 	std::vector<EntityModel::Entity> present = scene.landmarks;
 	present.insert(present.end(), scene.enemies.begin(), scene.enemies.end());
 	present.insert(present.end(), items.begin(), items.end());
+	// Items that could not be read are not gone.
+	if (!itemsRead) std::ranges::copy_if(g_registry.Entities(), std::back_inserter(present), [](const auto& known) { return known.kind == EntityModel::Kind::Item; });
 	g_registry.Observe(state.level, seen, grid, !g_fullAssistance, {}, &present, g_rememberItems, CountedLevel());
 	g_registry.ForgetEnemies(NativeEntities::TakeDeadMonsters());
 	ObserveTarget(state, world, scene, itemsRead, decisive);

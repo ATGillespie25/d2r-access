@@ -5,6 +5,23 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
+## Bugs of the second live run, 2026-12-30
+
+Unit tested only.
+
+1. Fill the bag, J to an item, F: "Refused, Short Bow", and the item still lies there. Make room and press F again: "Picked up".
+2. Kill one of two while the other, chosen with Tab, runs off the screen: no "No enemies" while it lives.
+3. Run over gold without stopping, then J: the pile isn't listed.
+4. Drop an item and some gold in an empty place, close the bag, F: "Nothing near". J to the item, F: "Picked up".
+5. Let a blow take you below a quarter life and press Z in the same moment: the life once.
+6. J to a townsperson, then hold W: "Arrived", without the name.
+7. Explore till H says "No unexplored ground", then Ctrl+O: "100 percent explored".
+8. Press 1 to 4 on a slot with a potion: nothing from the mod. On an empty one: "Empty", also with Shift. Carry a potion in the bag as you do: if the
+   game then drinks that one, "Empty" is wrong. The log's `[belt]` lines tell what was read.
+9. Die: "claudetest was slain by Carver. You have died. Press ESC to continue.", then "Continue". Backslash: all of it again, with "Continue, 1/1".
+10. Enter an area explored in an earlier game, H and F to what is left. After each "No known way" send the log's `no way on foot` line.
+11. On the death screen Q, F, W, H, Z, I, 1 and Alt+C: "You are dead" each time. A or Escape goes on to town, where all of them work again.
+
 ## Answers cut in, the rest is kept as facts, 2026-12-30
 
 Unit tested only, on stretches of the log from the owner's game.
@@ -259,7 +276,7 @@ Run live on 2026-12-29 and right in the log, but for 2; nobody has listened.
 4. Scan to a chest across the level and press F. The character walks there and opens it. Press Tab on the way: the
    walk must not turn aside.
 5. Choose a monster far off the screen and press F. You hear its name, the character walks up to it and strikes once.
-6. Press F with nothing chosen and no enemy on screen. It names the nearest usable thing and uses it.
+6. Press F with nothing chosen and no enemy on screen. It names the nearest loot or chest and takes it. Beside an exit, a waypoint or a townsperson alone: "Nothing near".
 7. Hold a bow or spell attack while monsters close in. You stay where you are.
 8. Turn on the game's Quick Cast Skills. Choose a farther monster and press the key of a skill that flies. That
    monster is hit, and the log shows `aimed=1`. Nobody has ever confirmed this one.
@@ -324,7 +341,7 @@ The log's `[act]` line after each gives the sign that was read. Report every "Re
    Gold: the pile is "42 gold" with its direction, and taking it is "Picked up", never "Gone". Choose a pile, press something else, F: "42 gold".
    Then the same with a friend in the game: the scroll and the key are still "Picked up", not "Gone" or "Arrived". A "Gone" for one you got means the
    tome's count is not read as expected: keep the log.
-2. Pick up an item with the inventory full: "Refused". Let a friend take an item you are walking to: "Gone".
+2. Pick up an item with the inventory full: "Refused" and its name. Let a friend take an item you are walking to: "Gone".
 3. Open a chest, a door and a shrine: "Used". Try a locked chest without a key: "Refused".
 4. Talk to a townsperson, open the stash and take stairs: no outcome is spoken, only the conversation, the panel, the area.
 5. Touch a waypoint not lit before. Does its panel open by itself? If not, you hear "Arrived, Waypoint".

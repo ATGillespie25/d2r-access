@@ -56,14 +56,14 @@ void Watch::Start(Kind kind, uint64_t now) {
 }
 
 Answer Watch::Sign(const Sight& sight) {
-	const bool missed = sight.there && !*sight.there;
+	const bool missed = sight.there && !*sight.there && !sight.falls;
 	const bool gone = missed && misses_ >= GoneLooks;
 	switch (kind_) {
 	case Kind::Item:
 		if (!missed) return Answer::Waiting;
-		if (sight.ours.value_or(false) || (gone && sight.alone)) return Answer::PickedUp;
+		if (sight.ours.value_or(false)) return Answer::PickedUp;
 		if (!goneAt_) goneAt_ = sight.now;
-		return gone && sight.now - goneAt_ >= OwnMs ? Answer::Gone : Answer::Waiting;
+		return !gone || sight.now - goneAt_ < OwnMs ? Answer::Waiting : sight.alone ? Answer::PickedUp : Answer::Gone;
 	case Kind::Corpse: return gone ? Answer::PickedUp : Answer::Waiting;
 	case Kind::Opens:  return sight.panel || sight.level ? Answer::Quiet : Answer::Waiting;
 	case Kind::Pad:    return sight.jumped || sight.level ? Answer::Quiet : Answer::Waiting;
@@ -85,8 +85,9 @@ Answer Watch::Tick(const Sight& sight) {
 	last_ = sight.now;
 	read_ = read_ || (kind_ == Kind::Strike ? sight.body != Body::Unknown : kind_ == Kind::Hop ? sight.moved.has_value() : sight.there.has_value());
 	uncounted_ = uncounted_ || !sight.counted;
-	if (sight.fresh && sight.there) misses_ = *sight.there ? 0 : misses_ + 1;
-	if (sight.there.value_or(false)) goneAt_ = 0;
+	const bool lies = sight.there.value_or(false) || sight.falls;
+	if (sight.fresh && sight.there) misses_ = lies ? 0 : misses_ + 1;
+	if (lies) goneAt_ = 0;
 	const Answer sign = Sign(sight);
 	if (phase_ == Phase::Late) {
 		// Off the ground by now, but whose it is cannot be told: "Refused" has been said and stands.
@@ -95,6 +96,7 @@ Answer Watch::Tick(const Sight& sight) {
 		return sign;
 	}
 	if (sign != Answer::Waiting) { Cancel(); return sign; }
+	if (kind_ == Kind::Item && sight.falls) return Refuse(sight.now);
 	if (sight.panel || sight.level || sight.body == Body::Down) { Cancel(); return Answer::TookOver; }
 	// Off the ground, it has its time to turn up among the player's, though the ground can't be read again.
 	const bool longest = sight.now - began_ >= LongestMs;
@@ -108,8 +110,12 @@ Answer Watch::Tick(const Sight& sight) {
 	}
 	if (kind == Kind::Border) { Cancel(); return Answer::Blocked; }
 	if (kind == Kind::Hop) { const bool read = read_; Cancel(); return read ? Answer::Refused : Answer::Quiet; }
+	return Refuse(sight.now);
+}
+
+Answer Watch::Refuse(uint64_t now) {
 	phase_ = Phase::Late;
-	refusedAt_ = sight.now;
+	refusedAt_ = now;
 	return Answer::Refused;
 }
 }

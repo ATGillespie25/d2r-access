@@ -6,6 +6,7 @@
 #include "dialog_answer.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "panel_readers.h"
 #include "panel_state.h"
 #include "panel_text.h"
 #include "screen_reader.h"
@@ -15,6 +16,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 
 namespace D2RAccess::QuestionReader {
 namespace {
@@ -64,6 +66,10 @@ bool Say(const D2RL::PluginContext* context, uint64_t now, bool keyMenu) {
 
 void Opened(std::string_view panel) { g_asked = {std::string(panel), GetTickCount64()}; }
 
+void Told(std::string_view panel, std::string text) {
+	g_asked = {.panel = std::string(panel), .opened = GetTickCount64(), .said = true, .hinted = true, .text = std::move(text)};
+}
+
 void Tick(const D2RL::PluginContext* context, bool keyMenu) {
 	if (g_asked.panel.empty()) return;
 	const auto& open = PanelState::OpenPanels();
@@ -73,7 +79,7 @@ void Tick(const D2RL::PluginContext* context, bool keyMenu) {
 		return;
 	}
 	const uint64_t now = GetTickCount64();
-	if (!g_asked.said) g_asked.said = Say(context, now, keyMenu);
+	if (!g_asked.said && PanelReaders::Of(g_asked.panel).body == PanelReaders::Body::Question) g_asked.said = Say(context, now, keyMenu);
 	if (!g_asked.said || g_asked.hinted || now - g_asked.opened < FocusedDelayMs) return;
 	g_asked.hinted = true;
 	// The buttons are the pad's; deleting tells its own.

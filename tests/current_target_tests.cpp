@@ -346,7 +346,15 @@ int main() {
 	{
 		// What the act key does with each kind of target.
 		const auto act = [](Entity entity) { return ForUse(With(entity).Get()); };
-		Check(ForUse(nullptr) == Act::Nearest, "with none, the nearest usable thing");
+		Check(ForUse(nullptr) == Act::Nearest, "with none, the nearest");
+		auto chest = Thing(Kind::Object, 303, {110, 100}, "Chest", ObjectUnit);
+		chest.container = true;
+		Check(TakenUnasked(chest) && TakenUnasked(Thing(Kind::Item, 304, {110, 100}, "Ring", ItemUnit)), "loot and chests it takes unasked");
+		auto waypoint = Thing(Kind::Exit, 305, {110, 100}, "Waypoint", ObjectUnit);
+		waypoint.category = Category::Waypoint;
+		for (const auto& entity : {waypoint, Thing(Kind::Exit, 306, {110, 100}, "Blood Moor", 5), Thing(Kind::Npc, 307, {110, 100}, "Akara", MonsterUnit),
+			Thing(Kind::Object, 308, {110, 100}, "Stash", ObjectUnit), Thing(Kind::Corpse, 309, {110, 100}, "Corpse", PlayerUnit)})
+			Check(!TakenUnasked(entity), "a way out, a townsperson and the rest wait to be chosen");
 		Check(act(three[0]) == Act::Strike && !Usable(three[0]), "an enemy is struck, never used");
 		const auto friendly = Thing(Kind::Player, 300, {110, 100}, "Ann", PlayerUnit);
 		Check(act(friendly) == Act::Walk && !Usable(friendly), "a living player is walked to, never used");

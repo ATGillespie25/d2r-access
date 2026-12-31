@@ -7,11 +7,13 @@
 #include "current_target.h"
 #include "kill_notice.h"
 #include "movement_service.h"
+#include "own_drops_service.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_service.h"
 
+#include <algorithm>
 #include <iterator>
 #include <optional>
 #include <utility>
@@ -23,17 +25,15 @@ using EntityModel::Entity;
 
 constexpr double UseRange = 20; // GUESS: how far to look for something to use, in walking steps
 
-// The nearest usable thing on screen, which becomes the target and is named.
+// The nearest loot or chest on screen, which becomes the target and is named. Not what the player dropped themselves.
 void UseNearest(const Play::Lifecycle& state, const Play::Scene& scene) {
 	std::vector<Entity> things;
-	for (const auto& entity : scene.entities) {
-		using EntityModel::Kind;
-		if (entity.unit == Entity::NoUnit) continue;
-		if (entity.kind == Kind::Npc || entity.kind == Kind::Object || entity.kind == Kind::Exit || entity.kind == Kind::Corpse)
-			things.push_back(entity);
+	std::ranges::copy_if(scene.entities, std::back_inserter(things), CurrentTarget::TakenUnasked);
+	if (const auto items = TargetService::Items(state.player, state.session, false)) {
+		OwnDropsService::Seen(*items);
+		std::ranges::copy_if(*items, std::back_inserter(things), [](const Entity& item) {
+			return CurrentTarget::TakenUnasked(item) && !OwnDropsService::Own(item); });
 	}
-	if (auto items = TargetService::Items(state.player, state.session, false))
-		std::move(items->begin(), items->end(), std::back_inserter(things));
 	const Entity* nearest = nullptr;
 	int fewest = 0;
 	for (const auto& thing : things) {
@@ -48,7 +48,7 @@ void UseNearest(const Play::Lifecycle& state, const Play::Scene& scene) {
 	MovementService::Use(state, *nearest, true);
 }
 
-// With no target: the nearest enemy on screen, named with its direction and struck, and only without one a thing to use.
+// With no target: the nearest enemy on screen, named with its direction and struck, and only without one loot or a chest.
 // After a kill the player hears once that nobody is left, by this press or before it, and only then is sent to the loot.
 // `dead`: the target, found dead by this press.
 void TakeNearest(const Play::Lifecycle& state, const Play::Scene& scene, const std::optional<Entity>& dead, bool inPlace, uint64_t now) {

@@ -85,7 +85,7 @@ void Report(const D2RL::PluginContext* context, Asked what) {
 			if (wantsLife) Append(text, Status::ActiveEffects());
 			Append(text, experience);
 			ScreenReader::Speak(text, true);
-			News::Told(News::Kind::Life, wantsLife ? News::OwnLife : News::OwnMana);
+			Orbs::Told(wantsLife ? Orbs::PercentOf(life) : -1, wantsLife ? -1 : Orbs::PercentOf(mana));
 			if (wantsLife) News::Told(News::Kind::Effect);
 		} else {
 			ScreenReader::Speak(wantsLife ? strings.lifeUnknown : strings.manaUnknown, true);
@@ -121,8 +121,9 @@ void Report(const D2RL::PluginContext* context, Asked what) {
 	// With nothing at all to report, what could not be read is the answer.
 	if (text.empty() && missing) Append(text, missing & 1U ? strings.lifeUnknown : strings.manaUnknown);
 	if (!text.empty()) ScreenReader::Speak(text, true);
+	Orbs::Told(Orbs::PercentOf(life), Orbs::PercentOf(mana));
 	using News::Kind;
-	for (const auto told : {Kind::Life, Kind::Effect, Kind::Ammunition, Kind::Broken, Kind::Worn}) News::Told(told);
+	for (const auto told : {Kind::Effect, Kind::Ammunition, Kind::Broken, Kind::Worn}) News::Told(told);
 	Orbs::HintOrbText(context, missing, true);
 }
 

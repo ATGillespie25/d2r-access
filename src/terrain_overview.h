@@ -21,8 +21,9 @@ using CollisionWorld::Position;
 
 // `drawable`: the tiles the automap can draw, once the room has been streamed (`measured`);
 // `drawn`: those it has drawn, or any drawn in an unmeasured room. `frontier`: touches an
-// explored room, so the scanner lists it while unexplored.
-struct Room { TileRect rect; bool explored = false; bool measured = false; size_t drawable = 0, drawn = 0; bool frontier = true; };
+// explored room, so the scanner lists it while unexplored. `shut`: unexplored, and the map shows no way in: nothing there is
+// left to explore, and the scanner doesn't list it.
+struct Room { TileRect rect; bool explored = false; bool measured = false; size_t drawable = 0, drawn = 0; bool frontier = true; bool shut = false; };
 // A room of another level that the game has already generated, so naming it
 // gives nothing away, exactly as the exit review does.
 struct Neighbour { TileRect rect; std::string name; };

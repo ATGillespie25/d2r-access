@@ -306,6 +306,19 @@ Ground Memory::At(int x, int y) const {
 	return cells_[static_cast<size_t>(dy) * width_ + static_cast<size_t>(dx)];
 }
 
+Ledger Count(const Memory& memory, const NativeRooms::Bounds& area) {
+	Ledger count;
+	for (int y = area.minY; y < area.maxY; ++y)
+		for (int x = area.minX; x < area.maxX; ++x) {
+			const Ground ground = memory.At(x, y);
+			if (ground == Ground::Outside) continue;
+			++count.cells;
+			count.seen += ground != Ground::Unseen && ground != Ground::Hidden;
+			count.open += ground == Ground::Open;
+		}
+	return count;
+}
+
 Field::Field(const Memory& memory, Position place, int margin, int bodyPattern, bool unseen, bool doors)
 	: Field(memory, Area::Around(place, margin), bodyPattern, unseen, doors) {}
 

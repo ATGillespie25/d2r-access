@@ -135,7 +135,7 @@ void Misses() {
 	const auto once = Run(Kind::Item, 9000, miss(300, 300 + Step));
 	Check(Only(once, Answer::Refused) && once[0].second == RefusedMs, "missed by one look and seen again, an item is still there, and refused in its time");
 	const auto twice = Run(Kind::Item, 9000, miss(300, 9000));
-	Check(Only(twice, Answer::PickedUp) && twice[0].second == 300 + Step, "two looks without it, alone in the game, and it was picked up");
+	Check(Only(twice, Answer::PickedUp) && twice[0].second == 300 + OwnMs, "off the ground for good, alone in the game, and it was picked up");
 	for (const Kind kind : {Kind::Object, Kind::Corpse}) Check(Only(Run(kind, 9000, miss(300, 300 + Step)), Answer::Refused), "nor is a chest or a corpse used for one look without it");
 	const auto kept = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) {
 		s.alone = true;
@@ -149,6 +149,31 @@ void Misses() {
 	Check(Only(lost, Answer::Reached) && lost[0].second == LongestMs, "missed once and never read again, it is answered all the same");
 	const auto last = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) { s.body = Body::Moving; if (after >= LongestMs - Step) s.there = false; });
 	Check(Only(last, Answer::Gone) && last[0].second == LongestMs - Step + OwnMs, "one that goes at the very end still has its time");
+}
+
+// 2026-12-30, the bag full: the game takes the item up and throws it down again, and it lies there after 0.65 s.
+void NoRoom() {
+	const auto thrown = [](uint64_t from, bool alone) {
+		return Run(Kind::Item, 9000, [=](Sight& s, uint64_t after) {
+			s.alone = alone;
+			s.ours = false;
+			if (after < 50 || after >= 700) return;
+			s.there = false;
+			s.falls = after >= from;
+		});
+	};
+	for (const bool alone : {true, false}) {
+		const auto at_once = thrown(50, alone);
+		Check(Only(at_once, Answer::Refused) && at_once[0].second == 50, "an item on its way back down was refused, and never picked up");
+		Check(Only(thrown(150, alone), Answer::Refused), "nor when it is a look or two before it is seen to fall");
+		Check(Only(thrown(9000, alone), Answer::Refused), "nor when its fall can't be seen: it lies there again");
+	}
+	const auto later = Run(Kind::Item, 9000, [](Sight& s, uint64_t after) {
+		s.falls = after < 700;
+		s.there = after >= 700 && after < 1500;
+		s.ours = after >= 1500;
+	});
+	Check(later.size() == 2 && later[0].first == Answer::Refused && later[1].first == Answer::PickedUp, "one that is the player's after all is still told");
 }
 
 void Unread() {
@@ -230,6 +255,7 @@ int main() {
 	TimesOut();
 	Gone();
 	Misses();
+	NoRoom();
 	Unread();
 	After();
 	Casts();

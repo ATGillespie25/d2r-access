@@ -93,6 +93,8 @@ inline constexpr int ManaAlertLevels = 3;
 class Alerts {
 public:
 	Alert Update(int life, int mana, ManaAlerts manaAlerts = ManaAlerts::Low);
+	// The answer to a key has said these: only a fall further is news. -1 for what it left out.
+	void Told(int life, int mana) { (void)Update(life, mana); }
 	void Reset();
 private:
 	FallMeter life_{LifeSteps, RearmPoints}, manaLow_{ManaLowSteps, RearmPoints};

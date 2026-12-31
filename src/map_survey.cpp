@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <tuple>
 
 namespace D2RAccess::MapSurvey {
@@ -150,7 +151,10 @@ void Registry::Observe(int level, const std::vector<EntityModel::Entity>& visibl
 			});
 			if (again != present->end()) { tracked.entity.id = again->id; stillPresent = true; }
 		}
-		if (!stillPresent && Observed(grid, tracked.entity.position, settings.forgetWithin)) ++tracked.misses;
+		// Missed once from near by, it is looked for as far as the map is loaded: who runs on over a pile of gold is out of
+		// reach before the last look, and the pile was listed for good (2026-12-30).
+		if (stillPresent) tracked.misses = 0;
+		else if (Observed(grid, tracked.entity.position, tracked.misses ? std::numeric_limits<double>::infinity() : settings.forgetWithin)) ++tracked.misses;
 	}
 	m_tracked.erase(std::remove_if(m_tracked.begin(), m_tracked.end(), [&settings](const Tracked& tracked) {
 		return tracked.misses >= settings.missesBeforeForgetting;

@@ -52,7 +52,7 @@ constexpr Row Table[] = {
 	{{"jump-exit-nearest", "Target: the nearest way out", Key::L, Modifier::Control}, Command::ExitNearest},
 	{{"jump-player-nearest", "Target: the nearest player", Key::Semicolon, Modifier::Control}, Command::PlayerNearest},
 	{{"jump-town-nearest", "Target: the nearest townsperson", Key::Quote, Modifier::Control}, Command::TownNearest},
-	{{"act", "Act on the target, however far; with none, use the nearest thing", Key::F, Modifier::None}, Command::Act},
+	{{"act", "Act on the target, however far; with none, the nearest enemy, loot or chest", Key::F, Modifier::None}, Command::Act},
 	{{"act-in-place", "Act on the target; strike an enemy from where you stand", Key::F, Modifier::Shift}, Command::ActInPlace},
 	{{"keyboard-walk", "Walk to the target", Key::Home, Modifier::Shift}, Command::WalkToTarget},
 	{{"keyboard-retreat", "Retreat to the way you came in; in a menu, repair all", Key::R, Modifier::Control}, Command::Retreat, Where::Play, Menu::RepairAll},
@@ -101,9 +101,21 @@ bool Types(Modifier modifier) { return modifier == Modifier::None || modifier ==
 
 bool Plays(const Context& context) { return context.playing && !context.loading && !context.typing && !context.cinematic; }
 
+namespace {
+// Whether a key asks for what only the living can do: anything of play but what works on the death screen too, its button and
+// the lists of what was read. The keys that repair and sort have nothing there either.
+bool NeedsLife(const Row& row) {
+	if (row.command == Command::Swap) return true;
+	if ((row.where != Where::Play && row.where != Where::Screens) || row.command == Command::None || row.command == Command::Stop || row.command == Command::RunOrWalk) return false;
+	return row.menu == Menu::None || row.menu == Menu::Nothing || row.menu == Menu::Repair || row.menu == Menu::RepairAll || row.menu == Menu::Sort;
+}
+bool Dead(const Context& context) { return context.dead && !context.settings && !context.skillList; }
+}
+
 // The stop key has nothing to stop there.
 Unplayed OutOfPlay(const Row& row, const Context& context) {
 	const bool play = row.where == Where::Play;
+	if (Dead(context) && !context.cinematic && !context.typing && !context.editing && !context.menuBox && !context.loading && NeedsLife(row)) return Unplayed::Dead;
 	if ((!play && row.where != Where::Screens) || row.command == Command::None || row.command == Command::Stop) return Unplayed::Nothing;
 	if (context.cinematic || context.typing || context.editing || context.menuBox) return Unplayed::Nothing;
 	if (context.loading) return Unplayed::Loading;
@@ -126,6 +138,8 @@ Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& 
 	// player opened it over, and after chat, which they opened over it.
 	if (Types(modifier) && (context.typing || (context.menuBox && !context.settings))) return {};
 	const bool inMenu = !context.playing && context.menu;
+	// OutOfPlay has it said.
+	if (inMenu && Dead(context) && NeedsLife(row)) return {.kept = true};
 	const bool screen = row.where == Where::Screens;
 	// A screen's key opens nothing under the loading screen: kept, and OutOfPlay has it said.
 	if (screen && context.loading && !context.typing && !context.menuBox && !context.editing) return {.kept = true};

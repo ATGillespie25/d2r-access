@@ -167,6 +167,7 @@ namespace D2RAccess::TradeService {
 void NamePrompt(UiText::Readout&) {}
 std::string FixNotice(std::string notice) { return notice; }
 }
+namespace D2RAccess::ModalReader { bool TakesNotice(std::string_view) { return false; } }
 namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back({text, false}); } }
 namespace D2RAccess::ScreenReader {
 void Stop() { ++stops; }

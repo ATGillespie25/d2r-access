@@ -1,11 +1,14 @@
 #include "terrain_service.h"
 #include "async_log.h"
 #include "entity_model.h"
+#include "detour_service.h"
 #include "exploration_store_service.h"
 #include "game_session.h"
 #include "input_actions.h"
 #include "input_direction.h"
+#include "jump_service.h"
 #include "known_ground_service.h"
+#include "level_memory.h"
 #include "level_exit_layout.h"
 #include "native_automap.h"
 #include "native_entities.h"
@@ -97,6 +100,27 @@ void CheckBounds(const D2RL::PluginContext* context, const NativeLevelExits::Lay
 		native.level, native.rect.x, native.rect.y, native.rect.width, native.rect.height,
 		box.x, box.y, box.width, box.height);
 }
+// The unexplored rooms H leaves out for having no way in: with those counted the overview said "61 percent explored" where H
+// said "No unexplored ground" (2026-12-30). None while H names a way to one through a neighbouring level. Returns how many.
+size_t MarkShut(const Lifecycle& state, const CollisionWorld::World& world, const std::vector<NativeRooms::Room>& rooms, TerrainOverview::Layout& layout) {
+	std::vector<EntityModel::Entity> unexplored;
+	std::vector<size_t> at;
+	for (size_t i = 0; i < rooms.size(); ++i) {
+		if (layout.rooms[i].explored) continue;
+		unexplored.push_back({.id = static_cast<uint32_t>(i), .kind = EntityModel::Kind::Room, .placeId = rooms[i].id,
+			.category = EntityModel::Category::UnexploredRoom});
+		at.push_back(i);
+	}
+	std::vector<MapSurvey::Landmark> listed;
+	KnownGround::Ids enterable;
+	if (unexplored.empty() || !JumpService::Unexplored(state, listed, enterable)
+		|| std::ranges::any_of(listed, [](const auto& place) { return DetourService::IsDetour(place.entity); })) return 0;
+	std::vector<const EntityModel::Entity*> things;
+	for (const auto& room : unexplored) things.push_back(&room);
+	const auto cut = LevelMemory::CutOff(world, things);
+	for (size_t i = 0; i < cut.size(); ++i) layout.rooms[at[i]].shut = cut[i];
+	return static_cast<size_t>(std::ranges::count(cut, true));
+}
 // One spoken summary of the level around the player.
 void Overview(const D2RL::PluginContext* context, const Lifecycle& state) {
 	Tutorial::Post(Tutorial::Signal::Terrain);
@@ -162,6 +186,7 @@ void Overview(const D2RL::PluginContext* context, const Lifecycle& state) {
 			[&](const NativeRooms::Room& known) { return RoomGraph::Touching(known, room); });
 		layout.rooms.push_back(entry);
 	}
+	const size_t shut = MarkShut(state, world, rooms, layout);
 	for (const auto& neighbour : native.neighbours)
 		layout.neighbours.push_back({neighbour.rect, LevelName(neighbour.level, strings)});
 	const auto summary = TerrainOverview::Describe(layout, world.player);
@@ -185,10 +210,10 @@ void Overview(const D2RL::PluginContext* context, const Lifecycle& state) {
 			leg.hasUnexplored ? leg.unexplored : 0.0, leg.border.empty() ? "-" : leg.border.c_str());
 		legs += entry;
 	}
-	AsyncLog::InfoF(context, "[terrain] at=%.0f,%.0f level=%u box=%d,%d %dx%d place=%zu rooms=%zu/%zu (charted %zu, streamed %zu) percent=%d (drawn %zu of %zu drawable tiles, estimated %zu%s) landmarks=%zu%s -> %s",
+	AsyncLog::InfoF(context, "[terrain] at=%.0f,%.0f level=%u box=%d,%d %dx%d place=%zu rooms=%zu/%zu (charted %zu, streamed %zu, shut %zu) percent=%d (drawn %zu of %zu drawable tiles, estimated %zu%s) landmarks=%zu%s -> %s",
 		world.player.x, world.player.y, native.level, summary.box.x, summary.box.y,
 		summary.box.width, summary.box.height, summary.place, explored.size(), native.rooms.size(),
-		charted ? charted->size() : 0, ExplorationStore::Count(native.level), summary.percent, summary.drawnTiles, summary.drawableTiles, summary.estimatedTiles,
+		charted ? charted->size() : 0, ExplorationStore::Count(native.level), shut, summary.percent, summary.drawnTiles, summary.drawableTiles, summary.estimatedTiles,
 		summary.byTiles ? "" : ", by rooms", landmarks.size(), legs.c_str(), text.c_str());
 }
 // Why the world can or cannot be read, on change only: the evidence for a session where nothing answers.

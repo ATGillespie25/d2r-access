@@ -1,0 +1,96 @@
+#include "game_keys.h"
+
+#include "async_log.h"
+#include "input_actions.h"
+#include "menu_keys.h"
+#include "player_items.h"
+#include "screen_reader.h"
+#include "service_keys.h"
+#include "speech_strings.h"
+
+#include <windows.h>
+
+#include <algorithm>
+#include <vector>
+
+namespace D2RAccess::GameKeys {
+namespace {
+using D2RL::Input::Modifier;
+
+// The game's default keys that keyboard play has left to it: inventory (two), party, messages, skill tree, hireling, and the skill slots.
+constexpr uint32_t Defaults[] = {'I', 'B', 'P', 'M', 'T', 'O', VK_F1, VK_F2, VK_F3, VK_F4, VK_F5, VK_F6, VK_F7, VK_F8};
+// The mod's own outside keyboard play that ask about the character or the world. Its switches work anywhere.
+constexpr const KeyDefault* Asking[] = {&ServiceKeys::VitalsLife, &ServiceKeys::VitalsMana, &ServiceKeys::RouteDescribe, &ServiceKeys::TerrainOverview,
+	&ServiceKeys::SurveyStickUp, &ServiceKeys::SurveyStickDown, &ServiceKeys::SurveyStickLeft, &ServiceKeys::SurveyStickRight};
+
+struct Watched { uint32_t key = 0; Modifier modifier = Modifier::None; bool down = false; };
+
+Belt g_belt;
+std::vector<Watched> g_ofTheLiving; // while the player is dead
+
+bool Down(uint32_t key) { return (GetAsyncKeyState(static_cast<int>(key)) & 0x8000) != 0; }
+
+std::vector<Watched> OfTheLiving(const D2RL::PluginContext* context) {
+	std::vector<Watched> keys;
+	const auto add = [&](uint32_t key, Modifier modifier) { if (key) keys.push_back({key, modifier, Down(key)}); };
+	for (const uint32_t key : Defaults) add(key, Modifier::None);
+	const auto actions = InputActions::Current(context);
+	for (const auto* asking : Asking) {
+		const auto action = std::ranges::find(actions, asking->id, &BindingStore::Action::id);
+		if (action == actions.end()) continue;
+		add(action->current.primaryKey, static_cast<Modifier>(action->current.primaryModifier));
+		add(action->current.secondaryKey, static_cast<Modifier>(action->current.secondaryModifier));
+	}
+	return keys;
+}
+
+// The bottom row of the belt. An item's place there is its slot, counted by fours from the bottom, or its column and row: the
+// same for this row. INFERRED from the SDK and the belt's own reader, so what was read goes to the log with each answer.
+std::optional<std::array<bool, Columns>> Bottom(const std::optional<std::vector<PlayerItems::Item>>& belt) {
+	if (!belt) return std::nullopt;
+	std::array<bool, Columns> filled{};
+	for (const auto& item : *belt) if (item.y == 0 && item.x >= 0 && item.x < Columns) filled[static_cast<size_t>(item.x)] = true;
+	return filled;
+}
+}
+
+void Tick(const D2RL::PluginContext* context, const Now& now) {
+	const bool heard = !now.elsewhere && MenuKeys::Foreground();
+	const bool shift = Down(VK_SHIFT), control = Down(VK_CONTROL), alt = Down(VK_MENU);
+	Look look{.plays = heard && now.plays, .dead = heard && now.dead};
+	std::optional<std::vector<PlayerItems::Item>> belt;
+	if (look.plays) belt = PlayerItems::Read(context, D2RL::Items::ContainerBit(D2RL::Items::ItemContainer::Belt));
+	look.filled = Bottom(belt);
+	// With Shift the potion is the hireling's.
+	for (uint32_t column = 0; column < Columns; ++column) look.down[column] = !control && !alt && Down('1' + column);
+	const auto answer = g_belt.Next(look);
+	bool asked = answer == Answer::Dead;
+	if (answer == Answer::Empty) {
+		AsyncLog::InfoF(context, "[belt] a potion key found its slot empty: %zu items in the belt", belt ? belt->size() : 0);
+		for (const auto& item : *belt) AsyncLog::InfoF(context, "[belt] item id=%u at %d,%d", item.id, item.x, item.y);
+		ScreenReader::Speak(Strings::Current().slotEmpty, true);
+	} else if (answer == Answer::Unread) {
+		// The potion may well have been drunk.
+		AsyncLog::Warn(context, "[belt] a potion key was pressed and the belt can't be read: nothing said");
+	}
+	if (!now.dead) g_ofTheLiving.clear();
+	else {
+		if (g_ofTheLiving.empty()) g_ofTheLiving = OfTheLiving(context);
+		const auto held = shift + control + alt > 1 ? std::nullopt
+			: std::optional(shift ? Modifier::Shift : control ? Modifier::Control : alt ? Modifier::Alt : Modifier::None);
+		for (auto& watched : g_ofTheLiving) {
+			const bool down = Down(watched.key);
+			if (down && !watched.down && heard && held == watched.modifier) asked = true;
+			watched.down = down;
+		}
+	}
+	if (!asked) return;
+	AsyncLog::Info(context, "[keys] a key for play on the death screen");
+	ScreenReader::Speak(Strings::Current().playerDead, true);
+}
+
+void Reset() noexcept {
+	g_belt = {};
+	g_ofTheLiving.clear();
+}
+}
