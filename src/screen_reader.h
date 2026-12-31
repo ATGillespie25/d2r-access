@@ -40,6 +40,8 @@ void Answer(std::string_view text);
 void Danger(std::string_view text);
 // Whether nothing is being said or about to be: the moment for News to say something.
 bool Quiet();
+// Of the silent sink only: what it was given counts as said to the end, since nobody is listening to it.
+void HearOut();
 // Whether the last line given began with `name`, however long ago: what is said next can leave it out.
 bool JustSaid(std::string_view name); // docs/speech-design.md, 10.2
 // When anything was last given to Speak, as GetTickCount64 counts; 0 before

@@ -83,7 +83,7 @@ These are the commands. Every one is answered when it is over, and a test should
 | `do <action>` | taps the key of an action of the mod, as in the loader's list of keys; `names` lists them |
 | `hold <action>`, `release <action>` | the same, for a key that is held |
 | `press <key>` | a key of the game's own: space, enter, escape, tab, up, down, left, right |
-| `settle` | waits until the mod has nothing under way and has said nothing for a second |
+| `settle` | waits until the mod has nothing under way and has said nothing for a second. A line isn't waited out to its end: half a second after everything else is done it counts as said |
 | `status` | playing, loading, in front, how much real input was left out, updates a second, the focus, the open windows |
 | `look` | the level, the place, life, mana, points and gold of the player, the enemies, what lies on the ground and in the bag, and open ground 10 subtiles away |
 | `console <line>` | sends a line to the loader's console, below |

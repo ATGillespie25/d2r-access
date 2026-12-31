@@ -119,6 +119,8 @@ int wmain(int argc, wchar_t** argv) {
 	Check(Within(1000, [] { return Logged("[speech] interrupts: Rogue Encampment") == 1 && Logged("[speech] queued: Akara, 12 yards") == 1
 		&& Logged("[speech] interrupts: Stopped") == 1; }), "every phrase is in the log as a player would have got it");
 	Check(Within(8000, [] { return ScreenReader::Quiet(); }), "and it comes to rest");
+	ScreenReader::Speak("A line that would take a reader far longer than this test has patience for", true);
+	Check(!ScreenReader::Quiet() && Within(1000, [] { ScreenReader::HearOut(); return ScreenReader::Quiet(); }), "or is told that it has finished");
 	ScreenReader::Shutdown();
 	AsyncLog::Shutdown();
 	Passed();

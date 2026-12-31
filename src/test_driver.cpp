@@ -49,6 +49,9 @@ constexpr uint64_t QuietMs = 1000;
 // And at least so many updates, for one that takes long, as while a level loads, is no silence. Policy: more than a
 // key needs to pass through the services.
 constexpr unsigned QuietUpdates = 5;
+// A phrase isn't waited out to its end: with nothing else under way for this long, the pretended reader is told to have finished. Till then a line
+// takes its time, so that one which cuts another off still does. Policy: the late lines found so far came within 300 ms.
+constexpr uint64_t HearOutMs = 500;
 constexpr uint64_t RateMs = 5000; // `status` tells the pace of the updates over this long, as the pump's line in the log does
 constexpr const char* Greeting = "d2r-access test 4"; // the number is this protocol's
 
@@ -181,7 +184,7 @@ void LetGoOfTap(const D2RL::PluginContext* context) {
 }
 
 bool Resting() {
-	return !SituationLook::Runs() && !SituationService::Underway() && ScreenReader::Quiet() && !MovementService::Underway() && !ActWatch::Owes() && !ActWatch::OwesHop() && SkillKeyService::Idle()
+	return !SituationLook::Runs() && !SituationService::Underway() && !MovementService::Underway() && !ActWatch::Owes() && !ActWatch::OwesHop() && SkillKeyService::Idle()
 		&& !MenuMouse::Busy() && !PlayScreen::Loading();
 }
 
@@ -190,9 +193,18 @@ void Settle() {
 	if (!g_held.empty()) return Finish("not taken: a key is held");
 	const auto spoken = ScreenReader::LastSpoken();
 	const uint64_t now = GetTickCount64();
-	run.quiet = Resting() && spoken == run.spoken ? run.quiet + 1 : 0;
+	if (!Resting() || spoken != run.spoken || !run.quietSince) {
+		run.quiet = 0;
+		run.quietSince = now;
+	}
 	run.spoken = spoken;
-	if (run.quiet == 1) run.quietSince = now;
+	++run.quiet;
+	if (!ScreenReader::Quiet()) {
+		if (run.quiet < QuietUpdates || now - run.quietSince < HearOutMs) return;
+		ScreenReader::HearOut();
+		run.quiet = 0; // what waited for the silence has its updates to be said in
+		return;
+	}
 	if (run.quiet >= QuietUpdates && now - run.quietSince >= QuietMs) Finish("settled");
 }
 

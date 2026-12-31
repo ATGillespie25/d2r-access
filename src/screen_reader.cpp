@@ -88,6 +88,7 @@ constexpr unsigned long long    SpeakingPollMs = 100, BegunMs = 250;
 unsigned long long              g_handed = 0; // when the backend was last given text
 unsigned long long              g_polled = 0; // when it was last asked
 int                             g_silentPolls = 0;
+std::atomic<bool>       g_sink{false}; // the silent sink of test mode
 bool                    g_available = false; // backend acquired (set by Initialize, cleared by Shutdown)
 std::atomic<const D2RL::PluginContext*> g_log{nullptr};
 
@@ -430,10 +431,15 @@ bool Initialize(const wchar_t* pluginDirectory) {
 	return Begin(BuildPrismPath(pluginDirectory));
 }
 
-bool InitializeSilent() { return g_available || Begin({}); }
+bool InitializeSilent() {
+	if (g_available) return true;
+	g_sink = Begin({}); // which shuts down first, and that clears it
+	return g_sink;
+}
 
 void Shutdown() {
 	g_log = nullptr;
+	g_sink = false;
 	{
 		std::lock_guard<std::mutex> lock(g_mutex);
 		g_quit = true;
@@ -474,6 +480,12 @@ int TellsSpeaking() { return g_tells.load(); }
 bool Quiet() {
 	std::lock_guard<std::mutex> lock(g_mutex);
 	return g_queue.Quiet(GetTickCount64());
+}
+
+void HearOut() {
+	if (!g_sink) return;
+	std::lock_guard<std::mutex> lock(g_mutex);
+	g_queue.Silent();
 }
 
 bool JustSaid(std::string_view name) {

@@ -46,6 +46,7 @@ std::vector<std::string> g_log, g_panels;
 std::string g_focus, g_cursor;
 unsigned g_lost = 0;
 bool g_walking = false, g_talking = false;
+int g_heardOut = 0; // how often the pretended reader was told that it has finished
 unsigned long long g_spoken = 0;
 std::vector<Play::Command> g_posted;
 // The loader's console and its items.
@@ -136,7 +137,7 @@ namespace NativeWidgets { std::string ReadName(uintptr_t widget) { return widget
 namespace News { void Note(Fact) {} }
 namespace PanelState { const std::vector<std::string>& OpenPanels() { return g_panels; } bool IsOpen(std::string_view) { return false; } }
 namespace PlayScreen { bool Loading() { return false; } }
-namespace ScreenReader { bool Quiet() { return !g_talking; } unsigned long long LastSpoken() { return g_spoken; } }
+namespace ScreenReader { bool Quiet() { return !g_talking; } unsigned long long LastSpoken() { return g_spoken; } void HearOut() { ++g_heardOut; g_talking = false; } }
 namespace SkillKeyService { bool Idle() { return true; } }
 }
 
@@ -352,13 +353,19 @@ void On() {
 		runner.Send("settle");
 		for (int i = 0; i < 300; ++i) Update();
 		g_walking = false;
+		Check(!Logged("settle: settled"), "a walk is waited for, however long");
 		g_talking = true;
 		for (int i = 0; i < 300; ++i) Update();
-		Check(!Logged("settle: settled"), "a walk and a phrase are waited for, however long");
-		g_talking = false;
-		for (int i = 0; i < 300; ++i) Update();
-		Check(!Logged("settle: settled"), "a fast game's many updates are not silence yet");
-		Check(runner.Next().ends_with(" settled"), "and then it is settled");
+		Check(!Logged("settle: settled") && !g_heardOut, "a fast game's many updates are not silence yet, and a phrase begun takes its time");
+		Check(runner.Next().ends_with(" settled") && g_heardOut == 1, "with nothing else under way it isn't waited out, and then it is settled");
+		// What waited for the silence is said, and counts as anything said does.
+		g_talking = true;
+		g_heardOut = 0;
+		runner.Send("settle");
+		while (!g_heardOut) Update([] { Sleep(20); });
+		g_spoken = GetTickCount64();
+		g_talking = true;
+		Check(runner.Next([] { Sleep(20); }).ends_with(" settled") && g_heardOut == 2, "a line that comes of the silence is settled in its turn");
 		// A slow game's: as many updates as it made in the first live run took 8 seconds for the same silence.
 		const auto began = GetTickCount64();
 		runner.Send("settle");
