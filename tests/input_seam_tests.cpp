@@ -1,6 +1,6 @@
 // Searches the sources for calls that reach the player's keyboard, mouse, pad, pointer or front window. Each belongs in
 // game_window.cpp, which answers for test mode; a call beside it would let a test in the background touch whatever the
-// player is doing.
+// player is doing. Searches as well for what changes the game for a test, which only test mode may do.
 #include "test_support.h"
 
 #include <algorithm>
@@ -71,6 +71,16 @@ int main(int argc, char** argv) {
 		for (const auto call : Asks) Check(!Has(code, call), name + " goes to Windows beside the seam: " + std::string(call));
 		// The pad has two readers: the mod's own, and the filter on what the game reads.
 		if (Has(code, "XInputGetState")) Check(Has(code, "PadListens"), name + " reads the pad without asking whose it is");
+		// The loader's console and items out of nothing.
+		if (Has(code, "ExecuteConsoleCommandInfo") || code.find("\"ExecuteConsoleCommand\"") != std::string::npos) Check(name == "loader_console.cpp", name + " knows the loader's console");
+		if (Has(code, "createItem")) Check(name == "situation_items.cpp", name + " makes items");
+		if (Has(code, "LoaderConsole")) Check(name.starts_with("loader_console.") || name == "test_driver.cpp", name + " uses the loader's console beside test mode");
+		if (Has(code, "SituationItems")) Check(name.starts_with("situation_items.") || name == "test_driver.cpp", name + " makes items beside test mode");
+		if (name == "loader_console.cpp" || name == "situation_items.cpp") {
+			const size_t guard = code.find("SituationGate::Refusal(context)"), call = code.find(name == "loader_console.cpp" ? "g_execute(" : "items->createItem(");
+			Check(guard != std::string::npos && call != std::string::npos && guard < call, name + " asks the gate before it acts");
+			Check(Count(code, name == "loader_console.cpp" ? "g_execute(" : "items->createItem(") == 1, name + " acts in one place");
+		}
 		// The game's own function that moves the real pointer, and the one it stands on.
 		if (code.find("0x14F690") != std::string::npos || code.find("0x120A280") != std::string::npos) Check(name == "native_pointer.cpp", name + " knows the game's pointer function");
 		if (name == "native_pointer.cpp") {

@@ -21,7 +21,7 @@ import client
 import desktop
 import guard
 import own_desktop
-from log_tail import LogTail
+from log_tail import Added, LogTail
 from pace import Pace
 import run as runner
 import session as run
@@ -243,6 +243,28 @@ class EveryLineOnceTests(Folders):
 
     def everything(self):
         return ['d2r-access loaded.'] + [line for piece in self.PIECES for line in piece]
+
+    def test_with_the_loaders_own_log(self):
+        self.session.loader_log.write_text('before\n')
+        self.assertEqual(Added(self.home / 'none').lines(), [])
+        added = Added(self.session.loader_log)
+        with open(self.session.loader_log, 'ab') as log:
+            log.write(b'[a] whole\r\nha')
+            log.flush()
+            self.assertEqual(added.lines(), ['[a] whole'])
+            log.write(b'lf\n')
+        self.assertEqual(added.lines(), ['half'], 'a line comes once it is whole')
+        self.assertEqual(added.lines(), [])
+
+        def write_too(line):
+            out.append(line)
+            if line == '> press tab':
+                with open(self.session.loader_log, 'ab') as log:
+                    log.write(b'Unknown cheat\n')
+        out, pieces = [], [logged(*piece) for piece in self.PIECES[:1]]
+        client.Client = lambda session, home: contextlib.nullcontext(Scripted(self.log, self.seen, pieces, 10))
+        runner.send(self.home, ['press tab'], True, write_too, loader=True)
+        self.assertEqual([line for line in out if line.startswith('|')], ['| Unknown cheat'])
 
     def test_in_one_send(self):
         out = self.send(['press tab', 'settle', 'press left'], 10)

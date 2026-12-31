@@ -69,3 +69,21 @@ class LogTail:
     def beginning(self):
         """Where this reader began, for one who wants all of it."""
         return {'offset': self.start, 'head': self.head.decode('latin-1')}
+
+
+class Added:
+    """What any log gets from now on, whole lines as they stand there. It must not start afresh meanwhile."""
+    def __init__(self, path):
+        self.path, self.rest = Path(path), b''
+        self.offset = self.path.stat().st_size if self.path.exists() else 0
+
+    def lines(self):
+        try:
+            with open(self.path, 'rb') as log:
+                log.seek(self.offset)
+                added = log.read()
+        except (FileNotFoundError, PermissionError):  # a writer has it to itself, which is for a moment
+            return []
+        self.offset += len(added)
+        *whole, self.rest = (self.rest + added).split(b'\n')
+        return [line.decode('utf-8', 'replace').rstrip('\r') for line in whole]

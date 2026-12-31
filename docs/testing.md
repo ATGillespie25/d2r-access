@@ -85,10 +85,28 @@ These are the commands. Every one is answered when it is over, and a test should
 | `press <key>` | a key of the game's own: space, enter, escape, tab, up, down, left, right |
 | `settle` | waits until the mod has nothing under way and has said nothing for a second |
 | `status` | playing, loading, in front, how much real input was left out, updates a second, the focus, the open windows |
+| `look` | the level, the place, life, mana, points and gold of the player, the enemies, what lies on the ground and in the bag, and open ground 10 subtiles away |
+| `console <line>` | sends a line to the loader's console, below |
+| `create <quality> <code> bag` | makes an item, below |
 
 **The game may be slow.** With the display switched off it makes [about 7 updates a second](engine-facts.md#about-7-updates-a-second) instead of 60. Test mode is built for both: a tap is let go
 once every service has seen it, and the two clicks on a row go to the game in one update. The guard writes in `guard.log`, which `run.py status` prints, when the display goes on or off
 and when the pace doubles or halves, with the time since the last key or mouse. Outside test mode those two clicks are still some updates apart.
+
+### Set-ups by the loader
+
+For trying which situations the loader can make for a test. What each line does, and its traps, is in [engine facts](engine-facts.md#the-loaders-cheats). Check scripts can't use these commands.
+
+- `console <line>` goes to the loader's own `ExecuteConsoleCommand`. Its first word must be `access-say`, `cheat`, `clearcorpses`, `clearitems`, `goto`, `heal`, `help` or `spawnloc`, and after `cheat` comes one of
+  `gold`, `killme`, `killmonster`, `level`, `monster`, `mspawn`, `sethealth`, `setmana`, `skillTestCleanup`, `skillpoints`, `spawn`, `spawngoldpiles`, `stat` or `waypoints`. **Never add one that switches something on
+  and off or that the loader saves,** such as `freeze`, `god` or `savecheatitems`: it may write them into `d2rloader/config`, which the owner's games share.
+- The answer `accepted` proves nothing: the loader takes lines that do nothing too, and what it writes to its console can't be read. Go by what the log says changed, and by `look`. The answer also says how long the call took, on which thread, and whether the loader is in debug mode and runs a mod.
+- `create normal cst bag` makes an item by the SDK's `createItem`, in the first free place of the bag. The qualities are `normal`, `magic`, `rare` and `unique`, of which only the first was played, and the code is the game's own.
+  It can't make one on the ground, for the one try ended the game; `console cheat spawn cst,num=1` can.
+- After either, the log says what changed for 60 updates, a loading screen not counted: `[test] after 3 updates and 2 turns of the game: life 45/50 -> 20/50`. A turn is one of the game's own thread. `settle` waits for the end of it.
+- A held key is let go when `run.py send` ends, so `hold`, what is to happen meanwhile and `release` belong in one `send`.
+- `run.py send --loader` prints what the loader's own log gets meanwhile, after a bar. `run.py start --debug-mode` starts the loader with `-debug_mode`, which also loads the cheat settings it has saved.
+- Both are refused when the loader says that it runs another mod than the test's, and while other players are near.
 
 ### Two ways to keep it away from the owner
 

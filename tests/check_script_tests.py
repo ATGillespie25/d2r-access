@@ -64,6 +64,7 @@ class FormatTests(unittest.TestCase):
         for text, why in (
                 ('start play\ncharacter a\nsettle\nsays <number>', 'line 4: <number>'),
                 ('start play\ncharacter a\nwait 3', 'line 3: "wait" is neither'),
+                ('start play\ncharacter a\nconsole help', 'line 3: "console" is neither'),  # a script says what it wants, not how
                 ('start camp', 'line 1: a script starts at'),
                 ('start play\ncharacter a\nhold walk\nsays x\nrelease walk', 'line 4: what is said while a key is held'),
                 ('start play\ncharacter a\nhold walk', 'never releases walk'),

@@ -56,6 +56,54 @@ What is known about Diablo II: Resurrected, D2RLoader, the PluginSDK and PRISM t
 - One `VirtualQuery` took 0.2 to 0.3 ms on a slow machine, against microseconds on the developer's (measured from a tester's log, 2026-10-12), so `native_memory` keeps the regions it found readable for a second. An empty XInput slot is slow too, and is asked every 2 s.
 - Load PRISM in `D2RLoaderLoadPlugin`, never in `DllMain`. Forced exit is covered in [stability](stability.md).
 
+## The loader's cheats
+
+Game 3.4.95041, loader 1.4.1-beta, a single game on a copy of the test character, on 2026-12-30. "Seen" was read back from the game by the mod, in one run unless it says more. "Read" stands in the strings of
+`D2RCore.dll` and was not tried. How to send these is in [testing](testing.md#set-ups-by-the-loader).
+
+- **`ExecuteConsoleCommand` works from an update of ours on the UI thread, without debug mode, with a mod active and with the console window off** (seen). `IsDebugModeEnabled` answered 1 while the plugin was being
+  loaded and 0 in every later call.
+- **It answers true for a line that does nothing** (seen: `help`, a monster with an AI that makes none, a spawn place in another level). What the console writes, `help` too, is not in `d2rloader.log` (seen),
+  and where it goes is not known. So only reading the game back tells whether a line worked.
+- **How soon:** life, points, gold, monsters and warps show 1 or 2 updates after the call, items on the ground after 6, at about 7 updates a second (seen). At 60 a second it was not measured.
+
+This table lists what each line did. The short of it: everything a first set of situations needs works, but for items at a given spot and an exact number of monsters.
+
+| Line | What came of it | Source |
+|---|---|---|
+| `cheat sethealth 20`, `heal` | life 93 to 20, and back to full; the low-life warning came by itself | seen |
+| `cheat setmana 5` | mana 5, a little later; this character's mana drains by itself | seen |
+| `cheat skillpoints 1` | one more to spend | seen |
+| `cheat stat gold,500` and `stat statpts,9` | sets the value, with a comma | seen |
+| `cheat gold 500` | adds to it | seen |
+| `cheat level 6` | level, points, life and mana as by play, and the mod says so | seen |
+| `cheat waypoints` | the waypoint's list has the others of the act | seen |
+| `goto 2` | the Blood Moor, beside the way into the Den of Evil; 276 ms the first time, 2 ms later | seen, twice |
+| `goto 2,5235,6143` | that very subtile | seen, twice |
+| `goto 1` | the camp | seen |
+| `cheat spawn cst,num=1` | an item on the ground 2 to 5 subtiles away, wherever `spawnloc` points; F picks it up | seen |
+| `cheat spawngoldpiles 1` | 100 gold on the ground, picked up by walking over it | seen |
+| `cheat mspawn zombie1,1 @ x,y` | within 4 subtiles of the spot | seen |
+| `cheat monster zombie1,2 @ x,y` | the same | seen |
+| `cheat killmonster` | one monster beside the player | seen |
+| `cheat skillTestCleanup` | every monster and item of the loaded rooms, not of one room alone | seen, 4 times |
+| `clearitems`, `clearcorpses` | nothing to see, as nothing was left to clear | not known |
+| `cheat killme` | dead: "claudetest was slain by claudetest", and the gold is gone | seen |
+
+- **The count is of groups, not of monsters** (seen). `mspawn fallen1` and `mspawn fallen1,1` made 4 Fallen each, `monster fallen1,3` made 10. A group's size comes from `MinGrp`, `MaxGrp`, `PartyMin` and `PartyMax` in
+  `monstats.txt` (inferred): one `zombie1` came for a count of 1, though its group is 1 to 2, and `brute1` is always alone.
+- **Spawned monsters are like any others** (seen): they attack, flee, drop items, die by the mod's keys, and have their names. "Dead" was said as for a natural one.
+- **The AI name `Idle` makes a monster stand still** (seen: a zombie and a brute for as long as they were watched), and it can be hit. Of a group only the first gets it, and the others behave as always. With `None` no monster came.
+- **`spawnloc x y` seems to last** until `spawnloc` alone: with a place in the camp set, `mspawn` in the Blood Moor made nothing, and after `spawnloc` alone it did (seen; that this was the reason is inferred). `spawn` doesn't go by it (seen).
+- **After `skillTestCleanup` the player could not walk** (seen once). Fallen had stood all around. The client's map showed open ground, and the server moved the player nowhere, for two targets.
+  `goto` got away, and after leaving the level and coming back the way was free. Inferred: the server keeps the collision of monsters removed that way. So clear before anything stands beside the player, or `goto` afterwards.
+- **`createItem` into the bag works** (seen, one item, automatic placement, fixed seeds), 1 update after the request. With `AllowDuplicateUnique` for a normal item it answers `InvalidArgument`. Magic, rare and unique items were not tried.
+- **`createItem` on the ground ended the game** (seen once): `Ground`, `Exact`, 10 subtiles from the player in the camp, at a spot the mod read as open. The loader's crash report has an access violation at `AddUnitToRoom + 0x1A`, reading
+  0xA8 past a null room, under `DispatchServerPacket`. Inferred: the item's packet named no room the client knows. The build of that run tried variants of the request until one was taken, and its log ends before saying which. Not repeated, and no other placement tried.
+- **The camp's map was the same in two games** of the same copied character: seed 516194E8, the waypoint, the stash and the way out on the same subtiles (seen). The seed is the act's, for the Blood Moor had it too in the first game;
+  that it repeats there as well is inferred, for the second game ended before it was entered. Townspeople walk, so they are elsewhere.
+- **Files:** no cheat above made or changed a file of the loader's settings. The loader writes `d2rloader.toml` and `debugsettings.json` anew at each start, with the same bytes (seen). A crash leaves reports in `d2rloader/crashes`.
+
 ## Finding and guarding game code
 
 ### What D2RCore already knows

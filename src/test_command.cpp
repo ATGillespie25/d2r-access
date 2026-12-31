@@ -12,15 +12,28 @@
 
 namespace D2RAccess::TestCommand {
 namespace {
+// How much text a name may have: what the pipe takes for one line (test_pipe.h) is a little more.
+constexpr size_t MaxText = 200;
 struct Spelling { std::string_view word; Verb verb; bool named; };
 constexpr Spelling Verbs[] = {{"do", Verb::Do, true}, {"hold", Verb::Hold, true}, {"release", Verb::Release, true},
-	{"press", Verb::Press, true}, {"settle", Verb::Settle, false}, {"status", Verb::Status, false}, {"names", Verb::Names, false}};
+	{"press", Verb::Press, true}, {"settle", Verb::Settle, false}, {"status", Verb::Status, false}, {"names", Verb::Names, false},
+	{"console", Verb::Console, true}, {"create", Verb::Create, true}, {"look", Verb::Look, false}};
 
 constexpr Key Keys[] = {{"space", VK_SPACE, false, true}, {"enter", VK_RETURN, false, true}, {"escape", VK_ESCAPE}, {"tab", VK_TAB}, {"up", VK_UP, true},
 	{"down", VK_DOWN, true}, {"left", VK_LEFT, true}, {"right", VK_RIGHT, true}};
 
 constexpr std::string_view OthersPanels[] = {MultiplayerWindow::Panel, "PartyPanel", "TradeLayout", TextField::ChatPanel};
 constexpr std::string_view MultiplayerButton = "TCP"; // MainMenuPanel/TCP, docs/multiplayer.md
+
+// `goto` is the loader's own warp and `spawnloc` the place where its next spawns come, for this game only.
+constexpr std::string_view ConsoleWords[] = {"access-say", "cheat", "clearcorpses", "clearitems", "goto", "heal", "help", "spawnloc"};
+// Each acts once. Among those left out on purpose: freeze, monfreeze, god, easykill, invincible, savecheatitems and the
+// *only ones, which are settings; spawnmode, which breaks every later cheat; expansion and class, which rewrite the character.
+constexpr std::string_view Cheats[] = {"gold", "killme", "killmonster", "level", "monster", "mspawn", "sethealth", "setmana", "skillTestCleanup",
+	"skillpoints", "spawn", "spawngoldpiles", "stat", "waypoints"};
+
+constexpr std::pair<std::string_view, Item::Quality> Qualities[] = {{"normal", Item::Quality::Normal}, {"magic", Item::Quality::Magic},
+	{"rare", Item::Quality::Rare}, {"unique", Item::Quality::Unique}};
 
 // What an action does to a menu: goes to another place or reads.
 bool MovesOrReads(const KeyBindings::Row& row) {
@@ -36,6 +49,17 @@ bool MovesOrReads(const KeyBindings::Row& row) {
 }
 
 bool Letter(char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-'; }
+// No semicolon or quote, by which a console might take one line for two.
+bool ConsoleLetter(char c) { return Letter(c) || (c >= 'A' && c <= 'Z') || std::string_view(" ,=@_").find(c) != std::string_view::npos; }
+
+// Takes the first word off `text`. Words stand one space apart.
+std::string_view TakeWord(std::string_view& text) {
+	const size_t space = text.find(' ');
+	const auto word = text.substr(0, space);
+	text = space == std::string_view::npos ? std::string_view{} : text.substr(space + 1);
+	return word;
+}
+bool OnList(std::span<const std::string_view> list, std::string_view word) { return std::ranges::find(list, word) != list.end(); }
 }
 
 Command Parse(std::string_view line) {
@@ -43,13 +67,34 @@ Command Parse(std::string_view line) {
 	const auto word = line.substr(0, space);
 	const auto name = space == std::string_view::npos ? std::string_view{} : line.substr(space + 1);
 	const auto found = std::ranges::find(Verbs, word, &Spelling::word);
-	if (found == std::end(Verbs) || found->named != (space != std::string_view::npos) || (found->named && name.empty()) || !std::ranges::all_of(name, Letter)) return {};
+	if (found == std::end(Verbs) || found->named != (space != std::string_view::npos) || (found->named && name.empty())) return {};
+	if (found->verb == Verb::Console) return {Verb::Console, MayConsole(name) ? std::string(name) : std::string{}};
+	if (found->verb == Verb::Create) return {Verb::Create, ParseItem(name) ? std::string(name) : std::string{}};
+	if (!std::ranges::all_of(name, Letter)) return {};
 	return {found->verb, std::string(name)};
 }
 
 std::string_view Word(Verb verb) {
 	const auto found = std::ranges::find(Verbs, verb, &Spelling::verb);
 	return found == std::end(Verbs) ? std::string_view("unknown") : found->word;
+}
+
+bool MayConsole(std::string_view line) {
+	if (line.size() > MaxText || !std::ranges::all_of(line, ConsoleLetter)) return false;
+	const auto first = TakeWord(line);
+	return OnList(ConsoleWords, first) && (first != "cheat" || OnList(Cheats, TakeWord(line)));
+}
+
+std::optional<Item> ParseItem(std::string_view text) {
+	const auto quality = std::ranges::find(Qualities, TakeWord(text), &std::pair<std::string_view, Item::Quality>::first);
+	const auto code = TakeWord(text);
+	Item item;
+	if (quality == std::end(Qualities) || text != "bag" || code.empty() || code.size() > item.code.size()
+		|| !std::ranges::all_of(code, [](char c) { return Letter(c) && c != '-'; })) return std::nullopt;
+	item.quality = quality->second;
+	item.code.fill(' ');
+	std::ranges::copy(code, item.code.begin());
+	return item;
 }
 
 const Key* FindKey(std::string_view name) {
