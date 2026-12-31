@@ -62,8 +62,8 @@ neither. Log: `[items] moved id=N asked=1 gold=12: ... -> "..."`.
 
 The box for an amount closes at once, and the server's answer comes 0.2 to 0.8 s later (seen in the runs of 2026-12-30, at 7 updates a second), so what the player
 carries is not read before it has changed (`gold_moved.*`). Then "Dropped, 2 gold" is said, and behind it what is left: "5 gold". With a stash open the gold went
-there, or came from there, and [Arrivals](#arrivals) tells it; in a trade the offer is told by the trade's reader. The wait ends after 1.5 s without a change: the game
-sends nothing when it refuses. An amount of 0 moves nothing and is not waited for.
+there, or came from there, and [Arrivals](#arrivals) tells it; in a trade the offer is told by the trade's reader. The wait ends after 1.5 s without a change, and what was to be
+dropped is then "Refused, 2 gold": the game sends nothing when it refuses. An amount of 0 moves nothing and is not waited for.
 
 ## Arrivals
 
