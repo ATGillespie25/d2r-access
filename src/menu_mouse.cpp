@@ -14,9 +14,11 @@
 
 namespace D2RAccess::MenuMouse {
 namespace {
-// Policy, not game constants. The game reads the mouse once a frame.
-constexpr uint64_t SettleMs = 60; // from a move of the pointer to a press on what it is on
-constexpr uint64_t HoldMs = 40;   // from a press to its release
+// Policy. The game says when it has had a press or a release (NativePointer::Presses). One it never counts, or can't when
+// its code is not the one we know, is taken to be through after both of these: updates alone are as long as the player's
+// screen makes them, and time alone can pass between two of them.
+constexpr int UncountedUpdates = 3;
+constexpr uint64_t UncountedMs = 50;
 // READ in 3.4.95041 (0x8CDA00): a press on a list's row this soon after the one before acts on the row.
 constexpr uint64_t RowPairMs = 500;
 constexpr int CornerSide = 8;     // the corner the pointer rests in during play, its middle 4 pixels from the edges
@@ -28,7 +30,6 @@ struct Step {
 	Act act = Act::Place;
 	Button button = Button::Left;
 	NativeUi::Rect rect;
-	uint64_t wait = 0; // after the step before it
 	int key = 0;       // a release waits for this key to be let go
 	int notches = 0;
 	ClickModifiers::Keys with; // held for the game from the click's first step to its release
@@ -37,7 +38,14 @@ struct Step {
 };
 std::deque<Step> g_steps;
 ClickModifiers::Loan g_loan;
-uint64_t g_last = 0;   // when the last step was done
+// A press or release of ours that the game has yet to have had.
+struct Sent { bool waits = false, down = false; unsigned count = 0; uint64_t at = 0; int updates = 0; };
+Sent g_sent;
+int g_sincePlaced = 0;     // updates since
+uint64_t g_tick = 0;       // updates counted, to tell this one from those before
+uint64_t g_downTick = 0;   // the update in which a button last went down
+uint64_t g_keysTick = 0;   // and Shift, Ctrl or Alt for a click
+uint64_t g_placedAt = 0;   // when a step last put the pointer somewhere
 uint64_t g_pressed = 0; // when a button last went down or up; 0 for never
 bool g_down[2]{};          // a press of ours still waits for its release
 bool g_direct = false;     // the last Place used D2R's native window mouse event queue
@@ -76,8 +84,27 @@ bool Hold(const ClickModifiers::Keys& with) {
 		return false;
 	}
 	const auto down = &GameWindow::KeyDown;
-	SendKeys(g_loan.Press(with, {.shift = down(VK_SHIFT), .control = down(VK_CONTROL), .alt = down(VK_MENU)}), true);
+	const auto pressed = g_loan.Press(with, {.shift = down(VK_SHIFT), .control = down(VK_CONTROL), .alt = down(VK_MENU)});
+	if (pressed.Any()) g_keysTick = g_tick;
+	SendKeys(pressed, true);
 	return true;
+}
+
+unsigned Counted(bool down) { return down ? NativePointer::Presses() : NativePointer::Releases(); }
+
+// Whether the game has had the press or release that was sent last. The keys lent to a click are taken back after it.
+bool Through(uint64_t now) {
+	if (!g_sent.waits) return true;
+	if (Counted(g_sent.down) == g_sent.count && (g_sent.updates < UncountedUpdates || now - g_sent.at < UncountedMs)) return false;
+	g_sent.waits = false;
+	if (!g_sent.down) SendKeys(g_loan.GiveBack(), false);
+	return true;
+}
+
+// Whether the game knows what the pointer was put on. A figure or a place without a widget is never known.
+bool Seen(uint64_t now) {
+	const auto hover = NativePointer::Hovered();
+	return !hover.known || hover.widget || (g_sincePlaced >= UncountedUpdates && now - g_placedAt >= UncountedMs);
 }
 
 void Send(Button button, bool down) {
@@ -116,9 +143,9 @@ void Wheel(int notches) {
 	(void)GameWindow::Send(1, &input, sizeof(input), "the wheel");
 }
 
-void Press(Button button, uint64_t settle, int heldBy, ClickModifiers::Keys with) {
-	g_steps.push_back({.act = Act::Down, .button = button, .wait = settle, .with = with});
-	g_steps.push_back({.act = Act::Up, .button = button, .wait = HoldMs, .key = heldBy, .with = with});
+void Press(Button button, int heldBy, ClickModifiers::Keys with) {
+	g_steps.push_back({.act = Act::Down, .button = button, .with = with});
+	g_steps.push_back({.act = Act::Up, .button = button, .key = heldBy, .with = with});
 }
 }
 
@@ -224,12 +251,12 @@ bool Place(const NativeUi::Rect& rect) {
 	return true;
 }
 
-void Click(Button button, int heldBy, ClickModifiers::Keys with) { Press(button, g_steps.empty() ? 0 : SettleMs, heldBy, with); }
+void Click(Button button, int heldBy, ClickModifiers::Keys with) { Press(button, heldBy, with); }
 
 void ClickAt(const NativeUi::Rect& rect, Button button, const NativeUi::Rect& after, int heldBy, ClickModifiers::Keys with) {
-	g_steps.push_back({.act = Act::Place, .button = button, .rect = rect, .wait = g_steps.empty() ? 0 : SettleMs, .with = with});
-	Press(button, SettleMs, heldBy, with);
-	if (after.width > 0 && after.height > 0) g_steps.push_back({Act::Place, button, after, SettleMs});
+	g_steps.push_back({.act = Act::Place, .rect = rect, .with = with});
+	Press(button, heldBy, with);
+	if (after.width > 0 && after.height > 0) PlaceAfter(after);
 }
 
 void ClickTwiceAt(const NativeUi::Rect& rect, Button button) {
@@ -238,28 +265,36 @@ void ClickTwiceAt(const NativeUi::Rect& rect, Button button) {
 		ClickAt(rect, button);
 		return;
 	}
-	g_steps.push_back({.act = Act::Place, .button = button, .rect = rect, .wait = g_steps.empty() ? 0 : SettleMs});
-	g_steps.push_back({.act = Act::Down, .button = button, .wait = SettleMs, .alone = true});
+	g_steps.push_back({.act = Act::Place, .rect = rect});
+	g_steps.push_back({.act = Act::Down, .button = button, .alone = true});
 	g_steps.push_back({.act = Act::Up, .button = button, .together = true});
 	g_steps.push_back({.act = Act::Down, .button = button, .together = true});
-	g_steps.push_back({.act = Act::Up, .button = button, .wait = HoldMs});
+	g_steps.push_back({.act = Act::Up, .button = button});
 }
 
 void WheelAt(const NativeUi::Rect& rect, int notches) {
-	g_steps.push_back({Act::Place, Button::Left, rect, g_steps.empty() ? 0 : SettleMs});
-	g_steps.push_back({Act::Wheel, Button::Left, {}, SettleMs, 0, notches});
-	// Kept busy until the game has drawn the list where the wheel left it.
-	g_steps.push_back({Act::Place, Button::Left, rect, SettleMs});
+	g_steps.push_back({.act = Act::Place, .rect = rect});
+	g_steps.push_back({.act = Act::Wheel, .notches = notches});
 }
 
-void PlaceAfter(const NativeUi::Rect& rect) {
-	g_steps.push_back({Act::Place, Button::Left, rect, g_steps.empty() ? 0 : SettleMs});
-}
+void PlaceAfter(const NativeUi::Rect& rect) { g_steps.push_back({.act = Act::Place, .rect = rect}); }
 
-bool Busy() { return !g_steps.empty(); }
+bool Busy() { return !g_steps.empty() || (g_sent.waits && !g_sent.down); }
 
 namespace {
-// Whether the step was done, so that one that belongs with it may follow.
+bool Ready(const Step& step, uint64_t now) {
+	switch (step.act) {
+	case Act::Place: return true;
+	// The game asks for Shift, Ctrl and Alt as the button goes down (click_modifiers.h), so it has them an update earlier.
+	case Act::Down:  return Seen(now) && !(step.with.Any() && g_keysTick == g_tick) && !(step.alone && g_pressed && now - g_pressed < RowPairMs);
+	// A widget is updated once with the button down, as under a hand.
+	case Act::Up:    return g_downTick != g_tick && !(step.key && GameWindow::KeyDown(step.key));
+	case Act::Wheel: return Seen(now);
+	}
+	return true;
+}
+
+// Whether the step was done, so that the next may follow.
 bool DoStep(uint64_t now) {
 	if (g_steps.empty()) return false;
 	if (!Foreground()) {
@@ -269,26 +304,27 @@ bool DoStep(uint64_t now) {
 		return false;
 	}
 	const Step step = g_steps.front();
+	if (!step.together && !Through(now)) return false;
 	if (!Hold(step.with)) { Reset(); return false; }
-	if (now - g_last < step.wait) return false;
-	if (step.alone && g_pressed && now - g_pressed < RowPairMs) return false;
-	if (step.act == Act::Up && step.key && GameWindow::KeyDown(step.key)) return false;
+	if (!step.together && !Ready(step, now)) return false;
 	g_steps.pop_front();
-	g_last = now;
 	switch (step.act) {
 	case Act::Place:
 		// Never a click on whatever the pointer happens to be over.
 		if (!Place(step.rect)) Reset();
+		g_placedAt = now;
+		g_sincePlaced = 0;
 		break;
 	case Act::Down:
-		Send(step.button, true);
+	case Act::Up: {
+		const bool down = step.act == Act::Down;
+		g_sent = {.waits = true, .down = down, .count = Counted(down), .at = now};
+		if (down) g_downTick = g_tick;
 		g_pressed = now;
+		Send(step.button, down);
+		(void)Through(now); // the game's own events are handled by the time they are sent
 		break;
-	case Act::Up:
-		Send(step.button, false);
-		SendKeys(g_loan.GiveBack(), false);
-		g_pressed = now;
-		break;
+	}
 	case Act::Wheel: Wheel(step.notches); break;
 	}
 	return true;
@@ -296,7 +332,11 @@ bool DoStep(uint64_t now) {
 }
 
 void Tick(uint64_t now) {
-	while (DoStep(now) && !g_steps.empty() && g_steps.front().together) {}
+	++g_tick;
+	++g_sincePlaced;
+	if (g_sent.waits) ++g_sent.updates;
+	(void)Through(now);
+	while (DoStep(now)) {}
 }
 
 void Reset() {
@@ -304,6 +344,7 @@ void Reset() {
 	for (const auto button : {Button::Left, Button::Right})
 		if (g_down[static_cast<size_t>(button)]) Send(button, false);
 	SendKeys(g_loan.GiveBack(), false);
+	g_sent = {};
 	g_direct = false;
 	g_directWindow = nullptr;
 	NativePointer::SetDirectMouseCanvas({});

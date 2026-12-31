@@ -29,6 +29,7 @@
 #include "panel_state.h"
 #include "place_here.h"
 #include "quest_pane.h"
+#include "quest_progress.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "tab_reader.h"
@@ -47,7 +48,9 @@
 namespace D2RAccess::GameTextReader {
 namespace {
 using UiText::Surface;
-constexpr uint64_t PollMs = 33; // match the existing 30 Hz controller focus reader
+// How often play is read with no window open. With one, every update is: a look takes 0.3 ms, 1.0 at most (MEASURED
+// 2026-12-31, 1231 looks), and what the player has just asked for is in it.
+constexpr uint64_t PollMs = 33;
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<bool> g_enabled{true}, g_repeat{false}, g_dump{false}, g_mercenaryBark{true}, g_voicedDialogue{false};
 // The mercenary's level-up line (ui.json "merclevelup"), drawn over its head.
@@ -129,7 +132,7 @@ void NameTabs(UiText::Snapshot& snapshot) {
 
 // A quest is clicked as the keyboard's cursor comes to it: until the game has changed the pane, it is the quest's before.
 bool QuestUnderWay(const UiText::Readout& readout) {
-	return readout.contentSettleMs && (QuestPane::Shared().Owes() || (readout.body.empty() && MenuMouse::Busy()));
+	return readout.pane && (QuestPane::Shared().Owes() || (readout.body.empty() && MenuMouse::Busy()));
 }
 
 void Dump(const D2RL::PluginContext* context, const UiText::Snapshot& snapshot) {
@@ -268,12 +271,13 @@ bool Tick(const D2RL::PluginContext* context) {
 	if (!g_inGame) InteractionReader::TickFrontEnd(context);
 	if (!g_inGame || !enabled || !NativeWidgets::SupportsTree()) return false;
 	const uint64_t now = GetTickCount64();
-	// Between two polls a menu may have opened: a control the next one reads is not the focus reader's to
-	// name first ("Return to Game, button", then "Return to Game" 17 ms later, 2026-12-27).
-	if (now - g_lastPoll < PollMs) return g_ownedFocus || g_interactionFocus || InteractionReader::HandlesFocus(NativeUi::CurrentFocus());
-	g_lastPoll = now;
 	const NativeMemory::ReadScope readScope;
 	const NativeUi::Focus focus = NativeUi::CurrentFocus();
+	const bool window = focus.widget || !PanelState::OpenPanels().empty();
+	// Between two polls a menu may have opened: a control the next one reads is not the focus reader's to
+	// name first ("Return to Game, button", then "Return to Game" 17 ms later, 2026-12-27).
+	if (!window && now - g_lastPoll < PollMs) return g_ownedFocus || g_interactionFocus || InteractionReader::HandlesFocus(focus);
+	g_lastPoll = now;
 	const auto focusedSurface = NativeUi::Classify(focus.panel).surface;
 	const bool nativeControlFocus = InteractionReader::HandlesFocus(focus);
 	const bool dump = g_dump.exchange(false);
@@ -367,7 +371,8 @@ bool Tick(const D2RL::PluginContext* context) {
 		// below, and the window follows it on the next tick, queued behind it.
 		if (tabChange.empty() && (active.surface != Surface::Menu || !active.option.empty())) {
 			const bool underWay = QuestUnderWay(active);
-			auto announcement = g_reader.Update(underWay ? UiText::Readout{} : active, now);
+			auto announcement = g_reader.Update(underWay ? UiText::Readout{} : active, now,
+				active.pane && !QuestPane::Shared().Answered() ? QuestProgress::SettleMs : UiText::Reader::SettleMs);
 			if (underWay || g_reader.Settling()) CursorVoice::Waits();
 			const auto place = PlaceSpeech::PlaceOf(focus);
 			// The act over the quests leads the first of them, and so does another one the pad turned to.

@@ -36,6 +36,18 @@ cannot be attached to a newly selected cell. Copies are protected by a short
 mutex; speech remains on the existing PRISM thread. Gameplay lifecycle,
 `access-text off`, and conversation overlays suspend capture.
 
+### Whose tooltip it is after a step
+
+The keyboard's cursor puts the pointer on a place, and the first tooltip drawn after that is the new place's (SEEN 2026-12-31,
+3.4.95041: 45 of 45 landings that drew one). The game works out what is under the pointer as it is put there, both by
+`0x14F690` with `0x8676E0`, which play uses, and by the window's mouse event, which test mode uses; it makes the records and
+draws them in that same update, and the count at `+0x170` was 0 at every landing (73 of 73). So `NativeTooltips::Landed` drops
+what was captured and waits for nothing. Should the count not be 0, that one drawing is left out, for it was made before the
+pointer moved. An item's tooltip must also name the item in the cell (`tooltip_match`).
+
+After a click on something else, such as the bar of menus, the pointer is off the cursor's place: `Away`, and no tooltip is taken
+until the next landing.
+
 ## Compared items and menu regressions (2026-09-22)
 
 The panel draw filters comparison records before calling the single-record
@@ -157,10 +169,10 @@ in 97cb7c4 (RE of the set composer at RVA `0x2BF1B0`, evidence in their
   different menu owns focus. The user confirmed hearing Charsi's target label;
   the log identifies that particular announcement as a primary world tooltip.
 
-World labels settle for 80 ms. Inventory coordinates allow 20 ms (one subsequent
-30 Hz poll) for a new tooltip; an already rendered, focus-matching item description
-is delivered immediately. Existing NPC menu-row navigation also reads immediately,
-while new dialogues and repopulated text keep the 80 ms settling window.
+World labels are read as they are drawn. A cell known to be empty has no tooltip to
+come and is said at once, and so is an already rendered, focus-matching item
+description. Existing NPC menu-row navigation also reads immediately, while new
+dialogues and repopulated text are said once a second look finds them the same.
 A stationary target is
 silent; losing it and returning re-arms the same name. Different inventory
 cells retain distinct selection identities even when their item names match.

@@ -20,32 +20,45 @@ The slowest answers are refusals, and nearly all of their time is ours. Millisec
 | Swap in a blow, refused | 701 / 716 | 685 / 700 | 5 |
 | Put on, refused | 667 / 700 | all | 15 |
 | Swap, no weapons in either set | 651 / 686 | 634 / 668 | 32 |
-| Next menu: the bag | 500 / 517 | about 480 | 16 |
 | Stash, 5 yards off | 452 / 467 | 124 | 3 |
-| Quest log: title | 118 / 120 | 100 | 6 |
-| then the first quest | 392 / 466 | 374 / 449 | 6 |
-| Next menu: skill tree | 338 / 339 | about 300 | 3 |
-| Main menu, a character out of view | 316 / 333 | nearly all | 34 |
-| List of skills: title | 133 / 134 | 117 | 9 |
-| then the first skill | 250 / 282 | 233 | 9 |
-| Character sheet: title | 117 / 119 | 100 | 23 |
-| then name and points | 137 / 168 | 120 | 23 |
-| then the first row | 250 / 268 | 233 | 23 |
-| Stat point spent | 192 / 234 | about 125 | 12 |
-| Skill point spent | 183 / 184 | about 108 | 6 |
 | Body taken up | 135 / 250 | 116 / 232 | 7 |
-| Drink | 133 / 168 | 115 / 150 | 9 |
-| Arrow to an item, skill or stat | 118 / 152 | 101 / 135 | 131 |
-| Take in hand | 117 / 136 | 100 / 118 | 31 |
-| Lay down, put on | 117 / 135 | 100 / 118 | 24 |
 | Swap, weapons change | 101 / 119 | 83 / 100 | 28 |
-| Game menu by Escape | 35 / 53 | 17 / 35 | 38 |
-| Arrow to an empty slot | 17 / 36 | 13 / 32 | 57 |
-| Arrow in the main or game menu | 17 / 35 | 16 / 34 | 167 |
-| Skill point asked | 18 / 19 | 0 | 6 |
 | Scanner and reading keys | 4 / 12 | 0 | 117 |
 | Say it again, life, settings | 0 to 4 / 6 | 0 | 46 |
 | Skill key, an aura | 0 / 19 | 0 | 24 |
+
+### Menus, before and after
+
+The same day, menus were made to [go by what the game shows](menus.md#how-soon-a-menu-answers). The table gives the words before and after, middle / worst in milliseconds, with how often the second was seen: one round of the scripts, build of
+`fast-menus`. Everything but spending a point is now one to five updates.
+
+| Key | Before | After | Seen |
+|---|---|---|---|
+| Next menu: the bag | 500 / 517 | 84 / 84 | 5 |
+| Quest log: title | 118 / 120 | 17 / 18 | 2 |
+| then the first quest | 392 / 466 | 84 / 85 | 2 |
+| Drink from the bag: the place after | 368 / 368 | 121 / 121 | 1 |
+| Next menu: skill tree | 338 / 339 | 75 / 75 | 1 |
+| Main menu, a character out of view | 316 / 333 | 68 / 69 | 17 |
+| List of skills: title | 133 / 134 | 35 / 35 | 3 |
+| then the first skill | 250 / 282 | 50 / 51 | 3 |
+| Character sheet: title | 117 / 119 | 17 / 19 | 7 |
+| then name and points | 137 / 168 | 35 / 36 | 7 |
+| then the first row | 250 / 268 | 51 / 52 | 7 |
+| Stat point spent | 192 / 234 | 100 / 102 | 4 |
+| Skill point spent | 183 / 184 | 85 / 85 | 2 |
+| Drink | 133 / 168 | 70 / 103 | 3 |
+| Arrow to an item or a row with a tooltip | 118 / 152 | 17 / 19 | 39 |
+| Take in hand | 117 / 136 | 38 / 39 | 10 |
+| Lay down, put on | 117 / 135 | 38 / 39 | 8 |
+| Game menu by Escape | 35 / 53 | 18 / 20 | 13 |
+| Arrow to an empty slot | 17 / 36 | 4 / 5 | 19 |
+| Arrow in the main or game menu, to a stat | 17 / 35 | 1 / 2 | 54 |
+| Skill point asked | 18 / 19 | 18 / 19 | 2 |
+
+What is left of a point spent is the game's, which asks for it 50 ms after the button has come up. What is left of "Drunk" is `SampleMs` of the bag.
+
+### Keys that act
 
 Some keys say a name first and act then. For these the act matters more than the words, and most of the delay is walking:
 
@@ -60,7 +73,7 @@ Some keys say a name first and act then. For these the act matters more than the
 
 ## Waits of ours
 
-Slowest first: the constant, the key it is felt on, and the fact that could replace it. Several are felt on one key: a click and what follows add up. The facts are proposals and none has been tried.
+Slowest first: the constant, the key it is felt on, and the fact that could replace it. Several are felt on one key: a click and what follows add up. The facts are proposals and none has been tried. Those of the menus were, and are gone from the table.
 
 | Wait | Middle / worst | Seen |
 |---|---|---|
@@ -68,20 +81,13 @@ Slowest first: the constant, the key it is felt on, and the fact that could repl
 | `SwapAnswerMs` 700, `keyboard_service.cpp` | 685 / 700 | 5 |
 | `ItemMoveGraceMs` 500, `weapon_swap.h` | 634 / 668 | 32 |
 | `AnswerMs` 500, `equip_attempt.h` | 567 / 600 | 15 |
-| Scrolling: `SettleMs` 60 several times, `menu_mouse.cpp` | 316 / 333 | 34 |
-| `SettleMs` 150, `quest_progress.h`, after a click | 274 / 349 | 6 |
-| `AfterClickMs` 250, `menu_model.h` | 267 / 268 | 3 |
 | `ActMs` 200, `movement_service.cpp`: standing on the way | 214 / 783 | 33 |
 | `ActMs` 200, the same: a step off | 185 / 200 | 10 |
-| `settleMs` 80, `ui_text.h` | 148 / 170 | 9 |
 | `LookMs` 100, `act_watch.cpp`, `GoneLooks` 2, `act_outcome.h` | 116 / 232 | 7 |
-| `SettleMs` 90, `menu_landing.cpp` | 101 / 135 | 131 |
-| `SettleMs` 60 and `HoldMs` 40, `menu_mouse.cpp` | 100 / 103 | over 100 |
 | `SampleMs` 100, `weapon_swap_service.cpp` | 83 / 100 | 28 |
 | `LookMs` alone | 51 / 117 | 6 |
 | `SampleMs` 100, `inventory_arrival_service.cpp` | 32 / 83 | 9 |
 | `GrainMs` 16, `cast_gate.h` | 30 / 32 | 14 |
-| `PollMs` 33, `game_text_reader.cpp` | 17 / 35 | about 280 |
 
 What each is, and what could take its place:
 
@@ -90,20 +96,20 @@ What each is, and what could take its place:
 3. **`ItemMoveGraceMs`:** a swap with empty hands in both sets. The items moved in the same update as the set in all 28 swaps that had any. *Instead:* the other set's places (11 and 12) hold nothing, so nothing is to come. A guest can read those as well.
 4. **`AnswerMs`:** an item that can't be put on. No order is sent, and the game shows nothing but the character's own words, at the first try only (3 of 15). *Instead:* the item's own "Cannot equip", which the mod has read
    already; else one turn after the button came up with the item still in hand.
-5. **Scrolling:** a step in a list to a row out of view. *Instead:* the rows are drawn elsewhere than before, looked at in each update.
-6. **Quest `SettleMs`:** the first quest as the log opens, and the click on it is part of the time. *Instead:* the game's `SelectQuest` message, which came with the click, and the pane read in the update after.
-7. **`AfterClickMs`:** what the cursor is on after a drink from the bag. With the landing after it, those words come after 368 / 368. *Instead:* the item is gone from the place.
+5. **Scrolling:** gone. The rows are drawn elsewhere, looked at in each update. True, 18 of 18 turns of the wheel in the list of characters. No other list came up.
+6. **Quest `SettleMs`:** gone but for the pad. The pane is right in the update in which the click has been had, with no update in between.
+7. **`AfterClickMs`:** gone. The menu is read again in every update after a click, whatever it was that changed.
 8. **`ActMs`:** walking up to anything. The character stands until the next look, once or several times on a way. That the longest are several looks in a row is inferred from their times, which are 200 ms apart. *Instead:* a look in each
    update in which the character stands or the target is in reach.
-9. **`settleMs`:** a townsperson's window, 148 / 148 after it opens (3), and "Key 1, Empty" after a drink from the belt, 109 / 170 after the potion is gone (6). *Instead:* none known; two looks alike would take 33.
+9. **`settleMs`:** 15 now, for a second look alike. New text was whole at the first look in 68 of 68, but nothing tells that it is. A townsperson's words come 32 after the window opens (1 seen; was 148), "Key 1, Empty" 49 after the potion is gone.
 10. **`LookMs`, `GoneLooks`:** the player's body, a door. *Instead:* a look in each update while an order waits; a host has the order's result.
-11. **`SettleMs` of the landing:** each arrow in the bag, the skills and the sheet, and the first place of every window. The game drew the new tooltip after 17 / 20. *Instead:* a tooltip drawn since the pointer was moved.
-12. **`SettleMs` and `HoldMs` of a click:** every click, so every window, taking, laying down, drinking and point. Going to the next menu is two clicks, 300 / 318. *Instead:* the game has the widget under its pointer, and one update has passed with
-    the button down. In play the button also stays down as long as the player's key.
+11. **`SettleMs` of the landing:** gone. The first tooltip drawn after the pointer was put on a place was that place's, 45 of 45, and in the same update ([why](native-tooltips.md#whose-tooltip-it-is-after-a-step)).
+12. **`SettleMs` and `HoldMs` of a click:** gone. The game has the widget under its pointer at once, 111 of 112 (once a child of it), and the button is up in the next update. The presses and releases it has had can be
+    [counted](engine-facts.md#the-mouse-in-the-games-window).
 13. **`SampleMs` of the swap:** *Instead:* the set in use, read in each update.
 14. **`SampleMs` of the bag:** "Drunk". *Instead:* a look in each update while an order waits.
 15. **`GrainMs`:** a blow after a blow. It keeps an order from being lost. *Instead:* the character's mode, if that proves to end no earlier than the game takes orders; not checked.
-16. **`PollMs`, and the same 33 in `focus_tracker.cpp`:** taking, laying down, and arrows to places without a tooltip. *Instead:* a look in the update after a key.
+16. **`PollMs`, and the same 33 in `focus_tracker.cpp`:** only in play now. With a window open every update is read, which takes 0.3 ms, 1.0 at most (1231 looks).
 
 `GraceMs` 60 (`menu_keys.cpp`) shows as 70 on Tab in the test logs. That is the test's: the loader delivers a real Tab, so Tab is left out above.
 
@@ -154,4 +160,5 @@ A refusal shows in one of two ways: the order comes back with result 1, or the g
 - **Locked chest, bed or shrine:** no set-up makes one.
 - **Teleport onto a wall:** no test character has it.
 - **A guest, and another speed of updates.** The game was host and alone.
+- **Windows' own mouse events.** A test sends the game its mouse events directly. In play they come through Windows' queue, to the same handlers and in the same order (READ), one update later (inferred).
 - **The way from the keyboard to the mod, and from the queue to the ear.**

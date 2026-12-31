@@ -111,11 +111,26 @@ so they cut each other off, the more so at 7 updates a second. The rules now, no
   Empty". So does the quest log with its act. A place already named has the list's name queued behind it.
 - **The readers report** (`cursor_voice.h`): `Looked` when they looked at what is in focus, and `Waits` when the game has yet to give them its words, such as an
   item's tooltip, a quest's text, the number in a box, or a tab that is turning. After that the cursor names the place itself: at the second look with nothing to
-  say and nothing owed, or at the fifteenth with something owed. The row `MenuCursorService` in `plugin.cpp` does that, after all readers.
+  say and nothing owed, or with something owed after 15 looks and half a second. The row `MenuCursorService` in `plugin.cpp` does that, after all readers.
 - **What the last key came to goes before what the cursor is on**: an item sent away (`InventoryArrivalService::Owes`), gold on its way (`GoldMoved::Owes`).
 - **An internal name is never said.** A control without words is "button" or "text field", and anything else without words goes unsaid, with a line in the log.
 
 A reader that returns early in a menu has to call one of the two, or the cursor names the place over it.
+
+## How soon a menu answers
+
+As soon as the game shows it, and nothing waits a set time ([measured](answer-times.md#a-from-the-key-to-the-words)). What each step goes by:
+
+- **A step of the cursor.** The game knows what is under the pointer as it is put there, so the first tooltip drawn after the landing is the new place's ([why](native-tooltips.md#whose-tooltip-it-is-after-a-step)). The readers look in
+  every update while a window is open. An empty cell is said at once.
+- **A click** (`menu_mouse`). The button goes down in the update the pointer is put there, once the game knows a widget under it, and comes up in the next, once the game has had the press. The next step waits until it has had the release.
+  Both are counted ([how](engine-facts.md#the-mouse-in-the-games-window)). The button is let go without waiting for the player's key, but for the one the game counts the hold of: Yes in the question whether to delete a character.
+- **What a click changes** (`menu_answer.h`, `Lookout`). The menu is read again in every update for a while after it, so the cursor lands in the update that shows the change. Between two main panels nothing is read until the one asked for
+  is open, or the cursor would land on what stands in between.
+- **A list that scrolls** (`ListTurn`): the next step comes once the rows are drawn elsewhere and stand still.
+- **New text** is said at the second look that finds it the same.
+
+Every wait for something that may never come ends after a number of updates and a time, both.
 
 ## Asking first
 

@@ -40,8 +40,8 @@ An update is as long as the player's screen makes it: 7 ms at 144 a second, 33 a
 [engine facts](engine-facts.md#about-7-updates-a-second)). So a count of them is a time limit too, and one that differs from player to player.
 The owner put these after the timers (2026-12-31). Replace each with a fact where there is one; where there is none, ask for updates **and** time.
 
-- `MostLooks` 15 and `QuietLooks` 2 (`cursor_voice.cpp`), `NearUpdates` 15 (`close_cause.h`), `Updates` 3 (`quest_pane.h`), `Updates` 2 (`text_field_edit.h`), `GoneLooks` 2 (`act_outcome.h`).
-- Right already, both together: `missed_press.h`.
+- `NearUpdates` 15 (`close_cause.h`), `Updates` 2 (`text_field_edit.h`), `GoneLooks` 2 (`act_outcome.h`).
+- Right already, both together: `missed_press.h`, `menu_answer.h`, `cursor_voice.cpp`, and the click that is never counted (`menu_mouse.cpp`).
 - The other way round, short times that can end between two slow updates: not listed yet. Look for limits under about 300 ms that wait for something the mod only sees once an update.
 - Write the update rate in the log in normal play as well, so that a report from a player shows a slow screen.
 
@@ -51,8 +51,10 @@ The owner put these after the timers (2026-12-31). Replace each with a fact wher
 - **Waiting for the game's answer** where nothing signals a refusal: `act_outcome.h`, `warp_guard.h`, `inventory_moves.h`,
   `item_hand.h`, `skill_cast_plan.h`, `gold_moved.h` and others like them. On a host there is one: the order is handled before the next turn of the game's thread, and its result says whether it was refused
   ([measured](answer-times.md#b-what-the-game-answers-to-an-order)). A guest has neither, and no signal was found for it.
-- **Counted in updates and looks, not in time,** until [part 4](#4-after-those-what-is-counted-in-updates) is done, where the game never says that nothing is coming: a place without words (`cursor_voice.cpp`) and a
-  quest that doesn't open (`quest_pane.h`).
+- **Updates and time together,** where the game never says that nothing is coming: a place without words (`cursor_voice.cpp`), a click that changes nothing and a list that has ended (`menu_answer.h`). None of them holds back words that
+  are there ([how soon a menu answers](menus.md#how-soon-a-menu-answers)).
+- **`SettleMs` 15** (`ui_text.h`): new text is said at the second look that finds it the same, since nothing tells when a window is written. The time is less than an update at 60 a second and only counts on faster screens.
+- **`SettleMs` 150** (`quest_progress.h`), now for the quest alerts and the pad alone: with the keyboard the game's `SelectQuest` ends the wait.
 - **Keys and hardware:** repeat, bounce, a tap against a hold, and two keys played as a pair (`PairMs` 0.25 s, `skill_press.h`): only the
   player's hands tell a pair from a change of mind.
 - **The player's own settings,** and times that are the game's own.

@@ -7,6 +7,7 @@
 #include "async_log.h"
 #include "test_mode.h"
 #include <windows.h>
+#include <intrin.h>
 #include <algorithm>
 #include <atomic>
 
@@ -34,6 +35,10 @@ constexpr size_t MouseStoreYDisp = 0x19, MouseStoreYEnd = 0x1D;
 constexpr size_t FocusManagerOffset = 0xD0; // 0x846020
 constexpr size_t FocusRectSlot = 0x80, SelectSlot = 0xA0, OwnerPanelOffset = 0x550;
 constexpr uint8_t UpdatePrefix[] = {0x40, 0x53, 0x57, 0x48, 0x83, 0xEC, 0x48, 0x48, 0x8B, 0xDA, 0x48, 0x8B, 0xF9};
+// The window's handlers of a button going down and up. Each begins by taking the pointer's place with 0x14FAE0, and by
+// where that call returns to one event is told from another. docs/engine-facts.md#the-mouse-in-the-games-window
+constexpr uintptr_t LeftDownReturn = 0x83F45B, LeftUpReturn = 0x83F8BB, RightDownReturn = 0x83FD04, RightUpReturn = 0x84016B;
+constexpr size_t HoveredWidgetOffset = 0x178; // FocusManager's widget under the pointer (RefreshHover, 0x868350)
 struct Rect { int x, y, width, height; };
 struct Point { int x, y; };
 uintptr_t g_base = 0;
@@ -41,6 +46,8 @@ uintptr_t g_activeInput = 0;
 uintptr_t g_windowEvent = 0;
 uintptr_t g_mouseX = 0, g_mouseY = 0;
 void* g_origMousePos = nullptr;
+std::atomic<unsigned> g_presses{0}, g_releases{0};
+uintptr_t g_handlers = 0; // the game's base when its handlers are the ones we know
 std::atomic<int> g_directCanvasW{0}, g_directCanvasH{0};
 // Begin-edit, what the game's own A on a focused text box calls (0x88BDC5): it makes the
 // box the active editor and opens the game's text entry panel. docs/multiplayer.md
@@ -67,6 +74,12 @@ constexpr Evidence Checks[] = {
 constexpr Evidence MouseChecks[] = {
 	{WindowEventRva, 392, 0xD442B755C17AA88EULL},
 	{MousePosUpdateRva, 161, 0xA526A48381A56E15ULL},
+};
+constexpr Evidence ClickChecks[] = {
+	{0x83F400, 1121, 0x12BCC62E820516D1ULL}, // left down
+	{0x83F870, 1098, 0xD256160408BF962BULL}, // left up
+	{0x83FCC0, 1113, 0xA211238207F3B65AULL}, // right down
+	{0x840120, 1082, 0xECF24EDB67B080D3ULL}, // right up
 };
 constexpr Evidence EditorChecks[] = {{EditCallbackRva, 70, 0xDCE157A48E967182ULL}};
 constexpr Evidence BeginEditChecks[] = {
@@ -136,6 +149,10 @@ bool SelectNative(uintptr_t widget, const Rect& rect, uint64_t selection) noexce
 	} __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 void UpdateMousePos(int x, int y) {
+	switch (g_handlers ? reinterpret_cast<uintptr_t>(_ReturnAddress()) - g_handlers : 0) {
+	case LeftDownReturn: case RightDownReturn: ++g_presses; break;
+	case LeftUpReturn: case RightUpReturn: ++g_releases; break;
+	}
 	if (g_origMousePos) reinterpret_cast<void(*)(int, int)>(g_origMousePos)(x, y);
 	const int w = g_directCanvasW.load(std::memory_order_relaxed);
 	const int h = g_directCanvasH.load(std::memory_order_relaxed);
@@ -152,6 +169,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 	g_mouseX = 0;
 	g_mouseY = 0;
 	g_origMousePos = nullptr;
+	g_handlers = 0;
 	g_directCanvasW = 0;
 	g_directCanvasH = 0;
 	g_hold = false;
@@ -180,6 +198,7 @@ bool Initialize(const D2RL::PluginContext* context) {
 		g_windowEvent = base + WindowEventRva;
 		g_mouseX = mouseX;
 		g_mouseY = mouseY;
+		if (LayoutCheck::Verify(context, base, ClickChecks, "menu-clicks", "each click of a menu waits longer than it needs to")) g_handlers = base;
 		AsyncLog::Info(context, "[menu-mouse] Verified native window mouse event dispatch and canvas unclamping.");
 	} else {
 		g_windowEvent = 0;
@@ -212,6 +231,15 @@ bool Initialize(const D2RL::PluginContext* context) {
 	return true;
 }
 bool Available() { return g_base != 0 && g_original != nullptr; }
+unsigned Presses() { return g_presses.load(); }
+unsigned Releases() { return g_releases.load(); }
+Hover Hovered() {
+	Hover hover;
+	const uintptr_t manager = Available() ? FocusManager() : 0;
+	if (!manager || !NativeMemory::Peek(manager + HoveredWidgetOffset, hover.widget)) return {};
+	hover.known = true;
+	return hover;
+}
 void HoldCursor(bool hold) { g_hold = hold && Available(); }
 NativeUi::Cell Position(uintptr_t widget) {
 	Rect rect{};

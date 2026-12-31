@@ -164,10 +164,10 @@ had that protection. The log settles both:
 
 ## A short Ctrl+A
 
-The click goes out some 90 ms after the key, once the game has seen the pointer, and the game asks for Ctrl as the mouse button goes down (READ in a grid's
+The click goes out an update or two after the key (it was some 90 ms until 2026-12-31), and the game asks for Ctrl as the mouse button goes down (READ in a grid's
 mouse handler, 0x2C7540, which asks 0x120A100 for the key). SEEN 2026-12-27: held 80 ms, Ctrl+A was a plain click and took the item in hand; 120 ms worked. So
-`click_modifiers.h` remembers what was held at the press, and `menu_mouse.cpp` presses Ctrl, Shift or Alt again for a player who has let go, until the button is
-up. The same for every click with a modifier. Not run live.
+`click_modifiers.h` remembers what was held at the press, and `menu_mouse.cpp` presses Ctrl, Shift or Alt again for a player who has let go, until the game
+has had the release. A key pressed for the player is down an update before the button. The same for every click with a modifier. Not run live.
 
 ## A press the loader swallows
 

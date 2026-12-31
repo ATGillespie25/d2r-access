@@ -1097,6 +1097,8 @@ if(BUILD_TESTING)
 	d2r_test(menu-mouse-tests tests/menu_mouse_tests.cpp src/menu_mouse.cpp src/game_window.cpp src/test_mode.cpp)
 	target_link_libraries(menu-mouse-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME menu-mouse COMMAND menu-mouse-tests)
+	d2r_test(menu-answer-tests tests/menu_answer_tests.cpp)
+	add_test(NAME menu-answer COMMAND menu-answer-tests)
 	d2r_test(input-seam-tests tests/input_seam_tests.cpp)
 	add_test(NAME input-seam COMMAND input-seam-tests "${CMAKE_CURRENT_SOURCE_DIR}/src")
 	# Every key of the mod, across services, and what the ones of keyboard play mean where.

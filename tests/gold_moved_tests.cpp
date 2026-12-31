@@ -24,19 +24,17 @@ int main() {
 	QuestPane::State pane;
 	Check(!pane.Owes(), "a pad's quest log has no click to wait for");
 	pane.Selected(); // as the log opens
+	Check(!pane.Answered(), "and nothing that says its pane is filled");
 	pane.Clicked();
 	Check(pane.Owes(), "a quest clicked is not read from the pane of the one before");
 	pane.Selected();
-	Check(!pane.Owes(), "until the game has selected it");
+	Check(!pane.Owes() && pane.Answered(), "until the game has selected it");
 	pane.Clicked();
 	for (int i = 0; i < 20; ++i) pane.Update(true);
 	Check(pane.Owes(), "however long the click takes");
-	pane.Update(false); pane.Update(false);
-	Check(pane.Owes(), "and the game to take it from Windows");
 	pane.Update(false);
-	Check(!pane.Owes(), "but one not given yet selects nothing, and is read then: \"Empty\"");
+	Check(!pane.Owes(), "but one not given yet selects nothing, and is read once the game has had the click: \"Empty\"");
 	pane.Clicked();
-	pane.Update(false);
-	Check(pane.Owes(), "the next click is counted anew");
+	Check(pane.Owes(), "the next click is waited for anew");
 	Passed();
 }

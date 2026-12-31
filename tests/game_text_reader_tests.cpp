@@ -487,8 +487,13 @@ int main() {
 		const auto keptFocus = focus;
 		panels.clear(); focus = {};
 		Check(!Settle() && !GameTextReader::Tick(&context), "in play the focus reader has its turn");
-		focus = {80, 81};
-		Check(GameTextReader::Tick(&context), "a button that has the focus between two polls is not the focus reader's to name first");
+		int before = interactionTicks;
+		(void)GameTextReader::Tick(&context); (void)GameTextReader::Tick(&context);
+		Check(interactionTicks == before, "and play is not read in every update");
+		focus = {80, 81}; inventoryOwns = true; before = interactionTicks;
+		Check(GameTextReader::Tick(&context) && interactionTicks == before + 1, "a button that has just got the focus is read in that update, and is not the focus reader's to name first");
+		Check(GameTextReader::Tick(&context) && interactionTicks == before + 2, "with a window open every update is");
+		inventoryOwns = false;
 		panels = keptPanels; focus = keptFocus; Settle(); speech.clear();
 	}
 	QuestLog();

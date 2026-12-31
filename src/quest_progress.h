@@ -10,7 +10,8 @@
 
 namespace D2RAccess::QuestProgress {
 
-// How long the quest log takes to fill the pane its quests share (MEASURED: about 150 ms with the pad).
+// For the quest alerts and the pad: how long the quest log takes to fill the pane its quests share (MEASURED with the pad:
+// about 150 ms). The keyboard's cursor clicks a quest and has the game's answer instead (quest_pane.h).
 inline constexpr uint64_t SettleMs = 150;
 // Policy: collect one burst of quest UI events into one announcement.
 inline constexpr uint64_t AlertDelayMs = 800;

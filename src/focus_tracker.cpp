@@ -78,7 +78,7 @@ using WidgetWords::Role;
 using WidgetWords::TextForKey;
 
 // The indicator is polled at most this often: resolving it costs four loader
-// calls, and menus do not move faster than this.
+// calls. A place the keyboard's cursor has come to is looked at in every update until it is named.
 constexpr unsigned long long PollIntervalMs = 33;
 constexpr unsigned long long NativeFallbackPollMs = 100;
 // After a scroll message the game either moves the highlight (the indicator
@@ -369,7 +369,8 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 
 	const unsigned long long now = GetTickCount64();
-	if (!g_forceResolve && now - g_lastPollTick < PollIntervalMs) {
+	const bool asked = CursorVoice::Expects();
+	if (!g_forceResolve && !asked && now - g_lastPollTick < PollIntervalMs) {
 		return;
 	}
 	g_lastPollTick = now;
@@ -411,10 +412,7 @@ void Tick(const D2RL::PluginContext* context) {
 		}
 		if (focused.panel && focused.widget && NativeWidgets::SupportsTree()
 			&& NativeUi::Visible(focused.panel) && NativeUi::Visible(focused.widget)) {
-			if (focused.widget == g_lastNativeFallbackFocus && now - g_lastNativeFallbackPoll < NativeFallbackPollMs) {
-				CursorVoice::Waits();
-				return;
-			}
+			if (!asked && focused.widget == g_lastNativeFallbackFocus && now - g_lastNativeFallbackPoll < NativeFallbackPollMs) return;
 			g_lastNativeFallbackFocus = focused.widget;
 			g_lastNativeFallbackPoll = now;
 			const NativeMemory::ReadScope scope;

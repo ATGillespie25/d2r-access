@@ -28,7 +28,7 @@ panel that is open in play must never be in that list**, or nothing is in play.
 | the menu | `menu_model.*` | the open menu's controls and grids, where each is drawn and what it is called |
 | the cursor in the game | `keyboard_menu.*`, `menu_cursor_service.*` | whether a menu is up, the cursor, and what is said of its place |
 | landing | `menu_landing.*`, `menu_scroll.*` | the pointer put on a place, the click that chooses a row, a row scrolled into view |
-| keys and clicks | `menu_keys.*`, `menu_actions.*`, `menu_controls.*`, `menu_mouse.*` | which keys went down and are kept from the game; clicks, tabs, values; a click as press and release frames apart |
+| keys and clicks | `menu_keys.*`, `menu_actions.*`, `menu_controls.*`, `menu_mouse.*` | which keys went down and are kept from the game; clicks, tabs, values; a click in steps, each once the game has had the one before |
 | skills | `skill_list_hand.*`, `native_skill_hand.*`, `native_skill_icons.*`, `tools/gen_skill_tree.py` | the hand a skill list is for, the skill an icon stands for, where skills stand |
 | values, classes, rows | `native_value_controls.*`, `native_class_choice.*`, `native_list_rows.*` | sliders and options that step, the chosen class, rows chosen and then acted on |
 | swap, belt, sort | `native_swap.*`, `native_belt_rows.*`, `native_belt_fill.*`, `native_sort.*` | the game's own calls, below |

@@ -7,6 +7,7 @@
 #include "generated/item_sizes.h"
 #include "ground_item_text.h"
 #include "interaction_reader.h"
+#include "item_hand_reader.h"
 #include "mercenary_stats.h"
 #include "inventory_cursor.h"
 #include "native_entities.h"
@@ -104,6 +105,7 @@ struct GridRect { int x, y, width, height; uintptr_t item; };
 NativeUi::Cell gridSize;
 std::vector<GridRect> gridItems;
 std::optional<bool> holdingItem;
+uint32_t heldId = 1;
 // Where the item let go of is found.
 enum class Landed { Nowhere, UnderFocus, Ground } landed = Landed::Nowhere;
 InputDirection::StickPush pendingPush = InputDirection::StickPush::None;
@@ -177,7 +179,8 @@ namespace D2RAccess::InventoryArrivalService { bool Owes() { return owes; } }
 bool listed = false; // the menu is in lists
 bool goldOwed = false;
 namespace D2RAccess::GoldMoved { bool Owes() { return goldOwed; } }
-namespace D2RAccess::MenuMouse { bool Busy() { return false; } }
+bool clicking = false;
+namespace D2RAccess::MenuMouse { bool Busy() { return clicking; } }
 namespace D2RAccess::NativeMemory { bool Copy(uintptr_t, void*, size_t) noexcept { return false; } }
 namespace D2RAccess::NativeWidgets {
 std::vector<FoundString> ScanStrings(uintptr_t, size_t) { return {}; }
@@ -266,9 +269,9 @@ void ArmLeftStickWithY(uint64_t) { ++leftStickArms; }
 }
 namespace D2RAccess::InventoryCursor {
 std::optional<bool> HoldingItem(const D2RL::PluginContext*) { return holdingItem; }
-std::optional<ItemState> Held(const D2RL::PluginContext*) { return holdingItem ? std::optional{ItemState{holdingItem.value() ? 1u : 0u}} : std::nullopt; }
+std::optional<ItemState> Held(const D2RL::PluginContext*) { return holdingItem ? std::optional{ItemState{holdingItem.value() ? heldId : 0u}} : std::nullopt; }
 std::optional<ItemState> Find(const D2RL::PluginContext*, uint32_t id) { return landed == Landed::UnderFocus ? std::optional{ItemState{id}} : std::nullopt; }
-std::optional<uint32_t> HeldItemId(const D2RL::PluginContext*) { return holdingItem.value_or(false) ? 1u : 0u; }
+std::optional<uint32_t> HeldItemId(const D2RL::PluginContext*) { return holdingItem.value_or(false) ? heldId : 0u; }
 bool Holds(const D2RL::PluginContext*, D2RL::Items::ItemContainer, uint32_t) { return false; }
 }
 namespace D2RAccess::FocusTracker {
@@ -553,9 +556,9 @@ int main() {
 	Check(inventoryWalks == priorWalks, "reopening inventory reuses shared tab discovery");
 	ClearSpeech(); tooltip = {}; cell = {1, 0}; selection = 1; itemPresence = NativeUi::ItemPresence::Empty;
 	Tick();
-	Check(speech.empty(), "new cell permits a brief wait for the renderer");
+	Check(speech == std::vector<std::string>{"Fila 1, columna 2"}, "a cell known to be empty has no tooltip to come, and is said at once");
 	now += 33; InteractionReader::Tick(&context, now, focus, false);
-	Check(speech == std::vector<std::string>{"Fila 1, columna 2"}, "coordinate navigation speaks by the next 30 Hz poll");
+	Check(speech.size() == 1, "and once");
 	ClearSpeech();
 	InteractionReader::Tick(&context, now + 33, focus, false, "Gemas");
 	Check(speech == std::vector<std::string>{"Gemas"}, "switching tabs announces only the changed tab name");
@@ -1013,6 +1016,23 @@ int main() {
 	Check(speech == std::vector<std::string>{"Colocado en Fila 1, columna 1"}, "in lists, what was laid down is not named again");
 	Check(InteractionReader::Repeat().find("Espada corta") != std::string::npos, "and is there for the key that asks again");
 	listed = false; landed = Landed::Nowhere; tooltip = {}; itemPresence = NativeUi::ItemPresence::Empty;
+	// A click on a slot is judged by what was in hand as it was given: the hand can have changed in the update that ends it.
+	const auto refused = [](uint32_t before, uint32_t after, bool atOnce) {
+		InteractionReader::Reset(); clicking = false; heldId = before ? before : 1; holdingItem = before != 0; Settle();
+		ItemHandReader::Pressed(); clicking = true; Tick();
+		if (!atOnce) { clicking = false; Tick(); }
+		heldId = after ? after : 1; holdingItem = after != 0; clicking = false; ClearSpeech();
+		for (int i = 0; i < 20; ++i) Tick(), now += 50;
+		return std::ranges::any_of(speech, [](const auto& line) { return line.starts_with("Rechazado") || line.starts_with(Strings::Current().equipRefused); });
+	};
+	focus = {20, 81}; widgetType = {"InventorySlotWidget", UiText::Kind::InventorySlot};
+	for (const bool atOnce : {true, false}) {
+		Check(!refused(0, 5, atOnce), "an item taken up by a click was not refused");
+		Check(!refused(5, 0, atOnce), "nor one put on");
+		Check(!refused(5, 6, atOnce), "nor one that changed places with another");
+		Check(refused(5, 5, atOnce), "one still in hand was");
+	}
+	heldId = 1; holdingItem = false; focus = {20, 21}; widgetType = {"InventoryGridWidget", UiText::Kind::InventoryGrid};
 	InteractionReader::SetHandSpeech(false);
 	InteractionReader::Reset(); ClearSpeech();
 	focus = {20, 21}; widgetType = {"InventoryGridWidget", UiText::Kind::InventoryGrid};

@@ -13,6 +13,7 @@
 #include "item_hand_reader.h"
 #include "menu_actions.h"
 #include "menu_arrow_log.h"
+#include "menu_answer.h"
 #include "menu_arrival.h"
 #include "menu_controls.h"
 #include "menu_landing.h"
@@ -76,6 +77,8 @@ bool g_engaged = false;     // the cursor is the keyboard's; false while a pad h
 bool g_holding = false;     // an item was in hand when the pointer was last placed
 bool g_landed = false;      // the pointer went to where the cursor is
 uint64_t g_refreshAt = 0;
+MenuAnswer::Lookout g_lookout; // for what the last click changes
+bool g_heldOff = false;
 size_t g_things = 0;        // how many things the menu had when they were last listed in the log
 uint64_t g_thingsLogged = 0;
 NativeUi::Cell g_client{0, 0}; // client size last logged in Census
@@ -248,7 +251,7 @@ void Release(const D2RL::PluginContext* context, const char* reason) {
 	g_client = {0, 0};
 	CursorVoice::Forget();
 	QuestPane::Shared().Reset();
-	if (NativeTooltips::Elsewhere()) NativeTooltips::Discard(0);
+	if (NativeTooltips::Elsewhere()) NativeTooltips::Landed();
 	g_titled = false;
 	g_turnUntil = 0;
 	g_arrival = {};
@@ -256,6 +259,7 @@ void Release(const D2RL::PluginContext* context, const char* reason) {
 	MenuControls::Forget();
 	PlaceSpeech::Shared().Forget();
 	MenuLanding::NoteRowClick(0, 0);
+	g_lookout.End();
 	NativeUi::ClearCursor();
 }
 
@@ -384,13 +388,13 @@ void Scrolled(const D2RL::PluginContext* context, uint64_t now) {
 	if (MenuNearest::AtEdge() || !MenuScroll::Row().widget || MenuMouse::Busy()) return;
 	Refresh(context, now);
 	if (!MenuScroll::Row().widget) return; // the look brought it in and landed
-	if (MenuScroll::Turned(context)) { const Place row = MenuScroll::Row(); (void)Land(context, now, row); }
+	if (MenuScroll::Turned(context, now)) { const Place row = MenuScroll::Row(); (void)Land(context, now, row); }
 }
 
 void EdgeTurned(const D2RL::PluginContext* context, uint64_t now) {
 	if (!MenuNearest::AtEdge() || MenuMouse::Busy()) return;
 	Refresh(context, now);
-	if (!MenuNearest::AtEdge()) return;
+	if (!MenuNearest::Turned(now)) return;
 	const auto edge = MenuNearest::Edged(context, g_place);
 	if (edge.renamed) {
 		// The rows stood still and their words moved: the same place says the next one.
@@ -444,7 +448,7 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction,
 		return;
 	}
 	const bool holding = InventoryCursor::HoldingItem(context).value_or(false);
-	const auto step = MenuNearest::Arrow(context, g_place, direction, holding);
+	const auto step = MenuNearest::Arrow(context, now, g_place, direction, holding);
 	if (step.outcome == MenuNearest::Outcome::Stays) SayAgain(context); // nothing that way: where the cursor is, again
 	else if (step.outcome == MenuNearest::Outcome::Moves && Land(context, now, step.to) && g_place == step.to) MenuNearest::Stepped();
 }
@@ -564,7 +568,7 @@ void NameIfSilent(const D2RL::PluginContext* context) {
 	// The answer to a key on an item comes before the name of what the cursor is on.
 	if (InventoryArrivalService::Owes() || GoldMoved::Owes()) CursorVoice::Hold();
 	QuestPane::Shared().Update(MenuMouse::Busy());
-	CursorVoice::Tick(context, Here(), [] {
+	CursorVoice::Tick(context, now, Here(), [] {
 		const auto* entry = EntryOf(g_place.widget);
 		return entry ? PlaceWords::Called(*entry, g_place) : std::string{};
 	});
@@ -574,7 +578,13 @@ void NameIfSilent(const D2RL::PluginContext* context) {
 	}
 }
 
-void BeginTick() { g_tickStart = Clock::now(); }
+void BeginTick(uint64_t now) {
+	g_tickStart = Clock::now();
+	const auto& panel = g_lookout.Panel();
+	g_lookout.Tick(MenuMouse::Busy(), !panel.empty() && std::ranges::any_of(PanelState::OpenPanels(), [&panel](const auto& open) { return open.starts_with(panel); }), now);
+	// A click of play that opened nothing: no cursor will land, and the pointer is the player's again.
+	if (!g_engaged && !g_lookout.On() && NativeTooltips::Elsewhere()) NativeTooltips::Landed();
+}
 bool Engaged() { return g_engaged; }
 void Engage() { g_engaged = true; }
 const Place& At() { return g_place; }
@@ -585,12 +595,15 @@ bool Holding() { return g_holding; }
 bool Turning() { return MenuMouse::Busy() || MenuScroll::Row().widget || MenuNearest::AtEdge() || MenuParts::Turning(); }
 bool ParkOwed() { return g_parkOwed; }
 void RefreshAt(uint64_t when) { g_refreshAt = when; }
+void HoldOff() { g_heldOff = true; g_refreshAt = 0; }
+void LookOut(uint64_t now, std::string_view panel) { g_lookout.Begin(now, std::string(panel)); }
 void ForgetPath() { MenuNearest::ForgetPath(); }
 void Follow(const Place& place) { g_place = place; (void)MenuParts::Stand(place); }
 void Leave() { g_place = {}; NativeUi::ClearCursor(); }
 void RefreshIfDue(const D2RL::PluginContext* context, uint64_t now) {
 	const bool heard = g_titled && !Titled(); // what the menu is called: the cursor lands at once
-	if (g_engaged && (heard || now >= g_refreshAt) && !MenuMouse::Busy()) Refresh(context, now);
+	const bool due = !std::exchange(g_heldOff, false) && !g_lookout.Blind() && (g_lookout.On() || now >= g_refreshAt);
+	if (g_engaged && (heard || due) && !MenuMouse::Busy()) Refresh(context, now);
 }
 
 void Reset() {

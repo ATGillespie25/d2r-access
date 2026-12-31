@@ -4,6 +4,7 @@
 #include "test_support.h"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -23,7 +24,8 @@ std::string Heard() {
 	speech.clear();
 	return all;
 }
-void Tick(const PlaceSpeech::Place& place) { CursorVoice::Tick(nullptr, place, [] { ++asked; return called; }); }
+uint64_t now = 1000, pace = 40; // ms between updates
+void Tick(const PlaceSpeech::Place& place) { CursorVoice::Tick(nullptr, now += pace, place, [] { ++asked; return called; }); }
 // An update in which the readers looked, and one in which they were not due.
 void Look(const PlaceSpeech::Place& place, int times = 1) { while (times--) { CursorVoice::Looked(); Tick(place); } }
 void Owing(const PlaceSpeech::Place& place, int times = 1) { while (times--) { CursorVoice::Waits(); Tick(place); } }
@@ -77,6 +79,17 @@ int main() {
 	int looks = 0;
 	while (speech.empty() && looks < 100) { Owing(Row); ++looks; if (looks == 3) called = "Javelin"; }
 	Check(Heard() == "Javelin" && looks == 15, "words that never come are not waited for for ever, and what is said is what it is called by then");
+
+	// The end of that wait asks for updates and for time.
+	for (const auto& [ms, most] : {std::pair{7, 73}, {17, 31}, {33, 17}, {142, 15}}) {
+		pace = ms;
+		called = "Javelin";
+		book.Landed(Row, false);
+		Expect();
+		for (looks = 0; speech.empty() && looks < 200; ++looks) Owing(Row);
+		Check(Heard() == "Javelin" && looks == most, "with " + std::to_string(ms) + " ms between updates it ends after " + std::to_string(looks));
+	}
+	pace = 40;
 
 	Forget();
 	book.Landed(Row, false);

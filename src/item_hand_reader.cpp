@@ -35,7 +35,7 @@ using Phrase::Formatted;
 std::optional<bool> g_wasHolding;
 std::string g_itemUnmet, g_heldUnmet;
 EquipAttempt::Tracker g_equipAttempt;
-bool g_slotPressed = false; // the cursor clicked with something in hand, and the click is not over yet
+uint32_t g_slotPressed = 0; // what was in hand as the cursor clicked, until the click is over
 bool g_equips = true;       // on an equipment slot, whose refusal has its reasons
 InventoryCursor::ItemState g_held;
 int g_heldGold = -1; // what the player carried when the item was last seen in hand
@@ -199,8 +199,10 @@ std::string CursorNotice(const D2RL::PluginContext* context, uint64_t now, bool 
 void SpeakRefusal(const D2RL::PluginContext* context, uint64_t now, const NativeUi::Type& type, NativeUi::ItemPresence equipmentPresence) {
 	const bool held = g_wasHolding.value_or(false);
 	// The game answers a click as the button is let go.
-	const bool clicked = g_slotPressed && !MenuMouse::Busy();
-	if (clicked) g_slotPressed = false;
+	// By then the hand can hold something else, taken or swapped by that very click: only what it held before was refused.
+	const bool over = g_slotPressed && !MenuMouse::Busy();
+	const bool clicked = over && g_held.id == g_slotPressed;
+	if (over) g_slotPressed = 0;
 	const bool slot = type.kind == UiText::Kind::InventorySlot;
 	const bool pressed = held && (clicked
 		|| (slot && InputDirection::LastFaceButton(EquipAttempt::PressWindowMs) == InputDirection::FaceButton::A));
@@ -221,7 +223,7 @@ std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality) {
 	return !name.empty() ? name : !label.graded.empty() ? label.graded : TableName(label.baseName, quality);
 }
 
-void Pressed() { g_slotPressed = true; }
+void Pressed() { g_slotPressed = g_held.id; }
 bool Holding() { return g_wasHolding.value_or(false); }
 bool HoldsFiller() { return g_heldFiller; }
 void NoteUnmet(const std::string& unmet) { g_itemUnmet = unmet; }
@@ -240,7 +242,7 @@ void Reset() {
 	g_itemUnmet.clear();
 	g_heldUnmet.clear();
 	g_equipAttempt.Reset();
-	g_slotPressed = false;
+	g_slotPressed = 0;
 }
 bool Settles() { return g_settling.Waits(GetTickCount64()); }
 bool Equips() { return g_equipAttempt.Waits(GetTickCount64()); }
