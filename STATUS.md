@@ -20,8 +20,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
   [speech design](docs/speech-design.md) says at its top what isn't built.
 - **Speech and menus rebuilt, 2026-12-30:** only keys and low life cut in, the rest is kept as facts; all menus on one layer.
   Run live by an assistant, not yet heard. Why: [speech](docs/devlog/2026-12-30-speech.md), [menus](docs/devlog/2026-12-30-menus.md).
-- **Testing behind the owner's windows, 2026-12-31:** 18 scripts build their situations with the loader's cheats and play in four copies
-  of the game at once, in 1 min 48 s. All pass. They read the log: nobody has heard them. [How](docs/testing.md#in-the-background).
+- **Testing behind the owner's windows, 2026-12-31:** 19 scripts play in up to seven copies of the game, which all worktrees share by
+  turns, in about a minute. All pass but one that [often fails](docs/live-bugs.md). They read the log: nobody has heard them. [How](docs/testing.md#in-the-background).
 - **Play felt sluggish** to the owner (2026-12-31). [Measured](docs/answer-times.md): our own waits. They are out of the menus, the bag, the
   weapon swap and the blow; long walks still stop on the way. Played by scripts, not yet heard.
 - **Decided:** our own skill keys, walk and portal lockout stay; the game's own quick cast and click
@@ -33,7 +33,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Next
 
-[Jobs](docs/jobs.md) has them in order. In short: the pool of test games, then the rest of the timers, then what is counted in updates.
+[Jobs](docs/jobs.md) has them in order. In short: the rest of the timers, then what is counted in updates.
 Waiting for the owner's yes: merging `fork-foundation` into `main`.
 
 ## Known issues

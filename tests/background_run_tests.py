@@ -44,7 +44,7 @@ def write(path, text):
 
 
 def files(root):
-    return {str(path.relative_to(root)): path.read_bytes() for path in root.rglob('*') if path.is_file() and path.suffix != '.log'}
+    return {str(path.relative_to(root)): path.read_bytes() for path in root.rglob('*') if path.is_file() and path.suffix not in ('.log', '.lock')}  # a lock that is held can't be read
 
 
 class Folders(unittest.TestCase):

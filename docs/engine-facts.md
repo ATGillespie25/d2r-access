@@ -198,7 +198,7 @@ This table gives the text and value fields that vary by widget class.
 - **Names worth knowing:** stat buttons pair with `<stat>Title` and `<stat>Stat`, and tree skills are `SkillButton<tree> <x>,<y>` ([progression](progression.md)). Quest buttons take their text key from the classic icon name, with an Act IV swap ([quests](quests.md#which-quest-a-button-stands-for)).
 - **Windows under 1280x720** still get a canvas of that size, so some controls lie where the mouse can't reach (`src/ui_canvas.h`, [keyboard play](keyboard-play.md)).
 - **`MainMenuLoadingPanel`** is open from the moment the main menu comes until just before `CharacterSelectPanel` opens, at the start and after every game (MEASURED 2026-12-30, 6 of 6 and the owner's log).
-- <a id="characters-that-come-and-go"></a>**The list of characters follows the save folder** (3.4.95041, MEASURED 2026-12-31 in a `-mod` folder): a `.d2s` put in or taken out at the main menu shows at once, and can be played. But the list keeps the number of rows it had when the menu opened: with more
+- <a id="characters-that-come-and-go"></a>**The list of characters follows the save folder** (3.4.95041, MEASURED 2026-12-31 in a `-mod` folder): a `.d2s` put in or taken out at the main menu shows within about half a second, and can be played. But the list keeps the number of rows it had when the menu opened: with more
   characters the last ones aren't listed, and with fewer a row for a character that is gone stays, on which Enter does nothing. Coming back from a level counts them anew.
 - **The shared stash is read once.** Gold written into `ModernSharedStashSoftCoreV2.d2i` at the main menu was 0 again after the next game (MEASURED 2026-12-31, once), so the game most likely keeps the stash in memory from its first level on (inference).
 - **`QuestLogPanelMessage:SelectQuest`** comes as the log opens and after a click on a quest the player has, the one already open too, and the pane is filled then. A quest not given sends none (MEASURED 2026-12-30).
@@ -207,7 +207,7 @@ This table gives the text and value fields that vary by widget class.
   what is under the pointer at once (`0x8676E0`): the widget is in the focus manager at `+0x178`. The place in a grid is not kept there, the grid finds it as it draws. So a press can follow a move in the same update, and what a click
   opens is open when the release has been handled. The mod counts both by where `0x14FAE0` returns to, without a hook of its own.
 - **Movies** don't send their name; it and the playback clock are read from memory ([cinematics](cinematics-audio-description.md)).
-- <a id="a-list-row-and-its-two-clicks"></a>**A row that takes two clicks counts them itself** (3.4.95041, READ in `0x8CDA00`): it acts if a button goes down on it less than 500 ms after the one before. Both times are taken as the row handles the press, so at 7 updates a second two clicks sent some updates apart are two single ones. Windows' double-click time and its double-click message play no part, and nor does the release. A third press in time acts again. The row must be the one under the pointer, or the first press is forgotten.
+- <a id="a-list-row-and-its-two-clicks"></a>**A row that takes two clicks counts them itself** (3.4.95041, READ in `0x8CDA00`): it acts if a button goes down on it less than 500 ms after the one before. Both times are taken as the row handles the press, so at 7 updates a second two clicks sent some updates apart are two single ones. Windows' double-click time and its double-click message play no part, and nor does the release. A third press in time acts again. The row must be the one under the pointer, or the first press is forgotten. Yet a level was started without Enter as the mod's cursor went over the two rows of a short list and back within 0.1 s, for it clicks each row it comes to (SEEN once in a log, 2026-12-31; that the two clicks did it is inference).
 
 ## Coordinates, collision and movement
 
@@ -328,7 +328,9 @@ Seen on 2026-12-31 with 3.4.95041 and loader 1.4.1. [How the tests use it](testi
   and attributes are shared.
 - **368 of the loader's files are read-only,** in `d2rloader\data`, and so are their copies; deleting one fails until that is taken off.
 - **The game runs inside `D2RLoader.exe`** when started that way: that is the path by which Windows knows the program.
-- **Four at once keep the pace:** 58 updates a second in each under the cap of 60, with the display off, and about 3 GB of memory each.
+- **Eight at once keep the pace:** 55 to 59 updates a second in each under the cap of 60, with the display off, and about 3 GB of memory each. [What that takes](testing.md#one-pool-of-games).
+- **The graphics settings are in `Settings.json` under plain names,** and 0 is taken by all of them: `Texture Quality`, `Shadow Quality`, `Character Detail` and so on. `Window Mode` 0 is a window, whose size is `Screen Resolution (Windowed)`, a text like `1280x720`. `Texture Quality` 0 to 3
+  made no difference to the card's memory at the main menu (5.6 to 5.8 GB in use by everything), and the loader's log says "quality: Very High" at each.
 
 ### Who may take the front
 

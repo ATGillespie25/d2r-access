@@ -37,7 +37,7 @@ F on an enemy that stands behind something, in the Blood Moor from 5226,6145 to 
 
 Not looked into: the script or the mod may be at fault. Counted over 12 plays of all 18 scripts.
 
-- `08-death-words`, 3 of 12: `until dead=0 level=1` never comes after Escape on the death screen.
+- `08-death-words`, 3 of 12, and 21 of 34 later that day on the build with the speed-ups: `until dead=0 level=1` never comes after Escape on the death screen.
 - `03-leave-game`, 1 of 12: "Main menu" came where the character's line was expected.
 - `make monster ... still` never shows where the ground is taken, near 5229,6145 and 5234,6145 in the Blood Moor. The place is at fault, not the count of updates: the same place fails each time.
 

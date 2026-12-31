@@ -32,7 +32,7 @@ NOT_OURS_TO_READ = {'d2r.text.bin', 'd2r.text.json', 'state.json'}
 MARK = 'made-by-d2r-access-background-run.txt'
 # Written into the test's copy of the game's Settings.json, under the game's own names. With the display off, a
 # synchronised frame waits up to 266 ms (docs/engine-facts.md, "Running behind other windows"). The rest makes a game cheap,
-# for several run at once: what it costs is in docs/testing.md, "How many games". Nothing under 1280x720: at 800x600 Enter on
+# for several run at once: what it costs is in docs/testing.md, "One pool of games". Nothing under 1280x720: at 800x600 Enter on
 # a character started no game (seen), probably because the game lays its widgets out for 1280x720 at least.
 GAME_SETTINGS = {'VSync': 0, 'Framerate Cap': 60, 'Window Mode': 0, 'Screen Resolution (Windowed)': '1280x720', 'NVIDIA DLSS': 0, 'Resolution Scale': 50} | dict.fromkeys(
     ('Texture Quality', 'Texture Anisotropy', 'Character Detail', 'Environment Detail', 'Shadow Quality', 'Ambient Occlusion Quality',

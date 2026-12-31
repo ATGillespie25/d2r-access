@@ -232,7 +232,7 @@ menu to the title. Then, in a run of its own, it starts a new game; in yours, it
 **One game for many scripts.** With `--saves` each script gets a copy of its prepared character under a name of its own (the name with two letters after it; `roster.py`), which is put into the save folder of a loaded
 game. The runner reads that name back as the prepared one, so scripts are written for `claudetest` whichever copy they get. Between scripts it saves and leaves by the game's menu and picks the next copy from the
 list. What the scripts still share is [the process](#warm-copies). A script that starts at the title or says `fresh` gets a game of its own, which ends with it, and after a script that failed or a game that ended the
-rest go on in a new one. `--fresh` gives every script its own; on 2026-12-31 both ways gave the same results on ten scripts, 937 s together against 968 s for each alone.
+rest go on in a new one. So does a script that can't get to its start in a loaded game: the check says why, and that game's log is kept as `<script>-not-reached.log`. `--fresh` gives every script its own; on 2026-12-31 both ways gave the same results on ten scripts, 937 s together against 968 s for each alone.
 
 **Characters.** A prepared character is a folder `%LOCALAPPDATA%\d2r-access-test\characters\<name>` with `<name>.d2s` and the files beside it (`--characters` names another place). It is copied into the test's mod for each
 game the runner starts, and never written back. Save files are never committed. `--saves <folder or name>` takes that one for every script instead, here and in `run.py start`.
@@ -302,6 +302,20 @@ It prints such a line when the number changes. Under it are the rules, which `tu
 
 No program runs for the pool. `%LOCALAPPDATA%\d2r-access-test\pool` has the table, a locked file for each check, and the builds handed in. Whoever wants something locks the table, removes those who have gone, looks, writes and lets go; that takes 1.5 ms.
 
+**How many games there are:** seven (`GAMES` in `pool.py`), limited by the graphics card's memory. Measured on 2026-12-31 on the owner's computer (32 GB on the card, 64 GB of memory) with all 19 scripts. The first number of a cell is the time with no game loaded before, the second with
+all loaded. "Spilled" is what Windows had moved from the card to main memory, on top of the 0.1 GB that each game has there anyway.
+
+| Games | Time | On the card, all programs | Spilled | Updates a second |
+|---|---|---|---|---|
+| 4 | 2 min 1 s, 1 min 27 s | 18 GB | not measured | 56 to 59 |
+| 6 | 1 min 25 s, 1 min 3 s | 26 GB | not measured | 56 to 59 |
+| 7 | 1 min 20 s, 57 s | 30 GB | nothing | 56 to 59 |
+| 8 | 1 min 12 s to 1 min 33 s, 48 s to 1 min 13 s | 31 GB | up to 2.7 GB | 55 to 59 |
+
+Seven were measured at half the resolution scale, four and six at the full one, eight at both. Eight keep the pace too and pass the same scripts, but they leave about 1.5 GB of the card to the owner's programs, and Windows then moves things about. Processor (about 45 % with eight) and main memory (16 GB free with eight, 25 with seven) are no limit.
+The games are made cheap for this in the copies' `Settings.json` (`GAME_SETTINGS` in `session.py`): a window of 1280x720 and the lowest graphics take a game on the card from about 7 GB to 4, or 3 at the main menu. Half the resolution scale
+saves 0.2 GB of that. A window of 800x600 saves more, but scripts can't start a character in it.
+
 ### Warm copies
 
 Every game that a check starts stays loaded for the next script of whoever's turn it is, for a start takes half a minute. `run.py warm` loads some before anybody asks (the owner's wish, 2026-12-31).
@@ -322,7 +336,7 @@ Its guard brings it back there whenever it is given back. The code is `warm.py`.
 - **They end with the last process that uses the pool:** the assistant that names itself in `CLAUDE_PID`, as Claude Code does, else the nearest process above the command that is no shell, such as a terminal window. For `warm`, `--with-pid <pid>` names another. `run.py stop --all` ends them all.
 - **`run.py status`** says of each in one line whether it is ready, which build it has, how many scripts it has played and what it ends with. With loaded games alone the last line is `No other run.`
 - **`warm` takes nothing from a check:** it is refused while one is under way, whose games stay loaded anyway.
-- **What they cost:** about 3 GB of memory each, and a game at the main menu goes on drawing 60 times a second.
+- **What they cost:** about 3 GB of memory and 3 to 4 GB on the graphics card each, and a game at the main menu goes on drawing 60 times a second.
 
 **What a script could still see of an earlier one.** Each script gets a character that this game never had: the game [follows its save folder](engine-facts.md#characters-that-come-and-go), so a copy under a new name is put in and the one before
 the last taken out. What the process holds stays, as between the scripts of one check, but for longer:
@@ -332,11 +346,10 @@ the last taken out. What the process holds stays, as between the scripts of one 
 - Explored places are kept by the character's name, so none is met again. Their files, the loader's backups and the mod's log grow until the game ends. `logs/<script>.log` has only what came in the check at hand.
 - The owner's settings and the prepared character's are those of the moment the game was started, and the character's is of the moment the script begins.
 
-How many scripts one game may play is not limited but by the names, 676 for one character. The most played so far is 16 in one game, through three checks (2026-12-31), at the same pace and with the same results. Its memory went from 2.7 to about 3.6 GB, so look at it again if a game
+How many scripts one game may play is not limited but by the names, 676 for one character. The most played so far is 34 in one game, through many checks (2026-12-31), at the same pace and with the same results. After 16 scripts its memory had gone from 2.7 to about 3.6 GB, so look at it again if a game
 is to play hundreds.
 
-**What it saves** (2026-12-31, as [above](#test-copies)): one short script takes 8 to 10 s and not 41 s. All 18 took 1 min 31 s to 1 min 39 s with two warm copies, against 1 min 48 s and 1 min 57 s that day without. Four warm copies gave 1 min 31 s to 1 min 45 s, so two are
-enough: most of what is left is the 16 s that each script takes to leave the last level and enter the next, and the start of a game for the script that begins at the title.
+**What it saves** (2026-12-31): one short script takes 8 to 10 s and not 41 s, and all 19 with seven games 57 s and not 1 min 20 s. Most of what is left is the 16 s that each script takes to leave the last level and enter the next, and the start of a game for the script that begins at the title.
 
 ### What it keeps its hands off
 
@@ -363,7 +376,7 @@ A process of its own, the guard, does all that changes something and undoes it, 
 `%LOCALAPPDATA%\d2r-access-test`, and says what it did in `guard.log` there. If the guard itself is ended, `run.py restore` does the rest.
 
 - A `-mod` folder, `d2ra-test`, or `d2ra-test-<n>` in a test copy, with its own characters and shared stash. The mod reads characters from there too. The game's `Settings.json` and the mod's `settings.txt` are copied in, and only the copies are written.
-  VSync is switched off in the first copy, against [the slow pace](engine-facts.md#about-7-updates-a-second), and the frame cap set to 60, the pace of play. All 18 scripts took 6 min 51 s with it, one game at a time, and 26 min 22 s before (2026-12-31).
+  VSync is switched off in the first copy, against [the slow pace](engine-facts.md#about-7-updates-a-second), and the frame cap set to 60, the pace of play. The window and the graphics are [the smallest that work](#one-pool-of-games). All 18 scripts took 6 min 51 s with it, one game at a time, and 26 min 22 s before (2026-12-31).
 - A folder `d2r-access\test` beside the mod's own files, for the settings, explored maps and tutorial of the test.
 - The loader's backups of the test's characters, which it puts in the owner's save folder under `D2RLoader Backups\<the mod folder's name>`: removed only if they weren't there before.
 - The folders `mods` and `D2RLoader Backups` in the owner's save folder, if they weren't there. Runs at the same time share them, so `shared.json` says who still needs them, and the last run removes them.
