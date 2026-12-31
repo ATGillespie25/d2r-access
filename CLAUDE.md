@@ -115,11 +115,11 @@ Where to look, under `src/` unless noted:
 - Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`, `enemies_about` (is any on screen), `kill_notice`
 - Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `waiting_order`, `typing_guard`,
   `input_actions`, `binding_store`, `pad_*`
-- Test mode: `test_driver`, `owed_answers` (the waits `settle` asks about; a new silent wait needs a row)
 - World reading: `body_state` (what the character is about), `native_world`, `native_entities*` (one file for each kind of thing), `native_ground_items`,
   `collision_world`, `terrain_service`, `exploration_store_service`, `place_discovery`
 - Tutorial: `tutorial_service`, `tutorial_*`
 - Checks of the game's code: `layout_check`, `widget_layout`, `feature_report` (what is off, said at the title)
+- Test mode: `test_driver`, `owed_answers` (the waits `settle` asks about; a new silent wait needs a row), `situation_*` (set-ups), `game_turns`, and for [measuring](docs/answer-times.md) `stopwatch`, `answer_log`, `command_log`
 - Menus and text: `game_text_reader`, `native_ui`, `native_pointer`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
   `keyboard_menu`, `menu_*`, `act_tabs`, `cursor_voice` (when the cursor names its place), `place_words` (what it calls it), `quest_pane`
 - Moving in a menu, or adding a screen to it: [menus](docs/menus.md) first. `menu_layer`, `menu_part`, `menu_parts` (the table), `*_part` (one for each screen). The bag: `item_part`,

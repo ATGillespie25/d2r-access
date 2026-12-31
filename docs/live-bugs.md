@@ -9,9 +9,8 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In play
 
-- **It feels more sluggish than it should** (the owner, 2026-12-31, of play in general; no key named). Not measured. To measure at 60 updates a second, for
-  each kind of key: from the key going down to the line handed to PRISM, and how much of that is a wait of ours. What the voice takes to start comes on top, and
-  isn't ours. The suspects are the waits for the game's answer in [time limits](time-limits.md).
+- **It feels more sluggish than it should** (the owner, 2026-12-31, of play in general; no key named). [Measured the same day](answer-times.md): in menus and on refusals the longest
+  delays are ours. What the voice takes to start comes on top and isn't measured.
 - H then F ended in "No known way, Unexplored" six times in the first Blood Moor stretch, and never in 51 later walks elsewhere. The cause: 73 of
   that map's 84 rooms were explored in an earlier game, which is kept on disk, and the other 11 are the column at its right edge (x 5380) with no way
   in. Which ground can be walked is learnt anew in each game, so H offers such a room till a walk comes near enough to see it is shut. The walk is
@@ -22,6 +21,9 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
+- **A false "Cannot equip" after taking a worn item off:** "In hand", then the refusal about 0.5 s later, 6 of 6 (2026-12-31). Taking one from the belt does the same with "Refused, ...", 6 of 6. From reading, not
+  tested: the press that takes the item also arms the watch for a refused equip in `equip_attempt`.
+- Enter on a resistance row of the character sheet opened the game's text chat. Seen once, 2026-12-31.
 - J on Extensions, in a game's details, says "Extension. Version / Role" twice. Not in the logs we have. `ReadDetails` (`multiplayer_reader.cpp`) joins every text
   under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.
 - The right click with an item in hand on a cell with another item: nothing says what came of it. Found while fixing the others, read in the code.

@@ -5,15 +5,17 @@ a player's ear in [live checks](live-checks.md).
 
 ## Being done
 
-- **Measure the answers.** How long each key takes to its words, and which part is a wait of ours; how the game answers each order, accepted and refused. The timer jobs rest on it. Branch `measure-answers`.
+- **Our own waits out,** by [what was measured](answer-times.md), in three jobs side by side: every arrow and click in a menu; the bag, the weapon swap and the refusals; walking up to things, blows and doors.
 - **Games kept loaded between checks.** [Why](testing.md#still-wanted). Branch `warm-games`.
 
 ## Next
 
 1. **One pool of test games** for every check, up to eight at once. After the games kept loaded. [What it is](testing.md#still-wanted).
-2. **Timers out, by what the measuring finds.** [The list of them](time-limits.md). One job each, and each is played before the next that rests on it:
-   - The bag and the weapon swap: "Refused", "Cannot equip" and "No room" come when the game has answered.
-   - Then side by side: what is used and picked up; the skills in the hands; skill and stat points.
+   With it, two races of the test tools that showed once under load, 2026-12-31, in `background-front`: "All pipe instances are busy" on a second connection, and the guard's `over:` line missing from its log
+   (perhaps two threads appending at once; not checked).
+2. **The rest of the timers.** [The list of them](time-limits.md).
+   - The voice: how long the queue waits before it takes the screen reader for silent. To be measured with NVDA itself.
+   - What wasn't measured because nothing refused: the skills in the hands, chests, stairs, selling, dropping, gold.
    - Questions stand until another key: the forget key and the tutorial's.
    - News: loot, quests, places, the death's place.
    - Walking, last: "can't read the world", a walk that gets nowhere, who stands in the way.
