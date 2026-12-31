@@ -46,6 +46,7 @@
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -89,6 +90,7 @@ bool moving = false;
 uint64_t actingUntil = 0, besideSince = 0;
 int loadedRooms = Down; // round the character's own
 bool letGo = false; // the skill key is up: said again at every update, as SkillPress does
+std::function<Position(Position)> gamesPath; // where the game's own path for an order ends, if not where it was asked for
 uint64_t lagMs = 0; // from an order to the character setting out: a guest's line
 std::optional<std::pair<uint64_t, Position>> onItsWay;
 std::vector<uint64_t> orderedAt;
@@ -139,6 +141,7 @@ extern decltype(&FixtureTicks) const __imp_GetTickCount64 = &FixtureTicks;
 namespace D2RAccess::NativeActions {
 bool Available() { return true; }
 bool MoveTo(Position cell, bool, bool) {
+	if (gamesPath) cell = gamesPath(cell);
 	++orders;
 	orderedAt.push_back(now);
 	if (now < actingUntil) ++dropped;
@@ -313,6 +316,7 @@ void NewGame() {
 	actingUntil = besideSince = 0;
 	loadedRooms = Down;
 	halts = dropped = orders = skill = cancelled = stoodOnTheWay = 0;
+	gamesPath = nullptr;
 	lagMs = 0;
 	onItsWay.reset();
 	orderedAt.clear();
@@ -707,6 +711,24 @@ void SomebodyInTheWay() {
 	Release();
 }
 
+// The game's own path for an order ends short of it, and our route leads back from there: round and round, always
+// covering ground.
+void ALoopOfTwoPlaces() {
+	NewGame();
+	AddFoe(1, "Fallen", {14, 0}, 5);
+	const Position back{Start.x + 1, Start.y}, short_{Start.x + 6, Start.y};
+	gamesPath = [=](Position) { return standing.x < Start.x + 3.5 ? short_ : back; };
+	Choose(1);
+	const uint64_t pressed = now;
+	Press();
+	while (now - pressed < 2 * AutoWalk::Settings{}.wanderMs && !TimesBegun("Out of reach")) Update();
+	Check(TimesBegun("Out of reach") == 1, "a loop is out of reach long before two wanders are over");
+	Run(3000);
+	Check(TimesBegun("Out of reach") == 1 && strikes.empty(), "said once");
+	Release();
+	gamesPath = nullptr;
+}
+
 // The game walks through none of it, and our map does not show it: known only once an order got nowhere.
 void GroundTheGameRefuses() {
 	const char* const round = Strings::Current().walkGoingRound;
@@ -994,6 +1016,7 @@ int main() {
 	OffTheScreen();
 	SomebodyInTheWay();
 	GroundTheGameRefuses();
+	ALoopOfTwoPlaces();
 	NoLongWayRoundToAnEnemyInSight();
 	TheWeaponsReach();
 	W();

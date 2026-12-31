@@ -129,7 +129,7 @@ In the unit tests the blow goes out within two updates of being in reach, at 7, 
 - **A step off,** four pairs: 203 to 169, 101 to 52, 219 to 169 and 103 to 85 ms to the blow. Sooner each time.
 - **Farther off,** six pairs: 2454 to 1783, 1236 to 1951, 1202 to 1171, 2870 to 2754, 2052 to 1902 and 1317 to 1235. Five sooner and one later: no gain that this few can prove. The character still stands on the way, 148 in
   the middle, and up to 12 walk orders go out where 4 were the most before.
-- **Out of reach** is told as before, after 3.3 to 5.5 s. [What happens there](live-bugs.md#circling-before-an-enemy-out-of-reach-2026-12-31) is wrong on both builds.
+- **Out of reach** is told as before, after 3.3 to 5.5 s. Both builds walked in circles there.
 
 ### The cost of a look
 

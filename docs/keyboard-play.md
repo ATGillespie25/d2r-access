@@ -318,6 +318,10 @@ Log: `[keyboard] walk: led by the remembered map to NAME at x,y: ...`.
   monster or a walking player stands in the way; the enemy is "Out of reach" and a held key goes on trying.
 - **Stalls** (`AutoWalk::Settings`): no ground covered for 1 s gives the order again, and twice in a row is blocked;
   so is staying within 3 cells of a spot for 2.5 s coming no nearer, or not getting 5 steps nearer in 8 s.
+- **A loop is known by its coming round:** the same order ending short on the same cell a second time in one walk, the way
+  left no 2 steps shorter, is blocked too (`againBlocks`). A lap that covers ground passes the other checks until the time
+  is up. Not for S, and not after a blow. MEASURED 2026-12-31 before an enemy behind something: such a pair came back in
+  all 7 plays that circled, and the cells on the way to the order read as open. What shuts it is not known.
 - A walk goes round [who stands still](exploration.md#who-stands-in-the-way) before it is refused.
 
 Log: `[keyboard] walk: blocked, ...`, then `walk: refused toward x,y from x,y: N cells newly shut ...`.

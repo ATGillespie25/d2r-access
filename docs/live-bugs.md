@@ -28,12 +28,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
   under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.
 - The right click with an item in hand on a cell with another item: nothing says what came of it. Found while fixing the others, read in the code.
 
-### Circling before an enemy out of reach, 2026-12-31
-
-F on an enemy that stands behind something, in the Blood Moor from 5226,6145 to 5234,6132. The character goes to the same cell again and again, and the player hears nothing for 2.5 to 3.5 s, until "Blocked, going round" or
-"Out of reach". On the build after the looks changed it walked a circle of one second, with 14 to 32 walk orders; the one before gave the same goal again too, and its circle wasn't followed. One play there ended in a bare
-"Out of reach", without the name. Shown by `measure/16-step-off`.
-
 ### Checks that sometimes fail, 2026-12-31
 
 The first is explained, the others aren't looked into. Counted over 12 plays of all 18 scripts.

@@ -176,7 +176,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	if (chase_) walking.headwayMs = 0;
 	const auto step = walker_.Tick(kept ? *kept : scene.world, route.path, now, walking, remaining, standing_);
 	if (step.event == AutoWalk::Event::Blocked) {
-		static constexpr const char* Stalls[] = {"", "no ground covered", "wandering round one spot", "no nearer"};
+		static constexpr const char* Stalls[] = {"", "no ground covered", "wandering round one spot", "no nearer", "the same order ended short on the same cell again"};
 		AsyncLog::InfoF(g_context, "[keyboard] walk: blocked, %s, at %.0f,%.0f, last order %.0f,%.0f, %.0f steps left (%s)",
 			Stalls[static_cast<int>(step.stall)], scene.world.player.x, scene.world.player.y,
 			walker_.LastOrder().x, walker_.LastOrder().y, remaining >= 0 ? remaining : static_cast<double>(route.path.size()), toward);

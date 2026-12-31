@@ -41,6 +41,9 @@ struct Settings {
 	double headwaySteps = 5;
 	uint64_t headwayMs = 8000;
 	double regrowSteps = 25;
+	// A loop is known by its coming round: the same order ending short on the same cell a second time, the way left no
+	// shorter by `wanderSteps`, is blocked. The lap covers ground, so no stall sees it. Off for S, which has its own refusals.
+	bool againBlocks = true;
 };
 
 // Whether the body walks from one cell to the other in a straight line.
@@ -51,7 +54,7 @@ bool Straight(const CollisionWorld::World& world, Position from, Position to, Co
 Position Leg(const CollisionWorld::World& world, const std::vector<Position>& path, const Settings& settings);
 
 enum class Event { None, Order, Blocked };
-enum class Stall { None, Still, Wander, Headway }; // which check found a walk blocked, or had its order given again
+enum class Stall { None, Still, Wander, Headway, Again }; // which check found a walk blocked, or had its order given again
 enum class Why { First, Nearer, Stands, Stall, Lost, InTheWay }; // why an order is given, for the test log
 struct Step {
 	Event event = Event::None;
@@ -90,6 +93,10 @@ private:
 	uint64_t Interval(const Settings& settings) const { return setOut_ ? settings.orderIntervalMs : settings.unstartedMs; }
 	uint64_t lostMs_ = 0; // since when the character could not act; 0 while it can
 	int stalls_ = 0;
+	// Where orders of this walk ended short, and what was left then; `noted_`: the last order's end is in already.
+	struct Short { Position order, at; double left; };
+	std::vector<Short> shorts_;
+	bool noted_ = false;
 	Position wanderFrom_{}; // the spot the player has not left by `wanderRadius` since `wanderMs_`
 	double wanderLeft_ = 0; // what was left to walk then
 	uint64_t wanderMs_ = 0, headwayMs_ = 0;

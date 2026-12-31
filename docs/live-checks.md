@@ -7,6 +7,14 @@ has been heard in the game, and turn a failure into a [bug](live-bugs.md).
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
+## Walking, 2026-12-31
+
+Unit tested, and measured in the background as a host. Not heard, and nothing was tried as a guest.
+
+1. F on an enemy that stands behind something, so that the game will not walk the way there: within a few seconds "Blocked, going round", or "Out of reach" and its
+   name. The character does not walk to and fro in silence.
+2. A crowd, a doorway with somebody in it, and an enemy that runs off: no "Blocked, going round" or "Out of reach" where there was a way.
+
 ## The faster build, 2026-12-31
 
 Scripts have played it (637dd8df). By ear, or by hand where a script can't:
