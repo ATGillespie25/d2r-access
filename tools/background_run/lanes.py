@@ -343,7 +343,7 @@ def _play_in_copies(scripted, home, saves=None, characters=None, game=None, buil
 
     def kept(copy):
         make = functools.partial(warm_session, make_session, copy, Path(root) / str(copy), root, build, until[copy])
-        return warm.Kept(runner.copy_home(home, copy), make, folder, shared.names[0][1] if shared else warm.someone(characters))
+        return warm.Kept(runner.copy_home(home, copy), make, folder, shared.names[0][1] if shared else warm.someone(characters or run.CHARACTERS))
     for copy in numbers:
         whole.add(copy, runner.copy_home(home, copy), characters=folder, make_session=sessions(copy, Path(root) / str(copy)), shared=shared,
                   logs=home / 'logs', kept=kept(copy) if copy in keeping else None)

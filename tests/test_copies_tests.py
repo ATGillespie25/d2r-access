@@ -56,6 +56,15 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.taken(queue, 2, running=True), 'b', 'the rest is worth another start')
         self.assertEqual(self.taken(queue, 1, shares=True, running=True), 'c')
 
+    def test_one_for_a_game_of_its_own_is_not_left_for_last(self):
+        queue = Queue(jobs(a=50, b=40, c=30, own=5))
+        for copy in (1, 2):
+            queue.expect(copy, 0)
+        self.assertEqual([self.taken(queue, copy, shares=True) for copy in (1, 2, 1, 2)], ['a', 'b', 'own', 'c'])
+        queue = Queue(jobs(a=90, b=80, own=5))
+        queue.expect(1, 0)
+        self.assertEqual([self.taken(queue, 1, shares=True) for _ in range(3)], ['a', 'b', 'own'], 'alone it makes no difference, but for one start less')
+
     def test_no_game_is_started_for_what_another_does_sooner(self):
         now = 0
         queue = Queue(jobs(a=50, b=10, c=9), clock=lambda: now)

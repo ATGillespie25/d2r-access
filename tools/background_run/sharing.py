@@ -68,7 +68,10 @@ class Queue:
         own = next((job for job in self.waiting if not job.shares), None)
         shared = [job for job in self.waiting if job.shares]
         if shares and shared:
-            return shared[0]
+            # With every copy at the shared ones, somebody has to begin with the others in time: a start in the end would be
+            # waited for by all.
+            others = len(self.sharers) - 1
+            return own if own and others and sum(job.cost for job in shared) / others <= START_SECONDS + own.cost else shared[0]
         if own or not shared:
             return own
         # With its own game this copy could begin in START_SECONDS. Would the others be through with everything by then?

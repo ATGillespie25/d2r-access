@@ -275,7 +275,7 @@ python -B tools/background_run/run.py warm 2 --build C:\temp\d2r-stage
 python -B tools/background_run/run.py check tools/background_run/scripts --saves --build C:\temp\d2r-stage
 ```
 
-The first line and the second do the same for the copies. `warm` returns after a few seconds, while the games still load, and a check may be asked for at once. Each copy waits at the main menu, for from there a script begins soonest.
+The first line and the second do the same for the copies. `warm` returns after a few seconds, while the games still load for about half a minute, and a check may be asked for at once. Each copy waits at the main menu, for from there a script begins soonest.
 Its guard brings it back there after every check. The code is `warm.py`, and the choice of copies is in `lanes.py`.
 
 - **A check takes the warm copies that have its build** and starts cold ones beside them up to `--copies`, which end with it. Without warm copies a check is as it always was. A script that starts at the title or says `fresh` goes to a cold copy;
@@ -296,7 +296,11 @@ the last taken out. What the process holds stays, as between the scripts of one 
 - Explored places are kept by the character's name, so none is met again. Their files, the loader's backups and the mod's log grow until the game ends. `logs/<script>.log` has only what came in the check at hand.
 - The owner's settings and the prepared character's are those of the moment the game was started, and the character's is of the moment the script begins.
 
-LIMITLINE2
+How many scripts one game may play is not limited but by the names, 676 for one character. The most played so far is 16 in one game, through three checks (2026-12-31), at the same pace and with the same results. Its memory went from 2.7 to about 3.6 GB, so look at it again if a game
+is to play hundreds.
+
+**What it saves** (2026-12-31, as [above](#test-copies)): one short script takes 8 to 10 s and not 41 s. All 18 took 1 min 31 s to 1 min 39 s with two warm copies, against 1 min 48 s and 1 min 57 s that day without. Four warm copies gave 1 min 31 s to 1 min 45 s, so two are
+enough: most of what is left is the 16 s that each script takes to leave the last level and enter the next, and the start of a game for the script that begins at the title.
 
 ### What it keeps its hands off
 

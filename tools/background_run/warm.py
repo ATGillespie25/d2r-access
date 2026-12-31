@@ -152,7 +152,7 @@ class Rest:
     def look(self):
         """Why the game can't be kept, or None."""
         if (self.home / REST).exists():
-            (self.home / REST).unlink()
+            run.patiently((self.home / REST).unlink)
             self.wanted = True
         if self.wanted and (self.home / 'seen.json').exists() and not (self.thread and self.thread.is_alive()):
             self.wanted = False

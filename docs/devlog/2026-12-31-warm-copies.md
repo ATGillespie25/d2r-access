@@ -11,6 +11,12 @@ How it works is in [testing](../testing.md#warm-copies).
 - **They end with the assistant or the terminal.** A shell of a tool ends with the command. Claude Code names its own process in `CLAUDE_PID`; without that, the nearest process above that is no shell is taken. Parents alone were not enough: a script started by Git Bash has lost the way up. If neither
   tells, `warm` refuses and asks for `--with-pid`, rather than leave games that nobody ends.
 - **The build script holds a file while it builds,** rather than the runner waiting for a build to look finished, which would be a guess about time.
+- **A game that is ending is nobody's.** In the first try the warm copies ended because "the owner has started Diablo". It was a test game beside them on its way out: for some 100 ms Windows still lists it and no longer says its path, and what has no path counts as the owner's. Such a process has its exit code already,
+  so that is asked now. The same could have stopped a check without warm copies.
+
+## Seen only with stand-in games
+
+Checks with warm copies, and a build that changed nothing beside them, were seen with the real game. These have only the tests of `warm_copies_tests.py`: replacing a warm copy after a new build, two sessions with different builds, the end for the owner's Diablo and with the assistant, and a killed runner or guard.
 
 ## What would change our minds
 

@@ -25,6 +25,8 @@ import warm
 
 # How often it looks. The sound of a starting game is looked for as often as this, and later once a second.
 LOOK_SECONDS = 0.05
+# A look that takes longer is told, for nobody watches the game meanwhile: one took 15 s on 2026-12-31, why isn't known.
+STOOD_SECONDS = 2
 # After the game has gone behind again, it gets this long to let go of the pointer. Nothing signals that it won't.
 LET_GO_SECONDS = 2
 # How long the game gets to end by itself before it is ended. It took 1.4 s on 2026-12-30, and nothing signals that it
@@ -145,10 +147,13 @@ class Guard:
 
     def watch(self):
         """Until the run is over. Why it is."""
-        gone = 0
+        gone, looked = 0, time.monotonic()
         while True:
             if self.front.stolen:  # it is ending the game already
                 return STOLEN
+            if (stood := time.monotonic() - looked) > STOOD_SECONDS:
+                self.say(f'the guard itself stood still for {stood:.0f} s')
+            looked = time.monotonic()
             everything = desktop.processes()
             pids = self.pids(everything)
             gone = 0 if pids else gone + 1
@@ -183,8 +188,8 @@ class Guard:
 
     def unmute(self):
         if not self.mute.held:
-            # No sound was ever opened, so none was muted.
             self.session.muted = False
+            self.say('no sound of the game was found, so none was muted')
         elif self.mute.give_back():
             self.session.muted = False
             self.say('unmuted the game')
