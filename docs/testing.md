@@ -62,7 +62,7 @@ python -B tools/background_run/run.py send settle "press space" settle "do keybo
 python -B tools/background_run/run.py stop
 ```
 
-`start`, and `check --saves` for each game, say in one line that the game is about to start.
+`start`, and `check --saves` for each game, say in one line that the game is about to start. `stop` ends that run and the checks from this worktree; `stop --all` ends everybody's, and the [pool's](#one-pool-of-games) loaded games.
 
 `send` exits with 1 if a command was not done. For each one it prints the name after `>`, what the mod said, and the answer after `=`:
 
@@ -229,11 +229,10 @@ No step waits a number of seconds. A game that is starting or loading is waited 
 **Where a script starts.** The runner gets there from the title (Space), from the main menu with the cursor on a character (Enter) and from a level with a window open (Escape). It knows no way from a level back to the main
 menu to the title. Then, in a run of its own, it starts a new game; in yours, it says `not run` and why, and goes on with the next script.
 
-**One game for many scripts.** With `--saves` and more than one script, the runner puts one character for each into every game, made from its prepared one under a name of its own (the name with two letters after
-it; `roster.py`), and reads that name back as the prepared one, so scripts are written for `claudetest` whichever character they get. Between scripts it saves and leaves by the game's menu and picks the next
-copy from the list. What the scripts still share is the process: the shared stash, the settings and whatever the mod holds in memory. A script that starts at the title or says `fresh` gets a game of its
-own, and after a script that failed or a game that ended the rest go on in a new one. `--fresh` gives every script its own, as before; on 2026-12-31 both ways gave the same results on ten scripts, 937 s
-together against 968 s for each alone.
+**One game for many scripts.** With `--saves` each script gets a copy of its prepared character under a name of its own (the name with two letters after it; `roster.py`), which is put into the save folder of a loaded
+game. The runner reads that name back as the prepared one, so scripts are written for `claudetest` whichever copy they get. Between scripts it saves and leaves by the game's menu and picks the next copy from the
+list. What the scripts still share is [the process](#warm-copies). A script that starts at the title or says `fresh` gets a game of its own, which ends with it, and after a script that failed or a game that ended the
+rest go on in a new one. `--fresh` gives every script its own; on 2026-12-31 both ways gave the same results on ten scripts, 937 s together against 968 s for each alone.
 
 **Characters.** A prepared character is a folder `%LOCALAPPDATA%\d2r-access-test\characters\<name>` with `<name>.d2s` and the files beside it (`--characters` names another place). It is copied into the test's mod for each
 game the runner starts, and never written back. Save files are never committed. `--saves <folder or name>` takes that one for every script instead, here and in `run.py start`.
@@ -246,11 +245,11 @@ The scripts expect the prepared character as it was on 2026-12-30: a paladin of 
 ### Measuring answers
 
 `answer_times.py` says how long each key of a check waited for its words, from the logs in `logs`; `--table` puts each kind of key in one line. In test mode the mod logs for it when a key arrived, when a line went to the speech queue, each order the game handled with
-its result, never its bytes, and each change the game shows, as `[measure] ... at=<ms> update=<n> turn=<n>`. The scripts in `scripts/measure` expect nothing and play the usual keys. Play them alone, in one copy:
+its result, never its bytes, and each change the game shows, as `[measure] ... at=<ms> update=<n> turn=<n>`. The scripts in `scripts/measure` expect nothing and play the usual keys. Play them [alone](#one-pool-of-games):
 
 ```powershell
-python -B tools/background_run/run.py check tools/background_run/scripts/measure --saves --copies 1
-python -B tools/background_run/answer_times.py $env:LOCALAPPDATA/d2r-access-test/logs/02-bag.log
+python -B tools/background_run/run.py check tools/background_run/scripts/measure --saves --alone
+python -B tools/background_run/answer_times.py $env:LOCALAPPDATA/d2r-access-test/logs/<worktree>/02-bag.log
 ```
 
 A log also holds the scripts played before it in the same game. What was found is in [answer times](answer-times.md).
@@ -267,19 +266,45 @@ the build of the mod has changed. The code is `copies.py`.
   Deleting a copy removes only the names. `D:\d2r-test` can go at any time while no test runs; until then, the space of a data file that Steam replaces isn't free.
 - **Scripts are shared out as copies get free** (`sharing.py`): the longest known one first, by the times of earlier checks in `times.json`. A script that needs a game of its own goes before those that share one,
   and a copy starts another game only if that is sooner than leaving the rest to the others.
-- **`--copies <n>`** sets how many play at once. The default is 4, the most that was tried: it was still the fastest, and no game was slower for it. All 18 scripts took 3 min 0 s with 2 copies, 2 min 14 s with 3 and 1 min 47 s with 4, each at 58 updates a second and 40 or more in the
-  slowest five seconds, about 3 GB of memory a copy (2026-12-31, 32 threads, 64 GB, an RTX 5090). A start takes about 35 s with several at once, and that is what more copies can't shorten; [warm copies](#warm-copies) do.
-- **A copy whose game doesn't start** tries once more and then leaves its scripts to the others. The rest go on, and what nobody could play is `not run`.
+- **A copy whose game doesn't start** tries once more, and is then left out by this check. One where an earlier run was not put back is left out by all until `run.py restore`. The rest go on, and what nobody could play is `not run`.
 - **While the owner's Diablo runs, no test starts,** also not in the middle of a check. A game counts as the owner's by the path of its program: every one outside `D:\d2r-test`, and one whose path Windows won't tell.
-- `--game <folder>` plays in an installation instead, one game at a time, and so does `--desktop shared` in one test copy. Only one check with `--saves` can be under way.
+- `--game <folder>` plays in an installation instead, one game at a time, when it is its turn [alone](#one-pool-of-games). `--desktop shared` plays in one test copy, each script in a game of its own.
 - **A build that is still being written isn't taken.** `build.ps1` holds a file in the staging folder until it is through, and Windows removes that file however the build ends. A copy is also compared with its build once more after it is made.
   A build never fails because a test game runs: a copy has the mod's files as real copies.
 
-Each copy has its own run, guard and `guard.log`, in `%LOCALAPPDATA%\d2r-access-test\copy-<n>`. The mod's log of each script is in `logs` beside them. `run.py status`, `stop` and `restore` are for all of them and the owner's installation at once.
+Each copy has its own run, guard and `guard.log`, in `%LOCALAPPDATA%\d2r-access-test\copy-<n>`. The mod's log of each script is in `logs\<worktree>` beside them, as the last line of a check says. `run.py status` and `restore` are for all of them and the owner's installation at once.
+
+### One pool of games
+
+All checks, from whatever worktree, share the test copies, and the pool alone says who plays in how many (the owner, 2026-12-31). Ask for a check once, in one process, and leave it: it waits its turn and then
+plays. There is no number to ask for, nothing to try again, and more shells win nothing.
+
+```text
+Waiting for a game: 2 checks ahead.
+Waiting for a game: nobody ahead, the next free one is ours.
+```
+
+It prints such a line when the number changes. Under it are the rules, which `turns.py` holds and `pool.py` keeps on disk:
+
+- **Everybody has one game before anybody has two,** and what is left over is shared evenly. This is looked at anew after every script, so a newcomer waits for one script at most, unless more callers wait than there
+  are games; then they take turns, whoever has waited longest first.
+- **A caller is a worktree,** known by the folder the tool itself lies in. All checks from there count as one.
+- **A game is held for one script.** Scripts share a loaded game by each getting it anew, so nothing is kept for a whole check.
+- **A loaded game with the right build is preferred,** but only between those whose turn it is anyway. A check starts one more game only if that is sooner than leaving the rest to those it has.
+- **The build is handed in with the check:** the mod is copied as the check comes into line, so the staging folder can be built into again at once.
+- **`--alone` is for measuring times.** The check waits in line like the others. When its turn comes nobody gets another game until it is through, and it starts once the last script beside it has ended and every loaded game is at
+  rest. It uses one game for all its scripts. Whoever waits at its end gets a game before the next one that wants to be alone.
+- **`--copies <n>`** only lowers what a check takes.
+- **What ends with whom:** Windows lets go of a file that a process has locked when the process ends, however it ends, and so a check that was killed is out of the line and its game back in the pool. No time limit decides that somebody is dead.
+- **`run.py status`** says who is in line and who plays where.
+
+**Why it can't lock up:** whoever holds a game gives it back after one script and waits for nobody in the pool meanwhile, so every wait ends when a script ends.
+
+No program runs for the pool. `%LOCALAPPDATA%\d2r-access-test\pool` has the table, a locked file for each check, and the builds handed in. Whoever wants something locks the table, removes those who have gone, looks, writes and lets go; that takes 1.5 ms.
 
 ### Warm copies
 
-A check spends its first half minute loading games. `run.py warm` keeps two of them loaded between checks (the owner's wish, 2026-12-31).
+Every game that a check starts stays loaded for the next script of whoever's turn it is, for a start takes half a minute. `run.py warm` loads some before anybody asks (the owner's wish, 2026-12-31).
 
 ```powershell
 .\build.ps1 -GameDir C:\temp\d2r-stage -Warm; .\test.ps1
@@ -287,18 +312,17 @@ python -B tools/background_run/run.py warm 2 --build C:\temp\d2r-stage
 python -B tools/background_run/run.py check tools/background_run/scripts --saves --build C:\temp\d2r-stage
 ```
 
-The first line and the second do the same for the copies. `warm` returns after a few seconds, while the games still load for about half a minute, and a check may be asked for at once. Each copy waits at the main menu, for from there a script begins soonest.
-Its guard brings it back there after every check. The code is `warm.py`, and the choice of copies is in `lanes.py`.
+The first line and the second do the same for the copies. `warm` returns after a few seconds, while the games still load for about half a minute, and a check may be asked for at once. Each game waits at the main menu, for from there a script begins soonest.
+Its guard brings it back there whenever it is given back. The code is `warm.py`.
 
-- **A check takes the warm copies that have its build** and starts cold ones beside them up to `--copies`, which end with it. Without warm copies a check is as it always was. A script that starts at the title or says `fresh` goes to a cold copy;
-  if there is none, or if a script fails, the warm game is ended and a new one is warm after the check.
-- **After a new build** say `warm` again, or build with `-Warm`. Copies that have the build stay, those with the old one are ended and replaced. If you forget, the next check does it, and begins cold.
-- **They end by themselves** when the owner starts Diablo, at once and without being asked, also from under a script, which is then `not run`. `run.py start` counts as that too, for it plays in the owner's installation. And they end with the process they are for: the assistant that names itself
-  in `CLAUDE_PID`, as Claude Code does, else the nearest process above the command that is no shell, such as a terminal window. `--with-pid <pid>` names another. `run.py stop` ends them all.
-- **`run.py status`** says of each in one line whether it is ready, which build it has, how many scripts it has played and what it ends with. With warm copies alone the last line is `No other run.`
-- **Two sessions that want copies.** Nobody waits for warm ones, for they are never in the way: a check with another build takes the copies that are free, then ends warm ones of the other session, if it needs more. They aren't brought back; that session's next check begins cold, until it
-  says `warm` again. Copies with the same build are shared, and end with the session that asked first. While a check is under way, `warm` is refused.
-- **What they cost:** about 3 GB of memory each, and a game at the main menu goes on drawing 60 times a second. End them before you measure times.
+- **They belong to the pool,** not to who started them, and stay whatever build they hold. A check whose turn it is and that finds none with its build takes, in this order: one with an older build of its own folder, which is of use to nobody; a copy with no
+  game; the one that was not used for longest among those nobody in line wants.
+- **A script that needs a game of its own** goes to a copy without a loaded one if it can. That game ends with the script, and so does one in which a script failed.
+- **They end by themselves** when the owner starts Diablo, at once and without being asked, also from under a script, which is then `not run`. `run.py start` counts as that too, for it plays in the owner's installation, and is refused while checks are under way.
+- **They end with the last process that uses the pool:** the assistant that names itself in `CLAUDE_PID`, as Claude Code does, else the nearest process above the command that is no shell, such as a terminal window. For `warm`, `--with-pid <pid>` names another. `run.py stop --all` ends them all.
+- **`run.py status`** says of each in one line whether it is ready, which build it has, how many scripts it has played and what it ends with. With loaded games alone the last line is `No other run.`
+- **`warm` takes nothing from a check:** it is refused while one is under way, whose games stay loaded anyway.
+- **What they cost:** about 3 GB of memory each, and a game at the main menu goes on drawing 60 times a second.
 
 **What a script could still see of an earlier one.** Each script gets a character that this game never had: the game [follows its save folder](engine-facts.md#characters-that-come-and-go), so a copy under a new name is put in and the one before
 the last taken out. What the process holds stays, as between the scripts of one check, but for longer:
@@ -346,7 +370,7 @@ A process of its own, the guard, does all that changes something and undoes it, 
 - The game's sound is muted for the run. Windows remembers a mute when a program ends, so the guard gives it back after the end.
   So never run `run.py start` or `check` under a time limit of the shell: on 2026-12-31 one killed the runner and the guard in the middle, and the game stayed
   muted for the owner. Then move `%LOCALAPPDATA%\d2r-access-test\run.json` aside, start a run and stop it, and look for "unmuted the game" in `guard.log`.
-  To break off a check, use `run.py stop`, which also keeps it from starting the next game. A check that is killed takes its games with it, and they put everything back.
+  To break off a check, use `run.py stop`, which ends the checks from this worktree and leaves the others alone. A check that is killed gives its game back to the pool; one that was started for a single script ends.
 
 At the end the owner's saves, the mod's data and the loader's settings are compared with copies made before. A difference is reported, and the copies stay in `before`; nothing is
 overwritten. A run doesn't start if the owner's game is running, if one of its folders is there already, or if the installed build has no test mode.
@@ -359,10 +383,6 @@ refused. If the pipe can't be made, the mod doesn't load. [How it hangs together
 
 ### Still wanted
 
-- **One pool of test games for every check** (the owner, 2026-12-31). Today a check takes all copies, even if it plays in one, so two assistants wait for each other. Instead each copy has a lock of its own, which Windows
-  drops when its holder ends; a check takes the free ones, with its own build, and waits only when none is free. A check can ask to be alone, for measuring times.
-  The total over all checks is to go up to eight if the machine holds the pace. Four was only as far as it was tried, and the time was still falling. Memory is enough at 3 GB a copy. The graphics card's may not be:
-  8.2 GB in use with one copy and 15.2 with two, of 32. So the copies' own `Settings.json` should ask for the smallest textures and window first.
 - **A way from a level to the main menu** for check scripts, by the game menu's Save and Exit.
 - **A test character kept ready,** with a level, points to spend and a mixed bag, so that no run starts by earning them.
 - **Typed text and the keys themselves.** `do` starts where the loader calls the mod, so it proves nothing about the way from the keyboard to there. The lost letters of 2026-12-30 were on that way.
