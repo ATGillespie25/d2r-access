@@ -252,7 +252,7 @@ void Observe(const Lifecycle& state, const CollisionWorld::World& world, const N
 		if (ZoneTransitions::Crosses(entity))
 			if (const auto known = CrossingMemory::Find(state.session, state.level, entity.destinationLevel, world.player)) entity.position = *known;
 	std::erase_if(remembered, theirs);
-	TerrainService::RememberPlaces(state.level, rooms, remembered);
+	TerrainService::RememberPlaces(state.level, rooms, remembered, world.player);
 	LogTownNpcs(g_context, state, scene.townNpcs, g_townNpcs.Seen(state.level, scene.townNpcs).size());
 	const auto covered = [&](CollisionWorld::Position position) { return CorpseMemory::Covered(rooms, grid, world.player, position); };
 	TerrainService::ForgetGoneQuestPlaces(state.level, rooms, scene.landmarks, covered);

@@ -4,12 +4,10 @@ The owner's rule, 2026-12-30: no arbitrary time limits. Decide by what is true i
 ([why](devlog/2026-12-30-speech.md#no-arbitrary-time-limits)). This is what a search of the code found that day. "Instead"
 is a proposal, not yet checked against the code. Take a line out when its timer is gone.
 
-## 1. Speech, the scanner and F: first
+## 1. Speech, the scanner and F: done
 
-- `PassMs` 10 s (`jump.h`), `StaleSelectionMs` 10 s (`map_survey_service.cpp`), `RestartMs` 10 s (`minion_report.h`): a list starts at the
-  nearest again. Instead: the player has moved or acted, or the area changed.
-- Lines that wait behind another: `ArrivalMs` 2.5 s (`place_discovery`) and `ArrivalHoldMs` 2.5 s (`detour_service`). Instead: the
-  reader has fallen silent.
+All replaced on 2026-12-30. What decides instead is in the speech design ([2.4, 2.9](speech-design.md#29-what-is-said-now-and-what-waits), 10.1) and in
+[speech delivery](speech-priority.md).
 
 ## 2. Walking and fighting: after the first live run
 

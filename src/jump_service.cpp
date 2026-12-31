@@ -3,12 +3,14 @@
 #include "async_log.h"
 #include "combat_target.h"
 #include "explore_goal.h"
+#include "ground_item_layout.h"
 #include "ground_items.h"
 #include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "map_survey_service.h"
 #include "movement_service.h"
+#include "native_pets.h"
 #include "native_rooms.h"
 #include "phrase.h"
 #include "play_scene.h"
@@ -145,7 +147,7 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	if (kind == Kind::Unexplored) PutSuggested(state, found, held);
 	std::vector<const EntityModel::Entity*> things;
 	for (const auto& landmark : found) things.push_back(&landmark.entity);
-	const auto pick = g_pass.Step(kind, state.session, state.level, things, held, delta, GetTickCount64());
+	const auto pick = g_pass.Step(kind, state.session, state.level, NativePets::PositionOf(state.player, GroundItemLayout::PlayerType), things, held, delta);
 	if (!pick) {
 		AsyncLog::InfoF(g_context, "[jump] kind %d: none", static_cast<int>(kind));
 		if (kind == Kind::Enemy) KillNotice::SayNone();

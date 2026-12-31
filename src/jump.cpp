@@ -78,25 +78,22 @@ std::optional<size_t> Pass::Find(const Heard& heard, const std::vector<const Ent
 	return std::nullopt;
 }
 
-std::optional<size_t> Pass::Step(Kind kind, uint64_t session, int level, const std::vector<const Entity*>& things,
-	const CurrentTarget::Tracked* held, int delta, uint64_t now) {
-	if (kind != kind_ || session != session_ || level != level_ || now - pressedMs_ >= PassMs) heard_.clear();
+std::optional<size_t> Pass::Step(Kind kind, uint64_t session, int level, std::optional<CollisionWorld::Position> at,
+	const std::vector<const Entity*>& things, const CurrentTarget::Tracked* held, int delta) {
+	if (spot_.Pressed(session, level, at) || kind != kind_) heard_.clear();
 	kind_ = kind;
-	session_ = session;
-	level_ = level;
-	pressedMs_ = now;
 	if (things.empty()) { heard_.clear(); return std::nullopt; }
 
-	if (held && held->loss == CurrentTarget::Loss::None && now - held->chosenMs < PassMs)
+	if (held && held->loss == CurrentTarget::Loss::None)
 		if (const auto listed = Find({held->entity, held->beside}, things)) {
 			const auto known = std::find_if(heard_.begin(), heard_.end(), [&](const Heard& heard) { return Find(heard, things) == listed; });
 			at_ = static_cast<size_t>(known - heard_.begin());
 			if (known == heard_.end()) heard_.push_back(Hear(things, *listed));
 		}
 
-	const auto say = [&](size_t at, size_t index) {
-		at_ = at;
-		heard_[at] = Hear(things, index);
+	const auto say = [&](size_t place, size_t index) {
+		at_ = place;
+		heard_[place] = Hear(things, index);
 		return index;
 	};
 	const auto begin = [&](size_t index) {
@@ -109,6 +106,7 @@ std::optional<size_t> Pass::Step(Kind kind, uint64_t session, int level, const s
 	std::vector<std::optional<size_t>> present;
 	for (const auto& heard : heard_) present.push_back(Find(heard, things));
 	if (delta > 0) {
+		if (!present[at_]) return begin(0);
 		for (size_t i = at_ + 1; i < present.size(); ++i)
 			if (present[i]) return say(i, *present[i]);
 		for (size_t i = 0; i < things.size(); ++i) {

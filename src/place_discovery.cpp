@@ -31,9 +31,8 @@ const D2RL::PluginContext* g_context = nullptr;
 bool g_placeAlerts = true;
 // The level being surveyed and the one before it: the way back is not a find.
 int g_surveyedLevel = 0, g_cameFrom = 0;
-// What is found so soon after arriving was in sight on arrival (PlaceNews::Worth).
-constexpr uint64_t ArrivalMs = 2500;
-uint64_t g_arrivedAt = 0;
+// Where the player first stood in it: what is found before they leave that spot was in sight on arrival (PlaceNews::Worth).
+CollisionWorld::Position g_arrivedAt{};
 // Exits with no place of their own, the Kurast sewer stairs a new game shuts again: told once a game
 // when they open, never stored (a tester, 2026-10-25: the lever's stairs logged no new exit).
 std::set<std::pair<int, uint64_t>> g_revealedExits;
@@ -90,7 +89,7 @@ std::map<int, std::vector<EntityModel::Entity>> MapPlaces(uint32_t seed) {
 	return result;
 }
 
-void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& found) {
+void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& found, CollisionWorld::Position player) {
 	// Stored by its plain name, said by the scanner's (a tomb with its symbol: a tester, 2026-10-20), a way out
 	// by the area it leads to: "Den of Evil", not the sign's "To The Den of Evil".
 	struct Found { ExploredStore::Place place; bool quest; std::string label; };
@@ -117,12 +116,11 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 	std::vector<std::pair<uint64_t, std::string>> finds; // what each is known by, and its words
 	ExplorationStore::WithPlaces(level, rooms, [&](std::vector<ExploredStore::Place>& known, std::vector<uint64_t>&) {
 		std::lock_guard lock(g_mutex);
-		const uint64_t now = GetTickCount64();
 		if (g_surveyedLevel != level) {
 			g_cameFrom = g_surveyedLevel; g_surveyedLevel = level;
-			g_arrivedAt = now;
+			g_arrivedAt = player;
 		}
-		const bool onArrival = now - g_arrivedAt < ArrivalMs;
+		const bool onArrival = PlaceNews::Arriving(g_arrivedAt, player);
 		for (const auto& [place, quest, name] : fixed) {
 			const auto novelty = ExploredStore::Classify(known, place, static_cast<uint32_t>(g_cameFrom));
 			const bool namesake = quest && ExploredStore::Namesake(known, place);

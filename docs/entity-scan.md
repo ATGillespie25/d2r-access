@@ -14,11 +14,11 @@ automap; enemies are the one live category.
   One dominant axis per push (`InputDirection::TakeRightStickPush`), so a
   diagonal push never changes both at once. Nearest by the distance each is
   spoken with (walking steps when known, else the straight line), one key for
-  all, and a flick ten seconds after the last answer starts again at the nearest
-  (`StaleSelectionMs`; a tester heard far ones first, 2026-10-12).
+  all, and once the spot of the last answer is off the screen a flick starts again at the
+  nearest (`ListPass::Spot`; a tester heard far ones first, 2026-10-12).
 - What it names is the [current target](current-target.md), and it pages on from the
   target whichever key the player chose it with, in that thing's category. The target is on the
-  list even when exploration has not found it. Ten seconds on, only the paging starts
+  list even when exploration has not found it. A screen on, only the paging starts
   over: the target stays.
 - In a menu, dialogue or pause the stick belongs to the menu (`PlayScreen::InPlay`).
   While the settings list is open (BACK+RB) it steps the list instead.

@@ -8,6 +8,7 @@
 #include "level_memory.h"
 #include "map_survey_service.h"
 #include "movement_service.h"
+#include "native_pets.h"
 #include "play_scene.h"
 #include "room_graph.h"
 #include "screen_reader.h"
@@ -90,6 +91,7 @@ std::vector<NativeRooms::Room> ExploredRooms(int, const std::vector<NativeRooms:
 namespace D2RAccess::MovementService {
 const std::vector<uint64_t>& GivenUp() { static const std::vector<uint64_t> none; return none; }
 }
+namespace D2RAccess::NativePets { std::optional<CollisionWorld::Position> PositionOf(uint32_t, uint32_t) { return Start; } }
 namespace D2RAccess::GroundItems::LootFilter { bool Active() { return false; } }
 namespace D2RAccess::MapSurveyService {
 bool Known(std::vector<Landmark>& landmarks) { landmarks = listed; return true; }

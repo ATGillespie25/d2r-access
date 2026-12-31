@@ -9,9 +9,6 @@
 
 namespace D2RAccess::DetourService {
 namespace {
-// Policy: said after the area's banner (as ArrivalHoldMs in place_discovery.cpp).
-constexpr uint64_t ArrivalHoldMs = 2500;
-
 struct Choice {
 	uint64_t session = 0;
 	int level = 0, via = 0; // the room's level, the level passed through
@@ -21,8 +18,8 @@ struct Choice {
 std::vector<Choice> g_found;
 std::optional<Choice> g_chosen;
 int g_level = 0;
-uint64_t g_arrivedAt = 0;
-bool g_handled = false;
+size_t g_looked = 0; // the most rooms loaded at any look for the way on
+bool g_onward = false; // the way on was found
 
 EntityModel::Entity Crossing(const EntityModel::Entity& room, CollisionWorld::Position at, int destination) {
 	EntityModel::Entity entity = room;
@@ -79,17 +76,22 @@ std::optional<EntityModel::Entity> Onward(const CollisionWorld::World& world) {
 	return entity;
 }
 
-bool Due(uint64_t session, int level, uint64_t now) {
+bool Due(uint64_t session, int level) {
 	if (level != g_level) {
 		g_level = level;
-		g_arrivedAt = now;
-		g_handled = false;
+		g_looked = 0;
+		g_onward = false;
 	}
 	if (g_chosen && (g_chosen->session != session || (level != g_chosen->level && level != g_chosen->via))) g_chosen.reset();
-	if (!g_chosen || g_handled || now - g_arrivedAt < ArrivalHoldMs) return false;
-	g_handled = true;
+	return g_chosen && !g_onward;
+}
+
+bool Look(const CollisionWorld::World& world) {
+	if (world.rooms.size() <= g_looked) return false;
+	g_looked = world.rooms.size();
 	return true;
 }
+void Found() { g_onward = true; }
 
 void ForgetReached(const CollisionWorld::World& world) {
 	if (g_chosen && world.level == g_chosen->level && !LevelMemory::CutOff(world, {&g_chosen->room}).front()) g_chosen.reset();

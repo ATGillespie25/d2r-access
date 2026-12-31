@@ -39,6 +39,10 @@ Unit tested only; that NVDA tells when it falls silent was measured.
 4. Open the inventory, the skill tree and the shop, and turn tabs with Page Up and Page Down: the title or tab whole, then the first place, with no pause
    that annoys and nothing cut off. An arrow at once: its cell comes straight away.
 5. Stand among a dozen things on the ground with Ctrl+I on: groups of up to four, one after the other without a pause between, and none of what you took meanwhile.
+6. Press Tab through several enemies while running: each press goes on to another. Run a screen away and press it: the nearest again, unless that is your
+   target already. The same with Page Down and with the companions' key. Kill the one just named and press Tab: the nearest again.
+7. Take a detour to an unexplored area: across the border the area's name, then the way on, in the direction it has by then.
+8. Arrive in a town and stand still: its exits are not said as found.
 
 ## F takes enemies first, 2026-12-30
 

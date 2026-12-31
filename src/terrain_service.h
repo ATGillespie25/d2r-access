@@ -32,7 +32,7 @@ std::vector<EntityModel::Entity> KnownPlaces(int level, const std::vector<Native
 // Keeps the fixed places among `found` (what the scanner counts as
 // discovered) with the record of the map `rooms` belong to.
 std::map<int, std::vector<EntityModel::Entity>> MapPlaces(uint32_t seed);
-void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& found);
+void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& found, CollisionWorld::Position player);
 // Drops the quest objects kept here whose spot `covered` says is in view while no quest
 // object of `present` stands on it: used, or freed by another player.
 void ForgetGoneQuestPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& present,

@@ -59,9 +59,8 @@ std::vector<Entry> Entries(const std::vector<Pet>& pets, const std::function<Kin
 	return entries;
 }
 
-int Stepper::Next(size_t count, uint64_t now) {
-	const bool fresh = at_ < 0 || now < last_ || now - last_ >= RestartMs;
-	last_ = now;
+int Stepper::Next(size_t count, uint64_t session, int level, std::optional<CollisionWorld::Position> at) {
+	const bool fresh = spot_.Pressed(session, level, at) || at_ < 0;
 	if (count == 0) { at_ = -1; return -1; }
 	at_ = fresh ? 0 : (at_ + 1) % static_cast<int>(count);
 	return at_;

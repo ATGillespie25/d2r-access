@@ -1,5 +1,7 @@
 #pragma once
 
+#include "list_pass.h"
+
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -47,15 +49,14 @@ std::vector<Entry> Entries(const std::vector<Pet>& pets, const std::function<Kin
 
 // BACK+RT steps through the mercenary, the summons and the party members, one
 // per press (a tester, 2026-10-14), from a list made again at every press. After
-// the last it goes round to the first, and a press after RestartMs without one
-// starts again at the first: the next look is a new one.
-inline constexpr uint64_t RestartMs = 10000;
+// the last it goes round to the first, and once the player has gone a screen since the last
+// press (list_pass.h) it starts again at the first: the next look is a new one.
 class Stepper {
 public:
-	// The entry a press at `now` reads among `count`, -1 when there is none.
-	int Next(size_t count, uint64_t now);
+	// The entry a press at `at` reads among `count`, -1 when there is none.
+	int Next(size_t count, uint64_t session, int level, std::optional<CollisionWorld::Position> at);
 private:
 	int at_ = -1;
-	uint64_t last_ = 0;
+	ListPass::Spot spot_;
 };
 }

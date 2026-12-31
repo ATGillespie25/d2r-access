@@ -468,7 +468,9 @@ Pressing again:
 - A key held down answers once. Its repeats would each cut the last name off.
 - The next nearest not yet heard in this pass (unexplored ground: the next in its order), so moving enemies can't trade places forever.
 - Past the last comes the nearest again, back past the first the farthest, each just read (68).
-- After 10 seconds, or a jump to another kind, the next press begins at the nearest.
+- The next press begins at the nearest once the spot of the last press is off the screen, the area changed, what was said last is dead, taken or gone,
+  or another kind was asked for. The current target counts as heard. A few steps end nothing, or pressing on the run would only ever name the nearest.
+- The scanner and the companions' key begin again the same way, but for the thing that is gone.
 - None: "No enemies", "No loot", "No objects", "No exits", "No players", "No townsfolk", "No unexplored ground".
   The old target stays. With a loot filter hiding some: "No loot. Filtered: 3."
 - Page-key browsing uses the same readouts, naming the kind when it changes. Never "2 of 5".

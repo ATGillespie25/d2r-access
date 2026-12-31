@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "corpse_memory.h"
 #include "entity_layout.h"
+#include "game_session.h"
 #include "ground_item_layout.h"
 #include "localization.h"
 #include "native_entities.h"
@@ -169,7 +170,8 @@ std::vector<MinionReport::Entry> Summons(uint32_t player, std::vector<uint32_t>&
 void StepCompanions(const D2RL::PluginContext* context) {
 	const NativeMemory::ReadScope scope;
 	const auto entries = Companions();
-	const int at = g_companions.Next(entries.size(), GetTickCount64());
+	const auto state = GameSession::Now();
+	const int at = g_companions.Next(entries.size(), state.session, state.level, NativePets::PositionOf(state.player, GroundItemLayout::PlayerType));
 	const std::string text = at < 0 ? Strings::Current().noCompanions : entries[static_cast<size_t>(at)];
 	AsyncLog::InfoF(context, "[vitals] BACK+RT %d of %zu -> \"%s\"", at + 1, entries.size(), text.c_str());
 	ScreenReader::Speak(text, true);

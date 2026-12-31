@@ -20,9 +20,13 @@ bool IsDetour(const EntityModel::Entity& entity);
 void Chosen(const EntityModel::Entity& entity);
 // In the level passed through: the crossing back in, on the way to the room chosen.
 std::optional<EntityModel::Entity> Onward(const CollisionWorld::World& world);
-// True once for each level come into with a room chosen, some time after arriving. Forgets the choice
+// Whether a level was come into with a room chosen, and the way on is not found yet. Forgets the choice
 // when the game or the levels are others. Cheap: called every update.
-bool Due(uint64_t session, int level, uint64_t now);
+bool Due(uint64_t session, int level);
+// One look for the way on. False where there is nothing new to look at: the level loads room by room, and each look is
+// at more of it than any before.
+bool Look(const CollisionWorld::World& world);
+void Found();
 // Forgets the choice once its room is got to on foot from where `world` has the player.
 void ForgetReached(const CollisionWorld::World& world);
 }

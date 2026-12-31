@@ -66,11 +66,6 @@ double Clearance(Position from, const std::vector<Position>& threats) {
 	return nearest;
 }
 
-bool OnScreen(Position player, Position at, const Screen& screen) {
-	const double dx = at.x - player.x, dy = at.y - player.y;
-	return std::abs(dx - dy) <= screen.halfWidth && std::abs(dx + dy) <= screen.halfHeight;
-}
-
 std::optional<size_t> NearestOnScreen(Position player, const std::vector<Position>& corpses, const Screen& screen) {
 	std::optional<size_t> nearest;
 	double best = 0;

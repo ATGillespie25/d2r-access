@@ -22,22 +22,20 @@ Entity Make(uint32_t id, const char* name, Thing kind = Thing::Enemy, CollisionW
 	return entity;
 }
 
-// Keys pressed a second apart over a world that changes between them.
+// Keys pressed over a world that changes between them.
 struct Player {
 	Pass pass;
 	std::vector<Entity> world; // nearest first
-	uint64_t now = 100'000;
+	std::optional<CollisionWorld::Position> at = CollisionWorld::Position{500, 500};
 	std::optional<CurrentTarget::Tracked> held;
 
 	std::string Press(int delta, Kind kind = Kind::Enemy, uint64_t session = 1, int level = 2) {
 		std::vector<const Entity*> things;
 		for (const auto& entity : world) things.push_back(&entity);
-		now += 1000;
-		const auto pick = pass.Step(kind, session, level, things, held ? &*held : nullptr, delta, now);
+		const auto pick = pass.Step(kind, session, level, at, things, held ? &*held : nullptr, delta);
 		if (!pick) return "none";
 		held.emplace();
 		held->entity = world[*pick];
-		held->chosenMs = now;
 		return world[*pick].name;
 	}
 	std::string Next() { return Press(1); }
@@ -80,7 +78,7 @@ void VanishedOnes() {
 	Check(player.Back() == "A", "back passes over one that is gone");
 	Check(player.Next() == "C", "and so does going on");
 	player.world = {A, D};
-	Check(player.Next() == "D", "when the one just heard dies, on goes to the next");
+	Check(player.Next() == "A" && player.Next() == "D", "when the one just heard dies, on begins at the nearest again");
 	player.world = {D};
 	Check(player.Back() == "D", "with the others gone the last one is said to begin again");
 	player.world.clear();
@@ -99,11 +97,18 @@ void AloneOrNone() {
 void NewPass() {
 	auto player = Among({A, B, C});
 	Check(player.Next() == "A" && player.Next() == "B", "two heard");
-	player.now += PassMs - 1001;
-	Check(player.Next() == "C", "still going within the time");
-	player.now += PassMs;
-	Check(player.Next() == "A", "left alone, it begins at the nearest and says no edge");
-	Check(player.Next() == "B", "two heard");
+	player.at->x += 20;
+	Check(player.Next() == "C", "still going a few steps on");
+	player.at->x += 40;
+	Check(player.Next() == "A" && player.Next() == "B", "a screen further on, it begins at the nearest and says no edge");
+	for (const char* name : {"A", "B", "C"}) { player.at->x += 20; Check(player.Next() == name, "pressed on the run, each press goes on from the last"); }
+	player.at.reset();
+	Check(player.Next() == "A", "and where the player is not known, on it goes");
+	player.at = CollisionWorld::Position{900, 500};
+	Check(player.Next() == "B", "a screen on, with the target the nearest still, the next nearest is named");
+	player.held.reset();
+	player.at->x += 500;
+	Check(player.Next() == "A", "and with no target the nearest");
 	player.world = {Make(9, "Charm", Thing::Item)};
 	Check(player.Press(1, Kind::Loot) == "Charm", "another kind");
 	player.world = {A, B, C};
@@ -140,7 +145,6 @@ void GoesOnFromAnothersChoice() {
 	const auto choose = [&](const Entity& entity) {
 		player.held.emplace();
 		player.held->entity = entity;
-		player.held->chosenMs = player.now;
 	};
 	choose(A);
 	Check(player.Next() == "B", "the enemy an attack just took is not named again");
@@ -149,13 +153,11 @@ void GoesOnFromAnothersChoice() {
 	auto late = Among({A, B, C});
 	late.held.emplace();
 	late.held->entity = A;
-	late.held->chosenMs = late.now;
-	late.now += PassMs;
-	Check(late.Next() == "A", "one chosen long ago does not");
+	late.at->x += 500;
+	Check(late.Next() == "B", "so does one chosen long ago and far away, while it is the target");
 	auto lost = Among({A, B});
 	lost.held.emplace();
 	lost.held->entity = A;
-	lost.held->chosenMs = lost.now;
 	lost.held->loss = CurrentTarget::Loss::Dead;
 	Check(lost.Next() == "A", "nor one that is lost");
 }

@@ -68,11 +68,14 @@ int main() {
 	Check(entries[0].name.empty() && entries[1].name == "Goatman" && entries[1].life == 65, "and gives its name and life apart, for where it stands to go between");
 	// BACK+RT, one entry per press.
 	Stepper stepper;
-	Check(stepper.Next(0, 1000) == -1, "nothing to step through");
-	Check(stepper.Next(3, 2000) == 0 && stepper.Next(3, 3000) == 1 && stepper.Next(3, 4000) == 2, "each press the next");
-	Check(stepper.Next(3, 5000) == 0, "after the last, the first again");
-	Check(stepper.Next(2, 6000) == 1 && stepper.Next(2, 7000) == 0, "the list is made again at each press");
-	Check(stepper.Next(3, 7000 + RestartMs) == 0, "a press after a pause starts at the first");
+	const D2RAccess::CollisionWorld::Position here{500, 500}, nearby{510, 500}, far{600, 500};
+	Check(stepper.Next(0, 1, 2, here) == -1, "nothing to step through");
+	Check(stepper.Next(3, 1, 2, here) == 0 && stepper.Next(3, 1, 2, nearby) == 1 && stepper.Next(3, 1, 2, std::nullopt) == 2, "each press the next, a few steps on or not");
+	Check(stepper.Next(3, 1, 2, here) == 0, "after the last, the first again");
+	Check(stepper.Next(2, 1, 2, here) == 1 && stepper.Next(2, 1, 2, here) == 0, "the list is made again at each press");
+	Check(stepper.Next(3, 1, 2, here) == 1 && stepper.Next(3, 1, 2, far) == 0, "a screen further on it starts at the first");
+	Check(stepper.Next(3, 1, 2, far) == 1 && stepper.Next(3, 1, 3, far) == 0, "and so it does in another area");
+	Check(stepper.Next(3, 1, 3, far) == 1 && stepper.Next(3, 2, 3, far) == 0, "or another game");
 	Passed();
 	return 0;
 }

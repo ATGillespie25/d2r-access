@@ -9,9 +9,12 @@
 #include "current_target.h"
 #include "detour_service.h"
 #include "entity_cue_service.h"
+#include "ground_item_layout.h"
 #include "keyboard_menu.h"
 #include "kill_notice.h"
+#include "list_pass.h"
 #include "map_survey.h"
+#include "native_pets.h"
 #include "native_world.h"
 #include "news.h"
 #include "play_scene.h"
@@ -52,9 +55,8 @@ uint64_t                   g_nextObserve = 0;
 EntityModel::Category g_category = EntityModel::Category::Unknown;
 // The mode the category was chosen in: the other one has another list.
 bool g_categoryAssisted = true;
-// Design value: after this long without a scanner answer or a choice, paging starts again at the nearest.
-constexpr uint64_t    StaleSelectionMs = 10000;
-uint64_t              g_answeredAt = 0;
+// Where the player last chose from a list. Once that is off the screen, paging starts again at the nearest.
+ListPass::Spot        g_spot;
 
 enum class Request : int { None, Repeat, PreviousObject, NextObject, PreviousCategory, NextCategory, ReachFilter };
 std::atomic<Request> g_request{ Request::None };
@@ -102,21 +104,43 @@ std::string Describe(const MapSurvey::Landmark& landmark) {
 	return Play::Describe(landmark.entity, landmark.offset, onFoot ? static_cast<double>(landmark.steps) : landmark.straightLine, landmark.detail);
 }
 
+// In the level a detour passes through: the crossing back in, as it is listed.
+std::optional<MapSurvey::Landmark> Onward(const CollisionWorld::World& world) {
+	const auto onward = DetourService::Onward(world);
+	if (!onward) return std::nullopt;
+	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, CollisionWorld::Layer::Movement, false);
+	const auto landmarks = MapSurvey::Survey(world, grid, {*onward}, FullAssistance());
+	return landmarks.empty() ? std::nullopt : std::optional(landmarks.front());
+}
+
+// From where the player is when it is told; empty once the room is got to or the choice is another.
+std::string OnwardNow() {
+	const auto state = GameSession::Now();
+	CollisionWorld::World world;
+	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return {};
+	DetourService::ForgetReached(world);
+	const auto landmark = Onward(world);
+	return landmark ? Describe(*landmark) : std::string{};
+}
+
 // Come into the level a detour passes through: the way on is said and offered to guidance and walks.
-void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
-	if (!DetourService::Due(state.session, state.level, now)) return;
+void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state) {
+	if (!DetourService::Due(state.session, state.level)) return;
 	CollisionWorld::World world;
 	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return;
 	DetourService::ForgetReached(world);
-	const auto onward = DetourService::Onward(world);
-	if (!onward) return;
-	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, CollisionWorld::Layer::Movement, false);
-	const auto landmarks = MapSurvey::Survey(world, grid, {*onward}, FullAssistance());
-	if (landmarks.empty()) return;
-	if (!TargetService::Held().Get()) TargetService::Choose(*onward, CurrentTarget::Source::Route);
-	const std::string text = Describe(landmarks.front());
-	AsyncLog::InfoF(context, "[survey] detour onward: %s", text.c_str());
-	News::Note({.kind = News::Kind::WayOn, .words = [landmarks] { return Describe(landmarks.front()); }});
+	if (!DetourService::Look(world)) return;
+	const auto landmark = Onward(world);
+	if (!landmark) return;
+	DetourService::Found();
+	if (!TargetService::Held().Get()) TargetService::Choose(landmark->entity, CurrentTarget::Source::Route);
+	AsyncLog::InfoF(context, "[survey] detour onward: %s", Describe(*landmark).c_str());
+	News::Note({.kind = News::Kind::WayOn, .words = OnwardNow});
+}
+
+bool PressedElsewhere() {
+	const auto state = GameSession::Now();
+	return g_spot.Pressed(state.session, state.level, NativePets::PositionOf(state.player, GroundItemLayout::PlayerType));
 }
 
 // A listed thing as it is said; a seal with how many are left to open, the count the quest waits on.
@@ -205,16 +229,13 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 		return;
 	}
 
-	// A selection left alone for a while is forgotten: the next flick starts again
-	// from the nearest, wherever the player has walked since (a tester).
-	const uint64_t now = GetTickCount64();
+	// Once the player has walked on, a flick starts again from the nearest (a tester). Where that is the target
+	// already, it goes on from there.
 	const bool flick = request == Request::NextObject || request == Request::PreviousObject;
-	const uint64_t last = std::max(g_answeredAt, target ? target->chosenMs : 0);
-	const bool stale = last && now - last >= StaleSelectionMs;
-	g_answeredAt = now;
 	std::vector<const EntityModel::Entity*> things;
 	for (const auto& member : members) things.push_back(&member.entity);
-	const size_t index = !flick ? 0 : CurrentTarget::Step(things, stale ? nullptr : target, request == Request::NextObject ? 1 : -1);
+	const bool elsewhere = PressedElsewhere() && !(target && CurrentTarget::Same(target->entity, *things.front()));
+	const size_t index = !flick ? 0 : CurrentTarget::Step(things, elsewhere ? nullptr : target, request == Request::NextObject ? 1 : -1);
 	// The category name first when the category changed, so the player knows
 	// which list they are in before hearing the object itself. The name only:
 	// how many it holds is a count, and counts are not spoken.
@@ -267,6 +288,8 @@ void PollStick() {
 void Repeat() { g_request.store(Request::Repeat); }
 
 std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Source source, const std::string& before) {
+	(void)PressedElsewhere();
+	if (landmark.entity.kind == EntityModel::Kind::Enemy) KillNotice::Alive(landmark.entity.id);
 	TargetService::Choose(landmark.entity, source);
 	DetourService::Chosen(landmark.entity);
 	TutorialService::Scanned(landmark.entity);
@@ -349,7 +372,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 
 	const Lifecycle state = GameSession::Now();
 	if (!state.ready || state.level == 0 || !PlayScreen::InPlay()) return;
-	SayOnward(context, state, now);
+	SayOnward(context, state);
 	Keep(state, now);
 }
 

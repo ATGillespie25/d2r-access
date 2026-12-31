@@ -262,8 +262,9 @@ No legacy text files remain in that installation. Listening in game is pending.
 ## Discoveries after the banner, by their full name (2026-10-20)
 
 A tester: arriving in the Canyon of the Magi, the waypoint beside the arrival was never said. A place
-found in the first 2.5 s of a level (`ArrivalHoldMs` in `place_discovery.cpp`) was said at once and cut by
-the area's banner, which interrupts; such finds now wait and are said after that window. A find
+found on arrival was said at once and cut by
+the area's banner, which interrupted; the area's name is now a fact that goes first, and the find follows it. In a town what is found
+before the player has left the spot they came in at is no news (`PlaceNews::Arriving`). A find
 is said by the scanner's own name, so a tomb carries its symbol ("Tomb of Tal Rasha: Double
 Chevron"); it is still stored by its plain name. Unverified live. *Superseded 2026-11-01: testers finished the whole game, Acts I to V, with this in place.*
 

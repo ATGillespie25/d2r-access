@@ -4,6 +4,7 @@
 #include "navigation_grid.h"
 #include "collision_world.h"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -45,7 +46,10 @@ struct Screen {
 };
 // Whether `at` is on the screen around `player`. Only what is on screen can be
 // clicked, so only that is fought or used.
-bool OnScreen(Position player, Position at, const Screen& screen = {});
+inline bool OnScreen(Position player, Position at, const Screen& screen = {}) {
+	const double dx = at.x - player.x, dy = at.y - player.y;
+	return std::abs(dx - dy) <= screen.halfWidth && std::abs(dx + dy) <= screen.halfHeight;
+}
 // The place in `corpses` of the nearest one on screen; none when there is none.
 std::optional<size_t> NearestOnScreen(Position player, const std::vector<Position>& corpses, const Screen& screen = {});
 
