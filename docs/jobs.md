@@ -10,7 +10,15 @@ a player's ear in [live checks](live-checks.md).
 
 ## Next
 
-1. **One pool of test games** for every check, up to eight at once. After the games kept loaded. [What it is](testing.md#still-wanted).
+1. **One pool of test games** for every check, up to eight at once. After the games kept loaded, and before any other job that needs games. The owner, 2026-12-31: games are scarce, and an assistant can't judge how
+   many it needs, since its own job always looks the most important. So nobody asks for a number:
+   - A check hands in its scripts and its build, waits in that one process, and says how many are ahead of it. No loops that try again.
+   - Every check that waits gets one game before any gets a second. What is left over is shared out evenly, and shared out anew after each script, so a newcomer waits for one script and not for a whole set.
+   - All checks from one worktree count as one, so that more shells win nothing.
+   - A game is held only while a script plays in it, and nobody holds one while waiting for another. So nothing can lock up. Windows drops the lock of a program that dies.
+   - A check that measures times can ask to be alone. It waits its turn like the others, and gives the machine back after its scripts.
+   - A game that has the right build loaded is preferred, but never at the cost of somebody's turn.
+   - Games kept loaded belong to the pool, not to who started them.
    With it, two races of the test tools that showed once under load, 2026-12-31, in `background-front`: "All pipe instances are busy" on a second connection, and the guard's `over:` line missing from its log
    (perhaps two threads appending at once; not checked).
 2. **The rest of the timers.** [The list of them](time-limits.md).
