@@ -39,7 +39,6 @@ public:
 		Command command = Command::None; // to be carried out now
 		Order replaced;                  // one that waited, and is not to be any more
 		bool drops = false;              // the tap has had its time, and is not to cast any more
-		bool waited = false;             // `command` waited for the tap: what it says queues behind the fight's news
 	};
 	// Every update in play, with the command taken in it.
 	Answer Look(Command pressed, const Now& now) {
@@ -60,7 +59,7 @@ public:
 		if (now.walks) since_ = now.ms;
 		const bool late = now.walks ? now.ms - pressed_ >= SkillPress::WalkMs : now.ms - since_ >= SkillPress::QueueMs;
 		if (now.uncast && !late) return {};
-		return {.command = Drop().command, .drops = now.uncast, .waited = true};
+		return {.command = Drop().command, .drops = now.uncast};
 	}
 
 	// A walk or a press came to a way out too soon. False when an order behind a cast waits, which is the newer: a walk goes on

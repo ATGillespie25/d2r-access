@@ -8,6 +8,7 @@
 #include "movement_service.h"
 #include "native_entities.h"
 #include "native_skill_bar.h"
+#include "news_stand_in.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -52,8 +53,10 @@ struct Hopped { std::string name, still; Position from; };
 std::optional<Hopped> hopped;   // the same of the last hop
 std::optional<Watched> watched; // what the last cast's outcome is looked for on
 int struck = 0;                 // enemies whose death is waited for
+CurrentTarget::Holder chosen;   // the target, as far as a refusal asks whether there is one
 int overtaken = 0;              // walks a cast has taken the place of
 int cancelled = 0;              // outcomes of earlier orders given up
+bool refuses = false;           // the game takes no order on a unit
 }
 
 namespace D2RAccess::KnownGroundService {
@@ -74,7 +77,7 @@ bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand
 	return scene.read = true;
 }
 const CurrentTarget::Tracked* TargetNow(const Lifecycle&, const Scene&) { return &target; }
-bool SayAbsent(const CurrentTarget::Tracked&) { return false; }
+bool SayAbsent(const CurrentTarget::Tracked&, bool) { return false; }
 std::string NameOf(const Entity& entity) { return entity.name; }
 void SayRefused(const Entity& entity) { said = Format(Strings::Current().outcomeRefused, entity.name.c_str()); }
 }
@@ -83,27 +86,32 @@ std::optional<LevelRoute::Area> Place(uint32_t, uint64_t, int, const CollisionWo
 }
 namespace D2RAccess::ZoneTransitions { bool Crosses(const Entity&) { return false; } }
 namespace D2RAccess::MovementService {
-bool Ready() { return true; }
+bool Ready(FeatureReport::Group) { return true; }
 Mode CurrentMode() { return Mode::Idle; }
 void End(const char*, bool) {}
 }
 namespace D2RAccess::NativeActions {
 bool SkillAt(Hand, Position cell) { aimed = cell; return true; }
 bool SkillHere(Hand) { return true; }
-bool SkillOn(Hand, Unit type, uint32_t id, bool) { on = {type, id}; return true; }
+bool SkillOn(Hand, Unit type, uint32_t id, bool) { on = {type, id}; return !refuses; }
 }
 namespace D2RAccess::NativeEntities { UsableCorpses LastUsableCorpses() { return {}; } }
 namespace D2RAccess::NativeSkillBar { std::string SkillName(int) { return "Leap"; } }
 namespace D2RAccess::ActWatch {
-void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool cast) { watched = {entity, cast}; }
+void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool cast, int) { watched = {entity, cast}; }
 void Cancel(const char*) noexcept { ++cancelled; }
 void StartHop(const Play::Lifecycle&, std::string name, std::string still, Position from, uint64_t) { hopped = Hopped{name, still, from}; }
 bool OwesHop() { return hopped.has_value(); }
 }
 namespace D2RAccess::WalkOrders { void Overtaken() noexcept { ++overtaken; } }
-namespace D2RAccess::KillNotice { void Struck(const Play::Lifecycle&, const Entity&, uint64_t) { ++struck; } }
+namespace D2RAccess::KillNotice {
+void Struck(const Play::Lifecycle&, const Entity&, uint64_t) { ++struck; }
+void SayNone() { said = Strings::Current().targetNone; }
+}
+namespace D2RAccess::TargetService { CurrentTarget::Holder& Held() { return chosen; } }
 namespace D2RAccess::HopWatch { void Cast(Position, Position, std::string) {} }
 namespace D2RAccess::SpokenDirection { const char* Of(Position, const Strings::Table&) { return "right"; } }
+namespace D2RAccess::News { void Heard(Kind, const std::string& text) { said = text; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
 
 namespace {
@@ -198,6 +206,11 @@ void OnTheTarget() {
 		Check(Hop(Telekinesis, {Go::Unit}) != takes && on.has_value() != takes, "it is not used on a portal or stairs, and is on a waypoint");
 		Check(said == (takes ? Play::Format(Strings::Current().outcomeRefused, "Den of Evil") : ""), "and the player hears that");
 	}
+	Toward({Left + 24.0, Top + 20.0}, EntityModel::Kind::Item);
+	target.entity.unit = 4;
+	refuses = true;
+	Check(!Hop(Telekinesis, {Go::Unit}) && said == Play::Format(Strings::Current().outcomeRefused, "Den of Evil"), "an order the game takes not is refused by the thing's name");
+	refuses = false;
 	// What came of it shows on the thing itself, for the skills that do to it what F would.
 	constexpr int IronGolem = 90;
 	Toward({Left + 24.0, Top + 20.0}, EntityModel::Kind::Item);
@@ -211,6 +224,14 @@ void OnTheTarget() {
 	on.reset();
 	Check(!Hop(Telekinesis, {Go::Unit}) && !on && said == Play::Format(Strings::Current().targetOutOfReach, "Den of Evil"), "a place has nothing to use it on, and that is said");
 	Check(!Hop(Telekinesis, {Go::NoTarget}) && said == Strings::Current().targetMissing, "nor has no target");
+	const std::string refused = Play::Format(Strings::Current().outcomeRefused, "Leap");
+	Check(!Hop(3, {Go::NoTarget}) && said == refused, "Unsummon can do nothing with whatever might be chosen");
+	Entity enemy;
+	enemy.kind = EntityModel::Kind::Enemy;
+	chosen.Choose(enemy, CurrentTarget::Source::Step, 1000);
+	Check(!Hop(IronGolem, {Go::NoTarget}) && said == refused, "nor a golem's skill with an enemy chosen");
+	chosen.Clear();
+	Check(!Hop(IronGolem, {Go::NoTarget}) && said == Strings::Current().targetMissing, "with nothing chosen, choosing an item would help");
 	Check(!Hop(TeleportAim::Skill, {Go::NoFoes}) && said == Strings::Current().targetNone, "with nothing to get away from no hop is given");
 }
 }
@@ -235,7 +256,7 @@ void Repeats() {
 	cancelled = 0;
 	for (const int skill : {TeleportAim::Skill, Leap}) {
 		Check(CastService::Cast(play, Hand::Right, skill, {Go::Way, {1, 0}}, true, 2000) && hopped && !watched, "a hop has one outcome, and is not looked for as a cast too");
-		Check(hopped->from.x == standing.x && hopped->still == (skill == Leap ? Play::Format(Strings::Current().outcomeRefused, "Leap") : Strings::Current().teleportStill),
+		Check(hopped->from.x == standing.x && hopped->still == Play::Format(Strings::Current().outcomeRefused, "Leap"),
 			"with its own words when it moves nobody");
 	}
 	Check(cancelled == 1, "the first gives up the order before it, the second not the hop before it");

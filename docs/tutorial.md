@@ -92,7 +92,7 @@ to it, so a step that changes always leaves the player on the newest message. Th
   keeps it like BACK's face buttons, decided on the press's first frame (`pad_filter_tests`), and
   the press counts as no ordinary D-pad edge for the mod's other readers.
 - Browsing works in play only, cuts in on the message being said, and says "First message" / "Last message" before the
-  text when it cannot move further ("Last message" only once the tutorial is over). New messages queue (speech kind `Tutorial`, "waits its turn").
+  text when it cannot move further ("Last message" only once the tutorial is over). New messages wait for calm.
 - The history is rebuilt from the step reached when a game resumes the tutorial, so only the step
   is saved. A sound's name in it carries its sound: read back, the name is said and the sound
   plays after it (`ReadMs`), so any sound taught can be heard again later.
@@ -358,12 +358,8 @@ bought: the shop opened and left ends the step, and the shop lesson says so (the
 there may be no gold for the tomes). The skill point step
 ends when no skill point is left.
 
-**The tutorial first** (2026-11-02, the user: "the tutorial's text should have priority, cutting in
-on what the reader says"): `priority-tutorial` defaults to "cannot be cut off" (`Level::Holds`), and
-each message is said whole (`SpeechPriority::SayWhole`): it cuts in, and what would cut in meanwhile
-(all but the player's own life falling low, after which it is said again) queues behind it until the
-reader says it is over (`ScreenReader` lets a held phrase go when
-`is_speaking` answers silence), the guessed length at most. The settings list can still set it back. A menu message is now tied to its menu (`MenuMessage(text, shown)`) and dropped once
+**The tutorial's place** (2026-12-30): its words wait for calm in play, and for silence, and the player's key cuts them off like anything else
+([speech priority](speech-priority.md)). A message cut off is read back with the tutorial's own keys. A menu message is now tied to its menu (`MenuMessage(text, shown)`) and dropped once
 that menu shuts: the sheet's words were said in the tree after the player had moved on.
 
 **Words in a menu** (fixed 2026-10-21): the first level-up test heard nothing in the sheet. In a

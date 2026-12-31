@@ -13,6 +13,7 @@
 #include "map_survey_service.h"
 #include "native_entities.h"
 #include "native_world.h"
+#include "news.h"
 #include "party_trail.h"
 #include "pass_through.h"
 #include "play_reach.h"
@@ -315,7 +316,7 @@ std::optional<Ids> Enterable(const Lifecycle& state, const CollisionWorld::World
 	return enterable;
 }
 
-void SayNoWay(const Lifecycle& state, const CollisionWorld::World& world, const EntityModel::Entity& target, const std::optional<LevelRoute::Area>& border) {
+void SayNoWay(const Lifecycle& state, const CollisionWorld::World& world, const EntityModel::Entity& target, const std::optional<LevelRoute::Area>& border, bool asked) {
 	const auto& strings = Strings::Current();
 	const auto* reach = LevelMemory::Reached(state, world);
 	const auto goal = LevelMemory::GoalOf(state, target, border);
@@ -332,7 +333,8 @@ void SayNoWay(const Lifecycle& state, const CollisionWorld::World& world, const 
 		JumpService::Suggest(state, hint->entity.placeId);
 	}
 	AsyncLog::InfoF(g_context, "[known] %s", text.c_str());
-	ScreenReader::Speak(text, true);
+	if (asked) ScreenReader::Speak(text, true);
+	else News::Note(News::Kind::Outcome, text, target.id);
 }
 
 void Forget(int level) {

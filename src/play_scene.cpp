@@ -5,6 +5,7 @@
 #include "level_memory.h"
 #include "native_entities.h"
 #include "native_world.h"
+#include "phrase.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "target_readout.h"
@@ -98,20 +99,22 @@ const CurrentTarget::Tracked* TargetNow(const Lifecycle& state, const Scene& sce
 	return TargetService::Held().Get();
 }
 // Says that the target is lost, or not to be found, and is no place to go. A lost one is let go.
-bool SayAbsent(const CurrentTarget::Tracked& target) {
+bool SayAbsent(const CurrentTarget::Tracked& target, bool asked) {
 	const bool lost = target.loss != CurrentTarget::Loss::None;
 	if (!lost && target.placed) return false;
-	SayLost(target, true);
+	SayLost(target, asked);
 	if (lost) TargetService::Clear("lost, and said so");
 	return true;
 }
 void SayLost(const CurrentTarget::Tracked& target, bool asked) {
-	const std::string name = NameOf(target.entity);
 	const bool lost = target.loss != CurrentTarget::Loss::None, enemy = lost && target.entity.kind == EntityModel::Kind::Enemy;
+	if (enemy && target.loss == CurrentTarget::Loss::Dead) return KillNotice::Died(target.entity, asked);
 	const bool told = enemy && KillNotice::Told(target.entity.id);
 	if (enemy) KillNotice::Said(target.entity.id);
-	if (told && !asked) ScreenReader::Withhold(name, "outcome", "already named");
-	else ScreenReader::Speak(lost ? TargetService::LossText(target.loss, name) : Format(Strings::Current().targetOutOfReach, name.c_str()), true);
+	const char* format = lost ? Strings::Current().targetGone : Strings::Current().targetOutOfReach;
+	if (asked) ScreenReader::Speak(Phrase::Formatted(format, NameOf(target.entity)), true);
+	else if (told) ScreenReader::Withhold(NameOf(target.entity), "outcome", "already named");
+	else TargetService::NoteOutcome(target.entity, format);
 }
 void SayRefused(const Entity& target) {
 	ScreenReader::Speak(Format(Strings::Current().outcomeRefused, NameOf(target).c_str()), true);
@@ -148,6 +151,10 @@ int UseSteps(const Navigation::Grid& grid, const Entity& entity) {
 	const int steps = Steps(grid, entity.position, Margin(entity));
 	if (steps >= 0 || !entity.padClass) return steps;
 	return Steps(grid, entity.position, static_cast<int>(std::ceil(UseReach + HalfFootprint(entity))));
+}
+
+std::string Toward(const Entity& enemy, Position player, const std::string& name) {
+	return TargetReadout::Way(name, {enemy.position.x - player.x, enemy.position.y - player.y}, Distance(player, enemy.position), Strings::Current());
 }
 
 std::string NameOf(const Entity& entity) {

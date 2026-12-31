@@ -1,0 +1,68 @@
+#include "news.h"
+
+#include "async_log.h"
+#include "game_session.h"
+#include "play_screen.h"
+#include "screen_reader.h"
+#include "tutorial.h"
+
+#include <windows.h>
+
+#include <array>
+#include <atomic>
+
+namespace D2RAccess::News {
+namespace {
+const D2RL::PluginContext* g_context = nullptr;
+Board g_board;
+uint64_t g_fought = 0;
+std::array<std::atomic<bool>, TopicCount> g_off{};
+
+void LogKind(const char* what, Kind kind, uint32_t about) {
+	const auto name = RowOf(kind).name;
+	AsyncLog::InfoF(g_context, "%s %.*s %u", what, static_cast<int>(name.size()), name.data(), about);
+}
+
+void OnSession(const D2RL::PluginContext*, const GameSession::Event& event) {
+	if (event.kind == GameSession::Kind::Left) g_board.LeaveGame();
+	else if (event.now.level && event.now.level != event.before.level) g_board.EnterArea(GetTickCount64());
+}
+}
+
+void Note(Fact fact) {
+	const auto topic = RowOf(fact.kind).topic;
+	if (topic && !On(*topic)) return LogKind("[speech] silent, switched off,", fact.kind, fact.about);
+	LogKind("[news] noted", fact.kind, fact.about);
+	g_board.Note(std::move(fact), GetTickCount64());
+}
+
+bool Told(Kind kind, std::optional<uint32_t> about) { return g_board.Told(kind, about); }
+bool Waits(Kind kind) { return g_board.Waits(kind); }
+void Fought() { g_fought = GetTickCount64(); }
+bool Calm() { return !GameSession::Now().ready || (GetTickCount64() - g_fought >= CalmMs && PlayScreen::InPlay()); }
+
+bool On(Topic topic) { return !g_off[static_cast<size_t>(topic)]; }
+void SetOn(Topic topic, bool on) { g_off[static_cast<size_t>(topic)] = !on; }
+
+bool Register(const D2RL::PluginContext* context) {
+	g_context = context;
+	return GameSession::Subscribe("news", GameSession::Kind::Left | GameSession::Kind::Level, OnSession);
+}
+
+void Unregister() {
+	GameSession::Unsubscribe(OnSession);
+	g_board = {};
+	g_context = nullptr;
+}
+
+void Tick() {
+	if (ScreenReader::Quiet())
+		if (const auto line = g_board.Next(GetTickCount64(), Calm() && !Tutorial::Busy(), Strings::Current())) {
+			const auto name = RowOf(line->kind).name;
+			AsyncLog::InfoF(g_context, "[news] %.*s after %llu ms", static_cast<int>(name.size()), name.data(), static_cast<unsigned long long>(line->waited));
+			ScreenReader::Speak(line->text, false);
+		}
+	for (const auto& event : g_board.TakeEvents())
+		LogKind((std::string("[speech] silent, ") + std::string(Text(event.reason)) + ",").c_str(), event.kind, event.about);
+}
+}

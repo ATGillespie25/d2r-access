@@ -9,7 +9,7 @@
 
 namespace D2RAccess::DetourService {
 namespace {
-// Policy: said after the area's banner, which interrupts (TerrainService's ArrivalHoldMs).
+// Policy: said after the area's banner (as ArrivalHoldMs in place_discovery.cpp).
 constexpr uint64_t ArrivalHoldMs = 2500;
 
 struct Choice {

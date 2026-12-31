@@ -2,6 +2,7 @@
 
 #include "combat_target.h"
 #include "ground_items.h"
+#include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_fixture.h"
 #include "level_memory.h"
@@ -98,6 +99,7 @@ std::string ChooseAndSay(const Landmark& landmark, CurrentTarget::Source source,
 }
 }
 namespace D2RAccess::TargetService { CurrentTarget::Holder& Held() { return held; } }
+namespace D2RAccess::KillNotice { void SayNone() { said = Strings::Current().targetNone; } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool) { said = text; } }
 
 namespace {

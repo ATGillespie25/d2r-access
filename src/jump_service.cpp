@@ -4,11 +4,13 @@
 #include "combat_target.h"
 #include "explore_goal.h"
 #include "ground_items.h"
+#include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "map_survey_service.h"
 #include "movement_service.h"
 #include "native_rooms.h"
+#include "phrase.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -38,10 +40,11 @@ struct Suggested { uint64_t session = 0, room = 0, chosenMs = 0; int level = 0; 
 std::optional<Suggested> g_suggested;
 uint64_t ChosenMs(const CurrentTarget::Tracked* held) { return held ? held->chosenMs : 0; }
 
+// Of enemies KillNotice says it.
 const char* None(Kind kind) {
 	const auto& strings = Strings::Current();
 	static_assert(std::tuple_size_v<decltype(strings.jumpNone)> == Jump::KindCount - 1, "each kind but the first has a phrase");
-	return kind == Kind::Enemy ? strings.targetNone : strings.jumpNone[static_cast<size_t>(kind) - 1];
+	return strings.jumpNone[static_cast<size_t>(kind) - 1];
 }
 
 // The monsters that could be clicked, as the fighting keys have them.
@@ -94,13 +97,17 @@ bool InOrder(const Lifecycle& state, std::vector<Landmark>& found, KnownGround::
 }
 
 // Everything of the kind, nearest first but for the player's own death; false when the world could not be read.
-bool Gather(const Lifecycle& state, Kind kind, std::vector<Landmark>& found) {
+// `hidden`: how many of the kind the loot filter keeps out of it.
+bool Gather(const Lifecycle& state, Kind kind, std::vector<Landmark>& found, int& hidden) {
 	if (kind == Kind::Enemy) return Enemies(state, found);
 	std::vector<Landmark> known;
 	if (!MapSurveyService::Known(known)) return false;
 	const bool filter = kind == Kind::Loot && GroundItems::LootFilter::Active();
-	for (auto& landmark : known)
-		if (Jump::Offers(kind, landmark.entity) && !(filter && landmark.entity.filtered)) found.push_back(std::move(landmark));
+	for (auto& landmark : known) {
+		if (!Jump::Offers(kind, landmark.entity)) continue;
+		if (filter && landmark.entity.filtered) ++hidden;
+		else found.push_back(std::move(landmark));
+	}
 	if (kind == Kind::Object) Jump::OwnDeathFirst(found);
 	KnownGround::Ids enterable;
 	return kind != Kind::Unexplored || InOrder(state, found, enterable);
@@ -128,9 +135,10 @@ void LogEnemy(const EntityModel::Entity& entity) {
 bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	const auto& strings = Strings::Current();
 	std::vector<Landmark> found;
-	if (!Gather(state, kind, found)) {
+	int hidden = 0;
+	if (!Gather(state, kind, found, hidden)) {
 		AsyncLog::InfoF(g_context, "[jump] kind %d: the world could not be read", static_cast<int>(kind));
-		ScreenReader::Speak(strings.unavailable, true);
+		ScreenReader::Speak(strings.worldUnread, true);
 		return false;
 	}
 	const auto* held = fromTarget ? TargetService::Held().Get() : nullptr; // after the look, which can let go of it
@@ -140,14 +148,18 @@ bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {
 	const auto pick = g_pass.Step(kind, state.session, state.level, things, held, delta, GetTickCount64());
 	if (!pick) {
 		AsyncLog::InfoF(g_context, "[jump] kind %d: none", static_cast<int>(kind));
-		ScreenReader::Speak(None(kind), true);
+		if (kind == Kind::Enemy) KillNotice::SayNone();
+		else {
+			std::string text = None(kind);
+			if (hidden) Phrase::Append(text, Play::Format(strings.lootFiltered, hidden));
+			ScreenReader::Speak(text, true);
+		}
 		return false;
 	}
-	const auto& chosen = found[pick->index];
-	const std::string edge = pick->edge == Jump::Edge::Start ? strings.jumpStart : pick->edge == Jump::Edge::End ? strings.jumpEnd : "";
+	const auto& chosen = found[*pick];
 	const std::string said = MapSurveyService::ChooseAndSay(chosen, kind == Kind::Enemy ? CurrentTarget::Source::Step : CurrentTarget::Source::Pick,
-		edge.empty() ? edge : edge + ". ");
-	AsyncLog::InfoF(g_context, "[jump] kind %d by %+d: %zu of %zu, id=%u -> %s", static_cast<int>(kind), delta, pick->index + 1, found.size(),
+		{});
+	AsyncLog::InfoF(g_context, "[jump] kind %d by %+d: %zu of %zu, id=%u -> %s", static_cast<int>(kind), delta, *pick + 1, found.size(),
 		chosen.entity.id, said.c_str());
 	if (kind == Kind::Enemy) LogEnemy(chosen.entity);
 	return true;

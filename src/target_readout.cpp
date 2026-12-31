@@ -21,6 +21,13 @@ std::string Name(const EntityModel::Entity& entity, std::string_view destination
 	return EntityModel::SpokenName(entity, strings.listSeparator);
 }
 
+std::string Way(const std::string& name, CollisionWorld::Position offset, double distance, const Strings::Table& strings) {
+	char text[512]{};
+	std::snprintf(text, sizeof text, strings.surveyBearing, name.c_str(),
+		EntityModel::UnderPlayer(distance, {}) ? strings.scanAdjacent : SpokenDirection::Of(offset, strings));
+	return text;
+}
+
 std::string Say(const std::string& name, CollisionWorld::Position offset, double distance, const Strings::Table& strings) {
 	const EntityModel::Settings settings;
 	char text[512]{};

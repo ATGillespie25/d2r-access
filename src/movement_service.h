@@ -1,6 +1,7 @@
 #pragma once
 
 #include "entity_model.h"
+#include "feature_report.h"
 #include "play_lifecycle.h"
 #include "walk_leg.h"
 
@@ -25,6 +26,8 @@ void CancelAfterFault(bool halt) noexcept;
 Mode CurrentMode();
 // Something has the character, or a walk is about to go on past a level only passed through.
 bool Underway();
+// It is on its way to a pile of gold.
+bool HeadsForGold();
 // Ends what is under way; `halt` also stops the character where it stands. What came of an order already given to the
 // game is still told: whoever gives the next one, or knows better, cancels that (ActWatch::Cancel).
 void End(const char* reason, bool halt);
@@ -39,7 +42,7 @@ void Attend(bool casting, uint64_t now);
 // the player has died.
 bool Due(uint64_t now, bool early);
 // False, and said, when the game's own commands are not available.
-bool Ready();
+bool Ready(FeatureReport::Group group = FeatureReport::Group::Walking);
 // Whether an arrow pressed after it ends what is under way and steps instead: all but a fight whose key is held. A
 // single blow (`striking`) has no key to let go of, so the arrow ends its walk up. When: SteerHold::Hold::Arrows.
 constexpr bool ArrowsEnd(Mode mode, bool striking) { return mode != Mode::Fight || striking; }

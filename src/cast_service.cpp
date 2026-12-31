@@ -10,9 +10,11 @@
 #include "movement_service.h"
 #include "native_entities.h"
 #include "native_skill_bar.h"
+#include "news.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
+#include "target_service.h"
 #include "spoken_direction.h"
 #include "teleport_aim.h"
 #include "hop_watch.h"
@@ -45,8 +47,9 @@ std::optional<uint32_t> NearestCorpse(const Lifecycle& state) {
 	return usable.ids[*nearest];
 }
 
-bool NotTaken() {
-	ScreenReader::Speak(Strings::Current().actionsUnavailable, true);
+// `name`: what it was at, or the skill's where it was at nothing.
+bool NotTaken(const std::string& name) {
+	ScreenReader::Speak(Format(Strings::Current().outcomeRefused, name.c_str()), true);
 	return false;
 }
 
@@ -72,7 +75,7 @@ std::vector<Position> FoesOf(const Scene& scene) {
 bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Position>& way, bool away, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
-	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return false; }
+	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.worldUnread, true); return false; }
 	auto& world = scene.world;
 	Entity target;
 	if (way) {
@@ -108,15 +111,15 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 		target.name.c_str(), target.position.x, target.position.y, world.player.x, world.player.y, outcome, aim.aim.x, aim.aim.y,
 		aim.aim.x - world.player.x, aim.aim.y - world.player.y, Distance(aim.aim, target.position), Distance(world.player, target.position));
 	const std::string name = way ? target.name : Play::NameOf(target);
-	if (aim.outcome == Outcome::Close) { ScreenReader::Speak(Format(strings.teleportClose, name.c_str()), true); return false; }
+	if (aim.outcome == Outcome::Close) { ScreenReader::Speak(name + strings.listSeparator + strings.scanAdjacent, true); return false; }
 	if (aim.outcome == Outcome::NoGround) {
 		ScreenReader::Speak(Format(way ? strings.walkBlocked : strings.teleportNoGround, name.c_str()), true);
 		return false;
 	}
-	if (!NativeActions::SkillAt(hand, aim.aim)) return NotTaken();
+	if (!NativeActions::SkillAt(hand, aim.aim)) return NotTaken(way ? NativeSkillBar::SkillName(skill) : name);
 	HopWatch::Cast(world.player, aim.aim, "toward " + target.name);
 	const std::string cast = NativeSkillBar::SkillName(skill);
-	ActWatch::StartHop(state, cast, skill == TeleportAim::Skill ? strings.teleportStill : Format(strings.outcomeRefused, cast.c_str()), world.player, now);
+	ActWatch::StartHop(state, cast, Format(strings.outcomeRefused, cast.c_str()), world.player, now);
 	return true;
 }
 }
@@ -124,10 +127,10 @@ bool Hop(const Lifecycle& state, Hand hand, int skill, const std::optional<Posit
 bool OnCorpse(const Lifecycle& state, Hand hand, int skill) {
 	if (const auto corpse = NearestCorpse(state)) {
 		AsyncLog::InfoF(g_context, "[keyboard] skill %d on the corpse id=%u", skill, *corpse);
-		return NativeActions::SkillOn(hand, Unit::Monster, *corpse) || NotTaken();
+		return NativeActions::SkillOn(hand, Unit::Monster, *corpse) || NotTaken(NativeSkillBar::SkillName(skill));
 	}
 	AsyncLog::InfoF(g_context, "[keyboard] skill %d: no usable corpse on screen", skill);
-	ScreenReader::Speak(Format(Strings::Current().usableCorpses, 0), true);
+	ScreenReader::Speak(Strings::Current().noCorpses, true);
 	return false;
 }
 
@@ -136,7 +139,7 @@ namespace {
 bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace, bool first, uint64_t now) {
 	const auto& strings = Strings::Current();
 	Scene scene;
-	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.unavailable, true); return false; }
+	if (!Look(state, scene, false, true)) { ScreenReader::Speak(strings.worldUnread, true); return false; }
 	const auto* chosen = Play::TargetNow(state, scene);
 	if (!chosen) { ScreenReader::Speak(strings.targetMissing, true); return false; }
 	if (Play::SayAbsent(*chosen)) return false;
@@ -153,7 +156,7 @@ bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace, bool f
 		Play::SayRefused(target);
 		return false;
 	}
-	if (!NativeActions::SkillOn(hand, static_cast<Unit>(target.unit), target.id, inPlace)) return NotTaken();
+	if (!NativeActions::SkillOn(hand, static_cast<Unit>(target.unit), target.id, inPlace)) return NotTaken(Play::NameOf(target));
 	// Telekinesis does to a thing what F would, so the thing shows what came of it. Of the others only the cast is known.
 	const bool does = SkillFacts::NeedsOf(skill) == SkillFacts::Needs::Target && target.kind != EntityModel::Kind::Player;
 	if (does && target.kind == EntityModel::Kind::Enemy) KillNotice::Struck(state, target, now);
@@ -166,11 +169,19 @@ bool OnTarget(const Lifecycle& state, Hand hand, int skill, bool inPlace, bool f
 bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim, bool first, uint64_t now) {
 	using SkillAim::Go;
 	if (aim.go == Go::Fight) return false;
-	if (aim.go == Go::NoTarget || aim.go == Go::NoFoes) {
-		ScreenReader::Speak(aim.go == Go::NoFoes ? Strings::Current().targetNone : Strings::Current().targetMissing, true);
+	if (aim.go == Go::NoFoes) {
+		KillNotice::SayNone();
 		return false;
 	}
-	if (!MovementService::Ready()) return false;
+	if (aim.go == Go::NoTarget) {
+		// "No target" only where choosing something would help.
+		if (SkillFacts::NeedsOf(skill) == SkillFacts::Needs::Own || TargetService::Held().Get())
+			ScreenReader::Speak(Format(Strings::Current().outcomeRefused, NativeSkillBar::SkillName(skill).c_str()), true);
+		else ScreenReader::Speak(Strings::Current().targetMissing, true);
+		return false;
+	}
+	if (!MovementService::Ready(FeatureReport::Group::Fighting)) return false;
+	News::Fought();
 	// A repeat ends no outcome: that of the first may still be owed.
 	// Nor does a hop that of one before it, which StartHop judges together with it.
 	const bool hops = aim.go == Go::Way || aim.go == Go::Target;
@@ -186,7 +197,7 @@ bool Cast(const Lifecycle& state, Hand hand, int skill, const SkillAim::Aim& aim
 		// Not an attack: a cry, an armour, a summons. It needs neither terrain nor an enemy; the game
 		// owns town, mana and form rules.
 		AsyncLog::InfoF(g_context, "[keyboard] skill %d is not an attack: used once", skill);
-		given = NativeActions::SkillHere(hand) || NotTaken();
+		given = NativeActions::SkillHere(hand) || NotTaken(NativeSkillBar::SkillName(skill));
 		break;
 	}
 	if (given) WalkOrders::Overtaken();

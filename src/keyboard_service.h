@@ -56,8 +56,6 @@ void CancelAfterFault() noexcept;
 void Unregister();
 // In a game and in play, as of the last update: the keys act on the world.
 bool Playing();
-// An order waits for the skill key tapped before it, and speaks next. UI thread.
-bool OrderWaits();
 // The one order that can't be carried out yet, for WayOut, which knows when a way out may be used. UI thread.
 WaitingOrder& Waiting();
 // The list of the mod's switches is open and steps with PageUp and PageDown.

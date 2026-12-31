@@ -3,7 +3,7 @@
 #include "equipment_census.h"
 #include "native_weapon_set.h"
 #include "mod_config.h"
-#include "screen_reader.h"
+#include "news.h"
 #include "speech_strings.h"
 #include "weapon_swap.h"
 #include <windows.h>
@@ -64,8 +64,8 @@ void Tick(const D2RL::PluginContext* context) {
 		weapons.push_back(std::move(name));
 	}
 	AsyncLog::InfoF(context, "[weapon-swap] set=%d right=%u left=%u", *set, hands.right, hands.left);
-	// It answers the button just pressed, so it takes over from older speech.
-	ScreenReader::Speak(WeaponSwap::Phrase(weapons, g_setNumber ? std::optional(*set) : std::nullopt), true);
+	// What came of the button, by now a moment ago: another key may have been answered since.
+	News::Note(News::Kind::Outcome, WeaponSwap::Phrase(weapons, g_setNumber ? std::optional(*set) : std::nullopt));
 }
 
 // For the keyboard's settings list (settings_list.h): the switch as it stands,

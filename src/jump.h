@@ -32,18 +32,14 @@ void OwnDeathFirst(std::vector<MapSurvey::Landmark>& listed);
 // Policy, from the design: a pass left alone this long is over, and the next press starts at the nearest.
 inline constexpr uint64_t PassMs = 10'000;
 
-// Start: every one was heard, and it begins again at the nearest. End: back past the first, to the farthest.
-enum class Edge { None, Start, End };
-struct Pick { size_t index = 0; Edge edge = Edge::None; };
-
 // What was heard since the jump began, in that order. The things move, die and come, so each press
 // is answered from a new list: on goes to the nearest not heard, back to the one heard before, and
 // what is no longer there is passed over.
 class Pass {
 public:
-	// `things` nearest first; nothing when it is empty. `held` is the current target: one another key
+	// Which of `things` to say, nearest first; nothing when it is empty. Past either end it goes round to the other. `held` is the current target: one another key
 	// just chose counts as heard, so the jump goes on from it.
-	std::optional<Pick> Step(Kind kind, uint64_t session, int level, const std::vector<const Entity*>& things,
+	std::optional<size_t> Step(Kind kind, uint64_t session, int level, const std::vector<const Entity*>& things,
 		const CurrentTarget::Tracked* held, int delta, uint64_t now);
 	void Clear() noexcept { heard_.clear(); }
 private:

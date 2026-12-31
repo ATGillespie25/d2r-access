@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 
 namespace D2RAccess::Drops {
 namespace {
@@ -57,20 +56,13 @@ std::vector<Item> Watch::Update(const GroundItems::Snapshot& snapshot, Level lev
 	return drops;
 }
 
-std::string Say(const std::vector<Item>& drops, GroundItems::Point player, const Strings::Table& strings) {
-	if (drops.empty()) return {};
-	const auto& best = drops.front();
-	const bool equipment = best.sound != Sound::Quest && best.sound != Sound::Rune;
-	std::string text = equipment ? GroundItemText::WithQuality(best.baseName, best.quality, strings) : best.baseName;
-	const CollisionWorld::Position offset{best.position.x - player.x, best.position.y - player.y};
+std::string Say(const Item& drop, GroundItems::Point player, const Strings::Table& strings) {
+	if (Distance(drop.position, player) > OnScreen) return {};
+	const bool equipment = drop.sound != Sound::Quest && drop.sound != Sound::Rune;
+	std::string text = equipment ? GroundItemText::WithQuality(drop.baseName, drop.quality, strings) : drop.baseName;
+	const CollisionWorld::Position offset{drop.position.x - player.x, drop.position.y - player.y};
 	if (!text.empty()) text += strings.listSeparator;
 	text += EntityModel::UnderPlayer(std::hypot(offset.x, offset.y), {}) ? strings.scanAdjacent : SpokenDirection::Of(offset, strings);
-	if (drops.size() > 1) {
-		char more[80]{};
-		std::snprintf(more, sizeof more, strings.dropsMore, static_cast<int>(drops.size() - 1));
-		text += ". ";
-		text += more;
-	}
 	return text;
 }
 }

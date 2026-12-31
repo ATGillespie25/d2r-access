@@ -95,6 +95,7 @@ struct Entity {
 	bool secretDoor = false; // a shut wall panel that opens a room (EntityLayout::SecretDoorOperateFn): never listed
 	std::string owner; // a town portal's owner as the game names them, empty for anything else (docs/portals.md)
 	bool ownCorpse = false; // the local player's own corpse, by its inventory's owner link (docs/player-corpse-re.md)
+	std::optional<int> gold; // a pile of gold on the ground, and its amount: 0 when that could not be read
 	bool immobile = false; // a monster that never moves (Generated::ImmobileMonster): the auto-walk's wall
 	bool questBoss = false; // a kill quest's boss listed from the level's presets (docs/quest-bosses.md)
 	bool filtered = false; // an item the audible loot filter keeps quiet, as it stood when read

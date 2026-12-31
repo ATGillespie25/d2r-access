@@ -78,7 +78,7 @@ std::optional<size_t> Pass::Find(const Heard& heard, const std::vector<const Ent
 	return std::nullopt;
 }
 
-std::optional<Pick> Pass::Step(Kind kind, uint64_t session, int level, const std::vector<const Entity*>& things,
+std::optional<size_t> Pass::Step(Kind kind, uint64_t session, int level, const std::vector<const Entity*>& things,
 	const CurrentTarget::Tracked* held, int delta, uint64_t now) {
 	if (kind != kind_ || session != session_ || level != level_ || now - pressedMs_ >= PassMs) heard_.clear();
 	kind_ = kind;
@@ -94,37 +94,37 @@ std::optional<Pick> Pass::Step(Kind kind, uint64_t session, int level, const std
 			if (known == heard_.end()) heard_.push_back(Hear(things, *listed));
 		}
 
-	const auto say = [&](size_t at, size_t index, Edge edge) {
+	const auto say = [&](size_t at, size_t index) {
 		at_ = at;
 		heard_[at] = Hear(things, index);
-		return Pick{index, edge};
+		return index;
 	};
-	const auto begin = [&](size_t index, Edge edge) {
+	const auto begin = [&](size_t index) {
 		heard_ = {Hear(things, index)};
 		at_ = 0;
-		return Pick{index, edge};
+		return index;
 	};
-	if (heard_.empty()) return begin(0, Edge::None);
+	if (heard_.empty()) return begin(0);
 
 	std::vector<std::optional<size_t>> present;
 	for (const auto& heard : heard_) present.push_back(Find(heard, things));
 	if (delta > 0) {
 		for (size_t i = at_ + 1; i < present.size(); ++i)
-			if (present[i]) return say(i, *present[i], Edge::None);
+			if (present[i]) return say(i, *present[i]);
 		for (size_t i = 0; i < things.size(); ++i) {
 			if (std::find(present.begin(), present.end(), i) != present.end()) continue;
 			heard_.emplace_back();
-			return say(heard_.size() - 1, i, Edge::None);
+			return say(heard_.size() - 1, i);
 		}
-		return begin(0, Edge::Start);
+		return begin(0);
 	}
 	for (size_t i = at_; i-- > 0;)
-		if (present[i]) return say(i, *present[i], Edge::None);
-	if (things.size() == 1) return begin(0, Edge::Start);
+		if (present[i]) return say(i, *present[i]);
+	if (things.size() == 1) return begin(0);
 	// Back past the first: as if all of them had been heard, and this were the last.
 	heard_.clear();
 	for (size_t i = 0; i < things.size(); ++i) heard_.push_back(Hear(things, i));
-	return say(things.size() - 1, things.size() - 1, Edge::End);
+	return say(things.size() - 1, things.size() - 1);
 }
 
 std::vector<MapSurvey::Landmark> InOrderToExplore(std::vector<MapSurvey::Landmark> listed, const std::optional<std::vector<uint64_t>>& roomsAway,

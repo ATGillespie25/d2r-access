@@ -250,7 +250,7 @@ queue (`0x120A2F0`), and `menu_mouse.cpp` uses that only for points outside the 
   it says "Not sorted".
 - **Swap** (Y) calls the handler of the game's swap key (key action 44, `0x11BF00`, table `0x22A7930`), which asks
   whether input is free and the character able to act, then calls `0x1E33A0` with the set in use, which the server
-  compares with its own (message 0x50). If the set has not changed after 700 ms, it is said to be unavailable
+  compares with its own (message 0x50). If the set has not changed after 700 ms, it is "Refused"
   ([weapon swap](weapon-swap.md)).
 - **The belt** has 4 to 16 slots, slot = column + 4 * row, row 0 the bottom. Upper rows are drawn and take clicks only
   while the belt is drawn in full (`+0x6A0`), which the game's show-belt key toggles (`0x11B1D0`); the mod turns that on

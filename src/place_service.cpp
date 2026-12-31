@@ -9,12 +9,12 @@
 #include "native_level_exits.h"
 #include "native_preset_map.h"
 #include "native_world.h"
+#include "news.h"
 #include "places.h"
 #include "play_screen.h"
 #include "room_service.h"
 #include "rooms.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 
 #include <windows.h>
@@ -62,6 +62,7 @@ std::atomic<Command> g_command{Command::None};
 std::atomic<bool> g_enabled{false}; // off unless asked for; the area's own name is the game's and always said
 bool g_supported = false;
 Rooms::BasicHysteresis<Places::Spot> g_spots;
+unsigned g_changes = 0; // of the spot: what was noted of the one before is over
 uint64_t g_landingAt = 0; // when the player last stood by a cliff stairway's landing
 uint64_t g_nextPoll = 0;
 std::string g_lastPiece; // the last piece line logged, so it is written on change only
@@ -263,11 +264,12 @@ std::string Phrase(const Reading& reading, const Places::Change& change, const s
 	return line;
 }
 
-void Announce(const D2RL::PluginContext* context, const Lifecycle& state, const Reading& reading, const Places::Change& change, bool interrupt) {
+void Announce(const D2RL::PluginContext* context, const Lifecycle& state, const Reading& reading, const Places::Change& change, bool asked) {
 	const auto towards = change.corridor || change.branch ? Towards(state, reading) : std::vector<std::string>{};
 	const std::string line = Phrase(reading, change, towards);
 	if (line.empty()) return;
-	SpeechPriority::Say(SpeechPriority::Kind::Places, line, interrupt);
+	if (asked) ScreenReader::Speak(line, true);
+	else News::Note({.kind = News::Kind::Place, .words = [line, at = g_changes] { return at == g_changes ? line : std::string{}; }});
 	const auto& ends = reading.passage.ends;
 	AsyncLog::InfoF(context,
 		"[places] map=%s def=%d origin=%d,%d interior=%d feature=%d seed=%d passage=%d dead=%u ends=%d,%d:%d %d,%d:%d width=%d..%d length=%d -> %s",
@@ -386,6 +388,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	const Places::Spot before = Places::HeldStairway(g_spots.current, static_cast<long long>(now - g_landingAt));
 	reading.spot = Places::Carry(before, reading.spot);
 	if (!g_spots.Observe(reading.spot, static_cast<long long>(now))) return;
+	++g_changes;
 	Announce(context, state, reading, Places::Compare(before, reading.spot), false);
 }
 

@@ -5,6 +5,7 @@
 #include "localization.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "screen_reader.h"
 #include "ui_text.h"
 
@@ -65,8 +66,8 @@ void PassPad(const D2RL::PluginContext* context, uint64_t now) {
 void Announce(const D2RL::PluginContext* context) {
 	if (g_announcement.empty()) return;
 	AsyncLog::InfoF(context, "[modal] title: plugin announcement \"%s\"", g_announcement.c_str());
-	ScreenReader::Tell(std::exchange(g_announcement, {}), {"mod"});
-	if (!g_off.empty()) ScreenReader::Tell(std::exchange(g_off, {}), {"mod"});
+	News::Note(News::Kind::Mod, std::exchange(g_announcement, {}));
+	if (!g_off.empty()) News::Note(News::Kind::Mod, std::exchange(g_off, {}));
 }
 
 void PollPrompt(const D2RL::PluginContext* context) {

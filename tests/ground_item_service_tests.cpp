@@ -11,6 +11,8 @@
 #include "native_entities.h"
 #include "native_ground_items.h"
 #include "native_world.h"
+#include "news_stand_in.h"
+#include "act_watch.h"
 #include "play_screen.h"
 #include "screen_reader.h"
 #include "test_support.h"
@@ -75,6 +77,7 @@ void Command(const std::string& text) {
 	GroundItemService::SetEnabled(which, text.ends_with("on")); Tick();
 }
 }
+namespace { int purse = -1; }
 namespace D2RAccess::InputActions {
 D2RL::Input::Result Register(const D2RL::InputService* input, const D2RL::PluginContext* plugin, const D2RL::Input::ActionRegistration* action, D2RL::Input::ActionHandle* handle) { return input->registerAction(plugin, action, handle); }
 D2RL::Input::Result Unregister(const D2RL::InputService* input, const D2RL::PluginContext* plugin, D2RL::Input::ActionHandle handle) { return input->unregisterAction(plugin, handle); }
@@ -84,7 +87,7 @@ bool Initialize(const D2RL::PluginContext*) { return supported; }
 bool Read(uint32_t player, uint64_t session, GroundItems::Snapshot& result) {
 	++reads; Check(player == 42 && session == snapshot.session, "reader uses active lifecycle identity"); result = snapshot; return readable;
 }
-int PlayerGold() noexcept { return -1; }
+int PlayerGold() noexcept { return purse; }
 }
 namespace D2RAccess::NativeEntities {
 bool Initialize(const D2RL::PluginContext*) { return supported; }
@@ -138,11 +141,13 @@ LevelRoute::Destination PadLeads(const CollisionWorld::World&, const EntityModel
 }
 namespace D2RAccess::Doorways { std::vector<Rooms::Doorway> Find(const CollisionWorld::World&, const std::vector<EntityModel::Entity>&) { return {}; } }
 namespace D2RAccess::PlayScreen { bool InPlay() { return ui == State::Playing; } }
+bool pursuing = false;
+namespace D2RAccess::ActWatch { bool PursuesGold() { return pursuing; } }
 std::vector<std::string> openPanels;
 namespace D2RAccess::PanelState { const std::vector<std::string>& OpenPanels() { return openPanels; } }
+namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back(text); interrupted = false; } }
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); interrupted = interrupt; }
-void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
 void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
 }
 // What a player with no settings of their own hears of what lies about, without pressing a key (the owner, 2026-12-29:
@@ -320,6 +325,13 @@ int main() {
 	speech.clear();
 	Command("off"); snapshot.items[0].id = 12; speech.clear(); Tick();
 	Check(voices.size() == 2 && speech.empty(), "loops work with proximity speech disabled");
+	purse = 100; Tick(); Check(speech.empty(), "the gold a player has is no news");
+	purse = 104; Tick(); Check(speech.size() == 1 && speech[0] == GroundItemService::GoldText(4), "gold walked over is told by its sum");
+	speech.clear(); GroundItemService::GoldTold(3); purse = 107; Tick(); Check(speech.empty(), "what the act key told of is not told again, though the purse had not shown it yet");
+	purse = 112; Tick(); Check(speech.size() == 1 && speech[0] == GroundItemService::GoldText(5), "the next is told by itself");
+	speech.clear(); pursuing = true; purse = 116; Tick(); Check(speech.empty(), "gold is kept back while a pile is gone for");
+	GroundItemService::GoldTold(4); pursuing = false; Tick(); Check(speech.empty(), "and the pile's own line has told it");
+	speech.clear(); purse = -1;
 	readable = false; Tick(); Check(voices.empty(), "failed native snapshot clears audio"); readable = true;
 	Event(K::GameLeft); const int before = reads; Tick(); Check(voices.empty() && reads == before, "leaving a game stops all native reads and loops");
 	Command("on"); snapshot.session++; Event(K::GameJoined); Event(K::LocalPlayerReady); speech.clear(); Tick();

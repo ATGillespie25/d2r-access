@@ -11,8 +11,11 @@
 #include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_fixture.h"
+#include "game_session.h"
 #include "level_memory.h"
 #include "movement_service.h"
+#include "news.h"
+#include "play_screen.h"
 #include "native_actions.h"
 #include "native_drlg.h"
 #include "native_entities.h"
@@ -83,8 +86,14 @@ int halts = 0, dropped = 0, orders = 0, skill = 0, cancelled = 0;
 std::vector<Foe> foes;
 std::vector<uint32_t> dead;
 std::vector<Strike> strikes;
-std::vector<std::string> said;
+std::vector<std::string> said, answers; // answers: those that cut in
+constexpr uint64_t LineMs = 500; // SEEN 2026-12-30: 400 to 700 from a line sent to the owner's reader falling silent
+uint64_t spokenAt = 0;
+std::string lastLine;
 std::vector<Entity> watched;
+std::vector<int> watchedGold;
+std::optional<GroundItems::Item> pile; // the one item on the ground
+int purse = 0;
 Play::Requests requests;
 
 Position CellOf(Position at) { return {std::floor(at.x), std::floor(at.y)}; }
@@ -175,8 +184,12 @@ std::string LevelName(uint32_t) { return "somewhere"; }
 namespace D2RAccess::NativeDrlg { bool Available() { return false; } }
 namespace D2RAccess::NativeLevelAreas { bool Read(uintptr_t, std::vector<Area>&) { return false; } }
 namespace D2RAccess::NativeGroundItems {
-bool Read(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
-bool ReadLevel(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
+bool Read(uint32_t, uint64_t, GroundItems::Snapshot& snapshot) {
+	if (pile) snapshot.items.push_back(*pile);
+	return true;
+}
+bool ReadLevel(uint32_t player, uint64_t session, GroundItems::Snapshot& snapshot) { return Read(player, session, snapshot); }
+int PlayerGold() noexcept { return purse; }
 }
 namespace D2RAccess::NativeHover { bool Hold(uint32_t, uint32_t) noexcept { return false; } }
 namespace D2RAccess::NativeAttack { std::optional<AttackReach::Loadout> ReadLoadout(const D2RL::PluginContext*) { return inHand; } }
@@ -190,24 +203,21 @@ std::vector<CollisionWorld::LevelExit> Find(const CollisionWorld::World&, const 
 }
 namespace D2RAccess::KnownGroundService {
 void Limit(const Play::Lifecycle&, CollisionWorld::World&, const Play::Errand&) {}
-void SayNoWay(const Play::Lifecycle&, const CollisionWorld::World&, const Entity& target, const std::optional<LevelRoute::Area>&) {
+void SayNoWay(const Play::Lifecycle&, const CollisionWorld::World&, const Entity& target, const std::optional<LevelRoute::Area>&, bool) {
 	said.push_back(Play::Format(Strings::Current().walkNoRoute, target.name.c_str()));
 }
 }
-namespace D2RAccess::GameSession { Play::Lifecycle Now() { return play; } }
+namespace D2RAccess::GameSession {
+Play::Lifecycle Now() { return play; }
+bool Subscribe(const char*, Kinds, Handler) { return true; }
+void Unsubscribe(Handler) {}
+}
+namespace D2RAccess::PlayScreen { bool InPlay() { return true; } }
 namespace D2RAccess::KeyboardService {
 bool Playing() { return true; }
-bool OrderWaits() { return false; }
-}
-namespace D2RAccess::KillNotice {
-void Register(const D2RL::PluginContext*) {}
-void Struck(const Play::Lifecycle&, const Entity&, uint64_t) {}
-void Said(uint32_t) {}
-bool Told(uint32_t) { return false; }
-void Clear() noexcept {}
 }
 namespace D2RAccess::ActWatch {
-void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool) { watched.push_back(entity); }
+void Start(const Play::Lifecycle&, const Entity& entity, uint64_t, bool, int gold) { watched.push_back(entity); watchedGold.push_back(gold); }
 void Cancel(const char*) noexcept { ++cancelled; }
 bool Owes() { return false; }
 void CancelForWalk(const char*) noexcept {}
@@ -220,7 +230,7 @@ bool OnCorpse(const Lifecycle&, Hand, int) { return false; }
 }
 namespace D2RAccess::HandNotice {
 bool Holding(const D2RL::PluginContext*) { return false; }
-void Say(const D2RL::PluginContext*, bool, const char*) {}
+void Say(const D2RL::PluginContext*, const char*) {}
 }
 namespace D2RAccess::WayOut {
 void Used(uint64_t) {}
@@ -238,12 +248,17 @@ void Register(const D2RL::PluginContext*) {}
 void Start(const Play::Lifecycle&, const Entity&, Position, uint64_t) {}
 void Cancel() noexcept {}
 }
-namespace D2RAccess::Tutorial { void Carried(Command) {} }
+namespace D2RAccess::Tutorial { void Carried(Command) {} bool Busy() { return false; } }
 namespace D2RAccess::ScreenReader {
-void Speak(std::string_view text, bool) { said.emplace_back(text); }
-void SpeakAfter(std::string_view text, std::string_view) { said.emplace_back(text); }
-void Tell(std::string_view text, const News&) { said.emplace_back(text); }
-void Urge(std::string_view text, unsigned long long) { said.emplace_back(text); }
+void Speak(std::string_view text, bool interrupt) {
+	said.emplace_back(text);
+	lastLine = text;
+	spokenAt = now;
+	if (interrupt) answers.emplace_back(text);
+}
+bool Quiet() { return now - spokenAt >= LineMs; }
+bool JustSaid(std::string_view name) { return now - spokenAt <= JustSaidMs && !lastLine.empty() && lastLine.starts_with(name); }
+unsigned long long LastSpoken() { return spokenAt; }
 void Withhold(std::string_view, std::string_view, std::string_view) {}
 }
 
@@ -256,6 +271,7 @@ void NewGame() {
 	CombatService::Clear();
 	TargetService::Reset();
 	WalkOrders::EnterLevel();
+	KillNotice::Clear();
 	requests.Clear();
 	now += 100'000;
 	++play.session;
@@ -270,14 +286,27 @@ void NewGame() {
 	dead.clear();
 	strikes.clear();
 	said.clear();
+	answers.clear();
+	lastLine.clear();
+	News::Unregister(); // with what it had to tell
 	watched.clear();
+	watchedGold.clear();
+	pile.reset();
+	purse = 0;
 	TargetService::Held().Enter(play.session, play.level);
 }
 Foe& AddFoe(uint32_t id, const char* name, Position off, int life = 1) {
 	foes.push_back({id, name, {Start.x + off.x, Start.y + off.y}, life});
 	return foes.back();
 }
-void Choose(uint32_t id) { TargetService::Choose(EntityOf(*std::ranges::find(foes, id, &Foe::id)), CurrentTarget::Source::Scanner); }
+// As a scanner key does, which names it and is not among what was `said`.
+void Choose(uint32_t id) {
+	const auto entity = EntityOf(*std::ranges::find(foes, id, &Foe::id));
+	TargetService::Choose(entity, CurrentTarget::Source::Scanner);
+	TargetService::Named(entity);
+	lastLine = entity.name;
+	spokenAt = now;
+}
 
 // The character and the enemies go on for one update.
 void Live() {
@@ -314,9 +343,10 @@ void Live() {
 		});
 }
 // As KeyboardService::Tick has it, from the walking keys on.
-void Update() {
+void Turn() {
 	now += UpdateMs;
 	Live();
+	KillNotice::Tick(play, now);
 	BodyState::Sample();
 	(void)SteerService::ArrowsTurn({}, requests, true, now);
 	if (letGo) CombatService::Release(now);
@@ -330,6 +360,7 @@ void Update() {
 	default: (void)MovementService::Walk(play, now); break;
 	}
 }
+void Update() { Turn(); News::Tick(); }
 void Run(uint64_t ms) { for (const uint64_t until = now + ms; now < until;) Update(); }
 // Until nothing has the character; false when that takes longer.
 bool RunOut(uint64_t ms) {
@@ -347,6 +378,10 @@ void Release() { letGo = true; }
 void Tap() { Press(); Release(); }
 void Act(bool inPlace = false) { ActService::Begin(play, inPlace, now); }
 size_t Times(std::string_view text) { return static_cast<size_t>(std::ranges::count(said, text)); }
+// With the name of its thing or without.
+size_t TimesBegun(std::string_view text) {
+	return static_cast<size_t>(std::ranges::count_if(said, [&](const std::string& line) { return line.starts_with(text); }));
+}
 void Fence(int x0, int y0, int x1, int y1, uint16_t flags = Wall) {
 	const int x = static_cast<int>(Start.x), y = static_cast<int>(Start.y);
 	level.Fill(x + x0, y + y0, x + x1, y + y1, flags);
@@ -359,6 +394,8 @@ void Box(Position off, int half) {
 	Fence(x + half, y - half, x + half, y + half);
 }
 
+bool Begins(std::string_view text, std::string_view start) { return text.starts_with(start); }
+
 void ATap() {
 	NewGame();
 	AddFoe(1, "Fallen", {12, 3}, 5);
@@ -366,7 +403,7 @@ void ATap() {
 	Check(RunOut(4000), "a tap is over once its blow is struck");
 	Check(strikes.size() == 1 && strikes[0].id == 1 && strikes[0].distance <= 3 && !strikes[0].inPlace, "one blow, from beside the enemy");
 	Check(strikes[0].waited <= 75, "and it goes out as soon as the character is there");
-	Check(said == std::vector<std::string>{"Fallen"}, "its name is said, once");
+	Check(said.size() == 1 && Begins(said[0], "Fallen, "), "its name and direction are said, once");
 	Check(watched.size() == 1 && watched[0].id == 1 && dropped == 0, "what comes of it is watched for");
 	const auto struck = orders;
 	Run(1000);
@@ -381,6 +418,32 @@ void TheActKey() {
 	Act();
 	Check(RunOut(4000) && strikes.size() == 1 && strikes[0].id == 1 && strikes[0].distance <= 3, "the act key strikes the enemy chosen, once, past a nearer one");
 	Check(said.empty(), "named a moment ago by the key that chose it, it is not named again");
+
+	// Another key has been answered since: the player may not have heard it.
+	NewGame();
+	AddFoe(1, "Fallen", {12, 3}, 5);
+	Choose(1);
+	ScreenReader::Speak("Life 40", true);
+	Run(100);
+	Act();
+	Check(RunOut(4000) && said == std::vector<std::string>{"Life 40", "Fallen"} && answers.size() == 2, "after another key it is named again");
+	// That key comes while the character is still to set out for it.
+	NewGame();
+	AddFoe(1, "Fallen", {12, 3}, 5);
+	Choose(1);
+	ScreenReader::Speak("Life 40", true);
+	Act();
+	ScreenReader::Speak("Mana 16", true);
+	Check(RunOut(4000) && said == std::vector<std::string>{"Life 40", "Mana 16", "Fallen"} && answers.size() == 2, "in its turn after the answer to a later one");
+	NewGame();
+	AddFoe(1, "Fallen", {12, 3}, 5);
+	AddFoe(2, "Zombie", {-4, -2}, 5);
+	ScreenReader::Speak("Life 40", true);
+	Choose(1);
+	Act();
+	ScreenReader::Speak("Zombie, left, 9", true);
+	TargetService::Choose(EntityOf(foes[1]), CurrentTarget::Source::Step);
+	Check(RunOut(4000) && said == std::vector<std::string>{"Life 40", "Zombie, left, 9"}, "and not once the player has turned to another");
 	strikes.clear();
 	Run(BlowMs);
 	Act(true);
@@ -396,7 +459,7 @@ void AHold() {
 	Check(strikes.size() > 4 && dropped == 0, "a held key strikes on and on, and no order is lost to a blow");
 	Check(std::ranges::count(strikes, 1u, &Strike::id) == 3 && strikes[2].id == 1 && strikes[3].id == 2, "the first enemy till it is dead, then the next");
 	for (size_t i = 1; i < 3; ++i) Check(strikes[i].at - strikes[i - 1].at >= BlowMs && strikes[i].at - strikes[i - 1].at <= BlowMs + 75, "blow after blow, as soon as each may be");
-	Check(said == std::vector<std::string>{"Fallen", "Dead, Fallen. Zombie"}, "the death and the next enemy are told in one phrase");
+	Check(said.size() == 2 && Begins(said[0], "Fallen, ") && Begins(said[1], "Zombie, ") && answers.size() == 1, "the next enemy's name tells of the death, each with its direction");
 	Release();
 	const auto struck = strikes.size();
 	Check(RunOut(100), "let go, it is over");
@@ -417,10 +480,10 @@ void AKillOnTheWay() {
 		foes[0].life = 0;
 		if (held) {
 			Run(3000);
-			Check(!strikes.empty() && strikes[0].id == 2 && Times("Dead, Fallen. Zombie") == 1, "a held key goes on to the next enemy");
+			Check(!strikes.empty() && strikes[0].id == 2 && Times("Dead") == 0 && Begins(said.back(), "Zombie, "), "a held key goes on to the next enemy");
 			Release();
 		} else {
-			Check(RunOut(1000) && strikes.empty() && Times("Dead, Fallen") == 1, "the one blow of a tap is owed to nobody else");
+			Check(RunOut(1000) && strikes.empty() && Times("Dead") == 1, "the one blow of a tap is owed to nobody else");
 		}
 	}
 }
@@ -433,10 +496,13 @@ void OutOfReach() {
 	Choose(1);
 	Tap();
 	Check(RunOut(1000) && strikes.empty() && orders == 0, "an enemy walled in is not walked at");
-	Check(said == std::vector<std::string>{"Out of reach, Shaman"}, "and that is said");
+	Run(LineMs);
+	Check(said == std::vector<std::string>{"Out of reach"} && answers.empty(), "and that is said, in its turn after its name");
 	said.clear();
 	Act();
-	Check(RunOut(1000) && strikes.empty() && said == std::vector<std::string>{"Out of reach, Shaman"}, "the same by the act key");
+	Check(RunOut(1000) && strikes.empty(), "nor by the act key");
+	Run(LineMs);
+	Check(said == std::vector<std::string>{"Out of reach, Shaman"}, "which says it with the name, that being no longer the last thing said");
 	said.clear();
 	Press();
 	Run(3000);
@@ -455,7 +521,7 @@ void AWallBetween() {
 		Check(RunOut(6000) && strikes.size() == 1 && strikes[0].id == 1, "round the end of a wall");
 		if (hand) Check(standing.y > Start.y + 8 || standing.y < Start.y - 8, "a shot is loosed from where the enemy can be seen");
 		else Check(strikes[0].distance <= 3, "up to the enemy");
-		Check(said == std::vector<std::string>{"Fallen"}, "without a word about it");
+		Check(said.size() == 1 && Begins(said[0], "Fallen, "), "without a word about it");
 	}
 	NewGame();
 	skill = 36;
@@ -481,7 +547,9 @@ void ItWalksOff() {
 	NewGame();
 	AddFoe(1, "Fallen", {12, 0}, 5).drift = {0.3, 0.3};
 	Tap();
-	Check(RunOut(8500) && strikes.empty() && said.back() == "Out of reach, Fallen", "one that gets off the screen is out of reach");
+	Check(RunOut(8500) && strikes.empty(), "one that gets off the screen is not struck");
+	Run(LineMs);
+	Check(TimesBegun("Out of reach") == 1 && Begins(said.back(), "Out of reach"), "but out of reach");
 }
 
 // Too far to be seen, and to be walked to all the same: by the act key, never by a skill's.
@@ -491,9 +559,9 @@ void OffTheScreen() {
 	Choose(1);
 	Act();
 	Run(200);
-	Check(orders > 0 && strikes.empty() && Times("Out of reach, Fallen") == 0, "the act key sets out for it");
+	Check(orders > 0 && strikes.empty() && TimesBegun("Out of reach") == 0, "the act key sets out for it");
 	Check(RunOut(15000) && strikes.size() == 1 && strikes[0].distance <= 3 && watched.size() == 1, "and strikes it once it is there, though that takes longer than a blow may");
-	Check(Times("Out of reach, Fallen") == 0, "a long way off is not out of reach");
+	Check(TimesBegun("Out of reach") == 0, "a long way off is not out of reach");
 
 	NewGame();
 	AddFoe(1, "Fallen", {80, 0}, 5);
@@ -508,7 +576,9 @@ void OffTheScreen() {
 	Act();
 	Run(1000);
 	foes[0].life = 0;
-	Check(RunOut(1000) && strikes.empty() && Times("Dead, Fallen") == 1 && halts > 0, "dead before it was in sight, that is told and the walk stops");
+	Check(RunOut(1000) && strikes.empty() && halts > 0, "dead before it was in sight, the walk stops");
+	Run(LineMs);
+	Check(said == std::vector<std::string>{"No enemies"}, "and that is told");
 
 	NewGame();
 	AddFoe(1, "Fallen", {80, 0}, 5);
@@ -556,7 +626,7 @@ void GroundTheGameRefuses() {
 		Press();
 		if (!held) Release();
 		Run(6000);
-		Check(!strikes.empty() && strikes[0].distance <= 3 && Times(round) == 1 && Times("Out of reach, Fallen") == 0, "a fight goes round what the game refused");
+		Check(!strikes.empty() && strikes[0].distance <= 3 && Times(round) == 1 && TimesBegun("Out of reach") == 0, "a fight goes round what the game refused");
 		Check(held ? strikes.size() > 1 : strikes.size() == 1, "and strikes as ever");
 		Release();
 		Run(500);
@@ -615,11 +685,13 @@ void NoLongWayRoundToAnEnemyInSight() {
 	Choose(1);
 	Press();
 	Run(2000);
-	Check(orders == 0 && said == std::vector<std::string>{"Out of reach, Fallen"}, "a fight is not led round by the map");
+	Check(orders == 0 && said == std::vector<std::string>{"Out of reach"}, "a fight is not led round by the map");
 	Release();
 	Run(200);
 	Act();
-	Check(RunOut(500) && orders == 0 && Times("Out of reach, Fallen") == 2, "nor is the act key's blow");
+	Check(RunOut(500) && orders == 0, "nor is the act key's blow");
+	Run(LineMs);
+	Check(TimesBegun("Out of reach") == 2, "which says so again");
 	(void)requests.Down(Command::Toward, 0);
 	requests.Begin(Command::Toward);
 	Run(500);
@@ -671,9 +743,130 @@ void W() {
 }
 }
 
+// The death is told once, whether the watch or a key notices it first.
+void AKeyAsItDies() {
+	for (const bool told : {false, true}) {
+		NewGame();
+		AddFoe(1, "Fallen", {2, 0}, 1);
+		Choose(1);
+		Act();
+		while (!foes.empty()) Update();
+		if (told) Run(500);
+		Act();
+		Run(2000);
+		Check(Times("Killed Fallen") <= 1 && Times("Dead, Fallen") == 0 && said.back() == "No enemies", "one line at most for one death, and the key hears that nobody is left");
+	}
+}
+
+// Kills the Fallen beside the character with the act key, and waits for its death to be told.
+void Kill(bool inPlace = false) {
+	AddFoe(1, "Fallen", {2, 0}, 1);
+	Choose(1);
+	Act(inPlace);
+	for (const uint64_t until = now + 5000; said.empty() && now < until;) Update();
+	Check(said == std::vector<std::string>{std::ranges::any_of(foes, [](const Foe& foe) { return !foe.friendly; }) ? "Dead" : "No enemies"},
+		"the death is one word right after the name, and none for the last enemy but that nobody is left");
+	strikes.clear();
+	said.clear();
+	orders = 0;
+}
+
+void TheNearest() {
+	// An enemy on screen comes before what is nearer to use, right after a kill and long after.
+	for (const uint64_t later : {0, 20'000}) {
+		NewGame();
+		AddFoe(2, "Zombie", {10, 0}, 9);
+		AddFoe(3, "Akara", {3, 3}, 1).friendly = true;
+		Kill();
+		Run(later);
+		Act();
+		Check(RunOut(4000) && strikes.size() == 1 && strikes[0].id == 2, "the key goes on to the nearest enemy and strikes it once");
+		Check(said.size() == 1 && Begins(said[0], "Zombie, "), "named once, with its direction");
+		Check(said[0].find_first_of("0123456789") == std::string::npos, "and no distance");
+	}
+
+	// Only something to use near, pressed at once and again and again: nobody walks off.
+	NewGame();
+	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
+	Kill();
+	for (int press = 0; press < 4; ++press) { Act(); Run(200); }
+	Check(said == std::vector<std::string>(4, "No enemies") && orders == 0, "a press meant for the enemy says there is none, and does not walk");
+	Run(500);
+	Act();
+	Check(said.back() == "Akara" && RunOut(5000) && orders > 0, "a later one takes the nearest thing to use, and names it");
+
+	// Nothing at all.
+	NewGame();
+	Act();
+	Check(said == std::vector<std::string>{"Nothing near"} && strikes.empty() && orders == 0, "with nothing to act on that is said");
+
+	// The target found dead by the press itself.
+	for (const bool another : {true, false}) {
+		NewGame();
+		AddFoe(1, "Fallen", {8, 0}, 1);
+		AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
+		if (another) AddFoe(2, "Zombie", {10, 8}, 9);
+		Choose(1);
+		foes[0].life = 0;
+		Update();
+		said.clear();
+		Act();
+		if (another) {
+			Check(RunOut(4000) && strikes.size() == 1 && strikes[0].id == 2, "the next one is struck");
+			Check(said.size() == 2 && Begins(said[0], "Zombie, ") && said[1] == "Killed Fallen" && answers.size() == 1, "and is the answer, with the death told after it");
+		} else Check(said == std::vector<std::string>{"No enemies"} && orders == 0, "with no other, only that there is none");
+	}
+
+	// Something chosen is what the key is for.
+	NewGame();
+	AddFoe(2, "Zombie", {10, 0}, 9);
+	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
+	Kill();
+	Choose(3);
+	Act();
+	Check(RunOut(5000) && strikes.empty() && orders > 0, "a thing chosen comes before an enemy");
+
+	// A held attack through two of the same name.
+	NewGame();
+	AddFoe(1, "Fallen", {8, 0}, 2);
+	AddFoe(2, "Fallen", {8, 8}, 9);
+	Press();
+	Run(5000);
+	Check(said.size() == 2 && Begins(said[0], "Fallen, ") && Begins(said[1], "Next, "), "the second of the same name is the next one");
+	Release();
+
+	// Held till nobody is left.
+	NewGame();
+	AddFoe(1, "Fallen", {8, 0}, 2);
+	Press();
+	Run(4000);
+	Check(said.size() == 2 && said[1] == "No enemies" && answers.size() == 1, "that there is none left tells of the last death");
+	Release();
+}
+
+// The game picks gold up by itself on the way there: the watch, not the walk, says whose it was.
+void GoldTakenOnTheWay() {
+	NewGame();
+	pile = GroundItems::Item{.id = 9, .position = {Start.x + 12, Start.y}, .name = "42 gold", .gold = 42};
+	purse = 100;
+	const auto items = TargetService::Items(play.player, play.session, true);
+	TargetService::Choose(items->front(), CurrentTarget::Source::Scanner);
+	Act();
+	Run(300);
+	pile.reset();
+	purse = 142;
+	Run(1000);
+	Check(MovementService::CurrentMode() == Mode::Idle && watched.size() == 1 && watched[0].id == 9 && watchedGold[0] == 100,
+		"a pile gone during the walk is handed to the watch, with the gold of the press");
+	Check(std::ranges::none_of(said, [](const std::string& line) { return line.starts_with("Gone"); }), "and is not said to be gone");
+}
+
 int main() {
+	GoldTakenOnTheWay();
 	ATap();
 	TheActKey();
+	AKeyAsItDies();
+	TheNearest();
 	AHold();
 	AKillOnTheWay();
 	OutOfReach();

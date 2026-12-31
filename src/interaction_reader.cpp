@@ -27,6 +27,7 @@
 #include "native_tooltips.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "on_demand_reader.h"
 #include "panel_state.h"
 #include "place_here.h"
@@ -36,7 +37,6 @@
 #include "play_screen.h"
 #include "screen_reader.h"
 #include "skill_branch_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 #include "tab_reader.h"
 #include "tooltip_delay.h"
@@ -494,7 +494,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		g_readPanel = focus.panel;
 		// A monster name is incremental combat news, never a context change; so is an
 		// inventory cell whose item left under the cursor (Y's stash notice goes first).
-		if (monsterLabel) SpeechPriority::Say(SpeechPriority::Kind::EnemyNames, announcement.text);
+		if (monsterLabel) News::Note(News::Kind::EnemyName, announcement.text);
 		else if (const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Readout, here, announcement.text,
 			!behindTitle && !skillDetailFollows && !(inventory && announcement.sameFocus), announcement.focus); !line.text.empty())
 			ScreenReader::Speak(line.text, line.interrupt);

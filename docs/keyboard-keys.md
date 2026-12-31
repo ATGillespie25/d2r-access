@@ -32,7 +32,7 @@ called comes from the order of the game's key binding screen and was not checked
 | L, Shift+L | the next way out as the target, back one: stairs, area borders, waypoints, portals, by where it leads |
 | semicolon, Shift+semicolon | the next player as the target, back one |
 | apostrophe, Shift+apostrophe | the next townsperson as the target, back one |
-| F | act on the [current target](current-target.md#what-f-does-with-it), however far, walking there first: open it, pick it up, talk to it, take it, walk to a friend or an unexplored place. An enemy is struck once with the left-hand skill. With no target, the nearest usable thing on screen is used |
+| F | act on the [current target](current-target.md#what-f-does-with-it), however far, walking there first: open it, pick it up, talk to it, take it, walk to a friend or an unexplored place. An enemy is struck once with the left-hand skill. With no target, the nearest enemy on screen is struck; with no enemy, the nearest usable thing is used |
 | Shift+F | the same, but an enemy is struck from where you stand, with no walking |
 | Alt+Q | the quest log: open or shut |
 | Alt+C | the character screen: open or shut |
@@ -178,11 +178,11 @@ update, for the keys of `KeyBindings::Rows` as they are bound. A press after suc
 `[keys] act went down and the loader reported nothing for 50 ms: taken all the same`. One that nothing explains is only logged, `left alone`, because it might be
 typing we can't see; the line says how long before the key was let go, and how long ago the last change was. The keys of the services that answer their own (`service_keys.h`) are not watched.
 
-**While an area loads,** which is as long as the loading screen is up, every key of play but End, the screens' Alt keys among them, is "unavailable", and is kept from the game, whose H would open its
+**While an area loads,** which is as long as the loading screen is up, every key of play but End, the screens' Alt keys among them, is "Loading", and is kept from the game, whose H would open its
 help. So it is on the loading screen that opens a game. What the player holds down goes on afterwards: W, S, the arrows.
 
 **With the keyboard's menus switched off** by a check that failed at the start ([what is said then](speech-design.md#7-failure-and-silence)), the menu keys do nothing but
-say "unavailable". Before a game starts that is the arrows, Page Up, Page Down, Home, End and Tab only: a letter may be typed into a box we can't see.
+say "Mod: off, menus with the keyboard". Before a game starts that is the arrows, Page Up, Page Down, Home, End and Tab only: a letter may be typed into a box we can't see.
 
 **Before a game starts** the loader reports no key at all, on the main menu for one, so the settings list's keys are taken from the keyboard there the same way, and
 Space, Backspace, Page Up and Page Down are kept from the game while the list is open.

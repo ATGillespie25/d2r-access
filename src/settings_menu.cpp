@@ -71,7 +71,7 @@ SettingsList::Group ListBehaviourGroup() {
 // Every switch and setting kept between sessions, by group.
 std::vector<SettingsList::Group> SettingGroups() {
 	return {SoundsGroup(), VolumesGroup(), LoopSpeedsGroup(), EnemiesGroup(), NavigationGroup(), ItemsGroup(), AlertsGroup(),
-		SpeechPriorityGroup(), ControllerGroup(), ListBehaviourGroup(), LootFilterGroup()};
+		NewsGroup(), ControllerGroup(), ListBehaviourGroup(), LootFilterGroup()};
 }
 
 bool IsOpen() { return g_settingsOpen.load(); }

@@ -112,7 +112,7 @@ if(BUILD_TESTING)
 	target_link_libraries(item-audio-tests PRIVATE xaudio2)
 	add_dependencies(item-audio-tests d2r-access)
 	add_executable(ground-item-service-tests tests/ground_item_service_tests.cpp src/ground_item_service.cpp src/game_session.cpp
-		src/ground_items.cpp src/ground_item_text.cpp src/speech_strings.cpp src/async_log.cpp src/mod_config.cpp src/speech_priority.cpp
+		src/ground_items.cpp src/ground_item_text.cpp src/speech_strings.cpp src/async_log.cpp src/mod_config.cpp
 		src/drops.cpp src/spoken_direction.cpp src/step_counter.cpp src/tutorial.cpp src/secret_doors.cpp src/entity_model.cpp src/collision_world.cpp)
 	foreach(target drops-tests ground-item-tests native-ground-item-tests item-audio-tests ground-item-service-tests)
 		target_link_libraries(${target} PRIVATE D2RLPlugin::D2RLPlugin version)

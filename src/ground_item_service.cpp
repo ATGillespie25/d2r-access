@@ -1,4 +1,5 @@
 #include "ground_item_service.h"
+#include "act_watch.h"
 #include "input_actions.h"
 #include "service_keys.h"
 #include "ground_items.h"
@@ -7,6 +8,7 @@
 #include "entity_layout.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
+#include "news.h"
 #include "native_world.h"
 #include "entity_cue_audio.h"
 #include "entity_model.h"
@@ -19,7 +21,6 @@
 #include "play_screen.h"
 #include "secret_doors.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 #include "step_counter.h"
 #include "tutorial.h"
@@ -67,7 +68,7 @@ std::vector<std::string> g_nearbyLabels;
 uint64_t g_labelsUpdated = 0;
 // Every loaded ground item's name, for the pickup click, and the target last clicked for.
 GroundItems::Purse g_purse;
-GroundItems::GoldTally g_gold;
+int g_gold = 0; // picked up and not told yet; below 0 while what a key told of is not in the purse yet
 Drops::Watch g_drops;
 std::atomic<Drops::Level> g_dropSpeech{Drops::Level::RareUp};
 std::atomic<bool> g_goldSpeech{true};
@@ -246,6 +247,14 @@ std::vector<GroundItems::Item> DoorwaySources(const CollisionWorld::World& world
 	}
 	return result;
 }
+// A drop by where it lies from the player now: nothing once somebody has it, or it is off the screen.
+std::string DropNow(uint32_t id) {
+	const auto state = GameSession::Now();
+	GroundItems::Snapshot snapshot;
+	if (!NativeGroundItems::Read(state.player, state.session, snapshot)) return {};
+	const auto item = std::ranges::find(snapshot.items, id, &GroundItems::Item::id);
+	return item == snapshot.items.end() ? std::string{} : Drops::Say(*item, snapshot.player, Strings::Current());
+}
 void Suspend(const D2RL::PluginContext* context, const char* reason) {
 	ItemAudio::Silence();
 	g_nearbyLabels.clear();
@@ -325,7 +334,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (state.Turns() != g_turns) {
 		g_turns = state.Turns();
 		g_purse.Reset();
-		g_gold.Reset();
+		g_gold = 0;
 		g_drops.Reset();
 		g_tracker.Reset(); g_nearbyLabels.clear(); g_landmarks.clear(); g_containers.clear(); g_questObjects.clear(); g_shutDoors.clear(); g_shrines.clear();
 		g_entitiesRead = 0;
@@ -373,12 +382,13 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	g_lastPoll = now;
 	RefreshLoaderLabels(context, now);
 	const bool playing = PlayScreen::InPlay();
-	if (const int gold = g_gold.Update(g_purse.Update(g_supported && state.ready ? NativeGroundItems::PlayerGold() : -1, playing), now)) {
-		char phrase[100]{};
-		std::snprintf(phrase, sizeof(phrase), Strings::Current().goldPickedUp, gold);
+	if (const int gold = g_purse.Update(g_supported && state.ready ? NativeGroundItems::PlayerGold() : -1, playing)) {
 		AsyncLog::InfoF(context, "[items] gold picked up: %d%s", gold, g_goldSpeech ? "" : ", its speech switched off");
-		if (g_goldSpeech) ScreenReader::Tell(phrase, {"gold"});
+		g_gold = g_goldSpeech ? g_gold + gold : 0;
 	}
+	// Not while a pile is being gone for, whose own line tells the sum.
+	if (g_gold > 0 && !News::Waits(News::Kind::Gold) && !ActWatch::PursuesGold())
+		News::Note({.kind = News::Kind::Gold, .words = [] { return GoldText(g_gold > 0 && !ActWatch::PursuesGold() ? std::exchange(g_gold, 0) : 0); }});
 	const auto dropSpeech = g_dropSpeech.load();
 	const uint32_t held = g_supported && state.ready && dropSpeech != Drops::Level::Off ? InventoryCursor::HeldItemId(context).value_or(0) : 0;
 	g_drops.Hold(held);
@@ -440,7 +450,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 			if (g_draft.Felt(secrets, {snapshot.player.x, snapshot.player.y}) && !uiOwnsSpeech) {
 				AsyncLog::InfoF(context, "[items] secret door felt: %zu shut loaded, one at %.0f,%.0f", secrets.size(),
 					secrets.front().x, secrets.front().y);
-				ScreenReader::Tell(Strings::Current().secretDraft, {"secret door"});
+				News::Note(News::Kind::SecretDoor, Strings::Current().secretDraft);
 			}
 		}
 	}
@@ -459,19 +469,16 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	if (g_speech && !uiOwnsSpeech) for (const auto& item : snapshot.items)
 		if (!item.name.empty() && std::hypot(item.position.x - snapshot.player.x, item.position.y - snapshot.player.y) <= GroundItems::SpeakRadius)
 			g_nearbyLabels.push_back(item.baseName);
-	if (const auto drops = g_drops.Update(snapshot, dropSpeech, now, held); !drops.empty()) {
-		const std::string text = Drops::Say(drops, snapshot.player, Strings::Current());
-		AsyncLog::InfoF(context, "[items] landed: %zu -> %s", drops.size(), text.c_str());
-		std::vector<uint32_t> ids;
-		for (const auto& drop : drops) ids.push_back(drop.id);
-		SpeechPriority::Say(SpeechPriority::Kind::NearbyItems, text, false, std::move(ids));
+	for (const auto& drop : g_drops.Update(snapshot, dropSpeech, now, held)) {
+		AsyncLog::InfoF(context, "[items] landed: id=%u %s", drop.id, drop.baseName.c_str());
+		News::Note({.kind = News::Kind::Drop, .words = [id = drop.id] { return DropNow(id); }, .about = drop.id, .rank = Drops::Rank(drop, dropSpeech)});
 	}
 	auto update = g_tracker.Tick(snapshot, now, g_speech && !uiOwnsSpeech && command == Command::None, g_sound, g_chests, g_doors, g_quests, shrines);
 	if (Tutorial::QuietWorld()) ItemAudio::Silence();
 	else if (loops) ItemAudio::Update(std::move(update.voices));
 	if (!update.speech.empty()) {
 		AsyncLog::InfoF(context, "[items] nearby: %s", update.speech.c_str());
-		SpeechPriority::Say(SpeechPriority::Kind::NearbyItems, update.speech, false, {0}); // 0 is no unit: apart from the drops
+		News::Note(News::Kind::Nearby, update.speech);
 	}
 }
 void Unregister() {
@@ -485,7 +492,7 @@ void Unregister() {
 	g_input = nullptr; g_context = nullptr;
 	g_supported = g_exitsSupported = g_boundariesSupported = false;
 	g_speech = false; g_sound = g_exits = g_chests = g_quests = g_stash = true;
-	g_gold.Reset(); g_drops.Reset(); g_suspended = true; g_stashOpen = false;
+	g_gold = 0; g_drops.Reset(); g_suspended = true; g_stashOpen = false;
 	g_turns = 0;
 	g_lastPoll = g_entitiesRead = 0; g_command = Command::None; g_landmarks.clear(); g_containers.clear(); g_questObjects.clear(); g_shutDoors.clear(); g_shrines.clear();
 	g_nearbyLabels.clear(); g_labelsUpdated = 0;
@@ -518,6 +525,12 @@ void SetDistanceSteps(bool enabled) {
 int DropSpeech() { return static_cast<int>(g_dropSpeech.load()); }
 void SetDropSpeech(int level) { if (level >= 0 && level < static_cast<int>(Drops::Level::Count)) g_dropSpeech = static_cast<Drops::Level>(level); }
 bool GoldSpeech() { return g_goldSpeech.load(); }
+std::string GoldText(int amount) {
+	char phrase[100]{};
+	if (amount > 0) std::snprintf(phrase, sizeof(phrase), Strings::Current().goldPickedUp, amount);
+	return phrase;
+}
+void GoldTold(int amount) { g_gold -= amount; }
 void SetGoldSpeech(bool enabled) { g_goldSpeech = enabled; }
 
 bool OwnsWorldLabel(std::string_view label) {

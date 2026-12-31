@@ -2,6 +2,7 @@
 #include "character_stats.h"
 #include "click_words.h"
 #include "entity_cue_service.h"
+#include "news_stand_in.h"
 #include "npc_service.h"
 #include "generated/item_sizes.h"
 #include "ground_item_text.h"
@@ -358,10 +359,11 @@ std::string NameSpeaker(std::string text) { return text == "Me siento mucho mas 
 }
 std::vector<bool> interrupts;
 int stops = 0;
+namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back(text); interrupts.push_back(false); } }
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); interrupts.push_back(interrupt); }
 void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
-void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
+void Urge(std::string_view text, unsigned long long) { Speak(text, true); }
 void Stop() { ++stops; }
 void Withhold(std::string_view, std::string_view, std::string_view) {}
 }

@@ -5,6 +5,7 @@
 #include "combat_service.h"
 #include "combat_target.h"
 #include "current_target.h"
+#include "kill_notice.h"
 #include "movement_service.h"
 #include "play_scene.h"
 #include "screen_reader.h"
@@ -12,6 +13,7 @@
 #include "target_service.h"
 
 #include <iterator>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -21,7 +23,7 @@ using EntityModel::Entity;
 
 constexpr double UseRange = 20; // GUESS: how far to look for something to use, in walking steps
 
-// With no target: the nearest usable thing on screen, which becomes the target and is named.
+// The nearest usable thing on screen, which becomes the target and is named.
 void UseNearest(const Play::Lifecycle& state, const Play::Scene& scene) {
 	std::vector<Entity> things;
 	for (const auto& entity : scene.entities) {
@@ -41,9 +43,27 @@ void UseNearest(const Play::Lifecycle& state, const Play::Scene& scene) {
 		nearest = &thing;
 		fewest = steps;
 	}
-	if (!nearest) { ScreenReader::Speak(Strings::Current().targetMissing, true); return; }
+	if (!nearest) { ScreenReader::Speak(Strings::Current().nothingNear, true); return; }
 	TargetService::Choose(*nearest, CurrentTarget::Source::Use);
 	MovementService::Use(state, *nearest, true);
+}
+
+// With no target: the nearest enemy on screen, named with its direction and struck, and only without one a thing to use.
+// Right after a kill the press was likely meant for the enemy that died: then nobody walks off to the loot.
+// `dead`: the target, found dead by this press.
+void TakeNearest(const Play::Lifecycle& state, const Play::Scene& scene, const std::optional<Entity>& dead, bool inPlace, uint64_t now) {
+	if (const auto ranked = Play::Monsters(scene); !ranked.empty()) {
+		const Entity enemy = ranked.front().entity;
+		TargetService::Choose(enemy, CurrentTarget::Source::Fight);
+		ScreenReader::Speak(Play::Toward(enemy, scene.world.player, Play::NameOf(enemy)), true);
+		TargetService::Named(enemy);
+		if (dead) KillNotice::Died(*dead, false);
+		CombatService::Strike(state, enemy, inPlace, true, now, true);
+		return;
+	}
+	if (dead) (void)KillNotice::Claim(*dead, false); // "No enemies" says it
+	if (KillNotice::JustKilled()) KillNotice::SayNone();
+	else UseNearest(state, scene);
 }
 }
 
@@ -51,10 +71,16 @@ void Begin(const Play::Lifecycle& state, bool inPlace, uint64_t now) {
 	if (!MovementService::Ready()) return;
 	Play::Scene scene;
 	if (!Play::Look(state, scene, false, TargetService::Held().Get() != nullptr)) {
-		ScreenReader::Speak(Strings::Current().terrainUnavailable, true);
+		ScreenReader::Speak(Strings::Current().worldUnread, true);
 		return;
 	}
 	const auto* target = Play::TargetNow(state, scene);
+	std::optional<Entity> dead;
+	if (target && target->loss == CurrentTarget::Loss::Dead && target->entity.kind == EntityModel::Kind::Enemy) {
+		dead = target->entity;
+		TargetService::Clear("dead at the act key");
+		target = nullptr;
+	}
 	switch (CurrentTarget::ForUse(target)) {
 	case CurrentTarget::Act::Lost:
 		// Off the ground by the last press, whose answer is still to come and serves for both.
@@ -69,7 +95,11 @@ void Begin(const Play::Lifecycle& state, bool inPlace, uint64_t now) {
 	case CurrentTarget::Act::Strike:
 		CombatService::Strike(state, target->entity, inPlace, CombatTarget::OnScreen(scene.world.player, target->entity.position), now);
 		break;
-	case CurrentTarget::Act::Nearest: UseNearest(state, scene); break;
+	case CurrentTarget::Act::Nearest:
+		// Without the entities there is no telling whether an enemy is near.
+		if (!scene.read) ScreenReader::Speak(Strings::Current().worldUnread, true);
+		else TakeNearest(state, scene, dead, inPlace, now);
+		break;
 	}
 }
 }

@@ -33,14 +33,13 @@ can reach a player with them; add a row once a log shows one.
 
 ## Speaking
 
-`StatusEffects::Tracker` takes a silent baseline on entering a game. A beginning waits its turn, since there
-is nothing to do about it until it ends. An end is said only with `status-end-alerts` on (off by default; the
+`StatusEffects::Tracker` takes a silent baseline on entering a game. A beginning waits for a silence, since there
+is nothing to do about it until it ends, and is not said if it has ended by then. An end is said only with `status-end-alerts` on (off by default; the
 log has it either way), after `EndHoldMs` (500 ms since 2026-10-19, was 1 s) without the state, and a state back within that time is
 the same one going on, so a chill renewed by each cold hit is one chill. The life key and BACK+X add the
-states on the player. Switch `status-alerts` (Alerts, on). Log: `[vitals] effect began|ended`.
+states on the player. Switch `status-alerts` (Alerts, on).
 
-How far beginnings and endings may cut in is the player's choice ([speech priority](speech-priority.md)); both
-wait by default. Testers of upstream had beginnings held and endings cutting in.
+Neither cuts in ([speech priority](speech-priority.md)). Testers of upstream had beginnings held and endings cutting in.
 
 ## Shrines ending (2026-10-15)
 
@@ -74,7 +73,7 @@ wears off or when a shield breaks.
 Ctrl+S or Mod+RB (Mod+R1 on PlayStation) opens settings. Alerts > Buff expiration
 (`buff-end-alert`) offers off, chime (default), speech or both. It follows the master
 vitals switch. The chime follows mod sounds and has a Sound glossary entry. Speech
-uses the status-end priority, with the game's localized skill names.
+waits for calm, like other endings, and uses the game's localized skill names.
 
 | Class | Player effects |
 |---|---|

@@ -6,8 +6,8 @@
 #include "body_state.h"
 #include "level_memory.h"
 #include "level_route.h"
+#include "news.h"
 #include "play_reach.h"
-#include "screen_reader.h"
 #include "speech_strings.h"
 
 #include <cstdio>
@@ -51,7 +51,7 @@ void Tick(const Lifecycle& state, uint64_t now) {
 	if (!jumped) return;
 	g_use.active = false;
 	ActWatch::Jumped();
-	ScreenReader::Speak(Strings::Current().teleported, true);
+	News::Note(News::Kind::Outcome, Strings::Current().teleported);
 	auto* pads = LevelMemory::PadsOf(state);
 	const auto* graph = LevelMemory::Rooms(state);
 	std::optional<LevelRoute::Link> expected;

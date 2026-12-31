@@ -75,6 +75,9 @@ private:
 	int depth_ = -1; // how many steps have been fallen through, -1 before the baseline
 };
 
+// Whether a reading that `fell` through one of `steps` is still under that step `now`. Without steps, whether it can be read.
+bool StillUnder(std::span<const int> steps, int fell, int now);
+
 struct Alert {
 	int life = -1, mana = -1;
 	bool danger = false; // the player's own life has fallen through DangerPercent or lower

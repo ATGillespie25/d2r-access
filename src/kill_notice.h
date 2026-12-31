@@ -7,10 +7,22 @@
 
 #include <cstdint>
 
-// Says the death of the enemy last struck at when no fight is running to say it (kill_watch.h).
+// The one place an enemy's death is worded and said, and the watch for the death of the enemy last struck at
+// when no fight is running to notice it (kill_watch.h).
 // UI thread only.
 namespace D2RAccess::KillNotice {
-inline constexpr const char* Kind = "fight"; // the news of a death, for what queues behind it
+// Whoever notices first. Unasked it is a fact of news, told as "Killed Fallen", as "Dead" when the enemy's name was the
+// last thing said, and of the last enemy as "No enemies". `asked`: a key asks about that enemy, and the answer is
+// "Dead, Fallen", told before or not.
+void Died(const EntityModel::Entity& enemy, bool asked);
+// For a line that tells of the death itself: whether it may, and it counts as told.
+bool Claim(const EntityModel::Entity& enemy, bool asked);
+// A champion, a unique or a boss, whose death is a line of its own.
+bool Elite(const EntityModel::Entity& enemy);
+// "No enemies", should that still be so when it can be told.
+void NoteNone();
+// The same as the answer to a key, which tells the deaths before it too.
+void SayNone();
 void Register(const D2RL::PluginContext* context);
 // The game was given a strike at `enemy`, by any key.
 void Struck(const Play::Lifecycle& state, const EntityModel::Entity& enemy, uint64_t now);
@@ -18,6 +30,8 @@ void Struck(const Play::Lifecycle& state, const EntityModel::Entity& enemy, uint
 void Said(uint32_t id);
 // Whether it was said a moment ago. For a part that would tell of it unasked; a key asking about it is answered.
 bool Told(uint32_t id);
+// An enemy's end was told less than a moment ago: a press now was likely meant for it.
+bool JustKilled();
 void Clear() noexcept; // another level, or a fault
 void Tick(const Play::Lifecycle& state, uint64_t now); // every update in play
 }

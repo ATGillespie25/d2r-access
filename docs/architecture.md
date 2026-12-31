@@ -123,8 +123,8 @@ the events: `PanelState` believes one at once, and the list corrects it
 7. **The outcome.** The game answers no order. `ActWatch` looks for a sign that it was carried out, and `ActOutcome`,
    pure, knows the sign for each kind of thing. It ends in one phrase, such as "Used", "Gone" or "Refused"
    ([what came of it](current-target.md#what-came-of-it)).
-8. **The words.** `ScreenReader::Speak` answers a key and may interrupt. `ScreenReader::Tell` is for news and waits its
-   turn. `ScreenReader::Withhold` logs what is deliberately not said.
+8. **The words.** `ScreenReader::Speak` answers a key and may interrupt. Whatever nobody asked for is a fact: `News::Note`
+   keeps it with the way to word it, and words it when the reader is silent ([speech priority](speech-priority.md)). `ScreenReader::Withhold` logs what is deliberately not said.
 
 A held attack, W and S have the character through `MovementService`'s `Mode`, so one thing moves it at a time. The arrows
 have no `Mode`, but their orders go through `WalkOrders` too. An owner stops the character only while the last order is
@@ -173,8 +173,8 @@ The loader's widget handles are only names. The game's own widgets, units and ta
   spans the update, so that Windows is asked about a page once and not at every read.
 
 A check that fails switches off what stands on it, and nothing is guessed. Its tag goes to `FeatureReport::Note`. The
-title screen then names what is off, such as "Mod: off, walking, fighting", and the keys of that part answer
-"unavailable". The log names the functions that changed, or says `[features] Every check passed; nothing is off.`
+title screen then names what is off, such as "Mod: off, walking, fighting", and a key of that part answers
+with the same words. The log names the functions that changed, or says `[features] Every check passed; nothing is off.`
 
 Hooks are few, and most only copy data and hand it to a service: tooltips as they are drawn, the game's own commands, its
 skill keys, and packets for quests, trade and the Cairn Stones. These change what the game does, so look at them first when

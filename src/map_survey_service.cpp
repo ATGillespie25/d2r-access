@@ -13,6 +13,7 @@
 #include "kill_notice.h"
 #include "map_survey.h"
 #include "native_world.h"
+#include "news.h"
 #include "play_scene.h"
 #include "quest_seals.h"
 #include "play_screen.h"
@@ -115,7 +116,7 @@ void SayOnward(const D2RL::PluginContext* context, const Lifecycle& state, uint6
 	if (!TargetService::Held().Get()) TargetService::Choose(*onward, CurrentTarget::Source::Route);
 	const std::string text = Describe(landmarks.front());
 	AsyncLog::InfoF(context, "[survey] detour onward: %s", text.c_str());
-	ScreenReader::Tell(text, {"way on", {0}});
+	News::Note({.kind = News::Kind::WayOn, .words = [landmarks] { return Describe(landmarks.front()); }});
 }
 
 // A listed thing as it is said; a seal with how many are left to open, the count the quest waits on.
@@ -125,21 +126,43 @@ std::string Said(const MapSurvey::Landmark& landmark) {
 	return text;
 }
 
+// A thing that stays where it is can still be pointed at when the scanner no longer lists it.
+std::optional<std::string> LastSeen(const EntityModel::Entity& entity) {
+	using EntityModel::Kind;
+	if (entity.kind != Kind::Room && entity.kind != Kind::Exit && entity.kind != Kind::Object && entity.kind != Kind::Item) return std::nullopt;
+	const auto state = GameSession::Now();
+	CollisionWorld::World world;
+	if (!NativeWorld::Read(state.player, state.session, state.level, world)) return std::nullopt;
+	const Navigation::Grid grid = Navigation::Build(world, SurveyRadius, CollisionWorld::Layer::Movement, false);
+	const auto landmarks = MapSurvey::Survey(world, grid, {entity}, FullAssistance());
+	return landmarks.empty() ? std::nullopt : std::optional(Describe(landmarks.front()));
+}
+
 // Home and backslash with a target chosen: what it is and where, or that it is lost. False when
 // there is none, and the scanner answers for itself.
 bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::Landmark>& landmarks) {
 	const auto* target = TargetService::Held().Get();
 	if (!target) return false;
-	const std::string name = target->entity.name;
+	const std::string name = Play::NameOf(target->entity);
 	const auto loss = target->loss;
 	std::string text;
+	const bool enemy = target->entity.kind == EntityModel::Kind::Enemy;
+	if (enemy && loss == CurrentTarget::Loss::Dead) {
+		const auto dead = target->entity;
+		TargetService::Clear("lost, and said so");
+		KillNotice::Died(dead, true);
+		return true;
+	}
 	if (loss != CurrentTarget::Loss::None) {
 		text = TargetService::LossText(loss, name);
-		if (target->entity.kind == EntityModel::Kind::Enemy) KillNotice::Said(target->entity.id);
+		if (enemy) KillNotice::Said(target->entity.id);
 		TargetService::Clear("lost, and said so");
 	} else {
 		const auto listed = std::find_if(landmarks.begin(), landmarks.end(), [](const auto& landmark) { return TargetService::Held().Holds(landmark.entity); });
-		if (listed == landmarks.end()) text = Format(Strings::Current().targetOutOfReach, name.c_str());
+		if (listed == landmarks.end()) {
+			const auto seen = LastSeen(target->entity);
+			text = seen ? *seen : Format(Strings::Current().targetOutOfReach, name.c_str());
+		}
 		else {
 			DetourService::Chosen(listed->entity);
 			TutorialService::Scanned(listed->entity);
@@ -149,6 +172,7 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 	}
 	AsyncLog::InfoF(context, "[survey] the target -> %s", text.c_str());
 	ScreenReader::Speak(text, true);
+	if (const auto* still = TargetService::Held().Get()) TargetService::Named(still->entity);
 	return true;
 }
 
@@ -159,7 +183,7 @@ void Answer(const D2RL::PluginContext* context, Request request) {
 	KeepCategoryToMode();
 	if (surveyed && request == Request::Repeat && SayTarget(context, landmarks)) return;
 	if (!surveyed || landmarks.empty()) {
-		ScreenReader::Speak(strings.surveyNothing, true);
+		ScreenReader::Speak(surveyed ? strings.surveyNothing : strings.worldUnread, true);
 		return;
 	}
 	// Paging goes on from what the player last pointed at, by whichever key.
@@ -248,6 +272,9 @@ std::string ChooseAndSay(const MapSurvey::Landmark& landmark, CurrentTarget::Sou
 	TutorialService::Scanned(landmark.entity);
 	const std::string text = before + Said(landmark);
 	ScreenReader::Speak(text, true);
+	TargetService::Named(landmark.entity);
+	for (const auto kind : {News::Kind::Drop, News::Kind::Townsfolk}) News::Told(kind, landmark.entity.id);
+	if (landmark.entity.placeId) News::Told(News::Kind::PlaceFound, News::About(landmark.entity.placeId));
 	if (landmark.entity.npcAlert) EntityCueService::PlayNpcAlert();
 	return text;
 }

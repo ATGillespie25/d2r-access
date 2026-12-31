@@ -365,7 +365,7 @@ after the Countess (0x2001); an in-progress character right after joining.
 A tester: the eclipse that falls as the Tainted Sun begins is only seen. `QuestService` reads quest
 record row 11 (Act II's intro is row 8, then Radament, the Horadric Staff, the Tainted Sun: the
 save's order, in which the Tower is 5) and says "An unnatural darkness blankets the land"
-(`questEclipse`, at the quest alerts' priority) once, when the row turns running
+(`questEclipse`, as quest news, so once it is calm) once, when the row turns running
 (`EntityModel::QuestRunning`) while the player is in the Lost City (Levels.txt 44, from
 `LevelChanged`). A game joined while the quest runs starts in a town: no line. Log:
 `[quest] Tainted Sun began: flags=XXXX`; `[quest] flags row=11` shows the word. The row is

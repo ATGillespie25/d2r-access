@@ -6,7 +6,7 @@
 #include "generated/skill_states.h"
 #include "native_skill_bar.h"
 #include "native_status.h"
-#include "screen_reader.h"
+#include "news.h"
 #include "speech_strings.h"
 #include "vitals_text.h"
 
@@ -50,23 +50,22 @@ constexpr auto ChargeStats = [] {
 	return stats;
 }();
 
-// Newer news of a skill's charges replaces what still waits, so a quick string of blows never piles up.
-void AnnounceCharges(const D2RL::PluginContext* context, const std::vector<ChargeTracker::Change>& changes) {
-	std::string gained, lost;
-	std::vector<uint32_t> gainedBy, lostBy;
-	for (const auto& change : changes) {
-		const std::string name = NativeSkillBar::SkillName(Generated::SkillStates[ChargeRows[change.index]].skill);
-		if (name.empty()) continue;
-		char phrase[160]{};
-		if (change.count > 0) std::snprintf(phrase, sizeof(phrase), Strings::Current().chargesGained, name.c_str(), change.count);
-		else std::snprintf(phrase, sizeof(phrase), Strings::Current().chargesLost, name.c_str());
-		Append(change.count > 0 ? gained : lost, phrase);
-		(change.count > 0 ? gainedBy : lostBy).push_back(static_cast<uint32_t>(change.index));
-	}
-	if (gained.empty() && lost.empty()) return;
-	AsyncLog::InfoF(context, "[vitals] charges -> \"%s\" \"%s\"", gained.c_str(), lost.c_str());
-	if (!gained.empty()) ScreenReader::Tell(gained, {"charges", std::move(gainedBy)});
-	if (!lost.empty()) ScreenReader::Tell(lost, {"charges", std::move(lostBy)});
+// "Tiger Strike charges, 2", or that they are gone, as it is when it is told.
+std::string ChargesNow(size_t index) {
+	const std::string name = NativeSkillBar::SkillName(Generated::SkillStates[ChargeRows[index]].skill);
+	const auto charges = NativeStatus::PlayerStats(ChargeStats);
+	if (name.empty() || !charges) return {};
+	const int count = charges->values[index];
+	const auto& strings = Strings::Current();
+	char phrase[160]{};
+	if (count > 0) std::snprintf(phrase, sizeof(phrase), strings.chargesGained, name.c_str(), count);
+	else std::snprintf(phrase, sizeof(phrase), strings.chargesLost, name.c_str());
+	return phrase;
+}
+
+void AnnounceCharges(const std::vector<ChargeTracker::Change>& changes) {
+	for (const auto& change : changes)
+		News::Note({.kind = News::Kind::Charges, .words = [index = change.index] { return ChargesNow(index); }, .about = static_cast<uint32_t>(change.index)});
 }
 
 // The charge chord (charge_chord.h): struck with the most charges just gained, or held at the most any skill has.
@@ -109,7 +108,7 @@ std::string RunningSkills() {
 		for (size_t i = 0; charges && i < ChargeRows.size(); ++i) if (ChargeRows[i] == index) held = charges->values[i];
 		char phrase[160]{};
 		if (held > 0) std::snprintf(phrase, sizeof(phrase), strings.chargesHeld, name.c_str(), held);
-		else std::snprintf(phrase, sizeof(phrase), entry.aura ? strings.skillAuraActive : strings.skillActive, name.c_str());
+		else std::snprintf(phrase, sizeof(phrase), strings.skillActive, name.c_str());
 		Append(text, phrase);
 	}
 	return text;
@@ -121,7 +120,7 @@ const auto charges = StatusSupported() && (g_chargeAlerts || chargeChord) ? Nati
 if (charges) {
 	LogChargeCount(context, charges->values);
 	const auto changes = g_charges.Update(charges->values, charges->swinging, now);
-	if (g_chargeAlerts) AnnounceCharges(context, changes);
+	if (g_chargeAlerts) AnnounceCharges(changes);
 	SoundCharges(changes, charges->values, cuesHeard);
 } else {
 	g_charges.Reset();

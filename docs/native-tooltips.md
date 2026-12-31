@@ -141,7 +141,7 @@ in 97cb7c4 (RE of the set composer at RVA `0x2BF1B0`, evidence in their
   after the name (`TooltipText::Headline`: name, count, price), with or without autodetail.
   With autodetail the size follows the count, ahead of the price (bladestorm360's
   2026-09-21 design, kept); otherwise Ctrl+PageDown or right stick right. A white
-  name drawn gray also gets the word "silver" ([silver-items.md](silver-items.md)).
+  name drawn gray also gets "socketed" or "ethereal" ([silver-items.md](silver-items.md)).
 - Controller selection is the `FocusableWidget` pair of signed integers at
   `+0x544`/`+0x548`; `InventoryItemWidget` function `0x2A89C0` reads this pair
   and uses it to look up the selected item. Grid width/height at `+0x628` and

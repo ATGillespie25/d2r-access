@@ -19,6 +19,9 @@ inline constexpr uint32_t FirstColouredQuality = 4, LastColouredQuality = 9;
 // True when the game draws this item's name gray: a white-name quality that is socketed or
 // ethereal, not broken (red) and not a runeword (named by its own text). docs/silver-items.md
 bool IsSilver(uint32_t quality, uint32_t flags);
+// "socketed", "ethereal" or both, for an item the game draws gray and with the switch on; else empty. `socketsCounted`: the
+// number of them is said as well, so "socketed" is not.
+std::string GreyWords(uint32_t quality, uint32_t flags, bool socketsCounted, const Strings::Table& strings);
 // The `silver-items` switch of the Ctrl+S list.
 bool SilverEnabled();
 void SetSilverEnabled(bool enabled);

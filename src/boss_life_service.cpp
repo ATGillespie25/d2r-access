@@ -3,12 +3,14 @@
 #include "boss_life.h"
 #include "game_session.h"
 #include "kill_notice.h"
+#include "native_actions.h"
 #include "native_entities.h"
 #include "native_status.h"
+#include "news.h"
 #include "mod_config.h"
+#include "play_scene.h"
 #include "play_screen.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 
 #include <windows.h>
@@ -28,7 +30,6 @@ constexpr uint64_t PollMs = 200;
 const D2RL::PluginContext* g_context = nullptr;
 std::atomic<Command> g_command{Command::None};
 BossLife::Tracker g_tracker;
-BossLife::Deaths g_deaths;
 bool g_enabled = true;
 int g_turns = 0;
 uint64_t g_lastPoll = 0;
@@ -59,18 +60,25 @@ std::optional<std::vector<BossLife::Reading>> Read(const Play::Lifecycle& state)
 	return readings;
 }
 
+// "Andariel, 48 percent", if it is still under the step it fell through.
+std::string LifeNow(const BossLife::Alert& alert) {
+	const auto life = NativeStatus::MonsterLife(alert.id);
+	if (!life || *life == 0 || !Vitals::StillUnder(Vitals::BossSteps, alert.percent, *life)) return {}; // a death is told apart
+	return Play::Format(Strings::Current().bossLife, alert.name.c_str(), *life);
+}
+
 void Announce(const D2RL::PluginContext* context, const std::vector<BossLife::Alert>& alerts) {
-	std::string text;
-	std::vector<uint32_t> bosses;
 	for (const auto& alert : alerts) {
-		if (!text.empty()) text += ". ";
-		text += BossLife::Tracker::Say(alert, Strings::Current().bossLife, Strings::Current().targetDead);
-		bosses.push_back(alert.id);
-		if (alert.percent == 0) KillNotice::Said(alert.id);
+		AsyncLog::InfoF(context, "[boss-life] %s, %d", alert.name.c_str(), alert.percent);
+		if (alert.percent != 0) {
+			News::Note({.kind = News::Kind::BossLife, .words = [alert] { return LifeNow(alert); }, .about = alert.id});
+			continue;
+		}
+		EntityModel::Entity boss{.id = alert.id, .kind = EntityModel::Kind::Enemy, .name = alert.name};
+		boss.enemy.boss = true;
+		boss.unit = static_cast<uint8_t>(NativeActions::Unit::Monster);
+		KillNotice::Died(boss, false);
 	}
-	if (text.empty()) return;
-	AsyncLog::InfoF(context, "[boss-life] %s", text.c_str());
-	SpeechPriority::Say(SpeechPriority::Kind::BossLife, text, false, std::move(bosses));
 }
 }
 
@@ -86,17 +94,16 @@ bool Register(const D2RL::PluginContext* context) {
 
 void Tick(const D2RL::PluginContext* context) {
 	const auto command = g_command.exchange(Command::None);
-	if (command == Command::On || command == Command::Off) { g_enabled = command == Command::On; g_tracker.Reset(); g_deaths.Reset(); }
+	if (command == Command::On || command == Command::Off) { g_enabled = command == Command::On; g_tracker.Reset(); }
 	if (command != Command::None) ScreenReader::Speak(g_enabled ? Strings::Current().bossLifeEnabled : Strings::Current().bossLifeDisabled, true);
 	const auto state = GameSession::Now();
-	if (state.Turns() != g_turns) { g_turns = state.Turns(); g_tracker.Reset(); g_deaths.Reset(); }
+	if (state.Turns() != g_turns) { g_turns = state.Turns(); g_tracker.Reset(); }
 	// A paused game deals no damage; menus keep the last baseline, so nothing repeats on return.
 	if (!g_enabled || !state.ready || !PlayScreen::InPlay()) return;
 	const uint64_t now = GetTickCount64();
 	if (now - g_lastPoll < PollMs) return;
 	g_lastPoll = now;
-	const auto readings = Read(state);
-	Announce(context, g_deaths.Take(readings ? g_tracker.Update(*readings) : std::vector<BossLife::Alert>{}, KillNotice::Told, now));
+	if (const auto readings = Read(state)) Announce(context, g_tracker.Update(*readings));
 }
 
 bool Enabled() { return g_enabled; }
@@ -104,7 +111,6 @@ void SetEnabled(bool on) { g_command = on ? Command::On : Command::Off; }
 
 void Unregister() {
 	g_tracker.Reset();
-	g_deaths.Reset();
 	g_context = nullptr;
 	g_command = Command::None;
 	g_enabled = true;

@@ -20,8 +20,18 @@ void Watch::Done(uint32_t id, uint64_t now) {
 	*entry = {id, now};
 }
 
-bool Watch::Told(uint32_t id, uint64_t now) const {
-	return std::ranges::any_of(told_, [&](const Ended& ended) { return ended.at && ended.id == id && now - ended.at < LongestMs; });
+bool Watch::ToldWithin(uint32_t id, uint64_t now, uint64_t ms) const {
+	return std::ranges::any_of(told_, [&](const Ended& ended) { return ended.at && ended.id == id && now - ended.at < ms; });
+}
+
+bool Watch::JustTold(uint64_t now) const {
+	return std::ranges::any_of(told_, [&](const Ended& ended) { return ended.at && now - ended.at < JustMs; });
+}
+
+bool Watch::Claim(uint32_t id, bool asked, uint64_t now) {
+	if (Told(id, now) && (!asked || ToldWithin(id, now, JustMs))) return false;
+	Done(id, now);
+	return true;
 }
 
 bool Watch::Due(uint64_t session, int level, bool fighting, uint64_t now) {

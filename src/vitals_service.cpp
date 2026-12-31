@@ -187,11 +187,11 @@ void Tick(const D2RL::PluginContext* context) {
 			// Quiet in a pause, a dialogue or with the game in the background, as every cue is.
 			const auto ui = PlayScreen::Inspect(true);
 			const bool cuesHeard = ui != PlayScreen::State::Paused && ui != PlayScreen::State::Dialogue;
-			Status::CheckBuffs(context, now);
+			Status::CheckBuffs(now);
 			Orbs::SoundLowLife(context, life, cuesHeard);
-			const auto mercenaryAlert = Party::WatchMercenary(context);
-			Orbs::Announce(context, playerAlert, mercenaryAlert);
-			Party::Watch(context, now);
+			Orbs::Announce(context, playerAlert);
+			Party::WatchMercenary(context);
+			Party::Watch(now);
 			Status::Watch(context, now);
 			// The Assassin's charges as they build, and as they run out unused (a tester, 2026-11-02).
 			Charges::Watch(context, now, cuesHeard);

@@ -1,5 +1,6 @@
 #pragma once
 #include <D2RLPlugin/api.h>
+#include <string>
 #include <string_view>
 
 namespace D2RAccess::GroundItemService {
@@ -12,8 +13,12 @@ bool OwnsWorldLabel(std::string_view label);
 // What lands on screen and is worth stopping for, a Drops::Level; rare equipment and up unless changed.
 int DropSpeech();
 void SetDropSpeech(int level);
-// The gold picked up, summed over a couple of seconds.
+// The gold picked up, in one sum since it was last told.
 bool GoldSpeech();
+// "4 gold"; nothing for none.
+std::string GoldText(int amount);
+// So much of it was told as the outcome of a key.
+void GoldTold(int amount);
 void SetGoldSpeech(bool enabled);
 // A loop for every usable shrine and well nearby (a tester), on by default.
 bool ShrineSounds();

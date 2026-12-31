@@ -177,6 +177,8 @@ TriggerHold LeftTrigger();
 // in screen convention (x right, y down), each axis in [-1, 1]. Zero and not connected without a pad.
 struct Stick { float x = 0, y = 0; bool connected = false; };
 Stick LeftStick();
+// Whether the last Poll() saw anything pressed, on the keyboard or a pad: a key or a button going down, not one held.
+bool Pressed();
 // Whether a pad was used -- a button pressed, a stick or trigger pushed past
 // its threshold -- since the previous Take(), then cleared.
 bool TakePadUse();

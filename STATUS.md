@@ -11,17 +11,18 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 ## Where things stand
 
-- **Run in the live game, not yet heard by a player (2026-12-27 and 29):** an assistant played alone, up to level 4, and judged from the log. Jump
+- **Run live, not yet heard by a player (2026-12-27 and 29):** an assistant played alone, to level 4, and judged from the log. Jump
   keys, walking and exploring as far as the Cold Plains, skill keys tapped and held, the hand given back, assigning, F on everything it acts on,
   levels, death and the corpse, character creation, chat, dropping, selling, a shop's refusal, Enter in menus.
-- **Played by hand for five minutes, 2026-12-30,** on the installed build: camp, Blood Moor, level 3. The log shows no crash and two
-  small bugs, now in the list. What the player thought of it isn't written down yet.
+- **Played by hand for five minutes, 2026-12-30:** camp, Blood Moor, level 3. The log shows no crash and two
+  small bugs, since fixed. Their view of it isn't written down yet.
 - **Unit tested only:** worn and broken gear named by the item, the controller's tabs, and whatever [live checks](docs/live-checks.md) still lists. The
   [speech design](docs/speech-design.md) says at its top what isn't built.
+- **Speech fixes of 2026-12-30,** on `speech-fixes`: only keys and low life cut in, the rest is kept as facts and worded when there is
+  time, and F takes enemies first. Built, not yet heard. [Why](docs/devlog/2026-12-30-speech.md). [Timers](docs/time-limits.md) go next.
 - **Menus on one layer (2026-12-30):** the main menu and dialogs were run live by an assistant, not yet heard by the owner. The bag,
   stash, belt, skill tree and multiplayer window (text boxes too) are unit tested only.
   [Why](docs/devlog/2026-12-30-menus.md).
-- **Speech:** being rebuilt on `speech-fixes`. [Why](docs/devlog/2026-12-30-speech.md). [Timers](docs/time-limits.md) go next.
 - **Decided:** our own skill keys, walk and portal lockout stay; the game's own quick cast and click
   [were tried](docs/native-click-trial.md). That code is parked on `native-click`, not merged.
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
@@ -33,9 +34,8 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 
 1. **[Architecture rework](docs/architecture-review.md#the-order-of-work)**, built 2026-12-29: the radar, the beacon, the footstep filter and the room loops are
    out, and the game session has one owner. F, W and the skill keys share one walk. The large
-   files are split. What menus say has one owner. Routes go round whoever stands still. The owner
-   gave it a free hand and did not want it to wait for 3.
-2. **[Bugs from live play](docs/live-bugs.md):** two open, both small, and four questions for the owner. The newest fixes are first in the live checks.
+   files are split. What menus say has one owner. Routes go round whoever stands still.
+2. **[Bugs from live play](docs/live-bugs.md):** none open, and four questions for the owner. The newest fixes are first in the live checks.
 3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
 

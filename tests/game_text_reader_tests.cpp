@@ -4,6 +4,7 @@
 #include "menu_actions.h"
 #include "menu_cursor_service.h"
 #include "menu_mouse.h"
+#include "news_stand_in.h"
 #include "place_here.h"
 #include "tab_reader.h"
 #include "native_ui.h"
@@ -25,7 +26,7 @@ std::vector<UiText::Announcement> speech;
 std::string tabChange; // what TabReader reports this tick
 std::vector<D2RL::Lifecycle::GameplayEventListener> listeners;
 std::vector<std::string> openPanels;
-int stops = 0, removed = 0, forgotten = 0;
+int stops = 0, removed = 0;
 bool inventoryOwns = false;
 std::string interactionWords;    // what the interaction reader says again
 uintptr_t interactionWidget = 0; // the control they are about
@@ -83,6 +84,9 @@ UiText::Snapshot Menu() {
 }
 }
 
+namespace D2RAccess::ClickWords { bool Keyboard() { return false; } }
+std::string levelName; // as the level table has it; empty when unreadable
+namespace D2RAccess::NativeEntities { std::string LevelName(uint32_t) { return levelName; } }
 namespace D2RAccess::NativeUi {
 uint64_t FocusSelection(uintptr_t) { return 0; }
 int SelectedTab(uintptr_t) { return openTab; }
@@ -163,11 +167,10 @@ namespace D2RAccess::TradeService {
 void NamePrompt(UiText::Readout&) {}
 std::string FixNotice(std::string notice) { return notice; }
 }
+namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back({text, false}); } }
 namespace D2RAccess::ScreenReader {
 void Stop() { ++stops; }
 void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); }
-void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); }
-void ForgetNews() { ++forgotten; }
 void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
 void Withhold(std::string_view text, std::string_view kind, std::string_view reason) {
 	withheld.push_back(std::string(reason) + ", " + std::string(kind) + ": " + std::string(text));
@@ -336,6 +339,13 @@ int main() {
 		{32, -1, UiText::Kind::Text, "DesecratedText", "TextBoxWidget", "Aterrorizado"}}});
 	Settle();
 	Check(speech.size() == 1 && speech.back().text == "Páramo Sangriento. Aterrorizado", "a terror zone's banner says the game's word after the area's name");
+	panels.pop_back(); Settle(); speech.clear();
+	levelName = "Pantano de Sangre";
+	panels.push_back({30, 0, "HUDLevelNames", UiText::Surface::Area, {
+		{31, -1, UiText::Kind::Text, "NameText", "TextBoxWidget", "Entrando en el Pantano de Sangre"}}});
+	Settle();
+	Check(speech.size() == 1 && speech.back().text == "Pantano de Sangre", "a new area is its name alone, the level's own");
+	levelName.clear();
 	speech.clear(); GameTextReader::SetEnabled(false);
 	Check(!Settle() && speech.size() == 1 && speech.back().text == Strings::Current().gameTextDisabled, "feature can be disabled");
 	speech.clear(); GameTextReader::SetEnabled(true); Settle();
@@ -458,7 +468,7 @@ int main() {
 	}
 	QuestLog();
 	SayAgainOfAnItem();
-	Check(!forgotten, "a game keeps its waiting news"); speech.clear(); Event(GameplayEventKind::GameLeft); Check(forgotten == 1, "leaving it drops them");
+	speech.clear(); Event(GameplayEventKind::GameLeft);
 	Check(!Settle() && speech.empty(), "leaving the game clears speech context");
 	GameTextReader::Unregister();
 	GameSession::Unregister();

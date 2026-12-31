@@ -1,4 +1,5 @@
 #include "async_log.h"
+#include "click_words.h"
 #include "game_text_reader.h"
 
 #include "control_hints.h"
@@ -14,16 +15,17 @@
 #include "menu_actions.h"
 #include "menu_cursor_service.h"
 #include "menu_mouse.h"
+#include "native_entities.h"
 #include "native_controller_help.h"
 #include "generated/panel_widgets.h"
 #include "native_ui.h"
 #include "native_memory.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "npc_speech.h"
 #include "panel_state.h"
 #include "place_here.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 #include "tab_reader.h"
 #include "trade_service.h"
@@ -79,7 +81,6 @@ void Reset() {
 
 void OnSession(const D2RL::PluginContext* context, const GameSession::Event& event) {
 	Reset();
-	if (event.kind == GameSession::Kind::Left) ScreenReader::ForgetNews();
 	g_inGame = event.now.ready;
 	AsyncLog::InfoF(context, "[text] reader starts afresh, player ready %s", g_inGame ? "yes" : "no");
 }
@@ -186,16 +187,25 @@ void WatchShop(const D2RL::PluginContext* context, bool covered, const UiText::S
 	}
 }
 
+// The banner says "Entering The Blood Moor"; the level's own name is what is news. Words added under it, a terror
+// zone's, stay. Where the name can't be read the banner stands.
+void NameAlone(UiText::Snapshot& banner) {
+	const auto name = NativeEntities::LevelName(static_cast<uint32_t>(GameSession::Now().level));
+	if (name.empty()) return;
+	for (auto& node : banner.nodes)
+		if (node.name == "NameText") node.text = name;
+}
+
 // The first time an area with hand-written words is entered, how to hear them
 // (a tester, 2026-10-16), after its name.
 void AreaHint(const D2RL::PluginContext* context, std::string_view area) {
 	constexpr uint32_t ViewGlyph = 0xE006; // Strings::Table::controllerButtons[6], "View"
-	if (!Descriptions::HintDue()) return;
+	if (ClickWords::Keyboard() || !Descriptions::HintDue()) return;
 	const auto button = ControllerText::Button(ViewGlyph);
 	char hint[300]{};
 	std::snprintf(hint, sizeof hint, Strings::Current().areaDescriptionHint, std::string(button).c_str());
 	D2RAccess::AsyncLog::InfoF(context, "[descriptions] hint for \"%s\"", std::string(area).c_str());
-	ScreenReader::Tell(hint, {"hint"}); // said once only, so a key must not lose it
+	News::Note(News::Kind::Hint, hint);
 }
 }
 
@@ -282,6 +292,7 @@ bool Tick(const D2RL::PluginContext* context) {
 			continue;
 		}
 		if (snapshot.surface == Surface::Other) continue;
+		if (snapshot.surface == Surface::Area) NameAlone(snapshot);
 		dialogueOpen = dialogueOpen || snapshot.surface == Surface::Narrative;
 		auto readout = UiText::Describe(snapshot);
 		if (readout.Empty()) continue;
@@ -369,13 +380,16 @@ bool Tick(const D2RL::PluginContext* context) {
 	g_interactionFocus = interaction;
 	if (!area.Empty()) {
 		const auto announcement = g_areaReader.Update(area, now);
-		Speak(context, area, announcement, !owns && !g_interactionFocus);
-		if (!announcement.text.empty()) AreaHint(context, area.body);
+		if (!announcement.text.empty()) {
+			AsyncLog::InfoF(context, "[text] %s -> \"%s\"", area.context.c_str(), announcement.text.c_str());
+			News::Note(News::Kind::Area, announcement.text);
+			AreaHint(context, area.body);
+		}
 	} else g_areaReader.Reset();
 	for (const auto& notice : g_notices.Update(notices, now, deliveries)) {
 		const auto text = NameSpeaker(TradeService::FixNotice(notice));
 		D2RAccess::AsyncLog::InfoF(context, "[notice] %s", text.c_str());
-		SpeechPriority::Say(SpeechPriority::Kind::GameNotices, text);
+		News::Note(News::Kind::Notice, text);
 	}
 	if (g_repeat.exchange(false)) {
 		const bool shop = shopFocus && !g_shopMessage.Shown().empty();

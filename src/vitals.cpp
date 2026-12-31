@@ -93,6 +93,11 @@ int FallMeter::Update(int percent) {
 	return -1;
 }
 
+bool StillUnder(std::span<const int> steps, int fell, int now) {
+	const auto step = std::find_if(steps.rbegin(), steps.rend(), [&](int each) { return fell <= each; }); // the lowest it is under
+	return now >= 0 && (step == steps.rend() || now <= *step);
+}
+
 std::vector<PartyMeter::Member> PartyMeter::Update(const std::vector<Member>& party) {
 	std::vector<Member> fell;
 	std::erase_if(known_, [&](const auto& known) {

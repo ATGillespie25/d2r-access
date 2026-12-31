@@ -5,6 +5,40 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
+## Answers cut in, the rest is kept as facts, 2026-12-30
+
+Unit tested only, on stretches of the log from the owner's game.
+
+1. Kill one of two and press Tab at once: the other's name, direction and number, whole, then "Killed Fallen". Does that still sound like the first one?
+2. Kill one with others about and press nothing: "Dead" if its name was just said, else "Killed Fallen", once. The last one about: "No enemies" alone.
+3. Hit a pack with a spell that kills several at once: one line, "Killed 3".
+4. J to a potion, F, then K while walking: the chest is read whole, and "Picked up" and the potion's name follow. With nothing else pressed: "Picked up" as you
+   take it, with no wait worth noticing.
+5. Tab to an enemy, X, then F: the mana, then the enemy's name again. Tab, then F alone: the name once.
+6. Open the inventory with I: its title, then the first cell. I and an arrow at once: the arrow's cell cuts the title off.
+7. Press any key during the tutorial's words, or during "Life 20": the key's answer comes at once, and the words don't come back.
+8. Press X just as you cross into another area: the mana whole, then the area's name, and nothing before it but life.
+9. Drop below half life and drink at once, while something is being said: no "Life 48" afterwards.
+10. Get "Life 48" to wait, and press the life key: the key's answer, and no "Life 48" after it.
+11. Fight for a while with quests, gold and places about: none of them is said till 3 seconds after your last blow, then one by one. Is 3 seconds right, and is
+    "450 gold" for the whole fight welcome?
+12. A friend writes during a fight: their line comes at the next silence. Is that too much in the middle of one?
+13. Is the pause between two lines of news short enough? News goes out when the reader reports silence, one line at a time.
+14. A skill key pressed in place of one not cast yet, at an enemy: the skill's name, then the enemy's, neither cut off.
+15. Ctrl+S, Announcements: eleven rows, each on or off.
+
+## F takes enemies first, 2026-12-30
+
+Unit tested only.
+
+1. With nothing chosen, an enemy on screen and a chest nearer than it, F: the enemy's name and direction, no number, and the walk or blow begins.
+2. Kill the last enemy beside a chest and press F twice quickly: "No enemies" each time, and you stay where you are. A second
+   later F says the chest's name and goes to it.
+3. With nothing on screen to use and nothing chosen, F: "Nothing near".
+4. Hold a skill key through two kills of one kind of monster: "Fallen, left", then "Next, up", never "Killed" between. Hold it till none is
+   left: "No enemies", without "Killed".
+5. Unsummon with a chest or unexplored ground chosen, or nothing: "Refused, Unsummon".
+
 ## The multiplayer window, 2026-12-30
 
 Unit tested only. **Do 1 to 4 first: the rest hangs on them.** Use a password that is used nowhere else, and search the log for it
@@ -85,6 +119,24 @@ Unit tested only.
 12. A shop, the cube alone, trade and the mercenary's screen are as before. The classic game's panels too.
 13. As a guest in another's game: Alt+S, Shift+A and Ctrl+A answer as when hosting.
 
+## Shrines and arriving in town, 2026-12-30
+
+Unit tested only.
+
+1. Touch a shrine with F: the game's own line says what it gave, and no "Used" after it. If both are said, keep the log.
+2. Join a game in camp: the area's name first, then the townsperson nearest you.
+3. Say a line in the chat, and have a friend say one. The log's [notice] lines show how the game writes a chat line, which is what
+   leaving your own character's voiced lines unread waits for.
+
+## Why a key did nothing, 2026-12-30
+
+Unit tested only.
+
+1. Die, and press a skill key and F: "You are dead".
+2. In the game's options turn the life orb's text off, and press Z: "Life unknown" at once, then what to turn on.
+3. Swap weapons with Y in the middle of a cast, so that the game refuses: "Refused".
+4. Any "Mod: can't read the world" or "Mod: off, ..." heard in play: keep the log.
+
 ## The skill tree in lists, 2026-12-30
 
 Unit tested only. Spending can't be undone, so use a character you can spare.
@@ -112,13 +164,12 @@ Unit tested only. Spending can't be undone, so use a character you can spare.
 
 Unit tested only. The first is best held for 200 ms, and then tapped: a tap that falls wholly into a stall of the loading may still be lost.
 
-1. Alt+C, and H, on the loading screen that opens a game: "unavailable".
-2. A skill key that kills, F right after it: "Dead, Fallen" is heard whole, then what F goes to.
-3. Talk to Akara: "Akara. talk", and "talk" is not said again.
-4. D on an empty cell: "Empty". Sell something unidentified: its name without that word, and the gold.
-5. A waypoint opens with "Act 1". Its other tabs are named once each, by the act.
-6. After a death, K beside the corpse lists it once, without the place of death.
-7. Let a worn item break: "Broken" and its name, not the slot.
+1. Alt+C, and H, on the loading screen that opens a game: "Loading".
+2. Talk to Akara: "Akara. talk", and "talk" is not said again.
+3. D on an empty cell: "Empty". Sell something unidentified: its name without that word, and the gold.
+4. A waypoint opens with "Act 1". Its other tabs are named once each, by the act.
+5. After a death, K beside the corpse lists it once, without the place of death.
+6. Let a worn item break: "Broken" and its name, not the slot.
 
 ## What a game patch has switched off
 
@@ -162,7 +213,7 @@ Not seen yet:
 1. Hold a skill key at an enemy behind a barrel or in a crowd: "Blocked, going round" and you get there, or "Out of reach". You never run off the screen
    or change enemy while the chosen one lives.
 2. Hold Attack with a spear or polearm, then with a short weapon: `[keyboard] fight: melee range N` changes with the weapon, and the blows land.
-3. Tap Teleport at open ground: silence. Hold it where it can't land: "Teleport did not move you", once, and never "Refused" as well.
+3. Tap Teleport at open ground: silence. Hold it where it can't land: "Refused, Teleport", once.
 4. The hand gets its skill back about half a second after a cast. Is that too late for an aura?
 
 ## One owner of the game session, 2026-12-29
@@ -191,7 +242,7 @@ Run live on 2026-12-29 and right in the log, but for 2; nobody has listened.
 4. Scan to a chest across the level and press F. The character walks there and opens it. Press Tab on the way: the
    walk must not turn aside.
 5. Choose a monster far off the screen and press F. You hear its name, the character walks up to it and strikes once.
-6. Press F with nothing chosen. It names the nearest usable thing and uses it.
+6. Press F with nothing chosen and no enemy on screen. It names the nearest usable thing and uses it.
 7. Hold a bow or spell attack while monsters close in. You stay where you are.
 8. Turn on the game's Quick Cast Skills. Choose a farther monster and press the key of a skill that flies. That
    monster is hit, and the log shows `aimed=1`. Nobody has ever confirmed this one.
@@ -204,22 +255,22 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 
 1. At load the log says `[keyboard] 73 of 73 keys registered`, and nothing about a key bound to something else.
 2. In the Rogue Encampment, press apostrophe several times. Each townsperson is named once, nearest first, as "Akara,
-   up, 12"; past the last, "Start" and the nearest. Shift+apostrophe goes back, and past the first says "End". You never
+   up, 12"; past the last, the nearest again. Shift+apostrophe goes back, and past the first gives the farthest, neither saying "Start" or "End". You never
    move.
 3. In the Blood Moor, press L. Each way out is called after where it leads: "Den of Evil", not "To The Den of Evil". A
    direction never sounds like part of a name.
 4. Drop three items and press J. Each is named once. Have the first one picked up, or pick it up, and press Shift+J until
    the list ends: it isn't named. Then turn the loot filter on: what makes no sound is not named either.
 5. Press K near a chest, use it with F, and press K again. The opened chest is not named.
-6. With several monsters moving, press Tab again and again. Each is named once before you hear "Start". Attack without
+6. With several monsters moving, press Tab again and again. Each is named once before the first is named again. Attack without
    Tab, then press Tab at once: it names another monster than the one you're fighting.
-7. Press H, then F. "Unexplored, up right, 30", then on arrival "Arrived, Unexplored". H
+7. Press H, then F. "Unexplored, up right, 30", then on arrival "Arrived". H
    alone must not move you. Compare with the automap or a sighted friend: is it the ground they would go to first?
 8. In the Arcane Sanctuary, use H and F until nothing is left on foot. H then names ground past a teleport pad, F goes to
    the pad, and F there uses it.
 9. In the Chaos Sanctuary, press K. Shut seals are "Seal 1" to "Seal 5". Open one and press K again: it is "Opened,
    Seal 3" where it stood, with the number of seals left. Repeat with a seal a friend opens.
-10. With a friend in the same area, press semicolon. When they are alone, a second press says "Start". With nobody there:
+10. With a friend in the same area, press semicolon. When they are alone, a second press names them again. With nobody there:
     "No players".
 11. Press J in the inventory: it still reads the description. Alt+K, Alt+L and Alt+J go through the tutorial's messages.
 12. Step a few monsters out with Tab, then press Ctrl+Tab: the nearest is named, and named again at each press. Tab then
@@ -252,8 +303,10 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 
 The log's `[act]` line after each gives the sign that was read. Report every "Refused" for something that did happen.
 
-1. Pick up a ring, a potion, a scroll while carrying its tome, and gold. "Picked up" and the name; for gold only the sum.
-   Then the same with a friend in the game: the scroll is silent.
+1. Pick up a ring, a potion, a scroll while carrying its tome, a key onto a stack, and gold. "Picked up", with the name when something else was said since.
+   Gold: the pile is "42 gold" with its direction, and taking it is "Picked up", never "Gone". Choose a pile, press something else, F: "42 gold".
+   Then the same with a friend in the game: the scroll and the key are still "Picked up", not "Gone" or "Arrived". A "Gone" for one you got means the
+   tome's count is not read as expected: keep the log.
 2. Pick up an item with the inventory full: "Refused". Let a friend take an item you are walking to: "Gone".
 3. Open a chest, a door and a shrine: "Used". Try a locked chest without a key: "Refused".
 4. Talk to a townsperson, open the stash and take stairs: no outcome is spoken, only the conversation, the panel, the area.
@@ -414,9 +467,8 @@ Keep the log: its `[known]` lines tell what was counted and why a walk was or wa
 
 ## Speech queue
 
-- In a busy fight, press Tab quickly several times. Waiting news, such as a quest update, is still spoken after.
+- In a busy fight, press Tab quickly several times. Waiting news, such as a quest update, is still spoken once it is calm.
 - Let life fall through 25 and then 10 percent. "Life 23" cuts in at once, whatever is being said.
-- Listen for the gap between two pieces of news in a row. It should be about half a second.
 
 ## The tightened speech
 
@@ -430,7 +482,7 @@ Settings that were never touched take the new defaults by themselves.
    with a direction, and white items are not. Teleport or change area: what lay there already is not said.
 5. **Your own drop:** drop a rare from the bag. It must not be said as a drop. If it is, the game gives the item a new
    id on the ground: keep the log.
-6. **Gold:** pick up several piles in a row. One "450 gold", about two seconds after the last.
+6. **Gold:** walk over several piles in a row. One "450 gold", once it is calm.
 7. **Quiet places:** walk past townsfolk, items and named places. Nothing is said, and the area's own name still is. If
    items are still named as the controller's own target passes over them, say whether that helps.
 8. **Bosses:** Rakanishu or Blood Raven. The life at 75, 50, 25 and 10 percent, then "Dead" and the name, once. Kill one with a held
@@ -548,4 +600,9 @@ Upstream recorded these as built and not tried in the game, or not measured. How
 2. A walk past a barricade goes round it, and one the game refuses ends in "Blocked" and the name without circling.
 3. In the Arcane Sanctuary, F on a pad at a walkway's end, from the walkway: it takes you across.
 4. Use a townsperson with an item in hand: you hear "Holding" and its name.
+5. Home on an unexplored target the list no longer has: its direction and distance. After you die, K elsewhere: "where you died, Blood
+   Moor". With the loot filter hiding all that lies there, J: "No loot. Filtered: 3". The full report: life, mana, effects first.
+6. A gray item, on the ground and in the inventory: "socketed", "ethereal" or both, never "silver".
+7. Walk into areas, a terror zone too: the area's name alone, without "Entering", and never the area you just left. In a language
+   other than English too.
 

@@ -8,11 +8,11 @@
 #include "native_status.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "phrase.h"
 #include "place_here.h"
 #include "progress_watch.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 #include "ui_text.h"
 
@@ -44,6 +44,18 @@ void Note(uintptr_t widget) {
 	g_name = NativeSkillIcons::Name(widget);
 }
 
+// "Level 3. Stat points: 10, skill points: 1", or the level alone with nothing left to spend.
+std::string LevelNow() {
+	const auto experience = NativeStatus::PlayerExperience();
+	if (!experience) return {};
+	const auto points = NativeStatus::PlayerUnspent().value_or(NativeStatus::Unspent{});
+	std::string format = Strings::Current().levelGained;
+	if (!points.attributes && !points.skills) format.resize(format.find("%d") + 2);
+	char text[200]{};
+	std::snprintf(text, sizeof(text), format.c_str(), experience->level, points.attributes, points.skills);
+	return text;
+}
+
 void WatchLevel(const D2RL::PluginContext* context, uint64_t now) {
 	if (now - g_levelRead < LevelPollMs) return;
 	g_levelRead = now;
@@ -52,11 +64,9 @@ void WatchLevel(const D2RL::PluginContext* context, uint64_t now) {
 	const auto experience = NativeStatus::PlayerExperience();
 	if (!experience || !g_levels.Update(state.session, experience->level, now)) return;
 	const auto points = NativeStatus::PlayerUnspent().value_or(NativeStatus::Unspent{});
-	char text[200]{};
-	std::snprintf(text, sizeof(text), Strings::Current().levelGained, experience->level, points.attributes, points.skills);
 	AsyncLog::InfoF(context, "[progress] level %d, %d stat and %d skill point(s) to spend", experience->level, points.attributes, points.skills);
-	if (g_levelNews.load()) SpeechPriority::Say(SpeechPriority::Kind::GameNotices, text);
-	else ScreenReader::Withhold(text, "level", "switched off");
+	if (g_levelNews.load()) News::Note({.kind = News::Kind::Level, .words = LevelNow});
+	else ScreenReader::Withhold({}, "level", "switched off");
 }
 
 void WatchPoint(const D2RL::PluginContext* context, uint64_t now) {

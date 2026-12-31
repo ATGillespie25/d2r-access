@@ -2,8 +2,7 @@
 #include "vitals_service.h"
 #include "async_log.h"
 #include "equipment_census.h"
-#include "screen_reader.h"
-#include "speech_priority.h"
+#include "news.h"
 #include "speech_strings.h"
 #include "vitals_text.h"
 #include "weapon_swap.h"
@@ -80,6 +79,24 @@ void LogWorn(const D2RL::PluginContext* context, const std::vector<Vitals::Break
 	AsyncLog::InfoF(context, "[equip] worn %zu -- %s", slots.size(),
 		census.empty() ? "NOTHING EQUIPPED" : census.c_str());
 }
+
+// A stack found low, by what is left of it now: nothing once it is filled up or put away.
+std::string LowStack(const D2RL::PluginContext* context, uint32_t id) {
+	std::vector<Vitals::Breakage::Item> worn;
+	if (EquipmentCensus::Read(context, worn) != EquipmentCensus::Result::Read) return {};
+	for (const auto& [stack, item] : InHand(worn))
+		if (stack.id == id && stack.quantity <= Vitals::AmmoSteps[0]) return AmmoPhrase(*item, stack.quantity);
+	return {};
+}
+
+// An item found worn, if the doll warns of it the same way now.
+std::string StillWorn(const D2RL::PluginContext* context, const Vitals::Breakage::Warning& found) {
+	std::vector<Vitals::Breakage::Item> worn;
+	if (EquipmentCensus::Read(context, worn) != EquipmentCensus::Result::Read) return {};
+	for (const auto& warning : Vitals::Breakage::Warnings(worn))
+		if (warning.bodyLocation == found.bodyLocation && warning.wear == found.wear) return WearPhrase(warning);
+	return {};
+}
 }
 
 // The stacks in hand right now, "Arrows: 120 left", for the on-demand report.
@@ -120,13 +137,13 @@ void Sweep(const D2RL::PluginContext* context) {
 		for (const auto& [held, item] : hands)
 			if (held.id == low->id) {
 				AsyncLog::InfoF(context, "[vitals] stack in hand low: id=%u quantity=%d", low->id, low->quantity);
-				ScreenReader::Tell(AmmoPhrase(*item, low->quantity), {"ammunition", {low->id}});
+				News::Note({.kind = News::Kind::Ammunition, .words = [context, id = low->id] { return LowStack(context, id); }, .about = low->id});
 			}
 	for (const auto& warning : g_breakage.Sweep(worn)) {
 		AsyncLog::InfoF(context, "[vitals] worn item %s at body location %d",
 			warning.wear == Vitals::Wear::Broken ? "broken" : "low", warning.bodyLocation);
-		if (g_durabilityAlerts) SpeechPriority::Say(SpeechPriority::Kind::Durability, WearPhrase(warning), true,
-			{static_cast<uint32_t>(warning.bodyLocation)});
+		if (g_durabilityAlerts) News::Note({.kind = warning.wear == Vitals::Wear::Broken ? News::Kind::Broken : News::Kind::Worn,
+			.words = [context, warning] { return StillWorn(context, warning); }, .about = static_cast<uint32_t>(warning.bodyLocation)});
 	}
 }
 

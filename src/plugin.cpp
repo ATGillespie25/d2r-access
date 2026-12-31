@@ -10,6 +10,7 @@
 #include "focus_probe.h"
 #include "focus_tracker.h"
 #include "game_session.h"
+#include "news.h"
 #include "tutorial_offer.h"
 #include "tutorial_service.h"
 #include "wall_slide_service.h"
@@ -212,6 +213,7 @@ using ServiceTable::Update;
 // Input is sampled first, so a value message arriving this update can be attributed to the press that caused it.
 void SampleInput(Update& update) {
 	InputDirection::Poll();
+	if (InputDirection::Pressed()) ScreenReader::Pressed();
 	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
 	// off: without it no BACK chord is kept from the game.
 	PadFilter::Claim(update.context, GameSession::Now().ready && PlayScreen::InPlay());
@@ -322,6 +324,7 @@ constexpr ServiceTable::Row Services[] = {
 	{"FocusProbe", Tick<FocusProbe::Tick>},
 	// Once every reader has had its turn at the stick.
 	{"LogRightStickPush", NotePush},
+	{"News", Tick<News::Tick>, Start<News::Register>, News::Unregister, "[news] Its session listener failed."},
 
 	// Without work of their own in an update.
 	{"Localization", nullptr, StartLocalization, Localization::Shutdown, "Localization service unavailable; panel titles will use internal names."},
@@ -354,7 +357,7 @@ constexpr const char* StartOrder[] = {
 	"Localization", "Descriptions", "AudioDescription", "ScreenReader", "UiMessageMonitor", "InputDirection", "ProgressService",
 	"NativeWidgets", "NativeButtons", "NativeBelt", "MultiplayerReader", "MenuNavigation/SkillNavigation", "NativeHover",
 	"NativeHitChance", "NativeWaypoints", "NativeQuestFlags", "NativeEclipse",
-	"GameSession", "NativeCairn", "NativeTooltips", "NativePointer", "NativeTextBox", "PadFilter",
+	"GameSession", "News", "NativeCairn", "NativeTooltips", "NativePointer", "NativeTextBox", "PadFilter",
 	"TradeService", "WallSlideService", "GroundItemService", "AutomapService", "NpcService", "EntityCueService",
 	"NavigationModeService", "RouteDescription", "RoomService", "DeathPlaceService", "PlaceService", "BossLifeService",
 	"TutorialService", "InventoryArrivalService", "TerrainService", "GameTextReader", "QuestService", "MapSurveyService",
@@ -375,7 +378,8 @@ static_assert(ServiceTable::Before(Services, "WindowAnnouncer", "KeyboardMenu", 
 static_assert(ServiceTable::Before(Services, "FocusTracker", "TabHighlight"), "landing on a strip is the focus tracker's to say");
 static_assert(ServiceTable::Before(StartOrder, "ScreenReader", "UiMessageMonitor", "GameSession", "TutorialService", "KeyboardService"),
 	"whatever can speak ends before speech does");
-static_assert(ServiceTable::Before(StartOrder, "GameSession", "NativeCairn", "GroundItemService", "NpcService", "EntityCueService",
+static_assert(ServiceTable::Before(Services, "LogRightStickPush", "News"), "it chooses among all that an update found");
+static_assert(ServiceTable::Before(StartOrder, "GameSession", "News", "NativeCairn", "GroundItemService", "NpcService", "EntityCueService",
 	"RoomService", "PlaceService", "BossLifeService", "TutorialService", "TerrainService", "GameTextReader", "QuestService",
 	"MapSurveyService", "VitalsService", "KeyboardService"), "these listen to the game's events");
 static_assert(ServiceTable::Before(StartOrder, "GroundItemService", "AutomapService"), "it finds the player through their verified roots");
@@ -396,7 +400,7 @@ void OnUiTick(const D2RL::PluginContext* context) {
 	// to allocate this message leaves it pending and is contained by the pump.
 	if (g_notice != CallbackFault::None) {
 		const auto& strings = Strings::Current();
-		ScreenReader::Tell(g_notice == CallbackFault::Allocation ? strings.faultMemory : strings.faultAction, {"mod fault"});
+		News::Note(News::Kind::Mod, g_notice == CallbackFault::Allocation ? strings.faultMemory : strings.faultAction);
 		g_notice = CallbackFault::None;
 	}
 	Update update{.context = context, .now = GetTickCount64()};

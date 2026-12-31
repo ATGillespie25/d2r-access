@@ -9,11 +9,13 @@
 #include "border_crossing.h"
 #include "combat_service.h"
 #include "current_target.h"
+#include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
 #include "movement_service.h"
 #include "native_actions.h"
 #include "native_world.h"
+#include "news.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "spoken_direction.h"
@@ -80,16 +82,21 @@ void Stand() {
 	g_walker.Stop();
 	(void)WalkOrders::Stand(By::Hold);
 }
+// `asked`: it answers the key; else it waits its turn.
+void Say(const std::string& text, bool asked) {
+	if (asked) ScreenReader::Speak(text, true);
+	else News::Note(News::Kind::Outcome, text);
+}
 // How the hold ended, said once.
-void Over(const std::string& text) {
+void Over(const std::string& text, bool asked = false) {
 	Stand();
 	g_hold.End();
-	ScreenReader::Speak(text, true);
+	Say(text, asked);
 }
 void NoWay(const Lifecycle& state, const Scene& scene, const Entity& goal, const std::optional<LevelRoute::Area>& border) {
 	Stand();
 	g_hold.End();
-	KnownGroundService::SayNoWay(state, scene.world, goal, border);
+	KnownGroundService::SayNoWay(state, scene.world, goal, border, false);
 }
 
 void Begin(Key key) {
@@ -100,7 +107,7 @@ void Begin(Key key) {
 }
 
 void Unread(uint64_t now) {
-	if (g_hold.Unread(now)) Over(Strings::Current().terrainUnavailable);
+	if (g_hold.Unread(now)) Over(Strings::Current().worldUnread);
 }
 
 // ---- toward the target ----
@@ -110,7 +117,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	auto& leg = MovementService::Leg();
 	const auto* held = TargetService::Held().Get();
 	if (!held) {
-		if (g_hold.Untold()) Over(strings.targetMissing);
+		if (g_hold.Untold()) Over(strings.targetMissing, true);
 		else if (!g_hold.Over()) { Stand(); g_hold.End(); }
 		return;
 	}
@@ -126,7 +133,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 		Play::Errand{g_pad ? &*g_pad : &held->entity, &held->entity, false, another})) { Unread(now); return; }
 	const auto* target = Play::TargetNow(state, scene);
 	if (!target) return;
-	if (Play::SayAbsent(*target)) { Stand(); g_hold.End(); return; }
+	if (Play::SayAbsent(*target, another)) { Stand(); g_hold.End(); return; }
 	g_hold.Found(target->entity);
 	if (g_hold.Names()) {
 		TargetService::SayStart(target->entity);
@@ -156,7 +163,7 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	case SteerKeys::Arrival::Step::Arrived:
 		Stand();
 		AsyncLog::InfoF(g_context, "[steer] arrived at %.0f,%.0f", player.x, player.y);
-		ScreenReader::Speak(Format(strings.walkArrived, Play::NameOf(goal).c_str()), true);
+		Say(goal.category == EntityModel::Category::UnexploredRoom ? std::string(strings.arrived) : Format(strings.walkArrived, Play::NameOf(goal).c_str()), false);
 		// A place is done with once reached; a border is, only once crossed.
 		if (!g_pad && !ZoneTransitions::Crosses(goal) && CurrentTarget::DoneOnArrival(goal)) {
 			TargetService::Finish(goal, "reached");
@@ -172,11 +179,11 @@ void Toward(const Lifecycle& state, uint64_t now) {
 	if (progress != Progress::Unreadable) g_hold.Seen();
 	switch (progress) {
 	case Progress::Blocked:
-		if (leg.Reroute(scene, now)) ScreenReader::Speak(strings.walkGoingRound, true);
+		if (leg.Reroute(scene, now)) Say(strings.walkGoingRound, false);
 		else Over(Format(strings.walkBlocked, Play::NameOf(goal).c_str()));
 		break;
 	case Progress::NoRoute:    NoWay(state, scene, goal, border); break;
-	case Progress::NotTaken:   Over(strings.actionsUnavailable); break;
+	case Progress::NotTaken:   Over(strings.refused); break;
 	case Progress::Unreadable: Unread(now); break;
 	case Progress::Arrived:
 	case Progress::Going:      break;
@@ -211,7 +218,7 @@ BackAway::Ground GroundOf(const Lifecycle& state, const Scene& scene) {
 void Cornered(const Scene& scene) {
 	Stand();
 	AsyncLog::InfoF(g_context, "[steer] away: nowhere to go from %.0f,%.0f, %zu enemies", scene.world.player.x, scene.world.player.y, g_watch.Foes().size());
-	ScreenReader::Speak(Strings::Current().awayBlocked, true);
+	Say(Strings::Current().awayBlocked, g_hold.Answers());
 }
 
 void Away(const Lifecycle& state, uint64_t now) {
@@ -228,13 +235,18 @@ void Away(const Lifecycle& state, uint64_t now) {
 	case Hold::From::Enemies:   break;
 	case Hold::From::Again:     g_course.Start(); break; // the way is said again
 	case Hold::From::Nothing:   return;
-	case Hold::From::NoEnemies: Over(strings.targetNone); return;
+	case Hold::From::NoEnemies:
+		Stand();
+		if (g_hold.Answers()) KillNotice::SayNone();
+		else KillNotice::NoteNone();
+		g_hold.End();
+		return;
 	case Hold::From::Target:
 		if (!Play::Look(state, scene, target->entity.kind == EntityModel::Kind::Exit, true, Fleeing) || !scene.read) { Unread(now); return; }
 		g_hold.Seen();
 		target = Play::TargetNow(state, scene);
 		if (!target) return;
-		if (Play::SayAbsent(*target)) { Stand(); g_hold.End(); return; }
+		if (Play::SayAbsent(*target, g_hold.Answers())) { Stand(); g_hold.End(); return; }
 		foes = {{target->entity.id, target->entity.position, true}};
 		break;
 	}
@@ -245,7 +257,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 		AsyncLog::InfoF(g_context, "[steer] away from %zu enemies at %.0f,%.0f: to %.0f,%.0f, %.1f farther", foes.size(), scene.world.player.x,
 			scene.world.player.y, step.way->goal.x, step.way->goal.y, step.way->gain);
 		// The first answers the key; a turn on the way lets what is being said finish.
-		ScreenReader::Speak(SpokenDirection::Of(step.way->heading, strings), g_hold.Answers());
+		Say(SpokenDirection::Of(step.way->heading, strings), g_hold.Answers());
 	}
 	if (!step.way) { Stand(); return; }
 	if (g_hold.Busy()) return; // an order would be dropped, and the ground blamed for it
@@ -267,7 +279,7 @@ void Away(const Lifecycle& state, uint64_t now) {
 		case Hold::Refusal::Stand:    Stand(); break;
 		}
 	} else if (walked.event == AutoWalk::Event::Order) {
-		if (!WalkOrders::Order(By::Hold, state, scene.world, walked.order, now)) { Over(strings.actionsUnavailable); Drop(); }
+		if (!WalkOrders::Order(By::Hold, state, scene.world, walked.order, now)) { Over(strings.refused); Drop(); }
 	}
 }
 
@@ -281,7 +293,7 @@ void SayBlocked(const CollisionWorld::World& world, Position heading, bool step,
 	const auto& strings = Strings::Current();
 	const auto text = Format(strings.walkBlocked, SpokenDirection::Of(heading, strings));
 	AsyncLog::InfoF(g_context, "[steer] arrows: no step at %.0f,%.0f level %d -> %s", world.player.x, world.player.y, world.level, text.c_str());
-	ScreenReader::Speak(text, say == BlockedStep::Say::Answer);
+	Say(text, say == BlockedStep::Say::Answer);
 }
 
 void Step(const Lifecycle& state, uint64_t now) {

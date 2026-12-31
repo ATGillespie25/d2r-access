@@ -16,4 +16,6 @@ std::string Name(const EntityModel::Entity& entity, std::string_view destination
 // "Fallen, up right, 4". The number is bare in yards; units and steps keep their word, so that they
 // are not taken for yards. Underfoot there is no direction: "Chest, here".
 std::string Say(const std::string& name, CollisionWorld::Position offset, double distance, const Strings::Table& strings);
+// Name and direction alone, "Fallen, left": an enemy a key takes by itself is near, and the direction tells it from the last.
+std::string Way(const std::string& name, CollisionWorld::Position offset, double distance, const Strings::Table& strings);
 }

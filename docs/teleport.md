@@ -27,11 +27,11 @@ Leap goes by the same rules, and Whirlwind and Leap Attack while a way is held, 
 a whirl also needs the way there open. That reach is a policy: the game shortens it to the skill's own (INFERRED).
 
 A cast that leaves the player within `MinHop` of where they stood for 1.5 s (`ActOutcome::TeleportSettleMs`)
-says "Teleport did not move you" ([what came of it](current-target.md#what-came-of-it); log `[act] id=0 kind=9: no sign in time`). The
+says "Refused, Teleport" ([what came of it](current-target.md#what-came-of-it); log `[act] id=0 kind=9: no sign in time`). The
 hop watch logs each landing at that time, `[teleport] toward NAME: landed …`, and says nothing.
 
-Said: "No target"; "%s is here" within `MinHop` (3); "No open ground
-toward %s". Log: `[teleport] toward NAME at x,y from x,y: aim|close|no ground x,y (+dx,+dy), L left of D`.
+Said: "No target"; "Raine, here" within `MinHop` (3); "No open ground,
+Raine". Log: `[teleport] toward NAME at x,y from x,y: aim|close|no ground x,y (+dx,+dy), L left of D`.
 
 **Not yet: Quick Cast.** With the game's Quick Cast Skills on, an F key casts Teleport itself, at
 the parked pointer, the screen corner. The quick-cast hook (`0x149550`) sees the key, but the cast

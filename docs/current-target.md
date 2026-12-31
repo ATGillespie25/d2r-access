@@ -28,8 +28,8 @@ and leaves the target as it was. A key held down steps once. The character never
   change places are each heard once. Shift goes back over what was heard. What is gone is passed over, both ways.
 - **Ctrl with a jump key** starts at the nearest at once, wherever the pass was, and says it again even when it is the target
   already. The next plain press goes on outward from it. For H the nearest is the first by its own order, below.
-- **The ends** are said: past the last "Start" and the nearest, back past the first "End" and the farthest. A thing that is
-  alone says "Start" at every press after the first.
+- **The ends** go round: past the last comes the nearest, back past the first the farthest, and neither is announced. A thing
+  that is alone is said at every press.
 - **After 10 seconds**, on another kind or in another level, the next press starts at the nearest, whichever way it goes. What
   another key chose less than 10 seconds ago counts as heard: Tab after an attack names the next enemy.
 - **Enemies** are those on screen, as the attack keys have them. **All others** are what the scanner knows of the whole
@@ -46,7 +46,7 @@ and leaves the target as it was. A key held down steps once. The character never
 
 There is no time limit. Out of sight it stays at its last known place.
 
-- **Dead**: the game's own dead units, by id. "Dead, Fallen."
+- **Dead**: the game's own dead units, by id. "Killed Fallen" as it happens, "Dead, Fallen" to a key that asks.
 - **Missing**: not there on three looks in a row from within 15 subtiles, or for an enemy from where
   it would be on screen; a key that acts on it settles it with one look. "Gone, Small Charm."
   Places and ways out never go missing. A friend is never gone, only "out of reach" until found again.
@@ -66,8 +66,12 @@ There is no time limit. Out of sight it stays at its last known place.
 F acts on the target and on nothing else, however far it is on the level (`CurrentTarget::ForUse`, `src/act_service.*`).
 Items, objects, townspeople, corpses and ways out that are units are walked up to and used. An area border is
 crossed. A friend or a place on the map is walked up to. Unexplored ground is walked into. The game is never told
-to use an enemy or a living player (`CurrentTarget::Usable`). Only with no target does F take the nearest usable
-thing on screen, within 20 steps, and name it.
+to use an enemy or a living player (`CurrentTarget::Usable`).
+
+**With no target** F takes the nearest enemy on screen, says "Fallen, left" and strikes it (`act_service.cpp`). Without one it takes the
+nearest usable thing on screen, within 20 steps, and names it; with none it says "Nothing near". A target it finds dead counts as none. Within
+1 second of an enemy's death (`KillWatch::JustMs`) a press with no enemy on screen was likely meant for the one that died: it says "No enemies"
+and nothing else happens.
 
 **An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, as
 anything else is and however long that takes, then walked up to as the held key does. The order is given when the character is free, since one given in the middle of a
@@ -88,7 +92,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 
 | Target | Sign that it happened | Said |
 |---|---|---|
-| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; alone in the game: off the ground at two looks | "Picked up, Ring"; nothing for gold, whose sum is said |
+| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; scrolls, keys and quivers that merge: the player's stack or tome grew; alone in the game, but for gold: off the ground at two looks | "Picked up, Ring"; for gold "Picked up" or its sum; "Arrived" where a merge can't be counted |
 | Item another took | off the ground, and not the player's within 1 s | "Gone, Ring" |
 | Chest, shrine, door, seal, cairn stone, book | the game offers it no more, or it stands open | "Used, Chest" |
 | Shrine whose own line, "You feel healthy.", came first | the same | nothing more (`WorldLabelReader::GameSaid`) |
@@ -98,7 +102,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 | Teleport pad | the character jumps | "Teleported" |
 | Player's corpse | it goes | "Picked up, ..." |
 | Enemy, by F or the first strike of a skill key | [any sign of the blow or cast](skill-hotkeys.md#how-a-cast-is-known), or the enemy is dead | nothing |
-| A Teleport or a leap | the character is 3 subtiles or more from where it was cast, or in another level | nothing; else, after 1.5 s, "Teleport did not move you" or "Refused, Leap" |
+| A Teleport or a leap | the character is 3 subtiles or more from where it was cast, or in another level | nothing; else, after 1.5 s, "Refused, Teleport" or "Refused, Leap" |
 | A skill cast at nobody, a buff say | any sign of the cast | nothing; else "Refused" and the skill |
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
@@ -137,13 +141,13 @@ answer, and `[speech] silent` lines with kind `outcome` each one held back.
 - Going down, the key takes the enemy chosen when it is on screen, without a word. One the player pointed at is never
   swapped for another while it lives: off the screen it is "Out of reach, Fallen", whoever else is near.
 - With none chosen, or only one that an attack took by itself and that has left the screen, the key takes the nearest on
-  screen and names it. That one becomes the target unless something that is no enemy is: then the target
+  screen and says its name and direction, "Fallen, left". That one becomes the target unless something that is no enemy is: then the target
   stays, and further presses at the same enemy don't name it again.
 - Held, it stays on its enemy. One that leaves the screen is not swapped for a nearer one: it is said
   once to be out of reach and struck again when it returns.
-- When it dies the death is said, and Ctrl+S `after-kill-nearest` decides the rest. On (as it
-  starts): "Dead, Fallen. Zombie", and on to the nearest on screen. Off: the attack stops until the
-  key goes down again. A press that finds its target already dead follows the same setting.
+- When it dies, Ctrl+S `after-kill-nearest` decides. On (as it starts): on to the nearest on screen, whose name and
+  direction tell of the death, "Zombie, left", or "Next, left" when it has the same name. Off: "Killed Fallen", and the
+  attack stops until the key goes down again. A press that finds its target already dead follows the same setting.
 
 A held ranged attack stands its ground. Ctrl+S `keep-distance` (off as it starts) makes it back away
 from enemies within 9 subtiles and shoot from there, which was always so before 2026-12-25. Both are

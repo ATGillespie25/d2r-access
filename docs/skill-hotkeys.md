@@ -48,7 +48,7 @@ up end without a blow, "Out of reach, Fallen" is said whole before the order's o
 Whatever is replaced has a line, `[speech] silent, replaced, skill key: Fire Bolt` or `..., order: act`. Until a cast is over a walk gives no order, since the
 game would lose it.
 
-**While the character is dead** a skill key, F, Shift+Home and Ctrl+R are "unavailable".
+**While the character is dead** a skill key, F, Shift+Home and Ctrl+R are "You are dead".
 
 **Several keys held:** once a key has cast the last pressed wins, and the one before goes on when it comes up (`HoldStack`, `SkillTurns`). A key held through a
 menu, a death, another area or End does nothing more until it is pressed again.
@@ -119,8 +119,7 @@ the standing one, and of five in a row it showed nothing for three, though the m
 ## What is said
 
 - A cast that works says nothing: the game is heard. An enemy the key took by itself is named.
-- **The first words that answer a press cut in**: the enemy's name, "No enemies" or "Out of reach". What a held key says after that, or after its
-  first strike, waits its turn (`FirstAnswer`). Every quick cast is a press, a held key's repeats included, since the game doesn't tell them apart.
+- **The words a press begins with cut in**: the enemy's name, "No enemies" or "Out of reach". What a held key says after that waits its turn. Every quick cast is a press, a held key's repeats included, since the game doesn't tell them apart.
 - "Refused", with the enemy's name or for a cast at nobody the skill's, once a press, when [no sign of a cast](#how-a-cast-is-known) shows within a second. **Not why:** where the game
   keeps mana costs and cooldowns isn't recorded, and nothing was guessed. An arrow or S held waits for that second, since a walk would hide the
   sign; pressed after the cast it takes over, and nothing is said.
@@ -128,8 +127,8 @@ the standing one, and of five in a row it showed nothing for three, though the m
   (`SkillPress::DryMs`). The hold is then over, and the player can walk.
 - **Telekinesis** says what came of the thing, as F does: "Picked up, Ring", "Used, Chest", or "Refused, Ring". Of a lever or a waypoint, which need show nothing,
   it says nothing when the cast went out. A kill by it is told.
-- "No enemies", "Out of reach, Fallen", "No target", "Blocked, up right", "No open ground toward Akara" and "Teleport did not move you" as elsewhere.
-- **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Dead, Fallen" (`KillWatch`). A
+- "No enemies", "Out of reach, Fallen", "No target", "Blocked, up right", "No open ground, Akara" and "Refused, Teleport" as elsewhere.
+- **A late kill**, by poison, a spell in the air or a quick cast, is said within 10 seconds of the last strike: "Killed Fallen" (`KillWatch`). A
   death is said once: whoever says it tells the others (`KillNotice::Said`), and only a key that asks hears it again.
 
 ## The hand gets its skill back
@@ -189,7 +188,7 @@ A device holds a slot with `KeyboardService::Hold(Play::Command::Skill1, true)` 
 `access-actions cast 3` is one tap of slot 3. The game shows its keyboard slots only while the keyboard is in use: with a pad a slot is
 "Unavailable". Log: `[skill-key]`, `[skill-assign]`, and `[keyboard] fight:` or `strike:` for what followed.
 
-If the game's functions don't match their fingerprints, a skill already in a hand is still cast, and any other says that the actions are unavailable.
+If the game's functions don't match their fingerprints, a skill already in a hand is still cast, and any other is "Refused" with the skill's name.
 Assigning has fingerprints of its own (`AssignChecks`), so either can be off alone.
 
 # The game's own skill keys
@@ -243,7 +242,7 @@ So `ObserveQuick`, as the key goes down:
   skill and clears the entry (MEASURED: `aimed=1` under the first version, no skeleton, the corpse still
   there). `Hold` now checks the entry, so `aimed=` is true. The game's cast at the corner does nothing,
   and once the skill is in hand the mod sends the same `0x0D` the skill's key sends. MEASURED: `Skeleton: 1`
-  from the key with the option on, and "Usable corpses nearby: 0" with none.
+  from the key with the option on, and "No corpses" with none.
 - **Anything else** (a buff, Teleport): left to the game, at the pointer. A buff needs no aim;
   **Teleport goes to the corner**; its skill key aims it ([teleport](teleport.md)).
 

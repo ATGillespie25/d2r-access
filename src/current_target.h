@@ -74,7 +74,7 @@ size_t Step(const std::vector<const Entity*>& things, const Tracked* from, int d
 
 // ---- what the act key does ----
 
-// Nearest: no target, the nearest usable thing is taken. Nowhere: a player not to be found.
+// Nearest: no target, the nearest enemy is taken, else the nearest usable thing. Nowhere: a player not to be found.
 enum class Act { Nearest, Lost, Nowhere, Walk, Use, Strike };
 Act ForUse(const Tracked* target);
 // Whether the game may be told to use it: never an enemy, a living player or what has no unit.
@@ -93,11 +93,9 @@ bool ArrivalTakesOver(const Tracked* target, const std::optional<Entity>& goal, 
 struct Aim {
 	const CombatTarget::Candidate* at = nullptr; // the enemy to strike, of the list given
 	bool chosen = false; // taken for being the nearest: to be named
-	Loss loss = Loss::None; // the enemy meant is gone: said first, by the name in `lost`
-	std::string lost;
-	uint32_t lostId = 0;
-	std::string away; // the enemy meant is off the screen: kept, and said to be out of reach
-	uint32_t awayId = 0;
+	Loss loss = Loss::None; // the enemy meant is gone, and was `lost`
+	Entity lost;
+	std::optional<Entity> away; // the enemy meant is off the screen: kept, and said to be out of reach
 	bool wait = false; // it was not in this look where it should be; the next ones tell
 	bool stop = false; // the player has it that an attack ends with its target
 };

@@ -86,9 +86,13 @@ void Tick(const D2RL::PluginContext* context, uint64_t now) {
 			g_saved.try_emplace("menu-wrap", stops->second ? 0 : 1);
 			g_saved.erase(stops);
 		}
+		// How news could cut in: every kind is on or off since 2026-12-30, and none of these was off.
+		std::erase_if(g_saved, [](const auto& saved) { return saved.first.starts_with("priority-"); });
 		for (size_t i = 0; i < g_switches.size(); ++i)
 			if (const auto found = g_switches[i].key ? g_saved.find(g_switches[i].key) : g_saved.end();
-				found != g_saved.end() && g_switches[i].Value() != found->second) g_restore.push_back({i, found->second});
+				found != g_saved.end()) {
+				if (g_switches[i].Value() != found->second) g_restore.push_back({i, found->second});
+			}
 		AsyncLog::InfoF(context, "[settings] %zu saved, %zu to put back, file %s", g_saved.size(), g_restore.size(),
 			g_settingsFile.string().c_str());
 	}

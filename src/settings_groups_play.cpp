@@ -42,7 +42,7 @@ SettingsList::Group ItemsGroup() {
 		DropSpeech(),
 		{GroundItemService::GoldSpeech, GroundItemService::SetGoldSpeech, phrase(&T::goldSpeechOn, &T::goldSpeechOff), false, "gold-speech"},
 		{item(Item::Speech), setItem(Item::Speech), [](bool on) { return std::string(GroundItemText::Enabled(on)); }, true, "item-speech"},
-		{GroundItemText::SilverEnabled, GroundItemText::SetSilverEnabled, phrase(&T::silverItemsOn, &T::silverItemsOff), true, "silver-items"},
+		{GroundItemText::SilverEnabled, GroundItemText::SetSilverEnabled, phrase(&T::greyItemsOn, &T::greyItemsOff), true, "silver-items"},
 		{AutoDetail::Enabled, AutoDetail::SetEnabled, phrase(&T::autoDetailEnabled, &T::autoDetailDisabled), true, "auto-detail"},
 		{AutoDetail::ControlTooltips, AutoDetail::SetControlTooltips, phrase(&T::controlTooltipsEnabled, &T::controlTooltipsDisabled), true, "control-tooltips"},
 		{InteractionReader::HandSpeech, InteractionReader::SetHandSpeech, phrase(&T::handSpeechOn, &T::handSpeechOff), false, "hand-speech"},

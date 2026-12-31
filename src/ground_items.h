@@ -57,6 +57,7 @@ struct Item {
 	std::optional<Sound> play;   // a sound played in its place (a drop sound)
 	std::string name, baseName;
 	SourceKind source = SourceKind::Item;
+	std::optional<int> gold; // a pile of gold, and its amount: 0 when that could not be read
 	bool common = false; // a health or mana potion: heard after the rest of the loot (PotionsLast)
 	bool silver = false; // a white item the game draws gray (GroundItemText::IsSilver): kept by every loot filter level but Off
 };
@@ -161,17 +162,6 @@ private:
 	int known_ = -1;
 };
 
-// Gold gathered pile by pile is one amount: what came in over the time since the first pile.
-class GoldTally {
-public:
-	static constexpr uint64_t GatherMs = 2000;
-	// The amount to say now, 0 for none.
-	int Update(int gain, uint64_t now);
-	void Reset() { sum_ = 0; }
-private:
-	int sum_ = 0;
-	uint64_t since_ = 0;
-};
 
 Sound Classify(uint32_t quality, Base base, bool quest = false, bool lastEpoch = false);
 // The sound an item makes in the chosen set: by its class, or with the Diablo II drops its own drop sound.

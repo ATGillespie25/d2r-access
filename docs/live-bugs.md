@@ -5,13 +5,7 @@ been fixed but never tried in the game is in [live checks](live-checks.md).
 
 ## To fix
 
-Both are from the log of 2026-12-30, played by hand. The causes are read from the code, not yet proven by a test.
-
-1. **F at gold says "Gone, Gold" when you got it.** Five times out of eight. The game picks gold up by itself as the character comes near, so the
-   walk finds its target gone (`Walk` in `movement_service.cpp`) before our own order is sent, and the amount follows about 2.5 seconds later.
-   It should count as picked up.
-2. **"Dead, Fallen" said twice at once.** Three times, 2 to 16 ms apart, each cutting off the one before. A key pressed as the enemy dies says it
-   (`SayAbsent` in `play_scene.cpp`), and the blow under way then says it again (`combat_service.cpp`) without asking `KillNotice::Told`.
+Nothing open.
 
 ## Decided by the owner, 2026-12-29
 

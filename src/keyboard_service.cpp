@@ -40,6 +40,7 @@
 #include "native_value_controls.h"
 #include "native_weapon_set.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "pad_watch.h"
 #include "panel_state.h"
 #include "play_reach.h"
@@ -138,7 +139,7 @@ void Read(Command command, bool inPlay) {
 void Swap(const D2RL::PluginContext* context, uint64_t now) {
 	const auto set = NativeWeaponSet::SecondSet();
 	if (NativeSwap::Swap(context) != NativeSwap::Result::Asked) {
-		ScreenReader::Speak(Strings::Current().unavailable, true);
+		ScreenReader::Speak(Strings::Current().refused, true);
 		return;
 	}
 	if (!set) return;
@@ -155,7 +156,7 @@ void SwapAnswer(const D2RL::PluginContext* context, uint64_t now) {
 	if (now - g_swapAsked < SwapAnswerMs) return;
 	g_swapAsked = 0;
 	AsyncLog::InfoF(context, "[swap] the set in use did not change in %llu ms: refused", static_cast<unsigned long long>(SwapAnswerMs));
-	ScreenReader::Speak(Strings::Current().unavailable, true);
+	News::Note(News::Kind::Outcome, Strings::Current().refused);
 }
 
 // ---- the orders ----
@@ -178,8 +179,7 @@ Command InTurn(Command pressed, bool later, uint64_t now) {
 		if (MovementService::CurrentMode() == Mode::Fight) MovementService::End("an order took its place", true);
 		TargetService::NameNext();
 	}
-	if (turn.waited) TargetService::NameAfterFight();
-	if (Play::IsOrder(pressed) && OrderWaits())
+	if (Play::IsOrder(pressed) && g_waiting.What() == WaitingOrder::Behind::Cast)
 		AsyncLog::InfoF(g_context, "[keyboard] %s: after the skill key before it", Play::OrderName(pressed));
 	return turn.command;
 }
@@ -291,14 +291,14 @@ void WatchKeys(const Lifecycle& state, uint64_t now) {
 		where.loading = context.loading || (!context.menu && (!state.level || PlayScreen::Inspect(true) == PlayScreen::State::Unavailable));
 		if (KeyboardMenu::Off() && KeyBindings::MenuKeyUnanswered(*press.row, context, NativeWidgets::SupportsTree())) {
 			AsyncLog::InfoF(g_context, "[keys] %s went down in a menu, and the keyboard's menus are off", press.row->key.id);
-			ScreenReader::Speak(Strings::Current().unavailable, true);
+			ScreenReader::Speak(FeatureReport::Off(Strings::Current(), FeatureReport::Group::KeyboardMenus), true);
 			continue;
 		}
 		const auto unplayed = KeyBindings::OutOfPlay(*press.row, where);
 		if (unplayed == KeyBindings::Unplayed::Nothing) continue;
 		const bool loading = unplayed == KeyBindings::Unplayed::Loading;
 		AsyncLog::InfoF(g_context, "[keys] %s went down out of play: %s", press.row->key.id, loading ? "the area is still loading" : "a menu is up");
-		if (loading) ScreenReader::Speak(Strings::Current().unavailable, true);
+		if (loading) ScreenReader::Speak(Strings::Current().loading, true);
 	}
 }
 
@@ -455,7 +455,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool later = SkillKeyService::TookPress() | SteerService::TookPress();
 	command = InTurn(command, later, now);
 	if (Play::IsOrder(command) && command != Command::Stop && Dead()) {
-		ScreenReader::Speak(Strings::Current().unavailable, true);
+		ScreenReader::Speak(Strings::Current().playerDead, true);
 		command = Command::None;
 	}
 	Tutorial::Carried(command);
@@ -479,7 +479,10 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	default: break;
 	}
-	if (const auto kept = WayOut::Tick(state, true, now)) MovementService::Use(state, *kept, false);
+	if (const auto kept = WayOut::Tick(state, true, now)) {
+		TargetService::Named(*kept); // by "Waiting", and nobody asks now
+		MovementService::Use(state, *kept, false);
+	}
 
 	SteerService::Take(state, SkillKeyService::Busy(), now);
 	MovementService::WalkOn(state, now);
@@ -500,7 +503,6 @@ void Tick(const D2RL::PluginContext* context) {
 }
 
 bool Playing() { return g_playing.load(); }
-bool OrderWaits() { return g_waiting.What() == WaitingOrder::Behind::Cast; }
 WaitingOrder& Waiting() { return g_waiting; }
 bool SkillListOpen() { return g_skillList.load(); }
 bool SettingsOpen() { return SettingsMenu::IsOpen(); }

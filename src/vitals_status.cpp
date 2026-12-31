@@ -6,8 +6,9 @@
 #include "native_skill_bar.h"
 #include "native_status.h"
 #include "play_screen.h"
+#include "news.h"
+#include "phrase.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 #include "status_effects.h"
 #include "vitals_text.h"
@@ -58,18 +59,24 @@ std::string EffectWords(size_t index, bool started) {
 	return text;
 }
 
-void AnnounceEffects(const D2RL::PluginContext* context, const StatusEffects::Change& change) {
-	std::string started, ended;
-	for (const auto index : change.started) Append(started, EffectWords(index, true));
-	for (const auto index : change.ended) Append(ended, EffectWords(index, false));
-	if (!started.empty()) {
-		AsyncLog::InfoF(context, "[vitals] effect began -> \"%s\"", started.c_str());
-		SpeechPriority::Say(SpeechPriority::Kind::StatusBegins, started, true);
-	}
-	if (!ended.empty() && !g_statusEnds) ScreenReader::Withhold(ended, "status ends", "switched off");
-	else if (!ended.empty()) {
-		AsyncLog::InfoF(context, "[vitals] effect ended -> \"%s\"", ended.c_str());
-		SpeechPriority::Say(SpeechPriority::Kind::StatusEnds, ended);
+// What Kind::Effect and Kind::EffectEnded are about: an effect by its index, a buff by its own, or the shrine's.
+enum : uint32_t { BuffAbout = 100, ShrineAbout = 200 };
+
+// Whether the enemies' effect is on the player now, as far as can be told.
+std::optional<bool> Holds(size_t index) {
+	const auto active = NativeStatus::PlayerStates(EffectStates);
+	return active ? std::optional(std::ranges::find(*active, index) != active->end()) : std::nullopt;
+}
+
+void AnnounceEffects(const StatusEffects::Change& change) {
+	const auto note = [](News::Kind kind, size_t index, bool started) {
+		News::Note({.kind = kind, .words = [index, started] { return Holds(index) == started ? EffectWords(index, started) : std::string{}; },
+			.about = static_cast<uint32_t>(index)});
+	};
+	for (const auto index : change.started) note(News::Kind::Effect, index, true);
+	for (const auto index : change.ended) {
+		if (g_statusEnds) note(News::Kind::EffectEnded, index, false);
+		else ScreenReader::Withhold(EffectWords(index, false), "status ends", "switched off");
 	}
 }
 }
@@ -82,7 +89,7 @@ std::string ActiveEffects() {
 	return text;
 }
 
-void CheckBuffs(const D2RL::PluginContext* context, uint64_t now) {
+void CheckBuffs(uint64_t now) {
 	if (!StatusSupported() || !g_buffEndAlert) return;
 	static constexpr auto states = [] {
 		std::array<int, Generated::Buffs.size()> ids{};
@@ -98,30 +105,27 @@ void CheckBuffs(const D2RL::PluginContext* context, uint64_t now) {
 	if (change.ended.empty() || !PlayScreen::InPlay()) return;
 	if (g_buffEndAlert & BuffChime) LowLifeAudio::PlayBuffEnd();
 	if (!(g_buffEndAlert & BuffSpeech)) return;
-	std::string names;
 	for (const auto index : change.ended) {
-		const auto name = NativeSkillBar::SkillName(Generated::Buffs[index].entry.skill);
-		if (!names.empty()) names += ", ";
-		names += name.empty() ? Strings::Current().buffUnnamed : name;
+		News::Note({.kind = News::Kind::EffectEnded, .words = [index]() -> std::string {
+			const auto& buff = Generated::Buffs[index].entry;
+			if (const auto active = NativeStatus::PlayerStates(std::array{static_cast<int>(buff.state)}); active && !active->empty()) return {}; // renewed
+			const auto name = NativeSkillBar::SkillName(buff.skill);
+			return Phrase::Formatted(Strings::Current().buffEnded, name.empty() ? Strings::Current().buffUnnamed : name);
+		}, .about = BuffAbout + static_cast<uint32_t>(index)});
 	}
-	if (names.empty()) return;
-	std::string message = Strings::Current().buffEnded;
-	message.replace(message.find("%s"), 2, names);
-	AsyncLog::InfoF(context, "[vitals] buff ended -> %s", message.c_str());
-	SpeechPriority::Say(SpeechPriority::Kind::StatusEnds, message);
 }
 
 void Watch(const D2RL::PluginContext* context, uint64_t now) {
 	if (!StatusSupported()) return;
 	if (const auto active = NativeStatus::PlayerStates(EffectStates)) {
 		const auto change = g_effects.Update(*active, now);
-		if (g_statusAlerts) AnnounceEffects(context, change);
+		if (g_statusAlerts) AnnounceEffects(change);
 	}
 	if (const auto shrines = NativeStatus::PlayerStates(StatusEffects::ShrineStates)) {
 		const bool blessed = !shrines->empty();
 		if (g_blessed && *g_blessed && !blessed && g_statusAlerts) {
 			AsyncLog::Info(context, "[vitals] shrine effect ended");
-			SpeechPriority::Say(SpeechPriority::Kind::StatusEnds, Strings::Current().shrineEnded);
+			News::Note(News::Kind::EffectEnded, Strings::Current().shrineEnded, ShrineAbout);
 		}
 		g_blessed = blessed;
 	}
@@ -130,7 +134,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now) {
 		const bool frozen = !potion->empty();
 		if (g_staminaFrozen && *g_staminaFrozen != frozen && g_statusAlerts) {
 			AsyncLog::InfoF(context, "[vitals] stamina potion %s", frozen ? "began" : "ended");
-			ScreenReader::Tell(frozen ? Strings::Current().staminaFrozen : Strings::Current().staminaNormal, {"stamina potion", {0}});
+			News::Note(News::Kind::StaminaPotion, frozen ? Strings::Current().staminaFrozen : Strings::Current().staminaNormal);
 		}
 		g_staminaFrozen = frozen;
 	}
@@ -149,7 +153,7 @@ void SayFortified(const D2RL::PluginContext* context, uint64_t now) {
 		g_fortifiedAt = 0;
 		if (g_statusAlerts) {
 			AsyncLog::Info(context, "[vitals] fortifying potion began");
-			ScreenReader::Tell(Strings::Current().fortified, {"potion"});
+			News::Note(News::Kind::Potion, Strings::Current().fortified);
 		}
 	}
 }

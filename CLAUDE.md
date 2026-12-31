@@ -123,6 +123,8 @@ Where to look, under `src/` unless noted:
 - Typing in a box: `box_typing` (the rule), `text_entry`, `native_text_box`, `text_field*` (the echo), `pad_typing`
 - The multiplayer window: `multiplayer_lists` (the order), `multiplayer_part`, `multiplayer_window` (what is in front), `multiplayer_reader`
 - Which windows are open: `panel_state` (messages, corrected by the game), `panel_list` (the game's list), `panel_audit*`
+- What is said unasked: `news` (facts noted, worded at the next silence), `news_board` (what goes first, how long it holds),
+  `speech_pace` (how long speech takes where the reader can't tell)
 - Cues: `entity_cue*`, `item_audio`
 - Settings: `settings_menu`, `settings_rows`, `settings_groups_*` (the rows), `settings_persist`, `mod_config`, `settings_list`, `settings_store`
 - Launcher: `launcher/` at the repository root

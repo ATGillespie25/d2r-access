@@ -7,10 +7,10 @@
 #include "localization.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "news_stand_in.h"
 #include "panel_state.h"
 #include "play_screen.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
 #include "speech_strings.h"
 #include "test_support.h"
 
@@ -24,7 +24,6 @@ std::vector<D2RL::Lifecycle::GameplayEventListener> listeners;
 D2RL::ConsoleCommandCallback console = nullptr;
 std::vector<std::string> speech, panels;
 bool interrupted = false, ownsSpeech = false, available = true, visible = false;
-unsigned long long heldUntil = 0;
 bool serviceAvailable = true;
 int removed = 0;
 uintptr_t act = 0; // the act the client holds, none outside a game
@@ -106,11 +105,10 @@ namespace D2RAccess::CairnScrollService {
 void Tick(const D2RL::PluginContext*, uint64_t, bool, bool) {}
 void Reset() {}
 }
+namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back(text); interrupted = false; } }
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); interrupted = interrupt; }
-void Tell(std::string_view text, const News& news) { Speak(text, news.interrupt); heldUntil = news.holdMs ? GetTickCount64() + news.holdMs : 0; }
-void Lead(std::string_view text, unsigned long long untilMs) { Speak(text, false); heldUntil = untilMs; }
-unsigned long long LastSpoken() { return 0; }
+void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
 }
 namespace D2RAccess::AsyncLog {
 void Info(const D2RL::PluginContext*, const char*) noexcept {}
@@ -129,7 +127,7 @@ void Fresh() {
 	listeners.clear(); speech.clear(); panels.clear();
 	interrupted = ownsSpeech = visible = dark = false;
 	available = serviceAvailable = true;
-	heldUntil = 0; removed = 0; act = 0; panel = 0;
+	removed = 0; act = 0; panel = 0;
 	ui = PlayScreen::State::Playing;
 	longText = "Monstruos restantes: 3";
 	Strings::Select(Strings::Language::esES);
@@ -212,10 +210,9 @@ void Eclipse() {
 		"the eclipse lies over Act II, from Lut Gholein to the Arcane Sanctuary");
 	dark = false; Tick(); Check(!QuestService::Eclipsed(44), "no eclipse before the quest or once its altar falls");
 	Level(44); Sleep(static_cast<DWORD>(EclipseWatch::ActSettleMs)); Tick(); // the Lost City
-	dark = true; const auto before = GetTickCount64(); Tick();
+	dark = true; Tick();
 	Check(speech.size() == 1 && speech.back() == Strings::Current().questEclipse, "the land going dark is said");
-	Check(!interrupted && heldUntil >= before + SpeechPriority::SpokenMs(Strings::Current().questEclipse),
-		"the eclipse waits its turn, and nothing cuts it off while it is said (a tester, 2026-10-28)");
+	Check(!interrupted, "in its turn");
 	speech.clear(); Tick(); Check(speech.empty(), "the eclipse is said once");
 	act = 0; Check(!QuestService::Eclipsed(44), "outside a game there is no eclipse to tell"); act = 1;
 }

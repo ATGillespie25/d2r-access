@@ -16,7 +16,10 @@ namespace D2RAccess::ActWatch {
 void Register(const D2RL::PluginContext* context);
 // An order to do something with `entity` has just been given. It replaces the one watched before. `cast`: it was a skill
 // cast at it from where the character stands (ActOutcome::OfCast).
-void Start(const Play::Lifecycle& state, const EntityModel::Entity& entity, uint64_t now, bool cast = false);
+// `gold`: what the player had when they set out for a pile, which the game may pick up before any order is sent; below 0 to read it now.
+void Start(const Play::Lifecycle& state, const EntityModel::Entity& entity, uint64_t now, bool cast = false, int gold = -1);
+// A walk or an order is after a pile of gold, whose own line will tell the sum.
+bool PursuesGold();
 // A Teleport or a leap has just been cast from `from`: `still` is said when it moves the player nowhere. Those cast again from
 // the same spot, by a held key say, are judged together, in the first one's time.
 void StartHop(const Play::Lifecycle& state, std::string name, std::string still, CollisionWorld::Position from, uint64_t now);

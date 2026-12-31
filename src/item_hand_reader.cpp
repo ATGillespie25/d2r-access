@@ -155,7 +155,7 @@ std::string SettledNotice(const D2RL::PluginContext* context, NativeUi::Focus fo
 	// Said first and held: the cell's own reading follows within a second.
 	if (const auto warning = type.name == "BeltWidget" ? BeltReader::OutOfReach(focus.widget) : std::string{}; !warning.empty()) {
 		AsyncLog::InfoF(context, "[belt] put out of reach -> \"%s\"", warning.c_str());
-		ScreenReader::Tell(warning, {.kind = "belt", .interrupt = true, .holdMs = ScreenReader::LeadHoldMs});
+		ScreenReader::Urge(warning, now + ScreenReader::LeadHoldMs);
 	}
 	const auto destination = Destination(context, focus, type);
 	return destination.empty() ? std::string(strings.itemReleased) : Formatted(strings.itemPlacedIn, destination);

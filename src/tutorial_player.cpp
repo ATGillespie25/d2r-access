@@ -1,10 +1,11 @@
 #include "tutorial_player.h"
+#include "news.h"
 #include "tutorial_service.h"
 
 #include "async_log.h"
 #include "item_audio.h"
 #include "screen_reader.h"
-#include "speech_priority.h"
+#include "speech_pace.h"
 #include "speech_strings.h"
 #include "tutorial.h"
 #include "tutorial_text.h"
@@ -20,9 +21,9 @@
 namespace D2RAccess::TutorialService {
 namespace {
 using Tutorial::ChimeMs;
-// A message waits for QuietMs without speech. In a fight that may never come: it waits PatienceMs at most, then
+// A message waits for the fight to be over, then for QuietMs without speech. That may never come: it waits PatienceMs at most, then
 // goes in line behind it (a tester, 2026-10-21: the Den's messages never came).
-using SpeechPriority::QuietMs, SpeechPriority::PatienceMs, SpeechPriority::MsPerCharacter;
+using SpeechPace::QuietMs, SpeechPace::PatienceMs, SpeechPace::MsPerCharacter;
 // What the tutorial says lasts until the screen reader says it is over (ScreenReader::Speaking:
 // NVDA's controller tells, through PRISM); a reader that cannot tell is guessed at MsPerCharacter,
 // which news waits out. A lesson's sounds wait for the words before them guessed a little faster (the
@@ -30,10 +31,10 @@ using SpeechPriority::QuietMs, SpeechPriority::PatienceMs, SpeechPriority::MsPer
 // CueGapMs to the next. The guess alone made the wait some 20 s and more (the user,
 // 2026-11-02: "30 seconds or more"), as a blind player's reader runs far faster.
 constexpr uint64_t ReadMsPerCharacter = 45, CueAfterNameMs = 1200, CueGapMs = 1400;
-// The screen reader has said all it was given, by its own word; false when it cannot tell.
+// The screen reader has said all of it, by its own word; false when it cannot tell.
 bool Silent() {
 	const auto speaking = ScreenReader::Speaking();
-	return speaking && !*speaking;
+	return speaking && !*speaking && !News::Waits(News::Kind::Tutorial);
 }
 
 // A lesson's sounds wait for the player after each one (tutorial-sound-wait, a tester, 2026-10-21);
@@ -49,7 +50,7 @@ Later g_browseSound; // a message read back plays its sound after its words
 std::deque<Action> g_queue;
 uint64_t g_due = 0;
 uint64_t g_speechEnd = 0; // when what the tutorial said should be over, guessed
-SpeechPriority::Pause g_pause{QuietMs, PatienceMs}; // a message waits for a pause in speech
+SpeechPace::Pause g_pause{QuietMs, PatienceMs}; // a message waits for a pause in speech
 bool g_hurry = false; // the player asked for the message to come: it does not wait for a pause in speech
 
 // The front action's sounds at their own pace, each name kept for reading back; true once all are heard.
@@ -63,7 +64,7 @@ bool Audit(Action& action, uint64_t now) {
 	const auto due = g_audition.Tick(now, Silent());
 	if (due.cue == Tutorial::Audition::Cue::Name) {
 		const auto& cue = action.cues[due.index];
-		SpeechPriority::Say(SpeechPriority::Kind::Tutorial, cue.name);
+		News::Note(News::Kind::Tutorial, cue.name);
 		g_speechEnd = std::max(g_speechEnd, now) + cue.name.size() * MsPerCharacter;
 		if (due.index == g_named) { KeepCue(cue); ++g_named; }
 	}
@@ -78,8 +79,7 @@ void Perform(const Action& action) {
 	case ActionKind::Chime: ItemAudio::PlayTutorialMessage(); g_history.Add(action.text); break;
 	case ActionKind::Keep: g_history.Add(action.text); break;
 	case ActionKind::Say:
-		// Whole: a phrase that would cut in waits behind it (the user, 2026-11-02: the tutorial first).
-		SpeechPriority::SayWhole(SpeechPriority::Kind::Tutorial, action.text, true);
+		News::Note(News::Kind::Tutorial, action.text);
 		g_speechEnd = std::max(g_speechEnd, GetTickCount64()) + action.text.size() * MsPerCharacter;
 		break;
 	case ActionKind::Do: if (action.run) action.run(); break;
@@ -89,7 +89,7 @@ void Perform(const Action& action) {
 }
 
 uint64_t ReadMs(std::string_view text) { return std::max<uint64_t>(CueAfterNameMs, text.size() * ReadMsPerCharacter); }
-bool Said(uint64_t now, uint64_t due) { return now >= due || Silent(); }
+bool Said(uint64_t now, uint64_t due) { return Silent() || (now >= due && !News::Waits(News::Kind::Tutorial)); }
 
 void Push(Action action) {
 	if (g_queue.empty()) g_due = GetTickCount64() + action.delay;
@@ -134,8 +134,7 @@ void Browse(Command command) {
 	if (reading->edge == Tutorial::History::Edge::First) text = std::string(texts.firstMessage) + ". ";
 	if (reading->edge == Tutorial::History::Edge::Last) text = std::string(texts.lastMessage) + ". ";
 	text += reading->text;
-	// The answer to a key: it cuts in on the lesson too, which is otherwise said whole.
-	ScreenReader::Tell(text, {.kind = "tutorial", .interrupt = true, .first = true});
+	ScreenReader::Speak(text, true);
 	const uint64_t now = GetTickCount64();
 	g_speechEnd = now + text.size() * MsPerCharacter;
 	const auto sound = g_sounds.find(reading->at);
@@ -193,7 +192,7 @@ void PlayMessages(const D2RL::PluginContext* context, uint64_t now, bool inPlay,
 		const auto kind = g_queue.front().kind;
 		if (kind == ActionKind::Chime || kind == ActionKind::Keep) {
 			uint64_t waited = 0;
-			if (!g_hurry && !g_pause.Due(now, ScreenReader::LastSpoken(), &waited)) break;
+			if (!g_hurry && ((inPlay && !News::Calm()) || !g_pause.Due(now, ScreenReader::LastSpoken(), &waited))) break;
 			if (waited) AsyncLog::InfoF(context, "[tutorial] no pause in speech for %llu ms: the message goes in line",
 				static_cast<unsigned long long>(waited));
 		}

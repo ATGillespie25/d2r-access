@@ -129,14 +129,10 @@ std::optional<Step> NextStep(int current, int target, const KnownPlaces& known, 
 	return Step{*waypoint, next, true};
 }
 
-std::string StepName(const Step& step, int target, const std::string& died, const std::string& next, const Strings::Table& strings) {
-	const char* const place = step.landmark.name.c_str();
-	const bool into = step.next == target;
-	char name[512]{};
-	if (step.waypoint && into) std::snprintf(name, sizeof name, strings.deathRouteWaypointInto, place, died.c_str());
-	else if (step.waypoint) std::snprintf(name, sizeof name, strings.deathRouteWaypoint, died.c_str(), place, next.c_str());
-	else if (into) std::snprintf(name, sizeof name, strings.deathRouteInto, died.c_str());
-	else std::snprintf(name, sizeof name, strings.deathRoute, died.c_str(), place);
+std::string StepName(const Step& step, const std::string& way, const std::string& next, const Strings::Table& strings) {
+	std::string name = strings.deathPlace;
+	name += strings.listSeparator + way;
+	if (step.waypoint) name += strings.listSeparator + next;
 	return name;
 }
 

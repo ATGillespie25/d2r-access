@@ -2,9 +2,9 @@
 
 #include "async_log.h"
 #include "ground_items.h"
-#include "kill_notice.h"
 #include "native_actions.h"
 #include "native_ground_items.h"
+#include "phrase.h"
 #include "play_scene.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -17,14 +17,10 @@
 
 namespace D2RAccess::TargetService {
 namespace {
-constexpr uint64_t NamedMs = 2000; // docs/speech-design.md, 10.2
-constexpr uint64_t NameNextMs = 500; // Policy: an order speaks within an update or two of beginning, or not at all
-
 const D2RL::PluginContext* g_context = nullptr;
 CurrentTarget::Holder g_held;
 std::atomic<bool> g_nearestAfterKill{true}, g_keepsDistance{false};
-uint64_t g_nameNext = 0; // until when NameNext holds
-uint64_t g_nameAfterFight = 0; // and NameAfterFight
+std::optional<EntityModel::Entity> g_named; // by the last line that named something
 // The target as last logged.
 struct Logged {
 	uint32_t id = 0;
@@ -78,6 +74,7 @@ void Finish(const EntityModel::Entity& entity, const char* why) {
 
 void Reset() noexcept {
 	g_held.Clear();
+	g_named.reset();
 	g_logged = {};
 }
 
@@ -89,20 +86,28 @@ std::string LossText(CurrentTarget::Loss loss, const std::string& name) {
 	return text;
 }
 
-void SayStart(const EntityModel::Entity& entity) {
-	const std::string name = Play::NameOf(entity);
-	const auto* held = g_held.Get();
-	// What the act key chose by itself was not named yet.
-	const uint64_t now = GetTickCount64();
-	const bool must = now < std::exchange(g_nameNext, 0);
-	if (!must && held && g_held.Holds(entity) && held->source != CurrentTarget::Source::Use && now - held->chosenMs < NamedMs)
-		ScreenReader::Withhold(name, "order", "already named");
-	else if (now < std::exchange(g_nameAfterFight, 0)) ScreenReader::SpeakAfter(name, KillNotice::Kind);
-	else ScreenReader::Speak(name, true);
+void Named(const EntityModel::Entity& entity) { g_named = entity; }
+void NameNext() { g_named.reset(); }
+bool JustNamed(const EntityModel::Entity& entity) {
+	return g_named && CurrentTarget::Same(*g_named, entity) && ScreenReader::JustSaid(Play::NameOf(entity));
 }
 
-void NameNext() { g_nameNext = GetTickCount64() + NameNextMs; }
-void NameAfterFight() { g_nameAfterFight = GetTickCount64() + NameNextMs; }
+void SayStart(const EntityModel::Entity& entity) {
+	const std::string name = Play::NameOf(entity);
+	if (JustNamed(entity)) return ScreenReader::Withhold(name, "order", "already named");
+	ScreenReader::Speak(name, true);
+	Named(entity);
+}
+
+std::string OutcomeText(const EntityModel::Entity& entity, const char* format) {
+	// Ground not explored yet has no name worth hearing: "Arrived" alone.
+	const auto& strings = Strings::Current();
+	if (format == strings.walkArrived && entity.category == EntityModel::Category::UnexploredRoom) return strings.arrived;
+	return JustNamed(entity) ? Phrase::Bare(format) : Phrase::Formatted(format, Play::NameOf(entity));
+}
+void NoteOutcome(const EntityModel::Entity& entity, const char* format, News::Kind kind) {
+	News::Note({.kind = kind, .words = [entity, format] { return OutcomeText(entity, format); }, .about = entity.id});
+}
 
 std::optional<std::vector<EntityModel::Entity>> Items(uint32_t player, uint64_t session, bool wholeLevel) {
 	GroundItems::Snapshot snapshot;
@@ -119,6 +124,7 @@ std::optional<std::vector<EntityModel::Entity>> Items(uint32_t player, uint64_t 
 		entity.name = item.name;
 		entity.unit = static_cast<uint8_t>(NativeActions::Unit::Item);
 		entity.filtered = !GroundItems::LootFilter::Loops(item);
+		entity.gold = item.gold;
 		items.push_back(std::move(entity));
 	}
 	return items;
