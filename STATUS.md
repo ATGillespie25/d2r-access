@@ -19,23 +19,22 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Unit tested only:** worn and broken gear named by the item, the controller's tabs, and whatever [live checks](docs/live-checks.md) still lists. The
   [speech design](docs/speech-design.md) says at its top what isn't built.
 - **Speech fixes of 2026-12-30:** only keys and low life cut in, the rest is kept as facts and worded when there is
-  time, and F takes enemies first. Built, not yet heard. [Why](docs/devlog/2026-12-30-speech.md). [Other timers](docs/time-limits.md) next.
-- **Menus on one layer (2026-12-30):** the main menu and dialogs were run live by an assistant, not yet heard by the owner. The bag,
-  stash, belt, skill tree and multiplayer window (text boxes too) are unit tested only.
+  time, and F takes enemies first. Run live, not yet heard. [Why](docs/devlog/2026-12-30-speech.md). [Other timers](docs/time-limits.md) next.
+- **Menus on one layer (2026-12-30):** all run live by an assistant, not yet heard by the owner. No game was hosted or joined.
   [Why](docs/devlog/2026-12-30-menus.md).
 - **Decided:** our own skill keys, walk and portal lockout stay; the game's own quick cast and click
   [were tried](docs/native-click-trial.md). That code is parked on `native-click`, not merged.
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-30):** 31339aa1, the new main menu. Backups: `d2r-access-backup` in their user folder.
+- **Installed in the owner's game (2026-12-30):** b7128940: menus, bag, skill tree, multiplayer, speech. Not the timers. Backups: `d2r-access-backup` in their user folder.
 
 ## Next, in order
 
 1. **[Architecture rework](docs/architecture-review.md#the-order-of-work)**, built 2026-12-29: the radar, the beacon, the footstep filter and the room loops are
    out, and the game session has one owner. F, W and the skill keys share one walk. The large
    files are split. What menus say has one owner. Routes go round whoever stands still.
-2. **[Bugs from live play](docs/live-bugs.md):** none open, and four questions for the owner. The newest fixes are first in the live checks.
+2. **[Bugs from live play](docs/live-bugs.md):** being fixed, and four questions for the owner.
 3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
 4. [Testing in the background](docs/testing.md), asked for by the owner.
