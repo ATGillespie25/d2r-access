@@ -16,6 +16,7 @@
 #include "wall_slide_service.h"
 #include "game_text_reader.h"
 #include "gold_part.h"
+#include "failure_reader.h"
 #include "ground_item_service.h"
 #include "area_description.h"
 #include "navigation_mode_service.h"
@@ -290,6 +291,7 @@ constexpr ServiceTable::Row Services[] = {
 	{"GoldPart", Tick<GoldPart::Tick>},
 	{"GridEdgeService", Tick<GridEdgeService::Tick>},
 	{"AutoDetail", Tick<AutoDetail::Tick>},
+	{"FailureReader", Tick<FailureReader::Tick>},
 	{"ModalReader", Tick<ModalReader::Tick>},
 	{"QuestionReader", [](ServiceTable::Update& update) { QuestionReader::Tick(update.context, ModalReader::KeyMenu()); }},
 	{"CreditsReader", Tick<CreditsReader::Tick>},

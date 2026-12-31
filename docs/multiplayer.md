@@ -93,6 +93,11 @@ The window is a [part of the menu layer](menus.md), `multiplayer_part.*`, with t
   loader takes the same one is INFERRED.
 - Enter on a game joins it. The rest of what is told of a game is on J and on its pages.
 - When a game was asked for and the loader has shown nothing after 3 seconds, not even its own wait: "No answer yet", once.
+- **A failed join** is told in the words of the game's own full screen, `FatalErrorPanel`, ahead of "Main menu"
+  (`failure_reader.*`). The game sends the same 23 messages in every frame while it shows, taking the panel down and opening it
+  anew, and at the mod's update it stands emptied (MEASURED 2026-12-30). So it is read as the first message of a frame comes. That
+  it is whole then is INFERRED. Without words after half a second, or when it goes, the game's line for it is said,
+  `strgamefailjoin`, or `strgamefailunknown` for a game that was being played. Log: `[failure]`.
 - A control without a caption is called by its label in the layout, or else by its own name in words, "Lan Only".
 
 ### How a box takes the keyboard

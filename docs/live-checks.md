@@ -24,6 +24,8 @@ Unit tested only.
    0". Home, End and Tab stay in it. Ctrl+Tab: "unavailable". Enter on the box, 5, Enter: "Typing", "5", "ok". The same with the stash open, "Deposit".
 10. In the bag, on a slot with nothing in it, Enter: "Text chat". Type "aujd", then Ctrl+A: each letter is echoed and nothing happens in the bag. Escape:
    "Text chat closed", and the arrows work again. The log: `[typing] the keys are the text's: chat open=1 shown=1 box=1`.
+11. Direct Join to an address where no game is: "Joining as", "Loading", "Failed to join game" once, then "Main menu". In the log, look for `[failure]`: without that
+   line the words were the panel's own. The `[ui]` lines stop after two turns, with one line on how many there were.
 
 ## Answers cut in, the rest is kept as facts, 2026-12-30
 

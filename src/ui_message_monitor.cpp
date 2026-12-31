@@ -10,7 +10,9 @@
 #include "question_reader.h"
 #include "progress_service.h"
 #include "death_place_service.h"
+#include "repeated_lines.h"
 #include "screen_change.h"
+#include "failure_reader.h"
 #include "code_dump.h"
 #include "control_state.h"
 #include "focus_tracker.h"
@@ -100,6 +102,7 @@ const D2RL::PluginContext*         g_context = nullptr;
 D2RL::SharedEvents::ListenerHandle g_handle  = D2RL::SharedEvents::InvalidHandle;
 bool                               g_trace   = true;
 ScreenChange::Watch                g_screenChange;
+RepeatedLines::Filter              g_repeats;
 
 const char* Safe(const char* text) {
 	return text != nullptr ? text : "";
@@ -119,7 +122,9 @@ bool IsTraceNoise(const char* target, const char* command) {
 void Trace(const D2RL::PluginContext* context, const D2RL::SharedEvents::UiMessageEvent& event) {
 	char line[512] {};
 	std::snprintf(line, sizeof(line), "[ui] target=\"%s\" command=\"%s\" text=\"%s\"", Safe(event.target), Safe(event.command), Safe(event.text));
-	D2RAccess::AsyncLog::Info(context, line);
+	const auto answer = g_repeats.Feed(line, GetTickCount64());
+	if (!answer.before.empty()) AsyncLog::InfoF(context, "[ui] %s", answer.before.c_str());
+	if (answer.log) AsyncLog::Info(context, line);
 }
 
 void NotePanel(const D2RL::PluginContext* context, const D2RL::SharedEvents::UiMessageEvent& event) {
@@ -147,6 +152,7 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 
 	// UI messages arrive on the UI thread: a safe place to (re)arm the focus pump.
 	MenuNavigation::NoteAction(event->target, event->command);
+	FailureReader::Note(context, event->target, event->command, Safe(event->text));
 	NativeClassChoice::Note(event->target, event->command, Safe(event->text));
 	const bool update = UiThreadPump::Kick(context);
 

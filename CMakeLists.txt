@@ -240,6 +240,7 @@ add_library(d2r-access SHARED
 	src/covered_message.cpp
 	src/tab_highlight.cpp
 	src/ui_message_monitor.cpp
+	src/failure_reader.cpp
 	src/ui_thread_pump.cpp
 	src/ui_text.cpp
 	src/ui_notifications.cpp
@@ -1096,6 +1097,10 @@ if(BUILD_TESTING)
 	add_test(NAME cursor-voice COMMAND cursor-voice-tests)
 	d2r_test(screen-change-tests tests/screen_change_tests.cpp)
 	add_test(NAME screen-change COMMAND screen-change-tests)
+	d2r_test(failure-notice-tests tests/failure_notice_tests.cpp)
+	add_test(NAME failure-notice COMMAND failure-notice-tests)
+	d2r_test(repeated-lines-tests tests/repeated_lines_tests.cpp)
+	add_test(NAME repeated-lines COMMAND repeated-lines-tests)
 	d2r_test(typing-guard-tests tests/typing_guard_tests.cpp src/typing_guard.cpp src/key_bindings.cpp)
 	target_link_libraries(typing-guard-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME typing-guard COMMAND typing-guard-tests)
