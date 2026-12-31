@@ -84,7 +84,11 @@ inline constexpr uint64_t LateMs = 2000;    // after "Refused" a slow connection
 // the two apart, and a full bag has the item back on the ground after 0.65 s (MEASURED 2026-12-30).
 inline constexpr uint64_t OwnMs = 1000;
 inline constexpr uint64_t PadJumpMs = PadMs + LateMs; // a pad's jump is looked for as long as it could still mend "Refused"
-inline constexpr int GoneLooks = 2;         // a single look can miss a thing that is there
+// A single look can miss a thing that is there, and nothing tells a miss from its being gone. So it is missed by this many
+// looks after each other, and for as long as a turn of the game's own (MEASURED: 25 a second): two updates alone are 14 ms on a
+// fast screen, less than the game takes to change anything. Taken to the player or thrown back it is known without this.
+inline constexpr int GoneLooks = 2;
+inline constexpr uint64_t GoneMs = 40;
 
 class Watch {
 public:
@@ -105,6 +109,6 @@ private:
 	bool read_ = false; // the sign its kind is known by could be read at all
 	bool uncounted_ = false; // a blow's was not: the body alone misses casts, and refuses nothing
 	int misses_ = 0; // looks in a row without it
-	uint64_t began_ = 0, last_ = 0, stood_ = 0, goneAt_ = 0, refusedAt_ = 0;
+	uint64_t began_ = 0, last_ = 0, stood_ = 0, missedAt_ = 0, goneAt_ = 0, refusedAt_ = 0; // `missedAt_`: the first of those looks
 };
 }

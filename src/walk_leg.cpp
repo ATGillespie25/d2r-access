@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "route_start.h"
 #include "level_memory.h"
+#include "look_cost.h"
 #include "native_actions.h"
 #include "play_reach.h"
 #include "walk_obstacles.h"
@@ -116,6 +117,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 	goal_.reset();
 	if (busy_) return Progress::Going;
 	if (Distance(scene.world.player, target.position) <= reach) return Progress::Arrived;
+	const LookCost::Timer timer(LookCost::Part::Route);
 	const int margin = Margin(target);
 	RouteFinder::Settings settings;
 	settings.layer = round == Round::Everyone ? CollisionWorld::Layer::Movement : CollisionWorld::Layer::Terrain;
@@ -185,7 +187,7 @@ Progress Walk::Advance(const Lifecycle& state, const Scene& scene, const Entity&
 		orderFrom_ = scene.world.player;
 		if (!WalkOrders::Order(by_, state, scene.world, step.order, now)) return Progress::NotTaken;
 	}
-	goal_ = Goal{target.position, reach};
+	goal_ = Goal{target.unit, target.id};
 	return Progress::Going;
 }
 

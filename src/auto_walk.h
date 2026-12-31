@@ -20,6 +20,9 @@ struct Settings {
 	double reach = 20;  // the farthest an order is given from the player
 	double renew = 6;   // a new order once the player is this near the last one
 	uint64_t orderIntervalMs = 250; // orders are never given faster than this
+	// GUESS: nor is one given again this soon to a character that hasn't moved since it: a guest's may still be on its way, and
+	// nothing tells it from one the game dropped.
+	uint64_t unstartedMs = 400;
 	// No ground covered for this long after an order is a stall; the order is
 	// given again, and after `stallOrders` of them in a row the walk is blocked: 2 seconds in all, as long as a player
 	// is to wait for word of a walk that goes nowhere. The order given again is what has the markers beside the
@@ -73,11 +76,16 @@ public:
 	// Somebody has come to stand on the way to the last order: the next Tick may give another at once.
 	void Renew() { renew_ = true; }
 	bool Ordered() const { return ordered_; }
+	// From when on it may give one again to a character that stands; 0 before the first.
+	uint64_t OrderFrom(const Settings& settings) const { return ordered_ ? orderMs_ + Interval(settings) : 0; }
 	Position LastOrder() const { return order_; }
 private:
 	bool active_ = false, ordered_ = false, renew_ = false;
 	Position order_{}, anchor_{}; // the last order; where the player stood when last seen moving
 	uint64_t orderMs_ = 0, anchorMs_ = 0;
+	Position orderedAt_;  // where the character stood at the last order
+	bool setOut_ = false; // and whether it has moved since
+	uint64_t Interval(const Settings& settings) const { return setOut_ ? settings.orderIntervalMs : settings.unstartedMs; }
 	uint64_t lostMs_ = 0; // since when the character could not act; 0 while it can
 	int stalls_ = 0;
 	Position wanderFrom_{}; // the spot the player has not left by `wanderRadius` since `wanderMs_`

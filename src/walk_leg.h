@@ -62,9 +62,11 @@ public:
 	// an order given in the middle of one, and the ground is not to be blamed for that. `casting`: a cast is under
 	// way, which `body` hardly shows, and an order is lost to it just the same.
 	void Attend(BodyState::Body body, bool casting, uint64_t now);
-	// Whether the character, seen at `player`, has come to what the last look was walking to: worth a look at once. Not
-	// in the middle of a blow, when it would do nothing.
-	bool Reached(CollisionWorld::Position player) const { return goal_ && !busy_ && Play::Distance(player, goal_->at) <= goal_->reach; }
+	// The unit the last look was walking to, if it went on: whether it moves is worth knowing in every update.
+	struct Goal { uint8_t unit = EntityModel::Entity::NoUnit; uint32_t id = 0; };
+	const std::optional<Goal>& Toward() const { return goal_; }
+	// From when on a character that stands may be ordered again; 0 before the first (LookDue).
+	uint64_t OrderFrom() const { return walker_.OrderFrom({}); }
 	// After Blocked: plans again round the cells the game's refusal is blamed on (WalkObstacles::Refusals),
 	// a few times (walk_retry.h); false when the walk is to be said blocked. `spares`: in a fight, where who stands in the
 	// way will be gone in a moment, the ground under them is not blamed.
@@ -76,7 +78,6 @@ private:
 		const std::vector<StandingUnits::Marker>& units, uint64_t now);
 	AutoWalk::Walker walker_;
 	Retries retries_;
-	struct Goal { CollisionWorld::Position at; double reach = 0; };
 	std::optional<Goal> goal_; // of the last look that ordered or went on
 	WalkOrders::By by_ = WalkOrders::By::Nobody;
 	bool chase_ = false;

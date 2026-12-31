@@ -13,6 +13,8 @@
 #include "level_areas.h"
 #include "level_memory.h"
 #include "level_route.h"
+#include "look_cost.h"
+#include "look_due.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
@@ -64,8 +66,6 @@ using WalkLeg::NoWay;
 using WalkLeg::Progress;
 
 // Policy, not game constants. A GUESS each, never measured, unless its line says otherwise. Distances are collision subtiles.
-constexpr uint64_t ActMs = 200;       // how often a walk, a fight or a retreat looks again
-constexpr uint64_t EarlyMs = 50;      // and at the thing already no sooner than this after the last look
 constexpr double CrossBy = 5;         // how far past an area border's crossing a walk goes on: two steps changed the level (MEASURED 2026-09-28, see Beyond)
 
 const D2RL::PluginContext* g_context = nullptr;
@@ -85,7 +85,8 @@ Position g_walkFrom;        // where a walk to the target began
 bool g_walkFromSet = false;
 WalkLeg::Walk g_walk; // Leg()
 std::vector<uint64_t> g_refused; // rooms an exploring walk gave up on, this level
-uint64_t g_nextAct = 0;
+LookDue::Watch g_look; // Due()
+uint64_t g_nextOnward = 0; // WalkOn's next look
 uint64_t g_unreadSince = 0; // 0 while the world can be read
 }
 
@@ -160,7 +161,7 @@ void Head(const Entity& heading, Mode mode, const char* reason, std::optional<En
 	g_border.reset();
 	g_mode = mode;
 	g_walk.Start(mode == Mode::Fight ? WalkOrders::By::Fight : WalkOrders::By::Walk);
-	g_nextAct = 0;
+	g_look.Ask();
 	g_walkFromSet = false;
 	g_unreadSince = 0;
 }
@@ -274,8 +275,8 @@ void WalkOn(const Lifecycle& state, uint64_t now) {
 			News::Note(News::Kind::Outcome, Format(Strings::Current().walkNoRoute, NativeEntities::LevelName(destination).c_str()));
 		g_walkOn.Clear();
 	}
-	if (next != CarriedWalk::Next::Look || now < g_nextAct) return;
-	g_nextAct = now + ActMs;
+	if (next != CarriedWalk::Next::Look || now < g_nextOnward) return;
+	g_nextOnward = now + LookDue::RestMs; // the exits of a level just come into: nothing cheap tells that they are there
 	Scene scene;
 	if (!Look(state, scene, true, true)) return;
 	const auto way = std::find_if(scene.entities.begin(), scene.entities.end(), [&](const Entity& entity) {
@@ -338,6 +339,7 @@ void Unread(uint64_t now) {
 }
 
 std::optional<Entity> Walk(const Lifecycle& state, uint64_t now) {
+	const LookCost::Timer timer(LookCost::Part::Whole);
 	const auto& strings = Strings::Current();
 	Scene scene;
 	// All but exploring look as far as the scanner does.
@@ -508,19 +510,34 @@ bool HeadsForGold() { return g_mode != Mode::Idle && g_target.gold.has_value(); 
 namespace {
 void Lend(Mode mode) {
 	g_mode = mode;
-	g_nextAct = 0;
+	g_look.Ask();
 }
 }
 void StartFight() { Lend(Mode::Fight); }
 void StartSteer() { Lend(Mode::Steer); }
 WalkLeg::Walk& Leg() { return g_walk; }
 
-bool Due(uint64_t now, bool early) {
-	if (g_mode == Mode::Idle || now + ActMs < g_nextAct + EarlyMs) return false;
+namespace {
+LookDue::Facts FactsNow(uint64_t now, bool waits) {
+	const LookCost::Timer timer(LookCost::Part::Watch);
 	const auto& body = BodyState::Now();
-	// Between two looks one comes early for a walk that has arrived.
-	if (now < g_nextAct && !early && !(body.read && g_walk.Reached(body.at))) return false;
-	g_nextAct = now + ActMs;
+	LookDue::Facts facts{.now = now, .waits = waits, .orderFrom = g_walk.OrderFrom()};
+	if (body.read) facts.player = body.at;
+	if (g_walk.Busy()) facts.able = LookDue::Able::Busy;
+	else if (body.body == BodyState::Body::Standing) facts.able = LookDue::Able::Standing;
+	else if (body.body == BodyState::Body::Moving) facts.able = LookDue::Able::Moving;
+	const auto thing = g_walk.Toward().value_or(WalkLeg::Walk::Goal{});
+	const auto round = NativeEntities::GlanceRound(GameSession::Now().player, thing.unit, thing.id);
+	facts.living = round.living;
+	facts.thing = thing.id;
+	facts.thingAt = round.thing;
+	return facts;
+}
+}
+
+bool Due(uint64_t now, bool early) {
+	if (g_mode == Mode::Idle || !g_look.Due(FactsNow(now, early))) return false;
+	const auto& body = BodyState::Now();
 	// The death screen speaks for a player who died on the way.
 	if (body.body != BodyState::Body::Down) return true;
 	ActWatch::Cancel("player took over");

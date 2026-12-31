@@ -42,7 +42,8 @@ struct Tracked {
 	uint64_t seenMs = 0;  // when it was last read; chosen counts as read
 	bool placed = true; // false for a player whose whereabouts are not known
 	Loss loss = Loss::None;
-	int misses = 0; // looks in a row without it from where it would be seen
+	int misses = 0; // looks in a row without it from where it would be seen, MissMs apart at least
+	uint64_t missedMs = 0; // the last of those
 	std::vector<uint32_t> beside; // its look-alikes, read along with it: none of them is it come back
 	uint32_t namesake = 0; // an enemy of its name under an id not seen before, for the log
 };

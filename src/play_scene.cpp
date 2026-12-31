@@ -3,6 +3,7 @@
 #include "kill_notice.h"
 #include "known_ground_service.h"
 #include "level_memory.h"
+#include "look_cost.h"
 #include "native_entities.h"
 #include "native_world.h"
 #include "phrase.h"
@@ -45,16 +46,25 @@ void Obstruct(const Lifecycle& state, Scene& scene) {
 }
 }
 bool Look(const Lifecycle& state, Scene& scene, bool exits, bool wholeLevel, const std::optional<Errand>& errand) {
-	if (!NativeWorld::Read(state.player, state.session, state.level, scene.world)) return false;
-	scene.read = NativeEntities::Read(state.player, state.session, scene.entities,
-		{.distantExits = exits, .levelBearings = exits, .wholeLevel = wholeLevel});
+	{
+		const LookCost::Timer timer(LookCost::Part::World);
+		if (!NativeWorld::Read(state.player, state.session, state.level, scene.world)) return false;
+	}
+	{
+		const LookCost::Timer timer(LookCost::Part::Things);
+		scene.read = NativeEntities::Read(state.player, state.session, scene.entities,
+			{.distantExits = exits, .levelBearings = exits, .wholeLevel = wholeLevel});
+	}
 	if (scene.read) scene.dead = NativeEntities::LastDeadMonsters();
 	else scene.entities.clear();
 	if (errand) {
 		Obstruct(state, scene);
 		KnownGroundService::Limit(state, scene.world, *errand);
 	}
-	scene.grid = Navigation::Build(scene.world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
+	{
+		const LookCost::Timer timer(LookCost::Part::Ground);
+		scene.grid = Navigation::Build(scene.world, Navigation::MaxRadius, CollisionWorld::Layer::Terrain, false);
+	}
 	LevelMemory::NotePads(state, scene.entities);
 	// An area border is walked across where both levels' floor meets.
 	if (NativeLevelExits::Layout layout; exits && NativeEntities::ReadLayout(state.player, true, layout)) {

@@ -38,8 +38,8 @@ void StartSteer(); // the same for a key that walks while held: SteerService's
 WalkLeg::Walk& Leg();
 // Every update: an order the game drops in the middle of a blow (BodyState), or of a cast, is none the ground refused.
 void Attend(bool casting, uint64_t now);
-// Whether what is under way looks again in this update, `early` before its turn, as once the walk has got there. Ends it when
-// the player has died.
+// Whether what is under way looks again in this update: once something it goes by has changed (LookDue). `early`: the last look
+// had an order to give, and the character is free for it now. Ends it when the player has died.
 bool Due(uint64_t now, bool early);
 // False, and said, when the game's own commands are not available.
 bool Ready(FeatureReport::Group group = FeatureReport::Group::Walking);

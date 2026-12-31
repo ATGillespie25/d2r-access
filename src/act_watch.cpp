@@ -7,6 +7,7 @@
 #include "game_window.h"
 #include "ground_item_service.h"
 #include "inventory_cursor.h"
+#include "look_cost.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
@@ -37,13 +38,11 @@ using ActOutcome::Answer;
 using ActOutcome::Kind;
 using EntityModel::Entity;
 
-constexpr uint64_t LookMs = 100; // GUESS: how often the things around are read; the character's mode is read every update
-
 const D2RL::PluginContext* g_context = nullptr;
 ActOutcome::Watch g_watch;
 struct Order {
 	Entity entity;
-	uint64_t session = 0, nextLook = 0, at = 0; // `at`: when it was given
+	uint64_t session = 0, at = 0; // `at`: when it was given
 	int level = 0;
 	uint32_t code = 0; // an item's
 	int gold = -1;     // the player's, before
@@ -280,9 +279,9 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	sight.struck = kind == Kind::Strike && out;
 	sight.counted = kind != Kind::Strike || counted;
 	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border && kind != Kind::Hop;
-	sight.fresh = looks && !sight.level && !sight.panel && now >= g_order.nextLook;
+	sight.fresh = looks && !sight.level && !sight.panel;
 	if (sight.fresh) {
-		g_order.nextLook = now + LookMs;
+		const LookCost::Timer timer(LookCost::Part::Outcome);
 		LookAt(state, sight);
 	}
 	const Answer answer = g_watch.Tick(sight);
