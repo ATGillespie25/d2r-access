@@ -309,7 +309,19 @@ Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1 in Window Mode 1: an experime
   [ShowWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showwindow). Here that is the loader's, 0.1 s after the start (seen); the game's own comes after the
   plugins are loaded (order of the loader's log). So the game most likely just showed its window in the usual way (inferred). Why Windows let it is not known: [below](#who-may-take-the-front).
 - **It can take the front in the middle of a run:** at 21:59:36 that day, probably because another program's window closed and Windows chose the next one (inferred).
-- **Windows remembers a mute** when a program ends muted.
+- **Windows remembers a mute** when a program ends muted, for each output and each path of a program (seen in the registry, 2026-12-31). So a mute left on a test copy never reaches the owner's game.
+
+### Several games at once
+
+Seen on 2026-12-31 with 3.4.95041 and loader 1.4.1. [How the tests use it](testing.md#test-copies).
+
+- **A second copy of the game starts beside the first** under this loader, without anything done for it. The event by which the game is known to look for other copies was not among the names that the running game holds.
+- **It plays from a folder outside Steam's library** when `steam_appid.txt` and the rest are copied, without the loader's `state.json`, which it does without.
+- **Its large data files can be hard links.** After every run so far, size and time of the 47 files of 8 MB and more under `data` were unchanged, so the game only reads those. The link and the original are one file: size, times
+  and attributes are shared.
+- **368 of the loader's files are read-only,** in `d2rloader\data`, and so are their copies; deleting one fails until that is taken off.
+- **The game runs inside `D2RLoader.exe`** when started that way: that is the path by which Windows knows the program.
+- **Four at once keep the pace:** 58 updates a second in each under the cap of 60, with the display off, and about 3 GB of memory each.
 
 ### Who may take the front
 

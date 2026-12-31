@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import time
 
 STAGES = Path(r'C:\temp')  # where our worktrees stage their builds, docs/testing.md
@@ -81,6 +82,15 @@ def _stamp(copy):
         return None
 
 
+def _unlock(remove_it, path, problem):
+    """Some of the loader's files are read-only, and so are their copies. A file with a second name may be the owner's, and
+    its attributes are the file's and not the name's, so that one is left as it is."""
+    if not isinstance(problem, PermissionError) or os.stat(path).st_nlink != 1:
+        raise problem
+    os.chmod(path, stat.S_IWRITE)
+    remove_it(path)
+
+
 def remove(copy):
     """Removes the folder and with it the names of the linked files; the files themselves stay the owner's. Refused for
     a folder that isn't one of ours."""
@@ -91,8 +101,13 @@ def remove(copy):
         raise RuntimeError(f'{copy} is not a test copy made by this tool, so it was left')
     (copy / STAMP).unlink(missing_ok=True)
     for path in copy.iterdir():  # the mark last, so that what is left of a removal cut short is still known as ours
-        if path.name != MARK:
-            shutil.rmtree(path) if path.is_dir() and not path.is_symlink() and not path.is_junction() else path.unlink()
+        if path.is_dir():
+            shutil.rmtree(path, onexc=_unlock)  # which refuses a link to a folder
+        elif path.name != MARK:
+            try:
+                path.unlink()
+            except PermissionError as problem:
+                _unlock(os.unlink, path, problem)
     (copy / MARK).unlink()
     copy.rmdir()
 

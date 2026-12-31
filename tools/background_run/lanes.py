@@ -19,7 +19,7 @@ import script as scripts
 import session as run
 from sharing import Job, keep_times, known_times, Queue
 
-# More of them were not worth it: docs/testing.md, "Test copies", has what was measured.
+# The fastest of 1 to 4, and as smooth as one alone: docs/testing.md, "Test copies", has what was measured.
 COPIES = 4
 # A game that doesn't start gets one more try in its copy, for a start can go wrong by chance.
 MOST_MISSES = 2
@@ -122,6 +122,7 @@ class Lane(threading.Thread):
                 continue
             else:
                 misses = 0
+                self.whole.players.add(self.number)
                 if verdict == 'passed':
                     self.whole.times[job.name] = round(checker.played, 1)
                 queue.done(self.number)
@@ -133,6 +134,7 @@ class Check:
         self.jobs, self.home, self.out, self.note = jobs, Path(home), out, note
         self.queue, self.in_order = Queue(jobs, in_order), in_order
         self.verdicts, self.times, self.lanes = {}, {}, []
+        self.players = set()  # the copies that played anything
         self.writing = threading.Lock()
 
     def halted(self):
@@ -181,7 +183,7 @@ class Check:
 
     def total(self, seconds):
         count = Counter(self.verdicts.values())
-        together = f' with {len(self.lanes)} copies' if len(self.lanes) > 1 else ''
+        together = f' with {len(self.players)} copies' if len(self.players) > 1 else ''
         self.out(f'{len(self.jobs)} script{"s" * (len(self.jobs) != 1)} in {int(seconds) // 60} min {int(seconds) % 60} s{together}: '
                  + ', '.join(f'{count[verdict]} {verdict}' for verdict in ('passed', 'failed', 'not run') if count[verdict] or verdict == 'passed') + '.')
         if missed := [job.name for job in self.jobs if self.verdicts[job.name] != 'passed']:

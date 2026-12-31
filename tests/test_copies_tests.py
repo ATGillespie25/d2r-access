@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import threading
@@ -56,10 +57,14 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.taken(queue, 1, shares=True, running=True), 'c')
 
     def test_no_game_is_started_for_what_another_does_sooner(self):
-        queue = Queue(jobs(a=50, b=10))
+        now = 0
+        queue = Queue(jobs(a=50, b=10, c=9), clock=lambda: now)
         self.assertEqual(self.taken(queue, 1), 'a')
+        self.assertEqual(self.taken(queue, 2, running=True), 'b', 'the other has yet to start its game and play a long one')
+        queue.done(2)
+        now = 85  # and now it is nearly through
         self.assertIsNone(self.taken(queue, 2, running=True), 'its game has nothing left to play')
-        self.assertEqual(self.taken(queue, 1, shares=True, running=True), 'b')
+        self.assertEqual(self.taken(queue, 1, shares=True, running=True), 'c')
 
     def test_a_script_given_back_is_played_by_another(self):
         queue, out = Queue(jobs(a=50)), []
@@ -103,6 +108,12 @@ class CopyTests(base.Folders):
         base.write(self.stage / 'd2rloader/plugins/d2r-access/prism/prism.dll', 'staged')
         base.write(self.game / 'd2rloader/plugins/another.dll', 'another')
 
+    def tearDown(self):
+        for path in self.root.rglob('*'):
+            if path.is_file():
+                path.chmod(stat.S_IWRITE)  # or it could not be removed
+        super().tearDown()
+
     def originals(self):
         return {name: data for name, data in base.files(self.root).items() if not name.startswith('home')}
 
@@ -130,12 +141,23 @@ class CopyTests(base.Folders):
         self.assertTrue(copies.make(self.copy, self.game, self.stage), 'one that was never finished')
 
     def test_removing_takes_only_the_links(self):
+        for path in (self.game / 'D2R.exe', self.game / 'd2rloader/plugins/another.dll'):
+            path.chmod(stat.S_IREAD)  # as the loader's own files are
         before = self.originals()
         copies.make(self.copy, self.game, self.stage)
         self.assertEqual(self.large.stat().st_nlink, 2)
         copies.remove(self.copy)
         self.assertFalse(self.copy.exists())
         self.assertEqual((self.large.stat().st_nlink, self.originals()), (1, before))
+        self.assertFalse(os.access(self.game / 'D2R.exe', os.W_OK), "the owner's keep their attributes")
+
+    def test_a_linked_file_that_is_read_only_is_not_unlocked(self):
+        copies.make(self.copy, self.game, self.stage)
+        self.large.chmod(stat.S_IREAD)
+        with self.assertRaises(PermissionError):
+            copies.remove(self.copy)
+        self.assertFalse(os.access(self.large, os.W_OK))
+        self.assertTrue((self.copy / copies.MARK).exists(), 'still known as ours')
 
     def test_another_folder_is_left(self):
         base.write(self.copy / 'x', 'x')

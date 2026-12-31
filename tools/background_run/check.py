@@ -468,7 +468,7 @@ class Checker:
             self.keep_log(name)
             ended, waited = time.monotonic(), self.game.waited - waited
             self.played = ended - ready
-            self.note(f'time {name}: {ended - began:.0f} s: leaving the game before {self.left:.0f}, '
+            timing = (f'time {name}: {ended - began:.0f} s: leaving the game before {self.left:.0f}, '
                       f'start {ready - began - self.left:.0f}, set-ups {arranged - ready:.0f}, '
                       f'waiting for speech {waited:.0f}, the rest {max(0.0, ended - arranged - waited):.0f}')
         except NotArranged as problem:
@@ -485,11 +485,13 @@ class Checker:
             self.out(f'passed {name}')
             for text in itertools.chain(*self.game.besides.values()):
                 self.note(f'  also told: {text}')
+            self.note(timing)
             return 'passed'
         if (why := self.halted()) and (self.home / 'stop').exists():  # the game was ended under it
             return self.not_run(name, why)
         for line in failed:
             self.out(line)
+        self.note(timing)
         if self.ours:
             self.end()  # the next script gets a game that this one has not touched
         return 'failed'

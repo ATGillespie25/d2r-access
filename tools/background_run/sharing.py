@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import threading
+import time
 
 # What a script costs beside its own steps, for estimates only: measured on 2026-12-31, a start 30 to 40 s with the way
 # into play, and 10 s to leave the last script's game and enter the next.
@@ -28,12 +29,13 @@ class Job:
 
 
 class Queue:
-    def __init__(self, jobs, in_order=False):
+    def __init__(self, jobs, in_order=False, clock=time.monotonic):
         """`in_order` for one player that is to take them as they are given."""
-        self.in_order, self.halted = in_order, ''
+        self.in_order, self.halted, self.clock = in_order, '', clock
         # Those of unknown length first, for one of them may be the longest.
         self.waiting = list(jobs) if in_order else sorted(jobs, key=lambda job: (job.seconds is not None, -(job.seconds or 0)))
-        self.playing, self.sharers = {}, set()  # copy: its job; the copies whose game is one that scripts share
+        self.playing = {}  # copy: its job
+        self.sharers = {}  # copy whose game is one that scripts share: when it should be done with its job
         self.changed = threading.Condition()
 
     def take(self, copy, shares=False, running=False):
@@ -42,14 +44,14 @@ class Queue:
         until then it waits, for a copy that fails gives its script back."""
         with self.changed:
             if not shares:
-                self.sharers.discard(copy)
+                self.sharers.pop(copy, None)
                 self.changed.notify_all()
             while not self.halted:
                 if job := self._next(copy, shares):
                     self.waiting.remove(job)
                     self.playing[copy] = job
                     if job.shares:
-                        self.sharers.add(copy)
+                        self.sharers[copy] = self.clock() + job.cost + (0 if shares else START_SECONDS - NEXT_SECONDS)
                     return job
                 if running or not self.waiting and not self.playing:
                     return None
@@ -65,8 +67,9 @@ class Queue:
             return shared[0]
         if own or not shared:
             return own
-        others = self.sharers - {copy}
-        if others and sum(job.cost for job in shared) / len(others) <= START_SECONDS:
+        # With its own game this copy could begin in START_SECONDS. Would the others be through with everything by then?
+        others = [max(0.0, done - self.clock()) for sharer, done in self.sharers.items() if sharer != copy]
+        if others and (sum(others) + sum(job.cost for job in shared)) / len(others) <= START_SECONDS:
             return None
         return shared[0]
 
@@ -86,7 +89,7 @@ class Queue:
         """The copy plays no more."""
         self.give_back(copy)
         with self.changed:
-            self.sharers.discard(copy)
+            self.sharers.pop(copy, None)
             self.changed.notify_all()
 
     def halt(self, why):
