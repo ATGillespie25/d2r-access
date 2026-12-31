@@ -58,6 +58,14 @@ A cleaner way in for most tests: run the mod's commands by name, with no key at 
 that triggers them, and the loader lets us register console commands (`access-route` already does what Ctrl+E does). Fake keys would then
 be needed only to test the keys, typing and the game's own menus. That part can't be skipped: the lost letters of 2026-12-30 were there.
 
+It should be quick as well. In the first 37 minutes of the live run of 2026-12-30, 44% of the time was silences of over 5 seconds in the
+mod's log. Many were probably the assistant deciding on its next step, though quiet walking counts too. What should shorten a run:
+
+- **A script for what is already known.** Keys, then the lines expected, checked against the log in one go. An assistant is only needed
+  for what fails and for what is new.
+- **A test character kept ready,** with a level, points to spend and a mixed bag, so that no run starts by earning them. Its save is put
+  in place for the run and taken out afterwards.
+
 To find out first: whether the game keeps running and takes input in the background, and how it reads keys itself.
 
 It must be off by default and reachable only from this computer, and text typed into a password box must never appear in the stream.
