@@ -3,6 +3,7 @@ driver and pipe. No game is started, and nothing of the owner's is read.
 
 Usage: background_run_tests.py <test-driver-tests.exe>
 """
+import ast
 import contextlib
 import json
 import os
@@ -73,7 +74,7 @@ class Folders(unittest.TestCase):
 
     def helper(self, *arguments, **options):
         """A Python of the test's own that is ended with it, and holds nothing of ctest's open."""
-        process = subprocess.Popen([sys.executable, '-B', '-c', *arguments], **{'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL} | options)
+        process = subprocess.Popen([sys.executable, '-B', '-c', *arguments], creationflags=subprocess.CREATE_NO_WINDOW, **{'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL} | options)
         self.addCleanup(process.wait)
         self.addCleanup(process.kill)
         return process
@@ -141,7 +142,7 @@ class SessionTests(Folders):
         run.prepare(self.session, self.home)
         folder, elsewhere = self.session.folders()['saves'], self.root / 'elsewhere'
         shutil.move(folder, elsewhere)
-        subprocess.run(['cmd', '/c', 'mklink', '/J', str(folder), str(elsewhere)], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(['cmd', '/c', 'mklink', '/J', str(folder), str(elsewhere)], check=True, stdout=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
         with self.assertRaises(run.Refused):
             run.undo(self.session, self.home, self.said.append)
         self.assertTrue((elsewhere / run.MARK).exists())
@@ -409,9 +410,20 @@ class PaceTests(unittest.TestCase):
             display.close()
 
 
+class NoWindowTests(unittest.TestCase):
+    def test_no_program_is_started_with_a_console_window(self):
+        """On 2026-12-30 the stand-in's console windows took the focus from the owner, who was working."""
+        here = Path(__file__).resolve().parent
+        for source in (Path(__file__), *(here.parent / 'tools/background_run').glob('*.py')):
+            for call in ast.walk(ast.parse(source.read_text(encoding='utf-8'))):
+                if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and ast.unparse(call.func.value) == 'subprocess' \
+                        and call.func.attr in ('Popen', 'run', 'call', 'check_call', 'check_output'):
+                    self.assertIn('creationflags', [option.arg for option in call.keywords], f'{source.name}:{call.lineno}')
+
+
 class SoundTests(unittest.TestCase):
     def test_mutes_one_program_and_gives_it_back_after_its_end(self):
-        player = subprocess.Popen([sys.executable, '-c', SILENCE], stdout=subprocess.PIPE, text=True)
+        player = subprocess.Popen([sys.executable, '-c', SILENCE], stdout=subprocess.PIPE, text=True, creationflags=subprocess.CREATE_NO_WINDOW)
         try:
             player.stdout.readline()
             mute, owed = audio.Mute(), []
