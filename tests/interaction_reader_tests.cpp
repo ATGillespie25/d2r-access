@@ -174,6 +174,7 @@ std::string FocusedTabText(uintptr_t) {
 }
 bool owes = false;
 namespace D2RAccess::InventoryArrivalService { bool Owes() { return owes; } }
+bool listed = false; // the menu is in lists
 bool goldOwed = false;
 namespace D2RAccess::GoldMoved { bool Owes() { return goldOwed; } }
 namespace D2RAccess::MenuMouse { bool Busy() { return false; } }
@@ -377,7 +378,7 @@ void Withhold(std::string_view, std::string_view, std::string_view) {}
 bool skillList = false;
 namespace D2RAccess::KeyboardService { bool SkillListOpen() { return skillList; } }
 bool turning = false;
-namespace D2RAccess::MenuParts { bool Holds() { return false; } bool Turning() { return turning; } }
+namespace D2RAccess::MenuParts { bool Holds() { return listed; } bool Turning() { return turning; } }
 
 int main() {
 	using namespace D2RAccess;
@@ -1002,6 +1003,16 @@ int main() {
 	PanelState::Closed("VendorPanelLayout"); playerGold = -1;
 	holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; for (int i = 0; i < 17; ++i) Tick();
 	Check(speech == std::vector<std::string>{Strings::Current().itemReleased}, "one that is seen nowhere only left the hand, once");
+	// In lists the empty cell under a held item has no words at all, and the item laid back on it is still not new.
+	InteractionReader::Reset(); ClearSpeech(); listed = true; tooltip = {};
+	focus = {20, 21}; widgetType = {"InventoryGridWidget", UiText::Kind::InventoryGrid}; cell = {0, 0}; selection = 0;
+	holdingItem = false; itemPresence = NativeUi::ItemPresence::Occupied; Tick();
+	holdingItem = true; itemPresence = NativeUi::ItemPresence::Empty; Settle();
+	ClearSpeech(); holdingItem = false; landed = Landed::UnderFocus; itemPresence = NativeUi::ItemPresence::Occupied;
+	Tooltip("Daño: 2 a 7\nEspada corta"); Settle();
+	Check(speech == std::vector<std::string>{"Colocado en Fila 1, columna 1"}, "in lists, what was laid down is not named again");
+	Check(InteractionReader::Repeat().find("Espada corta") != std::string::npos, "and is there for the key that asks again");
+	listed = false; landed = Landed::Nowhere; tooltip = {}; itemPresence = NativeUi::ItemPresence::Empty;
 	InteractionReader::SetHandSpeech(false);
 	InteractionReader::Reset(); ClearSpeech();
 	focus = {20, 21}; widgetType = {"InventoryGridWidget", UiText::Kind::InventoryGrid};

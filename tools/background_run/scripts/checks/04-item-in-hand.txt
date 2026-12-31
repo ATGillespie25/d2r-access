@@ -11,6 +11,6 @@ do skill-four
   says In hand
 do skill-four
   says Placed in Row <n>, column <n>
-do keyboard-repeat
+do survey-repeat
   says Cracked Javelin<any>
   allow <any>

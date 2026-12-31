@@ -384,6 +384,8 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 			AsyncLog::InfoF(context, "[item] hand -> \"%s\"", cursorNotice.c_str());
 			// The player knows what they laid down: neither the readout, its tooltip a moment later, nor the cursor names it again.
 			if (!ItemHandReader::Holding()) {
+				// The reader may have nothing from the empty cell under the held item, and would take this for a new focus.
+				g_reader.Told(readout);
 				PlaceSpeech::Shared().SpokenFor(PlaceSpeech::PlaceOf(focus));
 				PlaceSpeech::Shared().NowHolds(PlaceSpeech::PlaceOf(focus), {});
 			}

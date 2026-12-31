@@ -12,5 +12,6 @@ press up
   says Save and Exit
 press enter
   interrupts Main menu
-  queued claudetest, Level <n> Paladin
+  # sent as cutting in once the reader is silent; the held title is cut off by nothing (docs/speech-priority.md)
+  says claudetest, Level <n> Paladin
 until focus=ListItem0

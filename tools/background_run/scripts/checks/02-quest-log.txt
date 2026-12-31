@@ -8,5 +8,5 @@ do screen-quest-log
   interrupts Quest Log
   says Act 1. Den of Evil. Kill all the monsters in the Den.
   allow <any>
-do keyboard-repeat
+do survey-repeat
   says <any>Kill all the monsters in the Den<any>

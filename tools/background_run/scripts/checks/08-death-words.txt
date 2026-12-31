@@ -8,9 +8,8 @@ make dead
   says <any>You have died. Press ESC to continue.
   queued Continue
   allow <any>
-do keyboard-repeat
-  says <any>You have died<any>
-  says <any>Continue, 1/1
+do survey-repeat
+  says <any>You have died<any>Continue, 1/1
   allow <any>
 press escape
   allow <any>

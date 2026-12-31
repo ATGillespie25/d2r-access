@@ -62,6 +62,8 @@ class Reader {
 public:
 	Announcement Update(const Readout& readout, uint64_t now, uint64_t settleMs = 80);
 	void Reset();
+	// Another line has told what is in focus: what comes under it now is a change of content, not a new focus.
+	void Told(const Readout& readout);
 	std::string Repeat() const;
 	// Whether that is what Repeat says.
 	bool Said(const Readout& readout) const { return !readout.Empty() && readout == spoken_; }

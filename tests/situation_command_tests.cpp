@@ -98,6 +98,11 @@ int main() {
 	auto full = before;
 	full.life = SituationFacts::Meter{93, 93};
 	Check(judge("life 48", full, low).shows && !judge("life 48", full, full).shows && !judge("life 48", full, before).shows, "life as asked, and unread is not");
+	auto healed = low, much = low; // some came back before the look
+	healed.life = SituationFacts::Meter{49, 93};
+	much.life = SituationFacts::Meter{60, 93};
+	Check(judge("life 48", full, healed).shows && !judge("life 48", full, much).shows && !judge("life 48", healed, healed).shows,
+		"a little over what was asked, only of life that fell");
 	auto points = before, more = before;
 	points.skills = 0;
 	more.skills = 1;

@@ -1,6 +1,7 @@
 #include "keyboard_menu.h"
 
 #include "async_log.h"
+#include "body_state.h"
 #include "click_words.h"
 #include "delete_countdown.h"
 #include "dialog_answer.h"
@@ -349,7 +350,8 @@ void Tick(const D2RL::PluginContext* context) {
 
 	if (InputDirection::TakeUnansweredLineStep()) ScreenReader::Speak(Strings::Current().detailNone, true);
 
-	MenuKeys::Watch(context, now, typing, Menu());
+	const bool dead = GameSession::Now().ready && BodyState::Now().body == BodyState::Body::Down;
+	MenuKeys::Watch(context, now, typing, dead, Menu());
 	WatchNotices(context, now);
 	if (MenuKeys::TakeAnswer()) {
 		// Enter does what Space does there.

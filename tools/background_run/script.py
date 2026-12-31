@@ -276,7 +276,7 @@ def judge(script, step, lines, answer, kept=None):
         if not any(expect.expression.search(line) for line in lines):
             verdict.missing.append(expect)
     never = step.of('never') + [each for each in script.everywhere if each.word == 'never']
-    texts = lines + [text for _, text in said]  # a phrase of several lines is whole only in the second
+    texts = [text for _, text in said]  # not the log: it names what was left unsaid too
     verdict.forbidden = [expect for expect in never if any(expect.filled(kept).search(text) for text in texts)]
     return verdict
 

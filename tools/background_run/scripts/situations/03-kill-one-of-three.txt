@@ -3,6 +3,8 @@
 # Three brutes, which come alone and stand still.
 start play
 character claudetest
+# a brute may drop gold, which is told once no enemy is left (speech-design 2.9)
+allow <n> gold
 given place blood-moor
 given clear
 given monster brute1 down 8 still

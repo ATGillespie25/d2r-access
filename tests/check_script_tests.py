@@ -130,6 +130,12 @@ class VerdictTests(unittest.TestCase):
         self.assertTrue(verdict(WANTED, TO_MAIN_MENU)[0].passed)
         self.assertTrue(verdict(HEADER + 'press space\nallow <any>\nlog text="MainMenuPanel"\nnever Loading', TO_MAIN_MENU)[0].passed)
 
+    def test_never_is_of_speech_only(self):
+        lines = ['[speech] silent, told by a key, window: Character closed', '[speech] queued: Skill Tree']
+        script = HEADER + 'press space\nnever closed\nsays Skill Tree'
+        self.assertTrue(verdict(script, lines)[0].passed)
+        self.assertFalse(verdict(script, lines + ['[speech] queued: Character closed'])[0].passed)
+
     def test_missing_line(self):
         self.assertEqual(told(WANTED + 'queued Press any key', TO_MAIN_MENU),
                          ['FAILED it: line 3, "press space": something expected did not come', '  expected: queued Press any key',
@@ -154,9 +160,9 @@ class VerdictTests(unittest.TestCase):
         self.assertEqual(told(text, TO_MAIN_MENU)[:2], ['FAILED it: line 3, "press space": the order is wrong', '  expected: interrupts Main menu'])
 
     def test_a_line_that_must_not_come(self):
-        self.assertEqual(told(WANTED + 'never main menu news', TO_MAIN_MENU)[:2],
-                         ['FAILED it: line 3, "press space": something came that must not', '  expected: never main menu news'])
-        self.assertTrue(verdict(WANTED + 'never press space', TO_MAIN_MENU)[0].passed, 'the marks around a command are not the mod\'s answer')
+        self.assertEqual(told(WANTED + 'never Level', TO_MAIN_MENU)[:2],
+                         ['FAILED it: line 3, "press space": something came that must not', '  expected: never Level'])
+        self.assertTrue(verdict(WANTED + 'never main menu news', TO_MAIN_MENU)[0].passed, 'the log says it, the mod does not')
 
     def test_refused_command(self):
         refusal = 'refused: it could reach other players'

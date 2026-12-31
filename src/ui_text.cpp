@@ -289,6 +289,13 @@ void Reader::Reset() {
 	pending_ = false;
 }
 
+void Reader::Told(const Readout& readout) {
+	Reset();
+	spoken_ = readout;
+	spoken_.option.clear();
+	spoken_.coordinates.clear();
+}
+
 void Reader::ForgetFocus() {
 	spoken_.option.clear();
 	spoken_.focusKey.clear();

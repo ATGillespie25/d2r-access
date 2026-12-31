@@ -59,6 +59,8 @@ struct Context {
 // Whether a key of the mod, by its id, works on the death screen: those that work the screen itself, say again and open the
 // settings list. Every other one, a service's or one yet to come too, is "You are dead" there and does nothing.
 bool WorksDead(std::string_view id);
+// The same of a key the menus watch themselves (menu_keys.cpp), by its virtual key and what is held with it.
+bool MenuKeyWorksDead(uint32_t key, bool shift, bool control, bool alt);
 // Whether the command asks for a living player: a key has it, and none that works on the death screen.
 bool NeedsLife(Play::Command command);
 

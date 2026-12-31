@@ -201,7 +201,7 @@ After a command stand its expectations:
 - `each <phrase>`: said once for each time it is written, in any order.
 - `allow <phrase>`: may also be said, any number of times. **Anything said that is neither expected nor allowed fails the step**, for doubled lines are a common fault of this mod. `allow <any>` switches that off.
 - `log <text>`: some line of the mod's log contains it, spoken or not: `log command="OpenPanel" text="BankExpansionLayout"`.
-- `never <text>`: no line of the step contains it.
+- `never <text>`: nothing said in the step contains it. The log's other lines don't count, those of speech left unsaid among them.
 - `answer <text>`: the command's answer contains it. Without this, `error`, `refused` and `not taken` fail the step, so `answer refused` tests a refusal.
 
 `allow` and `never` written before the first command hold for every step. What varies is written `<n>` (a number), `<direction>` (up, down left and the others), `<any>` (a name, or anything) or `<Personal|Shared>` (one of

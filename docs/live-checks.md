@@ -3,6 +3,8 @@
 Things proven only by automated tests. Each says what to do and what should be heard. Delete an entry once it
 has been heard in the game, and turn a failure into a known issue in [STATUS.md](../STATUS.md).
 
+"script: <name>" means that [a check script](testing.md#check-scripts) passed for it in the background. It has not been heard.
+
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
 ## In play, from the runs in the background, 2026-12-31
@@ -13,7 +15,7 @@ Unit tested only.
    is "You are dead" at once, over them, and "Continue" follows it.
 2. The same, and wait: no enemy is named after the death, and no "Used", "Refused" or "No enemies".
 3. On the death screen Z, X, Ctrl+E, Ctrl+O, Ctrl+N, Alt+K, U, D and Alt+R: "You are dead" each time and nothing else. Back in town Alt+R says "Walking" if you ran before, so it did not
-   switch. Backslash still says the screen again, Ctrl+S opens the settings, and A presses "Continue".
+   switch. Backslash still says the screen again, Ctrl+S opens the settings, and A presses "Continue". (script: 06-dead-keys, in part)
 4. Press F as soon as the death screen speaks, for the first time since you died: "You are dead", at once.
 5. F on a shrine: "Used, Mana Recharge Shrine" whole, then "Your spiritual force recovers quickly.", or only the second. Neither is cut off.
 6. Tab to a minion: "Fallen, down, 2. Minion". Then backslash: "Fallen, down, 2. Demon, Minion".
@@ -32,22 +34,22 @@ Unit tested only.
 
 1. **D settles which button the game's own event means.** The number was read in the code and never tried. In test mode, where the click goes in as that event, D on
    a Minor Healing Potion with some life missing: "Drunk, Minor Healing Potion", and the log has no `AutoMap` line of `[ui]`. The map opens or shuts: the number is
-   wrong. By hand the same event is used only in a window under 1280x720, for a place outside it: try D on one there too.
+   wrong. By hand the same event is used only in a window under 1280x720, for a place outside it: try D on one there too. (script: 01-d-drinks, without the log line)
 2. The quest log, Q: "Quest Log", then in one line "Act 1. Den of Evil. Kill all the monsters in the Den." Never "Empty" first. Backslash at once: the quest
-   again, not "Empty". Down to a quest not given: "Empty".
+   again, not "Empty". Down to a quest not given: "Empty". (script: 02-quest-log, up to the backslash)
 3. Leave a game: "Main menu", then the character, however long the loading takes. No "Learn More". An arrow meanwhile lands on what there is: a link without
-   words is "button".
+   words is "button". (script: 03-leave-game, without the arrow)
 4. Escape from the choice of class, having moved there with the arrows: the character or "Create New, button", and no "PLAY".
 5. Options from the main menu: "Options" whole, then "Video" with what the cursor is on. Create New: "Select Hero Class" whole, then the class.
-6. C: "Character", then the name and the points, "Character" once. A on "Defense": "Not on a button".
+6. C: "Character", then the name and the points, "Character" once. A on "Defense": "Not on a button". (script: 07-windows, the title alone)
 7. The bag and stash: Tab onto an empty belt "Belt. Key 1, Empty" in one line, onto equipment "Equipment. Head. Empty".
 8. Page Up or Down from the shared stash to Personal with the cursor on the gold: the new tab, and no gold of the old one.
-9. A on an item: "In hand", with nothing of the place before it. A on an empty cell: "Placed in Row 1, column 3" and silence. Backslash there names the item.
+9. A on an item: "In hand", with nothing of the place before it. A on an empty cell: "Placed in Row 1, column 3" and silence. Backslash there names the item. (script: 04-item-in-hand)
 10. A on the gold with 7 in the bag: "Drop Gold", then "text field, 0" with its number each time. Enter, 2, Enter, Down, Enter: "Dropped, 2 gold", then the gold
     row with "5 gold". Never "7 gold" after the box. The same with 0: no "Dropped". Deposit 2 with the stash open: what went where, once.
-11. The skill tree without points: "0 Skill Choices Remaining" once.
-12. Ctrl+Tab and Home between windows, and the pointer left on the bar below: no "Inventory (I) (B)".
-13. A with arrows in hand on a belt key: "Refused, Arrows".
+11. The skill tree without points: "0 Skill Choices Remaining" once. (script: 07-windows)
+12. Ctrl+Tab and Home between windows, and the pointer left on the bar below: no "Inventory (I) (B)". (script: 07-windows, in part)
+13. A with arrows in hand on a belt key: "Refused, Arrows". (script: 06-arrows-on-belt)
 14. Ctrl+S, then leave it alone for a minute: the list is still open.
 15. Typing "Anna", Left twice, then "x": "x". Backspace: "x". The name is not read again.
 
@@ -58,13 +60,13 @@ Unit tested only.
 1. Multiplayer, Browse, with a game in the list: open PLAYERS, then Extensions, and go back to the list. The game's name each time, never "unavailable".
 2. With a point to spend, Enter on a skill twice, holding the second for two seconds: "Name, level N" after you let go, and no "unavailable".
 3. In the bag, on items with others about, each time without pressing anything else: Shift+A, "Equipped: Buckler", then the next item. Ctrl+A, "Dropped,
-   Buckler", then the next. Shift+A on something worn: "Unequipped: Crude Club, Inventory". Nothing is cut off, and the outcome always leads.
+   Buckler", then the next. Shift+A on something worn: "Unequipped: Crude Club, Inventory". Nothing is cut off, and the outcome always leads. (No script: a test run leaves out a click with Shift or Ctrl.)
 4. The same, and an arrow at once after the key: the arrow's item, then the outcome.
 5. D on a potion: "Drunk, Minor Healing Potion", then the next item. On a scroll of town portal: "Used", and its name. On a buckler, after a second:
    "unavailable". On a scroll or tome of identify, and the cube: nothing of ours.
-6. Take an item in hand with A and lay it down with A: "Placed in Row 3, column 8", whole, and its name does not follow.
+6. Take an item in hand with A and lay it down with A: "Placed in Row 3, column 8", whole, and its name does not follow. (script: 04-item-in-hand)
 7. With an item in hand, A over two others: "No room". A, Shift+A, Ctrl+A and D on an empty slot: "Empty". An item you can't wear, A on its slot:
-   "Cannot equip" and why.
+   "Cannot equip" and why. (script: 05-empty-slot, the empty slot)
 8. J on an item: a pause between the hints, and keys in them, "Hold Shift to Compare. Ctrl + A to Drop. Shift + A to Equip". On a skill, no "0" by itself.
 9. The gold in the bag, A (Enter is the chat there, "Text chat"): "Drop Gold", then "text field, 0". Right: "1". Left twice: "0", and "0" again. Down, Down, Down: "ok", "Back", "text field,
    0". Home, End and Tab stay in it. Ctrl+Tab: "unavailable". Enter on the box, 5, Enter: "Typing", "5", "ok". The same with the stash open, "Deposit".
@@ -76,7 +78,7 @@ Unit tested only.
     window's words whole, and no character among them. Is the name on the main menu later than it was?
 13. Host: "Unlisted, checkbox" with one comma. Right on Max Player Count at 8: "8", not "unavailable"; Left: "7".
 14. Browse, on a game: "Normal, Vanilla" with its row. On Refresh or Search: neither.
-15. Shut the skill tree with T, the bag with I, any window with Escape: no "closed". A trade the other player ends: "closed" is said.
+15. Shut the skill tree with T, the bag with I, any window with Escape: no "closed". A trade the other player ends: "closed" is said. (script: 07-windows, the skill tree and Escape)
 16. Typing a character's name, "Anna": Left "a", Home "A", Left "A", Backspace "Blank", End "Blank", Delete "Blank". In a password of three: Left "2/3", and
     none of its characters. The log: `[field] a key moved, at 2`. If it says -1, the caret can't be read.
 17. Character creation, not typing: Tab walks the classes, the name and the buttons one by one, round at the end, and Shift+Tab goes back the same way.
@@ -88,7 +90,7 @@ Unit tested only.
 
 Unit tested only.
 
-1. Fill the bag, J to an item, F: "Refused, Short Bow", and the item still lies there. Make room and press F again: "Picked up".
+1. Fill the bag, J to an item, F: "Refused, Short Bow", and the item still lies there. Make room and press F again: "Picked up". (script: 01-bag-full, with a chipped diamond)
 2. Kill one of two while the other, chosen with Tab, runs off the screen: no "No enemies" while it lives.
 3. Run over gold without stopping, then J: the pile isn't listed.
 4. Drop an item and some gold in an empty place, close the bag, F: "Nothing near". J to the item, F: "Picked up".
@@ -97,16 +99,16 @@ Unit tested only.
 7. Explore till H says "No unexplored ground", then Ctrl+O: "100 percent explored".
 8. Press 1 to 4 on a slot with a potion: nothing from the mod. On an empty one: "Empty", also with Shift. Carry a potion in the bag as you do: if the
    game then drinks that one, "Empty" is wrong. The log's `[belt]` lines tell what was read.
-9. Die: "claudetest was slain by Carver. You have died. Press ESC to continue.", then "Continue". Backslash: all of it again, with "Continue, 1/1".
+9. Die: "claudetest was slain by Carver. You have died. Press ESC to continue.", then "Continue". Backslash: all of it again, with "Continue, 1/1". (script: 08-death-words)
 10. Enter an area explored in an earlier game, H and F to what is left. After each "No known way" send the log's `no way on foot` line.
-11. On the death screen Q, F, W, H, I, 1 and Alt+C: "You are dead" each time. A or Escape goes on to town, where all of them work again.
+11. On the death screen Q, F, W, H, I, 1 and Alt+C: "You are dead" each time. A or Escape goes on to town, where all of them work again. (script: 06-dead-keys, without I and 1)
 
 ## Answers cut in, the rest is kept as facts, 2026-12-30
 
 Unit tested only, on stretches of the log from the owner's game.
 
 1. Kill one of two and press Tab at once: the other's name, direction and number, whole, then "Killed Fallen". Does that still sound like the first one?
-2. Kill one with others about and press nothing: "Dead" if its name was just said, else "Killed Fallen", once. The last one about: "No enemies" alone.
+2. Kill one with others about and press nothing: "Dead" if its name was just said, else "Killed Fallen", once. The last one about: "No enemies" alone. (script: 03-kill-one-of-three)
 3. Hit a pack with a spell that kills several at once: one line, "Killed 3".
 4. J to a potion, F, then K while walking: the chest is read whole, and "Picked up" and the potion's name follow. With nothing else pressed: "Picked up" as you
    take it, with no wait worth noticing.
@@ -144,10 +146,10 @@ Unit tested only; that NVDA tells when it falls silent was measured.
 
 Unit tested only.
 
-1. With nothing chosen, an enemy on screen and a chest nearer than it, F: the enemy's name and direction, no number, and the walk or blow begins.
+1. With nothing chosen, an enemy on screen and a chest nearer than it, F: the enemy's name and direction, no number, and the walk or blow begins. (script: 04-f-takes-enemies-first, with an item for the chest)
 2. Kill the last enemy beside a chest and press F at the same moment: "No enemies", and you stay where you are. The next F says the
    chest's name and goes to it, and so does the first one after "No enemies" was said by itself. Does mashing F walk you off too soon?
-3. With nothing on screen to use and nothing chosen, F: "Nothing near".
+3. With nothing on screen to use and nothing chosen, F: "Nothing near". (script: 04-f-takes-enemies-first)
 4. Hold a skill key through two kills of one kind of monster: "Fallen, left", then "Next, up", never "Killed" between. Hold it till none is
    left: "No enemies", without "Killed".
 5. Unsummon with a chest or unexplored ground chosen, or nothing: "Refused, Unsummon".
@@ -259,8 +261,8 @@ Unit tested only. Spending can't be undone, so use a character you can spare.
    open list their skills (their buttons must exist in the game's memory)? Is each tab's level right after switching?
 3. A skill not learned says 0. One raised by gear: which number is said?
 4. With a point, T: the points, the tab, and a skill that can take one. Without moving, Enter: "Level N? Press again" and
-   then the next level's lines. Is the question ever cancelled by itself (a tooltip that counts as a panel, a rebuild)?
-5. Enter again: one point spent, "Name, level N. ... Skill Choices Remaining". The same with A.
+   then the next level's lines. Is the question ever cancelled by itself (a tooltip that counts as a panel, a rebuild)? (script: 07-spend-a-point, in part)
+5. Enter again: one point spent, "Name, level N. ... Skill Choices Remaining". The same with A. (script: 07-spend-a-point, without A)
 6. Ask, then Ctrl (NVDA's hush) and Enter: the point is spent. Ask, then each of: an arrow, J, backslash, Escape and T again. The next Enter asks again. Hold
    Enter or A down: nothing is spent.
 7. A skill the character is too low for, and one whose required skill is missing: "Needs: ...". Is there a skill the game
@@ -372,7 +374,7 @@ Turn the loot filter off (LB on the controller) unless a step says otherwise.
 3. In the Blood Moor, press L. Each way out is called after where it leads: "Den of Evil", not "To The Den of Evil". A
    direction never sounds like part of a name.
 4. Drop three items and press J. Each is named once. Have the first one picked up, or pick it up, and press Shift+J until
-   the list ends: it isn't named. Then turn the loot filter on: what makes no sound is not named either.
+   the list ends: it isn't named. Then turn the loot filter on: what makes no sound is not named either. (script: 02-jump-items, without the loot filter)
 5. Press K near a chest, use it with F, and press K again. The opened chest is not named.
 6. With several monsters moving, press Tab again and again. Each is named once before the first is named again. Attack without
    Tab, then press Tab at once: it names another monster than the one you're fighting.
@@ -419,7 +421,7 @@ The log's `[act]` line after each gives the sign that was read. Report every "Re
    Gold: the pile is "42 gold" with its direction, and taking it is "Picked up", never "Gone". Choose a pile, press something else, F: "42 gold".
    Then the same with a friend in the game: the scroll and the key are still "Picked up", not "Gone" or "Arrived". A "Gone" for one you got means the
    tome's count is not read as expected: keep the log.
-2. Pick up an item with the inventory full: "Refused" and its name. Let a friend take an item you are walking to: "Gone".
+2. Pick up an item with the inventory full: "Refused" and its name. Let a friend take an item you are walking to: "Gone". (script: 01-bag-full, the first sentence)
 3. Open a chest, a door and a shrine: "Used". Try a locked chest without a key: "Refused".
 4. Talk to a townsperson, open the stash and take stairs: no outcome is spoken, only the conversation, the panel, the area.
 5. Touch a waypoint not lit before. Does its panel open by itself? If not, you hear "Arrived, Waypoint".

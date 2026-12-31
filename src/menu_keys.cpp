@@ -4,6 +4,7 @@
 #include "dialog_answer.h"
 #include "escape_key.h"
 #include "game_window.h"
+#include "key_bindings.h"
 #include "key_repeat.h"
 #include "keyboard_service.h"
 #include "native_text_box.h"
@@ -240,7 +241,7 @@ void Hook(const D2RL::PluginContext* context) {
 	else AsyncLog::WarnF(context, "[menu-keys] typed letters cannot be kept from a box of text: error %lu", GetLastError());
 }
 
-void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const std::string& menu) {
+void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, bool dead, const std::string& menu) {
 	const bool shift = Down(VK_SHIFT), control = Down(VK_CONTROL), alt = Down(VK_MENU);
 	for (auto& key : g_watched) {
 		const bool down = Down(key.key);
@@ -260,7 +261,9 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 		// In the list of skills Alt+A opens the left hand's and Shift assigns: no click (key_bindings.h).
 		const bool list = KeyboardService::SkillListOpen() && ((key.act == Act::ClickLeft && (alt || shift)) || (key.act == Act::ClickRight && shift));
 		const bool leavesBox = g_keepBoxMoves && key.key == VK_TAB;
-		if (pressed && (!typing || leavesBox) && !list && (!alt || key.with == With::ClickModifiers) && mine) {
+		// The loader's delivery of these is kept from the menu (key_bindings.cpp), and the watch must not make it up.
+		const bool kept = dead && !KeyBindings::MenuKeyWorksDead(static_cast<uint32_t>(key.key), shift, control, alt);
+		if (pressed && !kept && (!typing || leavesBox) && !list && (!alt || key.with == With::ClickModifiers) && mine) {
 			key.waiting = true;
 			key.since = now;
 			key.held = {shift, control, alt};
@@ -281,7 +284,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 	}
 	for (auto& jump : g_jumps) {
 		const bool down = Down(jump.key);
-		if (down && !jump.down && !typing && shift && control && !alt) g_pending |= 1u << static_cast<size_t>(jump.act);
+		if (down && !jump.down && !typing && !dead && shift && control && !alt) g_pending |= 1u << static_cast<size_t>(jump.act);
 		jump.down = down;
 	}
 }

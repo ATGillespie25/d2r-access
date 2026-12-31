@@ -1,4 +1,5 @@
 #include "key_bindings.h"
+#include "service_keys.h"
 
 #include <algorithm>
 #include <iterator>
@@ -107,6 +108,15 @@ bool WorksDead(std::string_view id) {
 		"keyboard-settings", "keyboard-settings-change", "keyboard-settings-back", "keyboard-settings-lower",
 	};
 	return std::ranges::find(Working, id) != std::end(Working);
+}
+
+bool MenuKeyWorksDead(uint32_t key, bool shift, bool control, bool alt) {
+	if (shift + control + alt > 1) return false;
+	const auto modifier = shift ? Modifier::Shift : control ? Modifier::Control : alt ? Modifier::Alt : Modifier::None;
+	const auto is = [&](const KeyDefault& each) { return static_cast<uint32_t>(each.key) == key && each.modifier == modifier; };
+	// Say again, on backslash, is a service's key and no row here.
+	if (is(ServiceKeys::SurveyRepeat)) return true;
+	return std::ranges::any_of(Table, [&](const Row& row) { return is(row.key) && WorksDead(row.key.id); });
 }
 
 bool NeedsLife(Command command) {

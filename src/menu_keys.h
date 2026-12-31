@@ -93,7 +93,7 @@ ClickModifiers::Keys PressedWith(KeyboardMenu::Act act);
 // The keys of the menu seen directly. One the loader delivers is the loader's;
 // one it does not, on a screen where it delivers none, is acted on from here.
 // `menu` names the open panels, for the log.
-void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const std::string& menu);
+void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, bool dead, const std::string& menu);
 inline constexpr size_t Acts = 19;
 // The acts asked for since this was last asked, a bit for each.
 uint32_t TakePending();

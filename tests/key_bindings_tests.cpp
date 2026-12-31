@@ -187,6 +187,16 @@ void TodaysKeysResolveAsTheyDid() {
 	Check(Games(Press(Find("keyboard-swap"), {.editing = true})), "a text the game edits out of play takes the letters that work anywhere");
 }
 
+void TheMenusWatchOnTheDeathScreen() {
+	Check(!MenuKeyWorksDead('U', false, false, false) && !MenuKeyWorksDead('U', true, false, false), "U and Shift+U are the living's");
+	Check(MenuKeyWorksDead('A', false, false, false), "A presses the death screen's button");
+	Check(!MenuKeyWorksDead('A', true, false, false) && !MenuKeyWorksDead('A', false, true, false), "Shift+A and Ctrl+A do not");
+	Check(!MenuKeyWorksDead('D', false, false, false), "D is the living's");
+	Check(MenuKeyWorksDead(static_cast<uint32_t>(Key::Backslash), false, false, false), "backslash says again");
+	Check(MenuKeyWorksDead(static_cast<uint32_t>(Key::Home), false, false, false), "so does Home");
+	Check(!MenuKeyWorksDead(static_cast<uint32_t>(Key::Tab), false, true, false), "Ctrl+Tab changes no panel");
+}
+
 void TheSettingsList() {
 	const std::pair<const char*, Command> keys[] = {{"keyboard-settings-change", Command::SettingsChange},
 		{"keyboard-settings-back", Command::SettingsBack}, {"keyboard-settings-lower", Command::SettingsLower}};
@@ -391,6 +401,7 @@ int main(int count, char** arguments) {
 	Check(count > 1, "the source folder is given");
 	NoKeyIsRegisteredElsewhere(arguments[1]);
 	TodaysKeysResolveAsTheyDid();
+	TheMenusWatchOnTheDeathScreen();
 	TheSettingsList();
 	ATextGetsItsKeys();
 	ActsAndScreens();

@@ -33,8 +33,6 @@ In play:
   order that came as the character was still moving, but nothing in the log shows it, and nothing was changed. The log now has a line for each refusal, `[act] refused id=`: what the body was
   doing as the order was given and at the end, and how far off both times.
 
-- U on the death screen says "You are dead", then "unavailable". Every time; found by the script `06-dead-keys`.
-
 The rest of "In play" was mended on 2026-12-31 and waits to be [heard](live-checks.md).
 
 In menus and windows:

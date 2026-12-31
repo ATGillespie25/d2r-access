@@ -30,6 +30,8 @@ constexpr std::string_view Ways[] = {"up", "up-right", "right", "down-right", "d
 // What a bag is filled with: the chipped amethyst, 1 by 1, which is not stacked and no belt takes.
 constexpr std::string_view Filler = "gcv";
 constexpr int MostGroups = 10, MostDistance = 40, MostPoints = 99; // policy: more asks for a mistake
+// Points of life that came back before a set-up was seen: 4 of 93 in the camp (seen 2026-12-31), and one to spare.
+constexpr int MostRegained = 5;
 
 std::optional<int> Number(std::string_view text, int least, int most) {
 	int value = 0;
@@ -209,12 +211,15 @@ Verdict Judge(const Setup& setup, const Where& where, const Facts& before, const
 		break;
 	case Kind::ItemGround: New(verdict, before.ground, now.ground, 1, coded); break;
 	case Kind::ItemBag: New(verdict, before.bag, now.bag, 1, coded); break;
-	case Kind::Life:
+	case Kind::Life: {
 		if (!now.life) break;
 		verdict.before = before.life ? before.life->now : 0;
 		verdict.now = now.life->now;
-		verdict.shows = std::abs(now.life->now - where.points) <= 1;
+		// Some life can be back by the first look: less than asked is wrong, and so is more that never fell.
+		const int over = now.life->now - where.points;
+		verdict.shows = std::abs(over) <= 1 || (over > 0 && over <= MostRegained && before.life && now.life->now < before.life->now);
 		break;
+	}
 	case Kind::SkillPoints:
 		if (!before.skills || !now.skills) break;
 		verdict.before = *before.skills;
