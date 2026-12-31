@@ -13,6 +13,8 @@ All replaced on 2026-12-30. What decides instead is in the speech design ([2.4, 
 
 Each of these decides that something is stuck or over, so replacing one needs play to prove it.
 
+- `ActMs` 0.2 s (`movement_service.cpp`): how often a walk, a fight or a retreat looks again. No limit in itself, but at 60 updates a second it can hold an answer back for
+  12 of them, such as the name of the enemy a tap goes to. Instead: a look in each update, and orders to the game no oftener than now. Measure what a look costs first.
 - Skill keys (`skill_press.h`): `WalkMs` 8 s, `FreeMs` 2 s, `DryMs` 1 s. Instead: the character is free, the target alive, the
   key still down.
 - Walks: `stallMs` 1 s, `wanderMs` 2.5 s, `headwayMs` 8 s (`auto_walk.h`), `StuckMs` 1 s (`walk_orders.h`), `BackMs` 1.5 s (`combat_service`).
