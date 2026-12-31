@@ -1,0 +1,17 @@
+# Moving never starts a game, and every key has an answer
+
+2026-12-31. Five faults of the menus, from the runs in the background and the owner's play. Decided by the assistant; the owner has not played any of it.
+
+## A row is chosen without a click
+
+The cursor used to click each character it came to, for Enter acts on the one the list has chosen. A row takes a second click within half a second for "begin", so going to a row, away and back began its game. That
+was inferred from a log; a script that went to and fro in a test copy began a game at once.
+
+The list's own function for choosing a row is called instead, the one a click calls before it counts anything ([engine facts](../engine-facts.md#a-list-row-and-its-two-clicks)). It says the same to the rest of the game, down
+to the sound, and no press is counted. Its code was already checked at the start, for the reading of rows.
+
+Turned down:
+
+- **Waiting until the row has forgotten the last click.** It needs the game's clock and a choice held back, during which Enter or Delete would act on the wrong character.
+- **Not clicking a row clicked lately.** Then the list has another chosen than the one just named.
+- **Slower arrows.** An arbitrary time, and it takes from the player what the bug took.

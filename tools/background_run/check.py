@@ -26,9 +26,8 @@ MOST_KEYS_OUT = 12
 # How often to go round the list for a character just put into the save folder. The game takes about half a second to read
 # the folder again (seen 2026-12-31, with seven games), and nothing says when it has.
 MOST_TURNS = 10
-# The mod clicks the row it comes to, and a row clicked twice in 500 ms starts the game with it (docs/engine-facts.md, "A row
-# that takes two clicks").
-ROW_FORGETS_SECONDS = 0.6
+# Between two turns, so that all of them together leave the game time to read the folder.
+FOLDER_READ_SECONDS = 0.6
 # The game's own "Press Any Key to Begin", before which it takes no key, and the line with which each session of the log starts.
 TITLE_READY, SESSION = '[modal] TitleScreenPanel/InputPrompt', 'd2r-access loaded.'
 NEWS = ('[speech] interrupts: ', '[speech] queued: ', '[ui] target="PanelManager"')
@@ -170,7 +169,7 @@ class Game:
         self.reach('main menu')
         for turn in range(MOST_TURNS):
             if turn:
-                time.sleep(ROW_FORGETS_SECONDS)
+                time.sleep(FOLDER_READ_SECONDS)
             for _ in range(of):
                 earlier, lines, _ = self.do('press up')
                 if turn or not any(line.startswith('[speech] ') for line in lines):
@@ -217,8 +216,7 @@ class Game:
                 self.do('settle')
             for step in script.steps:
                 verb, _, rest = step.command.partition(' ')
-                sent = step.repeat.command if step.repeat else 'settle' if verb == 'until' else step.command
-                earlier, lines, answer = self.do(sent)
+                earlier, lines, answer = self.do(step.sent)
                 if last:
                     last[1].extend(earlier)
                     if failed := judged(*last):
@@ -239,6 +237,9 @@ class Game:
                         if failed:
                             return failed
                     elif not self.held:
+                        for command in step.quick[1:]:
+                            if not answer.startswith(scripts.REFUSED):
+                                answer = self.take(command, window)
                         if step.repeat:
                             failed, answer = self.repeat(script, step, window, answer)
                             if failed:

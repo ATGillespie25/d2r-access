@@ -14,7 +14,6 @@
 #include "menu_controls.h"
 #include "menu_cursor_service.h"
 #include "menu_keys.h"
-#include "menu_landing.h"
 #include "menu_model.h"
 #include "menu_parts.h"
 #include "native_belt_fill.h"
@@ -35,7 +34,6 @@
 #include "sort_report.h"
 #include "speech_strings.h"
 #include "stash_pages.h"
-#include "test_mode.h"
 #include "tooltip_text.h"
 
 #include <windows.h>
@@ -159,8 +157,8 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	// An Alt click goes to the game's own mouse path with Alt held (stat reset).
 	if (entry && !alt && button == MenuMouse::Button::Left && MenuControls::Adjust(context, now, *entry, true)) return;
 	// A skill icon or a gold line of the hire list has nothing a click does, and
-	// a click inside a row the cursor has just chosen would be the second click
-	// of two on that row, which hires. It is said again; the row is what hires.
+	// two of them would be two clicks on the row it is in, which hires. It is said
+	// again; the row is what hires.
 	if (entry) {
 		if (const auto said = HireStats::Said(entry->widget, entry->panel); !said.empty()) {
 			AsyncLog::InfoF(context, "[cursor] no click on %s of the hire list: it is said", entry->name.c_str());
@@ -183,10 +181,8 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	const auto rect = entry ? PointerRect(*entry, At(), InventoryCursor::HoldingItem(context).value_or(false)) : std::nullopt;
 	// A row that one click only chooses is acted on by two, as the mouse does it
 	// (the user, 2026-09-27, of five clicks on a character that began no game:
-	// the click "should have clicked"). A click that went to the row a moment
-	// ago is the first of the two, but in test mode, whose pair waits until that one is too old for it (menu_mouse.h).
-	const bool row = entry && rect && button == MenuMouse::Button::Left && !shift && !control && !alt && NativeListRows::TwoClicks(entry->widget);
-	const bool twice = row && (TestMode::On() || !MenuLanding::RowJustClicked(entry->widget, now));
+	// the click "should have clicked").
+	const bool twice = entry && rect && button == MenuMouse::Button::Left && !shift && !control && !alt && NativeListRows::TwoClicks(entry->widget);
 	AsyncLog::InfoF(context, "[cursor] %s click%s%s%s%s on %s", button == MenuMouse::Button::Left ? "left" : "right",
 		shift ? " with Shift" : "", control ? " with Ctrl" : "", alt ? " with Alt" : "", twice ? ", twice" : "", entry ? entry->name.c_str() : "where the pointer is");
 	if (entry && entry->name == DeleteButton) MenuCursorService::NoteDeletion();
@@ -214,7 +210,6 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	if (entry && ClickWords::OnEmpty(
 		entry->kind == Kind::InventoryGrid || entry->kind == Kind::InventorySlot || entry->belt,
 		MenuModel::ItemAt(*entry, At()) != 0, MenuCursorService::Holding())) ScreenReader::Speak(Strings::Current().slotEmpty, true);
-	MenuLanding::NoteRowClick(row ? entry->widget : 0, now);
 	LookOut(now);
 }
 

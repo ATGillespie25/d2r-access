@@ -101,7 +101,10 @@ class FormatTests(unittest.TestCase):
         self.assertFalse(scripts.parse(HEADER + 'repeat 2 do act', 'it').own_game)
         repeats = [step.repeat for step in scripts.parse(HEADER + 'repeat 3 do act\nrepeat do act until enemies=0', 'it').steps]
         self.assertEqual(repeats, [scripts.Repeat('do act', times=3), scripts.Repeat('do act', until='enemies=0')])
+        self.assertEqual(scripts.parse(HEADER + 'quick press down, do act', 'it').steps[0].quick, ['press down', 'do act'])
         for text, why in (
+                (HEADER + 'quick press down', '"quick" takes two'),
+                (HEADER + 'quick press down, settle', '"quick" takes two'),
                 ('start main menu\ncharacter a\ngiven dead\nsettle', 'only "start play"'),
                 (HEADER + 'settle\ngiven dead', 'belongs before the first command'),
                 (HEADER + 'given gold 5\nsettle', 'no set-up "gold 5"'),
@@ -259,6 +262,12 @@ class PlayTests(unittest.TestCase):
         out = self.play('repeat do act until enemies=0', [('do act', []), settle(), status('enemies=1 dead=1')])
         self.assertEqual(out[0], 'FAILED it: line 3, "repeat do act until enemies=0": the status never said it, in 1 rounds')
 
+    def test_quick(self):
+        self.assertIsNone(self.play('quick press down, press up\nsays Two\nsays One',
+                                    [('press down', ['[speech] interrupts: Two']), ('press up', ['[speech] interrupts: One']), settle(), settle()]))
+        out = self.play('quick press down, press sideways', [('press down', []), ('press sideways', [], 'error: unknown key sideways'), settle()])
+        self.assertIn('the command was not done', out[0])
+
     def test_a_given_waits_for_nothing_said(self):
         mod = Replay(self, [('make dead', [], 'made dead'), ('make clear', [], 'made clear')])
         check.Game(mod, run.Session()).arrange(scripts.parse(HEADER + 'given dead\ngiven clear\nsettle', 'it'))
@@ -389,7 +398,7 @@ class LeaveTests(unittest.TestCase):
         with mock.patch.object(check.time, 'sleep') as slept:
             check.Game(mod, run.Session()).choose('oneac', 2)
         self.assertEqual(mod.turns, [])
-        slept.assert_called_once_with(check.ROW_FORGETS_SECONDS)
+        slept.assert_called_once_with(check.FOLDER_READ_SECONDS)
 
     def test_a_character_that_never_comes_is_given_up(self):
         turn = [('press up', ['[speech] interrupts: oneaa, Level 5 Paladin'])]

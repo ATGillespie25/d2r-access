@@ -27,7 +27,7 @@ panel that is open in play must never be in that list**, or nothing is in play.
 | the nearest thing | `menu_nearest.*` | where a step goes in a menu with no part, below |
 | the menu | `menu_model.*` | the open menu's controls and grids, where each is drawn and what it is called |
 | the cursor in the game | `keyboard_menu.*`, `menu_cursor_service.*` | whether a menu is up, the cursor, and what is said of its place |
-| landing | `menu_landing.*`, `menu_scroll.*` | the pointer put on a place, the click that chooses a row, a row scrolled into view |
+| landing | `menu_landing.*`, `menu_scroll.*` | the pointer put on a place, a row chosen, a row scrolled into view |
 | keys and clicks | `menu_keys.*`, `menu_actions.*`, `menu_controls.*`, `menu_mouse.*` | which keys went down and are kept from the game; clicks, tabs, values; a click in steps, each once the game has had the one before |
 | skills | `skill_list_hand.*`, `native_skill_hand.*`, `native_skill_icons.*`, `tools/gen_skill_tree.py` | the hand a skill list is for, the skill an icon stands for, where skills stand |
 | values, classes, rows | `native_value_controls.*`, `native_class_choice.*`, `native_list_rows.*` | sliders and options that step, the chosen class, rows chosen and then acted on |
@@ -202,8 +202,9 @@ pad was plugged in late or all along; otherwise every pad move read the cursor's
   a click on the track would set it; A on an option goes to its next state.
 
 - **A dropdown's** rows are the whole menu while it is open.
-- **A character's row** is chosen by one click as the cursor comes to it, so Enter acts on that row; A clicks twice. One
-  click only chooses; two within 500 ms, or Enter, act on the chosen row (READ and MEASURED).
+- **A character's row** is chosen as the cursor comes to it, so Enter acts on that row; A clicks twice. The list is asked to choose it, by
+  the function a click on it calls, and nothing is clicked: two clicks within 500 ms act on a row, and a cursor that went to a row, away and back began
+  its game ([how a row counts](engine-facts.md#a-list-row-and-its-two-clicks)). Moving the cursor never starts a game.
 - **A class** is a rectangle that a click chooses and a second click puts back; it is said as "Paladin, checked" about
   100 ms later. A click while the figure steps is lost (READ).
 - **The name box** takes what is typed at any time (`alwaysAcceptsKeyInput`), so letters reach it only while the cursor

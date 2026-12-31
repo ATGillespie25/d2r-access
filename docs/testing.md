@@ -209,6 +209,7 @@ come about: line N, "given ...": <answer>`, never FAILED, and the exit code is 1
 A line `fresh` before the first command asks for a game that no script has played in.
 
 `repeat <n> <command>` sends a `do`, `press` or `make` that often, and `repeat <command> until <words of the status>` until the status has them, at most 100 times. Its expectations are of all the rounds together.
+`quick <do|press ...>, <do|press ...>, ...` sends two or more of these one right after the other, without the `settle` that comes between steps, for what only quick fingers show.
 
 After a command stand its expectations:
 

@@ -466,6 +466,7 @@ Chosen 2026-12-30 while fixing the menus ([why](devlog/2026-12-30-menus.md#after
 82. The settings list stays open till the player shuts it.
 83. A control without words is its role alone. Its internal name spelled out, "Community Link", was turned down: it sounds like the game's own words and is a guess.
 
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target

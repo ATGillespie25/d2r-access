@@ -1,0 +1,15 @@
+# Going from one character to the next and back, faster than the half second in which two clicks on a row start its game,
+# only names them: no game starts without Enter. The game's list has two characters or more in every test copy.
+start main menu
+character claudetest
+
+quick press down, press up, press down, press up, press down, press up
+  says <any>, Level <n> Paladin
+  allow <any>, Level <n> Paladin
+  never Loading
+until playing=0 loading=0
+quick press up, press down, press up, press down, press up, press down
+  says <any>, Level <n> Paladin
+  allow <any>, Level <n> Paladin
+  never Loading
+until playing=0 loading=0

@@ -49,6 +49,13 @@ An earlier build of that day was played by scripts, as a host. As a guest nothin
 5. As a friend's guest, on a slow line if there is one: Y, A on a slot and D on a potion. If "Refused" is followed by the thing
    done after all, keep the log: we don't wait long enough for the host.
 
+## Moving over characters, Enter on a text, and D with an item in hand, 2026-12-31
+
+Played by scripts in test copies, but for 4 and 5, which no script can reach.
+
+1. On the main menu, Up and Down over your characters as fast as you can: only their names, never "Loading". Then Enter: the one named last begins. (script: 10-rows-quickly)
+5. In the list of games, the arrows over the games as fast as you can: only their names, and nothing is joined. The details are those of the game named last. The same in a mercenary seller's list: nobody is hired.
+
 ## The skill keys without their half second, 2026-12-31
 
 Unit tested only.

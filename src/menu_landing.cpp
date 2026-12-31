@@ -17,12 +17,6 @@ namespace {
 using MenuModel::Entry;
 using UiText::Kind;
 
-// Policy, not game constants.
-constexpr uint64_t RowPairMs = 400; // guess: a click on a row this soon after another is the second of the two that act on it
-
-struct RowClick { uintptr_t widget = 0; uint64_t at = 0; };
-RowClick g_rowClicked;
-
 // The row of the hire list a place is drawn inside: a skill icon is the row's
 // child, a price the child of a container in it. Null for anything else.
 const Entry* RowAround(const Entry& entry) {
@@ -37,7 +31,7 @@ const Entry* RowAround(const Entry& entry) {
 }
 }
 
-bool Point(const D2RL::PluginContext* context, uint64_t now, const Entry& entry, const MenuCursor::Place& place,
+bool Point(const D2RL::PluginContext* context, const Entry& entry, const MenuCursor::Place& place,
 	const NativeUi::Rect& rect, bool holding, double sinceTick) {
 	const auto* target = MenuCursor::Find(MenuModel::Targets(), entry.widget);
 	const uint64_t selection = entry.cells ? MenuModel::Selection(entry, place.anchor, target ? target->grid.height : 1)
@@ -70,33 +64,21 @@ bool Point(const D2RL::PluginContext* context, uint64_t now, const Entry& entry,
 	return reached;
 }
 
-void Choose(const D2RL::PluginContext* context, uint64_t now, const Entry& entry, const NativeUi::Rect& rect, bool reached) {
+void Choose(const D2RL::PluginContext* context, const Entry& entry, const NativeUi::Rect& rect) {
 	// A quest shows what it is about when it is clicked, not when the pointer is over it.
 	if (entry.kind == Kind::QuestButton) {
 		MenuMouse::ClickAt(rect, MenuMouse::Button::Left);
 		QuestPane::Shared().Clicked();
 	}
-	// A row that one click chooses is chosen as the cursor comes to it: Enter
-	// acts on the row the list has chosen, not on the one the pointer is over
-	// (READ), and the two have to be the same row for a player who cannot see
-	// which is lit. A row that is chosen already is not clicked again: a second
-	// click within half a second would act on it.
-	if (const auto places = NativeListRows::Of(entry.widget); places && places->chosen != places->row && reached) {
-		AsyncLog::InfoF(context, "[cursor] row %d is chosen as the cursor comes to it; the list had %d", places->row, places->chosen);
-		MenuMouse::ClickAt(rect, MenuMouse::Button::Left);
-		g_rowClicked = {entry.widget, now};
-	} else if (const Entry* row = reached ? RowAround(entry) : nullptr) {
-		// An icon or a price inside a row: the row it is drawn in is chosen too,
-		// by a click on the row's own place, and the pointer goes back to the icon.
-		if (const auto around = NativeListRows::Of(row->widget); around && around->chosen != around->row) {
-			AsyncLog::InfoF(context, "[cursor] row %d is chosen as the cursor comes to %s inside it; the list had %d",
-				around->row, entry.name.c_str(), around->chosen);
-			MenuMouse::ClickAt(row->point, MenuMouse::Button::Left, rect);
-			g_rowClicked = {row->widget, now};
-		}
-	}
+	// A row is chosen as the cursor comes to it: Enter acts on the row the list has chosen, not on the one the pointer
+	// is over (READ), and the two have to be the same row for a player who cannot see which is lit. For an icon or a
+	// price inside a row it is the row it is drawn in.
+	uintptr_t row = entry.widget;
+	auto places = NativeListRows::Of(row);
+	if (const Entry* around = places ? nullptr : RowAround(entry)) places = NativeListRows::Of(row = around->widget);
+	if (!places || places->chosen == places->row) return;
+	if (NativeListRows::Choose(row)) AsyncLog::InfoF(context, "[cursor] row %d is chosen as the cursor comes to %s; the list had %d",
+		places->row, entry.name.c_str(), places->chosen);
+	else AsyncLog::WarnF(context, "[cursor] the list did not choose row %d as the cursor came to %s; it had %d", places->row, entry.name.c_str(), places->chosen);
 }
-
-void NoteRowClick(uintptr_t widget, uint64_t now) { g_rowClicked = widget ? RowClick{widget, now} : RowClick{}; }
-bool RowJustClicked(uintptr_t widget, uint64_t now) { return g_rowClicked.widget == widget && now - g_rowClicked.at < RowPairMs; }
 }

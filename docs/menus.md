@@ -26,7 +26,7 @@ The table says which file has what. Only the last three know the game.
 | `menu_layer.*` | the row of lists, the cursor over it, and where it is after a change |
 | `menu_parts.*` | the table of parts, and the layer over the open menu |
 | `menu_cursor_service.*` | the cursor itself, landing and speaking |
-| `menu_landing.*`, `menu_scroll.*` | the pointer and choosing clicks; rows out of view |
+| `menu_landing.*`, `menu_scroll.*` | the pointer, a row chosen; rows out of view |
 
 **The layer has a menu only when every open panel that has a control has a part.** One panel without one, and the whole
 menu goes by the nearest thing. A part's `check` still holds then ([asking first](#asking-first)). A part can also decline, by returning no lists and leaving nothing out: the main menu does

@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 import re
 
 PLACES = {'title': 'title', 'main menu': 'main menu', 'play': 'play', 'in play': 'play'}
-COMMANDS = ('do', 'hold', 'release', 'press', 'settle', 'status', 'names', 'until', 'make', 'repeat')
+COMMANDS = ('do', 'hold', 'release', 'press', 'settle', 'status', 'names', 'until', 'make', 'repeat', 'quick')
 BARE = ('settle', 'status', 'names')
 SPOKEN = ('says', 'interrupts', 'queued')
 # The first word of each set-up, src/situation_command.cpp; the mod reads the rest.
@@ -85,6 +85,12 @@ class Step:
     command: str
     expects: list = field(default_factory=list)
     repeat: Repeat = None
+    quick: list = field(default_factory=list)  # commands sent one right after the other, with no settling between them
+
+    @property
+    def sent(self):
+        """What goes to the mod first."""
+        return self.quick[0] if self.quick else self.repeat.command if self.repeat else 'settle' if self.command.startswith('until ') else self.command
 
     def of(self, *words):
         return [each for each in self.expects if each.word in words]
@@ -103,7 +109,7 @@ class Script:
     @property
     def own_game(self):
         """Whether it changes the game by set-ups, so that it can be shared with no other script."""
-        return bool(self.givens) or any((step.repeat.command if step.repeat else step.command).startswith('make ') for step in self.steps)
+        return bool(self.givens) or any(step.sent.startswith('make ') for step in self.steps)
 
 
 def setup(text, wrong):
@@ -125,6 +131,13 @@ def repeated(rest, wrong):
     if verb == 'make':
         setup(name, wrong)
     return found
+
+
+def quickly(rest, wrong):
+    commands = [each.strip() for each in rest.split(',')]
+    if len(commands) < 2 or not all(re.fullmatch('(do|press) .+', each) for each in commands):
+        wrong('"quick" takes two or more of "do" and "press", with commas between them')
+    return commands
 
 
 def parse(text, name):
@@ -167,7 +180,8 @@ def parse(text, name):
                 held.remove(rest)
             if word == 'make':
                 setup(rest, wrong)
-            script.steps.append(Step(number, line, repeat=repeated(rest, wrong) if word == 'repeat' else None))
+            script.steps.append(Step(number, line, repeat=repeated(rest, wrong) if word == 'repeat' else None,
+                                     quick=quickly(rest, wrong) if word == 'quick' else []))
         elif word in EXPECTATIONS:
             if not rest:
                 wrong(f'"{word}" needs a text')
