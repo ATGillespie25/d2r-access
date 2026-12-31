@@ -123,6 +123,9 @@ add_library(d2r-access SHARED
 	src/situation_look.cpp
 	src/situation_command.cpp
 	src/situation_service.cpp
+	src/game_turns.cpp
+	src/command_log.cpp
+	src/answer_log.cpp
 	src/feature_report.cpp
 	src/delete_countdown.cpp
 	src/loader_notifications.cpp
@@ -1070,7 +1073,7 @@ if(BUILD_TESTING)
 	d2r_test(situation-command-tests tests/situation_command_tests.cpp src/situation_command.cpp src/test_command.cpp src/key_bindings.cpp)
 	target_link_libraries(situation-command-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME situation-command COMMAND situation-command-tests)
-	d2r_test(situation-service-tests tests/situation_service_tests.cpp src/situation_service.cpp src/situation_command.cpp src/test_command.cpp src/key_bindings.cpp src/test_mode.cpp)
+	d2r_test(situation-service-tests tests/situation_service_tests.cpp src/situation_service.cpp src/game_turns.cpp src/situation_command.cpp src/test_command.cpp src/key_bindings.cpp src/test_mode.cpp)
 	target_link_libraries(situation-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME situation-service COMMAND situation-service-tests)
 	d2r_test(test-pipe-tests tests/test_pipe_tests.cpp src/test_pipe.cpp)

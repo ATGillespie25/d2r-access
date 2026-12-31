@@ -1,0 +1,20 @@
+# Measures, and expects nothing: docs/answer-times.md. A skill given a key, and then its key.
+start play
+character claudetest
+allow <any>
+
+do skill-list-right
+press down
+press down
+do skill-two-in-place
+press down
+do skill-three-in-place
+press escape
+do skill-list-right
+press down
+press escape
+do skill-two
+do skill-three
+do skill-two
+do skill-three
+do skill-one

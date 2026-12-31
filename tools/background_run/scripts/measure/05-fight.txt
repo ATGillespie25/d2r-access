@@ -1,0 +1,21 @@
+# Measures, and expects nothing: docs/answer-times.md. The act key on an enemy: beside the player, and after a walk.
+start play
+character claudetest
+allow <any>
+given place blood-moor
+given clear
+given monster brute3 up 4 still
+
+repeat 8 do act
+make clear
+make monster brute1 left 20 still
+do jump-enemy-nearest
+do act
+make clear
+make monster brute1 right 20 still
+do jump-enemy-nearest
+do act
+make clear
+make monster brute1 down 20 still
+do jump-enemy-nearest
+do act

@@ -243,6 +243,18 @@ run tells the time each script took, on the error output.
 
 The scripts expect the prepared character as it was on 2026-12-30: a paladin of level 5 with no skill on a key, a corpse in the camp, and javelins, bolts and arrows in the inventory.
 
+### Measuring answers
+
+`answer_times.py` says how long each key of a check waited for its words, from the logs in `logs`; `--table` puts each kind of key in one line. In test mode the mod logs for it when a key arrived, when a line went to the speech queue, each order the game handled with
+its result, never its bytes, and each change the game shows, as `[measure] ... at=<ms> update=<n> turn=<n>`. The scripts in `scripts/measure` expect nothing and play the usual keys. Play them alone, in one copy:
+
+```powershell
+python -B tools/background_run/run.py check tools/background_run/scripts/measure --saves --copies 1
+python -B tools/background_run/answer_times.py $env:LOCALAPPDATA/d2r-access-test/logs/02-bag.log
+```
+
+A log also holds the scripts played before it in the same game. What was found is in [answer times](answer-times.md).
+
 ### Test copies
 
 `check --saves` plays in folders of its own, `D:\d2r-test\1` and so on, and leaves the owner's installation alone: it is only read. A copy has hard links to the game's large data files, 8 MB and more, and real

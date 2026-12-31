@@ -6,12 +6,14 @@
 #include "game_session.h"
 #include "play_screen.h"
 #include "screen_reader.h"
+#include "stopwatch.h"
 #include "tutorial.h"
 
 #include <windows.h>
 
 #include <array>
 #include <atomic>
+#include <string>
 
 namespace D2RAccess::News {
 namespace {
@@ -35,6 +37,8 @@ void Note(Fact fact) {
 	const auto topic = RowOf(fact.kind).topic;
 	if (topic && !On(*topic)) return LogKind("[speech] silent, switched off,", fact.kind, fact.about);
 	LogKind("[news] noted", fact.kind, fact.about);
+	// It is said at the next silence, which in test mode is a pretended one: this is when the mod knew.
+	Stopwatch::Mark(g_context, (std::string("noted ") + std::string(RowOf(fact.kind).name)).c_str());
 	g_board.Note(std::move(fact), GetTickCount64());
 }
 

@@ -1,0 +1,12 @@
+# Measures, and expects nothing: docs/answer-times.md. The scanner, the reading keys and the swap, in the camp.
+start play
+character claudetest
+allow <any>
+
+repeat 6 do jump-town-next
+repeat 6 do jump-object-next
+repeat 6 do jump-exit-next
+repeat 6 do keyboard-read-next
+repeat 3 do keyboard-repeat
+repeat 6 do vitals-life
+repeat 10 do keyboard-swap

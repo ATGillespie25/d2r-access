@@ -1,0 +1,18 @@
+# Measures, and expects nothing: docs/answer-times.md. Skill points and stat points spent.
+start play
+character claudetest
+allow <any>
+given skill-points 4
+
+do screen-character
+repeat 3 press down
+repeat 3 press enter
+press down
+press enter
+do jump-enemy-nearest
+do jump-enemy-nearest
+press enter
+press enter
+press enter
+press enter
+press escape

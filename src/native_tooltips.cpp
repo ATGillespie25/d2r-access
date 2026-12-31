@@ -3,6 +3,7 @@
 #include "native_memory.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "test_mode.h"
 
 #include <windows.h>
 #include <atomic>
@@ -29,8 +30,19 @@ std::mutex g_mutex;
 Snapshot g_latest;
 uint64_t g_lastCopy = 0;
 std::atomic<uint64_t> g_discardUntil{0};
+std::atomic<unsigned> g_drawn{0};
+std::string g_drawnText; // under g_mutex; test mode only
 void* g_original = nullptr;
 bool g_installed = false;
+
+void NoteDrawn(uintptr_t tooltip) {
+	std::string body;
+	if (!NativeMemory::ReadEngineString(tooltip, body)) return;
+	std::lock_guard lock(g_mutex);
+	if (body == g_drawnText) return;
+	g_drawnText = std::move(body);
+	++g_drawn;
+}
 
 void DrawTooltip(uintptr_t tooltip) {
 	Capture(tooltip);
@@ -80,6 +92,7 @@ void Capture(uintptr_t tooltip) noexcept {
 		if (!panel || !tooltip || !NativeMemory::Peek(panel + RecordsOffset, records)
 			|| !records.count || records.count > MaxRecords || records.data != tooltip) return;
 		const uint64_t now = GetTickCount64();
+		if (TestMode::On()) NoteDrawn(tooltip);
 		if (now < g_discardUntil.load()) return;
 		const NativeMemory::ReadScope readScope;
 		const auto focus = NativeUi::CurrentFocus();
@@ -109,6 +122,8 @@ void Capture(uintptr_t tooltip) noexcept {
 		g_lastCopy = now;
 	} catch (...) { /* An accessibility copy must never prevent stock drawing. */ }
 }
+
+unsigned Drawn() { return g_drawn.load(); }
 
 uint64_t LongestGapMs() { return g_longestGap.load(); }
 

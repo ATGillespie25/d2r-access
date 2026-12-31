@@ -1,0 +1,28 @@
+# Measures, and expects nothing: docs/answer-times.md. A potion drunk from the bag and from the belt, and arrows laid on
+# the belt, which the game refuses.
+start play
+character claudetest
+allow <any>
+given item hp1 ground
+given life 50
+
+do act
+make item hp1 ground
+do act
+do screen-character
+do jump-enemy-nearest
+repeat 8 press down
+do skill-five
+do skill-five
+press tab
+press tab
+do skill-five
+press down
+do skill-five
+press tab
+press down
+do skill-four
+press tab
+press tab
+repeat 4 do skill-four
+press escape

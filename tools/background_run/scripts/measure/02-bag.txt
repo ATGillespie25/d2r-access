@@ -1,0 +1,24 @@
+# Measures, and expects nothing: docs/answer-times.md. Windows, moves in the bag, taking up and laying down.
+start play
+character claudetest
+allow <any>
+
+do screen-character
+press escape
+do screen-character
+press escape
+do screen-character
+do jump-enemy-nearest
+repeat 6 press down
+repeat 6 press up
+repeat 6 do skill-four
+do keyboard-repeat
+press tab
+repeat 6 press down
+repeat 6 press up
+press tab
+press escape
+do screen-quest-log
+press escape
+do screen-quest-log
+press escape

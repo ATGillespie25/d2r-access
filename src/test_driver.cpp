@@ -22,6 +22,7 @@
 #include "situation_service.h"
 #include "skill_key_service.h"
 #include "stay_behind.h"
+#include "stopwatch.h"
 #include "test_command.h"
 #include "test_mode.h"
 #include "test_pipe.h"
@@ -153,6 +154,7 @@ void PressAction(const D2RL::PluginContext* context) {
 			Feed(run.key, false);
 			return Finish(Refused);
 		}
+		Stopwatch::Mark(context, ("key " + run.command.name).c_str());
 		run.kept = InputActions::Fire(context, run.command.name, run.key, true).value_or(false);
 		run.down = run.command.verb == Verb::Do;
 		if (run.down) return;
@@ -163,12 +165,13 @@ void PressAction(const D2RL::PluginContext* context) {
 }
 
 // Down and up as in PressAction.
-void PressKey() {
+void PressKey(const D2RL::PluginContext* context) {
 	auto& run = *g_running;
 	const auto* key = TestCommand::FindKey(run.command.name);
 	if (!key) return Finish("error: no such key");
 	if (run.updates == 1) {
 		if (!TestCommand::MayPress(Near(), *key)) return Finish(Refused);
+		Stopwatch::Mark(context, ("key " + run.command.name).c_str());
 		run.down = PostKey(*key, true);
 		if (run.down) return;
 		GameWindow::Feed(key->code, false);
@@ -362,7 +365,7 @@ void Step(const D2RL::PluginContext* context) {
 	switch (run.command.verb) {
 	case Verb::Do:
 	case Verb::Hold: return PressAction(context);
-	case Verb::Press: return PressKey();
+	case Verb::Press: return PressKey(context);
 	case Verb::Settle: return Settle(context);
 	case Verb::Status: return Finish(Status(context));
 	case Verb::Names: return Finish(Names(context));

@@ -1,0 +1,10 @@
+# Measures, and expects nothing: docs/answer-times.md. The arrows in the main menu and its list of characters.
+start main menu
+character claudetest
+allow <any>
+
+repeat 6 press down
+repeat 6 press up
+press tab
+repeat 4 press down
+repeat 4 press up

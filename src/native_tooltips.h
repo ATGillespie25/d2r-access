@@ -34,6 +34,9 @@ void Discard(uint64_t until);
 // is put on one again. The bar of menus was read as the place's own, "Inventory (I) (B). socketed" (2026-12-30).
 inline constexpr uint64_t UntilLanding = UINT64_MAX;
 bool Elsewhere();
+// In test mode: how often the game has begun to draw a tooltip with another text, those that Discard leaves out among them.
+// How long our own wait is after the game has answered is measured by it (answer_log.h).
+unsigned Drawn();
 // Render hook delegates here; this only copies text, never speaks or changes it.
 void Capture(uintptr_t tooltip) noexcept;
 }

@@ -1,0 +1,14 @@
+# Measures, and expects nothing: docs/answer-times.md. A walk to a townsperson, stopping it, and the settings list.
+start play
+character claudetest
+allow <any>
+
+do jump-town-nearest
+do keyboard-walk
+do jump-town-next
+do keyboard-walk
+do keyboard-stop
+do keyboard-room
+do keyboard-settings
+repeat 3 do keyboard-read-next
+do keyboard-settings
