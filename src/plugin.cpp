@@ -28,6 +28,7 @@
 #include "entity_cue_service.h"
 #include "input_direction.h"
 #include "interaction_reader.h"
+#include "item_hand_reader.h"
 #include "keyboard_menu.h"
 #include "keyboard_service.h"
 #include "known_ground_service.h"
@@ -295,6 +296,7 @@ constexpr ServiceTable::Row Services[] = {
 	{"GameTextReader", ReadGameText, Start<GameTextReader::Register>, GameTextReader::Unregister,
 		"[text] Gameplay lifecycle unavailable; in-game text reading disabled."},
 	{"FocusTracker", TrackFocus},
+	{"ItemHandReader", Tick<ItemHandReader::Tick>},
 	{"ProgressService", Tick<ProgressService::Tick>, nullptr, [] { ProgressService::Reset(); }},
 	{"MultiplayerReader", Tick<MultiplayerReader::Tick>, Start<MultiplayerReader::Initialize>, MultiplayerReader::Reset},
 	// After the focus tracker, so landing on a strip is its announcement and

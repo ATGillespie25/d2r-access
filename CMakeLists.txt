@@ -286,6 +286,7 @@ add_library(d2r-access SHARED
 	src/native_weapon_set.cpp
 	src/weapon_swap.cpp
 	src/weapon_swap_service.cpp
+	src/weapon_swap_order.cpp
 	src/skill_hotkey_service.cpp
 	src/native_skill_hotkeys.cpp
 	src/native_trade.cpp
@@ -814,6 +815,10 @@ if(BUILD_TESTING)
 	add_test(NAME async-log COMMAND async-log-tests)
 	d2r_test(equip-attempt-tests tests/equip_attempt_tests.cpp src/equip_attempt.cpp)
 	add_test(NAME equip-attempt COMMAND equip-attempt-tests)
+	d2r_test(answer-wait-tests tests/answer_wait_tests.cpp)
+	add_test(NAME answer-wait COMMAND answer-wait-tests)
+	d2r_test(swap-answer-tests tests/swap_answer_tests.cpp)
+	add_test(NAME swap-answer COMMAND swap-answer-tests)
 	d2r_test(tooltip-text-tests tests/tooltip_text_tests.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	add_test(NAME tooltip-text COMMAND tooltip-text-tests)
 	d2r_test(tab-reader-tests tests/tab_reader_tests.cpp src/tab_reader.cpp src/ui_text.cpp src/speech_strings.cpp)

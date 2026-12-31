@@ -8,8 +8,10 @@
 namespace D2RAccess::WeaponSwap {
 // Body locations of the weapons in hand (equipmentSlots' right and left weapon).
 inline constexpr int RightHand = 4, LeftHand = 5;
-// GUESS: the server may move the items and flip the set in separate replies; a set
-// whose hands have not changed by then holds no weapons to move.
+// ... and of the set that is not in use.
+inline constexpr int OtherRightHand = 11, OtherLeftHand = 12;
+// GUESS, and only ever waited for when there is something to move: the host's server moves the items and flips the set at
+// once (docs/answer-times.md, B), but a guest may be told of the two in separate updates.
 inline constexpr uint64_t ItemMoveGraceMs = 500;
 
 // Runtime ids in each hand, 0 when empty.
@@ -20,9 +22,11 @@ struct Hands {
 
 class Tracker {
 public:
-	// The set (1 or 2) to announce now, if any. The first reading is the
-	// baseline, so entering a game on set II says nothing.
-	std::optional<int> Update(uint64_t now, std::optional<bool> secondSet, const Hands& hands);
+	// The set (1 or 2) to announce now, if any. The first reading is the baseline, so entering a game on set II says nothing.
+	// `other`: what the set not in use holds.
+	std::optional<int> Update(uint64_t now, std::optional<bool> secondSet, const Hands& hands, const Hands& other = {});
+	// The set in use is another than at the last Update, so the hands are to be looked at now.
+	bool Changed(std::optional<bool> secondSet) const { return second_ && secondSet && *secondSet != *second_; }
 	void Reset();
 	bool Waits(uint64_t now) const { return pending_ && now < pending_->due; }
 

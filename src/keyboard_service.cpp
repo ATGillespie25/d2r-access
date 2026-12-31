@@ -40,9 +40,7 @@
 #include "native_stash_pages.h"
 #include "native_swap.h"
 #include "native_value_controls.h"
-#include "native_weapon_set.h"
 #include "native_widgets.h"
-#include "news.h"
 #include "pad_watch.h"
 #include "panel_state.h"
 #include "play_reach.h"
@@ -58,6 +56,7 @@
 #include "hop_watch.h"
 #include "tutorial.h"
 #include "typing_guard.h"
+#include "weapon_swap_order.h"
 #include "walk_leg.h"
 #include "walk_orders.h"
 #include "way_out.h"
@@ -78,8 +77,6 @@ using MovementService::Mode;
 using Play::Command;
 using Play::Lifecycle;
 
-constexpr uint64_t SwapAnswerMs = 700; // GUESS: a swap the game has not made by then was refused
-
 const D2RL::PluginContext* g_context = nullptr;
 const D2RL::InputService* g_input = nullptr;
 std::vector<D2RL::Input::ActionHandle> g_actions;
@@ -87,9 +84,6 @@ Play::Requests g_requests;
 // A key that presses a button of the open menu, by the button's name in the layout.
 std::atomic<const char*> g_press{nullptr};
 std::atomic<bool> g_sort{false}, g_fill{false};
-// A swap that was asked for: when, and the set that was in use. 0 when none is waited for.
-uint64_t g_swapAsked = 0;
-bool g_swapFrom = false;
 constexpr const char* RepairAllButton = "button_repair_all";
 constexpr const char* RepairButton = "button_repair";
 constexpr const char* TransmuteButton = "convert";
@@ -132,33 +126,6 @@ void Read(Command command, bool inPlay) {
 		break;
 	default: break;
 	}
-}
-
-// ---- the weapon swap ----
-
-// The game's own key handler is run; the weapons in hand are named by the
-// weapon swap's own announcement when the set changes (weapon_swap_service.h).
-void Swap(const D2RL::PluginContext* context, uint64_t now) {
-	const auto set = NativeWeaponSet::SecondSet();
-	if (NativeSwap::Swap(context) != NativeSwap::Result::Asked) {
-		ScreenReader::Speak(Strings::Current().refused, true);
-		return;
-	}
-	if (!set) return;
-	g_swapAsked = now;
-	g_swapFrom = *set;
-}
-
-// The game refuses in silence: in the middle of a blow, with input taken by
-// something else, and whatever the server refuses. The player is told.
-void SwapAnswer(const D2RL::PluginContext* context, uint64_t now) {
-	if (!g_swapAsked) return;
-	const auto set = NativeWeaponSet::SecondSet();
-	if (set && *set != g_swapFrom) { g_swapAsked = 0; return; }
-	if (now - g_swapAsked < SwapAnswerMs) return;
-	g_swapAsked = 0;
-	AsyncLog::InfoF(context, "[swap] the set in use did not change in %llu ms: refused", static_cast<unsigned long long>(SwapAnswerMs));
-	News::Note(News::Kind::Outcome, Strings::Current().refused);
 }
 
 // ---- the orders ----
@@ -407,8 +374,8 @@ void Tick(const D2RL::PluginContext* context) {
 		AsyncLog::InfoF(context, "[items] loot filter %s (LB)", on ? "on" : "off");
 		ScreenReader::Speak(on ? Strings::Current().lootFilterOn : Strings::Current().lootFilterOff, true);
 	}
-	if (command == Command::Swap && state.ready) Swap(context, now);
-	SwapAnswer(context, now);
+	WeaponSwapOrder::Tick(context);
+	if (command == Command::Swap && state.ready) WeaponSwapOrder::Give(context);
 	switch (command) {
 	case Command::QuestLog:
 	case Command::CharacterScreen:
@@ -529,7 +496,7 @@ void CancelAfterFault() noexcept {
 	g_requests.Clear();
 	g_press = nullptr;
 	g_sort = g_fill = false;
-	g_swapAsked = 0;
+	WeaponSwapOrder::Reset();
 	WalkOrders::Overtaken();
 	(void)g_waiting.Drop();
 	TargetService::Reset();
@@ -547,7 +514,7 @@ void Unregister() {
 	g_press = nullptr;
 	g_sort = false;
 	g_fill = false;
-	g_swapAsked = 0;
+	WeaponSwapOrder::Reset();
 	GameSession::Unsubscribe(OnSession);
 	if (g_context && g_input) for (const auto handle : g_actions) (void)InputActions::Unregister(g_input, g_context, handle);
 	g_actions.clear();
@@ -572,5 +539,4 @@ void Unregister() {
 	WalkOrders::Overtaken();
 	g_playing = g_loading = g_skillList = false;
 }
-bool SwapOwed() { return g_swapAsked != 0; }
 }

@@ -37,6 +37,7 @@
 #include "text_entry.h"
 #include "title_screen.h"
 #include "tutorial_offer.h"
+#include "weapon_swap_order.h"
 #include "weapon_swap_service.h"
 
 #include <string>
@@ -51,7 +52,8 @@ bool Owing(std::string_view row) { return g_on == row; }
 
 namespace D2RAccess {
 namespace ActWatch { bool Owes() { return Owing("act"); } bool OwesHop() { return Owing("hop"); } }
-namespace KeyboardService { WaitingOrder& Waiting() { return g_order; } bool SwapOwed() { return Owing("swap"); } }
+namespace KeyboardService { WaitingOrder& Waiting() { return g_order; } }
+namespace WeaponSwapOrder { bool Owes() { return Owing("swap"); } }
 namespace SkillKeyService { bool Restoring() { return Owing("hand-restore"); } }
 namespace GoldMoved { bool Owes() { return Owing("gold"); } }
 namespace GameSession { Play::Lifecycle Now() { return {.ready = g_ready}; } }

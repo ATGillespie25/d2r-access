@@ -1,5 +1,6 @@
 #pragma once
 
+#include "answer_wait.h"
 #include "inventory_arrivals.h"
 
 #include <cstdint>
@@ -22,6 +23,12 @@ enum class Outcome {
 };
 // What the player asked for with a key: that the item goes somewhere, or that it is used.
 enum class Ask : uint8_t { Nothing, Move, Use };
+// What is known beforehand of an item that is to be used.
+enum class Kind : uint8_t {
+	Plain,
+	Useless, // no right click uses it: the game sends no order for it
+	Stays,   // it may work and stay, as a tome does, so that it lies where it lay says nothing
+};
 struct Result { Item item; Outcome outcome = Outcome::Quiet; Ask asked = Ask::Nothing; int gold = 0; }; // `gold`: what it brought, 0 when that can't be told
 
 struct Seen {
@@ -36,26 +43,39 @@ struct Seen {
 
 class Watch {
 public:
-	// Policy, as for the other orders (docs/speech-design.md, 10.2): nothing changed within a second is a refusal.
-	static constexpr uint64_t RefusedMs = 1000;
+	// Policy, for a guest and for what may work and stay: nothing changed within a second is a refusal. A host sees its game
+	// answer, and what no right click uses is known without (answer_wait.h).
+	static constexpr uint64_t GuestMs = 1000;
 	// Policy: long enough for the server to put it on the ground or pay for it.
 	static constexpr uint64_t GoneMs = 1500;
 	// Policy: gold and item change a look or two apart; an older rise belongs to something else.
 	static constexpr uint64_t PaidMs = 500;
 	// The player pressed the key that sells, moves or drops `item`, or the one that uses it.
-	void Asked(const Item& item, uint64_t now, Ask ask = Ask::Move);
-	bool Asks(uint32_t id) const;
-	bool Asks() const; // about any item
-	// The key is still down: the game answers a click as the button is let go, so the wait is counted from then.
-	void Held(uint64_t now);
+	void Asked(const Item& item, uint64_t now, Ask ask = Ask::Move, Kind kind = Kind::Plain);
+	// What was asked for with this item, also once it was refused: what still comes of it is the late answer.
+	Ask AskedOf(uint32_t id) const;
+	bool Asks() const; // an answer is still owed, about any item
+	// Every update: whether what was asked for has an answer by now, for Tick to tell. `down`: the click isn't over, and the
+	// game answers it as the button comes up. Of `seen` only the items, the hand and `grounded` are read.
+	bool Look(const Seen& seen, bool down, const AnswerClock& now);
 	// Another notice says what became of it.
 	void Forget(uint32_t id);
-	bool Busy() const { return !waiting_.empty(); }
+	bool Busy() const; // something is still waited for
 	std::vector<Result> Tick(const Seen& seen, uint64_t now);
 	void Reset() { *this = {}; }
 private:
-	struct Waiting { Item item; Ask asked = Ask::Nothing; uint64_t since = 0; bool gone = false; };
-	void Look(const Seen& seen, uint64_t now);
+	struct Waiting {
+		Item item;
+		Ask asked = Ask::Nothing;
+		Kind kind = Kind::Plain;
+		uint64_t since = 0; // it was gone; for one still there, that it was asked for
+		bool gone = false;
+		bool up = false;      // the click is over, and `wait` runs
+		bool over = false;    // no answer is coming any more
+		bool refused = false; // and that was told. It is watched on, for an answer that comes late after all
+		AnswerWait wait;
+	};
+	void Compare(const Seen& seen, uint64_t now);
 	std::vector<Waiting> waiting_;
 	int gold_ = -1, rise_ = 0;
 	uint64_t roseAt_ = 0;
