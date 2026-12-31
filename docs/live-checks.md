@@ -341,7 +341,7 @@ The log's `[act]` line after each gives the sign that was read. Report every "Re
    Gold: the pile is "42 gold" with its direction, and taking it is "Picked up", never "Gone". Choose a pile, press something else, F: "42 gold".
    Then the same with a friend in the game: the scroll and the key are still "Picked up", not "Gone" or "Arrived". A "Gone" for one you got means the
    tome's count is not read as expected: keep the log.
-2. Pick up an item with the inventory full: "Refused". Let a friend take an item you are walking to: "Gone".
+2. Pick up an item with the inventory full: "Refused" and its name. Let a friend take an item you are walking to: "Gone".
 3. Open a chest, a door and a shrine: "Used". Try a locked chest without a key: "Refused".
 4. Talk to a townsperson, open the stash and take stairs: no outcome is spoken, only the conversation, the panel, the area.
 5. Touch a waypoint not lit before. Does its panel open by itself? If not, you hear "Arrived, Waypoint".
