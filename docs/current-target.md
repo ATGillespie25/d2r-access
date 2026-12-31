@@ -69,7 +69,9 @@ crossed. A friend or a place on the map is walked up to. Unexplored ground is wa
 to use an enemy or a living player (`CurrentTarget::Usable`).
 
 **With no target** F takes the nearest enemy on screen, says "Fallen, left" and strikes it (`act_service.cpp`). Without one it takes the
-nearest usable thing on screen, within 20 steps, and names it; with none it says "Nothing near". A target it finds dead counts as none. After
+nearest loot or chest on screen, within 20 steps, and names it (`CurrentTarget::TakenUnasked`); with none it says "Nothing near". Ways out,
+townspeople, shrines, doors and the rest wait to be chosen (the owner, 2026-12-30). So does what the player dropped: `OwnDrops` remembers each item that
+was in their bag, equipment, stash or hand during this game, and a pile of as much gold as their purse lost. A target it finds dead counts as none. After
 an enemy's death a press with no enemy on screen was likely meant for the one that died: until the player has been told "No enemies" once, by the key
 or unasked, it says that and nothing else happens (`KillNotice::OwesNone`).
 
@@ -92,7 +94,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 
 | Target | Sign that it happened | Said |
 |---|---|---|
-| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; scrolls, keys and quivers that merge: the player's stack or tome grew; alone in the game, but for gold: off the ground at two looks | "Picked up, Ring"; for gold "Picked up" or its sum; "Arrived" where a merge can't be counted |
+| Item | off the ground, and among the player's items or in hand; gold: the player's sum rose; scrolls, keys and quivers that merge: the player's stack or tome grew; alone in the game, but for gold: off the ground for 1 s and not falling back to it | "Picked up, Ring"; for gold "Picked up" or its sum; "Arrived" where a merge can't be counted |
 | Item another took | off the ground, and not the player's within 1 s | "Gone, Ring" |
 | Chest, shrine, door, seal, cairn stone, book | the game offers it no more, or it stands open | "Used, Chest" |
 | Shrine whose own line, "You feel healthy.", came first | the same | nothing more (`WorldLabelReader::GameSaid`) |
@@ -104,6 +106,9 @@ kind, what is read as success and what is then said; "nothing" means that the th
 | Enemy, by F or the first strike of a skill key | [any sign of the blow or cast](skill-hotkeys.md#how-a-cast-is-known), or the enemy is dead | nothing |
 | A Teleport or a leap | the character is 3 subtiles or more from where it was cast, or in another level | nothing; else, after 1.5 s, "Refused, Teleport" or "Refused, Leap" |
 | A skill cast at nobody, a buff say | any sign of the cast | nothing; else "Refused" and the skill |
+
+With no room for it the game lifts an item and throws it down again, 0.65 s in the air (MEASURED 2026-12-30). An item in its falling mode that isn't the
+player's is "Refused, Short Bow" at once. "Refused" always has the name, since the word alone doesn't say what was refused.
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
 character not walking, 5 for stairs or a portal, 3 for a border and 2 for a pad; however long the character walks, 6

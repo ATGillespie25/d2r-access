@@ -176,6 +176,16 @@ void Tiles() {
 	Check(TerrainOverview::Describe(half, At(Origin, Origin)).percent == 50, "rooms mostly visited but half drawn read about half");
 	half.rooms.back().frontier = false;
 	Check(TerrainOverview::Describe(half, At(Origin, Origin)).percent == 100, "an unexplored room the scanner does not list leaves nothing to find");
+	// 2026-12-30: "61 percent explored" where H said "No unexplored ground", for rooms behind the level's edge.
+	half.rooms.back().frontier = half.rooms.back().shut = true;
+	const auto walled = TerrainOverview::Describe(half, At(Origin, Origin));
+	Check(walled.percent == 100, "nor does one with no way in");
+	auto row = Level({{100, 100}, {104, 100}});
+	row.rooms[2].shut = true;
+	Check(TerrainOverview::Describe(row, At(Origin, Origin)).legs[static_cast<size_t>(TerrainOverview::Side::Right)].exploredToEdge,
+		"on the side where such a room lies nothing is said to be unexplored");
+	Check(TerrainOverview::Describe(row, At(Origin, Origin)).percent == 25, "and the share is of the rooms that can be explored");
+	half.rooms.back().shut = false;
 	half.rooms.back().explored = true;
 	half.rooms.back().frontier = true;
 	Check(TerrainOverview::Describe(half, At(Origin, Origin)).percent == 100, "every room explored is 100 percent even with half the tiles drawn");

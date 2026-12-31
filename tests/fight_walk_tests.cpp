@@ -7,6 +7,7 @@
 #include "current_target.h"
 #include "native_attack.h"
 #include "hand_notice.h"
+#include "inventory_cursor.h"
 #include "keyboard_service.h"
 #include "kill_notice.h"
 #include "known_ground_service.h"
@@ -26,7 +27,9 @@
 #include "native_rooms.h"
 #include "native_world.h"
 #include "pad_watch.h"
+#include "own_drops_service.h"
 #include "phrase.h"
+#include "player_items.h"
 #include "play_requests.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -95,6 +98,7 @@ std::vector<Entity> watched;
 std::vector<int> watchedGold;
 std::optional<GroundItems::Item> pile; // the one item on the ground
 int purse = 0;
+std::vector<uint32_t> carried; // in a bag that is open
 Play::Requests requests;
 
 Position CellOf(Position at) { return {std::floor(at.x), std::floor(at.y)}; }
@@ -213,7 +217,15 @@ Play::Lifecycle Now() { return play; }
 bool Subscribe(const char*, Kinds, Handler) { return true; }
 void Unsubscribe(Handler) {}
 }
-namespace D2RAccess::PlayScreen { bool InPlay() { return true; } }
+namespace D2RAccess::PlayScreen { bool InPlay() { return carried.empty(); } }
+namespace D2RAccess::InventoryCursor { std::optional<uint32_t> HeldItemId(const D2RL::PluginContext*) { return 0; } }
+namespace D2RAccess::PlayerItems {
+std::optional<std::vector<Item>> Read(const D2RL::PluginContext*, uint32_t) {
+	std::vector<Item> items;
+	for (const uint32_t id : carried) items.push_back({.id = id});
+	return items;
+}
+}
 namespace D2RAccess::KeyboardService {
 bool Playing() { return true; }
 }
@@ -294,6 +306,8 @@ void NewGame() {
 	watchedGold.clear();
 	pile.reset();
 	purse = 0;
+	carried.clear();
+	OwnDropsService::Reset();
 	TargetService::Held().Enter(play.session, play.level);
 }
 Foe& AddFoe(uint32_t id, const char* name, Position off, int life = 1) {
@@ -706,10 +720,10 @@ void W() {
 	(void)requests.Down(Command::Toward, 0);
 	requests.Begin(Command::Toward);
 	Run(3000);
-	Check(Apart(CellOf(standing), CellOf(foes[0].at)) <= 3 && Times("Arrived, Fallen") == 1 && !moving, "W goes up to the enemy and stays there");
+	Check(Apart(CellOf(standing), CellOf(foes[0].at)) <= 3 && Times("Arrived") == 1 && !moving, "W goes up to the enemy just named, says one word and stays there");
 	Tap();
 	Run(1500);
-	Check(strikes.size() == 1 && Times("Arrived, Fallen") == 1, "a blow in between, and W has the character again without a word");
+	Check(strikes.size() == 1 && Times("Arrived") == 1, "a blow in between, and W has the character again without a word");
 	foes[0].at.x += 15;
 	Run(4000);
 	Check(Apart(CellOf(standing), CellOf(foes[0].at)) <= 3, "it follows an enemy that went off");
@@ -773,6 +787,8 @@ void Kill(bool inPlace = false) {
 	orders = 0;
 }
 
+GroundItems::Item Loot(uint32_t id, Position off) { return {.id = id, .position = {Start.x + off.x, Start.y + off.y}, .name = "Buckler"}; }
+
 void TheNearest() {
 	// An enemy on screen comes before what is nearer to use, right after a kill and long after.
 	for (const uint64_t later : {0, 20'000}) {
@@ -787,29 +803,42 @@ void TheNearest() {
 		Check(said[0].find_first_of("0123456789") == std::string::npos, "and no distance");
 	}
 
-	// Only something to use near: a press meant for the enemy walks nowhere until it was told that nobody is left.
+	// Only loot near: a press meant for the enemy walks nowhere until it was told that nobody is left.
 	NewGame();
-	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
+	pile = Loot(9, {10, 8});
 	AddFoe(1, "Fallen", {2, 0}, 1);
 	Choose(1);
 	Act();
-	while (foes.size() > 1) { ScreenReader::Speak("a long line", false); Update(); }
+	while (!foes.empty()) { ScreenReader::Speak("a long line", false); Update(); }
 	said.clear();
 	orders = 0;
 	Act();
 	Check(said == std::vector<std::string>{"No enemies"} && orders == 0, "a press before that says there is none, and does not walk");
 	Act();
-	Check(said.back() == "Akara" && RunOut(5000) && orders > 0, "the next one takes the nearest thing to use, and names it");
+	Check(said.back() == "Buckler" && RunOut(5000) && orders > 0, "the next one takes the loot, and names it");
 	NewGame();
-	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
+	pile = Loot(9, {10, 8});
 	Kill(); // which tells it
 	Act();
-	Check(said == std::vector<std::string>{"Akara"} && RunOut(5000) && orders > 0, "told unasked, the first press does");
+	Check(said == std::vector<std::string>{"Buckler"} && RunOut(5000) && orders > 0, "told unasked, the first press does");
 
 	// Nothing at all.
 	NewGame();
 	Act();
 	Check(said == std::vector<std::string>{"Nothing near"} && strikes.empty() && orders == 0, "with nothing to act on that is said");
+
+	// Nor with nothing but what the player has to choose: a townsperson, and what they dropped themselves.
+	NewGame();
+	AddFoe(3, "Akara", {3, 3}, 1).friendly = true;
+	pile = Loot(9, {4, 0});
+	OwnDropsService::Seen({});
+	carried = {9};
+	OwnDropsService::Tick(nullptr, now);
+	Act();
+	Check(said == std::vector<std::string>{"Nothing near"} && orders == 0, "F by itself takes neither a townsperson nor what the player dropped");
+	TargetService::Choose(TargetService::Items(play.player, play.session, true)->front(), CurrentTarget::Source::Scanner);
+	Act();
+	Check(RunOut(4000) && watched.size() == 1 && watched[0].id == 9, "chosen, their own drop is picked up like any other");
 
 	// The target found dead by the press itself.
 	for (const bool another : {true, false}) {

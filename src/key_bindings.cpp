@@ -52,7 +52,7 @@ constexpr Row Table[] = {
 	{{"jump-exit-nearest", "Target: the nearest way out", Key::L, Modifier::Control}, Command::ExitNearest},
 	{{"jump-player-nearest", "Target: the nearest player", Key::Semicolon, Modifier::Control}, Command::PlayerNearest},
 	{{"jump-town-nearest", "Target: the nearest townsperson", Key::Quote, Modifier::Control}, Command::TownNearest},
-	{{"act", "Act on the target, however far; with none, use the nearest thing", Key::F, Modifier::None}, Command::Act},
+	{{"act", "Act on the target, however far; with none, the nearest enemy, loot or chest", Key::F, Modifier::None}, Command::Act},
 	{{"act-in-place", "Act on the target; strike an enemy from where you stand", Key::F, Modifier::Shift}, Command::ActInPlace},
 	{{"keyboard-walk", "Walk to the target", Key::Home, Modifier::Shift}, Command::WalkToTarget},
 	{{"keyboard-retreat", "Retreat to the way you came in; in a menu, repair all", Key::R, Modifier::Control}, Command::Retreat, Where::Play, Menu::RepairAll},

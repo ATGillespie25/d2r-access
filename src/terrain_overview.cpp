@@ -70,7 +70,7 @@ Leg Walk(const Layout& layout, const TileRect& box, int tileX, int tileY, Side s
 		const Room* room = RoomAt(layout, x, y);
 		if (room == nullptr) { leg.border = NeighbourAt(layout, x, y); break; }
 		walkedTerrain = true;
-		if (!room->explored && !leg.hasUnexplored) {
+		if (!room->explored && !room->shut && !leg.hasUnexplored) {
 			leg.hasUnexplored = true;
 			leg.unexplored = leg.edge;
 		}
@@ -107,7 +107,9 @@ Summary Describe(const Layout& layout, Position player) {
 	const auto area = [](const Room& room) {
 		return static_cast<size_t>(std::max(room.rect.width, 0)) * static_cast<size_t>(std::max(room.rect.height, 0));
 	};
+	const auto shut = static_cast<size_t>(std::ranges::count_if(layout.rooms, &Room::shut));
 	for (const auto& room : layout.rooms) {
+		if (room.shut) continue;
 		explored += room.explored ? 1 : 0;
 		unexploredListed = unexploredListed || (!room.explored && room.frontier);
 		if (!room.measured) continue;
@@ -119,7 +121,7 @@ Summary Describe(const Layout& layout, Position player) {
 	// least at what the automap kept of it, which counts as drawn.
 	if (measuredArea > 0)
 		for (const auto& room : layout.rooms) {
-			if (room.measured) continue;
+			if (room.measured || room.shut) continue;
 			summary.estimatedTiles += std::max((known * area(room) + measuredArea / 2) / measuredArea, room.drawn);
 			summary.drawnTiles += room.drawn;
 		}
@@ -127,7 +129,7 @@ Summary Describe(const Layout& layout, Position player) {
 	summary.byTiles = summary.drawableTiles > 0;
 	summary.percent = summary.byTiles
 		? static_cast<int>(std::min<size_t>(summary.drawnTiles * 100 / summary.drawableTiles, 100))
-		: static_cast<int>(explored * 100 / layout.rooms.size());
+		: static_cast<int>(explored * 100 / std::max<size_t>(layout.rooms.size() - shut, 1));
 	// Nothing left for the scanner's unexplored list means nothing left to explore (a tester, 2026-10-25).
 	if (!unexploredListed && explored > 0) summary.percent = 100;
 	for (size_t d = 0; d < SideCount; ++d)

@@ -159,6 +159,10 @@ bool Usable(const Entity& entity) {
 	return entity.unit != Entity::NoUnit && entity.kind != Kind::Enemy && entity.kind != Kind::Player && entity.kind != Kind::Room;
 }
 
+bool TakenUnasked(const Entity& entity) {
+	return entity.unit != Entity::NoUnit && (entity.kind == Kind::Item || (entity.kind == Kind::Object && entity.container));
+}
+
 bool Warps(const Entity& entity) { return entity.kind == Kind::Exit && entity.category != EntityModel::Category::Waypoint; }
 
 bool DoneOnArrival(const Entity& entity) {

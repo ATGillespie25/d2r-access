@@ -221,7 +221,11 @@ void Note(const char* command) {
 void WatchEclipse(const D2RL::PluginContext* context, int level) {
 	if (const auto sky = NativeEclipse::Read(); sky && g_eclipse.Update(GetTickCount64(), sky->act, sky->dark) && InActTwo(level)) {
 		AsyncLog::InfoF(context, "[quest] the eclipse fell at level %d", level);
-		News::Note(News::Kind::Quest, Strings::Current().questEclipse, EclipseAbout);
+		// It can wait out a fight, and the sun be back by then.
+		News::Note({.kind = News::Kind::Quest, .words = [] {
+			const auto now = NativeEclipse::Read();
+			return std::string(now && now->dark ? Strings::Current().questEclipse : "");
+		}, .about = EclipseAbout});
 	}
 }
 

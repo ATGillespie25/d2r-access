@@ -120,12 +120,14 @@ bool Differs(const Entity& now, const Entity& before) {
 void LookAt(const Play::Lifecycle& state, ActOutcome::Sight& sight) {
 	const Entity& known = g_order.entity;
 	sight.there.reset();
+	sight.falls = false;
 	if (known.kind == EntityModel::Kind::Item) {
 		const auto items = TargetService::Items(state.player, state.session, true);
 		if (!items) return;
 		sight.there = std::ranges::find(*items, known.id, &Entity::id) != items->end();
 		if (*sight.there) return;
 		sight.ours = Ours();
+		sight.falls = !*sight.ours && NativeGroundItems::LiesOnGround(known.id).value_or(false);
 		// A pile is the player's only when the purse says so, where it can be read.
 		sight.alone = !(IsGold(g_order.code) && g_order.gold >= 0) && Alone(state);
 		return;
@@ -275,7 +277,8 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	}
 	const Answer answer = g_watch.Tick(sight);
 	if (answer == Answer::Waiting) return;
-	AsyncLog::InfoF(g_context, "[act] id=%u kind=%d: %s", g_order.entity.id, static_cast<int>(kind), Word(answer));
+	AsyncLog::InfoF(g_context, "[act] id=%u kind=%d: %s%s", g_order.entity.id, static_cast<int>(kind), Word(answer),
+		sight.falls ? ", thrown back on the ground" : "");
 	if (ActOutcome::FreesWay(kind, answer)) WayOut::Forget();
 	if (ActOutcome::DoneWith(kind, answer)) TargetService::Finish(g_order.entity, "done with");
 	const Answer said = g_order.cast ? ActOutcome::OfCast(answer, out, counted) : answer;

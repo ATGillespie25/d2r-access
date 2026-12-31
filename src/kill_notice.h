@@ -19,7 +19,7 @@ void Died(const EntityModel::Entity& enemy, bool asked);
 bool Claim(const EntityModel::Entity& enemy, bool asked);
 // A champion, a unique or a boss, whose death is a line of its own.
 bool Elite(const EntityModel::Entity& enemy);
-// "No enemies", should that still be so when it can be told.
+// "No enemies", should that still be so when it can be told: nobody on screen, nor the living enemy the player chose.
 void NoteNone();
 // The same as the answer to a key, which tells the deaths before it too.
 void SayNone();

@@ -54,6 +54,7 @@
 #include "native_pointer.h"
 #include "native_text_box.h"
 #include "pad_filter.h"
+#include "own_drops_service.h"
 #include "panel_audit_service.h"
 #include "panel_list.h"
 #include "skill_navigation.h"
@@ -308,6 +309,7 @@ constexpr ServiceTable::Row Services[] = {
 		"[scan] Entity scan lifecycle unavailable."},
 	{"EntityCueService", Tick<EntityCueService::Tick>, Start<EntityCueService::Register>, EntityCueService::Unregister,
 		"[entity-cues] Entity cue lifecycle unavailable."},
+	{"OwnDropsService", Tick<OwnDropsService::Tick>, nullptr, OwnDropsService::Reset},
 	{"AreaDescription", Tick<AreaDescription::Tick>, nullptr, AreaDescription::Reset},
 	{"NavigationModeService", Tick<NavigationModeService::Tick>, Start<NavigationModeService::Register>, NavigationModeService::Unregister},
 	{"RouteDescription", Tick<RouteDescription::Tick>, Start<RouteDescription::Register>, RouteDescription::Unregister},
@@ -361,7 +363,7 @@ constexpr const char* StartOrder[] = {
 	"TradeService", "WallSlideService", "GroundItemService", "AutomapService", "NpcService", "EntityCueService",
 	"NavigationModeService", "RouteDescription", "RoomService", "DeathPlaceService", "PlaceService", "BossLifeService",
 	"TutorialService", "InventoryArrivalService", "TerrainService", "GameTextReader", "QuestService", "MapSurveyService",
-	"VitalsService", "SkillBarService", "WeaponSwapService", "SkillHotkeyService", "AreaDescription", "KeyboardService", "KeyboardMenu",
+	"VitalsService", "SkillBarService", "WeaponSwapService", "SkillHotkeyService", "AreaDescription", "OwnDropsService", "KeyboardService", "KeyboardMenu",
 	"Widgets",
 };
 

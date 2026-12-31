@@ -5,6 +5,18 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
+## Bugs of the second live run, 2026-12-30
+
+Unit tested only.
+
+1. Fill the bag, J to an item, F: "Refused, Short Bow", and the item still lies there. Make room and press F again: "Picked up".
+2. Kill one of two while the other, chosen with Tab, runs off the screen: no "No enemies" while it lives.
+3. Run over gold without stopping, then J: the pile isn't listed.
+4. Drop an item and some gold in an empty place, close the bag, F: "Nothing near". J to the item, F: "Picked up".
+5. Let a blow take you below a quarter life and press Z in the same moment: the life once.
+6. J to a townsperson, then hold W: "Arrived", without the name.
+7. Explore till H says "No unexplored ground", then Ctrl+O: "100 percent explored".
+
 ## Answers cut in, the rest is kept as facts, 2026-12-30
 
 Unit tested only, on stretches of the log from the owner's game.
@@ -259,7 +271,7 @@ Run live on 2026-12-29 and right in the log, but for 2; nobody has listened.
 4. Scan to a chest across the level and press F. The character walks there and opens it. Press Tab on the way: the
    walk must not turn aside.
 5. Choose a monster far off the screen and press F. You hear its name, the character walks up to it and strikes once.
-6. Press F with nothing chosen and no enemy on screen. It names the nearest usable thing and uses it.
+6. Press F with nothing chosen and no enemy on screen. It names the nearest loot or chest and takes it. Beside an exit, a waypoint or a townsperson alone: "Nothing near".
 7. Hold a bow or spell attack while monsters close in. You stay where you are.
 8. Turn on the game's Quick Cast Skills. Choose a farther monster and press the key of a skill that flies. That
    monster is hit, and the log shows `aimed=1`. Nobody has ever confirmed this one.

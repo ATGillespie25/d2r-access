@@ -23,8 +23,11 @@ const D2RL::PluginContext* g_context = nullptr;
 KillWatch::Watch g_watch{MapSurvey::Settings{}.missesBeforeForgetting};
 bool g_owesNone = false; // OwesNone
 
-// The game has nobody left that Tab would go to. A world that can't be read says no such thing.
+// The game has nobody left that Tab would go to, and the player goes after nobody who lives: one just named may stand a
+// step past the edge of the screen (2026-12-30). A world that can't be read says no such thing.
 bool NoneLeft() {
+	if (const auto* held = TargetService::Held().Get(); held && held->entity.kind == EntityModel::Kind::Enemy
+		&& held->loss == CurrentTarget::Loss::None && !g_watch.Told(held->entity.id)) return false;
 	EnemiesAbout::Reset(); // as it is now: the last answer can be from before the death
 	return EnemiesAbout::Any() == false;
 }

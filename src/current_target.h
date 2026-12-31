@@ -74,11 +74,14 @@ size_t Step(const std::vector<const Entity*>& things, const Tracked* from, int d
 
 // ---- what the act key does ----
 
-// Nearest: no target, the nearest enemy is taken, else the nearest usable thing. Nowhere: a player not to be found.
+// Nearest: no target, the nearest enemy is taken, else the nearest loot or chest. Nowhere: a player not to be found.
 enum class Act { Nearest, Lost, Nowhere, Walk, Use, Strike };
 Act ForUse(const Tracked* target);
 // Whether the game may be told to use it: never an enemy, a living player or what has no unit.
 bool Usable(const Entity& entity);
+// Whether the act key goes for it with nothing chosen: loot and what holds it. The rest the player chooses, a way out above
+// all: it would take them elsewhere (the owner, 2026-12-30).
+bool TakenUnasked(const Entity& entity);
 // Whether using it takes the player elsewhere: a portal, stairs, a passage; a waypoint only opens its menu.
 bool Warps(const Entity& entity);
 // Whether getting there is all there was to do with it: an area border, a room, a place on the map.

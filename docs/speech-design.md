@@ -492,12 +492,12 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
 - **No known way:** "No known way, Den of Evil", for what walls or unknown ground cut off, whatever the command. If exploring may open one, where to go
   follows, worded as H does: "No known way, Den of Evil. Unexplored, up right, 30." The next H names that place first.
 - **Out of reach**, no line or path for an attack: "Out of reach, Fallen." Once per target per hold.
-- **Refused:** also a skill that can do nothing with the target chosen: "Refused, Unsummon." Else sent, but nothing changed within a second. "Refused, Chest", then the game's reason if it shows one.
+- **Refused:** also a skill that can do nothing with the target chosen: "Refused, Unsummon." Else sent, but nothing changed within a second. "Refused, Chest", then the game's reason if it shows one. Always with the name. An item there is no room for: "Refused, Short Bow".
   Also a weapon swap, or a skill without mana, once per hold.
 - **Got there, and no more is known:** "Arrived, Lever." For what gives no sign that can be read ([which sign for
   what](current-target.md#what-came-of-it)).
 - **Target lost:** "Gone, Ring." Briefly out of sight isn't gone. Gold is never "Gone" when the player has more than before.
-- **Nothing selected:** "No target.", only when a key needs a target and none is chosen. F with no enemy and nothing to use on screen: "Nothing near."
+- **Nothing selected:** "No target.", only when a key needs a target and none is chosen. F with no enemy, loot or chest on screen: "Nothing near."
 - **Stopped** by its key: `walkStopped`. By the arrows or another action: silent.
 - **Walking to a friend:** "Raine", then "Arrived, Raine" or, when stuck, "Blocked, Raine". If they change area,
   say where they are now, and the walk ends.

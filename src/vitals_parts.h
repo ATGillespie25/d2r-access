@@ -28,6 +28,8 @@ int PercentOf(const std::optional<Vitals::Orb>& orb);
 // Once a game: what each source says.
 void LogSources(const D2RL::PluginContext* context);
 Vitals::Alert Update(int life, int mana);
+// The answer to a key has said them, and no alert repeats it. -1 for what it left out.
+void Told(int life, int mana);
 // Says which orb value is unavailable, after persistent absence or an explicit request.
 void HintOrbText(const D2RL::PluginContext* context, unsigned missing, bool force = false);
 void HintUnavailable(const D2RL::PluginContext* context, int life, int mana);

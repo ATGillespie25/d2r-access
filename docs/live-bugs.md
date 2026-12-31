@@ -9,17 +9,9 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In play
 
-- With a full bag, F on an item says "Picked up, Short Bow" while the item stays on the ground. The game says it can't carry more. Expected: "Refused".
-- "No enemies" 0.6 s after Tab named a living Fallen: the line was noted 0.9 s before it was said, and not checked again. Seen once.
 - On the death screen Q, F, W and I are silent. Expected: "You are dead".
 - A potion key with an empty belt is silent, at 12 percent life too.
-- Gold that was already taken stays in the loot list, so F walks to it and says "Gone". Seen with two piles of many; why those is not known.
 - H then F ended in "No known way, Unexplored" six times in the first Blood Moor stretch, and never in 51 later walks elsewhere.
-- F with nothing chosen beside a level's entrance takes the player back out. An exit was never meant to be among what F takes by itself.
-- F after dropping an item picks it up again.
-- "Life 7, 7 of 93" and "Life 7" in the same instant, when the life key meets the alert.
-- "Arrived, Warriv" right after "Warriv".
-- Ctrl+O says "61 percent explored" while H says "No unexplored ground".
 - On death, who killed you comes last, after "Continue". Backslash there gives only "Continue, 1/1", without the question.
 
 ### In menus and windows

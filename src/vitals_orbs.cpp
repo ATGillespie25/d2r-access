@@ -79,6 +79,11 @@ void LogSources(const D2RL::PluginContext* context) {
 }
 
 Vitals::Alert Update(int life, int mana) { return g_alerts.Update(life, mana, g_manaAlerts); }
+void Told(int life, int mana) {
+	g_alerts.Told(life, mana);
+	if (life >= 0) News::Told(News::Kind::Life, News::OwnLife);
+	if (mana >= 0) News::Told(News::Kind::Life, News::OwnMana);
+}
 
 // Says which orb value is unavailable, in text and stats alike, after persistent absence or
 // an explicit report request. The labels come from the game's current locale.
