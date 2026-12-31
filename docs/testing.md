@@ -54,6 +54,10 @@ What we know from the code:
   source that a test can feed.
 - **Our menu clicks move the real pointer** (`SendInput` in `menu_mouse`), so they would still disturb whoever is using the machine.
 
+A cleaner way in for most tests: run the mod's commands by name, with no key at all. Commands are meant to be independent of the device
+that triggers them, and the loader lets us register console commands (`access-route` already does what Ctrl+E does). Fake keys would then
+be needed only to test the keys, typing and the game's own menus. That part can't be skipped: the lost letters of 2026-12-30 were there.
+
 To find out first: whether the game keeps running and takes input in the background, and how it reads keys itself.
 
 It must be off by default and reachable only from this computer, and text typed into a password box must never appear in the stream.
