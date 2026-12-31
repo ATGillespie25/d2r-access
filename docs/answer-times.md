@@ -121,7 +121,7 @@ Nothing is slower, and the click, about 100 of every row but the swap's, is stil
 | Swap, no weapons in either set | 651 / 686 (32) | 22 (1) |
 | Drink | 133 / 168 (9) | 100 / 102 (9) |
 | Swap, weapons change | 101 / 119 (28) | 18 / 20 (30) |
-| A false refusal after "In hand" | 12 of 12 | 0 of 22 |
+| A false refusal after taking a worn item off or one from the belt | 12 of 12 | 0 of 12 |
 
 - The after is of ec6c4cab. What was changed since doesn't touch these ways, but the build that is handed in was not played.
 - **To be measured:** a refusal that only the turn tells, on a slot (arrows on the head) and on a belt key (`measure/17-refused-in-hand`); more swaps without weapons (`measure/01-scanner-swap`); swaps at any moment of a blow and a
