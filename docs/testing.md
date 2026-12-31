@@ -42,7 +42,8 @@ The plugin logs to `<game>\d2rloader\logs\d2r-access.log`. The last session star
 ## Wanted: testing without taking over the machine
 
 Asked for by the owner, 2026-12-30. The second run that day locked them out of their computer for an hour, and they asked us to do our best to avoid
-that. Until this is built, a live run is short, tests a few named things, has a time agreed beforehand, and needs its own yes. Today a live run needs the whole computer: the game must have the focus, real keys are
+that. Until this is built, a live run tests a few named things and needs its own yes. It gets no time limit, which would make a tester skip things
+(the owner). Once testing runs in the background, it can take as long as it needs. Today a live run needs the whole computer: the game must have the focus, real keys are
 sent to it, and the owner can't use anything else meanwhile. Wanted instead: a way to send key presses into the game's window alone, and to get
 what the mod says as a stream of text.
 
