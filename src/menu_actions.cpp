@@ -285,6 +285,12 @@ void StepPage(int delta, int pages) {
 }
 
 void StepMenu(const D2RL::PluginContext* context, uint64_t now, int delta) {
+	// A click on another menu's button would shut the dialog.
+	if (const std::string dialog = MenuModel::Dialog(); !dialog.empty()) {
+		AsyncLog::InfoF(context, "[cursor] menus: none from %s", dialog.c_str());
+		ScreenReader::Speak(Strings::Current().unavailable, true);
+		return;
+	}
 	ForgetPath();
 	// The menu that is open: the one opened last.
 	int open = -1;

@@ -215,6 +215,7 @@ void ATextGetsItsKeys() {
 			Check(Games(Press(row, {.playing = true, .typing = true, .settings = true})), id + " is chat's over the settings list too");
 			Check(Games(Press(row, {.menu = true, .menuBox = true, .menuList = true})), id + " is the menu box's");
 		} else Check(Press(row, {.menu = true, .menuBox = true, .menuList = true}).menu == Press(row, InMenu).menu, id + " types nothing in a menu's box");
+		Check(Press(row, {.typing = true, .menu = true, .menuList = true}).menu == Menu::None, id + " is no key of the menu under a line of chat");
 		if (row.where != Where::Screens) continue;
 		// Outside a menu's own keys, no screen opens over a text half typed.
 		if (row.menu == Menu::None) Check(Games(Press(row, {.menu = true, .menuBox = true})), id + " opens nothing over a box of text");

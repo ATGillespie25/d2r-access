@@ -37,8 +37,8 @@ panel that is open in play must never be in that list**, or nothing is in play.
 ## Menus in a set order
 
 The main menu, every `...Modal` dialog, in a game too, the multiplayer window, the skill tree, and the inventory, stash, cube,
-equipment and belt go in an order we set and not by where things are drawn (the reasons: [target design](target-design.md)). The Drop Gold dialog is left
-out, and so is every other menu: they go by [the nearest thing that way](#the-nearest-thing-that-way) until they get theirs. How it is built, and how a screen is
+equipment and belt go in an order we set and not by where things are drawn (the reasons: [target design](target-design.md)). Every other menu goes
+by [the nearest thing that way](#the-nearest-thing-that-way) until it gets one. How it is built, and how a screen is
 added, is in [menus](menus.md).
 
 A menu is one or more lists, and every control is in one list, once.

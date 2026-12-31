@@ -6,8 +6,8 @@
 
 namespace D2RL { struct PluginContext; }
 
-// Whether the player is typing while the game is in play: a line of chat, or any box the game
-// says it is editing. Every key that acts on the world asks here, the arrows keyboard_service
+// Whether the player is typing a line of chat, which Enter opens in play and over the open bag, or, in play, in any box the
+// game says it is editing. Every key that acts on the world asks here, the arrows keyboard_service
 // polls included, so that a sentence never walks or attacks. A box of text in a menu is
 // KeyboardMenu::Typing's. docs/keyboard-keys.md#while-a-text-is-typed
 namespace D2RAccess::TypingGuard {

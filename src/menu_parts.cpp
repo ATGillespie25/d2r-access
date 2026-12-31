@@ -4,6 +4,7 @@
 #include "front_part.h"
 #include "game_session.h"
 #include "generated/item_sizes.h"
+#include "gold_part.h"
 #include "inventory_cursor.h"
 #include "inventory_place.h"
 #include "item_hand_reader.h"
@@ -36,7 +37,7 @@ using UiText::Kind;
 // A panel goes to the first that owns it, and their lists stand in this order: what is drawn on the left first.
 // Not constexpr: the tree's is another file's, which is in place before anything runs.
 const MenuPart::Part Parts[] = {FrontPart::MainMenu, FrontPart::Difficulty, MultiplayerPart::Window, MultiplayerPart::Front, ItemPart::Items,
-	SkillTreePart::Tree, RestPart::Dialogs};
+	SkillTreePart::Tree, GoldPart::Gold, RestPart::Dialogs};
 
 std::atomic<bool> g_enabled{true}, g_wrap{true}, g_holds{false};
 MenuLayer::Menu g_menu;

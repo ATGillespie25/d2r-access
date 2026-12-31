@@ -34,6 +34,8 @@ void KeepBoxMoves(bool keep);
 // walking the buttons beside the list changed the character (a tester, 2026-10-17).
 // `sideways`: left and right as well, while the mod's settings list has them all.
 void KeepArrows(bool keep, bool sideways = false);
+// The game's own Up or Down, past everything kept here: it raises or lowers the number in a numeric box.
+bool GiveArrow(bool up);
 // A menu in a set order has the arrows, Home, End and Tab to itself. Tab is a key of the menu only while
 // this is on: the loader delivers none before a game.
 void KeepOrderKeys(bool keep);

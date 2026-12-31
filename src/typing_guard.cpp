@@ -32,14 +32,10 @@ bool Typing(const Signs& signs) {
 
 void Sample(const D2RL::PluginContext* context, bool inPlay) {
 	g_context = context;
-	// Out of play the menu knows its own boxes; the signs keep their last value, so a menu
-	// opened and shut again is not a change to log.
-	if (!inPlay) {
-		g_typing = false;
-		return;
-	}
-	const Signs signs = Read();
-	const bool typing = Typing(signs);
+	Signs signs = Read();
+	// Over a menu only chat counts, as the menu knows its own boxes, and what it edits is no change to log.
+	const bool typing = Typing(inPlay ? signs : Signs{signs.open, signs.shown, signs.box, std::nullopt});
+	if (!inPlay) signs.editing = g_signs.editing;
 	if (typing && !g_typing) g_stopped = false;
 	g_typing = typing;
 	if (signs == g_signs) return;

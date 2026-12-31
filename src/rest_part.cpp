@@ -5,11 +5,7 @@
 #include <algorithm>
 
 namespace D2RAccess::RestPart {
-namespace {
-constexpr std::string_view Gold = "DropGoldModal"; // the stash's, with a number to type
-}
-
-bool Owns(std::string_view panel) { return panel.ends_with(DialogAnswer::ModalSuffix) && panel != Gold; }
+bool Owns(std::string_view panel) { return panel.ends_with(DialogAnswer::ModalSuffix); }
 
 MenuPart::Layout Read(MenuPart::Controls controls, const MenuPart::Hand&) {
 	if (MenuPart::HasGrid(controls)) return {};

@@ -15,6 +15,7 @@
 #include "tutorial_service.h"
 #include "wall_slide_service.h"
 #include "game_text_reader.h"
+#include "gold_part.h"
 #include "ground_item_service.h"
 #include "area_description.h"
 #include "navigation_mode_service.h"
@@ -286,6 +287,7 @@ constexpr ServiceTable::Row Services[] = {
 	{"TabHighlight", Tick<TabHighlight::Tick>},
 	{"MultiplayerPart", Tick<MultiplayerPart::Tick>},
 	{"TextField", Tick<TextField::Tick>},
+	{"GoldPart", Tick<GoldPart::Tick>},
 	{"GridEdgeService", Tick<GridEdgeService::Tick>},
 	{"AutoDetail", Tick<AutoDetail::Tick>},
 	{"ModalReader", Tick<ModalReader::Tick>},

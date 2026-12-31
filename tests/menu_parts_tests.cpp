@@ -177,6 +177,13 @@ Still InFront(std::string_view container) {
 	return menu;
 }
 
+// As the owner's log of 2026-12-30 had it at 19:23:51.
+constexpr std::string_view Gold = "DropGoldModal";
+Still GoldAsked() {
+	return {.view = {Make(Gold, "Cancel", {959, 554, 265, 51}), Make(Gold, "Confirm", {686, 554, 265, 51}), Typed(Gold, "InputTextBox", {808, 484, 315, 34})},
+		.open = {std::string(Hud), std::string(Bag), std::string(Gold)}};
+}
+
 // The menus of each part, by its name in the table.
 const std::map<std::string_view, std::vector<Still>> Menus{
 	{"main menu", {MainMenu(), MainMenu(3, true, 1), MainMenu(0), MainMenu(1), MainMenu(20, false, 17), MainMenu(3, false, -1)}},
@@ -185,6 +192,7 @@ const std::map<std::string_view, std::vector<Still>> Menus{
 	{"in front of multiplayer", {InFront("DirectJoinContainer"), InFront("JoinPasswordContainer"), InFront("DirectJoinWaitContainer"),
 		InFront("DirectJoinFailedContainer"), InFront("FingerprintReportContainer")}},
 	{"reading order", {Dialog("ConfirmationModal"), Dialog("DeleteCharacterModal")}},
+	{"gold", {GoldAsked()}},
 	{"items", {Bagged(Some), Bagged({}), Bagged(Full()), Bagged(Some, true, Held2x3), Bagged(Some, true, Held1x1), Bagged(Some, true, Unknown),
 		Stashed(Some), Stashed({}), Stashed(Some, {}, Held2x3), Stashed({}, {0, 3, 1}), Stashed({}, {0, 0, 0}), Stashed({}, {0, 3, 1}, Held1x1)}},
 };
@@ -614,11 +622,25 @@ int main() {
 		}
 	}
 	{
+		// The amount of gold: Down goes on, and round, where it once stayed on "ok" and lowered the amount.
+		auto player = Open(GoldAsked());
+		Check(NamesOf(player, 0) == Names{"InputTextBox", "Confirm", "Cancel"} && player.Name() == "InputTextBox", "the amount, then the two buttons");
+		Check(player.Press(Key::Right) == MenuOrder::Outcome::Value && player.Name() == "InputTextBox", "Left and Right change the amount");
+		for (const char* next : {"Confirm", "Cancel", "InputTextBox"}) {
+			(void)player.Press(Key::Down);
+			Check(player.Name() == next, std::string("down to ") + next);
+		}
+		(void)player.Press(Key::NextList);
+		Check(player.Name() == "Confirm", "Tab goes on too");
+		(void)player.Press(Key::First);
+		Check(player.Name() == "InputTextBox", "and Home to the first, in the dialog");
+	}
+	{
 		// Other screens keep the rule of where things are drawn.
 		auto creation = MainMenu();
 		creation.view.push_back(Make("CharacterCreatePanel", "InputText", {0, 0, 10, 10}));
 		Check(!Holds(creation), "one panel with no part, and the whole menu is not the layer's");
-		for (const auto* panel : {"SettingsPanel", "DropGoldModal", "CharacterStatsPanel"})
+		for (const auto* panel : {"SettingsPanel", "CharacterStatsPanel"})
 			Check(!Holds({.view = {Make(panel, "x", {})}, .open = {panel}}), std::string("no part has this yet: ") + panel);
 		Check(!Holds({}), "nor nothing");
 		auto tabs = Dialog("ConfirmationModal");

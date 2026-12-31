@@ -25,8 +25,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 ### In menus and windows
 
 - A failed join is never told: "Loading", then "Main menu", while the screen shows "Failed to join game". The log gets a FatalErrorPanel line every frame.
-- Drop Gold: Home shuts it and opens the character screen, and Tab is silent. Deposit: Up and Down change the amount as well as the place.
-- Enter in the bag opens the game's chat, and the letters typed into it are obeyed by the mod as well.
 - Silent keys: Ctrl+Down in the multiplayer window, Tab in character
   creation, Left, Home, End and an empty Backspace while typing, Up and Down while a townsperson's text runs.
 - "Browse Games" is cut by the character behind the window. Coming back from character creation, the character is named before "Create New".

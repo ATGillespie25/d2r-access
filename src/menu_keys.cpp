@@ -121,7 +121,15 @@ void NoteKey(WPARAM key) {
 	}
 }
 
+// Marks a key message of our own: Windows leaves these bits of it unused.
+constexpr LPARAM OwnKey = 0x5 << 25;
+
 LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
+	if (auto* message = reinterpret_cast<MSG*>(lParam); code == HC_ACTION && (message->message == WM_KEYDOWN || message->message == WM_KEYUP)
+		&& (message->lParam & (0xF << 25)) == OwnKey) {
+		if (wParam == PM_REMOVE) message->lParam &= ~OwnKey;
+		return CallNextHookEx(nullptr, code, wParam, lParam);
+	}
 	// First, before anything below keeps the message from the game.
 	if (code == HC_ACTION && wParam == PM_REMOVE) {
 		const auto* message = reinterpret_cast<const MSG*>(lParam);
@@ -344,6 +352,13 @@ uint32_t TakeTyped() { return g_typed.exchange(0); }
 uint32_t TakePasted() { return g_pasted.exchange(0); }
 void KeepArrows(bool keep, bool sideways) { g_keepArrows = keep; g_keepSideways = sideways; }
 void KeepOrderKeys(bool keep) { g_keepOrderKeys = keep; }
+bool GiveArrow(bool up) {
+	const HWND window = GetForegroundWindow();
+	const WPARAM key = up ? VK_UP : VK_DOWN;
+	const LPARAM scan = static_cast<LPARAM>(MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_VSC)) << 16 | 1 << 24 | OwnKey | 1;
+	constexpr LPARAM Up = LPARAM{0x3} << 30; // it was down, and is let go
+	return g_letterHook && Foreground() && PostMessageW(window, WM_KEYDOWN, key, scan) && PostMessageW(window, WM_KEYUP, key, scan | Up);
+}
 void KeepEnds(bool keep) { g_keepEnds = keep; }
 void KeepNoticeKeys(bool keep) { g_noticeKeys = keep; }
 bool KeepingNoticeKeys() { return g_noticeKeys; }

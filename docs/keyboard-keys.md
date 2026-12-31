@@ -128,7 +128,7 @@ the menu's, and letters are kept from the game.
 | Enter, or A on the box | begins typing: "Typing" | Enter accepts, and goes on to the next control |
 | Escape | the game's, as anywhere in the menu | leaves the box: "Out of the text box" |
 | Up, Down, Tab, Shift+Tab | the menu's | leave the box, for the control before or after |
-| Left, Right, Home, End, Backspace, Delete | the menu's; the last two do nothing | the box's |
+| Left, Right, Home, End, Backspace, Delete | the menu's; on an amount of gold Left and Right take or add one; the last two do nothing | the box's |
 | letters, digits, signs, alone or with Shift | the menu's keys, or nothing | text, echoed as typed |
 | Ctrl+V | "Enter first, then paste" | pastes, and what was pasted is read back |
 | Ctrl+A, Ctrl+C, Ctrl+X | the menu's | the game's: select all, copy, cut |
@@ -147,15 +147,16 @@ game's code, not pressed in a test).
 
 ## While a text is typed
 
-In play, while a line of chat is being typed, every key that types is the text's: alone or with Shift, in every
-part of the mod. No key that acts on the world works, whatever it is pressed with, so Ctrl+R does not retreat and the Alt row opens nothing;
+Enter opens the game's chat in play, and in a game's menu where it has nothing to click, as on the gold in the bag. While a
+line is being typed there, every key that types is the text's: alone or with Shift, in every
+part of the mod. Over a menu none of the menu's keys work then, Ctrl+A and the arrows neither. In play no key that acts on the world works, whatever it is pressed with, so Ctrl+R does not retreat and the Alt row opens nothing;
 the arrows do not walk, and a fighting key, W or S that was held is let go. A walk already under way goes on. Keys with
 Ctrl or Alt that only read or switch something, Ctrl+S among them, still work.
 
 `typing_guard.cpp` decides, once an update. The player is typing when the game says it is editing a text, or when
 all three signs of chat are there: the game's messages say `ChatPanel` is open, the panel is visible, and so is its
-`InputBox`. A sign that cannot be read counts as not typing, so the keys never go dead. None of this has been seen
-in a live game. The SDK says that no plugin action runs while chat is up; the arrows are read directly and never
+`InputBox`; over a menu only those three count. A sign that cannot be read counts as not typing, so the keys never go dead. The first
+two are MEASURED over the bag (2026-12-30); the third, and chat in play, have not been seen in a live game. The SDK says that no plugin action runs while chat is up; the arrows are read directly and never
 had that protection. The log settles both:
 
 - `[typing] ... chat open=.. shown=.. box=.. editing=..` at each change of a sign. The first line of a game is the

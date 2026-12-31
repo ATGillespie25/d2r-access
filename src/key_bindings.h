@@ -44,7 +44,7 @@ struct Context {
 	bool cinematic = false;    // one is playing: every key is the game's
 	bool playing = false;      // in play, as of the last update
 	bool loading = false;      // the loading screen is up, which is over the world and no menu
-	bool typing = false;       // in play, and the player is typing (typing_guard.h)
+	bool typing = false;       // the player types a line of chat, in play or over a menu (typing_guard.h)
 	bool menu = false;         // a menu is up
 	bool menuBox = false;      // the menu's cursor is on a box of text
 	bool menuList = false;     // Tab steps through the menu as a list

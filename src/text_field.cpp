@@ -9,6 +9,7 @@
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "text_field_edit.h"
+#include "typing_guard.h"
 
 #include <cstdint>
 #include <iterator>
@@ -84,7 +85,8 @@ void TrackChatPanel(const D2RL::PluginContext* context, NativeUi::Focus& focus) 
 		if (!shown && g_chatSaid && !g_chat) ScreenReader::Speak(Strings::Current().chatClosed, false);
 		g_chatSaid = shown || g_chat;
 	}
-	if (chat.box && !focus.widget) focus = {chat.panel, chat.box};
+	// Over the bag the menu's cursor holds the focus read here, and the letters still go into the chat.
+	if (chat.box && (!focus.widget || TypingGuard::Active())) focus = {chat.panel, chat.box};
 }
 
 void Tick(const D2RL::PluginContext* context) {

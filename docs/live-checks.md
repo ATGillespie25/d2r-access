@@ -20,6 +20,10 @@ Unit tested only.
 7. With an item in hand, A over two others: "No room". A, Shift+A, Ctrl+A and D on an empty slot: "Empty". An item you can't wear, A on its slot:
    "Cannot equip" and why.
 8. J on an item: a pause between the hints, and keys in them, "Hold Shift to Compare. Ctrl + A to Drop. Shift + A to Equip". On a skill, no "0" by itself.
+9. The gold in the bag, Enter: "Drop Gold", then "text field, 0". Right: "1". Left twice: "0", and "0" again. Down, Down, Down: "ok", "Back", "text field,
+   0". Home, End and Tab stay in it. Ctrl+Tab: "unavailable". Enter on the box, 5, Enter: "Typing", "5", "ok". The same with the stash open, "Deposit".
+10. In the bag, on a slot with nothing in it, Enter: "Text chat". Type "aujd", then Ctrl+A: each letter is echoed and nothing happens in the bag. Escape:
+   "Text chat closed", and the arrows work again. The log: `[typing] the keys are the text's: chat open=1 shown=1 box=1`.
 
 ## Answers cut in, the rest is kept as facts, 2026-12-30
 

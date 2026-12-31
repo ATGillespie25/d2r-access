@@ -383,6 +383,7 @@ add_library(d2r-access SHARED
 	src/item_lists.cpp
 	src/item_part.cpp
 	src/sort_report.cpp
+	src/gold_part.cpp
 	src/rest_part.cpp
 	src/menu_parts.cpp
 	src/skill_tree_lists.cpp
