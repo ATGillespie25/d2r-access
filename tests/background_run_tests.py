@@ -20,6 +20,7 @@ import client
 import desktop
 import guard
 from log_tail import LogTail
+from pace import Pace
 import run as runner
 import session as run
 
@@ -373,6 +374,39 @@ import time; time.sleep(600)
         self.wait_for_guard()
         self.assertIn('ended by itself', self.guard_says())
         self.assertPutBack()
+
+
+class PaceTests(unittest.TestCase):
+    def test_a_change_is_told_with_what_it_may_hang_on(self):
+        class Shown:
+            state = None
+        said, display = [], Shown()
+        pace = Pace(said.append, display, lambda: 1_920_500)
+        pace.look()
+        self.assertEqual(said, [], 'nothing is known yet')
+        display.state = 'off'
+        pace.look()
+        pace.look()
+        self.assertEqual(said, ['the display is off, and the last key or mouse was 1920 s ago'])
+        for line in ('[pump] 34 ticks in 5063 ms, longest gap 266 ms', '[speech] queued: [pump] 1 ticks in 1 ms, longest gap 1 ms', '[pump] 40 ticks in 5063 ms, longest gap 266 ms'):
+            pace.line(line)
+        self.assertEqual(said[1:], ['the game makes 6.7 updates a second, 266 ms at the longest between two; the display is off, and the last key or mouse was 1920 s ago'])
+        display.state = 'on'
+        pace.look()
+        pace.line('[pump] 301 ticks in 5015 ms, longest gap 31 ms')
+        self.assertEqual(len(said), 4)
+        self.assertTrue(said[3].startswith('the game makes 60.0 updates a second') and 'the display is on' in said[3])
+
+    def test_windows_tells_of_the_display(self):
+        display = desktop.Display()
+        try:
+            for _ in range(100):
+                if display.state:
+                    break
+                time.sleep(0.05)
+            self.assertIn(display.state, ('on', 'off', 'dimmed'))
+        finally:
+            display.close()
 
 
 class SoundTests(unittest.TestCase):

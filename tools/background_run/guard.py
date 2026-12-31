@@ -16,6 +16,7 @@ import traceback
 import audio
 import desktop
 from log_tail import LogTail
+from pace import Pace
 import session as run
 
 # How often it looks. The sound of a starting game is looked for as often as this, and later once a second.
@@ -74,6 +75,8 @@ class Guard:
         self.mute, self.log = audio.Mute(), LogTail(session.log)
         self.behind, self.front, self.confined_since, self.sound_at = set(), False, None, 0
         self.testing = False
+        self.display = desktop.Display()
+        self.pace = Pace(say, self.display, desktop.idle_ms)
 
     def pids(self):
         pids = desktop.family(self.session.pids, self.session.names)
@@ -132,6 +135,7 @@ class Guard:
         if lines and not (self.home / 'seen.json').exists():
             (self.home / 'seen.json').write_text(json.dumps(self.log.beginning()), encoding='utf-8')
         for line in lines:
+            self.pace.line(line)
             if line.startswith('[test] test mode does not start'):
                 return line
             self.testing = self.testing or line.startswith('[test] test mode, ')
@@ -148,6 +152,7 @@ class Guard:
             if gone == GONE_LOOKS:
                 return 'the game ended by itself'
             self.silence(pids)
+            self.pace.look()
             if reason := self.trouble_with_windows(pids) or self.trouble_with_mod():
                 return reason
             if (self.home / 'stop').exists():
@@ -199,6 +204,7 @@ class Guard:
         self.finish()
 
     def finish(self):
+        self.display.close()
         if self.session.muted:
             run.save(self.session, self.home)
         else:
