@@ -18,7 +18,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
   small bugs, since fixed. Their view of it isn't written down yet.
 - **Unit tested only:** worn and broken gear named by the item, the controller's tabs, and whatever [live checks](docs/live-checks.md) still lists. The
   [speech design](docs/speech-design.md) says at its top what isn't built.
-- **Speech fixes of 2026-12-30,** on `speech-fixes`: only keys and low life cut in, the rest is kept as facts and worded when there is
+- **Speech fixes of 2026-12-30:** only keys and low life cut in, the rest is kept as facts and worded when there is
   time, and F takes enemies first. Built, not yet heard. [Why](docs/devlog/2026-12-30-speech.md). [Timers](docs/time-limits.md) go next.
 - **Menus on one layer (2026-12-30):** the main menu and dialogs were run live by an assistant, not yet heard by the owner. The bag,
   stash, belt, skill tree and multiplayer window (text boxes too) are unit tested only.
