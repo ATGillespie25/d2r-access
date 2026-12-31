@@ -70,8 +70,10 @@ int UseSteps(const Navigation::Grid& grid, const EntityModel::Entity& entity);
 std::string Toward(const EntityModel::Entity& enemy, CollisionWorld::Position player, const std::string& name);
 // What a thing is called wherever it is spoken of (TargetReadout::Name).
 std::string NameOf(const EntityModel::Entity& entity);
-// A thing by name, direction and distance (target_readout.h), `detail` right after its name.
-std::string Describe(const EntityModel::Entity& entity, CollisionWorld::Position offset, double distance, const std::string& detail = {});
+// The same with an enemy's rank before it: where one is told that no key has named (TargetReadout::Ranked).
+std::string RankedName(const EntityModel::Entity& entity);
+// A thing by name, direction, distance and details, `detail` behind its own (TargetReadout::Full).
+std::string Describe(const EntityModel::Entity& entity, CollisionWorld::Position offset, double distance, const std::string& detail = {}, bool asked = false);
 // The same from where `world` has the player; `steps` on foot, -1 when no way is known.
 std::string Describe(const CollisionWorld::World& world, const EntityModel::Entity& entity, int steps);
 }

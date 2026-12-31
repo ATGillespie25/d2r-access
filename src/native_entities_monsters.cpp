@@ -165,9 +165,12 @@ bool ReadMonster(uintptr_t unit, uintptr_t room, const Tables& tables, const std
 	if (entity.name.empty()) entity.name = UiText::Clean(Localization::Text(nameId));
 	if (plate.rank != MonsterPlate::Rank::Normal || !plate.immunities.empty()) {
 		const auto& strings = Strings::Current();
-		entity.enemy.plate = UiText::Clean(MonsterPlate::Spoken(plate, entity.name, named, {
+		const auto said = MonsterPlate::Say(plate, entity.name, named, {
 			[](uint32_t id) { return Localization::Text(id); }, [](std::string_view key) { return Localization::Text(key); },
-			strings.monsterUnique, strings.listSeparator}));
+			strings.monsterUnique, strings.listSeparator});
+		entity.enemy.rank = UiText::Clean(said.rank);
+		entity.enemy.nature = UiText::Clean(said.nature);
+		entity.enemy.details = UiText::Clean(said.details);
 	}
 	if (entity.name.empty()) return false;
 	// Rows the game leaves unnamed all resolve to the same placeholder label

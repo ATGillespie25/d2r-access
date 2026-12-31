@@ -1,6 +1,7 @@
 #include "news.h"
 
 #include "async_log.h"
+#include "body_state.h"
 #include "enemies_about.h"
 #include "game_session.h"
 #include "play_screen.h"
@@ -58,6 +59,7 @@ void Unregister() {
 }
 
 void Tick() {
+	if (GameSession::Now().ready && BodyState::Now().body == BodyState::Body::Down) g_board.LieDead();
 	if (ScreenReader::Quiet())
 		// The world is looked at for enemies only while there is something for a calm to say.
 		if (const bool calm = g_board.Waits(Question::New) && !Tutorial::Busy() && Calm();

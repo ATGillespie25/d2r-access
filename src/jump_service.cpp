@@ -131,7 +131,8 @@ void LogEnemy(const EntityModel::Entity& entity) {
 	char slots[3 * std::tuple_size_v<decltype(enemy.enchantments)> + 1]{};
 	for (size_t i = 0; i < enemy.enchantments.size(); ++i)
 		std::snprintf(slots + 3 * i, sizeof(slots) - 3 * i, "%s%02X", i ? " " : "", enemy.enchantments[i]);
-	AsyncLog::InfoF(g_context, "[jump] enemy id=%u flags=%04X slots=%s plate=%s", entity.id, enemy.flags, slots, enemy.plate.c_str());
+	AsyncLog::InfoF(g_context, "[jump] enemy id=%u flags=%04X slots=%s plate=%s/%s/%s", entity.id, enemy.flags, slots, enemy.rank.c_str(),
+		enemy.nature.c_str(), enemy.details.c_str());
 }
 
 bool Go(const Lifecycle& state, Kind kind, int delta, bool fromTarget) {

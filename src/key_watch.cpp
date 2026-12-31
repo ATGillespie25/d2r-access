@@ -52,7 +52,7 @@ bool OfList(const Row& row) {
 	default: return false;
 	}
 }
-bool OfPlay(const Row& row) { return row.command != Command::None && row.where != KeyBindings::Where::SettingsList; }
+bool OfPlay(const Row& row) { return row.where != KeyBindings::Where::SettingsList; }
 
 // The keys as they are bound now; what is known of one that is still bound stays.
 void Bind(const std::vector<BindingStore::Action>& actions, std::vector<Watched>& known, bool (*of)(const Row&)) {

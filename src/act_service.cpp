@@ -55,7 +55,7 @@ void TakeNearest(const Play::Lifecycle& state, const Play::Scene& scene, const s
 	if (const auto ranked = Play::Monsters(scene); !ranked.empty()) {
 		const Entity enemy = ranked.front().entity;
 		TargetService::Choose(enemy, CurrentTarget::Source::Fight);
-		ScreenReader::Speak(Play::Toward(enemy, scene.world.player, Play::NameOf(enemy)), true);
+		ScreenReader::Speak(Play::Toward(enemy, scene.world.player, Play::RankedName(enemy)), true);
 		TargetService::Named(enemy);
 		if (dead) KillNotice::Died(*dead, false);
 		CombatService::Strike(state, enemy, inPlace, true, now, true);

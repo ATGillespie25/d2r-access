@@ -412,6 +412,12 @@ bool Tick(const D2RL::PluginContext* context) {
 	for (const auto& notice : g_notices.Update(notices, now, deliveries)) {
 		const auto text = NameSpeaker(TradeService::FixNotice(notice));
 		D2RAccess::AsyncLog::InfoF(context, "[notice] %s", text.c_str());
+		// An item put on that can't be was "I can't use this yet" in both voices, over the reason (2026-12-30).
+		if (!g_voicedDialogue && DialogueVoice::OwnRefusal(notice, [](std::string_view key) { return UiText::Clean(Localization::Text(key)); })
+			&& DialogueVoice::Voiced(NpcSpeech::Current())) {
+			ScreenReader::Withhold(text, "game message", "game voice");
+			continue;
+		}
 		// Who killed the player is said with the death screen.
 		if (!News::On(News::Topic::GameNotices) || !ModalReader::TakesNotice(text)) News::Note(News::Kind::Notice, text);
 	}

@@ -57,43 +57,45 @@ MonsterPlate::Words Words() {
 		[](std::string_view key) {
 			return std::string(key == MonsterPlate::DemonKey ? "Demon" : key == MonsterPlate::UndeadKey ? "Undead"
 				: key == MonsterPlate::MinionKey ? "Minion" : "");
-		}, "unique", ", "};
+		}, "Unique", ", "};
 }
+// "rank | nature | details", the empty ones too.
+std::string Parts(const MonsterPlate::Spoken& said) { return said.rank + " | " + said.nature + " | " + said.details; }
 std::string Say(uint16_t flags, std::array<uint8_t, MonsterPlate::Slots> slots, uint8_t row, bool named = true,
 	std::string_view name = "Fallen") {
-	return MonsterPlate::Spoken(MonsterPlate::Read(flags, slots, row, GameTables()), name, named, Words());
+	return Parts(MonsterPlate::Say(MonsterPlate::Read(flags, slots, row, GameTables()), name, named, Words()));
 }
 void Plates() {
 	using MonsterPlate::Rank;
 	const auto tables = GameTables();
 	std::array<uint8_t, MonsterPlate::Slots> slots{};
-	Check(MonsterPlate::Read(0, slots, MonsterPlate::RowDemon, tables).rank == Rank::Normal && Say(0, slots, MonsterPlate::RowDemon).empty(),
+	Check(MonsterPlate::Read(0, slots, MonsterPlate::RowDemon, tables).rank == Rank::Normal && Say(0, slots, MonsterPlate::RowDemon) == " |  | ",
 		"an ordinary monster has no plate, not even its nature");
 	slots = {8, 9};
-	Check(Say(0x0B, slots, MonsterPlate::RowDemon) == "unique, Demon, Magic Resistant, Fire Enchanted",
-		"a super unique: the unique word for its gold, its nature, its enchantments in slot order");
+	Check(Say(0x0B, slots, MonsterPlate::RowDemon) == "Unique | Demon | Magic Resistant, Fire Enchanted",
+		"a super unique: the unique word for its gold before its name, its nature apart, its enchantments in slot order");
 	slots = {17};
-	Check(Say(0x09, slots, 0) == "unique, Lightning Enchanted", "the lightning enchantment that strikes back is named");
+	Check(Say(0x09, slots, 0) == "Unique |  | Lightning Enchanted", "the lightning enchantment that strikes back is named");
 	slots = {16, 5};
 	const auto champion = MonsterPlate::Read(0x0D, slots, 0, tables);
 	Check(champion.rank == Rank::Champion && champion.championKind == 3220 && champion.enchantments.size() == 1,
 		"a champion's kind comes from its enchantment, which the plate itself never lists");
-	Check(Say(0x0D, slots, 0) == "Extra Strong", "a composed champion name already says Champion");
-	Check(Say(0x0D, slots, 0, false) == "Champion, Extra Strong", "a champion named by its base name says its kind");
+	Check(Say(0x0D, slots, 0) == " |  | Extra Strong", "a composed champion name already says Champion");
+	Check(Say(0x0D, slots, 0, false) == "Champion |  | Extra Strong", "a champion named by its base name says its kind");
 	slots = {37};
-	Check(Say(0x0D, slots, 0, false) == "fanatischer", "a fanatic champion's kind, in its first form");
+	Check(Say(0x0D, slots, 0, false) == "fanatischer |  | ", "a fanatic champion's kind, in its first form");
 	slots = {9, 30};
-	Check(Say(0x10, slots, MonsterPlate::RowUndead) == "Undead, Minion", "a minion: its nature, then Minion, never enchantments");
-	Check(Say(0x10, slots, MonsterPlate::RowHighUndead) == "Undead, Minion", "high undead are undead too");
-	Check(Say(0x10, slots, MonsterPlate::RowDemon | MonsterPlate::RowUndead) == "Demon, Minion", "demon wins over undead, as in the game");
-	Check(Say(0x10, slots, MonsterPlate::RowDemon, true, "Minion of Fallen") == "Demon", "a word the name already says is not said twice");
+	Check(Say(0x10, slots, MonsterPlate::RowUndead) == " | Undead | Minion", "a minion: its nature, and Minion, never enchantments");
+	Check(Say(0x10, slots, MonsterPlate::RowHighUndead) == " | Undead | Minion", "high undead are undead too");
+	Check(Say(0x10, slots, MonsterPlate::RowDemon | MonsterPlate::RowUndead) == " | Demon | Minion", "demon wins over undead, as in the game");
+	Check(Say(0x10, slots, MonsterPlate::RowDemon, true, "Minion of Fallen") == " | Demon | ", "a word the name already says is not said twice");
 	slots = {16, 5};
-	Check(Say(0x0D, slots, 0, false, "Champion Fallen") == "Extra Strong", "nor a champion's kind its name carries");
+	Check(Say(0x0D, slots, 0, false, "Champion Fallen") == " |  | Extra Strong", "nor a champion's kind its name carries");
 	slots = {5, 0, 30, 200, 16};
-	Check(Say(0x09, slots, 0) == "unique, Extra Strong, Aura Enchanted",
+	Check(Say(0x09, slots, 0) == "Unique |  | Extra Strong, Aura Enchanted",
 		"an empty slot is skipped, not an end; an id past the table and a hidden one are never said");
 	slots = {7};
-	Check(Say(0x09, slots, 0) == "unique", "a word the strings lack is left out, with no stray separator");
+	Check(Say(0x09, slots, 0) == "Unique |  | ", "a word the strings lack is left out, with no stray separator");
 }
 void Immunities() {
 	using MonsterPlate::Immune;
@@ -111,10 +113,10 @@ void Immunities() {
 	MonsterPlate::Plate plate;
 	plate.immunities = {"strScaryMonDesc1"};
 	const auto words = MonsterPlate::Words{[](uint32_t) { return std::string{}; },
-		[](std::string_view key) { return std::string(key == "strScaryMonDesc1" ? "Immune to Fire" : ""); }, "unique", ", "};
-	Check(MonsterPlate::Spoken(plate, "Zombie", true, words) == "Immune to Fire", "an ordinary monster's immunity is said on its own");
+		[](std::string_view key) { return std::string(key == "strScaryMonDesc1" ? "Immune to Fire" : ""); }, "Unique", ", "};
+	Check(Parts(MonsterPlate::Say(plate, "Zombie", true, words)) == " |  | Immune to Fire", "an ordinary monster's immunity is said on its own");
 	plate.rank = MonsterPlate::Rank::Unique;
-	Check(MonsterPlate::Spoken(plate, "Zombie", true, words) == "unique, Immune to Fire", "immunities come last");
+	Check(Parts(MonsterPlate::Say(plate, "Zombie", true, words)) == "Unique |  | Immune to Fire", "a unique's too");
 }
 }
 

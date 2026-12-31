@@ -398,6 +398,10 @@ int main() {
 	ClearSpeech(); Tooltip("Te sientes sano."); Settle();
 	Check(speech == std::vector<std::string>{"Te sientes sano."} && WorldLabelReader::GameSaid("Santuario de salud", 1)
 		&& !WorldLabelReader::GameSaid("Santuario de salud", now + 1), "a shrine's line is said, and known to tell what came of using it");
+	Check(!interrupts.back(), "nobody asked for it, so it cuts nothing off: \"Used, Mana Recharge Shrine\" lost its name to it (2026-12-30)");
+	WorldLabelReader::Reset(); NativeHover::hovered = NativeHover::Target{2, 9}; ClearSpeech(); Tooltip("Arqueta grande"); Settle();
+	Check(speech.size() == 1 && interrupts.back(), "the label of what is under the pointer still answers the hand that moved it");
+	NativeHover::hovered.reset();
 	WorldLabelReader::Reset(); NativeHover::hovered = NativeHover::Target{4, 7}; Tooltip("1 oro"); Settle();
 	Check(!WorldLabelReader::GameSaid("Santuario de salud", 1), "the name of what lies on the ground tells nothing");
 	NativeHover::hovered.reset(); ClearSpeech();

@@ -333,16 +333,31 @@ void WhileAnAreaLoads() {
 void OnTheDeathScreen() {
 	const Context dead{.menu = true, .dead = true};
 	for (const char* id : {"skill-one", "skill-three-in-place", "act", "steer-toward", "steer-away", "jump-unexplored-next", "keyboard-swap", "keyboard-retreat",
-		"screen-character", "skill-list-right", "keyboard-companions"}) {
+		"screen-character", "skill-list-right", "keyboard-companions", "run-or-walk"}) {
 		const Verdict pressed = Press(Find(id), dead);
 		Check(OutOfPlay(Find(id), dead) == Unplayed::Dead && pressed.kept && pressed.command == Command::None && pressed.menu == Menu::None,
 			std::string(id) + " is told that the player is dead, and does nothing");
-		Check(OutOfPlay(Find(id), {.menu = true, .settings = true, .dead = true}) != Unplayed::Dead && OutOfPlay(Find(id), {.typing = true, .dead = true}) != Unplayed::Dead,
-			std::string(id) + " is the settings list's or the text's while they are open");
+		Check(OutOfPlay(Find(id), {.typing = true, .dead = true}) != Unplayed::Dead, std::string(id) + " is the text's while one is typed");
 	}
-	for (const char* id : {"skill-four", "jump-loot-next", "keyboard-target-next", "keyboard-stop", "keyboard-repeat", "keyboard-read-next", "keyboard-settings", "run-or-walk"})
+	for (const char* id : {"skill-four", "jump-loot-next", "keyboard-target-next", "keyboard-stop", "keyboard-repeat", "keyboard-read-next", "keyboard-settings"})
 		Check(OutOfPlay(Find(id), dead) != Unplayed::Dead, std::string(id) + " works there as in any menu");
 	Check(Press(Find("skill-four"), dead).menu == Menu::ClickLeft, "A clicks the button that goes on");
+	// One rule for every key there is and will be: it works the screen, or it is for the living.
+	size_t working = 0;
+	for (const Row& row : Rows()) {
+		const bool works = WorksDead(row.key.id);
+		working += works;
+		for (const Context& context : {dead, Context{.menu = true, .settings = true, .dead = true}, Context{.menu = true, .skillList = true, .dead = true}}) {
+			const Verdict pressed = Press(row, context);
+			Check((OutOfPlay(row, context) == Unplayed::Dead) == !works, std::string(row.key.id) + " is told, or works");
+			if (!works) Check(pressed.kept && pressed.command == Command::None && pressed.menu == Menu::None && pressed.hold == HoldChange::None, std::string(row.key.id) + " does nothing");
+		}
+	}
+	for (const auto* key : ServiceKeys::All) working += WorksDead(key->id);
+	Check(WorksDead("survey-repeat") && !WorksDead("vitals-life") && !WorksDead("npc-toggle") && !WorksDead("a-key-of-next-year"), "a service's key too, and one nobody has thought of yet");
+	Check(working == 15, "every id that works is a key's");
+	for (const Command command : {Command::Act, Command::RunOrWalk, Command::QuestLog, Command::Skill1, Command::Swap}) Check(NeedsLife(command), "a command of the living");
+	for (const Command command : {Command::None, Command::Stop, Command::Repeat, Command::Settings, Command::TestHalt}) Check(!NeedsLife(command), "not of the living alone");
 }
 
 // With the keyboard's menus switched off by a check of the start, the menu keys are answered all the same.

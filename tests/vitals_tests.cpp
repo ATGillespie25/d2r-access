@@ -288,13 +288,11 @@ void Gaits() {
 void Stamina() {
 	Vitals::FallMeter stamina(Vitals::StaminaSteps, Vitals::StaminaRearm);
 	Check(stamina.Update(100) < 0, "the first reading is a baseline");
-	Check(stamina.Update(60) < 0, "above the first step stays silent");
-	Check(stamina.Update(49) == 49, "falling through 50 speaks the real percentage");
-	Check(stamina.Update(45) < 0, "within the same step stays silent");
-	Check(stamina.Update(55) < 0 && stamina.Update(49) < 0, "a small recovery does not re-arm the step");
-	Check(stamina.Update(61) < 0 && stamina.Update(48) == 48, "recovering past the margin re-arms it");
-	Check(stamina.Update(24) == 24 && stamina.Update(9) == 9, "each lower step is announced");
-	Check(stamina.Update(0) == 0, "running out is announced as zero");
+	for (const int percent : {60, 49, 24, 9, 1}) Check(stamina.Update(percent) < 0, "what is left is not news: the full report has it");
+	Check(stamina.Update(0) == 0, "running out is");
+	Check(stamina.Update(4) < 0 && stamina.Update(0) < 0, "once, though a little comes back and is spent");
+	Check(Vitals::SpentStamina(0) && Vitals::SpentStamina(4) && !Vitals::SpentStamina(10) && !Vitals::SpentStamina(-1), "and is still true with that little");
+	Check(stamina.Update(12) < 0 && stamina.Update(0) == 0, "rested and spent again it is said again");
 	Check(stamina.Update(-1) < 0 && stamina.Update(0) < 0, "an unreadable sample keeps the state");
 	stamina.Reset();
 	Check(stamina.Update(5) < 0, "a new game starts from a fresh baseline");

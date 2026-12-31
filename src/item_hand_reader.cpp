@@ -212,7 +212,7 @@ void SpeakRefusal(const D2RL::PluginContext* context, uint64_t now, const Native
 std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality) {
 	const auto label = NativeGroundItems::ClassLabel(classId, quality);
 	auto name = g_itemNames.Recall(id, label.baseName, quality);
-	return name.empty() ? TableName(label.baseName, quality) : name;
+	return !name.empty() ? name : !label.graded.empty() ? label.graded : TableName(label.baseName, quality);
 }
 
 void PressedSlot() { g_slotPressed = true; }

@@ -18,7 +18,23 @@ bool CalledAfterDestination(const EntityModel::Entity& entity) {
 std::string Name(const EntityModel::Entity& entity, std::string_view destination, const Strings::Table& strings) {
 	if (entity.kind == EntityModel::Kind::Room && entity.category == EntityModel::Category::UnexploredRoom) return strings.unexplored;
 	if (!destination.empty() && CalledAfterDestination(entity)) return std::string(destination);
-	return EntityModel::SpokenName(entity, strings.listSeparator);
+	return entity.name;
+}
+
+std::string Ranked(const EntityModel::Entity& entity, const std::string& name, const Strings::Table& strings) {
+	return entity.enemy.rank.empty() ? name : entity.enemy.rank + strings.listSeparator + name;
+}
+
+std::string Full(const EntityModel::Entity& entity, const std::string& name, CollisionWorld::Position offset, double distance,
+	const std::string& detail, bool asked, const Strings::Table& strings) {
+	std::string details;
+	for (const auto* part : {asked ? &entity.enemy.nature : nullptr, &entity.enemy.details, &detail}) {
+		if (!part || part->empty()) continue;
+		if (!details.empty()) details += strings.listSeparator;
+		details += *part;
+	}
+	const auto where = Say(Ranked(entity, name, strings), offset, distance, strings);
+	return details.empty() ? where : where + ". " + details;
 }
 
 std::string Way(const std::string& name, CollisionWorld::Position offset, double distance, const Strings::Table& strings) {

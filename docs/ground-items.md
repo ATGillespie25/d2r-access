@@ -229,6 +229,8 @@ both functions are fingerprinted in `LowQualityChecks`, matched against the live
 mismatch only keeps the old "low quality" word. Inventory headlines already read the game's own
 tooltip name, and an item of the bag, the stash or the body that no tooltip was read of has this one
 (`UnitLabel::graded`): "Unequipped: Crude Club", where it was "Club, low quality" until 2026-12-30.
+A superior item is named the same way since 2026-12-31, on the ground too: the game's text `Hiquality` in its
+`HiqualityFormat`, "Superior Dagger" (both READ in `local/lng/strings`, 3.4.95041; that the game's name builder uses them is inferred from the tooltip, which has the same words).
 
 ## The loader's sockets and item level (2026-11-06)
 

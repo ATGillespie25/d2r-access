@@ -2,6 +2,7 @@
 
 #include "ui_text.h"
 
+#include <functional>
 #include <string>
 #include <string_view>
 
@@ -27,6 +28,10 @@ struct Split { std::string say, held; };
 // it, choices, the journal and the game's hints are always said. `readOver`: the player's setting
 // that voiced dialogue is read as well.
 Split Part(const UiText::Readout& readout, const UiText::Announcement& announcement, Option option, bool readOver);
+
+// Whether a game message is the player's character saying that something can't be done, "claudetest says: I can't use this
+// yet.", which the voice has said. `text`: the game's text of a key. A friend's voice commands and chat are none of it.
+bool OwnRefusal(std::string_view message, const std::function<std::string(std::string_view)>& text);
 
 // Tells a line held back now from one held before and come to again, such as when a prompt over it
 // closes, so that each is logged once while its dialogue is open.

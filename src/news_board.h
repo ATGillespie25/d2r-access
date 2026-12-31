@@ -142,6 +142,7 @@ enum class Reason : uint8_t {
 	Untrue,   // no longer so by the time it could be said
 	Told,     // the answer to a key said it
 	AreaLeft,
+	Died,
 	GameLeft,
 };
 std::string_view Text(Reason reason);
@@ -154,6 +155,9 @@ public:
 	// The area noted before is left, and what was only of it goes. The name of the new one is a fact like any other, and the
 	// first in order.
 	void EnterArea();
+	// Asked again for as long as the player lies dead: they wake elsewhere, so what was only of the area is done with. The
+	// next enemy is nobody's then, though it lives (2026-12-30).
+	void LieDead();
 	void LeaveGame();
 	bool Waits(Kind kind) const;
 	bool Waits(Question question) const;

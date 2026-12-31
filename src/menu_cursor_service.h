@@ -34,7 +34,8 @@ bool Turning();
 
 // The menu as it is now, and the cursor on it: where it was if that still stands, at the menu's
 // entrance otherwise. One left where the menu was entered follows the menu until a key moves it.
-void Refresh(const D2RL::PluginContext* context, uint64_t now);
+// `key`: a key asks where the cursor is, and has its answer at once.
+void Refresh(const D2RL::PluginContext* context, uint64_t now, bool key = false);
 void RefreshIfDue(const D2RL::PluginContext* context, uint64_t now);
 // When the menu is looked at again: a click takes a moment to change it. 0 for the next update.
 void RefreshAt(uint64_t when);

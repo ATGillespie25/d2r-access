@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 // The keys of keyboard play and what each means where it is pressed. Pure: keyboard_service
 // gathers the Context, asks Resolve, and carries the answer out.
@@ -54,6 +55,12 @@ struct Context {
 	bool dead = false;         // the character is dead, and the death screen up or coming up
 	bool controlShift = false; // Ctrl and Shift are both down, which no binding can say
 };
+
+// Whether a key of the mod, by its id, works on the death screen: those that work the screen itself, say again and open the
+// settings list. Every other one, a service's or one yet to come too, is "You are dead" there and does nothing.
+bool WorksDead(std::string_view id);
+// Whether the command asks for a living player: a key has it, and none that works on the death screen.
+bool NeedsLife(Play::Command command);
 
 // Whether the keys play: no menu, no loading screen, no text being typed, no cinematic. A key pressed while they do not is no press
 // of play when they do again (Play::Requests::Takes).

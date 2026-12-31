@@ -201,7 +201,7 @@ void Overview(const D2RL::PluginContext* context, const Lifecycle& state) {
 	// The places the scanner has logged here, as the automap shows them (a tester, 2026-10-14).
 	std::vector<TerrainOverview::Landmark> landmarks;
 	for (const auto& place : KnownPlaces(state.level, rooms))
-		landmarks.push_back({place.name, {place.position.x - world.player.x, place.position.y - world.player.y}});
+		landmarks.push_back({PlaceLabel(place), {place.position.x - world.player.x, place.position.y - world.player.y}});
 	const auto text = TerrainOverview::Speak(summary, LevelName(native.level, strings), g_scan, strings, landmarks);
 	ScreenReader::Speak(text, true);
 	std::string legs;

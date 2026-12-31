@@ -94,14 +94,14 @@ const char* CategoryName(EntityModel::Category category) {
 	}
 }
 
-std::string Describe(const MapSurvey::Landmark& landmark) {
+std::string Describe(const MapSurvey::Landmark& landmark, bool asked = false) {
 	// Nothing here is called out of reach. The grid only covers the collision window
 	// the game keeps around the player, so a landmark it cannot route to is
 	// almost always one the catalogue can see and the grid cannot. Its straight
 	// line understates a way round a wall, but can be acted on. For a reachable
 	// one it is the walking distance.
 	const bool onFoot = landmark.reachable && (FullAssistance() || landmark.alongWay);
-	return Play::Describe(landmark.entity, landmark.offset, onFoot ? static_cast<double>(landmark.steps) : landmark.straightLine, landmark.detail);
+	return Play::Describe(landmark.entity, landmark.offset, onFoot ? static_cast<double>(landmark.steps) : landmark.straightLine, landmark.detail, asked);
 }
 
 // In the level a detour passes through: the crossing back in, as it is listed.
@@ -144,8 +144,8 @@ bool PressedElsewhere() {
 }
 
 // A listed thing as it is said; a seal with how many are left to open, the count the quest waits on.
-std::string Said(const MapSurvey::Landmark& landmark) {
-	std::string text = Describe(landmark);
+std::string Said(const MapSurvey::Landmark& landmark, bool asked = false) {
+	std::string text = Describe(landmark, asked);
 	if (landmark.entity.seal) text += ". " + QuestSeals::LeftText(QuestSeals::Left(GameSession::Now().session), Strings::Current());
 	return text;
 }
@@ -190,7 +190,7 @@ bool SayTarget(const D2RL::PluginContext* context, const std::vector<MapSurvey::
 		else {
 			DetourService::Chosen(listed->entity);
 			TutorialService::Scanned(listed->entity);
-			text = Said(*listed);
+			text = Said(*listed, true);
 			if (listed->entity.npcAlert) EntityCueService::PlayNpcAlert();
 		}
 	}

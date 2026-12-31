@@ -47,10 +47,9 @@ void AnnounceMovement(const D2RL::PluginContext* context, bool toggled) {
 	if (gait) text = (*gait == Vitals::Gait::Run ? strings.gaitRunning : strings.gaitWalking);
 	AsyncLog::InfoF(context, "[vitals] movement gait=%d stamina_alert=%d toggled=%d raw=%d/%d", gait ? static_cast<int>(*gait) : -1,
 		stamina, toggled, movement ? movement->stamina : -1, movement ? movement->maxStamina : -1);
-	if (stamina >= 0) News::Note({.kind = News::Kind::Stamina, .words = [stamina]() -> std::string {
+	if (stamina >= 0) News::Note({.kind = News::Kind::Stamina, .words = []() -> std::string {
 		const auto now = NativeStatus::PlayerMovement();
-		const int percent = now ? StaminaPercent(*now) : -1;
-		return percent == 0 ? Strings::Current().staminaOut : VitalsText::Fallen(Strings::Current().staminaPercent, Vitals::StaminaSteps, stamina, percent);
+		return now && Vitals::SpentStamina(StaminaPercent(*now)) ? Strings::Current().staminaOut : std::string{};
 	}});
 	if (!text.empty()) ScreenReader::Speak(text, true); // the button just pressed
 }

@@ -86,21 +86,20 @@ Plate Read(uint16_t flags, std::span<const uint8_t, Slots> slots, uint8_t rowFla
 	return plate;
 }
 
-std::string Spoken(const Plate& plate, std::string_view name, bool named, const Words& words) {
-	std::vector<std::string> said;
-	if (plate.rank == Rank::Unique) said.emplace_back(words.unique);
-	if (plate.rank == Rank::Champion && !named && plate.championKind) said.push_back(Form(words.byId(plate.championKind)));
-	if (!plate.natureKey.empty()) said.push_back(Form(words.byKey(plate.natureKey)));
-	if (plate.rank == Rank::Minion) said.push_back(Form(words.byKey(MinionKey)));
-	for (const uint16_t id : plate.enchantments) said.push_back(Form(words.byId(id)));
-	for (const auto key : plate.immunities) said.push_back(Form(words.byKey(key)));
-	std::string text;
-	for (const auto& word : said) {
-		if (word.empty() || name.find(word) != std::string_view::npos) continue;
-		if (!text.empty()) text += words.separator;
-		text += word;
-	}
-	return text;
+Spoken Say(const Plate& plate, std::string_view name, bool named, const Words& words) {
+	Spoken said;
+	const auto add = [&](std::string& to, const std::string& word) {
+		if (word.empty() || name.find(word) != std::string_view::npos) return;
+		if (!to.empty()) to += words.separator;
+		to += word;
+	};
+	if (plate.rank == Rank::Unique) add(said.rank, std::string(words.unique));
+	if (plate.rank == Rank::Champion && !named && plate.championKind) add(said.rank, Form(words.byId(plate.championKind)));
+	if (!plate.natureKey.empty()) add(said.nature, Form(words.byKey(plate.natureKey)));
+	if (plate.rank == Rank::Minion) add(said.details, Form(words.byKey(MinionKey)));
+	for (const uint16_t id : plate.enchantments) add(said.details, Form(words.byId(id)));
+	for (const auto key : plate.immunities) add(said.details, Form(words.byKey(key)));
+	return said;
 }
 
 std::vector<std::string_view> Immune(std::span<const int, Immunities.size()> resist, std::span<const int, Immunities.size()> pierce) {

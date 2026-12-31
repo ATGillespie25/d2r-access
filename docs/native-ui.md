@@ -115,6 +115,9 @@ The owner hears with one ear, so the mod does not read a dialogue over the voice
 - **On request.** The dialogue still owns the text reader, which keeps the line as its last words. Backslash, say
   it again, reads it for as long as the dialogue is open; so does `access-text repeat`. A pad has no such command in
   a menu.
+- **The character's own refusals.** "claudetest says: I can't use this yet." comes as a game message while the voice says it.
+  `DialogueVoice::OwnRefusal` knows such a line by the game's own text (`Playersubtitles*` in `vo.json`, joined by `DialogSpeakerFormatString`; READ,
+  3.4.95041) and it is left to the voice, under the same option and setting. The log: `silent, game voice, game message`.
 - **The setting.** "Voiced dialogue reading" (Ctrl+S, Items and menus, `voiced-dialogue`, off) reads it at once,
   over the voice, whatever the option.
 - **Log.** `[speech] silent, game voice, dialogue: <text>`, once per line while its dialogue is open. A line that

@@ -161,11 +161,10 @@ std::string NameOf(const Entity& entity) {
 	return TargetReadout::Name(entity, entity.destinationLevel ? NativeEntities::LevelName(entity.destinationLevel) : std::string{}, Strings::Current());
 }
 
-std::string Describe(const Entity& entity, Position offset, double distance, const std::string& detail) {
-	const auto& strings = Strings::Current();
-	std::string name = NameOf(entity);
-	if (!detail.empty()) name += strings.listSeparator + detail;
-	return TargetReadout::Say(name, offset, distance, strings);
+std::string RankedName(const Entity& entity) { return TargetReadout::Ranked(entity, NameOf(entity), Strings::Current()); }
+
+std::string Describe(const Entity& entity, Position offset, double distance, const std::string& detail, bool asked) {
+	return TargetReadout::Full(entity, NameOf(entity), offset, distance, detail, asked, Strings::Current());
 }
 std::string Describe(const CollisionWorld::World& world, const Entity& entity, int steps) {
 	return Describe(entity, {entity.position.x - world.player.x, entity.position.y - world.player.y},

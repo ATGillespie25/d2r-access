@@ -98,6 +98,7 @@ kind, what is read as success and what is then said; "nothing" means that the th
 | Item another took | off the ground, and not the player's within 1 s | "Gone, Ring" |
 | Chest, shrine, door, seal, cairn stone, book | the game offers it no more, or it stands open | "Used, Chest" |
 | Shrine whose own line, "You feel healthy.", came first | the same | nothing more (`WorldLabelReader::GameSaid`) |
+| Shrine whose own line comes later | the same | "Used, Health Shrine", then the line, behind it |
 | Townsperson, stash | a panel opens | nothing |
 | Stairs, portal | the level changes; stairs that first fold open: they changed | nothing; "Used" |
 | Area border | the level changes | nothing |

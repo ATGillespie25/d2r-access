@@ -49,6 +49,8 @@ struct Order {
 	int gold = -1;     // the player's, before
 	std::optional<int> stacked; // how many of a stacking item the player had
 	bool jumped = false;
+	CollisionWorld::Position stood; // where the player was as it was given, and doing what
+	BodyState::Body stance = BodyState::Body::Unknown;
 	CollisionWorld::Position from; // of a hop, and what is said when it moved the player nowhere
 	std::string still;
 	bool cast = false; // at the thing from afar, not a use of it
@@ -147,13 +149,24 @@ void SayGold() {
 	}, .about = g_order.entity.id});
 }
 
+// What the last look showed of a thing that gave no sign of its use: a bed was refused once, and the next try took it (2026-12-30).
+void LogRefusal(const Play::Lifecycle& state) {
+	const auto& body = BodyState::Now();
+	const auto& sight = g_order.sight;
+	const auto& thing = g_order.entity;
+	AsyncLog::InfoF(g_context, "[act] refused id=%u after %llu ms: body=%d at=%.0f,%.0f, %.1f from it now, %.1f as ordered with body=%d, there=%d level=%d",
+		thing.id, static_cast<unsigned long long>(sight.now - g_order.at), static_cast<int>(body.body), body.at.x, body.at.y,
+		Play::Distance(body.at, thing.position), Play::Distance(g_order.stood, thing.position), static_cast<int>(g_order.stance),
+		sight.there ? static_cast<int>(*sight.there) : -1, state.level);
+}
+
 void Say(Answer answer) {
 	const auto& strings = Strings::Current();
 	const std::string name = Play::NameOf(g_order.entity);
 	const auto said = [&](const char* format) { TargetService::NoteOutcome(g_order.entity, format); };
 	switch (answer) {
 	case Answer::Used:
-		// A shrine's own line says what it gave, and may come after this.
+		// A shrine's own line says what it gave. It may come after this: then it is the newer outcome (interaction_reader.cpp).
 		if (g_order.entity.category == EntityModel::Category::Shrine)
 			News::Note({.kind = News::Kind::Outcome, .words = [shrine = g_order.entity, name, at = g_order.at] {
 				return WorldLabelReader::GameSaid(name, at) ? std::string{} : TargetService::OutcomeText(shrine, Strings::Current().outcomeUsed);
@@ -197,6 +210,8 @@ void Start(const Play::Lifecycle& state, const Entity& entity, uint64_t now, boo
 	g_order.cast = cast;
 	g_order.session = state.session;
 	g_order.at = now;
+	g_order.stood = BodyState::Now().at;
+	g_order.stance = BodyState::Now().body;
 	g_order.level = state.level;
 	if (entity.kind == EntityModel::Kind::Item) {
 		// A pile the game has taken already is off the ground, and its code with it.
@@ -277,7 +292,10 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	if (ActOutcome::FreesWay(kind, answer)) WayOut::Forget();
 	if (ActOutcome::DoneWith(kind, answer)) TargetService::Finish(g_order.entity, "done with");
 	const Answer said = g_order.cast ? ActOutcome::OfCast(answer, out, counted) : answer;
-	if (said == Answer::Refused) ++g_refusals;
+	if (said == Answer::Refused) {
+		++g_refusals;
+		LogRefusal(state);
+	}
 	if (said != answer && said == Answer::Quiet) ScreenReader::Withhold(Play::NameOf(g_order.entity), "outcome", "no change");
 	Say(said);
 }

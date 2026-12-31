@@ -40,6 +40,6 @@ Result Read(const D2RL::PluginContext* context, std::vector<Vitals::Breakage::It
 
 std::string Name(const Vitals::Breakage::Item& item) {
 	const auto label = NativeGroundItems::ClassLabel(item.classId, item.quality);
-	return GroundItemText::Describe(label.baseName, label.quality, 0);
+	return label.graded.empty() ? GroundItemText::Describe(label.baseName, label.quality, 0) : label.graded;
 }
 }

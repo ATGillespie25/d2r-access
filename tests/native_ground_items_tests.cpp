@@ -9,7 +9,7 @@
 using namespace D2RAccess;
 namespace D2RAccess::Localization {
 std::string Text(uint32_t id) { return id == 100 ? "Poción" : "Hacha"; }
-std::string Text(std::string_view) { return {}; }
+std::string Text(std::string_view key) { return key == "HiqualityFormat" ? "a0n1:%1 %0" : key == "Hiquality" ? "[ms]superior[fp]superiores" : ""; }
 }
 namespace {
 template<size_t N> struct Memory {
@@ -73,6 +73,8 @@ int main(int argc, char** argv) {
 	Check(f.Read(snapshot) && snapshot.items.empty(), "remote room items outside audio range are not copied");
 	f.itemPath.At<int>(0x10, 101);
 	f.item.At<uint32_t>(4, 1); Check(f.Read(snapshot) && snapshot.items.empty(), "invalid item row fails locally"); f.item.At<uint32_t>(4, 0);
+	f.itemData.At<uint32_t>(0, 3);
+	Check(f.Read(snapshot) && snapshot.items[0].name == "Poción superior", "a superior item is named as its tooltip names it, in the game's own order");
 	f.itemData.At<uint32_t>(0, 7); f.itemTable.At<uint16_t>(0x12E, 0);
 	Check(f.Read(snapshot) && snapshot.items[0].sound == GroundItems::Sound::Legendary, "unique equipment maps to legendary audio");
 	f.itemTable.At<uint16_t>(0x12E, 1);
