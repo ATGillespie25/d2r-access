@@ -21,6 +21,8 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 ### In menus and windows
 
 - A on a potion in the belt says "In hand" and then "Key 1, Empty", which the player knows. Every time, 2026-12-31 (`checks/09-off-and-in-hand` allows it). Not after an item one has laid there oneself. Low.
+- **Going to a character's row, away and back within half a second may start that character's game,** without Enter. The mod clicks each row the cursor comes to, and two clicks on a row start the game. Seen once in a log on
+  2026-12-31, with the test runner at the keys; that the two clicks are the cause is inferred. Needs two characters and quick fingers. The runner now goes slower, so the checks no longer show it.
 - Enter on a resistance row of the character sheet opened the game's text chat. Seen once, 2026-12-31.
 - J on Extensions, in a game's details, says "Extension. Version / Role" twice. Not in the logs we have. `ReadDetails` (`multiplayer_reader.cpp`) joins every text
   under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.
@@ -34,9 +36,11 @@ F on an enemy that stands behind something, in the Blood Moor from 5226,6145 to 
 
 ### Checks that sometimes fail, 2026-12-31
 
-Not looked into: the script or the mod may be at fault. Counted over 12 plays of all 18 scripts.
+The first is explained, the others aren't looked into. Counted over 12 plays of all 18 scripts.
 
-- `08-death-words`, 3 of 12, and 21 of 34 later that day on the build with the speed-ups: `until dead=0 level=1` never comes after Escape on the death screen.
+- `08-death-words`, 3 of 12, and 21 of 34 later that day on the build with the speed-ups. The cause, read in four logs: the game takes Escape only once the character has finished falling (mode 0, then 17), 1.07 s after the
+  death. The failed play pressed 19 ms before that, the three good ones at that moment or after. The script grew too fast for it; the mod loses nothing. But a player who presses that early hears nothing either, though the
+  words have just told them to press: Escape has to be pressed again.
 - `03-leave-game`, 1 of 12: "Main menu" came where the character's line was expected.
 - `make monster ... still` never shows where the ground is taken, near 5229,6145 and 5234,6145 in the Blood Moor. The place is at fault, not the count of updates: the same place fails each time.
 
