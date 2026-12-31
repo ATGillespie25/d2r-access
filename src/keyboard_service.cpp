@@ -186,7 +186,6 @@ Command InTurn(Command pressed, bool later, uint64_t now) {
 	return turn.command;
 }
 
-// The death screen has the keys' answers, but not for one that asks the character to act.
 bool Dead() { return BodyState::Now().body == BodyState::Body::Down; }
 
 // ---- the game's screens, and running ----
@@ -196,7 +195,7 @@ void Open(const D2RL::PluginContext* context, const Lifecycle& state, Command co
 	const auto screen = command == Command::QuestLog ? GameScreen::QuestLog : command == Command::CharacterScreen ? GameScreen::Character
 		: command == Command::RightSkills ? GameScreen::RightSkills : GameScreen::LeftSkills;
 	if (!state.ready || !KeyboardMenu::Screen(context, screen))
-		ScreenReader::Speak(state.ready && Dead() ? Strings::Current().playerDead : Strings::Current().unavailable, true);
+		ScreenReader::Speak(Strings::Current().unavailable, true);
 }
 
 void RunOrWalk(const D2RL::PluginContext* context) {
@@ -294,7 +293,7 @@ void WatchKeys(const Lifecycle& state, uint64_t now) {
 		where.loading = context.loading || (!context.menu && (!state.level || PlayScreen::Inspect(true) == PlayScreen::State::Unavailable));
 		if (KeyboardMenu::Off() && KeyBindings::MenuKeyUnanswered(*press.row, context, NativeWidgets::SupportsTree())) {
 			AsyncLog::InfoF(g_context, "[keys] %s went down in a menu, and the keyboard's menus are off", press.row->key.id);
-			ScreenReader::Speak(FeatureReport::Off(Strings::Current(), FeatureReport::Group::KeyboardMenus), true);
+			ScreenReader::Answer(FeatureReport::Off(Strings::Current(), FeatureReport::Group::KeyboardMenus));
 			continue;
 		}
 		const auto unplayed = KeyBindings::OutOfPlay(*press.row, where);
@@ -302,7 +301,7 @@ void WatchKeys(const Lifecycle& state, uint64_t now) {
 		const bool loading = unplayed == KeyBindings::Unplayed::Loading, dead = unplayed == KeyBindings::Unplayed::Dead;
 		AsyncLog::InfoF(g_context, "[keys] %s went down out of play: %s", press.row->key.id,
 			loading ? "the area is still loading" : dead ? "the player is dead" : "a menu is up");
-		if (loading || dead) ScreenReader::Speak(loading ? Strings::Current().loading : Strings::Current().playerDead, true);
+		if (loading || dead) ScreenReader::Answer(loading ? Strings::Current().loading : Strings::Current().playerDead);
 	}
 }
 
@@ -365,6 +364,7 @@ bool Register(const D2RL::PluginContext* context, bool nativeHooks) {
 		}
 		AsyncLog::InfoF(context, "[keyboard] %zu of %zu keys registered; actions=%u.", registered, offered, NativeActions::Available() ? 1u : 0u);
 	}
+	InputActions::SetPressHook(GameKeys::Pressed);
 	KeyboardConsole::Register(context);
 	return true;
 }
@@ -387,7 +387,7 @@ void Tick(const D2RL::PluginContext* context) {
 	BodyState::Sample();
 	g_dead = state.ready && !inPlay && Dead();
 	const auto keys = Now();
-	GameKeys::Tick(context, {.plays = KeyBindings::Plays(keys), .dead = state.ready && !keys.loading && Dead(), .elsewhere = keys.typing || keys.editing || keys.menuBox || keys.settings});
+	GameKeys::Tick(context, {.plays = KeyBindings::Plays(keys), .dead = state.ready && !keys.loading && Dead(), .elsewhere = keys.typing || keys.editing || keys.menuBox});
 	ActWatch::Tick(state, inPlay, now);
 	if (const char* button = g_press.exchange(nullptr); button && !KeyboardMenu::Press(context, button))
 		ScreenReader::Speak(Strings::Current().unavailable, true);
@@ -396,6 +396,11 @@ void Tick(const D2RL::PluginContext* context) {
 	g_requests.Post(SettingsMenu::PadCommand(inPlay));
 	auto command = g_requests.Take(inPlay);
 	if (SettingsMenu::Handle(command, now)) command = Command::None;
+	// Dying, or dead with its screen still coming up; with it up the key has been answered.
+	if (inPlay && Dead() && KeyBindings::NeedsLife(command)) {
+		ScreenReader::Answer(Strings::Current().playerDead);
+		command = Command::None;
+	}
 	if (command == Command::LootFilter) {
 		const bool on = !GroundItems::LootFilter::Active();
 		GroundItems::LootFilter::SetActive(on);
@@ -461,10 +466,6 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool waited = g_waiting.What() != WaitingOrder::Behind::Nothing;
 	const bool later = SkillKeyService::TookPress() | SteerService::TookPress();
 	command = InTurn(command, later, now);
-	if (Play::IsOrder(command) && command != Command::Stop && Dead()) {
-		ScreenReader::Speak(Strings::Current().playerDead, true);
-		command = Command::None;
-	}
 	Tutorial::Carried(command);
 	SteerService::Pressed(command);
 	switch (command) {
@@ -539,6 +540,7 @@ void CancelAfterFault() noexcept {
 }
 
 void Unregister() {
+	InputActions::SetPressHook(nullptr);
 	ActWatch::Reset();
 	SteerService::Reset();
 	MovementService::End("unregister", false);

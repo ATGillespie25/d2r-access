@@ -71,6 +71,7 @@ inline constexpr Evidence Checks[] = {
 inline constexpr size_t ItemFileIndex = 0x34;
 inline constexpr size_t LowQualityRows = 0x1688, LowQualityCount = 0x1690, LowQualityStride = 0x22, LowQualityText = 0x20;
 inline constexpr uint32_t LowQuality = 1; // D2RL::Items::Quality::Low
+inline constexpr uint32_t Superior = 3;   // D2RL::Items::Quality::Superior
 // The item level: the int32 at [ItemData + 0x38], read and floored at 1 at 0x37A85F. Only that
 // read is hashed: the loader patches further on in the same function. docs/ground-items.md
 inline constexpr size_t ItemLevel = 0x38;

@@ -246,7 +246,7 @@ std::string Describe(const EntityModel::Entity& e) {
 	number("doorway", e.doorway); number("secret", e.secretDoor); number("own", e.ownCorpse); number("immobile", e.immobile);
 	number("questBoss", e.questBoss); number("filtered", e.filtered);
 	number("important", e.enemy.important); number("resurrector", e.enemy.resurrector); number("ranged", e.enemy.ranged);
-	number("boss", e.enemy.boss); number("flags", e.enemy.flags); words("plate", e.enemy.plate);
+	number("boss", e.enemy.boss); number("flags", e.enemy.flags); words("rank", e.enemy.rank); words("nature", e.enemy.nature); words("details", e.enemy.details);
 	for (const auto enchantment : e.enemy.enchantments) number("enchantment", enchantment);
 	return text;
 }
@@ -423,8 +423,8 @@ void Wilderness() {
 	Check(read(true), "the scanner reads the marsh");
 	Same(entities, {
 		R"(id=1 kind=1 cat=1 at=111,110 "#3013" unit=1)",
-		R"(id=3 kind=1 cat=1 at=112,110 "#3220 #3014" unit=1 important=1 ranged=1 flags=4 plate="<DemonID>, #700, <strScaryMonDesc1>" enchantment=36 enchantment=9)",
-		R"(id=4 kind=1 cat=1 at=113,112 "The Countess" unit=1 important=1 boss=1 flags=2 plate="unique")",
+		R"(id=3 kind=1 cat=1 at=112,110 "#3220 #3014" unit=1 important=1 ranged=1 flags=4 nature="<DemonID>" details="#700, <strScaryMonDesc1>" enchantment=36 enchantment=9)",
+		R"(id=4 kind=1 cat=1 at=113,112 "The Countess" unit=1 important=1 boss=1 flags=2 rank="Unique")",
 		R"(id=5 kind=1 cat=1 at=114,110 "#3058" unit=1 important=1 resurrector=1 boss=1)",
 		R"(id=6 kind=1 cat=1 at=115,110 "#3497" unit=1 immobile=1 ranged=1)",
 		R"(id=7 kind=1 cat=1 at=116,110 "#3206" unit=1 immobile=1 resurrector=1)",
@@ -481,8 +481,8 @@ void Wilderness() {
 	Check(read(false), "the nearby read of the marsh");
 	Same(entities, {
 		R"(id=1 kind=1 cat=1 at=111,110 "#3013" unit=1)",
-		R"(id=3 kind=1 cat=1 at=112,110 "#3220 #3014" unit=1 important=1 ranged=1 flags=4 plate="<DemonID>, #700, <strScaryMonDesc1>" enchantment=36 enchantment=9)",
-		R"(id=4 kind=1 cat=1 at=113,112 "The Countess" unit=1 important=1 boss=1 flags=2 plate="unique")",
+		R"(id=3 kind=1 cat=1 at=112,110 "#3220 #3014" unit=1 important=1 ranged=1 flags=4 nature="<DemonID>" details="#700, <strScaryMonDesc1>" enchantment=36 enchantment=9)",
+		R"(id=4 kind=1 cat=1 at=113,112 "The Countess" unit=1 important=1 boss=1 flags=2 rank="Unique")",
 		R"(id=5 kind=1 cat=1 at=114,110 "#3058" unit=1 important=1 resurrector=1 boss=1)",
 		R"(id=6 kind=1 cat=1 at=115,110 "#3497" unit=1 immobile=1 ranged=1)",
 		R"(id=7 kind=1 cat=1 at=116,110 "#3206" unit=1 immobile=1 resurrector=1)",

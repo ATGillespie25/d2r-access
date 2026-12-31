@@ -526,6 +526,11 @@ void Speak(std::string_view text, bool interrupt) {
 	Deliver({.text = std::string(text), .kind = interrupt ? "answer" : "readout", .interrupt = interrupt});
 }
 
+void Answer(std::string_view text) {
+	Pressed();
+	Speak(text, true);
+}
+
 void Danger(std::string_view text) {
 	Deliver({.text = std::string(text), .kind = "danger", .interrupt = true, .danger = true, .holds = true});
 }

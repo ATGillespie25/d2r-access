@@ -158,6 +158,33 @@ void Areas() {
 }
 
 // Every phrase an outcome can be told by stands without the name of its thing, in every language.
+// 22:58:39, 2026-12-30: "Used, Mana Recharge Shrine" was cut off by the game's own line, one update later.
+void AShrine() {
+	Bench bench;
+	bench.Note(Say(Kind::Outcome, "Used, Mana Recharge Shrine", 55));
+	Check(bench.Finish() == Lines{"Used, Mana Recharge Shrine"}, "the use is told");
+	bench.Note(Say(Kind::Outcome, "Your spiritual force recovers quickly."));
+	Check(bench.Finish() == Lines{"Your spiritual force recovers quickly."}, "and what it gave, behind it");
+	bench.Note(Say(Kind::Outcome, "Used, Health Shrine", 37));
+	bench.Note(Say(Kind::Outcome, "You feel healthy."));
+	Check(bench.Finish() == Lines{"You feel healthy."} && bench.Dropped(Reason::Replaced, Kind::Outcome) == 1, "where both wait, what it gave is all");
+}
+
+// 23:03:23, 2026-12-30: "Fallen, left" was noted as the player died, and came 6 s later, behind the death screen's words.
+void AfterDeath() {
+	Bench bench;
+	bench.Note(Say(Kind::NextEnemy, "Fallen, left"));
+	bench.Note(Say(Kind::Outcome, "Refused, Chest"));
+	bench.Note(Say(Kind::Notice, "Bob: run"));
+	bench.Note(Say(Kind::Quest, "Den of Evil, updated"));
+	bench.board.LieDead();
+	Check(bench.Finish(Fighting) == Lines{"Bob: run"} && bench.Dropped(Reason::Died, Kind::NextEnemy) == 1 && bench.Dropped(Reason::Died, Kind::Outcome) == 1,
+		"to the dead nobody is the next enemy, and what others write is still read");
+	bench.Note(Say(Kind::NoEnemies, "No enemies"));
+	bench.board.LieDead();
+	Check(bench.Finish() == Lines{"Den of Evil, updated"}, "nor is a fact of the fight that comes after the death; what was done stays done");
+}
+
 void Bare() {
 	for (size_t language = 0; language < Strings::LanguageCount; ++language) {
 		const auto& strings = Strings::For(static_cast<Strings::Language>(language));
@@ -172,7 +199,7 @@ void Bare() {
 }
 
 int main() {
-	Truth(); Order(); Late(); Calm(); Together(); ToldByAKey(); Areas(); Bare();
+	Truth(); Order(); Late(); Calm(); Together(); ToldByAKey(); Areas(); AShrine(); AfterDeath(); Bare();
 	Passed();
 	return 0;
 }

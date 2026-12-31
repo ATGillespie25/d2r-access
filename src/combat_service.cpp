@@ -154,7 +154,7 @@ bool LookFor(const Lifecycle& state, Scene& scene, const Entity* meant) {
 std::string AnswerOf(const CurrentTarget::Aim& aim, bool none, Position player) {
 	const auto& strings = Strings::Current();
 	std::string text, next;
-	if (aim.chosen) next = Play::Toward(aim.at->entity, player, Play::NameOf(aim.at->entity));
+	if (aim.chosen) next = Play::Toward(aim.at->entity, player, Play::RankedName(aim.at->entity));
 	else if (aim.away) next = Format(strings.targetOutOfReach, Play::NameOf(*aim.away).c_str());
 	else if (none && !aim.at && !aim.stop) {
 		next = strings.targetNone;
@@ -181,7 +181,7 @@ std::string NextNow(const Entity& enemy, bool alike) {
 	const auto now = std::ranges::find_if(scene.entities, [&](const Entity& entity) { return CurrentTarget::Same(entity, enemy); });
 	if (now == scene.entities.end()) return {};
 	TargetService::Named(*now);
-	return Play::Toward(*now, scene.world.player, alike ? std::string(Strings::Current().targetNext) : Play::NameOf(*now));
+	return Play::Toward(*now, scene.world.player, alike ? std::string(Strings::Current().targetNext) : Play::RankedName(*now));
 }
 
 // What a hold finds after its press is news. The next enemy's name tells the death of an ordinary one before it.

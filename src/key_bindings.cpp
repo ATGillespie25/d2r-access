@@ -1,5 +1,7 @@
 #include "key_bindings.h"
 
+#include <algorithm>
+#include <iterator>
 
 namespace D2RAccess::KeyBindings {
 namespace {
@@ -97,25 +99,34 @@ bool PageJump(Command command) {
 
 std::span<const Row> Rows() { return Table; }
 
+bool WorksDead(std::string_view id) {
+	constexpr std::string_view Working[] = {
+		"skill-four", "keyboard-target-next", "keyboard-target-previous", "jump-loot-next", // the button, the list, the description
+		"keyboard-stop", "keyboard-read-previous", "keyboard-read-next", "keyboard-read-first", "keyboard-read-last",
+		"keyboard-repeat", "survey-repeat",
+		"keyboard-settings", "keyboard-settings-change", "keyboard-settings-back", "keyboard-settings-lower",
+	};
+	return std::ranges::find(Working, id) != std::end(Working);
+}
+
+bool NeedsLife(Command command) {
+	bool needs = false;
+	for (const Row& row : Table) {
+		if (command == Command::None || row.command != command) continue;
+		if (WorksDead(row.key.id)) return false;
+		needs = true;
+	}
+	return needs;
+}
+
 bool Types(Modifier modifier) { return modifier == Modifier::None || modifier == Modifier::Shift; }
 
 bool Plays(const Context& context) { return context.playing && !context.loading && !context.typing && !context.cinematic; }
 
-namespace {
-// Whether a key asks for what only the living can do: anything of play but what works on the death screen too, its button and
-// the lists of what was read. The keys that repair and sort have nothing there either.
-bool NeedsLife(const Row& row) {
-	if (row.command == Command::Swap) return true;
-	if ((row.where != Where::Play && row.where != Where::Screens) || row.command == Command::None || row.command == Command::Stop || row.command == Command::RunOrWalk) return false;
-	return row.menu == Menu::None || row.menu == Menu::Nothing || row.menu == Menu::Repair || row.menu == Menu::RepairAll || row.menu == Menu::Sort;
-}
-bool Dead(const Context& context) { return context.dead && !context.settings && !context.skillList; }
-}
-
 // The stop key has nothing to stop there.
 Unplayed OutOfPlay(const Row& row, const Context& context) {
 	const bool play = row.where == Where::Play;
-	if (Dead(context) && !context.cinematic && !context.typing && !context.editing && !context.menuBox && !context.loading && NeedsLife(row)) return Unplayed::Dead;
+	if (context.dead && !context.cinematic && !context.typing && !context.editing && !context.menuBox && !context.loading && !WorksDead(row.key.id)) return Unplayed::Dead;
 	if ((!play && row.where != Where::Screens) || row.command == Command::None || row.command == Command::Stop) return Unplayed::Nothing;
 	if (context.cinematic || context.typing || context.editing || context.menuBox) return Unplayed::Nothing;
 	if (context.loading) return Unplayed::Loading;
@@ -141,7 +152,7 @@ Verdict Resolve(const Row& row, bool pressed, Modifier modifier, const Context& 
 	// The menu under a line of chat hears nothing of it: Ctrl+A there marks the text, and would drop an item.
 	if (inMenu && context.typing && !context.settings && row.menu != Menu::None) return {};
 	// OutOfPlay has it said.
-	if (inMenu && Dead(context) && NeedsLife(row)) return {.kept = true};
+	if (inMenu && context.dead && !WorksDead(row.key.id)) return {.kept = true};
 	const bool screen = row.where == Where::Screens;
 	// A screen's key opens nothing under the loading screen: kept, and OutOfPlay has it said.
 	if (screen && context.loading && !context.typing && !context.menuBox && !context.editing) return {.kept = true};

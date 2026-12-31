@@ -18,8 +18,8 @@ a champion or boss coming on screen (10.3), a friend's portal (10.6), a skill's 
 the level comes only with the game's tooltip, so the skill is named first and its state is the first line of detail.
 A changed value alone in the settings list (10.7).
 
-**Written here and not built yet,** of the speech fixes of 2026-12-30: the player's own voiced lines (8), which
-nothing yet tells apart from a line of chat.
+**Written here and built in part,** of the speech fixes of 2026-12-30: the player's own voiced lines (8). Those that refuse
+an order are known by the game's text; nothing yet tells the rest apart from a line of chat.
 
 - Designed against game version 3.4.95041 and this fork, from upstream 1.0.43. Draft, 2026-12-25.
 - "Decided" means the owner settled it in the target design. "Unratified" means it was chosen here; section 9
@@ -196,6 +196,10 @@ what is said is yards.
 - **Once sent, a line is done with.** Cut off by the player's key, it is not said again.
 - **The player's own death** is one line: who it was first, then the screen, "claudetest was slain by Carver. You have died. Press ESC to continue.", then the
   button. Backslash gives all of it. The game's message comes 0.1 s after its screen, so the screen waits for it, half a second at most.
+  The button waits behind those words, as the first answer of any question does, whatever key goes down meanwhile: only a key that
+  goes to it, or asks for it, has it cut in. What was still to be said of the area goes with the player: no next enemy, no outcome.
+- **What the game writes over the world** and is no thing's name, "You feel healthy.", is an outcome nobody asked for: it takes the place of
+  one still to be said and follows one being said.
 - **A death** is said once, whoever notices it: "Killed Fallen" when nobody asked, or "Dead" when that enemy's name was the last thing said.
   A key that asks about that enemy hears "Dead, Fallen". Of the last enemy about, "No enemies" says it all.
 - **F names its target again** unless its name was the very last thing said, however long ago.
@@ -284,7 +288,9 @@ Every change either speaks or logs why it didn't.
   - The game can't be read: "Mod: can't read the world" (`worldUnread`). Try again; if it stays, report it. Never "Nothing found", "No enemies"
     or the name of some report.
   - The game took no such order: "Refused, Fallen" (`outcomeRefused`), or "Refused" alone (`refused`) when there is no name.
-  - The player is dead: "You are dead" (`playerDead`), on the death screen too, for every key that asks for something in play.
+  - The player is dead: "You are dead" (`playerDead`), and the key does nothing. On the death screen that is every key of the mod, new ones
+    too, but the few that work the screen, say something again or belong to the settings list (`KeyBindings::WorksDead`). The switches with keys
+    of their own are no exception: the settings list has them.
   - The area is loading: "Loading" (`loading`).
   - The feature is switched off, by a failed check or by the player: "Mod: off, walking", the same words as at the title. For what no group
     covers, "unavailable" (`unavailable`).
@@ -296,7 +302,7 @@ Every change either speaks or logs why it didn't.
   kind, and a line when it is discarded. A fact dropped unsaid has only its kind and number, since it was never worded. Still to add: the trigger.
 - **Silence** is logged as `[speech] silent`, a reason, the kind and the text, once per event. The reasons, a
   closed set: no change, already named, below threshold, merged, no longer true, told by a key, settling in, game voice,
-  switched off, player took over, interrupted, stopped, replaced, area left, game left.
+  switched off, player took over, interrupted, stopped, replaced, area left, player died, game left.
 - **Settling in:** for 2 seconds after joining or changing area, what is already there isn't news. Places on a new map are
   the exception (section 9, 29). Townsfolk already there are named after the area.
 
@@ -307,6 +313,8 @@ Every change either speaks or logs why it didn't.
   text over the voice. Built ([native UI](native-ui.md)); say it again reads the held text while the dialogue is
   open. Still to add: keeping it in the review buffer, once there is one.
 - **The player's own character's voiced lines** ("trialpal says: ..."): not read over the voice, by the same option and setting as townsfolk.
+  Built for the ones that refuse an order, "I can't use this yet.": the mod's own answer says why. What the character says on
+  entering a place is still read.
 - **Cinematics:** only the audio description, if on.
 - **Blows, spells, potions:** the game's sounds are the feedback.
 
@@ -439,6 +447,16 @@ Chosen 2026-12-30 while building 2.9. Unratified.
 71. A held attack that goes on to the next enemy tells an ordinary death by that enemy's name. A champion's, a unique's or a boss's death is a line of its own.
 72. A pile F went for is "Picked up" when its name, with that very amount, was just heard (65), else its sum alone, "450 gold".
 
+Chosen 2026-12-31 from the runs in the background. Unratified, and nobody has heard them. [Why](devlog/2026-12-31-in-play.md).
+
+73. On the death screen every key is "You are dead" unless it is on the list of those that work there, rather than only the keys on a list of the
+    living's. So D, Shift+A, U and the switches' own keys are too.
+74. A death drops what is still to be said of the area; what others write, quests and the like stay.
+75. "Used, Mana Recharge Shrine" and then the game's own words, both whole, rather than a wait for the game's words.
+76. Stamina speaks only as it runs out, not at 50, 25 and 10.
+77. The first answer of a question queues, though a key was pressed while the question was being read.
+78. The character's own "I can't use this yet." is left to its voice.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -448,14 +466,17 @@ cuts off. The exception is what sets this one apart, and is usually absent. Dire
 loudness hints at distance, while one ear has no hint of direction.
 
 - **Enemy:** "Fallen, up right, 4." "Unique, Bishibosh, up, 12. Magic Resistant, Fire Enchanted." Details:
-  enchantments, immunities, minion. Undead or demon, and life, only on read target.
+  enchantments, immunities, minion. Undead or demon, and life, only on read target. An enemy a key takes by itself has its rank and
+  no details, "Unique, Grief Tongue the Cold, down right"; an outcome has the name alone, "Killed Grief Tongue the Cold".
 - **Loot:** "Rare, Ring, left, 3." "Ist Rune, down, 6." "Crystal Sword, right, 5. Sockets: 4." Gold with its amount: "42 gold, right, 2."
-  A grey item says "Socketed" or "Ethereal", not "silver" (66).
+  A grey item says "Socketed" or "Ethereal", not "silver" (66). A superior or low-quality one is called as the game calls it, on the
+  ground as in the bag: "Superior Dagger", "Crude Club".
 - **Object:** "Chest, left, 7." `corpseOwn` comes first in the list, then where you died, from another area with the next way out, "where you died,
   Blood Moor, right, 86", or the waypoint and where to go by it, "where you died, Waypoint, Dark Wood, right, 86". Used chests and shrines aren't listed. An open
   Chaos Sanctuary seal is, because the fight depends on which are left: "Opened, Seal 3, up right, 12."
-- **Exit:** the destination. "Den of Evil, up left, 40." Detail: "unexplored" if nobody has been there. A
-  portal is `portalOwned`.
+- **Exit:** the destination, never the sign's "To The Den of Evil", in the terrain overview too. "Den of Evil, up left, 40." Detail:
+  "unexplored" if nobody has been there. A portal is `portalOwned`.
+- **Teleport pad:** where it leads is a detail: "Teleport Pad, left, 12. Leads somewhere new."
 - **Player:** "Raine, down, 20." Below half life: "Raine, down, 20. Life 40." "Dead, Raine, down, 20." (Of a friend this is a state, not an outcome; the direction behind it tells them apart.) In
   another area: the name, then `inArea`, no direction.
 - **Townsfolk:** "Akara, up, 12." With an exclamation mark overhead: "Quest, Akara, up, 12."
@@ -485,7 +506,7 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
 - **Accepted:** "Akara." Silent if its name was the very last thing said. Said all the same when the order takes the place of a
   skill key that had yet to cast, so that the player doesn't wait for the cast.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area. At unexplored ground: "Arrived."
-- **Done:** "Used, Chest." "Picked up, Ist Rune.", or "Picked up." alone when the item's name has just been heard (65). Gold gone for is "Picked up" when just named with that amount, else "450 gold"; gold walked over is its sum once it is calm. "Dropped, Buckler." "Sold, Buckler, 12 gold." "Drunk, Minor Healing Potion."
+- **Done:** "Used, Chest." A shrine's gift, in the game's words, stands for "Used", or follows it when it comes later. "Picked up, Ist Rune.", or "Picked up." alone when the item's name has just been heard (65). Gold gone for is "Picked up" when just named with that amount, else "450 gold"; gold walked over is its sum once it is calm. "Dropped, Buckler." "Sold, Buckler, 12 gold." "Drunk, Minor Healing Potion."
 - **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over
   ground the player knows. It follows, worded as K does, when it can be told: "Blocked, Den of Evil. Door, up, 4."
   While another way is still tried: "Blocked, going round."
@@ -535,6 +556,7 @@ for anything but the target, buffs renewing.
   "percent". Several steps at once speak once. A step rearms 10 points above it. Rising is silent.
 - **The heartbeat** at 25 percent stays, since it works at any speech rate.
 - **Mana:** falling through 20 is news, "Mana 18", rearmed at 30. Casting empties it by design.
+- **Stamina:** only running out is news, "Out of stamina", because the character walks from then on. It rearms at 10 percent. What is left is in the full report.
 - **Mercenary:** falling through 25 is news, "Mercenary 22", then "Dead, Mercenary."
 - **Asked:** "Life 23, 47 of 203." The full report adds, in this order: effects, broken or low gear, ammunition, stamina if not full, the mercenary, minions, running skills and experience. When the orb can't be read: "Life
   unknown", then what to switch on.
@@ -564,6 +586,7 @@ for anything but the target, buffs renewing.
 - In a box being typed in, a key that moves says the character it came to, a space by its name, and "Blank" behind the last. Of a password it
   says the place, "3/8". Backspace or Delete with nothing to take: "Blank".
 - An arrow with no control to go to reads a townsperson's words again. Ctrl or Shift with an arrow, where nothing has lines: "Nothing more".
+- A switch whose name ends in a verb has a comma before its state: "Status effects ending, on".
 - Moving focus cuts in and speaks only what changed. A changed value speaks alone.
 - A control, whichever reader finds it: name, role, value, states, "unavailable", with commas, then a full stop and what explains it.
   "Difficulty, dropdown, Normal. Filter by difficulty." In a game most have no role: "Stony Field, undiscovered."

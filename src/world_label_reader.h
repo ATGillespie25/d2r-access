@@ -21,8 +21,9 @@ bool Read(const D2RL::PluginContext* context, NativeUi::Focus focus, UiText::Rea
 	bool& renderedDescription, UiText::Reader& reader);
 // A monster's name as news: nothing any more once everybody who bore it is off the screen.
 News::Words MonsterWords(std::string text);
-// The readout of the last Read has just been said. A line that names no unit is kept, for GameSaid.
-void Said(std::string_view text, uint64_t now);
+// The readout of the last Read is about to be said. One that names no unit is kept, for GameSaid. True when nothing is under
+// the pointer either: then it is no label but the game's word for what came of something, "You feel healthy.", and news.
+bool Said(std::string_view text, uint64_t now);
 // Whether the game itself has told what came of the order given at `ordered` to use `name` (game_word.h).
 bool GameSaid(std::string_view name, uint64_t ordered);
 void Reset();

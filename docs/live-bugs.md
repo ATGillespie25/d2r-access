@@ -28,14 +28,12 @@ of 60, so the ones marked "slow" may be rarer in play. How often is given as see
 
 In play:
 
-- The death screen's text is cut by "Continue" if a key goes down as it opens. 1 of 3 deaths, but a key is usually down in a fight.
-- The next enemy is named 5 s after the character's death, with a skill key held as they died. Once.
-- Z and X on the death screen: "You are dead" is cut by "Life 0, 0 of 93" or "Mana 0, 0 of 21". 3 of 3. Alt+R there really switches between walking and running.
-- The first F on the death screen waits behind the long text. Once.
-- A shrine is told twice: "Used, Mana Recharge Shrine", cut by the game's own line, which comes after ours and not before. 2 of 2.
-- An enemy's details come before its direction: "Fallen, Demon, Minion, down, 2". They are in the "Killed" line too. Every enemy that has details.
-- "Refused, Bed", though the next F worked. Once.
-- "claudetest says: I can't use this yet." comes before "Cannot equip" and is cut by it. Once.
+- "Refused, Bed", though the next F worked. Once, 22:57:13 in the first run. The order was given in the update in which the walk to it ended, and the bed gave no sign within
+  the second that is allowed. The next F, given standing still, used it at once; a shrine used the same way at the end of a walk worked. So the game may have dropped an
+  order that came as the character was still moving, but nothing in the log shows it, and nothing was changed. The log now has a line for each refusal, `[act] refused id=`: what the body was
+  doing as the order was given and at the end, and how far off both times.
+
+The rest of "In play" was mended on 2026-12-31 and waits to be [heard](live-checks.md).
 
 In menus and windows:
 
@@ -53,8 +51,7 @@ In menus and windows:
 - Escape from the choice of class says "PLAY, button" before "Create New, button". Once.
 - `SettingsIdleMs` shut the settings list unasked, with the chat open.
 
-Right, but tiresome: four lines about stamina on one walk, which the design doesn't have; seven words in 11 s from S in a pack; the cell before "In hand" as an item is
-lifted; "Javelin, superior" on the ground but "Superior Dagger" in the bag; "To The Den of Evil" from Ctrl+O but "Den of Evil" from L; no comma after "Status effects ending on".
+Right, but tiresome: seven words in 11 s from S in a pack; the cell before "In hand" as an item is lifted.
 
 ## Decided by the owner, 2026-12-29
 

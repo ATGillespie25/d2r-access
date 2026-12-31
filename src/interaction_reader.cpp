@@ -496,12 +496,14 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		SkillBranchReader::NoteTab(focus, progression, announcement.text);
 		D2RAccess::AsyncLog::InfoF(context, "[interaction] %s -> \"%s\"", readout.context.c_str(), announcement.text.c_str());
 		SkillBranchReader::Lead(context, focus, progression, readout.body, announcement.text);
-		WorldLabelReader::Said(announcement.text, now);
+		const bool gameWord = WorldLabelReader::Said(announcement.text, now);
 		const bool behindTitle = PlaceSpeech::Shared().Follows(announcement.text, here);
 		g_readPanel = focus.panel;
 		// A monster name is incremental combat news, never a context change; so is an
 		// inventory cell whose item left under the cursor (Y's stash notice goes first).
 		if (monsterLabel) News::Note({.kind = News::Kind::EnemyName, .words = WorldLabelReader::MonsterWords(announcement.text)});
+		// A shrine's gift takes the place of a "Used" still to be said, and follows one that is being said.
+		else if (gameWord) News::Note(News::Kind::Outcome, announcement.text);
 		else if (const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Readout, here, announcement.text,
 			!behindTitle && !skillDetailFollows && !(inventory && announcement.sameFocus), announcement.focus); !line.text.empty())
 			ScreenReader::Speak(line.text, line.interrupt);

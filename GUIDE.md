@@ -65,6 +65,9 @@ These keys act on what you chose, however far away it is on the level.
 | Z, X | say your life and your mana |
 | End | stops you. When nothing is under way, lets go of what you chose |
 
+What stands out about an enemy comes first and the rest behind the number: "Unique, Bishibosh, up, 8. Magic Resistant", or
+"Fallen, down, 2. Minion".
+
 With nothing chosen, F takes the nearest enemy on screen, says its name and direction, and strikes it. With no enemy it
 takes the nearest loot or chest and names it, and with nothing there it says "Nothing near". Exits, waypoints, townspeople, shrines
 and what you dropped yourself it takes only when you chose them. Right after the last kill it only says "No enemies", so that
@@ -110,6 +113,7 @@ The mod tells you what came of it, usually with the name of the thing.
 | Holding | an item is in your hand. Open the inventory and put it down first |
 | No target | the key needs something chosen, and nothing is |
 | Nothing near | F found nothing on screen to use |
+| You are dead | the key does nothing until Enter has taken you back to town |
 
 When a conversation, a panel or a new area opens, you hear that instead. Blows and spells that work say nothing, because
 the game's sounds tell you.

@@ -39,10 +39,8 @@ struct EnemyTraits {
 	bool important = false;
 	bool resurrector = false;
 	bool ranged = false;
-	// What the game shows about the monster beyond its name, spoken after it:
-	// unique, champion, minion, and the enchantments under its health plate.
-	// Empty for an ordinary monster (monster_plate.h).
-	std::string plate;
+	// What the game shows about the monster beyond its name, each empty when there is none (MonsterPlate::Spoken).
+	std::string rank, nature, details;
 	// MonsterData's type flags (+0x1A) and enchantment slots (+0x20) as read, for the log.
 	uint16_t flags = 0;
 	std::array<uint8_t, 9> enchantments{};
@@ -113,8 +111,6 @@ bool SameTarget(const Entity& a, const Entity& b);
 // range is taken for it, which changes nothing while ids are kept. A player's town portal
 // opened anew is the same portal: one per owner (docs/portals.md).
 bool Recreated(const Entity& known, const Entity& loaded);
-// The name to say, followed by an enemy's plate when it has one.
-std::string SpokenName(const Entity& entity, std::string_view separator);
 // A quest object still to be used: the sources of the quest and tome loops.
 // The way down the Forgotten Tower, by Levels.txt Id: 20 is the tower, its door on
 // the Black Marsh, 21 to 25 its Tower Cellar levels, the Countess on the last (a

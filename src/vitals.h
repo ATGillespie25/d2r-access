@@ -146,10 +146,12 @@ private:
 	int held_ = 0;
 };
 
-// Stamina falling through each step, and running out: its drain and regeneration in short bursts of
-// running stay under the points that arm a step again.
-inline constexpr int StaminaSteps[] = {50, 25, 10, 0};
+// Only running out is news, for the character then walks (docs/speech-design.md, 10.4). It regenerates and is spent again
+// in short bursts of running, which stay under the points that arm the step.
+inline constexpr int StaminaSteps[] = {0};
 inline constexpr int StaminaRearm = RearmPoints;
+// Still so by the time it is said, though a little may be back.
+constexpr bool SpentStamina(int percent) { return percent >= 0 && percent < StaminaRearm; }
 
 // A stack held in hand (arrows, bolts, throwing weapons) falling through each
 // step. An item counts as a stack once it has been seen holding more than one.

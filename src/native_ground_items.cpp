@@ -72,6 +72,14 @@ std::string LowQualityName(uintptr_t data, const Tables& tables, uint16_t nameId
 	const std::array<std::string, 2> parts{Localization::Text(textId), Localization::Text(nameId)};
 	return GroundItemText::BaseName(UiText::Clean(MonsterPlate::Compose(format, parts)));
 }
+// A superior item in the game's own words and order, "Superior Dagger", as its tooltip has it; the prefix agrees with
+// the noun, so this takes the tagged name. Empty where the game has no such format.
+std::string SuperiorName(uint16_t nameId) {
+	const auto format = Localization::Text("HiqualityFormat");
+	const std::array<std::string, 2> parts{Localization::Text("Hiquality"), Localization::Text(nameId)};
+	if (format.empty() || parts[0].empty() || parts[1].empty()) return {};
+	return GroundItemText::BaseName(UiText::Clean(MonsterPlate::Compose(format, parts)));
+}
 bool ReadItem(uintptr_t unit, uintptr_t room, const Tables& tables, GroundItems::Point player, GroundItems::Item& item,
 	bool anyDistance = false, bool falling = false) {
 	uint32_t type = 0, mode = 0, classId = 0;
@@ -112,15 +120,16 @@ bool ReadItem(uintptr_t unit, uintptr_t room, const Tables& tables, GroundItems:
 	if (!Peek(data + ItemFlags, flags)) flags = 0;
 	item.silver = GroundItemText::IsSilver(item.quality, flags);
 	// The prefix says the quality, so the quality word is left out: described as a normal item.
-	const auto lowQuality = item.quality == LowQuality ? LowQualityName(data, tables, nameId) : std::string{};
+	const auto graded = item.quality == LowQuality ? LowQualityName(data, tables, nameId)
+		: item.quality == Superior ? SuperiorName(nameId) : std::string{};
 	GroundItemText::LabelNumbers numbers;
 	const auto labels = GroundItemText::CurrentLoaderLabels();
 	if (labels.sockets && GroundItemText::LabelsSockets(item.quality))
 		numbers.sockets = static_cast<uint32_t>(std::max(StatAmount(unit, SocketsStat), 0));
 	if (labels.levels && g_itemLevels && (is(MakeItemCode("weap")) || is(MakeItemCode("armo")) || is(MakeItemCode("ring"))
 		|| is(MakeItemCode("amul")) || is(MakeItemCode("char")) || is(MakeItemCode("jewl")))) (void)Peek(data + ItemLevel, numbers.level);
-	item.name = lowQuality.empty() ? GroundItemText::Describe(item.baseName, item.quality, item.gold.value_or(0), flags, numbers)
-		: GroundItemText::Describe(lowQuality, static_cast<uint32_t>(D2RL::Items::Quality::Normal), 0, flags, numbers);
+	item.name = graded.empty() ? GroundItemText::Describe(item.baseName, item.quality, item.gold.value_or(0), flags, numbers)
+		: GroundItemText::Describe(graded, static_cast<uint32_t>(D2RL::Items::Quality::Normal), 0, flags, numbers);
 	return true;
 }
 }
@@ -156,7 +165,8 @@ UnitLabel ClassLabel(uint32_t classId, uint32_t quality) {
 	if (!g_base || !RuntimeRoots(player, tables)
 		|| !Peek(tables + Items, items) || !items || !Peek(tables + ItemCount, count) || count > MaxTableRows
 		|| classId >= count || !Peek(items + classId * ItemStride + ItemName, nameId)) return {};
-	return {GroundItemText::BaseName(UiText::Clean(Localization::Text(nameId))), quality};
+	return {.baseName = GroundItemText::BaseName(UiText::Clean(Localization::Text(nameId))), .quality = quality,
+		.graded = quality == Superior ? SuperiorName(nameId) : std::string{}};
 }
 uint32_t ItemTableCode(uintptr_t unit) {
 	uintptr_t player = 0, tables = 0, items = 0;

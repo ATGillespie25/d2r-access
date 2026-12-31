@@ -43,6 +43,10 @@ void Board::EnterArea() {
 	Drop(Reason::AreaLeft, [](const Fact& fact) { return RowOf(fact.kind).local; });
 }
 
+void Board::LieDead() {
+	Drop(Reason::Died, [](const Fact& fact) { return RowOf(fact.kind).local; });
+}
+
 void Board::LeaveGame() {
 	Drop(Reason::GameLeft, [](const Fact&) { return true; });
 }
@@ -102,6 +106,7 @@ std::string_view Text(Reason reason) {
 	case Reason::Untrue: return "no longer true";
 	case Reason::Told: return "told by a key";
 	case Reason::AreaLeft: return "area left";
+	case Reason::Died: return "player died";
 	case Reason::GameLeft: return "game left";
 	}
 	return "?";

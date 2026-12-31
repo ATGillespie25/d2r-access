@@ -192,6 +192,17 @@ void ByItself() {
 	ear.book.ByItself();
 	ear.Read(By::Focus, Row, "YES");
 	Check(ear.Take() == "YES", "another place is no part of it");
+	// The death screen, 2026-12-30: a skill's key went down before "Continue" was named, and it cut off who the killer was.
+	ear.Land(Other, false);
+	ear.book.ByItself();
+	ear.book.Pressed();
+	ear.Read(By::Focus, Other, "Continue");
+	Check(ear.Take() == "+Continue", "a key that brought the cursor nowhere makes no answer of a place not named yet");
+	ear.book.ByItself();
+	ear.book.Pressed();
+	ear.book.Again(Other);
+	ear.Read(By::Cursor, Other, "Continue");
+	Check(ear.Take() == "Continue", "one that asks for the place does");
 }
 }
 

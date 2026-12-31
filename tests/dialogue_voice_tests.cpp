@@ -106,6 +106,16 @@ int main() {
 		Check(split.say == tip.body && split.held.empty(), "and the game's own hints");
 	}
 
+	// The character's own voice, 22:43:36 on 2026-12-30, beside the reason that was still to come.
+	const auto game = [](std::string_view key) {
+		return std::string(key == "DialogSpeakerFormatString" ? "%s says: %s" : key == "Playersubtitles21" ? "I can't use this yet."
+			: key == "Playersubtitles03" ? "Help!" : "");
+	};
+	Check(OwnRefusal("claudetest says: I can't use this yet.", game), "a refusal in the character's voice is left to it");
+	for (const char* message : {"Bob says: Help!", "Bob: I can't use this yet.", "claudetest says: I will cleanse this wilderness.", " says: ", ""})
+		Check(!OwnRefusal(message, game), "a friend's call, chat and everything else is read");
+	Check(!OwnRefusal("claudetest says: I can't use this yet.", [](std::string_view) { return std::string{}; }), "without the game's text nothing is held back");
+
 	HeldLines lines;
 	Check(lines.Fresh("One") && !lines.Fresh("One"), "a line come to again is not logged again");
 	Check(lines.Fresh("Two"), "the next line is");

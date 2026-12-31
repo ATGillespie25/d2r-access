@@ -5,6 +5,27 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
+## In play, from the runs in the background, 2026-12-31
+
+Unit tested only.
+
+1. Die with a skill key going down over and over: "claudetest was slain by Carver. You have died. Press ESC to continue.", whole, and then "Continue". A key pressed during those words
+   is "You are dead" at once, over them, and "Continue" follows it.
+2. The same, and wait: no enemy is named after the death, and no "Used", "Refused" or "No enemies".
+3. On the death screen Z, X, Ctrl+E, Ctrl+O, Ctrl+N, Alt+K, U, D and Alt+R: "You are dead" each time and nothing else. Back in town Alt+R says "Walking" if you ran before, so it did not
+   switch. Backslash still says the screen again, Ctrl+S opens the settings, and A presses "Continue".
+4. Press F as soon as the death screen speaks, for the first time since you died: "You are dead", at once.
+5. F on a shrine: "Used, Mana Recharge Shrine" whole, then "Your spiritual force recovers quickly.", or only the second. Neither is cut off.
+6. Tab to a minion: "Fallen, down, 2. Minion". Then backslash: "Fallen, down, 2. Demon, Minion".
+7. Tab to a unique: "Unique, Grief Tongue the Cold, up, 12. Extra Strong". F with nothing chosen: "Unique, Grief Tongue the Cold, down right". Its death: "Killed Grief Tongue the Cold".
+8. In the Arcane Sanctuary, a teleport pad: "Teleport Pad, left, 12. Leads somewhere new".
+9. An item you can't wear, A on its slot: the character's voice, then "Cannot equip: Required Dexterity: 21", and no "claudetest says".
+10. Run until you can't: "Out of stamina", once, and nothing about stamina before it.
+11. In the Blood Moor, once the Den is found, Ctrl+O: "Den of Evil, down, 206", without "To The".
+12. In the settings, News, Space on an entry: "Status effects ending, off", then "Status effects ending, on".
+13. A superior item on the ground, J: "Superior Javelin, left, 5".
+14. If "Refused" comes for a thing that the next F uses, keep the log: the line `[act] refused id=`.
+
 ## The menu bugs of the second live run, 2026-12-30
 
 Unit tested only.
@@ -53,7 +74,7 @@ Unit tested only.
    game then drinks that one, "Empty" is wrong. The log's `[belt]` lines tell what was read.
 9. Die: "claudetest was slain by Carver. You have died. Press ESC to continue.", then "Continue". Backslash: all of it again, with "Continue, 1/1".
 10. Enter an area explored in an earlier game, H and F to what is left. After each "No known way" send the log's `no way on foot` line.
-11. On the death screen Q, F, W, H, Z, I, 1 and Alt+C: "You are dead" each time. A or Escape goes on to town, where all of them work again.
+11. On the death screen Q, F, W, H, I, 1 and Alt+C: "You are dead" each time. A or Escape goes on to town, where all of them work again.
 
 ## Answers cut in, the rest is kept as facts, 2026-12-30
 
@@ -186,13 +207,12 @@ Unit tested only.
 12. A shop, the cube alone, trade and the mercenary's screen are as before. The classic game's panels too.
 13. As a guest in another's game: Alt+S, Shift+A and Ctrl+A answer as when hosting.
 
-## Shrines and arriving in town, 2026-12-30
+## Arriving in town, 2026-12-30
 
 Unit tested only.
 
-1. Touch a shrine with F: the game's own line says what it gave, and no "Used" after it. If both are said, keep the log.
-2. Join a game in camp: the area's name first, then the townsperson nearest you.
-3. Say a line in the chat, and have a friend say one. The log's [notice] lines show how the game writes a chat line, which is what
+1. Join a game in camp: the area's name first, then the townsperson nearest you.
+2. Say a line in the chat, and have a friend say one. The log's [notice] lines show how the game writes a chat line, which is what
    leaving your own character's voiced lines unread waits for.
 
 ## Why a key did nothing, 2026-12-30

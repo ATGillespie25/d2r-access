@@ -34,6 +34,8 @@ const char* BackendName();
 // it is not said again (the owner, 2026-12-30). What nobody asked for is a fact
 // for News::Note (news.h), never a line for here.
 void Speak(std::string_view text, bool interrupt);
+// The answer to a key a service saw go down by itself, perhaps before Pressed was told of it: no hold keeps it waiting.
+void Answer(std::string_view text);
 // The player's life running out: cuts in whatever holds, and other lines of ours let it finish.
 void Danger(std::string_view text);
 // Whether nothing is being said or about to be: the moment for News to say something.

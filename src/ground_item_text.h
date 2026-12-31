@@ -33,8 +33,8 @@ void SetLoaderLabels(LoaderLabels labels);
 bool LabelsSockets(uint32_t quality);
 // The numbers said after the name; a zero is not said.
 struct LabelNumbers { uint32_t level = 0, sockets = 0; };
-// The quality before the name when it is one the game colours, "rare, Ring", and after it otherwise,
-// "Leather Armor, superior" (docs/speech-design.md, 9.10).
+// The quality before the name when it is one the game colours, "rare, Ring" (docs/speech-design.md, 9.10). After it
+// otherwise, "Leather Armor, superior": only where the game's own words, "Superior Leather Armor", can't be had.
 std::string WithQuality(std::string_view name, uint32_t quality, const Strings::Table& strings);
 std::string Describe(std::string_view name, uint32_t quality, int goldAmount, uint32_t itemFlags = 0, LabelNumbers numbers = {});
 const char* Enabled(bool enabled);

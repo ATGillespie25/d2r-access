@@ -29,6 +29,8 @@ std::vector<NativeRooms::Room> VisitedRooms(int level, const std::vector<NativeR
 // level's record is loaded, and when `rooms` (NativeRooms::Read) are not that
 // record's layout: a regenerated map starts with none. `docs/exploration.md`
 std::vector<EntityModel::Entity> KnownPlaces(int level, const std::vector<NativeRooms::Room>& rooms);
+// What a kept place is called wherever it is said: a way out by the area it leads to, "Den of Evil", not its sign.
+std::string PlaceLabel(const EntityModel::Entity& place);
 // Keeps the fixed places among `found` (what the scanner counts as
 // discovered) with the record of the map `rooms` belong to.
 std::map<int, std::vector<EntityModel::Entity>> MapPlaces(uint32_t seed);

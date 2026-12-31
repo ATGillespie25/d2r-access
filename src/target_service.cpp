@@ -89,7 +89,7 @@ std::string LossText(CurrentTarget::Loss loss, const std::string& name) {
 void Named(const EntityModel::Entity& entity) { g_named = entity; }
 void NameNext() { g_named.reset(); }
 bool JustNamed(const EntityModel::Entity& entity) {
-	return g_named && CurrentTarget::Same(*g_named, entity) && ScreenReader::JustSaid(Play::NameOf(entity));
+	return g_named && CurrentTarget::Same(*g_named, entity) && (ScreenReader::JustSaid(Play::NameOf(entity)) || ScreenReader::JustSaid(Play::RankedName(entity)));
 }
 
 void SayStart(const EntityModel::Entity& entity) {

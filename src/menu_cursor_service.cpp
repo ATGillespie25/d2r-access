@@ -26,6 +26,7 @@
 #include "native_list_rows.h"
 #include "native_memory.h"
 #include "native_widgets.h"
+#include "panel_readers.h"
 #include "panel_state.h"
 #include "place_here.h"
 #include "question_reader.h"
@@ -264,7 +265,7 @@ bool Park(const D2RL::PluginContext* context) {
 	return true;
 }
 
-void Refresh(const D2RL::PluginContext* context, uint64_t now) {
+void Refresh(const D2RL::PluginContext* context, uint64_t now, bool key) {
 	const auto checks = NativeMemory::Checks();
 	const auto start = Clock::now();
 	const std::string menu = MenuModel::Build(context);
@@ -364,8 +365,10 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	// The readers say a place once. One come back to, or where an item was taken or put, is said
 	// again, with the value a dropdown left or the slot as it stands now.
 	if (!named && (place == g_place || returned)) FocusTracker::Reannounce();
-	(void)Land(context, now, place, named, !entering);
-	if (!entering && !returned) PlaceSpeech::Shared().ByItself();
+	// A question has its first answer behind it: the words come first, whatever key was pressed while they were read.
+	const bool answer = entering && !key && entry && PanelReaders::Question(NativeWidgets::ReadName(entry->panel));
+	(void)Land(context, now, place, named, !entering || answer);
+	if (answer || (!entering && !returned)) PlaceSpeech::Shared().ByItself();
 	if (named) CursorVoice::Settled();
 }
 
@@ -393,7 +396,7 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction,
 		g_engaged = true;
 		(void)g_arrival.End();
 		PlaceSpeech::Shared().Forget(); // a key asks where it is, whatever was said before
-		Refresh(context, now);
+		Refresh(context, now, true);
 		g_moved = true;
 		g_entered = false;
 		MenuArrowLog::Step(context, direction, {}, g_place, "the first press takes the cursor");
@@ -404,7 +407,7 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction,
 	g_titled = false;
 	g_logBuild = true;
 	if (waited) PlaceSpeech::Shared().Forget();
-	Refresh(context, now);
+	Refresh(context, now, true);
 	g_moved = true;
 	g_entered = false;
 	if (waited) { // the press ends the wait, and says where the cursor is
@@ -442,12 +445,12 @@ void StepList(const D2RL::PluginContext* context, uint64_t now, int delta) {
 	if (!g_engaged) {
 		g_engaged = true;
 		AsyncLog::Info(context, "[cursor] taken by Tab");
-		Refresh(context, now);
+		Refresh(context, now, true);
 	}
 	(void)g_arrival.End();
 	g_titled = false;
 	g_logBuild = true;
-	Refresh(context, now);
+	Refresh(context, now, true);
 	g_moved = true;
 	g_entered = false;
 	MenuNearest::ForgetPath();

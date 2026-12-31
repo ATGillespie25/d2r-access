@@ -75,8 +75,27 @@ void Others() {
 	Entity boss;
 	boss.kind = Kind::Enemy;
 	boss.name = "Bishibosh";
-	boss.enemy.plate = "unique";
-	Check(Name(boss) == "Bishibosh, unique", "an enemy's rank stays with its name");
+	boss.enemy.rank = "Unique";
+	boss.enemy.nature = "Demon";
+	boss.enemy.details = "Magic Resistant, Fire Enchanted";
+	const auto full = [](const Entity& entity, bool asked, const char* detail = "") {
+		return TargetReadout::Full(entity, entity.name, {-18, 0}, 18, detail, asked, English);
+	};
+	// "Fallen, Demon, Minion, down, 2", 2026-12-30: whatever sets it apart leads, and the details come behind the way there.
+	Check(Name(boss) == "Bishibosh", "an outcome says the name alone");
+	Check(TargetReadout::Way(TargetReadout::Ranked(boss, boss.name, English), {-18, 0}, 18, English) == "Unique, Bishibosh, left",
+		"one that a key takes by itself has its rank first, and no details");
+	Check(full(boss, false) == "Unique, Bishibosh, left, 12. Magic Resistant, Fire Enchanted", "a jump adds the details behind the number");
+	Check(full(boss, true) == "Unique, Bishibosh, left, 12. Demon, Magic Resistant, Fire Enchanted", "and only the target asked for says what it is");
+	Entity fallen;
+	fallen.kind = Kind::Enemy;
+	fallen.name = "Fallen";
+	Check(full(fallen, true) == "Fallen, left, 12", "with nothing to tell of it there is nothing after the number");
+	fallen.enemy.details = "Minion";
+	Check(full(fallen, false) == "Fallen, left, 12. Minion", "a minion is one behind the number");
+	Entity pad;
+	pad.name = "Teleport Pad";
+	Check(full(pad, false, English.padLeadsNew) == "Teleport Pad, left, 12. Leads somewhere new", "where a pad leads is a detail like any other");
 }
 }
 

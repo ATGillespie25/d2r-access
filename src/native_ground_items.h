@@ -33,7 +33,7 @@ std::optional<uint32_t> ClassOfCode(uint32_t code);
 struct UnitLabel {
 	std::string baseName;
 	uint32_t quality = 0, id = 0, flags = 0;
-	std::string graded; // a low-quality item's whole name, "Crude Club"; of an item unit alone
+	std::string graded; // the game's whole name: "Superior Club" of a class, "Crude Club" of an item unit alone
 };
 // Table name of an item known by its class row (the SDK's ItemInfo::classId),
 // with the quality it was given.

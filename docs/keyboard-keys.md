@@ -182,8 +182,10 @@ typing we can't see; the line says how long before the key was let go, and how l
 **While an area loads,** which is as long as the loading screen is up, every key of play but End, the screens' Alt keys among them, is "Loading", and is kept from the game, whose H would open its
 help. So it is on the loading screen that opens a game. What the player holds down goes on afterwards: W, S, the arrows.
 
-**On the death screen** every key that asks for something in play is "You are dead": the mod's, and of the game's 1 to 4, F1 to F8, I, B, T, P, M and O. The
-game's are only looked at, by their default bindings, and still reach it (`src/game_keys.*`). What works in any menu works there: the arrows, A, Enter, Escape, backslash.
+**On the death screen** every key of the mod is "You are dead" and does nothing, but for those named in `KeyBindings::WorksDead`: A, Tab, J, Home, End, the page keys alone
+and with Ctrl, backslash, and Ctrl+S with the settings list's own. A key added later is "You are dead" too until it is put there. A service's key is stopped before the service has it
+(`InputActions::SetPressHook`). The arrows, Enter and Escape are the menu's as anywhere. Of the game's own keys 1 to 4, F1 to F8, I, B, T, P, M and O have the same
+answer; they are only looked at, by their default bindings, and still reach the game (`src/game_keys.*`).
 
 **With the keyboard's menus switched off** by a check that failed at the start ([what is said then](speech-design.md#7-failure-and-silence)), the menu keys do nothing but
 say "Mod: off, menus with the keyboard". Before a game starts that is the arrows, Page Up, Page Down, Home, End and Tab only: a letter may be typed into a box we can't see.

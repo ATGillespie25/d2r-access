@@ -351,7 +351,7 @@ do wins over that. Pads on floor lead out from the waypoint; pads on a shut cell
 A pad looks the same before and after use and the automap draws none (READ, `objects.txt`), so no "used" mark is given.
 Where a pad leads is said instead. All on in Ctrl+S:
 
-- `pad-leads`: the scanner says "leads where you have been" or "leads somewhere new", or nothing when the room does not
+- `pad-leads`: the scanner says "Leads where you have been" or "Leads somewhere new" behind the pad's distance, or nothing when the room does not
   settle it. A pad is stood at when the player comes within 5 cells of it.
 - `pad-sounds`: a loop at the nearest two pads, one for new and one for been.
 - `pad-steps`: an unexplored area's distance is the steps of the way on foot and through pads, and the list sorts by it.

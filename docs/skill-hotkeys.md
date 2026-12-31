@@ -48,7 +48,7 @@ up end without a blow, "Out of reach, Fallen" is said whole before the order's o
 Whatever is replaced has a line, `[speech] silent, replaced, skill key: Fire Bolt` or `..., order: act`. Until a cast is over a walk gives no order, since the
 game would lose it.
 
-**While the character is dead** a skill key, F, Shift+Home and Ctrl+R are "You are dead", and on the death screen every other key of play is too.
+**While the character is dead** a skill key, F, Shift+Home and Ctrl+R are "You are dead", and on the death screen every other key but [those that work it](keyboard-keys.md) is too.
 
 **Several keys held:** once a key has cast the last pressed wins, and the one before goes on when it comes up (`HoldStack`, `SkillTurns`). A key held through a
 menu, a death, another area or End does nothing more until it is pressed again.

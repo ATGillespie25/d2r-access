@@ -53,6 +53,11 @@ void NewGame() {
 namespace D2RAccess::TerrainService {
 using namespace PlaceDiscovery;
 
+std::string PlaceLabel(const EntityModel::Entity& place) {
+	return place.kind == EntityModel::Kind::Exit && place.destinationLevel
+		? TargetReadout::Name(place, NativeEntities::LevelName(place.destinationLevel), Strings::Current()) : place.name;
+}
+
 std::vector<EntityModel::Entity> KnownPlaces(int level, const std::vector<NativeRooms::Room>& rooms) {
 	std::vector<EntityModel::Entity> result;
 	std::vector<ExploredStore::Place> places;
@@ -90,13 +95,8 @@ std::map<int, std::vector<EntityModel::Entity>> MapPlaces(uint32_t seed) {
 }
 
 void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, const std::vector<EntityModel::Entity>& found, CollisionWorld::Position player) {
-	// Stored by its plain name, said by the scanner's (a tomb with its symbol: a tester, 2026-10-20), a way out
-	// by the area it leads to: "Den of Evil", not the sign's "To The Den of Evil".
+	// Stored by its plain name, said by the scanner's (a tomb with its symbol: a tester, 2026-10-20).
 	struct Found { ExploredStore::Place place; bool quest; std::string label; };
-	const auto label = [](const EntityModel::Entity& entity) {
-		return entity.kind == EntityModel::Kind::Exit && entity.destinationLevel
-			? TargetReadout::Name(entity, NativeEntities::LevelName(entity.destinationLevel), Strings::Current()) : entity.name;
-	};
 	const bool town = Generated::FindLevelFlags(level).town;
 	std::vector<Found> fixed;
 	std::vector<std::pair<uint64_t, std::string>> opened; // revealed exits with no place: identity, label
@@ -105,13 +105,13 @@ void RememberPlaces(int level, const std::vector<NativeRooms::Room>& rooms, cons
 		if (!quest && !MapSurvey::Fixed(entity)) {
 			if (entity.kind == EntityModel::Kind::Exit && entity.category == EntityModel::Category::Exit && !entity.placeId
 				&& entity.unit == static_cast<uint8_t>(NativeActions::Unit::Object))
-				opened.emplace_back(NativeLevelExits::Identity(entity.position), label(entity));
+				opened.emplace_back(NativeLevelExits::Identity(entity.position), PlaceLabel(entity));
 			continue;
 		}
 		// A quest object is known by where it stands; a Cairn Stone by its name without the symbol.
 		fixed.push_back({{entity.id, entity.placeId ? entity.placeId : NativeLevelExits::Identity(entity.position),
 			entity.position.x, entity.position.y, entity.destinationLevel, entity.worldName.empty() ? entity.name : entity.worldName,
-			static_cast<uint8_t>(entity.kind), static_cast<uint8_t>(entity.category), entity.nameKey}, quest, label(entity)});
+			static_cast<uint8_t>(entity.kind), static_cast<uint8_t>(entity.category), entity.nameKey}, quest, PlaceLabel(entity)});
 	}
 	std::vector<std::pair<uint64_t, std::string>> finds; // what each is known by, and its words
 	ExplorationStore::WithPlaces(level, rooms, [&](std::vector<ExploredStore::Place>& known, std::vector<uint64_t>&) {

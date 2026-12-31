@@ -103,11 +103,13 @@ News::Words MonsterWords(std::string text) {
 	return [text = std::move(text), label = g_monster, borne] { return borne && NpcService::EnemyShown(label) == false ? std::string{} : text; };
 }
 
-void Said(std::string_view text, uint64_t now) {
-	if (!g_unborne) return;
+bool Said(std::string_view text, uint64_t now) {
+	if (!g_unborne) return false;
 	// LabelTarget leaves out what lies on the ground.
-	if (const auto hovered = NativeHover::Read(); hovered && hovered->type == static_cast<uint32_t>(NativeActions::Unit::Item)) return;
+	const auto hovered = NativeHover::Read();
+	if (hovered && hovered->type == static_cast<uint32_t>(NativeActions::Unit::Item)) return false;
 	g_gameWord.Said(text, now);
+	return !hovered;
 }
 
 bool GameSaid(std::string_view name, uint64_t ordered) { return g_gameWord.Tells(name, ordered); }

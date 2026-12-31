@@ -2,6 +2,7 @@
 // times the log gives, and exactly these lines sent, in this order. The deaths go through KillNotice and the names
 // through TargetService, as in the game; the enemies about, the clock and the screen reader are stand-ins.
 #include "async_log.h"
+#include "body_state.h"
 #include "combat_target.h"
 #include "game_session.h"
 #include "kill_notice.h"
@@ -36,6 +37,7 @@ Lines sent;
 std::vector<Entity> foes;
 GameSession::Handler session = nullptr;
 bool inPlay = true, readable = true;
+BodyState::Reading body{.read = true, .body = BodyState::Body::Standing};
 }
 
 extern "C" {
@@ -54,6 +56,7 @@ bool Subscribe(const char*, Kinds, Handler handler) { session = handler; return 
 void Unsubscribe(Handler) {}
 }
 namespace D2RAccess::PlayScreen { bool InPlay() { return inPlay; } }
+namespace D2RAccess::BodyState { const Reading& Now() { return body; } }
 namespace D2RAccess::Tutorial { bool Busy() { return false; } }
 namespace D2RAccess::MovementService { Mode CurrentMode() { return Mode::Idle; } }
 namespace D2RAccess::NativeEntities {
@@ -73,6 +76,7 @@ std::vector<CombatTarget::Candidate> Monsters(const Scene& scene) {
 	return found;
 }
 std::string NameOf(const Entity& entity) { return entity.name; }
+std::string RankedName(const Entity& entity) { return entity.name; }
 }
 
 namespace {
@@ -304,6 +308,19 @@ void OneLeftOutOfSight() {
 }
 
 // A refusal carries its name even right after it was said: what still lies there has to be known.
+// 23:03:23: the skill key was held as the player died, and "Fallen, left" came 6 s later, behind the death screen's words.
+void ThePlayerDies() {
+	Begin(23.4);
+	Foe(8, "Fallen");
+	To(23.4);
+	ScreenReader::Speak("Fallen, right", true);
+	News::Note({.kind = News::Kind::NextEnemy, .words = [] { return std::string("Fallen, left"); }, .about = 8});
+	body.body = BodyState::Body::Down;
+	ScreenReader::Speak("claudetest was slain by Fallen. You have died. Press ESC to continue.", true);
+	Expect(40, {"Fallen, right", "claudetest was slain by Fallen. You have died. Press ESC to continue."}, "to the dead nobody is next");
+	body.body = BodyState::Body::Standing;
+}
+
 void Refused() {
 	Begin(0);
 	const auto bow = Thing(1, "Short Bow");
@@ -313,7 +330,7 @@ void Refused() {
 }
 
 int main() {
-	OneLeftOutOfSight(); Refused();
+	OneLeftOutOfSight(); Refused(); ThePlayerDies();
 	ALevelInAFight(); ACrowd(); AFightAndLoot(); Arriving(); WhatIsNew(); WhoDied();
 	Passed();
 	return 0;

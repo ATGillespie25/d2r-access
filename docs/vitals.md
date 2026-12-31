@@ -55,8 +55,8 @@ mentioned. Behind the `movement-alerts` switch (Ctrl+S, on by default):
   `forceWalk*`), which a tester heard as the game toggling (2026-10-12). The toggle flag itself is
   not read, so a toggle before any step says nothing.
 - **Stamina** is `GetStat` 10 over 11 (`NativeStatus::PlayerMovement`); the ratio holds whatever
-  the fixed-point scale. Falling through 50, 25 and 10 percent is spoken, and "Out of stamina" at
-  zero; a step re-arms once stamina recovers 10 points above it (`Vitals::FallMeter`). BACK+X
+  the fixed-point scale. "Out of stamina" is spoken at zero, and again only after 10 percent has come
+  back (`Vitals::FallMeter`); 50, 25 and 10 were spoken too until 2026-12-31. BACK+X
   adds stamina when it is not full. `[vitals] movement` logs the raw values on each alert.
 - **Ammunition** (`ammo-alerts`, on): a stack in hand (seen holding more than one) falling to
   20 or 5 is spoken as "Arrows: 20 remaining" (`Vitals::AmmoMeter`, quantity from the

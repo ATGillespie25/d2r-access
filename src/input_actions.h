@@ -17,6 +17,11 @@ D2RL::Input::Result Register(const D2RL::InputService* input, const D2RL::Plugin
 	const D2RL::Input::ActionRegistration* action, D2RL::Input::ActionHandle* handle);
 D2RL::Input::Result Unregister(const D2RL::InputService* input, const D2RL::PluginContext* context, D2RL::Input::ActionHandle handle);
 
+// Asked as the loader, or Fire, reports a press, before the action has it: true keeps the press from the action and from
+// the game. `first`: not the repeat of a key that is held. Any thread.
+using PressHook = bool (*)(std::string_view id, bool first) noexcept;
+void SetPressHook(PressHook hook);
+
 // Watches the bindings while Options is open: the first change says to press Apply, and closing
 // Options with a change the loader did not save says it will be lost.
 void Tick(const D2RL::PluginContext* context, uint64_t now);

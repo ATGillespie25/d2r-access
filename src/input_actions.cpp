@@ -7,6 +7,8 @@
 
 #include <windows.h>
 #include <algorithm>
+#include <atomic>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -28,16 +30,35 @@ struct Tracked {
 	D2RL::Input::ActionHandle handle;
 	std::string id;
 	BindingStore::Keys defaults;
+	struct Action* action;
+};
+// Never freed: the loader may be calling one as it is unregistered.
+struct Action {
+	std::string id;
 	D2RL::Input::ActionCallback callback;
 	void* userData;
+	std::atomic<bool> down{false};
 };
 
 std::mutex g_mutex;
+std::deque<Action> g_actions;
+std::atomic<PressHook> g_hook{nullptr};
 std::vector<Tracked> g_tracked;
 bool g_watching = false, g_changed = false, g_hinted = false;
 uint64_t g_polled = 0;
 std::vector<BindingStore::Keys> g_seen;
 std::filesystem::file_time_type g_stamp{};
+
+auto __cdecl OnAction(const D2RL::PluginContext* context, const D2RL::Input::ActionEvent* event, void* userData) noexcept
+	-> D2RL::Input::ActionResult {
+	using namespace D2RL::Input;
+	auto& action = *static_cast<Action*>(userData);
+	if (HasActionEventField(event, ActionEventRequiredSize)) {
+		const bool pressed = event->kind == ActionEventKind::Pressed, held = action.down.exchange(pressed);
+		if (const auto hook = g_hook.load(); pressed && hook && hook(action.id, !held)) return ActionResult::Handled;
+	}
+	return action.callback(context, event, action.userData);
+}
 
 BindingStore::Keys KeysOf(D2RL::Input::Binding primary, D2RL::Input::Binding secondary) {
 	return {static_cast<uint32_t>(primary.key), static_cast<uint32_t>(primary.modifier),
@@ -88,29 +109,37 @@ std::vector<BindingStore::Action> Current(const D2RL::PluginContext* context) {
 
 D2RL::Input::Result Register(const D2RL::InputService* input, const D2RL::PluginContext* context,
 	const D2RL::Input::ActionRegistration* action, D2RL::Input::ActionHandle* handle) {
-	const auto result = input->registerAction(context, action, handle);
-	if (result == D2RL::Input::Result::Success && action->logicalId) {
+	if (!action->logicalId || !action->callback) return input->registerAction(context, action, handle);
+	Action* ours = nullptr;
+	{
 		std::lock_guard lock(g_mutex);
-		g_tracked.push_back({input, *handle, action->logicalId, KeysOf(action->defaultPrimary, action->defaultSecondary),
-			action->callback, action->userData});
+		ours = &g_actions.emplace_back(action->logicalId, action->callback, action->userData);
+	}
+	auto registration = *action;
+	registration.callback = OnAction;
+	registration.userData = ours;
+	const auto result = input->registerAction(context, &registration, handle);
+	if (result == D2RL::Input::Result::Success) {
+		std::lock_guard lock(g_mutex);
+		g_tracked.push_back({input, *handle, action->logicalId, KeysOf(action->defaultPrimary, action->defaultSecondary), ours});
 	}
 	return result;
 }
 
+void SetPressHook(PressHook hook) { g_hook = hook; }
+
 std::optional<bool> Fire(const D2RL::PluginContext* context, std::string_view id, D2RL::Input::Binding key, bool pressed) {
 	using namespace D2RL::Input;
 	ActionEvent event{.structSize = ActionEventSize, .kind = pressed ? ActionEventKind::Pressed : ActionEventKind::Released, .binding = key};
-	ActionCallback callback = nullptr;
-	void* userData = nullptr;
+	Action* action = nullptr;
 	{
 		std::lock_guard lock(g_mutex);
 		const auto tracked = std::ranges::find(g_tracked, id, &Tracked::id);
 		if (tracked == g_tracked.end()) return std::nullopt;
 		event.action = tracked->handle;
-		callback = tracked->callback;
-		userData = tracked->userData;
+		action = tracked->action;
 	}
-	return callback && callback(context, &event, userData) == ActionResult::Handled;
+	return OnAction(context, &event, action) == ActionResult::Handled;
 }
 
 D2RL::Input::Result Unregister(const D2RL::InputService* input, const D2RL::PluginContext* context, D2RL::Input::ActionHandle handle) {
