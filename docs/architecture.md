@@ -29,7 +29,7 @@ they post, and window titles come before what stands in the window.
 | Input | `InputDirection`, which also tells `PadFilter` what to keep from the game |
 | Open panels | `PanelList`, `PanelAudit` |
 | Titles | `WindowAnnouncer` |
-| Keys | `TutorialOffer`, `KeyboardService`, `KeyboardMenu`, the pad's menu navigation |
+| Keys | `TutorialOffer`, `TestDriver`, `KeyboardService`, `KeyboardMenu`, the pad's menu navigation |
 | Menus and texts | `GameTextReader`, `FocusTracker`, then the readers of single things |
 | The world | quests, rooms, places, terrain, items, the scanner, enemies, life, trade |
 | Checks for the log | `FocusProbe`, `LogRightStickPush` |
@@ -40,7 +40,7 @@ items, the scanner and others hold back what nobody asked for.
 Three traits change how a row is treated:
 
 - `Hooks`: started only while `[native] enabled` in the config allows code hooks.
-- `Vital`: without it the plugin doesn't load. Only `UiMessageMonitor` is.
+- `Vital`: without it the plugin doesn't load. `UiMessageMonitor` is, and `TestDriver`, which only fails in test mode.
 - `Panels`: its tick may open or close a panel, so `PlayScreen::InPlay`, which is asked of the game once an update, is
   asked again after it.
 
@@ -58,6 +58,7 @@ gets copies through a queue and never touches the game.
 | Thread | What it does |
 |---|---|
 | Speech, `screen_reader.cpp` | the calls into PRISM; `SpeechQueue`, pure, decides the order |
+| Test pipe, `test_pipe.cpp` | carries lines between a test's runner and `TestDriver`; only in test mode |
 | Log, `async_log.cpp` | writes the log, because the loader's logger flushes the disk |
 | Sound, `item_audio.cpp`, `entity_cue_audio.cpp`, `low_life_audio.cpp`, `charge_chord.cpp` | mixing and playing |
 | Archive, `ExploredStore::Store` | reads and writes the explored maps |
@@ -132,6 +133,17 @@ its own.
 
 How each part behaves is described in [the current target](current-target.md), [skill keys](skill-hotkeys.md),
 [toward and away](back-away.md) and [exploration](exploration.md).
+
+### The one way to the player's keys, pointer and window
+
+`game_window` is the only file that asks Windows which keys are down, where the pointer is and which window is in front,
+and the only one that sends real input. `tests/input_seam_tests.cpp` searches the sources for calls beside it. Outside
+test mode it says what Windows says. In [test mode](testing.md#in-the-background) the game counts as in front while it is
+behind, the keys are the ones the test holds down, no pad is connected, and real input is refused and counted.
+
+`TestDriver` does what a runner asks for by name. It feeds the action's key to `game_window`, calls the action's callback
+as the loader would (`InputActions::Fire`), and lets go an update later, so all that follows is what a real key does. What
+it may not do is decided in `test_command`, pure.
 
 ## Menus and what they say
 

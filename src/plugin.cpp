@@ -67,6 +67,8 @@
 #include "room_service.h"
 #include "route_description.h"
 #include "terrain_service.h"
+#include "test_driver.h"
+#include "test_mode.h"
 #include "death_place_service.h"
 #include "place_service.h"
 #include "boss_life_service.h"
@@ -244,9 +246,10 @@ bool StartSpeech(const D2RL::PluginContext* context, bool) {
 	// Before Initialize so its [speech]/[prism] lines are logged (Initialize preserves the
 	// context across its own Shutdown), and again after: a failed attempt's Shutdown clears it.
 	ScreenReader::LogTo(context);
-	g_speaking = ScreenReader::Initialize(context->pluginDirectory);
+	g_speaking = TestMode::On() ? ScreenReader::InitializeSilent() : ScreenReader::Initialize(context->pluginDirectory);
 	ScreenReader::LogTo(context);
-	if (g_speaking) AsyncLog::InfoF(context, "PRISM ready, backend: %s", ScreenReader::BackendName());
+	if (g_speaking && TestMode::On()) AsyncLog::Info(context, "[test] PRISM is left out: nothing is spoken, only logged.");
+	else if (g_speaking) AsyncLog::InfoF(context, "PRISM ready, backend: %s", ScreenReader::BackendName());
 	else AsyncLog::ErrorF(context, "%s: %s", Strings::Current().screenReaderMissing, ScreenReader::LastError());
 	return g_speaking;
 }
@@ -267,6 +270,8 @@ constexpr ServiceTable::Row Services[] = {
 	{"WindowAnnouncer", Tick<WindowAnnouncer::Tick>},
 	// While the tutorial's question is open, this update's input is its own, before any reader's.
 	{"TutorialOffer", Tick<TutorialOffer::Tick>},
+	// Before the keys: it presses them in the name of a test. Without test mode it does nothing, not even start.
+	{"TestDriver", Tick<TestDriver::Tick>, Start<TestDriver::Register>, TestDriver::Unregister, nullptr, ServiceTable::Vital},
 	// Before every reader: a key posts the gesture a reader takes this same update.
 	{"KeyboardService", Tick<KeyboardService::Tick>, Start<KeyboardService::Register>, KeyboardService::Unregister,
 		"[keyboard] Keyboard play unavailable.", ServiceTable::Panels},
@@ -356,7 +361,7 @@ constexpr ServiceTable::Row Services[] = {
 // Not the order of an update: what others stand on is started first and ended last, and those that listen to the
 // game's events are told of them in this order.
 constexpr const char* StartOrder[] = {
-	"Localization", "Descriptions", "AudioDescription", "ScreenReader", "UiMessageMonitor", "InputDirection", "ProgressService",
+	"Localization", "Descriptions", "AudioDescription", "ScreenReader", "TestDriver", "UiMessageMonitor", "InputDirection", "ProgressService",
 	"NativeWidgets", "NativeButtons", "NativeBelt", "MultiplayerReader", "MenuNavigation/SkillNavigation", "NativeHover",
 	"NativeHitChance", "NativeWaypoints", "NativeQuestFlags", "NativeEclipse",
 	"GameSession", "News", "NativeCairn", "NativeTooltips", "NativePointer", "NativeTextBox", "PadFilter",
@@ -372,6 +377,7 @@ static_assert(ServiceTable::Complete(Services, StartOrder), "StartOrder must nam
 static_assert(ServiceTable::Find(Services, "InputDirection") == 0, "every reader of an update stands on the input it samples");
 static_assert(ServiceTable::Before(Services, "KeyboardService", "KeyboardMenu", "MenuNavigation/SkillNavigation", "GameTextReader",
 	"MapSurveyService", "RouteDescription", "SkillHotkeyService"), "a key posts what these take in the same update");
+static_assert(ServiceTable::Before(Services, "TestDriver", "KeyboardService"), "a test's key is answered in the update it is pressed in");
 static_assert(ServiceTable::Before(Services, "GameTextReader", "FocusTracker", "TabHighlight", "QuestService", "TutorialService",
 	"GroundItemService", "MapSurveyService", "NpcService", "SkillHotkeyService"), "these ask whether it has the speech");
 static_assert(ServiceTable::Before(Services, "PanelList", "PanelAudit", "WindowAnnouncer"), "every reader asks which panels are open");
@@ -565,6 +571,12 @@ D2RL_PLUGIN_EXPORT auto D2RLoaderLoadPlugin(const D2RL::PluginContext* context) 
 		return false;
 	}
 
+	// Before anything that asks about the player's keys, window, saves or screen reader.
+	TestMode::Read();
+	if (TestMode::On() && !TestMode::Asked()) {
+		TestDriver::Refuse(context, "the value of D2R_ACCESS_TEST is not one the runner writes");
+		return false;
+	}
 	if (!D2RAccess::AsyncLog::Initialize()) return false;
 
 	// The native readers depend on what this loader build resolves, so every log

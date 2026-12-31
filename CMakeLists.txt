@@ -112,6 +112,9 @@ add_library(d2r-access SHARED
 	src/input_direction.cpp
 	src/game_window.cpp
 	src/test_mode.cpp
+	src/test_command.cpp
+	src/test_pipe.cpp
+	src/test_driver.cpp
 	src/feature_report.cpp
 	src/delete_countdown.cpp
 	src/loader_notifications.cpp
@@ -1036,6 +1039,15 @@ if(BUILD_TESTING)
 	d2r_test(test-mode-tests tests/test_mode_tests.cpp src/test_mode.cpp src/game_window.cpp src/settings_file.cpp)
 	add_test(NAME test-mode-off COMMAND test-mode-tests off)
 	add_test(NAME test-mode-on COMMAND test-mode-tests on)
+	d2r_test(test-command-tests tests/test_command_tests.cpp src/test_command.cpp)
+	add_test(NAME test-command COMMAND test-command-tests)
+	d2r_test(test-pipe-tests tests/test_pipe_tests.cpp src/test_pipe.cpp)
+	add_test(NAME test-pipe COMMAND test-pipe-tests)
+	d2r_test(test-driver-tests tests/test_driver_tests.cpp src/test_driver.cpp src/test_pipe.cpp src/test_command.cpp src/test_mode.cpp src/game_window.cpp
+		src/input_actions.cpp src/binding_store.cpp src/speech_strings.cpp)
+	target_link_libraries(test-driver-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME test-driver-off COMMAND test-driver-tests off)
+	add_test(NAME test-driver-on COMMAND test-driver-tests on)
 	d2r_test(input-seam-tests tests/input_seam_tests.cpp)
 	add_test(NAME input-seam COMMAND input-seam-tests "${CMAKE_CURRENT_SOURCE_DIR}/src")
 	# Every key of the mod, across services, and what the ones of keyboard play mean where.

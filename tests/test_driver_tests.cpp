@@ -1,0 +1,274 @@
+// Test mode's hands (test_driver.h) from the pipe to the action's callback, with the real key registry (input_actions)
+// and a stand-in for the loader and the game. "off" is every player's game: nothing is opened.
+#include "act_watch.h"
+#include "async_log.h"
+#include "game_window.h"
+#include "input_actions.h"
+#include "keyboard_service.h"
+#include "menu_mouse.h"
+#include "movement_service.h"
+#include "native_ui.h"
+#include "native_widgets.h"
+#include "news.h"
+#include "panel_state.h"
+#include "play_screen.h"
+#include "screen_reader.h"
+#include "skill_key_service.h"
+#include "test_driver.h"
+#include "test_mode.h"
+#include "test_support.h"
+
+#include <windows.h>
+
+#include <functional>
+#include <map>
+#include <string>
+#include <vector>
+
+using namespace D2RAccess;
+
+namespace {
+std::vector<std::string> g_log, g_panels;
+std::string g_focus;
+bool g_walking = false, g_talking = false;
+unsigned long long g_spoken = 0;
+std::vector<Play::Command> g_posted;
+}
+
+namespace D2RAccess {
+namespace AsyncLog {
+void Info(const D2RL::PluginContext*, const char* text) noexcept { g_log.emplace_back(text); }
+void InfoF(const D2RL::PluginContext*, const char* format, ...) noexcept {
+	char text[1024]{};
+	va_list args;
+	va_start(args, format);
+	std::vsnprintf(text, sizeof(text), format, args);
+	va_end(args);
+	g_log.emplace_back(text);
+}
+void WarnF(const D2RL::PluginContext*, const char* format, ...) noexcept {
+	char text[1024]{};
+	va_list args;
+	va_start(args, format);
+	std::vsnprintf(text, sizeof(text), format, args);
+	va_end(args);
+	g_log.emplace_back(text);
+}
+}
+namespace ActWatch { bool Owes() { return false; } bool OwesHop() { return false; } }
+namespace KeyboardService { bool Playing() { return true; } void Post(Play::Command command) { g_posted.push_back(command); } }
+namespace MenuMouse { bool Busy() { return false; } }
+namespace MovementService { bool Underway() { return g_walking; } }
+namespace NativeUi { Focus CurrentFocus() { return {1, g_focus.empty() ? 0u : 2u}; } }
+namespace NativeWidgets { std::string ReadName(uintptr_t) { return g_focus; } }
+namespace News { void Note(Fact) {} }
+namespace PanelState { const std::vector<std::string>& OpenPanels() { return g_panels; } bool IsOpen(std::string_view) { return false; } }
+namespace PlayScreen { bool Loading() { return false; } }
+namespace ScreenReader { bool Quiet() { return !g_talking; } unsigned long long LastSpoken() { return g_spoken; } }
+namespace SkillKeyService { bool Idle() { return true; } }
+}
+
+namespace {
+using namespace D2RL::Input;
+
+// The loader: hands out handles and says which key each action has.
+std::map<ActionHandle, Binding> g_bindings;
+Result __cdecl RegisterAction(const D2RL::PluginContext*, const ActionRegistration* action, ActionHandle* handle) noexcept {
+	*handle = g_bindings.size() + 1;
+	g_bindings[*handle] = action->defaultPrimary;
+	return Result::Success;
+}
+Result __cdecl UnregisterAction(const D2RL::PluginContext*, ActionHandle handle) noexcept { g_bindings.erase(handle); return Result::Success; }
+Result __cdecl GetBinding(const D2RL::PluginContext*, ActionHandle handle, BindingSlot slot, Binding* binding) noexcept {
+	*binding = slot == BindingSlot::Primary ? g_bindings[handle] : Binding{};
+	return Result::Success;
+}
+const D2RL::InputService input{D2RL::InputServiceSize, D2RL::InputService::AbiVersion, RegisterAction, UnregisterAction, GetBinding};
+
+void Error(const D2RL::PluginContext*, const char* text) noexcept { g_log.emplace_back(text); }
+const D2RL::PluginApi api{.apiSize = D2RL::PluginApiSize, .logInfo = Error, .logWarn = Error, .logError = Error};
+const D2RL::PluginContext context{.contextSize = sizeof(D2RL::PluginContext), .api = &api};
+
+struct Call { std::string id; ActionEventKind kind; bool keyDown, controlDown; };
+std::vector<Call> g_calls;
+bool g_keeps = true;
+ActionResult __cdecl Called(const D2RL::PluginContext*, const ActionEvent* event, void* id) noexcept {
+	g_calls.push_back({static_cast<const char*>(id), event->kind, GameWindow::KeyDown(static_cast<int>(event->binding.key)), GameWindow::KeyDown(VK_CONTROL)});
+	return g_keeps ? ActionResult::Handled : ActionResult::Ignored;
+}
+void Add(const char* id, Key key, Modifier modifier) {
+	ActionRegistration action{};
+	action.logicalId = id;
+	action.defaultPrimary = {key, modifier};
+	action.callback = Called;
+	action.userData = const_cast<char*>(id);
+	ActionHandle handle = 0;
+	Check(InputActions::Register(&input, &context, &action, &handle) == Result::Success, "an action");
+}
+
+constexpr const wchar_t* Path = L"\\\\.\\pipe\\d2r-access-test-";
+bool Within(const std::function<bool()>& done) {
+	for (const auto end = GetTickCount64() + 5000; GetTickCount64() < end; Sleep(1)) if (done()) return true;
+	return done();
+}
+bool Logged(std::string_view part) {
+	for (const auto& line : g_log) if (line.find(part) != std::string::npos) return true;
+	return false;
+}
+
+class Runner {
+public:
+	explicit Runner(const std::wstring& path) {
+		Check(Within([&] { return (pipe_ = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr)) != INVALID_HANDLE_VALUE; }), "the runner gets in");
+		Check(Next() == "d2r-access test 1", "and is greeted");
+	}
+	~Runner() { CloseHandle(pipe_); }
+	void Send(const std::string& line) {
+		DWORD written = 0;
+		Check(WriteFile(pipe_, (line + "\n").c_str(), static_cast<DWORD>(line.size() + 1), &written, nullptr), "a line is sent");
+	}
+	// The next line back, with the game running meanwhile.
+	std::string Next() {
+		Check(Within([&] {
+			TestDriver::Tick(&context);
+			DWORD there = 0, got = 0;
+			if (PeekNamedPipe(pipe_, nullptr, 0, nullptr, &there, nullptr) && there) {
+				std::string text(there, '\0');
+				if (ReadFile(pipe_, text.data(), there, &got, nullptr)) back_ += text;
+			}
+			return back_.find('\n') != std::string::npos;
+		}), "an answer comes");
+		const auto end = back_.find('\n');
+		const auto line = back_.substr(0, end);
+		back_.erase(0, end + 1);
+		return line;
+	}
+	std::string Ask(const std::string& line) { Send(line); return Next(); }
+private:
+	HANDLE pipe_ = INVALID_HANDLE_VALUE;
+	std::string back_;
+};
+
+DWORD Handles() {
+	DWORD count = 0;
+	(void)GetProcessHandleCount(GetCurrentProcess(), &count);
+	return count;
+}
+
+void Off() {
+	SetEnvironmentVariableW(TestMode::Variable, nullptr);
+	TestMode::Read();
+	Add("act", Key::F, Modifier::None);
+	const DWORD handles = Handles();
+	Check(TestDriver::Register(&context), "without the variable it starts, by doing nothing");
+	Check(Handles() == handles, "no pipe, no thread and no other handle is opened");
+	for (int i = 0; i < 10; ++i) TestDriver::Tick(&context);
+	Check(Handles() == handles && g_calls.empty() && g_log.empty() && GameWindow::Refusals() == 0, "and nothing is ever done, or said");
+	WIN32_FIND_DATAW found{};
+	const HANDLE find = FindFirstFileW(L"\\\\.\\pipe\\*", &found);
+	Check(find != INVALID_HANDLE_VALUE, "the pipes of this computer can be listed");
+	const std::wstring own = L"d2r-access-test-";
+	size_t pipes = 0;
+	do pipes += std::wstring_view(found.cFileName).starts_with(own); while (FindNextFileW(find, &found));
+	FindClose(find);
+	std::printf("pipes of a test on this computer: %zu\n", pipes); // another run's may be there; ours would be a handle above
+	TestDriver::Unregister();
+}
+
+void On() {
+	char token[33]{};
+	std::snprintf(token, sizeof(token), "%032lx", GetCurrentProcessId());
+	const std::string value = std::string("d2ra-test/") + token;
+	SetEnvironmentVariableA("D2R_ACCESS_TEST", value.c_str());
+	TestMode::Read();
+	Add("act", Key::F, Modifier::None);
+	Add("jump-exit-nearest", Key::L, Modifier::Control);
+	Add("walk", Key::W, Modifier::None);
+	Check(TestDriver::Register(&context), "it starts");
+	const std::wstring path = Path + std::wstring(token, token + 32);
+	{
+		Runner runner(path);
+		Check(runner.Ask("names") == "1 act jump-exit-nearest walk", "it says what it can do");
+
+		Check(runner.Ask("do jump-exit-nearest") == "2 done", "an action is done");
+		Check(g_calls.size() == 2 && g_calls[0].kind == ActionEventKind::Pressed && g_calls[0].keyDown && g_calls[0].controlDown, "its key and modifier are down as it is called");
+		Check(g_calls[1].kind == ActionEventKind::Released && !g_calls[1].keyDown && !g_calls[1].controlDown, "and up again after");
+		Check(Logged("[test] 2 do jump-exit-nearest: done"), "the log says where its lines end");
+
+		g_calls.clear();
+		g_keeps = false;
+		Check(runner.Ask("do act").starts_with("3 not taken"), "a key the mod leaves to the game is told");
+		g_keeps = true;
+		Check(runner.Ask("do nothing-such").starts_with("4 error"), "and a name nobody has");
+
+		g_log.clear();
+		Check(runner.Ask("type hunter2").starts_with("5 error"), "text is no command");
+		Check(runner.Ask("hunter2").starts_with("6 error"), "whatever it is");
+		Check(!Logged("hunter2"), "and is never in the log");
+
+		g_calls.clear();
+		Check(runner.Ask("hold walk") == "7 done" && g_calls.size() == 1 && GameWindow::KeyDown('W'), "a key can be held");
+		Check(runner.Ask("settle").starts_with("8 not taken"), "and nothing settles meanwhile");
+		Check(runner.Ask("release walk") == "9 done" && g_calls.size() == 2 && !GameWindow::KeyDown('W'), "until it is let go");
+		Check(runner.Ask("release walk").starts_with("10 not taken"), "once");
+
+		g_calls.clear();
+		for (const char* panel : {"D2RLoaderMultiplayerPanel", "PartyPanel", "TradeLayout", "ChatPanel"}) {
+			g_panels = {panel};
+			Check(runner.Ask("do act").find("refused") != std::string::npos && runner.Ask("press enter").find("refused") != std::string::npos, std::string("nothing is pressed over ") + panel);
+		}
+		g_panels = {"MainMenuPanel"};
+		g_focus = "TCP";
+		Check(runner.Ask("press space").find("refused") != std::string::npos, "nor on the button of the multiplayer window");
+		Check(runner.Ask("status").find("focus=TCP panels=MainMenuPanel") != std::string::npos, "the runner can see why");
+		Check(g_calls.empty(), "no action was called");
+		g_panels.clear();
+		g_focus.clear();
+
+		// The game's own keys go to its window as messages, and to nobody else's.
+		Check(runner.Ask("press enter").find("no window") != std::string::npos && !GameWindow::KeyDown(VK_RETURN), "no window, no key");
+		const HWND window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, L"Static", L"", WS_POPUP, -32000, -32000, 64, 48, nullptr, nullptr, nullptr, nullptr);
+		ShowWindow(window, SW_SHOWNOACTIVATE);
+		Check(runner.Ask("press left").ends_with(" done"), "with one it is pressed");
+		MSG down{}, up{};
+		Check(PeekMessageW(&down, window, WM_KEYDOWN, WM_KEYDOWN, PM_REMOVE) && PeekMessageW(&up, window, WM_KEYUP, WM_KEYUP, PM_REMOVE), "as messages, down and up");
+		Check(down.wParam == VK_LEFT && down.lParam == 0x014B0001 && up.lParam == static_cast<LPARAM>(0xC14B0001), "just as Windows makes them");
+		Check(runner.Ask("press q").find("no such key") != std::string::npos, "no letter can be pressed");
+		DestroyWindow(window);
+
+		// Settling waits for what is under way, not for a time.
+		g_walking = true;
+		runner.Send("settle");
+		for (int i = 0; i < 300; ++i) TestDriver::Tick(&context);
+		g_walking = false;
+		g_talking = true;
+		for (int i = 0; i < 300; ++i) TestDriver::Tick(&context);
+		Check(!Logged("settle: settled"), "a walk and a phrase are waited for, however long");
+		g_talking = false;
+		Check(runner.Next().ends_with(" settled"), "and then it is settled");
+
+		Check(runner.Ask("hold walk").ends_with(" done"), "a key is held once more");
+		g_walking = true;
+	}
+	Check(Within([] { TestDriver::Tick(&context); return !g_posted.empty(); }) && g_posted[0] == Play::Command::Stop, "a runner that goes away leaves nobody walking");
+	Check(!GameWindow::KeyDown('W') && g_calls.back().kind == ActionEventKind::Released, "and no key held");
+	{
+		Runner again(path);
+		Check(again.Ask("names").ends_with("act jump-exit-nearest walk"), "the next one can go on");
+	}
+	TestDriver::Unregister();
+	Check(CreateFileW(path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr) == INVALID_HANDLE_VALUE, "at the end the pipe is gone");
+
+	const HANDLE taken = CreateNamedPipeW(path.c_str(), PIPE_ACCESS_DUPLEX, PIPE_TYPE_BYTE, 1, 512, 512, 0, nullptr);
+	g_log.clear();
+	Check(!TestDriver::Register(&context) && Logged("[test] test mode does not start: "), "a pipe somebody else has made is not used: the plugin does not start, and says so");
+	CloseHandle(taken);
+}
+}
+
+int main(int argc, char** argv) {
+	if (argc == 2 && std::string(argv[1]) == "on") On();
+	else Off();
+	Passed();
+	return 0;
+}

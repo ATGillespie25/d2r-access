@@ -4,6 +4,7 @@
 
 #include <D2RLPlugin/api.h>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -22,6 +23,10 @@ void Tick(const D2RL::PluginContext* context, uint64_t now);
 
 // Every action registered here with the keys it has now. Asks the loader for each, so not every update.
 std::vector<BindingStore::Action> Current(const D2RL::PluginContext* context);
+
+// For test mode, by the id an action was registered with: calls what the loader would call as `key` goes down or comes
+// up. Whether the action kept the key from the game; nothing for an id that is not registered. UI thread.
+std::optional<bool> Fire(const D2RL::PluginContext* context, std::string_view id, D2RL::Input::Binding key, bool pressed);
 
 // The key an action has now, to be spoken, by the id it was registered with: "Q", "Shift F5". "" when it
 // has none.
