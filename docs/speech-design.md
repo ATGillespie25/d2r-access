@@ -394,7 +394,7 @@ Chosen 2026-12-30, for the skill tree. All unratified.
 
 Chosen 2026-12-30, for the multiplayer window and boxes of text. All unratified.
 
-50. Coming to a box doesn't type in it; Enter does. It costs one press, and the menu's keys work on every box until then.
+50. Coming to a box doesn't type in it; Enter does. It costs one press, and the menu's keys work on every box until then (the owner, 2026-12-30).
 51. A password's echo is its length with the noun, "7 characters": a number alone could be taken for the digit typed.
 52. Hosting and joining say the whole character, "Joining as trialpal, Level 3 Paladin", as the key is pressed. It isn't said on
     coming to the button, where backslash has it, so that passing by stays short.
