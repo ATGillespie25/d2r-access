@@ -524,7 +524,7 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
 - **No known way:** "No known way, Den of Evil", for what walls or unknown ground cut off, whatever the command. If exploring may open one, where to go
   follows, worded as H does: "No known way, Den of Evil. Unexplored, up right, 30." The next H names that place first.
 - **Out of reach**, no line or path for an attack: "Out of reach, Fallen." Once per target per hold.
-- **Refused:** also a skill that can do nothing with the target chosen: "Refused, Unsummon." Else sent, but nothing changed within a second. "Refused, Chest", then the game's reason if it shows one. Always with the name. An item there is no room for: "Refused, Short Bow".
+- **Refused:** also a skill that can do nothing with the target chosen: "Refused, Unsummon." Else sent, but nothing changed: in the bag and for a weapon swap by the time the game has answered ([when](inventory.md#when-an-answer-is-over)), elsewhere within a second. What comes late after all is told too. "Refused, Chest", then the game's reason if it shows one. Always with the name. An item there is no room for: "Refused, Short Bow".
   Also a weapon swap, or a skill without mana, once per hold.
 - **Got there, and no more is known:** "Arrived, Lever." For what gives no sign that can be read ([which sign for
   what](current-target.md#what-came-of-it)).

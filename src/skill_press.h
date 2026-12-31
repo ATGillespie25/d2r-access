@@ -109,7 +109,9 @@ public:
 
 	// A cast is under way or on its way. `strikes`: Game::Strikes as it is now. One given since the last update is
 	// under way too, though the gate hears of it only at the next.
-	bool Busy(uint64_t strikes) const { return gate_.Shut() || phase_ == Phase::Repeating || seen_.value_or(strikes) != strikes; }
+	bool Busy(uint64_t strikes) const { return Casting(strikes) || phase_ == Phase::Repeating; }
+	// The same without a key held on that has yet to cast again: the game would refuse another order now.
+	bool Casting(uint64_t strikes) const { return gate_.Shut() || seen_.value_or(strikes) != strikes; }
 	// No press is under way, none is waiting its turn: the stop key has nothing of theirs to stop.
 	bool Idle() const { return phase_ == Phase::Idle && !waiting_; }
 	// The slot of a press that has yet to cast, one in the line included; -1 for none.

@@ -1,0 +1,24 @@
+# Measures, and expects nothing: docs/answer-times.md. The act key on an enemy a step or two out of reach.
+start play
+character claudetest
+allow <any>
+given place blood-moor
+given clear
+given monster brute1 up 6 still
+
+do act
+make clear
+make monster brute1 down 6 still
+do act
+make clear
+make monster brute1 left 7 still
+do act
+make clear
+make monster brute1 right 7 still
+do act
+make clear
+make monster brute1 up 8 still
+do act
+make clear
+make monster brute1 down 8 still
+do act

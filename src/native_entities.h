@@ -41,6 +41,12 @@ struct Reach {
 	static constexpr Reach Everything() { return {true, true, true, true, true}; }
 };
 bool Read(uint32_t playerId, uint64_t session, std::vector<EntityModel::Entity>& output, const Reach& reach = {});
+// What is cheap enough to read in every update of a walk or a fight, of the player's room and its neighbours: no names, nothing
+// kept. `living` stands for which monsters live there, townsfolk and pets among them: another when one comes, goes or dies.
+// `thing`: where the one unit asked about is; absent when it is not there, or is a dead monster. The second form is factored for tests.
+struct Glance { bool read = false; uint64_t living = 0; std::optional<CollisionWorld::Position> thing; };
+Glance GlanceRound(uint32_t playerId, uint8_t thingType, uint32_t thingId);
+Glance GlancePlayer(uintptr_t player, uint32_t playerId, uint8_t thingType, uint32_t thingId);
 // The kill quests' bosses listed and marked with the quest sound; on by default (a tester,
 // 2026-12-06). docs/quest-bosses.md
 bool QuestBossesListed();

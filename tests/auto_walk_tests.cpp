@@ -138,6 +138,10 @@ int main() {
 		const auto second = walker.Tick(world, RouteFinder::FindRoute(world, target, routing).path, 1600, settings);
 		Check(second.event == Event::Order, "the next order is given as the last one is neared");
 		Check(second.order.x > first.order.x, "the next order lies farther along the route");
+		world.player = {second.order.x - 3, 60};
+		const auto last = walker.Tick(world, {second.order}, 2000, settings);
+		Check(last.event == Event::None, "near the cell it is on its way to it is not sent there again");
+		Check(walker.Tick(world, {second.order}, 2100, settings, -1, true).event == Event::Order, "unless it stands");
 		walker.Stop();
 		Check(!walker.Active(), "a stopped walker is not active");
 	}
@@ -168,9 +172,14 @@ int main() {
 		AutoWalk::Walker walker;
 		walker.Start();
 		Check(walker.Tick(world, path, 1000, settings, -1, true).event == Event::Order, "fixture: first order");
-		Check(walker.Tick(world, path, 1200, settings, -1, true).event == Event::None, "no faster than orders may be");
-		Check(walker.Tick(world, path, 1250, settings, -1, true).event == Event::Order, "but as soon, once the character is seen to stand");
-		Check(walker.Tick(world, path, 1600, settings).event == Event::None, "one not seen to stand is left to it");
+		Check(walker.Tick(world, path, 1250, settings, -1, true).event == Event::None && walker.OrderFrom(settings) == 1400,
+			"one that has not set out yet may have its order still on the way");
+		Check(walker.Tick(world, path, 1400, settings, -1, true).event == Event::Order, "for so long, and no longer");
+		World gone = world;
+		gone.player.x += 3;
+		Check(walker.Tick(gone, path, 1600, settings, -1, true).event == Event::None && walker.OrderFrom(settings) == 1650, "no faster than orders may be");
+		Check(walker.Tick(gone, path, 1650, settings, -1, true).event == Event::Order, "but as soon, once it went and is seen to stand");
+		Check(walker.Tick(gone, path, 1700, settings).event == Event::None, "one not seen to stand is left to it");
 		for (uint64_t now = 1700; now < 9700; now += 50) walker.Lose(now);
 		const auto after = walker.Tick(world, path, 9700, settings);
 		Check(after.event == Event::Order && after.stall == AutoWalk::Stall::None, "after eight seconds of blows the order is given at once, and nothing is blocked");

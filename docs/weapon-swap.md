@@ -9,20 +9,39 @@ just pressed. `[weapon_swap] enabled` in the
 settings file sets the default; Ctrl+S `weapon-swap-alerts` toggles it.
 
 Code: `src/native_weapon_set.*` (the flag), `src/weapon_swap.*` (when to speak, the phrase,
-tested in `tests/weapon_swap_tests.cpp`), `src/weapon_swap_service.*` (100 ms sampling),
+tested in `tests/weapon_swap_tests.cpp`), `src/weapon_swap_service.*` (looking), `src/weapon_swap_order.*` (the key, and
+"Refused"; `src/swap_answer.h` decides, tested in `tests/swap_answer_tests.cpp`),
 `src/equipment_census.*` (the worn-item census shared with `vitals_equipment.cpp`).
 
 ## When it speaks
 
-- The active set is a flag, sampled every 100 ms with the hands (body locations 4 and 5).
+- The active set is a flag, read in each update. The hands (body locations 4 and 5) and the other set's places (11 and
+  12) are read as it changes, and every 100 ms besides.
 - The first reading in a game is the baseline: a game joined on set II says nothing. Out of a
   game (no local player) the tracker resets.
 - A flag change whose hands already differ from the previous sample is spoken at once (a swap
   done on this client moves the items and flips the flag in one call).
-- Otherwise it waits for the hands to change, or `ItemMoveGraceMs` (500 ms) — the server may
-  send the items and the flag in separate replies, and two empty sets have nothing to move.
+- With nothing in either set there is nothing to move, and it is spoken at once.
+- Otherwise it waits for the hands to change, or `ItemMoveGraceMs` (500 ms): a guest may be sent the items and the flag in
+  separate updates (GUESS). As a host they came together in every swap measured.
 - Names are the item table name and quality (`EquipmentCensus::Name`), the same as the
   "Equipado en" announcements, not generated unique or rare names.
+
+## Refused
+
+The game says nothing when it refuses a swap, as in the middle of a blow, so the mod does: "Refused".
+
+- **As a host** the swap is always sent, and is refused if the set in use is the same [after the game's next
+  turn](inventory.md#when-an-answer-is-over).
+- **As a guest,** in the middle of a blow or a cast (`SkillKeyService::Casting`), it isn't sent: the host would refuse it, and
+  "Refused" is true at once. MEASURED as a host, which sends it all the same, with a plain blow of 520 ms: 14 swaps
+  sent 463 to 531 ms after the blow's order were refused, one at 550 ms and 30 with no blow were not. The mod counts a blow as over
+  after its length and 16 ms. Not tried: a skill's cast, and a real guest. The game's own handler asks too whether
+  the character is free (`0x14B380`), but [says yes in the middle of the swing](skill-hotkeys.md#how-a-cast-is-known).
+  At any other moment it is sent and has `GuestMs` (700 ms).
+- A swap that comes after its "Refused" is still named, as any change of the set is.
+
+Log: `[swap] sent, as host, the character strikes`, `[swap] the set in use did not change: refused, by the game's turn`.
 
 ## Native evidence (D2R 3.3.93787, RVAs from image base `0x140000000`)
 

@@ -7,6 +7,7 @@
 #include "game_window.h"
 #include "ground_item_service.h"
 #include "inventory_cursor.h"
+#include "look_cost.h"
 #include "native_actions.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
@@ -37,7 +38,9 @@ using ActOutcome::Answer;
 using ActOutcome::Kind;
 using EntityModel::Entity;
 
-constexpr uint64_t LookMs = 100; // GUESS: how often the things around are read; the character's mode is read every update
+// How often a look is taken for an item or a way out. Such a look reads the items with their names, or the exits of the whole
+// level, and what that costs was not measured. Anything else is looked at in every update (docs/answer-times.md#the-cost-of-a-look).
+constexpr uint64_t DearLookMs = 100;
 
 const D2RL::PluginContext* g_context = nullptr;
 ActOutcome::Watch g_watch;
@@ -280,9 +283,11 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	sight.struck = kind == Kind::Strike && out;
 	sight.counted = kind != Kind::Strike || counted;
 	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border && kind != Kind::Hop;
-	sight.fresh = looks && !sight.level && !sight.panel && now >= g_order.nextLook;
+	const bool dear = g_order.entity.kind == EntityModel::Kind::Item || g_order.entity.kind == EntityModel::Kind::Exit;
+	sight.fresh = looks && !sight.level && !sight.panel && (!dear || now >= g_order.nextLook);
 	if (sight.fresh) {
-		g_order.nextLook = now + LookMs;
+		g_order.nextLook = now + DearLookMs;
+		const LookCost::Timer timer(LookCost::Part::Outcome);
 		LookAt(state, sight);
 	}
 	const Answer answer = g_watch.Tick(sight);

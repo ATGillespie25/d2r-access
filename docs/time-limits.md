@@ -13,9 +13,10 @@ All replaced on 2026-12-30. What decides instead is in the speech design ([2.4, 
 
 Each of these decides that something is stuck or over, so replacing one needs play to prove it.
 
-- `ActMs` 0.2 s (`movement_service.cpp`): how often a walk, a fight or a retreat looks again. No limit in itself, but at 60 updates a second it can hold an answer back for
-  12 of them: a blow at an enemy a step off, and each stop on a way ([measured](answer-times.md#waits-of-ours)). A blow at one in reach is not held back. Instead: a look in each update, and orders to the game no oftener than now.
-  Measure what a look costs first.
+- `RestMs` 0.2 s (`look_due.h`): a walk or a fight in which nothing has changed looks again all the same. No answer waits for it. Needed as long as the walks below end by time; after that only for what gives no sign.
+- `unstartedMs` 0.4 s (`auto_walk.h`): an order is given again to a character that never set out. Instead, for a host: the order's result.
+- `DearLookMs` 0.1 s (`act_watch.cpp`): how often an item or a way out is looked at after F. Instead: every update, if the look proves cheap enough.
+- `MissMs` 0.2 s, three times (`current_target.cpp`): a held attack gives up an enemy that is not there. Instead: whether its room is still loaded.
 - Skill keys (`skill_press.h`): `WalkMs` 8 s, `FreeMs` 2 s, `DryMs` 1 s. Instead: the character is free, the target alive, the
   key still down.
 - Walks: `stallMs` 1 s, `wanderMs` 2.5 s, `headwayMs` 8 s (`auto_walk.h`), `StuckMs` 1 s (`walk_orders.h`), `BackMs` 1.5 s (`combat_service`).
@@ -40,18 +41,19 @@ An update is as long as the player's screen makes it: 7 ms at 144 a second, 33 a
 [engine facts](engine-facts.md#about-7-updates-a-second)). So a count of them is a time limit too, and one that differs from player to player.
 The owner put these after the timers (2026-12-31). Replace each with a fact where there is one; where there is none, ask for updates **and** time.
 
-- `NearUpdates` 15 (`close_cause.h`), `Updates` 2 (`text_field_edit.h`), `GoneLooks` 2 (`act_outcome.h`).
-- Right already, both together: `missed_press.h`, `menu_answer.h`, `cursor_voice.cpp`, and the click that is never counted (`menu_mouse.cpp`).
+- `NearUpdates` 15 (`close_cause.h`), `Updates` 2 (`text_field_edit.h`).
+- Right already, both together: `missed_press.h`, `menu_answer.h`, `cursor_voice.cpp`, the click that is never counted (`menu_mouse.cpp`), `MissMs`, and `GoneLooks` 2 with `GoneMs` 0.1 s (`act_outcome.h`). How long a look can miss a
+  thing that is there was never seen; both could be shorter once it is.
 - The other way round, short times that can end between two slow updates: not listed yet. Look for limits under about 300 ms that wait for something the mod only sees once an update.
 - Write the update rate in the log in normal play as well, so that a report from a player shows a slow screen.
 
 ## Allowed
 
 - **`OverrunMs` 5 s** (`speech_queue.h`): the way out when a screen reader never reports that it stopped speaking.
-- **Waiting for the game's answer** where nothing signals a refusal: `act_outcome.h`, `warp_guard.h`, `inventory_moves.h`,
-  `item_hand.h`, `skill_cast_plan.h`, `gold_moved.h` and others like them. On a host there is one: the order is handled before the next turn of the game's thread, and its result says whether it was refused
-  ([measured](answer-times.md#b-what-the-game-answers-to-an-order)). A guest has neither, and no signal was found for it.
-- **Updates and time together,** where the game never says that nothing is coming: a place without words (`cursor_voice.cpp`), a click that changes nothing and a list that has ended (`menu_answer.h`). None of them holds back words that
+- **Waiting for the game's answer** where nothing signals a refusal: `act_outcome.h`, `warp_guard.h`, `item_hand.h`, `skill_cast_plan.h`, `gold_moved.h` and others like them. On a host there is one: the order is handled before the next turn of the game's thread, and its result says whether it was refused
+  ([measured](answer-times.md#b-what-the-game-answers-to-an-order)). `answer_wait.h` waits for the turn; D on a potion, the slots, the belt's keys and the weapon swap go by it. Ctrl+A and Shift+A don't yet: `GuestMs` 1 s of `inventory_moves.h`, until one has been measured by hand. A guest has neither, and no signal was found for it: each `GuestMs` is that wait.
+- **`NoTurnsMs` 3 s** (`answer_wait.h`): the way out when a host's game makes no turns.
+- **`ItemMoveGraceMs` 0.5 s** (`weapon_swap.h`): only when a set changed, holds weapons, and they are still to come. Never seen as a host.
   are there ([how soon a menu answers](menus.md#how-soon-a-menu-answers)).
 - **`SettleMs` 15** (`ui_text.h`): new text is said at the second look that finds it the same, since nothing tells when a window is written. The time is less than an update at 60 a second and only counts on faster screens.
 - **`SettleMs` 150** (`quest_progress.h`), now for the quest alerts and the pad alone: with the keyboard the game's `SelectQuest` ends the wait.

@@ -1,6 +1,7 @@
 """A whole check: finds the scripts, shares them out between copies of the game that play at the same time (sharing.py),
 and tells what came of it. docs/testing.md, "Check scripts" and "Test copies"."""
 from collections import Counter
+import contextlib
 import functools
 import os
 from pathlib import Path
@@ -12,12 +13,13 @@ import check
 import copies
 import desktop
 import guard
-from lock import Lock
+from lock import held, Lock
 import roster
 import run as runner
 import script as scripts
 import session as run
-from sharing import Job, keep_times, known_times, Queue
+import warm
+from sharing import Job, keep_times, known_times, Queue, START_SECONDS
 
 # The fastest of 1 to 4, and as smooth as one alone: docs/testing.md, "Test copies", has what was measured.
 COPIES = 4
@@ -43,9 +45,10 @@ def jobs_for(paths, times):
     return [Job(path, name, seconds=times.get(name)) for path, name in zip(paths, names)]
 
 
-def share_a_game(jobs, characters, home, note):
+def share_a_game(jobs, characters, home, note, least=2):
     """Marks the jobs that can be played in one game after another, and makes what such a game is started with: a copy of
-    its character for every one of them. None if there are none, or if a character's file is not understood."""
+    its character for every one of them. None if there are fewer than `least`, or if a character's file is not
+    understood."""
     sharing = []
     for job in jobs:
         try:
@@ -54,7 +57,7 @@ def share_a_game(jobs, characters, home, note):
             continue  # told when its turn comes
         if not script.fresh and script.start != 'title' and (characters(script.character) / f'{script.character}.d2s').is_file():
             sharing.append((job, script.character))
-    if len(sharing) < 2:
+    if len(sharing) < least:
         return None
     folder = Path(home) / 'copies'
     try:
@@ -90,9 +93,10 @@ class Lane(threading.Thread):
             self.told.append((self.whole.out, f'FAILED {self.name}: it plays no more: {problem!r}'))
             self.told.append((self.whole.note, traceback.format_exc()))
             checker.clean = False
+            checker.end()
         finally:
             try:
-                checker.end()
+                checker.hand_back()
             finally:
                 queue.leave(self.number)
                 self.tell()
@@ -104,7 +108,7 @@ class Lane(threading.Thread):
             if not job:
                 if not checker.ours:
                     return
-                checker.end()
+                checker.hand_back()
                 self.tell()
                 continue
             try:
@@ -197,10 +201,10 @@ def play_here(paths, home, out, note):
     return whole.play()
 
 
-def make_copies(number, home, build, root, game, note):
-    """The game folders of test copies 1 to `number`, each ready to be played in."""
+def make_copies(numbers, home, build, root, game, note):
+    """The game folders of these test copies, each ready to be played in."""
     out = []
-    for copy in range(1, number + 1):
+    for copy in numbers:
         own = runner.copy_home(home, copy)
         if guard.alive(own):
             raise run.Refused(f'copy {copy} is in use; "run.py stop" ends that')
@@ -217,20 +221,85 @@ def make_copies(number, home, build, root, game, note):
     return out
 
 
-def play_in_copies(paths, home, **options):
-    """As `_play_in_copies`, and only one such check at a time."""
+@contextlib.contextmanager
+def alone(home, warming=False):
+    """The test copies to ourselves. Refused while a check has them; copies that are being made warm are waited for, which is
+    a matter of seconds."""
     home = Path(home)
     home.mkdir(parents=True, exist_ok=True)
-    lock = Lock(home, runner.CHECK_LOCK)
-    if not lock.take():
-        lock.close()
-        raise run.Refused('another check is under way; "run.py stop" ends it')
+    ours, making = Lock(home, runner.CHECK_LOCK), Lock(home, warm.LOCK)
     try:
+        while warming and not making.take():
+            time.sleep(runner.LOOK_SECONDS)
+        refused = 0
+        while not ours.take():
+            refused += warming or not held(home, warm.LOCK)
+            if refused > 1:  # once may be somebody who only looks whether it is held
+                raise run.Refused('a check is under way; ask for warm copies when it is over' if warming else 'another check is under way; "run.py stop" ends it')
+            time.sleep(runner.LOOK_SECONDS)
         (home / runner.STOP_CHECK).unlink(missing_ok=True)
-        return _play_in_copies(found(paths), home, **options)
+        yield
+        (home / runner.STOP_CHECK).unlink(missing_ok=True)
     finally:
-        (home / runner.STOP_CHECK).unlink(missing_ok=True)
-        lock.close()
+        ours.close()
+        making.close()
+
+
+def play_in_copies(paths, home, **options):
+    """As `_play_in_copies`, and only one such check at a time."""
+    with alone(home):
+        return _play_in_copies(found(paths), Path(home), **options)
+
+
+def sort_out(home, root, wanted, build, tied):
+    """(the warm copies that have this very build, those that are ours to renew, all others that are warm), as numbers.
+    Ours are those that end with the same process as what we would start, and those whose build came from this folder: it
+    is there no more."""
+    sessions = warm.standing(home)
+    good = [copy for copy in sessions if copies.current(Path(root) / str(copy), wanted)]
+    old = [copy for copy, session in sessions.items() if copy not in good and (session.until == tied or Path(session.build) == Path(build))]
+    return good, old, [copy for copy in sessions if copy not in good + old]
+
+
+def free(home, most):
+    """The test copies up to this number that are not warm."""
+    return [copy for copy in range(1, most + 1) if copy not in warm.standing(home)]
+
+
+def warm_up(number, home, build=None, until=None, characters=run.CHARACTERS, out=print, root=run.COPIES, make_session=run.Session):
+    """`number` test copies loaded with this build, and returns while they load. Those that have it stay as they are."""
+    if not 1 <= number <= COPIES:
+        raise run.Refused(f'1 to {COPIES} copies can be kept warm; "run.py stop" ends them')
+    until = until or warm.tie()
+    if not until:
+        raise run.Refused('nothing tells which process the copies are for: name it with --with-pid')
+    with alone(home, warming=True):
+        home, installed = Path(home), make_session().game
+        nobody_plays(make_session(copy=1, copies=str(root)))
+        build = copies.choose_build(build, installed)
+        out(copies.about(build, installed))
+        good, old, others = sort_out(home, root, copies.wanted_from(installed, build), build, until)
+        new = (old + free(home, COPIES) + others)[:max(0, number - len(good))]
+        too_many = [copy for copy, session in warm.standing(home).items() if copy in good[number:] and session.until == until]
+        warm.end([runner.copy_home(home, copy) for copy in {*old, *too_many, *(copy for copy in others if copy in new)}])
+        first = warm.someone(characters)
+        for copy, place in zip(new, make_copies(new, home, build, root, installed, out)):
+            if (home / runner.STOP_CHECK).exists():
+                raise run.Refused('"run.py stop" ended this')
+            make = functools.partial(warm_session, make_session, copy, place, root, build, until)
+            warm.Kept(runner.copy_home(home, copy), make, lambda name: run.character_folder(name, characters), first).launch(out)
+        for copy, session in warm.standing(home).items():
+            out(warm.about(f'Copy {copy}', runner.copy_home(home, copy), session))
+
+
+def warm_session(make_session, copy, place, root, build, until):
+    return make_session(game=str(place), copy=copy, copies=str(root), until=until, desktop=run.desktop_name('own'), warm=True,
+                        build=str(build), built=copies.built(build))
+
+
+def nobody_plays(session):
+    if session.owners(desktop.programs(session.names)):
+        raise run.GameRunning('Diablo is running already, so no test starts')
 
 
 def _play_in_copies(scripted, home, saves=None, characters=None, game=None, build=None, number=None, out=print, note=lambda line: None,
@@ -253,17 +322,39 @@ def _play_in_copies(scripted, home, saves=None, characters=None, game=None, buil
         # Each run ends with this process, however this one ends.
         return lambda: make_session(game=str(place), copy=copy, copies=str(root), until=os.getpid(), desktop=run.desktop_name(desktop_kind))
     installed = make_session().game
-    first = sessions(0, game)() if game else sessions(1, installed)()
-    if first.in_the_way(desktop.programs(first.names)):
-        raise run.GameRunning('Diablo is running already, so no test starts')
     if game:
-        places = [(0, home, game)]
-    else:
-        build = copies.choose_build(build, installed)
-        out(copies.about(build, installed))
-        made = make_copies(number, home, build, root, installed, note)
-        places = [(copy, runner.copy_home(home, copy), place) for copy, place in enumerate(made, 1)]
-    shared = None if fresh else share_a_game(whole.jobs, folder, home, note)
-    for copy, own, place in places:
-        whole.add(copy, own, characters=folder, make_session=sessions(copy, place), shared=shared, logs=home / 'logs')
-    return whole.play()
+        first = sessions(0, game)()
+        if first.in_the_way(desktop.programs(first.names)):
+            raise run.GameRunning('Diablo is running already, so no test starts')
+        whole.add(0, home, characters=folder, make_session=sessions(0, game), shared=None if fresh else share_a_game(whole.jobs, folder, home, note), logs=home / 'logs')
+        return whole.play()
+    nobody_plays(sessions(1, installed)())
+    build = copies.choose_build(build, installed)
+    out(copies.about(build, installed))
+    good, old, others = sort_out(home, root, copies.wanted_from(installed, build), build, warm.tie())
+    until = {copy: session.until for copy, session in warm.standing(home).items() if copy in good + old}
+    shared = None if fresh else share_a_game(whole.jobs, folder, home, note, least=1 if until else 2)
+    # Those that stay warm play the scripts that share a game, and others take over a warm one only when no copy is free.
+    keeping = (good + old)[:min(number, sum(job.shares for job in whole.jobs))]
+    numbers = (keeping + free(home, max(number, COPIES)) + others + [copy for copy in until if copy not in keeping])[:number]
+    ready = [copy for copy in keeping if copy in good]
+    warm.end([runner.copy_home(home, copy) for copy in {*old, *numbers}.intersection([*until, *others]).difference(ready)])
+    make_copies([copy for copy in numbers if copy not in ready], home, build, root, installed, note)
+
+    def kept(copy):
+        make = functools.partial(warm_session, make_session, copy, Path(root) / str(copy), root, build, until[copy])
+        return warm.Kept(runner.copy_home(home, copy), make, folder, shared.names[0][1] if shared else warm.someone(characters or run.CHARACTERS))
+    for copy in numbers:
+        whole.add(copy, runner.copy_home(home, copy), characters=folder, make_session=sessions(copy, Path(root) / str(copy)), shared=shared,
+                  logs=home / 'logs', kept=kept(copy) if copy in keeping else None)
+        if copy in ready:
+            whole.queue.expect(copy, 0 if (runner.copy_home(home, copy) / warm.AT_REST).exists() else START_SECONDS)
+    passed = whole.play()
+    for copy in until if not whole.halted() else ():
+        try:
+            if not kept(copy).up() and desktop.ended(until[copy]) is False:
+                make_copies([copy], home, build, root, installed, note)
+                kept(copy).launch(note)
+        except (run.Refused, RuntimeError) as problem:
+            note(f'copy {copy} does not stay warm: {problem}')
+    return passed

@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "belt_reader.h"
 #include "equip_attempt.h"
+#include "game_turns.h"
 #include "ground_item_text.h"
 #include "input_direction.h"
 #include "inventory_cursor.h"
@@ -11,6 +12,7 @@
 #include "item_words.h"
 #include "menu_mouse.h"
 #include "native_entities.h"
+#include "native_widgets.h"
 #include "phrase.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -18,6 +20,7 @@
 #include <atomic>
 #include <cstdio>
 #include <optional>
+#include <string_view>
 #include <utility>
 
 #include <windows.h>
@@ -29,14 +32,18 @@ using ItemWords::Refusal;
 using Phrase::Append;
 using Phrase::Formatted;
 
+constexpr std::string_view HirelingPanel = "HirelingInventoryPanel";
+
 // Whether an item was in hand at the last inventory tick, and the red
 // requirement lines of the item last described and of the one in hand (taken
 // as it was picked up): why the game would refuse to equip it.
 std::optional<bool> g_wasHolding;
 std::string g_itemUnmet, g_heldUnmet;
+uint32_t g_unmetOf = 0; // the item g_itemUnmet was read of
 EquipAttempt::Tracker g_equipAttempt;
-uint32_t g_slotPressed = 0; // what was in hand as the cursor clicked, until the click is over
-bool g_equips = true;       // on an equipment slot, whose refusal has its reasons
+Place g_pressed;               // where g_equipAttempt's press was
+bool g_padPressed = false;     // the pad's A is still a recent one
+uint32_t g_heldAtLastLook = 0; // in hand before the last look
 InventoryCursor::ItemState g_held;
 int g_heldGold = -1; // what the player carried when the item was last seen in hand
 bool g_heldFiller = false;
@@ -105,14 +112,14 @@ std::string HandNotice(const D2RL::PluginContext* context, const InventoryCursor
 	const auto& strings = Strings::Current();
 	if (held.id) g_settling.Cancel();
 	if (held.id && !wasHolding) {
-		g_heldUnmet = g_itemUnmet;
+		g_heldUnmet = g_unmetOf == held.id ? g_itemUnmet : std::string{};
 		return g_handSpeech ? strings.itemInHand : std::string{};
 	}
 	if (!wasHolding) return {};
 	ItemHand::Under after{focusedId};
 	if (focusedId && focusedId == g_hovered.item.id)
 		if (const auto item = ReadUnder(context, focusedId, focusedUnit)) after = *item;
-	const bool dropPressed = InputDirection::LastFaceButton(EquipAttempt::AnswerMs) == InputDirection::FaceButton::X;
+	const bool dropPressed = InputDirection::LastFaceButton(EquipAttempt::DropWindowMs) == InputDirection::FaceButton::X;
 	const auto outcome = ItemHand::Resolve(heldBefore.id, held.id, g_hovered.item, after, filler, dropPressed);
 	if (outcome != ItemHand::Outcome::Placed && outcome != ItemHand::Outcome::None)
 		AsyncLog::InfoF(context, "[item] hand outcome=%d held=%u->%u filler=%u under=%u sockets=%u/%u->%u/%u quantity=%d->%d name=\"%s\"",
@@ -183,6 +190,7 @@ std::string CursorNotice(const D2RL::PluginContext* context, uint64_t now, bool 
 	if (!held) return {};
 	const bool wasHolding = g_wasHolding.value_or(false), wasFiller = g_heldFiller;
 	const auto heldBefore = std::exchange(g_held, *held);
+	g_heldAtLastLook = heldBefore.id;
 	if (held->id) g_heldGold = NativeGroundItems::PlayerGold();
 	g_wasHolding = held->id != 0;
 	if (held->id != heldBefore.id) {
@@ -196,25 +204,27 @@ std::string CursorNotice(const D2RL::PluginContext* context, uint64_t now, bool 
 	if (inventory && notice.empty()) notice = SettledNotice(context, focus, type, focusedId, now);
 	return notice;
 }
-void SpeakRefusal(const D2RL::PluginContext* context, uint64_t now, const NativeUi::Type& type, NativeUi::ItemPresence equipmentPresence) {
-	const bool held = g_wasHolding.value_or(false);
-	// The game answers a click as the button is let go.
-	// By then the hand can hold something else, taken or swapped by that very click: only what it held before was refused.
-	const bool over = g_slotPressed && !MenuMouse::Busy();
-	const bool clicked = over && g_held.id == g_slotPressed;
-	if (over) g_slotPressed = 0;
-	const bool slot = type.kind == UiText::Kind::InventorySlot;
-	const bool pressed = held && (clicked
-		|| (slot && InputDirection::LastFaceButton(EquipAttempt::PressWindowMs) == InputDirection::FaceButton::A));
-	if (pressed) g_equips = slot;
-	const uint32_t item = held ? InventoryCursor::HeldItemId(context).value_or(0) : 0;
-	if (g_equipAttempt.Update(pressed, item, now)) {
-		const auto refusal = !g_equips ? Formatted(Strings::Current().outcomeRefused, HeldName(g_held))
-			: g_heldFiller && equipmentPresence == NativeUi::ItemPresence::Occupied
-			? std::string(Strings::Current().socketRefused) : Refusal(g_heldUnmet);
-		D2RAccess::AsyncLog::InfoF(context, "[equip] refused -> \"%s\"", refusal.c_str());
-		ScreenReader::Speak(refusal, true);
+void PadPress(NativeUi::Focus focus, const NativeUi::Type& type, NativeUi::ItemPresence equipmentPresence) {
+	const bool recent = type.kind == UiText::Kind::InventorySlot
+		&& InputDirection::LastFaceButton(EquipAttempt::PressWindowMs) == InputDirection::FaceButton::A;
+	// The game may have answered it by now, so it is judged by what was in hand before.
+	if (recent && !g_padPressed) {
+		g_pressed = {.slot = true, .own = NativeWidgets::ReadName(focus.panel) != HirelingPanel, .occupied = equipmentPresence == NativeUi::ItemPresence::Occupied};
+		g_equipAttempt.Press(g_heldAtLastLook);
 	}
+	g_padPressed = recent;
+}
+
+void Tick(const D2RL::PluginContext* context) {
+	if (!g_equipAttempt.Waits()) return;
+	const auto clock = GameTurns::Clock(context);
+	// Its red lines say that the game takes no such order. They are the player's: the mercenary may be able to wear it.
+	const bool known = g_pressed.slot && g_pressed.own && !g_heldFiller && !g_heldUnmet.empty();
+	if (!g_equipAttempt.Update(InventoryCursor::HeldItemId(context), MenuMouse::Busy(), clock, known)) return;
+	const auto refusal = !g_pressed.slot ? Formatted(Strings::Current().outcomeRefused, HeldName(g_held))
+		: g_heldFiller && g_pressed.occupied ? std::string(Strings::Current().socketRefused) : Refusal(g_heldUnmet);
+	D2RAccess::AsyncLog::InfoF(context, "[equip] refused, %s -> \"%s\"", known ? "by its requirements" : clock.host ? "by the game's turn" : "by time", refusal.c_str());
+	ScreenReader::Speak(refusal, true);
 }
 
 std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality) {
@@ -223,10 +233,13 @@ std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality) {
 	return !name.empty() ? name : !label.graded.empty() ? label.graded : TableName(label.baseName, quality);
 }
 
-void Pressed() { g_slotPressed = g_held.id; }
+void Pressed(const D2RL::PluginContext* context, const Place& place) {
+	g_pressed = place;
+	g_equipAttempt.Press(InventoryCursor::HeldItemId(context).value_or(0));
+}
 bool Holding() { return g_wasHolding.value_or(false); }
 bool HoldsFiller() { return g_heldFiller; }
-void NoteUnmet(const std::string& unmet) { g_itemUnmet = unmet; }
+void NoteUnmet(uint32_t id, const std::string& unmet) { g_unmetOf = id; g_itemUnmet = unmet; }
 void RememberName(const NativeGroundItems::UnitLabel& item, const std::string& name) {
 	if (item.id) g_itemNames.Remember(item.id, item.baseName, item.quality, name);
 }
@@ -242,8 +255,9 @@ void Reset() {
 	g_itemUnmet.clear();
 	g_heldUnmet.clear();
 	g_equipAttempt.Reset();
-	g_slotPressed = 0;
+	g_padPressed = false;
+	g_heldAtLastLook = g_unmetOf = 0;
 }
 bool Settles() { return g_settling.Waits(GetTickCount64()); }
-bool Equips() { return g_equipAttempt.Waits(GetTickCount64()); }
+bool Equips() { return g_equipAttempt.Waits(); }
 }

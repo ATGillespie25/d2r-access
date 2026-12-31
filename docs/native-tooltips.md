@@ -443,9 +443,9 @@ in `Description::unmet`. Red lines that are not requirements are not reasons.
 - Focusing such an item says it with the name: "Cuchilla de muñeca. No se puede
   equipar: (Solo asesina). Destreza necesaria: 33". The lines stay in the detail.
 - Pressing A on an equipment slot with an item in hand arms `EquipAttempt`; if the
-  same item (runtime id) is still in hand `AnswerMs` (500 ms) later, the game
-  refused: "No se puede equipar", with the reasons remembered from the item's
-  tooltip when it was picked up. A wrong slot type has no reason to give.
+  same item (runtime id) is still in hand [once the game has answered](inventory.md#when-an-answer-is-over),
+  the game refused: "No se puede equipar", with the reasons remembered from the item's
+  tooltip when it was picked up, if that tooltip was this item's. A wrong slot type has no reason to give.
 - Not claimed: that unidentified items cannot be equipped (unverified). `ItemStats1a`
   ("No se cumplen los requisitos") exists in the string table but was not seen in
   a live tooltip.

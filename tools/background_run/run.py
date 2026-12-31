@@ -2,6 +2,8 @@
 
   run.py start [--saves FOLDER] [--with-pid PID] [--desktop shared]   starts the game; FOLDER holds characters to copy in
   run.py send "do jump-exit-nearest" settle        sends commands in turn and prints what the mod said to each
+  run.py warm [N] [--build FOLDER]                 keeps N test copies loaded, 2 if not given, so that the next checks begin
+                                                   at once; run again after each new build
   run.py status                                    whether a run is under way, in the owner's installation or a test copy
   run.py stop                                      ends every game and check and puts everything back
   run.py check SCRIPT_OR_FOLDER ...                plays check scripts in the run that "start" began
@@ -26,6 +28,7 @@ import lock
 import log_tail
 import own_desktop
 import session as run
+import warm
 
 HERE = Path(__file__).resolve().parent
 LOOK_SECONDS = 0.2
@@ -66,9 +69,9 @@ def said_by_guard(home):
     return log.read_text(encoding='utf-8').splitlines() if log.exists() else []
 
 
-def start(session, home, characters=None, out=print):
-    """Until the mod listens. Refused if the run is over before that. Tells first that the game is about to start, for
-    whoever works at the computer."""
+def start(session, home, characters=None, out=print, wait=True):
+    """Until the mod listens, or without `wait` only until the guard is at work. Refused if the run is over before that.
+    Tells first that the game is about to start, for whoever works at the computer."""
     home = Path(home)
     if guard.alive(home):
         raise run.Refused('a run is under way; "run.py stop" ends it')
@@ -78,7 +81,7 @@ def start(session, home, characters=None, out=print):
         raise run.Refused(f'there is no folder {characters}')
     run.check(session, desktop.programs(session.names))
     home.mkdir(parents=True, exist_ok=True)
-    for old in ('stop', 'seen.json', 'guard.log'):
+    for old in ('stop', 'seen.json', 'guard.log', warm.REST, warm.AT_REST):
         (home / old).unlink(missing_ok=True)
     where = 'on a desktop of its own' if session.desktop else 'behind the other windows'
     out(f'Starting Diablo II: Resurrected now, {where}.')
@@ -86,11 +89,17 @@ def start(session, home, characters=None, out=print):
     # Held until the guard is on it, for a desktop goes with its last handle or program.
     with own_desktop.Desktop(session.desktop) if session.desktop else contextlib.nullcontext() as own:
         run.save(session, home)
-        _wait_for_mod(session, home, launch_guard(home, characters, own))
+        process = launch_guard(home, characters, own)
+        while process.poll() is None and not guard.alive(home):
+            time.sleep(LOOK_SECONDS)
+        if wait or process.poll() is not None:
+            wait_for_mod(home, lambda: process.poll() is None)
 
 
-def _wait_for_mod(session, home, process):
-    while process.poll() is None:
+def wait_for_mod(home, running):
+    """Until the mod listens, for as long as `running` says that the run goes on."""
+    home = Path(home)
+    while running():
         now = run.load(home)
         if now and now.pids and (home / 'seen.json').exists():
             try:
@@ -170,8 +179,11 @@ def stop_all(home, out=print):
 
 
 def status(home, out=print):
-    alive, left = [], []
+    alive, left, kept = [], [], warm.standing(home)
     for name, each in homes(home):
+        if name and (copy := int(name.split()[1])) in kept:
+            out(warm.about(name, each, kept[copy]))
+            continue
         under_way = guard.alive(each)
         owed = not under_way and run.load(each) is not None
         alive += [name or "the owner's installation"] * under_way
@@ -183,7 +195,7 @@ def status(home, out=print):
     if left:
         out(f'An earlier run was not put back: {", ".join(left)}.')
     if not alive and not left:
-        out('No run.')
+        out('No other run.' if kept else 'No run.')
 
 
 def restore_all(home):
@@ -263,11 +275,16 @@ def main():
     checking.add_argument('--build', help='a folder that build.ps1 -GameDir staged the mod into, or "installed" for the one in the owner\'s game; the newest staged one if not given')
     checking.add_argument('--copies', type=int, help='how many games play at once')
     checking.add_argument('--game', type=Path, help='with --saves, play in this installation, one game at a time, and not in test copies')
+    warming = actions.add_parser('warm')
+    warming.add_argument('number', nargs='?', type=int, default=2, help='how many')
+    warming.add_argument('--build', help='as for check')
+    for each in (starting, checking, warming):
+        each.add_argument('--characters', type=Path, default=run.CHARACTERS, help='where the prepared characters are')
     for each in (starting, checking):
         each.add_argument('--desktop', choices=('shared', 'own'), default='own', help='own: on a desktop nobody sees, where the game can\'t take the front and Alt+Tab doesn\'t lead')
-        each.add_argument('--characters', type=Path, default=run.CHARACTERS, help='where the prepared characters are')
     starting.add_argument('--debug-mode', action='store_true', help='start the loader with -debug_mode, which also loads the cheat settings saved in its config folder')
     starting.add_argument('--with-pid', type=int, default=0, help='end the run when this process ends')
+    warming.add_argument('--with-pid', type=int, help='end them when this process ends; the assistant or terminal that this comes from if not given')
     checking.add_argument('--fresh', action='store_true', help='with --saves, a game of its own for every script')
     sending = actions.add_parser('send')
     sending.add_argument('commands', nargs='+', help='"-" reads them from the input, one on a line')
@@ -290,6 +307,9 @@ def main():
                 return 0 if lanes.play_here(asked.paths, asked.home, out, note) else 1
             return 0 if lanes.play_in_copies(asked.paths, asked.home, saves=asked.saves, characters=asked.characters, game=asked.game, build=asked.build,
                                              number=asked.copies, out=out, note=note, desktop_kind=asked.desktop, fresh=asked.fresh) else 1
+        elif asked.action == 'warm':
+            import lanes
+            lanes.warm_up(asked.number, asked.home, build=asked.build, until=asked.with_pid, characters=asked.characters)
         elif asked.action == 'send':
             commands = sys.stdin.read().splitlines() if asked.commands == ['-'] else asked.commands
             return 0 if send(asked.home, [line.strip() for line in commands if line.strip()], asked.all, loader=asked.loader) else 1

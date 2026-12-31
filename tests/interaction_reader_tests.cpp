@@ -5,6 +5,7 @@
 #include "news_stand_in.h"
 #include "npc_service.h"
 #include "generated/item_sizes.h"
+#include "game_turns.h"
 #include "ground_item_text.h"
 #include "interaction_reader.h"
 #include "item_hand_reader.h"
@@ -181,6 +182,7 @@ bool goldOwed = false;
 namespace D2RAccess::GoldMoved { bool Owes() { return goldOwed; } }
 bool clicking = false;
 namespace D2RAccess::MenuMouse { bool Busy() { return clicking; } }
+namespace D2RAccess::GameTurns { AnswerClock Clock(const D2RL::PluginContext*) { return {.ms = now}; } }
 namespace D2RAccess::NativeMemory { bool Copy(uintptr_t, void*, size_t) noexcept { return false; } }
 namespace D2RAccess::NativeWidgets {
 std::vector<FoundString> ScanStrings(uintptr_t, size_t) { return {}; }
@@ -1019,10 +1021,10 @@ int main() {
 	// A click on a slot is judged by what was in hand as it was given: the hand can have changed in the update that ends it.
 	const auto refused = [](uint32_t before, uint32_t after, bool atOnce) {
 		InteractionReader::Reset(); clicking = false; heldId = before ? before : 1; holdingItem = before != 0; Settle();
-		ItemHandReader::Pressed(); clicking = true; Tick();
+		ItemHandReader::Pressed(nullptr, {.slot = true}); clicking = true; Tick();
 		if (!atOnce) { clicking = false; Tick(); }
 		heldId = after ? after : 1; holdingItem = after != 0; clicking = false; ClearSpeech();
-		for (int i = 0; i < 20; ++i) Tick(), now += 50;
+		for (int i = 0; i < 20; ++i) Tick(), ItemHandReader::Tick(nullptr), now += 50;
 		return std::ranges::any_of(speech, [](const auto& line) { return line.starts_with("Rechazado") || line.starts_with(Strings::Current().equipRefused); });
 	};
 	focus = {20, 81}; widgetType = {"InventorySlotWidget", UiText::Kind::InventorySlot};

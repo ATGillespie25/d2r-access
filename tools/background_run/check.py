@@ -15,6 +15,7 @@ from pace import PUMP
 import run as runner
 import script as scripts
 import session as run
+from warm import OWNER_PLAYS, ROWS
 
 NAMED = {'title': 'at the title', 'main menu': 'at the main menu', 'play': 'in play', 'window': 'in a level with a window open', 'other': 'elsewhere'}
 # (where the game is, where a script starts): the key that leads towards it. Anything else can not be got to.
@@ -309,11 +310,13 @@ class Checker:
     """Plays one script after another. With `characters` it starts and ends games itself; without, it uses the run there
     is. `halted` says why no other game may be started, if so, and `halt` tells it to the others."""
     def __init__(self, home, characters=None, make_session=None, out=print, note=lambda line: None, now=None, shared=None, logs=None,
-                 halt=lambda why: None, halted=lambda: ''):
+                 halt=lambda why: None, halted=lambda: '', kept=None):
         self.home, self.characters, self.make_session = Path(home), characters, make_session
         self.out, self.note = out, note
         self.now = now or note  # for what can't wait until the script is over
         self.shared, self.free = shared, []  # `free`: the names not yet played in this game
+        self.kept = kept  # the warm copy (warm.Kept) that scripts share here, instead of a game started for this check
+        self.since = {'offset': 0}  # where in the mod's log this check's part begins
         self.logs, self.halt, self.halted = Path(logs or self.home / 'logs'), halt, halted
         self.game, self.character, self.ours, self.clean = None, None, False, True
         self.used = False    # the game of ours has had set-ups done to it
@@ -323,8 +326,12 @@ class Checker:
 
     @property
     def shares(self):
-        """Whether the game is ours and one that scripts share."""
-        return self.ours and self.character is None
+        """Whether the game is ours and one that scripts share. A warm copy that waits for us is."""
+        return self.character is None if self.ours else bool(self.kept and self.kept.up())
+
+    @property
+    def holds_kept(self):
+        return self.ours and self.kept is not None and self.character is None
 
     def connect(self):
         session = run.load(self.home)
@@ -340,7 +347,13 @@ class Checker:
                 time.sleep(runner.LOOK_SECONDS)
 
     def begin(self, character):
-        """A game with the folder of `character`, or with the shared one for None."""
+        """A game with the folder of `character`, or with the shared one for None. Whether it is a new one."""
+        self.since = {'offset': 0}
+        if self.kept:
+            if not character:
+                return self.take_kept()
+            if self.kept.up():  # one copy has room for one game
+                runner.stop(self.home, out=lambda text: None)
         folder = self.characters(character) if character else self.shared.folder
         if character and not (folder / f'{character}.d2s').is_file():
             raise run.Refused(f'there is no {character}.d2s in {folder}')
@@ -353,13 +366,33 @@ class Checker:
             raise NoGame(str(problem)) from problem
         self.ours, self.character, self.free = True, character, list(self.shared.names) if self.shared else []
         self.connect()
+        return True
+
+    def take_kept(self):
+        try:
+            new = self.kept.attach(self.now)
+        except run.GameRunning:
+            raise
+        except run.Refused as problem:
+            self.look_for_owner()
+            raise NoGame(str(problem)) from problem
+        self.ours, self.character = True, None
+        self.connect()
+        self.kept.taken()
+        self.since = {'offset': 0} if new else self.game.connection.log.place()
+        return new
+
+    def look_for_owner(self):
+        """A warm copy goes when the owner starts to play, also from under a script."""
+        if self.kept and any(OWNER_PLAYS in line for line in runner.said_by_guard(self.home)):
+            raise run.GameRunning(OWNER_PLAYS)
 
     def look_for_theft(self, said):
         if any(STOLEN in line for line in said):
             self.halt('a game before it took the front from whoever is at the computer, so no other is started')
 
     def count_updates(self):
-        for line in LogTail(self.game.session.log, offset=0).lines():
+        for line in LogTail(self.game.session.log, **self.since).lines():
             if (pump := PUMP.match(line)) and int(pump[2]):
                 self.updates, self.milliseconds = self.updates + int(pump[1]), self.milliseconds + int(pump[2])
                 rate = int(pump[1]) * 1000 / int(pump[2])
@@ -386,13 +419,26 @@ class Checker:
             self.out(f'FAILED putting back: {line}')
         self.clean = self.clean and not trouble
 
+    def hand_back(self):
+        """Done with the game there is: a warm copy stays, and its guard brings it to the main menu."""
+        if not self.holds_kept or not self.kept.up() or self.halted():
+            self.end()
+            return
+        self.count_updates()
+        self.game.connection.close()
+        self.game, self.ours = None, False
+        self.kept.hand_back()
+
     def keep_log(self, name):
-        """The mod's log as this script leaves it, in logs/<name>.log: the next game writes a new one."""
+        """The mod's log as this script leaves it, in logs/<name>.log: the next game writes a new one. Of a warm copy only
+        what came in this check."""
         if not self.game:
             return
         try:
             self.logs.mkdir(exist_ok=True)
-            shutil.copyfile(self.game.session.log, self.logs / f'{name}.log')
+            with open(self.game.session.log, 'rb') as log, open(self.logs / f'{name}.log', 'wb') as copy:
+                log.seek(self.since['offset'])
+                shutil.copyfileobj(log, copy)
         except OSError as problem:
             self.note(f'{name}: its log could not be kept: {problem}')
 
@@ -409,8 +455,11 @@ class Checker:
             if self.ours and shares:
                 self.leave()
             fresh = not self.ours
-            if fresh:
-                self.begin(holds)
+            if fresh and not self.begin(holds):
+                fresh = False
+                self.leave()  # a check that was killed may have left a character in play
+                if not self.ours:
+                    fresh = self.begin(holds)
         else:
             fresh = True
             if not self.game:
@@ -418,12 +467,12 @@ class Checker:
             if script.own_game or script.fresh:
                 self.note(f'{script.name}: it goes on top of what is in your run')
         self.game.alias = None
-        name = self.next_name(script.character) if shares else script.character
-        if not self.game.has_character(name):
-            raise CannotGet(f'the run has no character {name}')
         try:
+            name = self.next_name(script.character) if shares else script.character
+            if not self.game.has_character(name):
+                raise CannotGet(f'the run has no character {name}')
             if shares:
-                self.game.choose(name, len(self.shared.names))
+                self.game.choose(name, ROWS if self.kept else len(self.shared.names))
                 self.game.alias = name, script.character
             self.game.reach(script.start, self.note)
         except CannotGet:
@@ -433,7 +482,14 @@ class Checker:
             self.ready(script, shares)
 
     def next_name(self, character):
-        """The first copy of it that this game has not played: all are alike, and the list is one step from this one."""
+        """The first copy of it that this game has not played: all are alike, and the list is one step from this one. A warm
+        copy is given one now."""
+        if self.kept:
+            try:
+                self.game.reach('main menu')
+                return self.kept.bring_in(character)
+            except (OSError, ValueError) as problem:
+                raise CannotGet(f'no copy of {character} could be brought into the game: {problem}') from problem
         name = next(name for name, known in self.free if known == character)
         self.free.remove((name, character))
         return name
@@ -466,6 +522,8 @@ class Checker:
             arranged = time.monotonic()
             failed = self.game.play(script)
             self.keep_log(name)
+            if failed:
+                self.look_for_owner()
             ended, waited = time.monotonic(), self.game.waited - waited
             self.played = ended - ready
             timing = (f'time {name}: {ended - began:.0f} s: leaving the game before {self.left:.0f}, '
@@ -480,6 +538,7 @@ class Checker:
             return self.not_run(name, problem)
         except (ConnectionError, client.NotThere):
             self.keep_log(name)
+            self.look_for_owner()
             return self.not_run(name, self.why_gone())
         if not failed:
             self.out(f'passed {name}')

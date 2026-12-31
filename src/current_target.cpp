@@ -15,6 +15,10 @@ double Apart(Position a, Position b) { return std::hypot(a.x - b.x, a.y - b.y); 
 constexpr double SameSpot = 1;
 bool OnSpot(Position a, Position b) { return std::abs(a.x - b.x) <= SameSpot && std::abs(a.y - b.y) <= SameSpot; }
 
+// GUESS: looks nearer to each other than this count as one. How a thing that is there comes to be missed isn't known, and a
+// fight looks as often as something changes, so a number of looks alone would be no time at all.
+constexpr uint64_t MissMs = 200;
+
 bool Alike(const Entity& a, const Entity& b) { return a.kind == b.kind && a.name == b.name && a.id != b.id; }
 
 // Where a thing would be read if it were there: within the scanner's own bound, or for an enemy
@@ -93,6 +97,8 @@ void Observe(Tracked& target, const Reading& reading) {
 	const bool player = entity.kind == Kind::Player;
 	if (target.loss != Loss::None || !target.placed || (!player && (entity.placeId || entity.unit == Entity::NoUnit))) return;
 	if (!WouldBeSeen(entity, reading.player)) { target.misses = 0; return; }
+	if (!reading.decisive && target.misses && reading.now - target.missedMs < MissMs) return;
+	target.missedMs = reading.now;
 	if (++target.misses < MapSurvey::Settings{}.missesBeforeForgetting && !reading.decisive) return;
 	if (player) { target.placed = false; return; }
 	target.loss = Loss::Missing;

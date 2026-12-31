@@ -1,0 +1,63 @@
+# docs/live-checks.md, "What the bag refuses" 1 and 2: what is taken off, or from the belt, was not refused. What can't be put on is,
+# with its reason where its words give one, and once.
+start play
+character claudetest
+given item hp1 ground
+given item dgr bag
+allow claudetest says: <any>
+
+do act
+  allow <any>
+do screen-character
+  allow <any>
+do jump-enemy-nearest
+  allow <any>
+
+# The potion just picked up, taken from the belt and laid down again. The key it left is named too: docs/live-bugs.md.
+repeat 2 press tab
+  allow <any>
+do skill-four
+  says In hand
+  allow Key <n>, Empty
+do skill-four
+  says Placed in Key <n>
+press escape
+  allow <any>
+
+# The buckler, put on and taken off.
+do screen-character
+  allow <any>
+do jump-enemy-nearest
+  allow <any>
+repeat 6 press down
+  allow <any>
+do skill-four
+  says In hand
+press tab
+  allow <any>
+repeat 4 press down
+  allow <any>
+do skill-four
+  says Placed in Left weapon slot
+do skill-four
+  says In hand
+do skill-four
+  says Placed in Left weapon slot
+press escape
+  allow <any>
+
+# The dagger, which wants a higher level.
+do screen-character
+  allow <any>
+do jump-enemy-nearest
+  allow <any>
+repeat 2 press down
+  allow <any>
+do skill-four
+  says In hand
+press tab
+  allow <any>
+repeat 3 press down
+  allow <any>
+do skill-four
+  says Cannot equip: Required Level: <n>

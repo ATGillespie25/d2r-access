@@ -2,6 +2,8 @@
 
 #include "game_session.h"
 
+#include <windows.h>
+
 namespace D2RAccess::GameTurns {
 namespace {
 // Tells a turn asked for before Forget from one asked for after it.
@@ -28,6 +30,12 @@ bool Ask(const D2RL::PluginContext* context) {
 	if (threads->runOnGameThread(context, OnTurn, reinterpret_cast<void*>(g_generation.load())) == D2RL::Threads::Result::Success) return true;
 	g_asked = false;
 	return false;
+}
+
+AnswerClock Clock(const D2RL::PluginContext* context) {
+	// Asked first: a turn that comes between the two is one that was already under way.
+	const bool host = Ask(context);
+	return {.ms = GetTickCount64(), .host = host, .turns = Count()};
 }
 
 void Forget() {

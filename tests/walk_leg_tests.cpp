@@ -107,22 +107,20 @@ void StuckAtOneSpot() {
 	Check(!walk.Reroute(farther, now), "but not without end");
 }
 
-// The step up to a townsperson just out of reach takes a tenth of a second, and the next look came after two.
-void ThereBetweenLooks() {
+// What an update asks of a walk between two looks (LookDue).
+void BetweenLooks() {
 	const auto scene = At({Left + 20.0, Top + 20.0});
-	const auto target = Thing({Left + 30.0, Top + 20.0});
+	auto target = Thing({Left + 60.0, Top + 20.0});
+	target.unit = 1;
 	WalkLeg::Walk walk;
 	walk.Start(WalkOrders::By::Walk);
-	Check(!walk.Reached({Left + 29.0, Top + 20.0}), "before the first look nothing is walked to");
+	Check(!walk.Toward() && !walk.OrderFrom(), "before the first look nothing is walked to, and no order waits its time");
 	uint64_t now = 0;
 	(void)Pass(walk, scene, target, Body::Standing, 1000, 1050, now);
-	Check(!walk.Reached({Left + 25.0, Top + 20.0}) && walk.Reached({Left + 28.0, Top + 20.0}), "come within reach, it is worth a look");
-	(void)Pass(walk, scene, target, Body::Acting, 1200, 1250, now);
-	Check(!walk.Reached({Left + 28.0, Top + 20.0}), "but not in the middle of a blow, at every update");
-	(void)Pass(walk, scene, target, Body::Standing, 1400, 1450, now);
-	Check(walk.Reached({Left + 28.0, Top + 20.0}), "free again, it is");
+	Check(walk.Toward() && walk.Toward()->unit == 1 && walk.Toward()->id == target.id, "then the thing is known");
+	Check(walk.OrderFrom() == 1000 + AutoWalk::Settings{}.unstartedMs, "and from when on it may be ordered again");
 	walk.Stop();
-	Check(!walk.Reached({Left + 28.0, Top + 20.0}), "and a walk that ended has nowhere to be");
+	Check(!walk.Toward() && !walk.OrderFrom(), "a walk that ended has nowhere to be");
 }
 
 // After an enemy that backs off as fast as the character comes: a walk to a place would be given up as getting no nearer.
@@ -367,7 +365,7 @@ int main() {
 	OrdersDroppedMidBlow();
 	ArrivedMidBlow();
 	StuckAtOneSpot();
-	ThereBetweenLooks();
+	BetweenLooks();
 	Chased();
 	WhoIsSpared();
 	TheFourStuckWalks();

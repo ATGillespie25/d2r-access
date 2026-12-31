@@ -18,6 +18,7 @@ LINKED_FROM = 8 << 20
 # Of the owner's play, or private, or dumps of the game's code. Under data\ no name is left out.
 LEFT_OUT = {'mods', 'logs', 'crashes', 'explored', 'test', 'state.json', 'd2r.text.bin', 'd2r.text.json', 'blz-log.txt', 'dxdiag.txt'}
 PLUGINS = Path('d2rloader/plugins')
+BUILDING = 'd2r-access-building.lock'  # build.ps1 has this file to itself, in the folder it stages into, until it is through
 MARK, STAMP = 'made-by-d2r-access-test-copy.txt', 'd2r-access-test-copy.json'
 
 
@@ -31,15 +32,28 @@ def built(folder):
     return max((dll.stat().st_mtime for dll in (Path(folder) / PLUGINS).glob('*d2r-access*.dll')), default=None)
 
 
+def being_built(folder):
+    """Whether build.ps1 is at work on this staging folder. Windows lets go of the file however the build ends."""
+    try:
+        with open(Path(folder) / BUILDING, 'rb'):
+            return False
+    except FileNotFoundError:
+        return False
+    except PermissionError:
+        return True
+
+
 def choose_build(asked, game, stages=STAGES):
     """The folder whose build of the mod is played: the one named, the owner's installation for "installed", else the
-    newest staged one."""
+    newest staged one. Never one that is still being built."""
     if asked:
         folder = Path(game) if str(asked) == INSTALLED else Path(asked).resolve()
         if not built(folder):
             raise RuntimeError(f'there is no build of the mod in {folder / PLUGINS}')
+        if being_built(folder):
+            raise RuntimeError(f'the build in {folder} is still under way')
         return folder
-    staged = [folder for folder in Path(stages).glob('*') if built(folder)]
+    staged = [folder for folder in Path(stages).glob('*') if built(folder) and not being_built(folder)]
     return max(staged, key=built) if staged else choose_build(INSTALLED, game)
 
 
@@ -51,7 +65,7 @@ def about(build, game):
     return f'Mod build played: {which}, of {time.strftime("%Y-%m-%d %H:%M", time.localtime(when))}{older}.'
 
 
-def _wanted(game, build):
+def wanted_from(game, build):
     """{path in the copy: [size, time, whether it is a link, the file it is made from]}"""
     def files(root):
         for folder, names, found in os.walk(root):
@@ -91,11 +105,10 @@ def _unlock(remove_it, path, problem):
     remove_it(path)
 
 
-def remove(copy):
-    """Removes the folder and with it the names of the linked files; the files themselves stay the owner's. Refused for
-    a folder that isn't one of ours."""
-    copy = Path(copy)
-    if not copy.exists():
+def _clear(copy):
+    """Removes all in the folder but the mark, and with it the names of the linked files; the files themselves stay the
+    owner's. Refused for a folder that isn't one of ours; an empty one may be taken for ours."""
+    if not copy.is_symlink() and not copy.is_junction() and not any(copy.iterdir()):
         return
     if copy.is_symlink() or copy.is_junction() or not (copy / MARK).is_file():
         raise RuntimeError(f'{copy} is not a test copy made by this tool, so it was left')
@@ -107,19 +120,33 @@ def remove(copy):
             try:
                 path.unlink()
             except PermissionError as problem:
-                _unlock(os.unlink, path, problem)
-    (copy / MARK).unlink()
-    copy.rmdir()
+                if path.name.lower() not in LEFT_OUT:  # dxdiag.txt, which a program that outlives the game may still write
+                    _unlock(os.unlink, path, problem)
+
+
+def remove(copy):
+    """Removes the folder, as _clear() says."""
+    copy = Path(copy)
+    if copy.exists():
+        _clear(copy)
+        (copy / MARK).unlink(missing_ok=True)
+        copy.rmdir()
+
+
+def current(copy, wanted):
+    """Whether the copy is made from `wanted`, as wanted_from() gives it now."""
+    return _stamp(copy) == wanted
 
 
 def make(copy, game, build):
     """Makes the copy, or makes it anew if the owner's files or the build are others than those it was made from. Whether
     it had to."""
-    copy, wanted = Path(copy), _wanted(game, build)
-    if _stamp(copy) == wanted:
+    copy, wanted = Path(copy), wanted_from(game, build)
+    if current(copy, wanted):
         return False
-    remove(copy)
-    copy.mkdir(parents=True)
+    # The folder itself stays: the dxdiag.exe that the game starts outlives it and stands in it, and then Windows refuses.
+    copy.mkdir(parents=True, exist_ok=True)
+    _clear(copy)
     (copy / MARK).write_text('A copy of the game for tests. The large files under data are the owner\'s own, under a second name: never write to them.\n', encoding='utf-8')
     for relative, (_, _, linked, source) in wanted.items():
         to = copy / relative
@@ -128,6 +155,8 @@ def make(copy, game, build):
             os.link(source, to)  # never copied instead: they are some 40 GB
         else:
             shutil.copy2(source, to)
+    if being_built(build) or wanted_from(game, build) != wanted:
+        raise OSError(f'{build} has changed meanwhile, so its build is not finished')
     (copy / STAMP).write_text(json.dumps(wanted), encoding='utf-8')  # last: without it the copy isn't finished
     return True
 

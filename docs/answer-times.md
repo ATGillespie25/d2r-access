@@ -12,17 +12,17 @@ Three things that hold for all of it:
 
 ## A. From the key to the words
 
-The slowest answers are refusals, and nearly all of their time is ours. Milliseconds, middle / worst. "Ours" is the part spent in waits of our own; the rest is the game, walking or the next update.
+The rows of the bag and the swap are of the build [that waits for the game's turn](#before-and-after), the others from before it. Milliseconds, middle / worst. "Ours" is the part spent in waits of our own; the rest is the game, walking or the next update.
 
 | Key | Words | Ours | Seen |
 |---|---|---|---|
-| D on a thing that can't be used | 1134 / 1168 | all | 3 |
-| Swap in a blow, refused | 701 / 716 | 685 / 700 | 5 |
-| Put on, refused | 667 / 700 | all | 15 |
-| Swap, no weapons in either set | 651 / 686 | 634 / 668 | 32 |
+| D on a thing that can't be used | 184 / 202 | all | 3 |
+| Swap in a blow, refused | 83 / 102 | 67 / 86 | 14 |
+| Put on, refused | 200 / 201 | all | 15 |
+| Swap, no weapons in either set | 22 | 0 | 1 |
 | Stash, 5 yards off | 452 / 467 | 124 | 3 |
 | Body taken up | 135 / 250 | 116 / 232 | 7 |
-| Swap, weapons change | 101 / 119 | 83 / 100 | 28 |
+| Swap, weapons change | 18 / 20 | 0 | 30 |
 | Scanner and reading keys | 4 / 12 | 0 | 117 |
 | Say it again, life, settings | 0 to 4 / 6 | 0 | 46 |
 | Skill key, an aura | 0 / 19 | 0 | 24 |
@@ -63,7 +63,7 @@ What is left of a point spent is the game's, which asks for it 50 ms after the b
 Some keys say a name first and act then. For these the act matters more than the words, and most of the delay is walking:
 
 - **F on an enemy** says its name after 2 ms. If the character is free, the blow is ordered after 3 or 4 ms (8 seen), with a skill key after 20 (15). During the last blow it waits for that to end, which is the game's, and then 30 / 32 (14).
-- **F on an enemy a step off:** the blow is ordered after 202 / 218 (10), and nearly all of that is `ActMs`.
+- **F on an enemy a step off:** the blow is ordered after 202 / 218 (10), and nearly all of that was `ActMs`, [gone since](#walking-up-and-acting-since-they-look-when-something-changed).
 - **F on an enemy 13 or 14 yards off:** the blow is ordered after 1647 / 2453 (10). On the way the character stood still 113 / 857 in all.
 - **F on an item** says its name after 2 / 4. The item is the player's after 84 / 86, most of it the walk (15), and the mod knows in that update. A refusal is known after 19 with the character beside it (8), 84 with the walk (2).
   "Picked up" and "Refused" then wait for the name to be heard out, by [design](speech-design.md#29-what-is-said-now-and-what-waits). In a test that is a pretended 0.3 s.
@@ -77,43 +77,67 @@ Slowest first: the constant, the key it is felt on, and the fact that could repl
 
 | Wait | Middle / worst | Seen |
 |---|---|---|
-| `RefusedMs` 1000, `inventory_moves.h` | 1034 / 1068 | 3 |
-| `SwapAnswerMs` 700, `keyboard_service.cpp` | 685 / 700 | 5 |
-| `ItemMoveGraceMs` 500, `weapon_swap.h` | 634 / 668 | 32 |
-| `AnswerMs` 500, `equip_attempt.h` | 567 / 600 | 15 |
-| `ActMs` 200, `movement_service.cpp`: standing on the way | 214 / 783 | 33 |
-| `ActMs` 200, the same: a step off | 185 / 200 | 10 |
-| `LookMs` 100, `act_watch.cpp`, `GoneLooks` 2, `act_outcome.h` | 116 / 232 | 7 |
-| `SampleMs` 100, `weapon_swap_service.cpp` | 83 / 100 | 28 |
-| `LookMs` alone | 51 / 117 | 6 |
-| `SampleMs` 100, `inventory_arrival_service.cpp` | 32 / 83 | 9 |
+| `ActMs` 200, `movement_service.cpp`: standing on the way (gone) | 214 / 783 | 33 |
+| `ActMs` 200, the same: a step off (gone) | 185 / 200 | 10 |
+| `LookMs` 100, `act_watch.cpp` (now for items and exits only), `GoneLooks` 2, `act_outcome.h` | 116 / 232 | 7 |
+| `LookMs` alone (gone for doors) | 51 / 117 | 6 |
 | `GrainMs` 16, `cast_gate.h` | 30 / 32 | 14 |
 
 What each is, and what could take its place:
 
-1. **`RefusedMs`:** D on a thing that can't be used. The game sends no order at all. *Instead:* the button came up and no order went out; or the kind of the item, which the mod can read before the click, and which works for a guest too.
-2. **`SwapAnswerMs`:** a swap in a blow. *Instead:* the order's own result, 1, which a host has after 16 ms. For a guest: none known, unless the mod asks before it sends whether the character is free.
-3. **`ItemMoveGraceMs`:** a swap with empty hands in both sets. The items moved in the same update as the set in all 28 swaps that had any. *Instead:* the other set's places (11 and 12) hold nothing, so nothing is to come. A guest can read those as well.
-4. **`AnswerMs`:** an item that can't be put on. No order is sent, and the game shows nothing but the character's own words, at the first try only (3 of 15). *Instead:* the item's own "Cannot equip", which the mod has read
-   already; else one turn after the button came up with the item still in hand.
+Numbers 1 to 4, 13 and 14 were the bag's and the swap's, and are [gone](#before-and-after).
+
 5. **Scrolling:** gone. The rows are drawn elsewhere, looked at in each update. True, 18 of 18 turns of the wheel in the list of characters. No other list came up.
 6. **Quest `SettleMs`:** gone but for the pad. The pane is right in the update in which the click has been had, with no update in between.
 7. **`AfterClickMs`:** gone. The menu is read again in every update after a click, whatever it was that changed.
-8. **`ActMs`:** walking up to anything. The character stands until the next look, once or several times on a way. That the longest are several looks in a row is inferred from their times, which are 200 ms apart. *Instead:* a look in each
-   update in which the character stands or the target is in reach.
+8. **`ActMs`:** walking up to anything. The character stood until the next look, once or several times on a way. *Replaced* by a look when something changed: [below](#walking-up-and-acting-since-they-look-when-something-changed).
 9. **`settleMs`:** 15 now, for a second look alike. New text was whole at the first look in 68 of 68, but nothing tells that it is. A townsperson's words come 32 after the window opens (1 seen; was 148), "Key 1, Empty" 49 after the potion is gone.
-10. **`LookMs`, `GoneLooks`:** the player's body, a door. *Instead:* a look in each update while an order waits; a host has the order's result.
+10. **`LookMs`, `GoneLooks`:** the player's body, a door. *Replaced* by a look in each update. That a thing is gone still takes two looks and 100 ms (`GoneMs`), as nothing tells a missed look from a thing gone.
 11. **`SettleMs` of the landing:** gone. The first tooltip drawn after the pointer was put on a place was that place's, 45 of 45, and in the same update ([why](native-tooltips.md#whose-tooltip-it-is-after-a-step)).
 12. **`SettleMs` and `HoldMs` of a click:** gone. The game has the widget under its pointer at once, 111 of 112 (once a child of it), and the button is up in the next update. The presses and releases it has had can be
     [counted](engine-facts.md#the-mouse-in-the-games-window).
-13. **`SampleMs` of the swap:** *Instead:* the set in use, read in each update.
-14. **`SampleMs` of the bag:** "Drunk". *Instead:* a look in each update while an order waits.
-15. **`GrainMs`:** a blow after a blow. It keeps an order from being lost. *Instead:* the character's mode, if that proves to end no earlier than the game takes orders; not checked.
+15. **`GrainMs`:** a blow after a blow. It keeps an order from being lost, and stays. The character's mode can't replace it: it stood again 18 to 233 ms after the order of a blow that lasts 520 (24 blows), so an order given then would be lost.
+   *Instead:* a finer clock than the one that steps by 16 ms; not tried.
 16. **`PollMs`, and the same 33 in `focus_tracker.cpp`:** only in play now. With a window open every update is read, which takes 0.3 ms, 1.0 at most (1231 looks).
 
 `GraceMs` 60 (`menu_keys.cpp`) shows as 70 on Tab in the test logs. That is the test's: the loader delivers a real Tab, so Tab is left out above.
 
 What isn't ours: a blow under way (0.5 s here), the walk itself, 50 to 66 ms between the button coming up and the game asking for a skill or stat point, and one update for each order.
+
+### Walking up and acting, since they look when something changed
+
+What `ActMs` and `LookMs` cost and what is left. A walk or a fight now looks when the character or its target is on another cell, when the character comes to stand or is free again, or when a monster near it comes, goes or dies
+(`src/look_due.h`); after an order the thing is looked at in every update. **The times after are to be measured:** the change has only run in unit tests. "Before" is this build's last without it, one copy, 60 updates a second.
+Milliseconds, middle / worst.
+
+| What | Before | After | Seen before |
+|---|---|---|---|
+| F on an enemy 20 subtiles off, to the blow | 1650 / 1884 | to be measured | 7 |
+| of it standing on the way | 131 / 281 | to be measured | 7 |
+| F on a door some way off, to its use | 1058 / 1167 | to be measured | 4 |
+| of it standing on the way | 25 / 84 | to be measured | 4 |
+| F on an enemy a step off, to the blow | 200 / 217 | to be measured | 3 |
+| Body taken up, to the words | 135 / 250 | to be measured | 7 |
+| A door open, to the words | 51 / 117 | to be measured | 6 |
+| A blow after a blow, between them | 550 / 551 | not changed | 21 |
+
+In the unit tests the blow goes out within two updates of being in reach, at 7, 16, 33 and 140 ms an update, and up to 33 the character stands for one update on the way at most. `16-step-off` and `05-fight` measure it in the game.
+
+### The cost of a look
+
+Why not everything is read in every update: nearly all of a look is the map of the ground. Milliseconds for one, at 60 updates a second with few monsters about; an update has 16.7 there and 6.9 at 144.
+
+| Part | Mean | Worst | Seen |
+|---|---|---|---|
+| Ground | 2.09 | 4.88 | 892 |
+| Route | 0.23 | 0.67 | 205 |
+| Things | 0.13 | 0.74 | 892 |
+| The character and its rooms | 0.04 | 0.57 | 892 |
+| Whole look | 2.19 | 4.81 | 329 |
+| What every update reads now | to be measured | to be measured | - |
+| After an order, each update | to be measured | to be measured | - |
+
+Test mode logs these as `[measure] look <part>`, every 5 seconds: "watch" is what every update reads, "outcome" the look after an order.
 
 ### Known from the code, not measured
 
@@ -124,6 +148,26 @@ What isn't ours: a blow under way (0.5 s here), the walk itself, 50 to 66 ms bet
 - `HandMs` (`skill_cast_plan.h`), `FreeMs`, `WalkMs`, `DryMs` (`skill_press.h`): only spent when something fails, and nothing did.
 - `UnsentMs`, `AnswerMs` (`progress_watch.h`), `TurnMs` (`menu_cursor_service.cpp`), `NamesItemMs` (`tooltip_match.cpp`), `PointsWaitMs` (`character_stats_reader.cpp`): likewise.
 - `RuntimeTitleDelayMs` (`window_announcer.cpp`), `FocusedDelayMs` (`question_reader.cpp`): windows and questions that did not come up.
+
+### Before and after
+
+Refusals of the bag and the swap [wait for the game's turn](inventory.md#when-an-answer-is-over) since 2026-12-31. From the key to the words, in milliseconds, middle / worst and how often seen, all as a host at 60 updates a second.
+Nothing is slower, and the click, about 100 of every row but the swap's, is still in it.
+
+| Key | Before | After |
+|---|---|---|
+| D on a thing that can't be used | 1134 / 1168 (3) | 184 / 202 (3) |
+| Swap in a blow, refused | 701 / 716 (5) | 83 / 102 (14) |
+| Put on, refused by its requirements | 667 / 700 (15) | 200 / 201 (15) |
+| Swap, no weapons in either set | 651 / 686 (32) | 22 (1) |
+| Drink | 133 / 168 (9) | 100 / 102 (9) |
+| Swap, weapons change | 101 / 119 (28) | 18 / 20 (30) |
+| A false refusal after taking a worn item off or one from the belt | 12 of 12 | 0 of 12 |
+
+- The after is of ec6c4cab. What was changed since doesn't touch these ways, but the build that is handed in was not played.
+- **To be measured:** a refusal that only the turn tells, on a slot (arrows on the head) and on a belt key (`measure/17-refused-in-hand`); more swaps without weapons (`measure/01-scanner-swap`); swaps at any moment of a blow and a
+  cast (`measure/16-swap-at-any-moment`); a potion refused; Ctrl+A and Shift+A, by hand, which still have their second.
+- **A guest** was not measured. By the code: red requirements, D on a useless thing, a swap in a blow and a swap without weapons as fast as here, the rest as before.
 
 ## B. What the game answers to an order
 

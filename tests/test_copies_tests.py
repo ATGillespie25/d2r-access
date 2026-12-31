@@ -56,6 +56,15 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.taken(queue, 2, running=True), 'b', 'the rest is worth another start')
         self.assertEqual(self.taken(queue, 1, shares=True, running=True), 'c')
 
+    def test_one_for_a_game_of_its_own_is_not_left_for_last(self):
+        queue = Queue(jobs(a=50, b=40, c=30, own=5))
+        for copy in (1, 2):
+            queue.expect(copy, 0)
+        self.assertEqual([self.taken(queue, copy, shares=True) for copy in (1, 2, 1, 2)], ['a', 'b', 'own', 'c'])
+        queue = Queue(jobs(a=90, b=80, own=5))
+        queue.expect(1, 0)
+        self.assertEqual([self.taken(queue, 1, shares=True) for _ in range(3)], ['a', 'b', 'own'], 'alone it makes no difference, but for one start less')
+
     def test_no_game_is_started_for_what_another_does_sooner(self):
         now = 0
         queue = Queue(jobs(a=50, b=10, c=9), clock=lambda: now)
@@ -159,6 +168,20 @@ class CopyTests(base.Folders):
         self.assertFalse(os.access(self.large, os.W_OK))
         self.assertTrue((self.copy / copies.MARK).exists(), 'still known as ours')
 
+    def test_made_anew_while_a_program_still_stands_in_the_folder(self):
+        copies.make(self.copy, self.game, self.stage)
+        stands = self.helper('file = open("dxdiag.txt", "w"); print("here", flush=True); import time; time.sleep(600)', cwd=self.copy, stdout=subprocess.PIPE)
+        self.addCleanup(stands.stdout.close)
+        stands.stdout.readline()
+        (self.stage / 'd2rloader/plugins/d2rl-d2r-access.dll').write_text('another')
+        self.assertTrue(copies.make(self.copy, self.game, self.stage))
+        self.assertEqual((self.copy / 'd2rloader/plugins/d2rl-d2r-access.dll').read_text(), 'another')
+        stands.kill()
+        stands.wait()
+        copies.remove(self.copy)
+        self.copy.mkdir()
+        self.assertTrue(copies.make(self.copy, self.game, self.stage), 'an empty folder is nobody\'s')
+
     def test_another_folder_is_left(self):
         base.write(self.copy / 'x', 'x')
         with self.assertRaisesRegex(RuntimeError, 'not a test copy'):
@@ -214,6 +237,16 @@ class WhoseGameTests(base.Folders):
         name = Path(sys.executable).name.lower()
         self.assertEqual(Path(desktop.programs([name])[process.pid]).name.lower(), name)
         self.assertIsNone(desktop.program(0))
+
+    def test_a_game_that_is_about_to_go_is_nobodys(self):
+        """A large one is listed for a moment after its path has gone, and passed for the owner's (2026-12-31)."""
+        gone, stays = self.helper(''), self.helper('import time; time.sleep(600)')
+        gone.wait()  # and it has its exit code for as long as we hold it
+        self.assertEqual([desktop.ending(process.pid) for process in (gone, stays)], [True, False])
+        for name, stand_in in (('named', lambda names, everything=None: {gone.pid, stays.pid}), ('program', lambda pid: None), ('ended', lambda pid: False)):
+            self.addCleanup(setattr, desktop, name, getattr(desktop, name))
+            setattr(desktop, name, stand_in)
+        self.assertEqual(desktop.programs(['x']), {stays.pid: None}, 'one that Windows only tells nothing of still counts')
 
 
 class TogetherTests(base.Folders):

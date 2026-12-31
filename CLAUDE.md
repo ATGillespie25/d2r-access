@@ -109,7 +109,7 @@ Where to look, under `src/` unless noted:
 - The chosen target: `current_target`, `target_service`
 - Scanner: `map_survey`, `map_survey_service` (commands and speech), `map_survey_catalogue`, `map_survey_reach`, `map_survey_log`
 - Walking and routes: `movement_service`, `level_memory`, `auto_walk`, `level_route`, `navigation_grid`, `route_*`,
-  `explore_goal`, `walk_leg`, `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `route_finder`, `route_start`,
+  `explore_goal`, `look_due` (when a walk or a fight looks again), `walk_leg`, `walk_orders` (who has the character walking), `way_in`, `border_crossing`, `route_finder`, `route_start`,
   `standing_units` (who is in the way), `warp_guard`
 - What the player dropped or carries: `own_drops*`, `player_items`. The game's own keys, such as the belt's: `game_keys*`
 - Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`, `enemies_about` (is any on screen), `kill_notice`
@@ -124,6 +124,7 @@ Where to look, under `src/` unless noted:
   `keyboard_menu`, `menu_*`, `act_tabs`, `cursor_voice` (when the cursor names its place), `place_words` (what it calls it), `quest_pane`
 - Moving in a menu, or adding a screen to it: [menus](docs/menus.md) first. `menu_layer`, `menu_part`, `menu_parts` (the table), `*_part` (one for each screen). The bag: `item_part`,
   `item_lists`, `sort_report`, `gold_moved` (dropped gold)
+- Whether the game refused: `answer_wait` (for all), `equip_attempt`, `inventory_moves`, `swap_answer`, `weapon_swap_order` (the swap key)
 - What menus say: `place_speech` (which heading and place is spoken, and when), `control_phrase` (how a control is worded), `window_announcer` (titles),
   `question_reader` (dialogs), `panel_readers` (the table of both), `title_screen`
 - Typing in a box: `box_typing` (the rule), `text_entry`, `native_text_box`, `text_field*` (the echo), `pad_typing`
