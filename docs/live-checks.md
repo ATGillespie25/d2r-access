@@ -28,6 +28,18 @@ Unit tested only.
 13. A superior item on the ground, J: "Superior Javelin, left, 5".
 14. If "Refused" comes for a thing that the next F uses, keep the log: the line `[act] refused id=`.
 
+## What the bag refuses, 2026-12-31
+
+Played by scripts, in the log. As a guest nothing of it was tried.
+
+1. A on a worn item, or on a potion in the belt: "In hand", and nothing after it. (script: 09-off-and-in-hand)
+2. An item you can't wear, A on its slot: "Cannot equip" and why, as soon as you let go of the key. The character's own "I can't use this
+   yet" comes in the game's voice at the same moment: does the one get in the way of the other?
+3. Y in the middle of a blow: "Refused", at once. Y with no weapon in either set: "Weapon set 2, no weapons", at once.
+4. Ctrl+A on a worn item and Shift+A on one there is no room for, with the backpack full: the outcome once, and no "Refused" before it.
+5. As a friend's guest, on a slow line if there is one: Y, A on a slot and D on a potion. If "Refused" is followed by the thing
+   done after all, keep the log: we don't wait long enough for the host.
+
 ## The skill keys without their half second, 2026-12-31
 
 Unit tested only.
@@ -72,7 +84,7 @@ Unit tested only.
 3. In the bag, on items with others about, each time without pressing anything else: Shift+A, "Equipped: Buckler", then the next item. Ctrl+A, "Dropped,
    Buckler", then the next. Shift+A on something worn: "Unequipped: Crude Club, Inventory". Nothing is cut off, and the outcome always leads. (No script: a test run leaves out a click with Shift or Ctrl.)
 4. The same, and an arrow at once after the key: the arrow's item, then the outcome.
-5. D on a potion: "Drunk, Minor Healing Potion", then the next item. On a scroll of town portal: "Used", and its name. On a buckler, after a second:
+5. D on a potion: "Drunk, Minor Healing Potion", then the next item. On a scroll of town portal: "Used", and its name. On a buckler, almost at once:
    "unavailable". On a scroll or tome of identify, and the cube: nothing of ours.
 6. Take an item in hand with A and lay it down with A: "Placed in Row 3, column 8", whole, and its name does not follow. (script: 04-item-in-hand)
 7. With an item in hand, A over two others: "No room". A, Shift+A, Ctrl+A and D on an empty slot: "Empty". An item you can't wear, A on its slot:

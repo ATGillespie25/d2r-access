@@ -1,0 +1,25 @@
+# docs/live-checks.md, "What the bag refuses": what is taken off, or from the belt, was not refused; what can't be put on is, with
+# its reason, and once.
+start play
+character claudetest
+given item hp1 ground
+given item dgr bag
+allow claudetest says: <any>
+
+do act
+  allow <any>
+do screen-character
+  allow <any>
+do jump-enemy-nearest
+  allow <any>
+
+# The belt: the potion just picked up, taken and laid down again.
+repeat 2 press tab
+  allow <any>
+do skill-four
+  says In hand
+  never Refused
+do skill-four
+  says Placed in <any>
+  allow <any>
+  never Refused

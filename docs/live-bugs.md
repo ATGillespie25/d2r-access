@@ -21,8 +21,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
-- **A false "Cannot equip" after taking a worn item off:** "In hand", then the refusal about 0.5 s later, 6 of 6 (2026-12-31). Taking one from the belt does the same with "Refused, ...", 6 of 6. From reading, not
-  tested: the press that takes the item also arms the watch for a refused equip in `equip_attempt`.
 - Enter on a resistance row of the character sheet opened the game's text chat. Seen once, 2026-12-31.
 - J on Extensions, in a game's details, says "Extension. Version / Role" twice. Not in the logs we have. `ReadDetails` (`multiplayer_reader.cpp`) joins every text
   under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.

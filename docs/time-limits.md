@@ -48,9 +48,10 @@ The owner put these after the timers (2026-12-31). Replace each with a fact wher
 ## Allowed
 
 - **`OverrunMs` 5 s** (`speech_queue.h`): the way out when a screen reader never reports that it stopped speaking.
-- **Waiting for the game's answer** where nothing signals a refusal: `act_outcome.h`, `warp_guard.h`, `inventory_moves.h`,
-  `item_hand.h`, `skill_cast_plan.h`, `gold_moved.h` and others like them. On a host there is one: the order is handled before the next turn of the game's thread, and its result says whether it was refused
-  ([measured](answer-times.md#b-what-the-game-answers-to-an-order)). A guest has neither, and no signal was found for it.
+- **Waiting for the game's answer** where nothing signals a refusal: `act_outcome.h`, `warp_guard.h`, `item_hand.h`, `skill_cast_plan.h`, `gold_moved.h` and others like them. On a host there is one: the order is handled before the next turn of the game's thread, and its result says whether it was refused
+  ([measured](answer-times.md#b-what-the-game-answers-to-an-order)). `answer_wait.h` waits for the turn; the bag, the slots and the weapon swap go by it. A guest has neither, and no signal was found for it: each `GuestMs` is that wait.
+- **`NoTurnsMs` 3 s** (`answer_wait.h`): the way out when a host's game makes no turns.
+- **`ItemMoveGraceMs` 0.5 s** (`weapon_swap.h`): only when a set changed, holds weapons, and they are still to come. Never seen as a host.
 - **Counted in updates and looks, not in time,** until [part 4](#4-after-those-what-is-counted-in-updates) is done, where the game never says that nothing is coming: a place without words (`cursor_voice.cpp`) and a
   quest that doesn't open (`quest_pane.h`).
 - **Keys and hardware:** repeat, bounce, a tap against a hold, and two keys played as a pair (`PairMs` 0.25 s, `skill_press.h`): only the

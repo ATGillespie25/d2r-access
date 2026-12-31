@@ -158,7 +158,7 @@ A [set-up](testing.md#set-ups) is asked of `situation_service`, which holds the 
 and answers with an outcome that has no words, so that a debug menu can use it as `TestDriver` does. `situation_command`,
 pure, has the table of them, the console line of each and what counts as made.
 
-`game_turns` counts the turns of the game's own thread, for `situation_service` and for measuring. In test mode only, `command_log` and `answer_log` write down what the game was told and what it shows, with the times of
+`game_turns` counts the turns of the game's own thread, for `situation_service`, for `answer_wait` ([when a refusal is one](inventory.md#when-an-answer-is-over)) and for measuring. In test mode only, `command_log` and `answer_log` write down what the game was told and what it shows, with the times of
 `stopwatch` ([answer times](answer-times.md)).
 
 ## Menus and what they say
