@@ -35,6 +35,7 @@
 #include "text_entry.h"
 #include "title_screen.h"
 #include "tutorial_offer.h"
+#include "weapon_swap_order.h"
 #include "weapon_swap_service.h"
 
 #include <windows.h>
@@ -46,7 +47,7 @@ constexpr Row Table[] = {
 	{"act", ActWatch::Owes},
 	{"hop", ActWatch::OwesHop},
 	{"order", [] { return KeyboardService::Waiting().What() != WaitingOrder::Behind::Nothing; }},
-	{"swap", KeyboardService::SwapOwed},
+	{"swap", WeaponSwapOrder::Owes},
 	{"hand-restore", SkillKeyService::Restoring},
 	// Items and gold.
 	{"gold", GoldMoved::Owes},

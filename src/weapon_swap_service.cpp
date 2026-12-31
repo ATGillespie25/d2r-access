@@ -14,7 +14,7 @@
 
 namespace D2RAccess::WeaponSwapService {
 namespace {
-constexpr uint64_t SampleMs = 100; // GUESS: how often the hands are looked at. A swap answers a button press
+constexpr uint64_t SampleMs = 100; // policy: how often the hands are looked at. The set in use is, in each update: a swap answers a button press
 std::atomic<bool> g_enabled = true;
 std::atomic<bool> g_setNumber = true;
 bool g_supported = false;
@@ -33,7 +33,8 @@ bool Register(const D2RL::PluginContext* context) {
 void Tick(const D2RL::PluginContext* context) {
 	if (!g_supported || !g_enabled) return;
 	const uint64_t now = GetTickCount64();
-	if (now < g_nextSample) return;
+	const auto second = NativeWeaponSet::SecondSet();
+	if (now < g_nextSample && !g_tracker.Changed(second) && !g_tracker.Waits(now)) return;
 	g_nextSample = now + SampleMs;
 	std::vector<Vitals::Breakage::Item> worn;
 	switch (EquipmentCensus::Read(context, worn)) {
@@ -42,14 +43,15 @@ void Tick(const D2RL::PluginContext* context) {
 	case EquipmentCensus::Result::NoPlayer: g_tracker.Reset(); return;
 	case EquipmentCensus::Result::Read: break;
 	}
-	WeaponSwap::Hands hands;
+	WeaponSwap::Hands hands, other;
 	const Vitals::Breakage::Item* inHand[2] = {};
 	for (const auto& item : worn) {
 		if (item.bodyLocation == WeaponSwap::RightHand) { hands.right = item.id; inHand[0] = &item; }
 		else if (item.bodyLocation == WeaponSwap::LeftHand) { hands.left = item.id; inHand[1] = &item; }
+		else if (item.bodyLocation == WeaponSwap::OtherRightHand) other.right = item.id;
+		else if (item.bodyLocation == WeaponSwap::OtherLeftHand) other.left = item.id;
 	}
-	const auto second = NativeWeaponSet::SecondSet();
-	const auto set = g_tracker.Update(now, second, hands);
+	const auto set = g_tracker.Update(now, second, hands, other);
 	if (!set) return;
 	std::vector<std::string> weapons;
 	for (const auto* item : inHand) {

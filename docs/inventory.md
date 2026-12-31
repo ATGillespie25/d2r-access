@@ -17,7 +17,31 @@ trusted only while the table name and quality still match). A low-quality item n
 
 A key pressed with an item in hand has an answer: "No room" over two others or more, since the game changes places with one
 at most, "Cannot equip" when a slot leaves it in hand, and "Refused" and its name when a belt key does, or an empty cell after a right click.
+Only a press made with an item in hand can be refused: one with an empty hand takes the item up. `equip_attempt.*` decides, in each update.
 Not covered yet: the right click on a cell with another item ([live bugs](live-bugs.md)).
+
+## When an answer is over
+
+The game never says that it refuses. But a host's game has handled an order before the next turn of its own thread, and shows
+the outcome in the update after ([measured](answer-times.md#b-what-the-game-answers-to-an-order)). So `answer_wait.h`, which
+D on a potion, the slots, the belt's keys and the [weapon swap](weapon-swap.md#refused) share, calls it a refusal when nothing has changed after:
+
+1. for a click, two updates and 30 ms from the button coming up, in which the game takes the click;
+2. one turn of the game's thread;
+3. two updates and 30 ms in which it would have shown the outcome.
+
+Both updates and time are asked for in 1 and 3, as nothing signals either and an update is as long as the player's screen makes it. If a host's game
+makes no turns, the wait ends after 3 s: a wrong refusal is worse than a late one.
+
+A guest sees no turns. What the mod knows by itself it says after 1 and 3 there too: an item whose requirements its tooltip
+draws in red, on the player's own slots, and D on a thing no right click uses (what is worn, charms and what goes in sockets). For the rest a guest waits as long as
+before: 0.5 s for a slot or belt key, 0.7 s for the swap, 1 s for D on a potion.
+
+Ctrl+A and Shift+A have their second on a host too. Tests can't hold those keys, so nobody has measured whether the turn holds
+for a sale, a drop or a move.
+
+A refusal can still be wrong, on a slow line above all. What comes after it is told like any other outcome. For that the bag goes
+on watching a refused item until it moves, another key is pressed on it or the window shuts.
 
 ## Where it went
 
@@ -33,7 +57,7 @@ after 1500 ms. The pad's drop button is judged the same way. Log: `[item] id=N l
 
 Ctrl+A (left click with Ctrl), the pad's long presses and Ctrl+click with the mouse sell, drop or send an item away
 without its passing through the hand. `InventoryMoves::Watch` (pure, `tests/inventory_moves_tests.cpp`) follows it, fed
-by `InventoryArrivalService` every 100 ms. It claims only what it sees:
+by `InventoryArrivalService` every 100 ms, and in each update while a key is to be answered. It claims only what it sees:
 
 - **Dropped, name:** its id is on the ground, or falling to it.
 - **Sold, name, 12 gold:** it is gone, a shop is open and the gold rose within 500 ms. Two sold in one look share a sum
@@ -42,13 +66,13 @@ by `InventoryArrivalService` every 100 ms. It claims only what it sees:
   is carried or worn, since on a stack in the stash it splits and the stack stays. "No room" follows when the item was to
   come off the body or out of the stash and the backpack has no free place of its size.
 - **Drunk, name:** the player pressed D on a potion and it is gone, said at the first look that misses it. **Used, name** of
-  anything else, and of a potion with Shift, which is the mercenary's. A potion still there after a second was refused. For another
-  item D does nothing with it is "unavailable", but nothing is said of a scroll, a tome, the cube or a quest's item: they may work and stay.
+  anything else, and of a potion with Shift, which is the mercenary's. A potion still there once the game has answered was refused. For another
+  item D does nothing with it is "unavailable". A scroll, a tome, the cube or a quest's item may work and stay, so nothing is said of one still there, and it has a second to go on a host too.
 - **Gone, name:** Ctrl+A too, and after 1500 ms it is nowhere to be found.
 - **Nothing** when it moved to another place or into the hand, which have notices of their own, and when an item nobody
   sent away disappears, such as a potion drunk with the pad.
 
-The waits are counted from when the key is let go, as our click ends then.
+The waits for the game are counted from when the key is let go, as our click ends then.
 
 **A key has one answer, and the outcome leads it.** What came of an item, "Equipped" and "Unequipped" too, is put into one line
 (`InventoryArrivalService::Tell`), which cuts in. While it is owed (`Owes`), the readers don't name what the cursor has gone to by

@@ -2,21 +2,24 @@
 
 namespace D2RAccess::EquipAttempt {
 
-bool Tracker::Update(bool pressed, uint32_t held, uint64_t nowMs) {
-	if (item_) {
-		// Placed, swapped or dropped: the hand changed, so the game answered.
-		if (held != item_) { item_ = 0; return false; }
-		if (nowMs < deadlineMs_) return false;
-		item_ = 0;
-		return true;
-	}
-	if (pressed && held) {
-		item_ = held;
-		deadlineMs_ = nowMs + AnswerMs;
-	}
-	return false;
+void Tracker::Press(uint32_t held) {
+	item_ = held;
+	up_ = false;
 }
 
-void Tracker::Reset() { item_ = 0; }
+bool Tracker::Update(std::optional<uint32_t> held, bool down, const AnswerClock& now, bool known) {
+	if (!item_ || !held) return false;
+	// Placed, swapped or dropped: the hand changed, so the game answered.
+	if (*held != item_) { item_ = 0; return false; }
+	if (down) { up_ = false; return false; }
+	if (!up_) {
+		up_ = true;
+		wait_.Start(AnswerWait::Given::Click, now);
+		return false;
+	}
+	if (!wait_.Over(now, GuestMs, known)) return false;
+	item_ = 0;
+	return true;
+}
 
 }

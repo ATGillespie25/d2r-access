@@ -124,6 +124,7 @@ Where to look, under `src/` unless noted:
   `keyboard_menu`, `menu_*`, `act_tabs`, `cursor_voice` (when the cursor names its place), `place_words` (what it calls it), `quest_pane`
 - Moving in a menu, or adding a screen to it: [menus](docs/menus.md) first. `menu_layer`, `menu_part`, `menu_parts` (the table), `*_part` (one for each screen). The bag: `item_part`,
   `item_lists`, `sort_report`, `gold_moved` (dropped gold)
+- Whether the game refused: `answer_wait` (for all), `equip_attempt`, `inventory_moves`, `swap_answer`, `weapon_swap_order` (the swap key)
 - What menus say: `place_speech` (which heading and place is spoken, and when), `control_phrase` (how a control is worded), `window_announcer` (titles),
   `question_reader` (dialogs), `panel_readers` (the table of both), `title_screen`
 - Typing in a box: `box_typing` (the rule), `text_entry`, `native_text_box`, `text_field*` (the echo), `pad_typing`

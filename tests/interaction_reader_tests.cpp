@@ -5,6 +5,7 @@
 #include "news_stand_in.h"
 #include "npc_service.h"
 #include "generated/item_sizes.h"
+#include "game_turns.h"
 #include "ground_item_text.h"
 #include "interaction_reader.h"
 #include "mercenary_stats.h"
@@ -178,6 +179,7 @@ bool listed = false; // the menu is in lists
 bool goldOwed = false;
 namespace D2RAccess::GoldMoved { bool Owes() { return goldOwed; } }
 namespace D2RAccess::MenuMouse { bool Busy() { return false; } }
+namespace D2RAccess::GameTurns { AnswerClock Clock(const D2RL::PluginContext*) { return {}; } }
 namespace D2RAccess::NativeMemory { bool Copy(uintptr_t, void*, size_t) noexcept { return false; } }
 namespace D2RAccess::NativeWidgets {
 std::vector<FoundString> ScanStrings(uintptr_t, size_t) { return {}; }

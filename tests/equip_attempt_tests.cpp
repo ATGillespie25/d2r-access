@@ -1,35 +1,83 @@
 #include "equip_attempt.h"
+#include "slow_game.h"
 #include "test_support.h"
 
-int main() {
-	using D2RAccess::EquipAttempt::AnswerMs;
-	using D2RAccess::EquipAttempt::Tracker;
-	constexpr uint32_t Sword = 7, Helm = 9;
-	uint64_t now = 1000; // only the differences matter
+using namespace D2RAccess::EquipAttempt;
+
+namespace {
+constexpr uint32_t Sword = 7, Helm = 9;
+
+struct Hand {
+	SlowGame game;
 	Tracker tracker;
-	Check(!tracker.Update(false, Sword, now), "holding an item is not an attempt");
-	Check(!tracker.Update(true, 0, now), "a press with an empty hand is not an attempt");
+	uint32_t held = 0;
+	bool Tick(bool down = false, bool known = false) { return tracker.Update(held, down, game.Next(), known); }
+	// How long until it was refused, 0 when it wasn't within 2 s.
+	uint64_t Refused(bool known = false) {
+		for (const uint64_t from = game.ms; game.ms - from < 2000;) if (Tick(false, known)) return game.ms - from;
+		return 0;
+	}
+};
 
-	Check(!tracker.Update(true, Sword, now), "a press on a slot arms an attempt");
-	Check(tracker.Waits(now + AnswerMs - 1) && !tracker.Waits(now + AnswerMs), "the attempt is owed an answer for the game's time");
-	Check(!tracker.Update(false, Sword, now + AnswerMs - 1), "the game gets its time to answer");
-	Check(tracker.Update(false, Sword, now + AnswerMs), "the same item still in hand was refused");
-	Check(!tracker.Update(false, Sword, now + 2 * AnswerMs), "and it is reported once");
+void Refusals() {
+	Hand hand{.held = Sword};
+	Check(!hand.Refused(), "holding an item is not an attempt");
+	hand.tracker.Press(Sword);
+	Check(hand.tracker.Waits(), "a press on a slot with something in hand is owed an answer");
+	const uint64_t waited = hand.Refused();
+	Check(waited && waited <= 120 && !hand.tracker.Waits(), "the same item still in hand after the game's turn was refused");
+	Check(!hand.Refused(), "and it is reported once");
+	hand.tracker.Press(Sword);
+	for (int i = 0; i < 100; ++i) Check(!hand.Tick(true), "while the key is down the click is not over");
+	Check(hand.Refused() != 0, "the wait is from the key's end");
+}
 
-	now += 10 * AnswerMs;
-	Check(!tracker.Update(true, Sword, now), "another attempt");
-	Check(!tracker.Update(false, 0, now + 10), "an emptied hand means the item was taken");
-	Check(!tracker.Waits(now + 10), "nothing is owed once the hand is empty");
-	Check(!tracker.Update(false, 0, now + AnswerMs), "so nothing is reported");
+// 2026-12-31: "In hand", and half a second later "Cannot equip", 6 of 6. The item in hand was looked at after the click.
+void TakenOff() {
+	Hand hand;
+	hand.tracker.Press(0);
+	Check(!hand.tracker.Waits() && !hand.Tick(true), "a press with an empty hand takes the item off");
+	hand.held = Sword;
+	Check(!hand.Tick() && !hand.Refused(), "and what is then in hand was not refused");
+}
 
-	now += 10 * AnswerMs;
-	Check(!tracker.Update(true, Sword, now), "a third attempt");
-	Check(!tracker.Update(false, Helm, now + 10), "a swap puts the old item in hand");
-	Check(!tracker.Update(false, Helm, now + AnswerMs), "which is not a refusal");
+void Taken() {
+	Hand hand{.held = Sword};
+	hand.tracker.Press(Sword);
+	(void)hand.Tick();
+	hand.held = 0;
+	Check(!hand.Tick() && !hand.tracker.Waits() && !hand.Refused(), "an emptied hand means the item was taken");
+	hand.held = Sword;
+	hand.tracker.Press(Sword);
+	(void)hand.Tick();
+	hand.held = Helm;
+	Check(!hand.Tick() && !hand.Refused(), "a swap puts the old item in hand, which is not a refusal");
+	hand.tracker.Press(Helm);
+	Check(!hand.tracker.Update(std::nullopt, false, hand.game.Next()) && hand.tracker.Waits(), "a hand that can't be read answers nothing");
+	hand.tracker.Reset();
+	Check(!hand.Refused(), "leaving the inventory forgets it");
+}
 
-	now += 10 * AnswerMs;
-	Check(!tracker.Update(true, Sword, now), "an attempt");
-	tracker.Reset();
-	Check(!tracker.Update(false, Sword, now + AnswerMs), "leaving the inventory forgets it");
+void SlowServers() {
+	Hand slow{.game = {.turnMs = 900}, .held = Sword};
+	slow.tracker.Press(Sword);
+	for (const uint64_t from = slow.game.ms; slow.game.ms - from < 800;) Check(!slow.Tick(), "a slow server is no refusal");
+	slow.held = 0;
+	Check(!slow.Tick() && !slow.tracker.Waits(), "and its late answer counts");
+
+	Hand guest{.game = {.host = false}, .held = Sword};
+	guest.tracker.Press(Sword);
+	Check(guest.Refused() >= GuestMs, "a guest waits its time");
+	guest.tracker.Press(Sword);
+	const uint64_t known = guest.Refused(true);
+	Check(known && known <= 100, "but not where the item's own words say it");
+}
+}
+
+int main() {
+	Refusals();
+	TakenOff();
+	Taken();
+	SlowServers();
 	Passed();
 }

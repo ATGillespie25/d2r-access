@@ -194,6 +194,7 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 }
 
 bool Busy() { return g_presses.Busy(CombatService::Strikes()); }
+bool Casting() { return g_presses.Casting(CombatService::Strikes()); }
 bool Idle() { return g_presses.Idle(); }
 bool Restoring() { return g_presses.Restoring(); }
 Uncast Pending() { return {g_presses.Pending() >= 0, g_presses.WalkingUp(), g_presses.Stuck(), g_presses.PressedAt()}; }

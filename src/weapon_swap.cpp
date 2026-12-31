@@ -4,7 +4,7 @@
 
 namespace D2RAccess::WeaponSwap {
 
-std::optional<int> Tracker::Update(uint64_t now, std::optional<bool> secondSet, const Hands& hands) {
+std::optional<int> Tracker::Update(uint64_t now, std::optional<bool> secondSet, const Hands& hands, const Hands& other) {
 	if (!secondSet) return std::nullopt;
 	std::optional<int> announce;
 	if (!second_) second_ = secondSet;
@@ -12,7 +12,8 @@ std::optional<int> Tracker::Update(uint64_t now, std::optional<bool> secondSet, 
 		second_ = secondSet;
 		const int set = *secondSet ? 2 : 1;
 		// Swapped on this client the items move with the flag; from the server they may follow it.
-		if (hands != hands_) { announce = set; pending_.reset(); }
+		// With nothing in either set there is nothing to follow.
+		if (hands != hands_ || (hands == Hands{} && other == Hands{})) { announce = set; pending_.reset(); }
 		else pending_ = Pending{set, hands, now + ItemMoveGraceMs};
 	} else if (pending_ && (hands != pending_->from || now >= pending_->due)) {
 		announce = pending_->set;

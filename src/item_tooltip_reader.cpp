@@ -139,7 +139,7 @@ Described Describe(const D2RL::PluginContext* context, const NativeTooltips::Sna
 		}
 	}
 	// What a sighted player sees in red, said right after that.
-	ItemHandReader::NoteUnmet(split.unmet);
+	ItemHandReader::NoteUnmet(itemLabel.id, split.unmet);
 	if (!split.unmet.empty()) Append(split.name, Refusal(split.unmet));
 	split.headline = TooltipText::Headline(split);
 	Append(split.detail, TooltipText::Joined(footer));

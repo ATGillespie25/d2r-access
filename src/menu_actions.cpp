@@ -99,6 +99,8 @@ bool Covered() {
 		return name.starts_with(PauseMenu) || name.ends_with(DialogAnswer::ModalSuffix); });
 }
 
+constexpr std::string_view HirelingPanel = "HirelingInventoryPanel";
+
 uint64_t g_lastClick = 0;
 uint64_t g_lastFill = 0;
 }
@@ -196,7 +198,9 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		else InventoryArrivalService::Asked(context, item, !control);
 	}
 	if (entry && (button == MenuMouse::Button::Left ? entry->kind == Kind::InventorySlot || entry->belt
-		: MenuCursorService::Holding() && (entry->kind == Kind::InventoryGrid || entry->belt) && !MenuModel::ItemAt(*entry, At()))) ItemHandReader::Pressed();
+		: MenuCursorService::Holding() && (entry->kind == Kind::InventoryGrid || entry->belt) && !MenuModel::ItemAt(*entry, At())))
+		ItemHandReader::Pressed(context, {.slot = entry->kind == Kind::InventorySlot, .own = NativeWidgets::ReadName(entry->panel) != HirelingPanel,
+			.occupied = MenuModel::ItemAt(*entry, At()) != 0});
 	const int heldBy = twice ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
 	if (twice) MenuMouse::ClickTwiceAt(*rect, button);
 	else if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy, with);
