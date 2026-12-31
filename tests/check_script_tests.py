@@ -1,0 +1,323 @@
+"""tools/background_run's check scripts: the format, the verdicts on log text as the game wrote it, getting to where a
+script starts, and whole checks against the stand-in of background_run_tests.py.
+
+Usage: check_script_tests.py <test-driver-tests.exe>
+"""
+import os
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import background_run_tests as base  # takes the stand-in from the command line, and puts the runner on the path
+import check
+import desktop
+import guard
+import script as scripts
+import session as run
+
+# From the run of 2026-12-30, 21:49, in the game: the lines after the named command, cut to those of note.
+TO_MAIN_MENU = [
+    '[test] begins 6 press space',
+    '[ui] target="PanelManager" command="UnloadPanel" text="TitleScreenPanel"',
+    '[ui] target="PanelManager" command="OpenExclusivePanel" text="MainMenuPanel"',
+    '[speech] interrupts: Main menu',
+    '[modal] MainMenuLinks: main menu news off',
+    '[test] 6 press space: done',
+    '[speech] queued: claudetest, Level 5 Paladin',
+    '[pump] 32 ticks in 5250 ms, longest gap 266 ms',
+]
+BELT = [
+    '[test] begins 32 do keyboard-repeat',
+    '[interaction] HUDPanel -> "Key 1, Empty"',
+    '[speech] interrupts: Key 1, Empty',
+    '[cursor] order first: Belt -> Belt, stays, read again',
+    '[speech] interrupts: Key 1, Empty',
+    '[test] 32 do keyboard-repeat: done',
+]
+HEADER = 'start play\ncharacter claudetest\n'
+WANTED = HEADER + 'press space\ninterrupts Main menu\nqueued claudetest, Level <n> Paladin\n'
+
+
+def verdict(text, lines, answer='done'):
+    script = scripts.parse(text, 'it')
+    return scripts.judge(script, script.steps[0], lines, answer), script
+
+
+def told(text, lines, answer='done'):
+    found, script = verdict(text, lines, answer)
+    return scripts.report(script, script.steps[0], found, lines, answer)
+
+
+class FormatTests(unittest.TestCase):
+    def test_what_varies(self):
+        for text, matching, not_matching in (
+                ('Life <n>, <n> of <n>', 'Life 100, 93 of 93', 'Life full, 93 of 93'),
+                ('<any>, <direction>, <n>', 'Warriv, down left, 7', 'Warriv, here'),
+                ('Stash, <Personal|Shared>.', 'Stash, Shared.', 'Stash, Both.'),
+                ('Waypoint (1)?', 'Waypoint (1)?', 'Waypoint 1')):
+            with self.subTest(text):
+                self.assertTrue(scripts.pattern(text).fullmatch(matching))
+                self.assertFalse(scripts.pattern(text).fullmatch(not_matching))
+
+    def test_mistakes_are_told_with_their_line(self):
+        for text, why in (
+                ('start play\ncharacter a\nsettle\nsays <number>', 'line 4: <number>'),
+                ('start play\ncharacter a\nwait 3', 'line 3: "wait" is neither'),
+                ('start camp', 'line 1: a script starts at'),
+                ('start play\ncharacter a\nhold walk\nsays x\nrelease walk', 'line 4: what is said while a key is held'),
+                ('start play\ncharacter a\nhold walk', 'never releases walk'),
+                ('character a\nsettle', 'where it starts'),
+                ('start play\nsettle', 'its character'),
+                ('start play\ncharacter ../x\nsettle', 'letters, digits'),
+                ('start play\ncharacter a\nsays x', 'line 3: "says" belongs after')):
+            with self.subTest(why), self.assertRaisesRegex(scripts.Mistake, why):
+                scripts.parse(text, 'it')
+
+    def test_the_scripts_that_come_with_it(self):
+        paths = check.found(Path(check.__file__).parent / 'scripts')
+        self.assertEqual(len(paths), 3)
+        for path in paths:
+            with self.subTest(path.name):
+                scripts.parse(path.read_text(encoding='utf-8'), path.stem)
+
+
+class VerdictTests(unittest.TestCase):
+    def test_pass(self):
+        self.assertTrue(verdict(WANTED, TO_MAIN_MENU)[0].passed)
+        self.assertTrue(verdict(HEADER + 'press space\nallow <any>\nlog text="MainMenuPanel"\nnever Loading', TO_MAIN_MENU)[0].passed)
+
+    def test_missing_line(self):
+        self.assertEqual(told(WANTED + 'queued Press any key', TO_MAIN_MENU),
+                         ['FAILED it: line 3, "press space": something expected did not come', '  expected: queued Press any key',
+                          '  came: interrupts Main menu', '  came: queued claudetest, Level 5 Paladin'])
+        self.assertIn('  came: [ui] target="PanelManager" command="UnloadPanel" text="TitleScreenPanel"',
+                      told(WANTED + 'log text="CharacterCreatePanel"', TO_MAIN_MENU))
+        self.assertFalse(verdict(HEADER + 'press space\nqueued Main menu\nallow <any>', TO_MAIN_MENU)[0].passed, 'it interrupted')
+        self.assertTrue(verdict(HEADER + 'press space\nsays Main menu\nallow <any>', TO_MAIN_MENU)[0].passed)
+
+    def test_more_than_expected(self):
+        self.assertEqual(told(HEADER + 'do keyboard-repeat\ninterrupts Key <n>, Empty', BELT),
+                         ['FAILED it: line 3, "do keyboard-repeat": more was said than expected', '  expected: interrupts Key <n>, Empty',
+                          '  came: interrupts Key 1, Empty', '  came, not expected: interrupts Key 1, Empty'])
+        self.assertTrue(verdict(HEADER + 'do keyboard-repeat\ninterrupts Key 1, Empty\ninterrupts Key 1, Empty', BELT)[0].passed)
+        self.assertEqual(told(HEADER + 'settle', BELT[:3])[1:], ['  expected: nothing said', '  came, not expected: interrupts Key 1, Empty'])
+        self.assertTrue(verdict('allow Key <n>, Empty\n' + HEADER + 'settle', BELT)[0].passed, 'allowed everywhere')
+
+    def test_wrong_order(self):
+        text = HEADER + 'press space\nqueued claudetest, Level 5 Paladin\ninterrupts Main menu'
+        found, _ = verdict(text, TO_MAIN_MENU)
+        self.assertFalse(found.may_yet_pass, 'waiting will not mend it')
+        self.assertEqual(told(text, TO_MAIN_MENU)[:2], ['FAILED it: line 3, "press space": the order is wrong', '  expected: interrupts Main menu'])
+
+    def test_a_line_that_must_not_come(self):
+        self.assertEqual(told(WANTED + 'never main menu news', TO_MAIN_MENU)[:2],
+                         ['FAILED it: line 3, "press space": something came that must not', '  expected: never main menu news'])
+        self.assertTrue(verdict(WANTED + 'never press space', TO_MAIN_MENU)[0].passed, 'the marks around a command are not the mod\'s answer')
+
+    def test_refused_command(self):
+        refusal = 'refused: it could reach other players'
+        self.assertEqual(told(HEADER + 'press enter', [], refusal),
+                         ['FAILED it: line 3, "press enter": the command was not done', '  expected: done', f'  came: {refusal}'])
+        self.assertTrue(verdict(HEADER + 'press enter\nanswer refused', [], refusal)[0].passed, 'unless the script expects it')
+        self.assertFalse(verdict(HEADER + 'press enter\nanswer refused', [], 'done')[0].passed)
+
+    def test_a_phrase_of_two_lines(self):
+        lines = ['[speech] queued: Cracked Javelin', '    Quantity: 68', '[speech] silent, held, readout: more']
+        self.assertTrue(verdict(HEADER + 'settle\nqueued Cracked Javelin Quantity: <n>', lines)[0].passed)
+
+
+class Replay:
+    """A mod that answers each command of a list with the lines given for it: (command, lines, answer, earlier)."""
+    def __init__(self, test, turns):
+        self.test, self.turns, self.left = test, list(turns), []
+
+    def do(self, command):
+        self.test.assertTrue(self.turns, f'nothing more was thought of than {command}')
+        wanted, *rest = self.turns.pop(0)
+        self.test.assertEqual(command, wanted)
+        lines, answer, earlier = (rest + [[], 'done', []][len(rest):])
+        if isinstance(answer, Exception):
+            self.left = lines
+            raise answer
+        return earlier, lines, answer
+
+    def printed(self):
+        pass
+
+    def unread(self):
+        return self.left
+
+
+def settle(*lines, earlier=()):
+    return 'settle', list(lines), 'settled', list(earlier)
+
+
+class PlayTests(unittest.TestCase):
+    def play(self, text, turns):
+        mod = Replay(self, turns)
+        game = check.Game(mod, run.Session())
+        out = game.play(scripts.parse(HEADER + text, 'it'))
+        self.assertEqual(mod.turns, [], 'every turn was taken')
+        return out
+
+    def test_pass_with_what_came_after_the_answer(self):
+        self.assertIsNone(self.play('press space\ninterrupts Main menu\nqueued claudetest, Level <n> Paladin',
+                                    [('press space', TO_MAIN_MENU[:-2]), settle(earlier=TO_MAIN_MENU[-2:]), settle()]))
+
+    def test_waits_as_long_as_the_mod_goes_on(self):
+        text = 'press enter\ninterrupts Loading\nqueued Rogue Encampment'
+        self.assertIsNone(self.play(text, [('press enter', []), settle('[speech] interrupts: Loading'),
+                                           settle('[speech] queued: Rogue Encampment'), settle()]))
+        out = self.play(text, [('press enter', []), settle('[speech] interrupts: Loading'), settle('[pump] 1 ticks in 1 ms, longest gap 1 ms')])
+        self.assertEqual(out[1:], ['  expected: queued Rogue Encampment', '  came: interrupts Loading'], 'and no longer')
+
+    def test_what_comes_late_is_of_the_step_before(self):
+        out = self.play('press tab\ninterrupts Belt\npress up\ninterrupts Bolts',
+                        [('press tab', ['[speech] interrupts: Belt']), settle(), ('press up', [], 'done', ['[speech] queued: a tooltip'])])
+        self.assertEqual(out[0], 'FAILED it: line 3, "press tab": more was said than expected')
+        self.assertIn('  came, not expected: queued a tooltip', out)
+        late = self.play('press tab', [('press tab', []), settle(), settle(earlier=['[speech] queued: at the very end'])])
+        self.assertIn('  came, not expected: queued at the very end', late)
+
+    def test_a_held_key(self):
+        self.assertIsNone(self.play('hold walk\nrelease walk\nqueued stopped\ninterrupts walking',
+                                    [('hold walk', []), ('release walk', [], 'done', ['[speech] queued: stopped']),
+                                     settle('[speech] interrupts: walking'), settle()]))
+
+    def test_until_a_status(self):
+        def status(playing, *lines):
+            return 'status', list(lines), f'playing={playing} loading=0 updates={playing}.0/s focus= panels=', []
+        self.assertIsNone(self.play('until playing=1', [settle(), status(0), settle(), status(1), settle()]))
+        out = self.play('until playing=1', [settle(), status(0), settle(), status(0)])
+        self.assertEqual(out[:2], ['FAILED it: line 3, "until playing=1": the status never said it', '  expected: playing=1'])
+
+    def test_the_game_ends_midway(self):
+        out = self.play('press tab\ninterrupts Belt', [('press tab', ['[speech] interrupts: Be'], ConnectionError('the game has gone'))])
+        self.assertEqual(out, ['FAILED it: line 3, "press tab": the game has gone', '  expected: interrupts Belt', '  came: interrupts Be'])
+
+
+def status(playing=0, panels='', focus='', loading=0):
+    return 'status', [], f'playing={playing} loading={loading} front=0 focus={focus} panels={panels}', []
+
+
+TITLE = status(panels='TitleScreenPanel')
+MENU = status(panels='MainMenuPanel,CharacterSelectPanel', focus='ListItem0')
+LOADING = status(panels='MainMenuPanel,CharacterSelectPanel,LoadScreenPanel')
+PLAY = status(playing=1, panels='HUDPanel')
+STASH = status(panels='HUDPanel,BankExpansionLayout', focus='grid')
+
+
+class PlaceTests(base.Folders):
+    def reach(self, target, turns):
+        mod = Replay(self, turns)
+        game = check.Game(mod, self.session)
+        self.log.write_bytes(base.logged('d2r-access loaded.', check.TITLE_READY + ' "loaded"'))
+        game.reach(target)
+        self.assertEqual(mod.turns, [])
+
+    def test_from_the_title_into_the_game(self):
+        self.reach('play', [settle(), TITLE, ('press space',), settle(), MENU, ('press enter',), settle(), LOADING, settle(), PLAY])
+
+    def test_shuts_what_is_open(self):
+        self.reach('play', [settle(), STASH, ('press escape',), settle(), PLAY])
+
+    def test_says_where_it_is_when_there_is_no_way(self):
+        for target, turns, why in (
+                ('main menu', [settle(), PLAY], 'in play, and this script starts at the main menu'),
+                ('play', [settle(), status(panels='MainMenuPanel,CharacterSelectPanel', focus='TCP')], 'at the main menu, and this script starts in play'),
+                ('play', [settle(), STASH, ('press escape',), settle(), STASH], 'with a window open')):
+            with self.subTest(why), self.assertRaisesRegex(check.CannotGet, why):
+                self.reach(target, turns)
+
+    def test_a_title_that_takes_no_key_yet_is_waited_for(self):
+        mod = Replay(self, [settle(), TITLE, settle(), TITLE])
+        game, said = check.Game(mod, self.session), []
+        ready = iter((False, True))
+        game.title_ready = lambda: next(ready)
+        self.assertEqual(game.look(said.append)[0], 'title')
+        self.assertEqual(said, ['waiting for the title screen'])
+
+    def test_the_title_of_an_earlier_session_is_not_this_one(self):
+        game = check.Game(None, self.session)
+        self.log.write_bytes(base.logged(check.TITLE_READY + ' "loaded"', 'd2r-access loaded.'))
+        self.assertFalse(game.title_ready())
+
+
+@unittest.skipUnless(base.STAND_IN, 'needs test-driver-tests.exe')
+class CheckTests(base.Folders):
+    """The stand-in says it is in play, says "act" for the action act, and "something later" after that."""
+    ACT = HEADER + 'do act\ninterrupts act\nqueued something later\n'
+
+    def setUp(self):
+        super().setUp()
+        base.write(self.home / 'characters/claudetest/claudetest.d2s', 'test')
+        self.out, self.starts = [], 0
+
+    def tearDown(self):
+        if guard.alive(self.home):
+            check.runner.stop(self.home, out=self.said.append)
+        super().tearDown()
+
+    def checker(self):
+        def make():
+            self.starts += 1
+            return run.Session(**vars(self.session) | {'token': run.Session().token, 'until': os.getpid(), 'pids': [], 'made': []})
+        return check.Checker(self.home, lambda name: self.home / 'characters' / name, make, self.out.append)
+
+    def scripts(self, *texts):
+        paths = [self.home / f'{place}.txt' for place in range(len(texts))]
+        for path, text in zip(paths, texts):
+            base.write(path, text)
+        return paths
+
+    def test_passes_in_one_game_and_puts_it_back(self):
+        self.assertTrue(self.checker().all(self.scripts(self.ACT, self.ACT)))
+        self.assertEqual(self.out, ['passed 0', 'passed 1'])
+        self.assertEqual(self.starts, 1)
+        self.assertPutBack()
+
+    def test_a_failure_does_not_reach_the_next_script(self):
+        texts = (self.ACT + 'queued nothing of the sort\n', HEADER + 'do nothing-such\n', HEADER + 'do act\ninterrupts act\n',
+                 self.ACT.replace('play', 'main menu'), self.ACT.replace('claudetest', 'nobody'), 'nonsense', self.ACT)
+        self.assertFalse(self.checker().all(self.scripts(*texts)))
+        self.assertEqual([line for line in self.out if not line.startswith(' ')], [
+            'FAILED 0: line 3, "do act": something expected did not come',
+            'FAILED 1: line 3, "do nothing-such": the command was not done',
+            'FAILED 2: line 3, "do act": more was said than expected',
+            'not run 3: the game is in play, and this script starts at the main menu',
+            f'not run 4: there is no nobody.d2s in {self.home / "characters" / "nobody"}',
+            'FAILED 5: line 1: "nonsense" is neither a command nor an expectation',
+            'passed 6'])
+        self.assertIn('  came, not expected: queued something later', self.out)
+        self.assertPutBack()
+
+    def test_in_a_run_that_is_there(self):
+        check.runner.start(self.session, self.home)
+        base.write(self.session.folders()['saves'] / 'claudetest.d2s', 'test')
+        paths = self.scripts(self.ACT + 'queued nothing of the sort\n', self.ACT)
+        self.assertFalse(check.check(paths[0], self.home, out=self.out.append))
+        self.assertTrue(check.check(paths[1], self.home, out=self.out.append))
+        self.assertEqual(self.out[-1], 'passed 1')
+        self.assertTrue(guard.alive(self.home), 'a run it did not start goes on')
+        check.runner.stop(self.home, out=self.said.append)
+        self.assertPutBack()
+
+    def test_the_game_ends_midway(self):
+        real = check.Game.do
+
+        def do(game, command):
+            if command == 'do act':
+                desktop.ask_to_close(desktop.main_window(set(run.load(self.home).pids)))
+                while desktop.family(game.session.pids or run.load(self.home).pids, game.session.names):
+                    check.time.sleep(0.05)
+            return real(game, command)
+        check.Game.do = do
+        self.addCleanup(setattr, check.Game, 'do', real)
+        self.assertFalse(self.checker().all(self.scripts(self.ACT)))
+        self.assertTrue(self.out[0].startswith('FAILED 0: line 3, "do act": '), self.out)
+        self.assertPutBack()
+
+
+if __name__ == '__main__':
+    unittest.main()

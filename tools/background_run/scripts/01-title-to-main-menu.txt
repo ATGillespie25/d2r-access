@@ -1,0 +1,9 @@
+# From the title screen to the list of characters.
+start title
+character claudetest
+
+press space
+  interrupts Main menu
+  queued claudetest, Level <n> Paladin
+
+until focus=ListItem0

@@ -1,0 +1,42 @@
+# Opens the stash from the camp and walks its lists both ways.
+start play
+character claudetest
+
+# This character's corpse lies where the game starts, and comes first.
+do jump-object-nearest
+  interrupts your corpse, here
+
+do jump-object-next
+  interrupts Your Private Stash, <direction>, <n>
+
+do act
+  interrupts Stash, Personal. Inventory, items: <n>
+  queued Cracked Javelin. Quantity: <n> of <n>
+
+# Down and up in the inventory.
+press down
+  interrupts Bolts. Quantity: <n> of <n>
+press down
+  interrupts Arrows. Quantity: <n> of <n>
+press up
+  interrupts Bolts. Quantity: <n> of <n>
+press up
+  interrupts Cracked Javelin. Quantity: <n> of <n>
+
+# On through the lists.
+press tab
+  interrupts Equipment
+  queued Head. Empty
+press tab
+  interrupts Belt
+
+# And back. Shift+Tab is the key of the action for the monster before.
+do keyboard-target-previous
+  interrupts Equipment
+  queued Head. Empty
+do keyboard-target-previous
+  interrupts <any>
+  queued Cracked Javelin. Quantity: <n> of <n>
+
+press escape
+until playing=1
