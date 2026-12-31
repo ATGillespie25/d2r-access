@@ -16,6 +16,14 @@ removes the need.
 - **The game may move the pointer.** It does so when the bag opens. We planned a hook to stop it; the owner didn't mind, so there is none.
 - **A character and a save folder of its own,** with a guard process that puts everything back even if the runner is killed.
 
+## The first try
+
+It reached the main menu, and a click on a button landed, but not a level. Two of its lessons cost us most:
+
+- **The game runs at about 7 updates a second while the display is off,** which it was, since the owner was away. That is when tests are most likely to run, so nothing in
+  test mode may count on 60. Entering a level takes a double click, and ours was too slow for it.
+- **The runner lost lines,** and we took one for a silence of the mod. A test tool that drops speech invents bugs, so each line is now printed exactly once.
+
 ## What we turned down
 
 - **A second Windows session:** only one can be active at a time.
