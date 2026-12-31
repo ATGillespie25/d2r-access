@@ -1,5 +1,6 @@
 // Test mode's hands (test_driver.h) from the pipe to the action's callback, with the real key registry (input_actions)
-// and a stand-in for the loader and the game. "off" is every player's game: nothing is opened.
+// and a stand-in for the loader and the game. "off" is every player's game: nothing is opened. "serve" is the stand-in
+// alone, for the tests of tools/background_run: a window, a log and the driver, until the window is closed.
 #include "act_watch.h"
 #include "async_log.h"
 #include "game_window.h"
@@ -19,6 +20,8 @@
 #include "test_support.h"
 
 #include <windows.h>
+
+#include <share.h>
 
 #include <functional>
 #include <map>
@@ -266,7 +269,49 @@ void On() {
 }
 }
 
+namespace {
+// serve <log> [plain]: "plain" is a mod that was not told of test mode.
+LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM first, LPARAM second) {
+	if (message == WM_DESTROY) PostQuitMessage(0);
+	return DefWindowProcW(window, message, first, second);
+}
+void WriteLog(const char* path) {
+	static size_t written = 0;
+	FILE* file = nullptr;
+	if (written == g_log.size()) return;
+	file = _fsopen(path, written ? "ab" : "wb", _SH_DENYNO);
+	if (!file) return;
+	for (; written < g_log.size(); ++written) std::fprintf(file, "[2026-01-01 00:00:00.%03zu] [INFO] [Plugin:d2r-access] %s\r\n", written % 1000, g_log[written].c_str());
+	std::fclose(file);
+}
+int Serve(const char* log, bool plain) {
+	if (plain) SetEnvironmentVariableW(TestMode::Variable, nullptr);
+	TestMode::Read();
+	Add("act", Key::F, Modifier::None);
+	WNDCLASSW kind{};
+	kind.lpfnWndProc = Procedure;
+	kind.lpszClassName = L"d2r-access-stand-in";
+	RegisterClassW(&kind);
+	const HWND window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kind.lpszClassName, L"", WS_POPUP, -32000, -32000, 64, 48, nullptr, nullptr, nullptr, nullptr);
+	ShowWindow(window, SW_SHOWNOACTIVATE);
+	const bool started = TestDriver::Register(&context);
+	if (started) g_log.emplace_back("d2r-access loaded.");
+	g_log.emplace_back("[speech] interrupts: Title Screen");
+	for (size_t called = 0;;) {
+		for (MSG message{}; PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE);) {
+			if (message.message == WM_QUIT) { TestDriver::Unregister(); return 0; }
+			DispatchMessageW(&message);
+		}
+		if (started) TestDriver::Tick(&context);
+		for (; called < g_calls.size(); ++called) if (g_calls[called].kind == ActionEventKind::Pressed) g_log.push_back("[speech] interrupts: " + g_calls[called].id);
+		WriteLog(log);
+		Sleep(2);
+	}
+}
+}
+
 int main(int argc, char** argv) {
+	if (argc >= 3 && std::string(argv[1]) == "serve") return Serve(argv[2], argc == 4 && std::string(argv[3]) == "plain");
 	if (argc == 2 && std::string(argv[1]) == "on") On();
 	else Off();
 	Passed();

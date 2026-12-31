@@ -1,0 +1,225 @@
+"""Owns one run of the game in the background from its first change to the last thing put back.
+
+run.py starts it as a process of its own, so that all is put back however the runner ends. It makes the test's folders,
+starts the game behind the other windows, mutes it, watches that it disturbs nobody, and undoes everything once it is
+over. It says what it does in guard.log. Not to be started by hand.
+"""
+import ctypes
+import json
+import msvcrt
+import os
+from pathlib import Path
+import sys
+import time
+import traceback
+
+import audio
+import desktop
+from log_tail import LogTail
+import session as run
+
+# How often it looks. The sound of a starting game is looked for as often as this, and later once a second.
+LOOK_SECONDS = 0.05
+# Input this short a time ago means that whoever is at the computer brought the game to the front, with Alt+Tab or a
+# click. Windows doesn't say who did it.
+OWNERS_DOING_MS = 1500
+# After the game has gone behind again, it gets this long to let go of the pointer. Nothing signals that it won't.
+LET_GO_SECONDS = 2
+# How long the game gets to end by itself before it is ended. It took 1.4 s on 2026-12-30, and nothing signals that it
+# refuses.
+CLOSE_SECONDS = 25
+# The loader starts the game and may end before it. No process this many looks in a row is the end.
+GONE_LOOKS = 20
+
+
+class Lock:
+    """Held for as long as a guard lives, however it ends."""
+    def __init__(self, home):
+        self.file = open(Path(home) / 'guard.lock', 'a+b')
+
+    def take(self):
+        self.file.seek(0)
+        try:
+            msvcrt.locking(self.file.fileno(), msvcrt.LK_NBLCK, 1)
+            return True
+        except OSError:
+            return False
+
+    def close(self):
+        self.file.close()
+
+
+def alive(home):
+    if not Path(home).is_dir():
+        return False
+    lock = Lock(home)
+    try:
+        return not lock.take()
+    finally:
+        lock.close()
+
+
+class Say:
+    def __init__(self, home):
+        self.path = Path(home) / 'guard.log'
+
+    def __call__(self, text):
+        with open(self.path, 'a', encoding='utf-8') as log:
+            log.write(f'{time.strftime("%H:%M:%S")} {text}\n')
+
+
+class Guard:
+    def __init__(self, session, home, say):
+        self.session, self.home, self.say = session, Path(home), say
+        self.mute, self.log = audio.Mute(), LogTail(session.log)
+        self.behind, self.front, self.confined_since, self.sound_at = set(), False, None, 0
+        self.testing = False
+
+    def pids(self):
+        pids = desktop.family(self.session.pids, self.session.names)
+        if not pids <= set(self.session.pids):
+            self.session.pids = sorted(pids | set(self.session.pids))
+            run.save(self.session, self.home)
+        return pids
+
+    def silence(self, pids):
+        now = time.monotonic()
+        if self.mute.held and now - self.sound_at < 1:
+            return
+        self.sound_at = now
+        if new := self.mute.silence(pids, self.owe_sound):
+            self.say(f'muted {new} sound session(s) of the game')
+
+    def owe_sound(self):
+        """Written down before the first mute, which outlives the game."""
+        if not self.session.muted:
+            self.session.muted = True
+            run.save(self.session, self.home)
+
+    def start(self):
+        process = desktop.launch_behind(self.session.command, self.session.game, self.session.environment())
+        self.session.pids = [process.pid]
+        run.save(self.session, self.home)
+        self.say(f'started process {process.pid}, not activated')
+        return process  # kept, so that its number isn't given to another program meanwhile
+
+    def trouble_with_windows(self, pids):
+        """Why the run has to end, or None."""
+        window = desktop.foreground()
+        front = bool(window) and desktop.window_pid(window) in pids
+        for other in desktop.windows(pids):
+            if other not in self.behind:
+                self.behind.add(other)
+                if not front:
+                    self.say(f'window {other:x} put behind the others: {desktop.put_behind(other)}')
+        if front and not self.front and desktop.idle_ms() > OWNERS_DOING_MS:
+            return 'the game came to the front, and nobody had touched the keyboard or mouse'
+        if front != self.front:
+            self.say('somebody brought the game to the front' if front else 'the game is behind again')
+        self.front = front
+        clip = desktop.clip()
+        confined = not front and clip != desktop.whole_screen() and any(clip == desktop.client_on_screen(own) for own in desktop.windows(pids))
+        if not confined:
+            self.confined_since = None
+        elif self.confined_since is None:
+            self.confined_since = time.monotonic()
+        elif time.monotonic() - self.confined_since > LET_GO_SECONDS:
+            return 'the game kept the pointer in its window while behind'
+        return None
+
+    def trouble_with_mod(self):
+        lines = self.log.lines()
+        if lines and not (self.home / 'seen.json').exists():
+            (self.home / 'seen.json').write_text(json.dumps(self.log.beginning()), encoding='utf-8')
+        for line in lines:
+            if line.startswith('[test] test mode does not start'):
+                return line
+            self.testing = self.testing or line.startswith('[test] test mode, ')
+            if line == 'd2r-access loaded.' and not self.testing:
+                return 'the mod started without test mode, as in normal play'
+        return None
+
+    def watch(self):
+        """Until the run is over. Why it is."""
+        gone = 0
+        while True:
+            pids = self.pids()
+            gone = 0 if pids else gone + 1
+            if gone == GONE_LOOKS:
+                return 'the game ended by itself'
+            self.silence(pids)
+            if reason := self.trouble_with_windows(pids) or self.trouble_with_mod():
+                return reason
+            if (self.home / 'stop').exists():
+                return 'asked to stop'
+            if self.session.until and desktop.ended(self.session.until) is not False:
+                return f'process {self.session.until}, which this run was for, has ended'
+            time.sleep(LOOK_SECONDS)
+
+    def close(self):
+        """Asks the game to end as its close button does, and ends it if it doesn't. True once it is gone."""
+        if window := desktop.main_window(self.pids()):
+            desktop.ask_to_close(window)
+        since = time.monotonic()
+        while pids := self.pids():
+            self.silence(pids)
+            if not window or time.monotonic() - since > CLOSE_SECONDS:
+                for pid in pids:
+                    self.say(f'process {pid} did not end by itself and is ended')
+                    desktop.terminate(pid)
+                window, since = True, time.monotonic()
+            time.sleep(LOOK_SECONDS)
+
+    def unmute(self):
+        if not self.mute.held:
+            # No sound was ever opened, so none was muted.
+            self.session.muted = False
+        elif self.mute.give_back():
+            self.session.muted = False
+            self.say('unmuted the game')
+        else:
+            self.say('PROBLEM: the game could not be unmuted. Start it and use "run.py restore", or the volume mixer.')
+        run.save(self.session, self.home)
+
+    def go(self, characters):
+        reason = 'the guard failed'
+        try:
+            run.prepare(self.session, self.home, characters)
+            process = self.start()
+            reason = self.watch()
+        except Exception:
+            self.say('ERROR ' + traceback.format_exc())
+        self.say(f'over: {reason}')
+        self.session.ended = reason
+        try:
+            self.close()
+        finally:
+            self.unmute()
+        run.undo(self.session, self.home, self.say)
+        self.finish()
+
+    def finish(self):
+        if self.session.muted:
+            run.save(self.session, self.home)
+        else:
+            run.forget(self.home)
+            self.say('everything is put back')
+
+
+def main():
+    home, characters = Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else None
+    desktop.real_pixels()
+    # A program that fails must not show Windows' box about it over the owner's work.
+    ctypes.WinDLL('kernel32').SetErrorMode(0x1 | 0x2)
+    say, lock, session = Say(home), Lock(home), run.load(home)
+    if not lock.take() or not session:
+        return
+    try:
+        Guard(session, home, say).go(characters)
+    except Exception:
+        say('ERROR ' + traceback.format_exc())
+        say('PROBLEM: not everything is put back. "run.py restore" goes on from here.')
+
+
+if __name__ == '__main__':
+    main()

@@ -1048,6 +1048,11 @@ if(BUILD_TESTING)
 	target_link_libraries(test-driver-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME test-driver-off COMMAND test-driver-tests off)
 	add_test(NAME test-driver-on COMMAND test-driver-tests on)
+	# The runner beside the mod, with test-driver-tests as its game. Python is no part of the mod's build.
+	find_package(Python3 3.12 COMPONENTS Interpreter)
+	if(Python3_Interpreter_FOUND)
+		add_test(NAME background-run COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/background_run_tests.py" $<TARGET_FILE:test-driver-tests>)
+	endif()
 	d2r_test(input-seam-tests tests/input_seam_tests.cpp)
 	add_test(NAME input-seam COMMAND input-seam-tests "${CMAKE_CURRENT_SOURCE_DIR}/src")
 	# Every key of the mod, across services, and what the ones of keyboard play mean where.

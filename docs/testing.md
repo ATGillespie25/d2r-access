@@ -39,40 +39,71 @@ folder and keep it. `-Jobs 10` caps the compilers when several trees build at on
 
 The plugin logs to `<game>\d2rloader\logs\d2r-access.log`. The last session starts at the last line containing `d2r-access loaded.`.
 
-## Wanted: testing without taking over the machine
+## In the background
 
-Asked for by the owner, 2026-12-30. The second run that day locked them out of their computer for an hour, and they asked us to do our best to avoid
-that. Until this is built, a live run tests a few named things and needs its own yes. It gets no time limit, which would make a tester skip things
-(the owner). Once testing runs in the background, it can take as long as it needs. Today a live run needs the whole computer: the game must have the focus, real keys are
-sent to it, and the owner can't use anything else meanwhile. Wanted instead: a way to send key presses into the game's window alone, and to get
-what the mod says as a stream of text.
+The game can run behind the other windows, silent, and be played by name while somebody else uses the computer. The owner asked for this on 2026-12-30, after a
+live run had locked them out for an hour. A run may take as long as it needs: it gets no time limit, which would make a tester skip things (the owner). It still
+starts the owner's game, so it needs the owner's yes.
 
-What we know from the code:
+Built and tested against a stand-in; not yet tried with the game. What the game does behind other windows was seen [in an experiment](engine-facts.md#running-behind-other-windows).
 
-- **Speech is the easy half.** Everything goes through `ScreenReader::Speak`, and spoken lines are already in the log. Missing are a stream made
-  for reading, and a way to leave the screen reader out, so that a test doesn't talk over the owner.
-- **Posting key messages to the window isn't enough.** The mod also asks Windows directly which keys are down, and that answer is for the
-  whole machine. `game_window` is the one place that asks, and in a test it answers with the keys the test holds down.
-- **Our menu clicks are real ones** (`SendInput` in `menu_mouse`). In a test no real click may be sent at all: it could land outside the game's window.
+Close the game, deploy a build with `.\build.ps1`, and then:
 
-A cleaner way in for most tests: run the mod's commands by name, with no key at all. Commands are meant to be independent of the device
-that triggers them, and the loader lets us register console commands (`access-route` already does what Ctrl+E does). Fake keys would then
-be needed only to test the keys, typing and the game's own menus. That part can't be skipped: the lost letters of 2026-12-30 were there.
+```powershell
+python -B tools/background_run/run.py start --saves <folder with a test character's files>
+python -B tools/background_run/run.py send settle "press space" settle "do keyboard-repeat"
+python -B tools/background_run/run.py stop
+```
 
-It should be quick as well. In the first 37 minutes of the live run of 2026-12-30, 44% of the time was silences of over 5 seconds in the
-mod's log. Many were probably the assistant deciding on its next step, though quiet walking counts too. What should shorten a run:
+`send` prints what the mod said during each command, then the command with its answer, and exits with 1 if one was not done. `--all` prints every line of the mod's
+log. `send -` reads commands from the input. `--with-pid <pid>` at the start ends the run when that process ends, for an assistant that may not come back.
 
-- **A script for what is already known.** Keys, then the lines expected, checked against the log in one go. An assistant is only needed
-  for what fails and for what is new.
-- **A test character kept ready,** with a level, points to spend and a mixed bag, so that no run starts by earning them. Its save is put
-  in place for the run and taken out afterwards.
+These are the commands. Every one is answered when it is over, and a test should send `settle` rather than wait.
 
-An experiment settled the main question the same day: [the game runs and takes keys behind other windows](engine-facts.md#running-behind-other-windows). The way chosen
-is a test mode inside the mod: commands by name over a pipe that only this user can open, `[speech]` lines from the log, no screen reader, and a `-mod` folder for the
-test character. The real pointer moving now and then doesn't bother the owner; a real click outside the game's window must never happen. A second Windows session is out, since only one is active at a time. A
-hidden desktop and a virtual machine stay in reserve.
+| Command | What it does |
+|---|---|
+| `do <action>` | taps the key of an action of the mod, as in the loader's list of keys; `names` lists them |
+| `hold <action>`, `release <action>` | the same, for a key that is held |
+| `press <key>` | a key of the game's own: space, enter, escape, tab, up, down, left, right |
+| `settle` | waits until the mod has nothing under way and has said nothing for 60 updates |
+| `status` | playing, loading, in front, how much real input was left out, the focus, the open windows |
 
-It must be off by default and reachable only from this computer, and text typed into a password box must never appear in the stream.
+### What it keeps its hands off
+
+- **No real click, wheel or key is ever sent**, by any route. What the mod would do with one goes to the game's window alone or is left out, and the log then says
+  `[test] left out`. The real pointer may move now and then: the game does that itself, and it doesn't bother the owner. A real click outside the game's window must never happen (the owner).
+- **It doesn't take the front.** The game is started without being activated. If it comes to the front and nobody had touched the keyboard or mouse, or if it keeps the pointer in its window
+  while behind, it is closed. Bringing it to the front with Alt+Tab is fine; its keys are then the player's.
+- **Nothing is spoken.** PRISM isn't loaded. Phrases still take their turn and about their time, and the log's `[speech]` lines say what a player would have got.
+- **The real keyboard and pad don't play.** The mod sees only the keys a test holds down, and the game sees no pad. Whether the game itself reads the keyboard while behind is not known.
+- **Nothing reaches other players.** No key is pressed while the multiplayer window, the party, a trade or the chat is open, nor on the button that opens the first.
+- **Text can't be typed yet.** A line that is no command is not logged and not sent back, so nothing typed in the wrong place ends up in a log.
+
+### What it makes and puts back
+
+A process of its own, the guard, does all that changes something and undoes it, also when the runner or its terminal is gone. It writes each thing down before doing it, in
+`%LOCALAPPDATA%\d2r-access-test`, and says what it did in `guard.log` there. If the guard itself is ended, `run.py restore` does the rest.
+
+- A `-mod` folder, `d2ra-test`, with its own characters and shared stash. The mod reads characters from there too. The game's `Settings.json` and the mod's `settings.txt` are copied in, and only the copies are written.
+- A folder `d2r-access\test` beside the mod's own files, for the settings, explored maps and tutorial of the test.
+- The loader's backups of the test's characters, which it puts in the owner's save folder under `D2RLoader Backups\d2ra-test`: removed only if they weren't there before.
+- The game's sound is muted for the run. Windows remembers a mute when a program ends, so the guard gives it back after the end.
+
+At the end the owner's saves, the mod's data and the loader's settings are compared with copies made before. A difference is reported, and the copies stay in `before`; nothing is
+overwritten. A run doesn't start if the game is running, if one of its folders is there already, or if the installed build has no test mode.
+
+### How it is switched on
+
+The runner sets the variable `D2R_ACCESS_TEST` for the game it starts, to the mod's folder and 32 random hex digits. Without it the mod opens nothing and behaves as for
+every player. The digits name the pipe, `d2r-access-test-<digits>`, which takes one client, and only the user the game runs as: other users, sandboxed programs and anyone over the network are
+refused. If the pipe can't be made, the mod doesn't load. [How it hangs together in the code](architecture.md#the-one-way-to-the-players-keys-pointer-and-window).
+
+### Still wanted
+
+- **Scripts with the lines expected.** In the first 37 minutes of the live run of 2026-12-30, 44% of the time was silences of over 5 seconds in the mod's log. Many were probably
+  the assistant deciding on its next step, though quiet walking counts too. An assistant is only needed for what fails and for what is new.
+- **A test character kept ready,** with a level, points to spend and a mixed bag, so that no run starts by earning them.
+- **Typed text and the keys themselves.** `do` starts where the loader calls the mod, so it proves nothing about the way from the keyboard to there. The lost letters of 2026-12-30 were on that way.
 
 ## Live check
 

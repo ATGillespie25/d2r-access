@@ -1,0 +1,182 @@
+"""What the guard asks Windows about processes, windows and the front, through ctypes.
+
+Nothing here sends input, moves the pointer, or brings a window to the front.
+"""
+import ctypes as C
+from ctypes import wintypes as W
+import subprocess
+
+user32 = C.WinDLL('user32', use_last_error=True)
+kernel32 = C.WinDLL('kernel32', use_last_error=True)
+
+
+def bind(library, name, result, *arguments):
+    function = getattr(library, name)
+    function.restype, function.argtypes = result, arguments
+    return function
+
+
+_foreground = bind(user32, 'GetForegroundWindow', W.HWND)
+_window_pid = bind(user32, 'GetWindowThreadProcessId', W.DWORD, W.HWND, C.POINTER(W.DWORD))
+_visible = bind(user32, 'IsWindowVisible', W.BOOL, W.HWND)
+_post = bind(user32, 'PostMessageW', W.BOOL, W.HWND, W.UINT, W.WPARAM, W.LPARAM)
+_clip = bind(user32, 'GetClipCursor', W.BOOL, C.POINTER(W.RECT))
+_client = bind(user32, 'GetClientRect', W.BOOL, W.HWND, C.POINTER(W.RECT))
+_to_screen = bind(user32, 'ClientToScreen', W.BOOL, W.HWND, C.POINTER(W.POINT))
+_position = bind(user32, 'SetWindowPos', W.BOOL, W.HWND, W.HWND, C.c_int, C.c_int, C.c_int, C.c_int, W.UINT)
+_metric = bind(user32, 'GetSystemMetrics', C.c_int, C.c_int)
+_dpi = bind(user32, 'SetProcessDpiAwarenessContext', W.BOOL, W.HANDLE)
+_EnumProc = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM)
+_enum = bind(user32, 'EnumWindows', W.BOOL, _EnumProc, W.LPARAM)
+_open = bind(kernel32, 'OpenProcess', W.HANDLE, W.DWORD, W.BOOL, W.DWORD)
+_close = bind(kernel32, 'CloseHandle', W.BOOL, W.HANDLE)
+_wait = bind(kernel32, 'WaitForSingleObject', W.DWORD, W.HANDLE, W.DWORD)
+_terminate = bind(kernel32, 'TerminateProcess', W.BOOL, W.HANDLE, W.UINT)
+_snapshot = bind(kernel32, 'CreateToolhelp32Snapshot', W.HANDLE, W.DWORD, W.DWORD)
+_ticks = bind(kernel32, 'GetTickCount', W.DWORD)
+
+WM_CLOSE = 0x10
+SW_SHOWNOACTIVATE = 4
+HWND_BOTTOM = W.HWND(1)
+# SWP: no size, no move, no activation, the owner stays, and don't wait for the window's own thread.
+STAY_PUT = 0x1 | 0x2 | 0x10 | 0x200 | 0x4000
+SYNCHRONIZE, PROCESS_TERMINATE = 0x100000, 0x1
+
+
+class _LastInput(C.Structure):
+    _fields_ = [('size', W.UINT), ('time', W.DWORD)]
+
+
+class _Process(C.Structure):
+    _fields_ = [('size', W.DWORD), ('usage', W.DWORD), ('pid', W.DWORD), ('heap', C.c_size_t), ('module', W.DWORD),
+                ('threads', W.DWORD), ('parent', W.DWORD), ('priority', W.LONG), ('flags', W.DWORD), ('name', W.WCHAR * 260)]
+
+
+_last_input = bind(user32, 'GetLastInputInfo', W.BOOL, C.POINTER(_LastInput))
+_first = bind(kernel32, 'Process32FirstW', W.BOOL, W.HANDLE, C.POINTER(_Process))
+_next = bind(kernel32, 'Process32NextW', W.BOOL, W.HANDLE, C.POINTER(_Process))
+
+
+def real_pixels():
+    """Coordinates as they are on the screen, not scaled for this process."""
+    _dpi(C.c_void_p(-4))
+
+
+def processes():
+    """(pid, parent's pid, file name) of every process."""
+    snapshot, entry, found = _snapshot(2, 0), _Process(), []
+    entry.size = C.sizeof(_Process)
+    more = _first(snapshot, C.byref(entry))
+    while more:
+        found.append((entry.pid, entry.parent, entry.name))
+        more = _next(snapshot, C.byref(entry))
+    _close(snapshot)
+    return found
+
+
+def named(names):
+    """The processes with one of these file names, given in lower case."""
+    return {pid for pid, _, name in processes() if name.lower() in names}
+
+
+def family(known, names):
+    """Those of `known` that still run, and what they started, as long as it has one of the names."""
+    everything = processes()
+    found = {pid for pid, _, name in everything if pid in known and name.lower() in names}
+    parents = set(known)
+    while True:
+        more = {pid for pid, parent, name in everything if parent in parents and name.lower() in names} - found
+        if not more:
+            return found
+        found |= more
+        parents |= more
+
+
+def ended(pid):
+    """Whether this process is over; None for a pid that can't be opened, which is one that is long gone."""
+    handle = _open(SYNCHRONIZE, False, pid)
+    if not handle:
+        return None
+    result = _wait(handle, 0)
+    _close(handle)
+    return result == 0
+
+
+def terminate(pid):
+    handle = _open(PROCESS_TERMINATE, False, pid)
+    if handle:
+        _terminate(handle, 1)
+        _close(handle)
+
+
+def window_pid(window):
+    pid = W.DWORD()
+    _window_pid(window, C.byref(pid))
+    return pid.value
+
+
+def windows(pids):
+    """The visible windows of these processes, the front one first."""
+    found = []
+
+    @_EnumProc
+    def look(window, _):
+        if _visible(window) and window_pid(window) in pids:
+            found.append(window)
+        return True
+    _enum(look, 0)
+    return found
+
+
+def foreground():
+    return _foreground()
+
+
+def client_on_screen(window):
+    size, corner = W.RECT(), W.POINT(0, 0)
+    _client(window, C.byref(size))
+    _to_screen(window, C.byref(corner))
+    return corner.x, corner.y, corner.x + size.right, corner.y + size.bottom
+
+
+def main_window(pids):
+    """The largest, which is the game's own."""
+    def area(window):
+        left, top, right, bottom = client_on_screen(window)
+        return (right - left) * (bottom - top)
+    return max(windows(pids), key=area, default=None)
+
+
+def put_behind(window):
+    return bool(_position(window, HWND_BOTTOM, 0, 0, 0, 0, STAY_PUT))
+
+
+def ask_to_close(window):
+    _post(window, WM_CLOSE, 0, 0)
+
+
+def clip():
+    rect = W.RECT()
+    _clip(C.byref(rect))
+    return rect.left, rect.top, rect.right, rect.bottom
+
+
+def whole_screen():
+    left, top, width, height = (_metric(index) for index in (76, 77, 78, 79))  # SM_XVIRTUALSCREEN and on
+    return left, top, left + width, top + height
+
+
+def idle_ms():
+    """How long ago Windows last saw input from anywhere."""
+    last = _LastInput(C.sizeof(_LastInput))
+    _last_input(C.byref(last))
+    return (_ticks() - last.time) & 0xFFFFFFFF
+
+
+def launch_behind(command, folder, environment):
+    """Starts a program whose window is not to be activated, and doesn't tie it to ours."""
+    show = subprocess.STARTUPINFO()
+    show.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    show.wShowWindow = SW_SHOWNOACTIVATE
+    return subprocess.Popen(command, cwd=folder, env=environment, startupinfo=show, close_fds=True,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
