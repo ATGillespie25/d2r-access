@@ -19,7 +19,7 @@ before touching scanning, movement, combat, input or cues.
 
 ## Read first
 
-- [STATUS.md](STATUS.md): where things stand and what is next.
+- [STATUS.md](STATUS.md): where things stand. [Jobs](docs/jobs.md): what is being done and what is next.
 - [Architecture](docs/architecture.md): services, threads, game interfaces.
 - [Engine facts](docs/engine-facts.md): what we know about the game and loader that is expensive to relearn.
 - [Speech design](docs/speech-design.md): what the mod says, in what order, and when it stays quiet. Read it
