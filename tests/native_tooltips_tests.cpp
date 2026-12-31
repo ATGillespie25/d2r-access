@@ -50,12 +50,14 @@ int main() {
 	StringAt(0, text); StringAt(0x28, footer);
 	hook(first);
 	Check(draws == 1 && NativeTooltips::Latest(GetTickCount64()).body.empty(), "disabled capture preserves drawing and stays silent");
+	const uint64_t tracked = GetTickCount64();
 	NativeTooltips::Track(root); hook(first);
 	auto snapshot = NativeTooltips::Latest(GetTickCount64());
 	Check(draws == 2 && snapshot.body == text && snapshot.widget == 0, "draw captures the real highlighted world label");
 	Check(NativeTooltips::Latest(snapshot.seenAt + 181).body.empty(), "a label no longer rendered expires");
 	Sleep(60); hook(first);
-	Check(NativeTooltips::LongestGapMs() >= 50 && NativeTooltips::LongestGapMs() < 1000, "the longest gap between two draws at one place is kept");
+	// A busy machine may sleep for longer than it was asked to.
+	Check(NativeTooltips::LongestGapMs() >= 50 && NativeTooltips::LongestGapMs() <= GetTickCount64() - tracked, "the longest gap between two draws at one place is kept");
 	hook(first + 0x2E8);
 	Check(draws == 4 && NativeTooltips::Latest(GetTickCount64()).body == text, "comparison and button-image records never replace the primary tooltip");
 	NativeTooltips::Reset(); NativeTooltips::Track(root);
