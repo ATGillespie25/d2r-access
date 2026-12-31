@@ -41,7 +41,7 @@ if __name__ == '__main__' and not own_desktop.here().startswith(own_desktop.PREF
     sys.exit(there())
 
 import background_run_tests as base  # takes the stand-in from the command line
-import check
+import lanes
 import client
 import desktop
 import front
@@ -365,9 +365,9 @@ class TheftTests(base.Folders):
         paths = [self.home / '0.txt', self.home / '1.txt']
         for path in paths:
             base.write(path, 'start play\ncharacter claudetest\nsettle\n')
-        self.assertFalse(check.Checker(self.home, lambda name: self.home / 'characters' / name, lambda: self.session, out.append).all(paths))
+        self.assertFalse(lanes.play_in_copies(paths, self.home, game=self.game, characters=self.home / 'characters', out=out.append, make_session=lambda **_: self.session))
         self.assertEqual(len(starts), 1)
-        self.assertIn('so no other is started', out[-1])
+        self.assertEqual([line for line in out if line.startswith('not run') and 'so no other is started' in line], out[:2])
 
 
 @unittest.skipUnless(base.STAND_IN, 'needs test-driver-tests.exe')

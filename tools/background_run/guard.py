@@ -6,7 +6,6 @@ undoes everything once it is over. It says what it does in guard.log. Not to be 
 """
 import ctypes
 import json
-import msvcrt
 import os
 from pathlib import Path
 import sys
@@ -16,6 +15,7 @@ import traceback
 import audio
 import desktop
 from front import Front, STOLEN
+from lock import held, Lock
 from log_tail import LogTail
 import own_desktop
 from pace import Pace
@@ -33,31 +33,11 @@ CLOSE_SECONDS = 25
 GONE_LOOKS = 20
 
 
-class Lock:
-    """Held for as long as a guard lives, however it ends."""
-    def __init__(self, home):
-        self.file = open(Path(home) / 'guard.lock', 'a+b')
-
-    def take(self):
-        self.file.seek(0)
-        try:
-            msvcrt.locking(self.file.fileno(), msvcrt.LK_NBLCK, 1)
-            return True
-        except OSError:
-            return False
-
-    def close(self):
-        self.file.close()
+LOCK = 'guard.lock'  # held for as long as a guard lives, however it ends
 
 
 def alive(home):
-    if not Path(home).is_dir():
-        return False
-    lock = Lock(home)
-    try:
-        return not lock.take()
-    finally:
-        lock.close()
+    return held(home, LOCK)
 
 
 class Say:
@@ -228,7 +208,7 @@ def main():
     desktop.real_pixels()
     # A program that fails must not show Windows' box about it over the owner's work.
     ctypes.WinDLL('kernel32').SetErrorMode(0x1 | 0x2)
-    say, lock, session = Say(home), Lock(home), run.load(home)
+    say, lock, session = Say(home), Lock(home, LOCK), run.load(home)
     if not lock.take() or not session:
         return
     try:
