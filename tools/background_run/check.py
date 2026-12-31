@@ -16,8 +16,8 @@ NAMED = {'title': 'at the title', 'main menu': 'at the main menu', 'play': 'in p
 # (where the game is, where a script starts): the key that leads towards it. Anything else can not be got to.
 TOWARDS = {('title', 'main menu'): 'space', ('title', 'play'): 'space', ('main menu', 'play'): 'enter', ('window', 'play'): 'escape',
            ('other', 'main menu'): 'escape', ('other', 'play'): 'escape'}
-# The mod's line once the title has had its time to take a key, and the line with which each session of the log starts.
-TITLE_READY, SESSION = '[modal] title: plugin announcement', 'd2r-access loaded.'
+# The game's own "Press Any Key to Begin", before which it takes no key, and the line with which each session of the log starts.
+TITLE_READY, SESSION = '[modal] TitleScreenPanel/InputPrompt', 'd2r-access loaded.'
 NEWS = ('[speech] interrupts: ', '[speech] queued: ', '[ui] target="PanelManager"')
 
 

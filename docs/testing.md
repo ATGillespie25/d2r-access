@@ -47,6 +47,7 @@ The game can run behind the other windows, silent, and be played by name while s
 live run had locked them out for an hour. A run may take as long as it needs: it gets no time limit, which would make a tester skip things (the owner). It still
 starts the owner's game, but needs no yes of its own: the owner said on 2026-12-30 not to worry about asking, and that they will say when they don't want it.
 The same goes for installing a build of ours, after a backup. If the game is running, somebody is playing: leave it and try later.
+**Until the game can no longer take the front as it starts, start a run only while the display is off,** which means that nobody is at the computer.
 
 Tried twice with the game on 2026-12-30, up to the character list. Starting, reading the title and the menus, arrows, Tab, Escape, the question about quitting and a click on its NO worked, and everything
 was put back. Entering the game with a character didn't; that, and speech the runner lost, has been changed since and not been tried again. No level has been played this way yet.

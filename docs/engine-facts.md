@@ -245,6 +245,8 @@ Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1 in Window Mode 1: an experime
 - **`D2RLoader.exe -mod <name>` keeps its own characters and shared stash** in `Saved Games\Diablo II Resurrected\mods\<name>`. The loader's backups of them still go
   into the normal save folder, under `D2RLoader Backups\<name>`. Our `character_saves` reads the
   test's folder only in test mode, so with any other `-mod` it still reads the normal one.
+- **It can take the front as it starts,** although it was started without being activated: on 2026-12-30 at 22:09:50, one second after the start, with the owner at the
+  computer. In five other starts that day it stayed behind. Why is not known.
 - **Windows remembers a mute** when a program ends muted.
 
 ## Audio and speech
