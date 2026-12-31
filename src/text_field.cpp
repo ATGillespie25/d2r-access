@@ -1,6 +1,8 @@
 #include "text_field.h"
 
 #include "async_log.h"
+#include "close_cause.h"
+#include "menu_keys.h"
 #include "native_memory.h"
 #include "native_pointer.h"
 #include "native_text_box.h"
@@ -39,6 +41,7 @@ std::string g_text;
 bool        g_masked   = false;
 std::optional<NativeTextBox::Secret> g_secret;
 uint32_t    g_changes  = 0;
+CaretKeys   g_caret;
 
 bool Matches(const std::string& value, const char* const* list, size_t count) {
 	for (size_t at = 0; at < count; ++at) {
@@ -71,6 +74,27 @@ void Reset() {
 	g_masked   = false;
 	g_secret.reset();
 	g_text.clear();
+	g_caret.Reset();
+}
+
+// What a key came to in the text, nothing for one that found nothing to take. Of a password only the place: "3/8".
+void SayCaret(const D2RL::PluginContext* context, CaretKey key) {
+	const auto& strings = Strings::Current();
+	const auto caret = NativeTextBox::CaretOf(g_widget);
+	AsyncLog::InfoF(context, "[field] a key %s, at %d", key == CaretKey::Takes ? "took nothing" : "moved", caret ? static_cast<int>(*caret) : -1);
+	std::string words = strings.textBlank;
+	if (key == CaretKey::Moves) {
+		if (!caret || (g_masked && !g_secret)) words = strings.unavailable;
+		else if (!g_masked) words = At(g_text, *caret);
+		else if (g_secret->characters) words = std::to_string(*caret) + "/" + std::to_string(g_secret->characters);
+	}
+	ScreenReader::Speak(words, true);
+}
+
+void SayChatClosed() {
+	const char* words = Strings::Current().chatClosed;
+	if (CloseCause::ByKey()) ScreenReader::Withhold(words, "window", "told by a key");
+	else ScreenReader::Speak(words, false);
 }
 
 // The chat panel as it shows and hides, read from the panel itself: when the game
@@ -82,7 +106,7 @@ void TrackChatPanel(const D2RL::PluginContext* context, NativeUi::Focus& focus) 
 		g_chatShown = shown;
 		AsyncLog::InfoF(context, "[field] chat panel %s focus=%p", shown ? "shown" : "hidden", reinterpret_cast<void*>(focus.widget));
 		if (shown && !g_chatSaid) ScreenReader::Speak(Strings::Current().chatOpened, true);
-		if (!shown && g_chatSaid && !g_chat) ScreenReader::Speak(Strings::Current().chatClosed, false);
+		if (!shown && g_chatSaid && !g_chat) SayChatClosed();
 		g_chatSaid = shown || g_chat;
 	}
 	// Over the bag the menu's cursor holds the focus read here, and the letters still go into the chat.
@@ -90,6 +114,8 @@ void TrackChatPanel(const D2RL::PluginContext* context, NativeUi::Focus& focus) 
 }
 
 void Tick(const D2RL::PluginContext* context) {
+	const CaretKey pressed = MenuKeys::TakeCaretKey();
+	const CaretKey inText = MenuKeys::Typing() || TypingGuard::Active() ? pressed : CaretKey::None;
 	NativeUi::Focus focus = NativeUi::CurrentFocus();
 	uintptr_t owner = 0;
 	if (const uintptr_t editor = NativePointer::ActiveTextInput(focus.panel)) focus.widget = editor;
@@ -98,7 +124,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (focus.widget != g_widget && g_chat) {
 		AsyncLog::InfoF(context, "[field] chat closed panel_shown=%d", g_chatShown ? 1 : 0);
 		// With the panel still showing, its hiding says so.
-		if (!g_chatShown) ScreenReader::Speak(Strings::Current().chatClosed, false);
+		if (!g_chatShown) SayChatClosed();
 		g_chatSaid = g_chatShown;
 	}
 	if (focus.widget == 0) {
@@ -108,6 +134,7 @@ void Tick(const D2RL::PluginContext* context) {
 
 	if (focus.widget != g_widget) {
 		g_widget = focus.widget;
+		g_caret.Reset();
 		g_chat = false;
 		const NativeUi::Type type = NativeUi::Classify(focus.widget);
 		const std::string    name = NativeWidgets::ReadName(focus.widget);
@@ -133,7 +160,9 @@ void Tick(const D2RL::PluginContext* context) {
 	}
 	if (g_masked) {
 		const auto secret = NativeTextBox::SecretOf(g_widget);
-		if (secret == g_secret) return;
+		const bool changed = secret != g_secret;
+		if (const auto key = g_caret.Next(inText, changed); key != CaretKey::None) SayCaret(context, key);
+		if (!changed) return;
 		g_secret = secret;
 		++g_changes;
 		if (secret) ScreenReader::Speak(CountWords(secret->characters), true);
@@ -142,6 +171,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!g_editable) return;
 
 	const std::string current = Read(g_widget);
+	if (const auto key = g_caret.Next(inText, current != g_text); key != CaretKey::None) SayCaret(context, key);
 	if (current == g_text) return;
 	++g_changes;
 

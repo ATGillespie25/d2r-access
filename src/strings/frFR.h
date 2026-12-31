@@ -397,6 +397,7 @@ inline constexpr Table frFR {
 	.characters = "%d caractères",
 	.oneCharacter = "%d caractère",
 	.textBoxLeft = "Hors du champ de texte",
+	.textBlank = "Vide",
 	.gamesHeading = "Parties",
 	.gameDetails = "Détails de la partie",
 	.moreHeading = "Plus",

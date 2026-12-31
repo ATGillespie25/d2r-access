@@ -397,6 +397,7 @@ inline constexpr Table jaJP {
 	.characters = "%d文字",
 	.oneCharacter = "%d文字",
 	.textBoxLeft = "入力欄を抜けました",
+	.textBlank = "空白",
 	.gamesHeading = "ゲーム一覧",
 	.gameDetails = "ゲームの詳細",
 	.moreHeading = "その他",

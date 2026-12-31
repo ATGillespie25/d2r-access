@@ -222,6 +222,8 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 - **In keyboard mode a text box takes keys only while it has the game's focus** (READ in 3.4.95041: `0x88B180` asks `0x876160`, which compares FocusManager+0x190 with the box, and the box's enabled byte +0x589). A click gives it that through the widget's select, virtual +0xA0, `0x876CA0`, and nothing else in the click is needed ([multiplayer](multiplayer.md#how-a-box-takes-the-keyboard)). Moving the pointer onto a box doesn't.
 - `0x88C810` begins editing in controller mode; `0x88B180` says whether a box is being edited (`src/native_pointer.cpp`, `src/native_text_box.cpp`).
 - The box handles Ctrl+A, C, V and X itself, in its key handler `0x88B280` (READ, 3.4.95041).
+- Its caret is a 64-bit count of characters at `+0x580`: the same handler sets it to 0 for Home and takes or adds one for Left and Right
+  (READ, 3.4.95041; not yet seen live). The selection's two ends, in bytes, are at `+0x6A8` and `+0x6AC`.
 
 ## Audio and speech
 

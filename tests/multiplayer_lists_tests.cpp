@@ -21,6 +21,12 @@ int main() {
 	Check(Spelled("LanOnlyToggle") == "Lan Only" && Spelled("MaxPlayersIncrementButton") == "Max Players" && Spelled("HostGameNameInput") == "Game Name", "a control with no caption: " + Spelled("HostGameNameInput"));
 	Check(Row("JOHAN, 3/8, -") == "JOHAN, 3/8" && Row("JOHAN, 3/8, 45 ms") == "JOHAN, 3/8, 45 ms" && Row("-").empty(), "a row without its empty columns");
 	Check(Summary("Normal \xE2\x80\xA2 Vanilla \xE2\x80\xA2 3/8 Players") == "Normal, Vanilla", "a summary without what the row said");
+	constexpr std::string_view Hint = "Do not show this game in the game browser.";
+	Check(WithoutHint("Unlisted, Do not show this game in the game browser.", Hint) == "Unlisted", "a caption loses the comma before its tooltip too");
+	Check(WithoutHint("Refresh. Do not show this game in the game browser.", Hint) == "Refresh" && WithoutHint("Unlisted", Hint) == "Unlisted"
+		&& WithoutHint(Hint, Hint) == Hint, "however they are joined, and is left alone where there is none");
+	Check(Pressed(true, false) == Number::Steps && Pressed(false, true) == Number::Stays && Pressed(false, false) == Number::Off,
+		"at its highest a number stays as it is, and is not unavailable");
 	Check(Summary("Hell \xE2\x80\xA2 and/or") == "Hell, and/or", "where only a count is left out");
 
 	{

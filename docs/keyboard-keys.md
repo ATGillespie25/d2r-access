@@ -128,7 +128,7 @@ the menu's, and letters are kept from the game.
 | Enter, or A on the box | begins typing: "Typing" | Enter accepts, and goes on to the next control |
 | Escape | the game's, as anywhere in the menu | leaves the box: "Out of the text box" |
 | Up, Down, Tab, Shift+Tab | the menu's | leave the box, for the control before or after |
-| Left, Right, Home, End, Backspace, Delete | the menu's; on an amount of gold Left and Right take or add one; the last two do nothing | the box's |
+| Left, Right, Home, End, Backspace, Delete | the menu's; on an amount of gold Left and Right take or add one; the last two do nothing | the box's, and say what they reach: a character, "Blank" behind the last, "3/8" in a password |
 | letters, digits, signs, alone or with Shift | the menu's keys, or nothing | text, echoed as typed |
 | Ctrl+V | "Enter first, then paste" | pastes, and what was pasted is read back |
 | Ctrl+A, Ctrl+C, Ctrl+X | the menu's | the game's: select all, copy, cut |

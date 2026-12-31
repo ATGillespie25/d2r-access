@@ -295,6 +295,7 @@ void Tick(const D2RL::PluginContext* context) {
 	MenuKeys::KeepLetters(!editing && !inBox && !chat && (NativeTextBox::Available() || !OnBox(on)) && (sealed || (cursor && std::ranges::any_of(MenuModel::Entries(), [](const auto& entry) { return OnBox(&entry); }))));
 	const bool typing = editing || inBox || chat;
 	MenuKeys::KeepOrderKeys(!typing && !KeyboardService::SettingsOpen() && (sealed || (cursor && MenuParts::Holds())));
+	MenuKeys::WalkWithTab(cursor && !typing && g_tabList && !KeyboardService::SettingsOpen() && !GameSession::Now().ready);
 	MenuKeys::KeepEnds(KeyboardService::SettingsOpen());
 	MenuKeys::KeepListEscape(KeyboardService::SkillListOpen() && !KeyboardService::SettingsOpen() && !typing && NativeSkillHand::CanShut());
 	if (MenuKeys::TakeShutList())
@@ -342,6 +343,8 @@ void Tick(const D2RL::PluginContext* context) {
 		else if (shift) InputDirection::PostLineStep(push, true);
 		else MenuCursorService::Step(context, now, direction, held);
 	});
+
+	if (InputDirection::TakeUnansweredLineStep()) ScreenReader::Speak(Strings::Current().detailNone, true);
 
 	MenuKeys::Watch(context, now, typing, Menu());
 	WatchNotices(context, now);

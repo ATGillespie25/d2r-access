@@ -397,6 +397,7 @@ inline constexpr Table plPL {
 	.characters = "Znaki: %d",
 	.oneCharacter = "Znaki: %d",
 	.textBoxLeft = "Poza polem tekstowym",
+	.textBlank = "Puste",
 	.gamesHeading = "Gry",
 	.gameDetails = "Szczegóły gry",
 	.moreHeading = "Więcej",

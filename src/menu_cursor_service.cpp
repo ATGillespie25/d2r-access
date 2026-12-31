@@ -413,6 +413,8 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction,
 	}
 	if (!g_place.widget) {
 		MenuArrowLog::Step(context, direction, {}, {}, "there is no control to step from");
+		// A townsperson's words have the screen to themselves: an arrow reads them again, as backslash does.
+		if (!held) MenuActions::SayAgain(context, now);
 		return;
 	}
 	if (direction == Direction::Left || direction == Direction::Right)
@@ -455,7 +457,7 @@ void StepList(const D2RL::PluginContext* context, uint64_t now, int delta) {
 	}
 	const auto step = MenuNearest::List(context, g_place, delta);
 	if (step.outcome == MenuNearest::Outcome::Moves) (void)Land(context, now, step.to);
-	else SayAgain(context, now);
+	else MenuActions::SayAgain(context, now);
 }
 
 void NoteDeletion() {

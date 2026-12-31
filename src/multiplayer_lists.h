@@ -42,6 +42,14 @@ std::string Row(std::string_view words);
 // "Normal • Vanilla • 3/8 Players" as "Normal, Vanilla": how many play was said with the row.
 std::string Summary(std::string_view words);
 
+// A caption without the tooltip the loader draws into its end, "Unlisted, Do not show this game in the game browser." as
+// "Unlisted". The caption itself when it does not end so.
+std::string WithoutHint(std::string_view caption, std::string_view hint);
+// What pressing a number's button comes to: at its highest or lowest the number is said again, and it is only
+// unavailable when it goes neither way.
+enum class Number : uint8_t { Steps, Stays, Off };
+constexpr Number Pressed(bool wanted, bool other) { return wanted ? Number::Steps : other ? Number::Stays : Number::Off; }
+
 // ---- the wait for a game ----
 
 // A game asked for is answered by another panel, the loader's own wait included, or by the window closing. The player is

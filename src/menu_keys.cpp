@@ -55,6 +55,8 @@ PageJump g_jumps[] = {{VK_PRIOR, Act::PageBack}, {VK_NEXT, Act::PageForward}, {V
 std::atomic<bool> g_typing{false}; // a box of text is typed in, which has the keys that type
 std::atomic<unsigned> g_leaveBox{0}; // Enter or Escape pressed in it, for the next tick
 std::atomic<uint32_t> g_typed{0}, g_pasted{0};
+std::atomic<TextField::CaretKey> g_caretKey{TextField::CaretKey::None};
+std::atomic<bool> g_tabWalks{false};
 std::atomic<uintptr_t> g_typedBox{0}; // the box the cursor types in, 0 for one the game chose
 std::mutex g_heldLock;
 std::vector<MSG> g_held;              // what waits for that box to have the focus again
@@ -110,6 +112,8 @@ void FeedBox(MSG& message) {
 	// A paste is not kept for later: the Ctrl key would be up by then. It is said that nothing came of it.
 	const bool astray = edits && message.message == WM_KEYDOWN && (control ? g_typing && g_typedBox && !NativeTextBox::HasKeys(g_typedBox) : Hold(message));
 	if ((g_keepLetters && edits) || astray || (g_keepBoxMoves && (key == VK_UP || key == VK_DOWN || key == VK_TAB))) message.message = WM_NULL;
+	else if (message.message == WM_KEYDOWN && (key == VK_BACK || key == VK_DELETE)) g_caretKey = TextField::CaretKey::Takes;
+	else if (message.message == WM_KEYDOWN && (key == VK_LEFT || key == VK_RIGHT || key == VK_HOME || key == VK_END)) g_caretKey = TextField::CaretKey::Moves;
 }
 
 void NoteKey(WPARAM key) {
@@ -247,7 +251,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, bool typing, const 
 		const bool pressed = down && !key.down;
 		key.down = down;
 		if (key.key == VK_TAB && key.with == With::Shift) {
-			if (!g_keepOrderKeys && !g_keepBoxMoves) { key.waiting = false; continue; }
+			if (!g_keepOrderKeys && !g_keepBoxMoves && !g_tabWalks) { key.waiting = false; continue; }
 			if (pressed) key.act = shift ? Act::ListPrevious : Act::ListNext;
 		}
 		if (key.key == 'U' && pressed) key.act = shift ? Act::UsablePrevious : Act::Usable;
@@ -352,6 +356,8 @@ uint32_t TakeTyped() { return g_typed.exchange(0); }
 uint32_t TakePasted() { return g_pasted.exchange(0); }
 void KeepArrows(bool keep, bool sideways) { g_keepArrows = keep; g_keepSideways = sideways; }
 void KeepOrderKeys(bool keep) { g_keepOrderKeys = keep; }
+TextField::CaretKey TakeCaretKey() { return g_caretKey.exchange(TextField::CaretKey::None); }
+void WalkWithTab(bool walk) { g_tabWalks = walk; }
 bool GiveArrow(bool up) {
 	const HWND window = GetForegroundWindow();
 	const WPARAM key = up ? VK_UP : VK_DOWN;
@@ -397,7 +403,7 @@ void KeepNothing() {
 	g_leaveBox = 0;
 	g_keepLetters = g_keepRepeats = g_keepBoxMoves = false;
 	g_keepArrows = g_keepSideways = false;
-	g_keepOrderKeys = g_keepEnds = false;
+	g_keepOrderKeys = g_keepEnds = g_tabWalks = false;
 	g_otherKey = false;
 }
 
@@ -414,7 +420,7 @@ void Reset() {
 	g_keepAnswer = g_answer = g_leftEnter = false;
 	g_keepLetters = g_keepRepeats = g_keepBoxMoves = false;
 	g_keepArrows = g_keepSideways = false;
-	g_keepOrderKeys = g_keepEnds = false;
+	g_keepOrderKeys = g_keepEnds = g_tabWalks = false;
 	g_noticeKeys = false;
 	g_noticeAction = 0;
 	if (g_letterHook) UnhookWindowsHookEx(g_letterHook);

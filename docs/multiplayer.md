@@ -85,7 +85,9 @@ The window is a [part of the menu layer](menus.md), `multiplayer_part.*`, with t
 - **Browse tab:** finding a game (Direct Join first, then joining the chosen game, search, filters and Refresh, and the other
   tab); the games; the pages of what is told of the chosen one.
 - **More**, on both: copying and showing the address, hosting's state, Close.
-- A number is one stop. Left and Right change it, so here Tab alone changes lists.
+- A number is one stop. Left and Right change it, so here Tab alone changes lists. At a limit it says the number again.
+- The chosen game's difficulty and kind, "Normal, Vanilla", are told on the games' rows only.
+- The game's own focus stays on a character behind the window. It is not read while the cursor has yet to land (`cursor_first`).
 - **A panel in front is all there is** (`multiplayer_window.*`): Direct Join, its wait, its failure, a game's password, and the
   loader's report on differing files. Escape is the game's: with Direct Join open it shuts only that (SEEN 2026-12-29).
 - **Nothing pressed here reaches the character list behind.** Hosting and joining say who goes in, "Hosting as trialpal,

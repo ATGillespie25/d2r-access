@@ -22,14 +22,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 - Ctrl+O says "61 percent explored" while H says "No unexplored ground".
 - On death, who killed you comes last, after "Continue". Backslash there gives only "Continue, 1/1", without the question.
 
-### In menus and windows
-
-- Silent keys: Ctrl+Down in the multiplayer window, Tab in character
-  creation, Left, Home, End and an empty Backspace while typing, Up and Down while a townsperson's text runs.
-- "Browse Games" is cut by the character behind the window. Coming back from character creation, the character is named before "Create New".
-- Wording: "Unlisted,, checkbox"; "Max Player Count, 8, unavailable" at the maximum; "Normal, Vanilla" without saying what it is; "Skill Tree closed" and
-  others after a key that closes.
-
 ## Decided by the owner, 2026-12-29
 
 - Other players get no sound of their own; semicolon finds them.

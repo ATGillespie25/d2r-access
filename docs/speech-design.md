@@ -556,7 +556,12 @@ for anything but the target, buffs renewing.
 
 ### 10.7 Dialogue and menus
 
-- A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`.
+- A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`; the chat goes by the same rule. A
+  key counts when it went down in the few updates before the window went (`close_cause`).
+- A number at its limit says the number again; "unavailable" only when it can't be changed either way.
+- In a box being typed in, a key that moves says the character it came to, a space by its name, and "Blank" behind the last. Of a password it
+  says the place, "3/8". Backspace or Delete with nothing to take: "Blank".
+- An arrow with no control to go to reads a townsperson's words again. Ctrl or Shift with an arrow, where nothing has lines: "Nothing more".
 - Moving focus cuts in and speaks only what changed. A changed value speaks alone.
 - A control, whichever reader finds it: name, role, value, states, "unavailable", with commas, then a full stop and what explains it.
   "Difficulty, dropdown, Normal. Filter by difficulty." In a game most have no role: "Stony Field, undiscovered."

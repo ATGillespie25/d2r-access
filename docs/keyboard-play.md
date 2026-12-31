@@ -176,7 +176,8 @@ All in Ctrl+S, Items and menus, with `menu-order` and `menu-wrap` [above](#menus
 - `menu-arrow-guard` (off): the same arrow pressed again within 250 ms of coming up does nothing, nor does an arrow
   pressed with another. The 250 ms is chosen, not measured.
 - `menu-tab-list` (on): Tab and Shift+Tab step through what holds something as a list: items of grids, worn items, the
-  skills of the tree or of a hand's list, panels left to right, each in reading order, round at either end. In a menu
+  skills of the tree or of a hand's list, panels left to right, each in reading order, round at either end. On a screen that holds none of these, such as
+  character creation, they step through every control in the same order. In a menu
   of a set order Tab goes between its lists, whatever this says.
 - `menu-arrow-return` (off): in menus that go by where things are drawn, the arrow opposite to the last step goes back to where it came from, step by step. A place
   reached only by the step it replaces is missed while this is on; Tab's list still reaches every item and skill.

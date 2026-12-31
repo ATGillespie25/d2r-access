@@ -23,9 +23,20 @@ Unit tested only.
 9. The gold in the bag, Enter: "Drop Gold", then "text field, 0". Right: "1". Left twice: "0", and "0" again. Down, Down, Down: "ok", "Back", "text field,
    0". Home, End and Tab stay in it. Ctrl+Tab: "unavailable". Enter on the box, 5, Enter: "Typing", "5", "ok". The same with the stash open, "Deposit".
 10. In the bag, on a slot with nothing in it, Enter: "Text chat". Type "aujd", then Ctrl+A: each letter is echoed and nothing happens in the bag. Escape:
-   "Text chat closed", and the arrows work again. The log: `[typing] the keys are the text's: chat open=1 shown=1 box=1`.
+   nothing is said, and the arrows work again. The log: `[typing] the keys are the text's: chat open=1 shown=1 box=1`.
 11. Direct Join to an address where no game is: "Joining as", "Loading", "Failed to join game" once, then "Main menu". In the log, look for `[failure]`: without that
    line the words were the panel's own. The `[ui]` lines stop after two turns, with one line on how many there were.
+12. From character creation, Escape: "Create New" or the character the cursor is on, once, and no other character before it. Enter on Multiplayer: the
+    window's words whole, and no character among them. Is the name on the main menu later than it was?
+13. Host: "Unlisted, checkbox" with one comma. Right on Max Player Count at 8: "8", not "unavailable"; Left: "7".
+14. Browse, on a game: "Normal, Vanilla" with its row. On Refresh or Search: neither.
+15. Shut the skill tree with T, the bag with I, any window with Escape: no "closed". A trade the other player ends: "closed" is said.
+16. Typing a character's name, "Anna": Left "a", Home "A", Left "A", Backspace "Blank", End "Blank", Delete "Blank". In a password of three: Left "2/3", and
+    none of its characters. The log: `[field] a key moved, at 2`. If it says -1, the caret can't be read.
+17. Character creation, not typing: Tab walks the classes, the name and the buttons one by one, round at the end, and Shift+Tab goes back the same way.
+    Does the game do anything of its own with Tab there?
+18. Ctrl+Down in the multiplayer window, on something without lines: "Nothing more".
+19. While Warriv talks, Down: his words again from the start. With recorded dialogue that isn't read out, what does the arrow say?
 
 ## Answers cut in, the rest is kept as facts, 2026-12-30
 

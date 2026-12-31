@@ -397,6 +397,7 @@ inline constexpr Table zhCN {
 	.characters = "%d个字符",
 	.oneCharacter = "%d个字符",
 	.textBoxLeft = "已离开输入框",
+	.textBlank = "空白",
 	.gamesHeading = "游戏列表",
 	.gameDetails = "游戏详情",
 	.moreHeading = "更多",

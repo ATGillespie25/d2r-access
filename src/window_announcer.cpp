@@ -1,6 +1,7 @@
 #include "window_announcer.h"
 
 #include "async_log.h"
+#include "close_cause.h"
 #include "dialog_answer.h"
 #include "generated/panel_titles.h"
 #include "localization.h"
@@ -48,7 +49,7 @@ constexpr ClassDescription ClassDescriptions[] = {
 	{"Necromancer", "strNecroDesc"}, {"Paladin", "strPalDesc"}, {"Sorceress", "strSorcDesc"}, {"Warlock", "strWarlockDesc"},
 };
 
-enum class How { Title, Cut, Heading, Queue, Selection };
+enum class How { Title, Cut, Heading, Closing, Selection };
 struct Word { How how; std::string text; };
 std::vector<Word> g_words;
 struct { std::string panel; uint64_t due = 0; } g_runtime;
@@ -115,6 +116,10 @@ void Say(const D2RL::PluginContext* context, const Word& word) {
 	switch (word.how) {
 	case How::Title: SayTitle(context, word.text); return;
 	case How::Selection: SaySelection(word.text); return;
+	case How::Closing:
+		// Asked here and not as the message comes, which can be before the key's own update.
+		if (CloseCause::ByKey()) { ScreenReader::Withhold(word.text, "window", "told by a key"); return; }
+		break;
 	default: break;
 	}
 	// The window path's own line: the log then shows which path said a name.
@@ -161,7 +166,7 @@ void Closed(const D2RL::PluginContext* context, std::string_view panel) {
 	if (!top || panel == RebindPanel) return;
 	// What was asked is answered, and the menu under it names itself.
 	if (PanelReaders::Question(panel)) AsyncLog::InfoF(context, "[window] %.*s closed", static_cast<int>(panel.size()), panel.data());
-	else if (Heard(panel, false, title)) g_words.push_back({How::Queue, Phrase(Strings::Current().panelClosed, spoken)});
+	else if (Heard(panel, false, title)) g_words.push_back({How::Closing, Phrase(Strings::Current().panelClosed, spoken)});
 }
 
 void Toggled(std::string_view panel) { g_words.push_back({How::Cut, Phrase(Strings::Current().panelToggled, Spoken(panel, LayoutTitle(panel)))}); }
