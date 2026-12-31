@@ -372,7 +372,7 @@ Chosen 2026-12-27, from the first run in the game. Unratified.
 32. A walk that is stuck and tries another way says "Blocked, going round" each time, without the name, which the end has.
 33. A plain question opens with its own words. "Confirmation Modal" before it and "Confirmation Modal closed" after it are gone.
 34. Enter in a dialog on something that is no button is "Not on a button", rather than the game's own yes. In other menus
-    Enter clicks what a key brought the cursor to, and is the game's on plain text or with nothing touched yet.
+    Enter clicks what a key brought the cursor to, and is the game's with nothing touched yet (on a text: 84).
 35. A skill put in a hand from the list says the skill, then the hand in the game's words: "Attack, Right Mouse-Button Skill".
 36. A class is "Paladin, checked" as the game takes the click, without the description, which was said on coming to it. Once the
     cursor has gone on, that waits its turn instead of cutting in.
@@ -466,6 +466,10 @@ Chosen 2026-12-30 while fixing the menus ([why](devlog/2026-12-30-menus.md#after
 82. The settings list stays open till the player shuts it.
 83. A control without words is its role alone. Its internal name spelled out, "Community Link", was turned down: it sounds like the game's own words and is a guess.
 
+Chosen 2026-12-31 while fixing the menus ([why](devlog/2026-12-31-menu-outcomes.md)). Unratified.
+
+84. Enter on a text the player went to is "Not on a button" in every menu, not only in dialogs. The game opened its chat there. Over the bag, the stash
+    and a trade Enter still opens the chat.
 
 ## 10. Phrase book
 

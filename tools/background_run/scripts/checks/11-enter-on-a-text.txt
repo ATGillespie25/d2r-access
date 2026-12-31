@@ -1,0 +1,17 @@
+# Enter on a resistance row of the character sheet answers with nothing and says so. It opened the game's chat, on 2026-12-31.
+start play
+character claudetest
+allow claudetest says: <any>
+
+do screen-character
+  allow <any>
+repeat 6 press down
+  says <any> Resistance. <any>
+  allow <any>
+press enter
+  interrupts Not on a button
+  never chat
+# In the chat this arrow would move nothing.
+press down
+  interrupts Cold Resistance. <n>%
+press escape

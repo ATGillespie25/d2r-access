@@ -12,12 +12,14 @@ int main() {
 	Check(!Lands(LandMs - 1, true, true) && Lands(LandMs, true, true) && !Lands(LandMs, true, false), "the cursor lands on a question's answer once the question was said");
 	Check(Lands(LandMs, false, false) && Lands(LandAnywayMs, true, false), "on a dialog with a title at once, and on one nobody read in the end");
 
-	Check(Ours({.moved = true, .button = true}), "on a button the arrows went to, Enter is that button");
+	Check(Ours({.moved = true, .thing = true, .button = true}), "on a button the arrows went to, Enter is that button");
 	Check(!Ours({.button = true}), "in a game, with nothing touched it is the game's");
 	Check(Ours({.button = true, .frontEnd = true}), "on the main menu it begins with the character just named, touched or not (2026-12-29)");
 	Check(!Ours({.frontEnd = true}) && !Ours({.box = true, .button = true, .frontEnd = true}), "but with the cursor nowhere, on a text or in a box it is the game's there too");
-	Check(!Ours({.moved = true}), "and on a plain text too");
-	Check(!Ours({.moved = true, .button = true, .items = true}), "in the inventory, the stash or a trade nothing changes");
+	Check(Ours({.moved = true, .thing = true}) && Decide({.stayed = true}) == Answer::NoButton,
+		"on a text the arrows went to it is the cursor's and answers with nothing: left to the game it opened the chat from a resistance of the character sheet");
+	Check(!Ours({.thing = true}) && !Ours({.moved = true}), "a text the menu was entered on, or a cursor that is nowhere, leaves it to the game");
+	Check(!Ours({.moved = true, .thing = true, .items = true}) && !Ours({.moved = true, .thing = true, .button = true, .items = true}), "in the inventory, the stash or a trade nothing changes");
 	Check(!Ours({.box = true, .moved = true, .button = true}) && !Ours({.dialog = true, .box = true}), "a box being typed in has it first, in a dialog too");
 	Check(Ours({.onBox = true}) && Ours({.onBox = true, .items = true}) && !Ours({.box = true, .onBox = true}), "on a box Enter begins the typing, and in it the box has Enter");
 	Check(Ours({.sealed = true}) && !Ours({.box = true, .sealed = true}), "from the multiplayer window no Enter reaches the character list behind it");

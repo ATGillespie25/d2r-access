@@ -54,8 +54,8 @@ const MultiplayerWindow::Front& Front();
 std::string Dialog();
 // The item unit at a place of a grid, a slot or the belt; 0 for none. The belt's is the slot the cursor is on.
 uintptr_t ItemAt(const Entry& entry, const MenuCursor::Place& place);
-// Whether the menu has places for items, the belt apart: the inventory, the stash, a trade.
-bool HasItems();
+// Whether that panel of the menu has places for items, the belt apart: the inventory, the stash, a trade.
+bool HasItems(uintptr_t panel);
 // Whether the menu has a list that scrolls, whose rows the arrows are the cursor's to walk.
 bool HasLists();
 

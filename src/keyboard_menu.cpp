@@ -162,9 +162,10 @@ bool AnswersEnter(bool inBox, bool editing) {
 		.onBox = OnBox(entry),
 		.sealed = MultiplayerWindow::Open(),
 		.moved = MenuCursorService::Moved() && !editing,
+		.thing = entry != nullptr,
 		.button = entry && Clickable(*entry),
 		.frontEnd = !GameSession::Now().ready && !editing,
-		.items = MenuModel::HasItems(),
+		.items = entry && MenuModel::HasItems(entry->panel),
 	});
 }
 

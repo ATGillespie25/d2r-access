@@ -35,14 +35,17 @@ struct Standing {
 	bool onBox = false;  // on a box of text no one types in yet, which Enter begins
 	bool sealed = false; // in a window over a menu that must hear nothing of it
 	bool moved = false;  // a key of the player's brought it there, or turned the tab; not left where the menu was entered
+	bool thing = false;  // on anything at all, a text too
 	bool button = false; // on something a click answers with, and not on a text
 	bool frontEnd = false; // no game is under way: no chat for Enter to open, and no point it could spend
-	bool items = false;  // the menu has places for items, where a click picks things up
+	bool items = false;  // in a panel with places for items, where a click picks things up; another panel beside it is none
 };
+// On a text the player went to, Enter is the cursor's too and answers with nothing: left to the game it opened the chat
+// from a resistance of the character sheet.
 constexpr bool Ours(const Standing& at) {
 	if (at.list) return true;
 	if (at.box) return false;
-	return at.dialog || at.choice || at.onBox || at.sealed || ((at.moved || at.frontEnd) && at.button && !at.items);
+	return at.dialog || at.choice || at.onBox || at.sealed || (!at.items && ((at.moved && at.thing) || (at.frontEnd && at.button)));
 }
 
 // `left`: a new press that is the game's.

@@ -15,3 +15,8 @@ Turned down:
 - **Waiting until the row has forgotten the last click.** It needs the game's clock and a choice held back, during which Enter or Delete would act on the wrong character.
 - **Not clicking a row clicked lately.** Then the list has another chosen than the one just named.
 - **Slower arrows.** An arbitrary time, and it takes from the player what the bug took.
+
+## Enter on a text
+
+Enter on a resistance opened the game's chat. That was no accident of the moment: the rule left Enter to the game on a text, and in every menu with places for items. Now it is the cursor's on whatever the player went to. The
+second half of the rule is kept for the panel the cursor is in, no longer for the whole menu. So the character sheet beside an open bag is covered, and the chat can still be opened over the bag.

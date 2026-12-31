@@ -147,9 +147,12 @@ panel or D2RLoader's first-start box; a townsperson's choice (`NpcDialogPanel`) 
 - A box being typed in has Enter first. With a pad in use Enter is the game's. With the mod's settings list open, Enter
   is the list's.
 - Before a game it is the cursor's on every button, tab, checkbox, option, class or row of a list. In a game's menus it
-  is the cursor's on the same things only once a key has brought the cursor there or turned a tab, since the game may
+  is the cursor's only once a key has brought the cursor there or turned a tab, since the game may
   open its chat, and a skill just come to must not cost a point.
-- With the cursor on plain text or nowhere, and in a menu with places for items, Enter is the game's.
+- On a plain text a key has brought the cursor to, it is the cursor's too, and "Not on a button". Left to the game, it opened the chat from
+  a resistance of the character sheet (2026-12-31).
+- With the cursor nowhere, and in a panel with places for items, Enter is the game's: over the bag it opens the chat. A panel beside the bag, such as the
+  character sheet, is not one of these.
 
 Log: `[menu-keys] Enter over ConfirmationModal, kept from the game: Dismiss, clicked`, or `Enter left to the game`.
 

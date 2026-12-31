@@ -588,9 +588,9 @@ const std::vector<MenuCursor::Link>& Links() { return g_links; }
 const std::string& Cover() { return g_cover; }
 const MultiplayerWindow::Front& Front() { return g_front; }
 bool HasLists() { return g_lists; }
-bool HasItems() {
-	return std::ranges::any_of(g_entries, [](const Entry& entry) {
-		return !entry.belt && (entry.kind == Kind::InventoryGrid || entry.kind == Kind::InventorySlot || entry.kind == Kind::InventoryItem);
+bool HasItems(uintptr_t panel) {
+	return std::ranges::any_of(g_entries, [&](const Entry& entry) {
+		return entry.panel == panel && !entry.belt && (entry.kind == Kind::InventoryGrid || entry.kind == Kind::InventorySlot || entry.kind == Kind::InventoryItem);
 	});
 }
 const BuildCost& Cost() { return g_cost; }

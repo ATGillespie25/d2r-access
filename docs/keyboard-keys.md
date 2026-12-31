@@ -79,7 +79,7 @@ Full stop, comma, the brackets and Shift with the first two chose items, objects
 | Tab, Shift+Tab | on the main menu and in dialogs, the next and the previous list. Elsewhere the next, the previous item or skill of the menu, as a list ([Tab's list](keyboard-play.md#held-arrows-tabs-list-and-the-way-back)), and with `menu-tab-list` off in Ctrl+S, the game's |
 | left, right, on a slider or an option that steps | change its value; the cursor stays |
 | A | left click: choose, pick up, put down. On a skill of the tree: asks first, and the second press spends the point ([asking first](menus.md#asking-first)). On an option that steps: its next state. On a slider: its value is said. On a character of character select: two clicks, which begin the game |
-| Enter | what was just said: on a button, tab, checkbox, option, class or row of a list it clicks as A does, and the game doesn't get it; on a character it begins the game. The game's own in a game's menu nothing has been touched in since it opened, on plain text, and in the inventory, stash and trade windows. In a dialog, in D2RLoader's first-start box and on a townsperson's choice it is always the cursor's: on anything there that is no button it does nothing and says "Not on a button" ([why](keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on)) |
+| Enter | what was just said: on a button, tab, checkbox, option, class or row of a list it clicks as A does, and the game doesn't get it; on a character it begins the game. On a text the arrows went to, and on anything that is no button in a dialog, in D2RLoader's first-start box or among a townsperson's choices, it does nothing and says "Not on a button" ([why](keyboard-play.md#enter-answers-with-the-button-the-cursor-is-on)). The game's own in a game's menu nothing has been touched in since it opened, and in the inventory, stash and trade windows |
 | D | right click: use, read, open, buy, drink |
 | Shift+A | left click with Shift: equip, unequip, a potion to the belt; not in the list of skills, and in the skill tree "unavailable" |
 | Ctrl+A | left click with Ctrl: sell, drop, move to the stash or the cube (on a skill of the tree "unavailable", as D is). However short the press, Ctrl is held down for the game until the click is over ([below](#a-short-ctrla)) |
@@ -145,7 +145,7 @@ game's code, not pressed in a test).
 
 ## While a text is typed
 
-Enter opens the game's chat in play, and in a game's menu where it has nothing to click, as on the gold in the bag. While a
+Enter opens the game's chat in play, and over the bag, the stash or a trade, or a menu in which nothing has been touched yet. While a
 line is being typed there, every key that types is the text's: alone or with Shift, in every
 part of the mod. Over a menu none of the menu's keys work then, Ctrl+A and the arrows neither. In play no key that acts on the world works, whatever it is pressed with, so Ctrl+R does not retreat and the Alt row opens nothing;
 the arrows do not walk, and a fighting key, W or S that was held is let go. A walk already under way goes on. Keys with
