@@ -5,9 +5,11 @@ Nothing here sends input, moves the pointer, or brings a window to the front.
 import ctypes as C
 from ctypes import wintypes as W
 import subprocess
+import uuid
 
 user32 = C.WinDLL('user32', use_last_error=True)
 kernel32 = C.WinDLL('kernel32', use_last_error=True)
+powrprof = C.WinDLL('powrprof')
 
 
 def bind(library, name, result, *arguments):
@@ -171,6 +173,39 @@ def idle_ms():
     last = _LastInput(C.sizeof(_LastInput))
     _last_input(C.byref(last))
     return (_ticks() - last.time) & 0xFFFFFFFF
+
+
+class Display:
+    """Whether the computer's display is on, as Windows tells whoever asks to be told. It tells of the state it is in
+    now a moment after that, and of each change."""
+    _Told = C.WINFUNCTYPE(W.ULONG, C.c_void_p, W.ULONG, C.c_void_p)
+    STATES = {0: 'off', 1: 'on', 2: 'dimmed'}
+    CONSOLE_DISPLAY_STATE = uuid.UUID('6fe69556-704a-47a0-8f24-c28d936fda47')  # GUID_CONSOLE_DISPLAY_STATE, winnt.h
+    DEVICE_NOTIFY_CALLBACK, PBT_POWERSETTINGCHANGE, DATA = 2, 0x8013, 20       # powrprof.h, winuser.h; POWERBROADCAST_SETTING.Data
+
+    class _Recipient(C.Structure):
+        _fields_ = [('told', C.c_void_p), ('context', C.c_void_p)]
+
+    def __init__(self):
+        self.state, self._handle = None, C.c_void_p()  # None: not told yet
+        self._told = self._Told(self._tell)            # kept: Windows calls it for as long as it is registered
+        recipient = self._Recipient(C.cast(self._told, C.c_void_p), None)
+        guid = (C.c_ubyte * 16).from_buffer_copy(self.CONSOLE_DISPLAY_STATE.bytes_le)
+        _register(C.byref(guid), self.DEVICE_NOTIFY_CALLBACK, C.byref(recipient), C.byref(self._handle))
+
+    def _tell(self, _, kind, setting):
+        if kind == self.PBT_POWERSETTINGCHANGE and setting:
+            self.state = self.STATES.get(W.DWORD.from_address(setting + self.DATA).value)
+        return 0
+
+    def close(self):
+        if self._handle:
+            _unregister(self._handle)
+            self._handle = C.c_void_p()
+
+
+_register = bind(powrprof, 'PowerSettingRegisterNotification', W.DWORD, C.c_void_p, W.DWORD, C.c_void_p, C.POINTER(C.c_void_p))
+_unregister = bind(powrprof, 'PowerSettingUnregisterNotification', W.DWORD, C.c_void_p)
 
 
 def launch_behind(command, folder, environment):

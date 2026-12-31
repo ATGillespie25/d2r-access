@@ -6,6 +6,7 @@
 #include "game_window.h"
 #include "input_actions.h"
 #include "keyboard_service.h"
+#include "menu_cursor_service.h"
 #include "menu_mouse.h"
 #include "movement_service.h"
 #include "native_ui.h"
@@ -36,12 +37,14 @@ using D2RL::Input::Modifier;
 using TestCommand::Command;
 using TestCommand::Verb;
 
-// How many updates in a row nothing may be under way or said before the mod counts as settled. Nothing signals that
-// the game will bring no more: the longest the mod itself waits for an answer in silence is 700 ms (SwapAnswerMs in
-// keyboard_service.cpp), and 60 updates are a second at the game's usual pace. Counted in updates, so that a slow
-// game gets longer.
-constexpr unsigned SettledUpdates = 60;
-constexpr const char* Greeting = "d2r-access test 1"; // the number is this protocol's
+// How long nothing may be under way or said before the mod counts as settled. Nothing signals that the game will bring
+// no more: the longest the mod itself waits for an answer in silence is 700 ms (SwapAnswerMs in keyboard_service.cpp).
+constexpr uint64_t QuietMs = 1000;
+// And at least so many updates, for one that takes long, as while a level loads, is no silence. Policy: more than a
+// key needs to pass through the services.
+constexpr unsigned QuietUpdates = 5;
+constexpr uint64_t RateMs = 5000; // `status` tells the pace of the updates over this long, as the pump's line in the log does
+constexpr const char* Greeting = "d2r-access test 2"; // the number is this protocol's
 
 struct Held { std::string name; Binding key; };
 struct Running {
@@ -50,15 +53,19 @@ struct Running {
 	unsigned updates = 0; // it has been under way for
 	Binding key{};
 	bool kept = false;
+	bool down = false;    // its key, for a tap
 	unsigned quiet = 0;   // updates in a row, for Settle
+	uint64_t quietSince = 0;
 	unsigned long long spoken = 0;
+	std::optional<std::string> outcome; // told at the end of the update
 };
 
 ProcessLifetime<TestPipe> g_pipe; // its thread must not be joined as the process ends
 std::deque<std::string> g_lines;
 std::optional<Running> g_running;
 std::vector<Held> g_held;
-unsigned g_number = 0, g_refusals = 0;
+std::deque<uint64_t> g_updates; // when each began, RateMs back
+unsigned g_number = 0, g_refusals = 0, g_lost = 0;
 bool g_front = false;
 
 int ModifierCode(Modifier modifier) {
@@ -69,14 +76,11 @@ void Feed(Binding key, bool down) {
 	GameWindow::Feed(static_cast<int>(key.key), down);
 }
 
-void Finish(const D2RL::PluginContext* context, const std::string& outcome) {
-	const auto& run = *g_running;
-	const std::string word(TestCommand::Word(run.command.verb));
-	// The runner reads the log up to this line, and knows that it has all that came of the command.
-	AsyncLog::InfoF(context, "[test] %u %s%s%s: %s", run.number, word.c_str(), run.command.name.empty() ? "" : " ", run.command.name.c_str(),
-		outcome.c_str());
-	g_pipe.Get().Answer(std::to_string(run.number) + " " + outcome);
-	g_running.reset();
+void Finish(std::string outcome) { g_running->outcome = std::move(outcome); }
+
+// As the runner gave it. One it can't have meant has no name here: it may be anything.
+std::string Spelled(const Command& command) {
+	return std::string(TestCommand::Word(command.verb)) + (command.name.empty() ? "" : " ") + command.name;
 }
 
 // The key the action has now, or none for one the player took every key from; nothing for no action.
@@ -94,7 +98,11 @@ std::string Focused() {
 	const auto focus = NativeUi::CurrentFocus();
 	return focus.widget ? NativeWidgets::ReadName(focus.widget) : std::string{};
 }
-bool ReachesOthers() { return TestCommand::ReachesOthers(PanelState::OpenPanels(), Focused()); }
+// The mod's own cursor counts too: a click goes to where it is, and the game's focus may follow an update later.
+TestCommand::Others Near() {
+	const auto cursor = MenuCursorService::At().widget;
+	return TestCommand::Near(PanelState::OpenPanels(), Focused(), cursor ? NativeWidgets::ReadName(cursor) : std::string{});
+}
 
 bool PostKey(const TestCommand::Key& key, bool down) {
 	const HWND window = GameWindow::Window();
@@ -111,49 +119,58 @@ void Release(const D2RL::PluginContext* context, const Held& held) {
 	(void)InputActions::Fire(context, held.name, held.key, false);
 }
 
-constexpr const char* Others = "refused: it could reach other players";
+constexpr const char* Refused = "refused: it could reach other players";
 
 // The key goes down in one update and its action is called in the next, so that InputDirection has seen the press
-// before the answer to it is spoken, as with a real key. A tap comes up the update after.
+// before the answer to it is spoken, as with a real key. A tap comes up as that update ends (AfterUpdate), when
+// every service has seen it down, and no later: at 7 updates a second another one could make it a held key. It is
+// answered after one update more, for what the release does.
 void PressAction(const D2RL::PluginContext* context) {
 	auto& run = *g_running;
 	switch (run.updates) {
 	case 1:
-		if (std::ranges::find(g_held, run.command.name, &Held::name) != g_held.end()) return Finish(context, "not taken: it is held already");
+		if (std::ranges::find(g_held, run.command.name, &Held::name) != g_held.end()) return Finish("not taken: it is held already");
 		if (const auto key = KeyOf(context, run.command.name)) run.key = *key;
-		else return Finish(context, "error: no action has that name");
-		if (ReachesOthers()) return Finish(context, Others);
+		else return Finish("error: no action has that name");
+		if (!TestCommand::MayDo(Near(), run.command.name)) return Finish(Refused);
 		Feed(run.key, true);
 		return;
 	case 2:
-		if (ReachesOthers()) {
+		if (!TestCommand::MayDo(Near(), run.command.name)) {
 			Feed(run.key, false);
-			return Finish(context, Others);
+			return Finish(Refused);
 		}
 		run.kept = InputActions::Fire(context, run.command.name, run.key, true).value_or(false);
-		if (run.command.verb == Verb::Do) return;
+		run.down = run.command.verb == Verb::Do;
+		if (run.down) return;
 		g_held.push_back({run.command.name, run.key});
 		break;
-	default:
-		Release(context, {run.command.name, run.key});
-		break;
 	}
-	Finish(context, run.kept ? "done" : "not taken: the key is not the mod's here");
+	Finish(run.kept ? "done" : "not taken: the key is not the mod's here");
 }
 
-void PressKey(const D2RL::PluginContext* context) {
-	const auto* key = TestCommand::FindKey(g_running->command.name);
-	if (!key) return Finish(context, "error: no such key");
-	if (g_running->updates == 1) {
-		if (ReachesOthers() && key->code != VK_ESCAPE) return Finish(context, Others);
-		if (PostKey(*key, true)) return;
+// Down and up as in PressAction.
+void PressKey() {
+	auto& run = *g_running;
+	const auto* key = TestCommand::FindKey(run.command.name);
+	if (!key) return Finish("error: no such key");
+	if (run.updates == 1) {
+		if (!TestCommand::MayPress(Near(), *key)) return Finish(Refused);
+		run.down = PostKey(*key, true);
+		if (run.down) return;
 		GameWindow::Feed(key->code, false);
-		return Finish(context, "not taken: the game has no window");
+		return Finish("not taken: the game has no window");
 	}
-	// Down for a whole update, so that everything that looks at the keys once an update has seen it.
-	if (g_running->updates == 2) return;
-	(void)PostKey(*key, false);
-	Finish(context, "done");
+	if (!run.down) Finish("done");
+}
+
+// Of a tap, whichever kind.
+void LetGoOfTap(const D2RL::PluginContext* context) {
+	auto& run = *g_running;
+	if (!run.down) return;
+	run.down = false;
+	if (run.command.verb == Verb::Do) Release(context, {run.command.name, run.key});
+	else if (const auto* key = TestCommand::FindKey(run.command.name)) (void)PostKey(*key, false);
 }
 
 bool Resting() {
@@ -161,13 +178,30 @@ bool Resting() {
 		&& !MenuMouse::Busy() && !PlayScreen::Loading();
 }
 
-void Settle(const D2RL::PluginContext* context) {
+void Settle() {
 	auto& run = *g_running;
-	if (!g_held.empty()) return Finish(context, "not taken: a key is held");
+	if (!g_held.empty()) return Finish("not taken: a key is held");
 	const auto spoken = ScreenReader::LastSpoken();
+	const uint64_t now = GetTickCount64();
 	run.quiet = Resting() && spoken == run.spoken ? run.quiet + 1 : 0;
 	run.spoken = spoken;
-	if (run.quiet >= SettledUpdates) Finish(context, "settled");
+	if (run.quiet == 1) run.quietSince = now;
+	if (run.quiet >= QuietUpdates && now - run.quietSince >= QuietMs) Finish("settled");
+}
+
+void NoteUpdate(uint64_t now) {
+	g_updates.push_back(now);
+	while (now - g_updates.front() > RateMs) g_updates.pop_front();
+}
+// Told because everything that waits for an update waits longer in a slow game (docs/engine-facts.md#running-behind-other-windows).
+std::string Pace() {
+	uint64_t longest = 0;
+	for (size_t i = 1; i < g_updates.size(); ++i) longest = (std::max)(longest, g_updates[i] - g_updates[i - 1]);
+	const uint64_t span = g_updates.back() - g_updates.front();
+	char text[80]{};
+	std::snprintf(text, sizeof(text), "updates=%.1f/s longest-gap=%llums ", span ? static_cast<double>(g_updates.size() - 1) * 1000.0 / static_cast<double>(span) : 0.0,
+		static_cast<unsigned long long>(longest));
+	return text;
 }
 
 std::string Status() {
@@ -176,7 +210,7 @@ std::string Status() {
 	char text[160]{};
 	std::snprintf(text, sizeof(text), "playing=%d loading=%d front=%d left-out=%u held=%zu ", KeyboardService::Playing() ? 1 : 0,
 		PlayScreen::Loading() ? 1 : 0, GameWindow::ReallyInFront() ? 1 : 0, GameWindow::Refusals(), g_held.size());
-	return text + ("focus=" + Focused()) + " panels=" + panels;
+	return text + Pace() + "focus=" + Focused() + " panels=" + panels;
 }
 
 std::string Names(const D2RL::PluginContext* context) {
@@ -191,27 +225,25 @@ void Step(const D2RL::PluginContext* context) {
 	switch (run.command.verb) {
 	case Verb::Do:
 	case Verb::Hold: return PressAction(context);
-	case Verb::Press: return PressKey(context);
-	case Verb::Settle: return Settle(context);
-	case Verb::Status: return Finish(context, Status());
-	case Verb::Names: return Finish(context, Names(context));
+	case Verb::Press: return PressKey();
+	case Verb::Settle: return Settle();
+	case Verb::Status: return Finish(Status());
+	case Verb::Names: return Finish(Names(context));
 	case Verb::Release: {
 		const auto held = std::ranges::find(g_held, run.command.name, &Held::name);
-		if (held == g_held.end()) return Finish(context, "not taken: it is not held");
+		if (held == g_held.end()) return Finish("not taken: it is not held");
 		Release(context, *held);
 		g_held.erase(held);
-		return Finish(context, "done");
+		return Finish("done");
 	}
-	case Verb::Unknown: return Finish(context, "error: no such command"); // without the line, which may be anything
+	case Verb::Unknown: return Finish("error: no such command"); // without the line, which may be anything
 	}
 }
 
 // The runner has gone: nothing is left held down, and nobody walks on.
 void LetGo(const D2RL::PluginContext* context) {
 	g_lines.clear();
-	if (g_running && g_running->command.verb == Verb::Do && g_running->updates > 1) Release(context, {g_running->command.name, g_running->key});
-	if (const auto* key = g_running && g_running->command.verb == Verb::Press ? TestCommand::FindKey(g_running->command.name) : nullptr)
-		(void)PostKey(*key, false);
+	if (g_running) LetGoOfTap(context);
 	g_running.reset();
 	for (const auto& held : g_held) Release(context, held);
 	g_held.clear();
@@ -228,6 +260,11 @@ void Watch(const D2RL::PluginContext* context) {
 	if (const unsigned refusals = GameWindow::Refusals(); refusals != g_refusals) {
 		g_refusals = refusals;
 		AsyncLog::WarnF(context, "[test] left out, for it takes real input: %s (%u so far)", GameWindow::LastRefused(), refusals);
+	}
+	// A line that is not there would pass for silence.
+	if (const unsigned lost = AsyncLog::Lost(); lost != g_lost) {
+		AsyncLog::WarnF(context, "[test] the log could not keep up and lost %u lines before this one", lost - g_lost);
+		g_lost = lost;
 	}
 }
 }
@@ -254,6 +291,7 @@ bool Register(const D2RL::PluginContext* context) {
 
 void Tick(const D2RL::PluginContext* context) {
 	if (!g_pipe.Get().IsOpen()) return;
+	NoteUpdate(GetTickCount64());
 	Watch(context);
 	for (auto& event : g_pipe.Get().Take()) switch (event.kind) {
 	case TestPipe::Kind::Connected: g_pipe.Get().Answer(Greeting); break;
@@ -263,8 +301,19 @@ void Tick(const D2RL::PluginContext* context) {
 	if (!g_running && !g_lines.empty()) {
 		g_running = Running{.command = TestCommand::Parse(g_lines.front()), .number = ++g_number};
 		g_lines.pop_front();
+		AsyncLog::InfoF(context, "[test] begins %u %s", g_running->number, Spelled(g_running->command).c_str());
 	}
-	if (g_running) Step(context);
+	if (g_running && !g_running->outcome) Step(context);
+}
+
+void AfterUpdate(const D2RL::PluginContext* context) {
+	if (!g_running) return;
+	const auto& run = *g_running;
+	if (run.updates == 2) LetGoOfTap(context);
+	if (!run.outcome) return;
+	AsyncLog::InfoF(context, "[test] %u %s: %s", run.number, Spelled(run.command).c_str(), run.outcome->c_str());
+	g_pipe.Get().Answer(std::to_string(run.number) + " " + *run.outcome);
+	g_running.reset();
 }
 
 void Unregister() {
@@ -272,6 +321,7 @@ void Unregister() {
 	g_lines.clear();
 	g_running.reset();
 	g_held.clear();
+	g_updates.clear();
 	GameWindow::LetGoOfKeys();
 	g_refusals = GameWindow::Refusals();
 	g_front = false;

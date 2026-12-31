@@ -32,11 +32,18 @@ struct Key {
 	std::string_view name;
 	int code = 0;
 	bool extended = false; // the arrows of the main block, not those of the number pad
+	bool presses = false;  // the control the cursor is on
 };
 const Key* FindKey(std::string_view name);
 
-// Whether a key pressed now could reach other people: the loader's multiplayer window (which maps a port on the
-// player's router as it opens), the button that opens it, the party, a trade and the chat. `focus` is the name of the control
-// the cursor is on.
-bool ReachesOthers(std::span<const std::string> openPanels, std::string_view focus);
+// How near a key pressed now is to other people. Open: the loader's multiplayer window (which maps a port on the
+// player's router as it opens), the party, a trade or the chat is up. Button: the cursor is on the button of that window,
+// which only what presses it opens. `focus` and `cursor` are the names of the controls the game's focus and the mod's
+// cursor are on.
+enum class Others : uint8_t { None, Button, Open };
+Others Near(std::span<const std::string> openPanels, std::string_view focus, std::string_view cursor);
+// Over an open one only Escape, which shuts it. On the button, what moves or reads and nothing else: an action not
+// known to do only that is refused.
+bool MayPress(Others others, const Key& key);
+bool MayDo(Others others, std::string_view action);
 }

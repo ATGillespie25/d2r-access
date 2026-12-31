@@ -6,6 +6,8 @@ namespace D2RAccess::AsyncLog {
 // Keep the SDK logger, but never perform its synchronous disk flush on a UI callback.
 bool Initialize();
 void Shutdown();
+// How many lines were dropped since the start because the disk could not keep up. Nothing tells of them in the log.
+unsigned Lost() noexcept;
 // Best effort even during allocation failure or exception unwinding.
 void Info(const D2RL::PluginContext* context, const char* message) noexcept;
 void Warn(const D2RL::PluginContext* context, const char* message) noexcept;

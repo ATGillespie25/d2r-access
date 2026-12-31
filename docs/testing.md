@@ -45,7 +45,9 @@ The game can run behind the other windows, silent, and be played by name while s
 live run had locked them out for an hour. A run may take as long as it needs: it gets no time limit, which would make a tester skip things (the owner). It still
 starts the owner's game, so it needs the owner's yes.
 
-Built and tested against a stand-in; not yet tried with the game. What the game does behind other windows was seen [in an experiment](engine-facts.md#running-behind-other-windows).
+Tried twice with the game on 2026-12-30, up to the character list. Starting, reading the title and the menus, arrows, Tab, Escape, the question about quitting and a click on its NO worked, and everything
+was put back. Entering the game with a character didn't; that, and speech the runner lost, has been changed since and not been tried again. No level has been played this way yet.
+[What the game does behind other windows](engine-facts.md#running-behind-other-windows).
 
 Close the game, deploy a build with `.\build.ps1`, and then:
 
@@ -55,8 +57,17 @@ python -B tools/background_run/run.py send settle "press space" settle "do keybo
 python -B tools/background_run/run.py stop
 ```
 
-`send` prints what the mod said during each command, then the command with its answer, and exits with 1 if one was not done. `--all` prints every line of the mod's
-log. `send -` reads commands from the input. `--with-pid <pid>` at the start ends the run when that process ends, for an assistant that may not come back.
+`send` exits with 1 if a command was not done. For each one it prints the name after `>`, what the mod said, and the answer after `=`:
+
+```text
+> press tab
+[speech] interrupts: Multiplayer, button
+= done
+```
+
+What stands between two names came after the first and before the second, also below the answer: a tooltip can come later. What the mod says once `send` has ended is printed first by the next one,
+under `> still of <the last command>`. So no line is lost or printed twice. `--all` prints every line of the mod's log. The mod's log itself drops lines when flooded, and then says
+`[test] the log could not keep up`. `send -` reads commands from the input. `--with-pid <pid>` at the start ends the run when that process ends, for an assistant that may not come back.
 
 These are the commands. Every one is answered when it is over, and a test should send `settle` rather than wait.
 
@@ -65,20 +76,25 @@ These are the commands. Every one is answered when it is over, and a test should
 | `do <action>` | taps the key of an action of the mod, as in the loader's list of keys; `names` lists them |
 | `hold <action>`, `release <action>` | the same, for a key that is held |
 | `press <key>` | a key of the game's own: space, enter, escape, tab, up, down, left, right |
-| `settle` | waits until the mod has nothing under way and has said nothing for 60 updates |
-| `status` | playing, loading, in front, how much real input was left out, the focus, the open windows |
+| `settle` | waits until the mod has nothing under way and has said nothing for a second |
+| `status` | playing, loading, in front, how much real input was left out, updates a second, the focus, the open windows |
+
+**The game may be slow.** With the display switched off it makes [about 7 updates a second](engine-facts.md#about-7-updates-a-second) instead of 60. Test mode is built for both: a tap is let go
+once every service has seen it, and the two clicks on a row go to the game in one update. The guard writes in `guard.log`, which `run.py status` prints, when the display goes on or off
+and when the pace doubles or halves, with the time since the last key or mouse. Outside test mode those two clicks are still some updates apart.
 
 ### What it keeps its hands off
 
 - **No real click, wheel or key is ever sent**, by any route. What the mod would do with one goes to the game's window alone or is left out, and the log then says
   `[test] left out`. The real pointer may move now and then: the game does that itself, and it doesn't bother the owner. A real click outside the game's window must never happen (the owner).
 - **Menus are clicked through the game's own mouse events**, which the mod already used for controls outside a small window. A click with Shift, Ctrl or Alt is left out, for the
-  game would need the key to be really down: equipping, selling and moving by such a click can't be tested here. Whether the game takes the events while behind is to be seen at the first run.
+  game would need the key to be really down: equipping, selling and moving by such a click can't be tested here.
 - **It doesn't take the front.** The game is started without being activated. If it comes to the front and nobody had touched the keyboard or mouse, or if it keeps the pointer in its window
   while behind, it is closed. Bringing it to the front with Alt+Tab is fine; its keys are then the player's.
 - **Nothing is spoken.** PRISM isn't loaded. Phrases still take their turn and about their time, and the log's `[speech]` lines say what a player would have got.
 - **The real keyboard and pad don't play.** The mod sees only the keys a test holds down, and the game sees no pad once `PadFilter` has its slot, which the log says with `[pad]`. Whether the game itself reads the keyboard while behind is not known.
-- **Nothing reaches other players.** No key is pressed while the multiplayer window, the party, a trade or the chat is open, nor on the button that opens the first.
+- **Nothing reaches other players.** While the multiplayer window, the party, a trade or the chat is open, only Escape is pressed. With the game's focus or the mod's cursor on the button that opens the first, keys and
+  actions that move or read work, so that the cursor can leave it, and all others are refused.
 - **Text can't be typed yet.** A line that is no command is not logged and not sent back, so nothing typed in the wrong place ends up in a log.
 
 ### What it makes and puts back

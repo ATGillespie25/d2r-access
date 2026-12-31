@@ -17,6 +17,8 @@ namespace {
 // Policy, not game constants. The game reads the mouse once a frame.
 constexpr uint64_t SettleMs = 60; // from a move of the pointer to a press on what it is on
 constexpr uint64_t HoldMs = 40;   // from a press to its release
+// READ in 3.4.95041 (0x8CDA00): a press on a list's row this soon after the one before acts on the row.
+constexpr uint64_t RowPairMs = 500;
 constexpr int CornerSide = 8;     // the corner the pointer rests in during play, its middle 4 pixels from the edges
 constexpr int PointerSlack = 2;   // pixels a pointer may stand off a point and still be on it
 constexpr int ProbeStep = 4;      // UI units beside a point: more than a pixel in any layout
@@ -30,10 +32,13 @@ struct Step {
 	int key = 0;       // a release waits for this key to be let go
 	int notches = 0;
 	ClickModifiers::Keys with; // held for the game from the click's first step to its release
+	bool alone = false;    // not before the last click is too old to be one of a pair with it
+	bool together = false; // in the same update as the step before it
 };
 std::deque<Step> g_steps;
 ClickModifiers::Loan g_loan;
 uint64_t g_last = 0;   // when the last step was done
+uint64_t g_pressed = 0; // when a button last went down or up; 0 for never
 bool g_down[2]{};          // a press of ours still waits for its release
 bool g_direct = false;     // the last Place used D2R's native window mouse event queue
 NativeUi::Cell g_directPoint{};
@@ -227,6 +232,19 @@ void ClickAt(const NativeUi::Rect& rect, Button button, const NativeUi::Rect& af
 	if (after.width > 0 && after.height > 0) g_steps.push_back({Act::Place, button, after, SettleMs});
 }
 
+void ClickTwiceAt(const NativeUi::Rect& rect, Button button) {
+	if (!TestMode::On()) {
+		ClickAt(rect, button);
+		ClickAt(rect, button);
+		return;
+	}
+	g_steps.push_back({.act = Act::Place, .button = button, .rect = rect, .wait = g_steps.empty() ? 0 : SettleMs});
+	g_steps.push_back({.act = Act::Down, .button = button, .wait = SettleMs, .alone = true});
+	g_steps.push_back({.act = Act::Up, .button = button, .together = true});
+	g_steps.push_back({.act = Act::Down, .button = button, .together = true});
+	g_steps.push_back({.act = Act::Up, .button = button, .wait = HoldMs});
+}
+
 void WheelAt(const NativeUi::Rect& rect, int notches) {
 	g_steps.push_back({Act::Place, Button::Left, rect, g_steps.empty() ? 0 : SettleMs});
 	g_steps.push_back({Act::Wheel, Button::Left, {}, SettleMs, 0, notches});
@@ -240,18 +258,21 @@ void PlaceAfter(const NativeUi::Rect& rect) {
 
 bool Busy() { return !g_steps.empty(); }
 
-void Tick(uint64_t now) {
-	if (g_steps.empty()) return;
+namespace {
+// Whether the step was done, so that one that belongs with it may follow.
+bool DoStep(uint64_t now) {
+	if (g_steps.empty()) return false;
 	if (!Foreground()) {
 		// Another window has the mouse now: nothing more is clicked, and a
 		// button of ours is not left held.
 		Reset();
-		return;
+		return false;
 	}
 	const Step step = g_steps.front();
-	if (!Hold(step.with)) { Reset(); return; }
-	if (now - g_last < step.wait) return;
-	if (step.act == Act::Up && step.key && GameWindow::KeyDown(step.key)) return;
+	if (!Hold(step.with)) { Reset(); return false; }
+	if (now - g_last < step.wait) return false;
+	if (step.alone && g_pressed && now - g_pressed < RowPairMs) return false;
+	if (step.act == Act::Up && step.key && GameWindow::KeyDown(step.key)) return false;
 	g_steps.pop_front();
 	g_last = now;
 	switch (step.act) {
@@ -259,13 +280,23 @@ void Tick(uint64_t now) {
 		// Never a click on whatever the pointer happens to be over.
 		if (!Place(step.rect)) Reset();
 		break;
-	case Act::Down:  Send(step.button, true); break;
+	case Act::Down:
+		Send(step.button, true);
+		g_pressed = now;
+		break;
 	case Act::Up:
 		Send(step.button, false);
 		SendKeys(g_loan.GiveBack(), false);
+		g_pressed = now;
 		break;
 	case Act::Wheel: Wheel(step.notches); break;
 	}
+	return true;
+}
+}
+
+void Tick(uint64_t now) {
+	while (DoStep(now) && !g_steps.empty() && g_steps.front().together) {}
 }
 
 void Reset() {
