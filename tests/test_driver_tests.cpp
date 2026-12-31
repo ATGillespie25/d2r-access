@@ -417,10 +417,10 @@ void On() {
 		g_outcome = SituationService::Outcome{.result = SituationService::Result::Made, .verdict = {.ids = {4, 5}, .at = {7, 8}}};
 		Check(runner.Next().ends_with(" made life 48: id=4,5 at=7,8"), "made, with what is new");
 		runner.Send("make life 48");
-		Check(runner.Next([] { g_outcome = SituationService::Outcome{.result = SituationService::Result::NotSeen, .verdict = {.before = 93, .now = 93}}; })
+		Check(runner.Next([] { if (g_underway && g_setups.size() == 2) g_outcome = SituationService::Outcome{.result = SituationService::Result::NotSeen, .verdict = {.before = 93, .now = 93}}; })
 			.ends_with(" error: life 48 did not show; before 93, now 93"), "or not seen, with what was read");
 		runner.Send("make clear");
-		Check(runner.Next([] { g_outcome = SituationService::Outcome{.result = SituationService::Result::Refused, .why = SituationService::Why::Town}; })
+		Check(runner.Next([] { if (g_underway && g_setups.size() == 3) g_outcome = SituationService::Outcome{.result = SituationService::Result::Refused, .why = SituationService::Why::Town}; })
 			.ends_with(" refused: clear: there is nothing to fight in a town"), "or refused, with why");
 		g_panels = {"PartyPanel"};
 		Check(runner.Ask("make dead").find("other players") != std::string::npos && g_setups.size() == 3, "none with others near");

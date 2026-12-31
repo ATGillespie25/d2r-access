@@ -94,9 +94,9 @@ int main() {
 	Check(judge("item gcv bag", before, now).shows, "until it is");
 
 	auto low = before;
-	low.life = Meter{45, 93};
+	low.life = SituationFacts::Meter{45, 93};
 	auto full = before;
-	full.life = Meter{93, 93};
+	full.life = SituationFacts::Meter{93, 93};
 	Check(judge("life 48", full, low).shows && !judge("life 48", full, full).shows && !judge("life 48", full, before).shows, "life as asked, and unread is not");
 	auto points = before, more = before;
 	points.skills = 0;

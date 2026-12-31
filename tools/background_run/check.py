@@ -167,7 +167,7 @@ class Game:
                             if failed:
                                 return failed
                         start = 0
-                        if verb != 'settle':
+                        if verb != 'settle' and not step.repeat:
                             self.take('settle', window)
                         # Lines still expected are waited for as long as the mod goes on saying or opening things.
                         while news(window[start:]) and scripts.judge(script, step, window, answer, kept).may_yet_pass:
