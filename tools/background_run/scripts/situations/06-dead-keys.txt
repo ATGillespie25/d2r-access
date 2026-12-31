@@ -1,0 +1,38 @@
+# docs/live-checks.md: "Bugs of the second live run" 11, and "In play, from the runs in the background" 3. I and 1 are
+# the game's own keys, which no command here can press: they stay a live check.
+start play
+character claudetest
+given dead
+
+# The death screen's own words.
+until dead=1
+  allow <any>
+
+do skill-one
+  interrupts You are dead
+do act
+  interrupts You are dead
+do steer-toward
+  interrupts You are dead
+do jump-unexplored-next
+  interrupts You are dead
+do vitals-life
+  interrupts You are dead
+do vitals-mana
+  interrupts You are dead
+do screen-character
+  interrupts You are dead
+do skill-five
+  interrupts You are dead
+do keyboard-usable-next
+  interrupts You are dead
+do run-or-walk
+  interrupts You are dead
+
+press escape
+  allow <any>
+until dead=0 level=1
+  allow <any>
+do vitals-life
+  interrupts Life <n>, <n> of <n>
+  never You are dead

@@ -26,6 +26,10 @@ class CannotGet(Exception):
     """The game can't be brought to where a script starts; the message says why."""
 
 
+class NotArranged(Exception):
+    """A "given" did not come about, which says nothing of the mod; the message says which and the answer."""
+
+
 def news(lines):
     return any(line.startswith(NEWS) for line in lines)
 
@@ -34,10 +38,14 @@ class Game:
     """The connection of one run, with what of it has to be remembered from one script to the next."""
     def __init__(self, connection, session):
         self.connection, self.session, self.held = connection, session, []
+        self.waited = 0.0  # seconds spent waiting for the mod to settle, for the times that are told
 
     def do(self, command):
         """(earlier, lines, answer), as Client.do; these lines are printed for good."""
+        began = time.monotonic()
         result = self.connection.do(command)
+        if command == 'settle':
+            self.waited += time.monotonic() - began
         self.connection.printed()
         verb, _, name = command.partition(' ')
         if result[2] == 'done' and verb == 'hold':
@@ -105,19 +113,35 @@ class Game:
         window += earlier + lines
         return answer
 
+    def arrange(self, script):
+        """Does the "given"s. A set-up waits for the game to show it and for nothing that is said."""
+        for step in script.givens:
+            answer = self.do(step.command)[2]
+            if not answer.startswith('made '):
+                raise NotArranged(f'line {step.number}, "given {step.command.partition(" ")[2]}": {answer}')
+
     def play(self, script):
         """None if the script passed, else the lines that say where it did not."""
+        kept = {}
+
         def judged(step, lines, answer):
-            verdict = scripts.judge(script, step, lines, answer)
-            return None if verdict.passed else scripts.report(script, step, verdict, lines, answer)
+            verdict = scripts.judge(script, step, lines, answer, kept)
+            if not verdict.passed:
+                return scripts.report(script, step, verdict, lines, answer)
+            kept.update(verdict.kept)
+            return None
 
         self.release_all()
         last = None  # (step, its lines, its answer): more may still come for it until the next command begins
         step, window, holding = None, [], False
         try:
+            # Once, after all of them: what a set-up leaves being said would pass for the answer to the first command.
+            if script.givens:
+                self.do('settle')
             for step in script.steps:
                 verb, _, rest = step.command.partition(' ')
-                earlier, lines, answer = self.do('settle' if verb == 'until' else step.command)
+                sent = step.repeat.command if step.repeat else 'settle' if verb == 'until' else step.command
+                earlier, lines, answer = self.do(sent)
                 if last:
                     last[1].extend(earlier)
                     if failed := judged(*last):
@@ -138,11 +162,15 @@ class Game:
                         if failed:
                             return failed
                     elif not self.held:
+                        if step.repeat:
+                            failed, answer = self.repeat(script, step, window, answer)
+                            if failed:
+                                return failed
                         start = 0
                         if verb != 'settle':
                             self.take('settle', window)
                         # Lines still expected are waited for as long as the mod goes on saying or opening things.
-                        while news(window[start:]) and scripts.judge(script, step, window, answer).may_yet_pass:
+                        while news(window[start:]) and scripts.judge(script, step, window, answer, kept).may_yet_pass:
                             start = len(window)
                             self.take('settle', window)
                 if failed := judged(step, window, answer):
@@ -156,6 +184,27 @@ class Game:
             out = [f'FAILED {script.name}: line {step.number}, "{step.command}": {gone}']
             out += [f'  expected: {each}' for each in step.expects] or ['  expected: done']
             return out + [f'  came: {kind} {text}' for kind, text in scripts.speech(window)]
+
+    def repeat(self, script, step, window, answer):
+        """(failure, answer): after the first round, goes on as often as the step says or until the status has its words."""
+        wanted, rounds = step.repeat, 1
+        while not answer.startswith(scripts.REFUSED):
+            self.take('settle', window)
+            if wanted.times:
+                if rounds == wanted.times:
+                    break
+            else:
+                status = self.take('status', window)
+                words = status.split()
+                if all(word in words for word in wanted.until.split()):
+                    break
+                if rounds == scripts.MOST_ROUNDS or 'dead=1' in words:
+                    said = [f'  came: {kind} {text}' for kind, text in scripts.speech(window)]
+                    return [f'FAILED {script.name}: line {step.number}, "{step.command}": the status never said it, in {rounds} rounds',
+                            f'  expected: {wanted.until}', f'  came: {status}'] + said, answer
+            answer = self.take(wanted.command, window)
+            rounds += 1
+        return None, answer
 
     def until(self, script, step, words, window):
         """(failure, status): settles until the status has all these words. Given up once a round brings nothing new:
@@ -184,6 +233,8 @@ class Checker:
         self.out, self.note = out, note
         self.game, self.character, self.ours, self.clean = None, None, False, True
         self.stolen = False  # a game of ours took the front: no other is started
+        self.used = False    # the game of ours has had set-ups done to it
+        self.started = 0.0   # seconds this script has spent starting games and getting to its start
 
     def connect(self):
         session = run.load(self.home)
@@ -236,7 +287,7 @@ class Checker:
     def ready(self, script):
         """A game with the script's character, at the script's start."""
         if self.characters:
-            if self.ours and self.character != script.character:
+            if self.ours and (self.used or script.own_game or self.character != script.character):
                 self.end()
             fresh = not self.ours
             if fresh:
@@ -245,6 +296,8 @@ class Checker:
             fresh = True
             if not self.game:
                 self.connect()
+            if script.own_game:
+                self.note(f'{script.name}: its set-ups go on top of what is in your run')
         if not self.game.has_character(script.character):
             raise CannotGet(f'the run has no character {script.character}')
         try:
@@ -265,9 +318,24 @@ class Checker:
         except (OSError, UnicodeError, scripts.Mistake) as problem:
             self.out(f'FAILED {path.stem}: {problem}')
             return False
+        began, times = time.monotonic(), None
         try:
             self.ready(script)
+            self.used = script.own_game
+            times = self.game, self.game.waited, time.monotonic()
+            self.game.arrange(script)
+            arranged = time.monotonic()
             failed = self.game.play(script)
+            game, waited, ready = times
+            ended = time.monotonic()
+            waited = game.waited - waited
+            self.note(f'time {script.name}: {ended - began:.0f} s: start {ready - began:.0f}, set-ups {arranged - ready:.0f}, '
+                      f'waiting for speech {waited:.0f}, the rest {max(0.0, ended - arranged - waited):.0f}')
+        except NotArranged as problem:
+            self.out(f'not run {script.name}: the situation did not come about: {problem}')
+            if self.ours:
+                self.end()
+            return False
         except (CannotGet, run.Refused) as problem:
             self.out(f'not run {script.name}: {problem}')
             if self.ours:

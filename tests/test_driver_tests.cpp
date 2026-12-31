@@ -19,6 +19,7 @@
 #include "screen_reader.h"
 #include "situation_items.h"
 #include "situation_look.h"
+#include "situation_service.h"
 #include "skill_key_service.h"
 #include "stay_behind.h"
 #include "test_driver.h"
@@ -53,6 +54,11 @@ const char* g_consoleRefuses = nullptr;
 bool g_accepts = true, g_nested = false, g_starts = false, g_watched = false;
 int g_asked = 0;
 std::optional<SituationItems::Outcome> g_made;
+// Set-ups.
+std::vector<SituationCommand::Setup> g_setups;
+std::optional<SituationService::Outcome> g_outcome;
+int g_acted = 0;
+bool g_underway = false, g_serving = false;
 }
 
 namespace D2RAccess {
@@ -98,6 +104,26 @@ void Begin(const D2RL::PluginContext*) { g_watched = true; }
 void Tick(const D2RL::PluginContext*) {}
 bool Runs() { return g_watched; }
 void End() { g_watched = false; }
+std::string Words(const D2RL::PluginContext*) { return " level=1 enemies=0"; }
+}
+namespace SituationService {
+bool Ask(const D2RL::PluginContext*, const SituationCommand::Setup& setup) {
+	if (g_underway) return false;
+	g_setups.push_back(setup);
+	g_underway = true;
+	// The stand-in of the runner's tests makes everything at once, but for `dead`, which never shows.
+	if (g_serving) g_outcome = Outcome{.result = setup.kind == SituationCommand::Kind::Dead ? Result::NotSeen : Result::Made};
+	return true;
+}
+bool Underway() { return g_underway; }
+std::optional<Outcome> Take() {
+	auto outcome = std::exchange(g_outcome, std::nullopt);
+	if (outcome) g_underway = false;
+	return outcome;
+}
+void Tick(const D2RL::PluginContext*) {}
+void Act(const D2RL::PluginContext*) { ++g_acted; }
+void Forget() { g_underway = false; g_outcome.reset(); }
 }
 namespace AsyncLog { unsigned Lost() noexcept { return g_lost; } }
 namespace ActWatch { bool Owes() { return false; } bool OwesHop() { return false; } }
@@ -173,7 +199,7 @@ class Runner {
 public:
 	explicit Runner(const std::wstring& path) {
 		Check(Within([&] { return (pipe_ = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr)) != INVALID_HANDLE_VALUE; }), "the runner gets in");
-		Check(Next() == "d2r-access test 3", "and is greeted");
+		Check(Next() == "d2r-access test 4", "and is greeted");
 	}
 	~Runner() { CloseHandle(pipe_); }
 	void Send(const std::string& line) {
@@ -217,7 +243,7 @@ void Off() {
 	Check(Handles() == handles, "no pipe, no thread and no other handle is opened");
 	for (int i = 0; i < 10; ++i) Update();
 	Check(Handles() == handles && g_calls.empty() && g_log.empty() && GameWindow::Refusals() == 0, "and nothing is ever done, or said");
-	Check(!g_starts && g_console.empty() && !g_asked, "nor is the loader's console looked for or used");
+	Check(!g_starts && g_console.empty() && !g_asked && g_setups.empty() && !g_acted, "nor is the loader's console looked for or used");
 	WIN32_FIND_DATAW found{};
 	const HANDLE find = FindFirstFileW(L"\\\\.\\pipe\\*", &found);
 	Check(find != INVALID_HANDLE_VALUE, "the pipes of this computer can be listed");
@@ -384,6 +410,24 @@ void On() {
 		Check(runner.Ask("look").ends_with(" level=1"), "the test can look around");
 		g_watched = false;
 
+		runner.Send("make life 48");
+		for (int i = 0; i < 20; ++i) Update([] { Sleep(1); });
+		Check(g_setups.size() == 1 && g_setups[0].kind == SituationCommand::Kind::Life && g_acted > 0 && !Logged("make life 48: "),
+			"a set-up is asked for once, acts at the end of an update, and is waited for");
+		g_outcome = SituationService::Outcome{.result = SituationService::Result::Made, .verdict = {.ids = {4, 5}, .at = {7, 8}}};
+		Check(runner.Next().ends_with(" made life 48: id=4,5 at=7,8"), "made, with what is new");
+		runner.Send("make life 48");
+		Check(runner.Next([] { g_outcome = SituationService::Outcome{.result = SituationService::Result::NotSeen, .verdict = {.before = 93, .now = 93}}; })
+			.ends_with(" error: life 48 did not show; before 93, now 93"), "or not seen, with what was read");
+		runner.Send("make clear");
+		Check(runner.Next([] { g_outcome = SituationService::Outcome{.result = SituationService::Result::Refused, .why = SituationService::Why::Town}; })
+			.ends_with(" refused: clear: there is nothing to fight in a town"), "or refused, with why");
+		g_panels = {"PartyPanel"};
+		Check(runner.Ask("make dead").find("other players") != std::string::npos && g_setups.size() == 3, "none with others near");
+		g_panels.clear();
+		Check(runner.Ask("make god").find("refused: not one of the lines") != std::string::npos && g_setups.size() == 3, "nor what is no set-up");
+		Check(runner.Ask("status").find(" level=1 enemies=0 focus=") != std::string::npos, "status tells of the game too");
+
 		g_lost = 7;
 		Update();
 		Check(Logged("lost 7 lines"), "what the log lost is told");
@@ -460,6 +504,7 @@ void WriteLog(const char* path) {
 	std::fclose(file);
 }
 int Serve(const char* log, std::string_view how) {
+	g_serving = true;
 	const bool grabs = how == "grab" || how == "bare";
 	if (grabs && !OnADesktopOfItsOwn()) return 3; // before it has a window
 	if (how == "plain") SetEnvironmentVariableW(TestMode::Variable, nullptr);

@@ -1,0 +1,15 @@
+# docs/live-checks.md: "F takes enemies first" 3, then 1. The check names a chest; an item on the ground is the nearest
+# to one that can be made, so the check stays in the list for the chest.
+start play
+character claudetest
+given place blood-moor
+given clear
+
+do act
+  interrupts Nothing near
+make item gcv ground
+make monster brute1 right 10 still
+# The enemy, though the item is nearer, with its direction and no number.
+do act
+  says Gargantuan Beast, <direction>
+  never Chipped Amethyst

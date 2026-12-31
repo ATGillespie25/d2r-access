@@ -74,8 +74,11 @@ int main(int argc, char** argv) {
 		// The loader's console and items out of nothing.
 		if (Has(code, "ExecuteConsoleCommandInfo") || code.find("\"ExecuteConsoleCommand\"") != std::string::npos) Check(name == "loader_console.cpp", name + " knows the loader's console");
 		if (Has(code, "createItem")) Check(name == "situation_items.cpp", name + " makes items");
-		if (Has(code, "LoaderConsole")) Check(name.starts_with("loader_console.") || name == "test_driver.cpp", name + " uses the loader's console beside test mode");
-		if (Has(code, "SituationItems")) Check(name.starts_with("situation_items.") || name == "test_driver.cpp", name + " makes items beside test mode");
+		if (Has(code, "LoaderConsole")) Check(name.starts_with("loader_console.") || name == "test_driver.cpp" || name == "situation_service.cpp", name + " uses the loader's console beside test mode");
+		if (Has(code, "SituationItems")) Check(name.starts_with("situation_items.") || name == "test_driver.cpp" || name == "situation_service.cpp", name + " makes items beside test mode");
+		// A set-up is asked for by test mode alone, and is shut twice: when it is asked for and right before it acts.
+		if (Has(code, "SituationService")) Check(name.starts_with("situation_service.") || name == "test_driver.cpp", name + " asks for set-ups beside test mode");
+		if (name == "situation_service.cpp") Check(code.find("SituationGate::Refusal(context)") != std::string::npos && Count(code, "Shut(context, facts)") == 2, "the service asks the gate twice");
 		if (name == "loader_console.cpp" || name == "situation_items.cpp") {
 			const size_t guard = code.find("SituationGate::Refusal(context)"), call = code.find(name == "loader_console.cpp" ? "g_execute(" : "items->createItem(");
 			Check(guard != std::string::npos && call != std::string::npos && guard < call, name + " asks the gate before it acts");

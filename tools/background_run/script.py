@@ -4,10 +4,16 @@ from dataclasses import dataclass, field
 import re
 
 PLACES = {'title': 'title', 'main menu': 'main menu', 'play': 'play', 'in play': 'play'}
-COMMANDS = ('do', 'hold', 'release', 'press', 'settle', 'status', 'names', 'until')
+COMMANDS = ('do', 'hold', 'release', 'press', 'settle', 'status', 'names', 'until', 'make', 'repeat')
 BARE = ('settle', 'status', 'names')
 SPOKEN = ('says', 'interrupts', 'queued')
-EXPECTATIONS = SPOKEN + ('log', 'never', 'allow', 'answer')
+# The first word of each set-up, src/situation_command.cpp; the mod reads the rest.
+SETUPS = ('place', 'clear', 'monster', 'item', 'bag', 'life', 'skill-points', 'dead')
+REPEATABLE = ('do', 'press', 'make')
+# Of "repeat ... until": given up after this many, for a blow can miss for ever. Policy: several times the blows that a
+# monster of the first act takes from a character without its weapon.
+MOST_ROUNDS = 100
+EXPECTATIONS = SPOKEN + ('each', 'log', 'never', 'allow', 'answer')
 SPEECH = re.compile(r'\[speech\] (interrupts|queued): (.*)', re.S)
 CONTINUED = '    '  # log_tail.CONTINUED
 OWN_MARKS = re.compile(r'\[test\] (begins )?\d+ ')  # around each command, src/test_driver.cpp
@@ -20,18 +26,28 @@ class Mistake(Exception):
     """The script can't be read; the message says where and why."""
 
 
-def pattern(text):
-    """The expression for a text in which <n>, <direction>, <any> and <this|or that> stand for what varies."""
+def alternatives(text):
+    return '|'.join(re.escape(each.strip()) for each in text.split('|'))
+
+
+def pattern(text, kept=None):
+    """The expression for a text in which <n>, <direction>, <any> and <this|or that> stand for what varies.
+    <name:this|that> keeps what came, and <=name> stands for it later: `kept`, or anything while there is none."""
     parts = []
     for place, part in enumerate(re.split(r'<([^<>]*)>', text)):
+        name, colon, choice = part.partition(':')
         if not place % 2:
             parts.append(re.escape(part))
         elif part in VARYING:
             parts.append(VARYING[part])
+        elif colon and re.fullmatch('[a-z]+', name) and choice:
+            parts.append(f'(?P<{name}>{alternatives(choice)})')
+        elif part.startswith('=') and re.fullmatch('[a-z]+', part[1:]):
+            parts.append(re.escape(kept[part[1:]]) if kept and part[1:] in kept else '.+?')
         elif '|' in part:
-            parts.append('(?:' + '|'.join(re.escape(each.strip()) for each in part.split('|')) + ')')
+            parts.append(f'(?:{alternatives(part)})')
         else:
-            raise ValueError(f'<{part}> is none of <n>, <direction>, <any> and <this|that>')
+            raise ValueError(f'<{part}> is none of <n>, <direction>, <any>, <this|that>, <name:this|that> and <=name>')
     return re.compile(''.join(parts), re.S)
 
 
@@ -44,8 +60,22 @@ class Expect:
     def __str__(self):
         return f'{self.word} {self.text}'
 
-    def is_said(self, kind, text):
-        return self.word in ('says', 'allow', kind) and self.expression.fullmatch(text) is not None
+    def filled(self, kept):
+        """The expression with what earlier steps kept put in."""
+        return pattern(self.text, kept) if '<=' in self.text else self.expression
+
+    def is_said(self, kind, text, kept=None):
+        return self.said(kind, text, kept) is not None
+
+    def said(self, kind, text, kept=None):
+        return self.filled(kept).fullmatch(text) if self.word in ('says', 'allow', 'each', kind) else None
+
+
+@dataclass
+class Repeat:
+    command: str
+    times: int = 0   # that often,
+    until: str = ''  # or until the status has these words
 
 
 @dataclass
@@ -53,6 +83,7 @@ class Step:
     number: int  # of its line in the script
     command: str
     expects: list = field(default_factory=list)
+    repeat: Repeat = None
 
     def of(self, *words):
         return [each for each in self.expects if each.word in words]
@@ -65,10 +96,35 @@ class Script:
     character: str = ''
     everywhere: list = field(default_factory=list)  # allow and never, of every step
     steps: list = field(default_factory=list)
+    givens: list = field(default_factory=list)  # Step, each a "make" done before the first step
+
+    @property
+    def own_game(self):
+        """Whether it changes the game by set-ups, so that it can be shared with no other script."""
+        return bool(self.givens) or any((step.repeat.command if step.repeat else step.command).startswith('make ') for step in self.steps)
+
+
+def setup(text, wrong):
+    if text.split(' ')[0] not in SETUPS:
+        wrong(f'there is no set-up "{text}": it begins with one of {", ".join(SETUPS)}')
+
+
+def repeated(rest, wrong):
+    counted = re.fullmatch(r'([1-9][0-9]?) (.+)', rest)
+    until = re.fullmatch(r'(.+?) until (.+)', rest)
+    if not counted and not until:
+        wrong('"repeat" takes a number and a command, or a command, "until" and words of the status')
+    found = Repeat(counted[2], times=int(counted[1])) if counted else Repeat(until[1], until=until[2])
+    verb, _, name = found.command.partition(' ')
+    if verb not in REPEATABLE or not name:
+        wrong(f'only {", ".join(REPEATABLE)} can be repeated')
+    if verb == 'make':
+        setup(name, wrong)
+    return found
 
 
 def parse(text, name):
-    script, held = Script(name), []
+    script, held, kept = Script(name), [], set()
     for number, line in enumerate(text.splitlines(), 1):
         line = line.strip()
         if not line or line.startswith('#'):
@@ -78,7 +134,12 @@ def parse(text, name):
             raise Mistake(f'line {number}: {why}')
         word, _, rest = line.partition(' ')
         rest = rest.strip()
-        if word in ('start', 'character'):
+        if word == 'given':
+            if script.steps:
+                wrong('"given" belongs before the first command; "make" does it as a step')
+            setup(rest, wrong)
+            script.givens.append(Step(number, f'make {rest}'))
+        elif word in ('start', 'character'):
             if script.steps:
                 wrong(f'"{word}" belongs before the first command')
             if word == 'character':
@@ -96,14 +157,20 @@ def parse(text, name):
                 held.append(rest)
             elif word == 'release' and rest in held:
                 held.remove(rest)
-            script.steps.append(Step(number, line))
+            if word == 'make':
+                setup(rest, wrong)
+            script.steps.append(Step(number, line, repeat=repeated(rest, wrong) if word == 'repeat' else None))
         elif word in EXPECTATIONS:
             if not rest:
                 wrong(f'"{word}" needs a text')
             try:
                 expect = Expect(word, rest, pattern(rest))
-            except ValueError as problem:
+            except (ValueError, re.error) as problem:
                 wrong(str(problem))
+            for named in re.findall(r'<=([a-z]+)>', rest):
+                if named not in kept:
+                    wrong(f'<={named}> before any <{named}:...>')
+            kept.update(re.findall(r'<([a-z]+):', rest))
             if not script.steps:
                 if word not in ('allow', 'never'):
                     wrong(f'"{word}" belongs after a command')
@@ -120,6 +187,8 @@ def parse(text, name):
         raise Mistake('it does not name its character: "character <name>"')
     if not script.steps:
         raise Mistake('it has no command')
+    if script.givens and script.start != 'play':
+        raise Mistake('only "start play" allows "given"')
     if held:
         raise Mistake(f'it never releases {held[0]}')
     return script
@@ -146,6 +215,7 @@ class Verdict:
     misplaced: list = field(default_factory=list)  # came, but before one that is expected ahead of it
     extra: list = field(default_factory=list)      # places in speech()
     forbidden: list = field(default_factory=list)  # "never" expectations that came
+    kept: dict = field(default_factory=dict)       # what <name:...> matched
 
     @property
     def passed(self):
@@ -161,9 +231,10 @@ class Verdict:
                     (self.extra, 'more was said than expected')) if found)
 
 
-def judge(script, step, lines, answer):
-    """What is wrong with the lines of one step and the answer to its command."""
+def judge(script, step, lines, answer, kept=None):
+    """What is wrong with the lines of one step and the answer to its command. `kept`: what earlier steps have."""
     verdict = Verdict()
+    kept = dict(kept or {})
     answers = step.of('answer')
     if answer.startswith(REFUSED) and not any(each.expression.search(answer) for each in answers):
         verdict.refused = answer
@@ -172,9 +243,9 @@ def judge(script, step, lines, answer):
     said = speech(lines)
     used, place = set(), 0
     for expect in step.of(*SPOKEN):
-        found = next((index for index in range(place, len(said)) if expect.is_said(*said[index])), None)
+        found = next((index for index in range(place, len(said)) if expect.is_said(*said[index], kept)), None)
         if found is None:
-            early = next((index for index in range(place) if index not in used and expect.is_said(*said[index])), None)
+            early = next((index for index in range(place) if index not in used and expect.is_said(*said[index], kept)), None)
             if early is None:
                 verdict.missing.append(expect)
             else:
@@ -183,14 +254,23 @@ def judge(script, step, lines, answer):
             continue
         used.add(found)
         place = found + 1
+        verdict.kept |= expect.said(*said[found], kept).groupdict()
+    # In any order, and each as often as it is written.
+    for expect in step.of('each'):
+        found = next((index for index in range(len(said)) if index not in used and expect.is_said(*said[index], kept)), None)
+        if found is None:
+            verdict.missing.append(expect)
+        else:
+            used.add(found)
+            verdict.kept |= expect.said(*said[found], kept).groupdict()
     allowed = step.of('allow') + [each for each in script.everywhere if each.word == 'allow']
-    verdict.extra = [index for index, phrase in enumerate(said) if index not in used and not any(each.is_said(*phrase) for each in allowed)]
+    verdict.extra = [index for index, phrase in enumerate(said) if index not in used and not any(each.is_said(*phrase, kept) for each in allowed)]
     for expect in step.of('log'):
         if not any(expect.expression.search(line) for line in lines):
             verdict.missing.append(expect)
     never = step.of('never') + [each for each in script.everywhere if each.word == 'never']
     texts = lines + [text for _, text in said]  # a phrase of several lines is whole only in the second
-    verdict.forbidden = [expect for expect in never if any(expect.expression.search(text) for text in texts)]
+    verdict.forbidden = [expect for expect in never if any(expect.filled(kept).search(text) for text in texts)]
     return verdict
 
 
@@ -200,7 +280,7 @@ def report(script, step, verdict, lines, answer):
     if verdict.refused:
         return out + ['  expected: done', f'  came: {answer}']
     unmet = verdict.missing + verdict.misplaced
-    wanted = verdict.forbidden + unmet or step.of(*SPOKEN)
+    wanted = verdict.forbidden + unmet or step.of(*SPOKEN, 'each')
     out += [f'  expected: {each}' for each in wanted] or ['  expected: nothing said']
     said = speech(lines)
     out += [f'  came{", not expected" if index in verdict.extra else ""}: {kind} {text}' for index, (kind, text) in enumerate(said)]

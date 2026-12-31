@@ -21,6 +21,7 @@ enum class Verb : uint8_t {
 	Console, // a line for the loader's console, one of those that MayConsole lets through
 	Create,  // an item, as ParseItem reads it
 	Look,    // where the player stands and what lies and walks around, as the mod reads it
+	Make,    // a set-up, as situation_command.h reads it
 };
 struct Command {
 	Verb verb = Verb::Unknown;
@@ -29,7 +30,7 @@ struct Command {
 };
 // One line, a verb and for some a name. Unknown for anything else, and then the line itself is not to be
 // logged or sent back: it may be something typed in the wrong place. For the same reason a console line that may not be
-// sent, and an item that can't be read, come without their text.
+// sent, and an item or a set-up that can't be read, come without their text.
 Command Parse(std::string_view line);
 std::string_view Word(Verb verb);
 

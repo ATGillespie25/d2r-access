@@ -2,6 +2,7 @@
 
 #include "key_bindings.h"
 #include "multiplayer_window.h"
+#include "situation_command.h"
 #include "text_field.h"
 
 #include <windows.h>
@@ -17,7 +18,8 @@ constexpr size_t MaxText = 200;
 struct Spelling { std::string_view word; Verb verb; bool named; };
 constexpr Spelling Verbs[] = {{"do", Verb::Do, true}, {"hold", Verb::Hold, true}, {"release", Verb::Release, true},
 	{"press", Verb::Press, true}, {"settle", Verb::Settle, false}, {"status", Verb::Status, false}, {"names", Verb::Names, false},
-	{"console", Verb::Console, true}, {"create", Verb::Create, true}, {"look", Verb::Look, false}};
+	{"console", Verb::Console, true}, {"create", Verb::Create, true}, {"look", Verb::Look, false},
+	{"make", Verb::Make, true}};
 
 constexpr Key Keys[] = {{"space", VK_SPACE, false, true}, {"enter", VK_RETURN, false, true}, {"escape", VK_ESCAPE}, {"tab", VK_TAB}, {"up", VK_UP, true},
 	{"down", VK_DOWN, true}, {"left", VK_LEFT, true}, {"right", VK_RIGHT, true}};
@@ -70,6 +72,7 @@ Command Parse(std::string_view line) {
 	if (found == std::end(Verbs) || found->named != (space != std::string_view::npos) || (found->named && name.empty())) return {};
 	if (found->verb == Verb::Console) return {Verb::Console, MayConsole(name) ? std::string(name) : std::string{}};
 	if (found->verb == Verb::Create) return {Verb::Create, ParseItem(name) ? std::string(name) : std::string{}};
+	if (found->verb == Verb::Make) return {Verb::Make, name.size() <= MaxText && SituationCommand::Parse(name) ? std::string(name) : std::string{}};
 	if (!std::ranges::all_of(name, Letter)) return {};
 	return {found->verb, std::string(name)};
 }

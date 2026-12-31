@@ -34,6 +34,8 @@ int main() {
 	Check(Parse("console") == Command{} && Parse("console ") == Command{} && Parse("create") == Command{} && Parse("look x") == Command{}, "and the rules for a name hold");
 
 	Check(Parse("create normal cst bag") == Command{Verb::Create, "normal cst bag"}, "an item to make");
+	Check(Parse("make monster fallen1 up 10") == Command{Verb::Make, "monster fallen1 up 10"} && Parse("make bag full") == Command{Verb::Make, "bag full"}, "a set-up");
+	Check(Parse("make hunter2") == Command{Verb::Make, ""} && Parse("make") == Command{}, "one that is none is not kept");
 	const auto carried = ParseItem("normal cst bag"), rune = ParseItem("unique r01 bag");
 	Check(carried && carried->quality == Item::Quality::Normal && carried->code == std::array<char, 4>{'c', 's', 't', ' '}, "its code is filled up as the tables have it");
 	Check(rune && rune->quality == Item::Quality::Unique && rune->code == std::array<char, 4>{'r', '0', '1', ' '}, "and its quality read");

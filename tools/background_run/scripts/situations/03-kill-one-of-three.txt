@@ -1,0 +1,28 @@
+# docs/live-checks.md: "Answers cut in" 2. F strikes one blow, so it is pressed until the enemy is down. A held skill
+# key would go on to the next enemy and say its name for the death (speech-design 71), and this character has none.
+# Three brutes, which come alone and stand still.
+start play
+character claudetest
+given place blood-moor
+given clear
+given monster brute1 up 8 still
+given monster brute1 right 8 still
+given monster brute1 left 8 still
+
+until enemies=3
+repeat do act until enemies=2
+  says Gargantuan Beast, <direction>
+  says <Dead|Killed Gargantuan Beast>
+  # F names the next one, and may name it again after other words.
+  allow Gargantuan Beast, <direction>
+  allow Gargantuan Beast
+repeat do act until enemies=1
+  says <Dead|Killed Gargantuan Beast>
+  allow Gargantuan Beast, <direction>
+  allow Gargantuan Beast
+repeat do act until enemies=0
+  says No enemies
+  allow Gargantuan Beast, <direction>
+  allow Gargantuan Beast
+  never Killed
+  never Dead

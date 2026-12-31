@@ -2,6 +2,9 @@
 
 #include "async_log.h"
 #include "body_state.h"
+#include "combat_target.h"
+#include "keyboard_service.h"
+#include "navigation_grid.h"
 #include "game_session.h"
 #include "native_entities.h"
 #include "native_ground_items.h"
@@ -11,6 +14,7 @@
 #include "player_items.h"
 #include "situation_facts.h"
 
+#include <algorithm>
 #include <atomic>
 #include <utility>
 #include <vector>
@@ -35,7 +39,7 @@ std::string CodeText(uint32_t code) {
 	return text;
 }
 
-Facts Read(const D2RL::PluginContext* context) {
+Facts ReadFacts(const D2RL::PluginContext* context) {
 	Facts facts;
 	const auto game = GameSession::Now();
 	if (!game.ready || PlayScreen::Loading()) return facts;
@@ -62,11 +66,11 @@ Facts Read(const D2RL::PluginContext* context) {
 	if (GroundItems::Snapshot ground; NativeGroundItems::ReadLevel(game.player, game.session, ground)) {
 		facts.ground.emplace();
 		for (const auto& each : ground.items) if (each.source == GroundItems::SourceKind::Item)
-			facts.ground->push_back({each.id, CodeText(each.code) + " " + each.name, Cell(each.position.x), Cell(each.position.y)});
+			facts.ground->push_back({each.id, CodeText(each.code) + " " + each.name, Cell(each.position.x), Cell(each.position.y), -1, CodeText(each.code)});
 	}
 	if (const auto items = PlayerItems::Read(context, D2RL::Items::ContainerBit(D2RL::Items::ItemContainer::Inventory))) {
 		facts.bag.emplace();
-		for (const auto& each : *items) facts.bag->push_back({each.id, CodeText(each.code), each.x, each.y});
+		for (const auto& each : *items) facts.bag->push_back({each.id, CodeText(each.code), each.x, each.y, -1, CodeText(each.code)});
 	}
 	return facts;
 }
@@ -97,12 +101,67 @@ void AskForTurn(const D2RL::PluginContext* context) {
 }
 }
 
-std::string Now(const D2RL::PluginContext* context) { return SituationFacts::Text(Read(context)) + " open=" + OpenGround(); }
+SituationFacts::Facts Read(const D2RL::PluginContext* context) { return ReadFacts(context); }
+
+std::string Words(const D2RL::PluginContext* context) {
+	const auto facts = ReadFacts(context);
+	const auto said = [](const char* what, const std::optional<int>& number) { return std::string(" ") + what + "=" + (number ? std::to_string(*number) : "?"); };
+	// Of the things on screen, how many there are.
+	const auto seen = [&](const std::optional<std::vector<Thing>>& things) -> std::optional<int> {
+		if (!things || !facts.player) return std::nullopt;
+		const CollisionWorld::Position player{static_cast<double>(facts.player->x), static_cast<double>(facts.player->y)};
+		return static_cast<int>(std::ranges::count_if(*things, [&](const Thing& thing) {
+			return CombatTarget::OnScreen(player, {static_cast<double>(thing.x), static_cast<double>(thing.y)});
+		}));
+	};
+	std::optional<int> life, dead;
+	if (facts.life && facts.life->most > 0) life = facts.life->now * 100 / facts.life->most;
+	if (facts.mode) dead = BodyState::BodyOf(static_cast<uint32_t>(*facts.mode)) == BodyState::Body::Down ? 1 : 0;
+	return said("level", facts.level) + said("life", life) + said("enemies", seen(facts.enemies)) + said("loot", seen(facts.ground))
+		+ said("dead", dead) + said("skill-points", facts.skills);
+}
+
+bool Playing() { return KeyboardService::Playing() && !PlayScreen::Loading(); }
+std::string LevelName(int level) { return NativeEntities::LevelName(static_cast<uint32_t>(level)); }
+
+bool KnownItem(const std::string& code) {
+	if (code.empty() || code.size() > 4) return false;
+	uint32_t packed = 0x20202020;
+	for (size_t i = 0; i < code.size(); ++i) packed = (packed & ~(0xFFu << 8 * i)) | static_cast<uint32_t>(static_cast<unsigned char>(code[i])) << 8 * i;
+	return NativeGroundItems::ClassOfCode(packed).has_value();
+}
+
+std::optional<std::pair<int, int>> Spot(SituationCommand::Way way, int distance) {
+	constexpr int Around = 3; // subtiles; policy
+	const auto game = GameSession::Now();
+	CollisionWorld::World world;
+	if (!game.ready || PlayScreen::Loading() || !NativeWorld::Read(game.player, game.session, game.level, world)) return std::nullopt;
+	const auto grid = Navigation::Build(world, distance + Around + 16, CollisionWorld::Layer::Movement, false); // the way there may bend
+	const auto [x, y] = SituationCommand::Toward({Cell(world.player.x), Cell(world.player.y)}, way, distance);
+	std::optional<std::pair<int, int>> best;
+	int least = 0;
+	for (int dx = -Around; dx <= Around; ++dx) for (int dy = -Around; dy <= Around; ++dy) {
+		const auto* cell = grid.At(x + dx, y + dy);
+		const int apart = dx * dx + dy * dy;
+		if (!cell || cell->steps < 0 || cell->body != CollisionWorld::State::Open || (best && apart >= least)) continue;
+		best = std::pair{x + dx, y + dy};
+		least = apart;
+	}
+	return best;
+}
+
+bool Alone() {
+	const auto game = GameSession::Now();
+	std::vector<CorpseMemory::Owner> owners;
+	return NativeEntities::ReadRosterCorpses(game.player, owners) && std::ranges::all_of(owners, [&](const auto& owner) { return owner.id == game.player; });
+}
+
+std::string Now(const D2RL::PluginContext* context) { return SituationFacts::Text(ReadFacts(context)) + " open=" + OpenGround(); }
 
 void Begin(const D2RL::PluginContext* context) {
 	End();
 	if (!GameSession::Now().ready) return;
-	g_watch.Begin(Read(context));
+	g_watch.Begin(ReadFacts(context));
 	g_told = false;
 	g_turns = 0;
 	g_turnAsked = false; // a change of game drops what was asked, and it would never come
@@ -111,7 +170,7 @@ void Begin(const D2RL::PluginContext* context) {
 
 void Tick(const D2RL::PluginContext* context) {
 	if (!g_watch.Runs() || PlayScreen::Loading()) return;
-	for (const auto& line : g_watch.Next(Read(context), g_turns)) {
+	for (const auto& line : g_watch.Next(ReadFacts(context), g_turns)) {
 		AsyncLog::InfoF(context, "[test] %s", line.c_str());
 		g_told = true;
 	}

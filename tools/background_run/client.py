@@ -11,7 +11,7 @@ import desktop
 import log_tail
 from log_tail import LogTail
 
-GREETING = 'd2r-access test 3'  # src/test_driver.cpp
+GREETING = 'd2r-access test 4'  # src/test_driver.cpp
 # The log is written by a thread of its own and drops lines when flooded. Nothing signals that the line that marks the
 # end of a command was one of them, so after this long another command is sent for another mark.
 MARK_SECONDS = 2

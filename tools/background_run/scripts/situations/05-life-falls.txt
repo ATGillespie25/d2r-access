@@ -1,0 +1,12 @@
+# docs/live-checks.md: "The tightened speech" 1 without the blows, and "Answers cut in" 10.
+start play
+character claudetest
+
+make life 48
+  queued Life 48
+make life 23
+  interrupts Life 23
+make life 9
+  interrupts Life 9
+do vitals-life
+  interrupts Life 9, <n> of <n>

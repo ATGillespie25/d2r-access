@@ -1,0 +1,20 @@
+# docs/live-checks.md: "The jump keys" 4. In the camp, where nothing else lies on the ground.
+start play
+character claudetest
+given item hp1 ground
+given item tsc ground
+given item gcv ground
+
+# Each once, whichever is nearest.
+repeat 3 do jump-loot-next
+  each Minor Healing Potion, <any>
+  each Scroll of Town Portal, <any>
+  each Chipped Amethyst, <any>
+do jump-loot-next
+  says <taken:Minor Healing Potion|Scroll of Town Portal|Chipped Amethyst>, <any>
+do act
+  says <Picked up|Picked up, Minor Healing Potion|Picked up, Scroll of Town Portal|Picked up, Chipped Amethyst>
+# To the end of the list and round: what was picked up is not in it.
+repeat 3 do jump-loot-previous
+  never <=taken>,
+  allow <Minor Healing Potion|Scroll of Town Portal|Chipped Amethyst>, <any>

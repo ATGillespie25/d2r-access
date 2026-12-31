@@ -1,0 +1,31 @@
+# docs/live-checks.md: "Bugs of the second live run" 1, and "What came of an order" 2, its first sentence.
+# The check names a short bow. A chipped diamond stands for it, whose name no quality changes, and the bag is filled
+# with potions, so that drinking one by the mod's keys makes the room.
+start play
+character claudetest
+given bag full hp1
+given item gcw ground
+
+do jump-loot-nearest
+  says Chipped Diamond, <any>
+do act
+  says Refused, Chipped Diamond
+do jump-loot-nearest
+  says Chipped Diamond, <any>
+
+# The way to the bag and to its last potion. What the menus say on it is not this check's matter.
+do screen-character
+  allow <any>
+do jump-enemy-nearest
+  allow <any>
+do keyboard-stop
+  allow <any>
+do skill-five
+  allow <any>
+press escape
+  allow <any>
+
+do jump-loot-nearest
+  says Chipped Diamond, <any>
+do act
+  says <Picked up|Picked up, Chipped Diamond>

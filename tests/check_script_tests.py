@@ -76,14 +76,53 @@ class FormatTests(unittest.TestCase):
                 scripts.parse(text, 'it')
 
     def test_the_scripts_that_come_with_it(self):
-        paths = check.found(Path(check.__file__).parent / 'scripts')
+        scripted = Path(check.__file__).parent / 'scripts'
+        paths = check.found(scripted)
         self.assertEqual(len(paths), 3)
+        situations = check.found(scripted / 'situations')
+        self.assertEqual(len(situations), 7)
+        paths += situations
         for path in paths:
             with self.subTest(path.name):
                 scripts.parse(path.read_text(encoding='utf-8'), path.stem)
 
 
+    def test_set_ups(self):
+        script = scripts.parse(HEADER + 'given place blood-moor\ngiven clear\ndo act\nmake item gcv ground', 'it')
+        self.assertEqual([(step.number, step.command) for step in script.givens], [(3, 'make place blood-moor'), (4, 'make clear')])
+        self.assertTrue(script.own_game)
+        self.assertTrue(scripts.parse(HEADER + 'make dead', 'it').own_game)
+        self.assertTrue(scripts.parse(HEADER + 'repeat 2 make skill-points 1', 'it').own_game)
+        self.assertFalse(scripts.parse(HEADER + 'repeat 2 do act', 'it').own_game)
+        repeats = [step.repeat for step in scripts.parse(HEADER + 'repeat 3 do act\nrepeat do act until enemies=0', 'it').steps]
+        self.assertEqual(repeats, [scripts.Repeat('do act', times=3), scripts.Repeat('do act', until='enemies=0')])
+        for text, why in (
+                ('start main menu\ncharacter a\ngiven dead\nsettle', 'only "start play"'),
+                (HEADER + 'settle\ngiven dead', 'belongs before the first command'),
+                (HEADER + 'given gold 5\nsettle', 'no set-up "gold 5"'),
+                (HEADER + 'make revealmap', 'no set-up'),
+                (HEADER + 'repeat do act', '"repeat" takes'),
+                (HEADER + 'repeat 2 until playing=1', 'only do, press, make'),
+                (HEADER + 'settle\nnever <=it>', '<=it> before any <it:'),
+                (HEADER + 'settle\nsays <It:a>', 'is none of')):
+            with self.subTest(why), self.assertRaisesRegex(scripts.Mistake, why):
+                scripts.parse(text, 'it')
+
+
 class VerdictTests(unittest.TestCase):
+    def test_each_in_any_order(self):
+        lines = ['[speech] queued: B', '[speech] queued: A']
+        self.assertTrue(verdict(HEADER + 'settle\neach A\neach B', lines)[0].passed)
+        self.assertFalse(verdict(HEADER + 'settle\neach A\neach A', lines)[0].passed)
+        self.assertFalse(verdict(HEADER + 'settle\neach A', lines)[0].passed, 'the other was not expected')
+
+    def test_what_a_step_keeps_holds_for_a_later_one(self):
+        script = scripts.parse(HEADER + 'settle\nsays <taken:Ring|Cap>, <n>\nsettle\nnever <=taken>,\nallow <any>', 'it')
+        first = scripts.judge(script, script.steps[0], ['[speech] queued: Cap, 3'], 'done')
+        self.assertEqual(first.kept, {'taken': 'Cap'})
+        self.assertFalse(scripts.judge(script, script.steps[1], ['[speech] queued: Cap, 2'], 'done', first.kept).passed)
+        self.assertTrue(scripts.judge(script, script.steps[1], ['[speech] queued: Ring, 2'], 'done', first.kept).passed)
+
     def test_pass(self):
         self.assertTrue(verdict(WANTED, TO_MAIN_MENU)[0].passed)
         self.assertTrue(verdict(HEADER + 'press space\nallow <any>\nlog text="MainMenuPanel"\nnever Loading', TO_MAIN_MENU)[0].passed)
@@ -185,6 +224,25 @@ class PlayTests(unittest.TestCase):
         self.assertIsNone(self.play('hold walk\nrelease walk\nqueued stopped\ninterrupts walking',
                                     [('hold walk', []), ('release walk', [], 'done', ['[speech] queued: stopped']),
                                      settle('[speech] interrupts: walking'), settle()]))
+
+    def test_repeat(self):
+        def status(words):
+            return 'status', [], words, []
+        said = ['[speech] interrupts: Dead']
+        self.assertIsNone(self.play('repeat 2 do act\nsays Dead',
+                                    [('do act', []), settle(), ('do act', []), settle(*said), settle()]))
+        self.assertIsNone(self.play('repeat do act until enemies=0\nsays Dead',
+                                    [('do act', []), settle(), status('enemies=1'), ('do act', said), settle(), status('enemies=0'), settle()]))
+        out = self.play('repeat do act until enemies=0', [('do act', []), settle(), status('enemies=1 dead=1')])
+        self.assertEqual(out[0], 'FAILED it: line 3, "repeat do act until enemies=0": the status never said it, in 1 rounds')
+
+    def test_a_given_waits_for_nothing_said(self):
+        mod = Replay(self, [('make dead', [], 'made dead'), ('make clear', [], 'made clear')])
+        check.Game(mod, run.Session()).arrange(scripts.parse(HEADER + 'given dead\ngiven clear\nsettle', 'it'))
+        self.assertEqual(mod.turns, [])
+        mod = Replay(self, [('make dead', [], 'error: dead did not show')])
+        with self.assertRaisesRegex(check.NotArranged, 'line 3, "given dead": error: dead did not show'):
+            check.Game(mod, run.Session()).arrange(scripts.parse(HEADER + 'given dead\nsettle', 'it'))
 
     def test_until_a_status(self):
         def status(playing, *lines):
@@ -302,6 +360,17 @@ class CheckTests(base.Folders):
         self.assertEqual(self.out[-1], 'passed 1')
         self.assertTrue(guard.alive(self.home), 'a run it did not start goes on')
         check.runner.stop(self.home, out=self.said.append)
+        self.assertPutBack()
+
+    def test_set_ups(self):
+        given = HEADER + 'given clear\ndo act\ninterrupts act\nqueued something later\n'
+        texts = (given, given, HEADER + 'given dead\ndo act\n', HEADER + 'make dead\n', self.ACT)
+        self.assertFalse(self.checker().all(self.scripts(*texts)))
+        self.assertEqual([line for line in self.out if not line.startswith(' ')], [
+            'passed 0', 'passed 1',
+            'not run 2: the situation did not come about: line 3, "given dead": error: dead did not show; before 0, now 0',
+            'FAILED 3: line 3, "make dead": the command was not done', 'passed 4'])
+        self.assertEqual(self.starts, 5, 'a script with set-ups shares its game with no other')
         self.assertPutBack()
 
     def test_the_game_ends_midway(self):

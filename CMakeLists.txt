@@ -120,6 +120,8 @@ add_library(d2r-access SHARED
 	src/situation_facts.cpp
 	src/situation_items.cpp
 	src/situation_look.cpp
+	src/situation_command.cpp
+	src/situation_service.cpp
 	src/feature_report.cpp
 	src/delete_countdown.cpp
 	src/loader_notifications.cpp
@@ -1051,7 +1053,7 @@ if(BUILD_TESTING)
 	d2r_test(test-mode-tests tests/test_mode_tests.cpp src/test_mode.cpp src/game_window.cpp src/settings_file.cpp)
 	add_test(NAME test-mode-off COMMAND test-mode-tests off)
 	add_test(NAME test-mode-on COMMAND test-mode-tests on)
-	d2r_test(test-command-tests tests/test_command_tests.cpp src/test_command.cpp src/key_bindings.cpp)
+	d2r_test(test-command-tests tests/test_command_tests.cpp src/test_command.cpp src/situation_command.cpp src/key_bindings.cpp)
 	target_link_libraries(test-command-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME test-command COMMAND test-command-tests)
 	d2r_test(loader-console-tests tests/loader_console_tests.cpp src/loader_console.cpp src/test_mode.cpp)
@@ -1059,12 +1061,18 @@ if(BUILD_TESTING)
 	add_test(NAME loader-console COMMAND loader-console-tests)
 	d2r_test(situation-facts-tests tests/situation_facts_tests.cpp src/situation_facts.cpp)
 	add_test(NAME situation-facts COMMAND situation-facts-tests)
-	d2r_test(situation-items-tests tests/situation_items_tests.cpp src/situation_items.cpp src/test_command.cpp src/key_bindings.cpp src/test_mode.cpp)
+	d2r_test(situation-items-tests tests/situation_items_tests.cpp src/situation_items.cpp src/test_command.cpp src/situation_command.cpp src/key_bindings.cpp src/test_mode.cpp)
 	target_link_libraries(situation-items-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME situation-items COMMAND situation-items-tests)
+	d2r_test(situation-command-tests tests/situation_command_tests.cpp src/situation_command.cpp src/test_command.cpp src/key_bindings.cpp)
+	target_link_libraries(situation-command-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME situation-command COMMAND situation-command-tests)
+	d2r_test(situation-service-tests tests/situation_service_tests.cpp src/situation_service.cpp src/situation_command.cpp src/test_command.cpp src/key_bindings.cpp src/test_mode.cpp)
+	target_link_libraries(situation-service-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME situation-service COMMAND situation-service-tests)
 	d2r_test(test-pipe-tests tests/test_pipe_tests.cpp src/test_pipe.cpp)
 	add_test(NAME test-pipe COMMAND test-pipe-tests)
-	d2r_test(test-driver-tests tests/test_driver_tests.cpp src/test_driver.cpp src/stay_behind.cpp src/image_slots.cpp src/test_pipe.cpp src/test_command.cpp src/test_mode.cpp src/game_window.cpp
+	d2r_test(test-driver-tests tests/test_driver_tests.cpp src/test_driver.cpp src/stay_behind.cpp src/image_slots.cpp src/test_pipe.cpp src/test_command.cpp src/situation_command.cpp src/test_mode.cpp src/game_window.cpp
 		src/input_actions.cpp src/binding_store.cpp src/speech_strings.cpp src/key_bindings.cpp)
 	target_link_libraries(test-driver-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME test-driver-off COMMAND test-driver-tests off)

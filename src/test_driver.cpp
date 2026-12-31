@@ -16,8 +16,10 @@
 #include "play_screen.h"
 #include "process_lifetime.h"
 #include "screen_reader.h"
+#include "situation_command.h"
 #include "situation_items.h"
 #include "situation_look.h"
+#include "situation_service.h"
 #include "skill_key_service.h"
 #include "stay_behind.h"
 #include "test_command.h"
@@ -48,7 +50,7 @@ constexpr uint64_t QuietMs = 1000;
 // key needs to pass through the services.
 constexpr unsigned QuietUpdates = 5;
 constexpr uint64_t RateMs = 5000; // `status` tells the pace of the updates over this long, as the pump's line in the log does
-constexpr const char* Greeting = "d2r-access test 3"; // the number is this protocol's
+constexpr const char* Greeting = "d2r-access test 4"; // the number is this protocol's
 
 struct Held { std::string name; Binding key; };
 struct Running {
@@ -179,7 +181,7 @@ void LetGoOfTap(const D2RL::PluginContext* context) {
 }
 
 bool Resting() {
-	return !SituationLook::Runs() && ScreenReader::Quiet() && !MovementService::Underway() && !ActWatch::Owes() && !ActWatch::OwesHop() && SkillKeyService::Idle()
+	return !SituationLook::Runs() && !SituationService::Underway() && ScreenReader::Quiet() && !MovementService::Underway() && !ActWatch::Owes() && !ActWatch::OwesHop() && SkillKeyService::Idle()
 		&& !MenuMouse::Busy() && !PlayScreen::Loading();
 }
 
@@ -209,13 +211,13 @@ std::string Pace() {
 	return text;
 }
 
-std::string Status() {
+std::string Status(const D2RL::PluginContext* context) {
 	std::string panels;
 	for (const auto& panel : PanelState::OpenPanels()) panels += (panels.empty() ? "" : ",") + panel;
 	char text[160]{};
 	std::snprintf(text, sizeof(text), "playing=%d loading=%d front=%d left-out=%u held=%zu ", KeyboardService::Playing() ? 1 : 0,
 		PlayScreen::Loading() ? 1 : 0, GameWindow::ReallyInFront() ? 1 : 0, GameWindow::Refusals(), g_held.size());
-	return text + Pace() + "focus=" + Focused() + " panels=" + panels;
+	return text + Pace() + SituationLook::Words(context).substr(1) + " focus=" + Focused() + " panels=" + panels;
 }
 
 constexpr const char* NotOnTheList = "refused: not one of the lines that may be sent";
@@ -261,6 +263,65 @@ void Create(const D2RL::PluginContext* context) {
 	if (const auto outcome = SituationItems::Take()) Finish((outcome->made ? "made " : "error: ") + outcome->text);
 }
 
+const char* Reason(SituationService::Why why) {
+	using Why = SituationService::Why;
+	switch (why) {
+	case Why::NotPlaying: return "the character is not being played: a menu, a loading screen or no game";
+	case Why::Dead: return "the character is dead";
+	case Why::Town: return "there is nothing to fight in a town";
+	case Why::Guest: return "the game does not run on this computer";
+	case Why::Others: return "there are other players, or that can't be told";
+	case Why::NoWorld: return "what it needs can't be read";
+	case Why::NoSpot: return "no open ground there";
+	case Why::UnknownItem: return "the game has no item of that code";
+	case Why::UnknownLevel: return "no level has that name";
+	case Why::SharedName: return "several levels have that name";
+	case Why::Gate: case Why::Console: case Why::Item: case Why::None: break;
+	}
+	return "";
+}
+
+// "made monster brute1 right 10: id=12 at=5235,6143", or what kept it from being made or from showing.
+std::string Answer(const std::string& asked, const SituationService::Outcome& outcome) {
+	using Result = SituationService::Result;
+	const std::string why = outcome.said.empty() ? Reason(outcome.why) : outcome.said;
+	const auto& verdict = outcome.verdict;
+	if (outcome.result == Result::Made) {
+		std::string ids;
+		for (const uint32_t id : verdict.ids) ids += (ids.empty() ? "" : ",") + std::to_string(id);
+		return "made " + asked + (ids.empty() ? "" : ": id=" + ids + " at=" + std::to_string(verdict.at.first) + "," + std::to_string(verdict.at.second));
+	}
+	if (outcome.result == Result::NotTaken) return "not taken: another set-up is under way";
+	if (outcome.result == Result::Unknown) return "error: " + asked + ": the game ended first";
+	if (outcome.result == Result::NotSeen)
+		return "error: " + asked + " did not show; before " + std::to_string(verdict.before) + ", now " + std::to_string(verdict.now) + (why.empty() ? "" : "; " + why);
+	std::string levels;
+	for (const int level : outcome.levels) levels += " " + std::to_string(level);
+	return "refused: " + asked + ": " + why + (levels.empty() ? "" : ":" + levels);
+}
+
+void Make(const D2RL::PluginContext* context) {
+	auto& run = *g_running;
+	if (run.updates == 1) {
+		if (!MayChange()) return;
+		const auto setup = SituationCommand::Parse(run.command.name);
+		if (!setup) return Finish(NotOnTheList);
+		if (!SituationService::Ask(context, *setup)) return Finish("not taken: another set-up is under way");
+	}
+	if (const auto outcome = SituationService::Take()) Finish(Answer(run.command.name, *outcome));
+}
+
+// At the end of an update, as SendToConsole, and for the same reason.
+void ActOnSetup(const D2RL::PluginContext* context) {
+	if (Near() != TestCommand::Others::None) {
+		SituationService::Forget();
+		return Finish(Refused);
+	}
+	g_inConsole = true;
+	SituationService::Act(context);
+	g_inConsole = false;
+}
+
 std::string Names(const D2RL::PluginContext* context) {
 	std::string names;
 	for (const auto& action : InputActions::Current(context)) names += (names.empty() ? "" : " ") + action.id;
@@ -275,10 +336,11 @@ void Step(const D2RL::PluginContext* context) {
 	case Verb::Hold: return PressAction(context);
 	case Verb::Press: return PressKey();
 	case Verb::Settle: return Settle();
-	case Verb::Status: return Finish(Status());
+	case Verb::Status: return Finish(Status(context));
 	case Verb::Names: return Finish(Names(context));
 	case Verb::Console: (void)MayChange(); return; // and then AfterUpdate sends it
 	case Verb::Create: return Create(context);
+	case Verb::Make: return Make(context);
 	case Verb::Look: return Finish(SituationLook::Now(context));
 	case Verb::Release: {
 		const auto held = std::ranges::find(g_held, run.command.name, &Held::name);
@@ -296,6 +358,7 @@ void LetGo(const D2RL::PluginContext* context) {
 	g_lines.clear();
 	if (g_running) LetGoOfTap(context);
 	g_running.reset();
+	SituationService::Forget();
 	SituationItems::Forget();
 	SituationLook::End();
 	for (const auto& held : g_held) Release(context, held);
@@ -349,6 +412,7 @@ void Tick(const D2RL::PluginContext* context) {
 	if (g_inConsole) return AsyncLog::Warn(context, "[test] the loader let an update in while it was in its console");
 	NoteUpdate(GetTickCount64());
 	SituationLook::Tick(context);
+	SituationService::Tick(context);
 	StayBehind::Tick(context);
 	Watch(context);
 	for (auto& event : g_pipe.Get().Take()) switch (event.kind) {
@@ -368,6 +432,7 @@ void AfterUpdate(const D2RL::PluginContext* context) {
 	if (!g_running || g_inConsole) return;
 	auto& run = *g_running;
 	if (run.command.verb == Verb::Console && !run.outcome) SendToConsole(context);
+	if (run.command.verb == Verb::Make && !run.outcome) ActOnSetup(context);
 	if (run.updates == 2) LetGoOfTap(context);
 	if (!run.outcome) return;
 	AsyncLog::InfoF(context, "[test] %u %s: %s", run.number, Spelled(run.command).c_str(), run.outcome->c_str());
@@ -378,6 +443,7 @@ void AfterUpdate(const D2RL::PluginContext* context) {
 void Unregister() {
 	StayBehind::Stop();
 	LoaderConsole::Stop();
+	SituationService::Forget();
 	SituationItems::Forget();
 	SituationLook::End();
 	g_pipe.Get().Close();

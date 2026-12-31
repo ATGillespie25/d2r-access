@@ -13,6 +13,7 @@ struct Thing {
 	std::string name; // and for an item its code
 	int x = 0, y = 0; // subtiles of the world, or a cell of the bag
 	int life = -1;    // of a monster, in percent; -1 for none, or unknown
+	std::string code; // of an item, which is what a set-up asks for
 };
 struct Meter { int now = 0, most = 0; bool operator==(const Meter&) const = default; };
 // What could not be read has no value, and is never told as 0.
