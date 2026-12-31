@@ -1,6 +1,6 @@
 """Plays Diablo II: Resurrected behind the other windows, by name and in silence. docs/testing.md, "In the background".
 
-  run.py start [--saves FOLDER] [--with-pid PID] [--desktop own]   starts the game; FOLDER holds characters to copy in
+  run.py start [--saves FOLDER] [--with-pid PID] [--desktop shared]   starts the game; FOLDER holds characters to copy in
   run.py send "do jump-exit-nearest" settle        sends commands in turn and prints what the mod said to each
   run.py status                                    whether a run is under way
   run.py stop                                      ends the game and puts everything back
@@ -176,7 +176,7 @@ def main():
     checking.add_argument('--saves', nargs='?', const='', help='start and end the game; a folder or prepared character instead of the one each script names')
     checking.add_argument('--game', type=Path, default=run.GAME)
     for each in (starting, checking):
-        each.add_argument('--desktop', choices=('shared', 'own'), default='shared', help='own: on a desktop nobody sees, where the game can\'t take the front and Alt+Tab doesn\'t lead')
+        each.add_argument('--desktop', choices=('shared', 'own'), default='own', help='own: on a desktop nobody sees, where the game can\'t take the front and Alt+Tab doesn\'t lead')
         each.add_argument('--characters', type=Path, default=run.CHARACTERS, help='where the prepared characters are')
     starting.add_argument('--with-pid', type=int, default=0, help='end the run when this process ends')
     sending = actions.add_parser('send')

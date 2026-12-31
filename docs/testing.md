@@ -49,16 +49,15 @@ The game can run behind the other windows, silent, and be played by name while s
 live run had locked them out for an hour. A run may take as long as it needs: it gets no time limit, which would make a tester skip things (the owner). It still
 starts the owner's game, but needs no yes of its own: the owner said on 2026-12-30 not to worry about asking, and that they will say when they don't want it.
 The same goes for installing a build of ours, after a backup. If the game is running, somebody is playing: leave it and try later.
-**Until the game can no longer take the front as it starts, start a run only while the display is off,** which means that nobody is at the computer.
+**With `--desktop shared`, start a run only while the display is off,** which means that nobody is at the computer: that way isn't proven to keep the front. On its own desktop, the default, a run can start at any time.
 
-Tried twice with the game on 2026-12-30, up to the character list. Starting, reading the title and the menus, arrows, Tab, Escape, the question about quitting and a click on its NO worked, and everything
-was put back. Entering the game with a character didn't; that, and speech the runner lost, has been changed since and not been tried again. No level has been played this way yet.
+Seen in the game on 2026-12-30: the title, the menus, entering a level, the scanner, and the stash with its lists. Everything was put back after each run.
 [What the game does behind other windows](engine-facts.md#running-behind-other-windows).
 
 Close the game, deploy a build with `.\build.ps1`, and then:
 
 ```powershell
-python -B tools/background_run/run.py start --saves <folder with a test character's files> [--desktop own]
+python -B tools/background_run/run.py start --saves <folder with a test character's files> [--desktop shared]
 python -B tools/background_run/run.py send settle "press space" settle "do keyboard-repeat"
 python -B tools/background_run/run.py stop
 ```
@@ -93,8 +92,8 @@ and when the pace doubles or halves, with the time since the last key or mouse. 
 
 ### Two ways to keep it away from the owner
 
-`--desktop shared`, the default, puts the game behind the owner's windows. `--desktop own`, for `start` and `check`, puts it and the guard on [a desktop of its own](engine-facts.md#a-desktop-of-its-own) that is never shown and goes with the
-run. **The game has not been tried there yet.** If it works, it becomes the default. The table compares them; the short of it is that the second can't take the focus at all, and that nobody can look at it.
+`--desktop shared` puts the game behind the owner's windows. `--desktop own`, the default, puts it and the guard on [a desktop of its own](engine-facts.md#a-desktop-of-its-own) that is never shown and goes with the
+run. It worked at the first try, 2026-12-30, with the display off. The table compares them; the short of it is that the second can't take the focus at all, and that nobody can look at it.
 
 | | shared | own |
 |---|---|---|
@@ -103,7 +102,7 @@ run. **The game has not been tried there yet.** If it works, it becomes the defa
 | The owner's pointer moved by the game | now and then | no, by the documentation |
 | The game sees the owner's keys | not known | no, by the documentation |
 | An error box of the game | comes before the owner | nobody sees it: the guard ends the run and logs its title |
-| Works with the game | yes | not known |
+| Works with the game | yes | yes |
 
 Either way the guard ends a run that gets nowhere, with the reason in `guard.log`: the loader says that the graphics are up and there is no window, or that the title screen is open and the mod has had no update, or
 neither has logged anything for a minute, which is the only wait, as nothing signals a game that hangs.

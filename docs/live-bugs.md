@@ -17,6 +17,7 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
+- Tab onto an empty belt: "Belt", then 0.3 s later "Key 1, Empty" cuts it off. In the bag "Head. Empty" waits behind "Equipment". Found by the script `03-stash`.
 - Typing or deleting in the middle of a text reads the whole text again, not just the letter. Read in the code.
 - J on Extensions, in a game's details, says "Extension. Version / Role" twice.
 

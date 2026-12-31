@@ -27,10 +27,16 @@ It reached the main menu, and a click on a button landed, but not a level. Two o
 The second try, the same evening and still with the display off, entered a level, opened the stash and moved through its lists, and put everything back. The owner
 then said not to worry about asking for such runs.
 
+## The front window
+
+With the owner at the computer, two things took their focus: console windows of our tests, and once the game itself as it started. The owner suggested a second desktop.
+Task View's desktops share one front window, but a desktop object of the runner's own doesn't, and the game ran there at the first try. So that is the default now. The
+cost is that the owner can't look in with Alt+Tab. The other way, behind the owner's windows, stays as an option with its own guards.
+
 ## What we turned down
 
 - **A second Windows session:** only one can be active at a time.
-- **A virtual machine:** much setup, and the game may refuse to run there. A hidden desktop is the first thing to try if this way fails.
+- **A virtual machine:** much setup, and the game may refuse to run there. A desktop of its own turned out to be enough.
 - **Hiding the game's window:** the owner doesn't mind it.
 
 ## What would change our minds
