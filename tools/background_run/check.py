@@ -6,6 +6,7 @@ import re
 import time
 
 import client
+from front import STOLEN
 import guard
 from log_tail import LogTail
 import run as runner
@@ -182,6 +183,7 @@ class Checker:
         self.home, self.characters, self.make_session = Path(home), characters, make_session
         self.out, self.note = out, note
         self.game, self.character, self.ours, self.clean = None, None, False, True
+        self.stolen = False  # a game of ours took the front: no other is started
 
     def connect(self):
         session = run.load(self.home)
@@ -200,7 +202,11 @@ class Checker:
         folder = self.characters(character)
         if not (folder / f'{character}.d2s').is_file():
             raise run.Refused(f'there is no {character}.d2s in {folder}')
-        runner.start(self.make_session(), self.home, folder)
+        try:
+            runner.start(self.make_session(), self.home, folder, self.note)
+        except run.Refused:
+            self.stolen = STOLEN in '\n'.join(runner.said_by_guard(self.home))
+            raise
         self.ours, self.character = True, character
         self.connect()
 
@@ -215,6 +221,7 @@ class Checker:
         if guard.alive(self.home):
             runner.stop(self.home, out=lambda text: None)
         said = runner.said_by_guard(self.home)
+        self.stolen = self.stolen or any(STOLEN in line for line in said)
         trouble = [line for line in said if 'CHANGED' in line or 'PROBLEM' in line or 'ERROR' in line]
         if run.load(self.home):
             trouble.append('not everything is put back; "run.py restore" goes on')
@@ -250,6 +257,9 @@ class Checker:
 
     def one(self, path):
         """Whether the script passed. What was wrong has been told."""
+        if self.stolen:
+            self.out(f'not run {path.stem}: a game before it took the front from whoever is at the computer, so no other is started')
+            return False
         try:
             script = scripts.parse(path.read_text(encoding='utf-8-sig'), path.stem)
         except (OSError, UnicodeError, scripts.Mistake) as problem:
@@ -294,7 +304,7 @@ def found(path):
     return paths
 
 
-def check(path, home, saves=None, characters=None, game=None, out=print, note=lambda line: None):
+def check(path, home, saves=None, characters=None, game=None, out=print, note=lambda line: None, desktop='shared'):
     """`saves` None: in the run there is. Else in runs of its own, with each script's prepared character for '', else
     with the folder or the prepared character named."""
     paths = found(path)
@@ -306,6 +316,6 @@ def check(path, home, saves=None, characters=None, game=None, out=print, note=la
     def folder(name):
         return run.character_folder(saves or name, characters)
     # The run ends with this process, however this one ends.
-    make = lambda: run.Session(game=str(game or run.GAME), until=os.getpid())
+    make = lambda: run.Session(game=str(game or run.GAME), until=os.getpid(), desktop=run.desktop_name(desktop))
     return Checker(home, folder, make, out, note).all(paths)
 

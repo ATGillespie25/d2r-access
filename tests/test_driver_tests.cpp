@@ -1,6 +1,7 @@
 // Test mode's hands (test_driver.h) from the pipe to the action's callback, with the real key registry (input_actions)
 // and a stand-in for the loader and the game. "off" is every player's game: nothing is opened. "serve" is the stand-in
-// alone, for the tests of tools/background_run: a window, a log and the driver, until the window is closed.
+// alone, for the tests of tools/background_run: a window, a log and the driver, until the window is closed. It can also
+// try to come to the front, for tests/background_front_tests.py, but only on a desktop that is not the player's.
 #include "act_watch.h"
 #include "async_log.h"
 #include "game_window.h"
@@ -16,6 +17,7 @@
 #include "play_screen.h"
 #include "screen_reader.h"
 #include "skill_key_service.h"
+#include "stay_behind.h"
 #include "test_driver.h"
 #include "test_mode.h"
 #include "test_support.h"
@@ -28,6 +30,8 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 using namespace D2RAccess;
@@ -328,7 +332,44 @@ void On() {
 }
 
 namespace {
-// serve <log> [plain]: "plain" is a mod that was not told of test mode.
+// serve <log> [plain | grab | bare | windowless]. "plain" is a mod that was not told of test mode. "grab" does all a game
+// might to get to the front; "bare" does so with nothing to keep it behind. "windowless" never gets a window.
+//
+// Whether it is active in its thread stands for being in front: on a desktop without the player Windows says that
+// nobody is in front. A window that isn't activated can't be in front.
+GameWindow::Front g_front = GameWindow::Front::Nobody;
+GameWindow::Front WhoIsInFront() { return g_front; }
+
+// The player's windows are on "Default".
+bool OnADesktopOfItsOwn() {
+	wchar_t name[64]{};
+	DWORD size = 0;
+	return GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()), UOI_NAME, name, sizeof(name), &size) && std::wstring_view(name).starts_with(L"d2r-access-");
+}
+void Grab(HWND window, const char* when) {
+	unsigned active = 0;
+	const auto look = [&](unsigned bit) { if (GetActiveWindow() == window) active |= bit; };
+	ShowWindow(window, SW_SHOW);
+	look(1);
+	SetWindowPos(window, HWND_TOP, 0, 0, 64, 48, SWP_SHOWWINDOW);
+	look(2);
+	BringWindowToTop(window);
+	look(4);
+	SetFocus(window);
+	look(8);
+	SetForegroundWindow(window);
+	look(16);
+	g_log.push_back(std::string("[stand-in] ") + when + ": active " + std::to_string(active));
+}
+// The window beside it is in front, and then closes: Windows looks for the next one.
+void CloseAnother(HWND window) {
+	const auto before = std::exchange(g_front, GameWindow::Front::Ours);
+	const HWND another = CreateWindowExW(0, L"Static", L"", WS_POPUP | WS_VISIBLE, 0, 0, 64, 48, nullptr, nullptr, nullptr, nullptr);
+	const bool there = GetActiveWindow() == another;
+	DestroyWindow(another);
+	g_log.push_back(std::string("[stand-in] another closed: ") + (there ? "" : "it was not active, ") + "active " + (GetActiveWindow() == window ? "1" : "0"));
+	g_front = before;
+}
 LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM first, LPARAM second) {
 	if (message == WM_DESTROY) PostQuitMessage(0);
 	return DefWindowProcW(window, message, first, second);
@@ -342,17 +383,28 @@ void WriteLog(const char* path) {
 	for (; written < g_log.size(); ++written) std::fprintf(file, "[2026-01-01 00:00:00.%03zu] [INFO] [Plugin:d2r-access] %s\r\n", written % 1000, g_log[written].c_str());
 	std::fclose(file);
 }
-int Serve(const char* log, bool plain) {
-	if (plain) SetEnvironmentVariableW(TestMode::Variable, nullptr);
+int Serve(const char* log, std::string_view how) {
+	const bool grabs = how == "grab" || how == "bare";
+	if (grabs && !OnADesktopOfItsOwn()) return 3; // before it has a window
+	if (how == "plain") SetEnvironmentVariableW(TestMode::Variable, nullptr);
 	TestMode::Read();
 	Add("act", Key::F, Modifier::None);
+	Add("grab", Key::G, Modifier::None);
+	Add("close-another", Key::H, Modifier::None);
+	auto loader = context;
+	loader.exeBase = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+	if (how == "grab") StayBehind::Start(&loader, WhoIsInFront);
 	WNDCLASSW kind{};
 	kind.lpfnWndProc = Procedure;
 	kind.lpszClassName = L"d2r-access-stand-in";
 	RegisterClassW(&kind);
-	const HWND window = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kind.lpszClassName, L"", WS_POPUP, -32000, -32000, 64, 48, nullptr, nullptr, nullptr, nullptr);
-	ShowWindow(window, SW_SHOWNOACTIVATE);
+	const HWND window = how == "windowless" ? nullptr
+		: CreateWindowExW(grabs ? 0 : WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kind.lpszClassName, L"", WS_POPUP, grabs ? 0 : -32000, grabs ? 0 : -32000, 64, 48, nullptr, nullptr, nullptr, nullptr);
+	if (grabs) Grab(window, "at the start");
+	else ShowWindow(window, SW_SHOWNOACTIVATE);
+	g_front = GameWindow::Front::Another; // from here on the player is somewhere
 	const bool started = TestDriver::Register(&context);
+	if (how == "bare") StayBehind::Stop();
 	if (started) g_log.emplace_back("d2r-access loaded.");
 	g_log.emplace_back("[speech] interrupts: Title Screen");
 	for (uint64_t called = 0, late = 0;;) {
@@ -362,6 +414,8 @@ int Serve(const char* log, bool plain) {
 		}
 		if (started) TestDriver::Tick(&context);
 		for (; called < g_calls.size(); ++called) if (g_calls[called].kind == ActionEventKind::Pressed) {
+			if (g_calls[called].id == "grab") Grab(window, "later");
+			if (g_calls[called].id == "close-another") CloseAnother(window);
 			g_log.push_back("[speech] interrupts: " + g_calls[called].id);
 			late = GetTickCount64() + 300; // and more of it once the command is long answered, as a tooltip comes
 		}
@@ -377,7 +431,7 @@ int Serve(const char* log, bool plain) {
 }
 
 int main(int argc, char** argv) {
-	if (argc >= 3 && std::string(argv[1]) == "serve") return Serve(argv[2], argc == 4 && std::string(argv[3]) == "plain");
+	if (argc >= 3 && std::string(argv[1]) == "serve") return Serve(argv[2], argc == 4 ? argv[3] : "");
 	if (argc == 2 && std::string(argv[1]) == "on") On();
 	else Off();
 	Passed();

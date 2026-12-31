@@ -112,6 +112,7 @@ add_library(d2r-access SHARED
 	src/input_direction.cpp
 	src/game_window.cpp
 	src/test_mode.cpp
+	src/stay_behind.cpp
 	src/test_command.cpp
 	src/test_pipe.cpp
 	src/test_driver.cpp
@@ -213,6 +214,7 @@ add_library(d2r-access SHARED
 	src/automap_service.cpp
 	src/legacy_graphics.cpp
 	src/native_ui.cpp
+	src/image_slots.cpp
 	src/pad_filter.cpp
 	src/message_hold.cpp
 	src/widget_probe.cpp
@@ -878,7 +880,7 @@ if(BUILD_TESTING)
 	d2r_test(window-announcer-tests tests/window_announcer_tests.cpp src/window_announcer.cpp src/place_speech.cpp src/panel_state.cpp src/panel_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(window-announcer-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME window-announcer COMMAND window-announcer-tests)
-	d2r_test(pad-filter-tests tests/pad_filter_tests.cpp src/pad_filter.cpp src/game_window.cpp)
+	d2r_test(pad-filter-tests tests/pad_filter_tests.cpp src/pad_filter.cpp src/image_slots.cpp src/game_window.cpp)
 	target_link_libraries(pad-filter-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME pad-filter COMMAND pad-filter-tests)
 	# Keyboard play: the routes and choices behind the walking and fighting keys.
@@ -1050,7 +1052,7 @@ if(BUILD_TESTING)
 	add_test(NAME test-command COMMAND test-command-tests)
 	d2r_test(test-pipe-tests tests/test_pipe_tests.cpp src/test_pipe.cpp)
 	add_test(NAME test-pipe COMMAND test-pipe-tests)
-	d2r_test(test-driver-tests tests/test_driver_tests.cpp src/test_driver.cpp src/test_pipe.cpp src/test_command.cpp src/test_mode.cpp src/game_window.cpp
+	d2r_test(test-driver-tests tests/test_driver_tests.cpp src/test_driver.cpp src/stay_behind.cpp src/image_slots.cpp src/test_pipe.cpp src/test_command.cpp src/test_mode.cpp src/game_window.cpp
 		src/input_actions.cpp src/binding_store.cpp src/speech_strings.cpp src/key_bindings.cpp)
 	target_link_libraries(test-driver-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME test-driver-off COMMAND test-driver-tests off)
@@ -1059,6 +1061,7 @@ if(BUILD_TESTING)
 	find_package(Python3 3.12 COMPONENTS Interpreter)
 	if(Python3_Interpreter_FOUND)
 		add_test(NAME background-run COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/background_run_tests.py" $<TARGET_FILE:test-driver-tests>)
+		add_test(NAME background-front COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/background_front_tests.py" $<TARGET_FILE:test-driver-tests>)
 		add_test(NAME check-script COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_script_tests.py" $<TARGET_FILE:test-driver-tests>)
 	endif()
 	d2r_test(menu-mouse-tests tests/menu_mouse_tests.cpp src/menu_mouse.cpp src/game_window.cpp src/test_mode.cpp)

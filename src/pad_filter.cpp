@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "game_window.h"
+#include "image_slots.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -9,7 +10,6 @@
 
 #include <xinput.h>
 
-#include <algorithm>
 #include <array>
 #include <atomic>
 #include <vector>
@@ -95,55 +95,17 @@ DWORD WINAPI Filtered(DWORD user, XINPUT_STATE* state) {
 	return result;
 }
 
-// The game's own pointers to `target`. D2R's image is protected: its header
-// lists no XInput import at all, and the protector fills the real import slots
-// at run time. MEASURED offline 2026-09-21 in the 3.3.93787 image dump: the pad
-// poll at 0x141210AC2 calls a thunk, jmp qword ptr [rip+...], whose slot at RVA
-// 0x1CB1258 holds the XInput function. Finding slots by the value they hold
-// keeps this free of build-specific addresses. Only data pages are read --
-// never code -- and only inside the game's own image.
-std::vector<void**> FindSlots(uintptr_t image, const void* target) {
-	std::vector<void**> slots;
-	const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(image);
-	if (dos->e_magic != IMAGE_DOS_SIGNATURE) return slots;
-	const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(image + static_cast<uintptr_t>(dos->e_lfanew));
-	if (nt->Signature != IMAGE_NT_SIGNATURE) return slots;
-	const uintptr_t end = image + nt->OptionalHeader.SizeOfImage;
-	constexpr DWORD Data = PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY;
-	for (uintptr_t at = image; at < end;) {
-		MEMORY_BASIC_INFORMATION region {};
-		if (VirtualQuery(reinterpret_cast<const void*>(at), &region, sizeof(region)) == 0) break;
-		const uintptr_t regionEnd = std::min(end, reinterpret_cast<uintptr_t>(region.BaseAddress) + region.RegionSize);
-		if (region.State == MEM_COMMIT && (region.Protect & Data) != 0 && (region.Protect & PAGE_GUARD) == 0) {
-			for (uintptr_t slot = (at + 7) & ~uintptr_t { 7 }; slot + sizeof(void*) <= regionEnd; slot += sizeof(void*)) {
-				if (*reinterpret_cast<void* const*>(slot) == target) slots.push_back(reinterpret_cast<void**>(slot));
-			}
-		}
-		at = regionEnd;
-	}
-	return slots;
-}
-
-bool Write(void** slot, void* value) {
-	DWORD previous = 0;
-	if (!VirtualProtect(slot, sizeof(void*), PAGE_READWRITE, &previous)) return false;
-	InterlockedExchangePointer(slot, value);
-	DWORD ignored = 0;
-	(void)VirtualProtect(slot, sizeof(void*), previous, &ignored);
-	return true;
-}
-
 bool TryInstall(const D2RL::PluginContext* context, bool last) {
 	for (const wchar_t* name : Modules) {
 		// Never LoadLibrary: a module the mod pulled in is not one the game calls.
 		const HMODULE module = GetModuleHandleW(name);
 		const FARPROC target = module != nullptr ? GetProcAddress(module, "XInputGetState") : nullptr;
 		if (target == nullptr) continue;
-		auto slots = FindSlots(context->exeBase, reinterpret_cast<const void*>(target));
+		auto slots = ImageSlots::Find(context->exeBase, reinterpret_cast<const void*>(target));
 		if (slots.empty()) continue;
 		g_original = reinterpret_cast<GetStateFn>(target);
 		for (void** slot : slots) {
-			if (Write(slot, reinterpret_cast<void*>(&Filtered))) g_slots.push_back(slot);
+			if (ImageSlots::Write(slot, reinterpret_cast<void*>(&Filtered))) g_slots.push_back(slot);
 		}
 		if (g_slots.empty()) {
 			AsyncLog::WarnF(context, "[pad] could not write the game's XInputGetState slot (error %lu); the face buttons with BACK still reach the game.", GetLastError());
@@ -245,7 +207,7 @@ bool Install(const D2RL::PluginContext* context) {
 }
 
 void Remove() {
-	for (void** slot : g_slots) (void)Write(slot, reinterpret_cast<void*>(g_original));
+	for (void** slot : g_slots) (void)ImageSlots::Write(slot, reinterpret_cast<void*>(g_original));
 	g_slots.clear();
 	g_retries = 0;
 }

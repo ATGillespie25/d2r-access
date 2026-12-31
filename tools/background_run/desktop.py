@@ -1,6 +1,6 @@
 """What the guard asks Windows about processes, windows and the front, through ctypes.
 
-Nothing here sends input, moves the pointer, or brings a window to the front.
+Nothing here sends input or moves the pointer. The one window it brings to the front is the one the game took it from.
 """
 import ctypes as C
 from ctypes import wintypes as W
@@ -35,6 +35,12 @@ _close = bind(kernel32, 'CloseHandle', W.BOOL, W.HANDLE)
 _wait = bind(kernel32, 'WaitForSingleObject', W.DWORD, W.HANDLE, W.DWORD)
 _terminate = bind(kernel32, 'TerminateProcess', W.BOOL, W.HANDLE, W.UINT)
 _snapshot = bind(kernel32, 'CreateToolhelp32Snapshot', W.HANDLE, W.DWORD, W.DWORD)
+_key = bind(user32, 'GetAsyncKeyState', W.SHORT, C.c_int)
+_set_front = bind(user32, 'SetForegroundWindow', W.BOOL, W.HWND)
+_allow_front = bind(user32, 'AllowSetForegroundWindow', W.BOOL, W.DWORD)
+_class_name = bind(user32, 'GetClassNameW', C.c_int, W.HWND, W.LPWSTR, C.c_int)
+_text = bind(user32, 'GetWindowTextW', C.c_int, W.HWND, W.LPWSTR, C.c_int)
+_own_pid = bind(kernel32, 'GetCurrentProcessId', W.DWORD)
 _ticks = bind(kernel32, 'GetTickCount', W.DWORD)
 
 WM_CLOSE = 0x10
@@ -43,6 +49,8 @@ HWND_BOTTOM = W.HWND(1)
 # SWP: no size, no move, no activation, the owner stays, and don't wait for the window's own thread.
 STAY_PUT = 0x1 | 0x2 | 0x10 | 0x200 | 0x4000
 SYNCHRONIZE, PROCESS_TERMINATE = 0x100000, 0x1
+VK_SHIFT, VK_TAB, VK_MENU = 0x10, 0x09, 0x12
+DIALOG = '#32770'  # the class of every message box
 
 
 class _LastInput(C.Structure):
@@ -111,6 +119,20 @@ def terminate(pid):
         _close(handle)
 
 
+def end(pids):
+    """Ends them at once, those that another one started first: the loader has a process that looks out for a crash of
+    the game, and what it would show if it outlived it is not known."""
+    parents = {pid: parent for pid, parent, _ in processes()}
+
+    def depth(pid):
+        above, steps = parents.get(pid), 0
+        while above in pids and steps < len(pids):
+            above, steps = parents.get(above), steps + 1
+        return steps
+    for pid in sorted(pids, key=depth, reverse=True):
+        terminate(pid)
+
+
 def window_pid(window):
     pid = W.DWORD()
     _window_pid(window, C.byref(pid))
@@ -132,6 +154,38 @@ def windows(pids):
 
 def foreground():
     return _foreground()
+
+
+def showing(window):
+    return bool(_visible(window))
+
+
+def bring_to_front(window):
+    """Whether Windows let us."""
+    return bool(_set_front(window))
+
+
+def keep_right_to_front():
+    """Takes the right to come to the front from every program we have passed it on to by starting it, and keeps it. False
+    if we have none, and so passed on none. docs/engine-facts.md, "Who may take the front"."""
+    return bool(_allow_front(_own_pid()))
+
+
+def switching_keys():
+    """Whether Alt, Tab and Shift are down. No other key of the owner's is ever looked at."""
+    return tuple(_key(code) < 0 for code in (VK_MENU, VK_TAB, VK_SHIFT))
+
+
+def boxes(pids):
+    """The titles of the message boxes these processes show."""
+    found = []
+    for window in windows(pids):
+        name, title = C.create_unicode_buffer(16), C.create_unicode_buffer(200)
+        _class_name(window, name, len(name))
+        if name.value == DIALOG:
+            _text(window, title, len(title))
+            found.append(title.value)
+    return found
 
 
 def client_on_screen(window):
@@ -168,11 +222,15 @@ def whole_screen():
     return left, top, left + width, top + height
 
 
-def idle_ms():
-    """How long ago Windows last saw input from anywhere."""
+def last_input():
+    """When Windows last saw input from anywhere, on its own clock."""
     last = _LastInput(C.sizeof(_LastInput))
     _last_input(C.byref(last))
-    return (_ticks() - last.time) & 0xFFFFFFFF
+    return last.time
+
+
+def idle_ms():
+    return (_ticks() - last_input()) & 0xFFFFFFFF
 
 
 class Display:

@@ -48,4 +48,8 @@ unsigned Refusals();
 const char* LastRefused(); // "" for none
 // What Windows says, test mode or not: the player has come to the game's window.
 bool ReallyInFront();
+// The same, told apart: no window at all is in front for a moment whenever the front changes hands, and always on a
+// desktop that is not the one the player is at.
+enum class Front { Ours, Another, Nobody };
+Front WhoIsInFront();
 }

@@ -16,6 +16,7 @@
 #include "process_lifetime.h"
 #include "screen_reader.h"
 #include "skill_key_service.h"
+#include "stay_behind.h"
 #include "test_command.h"
 #include "test_mode.h"
 #include "test_pipe.h"
@@ -286,12 +287,14 @@ bool Register(const D2RL::PluginContext* context) {
 		return false;
 	}
 	AsyncLog::InfoF(context, "[test] test mode, with the saves of the mod %s. The real keyboard, pad and pointer are left alone.", asked->mod.c_str());
+	StayBehind::Start(context);
 	return true;
 }
 
 void Tick(const D2RL::PluginContext* context) {
 	if (!g_pipe.Get().IsOpen()) return;
 	NoteUpdate(GetTickCount64());
+	StayBehind::Tick(context);
 	Watch(context);
 	for (auto& event : g_pipe.Get().Take()) switch (event.kind) {
 	case TestPipe::Kind::Connected: g_pipe.Get().Answer(Greeting); break;
@@ -317,6 +320,7 @@ void AfterUpdate(const D2RL::PluginContext* context) {
 }
 
 void Unregister() {
+	StayBehind::Stop();
 	g_pipe.Get().Close();
 	g_lines.clear();
 	g_running.reset();
