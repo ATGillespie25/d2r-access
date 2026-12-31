@@ -285,7 +285,7 @@ cells (`auto_walk.h`; the numbers are guesses). Where it falls short of the rule
   path ends and sends that; the path's target fields (`+0x10`, `+0x12`) held the same cell after every order measured. MEASURED 2026-12-31:
   it was another cell than the one asked for in about two orders of three, mostly a cell off. A walk came to stand when an order was
   over before the next might be given: of 33 such stops on long walks 16 followed an order under 4 cells off, and 17 one whose path
-  ended elsewhere than asked. One that went and stands is now given the next at once. An order given on the run does not stop the character.
+  ended elsewhere than asked. One that went and stands is now given the next at once. An order given on the run does not as a rule stop the character. One the game takes back, the character a step out and back again, counts as not set out.
 - A character without faster-run items covers 12 to 14 cells a second (MEASURED 2026-10-01).
 
 ### A wall the arrows run into

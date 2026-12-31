@@ -83,8 +83,10 @@ Step Walker::Tick(const CollisionWorld::World& world, const std::vector<Position
 	}
 	const Position leg = Leg(world, path, settings);
 	setOut_ |= ordered_ && Distance(world.player, orderedAt_) >= settings.stallDistance;
+	// Elsewhere than where it was ordered from. One that set out and is back there has got nowhere: the game took the step back.
+	const bool moved = setOut_ && Distance(world.player, orderedAt_) >= settings.stallDistance;
 	// Not after a blow: then it stood because it was hit.
-	if (settings.againBlocks && standing && setOut_ && !lost && !noted_ && Distance(world.player, order_) > settings.stallDistance) {
+	if (settings.againBlocks && standing && moved && !lost && !noted_ && Distance(world.player, order_) > settings.stallDistance) {
 		noted_ = true;
 		const auto before = std::ranges::find_if(shorts_, [&](const Short& other) {
 			return SameCell(other.order, order_) && SameCell(other.at, world.player);
@@ -96,9 +98,9 @@ Step Walker::Tick(const CollisionWorld::World& world, const std::vector<Position
 			return step;
 		} else before->left = left;
 	}
-	// One that went and now stands has nothing left to interrupt: no interval. Its next order clears `setOut_`, so
-	// a pinned character still gets no order at every update.
-	const bool gone = settings.atOnce && standing && setOut_;
+	// One that went and now stands has nothing left to interrupt: no interval. Its next order is given from where it
+	// stands, so a pinned character still gets no order at every update.
+	const bool gone = settings.atOnce && standing && moved;
 	const bool due = !ordered_ || gone || now < orderMs_ || now - orderMs_ >= settings.orderIntervalMs;
 	const bool stands = gone || (standing && (now < orderMs_ || now - orderMs_ >= Interval(settings)));
 	const bool obstructed = ordered_ && (std::exchange(renew_, false)

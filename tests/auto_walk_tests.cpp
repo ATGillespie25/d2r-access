@@ -211,6 +211,26 @@ int main() {
 		Check(last == Event::Blocked, "and it ends blocked");
 	}
 	{
+		// SEEN 2026-12-31 in the camp: a step out, and the game takes it back. That is not having gone.
+		const World world = Field({20, 60});
+		World stepped = world;
+		stepped.player.x += 1;
+		const std::vector<Position> path{{40, 60}};
+		AutoWalk::Walker walker;
+		walker.Start();
+		(void)walker.Tick(world, path, 1000, settings);
+		int orders = 0;
+		bool blocked = false;
+		for (uint64_t now = 1007; now < 1240; now += 14) {
+			const auto out = walker.Tick(stepped, path, now, settings).event;
+			const auto back = walker.Tick(world, path, now + 7, settings, -1, true).event;
+			orders += (out == Event::Order) + (back == Event::Order);
+			blocked |= out == Event::Blocked || back == Event::Blocked;
+		}
+		Check(orders == 0 && !blocked, "back where it was, it gets no order at once, and that is no loop");
+		Check(walker.Tick(world, path, 1250, settings, -1, true).event == Event::Order, "it is ordered again when orders may be");
+	}
+	{
 		// A corner of short legs: at each it stands one update and no longer.
 		for (const uint64_t step : {7, 16, 33}) {
 			World world = Field({20, 60});
