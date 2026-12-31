@@ -471,6 +471,7 @@ Chosen 2026-12-31 while fixing the menus ([why](devlog/2026-12-31-menu-outcomes.
 84. Enter on a text the player went to is "Not on a button" in every menu, not only in dialogs. The game opened its chat there. Over the bag, the stash
     and a trade Enter still opens the chat.
 85. D with an item in hand is "Refused, Bolts" on every place: over another item, an empty cell, a slot or a belt key.
+86. The headings of a game's extensions are said once, before the first of them.
 
 ## 10. Phrase book
 

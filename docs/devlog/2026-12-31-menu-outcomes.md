@@ -28,3 +28,7 @@ Nothing was said over another item and on a worn slot. The game does nothing the
 ## The belt key left empty
 
 "Key 1, Empty" after "In hand" came when the reader saw the hand before the cursor did. The place is remembered while the item is in hand and the cursor stays. A potion that falls down the column is still said.
+
+## The extensions' headings
+
+Said twice on the page of a game's extensions. Why is not known: no test reaches that window, and its layout can't be read. The second pair is left out by its words alone, on that page only, and the log now has the page piece by piece.

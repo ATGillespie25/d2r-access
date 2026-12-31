@@ -18,11 +18,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 - **"Found, Den of Evil" is said before "No enemies"** when the last enemy of a fight dies (2026-12-31, at 60 updates a second, `03-kill-one-of-three`): news that waits for calm
   went out 131 ms before the kill was noted. `News::Calm` sees no living enemy at once, the kill is found later. The fight's outcome is to come first ([speech design](speech-design.md), 2.9). Low: the owner wouldn't mind it.
 
-### In menus and windows
-
-- J on Extensions, in a game's details, says "Extension. Version / Role" twice. Not in the logs we have. `ReadDetails` (`multiplayer_reader.cpp`) joins every text
-  under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.
-
 ### Circling before an enemy out of reach, 2026-12-31
 
 F on an enemy that stands behind something, in the Blood Moor from 5226,6145 to 5234,6132. The character goes to the same cell again and again, and the player hears nothing for 2.5 to 3.5 s, until "Blocked, going round" or

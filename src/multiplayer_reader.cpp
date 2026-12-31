@@ -27,6 +27,7 @@ constexpr std::string_view DetailOwner = "multiplayer game "; // and its name
 MultiplayerStatus::Reader g_reader;
 uint64_t g_lastPoll = 0;
 bool g_wasOpen = false;
+std::string g_nodes; // the page of extensions last logged
 bool g_enabled = true;
 
 uintptr_t Child(uintptr_t parent, std::string_view name) {
@@ -51,11 +52,14 @@ uintptr_t Details(uintptr_t panel) {
 }
 
 // What is told of the chosen game: its texts by name, and those of the page its tabs have open.
-struct Told { std::string name, summary, description, page; };
+// `nodes` is the page of extensions node by node, for the log: why its headings come twice is not known.
+struct Told { std::string name, summary, description, page, nodes; };
 Told ReadDetails(uintptr_t details) {
 	Told told;
 	if (!NativeUi::Visible(details)) return told;
-	constexpr std::string_view Pages[] = {"GameInfoContainer", "PlayersContainer", "PluginsContainer"};
+	constexpr std::string_view Extensions = "PluginsContainer", Pages[] = {"GameInfoContainer", "PlayersContainer", Extensions};
+	std::vector<std::string> texts;
+	bool extensions = false;
 	const auto snapshot = NativeUi::Snapshot(details, 0);
 	std::vector<bool> inPage(snapshot.nodes.size()), hidden(snapshot.nodes.size());
 	for (size_t i = 0; i < snapshot.nodes.size(); ++i) {
@@ -63,6 +67,7 @@ Told ReadDetails(uintptr_t details) {
 		const bool inside = node.parent >= 0;
 		const size_t parent = inside ? static_cast<size_t>(node.parent) : 0;
 		inPage[i] = (inside && inPage[parent]) || std::ranges::find(Pages, node.name) != std::end(Pages);
+		extensions |= node.name == Extensions;
 		hidden[i] = (inside && hidden[parent]) || SensitiveName(node.name);
 		if (hidden[i] || node.kind != UiText::Kind::Text) continue;
 		const auto text = UiText::Clean(node.text);
@@ -71,8 +76,10 @@ Told ReadDetails(uintptr_t details) {
 		if (node.name == "SelectedGameName") told.name = text;
 		else if (node.name == "SelectedGameSummary") told.summary = MultiplayerLists::Summary(text);
 		else if (node.name == "GameDescriptionText") told.description = text;
-		if (inPage[i]) told.page += (told.page.empty() ? "" : told.page.ends_with('.') ? " " : ". ") + text;
+		if (inPage[i]) texts.push_back(text);
+		if (inPage[i] && extensions) told.nodes += (inside ? snapshot.nodes[parent].name + '/' : std::string{}) + node.name + "=\"" + text + "\" ";
 	}
+	told.page = MultiplayerLists::Page(texts, extensions);
 	return told;
 }
 }
@@ -116,6 +123,10 @@ void Tick(const D2RL::PluginContext* context) {
 	snapshot.browseEmpty = VisibleText(empty);
 	// The row has said the name and how many play. The rest waits to be asked for: with J, or on the tabs of its details.
 	if (auto told = ReadDetails(Details(panel)); !told.name.empty() || !told.summary.empty()) {
+		if (told.nodes != g_nodes) {
+			g_nodes = told.nodes;
+			AsyncLog::InfoF(context, "[multiplayer] extensions: %s", g_nodes.c_str());
+		}
 		OnDemandReader::OfferDetail(std::string(DetailOwner) + told.name, std::move(told.page));
 		snapshot.selectedName = std::move(told.name);
 		for (auto* text : {&told.summary, &told.description})
@@ -133,6 +144,7 @@ void Reset() {
 	g_reader.Reset();
 	g_lastPoll = 0;
 	g_wasOpen = false;
+	g_nodes.clear();
 }
 
 }

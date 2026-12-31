@@ -39,6 +39,9 @@ std::string Stem(std::string_view name);
 std::string Spelled(std::string_view name);
 // A game's row without the columns that hold only a dash.
 std::string Row(std::string_view words);
+// The texts of a page of a game's details as one. `headed`: the first two are the headings of a table, and where the page
+// holds that pair again, it is left out.
+std::string Page(const std::vector<std::string>& texts, bool headed);
 // "Normal • Vanilla • 3/8 Players" as "Normal, Vanilla": how many play was said with the row.
 std::string Summary(std::string_view words);
 

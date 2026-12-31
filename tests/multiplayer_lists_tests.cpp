@@ -27,6 +27,10 @@ int main() {
 		&& WithoutHint(Hint, Hint) == Hint, "however they are joined, and is left alone where there is none");
 	Check(Pressed(true, false) == Number::Steps && Pressed(false, true) == Number::Stays && Pressed(false, false) == Number::Off,
 		"at its highest a number stays as it is, and is not unavailable");
+	Check(Page({"Extension", "Version / Role", "Extension", "Version / Role", "Loot filter", "1.2 / Host", "Loot filter", "1.2 / Host"}, true)
+		== "Extension. Version / Role. Loot filter. 1.2 / Host. Loot filter. 1.2 / Host", "the extensions' headings are said once, and a line of theirs as often as it is there");
+	Check(Page({"JOHAN", "Level 5", "JOHAN", "Level 5", "Ends."}, false) == "JOHAN. Level 5. JOHAN. Level 5. Ends." && Page({"Extension"}, true) == "Extension" && Page({}, true).empty(),
+		"and two players alike are two");
 	Check(Summary("Hell \xE2\x80\xA2 and/or") == "Hell, and/or", "where only a count is left out");
 
 	{

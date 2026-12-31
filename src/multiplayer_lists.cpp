@@ -171,6 +171,16 @@ std::string Summary(std::string_view words) {
 	});
 }
 
+std::string Page(const std::vector<std::string>& texts, bool headed) {
+	constexpr size_t Headings = 2;
+	std::string page;
+	for (size_t i = 0; i < texts.size(); ++i) {
+		if (headed && i >= Headings && i + 1 < texts.size() && texts[i] == texts[0] && texts[i + 1] == texts[1]) { ++i; continue; }
+		page += (page.empty() ? "" : page.ends_with('.') ? " " : ". ") + texts[i];
+	}
+	return page;
+}
+
 void Wait::Begin(std::string_view front, uint64_t now) {
 	since_ = now ? now : 1;
 	front_ = front;
