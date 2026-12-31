@@ -1,14 +1,17 @@
-"""Which copy of the game plays which script next. Nothing here talks to a game.
+"""Which of a check's scripts is played next. Nothing here talks to a game, or knows of other checks (turns.py).
 
 A copy that is free takes the next script, the longest known one first, so that no long one is left for the end. Starting a
-game costs more than most scripts take, so scripts that share a game stay together, and a copy without such a game only
-starts one if that is sooner than leaving the rest to those that have one.
+game costs more than most scripts take, so a check only asks for one more if that is sooner than leaving the rest to those
+it has.
 """
 from dataclasses import dataclass
 import json
+import os
 from pathlib import Path
 import threading
 import time
+
+from lock import patiently
 
 # What a script costs beside its own steps, for estimates only: measured on 2026-12-31, a start 30 to 40 s with the way
 # into play, and 10 s to leave the last script's game and enter the next.
@@ -29,91 +32,83 @@ class Job:
 
 
 class Queue:
+    """What one check has still to play. Which games it may use is for the pool to say (pool.py)."""
     def __init__(self, jobs, in_order=False, clock=time.monotonic):
         """`in_order` for one player that is to take them as they are given."""
         self.in_order, self.halted, self.clock = in_order, '', clock
         # Those of unknown length first, for one of them may be the longest.
         self.waiting = list(jobs) if in_order else sorted(jobs, key=lambda job: (job.seconds is not None, -(job.seconds or 0)))
-        self.playing = {}  # copy: its job
-        self.sharers = {}  # copy whose game is one that scripts share: when it should be done with its job
-        self.changed = threading.Condition()
+        self.playing = {}  # copy: (its job, when it should be done with it)
+        self.lock = threading.Lock()
 
-    def expect(self, copy, seconds):
-        """This copy has a game that scripts share from the start, and it is ready after so long."""
-        self.sharers[copy] = self.clock() + seconds
+    def over(self):
+        with self.lock:
+            return not self.playing and (not self.waiting or bool(self.halted))
 
-    def take(self, copy, shares=False, running=False):
-        """The next job for this copy, or None. `running`: it has a game, and with `shares` one that scripts share. With
-        a game running, None says that there is nothing for that game: end it and ask again. Without one, all is over;
-        until then it waits, for a copy that fails gives its script back."""
-        with self.changed:
-            if not shares:
-                self.sharers.pop(copy, None)
-                self.changed.notify_all()
-            while not self.halted:
-                if job := self._next(copy, shares):
-                    self.waiting.remove(job)
-                    self.playing[copy] = job
-                    if job.shares:
-                        self.sharers[copy] = self.clock() + job.cost + (0 if shares else START_SECONDS - NEXT_SECONDS)
-                    return job
-                if running or not self.waiting and not self.playing:
-                    return None
-                self.changed.wait()
-            return None
+    def wishes(self):
+        """(scripts, starts): how many scripts wait that a loaded game could play at once, and how many games it is worth
+        starting for what waits."""
+        with self.lock:
+            if self.halted:
+                return 0, 0
+            if self.in_order:
+                return len(self.waiting), len(self.waiting)
+            shared = [job for job in self.waiting if job.shares]
+            left = [max(0.0, done - self.clock()) for job, done in self.playing.values() if job.shares]
+            starts, players, seconds = 0, len(left), sum(left) + sum(job.cost for job in shared)
+            # A game of its own can begin in START_SECONDS. Would the others be through with everything by then?
+            while starts < len(shared) and (not players or seconds / players > START_SECONDS):
+                starts, players, seconds = starts + 1, players + 1, seconds + START_SECONDS
+            return len(shared), starts + len(self.waiting) - len(shared)
 
-    def _next(self, copy, shares):
+    def take(self, copy, ready=False):
+        """The next job for this copy, or None. `ready`: it has a game that scripts share."""
+        with self.lock:
+            job = None if self.halted else self._next(ready)
+            if job:
+                self.waiting.remove(job)
+                self.playing[copy] = job, self.clock() + job.cost + (0 if ready else START_SECONDS - NEXT_SECONDS)
+            return job
+
+    def _next(self, ready):
         if self.in_order:
             return next(iter(self.waiting), None)
         own = next((job for job in self.waiting if not job.shares), None)
         shared = [job for job in self.waiting if job.shares]
-        if shares and shared:
-            # With every copy at the shared ones, somebody has to begin with the others in time: a start in the end would be
-            # waited for by all.
-            others = len(self.sharers) - 1
-            return own if own and others and sum(job.cost for job in shared) / others <= START_SECONDS + own.cost else shared[0]
-        if own or not shared:
-            return own
-        # With its own game this copy could begin in START_SECONDS. Would the others be through with everything by then?
-        others = [max(0.0, done - self.clock()) for sharer, done in self.sharers.items() if sharer != copy]
-        if others and (sum(others) + sum(job.cost for job in shared)) / len(others) <= START_SECONDS:
-            return None
-        return shared[0]
+        if not ready or not shared:  # one that needs a start anyway comes before those that don't
+            return own or next(iter(shared), None)
+        # With every copy at the shared ones, somebody has to begin with the others in time: a start in the end would be
+        # waited for by all.
+        others = sum(job.shares for job, _ in self.playing.values())
+        return own if own and others and sum(job.cost for job in shared) / others <= START_SECONDS + own.cost else shared[0]
 
     def done(self, copy):
-        with self.changed:
+        with self.lock:
             self.playing.pop(copy, None)
-            self.changed.notify_all()
 
     def give_back(self, copy):
         """The copy could not play its job, which says nothing of the job."""
-        with self.changed:
-            if job := self.playing.pop(copy, None):
-                self.waiting.insert(0, job)
-            self.changed.notify_all()
-
-    def leave(self, copy):
-        """The copy plays no more."""
-        self.give_back(copy)
-        with self.changed:
-            self.sharers.pop(copy, None)
-            self.changed.notify_all()
+        with self.lock:
+            if copy in self.playing:
+                self.waiting.insert(0, self.playing.pop(copy)[0])
 
     def halt(self, why):
         """Nobody takes another job."""
-        with self.changed:
+        with self.lock:
             self.halted = self.halted or why
-            self.changed.notify_all()
 
 
 def known_times(home):
     """{script: seconds} of earlier checks."""
     try:
-        return {name: float(seconds) for name, seconds in json.loads((Path(home) / 'times.json').read_text(encoding='utf-8')).items()}
+        return {name: float(seconds) for name, seconds in json.loads(patiently(lambda: (Path(home) / 'times.json').read_text(encoding='utf-8'))).items()}
     except (OSError, ValueError, AttributeError, TypeError):
         return {}
 
 
 def keep_times(home, times):
     if times:
-        (Path(home) / 'times.json').write_text(json.dumps(known_times(home) | times, indent=1), encoding='utf-8')
+        # Whole or not at all. Of two checks that end in the same moment one may lose its times, which are only estimates.
+        new = Path(home) / f'times-{os.getpid()}.new'
+        new.write_text(json.dumps(known_times(home) | times, indent=1), encoding='utf-8')
+        patiently(lambda: os.replace(new, Path(home) / 'times.json'))

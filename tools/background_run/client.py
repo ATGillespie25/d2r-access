@@ -16,7 +16,8 @@ GREETING = 'd2r-access test 4'  # src/test_driver.cpp
 # end of a command was one of them, so after this long another command is sent for another mark.
 MARK_SECONDS = 2
 SECURITY = 0x100000 | 0x10000  # SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION: the other end may not act as us
-READ_WRITE, OPEN_EXISTING = 0xC0000000, 3
+READ_WRITE, OPEN_EXISTING, PIPE_BUSY = 0xC0000000, 3, 231
+TELL_SECONDS = 1  # the mod lets go within milliseconds, so this long means that somebody is there; only what is told hangs on it
 _create = desktop.bind(desktop.kernel32, 'CreateFileW', W.HANDLE, W.LPCWSTR, W.DWORD, W.DWORD, C.c_void_p, W.DWORD, W.DWORD, W.HANDLE)
 _server = desktop.bind(desktop.kernel32, 'GetNamedPipeServerProcessId', W.BOOL, W.HANDLE, C.POINTER(W.DWORD))
 
@@ -25,10 +26,32 @@ class NotThere(Exception):
     """Nobody has opened the pipe yet."""
 
 
+class Busy(NotThere):
+    """Another has the pipe, which takes one at a time, or had it until a moment ago: the mod has yet to let go of it."""
+
+
+def patient(session, home, running, tell=lambda text: None):
+    """A Client, once whoever has the pipe is through, for as long as `running` says that there is a game. Somebody who
+    really is at work there is told of, once."""
+    since, told = time.monotonic(), False
+    while True:
+        try:
+            return Client(session, home)
+        except Busy:
+            if not running():
+                raise
+            if not told and time.monotonic() - since > TELL_SECONDS:
+                told = True
+                tell('another program talks to the game, and has to be through first')
+            time.sleep(0.02)
+
+
 class Client:
     def __init__(self, session, home):
         handle = _create(session.pipe, READ_WRITE, 0, None, OPEN_EXISTING, SECURITY, None)
         if handle in (None, W.HANDLE(-1).value):
+            if C.get_last_error() == PIPE_BUSY:
+                raise Busy('another program talks to the game')
             raise NotThere(f'the mod can not be reached: {C.WinError(C.get_last_error())}')
         self.pipe = open(msvcrt.open_osfhandle(handle, 0), 'r+b', buffering=0)
         pid = W.DWORD()

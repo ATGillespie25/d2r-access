@@ -4,12 +4,15 @@ files, copies of all else, and in them a build of the mod of our choice. docs/te
 The owner's files are only read. A link can't be told from the file it leads to, so nothing here opens one for writing or
 changes its attributes; `touched` finds out whether the game did.
 """
+import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import stat
 import time
+
+from lock import patiently
 
 STAGES = Path(r'C:\temp')  # where our worktrees stage their builds, docs/testing.md
 INSTALLED = 'installed'
@@ -65,28 +68,62 @@ def about(build, game):
     return f'Mod build played: {which}, of {time.strftime("%Y-%m-%d %H:%M", time.localtime(when))}{older}.'
 
 
-def wanted_from(game, build):
-    """{path in the copy: [size, time, whether it is a link, the file it is made from]}"""
-    def files(root):
-        for folder, names, found in os.walk(root):
-            relative = Path(folder).relative_to(root)
-            in_data = relative.parts[:1] and relative.parts[0].lower() == 'data'
-            if not in_data:
-                names[:] = [name for name in names if name.lower() not in LEFT_OUT]
-                found = [name for name in found if name.lower() not in LEFT_OUT]
-            for name in found:
-                yield relative / name, Path(folder) / name, in_data
+def _files(root):
+    """(path in it, the file, whether it is of the game's data), without what is left out."""
+    for folder, names, found in os.walk(root):
+        relative = Path(folder).relative_to(root)
+        in_data = relative.parts[:1] and relative.parts[0].lower() == 'data'
+        if not in_data:
+            names[:] = [name for name in names if name.lower() not in LEFT_OUT]
+            found = [name for name in found if name.lower() not in LEFT_OUT]
+        for name in found:
+            yield relative / name, Path(folder) / name, in_data
 
+
+def _of_the_build(build):
+    """What wanted_from() gives of the mod."""
     out = {}
-    for relative, source, in_data in files(game):
-        if not of_the_mod(relative):
-            about_it = source.stat()  # of the file itself; what a folder's list says of a linked one can be old
-            out[str(relative)] = [about_it.st_size, about_it.st_mtime_ns, bool(in_data and about_it.st_size >= LINKED_FROM), str(source)]
-    for relative, source, _ in files(Path(build) / PLUGINS):
+    for relative, source, _ in _files(Path(build) / PLUGINS):
         if of_the_mod(PLUGINS / relative):
             about_it = source.stat()
             out[str(PLUGINS / relative)] = [about_it.st_size, about_it.st_mtime_ns, False, str(source)]
     return out
+
+
+def wanted_from(game, build):
+    """{path in the copy: [size, time, whether it is a link, the file it is made from]}"""
+    out = {}
+    for relative, source, in_data in _files(game):
+        if not of_the_mod(relative):
+            about_it = source.stat()  # of the file itself; what a folder's list says of a linked one can be old
+            out[str(relative)] = [about_it.st_size, about_it.st_mtime_ns, bool(in_data and about_it.st_size >= LINKED_FROM), str(source)]
+    return out | _of_the_build(build)
+
+
+def _bare(wanted):
+    """Without where each file comes from: the same build may be handed in from another folder."""
+    return {name: each[:3] for name, each in wanted.items()}
+
+
+def fingerprint(wanted):
+    """A name for a copy made from `wanted`, as wanted_from() gives it: two that are alike have the same."""
+    return hashlib.sha256(json.dumps(_bare(wanted), sort_keys=True).encode()).hexdigest()[:16]
+
+
+def hand_in(build, to):
+    """Copies the mod in the folder `build` to the folder `to`, which may be there already, for a check that waits or goes on
+    while the next build is made in `build`."""
+    to, before = Path(to), _of_the_build(build)
+    if not to.exists():
+        half = to.with_suffix('.half')
+        shutil.rmtree(half, ignore_errors=True)
+        for relative, (_, _, _, source) in before.items():
+            (half / relative).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, half / relative)
+        patiently(lambda: os.replace(half, to))
+    if being_built(build) or _of_the_build(build) != before:
+        shutil.rmtree(to, ignore_errors=True)
+        raise RuntimeError(f'{build} has changed meanwhile, so its build is not finished')
 
 
 def _stamp(copy):
@@ -135,7 +172,8 @@ def remove(copy):
 
 def current(copy, wanted):
     """Whether the copy is made from `wanted`, as wanted_from() gives it now."""
-    return _stamp(copy) == wanted
+    stamp = _stamp(copy)
+    return stamp is not None and _bare(stamp) == _bare(wanted)
 
 
 def make(copy, game, build):

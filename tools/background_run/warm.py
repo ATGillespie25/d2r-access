@@ -1,4 +1,4 @@
-"""Test copies whose game stays loaded between checks, so that a check begins at once. docs/testing.md, "Warm copies".
+"""Test copies whose game stays loaded for the next script of whoever's turn it is. docs/testing.md, "Warm copies".
 
 A warm copy is a run like any other, on a desktop of its own and with a guard of its own. Its guard also brings the game to
 the main menu, at first and after each check, and ends it as soon as the owner starts Diablo. A check plays in it by the pipe
@@ -20,7 +20,6 @@ import session as run
 # How many characters the game has at a time, the one to be played and the one before it. Never another number: rows that the
 # list has when the menu opens stay until it opens again, so one more would not be listed and one fewer leaves a dead row.
 ROWS = 2
-LOCK = 'warm.lock'    # held while copies are being made warm, which is a matter of seconds
 REST = 'rest'         # the runner asks the guard for the main menu
 AT_REST = 'at-rest'   # the guard says that the game is there
 KNOWN = 'warm.json'   # the names this game has had, and how many scripts it has played
@@ -83,7 +82,7 @@ def about(name, own, session):
     played = known(own)['played']
     until = Path(desktop.program(session.until) or 'which has ended').name
     return (f'{name} is warm: {state}. It has the build of {when} from {session.build}, has played {played} script{"s" * (played != 1)}, '
-            f'and ends with process {session.until}, {until}.')
+            f'and ends with process {session.until}, {until}, unless another uses the pool by then.')
 
 
 def known(own):

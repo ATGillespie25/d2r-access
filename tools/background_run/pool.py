@@ -1,0 +1,243 @@
+"""The test games that all checks share, from whatever worktree: who is in line, who plays in which copy, and whose turn is
+next. docs/testing.md, "One pool of games". The rules are in turns.py.
+
+There is no program that runs for it. The table is a file, and whoever wants something from it takes its lock, clears away
+those that have ended, looks, writes and lets go, all in a few milliseconds. Each asker has a file locked for as long as
+its process lives, so Windows says who is still there.
+
+**Why it can't lock up:** whoever holds a game gives it back after one script and waits for nobody meanwhile, so every wait
+ends when a script does. The table's lock is let go before anything is waited for.
+"""
+import contextlib
+from dataclasses import dataclass
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import time
+
+import copies
+import desktop
+import guard
+from lock import held, Lock, patiently
+import run as runner
+import turns
+import warm
+
+# How many games there are at once, for all together. docs/testing.md, "One pool of games", has what was measured.
+GAMES = 4
+FOLDER, TABLE, TABLE_LOCK, BUILDS = 'pool', 'table.json', 'table.lock', 'builds'
+TRY_SECONDS = 0.005  # between two tries for the table, which nobody has for longer than it takes to read a few files
+
+
+def _read(folder):
+    try:
+        return turns.Table.read(json.loads(patiently(lambda: (folder / TABLE).read_text(encoding='utf-8'))))
+    except FileNotFoundError:
+        return turns.Table()
+
+
+def _lives(tie):
+    pid, began = tie
+    return desktop.ended(pid) is False and desktop.began(pid) == began
+
+
+def heir(home, but=0):
+    """A process other than `but` that loaded games are still kept for, or 0. Without the lock, for a guard asks this."""
+    return next((tie[0] for tie in _read(Path(home) / FOLDER).ties if tie[0] != but and _lives(tie)), 0)
+
+
+@dataclass
+class Turn:
+    copy: int
+    ready: bool  # a game with the asker's build is loaded there
+
+
+class Pool:
+    def __init__(self, home, games=None):
+        self.home, self.games = Path(home), games or GAMES
+        self.folder = self.home / FOLDER
+
+    @contextlib.contextmanager
+    def table(self):
+        """The table, for us alone and without those who have ended. What is changed in it is written at the end."""
+        self.folder.mkdir(parents=True, exist_ok=True)
+        lock = Lock(self.folder, TABLE_LOCK)
+        try:
+            while not lock.take():
+                time.sleep(TRY_SECONDS)
+            table = _read(self.folder)
+            before = table.written()
+            for name in [name for name in table.askers if not held(self.folder, f'{name}.lock')]:
+                self.forget(table, name)
+            yield table
+            if table.written() != before:
+                new = self.folder / f'{TABLE}.new'
+                new.write_text(json.dumps(table.written(), indent=1), encoding='utf-8')
+                patiently(lambda: os.replace(new, self.folder / TABLE))
+        finally:
+            lock.close()
+
+    def forget(self, table, name):
+        """Takes out a check that is through, or whose process has ended with a game in its hands."""
+        holds = list(table.askers[name].holds)
+        table.leave(name)
+        for copy in holds:
+            own = runner.copy_home(self.home, copy)
+            if guard.alive(own):
+                (own / warm.REST).write_text('')  # its guard brings the game back to the main menu
+        for path in self.folder.glob(f'{name}.*'):
+            with contextlib.suppress(OSError):
+                path.unlink()
+        wanted = {each.build for each in table.askers.values()}
+        for build in (self.folder / BUILDS).glob('*'):
+            if build.name not in wanted:
+                shutil.rmtree(build, ignore_errors=True)
+
+    def survey(self, table):
+        """(free, loaded, quiet, out of use): the copies that nobody holds, {copy: build} of the games that run in them,
+        whether all of those are at rest, and the copies where an earlier run was not put back."""
+        free, loaded, quiet, broken = [], {}, True, []
+        taken = {copy for each in table.askers.values() for copy in each.holds}
+        for copy in range(1, self.games + 1):
+            own = runner.copy_home(self.home, copy)
+            if copy in taken:
+                continue
+            if guard.alive(own):
+                if (own / 'stop').exists() or not table.game(copy).build:
+                    quiet = False  # it is ending
+                    continue
+                loaded[copy] = table.game(copy).build
+                quiet = quiet and (own / warm.AT_REST).exists()
+            elif (own / 'run.json').exists():
+                broken.append(copy)
+                continue
+            free.append(copy)
+        return free, loaded, quiet, broken
+
+    def join(self, caller, build='', folder='', tie=0, **wishes):
+        """Our place at the end of the line. `build` is the game folder and the one with the mod, or nothing; `tie` a process
+        that loaded games are to be kept for."""
+        return Place(self, caller, build, folder, tie, wishes)
+
+    def askers(self):
+        """The checks that are in line or play, in the order they came."""
+        with self.table() as table:
+            return sorted(table.askers.values(), key=lambda each: each.came)
+
+    def about(self):
+        """A line for each check there is, for the listener."""
+        with self.table() as table:
+            out = []
+            for each in sorted(table.askers.values(), key=lambda each: each.came):
+                where = f'plays in {" and ".join(f"copy {copy}" for copy in sorted(each.holds))}' if each.holds else f'waits, with {table.ahead(each.name)} ahead'
+                out.append(f'The check from {each.caller}{" that is to be alone" * each.alone} {where}.')
+            return out
+
+    def stop(self, caller=None, names=None):
+        """Tells the checks of this caller, or all, or of them those of these `names`, to end, and ends the games they play in.
+        {name: those copies}"""
+        with self.table() as table:  # while nobody can give one of them to another
+            asked = [each for each in table.askers.values() if caller in (None, each.caller) and (names is None or each.name in names)]
+            for each in asked:
+                (self.folder / f'{each.name}.stop').write_text('')
+                for own in (runner.copy_home(self.home, copy) for copy in each.holds):
+                    if guard.alive(own):
+                        (own / 'stop').write_text('')
+            return {each.name: list(each.holds) for each in asked}
+
+
+class Place:
+    """One check's place in the line, for as long as this process lives or until leave()."""
+    def __init__(self, pool, caller, build, folder, tie, wishes):
+        self.pool, self.name, self.ahead, self.broken = pool, f'{os.getpid()}-{secrets.token_hex(4)}', 0, []
+        self.wished = 0, 0  # as the table has it, for others go by it
+        wanted = copies.wanted_from(*build) if build else {}
+        self.build = copies.fingerprint(wanted) if build else ''
+        self.folder = pool.folder / BUILDS / self.build  # with the mod as it is now
+        with pool.table() as table:
+            self.lock = Lock(pool.folder, f'{self.name}.lock')
+            self.lock.take()
+            try:
+                if build:
+                    copies.hand_in(build[1], self.folder)
+            except BaseException:
+                self.lock.close()
+                raise
+            table.join(turns.Asker(self.name, str(caller), self.build, str(folder), **wishes))
+            table.ties = [each for each in table.ties if each[0] != tie and _lives(each)] + ([[tie, desktop.began(tie)]] if tie else [])
+        if build and copies.fingerprint(copies.wanted_from(build[0], self.folder)) != self.build:
+            self.leave()
+            raise RuntimeError(f'{build[1]} has changed meanwhile, so its build is not finished')
+
+    def _wish(self, me, scripts, starts):
+        self.wished = me.scripts, me.starts = scripts, starts
+
+    def _give(self, table, me, copy):
+        table.give(self.name, copy)
+        self.wished = me.scripts, me.starts
+
+    def _turns(self, table, me, scripts, starts, had=None):
+        """([(name, copy)] of all that is given now, the games loaded)."""
+        self._wish(me, scripts, starts)
+        table.begin_alone()
+        free, loaded, quiet, self.broken = self.pool.survey(table)
+        return table.shared_out(free, loaded, quiet or had is not None, had), loaded
+
+    def ask(self, scripts, starts):
+        """A Turn, or None if it isn't ours. `scripts` and `starts` as in turns.Asker."""
+        with self.pool.table() as table:
+            me = table.askers[self.name]
+            given, loaded = self._turns(table, me, scripts, starts)
+            copy = next((copy for name, copy in given if name == self.name), None)
+            if copy is None:
+                self.ahead = table.ahead(self.name)
+                return None
+            self._give(table, me, copy)
+            return Turn(copy, bool(scripts) and loaded.get(copy) == self.build)
+
+    def keep(self, copy, scripts, starts):
+        """After a script: whether the game is still ours for the next one, with all others looked at anew. If not, give it
+        back."""
+        with self.pool.table() as table:
+            me = table.askers[self.name]
+            table.take_back(self.name, copy)
+            given, _ = self._turns(table, me, scripts, starts, copy)
+            if (self.name, copy) in given:
+                self._give(table, me, copy)
+                return True
+            me.holds.append(copy)
+            return False
+
+    def loads(self, copy, shared=True):
+        """Says that we are about to start a game in this copy, and whether others may play in it after us."""
+        with self.pool.table() as table:
+            game = table.game(copy)
+            game.build, game.folder = (self.build, table.askers[self.name].folder) if shared else ('', '')
+
+    def give_back(self, copy, scripts=0, starts=0, avoid=False):
+        with self.pool.table() as table:
+            me = table.askers[self.name]
+            self._wish(me, scripts, starts)
+            table.take_back(self.name, copy)
+            me.avoids += [copy] * avoid
+
+    def fitting(self):
+        """How many games with our build are loaded and free."""
+        with self.pool.table() as table:
+            return list(self.pool.survey(table)[1].values()).count(self.build)
+
+    def stopped(self):
+        return (self.pool.folder / f'{self.name}.stop').exists()
+
+    def leave(self):
+        with self.pool.table() as table:
+            self.lock.close()
+            self.pool.forget(table, self.name)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.leave()

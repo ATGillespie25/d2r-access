@@ -3,6 +3,7 @@ several stand-ins (background_run_tests.py) playing at once. No game is started,
 
 Usage: test_copies_tests.py <test-driver-tests.exe>
 """
+import functools
 import json
 import os
 from pathlib import Path
@@ -20,7 +21,7 @@ import copies
 import desktop
 import guard
 import lanes
-import lock
+import pool
 import run as runner
 import session as run
 from sharing import Job, keep_times, known_times, Queue
@@ -35,63 +36,55 @@ def jobs(**seconds):
 
 
 class QueueTests(unittest.TestCase):
-    def taken(self, queue, copy, **state):
-        job = queue.take(copy, **state)
+    def taken(self, queue, copy, ready=False):
+        job = queue.take(copy, ready)
         return job and job.name
 
     def test_the_longest_first_and_the_unknown_before_it(self):
         queue = Queue(jobs(a=5, b=30, c=None, d=20))
-        out = [self.taken(queue, 1)] + [self.taken(queue, 1, shares=True, running=True) for _ in range(4)]
-        self.assertEqual(out, ['c', 'b', 'd', 'a', None])
+        self.assertEqual([self.taken(queue, 1, True) for _ in range(5)], ['c', 'b', 'd', 'a', None])
 
     def test_in_order(self):
         queue = Queue(jobs(a=5, own=None, b=30), in_order=True)
         self.assertEqual([self.taken(queue, 0) for _ in range(3)], ['a', 'own', 'b'])
 
-    def test_scripts_that_share_a_game_stay_together(self):
-        queue = Queue(jobs(a=50, b=40, c=30, own1=5, own2=6))
-        self.assertEqual(self.taken(queue, 1), 'own2', 'one with a game of its own costs a start anyway, so it goes first')
-        self.assertEqual(self.taken(queue, 2), 'own1')
-        self.assertEqual(self.taken(queue, 1, running=True), 'a')
-        self.assertEqual(self.taken(queue, 2, running=True), 'b', 'the rest is worth another start')
-        self.assertEqual(self.taken(queue, 1, shares=True, running=True), 'c')
+    def test_one_with_a_game_of_its_own_costs_a_start_anyway_so_it_goes_first(self):
+        queue = Queue(jobs(a=50, b=40, own1=5, own2=6))
+        self.assertEqual([self.taken(queue, copy) for copy in (1, 2, 3)], ['own2', 'own1', 'a'])
 
-    def test_one_for_a_game_of_its_own_is_not_left_for_last(self):
+    def test_nor_is_it_left_for_last(self):
         queue = Queue(jobs(a=50, b=40, c=30, own=5))
-        for copy in (1, 2):
-            queue.expect(copy, 0)
-        self.assertEqual([self.taken(queue, copy, shares=True) for copy in (1, 2, 1, 2)], ['a', 'b', 'own', 'c'])
+        self.assertEqual([self.taken(queue, copy, True) for copy in (1, 2, 1, 2)], ['a', 'b', 'own', 'c'])
         queue = Queue(jobs(a=90, b=80, own=5))
-        queue.expect(1, 0)
-        self.assertEqual([self.taken(queue, 1, shares=True) for _ in range(3)], ['a', 'b', 'own'], 'alone it makes no difference, but for one start less')
+        self.assertEqual([(self.taken(queue, 1, True), queue.done(1))[0] for _ in range(3)], ['a', 'b', 'own'], 'alone it makes no difference, but for one start less')
 
-    def test_no_game_is_started_for_what_another_does_sooner(self):
+    def test_how_many_games_are_worth_starting(self):
         now = 0
+        for given, wanted in ((dict(a=5), (1, 1)), (dict(a=5, b=5), (2, 2)), (dict(a=5, own1=5, own2=5), (1, 3))):
+            with self.subTest(given):
+                self.assertEqual(Queue(jobs(**given)).wishes(), wanted)
         queue = Queue(jobs(a=50, b=10, c=9), clock=lambda: now)
-        self.assertEqual(self.taken(queue, 1), 'a')
-        self.assertEqual(self.taken(queue, 2, running=True), 'b', 'the other has yet to start its game and play a long one')
-        queue.done(2)
+        self.taken(queue, 1)
+        self.assertEqual(queue.wishes(), (2, 2), 'the other has yet to start its game and play a long one')
         now = 85  # and now it is nearly through
-        self.assertIsNone(self.taken(queue, 2, running=True), 'its game has nothing left to play')
-        self.assertEqual(self.taken(queue, 1, shares=True, running=True), 'c')
+        self.taken(queue, 2)
+        self.assertEqual(queue.wishes(), (1, 0), 'a loaded one would do, a start would not')
 
     def test_a_script_given_back_is_played_by_another(self):
-        queue, out = Queue(jobs(a=50)), []
+        queue = Queue(jobs(a=50))
         queue.take(1)
-        waiting = threading.Thread(target=lambda: out.append(self.taken(queue, 2)))
-        waiting.start()
-        queue.leave(1)
-        waiting.join()
-        self.assertEqual(out, ['a'])
+        self.assertEqual((queue.wishes(), queue.over()), ((0, 0), False))
+        queue.give_back(1)
+        self.assertEqual(self.taken(queue, 2), 'a')
         queue.done(2)
-        self.assertIsNone(self.taken(queue, 2))
+        self.assertTrue(queue.over())
 
     def test_halted(self):
         queue = Queue(jobs(a=1, b=1))
         queue.halt('why')
         queue.halt('later')
         self.assertIsNone(self.taken(queue, 1))
-        self.assertEqual((queue.halted, len(queue.waiting)), ('why', 2))
+        self.assertEqual((queue.halted, len(queue.waiting), queue.wishes(), queue.over()), ('why', 2, (0, 0), True))
 
     def test_times_are_kept(self):
         with base.tempfile.TemporaryDirectory() as home:
@@ -319,7 +312,7 @@ class SeveralTests(base.Folders):
 
     def stop(self):
         try:
-            runner.stop_all(self.home, self.said.append)
+            runner.stop_checks(self.home, out=self.said.append)
         except run.Refused:
             pass
 
@@ -339,8 +332,8 @@ class SeveralTests(base.Folders):
             base.write(path, text)
         return out
 
-    def play(self, *texts, number=2):
-        return lanes.play_in_copies(self.paths(*texts), self.home, characters=self.home / 'characters', build='installed', number=number,
+    def play(self, *texts, games=2):
+        return lanes.play_in_copies(self.paths(*texts), self.home, characters=self.home / 'characters', build='installed', games=games,
                                     out=self.out.append, note=self.notes.append, root=self.root_of_copies, make_session=self.session_for)
 
     def assertAllPutBack(self):
@@ -352,7 +345,7 @@ class SeveralTests(base.Folders):
 
     def said_of(self, action):
         out = []
-        action(self.home, out.append)
+        action(self.home, out=out.append)
         return out
 
     def test_two_at_once(self):
@@ -412,7 +405,7 @@ case = tests.SeveralTests()
 case.game, case.saves, case.home, case.name, case.broken = Path({str(self.game)!r}), Path({str(self.saves)!r}), Path({str(self.home)!r}), {self.name!r}, ()
 tests.copies.LINKED_FROM = 100
 say = lambda line: print(line, flush=True)
-tests.lanes.play_in_copies({[str(path) for path in paths]!r}, case.home, characters=case.home / 'characters', build='installed', number=2,
+tests.lanes.play_in_copies({[str(path) for path in paths]!r}, case.home, characters=case.home / 'characters', build='installed', games=2,
                            out=say, note=say, root=case.home / 'lanes', make_session=case.session_for)
 '''
         process = self.helper(code, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -425,9 +418,7 @@ tests.lanes.play_in_copies({[str(path) for path in paths]!r}, case.home, charact
     def test_stop_ends_the_check_and_every_game(self):
         process = self.checking()
         self.assertEqual(self.said_of(runner.status)[-1], 'A run is under way: Copy 1, Copy 2.')
-        with self.assertRaisesRegex(run.Refused, 'another check'):
-            self.play(ACT)
-        said = self.said_of(runner.stop_all)
+        said = self.said_of(functools.partial(runner.stop_checks, caller=str(lanes.CALLER)))
         self.assertEqual([line.splitlines()[0] for line in said], ['Copy 1:', 'Copy 2:'])
         told = process.stdout.read()
         self.assertIn('not run 0: "run.py stop" ended the check', told)
@@ -441,7 +432,7 @@ tests.lanes.play_in_copies({[str(path) for path in paths]!r}, case.home, charact
         process.wait()
         while any(guard.alive(self.home / f'copy-{copy}') for copy in (1, 2)):
             time.sleep(0.05)
-        self.assertFalse(lock.held(self.home, runner.CHECK_LOCK))
+        self.assertEqual(pool.Pool(self.home).askers(), [])
         self.assertAllPutBack()
 
     def test_restore_after_the_guards_of_all_copies_were_killed(self):
@@ -456,9 +447,9 @@ tests.lanes.play_in_copies({[str(path) for path in paths]!r}, case.home, charact
             time.sleep(0.05)
         self.assertEqual(self.said_of(runner.status)[-1], 'An earlier run was not put back: Copy 1, Copy 2.')
         with self.assertRaisesRegex(run.Refused, 'restore'):
-            runner.stop_all(self.home)
-        with self.assertRaisesRegex(run.Refused, 'was not put back'):
-            self.play(ACT)
+            runner.stop_checks(self.home)
+        self.assertFalse(self.play(ACT))
+        self.assertEqual(self.out[1], 'not run 0: no copy was left to play it: copies 1 and 2 are out of use until "run.py restore"')
         restorer = self.helper(f'import sys; from pathlib import Path; sys.path.insert(0, {str(Path(runner.__file__).parent)!r}); import run; run.restore_all(Path({str(self.home)!r}))',
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         self.addCleanup(restorer.stdout.close)
@@ -470,7 +461,8 @@ tests.lanes.play_in_copies({[str(path) for path in paths]!r}, case.home, charact
         """The stand-in has no menus, so only how the scripts are marked and what a game would be started with."""
         (self.home / 'characters/claudetest/claudetest.d2s').write_bytes(character_file('claudetest'))
         found = lanes.jobs_for(self.paths(ACT, ACT, 'fresh\n' + ACT, ACT.replace('start play', 'start title')), {'0': 3.0})
-        shared = lanes.share_a_game(found, lambda name: self.home / 'characters' / name, self.home, self.notes.append)
+        characters = lambda name: self.home / 'characters' / name
+        shared = lanes.one_game_for(lanes.mark_shared(found, characters), characters, self.home)
         self.assertEqual([(job.shares, job.seconds) for job in found], [(True, 3.0), (True, None), (False, None), (False, None)])
         self.assertEqual(shared.names, [('claudetestaa', 'claudetest'), ('claudetestab', 'claudetest')])
 

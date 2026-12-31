@@ -1,6 +1,7 @@
 """A file that one process has to itself. Windows lets go of it when that process ends, however it ends."""
 import msvcrt
 from pathlib import Path
+import time
 
 
 class Lock:
@@ -21,11 +22,24 @@ class Lock:
 
 
 def held(folder, name):
-    """Whether anybody has it."""
-    if not Path(folder).is_dir():
-        return False
-    lock = Lock(folder, name)
+    """Whether anybody has it. Never takes it to find out, or a guard that begins in that moment would find it taken: Windows
+    lets nobody read what another has locked, not even from a file with nothing in it (tried, 2026-12-31)."""
     try:
-        return not lock.take()
-    finally:
-        lock.close()
+        with open(Path(folder) / name, 'rb', buffering=0) as file:
+            file.read(1)
+        return False
+    except FileNotFoundError:
+        return False
+    except PermissionError:
+        return True
+
+
+def patiently(use):
+    """For a file that two programs use, such as run.json by the guard and the runner: Windows refuses the one while the other
+    has it open, which is for a moment. Refused this often, it is something else."""
+    for _ in range(200):
+        try:
+            return use()
+        except PermissionError:
+            time.sleep(0.01)
+    return use()

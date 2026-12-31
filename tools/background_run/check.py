@@ -421,7 +421,7 @@ class Checker:
 
     def hand_back(self):
         """Done with the game there is: a warm copy stays, and its guard brings it to the main menu."""
-        if not self.holds_kept or not self.kept.up() or self.halted():
+        if not self.holds_kept or not self.kept.up() or (self.home / 'stop').exists():
             self.end()
             return
         self.count_updates()

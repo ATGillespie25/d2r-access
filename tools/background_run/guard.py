@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import threading
 import time
 import traceback
 
@@ -45,10 +46,12 @@ def alive(home):
 
 class Say:
     def __init__(self, home):
-        self.path = Path(home) / 'guard.log'
+        # Three threads of a guard use it. Windows' C library appends by going to the end and then writing, so of two at once
+        # the one wrote over the other, and a line was missing.
+        self.path, self.writing = Path(home) / 'guard.log', threading.Lock()
 
     def __call__(self, text):
-        with open(self.path, 'a', encoding='utf-8') as log:
+        with self.writing, open(self.path, 'a', encoding='utf-8') as log:
             log.write(f'{time.strftime("%H:%M:%S")} {text}\n')
 
 
@@ -145,6 +148,16 @@ class Guard:
             return warm.OWNER_PLAYS
         return self.rest.look()
 
+    def handed_on(self):
+        """Whether a loaded game stays, now that the process it was for has ended, because another uses the pool."""
+        import pool  # here, for it imports the guard
+        other = pool.heir(self.home.parent, self.session.until) if self.session.warm else 0
+        if other:
+            self.say(f'process {self.session.until} has ended, and process {other} still uses the pool')
+            self.session.until = other
+            run.save(self.session, self.home)
+        return bool(other)
+
     def watch(self):
         """Until the run is over. Why it is."""
         gone, looked = 0, time.monotonic()
@@ -167,7 +180,7 @@ class Guard:
                 return reason
             if (self.home / 'stop').exists():
                 return 'asked to stop'
-            if self.session.until and desktop.ended(self.session.until) is not False:
+            if self.session.until and desktop.ended(self.session.until) is not False and not self.handed_on():
                 return f'process {self.session.until}, which this run was for, has ended'
             time.sleep(LOOK_SECONDS)
 

@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 
@@ -198,6 +199,18 @@ class LogTests(Folders):
         self.assertEqual(tail.beginning()['offset'], 0)
 
 
+class SayTests(Folders):
+    def test_no_line_is_lost_between_threads(self):
+        """Without the lock 25 of 1500 were (2026-12-31)."""
+        say = guard.Say(self.home)
+        threads = [threading.Thread(target=lambda name=name: [say(f'{name} {place}') for place in range(500)]) for name in 'abc']
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(len(set(line.split(' ', 1)[1] for line in runner.said_by_guard(self.home))), 1500)
+
+
 def logged(*texts):
     return ''.join(f'[2026-12-30 21:15:02.{place:03}] [INFO] [Plugin:d2r-access] {text}\r\n' for place, text in enumerate(texts)).encode()
 
@@ -346,6 +359,21 @@ class RunTests(Folders):
         self.assertIn('everything is put back', self.guard_says())
         self.assertPutBack()
 
+    def test_waits_for_whoever_has_the_pipe(self):
+        """The mod takes a moment to let go of the last client, and refuses the next one until then (2026-12-31)."""
+        runner.start(self.session, self.home, out=self.said.append)
+        out = []
+        with client.patient(run.load(self.home), self.home, lambda: True):
+            with self.assertRaises(client.Busy):
+                client.Client(run.load(self.home), self.home)
+            sending = threading.Thread(target=lambda: out.append(runner.send(self.home, ['do act'], out=self.said.append)))
+            sending.start()
+            time.sleep(0.2)
+            self.assertTrue(sending.is_alive())
+        sending.join()
+        self.assertEqual(out, [True])
+        runner.stop(self.home, out=self.said.append)
+
     def test_on_a_desktop_of_its_own(self):
         self.session.desktop = own_desktop.PREFIX + f'test-{os.getpid()}'
         self.session.command.append('grab')  # which the stand-in does nowhere else
@@ -470,7 +498,7 @@ class NoWindowTests(unittest.TestCase):
     def test_no_program_is_started_with_a_console_window(self):
         """On 2026-12-30 the stand-in's console windows took the focus from the owner, who was working."""
         here = Path(__file__).resolve().parent
-        for source in (Path(__file__), here / 'check_script_tests.py', here / 'background_front_tests.py', here / 'test_copies_tests.py', *(here.parent / 'tools/background_run').glob('*.py')):
+        for source in (Path(__file__), here / 'check_script_tests.py', here / 'background_front_tests.py', here / 'test_copies_tests.py', here / 'warm_copies_tests.py', here / 'game_pool_tests.py', *(here.parent / 'tools/background_run').glob('*.py')):
             for call in ast.walk(ast.parse(source.read_text(encoding='utf-8'))):
                 if isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute) and ast.unparse(call.func.value) == 'subprocess' \
                         and call.func.attr in ('Popen', 'run', 'call', 'check_call', 'check_output'):

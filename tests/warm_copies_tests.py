@@ -16,7 +16,7 @@ import copies
 import desktop
 import guard
 import lanes
-import lock
+import pool
 import roster
 import run as runner
 import session as run
@@ -118,14 +118,14 @@ class Warm(Several):
 
     def warm(self, number=2, **options):
         out = []
-        options = {'build': self.stage, 'until': self.host.pid} | options
+        options = {'build': self.stage, 'until': self.host.pid, 'games': 2} | options
         lanes.warm_up(number, self.home, characters=self.home / 'characters', out=out.append, root=self.root_of_copies, make_session=self.session_for, **options)
         return out
 
-    def check(self, *texts, number=2, **options):
+    def check(self, *texts, **options):
         self.out, self.notes = [], []
-        return lanes.play_in_copies(self.paths(*texts), self.home, characters=self.home / 'characters', number=number, out=self.out.append, note=self.notes.append,
-                                    root=self.root_of_copies, make_session=self.session_for, **{'build': self.stage} | options)
+        return lanes.play_in_copies(self.paths(*texts), self.home, characters=self.home / 'characters', out=self.out.append, note=self.notes.append,
+                                    root=self.root_of_copies, make_session=self.session_for, **{'build': self.stage, 'games': 2} | options)
 
     def own(self, copy):
         return self.home / f'copy-{copy}'
@@ -149,7 +149,7 @@ class Warm(Several):
 
     def entered(self, name):
         """What the stand-in logged of the characters that were played, as script `name` left it."""
-        return [line.split('enters ')[1].strip() for line in (self.home / f'logs/{name}.log').read_text().splitlines() if 'enters ' in line]
+        return [line.split('enters ')[1].strip() for line in (self.home / f'logs/{lanes.CALLER.name}/{name}.log').read_text().splitlines() if 'enters ' in line]
 
     def assertAllNew(self, names):
         for name in names:
@@ -175,30 +175,33 @@ class WarmTests(Warm):
         self.at_rest(1, 2)
         said = self.said_of(runner.status)
         self.assertRegex(said[-3], r'^Copy 1 is warm: at the main menu, ready\. It has the build of \d{4}-\d\d-\d\d \d\d:\d\d from .*stage, has played \d scripts?, '
-                                   rf'and ends with process {self.host.pid}, python\.exe\.$')
+                                   rf'and ends with process {self.host.pid}, python\.exe, unless another uses the pool by then\.$')
         self.assertEqual((said[-2][:14], said[-1]), ('Copy 2 is warm', 'No other run.'))
         self.assertTrue(all('\n' not in line for line in said[-3:]))
-        self.assertEqual([line.splitlines()[0] for line in self.said_of(runner.stop_all)], ['Copy 1:', 'Copy 2:'])
+        self.assertEqual([line.splitlines()[0] for line in self.said_of(runner.stop_checks)], ['Copy 1:', 'Copy 2:'])
         self.assertAllPutBack()
 
-    def test_cold_ones_play_beside_it_and_end(self):
+    def test_one_for_the_title_gets_a_game_of_its_own_that_ends(self):
         self.warm(1)
         self.assertTrue(self.check(ACT, AT_THE_TITLE), self.out)
-        self.assertEqual([line[-8:] for line in self.started()], ['(copy 2)'], 'the title needs a game of its own')
+        self.assertEqual([line[-8:] for line in self.started()], ['(copy 2)'])
         self.assertEqual(set(self.games()), {1})
         self.assertIsNone(run.load(self.own(2)))
 
-    def test_one_that_a_script_needs_for_itself_or_fails_in_is_warm_again(self):
-        self.warm(1)
+    def test_what_a_check_starts_stays_for_the_next_and_a_failure_does_not(self):
+        self.assertTrue(self.check(ACT), self.out)
+        self.assertEqual((len(self.started()), set(self.games())), (1, {1}))
         before = self.games()
-        self.assertTrue(self.check(AT_THE_TITLE, ACT, number=1), self.out)
-        self.assertEqual(set(self.games()), {1})
-        self.assertNotEqual(self.games(), before)
-        before = self.games()
-        self.assertFalse(self.check(ACT + 'queued nothing of the sort\n', number=1))
-        self.assertEqual(set(self.games()), {1})
-        self.assertNotEqual(self.games(), before, 'the next check gets a game that the failure has not touched')
+        self.assertTrue(self.check(ACT), self.out)
+        self.assertEqual((self.started(), self.games()), ([], before))
+        self.assertAllNew('0')
+        self.assertFalse(self.check(ACT + 'queued nothing of the sort\n'))
+        self.assertEqual(self.games(), {}, 'nobody gets a game that a failure has touched')
 
+
+@unittest.skipUnless(base.STAND_IN, 'needs test-driver-tests.exe')
+class BuildTests(Warm):
+    """Games with one build and checks with another."""
     def test_a_new_build_takes_the_place_of_the_old(self):
         self.warm()
         before = self.games()
@@ -211,23 +214,33 @@ class WarmTests(Warm):
         self.assertFalse(set(after.values()) & set(before.values()))
         self.assertTrue((self.root_of_copies / '1/d2rloader/plugins/d2rl-d2r-access.dll').read_bytes().startswith(b'two'))
         self.build('three')
-        self.assertTrue(self.check(ACT))  # without another "warm": both are renewed
-        self.assertFalse(set(self.games().values()) & set(after.values()))
-        self.assertEqual(set(self.games()), {1, 2})
-        self.assertTrue((self.root_of_copies / '2/d2rloader/plugins/d2rl-d2r-access.dll').read_bytes().startswith(b'three'))
-        self.warm(1)
-        self.assertEqual(len(self.games()), 1, 'fewer are asked for')
+        self.assertTrue(self.check(ACT, games=3))
+        self.assertEqual(set(self.games()), {1, 2}, 'the old build of the same folder is of use to nobody, so its game goes and not a free copy')
+        self.assertTrue((self.root_of_copies / '1/d2rloader/plugins/d2rl-d2r-access.dll').read_bytes().startswith(b'three'))
 
-    def test_those_of_another_session_give_way(self):
-        self.warm(until=os.getpid())
+    def test_a_check_plays_what_it_was_given_though_the_next_build_is_there(self):
+        """The folder is built into again while its scripts are under way."""
+        real = lanes.Workshop.make_ready
+
+        def make_ready(shop, copy):
+            self.build('the next')
+            real(shop, copy)
+        lanes.Workshop.make_ready = make_ready
+        self.addCleanup(setattr, lanes.Workshop, 'make_ready', real)
+        self.assertTrue(self.check(ACT), self.out)
+        self.assertTrue((self.root_of_copies / '1/d2rloader/plugins/d2rl-d2r-access.dll').read_bytes().startswith(b'one'))
+        self.assertEqual(list((self.home / 'pool/builds').iterdir()), [], 'and nothing of it is left')
+
+    def test_a_game_with_another_build_goes_only_when_no_copy_is_free(self):
+        self.warm(1)
         theirs, stage = self.games(), self.home / 'another'
         self.build('another', stage)
         self.assertTrue(self.check(ACT, build=stage), self.out)
-        self.assertEqual(self.games(), theirs, 'there was a free copy')
-        self.addCleanup(setattr, lanes, 'COPIES', lanes.COPIES)
-        lanes.COPIES = 2
-        self.assertTrue(self.check(ACT, ACT, build=stage), self.out)
-        self.assertEqual(self.games(), {}, 'there was none, and they are not brought back on a build that is not theirs')
+        self.assertEqual({copy: token for copy, token in self.games().items() if copy == 1}, theirs)
+        self.assertEqual(set(self.games()), {1, 2})
+        self.build('a third', self.home / 'third')
+        self.assertTrue(self.check(ACT, build=self.home / 'third'), self.out)
+        self.assertNotIn(1, [copy for copy, token in self.games().items() if token == theirs[1]], 'the one that was not used for longest')
 
 
 @unittest.skipUnless(base.STAND_IN, 'needs test-driver-tests.exe')
@@ -264,7 +277,7 @@ class EndTests(Warm):
         lanes.check.Game.do = do
         self.addCleanup(setattr, lanes.check.Game, 'do', real)
         try:
-            self.assertFalse(self.check(ACT, ACT, number=1))
+            self.assertFalse(self.check(ACT, ACT, games=1))
         finally:
             owners[0].kill()
             owners[0].wait()
@@ -285,6 +298,23 @@ class EndTests(Warm):
         self.host.wait()
         self.gone(1, 2)
         self.assertIn('has ended', '\n'.join(runner.said_by_guard(self.own(1))))
+        self.assertAllPutBack()
+
+    def test_they_stay_while_another_uses_the_pool(self):
+        self.warm()
+        other = self.helper('import time; time.sleep(600)')
+        tie, warm.tie = warm.tie, lambda: other.pid
+        self.assertTrue(self.check(ACT), self.out)
+        warm.tie = tie
+        before = self.games()
+        self.host.kill()
+        self.host.wait()
+        while any(run.load(self.own(copy)).until != other.pid for copy in (1, 2)):
+            time.sleep(0.05)
+        self.assertEqual(self.games(), before)
+        other.kill()
+        other.wait()
+        self.gone(1, 2)
         self.assertAllPutBack()
 
     def test_a_check_that_is_killed_leaves_them_for_the_next(self):
@@ -308,11 +338,11 @@ case.check({endless!r}, {endless!r})
             self.assertIsNone(killed.poll())
             time.sleep(0.05)
         self.assertIn('in use by a check', self.said_of(runner.status)[-2])
-        with self.assertRaisesRegex(run.Refused, 'a check is under way'):
+        with self.assertRaisesRegex(run.Refused, 'checks are under way'):
             self.warm()
         killed.kill()
         killed.wait()
-        self.assertFalse(lock.held(self.home, runner.CHECK_LOCK))
+        self.assertEqual(pool.Pool(self.home).askers(), [])
         self.assertEqual(self.games(), before)
         self.assertTrue(self.check(ACT, ACT), self.out)
         self.assertEqual((self.started(), self.games()), ([], before))
@@ -327,7 +357,7 @@ case.check({endless!r}, {endless!r})
             desktop.terminate(pid)
         self.gone(1, 2)
         self.assertEqual(self.said_of(runner.status)[-1], 'An earlier run was not put back: Copy 1, Copy 2.')
-        with self.assertRaisesRegex(run.Refused, 'was not put back'):
+        with self.assertRaisesRegex(run.Refused, 'copies 1 and 2 are out of use until "run.py restore"'):
             self.warm()
         restorer = self.helper(f'import sys; from pathlib import Path; sys.path.insert(0, {str(Path(runner.__file__).parent)!r}); import run; run.restore_all(Path({str(self.home)!r}))')
         restorer.wait()
@@ -344,10 +374,10 @@ case.check({endless!r}, {endless!r})
             self.warm()
 
 
-# Those of the class they build on are run by its own file.
+# Those of the class they build on are run by its own file. Warm itself has none, and game_pool_tests.py builds on it.
 for name in [name for name in dir(Several) if name.startswith('test_')]:
     setattr(Warm, name, None)
-del Several, Warm
+del Several
 
 
 if __name__ == '__main__':

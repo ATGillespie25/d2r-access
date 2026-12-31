@@ -14,7 +14,7 @@ import shutil
 import time
 
 import copies
-from lock import Lock
+from lock import Lock, patiently
 import own_desktop
 
 MOD = 'd2ra-test'  # and d2ra-test-1 and so on in the test copies
@@ -145,17 +145,6 @@ def load(home):
 
 def forget(home):
     patiently(lambda: (Path(home) / 'run.json').unlink(missing_ok=True))
-
-
-def patiently(use):
-    """For a file that two programs use, such as run.json by the guard and the runner: Windows refuses the one while the other
-    has it open, which is for a moment. Refused this often, it is something else."""
-    for _ in range(200):
-        try:
-            return use()
-        except PermissionError:
-            time.sleep(0.01)
-    return use()
 
 
 def knows_test_mode(plugins):

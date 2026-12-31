@@ -2,13 +2,16 @@
 
   run.py start [--saves FOLDER] [--with-pid PID] [--desktop shared]   starts the game; FOLDER holds characters to copy in
   run.py send "do jump-exit-nearest" settle        sends commands in turn and prints what the mod said to each
-  run.py warm [N] [--build FOLDER]                 keeps N test copies loaded, 2 if not given, so that the next checks begin
-                                                   at once; run again after each new build
+  run.py warm [N] [--build FOLDER]                 sees to it that N games of the pool are loaded with a build, 2 if not
+                                                   given, so that the next check begins at once
   run.py status                                    whether a run is under way, in the owner's installation or a test copy
-  run.py stop                                      ends every game and check and puts everything back
+  run.py stop                                      ends the run that "start" began and the checks of this worktree, and puts
+                                                   everything back; the pool's other games and checks go on
+  run.py stop --all                                ends every game and check there is, also those of others
   run.py check SCRIPT_OR_FOLDER ...                plays check scripts in the run that "start" began
-  run.py check SCRIPT_OR_FOLDER ... --saves        plays them in test copies of the game, several at once, and leaves
-                                                   the owner's installation alone
+  run.py check SCRIPT_OR_FOLDER ... --saves        plays them in the pool of test copies, in as many games at once as it is
+                                                   given, and waits its turn; the owner's installation is left alone
+  run.py check SCRIPT_OR_FOLDER ... --saves --alone   the same while nobody else plays, in one game, to measure times
   run.py restore                                   the same as stop, after a guard that was itself ended
 """
 import argparse
@@ -32,8 +35,6 @@ import warm
 
 HERE = Path(__file__).resolve().parent
 LOOK_SECONDS = 0.2
-CHECK_LOCK = 'check.lock'  # held for as long as a check that starts games
-STOP_CHECK = 'stop-check'  # tells it to start no more
 
 
 def copy_home(home, copy):
@@ -122,7 +123,7 @@ def send(home, commands, everything=False, out=print, loader=False):
     if not session or not guard.alive(home):
         raise run.Refused('no run is under way')
     loaders = log_tail.Added(session.loader_log) if loader else None
-    with client.Client(session, home) as connection:
+    with client.patient(session, home, lambda: guard.alive(home), lambda text: print(text, file=sys.stderr, flush=True)) as connection:
         def show(lines):
             for line in lines:
                 if everything or client.worth_reading(line):
@@ -158,27 +159,38 @@ def stop(home, out=print):
     out('\n'.join(said_by_guard(home)))
 
 
-def stop_all(home, out=print):
-    """Ends the check that is under way, and every run."""
-    home, stopped, found = Path(home), {}, False
-    while True:
-        checking, alive = lock.held(home, CHECK_LOCK), [(name, each) for name, each in homes(home) if guard.alive(each)]
-        if not checking and not alive:
+def stop_checks(home, caller=None, out=print):
+    """Ends the checks of this caller and the run in the owner's installation, or without a caller every check and run."""
+    import pool  # here, for it imports this module
+    home, stopped, share, asked = Path(home), {}, pool.Pool(home), None
+    while home.is_dir():
+        there = share.stop(caller, asked if caller else None)
+        asked = set(there) if asked is None else asked  # one that comes later wasn't meant
+        copies = {copy for name, held in there.items() if name in asked for copy in held}
+        alive = [(name, each) for name, each in homes(home) if guard.alive(each)]
+        ours = [(name, each) for name, each in alive if caller is None or not name or int(name.split()[1]) in copies]
+        if not asked & set(there) and not ours:
             break
-        found = True
-        if checking:
-            (home / STOP_CHECK).write_text('')
-        for name, each in alive:
-            (each / 'stop').write_text('')
+        for name, each in ours:
             stopped[name] = each
+            if caller is None or not name:
+                (each / 'stop').write_text('')
         time.sleep(LOOK_SECONDS)
+    found = bool(asked or stopped)
+    others = len([name for name, each in homes(home) if name and guard.alive(each)])
     if not found:
-        raise run.Refused('no run is under way' + ('; "run.py restore" puts back what one left' if any(run.load(each) for _, each in homes(home)) else ''))
+        raise run.Refused('no run is under way' + (f' from here; the pool has {others} games loaded, which "run.py stop --all" ends' if others else '')
+                          + ('; "run.py restore" puts back what one left' if any(run.load(each) and not guard.alive(each) for _, each in homes(home)) else ''))
     for name, each in stopped.items():
         out('\n'.join([f'{name}:'] * bool(name) + said_by_guard(each)))
+    if others:
+        out(f'The pool still has {others} games loaded, which "run.py stop --all" ends.')
 
 
 def status(home, out=print):
+    import pool
+    for line in pool.Pool(home).about() if Path(home).is_dir() else ():
+        out(line)
     alive, left, kept = [], [], warm.standing(home)
     for name, each in homes(home):
         if name and (copy := int(name.split()[1])) in kept:
@@ -273,7 +285,8 @@ def main():
     checking.add_argument('paths', nargs='+', type=Path, help='scripts, and folders of them')
     checking.add_argument('--saves', nargs='?', const='', help='start and end the game; a folder or prepared character instead of the one each script names')
     checking.add_argument('--build', help='a folder that build.ps1 -GameDir staged the mod into, or "installed" for the one in the owner\'s game; the newest staged one if not given')
-    checking.add_argument('--copies', type=int, help='how many games play at once')
+    checking.add_argument('--copies', type=int, help='take no more games than this at once; the pool decides how many of them there are')
+    checking.add_argument('--alone', action='store_true', help='with --saves, wait until nobody else plays, play in one game, and let nobody begin meanwhile: for measuring times')
     checking.add_argument('--game', type=Path, help='with --saves, play in this installation, one game at a time, and not in test copies')
     warming = actions.add_parser('warm')
     warming.add_argument('number', nargs='?', type=int, default=2, help='how many')
@@ -290,7 +303,9 @@ def main():
     sending.add_argument('commands', nargs='+', help='"-" reads them from the input, one on a line')
     sending.add_argument('--all', action='store_true', help='print every line of the mod\'s log, not only speech')
     sending.add_argument('--loader', action='store_true', help='print what the loader\'s own log gets too')
-    for name in ('stop', 'restore', 'status'):
+    stopping = actions.add_parser('stop')
+    stopping.add_argument('--all', action='store_true', help='also the checks of others and the loaded games of the pool')
+    for name in ('restore', 'status'):
         actions.add_parser(name)
     asked = parser.parse_args()
     try:
@@ -298,6 +313,9 @@ def main():
             saves = run.character_folder(asked.saves, asked.characters) if asked.saves else None
             session = run.Session(game=str(asked.game), until=asked.with_pid, desktop=run.desktop_name(asked.desktop))
             session.command += ['-debug_mode'] if asked.debug_mode else []
+            import pool
+            if others := len(pool.Pool(asked.home).askers()):
+                raise run.Refused(f'{others} check{"s" * (others != 1)} under way, whose games this would end; "run.py status" tells of them')
             start(session, asked.home, saves)
             print('The game runs in the background and the mod listens.')
         elif asked.action == 'check':
@@ -306,7 +324,7 @@ def main():
             if asked.saves is None:
                 return 0 if lanes.play_here(asked.paths, asked.home, out, note) else 1
             return 0 if lanes.play_in_copies(asked.paths, asked.home, saves=asked.saves, characters=asked.characters, game=asked.game, build=asked.build,
-                                             number=asked.copies, out=out, note=note, desktop_kind=asked.desktop, fresh=asked.fresh) else 1
+                                             most=asked.copies, alone=asked.alone, out=out, note=note, desktop_kind=asked.desktop, fresh=asked.fresh) else 1
         elif asked.action == 'warm':
             import lanes
             lanes.warm_up(asked.number, asked.home, build=asked.build, until=asked.with_pid, characters=asked.characters)
@@ -315,8 +333,11 @@ def main():
             return 0 if send(asked.home, [line.strip() for line in commands if line.strip()], asked.all, loader=asked.loader) else 1
         elif asked.action == 'status':
             status(asked.home)
+        elif asked.action == 'stop':
+            import lanes
+            stop_checks(asked.home, None if asked.all else str(lanes.CALLER))
         else:
-            {'stop': stop_all, 'restore': restore_all}[asked.action](asked.home)
+            restore_all(asked.home)
     except (run.Refused, client.NotThere, ConnectionError, RuntimeError, ValueError) as problem:
         print(problem, file=sys.stderr)
         return 2
