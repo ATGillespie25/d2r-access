@@ -42,7 +42,7 @@ right. `front_part.cpp` is an example. A part has no state, moves nothing, and r
 - `read(controls, hand)`: the lists. It gets the controls of its panels only (`menu_view.h`) and the item in hand, and a
   stop names a control by its index. Return them in the order Down should walk.
 - `line(at)`, optional: the words of a stop, when they are known at once. Without it the focus readers name the stop, and
-  the cursor does after 450 ms if none did.
+  the cursor does if they have no words for it ([below](#title-and-first-place)).
 - `where(at)`, optional: what backslash adds after "2/11" and the list's name.
 - `cell(controls, list, cell, hand)`, optional: the words of a grid's cell while an item is in hand.
 - `room(controls, list)`, optional: what U says of a list with an empty hand.
@@ -100,6 +100,23 @@ that name as it does any other, and it is entered afresh each time.
   `room`. A part with neither answers "unavailable".
 - A part's own words (`line`, `cell`) stand for the place: the focus readers don't name it over them.
 
+## Title and first place
+
+A window's title, the list's name, the place and the words of its tooltip come from different readers. Each was sent when it was found, and
+so they cut each other off, the more so at 7 updates a second. The rules now, none of which is a time:
+
+- **The title comes first.** `WindowAnnouncer` runs at its turn and again right after the menu's clicks, since a click of ours can open the window within that
+  very update.
+- **A list's name and the place in it are one line.** The cursor notes the name (`PlaceSpeech::Book::Owe`), and whoever names the place says both: "Belt. Key 1,
+  Empty". So does the quest log with its act. A place already named has the list's name queued behind it.
+- **The readers report** (`cursor_voice.h`): `Looked` when they looked at what is in focus, and `Waits` when the game has yet to give them its words, such as an
+  item's tooltip, a quest's text, the number in a box, or a tab that is turning. After that the cursor names the place itself: at the second look with nothing to
+  say and nothing owed, or at the fifteenth with something owed. The row `MenuCursorService` in `plugin.cpp` does that, after all readers.
+- **What the last key came to goes before what the cursor is on**: an item sent away (`InventoryArrivalService::Owes`), gold on its way (`GoldMoved::Owes`).
+- **An internal name is never said.** A control without words is "button" or "text field", and anything else without words goes unsaid, with a line in the log.
+
+A reader that returns early in a menu has to call one of the two, or the cursor names the place over it.
+
 ## Asking first
 
 For a press that can't be taken back. The part answers `check` with `Ask` and the words; the layer says them and clicks
@@ -134,6 +151,7 @@ nothing, and the next press of the same thing goes through. There is one questio
 `gold_part.*` has `DropGoldModal`, which drops, deposits, withdraws and offers: the amount, "ok", "Back". Left and Right on
 the amount give the game's box its own Up or Down (`MenuKeys::GiveArrow`), which add and take one; the game keeps the
 number within what there is. The new number is said by `text_field`, and one that stayed by the part. Enter types a number.
+What came of it is in [inventory](inventory.md#gold).
 
 ## The bag, the stash, what is worn and the belt
 

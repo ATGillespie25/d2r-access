@@ -67,6 +67,8 @@ public:
 	bool Said(const Readout& readout) const { return !readout.Empty() && readout == spoken_; }
 	// The focus is said again, without the panel around it, the next time it is read.
 	void ForgetFocus();
+	// Something else than what was said last has been read, and has not stood long enough to be said.
+	bool Settling() const { return pending_ && candidate_ != spoken_; }
 private:
 	Readout candidate_, spoken_;
 	uint64_t candidateSince_ = 0;

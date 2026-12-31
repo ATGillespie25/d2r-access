@@ -107,6 +107,7 @@ FrontendNativeFallback::Readout Read(const Entry& entry) {
 			readout.detail = hint;
 		}
 	}
+	readout.nameless = false; // Called has words for it
 	if (NativeTextBox::Masked(entry.widget))
 		if (const auto secret = NativeTextBox::SecretOf(entry.widget); secret && secret->characters) readout.contents = TextField::CountWords(secret->characters);
 	return readout;
@@ -289,7 +290,7 @@ bool Press(const MenuPart::At& at, const MenuPart::Press& press) {
 	if (entry->name == MultiplayerLists::MainTabs && entry->cells) {
 		// As PageUp and PageDown do it, but the cursor is not to stay on the bar.
 		MenuActions::ClickWidget(press.context, press.now, entry->widget, MenuModel::Pack(at.stop.cell), "tab");
-		MenuCursorService::SayTab(press.now, MenuModel::TabText(*entry, at.stop.cell.x), false);
+		MenuCursorService::SayTab(MenuModel::TabText(*entry, at.stop.cell.x), false);
 		return true;
 	}
 	if (entry->name == MultiplayerLists::DetailsTabs) {

@@ -19,9 +19,9 @@ bool IsOpen();
 bool Handle(Play::Command command, uint64_t now);
 // An arrow of the keyboard over a menu, where the open list has them instead of the menu: up and down step, left and
 // right lower and raise a value. UI thread.
-void Arrow(GridJump::Direction direction, bool held, uint64_t now);
+void Arrow(GridJump::Direction direction, bool held);
 // Home and End over a menu: the first or last row of the open list. UI thread.
-void Jump(bool last, uint64_t now);
+void Jump(bool last);
 // The pad's command for the list, or for the loot filter with the list shut. UI thread.
 Play::Command PadCommand(bool inPlay);
 }

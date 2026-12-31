@@ -119,9 +119,9 @@ Where to look, under `src/` unless noted:
 - Tutorial: `tutorial_service`, `tutorial_*`
 - Checks of the game's code: `layout_check`, `widget_layout`, `feature_report` (what is off, said at the title)
 - Menus and text: `game_text_reader`, `native_ui`, `native_pointer`, `native_tooltips`, `interaction_reader`, `focus_tracker`,
-  `keyboard_menu`, `menu_*`, `act_tabs`, `cursor_voice` (what the cursor says)
+  `keyboard_menu`, `menu_*`, `act_tabs`, `cursor_voice` (when the cursor names its place), `place_words` (what it calls it), `quest_pane`
 - Moving in a menu, or adding a screen to it: [menus](docs/menus.md) first. `menu_layer`, `menu_part`, `menu_parts` (the table), `*_part` (one for each screen). The bag: `item_part`,
-  `item_lists`, `sort_report`
+  `item_lists`, `sort_report`, `gold_moved` (dropped gold)
 - What menus say: `place_speech` (which heading and place is spoken, and when), `control_phrase` (how a control is worded), `window_announcer` (titles),
   `question_reader` (dialogs), `panel_readers` (the table of both), `title_screen`
 - Typing in a box: `box_typing` (the rule), `text_entry`, `native_text_box`, `text_field*` (the echo), `pad_typing`

@@ -27,9 +27,7 @@ Each of these decides that something is stuck or over, so replacing one needs pl
 
 - The tutorial's waits and its two second presses (`tutorial_*`, `speech_pace.h`). A question should stand until another key.
 - `FightMs` 3 s (`tutorial_player.cpp`): its next words wait after a blow. An enemy on screen would not do, since a step can be about that very enemy.
-- `SilenceMs` 0.45 s (`cursor_voice.cpp`): the cursor names a place itself when the game has said nothing.
-- `ForgetConfirmMs` 3 s (`terrain_service`): the same.
-- `SettingsIdleMs` 30 s (`settings_menu.cpp`): the settings list closes itself.
+- `ForgetConfirmMs` 3 s (`terrain_service`): a question that should stand until another key.
 - `SelectHintDelayMs` 5 s (`front_end_hints`), `PromptWaitMs` 3 s (`title_screen`), `HandFirstCheckMs` 4 s (`hand_notice`), `JoiningMs` 3 s
   (`progress_watch.h`), `ClaimMs` 5 s (`death_place.h`), `ActSettleMs` 10 s (`eclipse_watch.h`).
 
@@ -37,6 +35,8 @@ Each of these decides that something is stuck or over, so replacing one needs pl
 
 - **`OverrunMs` 5 s** (`speech_queue.h`): the way out when a screen reader never reports that it stopped speaking.
 - **Waiting for the game's answer** where nothing signals a refusal: `act_outcome.h`, `warp_guard.h`, `inventory_moves.h`,
-  `item_hand.h`, `skill_cast_plan.h` and others like them. No signal was found for these, but the search was not exhaustive.
+  `item_hand.h`, `skill_cast_plan.h`, `gold_moved.h` and others like them. No signal was found for these, but the search was not exhaustive.
+- **Counted in updates and looks, not in time,** where the game never says that nothing is coming: a place without words (`cursor_voice.cpp`) and a
+  quest that doesn't open (`quest_pane.h`).
 - **Keys and hardware:** repeat, bounce, a tap against a hold.
 - **The player's own settings,** and times that are the game's own.

@@ -36,6 +36,7 @@
 #include "text_field.h"
 #include "title_screen.h"
 #include "typing_guard.h"
+#include "window_announcer.h"
 
 #include <windows.h>
 #include <algorithm>
@@ -93,7 +94,7 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 	case Act::MenuPrevious:
 	case Act::MenuNext: {
 		const bool last = act == Act::MenuNext;
-		if (KeyboardService::SettingsOpen()) SettingsMenu::Jump(last, now);
+		if (KeyboardService::SettingsOpen()) SettingsMenu::Jump(last);
 		else if (!MenuCursorService::Jump(context, now, last)) MenuActions::StepMenu(context, now, last ? 1 : -1);
 		break;
 	}
@@ -103,7 +104,7 @@ void Do(const D2RL::PluginContext* context, uint64_t now, Act act) {
 		break;
 	case Act::Usable:         MenuCursorService::Usable(context, now, false); break;
 	case Act::UsablePrevious: MenuCursorService::Usable(context, now, true); break;
-	case Act::SayAgain:     MenuActions::SayAgain(context, now); break;
+	case Act::SayAgain:     MenuActions::SayAgain(context); break;
 	case Act::DeleteRow:    MenuActions::DeleteRow(context, now); break;
 	// In a box Tab goes on to the next control, as in any form; elsewhere from list to list.
 	case Act::ListPrevious:
@@ -237,6 +238,8 @@ void Tick(const D2RL::PluginContext* context) {
 	const uint64_t now = GetTickCount64();
 	MenuCursorService::BeginTick();
 	MenuMouse::Tick(now);
+	// A window that a click of ours opened is named before the cursor and the readers come to what stands in it.
+	WindowAnnouncer::Tick(context);
 	SkillListHand::Tick(context, now);
 	if (!KeyboardService::Playing() && LoaderNotifications::Sync(context)) {
 		FocusTracker::PanelsChanged();
@@ -335,7 +338,7 @@ void Tick(const D2RL::PluginContext* context) {
 
 	const bool control = Down(VK_CONTROL), shift = Down(VK_SHIFT), alt = Down(VK_MENU);
 	MenuKeys::Arrows(context, now, MenuCursorService::Turning, [&](Direction direction, InputDirection::StickPush push, bool held) {
-		if (KeyboardService::SettingsOpen() && !alt && !control && !shift) return SettingsMenu::Arrow(direction, held, now);
+		if (KeyboardService::SettingsOpen() && !alt && !control && !shift) return SettingsMenu::Arrow(direction, held);
 		if (editing || chat || alt) return;
 		// Up and down leave a box of text; left and right move in what is typed.
 		if (inBox && (direction == Direction::Left || direction == Direction::Right)) return;
@@ -365,6 +368,5 @@ void Tick(const D2RL::PluginContext* context) {
 	MenuControls::Chosen(context, now, At());
 	MenuCursorService::Scrolled(context, now);
 	MenuCursorService::EdgeTurned(context, now);
-	MenuCursorService::NameIfSilent(context, now);
 }
 }

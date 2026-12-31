@@ -15,6 +15,7 @@
 #include "tutorial_service.h"
 #include "wall_slide_service.h"
 #include "game_text_reader.h"
+#include "gold_moved.h"
 #include "gold_part.h"
 #include "close_cause.h"
 #include "failure_reader.h"
@@ -37,6 +38,7 @@
 #include "credits_reader.h"
 #include "multiplayer_part.h"
 #include "multiplayer_reader.h"
+#include "menu_cursor_service.h"
 #include "menu_navigation.h"
 #include "native_widgets.h"
 #include "native_belt.h"
@@ -285,6 +287,8 @@ constexpr ServiceTable::Row Services[] = {
 		"[keyboard] Keyboard play unavailable.", ServiceTable::Panels},
 	{"NativePadApproach", Tick<NativePadApproach::Tick>},
 	{"KeyboardMenu", Tick<KeyboardMenu::Tick>, nullptr, KeyboardMenu::Reset, nullptr, ServiceTable::Panels},
+	// Before the readers: the amount that moved is told, and then what is left of it read.
+	{"GoldMoved", Tick<GoldMoved::Tick>},
 	{"MenuNavigation/SkillNavigation", Navigate, Start<MenuNavigation::Initialize>, EndNavigation, nullptr, ServiceTable::Panels},
 	{"GameTextReader", ReadGameText, Start<GameTextReader::Register>, GameTextReader::Unregister,
 		"[text] Gameplay lifecycle unavailable; in-game text reading disabled."},
@@ -302,6 +306,8 @@ constexpr ServiceTable::Row Services[] = {
 	{"FailureReader", Tick<FailureReader::Tick>},
 	{"ModalReader", Tick<ModalReader::Tick>},
 	{"QuestionReader", [](ServiceTable::Update& update) { QuestionReader::Tick(update.context, ModalReader::KeyMenu()); }},
+	// After every reader of menus: the cursor names what they found no words for.
+	{"MenuCursorService", Tick<MenuCursorService::NameIfSilent>},
 	{"CreditsReader", Tick<CreditsReader::Tick>},
 	{"WidgetProbe", Tick<WidgetProbe::Tick>},
 	{"UiMessageMonitor", nullptr, Start<UiMessageMonitor::Register>, UiMessageMonitor::Unregister,
@@ -396,6 +402,8 @@ static_assert(ServiceTable::Before(Services, "GameTextReader", "FocusTracker", "
 static_assert(ServiceTable::Before(Services, "PanelList", "PanelAudit", "WindowAnnouncer"), "every reader asks which panels are open");
 static_assert(ServiceTable::Before(Services, "WindowAnnouncer", "KeyboardMenu", "GameTextReader", "FocusTracker", "ModalReader", "QuestionReader"),
 	"a window's title comes before what stands in it");
+static_assert(ServiceTable::Before(Services, "KeyboardMenu", "GoldMoved", "GameTextReader", "FocusTracker", "QuestionReader", "MenuCursorService"),
+	"the cursor names what no reader has");
 static_assert(ServiceTable::Before(Services, "FocusTracker", "TabHighlight"), "landing on a strip is the focus tracker's to say");
 static_assert(ServiceTable::Before(StartOrder, "ScreenReader", "UiMessageMonitor", "GameSession", "TutorialService", "KeyboardService"),
 	"whatever can speak ends before speech does");

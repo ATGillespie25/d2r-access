@@ -7,6 +7,7 @@
 #include "control_phrase.h"
 #include "control_state.h"
 #include "cursor_first.h"
+#include "cursor_voice.h"
 #include "dropdown_popup.h"
 #include "focus_indicator.h"
 #include "front_part.h"
@@ -109,6 +110,7 @@ struct PendingValue {
 };
 
 constexpr const char* TextInputWidgetType = "InputTextBoxWidget";
+constexpr std::string_view NumberBoxType = "NumericInputTextBoxWidget";
 
 std::optional<Widgets::Rect> g_lastIndicator;
 unsigned long long           g_missSince   = 0;     // first tick the indicator matched nothing (0: matched)
@@ -321,6 +323,7 @@ void Announce(const D2RL::PluginContext* context, const Match& match, const Widg
 
 void Tick(const D2RL::PluginContext* context) {
 	if (context == nullptr || !Widgets::IsAvailable()) {
+		CursorVoice::Looked(); // nothing here will name a thing
 		return;
 	}
 	FrontEndHints::Tick(context);
@@ -370,6 +373,7 @@ void Tick(const D2RL::PluginContext* context) {
 		return;
 	}
 	g_lastPollTick = now;
+	CursorVoice::Looked();
 	Widgets::BeginPoll();
 
 	// Native identity is authoritative even when the ribbon moves/resizes or
@@ -407,7 +411,10 @@ void Tick(const D2RL::PluginContext* context) {
 		}
 		if (focused.panel && focused.widget && NativeWidgets::SupportsTree()
 			&& NativeUi::Visible(focused.panel) && NativeUi::Visible(focused.widget)) {
-			if (focused.widget == g_lastNativeFallbackFocus && now - g_lastNativeFallbackPoll < NativeFallbackPollMs) return;
+			if (focused.widget == g_lastNativeFallbackFocus && now - g_lastNativeFallbackPoll < NativeFallbackPollMs) {
+				CursorVoice::Waits();
+				return;
+			}
 			g_lastNativeFallbackFocus = focused.widget;
 			g_lastNativeFallbackPoll = now;
 			const NativeMemory::ReadScope scope;
@@ -417,6 +424,13 @@ void Tick(const D2RL::PluginContext* context) {
 			if (NativeValueControls::Of(focused.widget) == NativeValueControls::Kind::Slider)
 				for (auto& node : snapshot.nodes) if (node.id == focused.widget) node.text = NativeValueControls::Shown(focused.widget);
 			const auto readout = FrontendNativeFallback::Describe(snapshot);
+			// A box for a number is never without one, but the game writes it in after the box is there ("Drop Gold, text
+			// field", 2026-12-30). One the player has emptied is named by the cursor.
+			if (MenuCursorService::Engaged() && readout.kind == UiText::Kind::TextInput && readout.contents.empty()
+				&& NativeUi::Classify(focused.widget).name == NumberBoxType) {
+				CursorVoice::Waits();
+				return;
+			}
 			if (!readout.text.empty()) {
 				const bool contextChanged = g_lastNativeFallbackContext != readout.context;
 				const bool toggleChanged = !contextChanged && readout.toggled
@@ -432,7 +446,8 @@ void Tick(const D2RL::PluginContext* context) {
 				NativeAnswered();
 				const char* state = readout.toggled ? (*readout.toggled ? Strings::Current().checked : Strings::Current().unchecked) : nullptr;
 				std::string phrase;
-				if (contextChanged && Catalog(snapshot.name) == nullptr && !readout.heading.empty()) phrase = readout.heading + ", ";
+				if (contextChanged && Catalog(snapshot.name) == nullptr && !readout.heading.empty() && !PlaceSpeech::Shared().HeadingIs(readout.heading))
+					phrase = readout.heading + ", ";
 				const auto localizedLabel = Localization::Text(readout.labelKey);
 				phrase += FrontendNativeFallback::Phrase(readout, localizedLabel);
 				const std::string id = "native/" + readout.identity;

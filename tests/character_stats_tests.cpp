@@ -95,7 +95,10 @@ namespace D2RAccess::NativeHitChance {
 std::string Attack(bool left) { return left ? "Caído: 95% Probabilidad media de golpear" : "Caído: 80% Probabilidad media de golpear"; }
 std::string Defense() { return "Probabilidad media de que Caído te golpee: 5%"; }
 }
+bool padPlayed = true, listed = false;
+namespace D2RAccess::MenuParts { bool Holds() { return listed; } }
 namespace D2RAccess::InputDirection {
+bool PadPlayed() { return padPlayed; }
 bool TakeRightStickPushIf(StickPush wanted, const char*) {
 	if (pending != wanted) return false;
 	pending = StickPush::None;
@@ -349,6 +352,13 @@ int main() {
 	CharacterStatsReader::Tick(nullptr, On(11));
 	Check(speech == std::vector<std::string>{"Ulfr", "5 puntos de estadísticas restantes"}, "it is once the sheet has caught up");
 	ClickWords::SetKeyboard(false);
+
+	// The sheet's first update, before the cursor has it: choosing the "+" for a pad said "Character" again (2026-12-30).
+	CharacterStatsReader::Reset(); speech.clear();
+	padPlayed = false;
+	CharacterStatsReader::Tick(nullptr, On(11));
+	Check(speech.size() == 2 && CharacterStatsReader::PointsFor(91, 0).empty(), "with no pad in use no button is chosen, whether or not the cursor has come");
+	padPlayed = true;
 
 	// The skill tree's choices follow its tab, none left included.
 	Add(200, "SkillsTreePanel", "", 0);

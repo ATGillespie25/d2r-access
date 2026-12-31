@@ -3,7 +3,9 @@
 #include "async_log.h"
 #include "character_stats.h"
 #include "click_words.h"
+#include "input_direction.h"
 #include "localization.h"
+#include "menu_parts.h"
 #include "native_hit_chance.h"
 #include "native_memory.h"
 #include "progress_watch.h"
@@ -122,8 +124,9 @@ void OfferPoints(const D2RL::PluginContext* context, uintptr_t panel, uint64_t n
 	}
 	D2RAccess::AsyncLog::InfoF(context, "[stats] points available -> \"%s\"", points.c_str());
 	// The keyboard's cursor is where it landed and the game's focus is not heard, so no "+" will bring them: the sheet
-	// was shut before the wait for one was over (2026-12-27).
-	if (ClickWords::Keyboard()) {
+	// was shut before the wait for one was over (2026-12-27). The cursor can have yet to take the sheet: "Character" was
+	// said again with the "+" chosen here meanwhile (2026-12-30).
+	if (ClickWords::Keyboard() || !InputDirection::PadPlayed()) {
 		ScreenReader::Speak(points, false);
 		return;
 	}
@@ -211,6 +214,7 @@ void WatchSkillTree(const D2RL::PluginContext* context, uint64_t now) {
 		g_skillsDone = !panel;
 	}
 	if (g_skillsDone || !SkillBranchReader::OpeningSaid(now)) return; // the tab leads (44:22.894, 2026-12-27)
+	if (MenuParts::Holds()) { g_skillsDone = true; return; } // the tree's list says it (skill_tree_lists.cpp)
 	const auto unspent = NativeStatus::PlayerUnspent();
 	const auto choices = PointsLeft(context, NoSkillChoicesKey, CharacterStats::SkillChoices(panel),
 		unspent ? std::optional(unspent->skills) : std::nullopt, now - g_skillsOpenedAt >= PointsWaitMs);

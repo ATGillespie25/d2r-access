@@ -13,6 +13,12 @@ int main() {
 	Check(removed.kind == EditKind::Removed && removed.text == "c", "a deletion names what was removed");
 	const Edit replaced = Classify("abc", "xy");
 	Check(replaced.kind == EditKind::Replaced && replaced.text == "xy", "a wholesale change reads the new contents");
+	const Edit within = Classify("Natsha", "Natasha"), out = Classify("Natasha", "Natsha");
+	Check(within.kind == EditKind::Added && within.text == "a", "a letter typed in the middle is echoed alone");
+	Check(out.kind == EditKind::Removed && out.text == "a", "and one deleted there is named alone");
+	Check(Classify("aa", "aaa").text == "a" && Classify("bc", "abc").text == "a", "a doubled letter and one at the start too");
+	Check(Classify("abc", "axc").kind == EditKind::Replaced && Classify("abc", "axc").text == "axc", "a letter for another is a change of the whole");
+	Check(Classify("Zo\xC3\xAB", "Zo\xC3\xA9\xC3\xAB").text == "\xC3\xA9" && Classify("\xC3\xA9", "\xC3\xAB").text == "\xC3\xAB", "a character is never cut in two");
 	Check(Characters("") == 0 && Characters("abc") == 3 && Characters("\xC3\xA9\xE4\xBD\xA0") == 2, "a character is one however many bytes it takes");
 	Check(CountWords(1) == "1 character" && CountWords(8) == "8 characters", "a password is said by its length");
 	Check(At("Nat asha", 0) == "N" && At("Nat asha", 3) == "space" && At("Nat asha", 7) == "a", "the character the caret came to");

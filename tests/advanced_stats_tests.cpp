@@ -166,7 +166,9 @@ namespace D2RAccess::NativeHitChance {
 std::string Attack(bool left) { return left ? "Caído: 95% Probabilidad media de golpear" : "Caído: 80% Probabilidad media de golpear"; }
 std::string Defense() { return "Probabilidad media de que Caído te golpee: 5%"; }
 }
+namespace D2RAccess::MenuParts { bool Holds() { return false; } }
 namespace D2RAccess::InputDirection {
+bool PadPlayed() { return true; }
 bool TakeRightStickPushIf(StickPush wanted, const char*) {
 	if (pending != wanted) return false;
 	pending = StickPush::None;

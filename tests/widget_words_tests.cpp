@@ -41,6 +41,6 @@ int main() {
 	Check(WidgetWords::Label(button("Dismiss"), 1) == "NO", "and so is the other");
 	Check(WidgetWords::Label(button("Cancel", "strOk"), 1) == "OK", "a button with words in its layout keeps them");
 	caption.clear(); tooltip = "a tooltip";
-	Check(WidgetWords::Label(button("Confirm"), 1) == "Confirm", "one with nothing drawn on it falls back to its name, not to its tooltip");
+	Check(WidgetWords::Label(button("CommunityLinkButton"), 1).empty(), "one with nothing drawn on it is called neither by the game's name for it nor by its tooltip");
 	Passed();
 }

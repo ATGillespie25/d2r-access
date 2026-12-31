@@ -86,6 +86,7 @@ int main() {
 	Check(Run() == Events{"move 120,210", "left down 120,210", "left up 120,210", "move 305,305"}, "a click is the game's own events, in the game's window");
 	MenuMouse::ClickAt(button, MenuMouse::Button::Right);
 	Check(Run() == Events{"move 120,210", "right down 120,210", "right up 120,210"}, "with either button");
+	Check(NativePointer::EventButton(false) == 1 && NativePointer::EventButton(true) == 4, "by the game's own numbers: 2 is the middle one, which opened the automap");
 	MenuMouse::WheelAt(button, -3);
 	Check(Run() == Events{"move 120,210", "wheel -3 120,210", "move 120,210"}, "and the wheel");
 	Check(GameWindow::Refusals() == 0, "none of it needed real input");

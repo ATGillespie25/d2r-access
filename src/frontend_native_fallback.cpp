@@ -105,7 +105,9 @@ std::string TextNamed(const UiText::Snapshot& snapshot, std::string_view name) {
 std::string NameOf(const std::string& label, Readout& readout, const std::string& widget) {
 	if (!label.empty()) return label;
 	if (!readout.value.empty()) return readout.value;
-	return !readout.detail.empty() ? std::exchange(readout.detail, {}) : UiText::Clean(widget);
+	if (!readout.detail.empty()) return std::exchange(readout.detail, {});
+	readout.nameless = true;
+	return UiText::Clean(widget);
 }
 
 }
@@ -169,10 +171,15 @@ Readout Describe(const UiText::Snapshot& snapshot) {
 	result.enabled = node.enabled;
 	result.toggled = node.toggled;
 	std::string controlText;
+	const auto unnamed = [&] {
+		if (!controlText.empty()) return;
+		result.nameless = true;
+		Append(controlText, node.name);
+	};
 
 	if (node.kind == UiText::Kind::TextInput) {
 		Append(controlText, LabelBefore(snapshot, focus));
-		if (controlText.empty()) Append(controlText, node.name);
+		unnamed();
 		if (node.type != "MaskedInputTextBoxWidget") result.contents = UiText::Clean(node.text);
 	} else if (const std::string prefix = CounterPrefix(node.name); !prefix.empty()) {
 		std::string label = TextNamed(snapshot, prefix + "Label");
@@ -185,7 +192,7 @@ Readout Describe(const UiText::Snapshot& snapshot) {
 		std::string label = node.name.empty() ? std::string{} : TextNamed(snapshot, node.name + "Text");
 		if (label.empty()) label = LabelBefore(snapshot, focus);
 		Append(controlText, label);
-		if (controlText.empty()) Append(controlText, node.name);
+		unnamed();
 		result.value = UiText::Clean(node.text);
 		result.slider = true;
 	} else if (node.type == "DropdownListWidget") {
@@ -208,7 +215,7 @@ Readout Describe(const UiText::Snapshot& snapshot) {
 			Append(controlText, TextNamed(snapshot, node.name + "Summary"));
 		}
 		if (controlText.empty() && node.kind == UiText::Kind::Tabs) Append(controlText, node.text);
-		if (controlText.empty()) Append(controlText, node.name);
+		unnamed();
 	}
 	if (controlText.empty()) return {};
 	// Loader icon buttons have no caption, but ship localized action strings.
@@ -224,7 +231,7 @@ Readout Describe(const UiText::Snapshot& snapshot) {
 			std::string status;
 			Append(status, TextNamed(snapshot, "HostingStatusLabel"));
 			Append(status, TextNamed(snapshot, "HostingStatusText"));
-			if (!status.empty()) controlText = status;
+			if (!status.empty()) { controlText = status; result.nameless = false; }
 		}
 	}
 	// A hit area with no words of its own: the weapon-swap tabs by the game's string for the swap, any
@@ -234,10 +241,12 @@ Readout Describe(const UiText::Snapshot& snapshot) {
 		if (node.name == "weaponswap_left_arm" || node.name == "weaponswap_right_arm") result.labelKey = SwapWeaponsKey;
 		else if (covered && !UiText::Clean(covered->text).empty()) {
 			controlText.clear();
+			result.nameless = false;
 			Append(controlText, covered->text);
 			Append(controlText, node.hint);
 		} else if (!UiText::Clean(node.hint).empty()) {
 			controlText.clear();
+			result.nameless = false;
 			Append(controlText, node.hint);
 		}
 	}
@@ -253,7 +262,7 @@ Readout Describe(const UiText::Snapshot& snapshot) {
 std::string Phrase(const Readout& readout, const std::string& label) {
 	const auto& words = Strings::Current();
 	ControlPhrase::Control control;
-	control.name = label.empty() ? readout.text : label;
+	control.name = !label.empty() ? label : readout.nameless ? std::string{} : readout.text;
 	control.enabled = readout.enabled;
 	switch (readout.kind) {
 	case UiText::Kind::Button: control.role = words.roleButton; break;
