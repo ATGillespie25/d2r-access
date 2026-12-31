@@ -253,6 +253,7 @@ A process of its own, the guard, does all that changes something and undoes it, 
 `%LOCALAPPDATA%\d2r-access-test`, and says what it did in `guard.log` there. If the guard itself is ended, `run.py restore` does the rest.
 
 - A `-mod` folder, `d2ra-test`, with its own characters and shared stash. The mod reads characters from there too. The game's `Settings.json` and the mod's `settings.txt` are copied in, and only the copies are written.
+  VSync is switched off in the first copy, against [the slow pace](engine-facts.md#about-7-updates-a-second); not yet tried in the game.
 - A folder `d2r-access\test` beside the mod's own files, for the settings, explored maps and tutorial of the test.
 - The loader's backups of the test's characters, which it puts in the owner's save folder under `D2RLoader Backups\d2ra-test`: removed only if they weren't there before.
 - The game's sound is muted for the run. Windows remembers a mute when a program ends, so the guard gives it back after the end.

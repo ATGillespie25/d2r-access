@@ -284,8 +284,15 @@ Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1 in Window Mode 1: an experime
 - **It runs at full speed while the display is on,** 60 updates a second at the title, on the character list and in a level, and a level isn't paused.
 - **<a id="about-7-updates-a-second"></a>With the display switched off it makes about 7,** up to 282 ms apart, often two close together and then a gap. Windows' log of the display (System log, Kernel-Power, event 566) fits every start
   looked at: off for all of both runs in test mode, after three minutes without a key or mouse; on for the experiment and for a run at 60 a second earlier that day; and in one run the rate rose from 7 to 60 a
-  second within half a second of the display coming on. Being covered by other windows isn't the cause: 70 percent of the slow window was not. What in the game, the driver or Windows slows it is not known. No use of idle time was found in
+  second within half a second of the display coming on. Being covered by other windows isn't the cause: 70 percent of the slow window was not. No use of idle time was found in
   the game's code, in a search that wasn't exhaustive.
+- **The likely cause is VSync: a synchronised `Present` waits for Windows, which answers rarely then.** A small Direct3D 11 program of ours, on a hidden desktop with the display off and no game in it (three
+  times, 2026-12-31), got the game's own numbers from `Present(1)`: 6.3 to 7.1 a second, 265 ms at the longest. `Present(0)`, not synchronised, came back over 14,000 times a second, at the longest after 266 ms;
+  with tearing allowed that was 5 ms. `DwmFlush` came back 4 times a second. `Sleep(1)` took about 16 ms, and 1.5 ms after `timeBeginPeriod(1)`, so a coarse timer doesn't explain gaps of 266 ms.
+  That the game presents this way is inferred. **Not tried in the game yet:** the runner now writes `"VSync": 0` into the test's copy of `Settings.json`.
+- **The game's names for it in `Settings.json`,** from the strings of `D2R.exe` 3.4.95041: `VSync` and `Framerate Cap`, beside those the file has already, such as `Window Mode`. The options screen has a checkbox
+  for the first and a slider for the second (its layout file). The owner's file has neither, so the values the game uses then, and the unit of the cap, are not known. `Framerate Target` is another
+  thing: the least rate before the resolution is lowered (the option's tooltip).
 - **It takes posted keys:** plain `WM_KEYDOWN` and `WM_KEYUP` with scan codes, for Space, Enter, Escape, Tab, the arrows and I.
 - **It takes its own mouse events** (`0x120A2F0`): a click on NO in the question about quitting worked.
 - **Opening the bag moved the real pointer,** 360 pixels to the left, with the game not in front. Inferred: the game does it itself, for any side panel. The function that sets the
