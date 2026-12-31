@@ -1,0 +1,15 @@
+# Measures, and expects nothing: docs/answer-times.md. Arrows laid on the head's slot and on a belt key, for which the item's own
+# words give no reason: only the game's turn tells.
+start play
+character claudetest
+allow <any>
+
+do screen-character
+do jump-enemy-nearest
+repeat 2 press down
+do skill-four
+press tab
+repeat 5 do skill-four
+press tab
+repeat 5 do skill-four
+press escape

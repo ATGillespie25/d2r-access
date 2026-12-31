@@ -2,6 +2,7 @@
 
 #include "async_log.h"
 #include "class_choice.h"
+#include "menu_answer.h"
 #include "menu_mouse.h"
 #include "native_class_choice.h"
 #include "native_pointer.h"
@@ -18,7 +19,6 @@
 
 namespace D2RAccess::MenuControls {
 namespace {
-using MenuModel::AfterClickMs;
 using MenuModel::Entry;
 using MenuModel::EntryOf;
 using MenuModel::Name;
@@ -36,6 +36,7 @@ struct Adjusting {
 	int before = 0;
 	bool up = false, clicked = false;
 	uint64_t look = 0;
+	MenuAnswer::Patience patience{MenuAnswer::Lookout::Updates, MenuAnswer::Lookout::LookMs}; // for a click that changes nothing
 };
 Adjusting g_adjusting;
 struct SeenValue { uintptr_t widget = 0; int value = 0; };
@@ -75,6 +76,7 @@ void Adjusted(const D2RL::PluginContext* context, uint64_t now, const MenuCursor
 	const auto* entry = EntryOf(step.widget);
 	const auto value = entry ? NativeValueControls::Value(step.widget) : std::nullopt;
 	if (!value) { step = {}; return; }
+	if (step.clicked && *value == step.before && !step.patience.Over(now)) return;
 	if (*value == step.before && !step.clicked) {
 		const uintptr_t arrow = NativeValueControls::Arrow(step.widget, step.up);
 		const auto rect = arrow ? NativePointer::RectAt(arrow, NativeUi::FocusSelection(arrow)) : std::nullopt;
@@ -84,7 +86,8 @@ void Adjusted(const D2RL::PluginContext* context, uint64_t now, const MenuCursor
 			const auto back = PointerRect(*entry, at, false);
 			MenuMouse::ClickAt(*rect, MenuMouse::Button::Left, back.value_or(NativeUi::Rect{}));
 			step.clicked = true;
-			step.look = now + AfterClickMs;
+			step.look = 0;
+			step.patience.Begin(now);
 			return;
 		}
 		AsyncLog::WarnF(context, "[cursor] value of %s: its arrow %s", entry->name.c_str(), arrow ? "has no rectangle" : "is not there");

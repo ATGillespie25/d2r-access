@@ -36,7 +36,7 @@ struct Readout {
 	// else: it is the least relevant part of a cell's announcement.
 	std::string coordinates;
 	Surface surface = Surface::Other;
-	uint64_t contentSettleMs = 0; // dependent detail panes populate after focus moves
+	bool pane = false; // read off a pane beside the focus, which the game fills by itself: whoever reads it says how soon
 	std::string heading; // what the page is under, such as the quest log's act: said once ahead of the rest, by whoever keeps headings
 	std::string help; // the game's action footer: a control hint, never part of the spoken phrase
 	bool operator==(const Readout&) const = default;
@@ -56,11 +56,14 @@ std::string Clean(std::string_view text);
 Readout Describe(const Snapshot& snapshot);
 
 // Wait for a coherent snapshot after repopulation, then announce actual changes.
-// New text settles for 80 ms by default. Existing menu-row navigation and
-// descriptions already captured while rendering can be delivered immediately.
+// New text is said once a second look finds it the same: nothing tells when the game has written all of a window, and in
+// 68 of 68 it was whole at the first look (2026-12-31). The time beside it is for screens with so many updates a second
+// that two looks are almost one; it is no longer than an update at 60. Existing menu-row navigation and descriptions
+// already captured while rendering can be delivered immediately.
 class Reader {
 public:
-	Announcement Update(const Readout& readout, uint64_t now, uint64_t settleMs = 80);
+	static constexpr uint64_t SettleMs = 15;
+	Announcement Update(const Readout& readout, uint64_t now, uint64_t settleMs = SettleMs);
 	void Reset();
 	// Another line has told what is in focus: what comes under it now is a change of content, not a new focus.
 	void Told(const Readout& readout);

@@ -4,6 +4,8 @@
 
 #include <D2RLPlugin/api.h>
 
+#include <cstdint>
+
 // The arrows of a menu that no part has yet (menu_parts.h): to the nearest thing drawn that way (menu_cursor.h). It
 // says where a step goes, and menu_cursor_service.cpp lands there. It goes when every panel has a part. UI thread
 // unless said. docs/keyboard-play.md#the-nearest-thing-that-way
@@ -22,7 +24,7 @@ void Landed(const Place& at);
 
 enum class Outcome { Moves, Stays, Scrolls }; // Scrolls: the wheel turned first, and Edged says what came of it
 struct Step { Outcome outcome = Outcome::Stays; Place to; };
-Step Arrow(const D2RL::PluginContext* context, const Place& at, MenuCursor::Direction direction, bool holding);
+Step Arrow(const D2RL::PluginContext* context, uint64_t now, const Place& at, MenuCursor::Direction direction, bool holding);
 // The cursor landed where Arrow sent it.
 void Stepped();
 // Tab, and the step before.
@@ -30,7 +32,9 @@ Step List(const D2RL::PluginContext* context, const Place& at, int delta);
 
 // The wheel is turning at the edge of a list that keeps only the rows in view.
 bool AtEdge();
-// It has turned, and the menu was read again. `renamed`: the rows stood still and their words moved.
+// Once in each update after the wheel, with the menu just read again: whether its rows are others, or it has ended.
+bool Turned(uint64_t now);
+// Turned was true, and the menu was read again. `renamed`: the rows stood still and their words moved.
 struct Edge { Step step; bool renamed = false; };
 Edge Edged(const D2RL::PluginContext* context, const Place& at);
 

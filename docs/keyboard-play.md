@@ -28,7 +28,7 @@ panel that is open in play must never be in that list**, or nothing is in play.
 | the menu | `menu_model.*` | the open menu's controls and grids, where each is drawn and what it is called |
 | the cursor in the game | `keyboard_menu.*`, `menu_cursor_service.*` | whether a menu is up, the cursor, and what is said of its place |
 | landing | `menu_landing.*`, `menu_scroll.*` | the pointer put on a place, the click that chooses a row, a row scrolled into view |
-| keys and clicks | `menu_keys.*`, `menu_actions.*`, `menu_controls.*`, `menu_mouse.*` | which keys went down and are kept from the game; clicks, tabs, values; a click as press and release frames apart |
+| keys and clicks | `menu_keys.*`, `menu_actions.*`, `menu_controls.*`, `menu_mouse.*` | which keys went down and are kept from the game; clicks, tabs, values; a click in steps, each once the game has had the one before |
 | skills | `skill_list_hand.*`, `native_skill_hand.*`, `native_skill_icons.*`, `tools/gen_skill_tree.py` | the hand a skill list is for, the skill an icon stands for, where skills stand |
 | values, classes, rows | `native_value_controls.*`, `native_class_choice.*`, `native_list_rows.*` | sliders and options that step, the chosen class, rows chosen and then acted on |
 | swap, belt, sort | `native_swap.*`, `native_belt_rows.*`, `native_belt_fill.*`, `native_sort.*` | the game's own calls, below |
@@ -256,8 +256,8 @@ queue (`0x120A2F0`), and `menu_mouse.cpp` uses that only for points outside the 
   it says "Not sorted".
 - **Swap** (Y) calls the handler of the game's swap key (key action 44, `0x11BF00`, table `0x22A7930`), which asks
   whether input is free and the character able to act, then calls `0x1E33A0` with the set in use, which the server
-  compares with its own (message 0x50). If the set has not changed after 700 ms, it is "Refused"
-  ([weapon swap](weapon-swap.md)).
+  compares with its own (message 0x50). If the set has not changed once the game has answered,
+  it is "Refused" ([weapon swap](weapon-swap.md#refused)).
 - **The belt** has 4 to 16 slots, slot = column + 4 * row, row 0 the bottom. Upper rows are drawn and take clicks only
   while the belt is drawn in full (`+0x6A0`), which the game's show-belt key toggles (`0x11B1D0`); the mod turns that on
   while the belt is in the menu. A slot's click point comes from the belt's own hit test (`0x226C60`).

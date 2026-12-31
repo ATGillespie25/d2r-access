@@ -255,10 +255,14 @@ int main() {
 		// Missing close up, without a corpse: the third look settles it, or a key that acts on it.
 		auto holder = With(three[0]);
 		const std::vector<Entity> namesake{Enemy(8, 6)};
-		holder.Observe(See(namesake));
-		holder.Observe(See(namesake));
-		Check(holder.Get()->loss == Loss::None, "two looks without it are not enough");
-		holder.Observe(See(namesake));
+		const auto after = [&](uint64_t ms) {
+			auto reading = See(namesake);
+			reading.now += ms;
+			holder.Observe(reading);
+		};
+		for (uint64_t ms = 0; ms < 400; ms += 7) after(ms);
+		Check(holder.Get()->loss == Loss::None, "two looks without it are not enough, and those close together count as one");
+		after(406);
 		Check(holder.Get()->loss == Loss::Missing && holder.Get()->entity.id == 1, "the third tells it is gone; another of its name is not taken for it");
 		Check(holder.Get()->namesake == 8, "but is noted for the log");
 		Check(ForUse(holder.Get()) == Act::Lost, "the act key then says so");

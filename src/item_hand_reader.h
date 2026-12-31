@@ -16,11 +16,16 @@ namespace D2RAccess::ItemHandReader {
 // under the focus is called, kept for when it changes hands.
 std::string CursorNotice(const D2RL::PluginContext* context, uint64_t now, bool inventory, NativeUi::Focus focus, const NativeUi::Type& type,
 	uint32_t focusedId, uintptr_t focusedUnit, const std::string& focusedName);
-// After CursorNotice, on an item panel: says when the press that would have equipped the item left it in hand.
-void SpeakRefusal(const D2RL::PluginContext* context, uint64_t now, const NativeUi::Type& type, NativeUi::ItemPresence equipmentPresence);
-// The cursor clicked with an item in hand, on a slot, a belt key or, with the right button, on an empty cell: the item
-// still in hand after that was refused.
-void Pressed();
+// After CursorNotice, on an item panel: the pad's A on an equipment slot is a press like the cursor's.
+void PadPress(NativeUi::Focus focus, const NativeUi::Type& type, NativeUi::ItemPresence equipmentPresence);
+// Where a press was: an equipment slot, whose refusal has its reasons, or a cell or belt key; the player's own or the
+// mercenary's; with an item in it.
+struct Place { bool slot = false, own = true, occupied = false; };
+// The cursor is about to click on a slot, a belt key or, with the right button, on an empty cell: what is in hand now and
+// still is once the game has answered was refused.
+void Pressed(const D2RL::PluginContext* context, const Place& place);
+// Every update: says that an item was refused.
+void Tick(const D2RL::PluginContext* context);
 // Whether an item was in hand at the last tick on an item panel, and whether it fits a socket.
 bool Holding();
 bool HoldsFiller();
@@ -28,7 +33,7 @@ bool HoldsFiller();
 std::string SocketsUnder(const D2RL::PluginContext* context, uint32_t id, uintptr_t unit);
 
 // The item last described: the requirements it lacks, and the name its tooltip gave it.
-void NoteUnmet(const std::string& unmet);
+void NoteUnmet(uint32_t id, const std::string& unmet);
 void RememberName(const NativeGroundItems::UnitLabel& item, const std::string& name);
 std::string RecallName(const NativeGroundItems::UnitLabel& item);
 // An item of the open menu, whether the cursor was on it or not: a low-quality one is known by the game's name for it.

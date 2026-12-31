@@ -41,6 +41,8 @@ bool TookPress();
 
 // A cast was given and is not over: a key that walks waits for it.
 bool Busy();
+// A blow or a cast is under way, whether its key is still held or not.
+bool Casting();
 // No press is being answered: none goes on while its key is held, none waits to be cast.
 bool Idle();
 // A hand is still to be given back what it held.

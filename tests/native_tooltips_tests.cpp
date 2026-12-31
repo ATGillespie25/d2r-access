@@ -78,6 +78,30 @@ int main() {
 	snapshot = NativeTooltips::Latest(GetTickCount64());
 	Check(snapshot.body == "Casco" && snapshot.extras == std::vector<std::string>{equipped}, "the records drawn after the primary, a comparison among them, are copied beside it");
 	std::string none; StringAt(0x2E8, none);
+	// The cursor goes on: what was seen of the place before is not the new one's.
+	const auto body = [] { return NativeTooltips::Latest(GetTickCount64()).body; };
+	Put<uint64_t>(panel.data(), 0x170, 0); // as each drawing leaves it
+	NativeTooltips::Landed();
+	Check(body().empty(), "a landing drops the tooltip of the place before");
+	text = "Pica"; StringAt(0, text); Put<uint64_t>(panel.data(), 0x170, 1); hook(first);
+	Check(body() == "Pica", "the first drawn after it is the new place's, without a wait");
+	NativeTooltips::Landed(); // with one made and not drawn yet
+	hook(first);
+	Check(body().empty(), "but one that was made before the pointer moved is the old place's");
+	text = "Arco"; StringAt(0, text); hook(first);
+	Check(body() == "Arco", "and only that one is left out");
+	NativeTooltips::Landed(); NativeTooltips::Landed(); hook(first);
+	Check(body().empty(), "two steps before the next drawing are still one old tooltip");
+	hook(first);
+	Check(body() == "Arco", "and the newest place has its own");
+	Put<uint64_t>(panel.data(), 0x170, 0);
+	NativeTooltips::Away();
+	Put<uint64_t>(panel.data(), 0x170, 1); hook(first); hook(first);
+	Check(body().empty() && NativeTooltips::Elsewhere(), "off the cursor's place no tooltip is, however many are drawn");
+	Put<uint64_t>(panel.data(), 0x170, 0);
+	NativeTooltips::Landed();
+	Put<uint64_t>(panel.data(), 0x170, 1); hook(first);
+	Check(body() == "Arco" && !NativeTooltips::Elsewhere(), "until it has landed again");
 	NativeTooltips::Reset(); NativeTooltips::Track(root);
 	Put<uint64_t>(panel.data(), 0x170, 99999); hook(first);
 	Check(NativeTooltips::Latest(GetTickCount64()).body.empty(), "corrupt tooltip vector is rejected");

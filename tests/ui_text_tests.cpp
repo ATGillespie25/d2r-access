@@ -62,8 +62,8 @@ int main() {
 	Check(readout.option == "Hablar", "only the selected option is read");
 	Reader reader;
 	Check(reader.Update(readout, 0).text.empty(), "wait for population");
-	Check(reader.Update(readout, 79).text.empty(), "settle across frames");
-	Check(reader.Update(readout, 80).text == "Akara. Hablar", "title and first option are one utterance");
+	Check(reader.Update(readout, 7).text.empty() && reader.Update(readout, 14).text.empty(), "a screen with many updates looks more than twice");
+	Check(reader.Update(readout, 16).text == "Akara. Hablar", "the second look at 60 a second finds it the same: title and first option are one utterance");
 	Check(reader.Update(readout, 500).text.empty(), "stationary focus stays quiet");
 	Check(reader.Repeat() == "Akara. Hablar", "repeat uses the current context");
 	snapshot.focus = 6;
@@ -136,14 +136,24 @@ int main() {
 	Check(reader.Update(item, 2000, 0).text == "Inventario. Poción", "already rendered descriptions need no additional settling delay");
 	Check(reader.Update(item, 2001, 0).text.empty(), "immediate descriptions remain deduplicated");
 	reader.Reset();
-	Check(reader.Update(item, 2100, 20).text.empty(), "coordinate-only selection allows one poll for item capture");
-	Check(reader.Update(item, 2119, 20).text.empty() && reader.Update(item, 2120, 20).text == "Inventario. Poción", "short inventory settle has an explicit latency bound");
+	Check(reader.Update(item, 2100).text.empty(), "coordinate-only selection allows one look for item capture");
+	Check(reader.Update(item, 2116).text == "Inventario. Poción", "and is read at the next");
+	reader.Reset();
+	auto half = item;
+	half.option = "Po";
+	Check(reader.Update(half, 2130).text.empty() && reader.Update(item, 2147).text.empty() && reader.Update(item, 2164).text == "Inventario. Poción",
+		"what the game is still writing is not said half");
+	reader.Reset();
+	Check(reader.Update(half, 2170).text.empty() && reader.Update(item, 2312).text.empty() && reader.Update(item, 2454).text == "Inventario. Poción",
+		"at 7 updates a second as well, where one look is longer than the time");
+	reader.Reset();
+	(void)reader.Update(item, 2460, 0);
 	// An item sent away leaves the cell empty under the same focus: the new readout is news, not a new place.
 	const Readout vacated{"Inventory", "Inventario", "", "0", "Fila 1, columna 1", Surface::Other};
-	const auto emptied = reader.Update(vacated, 2200, 0);
+	const auto emptied = reader.Update(vacated, 2470, 0);
 	Check(!emptied.text.empty() && emptied.sameFocus, "a cell emptied under the cursor is the same focus");
 	const Readout moved{"Inventory", "Inventario", "", "1", "Fila 1, columna 2", Surface::Other};
-	const auto next = reader.Update(moved, 2300, 0);
+	const auto next = reader.Update(moved, 2480, 0);
 	Check(!next.sameFocus && next.interrupt, "a real focus move still interrupts");
 	reader.Reset();
 	Snapshot journal{30, 31, "QuestLogPanelExpansion", Surface::Menu, {
@@ -156,8 +166,8 @@ int main() {
 	reader.Reset();
 	readout = Describe(journal);
 	Check(readout.body == "Guarida del mal" && readout.option == "Mata a todos los monstruos.", "quest title and current objective are associated without duplicate titles");
-	Check(reader.Update(readout, 3000).text.empty() && reader.Update(readout, 3149).text.empty(), "journal waits for the dependent detail pane");
-	Check(reader.Update(readout, 3150).text == "Guarida del mal. Mata a todos los monstruos.", "quest description is read with its title once");
+	Check(reader.Update(readout, 3000).text.empty(), "journal waits for the dependent detail pane");
+	Check(reader.Update(readout, 3017).text == "Guarida del mal. Mata a todos los monstruos.", "quest description is read with its title once");
 	journal.nodes[3].text = "Monstruos restantes: 3";
 	readout = Describe(journal);
 	(void)reader.Update(readout, 3200);
@@ -167,16 +177,16 @@ int main() {
 	journal.focus = 34;
 	readout = Describe(journal);
 	Check(readout.option == Strings::Current().slotEmpty, "a pane still holding the previous quest names nothing, not even the new icon");
-	(void)reader.Update(readout, 4010);
-	Check(reader.Update(readout, 4060).text.empty(), "and stays silent while the pane is still settling");
+	(void)reader.Update(readout, 4010, 150);
+	Check(reader.Update(readout, 4060, 150).text.empty(), "and stays silent while the pane is still settling");
 	// A quest the player has not been given leaves the shared pane empty. Naming
 	// the icon from the catalog read out every quest of the act, including ones
 	// the character has never been offered; an empty socket is simply not spoken.
 	journal.nodes[2].text.clear(); journal.nodes[3].text.clear();
 	readout = Describe(journal);
 	Check(readout.option == Strings::Current().slotEmpty, "an icon the game describes nothing for is never named from the catalog");
-	(void)reader.Update(readout, 4100);
-	Check(reader.Update(readout, 4250).text == Strings::Current().slotEmpty,
+	(void)reader.Update(readout, 4100, 150);
+	Check(reader.Update(readout, 4250, 150).text == Strings::Current().slotEmpty,
 		"an empty quest socket says it is empty, rather than leaving the panel title to be read instead");
 	// Only the pane's own heading decides it: other text the panel happens to
 	// hold must not keep an empty socket alive as a quest.

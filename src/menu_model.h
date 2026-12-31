@@ -22,7 +22,6 @@
 // docs/keyboard-play.md
 namespace D2RAccess::MenuModel {
 inline constexpr int MaxDepth = 32; // widgets inside widgets that are followed
-inline constexpr uint64_t AfterClickMs = 250; // from a click to a look at what it changed
 
 inline constexpr std::string_view Hud = "HUDPanel";
 // The rows of an open dropdown, a panel of its own drawn over the menu it belongs to.

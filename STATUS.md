@@ -22,17 +22,18 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
   Run live by an assistant, not yet heard. Why: [speech](docs/devlog/2026-12-30-speech.md), [menus](docs/devlog/2026-12-30-menus.md).
 - **Testing behind the owner's windows, 2026-12-31:** 18 scripts build their situations with the loader's cheats and play in four copies
   of the game at once, in 1 min 48 s. All pass. They read the log: nobody has heard them. [How](docs/testing.md#in-the-background).
-- **Play feels more sluggish than it should,** says the owner (2026-12-31). Being measured. [Timers](docs/time-limits.md) are suspected.
+- **Play felt sluggish** to the owner (2026-12-31). [Measured](docs/answer-times.md): our own waits. They are out of the menus, the bag, the
+  weapon swap and the blow; long walks still stop on the way. Played by scripts, not yet heard.
 - **Decided:** our own skill keys, walk and portal lockout stay; the game's own quick cast and click
   [were tried](docs/native-click-trial.md). That code is parked on `native-click`, not merged.
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-31):** 281af9d6. Backups: `d2r-access-backup` in their user folder.
+- **Installed in the owner's game (2026-12-31):** 637dd8df. Backups: `d2r-access-backup` in their user folder.
 
 ## Next
 
-[Jobs](docs/jobs.md) has them in order. In short: fast tests first, then the timers go, then what is counted in updates.
+[Jobs](docs/jobs.md) has them in order. In short: the pool of test games, then the rest of the timers, then what is counted in updates.
 Waiting for the owner's yes: merging `fork-foundation` into `main`.
 
 ## Known issues

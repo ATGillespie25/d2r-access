@@ -49,6 +49,14 @@ uintptr_t AnyActiveTextInput(uintptr_t& owner);
 // Starts the game's own editing of the focused text box, as its A does when it works:
 // the box becomes the active editor and typed keys reach it. Null when it did, else why not.
 const char* BeginEdit(uintptr_t box);
+// The widget the game has under its pointer: worked out as the pointer is put there (READ, 0x8676E0; SEEN in 111 of 112
+// landings, the other a child of the one meant). Not `known` without the game's code.
+struct Hover { bool known = false; uintptr_t widget = 0; };
+Hover Hovered();
+// How many presses and releases of either button the game has begun to handle, the player's own among them. It is done
+// with one by the next update of the mod. They stand still when the game's code is not the one we know.
+unsigned Presses();
+unsigned Releases();
 // Temporarily stop the game's analog cursor update during a D-pad gesture.
 void HoldCursor(bool hold);
 }

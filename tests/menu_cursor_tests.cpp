@@ -536,6 +536,12 @@ int main() {
 		const Target bag{Bag, frame.rect, {4, 1, {}}};
 		Check(MenuCursor::Overlaid(std::vector{bag, left, right}) == Drop{false, false, false}, "a grid is a place whatever is drawn in it");
 		Check(MenuCursor::Overlaid(std::vector{left, Target{Bag, left.rect, {4, 1, {}}}}) == Drop{false, false}, "a grid drawn exactly over a control is not that control twice");
+		// The last of 18 characters on its way up, 105 pixels under its list, over the buttons there (2026-12-31).
+		const Target create{Left, {1640, 990, 46, 44}, {}}, convert{Right, {1752, 990, 46, 44}, {}};
+		Target row{Frame, {1559, 950, 306, 92}, {}};
+		Check(MenuCursor::Overlaid(std::vector{row, create, convert}) == Drop{true, false, false}, "a control over two buttons is around them");
+		row.frame = {1559, 39, 306, 853};
+		Check(MenuCursor::Overlaid(std::vector{row, create, convert}) == Drop{false, false, false}, "a row scrolled out of view is not drawn over them");
 		Check(MenuCursor::Overlaid({}).empty(), "nothing is overlaid in an empty menu");
 	}
 	{

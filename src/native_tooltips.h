@@ -26,15 +26,15 @@ Snapshot Latest(uint64_t now);
 // The longest time so far between two draws captured at one place, to judge how long a capture stays good.
 // Gaps of a second or more are a tooltip gone and back, and are left out.
 uint64_t LongestGapMs();
-// The keyboard's cursor has moved and the pointer with it: what the game draws
-// until `until` may still be the tooltip of what the pointer was on before, and
-// is not taken for the new place's. What was captured is dropped.
-void Discard(uint64_t until);
-// For a click of ours on something else that the pointer does not come back from: it is off the cursor's place until it
-// is put on one again. The bar of menus was read as the place's own, "Inventory (I) (B). socketed" (2026-12-30).
-inline constexpr uint64_t UntilLanding = UINT64_MAX;
+// The keyboard's cursor has moved and the pointer with it: what was captured is dropped. The game knows what is under
+// the pointer as it is put there, and clears what it drew after each drawing, so the next tooltip is the new place's,
+// but for one that was made before the move and has yet to be drawn, which is left out. docs/native-tooltips.md
+void Landed();
+// For a click of ours on something else that the pointer does not come back from: it is off the cursor's place, and no
+// tooltip is, until it has landed again. The bar of menus was read as the place's own, "Inventory (I) (B). socketed" (2026-12-30).
+void Away();
 bool Elsewhere();
-// In test mode: how often the game has begun to draw a tooltip with another text, those that Discard leaves out among them.
+// In test mode: how often the game has begun to draw a tooltip with another text, those left out among them.
 // How long our own wait is after the game has answered is measured by it (answer_log.h).
 unsigned Drawn();
 // Render hook delegates here; this only copies text, never speaks or changes it.

@@ -22,6 +22,7 @@ set(PRISM_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/prism")
 set(NATIVE_ENTITIES src/native_entities.cpp
 	src/native_entities_support.cpp
 	src/native_entities_reads.cpp
+	src/native_entities_glance.cpp
 	src/native_entities_monsters.cpp
 	src/native_entities_town.cpp
 	src/native_entities_bosses.cpp
@@ -286,6 +287,7 @@ add_library(d2r-access SHARED
 	src/native_weapon_set.cpp
 	src/weapon_swap.cpp
 	src/weapon_swap_service.cpp
+	src/weapon_swap_order.cpp
 	src/skill_hotkey_service.cpp
 	src/native_skill_hotkeys.cpp
 	src/native_trade.cpp
@@ -378,6 +380,7 @@ add_library(d2r-access SHARED
 	src/walk_orders.cpp
 	src/carried_walk.cpp
 	src/movement_service.cpp
+	src/look_due.cpp
 	src/way_in.cpp
 	src/way_out.cpp
 	src/pad_watch.cpp
@@ -814,6 +817,10 @@ if(BUILD_TESTING)
 	add_test(NAME async-log COMMAND async-log-tests)
 	d2r_test(equip-attempt-tests tests/equip_attempt_tests.cpp src/equip_attempt.cpp)
 	add_test(NAME equip-attempt COMMAND equip-attempt-tests)
+	d2r_test(answer-wait-tests tests/answer_wait_tests.cpp)
+	add_test(NAME answer-wait COMMAND answer-wait-tests)
+	d2r_test(swap-answer-tests tests/swap_answer_tests.cpp)
+	add_test(NAME swap-answer COMMAND swap-answer-tests)
 	d2r_test(tooltip-text-tests tests/tooltip_text_tests.cpp src/tooltip_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	add_test(NAME tooltip-text COMMAND tooltip-text-tests)
 	d2r_test(tab-reader-tests tests/tab_reader_tests.cpp src/tab_reader.cpp src/ui_text.cpp src/speech_strings.cpp)
@@ -898,6 +905,8 @@ if(BUILD_TESTING)
 	# Keyboard play: the routes and choices behind the walking and fighting keys.
 	d2r_test(auto-walk-tests tests/auto_walk_tests.cpp src/auto_walk.cpp src/route_finder.cpp src/collision_world.cpp)
 	add_test(NAME auto-walk COMMAND auto-walk-tests)
+	d2r_test(look-due-tests tests/look_due_tests.cpp src/look_due.cpp)
+	add_test(NAME look-due COMMAND look-due-tests)
 	d2r_test(walk-orders-tests tests/walk_orders_tests.cpp src/walk_orders.cpp src/collision_world.cpp src/async_log.cpp)
 	target_link_libraries(walk-orders-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-orders COMMAND walk-orders-tests)
@@ -905,7 +914,7 @@ if(BUILD_TESTING)
 	target_link_libraries(walk-leg-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-leg COMMAND walk-leg-tests)
 	# Fights and walks whole, press by press, by the real services over a level in memory.
-	d2r_test(fight-walk-tests tests/fight_walk_tests.cpp src/news.cpp src/news_board.cpp src/enemies_about.cpp src/phrase.cpp src/kill_notice.cpp src/kill_watch.cpp src/act_service.cpp src/own_drops.cpp src/own_drops_service.cpp src/skill_aim.cpp src/teleport_aim.cpp src/combat_service.cpp src/movement_service.cpp src/feature_report.cpp src/steer_service.cpp src/standing_units.cpp src/walk_leg.cpp src/walk_orders.cpp src/play_scene.cpp src/target_service.cpp src/target_readout.cpp src/level_memory.cpp src/body_state.cpp src/play_requests.cpp src/current_target.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/steer_hold.cpp src/back_away.cpp src/blocked_step.cpp src/spoken_direction.cpp src/carried_walk.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp src/ground_items.cpp src/auto_walk.cpp src/route_finder.cpp src/route_start.cpp src/navigation_policy.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/pad_links.cpp src/room_graph.cpp src/walk_obstacles.cpp src/entity_model.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
+	d2r_test(fight-walk-tests tests/fight_walk_tests.cpp src/news.cpp src/news_board.cpp src/enemies_about.cpp src/phrase.cpp src/kill_notice.cpp src/kill_watch.cpp src/act_service.cpp src/own_drops.cpp src/own_drops_service.cpp src/skill_aim.cpp src/teleport_aim.cpp src/combat_service.cpp src/movement_service.cpp src/look_due.cpp src/feature_report.cpp src/steer_service.cpp src/standing_units.cpp src/walk_leg.cpp src/walk_orders.cpp src/play_scene.cpp src/target_service.cpp src/target_readout.cpp src/level_memory.cpp src/body_state.cpp src/play_requests.cpp src/current_target.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/steer_hold.cpp src/back_away.cpp src/blocked_step.cpp src/spoken_direction.cpp src/carried_walk.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp src/ground_items.cpp src/auto_walk.cpp src/route_finder.cpp src/route_start.cpp src/navigation_policy.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/pad_links.cpp src/room_graph.cpp src/walk_obstacles.cpp src/entity_model.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(fight-walk-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME fight-walk COMMAND fight-walk-tests)
 	d2r_test(standing-units-tests tests/standing_units_tests.cpp src/standing_units.cpp src/collision_world.cpp)
@@ -1105,6 +1114,8 @@ if(BUILD_TESTING)
 	d2r_test(menu-mouse-tests tests/menu_mouse_tests.cpp src/menu_mouse.cpp src/game_window.cpp src/test_mode.cpp)
 	target_link_libraries(menu-mouse-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME menu-mouse COMMAND menu-mouse-tests)
+	d2r_test(menu-answer-tests tests/menu_answer_tests.cpp)
+	add_test(NAME menu-answer COMMAND menu-answer-tests)
 	d2r_test(input-seam-tests tests/input_seam_tests.cpp)
 	add_test(NAME input-seam COMMAND input-seam-tests "${CMAKE_CURRENT_SOURCE_DIR}/src")
 	# Every key of the mod, across services, and what the ones of keyboard play mean where.

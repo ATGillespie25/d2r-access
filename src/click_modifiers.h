@@ -2,11 +2,11 @@
 
 #include <utility>
 
-// Ctrl, Shift and Alt for a click that comes after the key that asked for it. The click goes out some 90 ms after the press,
-// once the game has seen the pointer (menu_mouse.h), and the game asks for the keys as the button goes down (READ, 3.4.95041:
+// Ctrl, Shift and Alt for a click that comes after the key that asked for it. The click goes out an update or two after the
+// press (menu_mouse.h), and the game asks for the keys as the button goes down (READ, 3.4.95041:
 // a grid's mouse handler at 0x2C7540 asks 0x120A100 for 0x11). SEEN 2026-12-27: Ctrl+A held 80 ms was a plain click, which
-// takes the item in hand; 120 ms and longer dropped it. So a key let go of too soon is held down for the game until the
-// button is up. Pure, unit-tested (tests/click_modifiers_tests.cpp); MenuMouse presses the keys.
+// takes the item in hand; 120 ms and longer dropped it. So a key let go of too soon is held down for the game until it
+// has had the release. Pure, unit-tested (tests/click_modifiers_tests.cpp); MenuMouse presses the keys.
 namespace D2RAccess::ClickModifiers {
 struct Keys {
 	bool shift = false, control = false, alt = false;

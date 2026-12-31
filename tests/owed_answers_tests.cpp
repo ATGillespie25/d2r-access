@@ -17,7 +17,9 @@
 #include "keyboard_service.h"
 #include "legacy_graphics.h"
 #include "menu_controls.h"
+#include "menu_nearest.h"
 #include "menu_parts.h"
+#include "menu_scroll.h"
 #include "modal_reader.h"
 #include "multiplayer_part.h"
 #include "news.h"
@@ -37,6 +39,7 @@
 #include "text_entry.h"
 #include "title_screen.h"
 #include "tutorial_offer.h"
+#include "weapon_swap_order.h"
 #include "weapon_swap_service.h"
 
 #include <string>
@@ -51,7 +54,8 @@ bool Owing(std::string_view row) { return g_on == row; }
 
 namespace D2RAccess {
 namespace ActWatch { bool Owes() { return Owing("act"); } bool OwesHop() { return Owing("hop"); } }
-namespace KeyboardService { WaitingOrder& Waiting() { return g_order; } bool SwapOwed() { return Owing("swap"); } }
+namespace KeyboardService { WaitingOrder& Waiting() { return g_order; } }
+namespace WeaponSwapOrder { bool Owes() { return Owing("swap"); } }
 namespace SkillKeyService { bool Restoring() { return Owing("hand-restore"); } }
 namespace GoldMoved { bool Owes() { return Owing("gold"); } }
 namespace GameSession { Play::Lifecycle Now() { return {.ready = g_ready}; } }
@@ -69,6 +73,8 @@ namespace SkillBranchReader { bool Owes() { return Owing("skill-tree"); } }
 namespace QuestService { bool Owes() { return Owing("quest-alert"); } }
 namespace CursorVoice { bool Owes() { return Owing("cursor"); } }
 namespace MenuParts { bool Turning() { return Owing("menu-tab"); } }
+namespace MenuNearest { bool AtEdge() { return false; } }
+namespace MenuScroll { const MenuCursor::Place& Row() { static MenuCursor::Place row; row.widget = Owing("menu-scroll") ? 1 : 0; return row; } }
 namespace PanelState { bool Unsettled(uint64_t) { return Owing("panels"); } }
 namespace KeyboardMenu { bool Landing() { return Owing("dialog"); } }
 namespace QuestionReader { bool Owes() { return Owing("question"); } }

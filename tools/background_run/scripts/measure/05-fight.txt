@@ -12,7 +12,7 @@ make monster brute1 left 20 still
 do jump-enemy-nearest
 do act
 make clear
-make monster brute1 right 20 still
+make monster brute1 right 15 still
 do jump-enemy-nearest
 do act
 make clear

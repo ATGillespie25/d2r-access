@@ -11,7 +11,7 @@
 namespace D2RAccess::CoveredMessage {
 // The panel that has the cursor while the box says something. Elsewhere the cursor goes to the box by itself.
 inline constexpr std::string_view Shop = "VendorPanelLayout";
-inline constexpr uint64_t SettleMs = 80;   // as UiText::Reader: the box is drawn before it is filled
+inline constexpr uint64_t SettleMs = 80;   // the box is drawn before it is filled
 inline constexpr uint64_t AnswerMs = 400;  // policy: the game answered a click in the shop within 260 ms (MEASURED 2026-12-27)
 
 // What the box says; empty while it offers nothing to answer with, which is how it stands behind an open shop.

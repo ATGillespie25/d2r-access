@@ -18,7 +18,8 @@ A live run with a new character heard "Quest Log", then the title again with "Cl
   [left out on purpose](#only-the-quests-the-player-actually-has--2026-09-19).
 - The act and the first quest are one line, "Act 1. Den of Evil. Kill all the monsters in the Den." As two, one cut the other off (2026-12-30).
 - Nothing is read between the cursor's click on a quest and the game's `SelectQuest`, because until then the pane is the last quest's, or blank
-  (`quest_pane.h`). A quest not given sends none, so the wait ends when the game has had the whole click for three updates, and "Empty" is said then.
+  (`quest_pane.h`). A quest not given sends none, so the wait ends when the game has had the whole click, and "Empty" is said then.
+  With the pad there is no click, and the pane is given 150 ms.
 
 ## Quest objects — 2026-10-03
 

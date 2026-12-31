@@ -16,7 +16,6 @@ namespace {
 // Deleting a character takes A held while the modal counts down on screen (a tester,
 // 2026-10-22). The count is said from the hold; the Confirm button's live text is logged
 // to learn whether the game shows it there. docs/delete-character-modal.md
-constexpr std::string_view Confirm = "Confirm";
 uint64_t g_heldSince = 0;
 bool g_keyHolds = false; // the keyboard's A is held on Confirm
 int g_said = 0;

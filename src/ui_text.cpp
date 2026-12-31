@@ -1,6 +1,5 @@
 #include "ui_text.h"
 #include "control_phrase.h"
-#include "quest_progress.h"
 #include "speech_strings.h"
 
 #include <algorithm>
@@ -204,7 +203,7 @@ Readout Describe(const Snapshot& snapshot) {
 		}
 		if (result.option.empty()) return result;
 		if (const Node* act = FirstOf(snapshot, Kind::Tabs)) result.heading = Clean(act->text);
-		result.contentSettleMs = QuestProgress::SettleMs;
+		result.pane = true;
 		// Catalog names also exist for empty sockets. Only the matching live
 		// heading establishes that this quest has details (docs/quests.md).
 		// A status given with no heading at all (a quest closed in this game) is still this quest's.
@@ -256,10 +255,10 @@ Readout Describe(const Snapshot& snapshot) {
 
 Announcement Reader::Update(const Readout& readout, uint64_t now, uint64_t settleMs) {
 	if (readout.Empty()) { pending_ = false; return {}; }
-	settleMs = std::max(settleMs, readout.contentSettleMs);
+	if (readout.pane) settleMs = std::max(settleMs, SettleMs);
 	// Existing menu rows already have complete labels. Moving between them
 	// needs no population delay; new contexts and recycled text still settle.
-	if (!readout.contentSettleMs && !spoken_.Empty() && readout.surface == Surface::Menu && readout.context == spoken_.context
+	if (!readout.pane && !spoken_.Empty() && readout.surface == Surface::Menu && readout.context == spoken_.context
 		&& readout.body == spoken_.body && !readout.option.empty() && readout.focusKey != spoken_.focusKey) settleMs = 0;
 	if (!pending_ || readout != candidate_) {
 		candidate_ = readout;
@@ -277,7 +276,7 @@ Announcement Reader::Update(const Readout& readout, uint64_t now, uint64_t settl
 		Append(focus, readout.coordinates);
 	Append(phrase, focus);
 	const bool sameFocus = !contextChanged && readout.focusKey == spoken_.focusKey;
-	const bool interrupt = !readout.contentSettleMs || !sameFocus;
+	const bool interrupt = !readout.pane || !sameFocus;
 	spoken_ = readout;
 	return { std::move(phrase), interrupt, sameFocus, std::move(focus) };
 }

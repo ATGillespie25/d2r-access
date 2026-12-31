@@ -37,7 +37,7 @@ void Say(const PlaceSpeech::Place& place, const std::string& words, bool interru
 const std::string& Said();
 void SetSaid(std::string words);
 void Forget(); // Settled, and nothing said
-// Every update after the readers, with the place the cursor is on. `name`: what it is called, asked only when it is to
+// Every update after the readers, at `now` in ms, with the place the cursor is on. `name`: what it is called, asked only when it is to
 // be said, for it can be words the game had not written as the cursor came.
-void Tick(const D2RL::PluginContext* context, const PlaceSpeech::Place& place, const std::function<std::string()>& name);
+void Tick(const D2RL::PluginContext* context, uint64_t now, const PlaceSpeech::Place& place, const std::function<std::string()>& name);
 }

@@ -357,9 +357,9 @@ reader for the `HUDMonsterHealth` plate and for world labels naming an enemy:
   trading goes on. Where the world can't tell who bears it, it is said again once
   the plate has been empty. Only an uninterrupted display, poll after
   poll, counts as the one already admitted.
-- An admitted name is spoken at once, without the reader's 80 ms settle. The gate
+- An admitted name is spoken at once, without the reader's second look. The gate
   marks a name heard when it admits it, and the auto-target hops faster than the
-  settle. Live 2026-10-02: a Fallen joined a rat on the plate for under 80 ms, the
+  reader could settle (80 ms then). Live 2026-10-02: a Fallen joined a rat on the plate for under 80 ms, the
   target hopped back, and the Fallen was never named.
 - Monster names never interrupt.
 - The plate's affix line (`• Invoca trinchantes`) is spoken after a comma. Its

@@ -464,10 +464,10 @@ Place ListStep(std::span<const Target> targets, const Place& from, int delta) {
 std::vector<bool> Overlaid(std::span<const Target> targets) {
 	std::vector<bool> drop(targets.size(), false);
 	for (size_t i = 0; i < targets.size(); ++i) {
-		if (IsGrid(targets[i])) continue;
+		if (IsGrid(targets[i]) || Beyond(targets[i]) != 0) continue;
 		int holds = 0;
 		for (size_t j = 0; j < targets.size(); ++j) {
-			if (i == j || drop[j]) continue;
+			if (i == j || drop[j] || Beyond(targets[j]) != 0) continue;
 			if (j < i && !IsGrid(targets[j]) && targets[j].rect == targets[i].rect) { drop[i] = true; break; }
 			if (targets[j].rect != targets[i].rect && Contains(targets[i].rect, targets[j].rect)
 				&& (IsGrid(targets[j]) || targets[j].rect.width * targets[j].rect.height < targets[i].rect.width * targets[i].rect.height)) ++holds;

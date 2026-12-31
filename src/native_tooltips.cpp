@@ -8,6 +8,7 @@
 #include <windows.h>
 #include <atomic>
 #include <mutex>
+#include <optional>
 
 namespace D2RAccess::NativeTooltips {
 namespace {
@@ -29,7 +30,7 @@ std::atomic<uintptr_t> g_panel{0};
 std::mutex g_mutex;
 Snapshot g_latest;
 uint64_t g_lastCopy = 0;
-std::atomic<uint64_t> g_discardUntil{0};
+std::atomic<bool> g_away{false}, g_madeBefore{false};
 std::atomic<unsigned> g_drawn{0};
 std::string g_drawnText; // under g_mutex; test mode only
 void* g_original = nullptr;
@@ -76,24 +77,44 @@ void Track(uintptr_t panel) {
 
 void Reset() { Track(0); }
 
-void Discard(uint64_t until) {
-	g_discardUntil = until;
+namespace {
+struct Records { uintptr_t data = 0; uint64_t count = 0; };
+std::optional<Records> Made() {
+	Records records;
+	const uintptr_t panel = g_panel.load();
+	return panel && NativeMemory::Peek(panel + RecordsOffset, records) ? std::optional(records) : std::nullopt;
+}
+
+void Drop() {
 	std::lock_guard lock(g_mutex);
 	g_latest = {};
 	g_lastCopy = 0;
 }
+}
 
-bool Elsewhere() { return g_discardUntil.load() == UntilLanding; }
+void Landed() {
+	const auto made = Made();
+	g_madeBefore = made && made->count;
+	g_away = false;
+	Drop();
+}
+
+void Away() {
+	g_away = true;
+	Drop();
+}
+
+bool Elsewhere() { return g_away.load(); }
 
 void Capture(uintptr_t tooltip) noexcept {
 	try {
 		const uintptr_t panel = g_panel.load();
-		struct { uintptr_t data; uint64_t count; } records{};
-		if (!panel || !tooltip || !NativeMemory::Peek(panel + RecordsOffset, records)
-			|| !records.count || records.count > MaxRecords || records.data != tooltip) return;
+		const auto made = tooltip ? Made() : std::nullopt;
+		if (!made || !made->count || made->count > MaxRecords || made->data != tooltip) return;
+		const Records records = *made;
 		const uint64_t now = GetTickCount64();
 		if (TestMode::On()) NoteDrawn(tooltip);
-		if (now < g_discardUntil.load()) return;
+		if (g_madeBefore.exchange(false) || g_away.load()) return;
 		const NativeMemory::ReadScope readScope;
 		const auto focus = NativeUi::CurrentFocus();
 		const auto selection = NativeUi::FocusSelection(focus.widget);

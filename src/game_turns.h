@@ -1,5 +1,7 @@
 #pragma once
 
+#include "answer_wait.h"
+
 #include <D2RLPlugin/api.h>
 
 #include <atomic>
@@ -16,6 +18,8 @@ namespace Detail { inline std::atomic<uint64_t> g_count{0}; }
 bool Ask(const D2RL::PluginContext* context);
 // Turns counted since the start. It never goes back. Any thread.
 inline uint64_t Count() { return Detail::g_count.load(); }
+// Asks, and says what the time and the count are now: for whoever waits for an answer, once in each update. UI thread.
+AnswerClock Clock(const D2RL::PluginContext* context);
 // What was asked for is not waited for any more, and does not count if it still comes. A change of game drops the
 // question, and without this none would be asked again. Ask sees a change of session itself. UI thread.
 void Forget();

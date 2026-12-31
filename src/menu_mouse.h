@@ -11,9 +11,10 @@
 // mod puts the pointer on what its own cursor is on and clicks there, as the
 // user's Diablo mod does (the user, 2026-09-27). docs/keyboard-play.md
 //
-// A click is a press and a release some frames apart, and a pointer that was
-// just moved is clicked only after the game has seen the move: the steps are
-// kept in a short queue that Tick works through. UI thread only.
+// The steps of a click are kept in a short queue that Tick works through, each as soon as the game has had the one
+// before: the pointer is put there and the button goes down in one update, once the game knows a widget under it, and
+// comes up in the next, once the game has had the press. The next step, and Busy, wait until it has had the release.
+// So a click takes an update, and as many more as the game needs. UI thread only. docs/menus.md#how-soon-a-menu-answers
 namespace D2RAccess::MenuMouse {
 enum class Button { Left, Right };
 
@@ -45,9 +46,9 @@ bool Place(const NativeUi::Rect& rect);
 // button's tooltip. A relative move of one count changed nothing (03:25).
 // Given after every landing of the cursor.
 void Nudge();
-// A click where the pointer is. With a key, the button stays down until that key is let go:
-// the game's press-and-hold buttons see the hold (deleting a character). `with`: the keys the click was asked for with,
-// which the game sees held until the button is up, however soon the player let go.
+// A click where the pointer is. With a key, the button stays down until that key is let go, for the game's one
+// press-and-hold button (deleting a character). `with`: the keys the click was asked for with,
+// which the game sees held from the update before the press until it has had the release, however soon the player let go.
 void Click(Button button, int heldBy = 0, ClickModifiers::Keys with = {});
 // The pointer on the rectangle, a click there, and the pointer back on
 // `after` when that has any size: a key that presses a button for the player.
@@ -57,11 +58,12 @@ void ClickAt(const NativeUi::Rect& rect, Button button, const NativeUi::Rect& af
 // updates can be so far apart that those come too late, so both presses go to the game in one update; and they wait until
 // a click before them is too old to be taken for the first, or the row would be acted on twice.
 void ClickTwiceAt(const NativeUi::Rect& rect, Button button);
-// The pointer on the rectangle and the wheel turned there, up for a positive number of notches.
+// The pointer on the rectangle and the wheel turned there, up for a positive number of notches. When the list has moved
+// is not known here: MenuAnswer::ListTurn.
 void WheelAt(const NativeUi::Rect& rect, int notches);
 // The pointer on the rectangle once every step that waits is done.
 void PlaceAfter(const NativeUi::Rect& rect);
-// True while steps wait: what the pointer is on is about to change.
+// True while steps wait or the game has yet to have the last release: what the pointer is on is about to change.
 bool Busy();
 void Tick(uint64_t now);
 void Reset();

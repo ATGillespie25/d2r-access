@@ -41,8 +41,12 @@ void ServerSwap() {
 void EmptySets() {
 	WeaponSwap::Tracker tracker;
 	tracker.Update(0, false, empty);
-	Check(!tracker.Update(100, true, empty), "two empty sets have nothing to move");
-	Check(tracker.Update(100 + WeaponSwap::ItemMoveGraceMs, true, empty) == 2, "so the swap is spoken after the grace");
+	Check(tracker.Changed(true) && !tracker.Changed(false) && !tracker.Changed(std::nullopt), "a set that turned over is seen without the hands");
+	Check(tracker.Update(16, true, empty, empty) == 2 && !tracker.Waits(16), "two empty sets have nothing to move, so the swap is spoken at once");
+	Check(!tracker.Update(32, false, empty, sword) && tracker.Waits(32), "but weapons in the other set are still to come");
+	Check(tracker.Update(48, false, sword, empty) == 1, "and are named as they do");
+	Check(!tracker.Update(64, true, sword, empty), "so are hands still to be emptied");
+	Check(tracker.Update(80, true, empty, sword) == 2, "once they are");
 }
 
 void Phrases() {

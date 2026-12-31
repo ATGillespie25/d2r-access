@@ -1,6 +1,7 @@
 #include "menu_nearest.h"
 
 #include "async_log.h"
+#include "menu_answer.h"
 #include "menu_arrow_log.h"
 #include "menu_model.h"
 #include "menu_mouse.h"
@@ -30,6 +31,7 @@ std::optional<MenuCursor::Rect> g_statButton; // where the "+" of an attribute t
 // to see whether more comes. `beyond` is where the step goes if nothing does.
 struct Waiting { bool on = false; Direction direction = Direction::Down; Place beyond; uintptr_t group = 0; std::string rows; };
 Waiting g_edge;
+MenuAnswer::ListTurn g_turn; // of the list of g_edge
 // The arrow steps made, each kept as its way back: the opposite arrow retraces them (menu-arrow-return).
 std::vector<MenuCursor::Link> g_path;
 struct Made { MenuCursor::Link back; bool retraced = false; };
@@ -112,7 +114,7 @@ void Landed(const Place& at) {
 	g_statButton = target && NativeUi::Classify(at.widget).kind == Kind::StatButton ? std::optional(target->rect) : std::nullopt;
 }
 
-Step Arrow(const D2RL::PluginContext* context, const Place& at, Direction direction, bool holding) {
+Step Arrow(const D2RL::PluginContext* context, uint64_t now, const Place& at, Direction direction, bool holding) {
 	auto links = MenuModel::Links();
 	Place back;
 	if (!g_arrowReturn.load()) g_path.clear();
@@ -130,6 +132,7 @@ Step Arrow(const D2RL::PluginContext* context, const Place& at, Direction direct
 	const bool upright = direction == Direction::Up || direction == Direction::Down;
 	if (row && upright && row->group && (next == at || !to || to->group != row->group) && Recycles(*row)) {
 		g_edge = {true, direction, next, row->group, RowWords(row->group)};
+		g_turn.Begin(g_edge.rows, now);
 		MenuArrowLog::Step(context, direction, at, at, "past the edge of its list, which scrolls first");
 		const auto& frame = row->frame;
 		AsyncLog::InfoF(context, "[cursor] scroll: past the edge of the list, one notch %s", direction == Direction::Up ? "up" : "down");
@@ -159,6 +162,7 @@ Step List(const D2RL::PluginContext* context, const Place& at, int delta) {
 }
 
 bool AtEdge() { return g_edge.on; }
+bool Turned(uint64_t now) { return g_edge.on && g_turn.Look(RowWords(g_edge.group), now) != MenuAnswer::ListTurn::Answer::Waits; }
 
 // Rows that changed are stepped on, by the same step made again; rows that did not mean the list ended, and the step
 // goes where it was going.

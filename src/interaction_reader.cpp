@@ -69,7 +69,6 @@ using Phrase::Append;
 
 UiText::Reader g_reader;
 bool g_inventory = false;
-constexpr uint64_t InventorySettleMs = 20; // at most one subsequent 30 Hz UI poll
 // A confirmation over a shop or the stash (buying with A): back on the cell it came
 // from, nothing is new, so the panel and its tab are not said again (a tester, 2026-10-17).
 uintptr_t g_modalReturnPanel = 0;
@@ -374,9 +373,6 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 			? NativeUi::GridItemPresence(focus.widget) != NativeUi::ItemPresence::Empty
 			: beltItem != 0;
 	const bool awaitingDescription = inventory && !renderedDescription && occupied;
-	// The game refuses an item it will not equip by leaving it in hand. An A
-	// press on an equipment slot with the same item still held once the game
-	// has had time to answer was refused (equip_attempt.h).
 	std::string cursorNotice;
 	if (inventory) {
 		cursorNotice = ItemHandReader::CursorNotice(context, now, inventory, focus, type, itemLabel.id, focusItem, heldOver.empty() ? readout.option : heldOver);
@@ -390,7 +386,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 				PlaceSpeech::Shared().NowHolds(PlaceSpeech::PlaceOf(focus), {});
 			}
 		}
-		ItemHandReader::SpeakRefusal(context, now, type, equipmentPresence);
+		ItemHandReader::PadPress(focus, type, equipmentPresence);
 	}
 	// A belt cell's button and row lead what it holds; its column's count follows.
 	if (!belt.location.empty()) readout.option = BeltReader::Line(belt, readout.option);
@@ -459,13 +455,13 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		if (!cursorNotice.empty()) ScreenReader::Speak(cursorNotice, false);
 		return true;
 	}
-	// A rendered, focus-matching item description is already complete. Cells
-	// without one wait a single poll for capture, rather than the dialogue delay.
+	// A rendered, focus-matching item description is already complete, and a place known to be empty has none to come.
+	// What else has none is given the look in which its tooltip can be there.
 	// A monster name the gate admits is new by construction; waiting for it to
 	// settle loses it to the auto-target's next hop (live log, 2026-10-02).
-	auto announcement = progression.skill && !renderedDescription ? g_reader.Update(readout, now, InventorySettleMs)
+	auto announcement = progression.skill && !renderedDescription ? g_reader.Update(readout, now)
 		: button || monsterLabel ? g_reader.Update(readout, now, 0)
-		: inventory ? g_reader.Update(readout, now, renderedDescription || type.kind == UiText::Kind::InventorySlot ? 0 : InventorySettleMs)
+		: inventory ? g_reader.Update(readout, now, renderedDescription || vacant || type.kind == UiText::Kind::InventorySlot ? 0 : UiText::Reader::SettleMs)
 		: g_reader.Update(readout, now);
 	if (g_reader.Settling()) CursorVoice::Waits();
 	const auto here = PlaceSpeech::PlaceOf(focus);

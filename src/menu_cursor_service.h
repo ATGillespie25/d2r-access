@@ -12,7 +12,7 @@
 // menu_nearest.h's in a menu that has panels with no part. The keys that act on the place are menu_actions.h.
 // UI thread. docs/menus.md
 namespace D2RAccess::MenuCursorService {
-void BeginTick();
+void BeginTick(uint64_t now);
 // The cursor is the keyboard's; false while a pad has the menu.
 bool Engaged();
 void Engage();
@@ -37,8 +37,13 @@ bool Turning();
 // `key`: a key asks where the cursor is, and has its answer at once.
 void Refresh(const D2RL::PluginContext* context, uint64_t now, bool key = false);
 void RefreshIfDue(const D2RL::PluginContext* context, uint64_t now);
-// When the menu is looked at again: a click takes a moment to change it. 0 for the next update.
+// When the menu is looked at again. 0 for the next update.
 void RefreshAt(uint64_t when);
+// Not in this update, whatever else asks for it, but in the next.
+void HoldOff();
+// A click or an order was given: the menu is looked at in each update until what it changes shows (menu_answer.h).
+// `panel`: how the name of the window begins that it is to open, which is waited for.
+void LookOut(uint64_t now, std::string_view panel = {});
 
 // `held`: the arrow repeats by being held.
 void Step(const D2RL::PluginContext* context, uint64_t now, MenuCursor::Direction direction, bool held);

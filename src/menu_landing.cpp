@@ -18,7 +18,6 @@ using MenuModel::Entry;
 using UiText::Kind;
 
 // Policy, not game constants.
-constexpr uint64_t SettleMs = 90;   // from a move of the pointer to a tooltip taken as the new place's
 constexpr uint64_t RowPairMs = 400; // guess: a click on a row this soon after another is the second of the two that act on it
 
 struct RowClick { uintptr_t widget = 0; uint64_t at = 0; };
@@ -47,7 +46,7 @@ bool Point(const D2RL::PluginContext* context, uint64_t now, const Entry& entry,
 	POINT before{};
 	(void)GameWindow::Pointer(before);
 	const bool placed = MenuMouse::Place(rect);
-	NativeTooltips::Discard(now + SettleMs);
+	NativeTooltips::Landed();
 	NativeUi::SetCursor({owner ? owner : entry.panel, entry.widget}, selection);
 	POINT pointer{};
 	(void)GameWindow::Pointer(pointer);

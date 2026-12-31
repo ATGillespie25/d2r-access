@@ -349,6 +349,36 @@ void OtherPlayersAreListed() {
 	Check(NativeEntities::ReadPlayer(f.player.Address(), f.tables.Address(), 42, 7, entities, {}, {.players = false})
 		&& !f.Find(entities, 60) && f.Find(entities, 7), "disabling only player recognition preserves the rest of the scan");
 }
+// What an update of a walk or a fight asks: who lives round the character, and where the one thing gone for is.
+void Glances() {
+	Fixture f;
+	const auto glance = [&](uint32_t type = MonsterType, uint32_t id = 8, uint32_t player = 42) {
+		return NativeEntities::GlancePlayer(f.player.Address(), player, static_cast<uint8_t>(type), id);
+	};
+	const auto seen = glance();
+	Check(seen.read && seen.living && seen.thing && seen.thing->x == 90 && seen.thing->y == 90, "an enemy is where its path has it");
+	const auto chest = glance(ObjectType, 9);
+	Check(chest.thing && chest.thing->x == 100 && chest.thing->y == 104 && chest.living == seen.living, "and a chest where it stands, the living the same");
+	Check(!glance(ObjectType, 8).thing && !glance(MonsterType, 99).thing, "nothing is taken for another of its number or its kind");
+	Check(!glance(MonsterType, 8, 41).read && !NativeEntities::GlancePlayer(0, 42, 0, 0).read, "without the player nothing is read");
+	f.enemyPath.At<uint32_t>(0, 91u << 16);
+	Check(glance().living == seen.living && glance().thing->x == 91, "a step changes where it is, not who lives");
+	for (const uint32_t mode : {MonsterDeath, MonsterDead}) {
+		f.enemy.At(GroundItemLayout::UnitMode, mode);
+		Check(!glance().thing && glance().living != seen.living, "one dying or dead is neither there nor alive");
+	}
+	f.enemy.At<uint32_t>(GroundItemLayout::UnitMode, 1);
+	// Over into the next room: the same ones live there still.
+	f.npc.At(GroundItemLayout::UnitNext, f.chest.Address());
+	f.enemy.At<uintptr_t>(GroundItemLayout::UnitNext, 0);
+	Check(!glance().thing, "fixture: it left the room");
+	std::array<uintptr_t, 2> rooms{f.room.Address(), f.otherRoom.Address()};
+	f.room.At(GroundItemLayout::RoomNeighbors, reinterpret_cast<uintptr_t>(rooms.data()));
+	f.room.At<uint32_t>(GroundItemLayout::RoomNeighborCount, 2);
+	f.otherRoom.At(GroundItemLayout::RoomFirstUnit, f.enemy.Address());
+	f.enemyPath.At(PathRoom, f.otherRoom.Address());
+	Check(glance().thing && glance().living == seen.living, "a neighbouring room counts too, and the player's own only once");
+}
 void RosterCorpseLists() {
 	// Me, a party member with two corpses on another level, and a stranger with one.
 	std::array<Memory<RosterNext + 8>, 3> roster;
@@ -698,6 +728,7 @@ void TombEntranceSymbols() {
 }
 
 int main() {
+	Glances();
 	TombEntranceSymbols();
 	PlayerCorpseOwnership();
 	RosterCorpseLists();

@@ -8,21 +8,20 @@
 namespace D2RAccess::QuestPane {
 class State {
 public:
-	// A quest the player hasn't been given sends no such message (SEEN 2026-12-29 and 30), so the wait ends once the game
-	// has had the whole click. It answers in the update the button comes up in when the click is its own event (MEASURED
-	// 2026-12-30), and one that goes through Windows is with it by the next. INFERRED: a third to spare.
-	static constexpr int Updates = 3;
-	constexpr void Clicked() { owes_ = true; after_ = 0; }
+	constexpr void Clicked() { owes_ = clicked_ = true; }
 	// The game's QuestLogPanelMessage SelectQuest. It comes as the log opens as well, and after a click on the quest that
 	// is open already (MEASURED 2026-12-30).
 	constexpr void Selected() { owes_ = false; }
-	// Every update, after the readers. `clicking`: the click is not through yet.
-	constexpr void Update(bool clicking) { if (owes_ && !clicking && ++after_ >= Updates) owes_ = false; }
+	// Every update, after the readers. `clicking`: the game has yet to have the whole click. A quest the player hasn't
+	// been given sends no such message (SEEN 2026-12-29 and 30), and any other sends it as it handles the button coming up
+	// (MEASURED 2026-12-30), so the end of the click ends the wait.
+	constexpr void Update(bool clicking) { if (!clicking) owes_ = false; }
 	constexpr bool Owes() const { return owes_; }
-	constexpr void Reset() { owes_ = false; }
+	// The game has had the cursor's click, so the pane is the quest's. A pad's quests are come to without one.
+	constexpr bool Answered() const { return clicked_ && !owes_; }
+	constexpr void Reset() { owes_ = clicked_ = false; }
 private:
-	bool owes_ = false;
-	int after_ = 0;
+	bool owes_ = false, clicked_ = false;
 };
 inline State& Shared() { static State state; return state; }
 }

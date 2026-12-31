@@ -4,6 +4,7 @@
 #include "async_log.h"
 #include "character_stats.h"
 #include "click_words.h"
+#include "delete_countdown.h"
 #include "dialog_answer.h"
 #include "game_text_reader.h"
 #include "hire_stats.h"
@@ -52,10 +53,9 @@ using MenuCursorService::Engaged;
 using MenuCursorService::ForgetPath;
 using MenuCursorService::Menu;
 using MenuCursorService::Refresh;
-using MenuCursorService::RefreshAt;
+using MenuCursorService::LookOut;
 using MenuCursorService::SayTab;
 using MenuKeys::Down;
-using MenuModel::AfterClickMs;
 using MenuModel::Entries;
 using MenuModel::Entry;
 using MenuModel::EntryOf;
@@ -99,6 +99,8 @@ bool Covered() {
 		return name.starts_with(PauseMenu) || name.ends_with(DialogAnswer::ModalSuffix); });
 }
 
+constexpr std::string_view HirelingPanel = "HirelingInventoryPanel";
+
 uint64_t g_lastClick = 0;
 uint64_t g_lastFill = 0;
 }
@@ -135,7 +137,7 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		}
 		if (acted.kind == MenuLayer::Acted::Kind::Done) {
 			AsyncLog::InfoF(context, "[cursor] %s has the key to itself", entry->name.c_str());
-			RefreshAt(now + AfterClickMs);
+			LookOut(now);
 			return;
 		}
 	}
@@ -196,8 +198,13 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		else InventoryArrivalService::Asked(context, item, !control);
 	}
 	if (entry && (button == MenuMouse::Button::Left ? entry->kind == Kind::InventorySlot || entry->belt
-		: MenuCursorService::Holding() && (entry->kind == Kind::InventoryGrid || entry->belt) && !MenuModel::ItemAt(*entry, At()))) ItemHandReader::Pressed();
-	const int heldBy = twice ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
+		: MenuCursorService::Holding() && (entry->kind == Kind::InventoryGrid || entry->belt) && !MenuModel::ItemAt(*entry, At())))
+		ItemHandReader::Pressed(context, {.slot = entry->kind == Kind::InventorySlot, .own = NativeWidgets::ReadName(entry->panel) != HirelingPanel,
+			.occupied = MenuModel::ItemAt(*entry, At()) != 0});
+	// The one button that has to be held is held for as long as the key. Any other is let go at once, for they act as it
+	// comes up: a window opened as the key did.
+	const bool holds = entry && entry->name == DeleteCountdown::Confirm && NativeWidgets::ReadName(entry->panel) == DeleteCountdown::Panel;
+	const int heldBy = !holds ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
 	if (twice) MenuMouse::ClickTwiceAt(*rect, button);
 	else if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy, with);
 	else MenuMouse::Click(button, heldBy, with);
@@ -208,7 +215,7 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		entry->kind == Kind::InventoryGrid || entry->kind == Kind::InventorySlot || entry->belt,
 		MenuModel::ItemAt(*entry, At()) != 0, MenuCursorService::Holding())) ScreenReader::Speak(Strings::Current().slotEmpty, true);
 	MenuLanding::NoteRowClick(row ? entry->widget : 0, now);
-	RefreshAt(now + AfterClickMs);
+	LookOut(now);
 }
 
 uint64_t LastClick() { return g_lastClick; }
@@ -224,8 +231,8 @@ void ClickWidget(const D2RL::PluginContext* context, uint64_t now, uintptr_t wid
 	const auto back = entry ? PointerRect(*entry, At(), MenuCursorService::Holding()) : std::nullopt;
 	AsyncLog::InfoF(context, "[cursor] %s: click on %s", what, NativeWidgets::ReadName(widget).c_str());
 	MenuMouse::ClickAt(*rect, MenuMouse::Button::Left, back.value_or(NativeUi::Rect{}));
-	NativeTooltips::Discard(now + AfterClickMs);
-	RefreshAt(now + AfterClickMs);
+	NativeTooltips::Away();
+	LookOut(now);
 }
 
 void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
@@ -326,8 +333,8 @@ void StepMenu(const D2RL::PluginContext* context, uint64_t now, int delta) {
 			MenuMouse::ClickAt(*from, MenuMouse::Button::Left);
 	}
 	MenuMouse::ClickAt(*to, MenuMouse::Button::Left);
-	NativeTooltips::Discard(NativeTooltips::UntilLanding);
-	RefreshAt(now + 2 * AfterClickMs);
+	NativeTooltips::Away();
+	LookOut(now, Menus[next].panel);
 }
 
 void SayAgain(const D2RL::PluginContext* context) {
@@ -385,8 +392,8 @@ bool Screen(const D2RL::PluginContext* context, KeyboardMenu::GameScreen screen)
 		: there ? "is clicked" : "is off the screen");
 	if (!there) return false;
 	MenuMouse::ClickAt(*rect, MenuMouse::Button::Left);
-	NativeTooltips::Discard(Engaged() ? NativeTooltips::UntilLanding : now + AfterClickMs);
-	RefreshAt(now + AfterClickMs);
+	NativeTooltips::Away();
+	LookOut(now);
 	return true;
 }
 
@@ -406,8 +413,8 @@ bool Sort(const D2RL::PluginContext* context) {
 	if (result != NativeSort::Result::Sorted) return false;
 	SortReport::Asked(widget, now);
 	// The items are where the game put them now, and the cursor is on another.
-	NativeTooltips::Discard(now + AfterClickMs);
-	RefreshAt(now + AfterClickMs);
+	NativeTooltips::Landed();
+	LookOut(now);
 	return true;
 }
 
@@ -420,8 +427,8 @@ bool FillBelt(const D2RL::PluginContext* context) {
 		if (NativeBeltFill::Fill(context, entry.widget) != NativeBeltFill::Result::Sent) return false;
 		g_lastFill = now;
 		// The potions are where the game put them now.
-		NativeTooltips::Discard(now + AfterClickMs);
-		RefreshAt(now + AfterClickMs);
+		NativeTooltips::Landed();
+		LookOut(now);
 		return true;
 	}
 	AsyncLog::Info(context, "[cursor] fill: the belt is not in this menu");

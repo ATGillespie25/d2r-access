@@ -68,10 +68,10 @@ button's `+0x818`; `0x875CB0` registers the legend at `+0x310`; `0x878D30` and `
 - `ui_text.*`: engine-independent menu/text archetypes. Menu entry reads heading
   and focused option together; moving focus reads only the option. Narrative and
   tutorial bodies are read in full. Recycled controls are diffed by text, not just
-  by pointer; a stable 80 ms snapshot avoids partially populated reads.
+  by pointer; two looks alike avoid partially populated reads.
 - `control_phrase.h`: a control's name, role, value and states as one phrase, for this pipeline and the front end's.
 - `dialogue_voice.*`: whether a narrative's body is spoken or left to the game's voice (below).
-- `game_text_reader.*`: UI-thread polling at 20 Hz after LocalPlayerReady. Sessions,
+- `game_text_reader.*`: read in every update with a window open, at 30 Hz in play, after LocalPlayerReady. Sessions,
   panel visibility and focus decide which text owns speech. Covering menus suppress
   underlying NPC text; area banners do not interrupt a conversation. The existing
   front-end/value reader continues to handle its established controls.

@@ -7,12 +7,14 @@
 
 namespace D2RAccess::CursorVoice {
 namespace {
-// The game draws what the pointer came to in its next frame, so the second look is the first that can have its words.
+// The readers look in each update, and the game draws what the pointer came to before the next one, so the second look
+// is the first that can have its words.
 constexpr int QuietLooks = 2;
-// A wait for the game's own answer, in looks and not in time: nothing tells of a tooltip that is not coming. In 107 items
-// the slowest came with the second update after the landing (2026-12-30), at 7 updates a second and at 60; the readers
-// look at most 30 times a second.
+// A wait for the game's own answer: nothing tells of a tooltip that is not coming. Both have to pass, for at 7 updates a
+// second the time alone is three looks, and at 144 the looks alone are a tenth of a second. In 107 items the slowest
+// came with the second update after the landing (2026-12-30), at 7 updates a second and at 60.
 constexpr int MostLooks = 15;
+constexpr uint64_t MostMs = 500;
 
 bool g_expects = false;
 std::string g_tabName;
@@ -21,6 +23,7 @@ uint32_t g_headings = 0; // how many headings had been said when it was turned t
 bool g_looked = false, g_waits = false; // this update
 bool g_watched = false; // the readers looked in the last one
 int g_quiet = 0, g_owed = 0;
+uint64_t g_owedSince = 0;
 std::string g_said;
 }
 
@@ -63,7 +66,7 @@ void Forget() {
 	g_said.clear();
 }
 
-void Tick(const D2RL::PluginContext* context, const PlaceSpeech::Place& place, const std::function<std::string()>& name) {
+void Tick(const D2RL::PluginContext* context, uint64_t now, const PlaceSpeech::Place& place, const std::function<std::string()>& name) {
 	auto& book = PlaceSpeech::Shared();
 	const bool looked = std::exchange(g_looked, false), waits = std::exchange(g_waits, false);
 	g_watched = looked;
@@ -75,7 +78,10 @@ void Tick(const D2RL::PluginContext* context, const PlaceSpeech::Place& place, c
 	}
 	if (!looked) return;
 	// The branch a key turned to is read once the game has turned it, and nothing says when that is.
-	if (waits || g_tab ? ++g_owed < MostLooks : ++g_quiet < QuietLooks) return;
+	if (waits || g_tab) {
+		if (!g_owed++) g_owedSince = now;
+		if (g_owed < MostLooks || now - g_owedSince < MostMs) return;
+	} else if (++g_quiet < QuietLooks) return;
 	const std::string words = g_tab ? g_tabName : name();
 	Settled();
 	if (words.empty()) {

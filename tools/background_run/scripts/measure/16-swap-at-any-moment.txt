@@ -1,0 +1,17 @@
+# Measures, and expects nothing: docs/answer-times.md. The swap between blows and in them, for whether the mod knows beforehand
+# which of them the game refuses: compare "the character strikes" in the log with what came of it.
+start play
+character claudetest
+allow <any>
+given place blood-moor
+given clear
+given monster brute3 up 4 still
+
+hold act
+repeat 12 do keyboard-swap
+release act
+repeat 6 do keyboard-swap
+hold skill-one
+repeat 12 do keyboard-swap
+release skill-one
+repeat 6 do keyboard-swap

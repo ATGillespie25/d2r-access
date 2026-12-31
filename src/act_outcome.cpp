@@ -57,7 +57,7 @@ void Watch::Start(Kind kind, uint64_t now) {
 
 Answer Watch::Sign(const Sight& sight) {
 	const bool missed = sight.there && !*sight.there && !sight.falls;
-	const bool gone = missed && misses_ >= GoneLooks;
+	const bool gone = missed && misses_ >= GoneLooks && sight.now - missedAt_ >= GoneMs;
 	switch (kind_) {
 	case Kind::Item:
 		if (!missed) return Answer::Waiting;
@@ -86,7 +86,10 @@ Answer Watch::Tick(const Sight& sight) {
 	read_ = read_ || (kind_ == Kind::Strike ? sight.body != Body::Unknown : kind_ == Kind::Hop ? sight.moved.has_value() : sight.there.has_value());
 	uncounted_ = uncounted_ || !sight.counted;
 	const bool lies = sight.there.value_or(false) || sight.falls;
-	if (sight.fresh && sight.there) misses_ = lies ? 0 : misses_ + 1;
+	if (sight.fresh && sight.there) {
+		misses_ = lies ? 0 : misses_ + 1;
+		if (misses_ == 1) missedAt_ = sight.now;
+	}
 	if (lies) goneAt_ = 0;
 	const Answer sign = Sign(sight);
 	if (phase_ == Phase::Late) {

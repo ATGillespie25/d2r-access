@@ -61,8 +61,6 @@ using MenuKeys::Down;
 using MenuModel::EntryOf;
 using UiText::Kind;
 
-constexpr std::string_view ConfirmButton = "Confirm";
-
 std::atomic<bool> g_active{false};
 bool g_beganByA = false;    // the A that began the typing is still down
 std::string g_dialog;       // the dialog that has the menu, "" when none has
@@ -237,8 +235,8 @@ void Reset() {
 
 void Tick(const D2RL::PluginContext* context) {
 	const uint64_t now = GetTickCount64();
-	MenuCursorService::BeginTick();
 	MenuMouse::Tick(now);
+	MenuCursorService::BeginTick(now);
 	// A window that a click of ours opened is named before the cursor and the readers come to what stands in it.
 	WindowAnnouncer::Tick(context);
 	SkillListHand::Tick(context, now);
@@ -281,7 +279,7 @@ void Tick(const D2RL::PluginContext* context) {
 	const bool editing = NativePointer::TextEditing().value_or(false);
 	const auto* on = MenuCursorService::Engaged() ? EntryOf(At().widget) : nullptr;
 	g_enterHolds = g_enterHolds && Down(VK_RETURN);
-	DeleteCountdown::SetKeyHold(on && on->name == ConfirmButton && (Down('A') || g_enterHolds));
+	DeleteCountdown::SetKeyHold(on && on->name == DeleteCountdown::Confirm && (Down('A') || g_enterHolds));
 	const bool cursor = MenuCursorService::Engaged();
 	TextEntry::Tick(context, now, cursor ? (OnBox(on) ? At().widget : 0) : TextField::EditedWidget(), cursor);
 	// Accepted with Enter, the box is left for what comes after it, which is said.
@@ -325,7 +323,7 @@ void Tick(const D2RL::PluginContext* context) {
 		if (DialogAnswer::Lands(now - g_dialogAt, PanelReaders::Question(g_dialog), QuestionReader::Said(g_dialog))) {
 			g_dialogAt = 0;
 			MenuCursorService::RefreshAt(0);
-		} else MenuCursorService::RefreshAt(now + 1); // looked at again in the next update, not before
+		} else MenuCursorService::HoldOff();
 	}
 	// What ends a question about a press, before this update's presses are dealt with.
 	if (MenuKeys::TakeOtherKey()) MenuParts::Unask();
