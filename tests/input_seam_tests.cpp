@@ -24,7 +24,8 @@ constexpr std::string_view Asks[] = {"GetAsyncKeyState", "GetKeyState", "GetKeyb
 
 std::string Code(const std::filesystem::path& file) {
 	std::ifstream in(file, std::ios::binary);
-	const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+	std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+	std::erase(text, '\r'); // a checkout may have either kind of line end
 	// What a comment names is no call. A name in a string stays: GetProcAddress takes one.
 	return std::regex_replace(text, std::regex(R"(//[^\n]*)"), "");
 }
