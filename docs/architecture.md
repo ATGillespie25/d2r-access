@@ -273,6 +273,9 @@ it to [the key list](keyboard-keys.md), and to the [guide](../GUIDE.md) if a pla
 `menu-parts-tests`, which fails without one. It brings no movement, memory, speech or key handling of its own.
 [Menus](menus.md#adding-a-screen) says how.
 
+**A wait** for what the game makes of an order is an `AnswerWait` (`answer_wait.h`), which tells a refusal by the game's turn.
+Any time in which the mod still owes the player words is a row in `owed_answers.cpp`, or test mode takes the silence for the end.
+
 **A service** needs:
 
 1. A row in `Services`, its name in `StartOrder` if it starts or ends, and a `static_assert` if its order matters.
