@@ -18,6 +18,7 @@
 #include "place_discovery.h"
 #include "collision_world.h"
 #include "play_screen.h"
+#include "room_floor.h"
 #include "room_graph.h"
 #include "screen_reader.h"
 #include "service_keys.h"
@@ -104,10 +105,18 @@ void CheckBounds(const D2RL::PluginContext* context, const NativeLevelExits::Lay
 // The unexplored rooms H leaves out for having no way in: with those counted the overview said "61 percent explored" where H
 // said "No unexplored ground" (2026-12-30). None while H names a way to one through a neighbouring level. Returns how many.
 size_t MarkShut(const Lifecycle& state, const CollisionWorld::World& world, const std::vector<NativeRooms::Room>& rooms, TerrainOverview::Layout& layout) {
+	// Those without floor first: no neighbouring level leads to them either.
+	const auto floorless = FloorlessRooms(state.level, rooms);
+	size_t shut = 0;
+	for (size_t i = 0; i < rooms.size(); ++i)
+		if (!layout.rooms[i].explored && std::ranges::find(floorless, rooms[i].id, &NativeRooms::Room::id) != floorless.end()) {
+			layout.rooms[i].shut = true;
+			++shut;
+		}
 	std::vector<EntityModel::Entity> unexplored;
 	std::vector<size_t> at;
 	for (size_t i = 0; i < rooms.size(); ++i) {
-		if (layout.rooms[i].explored) continue;
+		if (layout.rooms[i].explored || layout.rooms[i].shut) continue;
 		unexplored.push_back({.id = static_cast<uint32_t>(i), .kind = EntityModel::Kind::Room, .placeId = rooms[i].id,
 			.category = EntityModel::Category::UnexploredRoom});
 		at.push_back(i);
@@ -115,12 +124,12 @@ size_t MarkShut(const Lifecycle& state, const CollisionWorld::World& world, cons
 	std::vector<MapSurvey::Landmark> listed;
 	KnownGround::Ids enterable;
 	if (unexplored.empty() || !JumpService::Unexplored(state, listed, enterable)
-		|| std::ranges::any_of(listed, [](const auto& place) { return DetourService::IsDetour(place.entity); })) return 0;
+		|| std::ranges::any_of(listed, [](const auto& place) { return DetourService::IsDetour(place.entity); })) return shut;
 	std::vector<const EntityModel::Entity*> things;
 	for (const auto& room : unexplored) things.push_back(&room);
 	const auto cut = LevelMemory::CutOff(world, things);
 	for (size_t i = 0; i < cut.size(); ++i) layout.rooms[at[i]].shut = cut[i];
-	return static_cast<size_t>(std::ranges::count(cut, true));
+	return shut + static_cast<size_t>(std::ranges::count(cut, true));
 }
 // One spoken summary of the level around the player.
 void Overview(const D2RL::PluginContext* context, const Lifecycle& state) {
@@ -224,6 +233,20 @@ void LogWorld(const D2RL::PluginContext* context, const Lifecycle& state, const 
 	AsyncLog::InfoF(context, "[world] status=%s expectedPlayer=%u actualPlayer=%u expectedLevel=%d actualLevel=%d position=%d,%d movement=%04X",
 		read.stage, state.player, read.playerId, state.level, read.level, read.x, read.y, read.movementMask);
 }
+// Which of the rooms loaded now have no ground to stand on, for later games too: which ground can be walked is otherwise learnt
+// anew in each, and H offered eleven rooms of cliff again (2026-12-30, docs/exploration.md#rooms-without-floor).
+void NoteFloors(const D2RL::PluginContext* context, const NativeLevelExits::Layout& native, const CollisionWorld::World& world) {
+	std::string without, after;
+	for (const auto& room : native.rooms) {
+		if (!room.active) continue;
+		const auto& r = room.rect;
+		const auto floor = RoomFloor::Of(world, NativeRooms::Subtiles({r.x, r.y, r.width, r.height}));
+		if (ExplorationStore::SetFloor(native.level, r.x, r.y, floor))
+			(floor == ExploredRooms::Floor::None ? without : after) += " " + std::to_string(r.x) + "," + std::to_string(r.y);
+	}
+	if (!without.empty()) AsyncLog::InfoF(context, "[terrain] level=%u rooms with no ground to stand on, kept as such:%s", native.level, without.c_str());
+	if (!after.empty()) AsyncLog::InfoF(context, "[terrain] level=%u rooms with ground to stand on after all:%s", native.level, after.c_str());
+}
 // One poll: every room the game keeps streamed has been seen, the one under
 // the player stood in.
 void Track(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t now) {
@@ -239,6 +262,7 @@ void Track(const D2RL::PluginContext* context, const Lifecycle& state, uint64_t 
 	const bool located = readable && static_cast<uint32_t>(world.level) == native.level;
 	if (located) {
 		ExplorationStore::RecordDrawable();
+		NoteFloors(context, native, world);
 		const int tileX = static_cast<int>(std::floor(world.player.x / LevelExitLayout::SubtilesPerTile));
 		const int tileY = static_cast<int>(std::floor(world.player.y / LevelExitLayout::SubtilesPerTile));
 		for (const auto& room : native.rooms) {

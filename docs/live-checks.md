@@ -133,7 +133,8 @@ Unit tested only.
    game then drinks that one, "Empty" is wrong. The log's `[belt]` lines tell what was read.
 9. Die: "claudetest was slain by Carver. You have died.", then "Press ESC to continue." and "Continue". Escape pressed as soon as you hear that goes to town at the first press. Is there a gap before
    "Press ESC", and does it bother you? Backslash afterwards: all of it again, with "Continue, 1/1"; at once, only what was said. (script: 08-death-words)
-10. Enter an area explored in an earlier game, H and F to what is left. After each "No known way" send the log's `no way on foot` line.
+10. Enter an area explored in an earlier game, H and F to what is left. An edge of nothing but cliff may be offered once more, in the first game with this build, and in no later one. After each "No known way" send the
+   log's `no way on foot` line.
 11. On the death screen Q, F, W, H, I, 1 and Alt+C: "You are dead" each time. A or Escape goes on to town, where all of them work again. (script: 06-dead-keys, without I and 1)
 
 ## Answers cut in, the rest is kept as facts, 2026-12-30

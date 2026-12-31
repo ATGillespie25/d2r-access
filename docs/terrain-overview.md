@@ -89,7 +89,7 @@ level around the player (94/94 streamed, 48 stood in). The log line gives both:
 `rooms=E/N (charted C, streamed S, shut X)`.
 
 Rooms with no way in don't count, since H leaves them out too: "61 percent explored" once met "No unexplored ground" (2026-12-30). They are the
-unexplored rooms that `LevelMemory::CutOff` finds shut off by what has been seen, unless H names a way round through a neighbouring area.
+unexplored rooms that `LevelMemory::CutOff` finds shut off by what has been seen, unless H names a way round through a neighbouring area, and those [without floor](exploration.md#rooms-without-floor), always.
 
 ## The spoken percentage counts tiles (2026-10-21)
 
@@ -162,7 +162,7 @@ map (Black Marsh, 94 of 94 rooms), because rooms not streamed again were estimat
   `RoomCatalogue::Exploration`; the scanner also drops borders the grid shows closed, which the
   overview does not read).
 - `RecordDrawable` stores each measured room's drawable count in the exploration memory
-  (`ExploredRooms::Room::drawable`). Archive version 4 (`D2REXP04`) writes it as a u32 after each
+  (`ExploredRooms::Room::drawable`). The archive, since version 4 (`D2REXP04`), has it as a u32 after each
   room's state byte; versions 1-3 still read, count unknown. A room not streamed this game with a
   stored count is measured at it (drawn capped at the count); only rooms with none are estimated.
   When two counts for a room meet, the larger wins.

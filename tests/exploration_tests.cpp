@@ -1,7 +1,9 @@
 #include "explored_rooms.h"
 #include "explored_store.h"
+#include "room_floor.h"
 #include "test_support.h"
 
+#include <array>
 #include <filesystem>
 #include <bit>
 #include <chrono>
@@ -90,12 +92,12 @@ void Drawable() {
 	Check(ExploredStore::WriteTable(directory, table), "counts save");
 	ExploredRooms::Memory read;
 	Check(ExploredStore::ReadArchive(directory, map, read) && read.Drawable(6, 10, 10) == 120 && read.Drawable(6, 14, 10) == 0,
-		"a version 4 archive keeps the counts");
+		"the archive keeps the counts");
 	std::ifstream in(ExploredStore::ArchiveFile(directory), std::ios::binary);
 	char magic[8]{};
 	in.read(magic, sizeof magic);
 	in.close();
-	Check(std::string(magic, sizeof magic) == "D2REXP04", "the archive is version 4");
+	Check(std::string(magic, sizeof magic) == "D2REXP05", "the archive is version 5");
 
 	// A version 3 archive: nine bytes a room, no count.
 	std::vector<uint8_t> bytes{'D', '2', 'R', 'E', 'X', 'P', '0', '3'};
@@ -115,6 +117,135 @@ void Drawable() {
 		"a version 3 archive still reads, its counts unknown");
 	std::filesystem::remove_all(directory);
 }
+// 2026-12-30, the Blood Moor: H offered the eleven rooms of cliff at its right edge again in each game.
+void RoomsWithoutFloor() {
+	using ExploredRooms::Floor;
+	using namespace CollisionWorld::Collision;
+	const NativeRooms::Bounds room{100, 200, 102, 202};
+	CollisionWorld::World world;
+	world.walkingMask = 0x1C09; // the player's: walls, objects, doors and whoever stands there
+	const auto floor = [&](std::vector<uint16_t> cells) {
+		world.rooms = {{100, 200, 2, 2, std::move(cells)}};
+		return RoomFloor::Of(world, room);
+	};
+	Check(floor({Wall, Blank, Wall, Blank}) == Floor::None, "nothing but wall and void is no floor");
+	Check(floor({Wall, Wall, Wall, 0}) == Floor::Some, "one open cell is floor, though a river cuts it off from this side");
+	Check(floor({Wall, Wall, Wall, Door}) == Floor::Some && floor({Wall, Wall, Wall, Object}) == Floor::Some, "a shut door or a barrel can give way");
+	Check(floor({Wall, Wall, Wall, 0x1000}) == Floor::Some, "whoever stands there will go again");
+	Check(RoomFloor::Of(world, {100, 202, 102, 204}) == Floor::Unknown && floor({Wall, Wall, Wall}) == Floor::Unknown,
+		"a room not loaded, or not loaded whole, is not judged");
+	world.view = 1;
+	Check(floor({Wall, Wall, Wall, Wall}) == Floor::Unknown, "nor is one in a world with ground masked out of it");
+
+	ExploredRooms::Memory memory;
+	memory.Mark(2, 10, 10);
+	Check(memory.SetFloor(2, 10, 10, Floor::None) && !memory.SetFloor(2, 10, 10, Floor::None) && memory.Floorless(2, 10, 10), "a room without floor is news once");
+	Check(!memory.SetFloor(2, 10, 10, Floor::Unknown) && memory.Floorless(2, 10, 10), "a look that can't tell changes nothing");
+	Check(!memory.Visited(2, 10, 10), "it does not count as stood in");
+	Check(memory.SetFloor(2, 10, 10, Floor::Some) && !memory.Floorless(2, 10, 10), "ground that opens is taken back");
+	memory.Merge(2, {{10, 10, false, 0, Floor::None}});
+	Check(!memory.Floorless(2, 10, 10), "what this game has shown wins over what is stored");
+	memory.Visit(2, 10, 10);
+	Check(!memory.SetFloor(2, 10, 10, Floor::None) && !memory.Floorless(2, 10, 10), "a room stood in has floor");
+
+	using ExploredStore::UnionRooms;
+	const auto shut = UnionRooms({{1, 1, false, 0, Floor::None}}, {{1, 1}});
+	Check(shut[0].floor == Floor::None, "a newer list that doesn't know keeps it");
+	Check(UnionRooms({{1, 1, false, 0, Floor::None}}, {{1, 1, false, 0, Floor::Some}})[0].floor == Floor::Some
+		&& UnionRooms({{1, 1, false, 0, Floor::None}}, {{1, 1, true}})[0].floor == Floor::Some, "one that knows better, or that it was stood in, does not");
+
+	// Through the disk, taken back there too, and gone when the player forgets the level.
+	const auto directory = Directory("floorless");
+	const ExploredStore::Key map{0xABCD1234u, 2, 0x4444};
+	const auto played = [&](std::vector<ExploredRooms::Room> rooms, bool forget = false) {
+		ExploredStore::Store worker;
+		Check(worker.Start(directory), "the store worker starts");
+		for (int i = 0; i < 100 && !worker.Ready(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		if (forget) worker.Forget(map);
+		worker.Submit({{map, std::move(rooms)}});
+		worker.Stop();
+		ExploredRooms::Memory read;
+		Check(ExploredStore::ReadArchive(directory, map, read), "the map reads back");
+		return read;
+	};
+	auto read = played({{10, 10, true, 120}, {14, 10, false, 64, Floor::None}, {18, 10, false, 32}});
+	Check(read.Floorless(2, 14, 10) && read.Explored(2, 14, 10) && !read.Visited(2, 14, 10) && read.Drawable(2, 14, 10) == 64
+		&& !read.Floorless(2, 10, 10) && !read.Floorless(2, 18, 10) && !read.Dirty(), "a later game knows the room without floor, and no other");
+	Check(played({{14, 10, false, 64}}).Floorless(2, 14, 10), "a game that never came near it keeps it");
+	Check(!played({{14, 10, false, 64, Floor::Some}}).Floorless(2, 14, 10), "a game that saw ground there takes it back on the disk too");
+	Check(played({{14, 10, false, 64, Floor::None}}).Floorless(2, 14, 10), "and it may be found again");
+	Check(!played({{18, 10}}, true).Floorless(2, 14, 10), "forgetting the level forgets it");
+	std::filesystem::remove_all(directory);
+}
+
+// The owner's explored maps are of version 4: every room, count and place of one has to be there after the change of format.
+void VersionFour() {
+	const auto directory = Directory("version4");
+	std::vector<uint8_t> bytes{'D', '2', 'R', 'E', 'X', 'P', '0', '4'};
+	const auto put = [&bytes](uint64_t value, int count) {
+		for (int i = 0; i < count; ++i) bytes.push_back(static_cast<uint8_t>(value >> (i * 8)));
+	};
+	const auto text = [&](const std::string& words) { put(words.size(), 1); bytes.insert(bytes.end(), words.begin(), words.end()); };
+	put(2, 4); // two maps
+	put(0x11, 4); put(2, 4); put(0x1111, 8); put(5, 8);
+	put(3, 4);
+	for (const auto& [x, y, state, tiles] : {std::array{1000, 1100, 2, 120}, std::array{1008, 1100, 1, 64}, std::array{-8, 1108, 1, 0}}) {
+		put(static_cast<uint32_t>(x), 4); put(static_cast<uint32_t>(y), 4); put(state, 1); put(tiles, 4);
+	}
+	put(1, 2);
+	put(9, 4); put(0x10002, 8); put(std::bit_cast<uint64_t>(102.5), 8); put(std::bit_cast<uint64_t>(207.0), 8); put(8, 4); put(4, 1); put(3, 1);
+	text("Den of Evil"); text("To The Den of Evil");
+	put(0x22, 4); put(3, 4); put(0x2222, 8); put(6, 8);
+	put(1, 4); put(20, 4); put(20, 4); put(2, 1); put(7, 4);
+	put(0, 2);
+	uint64_t hash = 14695981039346656037ull;
+	for (const uint8_t byte : bytes) { hash ^= byte; hash *= 1099511628211ull; }
+	put(hash, 8);
+	{
+		std::ofstream out(ExploredStore::ArchiveFile(directory), std::ios::binary);
+		out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+	}
+	const auto complete = [&](const char* when) {
+		ExploredStore::Store::Table table;
+		Check(ExploredStore::ReadTable(directory, table) && table.size() == 2, std::string("both maps are there ") + when);
+		const auto& moor = table[{0x11, 2, 0x1111}];
+		Check(ExploredStore::SameRooms(moor.rooms, {{-8, 1108, false, 0}, {1000, 1100, true, 120}, {1008, 1100, false, 64}})
+			|| ExploredStore::SameRooms(moor.rooms, {{1000, 1100, true, 120}, {1008, 1100, false, 64}, {-8, 1108, false, 0}}), std::string("each room, stood in or seen, with its count ") + when);
+		Check(moor.places == std::vector<ExploredStore::Place>{{9, 0x10002, 102.5, 207, 8, "Den of Evil", 4, 3, "To The Den of Evil"}}, std::string("and each place ") + when);
+		Check(ExploredStore::SameRooms(table[{0x22, 3, 0x2222}].rooms, {{20, 20, true, 7}}), std::string("and the other map ") + when);
+	};
+	complete("as version 4 is read");
+	ExploredStore::Store worker;
+	Check(worker.Start(directory), "the store worker starts on version 4");
+	for (int i = 0; i < 100 && !worker.Ready(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	worker.Submit({{{0x33, 4, 0x3333}, {{40, 40, false, 0, ExploredRooms::Floor::None}}}});
+	worker.Stop();
+	ExploredRooms::Memory added;
+	Check(ExploredStore::ReadArchive(directory, {0x33, 4, 0x3333}, added) && added.Floorless(4, 40, 40), "the next save writes the new version");
+	ExploredStore::Store::Table table;
+	Check(ExploredStore::ReadTable(directory, table) && table.erase({0x33, 4, 0x3333}) == 1 && ExploredStore::WriteTable(directory, table), "without the map just added");
+	complete("after it was written again");
+
+	// The state of a room without floor came with version 5: in an older file that byte is damage.
+	const auto older = [&](char version) {
+		std::ifstream in(ExploredStore::ArchiveFile(directory), std::ios::binary);
+		std::vector<uint8_t> file{std::istreambuf_iterator<char>(in), {}};
+		in.close();
+		file[7] = static_cast<uint8_t>(version);
+		file.resize(file.size() - 8);
+		uint64_t sum = 14695981039346656037ull;
+		for (const uint8_t byte : file) { sum ^= byte; sum *= 1099511628211ull; }
+		for (int i = 0; i < 8; ++i) file.push_back(static_cast<uint8_t>(sum >> (i * 8)));
+		std::ofstream out(ExploredStore::ArchiveFile(directory), std::ios::binary | std::ios::trunc);
+		out.write(reinterpret_cast<const char*>(file.data()), static_cast<std::streamsize>(file.size()));
+	};
+	table[{0x33, 4, 0x3333}] = {{{40, 40, false, 0, ExploredRooms::Floor::None}}, 9};
+	Check(ExploredStore::WriteTable(directory, table) && ExploredStore::ReadTable(directory, table), "it reads as version 5");
+	older('4');
+	Check(!ExploredStore::ReadTable(directory, table), "and not as version 4");
+	std::filesystem::remove_all(directory);
+}
+
 // Distinct generated maps, including layouts of the same level, stay separate.
 void Store() {
 	const std::vector<NativeLevelExits::LevelRoom> rooms{{{10, 10, 8, 8}, true}, {{18, 10, 8, 8}, false}};
@@ -328,7 +459,7 @@ void Places() {
 	in.read(magic, sizeof magic);
 	in.close();
 	read.clear();
-	Check(std::string(magic, sizeof magic) == "D2REXP04" && ExploredStore::ReadArchive(directory, map, old, &read)
+	Check(std::string(magic, sizeof magic) == "D2REXP05" && ExploredStore::ReadArchive(directory, map, old, &read)
 		&& read.size() == 1 && read[0] == stairs, "shutdown writes the places, upgrading the archive");
 
 	// An archive written before name keys were kept reads its places without one.
@@ -357,6 +488,8 @@ int main() {
 	TwoMemories();
 	RoundTrip();
 	Drawable();
+	RoomsWithoutFloor();
+	VersionFour();
 	Store();
 	ForgetLevel();
 	Migration();

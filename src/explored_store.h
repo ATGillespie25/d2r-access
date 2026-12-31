@@ -40,8 +40,10 @@ struct Update { Key key; std::vector<ExploredRooms::Room> rooms; std::vector<Pla
 inline constexpr size_t MaxEntries = 400, MaxArchiveBytes = 4 * 1024 * 1024;
 // A room in the archive: x, y, state, drawable count (versions 1-3 stop before the count).
 inline constexpr size_t RoomBytes = 13, RoomBytesNoCount = 9;
-// The union of two room lists; a known drawable count beats an unknown one, the larger of two wins.
+// The union of two room lists; a known drawable count beats an unknown one, the larger of two wins. Of what the ground is, what
+// `b` knows counts, the newer one; a room stood in has floor.
 std::vector<ExploredRooms::Room> UnionRooms(const std::vector<ExploredRooms::Room>& a, const std::vector<ExploredRooms::Room>& b);
+// As the archive has them, which keeps of a room's floor only that there is none.
 bool SameRooms(const std::vector<ExploredRooms::Room>& a, const std::vector<ExploredRooms::Room>& b);
 // A level has a handful of fixed places; the bounds only keep a damaged record small.
 inline constexpr size_t MaxPlaces = 64, MaxPlaceName = 255;

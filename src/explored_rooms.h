@@ -16,8 +16,10 @@
 // the terrain service can keep it across sessions like the game's own .ma0.
 // `docs/exploration.md`
 namespace D2RAccess::ExploredRooms {
+// Whether a room has any ground to stand on (room_floor.h). None: nobody can ever go there, in this game or a later one.
+enum class Floor : uint8_t { Unknown, None, Some };
 // `drawable`: the tiles the automap can draw in the room, once measured; 0 when unknown.
-struct Room { int tileX = 0, tileY = 0; bool visited = false; uint32_t drawable = 0; };
+struct Room { int tileX = 0, tileY = 0; bool visited = false; uint32_t drawable = 0; Floor floor = Floor::Unknown; };
 class Memory {
 public:
 	// True when this room was not already known, so the caller can log changes.
@@ -30,6 +32,10 @@ public:
 	size_t VisitedCount(uint32_t level) const;
 	bool SetDrawable(uint32_t level, int tileX, int tileY, uint32_t count); // true when it changed
 	uint32_t Drawable(uint32_t level, int tileX, int tileY) const; // 0 when never measured
+	// What the room's ground turned out to be; Unknown changes nothing. True when it is, or is no longer, without floor. A room
+	// stood in has some, whatever a look says.
+	bool SetFloor(uint32_t level, int tileX, int tileY, Floor floor);
+	bool Floorless(uint32_t level, int tileX, int tileY) const;
 	void Forget(); // a new game starts from an unexplored map
 	void Forget(uint32_t level); // the player starts the level over (Shift+O)
 	// One room per line: `level tileX tileY s|v`, one level or all of them.
@@ -40,7 +46,8 @@ public:
 	void Merge(uint32_t level, const std::vector<Room>& rooms);
 	bool Dirty() const { return dirty_; } // serialization alone does not persist changes
 private:
-	struct Level { std::set<std::pair<int, int>> seen, visited; std::map<std::pair<int, int>, uint32_t> drawable; };
+	Floor FloorOf(uint32_t level, int tileX, int tileY) const;
+	struct Level { std::set<std::pair<int, int>> seen, visited; std::map<std::pair<int, int>, uint32_t> drawable; std::map<std::pair<int, int>, Floor> floor; };
 	std::map<uint32_t, Level> levels_;
 	bool dirty_ = false;
 };

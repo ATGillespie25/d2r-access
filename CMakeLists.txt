@@ -208,6 +208,7 @@ add_library(d2r-access SHARED
 	src/room_service.cpp
 	src/room_sides.cpp
 	src/explored_rooms.cpp
+	src/room_floor.cpp
 	src/explored_store.cpp
 	src/explored_store_worker.cpp
 	src/zone_transitions.cpp
@@ -618,7 +619,7 @@ if(BUILD_TESTING)
 	d2r_test(route-finder-tests tests/route_finder_tests.cpp src/route_finder.cpp src/collision_world.cpp)
 	add_test(NAME route-finder COMMAND route-finder-tests)
 	# The exploration memory (seen/visited rooms) and its disk form.
-	d2r_test(exploration-tests tests/exploration_tests.cpp src/explored_rooms.cpp src/explored_store.cpp src/explored_store_worker.cpp src/navigation_grid.cpp src/collision_world.cpp src/native_rooms.cpp src/native_memory.cpp)
+	d2r_test(exploration-tests tests/exploration_tests.cpp src/explored_rooms.cpp src/explored_store.cpp src/explored_store_worker.cpp src/room_floor.cpp src/navigation_grid.cpp src/collision_world.cpp src/native_rooms.cpp src/native_memory.cpp)
 	add_test(NAME exploration COMMAND exploration-tests)
 	d2r_test(zone-transitions-tests tests/zone_transitions_tests.cpp src/zone_transitions.cpp src/passages.cpp src/rooms.cpp src/collision_world.cpp)
 	add_test(NAME zone-transitions COMMAND zone-transitions-tests)
