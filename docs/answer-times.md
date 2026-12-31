@@ -138,17 +138,17 @@ nothing till its 250 ms between orders were over. The wait had only moved. Now o
 
 | What | Before | After |
 |---|---|---|
-| A stop, long walks | 77 / 220 | 17 / 19 |
-| A stop, step-off | 99 / 302 | 16 / 236 |
-| Circle: to the next word | 3254 / 5670 | 1787 / 3620 |
-| Circle: to the end | 5954 / 7584 | 3617 / 3620 |
-| Circle: walk orders | 17 to 27 | 12 to 15 |
+| A stop, long walks | 77 / 220 | 17 / 23 |
+| A stop, step-off | 99 / 302 | 17 / 235 |
+| Circle: to the next word | 3254 / 5670 | 1794 / 1802 |
+| Circle: to the end | 5954 / 7584 | 3616 / 3618 |
+| Circle: walk orders | 17 to 27 | 12 |
 | Orders on a long walk | up to 10 | up to 5 |
 
-- There were 33 stops on the long walks before and 30 after, each now one update.
-- **The 236 ms** is the gap between "Blocked, going round" and the first order of the new plan, which waits for the next look. It was there before. Not mended.
-- **One play of nine** walked another circle, every order ending where it was asked, so no pair came back short: "Out of reach" at 3.6 s, by `wanderMs`.
-- The 8 subtile walk down ended in its blow after 600 in the middle, 500 before, a few plays each. Not explained; the other five walks were as fast or faster.
+- There were 33 stops on the long walks before and 32 after, each now one update or so.
+- **The 235 ms** is the gap between "Blocked, going round" and the first order of the new plan, which waits for the next look. It was there before. Not mended.
+- **Another circle** came once, in an earlier run of the same cure: every order ended where it was asked, so no pair came back short, and `wanderMs` said "Out of reach" at 3.6 s.
+- The 8 subtile walk down ended in its blow after 599 in the middle, 500 before, five plays each. Not explained; the other five walks were as fast or faster.
 
 ### The cost of a look
 
