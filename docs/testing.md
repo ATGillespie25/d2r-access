@@ -39,6 +39,25 @@ folder and keep it. `-Jobs 10` caps the compilers when several trees build at on
 
 The plugin logs to `<game>\d2rloader\logs\d2r-access.log`. The last session starts at the last line containing `d2r-access loaded.`.
 
+## Wanted: testing without taking over the machine
+
+Asked for by the owner, 2026-12-30. Not started. Today a live run needs the whole computer: the game must have the focus, real keys are
+sent to it, and the owner can't use anything else meanwhile. Wanted instead: a way to send key presses into the game's window alone, and to get
+what the mod says as a stream of text.
+
+What we know from the code:
+
+- **Speech is the easy half.** Everything goes through `ScreenReader::Speak`, and spoken lines are already in the log. Missing are a stream made
+  for reading, and a way to leave the screen reader out, so that a test doesn't talk over the owner.
+- **Posting key messages to the window isn't enough.** The mod also asks Windows directly which keys are down (`GetAsyncKeyState` in
+  `keyboard_service`, `key_watch`, `menu_keys`, `input_direction`), and that answer is for the whole machine. Those reads need one shared
+  source that a test can feed.
+- **Our menu clicks move the real pointer** (`SendInput` in `menu_mouse`), so they would still disturb whoever is using the machine.
+
+To find out first: whether the game keeps running and takes input in the background, and how it reads keys itself.
+
+It must be off by default and reachable only from this computer, and text typed into a password box must never appear in the stream.
+
 ## Live check
 
 The game's text language is English, and the player uses NVDA and hears with one ear.

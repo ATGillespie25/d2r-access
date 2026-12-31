@@ -38,6 +38,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 2. **[Bugs from live play](docs/live-bugs.md):** none open, and four questions for the owner. The newest fixes are first in the live checks.
 3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
+4. [Testing in the background](docs/testing.md), asked for by the owner.
 
 Waiting for the owner's yes: merging `fork-foundation` into `main`.
 
