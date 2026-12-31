@@ -55,6 +55,8 @@ What we know from the code:
   `keyboard_service`, `key_watch`, `menu_keys`, `input_direction`), and that answer is for the whole machine. Those reads need one shared
   source that a test can feed.
 - **Our menu clicks move the real pointer** (`SendInput` in `menu_mouse`), so they would still disturb whoever is using the machine.
+- **`NativePointer::Select` never asks whether the game is in front.** With stat points unspent, opening the character screen
+  (`OfferPoints`, `character_stats_reader`) can move the pointer while the player is in another window. Read in the code, not seen. It should refuse.
 
 A cleaner way in for most tests: run the mod's commands by name, with no key at all. Commands are meant to be independent of the device
 that triggers them, and the loader lets us register console commands (`access-route` already does what Ctrl+E does). Fake keys would then
