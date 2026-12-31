@@ -10,10 +10,12 @@
 #include "loader_notifications.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "news.h"
 #include "panel_readers.h"
 #include "panel_state.h"
 #include "panel_text.h"
 #include "passing_screen.h"
+#include "question_reader.h"
 #include "screen_reader.h"
 #include "title_screen.h"
 #include "ui_text.h"
@@ -58,7 +60,21 @@ const SelfReadScreen SelfReadScreens[] = {
 };
 constexpr uint64_t PollMs = 250; // policy
 bool g_selfReadSpoken = false;
-uint64_t g_selfReadPolled = 0;
+uint64_t g_selfReadPolled = 0, g_selfReadOpened = 0;
+// The game tells who killed the player by a message of its own, 0.12 s after the death screen opened (SEEN once, 2026-12-30). The
+// screen waits for it, so that it comes first. A wait for the game: nothing signals that no message comes. GUESS: four times that.
+constexpr uint64_t KillerMs = 500;
+std::string g_killer;
+
+bool Death(std::string_view panel) { return PanelReaders::Of(panel).body == PanelReaders::Body::Death; }
+
+// `words` after what stands in `text`, as a sentence of its own.
+void AddSentence(std::string& text, std::string_view words) {
+	if (words.empty()) return;
+	if (!text.empty() && text.back() != '.' && text.back() != '!' && text.back() != '?') text += '.';
+	if (!text.empty()) text += ' ';
+	text += words;
+}
 
 const SelfReadScreen* SelfRead(std::string_view panel) {
 	const auto screen = std::ranges::find(SelfReadScreens, panel, &SelfReadScreen::panel);
@@ -78,7 +94,10 @@ void PollSelfRead(const D2RL::PluginContext* context, const SelfReadScreen& scre
 		return ControllerText::Read(raw);
 	};
 	if (read(screen.filledLast).empty()) return;
-	std::string text;
+	const bool death = Death(screen.panel);
+	// With a pad the button is named as soon as it has the focus, and what waits would cut that off.
+	if (death && g_killer.empty() && !NativeUi::GameFocus().widget && News::On(News::Topic::GameNotices) && now - g_selfReadOpened < KillerMs) return;
+	std::string text = death ? g_killer : std::string{};
 	for (const auto& sentence : screen.sentences) {
 		std::string words;
 		for (const auto box : sentence) {
@@ -87,15 +106,13 @@ void PollSelfRead(const D2RL::PluginContext* context, const SelfReadScreen& scre
 			if (!words.empty()) words += ' ';
 			words += part;
 		}
-		if (words.empty()) continue;
-		if (!text.empty() && text.back() != '.' && text.back() != '!' && text.back() != '?') text += '.';
-		if (!text.empty()) text += ' ';
-		text += words;
+		AddSentence(text, words);
 	}
 	g_selfReadSpoken = true;
 	AsyncLog::InfoF(context, "[modal] %s -> \"%s\"", std::string(screen.panel).c_str(), text.c_str());
 	// The button that has the focus is named within the next updates, and cut this off after 29 ms (2026-12-27).
 	ScreenReader::Urge(text);
+	if (death) QuestionReader::Told(screen.panel, text);
 }
 
 // Rows of options, or of anything else to step through: more than a message to be read out.
@@ -135,6 +152,13 @@ std::string ReadablePanel() {
 void SetKeyMenu(bool engaged) { g_keyMenu = engaged; }
 bool KeyMenu() { return g_keyMenu; }
 
+bool TakesNotice(std::string_view text) {
+	if (!Death(g_lastPanel) || g_selfReadSpoken || !g_killer.empty()) return false;
+	g_killer = text;
+	g_selfReadPolled = 0;
+	return true;
+}
+
 void Reset() {
 	g_lastPanel.clear();
 	g_selfReadSpoken = false;
@@ -164,8 +188,11 @@ void Tick(const D2RL::PluginContext* context) {
 		LoaderNotifications::Opened();
 		return;
 	}
+	if (!g_killer.empty() && !g_selfReadSpoken) News::Note(News::Kind::Notice, g_killer); // the screen went before its words came
 	g_selfReadSpoken = false;
 	g_selfReadPolled = 0;
+	g_selfReadOpened = GetTickCount64();
+	g_killer.clear();
 	if (active.empty()) return;
 	if (active == MenuLinksPanel && !g_menuNews.load()) {
 		AsyncLog::InfoF(context, "[modal] %s: main menu news off", active.c_str());

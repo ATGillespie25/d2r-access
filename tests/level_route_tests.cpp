@@ -504,6 +504,9 @@ int main() {
 		Check(fromB.Via(onC, 1, pad) && pad == edgeB, "from B, C is by B's own pad");
 		Check(fromB.To(onA, 1) == Answer::Reached && fromB.Via(onA, 1, pad) && pad == floorB,
 			"and the way back to A is the pad on B's floor, which lands beside the pad on shut ground");
+		const auto ground = LevelRoute::Count(memory, NativeRooms::Subtiles(rooms.front()));
+		Check(ground.cells == RoomCells * RoomCells && ground.seen >= ground.open && ground.open > 0, "the ground of a room is counted");
+		Check(LevelRoute::Count(memory, {Left - 9, Top - 9, Left, Top}).cells == 0, "and none outside the level");
 		const LevelRoute::Reach half(memory, player, 1, first, 3, 7);
 		Check(half.To(onB, 1) == Answer::Reached && half.To(onC, 1) == Answer::CutOff, "a pad with no way known takes no one anywhere");
 		Check(LevelRoute::Reach(memory, player, 1, both, 1, 7).To(onB, 1) == Answer::CutOff,

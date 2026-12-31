@@ -15,6 +15,8 @@ namespace D2RAccess::QuestionReader {
 inline constexpr uint64_t LimitMs = 1000;
 
 void Opened(std::string_view panel);
+// Another reader said the words of `panel` (PanelReaders::Body::Death), for the cursor and the key that asks again.
+void Told(std::string_view panel, std::string text);
 // `keyMenu`: the keyboard's cursor has the menu and names the answers itself.
 void Tick(const D2RL::PluginContext* context, bool keyMenu);
 // Whether what `panel` asks was said since it opened: the cursor lands on its first answer then.

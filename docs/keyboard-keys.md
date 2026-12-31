@@ -181,6 +181,9 @@ typing we can't see; the line says how long before the key was let go, and how l
 **While an area loads,** which is as long as the loading screen is up, every key of play but End, the screens' Alt keys among them, is "Loading", and is kept from the game, whose H would open its
 help. So it is on the loading screen that opens a game. What the player holds down goes on afterwards: W, S, the arrows.
 
+**On the death screen** every key that asks for something in play is "You are dead": the mod's, and of the game's 1 to 4, F1 to F8, I, B, T, P, M and O. The
+game's are only looked at, by their default bindings, and still reach it (`src/game_keys.*`). What works in any menu works there: the arrows, A, Enter, Escape, backslash.
+
 **With the keyboard's menus switched off** by a check that failed at the start ([what is said then](speech-design.md#7-failure-and-silence)), the menu keys do nothing but
 say "Mod: off, menus with the keyboard". Before a game starts that is the arrows, Page Up, Page Down, Home, End and Tab only: a letter may be typed into a box we can't see.
 
@@ -218,7 +221,7 @@ console's `access-automap watch`.
 | Space | shuts every panel | yes, but not while the Ctrl+S list is open |
 | S | the list of skills for the RIGHT hand (READ in the image); the mod says the hand as the list opens | no in play: back away; Alt+S opens the list. Yes in a menu |
 | F1 to F8 | skills 1 to 8; with a list of skills open, binds the skill under the pointer. The mod says the skill when it changes ([skill hotkeys](skill-hotkeys.md)); with the game's Quick Cast Skills on they cast it, aimed ([quick cast](skill-hotkeys.md#quick-cast)) | yes |
-| 1 to 4 | the belt's potions | yes |
+| 1 to 4 | the belt's potions; the mod says "Empty" when there is none | yes |
 | grave accent | show the belt | yes |
 | R | run or walk | not in play: a skill key. In a menu yes; Alt+R is the mod's own switch in both |
 | Ctrl, held | run | yes |

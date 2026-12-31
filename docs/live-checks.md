@@ -16,6 +16,11 @@ Unit tested only.
 5. Let a blow take you below a quarter life and press Z in the same moment: the life once.
 6. J to a townsperson, then hold W: "Arrived", without the name.
 7. Explore till H says "No unexplored ground", then Ctrl+O: "100 percent explored".
+8. Press 1 to 4 on a slot with a potion: nothing from the mod. On an empty one: "Empty", also with Shift. Carry a potion in the bag as you do: if the
+   game then drinks that one, "Empty" is wrong. The log's `[belt]` lines tell what was read.
+9. Die: "claudetest was slain by Carver. You have died. Press ESC to continue.", then "Continue". Backslash: all of it again, with "Continue, 1/1".
+10. Enter an area explored in an earlier game, H and F to what is left. After each "No known way" send the log's `no way on foot` line.
+11. On the death screen Q, F, W, H, Z, I, 1 and Alt+C: "You are dead" each time. A or Escape goes on to town, where all of them work again.
 
 ## Answers cut in, the rest is kept as facts, 2026-12-30
 

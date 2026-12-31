@@ -6,6 +6,7 @@
 #include "body_state.h"
 #include "combat_service.h"
 #include "direction_frame.h"
+#include "game_keys.h"
 #include "game_session.h"
 #include "game_text_reader.h"
 #include "ground_items.h"
@@ -94,7 +95,7 @@ constexpr const char* TransmuteButton = "convert";
 // Whether the game was in play at the last update. Out of play the keys that
 // act on the world are left to the game, so A still opens the character screen
 // from a menu and Tab is the game's own there.
-std::atomic<bool> g_playing{false}, g_loading{false};
+std::atomic<bool> g_playing{false}, g_loading{false}, g_dead{false};
 std::atomic<bool> g_skillList{false};
 constexpr std::string_view SkillList = "SkillSelect"; // one panel for both hands
 
@@ -193,7 +194,8 @@ void Open(const D2RL::PluginContext* context, const Lifecycle& state, Command co
 	using KeyboardMenu::GameScreen;
 	const auto screen = command == Command::QuestLog ? GameScreen::QuestLog : command == Command::CharacterScreen ? GameScreen::Character
 		: command == Command::RightSkills ? GameScreen::RightSkills : GameScreen::LeftSkills;
-	if (!state.ready || !KeyboardMenu::Screen(context, screen)) ScreenReader::Speak(Strings::Current().unavailable, true);
+	if (!state.ready || !KeyboardMenu::Screen(context, screen))
+		ScreenReader::Speak(state.ready && Dead() ? Strings::Current().playerDead : Strings::Current().unavailable, true);
 }
 
 void RunOrWalk(const D2RL::PluginContext* context) {
@@ -210,7 +212,7 @@ KeyBindings::Context Now() {
 	return {.cinematic = PanelState::MoviePlaying(), .playing = g_playing.load(), .loading = g_loading.load(), .typing = TypingGuard::Active(),
 		.menu = menu, .menuBox = KeyboardMenu::Typing(), .menuList = KeyboardMenu::TabList() || (menu && MenuParts::Holds()), .skillList = g_skillList.load(),
 		.settings = SettingsMenu::IsOpen(),
-		.editing = NativePointer::TextEditing().value_or(false), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
+		.editing = NativePointer::TextEditing().value_or(false), .dead = g_dead.load(), .controlShift = menu && Down(VK_CONTROL) && Down(VK_SHIFT)};
 }
 
 void Press(KeyBindings::Menu key, D2RL::Input::Modifier modifier) {
@@ -296,9 +298,10 @@ void WatchKeys(const Lifecycle& state, uint64_t now) {
 		}
 		const auto unplayed = KeyBindings::OutOfPlay(*press.row, where);
 		if (unplayed == KeyBindings::Unplayed::Nothing) continue;
-		const bool loading = unplayed == KeyBindings::Unplayed::Loading;
-		AsyncLog::InfoF(g_context, "[keys] %s went down out of play: %s", press.row->key.id, loading ? "the area is still loading" : "a menu is up");
-		if (loading) ScreenReader::Speak(Strings::Current().loading, true);
+		const bool loading = unplayed == KeyBindings::Unplayed::Loading, dead = unplayed == KeyBindings::Unplayed::Dead;
+		AsyncLog::InfoF(g_context, "[keys] %s went down out of play: %s", press.row->key.id,
+			loading ? "the area is still loading" : dead ? "the player is dead" : "a menu is up");
+		if (loading || dead) ScreenReader::Speak(loading ? Strings::Current().loading : Strings::Current().playerDead, true);
 	}
 }
 
@@ -381,6 +384,9 @@ void Tick(const D2RL::PluginContext* context) {
 	WatchKeys(state, now);
 	HandNotice::Watch(context, state.session, inPlay, now);
 	BodyState::Sample();
+	g_dead = state.ready && !inPlay && Dead();
+	const auto keys = Now();
+	GameKeys::Tick(context, {.plays = KeyBindings::Plays(keys), .dead = state.ready && !keys.loading && Dead(), .elsewhere = keys.typing || keys.editing || keys.menuBox || keys.settings});
 	ActWatch::Tick(state, inPlay, now);
 	if (const char* button = g_press.exchange(nullptr); button && !KeyboardMenu::Press(context, button))
 		ScreenReader::Speak(Strings::Current().unavailable, true);

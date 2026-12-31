@@ -16,6 +16,7 @@
 #include "menu_actions.h"
 #include "menu_cursor_service.h"
 #include "menu_mouse.h"
+#include "modal_reader.h"
 #include "native_entities.h"
 #include "native_controller_help.h"
 #include "generated/panel_widgets.h"
@@ -411,7 +412,8 @@ bool Tick(const D2RL::PluginContext* context) {
 	for (const auto& notice : g_notices.Update(notices, now, deliveries)) {
 		const auto text = NameSpeaker(TradeService::FixNotice(notice));
 		D2RAccess::AsyncLog::InfoF(context, "[notice] %s", text.c_str());
-		News::Note(News::Kind::Notice, text);
+		// Who killed the player is said with the death screen.
+		if (!News::On(News::Topic::GameNotices) || !ModalReader::TakesNotice(text)) News::Note(News::Kind::Notice, text);
 	}
 	if (g_repeat.exchange(false)) {
 		const bool shop = shopFocus && !g_shopMessage.Shown().empty();

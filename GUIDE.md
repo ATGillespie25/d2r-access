@@ -61,7 +61,7 @@ These keys act on what you chose, however far away it is on the level.
 | Shift with F or a skill key | the same, but an enemy is fought from where you stand |
 | W, held | walks toward it and stops beside it, using nothing |
 | S, held | backs away from the enemies on screen, or from what you chose if there are none |
-| 1 to 4 | drink from your belt |
+| 1 to 4 | drink from your belt; "Empty" when that slot has nothing |
 | Z, X | say your life and your mana |
 | End | stops you. When nothing is under way, lets go of what you chose |
 

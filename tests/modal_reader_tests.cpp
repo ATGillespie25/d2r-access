@@ -74,6 +74,7 @@ std::string TextAt(std::string_view, std::span<const std::string>) { return prom
 }
 namespace D2RAccess::Localization { std::string Text(std::string_view key) { return key == "KeyboardTitleScreenPrompt" ? "Press Any Key to Begin" : ""; } }
 namespace D2RAccess::CharacterStatsReader { bool Owns(std::string_view panel) { return panel == "CharacterStatsPanel"; } }
+
 namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back({text, false}); } }
 namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); urged = false; }
 void Urge(std::string_view text) { Speak(text, true); urged = true; } }
@@ -321,7 +322,29 @@ int main() {
 	Tick();
 	Sleep(300);
 	Tick();
-	Check(speech.size() == 1 && speech[0].text == "You have died." && urged, "the death message holds back what would cut it off");
+	Check(speech.empty() && !QuestionReader::Said(active), "the death screen waits for the game to say who it was, and the cursor for the screen");
+	// 2026-12-30: "You have died. Press ESC to continue.", "Continue", and only then "claudetest was slain by Carver".
+	Check(ModalReader::TakesNotice("claudetest was slain by Carver"), "the message is the screen's to say");
+	Tick();
+	Check(speech.size() == 1 && speech[0].text == "claudetest was slain by Carver. You have died." && urged, "it comes first, and holds back what would cut it off");
+	Check(QuestionReader::Text(active) == speech[0].text && QuestionReader::Said(active), "backslash has the whole of it, and the cursor lands on Continue");
+	Check(!ModalReader::TakesNotice("Raine joined"), "what comes later is news as ever");
+	speech.clear();
+	active.clear();
+	Tick();
+	active = "YouDiedModal";
+	Tick();
+	Sleep(600);
+	Tick();
+	Check(speech.size() == 1 && speech[0].text == "You have died.", "with no message the screen is said without it");
+	speech.clear();
+	active.clear();
+	Tick();
+	active = "YouDiedModal";
+	gameFocus = {.widget = 5};
+	Tick();
+	Check(speech.size() == 1 && speech[0].text == "You have died.", "with a pad on its button it is said before that is named");
+	gameFocus = {};
 	promptText.clear();
 
 	// The main menu's link bar (a tester, 2026-10-20: it is read on every visit to the menu).

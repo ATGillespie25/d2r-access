@@ -194,6 +194,8 @@ what is said is yards.
 - **Several of a kind make one line:** "Poisoned. Frozen", "Killed 3", "Picked up 2", or the best drop and how many more.
 - **Other people's words** are said whole, each as its own line, however late. Chat comes at the next silence, in a fight too.
 - **Once sent, a line is done with.** Cut off by the player's key, it is not said again.
+- **The player's own death** is one line: who it was first, then the screen, "claudetest was slain by Carver. You have died. Press ESC to continue.", then the
+  button. Backslash gives all of it. The game's message comes 0.1 s after its screen, so the screen waits for it, half a second at most.
 - **A death** is said once, whoever notices it: "Killed Fallen" when nobody asked, or "Dead" when that enemy's name was the last thing said.
   A key that asks about that enemy hears "Dead, Fallen". Of the last enemy about, "No enemies" says it all.
 - **F names its target again** unless its name was the very last thing said, however long ago.
@@ -282,7 +284,7 @@ Every change either speaks or logs why it didn't.
   - The game can't be read: "Mod: can't read the world" (`worldUnread`). Try again; if it stays, report it. Never "Nothing found", "No enemies"
     or the name of some report.
   - The game took no such order: "Refused, Fallen" (`outcomeRefused`), or "Refused" alone (`refused`) when there is no name.
-  - The player is dead: "You are dead" (`playerDead`).
+  - The player is dead: "You are dead" (`playerDead`), on the death screen too, for every key that asks for something in play.
   - The area is loading: "Loading" (`loading`).
   - The feature is switched off, by a failed check or by the player: "Mod: off, walking", the same words as at the title. For what no group
     covers, "unavailable" (`unavailable`).
@@ -503,7 +505,7 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
   say where they are now, and the walk ends.
 - **Toward an enemy:** as a walk. **Away:** the direction taken, "Down left", again only if it changes. Nowhere to
   go: "Blocked."
-- **Skills and potions:** silent when they work, skill names included. Otherwise "No enemies" or "No potion".
+- **Skills and potions:** silent when they work, skill names included. Otherwise "No enemies", or "Empty" for a potion key whose slot is.
 - **A skill key pressed instead of another,** which is then not cast: the new skill's name, "Ice Bolt".
 - **A hand that keeps a key's skill,** because its own didn't come back: "Right skill, Fire Bolt", or "Off, Prayer" for an aura.
 

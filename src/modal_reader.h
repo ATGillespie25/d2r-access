@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string_view>
+
 namespace D2RL {
 struct PluginContext;
 }
@@ -28,6 +30,8 @@ void Reset();
 void SetKeyMenu(bool engaged);
 
 bool KeyMenu();
+// Whether a message of the game's is who killed the player, which the death screen, just opened, says first. Else it is news.
+bool TakesNotice(std::string_view text);
 
 // The main menu's link bar ("Reign of the Warlock available now!") read as it opens, off by default.
 bool MenuNews();

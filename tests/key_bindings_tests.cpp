@@ -328,6 +328,22 @@ void WhileAnAreaLoads() {
 	Check(OutOfPlay(Find("act"), InMenu) == Unplayed::InMenu && OutOfPlay(Find("jump-unexplored-next"), InMenu) == Unplayed::Nothing, "one that acts leaves a line in a menu");
 }
 
+// 2026-12-30: Q, F, W and I were silent on the death screen.
+void OnTheDeathScreen() {
+	const Context dead{.menu = true, .dead = true};
+	for (const char* id : {"skill-one", "skill-three-in-place", "act", "steer-toward", "steer-away", "jump-unexplored-next", "keyboard-swap", "keyboard-retreat",
+		"screen-character", "skill-list-right", "keyboard-companions"}) {
+		const Verdict pressed = Press(Find(id), dead);
+		Check(OutOfPlay(Find(id), dead) == Unplayed::Dead && pressed.kept && pressed.command == Command::None && pressed.menu == Menu::None,
+			std::string(id) + " is told that the player is dead, and does nothing");
+		Check(OutOfPlay(Find(id), {.menu = true, .settings = true, .dead = true}) != Unplayed::Dead && OutOfPlay(Find(id), {.typing = true, .dead = true}) != Unplayed::Dead,
+			std::string(id) + " is the settings list's or the text's while they are open");
+	}
+	for (const char* id : {"skill-four", "jump-loot-next", "keyboard-target-next", "keyboard-stop", "keyboard-repeat", "keyboard-read-next", "keyboard-settings", "run-or-walk"})
+		Check(OutOfPlay(Find(id), dead) != Unplayed::Dead, std::string(id) + " works there as in any menu");
+	Check(Press(Find("skill-four"), dead).menu == Menu::ClickLeft, "A clicks the button that goes on");
+}
+
 // With the keyboard's menus switched off by a check of the start, the menu keys are answered all the same.
 void WithTheMenusOff() {
 	const Context menu{};
@@ -366,6 +382,7 @@ int main(int count, char** arguments) {
 	SkillKeys();
 	WhereTheKeysPlay();
 	WhileAnAreaLoads();
+	OnTheDeathScreen();
 	WithTheMenusOff();
 	ReleasesEndHolds();
 	Passed();
