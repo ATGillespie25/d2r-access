@@ -458,6 +458,7 @@ struct Table {
 	const char* characters; // %d = how long a password is, all that is said of one
 	const char* oneCharacter; // %d = 1
 	const char* textBoxLeft; // Escape pressed in it: the keys are the menu's again
+	const char* textBlank; // the caret is behind the last character of a text
 	const char* gamesHeading; // the list of games to join, in the multiplayer window
 	const char* gameDetails; // the list of what is told of the game chosen there
 	const char* moreHeading; // the list of what is under both tabs: the address, the state of hosting, Close
@@ -711,6 +712,7 @@ struct Table {
 	const char* sorted; // the game sorted a grid of items
 	const char* sortRefused; // the game did not
 	const char* itemEquipped; // %s = an item put on without passing through the hand
+	const char* itemDrunk;    // %s = a potion drunk from the bag or the belt with a right click
 };
 
 // Visits every phrase of a table, single fields and array entries alike, in
@@ -758,7 +760,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 	each(t.jumpNone);
 	each(t.itemSize); each(t.controllerButtons); each(t.equipmentSlots);
 	each(t.arrowWords); each(t.compassPoints); each(t.clockHours); each(t.directionStyles); each(t.itemQualities); each(t.cairnSymbols); each(t.tombSymbols);
-	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.itemSold, t.itemSoldFor, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxTypingHint, t.textBoxRefused, t.textBoxStopped, t.textBoxNotTaken, t.textBoxNotPasted, t.textBoxEnterFirst, t.characters, t.oneCharacter, t.textBoxLeft, t.gamesHeading, t.gameDetails, t.moreHeading, t.hostingAs, t.joiningAs, t.characterUnknown, t.noAnswerYet, t.copied, t.nothingCopied, t.enterNoButton,
+	for (const char* s : {t.terrainCentre, t.terrainSide, t.terrainCorner, t.itemInHand, t.itemInHandWorld, t.itemReleased, t.entityCueOrdinaryEnabled, t.entityCueOrdinaryDisabled, t.entityCueReachEnabled, t.entityCueReachDisabled, t.crosshairOn, t.crosshairOff, t.attackReachMelee, t.attackReachRanged, t.attackModeAuto, t.attackModeFixed, t.deathPlace, t.placeOutside, t.placeCorridor, t.placeDeadEnd, t.placeBend, t.placeJunction, t.placeTowards, t.placesEnabled, t.placesDisabled, t.placesUnavailable, t.bossLife, t.bossLifeEnabled, t.bossLifeDisabled, t.itemPlacedIn, t.itemSocketedIn, t.itemAddedTo, t.itemSwapped, t.itemDropped, t.itemSold, t.itemSoldFor, t.socketsNone, t.socketsCount, t.socketsFree, t.socketsFull, t.socketRefused, t.itemArrived, t.itemUnequippedTo, t.spaceKey, t.statPointsFocusOn, t.statPointsFocusOff, t.screenHintsOn, t.screenHintsOff, t.hintNewCharacter, t.hintRandomName, t.textBoxTyping, t.textBoxTypingHint, t.textBoxRefused, t.textBoxStopped, t.textBoxNotTaken, t.textBoxNotPasted, t.textBoxEnterFirst, t.characters, t.oneCharacter, t.textBoxLeft, t.textBlank, t.gamesHeading, t.gameDetails, t.moreHeading, t.hostingAs, t.joiningAs, t.characterUnknown, t.noAnswerYet, t.copied, t.nothingCopied, t.enterNoButton,
 		t.developmentBuild, t.shop, t.goldPickedUp, t.dropsMore, t.goldSpeechOn, t.goldSpeechOff, t.itemMovedToStash, t.stashGems, t.stashRunes, t.stashMaterials, t.stashSlotEmpty, t.mercenarySkills,
 		t.enemyPanStrength, t.enemyPitchStrength, t.itemPanStrength,
 		t.backToModOn, t.backToModOff, t.shrineSoundsOn, t.shrineSoundsOff,
@@ -773,7 +775,7 @@ template<class Visit> constexpr void ForEachPhrase(const Table& t, Visit visit) 
 		t.skillActive, t.skillReportOn, t.skillReportOff, t.chargesGained, t.chargesLost, t.chargesHeld, t.chargeAlertsOn, t.chargeAlertsOff, t.staminaFrozen, t.staminaNormal, t.fortified, t.typingStarted, t.skillBound, t.hintMoreControls, t.radiantObject, t.rogueFountain, t.characterDeleted, t.deleteHold, t.keyBindPrompt, t.distanceStep, t.distanceSteps, t.distanceStepsOn, t.distanceStepsOff, t.distanceYard, t.distanceYards, t.distanceYardsOn, t.distanceYardsOff, t.retreatWayOn, t.retreatWayOff, t.walkUnseenOn, t.walkUnseenOff, t.teleportNoGround, t.exploreForgetAsk, t.tutorialAskYes, t.tutorialAskLater, t.tutorialAskNever, t.exploreForgotten, t.narrowSlideOn, t.narrowSlideOff, t.newsOn, t.newsOff,
 		t.padQwertyOn, t.padQwertyOff, t.padApproachOn, t.padApproachOff, t.typingStartedQwerty, t.capsLockKey, t.backspaceKey, t.upperCase, t.lowerCase,
 		t.launcherMissingFiles, t.launcherValidating, t.launcherNeedsSteam, t.launcherNeedsBattleNet, t.launcherStarted, t.launcherOpeningSteam, t.launcherOpeningBattleNet, t.launcherStartingGame, t.launcherValidated, t.launcherFailedStartsAnyway, t.launcherFailedExpired, t.launcherBattleNetNoGame, t.launcherLinkPrompt, t.launcherLinkPromptNoCode, t.launcherPaused, t.launcherScreenHint,
-		t.itemsHeading, t.cellFree, t.cellOver, t.roomFor, t.roomShape, t.roomFreeCells, t.roomFull, t.noRoom, t.sorted, t.sortRefused, t.itemEquipped}) visit(s);
+		t.itemsHeading, t.cellFree, t.cellOver, t.roomFor, t.roomShape, t.roomFreeCells, t.roomFull, t.noRoom, t.sorted, t.sortRefused, t.itemEquipped, t.itemDrunk}) visit(s);
 	each(t.lootEquipment);
 	each(t.dropSpeech);
 	each(t.manaAlerts);

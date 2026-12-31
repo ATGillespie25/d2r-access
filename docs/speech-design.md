@@ -485,7 +485,7 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
 - **Accepted:** "Akara." Silent if its name was the very last thing said. Said all the same when the order takes the place of a
   skill key that had yet to cast, so that the player doesn't wait for the cast.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area. At unexplored ground: "Arrived."
-- **Done:** "Used, Chest." "Picked up, Ist Rune.", or "Picked up." alone when the item's name has just been heard (65). Gold gone for is "Picked up" when just named with that amount, else "450 gold"; gold walked over is its sum once it is calm. "Dropped, Buckler." "Sold, Buckler, 12 gold."
+- **Done:** "Used, Chest." "Picked up, Ist Rune.", or "Picked up." alone when the item's name has just been heard (65). Gold gone for is "Picked up" when just named with that amount, else "450 gold"; gold walked over is its sum once it is calm. "Dropped, Buckler." "Sold, Buckler, 12 gold." "Drunk, Minor Healing Potion."
 - **Blocked**, once replanning gives up: "Blocked, Akara." Also when a shut door or a thing stands in the only way over
   ground the player knows. It follows, worded as K does, when it can be told: "Blocked, Den of Evil. Door, up, 4."
   While another way is still tried: "Blocked, going round."
@@ -505,7 +505,8 @@ The start answers the key and cuts in; the outcome waits for a silence (2.9). Of
   say where they are now, and the walk ends.
 - **Toward an enemy:** as a walk. **Away:** the direction taken, "Down left", again only if it changes. Nowhere to
   go: "Blocked."
-- **Skills and potions:** silent when they work, skill names included. Otherwise "No enemies", or "Empty" for a potion key whose slot is.
+- **An item key in the bag:** the outcome first, then what the cursor is on after it, neither cut off: "Equipped: Buckler", "Amulet. Unidentified".
+- **Skills and potion keys in play:** silent when they work, skill names included. Otherwise "No enemies", or "Empty" for a potion key whose slot is.
 - **A skill key pressed instead of another,** which is then not cast: the new skill's name, "Ice Bolt".
 - **A hand that keeps a key's skill,** because its own didn't come back: "Right skill, Fire Bolt", or "Off, Prayer" for an aura.
 
@@ -557,7 +558,12 @@ for anything but the target, buffs renewing.
 
 ### 10.7 Dialogue and menus
 
-- A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`.
+- A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`; the chat goes by the same rule. A
+  key counts when it went down in the few updates before the window went (`close_cause`).
+- A number at its limit says the number again; "unavailable" only when it can't be changed either way.
+- In a box being typed in, a key that moves says the character it came to, a space by its name, and "Blank" behind the last. Of a password it
+  says the place, "3/8". Backspace or Delete with nothing to take: "Blank".
+- An arrow with no control to go to reads a townsperson's words again. Ctrl or Shift with an arrow, where nothing has lines: "Nothing more".
 - Moving focus cuts in and speaks only what changed. A changed value speaks alone.
 - A control, whichever reader finds it: name, role, value, states, "unavailable", with commas, then a full stop and what explains it.
   "Difficulty, dropdown, Normal. Filter by difficulty." In a game most have no role: "Stony Field, undiscovered."

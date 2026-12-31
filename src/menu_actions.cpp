@@ -8,6 +8,7 @@
 #include "hire_stats.h"
 #include "inventory_arrival_service.h"
 #include "inventory_cursor.h"
+#include "item_hand_reader.h"
 #include "menu_controls.h"
 #include "menu_cursor_service.h"
 #include "menu_keys.h"
@@ -125,6 +126,11 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 			PlaceSpeech::Shared().SpokenFor(PlaceSpeech::PlaceOf({0, entry->widget}));
 			return;
 		}
+		if (acted.kind == MenuLayer::Acted::Kind::NoRoom) {
+			AsyncLog::Info(context, "[cursor] no click: the item in hand would lie over several others");
+			ScreenReader::Speak(Strings::Current().noRoom, true);
+			return;
+		}
 		if (acted.kind == MenuLayer::Acted::Kind::Done) {
 			AsyncLog::InfoF(context, "[cursor] %s has the key to itself", entry->name.c_str());
 			RefreshAt(now + AfterClickMs);
@@ -173,10 +179,14 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	AsyncLog::InfoF(context, "[cursor] %s click%s%s%s%s on %s", button == MenuMouse::Button::Left ? "left" : "right",
 		shift ? " with Shift" : "", control ? " with Ctrl" : "", alt ? " with Alt" : "", twice ? ", twice" : "", entry ? entry->name.c_str() : "where the pointer is");
 	if (entry && entry->name == DeleteButton) MenuCursorService::NoteDeletion();
-	// Ctrl + left click sells, moves or drops the item there, Shift + left click puts it on or takes it off; what came
-	// of it is said.
-	if (entry && (control || shift) && button == MenuMouse::Button::Left)
-		InventoryArrivalService::Asked(context, NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(*entry, At())).id, !control);
+	// Ctrl + left click sells, moves or drops the item there, Shift + left click puts it on or takes it off, a right
+	// click drinks or uses it; what came of it is said.
+	if (entry && ((control || shift) || button == MenuMouse::Button::Right)) {
+		const auto item = NativeGroundItems::ItemUnitLabel(MenuModel::ItemAt(*entry, At())).id;
+		if (button == MenuMouse::Button::Right) InventoryArrivalService::Used(context, item, shift);
+		else InventoryArrivalService::Asked(context, item, !control);
+	}
+	if (entry && entry->kind == Kind::InventorySlot && button == MenuMouse::Button::Left) ItemHandReader::PressedSlot();
 	const int heldBy = twice ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
 	if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy, with);
 	else MenuMouse::Click(button, heldBy, with);
@@ -184,7 +194,7 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	if (entry && button == MenuMouse::Button::Left && NativeSkillIcons::InTree(entry->widget)) ProgressService::Clicked(entry->widget, now);
 	if (twice) MenuMouse::ClickAt(*rect, button);
 	// The game answers nothing to this one.
-	if (entry && ClickWords::OnEmpty(button == MenuMouse::Button::Right,
+	if (entry && ClickWords::OnEmpty(
 		entry->kind == Kind::InventoryGrid || entry->kind == Kind::InventorySlot || entry->belt,
 		MenuModel::ItemAt(*entry, At()) != 0, MenuCursorService::Holding())) ScreenReader::Speak(Strings::Current().slotEmpty, true);
 	MenuLanding::NoteRowClick(row ? entry->widget : 0, now);
@@ -275,6 +285,12 @@ void StepPage(int delta, int pages) {
 }
 
 void StepMenu(const D2RL::PluginContext* context, uint64_t now, int delta) {
+	// A click on another menu's button would shut the dialog.
+	if (const std::string dialog = MenuModel::Dialog(); !dialog.empty()) {
+		AsyncLog::InfoF(context, "[cursor] menus: none from %s", dialog.c_str());
+		ScreenReader::Speak(Strings::Current().unavailable, true);
+		return;
+	}
 	ForgetPath();
 	// The menu that is open: the one opened last.
 	int open = -1;

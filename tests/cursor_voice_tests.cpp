@@ -50,6 +50,16 @@ int main() {
 	Tick(nullptr, 9000, Row);
 	Check(speech.empty(), "nothing is waited for once it is settled");
 
+	Forget();
+	book.Landed(Row, false);
+	Expect(20000, "Amulet");
+	Hold(20440);
+	Tick(nullptr, 20800, Row);
+	Check(speech.empty(), "with an answer to come first the wait begins again");
+	Tick(nullptr, 20890, Row);
+	Check(Heard() == "Amulet", "and then it is named");
+	Forget();
+
 	// The skill tree's reader says the branch with the points left.
 	Check(!ExpectsTab(), "no tab is waited for");
 	ExpectTab(10000, "Poison and Bone");

@@ -12,7 +12,11 @@ held a readout says "In hand"; out of the inventory, `hand_notice.cpp` says "Hol
 game lets you neither talk nor use things until it is put down ([keyboard play](keyboard-play.md#an-item-left-in-hand)).
 
 The game draws no tooltip while an item is in hand, so names learned from earlier tooltips are reused (`ItemHand::Names`,
-trusted only while the table name and quality still match).
+trusted only while the table name and quality still match). A low-quality item no tooltip was read of is called as the game does
+([ground items](ground-items.md#low-quality-names-2026-10-12)).
+
+A key pressed with an item in hand always has an answer: "No room" over two others or more, since the game changes places with one
+at most, and "Cannot equip" when a slot leaves it in hand.
 
 ## Where it went
 
@@ -36,11 +40,21 @@ by `InventoryArrivalService` every 100 ms. It claims only what it sees:
 - **Refused, name:** the player pressed Ctrl+A or Shift+A and a second later it lies where it lay. Shift asks only of what
   is carried or worn, since on a stack in the stash it splits and the stack stays. "No room" follows when the item was to
   come off the body or out of the stash and the backpack has no free place of its size.
+- **Drunk, name:** the player pressed D on a potion and it is gone, said at the first look that misses it. **Used, name** of
+  anything else, and of a potion with Shift, which is the mercenary's. A potion still there after a second was refused. For another
+  item D does nothing with it is "unavailable", but nothing is said of a scroll, a tome, the cube or a quest's item: they may work and stay.
 - **Gone, name:** Ctrl+A too, and after 1500 ms it is nowhere to be found.
 - **Nothing** when it moved to another place or into the hand, which have notices of their own, and when an item nobody
-  sent away disappears, such as a potion drunk.
+  sent away disappears, such as a potion drunk with the pad.
 
-The outcome of Ctrl+A cuts in; one the mod only noticed waits for a silence. `[inventory_arrivals] enabled = false` silences
+The waits are counted from when the key is let go, as our click ends then.
+
+**A key has one answer, and the outcome leads it.** What came of an item, "Equipped" and "Unequipped" too, is put into one line
+(`InventoryArrivalService::Tell`), which cuts in. While it is owed (`Owes`), the readers don't name what the cursor has gone to by
+itself; that is read behind it and cuts nothing off (`PlaceSpeech::Book::ByItself`). It is not a hold: the watch always ends, and
+another key ends the wait at once. The outcome is then said behind that key's answer. An item laid down is not named after "Placed in".
+
+What the mod only noticed waits for a silence. `[inventory_arrivals] enabled = false` silences
 neither. Log: `[items] moved id=N asked=1 gold=12: ... -> "..."`.
 
 ## Arrivals

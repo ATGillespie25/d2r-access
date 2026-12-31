@@ -44,6 +44,9 @@ public:
 	// The cursor came to a place. `named`: a reader was there first and has named it, which stands. Otherwise it is to
 	// be named, said before or not, for a key brought the player here.
 	void Landed(const Place& place, bool named);
+	// No key brought it there: the thing it was on is gone. What names the place cuts nothing off, until a key is pressed.
+	void ByItself() { byItself_ = true; }
+	void Pressed() { byItself_ = false; }
 	// What to say of a place in focus. With the cursor on it, words another reader has said are left out, and of
 	// longer ones only the rest is said, queued. A reader's own words are its own to repeat. `name` is the part that
 	// names the place, where `text` says more.
@@ -82,7 +85,7 @@ private:
 	Place underPlace_;
 	Place place_;
 	By by_ = By::Nobody;
-	bool cursor_ = false, spokenFor_ = false, own_ = false;
+	bool cursor_ = false, spokenFor_ = false, own_ = false, byItself_ = false;
 	std::string name_;
 	Place stepPlace_;
 	bool stepped_ = false;

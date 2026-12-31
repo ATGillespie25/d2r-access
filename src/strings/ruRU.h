@@ -397,6 +397,7 @@ inline constexpr Table ruRU {
 	.characters = "Символов: %d",
 	.oneCharacter = "Символов: %d",
 	.textBoxLeft = "Вне текстового поля",
+	.textBlank = "Пусто",
 	.gamesHeading = "Игры",
 	.gameDetails = "Сведения об игре",
 	.moreHeading = "Ещё",
@@ -650,6 +651,7 @@ inline constexpr Table ruRU {
 	.sorted = "Отсортировано",
 	.sortRefused = "Не отсортировано",
 	.itemEquipped = "Надето: %s",
+	.itemDrunk = "Выпито, %s",
 };
 
 }

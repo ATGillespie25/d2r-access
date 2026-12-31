@@ -99,10 +99,10 @@ FrontendNativeFallback::Readout Read(const Entry& entry) {
 	else if (const auto hint = UiText::Clean(NativeWidgets::ReadText(entry.widget)); !hint.empty() && (readout.kind == Kind::Toggle || readout.kind == Kind::Button)) {
 		// A tooltip is drawn into the caption, or stands for a missing one. On a button it says what that does; a box
 		// is called by its name, and the state is not to wait behind an explanation.
-		if (const size_t at = readout.text.rfind(hint); at != std::string::npos && at + hint.size() == readout.text.size() && at) {
-			readout.text.resize(readout.text.find_last_not_of(". ", at - 1) + 1);
+		if (auto name = MultiplayerLists::WithoutHint(readout.text, hint); name != readout.text) {
+			readout.text = std::move(name);
 			readout.detail = hint;
-		} else if (!at && readout.kind == Kind::Toggle) {
+		} else if (readout.text == hint && readout.kind == Kind::Toggle) {
 			readout.text = Called(snapshot, entry.name);
 			readout.detail = hint;
 		}
@@ -110,6 +110,15 @@ FrontendNativeFallback::Readout Read(const Entry& entry) {
 	if (NativeTextBox::Masked(entry.widget))
 		if (const auto secret = NativeTextBox::SecretOf(entry.widget); secret && secret->characters) readout.contents = TextField::CountWords(secret->characters);
 	return readout;
+}
+
+bool IsOff(const Entry& entry) { return NativeUi::Enabled(entry.widget) == false || NativeUi::ButtonDisabled(entry.widget) == true; }
+
+// Of a number, by the button that raises it.
+MultiplayerLists::Number Presses(const Entry& raises, bool up) {
+	const auto* lower = Beside(raises, MultiplayerLists::LowerOf(raises.name));
+	const bool raise = !IsOff(raises), lowers = lower && !IsOff(*lower);
+	return MultiplayerLists::Pressed(up ? raise : lowers, up ? lowers : raise);
 }
 
 std::string LineOf(const Entry& entry, GridJump::Cell cell) {
@@ -121,7 +130,10 @@ std::string LineOf(const Entry& entry, GridJump::Cell cell) {
 	auto readout = Read(entry);
 	readout.detail.clear(); // Where has it
 	// The number is changed with the arrows, as a slider is; the button under it is not what it is.
-	if (Raises(entry.name)) readout.kind = Kind::Other;
+	if (Raises(entry.name)) {
+		readout.kind = Kind::Other;
+		readout.enabled = Presses(entry, true) != MultiplayerLists::Number::Off;
+	}
 	return chosen(FrontendNativeFallback::Phrase(readout, {}), entry.name.starts_with(MultiplayerLists::DifficultyPrefix) && Marked(entry));
 }
 
@@ -173,7 +185,7 @@ void Ask(const MenuPart::Press& press, bool host) {
 }
 
 bool Refused(const Entry& entry) {
-	if (NativeUi::Enabled(entry.widget) != false && NativeUi::ButtonDisabled(entry.widget) != true) return false;
+	if (!IsOff(entry)) return false;
 	ScreenReader::Speak(Strings::Current().unavailable, true);
 	return true;
 }
@@ -245,6 +257,10 @@ bool Step(const MenuPart::At& at, bool up, const MenuPart::Press& press) {
 	if (!entry || !Raises(entry->name)) return false;
 	const auto* button = up ? entry : Beside(*entry, MultiplayerLists::LowerOf(entry->name));
 	if (!button) return false;
+	if (Presses(*entry, up) == MultiplayerLists::Number::Stays) {
+		ScreenReader::Speak(Read(*entry).value, true);
+		return true;
+	}
 	if (Refused(*button)) return true;
 	PlaceSpeech::Shared().Step({0, entry->widget});
 	g_stepped = {entry->widget, press.now + OutcomeMs};

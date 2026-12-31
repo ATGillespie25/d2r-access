@@ -240,6 +240,8 @@ add_library(d2r-access SHARED
 	src/covered_message.cpp
 	src/tab_highlight.cpp
 	src/ui_message_monitor.cpp
+	src/failure_reader.cpp
+	src/close_cause.cpp
 	src/ui_thread_pump.cpp
 	src/ui_text.cpp
 	src/ui_notifications.cpp
@@ -388,6 +390,7 @@ add_library(d2r-access SHARED
 	src/item_lists.cpp
 	src/item_part.cpp
 	src/sort_report.cpp
+	src/gold_part.cpp
 	src/rest_part.cpp
 	src/menu_parts.cpp
 	src/skill_tree_lists.cpp
@@ -931,6 +934,9 @@ if(BUILD_TESTING)
 	add_test(NAME body-state COMMAND body-state-tests)
 	d2r_test(act-outcome-tests tests/act_outcome_tests.cpp src/act_outcome.cpp)
 	add_test(NAME act-outcome COMMAND act-outcome-tests)
+	d2r_test(list-bars-tests tests/list_bars_tests.cpp)
+	target_include_directories(list-bars-tests PRIVATE src tests)
+	add_test(NAME list-bars COMMAND list-bars-tests)
 	d2r_test(progress-watch-tests tests/progress_watch_tests.cpp)
 	add_test(NAME progress-watch COMMAND progress-watch-tests)
 	d2r_test(cast-sign-tests tests/cast_sign_tests.cpp)
@@ -1101,6 +1107,12 @@ if(BUILD_TESTING)
 	add_test(NAME cursor-voice COMMAND cursor-voice-tests)
 	d2r_test(screen-change-tests tests/screen_change_tests.cpp)
 	add_test(NAME screen-change COMMAND screen-change-tests)
+	d2r_test(failure-notice-tests tests/failure_notice_tests.cpp)
+	add_test(NAME failure-notice COMMAND failure-notice-tests)
+	d2r_test(cursor-first-tests tests/cursor_first_tests.cpp)
+	add_test(NAME cursor-first COMMAND cursor-first-tests)
+	d2r_test(repeated-lines-tests tests/repeated_lines_tests.cpp)
+	add_test(NAME repeated-lines COMMAND repeated-lines-tests)
 	d2r_test(typing-guard-tests tests/typing_guard_tests.cpp src/typing_guard.cpp src/key_bindings.cpp)
 	target_link_libraries(typing-guard-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME typing-guard COMMAND typing-guard-tests)

@@ -178,6 +178,10 @@ int main() {
 	Check(TooltipText::Split(TooltipText::Read("Quantity: 5 of 60\nThrowing Knife"), BaseStats).detail == "Quantity: 5 of 60",
 		"without quantity labels the line stays detail");
 
+	const auto hints = TooltipText::Footer("Hold Shift to Compare\nCtrl + Left Click to Drop\n" + Font0 + "Shift + Left Click to Equip");
+	Check(hints.size() == 3 && TooltipText::Joined(hints) == "Hold Shift to Compare. Ctrl + Left Click to Drop. Shift + Left Click to Equip",
+		"the hints under a tooltip are a line each");
+
 	Check(TooltipText::Read("").lines.empty(), "an empty tooltip has no lines");
 	Check(TooltipText::Split(TooltipText::Read(""), BaseStats).Empty(), "and nothing to say");
 	Check(TooltipText::Read("\n\n\n").lines.empty(), "blank lines are not content");

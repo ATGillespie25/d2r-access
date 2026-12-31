@@ -15,5 +15,20 @@ int main() {
 	Check(replaced.kind == EditKind::Replaced && replaced.text == "xy", "a wholesale change reads the new contents");
 	Check(Characters("") == 0 && Characters("abc") == 3 && Characters("\xC3\xA9\xE4\xBD\xA0") == 2, "a character is one however many bytes it takes");
 	Check(CountWords(1) == "1 character" && CountWords(8) == "8 characters", "a password is said by its length");
+	Check(At("Nat asha", 0) == "N" && At("Nat asha", 3) == "space" && At("Nat asha", 7) == "a", "the character the caret came to");
+	Check(At("Nat asha", 8) == "Blank" && At("", 0) == "Blank" && At("Nat", 99) == "Blank", "and behind the last there is none");
+	Check(At("Zo\xC3\xAB!", 2) == "\xC3\xAB" && At("Zo\xC3\xAB!", 3) == "!", "counted in characters, not bytes");
+	{
+		using enum CaretKey;
+		CaretKeys keys;
+		Check(keys.Next(None, false) == None, "no key, no answer");
+		Check(keys.Next(Moves, false) == None && keys.Next(None, false) == None && keys.Next(None, false) == Moves && keys.Next(None, false) == None,
+			"Left is answered once the game has had it");
+		Check(keys.Next(Takes, false) == None && keys.Next(None, true) == None && keys.Next(None, false) == None && keys.Next(None, false) == None,
+			"Backspace that took a letter is answered by the letter");
+		Check(keys.Next(Takes, false) == None && keys.Next(None, false) == None && keys.Next(None, false) == Takes, "one that found none to take is told apart");
+		Check(keys.Next(Moves, false) == None && keys.Next(Moves, false) == None && keys.Next(None, false) == None && keys.Next(None, false) == Moves,
+			"a held key is answered where it stops");
+	}
 	Passed();
 }

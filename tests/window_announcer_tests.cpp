@@ -1,4 +1,5 @@
 #include "async_log.h"
+#include "close_cause.h"
 #include "localization.h"
 #include "native_widgets.h"
 #include "panel_readers.h"
@@ -20,6 +21,8 @@ using namespace D2RAccess;
 struct Spoken { std::string text; bool interrupt = false, held = false; };
 std::vector<Spoken> speech;
 std::string asked, runtimeTitle;
+bool byKey = false; // the window shut for a key
+std::vector<std::string> withheld;
 std::string figure; // the name of the widget in focus
 std::string Said() {
 	std::string all;
@@ -31,8 +34,10 @@ std::string Said() {
 
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); }
+void Withhold(std::string_view text, std::string_view, std::string_view) { withheld.emplace_back(text); }
 void Urge(std::string_view text) { speech.push_back({std::string(text), true, true}); }
 }
+namespace D2RAccess::CloseCause { bool ByKey() { return byKey; } }
 namespace D2RAccess::Localization {
 std::string Text(std::string_view key) {
 	if (key == "minipanelchar") return "Character";
@@ -71,6 +76,24 @@ int main() {
 	Check(speech.size() == 1 && !speech[0].interrupt && Said() == "Character closed", "its close is queued");
 	Tick(nullptr);
 	Check(speech.empty(), "each once");
+	// "Skill Tree closed" and others came after the very key that closes them (2026-12-30).
+	open("CharacterStatsPanel");
+	Tick(nullptr);
+	(void)Said();
+	close("CharacterStatsPanel");
+	byKey = true; // the game's message comes before the update that sees the key
+	Tick(nullptr);
+	Check(speech.empty() && withheld == std::vector<std::string>{"Character closed"}, "closed by a key it is silent, which is logged");
+	byKey = false;
+	{
+		CloseCause::Watch watch;
+		Check(!watch.Near(), "no key yet");
+		watch.Update(true);
+		for (int i = 0; i < CloseCause::NearUpdates; ++i) watch.Update(false);
+		Check(watch.Near(), "a click takes some updates to shut a window");
+		watch.Update(false);
+		Check(!watch.Near(), "and later than that it shut by itself");
+	}
 
 	// The game shows a window an update after its message, and may hide it before the message that closes it.
 	open("CharacterStatsPanel");

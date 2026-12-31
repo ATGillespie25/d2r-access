@@ -18,6 +18,8 @@ std::string CursorNotice(const D2RL::PluginContext* context, uint64_t now, bool 
 	uint32_t focusedId, uintptr_t focusedUnit, const std::string& focusedName);
 // After CursorNotice, on an item panel: says when the press that would have equipped the item left it in hand.
 void SpeakRefusal(const D2RL::PluginContext* context, uint64_t now, const NativeUi::Type& type, NativeUi::ItemPresence equipmentPresence);
+// The cursor clicked on an equipment slot.
+void PressedSlot();
 // Whether an item was in hand at the last tick on an item panel, and whether it fits a socket.
 bool Holding();
 bool HoldsFiller();
@@ -28,6 +30,8 @@ std::string SocketsUnder(const D2RL::PluginContext* context, uint32_t id, uintpt
 void NoteUnmet(const std::string& unmet);
 void RememberName(const NativeGroundItems::UnitLabel& item, const std::string& name);
 std::string RecallName(const NativeGroundItems::UnitLabel& item);
+// An item of the open menu, whether the cursor was on it or not: a low-quality one is known by the game's name for it.
+void NoteItem(const NativeGroundItems::UnitLabel& item);
 
 // See interaction_reader.h.
 std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality);

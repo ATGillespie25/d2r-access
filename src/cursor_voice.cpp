@@ -28,6 +28,8 @@ void ExpectTab(uint64_t now, std::string name) {
 	g_headings = PlaceSpeech::Shared().Headings();
 }
 
+void Hold(uint64_t now) { if (g_since) g_since = now; }
+
 void Settled() {
 	g_since = 0;
 	g_toSay.clear();

@@ -143,6 +143,10 @@ UnitLabel ItemUnitLabel(uintptr_t unit) {
 	auto label = ClassLabel(classId, quality);
 	if (!Peek(unit + UnitId, label.id)) label.id = 0;
 	if (!Peek(data + ItemFlags, label.flags)) label.flags = 0;
+	uintptr_t player = 0, bank = 0, items = 0;
+	uint16_t nameId = 0;
+	if (quality == LowQuality && !label.baseName.empty() && RuntimeRoots(player, bank) && Peek(bank + Items, items)
+		&& Peek(items + classId * ItemStride + ItemName, nameId)) label.graded = LowQualityName(data, {.bank = bank}, nameId);
 	return label;
 }
 UnitLabel ClassLabel(uint32_t classId, uint32_t quality) {

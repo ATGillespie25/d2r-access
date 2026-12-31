@@ -12,6 +12,7 @@
 #include "game_text_reader.h"
 #include "hire_stats.h"
 #include "input_direction.h"
+#include "inventory_arrival_service.h"
 #include "inventory_census.h"
 #include "inventory_cursor.h"
 #include "inventory_place.h"
@@ -41,6 +42,7 @@
 #include "tab_reader.h"
 #include "tooltip_delay.h"
 #include "tooltip_match.h"
+#include "tooltip_text.h"
 #include "ui_text.h"
 #include "waypoint_reader.h"
 #include "world_label_reader.h"
@@ -261,7 +263,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 			auto lines = ProgressionText::SkillLines(tooltip.body, progression.prerequisites, progression.leadsTo);
 			OfferLines(linesOwner, lines);
 			OnDemandReader::OfferSkillLines(focus.widget, std::move(lines));
-			Append(description, UiText::Clean(tooltip.footer));
+			Append(description, TooltipText::Joined(ItemWords::FooterLines(tooltip.footer)));
 		} else if (inventory) {
 			auto said = ItemTooltipReader::Describe(context, tooltip, focus.widget, itemLabel, size, linesOwner, readout.focusKey);
 			description = std::move(said.description);
@@ -269,7 +271,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 			compareHint = std::move(said.compareHint);
 		} else {
 			description = UiText::Clean(tooltip.body);
-			Append(description, UiText::Clean(tooltip.footer));
+			Append(description, TooltipText::Joined(ItemWords::FooterLines(tooltip.footer)));
 		}
 		renderedDescription = !description.empty();
 		if (type.kind == UiText::Kind::InventoryGrid && renderedDescription) {
@@ -431,6 +433,11 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 			return true;
 		}
 	}
+	// A key on an item is answered first, and what the cursor is on after it is read behind that.
+	if (inventory && InventoryArrivalService::Owes()) {
+		if (!cursorNotice.empty()) ScreenReader::Speak(cursorNotice, false);
+		return true;
+	}
 	// A rendered, focus-matching item description is already complete. Cells
 	// without one wait a single poll for capture, rather than the dialogue delay.
 	// A monster name the gate admits is new by construction; waiting for it to
@@ -509,7 +516,11 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		ScreenReader::Speak(compareHint, false);
 	}
 	if (helpFollows) ControlHints::SpeakAfter(context, help);
-	if (!cursorNotice.empty()) ScreenReader::Speak(cursorNotice, false);
+	if (!cursorNotice.empty()) {
+		ScreenReader::Speak(cursorNotice, false);
+		// The player knows what they laid down: the cursor does not name it over that.
+		if (!ItemHandReader::Holding()) PlaceSpeech::Shared().SpokenFor(here);
+	}
 	return inventory || button || stats;
 }
 

@@ -397,6 +397,7 @@ inline constexpr Table itIT {
 	.characters = "%d caratteri",
 	.oneCharacter = "%d carattere",
 	.textBoxLeft = "Fuori dalla casella di testo",
+	.textBlank = "Vuoto",
 	.gamesHeading = "Partite",
 	.gameDetails = "Dettagli della partita",
 	.moreHeading = "Altro",
@@ -650,6 +651,7 @@ inline constexpr Table itIT {
 	.sorted = "Riordinato",
 	.sortRefused = "Non riordinato",
 	.itemEquipped = "Equipaggiato: %s",
+	.itemDrunk = "Bevuto, %s",
 };
 
 }

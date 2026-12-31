@@ -397,6 +397,7 @@ inline constexpr Table ptBR {
 	.characters = "%d caracteres",
 	.oneCharacter = "%d caractere",
 	.textBoxLeft = "Fora da caixa de texto",
+	.textBlank = "Em branco",
 	.gamesHeading = "Partidas",
 	.gameDetails = "Detalhes da partida",
 	.moreHeading = "Mais",
@@ -650,6 +651,7 @@ inline constexpr Table ptBR {
 	.sorted = "Organizado",
 	.sortRefused = "Não organizado",
 	.itemEquipped = "Equipado: %s",
+	.itemDrunk = "Bebido, %s",
 };
 
 }

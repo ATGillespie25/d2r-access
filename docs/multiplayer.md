@@ -85,7 +85,9 @@ The window is a [part of the menu layer](menus.md), `multiplayer_part.*`, with t
 - **Browse tab:** finding a game (Direct Join first, then joining the chosen game, search, filters and Refresh, and the other
   tab); the games; the pages of what is told of the chosen one.
 - **More**, on both: copying and showing the address, hosting's state, Close.
-- A number is one stop. Left and Right change it, so here Tab alone changes lists.
+- A number is one stop. Left and Right change it, so here Tab alone changes lists. At a limit it says the number again.
+- The chosen game's difficulty and kind, "Normal, Vanilla", are told on the games' rows only.
+- The game's own focus stays on a character behind the window. It is not read while the cursor has yet to land (`cursor_first`).
 - **A panel in front is all there is** (`multiplayer_window.*`): Direct Join, its wait, its failure, a game's password, and the
   loader's report on differing files. Escape is the game's: with Direct Join open it shuts only that (SEEN 2026-12-29).
 - **Nothing pressed here reaches the character list behind.** Hosting and joining say who goes in, "Hosting as trialpal,
@@ -93,6 +95,11 @@ The window is a [part of the menu layer](menus.md), `multiplayer_part.*`, with t
   loader takes the same one is INFERRED.
 - Enter on a game joins it. The rest of what is told of a game is on J and on its pages.
 - When a game was asked for and the loader has shown nothing after 3 seconds, not even its own wait: "No answer yet", once.
+- **A failed join** is told in the words of the game's own full screen, `FatalErrorPanel`, ahead of "Main menu"
+  (`failure_reader.*`). The game sends the same 23 messages in every frame while it shows, taking the panel down and opening it
+  anew, and at the mod's update it stands emptied (MEASURED 2026-12-30). So it is read as the first message of a frame comes. That
+  it is whole then is INFERRED. Without words after half a second, or when it goes, the game's line for it is said,
+  `strgamefailjoin`, or `strgamefailunknown` for a game that was being played. Log: `[failure]`.
 - A control without a caption is called by its label in the layout, or else by its own name in words, "Lan Only".
 
 ### How a box takes the keyboard

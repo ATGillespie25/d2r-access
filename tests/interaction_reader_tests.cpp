@@ -172,6 +172,9 @@ std::string FocusedTabText(uintptr_t) {
 	return x >= 0 && x < 7 ? labels[x] : "";
 }
 }
+bool owes = false;
+namespace D2RAccess::InventoryArrivalService { bool Owes() { return owes; } }
+namespace D2RAccess::MenuMouse { bool Busy() { return false; } }
 namespace D2RAccess::NativeMemory { bool Copy(uintptr_t, void*, size_t) noexcept { return false; } }
 namespace D2RAccess::NativeWidgets {
 std::vector<FoundString> ScanStrings(uintptr_t, size_t) { return {}; }
@@ -975,6 +978,7 @@ int main() {
 	const auto said = [](std::string_view text) { return std::find(speech.begin(), speech.end(), text) != speech.end(); };
 	ClearSpeech(); holdingItem = false; landed = Landed::UnderFocus; Tick();
 	Check(said("Colocado en Cabeza"), "putting it down names where it went");
+	Check(PlaceSpeech::Shared().IsSpokenFor(PlaceSpeech::PlaceOf(focus)), "and what was laid down is not named again by the cursor over that");
 	landed = Landed::Nowhere; holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; Tick();
 	Check(speech.empty(), "an item not under the focus is not said to be there");
 	landed = Landed::Ground; Tick(); landed = Landed::Nowhere;
@@ -997,6 +1001,13 @@ int main() {
 	Check(speech == std::vector<std::string>{"Poción de curación menor"}, "a held item over another names the one beneath it");
 	ClearSpeech(); cell = {2, 1}; selection = (uint64_t{1} << 32) | 2; Settle();
 	Check(speech == std::vector<std::string>{"Poción de curación menor"}, "on every cell that item covers");
+	// A key on an item is still to be answered as the cursor comes to the next one.
+	ClearSpeech(); owes = true; gridItem = 55; cell = {3, 0}; selection = 3; Settle();
+	PlaceSpeech::Shared().Landed(PlaceSpeech::PlaceOf(focus), false); PlaceSpeech::Shared().ByItself(); Settle();
+	Check(speech.empty(), "the next item waits for what became of the last");
+	owes = false; Settle();
+	Check(speech.size() == 1 && !interrupts.back(), "and is then read behind it");
+	ClearSpeech(); cell = {2, 1}; selection = (uint64_t{1} << 32) | 2; gridItem = 77; Settle();
 	ClearSpeech(); gridItem = 55; cell = {3, 0}; selection = 3; Settle();
 	Check(speech == std::vector<std::string>{Strings::Current().slotOccupied}, "an item it cannot name is still said to be there");
 	ClearSpeech(); focus.widget = 81; widgetType = {"InventorySlotWidget", UiText::Kind::InventorySlot}; cell = {};

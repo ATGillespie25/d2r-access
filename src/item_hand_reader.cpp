@@ -9,6 +9,7 @@
 #include "inventory_place.h"
 #include "item_hand.h"
 #include "item_words.h"
+#include "menu_mouse.h"
 #include "native_entities.h"
 #include "phrase.h"
 #include "screen_reader.h"
@@ -32,6 +33,7 @@ using Phrase::Formatted;
 std::optional<bool> g_wasHolding;
 std::string g_itemUnmet, g_heldUnmet;
 EquipAttempt::Tracker g_equipAttempt;
+bool g_slotPressed = false; // the cursor clicked on an equipment slot, and the click is not over yet
 InventoryCursor::ItemState g_held;
 int g_heldGold = -1; // what the player carried when the item was last seen in hand
 bool g_heldFiller = false;
@@ -193,8 +195,11 @@ std::string CursorNotice(const D2RL::PluginContext* context, uint64_t now, bool 
 }
 void SpeakRefusal(const D2RL::PluginContext* context, uint64_t now, const NativeUi::Type& type, NativeUi::ItemPresence equipmentPresence) {
 	const bool held = g_wasHolding.value_or(false);
+	// The game answers a click as the button is let go.
+	const bool clicked = g_slotPressed && !MenuMouse::Busy();
+	if (clicked) g_slotPressed = false;
 	const bool pressed = held && type.kind == UiText::Kind::InventorySlot
-		&& InputDirection::LastFaceButton(EquipAttempt::PressWindowMs) == InputDirection::FaceButton::A;
+		&& (clicked || InputDirection::LastFaceButton(EquipAttempt::PressWindowMs) == InputDirection::FaceButton::A);
 	const uint32_t item = held ? InventoryCursor::HeldItemId(context).value_or(0) : 0;
 	if (g_equipAttempt.Update(pressed, item, now)) {
 		const auto refusal = g_heldFiller && equipmentPresence == NativeUi::ItemPresence::Occupied
@@ -210,6 +215,7 @@ std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality) {
 	return name.empty() ? TableName(label.baseName, quality) : name;
 }
 
+void PressedSlot() { g_slotPressed = true; }
 bool Holding() { return g_wasHolding.value_or(false); }
 bool HoldsFiller() { return g_heldFiller; }
 void NoteUnmet(const std::string& unmet) { g_itemUnmet = unmet; }
@@ -217,6 +223,7 @@ void RememberName(const NativeGroundItems::UnitLabel& item, const std::string& n
 	if (item.id) g_itemNames.Remember(item.id, item.baseName, item.quality, name);
 }
 std::string RecallName(const NativeGroundItems::UnitLabel& item) { return g_itemNames.Recall(item.id, item.baseName, item.quality); }
+void NoteItem(const NativeGroundItems::UnitLabel& item) { g_itemNames.Offer(item.id, item.baseName, item.quality, item.graded); }
 bool HandSpeech() { return g_handSpeech; }
 void SetHandSpeech(bool enabled) { g_handSpeech = enabled; }
 
@@ -227,5 +234,6 @@ void Reset() {
 	g_itemUnmet.clear();
 	g_heldUnmet.clear();
 	g_equipAttempt.Reset();
+	g_slotPressed = false;
 }
 }

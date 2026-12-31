@@ -121,6 +121,7 @@ void Tick(const D2RL::PluginContext* context) {
 		for (auto* text : {&told.summary, &told.description})
 			if (!text->empty()) snapshot.selectedDetails.push_back(std::move(*text));
 	} else OnDemandReader::OfferDetail(DetailOwner, {});
+	snapshot.onGame = NativeUi::Classify(focus.widget).kind == UiText::Kind::ListItem;
 	for (const auto& phrase : g_reader.Update(snapshot, now)) {
 		if (phrase.empty()) continue;
 		AsyncLog::InfoF(context, "[multiplayer] %s", phrase.c_str());

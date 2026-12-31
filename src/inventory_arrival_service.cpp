@@ -10,6 +10,7 @@
 #include "inventory_moves.h"
 #include "inventory_place.h"
 #include "item_words.h"
+#include "menu_mouse.h"
 #include "native_ground_items.h"
 #include "news.h"
 #include "panel_state.h"
@@ -46,6 +47,24 @@ bool g_baselineStash = false;                // the baseline holds the stashes t
 bool g_baselineCube = false;                 // ... and was taken with a cube on screen
 uint32_t g_heldBefore = 0;
 InventoryMoves::Watch g_moves;
+bool g_justAsked = false; // in this update
+bool g_keySince = false;  // a key was pressed after the one that is still to be answered
+bool g_shift = false;     // the item was to be used by the mercenary
+std::string g_answer;     // what came of a key, put together before it is said
+
+// An item that went somewhere. What a key brought about is its answer; the rest is news about the backpack.
+void Tell(bool asked, const std::string& text) {
+	if (asked || !g_answer.empty()) Phrase::Append(g_answer, text);
+	else News::Note(News::Kind::ItemMoved, text);
+}
+// One line for one key. The place the cursor goes to by itself is read after it. If another key has been pressed by now it
+// is not cut off, and the answer still comes.
+void Answer() {
+	if (g_answer.empty()) return;
+	if (g_keySince) ScreenReader::Lead(g_answer);
+	else ScreenReader::Urge(g_answer);
+	g_answer.clear();
+}
 
 Place PlaceOf(Container container) {
 	switch (container) {
@@ -122,13 +141,14 @@ void AnnounceSorted(const D2RL::PluginContext* context, const std::vector<Item>&
 	// What a transmute used up left the cube too, for its result: CubeNotice says that one.
 	const bool transmuted = !InventoryArrivals::NewInCube(before, now, held).empty();
 	for (const auto& item : InventoryArrivals::Departures(before, now, held)) {
-		if ((!pressed && !g_moves.Asks(item.id)) || (transmuted && item.place == Place::Cube)) continue;
+		const bool asked = g_moves.Asks(item.id);
+		if ((!pressed && !asked) || (transmuted && item.place == Place::Cube)) continue;
 		g_moves.Forget(item.id);
 		const auto name = InteractionReader::ItemName(item.id, item.classId, item.quality);
 		char text[300]{};
 		std::snprintf(text, sizeof(text), Strings::Current().itemMovedToStash, name.c_str(), StashTab(item.classId));
 		AsyncLog::InfoF(context, "[items] sorted into the stash id=%u class=%u -> \"%s\"", item.id, item.classId, text);
-		News::Note(News::Kind::ItemMoved, text);
+		Tell(asked, text);
 	}
 }
 // An item sent from the backpack straight into a stash, named with the stash as gold is,
@@ -142,11 +162,25 @@ void AnnounceStashed(const D2RL::PluginContext* context, const std::vector<Item>
 		std::snprintf(text, sizeof(text), item.place == Place::SharedStash ? strings.itemMovedToSharedStash
 			: strings.itemMovedToPersonalStash, name.c_str());
 		AsyncLog::InfoF(context, "[items] stashed id=%u place=%d -> \"%s\"", item.id, static_cast<int>(item.place), text);
-		ScreenReader::Lead(text);
+		if (g_moves.Asks(item.id)) Tell(true, text);
+		else ScreenReader::Lead(text);
 	}
 }
-// What was sold, dropped or refused, told from the world. The focus re-reads the emptied cell, so it leads; asked for
-// with a key it also cuts in. docs/inventory.md#sold-and-dropped
+// What a right click came to. An item that lies where it lay may have been used all the same: a scroll that asks what to
+// identify, a tome, the cube, a quest's.
+std::string UseWords(const Item& item, bool gone, bool shift, const std::string& name) {
+	using D2RL::Items::MakeItemCode;
+	const auto& strings = Strings::Current();
+	const bool potion = NativeGroundItems::ClassIsType(item.classId, MakeItemCode("poti"));
+	// With Shift the mercenary has it.
+	if (gone) return Phrase::Formatted(potion && !shift ? strings.itemDrunk : strings.outcomeUsed, name);
+	if (potion) return Phrase::Formatted(strings.outcomeRefused, name);
+	for (const uint32_t type : {MakeItemCode("scro"), MakeItemCode("book"), MakeItemCode("ques")})
+		if (NativeGroundItems::ClassIsType(item.classId, type)) return {};
+	return item.code == MakeItemCode("box") ? std::string{} : std::string(strings.unavailable);
+}
+// What was sold, dropped, used or refused, told from the world. The focus re-reads the emptied cell, so what nobody asked
+// for leads too. docs/inventory.md#sold-and-dropped
 void AnnounceMoves(const D2RL::PluginContext* context, const std::vector<Item>& now, uint32_t held, uint64_t at) {
 	using InventoryMoves::Outcome;
 	const auto& strings = Strings::Current();
@@ -156,26 +190,29 @@ void AnnounceMoves(const D2RL::PluginContext* context, const std::vector<Item>& 
 		.grounded = [](uint32_t id) { return NativeGroundItems::LiesOnGround(id).value_or(false); },
 		.carried = [context](uint32_t id) { return InventoryCursor::Find(context, id).has_value(); }}, at);
 	for (const auto& result : results) {
-		static constexpr const char* Words[] = {"on the ground", "gone, and paid for", "still where it was", "not seen where", "told elsewhere"};
+		static constexpr const char* Words[] = {"on the ground", "gone, and paid for", "still where it was", "used", "not seen where", "told elsewhere"};
 		const auto& item = result.item;
 		const auto name = InteractionReader::ItemName(item.id, item.classId, item.quality);
+		const bool asked = result.asked != InventoryMoves::Ask::Nothing;
 		std::string text;
 		switch (result.outcome) {
 		case Outcome::Dropped: text = Phrase::Formatted(strings.itemDropped, ItemWords::Departed(name)); break;
 		case Outcome::Sold:    text = ItemWords::Sold(ItemWords::Departed(name), result.gold); break;
+		case Outcome::Used:    text = UseWords(item, true, g_shift, name); break;
 		case Outcome::Refused:
+			if (result.asked == InventoryMoves::Ask::Use) { text = UseWords(item, false, g_shift, name); break; }
 			text = Phrase::Formatted(strings.outcomeRefused, name);
 			// The game shows nothing when what is taken off or out has nowhere to go.
 			if (item.place != Place::Backpack && InventoryArrivals::NoRoom(now, item, SizeOf)) Phrase::Append(text, strings.noRoom);
 			break;
-		// Nobody asked: a potion drunk or a scroll read, whose effect is the answer.
-		case Outcome::Gone:    if (result.asked) text = Phrase::Formatted(strings.targetGone, name); break;
+		// Nobody asked: a potion a pad drank or a scroll read, whose effect is the answer.
+		case Outcome::Gone:    if (asked) text = Phrase::Formatted(strings.targetGone, name); break;
 		case Outcome::Quiet:   break;
 		}
-		AsyncLog::InfoF(context, "[items] moved id=%u asked=%u gold=%d: %s -> \"%s\"", item.id, result.asked ? 1u : 0u, result.gold,
+		AsyncLog::InfoF(context, "[items] moved id=%u asked=%u gold=%d: %s -> \"%s\"", item.id, asked ? 1u : 0u, result.gold,
 			Words[static_cast<size_t>(result.outcome)], text.c_str());
 		if (text.empty()) continue;
-		if (result.asked) ScreenReader::Urge(text);
+		if (asked) Tell(true, text);
 		else ScreenReader::Lead(text);
 	}
 }
@@ -199,6 +236,14 @@ void AnnounceGoldDeposit(const D2RL::PluginContext* context) {
 }
 }
 
+namespace {
+void Ask(const Item& item, InventoryMoves::Ask ask) {
+	g_moves.Asked(item, GetTickCount64(), ask);
+	g_justAsked = true;
+	g_keySince = false;
+}
+}
+
 bool Register(const D2RL::PluginContext* context) {
 	if (!context) return false;
 	g_enabled = ModConfig::ReadEnabled(context, "[inventory_arrivals]").value_or(true);
@@ -206,12 +251,14 @@ bool Register(const D2RL::PluginContext* context) {
 }
 
 void Tick(const D2RL::PluginContext* context) {
+	if (const bool just = std::exchange(g_justAsked, false); InputDirection::Pressed() && !just) g_keySince = true;
 	CubeNotice::Tick(context);
 	const bool open = InventoryOpen() || CubeState::PanelOpen();
 	// A press answered after the window is shut is still answered.
 	if (!open) { g_baseline.reset(); g_gold = -1; }
 	if (!open && !g_moves.Busy()) { g_moves.Reset(); return; }
 	const uint64_t now = GetTickCount64();
+	if (MenuMouse::Busy()) g_moves.Held(now);
 	if (now < g_nextSample) return;
 	g_nextSample = now + SampleMs;
 	// A baseline read with the stash closed has no stash items to compare, and the other way round.
@@ -224,13 +271,13 @@ void Tick(const D2RL::PluginContext* context) {
 	auto items = Read(context, stash);
 	const auto held = InventoryCursor::HeldItemId(context);
 	if (!items || !held) return;
-	if (!open) { AnnounceMoves(context, *items, *held, now); return; }
+	if (!open) { AnnounceMoves(context, *items, *held, now); Answer(); return; }
 	// The switch is for arrivals and what is told along with them. A sale, a drop or a key's outcome is told regardless.
 	if (g_enabled && g_baseline) for (const auto& item : InventoryArrivals::Equipped(*g_baseline, *items, g_heldBefore)) {
 		const auto name = InteractionReader::ItemName(item.id, item.classId, item.quality);
 		const auto text = Phrase::Formatted(Strings::Current().itemEquipped, name);
 		AsyncLog::InfoF(context, "[items] equipped id=%u -> \"%s\"", item.id, text.c_str());
-		News::Note(News::Kind::ItemMoved, text);
+		Tell(g_moves.Asks(item.id), text);
 	}
 	if (g_enabled && g_baseline) for (const auto& arrival : InventoryArrivals::Diff(*g_baseline, *items, g_heldBefore)) {
 		const auto& item = arrival.item;
@@ -241,13 +288,13 @@ void Tick(const D2RL::PluginContext* context) {
 		else std::snprintf(text, sizeof(text), strings.itemArrived, name.c_str());
 		AsyncLog::InfoF(context, "[items] arrived id=%u place=%d at=%d,%d unequipped=%u -> \"%s\"",
 			item.id, static_cast<int>(item.place), item.x, item.y, arrival.unequipped ? 1u : 0u, text);
-		// News about the backpack, behind whatever the focus is saying.
-		News::Note(News::Kind::ItemMoved, text);
+		Tell(g_moves.Asks(item.id), text);
 	}
 	if (g_enabled && g_baseline && cube) CubeNotice::Announce(context, *g_baseline, *items, g_heldBefore, *held);
 	if (g_baseline) AnnounceSorted(context, *g_baseline, *items, *held);
 	if (g_enabled && g_baseline) AnnounceStashed(context, *g_baseline, *items, g_heldBefore);
 	AnnounceMoves(context, *items, *held, now);
+	Answer();
 	if (g_enabled) AnnounceGoldDeposit(context);
 	else g_gold = -1;
 	g_baseline = std::move(*items);
@@ -259,8 +306,18 @@ void Asked(const D2RL::PluginContext* context, uint32_t id, bool equipOnly) {
 	const auto item = std::ranges::find(*g_baseline, id, &Item::id);
 	// Shift also splits a stack where it lies, which is no refusal.
 	if (item != g_baseline->end() && (!equipOnly || item->place == Place::Backpack || item->place == Place::Worn))
-		g_moves.Asked(*item, GetTickCount64());
+		Ask(*item, InventoryMoves::Ask::Move);
 }
+
+void Used(const D2RL::PluginContext* context, uint32_t id, bool shift) {
+	if (!id || !g_baseline || InventoryCursor::HeldItemId(context).value_or(id)) return;
+	const auto item = std::ranges::find(*g_baseline, id, &Item::id);
+	if (item == g_baseline->end()) return;
+	Ask(*item, InventoryMoves::Ask::Use);
+	g_shift = shift;
+}
+
+bool Owes() { return !g_keySince && g_moves.Asks(); }
 
 bool StashNotice() { return g_stashNotice.load(); }
 void SetStashNotice(bool on) { g_stashNotice = on; }
@@ -270,6 +327,8 @@ void Unregister() {
 	g_baselineStash = g_baselineCube = false;
 	g_heldBefore = 0;
 	g_moves.Reset();
+	g_answer.clear();
+	g_justAsked = g_keySince = false;
 	g_gold = -1;
 	g_nextSample = 0;
 }

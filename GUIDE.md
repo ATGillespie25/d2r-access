@@ -169,7 +169,7 @@ its right click. With Shift, Ctrl or Alt they are the clicks the game asks for w
 | A | chooses, presses, picks up, puts down |
 | D | uses an item, opens the cube, buys |
 | Enter | presses the button or row you just heard, but not an item in a grid |
-| Tab, Shift+Tab | on the main menu, the other list; elsewhere the next and the previous item or skill, as one list |
+| Tab, Shift+Tab | on the main menu, the other list; elsewhere the next and the previous item or skill, as one list, or every control where there are none |
 | J | reads the full description of what you are on |
 | Shift+Up, Shift+Down | read that description line by line |
 | Shift+Page Up, Shift+Page Down | compare the item with the one you wear |
@@ -180,7 +180,7 @@ its right click. With Shift, Ctrl or Alt they are the clicks the game asks for w
 | Backslash | says it again |
 | Escape | shuts the menu |
 
-On a box of text, press Enter to type. You hear "Typing", and then every key types. Enter accepts and goes on to the next
+On a box of text, press Enter to type. You hear "Typing", and then every key types. The arrows Left and Right, Home and End say the character they come to. Enter accepts and goes on to the next
 control, and Escape leaves the box. Ctrl+V pastes and reads back what it pasted. Of a password you only hear how many
 characters it has.
 

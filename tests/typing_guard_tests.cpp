@@ -84,12 +84,25 @@ int main() {
 	Check(g_log.size() == before + 2, "each text logs its own first key");
 
 	// A menu's box is the menu's to know.
-	Check(!sample(false) && !TypingGuard::Takes(Modifier::None), "out of play the guard lets go");
-	Check(g_log.size() == before + 2, "without a line of its own");
+	g_open.clear();
+	g_chat = {};
+	(void)sample();
+	const size_t shut = g_log.size();
+	g_editing = true;
+	Check(!sample(false) && !TypingGuard::Takes(Modifier::None) && g_log.size() == shut, "a menu's box is no chat, and leaves no line");
+	g_editing = false;
+	// The chat Enter opens over the bag, where every letter was the bag's key too (2026-12-30).
+	g_open = {"PlayerInventoryExpansionLayout", "ChatPanel"};
+	g_chat = {1, 2};
+	Check(sample(false) && TypingGuard::Takes(Modifier::None) && g_log.size() == shut + 1, "chat over a menu takes the letters, logged once");
+	Check(sample(false) && g_log.size() == shut + 1, "and not again");
+	g_open.pop_back();
+	g_chat = {};
+	Check(!sample(false) && g_log.size() == shut + 2, "and gives them back");
 	g_menuTyping = true;
 	Check(TypingGuard::Takes(Modifier::None) && !TypingGuard::Takes(Modifier::Control), "a box in a menu takes the letters too");
 	g_menuTyping = false;
-	Check(sample() && g_log.size() == before + 2, "back in play with chat still up it blocks again");
+	Check(!sample() && !TypingGuard::Takes(Modifier::None), "back in play the keys are the mod's");
 	TypingGuard::Reset();
 	Check(!TypingGuard::Active(), "a reset lets go");
 	Passed();

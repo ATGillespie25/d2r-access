@@ -167,6 +167,8 @@ int main() {
 	Check(ProgressionText::JoinLines({"Damage 5 to 10", "Mana Cost: 3.", "", "Level 2"}) == "Damage 5 to 10. Mana Cost: 3. Level 2", "lines get a full stop unless they end in punctuation, empty ones are skipped");
 	// Prerequisites follow the native lines (bladestorm360, 75e454f).
 	const std::vector<std::string> requirements{"Might", "Holy Bolt"};
+	Check(ProgressionText::SkillLines("Mana Cost: 2\n" + font + "0\nAlways Hits\n" + font + "2Sacrifice")
+		== std::vector<std::string>{"Sacrifice", "Always Hits", "Mana Cost: 2"}, "a style command alone on its line is no line of the text");
 	const auto nativeLines = ProgressionText::SkillLines(raw);
 	const auto requiredLines = ProgressionText::SkillLines(raw, requirements);
 	Check(requiredLines.size() == nativeLines.size() + 1 && requiredLines.back() == Required("Might, Holy Bolt"),

@@ -142,6 +142,24 @@ Body Read(std::string_view body) {
 	return result;
 }
 
+std::vector<std::string> Footer(std::string_view footer) {
+	std::vector<std::string> lines;
+	while (!footer.empty()) {
+		const auto end = footer.find_first_of("\r\n|"); // the characters Clean turns into a space
+		auto line = UiText::Clean(StripFont(std::string(footer.substr(0, end))));
+		if (!line.empty()) lines.push_back(std::move(line));
+		if (end == std::string_view::npos) break;
+		footer.remove_prefix(end + 1);
+	}
+	return lines;
+}
+
+std::string Joined(std::span<const std::string> lines) {
+	std::string result;
+	for (const auto& line : lines) Append(result, line);
+	return result;
+}
+
 std::string Prose(std::string_view body) {
 	std::string result;
 	while (!body.empty()) {
@@ -156,8 +174,7 @@ std::string Prose(std::string_view body) {
 
 std::string Comparison(std::span<const std::string> extras) {
 	std::string result;
-	for (const auto& extra : extras)
-		for (const auto& line : Read(extra).lines) Append(result, line);
+	for (const auto& extra : extras) Append(result, Joined(Read(extra).lines));
 	return result;
 }
 

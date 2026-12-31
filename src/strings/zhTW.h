@@ -397,6 +397,7 @@ inline constexpr Table zhTW {
 	.characters = "%d個字元",
 	.oneCharacter = "%d個字元",
 	.textBoxLeft = "已離開輸入框",
+	.textBlank = "空白",
 	.gamesHeading = "遊戲列表",
 	.gameDetails = "遊戲詳情",
 	.moreHeading = "更多",
@@ -650,6 +651,7 @@ inline constexpr Table zhTW {
 	.sorted = "已整理",
 	.sortRefused = "未整理",
 	.itemEquipped = "已裝備：%s",
+	.itemDrunk = "已喝下，%s",
 };
 
 }

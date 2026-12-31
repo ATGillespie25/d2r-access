@@ -15,6 +15,9 @@
 #include "tutorial_service.h"
 #include "wall_slide_service.h"
 #include "game_text_reader.h"
+#include "gold_part.h"
+#include "close_cause.h"
+#include "failure_reader.h"
 #include "ground_item_service.h"
 #include "area_description.h"
 #include "navigation_mode_service.h"
@@ -69,6 +72,7 @@
 #include "terrain_service.h"
 #include "death_place_service.h"
 #include "place_service.h"
+#include "place_speech.h"
 #include "boss_life_service.h"
 #include "inventory_arrival_service.h"
 #include "screen_reader.h"
@@ -214,7 +218,11 @@ using ServiceTable::Update;
 // Input is sampled first, so a value message arriving this update can be attributed to the press that caused it.
 void SampleInput(Update& update) {
 	InputDirection::Poll();
-	if (InputDirection::Pressed()) ScreenReader::Pressed();
+	if (InputDirection::Pressed()) {
+		ScreenReader::Pressed();
+		PlaceSpeech::Shared().Pressed();
+	}
+	CloseCause::Tick();
 	// The mod's BACK combinations are play's alone; in a menu the game has them. Every update, whatever else is
 	// off: without it no BACK chord is kept from the game.
 	PadFilter::Claim(update.context, GameSession::Now().ready && PlayScreen::InPlay());
@@ -283,8 +291,10 @@ constexpr ServiceTable::Row Services[] = {
 	{"TabHighlight", Tick<TabHighlight::Tick>},
 	{"MultiplayerPart", Tick<MultiplayerPart::Tick>},
 	{"TextField", Tick<TextField::Tick>},
+	{"GoldPart", Tick<GoldPart::Tick>},
 	{"GridEdgeService", Tick<GridEdgeService::Tick>},
 	{"AutoDetail", Tick<AutoDetail::Tick>},
+	{"FailureReader", Tick<FailureReader::Tick>},
 	{"ModalReader", Tick<ModalReader::Tick>},
 	{"QuestionReader", [](ServiceTable::Update& update) { QuestionReader::Tick(update.context, ModalReader::KeyMenu()); }},
 	{"CreditsReader", Tick<CreditsReader::Tick>},

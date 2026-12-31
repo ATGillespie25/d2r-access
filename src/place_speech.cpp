@@ -87,7 +87,7 @@ void Book::Landed(const Place& place, bool named) {
 		name_.clear();
 		spokenFor_ = false;
 	}
-	own_ = false;
+	own_ = byItself_ = false;
 	cursor_ = true;
 }
 
@@ -108,7 +108,8 @@ Line Book::Name(By by, const Place& place, std::string text, bool interrupt, std
 			return {text.substr(rest), false};
 		}
 	}
-	if (!same) cursor_ = spokenFor_ = own_ = false;
+	if (!same) cursor_ = spokenFor_ = own_ = byItself_ = false;
+	if (byItself_) interrupt = false;
 	place_ = place;
 	by_ = by;
 	name_ = own;
