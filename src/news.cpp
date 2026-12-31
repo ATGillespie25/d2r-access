@@ -4,6 +4,7 @@
 #include "body_state.h"
 #include "enemies_about.h"
 #include "game_session.h"
+#include "kill_notice.h"
 #include "play_screen.h"
 #include "screen_reader.h"
 #include "stopwatch.h"
@@ -44,7 +45,11 @@ void Note(Fact fact) {
 
 bool Told(Kind kind, std::optional<uint32_t> about) { return g_board.Told(kind, about); }
 bool Waits(Kind kind) { return g_board.Waits(kind); }
-bool Calm() { return !GameSession::Now().ready || (PlayScreen::InPlay() && !EnemiesAbout::Any().value_or(false)); }
+bool Calm() {
+	if (!GameSession::Now().ready) return true;
+	// In this order: whether the last one's death has been told of is asked of the look that found nobody alive.
+	return PlayScreen::InPlay() && !EnemiesAbout::Any().value_or(false) && !KillNotice::Unnoted();
+}
 void Fought() { g_fought = GetTickCount64(); }
 uint64_t LastFought() { return g_fought; }
 

@@ -35,7 +35,8 @@ Unit tested only.
 11. In the Blood Moor, once the Den is found, Ctrl+O: "Den of Evil, down, 206", without "To The".
 12. In the settings, News, Space on an entry: "Status effects ending, off", then "Status effects ending, on".
 13. A superior item on the ground, J: "Superior Javelin, left, 5".
-14. If "Refused" comes for a thing that the next F uses, keep the log: the line `[act] refused id=`.
+14. Kill the last enemy in sight as something new comes into view, such as the way into the Den: "No enemies" first, then "Found, Den of Evil".
+15. If "Refused" comes for a thing that the next F uses, keep the log: the line `[act] refused id=`.
 
 ## What the bag refuses, 2026-12-31
 

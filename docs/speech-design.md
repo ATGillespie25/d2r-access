@@ -82,7 +82,7 @@ One question per command, one sentence back.
 - One line at a time, and only when nothing is being said (2.9). Danger is the exception.
 - News is told as long as it is true, however late. Deaths add up until there is a gap or "No enemies" is said, an outcome stands until a newer
   one, and both go with the area they were in.
-- What is only new waits for calm: no living enemy on screen, and no window open. Where the world can't be read it doesn't wait.
+- What is only new waits for calm: no living enemy on screen, none whose death we still have to notice, and no window open. Where the world can't be read it doesn't wait.
 - Presets. Terse: danger, target, outcomes. Standard, the default: also elites, bosses, drops, friends. Verbose:
   also effects ending, and places.
 - Unratified.

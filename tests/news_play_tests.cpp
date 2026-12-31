@@ -35,6 +35,7 @@ constexpr uint64_t LineMs = 450; // SEEN in the same log: 400 to 700 from sendin
 uint64_t now = 0, origin = 1'000'000, spokenAt = 0;
 Lines sent;
 std::vector<Entity> foes;
+std::vector<uint32_t> corpses; // the game holds them dead
 GameSession::Handler session = nullptr;
 bool inPlay = true, readable = true;
 BodyState::Reading body{.read = true, .body = BodyState::Body::Standing};
@@ -60,8 +61,8 @@ namespace D2RAccess::BodyState { const Reading& Now() { return body; } }
 namespace D2RAccess::Tutorial { bool Busy() { return false; } }
 namespace D2RAccess::MovementService { Mode CurrentMode() { return Mode::Idle; } }
 namespace D2RAccess::NativeEntities {
-bool Read(uint32_t, uint64_t, std::vector<Entity>&, const Reach&) { return false; }
-std::vector<uint32_t> LastDeadMonsters() { return {}; }
+bool Read(uint32_t, uint64_t, std::vector<Entity>& entities, const Reach&) { entities = foes; return true; }
+std::vector<uint32_t> LastDeadMonsters() { return corpses; }
 }
 namespace D2RAccess::NativeGroundItems {
 bool Read(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
@@ -84,6 +85,7 @@ namespace {
 void To(double seconds) {
 	for (const auto until = origin + static_cast<uint64_t>(seconds * 1000 + 0.5); now < until;) {
 		now = std::min<uint64_t>(now + 25, until);
+		KillNotice::Tick(GameSession::Now(), now);
 		News::Tick();
 	}
 }
@@ -94,6 +96,7 @@ void Begin(double seconds) {
 	KillNotice::Clear();
 	sent.clear();
 	foes.clear();
+	corpses.clear();
 	origin += 1'000'000;
 	now = origin + static_cast<uint64_t>(seconds * 1000);
 	spokenAt = now - 10'000;
@@ -268,6 +271,27 @@ void WhatIsNew() {
 	readable = true;
 }
 
+// 14:08:28 of 2026-12-31: the look that found nobody alive came before the one that notices the death, and "Found, Den of
+// Evil" went out in between.
+void TheOutcomeBeforeWhatIsNew() {
+	Begin(27);
+	const Entity beast = Foe(19, "Gargantuan Beast");
+	News::Note(News::Kind::PlaceFound, "Found, Den of Evil");
+	To(27.74);
+	KillNotice::Struck(GameSession::Now(), beast, now);
+	To(27.76); // the watch has just begun to wait for its next look
+	foes.clear();
+	corpses = {19};
+	Expect(30, {"No enemies", "Found, Den of Evil"}, "the fight's outcome comes before what is only new, whoever sees the corpse first");
+
+	Begin(0);
+	const Entity away = Foe(20, "Fallen");
+	KillNotice::Struck(GameSession::Now(), away, now);
+	News::Note(News::Kind::PlaceFound, "Found, Den of Evil");
+	foes.clear();
+	Expect(1, {"Found, Den of Evil"}, "one struck at that has only gone out of sight keeps nothing back");
+}
+
 // What the stretches have none of.
 void WhoDied() {
 	Begin(0);
@@ -331,7 +355,7 @@ void Refused() {
 
 int main() {
 	OneLeftOutOfSight(); Refused(); ThePlayerDies();
-	ALevelInAFight(); ACrowd(); AFightAndLoot(); Arriving(); WhatIsNew(); WhoDied();
+	ALevelInAFight(); ACrowd(); AFightAndLoot(); Arriving(); WhatIsNew(); TheOutcomeBeforeWhatIsNew(); WhoDied();
 	Passed();
 	return 0;
 }

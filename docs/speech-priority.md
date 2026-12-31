@@ -26,7 +26,8 @@ switch in the settings. **A new kind of news is a new row there.** A kind should
   that can stop being true needs words that ask.
 - Leaving an area drops what was only of that area. The new one's name goes first. `game_text_reader.cpp` notes it at the event that tells the level, and
   `area_name.h` works out what the banner adds. Where the name can't be read, the banner's own words are said, and nothing waits for them.
-- `News::Calm` is no living enemy on screen (`EnemiesAbout`) and no window open. What is only new waits for it, and for the tutorial to finish its
+- `News::Calm` is no living enemy on screen (`EnemiesAbout`), no window open, and no enemy that lies dead and whose death isn't noted yet (`KillNotice::Unnoted`): two parts look at the
+  world, each a few times a second, and the one that finds nobody alive may be first. What is only new waits for it, and for the tutorial to finish its
   message. A world that can't be read counts as calm: a check of the game's code that failed must not silence levels and quests for good.
 
 The reader's silence comes from PRISM's `is_speaking`. NVDA answers it, MEASURED 2026-12-30 with NVDA 2026.3 and PRISM 0.18.3; the log says at the

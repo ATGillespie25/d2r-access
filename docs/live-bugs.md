@@ -15,8 +15,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
   in. Which ground can be walked is learnt anew in each game, so H offers such a room till a walk comes near enough to see it is shut. The walk is
   right to end so. A fix has to keep shut rooms with the explored ones, in a new version of that file, and only those no way can ever lead to: a river's
   far bank is shut too, seen from this side. Now the line `no way on foot` counts the room's cells seen and open. All seen and none open: safe to keep.
-- **"Found, Den of Evil" is said before "No enemies"** when the last enemy of a fight dies (2026-12-31, at 60 updates a second, `03-kill-one-of-three`): news that waits for calm
-  went out 131 ms before the kill was noted. `News::Calm` sees no living enemy at once, the kill is found later. The fight's outcome is to come first ([speech design](speech-design.md), 2.9). Low: the owner wouldn't mind it.
 
 ### In menus and windows
 

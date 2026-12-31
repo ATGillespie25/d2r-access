@@ -82,6 +82,12 @@ void NoneTold() {
 
 void Said(uint32_t id) { g_watch.Done(id); }
 bool Told(uint32_t id) { return g_watch.Told(id); }
+bool Unnoted() {
+	const auto& struck = g_watch.Enemy();
+	if (!struck) return false;
+	const auto dead = NativeEntities::LastDeadMonsters();
+	return std::ranges::find(dead, struck->id) != dead.end();
+}
 void Alive(uint32_t id) { g_watch.Alive(id); }
 bool OwesNone() { return g_owesNone; }
 void NoneSettled() noexcept { g_owesNone = false; }
