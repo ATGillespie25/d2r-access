@@ -8,9 +8,10 @@ announced: the right-stick scanner (`docs/entity-scan.md`) remains the
 tool for those. Requested on 2026-09-16 because story NPCs got lost while the
 player was busy killing and looting.
 
-On in the settings file we ship (`[npc] enabled = true`), off when the file doesn't say. The speech design (10.8) wants it off, since the
-townsfolk jump gives the same answer; that is [a question for the owner](live-bugs.md#questions-for-the-owner). The chime for a quest mark over
-someone's head still plays with it off.
+Off by default, in the code and in the settings file we ship (the owner, 2026-12-31;
+[speech design](speech-design.md), 10.8). This covers the townsperson named after the area on arriving in town. A config file
+written before then says `enabled = true` and is followed: D2RLoader never rewrites it. The chime for a quest mark over someone's
+head plays with the announcer off.
 
 ## Behaviour
 
@@ -35,7 +36,7 @@ someone's head still plays with it off.
 
 ## Controls and configuration
 
-- Ctrl+N toggles for the current run (`npc-toggle` action, rebindable).
+- Ctrl+N toggles (`npc-toggle` action, rebindable). The choice is kept, as from the Ctrl+S list.
 - Console `access-npc status|range <subtiles>`.
 - `d2r-access.toml` `[npc]`: `enabled`, `range` (subtiles, default the scan's 15),
   `line_of_sight`. Parsed by `ModConfig::ParseNpc`; absent keys keep the
@@ -54,7 +55,7 @@ someone's head still plays with it off.
 
 ## Live check (controller)
 
-1. Start in the Rogue Encampment with NVDA. Walk around the camp with the left
+1. Start in the Rogue Encampment with NVDA and turn the announcer on. Walk around the camp with the left
    stick; expect one announcement per NPC as each becomes the nearest in range,
    e.g. `Kashya, up, 9`, then silence while walking towards her.
 2. Talk to her (A) and leave the dialogue (B): nothing repeats.

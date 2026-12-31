@@ -1,5 +1,6 @@
 #include "native_world.h"
 #include "mod_config.h"
+#include "npc_proximity.h"
 #include "test_support.h"
 
 #include <array>
@@ -233,6 +234,8 @@ int main() {
 			&& cues.maxVoices == 6u && cues.volume == 100u && cues.panStrength == 100u && cues.pitchStrength == 100u && cues.range == 15.0,
 			"every enemy cue ships on, at its own level");
 		Check(ModConfig::ParseChests(shipped).enabled.value_or(true) && ModConfig::ParseDoors(shipped).enabled.value_or(true), "so do chests and doors");
+		Check(!NpcProximity::OnByDefault && ModConfig::ParseNpc(shipped).enabled == NpcProximity::OnByDefault,
+			"townsfolk are not named in passing, by the shipped file as by the code");
 	}
 	Fixture fixture;
 	CollisionWorld::World world;

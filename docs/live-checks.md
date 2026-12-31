@@ -248,7 +248,7 @@ Unit tested only.
 
 Unit tested only.
 
-1. Join a game in camp: the area's name first, then the townsperson nearest you.
+1. Turn the townsfolk announcer on (Ctrl+N), then join a game in camp: the area's name first, then the townsperson nearest you.
 2. Say a line in the chat, and have a friend say one. The log's [notice] lines show how the game writes a chat line, which is what
    leaving your own character's voiced lines unread waits for.
 

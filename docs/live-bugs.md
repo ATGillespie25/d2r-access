@@ -22,6 +22,8 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
+- The stash says "Stash" as it opens, "Stash, Personal. Inventory, items: N", which the owner decided on 2026-12-31 it needn't. The question put to
+  them said it started with the tab; the word was added later that day (`item_lists.cpp`).
 - J on Extensions, in a game's details, says "Extension. Version / Role" twice. Not in the logs we have. `ReadDetails` (`multiplayer_reader.cpp`) joins every text
   under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.
 - The right click with an item in hand on a cell with another item: nothing says what came of it. Found while fixing the others, read in the code.
@@ -57,10 +59,6 @@ Right, but tiresome: seven words in 11 s from S in a pack.
 
 - Half a second between two skill keys is far too slow for a game at 60 frames a second. It is a quarter now, only between two keys in a row and a change of mind, and
   [elsewhere the game decides](skill-hotkeys.md#a-press).
-
-## Questions for the owner
-
-- Should the stash say "Stash" when it opens? It starts with the tab, such as "Personal".
-- May Ctrl+Numpad 2, 4, 6 and 8 go? They repeat Page Up and Page Down, with and without Ctrl.
-- Should townsfolk be named as you walk past? The settings file we ship says yes, the [speech design](speech-design.md) (10.8) says no.
-  Recommended: keep it on, and correct the design.
+- The stash doesn't need to say "Stash" when it opens: the player knows they opened it.
+- The scanner's second keys on the number pad are gone. Page Up and Page Down, with and without Ctrl, do the same.
+- Townsfolk are not named as the player walks past or arrives ([speech design](speech-design.md), 10.8).

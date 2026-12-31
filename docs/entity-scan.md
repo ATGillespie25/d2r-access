@@ -26,8 +26,8 @@ automap; enemies are the one live category.
 - **BACK + right stick down**, or **Ctrl+E**, describes the way there as legs
   ([route description](route-description.md)). With BACK held the stick never
   steps the scanner.
-- Keyboard: Ctrl+Numpad 8/2 previous/next category, Ctrl+Numpad 4/6
-  previous/next object; `\` and Home say the current target again.
+- Keyboard: Ctrl+Page Up and Ctrl+Page Down step the category, Page Up and Page Down the object; `\` and Home say
+  the current target again.
 
 ## What is listed
 

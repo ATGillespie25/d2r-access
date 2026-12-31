@@ -304,7 +304,7 @@ Every change either speaks or logs why it didn't.
   closed set: no change, already named, below threshold, merged, no longer true, told by a key, settling in, game voice,
   switched off, player took over, interrupted, stopped, replaced, area left, player died, game left.
 - **Settling in:** for 2 seconds after joining or changing area, what is already there isn't news. Places on a new map are
-  the exception (section 9, 29). Townsfolk already there are named after the area.
+  the exception (section 9, 29). With the townsfolk announcer on (10.8), those already there are named after the area.
 
 ## 8. When the game's sound comes first
 
@@ -616,7 +616,8 @@ for anything but the target, buffs renewing.
   "Typing stopped" when it no longer does, "Out of the text box" after Escape. After Enter the next control is all that is
   said. A letter the box refuses is "Not accepted", an empty paste "Nothing pasted". Unratified.
 - The bag's lists are headed by name, "Inventory, items: 11" the first time, then "Equipment", "Belt", "Stash, Gems".
-  With the stash open its tab leads the first words: "Stash, Personal. Inventory, items: 11".
+  With the stash open its tab leads the first words: "Stash, Personal. Inventory, items: 11". The owner, 2026-12-31: it needn't say "Stash",
+  since the player knows they opened it. The words above still do ([live bugs](live-bugs.md)).
   A cell under a held item is "Free, row 2, column 3" or "Over Cap, row 2, column 3". U with an empty hand is "Room for
   3 by 4. Free: 12", or "Full"; with an item and no place, "No room". After Alt+S, "Sorted" and then the same words. An
   item put on by key is "Equipped: Short Sword". A belt cell on the keyboard is "Key 4". All of these unratified.
@@ -641,8 +642,8 @@ The tap that marks the nearest townsperson or player is off, with its setting ke
 
 The jumps replace these, so each is off with its setting kept: nearby item speech (`itemSpeechEnabled`), the NPC
 announcer (`npcEnabled`), room passages (`roomsEnabled`), place names inside an area (`placesEnabled`). An area's
-own name is always spoken, alone: "Blood Moor" (67). Unratified, and not so for the NPC announcer: the settings file we ship turns it on
-([open question](live-bugs.md#questions-for-the-owner)).
+own name is always spoken, alone: "Blood Moor" (67). The owner decided the NPC announcer on 2026-12-31: townsfolk are not named as the player
+walks past or arrives, and the scanner and every key still name them. The rest are unratified.
 
 ## 11. Before and after
 
