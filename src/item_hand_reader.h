@@ -21,8 +21,8 @@ void PadPress(NativeUi::Focus focus, const NativeUi::Type& type, NativeUi::ItemP
 // Where a press was: an equipment slot, whose refusal has its reasons, or a cell or belt key; the player's own or the
 // mercenary's; with an item in it.
 struct Place { bool slot = false, own = true, occupied = false; };
-// The cursor is about to click on a slot, a belt key or, with the right button, on an empty cell: what is in hand now and
-// still is once the game has answered was refused.
+// The cursor is about to click on a slot, a belt key or, with the right button, on any place for items: what is in hand now
+// and still is once the game has answered was refused.
 void Pressed(const D2RL::PluginContext* context, const Place& place);
 // Every update: says that an item was refused.
 void Tick(const D2RL::PluginContext* context);

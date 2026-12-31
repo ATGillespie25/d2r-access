@@ -16,9 +16,9 @@ trusted only while the table name and quality still match). A low-quality item n
 ([ground items](ground-items.md#low-quality-names-2026-10-12)).
 
 A key pressed with an item in hand has an answer: "No room" over two others or more, since the game changes places with one
-at most, "Cannot equip" when a slot leaves it in hand, and "Refused" and its name when a belt key does, or an empty cell after a right click.
+at most, "Cannot equip" when a slot leaves it in hand, and "Refused" and its name when a belt key does, or after a right click on any place: with an item in hand that button uses nothing, whatever is under it
+(SEEN in a game, 2026-12-31).
 Only a press made with an item in hand can be refused: one with an empty hand takes the item up. `equip_attempt.*` decides, in each update.
-Not covered yet: the right click on a cell with another item ([live bugs](live-bugs.md)).
 
 ## When an answer is over
 

@@ -20,3 +20,7 @@ Turned down:
 
 Enter on a resistance opened the game's chat. That was no accident of the moment: the rule left Enter to the game on a text, and in every menu with places for items. Now it is the cursor's on whatever the player went to. The
 second half of the rule is kept for the panel the cursor is in, no longer for the whole menu. So the character sheet beside an open bag is covered, and the chat can still be opened over the bag.
+
+## D with an item in hand
+
+Nothing was said over another item and on a worn slot. The game does nothing there, as on an empty cell, so the words are the same, "Refused" and the name of what is in hand. "Empty" for the slot would have been true but no answer.

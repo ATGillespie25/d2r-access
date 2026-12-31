@@ -193,9 +193,10 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		if (button == MenuMouse::Button::Right) InventoryArrivalService::Used(context, item, shift);
 		else InventoryArrivalService::Asked(context, item, !control);
 	}
+	// With an item in hand the right button uses nothing, whatever is under it.
 	if (entry && (button == MenuMouse::Button::Left ? entry->kind == Kind::InventorySlot || entry->belt
-		: MenuCursorService::Holding() && (entry->kind == Kind::InventoryGrid || entry->belt) && !MenuModel::ItemAt(*entry, At())))
-		ItemHandReader::Pressed(context, {.slot = entry->kind == Kind::InventorySlot, .own = NativeWidgets::ReadName(entry->panel) != HirelingPanel,
+		: MenuCursorService::Holding() && (entry->kind == Kind::InventoryGrid || entry->kind == Kind::InventorySlot || entry->belt)))
+		ItemHandReader::Pressed(context, {.slot = entry->kind == Kind::InventorySlot && button == MenuMouse::Button::Left, .own = NativeWidgets::ReadName(entry->panel) != HirelingPanel,
 			.occupied = MenuModel::ItemAt(*entry, At()) != 0});
 	// The one button that has to be held is held for as long as the key. Any other is let go at once, for they act as it
 	// comes up: a window opened as the key did.

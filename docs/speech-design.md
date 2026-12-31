@@ -470,6 +470,7 @@ Chosen 2026-12-31 while fixing the menus ([why](devlog/2026-12-31-menu-outcomes.
 
 84. Enter on a text the player went to is "Not on a button" in every menu, not only in dialogs. The game opened its chat there. Over the bag, the stash
     and a trade Enter still opens the chat.
+85. D with an item in hand is "Refused, Bolts" on every place: over another item, an empty cell, a slot or a belt key.
 
 ## 10. Phrase book
 
@@ -603,8 +604,8 @@ for anything but the target, buffs renewing.
 - In a box being typed in, a key that moves says the character it came to, a space by its name, and "Blank" behind the last. Of a password it
   says the place, "3/8". Backspace or Delete with nothing to take: "Blank". What a key adds or takes is all that is said, in the middle of
   the text too; what replaces something says the whole text.
-- A click where there is nothing to click, such as a line of the character's stats: "Not on a button". An item in hand that a belt key or a cell won't take:
-  "Refused, Bolts".
+- A click where there is nothing to click, such as a line of the character's stats: "Not on a button". An item in hand that a belt key or a cell won't take, or that D
+  was pressed with: "Refused, Bolts".
 - Gold dropped: "Dropped, 2 gold", or "Refused, 2 gold", then what the cursor is on. An item laid down is "Placed in Row 1, column 3" and is not named again, and the place an item is
   taken from says only "In hand".
 - An arrow with no control to go to reads a townsperson's words again. Ctrl or Shift with an arrow, where nothing has lines: "Nothing more".

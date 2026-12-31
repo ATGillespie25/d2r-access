@@ -1,0 +1,25 @@
+# D with an item in hand uses nothing, whatever is under it, and says so: over another potion, with life to win back, and on a slot.
+start play
+character claudetest
+given item hp1 bag
+given item hp1 bag
+given life 50
+allow claudetest says: <any>
+
+do screen-character
+  allow <any>
+do jump-enemy-nearest
+  allow <any>
+repeat 2 press down
+  allow <any>
+do skill-four
+  says In hand
+press down
+  says Over Minor Healing Potion, row <n>, column <n>
+do skill-five
+  says Refused, Minor Healing Potion
+until life=50
+press tab
+  says Equipment. Head. Empty
+do skill-five
+  says Refused, Minor Healing Potion

@@ -23,7 +23,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 - A on a potion in the belt says "In hand" and then "Key 1, Empty", which the player knows. Every time, 2026-12-31 (`checks/09-off-and-in-hand` allows it). Not after an item one has laid there oneself. Low.
 - J on Extensions, in a game's details, says "Extension. Version / Role" twice. Not in the logs we have. `ReadDetails` (`multiplayer_reader.cpp`) joins every text
   under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.
-- The right click with an item in hand on a cell with another item: nothing says what came of it. Found while fixing the others, read in the code.
 
 ### Circling before an enemy out of reach, 2026-12-31
 

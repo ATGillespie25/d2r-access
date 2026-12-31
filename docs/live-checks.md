@@ -55,6 +55,7 @@ Played by scripts in test copies, but for 4 and 5, which no script can reach.
 
 1. On the main menu, Up and Down over your characters as fast as you can: only their names, never "Loading". Then Enter: the one named last begins. (script: 10-rows-quickly)
 2. The character sheet, down to a resistance, Enter: "Not on a button", and no "Text chat". (script: 11-enter-on-a-text)
+3. An item in hand, D over another item, on an empty cell and on a worn slot: "Refused" and the name of what is in hand. (script: 12-right-click-in-hand)
 5. In the list of games, the arrows over the games as fast as you can: only their names, and nothing is joined. The details are those of the game named last. The same in a mercenary seller's list: nobody is hired.
 
 ## The skill keys without their half second, 2026-12-31
