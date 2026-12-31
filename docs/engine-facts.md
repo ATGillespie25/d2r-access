@@ -150,6 +150,7 @@ This table gives the text and value fields that vary by widget class.
 - **Names worth knowing:** stat buttons pair with `<stat>Title` and `<stat>Stat`, and tree skills are `SkillButton<tree> <x>,<y>` ([progression](progression.md)). Quest buttons take their text key from the classic icon name, with an Act IV swap ([quests](quests.md#which-quest-a-button-stands-for)).
 - **Windows under 1280x720** still get a canvas of that size, so some controls lie where the mouse can't reach (`src/ui_canvas.h`, [keyboard play](keyboard-play.md)).
 - **Movies** don't send their name; it and the playback clock are read from memory ([cinematics](cinematics-audio-description.md)).
+- <a id="a-list-row-and-its-two-clicks"></a>**A row that takes two clicks counts them itself** (3.4.95041, READ in `0x8CDA00`): it acts if a button goes down on it less than 500 ms after the one before. Both times are taken as the row handles the press, so at 7 updates a second two clicks sent some updates apart are two single ones. Windows' double-click time and its double-click message play no part, and nor does the release. A third press in time acts again. The row must be the one under the pointer, or the first press is forgotten.
 
 ## Coordinates, collision and movement
 
@@ -227,11 +228,15 @@ Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layo
 
 ## Running behind other windows
 
-Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1, in one run of two and a half minutes in Window Mode 1, unless marked.
+Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1 in Window Mode 1: an experiment of two and a half minutes, and two runs in [test mode](testing.md#in-the-background).
 
-- **It runs at full speed,** 60 updates a second at the title, on the character list and in a level, and a level isn't paused. Two earlier starts ran at about 8 a second
-  while not in front; why is not known.
-- **It takes posted keys:** plain `WM_KEYDOWN` and `WM_KEYUP` with scan codes, for Space, Enter and I. Escape was not tried.
+- **It runs at full speed while the display is on,** 60 updates a second at the title, on the character list and in a level, and a level isn't paused.
+- **<a id="about-7-updates-a-second"></a>With the display switched off it makes about 7,** up to 282 ms apart, often two close together and then a gap. Windows' log of the display (System log, Kernel-Power, event 566) fits every start
+  looked at: off for all of both runs in test mode, after three minutes without a key or mouse; on for the experiment and for a run at 60 a second earlier that day; and in one run the rate rose from 7 to 60 a
+  second within half a second of the display coming on. Being covered by other windows isn't the cause: 70 percent of the slow window was not. What in the game, the driver or Windows slows it is not known. No use of idle time was found in
+  the game's code, in a search that wasn't exhaustive.
+- **It takes posted keys:** plain `WM_KEYDOWN` and `WM_KEYUP` with scan codes, for Space, Enter, Escape, Tab, the arrows and I.
+- **It takes its own mouse events** (`0x120A2F0`): a click on NO in the question about quitting worked.
 - **Opening the bag moved the real pointer,** 360 pixels to the left, with the game not in front. Inferred: the game does it itself, for any side panel. The function that sets the
   pointer (0x120A280) has two callers, and 0x14F690 has twelve; neither asks for the focus (read in the code). The owner was at the computer and didn't mind it.
   Our own calls go through `NativePointer`, which leaves the pointer alone while the game isn't in front.
