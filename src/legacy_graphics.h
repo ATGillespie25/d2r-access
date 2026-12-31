@@ -17,4 +17,6 @@ std::optional<bool> OfType(std::string_view type);
 void Changed(uint64_t now);
 // UI thread: says the new mode once the layouts are loaded again.
 void Tick(const D2RL::PluginContext* context, uint64_t now);
+// The graphics were switched, and it is not yet said which are on.
+bool Owes();
 }

@@ -25,6 +25,7 @@ public:
 		read_ = read_ || now - since_ >= StaysMs;
 		return read_ ? Word::Read : Word::Wait;
 	}
+	bool Waits(uint64_t now) const { return since_ && !read_ && now < since_ + StaysMs; }
 private:
 	uint64_t since_ = 0;
 	bool read_ = false;

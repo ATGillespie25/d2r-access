@@ -17,4 +17,6 @@ int LastSpent();
 bool LevelNews();
 void SetLevelNews(bool enabled);
 void Reset() noexcept;
+// A skill point clicked has had no outcome.
+bool Owes();
 }

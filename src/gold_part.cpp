@@ -77,4 +77,5 @@ void Tick(const D2RL::PluginContext* context) {
 	} // one that changed is said by TextField
 	g_stepped = {};
 }
+bool Owes() { return g_stepped.box && GetTickCount64() < g_stepped.until; }
 }

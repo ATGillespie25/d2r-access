@@ -10,4 +10,6 @@ namespace D2RAccess::FailureReader {
 // Every message of the game's, before it is acted on.
 void Note(const D2RL::PluginContext* context, std::string_view target, std::string_view command, std::string_view text);
 void Tick(const D2RL::PluginContext* context);
+// The failure on screen is still to be told.
+bool Owes();
 }

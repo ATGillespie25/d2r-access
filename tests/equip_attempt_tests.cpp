@@ -11,6 +11,7 @@ int main() {
 	Check(!tracker.Update(true, 0, now), "a press with an empty hand is not an attempt");
 
 	Check(!tracker.Update(true, Sword, now), "a press on a slot arms an attempt");
+	Check(tracker.Waits(now + AnswerMs - 1) && !tracker.Waits(now + AnswerMs), "the attempt is owed an answer for the game's time");
 	Check(!tracker.Update(false, Sword, now + AnswerMs - 1), "the game gets its time to answer");
 	Check(tracker.Update(false, Sword, now + AnswerMs), "the same item still in hand was refused");
 	Check(!tracker.Update(false, Sword, now + 2 * AnswerMs), "and it is reported once");
@@ -18,6 +19,7 @@ int main() {
 	now += 10 * AnswerMs;
 	Check(!tracker.Update(true, Sword, now), "another attempt");
 	Check(!tracker.Update(false, 0, now + 10), "an emptied hand means the item was taken");
+	Check(!tracker.Waits(now + 10), "nothing is owed once the hand is empty");
 	Check(!tracker.Update(false, 0, now + AnswerMs), "so nothing is reported");
 
 	now += 10 * AnswerMs;

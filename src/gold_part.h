@@ -22,4 +22,6 @@ std::string Typed();
 void Tick(const D2RL::PluginContext* context);
 
 inline constexpr MenuPart::Part Gold{.name = "gold", .owns = Owns, .read = Read, .line = Line, .step = Step};
+// A step of the amount that changes nothing is still to be said.
+bool Owes();
 }

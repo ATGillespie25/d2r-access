@@ -130,4 +130,5 @@ void Reset() noexcept {
 	g_spending.Clear();
 	g_lastSpent = -1;
 }
+bool Owes() { return g_spending.Skill().has_value(); }
 }

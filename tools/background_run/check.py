@@ -34,6 +34,17 @@ class NotArranged(Exception):
     """A "given" did not come about, which says nothing of the mod; the message says which and the answer."""
 
 
+def still_waited(window):
+    """The line naming what the mod's settle still waits for, if the last settle that said so never ended."""
+    found = []
+    for line in window:
+        if line.startswith('[test] settle still waits for '):
+            found = [f'  {line.removeprefix("[test] ")}']
+        elif re.match(r'\[test\] \d+ settle: ', line):
+            found = []
+    return found
+
+
 def on_its_way(fields):
     """Whether the game is between two places, where the mod can be silent for as long as that takes."""
     panels = fields.get('panels', '').split(',')
@@ -235,6 +246,7 @@ class Game:
             window = window + getattr(gone, 'lines', []) + self.connection.unread()
             out = [f'FAILED {script.name}: line {step.number}, "{step.command}": {gone}']
             out += [f'  expected: {each}' for each in step.expects] or ['  expected: done']
+            out += still_waited(window)
             return out + [f'  came: {kind} {text}' for kind, text in scripts.speech(window)]
 
     def repeat(self, script, step, window, answer):

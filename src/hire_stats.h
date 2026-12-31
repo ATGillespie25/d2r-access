@@ -38,4 +38,6 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 std::string Said(uintptr_t widget, uintptr_t panel);
 void Reset();
 
+// A mercenary's skills are to follow the row.
+bool Owes();
 }

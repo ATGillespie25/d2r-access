@@ -58,6 +58,8 @@ public:
 	void Alert(uint64_t now);
 	void Completed(uint32_t row, uint32_t difficulty, uint64_t now);
 	void Navigate();
+	// An alert is still to be worded. One held back by a menu past its time is not counted.
+	bool Waits(uint64_t now) const { return (updated_ || completed_) && now < due_; }
 	void Correlate(Reading reading);
 	Announcement Update(const Reading& reading, uint64_t now, bool canSpeak);
 	void Reset();

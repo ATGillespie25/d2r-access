@@ -23,4 +23,6 @@ Reply TakeAnswer();
 void Close();
 // At unload.
 void Remove();
+// The question's words are to follow its sound.
+bool Owes();
 }

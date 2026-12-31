@@ -144,9 +144,11 @@ void Lost() {
 	Updates(With(Play, "ImbueItemsPanel"), 1000);
 	Update(Play);
 	Check(Open("ImbueItemsPanel"), "a menu the game no longer shows stays for a moment");
+	Check(PanelState::Unsettled(now), "the game's word is owed");
 	now += PanelState::SettleMs;
 	const auto overruled = Update(Play);
 	Check(overruled.closed == Names{"ImbueItemsPanel"} && !Open("ImbueItemsPanel"), "and is then closed without a message");
+	Check(!PanelState::Unsettled(now), "and owed nothing once it won");
 	PanelState::Opened("BankExpansionLayout");
 	Update(With(With(Play, "ImbueItemsPanel"), "BankExpansionLayout"));
 	Check(Open("ImbueItemsPanel") && PanelState::Active() == "BankExpansionLayout", "shown again before any message, it is back at once and in its place");

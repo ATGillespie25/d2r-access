@@ -34,8 +34,12 @@ int main() {
 			Failed = "D2RLoaderMultiplayerPanel/DirectJoinFailedContainer";
 		Wait wait;
 		Check(!wait.Look("", 99999), "nothing asked for, nothing waited for");
+		Check(!wait.Waiting(), "nothing is owed before anything was asked");
 		wait.Begin(Form, 1000);
 		Check(!wait.Look(Form, 3999) && wait.Look(Form, 4000) && !wait.Look(Form, 90000), "no answer is told of once");
+		Check(!wait.Waiting(), "nor after the wait was told of");
+		wait.Begin(Form, 1000);
+		Check(wait.Waiting(), "what was asked for is owed");
 		wait.Begin(Form, 1000);
 		Check(!wait.Look(Waiting, 1500) && !wait.Look(Waiting, 60000), "the loader's own wait is an answer, and says itself that it waits");
 		wait.Begin(Form, 1000);

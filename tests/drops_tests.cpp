@@ -34,8 +34,10 @@ void Landing() {
 	auto watch = Settled({Rare});
 	Check(watch.Update({1, {}, {Rare}}, Level::RareUp, Start + 5000, 0).empty(), "what lay there on arrival is no drop");
 	Check(watch.Update({1, {}, {Rare, Unique}}, Level::RareUp, Start + 5050, 0).empty(), "a drop waits for the rest of its pile");
+	Check(watch.Waits(), "a landed drop is owed");
 	const auto drops = watch.Update({1, {}, {Rare, Unique}}, Level::RareUp, Start + 5050 + Drops::SettleMs, 0);
 	Check(drops.size() == 1 && drops[0].id == Unique.id, "then it is said, without what was there before");
+	Check(!watch.Waits(), "and no longer once said");
 	Check(watch.Update({1, {}, {Rare, Unique}}, Level::RareUp, Start + 20000, 0).empty(), "and once");
 }
 

@@ -94,4 +94,5 @@ void Tick(const D2RL::PluginContext* context, bool keyMenu) {
 bool Said(std::string_view panel) { return g_asked.said && g_asked.panel == panel; }
 std::string Text(std::string_view panel) { return Said(panel) ? g_asked.text : std::string{}; }
 void Reset() { g_asked = {}; }
+bool Owes() { return !g_asked.panel.empty() && !g_asked.said && GetTickCount64() < g_asked.opened + LimitMs; }
 }

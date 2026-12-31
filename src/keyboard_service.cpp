@@ -572,4 +572,5 @@ void Unregister() {
 	WalkOrders::Overtaken();
 	g_playing = g_loading = g_skillList = false;
 }
+bool SwapOwed() { return g_swapAsked != 0; }
 }

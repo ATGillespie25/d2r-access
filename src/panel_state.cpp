@@ -179,4 +179,7 @@ void Reset() {
 	g_movieStart = 0;
 }
 
+bool Unsettled(uint64_t now) {
+	return std::ranges::any_of(g_panels, [now](const Panel& panel) { return panel.since && now < panel.since + SettleMs; });
+}
 }

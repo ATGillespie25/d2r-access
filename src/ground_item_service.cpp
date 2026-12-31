@@ -568,4 +568,5 @@ void SetEnabled(Switch which, bool enabled) {
 		: which == Switch::Stash ? (enabled ? Command::StashOn : Command::StashOff)
 		: (enabled ? Command::DoorsOn : Command::DoorsOff);
 }
+bool Owes() { return g_drops.Waits(); }
 }

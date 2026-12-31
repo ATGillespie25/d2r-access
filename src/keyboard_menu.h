@@ -109,4 +109,6 @@ bool FillBelt(const D2RL::PluginContext* context);
 // False when there is no grid or it could not be asked. What is under the cursor
 // afterwards is read as any move is.
 bool Sort(const D2RL::PluginContext* context);
+// The cursor is yet to land on the dialog that has the menu.
+bool Landing();
 }

@@ -111,4 +111,5 @@ void Reset() {
 	g_padBox = 0;
 	g_padLeft = false;
 }
+bool Owes() { return g_session.Waits(GetTickCount64()); }
 }

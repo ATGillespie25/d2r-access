@@ -41,6 +41,8 @@ public:
 	void End() { *this = {}; }
 	// Letters go into the box.
 	bool Typing() const { return state_ == State::Typing; }
+	// A letter or a paste is unanswered. The wait for the focus is shorter than a settle's quiet.
+	bool Waits(uint64_t now) const { return owedAt_ && now < owedAt_ + AnswerMs; }
 	// The box being typed in, or asked for.
 	uintptr_t Box() const { return box_; }
 

@@ -1,6 +1,5 @@
 #include "test_driver.h"
 
-#include "act_watch.h"
 #include "async_log.h"
 #include "binding_store.h"
 #include "game_window.h"
@@ -12,6 +11,7 @@
 #include "movement_service.h"
 #include "native_ui.h"
 #include "native_widgets.h"
+#include "owed_answers.h"
 #include "panel_state.h"
 #include "play_screen.h"
 #include "process_lifetime.h"
@@ -33,6 +33,7 @@
 #include <deque>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -43,15 +44,15 @@ using D2RL::Input::Modifier;
 using TestCommand::Command;
 using TestCommand::Verb;
 
-// How long nothing may be under way or said before the mod counts as settled. Nothing signals that the game will bring
-// no more: the longest the mod itself waits for an answer in silence is 700 ms (SwapAnswerMs in keyboard_service.cpp).
-constexpr uint64_t QuietMs = 1000;
+// How long nothing may be said, with nothing under way or owed, before the mod counts as settled. No wait for an answer
+// is in it: OwedAnswers tells those. It is for what the game says unasked, and the late lines found so far came within 300 ms.
+// A phrase isn't waited out to its end either: by then the pretended reader is told to have finished. Till then a line
+// takes its time, so that one which cuts another off still does.
+constexpr uint64_t QuietMs = 300;
 // And at least so many updates, for one that takes long, as while a level loads, is no silence. Policy: more than a
 // key needs to pass through the services.
 constexpr unsigned QuietUpdates = 5;
-// A phrase isn't waited out to its end: with nothing else under way for this long, the pretended reader is told to have finished. Till then a line
-// takes its time, so that one which cuts another off still does. Policy: the late lines found so far came within 300 ms.
-constexpr uint64_t HearOutMs = 500;
+constexpr unsigned TellAfter = 120; // updates a settle waits on one thing before the log names it
 constexpr uint64_t RateMs = 5000; // `status` tells the pace of the updates over this long, as the pump's line in the log does
 constexpr const char* Greeting = "d2r-access test 4"; // the number is this protocol's
 
@@ -66,6 +67,8 @@ struct Running {
 	unsigned quiet = 0;   // updates in a row, for Settle
 	uint64_t quietSince = 0;
 	unsigned long long spoken = 0;
+	const char* waited = nullptr; // what Settle waited for last
+	unsigned waits = 0;           // updates in a row on that
 	std::optional<std::string> outcome; // told at the end of the update
 };
 
@@ -183,29 +186,41 @@ void LetGoOfTap(const D2RL::PluginContext* context) {
 	else if (const auto* key = TestCommand::FindKey(run.command.name)) (void)PostKey(*key, false);
 }
 
-bool Resting() {
-	return !SituationLook::Runs() && !SituationService::Underway() && !MovementService::Underway() && !ActWatch::Owes() && !ActWatch::OwesHop() && SkillKeyService::Idle()
-		&& !MenuMouse::Busy() && !PlayScreen::Loading();
+// What a settle waits for, by name: something under way, or an answer the mod is owed. Null for nothing.
+const char* Waited() {
+	if (SituationLook::Runs() || SituationService::Underway()) return "set-up";
+	if (MovementService::Underway()) return "walk";
+	if (!SkillKeyService::Idle()) return "skill-key";
+	if (MenuMouse::Busy()) return "mouse";
+	if (PlayScreen::Loading()) return "loading";
+	return OwedAnswers::First();
 }
 
-void Settle() {
+// A settle that does not end says in the log what keeps it: it has no answer to say it in.
+void Tell(const D2RL::PluginContext* context, const char* waited) {
+	auto& run = *g_running;
+	if (waited != run.waited) { run.waited = waited; run.waits = 0; }
+	if (waited && ++run.waits == TellAfter) AsyncLog::InfoF(context, "[test] settle still waits for %s", waited);
+}
+
+void Settle(const D2RL::PluginContext* context) {
 	auto& run = *g_running;
 	if (!g_held.empty()) return Finish("not taken: a key is held");
+	const char* waited = Waited();
+	Tell(context, waited);
+	// News that only waits for a silence is given one: the pretended line is heard out below.
+	const bool news = waited && std::string_view(waited) == OwedAnswers::News;
 	const auto spoken = ScreenReader::LastSpoken();
 	const uint64_t now = GetTickCount64();
-	if (!Resting() || spoken != run.spoken || !run.quietSince) {
-		run.quiet = 0;
-		run.quietSince = now;
-	}
+	if ((waited && !news) || spoken != run.spoken || !run.quietSince) { run.quiet = 0; run.quietSince = now; }
 	run.spoken = spoken;
-	++run.quiet;
+	if (++run.quiet < QuietUpdates || now - run.quietSince < QuietMs) return;
 	if (!ScreenReader::Quiet()) {
-		if (run.quiet < QuietUpdates || now - run.quietSince < HearOutMs) return;
 		ScreenReader::HearOut();
 		run.quiet = 0; // what waited for the silence has its updates to be said in
 		return;
 	}
-	if (run.quiet >= QuietUpdates && now - run.quietSince >= QuietMs) Finish("settled");
+	if (!news) Finish("settled");
 }
 
 void NoteUpdate(uint64_t now) {
@@ -229,7 +244,8 @@ std::string Status(const D2RL::PluginContext* context) {
 	char text[160]{};
 	std::snprintf(text, sizeof(text), "playing=%d loading=%d front=%d left-out=%u held=%zu ", KeyboardService::Playing() ? 1 : 0,
 		PlayScreen::Loading() ? 1 : 0, GameWindow::ReallyInFront() ? 1 : 0, GameWindow::Refusals(), g_held.size());
-	return text + Pace() + SituationLook::Words(context).substr(1) + " focus=" + Focused() + " panels=" + panels;
+	const char* waited = Waited();
+	return text + std::string("owed=") + (waited ? waited : "none") + " " + Pace() + SituationLook::Words(context).substr(1) + " focus=" + Focused() + " panels=" + panels;
 }
 
 constexpr const char* NotOnTheList = "refused: not one of the lines that may be sent";
@@ -347,7 +363,7 @@ void Step(const D2RL::PluginContext* context) {
 	case Verb::Do:
 	case Verb::Hold: return PressAction(context);
 	case Verb::Press: return PressKey();
-	case Verb::Settle: return Settle();
+	case Verb::Settle: return Settle(context);
 	case Verb::Status: return Finish(Status(context));
 	case Verb::Names: return Finish(Names(context));
 	case Verb::Console: (void)MayChange(); return; // and then AfterUpdate sends it

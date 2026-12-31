@@ -68,4 +68,6 @@ void Post(Play::Command command);
 void Hold(Play::Command command, bool down);
 // The same as Post, kept until the game is in play: the console it is typed in is not.
 void PostInPlay(Play::Command command);
+// A weapon swap was asked for, and neither the other set nor "Refused" has come of it.
+bool SwapOwed();
 }

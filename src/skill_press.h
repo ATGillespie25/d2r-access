@@ -127,6 +127,8 @@ public:
 	// How many presses were taken so far.
 	uint64_t Taken() const { return pressed_; }
 	bool Owes(Hand hand) const { return restore_.Owes(now_.secondSet, hand); }
+	// A hand is on its way back, or the game may be asked for it: not while the player is dead or in a menu.
+	bool Restoring() const { return restore_.Unanswered() || (mayRestore_ && (Owes(Hand::Left) || Owes(Hand::Right))); }
 	void Chosen(int skill) { restore_.Chosen(now_.secondSet, skill); }
 
 private:
@@ -190,6 +192,7 @@ private:
 	bool walks_ = false;           // WalkingUp
 	bool stuck_ = false;           // Stuck
 	bool took_ = false;            // the game has taken a skill order since that one
+	bool mayRestore_ = false;      // at the last GiveBack
 	bool cut_ = false;             // a key that walks took the character from a held one, and has yet to give it back
 	std::optional<uint64_t> seen_; // how many of Game::Strikes the gate has heard of
 	std::optional<Hand> listed_;

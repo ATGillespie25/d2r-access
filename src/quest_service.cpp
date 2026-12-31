@@ -325,4 +325,5 @@ bool Eclipsed(int level) {
 
 bool Enabled() { return g_enabled; }
 void SetEnabled(bool enabled) { g_command = enabled ? Command::On : Command::Off; }
+bool Owes() { return g_reader.Waits(GetTickCount64()); }
 }

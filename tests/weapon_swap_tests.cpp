@@ -29,7 +29,9 @@ void ServerSwap() {
 	WeaponSwap::Tracker tracker;
 	tracker.Update(0, false, sword);
 	Check(!tracker.Update(100, true, sword), "a flag that flips before the items move waits for them");
+	Check(tracker.Waits(100) && !tracker.Waits(100 + WeaponSwap::ItemMoveGraceMs), "the name is owed through the grace");
 	Check(tracker.Update(200, true, bow) == 2, "and speaks when they arrive");
+	Check(!tracker.Waits(200), "and then nothing is");
 	tracker.Update(300, true, bow);
 	Check(!tracker.Update(400, false, bow), "items that moved just before the flag wait too");
 	Check(!tracker.Update(400 + WeaponSwap::ItemMoveGraceMs - 1, false, bow), "until the grace ends");

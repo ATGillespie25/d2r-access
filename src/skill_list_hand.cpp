@@ -77,4 +77,5 @@ void Tick(const D2RL::PluginContext* context, uint64_t now) {
 }
 
 void Reset() { g_said = Hand::None; }
+bool Owes() { return g_choice.Active(); }
 }

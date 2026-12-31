@@ -129,4 +129,5 @@ void Tick(const D2RL::PluginContext* context, uint64_t now) {
 	const bool saved = SettingsStore::Save(g_settingsFile, SettingsStore::Encode(g_saved));
 	AsyncLog::InfoF(context, "[settings] %s %zu switches", saved ? "saved" : "could not save", g_saved.size());
 }
+bool Owes() { return g_restoreAt < g_restore.size(); }
 }

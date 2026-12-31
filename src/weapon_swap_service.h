@@ -14,4 +14,6 @@ void SetEnabled(bool enabled);
 // Whether the swap leads with "Weapon set 1/2"; on by default (the user, 2026-10-12).
 bool SetNumber();
 void SetSetNumber(bool enabled);
+// A change of weapon set is still to be named.
+bool Owes();
 }

@@ -147,7 +147,8 @@ behind, the keys are the ones the test holds down, no pad is connected, and real
 
 `TestDriver` does what a runner asks for by name. It feeds the action's key to `game_window`, calls the action's callback
 as the loader would (`InputActions::Fire`) in the next update, and lets go at the end of that one, so all that follows is
-what a real key does. What it may not do is decided in `test_command`, pure.
+what a real key does. What it may not do is decided in `test_command`, pure. To tell when the mod is at rest it asks
+`owed_answers`, a table that asks each service whether it is [still owed an answer](testing.md#what-settle-waits-for).
 
 Two things change the game for a test: `loader_console`, the only caller of the loader's `ExecuteConsoleCommand`, and
 `situation_items`, the only one of `createItem`. Both ask `situation_gate` right before they act. `situation_look` reads back

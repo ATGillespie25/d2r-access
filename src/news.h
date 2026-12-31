@@ -36,4 +36,6 @@ bool Register(const D2RL::PluginContext* context);
 void Unregister();
 // Last in an update, so that whatever happened in it is known.
 void Tick();
+// Something is to be said at the next silence, calm or not.
+bool WaitsForGap();
 }

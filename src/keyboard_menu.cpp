@@ -371,4 +371,5 @@ void Tick(const D2RL::PluginContext* context) {
 	MenuCursorService::Scrolled(context, now);
 	MenuCursorService::EdgeTurned(context, now);
 }
+bool Landing() { return g_dialogAt && GetTickCount64() < g_dialogAt + DialogAnswer::LandAnywayMs; }
 }

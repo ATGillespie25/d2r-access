@@ -26,4 +26,6 @@ void Lead(const D2RL::PluginContext* context, NativeUi::Focus focus, const Nativ
 // The tab or the skill the tree opened on has been said, or nothing said it for a while: what is left to spend may follow.
 bool OpeningSaid(uint64_t now);
 void Reset();
+// The choices left are still to be said for this opening of the tree.
+bool Owes();
 }

@@ -116,4 +116,5 @@ void Left(const D2RL::PluginContext* context, std::string_view now) {
 			static_cast<unsigned long long>(GetTickCount64() - g_padPress), static_cast<int>(now.size()), now.data());
 	g_padPress = 0;
 }
+bool Owes() { return g_padPress && GetTickCount64() < g_padPress + TitlePadAnswerMs; }
 }

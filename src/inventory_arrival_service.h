@@ -22,4 +22,6 @@ void TellGold(const D2RL::PluginContext* context);
 // "<item> moved to the personal stash" for an item sent there straight from the backpack.
 bool StashNotice();
 void SetStashNotice(bool on);
+// An item the player asked something of is still being watched.
+bool Waits();
 }

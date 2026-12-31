@@ -39,6 +39,8 @@ public:
 	void Start(uint32_t id, uint64_t now) { id_ = id; since_ = now; }
 	void Cancel() { id_ = 0; }
 	uint32_t Id() const { return id_; }
+	// An answer may still come. Past LostMs it has had its time, whether or not the cursor was looked at since.
+	bool Waits(uint64_t now) const { return id_ && now < since_ + LostMs; }
 	// Released: it left the hand, and no more is known. None while it may still turn up.
 	Answer Tick(const Seen& seen, uint64_t now);
 private:

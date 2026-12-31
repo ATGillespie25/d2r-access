@@ -58,6 +58,10 @@ bool Board::Waits(Question question) const {
 	return std::ranges::any_of(facts_, [&](const Fact& fact) { return RowOf(fact.kind).question == question; });
 }
 
+bool Board::WaitsForGap() const {
+	return std::ranges::any_of(facts_, [](const Fact& fact) { return RowOf(fact.kind).question != Question::New; });
+}
+
 std::optional<Board::Line> Board::Next(uint64_t now, bool calm, const Strings::Table& strings) {
 	for (size_t question = 0; question < static_cast<size_t>(Question::Count); ++question) {
 		if (question == static_cast<size_t>(Question::New) && !calm) break;

@@ -41,6 +41,14 @@ int main() {
 	using Answer = Settling::Answer;
 	constexpr uint64_t Limit = Settling::WaitMs;
 	Settling settling;
+	{
+		Settling waits;
+		Check(!waits.Waits(1000), "nothing let go of, nothing owed");
+		waits.Start(7, 1000);
+		Check(waits.Waits(1000 + Settling::LostMs - 1) && !waits.Waits(1000 + Settling::LostMs), "an answer is owed until it is lost");
+		(void)waits.Tick({.grounded = true}, 1001);
+		Check(!waits.Waits(1002), "and no longer once it came");
+	}
 	Check(settling.Tick({.grounded = true}, 0) == Answer::None, "with nothing let go of there is nothing to say");
 	settling.Start(Gem, 1000);
 	Check(settling.Tick({.focused = true, .carried = true}, 1000) == Answer::Placed, "an item under the focus and the player's was placed there, at once");

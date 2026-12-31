@@ -16,4 +16,6 @@ void Clicked(const D2RL::PluginContext* context, uintptr_t icon, uint64_t now);
 // Every update, in play too: the list shuts on a choice, and the hand may follow.
 void Tick(const D2RL::PluginContext* context, uint64_t now);
 void Reset();
+// A skill clicked in the list is not yet in the hand or refused.
+bool Owes();
 }

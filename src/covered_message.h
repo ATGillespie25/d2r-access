@@ -23,6 +23,8 @@ public:
 	// `covered`: the focus is in the shop and not in the box. `words`: Words of the box, empty while it is not drawn.
 	// `clicked`: when the cursor last clicked; a click that leaves the box standing was refused with the same words.
 	News Update(bool covered, std::string_view words, uint64_t clicked, uint64_t now);
+	// A click since the words were said may yet be answered with them again.
+	bool Waits(uint64_t clicked, uint64_t now) const { return told_ && clicked > saidAt_ && now < clicked + AnswerMs; }
 	// The words said last, while the box stands.
 	const std::string& Shown() const { return shown_; }
 	void Reset() { *this = {}; }

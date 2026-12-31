@@ -131,4 +131,5 @@ void Remove() {
 	Close();
 	MessageHold::Remove();
 }
+bool Owes() { return g_sayAt && GetTickCount64() < g_sayAt; }
 }

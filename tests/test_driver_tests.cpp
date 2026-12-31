@@ -2,7 +2,6 @@
 // and a stand-in for the loader and the game. "off" is every player's game: nothing is opened. "serve" is the stand-in
 // alone, for the tests of tools/background_run: a window, a log and the driver, until the window is closed. It can also
 // try to come to the front, for tests/background_front_tests.py, but only on a desktop that is not the player's.
-#include "act_watch.h"
 #include "async_log.h"
 #include "game_window.h"
 #include "input_actions.h"
@@ -11,6 +10,7 @@
 #include "menu_cursor_service.h"
 #include "menu_mouse.h"
 #include "movement_service.h"
+#include "owed_answers.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "news.h"
@@ -127,7 +127,7 @@ void Act(const D2RL::PluginContext*) { ++g_acted; }
 void Forget() { g_underway = false; g_outcome.reset(); }
 }
 namespace AsyncLog { unsigned Lost() noexcept { return g_lost; } }
-namespace ActWatch { bool Owes() { return false; } bool OwesHop() { return false; } }
+namespace OwedAnswers { const char* g_owed = nullptr; const char* First() { return g_owed; } }
 namespace KeyboardService { bool Playing() { return true; } void Post(Play::Command command) { g_posted.push_back(command); } }
 namespace MenuCursorService { const MenuCursor::Place& At() { static MenuCursor::Place at; at.widget = g_cursor.empty() ? 0u : 3u; return at; } }
 namespace MenuMouse { bool Busy() { return false; } }
@@ -321,6 +321,7 @@ void On() {
 			&& runner.Ask("do skill-four").find("refused") != std::string::npos && runner.Ask("hold skill-four").find("refused") != std::string::npos, "whatever would press it");
 		const auto status = runner.Ask("status");
 		Check(status.find("focus=TCP panels=MainMenuPanel") != std::string::npos, "the runner can see why");
+		Check(status.find(" owed=none ") != std::string::npos, "and that nothing is owed");
 		Check(status.find(" updates=") != std::string::npos && status.find("/s longest-gap=") != std::string::npos, "and how fast the game goes");
 		Check(g_calls.empty(), "no action was called");
 		Check(runner.Ask("do keyboard-target-next").ends_with(" done") && g_calls.size() == 2, "the cursor can leave it");
@@ -366,10 +367,35 @@ void On() {
 		g_spoken = GetTickCount64();
 		g_talking = true;
 		Check(runner.Next([] { Sleep(20); }).ends_with(" settled") && g_heardOut == 2, "a line that comes of the silence is settled in its turn");
-		// A slow game's: as many updates as it made in the first live run took 8 seconds for the same silence.
-		const auto began = GetTickCount64();
+		// A slow game's, at as many updates as the first live run made, and one at its full pace.
+		for (const DWORD frame : {143u, 16u}) {
+			const auto began = GetTickCount64();
+			runner.Send("settle");
+			const bool settled = runner.Next([frame] { Sleep(frame); }).ends_with(" settled");
+			const auto took = GetTickCount64() - began;
+			Check(settled && took >= 300 && took < 1500, "at 7 updates a second as at 60, it takes the silence and little more");
+		}
+		// An answer the mod is owed is waited for however long, and the log says which.
+		g_log.clear();
+		OwedAnswers::g_owed = "equip";
+		Check(runner.Ask("status").find(" owed=equip ") != std::string::npos, "`status` names what is owed");
 		runner.Send("settle");
-		Check(runner.Next([] { Sleep(150); }).ends_with(" settled") && GetTickCount64() - began < 3000, "at 7 updates a second it takes no longer than it must");
+		for (int i = 0; i < 200; ++i) Update([] { Sleep(5); });
+		OwedAnswers::g_owed = nullptr;
+		Check(!Logged("settle: settled"), "something owed for long holds it");
+		Check(std::ranges::count(g_log, std::string("[test] settle still waits for equip")) == 1, "and is named once");
+		Check(runner.Next().ends_with(" settled"), "then it settles");
+		// News waits for a silence, so the pretended line is heard out for it.
+		OwedAnswers::g_owed = OwedAnswers::News;
+		g_talking = true;
+		g_heardOut = 0;
+		g_log.clear();
+		runner.Send("settle");
+		while (!g_heardOut) Update([] { Sleep(20); });
+		for (int i = 0; i < 40; ++i) Update([] { Sleep(10); });
+		OwedAnswers::g_owed = nullptr;
+		Check(!Logged("settle: settled"), "but it isn't settled till the news is said");
+		Check(runner.Next().ends_with(" settled"), "and then it is");
 		g_log.clear();
 		runner.Send("settle");
 		for (int i = 0; i < 3; ++i) Update([] { Sleep(500); });
