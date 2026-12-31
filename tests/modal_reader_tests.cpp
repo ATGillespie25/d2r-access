@@ -37,7 +37,7 @@ void Node(int parent, UiText::Kind kind, std::string name, std::string text = {}
 }
 }
 
-unsigned long long urgedUntil = 0; // when the last urgent phrase stops holding others back
+bool urged = false; // the last phrase holds others back
 std::vector<std::string> below; // the panels open under the active one, oldest first
 namespace D2RAccess::PanelState {
 void Opened(std::string_view name) { below.push_back(active); active = name; }
@@ -75,8 +75,8 @@ std::string TextAt(std::string_view, std::span<const std::string>) { return prom
 namespace D2RAccess::Localization { std::string Text(std::string_view key) { return key == "KeyboardTitleScreenPrompt" ? "Press Any Key to Begin" : ""; } }
 namespace D2RAccess::CharacterStatsReader { bool Owns(std::string_view panel) { return panel == "CharacterStatsPanel"; } }
 namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back({text, false}); } }
-namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); }
-void Urge(std::string_view text, unsigned long long until) { Speak(text, true); urgedUntil = until; } }
+namespace D2RAccess::ScreenReader { void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); urged = false; }
+void Urge(std::string_view text) { Speak(text, true); urged = true; } }
 namespace D2RAccess::AsyncLog { void InfoF(const D2RL::PluginContext*, const char*, ...) noexcept {} void WarnF(const D2RL::PluginContext*, const char*, ...) noexcept {} }
 bool autoDetail = false;
 namespace D2RAccess::AutoDetail { bool Enabled() { return autoDetail; } bool ControlTooltips() { return true; } }
@@ -318,11 +318,10 @@ int main() {
 	active = "YouDiedModal"; tree = {};
 	Node(-1, Kind::Other, active);
 	promptText = "You have died.";
-	const auto died = GetTickCount64();
 	Tick();
 	Sleep(300);
 	Tick();
-	Check(speech.size() == 1 && speech[0].text == "You have died." && urgedUntil >= died + 500, "the death message holds back what would cut it off");
+	Check(speech.size() == 1 && speech[0].text == "You have died." && urged, "the death message holds back what would cut it off");
 	promptText.clear();
 
 	// The main menu's link bar (a tester, 2026-10-20: it is read on every visit to the menu).

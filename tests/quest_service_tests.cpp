@@ -108,7 +108,7 @@ void Reset() {}
 namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back(text); interrupted = false; } }
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); interrupted = interrupt; }
-void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
+void Lead(std::string_view text) { Speak(text, false); }
 }
 namespace D2RAccess::AsyncLog {
 void Info(const D2RL::PluginContext*, const char*) noexcept {}

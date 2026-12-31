@@ -271,7 +271,7 @@ void WalkOn(const Lifecycle& state, uint64_t now) {
 	if (next == CarriedWalk::Next::Drop || next == CarriedWalk::Next::GiveUp) {
 		AsyncLog::InfoF(g_context, "[keyboard] walk on: given up on level %d", state.level);
 		if (next == CarriedWalk::Next::GiveUp)
-			News::Note(News::Kind::WayOn, Format(Strings::Current().walkNoRoute, NativeEntities::LevelName(destination).c_str()));
+			News::Note(News::Kind::Outcome, Format(Strings::Current().walkNoRoute, NativeEntities::LevelName(destination).c_str()));
 		g_walkOn.Clear();
 	}
 	if (next != CarriedWalk::Next::Look || now < g_nextAct) return;

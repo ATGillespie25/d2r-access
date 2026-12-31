@@ -352,9 +352,10 @@ reader for the `HUDMonsterHealth` plate and for world labels naming an enemy:
   shot can hit, and `ranged_reach` is a sound-design default, not the spell's
   range. Live 2026-10-02: a sorceress killing with Glacial Spike from 20–23
   subtiles heard 5 names, 11 held back as out of reach.
-- A name back on the plate within `repeatMs` (10 s) of its last showing stays
-  silent; the trading itself keeps refreshing that, so a pack's names stay quiet
-  for as long as the trading goes on. Only an uninterrupted display, poll after
+- A name is said once, and again when nobody on screen has borne it any more and
+  another comes (`Gate::Look`), so a pack's names stay quiet for as long as the
+  trading goes on. Where the world can't tell who bears it, it is said again once
+  the plate has been empty. Only an uninterrupted display, poll after
   poll, counts as the one already admitted.
 - An admitted name is spoken at once, without the reader's 80 ms settle. The gate
   marks a name heard when it admits it, and the auto-target hops faster than the
@@ -421,9 +422,8 @@ attack takes.
   monster that is a read enemy in sight, and not the one last beeped for, it plays the beep,
   placed and pitched toward that enemy like every other cue (`Crosshair::Tracker`).
 - The pad's target hops between a pack's members several times a second (no stickiness in
-  controller mode). A monster beeped for stays quiet while it was the target within the last
-  3 s (`Settings::repeatMs`, sound design, as the monster plate's repeat): held, or back after
-  a hop or a moment with no target. A new monster beeps at once, unless it is within 250 ms of
+  controller mode). A monster beeped for stays quiet until it is dead or off the screen,
+  held as the target or back after a hop. A new monster beeps at once, unless it is within 250 ms of
   the last beep; then it waits for a later poll, and beeps then if the target held
   (`Settings::gapMs`, sound design).
 - The game aims through walls. Like every automatic cue, the beep requires a line of sight.

@@ -1,5 +1,7 @@
 #include "crosshair.h"
 
+#include "combat_target.h"
+
 #include <algorithm>
 
 namespace D2RAccess::Crosshair {
@@ -17,13 +19,14 @@ std::optional<Lock> Tracker::Update(const CollisionWorld::World& world, const st
 		// The game aims through walls; like every automatic cue, this one keeps to what is in sight (docs/target-sight.md).
 		if (found != entities.end() && EntityModel::LineOfSight(world, world.player, found->position)) target = &*found;
 	}
-	std::erase_if(heard_, [&](const Heard& heard) { return nowMs - heard.ms >= settings.repeatMs; });
-	if (!target) return std::nullopt;
-	// Held, or back after a hop: quiet, and the target still counts as heard.
-	const auto heard = std::find_if(heard_.begin(), heard_.end(), [&](const Heard& entry) { return entry.id == target->id; });
-	if (heard != heard_.end()) { heard->ms = nowMs; return std::nullopt; }
+	std::erase_if(heard_, [&](uint32_t id) {
+		return std::none_of(entities.begin(), entities.end(), [&](const EntityModel::Entity& entity) {
+			return entity.kind == EntityModel::Kind::Enemy && entity.id == id && CombatTarget::OnScreen(world.player, entity.position); });
+	});
+	// Held, or back after a hop: quiet.
+	if (!target || std::find(heard_.begin(), heard_.end(), target->id) != heard_.end()) return std::nullopt;
 	if (lastMs_ && nowMs - *lastMs_ < settings.gapMs) return std::nullopt;
-	heard_.push_back({target->id, nowMs});
+	heard_.push_back(target->id);
 	lastMs_ = nowMs;
 	return Lock{target->id, EntityCues::BearingOf(world.player, target->position)};
 }

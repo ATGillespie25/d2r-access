@@ -33,6 +33,8 @@ void Settled() {
 	g_toSay.clear();
 }
 
+bool ExpectsTab() { return g_since && g_tab && PlaceSpeech::Shared().Headings() == g_headings; }
+
 void Say(const PlaceSpeech::Place& place, const std::string& words, const std::string& heading, bool interrupt) {
 	const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Cursor, place, heading.empty() ? words : heading + ". " + words, interrupt, words);
 	if (!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);

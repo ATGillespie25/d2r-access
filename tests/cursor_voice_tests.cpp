@@ -51,12 +51,14 @@ int main() {
 	Check(speech.empty(), "nothing is waited for once it is settled");
 
 	// The skill tree's reader says the branch with the points left.
+	Check(!ExpectsTab(), "no tab is waited for");
 	ExpectTab(10000, "Poison and Bone");
-	book.Under("Poison and Bone", 10060);
+	Check(ExpectsTab(), "one turned to is");
+	book.Under("Poison and Bone");
 	Tick(nullptr, 10500, Tab);
-	Check(speech.empty(), "a tab its reader has named is left to it");
+	Check(speech.empty() && !ExpectsTab(), "a tab its reader has named is left to it, and waited for no longer");
 	ExpectTab(11000, "Curses");
 	Tick(nullptr, 11500, Tab);
-	Check(Heard() == "Curses" && Said() == "Curses", "one it has not is named");
+	Check(Heard() == "Curses" && Said() == "Curses" && !ExpectsTab(), "one it has not is named, so that is no wait for ever either");
 	Passed();
 }

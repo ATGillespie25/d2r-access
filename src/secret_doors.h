@@ -19,6 +19,8 @@ public:
 	// The shut secret doors loaded this tick; true when the player has just come within
 	// reach of one not felt since they last went away from it.
 	bool Felt(const std::vector<CollisionWorld::Position>& doors, CollisionWorld::Position player);
+	// One is still shut and near enough, as of the last Felt.
+	bool Feels() const { return !m_felt.empty(); }
 	void Reset() { m_felt.clear(); }
 
 private:

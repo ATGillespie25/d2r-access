@@ -12,8 +12,10 @@
 #include <vector>
 
 // What nobody asked for and is still to be told: facts, not lines. When the reader falls silent one of them is worded
-// from what is true at that moment, the most urgent first. Pure: the caller passes the time and says the line; the
-// words of a fact come from whoever noted it. docs/speech-design.md, 2.9
+// from what is true at that moment, the most urgent first. A fact waits until it is said, a newer one takes its place, it
+// is no longer true, or the area or game it is of is left; never for a time. So its words must ask whatever it can stop
+// being true by. Pure: the caller passes the time, for the log, and says the line; the words of a fact come from whoever
+// noted it. docs/speech-design.md, 2.9
 namespace D2RAccess::News {
 
 // The player's questions, in the order they are answered.
@@ -53,10 +55,6 @@ enum class Kind : uint8_t {
 };
 inline constexpr size_t KindCount = static_cast<size_t>(Kind::Count);
 
-// A death or an outcome can't be looked up again: after this it isn't worth saying.
-inline constexpr uint64_t PromptMs = 3000;
-// Other people's words last until they are said, but no longer than this.
-inline constexpr uint64_t MessageMs = 60000;
 // `about` for what is known by a longer number: a place's identity, a hash.
 constexpr uint32_t About(uint64_t identity) { return static_cast<uint32_t>(identity ^ (identity >> 32)); }
 
@@ -65,7 +63,6 @@ struct Row {
 	std::string_view name; // for the log
 	Question question;
 	Several several = Several::Newest;
-	uint64_t lifeMs = 0;   // 0: as long as it is true
 	bool local = false;    // of the area it was noted in, and gone with it
 	std::optional<Topic> topic{};
 	const char* Strings::Table::* count = nullptr; // Counted: %d = how many
@@ -73,9 +70,9 @@ struct Row {
 inline constexpr Row Rows[] = {
 	{Kind::Area, "area", Question::Where},
 
-	{Kind::Life, "life", Question::Safe, Several::Joined, 0, false, Topic::LifeAlerts},
-	{Kind::Effect, "status begins", Question::Safe, Several::Joined, 0, false, Topic::StatusBegins},
-	{Kind::Broken, "broken", Question::Safe, Several::Best, 0, false, Topic::Durability},
+	{Kind::Life, "life", Question::Safe, Several::Joined, false, Topic::LifeAlerts},
+	{Kind::Effect, "status begins", Question::Safe, Several::Joined, false, Topic::StatusBegins},
+	{Kind::Broken, "broken", Question::Safe, Several::Best, false, Topic::Durability},
 	{Kind::Ammunition, "ammunition", Question::Safe, Several::Turns},
 	{Kind::Charges, "charges", Question::Safe, Several::Joined},
 	{Kind::Stamina, "stamina", Question::Safe},
@@ -83,40 +80,40 @@ inline constexpr Row Rows[] = {
 	{Kind::Potion, "potion", Question::Safe},
 	{Kind::Hand, "skill in hand", Question::Safe},
 
-	{Kind::Kill, "kill", Question::Outcome, Several::Counted, PromptMs, true, {}, &Strings::Table::killedCount},
-	{Kind::EliteKill, "elite kill", Question::Outcome, Several::Turns, PromptMs, true},
-	{Kind::NoEnemies, "no enemies", Question::Outcome, Several::Newest, PromptMs, true},
-	{Kind::NextEnemy, "next enemy", Question::Outcome, Several::Newest, PromptMs, true},
-	{Kind::PickedUp, "picked up", Question::Outcome, Several::Counted, PromptMs, false, {}, &Strings::Table::pickedUpCount},
-	{Kind::Outcome, "outcome", Question::Outcome, Several::Turns, PromptMs, true},
-	{Kind::Order, "order", Question::Outcome, Several::Newest, PromptMs, true},
+	{Kind::Kill, "kill", Question::Outcome, Several::Counted, true, {}, &Strings::Table::killedCount},
+	{Kind::EliteKill, "elite kill", Question::Outcome, Several::Turns, true},
+	{Kind::NoEnemies, "no enemies", Question::Outcome, Several::Newest, true},
+	{Kind::NextEnemy, "next enemy", Question::Outcome, Several::Newest, true},
+	{Kind::PickedUp, "picked up", Question::Outcome, Several::Counted, true, {}, &Strings::Table::pickedUpCount},
+	{Kind::Outcome, "outcome", Question::Outcome, Several::Newest, true},
+	{Kind::Order, "order", Question::Outcome, Several::Newest, true},
 	{Kind::ItemInHand, "item in hand", Question::Outcome},
 	{Kind::ItemMoved, "item moved", Question::Outcome, Several::All},
 	{Kind::Menu, "menu", Question::Outcome, Several::All}, // about the menu that is open, so it can't wait for that to close
-	{Kind::EnemyName, "enemy name", Question::Outcome, Several::Newest, PromptMs, true, Topic::EnemyNames},
+	{Kind::EnemyName, "enemy name", Question::Outcome, Several::Newest, true, Topic::EnemyNames},
 
-	{Kind::BossLife, "boss life", Question::Friends, Several::Turns, 0, true, Topic::BossLife},
-	{Kind::Mercenary, "mercenary life", Question::Friends, Several::Newest, 0, false, Topic::LifeAlerts},
+	{Kind::BossLife, "boss life", Question::Friends, Several::Turns, true, Topic::BossLife},
+	{Kind::Mercenary, "mercenary life", Question::Friends, Several::Newest, false, Topic::LifeAlerts},
 	{Kind::Party, "party life", Question::Friends, Several::Turns},
-	{Kind::Seal, "quest seal", Question::Friends, Several::Newest, 0, true},
-	{Kind::Notice, "game message", Question::Friends, Several::All, MessageMs, false, Topic::GameNotices},
-	{Kind::Trade, "trade", Question::Friends, Several::All, MessageMs},
+	{Kind::Seal, "quest seal", Question::Friends, Several::Newest, true},
+	{Kind::Notice, "game message", Question::Friends, Several::All, false, Topic::GameNotices},
+	{Kind::Trade, "trade", Question::Friends, Several::All},
 
-	{Kind::Drop, "drop", Question::Here, Several::Best, 0, true, Topic::GroundItems},
-	{Kind::Nearby, "ground items", Question::Here, Several::Newest, PromptMs, true, Topic::GroundItems},
-	{Kind::SecretDoor, "secret door", Question::Here, Several::Newest, PromptMs, true},
-	{Kind::Tutorial, "tutorial", Question::Here, Several::All, 0, false, Topic::Tutorial}, // it begins in a calm of its own (tutorial_player)
+	{Kind::Drop, "drop", Question::Here, Several::Best, true, Topic::GroundItems},
+	{Kind::Nearby, "ground items", Question::Here, Several::Newest, true, Topic::GroundItems},
+	{Kind::SecretDoor, "secret door", Question::Here, Several::Newest, true},
+	{Kind::Tutorial, "tutorial", Question::Here, Several::All, false, Topic::Tutorial}, // it begins in a calm of its own (tutorial_player)
 
-	{Kind::Level, "level", Question::New, Several::Newest, 0, false, Topic::GameNotices},
-	{Kind::Quest, "quest", Question::New, Several::Turns, 0, false, Topic::QuestAlerts},
-	{Kind::PlaceFound, "place found", Question::New, Several::Turns, 0, true},
+	{Kind::Level, "level", Question::New, Several::Newest, false, Topic::GameNotices},
+	{Kind::Quest, "quest", Question::New, Several::Turns, false, Topic::QuestAlerts},
+	{Kind::PlaceFound, "place found", Question::New, Several::Turns, true},
 	{Kind::Gold, "gold", Question::New},
-	{Kind::WayOn, "way on", Question::New, Several::Newest, 0, true},
-	{Kind::Townsfolk, "townsfolk", Question::New, Several::Newest, 0, true},
-	{Kind::Place, "place", Question::New, Several::Newest, 0, true, Topic::Places},
-	{Kind::Worn, "durability", Question::New, Several::Best, 0, false, Topic::Durability},
-	{Kind::MercenaryLevel, "mercenary level", Question::New, Several::Newest, 0, false, Topic::LifeAlerts},
-	{Kind::EffectEnded, "status ends", Question::New, Several::Joined, 0, false, Topic::StatusEnds},
+	{Kind::WayOn, "way on", Question::New, Several::Newest, true},
+	{Kind::Townsfolk, "townsfolk", Question::New, Several::Newest, true},
+	{Kind::Place, "place", Question::New, Several::Newest, true, Topic::Places},
+	{Kind::Worn, "durability", Question::New, Several::Best, false, Topic::Durability},
+	{Kind::MercenaryLevel, "mercenary level", Question::New, Several::Newest, false, Topic::LifeAlerts},
+	{Kind::EffectEnded, "status ends", Question::New, Several::Joined, false, Topic::StatusEnds},
 	{Kind::Mod, "mod", Question::New, Several::All},
 	{Kind::Hint, "hint", Question::New, Several::All},
 };
@@ -144,7 +141,6 @@ enum class Reason : uint8_t {
 	Replaced, // by a newer one about the same
 	Untrue,   // no longer so by the time it could be said
 	Told,     // the answer to a key said it
-	Stale,
 	AreaLeft,
 	GameLeft,
 };
@@ -152,16 +148,15 @@ std::string_view Text(Reason reason);
 
 class Board {
 public:
-	// A new area is named before anything of it; without a name nobody waits longer than this.
-	static constexpr uint64_t NamingMs = 5000;
-
 	void Note(Fact fact, uint64_t now);
 	// A key's answer has said it. Without `about`, all of the kind. Whether any waited.
 	bool Told(Kind kind, std::optional<uint32_t> about = {});
-	// The area noted before is left, and what was only of it goes. Its name may come a moment before this or after.
-	void EnterArea(uint64_t now);
+	// The area noted before is left, and what was only of it goes. The name of the new one is a fact like any other, and the
+	// first in order.
+	void EnterArea();
 	void LeaveGame();
 	bool Waits(Kind kind) const;
+	bool Waits(Question question) const;
 
 	struct Line { Kind kind; std::string text; uint64_t waited = 0; };
 	// The line for this silence, if there is one. Its fact is done with.
@@ -176,7 +171,6 @@ private:
 	template <class Which> size_t Drop(Reason reason, Which which);
 
 	std::vector<Fact> facts_; // as they came
-	uint64_t namingUntil_ = 0, named_ = 0; // held back until then for its name; when that was last said
 	std::vector<Event> events_;
 };
 }

@@ -39,34 +39,30 @@ bool Board::Told(Kind kind, std::optional<uint32_t> about) {
 	return Drop(Reason::Told, [&](const Fact& fact) { return fact.kind == kind && (!about || fact.about == *about); }) != 0;
 }
 
-void Board::EnterArea(uint64_t now) {
+void Board::EnterArea() {
 	Drop(Reason::AreaLeft, [](const Fact& fact) { return RowOf(fact.kind).local; });
-	if (!named_ || now - named_ >= NamingMs) namingUntil_ = now + NamingMs;
 }
 
 void Board::LeaveGame() {
 	Drop(Reason::GameLeft, [](const Fact&) { return true; });
-	namingUntil_ = 0;
 }
 
 bool Board::Waits(Kind kind) const {
 	return std::ranges::any_of(facts_, [&](const Fact& fact) { return fact.kind == kind; });
 }
+bool Board::Waits(Question question) const {
+	return std::ranges::any_of(facts_, [&](const Fact& fact) { return RowOf(fact.kind).question == question; });
+}
 
 std::optional<Board::Line> Board::Next(uint64_t now, bool calm, const Strings::Table& strings) {
-	Drop(Reason::Stale, [&](const Fact& fact) { const auto life = RowOf(fact.kind).lifeMs; return life && now - fact.since > life; });
-	const bool naming = now < namingUntil_;
 	for (size_t question = 0; question < static_cast<size_t>(Question::Count); ++question) {
 		if (question == static_cast<size_t>(Question::New) && !calm) break;
 		for (;;) {
 			const auto fact = std::ranges::find_if(facts_, [&](const Fact& each) {
-				return static_cast<size_t>(RowOf(each.kind).question) == question && (!naming || each.kind == Kind::Area || each.kind == Kind::Life); });
+				return static_cast<size_t>(RowOf(each.kind).question) == question; });
 			if (fact == facts_.end()) break;
-			const Kind kind = fact->kind;
-			auto line = Say(kind, now, strings);
-			if (!line) continue; // nothing of it was true any more, and it is gone
-			if (kind == Kind::Area) { namingUntil_ = 0; named_ = now; }
-			return line;
+			if (auto line = Say(fact->kind, now, strings)) return line;
+			// nothing of it was true any more, and it is gone
 		}
 	}
 	return std::nullopt;
@@ -105,7 +101,6 @@ std::string_view Text(Reason reason) {
 	case Reason::Replaced: return "replaced";
 	case Reason::Untrue: return "no longer true";
 	case Reason::Told: return "told by a key";
-	case Reason::Stale: return "stale";
 	case Reason::AreaLeft: return "area left";
 	case Reason::GameLeft: return "game left";
 	}

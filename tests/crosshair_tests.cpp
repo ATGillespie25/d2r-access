@@ -29,8 +29,10 @@ void Locks() {
 	Check(!tracker.Update(world, entities, Aim{Monster, 3}, 2000), "a friendly NPC targeted is not an enemy in the sights");
 	Check(!tracker.Update(world, entities, Aim{Object, 2}, 3000), "an object sharing an enemy's id is not that enemy");
 	Check(!tracker.Update(world, entities, Aim{Monster, 9}, 4000), "a target no read unit carries cannot be placed");
+	Check(!tracker.Update(world, entities, Aim{Monster, 1}, 4500), "nor is one that was there all along, long after");
+	(void)tracker.Update(world, {entities[1]}, std::nullopt, 4600);
 	const auto back = tracker.Update(world, entities, Aim{Monster, 1}, 5000);
-	Check(back && back->id == 1, "finding the target again after the repeat time beeps again");
+	Check(back && back->id == 1, "finding the target again after it was gone beeps again");
 	const auto hop = tracker.Update(world, entities, Aim{Monster, 2}, 6000);
 	Check(hop && hop->id == 2 && hop->bearing.front > 0, "a new enemy in the sights beeps");
 }
@@ -48,12 +50,15 @@ void Trading() {
 	Check(!tracker.Update(world, entities, std::nullopt, 1200, settings), "the target lost");
 	Check(!tracker.Update(world, entities, Aim{Monster, 2}, 1500, settings), "back within the repeat time stays quiet");
 	uint64_t now = 1500;
-	for (; now < 1500 + settings.repeatMs; now += 100)
-		Check(!tracker.Update(world, entities, Aim{Monster, 2}, now, settings), "a target held stays quiet");
-	const auto again = tracker.Update(world, entities, Aim{Monster, 3}, now, settings);
-	Check(again && again->id == 3, "an enemy not the target for the repeat time beeps again");
-	Check(!tracker.Update(world, entities, Aim{Monster, 2}, now + settings.gapMs, settings),
-		"the one held all along still counts as heard");
+	for (; now < 600'000; now += 1000)
+		Check(!tracker.Update(world, entities, Aim{Monster, now % 2000 ? 2u : 3u}, now, settings), "while they stay on screen they stay quiet, however long");
+	const std::vector without{Unit(1, 36, 30), Unit(2, 30, 24)}, away{Unit(1, 36, 30), Unit(2, 30, 24), Unit(3, 90, 30)};
+	Check(!tracker.Update(world, without, Aim{Monster, 2}, now, settings), "one is gone");
+	const auto again = tracker.Update(world, entities, Aim{Monster, 3}, now + 100, settings);
+	Check(again && again->id == 3, "come back, it beeps again");
+	Check(!tracker.Update(world, entities, Aim{Monster, 2}, now + 100 + settings.gapMs, settings), "the one that stayed still counts as heard");
+	(void)tracker.Update(world, away, std::nullopt, now + 1000, settings);
+	Check(tracker.Update(world, entities, Aim{Monster, 3}, now + 2000, settings).has_value(), "off the screen and back counts too");
 }
 
 void Hops() {

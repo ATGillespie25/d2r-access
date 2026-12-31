@@ -26,6 +26,7 @@
 #include "native_rooms.h"
 #include "native_world.h"
 #include "pad_watch.h"
+#include "phrase.h"
 #include "play_requests.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
@@ -257,7 +258,7 @@ void Speak(std::string_view text, bool interrupt) {
 	if (interrupt) answers.emplace_back(text);
 }
 bool Quiet() { return now - spokenAt >= LineMs; }
-bool JustSaid(std::string_view name) { return now - spokenAt <= JustSaidMs && !lastLine.empty() && lastLine.starts_with(name); }
+bool JustSaid(std::string_view name) { return Phrase::Leads(name, lastLine); }
 unsigned long long LastSpoken() { return spokenAt; }
 void Withhold(std::string_view, std::string_view, std::string_view) {}
 }
@@ -608,7 +609,7 @@ void SomebodyInTheWay() {
 	Choose(1);
 	Press();
 	Run(4000);
-	Check(strikes.empty() && Times("Out of reach, Shaman") == 1, "somebody in the only way leaves the enemy out of reach");
+	Check(strikes.empty() && Times("Out of reach") == 1, "somebody in the only way leaves the enemy out of reach");
 	Check(LevelMemory::Refusals() == 0, "and the ground is not blamed for them");
 	foes[1].at.y += 30;
 	Run(3000);
@@ -754,7 +755,8 @@ void AKeyAsItDies() {
 		if (told) Run(500);
 		Act();
 		Run(2000);
-		Check(Times("Killed Fallen") <= 1 && Times("Dead, Fallen") == 0 && said.back() == "No enemies", "one line at most for one death, and the key hears that nobody is left");
+		Check(Times("Killed Fallen") <= 1 && Times("Dead, Fallen") == 0 && Times("No enemies") == 1 && said.back() == (told ? "Nothing near" : "No enemies"),
+			"one line at most for one death, and a key hears that nobody is left, unless that was told already");
 	}
 }
 
@@ -785,15 +787,24 @@ void TheNearest() {
 		Check(said[0].find_first_of("0123456789") == std::string::npos, "and no distance");
 	}
 
-	// Only something to use near, pressed at once and again and again: nobody walks off.
+	// Only something to use near: a press meant for the enemy walks nowhere until it was told that nobody is left.
 	NewGame();
 	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
-	Kill();
-	for (int press = 0; press < 4; ++press) { Act(); Run(200); }
-	Check(said == std::vector<std::string>(4, "No enemies") && orders == 0, "a press meant for the enemy says there is none, and does not walk");
-	Run(500);
+	AddFoe(1, "Fallen", {2, 0}, 1);
+	Choose(1);
 	Act();
-	Check(said.back() == "Akara" && RunOut(5000) && orders > 0, "a later one takes the nearest thing to use, and names it");
+	while (foes.size() > 1) { ScreenReader::Speak("a long line", false); Update(); }
+	said.clear();
+	orders = 0;
+	Act();
+	Check(said == std::vector<std::string>{"No enemies"} && orders == 0, "a press before that says there is none, and does not walk");
+	Act();
+	Check(said.back() == "Akara" && RunOut(5000) && orders > 0, "the next one takes the nearest thing to use, and names it");
+	NewGame();
+	AddFoe(3, "Akara", {10, 8}, 1).friendly = true;
+	Kill(); // which tells it
+	Act();
+	Check(said == std::vector<std::string>{"Akara"} && RunOut(5000) && orders > 0, "told unasked, the first press does");
 
 	// Nothing at all.
 	NewGame();

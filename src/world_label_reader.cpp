@@ -13,12 +13,14 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace D2RAccess::WorldLabelReader {
 namespace {
 // The world label last dropped for being out of sight, so the log records each
 // one once instead of on every UI poll.
 std::string g_hiddenLabel, g_quietMonster;
+std::string g_monster; // the last one admitted, as the plate has it
 uint32_t g_worldTargetId = 0; // the unit the world label last named, and that label
 std::string g_worldTargetBody;
 MonsterNames::Gate g_monsterNames;
@@ -28,7 +30,7 @@ GameWord g_gameWord;
 constexpr std::string_view MonsterPlate = "HUDMonsterHealth";
 }
 
-bool Read(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focus, UiText::Readout& readout,
+bool Read(const D2RL::PluginContext* context, NativeUi::Focus focus, UiText::Readout& readout,
 	bool& renderedDescription, UiText::Reader& reader) {
 	// The health plate also shows friendly summons. Use identity before the enemy
 	// reach/repeat rules, including when the plate still shows the previous unit.
@@ -72,25 +74,33 @@ bool Read(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		// The scan's name says which one of a shared label: "Cairn Stone, downward drop" (a tester, 2026-10-14).
 		readout.body = TargetSight::Spoken(readout.body, bearer);
 	}
+	g_monsterNames.Look(NpcService::EnemyShown);
 	if (!monsterLabel) g_monsterNames.Absent();
 	else {
 		const bool visible = bearer.sight == TargetSight::Sight::Visible;
 		if (!g_monsterNames.Admit(readout.body, visible ? std::optional{bearer.distance} : std::nullopt,
-			visible && bearer.important, EntityCueService::NamingReach(), now)) {
+			visible && bearer.important, EntityCueService::NamingReach())) {
 			if (g_quietMonster != readout.body) {
 				g_quietMonster = readout.body;
-				AsyncLog::InfoF(context, "[interaction] out of reach or just heard, not spoken -> \"%s\" distance=%.1f",
+				AsyncLog::InfoF(context, "[interaction] out of reach or heard already, not spoken -> \"%s\" distance=%.1f",
 					readout.body.c_str(), visible ? bearer.distance : -1.0);
 			}
 			readout = {};
 			renderedDescription = false;
 		} else {
 			g_quietMonster.clear();
+			g_monster = readout.body;
 			readout.body = MonsterNames::Speakable(readout.body);
 		}
 	}
 	g_unborne = !focus.panel && !summon && !monsterLabel && !readout.Empty() && bearer.sight == TargetSight::Sight::Unknown;
 	return monsterLabel;
+}
+
+News::Words MonsterWords(std::string text) {
+	// A name the world's own list has nobody for can't be looked up again.
+	const bool borne = NpcService::EnemyShown(g_monster) == true;
+	return [text = std::move(text), label = g_monster, borne] { return borne && NpcService::EnemyShown(label) == false ? std::string{} : text; };
 }
 
 void Said(std::string_view text, uint64_t now) {
@@ -105,6 +115,7 @@ bool GameSaid(std::string_view name, uint64_t ordered) { return g_gameWord.Tells
 void Reset() {
 	g_hiddenLabel.clear();
 	g_quietMonster.clear();
+	g_monster.clear();
 	g_monsterNames.Reset();
 	g_unborne = false;
 	g_gameWord.Reset();

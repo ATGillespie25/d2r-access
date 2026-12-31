@@ -255,6 +255,20 @@ std::string DropNow(uint32_t id) {
 	const auto item = std::ranges::find(snapshot.items, id, &GroundItems::Item::id);
 	return item == snapshot.items.end() ? std::string{} : Drops::Say(*item, snapshot.player, Strings::Current());
 }
+// Those of the items walked past that still lie beside the player.
+std::string NearbyNow(const std::vector<uint32_t>& ids) {
+	const auto state = GameSession::Now();
+	GroundItems::Snapshot snapshot;
+	if (!NativeGroundItems::Read(state.player, state.session, snapshot)) return {};
+	std::string names;
+	for (const uint32_t id : ids) {
+		const auto item = std::ranges::find(snapshot.items, id, &GroundItems::Item::id);
+		if (item == snapshot.items.end()
+			|| std::hypot(item->position.x - snapshot.player.x, item->position.y - snapshot.player.y) > GroundItems::RearmRadius) continue;
+		names += (names.empty() ? "" : "; ") + item->name;
+	}
+	return names;
+}
 void Suspend(const D2RL::PluginContext* context, const char* reason) {
 	ItemAudio::Silence();
 	g_nearbyLabels.clear();
@@ -450,7 +464,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 			if (g_draft.Felt(secrets, {snapshot.player.x, snapshot.player.y}) && !uiOwnsSpeech) {
 				AsyncLog::InfoF(context, "[items] secret door felt: %zu shut loaded, one at %.0f,%.0f", secrets.size(),
 					secrets.front().x, secrets.front().y);
-				News::Note(News::Kind::SecretDoor, Strings::Current().secretDraft);
+				News::Note({.kind = News::Kind::SecretDoor, .words = [] { return g_draft.Feels() ? std::string(Strings::Current().secretDraft) : std::string{}; }});
 			}
 		}
 	}
@@ -473,12 +487,12 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 		AsyncLog::InfoF(context, "[items] landed: id=%u %s", drop.id, drop.baseName.c_str());
 		News::Note({.kind = News::Kind::Drop, .words = [id = drop.id] { return DropNow(id); }, .about = drop.id, .rank = Drops::Rank(drop, dropSpeech)});
 	}
-	auto update = g_tracker.Tick(snapshot, now, g_speech && !uiOwnsSpeech && command == Command::None, g_sound, g_chests, g_doors, g_quests, shrines);
+	auto update = g_tracker.Tick(snapshot, g_speech && !uiOwnsSpeech && command == Command::None && !News::Waits(News::Kind::Nearby), g_sound, g_chests, g_doors, g_quests, shrines);
 	if (Tutorial::QuietWorld()) ItemAudio::Silence();
 	else if (loops) ItemAudio::Update(std::move(update.voices));
 	if (!update.speech.empty()) {
 		AsyncLog::InfoF(context, "[items] nearby: %s", update.speech.c_str());
-		News::Note(News::Kind::Nearby, update.speech);
+		News::Note({.kind = News::Kind::Nearby, .words = [ids = std::move(update.named)] { return NearbyNow(ids); }});
 	}
 }
 void Unregister() {

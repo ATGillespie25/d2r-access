@@ -11,14 +11,13 @@ using Phrase = SpeechQueue::Phrase;
 using Reason = SpeechQueue::Reason;
 
 namespace {
-constexpr uint64_t HoldMs = 700;
 constexpr uint64_t CallMs = 300; // a PRISM call's length (docs/speech-priority.md)
 
 Phrase Key(std::string text) { return {.text = std::move(text), .kind = "answer", .interrupt = true}; }
 Phrase Follow(std::string text) { return {.text = std::move(text)}; }
 Phrase Danger(std::string text) { return {.text = std::move(text), .kind = "life", .interrupt = true, .danger = true}; }
 // A window's title, which what the same moment brings lines up behind.
-Phrase Title(std::string text) { return {.text = std::move(text), .kind = "answer", .interrupt = true, .holdMs = HoldMs}; }
+Phrase Title(std::string text) { return {.text = std::move(text), .kind = "answer", .interrupt = true, .holds = true}; }
 using Lines = std::vector<std::string>;
 
 // A queue whose reader tells when it stops, and the clock beside it.
@@ -83,14 +82,33 @@ void Holds() {
 	silent.queue.Silent();
 	Check(silent.Push(Key("Ring")), "a hold ends with the reader's silence");
 	silent.Push(Title("Stash"));
-	silent.now += HoldMs;
-	Check(silent.Push(Key("Ring")), "or its time");
+	silent.Hand();
+	silent.now += SpeechPace::SpokenMs("Stash");
+	Check(!silent.Push(Key("Ring")), "not before, for a reader that tells");
+	silent.Finish();
+	silent.Push(Follow("Helm"));
+	silent.Hand();
+	Check(silent.Push(Key("Ring")), "and a later line does not bring it back");
+
+	Reader stuck; // says it tells, and never does
+	stuck.Push(Title("Stash"));
+	stuck.Hand();
+	stuck.now += SpeechPace::SpokenMs("Stash") + SpeechQueue::OverrunMs;
+	Check(stuck.Push(Key("Ring")), "a reader that never falls silent holds nothing up for good");
+	Reader guessed(false);
+	guessed.Push(Title("Personal stash"));
+	guessed.Hand();
+	Check(!guessed.Push(Key("Ring")), "one that does not tell is given the time the title should take");
+	guessed.now += SpeechPace::SpokenMs("Personal stash");
+	guessed.Hand();
+	guessed.now += SpeechPace::SpokenMs("Ring");
+	Check(guessed.Push(Key("Amulet")), "and no more");
 
 	// The stash's notices keep their place before what the focus reads next.
 	Reader leads;
 	leads.Push(Key("Ring"));
 	leads.Hand();
-	leads.Push({.text = "Ring moved to the stash", .holdMs = 2500});
+	leads.Push({.text = "Ring moved to the stash", .holds = true});
 	Check(!leads.Push(Key("Empty cell")), "the cell's reading waits behind it");
 	leads.Finish();
 	Check(leads.said == Lines{"+Ring", "Ring moved to the stash", "Empty cell"}, "and nothing waits for a silence");

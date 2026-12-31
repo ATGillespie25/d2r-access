@@ -5,8 +5,6 @@
 
 namespace D2RAccess::PlaceSpeech {
 namespace {
-// A guess, about as long as a tab's name takes to say: a place read later has nothing to wait behind.
-constexpr uint64_t UnderMs = 1500;
 constexpr std::string_view Ends = ",.\r\n", Joins = ",.\r\n ";
 
 size_t SkipJoins(std::string_view text, size_t at) { return std::min(text.find_first_not_of(Joins, at), text.size()); }
@@ -46,8 +44,8 @@ void Book::Window(std::string title) {
 	window_ = std::move(title);
 }
 
-void Book::Tab(std::string title, uint64_t now) {
-	Under(title, now);
+void Book::Tab(std::string title) {
+	Under(title);
 	window_ = std::move(title);
 }
 
@@ -62,22 +60,22 @@ Line Book::TabNews(std::string_view tab) {
 	return {std::string(tab), true};
 }
 
-void Book::Under(std::string title, uint64_t now) {
+void Book::Under(std::string title) {
 	++headings_;
 	heading_ = title;
-	under_ = std::move(title);
-	underSince_ = now;
+	title_ = std::move(title);
+	under_ = waits_ = true;
 	underPlace_ = {};
 }
 
-bool Book::Follows(std::string& text, const Place& place, uint64_t now) {
-	if (!underSince_ || now - underSince_ >= UnderMs || (underPlace_ && underPlace_ != place)) {
-		underSince_ = 0;
+bool Book::Follows(std::string& text, const Place& place) {
+	if (!under_ || (underPlace_ && underPlace_ != place)) {
+		HeadingHeard();
 		return false;
 	}
 	underPlace_ = place;
-	if (!under_.empty() && text.starts_with(under_ + ". ")) text.erase(0, under_.size() + 2);
-	return true;
+	if (!title_.empty() && text.starts_with(title_ + ". ")) text.erase(0, title_.size() + 2);
+	return waits_;
 }
 
 bool Book::HeadingIs(std::string_view title) const { return !title.empty() && title == heading_; }

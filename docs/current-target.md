@@ -69,9 +69,9 @@ crossed. A friend or a place on the map is walked up to. Unexplored ground is wa
 to use an enemy or a living player (`CurrentTarget::Usable`).
 
 **With no target** F takes the nearest enemy on screen, says "Fallen, left" and strikes it (`act_service.cpp`). Without one it takes the
-nearest usable thing on screen, within 20 steps, and names it; with none it says "Nothing near". A target it finds dead counts as none. Within
-1 second of an enemy's death (`KillWatch::JustMs`) a press with no enemy on screen was likely meant for the one that died: it says "No enemies"
-and nothing else happens.
+nearest usable thing on screen, within 20 steps, and names it; with none it says "Nothing near". A target it finds dead counts as none. After
+an enemy's death a press with no enemy on screen was likely meant for the one that died: until the player has been told "No enemies" once, by the key
+or unasked, it says that and nothing else happens (`KillNotice::OwesNone`).
 
 **An enemy is struck once** with the left-hand skill (`CombatService::Strike`). Off the screen it is walked to first, as
 anything else is and however long that takes, then walked up to as the held key does. The order is given when the character is free, since one given in the middle of a

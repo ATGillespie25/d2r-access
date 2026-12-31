@@ -6,20 +6,10 @@ is a proposal, not yet checked against the code. Take a line out when its timer 
 
 ## 1. Speech, the scanner and F: first
 
-- `PromptMs` 3 s and `MessageMs` 60 s (`news_board.h`): unsaid kills, outcomes and chat are dropped. Instead: kills add up until
-  a gap or "No enemies"; an outcome lasts until a newer one or the area is left; chat lasts until it is said.
-- `CalmMs` 3 s (`news.h`): levels, quests and gold wait after a blow. Instead: no living enemy on screen and no window open.
-- `JustSaidMs` 2 s (`screen_reader.h`): whether a name is said again. Instead: it was the very last thing said.
-- `JustMs` 1 s (`kill_watch.h`): F mashed after a kill. Instead: the player has not been told "No enemies" yet.
-- `LongestMs` 10 s (`kill_watch.h`): a late death by poison or fire goes unsaid. Instead: watch the enemy until it is dead or gone.
 - `PassMs` 10 s (`jump.h`), `StaleSelectionMs` 10 s (`map_survey_service.cpp`), `RestartMs` 10 s (`minion_report.h`): a list starts at the
   nearest again. Instead: the player has moved or acted, or the area changed.
-- `NamingMs` 5 s (`news_board.h`): news waits for the area's name. Instead: read the name as the area changes.
-- Lines that wait behind another: `ArrivalMs` 2.5 s (`place_discovery`), `ArrivalHoldMs` 2.5 s (`detour_service`), `OrderLeadMs` 1.5 s
-  (`cairn_scroll_service`), `LeadHoldMs` 2.5 s and `HeadingHoldMs` 0.7 s (`screen_reader.h`), `TitleMs` 1.2 s (`menu_cursor_service`),
-  `InsteadMs` 0.7 s (`skill_key_service`), `SpeechGapMs` 0.9 s (`ground_items.h`), `UnderMs` 1.5 s (`place_speech`). Instead: the
+- Lines that wait behind another: `ArrivalMs` 2.5 s (`place_discovery`) and `ArrivalHoldMs` 2.5 s (`detour_service`). Instead: the
   reader has fallen silent.
-- `repeatMs` 10 s (`monster_names.h`) and 3 s (`crosshair.h`): the same name or lock sound again. Instead: it left and came back.
 
 ## 2. Walking and fighting: after the first live run
 
@@ -38,6 +28,7 @@ Each of these decides that something is stuck or over, so replacing one needs pl
 ## 3. The rest
 
 - The tutorial's waits and its two second presses (`tutorial_*`, `speech_pace.h`). A question should stand until another key.
+- `FightMs` 3 s (`tutorial_player.cpp`): its next words wait after a blow. An enemy on screen would not do, since a step can be about that very enemy.
 - `ForgetConfirmMs` 3 s (`terrain_service`): the same.
 - `SettingsIdleMs` 30 s (`settings_menu.cpp`): the settings list closes itself.
 - `SelectHintDelayMs` 5 s (`front_end_hints`), `PromptWaitMs` 3 s (`title_screen`), `HandFirstCheckMs` 4 s (`hand_notice`), `JoiningMs` 3 s

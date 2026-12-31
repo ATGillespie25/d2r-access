@@ -21,6 +21,8 @@ void Unregister();
 TargetSight::Sight LabelSight(std::string_view label);
 // The nearest entity in sight that the label names, from the same snapshot.
 TargetSight::Bearer LabelTarget(std::string_view label);
+// Whether a living enemy the label names is on screen, in sight or behind a wall; none when the world can't be read.
+std::optional<bool> EnemyShown(std::string_view label);
 // A hidden summon owns the plate too, with an empty name to suppress it.
 std::optional<SummonTarget::Target> AimedSummon();
 // The nearest NPC's name, empty when none is loaded: the vendor a shop belongs

@@ -90,10 +90,10 @@ int g_beltSlot = -2;
 
 // A tab changed. The menu switcher's is the panel the window announcer has just named. MEASURED 2026-09-21: "Character"
 // was said twice, the second time with interrupt, which cut off what was queued behind the first.
-PlaceSpeech::Line TabNews(const D2RL::PluginContext* context, std::string_view tab, uint64_t now) {
+PlaceSpeech::Line TabNews(const D2RL::PluginContext* context, std::string_view tab) {
 	if (tab.empty()) return {};
 	auto news = PlaceSpeech::Shared().TabNews(tab);
-	PlaceSpeech::Shared().Under(std::string(tab), now);
+	PlaceSpeech::Shared().Under(std::string(tab));
 	if (!news.interrupt) AsyncLog::InfoF(context, "[tabs] %s is named already, still to say \"%s\"", std::string(tab).c_str(), news.text.c_str());
 	return news;
 }
@@ -135,7 +135,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	if (conversation) {
 		if (!hire) Reset();
 		// A vendor's LT/RT before the cursor reaches a grid: the trade menu behind still reads (a tester, 2026-10-18).
-		if (const auto news = TabNews(context, tabChange, now); !news.text.empty()) ScreenReader::Speak(news.text, news.interrupt);
+		if (const auto news = TabNews(context, tabChange); !news.text.empty()) ScreenReader::Speak(news.text, news.interrupt);
 		return false;
 	}
 	if (hire) return true;
@@ -381,7 +381,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	if (!belt.location.empty()) readout.option = BeltReader::Line(belt, readout.option);
 	const bool helpChanged = help != g_spokenHelp || helpContext != g_helpContext;
 	g_help = help;
-	const bool monsterLabel = WorldLabelReader::Read(context, now, focus, readout, renderedDescription, g_reader);
+	const bool monsterLabel = WorldLabelReader::Read(context, focus, readout, renderedDescription, g_reader);
 	if (inventory != g_inventory) {
 		// Leaving the inventory for play silences what it was saying; leaving it
 		// for another tab does not, because that tab's title is already being
@@ -407,7 +407,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		// player's inventory -- is taken as the baseline and not read again.
 		if (readout.Empty() || focus.panel != g_readPanel) g_reader.Reset();
 		else (void)g_reader.Update(readout, now, 0);
-		auto news = TabNews(context, tabChange, now);
+		auto news = TabNews(context, tabChange);
 		Append(news.text, cursorNotice);
 		if (!news.text.empty()) ScreenReader::Speak(news.text, news.interrupt);
 		return true;
@@ -488,13 +488,13 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	if (!announcement.text.empty()) {
 		SkillBranchReader::NoteTab(focus, progression, announcement.text);
 		D2RAccess::AsyncLog::InfoF(context, "[interaction] %s -> \"%s\"", readout.context.c_str(), announcement.text.c_str());
-		SkillBranchReader::Lead(context, now, focus, progression, readout.body, announcement.text);
+		SkillBranchReader::Lead(context, focus, progression, readout.body, announcement.text);
 		WorldLabelReader::Said(announcement.text, now);
-		const bool behindTitle = PlaceSpeech::Shared().Follows(announcement.text, here, now);
+		const bool behindTitle = PlaceSpeech::Shared().Follows(announcement.text, here);
 		g_readPanel = focus.panel;
 		// A monster name is incremental combat news, never a context change; so is an
 		// inventory cell whose item left under the cursor (Y's stash notice goes first).
-		if (monsterLabel) News::Note(News::Kind::EnemyName, announcement.text);
+		if (monsterLabel) News::Note({.kind = News::Kind::EnemyName, .words = WorldLabelReader::MonsterWords(announcement.text)});
 		else if (const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Readout, here, announcement.text,
 			!behindTitle && !skillDetailFollows && !(inventory && announcement.sameFocus), announcement.focus); !line.text.empty())
 			ScreenReader::Speak(line.text, line.interrupt);

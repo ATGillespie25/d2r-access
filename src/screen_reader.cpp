@@ -2,7 +2,7 @@
 #include "process_lifetime.h"
 #include "async_log.h"
 #include "call_timing.h"
-#include "speech_pace.h"
+#include "phrase.h"
 #include "speech_queue.h"
 
 #include <prism.h>
@@ -464,7 +464,7 @@ bool Quiet() {
 
 bool JustSaid(std::string_view name) {
 	std::lock_guard<std::mutex> lock(g_mutex);
-	return !name.empty() && g_lastText.starts_with(name) && GetTickCount64() - g_lastSpoken < JustSaidMs;
+	return Phrase::Leads(name, g_lastText);
 }
 
 void LogTo(const D2RL::PluginContext* context) { g_log = context; }
@@ -506,11 +506,6 @@ void Deliver(SpeechQueue::Phrase phrase) {
 	g_wake.notify_one();
 	LogEvents(events);
 }
-
-uint64_t HoldFor(unsigned long long untilMs) {
-	const auto now = GetTickCount64();
-	return untilMs > now ? untilMs - now : 0;
-}
 }
 
 void Speak(std::string_view text, bool interrupt) {
@@ -518,15 +513,15 @@ void Speak(std::string_view text, bool interrupt) {
 }
 
 void Danger(std::string_view text) {
-	Deliver({.text = std::string(text), .kind = "danger", .interrupt = true, .danger = true, .holdMs = SpeechPace::SpokenMs(text)});
+	Deliver({.text = std::string(text), .kind = "danger", .interrupt = true, .danger = true, .holds = true});
 }
 
-void Lead(std::string_view text, unsigned long long untilMs) {
-	Deliver({.text = std::string(text), .kind = "notice", .holdMs = HoldFor(untilMs)});
+void Lead(std::string_view text) {
+	Deliver({.text = std::string(text), .kind = "notice", .holds = true});
 }
 
-void Urge(std::string_view text, unsigned long long untilMs) {
-	Deliver({.text = std::string(text), .kind = "answer", .interrupt = true, .holdMs = HoldFor(untilMs)});
+void Urge(std::string_view text) {
+	Deliver({.text = std::string(text), .kind = "answer", .interrupt = true, .holds = true});
 }
 
 void Pressed() {

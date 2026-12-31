@@ -50,6 +50,6 @@ A tester (controller) heard no order. His log shows it read on all four openings
 behind "Scroll of Inifuss", then cut off within 20 ms: the game reopens the inventory beside the
 scroll and moves its cursor to another item ("Viridian Small Charm"), which the interaction
 reader announces as a new focus, interrupting. That cursor move is also the "jump to another
-slot" he reported. The order now goes through `ScreenReader::Lead`: for 1.5 s an interrupting
+slot" he reported. The order now goes through `ScreenReader::Lead`: until it has been said an interrupting
 phrase queues behind it and Stop waits. On the pad the scroll opens on a held press ("Hold ? to
 Read", ui-controller.json `ReadScrollController`); a short one picks the scroll up.

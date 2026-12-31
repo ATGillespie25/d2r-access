@@ -8,22 +8,26 @@ constexpr std::string_view Bullet = "\xE2\x80\xA2"; // U+2022
 }
 
 bool Gate::Admit(std::string_view label, std::optional<double> distance, bool important,
-	std::optional<double> reach, uint64_t now, const Settings& settings) {
-	std::erase_if(shown_, [&](const Shown& shown) { return now < shown.at || now - shown.at > settings.repeatMs; });
+	std::optional<double> reach) {
+	empty_ = false;
 	if (!important && distance && reach && *distance > *reach) { current_.clear(); return false; }
 	auto shown = std::find_if(shown_.begin(), shown_.end(), [&](const Shown& entry) { return entry.label == label; });
 	if (shown == shown_.end()) {
-		shown_.push_back({std::string(label), now});
+		shown_.push_back({std::string(label)});
 		current_ = label;
 		return true;
 	}
-	// Still the display that was admitted, or the same name back too soon;
-	// either way it counts as shown now, so a pack trading the target keeps
-	// every one of its names quiet for as long as the trading goes on.
-	shown->at = now;
-	if (current_ == label) return true;
+	if (current_ == label) return true; // still the display that was admitted
 	current_.clear();
 	return false;
+}
+
+void Gate::Look(const OnScreen& onScreen) {
+	std::erase_if(shown_, [&](Shown& shown) {
+		const auto there = onScreen(shown.label);
+		if (there == true) shown.borne = true;
+		return there == false && shown.borne ? true : there != true && empty_;
+	});
 }
 
 std::string Speakable(std::string_view label) {

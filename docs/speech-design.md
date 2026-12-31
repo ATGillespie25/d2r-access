@@ -80,8 +80,9 @@ One question per command, one sentence back.
 ### 2.4 Unasked speech while playing
 
 - One line at a time, and only when nothing is being said (2.9). Danger is the exception.
-- News that can be looked up is told as long as it is true. A death and an outcome can't be: after 3 seconds they are dropped, logged as stale.
-- What is only new waits for calm: 3 seconds since the last blow or skill, and no window open.
+- News is told as long as it is true, however late. Deaths add up until there is a gap or "No enemies" is said, an outcome stands until a newer
+  one, and both go with the area they were in.
+- What is only new waits for calm: no living enemy on screen, and no window open. Where the world can't be read it doesn't wait.
 - Presets. Terse: danger, target, outcomes. Standard, the default: also elites, bosses, drops, friends. Verbose:
   also effects ending, and places.
 - Unratified.
@@ -184,18 +185,18 @@ what is said is yards.
   fact that is no longer true says nothing: life that is well again, a drop somebody took. A new one about the same thing takes the old one's place.
 - **A key that has told it takes it away.** After the life key, "Life 48" isn't said again.
 - **The first of these questions that has something to say goes first,** with one fact to a line:
-  1. Where am I? A new area's name. Nothing else but life is said before it, for 5 seconds at most.
+  1. Where am I? A new area's name, known as the level changes. The game's banner, seconds later, only adds a word of its own: "Terrorized".
   2. Am I all right? Life and mana, effects, broken gear, ammunition.
   3. Did it work? Deaths, the next enemy, outcomes.
   4. How are the others, and the fight? The boss's life, the mercenary, friends and what they write.
   5. Is there something for me here? Drops, a secret door, the tutorial.
   6. What's new? Quests, a level, places, gold, the way on. This one waits for calm (2.4).
 - **Several of a kind make one line:** "Poisoned. Frozen", "Killed 3", "Picked up 2", or the best drop and how many more.
-- **Other people's words** are said whole, each as its own line, within a minute. Chat comes at the next silence, in a fight too.
+- **Other people's words** are said whole, each as its own line, however late. Chat comes at the next silence, in a fight too.
 - **Once sent, a line is done with.** Cut off by the player's key, it is not said again.
 - **A death** is said once, whoever notices it: "Killed Fallen" when nobody asked, or "Dead" when that enemy's name was the last thing said.
   A key that asks about that enemy hears "Dead, Fallen". Of the last enemy about, "No enemies" says it all.
-- **F names its target again** unless its name was the last thing said, less than 2 seconds ago.
+- **F names its target again** unless its name was the very last thing said, however long ago.
 
 ## 3. Vocabulary
 
@@ -258,7 +259,7 @@ target. It cannot repeat an alert or an outcome. Missing, in order of value:
 
 - **Repeat last:** the last phrase spoken, word for word.
 - **Review buffer:** the last 100 phrases, stepped back and forward, in play and in menus. It holds what was
-  spoken, cut off, stale or digest, and mod errors.
+  spoken, cut off or digest, and mod errors.
 - **Re-orient:** target, enemies, area. "Fallen Shaman, up, 8. Enemies: 7, mostly up. Blood Moor." The
   target leads because it goes stale fastest. An empty clause is left out.
 - **Input help:** while on, a key says what it does and does nothing, the game's own keys included.
@@ -292,10 +293,10 @@ Every change either speaks or logs why it didn't.
 - **Transcript:** `[speech]` lines in the plugin log hold each phrase and whether it interrupted. News also has its
   kind, and a line when it is discarded. A fact dropped unsaid has only its kind and number, since it was never worded. Still to add: the trigger.
 - **Silence** is logged as `[speech] silent`, a reason, the kind and the text, once per event. The reasons, a
-  closed set: no change, already named, below threshold, merged, stale, no longer true, told by a key, settling in, game voice,
+  closed set: no change, already named, below threshold, merged, no longer true, told by a key, settling in, game voice,
   switched off, player took over, interrupted, stopped, replaced, area left, game left.
 - **Settling in:** for 2 seconds after joining or changing area, what is already there isn't news. Places on a new map are
-  the exception (section 9, 29). Townsfolk already there are named once the area's name has been said, or after 5 seconds without one.
+  the exception (section 9, 29). Townsfolk already there are named after the area.
 
 ## 8. When the game's sound comes first
 
@@ -406,10 +407,10 @@ unratified.
 
 55. F always puts enemies before loot: what is chosen, else the nearest enemy on screen, said with its name and direction, else the nearest
     thing to use, else "Nothing near" (the owner, 2026-12-30).
-56. Within 1 second of a kill, F with no enemy on screen says "No enemies" and doesn't walk the character off to loot: the press was likely
-    meant for the enemy that died.
+56. After a kill, F with no enemy on screen says "No enemies" and doesn't walk the character off to loot, until the player has been told so once,
+    by F or unasked: the press was likely meant for the enemy that died. The next one goes for loot (the owner, 2026-12-30).
 57. A key is answered at once, and a death it didn't ask about waits for a silence, on its own (2.9).
-58. An outcome waits for a silence, 3 seconds at most, rather than being dropped when another key is pressed: whether the potion was picked up still matters.
+58. An outcome waits for a silence, until a newer one or another area, rather than being dropped when another key is pressed: whether the potion was picked up still matters.
 59. An enemy a key takes by itself is said with its direction and no distance: it is near, and the direction is what tells it from the last one.
 60. "Can't read the world", refused, dead, loading and switched off each have words of their own (7), instead of "unavailable" for all.
 61. Gold that F was pressed at is told as the outcome of that order (72). Gold walked over is news, and its sum waits for calm.
@@ -477,7 +478,7 @@ Pressing again:
 The start says the target's name alone; the key already said the verb. Then one outcome: **token, name.**
 The start answers the key and cuts in; the outcome waits for a silence (2.9). Of a held attack only the words of the look its press begins with cut in.
 
-- **Accepted:** "Akara." Silent if its name was the last thing said, less than 2 seconds ago. Said all the same when the order takes the place of a
+- **Accepted:** "Akara." Silent if its name was the very last thing said. Said all the same when the order takes the place of a
   skill key that had yet to cast, so that the player doesn't wait for the cast.
 - **Arrived:** "Arrived, Akara." Not said when the arrival speaks for itself: a conversation, an item, a new area. At unexplored ground: "Arrived."
 - **Done:** "Used, Chest." "Picked up, Ist Rune.", or "Picked up." alone when the item's name has just been heard (65). Gold gone for is "Picked up" when just named with that amount, else "450 gold"; gold walked over is its sum once it is calm. "Dropped, Buckler." "Sold, Buckler, 12 gold."

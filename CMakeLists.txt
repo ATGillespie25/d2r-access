@@ -259,6 +259,7 @@ add_library(d2r-access SHARED
 	src/speech_queue.cpp
 	src/news.cpp
 	src/news_board.cpp
+	src/enemies_about.cpp
 	src/minion_report.cpp
 	src/summon_target.cpp
 	src/party_reader.cpp
@@ -822,7 +823,7 @@ if(BUILD_TESTING)
 	add_test(NAME charge-chord COMMAND charge-chord-tests)
 	d2r_test(news-board-tests tests/news_board_tests.cpp src/news_board.cpp src/phrase.cpp src/speech_strings.cpp)
 	add_test(NAME news-board COMMAND news-board-tests)
-	d2r_test(news-play-tests tests/news_play_tests.cpp src/news.cpp src/news_board.cpp src/kill_notice.cpp src/kill_watch.cpp src/target_service.cpp src/current_target.cpp src/phrase.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/auto_walk.cpp src/navigation_grid.cpp src/entity_model.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
+	d2r_test(news-play-tests tests/news_play_tests.cpp src/news.cpp src/news_board.cpp src/enemies_about.cpp src/kill_notice.cpp src/kill_watch.cpp src/target_service.cpp src/current_target.cpp src/phrase.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/auto_walk.cpp src/navigation_grid.cpp src/entity_model.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(news-play-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME news-play COMMAND news-play-tests)
 	d2r_test(call-timing-tests tests/call_timing_tests.cpp)
@@ -877,7 +878,7 @@ if(BUILD_TESTING)
 	target_link_libraries(walk-leg-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME walk-leg COMMAND walk-leg-tests)
 	# Fights and walks whole, press by press, by the real services over a level in memory.
-	d2r_test(fight-walk-tests tests/fight_walk_tests.cpp src/news.cpp src/news_board.cpp src/phrase.cpp src/kill_notice.cpp src/kill_watch.cpp src/act_service.cpp src/skill_aim.cpp src/teleport_aim.cpp src/combat_service.cpp src/movement_service.cpp src/feature_report.cpp src/steer_service.cpp src/standing_units.cpp src/walk_leg.cpp src/walk_orders.cpp src/play_scene.cpp src/target_service.cpp src/target_readout.cpp src/level_memory.cpp src/body_state.cpp src/play_requests.cpp src/current_target.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/steer_hold.cpp src/back_away.cpp src/blocked_step.cpp src/spoken_direction.cpp src/carried_walk.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp src/ground_items.cpp src/auto_walk.cpp src/route_finder.cpp src/route_start.cpp src/navigation_policy.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/pad_links.cpp src/room_graph.cpp src/walk_obstacles.cpp src/entity_model.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
+	d2r_test(fight-walk-tests tests/fight_walk_tests.cpp src/news.cpp src/news_board.cpp src/enemies_about.cpp src/phrase.cpp src/kill_notice.cpp src/kill_watch.cpp src/act_service.cpp src/skill_aim.cpp src/teleport_aim.cpp src/combat_service.cpp src/movement_service.cpp src/feature_report.cpp src/steer_service.cpp src/standing_units.cpp src/walk_leg.cpp src/walk_orders.cpp src/play_scene.cpp src/target_service.cpp src/target_readout.cpp src/level_memory.cpp src/body_state.cpp src/play_requests.cpp src/current_target.cpp src/combat_target.cpp src/attack_reach.cpp src/entity_cues.cpp src/steer_hold.cpp src/back_away.cpp src/blocked_step.cpp src/spoken_direction.cpp src/carried_walk.cpp src/pass_through.cpp src/crossing_memory.cpp src/level_areas.cpp src/ground_items.cpp src/auto_walk.cpp src/route_finder.cpp src/route_start.cpp src/navigation_policy.cpp src/level_view.cpp src/level_route.cpp src/level_detour.cpp src/pad_links.cpp src/room_graph.cpp src/walk_obstacles.cpp src/entity_model.cpp src/navigation_grid.cpp src/collision_world.cpp src/speech_strings.cpp src/async_log.cpp)
 	target_link_libraries(fight-walk-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME fight-walk COMMAND fight-walk-tests)
 	d2r_test(standing-units-tests tests/standing_units_tests.cpp src/standing_units.cpp src/collision_world.cpp)
@@ -1079,6 +1080,8 @@ if(BUILD_TESTING)
 	add_test(NAME game-word COMMAND game-word-tests)
 	d2r_test(place-news-tests tests/place_news_tests.cpp)
 	add_test(NAME place-news COMMAND place-news-tests)
+	d2r_test(area-name-tests tests/area_name_tests.cpp)
+	add_test(NAME area-name COMMAND area-name-tests)
 	d2r_test(place-speech-tests tests/place_speech_tests.cpp src/place_speech.cpp)
 	add_test(NAME place-speech COMMAND place-speech-tests)
 	d2r_test(cursor-voice-tests tests/cursor_voice_tests.cpp src/cursor_voice.cpp src/place_speech.cpp)

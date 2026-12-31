@@ -152,10 +152,10 @@ std::string SettledNotice(const D2RL::PluginContext* context, NativeUi::Focus fo
 	if (answer == Answer::Sold) return ItemWords::Sold(ItemWords::Departed(name()), brought);
 	if (!g_handSpeech) return {};
 	if (answer == Answer::Released) return strings.itemReleased;
-	// Said first and held: the cell's own reading follows within a second.
+	// Said first and held: the cell's own reading follows it.
 	if (const auto warning = type.name == "BeltWidget" ? BeltReader::OutOfReach(focus.widget) : std::string{}; !warning.empty()) {
 		AsyncLog::InfoF(context, "[belt] put out of reach -> \"%s\"", warning.c_str());
-		ScreenReader::Urge(warning, now + ScreenReader::LeadHoldMs);
+		ScreenReader::Urge(warning);
 	}
 	const auto destination = Destination(context, focus, type);
 	return destination.empty() ? std::string(strings.itemReleased) : Formatted(strings.itemPlacedIn, destination);

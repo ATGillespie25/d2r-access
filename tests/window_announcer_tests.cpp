@@ -31,7 +31,7 @@ std::string Said() {
 
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); }
-void Urge(std::string_view text, unsigned long long) { speech.push_back({std::string(text), true, true}); }
+void Urge(std::string_view text) { speech.push_back({std::string(text), true, true}); }
 }
 namespace D2RAccess::Localization {
 std::string Text(std::string_view key) {

@@ -62,20 +62,29 @@ void Order() {
 		"am I all right, did it work, my friends, is there something here, what is new");
 }
 
+// Nothing waits for a time: what ends a fact is a newer one, its own words, the area or the game.
 void Late() {
 	Bench bench;
+	bool shut = false;
 	bench.Note(Say(Kind::Kill, "Killed Fallen", 1));
 	bench.Note(Say(Kind::Outcome, "Used, Chest", 2));
 	bench.Note(Say(Kind::Notice, "Bob: over here"));
-	bench.Note(Say(Kind::Gold, "12 gold"));
-	bench.now += PromptMs;
-	Check(bench.board.Waits(Kind::Kill), "three seconds are not too late");
-	++bench.now;
-	Check(bench.Finish() == Lines{"Bob: over here", "12 gold"}, "after them a death and an outcome are not said, what lasts is");
-	Check(bench.Dropped(Reason::Stale, Kind::Kill) == 1 && bench.Dropped(Reason::Stale, Kind::Outcome) == 1, "and each is logged once");
+	bench.Note({.kind = Kind::SecretDoor, .words = [&] { return shut ? std::string("A door") : std::string{}; }});
+	bench.now += 600'000;
+	bench.Note(Say(Kind::Kill, "Killed Shaman", 2));
+	bench.Note(Say(Kind::Outcome, "Arrived, Akara", 3));
+	Check(bench.Finish() == Lines{"Killed 2", "Arrived, Akara", "Bob: over here"}, "kills add up until there is a gap, of outcomes the newest is said, a message in any case");
+	Check(bench.Dropped(Reason::Replaced, Kind::Outcome) == 1 && bench.Dropped(Reason::Untrue, Kind::SecretDoor) == 1, "and what is dropped is logged");
+
+	bench.Note(Say(Kind::Kill, "Killed Fallen", 1));
+	bench.Note(Say(Kind::Outcome, "Refused, Chest", 2));
 	bench.Note(Say(Kind::Notice, "Bob: over here"));
-	bench.now += MessageMs + 1;
-	Check(bench.Finish().empty(), "a minute is too late for a message");
+	bench.board.EnterArea();
+	Check(bench.Finish() == Lines{"Bob: over here"} && bench.Dropped(Reason::AreaLeft, Kind::Outcome) == 1 && bench.Dropped(Reason::AreaLeft, Kind::Kill) == 1,
+		"deaths and outcomes of an area that was left are not said, however soon");
+	bench.Note(Say(Kind::Kill, "Killed Fallen", 1));
+	(void)bench.board.Told(Kind::Kill);
+	Check(bench.Finish().empty(), "nor deaths a key's answer has told");
 }
 
 void Calm() {
@@ -83,7 +92,8 @@ void Calm() {
 	bench.Note(Say(Kind::Level, "Level 3"));
 	bench.Note(Say(Kind::Outcome, "Dead"));
 	Check(bench.Finish(Fighting) == Lines{"Dead"} && bench.board.Waits(Kind::Level), "what is only new waits for the fight to be over");
-	bench.now += MessageMs * 5;
+	bench.now += 600'000;
+	Check(bench.Finish(Fighting).empty() && bench.board.Waits(Question::New), "it is kept meanwhile");
 	Check(bench.Finish() == Lines{"Level 3"}, "however long that takes");
 }
 
@@ -130,22 +140,18 @@ void Areas() {
 	Bench bench;
 	bench.Note(Say(Kind::Drop, "Ring, left", 1));
 	bench.Note(Say(Kind::Level, "Level 3"));
-	bench.board.EnterArea(bench.now);
+	bench.board.EnterArea();
 	bench.Note(Say(Kind::Townsfolk, "Warriv, down left, 7", 1));
 	bench.Note(Say(Kind::Life, "Life 40", OwnLife));
-	Check(bench.Finish() == Lines{"Life 40"} && bench.Dropped(Reason::AreaLeft, Kind::Drop) == 1, "until the area is named nothing but life is said of it");
-	bench.Note(Say(Kind::Area, "Entering The Rogue Encampment"));
-	Check(bench.Finish() == Lines{"Entering The Rogue Encampment", "Level 3", "Warriv, down left, 7"}, "then the rest, without what lay in the old one");
-	bench.board.EnterArea(bench.now + 100);
-	bench.Note(Say(Kind::Outcome, "Arrived, Akara"));
-	Check(bench.Finish() == Lines{"Arrived, Akara"}, "a name said just before the change of area counts as its name");
-	bench.now += Board::NamingMs;
-	bench.board.EnterArea(bench.now);
+	bench.Note(Say(Kind::Area, "The Rogue Encampment"));
+	Check(bench.Finish() == Lines{"The Rogue Encampment", "Life 40", "Level 3", "Warriv, down left, 7"} && bench.Dropped(Reason::AreaLeft, Kind::Drop) == 1,
+		"the area leads, and what lay in the old one is gone");
+	bench.board.EnterArea();
 	bench.Note(Say(Kind::Notice, "Bob: hi"));
-	bench.now += Board::NamingMs - 1;
-	Check(bench.Finish().empty(), "an area that is not named is waited for");
-	++bench.now;
-	Check(bench.Finish() == Lines{"Bob: hi"}, "for five seconds");
+	Check(bench.Finish() == Lines{"Bob: hi"}, "an area whose name can't be read holds nothing back");
+	bench.Note(Say(Kind::Area, "Blood Moor"));
+	bench.Note(Say(Kind::Area, "Cold Plains"));
+	Check(bench.Finish() == Lines{"Cold Plains"}, "of two gone through before a gap only the last is named");
 	bench.Note(Say(Kind::Level, "Level 4"));
 	bench.board.LeaveGame();
 	Check(bench.Finish().empty() && bench.Dropped(Reason::GameLeft, Kind::Level) == 1, "and a game that is left has no news");

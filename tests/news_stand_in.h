@@ -9,8 +9,10 @@ void Note(Fact fact) {
 	if (const auto text = fact.words(); !text.empty()) Heard(fact.kind, text);
 }
 bool Told(Kind, std::optional<uint32_t>) { return false; }
-bool Waits(Kind) { return false; }
+bool waits = false; // something noted is still to be said
+bool Waits(Kind) { return waits; }
 void Fought() {}
+uint64_t LastFought() { return 0; }
 bool Calm() { return true; }
 bool On(Topic) { return true; }
 void SetOn(Topic, bool) {}

@@ -84,7 +84,7 @@ struct Voice {
 	uint32_t id = 0; Sound sound{}; float right = 0, front = 0, gain = 0, pitch = 1;
 	SourceKind source = SourceKind::Item;
 };
-struct Update { std::vector<Voice> voices; std::string speech; };
+struct Update { std::vector<Voice> voices; std::string speech; std::vector<uint32_t> named; }; // `named`: whose names the speech is
 
 // Accessibility tuning in collision subtiles, not assumed native pickup ranges.
 inline constexpr double AudibleRadius = 30, SpeakRadius = 3;
@@ -107,8 +107,7 @@ inline constexpr size_t MaxShrineVoices = 2;
 inline constexpr size_t MaxDoorwayVoices = MaxDoorVoices;
 // Teleport pads stand two of a kind in an Arcane Sanctuary room: a platform's pair is what is used from it.
 inline constexpr size_t MaxPadVoices = 2;
-// Spacing for the rest of a pile; an item that has just come within reach speaks at once.
-inline constexpr uint64_t SpeechGapMs = 900, PollMs = 50, SnapshotExpiryMs = 300;
+inline constexpr uint64_t PollMs = 50, SnapshotExpiryMs = 300;
 inline constexpr uint64_t LoaderConfigCheckMs = 2000; // the loader's options can change while the game runs
 // Exits never move, so their list is refreshed slowly; only the listener position is polled fast.
 inline constexpr uint64_t ExitRefreshMs = 500;
@@ -174,13 +173,12 @@ class Tracker {
 public:
 	// Quest sources reserve a share first, then landmarks, doors, containers and ordinary items.
 	// A quest item on the ground is an item; a quest object (a Cairn Stone) has its own switch.
-	Update Tick(const Snapshot& snapshot, uint64_t now, bool speechEnabled, bool itemLoops = true,
+	// `speechEnabled` false keeps the names for later: a menu is open, or the last group has not been said yet.
+	Update Tick(const Snapshot& snapshot, bool speechEnabled, bool itemLoops = true,
 		bool containerLoops = true, bool doorLoops = true, bool questLoops = true, bool shrineLoops = true);
 	void Reset();
 private:
-	uint64_t session_ = 0, lastSpeech_ = 0;
-	bool hasSpoken_ = false;
+	uint64_t session_ = 0;
 	std::unordered_map<uint32_t, bool> spoken_;
-	std::unordered_set<uint32_t> waiting_; // within reach but held back by the name cap or UI
 };
 }

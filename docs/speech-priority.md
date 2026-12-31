@@ -19,16 +19,18 @@ Once handed to the screen reader, a line is done with. If something cuts it off 
 ## What comes next
 
 `News::Tick` is last in each update. If `ScreenReader::Quiet`, it asks the board (`src/news_board.*`, pure and tested) for one line. The table `Rows` in
-`news_board.h` gives each kind its question, what becomes of several that wait together, how long it lasts, whether it belongs to the area, and its
+`news_board.h` gives each kind its question, what becomes of several that wait together, whether it belongs to the area, and its
 switch in the settings. **A new kind of news is a new row there.** A kind should need no code of its own in the board.
 
-- Without a lifetime in the table, a fact waits as long as it is true. A death or an outcome has 3 seconds (`PromptMs`), other people's words a minute
-  (`MessageMs`).
-- Leaving an area drops what was only of that area. The new one's name goes first, and only life is said before it, for 5 seconds at most (`NamingMs`).
-- `News::Calm` is 3 seconds without a blow or a skill (`CalmMs`, fed by `News::Fought`) and no window open. What is only new waits for it, and for the
-  tutorial to finish its message.
+- No fact has a time to live. It ends by being said, by a newer one, by its own words finding it no longer true, or with its area or game. So a fact
+  that can stop being true needs words that ask.
+- Leaving an area drops what was only of that area. The new one's name goes first. `game_text_reader.cpp` notes it at the event that tells the level, and
+  `area_name.h` works out what the banner adds. Where the name can't be read, the banner's own words are said, and nothing waits for them.
+- `News::Calm` is no living enemy on screen (`EnemiesAbout`) and no window open. What is only new waits for it, and for the tutorial to finish its
+  message. A world that can't be read counts as calm: a check of the game's code that failed must not silence levels and quests for good.
 
-The reader's silence comes from PRISM's `is_speaking`. For a reader that cannot tell, the end of each line is guessed at 60 ms a character
+The reader's silence comes from PRISM's `is_speaking`. NVDA answers it, MEASURED 2026-12-30 with NVDA 2026.3 and PRISM 0.18.3; the log says at the
+first line whether this one does. For a reader that cannot tell, the end of each line is guessed at 60 ms a character
 (`speech_pace.h`). One that never stops talking is reading something of its own, and is waited for `OverrunMs` (5 s) past that guess.
 
 ## The speech thread
@@ -38,7 +40,7 @@ way can't be broken off, and an interruption is the very next one made. That cos
 2026-12-27). `tests/screen_reader_tests.cpp` checks this on a stand-in for PRISM.
 
 **Holds are for menus alone.** A window's title comes with a reading of its first cell, which also cuts in; a notice that an item was moved comes with
-a reading of the cell it left. The first of such a pair holds (`Urge`, `Lead`): until the reader is silent, or for the time given at most, our own
+a reading of the cell it left. The first of such a pair holds (`Urge`, `Lead`): until the reader is silent, our own
 interruptions line up behind it. The player's next key ends it (`ScreenReader::Pressed`).
 
 ## Settings

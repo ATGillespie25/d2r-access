@@ -51,6 +51,9 @@ std::deque<Action> g_queue;
 uint64_t g_due = 0;
 uint64_t g_speechEnd = 0; // when what the tutorial said should be over, guessed
 SpeechPace::Pause g_pause{QuietMs, PatienceMs}; // a message waits for a pause in speech
+// The peace after the last blow or skill before the next words: a step may be about the very enemy in sight, so they
+// can't wait for it to be gone. docs/time-limits.md, 3
+constexpr uint64_t FightMs = 3000;
 bool g_hurry = false; // the player asked for the message to come: it does not wait for a pause in speech
 
 // The front action's sounds at their own pace, each name kept for reading back; true once all are heard.
@@ -192,7 +195,7 @@ void PlayMessages(const D2RL::PluginContext* context, uint64_t now, bool inPlay,
 		const auto kind = g_queue.front().kind;
 		if (kind == ActionKind::Chime || kind == ActionKind::Keep) {
 			uint64_t waited = 0;
-			if (!g_hurry && ((inPlay && !News::Calm()) || !g_pause.Due(now, ScreenReader::LastSpoken(), &waited))) break;
+			if (!g_hurry && ((inPlay && now - News::LastFought() < FightMs) || !g_pause.Due(now, ScreenReader::LastSpoken(), &waited))) break;
 			if (waited) AsyncLog::InfoF(context, "[tutorial] no pause in speech for %llu ms: the message goes in line",
 				static_cast<unsigned long long>(waited));
 		}

@@ -25,7 +25,7 @@ void Say(const D2RL::PluginContext* context, const std::vector<Item>& items, con
 		std::snprintf(text, sizeof(text), format, name.c_str());
 		AsyncLog::InfoF(context, "[cube] %s id=%u class=%u x%d -> \"%s\"", kind, item.id, item.classId, group.count, text);
 		// The focus re-reads the cell the item left; the news goes first.
-		ScreenReader::Lead(text, GetTickCount64() + ScreenReader::LeadHoldMs);
+		ScreenReader::Lead(text);
 	}
 }
 }
@@ -36,7 +36,7 @@ void Tick(const D2RL::PluginContext* context) {
 	g_wasOpen = open;
 	if (!open) return;
 	AsyncLog::Info(context, "[cube] window opened");
-	ScreenReader::Urge(Strings::Current().cubeOpened, GetTickCount64() + ScreenReader::LeadHoldMs);
+	ScreenReader::Urge(Strings::Current().cubeOpened);
 }
 
 void Announce(const D2RL::PluginContext* context, const std::vector<Item>& before, const std::vector<Item>& now,

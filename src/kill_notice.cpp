@@ -1,8 +1,10 @@
 #include "kill_notice.h"
 
 #include "async_log.h"
+#include "enemies_about.h"
 #include "game_session.h"
 #include "kill_watch.h"
+#include "map_survey.h"
 #include "movement_service.h"
 #include "native_entities.h"
 #include "news.h"
@@ -12,25 +14,19 @@
 #include "speech_strings.h"
 #include "target_service.h"
 
-#include <windows.h>
 #include <algorithm>
 #include <vector>
 
 namespace D2RAccess::KillNotice {
 namespace {
 const D2RL::PluginContext* g_context = nullptr;
-KillWatch::Watch g_watch;
+KillWatch::Watch g_watch{MapSurvey::Settings{}.missesBeforeForgetting};
+bool g_owesNone = false; // OwesNone
 
-// The game has nobody left that Tab would go to. One silence asks for each fact it looks at.
+// The game has nobody left that Tab would go to. A world that can't be read says no such thing.
 bool NoneLeft() {
-	static uint64_t looked = 0;
-	static bool none = false;
-	if (const uint64_t now = GetTickCount64(); now - looked >= KillWatch::LookMs) {
-		looked = now;
-		Play::Scene scene;
-		none = Play::Look(GameSession::Now(), scene, false) && scene.read && Play::Monsters(scene).empty();
-	}
-	return none;
+	EnemiesAbout::Reset(); // as it is now: the last answer can be from before the death
+	return EnemiesAbout::Any() == false;
 }
 }
 
@@ -43,7 +39,7 @@ void Struck(const Play::Lifecycle& state, const EntityModel::Entity& enemy, uint
 bool Elite(const EntityModel::Entity& enemy) { return enemy.enemy.important || enemy.enemy.boss; }
 
 bool Claim(const EntityModel::Entity& enemy, bool asked) {
-	if (g_watch.Claim(enemy.id, asked, GetTickCount64())) return true;
+	if (g_watch.Claim(enemy.id, asked)) return g_owesNone = true;
 	ScreenReader::Withhold(enemy.name, "outcome", "already named");
 	return false;
 }
@@ -65,26 +61,46 @@ void Died(const EntityModel::Entity& enemy, bool asked) {
 }
 
 void NoteNone() {
-	News::Note({.kind = News::Kind::NoEnemies, .words = [] { return NoneLeft() ? std::string(Strings::Current().targetNone) : std::string{}; }});
+	News::Note({.kind = News::Kind::NoEnemies, .words = []() -> std::string {
+		if (!NoneLeft()) return {};
+		NoneSettled();
+		return Strings::Current().targetNone;
+	}});
 }
 void SayNone() {
 	ScreenReader::Speak(Strings::Current().targetNone, true);
+	NoneTold();
+}
+void NoneTold() {
 	News::Told(News::Kind::Kill);
 	News::Told(News::Kind::NoEnemies);
+	NoneSettled();
 }
 
-void Said(uint32_t id) { g_watch.Done(id, GetTickCount64()); }
-bool Told(uint32_t id) { return g_watch.Told(id, GetTickCount64()); }
-bool JustKilled() { return g_watch.JustTold(GetTickCount64()); }
-void Clear() noexcept { g_watch.Clear(); }
+void Said(uint32_t id) { g_watch.Done(id); }
+bool Told(uint32_t id) { return g_watch.Told(id); }
+void Alive(uint32_t id) { g_watch.Alive(id); }
+bool OwesNone() { return g_owesNone; }
+void NoneSettled() noexcept { g_owesNone = false; }
+void Clear() noexcept {
+	g_watch.Clear();
+	g_owesNone = false;
+}
 
 void Tick(const Play::Lifecycle& state, uint64_t now) {
 	if (!g_watch.Due(state.session, state.level, MovementService::CurrentMode() == MovementService::Mode::Fight, now)) return;
 	std::vector<EntityModel::Entity> entities;
 	if (!NativeEntities::Read(state.player, state.session, entities, {.wholeLevel = true})) return;
+	const uint32_t id = g_watch.Enemy()->id;
 	const auto dead = NativeEntities::LastDeadMonsters();
-	const auto killed = g_watch.Seen(std::ranges::find(dead, g_watch.Enemy()->id) != dead.end());
-	if (!killed) return;
+	using Look = KillWatch::Watch::Look;
+	const auto killed = g_watch.Seen(std::ranges::find(dead, id) != dead.end() ? Look::Dead
+		: std::ranges::any_of(entities, [id](const auto& entity) { return entity.kind == EntityModel::Kind::Enemy && entity.id == id; })
+			? Look::Alive : Look::Absent);
+	if (!killed) {
+		if (!g_watch.Armed()) AsyncLog::InfoF(g_context, "[keyboard] id=%u is gone: its death is not watched for any more", id);
+		return;
+	}
 	AsyncLog::InfoF(g_context, "[keyboard] id=%u died after the last strike", killed->id);
 	Died(*killed, false);
 	TargetService::Finish(*killed, "dead, and said so");

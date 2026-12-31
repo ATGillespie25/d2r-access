@@ -1,6 +1,7 @@
 #include "news.h"
 
 #include "async_log.h"
+#include "enemies_about.h"
 #include "game_session.h"
 #include "play_screen.h"
 #include "screen_reader.h"
@@ -25,7 +26,7 @@ void LogKind(const char* what, Kind kind, uint32_t about) {
 
 void OnSession(const D2RL::PluginContext*, const GameSession::Event& event) {
 	if (event.kind == GameSession::Kind::Left) g_board.LeaveGame();
-	else if (event.now.level && event.now.level != event.before.level) g_board.EnterArea(GetTickCount64());
+	else if (event.now.level && event.now.level != event.before.level) g_board.EnterArea();
 }
 }
 
@@ -38,8 +39,9 @@ void Note(Fact fact) {
 
 bool Told(Kind kind, std::optional<uint32_t> about) { return g_board.Told(kind, about); }
 bool Waits(Kind kind) { return g_board.Waits(kind); }
+bool Calm() { return !GameSession::Now().ready || (PlayScreen::InPlay() && !EnemiesAbout::Any().value_or(false)); }
 void Fought() { g_fought = GetTickCount64(); }
-bool Calm() { return !GameSession::Now().ready || (GetTickCount64() - g_fought >= CalmMs && PlayScreen::InPlay()); }
+uint64_t LastFought() { return g_fought; }
 
 bool On(Topic topic) { return !g_off[static_cast<size_t>(topic)]; }
 void SetOn(Topic topic, bool on) { g_off[static_cast<size_t>(topic)] = !on; }
@@ -57,7 +59,9 @@ void Unregister() {
 
 void Tick() {
 	if (ScreenReader::Quiet())
-		if (const auto line = g_board.Next(GetTickCount64(), Calm() && !Tutorial::Busy(), Strings::Current())) {
+		// The world is looked at for enemies only while there is something for a calm to say.
+		if (const bool calm = g_board.Waits(Question::New) && !Tutorial::Busy() && Calm();
+			const auto line = g_board.Next(GetTickCount64(), calm, Strings::Current())) {
 			const auto name = RowOf(line->kind).name;
 			AsyncLog::InfoF(g_context, "[news] %.*s after %llu ms", static_cast<int>(name.size()), name.data(), static_cast<unsigned long long>(line->waited));
 			ScreenReader::Speak(line->text, false);

@@ -10,6 +10,7 @@
 #include "native_entities.h"
 #include "native_ground_items.h"
 #include "news.h"
+#include "phrase.h"
 #include "play_scene.h"
 #include "play_screen.h"
 #include "screen_reader.h"
@@ -34,6 +35,7 @@ uint64_t now = 0, origin = 1'000'000, spokenAt = 0;
 Lines sent;
 std::vector<Entity> foes;
 GameSession::Handler session = nullptr;
+bool inPlay = true, readable = true;
 }
 
 extern "C" {
@@ -43,7 +45,7 @@ extern decltype(&FixtureTicks) const __imp_GetTickCount64 = &FixtureTicks;
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool) { sent.emplace_back(text); spokenAt = now; }
 bool Quiet() { return now - spokenAt >= LineMs; }
-bool JustSaid(std::string_view name) { return !sent.empty() && now - spokenAt <= JustSaidMs && sent.back().starts_with(name); }
+bool JustSaid(std::string_view name) { return !sent.empty() && Phrase::Leads(name, sent.back()); }
 void Withhold(std::string_view, std::string_view, std::string_view) {}
 }
 namespace D2RAccess::GameSession {
@@ -51,7 +53,7 @@ Play::Lifecycle Now() { return {true, 42, 1, 0, 2, 0, 0}; }
 bool Subscribe(const char*, Kinds, Handler handler) { session = handler; return true; }
 void Unsubscribe(Handler) {}
 }
-namespace D2RAccess::PlayScreen { bool InPlay() { return true; } }
+namespace D2RAccess::PlayScreen { bool InPlay() { return inPlay; } }
 namespace D2RAccess::Tutorial { bool Busy() { return false; } }
 namespace D2RAccess::MovementService { Mode CurrentMode() { return Mode::Idle; } }
 namespace D2RAccess::NativeEntities {
@@ -64,7 +66,7 @@ bool ReadLevel(uint32_t, uint64_t, GroundItems::Snapshot&) { return false; }
 }
 namespace D2RAccess::GroundItems::LootFilter { bool Loops(const Item&) { return true; } }
 namespace D2RAccess::Play {
-bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand>&) { scene.entities = foes; return scene.read = true; }
+bool Look(const Lifecycle&, Scene& scene, bool, bool, const std::optional<Errand>&) { scene.entities = foes; return scene.read = readable; }
 std::vector<CombatTarget::Candidate> Monsters(const Scene& scene) {
 	std::vector<CombatTarget::Candidate> found;
 	for (const auto& foe : scene.entities) found.push_back({.entity = foe});
@@ -152,7 +154,7 @@ void ALevelInAFight() {
 	Answer(59.28, "No loot");
 	Outcome(59.74, chest, &Strings::Table::outcomeUsed);
 	Expect(61.5, {"Quill Rat, left, 2", "Dead", "Quill Rat, left, 3", "Zombie, left, 9", "Dead", "Zombie, left, 1", "Zombie, left, 1", "Dead",
-		"Quill Rat, right, 4", "No enemies", "Chest", "No loot", "Used, Chest", "Level 3. Stat points: 10, skill points: 1"},
+		"Quill Rat, right, 4", "No enemies", "Level 3. Stat points: 10, skill points: 1", "Chest", "No loot", "Used, Chest"},
 		"a level gained in a fight is heard once, after it, and the last death says that nobody is left");
 }
 
@@ -174,8 +176,8 @@ void ACrowd() {
 	Key(31.72, 5, "down right, 10");
 	Dies(40.77, 5);
 	Expect(45, {"Fallen, down right, 2", "Dead", "Fallen, down right", "Fallen, down right, 3", "Dead", "Fallen, down right, 4", "Dead",
-		"Fallen, down right, 12", "Killed Fallen", "Zombie, down right, 10", "No enemies"},
-		"a death is one word right after the name, and carries it once that is two seconds old");
+		"Fallen, down right, 12", "Dead", "Zombie, down right, 10", "No enemies"},
+		"a death is one word while the name is the last thing said, however long the fight took");
 }
 
 // 12:31:43 to 12:31:55, with F as it has worked since, which takes the enemies before the loot
@@ -204,7 +206,7 @@ void AFightAndLoot() {
 	Name(53.29, armour);
 	Outcome(53.8, armour, &Strings::Table::outcomePickedUp, News::Kind::PickedUp);
 	Expect(57, {"Killed Fallen", "Fallen, left, 3", "Fallen, up, 2", "Dead", "Zombie, up", "Fallen, down left, 2", "Dead", "Zombie, up left", "Zombie, up left, 4",
-		"Zombie, left, 2", "Dead", "Zombie, left", "Dead", "Fallen, up left", "No enemies", "Quilted Armor, socketed", "Picked up", "3 gold"},
+		"Zombie, left, 2", "Dead", "Zombie, left", "Dead", "Fallen, up left", "No enemies", "3 gold", "Quilted Armor, socketed", "Picked up"},
 		"nothing of ours cuts off an answer, and gold waits for the fight to be over");
 
 	// The potion chosen with J, and Tab pressed on the way to it.
@@ -225,19 +227,41 @@ void Arriving() {
 		event.now.level = 2;
 		session(nullptr, event);
 	};
-	const Lines expected{"Entering The Rogue Encampment", "Warriv, down left, 7"};
 	Begin(57);
+	Answer(57, "Warriv's caravan");
+	News::Note(News::Kind::Drop, "Ring, left");
 	enter();
 	News::Note(News::Kind::Townsfolk, "Warriv, down left, 7");
-	To(57.3);
-	News::Note(News::Kind::Area, "Entering The Rogue Encampment");
-	Expect(61, expected, "nobody is down left in a place that is not named yet");
-	Begin(57);
-	News::Note(News::Kind::Area, "Entering The Rogue Encampment");
-	To(57.1);
-	enter();
-	News::Note(News::Kind::Townsfolk, "Warriv, down left, 7");
-	Expect(61, expected, "whichever of the name and the change of area comes first");
+	News::Note(News::Kind::Area, "Rogue Encampment"); // of the same moment (game_text_reader)
+	Expect(61, {"Warriv's caravan", "Rogue Encampment", "Warriv, down left, 7"}, "the area leads what is in it, and nothing of the old one follows");
+}
+
+// What is only new, and each way the wait for it ends.
+void WhatIsNew() {
+	const char* const level = "Level 3";
+	Begin(0);
+	Foe(1, "Fallen");
+	News::Note(News::Kind::Level, level);
+	Expect(300, {}, "with an enemy on screen it waits, however long that stands there");
+	foes.clear(); // out of sight, and alive
+	Expect(301, {level}, "until it has left, dead or not");
+
+	Begin(0);
+	inPlay = false;
+	News::Note(News::Kind::Level, level);
+	News::Note(News::Kind::Effect, "Poisoned");
+	Expect(300, {"Poisoned"}, "with a window open it waits, and what is urgent does not");
+	inPlay = true;
+	Expect(301, {"Poisoned", level}, "until that is shut");
+
+	Begin(0);
+	Foe(1, "Fallen");
+	readable = false;
+	News::Note(News::Kind::Level, level);
+	Expect(1, {level}, "a world that can't be read keeps nothing back");
+	Dies(2, 1);
+	Expect(4, {level, "Killed Fallen"}, "and nobody is said to be left on the strength of it");
+	readable = true;
 }
 
 // What the stretches have none of.
@@ -261,7 +285,7 @@ void WhoDied() {
 }
 
 int main() {
-	ALevelInAFight(); ACrowd(); AFightAndLoot(); Arriving(); WhoDied();
+	ALevelInAFight(); ACrowd(); AFightAndLoot(); Arriving(); WhatIsNew(); WhoDied();
 	Passed();
 	return 0;
 }

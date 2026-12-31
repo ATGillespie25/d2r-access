@@ -25,16 +25,18 @@ class Book {
 public:
 	// A window's title, or a tab named as a key turned to it, is being said.
 	void Window(std::string title);
-	void Tab(std::string title, uint64_t now);
+	void Tab(std::string title);
 	// The game reports the same as a change of tab a moment later. What is still to say of it: nothing for those very
 	// words, once, and only the rest when another bar changed with it ("Shared", then "Shared. Page 1").
 	Line TabNews(std::string_view tab);
 	// A tab changed, whoever says so. What is first read under it follows it instead of cutting it off, and does not
 	// begin by saying it again; so does the rest of that same place, a skill's description after its name. Another
-	// place cuts in, and the wait is over.
-	void Under(std::string title, uint64_t now);
-	bool Follows(std::string& text, const Place& place, uint64_t now);
-	void HeadingHeard() { underSince_ = 0; }
+	// place cuts in, and the wait is over. Once the reader has fallen silent there is nothing left to wait behind.
+	void Under(std::string title);
+	bool Follows(std::string& text, const Place& place);
+	void HeadingHeard() { waits_ = under_ = false; }
+	// The screen reader is silent, asked before anything is said of an update.
+	void Silent() { waits_ = false; }
 	// Whether that is the heading over the player now, and how many there have been.
 	bool HeadingIs(std::string_view title) const;
 	uint32_t Headings() const { return headings_; }
@@ -74,8 +76,9 @@ private:
 	std::string window_;            // said, and its tab not yet reported
 	std::string heading_;           // the last said, whichever kind it was
 	uint32_t headings_ = 0;
-	uint64_t underSince_ = 0;       // when the tab changed, 0 once its first place was read
-	std::string under_;
+	bool under_ = false;            // no place but the first has been read under the heading
+	bool waits_ = false;            // and it may still be being said
+	std::string title_;             // the heading's own words
 	Place underPlace_;
 	Place place_;
 	By by_ = By::Nobody;

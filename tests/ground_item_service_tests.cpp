@@ -148,7 +148,7 @@ namespace D2RAccess::PanelState { const std::vector<std::string>& OpenPanels() {
 namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back(text); interrupted = false; } }
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); interrupted = interrupt; }
-void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
+void Lead(std::string_view text) { Speak(text, false); }
 }
 // What a player with no settings of their own hears of what lies about, without pressing a key (the owner, 2026-12-29:
 // the sounds for enemies and loot stay).
@@ -206,9 +206,11 @@ int main() {
 	ui = PlayScreen::State::Playing; Tick(); Check(voices.size() == 2 && speech.empty(), "resume restores audio without repeating stationary loot");
 	snapshot.items[0].id = 10; Tick(true);
 	Check(voices.size() == 2 && speech.empty(), "nonpausing inventory retains cues but does not compete with menu speech");
-	Sleep(static_cast<DWORD>(GroundItems::SpeechGapMs)); Tick(); Check(speech.size() == 1, "closing nonpausing menu permits newly nearby speech");
+	Tick(); Check(speech.size() == 1, "closing nonpausing menu permits newly nearby speech");
 	Command("sound-off"); Check(voices.size() == 1 && Portals() == 1, "sound toggle immediately cancels item sources but keeps the exit loop");
-	snapshot.items[0].id = 11; Sleep(static_cast<DWORD>(GroundItems::SpeechGapMs)); speech.clear(); Tick();
+	speech.clear(); snapshot.items[0].id = 11; News::waits = true; Tick();
+	Check(speech.empty(), "the next one waits while the last is still to be said");
+	News::waits = false; Tick();
 	Check(voices.size() == 1 && speech.size() == 1, "speech works with item loops disabled");
 	Command("sound-on"); Check(voices.size() == 2, "loops can be reenabled");
 	Command("exits-off"); Check(voices.size() == 1 && Portals() == 0, "exit loops toggle independently of item loops");

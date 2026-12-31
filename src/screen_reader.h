@@ -35,9 +35,8 @@ void Speak(std::string_view text, bool interrupt);
 void Danger(std::string_view text);
 // Whether nothing is being said or about to be: the moment for News to say something.
 bool Quiet();
-// Whether the last line given began with `name`, and hardly any time has passed: what is said next can leave it out.
-bool JustSaid(std::string_view name);
-inline constexpr unsigned long long JustSaidMs = 2000; // docs/speech-design.md, 10.2
+// Whether the last line given began with `name`, however long ago: what is said next can leave it out.
+bool JustSaid(std::string_view name); // docs/speech-design.md, 10.2
 // When anything was last given to Speak, as GetTickCount64 counts; 0 before
 // the first. For a reader of last resort that speaks only if no other did.
 unsigned long long LastSpoken();
@@ -53,17 +52,13 @@ int TellsSpeaking();
 void Swallow(std::string_view text, unsigned long long untilMs);
 // The player pressed a key or a button: what comes now is the answer, and no hold keeps it waiting.
 void Pressed();
-// How long Urge and Lead hold off what follows, at most: the hold ends as the reader falls silent, so they count in full
-// only where it cannot tell. Guesses: a heading, a window's title or a question, for long enough to be known by, and a
-// sentence of news for about its length.
-inline constexpr unsigned long long HeadingHoldMs = 700, LeadHoldMs = 2500;
-// Speaks `text` queued and keeps what we say of the same moment behind it: until `untilMs` (GetTickCount64), or the
+// Speaks `text` queued and keeps what we say of the same moment behind it: until the reader falls silent, or the
 // player's next key, an interrupting phrase lines up and Stop does nothing; only danger cuts in. So it keeps its place
 // before what follows: a notice that comes with a change the game makes in the same moment
 // (the Cairn scroll's order, as the game moves the inventory cursor beside it). For a menu alone.
-void Lead(std::string_view text, unsigned long long untilMs);
+void Lead(std::string_view text);
 // As Lead, but cutting in on what is being said: for a window's name.
-void Urge(std::string_view text, unsigned long long untilMs);
+void Urge(std::string_view text);
 // A phrase deliberately not spoken: logged as "[speech] silent, <reason>, <kind>: <text>", the
 // reason one of the closed set in docs/speech-design.md, section 7. The caller says it once.
 // The review buffer planned there (section 6) takes what is held back from here.

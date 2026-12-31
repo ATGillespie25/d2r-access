@@ -48,7 +48,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	// The keyboard's cursor names a tab before it clicks it, and a page with a title of its own is named as it opens.
 	auto& book = PlaceSpeech::Shared();
 	if (book.HeadingIs(text)) return;
-	book.Tab(text, GetTickCount64());
+	book.Tab(text);
 	// A highlight move is a context change and the player is waiting on it.
 	ScreenReader::Speak(text, true);
 }

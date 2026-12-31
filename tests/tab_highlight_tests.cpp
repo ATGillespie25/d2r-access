@@ -44,7 +44,7 @@ int main() {
 	Check(speech == std::vector<std::string>{"Audio"}, "the highlight moving along it is said");
 	Tick();
 	Check(speech.size() == 1, "once");
-	tab = "Controls"; PlaceSpeech::Shared().Tab("Controls", 1); Tick();
+	tab = "Controls"; PlaceSpeech::Shared().Tab("Controls"); Tick();
 	Check(speech.size() == 1, "a tab the keyboard's cursor has just named is not said again");
 	tab = "Gameplay"; Tick();
 	Check(speech.size() == 2 && speech.back() == "Gameplay", "the next one is");

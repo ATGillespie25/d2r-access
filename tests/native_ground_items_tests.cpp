@@ -60,11 +60,11 @@ int main(int argc, char** argv) {
 		"but one just dropped can be asked for while it falls");
 	Check(f.Read(snapshot), "read again");
 	GroundItems::Tracker tracker;
-	const auto falling = tracker.Tick(snapshot, 0, true);
+	const auto falling = tracker.Tick(snapshot, true);
 	Check(falling.voices.empty() && falling.speech.empty(), "falling objects create neither a loop nor premature proximity speech");
 	f.item.At<uint32_t>(0xC, GroundItemLayout::OnGround);
 	Check(f.Read(snapshot) && snapshot.items.size() == 1, "landed item appears in the very next snapshot");
-	const auto landed = tracker.Tick(snapshot, GroundItems::PollMs, true);
+	const auto landed = tracker.Tick(snapshot, true);
 	Check(landed.voices.size() == 1 && landed.speech == "Poción", "landing starts the correct loop and permits nearby speech without an artificial delay");
 	f.item.At<uint32_t>(0, 1);
 	Check(f.Read(snapshot) && snapshot.items.empty(), "monsters are not loot"); f.item.At<uint32_t>(0, 4);

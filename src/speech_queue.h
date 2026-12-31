@@ -24,7 +24,7 @@ public:
 		bool interrupt = false;  // cuts in on what is being said
 		bool danger = false;     // cuts in even on a phrase that holds
 		bool stop = false;       // no text: silence the reader
-		uint64_t holdMs = 0;     // for how long our own later interruptions line up behind it; the player's key ends that
+		bool holds = false;      // our own later interruptions line up behind it, until the reader is silent or the player's next key
 	};
 
 	enum class Reason { Interrupted, Stopped };
@@ -37,7 +37,7 @@ public:
 	// Takes a phrase. True when it cuts in, false when it lines up.
 	bool Push(Phrase phrase, uint64_t now);
 	// The player pressed something: nothing holds against what comes of it.
-	void Pressed() { holdUntil_ = 0; }
+	void Pressed() { holds_ = false; }
 	// Silences the reader and drops what is left. False while a phrase holds.
 	bool Stop(uint64_t now);
 
@@ -58,11 +58,11 @@ public:
 
 private:
 	void Clear(Reason reason);
+	bool Holds(uint64_t now) const { return holds_ && !Quiet(now); }
 
 	std::deque<Phrase> lane_;
 	uint64_t guessedEnd_ = 0; // of everything handed over
-	uint64_t holdUntil_ = 0;
-	bool busy_ = false, tells_ = false;
+	bool busy_ = false, tells_ = false, holds_ = false;
 	std::vector<Event> events_;
 };
 

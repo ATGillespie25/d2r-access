@@ -62,8 +62,8 @@ auto Query(const D2RL::PluginContext*, D2RL::ServiceId id, uint32_t, const void*
 const D2RL::PluginApi api{ .apiSize = D2RL::PluginApiSize, .queryService = Query };
 const D2RL::PluginContext context{ .contextSize = sizeof(D2RL::PluginContext), .api = &api };
 
-void Event(D2RL::Lifecycle::GameplayEventKind kind) {
-	const D2RL::Lifecycle::GameplayEvent event{ .structSize = D2RL::Lifecycle::GameplayEventSize, .kind = kind, .sessionGeneration = 1 };
+void Event(D2RL::Lifecycle::GameplayEventKind kind, int level = 0) {
+	const D2RL::Lifecycle::GameplayEvent event{ .structSize = D2RL::Lifecycle::GameplayEventSize, .kind = kind, .sessionGeneration = 1, .currentValue = level };
 	for (const auto& listener : listeners) if (listener.kind == kind) listener.callback(&context, &event, nullptr);
 }
 bool Settle() {
@@ -170,8 +170,9 @@ std::string FixNotice(std::string notice) { return notice; }
 namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back({text, false}); } }
 namespace D2RAccess::ScreenReader {
 void Stop() { ++stops; }
+bool Quiet() { return false; }
 void Speak(std::string_view text, bool interrupt) { speech.push_back({std::string(text), interrupt}); }
-void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
+void Lead(std::string_view text) { Speak(text, false); }
 void Withhold(std::string_view text, std::string_view kind, std::string_view reason) {
 	withheld.push_back(std::string(reason) + ", " + std::string(kind) + ": " + std::string(text));
 }
@@ -227,7 +228,7 @@ void QuestLog() {
 	land(220); Settle();
 	Check(Heard() == Words{"Act 2", Strings::Current().slotEmpty}, "another act the pad turned to is named, though its quest's place reads the same");
 	openTab = 2; nodes[1].text = nodes[2].text = "III";
-	book.Tab("Act 3", GetTickCount64()); Settle();
+	book.Tab("Act 3"); Settle();
 	Check(Heard() == Words{Strings::Current().slotEmpty}, "one a key turned to and named is not named again");
 	openTab = 0; panels.clear(); focus = {}; Settle(); speech.clear();
 }
@@ -340,12 +341,30 @@ int main() {
 	Settle();
 	Check(speech.size() == 1 && speech.back().text == "Páramo Sangriento. Aterrorizado", "a terror zone's banner says the game's word after the area's name");
 	panels.pop_back(); Settle(); speech.clear();
+	const auto banner = [](std::string name, std::string under = {}) {
+		panels.push_back({30, 0, "HUDLevelNames", UiText::Surface::Area, {{31, -1, UiText::Kind::Text, "NameText", "TextBoxWidget", name}}});
+		if (!under.empty()) panels.back().nodes.push_back({32, -1, UiText::Kind::Text, "DesecratedText", "TextBoxWidget", under});
+	};
 	levelName = "Pantano de Sangre";
-	panels.push_back({30, 0, "HUDLevelNames", UiText::Surface::Area, {
-		{31, -1, UiText::Kind::Text, "NameText", "TextBoxWidget", "Entrando en el Pantano de Sangre"}}});
-	Settle();
-	Check(speech.size() == 1 && speech.back().text == "Pantano de Sangre", "a new area is its name alone, the level's own");
-	levelName.clear();
+	Event(GameplayEventKind::LevelChanged, 2);
+	Check(speech.size() == 1 && speech.back().text == "Pantano de Sangre", "an area is named as the level changes, by the level's own name");
+	banner("Entrando en el Pantano de Sangre"); Settle();
+	Check(speech.size() == 1, "and the banner that follows says nothing more");
+	panels.pop_back(); Settle(); banner("Entrando en el Pantano de Sangre"); Settle();
+	Check(speech.size() == 1, "nor does one that comes up again in the same area");
+	panels.pop_back(); Settle();
+	Event(GameplayEventKind::LevelChanged, 3); banner("Entrando en el Pantano de Sangre", "Aterrorizado"); Settle();
+	Check(speech.size() == 3 && speech.back().text == "Aterrorizado", "a terror zone's word is added from the banner");
+	speech.clear(); News::waits = true;
+	panels.pop_back(); Settle();
+	Event(GameplayEventKind::LevelChanged, 4); banner("Entrando en el Pantano de Sangre", "Aterrorizado"); Settle();
+	Check(speech.back().text == "Pantano de Sangre. Aterrorizado", "with the name, while that still waits");
+	News::waits = false;
+	panels.pop_back(); Settle(); speech.clear(); levelName.clear();
+	Event(GameplayEventKind::LevelChanged, 5);
+	Check(speech.empty(), "a name that can't be read is not made up");
+	banner("Entrando en el Páramo"); Settle();
+	Check(speech.size() == 1 && speech.back().text == "Entrando en el Páramo", "and then the banner is said as it is");
 	speech.clear(); GameTextReader::SetEnabled(false);
 	Check(!Settle() && speech.size() == 1 && speech.back().text == Strings::Current().gameTextDisabled, "feature can be disabled");
 	speech.clear(); GameTextReader::SetEnabled(true); Settle();

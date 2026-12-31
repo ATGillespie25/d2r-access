@@ -8,12 +8,12 @@
 namespace D2RAccess {
 
 bool SpeechQueue::Push(Phrase phrase, uint64_t now) {
-	const bool cutsIn = phrase.interrupt = phrase.interrupt && (phrase.danger || now >= holdUntil_);
+	const bool cutsIn = phrase.interrupt = phrase.interrupt && (phrase.danger || !Holds(now));
 	if (cutsIn) {
 		Clear(Reason::Interrupted);
-		holdUntil_ = 0;
+		holds_ = false;
 	}
-	if (phrase.holdMs) holdUntil_ = std::max(holdUntil_, now) + phrase.holdMs;
+	holds_ = phrase.holds || Holds(now);
 	// Danger the reader has not been given yet comes after the key that would have dropped it.
 	if (cutsIn) lane_.push_front(std::move(phrase));
 	else lane_.push_back(std::move(phrase));
@@ -21,7 +21,7 @@ bool SpeechQueue::Push(Phrase phrase, uint64_t now) {
 }
 
 bool SpeechQueue::Stop(uint64_t now) {
-	if (now < holdUntil_) return false;
+	if (Holds(now)) return false;
 	Clear(Reason::Stopped);
 	lane_.push_front({.kind = "stop", .interrupt = true, .stop = true});
 	return true;
@@ -46,8 +46,7 @@ std::optional<SpeechQueue::Phrase> SpeechQueue::Take(uint64_t now) {
 
 void SpeechQueue::Silent() {
 	if (!lane_.empty()) return; // something was given to it since
-	busy_ = false;
-	holdUntil_ = 0;
+	busy_ = holds_ = false;
 }
 
 std::vector<SpeechQueue::Event> SpeechQueue::TakeEvents() { return std::exchange(events_, {}); }

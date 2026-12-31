@@ -55,7 +55,6 @@ using MenuModel::Targets;
 
 // Policy, not game constants.
 constexpr uint64_t RefreshMs = 250;     // how often the open menu is looked at again
-constexpr uint64_t TitleMs = 1200;      // what a tab is called is heard before the cursor names its first place
 constexpr uint64_t TurnMs = 1000;       // guess: a tab clicked for the cursor that is not open by then does not open
 constexpr uint64_t RefreshShare = 6;    // a long menu is looked at again less often: never more than a sixth of the time
 
@@ -79,13 +78,18 @@ bool g_entered = false;     // the cursor is where the menu was entered, and no 
 bool g_moved = false;       // see Moved: a tab turned enters its page anew, and is a key all the same
 MenuArrival::Wait g_arrival; // the main menu is still coming in, and the cursor waits for the character list
 std::string g_name, g_panel; // the control the cursor is on and its panel, by name
-uint64_t g_titleUntil = 0;  // until then the cursor waits to land: what the menu is called is being said
+bool g_titled = false;      // the cursor waits to land: what the menu is called is said first (Titled)
 uint64_t g_turnUntil = 0;   // a tab was clicked for the cursor, and is waited for until then
 
 Clock::time_point g_tickStart;     // when this tick of the menu began
 bool g_logBuild = false;           // the next build is a key's, and is logged whatever it costs
 uint64_t g_buildLogged = 0;        // when a build was last logged for being slow
 constexpr double SlowBuildMs = 10; // a build this slow is logged, at most once a second
+
+// Whether what the menu is called is still to be said, by its reader or by the cursor's own voice, or being said.
+bool Titled() {
+	return g_titled = g_titled && (CursorVoice::ExpectsTab() || !ScreenReader::Quiet());
+}
 
 PlaceSpeech::Place Here() { return PlaceSpeech::PlaceOf({0, g_place.widget}); }
 
@@ -135,7 +139,7 @@ bool Land(const D2RL::PluginContext* context, uint64_t now, const Place& place, 
 	} else {
 		if (!heading.empty()) {
 			ScreenReader::Speak(heading, true);
-			PlaceSpeech::Shared().Under(heading, now);
+			PlaceSpeech::Shared().Under(heading);
 		}
 		CursorVoice::Expect(now, name);
 	}
@@ -240,7 +244,8 @@ void Release(const D2RL::PluginContext* context, const char* reason) {
 	g_menu.clear();
 	g_client = {0, 0};
 	CursorVoice::Forget();
-	g_titleUntil = g_turnUntil = 0;
+	g_titled = false;
+	g_turnUntil = 0;
 	g_arrival = {};
 	SkillListHand::Reset();
 	MenuControls::Forget();
@@ -278,7 +283,7 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	g_menu = menu;
 	MenuParts::Read(context);
 	SortReport::Tick(context, now);
-	SkillListHand::Watch(context, now, menu);
+	SkillListHand::Watch(context, menu);
 	const Place back = Uncovered();
 	if (changed) SayDeletion(context);
 	if (Targets().empty()) {
@@ -336,7 +341,7 @@ void Refresh(const D2RL::PluginContext* context, uint64_t now) {
 	}
 	if (place == g_place && holding == g_holding && !belt.moved) return;
 	// What the menu is called is heard out first, unless an arrow asks sooner.
-	if (now < g_titleUntil) { g_refreshAt = g_titleUntil; return; }
+	if (Titled()) return;
 	g_entered = entering;
 	if (entering && changed) g_moved = false;
 	// The game's focus can be there first as a menu opens, as what covered it closes, and where an item was laid down,
@@ -393,8 +398,8 @@ void Step(const D2RL::PluginContext* context, uint64_t now, Direction direction,
 		return; // the first press says where the cursor is
 	}
 	g_entered = false;
-	const bool waited = (g_arrival.End() || now < g_titleUntil) && !g_place.widget;
-	g_titleUntil = 0;
+	const bool titled = Titled(), waited = (g_arrival.End() || titled) && !g_place.widget;
+	g_titled = false;
 	g_logBuild = true;
 	if (waited) PlaceSpeech::Shared().Forget();
 	Refresh(context, now);
@@ -436,7 +441,7 @@ void StepList(const D2RL::PluginContext* context, uint64_t now, int delta) {
 		Refresh(context, now);
 	}
 	(void)g_arrival.End();
-	g_titleUntil = 0;
+	g_titled = false;
 	g_logBuild = true;
 	Refresh(context, now);
 	g_moved = true;
@@ -459,13 +464,13 @@ void NoteDeletion() {
 void SayTab(uint64_t now, const std::string& name, bool onTab, bool readerSays) {
 	g_moved = true;
 	CursorVoice::SetSaid(onTab ? name : std::string{});
-	g_titleUntil = now + TitleMs;
+	g_titled = true;
 	if (readerSays) {
 		CursorVoice::ExpectTab(now, name);
 		return;
 	}
 	ScreenReader::Speak(name, true);
-	PlaceSpeech::Shared().Tab(name, now);
+	PlaceSpeech::Shared().Tab(name);
 	CursorVoice::Settled();
 }
 
@@ -481,7 +486,7 @@ bool Jump(const D2RL::PluginContext* context, uint64_t now, bool last) {
 
 bool TurnTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 	if (!MenuParts::Holds() || !g_engaged) return false;
-	g_titleUntil = 0;
+	g_titled = false;
 	g_logBuild = true;
 	Refresh(context, now);
 	const auto turn = g_place.widget ? MenuParts::TurnTab(g_place, delta) : std::nullopt;
@@ -497,7 +502,7 @@ bool TurnTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 void Usable(const D2RL::PluginContext* context, uint64_t now, bool back) {
 	const auto& strings = Strings::Current();
 	g_engaged = true;
-	g_titleUntil = 0;
+	g_titled = false;
 	g_logBuild = true;
 	Refresh(context, now);
 	g_moved = true;
@@ -563,7 +568,8 @@ void ForgetPath() { MenuNearest::ForgetPath(); }
 void Follow(const Place& place) { g_place = place; (void)MenuParts::Stand(place); }
 void Leave() { g_place = {}; NativeUi::ClearCursor(); }
 void RefreshIfDue(const D2RL::PluginContext* context, uint64_t now) {
-	if (g_engaged && now >= g_refreshAt && !MenuMouse::Busy()) Refresh(context, now);
+	const bool heard = g_titled && !Titled(); // what the menu is called: the cursor lands at once
+	if (g_engaged && (heard || now >= g_refreshAt) && !MenuMouse::Busy()) Refresh(context, now);
 }
 
 void Reset() {

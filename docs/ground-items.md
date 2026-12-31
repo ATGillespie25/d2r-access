@@ -20,7 +20,7 @@ rearms it, and an item that has just come within reach speaks at once, without
 waiting for the previous group. Names read together follow the user's priority:
 quest items, then potions/elixirs/scrolls, gold, and equipment or other items
 last; distance orders each tier. Up to four names are grouped per announcement;
-the rest of a pile follows in groups at least 900 ms apart while nearby. The user
+the rest of a pile follows in groups, each once the one before has been said, while nearby. The user
 confirmed this behavior in play the same day.
 There is no speech backlog for items that have already disappeared.
 The shared world-tooltip reader defers matching nearby names to avoid duplicates.

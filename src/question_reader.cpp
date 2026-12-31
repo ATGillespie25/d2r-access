@@ -55,7 +55,7 @@ bool Say(const D2RL::PluginContext* context, uint64_t now, bool keyMenu) {
 		ScreenReader::Speak(text, false);
 		return true;
 	}
-	ScreenReader::Urge(text, now + ScreenReader::HeadingHoldMs);
+	ScreenReader::Urge(text);
 	ControlHints::Offer(legends);
 	ControlHints::SpeakAfter(context, legends);
 	return true;

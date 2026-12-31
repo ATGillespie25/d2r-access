@@ -23,15 +23,22 @@ bool Elite(const EntityModel::Entity& enemy);
 void NoteNone();
 // The same as the answer to a key, which tells the deaths before it too.
 void SayNone();
+// Such an answer has been said as part of another line.
+void NoneTold();
 void Register(const D2RL::PluginContext* context);
 // The game was given a strike at `enemy`, by any key.
 void Struck(const Play::Lifecycle& state, const EntityModel::Entity& enemy, uint64_t now);
 // What became of this enemy has been said, by whoever noticed: it is not said here any more.
 void Said(uint32_t id);
-// Whether it was said a moment ago. For a part that would tell of it unasked; a key asking about it is answered.
+// Whether that was so and it has not been seen alive since. For a part that would tell of it unasked; a key asking about
+// it is answered.
 bool Told(uint32_t id);
-// An enemy's end was told less than a moment ago: a press now was likely meant for it.
-bool JustKilled();
+// The player chose this enemy, or was told of it: it is alive, raised by a shaman it may be, and its next death is another.
+void Alive(uint32_t id);
+// An enemy has died since the player was last told that none is left: the act key says so before it takes anything else.
+bool OwesNone();
+// The player has been told, or turned to something other than an enemy.
+void NoneSettled() noexcept;
 void Clear() noexcept; // another level, or a fault
 void Tick(const Play::Lifecycle& state, uint64_t now); // every update in play
 }

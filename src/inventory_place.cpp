@@ -300,7 +300,7 @@ void TickStash(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus
 			Append(text, UiText::Clean(NativeUi::SelectedTabText(bar)));
 		Append(text, page);
 		D2RAccess::AsyncLog::InfoF(context, "[stash] opened -> \"%s\"", text.c_str());
-		ScreenReader::Lead(text, now + ScreenReader::LeadHoldMs);
+		ScreenReader::Lead(text);
 		return;
 	}
 	if (page == g_sharedPage) return;

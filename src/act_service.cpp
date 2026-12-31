@@ -49,7 +49,7 @@ void UseNearest(const Play::Lifecycle& state, const Play::Scene& scene) {
 }
 
 // With no target: the nearest enemy on screen, named with its direction and struck, and only without one a thing to use.
-// Right after a kill the press was likely meant for the enemy that died: then nobody walks off to the loot.
+// After a kill the player hears once that nobody is left, by this press or before it, and only then is sent to the loot.
 // `dead`: the target, found dead by this press.
 void TakeNearest(const Play::Lifecycle& state, const Play::Scene& scene, const std::optional<Entity>& dead, bool inPlace, uint64_t now) {
 	if (const auto ranked = Play::Monsters(scene); !ranked.empty()) {
@@ -62,7 +62,7 @@ void TakeNearest(const Play::Lifecycle& state, const Play::Scene& scene, const s
 		return;
 	}
 	if (dead) (void)KillNotice::Claim(*dead, false); // "No enemies" says it
-	if (KillNotice::JustKilled()) KillNotice::SayNone();
+	if (KillNotice::OwesNone()) KillNotice::SayNone();
 	else UseNearest(state, scene);
 }
 }
@@ -81,7 +81,9 @@ void Begin(const Play::Lifecycle& state, bool inPlace, uint64_t now) {
 		TargetService::Clear("dead at the act key");
 		target = nullptr;
 	}
-	switch (CurrentTarget::ForUse(target)) {
+	const auto act = CurrentTarget::ForUse(target);
+	if (act == CurrentTarget::Act::Walk || act == CurrentTarget::Act::Use) KillNotice::NoneSettled();
+	switch (act) {
 	case CurrentTarget::Act::Lost:
 		// Off the ground by the last press, whose answer is still to come and serves for both.
 		if (ActWatch::Owes(target->entity)) {

@@ -55,52 +55,52 @@ void Position() {
 void Tracking() {
 	Tracker tracker;
 	Snapshot scene{1, {}, {Make(1)}};
-	Check(tracker.Tick(scene, 0, true).speech == "Poción", "first nearby item speaks immediately");
-	for (uint64_t t : {50, 950, 10000}) Check(tracker.Tick(scene, t, true).speech.empty(), "stationary item stays silent regardless of time");
-	scene.player = {SpeakRadius + 0.1, 0}; tracker.Tick(scene, 11000, true);
-	scene.player = {}; Check(tracker.Tick(scene, 12000, true).speech.empty(), "small boundary jitter does not rearm speech");
-	scene.player = {RearmRadius + 0.1, 0}; tracker.Tick(scene, 13000, true);
-	scene.player = {}; Check(!tracker.Tick(scene, 14000, true).speech.empty(), "leaving and returning rearms the item");
-	scene.items.clear(); Check(tracker.Tick(scene, 15000, true).voices.empty(), "pickup removes its sound immediately");
-	scene.items = {Make(1)}; Check(!tracker.Tick(scene, 16000, true).speech.empty(), "a newly dropped item is announced again");
-	scene.session++; Check(!tracker.Tick(scene, 17000, true).speech.empty(), "new game clears identities even if IDs are reused");
+	Check(tracker.Tick(scene, true).speech == "Poción", "first nearby item speaks immediately");
+	for (int look = 0; look < 3; ++look) Check(tracker.Tick(scene, true).speech.empty(), "stationary item stays silent, however often it is looked at");
+	scene.player = {SpeakRadius + 0.1, 0}; tracker.Tick(scene, true);
+	scene.player = {}; Check(tracker.Tick(scene, true).speech.empty(), "small boundary jitter does not rearm speech");
+	scene.player = {RearmRadius + 0.1, 0}; tracker.Tick(scene, true);
+	scene.player = {}; Check(!tracker.Tick(scene, true).speech.empty(), "leaving and returning rearms the item");
+	scene.items.clear(); Check(tracker.Tick(scene, true).voices.empty(), "pickup removes its sound immediately");
+	scene.items = {Make(1)}; Check(!tracker.Tick(scene, true).speech.empty(), "a newly dropped item is announced again");
+	scene.session++; Check(!tracker.Tick(scene, true).speech.empty(), "new game clears identities even if IDs are reused");
 	scene.items.push_back(Make(2));
-	Check(tracker.Tick(scene, 18000, true).speech == "Poción", "distinct item with the same name is still announced");
+	Check(tracker.Tick(scene, true).speech == "Poción", "distinct item with the same name is still announced");
 	scene.items.push_back(Make(3));
-	Check(tracker.Tick(scene, 18100, true).speech == "Poción", "an item just within reach does not wait for the previous group");
+	Check(tracker.Tick(scene, true).speech == "Poción", "an item just within reach is said, the previous group having been");
 	tracker.Reset();
-	Check(tracker.Tick(scene, 20000, false).speech.empty(), "UI can suppress proximity speech");
-	Check(!tracker.Tick(scene, 21000, true).speech.empty(), "suppressed items remain eligible after closing a nonpausing menu");
+	Check(tracker.Tick(scene, false).speech.empty(), "UI can suppress proximity speech");
+	Check(!tracker.Tick(scene, true).speech.empty(), "suppressed items remain eligible after closing a nonpausing menu");
 	tracker.Reset(); scene.items = {Make(1, {}, "")};
-	Check(tracker.Tick(scene, 22000, true).speech.empty(), "unavailable localized name does not consume an announcement");
-	scene.items[0].name = "Oro"; Check(tracker.Tick(scene, 23000, true).speech == "Oro", "delayed localization is announced once available");
+	Check(tracker.Tick(scene, true).speech.empty(), "unavailable localized name does not consume an announcement");
+	scene.items[0].name = "Oro"; Check(tracker.Tick(scene, true).speech == "Oro", "delayed localization is announced once available");
 	tracker.Reset(); scene.items.clear();
 	for (uint32_t i = 0; i < 20; ++i) scene.items.push_back(Make(i, {}, std::to_string(i)));
-	auto batch = tracker.Tick(scene, 24000, true);
+	auto batch = tracker.Tick(scene, true);
 	Check(batch.voices.size() == MaxVoices && batch.speech == "0; 1; 2; 3", "piles keep a bounded mix and bounded speech groups");
 	float gain = 0; for (const auto& voice : batch.voices) gain += voice.gain;
 	Check(gain <= MixGainLimit + 0.0001f, "worst case pile has audio headroom");
-	Check(tracker.Tick(scene, 24050, true).speech.empty(), "the rest of a pile waits for the speech gap");
-	Check(tracker.Tick(scene, 25000, true).speech == "4; 5; 6; 7", "remaining objects in a pile are read in subsequent groups");
+	for (int look = 0; look < 3; ++look) Check(tracker.Tick(scene, false).speech.empty(), "the rest of a pile waits until that is said");
+	Check(tracker.Tick(scene, true).speech == "4; 5; 6; 7", "remaining objects in a pile are read in subsequent groups");
 	tracker.Reset(); scene.items = {Make(1), Make(1)};
-	batch = tracker.Tick(scene, 26000, true);
+	batch = tracker.Tick(scene, true);
 	Check(batch.voices.size() == 1 && batch.speech == "Poción", "duplicate traversal cannot produce duplicate voices or speech");
 	scene.items = {Make(2, {NAN, 0})};
-	batch = tracker.Tick(scene, 27000, true); Check(batch.voices.empty() && batch.speech.empty(), "corrupt positions stay silent");
+	batch = tracker.Tick(scene, true); Check(batch.voices.empty() && batch.speech.empty(), "corrupt positions stay silent");
 	tracker.Reset(); scene.items = {Make(1)};
 	Item exit = Make(50, {4, 4}, ""); exit.sound = Sound::Portal; scene.landmarks = {exit};
-	batch = tracker.Tick(scene, 28000, true);
+	batch = tracker.Tick(scene, true);
 	Check(batch.voices.size() == 2 && batch.voices[0].sound == Sound::Portal && batch.speech == "Poción", "an exit loops with the portal sound and is never spoken");
-	batch = tracker.Tick(scene, 29000, true, false);
+	batch = tracker.Tick(scene, true, false);
 	Check(batch.voices.size() == 1 && batch.voices[0].sound == Sound::Portal, "item loops off keeps the exit loop");
 	scene.landmarks = {exit, exit};
-	Check(tracker.Tick(scene, 30000, true).voices.size() == 2, "duplicate exits share one voice");
+	Check(tracker.Tick(scene, true).voices.size() == 2, "duplicate exits share one voice");
 	scene.landmarks = {Make(50, {AudibleRadius, 0}, "")};
-	Check(tracker.Tick(scene, 31000, true).voices.size() == 1, "an exit out of range is silent");
+	Check(tracker.Tick(scene, true).voices.size() == 1, "an exit out of range is silent");
 	scene.items.clear();
 	for (uint32_t i = 0; i < 20; ++i) scene.items.push_back(Make(i, {}, std::to_string(i)));
 	scene.landmarks = {exit};
-	batch = tracker.Tick(scene, 32000, true);
+	batch = tracker.Tick(scene, true);
 	Check(batch.voices.size() == MaxVoices && batch.voices[0].sound == Sound::Portal, "a pile never starves the exit loop");
 	scene.landmarks.clear();
 	scene.items.clear();
@@ -119,16 +119,16 @@ void PotionsAfterLoot() {
 		scene.items.push_back(potion);
 	}
 	scene.items.push_back(Make(100, Sound::Rare, "Anillo", {20, 0}));
-	auto batch = tracker.Tick(scene, 1000, false);
+	auto batch = tracker.Tick(scene, false);
 	Check(batch.voices.size() == MaxVoices && std::any_of(batch.voices.begin(), batch.voices.end(), [](const Voice& voice) { return voice.id == 100; }),
 		"a far ring is heard over the nearer potions");
 	GroundItems::SetPotionsLast(false);
-	batch = tracker.Tick(scene, 2000, false);
+	batch = tracker.Tick(scene, false);
 	Check(std::none_of(batch.voices.begin(), batch.voices.end(), [](const Voice& voice) { return voice.id == 100; }),
 		"with the switch off the nearest are heard, as before");
 	GroundItems::SetPotionsLast(true);
 	scene.items.pop_back();
-	Check(tracker.Tick(scene, 3000, false).voices.size() == MaxVoices, "with nothing else near, the potions take every voice");
+	Check(tracker.Tick(scene, false).voices.size() == MaxVoices, "with nothing else near, the potions take every voice");
 }
 // The audible loot filter keeps only some drop loops while it is on.
 void LootFiltering() {
@@ -146,7 +146,7 @@ void LootFiltering() {
 	scene.items.push_back(Make(6, Sound::Gold, "Oro", {7, 0}));
 	const auto heard = [&](uint64_t now) {
 		std::vector<uint32_t> ids;
-		for (const auto& voice : tracker.Tick(scene, now, false).voices) ids.push_back(voice.id);
+		for (const auto& voice : tracker.Tick(scene, false).voices) ids.push_back(voice.id);
 		std::sort(ids.begin(), ids.end());
 		return ids;
 	};
@@ -170,26 +170,26 @@ void SpeechPriority() {
 	Tracker tracker;
 	Snapshot scene{1, {}, {Make(1, Sound::Normal, "Gorro", {0.5, 0}), Make(2, Sound::Potion, "Poción", {1, 0}),
 		Make(3, Sound::Gold, "37 Oro", {1.5, 0}), Make(4, Sound::Quest, "Cubo Horádrico", {2, 0})}};
-	Check(tracker.Tick(scene, 1000, true).speech == "Cubo Horádrico; Poción; 37 Oro; Gorro",
+	Check(tracker.Tick(scene, true).speech == "Cubo Horádrico; Poción; 37 Oro; Gorro",
 		"one spot reads quest item, consumable and gold before the nearer equipment");
-	scene.player = {RearmRadius + 2.1, 0}; tracker.Tick(scene, 1100, true);
+	scene.player = {RearmRadius + 2.1, 0}; tracker.Tick(scene, true);
 	scene.player = {};
-	Check(tracker.Tick(scene, 1200, true).speech == "Cubo Horádrico; Poción; 37 Oro; Gorro",
-		"stepping off and straight back reads the pile again without waiting for the speech gap");
+	Check(tracker.Tick(scene, true).speech == "Cubo Horádrico; Poción; 37 Oro; Gorro",
+		"stepping off and straight back reads the pile again");
 
 	tracker.Reset();
 	scene.items = {Make(10, Sound::Magic, "Arco corto, mágico")};
-	Check(tracker.Tick(scene, 4000, true).speech == "Arco corto, mágico", "equipment alone is read");
+	Check(tracker.Tick(scene, true).speech == "Arco corto, mágico", "equipment alone is read");
 	scene.items.push_back(Make(11, Sound::Potion, "Poción"));
-	Check(tracker.Tick(scene, 4050, true).speech == "Poción", "a potion arriving next is read at once");
+	Check(tracker.Tick(scene, true).speech == "Poción", "a potion arriving next is read at once");
 
 	tracker.Reset(); scene.items.clear();
 	for (uint32_t i = 0; i < 4; ++i) scene.items.push_back(Make(20 + i, Sound::Rare, "Equipo " + std::to_string(i)));
 	scene.items.push_back(Make(30, Sound::Potion, "Poción"));
 	scene.items.push_back(Make(31, Sound::Quest, "Pergamino de Inifuss"));
-	Check(tracker.Tick(scene, 5000, true).speech == "Pergamino de Inifuss; Poción; Equipo 0; Equipo 1",
+	Check(tracker.Tick(scene, true).speech == "Pergamino de Inifuss; Poción; Equipo 0; Equipo 1",
 		"the name cap keeps quest items and consumables in the first group");
-	Check(tracker.Tick(scene, 5000 + SpeechGapMs, true).speech == "Equipo 2; Equipo 3", "equipment beyond the cap follows");
+	Check(tracker.Tick(scene, true).speech == "Equipo 2; Equipo 3", "equipment beyond the cap follows");
 }
 void Containers() {
 	Tracker tracker;
@@ -201,19 +201,19 @@ void Containers() {
 		return container;
 	};
 	scene.containers = {chest(70)};
-	auto batch = tracker.Tick(scene, 1000, true);
+	auto batch = tracker.Tick(scene, true);
 	Check(batch.voices.size() == 1 && batch.voices[0].sound == Sound::Chest, "a container nearby loops with the chest sound");
 	Check(batch.speech.empty(), "and is never spoken, however close it is");
 	scene.containers = {chest(70), chest(70)};
-	Check(tracker.Tick(scene, 2000, true).voices.size() == 1, "the same container twice is still one voice");
+	Check(tracker.Tick(scene, true).voices.size() == 1, "the same container twice is still one voice");
 	scene.containers = {chest(70, {AudibleRadius, 0})};
-	Check(tracker.Tick(scene, 3000, true).voices.empty(), "a container out of range is silent");
+	Check(tracker.Tick(scene, true).voices.empty(), "a container out of range is silent");
 	scene.containers = {chest(70)};
-	Check(tracker.Tick(scene, 4000, true, true, false).voices.empty(), "container loops off silences them");
+	Check(tracker.Tick(scene, true, true, false).voices.empty(), "container loops off silences them");
 	Item exit = Make(50, {4, 4}, "");
 	exit.sound = Sound::Portal;
 	scene.landmarks = {exit};
-	batch = tracker.Tick(scene, 5000, true, false, true);
+	batch = tracker.Tick(scene, true, false, true);
 	Check(batch.voices.size() == 2 && batch.voices[0].sound == Sound::Portal && batch.voices[1].sound == Sound::Chest,
 		"exits are claimed before containers");
 	// A crypt: more caskets than voices, with loot on the floor.
@@ -222,7 +222,7 @@ void Containers() {
 	scene.items.clear();
 	for (uint32_t i = 0; i < 10; ++i) scene.items.push_back(Make(i, {}, std::to_string(i)));
 	tracker.Reset();
-	batch = tracker.Tick(scene, 6000, false);
+	batch = tracker.Tick(scene, false);
 	size_t containers = 0, items = 0;
 	for (const auto& voice : batch.voices) {
 		containers += voice.sound == Sound::Chest;
@@ -250,15 +250,15 @@ void Doors() {
 	chest.sound = Sound::Chest;
 	scene.containers = {chest};
 	scene.items = {Make(1, {1, 1}, "Oro")};
-	auto batch = tracker.Tick(scene, 1000, false);
+	auto batch = tracker.Tick(scene, false);
 	size_t doors = 0;
 	for (const auto& voice : batch.voices) doors += voice.sound == Sound::WoodenDoor || voice.sound == Sound::MetalDoor;
 	Check(doors == MaxDoorVoices, "a row of doors takes no more than its share");
 	Check(batch.voices[0].id == 80 && batch.voices[1].id == 81, "and the nearest doors are the ones heard");
 	Check(batch.voices.size() == MaxDoorVoices + 2, "leaving the chest and the loot audible");
-	Check(tracker.Tick(scene, 2000, false, true, true, false).voices.size() == 2, "door loops off silences only the doors");
+	Check(tracker.Tick(scene, false, true, true, false).voices.size() == 2, "door loops off silences only the doors");
 	scene.doors = {door(90, Sound::StoneDoor, {AudibleRadius, 0})};
-	Check(tracker.Tick(scene, 3000, false, false, false).voices.empty(), "a door out of range is silent");
+	Check(tracker.Tick(scene, false, false, false).voices.empty(), "a door out of range is silent");
 }
 void QuestSources() {
 	Tracker tracker;
@@ -269,39 +269,39 @@ void QuestSources() {
 	scroll.sound = Sound::Quest;
 	scene.questObjects = {tree, tree};
 	scene.items = {scroll, scroll};
-	auto batch = tracker.Tick(scene, 1000, true);
+	auto batch = tracker.Tick(scene, true);
 	Check(batch.voices.size() == 2 && batch.speech == "Scroll of Inifuss",
 		"quest item and object with equal numeric IDs remain distinct; duplicate reads do not add voices");
 	Check(!ItemAudio::SameSource(batch.voices[0], batch.voices[1]), "playback keeps object and item voices independent");
 	Check(ItemAudio::SameSource(batch.voices[0], Spatialize(scroll, {})), "stable quest identity preserves loop position");
 	Check(batch.voices[1].right > 0 && batch.voices[0].front > 0, "quest sounds preserve screen direction");
-	batch = tracker.Tick(scene, 2000, true, false);
+	batch = tracker.Tick(scene, true, false);
 	Check(batch.voices.size() == 1 && batch.voices[0].source == SourceKind::Object,
 		"item sound toggle silences the quest pickup, not the quest object");
-	batch = tracker.Tick(scene, 2100, true, true, true, true, false);
+	batch = tracker.Tick(scene, true, true, true, true, false);
 	Check(batch.voices.size() == 1 && batch.voices[0].source == SourceKind::Item,
 		"quest object toggle silences the Cairn Stone, not the quest pickup");
-	Check(tracker.Tick(scene, 2200, true, false, true, true, false).voices.empty(), "both toggles off silence every quest source");
-	Check(tracker.Tick(scene, 3000, false, true, false).voices.size() == 2, "quest sources do not require container sounds or speech");
+	Check(tracker.Tick(scene, true, false, true, true, false).voices.empty(), "both toggles off silence every quest source");
+	Check(tracker.Tick(scene, false, true, false).voices.size() == 2, "quest sources do not require container sounds or speech");
 	scene.items.clear();
-	Check(tracker.Tick(scene, 4000, false).voices.size() == 1, "picking up a quest item silences only that source");
+	Check(tracker.Tick(scene, false).voices.size() == 1, "picking up a quest item silences only that source");
 	scene.questObjects.clear();
-	Check(tracker.Tick(scene, 5000, false).voices.empty(), "using the quest object removes its source");
+	Check(tracker.Tick(scene, false).voices.empty(), "using the quest object removes its source");
 	scene.questObjects = {tree}; scene.questObjects[0].position = {AudibleRadius, 0};
-	batch = tracker.Tick(scene, 6000, false);
+	batch = tracker.Tick(scene, false);
 	Check(batch.voices.size() == 1 && batch.voices[0].gain > LoopVolume / 4,
 		"quest object is clearly audible at the old range boundary");
 	scene.questObjects[0].position = {QuestAudibleRadius, 0};
-	Check(tracker.Tick(scene, 6100, false).voices.empty(), "quest object falls silent at its extended range boundary");
+	Check(tracker.Tick(scene, false).voices.empty(), "quest object falls silent at its extended range boundary");
 	scroll.position = {QuestAudibleRadius - 1, 0}; scene.items = {scroll};
-	batch = tracker.Tick(scene, 6200, true);
+	batch = tracker.Tick(scene, true);
 	Check(batch.voices.size() == 1 && batch.voices[0].gain > 0 && batch.speech.empty(),
 		"distant ground quest item is audible without premature proximity speech");
 	scene.items.clear();
 	scroll.position = {-1, -1};
 	Check(Spatialize(scene.questObjects[0], {}).gain == 0, "quest attenuation reaches zero at the new boundary");
 	scene.questObjects[0].position = {NAN, 0};
-	Check(tracker.Tick(scene, 7000, false).voices.empty(), "invalid quest coordinates stay silent");
+	Check(tracker.Tick(scene, false).voices.empty(), "invalid quest coordinates stay silent");
 	scene.questObjects = {tree}; scene.items = {scroll};
 	for (uint32_t i = 0; i < 20; ++i) {
 		Item exit = Make(i, {1, 0}, ""); exit.sound = Sound::Portal;
@@ -310,7 +310,7 @@ void QuestSources() {
 		scene.containers.push_back(chest);
 		scene.items.push_back(Make(i));
 	}
-	batch = tracker.Tick(scene, 8000, false);
+	batch = tracker.Tick(scene, false);
 	Check(batch.voices.size() == MaxVoices && batch.voices[0].sound == Sound::Quest && batch.voices[1].sound == Sound::Quest,
 		"nearby exits, containers and ordinary loot cannot crowd out quest cues");
 	Check(batch.voices[2].sound == Sound::Portal, "reserved quest share leaves room for exits");

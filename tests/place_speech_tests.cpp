@@ -108,32 +108,35 @@ void Headings() {
 	ear.book.Window("Inventory");
 	Check(ear.book.TabNews("Inventory").text.empty(), "a tab the window's title has named is not named again");
 	Check(ear.book.TabNews("Inventory").text == "Inventory", "once");
-	ear.book.Under("Inventory", 1000);
-	Check(ear.book.Follows(text, Cell, 1350) && text == "Belt. Empty", "what is first read follows the title, without it");
+	ear.book.Under("Inventory");
+	Check(ear.book.Follows(text, Cell) && text == "Belt. Empty", "what is first read follows the title, without it");
 	text = "Inventory";
-	Check(ear.book.Follows(text, Cell, 1700) && text == "Inventory", "the rest of that place too, and the title alone is left whole");
-	Check(!ear.book.Follows(text, Next, 1750) && !ear.book.Follows(text, Cell, 1800), "another place cuts it off, and it is over");
-	ear.book.Under("1", 2000);
-	Check(ear.book.Follows(text, Cell, 3499), "a title may still be being said for a while");
-	Check(!ear.book.Follows(text, Cell, 3500), "and not for ever");
-	ear.book.Under("2", 4000);
+	Check(ear.book.Follows(text, Cell) && text == "Inventory", "the rest of that place too, and the title alone is left whole");
+	Check(!ear.book.Follows(text, Next) && !ear.book.Follows(text, Cell), "another place cuts it off, and it is over");
+	ear.book.Under("1");
+	text = "1. Ring";
+	ear.book.Silent();
+	Check(!ear.book.Follows(text, Cell) && text == "Ring", "once the reader is silent nothing waits behind a title, and it is still not repeated");
+	text = "1. Amulet";
+	Check(!ear.book.Follows(text, Next) && text == "1. Amulet", "another place says all of its own words");
+	ear.book.Under("2");
 	ear.book.HeadingHeard();
-	Check(!ear.book.Follows(text, Cell, 4001), "nor once its page was read");
+	Check(!ear.book.Follows(text, Cell), "nor does anything wait once its page was read");
 
 	// A key turned to a tab: its name, then the game's report of the change, with the page beside it.
 	const uint32_t before = ear.book.Headings();
-	ear.book.Tab("Shared", 5000);
+	ear.book.Tab("Shared");
 	const Line news = ear.book.TabNews("Shared. Page 1");
 	Check(news.text == "Page 1" && !news.interrupt, "only what changed with it is said");
 	Check(ear.book.HeadingIs("Shared") && !ear.book.HeadingIs("Personal") && ear.book.Headings() != before, "the tab is the heading now");
 	ear.book.Window("Weapons");
 	Check(ear.book.TabNews("Weapons and Armor").text == "Weapons and Armor" && ear.book.TabNews("Weapons").text.empty(),
 		"the beginning of another tab's words is not that tab");
-	ear.book.Tab("I", 6000);
+	ear.book.Tab("I");
 	ear.book.Forget();
-	Check(ear.book.HeadingIs("I") && ear.book.Follows(text, Row, 6100), "a menu closing takes no heading with it");
+	Check(ear.book.HeadingIs("I") && ear.book.Follows(text, Row), "a menu closing takes no heading with it");
 	ear.book.Reset();
-	Check(!ear.book.HeadingIs("I") && !ear.book.Follows(text, Row, 6200), "another game does");
+	Check(!ear.book.HeadingIs("I") && !ear.book.Follows(text, Row), "another game does");
 }
 
 void Values() {

@@ -106,7 +106,7 @@ void SayTitle(const D2RL::PluginContext* context, const std::string& title) {
 	AsyncLog::InfoF(context, "[window] \"%s\" (interrupts)", phrase.c_str());
 	// Held: the first focus the game gives the panel a moment later cut it off (a tester, 2026-10-15: "Main Menu" cut
 	// off by the character it lands on).
-	ScreenReader::Urge(phrase, GetTickCount64() + ScreenReader::HeadingHoldMs);
+	ScreenReader::Urge(phrase);
 	// Cleaned as the tab reader cleans a tab's text, so the switcher's report of this same panel compares equal.
 	PlaceSpeech::Shared().Window(UiText::Clean(title));
 }
@@ -119,7 +119,7 @@ void Say(const D2RL::PluginContext* context, const Word& word) {
 	}
 	// The window path's own line: the log then shows which path said a name.
 	AsyncLog::InfoF(context, "[window] \"%s\"%s", word.text.c_str(), word.how == How::Cut ? " (interrupts)" : "");
-	if (word.how == How::Heading) ScreenReader::Urge(word.text, GetTickCount64() + ScreenReader::HeadingHoldMs);
+	if (word.how == How::Heading) ScreenReader::Urge(word.text);
 	else ScreenReader::Speak(word.text, word.how == How::Cut);
 }
 

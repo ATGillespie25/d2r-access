@@ -158,8 +158,7 @@ std::string AnswerOf(const CurrentTarget::Aim& aim, bool none, Position player) 
 	else if (aim.away) next = Format(strings.targetOutOfReach, Play::NameOf(*aim.away).c_str());
 	else if (none && !aim.at && !aim.stop) {
 		next = strings.targetNone;
-		News::Told(News::Kind::Kill);
-		News::Told(News::Kind::NoEnemies);
+		KillNotice::NoneTold();
 	}
 	if (aim.loss == CurrentTarget::Loss::Dead) {
 		if (next.empty() || aim.chosen) KillNotice::Died(aim.lost, next.empty());
@@ -172,8 +171,11 @@ std::string AnswerOf(const CurrentTarget::Aim& aim, bool none, Position player) 
 	return text + next;
 }
 
-// "Fallen, left", or "Next, left" for another of the same name, from where the player stands now; nothing once it is gone.
+// "Fallen, left", or "Next, left" for another of the same name, from where the player stands now; nothing once it is gone,
+// or the player has turned to another.
 std::string NextNow(const Entity& enemy, bool alike) {
+	if (const auto* held = TargetService::Held().Get(); held && held->entity.kind == EntityModel::Kind::Enemy
+		&& !CurrentTarget::Same(held->entity, enemy)) return {};
 	Scene scene;
 	if (!Look(GameSession::Now(), scene, false) || !scene.read) return {};
 	const auto now = std::ranges::find_if(scene.entities, [&](const Entity& entity) { return CurrentTarget::Same(entity, enemy); });

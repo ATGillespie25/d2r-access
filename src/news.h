@@ -13,9 +13,6 @@
 // the screen reader has nothing to say, the most urgent one is worded from what is true then, and said (news_board.h).
 // What answers a key goes to ScreenReader::Speak at once instead. UI thread only, as the words read the game.
 namespace D2RAccess::News {
-// How long after the last blow or skill the player has peace for what is only new.
-inline constexpr uint64_t CalmMs = 3000;
-
 void Note(Fact fact);
 // For words that stay true: other people's, or a sum already counted.
 inline void Note(Kind kind, std::string text, uint32_t about = 0) {
@@ -24,10 +21,12 @@ inline void Note(Kind kind, std::string text, uint32_t about = 0) {
 // The answer to a key has said it. Without `about`, all of the kind. Whether any waited.
 bool Told(Kind kind, std::optional<uint32_t> about = {});
 bool Waits(Kind kind);
-// The player fights: struck, cast, or has the key of an attack down.
-void Fought();
-// No blow or skill for CalmMs, and no window open.
+// No living enemy on screen, and no window open. A world that can't be read shows no enemy: what is new is not kept
+// back for good by a check of the game's code that failed.
 bool Calm();
+// The player fights: struck, cast, or has the key of an attack down. When that last was, for the tutorial alone.
+void Fought();
+uint64_t LastFought();
 
 // The settings' switches, one for each topic. Any thread.
 bool On(Topic topic);

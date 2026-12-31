@@ -16,6 +16,8 @@ void Expect(uint64_t now, std::string name);
 void ExpectTab(uint64_t now, std::string name);
 // Nothing is waited for: it was named, or there is nothing there any more.
 void Settled();
+// A tab turned to is still waited for.
+bool ExpectsTab();
 // The place in the cursor's own words, less what a reader has said of it. `heading`: said ahead of them, in one breath.
 // `interrupt`: false when no key asked for it.
 void Say(const PlaceSpeech::Place& place, const std::string& words, const std::string& heading = {}, bool interrupt = true);

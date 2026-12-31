@@ -1,4 +1,5 @@
 #include "async_log.h"
+#include "area_name.h"
 #include "click_words.h"
 #include "game_text_reader.h"
 
@@ -57,6 +58,7 @@ std::unordered_set<std::string> g_rowShapes;
 std::string g_spokenHelp;
 uint64_t g_lastPoll = 0;
 UiText::Reader g_reader, g_areaReader;
+AreaName::Names g_area;
 UiNotifications::Reader g_notices;
 DialogueVoice::HeldLines g_heldLines;
 CoveredMessage::Watch g_shopMessage;
@@ -77,12 +79,6 @@ void Reset() {
 	g_lastPoll = 0;
 	g_repeat.store(false);
 	FocusTracker::Reset();
-}
-
-void OnSession(const D2RL::PluginContext* context, const GameSession::Event& event) {
-	Reset();
-	g_inGame = event.now.ready;
-	AsyncLog::InfoF(context, "[text] reader starts afresh, player ready %s", g_inGame ? "yes" : "no");
 }
 
 // The existing catalog remains responsible for options/values and other
@@ -187,13 +183,19 @@ void WatchShop(const D2RL::PluginContext* context, bool covered, const UiText::S
 	}
 }
 
-// The banner says "Entering The Blood Moor"; the level's own name is what is news. Words added under it, a terror
-// zone's, stay. Where the name can't be read the banner stands.
-void NameAlone(UiText::Snapshot& banner) {
-	const auto name = NativeEntities::LevelName(static_cast<uint32_t>(GameSession::Now().level));
-	if (name.empty()) return;
-	for (auto& node : banner.nodes)
-		if (node.name == "NameText") node.text = name;
+// The banner says "Entering The Blood Moor", which the level's own name has told already. Words under it, a terror
+// zone's, are its own.
+std::string BesideTheName(UiText::Snapshot banner) {
+	std::erase_if(banner.nodes, [](const UiText::Node& node) { return node.name == "NameText"; });
+	for (auto& node : banner.nodes) node.parent = -1;
+	return UiText::Describe(banner).body;
+}
+
+void NoteArea(const D2RL::PluginContext* context, std::string text, const char* from) {
+	if (text.empty()) return;
+	AsyncLog::InfoF(context, "[text] area from %s -> \"%s\"", from, text.c_str());
+	News::Note({.kind = News::Kind::Area, .words = [text = std::move(text), level = GameSession::Now().level] {
+		return GameSession::Now().level == level ? text : std::string{}; }});
 }
 
 // The first time an area with hand-written words is entered, how to hear them
@@ -207,10 +209,25 @@ void AreaHint(const D2RL::PluginContext* context, std::string_view area) {
 	D2RAccess::AsyncLog::InfoF(context, "[descriptions] hint for \"%s\"", std::string(area).c_str());
 	News::Note(News::Kind::Hint, hint);
 }
+
+void OnSession(const D2RL::PluginContext* context, const GameSession::Event& event) {
+	if (event.kind == GameSession::Kind::Joined || event.kind == GameSession::Kind::Left) g_area.Reset();
+	if (event.kind != GameSession::Kind::Level) {
+		Reset();
+		g_inGame = event.now.ready;
+		AsyncLog::InfoF(context, "[text] reader starts afresh, player ready %s", g_inGame ? "yes" : "no");
+	} else if (event.now.level && event.now.level != event.before.level) {
+		const auto name = NativeEntities::LevelName(static_cast<uint32_t>(event.now.level));
+		auto text = g_area.Entered(name);
+		if (!g_enabled) return;
+		NoteArea(context, std::move(text), "the level");
+		if (!name.empty()) AreaHint(context, name);
+	}
+}
 }
 
 bool Register(const D2RL::PluginContext* context) {
-	if (!context || !GameSession::Subscribe("text", GameSession::Games, OnSession)) return false;
+	if (!context || !GameSession::Subscribe("text", GameSession::Games | GameSession::Kind::Level, OnSession)) return false;
 	g_context = context;
 	D2RAccess::AsyncLog::Info(context, "[text] In-game text reader registered; waiting for local player.");
 	return true;
@@ -236,6 +253,7 @@ std::string NameSpeaker(std::string text) {
 }
 
 bool Tick(const D2RL::PluginContext* context) {
+	if (ScreenReader::Quiet()) PlaceSpeech::Shared().Silent();
 	const bool enabled = g_enabled.load();
 	if (enabled != g_wasEnabled) {
 		Reset();
@@ -256,6 +274,7 @@ bool Tick(const D2RL::PluginContext* context) {
 	const bool nativeControlFocus = InteractionReader::HandlesFocus(focus);
 	const bool dump = g_dump.exchange(false);
 	UiText::Readout active, area;
+	std::string besideArea;
 	std::vector<std::string> notices;
 	std::vector<UiNotifications::Delivery> deliveries;
 	int best = -1;
@@ -292,7 +311,6 @@ bool Tick(const D2RL::PluginContext* context) {
 			continue;
 		}
 		if (snapshot.surface == Surface::Other) continue;
-		if (snapshot.surface == Surface::Area) NameAlone(snapshot);
 		dialogueOpen = dialogueOpen || snapshot.surface == Surface::Narrative;
 		auto readout = UiText::Describe(snapshot);
 		if (readout.Empty()) continue;
@@ -305,7 +323,7 @@ bool Tick(const D2RL::PluginContext* context) {
 				if (!help.empty()) readout.help = help;
 			}
 		}
-		if (snapshot.surface == Surface::Area) { area = readout; continue; }
+		if (snapshot.surface == Surface::Area) { area = readout; besideArea = BesideTheName(std::move(snapshot)); continue; }
 		const int priority = Priority(snapshot, focus);
 		if (priority > best) { best = priority; active = readout; }
 	}
@@ -349,11 +367,11 @@ bool Tick(const D2RL::PluginContext* context) {
 			if (!announcement.text.empty() && !active.heading.empty() && !PlaceSpeech::Shared().HeadingIs(active.heading)) {
 				AsyncLog::InfoF(context, "[text] under \"%s\"", active.heading.c_str());
 				ScreenReader::Speak(active.heading, announcement.interrupt);
-				PlaceSpeech::Shared().Under(active.heading, now);
+				PlaceSpeech::Shared().Under(active.heading);
 			}
 			// What is read right after a tab changed follows the tab's name; it came a poll or two later and cut the
 			// name off mid-word. The first readout only.
-			const bool behindTab = !announcement.text.empty() && PlaceSpeech::Shared().Follows(announcement.text, place, now);
+			const bool behindTab = !announcement.text.empty() && PlaceSpeech::Shared().Follows(announcement.text, place);
 			if (behindTab) PlaceSpeech::Shared().HeadingHeard();
 			const bool interrupt = announcement.interrupt && !behindTab;
 			if (active.surface == Surface::Narrative) SpeakDialogue(context, active, announcement, interrupt, place);
@@ -381,11 +399,15 @@ bool Tick(const D2RL::PluginContext* context) {
 	if (!area.Empty()) {
 		const auto announcement = g_areaReader.Update(area, now);
 		if (!announcement.text.empty()) {
-			AsyncLog::InfoF(context, "[text] %s -> \"%s\"", area.context.c_str(), announcement.text.c_str());
-			News::Note(News::Kind::Area, announcement.text);
-			AreaHint(context, area.body);
+			AsyncLog::InfoF(context, "[text] %s: \"%s\"", area.context.c_str(), announcement.text.c_str());
+			// Without a level to go by, the banner is all there is.
+			if (!GameSession::Now().level) NoteArea(context, announcement.text, "the banner");
+			else NoteArea(context, g_area.Banner(announcement.text, besideArea, News::Waits(News::Kind::Area)), "the banner");
 		}
-	} else g_areaReader.Reset();
+	} else {
+		g_areaReader.Reset();
+		g_area.BannerGone();
+	}
 	for (const auto& notice : g_notices.Update(notices, now, deliveries)) {
 		const auto text = NameSpeaker(TradeService::FixNotice(notice));
 		D2RAccess::AsyncLog::InfoF(context, "[notice] %s", text.c_str());
@@ -395,7 +417,7 @@ bool Tick(const D2RL::PluginContext* context) {
 		const bool shop = shopFocus && !g_shopMessage.Shown().empty();
 		const auto interacted = shop || owns ? std::string{} : InteractionReader::Repeat();
 		const auto phrase = shop ? g_shopMessage.Shown() : owns ? g_reader.Repeat()
-			: !interacted.empty() ? interacted : !g_notices.Repeat().empty() ? g_notices.Repeat() : g_areaReader.Repeat();
+			: !interacted.empty() ? interacted : !g_notices.Repeat().empty() ? g_notices.Repeat() : !g_area.Last().empty() ? g_area.Last() : g_areaReader.Repeat();
 		if (!phrase.empty()) {
 			ScreenReader::Speak(phrase, true);
 			// Asked for again and answered: the cursor has not to name the place after it, which cut the answer

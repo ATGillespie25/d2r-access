@@ -147,7 +147,7 @@ int SpeechRank(Sound sound) {
 }
 }
 
-Update Tracker::Tick(const Snapshot& snapshot, uint64_t now, bool speechEnabled, bool itemLoops, bool containerLoops, bool doorLoops,
+Update Tracker::Tick(const Snapshot& snapshot, bool speechEnabled, bool itemLoops, bool containerLoops, bool doorLoops,
 	bool questLoops, bool shrineLoops) {
 	if (session_ != snapshot.session) { Reset(); session_ = snapshot.session; }
 	Update result;
@@ -186,23 +186,17 @@ Update Tracker::Tick(const Snapshot& snapshot, uint64_t now, bool speechEnabled,
 	std::stable_sort(reachable.begin(), reachable.end(), [](const Item* a, const Item* b) {
 		return SpeechRank(a->sound) < SpeechRank(b->sound);
 	});
-	const bool arrived = std::any_of(reachable.begin(), reachable.end(), [&](const Item* item) { return !waiting_.contains(item->id); });
-	const bool canSpeak = speechEnabled
-		&& (arrived || !hasSpoken_ || now < lastSpeech_ || now - lastSpeech_ >= SpeechGapMs);
-	waiting_.clear();
-	size_t names = 0;
 	for (const Item* item : reachable) {
-		if (!canSpeak || names >= MaxNamesPerAnnouncement) { waiting_.insert(item->id); continue; }
+		if (!speechEnabled || result.named.size() >= MaxNamesPerAnnouncement) break;
 		if (!result.speech.empty()) result.speech += "; ";
 		result.speech += item->name;
 		spoken_[item->id] = true;
-		++names;
+		result.named.push_back(item->id);
 	}
-	if (!result.speech.empty()) { lastSpeech_ = now; hasSpoken_ = true; }
 	float totalGain = 0;
 	for (const auto& voice : result.voices) totalGain += voice.gain;
 	if (totalGain > MixGainLimit) for (auto& voice : result.voices) voice.gain *= MixGainLimit / totalGain;
 	return result;
 }
-void Tracker::Reset() { spoken_.clear(); waiting_.clear(); session_ = lastSpeech_ = 0; hasSpoken_ = false; }
+void Tracker::Reset() { spoken_.clear(); session_ = 0; }
 }

@@ -43,7 +43,7 @@ void Tick(const D2RL::PluginContext* context, uint64_t now) {
 	if (Same(grid->items, g_before) && now - g_since < SettledMs) return;
 	const std::string text = std::string(Strings::Current().sorted) + ". " + ItemLists::RoomWords(*grid);
 	AsyncLog::InfoF(context, "[items] sorted -> \"%s\"", text.c_str());
-	ScreenReader::Lead(text, now + ScreenReader::LeadHoldMs);
+	ScreenReader::Lead(text);
 	Forget();
 }
 

@@ -46,6 +46,8 @@ std::string hiddenLabel;
 std::optional<TargetSight::Bearer> bearer; // what every other label names, when set
 std::optional<SummonTarget::Target> summon;
 std::optional<SummonTarget::Target> AimedSummon() { return summon; }
+std::optional<bool> enemyShown; // whether one of the label's name is on screen; none when the world can't tell
+std::optional<bool> EnemyShown(std::string_view) { return enemyShown; }
 TargetSight::Bearer LabelTarget(std::string_view label) {
 	if (!hiddenLabel.empty() && label == hiddenLabel) return {TargetSight::Sight::Hidden};
 	return bearer.value_or(TargetSight::Bearer{});
@@ -362,8 +364,8 @@ int stops = 0;
 namespace D2RAccess::News { void Heard(Kind, const std::string& text) { speech.push_back(text); interrupts.push_back(false); } }
 namespace D2RAccess::ScreenReader {
 void Speak(std::string_view text, bool interrupt) { speech.emplace_back(text); interrupts.push_back(interrupt); }
-void Lead(std::string_view text, unsigned long long) { Speak(text, false); }
-void Urge(std::string_view text, unsigned long long) { Speak(text, true); }
+void Lead(std::string_view text) { Speak(text, false); }
+void Urge(std::string_view text) { Speak(text, true); }
 void Stop() { ++stops; }
 void Withhold(std::string_view, std::string_view, std::string_view) {}
 }

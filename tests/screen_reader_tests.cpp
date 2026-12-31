@@ -80,13 +80,13 @@ int wmain(int argc, wchar_t** argv) {
 
 	// A heading holds off what the same moment brings; life, and the player's next key, do not wait for it.
 	sayFor(3000);
-	Quickly([] { ScreenReader::Urge("Inventory", GetTickCount64() + 5000); });
+	Quickly([] { ScreenReader::Urge("Inventory"); });
 	Quickly([] { ScreenReader::Speak("Ring", true); });
 	Check(Within(1000, [] { return Calls().ends_with("+Inventory\n Ring\n"); }), "the first cell lines up behind the title");
 	Quickly([] { ScreenReader::Pressed(); });
 	Quickly([] { ScreenReader::Speak("Amulet", true); });
 	Check(Within(1000, [] { return Calls().ends_with("+Amulet\n"); }), "the next key cuts in on it");
-	Quickly([] { ScreenReader::Urge("Stash", GetTickCount64() + 5000); });
+	Quickly([] { ScreenReader::Urge("Stash"); });
 	Quickly([] { ScreenReader::Danger("Life 10 percent"); });
 	Check(Within(1000, [] { return Calls().ends_with("+Life 10 percent\n"); }), "low life cuts in whatever holds");
 	Quickly([] { ScreenReader::Pressed(); });

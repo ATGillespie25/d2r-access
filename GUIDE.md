@@ -240,7 +240,7 @@ It also names a townsperson as you come near them; Ctrl+N turns that off and on.
 ground, and Ctrl+M for the ways out of each room. Those two are off at first.
 
 The answer to a key comes at once, and only low life cuts in on it. The rest waits until nothing is being said. Quests, gold, new
-places and the like wait until you have stopped fighting for three seconds and have no window open.
+places and the like wait until no enemy is on screen and no window is open.
 
 ## Settings
 

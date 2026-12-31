@@ -75,7 +75,7 @@ void Tick(const D2RL::PluginContext* context, uint64_t now) {
 	if (first || open == g_skillTab) return;
 	std::string title = UiText::Clean(NativeUi::TabLabel(open));
 	if (title.empty()) return;
-	PlaceSpeech::Shared().Under(title, now);
+	PlaceSpeech::Shared().Under(title);
 	g_skillTab = open;
 	g_skillTabPanel = panel;
 	if (classTree && some) { Append(title, points); g_choices.Said(); }
@@ -103,7 +103,7 @@ void NoteTab(NativeUi::Focus focus, const NativeProgression::Details& progressio
 	}
 }
 
-void Lead(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focus, const NativeProgression::Details& progression,
+void Lead(const D2RL::PluginContext* context, NativeUi::Focus focus, const NativeProgression::Details& progression,
 	const std::string& branch, std::string& text) {
 	if (MenuParts::Holds()) return;
 	if (progression.skill && progression.tab && progression.tab != g_skillTab && progression.tab == g_tabSaid) {
@@ -119,7 +119,7 @@ void Lead(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		// window's title; a change interrupts.
 		if (g_skillTab != progression.tab && !branch.empty()) {
 			const bool opened = !g_skillTab;
-			PlaceSpeech::Shared().Under(branch, now);
+			PlaceSpeech::Shared().Under(branch);
 			std::string title = branch;
 			if (progression.classTree && CharacterStats::HasPoints(progression.points)) {
 				Append(title, progression.points);

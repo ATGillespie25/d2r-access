@@ -39,7 +39,7 @@ std::string Words(Hand hand) { return UiText::Clean(Localization::Text(hand == H
 int Held(Hand hand) { return NativeActions::SelectedSkill(hand == Hand::Left ? NativeActions::Hand::Left : NativeActions::Hand::Right); }
 }
 
-void Watch(const D2RL::PluginContext* context, uint64_t now, const std::string& menu) {
+void Watch(const D2RL::PluginContext* context, const std::string& menu) {
 	const bool open = (' ' + menu).find(' ' + std::string(Panel) + ' ') != std::string::npos;
 	const Hand hand = open ? NativeSkillHand::Chosen() : Hand::None;
 	if (hand == g_said) return;
@@ -47,7 +47,7 @@ void Watch(const D2RL::PluginContext* context, uint64_t now, const std::string& 
 	if (hand == Hand::None) return;
 	const std::string words = Words(hand);
 	AsyncLog::InfoF(context, "[cursor] the list of skills is open for the %s hand; said \"%s\"", hand == Hand::Left ? "left" : "right", words.c_str());
-	if (!words.empty()) ScreenReader::Urge(words, now + ScreenReader::HeadingHoldMs); // the first skill waits behind the hand
+	if (!words.empty()) ScreenReader::Urge(words); // the first skill waits behind the hand
 	if (NativeSkillHotkeys::CanAssign()) return;
 	// Our own keys can't assign: the game's are the only way left, and only its hint names them.
 	const uintptr_t panel = NativeWidgets::FindPanel(Panel);

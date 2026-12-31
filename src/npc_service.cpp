@@ -4,6 +4,7 @@
 #include "service_keys.h"
 #include "entity_model.h"
 #include "async_log.h"
+#include "combat_target.h"
 #include "native_entities.h"
 #include "native_hover.h"
 #include "native_world.h"
@@ -182,6 +183,14 @@ TargetSight::Bearer LabelTarget(std::string_view label) {
 	std::optional<TargetSight::Aim> aim;
 	if (const auto hovered = NativeHover::Read()) aim = TargetSight::Aim{static_cast<uint8_t>(hovered->type), hovered->id};
 	return TargetSight::Find(g_sight.world, g_sight.entities, label, g_sightSettings, aim);
+}
+
+std::optional<bool> EnemyShown(std::string_view label) {
+	const Lifecycle state = GameSession::Now();
+	if (!g_units || !state.ready || !RefreshSight(state)) return std::nullopt;
+	return std::ranges::any_of(g_sight.entities, [&](const EntityModel::Entity& entity) {
+		return entity.kind == EntityModel::Kind::Enemy && TargetSight::Names(label, entity.worldName.empty() ? entity.name : entity.worldName)
+			&& CombatTarget::OnScreen(g_sight.world.player, entity.position); });
 }
 
 bool Register(const D2RL::PluginContext* context) {

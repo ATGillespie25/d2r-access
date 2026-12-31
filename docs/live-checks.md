@@ -17,23 +17,36 @@ Unit tested only, on stretches of the log from the owner's game.
 5. Tab to an enemy, X, then F: the mana, then the enemy's name again. Tab, then F alone: the name once.
 6. Open the inventory with I: its title, then the first cell. I and an arrow at once: the arrow's cell cuts the title off.
 7. Press any key during the tutorial's words, or during "Life 20": the key's answer comes at once, and the words don't come back.
-8. Press X just as you cross into another area: the mana whole, then the area's name, and nothing before it but life.
+8. Press X just as you cross into another area: the mana whole, then the area's name, before the game's banner is up, and nothing before it. In a terror zone
+   "Terrorized" follows as the banner comes.
 9. Drop below half life and drink at once, while something is being said: no "Life 48" afterwards.
 10. Get "Life 48" to wait, and press the life key: the key's answer, and no "Life 48" after it.
-11. Fight for a while with quests, gold and places about: none of them is said till 3 seconds after your last blow, then one by one. Is 3 seconds right, and is
-    "450 gold" for the whole fight welcome?
+11. Fight for a while with quests, gold and places about: none of them is said till no enemy is on screen, then one by one. Does an enemy you can't get at,
+    behind a wall, keep them back for too long? Is "450 gold" for the whole fight welcome?
 12. A friend writes during a fight: their line comes at the next silence. Is that too much in the middle of one?
 13. Is the pause between two lines of news short enough? News goes out when the reader reports silence, one line at a time.
 14. A skill key pressed in place of one not cast yet, at an enemy: the skill's name, then the enemy's, neither cut off.
 15. Ctrl+S, Announcements: eleven rows, each on or off.
+
+## No more arbitrary times in speech, 2026-12-30
+
+Unit tested only; that NVDA tells when it falls silent was measured.
+
+1. Tab to an enemy, wait ten seconds saying nothing else, kill it with others about: "Dead", without the name. Is the name missed after so long?
+2. Poison an enemy, stay in sight and wait: "Killed Fallen" whenever it dies. Walk away from a poisoned one: nothing, and in the log "is gone: its death is
+   not watched for any more".
+3. Stand with the pad's target on two kinds of monster that trade places: each name once. Kill all of one kind and meet another: its name again.
+4. Open the inventory, the skill tree and the shop, and turn tabs with Page Up and Page Down: the title or tab whole, then the first place, with no pause
+   that annoys and nothing cut off. An arrow at once: its cell comes straight away.
+5. Stand among a dozen things on the ground with Ctrl+I on: groups of up to four, one after the other without a pause between, and none of what you took meanwhile.
 
 ## F takes enemies first, 2026-12-30
 
 Unit tested only.
 
 1. With nothing chosen, an enemy on screen and a chest nearer than it, F: the enemy's name and direction, no number, and the walk or blow begins.
-2. Kill the last enemy beside a chest and press F twice quickly: "No enemies" each time, and you stay where you are. A second
-   later F says the chest's name and goes to it.
+2. Kill the last enemy beside a chest and press F at the same moment: "No enemies", and you stay where you are. The next F says the
+   chest's name and goes to it, and so does the first one after "No enemies" was said by itself. Does mashing F walk you off too soon?
 3. With nothing on screen to use and nothing chosen, F: "Nothing near".
 4. Hold a skill key through two kills of one kind of monster: "Fallen, left", then "Next, up", never "Killed" between. Hold it till none is
    left: "No enemies", without "Killed".
