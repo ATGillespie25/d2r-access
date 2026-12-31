@@ -14,12 +14,12 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Run live, not yet heard by a player (2026-12-27 and 29):** an assistant played alone, to level 4, and judged from the log. Jump
   keys, walking and exploring as far as the Cold Plains, skill keys tapped and held, the hand given back, assigning, F on everything it acts on,
   levels, death and the corpse, character creation, chat, dropping, selling, a shop's refusal, Enter in menus.
-- **Played by hand for five minutes, 2026-12-30:** camp, Blood Moor, level 3. The log shows no crash and two
-  small bugs, since fixed. Their view of it isn't written down yet.
+- **Played by hand for five minutes, 2026-12-30:** camp, Blood Moor, level 3. No crash, two small bugs since fixed. Their view
+  isn't written down yet.
 - **Unit tested only:** worn and broken gear named by the item, the controller's tabs, and whatever [live checks](docs/live-checks.md) still lists. The
   [speech design](docs/speech-design.md) says at its top what isn't built.
 - **Speech fixes of 2026-12-30:** only keys and low life cut in, the rest is kept as facts and worded when there is
-  time, and F takes enemies first. Built, not yet heard. [Why](docs/devlog/2026-12-30-speech.md). [Other timers](docs/time-limits.md) go next.
+  time, and F takes enemies first. Built, not yet heard. [Why](docs/devlog/2026-12-30-speech.md). [Other timers](docs/time-limits.md) next.
 - **Menus on one layer (2026-12-30):** the main menu and dialogs were run live by an assistant, not yet heard by the owner. The bag,
   stash, belt, skill tree and multiplayer window (text boxes too) are unit tested only.
   [Why](docs/devlog/2026-12-30-menus.md).
