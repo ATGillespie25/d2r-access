@@ -53,24 +53,25 @@ void ForgetPath();
 void Follow(const MenuCursor::Place& place);
 // The cursor is nowhere until the next look finds it a place.
 void Leave();
-// What a step began and the wheel, or the readers' silence, finishes: every update.
+// What a step began and the wheel finishes: every update.
 void Scrolled(const D2RL::PluginContext* context, uint64_t now);
 void EdgeTurned(const D2RL::PluginContext* context, uint64_t now);
-void NameIfSilent(const D2RL::PluginContext* context, uint64_t now);
+// After the readers have had their turn: what they left unsaid.
+void NameIfSilent(const D2RL::PluginContext* context);
 
 // What was said of where the cursor is, again: by the reader that said it, or
 // by the cursor when it named the place itself. In a menu of a set order, with the place in its list.
-void SayAgain(const D2RL::PluginContext* context, uint64_t now);
+void SayAgain(const D2RL::PluginContext* context);
 // Page Up and Down where the cursor's list is behind a tab: the next and previous such list. False anywhere else.
 bool TurnTab(const D2RL::PluginContext* context, uint64_t now, int delta);
 // U and Shift+U: the next or previous usable place, or with an empty hand the room left.
 void Usable(const D2RL::PluginContext* context, uint64_t now, bool back);
 // The place is named here too unless a reader names it first: for the readers when they are told to say it again.
-void NameAgain(uint64_t now);
+void NameAgain();
 // A tab is named as it opens, and heard out before the cursor names the first place of its page.
-// `readerSays`: a reader says the page shown, so the name is said here only if none has by
-// CursorVoice's SilenceMs (the skill tree's branch and its points, InteractionReader).
-void SayTab(uint64_t now, const std::string& name, bool onTab, bool readerSays = false);
+// `readerSays`: a reader says the page shown, so the name is said here only if none has once they have looked
+// (CursorVoice; the skill tree's branch and its points, InteractionReader).
+void SayTab(const std::string& name, bool onTab, bool readerSays = false);
 // The character the delete button acts on: the row the list has chosen, the row the cursor last
 // walked over when it came to the button by the arrows.
 void NoteDeletion();

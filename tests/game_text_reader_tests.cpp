@@ -6,6 +6,7 @@
 #include "menu_mouse.h"
 #include "news_stand_in.h"
 #include "place_here.h"
+#include "quest_pane.h"
 #include "tab_reader.h"
 #include "native_ui.h"
 #include "native_widgets.h"
@@ -138,7 +139,7 @@ bool RepeatIsFor(const PlaceSpeech::Place& place) { return place.widget == inter
 }
 namespace D2RAccess::MenuMouse { bool Busy() { return clicking; } }
 namespace D2RAccess::MenuActions { uint64_t LastClick() { return 0; } }
-namespace D2RAccess::MenuCursorService { void NameAgain(uint64_t) { ++cursorNamedAgain; } }
+namespace D2RAccess::MenuCursorService { void NameAgain() { ++cursorNamedAgain; } }
 namespace D2RAccess::TabReader {
 std::string Update(std::span<const uintptr_t>, NativeUi::Focus, bool) { return tabChange; }
 std::string Caption(uintptr_t panel, int index, std::string caption) {
@@ -212,10 +213,14 @@ void QuestLog() {
 	land(First); clicking = true;
 	Settle();
 	Check(Heard().empty(), "with the click on a quest under way its place is not called empty");
+	// The click is over, and the game has yet to change the pane: "Empty", and Backslash said it again (2026-12-30).
+	QuestPane::Shared().Clicked(); clicking = false;
+	Settle();
+	Check(Heard().empty(), "nor before the game has selected it");
+	QuestPane::Shared().Selected();
 	clicking = false; nodes[6].text = "Den of Evil"; nodes[7].text = "Kill all the monsters in the Den.";
 	Settle();
-	Check(speech.size() == 2 && !speech[1].interrupt, "the quest waits for its act");
-	Check(Heard() == Words{"Act 1", "Den of Evil. Kill all the monsters in the Den."}, "the log opens with the act, then the quest");
+	Check(Heard() == Words{"Act 1. Den of Evil. Kill all the monsters in the Den."}, "the log opens with the act and the quest in one line: one cut the other off");
 	land(Second); Settle();
 	Check(Heard() == Words{Strings::Current().slotEmpty}, "a quest not given is empty, and the act is not said again");
 	land(Tabs); Settle();
@@ -227,7 +232,7 @@ void QuestLog() {
 	land(Second); Settle(); (void)Heard();
 	openTab = 1; nodes[1].text = nodes[2].text = "II"; nodes[5].id = 220;
 	land(220); Settle();
-	Check(Heard() == Words{"Act 2", Strings::Current().slotEmpty}, "another act the pad turned to is named, though its quest's place reads the same");
+	Check(Heard() == Words{std::string("Act 2. ") + Strings::Current().slotEmpty}, "another act the pad turned to is named, though its quest's place reads the same");
 	openTab = 2; nodes[1].text = nodes[2].text = "III";
 	book.Tab("Act 3"); Settle();
 	Check(Heard() == Words{Strings::Current().slotEmpty}, "one a key turned to and named is not named again");

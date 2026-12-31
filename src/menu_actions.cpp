@@ -2,6 +2,7 @@
 
 #include "act_tabs.h"
 #include "async_log.h"
+#include "character_stats.h"
 #include "click_words.h"
 #include "dialog_answer.h"
 #include "game_text_reader.h"
@@ -138,6 +139,13 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 			return;
 		}
 	}
+	// A line of the character's stats is read, and nothing more: a click on it was answered by nothing.
+	if (entry && !alt && entry->kind != Kind::StatButton
+		&& CharacterStats::HandlesFocus({entry->panel, entry->widget}, NativeUi::Classify(entry->widget))) {
+		AsyncLog::InfoF(context, "[cursor] no click on %s: it is a line to read", entry->name.c_str());
+		ScreenReader::Speak(Strings::Current().enterNoButton, true);
+		return;
+	}
 	// A click on a slider sets its value to where the click was, the middle of
 	// it here. The value is said instead; the arrows change it. A click on an
 	// option that steps goes to its next state, as Enter does for the game.
@@ -187,7 +195,8 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 		if (button == MenuMouse::Button::Right) InventoryArrivalService::Used(context, item, shift);
 		else InventoryArrivalService::Asked(context, item, !control);
 	}
-	if (entry && entry->kind == Kind::InventorySlot && button == MenuMouse::Button::Left) ItemHandReader::PressedSlot();
+	if (entry && (button == MenuMouse::Button::Left ? entry->kind == Kind::InventorySlot || entry->belt
+		: MenuCursorService::Holding() && (entry->kind == Kind::InventoryGrid || entry->belt) && !MenuModel::ItemAt(*entry, At()))) ItemHandReader::Pressed();
 	const int heldBy = twice ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
 	if (twice) MenuMouse::ClickTwiceAt(*rect, button);
 	else if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy, with);
@@ -250,7 +259,7 @@ void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 		const bool page = on && !bar && !on->cells && on->panel == entry.panel;
 		if (bar && entry.cells) MenuCursorService::Follow({entry.widget, {next, 0}, {next, 0}});
 		ClickWidget(context, now, entry.widget, Pack({next, 0}), "tab");
-		SayTab(now, TabText(entry, next), bar);
+		SayTab(TabText(entry, next), bar);
 		// In a set order the layer knows that the list is another, and goes to it.
 		if (page && !MenuParts::Holds()) MenuCursorService::Leave();
 		return;
@@ -276,7 +285,7 @@ void StepTab(const D2RL::PluginContext* context, uint64_t now, int delta) {
 	ClickWidget(context, now, tab->widget, NativeUi::FocusSelection(tab->widget), "tab");
 	// The skill tree's reader says the branch with the points left to spend. Said here too, it cut
 	// this one's first syllable each time ("Po-Poison and Bone": bfbeast, 2026-11-17).
-	SayTab(now, name, At().widget == tab->widget, true);
+	SayTab(name, At().widget == tab->widget, true);
 }
 
 void StepPage(int delta, int pages) {
@@ -317,13 +326,13 @@ void StepMenu(const D2RL::PluginContext* context, uint64_t now, int delta) {
 			MenuMouse::ClickAt(*from, MenuMouse::Button::Left);
 	}
 	MenuMouse::ClickAt(*to, MenuMouse::Button::Left);
-	NativeTooltips::Discard(now + AfterClickMs);
+	NativeTooltips::Discard(NativeTooltips::UntilLanding);
 	RefreshAt(now + 2 * AfterClickMs);
 }
 
-void SayAgain(const D2RL::PluginContext* context, uint64_t now) {
+void SayAgain(const D2RL::PluginContext* context) {
 	if (std::ranges::none_of(MenuModel::SpeechPanels, [](std::string_view name) { return Menu().find(name) != std::string::npos; })) {
-		MenuCursorService::SayAgain(context, now);
+		MenuCursorService::SayAgain(context);
 		return;
 	}
 	AsyncLog::Info(context, "[cursor] say again: the dialogue that is open");
@@ -376,7 +385,7 @@ bool Screen(const D2RL::PluginContext* context, KeyboardMenu::GameScreen screen)
 		: there ? "is clicked" : "is off the screen");
 	if (!there) return false;
 	MenuMouse::ClickAt(*rect, MenuMouse::Button::Left);
-	NativeTooltips::Discard(now + AfterClickMs);
+	NativeTooltips::Discard(Engaged() ? NativeTooltips::UntilLanding : now + AfterClickMs);
 	RefreshAt(now + AfterClickMs);
 	return true;
 }

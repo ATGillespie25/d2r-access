@@ -32,6 +32,9 @@ bool CanDispatchMouse();
 // outside a window smaller than D2R's minimum 1280x720 UI canvas.
 void SetDirectMouseCanvas(NativeUi::Cell bounds) noexcept;
 bool DispatchMouseMove(void* window, NativeUi::Cell point) noexcept;
+// What the game calls a button in such an event. Its window procedure turns the messages of Windows into left 1,
+// middle 2, right 4 and the side buttons 8 and 0x10 (0x1207CB0, READ in 3.4.95041).
+constexpr int64_t EventButton(bool right) { return right ? 4 : 1; }
 bool DispatchMouseButton(void* window, bool right, bool down, NativeUi::Cell point) noexcept;
 bool DispatchMouseWheel(void* window, int notches, NativeUi::Cell point) noexcept;
 // The panel a focusable widget belongs to, as the game's own focus names it; 0 when unreadable.

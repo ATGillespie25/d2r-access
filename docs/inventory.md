@@ -15,8 +15,9 @@ The game draws no tooltip while an item is in hand, so names learned from earlie
 trusted only while the table name and quality still match). A low-quality item no tooltip was read of is called as the game does
 ([ground items](ground-items.md#low-quality-names-2026-10-12)).
 
-A key pressed with an item in hand always has an answer: "No room" over two others or more, since the game changes places with one
-at most, and "Cannot equip" when a slot leaves it in hand.
+A key pressed with an item in hand has an answer: "No room" over two others or more, since the game changes places with one
+at most, "Cannot equip" when a slot leaves it in hand, and "Refused" and its name when a belt key does, or an empty cell after a right click.
+Not covered yet: the right click on a cell with another item ([live bugs](live-bugs.md)).
 
 ## Where it went
 
@@ -56,6 +57,13 @@ another key ends the wait at once. The outcome is then said behind that key's an
 
 What the mod only noticed waits for a silence. `[inventory_arrivals] enabled = false` silences
 neither. Log: `[items] moved id=N asked=1 gold=12: ... -> "..."`.
+
+## Gold
+
+The box for an amount closes at once, and the server's answer comes 0.2 to 0.8 s later (seen in the runs of 2026-12-30, at 7 updates a second), so what the player
+carries is not read before it has changed (`gold_moved.*`). Then "Dropped, 2 gold" is said, and behind it what is left: "5 gold". With a stash open the gold went
+there, or came from there, and [Arrivals](#arrivals) tells it; in a trade the offer is told by the trade's reader. The wait ends after 1.5 s without a change, and what was to be
+dropped is then "Refused, 2 gold": the game sends nothing when it refuses. An amount of 0 moves nothing and is not waited for.
 
 ## Arrivals
 

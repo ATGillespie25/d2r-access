@@ -2,6 +2,7 @@
 
 #include "menu_part.h"
 
+#include <string>
 #include <string_view>
 
 // The dialog that drops, deposits, withdraws and offers gold: a box with the amount, then its two buttons. Left and Right
@@ -12,8 +13,11 @@ inline constexpr std::string_view Amount = "InputTextBox", Accept = "Confirm", B
 
 constexpr bool Owns(std::string_view panel) { return panel == Panel; }
 MenuPart::Layout Read(MenuPart::Controls controls, const MenuPart::Hand& hand);
+// Empty for a box without a number: the game writes one in as the dialog opens, and has not yet.
 std::string Line(const MenuPart::At& at);
 bool Step(const MenuPart::At& at, bool up, const MenuPart::Press& press);
+// The amount in the box, empty when there is no box.
+std::string Typed();
 // After the keys of each update: an amount that a key left as it was is said again.
 void Tick(const D2RL::PluginContext* context);
 

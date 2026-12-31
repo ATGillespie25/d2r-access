@@ -17,6 +17,8 @@ void Asked(const D2RL::PluginContext* context, uint32_t id, bool equipOnly = fal
 void Used(const D2RL::PluginContext* context, uint32_t id, bool shift);
 // The last key pressed is still to be answered for an item. What the cursor lands on by itself is read after that.
 bool Owes();
+// Gold the player moved with the stash open: into which one, ahead of what is left.
+void TellGold(const D2RL::PluginContext* context);
 // "<item> moved to the personal stash" for an item sent there straight from the backpack.
 bool StashNotice();
 void SetStashNotice(bool on);

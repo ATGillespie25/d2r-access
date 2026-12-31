@@ -33,7 +33,8 @@ using Phrase::Formatted;
 std::optional<bool> g_wasHolding;
 std::string g_itemUnmet, g_heldUnmet;
 EquipAttempt::Tracker g_equipAttempt;
-bool g_slotPressed = false; // the cursor clicked on an equipment slot, and the click is not over yet
+bool g_slotPressed = false; // the cursor clicked with something in hand, and the click is not over yet
+bool g_equips = true;       // on an equipment slot, whose refusal has its reasons
 InventoryCursor::ItemState g_held;
 int g_heldGold = -1; // what the player carried when the item was last seen in hand
 bool g_heldFiller = false;
@@ -198,11 +199,14 @@ void SpeakRefusal(const D2RL::PluginContext* context, uint64_t now, const Native
 	// The game answers a click as the button is let go.
 	const bool clicked = g_slotPressed && !MenuMouse::Busy();
 	if (clicked) g_slotPressed = false;
-	const bool pressed = held && type.kind == UiText::Kind::InventorySlot
-		&& (clicked || InputDirection::LastFaceButton(EquipAttempt::PressWindowMs) == InputDirection::FaceButton::A);
+	const bool slot = type.kind == UiText::Kind::InventorySlot;
+	const bool pressed = held && (clicked
+		|| (slot && InputDirection::LastFaceButton(EquipAttempt::PressWindowMs) == InputDirection::FaceButton::A));
+	if (pressed) g_equips = slot;
 	const uint32_t item = held ? InventoryCursor::HeldItemId(context).value_or(0) : 0;
 	if (g_equipAttempt.Update(pressed, item, now)) {
-		const auto refusal = g_heldFiller && equipmentPresence == NativeUi::ItemPresence::Occupied
+		const auto refusal = !g_equips ? Formatted(Strings::Current().outcomeRefused, HeldName(g_held))
+			: g_heldFiller && equipmentPresence == NativeUi::ItemPresence::Occupied
 			? std::string(Strings::Current().socketRefused) : Refusal(g_heldUnmet);
 		D2RAccess::AsyncLog::InfoF(context, "[equip] refused -> \"%s\"", refusal.c_str());
 		ScreenReader::Speak(refusal, true);
@@ -215,7 +219,7 @@ std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality) {
 	return !name.empty() ? name : !label.graded.empty() ? label.graded : TableName(label.baseName, quality);
 }
 
-void PressedSlot() { g_slotPressed = true; }
+void Pressed() { g_slotPressed = true; }
 bool Holding() { return g_wasHolding.value_or(false); }
 bool HoldsFiller() { return g_heldFiller; }
 void NoteUnmet(const std::string& unmet) { g_itemUnmet = unmet; }

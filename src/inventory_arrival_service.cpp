@@ -318,6 +318,7 @@ void Used(const D2RL::PluginContext* context, uint32_t id, bool shift) {
 }
 
 bool Owes() { return !g_keySince && g_moves.Asks(); }
+void TellGold(const D2RL::PluginContext* context) { if (g_enabled) AnnounceGoldDeposit(context); }
 
 bool StashNotice() { return g_stashNotice.load(); }
 void SetStashNotice(bool on) { g_stashNotice = on; }

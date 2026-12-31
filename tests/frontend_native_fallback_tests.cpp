@@ -163,6 +163,9 @@ int main() {
 		"captionless loader icon uses its shipped localization key");
 	icons.name = "OtherPanel";
 	Check(FrontendNativeFallback::Describe(icons).labelKey.empty(), "loader label override does not rename other panels");
+	const auto wordless = FrontendNativeFallback::Describe(icons);
+	Check(FrontendNativeFallback::Phrase(wordless, "") == "button" && FrontendNativeFallback::Phrase(wordless, "Refresh Games") == "Refresh Games, button",
+		"a control without words is what it is, and never the game's internal name for it");
 	// Hit areas with no words of their own (live log, 2026-11-01).
 	UiText::Snapshot inventory;
 	inventory.name = "PlayerInventoryExpansionLayout";

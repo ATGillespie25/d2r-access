@@ -7,12 +7,22 @@
 
 namespace D2RAccess::TextField {
 
+namespace {
+bool Inside(std::string_view utf8, size_t at) { return at < utf8.size() && (static_cast<unsigned char>(utf8[at]) & 0xC0) == 0x80; }
+}
+
 Edit Classify(std::string_view before, std::string_view after) {
 	if (before == after) return {};
-	if (after.size() < before.size() && before.substr(0, after.size()) == after)
-		return {EditKind::Removed, std::string(before.substr(after.size()))};
-	if (after.size() > before.size() && after.substr(0, before.size()) == before)
-		return {EditKind::Added, std::string(after.substr(before.size()))};
+	const size_t shorter = std::min(before.size(), after.size());
+	size_t start = 0;
+	while (start < shorter && before[start] == after[start]) ++start;
+	while (start && (Inside(before, start) || Inside(after, start))) --start; // whole characters
+	size_t end = 0;
+	while (end < shorter - start && before[before.size() - 1 - end] == after[after.size() - 1 - end]) ++end;
+	while (end && Inside(after, after.size() - end)) --end;
+	const auto removed = before.substr(start, before.size() - end - start), added = after.substr(start, after.size() - end - start);
+	if (added.empty()) return {EditKind::Removed, std::string(removed)};
+	if (removed.empty()) return {EditKind::Added, std::string(added)};
 	return {EditKind::Replaced, std::string(after)};
 }
 

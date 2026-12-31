@@ -22,8 +22,6 @@ constexpr const char* TabBarWidgetType    = "TabBarWidget";
 constexpr const char* ButtonWidgetType    = "ButtonWidget";
 // The Orifice in Tal Rasha's Chamber is the Imbue panel retitled; its button puts the staff in.
 constexpr const char* OrificeTitleKey     = "OrificePanelTitle";
-// Scroll plumbing: its layout name is not something to say aloud.
-constexpr const char* InternalWidgetTypes[] = { "ScrollControllerWidget", "ScrollViewWidget", "ScrollSpeechWidget", "ScrollingSpeechWidget" };
 
 // Widget type (from the layout JSON) -> spoken control role. Types not listed
 // are spoken by label alone.
@@ -55,9 +53,6 @@ constexpr ModLabel ModLabels[] = {
 
 constexpr std::string_view Placeholder = "%s";
 
-bool IsInternalWidget(const Generated::WidgetEntry& widget) {
-	return std::any_of(std::begin(InternalWidgetTypes), std::end(InternalWidgetTypes), [&](const char* type) { return std::strcmp(widget.type, type) == 0; });
-}
 
 // A widget labelled with its panel's layout title says the title the game gave the panel
 // instead (PanelState::Titled); the Orifice's button says what it does. "" for any other.
@@ -122,10 +117,7 @@ std::string Label(const Generated::WidgetEntry& widget, uintptr_t nativeWidget, 
 	for (const ModLabel& mod : ModLabels) {
 		if (text.empty() && std::strcmp(widget.name, mod.widget) == 0) text = Strings::Current().*mod.text;
 	}
-	if (text.empty() && !IsInternalWidget(widget)) {
-		text = widget.name;
-	}
-	return text;
+	return text; // none: the widget's name is the game's own, and is never said
 }
 
 const char* Role(const Generated::WidgetEntry& widget) {

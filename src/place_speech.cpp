@@ -78,6 +78,15 @@ bool Book::Follows(std::string& text, const Place& place) {
 	return waits_;
 }
 
+void Book::Owe(std::string heading) {
+	++headings_;
+	heading_ = heading;
+	owed_ = !heading.empty();
+	led_ = std::move(heading);
+}
+
+std::string Book::TakeOwed() { return std::exchange(owed_, false) ? led_ : std::string{}; }
+
 bool Book::HeadingIs(std::string_view title) const { return !title.empty() && title == heading_; }
 
 void Book::Landed(const Place& place, bool named) {
@@ -93,6 +102,16 @@ void Book::Landed(const Place& place, bool named) {
 
 Line Book::Name(By by, const Place& place, std::string text, bool interrupt, std::string_view name) {
 	if (!place || text.empty()) return {std::move(text), interrupt};
+	// Some readers begin with the heading of their own accord.
+	if (HeadingIs(led_) && text.starts_with(led_ + ". ")) text.erase(0, led_.size() + 2);
+	const std::string heading = TakeOwed();
+	auto line = Rest(by, place, std::move(text), interrupt, name);
+	if (heading.empty()) return line;
+	if (line.text.empty()) return {heading, false};
+	return {heading + ". " + line.text, line.interrupt};
+}
+
+Line Book::Rest(By by, const Place& place, std::string text, bool interrupt, std::string_view name) {
 	if (place == stepPlace_) stepped_ = false;
 	const std::string own(name.empty() ? std::string_view(text) : name);
 	const bool same = place == place_;
@@ -147,6 +166,7 @@ void Book::Forget() {
 	cursor_ = spokenFor_ = stepped_ = own_ = false;
 	name_.clear();
 	value_.clear();
+	owed_ = false;
 }
 
 Book& Shared() {

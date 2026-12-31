@@ -16,7 +16,9 @@ A live run with a new character heard "Quest Log", then the title again with "Cl
 - A quest not given is "Empty". SEEN in the log: a click on its place sends no `SelectQuest`, and the pane keeps the quest
   before, so the game gives neither a name nor a state for it. Its name is in the string table, and is
   [left out on purpose](#only-the-quests-the-player-actually-has--2026-09-19).
-- "Empty" waits until the cursor's click on the quest is through, because until then the pane is the last quest's.
+- The act and the first quest are one line, "Act 1. Den of Evil. Kill all the monsters in the Den." As two, one cut the other off (2026-12-30).
+- Nothing is read between the cursor's click on a quest and the game's `SelectQuest`, because until then the pane is the last quest's, or blank
+  (`quest_pane.h`). A quest not given sends none, so the wait ends when the game has had the whole click for three updates, and "Empty" is said then.
 
 ## Quest objects — 2026-10-03
 

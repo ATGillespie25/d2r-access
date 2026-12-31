@@ -7,38 +7,48 @@
 
 namespace D2RAccess::CursorVoice {
 namespace {
-constexpr uint64_t SilenceMs = 450; // Policy: a place no reader has named by then is named here
+// The game draws what the pointer came to in its next frame, so the second look is the first that can have its words.
+constexpr int QuietLooks = 2;
+// A wait for the game's own answer, in looks and not in time: nothing tells of a tooltip that is not coming. In 107 items
+// the slowest came with the second update after the landing (2026-12-30), at 7 updates a second and at 60; the readers
+// look at most 30 times a second.
+constexpr int MostLooks = 15;
 
-uint64_t g_since = 0;    // when the cursor came to where it is, 0 with nothing to wait for
-std::string g_toSay;
+bool g_expects = false;
+std::string g_tabName;
 bool g_tab = false;      // the wait is for a tab, not for a place
 uint32_t g_headings = 0; // how many headings had been said when it was turned to
+bool g_looked = false, g_waits = false; // this update
+int g_quiet = 0, g_owed = 0;
 std::string g_said;
 }
 
-void Expect(uint64_t now, std::string name) {
-	g_since = now;
-	g_toSay = std::move(name);
+void Expect() {
+	g_expects = true;
 	g_tab = false;
+	Hold();
 }
 
-void ExpectTab(uint64_t now, std::string name) {
-	Expect(now, std::move(name));
+bool Expects() { return g_expects; }
+
+void ExpectTab(std::string name) {
+	Expect();
 	g_tab = true;
+	g_tabName = std::move(name);
 	g_headings = PlaceSpeech::Shared().Headings();
 }
 
-void Hold(uint64_t now) { if (g_since) g_since = now; }
+void Hold() { g_quiet = g_owed = 0; }
 
-void Settled() {
-	g_since = 0;
-	g_toSay.clear();
-}
+void Settled() { g_expects = false; }
 
-bool ExpectsTab() { return g_since && g_tab && PlaceSpeech::Shared().Headings() == g_headings; }
+bool ExpectsTab() { return g_expects && g_tab && PlaceSpeech::Shared().Headings() == g_headings; }
 
-void Say(const PlaceSpeech::Place& place, const std::string& words, const std::string& heading, bool interrupt) {
-	const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Cursor, place, heading.empty() ? words : heading + ". " + words, interrupt, words);
+void Looked() { g_looked = true; }
+void Waits() { g_looked = g_waits = true; }
+
+void Say(const PlaceSpeech::Place& place, const std::string& words, bool interrupt) {
+	const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Cursor, place, words, interrupt);
 	if (!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
 	g_said = words;
 }
@@ -51,16 +61,27 @@ void Forget() {
 	g_said.clear();
 }
 
-void Tick(const D2RL::PluginContext* context, uint64_t now, const PlaceSpeech::Place& place) {
-	if (!g_since || now < g_since || now - g_since < SilenceMs) return;
-	const auto& book = PlaceSpeech::Shared();
-	if (!g_toSay.empty() && (g_tab ? book.Headings() == g_headings : !book.Named(place))) {
-		AsyncLog::InfoF(context, "[cursor] no reader named it; said \"%s\"", g_toSay.c_str());
-		if (g_tab) {
-			ScreenReader::Speak(g_toSay, true);
-			g_said = g_toSay;
-		} else Say(place, g_toSay);
+void Tick(const D2RL::PluginContext* context, const PlaceSpeech::Place& place, const std::function<std::string()>& name) {
+	auto& book = PlaceSpeech::Shared();
+	const bool looked = std::exchange(g_looked, false), waits = std::exchange(g_waits, false);
+	if (g_expects && (g_tab ? book.Headings() != g_headings : book.Named(place))) Settled();
+	if (!g_expects) {
+		// The place was named before its heading was known.
+		if (const auto heading = book.TakeOwed(); !heading.empty()) ScreenReader::Speak(heading, false);
+		return;
 	}
+	if (!looked) return;
+	// The branch a key turned to is read once the game has turned it, and nothing says when that is.
+	if (waits || g_tab ? ++g_owed < MostLooks : ++g_quiet < QuietLooks) return;
+	const std::string words = g_tab ? g_tabName : name();
 	Settled();
+	if (words.empty()) {
+		AsyncLog::Warn(context, "[cursor] no reader named it, and it has no name");
+		return;
+	}
+	AsyncLog::InfoF(context, "[cursor] no reader named it; said \"%s\"", words.c_str());
+	if (!g_tab) return Say(place, words);
+	ScreenReader::Speak(words, true);
+	g_said = words;
 }
 }

@@ -67,26 +67,24 @@ public:
 	void SetRestart(bool restart) { restart_ = restart; }
 	// Each returns what to say, empty when there is nothing to say. Opening
 	// returns to the switch (or group) the list was left on.
-	std::string Toggle(uint64_t now);
+	std::string Toggle();
 	// Within the list the player is in, by the rules of any menu (menu_order.h): at an end it wraps or stays, and then
 	// says the entry it stayed on again. `held`: the key repeats by being held, which stops at an end and says nothing.
-	std::string Step(int delta, uint64_t now, bool wrap = true, bool held = false);
+	std::string Step(int delta, bool wrap = true, bool held = false);
 	// The first or last row of the list the player is in.
-	std::string Jump(bool last, uint64_t now);
+	std::string Jump(bool last);
 	Edge LastEdge() const { return edge_; }
 	// A switch flips whatever the direction. A setting of several values moves one
 	// value down (delta < 0) or up (delta > 0) and stops at either end; delta 0
 	// moves up and wraps to the first, for a single change key. Nothing on a group.
-	std::string Change(uint64_t now, int delta = 0);
+	std::string Change(int delta = 0);
 	// An arrow along the values: Change, but on a group it says the group again. Held, it only walks a setting of
 	// several values, and is silent at its ends.
-	std::string Slide(int delta, uint64_t now, bool held);
-	// On a group opens it; on a switch is Change(now).
-	std::string Enter(uint64_t now);
+	std::string Slide(int delta, bool held);
+	// On a group opens it; on a switch is Change().
+	std::string Enter();
 	// Within a group returns to the group above and names the group left; nothing at the top.
-	std::string Back(uint64_t now);
-	// Closes a list left open and unused for `idleMs`; returns what to say.
-	std::string Expire(uint64_t now, uint64_t idleMs);
+	std::string Back();
 private:
 	struct List {
 		std::string name;
@@ -107,6 +105,5 @@ private:
 	size_t list_ = 0;         // the list the player is in
 	Edge edge_ = Edge::None;
 	bool open_ = false;
-	uint64_t usedMs_ = 0;
 };
 }

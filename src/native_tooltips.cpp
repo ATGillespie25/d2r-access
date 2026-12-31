@@ -71,6 +71,8 @@ void Discard(uint64_t until) {
 	g_lastCopy = 0;
 }
 
+bool Elsewhere() { return g_discardUntil.load() == UntilLanding; }
+
 void Capture(uintptr_t tooltip) noexcept {
 	try {
 		const uintptr_t panel = g_panel.load();

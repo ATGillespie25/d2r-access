@@ -37,7 +37,9 @@ using MenuCursor::Target;
 using UiText::Kind;
 
 constexpr size_t MaxEntries = 1024;     // the options' key list runs to some 700 widgets, its bar after them
-constexpr std::string_view LoaderPluginIcon = "PluginIconTooltip"; // D2RLoader's, drawn on each row of the character list
+// D2RLoader's icons on the rows of the character list: nameless, and a stop between two characters (2026-11-03; the
+// second marks a character of a mod, 2026-12-30).
+constexpr std::string_view LoaderIcons[] = {"PluginIconTooltip", "ModIconTooltip"};
 constexpr std::string_view LoaderPrefix = "D2RLoader";              // its buttons, drawn on the game's menus
 constexpr std::string_view SwapPrefix = "weaponswap";               // the inventory's weapon tabs: one A from swapping
 constexpr const char* WaysOut[] = {"Close", "CloseButton", "Cancel", "CancelButton"}; // in any case: the inventory's is "close"
@@ -159,8 +161,7 @@ void Collect(uintptr_t widget, uintptr_t panel, uintptr_t tab, uintptr_t view, i
 	entry.name = NativeWidgets::ReadName(widget);
 	// A template container of the layouts, not a part of the menu.
 	if (entry.name == "Templates") return;
-	// The plugin icon D2RLoader draws on each character row: nameless, and a stop between two characters (2026-11-03).
-	if (entry.name == LoaderPluginIcon) return;
+	if (std::ranges::find(LoaderIcons, entry.name) != std::end(LoaderIcons)) return;
 	const auto type = NativeUi::Classify(widget);
 	entry.kind = type.kind;
 	entry.type = type.name;
@@ -541,7 +542,9 @@ std::string Name(const Entry& entry, const Place& place) {
 	const auto readout = UiText::Describe(NativeUi::Snapshot(entry.widget, entry.widget));
 	std::string text = !readout.option.empty() ? readout.option : readout.body;
 	if (text.empty()) text = UiText::Clean(NativeWidgets::ReadText(entry.widget));
-	return text.empty() ? entry.name : ControlPhrase::Spoken(text);
+	if (!text.empty()) return ControlPhrase::Spoken(text);
+	// It draws no words. Its name is the game's own ("CommunityLinkButton"), which is never said.
+	return entry.kind == Kind::Button ? Strings::Current().roleButton : entry.kind == Kind::TextInput ? Strings::Current().roleTextField : std::string{};
 }
 
 void Census(const D2RL::PluginContext* context, const std::string& menu, bool nearest) {
