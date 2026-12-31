@@ -1,0 +1,31 @@
+# Measures, and expects nothing: docs/answer-times.md. The act key on an enemy a long walk off: the three walks of
+# 05-fight, and the same three ways at 8. Read with answer_times.py --walks.
+start play
+character claudetest
+allow <any>
+given place blood-moor
+given clear
+given monster brute1 left 20 still
+
+do jump-enemy-nearest
+do act
+make clear
+make monster brute1 right 15 still
+do jump-enemy-nearest
+do act
+make clear
+make monster brute1 down 20 still
+do jump-enemy-nearest
+do act
+make clear
+make monster brute1 left 8 still
+do jump-enemy-nearest
+do act
+make clear
+make monster brute1 right 8 still
+do jump-enemy-nearest
+do act
+make clear
+make monster brute1 down 8 still
+do jump-enemy-nearest
+do act

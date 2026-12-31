@@ -102,6 +102,8 @@ Step Walker::Tick(const CollisionWorld::World& world, const std::vector<Position
 	}
 	// Under way to the very cell it would be sent to: the same order again would only start the same walk anew.
 	if (!lost && !stalled && !obstructed && !stands && ordered_ && leg.x == order_.x && leg.y == order_.y) return step;
+	step.why = !ordered_ ? Why::First : stalled ? Why::Stall : lost ? Why::Lost : obstructed ? Why::InTheWay
+		: stands ? Why::Stands : Why::Nearer;
 	ordered_ = true;
 	order_ = leg;
 	orderMs_ = now;

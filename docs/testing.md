@@ -245,7 +245,7 @@ The scripts expect the prepared character as it was on 2026-12-30: a paladin of 
 ### Measuring answers
 
 `answer_times.py` says how long each key of a check waited for its words, from the logs in `logs`; `--table` puts each kind of key in one line. In test mode the mod logs for it when a key arrived, when a line went to the speech queue, each order the game handled with
-its result, never its bytes, and each change the game shows, as `[measure] ... at=<ms> update=<n> turn=<n>`. What the looks of a walk or a fight cost is there too, every 5 seconds: `[measure] look <part> n=<looks> mean=<ms> worst=<ms>`. The scripts in `scripts/measure` expect nothing and play the usual keys. Play them [alone](#one-pool-of-games):
+its result, never its bytes, and each change the game shows, as `[measure] ... at=<ms> update=<n> turn=<n>`. Of each order of a walk it logs the cell, why it was given and where the game's own path ends, and where the character came to stand; `answer_times.py --walks` reads these for each act key. What the looks of a walk or a fight cost is there too, every 5 seconds: `[measure] look <part> n=<looks> mean=<ms> worst=<ms>`. The scripts in `scripts/measure` expect nothing and play the usual keys. Play them [alone](#one-pool-of-games):
 
 ```powershell
 python -B tools/background_run/run.py check tools/background_run/scripts/measure --saves --alone

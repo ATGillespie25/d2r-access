@@ -8,12 +8,14 @@
 #include "native_ground_items.h"
 #include "native_memory.h"
 #include "native_status.h"
+#include "stopwatch.h"
 
 #include <windows.h>
 #include <intrin.h>
 
 #include <atomic>
 #include <cmath>
+#include <cstdio>
 #include <utility>
 
 namespace D2RAccess::NativeActions {
@@ -137,6 +139,24 @@ bool LogOwn(uint32_t op) {
 	return true;
 }
 
+// Set while MoveTo is in MoveToPoint, which hands the command the place its path ends rather than the one asked for. Test mode only.
+struct PathEnd { bool commanded = false; int32_t x = 0, y = 0; };
+thread_local PathEnd* g_pathEnd = nullptr;
+
+// The place asked for, what the command got, and the path's own target fields (+0x10/+0x12, READ, never measured before this:
+// docs/collision-semantics.md), so that the two can be told apart or found the same.
+void MarkPathEnd(uintptr_t player, int32_t x, int32_t y, const PathEnd& end) noexcept {
+	using NativeMemory::Peek;
+	constexpr size_t UnitPath = 0x38, TargetX = 0x10, TargetY = 0x12;
+	uintptr_t path = 0;
+	uint16_t atX = 0, atY = 0;
+	const bool read = Peek(player + UnitPath, path) && path && Peek(path + TargetX, atX) && Peek(path + TargetY, atY);
+	char what[128];
+	std::snprintf(what, sizeof(what), "walk path asked=%d,%d sent=%d,%d field=%d,%d", x, y,
+		end.commanded ? end.x : -1, end.commanded ? end.y : -1, read ? atX : -1, read ? atY : -1);
+	Stopwatch::Mark(g_context, what);
+}
+
 // Every command the game issues passes here first, ours excepted: those go
 // straight to g_command. Observes only; the call goes on unchanged.
 uintptr_t Observe(uint32_t op, uintptr_t player, int32_t a, int32_t b) {
@@ -153,6 +173,7 @@ uintptr_t Observe(uint32_t op, uintptr_t player, int32_t a, int32_t b) {
 		}
 		++g_repeats;
 	}
+	if (g_pathEnd && (op == Walk || op == Run)) *g_pathEnd = {true, a, b};
 	if (!CastSign::IsSkillOrder(op)) return g_original(op, player, a, b);
 	const auto before = LookAt(player);
 	const auto answer = g_original(op, player, a, b);
@@ -213,14 +234,19 @@ bool MoveTo(CollisionWorld::Position cell, bool run, bool plain) {
 	uintptr_t player = 0, tables = 0;
 	if (!NativeGroundItems::RuntimeRoots(player, tables) || !player) return false;
 	const uint32_t op = run ? Run : Walk;
+	PathEnd end;
+	if (TestMode::On()) g_pathEnd = &end;
 	__try {
 		// Its own call to the command passes our hook, which logs it as the game's.
 		reinterpret_cast<int(*)(uint32_t, uintptr_t, int32_t, int32_t)>(g_base + MoveToPointRva)(op, player, Cell(cell.x), Cell(cell.y));
 	} __except (EXCEPTION_EXECUTE_HANDLER) {
+		g_pathEnd = nullptr;
 		AsyncLog::Error(g_context, "[actions] move to point faulted; commands are off for this session.");
 		g_command = nullptr;
 		return false;
 	}
+	g_pathEnd = nullptr;
+	if (TestMode::On()) MarkPathEnd(player, Cell(cell.x), Cell(cell.y), end);
 	if (LogOwn(op)) AsyncLog::InfoF(g_context, "[actions] %s: %d,%d", run ? "run to" : "walk to", Cell(cell.x), Cell(cell.y));
 	return true;
 }

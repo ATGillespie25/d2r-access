@@ -52,10 +52,12 @@ Position Leg(const CollisionWorld::World& world, const std::vector<Position>& pa
 
 enum class Event { None, Order, Blocked };
 enum class Stall { None, Still, Wander, Headway }; // which check found a walk blocked, or had its order given again
+enum class Why { First, Nearer, Stands, Stall, Lost, InTheWay }; // why an order is given, for the test log
 struct Step {
 	Event event = Event::None;
 	Position order; // where to send the character, with Event::Order
 	Stall stall = Stall::None;
+	Why why = Why::Nearer;
 };
 
 class Walker {
