@@ -107,21 +107,29 @@ What isn't ours: a blow under way (0.5 s here), the walk itself, 50 to 66 ms bet
 ### Walking up and acting, since they look when something changed
 
 What `ActMs` and `LookMs` cost and what is left. A walk or a fight now looks when the character or its target is on another cell, when the character comes to stand or is free again, or when a monster near it comes, goes or dies
-(`src/look_due.h`); after an order the thing is looked at in every update. **The times after are to be measured:** the change has only run in unit tests. "Before" is this build's last without it, one copy, 60 updates a second.
+(`src/look_due.h`); after an order the thing is looked at in every update. "Before" is this build's last without it, one copy, 60 updates a second. **What was
+measured after** is below the table: few walks, in four copies at once, so the two columns can't be set side by side.
 Milliseconds, middle / worst.
 
 | What | Before | After | Seen before |
 |---|---|---|---|
-| F on an enemy 20 subtiles off, to the blow | 1650 / 1884 | to be measured | 7 |
+| F on an enemy 20 subtiles off, to the blow | 1650 / 1884 | below | 7 |
 | of it standing on the way | 131 / 281 | to be measured | 7 |
 | F on a door some way off, to its use | 1058 / 1167 | to be measured | 4 |
 | of it standing on the way | 25 / 84 | to be measured | 4 |
-| F on an enemy a step off, to the blow | 200 / 217 | to be measured | 3 |
+| F on an enemy a step off, to the blow | 200 / 217 | below | 3 |
 | Body taken up, to the words | 135 / 250 | to be measured | 7 |
 | A door open, to the words | 51 / 117 | to be measured | 6 |
 | A blow after a blow, between them | 550 / 551 | not changed | 21 |
 
 In the unit tests the blow goes out within two updates of being in reach, at 7, 16, 33 and 140 ms an update, and up to 33 the character stands for one update on the way at most. `16-step-off` and `05-fight` measure it in the game.
+
+**The same scripts on the builds before and after,** 2026-12-31, one play of each script on each build:
+
+- **A step off,** four pairs: 203 to 169, 101 to 52, 219 to 169 and 103 to 85 ms to the blow. Sooner each time.
+- **Farther off,** six pairs: 2454 to 1783, 1236 to 1951, 1202 to 1171, 2870 to 2754, 2052 to 1902 and 1317 to 1235. Five sooner and one later: no gain that this few can prove. The character still stands on the way, 148 in
+  the middle, and up to 12 walk orders go out where 4 were the most before.
+- **Out of reach** is told as before, after 3.3 to 5.5 s. [What happens there](live-bugs.md#circling-before-an-enemy-out-of-reach-2026-12-31) is wrong on both builds.
 
 ### The cost of a look
 

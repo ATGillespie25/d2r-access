@@ -27,12 +27,19 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
   under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.
 - The right click with an item in hand on a cell with another item: nothing says what came of it. Found while fixing the others, read in the code.
 
+### Circling before an enemy out of reach, 2026-12-31
+
+F on an enemy that stands behind something, in the Blood Moor from 5226,6145 to 5234,6132. The character goes to the same cell again and again, and the player hears nothing for 2.5 to 3.5 s, until "Blocked, going round" or
+"Out of reach". On the build after the looks changed it walked a circle of one second, with 14 to 32 walk orders; the one before gave the same goal again too, and its circle wasn't followed. One play there ended in a bare
+"Out of reach", without the name. Shown by `measure/16-step-off`.
+
 ### Checks that sometimes fail, 2026-12-31
 
 Not looked into: the script or the mod may be at fault. Counted over 12 plays of all 18 scripts.
 
 - `08-death-words`, 3 of 12: `until dead=0 level=1` never comes after Escape on the death screen.
 - `03-leave-game`, 1 of 12: "Main menu" came where the character's line was expected.
+- `make monster ... still` never shows where the ground is taken, near 5229,6145 and 5234,6145 in the Blood Moor. The place is at fault, not the count of updates: the same place fails each time.
 
 ### Found in the background, 2026-12-30
 

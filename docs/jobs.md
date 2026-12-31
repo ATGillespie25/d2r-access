@@ -5,7 +5,7 @@ a player's ear in [live checks](live-checks.md).
 
 ## Being done
 
-- **Our own waits out,** by [what was measured](answer-times.md), in three jobs side by side: every arrow and click in a menu; the bag, the weapon swap and the refusals; walking up to things, blows and doors.
+- **One pool of test games,** number 1 below.
 
 ## Next
 
@@ -25,7 +25,7 @@ a player's ear in [live checks](live-checks.md).
    - What wasn't measured because nothing refused: the skills in the hands, chests, stairs, selling, dropping, gold.
    - Questions stand until another key: the forget key and the tutorial's.
    - News: loot, quests, places, the death's place.
-   - Walking, last: "can't read the world", a walk that gets nowhere, who stands in the way.
+   - Walking, last: the stops on a long way, which [the first try](answer-times.md#walking-up-and-acting-since-they-look-when-something-changed) did not take out, and [circling](live-bugs.md#circling-before-an-enemy-out-of-reach-2026-12-31); "can't read the world", a walk that gets nowhere, who stands in the way.
 3. **Counts of updates out,** after the timers. [The list](time-limits.md#4-after-those-what-is-counted-in-updates). With it, the update rate goes in the log in normal play.
 4. **More live checks as scripts,** now that one costs seconds. First give test mode what it can't send yet: Shift, Ctrl and Alt with a click, the game's own keys, held arrows, typed text.
 5. **Split the big docs:** `live-checks.md` by subject, dropping what the scripts have proved; background testing out of `testing.md`, once the two jobs above have landed.
