@@ -11,6 +11,10 @@ namespace D2RAccess::SwapAnswer {
 // Policy, for a guest alone: room for the way to the host and back. A host sees its game answer (answer_wait.h).
 inline constexpr uint64_t GuestMs = 700;
 
+// Whether to give the order at all. `striking`: a blow or a cast is under way, in which the server refuses it. A host is told
+// so by the game's next turn; a guest would only find out by waiting, so there the refusal is ours, and true at once.
+constexpr bool Sends(bool host, bool striking) { return host || !striking; }
+
 enum class Answer : uint8_t { None, Changed, Refused };
 
 class Watch {

@@ -38,6 +38,7 @@ void SlowServer() {
 }
 
 void Guest() {
+	Check(!Sends(false, true) && Sends(false, false) && Sends(true, true), "in a blow a guest's swap is not sent, and a host's game is asked");
 	SlowGame game{.host = false};
 	Watch watch;
 	bool set = true;

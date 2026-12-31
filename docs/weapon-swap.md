@@ -33,12 +33,13 @@ The game says nothing when it refuses a swap, as in the middle of a blow, so the
 
 - **As a host** the swap is always sent, and is refused if the set in use is the same [after the game's next
   turn](inventory.md#when-an-answer-is-over).
-- **As a guest,** in the middle of a blow (`BodyState`), it isn't sent: the host would refuse it, and "Refused" is true at once.
-  The game's own handler asks too whether the character is free (`0x14B380`), but it lets those swaps through (measured).
+- **As a guest,** in the middle of a blow or a cast (`SkillKeyService::Casting`), it isn't sent: the host would refuse it, and
+  "Refused" is true at once. MEASURED as a host, which sends it all the same: NUMBERS. The game's own handler asks too whether
+  the character is free (`0x14B380`), but [says yes in the middle of the swing](skill-hotkeys.md#how-a-cast-is-known).
   At any other moment it is sent and has `GuestMs` (700 ms).
 - A swap that comes after its "Refused" is still named, as any change of the set is.
 
-Log: `[swap] sent with the body N, as host`, `[swap] the set in use did not change: refused, by the game's turn`.
+Log: `[swap] sent, as host, the character strikes`, `[swap] the set in use did not change: refused, by the game's turn`.
 
 ## Native evidence (D2R 3.3.93787, RVAs from image base `0x140000000`)
 

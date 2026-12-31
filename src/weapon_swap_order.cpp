@@ -1,12 +1,12 @@
 #include "weapon_swap_order.h"
 
 #include "async_log.h"
-#include "body_state.h"
 #include "game_turns.h"
 #include "native_swap.h"
 #include "native_weapon_set.h"
 #include "news.h"
 #include "screen_reader.h"
+#include "skill_key_service.h"
 #include "speech_strings.h"
 #include "swap_answer.h"
 
@@ -18,16 +18,14 @@ SwapAnswer::Watch g_watch;
 void Give(const D2RL::PluginContext* context) {
 	const auto set = NativeWeaponSet::SecondSet();
 	const auto clock = GameTurns::Clock(context);
-	const auto body = BodyState::Now().body;
-	// The server refuses it in the middle of a blow. A host is told so by the game's next turn; a guest would only find out
-	// by waiting, so there it isn't sent at all, and "Refused" is true at once.
-	const bool striking = body == BodyState::Body::Acting;
-	if ((striking && !clock.host) || NativeSwap::Swap(context) != NativeSwap::Result::Asked) {
-		if (striking && !clock.host) AsyncLog::Info(context, "[swap] not sent: the character strikes, and the host would refuse it");
+	// The game's own word on it can't be had by asking (docs/skill-hotkeys.md, "How a cast is known").
+	const bool striking = SkillKeyService::Casting();
+	const bool sent = SwapAnswer::Sends(clock.host, striking) && NativeSwap::Swap(context) == NativeSwap::Result::Asked;
+	AsyncLog::InfoF(context, "[swap] %s, %s, the character %s", sent ? "sent" : "not sent", clock.host ? "as host" : "as guest", striking ? "strikes" : "is free");
+	if (!sent) {
 		ScreenReader::Speak(Strings::Current().refused, true);
 		return;
 	}
-	AsyncLog::InfoF(context, "[swap] sent with the body %u, %s", static_cast<unsigned>(body), clock.host ? "as host" : "as guest");
 	if (set) g_watch.Ordered(*set, clock);
 }
 
