@@ -42,9 +42,17 @@ void Presses::Refuse(Game& game, int skill, const char* why) {
 }
 
 // While the first walks up, a key pressed some time after the last is a change of mind, and not the next in a row. The same
-// key at the same enemy is only pressed again. `before`: when the last press was.
+// key at the same enemy is only pressed again. `before`: the update that found the last press. This one came after the
+// update before this, and what a slow update hides counts for a pair.
 bool Presses::Rethought(Game& game, const Play::HeldPress& key, uint64_t before) const {
-	return Walks(game) && now_.ms - before >= QueueMs && !(key.command == press_.key.command && game.SameEnemy());
+	return Walks(game) && last_ >= before + PairMs && !(key.command == press_.key.command && game.SameEnemy());
+}
+
+// Whether what the game has shown leaves the press under way nothing to cast with or at. While the character is only hit or in
+// a blow it is no: another key could not go out either.
+bool Presses::CantCast(Game& game) const {
+	if (phase_ == Phase::Selecting) return press_.overdue;
+	return phase_ == Phase::Fighting && game.Has() == Mover::Fight && game.Stuck();
 }
 
 // The player hears that a skill they asked for is not to be cast, by the name of the one that is. A key still held has its turn later.
@@ -80,12 +88,13 @@ void Presses::NextInLine(Game& game, const Play::Requests& requests) {
 		if (now_.ms - waiting_->pressed < WalkMs) return;
 		Instead(game, requests, press_.key, waiting_->key);
 	} else if (Uncast()) {
-		if (now_.ms - waiting_->since < QueueMs) return;
+		if (!CantCast(game) && now_.ms - waiting_->since < FreeMs) return;
 		// One still held has its turn later.
 		if (!requests.Held(press_.key.command)) Refuse(game, game.SkillIn(press_.slot), "it had not cast when the next was due");
 	}
 	const Waiting next = *waiting_;
-	Start(game, next.key, next.since, false);
+	// Behind one that has cast its turn comes now, however long that took.
+	Start(game, next.key, press_.given ? now_.ms : next.since, false);
 }
 
 void Presses::Start(Game& game, const Play::HeldPress& key, uint64_t since, bool resumed) {
@@ -103,8 +112,8 @@ void Presses::Select(Game& game) {
 	const auto answer = plan_.Tick(now_.ms, game.SkillIn(press_.slot), now_.hands, restore_.Unanswered());
 	using SkillCastPlan::Step;
 	switch (answer.step) {
-	case Step::Idle:
-	case Step::Wait: return;
+	case Step::Idle: return;
+	case Step::Wait: press_.overdue = !restore_.Unanswered(); return;
 	case Step::Empty:
 		game.Say(Word::Empty, NoSkill);
 		Finish();
@@ -140,6 +149,7 @@ bool Presses::Holds(Game& game) {
 		return false;
 	}
 	game.Note(std::format("slot={}: the hand holds {} instead of {}; asked for again", press_.slot, now_.hands.Of(press_.hand), press_.skill));
+	press_.overdue = false;
 	phase_ = Phase::Selecting;
 	plan_.Begin(now_.ms);
 	return false;
@@ -298,6 +308,7 @@ void Presses::Tick(Game& game, const Now& now, Play::Requests& requests, int tri
 	}
 	Step(game, requests);
 	walks_ = Walks(game);
+	stuck_ = CantCast(game);
 	GiveBack(game, phase_ == Phase::Idle);
 }
 

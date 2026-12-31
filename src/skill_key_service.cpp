@@ -98,6 +98,7 @@ public:
 		}
 	}
 	bool WalksUp() override { return CombatService::WalksUp(); }
+	bool Stuck() override { return CombatService::Stuck(); }
 	bool SameEnemy() override { return CombatService::AtChosen(); }
 	void EndFight(const char* why, bool halt) override { MovementService::End(why, halt); }
 	void Release() override { CombatService::Release(now_); }
@@ -166,6 +167,14 @@ void Drop(const char* reason) {
 	g_presses.Drop();
 }
 
+void GiveWay() {
+	if (!g_presses.HandOverdue()) return Drop("replaced");
+	const auto name = NativeSkillBar::SkillName(NativeSkillBar::KeyboardSkill(g_presses.Pending()).value_or(NoSkill));
+	AsyncLog::InfoF(g_context, "[skill-key] slot=%d refused: its hand did not come, and an order waits", g_presses.Pending());
+	News::Note(News::Kind::Outcome, Format(Strings::Current().outcomeRefused, name.c_str()));
+	g_presses.Drop();
+}
+
 void Tick(const Lifecycle& state, Play::Requests& requests, Position heading, uint64_t now) {
 	Game game(state, now);
 	const auto read = Look(state, heading, now);
@@ -186,7 +195,7 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 
 bool Busy() { return g_presses.Busy(CombatService::Strikes()); }
 bool Idle() { return g_presses.Idle(); }
-Uncast Pending() { return {g_presses.Pending() >= 0, g_presses.WalkingUp(), g_presses.PressedAt()}; }
+Uncast Pending() { return {g_presses.Pending() >= 0, g_presses.WalkingUp(), g_presses.Stuck(), g_presses.PressedAt()}; }
 bool TookPress() {
 	const uint64_t told = std::exchange(g_told, g_presses.Taken());
 	return g_told > told;

@@ -29,10 +29,8 @@
 
 #include <windows.h>
 #include <algorithm>
-#include <cstdio>
 #include <optional>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -65,6 +63,7 @@ bool g_attackBegins = false; // the fighting key went down, and its enemy is sti
 uint32_t g_fighting = 0;     // the enemy last fought: another one is walked up to afresh
 uint64_t g_nextGear = 0;
 bool g_waits = false;      // Waits()
+bool g_stuck = false;       // Stuck()
 bool g_backing = false;     // a ranged fight is falling back from a monster, not walking up to it
 bool g_struck = false;      // a blow was struck since the last fall back
 Position g_backTo;
@@ -287,15 +286,6 @@ void GiveUpBlow(const char* reason, const char* format) {
 	EndBlow(reason);
 	TargetService::NoteOutcome(enemy, format);
 }
-// The enemy a blow walks up to, if the player has not turned to another by the time it can be told.
-void NoteOrder(const Entity& enemy) {
-	News::Note({.kind = News::Kind::Order, .words = [enemy]() -> std::string {
-		if (!TargetService::Held().Holds(enemy) || TargetService::JustNamed(enemy)) return {};
-		TargetService::Named(enemy);
-		return Play::NameOf(enemy);
-	}, .about = enemy.id});
-}
-
 // The blow on its way: up to the enemy, then struck once, as soon as the character is free to.
 void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool free, uint64_t now) {
 	const auto& strings = Strings::Current();
@@ -359,7 +349,7 @@ void StrikeOnce(const D2RL::PluginContext* context, const Lifecycle& state, bool
 			// The blow is a while off: heard at once what it is for, unless something else has been said since the key.
 			if (!std::exchange(g_blow->named, true)) {
 				if (ScreenReader::LastSpoken() < g_begun) TargetService::SayStart(at->entity);
-				else NoteOrder(at->entity);
+				else TargetService::NoteStart(at->entity);
 			}
 			switch (Close(state, scene, *at, reach, now)) {
 			case Way::Nearer: break;
@@ -393,7 +383,7 @@ void Start(Hand hand, uint64_t now, bool distant = false) {
 	MovementService::StartFight();
 	if (WalkOrders::Walking() == By::Fight) WalkOrders::Overtaken(); // the walk of a fight before this one
 	if (!distant) WalkAnew();
-	g_backing = g_released = g_saidUnseen = false;
+	g_backing = g_released = g_saidUnseen = g_stuck = false;
 	g_unseenSince = 0;
 	g_begun = now;
 }
@@ -416,6 +406,7 @@ void Strike(const Lifecycle& state, const Entity& enemy, bool inPlace, bool inVi
 bool Striking() { return g_blow.has_value() && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool WalkingUp() { return Striking() && !g_blow->inPlace; }
 bool Waits() { return g_waits && MovementService::CurrentMode() == MovementService::Mode::Fight; }
+bool Stuck() { return g_stuck && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool WalksUp() { return WalkOrders::Walking() == By::Fight && !g_backing && MovementService::CurrentMode() == MovementService::Mode::Fight; }
 bool AtChosen() {
 	const auto* held = TargetService::Held().Get();
@@ -455,7 +446,7 @@ void Release(uint64_t now) {
 }
 
 void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free, uint64_t now) {
-	g_waits = false;
+	g_waits = g_stuck = false;
 	News::Fought();
 	if (g_blow) { StrikeOnce(context, state, free, now); return; }
 	const auto& strings = Strings::Current();
@@ -467,7 +458,8 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	const auto* held = TargetService::Held().Get();
 	Scene scene;
 	if (!LookFor(state, scene, held ? &held->entity : nullptr) || !scene.read) {
-		if (!Unseen(now) || std::exchange(g_saidUnseen, true)) return;
+		g_stuck = Unseen(now);
+		if (!g_stuck || std::exchange(g_saidUnseen, true)) return;
 		if (g_released) MovementService::End("tap: the world cannot be read", false);
 		News::Note(News::Kind::Outcome, strings.worldUnread);
 		return;
@@ -476,7 +468,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	const auto strike = [&](const Entity& enemy) {
 		// The server drops an order given in the middle of a cast, though the client counts it and shows its mana spent.
 		if (!free || BodyBusy()) { g_waits = true; return false; }
-		if (!Send(state, g_hand, enemy, stationary, now)) return false;
+		if (g_stuck = !Send(state, g_hand, enemy, stationary, now); g_stuck) return false;
 		if (!std::exchange(g_firstStruck, true)) ActWatch::Start(state, enemy, now);
 		return true;
 	};
@@ -487,6 +479,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 	auto aim = begins ? g_attack.Press(TargetService::Held(), reading, ranked, nearestNext)
 		: g_attack.Hold(TargetService::Held(), reading, ranked, nearestNext);
 	TargetService::Log("fight");
+	g_stuck = aim.away || (!aim.at && !aim.wait);
 	if (aim.away) {
 		// Kept, and struck again once it is back: said once.
 		if (std::exchange(g_saidOutOfReach, aim.away->id) == aim.away->id) aim.away.reset();
@@ -523,6 +516,7 @@ void Fight(const D2RL::PluginContext* context, const Lifecycle& state, bool free
 		return;
 	}
 	const auto outOfReach = [&] {
+		g_stuck = true;
 		if (std::exchange(g_saidOutOfReach, target->entity.id) != target->entity.id)
 			TargetService::NoteOutcome(target->entity, strings.targetOutOfReach);
 	};

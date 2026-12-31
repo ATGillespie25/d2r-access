@@ -28,21 +28,29 @@ buff or a summon is cast once a press.
 
 **A key pressed before the last one has cast** (`SkillPress::Pressed`; MEASURED 100 ms apart, the rest by tests):
 
-- **Within 500 ms of the press before it** (`QueueMs`) the two are meant one after the other, and both cast in that order. The second waits, one deep, while the first walks up to its
-  enemy, 8 seconds at most, and goes out as the first's cast is over.
+- **While the first walks up to its enemy, within 250 ms of the press before** (`PairMs`) the two are meant one after the other, and both cast in that order. The second waits, one deep,
+  8 seconds at most, and goes out as the first's cast is over.
 - **The same key at the same enemy** is the same wish again, whenever it comes: the walk goes on as it was, and the second cast follows the first.
 - **Later than that, while the first still walks, another key is a change of mind**, and so is the same key once another enemy was chosen: the newest goes at once, and
   the first is not cast. The player hears the new skill's name, "Ice Bolt", so that they don't wait for the first. The same when a third key takes the place of one that waits.
-- **A first that can't go out though it isn't walking,** its hand not there or the character being hit, is waited for 500 ms, as long as a hand is. Then the second takes over, and the first
-  is "Refused".
+- **Behind a first that isn't walking** no time of ours decides. The second goes once the first
+  - **has cast,** in the update that finds the character free, and that cast is over. While the character is hit or in a blow neither could go out, so dropping the first would win nothing;
+  - **can't cast as things stand** (`Presses::CantCast`): its fight found no enemy, none in reach, or no world to read (`CombatService::Stuck`); or its hand is overdue, which is
+    three times as long as the last answers took, 200 ms at least (`HandRestore::Unanswered`), and never more than `HandMs`. The game says nothing of a hand it refuses, so that wait has to be;
+  - **was refused** for another reason. A character that is never free is given up after 2 seconds (`FreeMs`), as for a single press.
+
+  A first whose hand didn't come or that was never free is "Refused"; a fight has said by itself what it lacks.
 - A key still held has its turn later, so nothing is said of it. Nothing is begun for a press 2 seconds after its turn came.
 - **With S or an arrow held a press is an escape** and takes over at once; only the same key mashed waits its turn.
 
-Why time decides: two keys played as a pair come within a tenth of a second or two, before anything could have been heard, while a player who changes their mind has heard the
-walk go on, and must not have to wait it out. 500 ms is a policy, and the first thing to change if pairs come apart.
+Why time decides between a pair and a change of mind: a pair comes within a tenth of a second or two. The first's walk begins in the update of its press and its name
+comes a look or two later, before or about when a pair's second key does, so neither tells the two apart. 250 ms is a policy, and the first thing to change if pairs come apart. A press is known to lie between two
+updates, and what a slow update hides counts for a pair: at 60 updates a second 16 ms, at 7 a seventh of a second ([why](devlog/2026-12-31-in-play.md#the-skill-keys-half-second)).
 
-<a id="an-order-after-a-tap"></a>**F, Shift+F or Shift+Home right after a tap** wait the same way until it has cast, 500 ms at most, and then go; past that the tap gives way (`WaitingOrder`).
-While the tap walks up to its enemy the order follows the rule of a second skill key: within 500 ms of the last press it waits for the blow, 8 seconds at most, and then both
+**A press with nothing before it** goes out in the update that takes it when a hand holds its skill, and in the next when the hand has to change, alone in the game.
+
+<a id="an-order-after-a-tap"></a>**F, Shift+F or Shift+Home right after a tap** wait the same way (`WaitingOrder`): until it has cast, was refused or can't cast as things stand. A tap whose hand didn't come is then "Refused".
+While the tap walks up to its enemy the order follows the rule of a second skill key: within 250 ms of the last press it waits for the blow, 8 seconds at most, and then both
 are done. Later it is a change of mind: it goes at once, the tap is not cast, and the order names what it goes to even if that was just named. Should the walk
 up end without a blow, "Out of reach, Fallen" is said whole before the order's own words. A cast ends whatever is under way, so without this the tap would cancel the order pressed after it. Ctrl+R and End wait for nothing.
 Whatever is replaced has a line, `[speech] silent, replaced, skill key: Fire Bolt` or `..., order: act`. Until a cast is over a walk gives no order, since the

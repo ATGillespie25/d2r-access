@@ -26,10 +26,13 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now);
 // The stop key, another level, or an order that waited long enough: the same. A press that has yet to cast never will,
 // and is logged with `reason`, one of docs/speech-design.md, section 7.
 void Drop(const char* reason);
+// An order takes the place of the press that has yet to cast. Refused when its hand did not come, else as Drop.
+void GiveWay();
 // What an order after a skill key goes by (waiting_order.h).
 struct Uncast {
 	bool any = false;     // a press has yet to cast
 	bool walks = false;   // and walks up to its enemy
+	bool stuck = false;   // or can't cast as things stand
 	uint64_t pressed = 0; // when a skill key was last pressed
 };
 Uncast Pending();

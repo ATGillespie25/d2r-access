@@ -45,6 +45,8 @@ bool WalkingUp();
 // The fight or the blow under way is still walking up to its enemy, and whether that is the enemy chosen now, if one is.
 bool WalksUp();
 bool AtChosen();
+// The hold's last look found nothing it could do: no enemy, none in reach, or no world to read.
+bool Stuck();
 // One blow is on its way; the second, whether its enemy was not in view yet; the third, whether it was, and the blow is Strike's.
 bool Striking();
 bool WalkingFar();

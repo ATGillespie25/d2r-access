@@ -99,6 +99,14 @@ void SayStart(const EntityModel::Entity& entity) {
 	Named(entity);
 }
 
+void NoteStart(const EntityModel::Entity& entity) {
+	News::Note({.kind = News::Kind::Order, .words = [entity]() -> std::string {
+		if (!Held().Holds(entity) || JustNamed(entity)) return {};
+		Named(entity);
+		return Play::NameOf(entity);
+	}, .about = entity.id});
+}
+
 std::string OutcomeText(const EntityModel::Entity& entity, const char* format) {
 	// Ground not explored yet has no name worth hearing: "Arrived" alone.
 	const auto& strings = Strings::Current();

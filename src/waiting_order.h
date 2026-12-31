@@ -12,8 +12,8 @@ namespace D2RAccess {
 //   out ends the tap, so the order waits until the tap has cast, and both are done. While the tap walks up to its enemy that is
 //   so only for an order meant as the next in a row, as it is for a second skill key. docs/skill-hotkeys.md#an-order-after-a-tap
 // - Behind::Way: a use of a way out, for the last change of area to settle (warp_guard.h). docs/keyboard-actions.md
-// It waits as long as a second skill key does: SkillPress::QueueMs, or WalkMs behind a tap that walks up. Past that the last
-// thing asked for goes first.
+// It waits as long as a second skill key does: until the tap has cast or was refused, or can't cast as things stand. Should the
+// character not be free for SkillPress::FreeMs, or the walk up take WalkMs, the last thing asked for goes first.
 // A newer order takes its place, and so does a skill key or one that walks. Pure, unit-tested (tests/waiting_order_tests.cpp).
 class WaitingOrder {
 public:
@@ -32,6 +32,7 @@ public:
 		uint64_t ms = 0;
 		bool uncast = false; // a skill key was tapped and has not cast yet
 		bool walks = false;  // and is on its way to its enemy
+		bool stuck = false;  // or has nothing to cast with or at (SkillPress::Presses::Stuck)
 		uint64_t tapped = 0; // when a skill key was last pressed
 		bool later = false;  // a skill key or one that walks was pressed since the last look
 	};
@@ -42,10 +43,11 @@ public:
 	};
 	// Every update in play, with the command taken in it.
 	Answer Look(Command pressed, const Now& now) {
+		const uint64_t last = std::exchange(last_, now.ms);
 		if (Play::IsOrder(pressed)) {
 			const uint64_t before = order_.behind == Behind::Cast ? pressed_ : now.tapped;
 			const Order replaced = Drop();
-			const bool rethought = now.walks && now.ms - before >= SkillPress::QueueMs;
+			const bool rethought = now.walks && last >= before + SkillPress::PairMs; // as SkillPress has it
 			if (Waits(pressed) && now.uncast && !rethought) {
 				order_ = {Behind::Cast, pressed};
 				pressed_ = since_ = now.ms;
@@ -57,7 +59,7 @@ public:
 		if (now.later) return {pressed, Drop()};
 		if (pressed != Command::None || order_.behind != Behind::Cast) return {pressed};
 		if (now.walks) since_ = now.ms;
-		const bool late = now.walks ? now.ms - pressed_ >= SkillPress::WalkMs : now.ms - since_ >= SkillPress::QueueMs;
+		const bool late = now.walks ? now.ms - pressed_ >= SkillPress::WalkMs : now.stuck || now.ms - since_ >= SkillPress::FreeMs;
 		if (now.uncast && !late) return {};
 		return {.command = Drop().command, .drops = now.uncast};
 	}
@@ -115,6 +117,7 @@ private:
 		return look.busy ? Step::Wait : Step::Go;
 	}
 	Order order_;
+	uint64_t last_ = 0;                // the look before this one
 	uint64_t pressed_ = 0, since_ = 0; // behind a cast; `since_`: the tap walks no more
 	bool away_ = false;                // and behind a way out
 	uint64_t session_ = 0;

@@ -503,6 +503,37 @@ void AKillOnTheWay() {
 	}
 }
 
+// What a second skill key goes by (SkillPress).
+void NothingToDo() {
+	NewGame();
+	Press();
+	Check(!CombatService::Stuck(), "a fight that has not looked yet is given the chance");
+	Update();
+	Check(CombatService::Stuck(), "a hold with no enemy about has nothing to do");
+	AddFoe(1, "Shaman", {15, 0}, 50);
+	Run(500);
+	Check(!CombatService::Stuck() && CombatService::WalksUp(), "until one comes, which it walks up to");
+	Run(3000);
+	Check(strikes.size() > 1 && !CombatService::Stuck(), "and strikes");
+	NewGame();
+	AddFoe(1, "Shaman", {15, 0}, 5);
+	Box({15, 0}, 6);
+	Choose(1);
+	Press();
+	for (int update = 0; update < 100; ++update) {
+		Update();
+		Check(CombatService::Stuck() && !CombatService::WalksUp(), "nor has one with its enemy out of reach");
+	}
+	NewGame();
+	AddFoe(1, "Fallen", {2, 0}, 9);
+	actingUntil = now + 3000;
+	Press();
+	Run(2000);
+	Check(!CombatService::Stuck() && strikes.empty(), "one whose character isn't free to strike has");
+	Run(1500);
+	Check(!strikes.empty(), "and strikes once it is");
+}
+
 void OutOfReach() {
 	NewGame();
 	AddFoe(1, "Shaman", {15, 0}, 5);
@@ -909,6 +940,7 @@ int main() {
 	TheNearest();
 	AHold();
 	AKillOnTheWay();
+	NothingToDo();
 	OutOfReach();
 	AWallBetween();
 	NoStepWithShift();
