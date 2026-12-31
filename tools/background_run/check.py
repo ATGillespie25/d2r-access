@@ -248,8 +248,7 @@ class Game:
                             self.take('settle', window)
                         # Lines still expected are waited for as long as the mod goes on saying or opening things, or the
                         # game is on its way somewhere.
-                        while scripts.judge(script, step, window, answer, kept).may_yet_pass and (
-                                news(window[start:]) or on_its_way(status_fields(self.take('status', window)))):
+                        while scripts.judge(script, step, window, answer, kept).may_yet_pass and self.goes_on(window, start):
                             start = len(window)
                             self.take('settle', window)
                 if failed := judged(step, window, answer):
@@ -285,6 +284,12 @@ class Game:
             answer = self.take(wanted.command, window)
             rounds += 1
         return None, answer
+
+    def goes_on(self, window, start):
+        """Whether the mod has said or opened something since `start`, or the game is on its way. Looked at again after the
+        status, for what came between the settle before it and it: the menu's list of characters did, and the line that was
+        waited for came 34 ms later."""
+        return news(window[start:]) or on_its_way(status_fields(self.take('status', window))) or news(window[start:])
 
     def until(self, script, step, words, window):
         """(failure, status): settles until the status has all these words. Given up once a round brings nothing new:
