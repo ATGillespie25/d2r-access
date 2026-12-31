@@ -209,9 +209,10 @@ _unregister = bind(powrprof, 'PowerSettingUnregisterNotification', W.DWORD, C.c_
 
 
 def launch_behind(command, folder, environment):
-    """Starts a program whose window is not to be activated, and doesn't tie it to ours."""
+    """Starts a program whose window is not to be activated, and doesn't tie it to ours. The game has no console, so
+    CREATE_NO_WINDOW does nothing to it. The stand-in of the tests has one, and its window took the owner's focus."""
     show = subprocess.STARTUPINFO()
     show.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     show.wShowWindow = SW_SHOWNOACTIVATE
-    return subprocess.Popen(command, cwd=folder, env=environment, startupinfo=show, close_fds=True,
+    return subprocess.Popen(command, cwd=folder, env=environment, startupinfo=show, close_fds=True, creationflags=subprocess.CREATE_NO_WINDOW,
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
