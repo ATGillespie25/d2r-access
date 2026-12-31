@@ -39,8 +39,7 @@ EntityModel::Settings g_settings;
 NpcProximity::Settings g_npcSettings;
 NpcProximity::Tracker g_npcTracker;
 TargetSight::Settings g_sightSettings;
-// Naming whoever comes near is off: the jump to townsfolk says it when it is wanted.
-bool g_supported = false, g_units = false, g_npcEnabled = false;
+bool g_supported = false, g_units = false, g_npcEnabled = NpcProximity::OnByDefault;
 int g_turns = 0;
 uint64_t g_npcNextPoll = 0;
 // One world + unit read serves every label asked about in the same handful of
@@ -248,7 +247,8 @@ void Unregister() {
 	g_actions.clear();
 	g_npcTracker.Reset();
 	g_input = nullptr; g_context = nullptr;
-	g_supported = g_units = g_npcEnabled = false;
+	g_supported = g_units = false;
+	g_npcEnabled = NpcProximity::OnByDefault;
 	g_turns = 0; g_command = Command::None; g_npcNextPoll = 0;
 	g_settings = {}; g_npcSettings = {}; g_sightSettings = {}; g_sight = {};
 }

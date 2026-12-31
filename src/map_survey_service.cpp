@@ -317,13 +317,8 @@ bool Register(const D2RL::PluginContext* context) {
 	if (context->QueryService(&g_input) == D2RL::ServiceQueryResult::Success
 		&& D2RL::HasInputServiceField(g_input, D2RL::InputServiceRequiredSize)) {
 		struct Entry { const KeyDefault& key; Request request; };
-		// Ctrl+Numpad mirrors the right stick for testing without a controller.
 		for (const Entry& entry : {
 			Entry{ServiceKeys::SurveyRepeat, Request::Repeat},
-			Entry{ServiceKeys::SurveyStickUp, Request::PreviousCategory},
-			Entry{ServiceKeys::SurveyStickDown, Request::NextCategory},
-			Entry{ServiceKeys::SurveyStickLeft, Request::PreviousObject},
-			Entry{ServiceKeys::SurveyStickRight, Request::NextObject},
 			Entry{ServiceKeys::SurveyReachFilter, Request::ReachFilter}}) {
 			const auto action = Registration(entry.key, OnAction, reinterpret_cast<void*>(static_cast<intptr_t>(entry.request)));
 			D2RL::Input::ActionHandle handle = D2RL::Input::InvalidHandle;

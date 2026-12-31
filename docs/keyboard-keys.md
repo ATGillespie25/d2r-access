@@ -46,8 +46,6 @@ called comes from the order of the game's key binding screen and was not checked
 | PageUp, PageDown | scanner: previous object, next object |
 | Ctrl+PageUp, Ctrl+PageDown | scanner: previous category, next category |
 | Home, backslash | say the current target again and where it is now, or that it is lost; with none, the scanner's nearest |
-| Ctrl+Numpad 4, Ctrl+Numpad 6 | scanner: previous object, next object |
-| Ctrl+Numpad 8, Ctrl+Numpad 2 | scanner: previous category, next category |
 | Ctrl+E | the way to the current target, said leg by leg ([route description](route-description.md)) |
 | Ctrl+Y | the ways out of this room |
 | Shift+Y | the description of the area you are in, as BACK + right stick up ([descriptions](descriptions.md); the user, 2026-11-01) |

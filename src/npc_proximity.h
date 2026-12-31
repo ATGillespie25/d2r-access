@@ -16,6 +16,8 @@
 // without pushing the right stick. Pure logic over the same World and Entity
 // list as the level scanner; unit-tested without the game.
 namespace D2RAccess::NpcProximity {
+// Off unless asked for: the jump to townsfolk says who is there when it is wanted (speech design, 10.8).
+inline constexpr bool OnByDefault = false;
 struct Settings {
 	// Subtiles, same unit and default reach as the scanner's discovery (EntityModel::Settings).
 	double range = EntityModel::Settings{}.range;

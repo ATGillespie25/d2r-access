@@ -15,10 +15,6 @@ inline constexpr KeyDefault NpcToggle{"npc-toggle", "Toggle NPC announcer", Key:
 inline constexpr KeyDefault ItemSpeech{"item-speech", "Toggle nearby item speech", Key::I, Modifier::Control};
 inline constexpr KeyDefault ExitSounds{"exit-sounds", "Toggle level exit loops", Key::P, Modifier::Control};
 inline constexpr KeyDefault SurveyRepeat{"survey-repeat", "Repeat the current map object", Key::Backslash, Modifier::None};
-inline constexpr KeyDefault SurveyStickUp{"survey-stick-up", "Scanner: previous category", Key::Numpad8, Modifier::Control};
-inline constexpr KeyDefault SurveyStickDown{"survey-stick-down", "Scanner: next category", Key::Numpad2, Modifier::Control};
-inline constexpr KeyDefault SurveyStickLeft{"survey-stick-left", "Scanner: previous object", Key::Numpad4, Modifier::Control};
-inline constexpr KeyDefault SurveyStickRight{"survey-stick-right", "Scanner: next object", Key::Numpad6, Modifier::Control};
 inline constexpr KeyDefault SurveyReachFilter{"survey-reach-filter", "Scanner: list only what can be reached", Key::U, Modifier::Control};
 inline constexpr KeyDefault RoomsToggle{"rooms-toggle", "Toggle room exit announcements", Key::M, Modifier::Control};
 inline constexpr KeyDefault TerrainOverview{"terrain-overview", "Read the terrain overview", Key::O, Modifier::Control};
@@ -30,7 +26,6 @@ inline constexpr KeyDefault VitalsLife{"vitals-life", "Say life", Key::Z, Modifi
 inline constexpr KeyDefault VitalsMana{"vitals-mana", "Say mana", Key::X, Modifier::None};
 
 // Every one above. A key registered from anywhere else escapes the test, which searches src/ for that.
-inline constexpr const KeyDefault* All[] = {&RouteDescribe, &NpcToggle, &ItemSpeech, &ExitSounds, &SurveyRepeat, &SurveyStickUp,
-	&SurveyStickDown, &SurveyStickLeft, &SurveyStickRight, &SurveyReachFilter, &RoomsToggle, &TerrainOverview,
-	&ForgetExploration, &TutorialPrevious, &TutorialNext, &TutorialFirst, &VitalsLife, &VitalsMana};
+inline constexpr const KeyDefault* All[] = {&RouteDescribe, &NpcToggle, &ItemSpeech, &ExitSounds, &SurveyRepeat,
+	&SurveyReachFilter, &RoomsToggle, &TerrainOverview, &ForgetExploration, &TutorialPrevious, &TutorialNext, &TutorialFirst, &VitalsLife, &VitalsMana};
 }

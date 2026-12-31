@@ -5,8 +5,6 @@ character claudetest
 press enter
   interrupts Loading
   queued Rogue Encampment
-  # The townsperson who is nearest.
-  queued <any>, <direction>, <n>
 
 until playing=1 loading=0
 

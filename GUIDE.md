@@ -242,8 +242,8 @@ It speaks when something changes that you may want to react to: your life and ma
 drops ("unique, Ring, right"), gold you pick up, a new way out, quest progress, worn equipment, and a trade someone
 offers.
 
-It also names a townsperson as you come near them; Ctrl+N turns that off and on. Ctrl+I does the same for items on the
-ground, and Ctrl+M for the ways out of each room. Those two are off at first.
+It can also name a townsperson as you come near them (Ctrl+N), items on the ground (Ctrl+I) and the ways out of each room
+(Ctrl+M). All three are off at first.
 
 The answer to a key comes at once, and only low life cuts in on it. The rest waits until nothing is being said. Quests, gold, new
 places and the like wait until no enemy is on screen and no window is open.
