@@ -1,0 +1,11 @@
+# Measures, and expects nothing: docs/answer-times.md. What stands in the barracks: doors, chests and the like.
+start play
+character claudetest
+allow <any>
+given place barracks
+given clear
+
+do jump-object-nearest
+do act
+do jump-object-next
+do act

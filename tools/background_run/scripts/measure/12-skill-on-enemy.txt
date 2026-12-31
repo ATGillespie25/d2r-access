@@ -1,0 +1,14 @@
+# Measures, and expects nothing: docs/answer-times.md. A skill key whose skill is an attack, on an enemy beside the player.
+start play
+character claudetest
+allow <any>
+given place blood-moor
+
+do skill-list-right
+repeat 3 press down
+do skill-three-in-place
+press escape
+make clear
+make monster brute3 up 4 still
+repeat 6 do skill-three
+repeat 6 do skill-two

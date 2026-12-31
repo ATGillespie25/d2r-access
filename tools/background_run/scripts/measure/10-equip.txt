@@ -1,0 +1,23 @@
+# Measures, and expects nothing: docs/answer-times.md. A shield put on and taken off, and a dagger the character is too
+# weak for.
+start play
+character claudetest
+allow <any>
+given item dgr bag
+
+do screen-character
+do jump-enemy-nearest
+repeat 6 press down
+do skill-four
+press tab
+repeat 4 press down
+repeat 5 do skill-four
+press escape
+do screen-character
+do jump-enemy-nearest
+repeat 2 press down
+do skill-four
+press tab
+repeat 3 press down
+repeat 5 do skill-four
+press escape

@@ -14,7 +14,8 @@ All replaced on 2026-12-30. What decides instead is in the speech design ([2.4, 
 Each of these decides that something is stuck or over, so replacing one needs play to prove it.
 
 - `ActMs` 0.2 s (`movement_service.cpp`): how often a walk, a fight or a retreat looks again. No limit in itself, but at 60 updates a second it can hold an answer back for
-  12 of them, such as the name of the enemy a tap goes to. Instead: a look in each update, and orders to the game no oftener than now. Measure what a look costs first.
+  12 of them: a blow at an enemy a step off, and each stop on a way ([measured](answer-times.md#waits-of-ours)). A blow at one in reach is not held back. Instead: a look in each update, and orders to the game no oftener than now.
+  Measure what a look costs first.
 - Skill keys (`skill_press.h`): `WalkMs` 8 s, `FreeMs` 2 s, `DryMs` 1 s. Instead: the character is free, the target alive, the
   key still down.
 - Walks: `stallMs` 1 s, `wanderMs` 2.5 s, `headwayMs` 8 s (`auto_walk.h`), `StuckMs` 1 s (`walk_orders.h`), `BackMs` 1.5 s (`combat_service`).
@@ -48,7 +49,8 @@ The owner put these after the timers (2026-12-31). Replace each with a fact wher
 
 - **`OverrunMs` 5 s** (`speech_queue.h`): the way out when a screen reader never reports that it stopped speaking.
 - **Waiting for the game's answer** where nothing signals a refusal: `act_outcome.h`, `warp_guard.h`, `inventory_moves.h`,
-  `item_hand.h`, `skill_cast_plan.h`, `gold_moved.h` and others like them. No signal was found for these, but the search was not exhaustive.
+  `item_hand.h`, `skill_cast_plan.h`, `gold_moved.h` and others like them. On a host there is one: the order is handled before the next turn of the game's thread, and its result says whether it was refused
+  ([measured](answer-times.md#b-what-the-game-answers-to-an-order)). A guest has neither, and no signal was found for it.
 - **Counted in updates and looks, not in time,** until [part 4](#4-after-those-what-is-counted-in-updates) is done, where the game never says that nothing is coming: a place without words (`cursor_voice.cpp`) and a
   quest that doesn't open (`quest_pane.h`).
 - **Keys and hardware:** repeat, bounce, a tap against a hold, and two keys played as a pair (`PairMs` 0.25 s, `skill_press.h`): only the

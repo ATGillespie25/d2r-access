@@ -1,0 +1,14 @@
+# Measures, and expects nothing: docs/answer-times.md. Picking up, and with no room for it.
+start play
+character claudetest
+allow <any>
+given item gcv ground
+
+do act
+make item hp1 ground
+do act
+make item gcv ground
+do act
+make bag full
+make item gcw ground
+repeat 4 do act

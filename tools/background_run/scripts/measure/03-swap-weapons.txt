@@ -1,0 +1,8 @@
+# Measures, and expects nothing: docs/answer-times.md. The body in the camp taken up, and the swap with weapons in one set.
+start play
+character claudetest
+allow <any>
+
+do jump-object-next
+do act
+repeat 10 do keyboard-swap

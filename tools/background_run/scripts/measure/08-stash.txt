@@ -1,0 +1,19 @@
+# Measures, and expects nothing: docs/answer-times.md. A townsperson, the waypoint, the stash and the game menu.
+start play
+character claudetest
+allow <any>
+
+do jump-object-next
+do act
+do jump-object-next
+do act
+press escape
+press escape
+repeat 4 press down
+repeat 4 press up
+press escape
+do jump-town-nearest
+do act
+press down
+press up
+press escape
