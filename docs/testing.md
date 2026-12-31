@@ -308,6 +308,8 @@ refused. If the pipe can't be made, the mod doesn't load. [How it hangs together
 
 ### Still wanted
 
+- **One pool of test games for every check** (the owner, 2026-12-31). Today a check takes all copies, even if it plays in one, so two assistants wait for each other. Instead each copy has a lock of its own, which Windows
+  drops when its holder ends; a check takes the free ones, with its own build, and waits only when none is free. The total is capped by measurement, over all checks, and a check can ask to be alone, for measuring times.
 - **One or two games kept loaded** between checks (the owner, 2026-12-31), so that a check doesn't begin with 40 seconds of loading. A loaded game keeps the build it started with, so a new build replaces them
   at once, while the unit tests run. They end when the owner starts the game, and with the session they were for.
 - **A way from a level to the main menu** for check scripts, by the game menu's Save and Exit.
