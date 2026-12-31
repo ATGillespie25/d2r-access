@@ -24,6 +24,9 @@ It reached the main menu, and a click on a button landed, but not a level. Two o
   test mode may count on 60. Entering a level takes a double click, and ours was too slow for it.
 - **The runner lost lines,** and we took one for a silence of the mod. A test tool that drops speech invents bugs, so each line is now printed exactly once.
 
+The second try, the same evening and still with the display off, entered a level, opened the stash and moved through its lists, and put everything back. The owner
+then said not to worry about asking for such runs.
+
 ## What we turned down
 
 - **A second Windows session:** only one can be active at a time.
