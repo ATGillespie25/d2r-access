@@ -83,11 +83,23 @@ These are the commands. Every one is answered when it is over, and a test should
 | `do <action>` | taps the key of an action of the mod, as in the loader's list of keys; `names` lists them |
 | `hold <action>`, `release <action>` | the same, for a key that is held |
 | `press <key>` | a key of the game's own: space, enter, escape, tab, up, down, left, right |
-| `settle` | waits until the mod has nothing under way and has said nothing for a second. A line isn't waited out to its end: half a second after everything else is done it counts as said |
-| `status` | playing, loading, in front, how much real input was left out, updates a second, the focus, the open windows |
+| `settle` | waits until the mod has nothing under way, [is owed no answer](#what-settle-waits-for), has said nothing for 300 ms and has made 5 updates |
+| `status` | playing, loading, in front, how much real input was left out, `owed=` with what `settle` would wait for or `none`, updates a second, the focus, the open windows |
 | `look` | the level, the place, life, mana, points and gold of the player, the enemies, what lies on the ground and in the bag, and open ground 10 subtiles away |
 | `console <line>` | sends a line to the loader's console, below |
 | `create <quality> <code> bag` | makes an item, below |
+
+### What settle waits for
+
+It asks rather than waits it out. `TestDriver` knows what is under way (a set-up, a walk, a skill key, the pointer, a
+load), and `owed_answers` asks each service that waits for the game in silence whether it still may say or do something:
+a weapon swap, a refused equip, a sort and so on, one row each. A new wait of that kind needs a row, or its line comes
+after `settle` and shows as `> still of <command>`. News that waits for calm has no row, or a settle in a fight would not
+end; nor has what the mod brings up unasked after a while, as the tutorial's lessons.
+
+A pretended line isn't waited out to its end: once all else is done for those 300 ms, it counts as said. The 300 ms are
+for what the game says unasked, which nothing announces. A settle that does not end names what keeps it in the log,
+`[test] settle still waits for equip`, and a script that fails there repeats the line.
 
 **The game may be slow.** With the display switched off it makes [about 7 updates a second](engine-facts.md#about-7-updates-a-second) instead of 60. Test mode is built for both: a tap is let go
 once every service has seen it, and the two clicks on a row go to the game in one update. The guard writes in `guard.log`, which `run.py status` prints, when the display goes on or off

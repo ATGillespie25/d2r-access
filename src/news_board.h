@@ -161,6 +161,8 @@ public:
 	void LeaveGame();
 	bool Waits(Kind kind) const;
 	bool Waits(Question question) const;
+	// A fact that the next silence says, whether it is calm or not.
+	bool WaitsForGap() const;
 
 	struct Line { Kind kind; std::string text; uint64_t waited = 0; };
 	// The line for this silence, if there is one. Its fact is done with.

@@ -21,6 +21,8 @@
 #include <string_view>
 #include <vector>
 
+#include <windows.h>
+
 namespace D2RAccess::HireStats {
 namespace {
 constexpr std::string_view Panel = "HireMenuPanel";
@@ -285,4 +287,5 @@ void Reset() {
 	g_namesDue = 0;
 }
 
+bool Owes() { return g_namesDue && !KeyboardMenu::Engaged() && GetTickCount64() < g_namesDue; }
 }

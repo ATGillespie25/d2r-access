@@ -11,6 +11,7 @@ int main() {
 		Check(!watch.Open() && watch.Found("anything").empty() && !watch.Owes(9000, true), "nothing before it opens");
 		watch.Opened(1000);
 		Check(watch.Looks() && watch.Found("").empty() && !watch.Owes(1010, false), "an empty one is looked at again");
+		Check(watch.Waits(1010) && !watch.Waits(1000 + WordsMs), "a panel with no words yet is owed them for a while");
 		watch.Opened(1016);
 		Check(watch.Found("Failed to join game") == "Failed to join game", "its words are said");
 		for (uint64_t now = 1032; now < 3500; now += 16) {
@@ -18,6 +19,7 @@ int main() {
 			Check(watch.Found("Failed to join game").empty() && !watch.Owes(now, false), "once, however often it opens");
 		}
 		Check(!watch.Owes(3500, true), "and not as it goes");
+		Check(!watch.Waits(1032), "nothing more is owed once it was told");
 		watch.Shut();
 		watch.Opened(9000);
 		Check(watch.Found("Failed to join game") == "Failed to join game", "the next failure is said again");

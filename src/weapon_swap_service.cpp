@@ -80,4 +80,5 @@ void Unregister() {
 	g_tracker.Reset();
 	g_nextSample = 0;
 }
+bool Owes() { return g_tracker.Waits(GetTickCount64()); }
 }

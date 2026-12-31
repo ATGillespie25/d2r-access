@@ -258,4 +258,8 @@ void Tick(const D2RL::PluginContext* context) {
 	ControlHints::SpeakAfter(context, legends);
 }
 
+bool Owes() {
+	const uint64_t now = GetTickCount64();
+	return (Death(g_lastPanel) && !g_selfReadSpoken && now < g_selfReadOpened + KillerMs) || g_passing.Waits(now);
+}
 }

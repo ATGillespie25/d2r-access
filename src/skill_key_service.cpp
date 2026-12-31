@@ -186,6 +186,7 @@ void Rest(const Lifecycle& state, Play::Requests& requests, uint64_t now) {
 
 bool Busy() { return g_presses.Busy(CombatService::Strikes()); }
 bool Idle() { return g_presses.Idle(); }
+bool Restoring() { return g_presses.Restoring(); }
 Uncast Pending() { return {g_presses.Pending() >= 0, g_presses.WalkingUp(), g_presses.PressedAt()}; }
 bool TookPress() {
 	const uint64_t told = std::exchange(g_told, g_presses.Taken());

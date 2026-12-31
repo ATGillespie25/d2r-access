@@ -60,4 +60,6 @@ bool MoviePlaying();
 
 void Reset();
 
+// The messages and the game's list disagree about a panel, and the game's word is yet to win.
+bool Unsettled(uint64_t now);
 }

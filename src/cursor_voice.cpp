@@ -19,6 +19,7 @@ std::string g_tabName;
 bool g_tab = false;      // the wait is for a tab, not for a place
 uint32_t g_headings = 0; // how many headings had been said when it was turned to
 bool g_looked = false, g_waits = false; // this update
+bool g_watched = false; // the readers looked in the last one
 int g_quiet = 0, g_owed = 0;
 std::string g_said;
 }
@@ -30,6 +31,7 @@ void Expect() {
 }
 
 bool Expects() { return g_expects; }
+bool Owes() { return g_expects && g_watched; }
 
 void ExpectTab(std::string name) {
 	Expect();
@@ -64,6 +66,7 @@ void Forget() {
 void Tick(const D2RL::PluginContext* context, const PlaceSpeech::Place& place, const std::function<std::string()>& name) {
 	auto& book = PlaceSpeech::Shared();
 	const bool looked = std::exchange(g_looked, false), waits = std::exchange(g_waits, false);
+	g_watched = looked;
 	if (g_expects && (g_tab ? book.Headings() != g_headings : book.Named(place))) Settled();
 	if (!g_expects) {
 		// The place was named before its heading was known.

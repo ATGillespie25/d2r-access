@@ -61,6 +61,7 @@ public:
 	void End() { *this = {}; }
 	// True when "no answer yet" is due.
 	bool Look(std::string_view front, uint64_t now);
+	bool Waiting() const { return since_ != 0; }
 private:
 	uint64_t since_ = 0; // 0: nothing is waited for
 	std::string front_;

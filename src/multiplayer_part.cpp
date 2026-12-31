@@ -335,4 +335,5 @@ void Tick(const D2RL::PluginContext* context) {
 		g_stepped = {};
 	}
 }
+bool Owes() { return g_pressed.widget || g_stepped.widget || g_page.bar || g_wait.Waiting(); }
 }

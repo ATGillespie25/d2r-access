@@ -34,6 +34,7 @@ public:
 	// Whether the game's own line is to stand in now. `gone`: the panel shut.
 	bool Owes(uint64_t now, bool gone) const { return Looks() && said_.empty() && (gone || now - since_ >= WordsMs); }
 	void Said(std::string line) { said_ = std::move(line); }
+	bool Waits(uint64_t now) const { return Looks() && said_.empty() && now < since_ + WordsMs; }
 	void Shut() {
 		since_ = 0;
 		read_ = false;

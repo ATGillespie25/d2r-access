@@ -114,6 +114,7 @@ Where to look, under `src/` unless noted:
 - Acting on units: `combat_service`, `native_actions`, `native_attack`, `combat_target`, `native_hover`, `enemies_about` (is any on screen), `kill_notice`
 - Input: `keyboard_service`, `key_bindings`, `service_keys`, `play_requests`, `waiting_order`, `typing_guard`,
   `input_actions`, `binding_store`, `pad_*`
+- Test mode: `test_driver`, `owed_answers` (the waits `settle` asks about; a new silent wait needs a row)
 - World reading: `body_state` (what the character is about), `native_world`, `native_entities*` (one file for each kind of thing), `native_ground_items`,
   `collision_world`, `terrain_service`, `exploration_store_service`, `place_discovery`
 - Tutorial: `tutorial_service`, `tutorial_*`

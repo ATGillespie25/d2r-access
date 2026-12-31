@@ -24,4 +24,6 @@ bool Eclipsed(int level);
 // The Levels.txt Id of the level whose monster counter the quest log is showing, 0 when none
 // (Den of Evil only). Cleared on joining or leaving a game. docs/entity-scan.md#counted-monsters-2026-11-16
 int CountedLevel();
+// A quest alert is still to be worded.
+bool Owes();
 }

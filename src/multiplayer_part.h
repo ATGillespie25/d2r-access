@@ -17,4 +17,6 @@ inline constexpr MenuPart::Part Window{.name = "multiplayer", .owns = Multiplaye
 	.line = Line, .where = Where, .press = Press, .step = Step};
 inline constexpr MenuPart::Part Front{.name = "in front of multiplayer", .owns = MultiplayerLists::OwnsFront, .read = MultiplayerLists::ReadFront,
 	.line = Line, .where = Where, .press = Press};
+// A press, a page or a game asked for is still to be told.
+bool Owes();
 }

@@ -8,6 +8,8 @@
 
 #include <string>
 
+#include <windows.h>
+
 namespace D2RAccess::LegacyGraphics {
 namespace {
 // Widget types of the layouts: HUDPanel.json and HUDPanelHD.json, CharacterCreatePanel.json and its HD file.
@@ -53,4 +55,5 @@ void Tick(const D2RL::PluginContext* context, uint64_t now) {
 	AsyncLog::InfoF(context, "[legacy] renderer changed: legacy graphics %s", !mode ? "unknown" : *mode ? "on" : "off");
 	ScreenReader::Speak(!mode ? strings.legacyGraphicsChanged : *mode ? strings.legacyGraphicsOn : strings.legacyGraphicsOff, true);
 }
+bool Owes() { return g_changedAt && GetTickCount64() < g_changedAt + GiveUpMs; }
 }

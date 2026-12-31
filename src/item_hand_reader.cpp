@@ -20,6 +20,8 @@
 #include <optional>
 #include <utility>
 
+#include <windows.h>
+
 namespace D2RAccess::ItemHandReader {
 namespace {
 using InventoryPlace::Destination;
@@ -240,4 +242,6 @@ void Reset() {
 	g_equipAttempt.Reset();
 	g_slotPressed = false;
 }
+bool Settles() { return g_settling.Waits(GetTickCount64()); }
+bool Equips() { return g_equipAttempt.Waits(GetTickCount64()); }
 }

@@ -21,6 +21,7 @@ public:
 	// Returns true once, when a pending attempt was refused.
 	bool Update(bool pressed, uint32_t held, uint64_t nowMs);
 	void Reset();
+	bool Waits(uint64_t now) const { return item_ && now < deadlineMs_; }
 
 private:
 	uint32_t item_ = 0;

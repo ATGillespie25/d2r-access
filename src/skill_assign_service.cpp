@@ -105,4 +105,5 @@ std::string KeyFor(int skill) {
 		if (SkillFacts::Same(NativeSkillBar::KeyboardSkill(slot).value_or(SkillAssign::NoSkill), skill)) return KeyOf(slot);
 	return {};
 }
+bool Owes() { return g_request.Active(); }
 }

@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include <windows.h>
+
 namespace D2RAccess::SortReport {
 namespace {
 // Guess: a grid the game has not changed by then was in order already.
@@ -51,4 +53,5 @@ void Forget() {
 	g_grid = 0;
 	g_before.clear();
 }
+bool Owes() { return g_grid && GetTickCount64() < g_since + SettledMs; }
 }

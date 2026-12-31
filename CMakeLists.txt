@@ -116,6 +116,7 @@ add_library(d2r-access SHARED
 	src/test_command.cpp
 	src/test_pipe.cpp
 	src/test_driver.cpp
+	src/owed_answers.cpp
 	src/loader_console.cpp
 	src/situation_facts.cpp
 	src/situation_items.cpp
@@ -1074,6 +1075,9 @@ if(BUILD_TESTING)
 	add_test(NAME situation-service COMMAND situation-service-tests)
 	d2r_test(test-pipe-tests tests/test_pipe_tests.cpp src/test_pipe.cpp)
 	add_test(NAME test-pipe COMMAND test-pipe-tests)
+	d2r_test(owed-answers-tests tests/owed_answers_tests.cpp src/owed_answers.cpp)
+	target_link_libraries(owed-answers-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME owed-answers COMMAND owed-answers-tests)
 	d2r_test(test-driver-tests tests/test_driver_tests.cpp src/test_driver.cpp src/stay_behind.cpp src/image_slots.cpp src/test_pipe.cpp src/test_command.cpp src/situation_command.cpp src/test_mode.cpp src/game_window.cpp
 		src/input_actions.cpp src/binding_store.cpp src/speech_strings.cpp src/key_bindings.cpp)
 	target_link_libraries(test-driver-tests PRIVATE D2RLPlugin::D2RLPlugin)

@@ -45,4 +45,6 @@ bool ShopOpen();
 // See interaction_reader.h.
 StashCount::GoldTab OpenStashTab(const D2RL::PluginContext* context);
 void Reset();
+// The stash opened and is still to be named.
+bool Owes();
 }

@@ -16,4 +16,6 @@ void Tick(const D2RL::PluginContext* context, bool open, Play::Command command, 
 void Reset() noexcept;
 // The key that casts `skill` now, as the player has it bound; "" when no slot of the eight holds it.
 std::string KeyFor(int skill);
+// A slot asked for has not answered.
+bool Owes();
 }

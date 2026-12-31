@@ -32,6 +32,8 @@ public:
 	// What the player holds while nothing is read: put down behind a menu, it is no drop.
 	void Hold(uint32_t held) { if (held) known_.insert(held); }
 	void Reset() { *this = {}; }
+	// Some have landed and are not said.
+	bool Waits() const { return !landed_.empty(); }
 private:
 	std::unordered_set<uint32_t> known_;
 	std::vector<uint32_t> landed_; // waiting to be said

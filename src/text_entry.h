@@ -20,4 +20,6 @@ bool Typing();
 // The box the cursor types in; 0 when none is, or a pad's.
 uintptr_t Box();
 void Reset();
+// A letter typed has not been answered.
+bool Owes();
 }

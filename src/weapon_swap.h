@@ -24,6 +24,7 @@ public:
 	// baseline, so entering a game on set II says nothing.
 	std::optional<int> Update(uint64_t now, std::optional<bool> secondSet, const Hands& hands);
 	void Reset();
+	bool Waits(uint64_t now) const { return pending_ && now < pending_->due; }
 
 private:
 	struct Pending { int set = 1; Hands from; uint64_t due = 0; };

@@ -37,4 +37,6 @@ bool TakesNotice(std::string_view text);
 bool MenuNews();
 void SetMenuNews(bool on);
 
+// A death screen waits for the killer, or the game's wait box for having stayed.
+bool Owes();
 }

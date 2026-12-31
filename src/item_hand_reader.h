@@ -39,4 +39,7 @@ std::string ItemName(uint32_t id, uint32_t classId, uint32_t quality);
 bool HandSpeech();
 void SetHandSpeech(bool enabled);
 void Reset();
+// Where the item that left the hand went, and whether the game took an equip, may still be said.
+bool Settles();
+bool Equips();
 }

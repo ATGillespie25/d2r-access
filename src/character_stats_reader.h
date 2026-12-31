@@ -62,4 +62,6 @@ std::string SkillChoicesLeft(int count);
 bool ZeroPoints();
 void SetZeroPoints(bool enabled);
 
+// A sheet's points, or a value that changes after its "+" went, may still be said.
+bool Owes();
 }

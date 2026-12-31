@@ -337,4 +337,11 @@ bool ZeroPoints() { return g_zeroPoints.load(); }
 void SetZeroPoints(bool enabled) { g_zeroPoints.store(enabled); }
 void SetFocusPoints(bool enabled) { g_focusPoints.store(enabled); }
 
+bool Owes() {
+	const uint64_t now = GetTickCount64();
+	return (g_panel && !g_pointsDone && now < g_openedAt + PointsWaitMs)
+		|| (g_pointsDueAt && now < g_pointsDueAt)
+		|| (g_skills && !g_skillsDone && now < g_skillsOpenedAt + PointsWaitMs)
+		|| (!g_spentButton.empty() && g_spentLeftAt && now < g_spentLeftAt + SpentWaitMs);
+}
 }

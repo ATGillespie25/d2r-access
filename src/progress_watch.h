@@ -81,6 +81,8 @@ public:
 	void Closed() { *this = {}; }
 	void Named() { named_ = true; }
 	void Said() { said_ = true; }
+	// What the tree opened on is still to be named, or given up on.
+	bool Waits(uint64_t now) const { return openedAt_ && !said_ && !named_ && now < openedAt_ + UnnamedMs; }
 	bool Due(bool some, uint64_t now) {
 		if (!openedAt_) openedAt_ = now;
 		if (said_ || !some || !Follows(now)) return false;

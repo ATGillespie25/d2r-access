@@ -22,4 +22,6 @@ void Adjusted(const D2RL::PluginContext* context, uint64_t now, const MenuCursor
 void Chosen(const D2RL::PluginContext* context, uint64_t now, const MenuCursor::Place& at);
 // The menu was left: neither is waited for.
 void Forget();
+// A class clicked is not yet said to be chosen or refused.
+bool Owes();
 }

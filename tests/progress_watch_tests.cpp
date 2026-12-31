@@ -80,8 +80,10 @@ void TwoPoints() {
 void ChoicesOnOpening() {
 	TreeChoices choices;
 	Check(!choices.Due(true, 1000), "the tab the tree opened on comes first");
+	Check(choices.Waits(1000) && !choices.Waits(1000 + UnnamedMs), "the choices are owed until the tab has had its time");
 	choices.Named();
 	Check(choices.Due(true, 1030) && !choices.Due(true, 1060), "then the choices, once");
+	Check(!choices.Waits(1060), "said, nothing is owed");
 	choices.Closed();
 	Check(!choices.Due(true, 5000) && choices.Due(true, 5000 + UnnamedMs), "a tree nothing reads says them all the same");
 	choices.Closed();

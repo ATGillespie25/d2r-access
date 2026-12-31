@@ -41,6 +41,7 @@ void RefusedAgain() {
 	Watch watch;
 	(void)watch.Update(true, Refusal, 900, 1000);
 	Check(watch.Update(true, Refusal, 900, 1000 + Settle) == News::Said, "a refusal is said");
+	Check(!watch.Waits(900, 1100 + Settle) && watch.Waits(5000, 5000 + Answer - 1) && !watch.Waits(5000, 5000 + Answer), "only a later click is owed words, and for a while");
 	Check(watch.Update(true, Refusal, 900, 5000) == News::None, "the click it answers does not say it twice");
 	Check(watch.Update(true, Refusal, 5000, 5000 + Answer - 1) == News::None, "another click has time to be answered");
 	Check(watch.Update(true, Refusal, 5000, 5000 + Answer) == News::Said, "the box still standing, it was refused again");

@@ -15,6 +15,8 @@ namespace D2RAccess::CursorVoice {
 // The cursor is on a place its readers have yet to name.
 void Expect();
 bool Expects();
+// The place is yet to be named and the readers are still looking, so the cursor will say it.
+bool Owes();
 // The same for a tab a key turned to, which is called `name`: any heading said from now on names it.
 void ExpectTab(std::string name);
 // Something else is to be said first: the readers' looks are counted anew.

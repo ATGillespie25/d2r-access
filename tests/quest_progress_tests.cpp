@@ -71,8 +71,10 @@ void Alerts() {
 	Reader reader;
 	reader.Alert(0);
 	Check(reader.Update({}, AlertDelayMs - 1, true).kind == Kind::None, "generic fallback waits for deferred text");
+	Check(reader.Waits(AlertDelayMs - 1) && !reader.Waits(AlertDelayMs), "an alert is owed its words until then");
 	reader.Alert(SettleMs);
 	Check(reader.Update({}, AlertDelayMs, true).kind == Kind::Updated, "duplicate alerts do not postpone an unavailable-panel notice");
+	Check(!reader.Waits(AlertDelayMs), "and no longer once worded");
 	Check(reader.Update({}, DuplicateWindowMs, true).kind == Kind::None, "the same burst is spoken once");
 	reader.Alert(DuplicateWindowMs);
 	Check(reader.Update({}, DuplicateWindowMs + AlertDelayMs, true).kind == Kind::Updated, "a later update can repeat the generic wording");

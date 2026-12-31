@@ -333,4 +333,5 @@ void Unregister() {
 	g_gold = -1;
 	g_nextSample = 0;
 }
+bool Waits() { return g_moves.Busy(); }
 }

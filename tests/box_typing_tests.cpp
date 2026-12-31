@@ -42,8 +42,10 @@ int main() {
 		auto session = Started();
 		Check(session.Next({.box = Box, .takesKeys = true, .typed = 1, .now = 1100}).say == Say::Nothing, "a letter is given time");
 		Check(session.Next({.box = Box, .takesKeys = true, .changes = 1, .now = 1120}).say == Say::Nothing, "its change answers it");
+		Check(!session.Waits(1120), "an answered letter is owed nothing");
 		Check(session.Next({.box = Box, .takesKeys = true, .changes = 1, .now = 1100 + AnswerMs}).say == Say::Nothing, "and nothing more is owed");
 		(void)session.Next({.box = Box, .takesKeys = true, .changes = 1, .typed = 1, .now = 2000});
+		Check(session.Waits(2000) && !session.Waits(2000 + AnswerMs), "a letter is owed an answer for the game's time");
 		Check(session.Next({.box = Box, .takesKeys = true, .changes = 1, .now = 2000 + AnswerMs}).say == Say::NotTaken, "a letter that changes nothing was not accepted");
 		Check(session.Next({.box = Box, .takesKeys = true, .changes = 1, .now = 9000}).say == Say::Nothing, "which is said once");
 		(void)session.Next({.box = Box, .takesKeys = true, .changes = 1, .pasted = 1, .now = 10000});

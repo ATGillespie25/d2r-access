@@ -24,4 +24,6 @@ bool Said(std::string_view panel);
 // The words it asked, for the key that asks again; empty before they were said or for another panel.
 std::string Text(std::string_view panel);
 void Reset();
+// A dialog is open and its question not said.
+bool Owes();
 }

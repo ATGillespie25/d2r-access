@@ -12,4 +12,6 @@ void Asked(uintptr_t grid, uint64_t now);
 // After each read of the menu, before the cursor lands, so that the news goes ahead of the item under it.
 void Tick(const D2RL::PluginContext* context, uint64_t now);
 void Forget();
+// "Sorted." is still to be said.
+bool Owes();
 }

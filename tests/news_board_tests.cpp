@@ -200,6 +200,15 @@ void Bare() {
 
 int main() {
 	Truth(); Order(); Late(); Calm(); Together(); ToldByAKey(); Areas(); AShrine(); AfterDeath(); Bare();
+	{
+		Bench bench;
+		bench.Note(Say(Kind::Level, "Level 3"));
+		Check(!bench.board.WaitsForGap(), "news that waits for calm does not count as owed");
+		bench.Note(Say(Kind::Outcome, "Arrived, Akara"));
+		Check(bench.board.WaitsForGap(), "news that only waits for a silence does");
+		(void)bench.board.Next(bench.now, false, English);
+		Check(!bench.board.WaitsForGap(), "and no longer once said, fight or not");
+	}
 	Passed();
 	return 0;
 }

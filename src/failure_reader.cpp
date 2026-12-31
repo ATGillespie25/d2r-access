@@ -75,4 +75,5 @@ void Tick(const D2RL::PluginContext* context) {
 	g_watch.Shut();
 	g_described = false;
 }
+bool Owes() { return g_watch.Waits(GetTickCount64()); }
 }

@@ -20,4 +20,6 @@ void Opened(const D2RL::PluginContext* context);
 void Tick(const D2RL::PluginContext* context);
 // `now`: the panel on top since.
 void Left(const D2RL::PluginContext* context, std::string_view now);
+// A pad press at the title may still be answered with a key.
+bool Owes();
 }

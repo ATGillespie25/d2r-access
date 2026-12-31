@@ -51,4 +51,6 @@ void SetStepBeep(bool beep);
 enum class Switch { Speech, Sounds, Exits, Chests, Doors, Quests, Stash };
 bool Enabled(Switch which);
 void SetEnabled(Switch which, bool enabled);
+// Drops that landed are still to be said.
+bool Owes();
 }

@@ -16,6 +16,8 @@
 #include <iterator>
 #include <string_view>
 
+#include <windows.h>
+
 namespace D2RAccess::SkillBranchReader {
 namespace {
 using Phrase::Append;
@@ -142,4 +144,5 @@ void Reset() {
 	g_tabSaidTitle.clear();
 	g_choices.Closed();
 }
+bool Owes() { return g_choices.Waits(GetTickCount64()); }
 }

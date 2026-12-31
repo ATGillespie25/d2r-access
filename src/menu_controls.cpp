@@ -14,6 +14,8 @@
 #include <optional>
 #include <string>
 
+#include <windows.h>
+
 namespace D2RAccess::MenuControls {
 namespace {
 using MenuModel::AfterClickMs;
@@ -125,4 +127,5 @@ void Forget() {
 	g_adjusting = {};
 	g_choosing = {};
 }
+bool Owes() { return g_choosing.widget && GetTickCount64() < g_choosing.since + ClassChoice::LostMs; }
 }

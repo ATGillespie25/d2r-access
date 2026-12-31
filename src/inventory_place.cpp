@@ -19,6 +19,8 @@
 #include <string_view>
 #include <vector>
 
+#include <windows.h>
+
 namespace D2RAccess::InventoryPlace {
 namespace {
 using Phrase::Append;
@@ -326,4 +328,5 @@ void Reset() {
 	g_inventoryContext = {};
 	g_slotLocations.clear();
 }
+bool Owes() { return g_stashShown && !g_stashTold && GetTickCount64() < g_stashShownAt + StashFocusWaitMs; }
 }

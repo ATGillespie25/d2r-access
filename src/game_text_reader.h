@@ -26,4 +26,6 @@ void SetVoicedDialogue(bool on);
 // `text` with "Mercenary says:" before it when it holds that line and the switch is on.
 // The line reaches the notices and, live, the world target tooltip (2026-10-13 log).
 std::string NameSpeaker(std::string text);
+// A townsperson's box beside the shop may still answer a click.
+bool Owes();
 }

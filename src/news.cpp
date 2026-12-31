@@ -71,4 +71,5 @@ void Tick() {
 	for (const auto& event : g_board.TakeEvents())
 		LogKind((std::string("[speech] silent, ") + std::string(Text(event.reason)) + ",").c_str(), event.kind, event.about);
 }
+bool WaitsForGap() { return g_board.WaitsForGap(); }
 }
