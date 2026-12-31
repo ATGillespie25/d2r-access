@@ -245,6 +245,16 @@ Full evidence is in [collision semantics](collision-semantics.md#the-player-and-
 - Ground items: walked through `0x2EFD90` and `0x34B4A0`, position by `0x266690` ([ground items](ground-items.md)).
 - More evidence by subject: [player corpses](player-corpse-re.md), [states on the player](status-effects.md#reading), [mercenary life](vitals.md), [quest flags](quests.md), [Cairn Stones](cairn-stones-re.md), [waypoints](waypoints.md).
 
+### Dying
+
+MEASURED 2026-12-31 in test games on 3.4.95041, by the mod's log.
+
+- A character that dies falls first (mode 0) and then lies dead (mode 17), 1.07 s later. The death screen, `YouDiedModal`, opens as the fall begins.
+- **The death screen takes nothing during the fall.** Escape was lost 3 times of 3, and so was a click on its "Continue", though the button's message went out. From mode 17 on Escape
+  worked 6 times of 6. The screen shows "Press ESC to continue." all the while.
+- An Escape that comes too early leaves no trace but that `MiniMenuPanel` goes. The screen stays, and the key has to be pressed again.
+- Decide by the mode, never by the second: `BodyState::Falls`.
+
 ## Levels and rooms
 
 Structures are in [act levels](act-levels-re.md), with offsets in `src/drlg_layout.h`, `src/level_exit_layout.h` and `src/preset_map_layout.h`.

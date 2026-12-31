@@ -76,6 +76,7 @@ constexpr Row Table[] = {
 	{"dialog", KeyboardMenu::Landing},
 	{"question", QuestionReader::Owes},
 	{"modal", ModalReader::Owes},
+	{"fall", ModalReader::OwesFall},
 	{"failure", FailureReader::Owes},
 	{"class-choice", MenuControls::Owes},
 	{"typing", TextEntry::Owes},

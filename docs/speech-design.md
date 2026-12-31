@@ -194,8 +194,10 @@ what is said is yards.
 - **Several of a kind make one line:** "Poisoned. Frozen", "Killed 3", "Picked up 2", or the best drop and how many more.
 - **Other people's words** are said whole, each as its own line, however late. Chat comes at the next silence, in a fight too.
 - **Once sent, a line is done with.** Cut off by the player's key, it is not said again.
-- **The player's own death** is one line: who it was first, then the screen, "claudetest was slain by Carver. You have died. Press ESC to continue.", then the
-  button. Backslash gives all of it. The game's message comes 0.1 s after its screen, so the screen waits for it, half a second at most.
+- **The player's own death** is told at once, who it was first: "claudetest was slain by Carver. You have died." The rest comes as the character lies dead,
+  about a second later: "Press ESC to continue.", then the button. Until then the game takes neither that key nor a click on the button
+  ([dying](engine-facts.md#dying)), and we ask for no key that does nothing. Backslash gives what has been said so far, and once all is said, all of it.
+  The game's message comes 0.1 s after its screen, so the screen waits for it, half a second at most.
   The button waits behind those words, as the first answer of any question does, whatever key goes down meanwhile: only a key that
   goes to it, or asks for it, has it cut in. What was still to be said of the area goes with the player: no next enemy, no outcome.
 - **What the game writes over the world** and is no thing's name, "You feel healthy.", is an outcome nobody asked for: it takes the place of
@@ -465,6 +467,11 @@ Chosen 2026-12-30 while fixing the menus ([why](devlog/2026-12-30-menus.md#after
 81. "Dropped, 2 gold", or "Refused, 2 gold" if it stayed. Nothing said so before. A sum put in a stash keeps its own words.
 82. The settings list stays open till the player shuts it.
 83. A control without words is its role alone. Its internal name spelled out, "Community Link", was turned down: it sounds like the game's own words and is a guess.
+
+Chosen 2026-12-31 by an assistant, for the death screen ([why](devlog/2026-12-31-death-words.md)). Unratified.
+
+84. The death's words come in two parts: that you died at once, "Press ESC to continue." and "Continue" only as the game takes the key. The alternatives
+    were one line that asks too early, as before, and keeping the player's Escape for them till the game takes it.
 
 ## 10. Phrase book
 

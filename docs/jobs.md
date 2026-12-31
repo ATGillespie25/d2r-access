@@ -8,18 +8,17 @@ Nothing.
 
 ## Next
 
-1. **Escape pressed while the character is still falling** is lost: [the cause](live-bugs.md#checks-that-sometimes-fail-2026-12-31). Let test mode say when the fall is over, so that `08-death-words` waits for it, and decide what the player should hear. Small.
-2. **The rest of the timers.** [The list of them](time-limits.md).
+1. **The rest of the timers.** [The list of them](time-limits.md).
    - The voice: how long the queue waits before it takes the screen reader for silent. To be measured with NVDA itself: `BegunMs` 250
      and `SpeakingPollMs` 100. The 300 ms that test mode calls settled could shrink too.
    - What wasn't measured because nothing refused: the skills in the hands, chests, stairs, selling, dropping, gold.
    - Questions stand until another key: the forget key and the tutorial's.
    - News: loot, quests, places, the death's place.
    - Walking, last: the stops on a long way, which [the first try](answer-times.md#walking-up-and-acting-since-they-look-when-something-changed) did not take out, and [circling](live-bugs.md#circling-before-an-enemy-out-of-reach-2026-12-31); "can't read the world", a walk that gets nowhere, who stands in the way.
-3. **Counts of updates out,** after the timers. [The list](time-limits.md#4-after-those-what-is-counted-in-updates). With it, the update rate goes in the log in normal play.
-4. **More live checks as scripts,** now that one costs seconds. First give test mode what it can't send yet: Shift, Ctrl and Alt with a click, the game's own keys, held arrows, typed text.
-5. **Split two files** that have passed 600 lines: `combat_service.cpp` (601) and `menu_cursor_service.cpp` (614).
-6. **Split the big docs:** `live-checks.md` by subject, dropping what the scripts have proved; background testing out of `testing.md`, now that the pool of test games has landed.
+2. **Counts of updates out,** after the timers. [The list](time-limits.md#4-after-those-what-is-counted-in-updates). With it, the update rate goes in the log in normal play.
+3. **More live checks as scripts,** now that one costs seconds. First give test mode what it can't send yet: Shift, Ctrl and Alt with a click, the game's own keys, held arrows, typed text.
+4. **Split two files** that have passed 600 lines: `combat_service.cpp` (601) and `menu_cursor_service.cpp` (614).
+5. **Split the big docs:** `live-checks.md` by subject, dropping what the scripts have proved; background testing out of `testing.md`, now that the pool of test games has landed.
 
 ## Later
 
@@ -32,4 +31,4 @@ Nothing.
 ## Waiting for the owner
 
 - Merging `fork-foundation` into `main`.
-- A look at decisions 73 to 83 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.
+- A look at decisions 73 to 84 of the [speech design](speech-design.md), which assistants made. They stand until they are turned down.

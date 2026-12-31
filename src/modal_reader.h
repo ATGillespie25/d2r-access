@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <string_view>
 
 namespace D2RL {
@@ -32,6 +33,9 @@ void SetKeyMenu(bool engaged);
 bool KeyMenu();
 // Whether a message of the game's is who killed the player, which the death screen, just opened, says first. Else it is news.
 bool TakesNotice(std::string_view text);
+// What the death screen has said while the line that asks for a key waits for the character to lie dead, for the key that says
+// it again. Empty before and after: then the question has it (QuestionReader::Text).
+const std::string& Told();
 
 // The main menu's link bar ("Reign of the Warlock available now!") read as it opens, off by default.
 bool MenuNews();
@@ -39,4 +43,6 @@ void SetMenuNews(bool on);
 
 // A death screen waits for the killer, or the game's wait box for having stayed.
 bool Owes();
+// The death screen is up and the character still falls: the game takes no key there yet.
+bool OwesFall();
 }

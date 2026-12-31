@@ -36,11 +36,8 @@ F on an enemy that stands behind something, in the Blood Moor from 5226,6145 to 
 
 ### Checks that sometimes fail, 2026-12-31
 
-The first is explained, the others aren't looked into. Counted over 12 plays of all 18 scripts.
+Counted over 12 plays of all 18 scripts.
 
-- `08-death-words`, 3 of 12, and 21 of 34 later that day on the build with the speed-ups. The cause, read in four logs: the game takes Escape only once the character has finished falling (mode 0, then 17), 1.07 s after the
-  death. The failed play pressed 19 ms before that, the three good ones at that moment or after. The script grew too fast for it; the mod loses nothing. But a player who presses that early hears nothing either, though the
-  words have just told them to press: Escape has to be pressed again.
 - `03-leave-game`, 1 of 12: "Main menu" came where the character's line was expected.
 - `make monster ... still` never shows where the ground is taken, near 5229,6145 and 5234,6145 in the Blood Moor. The place is at fault, not the count of updates: the same place fails each time.
 

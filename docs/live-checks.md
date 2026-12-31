@@ -20,8 +20,8 @@ Scripts have played it (637dd8df). By ear, or by hand where a script can't:
 
 Unit tested only.
 
-1. Die with a skill key going down over and over: "claudetest was slain by Carver. You have died. Press ESC to continue.", whole, and then "Continue". A key pressed during those words
-   is "You are dead" at once, over them, and "Continue" follows it.
+1. Die with a skill key going down over and over: "claudetest was slain by Carver. You have died.", a moment later "Press ESC to continue.", and then "Continue". A key pressed during those
+   words is "You are dead" at once, over them, and "Continue" follows it.
 2. The same, and wait: no enemy is named after the death, and no "Used", "Refused" or "No enemies".
 3. On the death screen Z, X, Ctrl+E, Ctrl+O, Ctrl+N, Alt+K, U, D and Alt+R: "You are dead" each time and nothing else. Back in town Alt+R says "Walking" if you ran before, so it did not
    switch. Backslash still says the screen again, Ctrl+S opens the settings, and A presses "Continue". (script: 06-dead-keys, in part)
@@ -130,7 +130,8 @@ Unit tested only.
 7. Explore till H says "No unexplored ground", then Ctrl+O: "100 percent explored".
 8. Press 1 to 4 on a slot with a potion: nothing from the mod. On an empty one: "Empty", also with Shift. Carry a potion in the bag as you do: if the
    game then drinks that one, "Empty" is wrong. The log's `[belt]` lines tell what was read.
-9. Die: "claudetest was slain by Carver. You have died. Press ESC to continue.", then "Continue". Backslash: all of it again, with "Continue, 1/1". (script: 08-death-words)
+9. Die: "claudetest was slain by Carver. You have died.", then "Press ESC to continue." and "Continue". Escape pressed as soon as you hear that goes to town at the first press. Is there a gap before
+   "Press ESC", and does it bother you? Backslash afterwards: all of it again, with "Continue, 1/1"; at once, only what was said. (script: 08-death-words)
 10. Enter an area explored in an earlier game, H and F to what is left. After each "No known way" send the log's `no way on foot` line.
 11. On the death screen Q, F, W, H, I, 1 and Alt+C: "You are dead" each time. A or Escape goes on to town, where all of them work again. (script: 06-dead-keys, without I and 1)
 

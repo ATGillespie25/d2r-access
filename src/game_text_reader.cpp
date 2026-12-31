@@ -434,7 +434,7 @@ bool Tick(const D2RL::PluginContext* context) {
 	if (g_repeat.exchange(false)) {
 		const bool shop = shopFocus && !g_shopMessage.Shown().empty();
 		const auto interacted = shop || owns ? std::string{} : InteractionReader::Repeat();
-		const auto phrase = shop ? g_shopMessage.Shown() : owns ? g_reader.Repeat()
+		const auto phrase = shop ? g_shopMessage.Shown() : !ModalReader::Told().empty() ? ModalReader::Told() : owns ? g_reader.Repeat()
 			: !interacted.empty() ? interacted : !g_notices.Repeat().empty() ? g_notices.Repeat() : !g_area.Last().empty() ? g_area.Last() : g_areaReader.Repeat();
 		if (!phrase.empty()) {
 			ScreenReader::Speak(phrase, true);

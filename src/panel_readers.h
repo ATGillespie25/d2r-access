@@ -18,7 +18,7 @@ enum class Body : uint8_t {
 	Own,       // a reader of the panel's own
 	Focus,     // the readers of the focus; ModalReader keeps the pad's button legends and says nothing else
 	Sentences, // ModalReader, whole sentences once their boxes are filled (SelfReadScreens)
-	Death,     // ModalReader: who killed the player, then the screen's sentences. The cursor waits for it as for a question
+	Death,     // ModalReader: who killed the player, then the screen's sentences, the last as the character lies dead. The cursor waits for it as for a question
 	Question,  // QuestionReader: the question, then the keyboard's cursor on its first answer
 };
 struct Panel { std::string_view name; Title title = Title::Layout; Body body = Body::Whole; };
