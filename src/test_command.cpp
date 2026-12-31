@@ -7,7 +7,6 @@
 #include <windows.h>
 
 #include <algorithm>
-#include <charconv>
 #include <iterator>
 #include <utility>
 
@@ -61,12 +60,6 @@ std::string_view TakeWord(std::string_view& text) {
 	return word;
 }
 bool OnList(std::span<const std::string_view> list, std::string_view word) { return std::ranges::find(list, word) != list.end(); }
-
-std::optional<uint32_t> Number(std::string_view text) {
-	uint32_t number = 0;
-	const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), number);
-	return error == std::errc{} && end == text.data() + text.size() ? std::optional(number) : std::nullopt;
-}
 }
 
 Command Parse(std::string_view line) {
@@ -96,16 +89,11 @@ std::optional<Item> ParseItem(std::string_view text) {
 	const auto quality = std::ranges::find(Qualities, TakeWord(text), &std::pair<std::string_view, Item::Quality>::first);
 	const auto code = TakeWord(text);
 	Item item;
-	if (quality == std::end(Qualities) || code.empty() || code.size() > item.code.size()
+	if (quality == std::end(Qualities) || text != "bag" || code.empty() || code.size() > item.code.size()
 		|| !std::ranges::all_of(code, [](char c) { return Letter(c) && c != '-'; })) return std::nullopt;
 	item.quality = quality->second;
 	item.code.fill(' ');
 	std::ranges::copy(code, item.code.begin());
-	if (text == "bag") return item;
-	const size_t comma = text.find(',');
-	const auto x = Number(text.substr(0, comma)), y = comma == std::string_view::npos ? std::nullopt : Number(text.substr(comma + 1));
-	if (!x || !y) return std::nullopt;
-	item.ground = {*x, *y};
 	return item;
 }
 

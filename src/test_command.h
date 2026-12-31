@@ -38,14 +38,12 @@ std::string_view Word(Verb verb);
 // a folder that the player's own games share. docs/testing.md#set-ups-by-the-loader
 bool MayConsole(std::string_view line);
 
-// "<normal|magic|rare|unique> <item code> <bag|x,y>": into the first free place of the bag, or on the ground at that
-// subtile of the world.
+// "<normal|magic|rare|unique> <item code> bag": into the first free place of the bag. Not onto the ground, where the one
+// try ended the game (docs/engine-facts.md#the-loaders-cheats).
 struct Item {
 	enum class Quality : uint8_t { Normal, Magic, Rare, Unique };
-	struct Spot { uint32_t x = 0, y = 0; bool operator==(const Spot&) const = default; };
 	Quality quality = Quality::Normal;
 	std::array<char, 4> code{}; // filled up with spaces, as in the game's tables
-	std::optional<Spot> ground; // none for the bag
 	bool operator==(const Item&) const = default;
 };
 std::optional<Item> ParseItem(std::string_view text);

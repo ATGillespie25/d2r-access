@@ -34,11 +34,11 @@ int main() {
 	Check(Parse("console") == Command{} && Parse("console ") == Command{} && Parse("create") == Command{} && Parse("look x") == Command{}, "and the rules for a name hold");
 
 	Check(Parse("create normal cst bag") == Command{Verb::Create, "normal cst bag"}, "an item to make");
-	const auto carried = ParseItem("normal cst bag"), ground = ParseItem("unique r01 5100,4980");
-	Check(carried && carried->quality == Item::Quality::Normal && carried->code == std::array<char, 4>{'c', 's', 't', ' '} && !carried->ground, "into the bag, its code filled up as the tables have it");
-	Check(ground && ground->quality == Item::Quality::Unique && ground->ground == Item::Spot{5100, 4980}, "or on the ground");
-	for (const char* wrong : {"", "normal", "normal cst", "normal cst ", "cst bag", "good cst bag", "normal cstxx bag", "normal  bag", "normal c-t bag", "normal cst 5100", "normal cst 5100,",
-		"normal cst ,4980", "normal cst -1,4980", "normal cst 5100,4980,1", "normal cst 5100, 4980", "normal cst 99999999999,1", "normal cst bag now", "Normal cst bag"})
+	const auto carried = ParseItem("normal cst bag"), rune = ParseItem("unique r01 bag");
+	Check(carried && carried->quality == Item::Quality::Normal && carried->code == std::array<char, 4>{'c', 's', 't', ' '}, "its code is filled up as the tables have it");
+	Check(rune && rune->quality == Item::Quality::Unique && rune->code == std::array<char, 4>{'r', '0', '1', ' '}, "and its quality read");
+	for (const char* wrong : {"", "normal", "normal cst", "normal cst ", "cst bag", "good cst bag", "normal cstxx bag", "normal  bag", "normal c-t bag", "normal cst bag now", "Normal cst bag",
+		"normal cst ground", "normal cst 5100,4980"})
 		Check(!ParseItem(wrong), std::string("no item: ") + wrong);
 
 	Check(FindKey("enter") && FindKey("enter")->code == 0x0D && FindKey("left")->extended && !FindKey("space")->extended, "the keys have Windows' codes");

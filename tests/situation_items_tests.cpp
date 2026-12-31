@@ -34,9 +34,9 @@ D2RL::Items::Result __cdecl CreateItem(const D2RL::PluginContext*, D2RL::PlayerH
 }
 D2RL::Items::Result __cdecl Info(const D2RL::PluginContext*, D2RL::ItemHandle, D2RL::Items::ItemInfo* info) noexcept {
 	info->runtimeId = 31;
-	info->container = D2RL::Items::ItemContainer::Ground;
-	info->x = 100;
-	info->y = 200;
+	info->container = D2RL::Items::ItemContainer::Inventory;
+	info->x = 2;
+	info->y = 0;
 	info->quality = D2RL::Items::Quality::Rare;
 	info->itemLevel = 30;
 	return D2RL::Items::Result::Success;
@@ -55,7 +55,7 @@ void RunGame() { for (auto& each : std::exchange(g_queue, {})) each(); }
 namespace D2RAccess::GameSession { Play::Lifecycle Now() { return g_game; } }
 
 int main() {
-	const auto bow = *TestCommand::ParseItem("rare sbw 100,200"), ring = *TestCommand::ParseItem("magic rin bag");
+	const auto bow = *TestCommand::ParseItem("rare sbw bag"), cap = *TestCommand::ParseItem("unique cap bag");
 	SetEnvironmentVariableW(TestMode::Variable, nullptr);
 	TestMode::Read();
 	Check(SituationItems::Ask(&context, bow) && g_queue.empty(), "outside test mode nothing is asked of the loader");
@@ -68,14 +68,14 @@ int main() {
 	Check(!SituationItems::Ask(&context, bow) && !SituationItems::Take(), "it is made in a turn of the game, and until then there is no answer");
 	RunGame();
 	auto outcome = SituationItems::Take();
-	Check(outcome && outcome->made && outcome->text == "id=31 container=10 at=100,200 quality=6 level=30", "then it is told as the loader has it");
-	const auto& ground = g_specs.at(0);
-	Check(ground.code == D2RL::Items::MakeItemCode("sbw") && ground.quality == D2RL::Items::Quality::Rare && ground.destination.container == D2RL::Items::ItemContainer::Ground
-		&& ground.destination.placement == D2RL::Items::Placement::Exact && ground.destination.x == 100 && ground.destination.y == 200, "on the ground at its spot");
-	Check(!SituationItems::Ask(&context, ring), "another");
+	Check(outcome && outcome->made && outcome->text == "id=31 container=4 at=2,0 quality=6 level=30", "then it is told as the loader has it");
+	const auto& made = g_specs.at(0);
+	Check(made.code == D2RL::Items::MakeItemCode("sbw") && made.quality == D2RL::Items::Quality::Rare && made.destination.container == D2RL::Items::ItemContainer::Inventory
+		&& made.destination.placement == D2RL::Items::Placement::Automatic, "into the bag, wherever there is room");
+	Check(made.flags == 0, "the loader refuses the flag for uniques with any other quality");
+	Check(!SituationItems::Ask(&context, cap), "another");
 	RunGame();
-	Check(SituationItems::Take()->made && g_specs.at(1).destination.container == D2RL::Items::ItemContainer::Inventory
-		&& g_specs[1].destination.placement == D2RL::Items::Placement::Automatic, "into the bag, wherever there is room");
+	Check(SituationItems::Take()->made && g_specs.at(1).flags == D2RL::Items::ItemCreateFlagBit(D2RL::Items::ItemCreateFlag::AllowDuplicateUnique), "a unique may be made twice");
 
 	g_result = D2RL::Items::Result::PolicyRejected;
 	Check(!SituationItems::Ask(&context, bow), "one the loader won't make");
@@ -88,9 +88,9 @@ int main() {
 
 	Check(!SituationItems::Ask(&context, bow), "asked, and then nobody waits for it any more");
 	SituationItems::Forget();
-	const auto made = g_specs.size();
+	const auto count = g_specs.size();
 	RunGame();
-	Check(g_specs.size() == made, "a late turn finds its request gone");
+	Check(g_specs.size() == count, "a late turn finds its request gone");
 	Check(!SituationItems::Ask(&context, bow), "asked, and then the game ends");
 	g_queue.clear();
 	g_game.session = 6;
@@ -100,7 +100,7 @@ int main() {
 	SetEnvironmentVariableW(TestMode::Variable, nullptr);
 	TestMode::Read();
 	RunGame();
-	Check(g_specs.size() == made && !SituationItems::Take()->made, "the gate is asked again right before it acts");
+	Check(g_specs.size() == count && !SituationItems::Take()->made, "the gate is asked again right before it acts");
 	g_game.ready = false;
 	SetEnvironmentVariableW(TestMode::Variable, L"d2ra-test/0123456789abcdef0123456789abcdef");
 	TestMode::Read();

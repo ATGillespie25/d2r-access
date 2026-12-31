@@ -35,9 +35,10 @@ Quality QualityOf(TestCommand::Item::Quality quality) {
 ItemCreateSpec SpecOf(const TestCommand::Item& item) {
 	ItemCreateSpec spec{};
 	spec.structSize = sizeof(spec);
-	spec.flags = ItemCreateFlagBit(ItemCreateFlag::AllowDuplicateUnique);
-	spec.code = MakeItemCode(item.code[0], item.code[1], item.code[2], item.code[3]);
 	spec.quality = QualityOf(item.quality);
+	// With any other quality the loader answers that the request is wrong (docs/engine-facts.md#the-loaders-cheats).
+	if (spec.quality == Quality::Unique) spec.flags = ItemCreateFlagBit(ItemCreateFlag::AllowDuplicateUnique);
+	spec.code = MakeItemCode(item.code[0], item.code[1], item.code[2], item.code[3]);
 	spec.qualityRecordId = RandomQualityRecord;
 	spec.itemLevel = ItemLevel;
 	spec.seedMode = SeedMode::Deterministic;
@@ -47,12 +48,8 @@ ItemCreateSpec SpecOf(const TestCommand::Item& item) {
 	spec.durability = DefaultValue;
 	spec.stateFlags = ItemStateIdentified;
 	spec.destination.structSize = sizeof(spec.destination);
-	spec.destination.container = item.ground ? ItemContainer::Ground : ItemContainer::Inventory;
-	spec.destination.placement = item.ground ? Placement::Exact : Placement::Automatic;
-	if (item.ground) {
-		spec.destination.x = item.ground->x;
-		spec.destination.y = item.ground->y;
-	}
+	spec.destination.container = ItemContainer::Inventory;
+	spec.destination.placement = Placement::Automatic;
 	return spec;
 }
 
@@ -61,9 +58,9 @@ Outcome Make(const D2RL::PluginContext* context, const Request& request) {
 	if (const char* why = SituationGate::Refusal(context)) return {false, why};
 	if (context->QueryService(&items) != D2RL::ServiceQueryResult::Success || !D2RL::HasItemServiceField(items, D2RL::ItemServiceRequiredSize)
 		|| !items->createItem || !items->getItemInfo) return {false, "the loader has no item service"};
-	const auto spec = SpecOf(request.item);
 	D2RL::ItemHandle handle{};
 	char text[160]{};
+	const auto spec = SpecOf(request.item);
 	if (const auto result = items->createItem(context, request.player, &spec, &handle); result != Result::Success) {
 		std::snprintf(text, sizeof(text), "createItem answered %u", static_cast<unsigned>(result));
 		return {false, text};
