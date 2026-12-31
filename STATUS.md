@@ -27,7 +27,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 - **Inherited, not verified by us:** doing quests, trading with a player, and everything over TCP/IP. The controller can scan, but cannot act on
   what it scanned.
 - **Not started:** one-ear audio. Left and right are still carried by pan alone.
-- **Installed in the owner's game (2026-12-30):** 410bae55, without the fixes of 2026-12-31. Backups: `d2r-access-backup` in their user folder.
+- **Installed in the owner's game (2026-12-31):** c0a7e4c2, everything so far. Backups: `d2r-access-backup` in their user folder.
 
 ## Next, in order
 
@@ -37,7 +37,7 @@ A dashboard, kept under 4 KB. Upstream's full log up to the fork is in
 2. **[Bugs from live play](docs/live-bugs.md):** a few left, and four questions for the owner. Many fixed 2026-12-31, unheard.
 3. **[Live checks](docs/live-checks.md)** by ear: alone first, then as a guest in a friend's game. One-ear cues from
    samples in the same sessions.
-4. [Testing in the background](docs/testing.md): works in the game. Next: situations set up by cheats, letters.
+4. [Testing in the background](docs/testing.md): works in the game. Situations are set up by cheats. Next: letters.
 
 Waiting for the owner's yes: merging `fork-foundation` into `main`.
 

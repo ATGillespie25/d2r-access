@@ -256,6 +256,9 @@ A process of its own, the guard, does all that changes something and undoes it, 
 - A folder `d2r-access\test` beside the mod's own files, for the settings, explored maps and tutorial of the test.
 - The loader's backups of the test's characters, which it puts in the owner's save folder under `D2RLoader Backups\d2ra-test`: removed only if they weren't there before.
 - The game's sound is muted for the run. Windows remembers a mute when a program ends, so the guard gives it back after the end.
+  So never run `run.py start` or `check` under a time limit of the shell: on 2026-12-31 one killed the runner and the guard in the middle, and the game stayed
+  muted for the owner. Then move `%LOCALAPPDATA%\d2r-access-test\run.json` aside, start a run and stop it, and look for "unmuted the game" in `guard.log`.
+  To break off a check, end the `run.py check` process first and then `run.py stop`, or it starts the next game.
 
 At the end the owner's saves, the mod's data and the loader's settings are compared with copies made before. A difference is reported, and the copies stay in `before`; nothing is
 overwritten. A run doesn't start if the game is running, if one of its folders is there already, or if the installed build has no test mode.
