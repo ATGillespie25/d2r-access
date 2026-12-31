@@ -6,6 +6,7 @@
 #include "control_hints.h"
 #include "controller_text.h"
 #include "covered_message.h"
+#include "cursor_voice.h"
 #include "descriptions.h"
 #include "dialog_answer.h"
 #include "dialogue_voice.h"
@@ -27,6 +28,7 @@
 #include "npc_speech.h"
 #include "panel_state.h"
 #include "place_here.h"
+#include "quest_pane.h"
 #include "screen_reader.h"
 #include "speech_strings.h"
 #include "tab_reader.h"
@@ -125,9 +127,10 @@ void NameTabs(UiText::Snapshot& snapshot) {
 	}
 }
 
-// A quest is clicked as the keyboard's cursor comes to it: until the click is through, "Empty" is only the pane of the
-// quest before.
-bool QuestUnderWay(const UiText::Readout& readout) { return readout.contentSettleMs && readout.body.empty() && MenuMouse::Busy(); }
+// A quest is clicked as the keyboard's cursor comes to it: until the game has changed the pane, it is the quest's before.
+bool QuestUnderWay(const UiText::Readout& readout) {
+	return readout.contentSettleMs && (QuestPane::Shared().Owes() || (readout.body.empty() && MenuMouse::Busy()));
+}
 
 void Dump(const D2RL::PluginContext* context, const UiText::Snapshot& snapshot) {
 	D2RAccess::AsyncLog::InfoF(context, "[text-tree] %s panel=%p focus=%p nodes=%zu", snapshot.name.c_str(),
@@ -144,7 +147,7 @@ void Speak(const D2RL::PluginContext* context, const UiText::Readout& readout, c
 	const PlaceSpeech::Place& place = {}) {
 	if (announcement.text.empty()) return;
 	D2RAccess::AsyncLog::InfoF(context, "[text] %s -> \"%s\"", readout.context.c_str(), announcement.text.c_str());
-	const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Text, announcement.focus.empty() ? PlaceSpeech::Place{} : place,
+	const auto line = PlaceSpeech::Shared().Name(PlaceSpeech::By::Text, announcement.focus.empty() && readout.heading.empty() ? PlaceSpeech::Place{} : place,
 		announcement.text, interrupt, announcement.focus);
 	if (!line.text.empty()) ScreenReader::Speak(line.text, line.interrupt);
 }
@@ -180,7 +183,7 @@ void WatchShop(const D2RL::PluginContext* context, bool covered, const UiText::S
 		// The shop has the player again: what the cursor is on says so.
 		AsyncLog::Info(context, "[text] the box beside the shop closed: the cursor's place is named again");
 		InteractionReader::NameAgain();
-		MenuCursorService::NameAgain(now);
+		MenuCursorService::NameAgain();
 	}
 }
 
@@ -355,6 +358,7 @@ bool Tick(const D2RL::PluginContext* context) {
 	// later, which is the interruption the queueing was supposed to stop.
 	const auto tabChange = TabReader::Update(panels, focus, owns);
 	if (!tabChange.empty()) {
+		CursorVoice::Waits(); // the page is read behind its name
 		D2RAccess::AsyncLog::InfoF(context, "[tabs] %s: %s", tabChange.c_str(), TabReader::Detail().c_str());
 	}
 	if (owns) {
@@ -362,13 +366,14 @@ bool Tick(const D2RL::PluginContext* context) {
 		// On the tick a tab changed, say nothing at all: the name is spoken
 		// below, and the window follows it on the next tick, queued behind it.
 		if (tabChange.empty() && (active.surface != Surface::Menu || !active.option.empty())) {
-			auto announcement = g_reader.Update(QuestUnderWay(active) ? UiText::Readout{} : active, now);
+			const bool underWay = QuestUnderWay(active);
+			auto announcement = g_reader.Update(underWay ? UiText::Readout{} : active, now);
+			if (underWay || g_reader.Settling()) CursorVoice::Waits();
 			const auto place = PlaceSpeech::PlaceOf(focus);
 			// The act over the quests leads the first of them, and so does another one the pad turned to.
 			if (!announcement.text.empty() && !active.heading.empty() && !PlaceSpeech::Shared().HeadingIs(active.heading)) {
 				AsyncLog::InfoF(context, "[text] under \"%s\"", active.heading.c_str());
-				ScreenReader::Speak(active.heading, announcement.interrupt);
-				PlaceSpeech::Shared().Under(active.heading);
+				PlaceSpeech::Shared().Owe(active.heading);
 			}
 			// What is read right after a tab changed follows the tab's name; it came a poll or two later and cut the
 			// name off mid-word. The first readout only.
@@ -430,6 +435,7 @@ bool Tick(const D2RL::PluginContext* context) {
 				: PlaceSpeech::By::Readout, here, phrase, true);
 		}
 	}
+	if (owns || g_interactionFocus) CursorVoice::Looked();
 	return owns || g_interactionFocus;
 }
 

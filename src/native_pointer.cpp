@@ -264,7 +264,7 @@ bool DispatchMouseMove(void* window, NativeUi::Cell point) noexcept {
 	return SendWindowEvent(window, MouseMoveEvent, 0, point);
 }
 bool DispatchMouseButton(void* window, bool right, bool down, NativeUi::Cell point) noexcept {
-	return SendWindowEvent(window, down ? MouseDownEvent : MouseUpEvent, right ? 2 : 1, point);
+	return SendWindowEvent(window, down ? MouseDownEvent : MouseUpEvent, EventButton(right), point);
 }
 bool DispatchMouseWheel(void* window, int notches, NativeUi::Cell point) noexcept {
 	return SendWindowEvent(window, MouseWheelEvent, static_cast<int64_t>(notches) * WHEEL_DELTA, point);

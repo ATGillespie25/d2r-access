@@ -5,6 +5,31 @@ has been heard in the game, and turn a failure into a known issue in [STATUS.md]
 
 Before the first one: close the game, run `.\build.ps1`, start the game as usual, and check that it speaks.
 
+## The menu faults of the background runs, 2026-12-30
+
+Unit tested only.
+
+1. **D settles which button the game's own event means.** The number was read in the code and never tried. In test mode, where the click goes in as that event, D on
+   a Minor Healing Potion with some life missing: "Drunk, Minor Healing Potion", and the log has no `AutoMap` line of `[ui]`. The map opens or shuts: the number is
+   wrong. By hand the same event is used only in a window under 1280x720, for a place outside it: try D on one there too.
+2. The quest log, Q: "Quest Log", then in one line "Act 1. Den of Evil. Kill all the monsters in the Den." Never "Empty" first. Backslash at once: the quest
+   again, not "Empty". Down to a quest not given: "Empty".
+3. Leave a game: "Main menu", then the character, however long the loading takes. No "Learn More". An arrow meanwhile lands on what there is: a link without
+   words is "button".
+4. Escape from the choice of class, having moved there with the arrows: the character or "Create New, button", and no "PLAY".
+5. Options from the main menu: "Options" whole, then "Video" with what the cursor is on. Create New: "Select Hero Class" whole, then the class.
+6. C: "Character", then the name and the points, "Character" once. A on "Defense": "Not on a button".
+7. The bag and stash: Tab onto an empty belt "Belt. Key 1, Empty" in one line, onto equipment "Equipment. Head. Empty".
+8. Page Up or Down from the shared stash to Personal with the cursor on the gold: the new tab, and no gold of the old one.
+9. A on an item: "In hand", with nothing of the place before it. A on an empty cell: "Placed in Row 1, column 3" and silence. Backslash there names the item.
+10. A on the gold with 7 in the bag: "Drop Gold", then "text field, 0" with its number each time. Enter, 2, Enter, Down, Enter: "Dropped, 2 gold", then the gold
+    row with "5 gold". Never "7 gold" after the box. The same with 0: no "Dropped". Deposit 2 with the stash open: what went where, once.
+11. The skill tree without points: "0 Skill Choices Remaining" once.
+12. Ctrl+Tab and Home between windows, and the pointer left on the bar below: no "Inventory (I) (B)".
+13. A with arrows in hand on a belt key: "Refused, Arrows".
+14. Ctrl+S, then leave it alone for a minute: the list is still open.
+15. Typing "Anna", Left twice, then "x": "x". Backspace: "x". The name is not read again.
+
 ## The menu bugs of the second live run, 2026-12-30
 
 Unit tested only.
@@ -20,7 +45,7 @@ Unit tested only.
 7. With an item in hand, A over two others: "No room". A, Shift+A, Ctrl+A and D on an empty slot: "Empty". An item you can't wear, A on its slot:
    "Cannot equip" and why.
 8. J on an item: a pause between the hints, and keys in them, "Hold Shift to Compare. Ctrl + A to Drop. Shift + A to Equip". On a skill, no "0" by itself.
-9. The gold in the bag, Enter: "Drop Gold", then "text field, 0". Right: "1". Left twice: "0", and "0" again. Down, Down, Down: "ok", "Back", "text field,
+9. The gold in the bag, A (Enter is the chat there, "Text chat"): "Drop Gold", then "text field, 0". Right: "1". Left twice: "0", and "0" again. Down, Down, Down: "ok", "Back", "text field,
    0". Home, End and Tab stay in it. Ctrl+Tab: "unavailable". Enter on the box, 5, Enter: "Typing", "5", "ok". The same with the stash open, "Deposit".
 10. In the bag, on a slot with nothing in it, Enter: "Text chat". Type "aujd", then Ctrl+A: each letter is echoed and nothing happens in the bag. Escape:
    nothing is said, and the arrows work again. The log: `[typing] the keys are the text's: chat open=1 shown=1 box=1`.

@@ -25,7 +25,7 @@ void StepPage(int delta, int pages);
 void StepMenu(const D2RL::PluginContext* context, uint64_t now, int delta);
 // The key for it. While a dialogue is open that is the dialogue, whatever is drawn under it: its
 // words may have been left to the game's voice and not said at all (dialogue_voice.h).
-void SayAgain(const D2RL::PluginContext* context, uint64_t now);
+void SayAgain(const D2RL::PluginContext* context);
 // Delete on a character of the list. The arrows would reach the game's button only by choosing
 // every row on the way, and the button acts on the row chosen last (a player could not delete
 // a character, 2026-11-03).

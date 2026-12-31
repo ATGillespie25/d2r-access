@@ -18,8 +18,9 @@ std::string CursorNotice(const D2RL::PluginContext* context, uint64_t now, bool 
 	uint32_t focusedId, uintptr_t focusedUnit, const std::string& focusedName);
 // After CursorNotice, on an item panel: says when the press that would have equipped the item left it in hand.
 void SpeakRefusal(const D2RL::PluginContext* context, uint64_t now, const NativeUi::Type& type, NativeUi::ItemPresence equipmentPresence);
-// The cursor clicked on an equipment slot.
-void PressedSlot();
+// The cursor clicked with an item in hand, on a slot, a belt key or, with the right button, on an empty cell: the item
+// still in hand after that was refused.
+void Pressed();
 // Whether an item was in hand at the last tick on an item panel, and whether it fits a socket.
 bool Holding();
 bool HoldsFiller();

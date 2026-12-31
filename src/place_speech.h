@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // What has been said of where the player is: the heading over it (a window's title, a tab, a branch of skills) and the
 // place itself, with its name and value. Readers find things out at different times and in no fixed order, so each
@@ -35,6 +36,11 @@ public:
 	void Under(std::string title);
 	bool Follows(std::string& text, const Place& place);
 	void HeadingHeard() { waits_ = under_ = false; }
+	// The heading over the place the player came to: it is said with that place, "Belt. Key 1, Empty", in one line and
+	// by whoever names it. Said on their own, one cut the other off.
+	void Owe(std::string heading);
+	// A heading that is still to say though its place has been named; empty when there is none.
+	std::string TakeOwed();
 	// The screen reader is silent, asked before anything is said of an update.
 	void Silent() { waits_ = false; }
 	// Whether that is the heading over the player now, and how many there have been.
@@ -64,6 +70,8 @@ public:
 	// Something that was done to the place has been said in full: what its reader finds changed there repeats that.
 	void SpokenFor(const Place& place);
 	bool IsSpokenFor(const Place& place) const { return spokenFor_ && place == place_; }
+	// What stands there has these words now, which were left out: Words has them. Empty while they are not known.
+	void NowHolds(const Place& place, std::string words) { if (place == place_) name_ = std::move(words); }
 
 	// A key steps the value of the control. Owed until somebody says what came of it, the same value too.
 	void Step(const Place& place);
@@ -76,12 +84,15 @@ public:
 	void Reset() { *this = {}; } // nor of a heading: another game
 
 private:
+	Line Rest(By by, const Place& place, std::string text, bool interrupt, std::string_view name);
 	std::string window_;            // said, and its tab not yet reported
 	std::string heading_;           // the last said, whichever kind it was
 	uint32_t headings_ = 0;
 	bool under_ = false;            // no place but the first has been read under the heading
 	bool waits_ = false;            // and it may still be being said
 	std::string title_;             // the heading's own words
+	std::string led_;               // the last heading a place was to be named with
+	bool owed_ = false;             // and it is still to be said
 	Place underPlace_;
 	Place place_;
 	By by_ = By::Nobody;

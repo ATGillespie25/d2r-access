@@ -174,6 +174,8 @@ std::string FocusedTabText(uintptr_t) {
 }
 bool owes = false;
 namespace D2RAccess::InventoryArrivalService { bool Owes() { return owes; } }
+bool goldOwed = false;
+namespace D2RAccess::GoldMoved { bool Owes() { return goldOwed; } }
 namespace D2RAccess::MenuMouse { bool Busy() { return false; } }
 namespace D2RAccess::NativeMemory { bool Copy(uintptr_t, void*, size_t) noexcept { return false; } }
 namespace D2RAccess::NativeWidgets {
@@ -374,7 +376,8 @@ void Withhold(std::string_view, std::string_view, std::string_view) {}
 }
 bool skillList = false;
 namespace D2RAccess::KeyboardService { bool SkillListOpen() { return skillList; } }
-namespace D2RAccess::MenuParts { bool Holds() { return false; } }
+bool turning = false;
+namespace D2RAccess::MenuParts { bool Holds() { return false; } bool Turning() { return turning; } }
 
 int main() {
 	using namespace D2RAccess;
@@ -504,7 +507,7 @@ int main() {
 	Check(speech.empty(), "a cell that cannot be read is not given the position that says it is empty");
 	itemPresence = NativeUi::ItemPresence::Empty; Settle();
 	Check(speech == std::vector<std::string>{"Fila 1, columna 3"}, "old tooltip is discarded when selection moves to a cell without a rendered description");
-	ClearSpeech(); focus = {20, 21}; inventory = {}; cell = {0, 1}; selection = uint64_t{1} << 32;
+	ClearSpeech(); itemPresence = NativeUi::ItemPresence::Occupied; focus = {20, 21}; inventory = {}; cell = {0, 1}; selection = uint64_t{1} << 32;
 	Tooltip("Pergamino del portal de la ciudad"); Settle();
 	Check(speech == std::vector<std::string>{"Inventario. Pergamino del portal de la ciudad"}, "player inventory reads the item without coordinates");
 	// Where the grid says where the item is, its first cell and size follow its words, said at once
@@ -979,6 +982,12 @@ int main() {
 	ClearSpeech(); holdingItem = false; landed = Landed::UnderFocus; Tick();
 	Check(said("Colocado en Cabeza"), "putting it down names where it went");
 	Check(PlaceSpeech::Shared().IsSpokenFor(PlaceSpeech::PlaceOf(focus)), "and what was laid down is not named again by the cursor over that");
+	// Its tooltip comes a moment later: "Placed in Row 1, column 3", and then the item again (7 of 7, 2026-12-30).
+	ClearSpeech(); equipmentPresence = NativeUi::ItemPresence::Occupied; Tooltip("Defensa: 2\nGorra"); Settle();
+	Check(speech.empty(), "nor by its own readout");
+	Check(InteractionReader::Repeat().find("Gorra") != std::string::npos && PlaceSpeech::Shared().Words(PlaceSpeech::PlaceOf(focus)).find("Gorra") != std::string_view::npos,
+		"which is there for the key that asks again");
+	tooltip = {}; equipmentPresence = NativeUi::ItemPresence::Empty;
 	landed = Landed::Nowhere; holdingItem = true; Tick(); ClearSpeech(); holdingItem = false; Tick();
 	Check(speech.empty(), "an item not under the focus is not said to be there");
 	landed = Landed::Ground; Tick(); landed = Landed::Nowhere;
@@ -1053,6 +1062,16 @@ int main() {
 	cell = {2, 3}; selection = (uint64_t{3} << 32) | 2;
 	Tooltip("Defensa: 2\nGuantes"); Settle();
 	Check(speech == std::vector<std::string>{"Guantes"}, "the item reads as usual");
+	// Gold dropped a moment ago: "7 gold", and then "5 gold" (2026-12-30).
+	cell = {3, 3}; selection = (uint64_t{3} << 32) | 3; Tooltip("Defensa: 2\nGuantes"); goldOwed = true; ClearSpeech(); Settle();
+	Check(speech.empty(), "what the cursor is on waits for what the player's last key came to");
+	goldOwed = false; turning = true; Settle();
+	Check(speech.empty(), "and the place left behind is not read as a tab is turned to");
+	turning = false; Settle();
+	Check(speech == std::vector<std::string>{"Guantes"}, "after that it is read");
+	itemPresence = NativeUi::ItemPresence::Empty; cell = {4, 3}; selection = (uint64_t{3} << 32) | 4; Tooltip("Inventario (I) (B)"); ClearSpeech(); Settle();
+	Check(speech == std::vector<std::string>{"Fila 4, columna 5"}, "a tooltip over a cell with nothing in it is another thing's");
+	itemPresence = NativeUi::ItemPresence::Occupied; cell = {2, 3}; selection = (uint64_t{3} << 32) | 2; Tooltip("Defensa: 2\nGuantes"); Settle();
 	Check(PadFilter::leftStickArms > 0, "an inventory item arms the left stick for a held Y");
 	ClearSpeech(); tooltip.extras = {"Defensa: 3\nGuantes de cuero\nActualmente equipado"}; InputDirection::holdingY = true; Settle();
 	Check(speech == std::vector<std::string>{Strings::Current().compareHint}, "holding Y says how the left stick reads the comparison");

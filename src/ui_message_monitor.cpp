@@ -2,6 +2,7 @@
 #include "ui_message_monitor.h"
 #include "audio_description.h"
 
+#include "quest_pane.h"
 #include "quest_service.h"
 #include "menu_navigation.h"
 
@@ -16,6 +17,7 @@
 #include "code_dump.h"
 #include "control_state.h"
 #include "focus_tracker.h"
+#include "gold_moved.h"
 #include "legacy_graphics.h"
 #include "native_class_choice.h"
 #include "ui_thread_pump.h"
@@ -87,6 +89,7 @@ constexpr const char* ScrollControllerTarget = "ScrollController";
 // SetQuestAlert, QuestUpdate. None carries text, so the quest watch reads the
 // panel itself once the game has filled it.
 constexpr const char* QuestLogTarget = "QuestLogPanelMessage";
+constexpr const char* SelectQuestCommand = "SelectQuest";
 constexpr const char* SkillTreeTarget = "SkillsTreePanelMessage", *SpendPointCommand = "UseSkillPoint";
 // Sent on every switch between legacy and modern graphics, by the key and by the creation
 // screen's button alike (MEASURED 2026-11-11, docs/legacy-graphics.md).
@@ -180,9 +183,11 @@ auto __cdecl OnUiMessage(const D2RL::PluginContext* context, const D2RL::SharedE
 		WindowAnnouncer::Binding();
 	} else if (std::strcmp(event->target, GoldPanelTarget) == 0 && std::strcmp(event->command, GoldConfirmCommand) == 0) {
 		WindowAnnouncer::GoldMoved();
+		GoldMoved::Confirmed();
 	} else if (std::strcmp(event->target, ScrollControllerTarget) == 0) {
 		FocusTracker::NoteScrollInput();
 	} else if (std::strcmp(event->target, QuestLogTarget) == 0) {
+		if (std::strcmp(event->command, SelectQuestCommand) == 0) QuestPane::Shared().Selected();
 		QuestService::Note(event->command);
 	} else if (std::strcmp(event->target, SkillTreeTarget) == 0 && std::strcmp(event->command, SpendPointCommand) == 0) {
 		ProgressService::Sent(GetTickCount64());

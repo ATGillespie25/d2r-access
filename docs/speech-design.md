@@ -439,6 +439,15 @@ Chosen 2026-12-30 while building 2.9. Unratified.
 71. A held attack that goes on to the next enemy tells an ordinary death by that enemy's name. A champion's, a unique's or a boss's death is a line of its own.
 72. A pile F went for is "Picked up" when its name, with that very amount, was just heard (65), else its sum alone, "450 gold".
 
+Chosen 2026-12-30 while fixing the menus ([why](devlog/2026-12-30-menus.md#after-the-runs-in-the-background)). Unratified.
+
+73. A place is named when the readers have looked and the game owes them nothing, and not after a time. A list's name and the place are one line, the title is not
+    part of it.
+74. The act and the quest are one line, where they were two.
+75. "Dropped, 2 gold". Nothing said so before. A sum put in a stash keeps its own words.
+76. The settings list stays open till the player shuts it.
+77. A control without words is its role alone. Its internal name spelled out, "Community Link", was turned down: it sounds like the game's own words and is a guess.
+
 ## 10. Phrase book
 
 ### 10.1 Jumps, scan and read target
@@ -560,9 +569,17 @@ for anything but the target, buffs renewing.
 
 - A panel opens with its name and first item. Closing by key is silent, otherwise `panelClosed`; the chat goes by the same rule. A
   key counts when it went down in the few updates before the window went (`close_cause`).
+- The title is a line of its own, and what stands in the window waits behind it. A list's name and the place in it are one line: "Belt. Key 1, Empty".
+- A place is named once the game has its words, and is never called "Empty" before (73).
+- A control the game gives no words is its role alone, "button" or "text field". An internal name is never said.
 - A number at its limit says the number again; "unavailable" only when it can't be changed either way.
 - In a box being typed in, a key that moves says the character it came to, a space by its name, and "Blank" behind the last. Of a password it
-  says the place, "3/8". Backspace or Delete with nothing to take: "Blank".
+  says the place, "3/8". Backspace or Delete with nothing to take: "Blank". What a key adds or takes is all that is said, in the middle of
+  the text too; what replaces something says the whole text.
+- A click where there is nothing to click, such as a line of the character's stats: "Not on a button". An item in hand that a belt key or a cell won't take:
+  "Refused, Bolts".
+- Gold dropped: "Dropped, 2 gold", then what the cursor is on. An item laid down is "Placed in Row 1, column 3" and is not named again, and the place an item is
+  taken from says only "In hand".
 - An arrow with no control to go to reads a townsperson's words again. Ctrl or Shift with an arrow, where nothing has lines: "Nothing more".
 - Moving focus cuts in and speaks only what changed. A changed value speaks alone.
 - A control, whichever reader finds it: name, role, value, states, "unavailable", with commas, then a full stop and what explains it.
@@ -587,7 +604,7 @@ for anything but the target, buffs renewing.
   Offensive Auras, Row 2, column 1, 0 Skill Choices Remaining". A description ends "Needs: Might" and "Leads to:
   Fanaticism". All of these unratified.
 - What is first read under a tab waits for the tab's name, and does not begin with it again.
-- The quest log opens with its title, the act and the quest: "Quest Log", "Act 1", "Den of Evil. Kill all the monsters in the
+- The quest log opens with its title, then the act and the quest in one line: "Quest Log", "Act 1. Den of Evil. Kill all the monsters in the
   Den." An act that is not reached is "Act 2, unavailable", there and at a waypoint.
 - A shop's answer in the box beside it ("You do not have enough gold for that") cuts in while the cursor stays on the goods.
   When the box closes, the place the cursor is on is named again.

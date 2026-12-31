@@ -24,8 +24,6 @@ namespace D2RAccess::SettingsMenu {
 namespace {
 using Play::Command;
 
-constexpr uint64_t SettingsIdleMs = 30000; // a settings list left open and unused closes itself
-
 const D2RL::PluginContext* g_context = nullptr;
 // While the settings list is open the reading keys (or the pad's right stick)
 // step through it and Space changes a switch; closed, Space is the game's.
@@ -83,24 +81,23 @@ bool Handle(Command command, uint64_t now) {
 		g_settings = BuildSettings();
 		g_settingsLanguage = Strings::Selected();
 		g_settingsBuilt = true;
-		if (open) (void)g_settings.Toggle(now);
+		if (open) (void)g_settings.Toggle();
 	}
 	std::string text;
 	bool spent = true;
 	g_settings.SetRestart(g_settingsRestart.load());
-	if (command == Command::Settings) text = g_settings.Toggle(now);
+	if (command == Command::Settings) text = g_settings.Toggle();
 	else if (!g_settings.Open()) spent = false;
-	else if (command == Command::SettingsChange) text = g_settings.Enter(now);
-	else if (command == Command::SettingsBack) text = g_settings.Back(now);
+	else if (command == Command::SettingsChange) text = g_settings.Enter();
+	else if (command == Command::SettingsBack) text = g_settings.Back();
 	else if (command == Command::SettingsLower || command == Command::SettingsRaise)
-		text = g_settings.Change(now, command == Command::SettingsLower ? -1 : 1);
+		text = g_settings.Change(command == Command::SettingsLower ? -1 : 1);
 	else if (command == Command::ReadPrevious || command == Command::ReadFirst || command == Command::ReadNext
 		|| command == Command::ReadLast) {
 		const bool back = command == Command::ReadPrevious || command == Command::ReadFirst;
-		text = g_settings.Step(back ? -1 : 1, now, MenuParts::Wrap());
+		text = g_settings.Step(back ? -1 : 1, MenuParts::Wrap());
 		Knock();
 	} else spent = false;
-	if (!spent) text = g_settings.Expire(now, SettingsIdleMs);
 	g_settingsOpen = g_settings.Open();
 	PadFilter::SetSettingsOpen(g_settingsOpen);
 	SettingsPersist::Tick(g_context, now);
@@ -108,18 +105,18 @@ bool Handle(Command command, uint64_t now) {
 	return spent;
 }
 
-void Arrow(GridJump::Direction direction, bool held, uint64_t now) {
+void Arrow(GridJump::Direction direction, bool held) {
 	using GridJump::Direction;
 	if (!g_settingsOpen.load()) return;
 	const int delta = direction == Direction::Up || direction == Direction::Left ? -1 : 1;
-	if (direction == Direction::Left || direction == Direction::Right) return Say(g_settings.Slide(delta, now, held));
-	Say(g_settings.Step(delta, now, MenuParts::Wrap(), held));
+	if (direction == Direction::Left || direction == Direction::Right) return Say(g_settings.Slide(delta, held));
+	Say(g_settings.Step(delta, MenuParts::Wrap(), held));
 	Knock();
 }
 
-void Jump(bool last, uint64_t now) {
+void Jump(bool last) {
 	if (!g_settingsOpen.load()) return;
-	Say(g_settings.Jump(last, now));
+	Say(g_settings.Jump(last));
 }
 
 // The pad's Ctrl+S, Page Up/Down, Space, Backspace and Shift+Space: BACK+RB opens

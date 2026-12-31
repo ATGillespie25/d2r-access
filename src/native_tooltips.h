@@ -30,6 +30,10 @@ uint64_t LongestGapMs();
 // until `until` may still be the tooltip of what the pointer was on before, and
 // is not taken for the new place's. What was captured is dropped.
 void Discard(uint64_t until);
+// For a click of ours on something else that the pointer does not come back from: it is off the cursor's place until it
+// is put on one again. The bar of menus was read as the place's own, "Inventory (I) (B). socketed" (2026-12-30).
+inline constexpr uint64_t UntilLanding = UINT64_MAX;
+bool Elsewhere();
 // Render hook delegates here; this only copies text, never speaks or changes it.
 void Capture(uintptr_t tooltip) noexcept;
 }

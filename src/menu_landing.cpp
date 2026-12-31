@@ -8,6 +8,7 @@
 #include "native_pointer.h"
 #include "native_skill_icons.h"
 #include "native_tooltips.h"
+#include "quest_pane.h"
 
 #include <windows.h>
 
@@ -72,7 +73,10 @@ bool Point(const D2RL::PluginContext* context, uint64_t now, const Entry& entry,
 
 void Choose(const D2RL::PluginContext* context, uint64_t now, const Entry& entry, const NativeUi::Rect& rect, bool reached) {
 	// A quest shows what it is about when it is clicked, not when the pointer is over it.
-	if (entry.kind == Kind::QuestButton) MenuMouse::ClickAt(rect, MenuMouse::Button::Left);
+	if (entry.kind == Kind::QuestButton) {
+		MenuMouse::ClickAt(rect, MenuMouse::Button::Left);
+		QuestPane::Shared().Clicked();
+	}
 	// A row that one click chooses is chosen as the cursor comes to it: Enter
 	// acts on the row the list has chosen, not on the one the pointer is over
 	// (READ), and the two have to be the same row for a player who cannot see

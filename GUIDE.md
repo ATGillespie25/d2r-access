@@ -197,7 +197,8 @@ characters it has.
 | Alt+T | transmutes, with the cube open |
 | Alt+Page Up, Alt+Page Down | the pages of the shared stash |
 
-To drop gold, press A on the gold, type how much, leave the box with Enter, then go to the button and press Enter.
+To drop gold, press A on the gold, type how much, leave the box with Enter, then go to the button and press Enter. You hear how much was
+dropped.
 
 ### Levels and points
 

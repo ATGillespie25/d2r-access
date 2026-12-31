@@ -4,29 +4,38 @@
 
 #include <D2RLPlugin/api.h>
 
-#include <cstdint>
+#include <functional>
 #include <string>
 
-// What the keyboard's cursor says of where it is when no reader does, so that no move passes in silence: a place or a
-// tab is waited for a moment and then named here. UI thread. docs/keyboard-play.md
+// What the keyboard's cursor says of where it is when no reader does, so that no move passes in silence. What decides
+// is what the readers found, and not how long it took them: they report when they looked and whether the game still owes
+// them something, and the cursor names the place once they have looked and have nothing to say. UI thread.
+// docs/menus.md#title-and-first-place
 namespace D2RAccess::CursorVoice {
-// The cursor is on a place its readers have yet to name, which is called `name` if they don't.
-void Expect(uint64_t now, std::string name);
-// The same for a tab a key turned to: any heading said from now on names it.
-void ExpectTab(uint64_t now, std::string name);
-// Something else is to be said first: the wait begins again.
-void Hold(uint64_t now);
+// The cursor is on a place its readers have yet to name.
+void Expect();
+bool Expects();
+// The same for a tab a key turned to, which is called `name`: any heading said from now on names it.
+void ExpectTab(std::string name);
+// Something else is to be said first: the readers' looks are counted anew.
+void Hold();
 // Nothing is waited for: it was named, or there is nothing there any more.
 void Settled();
 // A tab turned to is still waited for.
 bool ExpectsTab();
-// The place in the cursor's own words, less what a reader has said of it. `heading`: said ahead of them, in one breath.
-// `interrupt`: false when no key asked for it.
-void Say(const PlaceSpeech::Place& place, const std::string& words, const std::string& heading = {}, bool interrupt = true);
+
+// By the readers, in the update it happens in. They looked at what is in focus:
+void Looked();
+// and the game has yet to give them its words, such as an item's tooltip: they will say more.
+void Waits();
+
+// The place in the cursor's own words, less what a reader has said of it. `interrupt`: false when no key asked for it.
+void Say(const PlaceSpeech::Place& place, const std::string& words, bool interrupt = true);
 // The cursor's own words for where it is, for the key that asks again; empty while a reader named it.
 const std::string& Said();
 void SetSaid(std::string words);
 void Forget(); // Settled, and nothing said
-// Every update, with the place the cursor is on.
-void Tick(const D2RL::PluginContext* context, uint64_t now, const PlaceSpeech::Place& place);
+// Every update after the readers, with the place the cursor is on. `name`: what it is called, asked only when it is to
+// be said, for it can be words the game had not written as the cursor came.
+void Tick(const D2RL::PluginContext* context, const PlaceSpeech::Place& place, const std::function<std::string()>& name);
 }

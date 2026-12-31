@@ -12,7 +12,7 @@ struct Edit {
 	std::string text; // the characters removed or added, or the whole new contents
 };
 
-// Classifies the change from `before` to `after` in an edited box.
+// Classifies the change from `before` to `after` in an edited box, wherever in the text it was made.
 Edit Classify(std::string_view before, std::string_view after);
 
 // How many characters a text has, however many bytes each takes.

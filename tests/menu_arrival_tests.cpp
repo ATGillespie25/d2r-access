@@ -1,6 +1,9 @@
 #include "menu_arrival.h"
 #include "test_support.h"
 
+#include <string>
+#include <vector>
+
 using namespace D2RAccess::MenuArrival;
 
 int main() {
@@ -10,25 +13,27 @@ int main() {
 	Check(Partial(Links) && Partial("MainMenuPanel ") && Partial("MainMenuPanel"), "the links without the list are half a menu");
 	Check(!Partial(Whole) && !Partial("MainMenuPanel CharacterCreatePanel "), "with the list, or the making of a character, it is whole");
 	Check(!Partial("") && !Partial("ConfirmationModal ") && !Partial("InventoryPanel "), "and nothing else is waited for");
+	using Panels = std::vector<std::string>;
+	Check(Loads(Panels{"MainMenuPanel", "MainMenuLoadingPanel", "MainMenuLinks"}) && !Loads(Panels{"MainMenuPanel", "MainMenuLinks"}), "the game says that the rest is on its way");
 
 	Wait wait;
-	Check(!wait.Feed(1000, Whole, false), "the list there from the first: the cursor lands at once");
+	Check(!wait.Feed(Whole, false, false), "the list there from the first: the cursor lands at once");
 
 	wait = {};
-	Check(wait.Feed(1000, Links, false) && wait.Feed(1050, Links, false), "the links first: it lands on no link");
-	Check(!wait.Feed(1100, Whole, false), "and lands as the list comes");
-	Check(wait.Feed(90000, Links, false) && wait.Feed(91250, Links, false) && !wait.Feed(91300, Whole, false), "again after a game, 1.25 s apart");
+	int looks = 0;
+	while (looks < 1000 && wait.Feed(Links, true, false)) ++looks;
+	Check(looks == 1000, "the links first: it lands on no link, however long the list takes (9 s, 2026-12-30)");
+	Check(!wait.Feed(Whole, false, false), "and lands as the list comes");
+	Check(wait.Feed(Links, true, false) && !wait.Feed(Whole, false, false), "again after a game");
+	Check(!wait.Feed(Links, false, false), "with nothing on its way it lands on what there is");
 
 	wait = {};
-	(void)wait.Feed(1000, Links, false);
+	(void)wait.Feed(Links, true, false);
 	Check(wait.End(), "an arrow ends the wait");
-	Check(!wait.Feed(1050, Links, true) && !wait.Feed(1100, Links, false), "and it is not taken up again");
+	Check(!wait.Feed(Links, true, true) && !wait.Feed(Links, true, false), "and it is not taken up again");
 	Check(!wait.End(), "a second arrow is a step like any other");
 
 	wait = {};
-	Check(!wait.Feed(1000, Links, true), "a cursor the player has moved waits for nothing");
-
-	wait = {};
-	Check(wait.Feed(1000, Links, false) && !wait.Feed(1000 + MostMs, Links, false) && !wait.Feed(1001 + MostMs, Links, false), "a list that never comes is not waited for for ever");
+	Check(!wait.Feed(Links, true, true), "a cursor the player has moved waits for nothing");
 	Passed();
 }

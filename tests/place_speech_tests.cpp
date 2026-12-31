@@ -139,6 +139,38 @@ void Headings() {
 	Check(!ear.book.HeadingIs("I") && !ear.book.Follows(text, Row), "another game does");
 }
 
+// 2026-12-30: "Belt", cut off by "Key 1, Empty" 0.3 s later, and "Act 1" cutting off "Den of Evil".
+void OneLine() {
+	Ear ear;
+	ear.Land(Cell, false);
+	ear.book.Owe("Belt");
+	Check(ear.book.HeadingIs("Belt") && ear.Take().empty(), "a heading is not said on its own");
+	ear.Read(By::Readout, Cell, "Key 1, Empty");
+	Check(ear.Take() == "Belt. Key 1, Empty", "but with the place under it, in one line");
+	ear.Land(Next, false);
+	ear.Read(By::Readout, Next, "Key 2, Empty");
+	Check(ear.Take() == "Key 2, Empty", "once");
+	ear.Land(Cell, false);
+	ear.book.Owe("Shared");
+	ear.Read(By::Cursor, Cell, "Ring");
+	ear.Read(By::Readout, Cell, "Shared. Ring. Row 1, column 1");
+	Check(ear.Take() == "Shared. Ring | +Row 1, column 1", "a reader that begins with it too adds only the rest");
+	ear.Land(Row, false);
+	ear.book.Owe("Equipment");
+	ear.Land(Other, false);
+	ear.Read(By::Focus, Other, "Head. Empty");
+	Check(ear.Take() == "Equipment. Head. Empty", "a step before it was said does not lose it");
+	// A reader was there first, before anyone knew of the heading.
+	ear.Read(By::Focus, Row, "Akara");
+	ear.Land(Row, true);
+	ear.book.Owe("Choices");
+	Check(ear.book.TakeOwed() == "Choices" && ear.book.TakeOwed().empty(), "with nothing more to name it is there to be said by itself");
+	ear.book.Owe("Choices");
+	ear.book.Forget();
+	ear.Read(By::Focus, Row, "Akara");
+	Check(ear.Take() == "Akara | Akara", "a menu closed takes it along");
+}
+
 void Values() {
 	Ear ear;
 	ear.Land(Row, false);
@@ -163,6 +195,14 @@ void Service() {
 	ear.Land(Other, false);
 	ear.Land(Row, false);
 	Check(!ear.book.IsSpokenFor(Row), "come back to, the skill is read as ever");
+	// "Placed in Row 1, column 3", and the item's own words a moment later (7 of 7, 2026-12-30).
+	ear.Land(Cell, false);
+	ear.Read(By::Cursor, Cell, "Row 1, column 3");
+	ear.book.SpokenFor(Cell);
+	ear.book.NowHolds(Cell, {});
+	Check(ear.book.Words(Cell).empty() && ear.book.Named(Cell), "what the empty cell was called is not what it holds now");
+	ear.book.NowHolds(Cell, "Scroll of Identify");
+	Check(ear.book.Words(Cell) == "Scroll of Identify", "asked for, the item has its name");
 }
 
 void Words() {
@@ -201,6 +241,7 @@ int main() {
 	Asked();
 	Twice();
 	Headings();
+	OneLine();
 	Values();
 	Service();
 	Words();

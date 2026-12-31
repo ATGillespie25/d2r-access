@@ -9,6 +9,7 @@ namespace D2RAccess::FrontendNativeFallback {
 
 struct Readout {
 	std::string text; // what it is called
+	bool nameless = false; // it draws no words: `text` is only the game's own name for it, which is never said
 	std::string heading;
 	std::string context;
 	std::string identity;
@@ -27,7 +28,7 @@ Readout Describe(const UiText::Snapshot& snapshot);
 // Describe a control snapshotted on its own (a Chronicle reward's entry): every word it draws, its
 // own buttons' captions included.
 Readout DescribeRow(const UiText::Snapshot& row);
-// What is said of it, called `label` when that is not empty.
+// What is said of it, called `label` when that is not empty; without either, what it is alone.
 std::string Phrase(const Readout& readout, const std::string& label);
 
 }

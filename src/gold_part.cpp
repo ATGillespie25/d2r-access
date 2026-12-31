@@ -49,7 +49,13 @@ MenuPart::Layout Read(MenuPart::Controls controls, const MenuPart::Hand&) {
 // The dialog's title has said what the amount is for.
 std::string Line(const MenuPart::At& at) {
 	const uintptr_t box = IsAmount(at) ? Box() : 0;
-	return box ? ControlPhrase::Say({.role = Strings::Current().roleTextField, .value = TextOf(box)}) : std::string{};
+	const std::string amount = box ? TextOf(box) : std::string{};
+	return amount.empty() ? std::string{} : ControlPhrase::Say({.role = Strings::Current().roleTextField, .value = amount});
+}
+
+std::string Typed() {
+	const uintptr_t box = Box();
+	return box ? TextOf(box) : std::string{};
 }
 
 bool Step(const MenuPart::At& at, bool up, const MenuPart::Press& press) {

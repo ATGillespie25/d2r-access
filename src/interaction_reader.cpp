@@ -8,8 +8,10 @@
 #include "character_stats_reader.h"
 #include "control_hints.h"
 #include "cube_state.h"
+#include "cursor_voice.h"
 #include "focus_tracker.h"
 #include "game_text_reader.h"
+#include "gold_moved.h"
 #include "hire_stats.h"
 #include "input_direction.h"
 #include "inventory_arrival_service.h"
@@ -149,7 +151,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	// directions, and ReadDetail below would otherwise take up from it. Nothing
 	// is lost by that order -- the character panel holds neither items nor
 	// skills, so there is never a detail for up to read there.
-	if (CharacterStatsReader::Tick(context, focus)) return true;
+	if (CharacterStatsReader::Tick(context, focus)) { CursorVoice::Waits(); return true; }
 	if (OnDemandReader::Tick(context, focus, now)) return true;
 	const uintptr_t tooltips = NativeWidgets::FindPanel("TooltipsPanel");
 	NativeTooltips::Track(tooltips);
@@ -252,9 +254,11 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	OfferLines(linesOwner, {});
 	// Discard the previous focus/cell's last rendered description while the new
 	// one is being built. Empty cells still expose the actual grid coordinates.
+	const bool vacant = equipmentPresence == NativeUi::ItemPresence::Empty || (belt.item.known && !belt.item.item)
+		|| (type.kind == UiText::Kind::InventoryGrid && NativeUi::GridItemPresence(focus.widget) == NativeUi::ItemPresence::Empty);
 	if (tooltip.panel == focus.panel && tooltip.widget == focus.widget
 		&& (!inventory || tooltip.selection == selection)
-		&& equipmentPresence != NativeUi::ItemPresence::Empty
+		&& !vacant // a tooltip there is another thing's
 		&& (!inventory || TooltipMatch::NamesItem(context, tooltip.body, focusItem, focus.widget, selection, now))
 		&& (!progression.skill || TooltipMatch::NamesSkill(context, tooltip.body, focus.widget))) {
 		std::string description;
@@ -376,7 +380,14 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	std::string cursorNotice;
 	if (inventory) {
 		cursorNotice = ItemHandReader::CursorNotice(context, now, inventory, focus, type, itemLabel.id, focusItem, heldOver.empty() ? readout.option : heldOver);
-		if (!cursorNotice.empty()) AsyncLog::InfoF(context, "[item] hand -> \"%s\"", cursorNotice.c_str());
+		if (!cursorNotice.empty()) {
+			AsyncLog::InfoF(context, "[item] hand -> \"%s\"", cursorNotice.c_str());
+			// The player knows what they laid down: neither the readout, its tooltip a moment later, nor the cursor names it again.
+			if (!ItemHandReader::Holding()) {
+				PlaceSpeech::Shared().SpokenFor(PlaceSpeech::PlaceOf(focus));
+				PlaceSpeech::Shared().NowHolds(PlaceSpeech::PlaceOf(focus), {});
+			}
+		}
 		ItemHandReader::SpeakRefusal(context, now, type, equipmentPresence);
 	}
 	// A belt cell's button and row lead what it holds; its column's count follows.
@@ -401,6 +412,12 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	}
 	g_inventory = inventory;
 	if (!inventory) InventoryPlace::Leave();
+	// The tab the cursor clicked is opening: where it was is not where it will be.
+	if (MenuParts::Turning() && tabChange.empty()) {
+		CursorVoice::Waits();
+		if (!cursorNotice.empty()) ScreenReader::Speak(cursorNotice, false);
+		return true;
+	}
 	if (!tabChange.empty()) {
 		// A tab switch announces its name, and the new panel's first highlight
 		// follows it, queued (the user, 2026-09-21: "tab header spoken in full,
@@ -418,10 +435,11 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	// name its item, without speaking its position or its slot alone first;
 	// other cells keep their quick coordinate feedback.
 	if (occupied && !renderedDescription && heldOver.empty()) {
+		CursorVoice::Waits();
 		if (!cursorNotice.empty()) ScreenReader::Speak(cursorNotice, false);
 		return true;
 	} // the hints stay pending until the description arrives
-	if (progression.skill && !renderedDescription && tableHeadline.empty()) return true;
+	if (progression.skill && !renderedDescription && tableHeadline.empty()) { CursorVoice::Waits(); return true; }
 	if (readout.Empty() && help.empty()) { g_reader.Reset(); if (!cursorNotice.empty()) ScreenReader::Speak(cursorNotice, false); return inventory || button || stats; }
 	if (inventory) {
 		const bool returned = g_modalReturnPanel == focus.panel && g_modalReturnKey == readout.focusKey;
@@ -434,7 +452,8 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		}
 	}
 	// A key on an item is answered first, and what the cursor is on after it is read behind that.
-	if (inventory && InventoryArrivalService::Owes()) {
+	if ((inventory && InventoryArrivalService::Owes()) || GoldMoved::Owes()) {
+		CursorVoice::Hold();
 		if (!cursorNotice.empty()) ScreenReader::Speak(cursorNotice, false);
 		return true;
 	}
@@ -446,6 +465,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		: button || monsterLabel ? g_reader.Update(readout, now, 0)
 		: inventory ? g_reader.Update(readout, now, renderedDescription || type.kind == UiText::Kind::InventorySlot ? 0 : InventorySettleMs)
 		: g_reader.Update(readout, now);
+	if (g_reader.Settling()) CursorVoice::Waits();
 	const auto here = PlaceSpeech::PlaceOf(focus);
 	if (type.kind == UiText::Kind::StatButton && !progression.readout.Empty()) {
 		std::string changed;
@@ -462,9 +482,10 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		} else if (!announcement.text.empty()) Append(announcement.text, CharacterStatsReader::PointsFor(focus.widget, now));
 		g_stat = {focus.widget, progression.value, progression.points};
 	}
-	if (progression.skill && announcement.sameFocus && !announcement.text.empty()
+	if ((progression.skill || inventory) && announcement.sameFocus && !announcement.text.empty()
 		&& PlaceSpeech::Shared().IsSpokenFor(here)) {
 		ScreenReader::Withhold(announcement.text, "readout", "already named");
+		if (inventory) PlaceSpeech::Shared().NowHolds(here, announcement.focus); // what the key that asks again says
 		announcement.text.clear();
 	}
 	// A control hint follows the thing it acts on and never leads. While the
@@ -516,11 +537,7 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		ScreenReader::Speak(compareHint, false);
 	}
 	if (helpFollows) ControlHints::SpeakAfter(context, help);
-	if (!cursorNotice.empty()) {
-		ScreenReader::Speak(cursorNotice, false);
-		// The player knows what they laid down: the cursor does not name it over that.
-		if (!ItemHandReader::Holding()) PlaceSpeech::Shared().SpokenFor(here);
-	}
+	if (!cursorNotice.empty()) ScreenReader::Speak(cursorNotice, false);
 	return inventory || button || stats;
 }
 

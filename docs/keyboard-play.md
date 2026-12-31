@@ -115,6 +115,8 @@ alone; before a game, where only the focus reader runs, that reader says the con
   (`list_bars.h`). A scroll bar is no place where the list has rows; an idle one in a panel
   with other controls is dropped (`IdleScrollBars`).
 - **A click on a place for an item with nothing in it** says "Empty", with an empty hand.
+- **A click on a line of the character's stats** says "Not on a button".
+- **The mod's settings list** stays open until the player shuts it.
 - **The pointer never leaves the window.** A click is refused, and said to be unavailable, when the pointer did not go
   to where the cursor is.
 - **Tabs** (Page Up, Page Down) say the tab, then the first row of the new page. Where the skill tree goes by the nearest thing, a
@@ -127,7 +129,8 @@ alone; before a game, where only the focus reader runs, that reader says the con
 
 The links (`MainMenuLinks`) can be up before the character list: 50 ms at some starts, 1.25 s after every game, while
 `MainMenuLoadingPanel` is open (MEASURED 2026-12-29). The cursor waits for the list, or for the screen that makes a
-character, up to 3 s (`menu_arrival.h`). An arrow ends the wait: the cursor lands on what there is and stays there when
+character, for as long as that panel is open (`menu_arrival.h`): 4 to 9 s in a slow run, and it closed as the list opened each time, at the
+start and after a game (MEASURED 2026-12-30). An arrow ends the wait: the cursor lands on what there is and stays there when
 the list comes, also when its panel is built again.
 
 ### Enter answers with the button the cursor is on

@@ -62,10 +62,9 @@ void Menu::Preview() const {
 	if (const auto* entry = Landed(); entry && entry->preview) entry->preview();
 }
 
-std::string Menu::Toggle(uint64_t now) {
+std::string Menu::Toggle() {
 	if (Empty()) return {};
 	open_ = !open_;
-	usedMs_ = now;
 	if (!open_) return closed_;
 	if (restart_) {
 		list_ = 0;
@@ -76,10 +75,9 @@ std::string Menu::Toggle(uint64_t now) {
 	return current.empty() ? opened_ : opened_ + ". " + current;
 }
 
-std::string Menu::Step(int delta, uint64_t now, bool wrap, bool held) {
+std::string Menu::Step(int delta, bool wrap, bool held) {
 	edge_ = Edge::None;
 	if (!open_ || Empty() || delta == 0) return {};
-	usedMs_ = now;
 	auto& list = lists_[list_];
 	const auto step = MenuOrder::Next(list.at, Count(list), delta, wrap && !held);
 	if (step.past && held) return {};
@@ -89,21 +87,19 @@ std::string Menu::Step(int delta, uint64_t now, bool wrap, bool held) {
 	return Current();
 }
 
-std::string Menu::Jump(bool last, uint64_t now) {
+std::string Menu::Jump(bool last) {
 	edge_ = Edge::None;
 	if (!open_ || Empty()) return {};
-	usedMs_ = now;
 	auto& list = lists_[list_];
 	list.at = last ? Count(list) - 1 : 0;
 	Preview();
 	return Current();
 }
 
-std::string Menu::Change(uint64_t now, int delta) {
+std::string Menu::Change(int delta) {
 	if (!open_ || Empty()) return {};
 	const auto* entry = Landed();
 	if (!entry) return {};
-	usedMs_ = now;
 	if (entry->preview) {
 		entry->preview();
 		return {};
@@ -117,34 +113,26 @@ std::string Menu::Change(uint64_t now, int delta) {
 	return entry->announces ? std::string{} : entry->Say(next);
 }
 
-std::string Menu::Slide(int delta, uint64_t now, bool held) {
+std::string Menu::Slide(int delta, bool held) {
 	if (!open_ || Empty()) return {};
-	usedMs_ = now;
 	const auto* entry = Landed();
 	if (held && (!entry || entry->preview || entry->levels <= 0 || entry->Value() == (delta > 0 ? entry->levels - 1 : 0))) return {};
-	return entry ? Change(now, delta) : Current();
+	return entry ? Change(delta) : Current();
 }
 
-std::string Menu::Enter(uint64_t now) {
+std::string Menu::Enter() {
 	if (!open_ || Empty()) return {};
-	if (Landed()) return Change(now);
-	usedMs_ = now;
+	if (Landed()) return Change();
 	const auto& list = lists_[list_];
 	list_ = list.lists[list.at - list.entries.size()];
 	Preview();
 	return Current();
 }
 
-std::string Menu::Back(uint64_t now) {
+std::string Menu::Back() {
 	if (!open_ || Empty() || list_ == 0) return {};
-	usedMs_ = now;
 	list_ = lists_[list_].parent;
 	return Current();
 }
 
-std::string Menu::Expire(uint64_t now, uint64_t idleMs) {
-	if (!open_ || now < usedMs_ || now - usedMs_ < idleMs) return {};
-	open_ = false;
-	return closed_;
-}
 }

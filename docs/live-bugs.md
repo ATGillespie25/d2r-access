@@ -17,9 +17,9 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 ### In menus and windows
 
-- Tab onto an empty belt: "Belt", then 0.3 s later "Key 1, Empty" cuts it off. In the bag "Head. Empty" waits behind "Equipment". Found by the script `03-stash`.
-- Typing or deleting in the middle of a text reads the whole text again, not just the letter. Read in the code.
-- J on Extensions, in a game's details, says "Extension. Version / Role" twice.
+- J on Extensions, in a game's details, says "Extension. Version / Role" twice. Not in the logs we have. `ReadDetails` (`multiplayer_reader.cpp`) joins every text
+  under `PluginsContainer`, so the heading may be drawn in the list and in its row template too. A `[text-tree]` of that panel would show it.
+- The right click with an item in hand on a cell with another item: nothing says what came of it. Found while fixing the others, read in the code.
 
 ### Found in the background, 2026-12-30
 
@@ -39,22 +39,11 @@ In play:
 
 In menus and windows:
 
-- D, the right click, opens or shuts the automap and leaves the item alone. 3 of 3, in test mode, where the click goes in as the game's own event. Inferred: the 2 in
-  `NativePointer::DispatchMouseButton` is the middle button. Whether play by hand ever takes that way is not checked.
-- The quest log, 3 of 3 openings: "Empty" before the quest, and Backslash says "Empty" of a quest that isn't; or the quest is cut by "Act 1" and not said again. Slow.
-- The main menu after a game: "Learn More, button" before the character, and "CommunityLinkButton" on an arrow, while `MainMenuLoadingPanel` is open. 3 of 3. Slow.
-- A title and the first place cut each other: "Video" and "Options"; "Toggle" and "Select Hero Class"; a stat line and "Character", or "Character" twice; the bag and a
-  bare "Javelin". For the last and the quest log's "Empty" the cause is `SilenceMs` ([time limits](time-limits.md)).
-- An item laid down is named again after "Placed in Row 1, column 3". 7 of 7.
-- After gold is dropped, the old "7 gold" comes before "5 gold", and nothing says that it was dropped. The box opened once without its "0".
-- The skill tree without points says "0 Skill Choices Remaining" twice. 3 of 3.
-- Ctrl+Tab and Home between windows say tooltips of the bar below: "Inventory (I) (B). socketed". 5 times.
-- Keys without an answer: A with an item in hand over a belt key it can't go in, and A on a line of the character's stats.
-- Escape from the choice of class says "PLAY, button" before "Create New, button". Once.
-- `SettingsIdleMs` shut the settings list unasked, with the chat open.
+- An item in the bag was called by its bare name, "Javelin", without the rest of its tooltip. In the first run, for Javelin, Bolts, Arrows and Katar: the log shows
+  that the game drew no tooltip for them at all, so there was nothing to read. In the second run it drew one for all 107. Why it didn't isn't known.
 
-Right, but tiresome: four lines about stamina on one walk, which the design doesn't have; seven words in 11 s from S in a pack; the cell before "In hand" as an item is
-lifted; "Javelin, superior" on the ground but "Superior Dagger" in the bag; "To The Den of Evil" from Ctrl+O but "Den of Evil" from L; no comma after "Status effects ending on".
+Right, but tiresome: four lines about stamina on one walk, which the design doesn't have; seven words in 11 s from S in a pack;
+"Javelin, superior" on the ground but "Superior Dagger" in the bag; "To The Den of Evil" from Ctrl+O but "Den of Evil" from L; no comma after "Status effects ending on".
 
 ## Decided by the owner, 2026-12-29
 
