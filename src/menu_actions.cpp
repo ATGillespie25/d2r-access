@@ -33,6 +33,7 @@
 #include "sort_report.h"
 #include "speech_strings.h"
 #include "stash_pages.h"
+#include "test_mode.h"
 #include "tooltip_text.h"
 
 #include <windows.h>
@@ -173,9 +174,9 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	// A row that one click only chooses is acted on by two, as the mouse does it
 	// (the user, 2026-09-27, of five clicks on a character that began no game:
 	// the click "should have clicked"). A click that went to the row a moment
-	// ago is the first of the two.
+	// ago is the first of the two, but in test mode, whose pair waits until that one is too old for it (menu_mouse.h).
 	const bool row = entry && rect && button == MenuMouse::Button::Left && !shift && !control && !alt && NativeListRows::TwoClicks(entry->widget);
-	const bool twice = row && !MenuLanding::RowJustClicked(entry->widget, now);
+	const bool twice = row && (TestMode::On() || !MenuLanding::RowJustClicked(entry->widget, now));
 	AsyncLog::InfoF(context, "[cursor] %s click%s%s%s%s on %s", button == MenuMouse::Button::Left ? "left" : "right",
 		shift ? " with Shift" : "", control ? " with Ctrl" : "", alt ? " with Alt" : "", twice ? ", twice" : "", entry ? entry->name.c_str() : "where the pointer is");
 	if (entry && entry->name == DeleteButton) MenuCursorService::NoteDeletion();
@@ -188,11 +189,11 @@ void Click(const D2RL::PluginContext* context, uint64_t now, MenuMouse::Button b
 	}
 	if (entry && entry->kind == Kind::InventorySlot && button == MenuMouse::Button::Left) ItemHandReader::PressedSlot();
 	const int heldBy = twice ? 0 : key ? key : button == MenuMouse::Button::Left ? 'A' : 'D';
-	if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy, with);
+	if (twice) MenuMouse::ClickTwiceAt(*rect, button);
+	else if (rect) MenuMouse::ClickAt(*rect, button, {}, heldBy, with);
 	else MenuMouse::Click(button, heldBy, with);
 	if (entry && button == MenuMouse::Button::Left && !shift && !control && !alt && NativeSkillIcons::InList(entry->widget)) SkillListHand::Clicked(context, entry->widget, now);
 	if (entry && button == MenuMouse::Button::Left && NativeSkillIcons::InTree(entry->widget)) ProgressService::Clicked(entry->widget, now);
-	if (twice) MenuMouse::ClickAt(*rect, button);
 	// The game answers nothing to this one.
 	if (entry && ClickWords::OnEmpty(
 		entry->kind == Kind::InventoryGrid || entry->kind == Kind::InventorySlot || entry->belt,

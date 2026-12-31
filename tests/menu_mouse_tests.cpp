@@ -34,10 +34,35 @@ bool DispatchMouseWheel(void* window, int notches, NativeUi::Cell point) noexcep
 }
 
 namespace {
-std::vector<std::string> Run() {
+uint64_t g_now = 1000;
+std::vector<std::string> Run(uint64_t update = 10) {
 	g_events.clear();
-	for (uint64_t now = 1000; now < 3000; now += 10) MenuMouse::Tick(now);
+	for (const uint64_t end = g_now + 2000; g_now < end; g_now += update) MenuMouse::Tick(g_now);
 	return g_events;
+}
+
+// A row of the game's list as READ in 3.4.95041 (0x8CDA00): a press within 500 ms of the one before acts, and is not
+// kept as one to pair with. `handled` is when the game gets to what an update sent it: at once or in its next one.
+int ActsOn(uint64_t update, bool atOnce, uint64_t landedBefore) {
+	std::vector<uint64_t> presses;
+	const auto update1 = [&](uint64_t now) {
+		const size_t before = g_events.size();
+		MenuMouse::Tick(now);
+		for (size_t i = before; i < g_events.size(); ++i) if (g_events[i].starts_with("left down")) presses.push_back(atOnce ? now : now + update);
+	};
+	const NativeUi::Rect row{100, 200, 40, 20};
+	g_now += 5000; // whatever was clicked before is forgotten
+	if (landedBefore) { // the click that chooses a row as the cursor comes to it
+		MenuMouse::ClickAt(row, MenuMouse::Button::Left);
+		for (const uint64_t end = g_now + landedBefore; g_now < end; g_now += update) update1(g_now);
+	}
+	MenuMouse::ClickTwiceAt(row, MenuMouse::Button::Left);
+	for (const uint64_t end = g_now + 10000; g_now < end; g_now += update) update1(g_now);
+	Check(!MenuMouse::Busy() && g_events.back().starts_with("left up"), "no button is left down");
+	int acts = 0;
+	uint64_t kept = 0;
+	for (const uint64_t at : presses) if (kept && at - kept < 500) ++acts; else kept = at;
+	return acts;
 }
 }
 
@@ -64,6 +89,15 @@ int main() {
 	MenuMouse::WheelAt(button, -3);
 	Check(Run() == Events{"move 120,210", "wheel -3 120,210", "move 120,210"}, "and the wheel");
 	Check(GameWindow::Refusals() == 0, "none of it needed real input");
+
+	MenuMouse::ClickTwiceAt(button, MenuMouse::Button::Left);
+	Check(Run() == Events{"move 120,210", "left down 120,210", "left up 120,210", "left down 120,210", "left up 120,210"}, "two clicks on a row");
+	for (const uint64_t update : {10, 16, 100, 142, 266, 400, 900})
+		for (const bool atOnce : {true, false})
+			for (const uint64_t landed : {0, 200, 450, 700, 1500})
+				Check(ActsOn(update, atOnce, landed) == 1, "a row is acted on once with " + std::to_string(update) + " ms between updates, handled "
+					+ (atOnce ? "at once" : "later") + ", chosen " + std::to_string(landed) + " ms before");
+	Check(GameWindow::Refusals() == 0, "without real input too");
 
 	GameWindow::Feed(VK_RETURN, true);
 	MenuMouse::ClickAt(button, MenuMouse::Button::Left, {}, VK_RETURN);

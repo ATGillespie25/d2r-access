@@ -52,6 +52,11 @@ void Click(Button button, int heldBy = 0, ClickModifiers::Keys with = {});
 // The pointer on the rectangle, a click there, and the pointer back on
 // `after` when that has any size: a key that presses a button for the player.
 void ClickAt(const NativeUi::Rect& rect, Button button, const NativeUi::Rect& after = {}, int heldBy = 0, ClickModifiers::Keys with = {});
+// Two clicks there, which a list's row takes for one that acts on it if the second press is handled within 500 ms of the
+// first (docs/engine-facts.md#a-list-row-and-its-two-clicks). Outside test mode this is ClickAt twice. In test mode the
+// updates can be so far apart that those come too late, so both presses go to the game in one update; and they wait until
+// a click before them is too old to be taken for the first, or the row would be acted on twice.
+void ClickTwiceAt(const NativeUi::Rect& rect, Button button);
 // The pointer on the rectangle and the wheel turned there, up for a positive number of notches.
 void WheelAt(const NativeUi::Rect& rect, int notches);
 // The pointer on the rectangle once every step that waits is done.
