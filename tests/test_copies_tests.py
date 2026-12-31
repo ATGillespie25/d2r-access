@@ -272,6 +272,7 @@ class SeveralTests(base.Folders):
         self.addCleanup(setattr, copies, 'LINKED_FROM', copies.LINKED_FROM)
         copies.LINKED_FROM = 100
         base.write(self.game / 'data/large.data', 'x' * 100)
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)  # after the processes that held programs in it
         self.name = f'd2r-stand-in-{os.getpid()}.exe'
         shutil.copy2(base.STAND_IN, self.game / self.name)
         self.before = {name: data for name, data in base.files(self.root).items() if not name.startswith('home')}
