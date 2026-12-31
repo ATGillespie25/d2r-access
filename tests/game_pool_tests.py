@@ -363,12 +363,13 @@ sys.exit(0 if good else 1)
                 self.assertIsNone(process.poll(), process.poll() is not None and process.stdout.read())
             time.sleep(0.02)
 
-    def assertFair(self):
+    def assertFair(self, games):
         for who, _, held, waiting in self.given():
-            if len(held[who]) > 1:
-                self.assertFalse([each for each in waiting if not held[each]], f'{who} got a second one: {held}')
             copies = [copy for each in held.values() for copy in each]
             self.assertEqual(len(copies), len(set(copies)))
+            if len(held[who]) > 1:  # with two free at once, the other may not have taken its own yet
+                without = {each for each in waiting if not held[each]}
+                self.assertLessEqual(len(without), games - len(copies), f'{who} got a second one, and nothing is left for {without}: {held}')
 
 
 @unittest.skipUnless(base.STAND_IN, 'needs test-driver-tests.exe')
@@ -380,7 +381,7 @@ class TurnTests(Together):
         self.until(lambda: any(who == 'second' for who, *_ in self.given()), first)
         third = self.caller('third', *[HEADER + LONG] * 2, games=3)
         out = self.through(first, second, third)
-        self.assertFair()
+        self.assertFair(3)
         self.assertIn('Waiting for a game: nobody ahead, the next free one is ours.\n', out[1])
         order = [who for who, *_ in self.given()]
         self.assertLess(order.index('third'), len(order) - order[::-1].index('first'), 'it did not wait for the first to be through')
@@ -400,7 +401,7 @@ class BehindTests(Together):
         self.through(one)
         self.assertIsNone(many.poll())
         self.through(many)
-        self.assertFair()
+        self.assertFair(1)
         order = [who for who, *_ in self.given()]
         self.assertEqual(order.count('many'), 6, order)
         self.assertGreaterEqual(order.index('one'), before)
