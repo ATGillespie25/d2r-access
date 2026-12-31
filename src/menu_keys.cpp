@@ -3,6 +3,7 @@
 #include "async_log.h"
 #include "dialog_answer.h"
 #include "escape_key.h"
+#include "game_window.h"
 #include "key_repeat.h"
 #include "keyboard_service.h"
 #include "native_text_box.h"
@@ -106,7 +107,7 @@ void FeedBox(MSG& message) {
 		return;
 	}
 	if (message.message != WM_KEYDOWN && message.message != WM_KEYUP) return;
-	const bool control = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
+	const bool control = GameWindow::KeyDownInMessage(VK_CONTROL);
 	if (key == 'V' && control && message.message == WM_KEYDOWN && !repeat) ++g_pasted;
 	const bool edits = key == VK_BACK || key == VK_DELETE || (control && (key == 'A' || key == 'C' || key == 'V' || key == 'X'));
 	// A paste is not kept for later: the Ctrl key would be up by then. It is said that nothing came of it.
@@ -213,7 +214,7 @@ LRESULT CALLBACK OnMessage(int code, WPARAM wParam, LPARAM lParam) {
 
 }
 
-bool Down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
+bool Down(int key) { return GameWindow::KeyDown(key); }
 bool WentDown(bool arrowsOnly) {
 	static struct { int key; bool arrow; bool down = false; } keys[] = {{VK_UP, true}, {VK_DOWN, true}, {VK_LEFT, true}, {VK_RIGHT, true},
 		{VK_PRIOR, false}, {VK_NEXT, false}, {VK_HOME, false}, {VK_END, false}, {VK_TAB, false}};
@@ -225,18 +226,13 @@ bool WentDown(bool arrowsOnly) {
 	}
 	return any && !Down(VK_MENU); // Alt+Tab is Windows'
 }
-bool Foreground() {
-	DWORD process = 0;
-	GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	return process == GetCurrentProcessId();
-}
+bool Foreground() { return GameWindow::InFront(); }
 
 // On the thread of the game's window, which is in front when this is called.
 void Hook(const D2RL::PluginContext* context) {
 	if (g_letterHook || g_letterTried) return;
-	DWORD process = 0;
-	const DWORD thread = GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	if (process != GetCurrentProcessId() || !thread) return;
+	const DWORD thread = GameWindow::Thread();
+	if (!thread) return;
 	g_letterTried = true;
 	g_letterContext = context;
 	g_letterHook = SetWindowsHookExW(WH_GETMESSAGE, OnMessage, nullptr, thread);
@@ -359,7 +355,7 @@ void KeepOrderKeys(bool keep) { g_keepOrderKeys = keep; }
 TextField::CaretKey TakeCaretKey() { return g_caretKey.exchange(TextField::CaretKey::None); }
 void WalkWithTab(bool walk) { g_tabWalks = walk; }
 bool GiveArrow(bool up) {
-	const HWND window = GetForegroundWindow();
+	const HWND window = GameWindow::Window();
 	const WPARAM key = up ? VK_UP : VK_DOWN;
 	const LPARAM scan = static_cast<LPARAM>(MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_VSC)) << 16 | 1 << 24 | OwnKey | 1;
 	constexpr LPARAM Up = LPARAM{0x3} << 30; // it was down, and is let go

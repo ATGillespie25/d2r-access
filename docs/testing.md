@@ -72,10 +72,12 @@ These are the commands. Every one is answered when it is over, and a test should
 
 - **No real click, wheel or key is ever sent**, by any route. What the mod would do with one goes to the game's window alone or is left out, and the log then says
   `[test] left out`. The real pointer may move now and then: the game does that itself, and it doesn't bother the owner. A real click outside the game's window must never happen (the owner).
+- **Menus are clicked through the game's own mouse events**, which the mod already used for controls outside a small window. A click with Shift, Ctrl or Alt is left out, for the
+  game would need the key to be really down: equipping, selling and moving by such a click can't be tested here. Whether the game takes the events while behind is to be seen at the first run.
 - **It doesn't take the front.** The game is started without being activated. If it comes to the front and nobody had touched the keyboard or mouse, or if it keeps the pointer in its window
   while behind, it is closed. Bringing it to the front with Alt+Tab is fine; its keys are then the player's.
 - **Nothing is spoken.** PRISM isn't loaded. Phrases still take their turn and about their time, and the log's `[speech]` lines say what a player would have got.
-- **The real keyboard and pad don't play.** The mod sees only the keys a test holds down, and the game sees no pad. Whether the game itself reads the keyboard while behind is not known.
+- **The real keyboard and pad don't play.** The mod sees only the keys a test holds down, and the game sees no pad once `PadFilter` has its slot, which the log says with `[pad]`. Whether the game itself reads the keyboard while behind is not known.
 - **Nothing reaches other players.** No key is pressed while the multiplayer window, the party, a trade or the chat is open, nor on the button that opens the first.
 - **Text can't be typed yet.** A line that is no command is not logged and not sent back, so nothing typed in the wrong place ends up in a log.
 

@@ -1,6 +1,8 @@
 #include "menu_mouse.h"
 
+#include "game_window.h"
 #include "native_pointer.h"
+#include "test_mode.h"
 #include "ui_canvas.h"
 
 #include <windows.h>
@@ -37,14 +39,10 @@ bool g_direct = false;     // the last Place used D2R's native window mouse even
 NativeUi::Cell g_directPoint{};
 HWND g_directWindow = nullptr;
 
-bool Foreground() {
-	DWORD process = 0;
-	GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	return process == GetCurrentProcessId();
-}
+bool Foreground() { return GameWindow::InFront(); }
 
 bool InClient(NativeUi::Cell point) {
-	const HWND window = GetForegroundWindow();
+	const HWND window = GameWindow::Window();
 	RECT client{};
 	if (!Foreground() || !GetClientRect(window, &client)) return false;
 	return point.x >= client.left && point.y >= client.top && point.x < client.right && point.y < client.bottom;
@@ -61,18 +59,25 @@ void SendKeys(const ClickModifiers::Keys& keys, bool down) {
 		input.ki.wScan = static_cast<WORD>(MapVirtualKeyW(static_cast<UINT>(key), MAPVK_VK_TO_VSC));
 		input.ki.dwFlags = down ? 0 : KEYEVENTF_KEYUP;
 	}
-	if (count) (void)SendInput(count, inputs, sizeof(INPUT));
+	if (count) (void)GameWindow::Send(count, inputs, sizeof(INPUT), "Shift, Ctrl or Alt for a click");
 }
 
-void Hold(const ClickModifiers::Keys& with) {
-	if (!with.Any()) return;
-	const auto down = [](int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; };
+// False when the click can't have them. In test mode the game would see it without, and that is another click: it moves
+// an item where it should have sold it.
+bool Hold(const ClickModifiers::Keys& with) {
+	if (!with.Any()) return true;
+	if (TestMode::On()) {
+		GameWindow::Refuse("a click with Shift, Ctrl or Alt");
+		return false;
+	}
+	const auto down = &GameWindow::KeyDown;
 	SendKeys(g_loan.Press(with, {.shift = down(VK_SHIFT), .control = down(VK_CONTROL), .alt = down(VK_MENU)}), true);
+	return true;
 }
 
 void Send(Button button, bool down) {
 	if (g_direct) {
-		HWND window = Foreground() ? GetForegroundWindow() : nullptr;
+		HWND window = Foreground() ? GameWindow::Window() : nullptr;
 		if ((!window || !IsWindow(window)) && !down && g_directWindow && IsWindow(g_directWindow))
 			window = g_directWindow;
 		if (!window || !IsWindow(window)) {
@@ -89,7 +94,7 @@ void Send(Button button, bool down) {
 	input.type = INPUT_MOUSE;
 	input.mi.dwFlags = button == Button::Left ? (down ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP)
 		: (down ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP);
-	(void)SendInput(1, &input, sizeof(input));
+	(void)GameWindow::Send(1, &input, sizeof(input), "a click");
 	g_down[static_cast<size_t>(button)] = down;
 }
 
@@ -103,7 +108,7 @@ void Wheel(int notches) {
 	input.type = INPUT_MOUSE;
 	input.mi.dwFlags = MOUSEEVENTF_WHEEL;
 	input.mi.mouseData = static_cast<DWORD>(notches * WHEEL_DELTA);
-	(void)SendInput(1, &input, sizeof(input));
+	(void)GameWindow::Send(1, &input, sizeof(input), "the wheel");
 }
 
 void Press(Button button, uint64_t settle, int heldBy, ClickModifiers::Keys with) {
@@ -116,7 +121,7 @@ namespace {
 // The point of the rectangle nearest its middle that a screen shows, in client pixels.
 std::optional<NativeUi::Cell> Shown(const NativeUi::Rect& rect) {
 	const NativeUi::Cell middle{rect.x + rect.width / 2, rect.y + rect.height / 2};
-	const HWND window = GetForegroundWindow();
+	const HWND window = GameWindow::Window();
 	POINT origin{0, 0}, screen{middle.x, middle.y};
 	if (!ClientToScreen(window, &origin) || !ClientToScreen(window, &screen)) return std::nullopt;
 	MONITORINFO monitor{};
@@ -132,7 +137,7 @@ std::optional<NativeUi::Cell> Shown(const NativeUi::Rect& rect) {
 
 NativeUi::Cell ClientSize() {
 	RECT client{};
-	if (!Foreground() || !GetClientRect(GetForegroundWindow(), &client)) return {};
+	if (!Foreground() || !GetClientRect(GameWindow::Window(), &client)) return {};
 	return {client.right - client.left, client.bottom - client.top};
 }
 
@@ -146,20 +151,20 @@ bool Within(NativeUi::Cell point) {
 
 NativeUi::Rect BottomCorner() {
 	RECT client{};
-	if (!Foreground() || !GetClientRect(GetForegroundWindow(), &client)) return {};
+	if (!Foreground() || !GetClientRect(GameWindow::Window(), &client)) return {};
 	return {client.left, client.bottom - CornerSide, CornerSide, CornerSide};
 }
 
 bool At(NativeUi::Cell point) {
 	POINT pointer{}, wanted{point.x, point.y};
-	if (!GetCursorPos(&pointer) || !ClientToScreen(GetForegroundWindow(), &wanted)) return false;
+	if (!GameWindow::Pointer(pointer) || !ClientToScreen(GameWindow::Window(), &wanted)) return false;
 	return std::abs(pointer.x - wanted.x) <= PointerSlack && std::abs(pointer.y - wanted.y) <= PointerSlack;
 }
 
 bool Answers(NativeUi::Cell point) {
 	POINT beside{}, back{};
-	if (!NativePointer::PlacePointer({point.x + ProbeStep, point.y}) || !GetCursorPos(&beside)) return false;
-	if (!NativePointer::PlacePointer(point) || !GetCursorPos(&back)) return false;
+	if (!NativePointer::PlacePointer({point.x + ProbeStep, point.y}) || !GameWindow::Pointer(beside)) return false;
+	if (!NativePointer::PlacePointer(point) || !GameWindow::Pointer(back)) return false;
 	return beside.x != back.x || beside.y != back.y;
 }
 
@@ -171,7 +176,7 @@ void Nudge() {
 		return;
 	}
 	POINT at{};
-	if (!GetCursorPos(&at)) return;
+	if (!GameWindow::Pointer(at)) return;
 	const int left = GetSystemMetrics(SM_XVIRTUALSCREEN), top = GetSystemMetrics(SM_YVIRTUALSCREEN);
 	const int width = GetSystemMetrics(SM_CXVIRTUALSCREEN), height = GetSystemMetrics(SM_CYVIRTUALSCREEN);
 	if (width <= 1 || height <= 1) return;
@@ -185,13 +190,14 @@ void Nudge() {
 		inputs[i].mi.dy = static_cast<LONG>((static_cast<long long>(points[i].y - top) * 65535) / (height - 1));
 		inputs[i].mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
 	}
-	(void)SendInput(2, inputs, sizeof(INPUT));
+	(void)GameWindow::Send(2, inputs, sizeof(INPUT), "a nudge of the pointer");
 }
 
 bool Place(const NativeUi::Rect& rect) {
 	if (rect.width <= 0 || rect.height <= 0) return false;
-	const HWND window = GetForegroundWindow();
-	if (const auto point = Shown(rect); point && InClient(*point)) {
+	const HWND window = GameWindow::Window();
+	// In test mode the real pointer is somebody else's, so the game is told of every move and click by its own events.
+	if (const auto point = TestMode::On() ? std::nullopt : Shown(rect); point && InClient(*point)) {
 		g_direct = false;
 		g_directWindow = nullptr;
 		NativePointer::SetDirectMouseCanvas({});
@@ -243,9 +249,9 @@ void Tick(uint64_t now) {
 		return;
 	}
 	const Step step = g_steps.front();
-	Hold(step.with);
+	if (!Hold(step.with)) { Reset(); return; }
 	if (now - g_last < step.wait) return;
-	if (step.act == Act::Up && step.key && (GetAsyncKeyState(step.key) & 0x8000)) return;
+	if (step.act == Act::Up && step.key && GameWindow::KeyDown(step.key)) return;
 	g_steps.pop_front();
 	g_last = now;
 	switch (step.act) {

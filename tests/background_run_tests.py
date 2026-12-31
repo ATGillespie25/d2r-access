@@ -47,7 +47,7 @@ class Folders(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp(prefix='d2r-access-run-'))
         self.game, self.saves, self.home = (self.root / name for name in ('game', 'saves', 'home'))
         self.home.mkdir()
-        write(self.game / 'd2rloader/plugins/d2rl-d2r-access.dll', 'xx' + run.VARIABLE)
+        write(self.game / 'd2rloader/plugins/d2rl-d2r-access.dll', '')
         (self.game / 'd2rloader/plugins/d2rl-d2r-access.dll').write_bytes(b'xx' + run.VARIABLE.encode('utf-16-le') + b'xx')
         write(self.game / 'd2rloader/plugins/d2r-access/settings.txt', 'speech=1')
         write(self.game / 'd2rloader/plugins/d2r-access/explored/map', 'map')
@@ -59,12 +59,22 @@ class Folders(unittest.TestCase):
         write(self.saves / 'Hero.d2s', 'hero')
         self.before = files(self.root)
         self.log = self.game / 'd2rloader/logs/d2r-access.log'
-        self.session = run.Session(game=str(self.game), saves=str(self.saves), names=['test-driver-tests.exe'],
-                                   command=[str(STAND_IN), 'serve', str(self.log)])
+        # Under a name of its own: ctest may be running the same program as another test.
+        name = f'd2r-stand-in-{os.getpid()}.exe'
+        self.session = run.Session(game=str(self.game), saves=str(self.saves), names=[name], command=[str(self.home / name), 'serve', str(self.log)])
+        if STAND_IN:
+            shutil.copy2(STAND_IN, self.home / name)
         self.said = []
 
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
+
+    def helper(self, *arguments, **options):
+        """A Python of the test's own that is ended with it, and holds nothing of ctest's open."""
+        process = subprocess.Popen([sys.executable, '-B', '-c', *arguments], **{'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL} | options)
+        self.addCleanup(process.wait)
+        self.addCleanup(process.kill)
+        return process
 
     def assertPutBack(self):
         left = {name: data for name, data in files(self.root).items() if not name.startswith('home')}
@@ -146,6 +156,7 @@ class SessionTests(Folders):
         self.assertEqual([path.read_text() for path in self.home.glob('before-*/saves/Hero.d2s')], ['hero'], 'the next run keeps them too')
 
     def test_does_not_start(self):
+        self.session.command[0] = sys.executable
         run.check(self.session, set())
         with self.assertRaisesRegex(run.Refused, 'running'):
             run.check(self.session, {4})
@@ -211,7 +222,7 @@ class RunTests(Folders):
         self.assertPutBack()
 
     def test_outlives_the_runner_and_ends_with_the_process_it_was_for(self):
-        host = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(600)'])
+        host = self.helper('import time; time.sleep(600)')
         self.session.until = host.pid
         starter = f'''
 import json, sys
@@ -221,11 +232,11 @@ run.start(session.Session(**json.loads(sys.argv[1])), {str(self.home)!r})
 print('started', flush=True)
 import time; time.sleep(600)
 '''
-        killed = subprocess.Popen([sys.executable, '-B', '-c', starter, json.dumps(vars(self.session))], stdout=subprocess.PIPE, text=True)
+        killed = self.helper(starter, json.dumps(vars(self.session)), stdout=subprocess.PIPE, text=True)
+        self.addCleanup(killed.stdout.close)
         self.assertEqual(killed.stdout.readline(), 'started\n')
         killed.kill()
         killed.wait()
-        killed.stdout.close()
         self.assertTrue(guard.alive(self.home))
         self.assertTrue(runner.send(self.home, ['status'], out=self.said.append))
         host.kill()

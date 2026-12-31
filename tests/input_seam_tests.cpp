@@ -13,8 +13,6 @@
 
 namespace {
 constexpr std::string_view Seam = "game_window.cpp";
-// The menu's own files follow in a commit of their own.
-constexpr std::string_view NotYet[] = {"menu_keys.cpp", "menu_mouse.cpp", "menu_landing.cpp"};
 // Real clicks and keys, whatever Windows calls them.
 constexpr std::string_view Sends[] = {"SendInput", "mouse_event", "keybd_event", "InjectTouchInput", "InjectMouseInput", "InjectKeyboardInput",
 	"InjectSyntheticPointerInput", "SetKeyboardState", "BlockInput", "NtUserSendInput"};
@@ -59,7 +57,6 @@ int main(int argc, char** argv) {
 			for (const std::string_view call : {"SetForegroundWindow", "ClipCursor", "SetCursorPos"}) Check(!Has(code, call), std::string("nor does it use ") + std::string(call));
 			continue;
 		}
-		if (std::ranges::find(NotYet, name) != std::end(NotYet)) continue;
 		for (const auto call : Sends) Check(!Has(code, call), name + " sends real input beside the seam: " + std::string(call));
 		for (const auto call : Asks) Check(!Has(code, call), name + " goes to Windows beside the seam: " + std::string(call));
 		// The pad has two readers: the mod's own, and the filter on what the game reads.
