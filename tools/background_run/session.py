@@ -16,6 +16,7 @@ VARIABLE = 'D2R_ACCESS_TEST'  # src/test_mode.h
 PIPE = 'd2r-access-test-'     # src/test_driver.cpp
 GAME = Path(r'D:\SteamLibrary\steamapps\common\Diablo II Resurrected')
 HOME = Path(os.environ.get('LOCALAPPDATA', '.')) / 'd2r-access-test'
+CHARACTERS = HOME / 'characters'  # a folder for each prepared character; only read
 SAVES = Path.home() / 'Saved Games' / 'Diablo II Resurrected'
 NAMES = ['d2r.exe', 'd2rloader.exe']
 # Never opened: dumps of the game's code, which are large, and state.json, which is private to the loader.
@@ -71,6 +72,14 @@ class Session:
         return [('saves', Path(self.saves), [self.folders()['saves'], self.backups]),
                 ('mod data', self.data, [self.folders()['data'], self.data / 'prism']),
                 ('loader settings', Path(self.game) / 'd2rloader' / 'config', [])]
+
+
+def character_folder(named, characters=None):
+    """A folder as given, or the prepared character of that name."""
+    given = Path(named)
+    if len(given.parts) > 1 or given.is_absolute() or given.is_dir():
+        return given
+    return Path(characters or CHARACTERS) / named
 
 
 def save(session, home):

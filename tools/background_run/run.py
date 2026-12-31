@@ -4,6 +4,7 @@
   run.py send "do jump-exit-nearest" settle        sends commands in turn and prints what the mod said to each
   run.py status                                    whether a run is under way
   run.py stop                                      ends the game and puts everything back
+  run.py check SCRIPT_OR_FOLDER [--saves [NAME]]   plays check scripts; with --saves in games it starts and ends
   run.py restore                                   the same after a guard that was itself ended
 """
 import argparse
@@ -100,14 +101,14 @@ def send(home, commands, everything=False, out=print):
     return good
 
 
-def stop(home):
+def stop(home, out=print):
     home = Path(home)
     if not guard.alive(home):
         raise run.Refused('no run is under way' + ('; "run.py restore" puts back what one left' if run.load(home) else ''))
     (home / 'stop').write_text('')
     while guard.alive(home):  # it ends the game by itself if that doesn't end
         time.sleep(LOOK_SECONDS)
-    print('\n'.join(said_by_guard(home)))
+    out('\n'.join(said_by_guard(home)))
 
 
 def restore(home):
@@ -152,7 +153,13 @@ def main():
     actions = parser.add_subparsers(dest='action', required=True)
     starting = actions.add_parser('start')
     starting.add_argument('--game', type=Path, default=run.GAME)
-    starting.add_argument('--saves', type=Path, help='a folder whose files are copied to the test\'s characters')
+    starting.add_argument('--saves', help='a folder whose files are copied to the test\'s characters, or the name of a prepared character')
+    checking = actions.add_parser('check')
+    checking.add_argument('path', type=Path, help='a script, or a folder of them')
+    checking.add_argument('--saves', nargs='?', const='', help='start and end the game; a folder or prepared character instead of the one each script names')
+    checking.add_argument('--game', type=Path, default=run.GAME)
+    for each in (starting, checking):
+        each.add_argument('--characters', type=Path, default=run.CHARACTERS, help='where the prepared characters are')
     starting.add_argument('--with-pid', type=int, default=0, help='end the run when this process ends')
     sending = actions.add_parser('send')
     sending.add_argument('commands', nargs='+', help='"-" reads them from the input, one on a line')
@@ -162,8 +169,13 @@ def main():
     asked = parser.parse_args()
     try:
         if asked.action == 'start':
-            start(run.Session(game=str(asked.game), until=asked.with_pid), asked.home, asked.saves)
+            saves = run.character_folder(asked.saves, asked.characters) if asked.saves else None
+            start(run.Session(game=str(asked.game), until=asked.with_pid), asked.home, saves)
             print('The game runs in the background and the mod listens.')
+        elif asked.action == 'check':
+            import check  # here, for it imports this module
+            note = lambda line: print(line, file=sys.stderr)
+            return 0 if check.check(asked.path, asked.home, asked.saves, asked.characters, asked.game, note=note) else 1
         elif asked.action == 'send':
             commands = sys.stdin.read().splitlines() if asked.commands == ['-'] else asked.commands
             return 0 if send(asked.home, [line.strip() for line in commands if line.strip()], asked.all) else 1

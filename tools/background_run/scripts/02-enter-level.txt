@@ -1,0 +1,23 @@
+# Into the game with the character, and the first things to ask about in the camp.
+start main menu
+character claudetest
+
+press enter
+  interrupts Loading
+  queued Rogue Encampment
+  # The townsperson who is nearest.
+  queued <any>, <direction>, <n>
+
+until playing=1 loading=0
+
+do jump-exit-nearest
+  interrupts Waypoint, <direction>, <n>
+
+do jump-town-nearest
+  interrupts <any>, <direction>, <n>
+
+do keyboard-repeat
+  interrupts <any>, <direction>, <n>
+
+do vitals-life
+  interrupts Life <n>, <n> of <n>

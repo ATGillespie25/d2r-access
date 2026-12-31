@@ -69,8 +69,11 @@ class Client:
         """(number, answer). Waits for as long as the mod takes."""
         if not command.isascii() or '\n' in command:
             raise ValueError('a command is one line of plain letters')
-        self.pipe.write(command.encode() + b'\n')
-        number, _, answer = self.read().partition(' ')
+        try:
+            self.pipe.write(command.encode() + b'\n')
+            number, _, answer = self.read().partition(' ')
+        except OSError as problem:  # of a pipe whose other end has closed, Windows says more than one thing
+            raise ConnectionError('the game has gone') from problem
         return int(number), answer
 
     def do(self, command):
@@ -83,7 +86,11 @@ class Client:
             line = self.log.line()
             if line is None:
                 if time.monotonic() - since > MARK_SECONDS:
-                    self.ask('status')
+                    try:
+                        self.ask('status')
+                    except ConnectionError as gone:
+                        gone.lines = earlier + (lines or [])  # read already, so unread() will not have them
+                        raise
                     since = time.monotonic()
                 time.sleep(0.02)
                 continue
