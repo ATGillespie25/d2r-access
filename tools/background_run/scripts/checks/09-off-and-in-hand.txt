@@ -13,12 +13,11 @@ do screen-character
 do jump-enemy-nearest
   allow <any>
 
-# The potion just picked up, taken from the belt and laid down again. The key it left is named too: docs/live-bugs.md.
+# The potion just picked up, taken from the belt and laid down again. The key it left isn't named: "In hand" said it.
 repeat 2 press tab
   allow <any>
 do skill-four
   says In hand
-  allow Key <n>, Empty
 do skill-four
   says Placed in Key <n>
 press escape

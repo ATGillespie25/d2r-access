@@ -24,3 +24,7 @@ second half of the rule is kept for the panel the cursor is in, no longer for th
 ## D with an item in hand
 
 Nothing was said over another item and on a worn slot. The game does nothing there, as on an empty cell, so the words are the same, "Refused" and the name of what is in hand. "Empty" for the slot would have been true but no answer.
+
+## The belt key left empty
+
+"Key 1, Empty" after "In hand" came when the reader saw the hand before the cursor did. The place is remembered while the item is in hand and the cursor stays. A potion that falls down the column is still said.

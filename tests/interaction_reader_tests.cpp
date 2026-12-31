@@ -817,6 +817,25 @@ int main() {
 	Check(!speech.empty() && speech.front() == outOfReach && interrupts.front()
 		&& speech.back().find("Colocado en Casilla de cinturón 4") != std::string::npos,
 		"a potion put over an empty bottom cell is warned of first, and then placed as ever");
+	// "In hand", and then "Key 1, Empty" (the log of 2026-12-31 13:30:11): the place it was taken from goes without saying.
+	const auto takes = [&](uintptr_t left, bool atOnce) {
+		holdingItem = false; tooltip = {}; selection = 0; beltSlot = {true, 0, 77}; beltItems = {}; beltItems[0] = 77; Settle();
+		Tooltip("Puntos: 45\nPoción de curación menor"); Settle(); ClearSpeech();
+		holdingItem = true; tooltip = {};
+		if (!atOnce) Tick();
+		beltSlot = {true, 0, left}; beltItems[0] = left; Settle();
+	};
+	InteractionReader::Reset();
+	for (const bool atOnce : {true, false}) {
+		takes(0, atOnce);
+		Check(speech == std::vector<std::string>{Strings::Current().itemInHand}, atOnce ? "a potion taken from the belt is in hand, and its key is not said to be empty"
+			: "nor when the game empties the key an update later");
+	}
+	ClearSpeech(); selection = 1; beltSlot = {true, 1, 0}; Settle(); ClearSpeech(); selection = 0; beltSlot = {true, 0, 0}; Settle();
+	Check(speech.size() == 1 && speech[0].find("Vacío") != std::string::npos, "come back to, it is said to be");
+	takes(78, true);
+	Check(speech.size() == 2 && speech[0].find(Strings::Current().slotOccupied) != std::string::npos, "and what fell down the column is said");
+	holdingItem = false; tooltip = {}; beltItems = {}; selection = 7; beltSlot = {true, 7, 77};
 	unreadableBeltSlot = 3;
 	Check(BeltReader::OutOfReach(focus.widget).empty(), "an unreadable bottom cell is not called empty");
 	unreadableBeltSlot = -1; beltSlot = {true, 3, 77};

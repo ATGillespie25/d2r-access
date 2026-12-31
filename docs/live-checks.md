@@ -41,7 +41,7 @@ Unit tested only.
 
 An earlier build of that day was played by scripts, as a host. As a guest nothing of it was tried.
 
-1. A on a worn item, or on a potion in the belt: "In hand", and nothing after it. (script: 09-off-and-in-hand, not yet passed)
+1. A on a worn item, or on a potion in the belt: "In hand", and nothing after it. (script: 09-off-and-in-hand)
 2. An item you can't wear, A on its slot: "Cannot equip" and why, as soon as you let go of the key. The character's own "I can't use this
    yet" comes in the game's voice at the same moment: does the one get in the way of the other?
 3. Y in the middle of a blow: "Refused", at once. Y with no weapon in either set: "Weapon set 2, no weapons", at once.

@@ -80,6 +80,7 @@ std::string g_help, g_spokenHelp, g_helpContext;
 // to say here" from "nothing said about here yet".
 std::string g_describedFocus;
 PlaceSpeech::Place g_describedPlace; // where the words Repeat says were read
+PlaceSpeech::Place g_takenFrom;      // where the item in hand was taken from, while the focus has not left it
 std::string g_skillHeadline, g_skillMismatch;
 // The panel the last readout was about, to tell a tab change that moved focus
 // to another panel from one that left it where it was.
@@ -375,9 +376,11 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 	const bool awaitingDescription = inventory && !renderedDescription && occupied;
 	std::string cursorNotice;
 	if (inventory) {
+		const bool held = ItemHandReader::Holding();
 		cursorNotice = ItemHandReader::CursorNotice(context, now, inventory, focus, type, itemLabel.id, focusItem, heldOver.empty() ? readout.option : heldOver);
 		if (!cursorNotice.empty()) {
 			AsyncLog::InfoF(context, "[item] hand -> \"%s\"", cursorNotice.c_str());
+			if (!held && ItemHandReader::Holding()) g_takenFrom = PlaceSpeech::PlaceOf(focus);
 			// The player knows what they laid down: neither the readout, its tooltip a moment later, nor the cursor names it again.
 			if (!ItemHandReader::Holding()) {
 				// The reader may have nothing from the empty cell under the held item, and would take this for a new focus.
@@ -465,6 +468,13 @@ bool Tick(const D2RL::PluginContext* context, uint64_t now, NativeUi::Focus focu
 		: g_reader.Update(readout, now);
 	if (g_reader.Settling()) CursorVoice::Waits();
 	const auto here = PlaceSpeech::PlaceOf(focus);
+	// Empty because the item was taken from it, which "In hand" has said. What fell down a column of the belt is news.
+	if (here != g_takenFrom || !ItemHandReader::Holding()) g_takenFrom = {};
+	else if (inventory && !occupied && !announcement.text.empty()) {
+		ScreenReader::Withhold(announcement.text, "readout", "the item was just taken from there");
+		PlaceSpeech::Shared().NowHolds(here, announcement.focus);
+		announcement.text.clear();
+	}
 	if (type.kind == UiText::Kind::StatButton && !progression.readout.Empty()) {
 		std::string changed;
 		if (g_stat.widget == focus.widget) {
@@ -552,6 +562,7 @@ void Reset() {
 	g_spokenHelp.clear();
 	g_describedFocus.clear();
 	g_describedPlace = {};
+	g_takenFrom = {};
 	g_skillHeadline.clear();
 	g_skillMismatch.clear();
 	g_helpContext.clear();
