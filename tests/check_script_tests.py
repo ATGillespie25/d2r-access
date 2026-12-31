@@ -6,6 +6,7 @@ Usage: check_script_tests.py <test-driver-tests.exe>
 import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -13,6 +14,7 @@ import background_run_tests as base  # takes the stand-in from the command line,
 import check
 import desktop
 import guard
+import roster
 import script as scripts
 import session as run
 
@@ -210,7 +212,8 @@ class PlayTests(unittest.TestCase):
         text = 'press enter\ninterrupts Loading\nqueued Rogue Encampment'
         self.assertIsNone(self.play(text, [('press enter', []), settle('[speech] interrupts: Loading'),
                                            settle('[speech] queued: Rogue Encampment'), settle()]))
-        out = self.play(text, [('press enter', []), settle('[speech] interrupts: Loading'), settle('[pump] 1 ticks in 1 ms, longest gap 1 ms')])
+        out = self.play(text, [('press enter', []), settle('[speech] interrupts: Loading'), settle('[pump] 1 ticks in 1 ms, longest gap 1 ms'),
+                              status(playing=1)])
         self.assertEqual(out[1:], ['  expected: queued Rogue Encampment', '  came: interrupts Loading'], 'and no longer')
 
     def test_what_comes_late_is_of_the_step_before(self):
@@ -302,6 +305,61 @@ class PlaceTests(base.Folders):
         game = check.Game(None, self.session)
         self.log.write_bytes(base.logged(check.TITLE_READY + ' "loaded"', 'd2r-access loaded.'))
         self.assertFalse(game.title_ready())
+
+
+def character_file(name):
+    data = bytearray(0x200)
+    data[:4] = bytes((0x55, 0xAA, 0x55, 0xAA))
+    data[roster.NAME_AT:roster.NAME_AT + len(name)] = name.encode()
+    data[roster.CHECKSUM_AT:roster.CHECKSUM_AT + 4] = roster.checksum(data).to_bytes(4, 'little')
+    return bytes(data)
+
+
+class RosterTests(unittest.TestCase):
+    def test_a_copy_has_its_own_name_and_a_right_checksum(self):
+        copy = roster.renamed(character_file('claudetest'), 'claudetestaa')
+        self.assertEqual(copy, character_file('claudetestaa'))
+        for bad in (b'text', character_file('a')[:-1] + b'x'):
+            with self.assertRaises(ValueError):
+                roster.renamed(bad, 'b')
+
+    def test_names(self):
+        self.assertEqual(roster.names(['claudetest', 'claudetest', 'abcdefghijklmno']), ['claudetestaa', 'claudetestab', 'abcdefghijklmac'])
+        self.assertEqual(roster.names(['a', 'aaa']), ['aab', 'aaaac'], 'none is one that is there')
+
+    def test_build(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            source, out = Path(temporary) / 'source', Path(temporary) / 'out'
+            source.mkdir()
+            (source / 'one.d2s').write_bytes(character_file('one'))
+            (source / 'one.key').write_text('keys')
+            (source / 'stash.d2i').write_text('shared')
+            self.assertEqual(roster.build(out, [('one', source), ('one', source)]), ['oneaa', 'oneab'])
+            self.assertEqual(sorted(path.name for path in out.iterdir()),
+                             ['oneaa.d2s', 'oneaa.key', 'oneab.d2s', 'oneab.key', 'stash.d2i'])
+            played = [int.from_bytes((out / name).read_bytes()[roster.PLAYED_AT:][:4], 'little') for name in ('oneaa.d2s', 'oneab.d2s')]
+            self.assertEqual(played[1] - played[0], 1, 'the last script is the last played')
+
+
+PAUSED = status(panels='HUDPanel,PauseLayout', focus='ReturnToGame')
+
+
+class LeaveTests(unittest.TestCase):
+    def test_saves_and_leaves_by_the_games_menu(self):
+        loading = status(panels='MainMenuPanel,MainMenuLoadingPanel')
+        mod = Replay(self, [settle(), PLAY, ('press escape',), settle(), PAUSED, ('press up',), settle(),
+                            status(panels='HUDPanel,PauseLayout', focus='Exit'), ('press enter',), settle(), loading, settle(), MENU])
+        check.Game(mod, run.Session()).leave()
+        self.assertEqual(mod.turns, [])
+
+    def test_the_list_is_walked_to_the_name_and_read_under_the_known_one(self):
+        mod = Replay(self, [settle(), MENU, ('press up', ['[speech] interrupts: claudetestab, Level 5 Paladin']),
+                            ('press up',), settle('[speech] interrupts: claudetestaa, Level 5 Paladin'),
+                            ('press enter', ['[speech] interrupts: claudetestaa says: hello'])])
+        game = check.Game(mod, run.Session())
+        game.choose('claudetestaa', 2)
+        game.alias = 'claudetestaa', 'claudetest'
+        self.assertEqual(game.do('press enter')[1], ['[speech] interrupts: claudetest says: hello'])
 
 
 @unittest.skipUnless(base.STAND_IN, 'needs test-driver-tests.exe')

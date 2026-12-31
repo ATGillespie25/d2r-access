@@ -3,6 +3,7 @@ start title
 character claudetest
 
 press space
+  allow Connecting to Battle.net
   interrupts Main menu
   queued claudetest, Level <n> Paladin
 

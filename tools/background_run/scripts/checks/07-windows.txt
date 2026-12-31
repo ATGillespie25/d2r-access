@@ -1,0 +1,21 @@
+# "The menu faults of the background runs" 6, 11 and 12, and "The menu bugs of the second live run" 15: one title for
+# the character, the skill tree's points once, nothing of the bar below, and no "closed".
+start play
+character claudetest
+
+never closed
+never <any>Inventory (I)<any>
+
+do screen-character
+  interrupts Character
+  allow <any>
+do jump-enemy-nearest
+  says Inventory, items: <any>
+do jump-enemy-nearest
+  interrupts Skill Tree
+  says 0 Skill Choices Remaining<any>
+press escape
+  allow <any>
+do screen-character
+  allow <any>
+press escape

@@ -10,6 +10,7 @@ import client
 from front import STOLEN
 import guard
 from log_tail import LogTail
+import roster
 import run as runner
 import script as scripts
 import session as run
@@ -18,6 +19,8 @@ NAMED = {'title': 'at the title', 'main menu': 'at the main menu', 'play': 'in p
 # (where the game is, where a script starts): the key that leads towards it. Anything else can not be got to.
 TOWARDS = {('title', 'main menu'): 'space', ('title', 'play'): 'space', ('main menu', 'play'): 'enter', ('window', 'play'): 'escape',
            ('other', 'main menu'): 'escape', ('other', 'play'): 'escape'}
+# More keys than any way out of a game takes: the menu, two steps to "Save and Exit", a dead body and a window over it.
+MOST_KEYS_OUT = 12
 # The game's own "Press Any Key to Begin", before which it takes no key, and the line with which each session of the log starts.
 TITLE_READY, SESSION = '[modal] TitleScreenPanel/InputPrompt', 'd2r-access loaded.'
 NEWS = ('[speech] interrupts: ', '[speech] queued: ', '[ui] target="PanelManager"')
@@ -31,6 +34,19 @@ class NotArranged(Exception):
     """A "given" did not come about, which says nothing of the mod; the message says which and the answer."""
 
 
+def on_its_way(fields):
+    """Whether the game is between two places, where the mod can be silent for as long as that takes."""
+    panels = fields.get('panels', '').split(',')
+    # BlockingPanel is the game's own wait box, "Connecting to Battle.net" on the title, and takes no key. Back from a
+    # game, the menu stands before its list of characters does.
+    return (fields.get('loading') == '1' or 'LoadScreenPanel' in panels or 'BlockingPanel' in panels
+            or 'MainMenuLoadingPanel' in panels and 'CharacterSelectPanel' not in panels)
+
+
+def status_fields(answer):
+    return dict(re.findall(r'([a-z-]+)=(\S*)', answer))
+
+
 def news(lines):
     return any(line.startswith(NEWS) for line in lines)
 
@@ -40,6 +56,8 @@ class Game:
     def __init__(self, connection, session):
         self.connection, self.session, self.held = connection, session, []
         self.waited = 0.0  # seconds spent waiting for the mod to settle, for the times that are told
+        # (name of the copy that is played, name the script knows), so that scripts read the same whichever copy they get
+        self.alias = None
 
     def do(self, command):
         """(earlier, lines, answer), as Client.do; these lines are printed for good."""
@@ -48,6 +66,10 @@ class Game:
         if command == 'settle':
             self.waited += time.monotonic() - began
         self.connection.printed()
+        if self.alias:
+            copy, known = self.alias
+            earlier, lines = ([line.replace(copy, known) for line in each] for each in result[:2])
+            result = earlier, lines, result[2].replace(copy, known)
         verb, _, name = command.partition(' ')
         if result[2] == 'done' and verb == 'hold':
             self.held.append(name)
@@ -75,11 +97,10 @@ class Game:
             _, _, settled = self.do('settle')
             if settled != 'settled':
                 raise CannotGet(f'the game does not come to rest: {settled}')
-            fields = dict(re.findall(r'([a-z-]+)=(\S*)', self.do('status')[2]))
-            panels = fields.get('panels', '').split(',')
-            # BlockingPanel is the game's own wait box, "Connecting to Battle.net" on the title, and takes no key.
-            if fields.get('loading') == '1' or 'LoadScreenPanel' in panels or 'BlockingPanel' in panels:
+            fields = status_fields(self.do('status')[2])
+            if on_its_way(fields):
                 continue
+            panels = fields.get('panels', '').split(',')
             if fields.get('playing') == '1':
                 return 'play', fields
             if 'HUDPanel' in panels:
@@ -108,6 +129,33 @@ class Game:
             answer = self.do(f'press {key}')[2]
             if answer != 'done':
                 raise CannotGet(f'"press {key}" on the way there: {answer}')
+
+    def leave(self):
+        """Back to the main menu from a game, by "Save and Exit" in the game's own menu."""
+        self.release_all()
+        for _ in range(MOST_KEYS_OUT):
+            place, fields = self.look(lambda line: None)
+            if place in ('main menu', 'title'):
+                return
+            paused = 'PauseLayout' in fields.get('panels', '')
+            key = 'enter' if paused and fields.get('focus') == 'Exit' else 'up' if paused else 'escape'
+            answer = self.do(f'press {key}')[2]
+            if answer != 'done':
+                raise CannotGet(f'"press {key}" on the way out of the game: {answer}')
+        raise CannotGet('there is no way out of the game to the main menu')
+
+    def choose(self, name, of):
+        """Puts the main menu's list, which goes round, on the character `name`, one of `of`. Up is where it mostly is
+        (roster.py)."""
+        self.reach('main menu')
+        for _ in range(of + 1):
+            earlier, lines, _ = self.do('press up')
+            if not any(line.startswith('[speech] ') for line in lines):
+                more, later, _ = self.do('settle')
+                earlier, lines = earlier + more, later
+            if any(line.startswith('[speech] ') and f': {name}, ' in line for line in earlier + lines):
+                return
+        raise CannotGet(f'the list of characters never says {name}')
 
     def take(self, command, window):
         """A command whose lines, and what came before it began, all belong to the step at hand."""
@@ -171,8 +219,10 @@ class Game:
                         start = 0
                         if verb != 'settle' and not step.repeat:
                             self.take('settle', window)
-                        # Lines still expected are waited for as long as the mod goes on saying or opening things.
-                        while news(window[start:]) and scripts.judge(script, step, window, answer, kept).may_yet_pass:
+                        # Lines still expected are waited for as long as the mod goes on saying or opening things, or the
+                        # game is on its way somewhere.
+                        while scripts.judge(script, step, window, answer, kept).may_yet_pass and (
+                                news(window[start:]) or on_its_way(status_fields(self.take('status', window)))):
                             start = len(window)
                             self.take('settle', window)
                 if failed := judged(step, window, answer):
@@ -230,12 +280,15 @@ class Game:
 class Checker:
     """Runs scripts in the order given. With `characters` it starts and ends games itself; without, it uses the run
     there is."""
-    def __init__(self, home, characters=None, make_session=None, out=print, note=lambda line: None):
+    def __init__(self, home, characters=None, make_session=None, out=print, note=lambda line: None, fresh=False):
         self.home, self.characters, self.make_session = Path(home), characters, make_session
         self.out, self.note = out, note
+        self.fresh = fresh  # a game of its own for every script
         self.game, self.character, self.ours, self.clean = None, None, False, True
         self.stolen = False  # a game of ours took the front: no other is started
         self.used = False    # the game of ours has had set-ups done to it
+        self.copies = {}     # script's name: the character made for it alone, in the one game that they share
+        self.left = 0.0      # seconds this script has spent getting out of the game before
         self.started = 0.0   # seconds this script has spent starting games and getting to its start
 
     def connect(self):
@@ -251,9 +304,29 @@ class Checker:
                     raise
                 time.sleep(runner.LOOK_SECONDS)
 
+    def prepare(self, paths):
+        """A copy of its character for every script that can share a game. None can if a file is not understood."""
+        sharing = []
+        for path in paths:
+            try:
+                script = scripts.parse(path.read_text(encoding='utf-8-sig'), path.stem)
+            except (OSError, UnicodeError, scripts.Mistake):
+                continue  # told when its turn comes
+            if not script.fresh and script.start != 'title' and (self.characters(script.character) / f'{script.character}.d2s').is_file():
+                sharing.append(script)
+        if len(sharing) < 2:
+            return
+        try:
+            names = roster.build(self.home / 'copies', [(each.character, self.characters(each.character)) for each in sharing])
+        except (OSError, ValueError) as problem:
+            self.note(f'each script gets a game of its own: {problem}')
+            return
+        self.copies = {script.name: name for script, name in zip(sharing, names)}
+
     def begin(self, character):
-        folder = self.characters(character)
-        if not (folder / f'{character}.d2s').is_file():
+        """A game with the folder of `character`, or with the copies for None."""
+        folder = self.characters(character) if character else self.home / 'copies'
+        if character and not (folder / f'{character}.d2s').is_file():
             raise run.Refused(f'there is no {character}.d2s in {folder}')
         try:
             runner.start(self.make_session(), self.home, folder, self.note)
@@ -298,27 +371,47 @@ class Checker:
 
     def ready(self, script):
         """A game with the script's character, at the script's start."""
+        copy = self.copies.get(script.name)
+        holds = None if copy else script.character  # what the game must have been started with
         if self.characters:
-            if self.ours and (self.used or script.own_game or self.character != script.character):
+            if self.ours and (self.character != holds or not copy and (self.used or script.own_game or script.fresh)):
                 self.end()
+            if self.ours and copy:
+                self.leave()
             fresh = not self.ours
             if fresh:
-                self.begin(script.character)
+                self.begin(holds)
         else:
             fresh = True
             if not self.game:
                 self.connect()
-            if script.own_game:
-                self.note(f'{script.name}: its set-ups go on top of what is in your run')
-        if not self.game.has_character(script.character):
-            raise CannotGet(f'the run has no character {script.character}')
+            if script.own_game or script.fresh:
+                self.note(f'{script.name}: it goes on top of what is in your run')
+        self.game.alias = None
+        name = copy or script.character
+        if not self.game.has_character(name):
+            raise CannotGet(f'the run has no character {name}')
         try:
+            if copy:
+                self.game.choose(copy, len(self.copies))
+                self.game.alias = copy, script.character
             self.game.reach(script.start, self.note)
         except CannotGet:
             if fresh or not self.ours:
                 raise
             self.end()  # a game of our own that a script left somewhere there is no way back from
             self.ready(script)
+
+    def leave(self):
+        """Saves and leaves the game that the last script played in. A game with no way out is ended."""
+        began = time.monotonic()
+        try:
+            self.game.alias = None
+            self.game.leave()
+        except CannotGet as problem:
+            self.note(str(problem))
+            self.end()
+        self.left = time.monotonic() - began
 
     def one(self, path):
         """Whether the script passed. What was wrong has been told."""
@@ -330,7 +423,7 @@ class Checker:
         except (OSError, UnicodeError, scripts.Mistake) as problem:
             self.out(f'FAILED {path.stem}: {problem}')
             return False
-        began, times = time.monotonic(), None
+        began, times, self.left = time.monotonic(), None, 0.0
         try:
             self.ready(script)
             self.used = script.own_game
@@ -342,7 +435,8 @@ class Checker:
             game, waited, ready = times
             ended = time.monotonic()
             waited = game.waited - waited
-            self.note(f'time {script.name}: {ended - began:.0f} s: start {ready - began:.0f}, set-ups {arranged - ready:.0f}, '
+            self.note(f'time {script.name}: {ended - began:.0f} s: leaving the game before {self.left:.0f}, '
+                      f'start {ready - began - self.left:.0f}, set-ups {arranged - ready:.0f}, '
                       f'waiting for speech {waited:.0f}, the rest {max(0.0, ended - arranged - waited):.0f}')
         except NotArranged as problem:
             self.keep_log(script.name)
@@ -371,10 +465,14 @@ class Checker:
 
     def all(self, paths):
         """Whether all passed and everything was put back."""
+        began = time.monotonic()
         try:
+            if self.characters and not self.fresh:
+                self.prepare(paths)
             good = [self.one(path) for path in paths]
         finally:
             self.end()
+        self.note(f'time all: {time.monotonic() - began:.0f} s for {len(paths)} scripts')
         return all(good) and self.clean
 
 
@@ -387,7 +485,7 @@ def found(path):
     return paths
 
 
-def check(path, home, saves=None, characters=None, game=None, out=print, note=lambda line: None, desktop='shared'):
+def check(path, home, saves=None, characters=None, game=None, out=print, note=lambda line: None, desktop='shared', fresh=False):
     """`saves` None: in the run there is. Else in runs of its own, with each script's prepared character for '', else
     with the folder or the prepared character named."""
     paths = found(path)
@@ -400,5 +498,5 @@ def check(path, home, saves=None, characters=None, game=None, out=print, note=la
         return run.character_folder(saves or name, characters)
     # The run ends with this process, however this one ends.
     make = lambda: run.Session(game=str(game or run.GAME), until=os.getpid(), desktop=run.desktop_name(desktop))
-    return Checker(home, folder, make, out, note).all(paths)
+    return Checker(home, folder, make, out, note, fresh).all(paths)
 

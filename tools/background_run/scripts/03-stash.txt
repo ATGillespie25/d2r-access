@@ -10,8 +10,7 @@ do jump-object-next
   interrupts Your Private Stash, <direction>, <n>
 
 do act
-  interrupts Stash, Personal. Inventory, items: <n>
-  queued Cracked Javelin. Quantity: <n> of <n>
+  interrupts Stash, Personal. Inventory, items: <n>. Cracked Javelin. Quantity: <n> of <n>
 
 # Down and up in the inventory.
 press down
@@ -25,18 +24,15 @@ press up
 
 # On through the lists.
 press tab
-  interrupts Equipment
-  queued Head. Empty
+  interrupts Equipment. Head. Empty
 press tab
-  interrupts Belt
+  interrupts Belt. <any>
 
 # And back. Shift+Tab is the key of the action for the monster before.
 do keyboard-target-previous
-  interrupts Equipment
-  queued Head. Empty
+  interrupts Equipment. Head. Empty
 do keyboard-target-previous
-  interrupts <any>
-  queued Cracked Javelin. Quantity: <n> of <n>
+  interrupts <any>Cracked Javelin. Quantity: <n> of <n>
 
 press escape
 until playing=1

@@ -1,0 +1,12 @@
+# "The menu faults of the background runs" 2.
+start play
+character claudetest
+
+never <any>Empty
+
+do screen-quest-log
+  interrupts Quest Log
+  says Act 1. Den of Evil. Kill all the monsters in the Den.
+  allow <any>
+do keyboard-repeat
+  says <any>Kill all the monsters in the Den<any>

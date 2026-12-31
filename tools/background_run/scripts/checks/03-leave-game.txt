@@ -1,0 +1,16 @@
+# "The menu faults of the background runs" 3: "Main menu", then the character, and no "Learn More".
+start play
+character claudetest
+
+never <any>Learn More<any>
+
+press escape
+  says Return to Game
+press up
+  says Recreate Game
+press up
+  says Save and Exit
+press enter
+  interrupts Main menu
+  queued claudetest, Level <n> Paladin
+until focus=ListItem0

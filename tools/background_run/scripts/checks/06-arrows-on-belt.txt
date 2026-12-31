@@ -1,0 +1,21 @@
+# "The menu faults of the background runs" 13.
+start play
+character claudetest
+
+do screen-character
+  allow <any>
+do jump-enemy-nearest
+  allow <any>
+press down
+  allow <any>
+press down
+  says Arrows. Quantity: <n> of <n>
+do skill-four
+  says In hand
+press tab
+  allow <any>
+press tab
+  says Belt. <any>
+  allow <any>
+do skill-four
+  says Refused, Arrows

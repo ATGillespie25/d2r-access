@@ -158,7 +158,7 @@ python -B tools/background_run/run.py check tools/background_run/scripts
 python -B tools/background_run/run.py check tools/background_run/scripts --saves
 ```
 
-The first plays in the run that `run.py start` began. The second starts and ends games itself, and copies in each script's prepared character. A folder's `.txt` files run in the order of their names.
+The first plays in the run that `run.py start` began. The second starts and ends games itself. A folder's `.txt` files run in the order of their names.
 It prints `passed <name>` for each that passed. For a failed one it gives the step, what was expected and what came:
 
 ```text
@@ -189,7 +189,9 @@ It first says where it starts (`start title`, `start main menu` or `start play`)
 
 In a script that starts in play, `given <set-up>` stands before the first command and does a [set-up](#set-ups) before the first step, and `make <set-up>` does one as a step. A `given` waits for the game to
 show it and for nothing that is said; after the last one the runner settles once, so that what they left being said is not judged. One that doesn't come about is `not run <script>: the situation did not
-come about: line N, "given ...": <answer>`, never FAILED, and the exit code is 1. A script with either gets a game of its own.
+come about: line N, "given ...": <answer>`, never FAILED, and the exit code is 1. In a run you started yourself its set-ups go on top of what is there.
+
+A line `fresh` before the first command asks for a game that no script has played in.
 
 `repeat <n> <command>` sends a `do`, `press` or `make` that often, and `repeat <command> until <words of the status>` until the status has them, at most 100 times. Its expectations are of all the rounds together.
 
@@ -210,16 +212,21 @@ All else is taken literally, capitals included. What is said while a key is held
 No step waits a number of seconds. A game that is starting or loading is waited for without limit; `run.py stop` ends such a wait.
 
 **Where a script starts.** The runner gets there from the title (Space), from the main menu with the cursor on a character (Enter) and from a level with a window open (Escape). It knows no way from a level back to the main
-menu, or from there to the title. Then, in a run of its own, it starts a new game; in yours, it says `not run` and why, and goes on with the next script. After a failed script, a run of its own is ended too, so that the next
-starts fresh.
+menu to the title. Then, in a run of its own, it starts a new game; in yours, it says `not run` and why, and goes on with the next script.
+
+**One game for many scripts.** With `--saves` and more than one script, the runner copies in one character for each, made from its prepared one under a name of its own (the name with two letters after
+it; `roster.py`), and reads that name back as the prepared one, so scripts are written for `claudetest` whichever copy they get. Between scripts it saves and leaves by the game's menu and picks the next
+copy from the list. What the scripts still share is the process: the shared stash, the settings and whatever the mod holds in memory. A script that starts at the title or says `fresh` gets a game of its
+own, and after a script that failed or a game that ended the rest go on in a new one. `--fresh` gives every script its own, as before; on 2026-12-31 both ways gave the same results on ten scripts, 937 s
+together against 968 s for each alone.
 
 **Characters.** A prepared character is a folder `%LOCALAPPDATA%\d2r-access-test\characters\<name>` with `<name>.d2s` and the files beside it (`--characters` names another place). It is copied into the test's mod for each
 game the runner starts, and never written back. Save files are never committed. `--saves <folder or name>` takes that one for every script instead, here and in `run.py start`.
 
-The scripts in `tools/background_run/scripts/situations` make their own situations on the character `claudetest`. Each tells the time it took on the error output.
+The scripts in `tools/background_run/scripts/situations` make their own situations on the character `claudetest`, and those in `scripts/checks` play items of [the live checks](live-checks.md). Each
+run tells the time each script took, on the error output.
 
-The scripts directly in `tools/background_run/scripts` were written from one run of 2026-12-30 and expect its character: a paladin of level 5 with a corpse in the camp and its javelins, bolts and arrows in the inventory. **They have not been
-played in the game yet.**
+The scripts expect the prepared character as it was on 2026-12-30: a paladin of level 5 with no skill on a key, a corpse in the camp, and javelins, bolts and arrows in the inventory.
 
 ### What it keeps its hands off
 

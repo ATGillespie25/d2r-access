@@ -4,7 +4,8 @@
   run.py send "do jump-exit-nearest" settle        sends commands in turn and prints what the mod said to each
   run.py status                                    whether a run is under way
   run.py stop                                      ends the game and puts everything back
-  run.py check SCRIPT_OR_FOLDER [--saves [NAME]]   plays check scripts; with --saves in games it starts and ends
+  run.py check SCRIPT_OR_FOLDER [--saves [NAME]]   plays check scripts; with --saves in games it starts and ends,
+                                                   one for all of them unless --fresh
   run.py restore                                   the same after a guard that was itself ended
 """
 import argparse
@@ -185,6 +186,7 @@ def main():
         each.add_argument('--characters', type=Path, default=run.CHARACTERS, help='where the prepared characters are')
     starting.add_argument('--debug-mode', action='store_true', help='start the loader with -debug_mode, which also loads the cheat settings saved in its config folder')
     starting.add_argument('--with-pid', type=int, default=0, help='end the run when this process ends')
+    checking.add_argument('--fresh', action='store_true', help='with --saves, a game of its own for every script')
     sending = actions.add_parser('send')
     sending.add_argument('commands', nargs='+', help='"-" reads them from the input, one on a line')
     sending.add_argument('--all', action='store_true', help='print every line of the mod\'s log, not only speech')
@@ -202,7 +204,7 @@ def main():
         elif asked.action == 'check':
             import check  # here, for it imports this module
             note = lambda line: print(line, file=sys.stderr)
-            return 0 if check.check(asked.path, asked.home, asked.saves, asked.characters, asked.game, note=note, desktop=asked.desktop) else 1
+            return 0 if check.check(asked.path, asked.home, asked.saves, asked.characters, asked.game, note=note, desktop=asked.desktop, fresh=asked.fresh) else 1
         elif asked.action == 'send':
             commands = sys.stdin.read().splitlines() if asked.commands == ['-'] else asked.commands
             return 0 if send(asked.home, [line.strip() for line in commands if line.strip()], asked.all, loader=asked.loader) else 1

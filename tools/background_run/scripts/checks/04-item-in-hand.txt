@@ -1,0 +1,16 @@
+# "The menu faults of the background runs" 9, and "The menu bugs of the second live run" 6: taken in hand, laid down,
+# and nothing after it.
+start play
+character claudetest
+
+do screen-character
+  allow <any>
+do jump-enemy-nearest
+  allow <any>
+do skill-four
+  says In hand
+do skill-four
+  says Placed in Row <n>, column <n>
+do keyboard-repeat
+  says Cracked Javelin<any>
+  allow <any>

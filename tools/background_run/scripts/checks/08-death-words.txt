@@ -1,0 +1,17 @@
+# "Bugs of the second live run" 9: the death's words, then backslash.
+start play
+character claudetest
+
+do act
+  allow <any>
+make dead
+  says <any>You have died. Press ESC to continue.
+  queued Continue
+  allow <any>
+do keyboard-repeat
+  says <any>You have died<any>
+  says <any>Continue, 1/1
+  allow <any>
+press escape
+  allow <any>
+until dead=0 level=1

@@ -1,0 +1,18 @@
+# "The menu bugs of the second live run" 7: A, Shift+A, Ctrl+A and D on an empty slot.
+start play
+character claudetest
+
+do screen-character
+  allow <any>
+do jump-enemy-nearest
+  allow <any>
+press tab
+  says Equipment. Head. Empty
+do skill-four
+  says Empty
+do skill-four-in-place
+  says Empty
+do keyboard-click-control
+  says Empty
+do skill-five
+  says Empty

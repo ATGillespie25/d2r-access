@@ -97,6 +97,7 @@ class Script:
     everywhere: list = field(default_factory=list)  # allow and never, of every step
     steps: list = field(default_factory=list)
     givens: list = field(default_factory=list)  # Step, each a "make" done before the first step
+    fresh: bool = False  # it needs a game that no script has played in
 
     @property
     def own_game(self):
@@ -152,6 +153,10 @@ def parse(text, name):
                 script.start = PLACES[rest]
             else:
                 wrong('a script starts at "title", "main menu" or "play"')
+        elif word == 'fresh':
+            if script.steps or rest:
+                wrong('"fresh" stands alone, before the first command')
+            script.fresh = True
         elif word in COMMANDS:
             if (word in BARE) == bool(rest):
                 wrong(f'"{word}" takes {"nothing" if word in BARE else "a name"}')
