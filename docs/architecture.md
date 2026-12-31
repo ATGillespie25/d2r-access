@@ -153,6 +153,10 @@ Two things change the game for a test: `loader_console`, the only caller of the 
 `situation_items`, the only one of `createItem`. Both ask `situation_gate` right before they act. `situation_look` reads back
 what came of it, and `situation_facts`, pure, words it. [What they take](testing.md#set-ups-by-the-loader).
 
+A [set-up](testing.md#set-ups) is asked of `situation_service`, which holds the one under way, waits for the game to show it,
+and answers with an outcome that has no words, so that a debug menu can use it as `TestDriver` does. `situation_command`,
+pure, has the table of them, the console line of each and what counts as made.
+
 ## Menus and what they say
 
 In a menu the mod moves the real mouse pointer. `MenuModel` reads the open menu into places. `MenuLayer`, the one menu all

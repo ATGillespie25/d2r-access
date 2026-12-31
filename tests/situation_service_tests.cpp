@@ -31,7 +31,7 @@ std::vector<TestCommand::Item> g_items;
 std::function<void(const std::string&)> g_effect; // what the game does with a line
 std::optional<SituationItems::Outcome> g_made;
 std::function<void()> g_onItem;
-bool g_host = true, g_playing = true, g_alone = true;
+bool g_host = true, g_playing = true, g_alone = true, g_loading = false;
 std::optional<std::pair<int, int>> g_spot = std::pair{110, 90};
 
 D2RL::Threads::Result __cdecl OnGame(const D2RL::PluginContext* context, D2RL::Threads::Callback callback, void* data) noexcept {
@@ -62,6 +62,7 @@ void Fresh() {
 	g_effect = nullptr;
 	g_onItem = nullptr;
 	g_host = g_playing = g_alone = true;
+	g_loading = false;
 }
 void Update() {
 	for (auto& each : std::exchange(g_queue, {})) each();
@@ -106,7 +107,8 @@ std::string LevelName(int level) {
 	return level == 2 ? "Blood Moor" : level == 1 ? "Rogue Encampment" : level == 66 || level == 67 ? "Tal Rasha's Tomb" : "";
 }
 bool KnownItem(const std::string& code) { return code != "zzz"; }
-std::optional<std::pair<int, int>> Spot(SituationCommand::Way, int) { return g_spot; }
+std::optional<std::pair<int, int>> Spot(const D2RL::PluginContext*, SituationCommand::Way, int) { return g_spot; }
+bool Loading() { return g_loading; }
 bool Alone() { return g_alone; }
 }
 }
@@ -125,6 +127,18 @@ int main() {
 	std::tie(outcome, updates) = Run("life 48");
 	Check(outcome.result == Result::Made && g_sent == std::vector<std::string>{"cheat sethealth 45"}, "made, by one line");
 	Check(updates >= SituationService::LeastUpdates && updates < SituationService::MostUpdates, "and no sooner than it can be told apart from what was");
+
+	Fresh();
+	g_effect = [](const std::string&) { g_facts.mode = 17; g_playing = false; };
+	Check(Run("dead").first.result == Result::Made, "death is seen though the death screen ends the playing");
+
+	Fresh();
+	g_loading = false;
+	g_effect = [](const std::string&) { g_loading = true; };
+	Check(SituationService::Ask(&context, *SituationCommand::Parse("dead")), "asked");
+	for (unsigned i = 0; i < 3 * SituationService::MostUpdates; ++i) Update();
+	Check(SituationService::Underway(), "a loading screen is waited out, however long");
+	SituationService::Forget();
 
 	Fresh();
 	std::tie(outcome, updates) = Run("life 48");

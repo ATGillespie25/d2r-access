@@ -95,7 +95,8 @@ and when the pace doubles or halves, with the time since the last key or mouse. 
 
 ### Set-ups by the loader
 
-For trying which situations the loader can make for a test. What each line does, and its traps, is in [engine facts](engine-facts.md#the-loaders-cheats). Check scripts can't use these commands.
+For trying which situations the loader can make for a test. What each line does, and its traps, is in [engine facts](engine-facts.md#the-loaders-cheats). Check scripts can't use these commands: they say
+what they want with [set-ups](#set-ups), not how it is done.
 
 - `console <line>` goes to the loader's own `ExecuteConsoleCommand`. Its first word must be `access-say`, `cheat`, `clearcorpses`, `clearitems`, `goto`, `heal`, `help` or `spawnloc`, and after `cheat` comes one of
   `gold`, `killme`, `killmonster`, `level`, `monster`, `mspawn`, `sethealth`, `setmana`, `skillTestCleanup`, `skillpoints`, `spawn`, `spawngoldpiles`, `stat` or `waypoints`. **Never add one that switches something on
@@ -107,6 +108,29 @@ For trying which situations the loader can make for a test. What each line does,
 - A held key is let go when `run.py send` ends, so `hold`, what is to happen meanwhile and `release` belong in one `send`.
 - `run.py send --loader` prints what the loader's own log gets meanwhile, after a bar. `run.py start --debug-mode` starts the loader with `-debug_mode`, which also loads the cheat settings it has saved.
 - Both are refused when the loader says that it runs another mod than the test's, and while other players are near.
+
+### Set-ups
+
+`make <set-up>` changes the game and is answered when the mod's own readers show it. `status` can be asked for it afterwards: it has `level=<id> life=<percent> enemies=<n> loot=<n> dead=<0|1> skill-points=<n>`,
+enemies and loot being those on screen, and `?` for what can't be read. The table says what each set-up does; the short of it is that a set-up makes the world before the act, never the act or its outcome.
+
+| Set-up | What is made |
+|---|---|
+| `place <level> [x,y]` | a warp to a level, by id or name (`blood-moor`) |
+| `clear` | monsters and items of the loaded rooms go, then a warp to the same spot |
+| `monster <id> [groups] <way> <n> [still]` | a MonStats id on open ground `n` subtiles away |
+| `item <code> ground` | an item within 5 subtiles |
+| `item <code> [quality] bag` | an item in the bag |
+| `bag full [code]` | the bag filled with a 1 by 1 item, `gcv` unless named |
+| `life <percent>` | the life left |
+| `skill-points <n>` | that many more to spend |
+| `dead` | death |
+
+The ways are `up`, `up-right`, `right`, `down-right`, `down`, `down-left`, `left` and `up-left`, as the arrows walk. `n` is in subtiles, while the mod speaks yards. A count is of groups, so a script never expects an
+exact number of Fallen; a `brute1` comes alone. Of a group only the first stands still. Towns refuse `monster` and `clear`.
+
+A set-up that doesn't show is given up after 50 turns of the game's thread and 120 updates, never after seconds, and its answer says what was read. All of them are refused outside test mode, with another mod
+than the test's, with others in the game, as a guest and while dead. The table of them is `src/situation_command.cpp`, the waiting `src/situation_service.cpp`.
 
 ### Two ways to keep it away from the owner
 
@@ -163,16 +187,24 @@ until playing=1 loading=0
 It first says where it starts (`start title`, `start main menu` or `start play`) and which character it needs (`character <name>`). The commands are those of the table above, and one more:
 `until <words of the status>` settles until the status has them all. Do not write `settle` after `do` or `press`: the runner sends it, and judges the step when the mod is at rest.
 
+In a script that starts in play, `given <set-up>` stands before the first command and does a [set-up](#set-ups) before the first step, and `make <set-up>` does one as a step. A `given` waits for the game to
+show it and for nothing that is said; after the last one the runner settles once, so that what they left being said is not judged. One that doesn't come about is `not run <script>: the situation did not
+come about: line N, "given ...": <answer>`, never FAILED, and the exit code is 1. A script with either gets a game of its own.
+
+`repeat <n> <command>` sends a `do`, `press` or `make` that often, and `repeat <command> until <words of the status>` until the status has them, at most 100 times. Its expectations are of all the rounds together.
+
 After a command stand its expectations:
 
 - `interrupts <phrase>`, `queued <phrase>`: the whole phrase, spoken that way. `says <phrase>`: either way. Phrases must come in the order written.
+- `each <phrase>`: said once for each time it is written, in any order.
 - `allow <phrase>`: may also be said, any number of times. **Anything said that is neither expected nor allowed fails the step**, for doubled lines are a common fault of this mod. `allow <any>` switches that off.
 - `log <text>`: some line of the mod's log contains it, spoken or not: `log command="OpenPanel" text="BankExpansionLayout"`.
 - `never <text>`: no line of the step contains it.
 - `answer <text>`: the command's answer contains it. Without this, `error`, `refused` and `not taken` fail the step, so `answer refused` tests a refusal.
 
 `allow` and `never` written before the first command hold for every step. What varies is written `<n>` (a number), `<direction>` (up, down left and the others), `<any>` (a name, or anything) or `<Personal|Shared>` (one of
-these). All else is taken literally, capitals included. What is said while a key is held is expected after its `release`.
+these). `<name:this|that>` is one of these and is kept, and `<=name>` in a later step stands for what came.
+All else is taken literally, capitals included. What is said while a key is held is expected after its `release`.
 
 **Waiting.** A step waits for the mod to settle. If a phrase or `log` line is still missing, it settles again for as long as the mod said something or opened or shut a window in the last round.
 No step waits a number of seconds. A game that is starting or loading is waited for without limit; `run.py stop` ends such a wait.
@@ -184,7 +216,9 @@ starts fresh.
 **Characters.** A prepared character is a folder `%LOCALAPPDATA%\d2r-access-test\characters\<name>` with `<name>.d2s` and the files beside it (`--characters` names another place). It is copied into the test's mod for each
 game the runner starts, and never written back. Save files are never committed. `--saves <folder or name>` takes that one for every script instead, here and in `run.py start`.
 
-The scripts in `tools/background_run/scripts` were written from one run of 2026-12-30 and expect its character: a paladin of level 5 with a corpse in the camp and its javelins, bolts and arrows in the inventory. **They have not been
+The scripts in `tools/background_run/scripts/situations` make their own situations on the character `claudetest`. Each tells the time it took on the error output.
+
+The scripts directly in `tools/background_run/scripts` were written from one run of 2026-12-30 and expect its character: a paladin of level 5 with a corpse in the camp and its javelins, bolts and arrows in the inventory. **They have not been
 played in the game yet.**
 
 ### What it keeps its hands off

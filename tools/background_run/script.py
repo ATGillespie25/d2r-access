@@ -115,6 +115,8 @@ def repeated(rest, wrong):
     if not counted and not until:
         wrong('"repeat" takes a number and a command, or a command, "until" and words of the status')
     found = Repeat(counted[2], times=int(counted[1])) if counted else Repeat(until[1], until=until[2])
+    if found.until and not all('=' in one for one in found.until.split()):
+        wrong('"until" takes words of the status, such as enemies=2')
     verb, _, name = found.command.partition(' ')
     if verb not in REPEATABLE or not name:
         wrong(f'only {", ".join(REPEATABLE)} can be repeated')

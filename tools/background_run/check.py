@@ -3,6 +3,7 @@ judges what the mod said. docs/testing.md, "Check scripts"."""
 import os
 from pathlib import Path
 import re
+import shutil
 import time
 
 import client
@@ -76,7 +77,8 @@ class Game:
                 raise CannotGet(f'the game does not come to rest: {settled}')
             fields = dict(re.findall(r'([a-z-]+)=(\S*)', self.do('status')[2]))
             panels = fields.get('panels', '').split(',')
-            if fields.get('loading') == '1' or 'LoadScreenPanel' in panels:
+            # BlockingPanel is the game's own wait box, "Connecting to Battle.net" on the title, and takes no key.
+            if fields.get('loading') == '1' or 'LoadScreenPanel' in panels or 'BlockingPanel' in panels:
                 continue
             if fields.get('playing') == '1':
                 return 'play', fields
@@ -280,6 +282,16 @@ class Checker:
             self.out(f'FAILED putting back: {line}')
         self.clean = self.clean and not trouble
 
+    def keep_log(self, name):
+        """The mod's log as this script leaves it, in logs/<name>.log: the next game writes a new one."""
+        if not self.game:
+            return
+        try:
+            (self.home / 'logs').mkdir(exist_ok=True)
+            shutil.copyfile(self.game.session.log, self.home / 'logs' / f'{name}.log')
+        except OSError as problem:
+            self.note(f'{name}: its log could not be kept: {problem}')
+
     def why_gone(self):
         over = [line.split(' over: ', 1)[1] for line in runner.said_by_guard(self.home) if ' over: ' in line]
         return f'the game has gone ({over[-1]})' if over else 'the game has gone'
@@ -326,12 +338,14 @@ class Checker:
             self.game.arrange(script)
             arranged = time.monotonic()
             failed = self.game.play(script)
+            self.keep_log(script.name)
             game, waited, ready = times
             ended = time.monotonic()
             waited = game.waited - waited
             self.note(f'time {script.name}: {ended - began:.0f} s: start {ready - began:.0f}, set-ups {arranged - ready:.0f}, '
                       f'waiting for speech {waited:.0f}, the rest {max(0.0, ended - arranged - waited):.0f}')
         except NotArranged as problem:
+            self.keep_log(script.name)
             self.out(f'not run {script.name}: the situation did not come about: {problem}')
             if self.ours:
                 self.end()
@@ -342,6 +356,7 @@ class Checker:
                 self.end()
             return False
         except (ConnectionError, client.NotThere):
+            self.keep_log(script.name)
             self.out(f'not run {script.name}: {self.why_gone()}')
             self.end()
             return False

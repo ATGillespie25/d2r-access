@@ -132,7 +132,7 @@ Where to look, under `src/` unless noted:
 - Cues: `entity_cue*`, `item_audio`
 - Settings: `settings_menu`, `settings_rows`, `settings_groups_*` (the rows), `settings_persist`, `mod_config`, `settings_list`, `settings_store`
 - What Windows is asked about the player, and real input: `game_window` only. Test mode: `test_mode`, `test_driver`, `test_command`, `test_pipe`,
-  `stay_behind`, `image_slots`, `loader_console` and `situation_*` (set-ups by cheats), and the runner in `tools/background_run/`
+  `stay_behind`, `image_slots`, `loader_console` and `situation_*` (set-ups: the table in `situation_command`), and the runner in `tools/background_run/`
 - Launcher: `launcher/` at the repository root
 
 ## Git and releases

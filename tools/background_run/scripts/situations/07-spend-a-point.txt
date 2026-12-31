@@ -9,13 +9,11 @@ do screen-character
 do jump-enemy-nearest
   allow <any>
 do jump-enemy-nearest
-  says <n> Skill Choice<any>
-  allow <any>
+  says 1 Skill Choice Remaining. <any>
+  allow Skill Tree
 press enter
   says Level <n>? Press again
   # what the next level gives
   allow <any>
 press enter
-  says <any><n> Skill Choice<any>
-  allow <any>
-  never Press again
+  says <any>, level <n>. 0 Skill Choices Remaining

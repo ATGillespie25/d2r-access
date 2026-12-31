@@ -222,7 +222,7 @@ void Tick(const D2RL::PluginContext* context) {
 		return Done(context, Result::Refused, Why::Item, made->text);
 	}
 	// A loading screen has no end of its own to count towards.
-	if (g_work.phase != Phase::Watching || !SituationLook::Playing()) return;
+	if (g_work.phase != Phase::Watching || SituationLook::Loading()) return;
 	++g_work.updates;
 	g_work.turns = static_cast<unsigned>(g_turns.load());
 	Judge(context);
@@ -247,7 +247,7 @@ void Act(const D2RL::PluginContext* context) {
 		}
 		break;
 	case Kind::Monster: {
-		const auto spot = SituationLook::Spot(setup.way, setup.distance);
+		const auto spot = SituationLook::Spot(context, setup.way, setup.distance);
 		if (!spot) return Done(context, Result::Refused, Why::NoSpot);
 		work.where.spot = *spot;
 		break;

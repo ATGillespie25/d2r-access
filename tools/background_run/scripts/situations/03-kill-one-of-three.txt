@@ -5,7 +5,7 @@ start play
 character claudetest
 given place blood-moor
 given clear
-given monster brute1 up 8 still
+given monster brute1 down 8 still
 given monster brute1 right 8 still
 given monster brute1 left 8 still
 

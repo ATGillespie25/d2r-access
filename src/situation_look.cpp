@@ -122,6 +122,7 @@ std::string Words(const D2RL::PluginContext* context) {
 }
 
 bool Playing() { return KeyboardService::Playing() && !PlayScreen::Loading(); }
+bool Loading() { return PlayScreen::Loading(); }
 std::string LevelName(int level) { return NativeEntities::LevelName(static_cast<uint32_t>(level)); }
 
 bool KnownItem(const std::string& code) {
@@ -131,7 +132,7 @@ bool KnownItem(const std::string& code) {
 	return NativeGroundItems::ClassOfCode(packed).has_value();
 }
 
-std::optional<std::pair<int, int>> Spot(SituationCommand::Way way, int distance) {
+std::optional<std::pair<int, int>> Spot(const D2RL::PluginContext* context, SituationCommand::Way way, int distance) {
 	constexpr int Around = 3; // subtiles; policy
 	const auto game = GameSession::Now();
 	CollisionWorld::World world;
@@ -147,6 +148,8 @@ std::optional<std::pair<int, int>> Spot(SituationCommand::Way way, int distance)
 		best = std::pair{x + dx, y + dy};
 		least = apart;
 	}
+	if (!best) AsyncLog::InfoF(context, "[make] no spot at %d,%d from %d,%d: %zu cells reachable in all, the one there is body=%d", x, y, Cell(world.player.x),
+		Cell(world.player.y), grid.reachable, grid.At(x, y) ? static_cast<int>(grid.At(x, y)->body) : -1);
 	return best;
 }
 

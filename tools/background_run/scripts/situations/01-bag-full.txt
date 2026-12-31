@@ -5,6 +5,8 @@ start play
 character claudetest
 given bag full hp1
 given item gcw ground
+# the character remarks on the full bag, in words that vary
+allow claudetest says: <any>
 
 do jump-loot-nearest
   says Chipped Diamond, <any>
@@ -13,14 +15,16 @@ do act
 do jump-loot-nearest
   says Chipped Diamond, <any>
 
-# The way to the bag and to its last potion. What the menus say on it is not this check's matter.
+# The way to the bag and to a potion in it. What else the menus say is not this check's matter.
 do screen-character
   allow <any>
 do jump-enemy-nearest
   allow <any>
-do keyboard-stop
+# the javelins and bolts stand first in the list, and the potions that filled the bag come after them
+repeat 2 press down
   allow <any>
 do skill-five
+  says Drunk, Minor Healing Potion
   allow <any>
 press escape
   allow <any>

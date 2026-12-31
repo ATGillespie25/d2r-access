@@ -103,6 +103,7 @@ class FormatTests(unittest.TestCase):
                 (HEADER + 'make revealmap', 'no set-up'),
                 (HEADER + 'repeat do act', '"repeat" takes'),
                 (HEADER + 'repeat 2 until playing=1', 'only do, press, make'),
+                (HEADER + 'repeat press down until says Ring', 'words of the status'),
                 (HEADER + 'settle\nnever <=it>', '<=it> before any <it:'),
                 (HEADER + 'settle\nsays <It:a>', 'is none of')):
             with self.subTest(why), self.assertRaisesRegex(scripts.Mistake, why):
