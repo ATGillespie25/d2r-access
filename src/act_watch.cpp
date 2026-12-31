@@ -38,11 +38,15 @@ using ActOutcome::Answer;
 using ActOutcome::Kind;
 using EntityModel::Entity;
 
+// How often a look is taken for an item or a way out. Such a look reads the items with their names, or the exits of the whole
+// level, and what that costs was not measured. Anything else is looked at in every update (docs/answer-times.md#the-cost-of-a-look).
+constexpr uint64_t DearLookMs = 100;
+
 const D2RL::PluginContext* g_context = nullptr;
 ActOutcome::Watch g_watch;
 struct Order {
 	Entity entity;
-	uint64_t session = 0, at = 0; // `at`: when it was given
+	uint64_t session = 0, nextLook = 0, at = 0; // `at`: when it was given
 	int level = 0;
 	uint32_t code = 0; // an item's
 	int gold = -1;     // the player's, before
@@ -279,8 +283,10 @@ void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	sight.struck = kind == Kind::Strike && out;
 	sight.counted = kind != Kind::Strike || counted;
 	const bool looks = kind != Kind::Opens && kind != Kind::Pad && kind != Kind::Border && kind != Kind::Hop;
-	sight.fresh = looks && !sight.level && !sight.panel;
+	const bool dear = g_order.entity.kind == EntityModel::Kind::Item || g_order.entity.kind == EntityModel::Kind::Exit;
+	sight.fresh = looks && !sight.level && !sight.panel && (!dear || now >= g_order.nextLook);
 	if (sight.fresh) {
+		g_order.nextLook = now + DearLookMs;
 		const LookCost::Timer timer(LookCost::Part::Outcome);
 		LookAt(state, sight);
 	}

@@ -47,7 +47,7 @@ and leaves the target as it was. A key held down steps once. The character never
 There is no time limit. Out of sight it stays at its last known place.
 
 - **Dead**: the game's own dead units, by id. "Killed Fallen" as it happens, "Dead, Fallen" to a key that asks.
-- **Missing**: not there on three looks in a row from within 15 subtiles, or for an enemy from where
+- **Missing**: not there on three looks in a row, 0.2 s apart at least, from within 15 subtiles, or for an enemy from where
   it would be on screen; a key that acts on it settles it with one look. "Gone, Small Charm."
   Places and ways out never go missing. A friend is never gone, only "out of reach" until found again.
 - **Never replaced in silence**: the next key that acts on it, or Home, says what became of it and
@@ -113,7 +113,7 @@ player's is "Refused, Short Bow" at once. "Refused" always has the name, since t
 
 Without a sign in time it is "Refused, Chest", and for a border "Blocked, Cold Plains". The time is 1 second with the
 character not walking, 5 for stairs or a portal, 3 for a border and 2 for a pad; however long the character walks, 6
-seconds end it. A thing counts as gone only when two looks in a row, 0.1 s apart, miss it. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
+seconds end it. A thing counts as gone only when two looks in a row miss it, 0.1 s apart at least. The target is kept, so that F tries again. A sign up to 2 seconds later is still said, since a slow
 connection may only have been late.
 
 "Refused" is never said where no sign can be read:

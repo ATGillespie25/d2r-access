@@ -85,10 +85,11 @@ inline constexpr uint64_t LateMs = 2000;    // after "Refused" a slow connection
 inline constexpr uint64_t OwnMs = 1000;
 inline constexpr uint64_t PadJumpMs = PadMs + LateMs; // a pad's jump is looked for as long as it could still mend "Refused"
 // A single look can miss a thing that is there, and nothing tells a miss from its being gone. So it is missed by this many
-// looks after each other, and for as long as a turn of the game's own (MEASURED: 25 a second): two updates alone are 14 ms on a
-// fast screen, less than the game takes to change anything. Taken to the player or thrown back it is known without this.
+// looks after each other, and for this long: two updates alone are 14 ms on a fast screen. GUESS: how long a miss lasts was
+// never seen, so this is the time two looks were apart when they came every 100 ms. Taken to the player or thrown back it is
+// known without this.
 inline constexpr int GoneLooks = 2;
-inline constexpr uint64_t GoneMs = 40;
+inline constexpr uint64_t GoneMs = 100;
 
 class Watch {
 public:

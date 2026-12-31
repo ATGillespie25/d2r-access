@@ -50,7 +50,7 @@ The slowest answers are refusals, and nearly all of their time is ours. Millisec
 Some keys say a name first and act then. For these the act matters more than the words, and most of the delay is walking:
 
 - **F on an enemy** says its name after 2 ms. If the character is free, the blow is ordered after 3 or 4 ms (8 seen), with a skill key after 20 (15). During the last blow it waits for that to end, which is the game's, and then 30 / 32 (14).
-- **F on an enemy a step off:** the blow is ordered after 202 / 218 (10), and nearly all of that is `ActMs`.
+- **F on an enemy a step off:** the blow is ordered after 202 / 218 (10), and nearly all of that was `ActMs`, [gone since](#walking-up-and-acting-since-they-look-when-something-changed).
 - **F on an enemy 13 or 14 yards off:** the blow is ordered after 1647 / 2453 (10). On the way the character stood still 113 / 857 in all.
 - **F on an item** says its name after 2 / 4. The item is the player's after 84 / 86, most of it the walk (15), and the mod knows in that update. A refusal is known after 19 with the character beside it (8), 84 with the walk (2).
   "Picked up" and "Refused" then wait for the name to be heard out, by [design](speech-design.md#29-what-is-said-now-and-what-waits). In a test that is a pretended 0.3 s.
@@ -71,14 +71,14 @@ Slowest first: the constant, the key it is felt on, and the fact that could repl
 | Scrolling: `SettleMs` 60 several times, `menu_mouse.cpp` | 316 / 333 | 34 |
 | `SettleMs` 150, `quest_progress.h`, after a click | 274 / 349 | 6 |
 | `AfterClickMs` 250, `menu_model.h` | 267 / 268 | 3 |
-| `ActMs` 200, `movement_service.cpp`: standing on the way | 214 / 783 | 33 |
-| `ActMs` 200, the same: a step off | 185 / 200 | 10 |
+| `ActMs` 200, `movement_service.cpp`: standing on the way (gone) | 214 / 783 | 33 |
+| `ActMs` 200, the same: a step off (gone) | 185 / 200 | 10 |
 | `settleMs` 80, `ui_text.h` | 148 / 170 | 9 |
-| `LookMs` 100, `act_watch.cpp`, `GoneLooks` 2, `act_outcome.h` | 116 / 232 | 7 |
+| `LookMs` 100, `act_watch.cpp` (now for items and exits only), `GoneLooks` 2, `act_outcome.h` | 116 / 232 | 7 |
 | `SettleMs` 90, `menu_landing.cpp` | 101 / 135 | 131 |
 | `SettleMs` 60 and `HoldMs` 40, `menu_mouse.cpp` | 100 / 103 | over 100 |
 | `SampleMs` 100, `weapon_swap_service.cpp` | 83 / 100 | 28 |
-| `LookMs` alone | 51 / 117 | 6 |
+| `LookMs` alone (gone for doors) | 51 / 117 | 6 |
 | `SampleMs` 100, `inventory_arrival_service.cpp` | 32 / 83 | 9 |
 | `GrainMs` 16, `cast_gate.h` | 30 / 32 | 14 |
 | `PollMs` 33, `game_text_reader.cpp` | 17 / 35 | about 280 |
@@ -93,21 +93,56 @@ What each is, and what could take its place:
 5. **Scrolling:** a step in a list to a row out of view. *Instead:* the rows are drawn elsewhere than before, looked at in each update.
 6. **Quest `SettleMs`:** the first quest as the log opens, and the click on it is part of the time. *Instead:* the game's `SelectQuest` message, which came with the click, and the pane read in the update after.
 7. **`AfterClickMs`:** what the cursor is on after a drink from the bag. With the landing after it, those words come after 368 / 368. *Instead:* the item is gone from the place.
-8. **`ActMs`:** walking up to anything. The character stands until the next look, once or several times on a way. That the longest are several looks in a row is inferred from their times, which are 200 ms apart. *Instead:* a look in each
-   update in which the character stands or the target is in reach.
+8. **`ActMs`:** walking up to anything. The character stood until the next look, once or several times on a way. *Replaced* by a look when something changed: [below](#walking-up-and-acting-since-they-look-when-something-changed).
 9. **`settleMs`:** a townsperson's window, 148 / 148 after it opens (3), and "Key 1, Empty" after a drink from the belt, 109 / 170 after the potion is gone (6). *Instead:* none known; two looks alike would take 33.
-10. **`LookMs`, `GoneLooks`:** the player's body, a door. *Instead:* a look in each update while an order waits; a host has the order's result.
+10. **`LookMs`, `GoneLooks`:** the player's body, a door. *Replaced* by a look in each update. That a thing is gone still takes two looks and 100 ms (`GoneMs`), as nothing tells a missed look from a thing gone.
 11. **`SettleMs` of the landing:** each arrow in the bag, the skills and the sheet, and the first place of every window. The game drew the new tooltip after 17 / 20. *Instead:* a tooltip drawn since the pointer was moved.
 12. **`SettleMs` and `HoldMs` of a click:** every click, so every window, taking, laying down, drinking and point. Going to the next menu is two clicks, 300 / 318. *Instead:* the game has the widget under its pointer, and one update has passed with
     the button down. In play the button also stays down as long as the player's key.
 13. **`SampleMs` of the swap:** *Instead:* the set in use, read in each update.
 14. **`SampleMs` of the bag:** "Drunk". *Instead:* a look in each update while an order waits.
-15. **`GrainMs`:** a blow after a blow. It keeps an order from being lost. *Instead:* the character's mode, if that proves to end no earlier than the game takes orders; not checked.
+15. **`GrainMs`:** a blow after a blow. It keeps an order from being lost, and stays. The character's mode can't replace it: it stood again 18 to 233 ms after the order of a blow that lasts 520 (24 blows), so an order given then would be lost.
+   *Instead:* a finer clock than the one that steps by 16 ms; not tried.
 16. **`PollMs`, and the same 33 in `focus_tracker.cpp`:** taking, laying down, and arrows to places without a tooltip. *Instead:* a look in the update after a key.
 
 `GraceMs` 60 (`menu_keys.cpp`) shows as 70 on Tab in the test logs. That is the test's: the loader delivers a real Tab, so Tab is left out above.
 
 What isn't ours: a blow under way (0.5 s here), the walk itself, 50 to 66 ms between the button coming up and the game asking for a skill or stat point, and one update for each order.
+
+### Walking up and acting, since they look when something changed
+
+What `ActMs` and `LookMs` cost and what is left. A walk or a fight now looks when the character or its target is on another cell, when the character comes to stand or is free again, or when a monster near it comes, goes or dies
+(`src/look_due.h`); after an order the thing is looked at in every update. **The times after are to be measured:** the change has only run in unit tests. "Before" is this build's last without it, one copy, 60 updates a second.
+Milliseconds, middle / worst.
+
+| What | Before | After | Seen before |
+|---|---|---|---|
+| F on an enemy 20 subtiles off, to the blow | 1650 / 1884 | to be measured | 7 |
+| of it standing on the way | 131 / 281 | to be measured | 7 |
+| F on a door some way off, to its use | 1058 / 1167 | to be measured | 4 |
+| of it standing on the way | 25 / 84 | to be measured | 4 |
+| F on an enemy a step off, to the blow | 200 / 217 | to be measured | 3 |
+| Body taken up, to the words | 135 / 250 | to be measured | 7 |
+| A door open, to the words | 51 / 117 | to be measured | 6 |
+| A blow after a blow, between them | 550 / 551 | not changed | 21 |
+
+In the unit tests the blow goes out within two updates of being in reach, at 7, 16, 33 and 140 ms an update, and up to 33 the character stands for one update on the way at most. `16-step-off` and `05-fight` measure it in the game.
+
+### The cost of a look
+
+Why not everything is read in every update: nearly all of a look is the map of the ground. Milliseconds for one, at 60 updates a second with few monsters about; an update has 16.7 there and 6.9 at 144.
+
+| Part | Mean | Worst | Seen |
+|---|---|---|---|
+| Ground | 2.09 | 4.88 | 892 |
+| Route | 0.23 | 0.67 | 205 |
+| Things | 0.13 | 0.74 | 892 |
+| The character and its rooms | 0.04 | 0.57 | 892 |
+| Whole look | 2.19 | 4.81 | 329 |
+| What every update reads now | to be measured | to be measured | - |
+| After an order, each update | to be measured | to be measured | - |
+
+Test mode logs these as `[measure] look <part>`, every 5 seconds: "watch" is what every update reads, "outcome" the look after an order.
 
 ### Known from the code, not measured
 
