@@ -16,7 +16,8 @@ struct PluginContext;
 // every press. The replacement calls the original and hands the game exactly
 // what came back, with those presses cleared (and B while the skill line
 // reader is open, and the left stick while Y is held on a compare screen).
-// The pad is never reported absent, idle or on another slot, and no slot is
+// Outside test mode (test_mode.h), where the game is to see no pad at all, the
+// pad is never reported absent, idle or on another slot, and no slot is
 // ever occupied: every other button, stick and trigger passes through byte for
 // byte (CRITICAL RULE 3). R3 and L3 are the game's (weapon swap, run/walk):
 // LB with BACK is kept too since 2026-10-11, though free since the beacon went, and

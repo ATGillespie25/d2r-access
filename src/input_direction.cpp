@@ -1,5 +1,7 @@
 #include "input_direction.h"
 
+#include "game_window.h"
+
 #include <windows.h>
 
 #include <xinput.h>
@@ -30,27 +32,20 @@ constexpr SHORT kThumbstickMaxMagnitude = std::numeric_limits<SHORT>::max();
 constexpr float kThumbstickDirectionDeadzoneFraction = StickPushFraction;
 constexpr SHORT kThumbstickDirectionThreshold         = static_cast<SHORT>(kThumbstickMaxMagnitude * kThumbstickDirectionDeadzoneFraction);
 
-// Per GetAsyncKeyState's documented contract: the high bit of the return
-// value is set when the key is currently down.
-constexpr SHORT kKeyDownFlag = static_cast<SHORT>(0x8000);
-
-// And the low bit when it was pressed since the last such call, which catches a tap between two updates.
-constexpr SHORT kKeyTappedFlag = 1;
 // The keys are looked at one by one only this long after Windows last saw any input.
-constexpr DWORD RecentInputMs = 100;
+constexpr unsigned long RecentInputMs = 100;
 
 // Whether a key of the keyboard went down since the last call: the mouse's buttons come before Backspace, and Windows
 // gives a pad's codes of its own.
 bool KeyPressed() {
 	static std::array<bool, 0xFF> held{};
-	LASTINPUTINFO last{sizeof(last)};
-	if (GetLastInputInfo(&last) && GetTickCount() - last.dwTime > RecentInputMs) return false;
+	if (!GameWindow::InputWithin(RecentInputMs)) return false;
 	bool pressed = false;
 	for (int key = VK_BACK; key < 0xFF; ++key) {
 		if (key >= VK_GAMEPAD_A && key <= VK_GAMEPAD_RIGHT_THUMBSTICK_LEFT) continue;
-		const SHORT state = GetAsyncKeyState(key);
-		pressed = pressed || (!held[key] && (state & (kKeyDownFlag | kKeyTappedFlag)) != 0);
-		held[key] = (state & kKeyDownFlag) != 0;
+		const auto look = GameWindow::LookAtKey(key); // `tapped` catches a tap between two updates
+		pressed = pressed || (!held[key] && look.tapped);
+		held[key] = look.down;
 	}
 	return pressed;
 }
@@ -203,7 +198,7 @@ void Poll() {
 	g_leftStick = {};
 	g_leftTrigger = {};
 	g_pressed = false;
-	if (g_xInputGetState != nullptr) {
+	if (g_xInputGetState != nullptr && GameWindow::PadListens()) {
 		const uint64_t now = GetTickCount64();
 		for (DWORD padIndex = 0; padIndex < XUSER_MAX_COUNT; ++padIndex) {
 			PadEdgeState& edges = g_padState[padIndex];
@@ -345,10 +340,10 @@ void Poll() {
 		g_padPlayed = false;
 		g_pressed = true;
 	}
-	const bool keyLeft  = (GetAsyncKeyState(VK_LEFT) & kKeyDownFlag) != 0;
-	const bool keyRight = (GetAsyncKeyState(VK_RIGHT) & kKeyDownFlag) != 0;
-	const bool keyUp    = (GetAsyncKeyState(VK_UP) & kKeyDownFlag) != 0;
-	const bool keyDown  = (GetAsyncKeyState(VK_DOWN) & kKeyDownFlag) != 0;
+	const bool keyLeft  = GameWindow::KeyDown(VK_LEFT);
+	const bool keyRight = GameWindow::KeyDown(VK_RIGHT);
+	const bool keyUp    = GameWindow::KeyDown(VK_UP);
+	const bool keyDown  = GameWindow::KeyDown(VK_DOWN);
 	if (UpdateEdge(g_keyLeftHeld, keyLeft)) {
 		RecordEdge(Horizontal::Left);
 	}
@@ -563,7 +558,7 @@ Vertical LastVertical(unsigned maxAgeMs) {
 DpadInput Dpad() { return g_dpad; }
 
 DpadInput ArrowKeys() {
-	const bool modified = (GetAsyncKeyState(VK_CONTROL) & kKeyDownFlag) != 0 || (GetAsyncKeyState(VK_SHIFT) & kKeyDownFlag) != 0;
+	const bool modified = GameWindow::KeyDown(VK_CONTROL) || GameWindow::KeyDown(VK_SHIFT);
 	const int x = (g_keyRightHeld ? 1 : 0) - (g_keyLeftHeld ? 1 : 0), y = (g_keyDownHeld ? 1 : 0) - (g_keyUpHeld ? 1 : 0);
 	if (modified || (x && y) || (!x && !y)) return {};
 	return {x, y, false, true};

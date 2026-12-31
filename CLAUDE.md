@@ -40,6 +40,7 @@ when you work in their area.
   game first. `-GameDir <folder>` builds into a staging folder instead.
 - `.\test.ps1` runs every suite in parallel; `-Filter <name>` narrows it. Run it after each code change,
   but build first: it tests whatever was built last.
+- [In the background](docs/testing.md#in-the-background): `tools/background_run/run.py` plays the game behind the owner's windows. It still needs the owner's yes.
 - Log: `<game>\d2rloader\logs\d2r-access.log`. The last `d2r-access loaded.` line starts the latest session.
 - Developer console: Ctrl+grave in game, if `enable_console` is on in the loader's `d2rloader.toml`; it is off in the
   owner's game. Commands start with `access-`; the README lists them.
@@ -130,6 +131,8 @@ Where to look, under `src/` unless noted:
   `speech_pace` (how long speech takes where the reader can't tell)
 - Cues: `entity_cue*`, `item_audio`
 - Settings: `settings_menu`, `settings_rows`, `settings_groups_*` (the rows), `settings_persist`, `mod_config`, `settings_list`, `settings_store`
+- What Windows is asked about the player, and real input: `game_window` only. Test mode: `test_mode`, `test_driver`, `test_command`, `test_pipe`,
+  and the runner in `tools/background_run/`
 - Launcher: `launcher/` at the repository root
 
 ## Git and releases

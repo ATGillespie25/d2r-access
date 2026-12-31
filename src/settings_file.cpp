@@ -1,4 +1,5 @@
 #include "settings_file.h"
+#include "test_mode.h"
 
 #include <combaseapi.h>
 #include <knownfolders.h>
@@ -246,7 +247,11 @@ bool         g_loaded = false;
 std::wstring SavedGamesDirectory() {
 	static const std::wstring directory = [] {
 		const std::wstring base = ResolveSavedGamesDirectory();
-		return base.empty() ? std::wstring() : base + GameSaveFolder;
+		if (base.empty()) return std::wstring();
+		if (!TestMode::On()) return base + GameSaveFolder;
+		// The folder the runner names in its mod's modinfo.json.
+		const auto& test = TestMode::Asked();
+		return test ? base + GameSaveFolder + L"\\mods\\" + std::wstring(test->mod.begin(), test->mod.end()) : std::wstring();
 	}();
 	return directory;
 }

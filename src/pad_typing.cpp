@@ -1,6 +1,7 @@
 #include "pad_typing.h"
 
 #include "async_log.h"
+#include "game_window.h"
 #include "input_direction.h"
 #include "native_pointer.h"
 #include "native_text_box.h"
@@ -31,9 +32,7 @@ bool      g_capsLock = false;
 
 // A keystroke to the game as the keyboard's: a character, or Backspace.
 bool SendKey(wchar_t character) {
-	DWORD process = 0;
-	GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	if (process != GetCurrentProcessId()) return false;
+	if (!GameWindow::InFront()) return false;
 	INPUT keys[2]{};
 	keys[0].type = keys[1].type = INPUT_KEYBOARD;
 	if (character) {
@@ -44,7 +43,7 @@ bool SendKey(wchar_t character) {
 		keys[0].ki.wVk = keys[1].ki.wVk = VK_BACK;
 		keys[1].ki.dwFlags = KEYEVENTF_KEYUP;
 	}
-	return SendInput(2, keys, sizeof(INPUT)) == 2;
+	return GameWindow::Send(2, keys, sizeof(INPUT), "a character typed with the pad") == 2;
 }
 
 std::string Word(char character) {

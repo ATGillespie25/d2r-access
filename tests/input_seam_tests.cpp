@@ -1,0 +1,74 @@
+// Searches the sources for calls that reach the player's keyboard, mouse, pad, pointer or front window. Each belongs in
+// game_window.cpp, which answers for test mode; a call beside it would let a test in the background touch whatever the
+// player is doing.
+#include "test_support.h"
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <regex>
+#include <string>
+#include <vector>
+
+namespace {
+constexpr std::string_view Seam = "game_window.cpp";
+// Real clicks and keys, whatever Windows calls them.
+constexpr std::string_view Sends[] = {"SendInput", "mouse_event", "keybd_event", "InjectTouchInput", "InjectMouseInput", "InjectKeyboardInput",
+	"InjectSyntheticPointerInput", "SetKeyboardState", "BlockInput", "NtUserSendInput"};
+// The real keys, pointer and front window: asking, moving, taking, confining.
+constexpr std::string_view Asks[] = {"GetAsyncKeyState", "GetKeyState", "GetKeyboardState", "GetLastInputInfo", "GetCursorPos", "GetPhysicalCursorPos",
+	"GetCursorInfo", "SetCursorPos", "SetPhysicalCursorPos", "ClipCursor", "SetCapture", "GetForegroundWindow", "SetForegroundWindow",
+	"AllowSetForegroundWindow", "LockSetForegroundWindow", "SwitchToThisWindow", "BringWindowToTop", "SetActiveWindow", "SetWindowPos", "ShowWindow",
+	"ShowWindowAsync", "AttachThreadInput", "RegisterRawInputDevices", "GetRawInputData", "GetRawInputBuffer"};
+
+std::string Code(const std::filesystem::path& file) {
+	std::ifstream in(file, std::ios::binary);
+	const std::string text{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+	// What a comment names is no call. A name in a string stays: GetProcAddress takes one.
+	return std::regex_replace(text, std::regex(R"(//[^\n]*)"), "");
+}
+bool Has(const std::string& code, std::string_view name) {
+	for (size_t at = code.find(name); at != std::string::npos; at = code.find(name, at + 1)) {
+		const auto letter = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; };
+		const size_t end = at + name.size();
+		if ((at == 0 || !letter(code[at - 1])) && (end == code.size() || !letter(code[end]))) return true;
+	}
+	return false;
+}
+size_t Count(const std::string& code, std::string_view part) {
+	size_t count = 0;
+	for (size_t at = code.find(part); at != std::string::npos; at = code.find(part, at + 1)) ++count;
+	return count;
+}
+}
+
+int main(int argc, char** argv) {
+	Check(argc == 2, "the test is given the sources");
+	size_t files = 0;
+	for (const auto& entry : std::filesystem::recursive_directory_iterator(argv[1])) {
+		const auto name = entry.path().filename().string();
+		if (!entry.is_regular_file() || (entry.path().extension() != ".cpp" && entry.path().extension() != ".h")) continue;
+		++files;
+		const auto code = Code(entry.path());
+		if (name == Seam) {
+			Check(Count(code, "SendInput(") == 1 && code.find("if (!TestMode::On()) return SendInput(") != std::string::npos, "the seam sends real input in one place, and not in test mode");
+			for (const auto call : Sends) Check(call == "SendInput" || !Has(code, call), std::string("the seam knows no other way to send: ") + std::string(call));
+			for (const std::string_view call : {"SetForegroundWindow", "ClipCursor", "SetCursorPos"}) Check(!Has(code, call), std::string("nor does it use ") + std::string(call));
+			continue;
+		}
+		for (const auto call : Sends) Check(!Has(code, call), name + " sends real input beside the seam: " + std::string(call));
+		for (const auto call : Asks) Check(!Has(code, call), name + " goes to Windows beside the seam: " + std::string(call));
+		// The pad has two readers: the mod's own, and the filter on what the game reads.
+		if (Has(code, "XInputGetState")) Check(Has(code, "PadListens"), name + " reads the pad without asking whose it is");
+		// The game's own function that moves the real pointer, and the one it stands on.
+		if (code.find("0x14F690") != std::string::npos || code.find("0x120A280") != std::string::npos) Check(name == "native_pointer.cpp", name + " knows the game's pointer function");
+		if (name == "native_pointer.cpp") {
+			const size_t guard = code.find("if (!GameWindow::MayMovePointer()) return false;"), call = code.find("g_base + CursorPositionRva");
+			Check(Count(code, "+ CursorPositionRva") == 1 && guard != std::string::npos && guard < call && call - guard < 120, "the game's pointer function is called in one place, right behind the question whether it may be");
+		}
+	}
+	Check(files > 400, "the sources were searched");
+	Passed();
+	return 0;
+}

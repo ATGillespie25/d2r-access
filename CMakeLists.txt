@@ -110,6 +110,11 @@ add_library(d2r-access SHARED
 	src/native_wall_slide.cpp
 	src/game_text_reader.cpp
 	src/input_direction.cpp
+	src/game_window.cpp
+	src/test_mode.cpp
+	src/test_command.cpp
+	src/test_pipe.cpp
+	src/test_driver.cpp
 	src/feature_report.cpp
 	src/delete_countdown.cpp
 	src/loader_notifications.cpp
@@ -642,7 +647,7 @@ if(BUILD_TESTING)
 	target_link_libraries(menu-navigation-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	target_include_directories(menu-navigation-tests PRIVATE src tests)
 	add_test(NAME menu-navigation COMMAND menu-navigation-tests)
-	d2r_test(pad-typing-tests tests/pad_typing_tests.cpp src/pad_typing.cpp src/speech_strings.cpp)
+	d2r_test(pad-typing-tests tests/pad_typing_tests.cpp src/pad_typing.cpp src/game_window.cpp src/speech_strings.cpp)
 	target_link_libraries(pad-typing-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	target_include_directories(pad-typing-tests PRIVATE src tests)
 	add_test(NAME pad-typing COMMAND pad-typing-tests)
@@ -690,7 +695,7 @@ if(BUILD_TESTING)
 	d2r_test(entity-scene-tests tests/entity_scene_tests.cpp ${NATIVE_ENTITIES} src/town_npcs.cpp src/npc_spawn_rules.cpp src/quest_bosses.cpp src/quest_seals.cpp src/monster_plate.cpp src/native_level_exits.cpp src/level_areas.cpp src/room_graph.cpp src/native_rooms.cpp src/navigation_grid.cpp src/native_ground_items.cpp src/ground_items.cpp src/ground_item_text.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp src/async_log.cpp src/entity_model.cpp src/collision_world.cpp)
 	target_link_libraries(entity-scene-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME entity-scene COMMAND entity-scene-tests)
-	d2r_test(play-screen-tests tests/play_screen_tests.cpp src/play_screen.cpp src/panel_state.cpp)
+	d2r_test(play-screen-tests tests/play_screen_tests.cpp src/play_screen.cpp src/game_window.cpp src/panel_state.cpp)
 	target_link_libraries(play-screen-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	add_test(NAME play-screen COMMAND play-screen-tests)
 	d2r_test(game-session-tests tests/game_session_tests.cpp src/game_session.cpp)
@@ -861,19 +866,19 @@ if(BUILD_TESTING)
 	add_test(NAME skill-hotkey COMMAND skill-hotkey-tests)
 	d2r_test(trade-tests tests/trade_tests.cpp src/trade.cpp src/speech_strings.cpp)
 	add_test(NAME trade COMMAND trade-tests)
-	d2r_test(quest-service-tests tests/quest_service_tests.cpp src/game_session.cpp src/quest_service.cpp src/quest_seals.cpp src/quest_progress.cpp src/quest_log.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp)
+	d2r_test(quest-service-tests tests/quest_service_tests.cpp src/game_session.cpp src/quest_service.cpp src/game_window.cpp src/quest_seals.cpp src/quest_progress.cpp src/quest_log.cpp src/native_memory.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(quest-service-tests PRIVATE D2RLPlugin::D2RLPlugin version)
 	# One test per scene, so their real waits overlap. The names match Scenes[] in the source.
 	foreach(scene registration fallback navigation completion journal toggle seals eclipse eclipse-timing leaving)
 		add_test(NAME quest-service-${scene} COMMAND quest-service-tests ${scene})
 	endforeach()
-	d2r_test(modal-reader-tests tests/modal_reader_tests.cpp src/modal_reader.cpp src/delete_countdown.cpp src/loader_notifications.cpp src/panel_text.cpp src/question_reader.cpp src/title_screen.cpp src/control_hints.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
+	d2r_test(modal-reader-tests tests/modal_reader_tests.cpp src/modal_reader.cpp src/delete_countdown.cpp src/loader_notifications.cpp src/panel_text.cpp src/question_reader.cpp src/title_screen.cpp src/game_window.cpp src/control_hints.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(modal-reader-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME modal-reader COMMAND modal-reader-tests)
 	d2r_test(window-announcer-tests tests/window_announcer_tests.cpp src/window_announcer.cpp src/place_speech.cpp src/panel_state.cpp src/panel_text.cpp src/controller_text.cpp src/ui_text.cpp src/speech_strings.cpp)
 	target_link_libraries(window-announcer-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME window-announcer COMMAND window-announcer-tests)
-	d2r_test(pad-filter-tests tests/pad_filter_tests.cpp src/pad_filter.cpp)
+	d2r_test(pad-filter-tests tests/pad_filter_tests.cpp src/pad_filter.cpp src/game_window.cpp)
 	target_link_libraries(pad-filter-tests PRIVATE D2RLPlugin::D2RLPlugin)
 	add_test(NAME pad-filter COMMAND pad-filter-tests)
 	# Keyboard play: the routes and choices behind the walking and fighting keys.
@@ -1036,6 +1041,29 @@ if(BUILD_TESTING)
 	d2r_test(sealed-text-tests tests/sealed_text_tests.cpp src/sealed_text.cpp)
 	target_link_libraries(sealed-text-tests PRIVATE bcrypt)
 	add_test(NAME sealed-text COMMAND sealed-text-tests)
+	# Test mode: off as every player has it, on as a runner starts it, and the seam both answer through.
+	d2r_test(test-mode-tests tests/test_mode_tests.cpp src/test_mode.cpp src/game_window.cpp src/settings_file.cpp)
+	add_test(NAME test-mode-off COMMAND test-mode-tests off)
+	add_test(NAME test-mode-on COMMAND test-mode-tests on)
+	d2r_test(test-command-tests tests/test_command_tests.cpp src/test_command.cpp)
+	add_test(NAME test-command COMMAND test-command-tests)
+	d2r_test(test-pipe-tests tests/test_pipe_tests.cpp src/test_pipe.cpp)
+	add_test(NAME test-pipe COMMAND test-pipe-tests)
+	d2r_test(test-driver-tests tests/test_driver_tests.cpp src/test_driver.cpp src/test_pipe.cpp src/test_command.cpp src/test_mode.cpp src/game_window.cpp
+		src/input_actions.cpp src/binding_store.cpp src/speech_strings.cpp)
+	target_link_libraries(test-driver-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME test-driver-off COMMAND test-driver-tests off)
+	add_test(NAME test-driver-on COMMAND test-driver-tests on)
+	# The runner beside the mod, with test-driver-tests as its game. Python is no part of the mod's build.
+	find_package(Python3 3.12 COMPONENTS Interpreter)
+	if(Python3_Interpreter_FOUND)
+		add_test(NAME background-run COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/background_run_tests.py" $<TARGET_FILE:test-driver-tests>)
+	endif()
+	d2r_test(menu-mouse-tests tests/menu_mouse_tests.cpp src/menu_mouse.cpp src/game_window.cpp src/test_mode.cpp)
+	target_link_libraries(menu-mouse-tests PRIVATE D2RLPlugin::D2RLPlugin)
+	add_test(NAME menu-mouse COMMAND menu-mouse-tests)
+	d2r_test(input-seam-tests tests/input_seam_tests.cpp)
+	add_test(NAME input-seam COMMAND input-seam-tests "${CMAKE_CURRENT_SOURCE_DIR}/src")
 	# Every key of the mod, across services, and what the ones of keyboard play mean where.
 	d2r_test(game-keys-tests tests/game_keys_tests.cpp src/game_keys_belt.cpp)
 	add_test(NAME game-keys COMMAND game-keys-tests)

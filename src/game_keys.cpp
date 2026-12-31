@@ -1,6 +1,7 @@
 #include "game_keys.h"
 
 #include "async_log.h"
+#include "game_window.h"
 #include "input_actions.h"
 #include "menu_keys.h"
 #include "player_items.h"
@@ -28,7 +29,7 @@ struct Watched { uint32_t key = 0; Modifier modifier = Modifier::None; bool down
 Belt g_belt;
 std::vector<Watched> g_ofTheLiving; // while the player is dead
 
-bool Down(uint32_t key) { return (GetAsyncKeyState(static_cast<int>(key)) & 0x8000) != 0; }
+bool Down(uint32_t key) { return GameWindow::KeyDown(static_cast<int>(key)); }
 
 std::vector<Watched> OfTheLiving(const D2RL::PluginContext* context) {
 	std::vector<Watched> keys;

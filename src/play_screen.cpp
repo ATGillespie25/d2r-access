@@ -1,10 +1,9 @@
 #include "play_screen.h"
+#include "game_window.h"
 #include "native_ui.h"
 #include "native_widgets.h"
 #include "panel_state.h"
 #include "update_answer.h"
-
-#include <windows.h>
 
 #include <algorithm>
 #include <string_view>
@@ -59,11 +58,7 @@ State Inspect(bool foreground) {
 }
 
 bool InPlay() {
-	return g_inPlay.Get([] {
-		DWORD process = 0;
-		GetWindowThreadProcessId(GetForegroundWindow(), &process);
-		return Inspect(process == GetCurrentProcessId()) == State::Playing;
-	});
+	return g_inPlay.Get([] { return Inspect(GameWindow::InFront()) == State::Playing; });
 }
 Update::Update() { g_inPlay.Begin(); }
 Update::~Update() { g_inPlay.End(); }

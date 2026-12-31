@@ -15,6 +15,9 @@ namespace D2RAccess::ScreenReader {
 // Loads prism.dll from the given directory and acquires the best backend.
 // Returns false (and leaves the sink silent) when PRISM is unavailable.
 bool Initialize(const wchar_t* pluginDirectory);
+// The same sink with nobody at the other end, for test mode (test_mode.h): PRISM is not loaded, and each phrase still
+// takes its turn and about its time, so the log shows what a player would have got.
+bool InitializeSilent();
 void Shutdown();
 
 bool IsAvailable();

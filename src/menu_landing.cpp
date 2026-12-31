@@ -1,6 +1,7 @@
 #include "menu_landing.h"
 
 #include "async_log.h"
+#include "game_window.h"
 #include "menu_mouse.h"
 #include "native_belt_rows.h"
 #include "native_list_rows.h"
@@ -43,12 +44,12 @@ bool Point(const D2RL::PluginContext* context, uint64_t now, const Entry& entry,
 		: NativeUi::FocusSelection(entry.widget);
 	const uintptr_t owner = NativePointer::Owner(entry.widget);
 	POINT before{};
-	(void)GetCursorPos(&before);
+	(void)GameWindow::Pointer(before);
 	const bool placed = MenuMouse::Place(rect);
 	NativeTooltips::Discard(now + SettleMs);
 	NativeUi::SetCursor({owner ? owner : entry.panel, entry.widget}, selection);
 	POINT pointer{};
-	(void)GetCursorPos(&pointer);
+	(void)GameWindow::Pointer(pointer);
 	// The pointer is where it is put at once (MEASURED 2026-09-27). One that has not moved and is
 	// not on the point did not go there; one already on it did (2026-11-03: refused after a menu came back).
 	const NativeUi::Cell point{rect.x + rect.width / 2, rect.y + rect.height / 2};

@@ -28,6 +28,8 @@ struct Tracked {
 	D2RL::Input::ActionHandle handle;
 	std::string id;
 	BindingStore::Keys defaults;
+	D2RL::Input::ActionCallback callback;
+	void* userData;
 };
 
 std::mutex g_mutex;
@@ -89,9 +91,26 @@ D2RL::Input::Result Register(const D2RL::InputService* input, const D2RL::Plugin
 	const auto result = input->registerAction(context, action, handle);
 	if (result == D2RL::Input::Result::Success && action->logicalId) {
 		std::lock_guard lock(g_mutex);
-		g_tracked.push_back({input, *handle, action->logicalId, KeysOf(action->defaultPrimary, action->defaultSecondary)});
+		g_tracked.push_back({input, *handle, action->logicalId, KeysOf(action->defaultPrimary, action->defaultSecondary),
+			action->callback, action->userData});
 	}
 	return result;
+}
+
+std::optional<bool> Fire(const D2RL::PluginContext* context, std::string_view id, D2RL::Input::Binding key, bool pressed) {
+	using namespace D2RL::Input;
+	ActionEvent event{.structSize = ActionEventSize, .kind = pressed ? ActionEventKind::Pressed : ActionEventKind::Released, .binding = key};
+	ActionCallback callback = nullptr;
+	void* userData = nullptr;
+	{
+		std::lock_guard lock(g_mutex);
+		const auto tracked = std::ranges::find(g_tracked, id, &Tracked::id);
+		if (tracked == g_tracked.end()) return std::nullopt;
+		event.action = tracked->handle;
+		callback = tracked->callback;
+		userData = tracked->userData;
+	}
+	return callback && callback(context, &event, userData) == ActionResult::Handled;
 }
 
 D2RL::Input::Result Unregister(const D2RL::InputService* input, const D2RL::PluginContext* context, D2RL::Input::ActionHandle handle) {

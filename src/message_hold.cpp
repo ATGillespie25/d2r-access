@@ -1,6 +1,7 @@
 #include "message_hold.h"
 
 #include "async_log.h"
+#include "game_window.h"
 
 #include <windows.h>
 
@@ -61,9 +62,8 @@ LRESULT CALLBACK Filter(int code, WPARAM wParam, LPARAM lParam) {
 // On the thread of the game's window, which is in front when the question opens.
 void Install(const D2RL::PluginContext* context) {
 	if (g_hook || g_tried) return;
-	DWORD process = 0;
-	const DWORD thread = GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	if (process != GetCurrentProcessId() || !thread) return;
+	const DWORD thread = GameWindow::Thread();
+	if (!thread) return;
 	g_tried = true;
 	g_hook = SetWindowsHookExW(WH_GETMESSAGE, Filter, nullptr, thread);
 	if (g_hook) AsyncLog::InfoF(context, "[hold] keys and mouse buttons can be kept from the game (thread %lu)", thread);

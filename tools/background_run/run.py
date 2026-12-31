@@ -1,0 +1,165 @@
+"""Plays Diablo II: Resurrected behind the other windows, by name and in silence. docs/testing.md, "In the background".
+
+  run.py start [--saves FOLDER] [--with-pid PID]   starts the game; FOLDER holds characters to copy in
+  run.py send "do jump-exit-nearest" settle        sends commands in turn and prints what the mod said
+  run.py status                                    whether a run is under way
+  run.py stop                                      ends the game and puts everything back
+  run.py restore                                   the same after a guard that was itself ended
+"""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+import audio
+import client
+import desktop
+import guard
+import session as run
+
+HERE = Path(__file__).resolve().parent
+LOOK_SECONDS = 0.2
+
+
+def launch_guard(home, characters):
+    """The guard outlives this process and the console, terminal or assistant that it runs in."""
+    pythonw = Path(sys.executable).with_name('pythonw.exe')
+    command = [str(pythonw if pythonw.exists() else sys.executable), '-B', str(HERE / 'guard.py'), str(home)] + ([str(characters)] if characters else [])
+    apart = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+    quiet = {'stdin': subprocess.DEVNULL, 'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL, 'close_fds': True, 'cwd': str(home)}
+    try:
+        return subprocess.Popen(command, creationflags=apart | subprocess.CREATE_BREAKAWAY_FROM_JOB, **quiet)
+    except OSError:
+        print('Warning: Windows ties the guard to this terminal. Close the terminal only after "run.py stop".')
+        return subprocess.Popen(command, creationflags=apart, **quiet)
+
+
+def said_by_guard(home):
+    log = Path(home) / 'guard.log'
+    return log.read_text(encoding='utf-8').splitlines() if log.exists() else []
+
+
+def start(session, home, characters=None):
+    """Until the mod listens. Refused if the run is over before that."""
+    home = Path(home)
+    if guard.alive(home):
+        raise run.Refused('a run is under way; "run.py stop" ends it')
+    if run.load(home):
+        raise run.Refused('an earlier run was not put back; "run.py restore" does it')
+    if characters and not Path(characters).is_dir():
+        raise run.Refused(f'there is no folder {characters}')
+    run.check(session, desktop.named(session.names))
+    home.mkdir(parents=True, exist_ok=True)
+    for old in ('stop', 'seen.json', 'guard.log'):
+        (home / old).unlink(missing_ok=True)
+    run.save(session, home)
+    process = launch_guard(home, characters)
+    while process.poll() is None:
+        now = run.load(home)
+        if now and now.pids and (home / 'seen.json').exists():
+            try:
+                client.Client(now, home).close()
+                return
+            except client.NotThere:
+                pass
+        time.sleep(LOOK_SECONDS)
+    raise run.Refused('the game did not get as far as listening. The guard says:\n' + '\n'.join(said_by_guard(home)))
+
+
+def send(home, commands, everything=False, out=print):
+    """Prints each command, what the mod said, and the answer. Whether all were done."""
+    session, good = run.load(home), True
+    if not session or not guard.alive(home):
+        raise run.Refused('no run is under way')
+    with client.Client(session, home) as connection:
+        for command in commands:
+            answer, lines = connection.do(command)
+            for line in lines:
+                if everything or client.worth_reading(line):
+                    out(line)
+            out(f'{command}: {answer}')
+            good = good and not answer.startswith(('error', 'refused', 'not taken'))
+    return good
+
+
+def stop(home):
+    home = Path(home)
+    if not guard.alive(home):
+        raise run.Refused('no run is under way' + ('; "run.py restore" puts back what one left' if run.load(home) else ''))
+    (home / 'stop').write_text('')
+    while guard.alive(home):  # it ends the game by itself if that doesn't end
+        time.sleep(LOOK_SECONDS)
+    print('\n'.join(said_by_guard(home)))
+
+
+def restore(home):
+    home = Path(home)
+    session, say = run.load(home), guard.Say(home)
+    if guard.alive(home):
+        raise run.Refused('the guard is at work; "run.py stop" makes it put everything back')
+    if not session:
+        print('There is nothing to put back.')
+        return
+    lock = guard.Lock(home)
+    lock.take()
+    try:
+        _restore(session, home, say)
+    finally:
+        lock.close()
+    print('\n'.join(said_by_guard(home)))
+
+
+def _restore(session, home, say):
+    mute, own = audio.Mute(), guard.Guard(session, home, say)
+    if session.made or not session.ended:
+        own.silence(own.pids())  # takes hold of the sound, to give it back when the game has gone
+        own.close()
+        if own.mute.held:
+            own.unmute()
+        run.undo(session, home, say)
+    if session.muted:
+        mute.silence(desktop.named(session.names))
+        if mute.held and mute.give_back():
+            session.muted = False
+        else:
+            session.ended = session.ended or 'the guard was ended'
+            run.save(session, home)
+            print('Windows still has the game muted. Start it in the usual way and run this again, or use the volume mixer.')
+    own.finish()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--home', type=Path, default=run.HOME, help='where the run is written down')
+    actions = parser.add_subparsers(dest='action', required=True)
+    starting = actions.add_parser('start')
+    starting.add_argument('--game', type=Path, default=run.GAME)
+    starting.add_argument('--saves', type=Path, help='a folder whose files are copied to the test\'s characters')
+    starting.add_argument('--with-pid', type=int, default=0, help='end the run when this process ends')
+    sending = actions.add_parser('send')
+    sending.add_argument('commands', nargs='+', help='"-" reads them from the input, one on a line')
+    sending.add_argument('--all', action='store_true', help='print every line of the mod\'s log, not only speech')
+    for name in ('stop', 'restore', 'status'):
+        actions.add_parser(name)
+    asked = parser.parse_args()
+    try:
+        if asked.action == 'start':
+            start(run.Session(game=str(asked.game), until=asked.with_pid), asked.home, asked.saves)
+            print('The game runs in the background and the mod listens.')
+        elif asked.action == 'send':
+            commands = sys.stdin.read().splitlines() if asked.commands == ['-'] else asked.commands
+            return 0 if send(asked.home, [line.strip() for line in commands if line.strip()], asked.all) else 1
+        elif asked.action == 'status':
+            print('\n'.join(said_by_guard(asked.home)))
+            print('A run is under way.' if guard.alive(asked.home) else 'An earlier run was not put back.' if run.load(asked.home) else 'No run.')
+        else:
+            {'stop': stop, 'restore': restore}[asked.action](asked.home)
+    except (run.Refused, client.NotThere, ConnectionError, RuntimeError, ValueError) as problem:
+        print(problem, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
