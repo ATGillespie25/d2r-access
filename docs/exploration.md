@@ -33,6 +33,20 @@ near-room test compares room rectangles with a six-tile gap threshold; it is not
 a verified reveal radius around the player. Visited records physical entry.
 Both histories only grow inside a game.
 
+## Rooms without floor
+
+Some rooms at a level's edge are nothing but cliff: the column at the right edge of the Blood Moor, for one. The automap never draws them, so they stay unexplored for good. Which ground can be walked is learnt anew in
+each game, so H offered them again each time, till a walk had come near enough to end in "No known way" (2026-12-30). Since 2026-12-31 they are remembered.
+
+- `RoomFloor::Of` judges a room when the game has all of it loaded: no floor means that no cell of it can ever be stood on. A shut door, a chest or a barrel can give way, so such a cell counts as floor. **So does ground that is
+  only cut off from here,** such as a river's far bank: there may be a way from elsewhere.
+- `TerrainService::Track` asks this of the loaded rooms at each poll. A room that turns out to have floor after all is taken back, on disk too, and one the player stood in always has some.
+- H, the scanner and the hint after "No known way" leave these rooms out, and Ctrl+O's share doesn't count them. They are not explored ground, and no route is planned by them.
+- They are kept with the seen rooms, of which each is one, since the game has to have loaded it. Shift+O forgets them too.
+- Played 2026-12-31 in test games, the Blood Moor explored in one game and entered again in the next. Before: Ctrl+O "57 percent explored", and H and F three times ended in "No known way, Unexplored".
+  After: "100 percent explored" and "No unexplored ground", with the eleven rooms at the right edge kept as without floor.
+- Logged as `[terrain] level=2 rooms with no ground to stand on, kept as such: ...`, by their tiles.
+
 ## Known ground
 
 Since 2026-12-26 a walk crosses only ground the player could know. The rule is in `known_ground`, the state in
@@ -193,9 +207,7 @@ their rooms again; a regenerated map has another key and starts with none
 (`docs/entity-scan.md`). One position is one place: a known place only takes a
 newer name, destination or kind, so the loaded warp and its preset (different
 id, fraction of a subtile) never rewrite the archive. A stored place whose kind
-and category are not a fixed place is skipped on use. `D2REXP01` archives still load and are
-upgraded on the next save. An older plugin cannot read `D2REXP02`; it leaves the
-archive untouched and cannot load or save exploration until updated.
+and category are not a fixed place is skipped on use.
 
 The game language is not part of the map key. Rooms are tile positions, so an
 archive explored in Spanish serves an English game. Since 2026-09-25 (format
@@ -204,6 +216,17 @@ archive explored in Spanish serves an English game. Since 2026-09-25 (format
 key). On load, the name is read again in the language being played. A place
 stored by `D2REXP02` has no key and keeps its old text until it is found again.
 Earlier formats still load.
+
+The versions, newest last. Each reads all the ones before it, nothing in them is lost, and the next save writes the newest. An older plugin can't read a newer file: it leaves it alone, and neither loads nor saves exploration until it
+is updated.
+
+| Version | What came with it |
+|---|---|
+| `D2REXP01` | rooms, seen or stood in |
+| `D2REXP02` | a map's fixed places |
+| `D2REXP03` | the string key of a place's name |
+| `D2REXP04` | the tiles the automap can draw in a room |
+| `D2REXP05` | a room's third state beside seen and stood in: seen, and [without floor](#rooms-without-floor) |
 
 A background worker handles disk reads, migration and atomic replacement.
 The game callbacks merge cached records and enqueue progress snapshots on the
@@ -245,7 +268,7 @@ matches the build. Tests distinguish interactive stairs from walking crossings,
 cover coincident-exit deduplication and verify the shared exit toggle. Listening
 at a dungeon entrance and a walking area boundary is pending.
 
-- `exploration` suite: both histories, snapshots, layout isolation, queued updates,
+- `exploration` suite: both histories, rooms without floor, a version 4 archive read whole and written again, snapshots, layout isolation, queued updates,
   legacy migration including malformed rows, failed writes and retry, archive
   bounds/corruption.
 - `exit-review`: ordering and tags. `terrain-overview`:

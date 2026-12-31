@@ -360,6 +360,10 @@ bool CurrentSurvey(std::vector<MapSurvey::Landmark>& landmarks, bool jump) {
 	const auto& levelRooms = CurrentRooms(state.level, state.session);
 	const auto shown = TerrainService::ExploredRooms(state.level, levelRooms, world.player);
 	const auto visited = TerrainService::VisitedRooms(state.level, levelRooms);
+	// Nobody can ever go into a room without floor: it is not left to explore, whatever way is asked for.
+	const auto floorless = TerrainService::FloorlessRooms(state.level, levelRooms);
+	const auto among = [](const std::vector<NativeRooms::Room>& rooms, uint64_t id) { return std::ranges::find(rooms, id, &NativeRooms::Room::id) != rooms.end(); };
+	std::erase_if(entries, [&](const auto& entry) { return !entry.explored && among(floorless, entry.room.id) && !among(shown, entry.room.id); });
 	const auto everywhere = RoomCatalogue::Exploration(entries, visited, shown, &grid, true);
 	if (!g_fullAssistance) entries = RoomCatalogue::Exploration(entries, visited, shown, &grid, g_unexploredEverywhere.load());
 	const Strings::Table& strings = Strings::Current();

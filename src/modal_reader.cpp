@@ -1,6 +1,7 @@
 #include "modal_reader.h"
 
 #include "async_log.h"
+#include "body_state.h"
 #include "character_stats_reader.h"
 #include "control_hints.h"
 #include "controller_text.h"
@@ -65,15 +66,38 @@ uint64_t g_selfReadPolled = 0, g_selfReadOpened = 0;
 // screen waits for it, so that it comes first. A wait for the game: nothing signals that no message comes. GUESS: four times that.
 constexpr uint64_t KillerMs = 500;
 std::string g_killer;
+// The death screen's last line asks for a key, which the game doesn't take before the character lies dead. What was said by
+// then, and that line for afterwards; both empty with nothing to wait for.
+std::string g_told, g_prompt;
 
 bool Death(std::string_view panel) { return PanelReaders::Of(panel).body == PanelReaders::Body::Death; }
 
+void EndSentence(std::string& text) {
+	if (!text.empty() && text.back() != '.' && text.back() != '!' && text.back() != '?') text += '.';
+}
 // `words` after what stands in `text`, as a sentence of its own.
 void AddSentence(std::string& text, std::string_view words) {
 	if (words.empty()) return;
-	if (!text.empty() && text.back() != '.' && text.back() != '!' && text.back() != '?') text += '.';
+	EndSentence(text);
 	if (!text.empty()) text += ' ';
 	text += words;
+}
+
+// Whether the game would take the key now. Where the character can't be read nothing would ever tell, and the line is not kept back.
+bool Lies() {
+	const auto& body = BodyState::Now();
+	return !body.read || body.mode == GroundItemLayout::Dead;
+}
+
+// The rest of the death screen. The cursor waits for it: the button does nothing before that either.
+void PollFall(const D2RL::PluginContext* context) {
+	if (g_prompt.empty() || !Lies()) return;
+	AsyncLog::InfoF(context, "[modal] the character lies dead: \"%s\"", g_prompt.c_str());
+	ScreenReader::Speak(g_prompt, false);
+	AddSentence(g_told, g_prompt);
+	QuestionReader::Told(g_lastPanel, g_told);
+	g_told.clear();
+	g_prompt.clear();
 }
 
 const SelfReadScreen* SelfRead(std::string_view panel) {
@@ -87,32 +111,42 @@ void PollSelfRead(const D2RL::PluginContext* context, const SelfReadScreen& scre
 	g_selfReadPolled = now;
 	const uintptr_t panel = NativeWidgets::FindPanel(screen.panel);
 	if (!panel) return;
-	const auto read = [panel](std::string_view box) {
+	const auto raw = [panel](std::string_view box) {
 		const uintptr_t child = NativeWidgets::FindChild(panel, box);
-		std::string raw = child ? NativeWidgets::ReadText(child) : std::string{};
-		for (size_t at = raw.find('\n'); at != std::string::npos; at = raw.find('\n', at + 2)) raw.replace(at, 1, ". ");
-		return ControllerText::Read(raw);
+		return child ? NativeWidgets::ReadText(child) : std::string{};
 	};
-	if (read(screen.filledLast).empty()) return;
+	const auto words = [](std::string text) {
+		for (size_t at = text.find('\n'); at != std::string::npos; at = text.find('\n', at + 2)) text.replace(at, 1, ". ");
+		return ControllerText::Read(text);
+	};
+	const std::string last = raw(screen.filledLast);
+	if (words(last).empty()) return;
 	const bool death = Death(screen.panel);
 	// With a pad the button is named as soon as it has the focus, and what waits would cut that off.
 	if (death && g_killer.empty() && !NativeUi::GameFocus().widget && News::On(News::Topic::GameNotices) && now - g_selfReadOpened < KillerMs) return;
 	std::string text = death ? g_killer : std::string{};
+	// "You have died\nPress ESC to continue.": the last line is the one that asks for the key.
+	const size_t asks = death ? last.rfind('\n') : std::string::npos;
 	for (const auto& sentence : screen.sentences) {
-		std::string words;
+		std::string said;
 		for (const auto box : sentence) {
-			const auto part = read(box);
+			const auto part = words(box == screen.filledLast && asks != std::string::npos ? last.substr(0, asks) : raw(box));
 			if (part.empty()) continue;
-			if (!words.empty()) words += ' ';
-			words += part;
+			if (!said.empty()) said += ' ';
+			said += part;
 		}
-		AddSentence(text, words);
+		AddSentence(text, said);
 	}
+	g_prompt = asks == std::string::npos ? std::string{} : words(last.substr(asks + 1));
+	if (!g_prompt.empty() && Lies()) AddSentence(text, std::exchange(g_prompt, {}));
+	if (!g_prompt.empty()) EndSentence(text);
 	g_selfReadSpoken = true;
 	AsyncLog::InfoF(context, "[modal] %s -> \"%s\"", std::string(screen.panel).c_str(), text.c_str());
 	// The button that has the focus is named within the next updates, and cut this off after 29 ms (2026-12-27).
 	ScreenReader::Urge(text);
-	if (death) QuestionReader::Told(screen.panel, text);
+	if (!death) return;
+	if (g_prompt.empty()) QuestionReader::Told(screen.panel, text);
+	else g_told = text;
 }
 
 // Rows of options, or of anything else to step through: more than a message to be read out.
@@ -159,8 +193,12 @@ bool TakesNotice(std::string_view text) {
 	return true;
 }
 
+const std::string& Told() { return g_told; }
+
 void Reset() {
 	g_lastPanel.clear();
+	g_told.clear();
+	g_prompt.clear();
 	g_selfReadSpoken = false;
 }
 
@@ -178,6 +216,7 @@ void Tick(const D2RL::PluginContext* context) {
 		if (active == LoaderNotifications::Panel) LoaderNotifications::Tick();
 		if (active == TitleScreen::Panel) TitleScreen::Tick(context);
 		if (const auto* screen = SelfRead(active); screen && !g_selfReadSpoken) PollSelfRead(context, *screen);
+		else PollFall(context);
 		if (active == DeleteCountdown::Panel) DeleteCountdown::Tick(context);
 		return;
 	}
@@ -193,6 +232,8 @@ void Tick(const D2RL::PluginContext* context) {
 	g_selfReadPolled = 0;
 	g_selfReadOpened = GetTickCount64();
 	g_killer.clear();
+	g_told.clear();
+	g_prompt.clear();
 	if (active.empty()) return;
 	if (active == MenuLinksPanel && !g_menuNews.load()) {
 		AsyncLog::InfoF(context, "[modal] %s: main menu news off", active.c_str());
@@ -262,4 +303,5 @@ bool Owes() {
 	const uint64_t now = GetTickCount64();
 	return (Death(g_lastPanel) && !g_selfReadSpoken && now < g_selfReadOpened + KillerMs) || g_passing.Waits(now);
 }
+bool OwesFall() { return Death(g_lastPanel) && BodyState::Falls(BodyState::Now()); }
 }

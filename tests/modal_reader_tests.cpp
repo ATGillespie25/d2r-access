@@ -1,5 +1,6 @@
 #include <windows.h>
 
+#include "body_state.h"
 #include "character_stats_reader.h"
 #include "control_hints.h"
 #include "delete_countdown.h"
@@ -57,6 +58,8 @@ const std::vector<std::string>& OpenPanels() {
 bool NotMenu(std::string_view panel) { return panel == "MiniMenuPanel" || panel == "HelpPanelBackground"; }
 }
 bool aHeld = false;
+BodyState::Reading body{.read = true, .body = BodyState::Body::Down, .mode = GroundItemLayout::Dead};
+namespace D2RAccess::BodyState { const Reading& Now() { return body; } }
 namespace D2RAccess::InputDirection { bool FaceButtonHeld(FaceButton button) { return button == FaceButton::A && aHeld; } bool padPlayed = false; bool PadPlayed() { return padPlayed; } }
 namespace D2RAccess::NativeUi {
 Focus GameFocus() { return gameFocus; }
@@ -345,6 +348,50 @@ int main() {
 	Tick();
 	Check(speech.size() == 1 && speech[0].text == "You have died.", "with a pad on its button it is said before that is named");
 	gameFocus = {};
+
+	// 2026-12-31: Escape pressed 0.02 s before the character lay dead was lost, and so was a click on Continue.
+	const auto die = [&](std::string_view killer) {
+		active.clear();
+		Tick();
+		speech.clear();
+		body = {.read = true, .body = BodyState::Body::Down, .mode = GroundItemLayout::Death};
+		promptText = "You have died\nPress ESC to continue.";
+		active = "YouDiedModal";
+		Tick();
+		if (!killer.empty()) (void)ModalReader::TakesNotice(killer);
+		Tick();
+	};
+	die("claudetest was slain by Carver");
+	Check(speech.size() == 1 && speech[0].text == "claudetest was slain by Carver. You have died." && urged, "the death is told at once, and no key asked for");
+	Check(!QuestionReader::Said(active) && ModalReader::Told() == speech[0].text, "the cursor does not come to a button that does nothing yet, and backslash has the words so far");
+	Check(ModalReader::OwesFall(), "a settle waits for the end of the fall");
+	Sleep(300);
+	Tick();
+	Check(speech.size() == 1, "however long the fall takes");
+	body.mode = GroundItemLayout::Dead;
+	Tick();
+	Check(speech.size() == 2 && speech[1].text == "Press ESC to continue." && !speech[1].interrupt, "as the character lies dead the key is asked for, behind what is being said");
+	Check(QuestionReader::Said(active) && QuestionReader::Text(active) == "claudetest was slain by Carver. You have died. Press ESC to continue."
+		&& ModalReader::Told().empty() && !ModalReader::OwesFall(), "then the cursor lands on Continue, and backslash has all of it");
+	Tick();
+	Check(speech.size() == 2, "it is asked for once");
+
+	body.mode = GroundItemLayout::Dead;
+	active.clear(); Tick(); speech.clear();
+	active = "YouDiedModal"; Tick();
+	(void)ModalReader::TakesNotice("claudetest was slain by Carver"); Tick();
+	Check(speech.size() == 1 && speech[0].text == "claudetest was slain by Carver. You have died. Press ESC to continue.", "with the fall over before the words came it is one line");
+
+	die("claudetest was slain by Carver");
+	body = {.read = true, .body = BodyState::Body::Standing, .mode = GroundItemLayout::TownNeutral};
+	active.clear(); Tick();
+	Check(speech.size() == 1 && ModalReader::Told().empty() && !ModalReader::OwesFall(), "a screen that goes during the fall asks for nothing any more");
+	die({});
+	body = {};
+	Sleep(600);
+	Tick();
+	Check(speech.size() == 1 && speech[0].text == "You have died. Press ESC to continue." && !ModalReader::OwesFall(), "where the character can't be read nothing is kept back, and nothing waited for");
+	body = {.read = true, .body = BodyState::Body::Down, .mode = GroundItemLayout::Dead};
 	promptText.clear();
 
 	// The main menu's link bar (a tester, 2026-10-20: it is read on every visit to the menu).

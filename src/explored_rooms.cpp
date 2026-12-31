@@ -14,6 +14,7 @@ bool Memory::Mark(uint32_t level, int tileX, int tileY) {
 bool Memory::Visit(uint32_t level, int tileX, int tileY) {
 	Mark(level, tileX, tileY);
 	const bool added = levels_[level].visited.insert({tileX, tileY}).second;
+	(void)SetFloor(level, tileX, tileY, Floor::Some);
 	dirty_ = dirty_ || added;
 	return added;
 }
@@ -59,6 +60,25 @@ uint32_t Memory::Drawable(uint32_t level, int tileX, int tileY) const {
 	return count == found->second.drawable.end() ? 0 : count->second;
 }
 
+bool Memory::SetFloor(uint32_t level, int tileX, int tileY, Floor floor) {
+	if (floor == Floor::Unknown) return false;
+	if (Visited(level, tileX, tileY)) floor = Floor::Some;
+	auto& stored = levels_[level].floor[{tileX, tileY}];
+	const bool changed = (stored == Floor::None) != (floor == Floor::None);
+	stored = floor;
+	dirty_ = dirty_ || changed;
+	return changed;
+}
+
+bool Memory::Floorless(uint32_t level, int tileX, int tileY) const { return FloorOf(level, tileX, tileY) == Floor::None; }
+
+Floor Memory::FloorOf(uint32_t level, int tileX, int tileY) const {
+	const auto found = levels_.find(level);
+	if (found == levels_.end()) return Floor::Unknown;
+	const auto floor = found->second.floor.find({tileX, tileY});
+	return floor == found->second.floor.end() ? Floor::Unknown : floor->second;
+}
+
 void Memory::Forget() { levels_.clear(); dirty_ = false; }
 void Memory::Forget(uint32_t level) { levels_.erase(level); }
 
@@ -82,7 +102,7 @@ std::vector<Room> Memory::Snapshot(uint32_t level) const {
 	if (found == levels_.end()) return result;
 	result.reserve(found->second.seen.size());
 	for (const auto& [x, y] : found->second.seen)
-		result.push_back({x, y, found->second.visited.count({x, y}) != 0, Drawable(level, x, y)});
+		result.push_back({x, y, found->second.visited.count({x, y}) != 0, Drawable(level, x, y), FloorOf(level, x, y)});
 	return result;
 }
 
@@ -93,6 +113,8 @@ void Memory::Merge(uint32_t level, const std::vector<Room>& rooms) {
 		else Mark(level, room.tileX, room.tileY);
 		// A count already measured this game wins over the stored one.
 		if (room.drawable && !Drawable(level, room.tileX, room.tileY)) SetDrawable(level, room.tileX, room.tileY, room.drawable);
+		// So does what this game has shown of its ground.
+		if (FloorOf(level, room.tileX, room.tileY) == Floor::Unknown) (void)SetFloor(level, room.tileX, room.tileY, room.floor);
 	}
 	dirty_ = wasDirty;
 }

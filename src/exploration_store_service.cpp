@@ -171,6 +171,11 @@ bool Visit(uint32_t level, int tileX, int tileY) {
 	return g_explored.Visit(level, tileX, tileY);
 }
 
+bool SetFloor(uint32_t level, int tileX, int tileY, ExploredRooms::Floor floor) {
+	std::lock_guard lock(g_mutex);
+	return g_explored.SetFloor(level, tileX, tileY, floor);
+}
+
 size_t Count(uint32_t level) {
 	std::lock_guard lock(g_mutex);
 	return g_explored.Count(level);
@@ -249,6 +254,15 @@ bool Known(int level) {
 std::vector<NativeRooms::Room> VisitedRooms(int level, const std::vector<NativeRooms::Room>& rooms) {
 	std::lock_guard lock(g_mutex);
 	return VisitedRoomsLocked(level, rooms);
+}
+
+std::vector<NativeRooms::Room> FloorlessRooms(int level, const std::vector<NativeRooms::Room>& rooms) {
+	std::lock_guard lock(g_mutex);
+	std::vector<NativeRooms::Room> floorless;
+	if (!LoadedKey(level, rooms)) return floorless;
+	std::ranges::copy_if(rooms, std::back_inserter(floorless), [level](const auto& room) {
+		return g_explored.Floorless(static_cast<uint32_t>(level), room.tileX, room.tileY); });
+	return floorless;
 }
 
 OwnGround OwnExploredRooms(int level, const std::vector<NativeRooms::Room>& rooms, CollisionWorld::Position player) {

@@ -21,7 +21,7 @@ inline void Note(Kind kind, std::string text, uint32_t about = 0) {
 // The answer to a key has said it. Without `about`, all of the kind. Whether any waited.
 bool Told(Kind kind, std::optional<uint32_t> about = {});
 bool Waits(Kind kind);
-// No living enemy on screen, and no window open. A world that can't be read shows no enemy: what is new is not kept
+// No living enemy on screen, none dead whose death is still to be noted, and no window open. A world that can't be read shows no enemy: what is new is not kept
 // back for good by a check of the game's code that failed.
 bool Calm();
 // The player fights: struck, cast, or has the key of an attack down. When that last was, for the tutorial alone.

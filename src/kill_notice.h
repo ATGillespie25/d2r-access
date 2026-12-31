@@ -33,6 +33,9 @@ void Said(uint32_t id);
 // Whether that was so and it has not been seen alive since. For a part that would tell of it unasked; a key asking about
 // it is answered.
 bool Told(uint32_t id);
+// The enemy last struck at lies dead, as the last look at the world has it, and nobody has noticed yet: this looks a few times
+// a second. What is only new waits for it (News::Calm).
+bool Unnoted();
 // The player chose this enemy, or was told of it: it is alive, raised by a shaman it may be, and its next death is another.
 void Alive(uint32_t id);
 // An enemy has died since the player was last told that none is left: the act key says so before it takes anything else.

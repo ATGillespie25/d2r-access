@@ -238,6 +238,16 @@ class PlayTests(unittest.TestCase):
                               status(playing=1)])
         self.assertEqual(out[1:], ['  expected: queued Rogue Encampment', '  came: interrupts Loading'], 'and no longer')
 
+    def test_the_list_that_comes_between_two_commands(self):
+        """2026-12-31, 03-leave-game, 1 of 12: only "Main menu" came. The list opens after a settle that heard nothing, so the
+        status after it no longer has the game on its way."""
+        opened = '[ui] target="PanelManager" command="OpenPanel" text="CharacterSelectPanel"'
+        there = status(panels='MainMenuPanel,CharacterSelectPanel')
+        self.assertIsNone(self.play('press enter\ninterrupts Main menu\nsays claudetest, Level <n> Paladin',
+                                    [('press enter', []), settle('[speech] interrupts: Main menu'), settle(),
+                                     status(panels='MainMenuPanel,MainMenuLoadingPanel'), settle(), (*there[:3], [opened]),
+                                     settle('[speech] interrupts: claudetest, Level 5 Paladin'), settle()]))
+
     def test_what_comes_late_is_of_the_step_before(self):
         out = self.play('press tab\ninterrupts Belt\npress up\ninterrupts Bolts',
                         [('press tab', ['[speech] interrupts: Belt']), settle(), ('press up', [], 'done', ['[speech] queued: a tooltip'])])

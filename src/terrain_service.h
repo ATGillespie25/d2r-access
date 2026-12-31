@@ -23,6 +23,9 @@ bool Visited(int level, int tileX, int tileY);
 bool Known(int level); // at least one room of that level seen
 // A validated snapshot of logical rooms stood in on the loaded current level.
 std::vector<NativeRooms::Room> VisitedRooms(int level, const std::vector<NativeRooms::Room>& rooms);
+// Those the game has shown, now or in an earlier one, to have no ground to stand on (room_floor.h): nothing to explore. The same
+// snapshot. They are not explored ground, and no walk is planned by this.
+std::vector<NativeRooms::Room> FloorlessRooms(int level, const std::vector<NativeRooms::Room>& rooms);
 // The fixed places found on this map in any game (MapSurvey::Fixed: exits,
 // waypoints, the stash), so a later game on the same map lists them from
 // anywhere, before the game streams their rooms again. Empty until the

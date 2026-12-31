@@ -78,7 +78,7 @@ namespace MenuScroll { const MenuCursor::Place& Row() { static MenuCursor::Place
 namespace PanelState { bool Unsettled(uint64_t) { return Owing("panels"); } }
 namespace KeyboardMenu { bool Landing() { return Owing("dialog"); } }
 namespace QuestionReader { bool Owes() { return Owing("question"); } }
-namespace ModalReader { bool Owes() { return Owing("modal"); } }
+namespace ModalReader { bool Owes() { return Owing("modal"); } bool OwesFall() { return Owing("fall"); } }
 namespace FailureReader { bool Owes() { return Owing("failure"); } }
 namespace MenuControls { bool Owes() { return Owing("class-choice"); } }
 namespace TextEntry { bool Owes() { return Owing("typing"); } }

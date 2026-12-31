@@ -16,10 +16,14 @@ namespace D2RAccess::ExploredStore {
 namespace {
 constexpr uint64_t FnvOffset = 14695981039346656037ull, FnvPrime = 1099511628211ull;
 // Version 2 adds each map's fixed places after its rooms, version 3 each place's
-// name key, version 4 each room's drawable-tile count; versions 1-3 still read.
-constexpr char Magic[] = "D2REXP04", MagicNoCounts[] = "D2REXP03", MagicNoKeys[] = "D2REXP02", MagicRoomsOnly[] = "D2REXP01";
+// name key, version 4 each room's drawable-tile count, version 5 the state of a room without floor; versions 1-4 still read.
+constexpr char Magic[] = "D2REXP05", MagicNoFloors[] = "D2REXP04", MagicNoCounts[] = "D2REXP03", MagicNoKeys[] = "D2REXP02", MagicRoomsOnly[] = "D2REXP01";
 using Table = Store::Table;
 using Room = ExploredRooms::Room;
+using ExploredRooms::Floor;
+// A room's state in the archive. Floorless: seen, and nobody can stand anywhere in it.
+enum class State : uint8_t { Seen = 1, Visited = 2, Floorless = 3 };
+State StateOf(const Room& room) { return room.visited ? State::Visited : room.floor == Floor::None ? State::Floorless : State::Seen; }
 void Fnv(uint64_t& hash, uint8_t byte) { hash ^= byte; hash *= FnvPrime; }
 void Put(std::vector<uint8_t>& bytes, uint64_t value, int count) {
 	for (int i = 0; i < count; ++i) bytes.push_back(static_cast<uint8_t>(value >> (i * 8)));
@@ -39,7 +43,7 @@ uint64_t Checksum(const std::vector<uint8_t>& bytes, size_t end) {
 bool SameRooms(const std::vector<Room>& a, const std::vector<Room>& b) {
 	if (a.size() != b.size()) return false;
 	for (size_t i = 0; i < a.size(); ++i)
-		if (a[i].tileX != b[i].tileX || a[i].tileY != b[i].tileY || a[i].visited != b[i].visited || a[i].drawable != b[i].drawable) return false;
+		if (a[i].tileX != b[i].tileX || a[i].tileY != b[i].tileY || StateOf(a[i]) != StateOf(b[i]) || a[i].drawable != b[i].drawable) return false;
 	return true;
 }
 std::vector<Room> UnionRooms(const std::vector<Room>& a, const std::vector<Room>& b) {
@@ -49,6 +53,8 @@ std::vector<Room> UnionRooms(const std::vector<Room>& a, const std::vector<Room>
 			auto& merged = rooms.try_emplace({room.tileX, room.tileY}, room).first->second;
 			merged.visited = merged.visited || room.visited;
 			merged.drawable = std::max(merged.drawable, room.drawable);
+			if (room.floor != Floor::Unknown) merged.floor = room.floor;
+			if (merged.visited) merged.floor = Floor::Some;
 		}
 	std::vector<Room> result;
 	result.reserve(rooms.size());
@@ -70,7 +76,7 @@ bool Encode(const Table& table, std::vector<uint8_t>& bytes) {
 		for (const auto& room : entry.rooms) {
 			Put(bytes, static_cast<uint32_t>(room.tileX), 4);
 			Put(bytes, static_cast<uint32_t>(room.tileY), 4);
-			bytes.push_back(room.visited ? 2 : 1);
+			bytes.push_back(static_cast<uint8_t>(StateOf(room)));
 			Put(bytes, room.drawable, 4);
 		}
 		if (entry.places.size() > MaxPlaces) return false;
@@ -92,7 +98,8 @@ bool Encode(const Table& table, std::vector<uint8_t>& bytes) {
 }
 bool Decode(const std::vector<uint8_t>& bytes, Table& table) {
 	if (bytes.size() < 20 || bytes.size() > MaxArchiveBytes) return false;
-	const bool withCounts = std::equal(Magic, Magic + 8, bytes.begin());
+	const bool withFloors = std::equal(Magic, Magic + 8, bytes.begin());
+	const bool withCounts = withFloors || std::equal(MagicNoFloors, MagicNoFloors + 8, bytes.begin());
 	const bool withKeys = withCounts || std::equal(MagicNoCounts, MagicNoCounts + 8, bytes.begin());
 	const bool withPlaces = withKeys || std::equal(MagicNoKeys, MagicNoKeys + 8, bytes.begin());
 	if (!withPlaces && !std::equal(MagicRoomsOnly, MagicRoomsOnly + 8, bytes.begin())) return false;
@@ -114,10 +121,13 @@ bool Decode(const std::vector<uint8_t>& bytes, Table& table) {
 		record.rooms.reserve(static_cast<size_t>(word));
 		for (uint64_t j = 0; j < word; ++j) {
 			uint64_t x = 0, y = 0, flag = 0;
-			if (!Get(bytes, at, x, 4) || !Get(bytes, at, y, 4) || !Get(bytes, at, flag, 1) || (flag != 1 && flag != 2)) return false;
+			if (!Get(bytes, at, x, 4) || !Get(bytes, at, y, 4) || !Get(bytes, at, flag, 1)) return false;
+			const auto state = static_cast<State>(flag);
+			if (state != State::Seen && state != State::Visited && (state != State::Floorless || !withFloors)) return false;
 			uint64_t drawable = 0;
 			if (withCounts && !Get(bytes, at, drawable, 4)) return false;
-			record.rooms.push_back({static_cast<int32_t>(x), static_cast<int32_t>(y), flag == 2, static_cast<uint32_t>(drawable)});
+			record.rooms.push_back({static_cast<int32_t>(x), static_cast<int32_t>(y), state == State::Visited, static_cast<uint32_t>(drawable),
+				state == State::Floorless ? Floor::None : Floor::Unknown});
 		}
 		if (withPlaces) {
 			if (!Get(bytes, at, word, 2) || word > MaxPlaces) return false;

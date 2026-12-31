@@ -40,6 +40,9 @@ struct Reading {
 
 // Once an update, before anything in it asks. UI thread only.
 void Sample();
+// The player died, and the game still has the character falling: it takes no key and no click on the death screen before the
+// character lies there (docs/engine-facts.md#dying).
+inline bool Falls(const Reading& body) { return body.read && body.body == Body::Down && body.mode != GroundItemLayout::Dead; }
 // As that update began: an order given since does not show yet.
 const Reading& Now();
 }

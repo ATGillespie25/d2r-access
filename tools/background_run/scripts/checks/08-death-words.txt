@@ -1,15 +1,17 @@
-# "Bugs of the second live run" 9: the death's words, then backslash.
+# "Bugs of the second live run" 9: the death's words, then backslash. The key is asked for once the game takes it, as the
+# character lies dead: `settle` waits for that (`fall`).
 start play
 character claudetest
 
 do act
   allow <any>
 make dead
-  says <any>You have died. Press ESC to continue.
+  says <any>You have died.
+  queued Press ESC to continue.
   queued Continue
   allow <any>
 do survey-repeat
-  says <any>You have died<any>Continue, 1/1
+  says <any>You have died. Press ESC to continue. Continue, 1/1
   allow <any>
 press escape
   allow <any>

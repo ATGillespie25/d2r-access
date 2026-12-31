@@ -33,6 +33,8 @@ void LoadLevel(const D2RL::PluginContext* context, const NativeLevelExits::Layou
 
 void Mark(uint32_t level, int tileX, int tileY);  // the game keeps the room streamed
 bool Visit(uint32_t level, int tileX, int tileY); // stood in; true the first time
+// What the room's ground turned out to be (room_floor.h); true when it is, or is no longer, without floor.
+bool SetFloor(uint32_t level, int tileX, int tileY, ExploredRooms::Floor floor);
 size_t Count(uint32_t level);
 size_t VisitedCount(uint32_t level);
 

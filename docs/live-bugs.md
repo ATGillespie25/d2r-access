@@ -10,13 +10,6 @@ Found on 2026-12-30 by an assistant's run of b7128940, in its log. The timers of
 
 - **The character stops on the way** on a long walk up to something: 148 ms in the middle, several times. What is left of the sluggishness the owner reported on 2026-12-31, with the time the voice takes to
   start, which isn't measured. [The rest](answer-times.md) is mended.
-- H then F ended in "No known way, Unexplored" six times in the first Blood Moor stretch, and never in 51 later walks elsewhere. The cause: 73 of
-  that map's 84 rooms were explored in an earlier game, which is kept on disk, and the other 11 are the column at its right edge (x 5380) with no way
-  in. Which ground can be walked is learnt anew in each game, so H offers such a room till a walk comes near enough to see it is shut. The walk is
-  right to end so. A fix has to keep shut rooms with the explored ones, in a new version of that file, and only those no way can ever lead to: a river's
-  far bank is shut too, seen from this side. Now the line `no way on foot` counts the room's cells seen and open. All seen and none open: safe to keep.
-- **"Found, Den of Evil" is said before "No enemies"** when the last enemy of a fight dies (2026-12-31, at 60 updates a second, `03-kill-one-of-three`): news that waits for calm
-  went out 131 ms before the kill was noted. `News::Calm` sees no living enemy at once, the kill is found later. The fight's outcome is to come first ([speech design](speech-design.md), 2.9). Low: the owner wouldn't mind it.
 
 ### Circling before an enemy out of reach, 2026-12-31
 
@@ -26,12 +19,6 @@ F on an enemy that stands behind something, in the Blood Moor from 5226,6145 to 
 
 ### Checks that sometimes fail, 2026-12-31
 
-The first is explained, the others aren't looked into. Counted over 12 plays of all 18 scripts.
-
-- `08-death-words`, 3 of 12, and 21 of 34 later that day on the build with the speed-ups. The cause, read in four logs: the game takes Escape only once the character has finished falling (mode 0, then 17), 1.07 s after the
-  death. The failed play pressed 19 ms before that, the three good ones at that moment or after. The script grew too fast for it; the mod loses nothing. But a player who presses that early hears nothing either, though the
-  words have just told them to press: Escape has to be pressed again.
-- `03-leave-game`, 1 of 12: "Main menu" came where the character's line was expected.
 - `make monster ... still` never shows where the ground is taken, near 5229,6145 and 5234,6145 in the Blood Moor. The place is at fault, not the count of updates: the same place fails each time.
 
 ### Found in the background, 2026-12-30
@@ -45,6 +32,9 @@ In play:
   the second that is allowed. The next F, given standing still, used it at once; a shrine used the same way at the end of a walk worked. So the game may have dropped an
   order that came as the character was still moving, but nothing in the log shows it, and nothing was changed. The log now has a line for each refusal, `[act] refused id=`: what the body was
   doing as the order was given and at the end, and how far off both times.
+  Looked at again on 2026-12-31, without finding the cause. Ruled out, from the logs of the test games: that the game drops whatever is ordered in the update in which a walk ends. Doors ordered so opened
+  every time. Two of them the host first put off (result 4, "try again") and did in its next turn, 16 and 33 ms later. Also that our own stop cut the order short: the walk gives up its hold before the order goes out and stops nothing
+  afterwards (READ). The log of that night is gone, and no bed was used in any that is kept. In a test game the log now has the host's answer to each command, `[measure] command 0x41`.
 
 The rest of "In play" was mended on 2026-12-31 and waits to be [heard](live-checks.md).
 
