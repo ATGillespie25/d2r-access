@@ -70,7 +70,10 @@ mod's log. Many were probably the assistant deciding on its next step, though qu
 - **A test character kept ready,** with a level, points to spend and a mixed bag, so that no run starts by earning them. Its save is put
   in place for the run and taken out afterwards.
 
-To find out first: whether the game keeps running and takes input in the background, and how it reads keys itself.
+An experiment settled the main question the same day: [the game runs and takes keys behind other windows](engine-facts.md#running-behind-other-windows). The way chosen
+is a test mode inside the mod: commands by name over a pipe that only this user can open, `[speech]` lines from the log, no screen reader, and a `-mod` folder for the
+test character. In test mode neither the mod nor the game may move the real pointer. A second Windows session is out, since only one is active at a time. A
+hidden desktop and a virtual machine stay in reserve.
 
 It must be off by default and reachable only from this computer, and text typed into a password box must never appear in the stream.
 
