@@ -1,7 +1,7 @@
 """Plays Diablo II: Resurrected behind the other windows, by name and in silence. docs/testing.md, "In the background".
 
   run.py start [--saves FOLDER] [--with-pid PID]   starts the game; FOLDER holds characters to copy in
-  run.py send "do jump-exit-nearest" settle        sends commands in turn and prints what the mod said
+  run.py send "do jump-exit-nearest" settle        sends commands in turn and prints what the mod said to each
   run.py status                                    whether a run is under way
   run.py stop                                      ends the game and puts everything back
   run.py restore                                   the same after a guard that was itself ended
@@ -68,18 +68,35 @@ def start(session, home, characters=None):
 
 
 def send(home, commands, everything=False, out=print):
-    """Prints each command, what the mod said, and the answer. Whether all were done."""
+    """Prints for each command its name, what the mod said to it, and the answer. Whether all were done.
+
+    All that stands between two names is of the first, also what came after its answer. What came after the last send
+    is printed first by the next one, so that no line of the log is lost or printed twice.
+    """
     session, good = run.load(home), True
     if not session or not guard.alive(home):
         raise run.Refused('no run is under way')
     with client.Client(session, home) as connection:
-        for command in commands:
-            answer, lines = connection.do(command)
+        def show(lines):
             for line in lines:
                 if everything or client.worth_reading(line):
                     out(line)
-            out(f'{command}: {answer}')
-            good = good and not answer.startswith(('error', 'refused', 'not taken'))
+
+        try:
+            for place, command in enumerate(commands):
+                before = connection.last
+                earlier, lines, answer = connection.do(command)
+                if not place and any(everything or client.worth_reading(line) for line in earlier):
+                    out(f'> still of {before}' if before else '> from the start')
+                show(earlier)
+                out(f'> {command}')
+                show(lines)
+                out(f'= {answer}')
+                connection.printed()
+                good = good and not answer.startswith(('error', 'refused', 'not taken'))
+        finally:  # also when the game has gone: then these are its last words
+            show(connection.unread())
+            connection.printed()
     return good
 
 

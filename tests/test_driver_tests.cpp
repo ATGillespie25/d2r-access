@@ -6,6 +6,7 @@
 #include "game_window.h"
 #include "input_actions.h"
 #include "keyboard_service.h"
+#include "menu_cursor_service.h"
 #include "menu_mouse.h"
 #include "movement_service.h"
 #include "native_ui.h"
@@ -23,6 +24,7 @@
 
 #include <share.h>
 
+#include <algorithm>
 #include <functional>
 #include <map>
 #include <string>
@@ -32,7 +34,8 @@ using namespace D2RAccess;
 
 namespace {
 std::vector<std::string> g_log, g_panels;
-std::string g_focus;
+std::string g_focus, g_cursor;
+unsigned g_lost = 0;
 bool g_walking = false, g_talking = false;
 unsigned long long g_spoken = 0;
 std::vector<Play::Command> g_posted;
@@ -58,12 +61,14 @@ void WarnF(const D2RL::PluginContext*, const char* format, ...) noexcept {
 	g_log.emplace_back(text);
 }
 }
+namespace AsyncLog { unsigned Lost() noexcept { return g_lost; } }
 namespace ActWatch { bool Owes() { return false; } bool OwesHop() { return false; } }
 namespace KeyboardService { bool Playing() { return true; } void Post(Play::Command command) { g_posted.push_back(command); } }
+namespace MenuCursorService { const MenuCursor::Place& At() { static MenuCursor::Place at; at.widget = g_cursor.empty() ? 0u : 3u; return at; } }
 namespace MenuMouse { bool Busy() { return false; } }
 namespace MovementService { bool Underway() { return g_walking; } }
 namespace NativeUi { Focus CurrentFocus() { return {1, g_focus.empty() ? 0u : 2u}; } }
-namespace NativeWidgets { std::string ReadName(uintptr_t) { return g_focus; } }
+namespace NativeWidgets { std::string ReadName(uintptr_t widget) { return widget == 3 ? g_cursor : g_focus; } }
 namespace News { void Note(Fact) {} }
 namespace PanelState { const std::vector<std::string>& OpenPanels() { return g_panels; } bool IsOpen(std::string_view) { return false; } }
 namespace PlayScreen { bool Loading() { return false; } }
@@ -119,11 +124,18 @@ bool Logged(std::string_view part) {
 	return false;
 }
 
+// One update of the game. `during` is a service between the two rows of the driver, as every other one is.
+void Update(const std::function<void()>& during = {}) {
+	TestDriver::Tick(&context);
+	if (during) during();
+	TestDriver::AfterUpdate(&context);
+}
+
 class Runner {
 public:
 	explicit Runner(const std::wstring& path) {
 		Check(Within([&] { return (pipe_ = CreateFileW(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr)) != INVALID_HANDLE_VALUE; }), "the runner gets in");
-		Check(Next() == "d2r-access test 1", "and is greeted");
+		Check(Next() == "d2r-access test 2", "and is greeted");
 	}
 	~Runner() { CloseHandle(pipe_); }
 	void Send(const std::string& line) {
@@ -131,9 +143,9 @@ public:
 		Check(WriteFile(pipe_, (line + "\n").c_str(), static_cast<DWORD>(line.size() + 1), &written, nullptr), "a line is sent");
 	}
 	// The next line back, with the game running meanwhile.
-	std::string Next() {
+	std::string Next(const std::function<void()>& during = {}) {
 		Check(Within([&] {
-			TestDriver::Tick(&context);
+			Update(during);
 			DWORD there = 0, got = 0;
 			if (PeekNamedPipe(pipe_, nullptr, 0, nullptr, &there, nullptr) && there) {
 				std::string text(there, '\0');
@@ -165,7 +177,7 @@ void Off() {
 	const DWORD handles = Handles();
 	Check(TestDriver::Register(&context), "without the variable it starts, by doing nothing");
 	Check(Handles() == handles, "no pipe, no thread and no other handle is opened");
-	for (int i = 0; i < 10; ++i) TestDriver::Tick(&context);
+	for (int i = 0; i < 10; ++i) Update();
 	Check(Handles() == handles && g_calls.empty() && g_log.empty() && GameWindow::Refusals() == 0, "and nothing is ever done, or said");
 	WIN32_FIND_DATAW found{};
 	const HANDLE find = FindFirstFileW(L"\\\\.\\pipe\\*", &found);
@@ -187,33 +199,49 @@ void On() {
 	Add("act", Key::F, Modifier::None);
 	Add("jump-exit-nearest", Key::L, Modifier::Control);
 	Add("walk", Key::W, Modifier::None);
+	Add("skill-four", Key::A, Modifier::None);
+	Add("keyboard-target-next", Key::Tab, Modifier::None);
 	Check(TestDriver::Register(&context), "it starts");
 	const std::wstring path = Path + std::wstring(token, token + 32);
 	{
 		Runner runner(path);
-		Check(runner.Ask("names") == "1 act jump-exit-nearest walk", "it says what it can do");
+		Check(runner.Ask("names") == "1 act jump-exit-nearest walk skill-four keyboard-target-next", "it says what it can do");
 
 		Check(runner.Ask("do jump-exit-nearest") == "2 done", "an action is done");
 		Check(g_calls.size() == 2 && g_calls[0].kind == ActionEventKind::Pressed && g_calls[0].keyDown && g_calls[0].controlDown, "its key and modifier are down as it is called");
 		Check(g_calls[1].kind == ActionEventKind::Released && !g_calls[1].keyDown && !g_calls[1].controlDown, "and up again after");
-		Check(Logged("[test] 2 do jump-exit-nearest: done"), "the log says where its lines end");
+		Check(Logged("[test] begins 2 do jump-exit-nearest") && Logged("[test] 2 do jump-exit-nearest: done"), "the log says where its lines begin and end");
+
+		// What the services make of a key in the same update stands in the log between the two.
+		g_log.clear();
+		std::vector<bool> seen;
+		runner.Send("do act");
+		Check(runner.Next([&] {
+			seen.push_back(GameWindow::KeyDown('F'));
+			if (seen.back()) g_log.emplace_back("[speech] interrupts: an answer");
+		}) == "3 done", "an action the readers answer");
+		const auto line = [](std::string_view part) { return std::ranges::find_if(g_log, [&](const std::string& each) { return each.find(part) != std::string::npos; }) - g_log.begin(); };
+		Check(line("begins 3") < line("an answer") && line("an answer") < line("3 do act: done"), "the answer to a key is between its beginning and its end");
+		Check(std::ranges::count(seen, true) == 2 && !seen.back(), "each service sees a tapped key down in two updates, and then up");
+		g_log.clear();
+		g_calls.clear();
 
 		g_calls.clear();
 		g_keeps = false;
-		Check(runner.Ask("do act").starts_with("3 not taken"), "a key the mod leaves to the game is told");
+		Check(runner.Ask("do act").starts_with("4 not taken"), "a key the mod leaves to the game is told");
 		g_keeps = true;
-		Check(runner.Ask("do nothing-such").starts_with("4 error"), "and a name nobody has");
+		Check(runner.Ask("do nothing-such").starts_with("5 error"), "and a name nobody has");
 
 		g_log.clear();
-		Check(runner.Ask("type hunter2").starts_with("5 error"), "text is no command");
-		Check(runner.Ask("hunter2").starts_with("6 error"), "whatever it is");
+		Check(runner.Ask("type hunter2").starts_with("6 error"), "text is no command");
+		Check(runner.Ask("hunter2").starts_with("7 error"), "whatever it is");
 		Check(!Logged("hunter2"), "and is never in the log");
 
 		g_calls.clear();
-		Check(runner.Ask("hold walk") == "7 done" && g_calls.size() == 1 && GameWindow::KeyDown('W'), "a key can be held");
-		Check(runner.Ask("settle").starts_with("8 not taken"), "and nothing settles meanwhile");
-		Check(runner.Ask("release walk") == "9 done" && g_calls.size() == 2 && !GameWindow::KeyDown('W'), "until it is let go");
-		Check(runner.Ask("release walk").starts_with("10 not taken"), "once");
+		Check(runner.Ask("hold walk") == "8 done" && g_calls.size() == 1 && GameWindow::KeyDown('W'), "a key can be held");
+		Check(runner.Ask("settle").starts_with("9 not taken"), "and nothing settles meanwhile");
+		Check(runner.Ask("release walk") == "10 done" && g_calls.size() == 2 && !GameWindow::KeyDown('W'), "until it is let go");
+		Check(runner.Ask("release walk").starts_with("11 not taken"), "once");
 
 		g_calls.clear();
 		for (const char* panel : {"D2RLoaderMultiplayerPanel", "PartyPanel", "TradeLayout", "ChatPanel"}) {
@@ -223,8 +251,23 @@ void On() {
 		g_panels = {"MainMenuPanel"};
 		g_focus = "TCP";
 		Check(runner.Ask("press space").find("refused") != std::string::npos, "nor on the button of the multiplayer window");
-		Check(runner.Ask("status").find("focus=TCP panels=MainMenuPanel") != std::string::npos, "the runner can see why");
+		Check(runner.Ask("press enter").find("refused") != std::string::npos && runner.Ask("do act").find("refused") != std::string::npos
+			&& runner.Ask("do skill-four").find("refused") != std::string::npos && runner.Ask("hold skill-four").find("refused") != std::string::npos, "whatever would press it");
+		const auto status = runner.Ask("status");
+		Check(status.find("focus=TCP panels=MainMenuPanel") != std::string::npos, "the runner can see why");
+		Check(status.find(" updates=") != std::string::npos && status.find("/s longest-gap=") != std::string::npos, "and how fast the game goes");
 		Check(g_calls.empty(), "no action was called");
+		Check(runner.Ask("do keyboard-target-next").ends_with(" done") && g_calls.size() == 2, "the cursor can leave it");
+		Check(runner.Ask("press tab").find("no window") != std::string::npos, "with the game's keys too");
+		g_calls.clear();
+		g_focus = "ListItem0";
+		g_cursor = "TCP";
+		Check(runner.Ask("press enter").find("refused") != std::string::npos && runner.Ask("do skill-four").find("refused") != std::string::npos, "the mod's cursor on it is enough");
+		g_cursor.clear();
+		// The cursor comes to it between the two updates of a key.
+		runner.Send("do skill-four");
+		Check(runner.Next([] { if (GameWindow::KeyDown('A')) g_cursor = "TCP"; }).find("refused") != std::string::npos && g_calls.empty() && !GameWindow::KeyDown('A'), "it is asked again before the action");
+		g_cursor.clear();
 		g_panels.clear();
 		g_focus.clear();
 
@@ -242,22 +285,37 @@ void On() {
 		// Settling waits for what is under way, not for a time.
 		g_walking = true;
 		runner.Send("settle");
-		for (int i = 0; i < 300; ++i) TestDriver::Tick(&context);
+		for (int i = 0; i < 300; ++i) Update();
 		g_walking = false;
 		g_talking = true;
-		for (int i = 0; i < 300; ++i) TestDriver::Tick(&context);
+		for (int i = 0; i < 300; ++i) Update();
 		Check(!Logged("settle: settled"), "a walk and a phrase are waited for, however long");
 		g_talking = false;
+		for (int i = 0; i < 300; ++i) Update();
+		Check(!Logged("settle: settled"), "a fast game's many updates are not silence yet");
 		Check(runner.Next().ends_with(" settled"), "and then it is settled");
+		// A slow game's: as many updates as it made in the first live run took 8 seconds for the same silence.
+		const auto began = GetTickCount64();
+		runner.Send("settle");
+		Check(runner.Next([] { Sleep(150); }).ends_with(" settled") && GetTickCount64() - began < 3000, "at 7 updates a second it takes no longer than it must");
+		g_log.clear();
+		runner.Send("settle");
+		for (int i = 0; i < 3; ++i) Update([] { Sleep(500); });
+		Check(!Logged("settle: settled"), "a few updates that took long are no silence");
+		Check(runner.Next().ends_with(" settled"), "the next ones are");
+
+		g_lost = 7;
+		Update();
+		Check(Logged("lost 7 lines"), "what the log lost is told");
 
 		Check(runner.Ask("hold walk").ends_with(" done"), "a key is held once more");
 		g_walking = true;
 	}
-	Check(Within([] { TestDriver::Tick(&context); return !g_posted.empty(); }) && g_posted[0] == Play::Command::Stop, "a runner that goes away leaves nobody walking");
+	Check(Within([] { Update(); return !g_posted.empty(); }) && g_posted[0] == Play::Command::Stop, "a runner that goes away leaves nobody walking");
 	Check(!GameWindow::KeyDown('W') && g_calls.back().kind == ActionEventKind::Released, "and no key held");
 	{
 		Runner again(path);
-		Check(again.Ask("names").ends_with("act jump-exit-nearest walk"), "the next one can go on");
+		Check(again.Ask("names").ends_with("act jump-exit-nearest walk skill-four keyboard-target-next"), "the next one can go on");
 	}
 	TestDriver::Unregister();
 	Check(CreateFileW(path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr) == INVALID_HANDLE_VALUE, "at the end the pipe is gone");
@@ -297,13 +355,21 @@ int Serve(const char* log, bool plain) {
 	const bool started = TestDriver::Register(&context);
 	if (started) g_log.emplace_back("d2r-access loaded.");
 	g_log.emplace_back("[speech] interrupts: Title Screen");
-	for (size_t called = 0;;) {
+	for (uint64_t called = 0, late = 0;;) {
 		for (MSG message{}; PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE);) {
 			if (message.message == WM_QUIT) { TestDriver::Unregister(); return 0; }
 			DispatchMessageW(&message);
 		}
 		if (started) TestDriver::Tick(&context);
-		for (; called < g_calls.size(); ++called) if (g_calls[called].kind == ActionEventKind::Pressed) g_log.push_back("[speech] interrupts: " + g_calls[called].id);
+		for (; called < g_calls.size(); ++called) if (g_calls[called].kind == ActionEventKind::Pressed) {
+			g_log.push_back("[speech] interrupts: " + g_calls[called].id);
+			late = GetTickCount64() + 300; // and more of it once the command is long answered, as a tooltip comes
+		}
+		if (late && GetTickCount64() >= late) {
+			g_log.emplace_back("[speech] queued: something later");
+			late = 0;
+		}
+		if (started) TestDriver::AfterUpdate(&context);
 		WriteLog(log);
 		Sleep(2);
 	}

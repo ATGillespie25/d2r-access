@@ -342,6 +342,8 @@ constexpr ServiceTable::Row Services[] = {
 	// Once every reader has had its turn at the stick.
 	{"LogRightStickPush", NotePush},
 	{"News", Tick<News::Tick>, Start<News::Register>, News::Unregister, "[news] Its session listener failed."},
+	// The last of all: what a test's command has done in this update is in the log before its answer.
+	{"TestAnswer", Tick<TestDriver::AfterUpdate>},
 
 	// Without work of their own in an update.
 	{"Localization", nullptr, StartLocalization, Localization::Shutdown, "Localization service unavailable; panel titles will use internal names."},
@@ -388,6 +390,7 @@ static_assert(ServiceTable::Find(Services, "InputDirection") == 0, "every reader
 static_assert(ServiceTable::Before(Services, "KeyboardService", "KeyboardMenu", "MenuNavigation/SkillNavigation", "GameTextReader",
 	"MapSurveyService", "RouteDescription", "SkillHotkeyService"), "a key posts what these take in the same update");
 static_assert(ServiceTable::Before(Services, "TestDriver", "KeyboardService"), "a test's key is answered in the update it is pressed in");
+static_assert(ServiceTable::Before(Services, "News", "TestAnswer"), "a test is answered after all that is said in an update");
 static_assert(ServiceTable::Before(Services, "GameTextReader", "FocusTracker", "TabHighlight", "QuestService", "TutorialService",
 	"GroundItemService", "MapSurveyService", "NpcService", "SkillHotkeyService"), "these ask whether it has the speech");
 static_assert(ServiceTable::Before(Services, "PanelList", "PanelAudit", "WindowAnnouncer"), "every reader asks which panels are open");

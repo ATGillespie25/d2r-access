@@ -33,6 +33,7 @@ they post, and window titles come before what stands in the window.
 | Menus and texts | `GameTextReader`, `FocusTracker`, then the readers of single things |
 | The world | quests, rooms, places, terrain, items, the scanner, enemies, life, trade |
 | Checks for the log | `FocusProbe`, `LogRightStickPush` |
+| The end | `News`, then `TestAnswer`, which answers a test's command after all that came of it in the update |
 
 `GameTextReader` says whether it has the speech (`uiOwnsSpeech`). If it has, `FocusTracker` is left out, and quests,
 items, the scanner and others hold back what nobody asked for.
@@ -142,8 +143,8 @@ test mode it says what Windows says. In [test mode](testing.md#in-the-background
 behind, the keys are the ones the test holds down, no pad is connected, and real input is refused and counted.
 
 `TestDriver` does what a runner asks for by name. It feeds the action's key to `game_window`, calls the action's callback
-as the loader would (`InputActions::Fire`), and lets go an update later, so all that follows is what a real key does. What
-it may not do is decided in `test_command`, pure.
+as the loader would (`InputActions::Fire`) in the next update, and lets go at the end of that one, so all that follows is
+what a real key does. What it may not do is decided in `test_command`, pure.
 
 ## Menus and what they say
 

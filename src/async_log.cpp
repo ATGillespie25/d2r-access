@@ -1,6 +1,7 @@
 #include "async_log.h"
 #include "process_lifetime.h"
 
+#include <atomic>
 #include <condition_variable>
 #include <cstdarg>
 #include <cstdio>
@@ -21,6 +22,7 @@ std::deque<Message> g_pending;
 ProcessLifetime<std::thread> g_threadOwner;
 std::thread& g_thread = g_threadOwner.Get();
 bool g_running = false;
+std::atomic<unsigned> g_lost{0};
 
 void Run() {
 	for (;;) {
@@ -43,7 +45,10 @@ void Queue(const D2RL::PluginContext* context, D2RL::LogFn write, const char* te
 	try {
 		std::lock_guard lock(g_mutex);
 		if (!g_running) return;
-		if (g_pending.size() == MaxPendingMessages) g_pending.pop_front();
+		if (g_pending.size() == MaxPendingMessages) {
+			g_pending.pop_front();
+			++g_lost;
+		}
 		g_pending.push_back({context, write, text});
 	} catch (...) { return; } // diagnostic allocation must never kill a UI/worker callback
 	g_wake.notify_one();
@@ -76,6 +81,8 @@ void Shutdown() {
 	g_wake.notify_all();
 	if (g_thread.joinable()) g_thread.join(); // context stays valid until the worker exits
 }
+
+unsigned Lost() noexcept { return g_lost.load(std::memory_order_relaxed); }
 
 void Info(const D2RL::PluginContext* context, const char* text) noexcept { Queue(context, D2RL::ApiLogInfo(Api(context)), text); }
 void Warn(const D2RL::PluginContext* context, const char* text) noexcept { Queue(context, D2RL::ApiLogWarn(Api(context)), text); }

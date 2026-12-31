@@ -3,6 +3,7 @@ driver and pipe. No game is started, and nothing of the owner's is read.
 
 Usage: background_run_tests.py <test-driver-tests.exe>
 """
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -183,9 +184,101 @@ class LogTests(Folders):
             log.write(b'lf\r\n')
         self.assertEqual(tail.lines(), ['half'])
         self.assertEqual(LogTail(self.log, **place).lines(), ['half'], 'another reader goes on where the first was')
+        with open(self.log, 'ab') as log:
+            log.write(b'[x] [Plugin:d2r-access] [speech] queued: two\nlines\r\n[x] [Plugin:d2r-access] next\r\n')
+        self.assertEqual(tail.line(), '[speech] queued: two')
+        self.assertEqual(LogTail(self.log, **tail.place()).lines(), ['    lines', 'next'], 'a line not given out yet is still to be read')
+        self.assertTrue(client.worth_reading('    lines'), 'a text of two lines is read to its end')
+        self.assertEqual(tail.lines(), ['    lines', 'next'])
         self.log.write_bytes(b'[2026-01-01 00:00:00.000] [INFO] [Plugin:d2r-access] ' + b'n' * 4000 + b'\n')  # longer than the old one was
         self.assertEqual([line[0] for line in tail.lines()], ['n'], 'a new log is read from its start')
         self.assertEqual(tail.beginning()['offset'], 0)
+
+
+def logged(*texts):
+    return ''.join(f'[2026-12-30 21:15:02.{place:03}] [INFO] [Plugin:d2r-access] {text}\r\n' for place, text in enumerate(texts)).encode()
+
+
+class Scripted(client.Client):
+    """The runner's end with a mod that writes a given piece of log to each command, all of it before it answers."""
+    def __init__(self, log, seen, pieces, number):
+        self.path, self.pieces, self.number = log, pieces, number
+        self.follow(log, seen)
+
+    def ask(self, command):
+        with open(self.path, 'ab') as log:
+            log.write(self.pieces.pop(0))
+        self.number += 1
+        return self.number, 'done'
+
+
+class EveryLineOnceTests(Folders):
+    # As the first live run logged it: what the key did stands after the line that ends the command, and both came in
+    # one write.
+    PIECES = [
+        ['[test] begins 11 press tab', '[test] 11 press tab: done', '[cursor] order next list: ListItem0 -> TCP',
+         '[speech] interrupts: Multiplayer, button'],
+        ['[pump] 34 ticks in 5063 ms, longest gap 266 ms', '[test] begins 12 settle', '[speech] queued: Ladder', '[test] 12 settle: settled'],
+        ['[test] begins 13 press left', '[cursor] order previous list: TCP -> ListItem0', '[test] 13 press left: done', '[speech] interrupts: Hero'],
+    ]
+
+    def setUp(self):
+        super().setUp()
+        self.log.write_bytes(logged('d2r-access loaded.'))
+        self.seen = self.home / 'seen.json'
+        self.seen.write_text(json.dumps({'offset': 0, 'head': ''}), encoding='utf-8')
+        self.addCleanup(setattr, client, 'Client', client.Client)
+        self.addCleanup(setattr, guard, 'alive', guard.alive)
+        guard.alive = lambda home: True
+        run.save(self.session, self.home)
+
+    def send(self, commands, number, everything=True, pieces=None):
+        out, pieces = [], [logged(*piece) for piece in pieces or self.PIECES[number - 10:][:len(commands)]]
+        client.Client = lambda session, home: contextlib.nullcontext(Scripted(self.log, self.seen, pieces, number))
+        runner.send(self.home, commands, everything, out.append)
+        return out
+
+    def everything(self):
+        return ['d2r-access loaded.'] + [line for piece in self.PIECES for line in piece]
+
+    def test_in_one_send(self):
+        out = self.send(['press tab', 'settle', 'press left'], 10)
+        self.assertEqual([line for line in out if line[0] not in '>='], self.everything(), 'every line, once and in order')
+        at = out.index
+        self.assertTrue(at('> press tab') < at('[speech] interrupts: Multiplayer, button') < at('> settle') < at('[speech] queued: Ladder')
+                        < at('> press left') < at('[speech] interrupts: Hero'), out)
+
+    def test_across_sends(self):
+        out = [self.send([command], 10 + place) for place, command in enumerate(['press tab', 'settle', 'press left'])]
+        self.assertEqual([line for part in out for line in part if line[0] not in '>='], self.everything(), 'every line, once and in order')
+        self.assertIn('[speech] interrupts: Multiplayer, button', out[0], 'also what comes after the answer in the same write')
+        self.assertEqual(out[1][:3], ['> still of press tab', '[pump] 34 ticks in 5063 ms, longest gap 266 ms', '> settle'])
+
+    def test_speech_alone(self):
+        self.assertEqual(self.send(['press tab', 'settle'], 10, everything=False),
+                         ['> press tab', '= done', '[speech] interrupts: Multiplayer, button', '> settle', '[speech] queued: Ladder', '= done'])
+
+    def test_a_line_that_comes_while_nobody_reads(self):
+        self.send(['press tab'], 10)
+        with open(self.log, 'ab') as log:
+            log.write(logged('[speech] interrupts: a tooltip'))
+        self.assertEqual(self.send(['settle'], 11, everything=False)[:3], ['> still of press tab', '[speech] interrupts: a tooltip', '> settle'])
+
+    def test_the_log_lost_the_beginning(self):
+        out = self.send(['press tab'], 10, pieces=[['[speech] interrupts: Multiplayer, button', '[test] 11 press tab: done']])
+        self.assertIn('[speech] interrupts: Multiplayer, button', out)
+
+    def test_the_game_goes_in_the_middle(self):
+        out, pieces = [], [logged('[test] begins 11 press tab', '[speech] interrupts: last words')]
+
+        class Gone(Scripted):
+            def ask(self, command):
+                super().ask(command)
+                raise ConnectionError('the game has gone')
+        client.Client = lambda session, home: contextlib.nullcontext(Gone(self.log, self.seen, pieces, 10))
+        with self.assertRaises(ConnectionError):
+            runner.send(self.home, ['press tab'], out=out.append)
+        self.assertEqual(out, ['[speech] interrupts: last words'])
 
 
 @unittest.skipUnless(STAND_IN, 'needs test-driver-tests.exe')
@@ -211,10 +304,17 @@ class RunTests(Folders):
         out = []
         self.assertTrue(runner.send(self.home, ['do act', 'settle'], out=out.append))
         self.assertEqual([line for line in out if not line.startswith('[test]')],
-                         ['[speech] interrupts: Title Screen', '[speech] interrupts: act', 'do act: done', 'settle: settled'])
+                         ['> from the start', '[speech] interrupts: Title Screen', '> do act', '[speech] interrupts: act', '= done',
+                          '> settle', '[speech] queued: something later', '= settled'])
         out.clear()
         self.assertFalse(runner.send(self.home, ['do nothing-such', 'press left'], out=out.append))
-        self.assertEqual(out, ['do nothing-such: error: no action has that name', 'press left: done'], 'nothing is said twice')
+        self.assertEqual(out, ['> do nothing-such', '= error: no action has that name', '> press left', '= done'], 'nothing is said twice')
+        # What the mod says once the runner has gone is the next one's to print.
+        self.assertTrue(runner.send(self.home, ['do act'], out=out.append))
+        time.sleep(1)
+        out.clear()
+        self.assertTrue(runner.send(self.home, ['press left'], out=out.append))
+        self.assertEqual(out, ['> still of do act', '[speech] queued: something later', '> press left', '= done'])
         # The stand-in never comes to the front. Somebody at the computer may have changed windows meanwhile.
         self.assertNotIn(desktop.window_pid(desktop.foreground()), run.load(self.home).pids, f'in front before: {front}')
         runner.stop(self.home)
