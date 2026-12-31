@@ -10,7 +10,7 @@ a player's ear in [live checks](live-checks.md).
 
 ## Next
 
-1. **One pool of test games** for every check. After the games kept loaded. [What it is](testing.md#still-wanted).
+1. **One pool of test games** for every check, up to eight at once. After the games kept loaded. [What it is](testing.md#still-wanted).
 2. **Timers out, by what the measuring finds.** [The list of them](time-limits.md). One job each, and each is played before the next that rests on it:
    - The bag and the weapon swap: "Refused", "Cannot equip" and "No room" come when the game has answered.
    - Then side by side: what is used and picked up; the skills in the hands; skill and stat points.
