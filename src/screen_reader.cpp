@@ -357,8 +357,14 @@ void SpeakTimed(const SpeechQueue::Phrase& phrase, CallTiming::Times& times) {
 
 // Hands over one phrase at a time. A call to the backend cannot be broken off, so an interruption
 // waits for the one under way; it is always the next one made.
+// An empty path is the silent sink of test mode: every phrase is taken in its turn and its length guessed, as with a
+// screen reader that does not tell when it stops, and none is spoken.
 void SpeechThread(std::wstring path, std::promise<bool> ready) {
-	ready.set_value(AcquirePrism(path));
+	if (path.empty()) {
+		g_state.backendName = "none";
+		Tells(false);
+		ready.set_value(true);
+	} else ready.set_value(AcquirePrism(path));
 	CallTiming::Times times;
 	for (;;) {
 		std::optional<SpeechQueue::Phrase> phrase;
@@ -391,6 +397,27 @@ void SpeechThread(std::wstring path, std::promise<bool> ready) {
 
 }
 
+namespace {
+bool Begin(std::wstring prismPath) {
+	// LogTo may already have run so AcquirePrism's [speech]/[prism] lines are kept;
+	// Shutdown clears the context, so put it back. A failed attempt shuts down again
+	// below and the caller re-runs LogTo after Initialize.
+	const D2RL::PluginContext* logContext = g_log.load();
+	Shutdown(); // a previous failed attempt may have left the thread running
+	g_log = logContext;
+
+	std::promise<bool> ready;
+	std::future<bool>  result = ready.get_future();
+	g_quit                    = false;
+	g_thread                  = std::thread(SpeechThread, std::move(prismPath), std::move(ready));
+	g_available               = result.get();
+	if (!g_available) {
+		Shutdown();
+	}
+	return g_available;
+}
+}
+
 bool Initialize(const wchar_t* pluginDirectory) {
 	if (g_available) {
 		return true;
@@ -399,24 +426,11 @@ bool Initialize(const wchar_t* pluginDirectory) {
 		g_state.lastError = "plugin directory unknown";
 		return false;
 	}
-	// LogTo may already have run so AcquirePrism's [speech]/[prism] lines are kept;
-	// Shutdown clears the context, so put it back. A failed attempt shuts down again
-	// below and the caller re-runs LogTo after Initialize.
-	const D2RL::PluginContext* logContext = g_log.load();
-	Shutdown(); // a previous failed attempt may have left the thread running
-	g_log = logContext;
-
 	// Absolute path: the game's DLL search path must not decide which prism.dll loads.
-	std::promise<bool> ready;
-	std::future<bool>  result = ready.get_future();
-	g_quit                    = false;
-	g_thread                  = std::thread(SpeechThread, BuildPrismPath(pluginDirectory), std::move(ready));
-	g_available               = result.get();
-	if (!g_available) {
-		Shutdown();
-	}
-	return g_available;
+	return Begin(BuildPrismPath(pluginDirectory));
 }
+
+bool InitializeSilent() { return g_available || Begin({}); }
 
 void Shutdown() {
 	g_log = nullptr;

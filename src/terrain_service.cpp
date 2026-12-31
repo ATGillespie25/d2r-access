@@ -23,6 +23,7 @@
 #include "service_keys.h"
 #include "speech_strings.h"
 #include "terrain_overview.h"
+#include "test_mode.h"
 #include "tutorial.h"
 #include "typing_guard.h"
 
@@ -328,7 +329,7 @@ bool Register(const D2RL::PluginContext* context) {
 	PlaceDiscovery::Start(context);
 	// Next to the plugin, like the code dump and the sounds: `d2r-access\explored`.
 	if (context->pluginDirectory != nullptr) {
-		g_directory = std::filesystem::path(context->pluginDirectory) / "d2r-access" / "explored";
+		g_directory = TestMode::DataFolder(context->pluginDirectory) / "explored";
 		ExplorationStore::Start(g_directory);
 	}
 	(void)context->RegisterConsoleCommand("access-terrain", Console,

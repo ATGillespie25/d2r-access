@@ -25,7 +25,8 @@
 namespace D2RAccess::SettingsFile {
 
 // The game's save folder (<Saved Games>\Diablo II Resurrected), which also
-// holds the character saves; empty when it cannot be resolved.
+// holds the character saves; empty when it cannot be resolved. In test mode the
+// folder below it that the test's own mod has (test_mode.h).
 std::wstring SavedGamesDirectory();
 
 // Re-reads the file if its last-write time changed since the previous read

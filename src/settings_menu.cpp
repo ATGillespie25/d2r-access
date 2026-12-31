@@ -12,11 +12,11 @@
 #include "settings_rows.h"
 #include "sound_glossary.h"
 #include "speech_strings.h"
+#include "test_mode.h"
 
 #include <D2RLPlugin/context.h>
 
 #include <atomic>
-#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -148,7 +148,7 @@ Command PadCommand(bool inPlay) {
 
 void Register(const D2RL::PluginContext* context) {
 	g_context = context;
-	if (context->pluginDirectory) SettingsPersist::SetFile(std::filesystem::path(context->pluginDirectory) / "d2r-access" / "settings.txt");
+	if (context->pluginDirectory) SettingsPersist::SetFile(TestMode::DataFolder(context->pluginDirectory) / "settings.txt");
 }
 
 void Reset() {

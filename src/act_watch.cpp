@@ -4,6 +4,7 @@
 #include "body_state.h"
 #include "cast_sign.h"
 #include "current_target.h"
+#include "game_window.h"
 #include "ground_item_service.h"
 #include "inventory_cursor.h"
 #include "native_actions.h"
@@ -58,12 +59,6 @@ struct Order {
 };
 Order g_order;
 unsigned g_refusals = 0;
-
-bool Foreground() {
-	DWORD process = 0;
-	GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	return process == GetCurrentProcessId();
-}
 
 bool IsGold(uint32_t code) { return code == D2RL::Items::MakeItemCode("gld"); }
 // What goes into a stack or a tome already carried, and is then no item of its own.
@@ -256,7 +251,7 @@ void Jumped() { g_order.jumped = true; }
 void Tick(const Play::Lifecycle& state, bool inPlay, uint64_t now) {
 	if (!g_watch.Active()) return;
 	if (!state.ready || state.session != g_order.session) { Cancel("game left"); return; }
-	if (!inPlay && !Foreground()) { Cancel("player took over"); return; }
+	if (!inPlay && !GameWindow::InFront()) { Cancel("player took over"); return; }
 	auto& sight = g_order.sight;
 	sight.now = now;
 	sight.level = state.level != g_order.level;

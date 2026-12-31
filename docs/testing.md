@@ -51,12 +51,9 @@ What we know from the code:
 
 - **Speech is the easy half.** Everything goes through `ScreenReader::Speak`, and spoken lines are already in the log. Missing are a stream made
   for reading, and a way to leave the screen reader out, so that a test doesn't talk over the owner.
-- **Posting key messages to the window isn't enough.** The mod also asks Windows directly which keys are down (`GetAsyncKeyState` in
-  `keyboard_service`, `key_watch`, `menu_keys`, `input_direction`), and that answer is for the whole machine. Those reads need one shared
-  source that a test can feed.
-- **Our menu clicks move the real pointer** (`SendInput` in `menu_mouse`), so they would still disturb whoever is using the machine.
-- **`NativePointer::Select` never asks whether the game is in front.** With stat points unspent, opening the character screen
-  (`OfferPoints`, `character_stats_reader`) can move the pointer while the player is in another window. Read in the code, not seen. It should refuse.
+- **Posting key messages to the window isn't enough.** The mod also asks Windows directly which keys are down, and that answer is for the
+  whole machine. `game_window` is the one place that asks, and in a test it answers with the keys the test holds down.
+- **Our menu clicks are real ones** (`SendInput` in `menu_mouse`). In a test no real click may be sent at all: it could land outside the game's window.
 
 A cleaner way in for most tests: run the mod's commands by name, with no key at all. Commands are meant to be independent of the device
 that triggers them, and the loader lets us register console commands (`access-route` already does what Ctrl+E does). Fake keys would then
@@ -72,7 +69,7 @@ mod's log. Many were probably the assistant deciding on its next step, though qu
 
 An experiment settled the main question the same day: [the game runs and takes keys behind other windows](engine-facts.md#running-behind-other-windows). The way chosen
 is a test mode inside the mod: commands by name over a pipe that only this user can open, `[speech]` lines from the log, no screen reader, and a `-mod` folder for the
-test character. In test mode neither the mod nor the game may move the real pointer. A second Windows session is out, since only one is active at a time. A
+test character. The real pointer moving now and then doesn't bother the owner; a real click outside the game's window must never happen. A second Windows session is out, since only one is active at a time. A
 hidden desktop and a virtual machine stay in reserve.
 
 It must be off by default and reachable only from this computer, and text typed into a password box must never appear in the stream.

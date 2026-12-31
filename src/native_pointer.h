@@ -5,7 +5,8 @@
 namespace D2RAccess::NativePointer {
 bool Initialize(const D2RL::PluginContext* context);
 bool Available();
-// UI thread: move the real cursor to the native focus rectangle, then select.
+// UI thread: move the real cursor to the native focus rectangle, then select. Refused while the player is in another
+// window. In test mode (test_mode.h) the game is told of the move by itself and the real cursor stays.
 bool Select(NativeUi::Focus focus);
 // The same for one place inside a widget that holds several, such as a cell of
 // an inventory grid: `selection` is the place, as FocusSelection reads it.
@@ -22,7 +23,8 @@ std::optional<NativeUi::Rect> FocusRect(uintptr_t widget);
 // the pointer has to be in the middle of for the item to begin on that cell.
 std::optional<NativeUi::Rect> RectAt(uintptr_t widget, uint64_t selection);
 // Puts the game's mouse on a point of the UI and the real pointer with it; no
-// widget is selected. The keyboard's menu cursor: docs/keyboard-play.md
+// widget is selected. The keyboard's menu cursor: docs/keyboard-play.md. False while the player is in another window,
+// and always in test mode.
 bool PlacePointer(NativeUi::Cell point) noexcept;
 // True when D2R's native window mouse event queue (0x120A2F0) passed its byte check.
 bool CanDispatchMouse();

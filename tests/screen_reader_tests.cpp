@@ -107,6 +107,19 @@ int wmain(int argc, wchar_t** argv) {
 
 	Check(g_slowest < 250, "no caller waited for the screen reader");
 	ScreenReader::Shutdown();
+
+	// Test mode's: nobody to speak, the same turns taken.
+	ScreenReader::LogTo(&context);
+	Check(ScreenReader::InitializeSilent() && ScreenReader::IsAvailable() && !GetModuleHandleW(L"prism.dll"), "the silent sink starts without PRISM");
+	ScreenReader::Speak("Rogue Encampment", true);
+	ScreenReader::Speak("Akara, 12 yards", false);
+	Check(!ScreenReader::Quiet(), "what was handed over takes about its time to say");
+	Check(!ScreenReader::Speaking().has_value(), "and when it is over is a guess");
+	ScreenReader::Speak("Stopped", true);
+	Check(Within(1000, [] { return Logged("[speech] interrupts: Rogue Encampment") == 1 && Logged("[speech] queued: Akara, 12 yards") == 1
+		&& Logged("[speech] interrupts: Stopped") == 1; }), "every phrase is in the log as a player would have got it");
+	Check(Within(8000, [] { return ScreenReader::Quiet(); }), "and it comes to rest");
+	ScreenReader::Shutdown();
 	AsyncLog::Shutdown();
 	Passed();
 	return 0;

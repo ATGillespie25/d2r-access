@@ -1,6 +1,7 @@
 #include "key_watch.h"
 
 #include "async_log.h"
+#include "game_window.h"
 #include "input_actions.h"
 
 #include <windows.h>
@@ -13,6 +14,7 @@
 namespace D2RAccess::KeyWatch {
 namespace {
 using D2RL::Input::Modifier;
+using GameWindow::KeyDown;
 using MissedPress::Found;
 
 constexpr size_t Codes = 256;       // Windows has no more key codes
@@ -33,10 +35,8 @@ bool g_plays = false;
 int g_revision = 0;
 uint64_t g_brokeMs = 0; // when the level last changed or play ended
 
-bool Down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
-
 std::optional<Modifier> Held() {
-	const bool shift = Down(VK_SHIFT), control = Down(VK_CONTROL), alt = Down(VK_MENU);
+	const bool shift = KeyDown(VK_SHIFT), control = KeyDown(VK_CONTROL), alt = KeyDown(VK_MENU);
 	if (shift + control + alt > 1) return std::nullopt;
 	return shift ? Modifier::Shift : control ? Modifier::Control : alt ? Modifier::Alt : Modifier::None;
 }
@@ -86,7 +86,7 @@ const Row* RowOf(const Watched& watched) {
 }
 
 Found Next(Watched& watched, MissedPress::Look look, bool reported) {
-	look.down = Down(static_cast<int>(watched.key));
+	look.down = KeyDown(static_cast<int>(watched.key));
 	look.reported = reported;
 	if (look.down && !watched.down) {
 		watched.modifier = Held();

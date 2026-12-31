@@ -12,6 +12,7 @@
 #include "input_direction.h"
 #include "play_screen.h"
 #include "service_keys.h"
+#include "test_mode.h"
 #include "tutorial.h"
 #include "tutorial_offer.h"
 #include "tutorial_records.h"
@@ -203,7 +204,7 @@ bool Register(const D2RL::PluginContext* context) {
 			else AsyncLog::WarnF(context, "[tutorial] key %s not registered.", action.logicalId);
 		}
 	}
-	const auto records = TutorialRecords::Load(context, std::filesystem::path(context->pluginDirectory) / "d2r-access" / "tutorial.txt");
+	const auto records = TutorialRecords::Load(context, TestMode::DataFolder(context->pluginDirectory) / "tutorial.txt");
 	AsyncLog::InfoF(context, "[tutorial] registered, %zu character record(s)", records);
 	return true;
 }

@@ -9,6 +9,7 @@
 #include "game_keys.h"
 #include "game_session.h"
 #include "game_text_reader.h"
+#include "game_window.h"
 #include "ground_items.h"
 #include "hand_notice.h"
 #include "input_actions.h"
@@ -104,7 +105,7 @@ WaitingOrder g_waiting;
 
 // ---- the arrows ----
 
-bool Down(int key) { return (GetAsyncKeyState(key) & 0x8000) != 0; }
+bool Down(int key) { return GameWindow::KeyDown(key); }
 bool KeyDown(uint32_t key) { return Down(static_cast<int>(key)); }
 
 DirectionFrame::Arrows Arrows() { return {.up = Down(VK_UP), .right = Down(VK_RIGHT), .down = Down(VK_DOWN), .left = Down(VK_LEFT)}; }

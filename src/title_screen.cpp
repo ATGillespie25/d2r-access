@@ -1,6 +1,7 @@
 #include "title_screen.h"
 
 #include "async_log.h"
+#include "game_window.h"
 #include "input_direction.h"
 #include "localization.h"
 #include "native_ui.h"
@@ -51,14 +52,12 @@ void PassPad(const D2RL::PluginContext* context, uint64_t now) {
 	g_padHeld = held;
 	if (!g_padPress || now - g_padPress < TitlePadAnswerMs) return;
 	g_padPress = 0;
-	DWORD process = 0;
-	GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	if (process != GetCurrentProcessId()) return;
+	if (!GameWindow::InFront()) return;
 	INPUT keys[2]{};
 	keys[0].type = keys[1].type = INPUT_KEYBOARD;
 	keys[0].ki.wVk = keys[1].ki.wVk = VK_SPACE;
 	keys[1].ki.dwFlags = KEYEVENTF_KEYUP;
-	const UINT sent = SendInput(2, keys, sizeof(INPUT));
+	const UINT sent = GameWindow::Send(2, keys, sizeof(INPUT), "a key for a pad press at the title");
 	AsyncLog::InfoF(context, "[modal] the title did not take a pad press in %llu ms: a key sent in its place (%u events)",
 		static_cast<unsigned long long>(TitlePadAnswerMs), sent);
 }

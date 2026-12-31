@@ -1,9 +1,11 @@
 #include "native_pointer.h"
+#include "game_window.h"
 #include "native_memory.h"
 #include "native_cursor_gesture.h"
 #include "layout_check.h"
 #include "native_widgets.h"
 #include "async_log.h"
+#include "test_mode.h"
 #include <windows.h>
 #include <algorithm>
 #include <atomic>
@@ -102,24 +104,35 @@ bool ReadRect(uintptr_t widget, Rect& rect) noexcept {
 		return rect.width > 0 && rect.height > 0;
 	} __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
-bool SelectNative(uintptr_t widget, const Rect& rect, uint64_t selection) noexcept {
-	const uintptr_t manager = FocusManager();
-	if (!manager) return false;
-	__try {
-		const Point center{rect.x + rect.width / 2, rect.y + rect.height / 2};
-		reinterpret_cast<void(*)(Point)>(g_base + CursorPositionRva)(center);
-		// Match the stock cursor commit: recompute hover and its notifications,
-		// so tooltips/actions follow this target even while cursor travel is held.
-		reinterpret_cast<void(*)(uintptr_t, bool)>(g_base + RefreshHoverRva)(manager, false);
-		return reinterpret_cast<bool(*)(uintptr_t, uint64_t)>(g_base + SelectRva)(widget, selection);
-	} __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
-}
 bool SendWindowEvent(void* window, uint32_t type, int64_t param, NativeUi::Cell point) noexcept {
 	if (!g_windowEvent || !window) return false;
 	__try {
 		reinterpret_cast<void(*)(HWND, uint32_t, int64_t, int64_t, int64_t, uint64_t)>(g_windowEvent)(
 			static_cast<HWND>(window), type, param, static_cast<int64_t>(point.x), static_cast<int64_t>(point.y), 0);
 		return true;
+	} __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+// Out of controller mode 0x14F690 clamps nothing (READ, 3.3.93787). It keeps the point as the game's mouse position,
+// turns it into window pixels (0x7F210) and moves the real pointer there (0x120A280: ClientToScreen, SetCursorPos),
+// without asking whether the game is in front. So this is the only call of it: the pointer of a player who is in
+// another window is not touched.
+bool MovePointer(Point point) {
+	if (!GameWindow::MayMovePointer()) return false;
+	reinterpret_cast<void(*)(Point)>(g_base + CursorPositionRva)(point);
+	return true;
+}
+bool SelectNative(uintptr_t widget, const Rect& rect, uint64_t selection) noexcept {
+	const uintptr_t manager = FocusManager();
+	if (!manager) return false;
+	__try {
+		const Point center{rect.x + rect.width / 2, rect.y + rect.height / 2};
+		if (MovePointer(center))
+			// Match the stock cursor commit: recompute hover and its notifications,
+			// so tooltips/actions follow this target even while cursor travel is held.
+			reinterpret_cast<void(*)(uintptr_t, bool)>(g_base + RefreshHoverRva)(manager, false);
+		else if (!TestMode::On()) return false;
+		else (void)SendWindowEvent(GameWindow::Window(), MouseMoveEvent, 0, {center.x, center.y});
+		return reinterpret_cast<bool(*)(uintptr_t, uint64_t)>(g_base + SelectRva)(widget, selection);
 	} __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 void UpdateMousePos(int x, int y) {
@@ -228,16 +241,13 @@ uintptr_t Owner(uintptr_t widget) {
 }
 bool PlacePointer(NativeUi::Cell point) noexcept {
 	if (!Available()) return false;
-	// READ, 3.3.93787: out of controller mode 0x14F690 clamps nothing. It keeps the
-	// point as the game's mouse position, turns it into window pixels (0x7F210)
-	// and moves the real pointer there (0x120A280: ClientToScreen, SetCursorPos).
-	// Then hover is recomputed from it, as the stock cursor commit 0x2346C0 does:
+	// Hover is recomputed from it, as the stock cursor commit 0x2346C0 does:
 	// without that the game went on showing the tooltip of what the mouse was
 	// last over (MEASURED 2026-09-28 09:08: "Kashya" on the list of skills, and
 	// no skill's own tooltip, name only, the nudge sent every time).
 	const uintptr_t manager = FocusManager();
 	__try {
-		reinterpret_cast<void(*)(Point)>(g_base + CursorPositionRva)(Point{point.x, point.y});
+		if (!MovePointer({point.x, point.y})) return false;
 		if (manager) reinterpret_cast<void(*)(uintptr_t, bool)>(g_base + RefreshHoverRva)(manager, false);
 		return true;
 	} __except (EXCEPTION_EXECUTE_HANDLER) { return false; }

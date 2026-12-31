@@ -3,6 +3,7 @@
 #include "cairn_scroll_service.h"
 #include "eclipse_watch.h"
 #include "game_session.h"
+#include "game_window.h"
 #include "localization.h"
 #include "layout_check.h"
 #include "native_memory.h"
@@ -238,9 +239,7 @@ void Tick(const D2RL::PluginContext* context, bool uiOwnsSpeech) {
 	}
 	if (command != Command::None)
 		ScreenReader::Speak(g_enabled ? Strings::Current().questAlertsEnabled : Strings::Current().questAlertsDisabled, true);
-	DWORD process = 0;
-	GetWindowThreadProcessId(GetForegroundWindow(), &process);
-	const bool foreground = process == GetCurrentProcessId();
+	const bool foreground = GameWindow::InFront();
 	const auto game = GameSession::Now();
 	CairnScrollService::Tick(context, game.session, game.ready, foreground);
 	// An opened seal says how many are left; it waits while a menu has the speech.

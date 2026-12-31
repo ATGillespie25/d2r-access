@@ -1,6 +1,7 @@
 #include "pad_filter.h"
 
 #include "async_log.h"
+#include "game_window.h"
 
 #include <D2RLPlugin/api.h>
 
@@ -60,6 +61,7 @@ std::atomic<uint32_t>             g_seenCount { 0 };
 std::atomic<uint32_t>             g_seenPending { 0 };
 
 DWORD WINAPI Filtered(DWORD user, XINPUT_STATE* state) {
+	if (!GameWindow::PadListens()) return ERROR_DEVICE_NOT_CONNECTED;
 	const DWORD result = g_original(user, state);
 	if (result != ERROR_SUCCESS || state == nullptr || user >= XUSER_MAX_COUNT) return result;
 	const WORD before = state->Gamepad.wButtons;

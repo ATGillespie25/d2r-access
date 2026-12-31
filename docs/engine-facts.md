@@ -231,10 +231,13 @@ Seen on 2026-12-30 with 3.4.95041 and loader 1.4.1, in one run of two and a half
   while not in front; why is not known.
 - **It takes posted keys:** plain `WM_KEYDOWN` and `WM_KEYUP` with scan codes, for Space, Enter and I. Escape was not tried.
 - **Opening the bag moved the real pointer,** 360 pixels to the left, with the game not in front. Inferred: the game does it itself, for any side panel. The function that sets the
-  pointer (0x120A280) has two callers, and 0x14F690 has twelve; neither asks for the focus (read in the code).
+  pointer (0x120A280) has two callers, and 0x14F690 has twelve; neither asks for the focus (read in the code). The owner was at the computer and didn't mind it.
+  Our own calls go through `NativePointer`, which leaves the pointer alone while the game isn't in front.
+- **NVDA said nothing from the game** (the owner, who had it running). The mod was loaded without its `prism` folder, and its `[speech]` lines were in the log all the same.
 - **Whether it reads the real keyboard then is not known.** The player's typing elsewhere had no effect that was noticed.
 - **`D2RLoader.exe -mod <name>` keeps its own characters and shared stash** in `Saved Games\Diablo II Resurrected\mods\<name>`. The loader's backups of them still go
-  into the normal save folder, under `D2RLoader Backups\<name>`. Our `character_saves` reads the normal folder all the same.
+  into the normal save folder, under `D2RLoader Backups\<name>`. Our `character_saves` reads the
+  test's folder only in test mode, so with any other `-mod` it still reads the normal one.
 - **Windows remembers a mute** when a program ends muted.
 
 ## Audio and speech
